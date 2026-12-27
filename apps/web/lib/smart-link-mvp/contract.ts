@@ -76,8 +76,20 @@ export const linkResultSchema = z
       'error',
     ]),
     code: z.string().optional(),
-    shortUrl: z.string().nullable().optional(),
-    pageUrl: z.string().nullable().optional(),
+    shortUrl: z
+      .string()
+      .nullable()
+      .optional()
+      .describe(
+        'URL to share. A durable /l/{code} resolver link, or for a claimed release the artist page the public reader serves for this exact recording.'
+      ),
+    pageUrl: z
+      .string()
+      .nullable()
+      .optional()
+      .describe(
+        'Canonical page for this recording: the claimed artist page when one serves it, else the same /l/{code} link.'
+      ),
     title: z.string().nullable().optional(),
     artist: z.string().nullable().optional(),
     artworkUrl: z.string().nullable().optional(),

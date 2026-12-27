@@ -18,16 +18,6 @@ const REQUIRED_TARGETS = new Set<ExtensionTargetKey>([
   'primary_genre',
 ]);
 
-const RELEASE_TARGET_KEYS = new Set<ExtensionTargetKey>([
-  'release_title',
-  'artist_name',
-  'release_date',
-  'upc',
-  'primary_genre',
-  'secondary_genre',
-  'label_name',
-]);
-
 const AWAL_TARGET_KEYS = new Set<ExtensionTargetKey>([
   'release_title',
   'artist_name',
@@ -44,8 +34,6 @@ function getTargetKeysForWorkflow(
       return AWAL_TARGET_KEYS;
     case 'kosign_work_form':
       return KOSIGN_TARGET_KEYS;
-    default:
-      return RELEASE_TARGET_KEYS;
   }
 }
 

@@ -102,7 +102,7 @@ export function LocationPicker({
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-      <PopoverContent align='start' sideOffset={4} size='bare' className='w-64'>
+      <PopoverContent align='start' sideOffset={4} className='w-64'>
         <div className='location-picker-search border-b border-subtle p-1.5'>
           <CompositeField shape='md' size='sm' surface='none'>
             <Search className='h-3.5 w-3.5 shrink-0 text-tertiary-token' />

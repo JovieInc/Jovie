@@ -6,6 +6,7 @@ import {
   type TestAccountLeasePurpose,
   testAccountLeases,
 } from '@/lib/db/schema/test-account-leases';
+import { env } from '@/lib/env-server';
 import { newProdcertUserEmail } from '@/lib/synthetic/prodcert-identities';
 
 /**
@@ -43,6 +44,7 @@ export interface CreateTestAccountLeaseInput {
   readonly runId: string;
   readonly purpose?: TestAccountLeasePurpose;
   readonly ttlHours?: number;
+  readonly inbox?: boolean;
   readonly now?: Date;
 }
 
@@ -85,10 +87,22 @@ export async function createTestAccountLease(
   db: DbOrTransaction,
   input: CreateTestAccountLeaseInput
 ): Promise<CreateTestAccountLeaseResult> {
+  const domain = env.INBOX_DELIVERY_DOMAIN ?? 'inbound.jov.ie';
+  if (
+    input.inbox &&
+    domain !== 'inbound.jov.ie' &&
+    domain !== 'notify.jov.ie'
+  ) {
+    return { ok: false, reason: 'invalid_input' };
+  }
   const purpose = input.purpose ?? 'walk';
   const ttlHours = input.ttlHours ?? TEST_ACCOUNT_LEASE_DEFAULT_TTL_HOURS;
   if (
     !isValidLeaseOwner(input.owner) ||
+    (input.inbox &&
+      (input.owner !== 'inbox-delivery' ||
+        purpose !== 'walk' ||
+        ttlHours < 1)) ||
     !isValidLeaseRunId(input.runId) ||
     !TEST_ACCOUNT_LEASE_PURPOSES.includes(purpose) ||
     !Number.isFinite(ttlHours) ||
@@ -109,7 +123,9 @@ export async function createTestAccountLease(
   const now = input.now ?? new Date();
   const expiresAt = new Date(now.getTime() + ttlHours * HOUR_MS);
   const releaseToken = randomBytes(32).toString('base64url');
-  const email = mintTestAccountLeaseEmail();
+  const email = input.inbox
+    ? `signup+synthetic-canary-${randomBytes(10).toString('hex')}@${domain}`
+    : mintTestAccountLeaseEmail();
   const [row] = await db
     .insert(testAccountLeases)
     .values({

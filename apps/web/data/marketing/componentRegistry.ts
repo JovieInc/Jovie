@@ -1,5 +1,6 @@
 /** Server-safe canonical projection of marketing shells, sections, and recipes. */
 
+import { homepageProofs } from './homepageProofs';
 import {
   MARKETING_CONTAINER_PEN_CONTRACT_BY_WIDTH,
   MARKETING_PEN_CONTRACT_IDS,
@@ -261,6 +262,7 @@ const SECTION_RESOLUTIONS = {
       ]
     ),
     occurrenceProofs: [
+      homepageProofs.hero,
       {
         variantId: 'split-screenshot-right',
         componentPath:
@@ -272,11 +274,7 @@ const SECTION_RESOLUTIONS = {
         componentPath: 'apps/web/components/organisms/PricingRecipeBody.tsx',
         rootBinding: "sectionVariant='centered-none'",
       },
-      {
-        variantId: 'left-none',
-        componentPath: 'apps/web/components/homepage/HomepageEditorial.tsx',
-        rootBinding: "data-marketing-variant='left-none'",
-      },
+      homepageProofs.editorialHero,
       {
         variantId: 'left-none',
         componentPath: 'apps/web/components/marketing/MarketingHero.tsx',
@@ -369,17 +367,14 @@ const SECTION_RESOLUTIONS = {
       ]
     ),
     occurrenceProofs: [
+      homepageProofs.library,
       {
         variantId: 'phone-right',
         componentPath:
           'apps/web/components/marketing/artist-profile/ArtistProfileOpinionatedSection.tsx',
         rootBinding: "sectionVariant='phone-right'",
       },
-      {
-        variantId: 'phone-right',
-        componentPath: 'apps/web/components/homepage/HomepageEditorial.tsx',
-        rootBinding: "data-marketing-variant='phone-right'",
-      },
+      homepageProofs.editorialLibrary,
       {
         variantId: 'phone-left',
         componentPath:
@@ -448,6 +443,7 @@ const SECTION_RESOLUTIONS = {
       'data-pen-contract={MARKETING_PEN_CONTRACT_IDS.section.pricing}'
     ),
     occurrenceProofs: [
+      homepageProofs.pricing,
       {
         variantId: 'tier-cards-recommended',
         componentPath: 'apps/web/components/organisms/PricingRecipeBody.tsx',
@@ -471,7 +467,8 @@ const SECTION_RESOLUTIONS = {
         rootBinding: "data-testid='marketing-section-comparison'",
         delegatedProofs: [
           {
-            source: 'apps/web/app/(marketing)/pricing/page.tsx',
+            source:
+              'apps/web/components/organisms/PricingRecipeBody.stories.tsx',
             binding: 'comparisonChart={<PricingComparisonChart />}',
             occurrences: 1,
             kind: 'source',
@@ -508,6 +505,7 @@ const SECTION_RESOLUTIONS = {
       },
     ],
     occurrenceProofs: [
+      homepageProofs.close,
       {
         variantId: 'plan-actions',
         componentPath: 'apps/web/components/organisms/PricingRecipeBody.tsx',
@@ -523,11 +521,7 @@ const SECTION_RESOLUTIONS = {
         componentPath: 'apps/web/components/site/MarketingTerminalCta.tsx',
         rootBinding: 'data-pen-contract={penContractId}',
       },
-      {
-        variantId: 'final-single-claim',
-        componentPath: 'apps/web/components/homepage/HomepageEditorial.tsx',
-        rootBinding: "data-marketing-variant='final-single-claim'",
-      },
+      homepageProofs.editorialClose,
       {
         variantId: 'included-single',
         componentPath:
@@ -557,17 +551,14 @@ const SECTION_RESOLUTIONS = {
         MARKETING_PEN_CONTRACT_IDS.section.productGalleryReleaseRail,
     },
     occurrenceProofs: [
+      homepageProofs.releases,
       {
         variantId: 'profile-grid',
         componentPath:
           'apps/web/components/marketing/MarketingShippedSitesShowcase.tsx',
         rootBinding: "sectionVariant='profile-grid'",
       },
-      {
-        variantId: 'release-rail',
-        componentPath: 'apps/web/components/homepage/HomepageEditorial.tsx',
-        rootBinding: "data-marketing-variant='release-rail'",
-      },
+      homepageProofs.editorialReleases,
       {
         variantId: 'release-rail',
         componentPath:
@@ -624,6 +615,7 @@ const SECTION_RESOLUTIONS = {
       ]
     ),
     occurrenceProofs: [
+      homepageProofs.audience,
       {
         variantId: 'email-only',
         componentPath:
@@ -656,6 +648,9 @@ const SECTION_RESOLUTIONS = {
     'MarketingContentProse',
     MARKETING_PEN_CONTRACT_IDS.section.contentProse,
     'data-pen-contract={MARKETING_PEN_CONTRACT_IDS.section.contentProse}'
+  ),
+  'feature-layout': unresolved(
+    'JOV-17951 feature layouts are source components with no Pen root yet. Live pages do not bind them.'
   ),
   'blog-feed': {
     sourceBacked: true,

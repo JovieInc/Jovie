@@ -42,6 +42,22 @@ export type {
 } from './MarketingFeatureHero';
 export { MarketingFeatureHero } from './MarketingFeatureHero';
 export type {
+  MarketingFeatureBesideProps,
+  MarketingFeatureClosingProps,
+  MarketingFeatureOverTimeProps,
+  MarketingFeatureOverTimeState,
+  MarketingFeatureWideProps,
+  MarketingRoutePlace,
+} from './MarketingFeatureSections';
+export {
+  MarketingFeatureBeside,
+  MarketingFeatureClosing,
+  MarketingFeatureOverTime,
+  MarketingFeatureWide,
+  MarketingRouteLink,
+  MarketingRoutePlaces,
+} from './MarketingFeatureSections';
+export type {
   MarketingHeroContentProps,
   MarketingHeroCta,
   MarketingHeroLandingProps,

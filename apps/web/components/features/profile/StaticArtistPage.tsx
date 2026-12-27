@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import type { SmartLinkCreditGroup } from '@/app/[username]/[slug]/_lib/data';
 import type {
   ProfileMode,
   ProfileUtilities,
@@ -39,6 +38,7 @@ export interface StaticArtistPageProps {
   /** Whether fan-capture actions are available for this profile. */
   readonly allowFanCapture?: boolean;
   readonly enableDynamicEngagement?: boolean;
+  readonly smsEnabled?: boolean;
   readonly latestRelease?: DiscogRelease | null;
   readonly photoDownloadSizes?: AvatarSize[];
   readonly allowPhotoDownloads?: boolean;
@@ -68,7 +68,6 @@ export interface StaticArtistPageProps {
   readonly claimFooterHref?: string | null;
   readonly claimFooterLabel?: string;
   readonly proofClaim?: boolean;
-  readonly releaseCredits?: readonly SmartLinkCreditGroup[];
   /** Selected-credits segments for the About destination (JOV-6199). */
   readonly creditSegments?: readonly EntityMentionSegment[];
 }
@@ -88,6 +87,7 @@ export function StaticArtistPage({
   allowFanCapture = true,
   latestRelease,
   enableDynamicEngagement = false,
+  smsEnabled = false,
   subscribeTwoStep = false,
   alertOptInVariant = 'button',
   profilePacAssignment,
@@ -113,7 +113,6 @@ export function StaticArtistPage({
   claimFooterHref = null,
   claimFooterLabel,
   proofClaim = false,
-  releaseCredits,
   creditSegments,
 }: StaticArtistPageProps) {
   assertLiveProfileRoute();
@@ -160,6 +159,7 @@ export function StaticArtistPage({
       profileBanner={profileBanner}
       allowFanCapture={allowFanCapture}
       enableDynamicEngagement={viewModel.enableDynamicEngagement}
+      smsEnabled={smsEnabled}
       subscribeTwoStep={viewModel.subscribeTwoStep}
       alertOptInVariant={viewModel.alertOptInVariant}
       profilePacAssignment={viewModel.profilePacAssignment}
@@ -184,7 +184,6 @@ export function StaticArtistPage({
       claimFooterHref={claimFooterHref}
       claimFooterLabel={claimFooterLabel}
       proofClaim={proofClaim}
-      releaseCredits={releaseCredits}
       creditSegments={creditSegments}
       embeddedPreview={presentation === 'compact-preview'}
       showPreviewLabel={showPreviewLabel}

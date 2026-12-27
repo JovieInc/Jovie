@@ -58,14 +58,14 @@ export const PUBLISHED_CLAIM_RECEIPTS = {
   'jovie.pre-save': {
     id: 'jovie.pre-save',
     statement:
-      'Jovie includes pre-save access in the canonical smart-links capability and entitlement registry.',
+      'A Jovie page for an upcoming release counts down to the date and lets people sign up for updates. Jovie runs no native Spotify or Apple Music pre-save.',
     evidence: [
-      `${JOVIE_SOURCE_ROOT}/data/product-truth/registry.ts`,
-      `${JOVIE_SOURCE_ROOT}/lib/entitlements/registry.ts`,
+      `${JOVIE_SOURCE_ROOT}/components/features/release/PreSaveActions.tsx`,
+      'https://jov.ie/product/pre-save',
     ],
     owner: 'marketing-architecture',
-    verifiedAt: '2026-10-01',
-    reviewAfter: '2027-01-01',
+    verifiedAt: '2026-12-26',
+    reviewAfter: '2027-03-26',
   },
   'jovie.contact-collection': {
     id: 'jovie.contact-collection',
@@ -221,8 +221,8 @@ export const PUBLISHED_CLAIM_RECEIPTS = {
       'https://linktr.ee/help/en/articles/5434144-how-to-move-and-reorder-your-links',
     ],
     owner: 'marketing-architecture',
-    verifiedAt: '2026-10-01',
-    reviewAfter: '2026-12-15',
+    verifiedAt: '2026-12-26',
+    reviewAfter: '2027-03-26',
   },
   'linktree.contact-collection': {
     id: 'linktree.contact-collection',
@@ -232,8 +232,8 @@ export const PUBLISHED_CLAIM_RECEIPTS = {
       'https://linktr.ee/help/en/articles/5434187-how-to-collect-email-sign-ups-on-your-linktree',
     ],
     owner: 'marketing-architecture',
-    verifiedAt: '2026-10-01',
-    reviewAfter: '2026-12-15',
+    verifiedAt: '2026-12-26',
+    reviewAfter: '2027-03-26',
   },
   'linktree.notifications': {
     id: 'linktree.notifications',
@@ -243,8 +243,8 @@ export const PUBLISHED_CLAIM_RECEIPTS = {
       'https://linktr.ee/help/en/articles/5735268-subscribe-to-a-linktree',
     ],
     owner: 'marketing-architecture',
-    verifiedAt: '2026-10-01',
-    reviewAfter: '2026-12-15',
+    verifiedAt: '2026-12-26',
+    reviewAfter: '2027-03-26',
   },
   'linktree.analytics': {
     id: 'linktree.analytics',
@@ -255,8 +255,8 @@ export const PUBLISHED_CLAIM_RECEIPTS = {
       'https://linktr.ee/help/en/articles/5434172-individual-link-analytics',
     ],
     owner: 'marketing-architecture',
-    verifiedAt: '2026-10-01',
-    reviewAfter: '2026-12-15',
+    verifiedAt: '2026-12-26',
+    reviewAfter: '2027-03-26',
   },
   'linktree.music-links': {
     id: 'linktree.music-links',
@@ -266,8 +266,8 @@ export const PUBLISHED_CLAIM_RECEIPTS = {
       'https://linktr.ee/help/en/articles/5453735-how-to-add-a-music-link-to-your-linktree',
     ],
     owner: 'marketing-architecture',
-    verifiedAt: '2026-10-01',
-    reviewAfter: '2026-12-15',
+    verifiedAt: '2026-12-26',
+    reviewAfter: '2027-03-26',
   },
   'linktree.free-plan': {
     id: 'linktree.free-plan',
@@ -276,8 +276,8 @@ export const PUBLISHED_CLAIM_RECEIPTS = {
       'https://linktr.ee/help/en/articles/5434178-understanding-your-insights',
     ],
     owner: 'marketing-architecture',
-    verifiedAt: '2026-10-01',
-    reviewAfter: '2026-12-15',
+    verifiedAt: '2026-12-26',
+    reviewAfter: '2027-03-26',
   },
   'linkfire.smart-links': {
     id: 'linkfire.smart-links',
@@ -285,19 +285,19 @@ export const PUBLISHED_CLAIM_RECEIPTS = {
       'Linkfire publishes smart links for music releases and other entertainment content.',
     evidence: ['https://www.linkfire.com/'],
     owner: 'marketing-architecture',
-    verifiedAt: '2026-10-01',
-    reviewAfter: '2026-12-15',
+    verifiedAt: '2026-12-26',
+    reviewAfter: '2027-03-26',
   },
   'linkfire.pre-save': {
     id: 'linkfire.pre-save',
     statement: 'Linkfire publishes pre-release and pre-save link capabilities.',
     evidence: [
-      'https://www.linkfire.com/pricing',
+      'https://www.linkfire.com/',
       'https://help.linkfire.com/hc/en-us/articles/21891630940060-How-To-Set-Up-Pre-save-Subscriptions',
     ],
     owner: 'marketing-architecture',
-    verifiedAt: '2026-10-01',
-    reviewAfter: '2026-12-15',
+    verifiedAt: '2026-12-26',
+    reviewAfter: '2027-03-26',
   },
   'linkfire.bio-links': {
     id: 'linkfire.bio-links',
@@ -307,8 +307,8 @@ export const PUBLISHED_CLAIM_RECEIPTS = {
       'https://help.linkfire.com/hc/en-us/articles/360014197000-How-to-create-an-artist-bio-link',
     ],
     owner: 'marketing-architecture',
-    verifiedAt: '2026-10-01',
-    reviewAfter: '2026-12-15',
+    verifiedAt: '2026-12-26',
+    reviewAfter: '2027-03-26',
   },
   'linkfire.email-collection': {
     id: 'linkfire.email-collection',
@@ -319,8 +319,8 @@ export const PUBLISHED_CLAIM_RECEIPTS = {
       'https://help.linkfire.com/hc/en-us/articles/360020115339-Step-4-Create-your-bio-link',
     ],
     owner: 'marketing-architecture',
-    verifiedAt: '2026-10-01',
-    reviewAfter: '2026-12-15',
+    verifiedAt: '2026-12-26',
+    reviewAfter: '2027-03-26',
   },
   'linkfire.notifications': {
     id: 'linkfire.notifications',
@@ -331,8 +331,8 @@ export const PUBLISHED_CLAIM_RECEIPTS = {
       'https://help.linkfire.com/hc/en-us/articles/22112518506780-What-is-a-Pre-Save-Subscription-and-How-Does-it-Work-fan-experience',
     ],
     owner: 'marketing-architecture',
-    verifiedAt: '2026-10-01',
-    reviewAfter: '2026-12-15',
+    verifiedAt: '2026-12-26',
+    reviewAfter: '2027-03-26',
   },
   'linkfire.analytics': {
     id: 'linkfire.analytics',
@@ -343,8 +343,8 @@ export const PUBLISHED_CLAIM_RECEIPTS = {
       'https://help.linkfire.com/hc/en-us/articles/360014197000-How-to-create-an-artist-bio-link',
     ],
     owner: 'marketing-architecture',
-    verifiedAt: '2026-10-01',
-    reviewAfter: '2026-12-15',
+    verifiedAt: '2026-12-26',
+    reviewAfter: '2027-03-26',
   },
   'linkfire.plans': {
     id: 'linkfire.plans',
@@ -352,8 +352,8 @@ export const PUBLISHED_CLAIM_RECEIPTS = {
       'Linkfire publishes plans for solo artists, teams, premium and enterprise use, with a trial and limited free account after trial.',
     evidence: ['https://www.linkfire.com/pricing'],
     owner: 'marketing-architecture',
-    verifiedAt: '2026-10-01',
-    reviewAfter: '2026-12-15',
+    verifiedAt: '2026-12-26',
+    reviewAfter: '2027-03-26',
   },
   ...COMPARATIVE_CLAIM_RECEIPTS,
 } as const satisfies Readonly<Record<string, PublishedClaimReceipt>>;
@@ -459,15 +459,15 @@ export function validatePublishedClaimReceipts(
  */
 export const SCOPED_CLAIM_SURFACE_HASHES = {
   '/compare/linktree':
-    '142a613324c025e145be8ae105ef8f551751bee99293038b3ccdc7297b8a10eb',
+    'ff12becb1912d134f04e5f46f9a42e2a32fdfd5a5bd1801a48715369c4559d26',
   '/compare/linkfire':
-    '0974d7e2ab63e31a3048640fc074e08dd686994eaf18f25ed3d336338e0177b1',
+    'fcde963a6436d3fee979aaaf8c9e2661b6cfeaaa9352932b13559fb2a5705e30',
   '/alternatives/linktree':
     'f921a9800b1dde66eb234a14d7bab3b59c52b3bd11f0b490b9d1fddd95be0160',
   '/alternatives/link-in-bio':
     'bd6abd37bd0b7e84d3d409434203227f60cf1096449ad8dc706d077456c9cb15',
   '/llms.txt':
-    '5c8cdd1820b86c44cf5807f3e65ba73c24a92a582bb07776a4f97fe39b6d3a55',
+    '7448b148f2b36f4e38c6d8da4deda68ee5f0de89f0deb8b37580861c60ef44a0',
   '/llms-full.txt':
-    'a8c7717622df74bc47e6e5cd8a6c9564066849a7c704c7a9b734c6c2f79b454a',
+    '0791d3733a4f0c6c2acb00a7c67b12882dae5451e22879b9b0aa23a96a450b3d',
 } as const;

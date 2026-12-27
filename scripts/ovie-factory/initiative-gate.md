@@ -28,13 +28,17 @@ anything else and says what's missing.
 | Admit | `admit` | start, wait or refuse, with reasons |
 | Start the captain | kick-off issue delegated to Capy | captain thread exists |
 | Pick models, split work, ship PRs | captain | the Check passes on main |
-| Prove it | a model from another family runs the Check on main | 2 passes, 60 min apart |
-| Decide | `review` | continue, nudge, close or return |
+| Prove it | a model from another family runs `prove` on main | 2 passes, 60 min apart |
+| Decide | `review`, inside every `prove` | continue, nudge, close or return |
 | Close | captain | initiative Completed, thread archived |
 
 Each run of the Check records the git blob id of the file that ran. Only runs
 of the version that was red before the start count, so editing the Check can't
-close anything.
+close anything: `review` ends that run at once with `return`.
+
+`prove` runs the Check, records the proof and prints the verdict together. The
+captain acts on that verdict in the same turn. In tier 1 the second pass sat for
+19 hours because nobody asked for a verdict.
 
 `return` means the captain stops, writes what it learned on the initiative, and
 the initiative goes back to Planned. A captain can't create an initiative, and

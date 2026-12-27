@@ -1,5 +1,5 @@
 /** @typedef {{name?: string, id?: string, shell?: string, if?: string, run?: string, uses?: string, env?: Record<string, string>, 'continue-on-error'?: boolean, with?: Record<string, unknown>}} Step */
-/** @typedef {{steps: Step[], name?: string, needs?: string | string[], env?: Record<string, string>, permissions?: Record<string, string>, outputs?: Record<string, string>, 'timeout-minutes'?: number, strategy?: {'fail-fast': boolean, matrix: {lane?: string[], proof?: string[], shard?: string[], role?: string[], include?: {shard: string, role: string, parity_group?: string, parity_shard?: string}[]}}, 'runs-on'?: string}} Job */
+/** @typedef {{steps: Step[], if?: string, name?: string, needs?: string | string[], env?: Record<string, string>, permissions?: Record<string, string>, outputs?: Record<string, string>, 'timeout-minutes'?: number, strategy?: {'fail-fast': boolean, matrix: {lane?: string[], proof?: string[], shard?: string[], role?: string[], include?: {shard: string, role: string, parity_group?: string, parity_shard?: string}[]}}, 'runs-on'?: string}} Job */
 /** @typedef {{env?: Record<string, string>, jobs: Record<string, Job>, permissions: unknown, on: unknown}} Workflow */
 
 export const DISK_READ_GUARD =
@@ -37,11 +37,14 @@ export const QUEUE_TWIN_STEPS = [
   EVALS_TWIN,
   // JOV-17305: remaining rows' structural twin on the merged tree.
   'Merge the live base for structural parity',
+  "Set up with the branch's own actions",
+  "Judge the merged tree's actions",
   'Setup Node.js and pnpm on the merged tree',
   'Setup Playwright on the merged tree',
   'Set up Python (structural regression tests)',
   'Install pytest (structural regression tests)',
   'Run structural ci-fast lane on the merged tree',
+  "Put the branch's own actions back before cleanup",
 ];
 export const QUEUE_TWIN_ROWS = ['ovie-typecheck', 'ovie-build', 'evals'].map(
   group => ({ shard: group, role: 'parity', parity_group: group })
@@ -86,5 +89,6 @@ export const SOURCE_CONTRACT_ROLE = "matrix.role == 'source-contracts'";
 // JOV-18056: the A11y job runs the queue Storybook specs a PR touches.
 export const STORYBOOK_PR_STEPS = [
   'Select queue Storybook specs this PR touches',
+  'Read the base Storybook spec selector',
   'Run selected Storybook specs (merge-queue command)',
 ];

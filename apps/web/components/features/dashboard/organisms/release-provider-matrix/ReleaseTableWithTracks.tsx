@@ -5,7 +5,6 @@ import { lazy, Suspense, useCallback, useMemo } from 'react';
 import { Icon } from '@/components/atoms/Icon';
 import { TableEmptyState, UnifiedTable } from '@/components/organisms/table';
 import { useBreakpointDown } from '@/hooks/useBreakpoint';
-import { TABLE_ROW_HEIGHTS } from '@/lib/constants/layout';
 import { formatReleaseDateMonthYear } from '@/lib/discography/formatting';
 import type { ProviderKey, ReleaseViewModel } from '@/lib/discography/types';
 import { type ColumnDef, createColumnHelper } from '@/lib/tanstack-table';
@@ -53,7 +52,6 @@ export function ReleaseTableWithTracks({
   onGeneratePitch,
   onChangeStatus,
   columnVisibility,
-  rowHeight = TABLE_ROW_HEIGHTS.STANDARD,
   rowMode,
   onFocusedRowChange,
   groupByYear = false,
@@ -320,7 +318,6 @@ export function ReleaseTableWithTracks({
       getRowTestId={getRowTestId}
       getRowClassName={getRowClassName}
       enableVirtualization={!hasExpandedRows && !groupByYear}
-      rowHeight={rowMode ? undefined : rowHeight}
       rowMode={rowMode}
       minWidth='0'
       hideHeader

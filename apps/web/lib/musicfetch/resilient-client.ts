@@ -11,6 +11,7 @@ import {
   noteMusicfetchMissingToken,
 } from '@/lib/music-resolver/musicfetch-gate';
 import { reserveMusicfetchBudget } from '@/lib/musicfetch/budget-guard';
+import { countExpectedState } from '@/lib/observability/expected-state';
 import { createRateLimiter } from '@/lib/rate-limit/rate-limiter';
 import { getRedis } from '@/lib/redis';
 import { logger } from '@/lib/utils/logger';
@@ -258,8 +259,12 @@ async function requestWithRetries<T>(
     );
   }
   if (!musicfetchNetworkAllowed()) {
-    throw new MusicfetchVendorUnavailableError(
-      'MusicFetch vendor fallback is disabled'
+    countExpectedState('musicfetch.disabled');
+    throw Object.assign(
+      new MusicfetchVendorUnavailableError(
+        'MusicFetch vendor fallback is disabled'
+      ),
+      { code: 'MUSICFETCH_DISABLED' }
     );
   }
   const token = env.MUSICFETCH_API_TOKEN;

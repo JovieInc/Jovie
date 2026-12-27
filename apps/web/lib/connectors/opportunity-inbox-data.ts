@@ -9,6 +9,7 @@ import {
   inArray,
   type SQL,
 } from 'drizzle-orm';
+import { PENDING_ARTIST_ID } from '@/lib/app-shell/e2e-dashboard-profile';
 import {
   isMissingConnectorSchemaError,
   isMissingSignalTypeColumnError,
@@ -18,6 +19,7 @@ import { getUserByClerkId } from '@/lib/db/queries/shared';
 import { suggestedActions } from '@/lib/db/schema/connectors';
 import { feedbackItems } from '@/lib/db/schema/feedback';
 import { tourDates } from '@/lib/db/schema/tour';
+import { isVisualCaptureSyntheticAuthEnabled } from '@/lib/e2e/runtime';
 import { PENDING_SUGGESTED_ACTION_STATUS } from '@/lib/inbox/navigation-availability';
 import { logger } from '@/lib/utils/logger';
 import { isCreatorInboxSourceKind } from './creator-inbox-source-policy';
@@ -241,6 +243,12 @@ export async function loadOpportunityInboxData(
   clerkUserId: string,
   options?: { readonly profileId?: string | null }
 ): Promise<OpportunityInboxData | null> {
+  if (
+    isVisualCaptureSyntheticAuthEnabled() &&
+    clerkUserId === PENDING_ARTIST_ID
+  ) {
+    return buildOpportunityInboxData([]);
+  }
   const dbUser = await getUserByClerkId(db, clerkUserId);
 
   if (!dbUser) {

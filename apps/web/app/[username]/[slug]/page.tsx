@@ -51,6 +51,7 @@ import {
 } from '@/lib/profile/opaque-internal-profile-handle';
 import { resolveOpaqueInternalProfileUsername } from '@/lib/profile/opaque-internal-profile-handle.server';
 import { getPublicProfileRobots } from '@/lib/profile/public-profile-indexing-policy';
+import { isSignupCountdown } from '@/lib/profile/signup-countdown';
 import { isRenderFixtureEnabled } from '@/lib/render-fixture-policy';
 import { NOT_FOUND_METADATA } from '@/lib/seo/not-found-metadata';
 import {
@@ -74,6 +75,7 @@ import {
   SCREEN_CERT_SMARTLINK_RELEASE_SLUG,
   SCREEN_CERT_SMARTLINK_USERNAME,
 } from './_lib/screen-cert-fixture';
+import { getSignupWalkCountdown } from './_lib/signup-countdown';
 import { generateMusicStructuredData } from './_lib/structured-data';
 
 /**
@@ -119,6 +121,12 @@ const getSmartLinkContent = cache(async (creatorId: string, slug: string) => {
   return { content, releaseAliasSlug };
 });
 
+function directCountdown(handle: string, slug: string) {
+  return isSignupCountdown(handle, slug)
+    ? getSignupWalkCountdown(handle, slug)
+    : null;
+}
+
 function creatorToArtist(creator: Creator): Artist {
   return {
     id: creator.id,
@@ -160,16 +168,22 @@ export default async function ContentSmartLinkPage({
     return renderPublicNotFoundResponse();
   }
 
-  const creator = isFixtureRequest
+  const ordinary = isFixtureRequest
     ? SCREEN_CERT_SMARTLINK_FIXTURE_CREATOR
     : await getCreatorByUsername(normalizedUsername);
+  const walk = ordinary
+    ? null
+    : await directCountdown(normalizedUsername, slug);
+  const creator = ordinary ?? walk?.creator;
   if (!creator) {
     return renderPublicNotFoundResponse();
   }
 
   const { content, releaseAliasSlug } = isFixtureRequest
     ? { content: SCREEN_CERT_SMARTLINK_RELEASE_CONTENT, releaseAliasSlug: null }
-    : await getSmartLinkContent(creator.id, slug);
+    : walk
+      ? { content: walk.content, releaseAliasSlug: null }
+      : await getSmartLinkContent(creator.id, slug);
   if (!content) {
     const redirect = await findRedirectByOldSlug(creator.id, slug);
     if (redirect) {
@@ -184,10 +198,7 @@ export default async function ContentSmartLinkPage({
     }
     return (
       <Suspense fallback={<UnpublishedEntityAlertsFallback />}>
-        <UnpublishedEntityAlerts
-          artist={creatorToArtist(creator)}
-          entityTitle={unpublished.title}
-        />
+        <UnpublishedEntityAlerts artist={creatorToArtist(creator)} />
       </Suspense>
     );
   }
@@ -576,7 +587,7 @@ function buildContentDescription(
   isUnreleased: boolean
 ): string {
   const releaseYear = content.releaseDate
-    ? ` (${content.releaseDate.getFullYear()})`
+    ? ` (${content.releaseDate.getUTCFullYear()})`
     : '';
 
   if (isUnreleased) {
@@ -665,6 +676,12 @@ export async function generateMetadata({
     ? SCREEN_CERT_SMARTLINK_FIXTURE_CREATOR
     : await getCreatorByUsername(normalizedUsername);
   if (!creator) {
+    const walk = await directCountdown(normalizedUsername, slug);
+    if (walk)
+      return {
+        title: walk.content.title,
+        robots: { index: false, follow: false },
+      };
     return NOT_FOUND_METADATA;
   }
 
@@ -684,7 +701,7 @@ export async function generateMetadata({
       const artistName = creator.displayName ?? creator.username;
       return {
         title: `Coming soon · ${artistName}`,
-        description: `Something new from ${artistName} is still in the works. Get alerts the moment it launches.`,
+        description: `Something new from ${artistName} is still in the works. Join the list.`,
         robots: { index: false, follow: false },
       };
     }

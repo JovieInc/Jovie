@@ -1,12 +1,14 @@
 import type { Virtualizer } from '@tanstack/react-virtual';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ChatThreadMessages } from './JovieChatSections';
 
 vi.mock('@/components/jovie/components', async importOriginal => ({
   ...(await importOriginal<typeof import('@/components/jovie/components')>()),
-  ChatMessage: ({ id }: { id: string }) => (
-    <div data-testid='thread-row'>{id}</div>
+  ChatMessage: ({ id, retryPrompt }: { id: string; retryPrompt?: string }) => (
+    <div data-testid='thread-row' data-prompt={retryPrompt}>
+      {id}
+    </div>
   ),
 }));
 
@@ -129,5 +131,130 @@ describe('ChatThreadMessages profile follow-ups', () => {
   it('shows no next moves when the chat opened with a question', () => {
     renderProfileThread('What should I post this week?', vi.fn());
     expect(screen.queryByTestId('chat-follow-ups')).not.toBeInTheDocument();
+  });
+});
+
+function threadMessages() {
+  return Array.from({ length: 6 }, (_, index) => ({
+    id: `m${index}`,
+    role: index % 2 ? ('assistant' as const) : ('user' as const),
+    parts: [
+      { type: 'text' as const, text: 'Prompt ' + index },
+      {
+        type: 'file' as const,
+        mediaType: 'video/mp4',
+        url: 'https://store.public.blob.vercel-storage.com/clip.mp4',
+      },
+    ],
+  }));
+}
+
+describe('ChatThreadMessages virtualized window', () => {
+  it('renders the rows the virtualizer reports on every render, not the first window', async () => {
+    const messages = threadMessages();
+    let window = [0, 1];
+    const virtualizer = {
+      getVirtualItems: () =>
+        window.map(index => ({
+          index,
+          start: index * 80,
+          end: (index + 1) * 80,
+          size: 80,
+          lane: 0,
+          key: index,
+        })),
+      measureElement: () => undefined,
+    };
+    const props = {
+      messages,
+      shouldVirtualizeMessages: true,
+      virtualizer,
+      virtualizedMessageViewportHeight: 480,
+      virtualizedMinHeight: 0,
+      messageViewportPaddingBottom: undefined,
+      totalSizeRef: () => undefined,
+      bottomSentinelRef: () => undefined,
+      isStreaming: false,
+      lastAssistantIndex: 5,
+      knownMessageIds: new Set<string>(),
+      inlineChatError: null,
+      isStuckToBottom: true,
+      onScrollToBottom: () => undefined,
+    };
+    const view = render(<ChatThreadMessages {...props} />);
+    await act(() => Promise.resolve());
+    expect(
+      screen.getAllByTestId('thread-row').map(row => row.textContent)
+    ).toEqual(['m0', 'm1']);
+
+    expect(screen.getByText('m1')).toHaveAttribute('data-prompt', 'Prompt 0');
+    const column = view.container.querySelector(
+      '.system-b-chat-message-content-shell'
+    );
+    expect(column).toHaveStyle('max-width: 720px; overflow: visible');
+    window = [4, 5];
+    view.rerender(<ChatThreadMessages {...props} />);
+    expect(
+      screen.getAllByTestId('thread-row').map(row => row.textContent)
+    ).toEqual(['m4', 'm5']);
+    expect(screen.getByText('m5')).toHaveAttribute('data-prompt', 'Prompt 4');
+    expect(column).toBeInTheDocument();
+    expect(column).toHaveStyle('max-width: 720px; overflow: visible');
+  });
+
+  it('keeps a zero-size scrollport on the virtual path', () => {
+    const messages = threadMessages();
+    const virtualizer = {
+      getVirtualItems: () => [],
+      measureElement: () => undefined,
+    };
+    render(
+      <ChatThreadMessages
+        messages={messages}
+        shouldVirtualizeMessages
+        virtualizer={virtualizer}
+        virtualizedMessageViewportHeight={0}
+        virtualizedMinHeight={0}
+        messageViewportPaddingBottom={undefined}
+        totalSizeRef={() => undefined}
+        bottomSentinelRef={() => undefined}
+        isStreaming={false}
+        lastAssistantIndex={5}
+        knownMessageIds={new Set<string>()}
+        inlineChatError={null}
+        isStuckToBottom
+        onScrollToBottom={() => undefined}
+      />
+    );
+    expect(screen.queryAllByTestId('thread-row')).toHaveLength(0);
+  });
+
+  it('mounts the transcript when a sized scrollport has no virtual rows', () => {
+    const messages = threadMessages();
+    const virtualizer = {
+      getVirtualItems: () => [],
+      measureElement: () => undefined,
+    };
+    render(
+      <ChatThreadMessages
+        messages={messages}
+        shouldVirtualizeMessages
+        virtualizer={virtualizer}
+        virtualizedMessageViewportHeight={480}
+        virtualizedMinHeight={480}
+        messageViewportPaddingBottom={undefined}
+        totalSizeRef={() => undefined}
+        bottomSentinelRef={() => undefined}
+        isStreaming={false}
+        lastAssistantIndex={5}
+        knownMessageIds={new Set<string>()}
+        inlineChatError={null}
+        isStuckToBottom
+        onScrollToBottom={() => undefined}
+      />
+    );
+    expect(
+      screen.getAllByTestId('thread-row').map(row => row.textContent)
+    ).toEqual(['m0', 'm1', 'm2', 'm3', 'm4', 'm5']);
   });
 });

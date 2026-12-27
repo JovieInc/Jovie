@@ -111,7 +111,7 @@ const mockUseDesktopUpdateContext = vi.mocked(useDesktopUpdateContext);
 
 const originalLocation = window.location;
 // No list-price fallback: no price until the person's own price loads.
-const UPGRADE_CTA = 'Get Verified';
+const UPGRADE_CTA = 'Upgrade to Jovie Pro';
 
 /** Billing resolved for an account on the free plan. */
 function mockFreeBilling(): void {
@@ -380,6 +380,9 @@ describe('UserButton billing actions', () => {
   });
 
   it('shows desktop release identity in account-menu diagnostics', async () => {
+    // The menu loads this module on demand. Load it first, so a slow cold
+    // import on a busy runner is not mistaken for a missing identity.
+    await import('@/components/organisms/DesktopTitlebar');
     document.documentElement.dataset.desktopRuntime = 'electron';
     mockFreeBilling();
 
@@ -422,137 +425,32 @@ describe('UserButton billing actions', () => {
     expect(avatarFrame.className).not.toMatch(/\b(?:size|h|w)-/);
   });
 
-  it('offers a direct upgrade checkout when the user is not on Pro', async () => {
-    const checkoutUrl = 'https://checkout.stripe.com/session/test';
-
-    mockFreeBilling();
-
-    // Pricing options are fetched via usePricingOptionsQuery (already mocked in beforeEach)
-    // Only checkout goes through fetch
-    fetchMock.mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ url: checkoutUrl }),
-    });
-
-    const user = userEvent.setup();
-    render(<UserButton showUserInfo />);
-
-    await user.click(screen.getByText('Adele Adkins'));
-
-    // Wait for dropdown menu to render
-    const upgradeButton = await screen.findByText(UPGRADE_CTA);
-    await user.click(upgradeButton);
-
-    await flushMicrotasks();
-
-    // Pricing options are now fetched via usePricingOptionsQuery (mocked)
-    // Only the checkout call goes through fetch
-    expect(fetchMock).toHaveBeenCalledWith(
-      '/api/stripe/checkout',
-      expect.objectContaining({
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ priceId: 'price_month' }),
-      })
-    );
-    expect(window.location.href).toBe(checkoutUrl);
-    expect(track).toHaveBeenCalledWith(
-      'billing_upgrade_clicked',
-      expect.objectContaining({ surface: 'sidebar_user_menu' })
-    );
-    expect(track).toHaveBeenCalledWith(
-      'billing_upgrade_checkout_redirected',
-      expect.objectContaining({ interval: 'month' })
-    );
-  });
-
-  it('uses a monthly interval alias when starting checkout', async () => {
-    const checkoutUrl = 'https://checkout.stripe.com/session/monthly';
-
-    mockFreeBilling();
-
-    mockUsePricingOptionsQuery.mockReturnValue({
-      data: {
-        options: [
-          { interval: 'year', priceId: 'price_year' },
-          { interval: 'monthly', priceId: 'price_monthly' },
-        ],
-      },
-      isLoading: false,
-      error: null,
-      refetch: vi.fn(),
-    } as any);
-
-    fetchMock.mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ url: checkoutUrl }),
-    });
-
-    const user = userEvent.setup();
-    render(<UserButton showUserInfo />);
-
-    await user.click(screen.getByText('Adele Adkins'));
-    const upgradeButton = await screen.findByText(UPGRADE_CTA);
-    await user.click(upgradeButton);
-
-    await flushMicrotasks();
-
-    expect(fetchMock).toHaveBeenCalledWith(
-      '/api/stripe/checkout',
-      expect.objectContaining({
-        body: JSON.stringify({ priceId: 'price_monthly' }),
-      })
-    );
-    expect(window.location.href).toBe(checkoutUrl);
-    expect(track).toHaveBeenCalledWith(
-      'billing_upgrade_checkout_redirected',
-      expect.objectContaining({ interval: 'monthly' })
-    );
-  });
-
-  it('falls back to the first available pricing option when monthly is unavailable', async () => {
-    const checkoutUrl = 'https://checkout.stripe.com/session/fallback';
-
-    mockFreeBilling();
-
-    mockUsePricingOptionsQuery.mockReturnValue({
-      data: {
-        options: [
-          { interval: 'year', priceId: 'price_year' },
-          { interval: 'annual', priceId: 'price_annual' },
-        ],
-      },
-      isLoading: false,
-      error: null,
-      refetch: vi.fn(),
-    } as any);
-
-    fetchMock.mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ url: checkoutUrl }),
-    });
-
-    const user = userEvent.setup();
-    render(<UserButton showUserInfo />);
-
-    await user.click(screen.getByText('Adele Adkins'));
-    const upgradeButton = await screen.findByText(UPGRADE_CTA);
-    await user.click(upgradeButton);
-
-    await flushMicrotasks();
-
-    expect(fetchMock).toHaveBeenCalledWith(
-      '/api/stripe/checkout',
-      expect.objectContaining({
-        body: JSON.stringify({ priceId: 'price_year' }),
-      })
-    );
-    expect(window.location.href).toBe(checkoutUrl);
-    expect(track).toHaveBeenCalledWith(
-      'billing_upgrade_checkout_redirected',
-      expect.objectContaining({ interval: 'year' })
-    );
-  });
+  it.each(['month', 'monthly', 'year'])(
+    'opens the offer without posting a cached %s price',
+    async interval => {
+      const user = userEvent.setup();
+      mockFreeBilling();
+      mockUsePricingOptionsQuery.mockReturnValue({
+        data: { options: [{ interval, priceId: 'price_cached' }] },
+      } as ReturnType<typeof usePricingOptionsQuery>);
+      render(<UserButton showUserInfo />);
+      await user.click(screen.getByText('Adele Adkins'));
+      await user.click(await screen.findByText(UPGRADE_CTA));
+      expect(pushMock).toHaveBeenCalledWith(
+        expect.stringContaining(
+          '/onboarding/checkout?source=intent&plan=pro&interval=month&returnTo='
+        )
+      );
+      expect(fetchMock).not.toHaveBeenCalledWith(
+        '/api/stripe/checkout',
+        expect.anything()
+      );
+      expect(track).toHaveBeenCalledWith(
+        'billing_upgrade_clicked',
+        expect.objectContaining({ surface: 'sidebar_user_menu' })
+      );
+    }
+  );
 
   it('opens the Stripe billing portal for Pro users', async () => {
     const portalUrl = 'https://billing.stripe.com/session/test';
@@ -974,7 +872,7 @@ describe('UserButton billing actions', () => {
     );
     expect(menu).not.toHaveClass('w-80');
     const profileItem = within(menu).getByRole('menuitem', {
-      name: `Open profile for ${longDisplayName}`,
+      name: `Open profile for AE ${longDisplayName} Pro adele@example.com`,
     });
     expect(profileItem.querySelector('button, a')).toBeNull();
     expect(profileItem).toHaveClass('min-w-0');

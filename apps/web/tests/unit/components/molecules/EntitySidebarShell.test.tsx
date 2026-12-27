@@ -359,8 +359,8 @@ describe('EntitySidebarShell', () => {
 
     expect(footerButton).toBeInTheDocument();
     expect(footerContainer).not.toHaveAttribute('data-variant', 'card');
+    expect(footerContainer).not.toHaveClass('px-3');
     expect(footerContainer).toHaveClass(
-      'px-3',
       'py-2.5',
       'max-lg:mb-[calc(3.5rem+env(safe-area-inset-bottom))]'
     );

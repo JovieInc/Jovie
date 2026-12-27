@@ -263,9 +263,9 @@ function FunnelFlowSkeleton() {
     <div className='flex gap-3' data-testid='hud-bottleneck-skeleton'>
       {['chats', 'accounts', 'claimed', 'onboarded', 'paid'].map(key => (
         <div key={key} className='min-w-32 p-2.5'>
-          <div className='h-3 w-20 animate-pulse rounded bg-surface-1' />
-          <div className='mt-1 h-6 w-14 animate-pulse rounded bg-surface-1' />
-          <div className='mt-1 h-3 w-16 animate-pulse rounded bg-surface-1' />
+          <div className='h-3 w-20 skeleton rounded' />
+          <div className='mt-1 h-6 w-14 skeleton rounded' />
+          <div className='mt-1 h-3 w-16 skeleton rounded' />
         </div>
       ))}
     </div>

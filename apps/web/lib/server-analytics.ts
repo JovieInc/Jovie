@@ -143,6 +143,11 @@ export const SERVER_ANALYTICS_EVENTS = {
     properties: ['profileId', 'releaseId'],
     source: { property: 'releaseId', type: 'release' },
   },
+  smart_link_viewed: { category: 'release', properties: ['code'] },
+  smart_link_destination_clicked: {
+    category: 'release',
+    properties: ['code', 'eventId', 'provider'],
+  },
   smart_link_clicked: {
     category: 'release',
     properties: [
@@ -284,8 +289,16 @@ export const SERVER_ANALYTICS_EVENTS = {
     category: 'billing',
     properties: ['stripeEventId'],
   },
-  // signup-funnel/v2: no source entity, so a step can never be joined back
-  // to a profile, user, or visitor.
+  chat_speed: {
+    category: 'funnel',
+    properties: [
+      'chat_surface',
+      'first_word_ms',
+      'finished_ms',
+      'layout_shift',
+      'longest_frame_ms',
+    ],
+  },
   first_dashboard_ready: {
     category: 'funnel',
     properties: [
@@ -299,6 +312,7 @@ export const SERVER_ANALYTICS_EVENTS = {
       'cohort',
     ],
   },
+  // Anonymous counts only. Never attach a source entity.
   funnel_step: {
     category: 'funnel',
     properties: [
@@ -310,9 +324,10 @@ export const SERVER_ANALYTICS_EVENTS = {
       'cohort',
       'step_ms',
       'entry_ms',
+      'device',
+      'in_app_browser',
     ],
   },
-  // JOV-17917: one row per email-code send, log-only bot check outcome.
   auth_otp_bot_check: {
     category: 'auth',
     properties: ['result', 'reason', 'client_status', 'ua_class', 'cohort'],
@@ -354,7 +369,7 @@ export const SERVER_ANALYTICS_EVENTS = {
   completed_drop_card_exposure: limitedDropEvent,
   completed_drop_signup: limitedDropEvent,
   /**
-   * Artist Presence ($199/mo) upgrade offer presented once per claimed
+   * Jovie Pro ($199/mo) upgrade offer presented once per claimed
    * artist after first profile claim (JOV-6675). Keyed by creator profile so
    * the offer state survives sessions and the funnel resolves
    * seen → accepted → checkout → paid.

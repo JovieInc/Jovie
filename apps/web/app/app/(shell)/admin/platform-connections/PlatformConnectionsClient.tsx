@@ -10,15 +10,16 @@ import {
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
-import { SpotifyAccountIdentity } from '@/components/features/admin/SpotifyAccountIdentity';
-import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
-import { APP_ROUTES } from '@/constants/routes';
-import { useUserSafe } from '@/hooks/useClerkSafe';
 import {
   generateTestPlaylist,
   setCurrentAdminAsPlaylistSpotifyPublisher,
   updatePlaylistEngineSettings,
-} from './actions';
+} from '@/app/app/(shell)/admin/platform-connections/actions';
+import { FixedChoiceField } from '@/app/app/(shell)/FixedChoiceField';
+import { SpotifyAccountIdentity } from '@/components/features/admin/SpotifyAccountIdentity';
+import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
+import { APP_ROUTES } from '@/constants/routes';
+import { useUserSafe } from '@/hooks/useClerkSafe';
 
 const INTERVAL_UNITS = ['hours', 'days', 'weeks'] as const;
 
@@ -452,21 +453,13 @@ function EngineTabContent({
               onChange={event => setIntervalValue(event.target.value)}
               className='h-8 w-20'
             />
-            <select
+            <FixedChoiceField
               id='playlist-generation-interval-unit'
+              label='Playlist Generation Interval Unit'
               value={intervalUnit}
-              onChange={event =>
-                setIntervalUnit(event.target.value as IntervalUnit)
-              }
-              aria-label='Playlist Generation Interval Unit'
-              className='h-8 rounded-md border border-(--app-shell-frame-seam) bg-surface-0 px-2 text-primary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-token focus-visible:ring-offset-2'
-            >
-              {INTERVAL_UNITS.map(unit => (
-                <option key={unit} value={unit}>
-                  {unit}
-                </option>
-              ))}
-            </select>
+              options={INTERVAL_UNITS}
+              onValueChange={setIntervalUnit}
+            />
           </div>
         </div>
 

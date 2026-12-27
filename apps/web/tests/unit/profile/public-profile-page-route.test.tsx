@@ -42,7 +42,6 @@ const {
   getProfileAlertOptInVariantMock,
   getProfilePacAssignmentMock,
   schedulePublicCollaboratorProfileReconciliationMock,
-  loadPublicReleaseCreditsMock,
   getCachedPublicReleasesForProfileMock,
 } = vi.hoisted(() => ({
   getProfileAndLinksMock: vi.fn(),
@@ -63,7 +62,6 @@ const {
   getProfileAlertOptInVariantMock: vi.fn(),
   getProfilePacAssignmentMock: vi.fn(),
   schedulePublicCollaboratorProfileReconciliationMock: vi.fn(),
-  loadPublicReleaseCreditsMock: vi.fn(),
   getCachedPublicReleasesForProfileMock: vi.fn(),
 }));
 
@@ -111,11 +109,6 @@ vi.mock('@/lib/discography/queries', () => ({
 vi.mock('@/lib/releases/public-release-loader', () => ({
   getCachedPublicReleasesForProfile: (...args: unknown[]) =>
     getCachedPublicReleasesForProfileMock(...args),
-}));
-
-vi.mock('@/app/[username]/[slug]/_lib/data', () => ({
-  loadPublicReleaseCredits: (...args: unknown[]) =>
-    loadPublicReleaseCreditsMock(...args),
 }));
 
 vi.mock('@/lib/merch/service', () => ({
@@ -306,7 +299,6 @@ beforeEach(() => {
   getPublicTourDatesMock.mockResolvedValue([]);
   getReleasesForProfileLiteMock.mockResolvedValue([]);
   getCachedPublicReleasesForProfileMock.mockResolvedValue([]);
-  loadPublicReleaseCreditsMock.mockResolvedValue([]);
   getLiveMerchCardsForProfileMock.mockResolvedValue([]);
   getCreditedArtistsWithProfilesMock.mockResolvedValue([]);
   getStructuredReleaseCollaboratorsMock.mockResolvedValue([]);
@@ -325,7 +317,7 @@ describe('public profile page route behavior (JOV-5778)', () => {
     expect(html).toContain('data-utilities="phone-and-ask"');
     expect(notFoundMock).not.toHaveBeenCalled();
     expect(permanentRedirectMock).not.toHaveBeenCalled();
-    expect(getProfileAndLinksMock).toHaveBeenCalledWith('testartist');
+    expect(getProfileAndLinksMock).toHaveBeenCalledWith('testartist', 'direct');
   });
 
   it('does not opt into profile utilities in public no-auth smoke mode', async () => {
@@ -454,7 +446,7 @@ describe('public profile page route behavior (JOV-5778)', () => {
   it('passes the claimed handle through to the loader unchanged', async () => {
     await renderArtistPageContent('TestArtist');
 
-    expect(getProfileAndLinksMock).toHaveBeenCalledWith('TestArtist');
+    expect(getProfileAndLinksMock).toHaveBeenCalledWith('TestArtist', 'direct');
   });
 
   it('schedules collaborator reconciliation after a successful render', async () => {

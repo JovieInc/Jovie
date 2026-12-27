@@ -1,16 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@/lib/cache/profile', () => ({ invalidateProfileCache: vi.fn() }));
+
 import {
   advanceOnboardingProfileDraft,
   emptyOnboardingProfileDraft,
 } from '@/lib/onboarding/profile-draft';
+import { approvedArtist } from './approved-artist.fixture';
 
 const mockRevenueFailure = vi.hoisted(() => vi.fn());
 const claimVerification = vi.hoisted(() => ({
   getReach: vi.fn().mockResolvedValue(null),
+  lookup: vi.fn(async () => ({ followers: 50000, name: null })),
   request: vi.fn().mockResolvedValue(undefined),
 }));
 vi.mock('@/lib/claim/claim-verification.server', () => ({
   getClaimVerificationReach: claimVerification.getReach,
+  lookupArtistReach: claimVerification.lookup,
   requestClaimVerification: claimVerification.request,
 }));
 vi.mock('@/lib/observability/revenue-spine', () => ({
@@ -166,10 +172,6 @@ vi.mock('@/lib/dsp-enrichment/providers/musicfetch', () => ({
   fetchArtistBySpotifyUrl: mockFetchArtistBySpotifyUrl,
 }));
 
-vi.mock('@/lib/error-tracking', () => ({
-  captureError: vi.fn(),
-}));
-
 vi.mock('@/lib/onboarding/claimed-state', () => ({
   deriveClaimedOnboardingStateFromMessageRows:
     mockDeriveClaimedOnboardingStateFromMessageRows,
@@ -181,6 +183,7 @@ vi.mock('@/lib/onboarding/reserved-handle', () => ({
 
 const mockScheduleCatalogImport = vi.hoisted(() => vi.fn(() => true));
 vi.mock('@/lib/onboarding/catalog-import.server', () => ({
+  savePrivateCatalog: vi.fn(),
   scheduleOnboardingCatalogImport: mockScheduleCatalogImport,
 }));
 
@@ -188,7 +191,7 @@ vi.mock('@/lib/tasks/chat-work-record', () => ({
   ensureChatWorkRecord: vi.fn().mockResolvedValue(null),
 }));
 
-import { captureError } from '@/lib/error-tracking';
+import * as tracking from '@/lib/error-tracking';
 import { materializeClaimedOnboardingProfile } from '@/lib/onboarding/claim-profile';
 
 const HANDLE_UNIQUE_VIOLATION = new Error(
@@ -303,6 +306,20 @@ function queueReservedPostPersistWrites() {
   mockDbInsert.mockReturnValueOnce({ values: auditValues });
 }
 
+const claimInput = {
+  userId: 'user_1',
+  conversationId: 'conv_1',
+  ipAddress: '127.0.0.1',
+  userAgent: 'vitest',
+} as const;
+
+const publicClaimInput = {
+  ...claimInput,
+  ipAddress: null,
+  userAgent: null,
+  visibility: 'public',
+} as const;
+
 describe('materializeClaimedOnboardingProfile', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -327,19 +344,14 @@ describe('materializeClaimedOnboardingProfile', () => {
       }),
     });
     await expect(
-      materializeClaimedOnboardingProfile({
-        userId: 'user_1',
-        conversationId: 'conv_1',
-        ipAddress: null,
-        userAgent: null,
-        visibility: 'public',
-      })
+      materializeClaimedOnboardingProfile(publicClaimInput)
     ).rejects.toMatchObject({
       errorCode: 'SPOTIFY_IDENTITY_CONFLICT',
       status: 409,
     });
     expect(mockReserveOnboardingHandle).not.toHaveBeenCalled();
     expect(mockRevenueFailure).toHaveBeenCalledWith({
+      reportingOwner: 'profile-claim',
       stage: 'profile_claim',
       severity: 'blocked',
       userId: 'user_1',
@@ -363,13 +375,7 @@ describe('materializeClaimedOnboardingProfile', () => {
       spotifyId: 'original_artist',
     });
     await expect(
-      materializeClaimedOnboardingProfile({
-        userId: 'user_1',
-        conversationId: 'conv_1',
-        ipAddress: null,
-        userAgent: null,
-        visibility: 'public',
-      })
+      materializeClaimedOnboardingProfile(publicClaimInput)
     ).rejects.toMatchObject({ errorCode: 'SPOTIFY_IDENTITY_CONFLICT' });
     expect(mockDbInsert).not.toHaveBeenCalled();
     expect(mockDbUpdate).not.toHaveBeenCalled();
@@ -396,13 +402,7 @@ describe('materializeClaimedOnboardingProfile', () => {
     setupConversationSelect({ id: 'conv_1', userId: 'other_user' });
 
     await expect(
-      materializeClaimedOnboardingProfile({
-        userId: 'user_1',
-        conversationId: 'conv_1',
-        ipAddress: null,
-        userAgent: null,
-        visibility: 'public',
-      })
+      materializeClaimedOnboardingProfile(publicClaimInput)
     ).rejects.toMatchObject({
       errorCode: 'FORBIDDEN',
       status: 403,
@@ -423,20 +423,13 @@ describe('materializeClaimedOnboardingProfile', () => {
     setupOwnedConversationAndMessages();
 
     await expect(
-      materializeClaimedOnboardingProfile({
-        userId: 'user_1',
-        conversationId: 'conv_1',
-        ipAddress: null,
-        userAgent: null,
-        visibility: 'public',
-      })
+      materializeClaimedOnboardingProfile(publicClaimInput)
     ).resolves.toEqual({
       profileId: null,
       handle: null,
       status: 'skipped',
     });
 
-    // conversation + messages
     expect(mockDbSelect).toHaveBeenCalledTimes(2);
     expect(mockDbInsert).not.toHaveBeenCalled();
     expect(mockRecordFunnelStep).not.toHaveBeenCalled();
@@ -464,13 +457,7 @@ describe('materializeClaimedOnboardingProfile', () => {
       const { userWhere, userReturning } = queuePostPersistWrites(owner);
 
       await expect(
-        materializeClaimedOnboardingProfile({
-          userId: 'user_1',
-          conversationId: 'conv_1',
-          ipAddress: null,
-          userAgent: null,
-          visibility: 'public',
-        })
+        materializeClaimedOnboardingProfile(publicClaimInput)
       ).resolves.toEqual({
         profileId: 'profile_new',
         handle: 'coolartist',
@@ -493,6 +480,27 @@ describe('materializeClaimedOnboardingProfile', () => {
     }
   );
 
+  it('saves the typed name independently of the chosen handle', async () => {
+    mockDeriveClaimedOnboardingStateFromMessageRows.mockReturnValueOnce({
+      artist: null,
+      scratchName: 'Nora Vale',
+      handle: 'noravalemusic',
+      socialLinks: [],
+      interviewSignals: [],
+    });
+    setupOwnedConversationAndMessages();
+    setupExistingProfileSelect(null);
+    const [inserted] = queueProfileInsert({ id: 'profile_new' });
+    queuePostPersistWrites();
+    await materializeClaimedOnboardingProfile(claimInput);
+    expect(inserted).toHaveBeenCalledWith(
+      expect.objectContaining({
+        displayName: 'Nora Vale',
+        username: 'noravalemusic',
+      })
+    );
+  });
+
   it('creates a profile using the proposed handle without a pre-insert availability check', async () => {
     setupOwnedConversationAndMessages();
     setupExistingProfileSelect(null);
@@ -500,12 +508,7 @@ describe('materializeClaimedOnboardingProfile', () => {
     queuePostPersistWrites();
 
     await expect(
-      materializeClaimedOnboardingProfile({
-        userId: 'user_1',
-        conversationId: 'conv_1',
-        ipAddress: '127.0.0.1',
-        userAgent: 'vitest',
-      })
+      materializeClaimedOnboardingProfile(claimInput)
     ).resolves.toEqual({
       profileId: 'profile_new',
       handle: 'coolartist',
@@ -515,7 +518,7 @@ describe('materializeClaimedOnboardingProfile', () => {
     expect(mockReserveOnboardingHandle).not.toHaveBeenCalled();
   });
 
-  it('imports Spotify image and MusicFetch bio while creating the live profile', async () => {
+  it('imports Spotify image without a paid lookup while creating the live profile', async () => {
     mockDeriveClaimedOnboardingStateFromMessageRows.mockReturnValue({
       artist: {
         id: 'spotify_1',
@@ -544,26 +547,17 @@ describe('materializeClaimedOnboardingProfile', () => {
     queuePostPersistWrites();
 
     await expect(
-      materializeClaimedOnboardingProfile({
-        userId: 'user_1',
-        conversationId: 'conv_1',
-        ipAddress: null,
-        userAgent: null,
-        visibility: 'public',
-      })
+      materializeClaimedOnboardingProfile(publicClaimInput)
     ).resolves.toEqual({
       profileId: 'profile_new',
       handle: 'lunawaves',
       status: 'created',
     });
 
-    expect(mockFetchArtistBySpotifyUrl).toHaveBeenCalledWith(
-      'https://open.spotify.com/artist/spotify_1'
-    );
+    expect(mockFetchArtistBySpotifyUrl).not.toHaveBeenCalled();
     expect(profileInsertValues).toHaveBeenCalledWith(
       expect.objectContaining({
         avatarUrl: 'https://i.scdn.co/image/luna.jpg',
-        bio: 'Luna Waves makes late-night pop from Los Angeles.',
         displayName: 'Luna Waves',
         genres: ['indie pop', 'dream pop'],
         isClaimed: true,
@@ -574,9 +568,7 @@ describe('materializeClaimedOnboardingProfile', () => {
         spotifyUrl: 'https://open.spotify.com/artist/spotify_1',
       })
     );
-    // JOV-9758 root cause: the chat claim attached the Spotify identity but
-    // never imported its catalog. The matched artist's releases and links
-    // must be imported as part of materializing the profile.
+    // JOV-9758: attaching the artist must also schedule their catalog.
     expect(mockScheduleCatalogImport).toHaveBeenCalledWith({
       profileId: 'profile_new',
       spotifyArtistId: 'spotify_1',
@@ -608,13 +600,7 @@ describe('materializeClaimedOnboardingProfile', () => {
     queuePostPersistWrites();
 
     await expect(
-      materializeClaimedOnboardingProfile({
-        userId: 'user_1',
-        conversationId: 'conv_1',
-        ipAddress: null,
-        userAgent: null,
-        visibility: 'public',
-      })
+      materializeClaimedOnboardingProfile(publicClaimInput)
     ).resolves.toMatchObject({ profileId: 'profile_new', status: 'created' });
 
     expect(mockFetchArtistBySpotifyUrl).not.toHaveBeenCalled();
@@ -624,7 +610,7 @@ describe('materializeClaimedOnboardingProfile', () => {
     >;
     expect(inserted.spotifyId ?? null).toBeNull();
     expect(inserted.displayName).not.toBe('Famous Artist');
-    // A held identity is not attached, so its catalog is not imported yet.
+    expect(inserted.isPublic).toBe(false);
     expect(mockScheduleCatalogImport).not.toHaveBeenCalled();
     expect(claimVerification.request).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -636,7 +622,38 @@ describe('materializeClaimedOnboardingProfile', () => {
     );
   });
 
+  it.each([true, false])(
+    'resumes an approved high-reach catalog only with the exact bound identity (linked=%s)',
+    async linked => {
+      const { artist, profile } = approvedArtist(linked);
+      claimVerification.lookup.mockResolvedValueOnce({
+        followers: artist.followers,
+        name: null,
+      });
+      mockDeriveClaimedOnboardingStateFromMessageRows.mockReturnValue({
+        artist,
+        handle: 'signalmoon',
+        socialLinks: [],
+        interviewSignals: [],
+      });
+      setupOwnedConversationAndMessages();
+      setupExistingProfileSelect(profile);
+      queueProfileUpdate(profile);
+      queuePostPersistWrites();
+      await materializeClaimedOnboardingProfile(claimInput);
+      expect(mockScheduleCatalogImport).toHaveBeenCalledTimes(linked ? 1 : 0);
+      if (linked)
+        expect(mockScheduleCatalogImport).toHaveBeenCalledWith({
+          userId: 'user_1',
+          profileId: profile.id,
+          spotifyArtistId: artist.id,
+          spotifyArtistUrl: artist.url,
+        });
+    }
+  );
+
   it('finishes the claim with Spotify fields when MusicFetch is vendor-unavailable', async () => {
+    const captureError = vi.spyOn(tracking, 'captureError');
     mockDeriveClaimedOnboardingStateFromMessageRows.mockReturnValue({
       artist: {
         id: 'spotify_1',
@@ -662,13 +679,7 @@ describe('materializeClaimedOnboardingProfile', () => {
     queuePostPersistWrites();
 
     await expect(
-      materializeClaimedOnboardingProfile({
-        userId: 'user_1',
-        conversationId: 'conv_1',
-        ipAddress: null,
-        userAgent: null,
-        visibility: 'public',
-      })
+      materializeClaimedOnboardingProfile(publicClaimInput)
     ).resolves.toEqual({
       profileId: 'profile_new',
       handle: 'lunawaves',
@@ -701,13 +712,7 @@ describe('materializeClaimedOnboardingProfile', () => {
     queuePostPersistWrites();
 
     await expect(
-      materializeClaimedOnboardingProfile({
-        userId: 'user_1',
-        conversationId: 'conv_1',
-        ipAddress: null,
-        userAgent: null,
-        visibility: 'public',
-      })
+      materializeClaimedOnboardingProfile(publicClaimInput)
     ).resolves.toEqual({
       profileId: 'profile_retried',
       handle: 'coolartist1',
@@ -744,13 +749,7 @@ describe('materializeClaimedOnboardingProfile', () => {
     queuePostPersistWrites();
 
     await expect(
-      materializeClaimedOnboardingProfile({
-        userId: 'user_1',
-        conversationId: 'conv_1',
-        ipAddress: null,
-        userAgent: null,
-        visibility: 'public',
-      })
+      materializeClaimedOnboardingProfile(publicClaimInput)
     ).resolves.toMatchObject({
       profileId: 'profile_reserved',
       handle: 'theweeknd',
@@ -784,13 +783,7 @@ describe('materializeClaimedOnboardingProfile', () => {
     queuePostPersistWrites();
 
     await expect(
-      materializeClaimedOnboardingProfile({
-        userId: 'user_1',
-        conversationId: 'conv_1',
-        ipAddress: null,
-        userAgent: null,
-        visibility: 'public',
-      })
+      materializeClaimedOnboardingProfile(publicClaimInput)
     ).resolves.toEqual({
       profileId: 'profile_existing',
       handle: 'coolartist1',
@@ -978,13 +971,7 @@ describe('materializeClaimedOnboardingProfile — reserved waitlist hold (JOV-72
     queuePostPersistWrites();
 
     await expect(
-      materializeClaimedOnboardingProfile({
-        userId: 'user_1',
-        conversationId: 'conv_1',
-        ipAddress: null,
-        userAgent: null,
-        visibility: 'public',
-      })
+      materializeClaimedOnboardingProfile(publicClaimInput)
     ).resolves.toEqual({
       profileId: 'profile_held',
       handle: 'coolartist',
@@ -1019,7 +1006,7 @@ describe('materializeClaimedOnboardingProfile — unproven admission (private un
     mockFetchArtistBySpotifyUrl.mockResolvedValue(null);
   });
 
-  it('keeps a fresh self-serve claim private by default and opens a proof request', async () => {
+  it('holds the server threshold even when the visitor supplied 3200', async () => {
     setupOwnedConversationAndMessages();
     setupExistingProfileSelect(null);
     const [insertValues] = queueProfileInsert({ id: 'profile_unproven' });
@@ -1036,12 +1023,12 @@ describe('materializeClaimedOnboardingProfile — unproven admission (private un
       expect.objectContaining({ isPublic: false, isClaimed: true })
     );
     const inserted = insertValues.mock.calls[0]?.[0] as Record<string, unknown>;
-    // No catalog or identity is attributed to the requester before proof.
+    // The catalog does not confer ownership before proof.
     expect(inserted.spotifyId).toBeUndefined();
     expect(claimVerification.request).toHaveBeenCalledWith(
       expect.objectContaining({
         spotifyArtistId: '4Uwpa6zW3zzCSQvooQNksm',
-        reach: 3_200,
+        reach: 50000,
         paid: false,
         proofOnly: true,
       })

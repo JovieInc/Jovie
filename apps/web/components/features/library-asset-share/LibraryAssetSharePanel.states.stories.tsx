@@ -154,7 +154,7 @@ export const ReadOnlyStoredLink: Story = {
     const canvas = within(canvasElement);
     await expect(
       canvas.getByTestId('library-asset-share-url-r1')
-    ).toHaveTextContent('jov.ie/p/story-private');
+    ).toHaveTextContent('jov.ie/example/drive');
     await expect(
       canvas.getByRole('button', { name: 'Copy link' })
     ).toBeEnabled();
@@ -169,6 +169,7 @@ export const LongContent: Story = {
   args: {
     asset: {
       ...asset,
+      smartLinkPath: '/example/extended-sunrise-mix-with-the-whole-band',
       title:
         'Drive (Extended Sunrise Mix featuring the Whole Band, Live from the Rooftop)',
     },

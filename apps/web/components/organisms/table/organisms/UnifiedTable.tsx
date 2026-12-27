@@ -11,7 +11,7 @@ import React, {
   useState,
 } from 'react';
 import { Icon } from '@/components/atoms/Icon';
-import { TABLE_MIN_WIDTHS } from '@/lib/constants/layout';
+import { PHONE_LIST_ROW, TABLE_MIN_WIDTHS } from '@/lib/constants/layout';
 import {
   type ColumnDef,
   type ColumnPinningState,
@@ -36,6 +36,7 @@ import {
 } from '../column-priority-context';
 import { COLUMN_SNAP_STAGGER_CAP } from '../column-snap';
 import { useColumnPriorityLayout } from '../hooks/useColumnPriorityLayout';
+import { useTableScrollRoot } from '../hooks/useTableScrollRoot';
 import { GroupedTableBody } from '../molecules/GroupedTableBody';
 import { LoadingTableBody } from '../molecules/LoadingTableBody';
 import {
@@ -110,10 +111,12 @@ export interface UnifiedTableProps<TData extends RowData> {
    */
   readonly enableVirtualization?: boolean;
 
-  /** Legacy px when `rowMode` omitted; prefer dense mode. */
+  /** Deprecated. Row geometry is fixed even for legacy callers. */
   readonly rowHeight?: number;
-  /** Fixed geometry; defaults to dense 32px (DRI-21). */
+  /** Legacy modes share the canonical dimensions. */
   readonly rowMode?: TableRowMode;
+  /** The caller is rendering its two-line phone list. */
+  readonly phoneList?: boolean;
 
   /**
    * Number of rows to render above/below viewport
@@ -338,6 +341,8 @@ export interface UnifiedTableProps<TData extends RowData> {
    * @default false
    */
   readonly hideHeader?: boolean;
+  /** Content that scrolls away above the table's own sticky headings. */
+  readonly beforeTable?: React.ReactNode;
 
   /**
    * Accessible caption for the table, rendered sr-only. Pass a surface-specific
@@ -403,7 +408,7 @@ function HiddenHeaderSortStatus({
       className={cn(
         'sticky top-0',
         zIndex.toolbar,
-        'flex items-center gap-1.5 border-b border-subtle bg-(--app-shell-content-surface) px-3 py-1 text-2xs text-tertiary-token'
+        'flex items-center gap-1.5 mb-px bg-(--app-shell-content-surface) px-3 py-1 text-2xs text-tertiary-token'
       )}
     >
       <Icon
@@ -430,19 +435,6 @@ function HiddenHeaderSortStatus({
  *
  * Example:
  * ```tsx
- * const columns: ColumnDef<User>[] = [
- *   {
- *     id: 'select',
- *     header: ({ table }) => <TableCheckboxCell table={table} />,
- *     cell: ({ row }) => <TableCheckboxCell row={row} />,
- *   },
- *   {
- *     accessorKey: 'name',
- *     header: 'Name',
- *     cell: ({ row }) => <span>{row.original.name}</span>,
- *   },
- * ];
- *
  * <UnifiedTable
  *   data={users}
  *   columns={columns}
@@ -464,6 +456,7 @@ function UnifiedTableContent<TData extends RowData>({
   onSortingChange,
   enableVirtualization,
   rowHeight,
+  phoneList = false,
   rowMode = TABLE_CANONICAL_ROW_MODE,
   overscan = 5,
   renderRow,
@@ -503,6 +496,7 @@ function UnifiedTableContent<TData extends RowData>({
   hasNextPage,
   isFetchingNextPage,
   onLoadMore,
+  beforeTable,
   hideHeader = false,
   caption,
   expandedRowIds,
@@ -512,18 +506,21 @@ function UnifiedTableContent<TData extends RowData>({
   // Cell identity follows the table option. The provider disables layout
   // animation for reduced motion without remounting cells after hydration.
   const snapColumns = columnSnap;
-  const resolvedRowHeight = resolveTableRowHeightPx(rowMode, rowHeight);
-  const tableContainerRef = useRef<HTMLDivElement>(null);
+  const resolvedRowHeight = phoneList
+    ? PHONE_LIST_ROW.rowHeight
+    : resolveTableRowHeightPx(rowMode, rowHeight);
+  const [scrollMargin, setScrollMargin] = useState(0);
+  const setPreamble = useCallback((node: HTMLDivElement | null) => {
+    if (!node) return;
+    const measure = () => setScrollMargin(node.offsetHeight);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
   const [rowRefs] = useState(() => new Map<number, HTMLTableRowElement>());
-  const [scrollRoot, setScrollRoot] = useState<HTMLDivElement | null>(null);
-  const setTableContainerRef = useCallback(
-    (node: HTMLDivElement | null) => {
-      if (tableContainerRef.current === node) return;
-      tableContainerRef.current = node;
-      setScrollRoot(node);
-    },
-    [setScrollRoot]
-  );
+  const { tableContainerRef, scrollRoot, setTableContainerRef } =
+    useTableScrollRoot(caption);
 
   // Columns that declare a priority lay themselves out from this container.
   // A caller can hide more columns. Priority only hides; it does not force a
@@ -691,6 +688,7 @@ function UnifiedTableContent<TData extends RowData>({
     paddingBottom,
   } = useTableVirtualization({
     rowCount: rows.length,
+    scrollMargin: beforeTable ? scrollMargin : 0,
     scrollElementRef: tableContainerRef,
     estimatedRowHeight: resolvedRowHeight,
     overscan,
@@ -968,11 +966,12 @@ function UnifiedTableContent<TData extends RowData>({
         ref={setTableContainerRef}
         className={cn('w-full min-w-0 overflow-auto', containerClassName)}
       >
+        {beforeTable && <div ref={setPreamble}>{beforeTable}</div>}
         {sortStatusNode}
         <table
           className={tableClassName}
           data-table-row-mode={rowMode}
-          style={{ minWidth, ...tableRowModeStyle(rowMode) }}
+          style={{ minWidth, ...tableRowModeStyle(rowMode, phoneList) }}
         >
           <caption className='sr-only'>
             {caption ?? 'Loading table data'}
@@ -1002,11 +1001,12 @@ function UnifiedTableContent<TData extends RowData>({
         ref={setTableContainerRef}
         className={cn('w-full min-w-0 overflow-auto', containerClassName)}
       >
+        {beforeTable && <div ref={setPreamble}>{beforeTable}</div>}
         {sortStatusNode}
         <table
           className={tableClassName}
           data-table-row-mode={rowMode}
-          style={{ minWidth, ...tableRowModeStyle(rowMode) }}
+          style={{ minWidth, ...tableRowModeStyle(rowMode, phoneList) }}
         >
           <caption className='sr-only'>{caption ?? 'Empty table'}</caption>
           {columnGroup}
@@ -1036,11 +1036,12 @@ function UnifiedTableContent<TData extends RowData>({
           ref={setTableContainerRef}
           className={cn('w-full min-w-0 overflow-auto', containerClassName)}
         >
+          {beforeTable && <div ref={setPreamble}>{beforeTable}</div>}
           {sortStatusNode}
           <table
             className={tableClassName}
             data-table-row-mode={rowMode}
-            style={{ minWidth, ...tableRowModeStyle(rowMode) }}
+            style={{ minWidth, ...tableRowModeStyle(rowMode, phoneList) }}
           >
             <caption className='sr-only'>
               {caption ?? 'Grouped table data'}
@@ -1074,11 +1075,12 @@ function UnifiedTableContent<TData extends RowData>({
         ref={setTableContainerRef}
         className={cn('w-full min-w-0 overflow-auto', containerClassName)}
       >
+        {beforeTable && <div ref={setPreamble}>{beforeTable}</div>}
         {sortStatusNode}
         <table
           className={tableClassName}
           data-table-row-mode={rowMode}
-          style={{ minWidth, ...tableRowModeStyle(rowMode) }}
+          style={{ minWidth, ...tableRowModeStyle(rowMode, phoneList) }}
         >
           <caption className='sr-only'>{caption ?? 'Data table'}</caption>
           {columnGroup}

@@ -116,7 +116,7 @@ We value your privacy. Please review the [Privacy Policy](/legal/privacy) to und
 
 ### Plans
 
-Jovie offers a Free plan and one self-serve paid plan, Artist Presence (called "Pro" in these Terms and in the app). The Free plan is available at no cost. Artist Presence is billed monthly via Stripe. Teams and labels can contact us about Enterprise terms, which are agreed in writing. Current pricing is available at [jov.ie/pricing](https://jov.ie/pricing).
+Jovie offers a Free plan and one self-serve paid plan, Jovie Pro (called "Pro" in these Terms and in the app). The Free plan is available at no cost. Jovie Pro is billed monthly via Stripe. Teams and labels can contact us about Enterprise terms, which are agreed in writing. Current pricing is available at [jov.ie/pricing](https://jov.ie/pricing).
 
 ### Free Trial
 

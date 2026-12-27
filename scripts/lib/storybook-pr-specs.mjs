@@ -11,10 +11,13 @@
  * from the workflow so the PR and queue lists cannot drift. A spec is
  * selected when the PR changes:
  *   - the spec file itself;
- *   - a story file whose title slug is the prefix of a story id the spec
+ *   - a story file, deleted ones included, whose title slug is the prefix of a story id the spec
  *     names (`'marketing-sections-marketingposterhero--overlong-headline'`);
  *   - a module that story file imports (relative, `@/` or `@jovie/ui`),
  *     one level deep;
+ *   - a module the spec itself imports, one level deep;
+ *   - the queue list, by adding the spec to it. A spec that joins the queue
+ *     has to have run once before the queue meets it.
  *
  * Usage: node scripts/lib/storybook-pr-specs.mjs [changed paths...]
  * Without paths it reads `git diff --name-only $BASE_SHA...HEAD`.
@@ -28,7 +31,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const WEB = 'apps/web';
-const STORY_ROOTS = ['apps/web', 'packages/ui'];
+const STORY_ROOTS = ['apps/web', 'apps/web/.storybook/stories', 'packages/ui'];
 const EXTENSIONS = [
   '',
   '.tsx',
@@ -66,7 +69,7 @@ export function storySlug(title) {
 /**
  * Kebab-case runs a spec names that could be a story id prefix: the part
  * before `--` in `'ui-atoms-badge--tones'`, `id=organisms-x--${story}`, or a
- * `STORY_PREFIX = 'features-onboarding-onboardingprofilerail'` constant.
+ * `STORY_PREFIX = 'guardrails-overlay-collisions'` constant.
  * Only runs equal to a story title slug select anything.
  */
 export function storyIdPrefixes(specSource) {
@@ -89,6 +92,14 @@ function walk(directory, found = []) {
   return found;
 }
 
+/** A story file's meta title. Story args can carry a `title`; ours is a path. */
+export function storyTitle(source) {
+  const titles = [...source.matchAll(/\btitle:\s*(['"`])([^'"`]+)\1/g)].map(
+    match => match[2]
+  );
+  return titles.find(value => value.includes('/')) ?? titles[0];
+}
+
 /** Story files keyed by their title slug. */
 export function storyFilesBySlug(root = ROOT) {
   const bySlug = new Map();
@@ -96,13 +107,7 @@ export function storyFilesBySlug(root = ROOT) {
     const directory = join(root, storyRoot);
     if (!existsSync(directory)) continue;
     for (const file of walk(directory)) {
-      // Story args can carry a `title` too; the meta title is a path.
-      const titles = [
-        ...readFileSync(file, 'utf8').matchAll(
-          /\btitle:\s*(['"`])([^'"`]+)\1/g
-        ),
-      ].map(match => match[2]);
-      const title = titles.find(value => value.includes('/')) ?? titles[0];
+      const title = storyTitle(readFileSync(file, 'utf8'));
       if (!title) continue;
       const slug = storySlug(title);
       const files = bySlug.get(slug) ?? [];
@@ -129,7 +134,7 @@ function resolveImport(fromFile, specifier, root) {
   return null;
 }
 
-/** Repository paths whose change selects this story file's specs. */
+/** A story or spec file and the modules it imports, one level deep. */
 export function storyKeys(storyFile, root = ROOT) {
   const source = readFileSync(join(root, storyFile), 'utf8');
   const keys = new Set([storyFile]);
@@ -146,40 +151,87 @@ export function storyKeys(storyFile, root = ROOT) {
 /**
  * Selected specs (relative to apps/web) for a list of changed repo paths.
  * @param {string[]} changed
- * @param {{ root?: string, ciYaml?: string }} [options]
+ * @param {{ root?: string, ciYaml?: string, baseCiYaml?: string, deletedStories?: string[] }} [options]
  */
-export function selectStorybookSpecs(changed, { root = ROOT, ciYaml } = {}) {
+export function selectStorybookSpecs(
+  changed,
+  { root = ROOT, ciYaml, baseCiYaml, deletedStories = [] } = {}
+) {
   const specs = queueStorybookSpecs(
     ciYaml ?? readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8')
   );
   const changedSet = new Set(changed);
+  const queuedBefore = baseCiYaml
+    ? new Set(queueStorybookSpecs(baseCiYaml))
+    : null;
   const bySlug = storyFilesBySlug(root);
+  const deleted = new Set(
+    deletedStories.map(source => storySlug(storyTitle(source) ?? ''))
+  );
   return specs.filter(spec => {
     const specPath = join(WEB, spec);
     if (changedSet.has(specPath)) return true;
     const absolute = join(root, specPath);
     if (!existsSync(absolute)) return false;
-    for (const prefix of storyIdPrefixes(readFileSync(absolute, 'utf8')))
+    if (queuedBefore && !queuedBefore.has(spec)) return true;
+    for (const key of storyKeys(specPath, root))
+      if (changedSet.has(key)) return true;
+    for (const prefix of storyIdPrefixes(readFileSync(absolute, 'utf8'))) {
+      if (deleted.has(prefix)) return true;
       for (const storyFile of bySlug.get(prefix) ?? [])
         for (const key of storyKeys(storyFile, root))
           if (changedSet.has(key)) return true;
+    }
     return false;
   });
 }
 
-function changedFromGit() {
-  const base = process.env.BASE_SHA;
-  if (!base) throw new Error('BASE_SHA is required without changed paths');
-  const result = spawnSync('git', ['diff', '--name-only', `${base}...HEAD`], {
+function git(...args) {
+  const result = spawnSync('git', args, {
     cwd: ROOT,
     encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
   });
-  if (result.status !== 0) throw new Error(`git diff failed: ${result.stderr}`);
-  return result.stdout.split('\n').filter(Boolean);
+  if (result.status !== 0)
+    throw new Error(`git ${args[0]} failed: ${result.stderr}`);
+  return result.stdout;
+}
+
+function selectFromGit() {
+  const base = process.env.BASE_SHA;
+  if (!base) throw new Error('BASE_SHA is required without changed paths');
+  const paths = (...flags) =>
+    git('diff', '--no-renames', '--name-only', ...flags, `${base}...HEAD`)
+      .split('\n')
+      .filter(Boolean);
+  const changed = paths();
+  // The checkout may lack the base's file contents. A read that fails must not
+  // fail someone's pull request: say so, and the merge queue still runs them all.
+  const atBase = path => {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return git('show', `${base}:${path}`);
+      } catch (error) {
+        if (attempt < 3) continue;
+        console.error(
+          `::warning title=Storybook spec selection::${path} at the merge base could not be read, so specs it adds or removes run in the merge queue only. ${error.message.split('\n')[0]}`
+        );
+        return undefined;
+      }
+    }
+  };
+  const ci = '.github/workflows/ci.yml';
+  return selectStorybookSpecs(changed, {
+    baseCiYaml: changed.includes(ci) ? atBase(ci) : undefined,
+    deletedStories: paths('--diff-filter=D')
+      .filter(path => /\.stories\.[jt]sx?$/.test(path))
+      .map(atBase)
+      .filter(source => source !== undefined),
+  });
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
-  const selected = selectStorybookSpecs(args.length ? args : changedFromGit());
+  const selected = args.length ? selectStorybookSpecs(args) : selectFromGit();
   if (selected.length) process.stdout.write(`${selected.join('\n')}\n`);
 }

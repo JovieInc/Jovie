@@ -1,6 +1,6 @@
 /**
  * Artist-offer revenue funnel: visit → pricing → claim start → sign-in →
- * checkout → paid → profile live, for the $12/month self-serve artist
+ * checkout → paid → profile live, for the paid self-serve artist
  * profile (EVENT: Tim, 2026-10-20).
  *
  * Stage ids follow the `jovie-stage-event/v1` contract (kebab-case,
@@ -144,6 +144,8 @@ export const OFFER_LANDING_PATHS = [
   '/pricing',
   '/claim',
   '/claim/start',
+  '/you',
+  '/u',
   '/signup',
   '/signin',
   '/start',
@@ -154,12 +156,23 @@ export function landingPathname(landing: string | null | undefined): string {
   if (!landing) return '/';
   const withoutOrigin = landing.replace(/^https?:\/\/[^/]+/i, '');
   const path = withoutOrigin.split(/[?#]/)[0].replace(/\/+$/, '');
-  return path.startsWith('/') ? path : path ? `/${path}` : '/';
+  const normalized = path.startsWith('/') ? path : path ? `/${path}` : '/';
+  return normalized.toLowerCase();
+}
+
+/**
+ * /you and /u are the claim page. Keep each landing on its own path so an
+ * offer visit is counted once, without folding it onto /claim.
+ */
+export function canonicalOfferLandingPath(
+  landing: string | null | undefined
+): string {
+  return landingPathname(landing);
 }
 
 export function isOfferLanding(landing: string | null | undefined): boolean {
   return (OFFER_LANDING_PATHS as readonly string[]).includes(
-    landingPathname(landing)
+    canonicalOfferLandingPath(landing)
   );
 }
 

@@ -91,7 +91,7 @@ export const CONE_CASES = Object.freeze({
   'cone-offer-price-canonical': {
     phase: 'offer',
     requirement:
-      'Price/package/copy match canonical billing truth (payable Pro option is the canonical $12/month Artist Presence price)',
+      'Price/package/copy match canonical billing truth (payable Pro option is the canonical monthly Jovie Pro price)',
   },
   'cone-offer-context-skippable': {
     phase: 'offer',
@@ -109,7 +109,7 @@ export const CONE_CASES = Object.freeze({
   'cone-offer-no-contradictory-pricing': {
     phase: 'offer',
     requirement:
-      'No legacy/contradictory pricing on the payable rail (one monthly Artist Presence price exists in checkout pricing options)',
+      'No legacy/contradictory pricing on the payable rail (one monthly Jovie Pro price exists in checkout pricing options)',
   },
   'cone-checkout-launches-owned-context': {
     phase: 'checkout',

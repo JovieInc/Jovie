@@ -1,4 +1,3 @@
-export { ArtistSelectionForm } from './artist-selection-form';
 export { ListenNowForm } from './listen-now-form';
 export { OnboardingFormWrapper } from './OnboardingFormWrapper';
 export { ProfileForm } from './profile-form';

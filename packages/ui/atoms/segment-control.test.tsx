@@ -11,6 +11,25 @@ const defaultOptions = [
 ] as const;
 
 describe('SegmentControl', () => {
+  it('uses the drawer track and a lighter checked option without a button border', () => {
+    render(
+      <SegmentControl
+        variant='drawer'
+        semantics='radio'
+        value='music'
+        onValueChange={vi.fn()}
+        options={defaultOptions}
+      />
+    );
+    expect(screen.getByRole('radiogroup').parentElement).toHaveClass(
+      'bg-surface-0'
+    );
+    expect(screen.getByRole('radio', { checked: true })).toHaveClass(
+      'aria-checked:bg-surface-3',
+      'border-0'
+    );
+  });
+
   describe('Basic Rendering', () => {
     it('renders all options', () => {
       render(

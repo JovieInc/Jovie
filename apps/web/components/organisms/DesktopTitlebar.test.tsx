@@ -109,6 +109,10 @@ describe('DesktopTitlebar', () => {
     renderTitlebar(false);
     expect(
       screen.getByRole('button', { name: 'Expand sidebar' })
+    ).toHaveAttribute('data-rail-preview-trigger', 'false');
+    expect(document.querySelector('[data-update-available]')).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Expand sidebar' })
     ).toBeInTheDocument();
     expect(
       screen.queryByTestId('electron-titlebar-inbox-bell')

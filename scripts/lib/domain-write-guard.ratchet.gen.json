@@ -140,18 +140,14 @@
       "creatorProfiles": 5
     },
     "apps/web/app/app/(shell)/dashboard/releases/catalog-task-actions.ts": {
-      "creatorProfiles": 2,
       "discogReleases": 1
-    },
-    "apps/web/app/app/(shell)/dashboard/releases/task-actions.ts": {
-      "creatorProfiles": 1
     },
     "apps/web/app/app/(shell)/dashboard/tour-dates/actions.ts": {
       "tourDates": 5,
       "creatorProfiles": 4
     },
     "apps/web/app/app/(shell)/dashboard/tour-dates/events-actions.ts": {
-      "tourDates": 2
+      "tourDates": 1
     },
     "apps/web/app/onboarding/actions/activate-trial.ts": {
       "users": 1
@@ -192,7 +188,7 @@
       "discogRecordings": 1
     },
     "apps/web/lib/claim/claim-verification-review.server.ts": {
-      "creatorProfiles": 3
+      "creatorProfiles": 2
     },
     "apps/web/lib/claim/claim-verification.server.ts": {
       "creatorProfiles": 2
@@ -282,8 +278,7 @@
       "audienceMembers": 1
     },
     "apps/web/lib/notifications/otp-service.ts": {
-      "notificationSubscriptions": 1,
-      "audienceMembers": 1
+      "notificationSubscriptions": 1
     },
     "apps/web/lib/notifications/preferences.ts": {
       "creatorProfiles": 2
@@ -324,7 +319,7 @@
       "users": 1
     },
     "apps/web/lib/tasks/task-reservation.ts": {
-      "creatorProfiles": 2
+      "creatorProfiles": 1
     },
     "apps/web/lib/username/sync.ts": {
       "creatorProfiles": 1

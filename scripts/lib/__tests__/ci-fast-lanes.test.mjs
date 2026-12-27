@@ -2330,8 +2330,14 @@ describe('source-read guard selection', () => {
         'anti-slop',
       ],
     ],
-    ['apps/web/tests/e2e/public-profile-smoke.spec.ts', ['anti-slop']],
-    ['apps/ios/Jovie/App.swift', ['native-design-system', 'anti-slop']],
+    [
+      'apps/web/tests/e2e/public-profile-smoke.spec.ts',
+      ['outcome-coverage', 'anti-slop'],
+    ],
+    [
+      'apps/ios/Jovie/App.swift',
+      ['native-design-system', 'anti-slop', 'external-api-guard'],
+    ],
     [
       'packages/ui/atoms/button-contract.ts',
       ['native-design-system', 'merge-group-unit-guards', 'anti-slop'],

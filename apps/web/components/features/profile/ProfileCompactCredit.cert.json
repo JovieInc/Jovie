@@ -1,0 +1,18 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "No loading state: the credit is static text and the Jovie mark, with no request behind it.",
+    "error": "No error UI: the credit makes no requests; the claim line is a plain link.",
+    "offline": "No offline UI: nothing is fetched, so offline renders the same credit.",
+    "partial": "No partial state: the credit is either the claim line or the Jovie mark, both rendered whole from props.",
+    "permission-denied": "No permission state: the claim link is public; the claim flow behind it handles access."
+  }
+}

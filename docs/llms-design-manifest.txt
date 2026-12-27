@@ -76,7 +76,7 @@
 - `border-subtle`, `border-default`, `border-strong`
 - `focus-ring-themed` or `focus-visible:*` on interactive elements
 
-## Design Tokens (302 contract tokens; 657 total in CSS)
+## Design Tokens (300 contract tokens; 676 total in CSS)
 
 Contract tokens below are the semantic surface for AI edits. DSP brand colors and extended accent palettes live in `apps/web/styles/design-system.css` only.
 
@@ -180,13 +180,10 @@ Contract tokens below are the semantic surface for AI edits. DSP brand colors an
 - `--system-b-chat-action-card-primary-height`: 32px
 - `--system-b-chat-activity-color`: var(--color-text-secondary-token)
 - `--system-b-chat-activity-gap`: var(--space-0-5)
-- `--system-b-chat-activity-icon-size`: 0.875rem
-- `--system-b-chat-activity-indent`: var(--space-4)
 - `--system-b-chat-activity-line-height`: var(--space-4)
 - `--system-b-chat-activity-meta-color`: var(--color-text-tertiary-token)
 - `--system-b-chat-activity-row-py`: var(--space-1)
 - `--system-b-chat-activity-size`: var(--text-xs)
-- `--system-b-chat-activity-timeline-color`: color-mix( in oklab, var(--app-shell-border) 70%, transparent )
 - `--system-b-chat-activity-weight`: var(--font-weight-book)
 - `--system-b-chat-body-line-height`: 1.5
 - `--system-b-chat-body-size`: var(--text-app)
@@ -244,7 +241,7 @@ Contract tokens below are the semantic surface for AI edits. DSP brand colors an
 - `--app-shell-content-inset`: var(--app-shell-gap)
 - `--app-shell-content-max-form`: 50rem
 - `--app-shell-content-max-reading`: 56rem
-- `--app-shell-content-max-settings`: 35rem
+- `--app-shell-content-max-settings`: calc( 100% - 2 * round(up, max(0px, (100% - 35rem) / 2), 4px) )
 - `--app-shell-content-max-wide`: 84rem
 - `--app-shell-content-padding-x`: 12px
 - `--app-shell-content-padding-y`: 8px
@@ -283,6 +280,7 @@ Contract tokens below are the semantic surface for AI edits. DSP brand colors an
 - `--app-shell-sidebar-nav-grid`: var(--app-shell-sidebar-icon-size) minmax(0, 1fr) minmax(0, auto)
 - `--app-shell-sidebar-row-height`: 1.75rem
 - `--app-shell-sidebar-seam`: rgba(0, 0, 0, 0.05)
+- `--app-shell-sidebar-seam-inset`: calc( var(--app-shell-sidebar-inset) + var(--app-shell-sidebar-icon-size) / 2 )
 - `--app-shell-sidebar-shadow`: 0 0 0 1px rgba(0, 0, 0, 0.022), 0 14px 28px rgba(0, 0, 0, 0.035)
 - `--app-shell-sidebar-width`: 244px
 - `--app-shell-toolbar-gap`: 4px
@@ -301,7 +299,7 @@ Contract tokens below are the semantic surface for AI edits. DSP brand colors an
 ### Profile Shell
 
 - `--profile-action-radius`: 14px
-- `--profile-bottom-nav-height`: calc( var(--space-8) + max(10px, env(safe-area-inset-bottom)) + var(--space-2) + var(--space-6) )
+- `--profile-bottom-nav-height`: calc( max(var(--space-4), env(safe-area-inset-bottom)) + var(--space-2) )
 - `--profile-card-radius`: 22px
 - `--profile-drawer-bg`: var(--noir-ion-card)
 - `--profile-drawer-highlight`: linear-gradient( 180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02) 36%, transparent 100% )
@@ -428,7 +426,7 @@ Contract tokens below are the semantic surface for AI edits. DSP brand colors an
 - `--ease-subtle`: var(--ds-motion-subtle-easing)
 - `--page-pad`: clamp(16px, 4vw, 32px)
 
-## Shared UI Components (150 atom primitives)
+## Shared UI Components (151 atom primitives)
 
 Import from `@jovie/ui` — do not recreate local atom copies.
 
@@ -582,6 +580,7 @@ Import from `@jovie/ui` — do not recreate local atom copies.
 - **TooltipTrigger** — `packages/ui/atoms/tooltip.tsx`
 - **UpdatingScreen** — `packages/ui/updating-screen.tsx`
 - **UserAvatar** — `packages/ui/atoms/avatar.tsx`
+- **ViewportDialog** — `packages/ui/atoms/dialog.tsx`
 
 ## Canonical Surfaces
 

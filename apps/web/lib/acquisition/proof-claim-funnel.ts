@@ -17,7 +17,7 @@ import { APP_ROUTES } from '@/constants/routes';
 import { ARTIST_VISIBILITY_OFFER } from '@/lib/config/plan-prices';
 import { TIM_WHITE_PROFILE } from '@/lib/tim-white';
 
-/** Artist Presence monthly offer, derived from the canonical plan price. */
+/** Jovie Pro monthly offer, derived from the canonical plan price. */
 const PROOF_CLAIM_MONTHLY_USD = ARTIST_VISIBILITY_OFFER.pro.monthlyUsd;
 
 export const PROOF_CLAIM_CAMPAIGN_KEY = 'proof-to-claim' as const;
@@ -82,7 +82,7 @@ export function proofClaimAttribution() {
 }
 
 export interface ProofClaimOffer {
-  readonly product: 'Artist Presence';
+  readonly product: 'Jovie Pro';
   readonly monthlyUsd: number;
   readonly currency: 'usd';
   readonly interval: 'month';
@@ -90,7 +90,7 @@ export interface ProofClaimOffer {
 
 export function getProofClaimOffer(): ProofClaimOffer {
   return {
-    product: 'Artist Presence',
+    product: 'Jovie Pro',
     monthlyUsd: PROOF_CLAIM_MONTHLY_USD,
     currency: 'usd',
     interval: 'month',

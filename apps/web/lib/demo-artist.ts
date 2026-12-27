@@ -30,7 +30,7 @@ export const INTERNAL_DJ_DEMO_PERSONA: DemoPersona = {
   profile: {
     handle: DEMO_ARTIST_PUBLIC_HANDLE,
     displayName: IVO_NAME,
-    avatarSrc: `${IVO_ART}/avatar.webp`,
+    avatarSrc: `${IVO_ART}/white-building.webp`,
     bio: 'Stockholm producer making slow, nocturnal electronic records for late trains, long drives and the last hour of the night.',
     creatorType: 'artist',
     location: 'Stockholm, Sweden',

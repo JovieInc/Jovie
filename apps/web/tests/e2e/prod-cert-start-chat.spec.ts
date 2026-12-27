@@ -14,6 +14,7 @@ import {
 import { newProdcertUserEmail } from '@/lib/synthetic/prodcert-identities';
 import { recordPlaywrightSensitiveValues } from '../helpers/vercel-preview';
 import { expectMusicStepIsReal } from './helpers/preview-media-quality';
+import { checkSigninForm } from './helpers/prod-cert-signin';
 import { readClaimPreviewEvidence } from './utils/claim-preview-evidence';
 import {
   certStep,
@@ -62,6 +63,7 @@ test.use({ storageState: { cookies: [], origins: [] } });
 // attributes a missing check on an older served build to deploy skew instead
 // of a silent smoke skip. Blocked status is unchanged either way.
 recordCertCapabilities({
+  'signup-signin': ['signin-form-renders'],
   claim: ['start-chat-first-reply', 'golden-path-preview-has-release'],
   smartlink: ['click-analytics-capture'],
 });
@@ -85,6 +87,12 @@ function runId(): string {
     ? `${process.env.GITHUB_RUN_ID}${process.env.GITHUB_RUN_ATTEMPT ?? '1'}`
     : `local${Date.now().toString(36)}`;
 }
+
+test('a stranger can open the email sign-in form', async ({ page }) => {
+  await certStep('signup-signin', 'signin-form-renders', () =>
+    checkSigninForm(page, ORIGIN)
+  );
+});
 
 test('anonymous /start reaches a real catalog preview on production', async ({
   page,

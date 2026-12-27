@@ -29,7 +29,7 @@ vi.mock('@/lib/ovie/summer-card-filing.server', () => ({
   fileSummerCard: state.submit,
   getSummerCardApprovalEvidence: vi.fn(async () => state.approval),
 }));
-vi.mock('./capture.server', () => ({
+vi.mock('./record.server', () => ({
   recordCustomerVoiceStage: vi.fn(async (_id: string, stage: string) => {
     state.stages.push(stage);
   }),

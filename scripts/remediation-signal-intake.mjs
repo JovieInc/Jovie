@@ -247,11 +247,12 @@ if (!result.ok && gated.action === 'green' && failedOnLinearRateLimit(result)) {
   // Resolution work deferred on the shared Linear budget: the state file is
   // untouched (previous state survives) so the next run re-resolves. Exit 75
   // (EX_TEMPFAIL) mirrors the GitHub quota-deferred convention; a real red
-  // signal below still exits 1.
+  // signal below still exits 1. A fail-open caller is a release job whose own
+  // result must not hang on Linear: it gets the warning and exit 0.
   console.warn(
     `::warning title=Linear quota deferred::${gated.fingerprint || env.REMEDIATION_FINGERPRINT} resolve deferred on Linear rate limit (linear_rate_limited); resumes on the next run. Previous state: ${previous || 'none'}.`
   );
-  process.exit(75);
+  process.exit(env.REMEDIATION_FAIL_OPEN === '1' ? 0 : 75);
 }
 if (!result.ok && env.REMEDIATION_FAIL_OPEN === '1' && healthy) {
   console.warn(

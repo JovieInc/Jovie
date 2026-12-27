@@ -174,6 +174,29 @@ function consumeFromMemory(
   return { allowed: false, retryAfter };
 }
 
+async function consumeFromPreviewLedger(
+  key: string,
+  rule: AuthRateLimitRule
+): Promise<AuthRateLimitDecision> {
+  try {
+    const { addWithin } = await import('@/lib/preview-ledger.server');
+    const window = Math.floor(Date.now() / (rule.window * 1000));
+    const count = await addWithin(
+      `${KEY_PREFIX}${key}:${window}`,
+      1,
+      rule.max,
+      rule.window
+    );
+    return count === null ? denyWithRetryAfter(rule) : allowOpen();
+  } catch (error) {
+    return decisionOnBackendFailure(
+      key,
+      rule,
+      error instanceof Error ? error.message : String(error)
+    );
+  }
+}
+
 /** Test-only: clear intentional-memory counters between cases. */
 export function resetAuthRateLimitMemoryForTests(): void {
   memoryCounters.clear();
@@ -188,6 +211,12 @@ export const authRateLimitStorage = {
   async consume(key, rule) {
     const decision = selectRedisStore(redisStoreEnvFrom(env));
     warnRedisStoreDecision(decision);
+
+    // Staging counts sign-in attempts in its Postgres, so the limit holds on
+    // every instance (JOV-18213).
+    if (decision.previewLedger) {
+      return consumeFromPreviewLedger(key, rule);
+    }
 
     // Intentional non-prod memory store — not a Redis outage.
     if (decision.kind === 'memory') {

@@ -2,7 +2,7 @@
 
 import { cn } from '@jovie/ui/lib/utils';
 import { SortableHeaderButton } from '../SortableHeaderButton';
-import { borders, presets, tableAlignment } from '../table.styles';
+import { presets, tableAlignment } from '../table.styles';
 import type { TableCellProps } from './TableCell';
 
 export interface TableHeaderCellProps extends Omit<TableCellProps, 'as'> {
@@ -53,7 +53,7 @@ export function TableHeaderCell({
         presets.tableHeaderCell,
         'whitespace-nowrap',
         // Sticky positioning
-        sticky ? presets.stickyHeader : borders.header,
+        sticky && presets.stickyHeader,
         // Alignment
         tableAlignment.text[align],
         // Width

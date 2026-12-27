@@ -81,8 +81,15 @@ describe('route-policy (proxy-routing)', () => {
       expect(getPublicProfileCandidate('/joviewhite')).toBe('joviewhite');
       expect(getPublicProfileCandidate('/user_123')).toBe('user_123');
       expect(getPublicProfileCandidate('/a.b-c')).toBe('a.b-c');
-      // /you stays a public-profile handle: locked claim-card target, not reserved.
-      expect(getPublicProfileCandidate('/you')).toBe('you');
+    });
+
+    it('treats /you and /u as dedicated claim routes, not public-profile handles', () => {
+      expect(getPublicProfileCandidate('/you')).toBeNull();
+      expect(getPublicProfileCandidate('/YOU')).toBeNull();
+      expect(getPublicProfileCandidate('/u')).toBeNull();
+      expect(getPublicProfileCandidate('/U')).toBeNull();
+      expect(isPublicProfileAudienceBlockCandidate('/you')).toBe(false);
+      expect(isPublicProfileAudienceBlockCandidate('/u')).toBe(false);
     });
 
     it('returns null for GSC-dead marketing roots that are reserved handles', () => {

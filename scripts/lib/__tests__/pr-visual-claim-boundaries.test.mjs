@@ -104,13 +104,13 @@ for (const route of ['/waitlist', '/waitlist/invite']) {
     assert.deepEqual(plan.missingCoverage, undefined);
   });
 
-  test(`requires ${route} to reach and render Pro claim`, async () => {
+  test(`requires ${route} to reach and render Pro signup`, async () => {
     let rendered = false;
     const page = {
-      url: () => `${origin}/claim?plan=pro`,
+      url: () => `${origin}/start?plan=pro&interval=month`,
       getByTestId: id => ({
         waitFor: async options => {
-          assert.equal(id, 'claim-page');
+          assert.equal(id, 'onboarding-chat');
           assert.equal(options.state, 'visible');
           rendered = true;
         },
@@ -118,7 +118,7 @@ for (const route of ['/waitlist', '/waitlist/invite']) {
     };
     const assertion = { expectedOutcome: '' };
     await assertWaitlistCapture(page, route, origin, assertion);
-    assert.match(assertion.expectedOutcome, /Pro claim/);
+    assert.match(assertion.expectedOutcome, /Pro signup/);
     assert.equal(rendered, true);
 
     await assert.rejects(

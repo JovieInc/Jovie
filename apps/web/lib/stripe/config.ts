@@ -13,7 +13,11 @@
 
 import 'server-only';
 
-import { ARTIST_VISIBILITY_OFFER, toCents } from '@/lib/config/plan-prices';
+import {
+  ARTIST_VISIBILITY_OFFER,
+  PRO_PLAN_DISPLAY_NAME,
+  toCents,
+} from '@/lib/config/plan-prices';
 import { PRICING } from '@/lib/config/pricing';
 import { publicEnv } from '@/lib/env-public';
 import { env } from '@/lib/env-server';
@@ -59,7 +63,7 @@ const buildActivePriceMappings = (): Record<string, PriceMapping> => {
       amount: toCents(ARTIST_VISIBILITY_OFFER.pro.monthlyUsd),
       currency: ARTIST_VISIBILITY_OFFER.pro.currency,
       interval: ARTIST_VISIBILITY_OFFER.pro.interval,
-      description: ARTIST_VISIBILITY_OFFER.pro.displayName,
+      description: PRO_PLAN_DISPLAY_NAME,
       offerCapabilities: ARTIST_VISIBILITY_OFFER.pro.capabilities,
     },
   ];
@@ -147,6 +151,9 @@ const buildLegacyPriceMappings = (): Record<string, PriceMapping> => {
       interval: legacy.interval,
       description: legacy.description,
       legacy: true,
+      ...(legacy.currentOffer
+        ? { offerCapabilities: ARTIST_VISIBILITY_OFFER.pro.capabilities }
+        : {}),
     });
   }
 
@@ -159,10 +166,17 @@ export const ACTIVE_PRICE_MAPPINGS: Record<string, PriceMapping> =
 const LEGACY_PRICE_MAPPINGS: Record<string, PriceMapping> =
   buildLegacyPriceMappings();
 
+// Checkout must keep the active offer, but a shared identifier is ambiguous
+// evidence for capabilities granted to existing subscribers.
+const activePriceIds = Object.keys(ACTIVE_PRICE_MAPPINGS);
+export const PRICE_MAPPING_COLLISIONS: ReadonlySet<string> = new Set(
+  activePriceIds.filter(id => Object.hasOwn(LEGACY_PRICE_MAPPINGS, id))
+);
+
 /** All price IDs for webhook/plan lookup (active + legacy). */
 export const PRICE_MAPPINGS: Record<string, PriceMapping> = {
-  ...ACTIVE_PRICE_MAPPINGS,
   ...LEGACY_PRICE_MAPPINGS,
+  ...ACTIVE_PRICE_MAPPINGS,
 };
 
 /**
@@ -178,7 +192,7 @@ export function getPlanFromPriceId(priceId: string): PlanType | null {
  * Get all currently active price IDs for checkout
  */
 export function getActivePriceIds(): string[] {
-  return Object.values(ACTIVE_PRICE_MAPPINGS).map(mapping => mapping.priceId);
+  return [...activePriceIds];
 }
 
 /**
@@ -245,7 +259,8 @@ export function validateStripeConfig(): {
 export function isLegacyFanSendPrice(
   priceId: string | null | undefined
 ): boolean {
-  return Boolean(
-    priceId && !ACTIVE_PRICE_MAPPINGS[priceId] && LEGACY_PRICE_MAPPINGS[priceId]
-  );
+  if (!priceId || ACTIVE_PRICE_MAPPINGS[priceId]) return false;
+  const legacy = LEGACY_PRICE_MAPPINGS[priceId];
+  // A retired price of the current offer never carried fan sends.
+  return Boolean(legacy && !legacy.offerCapabilities);
 }

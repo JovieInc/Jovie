@@ -314,7 +314,9 @@ struct JovieApp: App {
     WindowGroup {
       Group {
 #if DEBUG
-        if appState.launchMode == .uiTestingAuthCallback {
+        if UITestingLoginRoot.isRequested {
+          UITestingLoginRoot()
+        } else if appState.launchMode == .uiTestingAuthCallback {
           UITestingAuthCallbackRoot(appState: appState, authCoordinator: authCoordinator)
         } else if appState.launchMode.usesLiveAuth, isLiveAuthAvailable {
           LiveRootContainer(appState: appState, authCoordinator: authCoordinator)

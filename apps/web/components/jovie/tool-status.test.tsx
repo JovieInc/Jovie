@@ -1,6 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { toolEventToMessagePart } from '@/lib/chat/tool-events';
+import {
+  encodeToolEvents,
+  toolEventToMessagePart,
+} from '@/lib/chat/tool-events';
 import { TOOL_STATUS_EVENT, TOOL_STATUS_PARTS } from './fixtures/tool-status';
 import { hydratePersistedMessageParts } from './message-parts';
 import {
@@ -15,8 +18,8 @@ vi.mock('@/components/molecules/UpgradeButton', () => ({
   UpgradeButton: () => null,
 }));
 
-function checks(container: HTMLElement) {
-  return container.querySelectorAll('[data-fill="check"]');
+function successes(container: HTMLElement) {
+  return container.querySelectorAll('[data-operation-status="succeeded"]');
 }
 
 function row() {
@@ -32,7 +35,7 @@ describe('truthful chat operation status in verbose mode', () => {
     window.localStorage.removeItem('jovie:chat-verbose');
   });
 
-  it('shows one check only after persistence, keeping one accessible owner', () => {
+  it('shows a success title only after persistence, keeping one accessible owner', () => {
     const { container, rerender } = render(
       <ToolPartsRenderer
         variant='chat'
@@ -42,7 +45,7 @@ describe('truthful chat operation status in verbose mode', () => {
     );
     const owner = screen.getByRole('status');
     expect(row()).toHaveAttribute('data-operation-status', 'working');
-    expect(checks(container)).toHaveLength(0);
+    expect(successes(container)).toHaveLength(0);
     rerender(
       <ToolPartsRenderer
         variant='chat'
@@ -51,16 +54,16 @@ describe('truthful chat operation status in verbose mode', () => {
       />
     );
     expect(row()).toHaveAttribute('data-operation-status', 'pending');
-    expect(checks(container)).toHaveLength(0);
+    expect(successes(container)).toHaveLength(0);
     rerender(
       <ToolPartsRenderer variant='chat' parts={TOOL_STATUS_PARTS.unconfirmed} />
     );
     expect(row()).toHaveAttribute('data-operation-status', 'unknown');
-    expect(checks(container)).toHaveLength(0);
+    expect(successes(container)).toHaveLength(0);
     rerender(
       <ToolPartsRenderer variant='chat' parts={TOOL_STATUS_PARTS.succeeded} />
     );
-    expect(checks(container)).toHaveLength(1);
+    expect(successes(container)).toHaveLength(1);
     expect(screen.getAllByRole('status')).toEqual([owner]);
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
   });
@@ -89,7 +92,7 @@ describe('truthful chat operation status in verbose mode', () => {
     const { container, rerender } = render(
       <ToolPartsRenderer variant='chat' parts={assistant()?.parts ?? []} />
     );
-    expect(checks(container)).toHaveLength(0);
+    expect(successes(container)).toHaveLength(0);
     state = reduceChatTimeline(state, {
       type: 'conversation.refetch.succeeded',
       conversationId: 'conversation',
@@ -108,7 +111,7 @@ describe('truthful chat operation status in verbose mode', () => {
     rerender(
       <ToolPartsRenderer variant='chat' parts={assistant()?.parts ?? []} />
     );
-    expect(checks(container)).toHaveLength(1);
+    expect(successes(container)).toHaveLength(1);
   });
 
   it('offers no retry for a non-retryable failure', () => {
@@ -128,7 +131,7 @@ describe('truthful chat operation status in verbose mode', () => {
         ]}
       />
     );
-    expect(screen.getByRole('alert')).not.toHaveTextContent(/retry|try again/i);
+    expect(row()).not.toHaveTextContent(/retry|try again/i);
   });
 
   it('rejects fake completion and stale receipts from another call', () => {
@@ -143,7 +146,7 @@ describe('truthful chat operation status in verbose mode', () => {
     const { container } = render(
       <ToolPartsRenderer variant='chat' parts={[fake]} />
     );
-    expect(checks(container)).toHaveLength(0);
+    expect(successes(container)).toHaveLength(0);
     expect(row()).toHaveAttribute('data-operation-status', 'unknown');
   });
 
@@ -157,7 +160,7 @@ describe('truthful chat operation status in verbose mode', () => {
         ]}
       />
     );
-    expect(checks(container)).toHaveLength(0);
+    expect(successes(container)).toHaveLength(0);
     expect(screen.getAllByTestId('tool-status-row')).toHaveLength(1);
   });
 
@@ -174,7 +177,7 @@ describe('truthful chat operation status in verbose mode', () => {
     );
     expect(row()).toHaveAttribute('data-operation-status', 'unknown');
     expect(container.querySelector('[data-fill="indeterminate"]')).toBeNull();
-    expect(checks(container)).toHaveLength(0);
+    expect(successes(container)).toHaveLength(0);
   });
 
   it.each(['pending', 'failed', 'cancelled'] as const)(
@@ -184,7 +187,7 @@ describe('truthful chat operation status in verbose mode', () => {
         <ToolPartsRenderer variant='chat' parts={TOOL_STATUS_PARTS[state]} />
       );
       expect(row()).toHaveAttribute('data-operation-status', state);
-      expect(checks(container)).toHaveLength(0);
+      expect(successes(container)).toHaveLength(0);
       expect(
         screen.queryByRole('button', { name: /retry|try again/i })
       ).not.toBeInTheDocument();
@@ -204,8 +207,11 @@ describe('truthful chat operation status in verbose mode', () => {
         parts={hydratePersistedMessageParts('', [TOOL_STATUS_EVENT, failed])}
       />
     );
-    expect(checks(container)).toHaveLength(1);
-    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    expect(successes(container)).toHaveLength(1);
+    expect(screen.getByRole('status')).toHaveAttribute(
+      'data-tool-state',
+      'failed'
+    );
     expect(
       screen
         .getAllByTestId('tool-status-row')
@@ -223,7 +229,7 @@ describe('truthful chat operation status in verbose mode', () => {
         ])}
       />
     );
-    expect(checks(container)).toHaveLength(1);
+    expect(successes(container)).toHaveLength(1);
     const next = toolEventToMessagePart({
       ...TOOL_STATUS_EVENT,
       toolCallId: 'press-source:attempt-2',
@@ -236,12 +242,12 @@ describe('truthful chat operation status in verbose mode', () => {
         parts={[...TOOL_STATUS_PARTS.succeeded, next]}
       />
     );
-    expect(checks(container)).toHaveLength(1);
-    expect(
-      screen
-        .getAllByTestId('tool-status-row')
-        .map(el => el.dataset.operationStatus)
-    ).toEqual(['succeeded', 'working']);
+    expect(successes(container)).toHaveLength(0);
+    expect(screen.getByTestId('tool-activity-feed')).toHaveAttribute(
+      'data-tool-count',
+      '2'
+    );
+    expect(row()).toHaveAttribute('data-operation-status', 'working');
   });
 
   it('does not invent success for unknown or malformed SDK states', () => {
@@ -251,7 +257,7 @@ describe('truthful chat operation status in verbose mode', () => {
     const { container } = render(
       <ToolPartsRenderer variant='chat' parts={parts} />
     );
-    expect(checks(container)).toHaveLength(0);
+    expect(successes(container)).toHaveLength(0);
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 });
@@ -266,7 +272,7 @@ describe('chat operation status in default mode', () => {
       />
     );
     expect(row()).toHaveAttribute('data-operation-status', 'working');
-    expect(checks(container)).toHaveLength(0);
+    expect(successes(container)).toHaveLength(0);
 
     rerender(
       <ToolPartsRenderer
@@ -276,20 +282,39 @@ describe('chat operation status in default mode', () => {
       />
     );
     expect(screen.queryByTestId('tool-status-row')).not.toBeInTheDocument();
-    expect(checks(container)).toHaveLength(0);
+    expect(successes(container)).toHaveLength(0);
 
     rerender(
       <ToolPartsRenderer variant='chat' parts={TOOL_STATUS_PARTS.unconfirmed} />
     );
     expect(screen.queryByTestId('tool-status-row')).not.toBeInTheDocument();
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
-    expect(checks(container)).toHaveLength(0);
+    expect(successes(container)).toHaveLength(0);
 
     rerender(
       <ToolPartsRenderer variant='chat' parts={TOOL_STATUS_PARTS.succeeded} />
     );
     expect(row()).toHaveAttribute('data-operation-status', 'succeeded');
-    expect(checks(container)).toHaveLength(1);
+    expect(successes(container)).toHaveLength(1);
     expect(screen.getAllByRole('status')).toHaveLength(1);
   });
 });
+
+it.each([true, false])(
+  'keeps the saved retry decision (%s) when reopening a turn',
+  retryable => {
+    const parts = hydratePersistedMessageParts('', [
+      {
+        ...TOOL_STATUS_EVENT,
+        state: 'failed',
+        output: undefined,
+        errorCode: 'PROVIDER_UNAVAILABLE',
+        retryable,
+      },
+    ]);
+    expect(encodeToolEvents(parts)?.[0]).toMatchObject({
+      retryable,
+      errorCode: 'PROVIDER_UNAVAILABLE',
+    });
+  }
+);

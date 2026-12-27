@@ -7,7 +7,11 @@ import {
   upsertLinearIssueByTitleFingerprint,
 } from '../../../scripts/lib/linear-issue-intake.mjs';
 import { approvedFlow } from './flow-storyboard.mts';
-import { publish } from './publish-flow-storyboard.mjs';
+import {
+  publish,
+  UPLOAD_BATCH,
+  UPLOAD_WINDOW_MS,
+} from './publish-flow-storyboard.mjs';
 
 vi.mock('../../../scripts/lib/linear-issue-intake.mjs', () => ({
   JOVIE_TEAM_ID: 'fixture-team',
@@ -16,10 +20,16 @@ vi.mock('../../../scripts/lib/linear-issue-intake.mjs', () => ({
 }));
 
 const sha = 'a'.repeat(40);
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYGAAAAAEAAH2FzhVAAAAAElFTkSuQmCC',
+  'base64'
+);
 let root: string;
 let shared: boolean;
 let publicImage: boolean;
 let content: string;
+let limited: boolean;
+let uploads: number;
 
 async function transport(_url: string, init: RequestInit) {
   if (init.method === 'PUT') return new Response();
@@ -41,6 +51,8 @@ async function transport(_url: string, init: RequestInit) {
     });
   }
   if (query.includes('fileUpload')) {
+    if (limited) return new Response('{}', { status: 429 });
+    uploads += 1;
     return Response.json({
       data: {
         fileUpload: {
@@ -57,14 +69,21 @@ async function transport(_url: string, init: RequestInit) {
   return Response.json({ data: { documentUpdate: { success: true } } });
 }
 
-function run(expected = sha) {
+function run(
+  expected = sha,
+  wait: (ms: number) => Promise<void> = async () => {}
+) {
   return publish(
     {
       RUNNER_TEMP: root,
       EXPECTED_COMMIT_SHA: expected,
       LINEAR_API_KEY: 'fixture',
+      // A refused call leaves a cooldown on disk; keep it in this test.
+      LINEAR_COOLDOWN_STATE_DIR: root,
+      LINEAR_COOLDOWN_FALLBACK_DIR: root,
     },
-    transport
+    transport,
+    wait
   );
 }
 
@@ -74,15 +93,11 @@ beforeEach(() => {
   mkdirSync(dir);
   const frames = [{ ...approvedFlow.at(-1), screen: 'upgrade' }];
   writeFileSync(join(dir, 'report.json'), JSON.stringify({ sha, frames }));
-  writeFileSync(
-    join(dir, '0.png'),
-    Buffer.from(
-      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYGAAAAAEAAH2FzhVAAAAAElFTkSuQmCC',
-      'base64'
-    )
-  );
+  writeFileSync(join(dir, '0.png'), PNG);
   shared = false;
   publicImage = false;
+  limited = false;
+  uploads = 0;
   content = '';
 });
 
@@ -113,4 +128,30 @@ it('refuses the wrong deployment, shared issue or anonymously readable upload', 
   await expect(run()).rejects.toThrow('Private storyboard upload failed');
   expect(content).toBe('');
   expect(upsertLinearIssueByTitleFingerprint).not.toHaveBeenCalled();
+});
+
+it('names the frame and the reason when an upload is refused', async () => {
+  limited = true;
+  await expect(run()).rejects.toThrow(
+    'Private storyboard upload failed: shots_upload_sign_429 on frame 1 of 1'
+  );
+  expect(content).toBe('');
+});
+
+it('pauses between batches so a full storyboard stays under the upload limit', async () => {
+  const dir = join(root, 'signup-storyboard');
+  const frames = [...approvedFlow, ...approvedFlow].slice(0, UPLOAD_BATCH + 1);
+  writeFileSync(join(dir, 'report.json'), JSON.stringify({ sha, frames }));
+  for (const index of frames.keys())
+    writeFileSync(join(dir, `${index}.png`), PNG);
+  const pauses: number[] = [];
+  await run(sha, async (ms = 0) => {
+    expect(uploads).toBe(UPLOAD_BATCH);
+    pauses.push(ms);
+  });
+  expect(pauses).toHaveLength(1);
+  expect(pauses[0]).toBeGreaterThan(0);
+  expect(pauses[0]).toBeLessThanOrEqual(UPLOAD_WINDOW_MS);
+  expect(uploads).toBe(frames.length);
+  expect(content).toContain(`## ${frames.length}. `);
 });

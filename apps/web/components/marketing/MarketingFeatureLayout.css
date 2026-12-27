@@ -1,0 +1,357 @@
+/* JOV-17951 feature-page layout. Applied only when a page opts in with
+   .marketing-feature-layout. Live marketing pages do not use this class. */
+.marketing-feature-layout {
+  --mfl-display: 3.5rem; /* 56 */
+  --mfl-section: 2.5rem; /* 40 */
+  --mfl-lede: 1.125rem; /* 18 */
+  --mfl-meta: 0.875rem; /* 14 */
+  --mfl-section-space: var(--space-32); /* 128 */
+  --mfl-words-to-product: calc(var(--space-16) + var(--space-2)); /* 72 */
+  --mfl-col-gap: var(--space-6); /* 24 */
+  --mfl-line: 1.5px;
+  --mfl-line-quiet: rgb(255 255 255 / 0.33);
+  --mfl-line-accent: var(--color-accent-blue);
+  --mfl-phone-side: var(--space-5); /* 20 */
+  --mfl-route-phone: 20.5rem; /* 328 */
+}
+
+.marketing-feature-layout .marketing-type-display,
+.marketing-feature-layout .marketing-feature-display {
+  font-family: var(--font-display);
+  font-size: var(--mfl-display);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+.marketing-feature-layout .marketing-type-section,
+.marketing-feature-layout .marketing-feature-section-title {
+  font-family: var(--font-display);
+  font-size: var(--mfl-section);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.marketing-feature-layout .marketing-type-lede,
+.marketing-feature-layout .marketing-feature-lede {
+  font-size: var(--mfl-lede);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.marketing-feature-layout .marketing-feature-meta {
+  font-size: var(--mfl-meta);
+  line-height: 1.4;
+}
+
+.marketing-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--mfl-col-gap);
+  row-gap: var(--mfl-words-to-product);
+  width: 100%;
+}
+
+.marketing-feature-section {
+  padding-block: var(--mfl-section-space);
+}
+
+.marketing-feature-line {
+  display: block;
+  height: var(--mfl-line);
+  background: var(--mfl-line-quiet);
+  border: 0;
+}
+
+.marketing-feature-line--accent {
+  background: var(--mfl-line-accent);
+}
+
+/* Route opening: words centred, then link, phone, places. */
+.marketing-feature-route {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--mfl-col-gap);
+  width: 100%;
+  margin-top: var(--mfl-words-to-product);
+}
+
+.marketing-feature-route__link,
+.marketing-feature-route__places {
+  min-width: 0;
+}
+
+.marketing-feature-route__phone {
+  justify-self: center;
+  width: var(--mfl-route-phone);
+  max-width: 100%;
+}
+
+.marketing-feature-beside__copy {
+  grid-column: 1 / 6;
+}
+
+.marketing-feature-beside__product {
+  grid-column: 6 / 13;
+}
+
+.marketing-feature-beside[data-flip="true"] .marketing-feature-beside__copy {
+  grid-column: 8 / 13;
+  order: 2;
+}
+
+.marketing-feature-beside[data-flip="true"] .marketing-feature-beside__product {
+  grid-column: 1 / 8;
+  order: 1;
+}
+
+.marketing-feature-over-time__states {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-4);
+  margin-top: var(--mfl-words-to-product);
+}
+
+.marketing-feature-over-time__states[data-count="2"] {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+
+.marketing-feature-over-time__join {
+  width: var(--space-12);
+}
+
+/* Each state sits centred in its column, its label under it. */
+.marketing-feature-over-time__states figure {
+  justify-self: center;
+}
+
+.marketing-feature-over-time__states figure img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Two states from 1024px: the phones in columns 3-5 and 8-10, both labels
+   on one line, and the join running from one phone's edge to the other's
+   at the phones' middle (above the labels). A page whose state pictures
+   carry their own margin sets --mfl-state-inset to reach the phone edge. */
+@media (min-width: 1024px) {
+  .marketing-feature-over-time__states[data-count="2"] {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--mfl-col-gap);
+    align-items: end;
+  }
+
+  .marketing-feature-over-time__states[data-count="2"] > :first-child > figure {
+    grid-column: 3 / 6;
+  }
+
+  .marketing-feature-over-time__states[data-count="2"] > :last-child > figure {
+    grid-column: 8 / 11;
+  }
+
+  .marketing-feature-over-time__states[data-count="2"]
+    .marketing-feature-over-time__join {
+    grid-column: 6 / 8;
+    align-self: center;
+    width: auto;
+    margin-inline: calc(
+      -1 *
+      (var(--mfl-col-gap) + var(--mfl-state-inset, 0px))
+    );
+    margin-bottom: calc(var(--space-4) + var(--space-5));
+  }
+}
+
+/* Route parts: the address chip, then a thin line to the phone; the places
+   hang from one stem on the phone's other side. */
+.marketing-route-link {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.marketing-route-link::after {
+  content: "";
+  flex: 1 1 var(--space-8);
+  min-width: var(--space-8);
+  height: var(--mfl-line);
+  background: var(--mfl-line-quiet);
+}
+
+.marketing-route-link__chip {
+  display: inline-flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-full);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.marketing-route-places {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0 0 0 var(--space-16);
+  list-style: none;
+}
+
+.marketing-route-places::before,
+.marketing-route-places::after,
+.marketing-route-places__place::before {
+  content: "";
+  position: absolute;
+  background: var(--mfl-line-quiet);
+}
+
+.marketing-route-places::before {
+  top: 0.625rem;
+  bottom: 0.625rem;
+  left: var(--space-8);
+  width: var(--mfl-line);
+}
+
+.marketing-route-places::after {
+  top: 50%;
+  left: 0;
+  width: var(--space-8);
+  height: var(--mfl-line);
+}
+
+.marketing-route-places__place {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-secondary-token);
+  font-size: var(--text-sm);
+}
+
+.marketing-route-places__place::before {
+  top: 50%;
+  right: calc(100% + var(--space-2));
+  width: calc(var(--space-8) - var(--space-2));
+  height: var(--mfl-line);
+}
+
+.marketing-route-places__place[data-active="true"] {
+  color: var(--color-text-primary-token);
+  font-weight: var(--font-weight-medium);
+}
+
+.marketing-route-places__place[data-active="true"]::before {
+  background: var(--mfl-line-accent);
+}
+
+.marketing-route-places__icon {
+  display: inline-flex;
+  width: var(--space-5);
+  height: var(--space-5);
+}
+
+.marketing-feature-wide__copy,
+.marketing-feature-closing__copy {
+  grid-column: 1 / 13;
+  text-align: center;
+  justify-items: center;
+}
+
+.marketing-feature-wide__product {
+  grid-column: 1 / 13;
+}
+
+.marketing-feature-closing {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.marketing-feature-closing__cover {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* Full bleed behind the words, fading to the page at top and bottom (the
+   mask uses an opaque token, as only its alpha counts). */
+.marketing-feature-closing__cover {
+  mask-image:
+    linear-gradient(to bottom, transparent, var(--color-accent-blue) 30%),
+    linear-gradient(to top, transparent, var(--color-accent-blue) 30%);
+  mask-composite: intersect;
+}
+
+.marketing-feature-closing__cover img {
+  width: 100%;
+  height: 100%;
+  outline: none;
+  object-fit: cover;
+  object-position: center;
+}
+
+@media (max-width: 767.98px) {
+  .marketing-feature-layout {
+    --mfl-display: 2.375rem; /* 38 */
+    --mfl-section: 1.875rem; /* 30 */
+    --mfl-lede: 1rem; /* 16 */
+    --mfl-section-space: var(--space-24); /* 96 */
+  }
+
+  .marketing-feature-route {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+
+  .marketing-route-link {
+    flex-direction: column;
+  }
+
+  .marketing-route-link::after {
+    flex: none;
+    width: var(--mfl-line);
+    min-width: 0;
+    height: var(--space-6);
+  }
+
+  .marketing-route-places {
+    flex-flow: row wrap;
+    justify-content: center;
+    gap: var(--space-3) var(--space-5);
+    padding: 0;
+  }
+
+  .marketing-route-places::before,
+  .marketing-route-places::after,
+  .marketing-route-places__place::before {
+    display: none;
+  }
+
+  .marketing-feature-beside__copy,
+  .marketing-feature-beside__product,
+  .marketing-feature-beside[data-flip="true"] .marketing-feature-beside__copy,
+  .marketing-feature-beside[data-flip="true"]
+    .marketing-feature-beside__product {
+    grid-column: 1 / 13;
+    order: 0;
+  }
+
+  .marketing-feature-over-time__states,
+  .marketing-feature-over-time__states[data-count="2"] {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+
+  .marketing-feature-over-time__join {
+    width: var(--mfl-line);
+    height: var(--space-8);
+  }
+}

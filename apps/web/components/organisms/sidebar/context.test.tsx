@@ -26,6 +26,7 @@ function Controls() {
       data-rail-toggle='left'
       data-preview={sidebar.isPreview}
       data-state={sidebar.state}
+      data-rail-phase={sidebar.railPhase}
       data-mobile-open={sidebar.openMobile}
       data-desktop-open={sidebar.open}
     >
@@ -85,6 +86,7 @@ describe('flyout state machine', () => {
           <output
             data-testid='state'
             data-state={sidebar.state}
+            data-rail-phase={sidebar.railPhase}
             data-preview={String(sidebar.isPreview)}
             data-floating={String(sidebar.isFloating)}
             data-pinned={String(sidebar.open)}
@@ -212,6 +214,21 @@ describe('explicit sidebar activation', () => {
     expect(control).toHaveAttribute('data-desktop-open', 'true');
   });
 
+  it('publishes only the full navigation width on hidden launch', () => {
+    const { container } = render(
+      <SidebarProvider defaultOpen={false}>
+        <Controls />
+      </SidebarProvider>
+    );
+    const style = container.querySelector<HTMLElement>(
+      '[style*="--sidebar-width"]'
+    )?.style;
+    expect(style?.getPropertyValue('--sidebar-width')).toBe(
+      'var(--app-shell-sidebar-width)'
+    );
+    expect(style?.getPropertyValue('--sidebar-width-icon')).toBe('');
+  });
+
   it('uses touch activation for the mobile drawer without changing the desktop pin', () => {
     viewport.mobile = true;
     render(
@@ -229,4 +246,18 @@ describe('explicit sidebar activation', () => {
     fireEvent.click(control);
     expect(control).toHaveAttribute('data-mobile-open', 'false');
   });
+});
+
+it('shares the closing phase and reverses before settling', async () => {
+  viewport.mobile = false;
+  render(
+    <SidebarProvider defaultOpen>
+      <Controls />
+    </SidebarProvider>
+  );
+  const toggle = screen.getByText('Toggle');
+  fireEvent.click(toggle);
+  expect(toggle).toHaveAttribute('data-rail-phase', 'closing');
+  fireEvent.click(toggle);
+  expect(toggle).toHaveAttribute('data-rail-phase', 'opening');
 });

@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "marketing-download",
   "sources": ["apps/web/app/(marketing)/download/page.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

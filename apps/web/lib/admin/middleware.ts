@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server';
 import { getCachedAuth, getFreshAuth } from '@/lib/auth/cached';
 import { maskUserIdForLog } from '@/lib/auth/mask-user-id';
 import { captureWarning } from '@/lib/error-tracking';
+import { countExpectedState } from '@/lib/observability/expected-state';
 import { privacyErrorResponse } from '@/lib/ovie/privacy-lock/access';
 import { assertOviePrivacyUnlocked } from '@/lib/ovie/privacy-lock/server';
 import { hasRecentAdminMfaReverification } from './mfa';
@@ -75,9 +76,7 @@ export async function requireAdmin(options?: {
 
   // Same passkey step-up as entitlements `isAdmin`; fail closed.
   if (!(await hasRecentAdminMfaReverification(auth))) {
-    captureWarning(
-      `[admin/middleware] Admin MFA step-up required for user: ${maskedUserId}`
-    );
+    countExpectedState('admin.step_up_required');
     return NextResponse.json(
       {
         error: 'Verify your passkey for this privileged action.',

@@ -38,7 +38,7 @@ describe('published terms match the offer (phase 1 truth guard)', () => {
     const allowed = new Set([...sold.map(claim => claim.displayName), 'Pro']);
     const mentioned = [
       ...planSentence.matchAll(
-        /\b(Free|Pro|Max|Team|Business|Premium|Plus|Enterprise|Artist Presence)\b/gu
+        /\b(Free|Pro|Max|Team|Business|Premium|Plus|Enterprise|Jovie Pro)\b/gu
       ),
     ].map(match => match[1]);
     expect(mentioned.length).toBeGreaterThan(0);

@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "admin-platform-connections",
   "sources": ["apps/web/app/app/(shell)/admin/platform-connections/"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

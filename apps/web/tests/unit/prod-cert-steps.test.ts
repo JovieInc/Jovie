@@ -1,5 +1,6 @@
 import { appendFileSync } from 'node:fs';
 import { neon } from '@neondatabase/serverless';
+import type { Page } from '@playwright/test';
 import { redirect } from 'next/navigation';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ReleasesPage from '@/app/app/(shell)/releases/page';
@@ -14,6 +15,7 @@ import {
   isOwnedWelcomeChatLocation,
   proveAnonymousTranscriptReadback,
   proveClaimReset,
+  proveWelcomeChat,
 } from '../e2e/helpers/golden-path-cone';
 import {
   certStep,
@@ -288,6 +290,102 @@ describe('certification browser evidence provenance', () => {
         )
       ).toBe(false);
     }
+  });
+
+  describe('welcome chat after the interview is claimed', () => {
+    const origin = 'https://preview-example.vercel.app';
+    const interview = 'b07a66ee-bf49-46e9-a31e-79dd93c9dabc';
+    const welcome = '101830a3-4780-42a4-ac94-184cf296a186';
+    const route = `/app/chat/${welcome}?panel=profile&from=onboarding`;
+    const thread = { sameUser: true, sameProfile: true, noSession: true };
+
+    function handoff(
+      payload = { conversationId: welcome, route },
+      rows = [thread]
+    ) {
+      const sql = vi.fn().mockResolvedValue(rows);
+      const click = vi.fn();
+      const response = {
+        url: () => `${origin}/api/onboarding/welcome-chat`,
+        request: () => ({ method: () => 'POST' }),
+        ok: () => true,
+        json: async () => ({ success: true, ...payload }),
+      };
+      const waitForResponse = vi
+        .fn<(_: (r: typeof response) => boolean) => Promise<typeof response>>()
+        .mockResolvedValue(response);
+      const waitForURL = vi.fn<(_: (url: URL) => boolean) => void>();
+      const page = {
+        getByTestId: (id: string) => ({ click: () => click(id) }),
+        waitForResponse,
+        waitForURL,
+      } as unknown as Page;
+      const done = proveWelcomeChat(
+        sql as unknown as ReturnType<typeof neon<false, false>>,
+        origin,
+        {
+          page,
+          appUserId: 'user',
+          profileId: 'profile',
+          conversationId: interview,
+        }
+      );
+      return { done, sql, click, waitForResponse, waitForURL, response };
+    }
+
+    it('binds Done to the successful same-origin POST, its distinct owned row and exact destination', async () => {
+      const { done, sql, click, waitForResponse, waitForURL, response } =
+        handoff();
+      await done;
+      expect(waitForResponse).toHaveBeenCalledBefore(click);
+      expect(click).toHaveBeenCalledWith('onboarding-live-done');
+      const [matches] = waitForResponse.mock.calls[0];
+      expect(matches(response)).toBe(true);
+      for (const override of [
+        { url: () => 'https://other.example/api/onboarding/welcome-chat' },
+        { url: () => `${origin}/api/onboarding/claim` },
+        { request: () => ({ method: () => 'GET' }) },
+        { ok: () => false },
+      ]) {
+        expect(matches({ ...response, ...override })).toBe(false);
+      }
+      expect(sql.mock.calls[0].slice(1)).toEqual(['user', 'profile', welcome]);
+      const accepts = waitForURL.mock.calls[0][0];
+      expect(accepts(new URL(origin + route))).toBe(true);
+      expect(accepts(new URL(origin + route.replace(welcome, interview)))).toBe(
+        false
+      );
+      expect(accepts(new URL(`${origin}${route}&extra=1`))).toBe(false);
+    });
+
+    it('rejects an interview response even when its route matches', async () => {
+      const { done, sql } = handoff({
+        conversationId: interview,
+        route: route.replace(welcome, interview),
+      });
+      await expect(done).rejects.toThrow();
+      expect(sql).not.toHaveBeenCalled();
+    });
+
+    it('rejects a response pointing at another thread', async () => {
+      await expect(
+        handoff({
+          conversationId: welcome,
+          route: route.replace(welcome, interview),
+        }).done
+      ).rejects.toThrow();
+    });
+
+    it.each([
+      ['missing', []],
+      ['wrong user', [{ ...thread, sameUser: false }]],
+      ['wrong profile', [{ ...thread, sameProfile: false }]],
+      ['interview session', [{ ...thread, noSession: false }]],
+    ] as const)('rejects a %s welcome row', async (_label, rows) => {
+      const { done, waitForURL } = handoff(undefined, [...rows]);
+      await expect(done).rejects.toThrow();
+      expect(waitForURL).not.toHaveBeenCalled();
+    });
   });
 
   it('blocks claim reset when the journey stops before reaching a fixture identity', async () => {

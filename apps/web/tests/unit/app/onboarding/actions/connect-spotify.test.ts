@@ -338,10 +338,10 @@ describe('connectOnboardingSpotifyArtist', () => {
       spotifyArtistId: 'famous_spotify_id',
       artistName: 'Famous Artist',
       reach: 2_400_000,
+      proofOnly: true,
       paid: false,
       acquisitionId: 'journey-1',
     });
-    // Nothing attributes the artist: no identity write, claim or import.
     expect(hoisted.updateSetArgs).toHaveLength(0);
     expect(hoisted.withDbSessionTxMock).not.toHaveBeenCalled();
     expect(hoisted.claimPrebuiltProfileForUserMock).not.toHaveBeenCalled();
@@ -443,7 +443,7 @@ describe('connectOnboardingSpotifyArtist', () => {
     expect(
       hoisted.processDspArtistDiscoveryJobStandaloneMock
     ).toHaveBeenCalledOnce();
-    expect(hoisted.processMusicFetchEnrichmentJobMock).toHaveBeenCalledOnce();
+    expect(hoisted.processMusicFetchEnrichmentJobMock).not.toHaveBeenCalled();
     // Right-artist gate runs after discovery and asks the owner to confirm.
     expect(hoisted.getArtistIdentityConfidenceMock).toHaveBeenCalledWith(
       'profile_123'

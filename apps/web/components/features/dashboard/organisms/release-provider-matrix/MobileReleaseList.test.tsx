@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -10,11 +10,13 @@ vi.mock('@/components/atoms/SwipeToReveal', () => ({
   SwipeToReveal: ({
     children,
     actions,
+    className,
   }: {
     readonly children: ReactNode;
     readonly actions: ReactNode;
+    readonly className?: string;
   }) => (
-    <div>
+    <div className={className}>
       {children}
       <div>{actions}</div>
     </div>
@@ -24,16 +26,13 @@ vi.mock('@/components/atoms/SwipeToReveal', () => ({
   ),
 }));
 
-vi.mock('@/components/atoms/TruncatedText', () => ({
-  TruncatedText: ({
-    children,
-    className,
-  }: {
-    readonly children: ReactNode;
-    readonly className?: string;
-  }) => <span className={className}>{children}</span>,
+vi.mock('@/lib/library/asset-share/client-mutations', () => ({
+  requestLibraryAssetShareMutation: async () => ({
+    assetId: 'release-1',
+    openToEveryone: false,
+    accessToken: 'test-only',
+  }),
 }));
-
 const release: ReleaseViewModel = {
   profileId: 'profile-1',
   id: 'release-1',
@@ -63,6 +62,37 @@ describe('MobileReleaseList', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('exposes one first row and edits its title in both phone layouts', async () => {
+    const user = userEvent.setup();
+    const longRelease = {
+      ...release,
+      title:
+        'Summer Lights (Anniversary Edition with Bonus Tracks and Commentary)',
+    };
+    for (const groupByYear of [false, true]) {
+      const onEdit = vi.fn();
+      const { unmount } = render(
+        <MobileReleaseList
+          releases={[
+            longRelease,
+            { ...release, id: 'release-2', title: 'Moonrise' },
+          ]}
+          groupByYear={groupByYear}
+          onEdit={onEdit}
+        />
+      );
+      const first = screen.getByTestId('release-row');
+      expect(
+        screen.getByTestId('mobile-release-row-release-1')
+      ).toContainElement(first);
+      const title = within(first).getByText(longRelease.title);
+      expect(title).toHaveAttribute('title', longRelease.title);
+      await user.click(title);
+      expect(onEdit).toHaveBeenCalledExactlyOnceWith(longRelease);
+      unmount();
+    }
+  });
+
   it('edits from the row and from the swipe action', async () => {
     const user = userEvent.setup();
     const onEdit = vi.fn();
@@ -74,7 +104,11 @@ describe('MobileReleaseList', () => {
       />
     );
 
-    await user.click(screen.getByTestId('mobile-release-row-release-1'));
+    const row = screen.getByTestId('mobile-release-row-release-1');
+    expect(row).toHaveClass('h-(--phone-list-row-height)');
+    expect(row.parentElement).not.toHaveClass('pb-px');
+    expect(row.parentElement).not.toHaveClass('border-b');
+    await user.click(row);
     expect(onEdit).toHaveBeenCalledWith(release);
     await user.click(
       screen.getByRole('button', { name: 'Edit Summer Lights' })
@@ -112,7 +146,10 @@ describe('MobileReleaseList', () => {
     await user.click(
       screen.getByRole('button', { name: 'Copy smart link for Summer Lights' })
     );
-    expect(onCopy).toHaveBeenCalledTimes(1);
+    expect(await navigator.clipboard.readText()).toBe(
+      'https://jov.ie/smart/release-1?key=test-only'
+    );
+    expect(onCopy).not.toHaveBeenCalled();
   });
 
   it('disables copy for a locked smart link and groups by year', async () => {

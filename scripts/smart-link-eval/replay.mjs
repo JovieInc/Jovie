@@ -69,6 +69,9 @@ function minimizeDeezerTrack(body) {
 }
 
 function minimizeDeezerSearch(body) {
+  // A quota or edge body has no `data` array. Keeping the error code stops a
+  // 403 from being stored as an empty catalog.
+  if (body?.error) return { error: pick(body.error, ['type', 'code']) };
   const rows = Array.isArray(body?.data) ? body.data : [];
   return { data: rows.map(minimizeDeezerTrack) };
 }
@@ -164,10 +167,14 @@ function minimizeMusicBrainz(pathname, body) {
   if (!body || typeof body !== 'object') return null;
   if (pathname.startsWith('/ws/2/isrc/')) {
     return {
-      recordings: (body.recordings ?? []).map(recording => ({
-        ...pick(recording, ['id', 'title']),
-        'artist-credit': minimizeArtistCredit(recording['artist-credit']),
-      })),
+      recordings: (body.recordings ?? []).map(recording => {
+        const relations = minimizeRelations(recording.relations);
+        return {
+          ...pick(recording, ['id', 'title']),
+          'artist-credit': minimizeArtistCredit(recording['artist-credit']),
+          ...(relations ? { relations } : {}),
+        };
+      }),
     };
   }
   if (pathname.startsWith('/ws/2/url')) {

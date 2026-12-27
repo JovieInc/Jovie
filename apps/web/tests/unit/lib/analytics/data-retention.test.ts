@@ -167,7 +167,11 @@ describe('runDataRetentionCleanup', () => {
         expect(sql).toContain(`"${tableName}"."created_at" <`);
         expect(sql).not.toContain(`"${tableName}"."created_at" >`);
         // Window pinned to the exact 90-day cutoff — a 7-day or 1-day mutant fails here.
-        expect(params).toEqual([cutoff.toISOString()]);
+        expect(params).toEqual(
+          table === notificationSubscriptions
+            ? [cutoff.toISOString(), cutoff.toISOString()]
+            : [cutoff.toISOString()]
+        );
       }
     );
 

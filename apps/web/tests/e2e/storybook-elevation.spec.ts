@@ -7,13 +7,15 @@ import {
   installDesktopUpdateFixture,
 } from './utils/desktop-update-fixture';
 import { configureShellNavigation } from './utils/shell-navigation';
+import { type Standing, surfaceStandings } from './utils/surface-standing';
 
 /**
- * Surface-elevation matrix visual regression (JOV-2156).
+ * Surface-elevation matrix (JOV-2156).
  *
- * Snapshots every story in `apps/web/.storybook/stories/elevation-matrix.stories.tsx`
+ * Measures every story in `apps/web/.storybook/stories/elevation-matrix.stories.tsx`
  * (allowed + banned nesting combinations from `.claude/rules/ui.md`
- * "Surface Elevation Rules") in both light and dark mode.
+ * "Surface Elevation Rules") in both light and dark mode: which surfaces can a
+ * person actually see? There are no saved pictures to go stale (JOV-17579).
  *
  * Theme switching: the Storybook preview wraps stories in a next-themes
  * provider (`attribute="class"`, storageKey `jovie-theme-storybook`,
@@ -24,71 +26,34 @@ import { configureShellNavigation } from './utils/shell-navigation';
 const STORYBOOK_THEME_STORAGE_KEY = 'jovie-theme-storybook';
 const STORYBOOK_RENDER_TIMEOUT_MS = 60_000;
 
-const STORIES = [
+/** Each surface in a story, outermost first, and how it has to stand out. */
+const STORIES: readonly {
+  readonly name: string;
+  readonly surfaces: readonly Standing[];
+}[] = [
   // Allowed patterns
+  { name: 'card-on-shell-canvas', surfaces: ['edge'] },
+  { name: 'well-on-shell-canvas', surfaces: ['fill'] },
+  { name: 'well-inside-card', surfaces: ['edge', 'fill'] },
+  { name: 'drawer-card-on-shell', surfaces: ['edge'] },
+  { name: 'flat-drawer-card-inside-card', surfaces: ['edge'] },
+  { name: 'flat-drawer-card-inside-drawer-card', surfaces: ['edge'] },
+  // The container shares the shell's tone and draws no edge of its own.
+  { name: 'content-container-on-shell', surfaces: ['lost'] },
+  // Banned patterns: these must keep looking broken.
+  { name: 'banned-card-inside-card', surfaces: ['edge', 'edge'] },
+  { name: 'banned-drawer-card-inside-card', surfaces: ['edge', 'edge'] },
   {
-    id: 'design-system-elevation-matrix--card-on-shell-canvas',
-    name: 'card-on-shell-canvas',
-  },
-  {
-    id: 'design-system-elevation-matrix--well-on-shell-canvas',
-    name: 'well-on-shell-canvas',
-  },
-  {
-    id: 'design-system-elevation-matrix--well-inside-card',
-    name: 'well-inside-card',
-  },
-  {
-    id: 'design-system-elevation-matrix--drawer-card-on-shell',
-    name: 'drawer-card-on-shell',
-  },
-  {
-    id: 'design-system-elevation-matrix--flat-drawer-card-inside-card',
-    name: 'flat-drawer-card-inside-card',
-  },
-  {
-    id: 'design-system-elevation-matrix--flat-drawer-card-inside-drawer-card',
-    name: 'flat-drawer-card-inside-drawer-card',
-  },
-  {
-    id: 'design-system-elevation-matrix--content-container-on-shell',
-    name: 'content-container-on-shell',
-  },
-  {
-    id: 'design-system-elevation-matrix--entity-sidebar-shell-default',
-    name: 'entity-sidebar-shell-default',
-  },
-  // Banned patterns — baselines are the explicit "this should look BROKEN"
-  // sanity check; a diff here means someone changed how broken it looks.
-  {
-    id: 'design-system-elevation-matrix--banned-card-inside-card',
-    name: 'banned-card-inside-card',
-  },
-  {
-    id: 'design-system-elevation-matrix--banned-drawer-card-inside-card',
-    name: 'banned-drawer-card-inside-card',
-  },
-  {
-    id: 'design-system-elevation-matrix--banned-surface-1-on-surface-1-no-border',
     name: 'banned-surface-1-on-surface-1-no-border',
+    surfaces: ['lost', 'lost'],
   },
-  {
-    id: 'design-system-elevation-matrix--banned-surface-1-translucent',
-    name: 'banned-surface-1-translucent',
-  },
-  {
-    id: 'design-system-elevation-matrix--banned-card-stripped-elevation',
-    name: 'banned-card-stripped-elevation',
-  },
-  {
-    id: 'design-system-elevation-matrix--banned-surface-0-translucent',
-    name: 'banned-surface-0-translucent',
-  },
-  {
-    id: 'design-system-elevation-matrix--banned-content-surface-card',
-    name: 'banned-content-surface-card',
-  },
-] as const;
+  // A see-through surface token paints nothing at all, so only its parent counts.
+  { name: 'banned-surface-1-translucent', surfaces: ['lost'] },
+  { name: 'banned-card-stripped-elevation', surfaces: ['lost', 'lost'] },
+  { name: 'banned-surface-0-translucent', surfaces: ['edge'] },
+  { name: 'banned-content-surface-card', surfaces: ['lost'] },
+];
+const storyId = (name: string) => `design-system-elevation-matrix--${name}`;
 
 const THEMES = ['light', 'dark'] as const;
 
@@ -136,19 +101,44 @@ async function openStory(
 }
 
 test.describe('surface elevation matrix', () => {
-  for (const story of STORIES) {
+  test.use({ contextOptions: { reducedMotion: 'reduce' } });
+
+  for (const { name, surfaces } of STORIES) {
     for (const theme of THEMES) {
-      test(`${story.name} [${theme}]`, async ({ page }) => {
-        const root = await openStory(page, story.id, theme);
-        await expect(root).toHaveScreenshot(`${story.name}-${theme}.png`);
+      test(`${name} [${theme}]`, async ({ page }) => {
+        await openStory(page, storyId(name), theme);
+        const canvas = page.getByTestId('elevation-canvas');
+        expect(await surfaceStandings(page, canvas), name).toEqual(surfaces);
       });
     }
   }
 
+  for (const theme of THEMES) {
+    test(`the entity sidebar stands out from the shell [${theme}]`, async ({
+      page,
+    }) => {
+      await openStory(page, storyId('entity-sidebar-shell-default'), theme);
+      const canvas = page.getByTestId('elevation-canvas');
+      const [panel] = await surfaceStandings(page, canvas);
+      expect(panel).not.toBe('lost');
+    });
+
+    // The check proves itself: take a card's edge away and it must notice.
+    test(`notices a card that loses its edge [${theme}]`, async ({ page }) => {
+      await openStory(page, storyId('card-on-shell-canvas'), theme);
+      await page.getByTestId('elevation-card').evaluate(card => {
+        card.style.setProperty('border-color', 'transparent', 'important');
+        card.style.setProperty('box-shadow', 'none', 'important');
+      });
+      const canvas = page.getByTestId('elevation-canvas');
+      expect(await surfaceStandings(page, canvas)).not.toContain('edge');
+    });
+  }
+
   // "Should look BROKEN" sanity check: the flagship invisible-card bug must
   // actually be invisible in the banned story. If a token change makes the
-  // child distinguishable, the banned baseline no longer documents the bug —
-  // fail loudly so the story + baselines get re-reviewed.
+  // child distinguishable, the banned story no longer documents the bug —
+  // fail loudly so the story gets re-reviewed.
   test('banned surface-1-on-surface-1 is genuinely invisible (light)', async ({
     page,
   }) => {
@@ -179,8 +169,7 @@ test.describe('surface elevation matrix', () => {
   });
 
   // Positive invariant: an elevated Card on the shell canvas must keep its
-  // border + shadow. Functional backstop for the screenshot (gotcha class #8
-  // is a card silently losing elevation).
+  // border + shadow (gotcha class #8 is a card silently losing elevation).
   test('card on shell canvas keeps border and shadow (light)', async ({
     page,
   }) => {
@@ -554,10 +543,9 @@ test.describe('desktop header shares the traffic-light row', () => {
       if (width > 1024) {
         await toggle.click();
         await expect(toggle).toHaveAttribute('aria-label', 'Expand sidebar');
-        // Icon-collapsible rail keeps a 52px mount (--sidebar-width-icon).
         await expect(page.locator('[data-app-shell-sidebar-mount]')).toHaveCSS(
           'width',
-          '52px'
+          '0px'
         );
         await assertGeometry();
         // The keyboard shortcut changes the sidebar exactly once.
@@ -579,7 +567,7 @@ test.describe('desktop header shares the traffic-light row', () => {
 });
 
 test.describe('central runtime notifications', () => {
-  test('desktop update stays pending and is actionable in Inbox', async ({
+  test('desktop update stays pending and is actionable only in the sidebar', async ({
     page,
   }) => {
     await installDesktopUpdateFixture(page);
@@ -593,9 +581,9 @@ test.describe('central runtime notifications', () => {
       .toBe('function');
     await fireDesktopUpdate(page, 'available');
     await expect(
-      page.getByRole('button', { name: 'Downloading Jovie Update…' })
+      page.getByRole('button', { name: 'Download update' })
     ).toBeDisabled();
-    // The update is announced by the shell pill, never on the Home bell.
+    await expect(page.getByTestId('runtime-update-pill')).toHaveCount(0);
     // Scope to the Home nav row — the rail bell also carries
     // data-navigation-item-id="home" with a qualified accessible name.
     await expect(
@@ -608,10 +596,11 @@ test.describe('central runtime notifications', () => {
     ).toHaveCount(0);
     await fireDesktopUpdate(page, 'downloaded');
     await expect(
-      page.getByRole('button', { name: 'Restart Jovie To Update' })
+      page.getByRole('button', { name: 'Restart to update' })
     ).toBeEnabled();
+    await expect(page.getByTestId('runtime-update-pill')).toHaveCount(0);
     expect(await desktopUpdateInstalls(page)).toBe(0);
-    await page.getByRole('button', { name: 'Restart Jovie To Update' }).click();
+    await page.getByRole('button', { name: 'Restart to update' }).click();
     expect(await desktopUpdateInstalls(page)).toBe(1);
   });
 });
@@ -664,30 +653,39 @@ test.describe('sidebar attention and Settings header', () => {
     expect(control.x).toBeGreaterThanOrEqual(action.x + action.width);
   });
 
-  test('demo search fills the space preceding its divider and actions', async ({
+  test('demo search fills its own row and the header owns the Home bell', async ({
     page,
   }) => {
     await openStory(page, 'organisms-unifiedsidebar--demo', 'light');
-    const slot = page.locator('[data-sidebar-search-slot]');
-    const search = page.getByRole('button', {
-      name: /Search Jovie$/,
-      exact: true,
-    });
-    const divider = page.locator('[data-sidebar-search-divider]');
+    const row = page.locator('[data-sidebar-search-row="global"]');
+    const search = row.getByRole('button', { name: /Search Jovie$/ });
+    await expect(
+      page.getByRole('button', { name: /Search Jovie$/ })
+    ).toHaveCount(1);
     await expect(search).toBeVisible();
-    await expect(divider).toBeVisible();
-    const shell = (await slot.boundingBox())!;
+    await expect(page.locator('[data-sidebar-search-divider]')).toHaveCount(0);
+
+    const shell = (await row.boundingBox())!;
     const trigger = (await search.boundingBox())!;
-    const line = (await divider.boundingBox())!;
-    const gap = await slot.evaluate(el =>
-      Number.parseFloat(getComputedStyle(el).columnGap)
-    );
+    const [left, right] = await row.evaluate(el => {
+      const style = getComputedStyle(el);
+      return [
+        Number.parseFloat(style.paddingLeft),
+        Number.parseFloat(style.paddingRight),
+      ];
+    });
     expect(trigger.width).toBeGreaterThan(shell.width / 2);
+    expect(Math.abs(trigger.x - shell.x - left)).toBeLessThanOrEqual(2);
     expect(
-      Math.abs(line.x - trigger.x - trigger.width - gap)
+      Math.abs(shell.x + shell.width - right - trigger.x - trigger.width)
     ).toBeLessThanOrEqual(2);
-    // Qualified Home bell shares the search slot (same contract as brand row).
-    await expect(slot.getByRole('link', { name: /Home —/ })).toBeVisible();
+
+    const bell = page
+      .locator('[data-sidebar-header-actions]')
+      .getByRole('link', { name: /Home —/ });
+    await expect(page.getByRole('link', { name: /Home —/ })).toHaveCount(1);
+    await expect(bell).toBeVisible();
+    await expect(bell).toHaveAttribute('href', '/app');
   });
 
   test('headerless media routes retain a window-control safe area', async ({
@@ -757,7 +755,7 @@ test.describe('sidebar attention and Settings header', () => {
     });
   }
   for (const theme of THEMES) {
-    test(`the sidebar brand row has Home and no search row [${theme}]`, async ({
+    test(`the sidebar brand row has Home and search is the first row [${theme}]`, async ({
       page,
     }) => {
       await openStory(page, 'organisms-unifiedsidebar--dashboard', theme);
@@ -765,8 +763,15 @@ test.describe('sidebar attention and Settings header', () => {
       const inbox = row.getByRole('link', { name: /Home —/ });
       const search = page.getByRole('button', { name: /Search Jovie$/ });
       await expect(inbox).toHaveAttribute('href', '/app');
-      // Search moved to the top bar; the sidebar carries no Search row.
-      await expect(search).toHaveCount(0);
+      // One search, the sidebar's first content row, never in the brand row
+      // (JOV-16959).
+      await expect(search).toHaveCount(1);
+      await expect(
+        row.getByRole('button', { name: /Search Jovie$/ })
+      ).toHaveCount(0);
+      await expect(
+        page.locator('[data-sidebar-search-row="global"]')
+      ).toContainText('Search');
       await expect(
         page.getByRole('link', { name: 'Home', exact: true })
       ).toHaveCount(1);

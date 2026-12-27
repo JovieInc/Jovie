@@ -24,12 +24,23 @@
   --text-3xs: 0.625rem;
   --text-2xs: 0.75rem;
   --text-app: 0.75rem;
+  --text-marketing-button: 0.8125rem;
   --text-mid: 0.875rem;
   /* Display ladder (same decision): Tailwind's off-scale defaults snap to
      the nearest step. text-lg 18 -> 16 (large), text-3xl 30 -> 32,
      text-4xl 36 -> 40. Line heights keep Tailwind's ratios. */
   --text-lg: 1rem;
   --text-lg--line-height: 1.5;
+  /* Phone featured shelf (JOV-17949): founder measurements off the 10–24 ladder. */
+  --text-profile-shelf-title: var(--profile-shelf-title-size);
+  --text-profile-shelf-title--line-height: 1.2;
+  --text-profile-shelf-title-long: var(--profile-shelf-title-long-size);
+  --text-profile-shelf-title-long--line-height: 1.2;
+  --text-profile-song-type: var(--profile-song-type-size);
+  --text-profile-song-type--line-height: 1.3;
+  --spacing-profile-shelf-cover: var(--profile-shelf-cover-size);
+  --spacing-profile-song-row: var(--profile-song-row-min-height);
+  --spacing-profile-shelf-listen: var(--profile-shelf-listen-height);
   --text-3xl: 2rem;
   --text-3xl--line-height: 1.2;
   --text-4xl: 2.5rem;
@@ -289,7 +300,9 @@
       [data-static="true"],
       [aria-busy="true"]
     ) {
-    scale: var(--scale-press);
+    &:not([data-press-scale="none"]) {
+      scale: var(--scale-press);
+    }
     filter: brightness(var(--press-brightness));
     transition-duration: 0s;
   }
@@ -475,5 +488,19 @@
         var(--space-1-5)
       );
     }
+  }
+}
+
+/* Keep repeated public actions out of the prerendered HTML budget. The
+   Button size supplies the face, typography and target on each element. */
+@layer components {
+  .ui-marketing-action {
+    @apply relative inline-flex items-center justify-center gap-1.5 font-medium tracking-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page aria-disabled:pointer-events-none aria-disabled:opacity-(--state-disabled-opacity) aria-disabled:text-(--color-text-disabled-token);
+  }
+  .ui-marketing-action[data-variant="primary"] {
+    @apply border border-btn-primary bg-btn-primary text-btn-primary-foreground shadow-button-inset hover:border-(--color-btn-primary-hover) hover:bg-(--color-btn-primary-hover);
+  }
+  .ui-marketing-action[data-variant="ghost"] {
+    @apply border border-transparent bg-transparent text-tertiary-token shadow-none hover:bg-interactive-hover hover:text-primary-token active:bg-interactive-active;
   }
 }

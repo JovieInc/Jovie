@@ -5,10 +5,12 @@ import { requireDspDisplayName } from '@/lib/dsp-registry';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ArtistSearchCommandPalette } from './ArtistSearchCommandPalette';
 
+const searchState = vi.hoisted(() => ({ value: 'idle' }));
+
 vi.mock('@/lib/queries', () => ({
   useArtistSearchQuery: () => ({
     results: [],
-    state: 'idle',
+    state: searchState.value,
     error: null,
     query: '',
     isPending: false,
@@ -29,6 +31,26 @@ vi.mock('@/lib/queries', () => ({
 }));
 
 describe('ArtistSearchCommandPalette', () => {
+  it('announces loading outside the option list', async () => {
+    searchState.value = 'loading';
+    try {
+      render(
+        <ArtistSearchCommandPalette
+          open
+          onOpenChange={vi.fn()}
+          provider='spotify'
+          onArtistSelect={vi.fn()}
+        />
+      );
+      const status = await screen.findByRole('status', {
+        name: 'Loading Search Results',
+      });
+      expect(screen.getByRole('listbox')).not.toContainElement(status);
+    } finally {
+      searchState.value = 'idle';
+    }
+  });
+
   it('renders the search and manual link fields with no axe violations', async () => {
     render(
       <ArtistSearchCommandPalette

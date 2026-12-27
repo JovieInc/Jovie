@@ -5,7 +5,10 @@
       "settings": {
         "chromeFlags": "--no-sandbox --disable-setuid-sandbox --disable-dev-shm-usage",
         "maxWaitForLoad": 60000,
-        "maxWaitForFcp": 30000
+        "maxWaitForFcp": 30000,
+        "extraHeaders": {
+          "x-synthetic-monitoring": "lighthouse"
+        }
       },
       "url": ["https://jov.ie/", "https://jov.ie/tim"]
     },

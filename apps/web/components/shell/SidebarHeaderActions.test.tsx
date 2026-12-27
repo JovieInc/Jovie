@@ -155,6 +155,19 @@ describe('SidebarHeaderActions', () => {
       electron.value = false;
     }
   });
+
+  it('adds no text Home entry beside the rail Home icon on Electron pen rails', () => {
+    electron.value = true;
+    try {
+      renderActions({ penRail: true });
+      expect(screen.queryAllByRole('link', { name: /Home/ })).toHaveLength(0);
+      expect(
+        document.querySelector('[data-sidebar-header-actions]')
+      ).toBeNull();
+    } finally {
+      electron.value = false;
+    }
+  });
 });
 
 it('moves search out of the Pen header while keeping the bell and toggle', () => {

@@ -12,15 +12,7 @@ export interface UpgradeScreenSkeletonProps {
  */
 export function UpgradeScreenSkeleton({ variant }: UpgradeScreenSkeletonProps) {
   return (
-    <UpgradeScreen
-      data-testid='upgrade-screen-skeleton'
-      preview={
-        <div
-          className='min-h-96 w-full flex-1 rounded-t-3xl border border-b-0 border-subtle skeleton motion-reduce:animate-none'
-          aria-hidden='true'
-        />
-      }
-    >
+    <UpgradeScreen data-testid='upgrade-screen-skeleton'>
       <div
         className='flex w-full flex-col items-center'
         role='status'
@@ -28,9 +20,9 @@ export function UpgradeScreenSkeleton({ variant }: UpgradeScreenSkeletonProps) {
       >
         {variant === 'offer' ? (
           <>
-            <LoadingSkeleton height='h-5' width='w-28' rounded='md' />
+            <LoadingSkeleton height='h-10' width='w-40' rounded='md' />
             <LoadingSkeleton
-              height='h-12'
+              height='h-5'
               width='w-32'
               rounded='md'
               className='mt-2'
@@ -53,7 +45,7 @@ export function UpgradeScreenSkeleton({ variant }: UpgradeScreenSkeletonProps) {
           </>
         )}
         <LoadingSkeleton
-          height='h-9'
+          height='h-8'
           width='w-40'
           rounded='full'
           className='mt-6'

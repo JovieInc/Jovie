@@ -36,7 +36,7 @@ export function OutboundRailFact({
   return (
     <article
       className={cn(
-        'space-y-1.5 border-t border-subtle px-1 py-2 first:border-t-0',
+        'space-y-1.5 border-t border-subtle -mx-3 lg:-mx-4 lg:px-4 px-3 py-2 first:border-t-0',
         active && 'rounded-md bg-surface-1'
       )}
       aria-current={active ? 'true' : undefined}
@@ -90,7 +90,7 @@ export function OutboundRailFact({
         {item.rationale ? <p>{item.rationale}</p> : null}
         <p>
           Recorded decision: {item.decision ?? 'Not reviewed'}. Evidence
-          revision: <span className='break-all'>{item.revision}</span>
+          revision: <span className='wrap-anywhere'>{item.revision}</span>
         </p>
         {correctable ? (
           <form

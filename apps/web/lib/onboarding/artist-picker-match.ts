@@ -92,15 +92,35 @@ export function formatArtistPickerDifferentiator(
   return followers ? `Similar · ${followers}` : 'Similar';
 }
 
-/** Keep only rows whose names are close enough to the typed query. */
-export function filterNameMatchedCandidates(
-  candidates: readonly ArtistPickerCandidateScore[]
-): ArtistPickerCandidateScore[] {
-  return candidates.filter(
-    candidate =>
-      candidate.exactName ||
-      candidate.nameScore >= ARTIST_PICKER_COMPETING_NAME_THRESHOLD
+// Do not strip artist prefixes here. Every word the visitor typed counts.
+function nameWords(name: string) {
+  return (
+    name
+      .toLowerCase()
+      .normalize('NFD')
+      .replaceAll(/\p{M}/gu, '')
+      .match(/[\p{L}\p{N}]+/gu) ?? []
   );
+}
+
+/** Each complete word needs its own match. The final word may still be in progress. */
+export function filterNameMatchedCandidates(
+  candidates: readonly ArtistPickerCandidateScore[],
+  query: string
+): ArtistPickerCandidateScore[] {
+  const words = nameWords(query);
+  return candidates.filter(({ artist }) => {
+    const remaining = nameWords(artist.name);
+    if (!words.length) return artist.name.trim() === query;
+    return words.every((word, index) => {
+      const match = remaining.findIndex(part =>
+        index === words.length - 1 ? part.startsWith(word) : part === word
+      );
+      if (match < 0) return false;
+      remaining.splice(match, 1);
+      return true;
+    });
+  });
 }
 
 function scoreCandidate(
@@ -189,7 +209,7 @@ export function assessArtistPickerMatch(input: {
 
   // Drop popularity-ranked strangers (category / gibberish queries). Spotify
   // still returns hits; we refuse to present them as identity matches.
-  const candidates = filterNameMatchedCandidates(scored);
+  const candidates = filterNameMatchedCandidates(scored, query);
   if (candidates.length === 0) {
     return {
       decision: 'empty',

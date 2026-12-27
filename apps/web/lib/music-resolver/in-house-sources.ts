@@ -21,6 +21,7 @@ import {
   type ResolvedArtistMetadata,
   type ResolvedDspLink,
 } from './in-house-contracts';
+import { lookupIsrcUrlRels } from './isrc-url-rel-source';
 import {
   catalogTrackProvider,
   httpsUrl,
@@ -536,14 +537,12 @@ export function createDefaultInHouseSources(
       return artistFromMusicBrainz(artist);
     },
     async urlRelsForIsrc(isrc) {
-      const { lookupMusicBrainzRecordingUrlRels } = await import(
-        '@/lib/dsp-enrichment/providers/musicbrainz'
-      );
-      const relations = await lookupMusicBrainzRecordingUrlRels(
+      return lookupIsrcUrlRels({
         isrc,
-        musicBrainzBudget(signal)
-      ).catch(() => []);
-      return linksFromRelations(relations);
+        signal,
+        linksFromRelations,
+        record: health.record.bind(health),
+      });
     },
   };
 }

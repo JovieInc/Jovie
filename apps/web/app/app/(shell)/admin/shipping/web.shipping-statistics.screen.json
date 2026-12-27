@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "shipping-statistics",
   "sources": ["apps/web/app/app/(shell)/admin/shipping/page.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

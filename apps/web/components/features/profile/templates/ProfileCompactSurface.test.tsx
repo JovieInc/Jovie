@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import {
   act,
   fireEvent,
@@ -18,6 +16,7 @@ import {
   SPOTIFY_PROFILE_DSP,
   TIKTOK_PROFILE_LINK as tiktokLink,
 } from '@/tests/fixtures/profile-destinations';
+import { mockReleases } from '@/tests/unit/profile/fixtures/profile-compact-template';
 import { ProfileCompactSurface } from './ProfileCompactSurface';
 import { PublicProfileLayoutShell } from './PublicProfileLayoutShell';
 
@@ -32,7 +31,6 @@ vi.mock('next/link', () => ({
     readonly [key: string]: unknown;
   }) => React.createElement('a', { href, ...props }, children),
 }));
-
 const lazyOverlays = vi.hoisted(() => ({
   pending: new Map<
     string,
@@ -104,16 +102,17 @@ vi.mock(
 );
 
 vi.mock('@/features/profile/ProfileHomeRail', () => ({
-  ProfileHomeRail: ({
-    featuredAccent,
-  }: {
+  ProfileHomeRail: (props: {
     readonly featuredAccent?: { accent: string; strength: string };
+    readonly renderTrailing?: (slug: string | null) => React.ReactNode;
   }) => (
     <div
       data-testid='mock-profile-home-rail'
-      data-featured-accent={featuredAccent?.accent}
-      data-featured-strength={featuredAccent?.strength}
-    />
+      data-featured-accent={props.featuredAccent?.accent}
+      data-featured-strength={props.featuredAccent?.strength}
+    >
+      {props.renderTrailing?.(null)}
+    </div>
   ),
 }));
 
@@ -183,7 +182,6 @@ const mockUseIsAuthenticated = vi.hoisted(() => vi.fn(() => false));
 vi.mock('@/hooks/useIsAuthenticated', () => ({
   useIsAuthenticated: () => mockUseIsAuthenticated(),
 }));
-
 function renderSurface(
   overrides: Partial<React.ComponentProps<typeof ProfileCompactSurface>> = {}
 ) {
@@ -203,6 +201,7 @@ function renderSurface(
       onShare={vi.fn()}
       profileHref='/timwhite'
       renderInteractiveOverlays={false}
+      releases={mockReleases}
       {...overrides}
     />
   );
@@ -231,7 +230,6 @@ describe('ProfileCompactSurface', () => {
             heroImageError={false}
             isDesktopLayout={false}
             shouldRenderHeading={false}
-            profileAccentStyle={{}}
             compactSurface={
               <ProfileCompactSurface
                 artist={artist}
@@ -363,26 +361,21 @@ describe('ProfileCompactSurface', () => {
     expect(screen.queryByTestId('profile-jovie-branding')).toBeNull();
   });
 
-  it('hides the bottom tab bar in static previews so it cannot cover clipped content (JOV-7192)', () => {
-    renderSurface({ renderMode: 'preview', presentation: 'embedded' });
-
-    expect(screen.queryByTestId('profile-bottom-nav')).toBeNull();
-    expect(screen.getByTestId('profile-compact-surface')).toHaveAttribute(
-      'data-render-mode',
-      'preview'
-    );
-  });
-
-  it('exposes the interactive render mode so md+ embedded chrome still reserves the dock', () => {
-    // From md up the live profile passes presentation="embedded" and still
-    // renders the dock; the dock-reservation CSS keys off data-render-mode.
-    renderSurface({ presentation: 'embedded' });
-
-    const surface = screen.getByTestId('profile-compact-surface');
-    expect(surface).toHaveAttribute('data-presentation', 'embedded');
-    expect(surface).toHaveAttribute('data-render-mode', 'interactive');
-    expect(screen.getByTestId('profile-bottom-nav')).toBeTruthy();
-  });
+  it.each(['interactive', 'preview'] as const)(
+    'keeps the embedded %s header and shows the dock only for interactive profiles',
+    renderMode => {
+      renderSurface({ renderMode, presentation: 'embedded' });
+      const surface = screen.getByTestId('profile-compact-surface');
+      expect(surface).toHaveAttribute('data-presentation', 'embedded');
+      expect(surface).toHaveAttribute('data-render-mode', renderMode);
+      expect(screen.getByTestId('profile-identity-header')).not.toHaveClass(
+        'profile-phone-identity'
+      );
+      expect(screen.queryByTestId('profile-compact-artist')).toBeNull();
+      const dock = screen.queryByTestId('profile-bottom-nav');
+      expect(Boolean(dock)).toBe(renderMode === 'interactive');
+    }
+  );
 
   it('uses pearlQuiet top chrome without IconButton restyle classes', () => {
     mockUseIsAuthenticated.mockReturnValue(true);
@@ -646,6 +639,7 @@ describe('ProfileCompactSurface', () => {
         'profile-identity-header'
       );
       expect(scroll).toHaveClass('profile-content-scroll-region');
+      expect(scroll.className).not.toContain('mask-');
       if (activeMode === 'profile') {
         expect(column).toHaveClass('profile-home-content-column');
       } else {
@@ -712,14 +706,5 @@ describe('ProfileCompactSurface', () => {
     // No release art and no photo: each card keeps its fixed brand hue.
     expect(panel).toHaveAttribute('data-accents', 'pulse,ion,ion,ultra');
     expect(screen.queryByTestId('profile-payments-card')).toBeNull();
-  });
-
-  it('forwards the release credits opener to the overflow menu drawer', () => {
-    const source = readFileSync(
-      resolve(__dirname, './ProfileCompactSurface.tsx'),
-      'utf8'
-    );
-    expect(source).toContain('onOpenReleaseCredits={onOpenReleaseCredits}');
-    expect(source.includes('IconButton')).toBe(true); // T2.1
   });
 });

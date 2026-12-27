@@ -248,6 +248,10 @@ jobs:
           path: ${{ runner.temp }}/story-retry
           key: story-evidence-retry-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: story-evidence-retry-v1-
+      # Match setup-playwright's working bytes, including shared Storybook hero art.
+      - uses: ./.github/actions/lfs-pull
+        with:
+          include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**'
       - name: Build static story index
         working-directory: apps/web
         run: |
@@ -376,6 +380,10 @@ jobs:
         with:
           pattern: story-*
           path: ${{ runner.temp }}/story
+      # Match setup-playwright's working bytes, including shared Storybook hero art.
+      - uses: ./.github/actions/lfs-pull
+        with:
+          include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**'
       - name: Merge story evidence
         env:
           CAPTURE: ${{ needs.story-evidence-plan.outputs.capture }}

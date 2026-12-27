@@ -244,6 +244,45 @@ test('native test-target sources render nothing, app Swift stays gated', () => {
   }
 });
 
+test('the login harness and JovieKit login files require the login screenshot', () => {
+  const kit = 'apps/ios/Packages/JovieKit';
+  const files = [
+    'apps/ios/Jovie/App/UITestHarnessViews.swift',
+    `${kit}/Sources/JovieKit/GoogleMark.swift`,
+    `${kit}/Sources/JovieKit/LoginModels.swift`,
+    `${kit}/Sources/JovieKit/PhotoLoginScreen.swift`,
+    `${kit}/Tests/JovieKitTests/PhotoLoginTests.swift`,
+  ];
+  for (const file of files) {
+    const result = routeChangedFiles([file]);
+    assert.deepEqual(result.nativeScreens, ['ios-login'], file);
+    assert.equal(result.missingCoverage, undefined);
+  }
+  const surface = nativeVisualSurfaces['ios-login'];
+  assert.equal(
+    surface.test,
+    'LoginUITests/testLoginRestingScreenOffersEveryMethod'
+  );
+  assert.equal(surface.attachment, 'login-rest');
+  const neighbor = `${kit}/Sources/JovieKit/UnmappedView.swift`;
+  assert.deepEqual(routeChangedFiles([...files, neighbor]).missingCoverage, [
+    { file: neighbor, reason: 'unsupported-surface' },
+  ]);
+});
+
+test('the transcript and video proposal require the in-chat video capture', () => {
+  for (const source of [
+    'Chat/MobileChatView',
+    'Teleprompter/TeleprompterProposal',
+  ]) {
+    const result = routeChangedFiles([
+      `apps/ios/Jovie/Features/${source}.swift`,
+    ]);
+    assert.deepEqual(result.nativeScreens, ['ios-chat-video']);
+    assert.equal(result.missingCoverage, undefined);
+  }
+});
+
 test('the app shell drawer captures with the shell screen (JOV-17735)', () => {
   const result = routeChangedFiles([
     'apps/ios/Jovie/Features/AppShell/AppShellLeftDrawer.swift',
@@ -261,10 +300,12 @@ test('iOS app Swift selects native screenshots without starting browser capture'
   assert.equal(result.shouldReview, true);
   assert.deepEqual(result.routes, []);
   assert.deepEqual(result.nativeScreens, [
+    'ios-empty-work',
     'ios-library',
     'ios-library-item',
     'ios-library-no-catalog',
     'ios-library-photos',
+    'ios-search-miss',
     'ios-shell',
   ]);
   assert.equal(result.missingCoverage, undefined);
@@ -277,8 +318,21 @@ test('JOV-17976: Work without samples and the entity rail each show their screen
     'apps/ios/Jovie/Features/AppShell/EntityContextSheet.swift',
   ]);
   assert.deepEqual(result.nativeScreens, [
+    'ios-empty-audience',
+    'ios-empty-calendar',
+    'ios-empty-inbox',
+    'ios-empty-work',
     'ios-entity-rail',
+    'ios-failed-calendar',
+    'ios-film-failed',
+    'ios-film-together',
     'ios-library-no-catalog',
+    'ios-locked',
+    'ios-microphone-off',
+    'ios-public-profile',
+    'ios-public-profile-large-text',
+    'ios-public-profile-scrolled',
+    'ios-search-miss',
   ]);
   assert.equal(result.missingCoverage, undefined);
 });
@@ -288,7 +342,11 @@ test('vlog collaboration changes require a capture of the invitation sheet', () 
     'apps/ios/Jovie/Features/AppShell/VlogCollaborationSheet.swift',
   ]);
   assert.equal(routing.shouldReview, true);
-  assert.deepEqual(routing.nativeScreens, ['ios-vlog-collaboration']);
+  assert.deepEqual(routing.nativeScreens, [
+    'ios-film-failed',
+    'ios-film-together',
+    'ios-vlog-collaboration',
+  ]);
   assert.deepEqual(routing.routes, []);
   assert.equal(routing.missingCoverage, undefined);
 });
@@ -330,12 +388,28 @@ test('registered iOS screens name a native capture surface', () => {
   }
 });
 
+test('the profile browser has an attached native capture', () => {
+  const file =
+    'apps/ios/Jovie/Features/Dashboard/PublicProfileBrowserView.swift';
+  assert.deepEqual(routeChangedFiles([file]).nativeScreens, [
+    'ios-public-profile',
+    'ios-public-profile-large-text',
+    'ios-public-profile-scrolled',
+  ]);
+  for (const surface of Object.values(nativeVisualSurfaces)) {
+    for (const testFile of surface.testFiles ?? []) {
+      assert.ok(existsSync(testFile), testFile);
+    }
+  }
+});
+
 test('capture surfaces name real iOS source files', () => {
   for (const [screen, surface] of Object.entries(nativeVisualSurfaces)) {
     if (surface.platform === 'macos') continue;
     for (const file of surface.files) {
       assert.ok(
-        existsSync(`apps/ios/Jovie/Features/${file}`) ||
+        (file.startsWith('apps/ios/Packages/') && existsSync(file)) ||
+          existsSync(`apps/ios/Jovie/Features/${file}`) ||
           existsSync(`apps/ios/Jovie/${file}`),
         `${screen} names ${file}, which is not an iOS source file`
       );
@@ -349,7 +423,11 @@ test('Calendar changes select the native screenshot without a browser route', ()
   ]);
   assert.equal(result.shouldReview, true);
   assert.deepEqual(result.routes, []);
-  assert.deepEqual(result.nativeScreens, ['ios-calendar']);
+  assert.deepEqual(result.nativeScreens, [
+    'ios-calendar',
+    'ios-empty-calendar',
+    'ios-failed-calendar',
+  ]);
   assert.equal(result.missingCoverage, undefined);
 });
 
@@ -387,4 +465,12 @@ test('push-device enrollment is non-rendering while adjacent native views still 
   assert.deepEqual(routeChangedFiles([...files, view]).missingCoverage, [
     { file: view, reason: 'unsupported-surface' },
   ]);
+});
+
+test('the shared iOS theme requires a screenshot of the library item actions', () => {
+  const routing = routeChangedFiles([
+    'apps/ios/Jovie/DesignSystem/JovieTheme.swift',
+  ]);
+  assert.ok(routing.nativeScreens?.includes('ios-library-item'));
+  assert.equal(routing.missingCoverage, undefined);
 });

@@ -3,14 +3,13 @@
  * notifications on an artist page.
  */
 
-import { EMAIL_OTP_TTL_MINUTES } from '@/lib/notifications/email-otp';
 import {
   emailButton,
-  emailCode,
   emailFooterLine,
   emailParagraph,
   renderEmailLayout,
 } from '../layout';
+import { CONFIRM_HOURS } from '../subscribe-confirm-token';
 import { escapeHtml } from '../utils';
 
 export interface FanSubscriptionConfirmedTemplateData {
@@ -24,22 +23,19 @@ export function getFanSubscriptionConfirmedEmail(
 ) {
   const { artistName, profileUrl } = data;
   const safeArtistName = escapeHtml(artistName);
-  const subject = `Notifications on for ${artistName} on Jovie`;
+  const subject = `Jovie Alerts are on for ${artistName}`;
 
   return {
     subject,
-    text: `Thanks for turning on notifications. We'll email you when ${artistName} releases new music.\n\nManage your notification settings anytime: ${profileUrl}/notifications`,
+    text: `Thanks for turning on Jovie Alerts. You’re on ${artistName}’s list.\n\nManage your notification settings anytime: ${profileUrl}/notifications`,
     html: renderEmailLayout({
       title: subject,
       sender: { kind: 'artist', name: artistName },
       bodyHtml: [
         emailParagraph(
-          `Thanks for turning on notifications for <strong>${safeArtistName}</strong>.`
+          `Thanks for turning on Jovie Alerts for <strong>${safeArtistName}</strong>.`
         ),
-        emailParagraph(
-          `We'll email you when ${safeArtistName} releases new music or updates their profile.`
-        ),
-        emailButton(`${profileUrl}/notifications`, 'Manage notifications'),
+        emailButton(`${profileUrl}/notifications`, 'Manage alerts'),
       ].join(''),
       footerHtml: [
         emailFooterLine(
@@ -52,30 +48,30 @@ export function getFanSubscriptionConfirmedEmail(
 
 export interface FanSubscriptionVerifyTemplateData {
   artistName: string;
-  otpCode: string;
+  confirmUrl: string;
 }
 
 export function getFanSubscriptionVerifyEmail(
   data: FanSubscriptionVerifyTemplateData
 ) {
-  const { artistName, otpCode } = data;
-  const subject = `Your verification code for ${artistName}`;
+  const { artistName, confirmUrl } = data;
+  const subject = `Turn on Jovie Alerts for ${artistName}`;
 
   return {
     subject,
-    text: `Use this code to confirm notifications for ${artistName}: ${otpCode}. This code expires in ${EMAIL_OTP_TTL_MINUTES} minutes.`,
+    text: `Open the page and tap Turn On Alerts for ${artistName}.\n\n${confirmUrl}\n\nThis link expires in ${CONFIRM_HOURS} hours.`,
     html: renderEmailLayout({
       title: subject,
       sender: { kind: 'artist', name: artistName },
       bodyHtml: [
         emailParagraph(
-          `Use this code to confirm notifications for <strong>${escapeHtml(artistName)}</strong>.`
+          `Open the page and tap Turn On Alerts for <strong>${escapeHtml(artistName)}</strong>.`
         ),
-        emailCode(otpCode),
+        emailButton(confirmUrl, 'Open Artist Page'),
       ].join(''),
       footerHtml: [
         emailFooterLine(
-          `This code expires in ${EMAIL_OTP_TTL_MINUTES} minutes. If this wasn't you, you can ignore this email.`
+          `This link expires in ${CONFIRM_HOURS} hours. If this wasn't you, you can ignore this email.`
         ),
       ],
     }),

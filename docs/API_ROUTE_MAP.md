@@ -394,6 +394,7 @@ needs an auditable PR-body marker line — `api-breaking: <reason>`.
 | `/api/library/documents/[id]/approve` | POST | `auth` (owner) | Approve and hand off the exact reviewed script revision for capture |
 | `/api/library/versions` | GET, POST | `auth` | List a work's version stack (legacy files as implicit v1) or append an immutable version from a verified audio blob |
 | `/api/library/relationships` | POST, DELETE | `auth` | Confirm or remove merch-in-video library relationships |
+| `/api/library/creator-placements` | GET, POST | `auth` | Preview/import Thematic creator placements; list videos using a release's recordings |
 
 ### Library Post-Release
 

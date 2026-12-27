@@ -1,6 +1,13 @@
 'use client';
 
-import { PlainButton } from '@jovie/ui';
+import { PlainButton } from '@jovie/ui/atoms/plain-button';
+import {
+  DROPDOWN_CONTENT_BASE,
+  MENU_ITEM_BASE,
+  MENU_ITEM_DESTRUCTIVE,
+  MENU_SEPARATOR_BASE,
+  MENU_SHORTCUT_BASE,
+} from '@jovie/ui/lib/dropdown-styles';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { SHORTCUTS } from '@/lib/shortcuts';
 import { cn } from '@/lib/utils';
@@ -119,7 +126,7 @@ export function ContextMenuOverlay({
       <div
         ref={ref}
         role='menu'
-        className='absolute min-w-50 max-w-70 rounded-xl border border-(--app-shell-border) bg-(--app-shell-content-surface)/95 backdrop-blur-xl shadow-(--shadow-popover) p-1'
+        className={cn(DROPDOWN_CONTENT_BASE, 'absolute min-w-50 max-w-70')}
         style={{ left: pos.left, top: pos.top }}
       >
         {state.items.map((item, index) => {
@@ -128,7 +135,7 @@ export function ContextMenuOverlay({
               <div
                 // biome-ignore lint/suspicious/noArrayIndexKey: each menu state is rendered fresh; items array does not reorder mid-render
                 key={`${groupId}-sep-${index}`}
-                className='my-1 border-t border-(--app-shell-border)/60'
+                className={MENU_SEPARATOR_BASE}
                 aria-hidden='true'
               />
             );
@@ -148,33 +155,15 @@ export function ContextMenuOverlay({
                 onClose();
               }}
               className={cn(
-                'relative group/mi w-full flex items-center gap-2.5 h-7 px-2 rounded-md text-xs font-caption text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/55 focus-visible:ring-offset-2 focus-visible:ring-offset-(--linear-bg-page) transition-colors duration-subtle ease-subtle',
-                item.disabled
-                  ? 'opacity-50 cursor-not-allowed text-secondary-token'
-                  : item.tone === 'danger'
-                    ? 'text-error-text hover:text-error-text hover:bg-error-subtle'
-                    : 'text-secondary-token hover:text-primary-token hover:bg-surface-1'
+                MENU_ITEM_BASE,
+                'w-full text-left',
+                item.disabled && 'opacity-50 cursor-not-allowed',
+                item.tone === 'danger' && MENU_ITEM_DESTRUCTIVE
               )}
             >
-              {Icon && (
-                <Icon
-                  className={cn(
-                    'h-3.5 w-3.5 shrink-0',
-                    item.disabled
-                      ? 'text-tertiary-token'
-                      : item.tone === 'danger'
-                        ? 'text-error-text group-hover/mi:text-error-text'
-                        : 'text-tertiary-token group-hover/mi:text-primary-token'
-                  )}
-                  strokeWidth={2.25}
-                />
-              )}
+              {Icon && <Icon strokeWidth={2.25} />}
               <span className='flex-1 truncate'>{item.label}</span>
-              {sc && (
-                <kbd className='ml-auto inline-flex items-center h-4 min-w-4 px-1 rounded-xs text-3xs font-caption text-tertiary-token bg-surface-0/80 border border-(--app-shell-border)/60 leading-none'>
-                  {sc.keys}
-                </kbd>
-              )}
+              {sc && <kbd className={MENU_SHORTCUT_BASE}>{sc.keys}</kbd>}
             </PlainButton>
           );
         })}

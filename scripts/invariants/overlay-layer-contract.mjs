@@ -70,7 +70,17 @@ export const PRIMITIVE_BINDINGS = Object.freeze([
   },
   {
     path: 'packages/ui/lib/dropdown-styles.ts',
-    tokens: ['`z-popover min-w-48', "'z-popover min-w-48"],
+    tokens: [
+      'DROPDOWN_CONTENT_BASE = `z-popover min-w-48',
+      ...[
+        'dropdownMenu',
+        'contextMenu',
+        'popover',
+        'subMenu',
+        'searchableSubMenu',
+      ].map(name => `${name}ContentClasses = [\n  DROPDOWN_CONTENT_BASE,`),
+      "selectContentClasses = [\n  'relative',\n  DROPDOWN_CONTENT_BASE,",
+    ],
   },
   { path: 'packages/ui/atoms/tooltip.tsx', tokens: ["'z-tooltip"] },
   { path: 'packages/ui/atoms/sheet.tsx', tokens: ['sheetOverlayClassName'] },

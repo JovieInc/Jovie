@@ -5,7 +5,7 @@ vi.mock('@/lib/waitlist/access-request', () => ({
   submitWaitlistAccessRequest: vi.fn(),
 }));
 vi.mock('@/lib/waitlist/golden-path-admission.server', () => ({
-  decideGoldenPathAdmissionForArtist: vi.fn(),
+  readGoldenPathTurnContext: vi.fn(),
 }));
 vi.mock('@/lib/waitlist/post-keep-enrichment', () => ({
   mergePostKeepEnrichmentOntoWaitlistEntry: vi.fn(),
@@ -13,7 +13,7 @@ vi.mock('@/lib/waitlist/post-keep-enrichment', () => ({
 
 import { getCachedCurrentUser } from '@/lib/auth/cached';
 import { submitWaitlistAccessRequest } from '@/lib/waitlist/access-request';
-import { decideGoldenPathAdmissionForArtist } from '@/lib/waitlist/golden-path-admission.server';
+import { readGoldenPathTurnContext } from '@/lib/waitlist/golden-path-admission.server';
 import {
   createWaitlistReceiptOrThrow,
   hasWaitlistIntakeIdentity,
@@ -81,6 +81,10 @@ describe('whose sign-up uses one of the daily places', () => {
       emailVerified: verified,
       primaryEmailAddress: { emailAddress: email },
     } as unknown as Awaited<ReturnType<typeof getCachedCurrentUser>>);
+    vi.mocked(readGoldenPathTurnContext).mockResolvedValue({
+      verdict: 'ELIGIBLE',
+      holdReason: own ? null : 'hold_capacity_full',
+    });
     vi.mocked(submitWaitlistAccessRequest).mockResolvedValue({
       entryId: 'entry-1',
       status: 'approved',
@@ -96,12 +100,17 @@ describe('whose sign-up uses one of the daily places', () => {
       },
     });
 
-    expect(decideGoldenPathAdmissionForArtist).toHaveBeenLastCalledWith(
-      expect.anything(),
-      { waitForChecks: true, isOwnAccount: own }
-    );
+    expect(readGoldenPathTurnContext).toHaveBeenLastCalledWith({
+      waitForChecks: true,
+      isOwnAccount: own,
+    });
     expect(submitWaitlistAccessRequest).toHaveBeenLastCalledWith(
-      expect.objectContaining({ isOwnAccount: own })
+      expect.objectContaining({
+        isOwnAccount: own,
+        goldenPathAdmission: own
+          ? { admit: true, reason: 'admit_resolved_artist' }
+          : { admit: false, reason: 'hold_capacity_full' },
+      })
     );
   });
 });

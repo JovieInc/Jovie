@@ -14,6 +14,7 @@ import { NO_PRIMARY_ERROR } from './helpers/cleanup-preserving-primary';
 import { ensureUserIsFree } from './helpers/ensure-user-is-free';
 import { requireCanaryCheckout } from './helpers/require-canary-checkout';
 import { restoreClaimCanary } from './helpers/restore-claim-canary';
+import { requireSignupPriceCheckout } from './helpers/signup-price';
 import {
   createCheckoutSession,
   createSignedStripeWebhook,
@@ -46,7 +47,7 @@ import { waitForProductionAuthOtp } from './utils/production-auth-otp';
  * purchase producer is golden-path.spec / golden-path-paid-checkout.ts.
  *
  * Test mode only: getRequiredStripeTestContext fails closed on a live key,
- * another account, or a price that is not the $12 fixture. Missing Stripe
+ * another account, or a price that is not the current offer's fixture. Missing Stripe
  * TEST custody records synthetic-control-* as blocked (never Playwright-skip soft-green).
  * No live charges; no real artist profile is ever touched.
  */
@@ -148,7 +149,7 @@ test.describe('Canary synthetic webhook control (Stripe test mode)', () => {
       ({ stripeClient, priceId } = await getRequiredStripeTestContext());
     } catch (error) {
       blockConeWalk(
-        `Stripe TEST custody unavailable: ${String(error)} (need Preview – jovie STRIPE_SECRET_KEY/STRIPE_WEBHOOK_SECRET + pinned $12 fixtures)`
+        `Stripe TEST custody unavailable: ${String(error)} (need Preview – jovie STRIPE_SECRET_KEY/STRIPE_WEBHOOK_SECRET + the offer's test price)`
       );
       throw error;
     }
@@ -275,10 +276,14 @@ test.describe('Canary synthetic webhook control (Stripe test mode)', () => {
         );
       const { sessionId } = await startCanaryCheckout('cancel');
 
-      const session = await stripeClient.checkout.sessions.retrieve(sessionId);
-      expect(session.livemode).toBe(false);
-      expect(session.amount_total).toBe(1200);
-      expect(session.currency).toBe('usd');
+      const requireSignupPrice = (id: string) =>
+        requireSignupPriceCheckout(
+          page,
+          stripeClient,
+          PRODCERT_CLAIM_CANARY_EMAIL,
+          id
+        );
+      const { session, chargedPriceId } = await requireSignupPrice(sessionId);
 
       const appUserId = session.metadata?.clerk_user_id ?? '';
       expect(appUserId).not.toBe('');
@@ -309,6 +314,8 @@ test.describe('Canary synthetic webhook control (Stripe test mode)', () => {
       );
       const successSession = await startCanaryCheckout('success'); // live one
       expect(successSession.sessionId).not.toBe(sessionId);
+      const paid = await requireSignupPrice(successSession.sessionId);
+      expect(paid.chargedPriceId).toBe(chargedPriceId);
 
       // Failure path: an attachable-but-declining fixture never grants either.
       await certStep(
@@ -323,7 +330,7 @@ test.describe('Canary synthetic webhook control (Stripe test mode)', () => {
           try {
             await stripeClient.subscriptions.create({
               customer: customerId,
-              items: [{ price: priceId }],
+              items: [{ price: chargedPriceId }],
               default_payment_method: failing.id,
               payment_behavior: 'error_if_incomplete',
             });
@@ -342,7 +349,7 @@ test.describe('Canary synthetic webhook control (Stripe test mode)', () => {
       // the REAL webhook route.
       const completed = await materializeTestCheckoutCompletion(stripeClient, {
         sessionId: successSession.sessionId,
-        priceId,
+        priceId: chargedPriceId,
         appUserId,
         email: PRODCERT_CLAIM_CANARY_EMAIL,
       });

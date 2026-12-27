@@ -2,6 +2,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { captureTargets } from '../../../.github/scripts/pr-visual-capture-browser.mjs';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
 import { evaluateVisualEvidence } from '../../../.github/scripts/pr-visual-evidence-gate.mjs';
 
@@ -392,9 +393,34 @@ describe('app render fixture routing', () => {
     });
   });
 
+  it('captures both inspector sharing states on desktop and mobile alongside Work', () => {
+    const plan = routeChangedFiles([
+      'apps/web/components/features/library/WorkInspectorActions.tsx',
+    ]);
+    const stories = ['layout-private-hidden', 'layout-public-visible'].map(
+      state =>
+        '/iframe.html?id=library-workinspectoractions--' +
+        state +
+        '&viewMode=story'
+    );
+    expect(plan.routes).toEqual([...stories, '/renders/surfaces/library-work']);
+    expect(plan.review_status).toBe('advisory');
+    const viewports = {
+      desktop: { width: 1440, height: 900 },
+      mobile: { width: 390, height: 844 },
+    };
+    const { targets } = captureTargets(plan.routes, [], viewports, null, false);
+    for (const route of stories) {
+      expect(
+        targets
+          .filter(target => target.route === route)
+          .map(target => target.viewportName)
+      ).toEqual(['desktop', 'mobile']);
+    }
+  });
+
   it('keeps an explicit missing state for inspector panels the capture does not open', () => {
-    const file =
-      'apps/web/components/features/library/WorkInspectorActions.tsx';
+    const file = 'apps/web/app/app/(shell)/library/LibraryTakeActions.tsx';
     expect(routeChangedFiles([file])).toMatchObject({
       routes: ['/renders/surfaces/library-work'],
       review_status: 'unavailable',
@@ -402,7 +428,7 @@ describe('app render fixture routing', () => {
         {
           file,
           reason: 'missing-state-producer',
-          requiredState: 'work-inspector-overview',
+          requiredState: 'work-take-inspector',
         },
       ],
     });

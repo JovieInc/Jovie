@@ -55,16 +55,7 @@ vi.mock('@/features/profile/AboutSection', () => ({
 }));
 
 vi.mock('@/features/profile/views/MenuView', () => ({
-  MenuView: (props: { onOpenReleaseCredits?: () => void }) => (
-    <div
-      data-testid='menu-view'
-      data-has-release-credits={String(Boolean(props.onOpenReleaseCredits))}
-    />
-  ),
-}));
-
-vi.mock('@/features/profile/views/ReleasesView', () => ({
-  ReleasesView: () => <div data-testid='releases-view' />,
+  MenuView: () => <div data-testid='menu-view' />,
 }));
 
 vi.mock('@/features/profile/TourModePanel', () => ({
@@ -75,18 +66,27 @@ vi.mock('@/features/profile/StaticListenInterface', () => ({
   StaticListenInterface: () => <div data-testid='static-listen-interface' />,
 }));
 
-vi.mock(
-  '@/features/profile/artist-notifications-cta/ArtistNotificationsCTA',
-  () => ({
-    ArtistNotificationsCTA: () => <div data-testid='artist-notifications' />,
-  })
-);
+function NotificationFlow({
+  presentation,
+  onFlowClosed,
+}: {
+  presentation: string;
+  onFlowClosed: () => void;
+}) {
+  return (
+    <button type='button' onClick={onFlowClosed}>
+      {presentation}
+    </button>
+  );
+}
 
 vi.mock(
+  '@/features/profile/artist-notifications-cta/ArtistNotificationsCTA',
+  () => ({ ArtistNotificationsCTA: NotificationFlow })
+);
+vi.mock(
   '@/features/profile/artist-notifications-cta/TwoStepNotificationsCTA',
-  () => ({
-    TwoStepNotificationsCTA: () => <div data-testid='two-step-notifications' />,
-  })
+  () => ({ TwoStepNotificationsCTA: NotificationFlow })
 );
 
 vi.mock('@/components/molecules/TipSelector', () => ({
@@ -98,16 +98,7 @@ vi.mock('@/features/profile/views/PayView', () => ({
 }));
 
 vi.mock('@/features/share/PublicShareMenu', () => ({
-  PublicShareActionList: ({
-    drawerHeader,
-  }: {
-    readonly drawerHeader?: string;
-  }) => (
-    <div
-      data-testid='public-share-action-list'
-      data-drawer-header={drawerHeader}
-    />
-  ),
+  PublicShareActionList: () => <div data-testid='public-share-action-list' />,
 }));
 
 vi.mock('@/features/profile/artist-contacts-button/useArtistContacts', () => ({
@@ -157,6 +148,38 @@ describe('ProfileUnifiedDrawer', () => {
     vi.unstubAllGlobals();
   });
 
+  it('never promotes an older drawer row when the newest song has no link', () => {
+    const song = {
+      id: 'old',
+      slug: 'older',
+      title: 'Older',
+      releaseDate: '2024-01-01',
+      releaseType: 'single',
+      artistNames: [artist.name, 'Harbour Lights'],
+      artworkUrl: null,
+    };
+    render(
+      <ProfileUnifiedDrawer
+        {...baseProps}
+        view='releases'
+        hasReleases
+        releases={[
+          song,
+          {
+            ...song,
+            id: 'new',
+            slug: '',
+            title: 'Newest',
+            releaseDate: '2026-01-01',
+          },
+        ]}
+      />
+    );
+    expect(screen.getByText('Single with Harbour Lights')).toBeVisible();
+    expect(screen.queryByText('Latest')).toBeNull();
+    expect(screen.queryByText('Newest')).toBeNull();
+  });
+
   it('places the opt-in phone transfer beside the root menu, not in Share', () => {
     vi.stubGlobal(
       'matchMedia',
@@ -189,6 +212,26 @@ describe('ProfileUnifiedDrawer', () => {
     );
     expect(phone()).toBeNull();
   });
+
+  it.each([true, false])(
+    'lets Subscribe own one drawer and dismiss it (two step %s)',
+    subscribeTwoStep => {
+      const onOpenChange = vi.fn();
+      render(
+        <ProfileUnifiedDrawer
+          {...baseProps}
+          view='subscribe'
+          subscribeTwoStep={subscribeTwoStep}
+          onOpenChange={onOpenChange}
+        />
+      );
+      expect(
+        screen.queryByTestId('profile-menu-drawer')
+      ).not.toBeInTheDocument();
+      screen.getByRole('button', { name: 'drawer' }).click();
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    }
+  );
 
   it('routes selected credits and contacts into the About destination (JOV-6199)', () => {
     render(
@@ -224,10 +267,7 @@ describe('ProfileUnifiedDrawer', () => {
     expect(shell).toHaveAttribute('data-navigation-level', 'direct');
     expect(shell).toHaveAttribute('data-has-back', 'false');
     expect(shell).toHaveAttribute('data-floating', 'true');
-    expect(screen.getByTestId('public-share-action-list')).toHaveAttribute(
-      'data-drawer-header',
-      'direct'
-    );
+    expect(screen.getByTestId('public-share-action-list')).toBeVisible();
   });
 
   it('passes the desktop anchor through so the menu opens as a popover', () => {
@@ -255,10 +295,7 @@ describe('ProfileUnifiedDrawer', () => {
     expect(shell).toHaveAttribute('data-navigation-level', 'secondary');
     expect(shell).toHaveAttribute('data-has-back', 'true');
     expect(shell).toHaveAttribute('data-floating', 'false');
-    expect(screen.getByTestId('public-share-action-list')).toHaveAttribute(
-      'data-drawer-header',
-      'secondary'
-    );
+    expect(screen.getByTestId('public-share-action-list')).toBeVisible();
   });
 
   it('names the recipient in the pay drawer title, not in a body block', () => {
@@ -281,27 +318,6 @@ describe('ProfileUnifiedDrawer', () => {
     ).not.toBeNull();
     expect(screen.getByTestId('pay-view')).toBeInTheDocument();
     expect(screen.queryByTestId('profile-pay-recipient')).toBeNull();
-  });
-
-  it('offers release credits from the menu only when a handler is provided', () => {
-    const { rerender } = render(
-      <ProfileUnifiedDrawer {...baseProps} view='menu' />
-    );
-    expect(screen.getByTestId('menu-view')).toHaveAttribute(
-      'data-has-release-credits',
-      'false'
-    );
-    rerender(
-      <ProfileUnifiedDrawer
-        {...baseProps}
-        view='menu'
-        onOpenReleaseCredits={vi.fn()}
-      />
-    );
-    expect(screen.getByTestId('menu-view')).toHaveAttribute(
-      'data-has-release-credits',
-      'true'
-    );
   });
 
   it('renders the unsubscribe control as a plain button, not a stray menuitem', () => {

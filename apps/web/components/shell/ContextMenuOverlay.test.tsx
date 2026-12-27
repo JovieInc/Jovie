@@ -41,10 +41,9 @@ describe('ContextMenuOverlay', () => {
     const { container } = render(
       <ContextMenuOverlay state={state} onClose={() => undefined} />
     );
-    // The separator renders a div with border-t aria-hidden — count menuitems instead
     expect(screen.getAllByRole('menuitem').length).toBe(2);
     expect(
-      container.querySelectorAll('[aria-hidden="true"].border-t').length
+      container.querySelectorAll('[aria-hidden="true"].bg-linear-to-r').length
     ).toBe(1);
   });
 
@@ -97,7 +96,8 @@ describe('ContextMenuOverlay', () => {
     render(<ContextMenuOverlay state={state} onClose={() => undefined} />);
     const item = screen.getByRole('menuitem', { name: 'Delete' });
     const classes = item.className.split(/\s+/);
-    expect(classes).toContain('text-error-text');
+    expect(classes).toContain('text-error-text!');
+    expect(classes).toContain('[&_svg]:text-error-text!');
     expect(classes).not.toContain('text-rose-300');
   });
 
@@ -176,7 +176,7 @@ describe('JOV-5466 token retire', () => {
     const { container } = render(
       <ContextMenuOverlay state={state} onClose={() => undefined} />
     );
-    expect(container.innerHTML).toContain('shadow-(--shadow-popover)');
+    expect(container.innerHTML).toContain('shadow-popover');
     expect(container.innerHTML).not.toMatch(/shadow-\[[^\]]*rgba/);
   });
 

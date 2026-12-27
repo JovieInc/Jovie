@@ -234,6 +234,16 @@ export function parsePackageWork(text) {
   return packages;
 }
 
+/**
+ * Shell prefix that reports a compiler's peak memory in GNU time's format.
+ * macOS time has no -f, so the compiler runs there without the measurement.
+ */
+export function compilerTimer(format, platform = process.platform) {
+  if (platform === 'darwin') return '';
+  const time = existsSync('/usr/bin/time') ? '/usr/bin/time' : 'time';
+  return `${time} -f "${format}" /bin/sh -c 'exec "$@"' sh`;
+}
+
 export function captureTypecheck(id, output) {
   if (!['typecheck', 'web-tests-typecheck'].includes(id)) return {};
   const text = stripVTControlCharacters(String(output ?? ''));
@@ -321,6 +331,89 @@ export function withWorkCount(id, timed, countOutput) {
       diagnostics: { ...timed.diagnostics, instantiations },
     },
   };
+}
+
+/**
+ * Packages to time again alone: check time over the limit, work within it.
+ * The timed run checks every package at once, so a package's check time also
+ * holds what its neighbours took from the machine. On Dec 27 2026 the same
+ * @jovie/ovie work took 3.6 to 5.9 s across merge groups, against 5.17 s.
+ * @param {Record<string, Partial<PackageWork>>} packages
+ * @param {unknown} config
+ */
+function packagesToTimeAlone(packages, config) {
+  const { packages: limits } = resolveCeilings(config);
+  return Object.entries(packages ?? {})
+    .filter(
+      ([name, work]) =>
+        name !== OTHER_PACKAGES_KEY &&
+        Object.hasOwn(limits, name) &&
+        work.checkMs > limits[name].checkMs &&
+        work.instantiations <= limits[name].instantiations
+    )
+    .map(([name]) => name);
+}
+
+/**
+ * Judges a package on the faster of its two runs. The limit is unchanged, so
+ * a package that got slower is over it both times.
+ * @param {ReturnType<typeof captureTypecheck>['typecheckTelemetry']} timed
+ * @param {string} name
+ * @param {number} aloneMs
+ */
+function withTimeAlone(timed, name, aloneMs) {
+  const besideMs = timed.packages[name].checkMs;
+  const checkMs = Math.min(besideMs, aloneMs);
+  return {
+    ...timed,
+    diagnostics: {
+      ...timed.diagnostics,
+      checkMs: timed.diagnostics.checkMs - besideMs + checkMs,
+    },
+    packages: {
+      ...timed.packages,
+      [name]: { ...timed.packages[name], checkMs, besideMs, aloneMs },
+    },
+  };
+}
+
+/**
+ * Times each of those packages once more with nothing beside it. A run that
+ * fails or reports nothing keeps the first time.
+ * @param {{ id: string, status: string, typecheckTelemetry?: any }[]} lanes
+ * @param {(command: string) => Promise<{ code: number, output: string }>} run
+ */
+export async function timeSlowPackagesAlone(
+  lanes,
+  run,
+  config = loadRatchetConfig()
+) {
+  const lane = typecheckWorkLane(lanes);
+  if (lane?.id !== 'typecheck' || lane.status !== 'success') return;
+  for (const name of packagesToTimeAlone(
+    lane.typecheckTelemetry.packages,
+    config
+  )) {
+    const { code, output } = await run(
+      `pnpm turbo typecheck --filter=${name} --only --force --log-prefix=task --output-logs=full -- --extendedDiagnostics`
+    );
+    const besideMs = lane.typecheckTelemetry.packages[name].checkMs;
+    const aloneMs =
+      code === 0
+        ? captureTypecheck('typecheck', output).typecheckTelemetry.packages[
+            name
+          ]?.checkMs
+        : null;
+    console.log(
+      `[ci-fast] ${name} check time: ${besideMs} ms beside the others, ${aloneMs || 'no'} ms alone`
+    );
+    if (!aloneMs) continue;
+    lane.typecheckTelemetry = withTimeAlone(
+      lane.typecheckTelemetry,
+      name,
+      aloneMs
+    );
+  }
 }
 
 function hasPackageWork(telemetry) {

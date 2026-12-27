@@ -67,7 +67,20 @@ describe('public CTA guard', () => {
     );
     const cta = screen.getByRole('link', { name: 'Find yourself' });
     expect(cta).toHaveAttribute('href', '/start');
-    expect(cta).toHaveAttribute('data-size', 'marketing');
+    const login = screen.getByRole('link', { name: 'Log in' });
+    expect(login).toHaveAttribute('data-variant', 'ghost');
+    for (const action of [login, cta]) {
+      expect(action).toHaveAttribute('data-size', 'marketing-header');
+      expect(action).toHaveClass(
+        'min-h-7',
+        'h-auto',
+        'px-3',
+        'text-marketing-button',
+        'leading-tight',
+        'before:min-h-11'
+      );
+      expect(action).not.toHaveClass('min-h-8');
+    }
     expect(cta).toHaveAttribute('data-variant', 'primary');
     expect(cta).toHaveClass('marketing-glass-header__cta', 'focus-ring-themed');
     expect(cta).toHaveClass(
@@ -251,7 +264,7 @@ describe('public CTA guard', () => {
 
     const primaryCta = contents.slice(start, end);
 
-    // Waitlist-first Get started / Request Access uses the locked 28px minimum pill.
+    // Waitlist-first Get started / Request Access uses the locked 32px minimum pill.
     // HeaderPrimaryAuthLink owns the single primary-variant CTA and defaults
     // to the marketing size; the minimal pill sign-in passes md explicitly.
     expect(primaryCta).toContain("size = 'marketing'");

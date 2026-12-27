@@ -56,8 +56,9 @@ Deep operator tools stay in `ADMIN_NAV_REGISTRY` / the command palette.
 
 ```
 ┌ rail (sidebar) ──┐┌ canvas ─────────────────────────────────────┐
-│ O · bell         ││ header: title (left) · search (center) · actions │
-│ New chat         ││ toolbar: sub-nav (start) · ≤1 primary (end) │
+│ toggle · bell    ││ header: title (left) · actions              │
+│ search (1 row)   ││ toolbar: sub-nav (start) · ≤1 primary (end) │
+│ New chat         ││                                             │
 │ primary nav (≤4) ││                                             │
 │ threads          ││ content (one surface, shell-owned canvas)   │
 │ account          ││                                             │
@@ -74,6 +75,10 @@ differ only by data from `resolveShellSidebarShipRailItems(workspace)`.
 - Rows are 244×28 at x=8 with icon x=20 and text x=44.
 - Section labels and footer glyphs share the icon edge at x=20 (`data-seam`).
 - The user menu and workspace switcher live only in the footer account row.
+- The footer account row is one logo button. Open, Jovie shows the wordmark
+  from the icon column's left edge with a pill hover; folded, the mark alone
+  centres on the icon column; OV keeps its own mark. Never mark and wordmark
+  side by side (JOV-17949).
 - Free space sits in the spacer slot above the footer, never inside `<nav>`.
 
 **Generation checklist:** before writing a sidebar change, name the slot you are
@@ -85,12 +90,21 @@ editing and its target x/y from this section.
 - **Header.** `DashboardHeader` owns the page name. Content never repeats it
   (`.claude/rules/ui.md`, no duplicate titles). The breadcrumb name must equal
   the active rail label (owner: #22986 / #23183).
-- **Top-bar search (`search-centered-top`).** The one shell search control lives
-  in `DashboardHeader`, horizontally dead center of the header row on every Jovie
-  and Ovie route (including Tasks). It never sits left-aligned in the header or
-  duplicates in the sidebar pen header. Owner: `DashboardHeader` +
-  `AuthShell` `searchSurface`; guard:
-  `apps/web/tests/unit/design-system/search-centered-top-guard.test.ts`.
+- **One search, first sidebar row (`sidebar-search-row`, JOV-16959, Dec 24).**
+  On desktop the sidebar's first content row is the one shell search, full
+  width, with its magnifier on the global icon column and its text where rows
+  start. A page with a contextual index (Tasks) puts its filter in that row;
+  every other screen gets global search, which opens the same palette as ⌘K.
+  Folded, only the magnifier stays. While the row exists the header shows no
+  second search; phones and Settings keep the header search. This supersedes
+  the Dec 7 `search-centered-top` header pill. Owner: `SidebarSearchRow`;
+  guards: `apps/web/tests/unit/design-system/search-centered-top-guard.test.ts`
+  and `apps/web/tests/e2e/storybook-anchored-rail-icons.spec.ts`.
+- **Anchored rail icons (JOV-16959).** Every global icon sits at one x/y on
+  every screen and in both modes: centred on the folded rail's column
+  (`--sidebar-width-icon / 2`), under the search row, with no gap after Chat.
+  The open, folded and contextual sidebars share it; Ovie shares the column
+  and the first row. Guard: `storybook-anchored-rail-icons.spec.ts`.
 - **Inline / toolbar search (`AppSearchField`).** Work, tasks, threads and other
   toolbars use `components/molecules/AppSearchField.tsx`: `CompositeField` +
   `HostDrawnInput` only (never the standalone `Input` inside the frame). The

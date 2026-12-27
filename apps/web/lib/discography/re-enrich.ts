@@ -1,22 +1,15 @@
-/**
- * Re-enrichment service for under-enriched discographies
- *
- * Profiles imported before MusicFetch integration (2026-02-14) only have
- * Spotify, Apple Music, and Deezer links. This module re-runs the full
- * discovery pipeline to populate the remaining ~12 DSPs via MusicFetch
- * and generate search fallback URLs.
- */
-
+// Admin discovery and the bounded nightly refill share the catalog resolver.
 import 'server-only';
 
 import * as Sentry from '@sentry/nextjs';
 import { and, sql as drizzleSql, eq, inArray, isNull } from 'drizzle-orm';
 
+import { kickQueue } from '@/lib/cron/kick-queue';
 import { db } from '@/lib/db';
 import { discogReleases, providerLinks } from '@/lib/db/schema/content';
 import { logger } from '@/lib/utils/logger';
-
-import { discoverLinksForRelease } from './discovery';
+import { prepareCatalogDiscovery } from './discovery';
+import { queueDiscovery } from './discovery-job';
 import { getReleasesForProfile, type ReleaseWithProviders } from './queries';
 
 // ============================================================================
@@ -187,22 +180,12 @@ export async function reEnrichProfile(
     return result;
   }
 
+  const tasks = await prepareCatalogDiscovery(importedReleases, 'us');
   for (let i = 0; i < importedReleases.length; i++) {
     const release = importedReleases[i];
 
     try {
-      const existingProviders = release.providerLinks
-        .filter(l => {
-          const meta = l.metadata as Record<string, unknown> | null;
-          return meta?.discoveredFrom !== 'search_fallback';
-        })
-        .map(l => l.providerId);
-
-      const discoveryResult = await discoverLinksForRelease(
-        release.id,
-        existingProviders,
-        { skipExisting: true, storefront: 'us' }
-      );
+      const discoveryResult = await tasks[i]();
 
       result.releasesProcessed++;
       result.linksDiscovered += discoveryResult.discovered.length;
@@ -366,8 +349,38 @@ export async function sweepUnderEnrichedProfilesForCron(): Promise<{
   errors: string[];
   hasMoreProfiles: boolean;
 }> {
-  return sweepUnderEnrichedProfiles({
-    profileLimit: MAX_PROFILES_PER_CRON_SWEEP,
-    releaseLimit: MAX_RELEASES_PER_PROFILE_CRON_SWEEP,
-  });
+  // Order the entire backlog by last attempt, including terminal failures.
+  // An open lease is never eligible, even when the provider is unavailable.
+  const limit = 40;
+  const { rows } = await db.execute(drizzleSql`
+    SELECT r.id, r.creator_profile_id
+    FROM discog_releases r
+    LEFT JOIN ingestion_jobs j ON j.dedup_key='release_discovery:' || r.id::text
+    JOIN provider_links pl ON pl.release_id=r.id AND pl.owner_type='release'
+      AND (pl.source_type='manual' OR pl.metadata->>'discoveredFrom' IS DISTINCT FROM 'search_fallback')
+    WHERE r.deleted_at IS NULL AND (j.id IS NULL OR
+      (j.status IN ('failed','succeeded') AND j.updated_at < now() - interval '7 days'))
+    GROUP BY r.id,j.updated_at
+    HAVING bool_or(pl.provider_id='spotify') AND
+      (NOT bool_or(pl.provider_id='apple_music') OR NOT bool_or(pl.provider_id='deezer'))
+    ORDER BY j.updated_at NULLS FIRST, r.id
+    LIMIT ${limit}
+  `);
+  const profiles = new Set<string>();
+  for (const row of rows) {
+    await queueDiscovery(
+      String(row.id),
+      String(row.creator_profile_id),
+      'us',
+      true
+    );
+    profiles.add(String(row.creator_profile_id));
+  }
+  if (rows.length) kickQueue('ingestion');
+  return {
+    profilesProcessed: profiles.size,
+    totalLinksDiscovered: 0,
+    errors: [],
+    hasMoreProfiles: rows.length === limit,
+  };
 }

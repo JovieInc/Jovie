@@ -3,6 +3,7 @@ import Observation
 import OSLog
 import CryptoKit
 import Foundation
+import JovieKit
 import Security
 #if os(macOS)
 import AppKit
@@ -264,7 +265,7 @@ final class MobileAuthCoordinator: NSObject, ASWebAuthenticationPresentationCont
     if let pending { pendingStore.clear(matching: pending) }
   }
 
-  func startBrowserAuth(isMock: Bool) {
+  func startBrowserAuth(isMock: Bool, request: LoginRequest? = nil) {
     guard canStartMobileAuth(isMock: isMock, isOpening: isOpening) else { return }
     isOpening = true
     let baseURL = appState.configuration.webBaseURL
@@ -272,7 +273,7 @@ final class MobileAuthCoordinator: NSObject, ASWebAuthenticationPresentationCont
     Observability.addBreadcrumb(.authProviderSelected, context: ["provider": "browser"])
     presentUnprovenMobileAuthError(route: appState.route,
       hasFinalizeInFlight: authReturnSlot.task != nil) { authErrorMessage = nil }
-    startSignIn(baseURL: baseURL) { [weak self] result in
+    startSignIn(baseURL: baseURL, request: request) { [weak self] result in
       guard let self else { return }
       self.isOpening = false
       switch result {
@@ -336,6 +337,7 @@ final class MobileAuthCoordinator: NSObject, ASWebAuthenticationPresentationCont
 
   func startSignIn(
     baseURL: URL,
+    request: LoginRequest? = nil,
     completion: @escaping @MainActor @Sendable (Result<MobileAuthPendingStore.Claim, Error>) -> Void
   ) {
     let codeVerifier: String
@@ -350,7 +352,8 @@ final class MobileAuthCoordinator: NSObject, ASWebAuthenticationPresentationCont
     guard let authURL = MobileBrowserAuthURLBuilder.signInURL(
       baseURL: baseURL,
       codeChallenge: codeChallenge,
-      nativeAttempt: nativeAttempt
+      nativeAttempt: nativeAttempt,
+      loginRequest: request
     ) else {
       // presentBrowserFailure classifies this as auth_failed once.
       MobileAuthDiagnostics.record("auth_url_invalid")

@@ -129,6 +129,16 @@ describe('Golden Path staging gate wiring', () => {
     );
   });
 
+  it('turns the walk job red, after recording it, when the walk did not pass', () => {
+    const last = walk.steps.at(-1);
+    expect(last?.name).toBe('Fail the job when the walk did not pass');
+    expect(last?.if).toContain('always()');
+    expect(last?.if).toContain("steps.record.outputs.state != 'passed'");
+    expect(last?.if).toContain("steps.record.outputs.state != 'superseded'");
+    expect(last?.run).toMatch(/::error[^\n]*\n\s*exit 1/);
+    expect(walk.steps.at(-2)?.name).toBe('Upload walk result');
+  });
+
   it('writes the staging receipt only for an allowed admission verdict', () => {
     for (const condition of [
       "needs.staging-golden-path-gate.result == 'success'",
@@ -147,11 +157,14 @@ describe('Golden Path staging gate wiring', () => {
     expect(write).toContain('goldenPath: {');
   });
 
-  it('keeps production-controller from authorizing a receipt without a Golden Path verdict', () => {
+  it('requires a completed passing Golden Path in the production controller', () => {
     expect(controller).toContain('.goldenPath.sha == $sha');
     expect(controller).toContain('.goldenPath.decision == "pass"');
-    expect(controller).toContain('.goldenPath.decision == "uncommissioned"');
-    expect(controller).toContain('.goldenPath.decision == "bypass"');
+    expect(controller).toContain('.goldenPath.walkState == "passed"');
+    expect(controller).not.toContain(
+      '.goldenPath.decision == "uncommissioned"'
+    );
+    expect(controller).not.toContain('.goldenPath.decision == "bypass"');
   });
 
   it('reports a blocked gate as the staging failure and a superseded walk as neutral', () => {

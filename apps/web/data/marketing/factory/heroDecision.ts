@@ -250,8 +250,8 @@ export const HERO_ROUTE_INTENTS: readonly HeroRouteIntent[] = [
   },
   {
     url: '/product/utm-links',
-    input: { useCase: 'aha-capture', captureId: 'utm-links-builder' },
-    why: 'hero mounts the live UTM builder as the aha capture',
+    input: { useCase: 'aha-capture', captureId: 'utm-links-share-menu' },
+    why: 'hero mounts the Work Share menu as the aha capture',
   },
   {
     url: '/product/command-palette',

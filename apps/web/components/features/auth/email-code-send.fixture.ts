@@ -12,3 +12,17 @@ export function expectedOtpSend(email: string) {
     },
   };
 }
+
+export function setupAuth(
+  page: import('./save-page-auth').SavePageAuth['page']
+): import('./save-page-auth').SavePageAuth {
+  return {
+    page,
+    openEmail: () => undefined,
+    sent: () => undefined,
+    providerFailed: () => undefined,
+    wrong: () => undefined,
+    start: () => true,
+    complete: () => undefined,
+  };
+}

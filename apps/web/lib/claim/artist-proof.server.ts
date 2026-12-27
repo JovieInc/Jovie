@@ -1,9 +1,11 @@
+import { onNotice } from '@/lib/email/notice-events';
 import 'server-only';
 
 import { eq } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { captureError } from '@/lib/error-tracking';
+import type { ClaimRefundStatus } from '@/lib/stripe/claim-rejection-refund';
 import {
   type ArtistProofStage,
   activeProofCode,
@@ -27,6 +29,7 @@ export interface ArtistProof {
   readonly handle: string;
   readonly record: ClaimVerificationRecord;
   readonly stage: ArtistProofStage;
+  readonly refundStatus?: ClaimRefundStatus | undefined;
 }
 
 /** The signed-in artist's own claim: the undecided one first, then the newest. */
@@ -48,13 +51,24 @@ export async function readArtistProof(
   });
   const undecided = ({ record }: ArtistProof) =>
     Number(record.status === 'pending_verification');
-  return (
-    claims.sort(
-      (a, b) =>
-        undecided(b) - undecided(a) ||
-        b.record.requestedAt.localeCompare(a.record.requestedAt)
-    )[0] ?? null
-  );
+  const claim = claims.sort(
+    (a, b) =>
+      undecided(b) - undecided(a) ||
+      b.record.requestedAt.localeCompare(a.record.requestedAt)
+  )[0];
+  const refundId = claim?.record.refundId;
+  if (claim?.stage === 'not_confirmed' && refundId) {
+    const { readClaimRefundStatus } = await import(
+      '@/lib/stripe/claim-rejection-refund'
+    );
+    const refundStatus = await readClaimRefundStatus(refundId);
+    const record =
+      refundStatus === 'succeeded'
+        ? claim.record
+        : { ...claim.record, refundId: null };
+    return { ...claim, record, refundStatus };
+  }
+  return claim ?? null;
 }
 
 type ProofChange = (
@@ -74,6 +88,21 @@ async function changeProof(
     change,
   });
   if (!saved?.transitioned) return false;
+  const { moreProofRequestedAt, proofCode } = saved.record;
+  if (
+    expectedUserId &&
+    proofCode &&
+    moreProofRequestedAt &&
+    moreProofRequestedAt !== proof.record.moreProofRequestedAt
+  ) {
+    const at = new Date(moreProofRequestedAt);
+    await onNotice('more', at, mail =>
+      mail.claimPageNotice(proof.profileId, expectedUserId, at, {
+        purpose: 'more',
+        code: proofCode,
+      })
+    );
+  }
   try {
     const { fileCurrentClaimCard } = await import(
       './claim-verification.server'
@@ -133,14 +162,19 @@ export async function requestMoreProof(
   now = new Date()
 ): Promise<boolean> {
   const [row] = await db
-    .select({ settings: creatorProfiles.settings })
+    .select({
+      settings: creatorProfiles.settings,
+      userId: creatorProfiles.userId,
+    })
     .from(creatorProfiles)
     .where(eq(creatorProfiles.id, profileId))
     .limit(1);
   const record = readClaimVerification(row?.settings);
   return record
-    ? changeProof({ profileId, record }, current =>
-        withMoreProofRequested(current, generateProofCode(), now)
+    ? changeProof(
+        { profileId, record },
+        current => withMoreProofRequested(current, generateProofCode(), now),
+        row.userId ?? undefined
       )
     : false;
 }

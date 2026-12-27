@@ -32,7 +32,7 @@ describe('/product/utm-links marketing route', () => {
     });
     expect(route?.productEvidence).toMatchObject({
       kind: 'interactive-mockup',
-      testId: 'utm-builder',
+      testId: 'share-menu-showcase',
     });
   });
 

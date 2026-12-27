@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import {
   assertNotPubliclyReadable,
@@ -18,7 +19,20 @@ const documentId = '6c77bfa7-e1a5-4ed7-90d9-d619ea4dd6fe';
 const documentUrl =
   'https://linear.app/jovie/document/signup-to-first-paid-plan-golden-path-storyboard-3a8da136e71d';
 
-export async function publish(env, fetchImpl) {
+// Linear refused the 31st upload in a run that sent them back to back. A
+// short pause between batches stays under that and inside the job's 90 s.
+export const UPLOAD_BATCH = 25;
+export const UPLOAD_WINDOW_MS = 61_000;
+
+/** Its message holds fixed words only, so the run log may show it. */
+export class StoryboardError extends Error {}
+
+/**
+ * @param {Record<string, string | undefined>} env
+ * @param {(url: string, init: RequestInit) => Promise<Response>} fetchImpl
+ * @param {(ms: number) => Promise<unknown>} [wait]
+ */
+export async function publish(env, fetchImpl, wait = ms => sleep(ms)) {
   const dir = join(env.RUNNER_TEMP, 'signup-storyboard');
   const { sha, frames } = JSON.parse(
     readFileSync(join(dir, 'report.json'), 'utf8')
@@ -30,7 +44,7 @@ export async function publish(env, fetchImpl) {
     frames.length > 2 * approvedFlow.length ||
     frames.some(frame => !/^[a-z0-9-]{1,64}$/.test(frame.id))
   ) {
-    throw new Error('Invalid storyboard receipt');
+    throw new StoryboardError('Invalid storyboard receipt');
   }
   const ctx = { apiKey: env.LINEAR_API_KEY, env, fetchImpl };
   const destination = await linearRequest({
@@ -53,21 +67,32 @@ export async function publish(env, fetchImpl) {
     doc.issue.team?.id !== JOVIE_TEAM_ID ||
     doc.issue.sharedAccess?.isShared !== false
   )
-    throw new Error('Unverified storyboard destination');
+    throw new StoryboardError(
+      `Unverified storyboard destination: ${destination.reason ?? 'not_private'}`
+    );
   const findings = diffFlow(frames);
   const lines = [
     `Preview \`${sha.slice(0, 12)}\` · ${frames.length} frames · advisory`,
     ...findings.map(f => `- ${f.id}: ${f.kind}${f.known ? ' (baseline)' : ''}`),
   ];
+  let batchStart = performance.now();
   for (const [index, { id }] of frames.entries()) {
+    if (index > 0 && index % UPLOAD_BATCH === 0) {
+      const spent = performance.now() - batchStart;
+      if (spent < UPLOAD_WINDOW_MS) await wait(UPLOAD_WINDOW_MS - spent);
+      batchStart = performance.now();
+    }
     const bytes = readFileSync(join(dir, `${index}.png`));
-    if (!validPlaywrightPng(bytes)) throw new Error('Invalid storyboard image');
+    if (!validPlaywrightPng(bytes))
+      throw new StoryboardError('Invalid storyboard image');
     const shot = await uploadPng(ctx, { name: `${id}.png`, bytes });
-    if (
-      !shot.ok ||
-      !(await assertNotPubliclyReadable(shot.assetUrl, fetchImpl)).ok
-    ) {
-      throw new Error('Private storyboard upload failed');
+    const check = shot.ok
+      ? await assertNotPubliclyReadable(shot.assetUrl, fetchImpl)
+      : shot;
+    if (!check.ok) {
+      throw new StoryboardError(
+        `Private storyboard upload failed: ${check.reason} on frame ${index + 1} of ${frames.length}`
+      );
     }
     lines.push(`## ${index + 1}. ${id}`, `![${id}](${shot.assetUrl})`);
   }
@@ -81,7 +106,9 @@ export async function publish(env, fetchImpl) {
     variables: { id: documentId, content: lines.join('\n\n') },
   });
   if (!result.ok || !result.data?.data?.documentUpdate?.success)
-    throw new Error('Storyboard update failed');
+    throw new StoryboardError(
+      `Storyboard update failed: ${result.reason ?? 'refused'}`
+    );
   if (!remediationTriggersEnabled(env)) return;
   for (const { id, kind, known } of findings) {
     if (known || kind !== 'stale') continue;
@@ -97,7 +124,8 @@ export async function publish(env, fetchImpl) {
       createStateName: 'Todo',
       preserveOpenState: true,
     });
-    if (!fix.ok) throw new Error('Storyboard intake failed');
+    if (!fix.ok)
+      throw new StoryboardError(`Storyboard intake failed: ${fix.reason}`);
   }
 }
 
@@ -107,9 +135,11 @@ if (
 ) {
   try {
     await publish(process.env, fetch);
-  } catch {
+  } catch (error) {
+    const why =
+      error instanceof StoryboardError ? error.message : 'unexpected error';
     console.warn(
-      '::warning::Private storyboard publication or intake incomplete'
+      `::warning::Private storyboard publication or intake incomplete. ${why}`
     );
     process.exitCode = 1;
   }

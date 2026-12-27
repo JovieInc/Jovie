@@ -7,5 +7,6 @@
     "apps/web/app/app/(shell)/settings/artist-profile/page.tsx",
     "apps/web/app/app/(shell)/tipping/page.tsx"
   ],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

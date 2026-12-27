@@ -6,7 +6,7 @@ const SOURCE = join(process.cwd(), 'components/molecules/AppSearchField.tsx');
 
 /**
  * Toolbar and shell inline search must compose CompositeField + HostDrawnInput
- * (same contract as HeaderSearchSurface, PillSearch, CmdKSearchField). Nesting
+ * (same contract as PillSearch, CmdKSearchField). Nesting
  * the DS Input inside CompositeField stacks a second border/ring on focus.
  */
 describe('AppSearchField composite focus contract', () => {

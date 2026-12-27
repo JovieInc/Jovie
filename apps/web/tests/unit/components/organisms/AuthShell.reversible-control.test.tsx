@@ -1,5 +1,6 @@
 import './DesktopTitlebar.test-mocks';
 import { TooltipProvider } from '@jovie/ui';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
@@ -106,6 +107,7 @@ vi.mock('@/components/organisms/PersistentAudioBar', () => ({
   PersistentAudioBar: () => null,
 }));
 vi.mock('@/components/shell/RuntimeUpdateProvider', () => ({
+  useRuntimeUpdate: () => null,
   RuntimeUpdateProvider: ({ children }: { children: ReactNode }) => children,
 }));
 vi.mock('@/contexts/RightPanelContext', () => ({
@@ -117,7 +119,7 @@ vi.mock('@/components/organisms/whats-new/WhatsNewBanner', () => ({
 vi.mock('@/components/organisms/OperatorMobileNavigation', () => ({
   OperatorMobileNavigation: () => null,
 }));
-vi.mock('@/features/dashboard/organisms/DashboardMobileTabs', () => ({
+vi.mock('@/features/dashboard/dashboard-nav/DashboardMobileTabs', () => ({
   DashboardMobileTabs: () => null,
 }));
 vi.mock('@/features/dashboard/organisms/MobileProfileDrawer', () => ({
@@ -126,7 +128,7 @@ vi.mock('@/features/dashboard/organisms/MobileProfileDrawer', () => ({
 
 function Shell({ defaultOpen = true }: { readonly defaultOpen?: boolean }) {
   return (
-    <TooltipProvider>
+    <ShellProviders>
       <AuthShell
         section='dashboard'
         breadcrumbs={[]}
@@ -134,7 +136,7 @@ function Shell({ defaultOpen = true }: { readonly defaultOpen?: boolean }) {
       >
         <main>Composed shell content</main>
       </AuthShell>
-    </TooltipProvider>
+    </ShellProviders>
   );
 }
 
@@ -258,11 +260,11 @@ describe('proves repeated pointer, keyboard, mixed, and hydrated cycles on compo
     async props => {
       runtime.electron = false;
       render(
-        <TooltipProvider>
+        <ShellProviders>
           <AuthShell {...props} breadcrumbs={[]} sidebarDefaultOpen={false}>
             <main>Headerless route</main>
           </AuthShell>
-        </TooltipProvider>
+        </ShellProviders>
       );
       await certifyLeftRail({
         initialState: 'closed',
@@ -302,3 +304,15 @@ describe('proves repeated pointer, keyboard, mixed, and hydrated cycles on compo
     }
   });
 });
+
+function ShellProviders({ children }: { readonly children: ReactNode }) {
+  return (
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      <TooltipProvider>{children}</TooltipProvider>
+    </QueryClientProvider>
+  );
+}

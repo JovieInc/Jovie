@@ -889,6 +889,21 @@ describe('merge_group workflow contract', () => {
     expect(Object.keys(CI_RESERVED_MS).sort()).toEqual(pinned);
   });
 
+  it('opts only the 14 web unit shards into the shared Node worker pilot', () => {
+    const units = getJobBlock(CI_WORKFLOW, 'ci-unit-tests');
+    const job =
+      /** @type {{strategy:{matrix:{shard:string[]}},steps:Array<{name:string,if:string,env:Record<string,string>}>}} */ (
+        load(units)['ci-unit-tests']
+      );
+    const entries = Array.from({ length: 14 }, (_, i) => `${i + 1}/14`);
+    expect(job.strategy.matrix.shard).toEqual([...entries, 'packages/ui']);
+    expect(units.match(/VITEST_ISOLATE/g)).toHaveLength(1);
+    const step = job.steps.find(s => s.name === 'Run unit tests');
+    if (!step) throw new Error('Missing web unit step');
+    expect(step.if).toContain("matrix.shard != 'packages/ui'");
+    expect(step.env.VITEST_ISOLATE).toBe('false');
+  });
+
   it('runs packages/ui in its own unit matrix entry, off the web shards', () => {
     const units = getJobBlock(CI_WORKFLOW, 'ci-unit-tests');
     const matrix = units.match(/^ {8}shard: \[(.+)\]$/m)?.[1] ?? '';
@@ -1055,16 +1070,24 @@ describe('merge_group workflow contract', () => {
     }
   });
 
-  it('emits an explicit full_web_units merge suite scope after PR Ready (JOV-10687)', () => {
-    const scope = getJobBlock(CI_WORKFLOW, 'ci-merge-suite-scope');
-    expect(scope).toContain('name: Merge Suite Scope / full_web_units');
-    expect(scope).toContain('ci-merge-group-ready');
-    expect(scope).toContain("needs.ci-merge-group-ready.result == 'success'");
-    expect(scope).toContain('full_web_units');
-    expect(scope).toContain(
+  it('records full_web_units inside PR Ready before GitHub can merge (JOV-17980)', () => {
+    expect(CI_WORKFLOW).not.toContain('\n  ci-merge-suite-scope:');
+    const ready = getJobBlock(CI_WORKFLOW, 'ci-merge-group-ready');
+    const claim = getStepBlock(ready, 'Merge Suite Scope / full_web_units');
+    expect(ready.indexOf('name: Evaluate combined-head checks')).toBeLessThan(
+      ready.indexOf('name: Merge Suite Scope / full_web_units')
+    );
+    expect(claim).toContain(
+      "steps.evaluate.outputs.suite_scope == 'full_web_units'"
+    );
+    expect(claim).toContain(
       'Cannot claim full_web_units without successful Unit Tests'
     );
-    expect(scope).toContain('runs-on: ubuntu-24.04');
+    expect(claim).not.toContain('runs-on:');
+    expect(claim).not.toContain('timeout-minutes:');
+    expect(claim).not.toContain('permissions:');
+    expect(ready).toContain('timeout-minutes: 2');
+    expect(ready).toContain('suite_scope=full_web_units');
     expect(CI_WORKFLOW).toContain('ordinary_admission');
   });
 

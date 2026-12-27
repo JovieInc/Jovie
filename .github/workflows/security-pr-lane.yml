@@ -13,13 +13,13 @@ name: Security PR Lane
 # gates the merge. Merge Queue Stall Guard's security-fast-track SLA job fails
 # when a high/critical PR stays green and unmerged for more than an hour.
 
-# opened/reopened only: severity comes from alerts and the PR's source, which a
-# push or body edit does not change, and every trigger starts a run for every
-# PR (about 1.05 runs per merged PR). ready_for_review stays Green Enroll's.
+# Open PR Cap already receives every main-base open/reopen. Reuse its
+# trusted event without creating another run for every unrelated PR.
 on:
-  pull_request_target:
-    types: [opened, reopened]
-    branches: [main]
+  workflow_call:
+    secrets:
+      JOVIE_BOT_PRIVATE_KEY:
+        required: true
 
 permissions: {}
 
@@ -31,6 +31,8 @@ jobs:
   classify:
     name: Classify security PR
     if: >-
+      github.event_name == 'pull_request_target' && github.base_ref == 'main' &&
+      (github.event.action == 'opened' || github.event.action == 'reopened') &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       (github.event.pull_request.user.login == 'dependabot[bot]' ||
        startsWith(github.event.pull_request.head.ref, 'codex-security/') ||

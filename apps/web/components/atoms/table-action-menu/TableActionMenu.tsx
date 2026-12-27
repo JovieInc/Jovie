@@ -22,10 +22,9 @@ const DEFAULT_TRIGGER_CLASS_NAME = [
 ].join(' ');
 
 /**
- * TableActionMenu - Wrapper around CommonDropdown with compact table styling
+ * TableActionMenu - Wrapper around CommonDropdown for table actions
  *
  * Provides a compact, table-optimized dropdown menu for row actions.
- * Uses CommonDropdown internally with `size="compact"` for dense UI.
  *
  * @example
  * <TableActionMenu
@@ -85,16 +84,19 @@ export function TableActionMenu({
     });
 
   const dropdownItems = toDropdownItems(items);
+  // CommonDropdown otherwise flattens deep menus into one long action list.
+  const preserveHierarchy =
+    searchable ||
+    items.some(item => item.children?.some(child => child.children?.length));
 
   // Context menu variant
   if (trigger === 'context' && children) {
     return (
       <CommonDropdown
         variant='context'
-        size='compact'
         items={dropdownItems}
         modal={modal}
-        searchable={searchable}
+        searchable={preserveHierarchy}
         searchPlaceholder={searchPlaceholder}
         searchMode={searchMode}
       >
@@ -108,14 +110,13 @@ export function TableActionMenu({
     return (
       <CommonDropdown
         variant='dropdown'
-        size='compact'
         items={dropdownItems}
         trigger={children}
         align={align}
         open={open}
         onOpenChange={onOpenChange}
         modal={modal}
-        searchable={searchable}
+        searchable={preserveHierarchy}
         searchPlaceholder={searchPlaceholder}
         searchMode={searchMode}
       />
@@ -126,14 +127,13 @@ export function TableActionMenu({
   return (
     <CommonDropdown
       variant='dropdown'
-      size='compact'
       items={dropdownItems}
       triggerIcon={TriggerIcon}
       align={align}
       open={open}
       modal={modal}
       onOpenChange={onOpenChange}
-      searchable={searchable}
+      searchable={preserveHierarchy}
       searchPlaceholder={searchPlaceholder}
       searchMode={searchMode}
       triggerClassName={DEFAULT_TRIGGER_CLASS_NAME}

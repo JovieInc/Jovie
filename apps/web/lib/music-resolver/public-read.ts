@@ -47,6 +47,8 @@ export function musicResolveQuery(
     return { kind, isrc, territory: market };
   if (kind === 'album' && /^\d{12,14}$/.test(value))
     return { kind, upc: value, territory: market };
+  if (!artist && kind === 'track')
+    return { kind, text: value, territory: market, choicesOnly: true };
   if (!artist) return null;
   return kind === 'track'
     ? { kind, artist, title: value, territory: market }

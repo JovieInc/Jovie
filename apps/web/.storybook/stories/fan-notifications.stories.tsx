@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { type ReactNode, useEffect } from 'react';
 import { toast } from '@/components/feedback/toast';
-import { getReleaseDayNotificationHtml } from '@/lib/email/templates/release-day-notification';
+import { buildFanNotificationPreview } from '@/lib/email/templates/release-day-notification';
 import { getNotificationSubscribeSuccessMessage } from '@/lib/notifications/client';
 
 /**
@@ -10,19 +10,12 @@ import { getNotificationSubscribeSuccessMessage } from '@/lib/notifications/clie
  * turn on notifications from a profile.
  */
 function ReleaseDayEmail() {
-  const html = getReleaseDayNotificationHtml({
+  const { html } = buildFanNotificationPreview({
     artistName: 'Luna Vale',
     releaseTitle: 'Night Drive',
     artworkUrl: null,
     username: 'lunavale',
     slug: 'night-drive',
-    streamingLinks: [
-      {
-        providerId: 'spotify',
-        url: 'https://open.spotify.com/album/night-drive',
-      },
-    ],
-    subscriberName: 'Sam',
   });
   return (
     <iframe

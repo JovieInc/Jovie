@@ -21,8 +21,8 @@ interface RuntimeUpdate {
 const RuntimeUpdateContext = createContext<RuntimeUpdate | null>(null);
 
 /**
- * Keep existing updater events alive across routes and show a pending update
- * as a quiet bottom-corner pill, outside every route's page content.
+ * Keep updater events alive across routes. The desktop dock owns its
+ * action, while the web shell exposes reload outside the route content.
  */
 export function RuntimeUpdateProvider({
   children,
@@ -75,7 +75,7 @@ export function RuntimeUpdateProvider({
       <p role='status' className='sr-only' data-testid='runtime-update-status'>
         {available ? title : ''}
       </p>
-      {available ? (
+      {available && !isDesktop ? (
         <RuntimeUpdatePill
           title={title}
           description={description}

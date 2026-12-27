@@ -7,22 +7,33 @@
  */
 
 import { isSwitchedOff } from '@/lib/entitlements/delivery';
+import { checkBoolean } from '@/lib/entitlements/registry';
 import { formatAmount, formatAmountNoCents } from '@/lib/utils/format-number';
 import { OFFER, type Offer } from './offer';
 
 export type ClaimId =
   | 'price.free'
+  | 'price.free_short'
   | 'price.pro'
+  | 'pro.release_results'
   | 'currency'
+  | 'trial.pricing_card'
+  | 'trial.pricing_close'
   | 'trial.summary'
+  | 'trial.home_note'
+  | 'trial.home_support'
   | 'trial.no_card'
   | 'trial.ends_to_free'
   | 'trial.never_charged_automatically'
   | 'trial.includes_fan_emails'
   | 'billing.charged_at_checkout'
   | 'billing.upgrade_during_trial'
+  | 'billing.checkout_unfinished'
+  | 'billing.cancel_email'
   | 'billing.renewal'
   | 'billing.cancel'
+  | 'billing.pricing_cadence'
+  | 'billing.pricing_cancel'
   | 'billing.cancel_short'
   | 'billing.cancel_and_refund'
   | 'billing.refund'
@@ -53,10 +64,22 @@ const DEFS: readonly ClaimDef[] = [
       'Your Jovie profile stays free forever and keeps audience capture.',
   },
   {
+    id: 'price.free_short',
+    appliesTo: () => true,
+    render: () => 'Jovie profiles are free forever.',
+  },
+  {
     id: 'price.pro',
     appliesTo: () => true,
     render: o =>
       `${o.plans.pro.displayName} is ${money(o.plans.pro.amountCents)}/${o.plans.pro.interval === 'month' ? 'month' : 'year'}.`,
+  },
+  {
+    id: 'pro.release_results',
+    appliesTo: () =>
+      checkBoolean('pro', 'canAccessAdvancedAnalytics') &&
+      !isSwitchedOff('canAccessAdvancedAnalytics'),
+    render: () => 'Every release’s first week, counted by music app.',
   },
   {
     id: 'currency',
@@ -64,10 +87,40 @@ const DEFS: readonly ClaimDef[] = [
     render: o => `Prices are in ${o.currency.toUpperCase()}.`,
   },
   {
+    id: 'trial.pricing_card',
+    appliesTo: o =>
+      trialOn(o) && !o.trial.requiresCard && !o.trial.chargedAutomatically,
+    render: () => 'No card to start. It never charges by itself.',
+  },
+  {
+    id: 'trial.pricing_close',
+    appliesTo: o => trialOn(o) && !o.trial.requiresCard,
+    render: o =>
+      o.trial.days === 14
+        ? 'Free for two weeks. No card.'
+        : `Free for ${o.trial.days} days. No card.`,
+  },
+  {
     id: 'trial.summary',
     appliesTo: trialOn,
     render: o =>
       `New profiles start with a ${o.trial.days}-day ${o.plans.pro.displayName} trial.`,
+  },
+  {
+    id: 'trial.home_note',
+    appliesTo: o =>
+      trialOn(o) && !o.trial.requiresCard && o.plans.free.amountCents === 0,
+    render: () => 'Free. No card.',
+  },
+  {
+    id: 'trial.home_support',
+    appliesTo: o =>
+      trialOn(o) &&
+      !o.trial.requiresCard &&
+      o.trial.endsInto === 'free' &&
+      !o.trial.chargedAutomatically,
+    render: o =>
+      `Your first ${o.trial.days === 14 ? 'two weeks' : o.trial.days + ' days'} include ${o.plans.pro.displayName.replace(/^Jovie /, '')}, with no card. Keep it, or go back to free.`,
   },
   {
     id: 'trial.no_card',
@@ -104,6 +157,16 @@ const DEFS: readonly ClaimDef[] = [
         : 'If you upgrade during your trial, billing starts today.',
   },
   {
+    id: 'billing.checkout_unfinished',
+    appliesTo: () => true,
+    render: () => "You haven't been charged.",
+  },
+  {
+    id: 'billing.cancel_email',
+    appliesTo: o => o.terms.cancel === 'anytime_effective_end_of_period',
+    render: () => 'Cancel any time.',
+  },
+  {
     id: 'billing.renewal',
     appliesTo: o => o.terms.renewal === 'monthly_until_cancelled',
     render: () => 'Renews monthly until you cancel.',
@@ -112,6 +175,19 @@ const DEFS: readonly ClaimDef[] = [
     id: 'billing.cancel',
     appliesTo: o => o.terms.cancel === 'anytime_effective_end_of_period',
     render: () => 'Cancel anytime and keep Pro to the end of the paid month.',
+  },
+  {
+    id: 'billing.pricing_cadence',
+    appliesTo: o => o.plans.pro.interval === 'month',
+    render: () => 'a month',
+  },
+  {
+    id: 'billing.pricing_cancel',
+    appliesTo: o =>
+      o.terms.cancel === 'anytime_effective_end_of_period' &&
+      o.plans.pro.interval === 'month',
+    render: o =>
+      `Cancel anytime. You keep ${o.plans.pro.displayName.replace(/^Jovie /, '')} to the end of the month.`,
   },
   {
     id: 'billing.cancel_short',
@@ -181,8 +257,12 @@ export function claims(ids: readonly ClaimId[], offer: Offer = OFFER): string {
  */
 export function trialStatusLine(endsLabel: string | null): string {
   return endsLabel
-    ? `Your trial ends ${endsLabel}. Compare plans to keep it after that.`
-    : 'Your trial is active. Compare plans to keep it after it ends.';
+    ? `Your trial ends ${endsLabel}. Get Pro to keep it after that.`
+    : 'Your trial is active. Get Pro to keep it after it ends.';
+}
+
+export function trialEndedLine(endedLabel: string): string {
+  return `Your trial ended ${endedLabel}`;
 }
 
 export type CloserPath = 'checkout_now' | 'free_profile';
@@ -289,6 +369,12 @@ export function cadencePhrase(interval: 'month' | 'year'): string {
   return interval === 'year' ? 'a year' : 'a month';
 }
 
+export function claimCostAnswer(offer: Offer = OFFER): string {
+  requireClaim('price.free', offer);
+  const pro = offer.plans.pro;
+  return `Nothing. ${pro.displayName} is ${money(pro.amountCents)} ${cadencePhrase(pro.interval)}, and you can say no to it.`;
+}
+
 /** The renewal and cancellation line that sits by a checkout button. */
 export function checkoutTerms(
   interval: 'month' | 'year',
@@ -300,4 +386,38 @@ export function checkoutTerms(
       : 'billing.checkout_terms',
     offer
   );
+}
+
+/** Confirmed checkout facts come from the session, including a buyer's price lock. */
+export function formatReceipt(receipt: {
+  total?: number;
+  currency?: string;
+  renewsAt?: number;
+  paymentStatus: string | null;
+}) {
+  const { total, currency } = receipt;
+  const renews = new Date((receipt.renewsAt ?? 0) * 1000);
+  if (receipt.paymentStatus !== 'paid' || total === undefined || !currency)
+    return null;
+  if (renews.getTime() <= Date.now()) return null;
+  const money = new Intl.NumberFormat('en-US', { style: 'currency', currency });
+  const amount = money.format(
+    total / 10 ** (money.resolvedOptions().maximumFractionDigits ?? 2)
+  );
+  return `Paid ${amount}. Renews ${renews.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}.`;
+}
+
+/** Receipts use the buyer's actual Stripe cadence and next invoice total. */
+export function receiptBillingTerms(
+  renewing: boolean,
+  every?: string,
+  amount?: string
+) {
+  if (!renewing || !claim('billing.cancel_short'))
+    return 'Manage your plan in ';
+  const renewal =
+    every && amount && claim('billing.renewal')
+      ? `Renews every ${every} at ${amount} until you cancel. `
+      : '';
+  return renewal + 'Cancel any time in ';
 }

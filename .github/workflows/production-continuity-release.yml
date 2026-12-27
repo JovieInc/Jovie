@@ -1,0 +1,32 @@
+# controller-hop-exception: jovie-controller-hop/v1
+# accountable-writer: Gem
+# capability-gap: GitHub workflow_run filters on workflow name and branch but cannot filter the upstream event. This caller keeps release observations off the heartbeat trigger.
+# removal-trigger: Fold these triggers back into Production Continuity Guard when workflow_run supports filtering the producer event.
+# Release observations have no scheduler heartbeat. Keep the same read-only
+# continuity policy without waking Automation Liveness for each completion.
+# outcome-owner: production-continuity.yml reports through its remediation job
+name: Production Continuity Release
+
+on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: [Staging Controller, Production Controller]
+    types: [completed]
+    branches: [main]
+  deployment_status:
+
+permissions:
+  actions: read
+  checks: read
+  contents: read
+  pull-requests: read
+
+jobs:
+  continuity:
+    uses: ./.github/workflows/production-continuity.yml
+    secrets:
+      VERCEL_READONLY_TOKEN: ${{ secrets.VERCEL_READONLY_TOKEN }}
+      SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+      LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}

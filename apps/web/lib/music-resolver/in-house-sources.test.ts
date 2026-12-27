@@ -411,7 +411,7 @@ describe('createDefaultInHouseSources', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('resolves artist URLs, MBIDs, and recording url-rels', async () => {
+  it('resolves artist URLs and MBIDs', async () => {
     fetchMock.mockResolvedValue(
       json({
         results: [
@@ -450,12 +450,6 @@ describe('createDefaultInHouseSources', () => {
         links: [expect.objectContaining({ provider: 'spotify' })],
       })
     );
-    await expect(sources.urlRelsForIsrc('US-REL-12-34567')).resolves.toEqual([
-      expect.objectContaining({
-        provider: 'spotify',
-        provenance: 'musicbrainz_url_rel',
-      }),
-    ]);
   });
 
   it('returns null or empty results for invalid URLs and upstream failures', async () => {
@@ -472,9 +466,6 @@ describe('createDefaultInHouseSources', () => {
     ).resolves.toBeNull();
     await expect(sources.searchAlbums('Artist', 'Album')).resolves.toEqual([]);
     await expect(sources.artistByMbid(MBID)).rejects.toThrow('offline');
-    await expect(sources.urlRelsForIsrc('US-FAIL-12-34567')).resolves.toEqual(
-      []
-    );
   });
   it('retains storefronts for URL reads and honors explicit territories for searches', async () => {
     const sources = createDefaultInHouseSources();

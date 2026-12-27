@@ -1,5 +1,6 @@
 import { desc, eq } from 'drizzle-orm';
 import { type NextRequest, NextResponse } from 'next/server';
+import { claimUnavailable } from '@/app/claim/claim-unavailable';
 import { recordArtistOfferStage } from '@/lib/acquisition/artist-offer-funnel.server';
 import { getOptionalAuth } from '@/lib/auth/cached';
 import {
@@ -12,8 +13,13 @@ import {
   isSpotifyArtistId,
   PLAN_INTENT_COOKIE,
   PLAN_INTENT_MAX_AGE_SECONDS,
+  requiresManualVerification,
   resolveClaimRedirect,
 } from '@/lib/claim/artist-offer-claim';
+import {
+  applyPendingClaimCookie,
+  writePendingClaimContext,
+} from '@/lib/claim/context';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
@@ -129,7 +135,7 @@ function redirectWithClaimCookies(
 /**
  * GET /claim/start?spotify=<artistId> | ?new=1
  *
- * Entry of the $12/month self-serve claim. Records the `claim-start` funnel
+ * Entry of the paid self-serve claim. Records the `claim-start` funnel
  * stage, captures Pro monthly intent, then routes to the existing
  * proof-checked claim, sign-up, onboarding or checkout step.
  */
@@ -139,7 +145,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     `claim-start:${getClientIP(request)}`
   );
   if (!rateLimit.success) {
-    return new NextResponse(
+    return claimUnavailable(
+      request,
       rateLimitDenialMessage(
         rateLimit,
         'Too many requests',
@@ -156,6 +163,47 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const wantsNewProfile = request.nextUrl.searchParams.get('new') === '1';
   if (!wantsNewProfile && !isSpotifyArtistId(spotifyParam)) {
     return NextResponse.redirect(new URL('/claim', request.url));
+  }
+
+  // Setup already has a confirmed artist. Keep its address and admission
+  // steps in place, without setting paid-offer intent or restarting /start.
+  if (
+    request.headers.get('X-Jovie-Onboarding') === 'music' &&
+    isSpotifyArtistId(spotifyParam)
+  ) {
+    const rows = await db
+      .select({
+        id: creatorProfiles.id,
+        followers: creatorProfiles.spotifyFollowers,
+        userId: creatorProfiles.userId,
+        username: creatorProfiles.usernameNormalized,
+        isClaimed: creatorProfiles.isClaimed,
+      })
+      .from(creatorProfiles)
+      .where(eq(creatorProfiles.spotifyId, spotifyParam))
+      .limit(2);
+    const profile = rows[0];
+    if (
+      rows.length !== 1 ||
+      !profile ||
+      profile.userId !== null ||
+      profile.isClaimed !== false ||
+      isReservedPublicProfileIdentity(profile.username)
+    ) {
+      return new NextResponse(null, { status: 409 });
+    }
+    const response = new NextResponse(null, {
+      status: 204,
+      headers: { 'Cache-Control': 'no-store' },
+    });
+    if (requiresManualVerification(profile.followers)) return response;
+    const context = await writePendingClaimContext({
+      mode: 'direct_profile',
+      creatorProfileId: profile.id,
+      username: profile.username,
+      expectedSpotifyArtistId: spotifyParam,
+    });
+    return applyPendingClaimCookie(response, context);
   }
 
   await recordArtistOfferStage(

@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { sendPendingNotifications } from '@/app/api/cron/send-release-notifications/route';
+import {
+  GET,
+  sendPendingNotifications,
+} from '@/app/api/cron/send-release-notifications/route';
 
 const {
   mockDbSelect,
@@ -105,7 +108,7 @@ vi.mock('@/lib/db/schema/profiles', () => ({
   },
 }));
 
-vi.mock('@/lib/email/templates/release-day-notification', () => ({
+vi.mock('@/lib/email/release-day-email', () => ({
   getReleaseDayNotificationEmail: mockGetReleaseDayNotificationEmail,
 }));
 
@@ -838,6 +841,46 @@ describe('release-email canary carve-out under the audience denial', () => {
       expect.objectContaining({ id: 'notif_c' }),
       { email: CANARY_INBOX }
     );
+  });
+
+  it.each(['stream-paused', 'rate-limited', 'provider-not-configured'])(
+    'keeps a held email pending instead of failing it: %s',
+    async reason => {
+      primeDueNotification(CANARY_INBOX);
+      mockDbUpdateReturning
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ id: 'notif_c' }])
+        .mockResolvedValueOnce([{ id: 'notif_c' }]);
+      mockSendNotification.mockResolvedValue({
+        delivered: [],
+        skipped: [{ channel: 'email', detail: `${reason}: fan-alerts` }],
+        errors: [],
+      });
+
+      expect(await sendPendingNotifications()).toMatchObject({
+        sent: 0,
+        failed: 0,
+        skipped: 1,
+      });
+      expect(mockDbUpdateSet).toHaveBeenLastCalledWith(
+        expect.objectContaining({ status: 'pending', error: 'Fan alerts held' })
+      );
+      for (const status of ['sent', 'failed', 'cancelled']) {
+        expect(mockDbUpdateSet).not.toHaveBeenCalledWith(
+          expect.objectContaining({ status })
+        );
+      }
+    }
+  );
+
+  it('refuses a caller without the cron secret before reading any fan', async () => {
+    const response = await GET(
+      new Request('https://jov.ie/api/cron/send-release-notifications')
+    );
+
+    expect(response.status).toBe(401);
+    expect(mockDbSelect).not.toHaveBeenCalled();
+    expect(mockSendNotification).not.toHaveBeenCalled();
   });
 
   it('leaves a real subscriber row untouched: no claim, cancel or send', async () => {

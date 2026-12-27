@@ -9,40 +9,13 @@ struct VlogCollaborationSheet: View {
 
   var body: some View {
     NavigationStack {
-      List {
-        switch nearby.phase {
-        case .idle:
-          Button("Invite Nearby Collaborator", action: nearby.host)
-          Button("Join Nearby Vlog", action: nearby.browse)
-        case .hosting:
-          Text("Invite code: \(nearby.code)")
-          Text("Ask your collaborator to open Join Nearby Vlog and tap this code.")
-          if let guestCode = nearby.guestCode {
-            Text("Join request from \(guestCode)")
-            Button("Accept Join Request", action: nearby.accept)
-            Button("Decline", action: nearby.decline)
-          }
-        case .browsing:
-          if nearby.hosts.isEmpty {
-            Text("Looking for nearby vlog invites…")
-          }
-          ForEach(nearby.hosts, id: \.self) { peer in
-            Button("Join \(peer.displayName)") { nearby.join(peer) }
-          }
-        case .connecting:
-          if let guestCode = nearby.guestCode {
-            Text("Ask the host to accept code \(guestCode).")
-          } else {
-            Text("Waiting for the connection…")
-          }
-        case .connected:
-          Text("Collaborator connected")
-          Text("Vlog recordings stay on the device that records them.")
-        case .failed:
-          Text("Couldn’t connect. Check Local Network access in Settings and try again.")
-        }
-        if nearby.phase != .idle {
-          Button("End Nearby Session", action: nearby.stop)
+      Group {
+        if nearby.phase == .hosting && nearby.guestCode == nil {
+          invitation
+        } else if nearby.phase == .failed {
+          failure
+        } else {
+          sessionList
         }
       }
       .navigationTitle("Vlog Collaboration")
@@ -52,9 +25,89 @@ struct VlogCollaborationSheet: View {
         }
       }
     }
+    .onAppear {
+      if let fixture = LaunchFixtures.overlay { nearby.showFixture(fixture) }
+    }
     .onDisappear { nearby.stop() }
     .onChange(of: scenePhase) { _, phase in
       if phase == .background { nearby.stop() }
+    }
+  }
+
+  private var invitation: some View {
+    ScrollView {
+      JovieEmptyState(
+        artwork: .code(nearby.code), title: "Film together",
+        detail: "They open this too, then tap your code.",
+        action: .init(label: "Join theirs instead", id: "film-join") {
+          nearby.stop()
+          nearby.browse()
+        },
+        filled: false
+      )
+    }
+    .background(JovieColor.backgroundBase)
+    .toolbar {
+      ToolbarItem(placement: .cancellationAction) {
+        Button("End Nearby Session", action: nearby.stop)
+      }
+    }
+  }
+
+  private var failure: some View {
+    GeometryReader { proxy in
+      ScrollView {
+        JovieEmptyState(
+          artwork: .phones, title: "Couldn’t find them",
+          detail: "Open this on both phones, then tap the code.",
+          action: .init(label: "Try again", id: "film-retry", perform: nearby.retry),
+          footer: .init(
+            label: "Still nothing? **Open Settings**", id: "film-settings",
+            perform: JovieEmptyState.Action.settings.perform
+          )
+        )
+        .frame(minHeight: proxy.size.height)
+      }
+    }
+    .background(JovieColor.backgroundBase)
+  }
+
+  private var sessionList: some View {
+    List {
+      switch nearby.phase {
+      case .idle:
+        Button("Invite Nearby Collaborator", action: nearby.host)
+        Button("Join Nearby Vlog", action: nearby.browse)
+      case .hosting:
+        Text("Invite code: \(nearby.code)")
+        Text("Ask your collaborator to open Join Nearby Vlog and tap this code.")
+        if let guestCode = nearby.guestCode {
+          Text("Join request from \(guestCode)")
+          Button("Accept Join Request", action: nearby.accept)
+          Button("Decline", action: nearby.decline)
+        }
+      case .browsing:
+        if nearby.hosts.isEmpty {
+          Text("Looking for nearby vlog invites…")
+        }
+        ForEach(nearby.hosts, id: \.self) { peer in
+          Button("Join \(peer.displayName)") { nearby.join(peer) }
+        }
+      case .connecting:
+        if let guestCode = nearby.guestCode {
+          Text("Ask the host to accept code \(guestCode).")
+        } else {
+          Text("Waiting for the connection…")
+        }
+      case .connected:
+        Text("Collaborator connected")
+        Text("Vlog recordings stay on the device that records them.")
+      case .failed:
+        EmptyView()
+      }
+      if nearby.phase != .idle {
+        Button("End Nearby Session", action: nearby.stop)
+      }
     }
   }
 }
@@ -78,6 +131,19 @@ private final class NearbyVlogInvitation: NSObject {
   @ObservationIgnored private var invitationReply: ((Bool, MCSession?) -> Void)?
   @ObservationIgnored private var invitationTimeout: Task<Void, Never>?
 
+  func showFixture(_ fixture: LaunchFixtures.Overlay) {
+    guard phase == .idle else { return }
+    switch fixture {
+    case .hosting:
+      code = makePeer().displayName
+      phase = .hosting
+    case .failed:
+      phase = .failed
+    default:
+      break
+    }
+  }
+
   func host() {
     guard phase == .idle else { return }
     let peer = makePeer()
@@ -92,8 +158,15 @@ private final class NearbyVlogInvitation: NSObject {
     advertiser.startAdvertisingPeer()
   }
 
+  func retry() {
+    guard phase == .failed else { return }
+    stop()
+    if code.isEmpty { browse() } else { host() }
+  }
+
   func browse() {
     guard phase == .idle else { return }
+    code = ""
     let peer = makePeer()
     configureSession(peer)
     let browser = MCNearbyServiceBrowser(peer: peer, serviceType: Self.service)

@@ -77,6 +77,7 @@ import {
 import { fetchArtistContext } from '@/lib/chat/artist-context.server';
 import { fetchCatalogTrackTitlesForChat } from '@/lib/chat/catalog-titles';
 import { assertChatToolsRegistered } from '@/lib/chat/chat-tool-inventory';
+import { restoreEarlierTurns } from '@/lib/chat/conversation-history';
 import {
   buildLockedToolPromptInfo,
   buildLockedToolSet,
@@ -166,7 +167,7 @@ import { createAuthenticatedCorsHeaders } from '@/lib/http/headers';
 import {
   classifyIntent,
   isDeterministicIntent,
-  routeIntent,
+  routeTextIntent,
 } from '@/lib/intent-detection';
 import { formatMerchMoney } from '@/lib/merch/pricing';
 import {
@@ -1280,7 +1281,7 @@ async function tryRouteViaIntent(
   if (!isDeterministicIntent(intent)) return null;
 
   const resolvedProfileId = toNullableString(profileId);
-  const result = await routeIntent(intent, {
+  const result = await routeTextIntent(intent, {
     clerkUserId: userId,
     profileId: resolvedProfileId,
   });
@@ -1429,7 +1430,9 @@ export async function POST(req: Request) {
     return parsedRequest.response;
   }
 
-  const { body, uiMessages } = parsedRequest;
+  const { body, uiMessages: sentMessages } = parsedRequest;
+  // What the model reads. The reservation puts the saved chat in front.
+  let uiMessages = sentMessages;
   const { profileId, conversationId } = body;
 
   // OV chat mode (JOV-4810): only the literal 'ov' is valid, and it is an
@@ -1546,7 +1549,6 @@ export async function POST(req: Request) {
 
     const sessionContext = await getSessionContext({
       clerkUserId: userId,
-      requireProfile: true,
     });
 
     if (
@@ -1655,6 +1657,10 @@ export async function POST(req: Request) {
         conversationId: reservation.conversationId,
         turnId: reservation.turn.id,
       };
+      uiMessages = restoreEarlierTurns({
+        saved: reservation.earlierTurns,
+        sent: sentMessages,
+      });
     }
 
     if (

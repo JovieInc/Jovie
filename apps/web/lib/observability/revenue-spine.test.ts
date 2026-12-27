@@ -1,7 +1,15 @@
 import { createRequire } from 'node:module';
 import { withScope } from '@sentry/nextjs';
 import type { ErrorEvent } from '@sentry/node';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  expectTypeOf,
+  it,
+  vi,
+} from 'vitest';
 import {
   buildRevenueSpineFailure,
   captureRevenueSpineFailure,
@@ -26,6 +34,15 @@ const USER_A = '11111111-1111-4111-8111-111111111111';
 const USER_B = '22222222-2222-4222-8222-222222222222';
 
 describe('revenue spine contract', () => {
+  it('groups a lost browser answer separately from a server timeout', () => {
+    const input = { stage: 'checkout', severity: 'blocked' } as const;
+    expect(
+      buildRevenueSpineFailure({ ...input, failureCode: 'client_timeout' })
+        .fingerprint
+    ).not.toBe(
+      buildRevenueSpineFailure({ ...input, failureCode: 'timeout' }).fingerprint
+    );
+  });
   it('keeps the registries sorted and fingerprints independent of impact and identity', () => {
     expect([...REVENUE_SPINE_STAGES].sort()).toEqual(REVENUE_SPINE_STAGES);
     expect([...REVENUE_SPINE_FAILURE_CODES].sort()).toEqual(
@@ -172,6 +189,14 @@ describe('revenue spine delivery', () => {
     Sentry.getIsolationScope().setUser(null);
   });
 
+  it('requires a reporting owner at every capture site', () => {
+    type Input = Parameters<typeof captureRevenueSpineFailure>[0];
+    expectTypeOf<{
+      stage: 'webhook';
+      severity: 'blocked';
+    }>().not.toExtend<Input>();
+  });
+
   it('delivers every blocked idle timeout under its known RLS fingerprint', async () => {
     const error = new Error('Failed query: private SQL and parameters', {
       cause: Object.assign(new Error('private database details'), {
@@ -180,6 +205,7 @@ describe('revenue spine delivery', () => {
     });
     for (let occurrence = 0; occurrence < 2; occurrence++) {
       captureRevenueSpineFailure({
+        reportingOwner: 'db-session',
         stage: 'rls_setup',
         severity: 'blocked',
         userId: USER_A,
@@ -205,6 +231,7 @@ describe('revenue spine delivery', () => {
   it('preserves every occurrence while counting affected users separately', async () => {
     for (const userId of [USER_A, USER_A, USER_B, undefined]) {
       captureRevenueSpineFailure({
+        reportingOwner: 'checkout-route',
         stage: 'checkout',
         severity: 'blocked',
         failureCode: 'dependency_unavailable',
@@ -247,6 +274,7 @@ describe('revenue spine delivery', () => {
     }));
     for (const stage of REVENUE_SPINE_STAGES) {
       captureRevenueSpineFailure({
+        reportingOwner: 'webhook-route',
         stage,
         severity: 'degraded',
         userId: USER_A,
@@ -279,7 +307,11 @@ describe('revenue spine delivery', () => {
       throw new Error('sink failed');
     });
     expect(() =>
-      captureRevenueSpineFailure({ stage: 'webhook', severity: 'unknown' })
+      captureRevenueSpineFailure({
+        reportingOwner: 'webhook-route',
+        stage: 'webhook',
+        severity: 'unknown',
+      })
     ).not.toThrow();
   });
 });

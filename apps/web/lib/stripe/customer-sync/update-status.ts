@@ -8,21 +8,39 @@ import 'server-only';
 import { applyBillingUpdateWithAudit } from '@/lib/db/billing-status';
 import { captureCriticalError, captureWarning } from '@/lib/error-tracking';
 import { captureRevenueSpineFailure } from '@/lib/observability/revenue-spine';
-import { deletedUserSkip, isUserNotFound } from './billing-update-guards';
+import {
+  deletedUserSkip,
+  isUserNotFound,
+  repairConflict,
+  STALE_REPAIR,
+} from './billing-update-guards';
 import { fetchUserBillingDataByIdentity } from './queries';
 import {
   BILLING_FIELDS_STATUS,
+  type FetchUserBillingDataResult,
   type UpdateBillingStatusOptions,
   type UpdateBillingStatusResult,
 } from './types';
 
-/**
- * Small delay utility for retry backoff.
- *
- * @internal
- * @param ms - Number of milliseconds to delay
- * @returns Promise that resolves after the delay
- */
+// A completed miss belongs to the caller, which knows the event and exposure.
+function failedBillingRead(
+  result: FetchUserBillingDataResult<typeof BILLING_FIELDS_STATUS>,
+  userId: string,
+  fallback: string
+): UpdateBillingStatusResult {
+  const userNotFound = isUserNotFound(result);
+  if (!userNotFound) {
+    captureRevenueSpineFailure({
+      reportingOwner: 'billing-update',
+      stage: 'stripe_sync',
+      failureCode: 'billing_unavailable',
+      severity: 'blocked',
+      userId,
+    });
+  }
+  return { success: false, error: result.error ?? fallback, userNotFound };
+}
+
 function delay(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
@@ -113,22 +131,14 @@ export async function updateUserBillingStatus(
     });
 
     if (!userResult.success || !userResult.data) {
-      captureRevenueSpineFailure({
-        stage: 'stripe_sync',
-        failureCode: 'billing_unavailable',
-        severity: 'blocked',
-        userId: clerkUserId,
-      });
-      return {
-        success: false,
-        error: userResult.error ?? 'User not found',
-        userNotFound: isUserNotFound(userResult),
-      };
+      return failedBillingRead(userResult, clerkUserId, 'User not found');
     }
 
     const currentUser = userResult.data;
     affectedUserId = currentUser.id;
 
+    const conflict = repairConflict(options, currentUser);
+    if (conflict) return conflict;
     const deleted = deletedUserSkip(isPro, currentUser);
     if (deleted) return deleted;
 
@@ -212,6 +222,9 @@ export async function updateUserBillingStatus(
     });
 
     if (!result) {
+      // A concurrent webhook or refund wins. Re-read Stripe on the next
+      // reconciliation instead of replaying a stale grant against a new version.
+      if (options.repairFreeAccount) return STALE_REPAIR;
       return await retryUpdateWithFreshData(options, 0, currentUser.id);
     }
 
@@ -224,6 +237,7 @@ export async function updateUserBillingStatus(
     };
   } catch (error) {
     captureRevenueSpineFailure({
+      reportingOwner: 'billing-update',
       stage: 'stripe_sync',
       severity: 'blocked',
       userId: affectedUserId,
@@ -352,17 +366,11 @@ async function retryUpdateWithFreshData(
     });
 
     if (!freshUserResult.success || !freshUserResult.data) {
-      captureRevenueSpineFailure({
-        stage: 'stripe_sync',
-        failureCode: 'billing_unavailable',
-        severity: 'blocked',
-        userId: affectedUserId,
-      });
-      return {
-        success: false,
-        error: freshUserResult.error ?? 'User not found on retry',
-        userNotFound: isUserNotFound(freshUserResult),
-      };
+      return failedBillingRead(
+        freshUserResult,
+        affectedUserId,
+        'User not found on retry'
+      );
     }
 
     const freshUser = freshUserResult.data;
@@ -446,6 +454,7 @@ async function retryUpdateWithFreshData(
       }
 
       captureRevenueSpineFailure({
+        reportingOwner: 'billing-update',
         stage: 'stripe_sync',
         failureCode: 'concurrent_update',
         severity: 'blocked',
@@ -471,6 +480,7 @@ async function retryUpdateWithFreshData(
     };
   } catch (error) {
     captureRevenueSpineFailure({
+      reportingOwner: 'billing-update',
       stage: 'stripe_sync',
       severity: 'blocked',
       userId: affectedUserId,

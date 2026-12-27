@@ -1,5 +1,5 @@
 /**
- * Self-serve claim for the $12/month artist profile (EVENT: Tim, 2026-10-20).
+ * Self-serve claim for the paid artist profile (EVENT: Tim, 2026-10-20).
  *
  * `/claim` finds or creates an artist profile, then hands off to the
  * existing claim, sign-in, onboarding and Stripe Checkout path. Payment never

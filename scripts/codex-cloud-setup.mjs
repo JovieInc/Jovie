@@ -4,9 +4,33 @@
 // `node scripts/codex-cloud-setup.mjs install`; the secret-free Codex Cloud
 // lane calls it with no argument, which also requires the exact .nvmrc Node.
 import { spawnSync } from 'node:child_process';
-import { readFileSync, realpathSync } from 'node:fs';
+import { readFileSync, realpathSync, statfsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+const GIB = 2 ** 30;
+
+/**
+ * An installed checkout takes about 5.6 GiB (JOV-16980), and a build adds more.
+ * A run that starts below this fails halfway and leaves a half-written
+ * checkout behind, so it stops here instead, before it writes anything.
+ */
+export const MIN_FREE_GIB = 10;
+
+/**
+ * @param {string} root
+ * @param {(path: string) => { bavail: number, bsize: number }} [statfs]
+ */
+export function assertFreeSpace(root, statfs = statfsSync) {
+  const { bavail, bsize } = statfs(root);
+  const free = (bavail * bsize) / GIB;
+  if (free >= MIN_FREE_GIB) return;
+  throw new Error(
+    `Not enough disk space to start: ${free.toFixed(1)} GiB free at ${root}, ` +
+      `and a run needs ${MIN_FREE_GIB} GiB. Nothing was installed. Free space ` +
+      'on this machine, or start the run on another one.'
+  );
+}
 
 /**
  * Installs the lockfile exactly, with the pnpm that package.json's
@@ -25,6 +49,8 @@ import { fileURLToPath } from 'node:url';
  * .claude/rules/environment.md.
  */
 export function frozenInstall(root, env = process.env) {
+  // CI runners are sized per job and thrown away; agent machines fill up.
+  if (env.CI !== 'true') assertFreeSpace(root);
   const pkg = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'));
   if (!/^pnpm@\d+\.\d+\.\d+$/u.test(pkg.packageManager ?? '')) {
     throw new Error(

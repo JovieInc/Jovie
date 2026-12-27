@@ -4,6 +4,7 @@ import { ShareableLinkRow } from '@/components/molecules/drawer';
 
 interface CopyableUrlRowProps {
   readonly url: string;
+  readonly onCopy?: () => Promise<void>;
   readonly displayValue?: string;
   readonly size?: 'sm' | 'md' | 'lg';
   readonly className?: string;
@@ -20,6 +21,7 @@ interface CopyableUrlRowProps {
 
 export function CopyableUrlRow({
   url,
+  onCopy,
   displayValue,
   size = 'md',
   className,
@@ -36,6 +38,7 @@ export function CopyableUrlRow({
   return (
     <ShareableLinkRow
       url={url}
+      onCopy={onCopy}
       displayValue={displayValue}
       density={size === 'sm' ? 'compact' : size === 'md' ? 'rail' : 'table'}
       surface={surface}

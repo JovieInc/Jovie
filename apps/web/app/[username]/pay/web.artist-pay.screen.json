@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "artist-pay",
   "sources": ["apps/web/app/[username]/pay/page.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

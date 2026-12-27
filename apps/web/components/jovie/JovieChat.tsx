@@ -6,7 +6,6 @@
 
 import { Button, Input } from '@jovie/ui';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import {
   useCallback,
@@ -27,6 +26,7 @@ import {
 } from '@/lib/chat/transcript-window';
 import type { OpportunityInboxCardViewModel } from '@/lib/connectors/opportunity-inbox-types';
 import { useAppFlag } from '@/lib/flags/client';
+import { isWelcomePageMessage } from '@/lib/onboarding/presence-build/welcome-message';
 import { usePendingOpportunityCardsQuery, usePlanGate } from '@/lib/queries';
 import { cn } from '@/lib/utils';
 import { ChatComposerDockSlot } from './ChatComposerDockSlot';
@@ -61,23 +61,11 @@ import {
   ChatThreadMessages,
 } from './JovieChatSections';
 import type { JovieChatProps } from './types';
-import {
-  findLastAssistantIndex,
-  isWeeklyPlanLimitError,
-  quoteDocumentSelection,
-} from './utils';
+import { findLastAssistantIndex, isWeeklyPlanLimitError } from './utils';
 
 const VIRTUALIZATION_THRESHOLD =
   CHAT_TRANSCRIPT_WINDOW.virtualizeAfterMessageCount;
 const CHAT_PICKER_THREAD_CLEARANCE = 'min(620px, calc(100vh - 8rem))';
-
-const ChatDocumentFocus = dynamic(
-  () =>
-    import('./components/ChatDocumentFocus').then(
-      module => module.ChatDocumentFocus
-    ),
-  { ssr: false }
-);
 
 export function JovieChat({
   profileId,
@@ -95,7 +83,6 @@ export function JovieChat({
   homeCanvasMode = 'empty-state',
   ambientOwnedByShell = false,
   composerDock,
-  enableDocumentFocus = false,
 }: JovieChatProps) {
   // TanStack Virtual returns fresh rows from a stable `virtualizer` object. React
   // Compiler caches reads keyed on that object; compiled, ChatThreadMessages froze
@@ -106,10 +93,6 @@ export function JovieChat({
   const initialSkillApplied = useRef(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const audioFileInputRef = useRef<HTMLInputElement>(null);
-  const [focusScope, setFocusScope] = useState<string>();
-  const documentScope = JSON.stringify([profileId, conversationId]);
-  const documentFocus = focusScope === documentScope;
-  const documentTriggerRef = useRef<HTMLButtonElement>(null);
   const [composerPickerOpen, setComposerPickerOpen] = useState(false);
   /**
    * Pinned opportunity card for empty-thread → card-open mode
@@ -564,21 +547,16 @@ export function JovieChat({
     }
   }, [conversationId, deepLinkOpportunityId]);
 
-  // Pin mode uses the thread chrome (docked composer + header) so the card
-  // stays above the transcript, matching inbox → pinned-card behavior.
   const livingCanvas = homeCanvas != null && homeCanvasMode === 'living';
   const [transcriptOpen, setTranscriptOpen] = useState(false);
-  // A turn on a living canvas hands the whole surface to the chat: the board
-  // steps aside for the normal transcript, and Back To Home returns to it
-  // (Tim 2026-11-22: "this chat should take over the dashboard").
+  // A new turn replaces the living canvas until Back To Home restores it.
   const turnRunning = status === 'submitted' || status === 'streaming';
   useEffect(() => {
     if (livingCanvas && turnRunning) setTranscriptOpen(true);
   }, [livingCanvas, turnRunning]);
   const hasThread =
     conversationExists || conversationInProgress || pinnedOpportunity !== null;
-  // A living canvas keeps owning the surface after messages arrive; the
-  // transcript is an explicit disclosure.
+  // Restored messages alone don't take over the living canvas.
   const showThreadView = hasThread && (!livingCanvas || transcriptOpen);
   const showBottomComposer = showThreadView;
   // Shared shell (founder decision 2026-10-20): any persona may supply a
@@ -789,6 +767,9 @@ export function JovieChat({
       draft={draft}
       chatInputProps={chatInputProps}
       chatMode={chatMode}
+      isWelcome={
+        messages.length === 1 && isWelcomePageMessage(messages[0].parts)
+      }
       showThreadView={showThreadView}
       // one-chrome-layer-v1: the Home canvas owns the empty-state chrome
       // layer, so the usage banner yields to it.
@@ -897,11 +878,10 @@ export function JovieChat({
         >
           <section
             ref={scrollContainerRef}
-            inert={documentFocus}
             aria-label={
               showThreadView ? 'Conversation messages' : 'Chat workspace'
             }
-            tabIndex={showThreadView && !documentFocus ? 0 : undefined}
+            tabIndex={showThreadView ? 0 : undefined}
             data-testid='chat-message-scroll'
             className={cn(
               'absolute inset-0 overflow-y-auto',
@@ -991,25 +971,6 @@ export function JovieChat({
                     </Button>
                   </div>
                 ) : null}
-                {enableDocumentFocus ? (
-                  <div
-                    className={cn(
-                      CHAT_CONTENT_SHELL_CLASSNAME,
-                      'sticky top-0 z-4 mb-3 pointer-events-none'
-                    )}
-                  >
-                    <Button
-                      ref={documentTriggerRef}
-                      className='pointer-events-auto'
-                      type='button'
-                      size='sm'
-                      variant='ghost'
-                      onClick={() => setFocusScope(documentScope)}
-                    >
-                      Open Document
-                    </Button>
-                  </div>
-                ) : null}
                 {pinnedOpportunity ? (
                   <ChatPinnedOpportunityHeader
                     card={pinnedOpportunity}
@@ -1050,34 +1011,13 @@ export function JovieChat({
             )}
           </section>
 
-          {enableDocumentFocus &&
-          showBottomComposer &&
-          focusScope !== undefined ? (
-            <ChatDocumentFocus
-              key={documentScope}
-              open={documentFocus}
-              profileId={profileId}
-              onExit={() => {
-                setFocusScope('');
-                requestAnimationFrame(() =>
-                  documentTriggerRef.current?.focus()
-                );
-              }}
-              onAsk={(title, text) => {
-                setInput(
-                  quoteDocumentSelection(title, text, draft.getSnapshot())
-                );
-                inputRef.current?.focus();
-              }}
-            />
-          ) : null}
           <ChatDropZoneOverlay
             isDragOver={isDragOver}
             pendingFiles={pendingFiles}
           />
 
           {/* Active threads float the composer over the transcript. */}
-          {showThreadView && !documentFocus ? (
+          {showThreadView ? (
             <ChatThreadNavigationRail
               messages={messages}
               scopeKey={JSON.stringify([

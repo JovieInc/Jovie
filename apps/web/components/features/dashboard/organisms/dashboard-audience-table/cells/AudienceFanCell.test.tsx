@@ -30,6 +30,18 @@ const member: AudienceMember = {
 };
 
 describe('AudienceFanCell certificate', () => {
+  it('replaces the pending label only when confirmation is current', async () => {
+    const { container, rerender } = render(
+      <AudienceFanCell member={{ ...member, emailPending: true }} />
+    );
+    expect(screen.getByText('Email pending')).toBeVisible();
+    expect(screen.queryByText(String(member.email))).toBeNull();
+    await expectNoA11yViolations(container);
+    rerender(<AudienceFanCell member={member} />);
+    expect(screen.queryByText('Email pending')).toBeNull();
+    expect(screen.getByText(String(member.email))).toBeVisible();
+  });
+
   it('shows the name and visible email of an identified fan', async () => {
     const { container } = render(<AudienceFanCell member={member} />);
 
@@ -67,13 +79,13 @@ describe('AudienceFanCell certificate', () => {
     await expectNoA11yViolations(rtl.container);
   });
 
-  it('falls back to the location descriptor when there is no contact chip', () => {
+  it('leaves the location in the city column when there is no contact chip', () => {
     render(
       <AudienceFanCell
         member={{ ...member, email: null, geoCity: 'Los Angeles' }}
       />
     );
-    expect(screen.getByText('Los Angeles')).toBeInTheDocument();
+    expect(screen.queryByText('Los Angeles')).not.toBeInTheDocument();
   });
 
   it('prefers the contact chip over the descriptor', () => {
@@ -82,7 +94,7 @@ describe('AudienceFanCell certificate', () => {
     expect(screen.queryByText('Los Angeles')).not.toBeInTheDocument();
   });
 
-  it('gives an anonymous visitor a descriptor but no contact chip', () => {
+  it('keeps the anonymous identity free of duplicate locations', () => {
     render(
       <AudienceFanCell
         member={{
@@ -95,6 +107,6 @@ describe('AudienceFanCell certificate', () => {
       />
     );
     expect(screen.getByText('Anonymous visitor')).toBeInTheDocument();
-    expect(screen.getByText('Berlin, DE')).toBeInTheDocument();
+    expect(screen.queryByText('Berlin, DE')).not.toBeInTheDocument();
   });
 });

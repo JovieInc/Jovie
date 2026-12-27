@@ -367,7 +367,6 @@ describe('Avatar Component', () => {
     it('keeps observed identity-row callers off wrapper sizing classes', () => {
       const observedIdentitySources = [
         'components/organisms/user-button/UserButton.tsx',
-        'components/organisms/ProfileSwitcher.tsx',
         'components/features/admin/admin-releases-table/AdminReleasesTableUnified.tsx',
       ] as const;
 

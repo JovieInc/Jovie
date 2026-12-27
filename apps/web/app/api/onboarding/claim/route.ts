@@ -36,7 +36,6 @@ import { extractClientIPFromRequest } from '@/lib/utils/ip-extraction';
 import { logger } from '@/lib/utils/logger';
 import type { WaitlistAccessRequestResult } from '@/lib/waitlist/access-request';
 import { AdmissionUndecidedError } from '@/lib/waitlist/golden-path-admission';
-import { requiresProofBeforePublic } from '@/lib/waitlist/golden-path-admission.server';
 import { canReconsiderHeldAccount } from '@/lib/waitlist/held-admission';
 import {
   isWaitlistApprovedStatus,
@@ -120,13 +119,13 @@ async function admitWithProfile(params: {
   readonly ipAddress: string | null;
   readonly userAgent: string | null;
 }): Promise<ClaimHandoff> {
-  const proofPending = await requiresProofBeforePublic(params.appUserId);
+  // Account approval is never proof of a newly selected identity.
   const profile = await materializeClaimedOnboardingProfile({
     userId: params.appUserId,
     conversationId: params.conversationId,
     ipAddress: params.ipAddress,
     userAgent: params.userAgent,
-    visibility: proofPending ? 'unproven' : 'public',
+    visibility: 'unproven',
   });
   // Once per account, never over a paid plan, and never throws.
   if (profile.profileId) await activateTrial(params.appUserId);
@@ -134,7 +133,7 @@ async function admitWithProfile(params: {
     profile,
     waitlist: null,
     waitlistIntakeRequired: false,
-    ...(proofPending ? { proofPending: true } : {}),
+    ...(profile.proofPending ? { proofPending: true } : {}),
   };
 }
 

@@ -460,7 +460,7 @@ describe('fresh production signup landing', () => {
     expect(afterCode).toContain('await waitForProductionOnboardingLanding(');
     expect(afterCode).not.toContain('page.goto(');
     expect(afterCode).toContain(
-      "await assertAssistantReply(page, 'fresh-user onboarding first value')"
+      'await assertOnboardingFirstReply(page, response)'
     );
   });
 });

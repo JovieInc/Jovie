@@ -7,7 +7,9 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { hasParkMarker, shipIntent } from './lib/auto-ready-provenance.mjs';
 import { capGate, capVia } from './lib/open-pr-cap.mjs';
-import { createAndRecheck } from './lib/pr-open-create.mjs';
+import { retryCap, saveDeferral } from './lib/pr-deferrals.mjs';
+import { createAndRecheck, fillCreatedLink } from './lib/pr-open-create.mjs';
+import { markerOnlyBody } from './lib/pr-open-marker-only.mjs';
 import { parsePrOpenArgv as parse } from './lib/pr-open-parse.mjs';
 import {
   confirmStackParent,
@@ -19,6 +21,7 @@ import { scrubPrText } from './lib/pr-prose.mjs';
 import {
   armShipping,
   runGithub as gh,
+  heldByConversion,
   holdParked,
   keepPublicationDraft,
   publicationPriority,
@@ -551,10 +554,13 @@ export async function main(
     pause = ms => new Promise(resolve => setTimeout(resolve, ms)),
     record = recordPublication,
     cap = capVia(github),
+    saveIntent = undefined,
   } = {}
 ) {
   const a = parse(argv);
-  const capped = subject => capGate(cap, subject, a.repo, { record, log });
+  const admission = a.hostedDraft ? retryCap(cap) : cap;
+  const capped = subject =>
+    capGate(admission, subject, a.repo, { record, log });
   if (a.flagError) {
     log(`FAIL  ${a.flagError}`);
     return 2;
@@ -674,8 +680,10 @@ export async function main(
         ...a.labels,
       ]),
     ];
+    const live = markerOnlyBody(a, pr);
+    const keepsBody = Boolean(a.bodyFile || live);
     let derived = {};
-    if (pr && !a.bodyFile) {
+    if (pr && !keepsBody) {
       try {
         derived = await deriveEvidence(
           a.repo,
@@ -716,14 +724,14 @@ export async function main(
           ? `${title}\n\nChanges: ${commonDirectories(files.map(f => f.filename)).join(', ')}.`
           : subjects.join('; ') || undefined),
     };
-    const raw = a.bodyFile
-      ? readFileSync(a.bodyFile, 'utf8')
-      : draftBody(input);
+    const raw = () =>
+      a.bodyFile ? readFileSync(a.bodyFile, 'utf8') : draftBody(input);
     const body = scrubPrText(
-      shipIntent(stackPublicationBody(raw, a, pr), a, pr?.body)
+      live ?? shipIntent(stackPublicationBody(raw(), a, pr), a, pr?.body)
     );
-    const identity = a.number ? targetErrors(body, a.number, true) : [];
-    const needs = a.bodyFile ? [] : missingEvidence(input);
+    const identity =
+      a.number && !live ? targetErrors(body, a.number, true) : [];
+    const needs = keepsBody ? [] : missingEvidence(input);
     if (needs.length)
       diagnose(
         `Please supply the remaining evidence in one pass:\n${needs.map(n => `- ${n}`).join('\n')}`
@@ -780,6 +788,8 @@ export async function main(
       if (parked) return 0;
       if (pr.baseRefName && pr.baseRefName !== 'main') return 0;
       const updated = { ...subject, number: pr.number, branch: pr.headRefName };
+      if (a.onGreen && !keepPublicationDraft(updated))
+        a.ready ||= heldByConversion(github, a, log);
       if (a.ready && current.isDraft !== false && capped(updated)) return 75;
       return armShipping(github, a, String(a.number), log);
     }
@@ -805,21 +815,25 @@ export async function main(
       body,
       { execute, log, record }
     );
-    if (wip.refused) return wip.deferred ? 75 : 3;
+    const defer = () =>
+      saveDeferral({ a, git, subject, wip, record, log }, saveIntent);
+    if (wip.refused) return wip.deferred ? defer() : 3;
     if (wip.override) labels.push('wip-override');
     const dir = mkdtempSync(path.join(tmpdir(), 'pr-open-create-'));
     try {
       const bodyFile = path.join(dir, 'body.md');
       writeFileSync(bodyFile, withSessionMarker(wip.publishBody));
       const published = publishHead(git, a);
-      if ('status' in published) return published.status;
+      if ('status' in published)
+        return published.status === 75 ? defer() : published.status;
       confirmStackParent(github, a.repo, a);
       const { branch } = published;
       const keepDraft =
         a.base !== 'main' ||
         keepPublicationDraft({ body, branch, title, labels });
-      const overLimit = !keepDraft && capped({ ...subject, branch });
-      if (overLimit && !waitsForLane(a, log)) return 75;
+      const overLimit =
+        (a.hostedDraft || !keepDraft) && capped({ ...subject, branch });
+      if (overLimit && !waitsForLane(a, log)) return defer();
       const { made, recheck } = createAndRecheck(
         a,
         {
@@ -834,6 +848,7 @@ export async function main(
         { execute, github, log, record }
       );
       if (recheck.duplicate) return 3;
+      if (made.status === 75) return defer();
       const url = made.stdout.trim().split('\n').pop();
       const stackStatus = maybeFinalizeStackChild(
         github,
@@ -844,28 +859,19 @@ export async function main(
         bodyFile
       );
       if (stackStatus) return stackStatus;
+      const edit = fillCreatedLink({
+        a,
+        made,
+        body,
+        bodyFile,
+        url,
+        wip,
+        github,
+      });
+      if (edit) return edit;
       if (
         made.status === 0 &&
-        !a.stackOn &&
-        body.includes(PR_URL_PLACEHOLDER)
-      ) {
-        writeFileSync(
-          bodyFile,
-          withSessionMarker(wip.publishBody).replaceAll(PR_URL_PLACEHOLDER, url)
-        );
-        const edited = github(a.repo, [
-          'pr',
-          'edit',
-          pullNumberFromCreatedLink(url),
-          '--repo',
-          REPOSITORY,
-          '--body-file',
-          bodyFile,
-        ]);
-        if (edited.status !== 0) return edited.status ?? 1;
-      }
-      if (
-        made.status === 0 &&
+        !a.hostedDraft &&
         !keepDraft &&
         !overLimit &&
         armShipping(

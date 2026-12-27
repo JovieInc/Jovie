@@ -8,6 +8,7 @@ import type { Release } from './types';
 
 const mockRelease: Release = {
   profileId: 'profile-ivo',
+  isPublicLink: true,
   id: 'release-night-ferry',
   title: 'Night Ferry',
   artistNames: ['Ivo Lindqvist'],
@@ -25,6 +26,13 @@ const mockRelease: Release = {
 const RELATIVE_TEXT = /(?:just now)|(?:\d+\s?(?:m|h|d|w|mo|y)\s?ago)/u;
 
 describe('ReleaseSmartLinkAnalytics', () => {
+  it('shows the public host in example text and its tooltip', () => {
+    render(<ReleaseSmartLinkAnalytics release={mockRelease} isExample />);
+    expect(screen.getByText('jov.ie/artist/night-ferry')).toHaveAttribute(
+      'title',
+      'https://jov.ie/artist/night-ferry'
+    );
+  });
   it('renders the production profile host in the smart link, never a loopback URL', () => {
     const profileHost = new URL(BASE_URL).host;
 
@@ -42,6 +50,10 @@ describe('ReleaseSmartLinkAnalytics', () => {
     );
 
     const control = screen.getByTestId('release-smart-link-control');
+    const link = control.querySelector('span[title]');
+    expect(link).toHaveClass('font-sans');
+    expect(link).not.toHaveClass('font-mono');
+    expect(link?.parentElement).toHaveClass('border-0', 'px-0');
     expect(control).toHaveTextContent(profileHost);
     expect(control).toHaveTextContent('artist/night-ferry');
     expect(control.textContent ?? '').not.toMatch(/localhost|127\.0\.0\.1/u);
@@ -150,6 +162,7 @@ describe('ReleaseSmartLinkAnalytics scale tokens', () => {
       join(import.meta.dirname, 'ReleaseSmartLinkAnalytics.tsx'),
       'utf8'
     );
+    expect(source).not.toMatch(/<CommonDropdown\b[^>{]*\bsize=/);
 
     expect(source).not.toMatch(/leading-\[14px\]/);
     expect(source).toContain('leading-3.5');

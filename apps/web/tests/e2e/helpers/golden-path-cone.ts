@@ -1,7 +1,9 @@
 import { neon } from '@neondatabase/serverless';
 import { type BrowserContext, expect, type Page } from '@playwright/test';
+import { z } from 'zod';
 import { APP_ROUTES, buildLibraryViewRoute } from '@/constants/routes';
-import { requireClaim } from '@/lib/billing/offer/claims';
+import { FREE_AFTER_PRO } from '@/lib/billing/offer/paywall';
+import { DEFAULT_ONBOARDING_RETURN_TO } from '@/lib/onboarding/return-to';
 import {
   certStep,
   certStepBlocked,
@@ -10,6 +12,7 @@ import {
 import { getBillingStatus } from './billing-status';
 import { captureBranch } from './flow-storyboard';
 import type { GoldenPathBillingContext } from './golden-path-billing';
+import { expectedOfferReceipts } from './golden-path-offer-receipts';
 
 export const CLAIM_CONE_CHECKS = [
   'cone-claim-intent-survives-auth',
@@ -38,6 +41,8 @@ interface ConeContext extends GoldenPathBillingContext {
   readonly previewText: string;
   readonly importedReleaseTitle: string;
   readonly onboardingCookies: Awaited<ReturnType<BrowserContext['cookies']>>;
+  /** This artist already bought through the page's own pay button. */
+  readonly purchased: boolean;
 }
 
 export async function visitGoldenPathDashboard(page: Page) {
@@ -72,18 +77,51 @@ export function assertImportedReleasesLocation(url: string, origin: string) {
   );
 }
 
+function welcomeRoute(id: string) {
+  return `${APP_ROUTES.CHAT}/${encodeURIComponent(id)}?panel=profile&from=onboarding`;
+}
+
 export function isOwnedWelcomeChatLocation(
   url: URL,
   origin: string,
-  conversationId: string
+  id: string
 ) {
-  return (
-    url.href ===
-    new URL(
-      `${APP_ROUTES.CHAT}/${encodeURIComponent(conversationId)}?panel=profile&from=onboarding`,
-      origin
-    ).href
-  );
+  return url.href === new URL(welcomeRoute(id), origin).href;
+}
+
+export async function proveWelcomeChat(
+  sql: ReturnType<typeof neon<false, false>>,
+  origin: string,
+  context: Pick<
+    ConeContext,
+    'page' | 'appUserId' | 'profileId' | 'conversationId'
+  >
+) {
+  const { page, appUserId, profileId, conversationId } = context;
+  const [response] = await Promise.all([
+    page.waitForResponse(
+      r =>
+        r.url() === `${origin}/api/onboarding/welcome-chat` &&
+        r.request().method() === 'POST' &&
+        r.ok()
+    ),
+    page.getByTestId('onboarding-live-done').click(),
+  ]);
+  const welcome = await response.json();
+  expect(welcome.success).toBe(true);
+  const id = z.uuid().parse(welcome.conversationId);
+  expect(id).not.toBe(conversationId);
+  expect(welcome.route).toBe(welcomeRoute(id));
+  const threads = await sql`
+    SELECT user_id = ${appUserId} AS "sameUser",
+      creator_profile_id = ${profileId} AS "sameProfile",
+      session_id IS NULL AS "noSession"
+    FROM chat_conversations WHERE id = ${id}
+  `;
+  expect(threads).toEqual([
+    { sameUser: true, sameProfile: true, noSession: true },
+  ]);
+  await page.waitForURL(url => isOwnedWelcomeChatLocation(url, origin, id));
 }
 
 export async function proveAnonymousTranscriptReadback(
@@ -264,15 +302,17 @@ export async function proveClaimFreeAndOfferCone(context: ConeContext) {
       AND event_name IN ('onboarding_upgrade_offer_seen','onboarding_upgrade_offer_dismissed','onboarding_upgrade_offer_accepted')
     ORDER BY created_at
   `;
+  const { firstLook, afterNotNow } = expectedOfferReceipts(context.purchased);
   await certStep('checkout', 'cone-offer-context-skippable', async () => {
     // The claim handoff opens the organic offer. Its first render records
     // the impression, so exercise that screen before leaving it.
     await page.waitForURL(offerUrl, { timeout: 60_000 });
-    await expect
-      .poll(readOffer, { timeout: 15_000 })
-      .toEqual([{ name: 'onboarding_upgrade_offer_seen' }]);
+    await expect.poll(readOffer, { timeout: 15_000 }).toEqual(firstLook);
     await expect(page.getByTestId('onboarding-checkout-skip')).toBeVisible();
     await captureBranch(page, 'first-offer');
+    await page.reload();
+    await expect(page).toHaveURL(offerUrl);
+    await expect(page.getByTestId('onboarding-checkout-start')).toBeEnabled();
     await expect(
       page.getByText(artistName, { exact: true }).first()
     ).toBeVisible();
@@ -280,11 +320,11 @@ export async function proveClaimFreeAndOfferCone(context: ConeContext) {
       importedReleaseTitle
     );
     await expect(page.getByTestId('onboarding-checkout-skip')).toHaveText(
-      'Not Now'
+      'Not now'
     );
     await certStep('onboarding', 'cone-free-ownership-understood', async () => {
       await expect(
-        page.getByText(requireClaim('price.free'), {
+        page.getByText(FREE_AFTER_PRO, {
           exact: true,
         })
       ).toBeVisible();
@@ -297,9 +337,22 @@ export async function proveClaimFreeAndOfferCone(context: ConeContext) {
       expect(await readOwnership()).toMatchObject(owned);
     });
     await page.getByTestId('onboarding-checkout-skip').click();
-    await page.waitForURL(url =>
-      isOwnedWelcomeChatLocation(url, origin, conversationId)
+    // Step 4 (JOV-17962): their page, then Done opens the welcome chat.
+    await expect(page).toHaveURL(`${origin}${DEFAULT_ONBOARDING_RETURN_TO}`);
+    // The operator approved this artist before the offer tab was resumed.
+    const finishedPage = page.getByTestId('onboarding-live-step');
+    await expect(finishedPage).toHaveAttribute('data-live-state', 'live');
+    await expect(
+      finishedPage.getByRole('heading', {
+        name: 'Your page is live',
+        exact: true,
+      })
+    ).toBeVisible();
+    await expect(page.getByTestId('onboarding-live-page')).toContainText(
+      artistName
     );
+    await captureBranch(page, 'page-live');
+    await proveWelcomeChat(sql, origin, context);
     expect(await readOwnership()).toMatchObject(owned);
   });
   await certStep(
@@ -380,26 +433,61 @@ export async function proveClaimFreeAndOfferCone(context: ConeContext) {
     }
   );
   await certStep('checkout', 'cone-offer-one-time-state-correct', async () => {
-    await expect
-      .poll(readOffer, { timeout: 15_000 })
-      .toEqual([
-        { name: 'onboarding_upgrade_offer_seen' },
-        { name: 'onboarding_upgrade_offer_dismissed' },
-      ]);
+    await expect.poll(readOffer, { timeout: 15_000 }).toEqual(afterNotNow);
     await page.goto(offerUrl);
-    await expect(page).toHaveURL(url =>
-      isOwnedWelcomeChatLocation(url, origin, conversationId)
-    );
+    await expect(page).toHaveURL(`${origin}${DEFAULT_ONBOARDING_RETURN_TO}`);
     expect(await readOwnership()).toMatchObject(owned);
     await expect(page.getByTestId('onboarding-checkout-skip')).toHaveCount(0);
     await page.reload();
-    expect(await readOffer()).toEqual([
-      { name: 'onboarding_upgrade_offer_seen' },
-      { name: 'onboarding_upgrade_offer_dismissed' },
-    ]);
+    expect(await readOffer()).toEqual(afterNotNow);
     // The once-only suppression must not stop an artist's explicit upgrade.
     await page.goto(`${origin}/onboarding/checkout?plan=pro&source=intent`);
     await expect(page.getByTestId('onboarding-checkout-skip')).toBeVisible();
     await captureBranch(page, 'explicit-upgrade');
   });
+}
+
+/** Add the operator audit only after the pending artist checks. */
+export async function recordOperatorApproval(
+  sql: ReturnType<typeof neon<false, false>>,
+  betterAuthUserId: string,
+  email: string
+) {
+  const id = z.uuid();
+  const [user] = await sql`
+    SELECT id, waitlist_entry_id AS "waitlistEntryId"
+    FROM users
+    WHERE better_auth_user_id = ${betterAuthUserId} AND is_admin IS FALSE AND email = ${email}
+  `;
+  expect(user, 'Golden Path user must exist before approval').toBeTruthy();
+  const normalized = email.trim().toLowerCase();
+  const userId = id.parse(user?.id);
+  let entryId = id.nullable().parse(user?.waitlistEntryId);
+  if (!entryId) {
+    const [existing] = await sql`
+      SELECT id FROM waitlist_entries
+      WHERE email_normalized = ${normalized} AND canonical = true
+      LIMIT 1
+    `;
+    entryId = existing ? id.parse(existing.id) : null;
+  }
+  if (entryId) {
+    await sql`
+      UPDATE waitlist_entries
+      SET status = 'approved', approved_at = now(), updated_at = now()
+      WHERE id = ${entryId}
+    `;
+  } else {
+    const [created] = await sql`
+      INSERT INTO waitlist_entries (email, email_normalized, status, source, approved_at)
+      VALUES (${email}, ${normalized}, 'approved', 'golden_path_operator_approval', now())
+      RETURNING id
+    `;
+    entryId = id.parse(created?.id);
+  }
+  await sql`
+    INSERT INTO waitlist_audit_logs (waitlist_entry_id, actor_type, to_status, reason)
+    VALUES (${entryId}, 'admin', 'approved', 'golden-path operator approval fixture')
+  `;
+  await sql`UPDATE users SET waitlist_entry_id = ${entryId} WHERE id = ${userId}`;
 }

@@ -8,7 +8,8 @@ import {
   DrawerAnalyticsSummaryCard,
   ShareableLinkRow,
 } from '@/components/molecules/drawer';
-import { BASE_URL } from '@/constants/domains';
+import { BASE_URL, PUBLIC_DISPLAY_HOST } from '@/constants/domains';
+import { copyReleaseLink } from '@/features/dashboard/organisms/releases/release-actions';
 import { copyToClipboard } from '@/hooks/useClipboard';
 import {
   TEST_AUTH_BYPASS_MODE,
@@ -87,6 +88,7 @@ async function fetchReleaseAnalytics(
 const numberFormatter = new Intl.NumberFormat();
 
 interface ReleaseSmartLinkAnalyticsProps {
+  readonly isExample?: boolean;
   readonly release: Release;
   readonly analyticsOverride?: ReleaseSidebarAnalytics | null;
   readonly artistName?: string | null;
@@ -119,14 +121,19 @@ function ReleaseSmartLinkControl({
   release,
   artistName,
   helperText,
+  isExample,
 }: {
+  readonly isExample: boolean;
   readonly release: Release;
   readonly artistName?: string | null;
   readonly helperText?: string;
 }) {
   const smartLinkUrl = `${BASE_URL}${release.smartLinkPath}`;
-  const smartLinkLabel = smartLinkUrl.replace(/^https?:\/\//u, '');
+  const smartLinkLabel = isExample
+    ? PUBLIC_DISPLAY_HOST + release.smartLinkPath
+    : smartLinkUrl.replace(/^https?:\/\//u, '');
   const shareItems = useMemo(() => {
+    if (!release.isPublicLink || /[?#]/.test(release.smartLinkPath)) return [];
     const items = buildTrackedShareDropdownItems({
       baseUrl: smartLinkUrl,
       context: buildUTMContext({
@@ -154,6 +161,8 @@ function ReleaseSmartLinkControl({
     return items;
   }, [
     artistName,
+    release.isPublicLink,
+    release.smartLinkPath,
     release.artistNames,
     release.releaseDate,
     release.slug,
@@ -168,44 +177,40 @@ function ReleaseSmartLinkControl({
         data-testid='release-smart-link-control'
       >
         <ShareableLinkRow
-          url={smartLinkUrl}
+          url={isExample ? `https://${smartLinkLabel}` : smartLinkUrl}
           displayValue={smartLinkLabel}
           density='rail'
-          className='min-w-0 flex-1'
+          className='min-w-0 flex-1 border-0'
+          valueClassName='font-sans'
           copyButtonTitle='Copy smart link'
-          onCopy={async () => {
-            if (!(await copyToClipboard(smartLinkUrl))) {
-              throw new Error('Could not copy smart link');
-            }
-          }}
+          onCopy={() => copyReleaseLink(release)}
           onCopySuccess={() => toast.success('Smart link copied')}
           onCopyError={() => toast.error('Failed to copy link')}
           onOpen={() => {
             globalThis.open(smartLinkUrl, '_blank', 'noopener,noreferrer');
           }}
         />
-        <CommonDropdown
-          variant='dropdown'
-          size='compact'
-          align='end'
-          items={shareItems}
-          trigger={
-            <IconButton
-              size='sm'
-              variant='inline'
-              fade='visible'
-              title='Share smart link'
-              aria-label='Share Smart Link'
-            >
-              <Share2 className='h-3 w-3 text-tertiary-token' />
-            </IconButton>
-          }
-        />
+        {shareItems.length > 0 && (
+          <CommonDropdown
+            variant='dropdown'
+            align='end'
+            items={shareItems}
+            trigger={
+              <IconButton
+                size='sm'
+                variant='inline'
+                fade='visible'
+                title='Share smart link'
+                aria-label='Share Smart Link'
+              >
+                <Share2 className='h-3 w-3 text-tertiary-token' />
+              </IconButton>
+            }
+          />
+        )}
       </div>
       {helperText ? (
-        <p className='px-2.5 text-3xs leading-3.5 text-tertiary-token'>
-          {helperText}
-        </p>
+        <p className='text-3xs leading-3.5 text-tertiary-token'>{helperText}</p>
       ) : null}
     </div>
   );
@@ -215,6 +220,7 @@ export function ReleaseSmartLinkAnalytics({
   release,
   analyticsOverride,
   artistName,
+  isExample = false,
   variant = 'card',
 }: ReleaseSmartLinkAnalyticsProps) {
   const [data, setData] = useState<ReleaseSidebarAnalytics | null>(
@@ -322,7 +328,11 @@ export function ReleaseSmartLinkAnalytics({
       metricSlotCount={metrics.length === 1 ? 1 : 2}
       footer={
         release.smartLinkPath ? (
-          <ReleaseSmartLinkControl release={release} artistName={artistName} />
+          <ReleaseSmartLinkControl
+            isExample={isExample}
+            release={release}
+            artistName={artistName}
+          />
         ) : undefined
       }
     />

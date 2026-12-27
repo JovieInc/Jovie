@@ -14,6 +14,16 @@ function git(cwd, args) {
  * A real blobless clone. `git ls-tree -l` prints BAD for missing blobs, which
  * is not a size. The full worktree is only for the API-size stub.
  */
+// Newer git prints BAD for a size it cannot fetch; git 2.43 refuses the whole
+// listing. Either way the checkout cannot see the size.
+function sizesAreUnreadable(cwd, tree) {
+  try {
+    return git(cwd, ['ls-tree', '-r', '-l', '-z', tree]).includes('BAD');
+  } catch (error) {
+    return /could not fetch/.test(String(error?.stderr ?? error));
+  }
+}
+
 export function bloblessCheckout() {
   const root = mkdtempSync(join(tmpdir(), 'byte-budget-blobless-'));
   const src = join(root, 'src.git');
@@ -73,13 +83,7 @@ export function bloblessCheckout() {
     work,
     baseSha,
     headSha,
-    bloblessSizesAreBad: git(dst, [
-      'ls-tree',
-      '-r',
-      '-l',
-      '-z',
-      merged,
-    ]).includes('BAD'),
+    bloblessSizesAreBad: sizesAreUnreadable(dst, merged),
     git: args => git(work, args),
   };
 }

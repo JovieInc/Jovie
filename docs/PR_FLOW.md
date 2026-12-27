@@ -40,7 +40,9 @@ merged by itself once it is green, including one opened with `--draft`, `gh pr c
 Capy's PR tool. To keep a PR back for a decision or more work, park it: pass `--park`,
 or write `<!-- jovie-auto-ready: park -->` in its body. `pnpm pr:open update <n> --park`
 also disarms native auto-merge and returns the PR to draft; writing the marker by hand does
-neither. Green enroll skips a parked PR even after it leaves draft (JOV-17568); victim rearm
+neither. Without `--body-file`, `--park` and `--on-green` keep the PR's live description and change
+only the marker; a plain `update <n>` still redrafts the body from the diff.
+Green enroll skips a parked PR even after it leaves draft (JOV-17568); victim rearm
 and `merge-queue-backend.mjs enroll` refuse one too (`park-marker`).
 Parking never removes a PR that is already queued: `--park` says so and leaves it alone.
 
@@ -54,6 +56,8 @@ complete writer-proof receipt or a trusted author who ships on green by default 
 To keep a WIP draft parked, pass `--park`: it writes
 `<!-- jovie-auto-ready: park -->`, and a refreshed body keeps it until
 `--on-green` replaces it. A park is always a deliberate hold: nothing releases it.
+A draft converted from ready after its last push is held too, whatever its body says, so
+`--on-green` marks that one ready itself.
 When only the open-PR limit holds a PR, pass `--wait-for-lane` instead: it opens as
 an ordinary draft, and Auto-Ready readies it once it is green and its lane has room
 (after each merge, highest priority then oldest first). Holds, parks and controlled-proof markers still win.
@@ -94,7 +98,7 @@ systemic controls.
   unset; mechanical codemods use `big-pr`). Independent changes are
   **sibling PRs off `main`** — parallel,
   never based on each other.
-- **Dependent work → a stacked-PR sequence.** Push each layer
+- **Grouped or dependent work → a stacked-PR sequence, opened all at once.** Push each layer
   normally and open it against its immediate parent. After the parent lands,
   retarget the child to `main`, rebase onto the new `origin/main`, push with
   `--force-with-lease`, and wait for fresh checks before queue enrollment.

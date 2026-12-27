@@ -24,6 +24,9 @@ const matrixStep = job.steps.find(
   step => step.name === 'Run surface elevation matrix (Storybook)'
 );
 
+const browserSpecs =
+  matrixStep.run.match(/tests\/e2e\/storybook-[\w-]+\.spec\.ts/g) ?? [];
+
 function matrixFor(eventName) {
   const expression = job.strategy.matrix.shard.replace(
     /^\$\{\{\s*|\s*\}\}$/g,
@@ -75,17 +78,18 @@ function runMatrixMember(shard, exitCode = 0) {
 
 describe('combined-head Storybook certification deduplication', () => {
   it('keeps exactly the pre-shard browser spec union', () => {
-    expect(
-      matrixStep.run.match(/tests\/e2e\/storybook-[\w-]+\.spec\.ts/g)
-    ).toEqual([
+    expect(new Set(browserSpecs).size).toBe(browserSpecs.length);
+    expect(browserSpecs).toEqual([
       'tests/e2e/storybook-agent-status.spec.ts',
       'tests/e2e/storybook-chat-composer-streaming.spec.ts',
       'tests/e2e/storybook-chat-composer-typing.spec.ts',
+      'tests/e2e/storybook-chat-film.spec.ts',
       'tests/e2e/storybook-destructive-button.spec.ts',
       'tests/e2e/storybook-download-visual.spec.ts',
       'tests/e2e/storybook-elevation.spec.ts',
       'tests/e2e/storybook-flat-sidebar.spec.ts',
       'tests/e2e/storybook-input.spec.ts',
+      'tests/e2e/storybook-menu-geometry.spec.ts',
       'tests/e2e/storybook-status-copy.spec.ts',
       'tests/e2e/storybook-marketing-faq.spec.ts',
       'tests/e2e/storybook-marketing-h1.spec.ts',
@@ -97,13 +101,40 @@ describe('combined-head Storybook certification deduplication', () => {
       'tests/e2e/storybook-profile-claim-name.spec.ts',
       'tests/e2e/storybook-spotify-connect.spec.ts',
       'tests/e2e/storybook-ovie-privacy-boundary.spec.ts',
-      'tests/e2e/storybook-onboarding-dsp-strip-clearance.spec.ts',
       'tests/e2e/storybook-onboarding-recovery.spec.ts',
       'tests/e2e/storybook-task-row-geometry.spec.ts',
       'tests/e2e/storybook-desktop-update-modal.spec.ts',
       'tests/e2e/storybook-desktop-update-control.spec.ts',
       'tests/e2e/storybook-dsp-details.spec.ts',
       'tests/e2e/storybook-smart-link-reachability.spec.ts',
+      'tests/e2e/storybook-teleprompter-dock.spec.ts',
+      'tests/e2e/storybook-rendered-rules.spec.ts',
+      'tests/e2e/storybook-home-survey-scroll.spec.ts',
+      'tests/e2e/storybook-account-menu-placement.spec.ts',
+      'tests/e2e/storybook-adaptive-task.spec.ts',
+      'tests/e2e/storybook-anchored-rail-icons.spec.ts',
+      'tests/e2e/storybook-control-height.spec.ts',
+      'tests/e2e/storybook-dsp-admission.spec.ts',
+      'tests/e2e/storybook-filter-focus.spec.ts',
+      'tests/e2e/storybook-icon-metrics.spec.ts',
+      'tests/e2e/storybook-marketing-phone-gallery.spec.ts',
+      'tests/e2e/storybook-mobile-shell-swipe.spec.ts',
+      'tests/e2e/storybook-player-continuity.spec.ts',
+      'tests/e2e/storybook-profiles-menu-overlap.spec.ts',
+      'tests/e2e/storybook-public-playlist-cta-token-parity.spec.ts',
+      'tests/e2e/storybook-release-calendar.spec.ts',
+      'tests/e2e/storybook-right-rail-push.spec.ts',
+      'tests/e2e/storybook-scoped-actions.spec.ts',
+      'tests/e2e/storybook-sentry-config.spec.ts',
+      'tests/e2e/storybook-shell-parity.spec.ts',
+      'tests/e2e/storybook-sidebar-column.spec.ts',
+      'tests/e2e/storybook-sidebar-dock-card.spec.ts',
+      'tests/e2e/storybook-sidebar-history.spec.ts',
+      'tests/e2e/storybook-sidebar-navigation.spec.ts',
+      'tests/e2e/storybook-sidebar-shortcut-reveal.spec.ts',
+      'tests/e2e/storybook-tour-date-recovery.spec.ts',
+      'tests/e2e/storybook-whats-new.spec.ts',
+      'tests/e2e/storybook-work-inspector-actions.spec.ts',
     ]);
     expect(
       readFileSync(
@@ -159,7 +190,7 @@ describe('combined-head Storybook certification deduplication', () => {
       );
       expect(
         result.stdout.match(/tests\/e2e\/storybook-[\w-]+\.spec\.ts/g)
-      ).toHaveLength(26);
+      ).toEqual(browserSpecs);
       expect(result.stdout).toContain(
         'tests/e2e/storybook-status-copy.spec.ts'
       );

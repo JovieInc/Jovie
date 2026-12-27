@@ -224,7 +224,7 @@ export function MyComponent({ title, children, onAction }: MyComponentProps) {
 
 A card is any box that sets content apart with its own fill, border or shadow. The default is no card: content sits flat on its surface and is grouped by space and type. A divider appears only when truly needed, and it fades out at both ends ([taste sheet](../../docs/design-system/TASTE.md) rule 13); existing hairlines are the baseline, so add none. A card is allowed only when the box says something true about the object inside it. The five allowed intents:
 
-1. `transient`: it appears and goes away (toast, popover, menu, dialog, hover preview, inline notice the user dismisses).
+1. `transient`: it appears and goes away (toast, popover, menu, dialog, hover preview, inline notice the user dismisses). A row docked in the sidebar is not one of these: it sits there until dealt with, so it stays flat until you point at it. What's new is the one sidebar card, with its picture and no border.
 2. `movable`: the user drags, reorders, pins or dismisses the object (kanban card, sortable row, draggable chip).
 3. `collection`: one of a set of peer objects the user browses or compares (carousel, gallery, grid of releases or artists, pricing tiers, opportunity cards).
 4. `selectable`: the whole box is one target that opens or selects one entity (option card, link card).
@@ -441,9 +441,9 @@ tertiary, ghost, or `PageToolbarActionButton` treatment.
 
 ### Tables and lists (Linear parity)
 
-Measured against Linear's list (40-44px rows, 13px medium titles, tertiary meta, dot-or-icon status, hairline label pills, no row numbers, no empty columns).
+Measured against Linear's list (40px rows, 13px medium titles, tertiary meta, dot-or-icon status, hairline label pills, no row numbers, no empty columns).
 
-- Row height: user-facing rows are at least 40px (`rowMode='compact'`, single line) and 44px (`list`) or taller for two-line content. `dense` (32px) is for admin/debug tools only. `table-density-contract.test.tsx` ratchets `dense`/`rowHeight={32}` call sites down to 0.
+- Row height: use `rowMode='compact'` for every table, including admin. The shared geometry in `apps/web/lib/constants/layout.ts` sets 40px for loaded rows, skeletons and scroll estimates. Headers stay 32px. Phone lists use 48px rows with two lines of text.
 - Type: primary cell text is `system-b-table-primary-text` (13px) `font-medium text-primary-token`; secondary and meta text is `text-app` (12px) `text-tertiary-token`. Row-mode custom properties own row height; cells set horizontal padding only.
 - Status is quiet: a dot or icon plus text (`StatusCell`), never a filled pill. Pills are for labels and tags only: hairline, no fill, at most 20px tall (`TableBadge`). Keep semantic color on the dot/icon/text.
 - No row-number column on user-facing tables. `rowNumber` is for admin/debug tables only.

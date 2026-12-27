@@ -2,6 +2,17 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+const choiceBody = JSON.stringify({
+  status: 'needs_choice',
+  candidates: [
+    {
+      name: 'Track',
+      artist: 'Artist',
+      url: 'https://www.deezer.com/track/123',
+    },
+  ],
+});
+
 function makeJsonFailureCheck({ run, contract, check, STACK_FRAME, ESCAPE }) {
   return async function expectJsonFailure(args, code, fields, options = {}) {
     const result = await run([...args, '--json'], options);
@@ -90,9 +101,16 @@ export async function runBoundaryScenarios({
       );
       failures.push(...result.failures);
     }
-    setHandler(
-      json('{"status":"needs_choice","candidates":[{"name":"Track"}]}')
-    );
+    for (const candidates of [[], [{ name: 'Track' }]]) {
+      setHandler(json(JSON.stringify({ status: 'needs_choice', candidates })));
+      const invalid = await expectJsonFailure(
+        ['link', 'Track', '--base-url', base],
+        1,
+        { apiCode: 'INVALID_RESPONSE' }
+      );
+      failures.push(...invalid.failures);
+    }
+    setHandler(json(choiceBody));
     const choice = await run(['link', 'Track', '--base-url', base, '--json']);
     failures.push(...contract(choice));
     check(
@@ -166,7 +184,7 @@ export async function runBoundaryScenarios({
       `sent ${requestCount()} requests for invalid batches`
     );
 
-    setHandler(json('{"status":"needs_choice","candidates":[]}'));
+    setHandler(json(choiceBody));
     const duplicate = '{"input":"USRC17607839"}';
     const result = await run(args, {
       input: `\ufeff${duplicate}\r\n\r\n${`${duplicate}\r\n`.repeat(127)}${duplicate}`,

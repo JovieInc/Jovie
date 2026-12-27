@@ -6,6 +6,7 @@ import { ThemeProvider } from 'next-themes';
 import React, { useEffect, useMemo } from 'react';
 import { env } from '@/lib/env-client';
 import { useChunkErrorHandler } from '@/lib/hooks/useChunkErrorHandler';
+import { useSkeletonClock } from '@/lib/hooks/useSkeletonClock';
 import { usePublicPathname } from '@/lib/navigation/use-public-pathname';
 import { PACER_TIMING } from '@/lib/pacer/hooks';
 import { isThemeRoute } from '@/lib/theme/route-policy';
@@ -112,6 +113,7 @@ function CoreProvidersInner({
 }) {
   // Handle chunk load errors gracefully (common with version mismatches)
   useChunkErrorHandler();
+  useSkeletonClock();
 
   useEffect(() => {
     if (!enableMonitoring) {
@@ -253,7 +255,6 @@ const MARKETING_PREFIXES = [
 const FULL_PROVIDER_PREFIXES = [
   '/app',
   '/account',
-  '/artist-selection',
   '/billing',
   '/sso-callback',
   '/onboarding',

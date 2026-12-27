@@ -92,3 +92,21 @@ export async function openStripeLedgerDatabase(
     },
   };
 }
+
+// Keep PostgreSQL's timestamp text, including microseconds and nulls, through
+// the round trip. The client would otherwise decode timestamps as JS Dates.
+export type ParkedRow = { id: string; processing_started_at: string | null };
+
+export async function restoreParkedLeases(
+  client: postgres.Sql,
+  parked: ParkedRow[],
+  lease: Date
+) {
+  if (!parked.length) return;
+  // Only restore our own leases. Replay may have claimed a row in the meantime.
+  await client`UPDATE stripe_webhook_events AS event
+    SET processing_started_at = saved.processing_started_at
+    FROM jsonb_to_recordset(${client.json(parked)}::jsonb)
+      AS saved(id uuid, processing_started_at timestamp)
+    WHERE event.id = saved.id AND event.processing_started_at = ${lease}`;
+}

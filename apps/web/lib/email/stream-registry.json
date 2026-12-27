@@ -1,4 +1,52 @@
 {
+  "purposes": {
+    "confirm": "active",
+    "checkout": "held",
+    "share": "active",
+    "fan": "active",
+    "week": "active",
+    "founder-live": "held",
+    "founder-code": "held",
+    "founder-checkout": "held",
+    "founder-paid": "held",
+    "internal-preview": "active",
+    "auth-otp": "active",
+    "changelog": "active",
+    "changelog-subscribe-verify": "active",
+    "claim-invite": "active",
+    "content-universe-today": "active",
+    "customer-voice-reply": "active",
+    "dsp-bio-update": "active",
+    "dunning-payment-failed": "active",
+    "dunning-payment-recovered": "active",
+    "failed": "active",
+    "ended": "active",
+    "cancelled": "active",
+    "subscription_refund": "active",
+    "yearly": "active",
+    "public-unchecked": "active",
+    "public": "active",
+    "more": "active",
+    "turned-down": "active",
+    "fan-subscription-confirmed": "active",
+    "fan-subscription-verify": "active",
+    "founder-welcome": "active",
+    "inbox-routing-reply": "active",
+    "promo-download-delivery": "active",
+    "promo-download-otp": "active",
+    "release-day": "active",
+    "signup-recovery": "active",
+    "subscription-receipt": "active",
+    "tip-thank-you": "active",
+    "verification-decision": "active",
+    "waitlist-invite": "active",
+    "waitlist-joined": "active",
+    "waitlist-welcome": "active",
+    "weekly-recap": "active",
+    "welcome": "active",
+    "winback-capability-shipped": "active",
+    "xperi-allmusic-submission": "active"
+  },
   "schema": "jovie-email-streams/v1",
   "_comment": "The one registry of email sending streams (Tim 2026-10-29: protect sending and reputation). Every email goes through apps/web/lib/email/gateway and declares one stream below. Change a stream's provider, domain, sender, consent, headers, suppression, rate limit, approval or thresholds here only; the gateway, the CI guard (scripts/lib/external-api-guard.mjs, mail rules) and the deliverability loop all read this file. Decision: gbrain decisions/company/email-sending-streams-2026-10-29. Doc: docs/company/email-sending-streams.md.",
   "updated": "2026-10-29",
@@ -6,6 +54,8 @@
   "mailingAddressEnv": "LEGAL_MAILING_ADDRESS",
   "mailingAddressIssue": "JOV-9648",
   "gateway": "apps/web/lib/email/gateway",
+  "founderMode": "by-hand",
+  "lifecycleSettings": {},
   "providers": {
     "resend": {
       "status": "live",
@@ -16,10 +66,23 @@
         "transactional",
         "lifecycle",
         "founder",
+        "fan-alerts",
         "broadcast",
         "inbox"
       ],
       "note": "Resend's acceptable-use policy forbids unsolicited mail, so cold never runs on this account."
+    },
+    "cloudflare": {
+      "status": "standby",
+      "hosts": [],
+      "streams": [
+        "transactional",
+        "lifecycle",
+        "founder",
+        "broadcast",
+        "inbox"
+      ],
+      "note": "Cloudflare Email Service. Off until CLOUDFLARE_EMAIL_API_TOKEN and CLOUDFLARE_ACCOUNT_ID exist; then it sends first and Resend is the backup. It shares api.cloudflare.com with analytics, so mail-send-guard.mjs matches its send path instead of a host."
     },
     "instantly": {
       "status": "not-approved",
@@ -37,7 +100,7 @@
   "streams": {
     "transactional": {
       "status": "open",
-      "description": "Mail a person needs because of something they did: sign-in codes, receipts, dunning, verification, subscription confirmations, release emails to fans who opted in, partner submissions an artist requested.",
+      "description": "Mail a person needs because of something they did: sign-in codes, receipts, dunning, verification, subscription confirmations, partner submissions an artist requested.",
       "provider": "resend",
       "fromDomain": "send.jov.ie",
       "fromDomainEnv": "EMAIL_STREAM_TRANSACTIONAL_DOMAIN",
@@ -121,6 +184,35 @@
       "pausable": true,
       "thresholds": {
         "bounceRate": 0.03,
+        "bounceRatePause": 0.04,
+        "complaintRate": 0.0008,
+        "complaintRatePause": 0.001
+      }
+    },
+    "fan-alerts": {
+      "status": "open",
+      "description": "Fixed new music alerts for confirmed music subscribers only.",
+      "provider": "resend",
+      "fromDomain": "send.jov.ie",
+      "fromDomainEnv": "EMAIL_STREAM_FAN_ALERTS_DOMAIN",
+      "targetFromDomain": "notify.jov.ie",
+      "fromLocalPart": "alerts",
+      "fromLocalPartOverride": false,
+      "defaultFromName": "Jovie Alerts",
+      "fromNameOverride": false,
+      "replyTo": null,
+      "replyToOverride": false,
+      "consentBases": ["opt-in"],
+      "requiredHeaders": ["List-Unsubscribe", "List-Unsubscribe-Post"],
+      "requirePostalAddress": true,
+      "suppression": "all",
+      "rateLimit": {
+        "perHour": 2000
+      },
+      "approval": "none",
+      "pausable": true,
+      "thresholds": {
+        "bounceRate": 0.02,
         "bounceRatePause": 0.04,
         "complaintRate": 0.0008,
         "complaintRatePause": 0.001

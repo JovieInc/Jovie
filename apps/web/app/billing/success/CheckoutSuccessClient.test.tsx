@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 
@@ -107,26 +108,47 @@ function showConfirmedPlan(plan: string, query?: string) {
   mockValidatedSessionPlan(plan);
 }
 
-describe('CheckoutSuccessPage — plan headline resolution', () => {
-  beforeEach(() => {
-    fetchMock.mockReset();
-    pageMock.mockReset();
-    trackMock.mockReset();
-    useBillingStatusQueryMock.mockReset();
-    searchParamsMock.mockReset();
-    searchParamsMock.mockReturnValue(new URLSearchParams());
-  });
+beforeEach(() => {
+  fetchMock.mockReset();
+  pageMock.mockReset();
+  trackMock.mockReset();
+  useBillingStatusQueryMock.mockReset();
+  searchParamsMock.mockReset();
+  searchParamsMock.mockReturnValue(new URLSearchParams());
+});
 
-  it('shows "You\'re on Artist Presence" when the checkout session validates pro', async () => {
-    setSearchParams('session_id=cs_test&plan_id=pro');
-    mockValidatedSessionPlan('pro');
+describe('CheckoutSuccessPage — plan headline resolution', () => {
+  it('shows "You\'re on Jovie Pro" when the checkout session validates pro', async () => {
+    showConfirmedPlan('pro');
     mockBilling(null);
     render(<CheckoutSuccessPage />);
     expect(
       await screen.findByRole('heading', {
-        name: /you're on artist presence/i,
+        name: /you're on jovie pro/i,
       })
     ).toBeInTheDocument();
+  });
+
+  it('opens Jovie after sign-up even with a stale conversation', async () => {
+    setSearchParams('source=onboarding&session_id=cs_test');
+    mockValidatedSessionPlan('pro', true, {
+      returnChatThreadId: 'e2346d43-612a-4adc-8771-8bff98aa33c4',
+    });
+    mockBilling('pro');
+    render(
+      <CheckoutSuccessPage
+        nextStep={{
+          kind: 'page',
+          label: 'Open Page',
+          href: '/artist',
+          pageHref: '/artist',
+        }}
+      />
+    );
+    expect(
+      await screen.findByRole('link', { name: 'Open Jovie' })
+    ).toHaveAttribute('href', '/app');
+    expect(screen.queryByRole('link', { name: /conversation/i })).toBeNull();
   });
 
   it('links the confirmed buyer to the conversation supplied by the receipt', async () => {
@@ -155,11 +177,21 @@ describe('CheckoutSuccessPage — plan headline resolution', () => {
   it('does not declare paid success from billing data when the checkout session is missing', () => {
     mockBilling('pro');
     render(<CheckoutSuccessPage />);
+    expect(screen.getByRole('link', { name: 'Check Again' })).toHaveAttribute(
+      'href',
+      '/billing'
+    );
+    expect(screen.getByRole('link', { name: 'Open Jovie' })).toHaveAttribute(
+      'href',
+      '/app'
+    );
     expect(
-      screen.getByRole('heading', { name: /checkout not confirmed/i })
+      screen.getByRole('heading', {
+        name: "We couldn't check your payment yet",
+      })
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole('heading', { name: /you're on artist presence/i })
+      screen.queryByRole('heading', { name: /you're on jovie pro/i })
     ).not.toBeInTheDocument();
     expect(
       screen.queryByTestId('checkout-success-status')
@@ -177,7 +209,9 @@ describe('CheckoutSuccessPage — plan headline resolution', () => {
     render(<CheckoutSuccessPage />);
     await waitFor(() => {
       expect(
-        screen.getByRole('heading', { name: /checkout not confirmed/i })
+        screen.getByRole('heading', {
+          name: "We couldn't check your payment yet",
+        })
       ).toBeInTheDocument();
     });
     expect(
@@ -193,7 +227,9 @@ describe('CheckoutSuccessPage — plan headline resolution', () => {
     mockBilling(null);
     render(<CheckoutSuccessPage />);
     expect(
-      screen.getByRole('heading', { name: /checkout not confirmed/i })
+      screen.getByRole('heading', {
+        name: "We couldn't check your payment yet",
+      })
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('heading', { name: /welcome to your new plan/i })
@@ -213,7 +249,9 @@ describe('CheckoutSuccessPage — plan headline resolution', () => {
       screen.queryByRole('heading', { name: /welcome to your new plan/i })
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: /checkout not confirmed/i })
+      screen.getByRole('heading', {
+        name: "We couldn't check your payment yet",
+      })
     ).toBeInTheDocument();
   });
 
@@ -226,7 +264,7 @@ describe('CheckoutSuccessPage — plan headline resolution', () => {
       await screen.findByRole('heading', { name: /you're on max/i })
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole('heading', { name: /you're on artist presence/i })
+      screen.queryByRole('heading', { name: /you're on jovie pro/i })
     ).not.toBeInTheDocument();
   });
 
@@ -237,7 +275,7 @@ describe('CheckoutSuccessPage — plan headline resolution', () => {
     render(<CheckoutSuccessPage />);
     expect(
       await screen.findByRole('heading', {
-        name: /you're on artist presence/i,
+        name: /you're on jovie pro/i,
       })
     ).toBeInTheDocument();
     expect(
@@ -252,7 +290,7 @@ describe('CheckoutSuccessPage — plan headline resolution', () => {
     render(<CheckoutSuccessPage />);
     expect(
       await screen.findByRole('heading', {
-        name: /you're on artist presence/i,
+        name: /you're on jovie pro/i,
       })
     ).toBeInTheDocument();
   });
@@ -271,22 +309,11 @@ const PREVIEW = {
 } as const;
 
 describe('CheckoutSuccessPage — what the plan turned on', () => {
-  beforeEach(() => {
-    fetchMock.mockReset();
-    pageMock.mockReset();
-    trackMock.mockReset();
-    useBillingStatusQueryMock.mockReset();
-    searchParamsMock.mockReset();
-    searchParamsMock.mockReturnValue(new URLSearchParams());
-  });
-
-  it('names only what Artist Presence turns on today', async () => {
+  it('names only what Jovie Pro turns on today', async () => {
     showConfirmedPlan('pro');
     mockBilling('pro');
     render(<CheckoutSuccessPage />);
-    expect(
-      await screen.findByText('Countdown pages and full numbers are on.')
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Get your badge next.')).toBeInTheDocument();
     // Delivery is switched off, so a buyer is not told it is on.
     expect(screen.queryByText(/release emails/i)).not.toBeInTheDocument();
     // Internal-only monitoring is never promised to a paying customer.
@@ -294,7 +321,7 @@ describe('CheckoutSuccessPage — what the plan turned on', () => {
     expect(screen.queryByText(/agentic fixes/i)).not.toBeInTheDocument();
   });
 
-  it('says the plan is active for a plan other than Artist Presence', async () => {
+  it('says the plan is active for a plan other than Jovie Pro', async () => {
     showConfirmedPlan('max');
     mockBilling('max');
     render(<CheckoutSuccessPage />);
@@ -326,52 +353,6 @@ describe('CheckoutSuccessPage — next step and verification', () => {
     useBillingStatusQueryMock.mockReset();
     searchParamsMock.mockReset();
     searchParamsMock.mockReturnValue(new URLSearchParams());
-  });
-
-  it('opens the countdown page when a release is coming, with the page second', async () => {
-    showConfirmedPlan('pro');
-    mockBilling('pro');
-    render(
-      <CheckoutSuccessPage
-        preview={PREVIEW}
-        nextStep={{
-          kind: 'countdown',
-          label: 'Open Countdown Page',
-          href: '/artist/next-single',
-          pageHref: '/artist',
-        }}
-      />
-    );
-    expect(
-      await screen.findByRole('link', { name: 'Open Countdown Page' })
-    ).toHaveAttribute('href', '/artist/next-single');
-    expect(screen.getByRole('link', { name: 'Open Page' })).toHaveAttribute(
-      'href',
-      '/artist'
-    );
-  });
-
-  it('opens the page when no release is coming', async () => {
-    showConfirmedPlan('pro');
-    mockBilling('pro');
-    render(
-      <CheckoutSuccessPage
-        preview={PREVIEW}
-        nextStep={{
-          kind: 'page',
-          label: 'Open Page',
-          href: '/artist',
-          pageHref: '/artist',
-        }}
-      />
-    );
-    expect(
-      await screen.findByRole('link', { name: 'Open Page' })
-    ).toHaveAttribute('href', '/artist');
-    expect(screen.getByRole('link', { name: 'Open Jovie' })).toHaveAttribute(
-      'href',
-      '/app'
-    );
   });
 
   it('opens the app, not the page, while the page waits for proof', async () => {
@@ -422,9 +403,20 @@ describe('CheckoutSuccessPage — next step and verification', () => {
     showConfirmedPlan('pro');
     mockBilling('pro', { isPro: true });
     render(<CheckoutSuccessPage />);
+    const button = await screen.findByRole('button', {
+      name: /request badge/i,
+    });
+    fetchMock.mockResolvedValueOnce({ ok: true });
+    await userEvent.click(button);
+    expect(fetchMock).toHaveBeenCalledWith('/api/verification/request', {
+      method: 'POST',
+    });
     expect(
-      await screen.findByRole('button', { name: /request verified badge/i })
-    ).toBeInTheDocument();
+      await screen.findByRole('button', { name: 'Verification Requested' })
+    ).toBeDisabled();
+    expect(trackMock).toHaveBeenCalledWith('verification_request_submitted', {
+      source: 'billing_success',
+    });
   });
 
   it('hides verification button when isPro is false', async () => {
@@ -433,19 +425,12 @@ describe('CheckoutSuccessPage — next step and verification', () => {
     render(<CheckoutSuccessPage />);
     await screen.findByTestId('checkout-success-paid');
     expect(
-      screen.queryByRole('button', { name: /request verified badge/i })
+      screen.queryByRole('button', { name: /request badge/i })
     ).not.toBeInTheDocument();
   });
 });
 
 describe('CheckoutSuccessClient — accessible in every state', () => {
-  beforeEach(() => {
-    fetchMock.mockReset();
-    useBillingStatusQueryMock.mockReset();
-    searchParamsMock.mockReset();
-    searchParamsMock.mockReturnValue(new URLSearchParams());
-  });
-
   it('is accessible while confirming', async () => {
     setSearchParams('session_id=cs_test');
     fetchMock.mockReturnValue(new Promise(() => undefined));

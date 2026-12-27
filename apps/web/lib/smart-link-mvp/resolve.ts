@@ -4,6 +4,7 @@ import { PROVIDER_CONFIG } from '@/lib/discography/config';
 import type { ProviderKey } from '@/lib/discography/types';
 import {
   resolveSmartLinkCreation,
+  type SmartLinkCreationQuery,
   type SmartLinkCreationResult,
 } from '@/lib/music-resolver/smart-link';
 import type { LinkCandidate } from './contract';
@@ -13,6 +14,7 @@ import type {
   ResolvedRelease,
   ResolveResult,
   SmartLinkResolver,
+  TrackSearchHit,
 } from './types';
 
 function failure(
@@ -88,32 +90,49 @@ function mapResolved(
  * Does not invent create semantics; only adapts resolution for createSmartLink.
  */
 export function createSmartLinkResolver(): SmartLinkResolver {
+  // Search and its exact-match follow-up share one budget. Reserve the
+  // rest of the 30s route for identity, quota checks and persistence.
+  const expiresAt = Date.now() + 20_000;
+  async function resolve(
+    query: SmartLinkCreationQuery
+  ): Promise<SmartLinkCreationResult> {
+    const remaining = expiresAt - Date.now();
+    const failure = { status: 'upstream_failure', retryable: true } as const;
+    if (remaining <= 0) return failure;
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const deadline = new Promise<typeof failure>(finish => {
+      timer = setTimeout(() => {
+        finish(failure);
+        controller.abort();
+      }, remaining);
+    });
+    try {
+      return await Promise.race([
+        resolveSmartLinkCreation(query, undefined, controller.signal),
+        deadline,
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   return {
     async resolveTrackUrl(url) {
-      return mapResolved(
-        await resolveSmartLinkCreation({ source: 'track_url', url }),
-        url
-      );
+      return mapResolved(await resolve({ source: 'track_url', url }), url);
     },
     async resolveIsrc(isrc) {
-      return mapResolved(
-        await resolveSmartLinkCreation({ source: 'isrc', isrc })
-      );
+      return mapResolved(await resolve({ source: 'isrc', isrc }));
     },
     async resolveAlbumUrl(url) {
-      return mapResolved(
-        await resolveSmartLinkCreation({ source: 'album_url', url }),
-        url
-      );
+      return mapResolved(await resolve({ source: 'album_url', url }), url);
     },
     async resolveAlbumUpc(upc) {
-      return mapResolved(
-        await resolveSmartLinkCreation({ source: 'album_upc', upc })
-      );
+      return mapResolved(await resolve({ source: 'album_upc', upc }));
     },
     async searchTracks(query) {
       const split = splitArtistTitle(query);
-      const result = await resolveSmartLinkCreation(
+      const result = await resolve(
         split
           ? { source: 'track_query', artist: split.artist, title: split.title }
           : { source: 'track_text', text: query.trim() }
@@ -125,8 +144,9 @@ export function createSmartLinkResolver(): SmartLinkResolver {
       if (result.status === 'choices') {
         return { ok: true, value: candidatesFromChoices(result) };
       }
-      const primary = result.providers[0];
-      if (!primary) return { ok: true, value: [] };
+      const release = releaseFromResolved(result);
+      const primary = release?.providers[0];
+      if (!primary || !release) return { ok: true, value: [] };
       return {
         ok: true,
         value: [
@@ -136,7 +156,8 @@ export function createSmartLinkResolver(): SmartLinkResolver {
             artist: result.artist ?? split?.artist ?? null,
             url: primary.url,
             artworkUrl: null,
-          },
+            release,
+          } satisfies TrackSearchHit,
         ],
       };
     },
@@ -146,7 +167,7 @@ export function createSmartLinkResolver(): SmartLinkResolver {
         : /^https?:\/\//i.test(query.trim())
           ? ({ source: 'artist_url', url: query } as const)
           : ({ source: 'artist', name: query } as const);
-      const result = await resolveSmartLinkCreation(source);
+      const result = await resolve(source);
       if (result.status === 'upstream_failure')
         return failure('UPSTREAM_FAILURE');
       if (result.status === 'unsupported') return failure('UNSUPPORTED_INPUT');
