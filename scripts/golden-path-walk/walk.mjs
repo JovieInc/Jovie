@@ -28,9 +28,6 @@ import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PRIVATE_LAUNCH_FIXTURE } from '../../apps/web/lib/synthetic/private-launch-fixture.ts';
-import { syntheticBrowser } from '../lib/synthetic-browser.cjs';
-import { waitForProductionAuthOtp } from '../lib/synthetic-otp.mjs';
-import { installPassageRoute } from '../synthetic-passage-mint.mjs';
 import {
   customerFailure,
   customerPicture,
@@ -77,6 +74,9 @@ if (typeof flow !== 'function') {
   process.stderr.write('Walk refused: flow could not be loaded.\n');
   process.exit(1);
 }
+const { waitForProductionAuthOtp } = await import('../lib/synthetic-otp.mjs');
+const { installPassageRoute } = await import('../synthetic-passage-mint.mjs');
+const { syntheticBrowser } = await import('../lib/synthetic-browser.cjs');
 const WEB = process.env.WEB_ROOT ?? resolve(HERE, '../../apps/web');
 const require = createRequire(process.env.PW_BASE ?? join(WEB, 'package.json'));
 const { chromium } = require('playwright');

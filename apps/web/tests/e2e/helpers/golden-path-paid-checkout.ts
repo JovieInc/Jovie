@@ -117,7 +117,11 @@ export async function completeCertifiedPaidJourney(
       'cone-checkout-launches-owned-context',
       async () => {
         const session = await prepared.create('paid');
-        await page.goto(session.url);
+        await page.waitForURL(
+          url =>
+            url.origin === 'https://checkout.stripe.com' &&
+            url.pathname === new URL(session.url).pathname
+        );
         return session;
       }
     );
@@ -197,9 +201,10 @@ export async function completeCertifiedPaidJourney(
       }),
     });
     await step('checkout', 'cone-checkout-success-truthful', async () => {
-      await page.goto(
-        `${origin}/billing/success?session_id=${checkout.sessionId}`
-      );
+      const returned = new URL(page.url());
+      expect(returned.origin).toBe(origin);
+      expect(returned.pathname).toBe('/billing/success');
+      expect(returned.searchParams.get('session_id')).toBe(checkout.sessionId);
       await expect(page.getByTestId('checkout-success-status')).toBeVisible({
         timeout: 30_000,
       });
