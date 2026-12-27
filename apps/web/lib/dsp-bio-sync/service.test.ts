@@ -181,6 +181,16 @@ describe('consented DSP bio submissions', () => {
     }
   );
 
+  it('corrects a dash in the bio and shows that version for approval', async () => {
+    const response = await syncBioToDsps({
+      ...req,
+      bioText: 'Producer from LA — loud drums.',
+    });
+    expect(response.results[0].proposal?.desired).toMatchObject({
+      bio: 'Producer from LA, loud drums.',
+    });
+  });
+
   it('does not prepare or send unsupported API methods', async () => {
     const response = await syncBioToDsps({
       ...req,

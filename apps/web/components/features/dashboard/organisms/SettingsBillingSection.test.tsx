@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_ROUTES } from '@/constants/routes';
+import { upgradeOfferHref } from '@/lib/billing/upgrade-offer-href';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { SettingsBillingSection } from './SettingsBillingSection';
 
@@ -143,7 +144,7 @@ describe('SettingsBillingSection certificate', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('sends a customer without Stripe to the plans page', async () => {
+  it('sends a free artist to the upgrade offer', async () => {
     const user = userEvent.setup();
     state.data = {
       ...pro,
@@ -155,10 +156,34 @@ describe('SettingsBillingSection certificate', () => {
     const { container } = render(<SettingsBillingSection />);
 
     expect(screen.getByText('Free plan')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /Compare plans/ }));
-    expect(pushMock).toHaveBeenCalledWith(APP_ROUTES.BILLING);
+    await user.click(screen.getByRole('button', { name: /Get Pro/ }));
+    expect(pushMock).toHaveBeenCalledWith(
+      upgradeOfferHref(APP_ROUTES.SETTINGS_BILLING)
+    );
     expect(mutateMock).not.toHaveBeenCalled();
     await expectNoA11yViolations(container);
+  });
+
+  it('lets a trial artist buy after opening checkout once', async () => {
+    const user = userEvent.setup();
+    state.data = {
+      ...pro,
+      isPro: false,
+      plan: 'free',
+      stripeSubscriptionId: null,
+      trialEndsAt: '2999-01-01T00:00:00Z',
+    };
+    render(<SettingsBillingSection />);
+
+    expect(
+      screen.queryByRole('button', { name: /Manage in Stripe/ })
+    ).toBeNull();
+    await user.click(screen.getByRole('button', { name: /Get Pro/ }));
+    expect(pushMock).toHaveBeenCalledWith(
+      upgradeOfferHref(APP_ROUTES.SETTINGS_BILLING)
+    );
+    await user.click(screen.getByRole('button', { name: /Open/ }));
+    expect(mutateMock).toHaveBeenCalledOnce();
   });
 
   it('retries the status query when billing is unavailable', async () => {
@@ -181,7 +206,7 @@ describe('SettingsBillingSection certificate', () => {
     const { container } = render(<SettingsBillingSection />);
 
     expect(screen.getByText('Loading billing')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /Compare plans/ }));
+    await user.click(screen.getByRole('button', { name: /Get Pro/ }));
     expect(refetchMock).not.toHaveBeenCalled();
     expect(pushMock).not.toHaveBeenCalled();
     await expectNoA11yViolations(container);

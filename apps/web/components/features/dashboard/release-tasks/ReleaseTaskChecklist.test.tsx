@@ -101,7 +101,7 @@ describe('ReleaseTaskChecklist', () => {
       wrap(<ReleaseTaskChecklist releaseId='release-1' variant='full' />)
     );
 
-    expect(container.querySelectorAll('.animate-pulse')).toHaveLength(6);
+    expect(container.querySelectorAll('.skeleton')).toHaveLength(6);
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     await expectNoA11yViolations(container);
   });

@@ -1,5 +1,6 @@
 'use client';
 
+import { Skeleton } from '@jovie/ui';
 import { ArrowDown, Copy, Sparkles } from 'lucide-react';
 import Image from 'next/image';
 import { ThreadCardIconBtn } from './ThreadCardIconBtn';
@@ -33,10 +34,6 @@ export type ThreadImageCardProps =
  * prompt while generating; aspect-correct preview + tap-to-lightbox once
  * ready. Toolbar surfaces download / copy / regenerate only when the
  * matching callback is provided so the UI never advertises a no-op.
- *
- * The shimmer animation references the global `shimmer` keyframe defined
- * in `app/globals.css` so multiple generating cards share a single
- * keyframe definition rather than each injecting their own `<style>`.
  */
 export function ThreadImageCard(props: ThreadImageCardProps) {
   const { prompt, status } = props;
@@ -45,7 +42,10 @@ export function ThreadImageCard(props: ThreadImageCardProps) {
       <div className='system-b-thread-media-preview system-b-thread-image-preview'>
         {status === 'generating' ? (
           <div className='system-b-thread-media-generating'>
-            <div aria-hidden='true' className='system-b-thread-image-shimmer' />
+            <Skeleton
+              rounded='none'
+              className='pointer-events-none absolute inset-0'
+            />
             <p className='system-b-thread-generating-copy'>
               Generating &ldquo;{prompt}&rdquo;
             </p>

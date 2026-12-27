@@ -93,7 +93,7 @@ describe('GtmFunnel certificate', () => {
   it('renders an axe-clean skeleton', async () => {
     const { container } = render(<GtmFunnelSkeleton />);
 
-    expect(container.querySelectorAll('.animate-pulse')).toHaveLength(9);
+    expect(container.querySelectorAll('.skeleton')).toHaveLength(9);
     await expectNoA11yViolations(container);
   });
 });

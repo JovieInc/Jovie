@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SettingsBillingSection } from '@/components/features/dashboard/organisms/SettingsBillingSection';
 import { APP_ROUTES } from '@/constants/routes';
+import { upgradeOfferHref } from '@/lib/billing/upgrade-offer-href';
 
 const {
   billingQueryState,
@@ -134,7 +135,7 @@ describe('SettingsBillingSection', () => {
     expect(screen.getByText('Billing unavailable')).toBeInTheDocument();
     expect(screen.queryByText('Free plan')).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: /compare plans/i })
+      screen.queryByRole('button', { name: /get pro/i })
     ).not.toBeInTheDocument();
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: /retry billing/i }));
@@ -211,7 +212,7 @@ describe('SettingsBillingSection', () => {
     expect(manage.closest('.px-4')).toBeNull();
   });
 
-  it('opens the billing portal for users who still have a Stripe customer record', () => {
+  it('keeps receipts in the portal and still sells Pro to a Stripe customer with no plan', () => {
     billingQueryState.data = {
       isPro: false,
       plan: null,
@@ -223,13 +224,18 @@ describe('SettingsBillingSection', () => {
 
     render(<SettingsBillingSection />);
 
-    fireEvent.click(screen.getByRole('button', { name: /manage in stripe/i }));
-
+    fireEvent.click(screen.getByRole('button', { name: 'Open' }));
     expect(mutateMock).toHaveBeenCalledTimes(1);
     expect(pushMock).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: /get pro/i }));
+    expect(pushMock).toHaveBeenCalledWith(
+      upgradeOfferHref(APP_ROUTES.SETTINGS_BILLING)
+    );
+    expect(mutateMock).toHaveBeenCalledTimes(1);
   });
 
-  it('routes new free users to the billing dashboard instead of the portal', () => {
+  it('routes new free users to the upgrade offer instead of the portal', () => {
     billingQueryState.data = {
       isPro: false,
       plan: null,
@@ -241,9 +247,11 @@ describe('SettingsBillingSection', () => {
 
     render(<SettingsBillingSection />);
 
-    fireEvent.click(screen.getByRole('button', { name: /compare plans/i }));
+    fireEvent.click(screen.getByRole('button', { name: /get pro/i }));
 
-    expect(pushMock).toHaveBeenCalledWith(APP_ROUTES.BILLING);
+    expect(pushMock).toHaveBeenCalledWith(
+      upgradeOfferHref(APP_ROUTES.SETTINGS_BILLING)
+    );
     expect(mutateMock).not.toHaveBeenCalled();
   });
 

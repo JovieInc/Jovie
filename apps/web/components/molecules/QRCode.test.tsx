@@ -42,7 +42,7 @@ vi.mock('qrcode', () => ({
 const LABEL = 'Scan To Open This Profile On Your Phone';
 
 function skeleton(container: HTMLElement) {
-  return container.querySelector('.animate-pulse');
+  return container.querySelector('.skeleton');
 }
 
 describe('QRCode: certificate states', () => {

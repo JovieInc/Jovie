@@ -440,7 +440,7 @@ function ImageGenerationFixture() {
             {[0, 1, 2].map(index => (
               <div
                 key={index}
-                className='aspect-square animate-pulse rounded-lg bg-surface-2 motion-reduce:animate-none'
+                className='aspect-square skeleton rounded-lg motion-reduce:animate-none'
               />
             ))}
           </div>

@@ -8,6 +8,25 @@ final class PRVisualUITests: XCTestCase {
     continueAfterFailure = false
   }
 
+  func testProfileLargeText() {
+    let app = launch("-ui-testing-ready", extraArguments: [
+      "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+    ])
+    let open = app.buttons["Open Public Profile"]
+    XCTAssertTrue(open.waitForExistence(timeout: 8))
+    // At the largest text the button can sit under the docked bar.
+    if !open.isHittable || open.frame.maxY > app.frame.maxY - 160 { app.swipeUp() }
+    open.tap()
+    let close = app.buttons["public-profile-browser-close"]
+    XCTAssertTrue(close.waitForExistence(timeout: 8), "The page did not open.\n\(app.debugDescription)")
+    XCTAssertTrue(
+      app.staticTexts["public-profile-content-ready"].waitForExistence(timeout: 8),
+      "The page did not finish loading.\n\(app.debugDescription)"
+    )
+    XCTAssertTrue(close.isHittable)
+    capture("pr-visual-profile-large-text", app: app)
+  }
+
   func testLibraryRecordingDay() {
     let app = launch("-ui-testing-library")
     let collections = app.buttons["library-home-collections"]
