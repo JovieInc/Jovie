@@ -43,6 +43,14 @@
   list-style: none;
 }
 
+.share-menu-showcase__menus > ul > li > span {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .share-menu-showcase__menus > ul + ul {
   margin-inline-start: var(--space-6);
 }

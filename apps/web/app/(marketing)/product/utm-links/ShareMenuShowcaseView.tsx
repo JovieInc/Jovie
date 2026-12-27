@@ -137,7 +137,7 @@ export function ShareMenuShowcaseView({
                 data-highlighted={row.highlighted ? '' : undefined}
               >
                 <UseIcon iconId={iconKey(row.icon)} />
-                <span className='min-w-0 flex-1 truncate'>{row.label}</span>
+                <span>{row.label}</span>
                 {row.hasChildren ? (
                   <UseIcon
                     iconId={CHEVRON}
