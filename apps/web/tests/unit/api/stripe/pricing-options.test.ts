@@ -67,7 +67,9 @@ describe('GET /api/stripe/pricing-options', () => {
     expect(data.options[0].priceId).toBe('price_pro_monthly');
     expect(mockAssertPrice).toHaveBeenCalledExactlyOnceWith(
       'price_pro_monthly',
-      expect.any(Function)
+      expect.any(Function),
+      undefined,
+      { prices: { retrieve: mockRetrieve } }
     );
   });
 
@@ -193,7 +195,9 @@ describe('GET /api/stripe/pricing-options', () => {
     expect(response.status).toBe(200);
     expect(mockAssertPrice).toHaveBeenCalledWith(
       'price_live',
-      expect.any(Function)
+      expect.any(Function),
+      undefined,
+      { prices: { retrieve: mockRetrieve } }
     );
     expect(mockRetrieve).toHaveBeenCalledExactlyOnceWith('price_live');
     expect((await response.json()).options).toEqual([
