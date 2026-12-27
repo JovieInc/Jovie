@@ -5,7 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { linearRequest } from './linear-cooldown.mjs';
 import { classifyPrLane, LANE_NAMES } from './pr-lanes.mjs';
 import { scrubPrText } from './pr-prose.mjs';
-import { keepPublicationDraft } from './pr-publication.mjs';
+import { keepPublicationDraft, publishHead } from './pr-publication.mjs';
 import { agentSession } from './pr-wip-gate.mjs';
 
 const prefix = 'Jovie deferred publication v1';
@@ -77,13 +77,34 @@ export async function linear(query, variables) {
   return result.data.data;
 }
 
-async function save(r) {
-  const { issue } = await linear(
-    'query DeferredIssue($id:String!){issue(id:$id){id identifier}}',
-    { id: r.key }
+export async function save(r, request = linear) {
+  const { viewer, issue } = await request(
+    `query DeferredIssue($id:String!,$branch:String!){
+      viewer{id}
+      issue(id:$id){id identifier comments(first:50,filter:{body:{contains:$branch}}){
+        pageInfo{hasNextPage} nodes{id user{id} body}
+      }}
+    }`,
+    { id: r.key, branch: `Branch: \`${r.branch}\`` }
   );
-  if (!issue?.id || issue.identifier !== r.key) return false;
-  const { commentCreate } = await linear(
+  if (
+    !viewer?.id ||
+    !issue?.id ||
+    issue.identifier !== r.key ||
+    issue.comments?.pageInfo?.hasNextPage !== false
+  )
+    return false;
+  for (const row of issue.comments.nodes) {
+    if (row.user?.id !== viewer.id || !row.body.startsWith(prefix)) continue;
+    const prior = parseReceipt(row.body);
+    if (prior.branch !== r.branch || prior.key !== r.key) continue;
+    if (prior.sha === r.sha) {
+      r = { ...r, time: prior.time, tries: prior.tries };
+      if (r.tries >= maxAttempts || Date.now() - r.time > week) return false;
+    }
+    return update(row.id, r, request);
+  }
+  const { commentCreate } = await request(
     'mutation Defer($id:String!,$body:String!){commentCreate(input:{issueId:$id,body:$body}){success}}',
     { id: issue.id, body: receipt(r) }
   );
@@ -104,10 +125,20 @@ export function saveDeferral(
     log('DEFER  not recorded: cannot verify Jovie origin');
     return 75;
   }
+  const sha = a.expectedHead ?? git(['rev-parse', 'HEAD']).stdout.trim();
+  let published;
+  try {
+    published = publishHead(git, { noPush: true, expectedHead: sha });
+  } catch {
+    log(
+      'DEFER  not recorded: the remote branch is missing, unreadable or at a different SHA'
+    );
+    return 75;
+  }
   return deferPublication(
     {
-      branch: git(['branch', '--show-current']).stdout.trim(),
-      sha: a.expectedHead ?? git(['rev-parse', 'HEAD']).stdout.trim(),
+      branch: published.branch,
+      sha,
       key: wip.claim.linearKey,
       subject,
       record,
@@ -119,7 +150,11 @@ export function saveDeferral(
 
 export async function deferPublication(
   { branch, sha, key, subject, record, log },
-  write = save
+  write = save,
+  {
+    env = process.env,
+    run = (cmd, args, options) => spawnSync(cmd, args, options).status,
+  } = {}
 ) {
   const session = agentSession();
   const r = {
@@ -147,10 +182,10 @@ export async function deferPublication(
   let saved = false;
   try {
     if (validIntent(r)) {
-      if (process.env.LINEAR_API_KEY || write !== save) saved = await write(r);
-      else
+      if (env.LINEAR_API_KEY || write !== save) saved = await write(r);
+      else if (env.DOPPLER_TOKEN)
         saved =
-          spawnSync(
+          run(
             'doppler',
             [
               'run',
@@ -163,7 +198,7 @@ export async function deferPublication(
               fileURLToPath(import.meta.url),
             ],
             { input: JSON.stringify(r), timeout: 40000 }
-          ).status === 0;
+          ) === 0;
     }
   } catch {
     saved = false;
@@ -177,41 +212,57 @@ export async function deferPublication(
 }
 
 export async function pending(request = linear) {
-  const { viewer, comments } = await request(
-    `query DeferredBranches($prefix:String!){
+  const rows = [];
+  let actor,
+    after = null;
+  do {
+    const { viewer, comments } = await request(
+      `query DeferredBranches($prefix:String!,$after:String){
     viewer{id}
-    comments(first:50,filter:{body:{startsWith:$prefix},createdAt:{gt:"-P7D"}}){
-      pageInfo{hasNextPage}
-      nodes{id body createdAt user{id} issue{identifier state{type} labels(first:50){pageInfo{hasNextPage} nodes{name}}}}
+    comments(first:25,after:$after,filter:{body:{startsWith:$prefix},updatedAt:{gt:"-P7D"}}){
+      pageInfo{hasNextPage endCursor}
+      nodes{id body createdAt updatedAt user{id} issue{identifier state{type} labels(first:12){pageInfo{hasNextPage} nodes{name}}}}
     }
   }`,
-    { prefix }
-  );
-  if (
-    !viewer?.id ||
-    !Array.isArray(comments?.nodes) ||
-    comments.pageInfo?.hasNextPage !== false
-  )
-    throw new Error('incomplete deferral inventory');
-  return { actor: viewer.id, rows: comments.nodes };
+      { prefix, after }
+    );
+    if (
+      !viewer?.id ||
+      !Array.isArray(comments?.nodes) ||
+      typeof comments.pageInfo?.hasNextPage !== 'boolean' ||
+      (actor && actor !== viewer.id)
+    )
+      throw new Error('incomplete deferral inventory');
+    actor = viewer.id;
+    rows.push(...comments.nodes);
+    if (!comments.pageInfo.hasNextPage) break;
+    if (
+      !comments.pageInfo.endCursor ||
+      comments.pageInfo.endCursor === after ||
+      rows.length >= 500
+    )
+      throw new Error('incomplete deferral inventory');
+    after = comments.pageInfo.endCursor;
+  } while (after);
+  return { actor, rows };
+}
+
+function parseReceipt(body) {
+  const encoded = body.match(/`([\w-]+)`\s*$/)?.[1];
+  const r = JSON.parse(Buffer.from(encoded, 'base64url').toString());
+  if (receipt(r) !== body.trim()) throw new Error('invalid deferral');
+  return r;
 }
 
 export function decode(row, actor, now) {
   if (!actor || row.user?.id !== actor) return 'foreign author';
   try {
-    const encoded = row.body.match(/`([\w-]+)`\s*$/)?.[1];
-    const r = JSON.parse(Buffer.from(encoded, 'base64url').toString());
+    const r = parseReceipt(row.body);
+    if (row.issue?.identifier !== r.key || !row.id) return 'invalid record';
+    const updated = Date.parse(row.updatedAt ?? row.createdAt);
     if (
-      !validIntent(r) ||
-      row.issue?.identifier !== r.key ||
-      !row.id ||
-      receipt(r) !== row.body.trim()
-    )
-      return 'invalid record';
-    const created = Date.parse(row.createdAt);
-    if (
-      !Number.isFinite(created) ||
-      Math.abs(created - r.time) > 3600000 ||
+      !Number.isFinite(updated) ||
+      r.time > updated + 3600000 ||
       now < r.time ||
       now - r.time > week
     )
@@ -234,10 +285,14 @@ export function decode(row, actor, now) {
   }
 }
 
-export async function reserve(id, r) {
-  const { commentUpdate } = await linear(
+export function reserve(id, r) {
+  return update(id, { ...r, tries: r.tries + 1 }, linear);
+}
+
+async function update(id, r, request) {
+  const { commentUpdate } = await request(
     'mutation Attempt($id:String!,$body:String!){commentUpdate(id:$id,input:{body:$body}){success}}',
-    { id, body: receipt({ ...r, tries: r.tries + 1 }) }
+    { id, body: receipt(r) }
   );
   return commentUpdate?.success === true;
 }

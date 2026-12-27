@@ -193,9 +193,8 @@ if (
   try {
     await retryOne(await pending());
   } catch {
-    console.error(
-      '::error::Deferred publication inventory or admission failed; check Linear and GitHub availability.'
+    console.warn(
+      '::warning::Deferred publication inventory or admission failed; check Linear and GitHub availability.'
     );
-    process.exitCode = 1;
   }
 }

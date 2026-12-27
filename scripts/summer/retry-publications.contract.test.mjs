@@ -4,7 +4,10 @@ import test from 'node:test';
 import {
   decode,
   deferPublication,
+  pending,
   receipt,
+  save,
+  saveDeferral,
   validIntent,
 } from '../lib/pr-deferrals.mjs';
 import { branchStatuses, retryArgs, retryOne } from './retry-publications.mjs';
@@ -58,6 +61,105 @@ function harness() {
   };
   return { logs, opened, attempts, deps };
 }
+
+test('only an explicitly provisioned token may invoke Doppler', async () => {
+  for (const provisioned of [false, true]) {
+    const logs = [],
+      calls = [];
+    const run = cmd => {
+      calls.push(cmd);
+      return 0;
+    };
+    const env = provisioned ? { DOPPLER_TOKEN: 'fixture' } : {};
+    const code = await deferPublication(
+      {
+        ...growth,
+        subject: { ...growth, files: ['other/file'] },
+        record: () => {},
+        log: s => logs.push(s),
+      },
+      undefined,
+      { env, run }
+    );
+    assert.equal(code, 75);
+    assert.deepEqual(calls, provisioned ? ['doppler'] : []);
+    assert.match(
+      logs.join(''),
+      provisioned ? /recorded on JOV-17772/ : /not recorded/
+    );
+  }
+});
+
+test('a missing remote head stays exit 75 without recording a local-only branch', async () => {
+  const git = args => ({
+    status: args[0] === 'ls-remote' ? 2 : 0,
+    stdout:
+      {
+        branch: growth.branch,
+        remote: 'https://github.com/JovieInc/Jovie.git',
+        'rev-parse': growth.sha,
+      }[args[0]] ?? '',
+  });
+  const logs = [];
+  const code = await saveDeferral(
+    {
+      a: { base: 'main' },
+      git,
+      subject: growth,
+      wip: { claim: { linearKey: growth.key } },
+      record: () => {},
+      log: s => logs.push(s),
+    },
+    async () => assert.fail()
+  );
+  assert.equal(code, 75);
+  assert.match(logs.join(''), /not recorded: the remote branch/);
+});
+
+test('duplicate deferrals replace the comment and keep the original head attempt count', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now });
+  const prior = row({ ...growth, tries: 2 });
+  const writes = [];
+  const request = async (query, variables) => {
+    if (query.includes('DeferredIssue'))
+      return {
+        viewer: { id: actor },
+        issue: {
+          id: 'issue',
+          identifier: growth.key,
+          comments: { nodes: [prior], pageInfo: { hasNextPage: false } },
+        },
+      };
+    assert.match(query, /commentUpdate/);
+    writes.push(variables);
+    return { commentUpdate: { success: true } };
+  };
+  assert.ok(await save({ ...growth, time: now }, request));
+  assert.equal(writes[0].id, prior.id);
+  assert.equal(writes[0].body, prior.body);
+  const next = { ...growth, sha: 'b'.repeat(40), time: now };
+  assert.ok(await save(next, request));
+  assert.equal(writes[1].body, receipt(next));
+});
+
+test('the 51st record remains eligible behind two pages of finished attempts', async () => {
+  const result = await pending(async (_query, { after }) => {
+    const done = after === 'second';
+    return {
+      viewer: { id: actor },
+      comments: {
+        nodes: done
+          ? [row()]
+          : Array.from({ length: 25 }, () => row({ ...growth, tries: 3 })),
+        pageInfo: { hasNextPage: !done, endCursor: after ? 'second' : 'first' },
+      },
+    };
+  });
+  assert.equal(result.rows.length, 51);
+  const { opened, deps } = harness();
+  await retryOne(result, deps);
+  assert.deepEqual(opened, [growth]);
+});
 
 test('Growth stays deferred at 9/1, then one unarmed draft opens across two merge wakes', async () => {
   const { deps, opened, attempts } = harness();
