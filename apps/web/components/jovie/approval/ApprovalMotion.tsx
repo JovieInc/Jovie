@@ -81,7 +81,7 @@ export function ApprovalMotion({
         <div
           className={`${position} pointer-events-none ${styles.fold}`}
           onAnimationEnd={e => {
-            if (e.target === e.currentTarget && e.elapsedTime !== 0.06)
+            if (e.target === e.currentTarget && e.elapsedTime !== 0.05)
               setChanging(false);
           }}
         >

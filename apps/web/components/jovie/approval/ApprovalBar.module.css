@@ -42,7 +42,7 @@
   padding: 6px 9px;
 }
 .outgoing {
-  animation: fadeOut 100ms both;
+  animation: fadeOut var(--duration-fast) both;
 }
 .fold,
 .slot .expand {
@@ -89,16 +89,16 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .fold {
-    animation: fadeOut 100ms both;
+    animation: fadeOut var(--duration-fast) both;
     visibility: hidden;
   }
   .stage:not([data-decision]) .bar,
   .receipt,
   .slot[data-compact="false"] .composer {
-    animation: fadeIn 150ms 100ms backwards;
+    animation: fadeIn var(--duration-subtle) var(--duration-fast) backwards;
   }
   .stage[data-decision] .bar > * {
-    animation: fadeOut 100ms both;
+    animation: fadeOut var(--duration-fast) both;
     opacity: 1;
   }
   .clock {
@@ -107,72 +107,75 @@
     rotate: none;
   }
   .stage[data-reverse="true"] .receipt {
-    animation: fadeOut 100ms both;
+    animation: fadeOut var(--duration-fast) both;
   }
   .slot[data-compact="true"] .composer {
-    transition: opacity 100ms;
+    transition: opacity var(--duration-fast);
   }
   .slot[data-compact="true"] .fold {
     visibility: visible;
-    animation: fadeIn 150ms 100ms backwards;
+    animation: fadeIn var(--duration-subtle) var(--duration-fast) backwards;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
   .outgoing,
   .stage[data-decision] .bar > * {
-    animation: leave 110ms var(--standard) both;
+    animation: leave var(--duration-fast) var(--standard) both;
   }
   .fold {
     animation:
-      turn 450ms var(--enter) both,
-      fadeIn 60ms 50ms backwards,
-      fadeOut 90ms 380ms forwards;
+      turn var(--duration-cinematic) var(--enter) both,
+      fadeIn var(--duration-instant) var(--duration-instant) backwards,
+      fadeOut var(--duration-fast) var(--duration-slow) forwards;
     opacity: 1;
   }
   .slot[data-compact="true"] .fold {
-    animation: mark 240ms var(--enter) both;
+    animation: mark var(--duration-slow) var(--enter) both;
   }
   .slot[data-compact="true"] .composer {
-    animation: compact 250ms var(--standard) both;
+    animation: compact var(--duration-slow) var(--standard) both;
   }
   .composer [data-testid="chat-input-inline-field"] {
     transition:
-      transform 150ms var(--standard),
-      opacity 150ms;
+      transform var(--duration-subtle) var(--standard),
+      opacity var(--duration-subtle);
   }
   .slot[data-compact="true"] [data-testid="chat-input-inline-field"] {
     transform: translateX(-14px);
     opacity: 0;
   }
   .slot[data-compact="true"] .composer button {
-    animation: fadeOut 110ms both;
+    animation: fadeOut var(--duration-fast) both;
   }
   .slot[data-changing="true"] .composer {
-    animation: compact 250ms var(--enter) reverse both;
+    animation: compact var(--duration-slow) var(--enter) reverse both;
   }
   .ask svg {
-    animation: mark 200ms var(--enter) 370ms backwards;
+    animation: mark var(--duration-slow) var(--enter) var(--duration-cinematic)
+      backwards;
   }
   .bar .copy {
-    animation: next 260ms var(--enter) both;
+    animation: next var(--duration-slow) var(--enter) both;
   }
   .slot[data-changing="true"] .copy {
-    animation: arrive 220ms var(--enter) 130ms backwards;
+    animation: arrive var(--duration-slow) var(--enter) var(--duration-fast)
+      backwards;
   }
   .receipt .copy {
-    animation: arrive 220ms var(--enter) 400ms backwards;
+    animation: arrive var(--duration-slow) var(--enter)
+      var(--duration-cinematic) backwards;
   }
   .yes {
-    animation: pill 300ms var(--enter) backwards;
+    animation: pill var(--duration-slow) var(--enter) backwards;
   }
   .yes span {
-    animation: fadeIn 120ms 170ms backwards;
+    animation: fadeIn var(--duration-fast) var(--duration-subtle) backwards;
   }
   .receipt button {
-    animation: fadeIn 150ms 420ms backwards;
+    animation: fadeIn var(--duration-subtle) var(--duration-cinematic) backwards;
   }
   .no {
-    animation: fadeIn 150ms 200ms backwards;
+    animation: fadeIn var(--duration-subtle) var(--duration-subtle) backwards;
   }
   .stage[data-decision="approve"] .yes,
   .stage[data-decision="reject"] .no {
@@ -180,40 +183,41 @@
     background: white;
     color: transparent;
     animation:
-      pill 200ms var(--standard) reverse both,
-      travel 280ms var(--enter) 200ms forwards,
-      fadeOut 70ms 410ms forwards;
+      pill var(--duration-subtle) var(--standard) reverse both,
+      travel var(--duration-slow) var(--enter) var(--duration-subtle) forwards,
+      fadeOut var(--duration-instant) var(--duration-slower) forwards;
   }
   .stage[data-decision="reject"] .no {
     background: #393a3d;
     --offset: 88px;
-    animation-duration: 160ms, 300ms, 70ms;
-    animation-delay: 0ms, 160ms, 390ms;
+    animation-duration:
+      var(--duration-subtle), var(--duration-slow), var(--duration-instant);
+    animation-delay: 0ms, var(--duration-subtle), var(--duration-slower);
   }
   .stage[data-decision] .bar button span {
-    animation: fadeOut 100ms both;
+    animation: fadeOut var(--duration-fast) both;
   }
   .receipt svg {
-    animation: fadeIn 90ms 420ms backwards;
+    animation: fadeIn var(--duration-fast) var(--duration-cinematic) backwards;
   }
   .clock {
     animation: empty linear forwards;
   }
   .tick {
-    animation: draw 180ms 460ms backwards;
+    animation: draw var(--duration-subtle) var(--duration-cinematic) backwards;
   }
   .stage[data-reverse="true"] .clock {
-    animation: refill 300ms var(--standard) both;
+    animation: refill var(--duration-slow) var(--standard) both;
   }
   .stage[data-reverse="true"] .receipt :is(div, button) {
-    animation: leave 110ms both;
+    animation: leave var(--duration-fast) both;
   }
   .stage[data-reverse="true"] .bar button:is(.yes, .no, .ask) {
     animation: none;
     opacity: 0;
   }
   .stage[data-reverse="true"] .bar .copy {
-    animation: arrive 220ms 100ms backwards;
+    animation: arrive var(--duration-slow) var(--duration-fast) backwards;
     opacity: 1;
   }
 }
