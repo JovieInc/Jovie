@@ -6,16 +6,16 @@ export async function recordCheckout(
   offer: PriceMapping | null
 ) {
   const active = activation();
-  if (
-    (active.checkout === undefined &&
-      active['founder-checkout'] === undefined) ||
-    !offer?.amount
-  )
-    return;
+  const at = created * 1000;
+  const since = Math.min(
+    active.checkout ?? Infinity,
+    active['founder-checkout'] ?? Infinity
+  );
+  if (!offer?.amount || !(at >= since)) return;
   const { isSelfServiceOffer } = await import('@/lib/billing/offer-truth');
   if (!isSelfServiceOffer(offer.plan, offer.interval)) return;
   const { checkoutOpened } = await import('./server');
-  await checkoutOpened(userId, created * 1000, offer);
+  await checkoutOpened(userId, at, offer);
 }
 export async function runLifecycle() {
   if (!Object.keys(activation()).length) return { held: true };

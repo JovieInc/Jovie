@@ -11,20 +11,14 @@ import {
   checkoutPrefix,
   loadFacts,
 } from './facts.server';
-import { choose, type Facts, type History } from './rules';
-import { deliver } from './runner';
+import { choose, type History } from './rules';
+import { type Dependencies, deliver } from './runner';
 
 export async function checkoutOpened(
   userId: string,
   at: number,
   offer?: { amount: number; currency: string; interval: string } | null
 ) {
-  const active = activation();
-  const since = Math.min(
-    active.checkout ?? Infinity,
-    active['founder-checkout'] ?? Infinity
-  );
-  if (!(at >= since)) return;
   const price =
     offer?.interval === 'month'
       ? new Intl.NumberFormat('en-US', {
@@ -34,10 +28,6 @@ export async function checkoutOpened(
         }).format(offer.amount / 100)
       : undefined;
   await operatingRows.setIfAbsent(checkoutPrefix + userId, { at, price });
-}
-
-async function mark(f: Facts, now: Date) {
-  return markFounderWelcomeSent(f.entryId ?? { userId: f.userId }, now);
 }
 
 export async function processOwner(
@@ -64,30 +54,20 @@ export async function processOwner(
     previous ?? {},
     'profileId' in target
   );
+  const deps: Dependencies = {
+    store,
+    load,
+    now: () => new Date(),
+    send: sendStreamEmail,
+    unsubscribe: buildUnsubscribeUrl,
+    mark: (f, now) =>
+      markFounderWelcomeSent(f.entryId ?? { userId: f.userId }, now),
+    founder: async () =>
+      (await import('@/lib/founder-welcome/server')).founderNoteDeps(),
+  };
   let sent = 0;
   for (const id of ids) {
-    if (
-      await deliver(
-        {
-          store,
-          load,
-          now: () => new Date(),
-          send: sendStreamEmail,
-          unsubscribe: buildUnsubscribeUrl,
-          mark,
-          founder: async () => {
-            const { founderNoteDeps } = await import(
-              '@/lib/founder-welcome/server'
-            );
-            return founderNoteDeps();
-          },
-        },
-        active,
-        initial,
-        id
-      )
-    )
-      sent++;
+    if (await deliver(deps, active, initial, id)) sent++;
   }
   return sent;
 }
