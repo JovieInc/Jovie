@@ -50,7 +50,6 @@ import styles from './offer.module.css';
 
 interface OnboardingCheckoutClientProps {
   readonly initialNow?: number;
-  readonly emailCount?: number | null;
   readonly canRequestBadge?: boolean;
   readonly plan: PlanIntentTier;
   readonly profileId: string | null;
@@ -128,14 +127,12 @@ export function OnboardingCheckoutClient({
   proofPending = false,
   alreadyOnPlan = false,
   initialNow,
-  emailCount = null,
   canRequestBadge = false,
   preview = null,
 }: OnboardingCheckoutClientProps) {
   const [now, setNow] = useState(() => initialNow ?? Date.now());
   const upcoming = findUpcomingRelease(preview?.releases ?? [], now);
   const offer = paywallFor({
-    emailCount,
     canRequestBadge,
     releaseInWindow: hasFirstWeekOrUpcoming(preview?.releases ?? [], now),
   });

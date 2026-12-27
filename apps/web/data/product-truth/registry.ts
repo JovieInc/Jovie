@@ -413,10 +413,6 @@ export const PRODUCT_CAPABILITIES = {
     evidence: { captureScenarios: [], routes: [] },
   },
   'fan-crm': {
-    marketing: {
-      ...checkoutMarketing('Export eligible subscriber emails'),
-      proofAuthorized: true,
-    },
     maturity: 'limited_testing',
     publication: 'public',
     access: 'enrolled',

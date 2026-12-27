@@ -10,7 +10,7 @@ Two of the thirteen, `not-saved` and `section-failed`, belong to the shared righ
 
 - Branch `claude/project-thread-8q1put` holds `components/molecules/StateNotice.tsx` with its story, test and certificate, and `docs/design-system/states.json`. Start from that branch, or stack on its pull request. If it has merged, start from `main`. Use the component; don't write a second one. If a real screen needs a small change to it, make it there and say so.
 - White button only when the person is what it waits on. Every other action is a quiet word. No box, no icon chip, no badge, no color. Sentence case for text, Title Case for buttons. Curly apostrophes.
-- The bar takes the place of the Ask Jovie bar when the state stops the person from asking, and sits where the bar sits on other pages. One bar at a time, in this order: approval waiting, card failed, offline, out of messages, update ready.
+- The bar takes the place of the Ask Jovie bar when the state stops the person from asking, and sits where the bar sits on other pages. It never floats over a page: a page with its own Ask Jovie box shows it there (`useAskBoxCardFailure`), and every other page gets it docked in the frame (`CardFailureDock`). One bar at a time, in this order: approval waiting, card failed, offline, out of messages, update ready.
 - Every number and limit comes from the code that enforces it. Never copy one from a picture.
 - No new email, notification, feature flag, dependency or price. Change no checkout page, no Stripe webhook, no import or upload logic, unless a line below says so.
 - Works at 320, 390, 768, 1440 and 2560 wide, in light and dark, by keyboard and screen reader, with reduced motion. Nothing jumps when a state appears or goes.

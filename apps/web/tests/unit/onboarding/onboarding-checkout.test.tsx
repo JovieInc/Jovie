@@ -169,7 +169,7 @@ describe('OnboardingCheckoutClient', () => {
     expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled();
   });
 
-  it('leads with the plan, the price, four lines and one button', () => {
+  it('leads with the plan, the price, what only Pro adds and one button', () => {
     render(<OnboardingCheckoutClient {...defaultProps} />);
     expect(
       screen.getByRole('heading', { level: 2, name: 'Jovie Pro' })
@@ -177,7 +177,8 @@ describe('OnboardingCheckoutClient', () => {
     expect(screen.getByText('$12')).toBeInTheDocument();
     expect(screen.getByText('a month')).toBeInTheDocument();
     const lines = screen.getByTestId('onboarding-checkout-offer-lines');
-    expect(lines.querySelectorAll('li')).toHaveLength(4);
+    expect(lines.querySelectorAll('li')).toHaveLength(3);
+    expect(lines).not.toHaveTextContent(/emails?/i);
     expect(lines).toHaveTextContent('Which music app people tap');
     expect(lines).toHaveTextContent('A verified badge');
     expect(

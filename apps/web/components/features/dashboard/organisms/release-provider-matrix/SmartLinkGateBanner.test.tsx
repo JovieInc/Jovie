@@ -50,7 +50,10 @@ describe('SmartLinkGateBanner certificate', () => {
     expect(screen.getByText('Which music app people tap')).toBeVisible();
     expect(screen.getByText('First week of each release')).toBeVisible();
     // Free release pages already open early with their countdown.
-    expect(container).not.toHaveTextContent(/countdown|before release/i);
+    // Every plan downloads its emails too, so neither is offered as Pro.
+    expect(container).not.toHaveTextContent(
+      /countdown|before release|email|download/i
+    );
     await expectNoA11yViolations(container);
     await user.click(screen.getByRole('button', { name: 'Get Pro' }));
     expect(checkout.push).toHaveBeenCalledWith(

@@ -264,7 +264,6 @@ describe('onboarding upgrade offer', () => {
       free.aiWeeklyMessageLimit!
     );
     const { lines } = paywallFor({
-      emailCount: null,
       releaseInWindow: true,
       canRequestBadge: true,
     });

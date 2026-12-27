@@ -53,11 +53,11 @@ import { queryKeys, useChatConversationQuery } from '@/lib/queries';
 import { subscribeCacheFence } from '@/lib/queries/cache-isolation';
 import { captureException } from '@/lib/sentry/client-lite';
 import { logger } from '@/lib/utils/logger';
-import { hydratePersistedMessageParts } from '../message-parts';
+import { rememberFilms } from '../chat-films';
+import { hydrateTimelineMessage } from '../message-parts';
 import {
   type ChatTimelineEvent,
   type ChatTimelineMessage,
-  type ChatTimelineServerMessage,
   type ChatTimelineState,
   createInitialChatTimelineState,
   reduceChatTimeline,
@@ -626,26 +626,7 @@ export function useJovieChatController({
     if (!existingConversation?.messages) return undefined;
     if ((existingConversation.chatMode === 'ov') !== (chatMode === 'ov'))
       return undefined;
-    return existingConversation.messages.map(
-      (msg: {
-        id: string;
-        role: string;
-        content: string;
-        toolCalls?: unknown;
-        createdAt: string;
-        clientMessageId?: string | null;
-        turnId?: string | null;
-        requestId?: string | null;
-      }): ChatTimelineServerMessage => ({
-        id: msg.id,
-        role: msg.role as 'user' | 'assistant',
-        parts: hydratePersistedMessageParts(msg.content, msg.toolCalls),
-        createdAt: new Date(msg.createdAt),
-        clientMessageId: msg.clientMessageId ?? null,
-        turnId: msg.turnId ?? null,
-        requestId: msg.requestId ?? null,
-      })
-    );
+    return existingConversation.messages.map(hydrateTimelineMessage);
   }, [existingConversation, chatMode]);
 
   const handleChatFailure = useCallback(
@@ -1487,6 +1468,7 @@ export function useJovieChatController({
       });
 
       try {
+        rememberFilms(sendOptions.body.clientMessageId, files);
         const result = sendMessage(payload, sendOptions);
         if (!options?.preserveComposerDraft) {
           clearComposerDraft(activeConversationId);

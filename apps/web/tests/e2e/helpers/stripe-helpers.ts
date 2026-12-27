@@ -5,7 +5,7 @@
 import type { APIResponse, Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 import Stripe from 'stripe';
-import { PROOF_PENDING_TERMS } from '@/lib/claim/proof-terms';
+import { paywall } from '@/lib/billing/offer/paywall';
 import {
   assertArtistVisibilityStripeTestPrice,
   assertStripeTestAccount,
@@ -473,5 +473,5 @@ export async function showPendingArtistTerms(page: Page) {
   await page.goto('/onboarding/checkout?plan=pro&source=intent');
   const terms = page.getByTestId('checkout-go-live-terms');
   await expect(terms).toBeVisible();
-  await expect(terms).toContainText(PROOF_PENDING_TERMS);
+  await expect(terms).toContainText(paywall.privateTerms);
 }
