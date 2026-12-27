@@ -52,7 +52,7 @@ Great news! Your payment of ${amount} for ${planName} was successful.
 Your ${planName} access has been fully restored. All your ${planName} features are available again:
 
 ✓ Advanced analytics enabled
-✓ Contact export available
+✓ Release results available
 
 Continue to your dashboard: ${dashboardUrl}
 
@@ -82,7 +82,7 @@ export function getPaymentRecoveredHtml(
         `Great news! Your payment of <strong>${amount}</strong> for <strong>${escapeHtml(planName)}</strong> was successful.`
       ),
       emailParagraph('<strong>Your Pro access is fully restored:</strong>'),
-      emailList(['Advanced analytics enabled', 'Contact export available']),
+      emailList(['Advanced analytics enabled', 'Release results available']),
       emailButton(dashboardUrl, 'Go to Dashboard'),
       emailParagraph(`Thanks for being a ${APP_NAME} Pro member!`, {
         tone: 'secondary',

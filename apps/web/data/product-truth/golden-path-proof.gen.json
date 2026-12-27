@@ -144,17 +144,6 @@
       "detail": "computed slot assembled-profile: Jovie built a profile from the visitor’s own data."
     },
     {
-      "id": "upgrade.checkout.emails",
-      "step": "upgrade",
-      "route": "/onboarding/checkout",
-      "source": "apps/web/lib/billing/offer/paywall.ts",
-      "copy": "Your fans' emails, to keep",
-      "nature": "capability",
-      "evidenceClass": null,
-      "status": "admissible",
-      "detail": "certified: fan-crm"
-    },
-    {
       "id": "upgrade.checkout.taps",
       "step": "upgrade",
       "route": "/onboarding/checkout",
@@ -217,7 +206,7 @@
     "none": 0
   },
   "statusCounts": {
-    "admissible": 18,
+    "admissible": 17,
     "proof-gap": 0,
     "uncertified-capability": 0,
     "invented-number": 0,

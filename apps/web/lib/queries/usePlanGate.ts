@@ -62,7 +62,7 @@ export interface PlanGateEntitlements {
   canFilterSelfFromAnalytics: boolean;
   /** Pro: can access advanced analytics */
   canAccessAdvancedAnalytics: boolean;
-  /** Pro: can export contacts */
+  /** Every plan: can export contacts */
   canExportContacts: boolean;
   /** Pro: can be verified */
   canBeVerified: boolean;

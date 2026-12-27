@@ -1,7 +1,5 @@
 import 'server-only';
 import { and, eq, gt, inArray, isNull, or } from 'drizzle-orm';
-import { getExactProfileAccess } from '@/lib/auth/profile-access';
-import { withDbSessionTx } from '@/lib/auth/session';
 import type { DbOrTransaction } from '@/lib/db';
 import { listEmailSubscriberExportCandidates } from '@/lib/db/queries/analytics';
 import {
@@ -68,21 +66,4 @@ export async function readSubscriberExportRows(
     now,
     selectedIds ? new Set(selectedIds) : undefined
   );
-}
-
-/** Only a count leaves the transaction, never contact details. */
-export async function getExportableEmailCount(
-  userId: string,
-  profileId: string
-) {
-  return withDbSessionTx(
-    async (tx, principal) => {
-      if (principal !== userId) return null;
-      const access = await getExactProfileAccess(tx, principal, profileId);
-      if (!access.ok || access.ownerUserId !== principal) return null;
-      const rows = await readSubscriberExportRows(tx, profileId, new Date());
-      return rows?.length ?? null;
-    },
-    { clerkUserId: userId }
-  ).catch(() => null);
 }
