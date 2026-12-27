@@ -201,3 +201,7 @@ Synthetic examples of the wording:
 | First, confirmation pending | [Light](../screenshots/paid-receipt/pending-390-light.png) · [Dark](../screenshots/paid-receipt/pending-390-dark.png) | [Light](../screenshots/paid-receipt/pending-640-light.png) · [Dark](../screenshots/paid-receipt/pending-640-dark.png) |
 | First, confirmed | [Light](../screenshots/paid-receipt/confirmed-390-light.png) · [Dark](../screenshots/paid-receipt/confirmed-390-dark.png) | [Light](../screenshots/paid-receipt/confirmed-640-light.png) · [Dark](../screenshots/paid-receipt/confirmed-640-dark.png) |
 | Renewal | [Light](../screenshots/paid-receipt/renewal-390-light.png) · [Dark](../screenshots/paid-receipt/renewal-390-dark.png) | [Light](../screenshots/paid-receipt/renewal-640-light.png) · [Dark](../screenshots/paid-receipt/renewal-640-dark.png) |
+
+`founder-alert` is internal mail to the founder's own account only, sent when both
+the text (Summer) and the phone alert fail for one event (JOV-18324). The alert id
+is the idempotency key, so one event is at most one email.

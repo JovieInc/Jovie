@@ -17,6 +17,9 @@ const h = vi.hoisted(() => ({
   fetch: vi.fn(),
   push: vi.fn(),
   critical: vi.fn(),
+  warning: vi.fn(),
+  email: vi.fn(),
+  address: vi.fn(),
   lookup: vi.fn(),
   candidates: vi.fn(),
   records: new Map<string, unknown>(),
@@ -24,7 +27,11 @@ const h = vi.hoisted(() => ({
 vi.mock('../customer-voice/after-response', () => ({
   runAfterResponse: (task: () => Promise<unknown>) => h.tasks.push(task),
 }));
-vi.mock('../error-tracking', () => ({ captureCriticalError: h.critical }));
+vi.mock('../error-tracking', () => ({
+  captureCriticalError: h.critical,
+  captureWarning: h.warning,
+}));
+vi.mock('../email/gateway', () => ({ sendStreamEmail: h.email }));
 vi.mock('../actions/fleet/summer-transport', () => ({
   postCustomerEventToSummer: (path: string, body: string, headers: object) =>
     h.fetch(path, { method: 'POST', body, headers }),
@@ -35,6 +42,7 @@ vi.mock('../env-server', () => ({
 }));
 vi.mock('./data', () => ({
   accountFor: h.lookup,
+  founderEmail: h.address,
   stuckCandidates: h.candidates,
   pending: async () =>
     [...h.records.values()].filter(
@@ -78,6 +86,8 @@ beforeEach(async () => {
     Response.json({ ok: true, result: { status: 'texted' } }, { status: 202 })
   );
   h.push.mockResolvedValue({ status: 'sent' });
+  h.address.mockResolvedValue('operator@fixture.dev');
+  h.email.mockResolvedValue({ status: 'sent' });
   await founderAlertsJob();
   await flush();
   expect(bodies().map(b => b.kind)).toEqual(['test']);
@@ -179,10 +189,28 @@ it.each([1, 7])('releases %i held events once at eight', async count => {
   ]);
   if (count > 1) expect(bodies()[0].lines[5]).toContain('2');
 });
-it('falls back only after two rejected responses', async () => {
+const refuse = () =>
   h.fetch.mockImplementation(async () =>
-    Response.json({ ok: true, result: { status: 'texted' } })
+    Response.json({ ok: false }, { status: 502 })
   );
+it('uses the phone alert at once when the text is refused, and no email', async () => {
+  refuse();
+  raiseFounderAlert(input);
+  await flush();
+  expect(h.push).toHaveBeenCalledTimes(1);
+  expect(h.push.mock.calls[0][1]).toEqual({ userId: 'operator' });
+  expect(h.warning.mock.calls[0][2]).toEqual({
+    kind: input.kind,
+    by: 'push',
+    why: 'text: refused 502',
+  });
+  await tick();
+  expect(h.fetch).toHaveBeenCalledTimes(1);
+  expect(h.push).toHaveBeenCalledTimes(1);
+  expect(h.email).not.toHaveBeenCalled();
+});
+it('asks Summer once more before any backup when it gave no answer', async () => {
+  h.fetch.mockRejectedValue(new Error('timeout'));
   raiseFounderAlert(input);
   await flush();
   expect(h.push).not.toHaveBeenCalled();
@@ -190,19 +218,83 @@ it('falls back only after two rejected responses', async () => {
   await tick();
   expect(h.fetch).toHaveBeenCalledTimes(2);
   expect(h.push).toHaveBeenCalledTimes(1);
-  expect(h.push.mock.calls[0][1]).toEqual({ userId: 'operator' });
 });
-it('stops on six failures and reports once', async () => {
-  h.fetch.mockRejectedValue(new Error());
-  h.push.mockResolvedValue({ status: 'skipped' });
+it('emails him once when the text and the phone alert both fail', async () => {
+  refuse();
+  h.push.mockResolvedValue({
+    status: 'skipped',
+    detail: 'No active iOS device',
+  });
+  raiseFounderAlert(input);
   raiseFounderAlert(input);
   await flush();
-  for (let i = 0; i < 7; i++) await tick();
-  expect(h.critical).toHaveBeenCalledTimes(1);
-  expect(h.critical.mock.calls[0][2]).toEqual({
-    id: expect.any(String),
-    kind: input.kind,
+  await tick();
+  await tick();
+  expect(h.email).toHaveBeenCalledTimes(1);
+  const id = createHash('sha256').update('payment_failed:inv').digest('hex');
+  expect(h.email.mock.calls[0][0]).toMatchObject({
+    stream: 'transactional',
+    purpose: 'founder-alert',
+    to: 'operator@fixture.dev',
+    idempotencyKey: 'founder-alert:' + id,
+    subject: 'Payment failed: Someone new',
   });
+  expect(h.critical).not.toHaveBeenCalled();
+  expect(h.warning.mock.calls[0][2]).toEqual({
+    kind: input.kind,
+    by: 'email',
+    why: 'text: refused 502; push: No active iOS device',
+  });
+});
+it.each([
+  [
+    'the gateway holds it',
+    () => h.email.mockResolvedValue({ status: 'skipped', code: 'suppressed' }),
+    'email: suppressed',
+  ],
+  [
+    'the gateway throws',
+    () => h.email.mockRejectedValue(new Error('x@y.dev')),
+    'email: error',
+  ],
+  [
+    'no address is on file',
+    () => h.address.mockResolvedValue(null),
+    'email: no address',
+  ],
+])(
+  'counts as failed only once every way failed six times: %s',
+  async (_, arrange, last) => {
+    refuse();
+    h.push.mockRejectedValue(new Error('secret'));
+    arrange();
+    raiseFounderAlert(input);
+    await flush();
+    for (let i = 0; i < 4; i++) await tick();
+    expect(h.critical).not.toHaveBeenCalled();
+    for (let i = 0; i < 3; i++) await tick();
+    expect(h.critical).toHaveBeenCalledTimes(1);
+    expect(h.critical.mock.calls[0][2]).toEqual({
+      id: expect.any(String),
+      kind: input.kind,
+      why: 'push: error; ' + last,
+    });
+    expect(h.fetch).toHaveBeenCalledTimes(2);
+  }
+);
+it('keeps trying the backups, and stops at the first one that lands', async () => {
+  refuse();
+  h.push.mockResolvedValue({ status: 'error' });
+  h.email.mockResolvedValueOnce({ status: 'error', error: 'down' });
+  raiseFounderAlert(input);
+  await flush();
+  await tick();
+  await tick();
+  expect(h.email).toHaveBeenCalledTimes(2);
+  expect(new Set(h.email.mock.calls.map(([m]) => m.idempotencyKey)).size).toBe(
+    1
+  );
+  expect(h.critical).not.toHaveBeenCalled();
 });
 it('isolates database failures from auth and billing', async () => {
   const spy = vi.spyOn(store, 'setIfAbsent').mockRejectedValue(new Error());

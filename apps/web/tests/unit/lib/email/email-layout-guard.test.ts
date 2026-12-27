@@ -24,6 +24,7 @@ import {
   getFanSubscriptionConfirmedEmail,
   getFanSubscriptionVerifyEmail,
 } from '@/lib/email/templates/fan-subscription';
+import { getFounderAlertEmail } from '@/lib/email/templates/founder-alert';
 import { getFounderWelcomeEmail } from '@/lib/email/templates/founder-welcome';
 import {
   getPaymentFailedHtml,
@@ -173,6 +174,16 @@ const EMAIL_BUILDER_CASES: readonly EmailBuilderCase[] = [
         product: 'Demo',
         amount: 1000,
         currency: 'usd',
+      }),
+  },
+  {
+    id: 'founder-alert',
+    file: 'lib/email/templates/founder-alert.ts',
+    fromArtist: false,
+    build: () =>
+      getFounderAlertEmail({
+        headline: 'New sign-up: Demo Artist',
+        lines: ['Artist on Spotify, 1,204 followers'],
       }),
   },
   {
@@ -409,7 +420,7 @@ describe('email layout guard (JOV-17955)', () => {
     const covered = new Set(EMAIL_BUILDER_CASES.map(c => c.file));
     const missing = builderFiles().filter(file => !covered.has(file));
     expect(missing).toEqual([]);
-    expect(EMAIL_BUILDER_CASES).toHaveLength(28);
+    expect(EMAIL_BUILDER_CASES).toHaveLength(29);
   });
 
   it('takes every colour from the canonical design tokens', () => {
