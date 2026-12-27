@@ -26,7 +26,7 @@ export function OnboardingStepHeading({
 }: Readonly<{
   id?: string;
   detailId?: string;
-  title: string;
+  title: ReactNode;
   detail: ReactNode;
 }>) {
   return (
@@ -52,11 +52,13 @@ export function OnboardingStepHeading({
 export function OnboardingStepFrame({
   leading,
   trailing,
+  mainId,
   children,
   className,
 }: Readonly<{
   leading?: ReactNode;
   trailing?: ReactNode;
+  mainId?: string;
   children: ReactNode;
   className?: string;
 }>) {
@@ -79,7 +81,9 @@ export function OnboardingStepFrame({
           {trailing ?? <OnboardingStepMark />}
         </div>
       </header>
-      <main className='relative flex min-h-0 flex-1 flex-col'>{children}</main>
+      <main id={mainId} className='relative flex min-h-0 flex-1 flex-col'>
+        {children}
+      </main>
     </div>
   );
 }
