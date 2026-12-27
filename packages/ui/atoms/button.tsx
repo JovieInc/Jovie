@@ -162,7 +162,6 @@ export interface ButtonProps
   readonly destructive?: boolean;
 }
 
-// Helper to compute data-state attribute
 function getDataState(loading: boolean, isDisabled: boolean): string {
   if (loading) return 'loading';
   if (isDisabled) return 'disabled';
@@ -190,7 +189,6 @@ function ButtonLoadingSpinner({
   );
 }
 
-// Button content wrapper
 function ButtonContent({
   loading,
   children,
@@ -242,9 +240,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       destructive,
     });
     const normalizedSize = normalizeButtonSize(size);
-    // Fail closed: only selections with a source-backed Pen master carry the
-    // canonical Pen identity. Unmapped combinations render without the
-    // attribute rather than claiming another master's root.
+    // Only exact, source-backed selections carry a Pen identity.
     const penMaster = resolveButtonPenMaster({
       variant: normalizedVariant.variant,
       size: normalizedSize,
@@ -291,16 +287,18 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const sharedProps = {
       ref,
       className: cn(
-        buttonVariants({
-          variant: normalizedVariant.variant,
-          size: normalizedSize,
-        }),
+        normalizedSize === 'marketing-header' &&
+          !normalizedVariant.destructive &&
+          (normalizedVariant.variant === 'primary' ||
+            normalizedVariant.variant === 'ghost')
+          ? `ui-marketing-action press rounded-full ${BUTTON_SIZE_CLASSES[normalizedSize]}`
+          : buttonVariants({
+              variant: normalizedVariant.variant,
+              size: normalizedSize,
+            }),
         normalizedVariant.destructive &&
           DESTRUCTIVE_CLASSES[normalizedVariant.variant],
-        // Slot-based header actions retain the shared text and hit geometry.
         'data-page-toolbar-primary' in props && 'min-h-7',
-        // A menu trigger can be reused inside a column header or in page
-        // content. Only the former gets the compact minimum.
         normalizedSize === 'sm' &&
           props['aria-haspopup'] === 'menu' &&
           'min-h-7 [&:not(:is(header,th,[role=columnheader])_*)]:min-h-8',

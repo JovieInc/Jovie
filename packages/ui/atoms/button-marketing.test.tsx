@@ -31,6 +31,7 @@ it('gives both header actions the compact face and full touch target', () => {
       </Button>
     );
     const button = screen.getByRole('button', { name: 'Action' });
+    expect(button).toHaveClass('ui-marketing-action', 'press', 'rounded-full');
     expect(button).toHaveClass(
       'min-h-7',
       'px-3',
