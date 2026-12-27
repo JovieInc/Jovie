@@ -6,7 +6,39 @@ import {
   advanceOnboardingProfileDraft,
   emptyOnboardingProfileDraft,
 } from '@/lib/onboarding/profile-draft';
+import { waitlistDecisionMessageRows } from '../../api/onboarding/claim-message-rows';
 import { approvedArtist } from './approved-artist.fixture';
+
+const spotify = vi.hoisted(() => ({ searchArtists: vi.fn(), queue: vi.fn() }));
+vi.mock('@/lib/spotify', () => ({ spotifyClient: spotify }));
+vi.mock('@/lib/claim/reach-recheck-queue.server', () => ({
+  queueClaimReachRecheck: spotify.queue,
+}));
+vi.mock('@/lib/auth/cached', () => ({
+  getCachedAuth: async () => ({ userId: 'user_1' }),
+}));
+vi.mock('@/lib/onboarding/session', () => ({
+  getCurrentOnboardingSessionId: async () => 'session',
+  clearOnboardingSessionCookie: vi.fn(),
+}));
+vi.mock('@/lib/analytics/signup-replay.server', () => ({
+  linkOnboardingSessionReplaysToUser: async () => undefined,
+}));
+vi.mock('@/lib/waitlist/settings', () => ({
+  isWaitlistGateEnabled: async () => false,
+}));
+vi.mock('@/lib/onboarding/claim-waitlist-receipt', () => ({
+  createWaitlistReceiptOrThrow: vi.fn(),
+  hasWaitlistIntakeIdentity: vi.fn(),
+  WaitlistIntakeRequiredError: class extends Error {},
+  WaitlistPersistenceError: class extends Error {},
+}));
+vi.mock('@/lib/onboarding/finished-interview.server', () => ({
+  findUnfinishedOnboardingConversation: async () => null,
+}));
+vi.mock('@/app/onboarding/actions/activate-trial', () => ({
+  activateTrial: vi.fn(),
+}));
 
 const mockRevenueFailure = vi.hoisted(() => vi.fn());
 const claimVerification = vi.hoisted(() => ({
@@ -61,6 +93,7 @@ vi.mock('@/lib/analytics/signup-funnel.server', () => ({
 }));
 
 vi.mock('@/lib/auth/session', () => ({
+  getDbUser: async () => ({ id: 'user_1', userStatus: 'waitlist_approved' }),
   withDbSessionTx: async (callback: (tx: unknown) => Promise<unknown>) =>
     callback({
       execute: vi.fn().mockResolvedValue(undefined),
@@ -162,6 +195,8 @@ vi.mock('@/lib/db/schema/profiles', () => ({
 }));
 
 vi.mock('drizzle-orm', () => ({
+  isNull: vi.fn(),
+  inArray: vi.fn(),
   sql: vi.fn(),
   and: vi.fn((...args: unknown[]) => ({ and: args })),
   desc: vi.fn((col: unknown) => ({ desc: col })),
@@ -292,7 +327,7 @@ function queuePostPersistWrites(
   const auditValues = vi.fn().mockResolvedValue(undefined);
   mockDbInsert.mockReturnValueOnce({ values: auditValues });
 
-  return { userWhere, userReturning };
+  return { userWhere, userReturning, claimValues, userSet };
 }
 
 // Reserved mode skips the users.activeProfileId update and the
@@ -333,6 +368,100 @@ describe('materializeClaimedOnboardingProfile', () => {
     mockReserveOnboardingHandle.mockResolvedValue('coolartist1');
     mockFetchArtistBySpotifyUrl.mockResolvedValue(null);
   });
+
+  it.each(['error', 'timeout', '429', 'breaker open', 'not configured'])(
+    'POST claim saves a new artist with Spotify knocked out: %s',
+    async reason => {
+      const { POST } = await import('@/app/api/onboarding/claim/route');
+      const name = 'Invented Lunar Finch';
+      mockDeriveClaimedOnboardingStateFromMessageRows.mockReturnValue({
+        artist: null,
+        scratchName: name,
+        handle: 'lunarfinch',
+        socialLinks: [],
+        interviewSignals: [],
+        profileDraft: {
+          ...emptyOnboardingProfileDraft(),
+          activeRole: 'artist',
+        },
+      });
+      const failure = Object.assign(new Error(reason), {
+        status: reason === '429' ? 429 : undefined,
+        code: reason === 'error' ? 'ECONNRESET' : 'SPOTIFY_UNAVAILABLE',
+        circuitState: reason === 'breaker open' ? 'open' : undefined,
+      });
+      spotify.searchArtists.mockRejectedValue(failure);
+      for (const rows of [
+        [{ id: 'conv_1', createdAt: new Date() }],
+        waitlistDecisionMessageRows(),
+      ]) {
+        mockDbSelect.mockReturnValueOnce({
+          from: () => ({ where: () => ({ orderBy: async () => rows }) }),
+        });
+      }
+      queueProfileUpdate({ id: 'conv_1' });
+      setupOwnedConversationAndMessages();
+      setupExistingProfileSelect(null);
+      const [insert] = queueProfileInsert({ id: 'profile-1' });
+      const { claimValues, userSet } = queuePostPersistWrites({
+        email: 'finch@example.com',
+      });
+      mockDbInsert.mockReturnValueOnce({ values: vi.fn() });
+      const request = new Request('http://localhost/api/onboarding/claim', {
+        method: 'POST',
+      });
+      async function claimDuringTimeout() {
+        vi.useFakeTimers();
+        try {
+          const started = Promise.withResolvers<void>();
+          spotify.searchArtists.mockImplementationOnce(() => {
+            started.resolve();
+            return new Promise(() => {});
+          });
+          const pending = POST(request);
+          await started.promise;
+          await vi.advanceTimersByTimeAsync(3000);
+          return await pending;
+        } finally {
+          vi.useRealTimers();
+        }
+      }
+      const response =
+        reason === 'timeout' ? await claimDuringTimeout() : await POST(request);
+      expect(spotify.searchArtists).toHaveBeenCalledOnce();
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({
+        proofPending: true,
+        readyForCheckout: true,
+      });
+      expect(insert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          isPublic: false,
+          isClaimed: true,
+          userId: 'user_1',
+          username: 'lunarfinch',
+          displayName: name,
+          settings: expect.objectContaining({
+            claimNameHold: { name, requestedAt: expect.any(String) },
+            onboarding: expect.objectContaining({
+              profileDraft: expect.objectContaining({ activeRole: 'artist' }),
+              selectedSpotifyArtistId: null,
+            }),
+          }),
+        })
+      );
+      expect(userSet).toHaveBeenCalledWith(
+        expect.objectContaining({ activeProfileId: 'profile-1' })
+      );
+      expect(claimValues).toHaveBeenCalledWith({
+        userId: 'user_1',
+        creatorProfileId: 'profile-1',
+        role: 'owner',
+      });
+      expect(spotify.queue).toHaveBeenCalledExactlyOnceWith('profile-1', null);
+      expect(claimVerification.request).not.toHaveBeenCalled();
+    }
+  );
 
   it('returns a recoverable Spotify conflict without retrying the handle (JOV-7504)', async () => {
     setupOwnedConversationAndMessages();
