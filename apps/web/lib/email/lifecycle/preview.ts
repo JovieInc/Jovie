@@ -1,3 +1,4 @@
+import { BASE_URL } from '@/constants/domains';
 import { ARTIST_VISIBILITY_OFFER } from '@/lib/config/plan-prices';
 import { isCompanyDomainEmail } from '@/lib/utils/email';
 import { message } from './message';
@@ -32,7 +33,7 @@ export function previews(
       date,
       artistIds: ['sample'],
       precision: 'day',
-      artwork: 'https://jov.ie/renders/featured-shelf-bright-cover.png',
+      artwork: BASE_URL + '/renders/featured-shelf-bright-cover.png',
     },
     code: 'NV7K42',
     price: '$' + ARTIST_VISIBILITY_OFFER.pro.monthlyUsd,

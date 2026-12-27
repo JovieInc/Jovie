@@ -157,7 +157,6 @@ export async function loadFacts(
       welcome: u.founderWelcomeSentAt,
       suppressed: u.outboundSuppressedAt,
       paid: u.isPro,
-      plan: u.plan,
       subscription: u.stripeSubscriptionId,
       converted: u.trialConvertedAt,
       profileId: p.id,
@@ -245,14 +244,7 @@ export async function loadFacts(
     published,
     live,
     release,
-    paid: !!(
-      row.subscription ||
-      row.converted ||
-      row.paid ||
-      row.plan === 'pro' ||
-      row.plan === 'max' ||
-      check?.paidAt
-    ),
+    paid: !!(row.subscription || row.converted || row.paid || check?.paidAt),
     code: liveCode(check, artistId, now),
     ...subscriptions,
     checkout: checkout?.at,

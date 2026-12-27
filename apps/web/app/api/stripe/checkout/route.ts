@@ -18,6 +18,7 @@ import {
   checkoutChatThreadId,
   normalizeUpgradeReturnTo,
 } from '@/lib/billing/artist-presence-upgrade';
+import { isSelfServiceOffer } from '@/lib/billing/offer-truth';
 import { resolveCheckoutPriceForUser } from '@/lib/billing/price-lock.server';
 import {
   CLAIM_FLOW_COOKIE,
@@ -456,7 +457,12 @@ export async function POST(request: NextRequest) {
       undefined,
       { eventIdentity: `checkout:${session.id}` }
     );
-    if (selectedPlan === 'pro' && activation().checkout !== undefined) {
+    if (
+      activation().checkout !== undefined &&
+      isSelfServiceOffer(selectedPlan, priceDetails?.interval) &&
+      priceDetails?.amount &&
+      checkoutSource !== 'youtube_thumbnails'
+    ) {
       try {
         const { checkoutOpened } = await import('@/lib/email/lifecycle/server');
         await checkoutOpened(userId, session.created * 1000, priceDetails);
