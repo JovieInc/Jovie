@@ -234,6 +234,27 @@ describe('green but not queued', () => {
     expect(byNumber[29585].ageS).toBeLessThan(60);
   });
 
+  it('dates a just-readied head from ready_for_review, not its commit (#30001)', () => {
+    const [row] = measureGreenNotQueued({
+      roster: [
+        normalizeRosterNode({
+          ...node(30001, { committedAt: '2026-12-26T23:23:43Z' }),
+          ready: { nodes: [{ createdAt: '2026-12-26T23:42:03Z' }] },
+        }),
+      ],
+      receipts: [],
+      blocking,
+      now: Date.parse('2026-12-26T23:42:12Z'),
+    }).rows;
+    expect(row).toMatchObject({
+      pr: 30001,
+      named: false,
+      reason: 'no-decision',
+      ageS: 9,
+      pastSla: false,
+    });
+  });
+
   it('repairs only unexplained heads past the SLA, bounded and oldest first', () => {
     expect(repairTargets(metric)).toEqual([28954, 29400]);
     expect(repairTargets(metric, 1)).toEqual([28954]);

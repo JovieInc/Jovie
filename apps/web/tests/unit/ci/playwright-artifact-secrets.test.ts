@@ -150,6 +150,8 @@ const imageAllowedJobs = new Set([
   // Signed-in /app crawl screenshots (COV-01): crawl run only, email-masked.
   'postdeploy-probes.yml:product-crawl',
   'product-crawl.yml:crawl',
+  // Manual only, schema-only database and synthetic creator accounts.
+  'product-crawl.yml:creator-capture',
   'screenshots.yml:generate',
   'staging-release-pictures.yml:pictures',
   'synthetic-monitoring.yml:synthetic-test',
