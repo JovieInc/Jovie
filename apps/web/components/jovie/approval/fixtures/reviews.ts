@@ -33,3 +33,11 @@ export const longContent = createElement(
 );
 export const rtl: Decorator = Story =>
   createElement('div', { dir: 'rtl' }, createElement(Story));
+
+export const failure = (message: string) => ({
+  args: {
+    onDecision: async () => {
+      throw new Error(message);
+    },
+  },
+});
