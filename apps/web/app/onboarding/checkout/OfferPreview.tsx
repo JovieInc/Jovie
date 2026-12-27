@@ -7,6 +7,7 @@ import {
 } from '@/lib/billing/upgrade-preview';
 import styles from './offer.module.css';
 
+const artwork = { unoptimized: true, width: 126, height: 126 };
 export function OfferPreview({
   preview,
   now,
@@ -29,12 +30,10 @@ export function OfferPreview({
       <div className='flex items-center gap-4'>
         {artist.avatarUrl && (
           <Image
-            unoptimized
-            src={artist.avatarUrl}
+            {...artwork}
             alt=''
-            width={126}
-            height={126}
-            className={styles.avatar}
+            src={artist.avatarUrl}
+            className='aspect-square w-[35%] shrink-0 rounded-full object-cover'
           />
         )}
         <div className='min-w-0'>
@@ -56,12 +55,10 @@ export function OfferPreview({
         <div className='mt-5 flex items-center gap-4'>
           {release.artworkUrl && (
             <Image
-              unoptimized
-              src={release.artworkUrl}
-              width={126}
-              height={126}
+              {...artwork}
               alt=''
-              className={styles.cover}
+              src={release.artworkUrl}
+              className='aspect-square w-[35%] shrink-0 rounded-xl object-cover'
             />
           )}
           <div className='min-w-0'>
