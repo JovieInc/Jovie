@@ -1011,6 +1011,7 @@
   "tests/lib/admin/stripe-metrics.test.ts",
   "tests/lib/analytics/",
   "tests/lib/anti-cloaking.test.ts",
+  "tests/lib/billing/verified-upgrade.test.ts",
   "tests/lib/claim/claim-flow.test.ts",
   "tests/lib/contacts/",
   "tests/lib/database-url-validation.test.ts",
