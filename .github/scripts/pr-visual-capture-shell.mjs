@@ -8,6 +8,14 @@ import {
 const AUTHENTICATED_SHELL_WAIT_MS = 30_000;
 const NEW_CHAT_EMPTY_WAIT_MS = 15_000;
 const HYDRATION_POLL_MS = 50;
+/** Settings routes whose exact loaded section proves the page. */
+const SETTINGS_SECTIONS = new Map([
+  ['/app/settings/usage', { id: 'usage', title: /^Usage stats$/ }],
+  [
+    '/app/settings/audience',
+    { id: 'audience-tracking', title: /^Audience & tracking$/ },
+  ],
+]);
 const visible = locator => locator.filter({ visible: true });
 
 function authenticatedShell(page, route) {
@@ -20,11 +28,12 @@ function authenticatedShell(page, route) {
       .locator('section[id="account"]')
       .locator('h1')
       .filter({ hasText: /^Account$/ });
-  } else if (route === '/app/settings/usage') {
+  } else if (SETTINGS_SECTIONS.has(route)) {
+    const { id, title } = SETTINGS_SECTIONS.get(route);
     header = settings
-      .locator('section[id="usage"]')
+      .locator(`section[id="${id}"]`)
       .locator('h1')
-      .filter({ hasText: /^Usage stats$/ });
+      .filter({ hasText: title });
   }
   // AppShellFrame deliberately omits this marker from streamed placeholders.
   // Scope the header and navigation to the same visible, live frame.
