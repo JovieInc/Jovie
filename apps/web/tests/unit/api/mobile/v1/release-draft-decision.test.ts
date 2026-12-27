@@ -16,8 +16,6 @@ import { mobileApprovalEnvelope } from '@/lib/mobile/approvals';
 const mocks = vi.hoisted(() => ({
   resolveProfile: vi.fn(),
   isAdmin: vi.fn(),
-  authorizeFounder: vi.fn(),
-  assertPrivacyUnlocked: vi.fn(),
   listOpen: vi.fn(),
   find: vi.fn(),
   claim: vi.fn(),
@@ -37,9 +35,6 @@ vi.mock('@/lib/mobile/ready-profile-route', () => ({
   resolveMobileReadyProfile: mocks.resolveProfile,
 }));
 vi.mock('@/lib/admin/roles', () => ({ isAdmin: mocks.isAdmin }));
-vi.mock('@/lib/ovie/summer-founder-auth', () => ({
-  authorizeFounderSummerUser: mocks.authorizeFounder,
-}));
 vi.mock('@/lib/approvals/queue-store.server', () => ({
   dbApprovalQueueStore: { get: mocks.find, listOpen: mocks.listOpen },
 }));
@@ -59,12 +54,6 @@ vi.mock('@/lib/ovie/founder-approval-deciders.server', () => ({
   },
 }));
 vi.mock('@/lib/error-tracking', () => ({ captureError: mocks.captureError }));
-vi.mock('@/lib/ovie/privacy-lock/server', async importOriginal => {
-  const actual =
-    await importOriginal<typeof import('@/lib/ovie/privacy-lock/server')>();
-  return { ...actual, assertOviePrivacyUnlocked: mocks.assertPrivacyUnlocked };
-});
-
 const approval: QueuedApproval = profileApprovalFixture;
 
 const draftID = '38b825bb-9371-4ca8-b9aa-5da61c54f2e3';
@@ -108,8 +97,7 @@ describe('POST /api/mobile/v1/approvals/[id]/decision', () => {
       ok: true,
       context: { clerkUserId: 'operator-1', sessionId: 'native-session-1' },
     });
-    mocks.isAdmin.mockResolvedValue(true);
-    mocks.authorizeFounder.mockReturnValue('authorized');
+    mocks.isAdmin.mockResolvedValue(false);
 
     mocks.release.mockResolvedValue(true);
     mocks.listOpen.mockResolvedValue([]);
@@ -243,7 +231,9 @@ describe('POST /api/mobile/v1/approvals/[id]/decision', () => {
     );
 
     it('fences other recipients, workspaces and revisions before dispatch', async () => {
-      expect((await decide(confirmed)).status).toBe(404);
+      expect((await decide(confirmed)).status).toBe(403);
+      mocks.find.mockResolvedValueOnce({ ...text, workspace: 'ov' });
+      expect((await decide(confirmed, scope)).status).toBe(404);
       expect(
         (await decide({ ...confirmed, revision: 'b'.repeat(32) }, scope)).status
       ).toBe(409);
