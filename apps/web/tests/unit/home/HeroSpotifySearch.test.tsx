@@ -357,8 +357,8 @@ describe('HeroSpotifySearch', () => {
       await user.type(getInput(), 'loading');
       // Loading skeleton renders 3 pulse placeholders inside the dropdown container
       const dropdown = screen.getByRole('listbox').closest('div')!;
-      const loadingShapes = dropdown.querySelectorAll('.skeleton');
-      expect(loadingShapes.length).toBe(9);
+      const pulseElements = dropdown.querySelectorAll('.animate-pulse');
+      expect(pulseElements.length).toBe(3);
     });
 
     it('shows empty state message when no results', async () => {
