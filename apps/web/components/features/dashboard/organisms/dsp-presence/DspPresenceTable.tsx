@@ -3,9 +3,14 @@
 
 import { ExternalLink } from 'lucide-react';
 import Image from 'next/image';
-import { memo, useCallback } from 'react';
+import { memo, useCallback, useMemo } from 'react';
 import type { DspPresenceItem } from '@/app/app/(shell)/dashboard/presence/actions';
-import { UnifiedTable } from '@/components/organisms/table';
+import { TableActionMenu } from '@/components/atoms/table-action-menu';
+import {
+  type ContextMenuItemType,
+  convertContextMenuItems,
+  UnifiedTable,
+} from '@/components/organisms/table';
 import {
   DspProviderIcon,
   PROVIDER_LABELS,
@@ -19,6 +24,7 @@ import { isExternalDspImage } from '@/lib/utils/dsp-images';
 // ============================================================================
 
 interface DspPresenceTableProps {
+  readonly getActions?: (item: DspPresenceItem) => ContextMenuItemType[];
   readonly items: DspPresenceItem[];
   readonly selectedMatchId: string | null;
   readonly onRowSelect: (item: DspPresenceItem) => void;
@@ -128,7 +134,29 @@ export const DspPresenceTable = memo(function DspPresenceTable({
   items,
   selectedMatchId,
   onRowSelect,
+  getActions,
 }: DspPresenceTableProps) {
+  const tableColumns = useMemo(
+    () =>
+      getActions
+        ? [
+            ...columns,
+            columnHelper.display({
+              id: 'actions',
+              header: '',
+              size: 40,
+              enableSorting: false,
+              cell: info => (
+                <TableActionMenu
+                  align='end'
+                  items={convertContextMenuItems(getActions(info.row.original))}
+                />
+              ),
+            }),
+          ]
+        : columns,
+    [getActions]
+  );
   const getRowId = useCallback((row: DspPresenceItem) => row.matchId, []);
   const getRowTestId = useCallback(
     (row: DspPresenceItem) => `presence-match-row-${row.providerId}`,
@@ -145,7 +173,8 @@ export const DspPresenceTable = memo(function DspPresenceTable({
   return (
     <UnifiedTable
       data={items}
-      columns={columns}
+      columns={tableColumns}
+      getContextMenuItems={getActions}
       onRowClick={onRowSelect}
       getRowId={getRowId}
       getRowTestId={getRowTestId}

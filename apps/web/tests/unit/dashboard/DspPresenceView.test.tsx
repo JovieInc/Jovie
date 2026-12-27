@@ -168,6 +168,7 @@ vi.mock('@/features/dashboard/organisms/dsp-presence/DspPresenceTable', () => ({
 vi.mock(
   '@/features/dashboard/organisms/dsp-presence/DspPresenceSidebar',
   () => ({
+    useMatchMenu: () => ({ getActions: () => [], dialog: null }),
     DspPresenceSidebar: ({
       item,
       onClose,

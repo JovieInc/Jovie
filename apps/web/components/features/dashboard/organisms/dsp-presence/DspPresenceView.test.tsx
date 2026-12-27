@@ -62,6 +62,7 @@ vi.mock('./CatalogHealthSection', () => ({
 }));
 
 vi.mock('./DspPresenceSidebar', () => ({
+  useMatchMenu: () => ({ getActions: () => [], dialog: null }),
   DspPresenceSidebar: ({
     item,
     onClose,

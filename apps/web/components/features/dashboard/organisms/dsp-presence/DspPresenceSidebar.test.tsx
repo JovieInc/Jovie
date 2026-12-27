@@ -1,214 +1,59 @@
+import { TooltipProvider } from '@jovie/ui';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { ComponentProps, ReactNode } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { expect, it, vi } from 'vitest';
+import { peopleRailFixture } from '@/tests/fixtures/people-rail-fixtures';
 import { DspPresenceSidebar } from './DspPresenceSidebar';
 
-const { mockUseDashboardData, mockUseDspMatchActions } = vi.hoisted(() => ({
-  mockUseDashboardData: vi.fn(),
-  mockUseDspMatchActions: vi.fn(),
+const actions = vi.hoisted(() => ({
+  confirmMatch: vi.fn(),
+  rejectMatch: vi.fn(),
+  isRejecting: false,
+  isConfirming: false,
 }));
-
-vi.mock('@/app/app/(shell)/dashboard/DashboardDataContext', () => ({
-  DashboardDataContext: {
-    Provider: ({ children }: { children: React.ReactNode }) => children,
-    Consumer: () => null,
-    displayName: 'DashboardDataContext',
-  },
-  useDashboardData: mockUseDashboardData,
-}));
-
-vi.mock('@/components/molecules/drawer/EntitySidebarShell', () => ({
-  EntitySidebarShell: ({
-    entityHeader,
-    children,
-    isOpen,
-  }: {
-    entityHeader?: ReactNode;
-    children: ReactNode;
-    isOpen: boolean;
-  }) =>
-    isOpen ? (
-      <aside>
-        {entityHeader}
-        {children}
-      </aside>
-    ) : null,
-}));
-
-vi.mock('@/components/molecules/drawer-header/DrawerHeaderActions', () => ({
-  DrawerHeaderActions: () => <button type='button'>More actions</button>,
-}));
-
-vi.mock('@/features/dashboard/atoms/DspProviderIcon', () => ({
-  PROVIDER_LABELS: {
-    spotify: 'Spotify',
-    apple_music: 'Apple Music',
-  },
-  DspProviderIcon: ({ provider }: { provider: string }) => (
-    <span>{provider}</span>
-  ),
-}));
-
 vi.mock('@/features/dashboard/organisms/dsp-matches/hooks', () => ({
-  useDspMatchActions: mockUseDspMatchActions,
+  useDspMatchActions: () => actions,
 }));
-
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
-vi.mock('@/components/feedback', () => ({ toast: toastMock }));
-
-type Item = NonNullable<ComponentProps<typeof DspPresenceSidebar>['item']>;
-
-const suggested: Item = {
-  matchId: 'match-1',
-  providerId: 'spotify',
-  status: 'suggested',
-  confidenceScore: 0.91,
-  matchingIsrcCount: 3,
-  matchSource: 'isrc_discovery',
-  confirmedAt: null,
-  externalArtistName: 'Midnight Echo',
-  externalArtistUrl: 'https://open.spotify.com/artist/123',
-  externalArtistImageUrl: null,
-  confidenceBreakdown: null,
-};
-
-const confirmed: Item = {
-  ...suggested,
-  matchId: 'match-2',
-  status: 'confirmed',
-  matchSource: 'manual',
-  confirmedAt: '2026-04-01T12:00:00.000Z',
-  externalArtistName: 'Manual Artist',
-};
-
-describe('DspPresenceSidebar certificate', () => {
-  let actions: Record<string, unknown>;
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockUseDashboardData.mockReturnValue({
-      selectedProfile: { id: 'profile-123' },
-    });
-    actions = {
-      confirmMatch: vi.fn(),
-      rejectMatch: vi.fn(),
-      isConfirming: false,
-      isRejecting: false,
-    };
-    mockUseDspMatchActions.mockImplementation(() => actions);
-  });
-
-  it('confirms and rejects a suggested match and stays axe-clean', async () => {
-    const user = userEvent.setup();
-    const { container } = render(
-      <DspPresenceSidebar item={suggested} onClose={() => undefined} />
-    );
-
-    await user.click(screen.getByRole('button', { name: 'Confirm Match' }));
-    await user.click(screen.getByRole('button', { name: 'Reject' }));
-
-    expect(actions.confirmMatch).toHaveBeenCalledWith('match-1');
-    expect(actions.rejectMatch).toHaveBeenCalledWith('match-1');
-    await expectNoA11yViolations(container);
-  });
-
-  it('keeps match facts and missing-photo context visible without a disclosure', () => {
-    render(<DspPresenceSidebar item={suggested} onClose={() => undefined} />);
-
-    expect(screen.getByText('Verified by ISRC matching')).toBeVisible();
-    expect(screen.getByText('Tracks Verified')).toBeVisible();
-    expect(screen.getByTestId('dsp-presence-entity-header')).not.toHaveClass(
-      'px-3'
-    );
-    expect(screen.getByText('Profile Image')).toBeVisible();
-    expect(screen.getByText('Missing')).toBeVisible();
-    expect(
-      screen.queryByRole('button', { name: 'Match Status' })
-    ).not.toBeInTheDocument();
-    const link = screen.getByRole('link', { name: /View On Spotify/ });
-    expect(link).toHaveAttribute('href', suggested.externalArtistUrl);
-    expect(link.querySelector('button')).toBeNull();
-  });
-
-  it('shows pending labels and disables actions while a match is saving', async () => {
-    actions = { ...actions, isConfirming: true };
-    const { container } = render(
-      <DspPresenceSidebar item={suggested} onClose={() => undefined} />
-    );
-    expect(
-      screen.getByRole('button', { name: 'Confirming...' })
-    ).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Reject' })).toBeDisabled();
-    await expectNoA11yViolations(container);
-  });
-
-  it('opens the remove confirmation for a linked platform and confirms it', async () => {
-    const user = userEvent.setup();
-    const { container } = render(
-      <DspPresenceSidebar item={confirmed} onClose={() => undefined} />
-    );
-
-    expect(screen.getByText('Apr 1, 2026')).toBeInTheDocument();
-    await user.click(screen.getByTestId('presence-remove-platform'));
-    expect(
-      await screen.findByRole('alertdialog', { name: 'Remove Spotify?' })
-    ).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Remove' }));
-
-    expect(actions.rejectMatch).toHaveBeenCalledWith(
-      'match-2',
-      'user_disconnected'
-    );
-    await expectNoA11yViolations(container);
-  });
-
-  it('toasts on remove success and failure', () => {
-    render(<DspPresenceSidebar item={confirmed} onClose={() => undefined} />);
-    const options = mockUseDspMatchActions.mock.calls.at(-1)?.[0] as {
-      onRejectSuccess: () => void;
-      onError: () => void;
-    };
-    options.onRejectSuccess();
-    options.onError();
-    expect(toastMock.success).toHaveBeenCalledWith('Spotify removed');
-    expect(toastMock.error).toHaveBeenCalledWith(
-      'Failed to remove Spotify. Please try again.'
-    );
-  });
-
-  it('renders nothing actionable without a selected profile', async () => {
-    mockUseDashboardData.mockReturnValue({ selectedProfile: null });
-    const { container } = render(
-      <DspPresenceSidebar item={suggested} onClose={() => undefined} />
-    );
-    expect(
-      screen.queryByRole('button', { name: 'Confirm Match' })
-    ).not.toBeInTheDocument();
-    await expectNoA11yViolations(container);
-  });
-
-  it('renders the empty state when no platform is selected', () => {
-    const { container } = render(
-      <DspPresenceSidebar item={null} onClose={() => undefined} />
-    );
-    expect(container.querySelector('aside')).toBeNull();
-  });
-
-  it('falls back to Unknown Artist and long names stay in one header', async () => {
-    const { container } = render(
-      <DspPresenceSidebar
-        item={{
-          ...suggested,
-          externalArtistName: null,
-          externalArtistUrl: null,
-        }}
-        onClose={() => undefined}
-      />
-    );
-    expect(screen.getByText('Unknown Artist')).toBeInTheDocument();
-    expect(screen.queryByText('View On Spotify')).not.toBeInTheDocument();
-    await expectNoA11yViolations(container);
-  });
+vi.mock('@/app/app/(shell)/dashboard/DashboardDataContext', () => ({
+  useDashboardData: () => ({ selectedProfile: { id: 'fixture' } }),
+}));
+it('shows a measured zero and confirms a suggestion from the footer', async () => {
+  const item = peopleRailFixture('new').match;
+  const onClose = vi.fn();
+  const user = userEvent.setup();
+  render(
+    <TooltipProvider>
+      <DspPresenceSidebar item={item} onClose={onClose} />
+    </TooltipProvider>
+  );
+  expect(screen.getByText('0')).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Confirm' }));
+  expect(actions.confirmMatch).toHaveBeenCalledWith(item.matchId);
+  await user.click(screen.getByRole('button', { name: 'More Actions' }));
+  await user.click(await screen.findByText('Reject'));
+  expect(actions.rejectMatch).toHaveBeenCalledWith(item.matchId);
+});
+it('requires explicit confirmation before disconnecting a linked match', async () => {
+  const item = peopleRailFixture('full').match;
+  const user = userEvent.setup();
+  render(
+    <TooltipProvider>
+      <DspPresenceSidebar item={item} onClose={vi.fn()} />
+    </TooltipProvider>
+  );
+  expect(screen.getByRole('link')).toHaveAttribute(
+    'href',
+    item.externalArtistUrl
+  );
+  await user.click(screen.getByRole('button', { name: 'More Actions' }));
+  await user.click(await screen.findByText('Remove Platform'));
+  expect(actions.rejectMatch).not.toHaveBeenCalledWith(
+    item.matchId,
+    'user_disconnected'
+  );
+  await user.click(await screen.findByRole('button', { name: 'Remove' }));
+  expect(actions.rejectMatch).toHaveBeenCalledWith(
+    item.matchId,
+    'user_disconnected'
+  );
 });

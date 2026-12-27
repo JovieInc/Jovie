@@ -4,6 +4,7 @@ import { expect, fn, within } from 'storybook/test';
 import type { DashboardData } from '@/app/app/(shell)/dashboard/actions/dashboard-data';
 import { DashboardDataProvider } from '@/app/app/(shell)/dashboard/DashboardDataContext';
 import type { DspPresenceItem } from '@/app/app/(shell)/dashboard/presence/actions';
+import { peopleRailFixture } from '@/tests/fixtures/people-rail-fixtures';
 import { DspPresenceSidebar } from './DspPresenceSidebar';
 
 const storyQueryClient = new QueryClient({
@@ -76,20 +77,20 @@ type Story = StoryObj<typeof meta>;
 export const SuggestedMatch: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement.ownerDocument.body);
-    await expect(
-      canvas.getByTestId('dsp-presence-entity-header')
-    ).toHaveAttribute('data-layout', 'grid');
+    await expect(canvas.getByRole('button', { name: 'Confirm' })).toBeVisible();
     await expect(canvas.getByText('Verified by ISRC matching')).toBeVisible();
-    await expect(canvas.getByText('Profile Image')).toBeVisible();
     await expect(
-      canvas.getByRole('link', { name: /View On Spotify/ })
+      canvas.getByRole('link', { name: 'View On Spotify' })
     ).toHaveAttribute('href', suggestedItem.externalArtistUrl);
-    await expect(
-      canvas.queryByRole('button', { name: 'Match Status' })
-    ).not.toBeInTheDocument();
   },
 };
-
+export const Full: Story = { args: { item: peopleRailFixture('full').match } };
+export const BrandNew: Story = {
+  args: { item: peopleRailFixture('new').match },
+};
+export const LongName: Story = {
+  args: { item: peopleRailFixture('long').match },
+};
 export const Empty: Story = {
   args: {
     item: null,

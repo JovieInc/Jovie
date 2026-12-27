@@ -31,7 +31,6 @@
   "custom:apps/web/components/features/dashboard/organisms/audience-member-sidebar/AudienceMemberSidebar.tsx": 1,
   "panel:apps/web/components/features/dashboard/organisms/contacts-table/ContactsTable.tsx": 1,
   "panel:apps/web/components/features/dashboard/organisms/dashboard-audience-table/DashboardAudienceTableUnified.tsx": 1,
-  "shell:apps/web/components/features/dashboard/organisms/dsp-presence/DspPresenceSidebar.tsx": 1,
   "panel:apps/web/components/features/dashboard/organisms/dsp-presence/DspPresenceView.tsx": 1,
   "shell:apps/web/components/features/dashboard/organisms/profile-contact-sidebar/ProfileContactSidebar.tsx": 1,
   "shell:apps/web/components/features/dashboard/organisms/release-provider-matrix/AddReleaseSidebar.tsx": 1,

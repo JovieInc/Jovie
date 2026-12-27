@@ -1,301 +1,167 @@
 'use client';
-
-// @coverage-via apps/web/tests/unit/dashboard/DspPresenceSidebar.test.tsx
-
-import { Button, ConfirmDialog } from '@jovie/ui';
-
+import { ConfirmDialog } from '@jovie/ui';
 import { useCallback, useState } from 'react';
 import { useDashboardData } from '@/app/app/(shell)/dashboard/DashboardDataContext';
 import type { DspPresenceItem } from '@/app/app/(shell)/dashboard/presence/actions';
-import { Icon } from '@/components/atoms/Icon';
 import { toast } from '@/components/feedback';
-import { DrawerPropertyRow } from '@/components/molecules/drawer/DrawerPropertyRow';
-import { DrawerSection } from '@/components/molecules/drawer/DrawerSection';
-import {
-  EntityHeader,
-  EntityHeaderThumbnail,
-} from '@/components/molecules/drawer/EntityHeader';
-import { EntitySidebarShell } from '@/components/molecules/drawer/EntitySidebarShell';
-import { DrawerHeaderActions } from '@/components/molecules/drawer-header/DrawerHeaderActions';
-import { DspQuietRow } from '@/components/molecules/inspector/DspQuietRow';
+import { defineEntityRail, EntityRail } from '@/components/molecules/drawer';
+import { convertToCommonDropdownItems } from '@/components/organisms/table';
 import {
   DspProviderIcon,
   PROVIDER_LABELS,
 } from '@/features/dashboard/atoms/DspProviderIcon';
-import { MatchStatusBadge } from '@/features/dashboard/atoms/MatchStatusBadge';
+import { MATCH_STATUS_BADGE_STYLES } from '@/features/dashboard/atoms/dashboard-status-badge-semantic-contract';
 import { useDspMatchActions } from '@/features/dashboard/organisms/dsp-matches/hooks';
+import { buildMatchActions } from './match-actions';
 
-interface DspPresenceSidebarProps {
-  readonly item: DspPresenceItem | null;
-  readonly onClose: () => void;
-}
+const sourceLabels: Record<string, string> = {
+  manual: 'Linked manually',
+  musicfetch: 'Discovered via Spotify',
+  isrc_discovery: 'Verified by ISRC matching',
+  backfill: 'Imported from profile',
+};
+const dateFormat = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+});
 
-function formatDate(date: string | null): string {
-  if (!date) return 'Never';
-  return new Intl.DateTimeFormat('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  }).format(new Date(date));
-}
+export const matchRail = defineEntityRail<{
+  item: DspPresenceItem;
+  actions: ReturnType<typeof buildMatchActions>;
+}>()(({ item, actions }) => {
+  const service = PROVIDER_LABELS[item.providerId];
+  const date = item.confirmedAt ? new Date(item.confirmedAt) : null;
+  return {
+    identity: {
+      title: item.externalArtistName?.trim() || service,
+      who: item.externalArtistName ? service : undefined,
+      facts: MATCH_STATUS_BADGE_STYLES[item.status].label,
+      picture: <DspProviderIcon provider={item.providerId} size='lg' />,
+    },
+    keyValues: [
+      { label: 'Tracks Verified', value: item.matchingIsrcCount },
+      {
+        label: 'Confidence',
+        value:
+          item.confidenceScore == null
+            ? null
+            : Math.round(item.confidenceScore * 100) + '%',
+      },
+    ],
+    primary: item.externalArtistUrl
+      ? {
+          kind: 'item',
+          title: 'View On ' + service,
+          url: item.externalArtistUrl,
+        }
+      : undefined,
+    tabs: [
+      {
+        id: 'details',
+        label: 'Details',
+        sections: [
+          {
+            kind: 'properties',
+            items: [
+              {
+                label: 'Source',
+                value: item.matchSource
+                  ? (sourceLabels[item.matchSource] ?? 'Linked')
+                  : null,
+              },
+              {
+                label: 'Confirmed',
+                value:
+                  date && Number.isFinite(date.getTime())
+                    ? dateFormat.format(date)
+                    : null,
+              },
+              {
+                label: 'Profile Image',
+                value: item.externalArtistImageUrl ? null : 'Missing',
+              },
+            ],
+          },
+        ],
+      },
+    ],
+    actions: convertToCommonDropdownItems(actions),
+    nextStep: item.status === 'suggested' ? 'confirm' : undefined,
+  };
+});
 
-export function DspPresenceSidebar({ item, onClose }: DspPresenceSidebarProps) {
-  const isOpen = item !== null;
-  const label = item ? PROVIDER_LABELS[item.providerId] : '';
-
-  return (
-    <EntitySidebarShell
-      isOpen={isOpen}
-      ariaLabel={`${label} profile details`}
-      scrollStrategy='shell'
-      workspaceSurface='flat'
-      entityHeaderSurface='flat'
-      onClose={onClose}
-      headerMode='minimal'
-      hideMinimalHeaderBar
-      isEmpty={!item}
-      emptyMessage='Select a platform to view details.'
-      entityHeader={
-        item ? <SidebarEntityHeader item={item} onClose={onClose} /> : undefined
-      }
-    >
-      {item && <SidebarContent item={item} />}
-    </EntitySidebarShell>
-  );
-}
-
-function SidebarEntityHeader({
-  item,
-  onClose,
-}: {
-  readonly item: DspPresenceItem;
-  readonly onClose: () => void;
-}) {
-  const label = PROVIDER_LABELS[item.providerId];
-
-  return (
-    <EntityHeader
-      layout='grid'
-      className='pb-2 pt-3'
-      thumbnail={
-        <EntityHeaderThumbnail
-          variant='person'
-          name={item.externalArtistName ?? label}
-          src={item.externalArtistImageUrl}
-        />
-      }
-      title={item.externalArtistName ?? 'Unknown Artist'}
-      subtitle={
-        <span className='flex min-w-0 items-center gap-1.5'>
-          <DspProviderIcon provider={item.providerId} size='sm' />
-          <span className='truncate'>{label}</span>
-        </span>
-      }
-      stableLayout
-      titleLineClamp={1}
-      subtitleLineClamp={1}
-      reserveSubtitleSlot
-      reserveMetaSlot={false}
-      metaOverflow='scroll'
-      actions={
-        <DrawerHeaderActions
-          primaryActions={[]}
-          overflowActions={[]}
-          onClose={onClose}
-        />
-      }
-      data-testid='dsp-presence-entity-header'
-    />
-  );
-}
-
-function getMatchSourceLabel(matchSource: string | null): string {
-  switch (matchSource) {
-    case 'manual':
-      return 'Linked manually';
-    case 'musicfetch':
-      return 'Discovered via Spotify';
-    case 'isrc_discovery':
-      return 'Verified by ISRC matching';
-    case 'backfill':
-      return 'Imported from profile';
-    default:
-      return 'Linked';
-  }
-}
-
-function SidebarContent({ item }: { readonly item: DspPresenceItem }) {
-  const dashboardData = useDashboardData();
-  const profileId = dashboardData.selectedProfile?.id;
-  const isSuggested = item.status === 'suggested';
-  const isLinked =
-    item.status === 'confirmed' ||
-    item.status === 'auto_confirmed' ||
-    item.matchSource === 'manual';
-  const label = PROVIDER_LABELS[item.providerId];
-
-  return (
-    <div className='space-y-3 pb-3'>
-      {item.externalArtistUrl ? (
-        <DrawerSection sectionKind='links'>
-          <DspQuietRow
-            label={`View On ${label}`}
-            href={item.externalArtistUrl}
-            icon={<DspProviderIcon provider={item.providerId} size='sm' />}
-          />
-        </DrawerSection>
-      ) : null}
-      <DrawerSection
-        title='Match Status'
-        sectionKind='facts'
-        collapsible={false}
-      >
-        <dl>
-          <DrawerPropertyRow
-            definitionList
-            label='Status'
-            value={<MatchStatusBadge status={item.status} size='sm' />}
-          />
-          <DrawerPropertyRow
-            definitionList
-            label='Source'
-            value={getMatchSourceLabel(item.matchSource)}
-          />
-          {item.matchingIsrcCount > 0 ? (
-            <DrawerPropertyRow
-              definitionList
-              label='Tracks Verified'
-              value={item.matchingIsrcCount}
-            />
-          ) : null}
-          {item.confirmedAt ? (
-            <DrawerPropertyRow
-              definitionList
-              label='Confirmed'
-              value={formatDate(item.confirmedAt)}
-            />
-          ) : null}
-          {!item.externalArtistImageUrl ? (
-            <DrawerPropertyRow
-              definitionList
-              label='Profile Image'
-              value='Missing'
-            />
-          ) : null}
-        </dl>
-      </DrawerSection>
-
-      {profileId && (isSuggested || isLinked) ? (
-        <DrawerSection sectionKind='details'>
-          {isSuggested ? (
-            <SuggestedMatchActions matchId={item.matchId} />
-          ) : (
-            <RemovePlatformAction
-              matchId={item.matchId}
-              providerLabel={label}
-              profileId={profileId}
-            />
-          )}
-        </DrawerSection>
-      ) : null}
-    </div>
-  );
-}
-
-function SuggestedMatchActions({ matchId }: { readonly matchId: string }) {
-  const dashboardData = useDashboardData();
-  const profileId = dashboardData.selectedProfile?.id;
-
+export function useMatchMenu(profileId: string) {
+  const [removing, setRemoving] = useState<DspPresenceItem | null>(null);
+  const provider = removing ? PROVIDER_LABELS[removing.providerId] : '';
   const { confirmMatch, rejectMatch, isConfirming, isRejecting } =
     useDspMatchActions({
-      profileId: profileId ?? '',
+      profileId,
+      onRejectSuccess: id => {
+        if (removing?.matchId === id) {
+          setRemoving(null);
+          toast.success(provider + ' removed');
+        }
+      },
+      onError: () => {
+        if (removing)
+          toast.error('Failed to remove ' + provider + '. Please try again.');
+      },
     });
-
-  const isLoading = isConfirming || isRejecting;
-
-  if (!profileId) return null;
-
-  return (
-    <div className='flex items-center gap-2'>
-      <Button
-        variant='ghost'
-        size='sm'
-        onClick={() => rejectMatch(matchId)}
-        disabled={isLoading}
-        className='flex-1'
-      >
-        {isRejecting ? 'Rejecting...' : 'Reject'}
-      </Button>
-      <Button
-        variant='primary'
-        size='sm'
-        onClick={() => confirmMatch(matchId)}
-        disabled={isLoading}
-        className='flex-1'
-      >
-        {isConfirming ? 'Confirming...' : 'Confirm Match'}
-      </Button>
-    </div>
+  const getActions = useCallback(
+    (item: DspPresenceItem) =>
+      buildMatchActions(item, {
+        enabled: !!profileId,
+        busy: isConfirming || isRejecting,
+        confirm: confirmMatch,
+        reject: rejectMatch,
+        remove: setRemoving,
+      }),
+    [profileId, isConfirming, isRejecting, confirmMatch, rejectMatch]
   );
+  const dialog = removing ? (
+    <ConfirmDialog
+      open
+      onOpenChange={open => {
+        if (!open && !isRejecting) setRemoving(null);
+      }}
+      title={'Remove ' + provider + '?'}
+      description='Removing this platform link stops sync updates until you add it again.'
+      confirmLabel='Remove'
+      variant='destructive'
+      onConfirm={() => {
+        if (!isRejecting) rejectMatch(removing.matchId, 'user_disconnected');
+      }}
+    />
+  ) : null;
+  return { getActions, dialog };
 }
 
-function RemovePlatformAction({
-  matchId,
-  providerLabel,
-  profileId,
+export function DspPresenceSidebar({
+  item,
+  onClose,
+  actions,
 }: {
-  readonly matchId: string;
-  readonly providerLabel: string;
-  readonly profileId: string;
+  readonly actions?: ReturnType<typeof buildMatchActions>;
+  readonly item: DspPresenceItem | null;
+  readonly onClose: () => void;
 }) {
-  const [confirmOpen, setConfirmOpen] = useState(false);
-
-  const { rejectMatch, isRejecting } = useDspMatchActions({
-    profileId,
-    onRejectSuccess: () => {
-      toast.success(`${providerLabel} removed`);
-      setConfirmOpen(false);
-    },
-    onError: () => {
-      toast.error(`Failed to remove ${providerLabel}. Please try again.`);
-    },
-  });
-
-  const handleConfirm = useCallback(() => {
-    rejectMatch(matchId, 'user_disconnected');
-  }, [matchId, rejectMatch]);
-
-  const handleOpenChange = useCallback(
-    (open: boolean) => {
-      if (isRejecting) return;
-      setConfirmOpen(open);
-    },
-    [isRejecting]
-  );
-
+  const { selectedProfile } = useDashboardData();
+  const { getActions, dialog } = useMatchMenu(selectedProfile?.id ?? '');
   return (
     <>
-      <Button
-        variant='ghost'
-        size='sm'
-        destructive
-        onClick={() => setConfirmOpen(true)}
-        disabled={isRejecting}
-        className='w-full justify-start'
-        data-testid='presence-remove-platform'
-      >
-        <Icon name='Trash2' className='mr-1.5 h-3.5 w-3.5' />
-        {isRejecting ? 'Removing...' : 'Remove Platform'}
-      </Button>
-      <ConfirmDialog
-        open={confirmOpen}
-        onOpenChange={handleOpenChange}
-        title={`Remove ${providerLabel}?`}
-        description='Removing this platform link stops sync updates until you add it again.'
-        confirmLabel='Remove'
-        variant='destructive'
-        onConfirm={handleConfirm}
+      <EntityRail
+        entityType='dsp-match'
+        itemId={item?.matchId}
+        isOpen={!!item}
+        onClose={onClose}
+        data={
+          item
+            ? matchRail({ item, actions: actions ?? getActions(item) })
+            : null
+        }
       />
+      {dialog}
     </>
   );
 }

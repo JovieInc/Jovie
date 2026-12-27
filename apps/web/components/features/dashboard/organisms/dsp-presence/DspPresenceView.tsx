@@ -18,7 +18,7 @@ import { useDspEnrichmentStatusQuery } from '@/lib/queries/useDspEnrichmentStatu
 import { extractSpotifyArtistId } from '@/lib/spotify/artist-id';
 import { AddPlatformDialog } from './AddPlatformDialog';
 import { CatalogHealthSection } from './CatalogHealthSection';
-import { DspPresenceSidebar } from './DspPresenceSidebar';
+import { DspPresenceSidebar, useMatchMenu } from './DspPresenceSidebar';
 import { DspPresenceSummary } from './DspPresenceSummary';
 import { DspPresenceTable } from './DspPresenceTable';
 
@@ -41,6 +41,7 @@ export function DspPresenceView({
   const queryClient = useQueryClient();
 
   const profileId = dashboardData.selectedProfile?.id ?? '';
+  const { getActions, dialog } = useMatchMenu(profileId);
   const isAdmin = dashboardData.isAdmin;
   // Legacy profiles keep only spotify_url; resolve the exact artist ID from
   // either field so Catalog Health is not silently hidden for them.
@@ -128,10 +129,11 @@ export function DspPresenceView({
     return (
       <DspPresenceSidebar
         item={selectedItem}
+        actions={getActions(selectedItem)}
         onClose={() => setSelectedMatchId(null)}
       />
     );
-  }, [selectedItem]);
+  }, [selectedItem, getActions]);
 
   useRegisterRightPanel(sidebarPanel);
 
@@ -193,6 +195,7 @@ export function DspPresenceView({
         <div className='flex-1 min-h-0 overflow-auto'>
           <DspPresenceTable
             items={data.items}
+            getActions={getActions}
             selectedMatchId={selectedMatchId}
             onRowSelect={handleRowSelect}
           />
@@ -203,6 +206,7 @@ export function DspPresenceView({
           />
         </div>
       </div>
+      {dialog}
       <AddPlatformDialog
         open={isAddPlatformDialogOpen}
         onClose={() => setIsAddPlatformDialogOpen(false)}

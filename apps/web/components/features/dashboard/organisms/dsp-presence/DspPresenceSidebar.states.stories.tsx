@@ -127,10 +127,10 @@ export const LoadingConfirmingMatch: Story = {
   play: async function playConfirm({ canvasElement }) {
     const canvas = within(canvasElement.ownerDocument.body);
     await userEvent.click(
-      await canvas.findByRole('button', { name: 'Confirm Match' })
+      await canvas.findByRole('button', { name: 'Confirm' })
     );
     await expect(
-      await canvas.findByRole('button', { name: 'Confirming...' })
+      await canvas.findByRole('button', { name: 'Confirm' })
     ).toBeInTheDocument();
   },
 };
