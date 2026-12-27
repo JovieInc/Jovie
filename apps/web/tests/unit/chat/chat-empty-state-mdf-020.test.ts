@@ -15,9 +15,7 @@ describe('MDF-020 chat empty-state regression', () => {
     // the dock. `bottom` is the editorial-canvas mode: on a full-bleed region it
     // also applies `min-h-full`, which stretches the group and strands the
     // greeting at the top of the canvas — the exact regression JOV-7192 caught.
-    expect(chat).toMatch(
-      /alignAbove=\{\s*showHomeCanvas[\s\S]*?: 'composer'\s*\}/
-    );
+    expect(chat).toContain("alignAbove='composer'");
     expect(chat).not.toContain("alignAbove='center'");
   });
 

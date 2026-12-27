@@ -15,6 +15,25 @@ describe('ChatEmptyStateComposerRegion', () => {
     sessionStorage.removeItem(CHAT_EMPTY_SAMPLE_STORAGE_KEY);
   });
 
+  it('offers only the three starter prompts without a sample exchange', () => {
+    const onSelect = vi.fn();
+    render(
+      <ChatEmptyStateComposerRegion
+        hideWelcomeHeader
+        firstChat={{ firstName: 'Mira', onSelect }}
+      >
+        <div>Composer</div>
+      </ChatEmptyStateComposerRegion>
+    );
+    expect(screen.getByRole('heading')).toHaveTextContent('Mira');
+    expect(screen.queryByTestId('chat-empty-state-sample')).toBeNull();
+    expect(screen.getAllByRole('button')).toHaveLength(3);
+    for (const { prompt } of CHAT_EMPTY_ROTATE_SAMPLES) {
+      fireEvent.click(screen.getByRole('button', { name: prompt }));
+      expect(onSelect).toHaveBeenLastCalledWith(prompt);
+    }
+  });
+
   it('anchors an opted-in conversation at the top so reply growth cannot move earlier turns (JOV-7771)', () => {
     render(
       <ChatEmptyStateComposerRegion

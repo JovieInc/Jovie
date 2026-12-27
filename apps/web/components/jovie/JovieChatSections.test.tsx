@@ -189,10 +189,12 @@ describe('ChatInlineError', () => {
 });
 
 function renderComposerSurface({
+  placeholder,
   suppressUsageAlert = false,
   draft,
   withPresence = false,
 }: {
+  readonly placeholder?: string;
   readonly suppressUsageAlert?: boolean;
   readonly draft?: ComposerDraft;
   readonly withPresence?: boolean;
@@ -204,6 +206,7 @@ function renderComposerSurface({
     },
   });
   const chatInputProps: ComponentProps<typeof ChatInput> = {
+    placeholder,
     value: '',
     onChange: draft?.set ?? (() => undefined),
     onSubmit: () => undefined,
@@ -267,6 +270,7 @@ function renderComposerSurface({
   const view = render(content());
   return {
     ...view,
+    chatInputProps,
     rerenderSurface: (updates: Partial<typeof surfaceProps> = {}) =>
       view.rerender(content({ ...surfaceProps, ...updates })),
   };
@@ -354,12 +358,15 @@ describe('ChatComposerSurface one-chrome-layer wiring', () => {
   });
 
   it('suppressUsageAlert hides the banner while the composer stays mounted', () => {
-    renderComposerSurface({ suppressUsageAlert: true });
+    renderComposerSurface({
+      suppressUsageAlert: true,
+      placeholder: 'Ask Jovie anything',
+    });
 
     expect(screen.queryByTestId('usage-alert-probe')).not.toBeInTheDocument();
     expect(
       screen.getByRole('textbox', { name: 'Chat Message Input' })
-    ).toBeInTheDocument();
+    ).toHaveAttribute('placeholder', 'Ask Jovie anything');
   });
 });
 
@@ -382,15 +389,8 @@ describe('ChatComposerSurface reply-pending Breath', () => {
     expect(glyph()).not.toHaveAttribute('data-breathing');
     view.rerenderSurface({
       chatInputProps: {
-        value: '',
-        onChange: () => undefined,
-        onSubmit: () => undefined,
+        ...view.chatInputProps,
         isLoading: true,
-        isSubmitting: false,
-        onFileAttach: () => undefined,
-        onAudioAttach: () => undefined,
-        pendingFiles: [],
-        onRemoveFile: () => undefined,
       },
     });
     expect(glyph()).toHaveAttribute('data-breathing', 'true');

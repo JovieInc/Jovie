@@ -704,8 +704,6 @@ export function JovieChat({
     };
   }, [scrollContainerRef, scrollThreadToBottom, shouldReservePickerClearance]);
 
-  // A reserved/first-token conversation fetch must not unmount a live turn.
-  // Electron hits this when the thread URL is reserved as the answer starts.
   const chatInputProps = useMemo(
     () => ({
       placeholder: firstChat ? CHAT_EMPTY_HINT : undefined,
@@ -785,8 +783,6 @@ export function JovieChat({
       chatInputProps={chatInputProps}
       chatMode={chatMode}
       showThreadView={showThreadView}
-      // one-chrome-layer-v1: the Home canvas owns the empty-state chrome
-      // layer, so the usage banner yields to it.
       suppressUsageAlert={showHomeCanvas || firstChat}
       isRateLimited={isRateLimited}
       manifestCollapsed={manifestCollapsed}
@@ -823,6 +819,15 @@ export function JovieChat({
       />
     ) : null;
 
+  const emptyComposer = !showThreadView && (
+    <div className={CHAT_CONTENT_SHELL_CLASSNAME}>
+      {dockSlot()}
+      {composerSurface}
+      {inlineChatError ? (
+        <div className='mt-3 w-full'>{inlineChatError}</div>
+      ) : null}
+    </div>
+  );
   const content = (
     <EntityResolutionProvider
       profileId={profileId}
@@ -941,53 +946,50 @@ export function JovieChat({
                 data-testid='chat-empty-state-viewport'
                 data-top-spacing-owner={CHAT_EMPTY_TOP_SPACING_OWNER}
               >
-                <ChatEmptyStateComposerRegion
-                  stableDocked={!firstChat}
-                  hideWelcomeHeader
-                  fullBleed={!firstChat}
-                  alignAbove={
-                    showHomeCanvas
-                      ? livingCanvas
-                        ? 'fill'
-                        : 'top'
-                      : 'composer'
-                  }
-                  firstChat={
-                    firstChat && showEmptyGreeting
-                      ? {
-                          firstName: chatEmptyStateFirstName,
-                          onSelect: handleSuggestedPrompt,
-                        }
-                      : undefined
-                  }
-                  above={
-                    showHomeCanvas ? (
-                      typeof homeCanvas === 'function' ? (
-                        homeCanvas({
-                          messages,
-                          isStreaming:
-                            status === 'submitted' || status === 'streaming',
-                          onOpenTranscript: () => setTranscriptOpen(true),
-                          composerHasIntent: homeComposerHasIntent,
-                        })
-                      ) : (
-                        homeCanvas
-                      )
-                    ) : !firstChat && showEmptyGreeting ? (
-                      <ChatEmptyStateGreeting
-                        firstName={chatEmptyStateFirstName}
-                      />
-                    ) : undefined
-                  }
-                >
-                  <div className={CHAT_CONTENT_SHELL_CLASSNAME}>
-                    {dockSlot()}
-                    {composerSurface}
-                    {inlineChatError ? (
-                      <div className='mt-3 w-full'>{inlineChatError}</div>
-                    ) : null}
-                  </div>
-                </ChatEmptyStateComposerRegion>
+                {showHomeCanvas ? (
+                  <ChatEmptyStateComposerRegion
+                    stableDocked
+                    fullBleed
+                    alignAbove={livingCanvas ? 'fill' : 'top'}
+                    above={
+                      typeof homeCanvas === 'function'
+                        ? homeCanvas({
+                            messages,
+                            isStreaming:
+                              status === 'submitted' || status === 'streaming',
+                            onOpenTranscript: () => setTranscriptOpen(true),
+                            composerHasIntent: homeComposerHasIntent,
+                          })
+                        : homeCanvas
+                    }
+                  >
+                    {emptyComposer}
+                  </ChatEmptyStateComposerRegion>
+                ) : (
+                  <ChatEmptyStateComposerRegion
+                    hideWelcomeHeader
+                    stableDocked={!firstChat}
+                    fullBleed={!firstChat}
+                    alignAbove='composer'
+                    firstChat={
+                      firstChat && showEmptyGreeting
+                        ? {
+                            firstName: chatEmptyStateFirstName,
+                            onSelect: handleSuggestedPrompt,
+                          }
+                        : undefined
+                    }
+                    above={
+                      !firstChat && showEmptyGreeting ? (
+                        <ChatEmptyStateGreeting
+                          firstName={chatEmptyStateFirstName}
+                        />
+                      ) : undefined
+                    }
+                  >
+                    {emptyComposer}
+                  </ChatEmptyStateComposerRegion>
+                )}
               </div>
             ) : (
               <>

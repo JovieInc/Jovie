@@ -123,6 +123,17 @@ describe('chat attachment ownership', () => {
     vi.useRealTimers();
   });
 
+  it('keeps the same input while typing replaces first-chat suggestions', () => {
+    renderWithQueryClient(<JovieChat emptyHistory />);
+    const input = screen.getByRole('textbox', { name: 'Draft' });
+    expect(h.inputProps?.placeholder).toBe('Ask Jovie anything');
+    expect(screen.getByTestId('chat-follow-ups')).toBeVisible();
+    fireEvent.change(input, { target: { value: 'A new idea' } });
+    expect(screen.queryByTestId('chat-follow-ups')).toBeNull();
+    expect(screen.getByRole('textbox', { name: 'Draft' })).toBe(input);
+    expect(input).toHaveValue('A new idea');
+  });
+
   it('keeps Open Document outside the scrolling transcript', async () => {
     renderWithQueryClient(
       <JovieChat conversationId='draft-owner-thread' enableDocumentFocus />

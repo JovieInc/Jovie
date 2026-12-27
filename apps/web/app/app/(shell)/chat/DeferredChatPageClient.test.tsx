@@ -1,9 +1,11 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DashboardData } from '@/app/app/(shell)/dashboard/actions/dashboard-data';
 import { DashboardDataProvider } from '@/app/app/(shell)/dashboard/DashboardDataContext';
+import { queryKeys } from '@/lib/queries/keys';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 
 const chat = vi.hoisted(() => ({ shouldThrow: false }));
@@ -48,14 +50,6 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
   usePathname: () => '/app/chat',
 }));
-vi.mock('@tanstack/react-query', async () => ({
-  ...(await vi.importActual<typeof import('@tanstack/react-query')>(
-    '@tanstack/react-query'
-  )),
-  useQueryClient: () => ({
-    invalidateQueries: vi.fn().mockResolvedValue(undefined),
-  }),
-}));
 vi.mock('@/lib/sentry/client-lite', () => ({
   addBreadcrumb: vi.fn(),
   captureMessage: vi.fn(),
@@ -89,9 +83,6 @@ vi.mock('@/hooks/useRegisterRightPanel', () => ({
 }));
 vi.mock('@/lib/queries/useDashboardSocialLinksQuery', () => ({
   useDashboardSocialLinksQuery: () => ({ data: [], isLoading: false }),
-}));
-vi.mock('@/lib/queries/useChatConversationsQuery', () => ({
-  useChatConversationsQuery: () => ({ data: [] }),
 }));
 vi.mock('@/lib/queries/useChatMutations', () => ({
   useDeleteConversationMutation: () => ({ mutateAsync: vi.fn() }),
@@ -135,10 +126,14 @@ const dashboard: DashboardData = {
 };
 
 function renderChat(data: DashboardData = dashboard, conversationId?: string) {
+  const client = new QueryClient();
+  client.setQueryData(queryKeys.chat.conversations(), []);
   return render(
-    <DashboardDataProvider value={data}>
-      <DeferredChatPageClient conversationId={conversationId} />
-    </DashboardDataProvider>
+    <QueryClientProvider client={client}>
+      <DashboardDataProvider value={data}>
+        <DeferredChatPageClient conversationId={conversationId} />
+      </DashboardDataProvider>
+    </QueryClientProvider>
   );
 }
 

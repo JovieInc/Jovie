@@ -1,4 +1,11 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChatPageClient } from '@/app/app/(shell)/chat/ChatPageClient';
@@ -16,7 +23,8 @@ import {
 } from '@/contexts/FounderDoorContext';
 import { requestNewChat } from '@/lib/chat/new-chat-intent';
 import { env } from '@/lib/env-client';
-import { fastRender } from '@/tests/utils/fast-render';
+import { queryKeys } from '@/lib/queries/keys';
+
 import {
   baseDashboardData,
   dashboardDataWithoutProfile,
@@ -98,18 +106,6 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => mockSearchParams,
   usePathname: () => '/app/chat',
 }));
-
-vi.mock('@tanstack/react-query', async () => {
-  const actual = await vi.importActual<typeof import('@tanstack/react-query')>(
-    '@tanstack/react-query'
-  );
-  return {
-    ...actual,
-    useQueryClient: () => ({
-      invalidateQueries: vi.fn().mockResolvedValue(undefined),
-    }),
-  };
-});
 
 vi.mock('@/lib/sentry/client-lite', () => ({
   addBreadcrumb: mockSentryAddBreadcrumb,
@@ -199,18 +195,24 @@ vi.mock('@/lib/queries/useDashboardSocialLinksQuery', () => {
   return { useDashboardSocialLinksQuery: () => socialLinks };
 });
 
-vi.mock('@/lib/queries/useChatConversationsQuery', () => ({
-  useChatConversationsQuery: () => ({ data: [] }),
-}));
-
 vi.mock('@/lib/queries/useChatMutations', () => ({
   useDeleteConversationMutation: () => ({ mutateAsync: vi.fn() }),
   useCreateConversationMutation: () => ({ mutateAsync: vi.fn() }),
   useAddMessagesMutation: () => ({ mutateAsync: vi.fn() }),
 }));
 
+function renderInChat(ui: React.ReactElement) {
+  const client = new QueryClient();
+  client.setQueryData(queryKeys.chat.conversations(), []);
+  return render(ui, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  });
+}
+
 function renderChatPage(conversationId?: string, isFirstSession?: boolean) {
-  return fastRender(
+  return renderInChat(
     <DashboardDataProvider value={baseDashboardData}>
       <ChatPageClient
         conversationId={conversationId}
@@ -369,7 +371,7 @@ describe('ChatPageClient', () => {
   });
 
   it('seeds the header badge from the server thread title on mount', () => {
-    fastRender(releaseConversation());
+    renderInChat(releaseConversation());
 
     expect(mockSetHeaderBadge).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -381,7 +383,7 @@ describe('ChatPageClient', () => {
   });
 
   it('preserves the existing title when header actions rerender', () => {
-    const { rerender } = fastRender(releaseConversation());
+    const { rerender } = renderInChat(releaseConversation());
 
     rerender(releaseConversation());
 
@@ -396,7 +398,7 @@ describe('ChatPageClient', () => {
   });
 
   it('updates the title for another conversation and shows New Chat for a new chat', () => {
-    const { rerender } = fastRender(releaseConversation());
+    const { rerender } = renderInChat(releaseConversation());
 
     rerender(
       <DashboardDataProvider value={baseDashboardData}>
@@ -460,7 +462,7 @@ describe('ChatPageClient', () => {
   });
 
   it('preserves the server title when an existing chat briefly reports null', async () => {
-    fastRender(releaseConversation());
+    renderInChat(releaseConversation());
     expect(capturedOnTitleChange).toBeDefined();
 
     capturedOnTitleChange!(null);
@@ -492,7 +494,7 @@ describe('ChatPageClient', () => {
     'offers New chat without a history trigger for %s',
     conversationId => {
       renderChatPage(conversationId);
-      fastRender(mockSetHeaderActions.mock.lastCall?.[0]);
+      renderInChat(mockSetHeaderActions.mock.lastCall?.[0]);
       expect(screen.getByTestId('jovie-chat')).toHaveAttribute(
         'data-empty-history',
         String(!conversationId)
@@ -506,7 +508,7 @@ describe('ChatPageClient', () => {
   );
 
   it('shows the profile when opened after moving from Work to Chat with cached links', () => {
-    const { rerender } = fastRender(workOrChat('app-shell'));
+    const { rerender } = renderInChat(workOrChat('app-shell'));
     rerender(workOrChat('chat'));
     fireEvent.click(screen.getByRole('button', { name: 'Open profile' }));
     expect(screen.getByRole('complementary')).toHaveTextContent('Test Artist');
@@ -518,7 +520,7 @@ describe('ChatPageClient', () => {
     mockPreviewPanelState.isOpen = true;
     const hydrated = () => mockSetPreviewData.mock.calls.at(-1)?.[0]?.(null);
     try {
-      const { rerender } = fastRender(
+      const { rerender } = renderInChat(
         chatWithData(dashboardDataWithoutProfile)
       );
       expect(hydrated()).toMatchObject({ username: 'e2e-chat-smoke' });
@@ -540,7 +542,7 @@ describe('ChatPageClient', () => {
 
     expect(hasRegisteredRightPanel()).toBe(true);
     const panel = mockUseRegisterRightPanel.mock.calls.at(-1)?.[0];
-    fastRender(panel as React.ReactElement);
+    renderInChat(panel as React.ReactElement);
     expect(screen.getByTestId('chat-profile-preview-rail')).toHaveAttribute(
       'data-shell-profile-only',
       'true'
@@ -598,7 +600,9 @@ describe('ChatPageClient', () => {
   });
 
   it('shows retry state when no profile data is available', () => {
-    const { container } = fastRender(chatWithData(dashboardDataWithoutProfile));
+    const { container } = renderInChat(
+      chatWithData(dashboardDataWithoutProfile)
+    );
 
     // Should show retry state, not JovieChat
     expect(container.querySelector('[data-testid="jovie-chat"]')).toBeNull();
@@ -621,7 +625,7 @@ describe('ChatPageClient', () => {
       selectedProfile: null,
     };
 
-    const { getByTestId, container } = fastRender(
+    const { getByTestId, container } = renderInChat(
       chatWithData(dataWithoutSelection)
     );
 
@@ -645,7 +649,7 @@ describe('ChatPageClient', () => {
       },
     };
 
-    const { container } = fastRender(chatWithData(dataWithoutProfile));
+    const { container } = renderInChat(chatWithData(dataWithoutProfile));
 
     expect(container.textContent).toContain(
       'We hit a problem loading your profile. Please retry in a moment.'
@@ -711,7 +715,7 @@ describe('ChatPageClient', () => {
       );
     }
 
-    const { getByTestId, getByRole } = fastRender(
+    const { getByTestId, getByRole } = renderInChat(
       <DashboardDataProvider value={{ ...baseDashboardData, isAdmin: true }}>
         <FounderDoorProvider>
           <ToggleDoor />
