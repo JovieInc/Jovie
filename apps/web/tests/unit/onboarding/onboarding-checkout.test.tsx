@@ -315,12 +315,9 @@ describe('OnboardingCheckoutClient', () => {
       ok: true,
       json: async () => ({ url: 'https://checkout.stripe.com/session_123' }),
     });
-
     render(<OnboardingCheckoutClient {...withAnnual} profileLive={false} />);
-
     await user.click(screen.getByRole('radio', { name: /yearly/i }));
     await user.click(screen.getByRole('button', { name: 'Start for $96' }));
-
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
         '/api/stripe/checkout',
