@@ -31,7 +31,11 @@ export const CLI_MCP_CLIENTS_HEADING = 'MCP Clients';
 
 export const CLI_MCP_REMOTE_URL = 'https://jov.ie/api/music/mcp';
 
-export const CLI_MCP_REMOTE_BODY = `Remote (Streamable HTTP): ${CLI_MCP_REMOTE_URL} exposes three anonymous read-only tools for public music identity (resolve, search, fetch). This is not the draft capability server at /api/mcp and not founder-authenticated /api/ovie/mcp.`;
+export const CLI_MCP_REMOTE_BODY = [
+  `In Claude, open Settings, then Connectors. Choose Add custom connector, name it Jovie and paste ${CLI_MCP_REMOTE_URL}. Select Add. No sign-in is required.`,
+  'The remote server uses Streamable HTTP and offers three read-only tools. Search returns ranked artist candidates and IDs. Fetch returns an artist’s name, genres, source link and biography when available. Resolve returns provider links for an artist, track or album, or possible matches when the result is uncertain.',
+  'Try “Find Daft Punk on Spotify and show me their genres.” Or ask “Where can I listen to Get Lucky by Daft Punk?”',
+] as const;
 
 export const CLI_MCP_STDIO_BODY =
   'Local stdio: run npx -y @jovie/cli mcp and point your MCP client at that process. Verify with initialize and tools/list (one JSON object per line):';

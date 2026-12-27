@@ -26,6 +26,32 @@ function originAllowed(request: Request) {
   return !origin || origin === new URL(BASE_URL).origin;
 }
 
+function bodyError(status: number) {
+  const code =
+    status === 408
+      ? 'BODY_TIMEOUT'
+      : status === 499
+        ? 'CANCELLED'
+        : 'INVALID_BODY';
+  const messages: Record<number, string> = {
+    408: 'The request body timed out. Send the request again.',
+    499: 'The request was cancelled. Start a new lookup to continue.',
+    413: 'Reduce the JSON body to 16384 bytes or fewer.',
+  };
+  return Response.json(
+    {
+      error: {
+        code,
+        retryable: status === 408,
+        message:
+          messages[status] ??
+          'Send a valid JSON body with Content-Type application/json.',
+      },
+    },
+    { status, headers: NO_STORE_HEADERS }
+  );
+}
+
 /** Anonymous public reads. No write flag, write limiter or owner session. */
 export async function POST(request: Request) {
   if (!originAllowed(request)) return new Response(null, { status: 403 });
@@ -43,6 +69,9 @@ export async function POST(request: Request) {
       {
         error: {
           code: limit.unavailable ? 'RATE_LIMIT_UNAVAILABLE' : 'RATE_LIMITED',
+          message: limit.unavailable
+            ? 'The request limit could not be checked. Try again in 60 seconds.'
+            : 'Too many requests. Try again in 60 seconds.',
           retryable: true,
         },
       },
@@ -73,30 +102,13 @@ export async function POST(request: Request) {
       headers: NO_STORE_HEADERS,
     });
   } catch {
-    return Response.json(
-      {
-        error: {
-          code: deadline.signal.aborted
-            ? 'BODY_TIMEOUT'
-            : request.signal.aborted
-              ? 'CANCELLED'
-              : 'INVALID_BODY',
-          retryable: deadline.signal.aborted,
-        },
-      },
-      {
-        status: deadline.signal.aborted
-          ? 408
-          : request.signal.aborted
-            ? 499
-            : 400,
-        headers: NO_STORE_HEADERS,
-      }
+    return bodyError(
+      deadline.signal.aborted ? 408 : request.signal.aborted ? 499 : 400
     );
   } finally {
     clearTimeout(timer);
   }
-  if (!body.ok) return body.response;
+  if (!body.ok) return bodyError(body.response.status);
   const server = createMusicMcpServer(request.signal);
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
