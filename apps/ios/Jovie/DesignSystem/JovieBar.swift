@@ -174,8 +174,8 @@ struct JovieBar<Ask: View>: View {
           for i in -8...8 {
             let peak = Double(9 - abs(i)) * (i.isMultiple(of: 2) ? 1.4 : 1)
             let h = 3 + peak * (calm ? 1 : level)
-            let x = bounds.midX + CGFloat(i) * min(8, bounds.width / 18)
-            let rect = CGRect(x: x - 1.5, y: bounds.midY - h, width: 3, height: h * 2)
+            let x = bounds.width / 2 + CGFloat(i) * min(8, bounds.width / 18)
+            let rect = CGRect(x: x - 1.5, y: bounds.height / 2 - h, width: 3, height: h * 2)
             context.fill(Path(roundedRect: rect, cornerRadius: 1.5),
                          with: .color(JovieColor.dockVoice.opacity(calm ? 0.45 + 0.55 * level : 1)))
           }
