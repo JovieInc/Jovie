@@ -52,6 +52,10 @@
     "increase": "#8FBF9F",
     "decrease": "#CF9191"
   },
+  "emptyScreens": {
+    "note": "JOV-18181 approved iPhone empty screens: one cool lamp from above.",
+    "lamp": "#DBEDFF"
+  },
   "marks": {
     "count": 2,
     "roles": ["verified", "on-media"],
