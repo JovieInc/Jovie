@@ -134,7 +134,7 @@ async function validateExistingStripeCustomer(
             created_via: 'jovie_app',
           },
         },
-        options?.()
+        ...(options ? [options()] : [])
       );
     } catch (error) {
       await captureWarning(

@@ -70,8 +70,7 @@ export async function reconcileCheckouts(
       s.url &&
       s.expires_at > Date.now() / 1000 + 600 &&
       s.metadata?.jovie_replaced !== '1' &&
-      (!s.metadata?.checkout_source ||
-        s.metadata.checkout_source === target.source) &&
+      s.metadata?.checkout_source === target.source &&
       s.success_url === target.successUrl &&
       s.cancel_url === target.cancelUrl &&
       s.line_items?.data.length === 1 &&

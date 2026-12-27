@@ -159,6 +159,15 @@ it('reuses on a second press and expires before switching interval after back', 
   );
   expect(create).toHaveBeenCalledTimes(2);
 });
+it('replaces a session when the checkout source differs', async () => {
+  await post(input);
+  const previous = existing();
+  previous.metadata.checkout_source = 'default';
+  list.mockResolvedValue({ data: [previous] });
+  await post({ ...input, attemptId: crypto.randomUUID() });
+  expect(expire).toHaveBeenCalledTimes(1);
+  expect(create).toHaveBeenCalledTimes(2);
+});
 it('rechecks subscriptions and opens the portal if payment wins the expiry race', async () => {
   await post(input);
   list.mockResolvedValue({ data: [existing()] });

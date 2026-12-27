@@ -81,7 +81,7 @@ export async function getOrCreateCustomer(
             query: `metadata['clerk_user_id']:'${escapeStripeSearchValue(userId)}'`,
             limit: 1,
           },
-          options?.()
+          ...(options ? [options()] : [])
         );
 
         if (existingByUserId.data.length > 0) return existingByUserId.data[0];
@@ -95,7 +95,7 @@ export async function getOrCreateCustomer(
               query: `email:'${escapeStripeSearchValue(trimmedEmail)}'`,
               limit: 5,
             },
-            options?.()
+            ...(options ? [options()] : [])
           );
 
           const unclaimed = existingByEmail.data.filter(customer => {
@@ -118,7 +118,7 @@ export async function getOrCreateCustomer(
                   created_via: 'jovie_app',
                 },
               },
-              options?.()
+              ...(options ? [options()] : [])
             );
             return updated;
           }
@@ -323,7 +323,7 @@ export async function createBillingPortalSession({
         customer: customerId,
         return_url: returnUrl,
       },
-      options?.()
+      ...(options ? [options()] : [])
     );
 
     return session;
