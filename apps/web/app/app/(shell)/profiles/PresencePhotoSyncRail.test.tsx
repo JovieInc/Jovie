@@ -76,6 +76,7 @@ describe('PresencePhotoSyncRail', () => {
   it('opens ready to Apply, records without claiming a write, and undoes in place', async () => {
     const user = userEvent.setup();
     renderRail();
+    expect(screen.getByText(/Changes stay in Jovie/)).toBeVisible();
     expect(screen.getByTestId('presence-photo-sync-rail')).toHaveAttribute(
       'data-exception',
       'mismatch'
@@ -89,9 +90,9 @@ describe('PresencePhotoSyncRail', () => {
       await screen.findByRole('button', { name: 'Undo' })
     ).toBeInTheDocument();
     expect(screen.getByTestId('presence-photo-sync-summary')).toHaveTextContent(
-      /Destination write is unsupported/
+      /photo on this service hasn’t changed/
     );
-    expect(screen.getByText('Recorded · not written')).toBeInTheDocument();
+    expect(screen.getByText('Saved in Jovie')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Undo' }));
     // The footer shows a disabled Apply button while Undo is in flight.
     await waitFor(() => {

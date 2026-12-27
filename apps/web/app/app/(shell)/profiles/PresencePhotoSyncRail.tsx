@@ -138,7 +138,7 @@ export function PresencePhotoSyncRail({
   const proposedLabel = phase === 'recorded' ? 'Recorded' : 'Proposed';
   const statusLabel =
     phase === 'recorded'
-      ? 'Recorded · not written'
+      ? 'Saved in Jovie'
       : phase === 'applying'
         ? 'Saving…'
         : phase === 'failed'
@@ -152,12 +152,11 @@ export function PresencePhotoSyncRail({
         : 'text-secondary-token';
   const summary =
     phase === 'recorded'
-      ? 'Saved here. Destination write is unsupported, so nothing was changed on the network.'
+      ? 'The photo on this service hasn’t changed.'
       : phase === 'applying'
         ? 'Saving photo sync…'
-        : error
-          ? error
-          : preview.summary;
+        : (error ??
+          'Changes stay in Jovie. The photo on this service won’t change.');
 
   const handleAddPhoto = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -286,7 +285,7 @@ export function PresencePhotoSyncRail({
       </p>
 
       <p className={statusTone}>{statusLabel}</p>
-      <p>Network write · {preview.writeCapabilityLabel}</p>
+
       {preview.needsRefresh ? (
         <Button
           type='button'

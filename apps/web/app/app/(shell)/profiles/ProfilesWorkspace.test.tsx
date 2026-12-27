@@ -1232,10 +1232,8 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     expect(screen.queryByText(/Connect services/i)).not.toBeInTheDocument();
     expect(screen.queryByText('Gmail')).not.toBeInTheDocument();
     expect(screen.queryByText(/Google Calendar/i)).not.toBeInTheDocument();
-    await user.click(
-      screen.getByRole('button', { name: /Add public profile/i })
-    );
-    const url = screen.getByRole('textbox', { name: 'Public Profile URL' });
+    await user.click(screen.getByRole('button', { name: /Add profile/i }));
+    const url = screen.getByRole('textbox', { name: 'Profile URL' });
     await user.type(url, 'Instagram.com/tim/?utm_source=test');
     expect(screen.getByText(/instagram\.com\/tim/)).toBeInTheDocument();
     expect(
@@ -1253,9 +1251,9 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     renderRegisteredRail();
 
     await user.click(
-      await screen.findByRole('button', { name: /Add public profile/i })
+      await screen.findByRole('button', { name: /Add profile/i })
     );
-    const input = screen.getByRole('textbox', { name: 'Public Profile URL' });
+    const input = screen.getByRole('textbox', { name: 'Profile URL' });
     await user.type(input, '@newhandle');
 
     expect(

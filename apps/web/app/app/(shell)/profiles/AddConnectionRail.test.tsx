@@ -21,14 +21,12 @@ it('keeps the review step disabled until detection and lets the artist go back',
       />
     </TooltipProvider>
   );
-  await user.click(screen.getByRole('button', { name: 'Add Public Profile' }));
+  await user.click(screen.getByRole('button', { name: 'Add Profile' }));
   expect(screen.getByRole('button', { name: 'Review Profile' })).toBeDisabled();
   await user.type(screen.getByRole('textbox'), 'https://example.test/kite');
   await user.click(screen.getByRole('button', { name: 'Review Profile' }));
   expect(review).toHaveBeenCalledOnce();
   await user.click(screen.getByRole('button', { name: 'More Actions' }));
   await user.click(await screen.findByText('Back'));
-  expect(
-    screen.getByRole('button', { name: 'Add Public Profile' })
-  ).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Add Profile' })).toBeVisible();
 });

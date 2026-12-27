@@ -17,7 +17,7 @@ import {
   type ConnectionIntakeCandidate,
   classifyConnectionInput,
 } from './connection-input';
-import { describeSuggestionCount } from './connection-suggestion-helpers';
+
 import type { ProfilesWorkspaceData } from './data';
 
 export type { ConnectionIntakeCandidate } from './connection-input';
@@ -110,13 +110,12 @@ export function AddConnectionRail({
     }
   };
 
-  const title =
-    view === 'profile' ? 'Add Public Profile' : 'Add Profile Or Site';
+  const title = view === 'profile' ? 'Add Profile' : 'Add Profile Or Site';
 
   const home = view === 'home';
   const actions = home
     ? buildConnectionFlowActions({
-        label: 'Add Public Profile',
+        label: 'Add Profile',
         onClick: () => setView('profile'),
       })
     : buildConnectionFlowActions(
@@ -133,14 +132,16 @@ export function AddConnectionRail({
     <Button variant='ghost' onClick={onReviewSuggestions}>
       <Link2 />
       Review Suggestions
-      {suggestedCount || suggestionsLoading
-        ? ' · ' + describeSuggestionCount(suggestedCount, suggestionsLoading)
-        : null}
+      {suggestionsLoading
+        ? '…'
+        : suggestedCount
+          ? ' · ' + suggestedCount
+          : null}
     </Button>
   ) : (
     <div className='flex min-h-72 flex-1 flex-col gap-3 pb-2'>
       <Input
-        aria-label='Public Profile URL'
+        aria-label='Profile URL'
         aria-controls={
           intake.suggestions.length > 0
             ? 'connection-intake-suggestions'
