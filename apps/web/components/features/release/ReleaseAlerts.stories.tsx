@@ -68,3 +68,33 @@ export const AlertsOn: Story = {
     );
   },
 };
+
+/** The status lookup fails, so the fan is offered alerts instead of a gap. */
+export const ErrorStatusLookup: Story = {
+  beforeEach: () => {
+    localStorage.setItem(
+      NOTIFICATION_CONTACTS_KEY,
+      JSON.stringify({ email: 'nora@example.com' })
+    );
+  },
+};
+
+/** A long stage name never reaches the pill; it wraps in the sheet's title. */
+export const LongContent: Story = {
+  args: {
+    artist: {
+      ...RELEASE_ALERTS_ARTIST,
+      name: 'An Artist With An Unusually Long Stage Name That Wraps',
+    },
+  },
+};
+
+export const Rtl: Story = {
+  decorators: [
+    Story => (
+      <div dir='rtl'>
+        <Story />
+      </div>
+    ),
+  ],
+};
