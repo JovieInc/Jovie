@@ -15,7 +15,13 @@ const meta: Meta<typeof ProfileInlineNotificationsCTA> = {
     layout: 'centered',
   },
   args: {
-    artist: { ...PROFILE_STORY_ARTIST, id: DEMO_PROFILE_ID },
+    artist: {
+      ...PROFILE_STORY_ARTIST,
+      name: 'Ivo Lindqvist',
+      handle: 'ivo',
+      image_url: undefined,
+      id: DEMO_PROFILE_ID,
+    },
     variant: 'button',
   },
   decorators: [
@@ -54,7 +60,7 @@ export const Empty: Story = {
   args: { presentation: 'inline', availableContent: [] },
   play: async ({ canvasElement }) => {
     const input = await within(canvasElement).findByRole('textbox', {
-      name: 'Email Address',
+      name: 'Your email',
     });
     await expect(input).toHaveValue('');
   },
@@ -69,7 +75,7 @@ export const Error: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(
-      await canvas.findByRole('button', { name: 'Submit' })
+      await canvas.findByRole('button', { name: 'Get Alerts' })
     );
     await expect(await canvas.findByRole('alert')).toBeVisible();
   },
@@ -77,10 +83,12 @@ export const Error: Story = {
 
 export const Offline: Story = {
   args: { presentation: 'inline' },
-  beforeEach: () => {
+  beforeEach: ({ parameters }) => {
     const originalFetch = globalThis.fetch;
     globalThis.fetch = async (input, init) => {
       if (String(input) === '/api/notifications/subscribe') {
+        if (parameters.denied)
+          return Response.json({ success: false }, { status: 403 });
         throw new TypeError('Failed to fetch');
       }
       return originalFetch(input, init);
@@ -92,14 +100,22 @@ export const Offline: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.type(
-      await canvas.findByRole('textbox', { name: 'Email Address' }),
+      await canvas.findByRole('textbox', { name: 'Your email' }),
       'fan@example.com'
     );
-    await userEvent.click(canvas.getByRole('button', { name: 'Submit' }));
+    await userEvent.click(canvas.getByRole('button', { name: 'Get Alerts' }));
     await expect(
-      await canvas.findByRole('alert', {}, { timeout: 5000 })
+      await canvas.findByText(
+        'We couldn’t send the email',
+        {},
+        { timeout: 5000 }
+      )
     ).toBeVisible();
   },
+};
+export const PermissionDenied: Story = {
+  ...Offline,
+  parameters: { denied: true },
 };
 
 export const LongContent: Story = {
