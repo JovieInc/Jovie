@@ -180,8 +180,8 @@ export function substitute(text, values) {
 
 function skipReasonFromCondition(condition) {
   const text = String(condition ?? '');
-  if (/github\.event\.action\s*==\s*'edited'/.test(text))
-    return 'runs only on PR edit events';
+  if (/github\.event\.action\s*==\s*'(?:edited|(?:un)?labeled)'/.test(text))
+    return 'runs only on PR edit or label events';
   if (/merge_group/.test(text) && !/!=\s*'merge_group'/.test(text))
     return 'merge-group only';
   return '';
