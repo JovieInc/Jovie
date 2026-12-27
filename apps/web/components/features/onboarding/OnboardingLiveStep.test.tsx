@@ -65,7 +65,6 @@ describe('OnboardingLiveStep', () => {
     expect(screen.getByTestId('onboarding-live-page')).toHaveTextContent(
       displayName
     );
-    expect(screen.getByTitle(displayName)).toBeInTheDocument();
     await expectNoA11yViolations(container);
 
     await userEvent.click(screen.getByRole('button', { name: 'Share It' }));
@@ -86,6 +85,23 @@ describe('OnboardingLiveStep', () => {
     const page = screen.getByTestId('onboarding-live-page');
     expect(page.querySelector('img')).toBeNull();
     expect(page).toHaveTextContent('Get Updates');
+  });
+
+  it('wraps a long artist name instead of cutting it off', () => {
+    const longName =
+      'Nora Vale and the Midnight Orchestra of the Coastal Shore';
+    renderStep({
+      preview: {
+        ...STORY_PREVIEW,
+        releases: [],
+        artist: { ...STORY_PREVIEW.artist, displayName: longName },
+      },
+    });
+    expect(screen.getByText(longName)).toHaveClass(
+      'text-balance',
+      'wrap-anywhere'
+    );
+    expect(screen.getByText(longName)).not.toHaveClass('truncate');
   });
 
   it('shows a released song even before the artist adds a photo', async () => {

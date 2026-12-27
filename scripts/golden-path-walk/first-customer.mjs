@@ -318,7 +318,7 @@ async function checkout(page, snap) {
   at('pricing button');
   // Follow the real CTA, including any redirects. A new claim prompt is a
   // broken handoff for an already signed-in artist. Never deep-link past it.
-  await card.getByRole('link').first().click();
+  await card.getByRole('link', { name: 'Get Pro today' }).first().click();
   at('upgrade page');
   const start = onScreen(page, 'onboarding-checkout-start');
   try {
