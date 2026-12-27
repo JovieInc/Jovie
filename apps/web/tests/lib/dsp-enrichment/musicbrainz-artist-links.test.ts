@@ -3,10 +3,12 @@ import { db } from '@/lib/db';
 import { discogRecordings, discogReleaseTracks } from '@/lib/db/schema/content';
 import { dspArtistMatches } from '@/lib/db/schema/dsp-enrichment';
 import { socialLinks } from '@/lib/db/schema/links';
+import { matchedArtistDestinations } from '@/lib/discography/unclaimed-artist-enrichment';
 import {
   processDspArtistDiscoveryJob,
   processDspArtistDiscoveryJobStandalone,
 } from '@/lib/dsp-enrichment/jobs/dsp-artist-discovery';
+import { matchesSpotifyArtist } from '@/lib/dsp-enrichment/jobs/musicbrainz-artist-links';
 
 const mocks = vi.hoisted(() => ({
   db: { select: vi.fn(), insert: vi.fn(), update: vi.fn() },
@@ -142,6 +144,55 @@ async function discover() {
 }
 
 describe('background MusicBrainz artist links', () => {
+  describe('shared-name safeguards with synthetic provider IDs', () => {
+    const otherId = '2222222222222222222222';
+    const spotifyPage = (id: string) => ({
+      type: 'streaming music',
+      'type-id': 'streaming',
+      url: { id, resource: `https://open.spotify.com/artist/${id}` },
+    });
+
+    it('Sasha: an uncorroborated second page is ambiguous in either order', () => {
+      const own = spotifyPage(spotifyId);
+      const other = spotifyPage(otherId);
+      for (const relations of [
+        [own, other],
+        [other, own],
+      ]) {
+        const entry = { id: 'dj', name: 'Sasha', relations };
+        expect(matchesSpotifyArtist(entry, spotifyId)).toBe(false);
+        expect(matchesSpotifyArtist(entry, otherId)).toBe(false);
+      }
+    });
+
+    it('Tourist: agreement on one channel does not resolve a second Vevo channel', () => {
+      const entry = {
+        id: 'uk',
+        name: 'Tourist',
+        relations: [channel, 'UC2222222222222222222222'].map(id => ({
+          type: 'youtube',
+          'type-id': 'youtube',
+          url: { id, resource: `https://www.youtube.com/channel/${id}` },
+        })),
+      };
+      expect(matchedArtistDestinations(entry, [youtube])).toEqual([]);
+    });
+
+    it('MUNA: identical names and an ended match cannot transfer a page', () => {
+      const own = spotifyPage(spotifyId);
+      const other = spotifyPage(otherId);
+      const band = { id: 'band', name: 'MUNA', relations: [own, own] };
+      const namesake = {
+        id: 'namesake',
+        name: band.name,
+        relations: [other, { ...own, ended: true }],
+      };
+      expect(matchesSpotifyArtist(band, spotifyId)).toBe(true);
+      expect(matchesSpotifyArtist(namesake, spotifyId)).toBe(false);
+      expect(matchesSpotifyArtist(band, otherId)).toBe(false);
+    });
+  });
+
   it('uses the confirmed response once and publishes only independent agreements', async () => {
     const result = await discover();
     expect(result.errors).toEqual([]);
