@@ -35,10 +35,27 @@ export const LoadingShimmer: Story = {
     docs: {
       description: {
         story:
-          'Canonical loading-shimmer state with an animated gradient when motion is allowed; reduced motion keeps the tokenized base fill.',
+          'One soft light passes through all loading shapes together. Reduced motion keeps the base fill.',
       },
     },
   },
+};
+
+export const SharedLight: Story = {
+  parameters: { layout: 'padded' },
+  render: () => (
+    <div className='grid grid-cols-5 items-center gap-4'>
+      {Array.from({ length: 12 }, (_, i) => `row-${i}`).map(key => (
+        <div key={key} className='contents'>
+          <Skeleton height='h-8' className='w-8' />
+          <Skeleton height='h-3' className='w-4/5' />
+          <Skeleton height='h-4' />
+          <Skeleton height='h-3' className='w-2/3' />
+          <Skeleton height='h-6' className='w-6' rounded='full' />
+        </div>
+      ))}
+    </div>
+  ),
 };
 
 export const StaticPlaceholder: Story = {

@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { createHash } from 'node:crypto';
-import { sql as drizzleSql } from 'drizzle-orm';
+import { sql as drizzleSql, eq } from 'drizzle-orm';
 import type { DbOrTransaction } from '@/lib/db';
 import { db } from '@/lib/db';
 import { waitlistEntries } from '@/lib/db/schema/waitlist';
@@ -34,6 +34,35 @@ export function isUnqualifiedSignupEntry(entry: {
     entry.source === SIGNUP_WAITLIST_SOURCE &&
     isWaitlistPendingStatus(entry.status)
   );
+}
+
+/**
+ * The entry a pending account's request lives in, or null when it has sent
+ * none. Sign-in writes the entry before the person has named an artist, so an
+ * entry alone is no request: holding them on it is a dead end. An entry that
+ * can't be read counts as none, which costs a held artist one more setup visit.
+ */
+export async function readSubmittedEntryId(
+  userStatus: string | null,
+  entryId: string | null
+): Promise<string | null> {
+  if (!entryId || userStatus !== 'waitlist_pending') return entryId;
+  try {
+    const [entry] = await db
+      .select({
+        source: waitlistEntries.source,
+        status: waitlistEntries.status,
+      })
+      .from(waitlistEntries)
+      .where(eq(waitlistEntries.id, entryId))
+      .limit(1);
+    return entry && isUnqualifiedSignupEntry(entry) ? null : entryId;
+  } catch (error) {
+    await captureError('Pending account entry unreadable', error, {
+      operation: 'readSubmittedEntryId',
+    });
+    return null;
+  }
 }
 
 export function buildSignupWaitlistEntryValues(email: string, now: Date) {

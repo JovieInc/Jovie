@@ -116,6 +116,7 @@ async function readBetterAuthSession(mode: SessionRead): Promise<AuthResult> {
     const appUser = await getAppUserByBetterAuthId(session.user.id);
     if (!appUser) {
       captureRevenueSpineFailure({
+        reportingOwner: 'session-resolution',
         stage: 'auth_resolution',
         failureCode: 'identity_unlinked',
         severity: 'degraded',
@@ -144,6 +145,7 @@ async function readBetterAuthSession(mode: SessionRead): Promise<AuthResult> {
       return NULL_AUTH_RESULT;
     }
     captureRevenueSpineFailure({
+      reportingOwner: 'session-resolution',
       stage: 'auth_resolution',
       severity: 'blocked',
       error,

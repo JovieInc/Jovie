@@ -122,12 +122,12 @@ describe('OnboardingCheckoutClient', () => {
       />
     );
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-      'See which music app people tap.'
+      'Get a verified badge.'
     );
     expect(container).toHaveTextContent('Out ' + expected);
     expect(trackMock).toHaveBeenCalledWith(
       'onboarding_checkout_shown',
-      expect.objectContaining({ version: 'taps' })
+      expect.objectContaining({ version: 'badge' })
     );
   });
 

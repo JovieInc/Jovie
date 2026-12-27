@@ -211,7 +211,7 @@ export function OnboardingMusicStep({
             {LOADING_SLOTS.map(slot => (
               <span
                 key={slot}
-                className='animate-pulse bg-surface-1 motion-reduce:animate-none'
+                className='skeleton motion-reduce:animate-none'
               />
             ))}
           </div>

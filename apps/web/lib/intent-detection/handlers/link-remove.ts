@@ -14,7 +14,7 @@ export const linkRemoveHandler: CRUDHandler = {
 
     return {
       success: true,
-      message: `I'll remove your ${platform} link.`,
+      message: `Open Jovie on the web to remove your ${platform} link.`,
       clientAction: 'propose_social_link_removal',
       data: { platform },
     };

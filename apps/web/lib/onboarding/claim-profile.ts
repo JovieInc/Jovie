@@ -442,6 +442,7 @@ export async function materializeClaimedOnboardingProfile(
     return await materializeProfile(input);
   } catch (error) {
     captureRevenueSpineFailure({
+      reportingOwner: 'profile-claim',
       stage: 'profile_claim',
       severity: 'blocked',
       userId: input.userId,
