@@ -351,6 +351,8 @@ body:has(.system-b-launch-page) .marketing-glass-header__cta:focus-visible {
      copy both land exactly where they sat pre-dock. */
   min-height: 92svh;
   align-items: center;
+  border-bottom: 1px solid
+    color-mix(in oklab, var(--system-b-text-primary) 8%, transparent);
   padding-block: calc(
       var(--system-b-header-height) +
       var(--space-8) +
@@ -477,6 +479,8 @@ body:has(.system-b-launch-page) .marketing-glass-header__cta:focus-visible {
 }
 
 :where(.system-b-launch-logo-strip) {
+  border-bottom: 1px solid
+    color-mix(in oklab, var(--system-b-text-primary) 8%, transparent);
   padding-block: var(--space-8);
 }
 
@@ -497,6 +501,8 @@ body:has(.system-b-launch-page) .marketing-glass-header__cta:focus-visible {
 }
 
 :where(.system-b-launch-section) {
+  border-bottom: 1px solid
+    color-mix(in oklab, var(--system-b-text-primary) 8%, transparent);
   padding-block: var(--space-20);
 }
 
@@ -523,7 +529,12 @@ body:has(.system-b-launch-page) .marketing-glass-header__cta:focus-visible {
 :where(.system-b-launch-stat-grid),
 :where(.system-b-launch-comparison) {
   display: grid;
-  gap: var(--space-8);
+  gap: var(--space-px);
+  overflow: hidden;
+  border: 1px solid
+    color-mix(in oklab, var(--system-b-text-primary) 8%, transparent);
+  border-radius: var(--radius-xl);
+  background: color-mix(in oklab, var(--system-b-text-primary) 8%, transparent);
 }
 
 @media (min-width: 768px) {
@@ -550,7 +561,8 @@ body:has(.system-b-launch-page) .marketing-glass-header__cta:focus-visible {
 :where(.system-b-launch-deeplink),
 :where(.system-b-launch-stat-grid article),
 :where(.system-b-launch-comparison article) {
-  min-width: 0;
+  background: var(--system-b-bg-surface-0);
+  padding: var(--space-8);
 }
 
 :where(.system-b-launch-pillar span),
@@ -612,11 +624,17 @@ body:has(.system-b-launch-page) .marketing-glass-header__cta:focus-visible {
 :where(.system-b-launch-mini-grid) {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-8);
+  gap: var(--space-px);
+  overflow: hidden;
+  border: 1px solid
+    color-mix(in oklab, var(--system-b-text-primary) 8%, transparent);
+  border-radius: var(--radius-xl);
+  background: color-mix(in oklab, var(--system-b-text-primary) 8%, transparent);
 }
 
 :where(.system-b-launch-mini-feature) {
-  min-width: 0;
+  background: var(--system-b-bg-surface-0);
+  padding: var(--space-5);
 }
 
 :where(.system-b-launch-mini-feature:last-child:nth-child(odd)) {
@@ -895,7 +913,7 @@ body:has(.system-b-launch-page) .marketing-glass-header__cta:focus-visible {
   font-size: var(--text-xs);
 }
 
-:where(.system-b-launch-deeplink > span:first-child),
+:where(.system-b-launch-deeplink span:first-child),
 :where(.system-b-launch-feature > svg) {
   display: inline-flex;
   width: var(--space-10);
@@ -929,8 +947,6 @@ body:has(.system-b-launch-page) .marketing-glass-header__cta:focus-visible {
   min-width: 0;
 }
 
-:where(.system-b-launch-section-intro + .system-b-launch-deeplink-grid),
-:where(.system-b-launch-section-intro + .system-b-launch-comparison),
 :where(.system-b-launch-feature-grid) {
   margin-top: var(--space-8);
 }
@@ -1134,6 +1150,8 @@ body:has(.system-b-launch-page) .marketing-glass-header__cta:focus-visible {
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
+  border-bottom: 1px solid
+    color-mix(in oklab, var(--system-b-text-primary) 7%, transparent);
   padding-block: var(--space-3);
   color: color-mix(in oklab, var(--system-b-text-primary) 58%, transparent);
   font-size: var(--text-sm);

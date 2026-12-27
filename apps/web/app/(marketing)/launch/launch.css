@@ -1,0 +1,51 @@
+.system-b-launch-page
+  :is(
+    .system-b-launch-hero,
+    .system-b-launch-logo-strip,
+    .system-b-launch-section,
+    .system-b-launch-comparison li
+  ) {
+  border-bottom: 0;
+}
+
+.system-b-launch-page
+  :is(
+    .system-b-launch-pillar-grid,
+    .system-b-launch-feature-grid,
+    .system-b-launch-deeplink-grid,
+    .system-b-launch-stat-grid,
+    .system-b-launch-comparison,
+    .system-b-launch-mini-grid
+  ) {
+  gap: var(--space-8);
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.system-b-launch-page
+  :is(
+    .system-b-launch-pillar,
+    .system-b-launch-feature,
+    .system-b-launch-deeplink,
+    .system-b-launch-stat-grid article,
+    .system-b-launch-comparison article,
+    .system-b-launch-mini-feature
+  ) {
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.system-b-launch-section-intro
+  + :is(.system-b-launch-deeplink-grid, .system-b-launch-comparison) {
+  margin-top: var(--space-8);
+}
+
+.system-b-launch-deeplink h3 > span:first-child {
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: transparent;
+}

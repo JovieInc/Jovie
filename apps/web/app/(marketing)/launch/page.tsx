@@ -1,3 +1,4 @@
+import './launch.css';
 import type { LucideIcon } from 'lucide-react';
 import {
   BarChart3,

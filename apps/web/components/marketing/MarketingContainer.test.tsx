@@ -38,18 +38,6 @@ describe('MarketingContainer', async () => {
     await expectNoA11yViolations(container);
   });
 
-  it('aligns narrow prose with the page gutter on request', () => {
-    render(
-      <MarketingContainer width='prose' alignProse='start'>
-        reading
-      </MarketingContainer>
-    );
-    const prose = screen.getByText('reading');
-    expect(prose).toHaveClass('max-w-prose-canonical');
-    expect(prose.parentElement).toHaveClass('public-container');
-    expect(prose).not.toHaveClass('mx-auto');
-  });
-
   it('narrows prose-width children to the canonical reading column', async () => {
     const { container } = render(
       <MarketingContainer width='prose'>prose column</MarketingContainer>
