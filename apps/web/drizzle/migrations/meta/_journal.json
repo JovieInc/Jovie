@@ -1331,6 +1331,13 @@
       "when": 1798309004536,
       "tag": "0210_spotify_release_poll",
       "breakpoints": true
+    },
+    {
+      "idx": 190,
+      "version": "7",
+      "when": 1798413737238,
+      "tag": "0211_fan_join_source",
+      "breakpoints": true
     }
   ]
 }

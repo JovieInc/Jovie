@@ -25,6 +25,8 @@ export interface LinkRow {
   readonly clicks: number | null;
   /** Metric semantics, e.g. "clicks", "scans", "7d clicks". */
   readonly clicksLabel: string;
+  /** Fans who joined the list through this link and confirmed. */
+  readonly joins?: number;
   /** Campaign/attribution context when the link carries one. */
   readonly campaign: string | null;
   /** Compact UTM summary for the row, e.g. "qr_code / print / tour-2026". */
@@ -90,7 +92,8 @@ function sourceLinkEntityHref(
 
 export function buildSourceLinkRow(
   link: AudienceSourceLink,
-  campaignName: string | null
+  campaignName: string | null,
+  joins = 0
 ): LinkRow {
   return {
     id: `source-${link.id}`,
@@ -101,6 +104,7 @@ export function buildSourceLinkRow(
     status: link.archivedAt ? 'archived' : 'active',
     clicks: link.scanCount ?? 0,
     clicksLabel: 'scans',
+    joins,
     campaign: campaignName,
     utmSummary: summarizeUtmParams(link.utmParams),
     entityHref: sourceLinkEntityHref(link),

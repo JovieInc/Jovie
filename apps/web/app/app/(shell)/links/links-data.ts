@@ -3,6 +3,7 @@ import 'server-only';
 import { and, desc, eq } from 'drizzle-orm';
 import { getProfileUrl } from '@/constants/domains';
 import { db } from '@/lib/db';
+import { linkJoins } from '@/lib/db/queries/analytics';
 import {
   type AudienceSourceLink,
   audienceSourceGroups,
@@ -59,6 +60,7 @@ export async function loadLinksWorkspaceData(input: {
     .select({
       link: audienceSourceLinks,
       groupName: audienceSourceGroups.name,
+      joins: linkJoins(profileId),
     })
     .from(audienceSourceLinks)
     .leftJoin(
@@ -77,6 +79,7 @@ export async function loadLinksWorkspaceData(input: {
       return [] as Array<{
         link: AudienceSourceLink;
         groupName: string | null;
+        joins: number;
       }>;
     });
 
@@ -130,8 +133,8 @@ export async function loadLinksWorkspaceData(input: {
       clicks: profileClickTotal,
     }),
     ...releases.map(buildReleaseLinkRow),
-    ...sourceLinkRows.map(({ link, groupName }) =>
-      buildSourceLinkRow(link, groupName)
+    ...sourceLinkRows.map(({ link, groupName, joins }) =>
+      buildSourceLinkRow(link, groupName, Number(joins))
     ),
     ...socialLinkRows.map(link => buildSocialLinkRow({ link, profileUrl })),
   ];

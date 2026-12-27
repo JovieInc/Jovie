@@ -12,6 +12,7 @@ import { AUDIENCE_IDENTIFIED_COOKIE, BASE_URL } from '@/constants/app';
 import { recordFunnelStep } from '@/lib/analytics/signup-funnel.server';
 import { browserKey } from '@/lib/audience/browser-key';
 import { fanSignupQuery } from '@/lib/audience/fan-identity';
+import { joinSourceValues } from '@/lib/audience/join-source';
 import { createAudienceDataTag } from '@/lib/cache/tags';
 import { db } from '@/lib/db';
 import {
@@ -19,6 +20,7 @@ import {
   notificationSubscriptions,
 } from '@/lib/db/schema/analytics';
 import { users } from '@/lib/db/schema/auth';
+import { joinSourceOnConflict } from '@/lib/db/schema/notification-subscription-sql';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { fanConfirmed } from '@/lib/email/lifecycle/events';
 import {
@@ -441,8 +443,8 @@ function buildUpsertConfig(
 
   const set =
     channel === 'email'
-      ? { ...emailVerifyFields, ipAddress, source }
-      : { ipAddress, source, ...smsConsentFields };
+      ? { ...emailVerifyFields, ...joinSourceOnConflict(), ipAddress, source }
+      : { ...joinSourceOnConflict(), ipAddress, source, ...smsConsentFields };
 
   return { target, set };
 }
@@ -681,8 +683,8 @@ export const subscribeToNotificationsDomain = async (
 
     const [saved] = await db
       .insert(notificationSubscriptions)
-      .values(
-        buildSubscriptionValues({
+      .values({
+        ...buildSubscriptionValues({
           artist_id,
           channel,
           normalizedEmail,
@@ -695,8 +697,9 @@ export const subscribeToNotificationsDomain = async (
           confirmationKey,
           smsConsentSnapshot,
           smsConsentAt,
-        })
-      )
+        }),
+        ...joinSourceValues(artist_id, source_context),
+      })
       .onConflictDoUpdate(upsertConfig)
       .returning({
         id: notificationSubscriptions.id,

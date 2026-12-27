@@ -12,15 +12,11 @@ const { dbSelectMock, loadReleaseMatrixMock, captureErrorMock } = vi.hoisted(
   })
 );
 
-vi.mock('drizzle-orm', () => ({
-  and: vi.fn((...args: unknown[]) => args),
-  desc: vi.fn((column: unknown) => column),
-  eq: vi.fn((a: unknown, b: unknown) => [a, b]),
-}));
-
 vi.mock('@/lib/db', () => ({
   db: { select: dbSelectMock },
 }));
+
+vi.mock('@/lib/db/queries/analytics', () => ({ linkJoins: vi.fn() }));
 
 vi.mock('@/lib/db/schema/analytics', () => ({
   audienceSourceLinks: {
@@ -153,7 +149,7 @@ const input = {
 function mockHealthyLoaders() {
   dbSelectMock
     .mockReturnValueOnce(
-      resolvedQuery([{ link: sourceLink, groupName: 'Fall Tour' }])
+      resolvedQuery([{ link: sourceLink, groupName: 'Fall Tour', joins: 3 }])
     )
     .mockReturnValueOnce(resolvedQuery([socialLink]));
   loadReleaseMatrixMock.mockResolvedValue([release]);
@@ -183,6 +179,7 @@ describe('loadLinksWorkspaceData', () => {
       title: 'Tim White',
       clicks: 12,
     });
+    expect(rows[2]?.joins).toBe(3);
     expect(loadReleaseMatrixMock).toHaveBeenCalledWith(
       input.releaseProfileContext
     );
@@ -212,7 +209,7 @@ describe('loadLinksWorkspaceData', () => {
   it('drops only the failed family when social links fail', async () => {
     dbSelectMock
       .mockReturnValueOnce(
-        resolvedQuery([{ link: sourceLink, groupName: 'Fall Tour' }])
+        resolvedQuery([{ link: sourceLink, groupName: 'Fall Tour', joins: 0 }])
       )
       .mockReturnValueOnce(rejectedQuery(new Error('social db down')));
     loadReleaseMatrixMock.mockResolvedValue([]);

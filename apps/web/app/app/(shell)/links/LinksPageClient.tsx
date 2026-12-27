@@ -111,6 +111,9 @@ function LinkInspectorPageTab({ row }: { readonly row: LinkRow }) {
           {stripProtocol(row.jovieUrl)}
         </a>
       </InspectorField>
+      {row.joins === undefined ? null : (
+        <InspectorField label='Fans Joined'>{row.joins}</InspectorField>
+      )}
       {row.campaign ? (
         <InspectorField label='Campaign'>{row.campaign}</InspectorField>
       ) : null}

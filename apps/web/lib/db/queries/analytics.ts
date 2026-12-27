@@ -37,6 +37,7 @@ import { apiQuery, dashboardQuery } from '@/lib/db/query-timeout';
 import {
   audienceActions,
   audienceMembers,
+  audienceSourceLinks,
   clickEvents,
   dailyProfileViews,
   notificationSubscriptions,
@@ -714,6 +715,20 @@ export async function getCanonicalCustomerLinkOutcome(
 
   return { count: Number(row?.count ?? 0), latestAt: row?.latest ?? null };
 }
+
+/**
+ * Confirmed fans who joined through a tracked link. Select it beside
+ * audienceSourceLinks, for links the caller has already limited to this artist.
+ */
+export const linkJoins = (creatorProfileId: string) =>
+  db.$count(
+    notificationSubscriptions,
+    and(
+      eq(notificationSubscriptions.creatorProfileId, creatorProfileId),
+      eq(notificationSubscriptions.sourceLinkId, audienceSourceLinks.id),
+      isNotNull(notificationSubscriptions.confirmedAt)
+    )
+  );
 
 /**
  * Tenant fence for historical audience relationships. A click or source link

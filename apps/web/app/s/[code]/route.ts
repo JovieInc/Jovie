@@ -12,6 +12,7 @@ import {
   visitorKey,
 } from '@/lib/audience/member-scope';
 import { recordAudienceEvent } from '@/lib/audience/record-audience-event';
+import { appendSourceLinkCode } from '@/lib/audience/source-link-code';
 import { appendSourceUtmParams } from '@/lib/audience/source-links';
 import {
   COOKIE_BANNER_REQUIRED_COOKIE,
@@ -201,9 +202,9 @@ export async function GET(
       throw new Error('Unsafe source link destination URL');
     }
 
-    const destinationUrl = appendSourceUtmParams(
-      sourceLink.destinationUrl,
-      sourceLink.utmParams
+    const destinationUrl = appendSourceLinkCode(
+      appendSourceUtmParams(sourceLink.destinationUrl, sourceLink.utmParams),
+      sourceLink
     );
     const clientIP = extractClientIP(request.headers);
     const userAgent = request.headers.get('user-agent');

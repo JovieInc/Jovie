@@ -580,6 +580,12 @@ export const notificationSubscriptions = pgTable(
     smsConsentTextHash: text('sms_consent_text_hash'),
     smsConsentVersion: text('sms_consent_version'),
     unsubscribedAt: timestamp('unsubscribed_at'),
+    // What the fan joined through: the page's subject (a release today, any
+    // asset later) and the tracked link, one per post. Plain ids: consent only
+    // ever hangs off the creator profile. The insert checks who owns them.
+    sourceObjectType: text('source_object_type'),
+    sourceObjectId: uuid('source_object_id'),
+    sourceLinkId: uuid('source_link_id'),
     createdAt: timestamp('created_at').defaultNow().notNull(),
   },
   table => ({
