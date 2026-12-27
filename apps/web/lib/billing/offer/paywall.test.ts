@@ -3,12 +3,7 @@ import { resolve } from 'node:path';
 import { expect, it } from 'vitest';
 import { getEntitlements } from '@/lib/entitlements/registry';
 import { RATE_LIMITERS } from '@/lib/rate-limit/config';
-import {
-  hasFirstWeekOrUpcoming,
-  paywall,
-  paywallFor,
-  UPGRADE_OFFER_LINES,
-} from './paywall';
+import { paywall, paywallFor, UPGRADE_OFFER_LINES } from './paywall';
 
 const free = getEntitlements('free');
 const pro = getEntitlements('pro');
@@ -40,13 +35,12 @@ it.each(UPGRADE_OFFER_LINES)('proves $id on Pro and Free', line => {
   }
 });
 it.each([
-  [true, true, 'taps'],
-  [false, true, 'badge'],
-  [false, false, 'taps'],
+  [true, 'badge'],
+  [false, 'taps'],
 ] as const)(
-  'orders only available benefits for release %s, badge %s',
-  (releaseInWindow, canRequestBadge, version) => {
-    const offer = paywallFor({ releaseInWindow, canRequestBadge });
+  'leads with the badge when it can be had: %s',
+  (canRequestBadge, version) => {
+    const offer = paywallFor({ canRequestBadge });
     expect(offer.version).toBe(version);
     const ids = UPGRADE_OFFER_LINES.filter(
       line => canRequestBadge || line.id !== 'badge'
@@ -57,15 +51,6 @@ it.each([
     ]);
   }
 );
-it('selects taps before launch and through day seven', () => {
-  const now = Date.parse('2026-01-09T00:00:00Z');
-  for (const [releaseDate, active] of [
-    ['2026-01-10', true],
-    ['2026-01-02', true],
-    ['2026-01-01', false],
-  ] as const)
-    expect(hasFirstWeekOrUpcoming([{ releaseDate }], now)).toBe(active);
-});
 
 it('keeps sales tax off by default and discloses it only when added', () => {
   const price = '$12.50';
