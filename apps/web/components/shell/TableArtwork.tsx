@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArtworkFallbackTile } from '@/components/atoms/ArtworkFallbackTile';
 import { ArtworkFrame } from '@/components/atoms/ArtworkFrame';
 import { muteArtwork } from './muted-artwork';
+import { useSmallCover } from './small-cover';
 import styles from './TableArtwork.module.css';
 
 interface Props {
@@ -20,6 +21,8 @@ export function TableArtwork(props: Props) {
 
 function Cover({ src, title, size }: Props) {
   const { resolvedTheme } = useTheme();
+  const slot = size ?? 48;
+  const { url, retryOriginal } = useSmallCover(src, slot);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [image, setImage] = useState<HTMLImageElement | null>(null);
   const [mode, setMode] = useState<'accent' | 'gray' | 'failed'>('accent');
@@ -54,16 +57,18 @@ function Cover({ src, title, size }: Props) {
       <Image
         key={mode}
         crossOrigin={mode === 'accent' ? 'anonymous' : undefined}
-        src={src}
+        src={url}
         alt=''
         className='h-full w-full object-contain'
-        width={size ?? 48}
-        height={size ?? 48}
+        width={slot}
+        height={slot}
         unoptimized
         loading='lazy'
         onLoad={event => setImage(event.currentTarget)}
         // Some CDNs allow display but deny canvas access. Keep the original usable.
-        onError={() => setMode(mode === 'accent' ? 'gray' : 'failed')}
+        onError={() => {
+          if (!retryOriginal()) setMode(mode === 'accent' ? 'gray' : 'failed');
+        }}
       />
       <canvas ref={canvas} />
     </div>

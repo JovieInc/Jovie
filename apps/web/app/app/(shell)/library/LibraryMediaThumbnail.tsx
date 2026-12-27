@@ -7,6 +7,7 @@ import {
   ARTWORK_FIT_CLASSNAME,
   ArtworkFrame,
 } from '@/components/atoms/ArtworkFrame';
+import { useSmallCover } from '@/components/shell/small-cover';
 import { TableArtwork } from '@/components/shell/TableArtwork';
 import { cn } from '@/lib/utils';
 import { getLibraryItemKind, type LibraryReleaseAsset } from './library-data';
@@ -25,6 +26,30 @@ export interface LibraryMediaThumbnailProps {
   readonly asset: LibraryReleaseAsset;
   readonly size?: LibraryThumbnailSize;
   readonly className?: string;
+}
+
+function PlainArtworkImage({
+  src,
+  slot,
+  className,
+}: {
+  readonly src: string;
+  readonly slot: number;
+  readonly className: string;
+}) {
+  const { url, retryOriginal } = useSmallCover(src, slot);
+  return (
+    <Image
+      src={url}
+      alt=''
+      width={slot}
+      height={slot}
+      className={className}
+      loading={slot === 48 ? 'lazy' : 'eager'}
+      unoptimized
+      onError={retryOriginal}
+    />
+  );
 }
 
 function LibraryArtworkImage({
@@ -48,14 +73,11 @@ function LibraryArtworkImage({
     return <TableArtwork src={asset.artworkUrl} title={asset.title} />;
   if (asset.artworkUrl) {
     return (
-      <Image
+      <PlainArtworkImage
+        key={asset.artworkUrl}
         src={asset.artworkUrl}
-        alt=''
-        width={size === 'row' ? 48 : 320}
-        height={size === 'row' ? 48 : 320}
+        slot={size === 'row' ? 48 : 320}
         className={cn(ARTWORK_FIT_CLASSNAME, sizeClasses[size])}
-        loading={size === 'row' ? 'lazy' : 'eager'}
-        unoptimized
       />
     );
   }

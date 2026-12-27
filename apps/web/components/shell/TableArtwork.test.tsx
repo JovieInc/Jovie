@@ -5,6 +5,10 @@ import { muteArtwork } from './muted-artwork';
 import { TableArtwork } from './TableArtwork';
 import styles from './TableArtwork.module.css';
 
+const id = 'beaff4dce94552eb07a7d138';
+const full = `https://i.scdn.co/image/ab67616d0000b273${id}`;
+const small = `https://i.scdn.co/image/ab67616d00001e02${id}`;
+
 const tokens = ['#11afff', '#a982ff', '#ff48d2'];
 
 describe('TableArtwork', () => {
@@ -29,6 +33,39 @@ describe('TableArtwork', () => {
     expect(cover.crossOrigin).toBe('anonymous');
     fireEvent.error(cover);
     expect(container.querySelector('img')).not.toHaveAttribute('crossorigin');
+  });
+  it('requests the 300px Spotify cover and falls back to the original once', () => {
+    const { container } = render(
+      <TableArtwork src={full} title='Song' size={40} />
+    );
+    const cover = () => container.querySelector('img');
+    expect(cover()).toHaveAttribute('src', small);
+    expect(cover()?.crossOrigin).toBe('anonymous');
+    fireEvent.error(cover()!);
+    expect(cover()).toHaveAttribute('src', full);
+    expect(cover()?.crossOrigin).toBe('anonymous');
+    fireEvent.error(cover()!);
+    expect(cover()).toHaveAttribute('src', full);
+    expect(cover()).not.toHaveAttribute('crossorigin');
+    fireEvent.error(cover()!);
+    expect(cover()).toBeNull();
+  });
+  it.each([
+    ['a slot too large for 300px at 2x', full, 151],
+    ['another Spotify size', small.replace('00001e02', '00004851'), 40],
+    [
+      'an artist photo',
+      full.replace('ab67616d0000b273', 'ab6761610000e5eb'),
+      40,
+    ],
+    ['a query string', `${full}?v=1`, 40],
+    ['a short id', full.slice(0, -1), 40],
+    ['another host', full.replace('i.scdn.co', 'example.com'), 40],
+  ])('leaves %s unchanged', (_name, src, size) => {
+    const { container } = render(
+      <TableArtwork src={src} title='Song' size={size} />
+    );
+    expect(container.querySelector('img')).toHaveAttribute('src', src);
   });
   it('restores the original for interactive rows only with hover capability and respects reduced motion', () => {
     const css = readFileSync(

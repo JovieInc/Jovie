@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { LibraryMediaThumbnail } from '@/app/app/(shell)/library/LibraryMediaThumbnail';
@@ -69,6 +69,35 @@ describe('LibraryMediaThumbnail', () => {
     expect(
       screen.queryByTestId('library-video-scrub-thumbnail')
     ).not.toBeInTheDocument();
+  });
+
+  it('asks for the small Spotify cover in rows and the full one elsewhere', () => {
+    const full =
+      'https://i.scdn.co/image/ab67616d0000b273beaff4dce94552eb07a7d138';
+    const small = full.replace('0000b273', '00001e02');
+    const source = (
+      size: 'row' | 'card' | 'drawer',
+      overrides: Partial<LibraryReleaseAsset> = {}
+    ) => {
+      const { container } = render(
+        <LibraryMediaThumbnail
+          asset={buildAsset({ artworkUrl: full, ...overrides })}
+          size={size}
+        />
+      );
+      return container.querySelector('img');
+    };
+
+    expect(source('row')).toHaveAttribute('src', small);
+    expect(source('card')).toHaveAttribute('src', full);
+    expect(source('drawer')).toHaveAttribute('src', full);
+
+    const plain = source('row', { itemKind: 'merch' });
+    expect(plain).toHaveAttribute('src', small);
+    fireEvent.error(plain!);
+    expect(plain).toHaveAttribute('src', full);
+    fireEvent.error(plain!);
+    expect(plain).toHaveAttribute('src', full);
   });
 
   it('does not imply playback for an unverified preview URL', () => {
