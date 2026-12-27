@@ -62,3 +62,12 @@ describe('EntityRailActivityFeed', () => {
     await expectNoA11yViolations(container);
   });
 });
+it('keeps activity with no measured timestamp visible', () => {
+  render(
+    <EntityRailActivityFeed
+      items={[{ id: 'visit', actor: '', verb: '', object: 'Visited', at: '' }]}
+    />
+  );
+  expect(screen.getByText('Visited')).toBeVisible();
+  expect(screen.queryByText(/Invalid Date/)).toBeNull();
+});

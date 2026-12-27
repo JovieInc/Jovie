@@ -25,6 +25,7 @@ describe('TabBar task density contract', () => {
       /TAB_BAR_DRAWER_TRIGGER_CLASSNAME =\n\s*'([^']*)'/
     )?.[1];
     expect(rail).toContain('rounded-full');
+    expect(source).toContain('data-drawer-glass');
     expect(trigger).toContain('rounded-full');
     expect(trigger).not.toContain('border-b-2');
     expect(source).toContain('bg-surface-3 font-medium text-primary-token');
