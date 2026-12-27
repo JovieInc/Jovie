@@ -27,6 +27,9 @@ For user-facing output, state the mission and audience, run `pnpm output:check` 
 
 ## Task essentials
 
+Run `pnpm dev:check --keep` before a full web build, then `pnpm dev:check` after each edit. Stop the printed process group when done.
+Use `pnpm dev:check --route /path` for errors in an open tab and Next DevTools `get_request_insights` for slow requests.
+
 - Set `JOVIE_AGENT_PROFILE` before edits; query gbrain before architecture (max 5).
 - Record missed, misrouted, or misleading skills with the `skill-papercut` skill.
 - Verify in source; ship via PR with `pnpm preflight:changed` and `pnpm pr:open` only.

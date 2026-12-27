@@ -2,8 +2,12 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { setTimeout as delay } from 'node:timers/promises';
-import { availablePort, browserErrors, discover } from './dev-check.mjs';
+import {
+  availablePort,
+  browserErrors,
+  discover,
+  waitForServer,
+} from './dev-check.mjs';
 import { spawnOwned, stopOwned } from './lib/owned-process.mjs';
 
 test('report global and selected tab errors only', () => {
@@ -45,12 +49,7 @@ test('dev:local startup leaves the worktree and agent instructions unchanged', a
     },
   });
   try {
-    const deadline = Date.now() + 60_000;
-    while (!(await discover())) {
-      assert.equal(child.exitCode, null);
-      assert.ok(Date.now() < deadline, 'dev server did not start');
-      await delay(250);
-    }
+    await waitForServer(child);
     assert.deepEqual([status(), rules()], before);
   } finally {
     await stopOwned(child);

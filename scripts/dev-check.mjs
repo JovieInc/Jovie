@@ -100,6 +100,20 @@ export async function availablePort(preferred = 0) {
   }
 }
 
+export async function waitForServer(child) {
+  const deadline = Date.now() + 60_000;
+  while (
+    child.exitCode === null &&
+    !child.signalCode &&
+    Date.now() < deadline
+  ) {
+    const port = await discover();
+    if (port) return port;
+    await delay(250);
+  }
+  throw new Error('Next dev failed to start');
+}
+
 async function main() {
   const { values: options } = parseArgs({
     options: {
@@ -122,17 +136,7 @@ async function main() {
           NEXT_TELEMETRY_DISABLED: '1',
         },
       });
-      const deadline = Date.now() + 60_000;
-      while (!port) {
-        if (
-          child.exitCode !== null ||
-          child.signalCode ||
-          Date.now() >= deadline
-        )
-          throw new Error('Next dev failed to start');
-        await delay(250);
-        port = await discover();
-      }
+      port = await waitForServer(child);
     }
     const { issues } = await call(port, 'get_compilation_issues');
     const messages = issues.map(
