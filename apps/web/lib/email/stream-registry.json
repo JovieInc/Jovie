@@ -114,7 +114,8 @@
         "auth-request",
         "account-transaction",
         "opt-in",
-        "artist-request"
+        "artist-request",
+        "inbound-reply"
       ],
       "requiredHeaders": [],
       "requirePostalAddress": false,
