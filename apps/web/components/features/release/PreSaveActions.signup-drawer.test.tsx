@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { ProfileNotificationsContext } from '@/components/organisms/profile-shell/ProfileNotificationsContext';
@@ -27,37 +33,32 @@ function renderReleaseSignup() {
 }
 
 describe('release page sign-up', () => {
-  it('opens in the floating rounded drawer, not a full-screen overlay', async () => {
+  it('opens in the rounded sheet, not a full-screen overlay', async () => {
     const user = userEvent.setup();
     const artist = renderReleaseSignup();
 
-    const trigger = screen.getByRole('button', { name: 'Get alerts' });
+    const trigger = screen.getByRole('button', { name: 'Join the list' });
     await user.tab();
     expect(trigger).toHaveFocus();
     await user.keyboard('{Enter}');
 
     const dialog = await screen.findByRole('dialog', { name: 'Join the list' });
-    const drawer = screen.getByTestId('profile-mobile-notifications-drawer');
-    expect(drawer).toBe(dialog);
-    expect(drawer).toHaveClass('profile-drawer-floating');
     expect(
-      within(drawer).getByTestId('profile-mobile-notifications-flow')
-    ).toHaveAttribute('data-shell-variant', 'floating-drawer');
-    expect(within(drawer).getByTestId('mobile-email-input')).toBeVisible();
-    expect(drawer).toHaveAccessibleDescription(`Join ${artist.name}’s list.`);
-    await expectNoA11yViolations(drawer);
+      within(dialog).getByTestId('profile-mobile-notifications-flow')
+    ).toHaveClass('rounded-t-3xl', 'md:rounded-3xl');
+    expect(within(dialog).getByTestId('mobile-email-input')).toBeVisible();
+    expect(dialog).toHaveAccessibleDescription(`Join ${artist.name}’s list.`);
+    await expectNoA11yViolations(dialog);
   });
 
   it('promises no later email while sending is off', async () => {
     const user = userEvent.setup();
     renderReleaseSignup();
 
-    await user.click(screen.getByRole('button', { name: 'Get alerts' }));
-    const drawer = await screen.findByTestId(
-      'profile-mobile-notifications-drawer'
-    );
+    await user.click(screen.getByRole('button', { name: 'Join the list' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Join the list' });
 
-    expect(drawer.textContent).not.toMatch(
+    expect(dialog.textContent).not.toMatch(
       /release day|when it(?:’|')?s out|when it launches|new music|get updates/i
     );
   });
@@ -66,11 +67,15 @@ describe('release page sign-up', () => {
     const user = userEvent.setup();
     renderReleaseSignup();
 
-    const trigger = screen.getByRole('button', { name: 'Get alerts' });
+    const trigger = screen.getByRole('button', { name: 'Join the list' });
     await user.click(trigger);
     await screen.findByRole('dialog', { name: 'Join the list' });
 
-    await user.keyboard('{Escape}');
+    // jsdom has no native Escape for <dialog>; the browser sends cancel.
+    fireEvent(
+      screen.getByRole('dialog', { name: 'Join the list' }),
+      new Event('cancel', { cancelable: true })
+    );
 
     await waitFor(() => {
       expect(

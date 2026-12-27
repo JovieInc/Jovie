@@ -17,17 +17,30 @@ import {
 import { fetchUserBillingDataByIdentity } from './queries';
 import {
   BILLING_FIELDS_STATUS,
+  type FetchUserBillingDataResult,
   type UpdateBillingStatusOptions,
   type UpdateBillingStatusResult,
 } from './types';
 
-/**
- * Small delay utility for retry backoff.
- *
- * @internal
- * @param ms - Number of milliseconds to delay
- * @returns Promise that resolves after the delay
- */
+// A completed miss belongs to the caller, which knows the event and exposure.
+function failedBillingRead(
+  result: FetchUserBillingDataResult<typeof BILLING_FIELDS_STATUS>,
+  userId: string,
+  fallback: string
+): UpdateBillingStatusResult {
+  const userNotFound = isUserNotFound(result);
+  if (!userNotFound) {
+    captureRevenueSpineFailure({
+      reportingOwner: 'billing-update',
+      stage: 'stripe_sync',
+      failureCode: 'billing_unavailable',
+      severity: 'blocked',
+      userId,
+    });
+  }
+  return { success: false, error: result.error ?? fallback, userNotFound };
+}
+
 function delay(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
@@ -118,17 +131,7 @@ export async function updateUserBillingStatus(
     });
 
     if (!userResult.success || !userResult.data) {
-      captureRevenueSpineFailure({
-        stage: 'stripe_sync',
-        failureCode: 'billing_unavailable',
-        severity: 'blocked',
-        userId: clerkUserId,
-      });
-      return {
-        success: false,
-        error: userResult.error ?? 'User not found',
-        userNotFound: isUserNotFound(userResult),
-      };
+      return failedBillingRead(userResult, clerkUserId, 'User not found');
     }
 
     const currentUser = userResult.data;
@@ -234,6 +237,7 @@ export async function updateUserBillingStatus(
     };
   } catch (error) {
     captureRevenueSpineFailure({
+      reportingOwner: 'billing-update',
       stage: 'stripe_sync',
       severity: 'blocked',
       userId: affectedUserId,
@@ -362,17 +366,11 @@ async function retryUpdateWithFreshData(
     });
 
     if (!freshUserResult.success || !freshUserResult.data) {
-      captureRevenueSpineFailure({
-        stage: 'stripe_sync',
-        failureCode: 'billing_unavailable',
-        severity: 'blocked',
-        userId: affectedUserId,
-      });
-      return {
-        success: false,
-        error: freshUserResult.error ?? 'User not found on retry',
-        userNotFound: isUserNotFound(freshUserResult),
-      };
+      return failedBillingRead(
+        freshUserResult,
+        affectedUserId,
+        'User not found on retry'
+      );
     }
 
     const freshUser = freshUserResult.data;
@@ -456,6 +454,7 @@ async function retryUpdateWithFreshData(
       }
 
       captureRevenueSpineFailure({
+        reportingOwner: 'billing-update',
         stage: 'stripe_sync',
         failureCode: 'concurrent_update',
         severity: 'blocked',
@@ -481,6 +480,7 @@ async function retryUpdateWithFreshData(
     };
   } catch (error) {
     captureRevenueSpineFailure({
+      reportingOwner: 'billing-update',
       stage: 'stripe_sync',
       severity: 'blocked',
       userId: affectedUserId,

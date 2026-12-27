@@ -1,12 +1,21 @@
 'use client';
 
-import { useEffect } from 'react';
+import { type ComponentType, lazy, Suspense, useEffect } from 'react';
 import { Banner, type BannerProps } from '@/components/feedback/Banner';
 import { useProfileNotifications } from '@/components/organisms/profile-shell/ProfileNotificationsContext';
 import { SmartLinkProviderButton } from '@/features/release/SmartLinkProviderButton';
 import { useFanConfirmation } from '@/lib/notifications/fan-confirmation-client';
 import { cn } from '@/lib/utils';
 import { AlertsDialog } from './AlertsDialog';
+import type { ShareEmailProps } from './artist-notifications-cta/types';
+
+// If the question can't load it is skipped, and a skipped question shares nothing.
+const ShareEmail = lazy<ComponentType<ShareEmailProps>>(() =>
+  import('./artist-notifications-cta/ProfileInlineNotificationsCTA').then(
+    module => ({ default: module.ShareEmail }),
+    () => ({ default: () => null })
+  )
+);
 
 const neutral = 'border-default bg-surface-1 [&>svg]:text-secondary-token';
 
@@ -56,7 +65,7 @@ export function fanNotice({
       return { title: 'Sending another link…', className: neutral };
     case 'pending':
       return {
-        title: 'Check your email to confirm',
+        title: 'Check your email',
         className: neutral,
         action: again,
       };
@@ -79,7 +88,8 @@ export function SubscriptionConfirmedBanner({
   readonly onVisible?: (visible: boolean) => void;
 } = {}) {
   const confirmation = useFanConfirmation(artistId);
-  const { view, email, inSheet, dismiss, already, confirm } = confirmation;
+  const { view, email, inSheet, dismiss, canShare, already, confirm } =
+    confirmation;
   const visible = Boolean(!inSheet && view);
   const { setSubscribedChannels, setState, setSubscriptionDetails } =
     useProfileNotifications();
@@ -122,7 +132,18 @@ export function SubscriptionConfirmedBanner({
         title={already ? 'Alerts are already on' : 'Alerts are on'}
         description='You’ll get a short email when new music is out.'
         onClose={dismiss}
-      />
+      >
+        {canShare && email && (
+          <Suspense>
+            <ShareEmail
+              artistName={artistName}
+              artistId={artistId}
+              email={email}
+              dismiss={dismiss}
+            />
+          </Suspense>
+        )}
+      </AlertsDialog>
     );
   const notice = fanNotice(confirmation);
 

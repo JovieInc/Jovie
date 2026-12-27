@@ -27,6 +27,7 @@ export const POST = defineRoute(
   },
   ({ auth: { userId }, body: { reason } }) => {
     captureRevenueSpineFailure({
+      reportingOwner: 'checkout-route',
       stage: 'checkout',
       userId,
       failureCode: `client_${reason}`,

@@ -19,6 +19,16 @@ describe('CompositeField', () => {
     expect(field).toHaveClass('composite-field', 'rounded-full');
   });
 
+  it('opts into the neutral focus ring without changing other fields', () => {
+    const { rerender } = render(
+      <CompositeField data-testid='field' focusRing='neutral' />
+    );
+    const field = screen.getByTestId('field');
+    expect(field).toHaveAttribute('data-focus-ring', 'neutral');
+    rerender(<CompositeField data-testid='field' />);
+    expect(field).not.toHaveAttribute('data-focus-ring');
+  });
+
   it('supports a rounded-rect shape', () => {
     render(<CompositeField data-testid='field' shape='md' />);
     expect(screen.getByTestId('field').className).toContain('rounded-lg');

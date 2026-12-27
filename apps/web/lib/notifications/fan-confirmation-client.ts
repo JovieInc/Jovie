@@ -52,7 +52,7 @@ export function rememberSignup(
     view: result.emailDispatched ? 'pending' : 'failed',
     receipt: result.emailDispatched ? result.confirmationReceipt : undefined,
     resend,
-    resendAt: Date.now() + 30000,
+    resendAt: result.emailDispatched ? Date.now() + 30000 : undefined,
   });
 }
 
@@ -189,7 +189,7 @@ export function useFanConfirmation(artist: string) {
   async function resend() {
     if (
       !state?.resend ||
-      !ready ||
+      (!ready && state.view !== 'failed') ||
       Date.now() < (state.resendAt ?? 0) ||
       pending.get(artist) !== state
     )
@@ -207,7 +207,7 @@ export function useFanConfirmation(artist: string) {
         save(artist, {
           ...state,
           view: 'failed',
-          resendAt: Date.now() + 30000,
+          resendAt: undefined,
         });
     }
   }
@@ -218,7 +218,8 @@ export function useFanConfirmation(artist: string) {
     already: state?.already,
     inSheet: state?.inSheet,
     confirm,
-    resend: state?.resend && ready ? resend : undefined,
+    resend:
+      state?.resend && (state.view === 'failed' || ready) ? resend : undefined,
     dismiss: () => save(artist),
   };
 }
