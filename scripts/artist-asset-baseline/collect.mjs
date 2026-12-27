@@ -4,14 +4,14 @@ const UA = 'Jovie/1.0.0 (https://jov.ie)';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const last = {};
 const gap = { 'musicbrainz.org': 1150, 'api.deezer.com': 160, 'itunes.apple.com': 3100 };
-async function get(url, tries = 7) {
+async function get(url, tries = 4) {
   const host = new URL(url).hostname;
   for (let i = 0; i < tries; i++) {
     const wait = (last[host] ?? 0) + (gap[host] ?? 250) - Date.now();
     if (wait > 0) await sleep(wait);
     last[host] = Date.now();
     try {
-      const r = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'application/json' }, signal: AbortSignal.timeout(20000) });
+      const r = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'application/json' }, signal: AbortSignal.timeout(10000) });
       if (r.status === 404 || r.status === 401 || r.status === 400) return { _status: r.status };
       if (r.ok) return await r.json();
       if (r.status === 403 && host !== 'api.deezer.com') return { _status: 403 };
@@ -30,7 +30,7 @@ const A = [
 ];
 const norm = s => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g, '');
 const out = [];
-for (const [name, tier, hint, fixed] of A) {
+for (const [name, tier, hint, fixed] of A.filter((_, i) => i % 6 === Number(process.argv[2]))) {
   const s = await get(`https://musicbrainz.org/ws/2/artist/?query=${encodeURIComponent(`artist:"${name}"`)}&fmt=json&limit=25`);
   const same = (s.artists ?? []).filter(a => norm(a.name) === norm(name));
   const pick = fixed ?? (hint ? same.find(a => hint.test(`${a.disambiguation} ${a.country}`)) : same[0])?.id;
@@ -68,6 +68,7 @@ for (const [name, tier, hint, fixed] of A) {
     if (yt) { const o = await get(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(`https://www.youtube.com/playlist?list=UU${yt.slice(2)}`)}`); row.youtube = { channel: yt, status: o._status ?? 200, author: o.author_name, title: o.title }; }
   }
   out.push(row);
+  row.at = Math.round(performance.now() / 1000);
   console.log('ROW ' + JSON.stringify(row));
 }
 for (const u of ['https://www.youtube.com/robots.txt', 'https://soundcloud.com/robots.txt']) {
