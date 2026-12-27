@@ -1,5 +1,5 @@
 import { neon } from '@neondatabase/serverless';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, type Response, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
 import { readClaimVerification } from '@/lib/claim/claim-verification';
 import { issueGoldenPathInvitation } from '@/lib/testing/golden-path-invitation-fixture';
@@ -529,25 +529,20 @@ async function driveAnonymousOnboardingJourney(page: Page, handle: string) {
       )
       .toBe('1');
   }
-  const input = page.getByRole('combobox', {
-    name: 'Who are you?',
-    exact: true,
-  });
+  const input = page.getByRole('combobox', { name: /^Who are you\?$/ });
   await expect(input).toBeVisible({ timeout: 30_000 });
   await expect(input).toBeEditable({ timeout: 60_000 });
   await captureBranch(page, 'new-empty');
 
   // A blank /start sends its first chat turn when the artist submits a link.
+  const chat = new URL('/api/chat', start).href;
+  const isChatPost = (res: Response) =>
+    res.request().method() === 'POST' && res.url() === chat;
   const sendChatMessage = async (text: string) => {
     const sendButton = page.getByTestId('onboarding-who-use-link');
     await fillControlledInputUntilEnabled(input, sendButton, text);
     const [response] = await Promise.all([
-      page.waitForResponse(
-        candidate =>
-          candidate.request().method() === 'POST' &&
-          candidate.url() === new URL('/api/chat', start).href,
-        { timeout: 60_000 }
-      ),
+      page.waitForResponse(isChatPost, { timeout: 60_000 }),
       sendButton.click(),
     ]);
     expect(response.status()).toBe(200);
@@ -593,11 +588,7 @@ async function driveAnonymousOnboardingJourney(page: Page, handle: string) {
   await expect(confirmHandle).toBeEnabled({ timeout: 30_000 });
   await captureBranch(page, 'claim-handle');
   const [confirmedHandleResponse] = await Promise.all([
-    page.waitForResponse(
-      candidate =>
-        candidate.request().method() === 'POST' &&
-        new URL(candidate.url()).pathname === '/api/chat'
-    ),
+    page.waitForResponse(isChatPost),
     confirmHandle.click(),
   ]);
   expect(confirmedHandleResponse.status()).toBe(200);
@@ -876,8 +867,7 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
       `Protected Golden Path fixture is already owned; refusing to detach ${TEST_SPOTIFY_ARTIST.id}: ${JSON.stringify(conflictingProfiles)}`
     ).toHaveLength(0);
 
-    // Probe provider denial and stale entry links in the same anonymous
-    // session without navigating the artist away from the organic save step.
+    // Probe recovery in a second tab so the artist stays on Save your page.
     const recoveryPage = await page.context().newPage();
     try {
       await exerciseGoogleProviderRecovery(recoveryPage);
