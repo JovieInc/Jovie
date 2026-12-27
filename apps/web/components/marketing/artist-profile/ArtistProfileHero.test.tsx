@@ -1,5 +1,5 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ARTIST_PROFILE_COPY } from '@/data/artistProfileCopy';
 
 // Render next/image as a plain img so JSDOM can render the hero media
@@ -25,9 +25,8 @@ vi.mock('next/image', () => ({
 
 import { ArtistProfileHero } from './ArtistProfileHero';
 import storyMeta from './ArtistProfileHero.stories';
-
 // The hero loads the profile on demand; have it ready before the first render.
-beforeAll(() => import('./ArtistProfileHeroScreen'));
+import './ArtistProfileHeroScreen';
 
 describe('ArtistProfileHero', () => {
   it('renders the shared phone hero with one claim action and the live profile', async () => {
@@ -65,6 +64,16 @@ describe('ArtistProfileHero', () => {
     ).getByRole('img', { name: /Ivo Lindqvist’s Jovie Profile/ });
     await waitFor(() => expect(profile).toHaveTextContent('Night Ferry'));
     expect(profile.firstElementChild).toHaveAttribute('inert');
+    const backdrop = hero.parentElement?.querySelector(
+      '.marketing-feature-hero__backdrop'
+    );
+    expect(backdrop).toHaveAttribute('aria-hidden', 'true');
+    expect(backdrop?.querySelector('img')?.getAttribute('src')).toContain(
+      'white-building'
+    );
+    expect(
+      hero.querySelector('.marketing-feature-hero__light')
+    ).not.toBeInTheDocument();
   });
 
   it('keeps the adjacent Storybook receipt bound to the production fixture', () => {

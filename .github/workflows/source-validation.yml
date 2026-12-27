@@ -470,18 +470,43 @@ jobs:
       # (component-rendered-evaluator). Gating this step on reuse failed those
       # edits with "Executable doesn't exist" (#21956, #21946, #21774, #21725),
       # so it carries the same (absent) condition as that step.
+      - name: Detect signup, billing and auth changes
+        if: matrix.lane == 'components'
+        id: signup
+        shell: bash
+        env:
+          BASE_SHA: ${{ needs.source-base.outputs.sha }}
+        run: |
+          set -euo pipefail
+          base="$(git merge-base "$BASE_SHA" HEAD)"
+          # Resolve once before running browser tests. Keep the comparison
+          # commit for every browser selector before setting up Playwright.
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          changed="$(git diff --no-renames --name-only "$base" HEAD)"
+          if grep -qE '^(apps/web|packages|scripts)/.*([Ss]ign-?[Uu]p|[Ss]ign-?[Ii]n|[Oo]nboarding|[Hh]omepage|[Aa]uth([^a-z]|entication|orization|$)|[Bb]illing|[Cc]heckout|[Ss]tripe|[Pp]ayment|[Cc]laim|[Ww]aitlist|golden-path|spotify-profile-identity|/start/)' <<< "$changed"; then
+            echo 'walk=true' >> "$GITHUB_OUTPUT"
+            node apps/web/tests/e2e/signup/ratchet.mjs "$base"
+          fi
       - name: Setup Playwright (Chromium)
         if: matrix.lane == 'components'
         uses: ./.github/actions/setup-playwright
+        with:
+          webkit: ${{ steps.signup.outputs.walk == 'true' && 'true' || 'false' }}
+      - name: Exercise signup on desktop, phone and Instagram
+        if: matrix.lane == 'components' && steps.signup.outputs.walk == 'true'
+        working-directory: apps/web
+        run: |
+          pnpm exec vitest run --config tests/e2e/signup/vitest.config.mts
+          node ../../.github/scripts/guard-playwright-artifacts.mjs --run -- timeout 120s pnpm exec playwright test --config tests/e2e/signup/playwright.config.ts
       - name: Verify pending artist dashboard in Chromium
         if: (matrix.lane == 'components') && (steps.reuse.outputs.reuse != 'true')
         timeout-minutes: 5
         shell: bash
         env:
-          BASE_BRANCH: ${{ github.base_ref }}
+          BASE_SHA: ${{ steps.signup.outputs.base }}
         run: |
           set -euo pipefail
-          changed_files="$(git diff --no-renames --name-only "origin/$BASE_BRANCH...HEAD")"
+          changed_files="$(git diff --no-renames --name-only "$BASE_SHA" HEAD)"
           if grep -qE '^apps/web/(lib/auth/|app/app/\(shell\)/|lib/onboarding/|scripts/pending-dashboard\.|tests/e2e/helpers/golden-path-pending-dashboard\.|lib/e2e/test-artist-visibility\.)' <<< "$changed_files"; then
             env -i HOME="$HOME" PATH="$PATH" CI=true PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-}" bash apps/web/scripts/pending-dashboard.sh
           fi
@@ -490,7 +515,7 @@ jobs:
         shell: bash
         env:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
-          BASE_BRANCH: ${{ github.base_ref }}
+          BASE_SHA: ${{ steps.signup.outputs.base }}
           PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES: 'true'
           PLAYWRIGHT_ARTIFACT_ALLOW_PUBLIC_IMAGES: 'true'
           PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN: 'true'
@@ -498,8 +523,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
-          base_sha="$(git merge-base "origin/$BASE_BRANCH" HEAD)"
-          changed_files="$(git diff --name-only "$base_sha" HEAD)"
+          changed_files="$(git diff --name-only "$BASE_SHA" HEAD)"
           if ! grep -qE '^apps/web/(components/features/onboarding/.*\.[tj]sx?|tests/e2e/storybook-onboarding-recovery\.spec\.ts)$' <<< "$changed_files"; then
             exit 0
           fi
@@ -620,12 +644,12 @@ jobs:
         if: matrix.lane == 'components'
         env:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ steps.signup.outputs.base }}
           PR_BODY: ${{ github.event.pull_request.body }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
-          git cat-file -e "$BASE_SHA^{commit}" || git fetch --no-tags origin "$BASE_SHA"
+          git cat-file -e "$BASE_SHA^{commit}"
           node --input-type=module <<'EOF'
           import { runReferencePackGuard } from './scripts/lib/pr-reference-pack.mjs';
           const result = runReferencePackGuard(process.env.PR_BODY ?? '', process.env.BASE_SHA);
@@ -1820,6 +1844,13 @@ jobs:
           restore-keys: |
             jovie-node-compile-cache-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc', 'pnpm-lock.yaml') }}-
             jovie-node-compile-cache-v1-${{ runner.os }}-${{ runner.arch }}-
+      # --changed cannot follow build inputs read from disk. Run once, even
+      # for a .vercelignore-only diff (web=false), on an already prepared shard.
+      - name: Verify Vercel build sources and relocated standalone boot
+        if: steps.reuse.outputs.reuse != 'true' && matrix.shard == '1/8'
+        env:
+          BASE_SHA: ${{ steps.scope.outputs.base }}
+        run: bash scripts/ci/check-vercel-build-inputs.sh
       - name: Run web unit tests related to the exact PR diff
         if: steps.reuse.outputs.reuse != 'true' && matrix.role == 'guard-unit' && steps.scope.outputs.web == 'true'
         env:

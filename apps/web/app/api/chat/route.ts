@@ -77,6 +77,7 @@ import {
 import { fetchArtistContext } from '@/lib/chat/artist-context.server';
 import { fetchCatalogTrackTitlesForChat } from '@/lib/chat/catalog-titles';
 import { assertChatToolsRegistered } from '@/lib/chat/chat-tool-inventory';
+import { restoreEarlierTurns } from '@/lib/chat/conversation-history';
 import {
   buildLockedToolPromptInfo,
   buildLockedToolSet,
@@ -1429,7 +1430,9 @@ export async function POST(req: Request) {
     return parsedRequest.response;
   }
 
-  const { body, uiMessages } = parsedRequest;
+  const { body, uiMessages: sentMessages } = parsedRequest;
+  // What the model reads. The reservation puts the saved chat in front.
+  let uiMessages = sentMessages;
   const { profileId, conversationId } = body;
 
   // OV chat mode (JOV-4810): only the literal 'ov' is valid, and it is an
@@ -1654,6 +1657,10 @@ export async function POST(req: Request) {
         conversationId: reservation.conversationId,
         turnId: reservation.turn.id,
       };
+      uiMessages = restoreEarlierTurns({
+        saved: reservation.earlierTurns,
+        sent: sentMessages,
+      });
     }
 
     if (
