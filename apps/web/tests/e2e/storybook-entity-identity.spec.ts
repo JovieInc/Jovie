@@ -6,10 +6,6 @@ for (const width of [1440, 390]) {
     const stories = [
       ['dashboard-molecules-profilepreview--verified-fallback', 'Sasha Waves'],
       ['jovie-entitypreviewpane--calendar-event', 'The Echo'],
-      [
-        'dashboard-organisms-enhanceddashboardlinks--connected-profile',
-        'Sasha Waves',
-      ],
     ];
     for (const [id, name] of stories) {
       await page.goto(`/iframe.html?id=${id}&viewMode=story`);

@@ -236,6 +236,13 @@ test('loading reserves the same dense row and title geometry', async ({
   });
 });
 
+// Beside the inspector the toolbar is under 1024px, so the views are in Display.
+async function openGridView(page: Page) {
+  await page.getByRole('button', { name: 'Display', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Grid View', exact: true }).click();
+  await expect(page.getByRole('menu')).toBeHidden();
+}
+
 test('Library grid preserves container-fit densities and the phone breakpoint', async ({
   page,
 }, testInfo) => {
@@ -249,7 +256,7 @@ test('Library grid preserves container-fit densities and the phone breakpoint', 
     'false',
     { timeout: 90_000 }
   );
-  await page.getByRole('radio', { name: 'Grid View', exact: true }).check();
+  await openGridView(page);
   const grid = page.locator('[data-library-grid]');
   const cards = grid.locator('article.system-b-library-card');
   await expect(cards).toHaveCount(19);
@@ -314,7 +321,7 @@ test('Library grid reviews from the tile reached by Tab', async ({
     'false',
     { timeout: 90_000 }
   );
-  await page.getByRole('radio', { name: 'Grid View', exact: true }).check();
+  await openGridView(page);
   const cards = page.locator(
     '[data-library-grid] article.system-b-library-card'
   );
