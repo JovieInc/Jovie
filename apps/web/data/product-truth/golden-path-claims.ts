@@ -220,13 +220,13 @@ export const GOLDEN_PATH_CLAIMS: readonly GoldenPathClaim[] = [
     evidence: { class: 'computed', slot: 'assembled-profile' },
   },
   {
-    id: 'upgrade.checkout.pre-release-pages',
+    id: 'upgrade.checkout.verified-badge',
     step: 'upgrade',
     route: APP_ROUTES.ONBOARDING_CHECKOUT,
     source: CHECKOUT_COPY,
-    copy: 'Countdown pages before every release',
+    copy: "A verified badge, once we confirm it's you",
     nature: 'capability',
-    capabilityIds: ['release-launch'],
+    capabilityIds: ['artist-profiles'],
   },
   {
     id: 'pricing.pro.note',
