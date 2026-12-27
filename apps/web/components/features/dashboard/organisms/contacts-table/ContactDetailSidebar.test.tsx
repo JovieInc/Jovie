@@ -104,3 +104,37 @@ describe('ContactDetailSidebar', () => {
     expect(screen.queryByText('Preferred')).toBeNull();
   });
 });
+
+it.each(['Name', 'Company', 'Email', 'Phone'])(
+  'retains %s drafts while the parent refreshes',
+  async label => {
+    const user = userEvent.setup();
+    const props = {
+      initial: contact,
+      onClose: vi.fn(),
+      onUpdate: vi.fn(),
+      onSave: vi.fn(),
+      onDelete: vi.fn(),
+    };
+    const view = render(
+      <TooltipProvider>
+        <Harness {...props} />
+      </TooltipProvider>
+    );
+    await user.click(
+      screen.getByRole('button', { name: new RegExp('^Edit ' + label + ':') })
+    );
+    const field = screen.getByRole('textbox', { name: 'Edit ' + label });
+    await user.clear(field);
+    await user.type(field, 'Kite');
+    view.rerender(
+      <TooltipProvider>
+        <Harness {...props} />
+      </TooltipProvider>
+    );
+    expect(field).toHaveValue('Kite');
+    expect(field).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(props.onSave).not.toHaveBeenCalled();
+  }
+);
