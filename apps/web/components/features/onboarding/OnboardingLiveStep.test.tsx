@@ -142,8 +142,9 @@ describe('OnboardingLiveStep', () => {
     expect(page.closest('[inert]')).toHaveAttribute('aria-hidden', 'true');
   });
 
-  it('keeps a cut address readable in full', () => {
+  it('keeps a cut name and address readable in full', () => {
     renderWithQueryClient(<OnboardingPagePreview preview={STORY_PREVIEW} />);
+    expect(screen.getByTitle(displayName)).toHaveTextContent(displayName);
     expect(screen.getByTitle(`jov.ie/${username}`)).toHaveTextContent(
       `jov.ie/${username}`
     );

@@ -192,6 +192,7 @@ export function OnboardingPagePreview({
         ) : null}
         <span
           dir='auto'
+          title={name}
           className='max-w-full truncate text-2xl leading-8 tracking-tight'
         >
           {name}
