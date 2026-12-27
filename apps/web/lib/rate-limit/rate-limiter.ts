@@ -183,7 +183,7 @@ export class RateLimiter {
         return await limitInPreviewLedger(this.config, identifier);
       } catch (error) {
         this.options.logger(
-          `[RateLimit:${this.config.name}] Preview ledger error, failing closed: ${error}`
+          `Preview ledger error in ${this.config.name}, failing closed: ${error}`
         );
         return this.unavailable();
       }
