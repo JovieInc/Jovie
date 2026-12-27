@@ -1,12 +1,16 @@
 #!/usr/bin/env tsx
 
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import type { DevTestAuthPersona } from '@/lib/auth/dev-test-auth-types';
 import { syntheticBrowser } from '../../../scripts/lib/synthetic-browser.cjs';
+import {
+  spawnOwned as spawn,
+  stopOwned as stopStandaloneServer,
+} from '../../../scripts/lib/owned-process.mjs';
 import {
   getPerfBatchById,
   getPerfBatchManifest,
@@ -460,22 +464,6 @@ async function startStandaloneServer(port: number) {
     throw error;
   }
   return { baseUrl, child };
-}
-
-async function stopStandaloneServer(child: ReturnType<typeof spawn>) {
-  if (child.exitCode !== null) {
-    return;
-  }
-
-  child.kill('SIGTERM');
-  const deadline = Date.now() + 10_000;
-  while (Date.now() < deadline) {
-    if (child.exitCode !== null) {
-      return;
-    }
-    await new Promise(resolvePromise => setTimeout(resolvePromise, 250));
-  }
-  child.kill('SIGKILL');
 }
 
 function bootstrapAuthState(baseUrl: string, persona: DevTestAuthPersona) {
