@@ -1,7 +1,7 @@
 {
   "schema": "jovie.outcome-coverage/v1",
   "checkedBy": "node scripts/outcome-coverage.mjs --check",
-  "rule": "Every chat tool and every core-surface mutation belongs to one action here. An action proves itself with an outcome check: a test that performs it as a test account and asserts the real result exists (a row, an API read-back, the public profile). Asserting on reply wording, visuals or a mocked tool does not count. An action with no check sits in gaps, which can only shrink: a new action, or a tool added to a gap action, needs its check in the same PR.",
+  "rule": "Every chat tool and every core-surface mutation belongs to one action here. An action proves itself with an outcome check: a test that performs it as a test account and asserts the real result exists (a row, an API read-back, the public profile). Asserting on reply wording, visuals or a mocked tool does not count. An action with no check sits in gaps, which can only shrink: a new action, or a tool added to a gap action, needs its check in the same PR. Every core action also lists each result it promises the customer (results): proof quotes the test line that reads the result, or gap names what is missing and the issue that closes it. A proven result cannot turn back into a gap. Every switch that is off in code sits in offSwitches with the result it withholds, or why nobody was promised one, and a withheld result cannot count as proven.",
   "issue": "JOV-14474",
   "runs": {
     "pr": "PR CI",
@@ -26,6 +26,16 @@
           "file": "apps/web/tests/e2e/smoke-prod-auth.spec.ts",
           "test": "new user signs up with an email code",
           "runs": "prod-postdeploy"
+        }
+      ],
+      "results": [
+        {
+          "id": "gets-in",
+          "promise": "A new artist lands in setup, not on a wait list",
+          "proof": {
+            "file": "apps/web/tests/e2e/smoke-prod-auth.spec.ts",
+            "reads": "await waitForProductionOnboardingLanding(page, expectedOrigin);"
+          }
         }
       ]
     },
@@ -68,7 +78,41 @@
           "runs": "nightly"
         }
       ],
-      "note": "Production only checks that a first reply appears, not that a handle is claimed."
+      "note": "Production only checks that a first reply appears, not that a handle is claimed.",
+      "results": [
+        {
+          "id": "keeps-handle",
+          "promise": "The handle they picked is theirs",
+          "proof": {
+            "file": "apps/web/tests/integration/onboarding-completion.test.ts",
+            "reads": "expect(updatedUser?.activeProfileId).toBe(result.profileId);"
+          }
+        },
+        {
+          "id": "well-known-gets-in",
+          "promise": "A well-known artist can use the app while only their public page waits for proof",
+          "proof": {
+            "file": "apps/web/tests/e2e/golden-path.spec.ts",
+            "reads": "await expectPendingDashboard(page.context(), artistOrigin);"
+          }
+        },
+        {
+          "id": "page-live",
+          "promise": "Their public page is live with their name",
+          "proof": {
+            "file": "apps/web/tests/e2e/golden-path.spec.ts",
+            "reads": "'Artist name missing on public profile'"
+          }
+        },
+        {
+          "id": "music-imported",
+          "promise": "Their music is already there",
+          "proof": {
+            "file": "apps/web/tests/e2e/golden-path.spec.ts",
+            "reads": "'Imported catalog proof disappeared'"
+          }
+        }
+      ]
     },
     {
       "id": "claim-checkout",
@@ -83,7 +127,39 @@
           "runs": "prod-postdeploy"
         }
       ],
-      "note": "staging-checkout-certification.yml runs this on the exact staged Preview before promotion, and post-deploy certification accepts it only for the same SHA and deployment. It proves the original Checkout Session, provider-delivered grant, paid action and reset. The local nightly variant and fixed canary retain separate synthetic webhook controls."
+      "note": "staging-checkout-certification.yml runs this on the exact staged Preview before promotion, and post-deploy certification accepts it only for the same SHA and deployment. It proves the original Checkout Session, provider-delivered grant, paid action and reset. The local nightly variant and fixed canary retain separate synthetic webhook controls.",
+      "results": [
+        {
+          "id": "pro-on",
+          "promise": "Pro is on right after paying",
+          "proof": {
+            "file": "apps/web/tests/e2e/helpers/golden-path-paid-checkout.ts",
+            "reads": "assertOriginalCheckoutGrant(await readGrant(ids.eventId), {"
+          }
+        },
+        {
+          "id": "page-confirms",
+          "promise": "The page after paying says it worked",
+          "proof": {
+            "file": "apps/web/tests/e2e/helpers/golden-path-paid-checkout.ts",
+            "reads": "page.getByTestId('checkout-success-status')"
+          }
+        },
+        {
+          "id": "paid-tool-opens",
+          "promise": "A paid tool opens",
+          "proof": {
+            "file": "apps/web/tests/e2e/helpers/golden-path-paid-checkout.ts",
+            "reads": "'tasks-upgrade-interstitial'"
+          }
+        },
+        {
+          "id": "receipt-email",
+          "promise": "An email confirms the payment",
+          "gap": "one is sent for each paid invoice, and the buying walk does not read that it was",
+          "issue": "JOV-18202"
+        }
+      ]
     },
     {
       "id": "billing-portal",
@@ -96,6 +172,16 @@
           "file": "apps/web/tests/e2e/golden-path.spec.ts",
           "test": "completes one identity from provider recovery through revoked return",
           "runs": "nightly"
+        }
+      ],
+      "results": [
+        {
+          "id": "portal-opens",
+          "promise": "Stripe opens their own billing page",
+          "proof": {
+            "file": "apps/web/tests/e2e/helpers/golden-path-billing.ts",
+            "reads": "toBe('billing.stripe.com')"
+          }
         }
       ]
     },
@@ -116,7 +202,23 @@
           "runs": "prod-postdeploy"
         }
       ],
-      "note": "Bio only: display name and avatar are unchecked."
+      "note": "Bio only: display name and avatar are unchecked.",
+      "results": [
+        {
+          "id": "bio-saved",
+          "promise": "The bio they save is the one stored",
+          "proof": {
+            "file": "apps/web/tests/e2e/smoke-prod-auth.spec.ts",
+            "reads": "'profile-edit-save-readback'"
+          }
+        },
+        {
+          "id": "name-and-photo-saved",
+          "promise": "The name and photo they save are the ones shown",
+          "gap": "only the bio is read back",
+          "issue": "JOV-18233"
+        }
+      ]
     },
     {
       "id": "profile-switch",
@@ -167,7 +269,23 @@
           "runs": "prod-postdeploy"
         }
       ],
-      "note": "Reads the stored link back through the API; the public render of links is not asserted."
+      "note": "Reads the stored link back through the API; the public render of links is not asserted.",
+      "results": [
+        {
+          "id": "link-saved",
+          "promise": "The link they add is stored",
+          "proof": {
+            "file": "apps/web/tests/e2e/smoke-prod-auth.spec.ts",
+            "reads": "'profile-links-save-readback'"
+          }
+        },
+        {
+          "id": "link-on-page",
+          "promise": "The link shows on their public page",
+          "gap": "only the stored link is read, never the page",
+          "issue": "JOV-18233"
+        }
+      ]
     },
     {
       "id": "release-create",
@@ -184,7 +302,23 @@
           "test": "the Releases form path writes the same way, and a repeated title gets its own smart link"
         }
       ],
-      "note": "Real database write read back through the smart link lookup; the public release page render is not asserted."
+      "note": "Real database write read back through the smart link lookup; the public release page render is not asserted.",
+      "results": [
+        {
+          "id": "smart-link-works",
+          "promise": "The release gets its own smart link",
+          "proof": {
+            "file": "apps/web/tests/integration/release-create-outcome.test.ts",
+            "reads": "expect(second.release.slug).not.toBe(first.release.slug);"
+          }
+        },
+        {
+          "id": "every-music-service",
+          "promise": "Every music service the song is on shows up",
+          "gap": "the paid lookup is off and our own is not switched on, so a release can show one service",
+          "issue": "JOV-7323"
+        }
+      ]
     },
     {
       "id": "account-email",
@@ -252,6 +386,16 @@
           "test": "a confirmed delete erases the account and its profile, and leaves others alone",
           "runs": "merge"
         }
+      ],
+      "results": [
+        {
+          "id": "account-gone",
+          "promise": "The account and its page are gone",
+          "proof": {
+            "file": "apps/web/tests/integration/account-delete-outcome.test.ts",
+            "reads": "expect(await profileCount(artist.userId)).toBe(0);"
+          }
+        }
       ]
     },
     {
@@ -267,7 +411,23 @@
           "runs": "nightly"
         }
       ],
-      "note": "Runs only in the daily full matrix; nothing checks it on production."
+      "note": "Runs only in the daily full matrix; nothing checks it on production.",
+      "results": [
+        {
+          "id": "fan-on-list",
+          "promise": "A fan who confirms is on the artist's list",
+          "proof": {
+            "file": "apps/web/tests/e2e/profile-fan-capture-golden-path.spec.ts",
+            "reads": "await assertEmailCaptureComplete({ creatorProfileId, email: testEmail });"
+          }
+        },
+        {
+          "id": "confirm-email-arrives",
+          "promise": "The email with the confirm link reaches the fan",
+          "gap": "the test makes its own link, so no test reads whether the email was sent",
+          "issue": "JOV-18233"
+        }
+      ]
     },
     {
       "id": "chat-merch",
@@ -286,6 +446,16 @@
           "file": "apps/web/tests/integration/chat-merch-outcome.test.ts",
           "test": "a fresh artist asking \"make merch\" gets three designs saved, not a question",
           "runs": "merge"
+        }
+      ],
+      "results": [
+        {
+          "id": "designs-saved",
+          "promise": "Three designs, saved",
+          "proof": {
+            "file": "apps/web/tests/integration/chat-merch-outcome.test.ts",
+            "reads": "expect(options).toHaveLength(3);"
+          }
         }
       ]
     },
@@ -309,6 +479,16 @@
           "test": "a picked design becomes a merch card that pauses and removes",
           "runs": "merge"
         }
+      ],
+      "results": [
+        {
+          "id": "card-changes",
+          "promise": "The merch card pauses and goes when asked",
+          "proof": {
+            "file": "apps/web/tests/integration/chat-merch-manage-outcome.test.ts",
+            "reads": "expect((await readCard(cardId))?.status).toBe('paused');"
+          }
+        }
       ]
     },
     {
@@ -329,6 +509,16 @@
           "test": "a confirmed chat bio and name are saved on the profile and audited",
           "runs": "merge"
         }
+      ],
+      "results": [
+        {
+          "id": "profile-saved",
+          "promise": "The new bio and name are on the profile",
+          "proof": {
+            "file": "apps/web/tests/integration/chat-profile-edit-outcome.test.ts",
+            "reads": "expect(await readProfile(profileId)).toEqual({"
+          }
+        }
       ]
     },
     {
@@ -342,6 +532,16 @@
           "file": "apps/web/tests/integration/chat-links-outcome.test.ts",
           "test": "a confirmed chat link is saved on the profile, and a confirmed removal takes it off",
           "runs": "merge"
+        }
+      ],
+      "results": [
+        {
+          "id": "link-saved",
+          "promise": "The link is on the profile, and gone when removed",
+          "proof": {
+            "file": "apps/web/tests/integration/chat-links-outcome.test.ts",
+            "reads": "expect(await activeLinks(profileId)).toEqual([]);"
+          }
         }
       ]
     },
@@ -357,6 +557,16 @@
           "runs": "merge",
           "test": "chat createRelease stores a release that its smart link resolves"
         }
+      ],
+      "results": [
+        {
+          "id": "release-saved",
+          "promise": "The release exists with its smart link",
+          "proof": {
+            "file": "apps/web/tests/integration/release-create-outcome.test.ts",
+            "reads": "expect(stored).toEqual("
+          }
+        }
       ]
     },
     {
@@ -370,6 +580,16 @@
           "file": "apps/web/tests/integration/chat-task-outcome.test.ts",
           "test": "chat manageTasks create writes a task row for the artist",
           "runs": "merge"
+        }
+      ],
+      "results": [
+        {
+          "id": "task-saved",
+          "promise": "The task is on their list",
+          "proof": {
+            "file": "apps/web/tests/integration/chat-task-outcome.test.ts",
+            "reads": "expect(rows).toHaveLength(1);"
+          }
         }
       ]
     },
@@ -385,6 +605,16 @@
           "test": "marking a canvas uploaded is what the next turn reports",
           "runs": "merge"
         }
+      ],
+      "results": [
+        {
+          "id": "status-remembered",
+          "promise": "The next answer knows the canvas is up",
+          "proof": {
+            "file": "apps/web/tests/integration/chat-canvas-outcome.test.ts",
+            "reads": "expect(report.summary).toEqual({"
+          }
+        }
       ]
     },
     {
@@ -398,6 +628,16 @@
           "file": "apps/web/tests/integration/chat-pitch-outcome.test.ts",
           "test": "a pitch made in chat is saved on the release the page reads",
           "runs": "merge"
+        }
+      ],
+      "results": [
+        {
+          "id": "pitch-saved",
+          "promise": "The pitch is saved on the release",
+          "proof": {
+            "file": "apps/web/tests/integration/chat-pitch-outcome.test.ts",
+            "reads": "expect(release?.generatedPitches).toEqual("
+          }
         }
       ]
     },
@@ -413,6 +653,16 @@
           "test": "cover art made in chat gives three options and the pick lands on the release",
           "runs": "merge"
         }
+      ],
+      "results": [
+        {
+          "id": "art-on-release",
+          "promise": "The cover they pick is on the release",
+          "proof": {
+            "file": "apps/web/tests/integration/chat-album-art-outcome.test.ts",
+            "reads": "expect(release?.artworkUrl).toBe(applied.artworkUrl);"
+          }
+        }
       ]
     },
     {
@@ -426,6 +676,16 @@
           "file": "apps/web/tests/integration/chat-retouch-outcome.test.ts",
           "test": "a photo retouched in chat comes back as a stored result on a finished job",
           "runs": "merge"
+        }
+      ],
+      "results": [
+        {
+          "id": "photo-stored",
+          "promise": "The retouched photo is stored",
+          "proof": {
+            "file": "apps/web/tests/integration/chat-retouch-outcome.test.ts",
+            "reads": "expect(blobStore.get(storedPath)?.toString()).toBe('retouched-jpeg-bytes');"
+          }
         }
       ]
     },
@@ -450,6 +710,24 @@
           "file": "apps/web/lib/chat/tools/propose-video-recording.test.ts",
           "test": "trims the script and passes the interview questions on",
           "runs": "merge"
+        }
+      ],
+      "results": [
+        {
+          "id": "promo-plays",
+          "promise": "The radio drop plays",
+          "proof": {
+            "file": "apps/web/lib/ai/tools/voice-promo.test.ts",
+            "reads": "expect(Buffer.from(result.audioBase64 ?? '', 'base64')).toEqual(AUDIO);"
+          }
+        },
+        {
+          "id": "lyrics-ready",
+          "promise": "The lyrics come back clean",
+          "proof": {
+            "file": "apps/web/lib/chat/tools/format-lyrics.test.ts",
+            "reads": "expect(result.formatted).toBe('Already clean\\n');"
+          }
         }
       ]
     },
@@ -534,5 +812,70 @@
         }
       ]
     }
-  ]
+  ],
+  "offSwitches": {
+    "CHATGPT_APP_DIRECTORY_MCP": {
+      "promisedNothing": "not listed anywhere yet"
+    },
+    "CLAIM_LEGACY_PROOF_SWEEP": {
+      "promisedNothing": "a cleanup of old claims, not something customers get"
+    },
+    "CREATOR_FINANCE": {
+      "promisedNothing": "owner-only until its own release gate passes (JOV-4621)"
+    },
+    "INVESTOR_PORTAL_YC_DECK": {
+      "promisedNothing": "investor page order"
+    },
+    "IN_HOUSE_RESOLVER": {
+      "withholds": "release-create/every-music-service"
+    },
+    "JOVIE_WORK_NAV": {
+      "promisedNothing": "a menu item with no public claim"
+    },
+    "KIT_LIBRARY": {
+      "promisedNothing": "staff see it first; it has its own end date in canon/release-flags.json"
+    },
+    "MUSICFETCH_FALLBACK": {
+      "promisedNothing": "a way back to the old lookup"
+    },
+    "MUSIC_RESOLVER_PROVIDER_LINKS": {
+      "withholds": "release-create/every-music-service"
+    },
+    "MUSIC_RESOLVER_RELEASE_FACTS": {
+      "withholds": "release-create/every-music-service"
+    },
+    "OUTBOUND_COLD_DRAFTS": {
+      "promisedNothing": "our own outreach"
+    },
+    "OUTBOUND_DOGFOOD_GATE": {
+      "promisedNothing": "our own outreach"
+    },
+    "OVIE_MCP_DYNAMIC_CLIENT_REGISTRATION": {
+      "promisedNothing": "staff tool"
+    },
+    "PROFILE_SEARCH_MONITORING": {
+      "promisedNothing": "internal only; the page after paying leaves it out on purpose"
+    },
+    "PUBLIC_SIGNUP_CLOSED": {
+      "promisedNothing": "off means sign-up is open"
+    },
+    "RELEASE_PLAN_DEMO": {
+      "promisedNothing": "a demo page"
+    },
+    "SOCIAL_HTML_ISOLATED_PROVIDER": {
+      "promisedNothing": "reserved, nothing uses it"
+    },
+    "STRIPE_TEST_PRICE_CONFIGURED": {
+      "promisedNothing": "tests only"
+    },
+    "VISIBILITY_AUDIT_OFFER": {
+      "promisedNothing": "the offer stays hidden until it has a payment link"
+    },
+    "YOUTUBE_THUMBNAILS_PASTE_GENERATE": {
+      "promisedNothing": "not in any menu until its results are approved"
+    },
+    "YOUTUBE_WORKSPACE_NAV": {
+      "promisedNothing": "a menu item with no public claim"
+    }
+  }
 }

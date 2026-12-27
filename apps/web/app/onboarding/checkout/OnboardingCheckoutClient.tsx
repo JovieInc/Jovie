@@ -25,6 +25,11 @@ import {
   claim,
   requireClaim,
 } from '@/lib/billing/offer/claims';
+import {
+  CheckoutError,
+  checkoutFailure,
+  startCheckout,
+} from '@/lib/billing/start-checkout';
 import type { UpgradePreview } from '@/lib/billing/upgrade-preview';
 import { getEntitlements } from '@/lib/entitlements/registry';
 import { normalizeOnboardingReturnTo } from '@/lib/onboarding/return-to';
@@ -167,15 +172,42 @@ export function OnboardingCheckoutClient({
     }
   }, [alreadyOnPlan, plan, spotifyFollowers, hasAnnualOption, isDefaultUpsell]);
 
+  const [slowUrl, setSlowUrl] = useState<string | null>(null);
+  const redirectTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined
+  );
   useEffect(() => {
-    const resume = (event: PageTransitionEvent) => {
-      if (event.persisted) {
-        skipping.current = false;
-        setIsLoading(false);
-      }
+    if (alreadyOnPlan) return;
+    const prepare = () => {
+      void fetch('/api/stripe/checkout/prepare', { method: 'POST' }).catch(
+        () => {}
+      );
     };
+    if (typeof globalThis.requestIdleCallback === 'function') {
+      const id = globalThis.requestIdleCallback(prepare);
+      return () => globalThis.cancelIdleCallback(id);
+    }
+    const timer = setTimeout(prepare, 1000);
+    return () => clearTimeout(timer);
+  }, [alreadyOnPlan]);
+
+  useEffect(() => {
+    const reset = () => {
+      clearTimeout(redirectTimer.current);
+      skipping.current = false;
+      setSlowUrl(null);
+      setIsLoading(false);
+    };
+    const resume = (event: PageTransitionEvent) => {
+      if (event.persisted) reset();
+    };
+    globalThis.addEventListener('pagehide', reset);
     globalThis.addEventListener('pageshow', resume);
-    return () => globalThis.removeEventListener('pageshow', resume);
+    return () => {
+      clearTimeout(redirectTimer.current);
+      globalThis.removeEventListener('pagehide', reset);
+      globalThis.removeEventListener('pageshow', resume);
+    };
   }, []);
 
   const handleCheckout = useCallback(async () => {
@@ -197,21 +229,23 @@ export function OnboardingCheckoutClient({
     }
 
     try {
-      const response = await fetch('/api/stripe/checkout', {
-        method: 'POST',
-        signal: AbortSignal.timeout(15_000),
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          priceId: currentPriceId,
-          humanConfirmed: true,
-          returnTo,
-          source: 'onboarding',
-          ...(proofPending ? { proofTermsShown: true } : {}),
-          ...(!canClaimLive && { showBillingReceipt: true }),
-        }),
+      const data = await startCheckout({
+        priceId: currentPriceId,
+        humanConfirmed: true,
+        returnTo,
+        source: 'onboarding',
+        ...(proofPending ? { proofTermsShown: true } : {}),
+        ...(!canClaimLive && { showBillingReceipt: true }),
       });
-
-      if (response.status === 401) {
+      globalThis.location.href = data.url;
+      redirectTimer.current = setTimeout(() => {
+        if (document.visibilityState === 'visible') {
+          setSlowUrl(data.url);
+          data.slowRedirect();
+        }
+      }, 8000);
+    } catch (err) {
+      if (err instanceof CheckoutError && err.status === 401) {
         globalThis.location.href = buildProtectedAuthRedirectUrl(
           APP_ROUTES.SIGNIN,
           APP_ROUTES.ONBOARDING_CHECKOUT,
@@ -219,23 +253,7 @@ export function OnboardingCheckoutClient({
         );
         return;
       }
-      if (!response.ok) {
-        const body = (await response.json().catch(() => null)) as {
-          error?: string;
-        } | null;
-        throw new Error(body?.error ?? 'Checkout failed. Please try again.');
-      }
-
-      const data = (await response.json()) as { url?: string };
-      if (data.url) {
-        globalThis.location.href = data.url;
-      } else {
-        throw new Error('Checkout failed. Please try again.');
-      }
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Something went wrong. Try again.'
-      );
+      setError(err instanceof CheckoutError ? err.message : checkoutFailure);
       setIsLoading(false);
     }
   }, [
@@ -353,6 +371,14 @@ export function OnboardingCheckoutClient({
       >
         {isLoading ? 'Opening Checkout…' : checkoutStartLabel(price)}
       </Button>
+      {slowUrl ? (
+        <p role='status' className='mt-3 text-xs text-secondary-token'>
+          Stripe is taking a while to open.{' '}
+          <a className='underline' href={slowUrl}>
+            Continue to Stripe
+          </a>
+        </p>
+      ) : null}
       {error ? (
         <p role='alert' className='mt-3 text-xs text-error'>
           {error}

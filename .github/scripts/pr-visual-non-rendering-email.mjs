@@ -10,6 +10,7 @@ export const EMAIL_BUILDER_FILES = [
   'apps/web/lib/email/legal-footer.ts',
   'apps/web/lib/email/theme.ts',
   'apps/web/lib/email/templates/auth-otp.ts',
+  'apps/web/lib/email/templates/billing-identity.ts',
   'apps/web/lib/email/templates/changelog-verify.ts',
   'apps/web/lib/email/templates/dsp-bio-update.ts',
   'apps/web/lib/email/templates/fan-subscription.ts',

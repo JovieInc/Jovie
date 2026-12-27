@@ -42,7 +42,7 @@ describe('locked Pen marketing chrome (JOV-6179)', () => {
     const header = readWebSource('components/site/MarketingHeader.tsx');
 
     expect(headerCss).toContain('--marketing-glass-height: 2.75rem');
-    expect(headerCss).toContain('min-height: 1.75rem');
+    expect(headerCss).not.toMatch(/\.marketing-glass-header__cta\s*\{/);
     expect(headerCss).toContain('min-width: 2.75rem');
     expect(headerCss).toContain('outline: 2px solid var(--noir-ion-ion)');
     expect(headerCss).toContain('var(--space-2-5)');
@@ -66,12 +66,16 @@ describe('locked Pen marketing chrome (JOV-6179)', () => {
       /<Button\s+asChild\s+size=\{size\}\s+variant='primary'/
     );
     expect(glassAuthActions).toMatch(
-      /<HeaderPrimaryAuthLink\s+href=\{publicCta.href\}\s+label=\{publicCta.label\}\s+className='marketing-glass-header__cta'/
+      /<HeaderPrimaryAuthLink\s+href=\{publicCta.href\}\s+label=\{publicCta.label\}\s+size='marketing-header'\s+close=\{close\}\s+className='marketing-glass-header__cta'/
     );
-    // The shared Button owns the 32px minimum and native text growth.
+    expect(glassAuthActions).toMatch(
+      /<Button\s+asChild\s+size='marketing-header'\s+variant='ghost'/
+    );
+    expect(ctaRule).toContain('box-shadow: none');
+    // The shared Button owns the 28px minimum and native text growth.
     expect(ctaRule).toBeDefined();
     expect(ctaRule).not.toMatch(
-      /(?:^|;)\s*(?:height|min-height|max-height)\s*:/
+      /(?:^|;)\s*(?:height|min-height|max-height|padding[^:;]*|font[^:;]*)\s*:/
     );
     expect(header).not.toContain("from '@/components/organisms/HeaderNav.css'");
 

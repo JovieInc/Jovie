@@ -1,6 +1,9 @@
 import 'server-only';
 
-import { getPriceMappingDetails } from '@/lib/stripe/config';
+import {
+  getPriceMappingDetails,
+  PRICE_MAPPING_COLLISIONS,
+} from '@/lib/stripe/config';
 
 /** Persisted billing evidence only. Never construct this from tool/API input. */
 export interface AutomaticLinkBilling {
@@ -23,7 +26,8 @@ export function canAutomaticallyCreateLinks(
     billing.isPro !== true ||
     billing.plan !== 'pro' ||
     !billing.stripeSubscriptionId ||
-    !billing.stripePriceId
+    !billing.stripePriceId ||
+    PRICE_MAPPING_COLLISIONS.has(billing.stripePriceId)
   ) {
     return false;
   }
