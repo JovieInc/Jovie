@@ -22,28 +22,43 @@ const result = await build({
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH,
 });
-try {
+const [bundle] = Array.isArray(result) ? result : [result];
+
+async function measure() {
   const page = await browser.newPage();
-  page.on('pageerror', error => console.error(error));
-  await page.route('**/*', route => route.abort());
-  const [bundle] = Array.isArray(result) ? result : [result];
-  await page.addScriptTag({ content: bundle.output[0].code });
-  await page.waitForFunction(() => globalThis.chatResult, undefined, {
-    timeout: 15000,
-  });
-  const sample = await page.evaluate(() => globalThis.chatResult);
-  console.log(sample);
-  assert.equal(sample.layout_shift, 0, 'reply shifted layout');
+  try {
+    page.on('pageerror', error => console.error(error));
+    await page.route('**/*', route => route.abort());
+    await page.addScriptTag({ content: bundle.output[0].code });
+    await page.waitForFunction(() => globalThis.chatResult, undefined, {
+      timeout: 15000,
+    });
+    return await page.evaluate(() => globalThis.chatResult);
+  } finally {
+    await page.close();
+  }
+}
+
+const middle = values => values.toSorted((a, b) => a - b)[1];
+
+try {
+  // A new browser's first page also pays for its own start, so it is not
+  // counted. The middle of three replies keeps one busy moment from deciding.
+  await measure();
+  const samples = [];
+  for (let run = 0; run < 3; run += 1) samples.push(await measure());
+  console.table(samples);
+  for (const sample of samples) {
+    assert.equal(sample.layout_shift, 0, 'reply shifted layout');
+    assert.ok(sample.frames >= 20, 'too few frames to judge');
+    assert.notEqual(sample.first_word_ms, null, 'first word missing');
+  }
   assert.ok(
-    sample.frames >= 20 && sample.p95 <= 50,
-    'streaming frame p95 > 50 ms or insufficient frames'
+    middle(samples.map(sample => sample.p95)) <= 50,
+    'streaming frame p95 > 50 ms'
   );
-  assert.ok(
-    sample.first_word_ms !== null &&
-      sample.byteToWord >= 0 &&
-      sample.byteToWord <= 100,
-    'first word missing or > 100 ms after bytes'
-  );
+  const toWord = middle(samples.map(sample => sample.byteToWord));
+  assert.ok(toWord >= 0 && toWord <= 100, 'first word > 100 ms after bytes');
 } finally {
   await browser.close();
 }

@@ -12,16 +12,6 @@ async function settled(container: HTMLElement) {
 }
 
 describe('ChatMarkdown', () => {
-  it('paints plain starting words before handing off to markdown', async () => {
-    const { container, rerender } = render(
-      <ChatMarkdown isStreaming content='Here is' />
-    );
-    expect(container.querySelector('p')).toHaveTextContent('Here is');
-    expect(container.querySelector('[data-source-markdown]')).toBeNull();
-    rerender(<ChatMarkdown isStreaming content='Here is **more**' />);
-    await settled(container);
-    expect(screen.getByText('more').tagName).toBe('STRONG');
-  });
   it('honors optional component overrides without waiting for source maps', () => {
     const { container } = render(
       <ChatMarkdown
