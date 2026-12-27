@@ -335,6 +335,7 @@ function Signup({
               </CompositeField>
             </div>
             {error && (
+              /* design: form */
               <p
                 role='alert'
                 id={id + '-error'}
@@ -421,6 +422,7 @@ export function ShareEmail({
         If you skip this, it stays private.
       </p>
       {failed && (
+        /* design: message */
         <p role='alert' className='mb-3 text-sm'>
           We couldn’t confirm sharing. Try again.
         </p>
