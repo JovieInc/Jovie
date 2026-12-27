@@ -7,6 +7,7 @@
  */
 
 import { isSwitchedOff } from '@/lib/entitlements/delivery';
+import { checkBoolean } from '@/lib/entitlements/registry';
 import { formatAmount, formatAmountNoCents } from '@/lib/utils/format-number';
 import { OFFER, type Offer } from './offer';
 
@@ -14,7 +15,10 @@ export type ClaimId =
   | 'price.free'
   | 'price.free_short'
   | 'price.pro'
+  | 'pro.release_results'
   | 'currency'
+  | 'trial.pricing_card'
+  | 'trial.pricing_close'
   | 'trial.summary'
   | 'trial.home_note'
   | 'trial.home_support'
@@ -28,6 +32,8 @@ export type ClaimId =
   | 'billing.cancel_email'
   | 'billing.renewal'
   | 'billing.cancel'
+  | 'billing.pricing_cadence'
+  | 'billing.pricing_cancel'
   | 'billing.cancel_short'
   | 'billing.cancel_and_refund'
   | 'billing.refund'
@@ -69,9 +75,30 @@ const DEFS: readonly ClaimDef[] = [
       `${o.plans.pro.displayName} is ${money(o.plans.pro.amountCents)}/${o.plans.pro.interval === 'month' ? 'month' : 'year'}.`,
   },
   {
+    id: 'pro.release_results',
+    appliesTo: () =>
+      checkBoolean('pro', 'canAccessAdvancedAnalytics') &&
+      !isSwitchedOff('canAccessAdvancedAnalytics'),
+    render: () => 'Every release’s first week, counted by music app.',
+  },
+  {
     id: 'currency',
     appliesTo: () => true,
     render: o => `Prices are in ${o.currency.toUpperCase()}.`,
+  },
+  {
+    id: 'trial.pricing_card',
+    appliesTo: o =>
+      trialOn(o) && !o.trial.requiresCard && !o.trial.chargedAutomatically,
+    render: () => 'No card to start. It never charges by itself.',
+  },
+  {
+    id: 'trial.pricing_close',
+    appliesTo: o => trialOn(o) && !o.trial.requiresCard,
+    render: o =>
+      o.trial.days === 14
+        ? 'Free for two weeks. No card.'
+        : `Free for ${o.trial.days} days. No card.`,
   },
   {
     id: 'trial.summary',
@@ -148,6 +175,19 @@ const DEFS: readonly ClaimDef[] = [
     id: 'billing.cancel',
     appliesTo: o => o.terms.cancel === 'anytime_effective_end_of_period',
     render: () => 'Cancel anytime and keep Pro to the end of the paid month.',
+  },
+  {
+    id: 'billing.pricing_cadence',
+    appliesTo: o => o.plans.pro.interval === 'month',
+    render: () => 'a month',
+  },
+  {
+    id: 'billing.pricing_cancel',
+    appliesTo: o =>
+      o.terms.cancel === 'anytime_effective_end_of_period' &&
+      o.plans.pro.interval === 'month',
+    render: o =>
+      `Cancel anytime. You keep ${o.plans.pro.displayName.replace(/^Jovie /, '')} to the end of the month.`,
   },
   {
     id: 'billing.cancel_short',

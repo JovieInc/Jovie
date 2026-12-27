@@ -1,6 +1,6 @@
 {
   "file": "apps/web/app/(marketing)/pricing/page.tsx",
-  "sha256": "83bc8c73f50ef879bd577fb9aa15d10b3b8db96bcdb423c18604bdfa9ddc15f0",
-  "at": "2026-12-25T22:17:17.566Z",
-  "ref": "JOV-9709: plan name and price text only, no layout or style change; server-rendered /pricing read on a dev build (Jovie Pro, 20 USD, structured data name); browser captures follow in this PR's visual review"
+  "sha256": "86efa67810007f6b4849d99bbd1b535fa0fd11d8b23e501cfc4047558c3832ac",
+  "at": "2026-12-27T02:42:55.391Z",
+  "ref": "JOV-17938 shared marketing CTA boundary. Verified identical Chromium pixels to 17b06771 at 390, 1440 and 2560, zero DOM findings, and the closing Start Free link to /start at each width."
 }
