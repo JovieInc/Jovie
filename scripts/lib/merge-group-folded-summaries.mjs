@@ -64,9 +64,9 @@ export function expandFoldedSummaries(jobs) {
 }
 
 /**
- * The part of a shared PR Ready log that belongs to one summary. `gh run view
- * --log` puts the step name in the second column. A line without a known step
- * stays, so an unreadable log never proves more than it did.
+ * The part of a shared PR Ready log that belongs to one summary. The gh CLI
+ * prints the step name in the second column. A line without a known step stays,
+ * so an unreadable log never proves more than it did.
  */
 export function summaryLog(job, log) {
   if (!job?.foreignSteps?.length || typeof log !== 'string') return log;

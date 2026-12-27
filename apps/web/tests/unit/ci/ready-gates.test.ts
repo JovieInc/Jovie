@@ -128,7 +128,7 @@ function runReady(jobId: string, scenario: Scenario = {}) {
   for (const step of job?.steps ?? []) {
     const value = (expression: string) =>
       evaluate(expression, scenario, steps, status);
-    const render = (text: string) =>
+    const fillIn = (text: string) =>
       text.replace(/\$\{\{\s*([^}]+?)\s*\}\}/g, (_match, expression: string) =>
         String(value(expression) ?? '')
       );
@@ -145,9 +145,9 @@ function runReady(jobId: string, scenario: Scenario = {}) {
       outcome = scenario.steps[step.id ?? step.name ?? ''] ?? outcome;
     else if (selected && step.run && !RUNNER_ONLY.test(step.run)) {
       const env = Object.fromEntries(
-        Object.entries(step.env ?? {}).map(([key, text]) => [key, render(text)])
+        Object.entries(step.env ?? {}).map(([key, text]) => [key, fillIn(text)])
       );
-      const result = spawnSync('bash', ['-c', render(step.run)], {
+      const result = spawnSync('bash', ['-c', fillIn(step.run)], {
         encoding: 'utf8',
         env: {
           PATH: process.env.PATH ?? '',
