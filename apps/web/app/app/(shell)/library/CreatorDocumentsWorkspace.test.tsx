@@ -824,3 +824,35 @@ describe('CreatorDocumentsWorkspace', () => {
     );
   });
 });
+
+it('asks before deleting and Cancel leaves the document and network untouched', async () => {
+  const user = userEvent.setup();
+  const request = vi
+    .spyOn(globalThis, 'fetch')
+    .mockResolvedValue(new Response(null, { status: 204 }));
+  render(
+    <CreatorDocumentsWorkspace
+      initialDocuments={[{ ...document, canDelete: true }]}
+    />
+  );
+  async function ask() {
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete…' }));
+    expect(await screen.findByText('Delete Document?')).toBeVisible();
+    expect(request).not.toHaveBeenCalled();
+  }
+  await ask();
+  await user.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(request).not.toHaveBeenCalled();
+  expect(screen.getByText(document.title)).toBeVisible();
+  await ask();
+  await user.click(screen.getByRole('button', { name: 'Delete' }));
+  await waitFor(() =>
+    expect(request).toHaveBeenCalledWith(
+      '/api/library/documents/' + document.id,
+      { method: 'DELETE' }
+    )
+  );
+  await waitFor(() => expect(screen.queryByText(document.title)).toBeNull());
+  request.mockRestore();
+});

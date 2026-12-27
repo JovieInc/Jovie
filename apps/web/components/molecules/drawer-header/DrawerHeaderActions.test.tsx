@@ -155,3 +155,26 @@ describe('DrawerHeaderActions states', () => {
     await expectNoA11yViolations(container);
   });
 });
+
+it('keeps the close button separate from a work menu', async () => {
+  const user = userEvent.setup();
+  const close = vi.fn();
+  render(
+    <DrawerHeaderActions
+      primaryActions={[]}
+      onClose={close}
+      includeCloseInMenu={false}
+      overflowActions={[
+        { id: 'copy', label: 'Copy Link', icon: Copy, onClick: vi.fn() },
+      ]}
+    />
+  );
+  await user.click(screen.getByRole('button', { name: 'More actions' }));
+  expect(
+    await screen.findByRole('menuitem', { name: 'Copy Link' })
+  ).toBeVisible();
+  expect(screen.queryByRole('menuitem', { name: /Close/ })).toBeNull();
+  await user.keyboard('{Escape}');
+  await user.click(screen.getByTestId('drawer-header-close'));
+  expect(close).toHaveBeenCalledOnce();
+});

@@ -29,7 +29,6 @@ vi.mock('@/components/feedback', () => ({
 }));
 
 import { LinksPageClient } from '@/app/app/(shell)/links/LinksPageClient';
-import { buildOneTapTrackedUrl } from '@/app/app/(shell)/links/links-tracked';
 
 describe('LinksPageClient tracked copy', () => {
   beforeEach(() => {
@@ -39,97 +38,40 @@ describe('LinksPageClient tracked copy', () => {
     toastErrorMock.mockReset();
   });
 
-  async function openWhereToShare(user: ReturnType<typeof userEvent.setup>) {
-    await user.click(screen.getByRole('tab', { name: 'Where To Share' }));
-    return screen.getByTestId('links-copy-tracked-link');
-  }
-
-  it('one-tap copies a tracked campaign URL for a release row', async () => {
+  it.each(['Story', 'Bio', 'Reel'])(
+    'copies the chosen %s preset only after selection',
+    async placement => {
+      const user = userEvent.setup();
+      renderLinksWorkspace(<LinksPageClient rows={[linksBaseRow]} />);
+      await user.click(
+        screen.getByRole('button', {
+          name: linksBaseRow.jovieUrl.replace('https://', ''),
+        })
+      );
+      await user.click(screen.getByRole('tab', { name: 'Where To Share' }));
+      await user.click(screen.getByRole('button', { name: 'Copy Link For' }));
+      expect(copyToClipboardMock).not.toHaveBeenCalled();
+      await user.click(
+        await screen.findByRole('menuitem', { name: placement })
+      );
+      expect(copyToClipboardMock).toHaveBeenCalledWith(
+        expect.stringContaining('utm_content=' + placement.toLowerCase())
+      );
+      expect(toastErrorMock).not.toHaveBeenCalled();
+    }
+  );
+  it('copies source URLs without adding a second attribution', async () => {
     const user = userEvent.setup();
-    renderLinksWorkspace(<LinksPageClient rows={[linksBaseRow]} />);
-
-    await user.click(
-      screen.getByRole('button', { name: 'jov.ie/tim/midnight-city' })
-    );
-    const copyTracked = await openWhereToShare(user);
-    expect(copyTracked).toHaveAttribute('data-action-id', 'copy-tracked-link');
-    await user.click(copyTracked);
-
-    const expected = buildOneTapTrackedUrl(linksBaseRow);
-    expect(expected.url).not.toBe(linksBaseRow.jovieUrl);
-    expect(expected.url).toContain('utm_source=instagram');
-    expect(expected.url).toContain('utm_medium=');
-    expect(copyToClipboardMock).toHaveBeenCalledWith(expected.url);
-    expect(toastSuccessMock).toHaveBeenCalled();
-    expect(toastErrorMock).not.toHaveBeenCalled();
-    expect(
-      await screen.findByRole('button', { name: 'Copied Tracked Link' })
-    ).toBeInTheDocument();
-  });
-
-  it('one-tap copies the existing /s short link for a source row', async () => {
-    const user = userEvent.setup();
-    const sourceRow: LinkRow = {
+    const row: LinkRow = {
       ...linksBaseRow,
-      id: 'source-poster-1',
-      jovieUrl: 'https://jov.ie/s/tour-abc12345',
-      title: 'Fall tour poster',
-      clicksLabel: 'scans',
-      utmSummary: 'qr_code / print / fall-tour',
+      id: 'source-poster',
+      jovieUrl: 'https://jov.ie/s/poster',
     };
-    renderLinksWorkspace(<LinksPageClient rows={[sourceRow]} />);
-
-    await user.click(
-      screen.getByRole('button', { name: 'jov.ie/s/tour-abc12345' })
-    );
-    await user.click(await openWhereToShare(user));
-
-    expect(copyToClipboardMock).toHaveBeenCalledWith(
-      'https://jov.ie/s/tour-abc12345'
-    );
-    expect(toastSuccessMock).toHaveBeenCalledWith(
-      'Copied Tracked Link',
-      expect.objectContaining({
-        description: 'Short link already includes campaign tracking',
-      })
-    );
-  });
-
-  it('keeps Copy Tracked Link when the clipboard write fails', async () => {
-    copyToClipboardMock.mockResolvedValue(false);
-    const user = userEvent.setup();
-    renderLinksWorkspace(<LinksPageClient rows={[linksBaseRow]} />);
-
-    await user.click(
-      screen.getByRole('button', { name: 'jov.ie/tim/midnight-city' })
-    );
-    await user.click(await openWhereToShare(user));
-
-    expect(toastErrorMock).toHaveBeenCalled();
-    expect(toastSuccessMock).not.toHaveBeenCalled();
-    expect(
-      screen.getByRole('button', { name: 'Copy Tracked Link' })
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'Copied Tracked Link' })
-    ).not.toBeInTheDocument();
-  });
-
-  it('overflow Copy Tracked Link mints the same tracked URL', async () => {
-    const user = userEvent.setup();
-    renderLinksWorkspace(<LinksPageClient rows={[linksBaseRow]} />);
-
-    await user.click(
-      screen.getByRole('button', { name: 'jov.ie/tim/midnight-city' })
-    );
-    await user.click(screen.getByRole('tab', { name: 'Destinations' }));
-    await user.click(screen.getByRole('button', { name: 'More actions' }));
-    await user.click(
-      await screen.findByRole('menuitem', { name: 'Copy Tracked Link' })
-    );
-
-    const expected = buildOneTapTrackedUrl(linksBaseRow);
-    expect(copyToClipboardMock).toHaveBeenCalledWith(expected.url);
-    expect(expected.url).toContain('utm_source=instagram');
+    renderLinksWorkspace(<LinksPageClient rows={[row]} />);
+    await user.click(screen.getByRole('button', { name: 'jov.ie/s/poster' }));
+    await user.click(screen.getByRole('tab', { name: 'Where To Share' }));
+    expect(screen.queryByRole('button', { name: 'Copy Link For' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Copy Link' }));
+    expect(copyToClipboardMock).toHaveBeenCalledWith(row.jovieUrl);
   });
 });

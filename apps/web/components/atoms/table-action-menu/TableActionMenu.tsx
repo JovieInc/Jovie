@@ -84,6 +84,10 @@ export function TableActionMenu({
     });
 
   const dropdownItems = toDropdownItems(items);
+  // CommonDropdown otherwise flattens deep menus into one long action list.
+  const preserveHierarchy =
+    searchable ||
+    items.some(item => item.children?.some(child => child.children?.length));
 
   // Context menu variant
   if (trigger === 'context' && children) {
@@ -92,7 +96,7 @@ export function TableActionMenu({
         variant='context'
         items={dropdownItems}
         modal={modal}
-        searchable={searchable}
+        searchable={preserveHierarchy}
         searchPlaceholder={searchPlaceholder}
         searchMode={searchMode}
       >
@@ -112,7 +116,7 @@ export function TableActionMenu({
         open={open}
         onOpenChange={onOpenChange}
         modal={modal}
-        searchable={searchable}
+        searchable={preserveHierarchy}
         searchPlaceholder={searchPlaceholder}
         searchMode={searchMode}
       />
@@ -129,7 +133,7 @@ export function TableActionMenu({
       open={open}
       modal={modal}
       onOpenChange={onOpenChange}
-      searchable={searchable}
+      searchable={preserveHierarchy}
       searchPlaceholder={searchPlaceholder}
       searchMode={searchMode}
       triggerClassName={DEFAULT_TRIGGER_CLASS_NAME}

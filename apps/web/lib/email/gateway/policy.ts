@@ -71,6 +71,7 @@ export type GatewayRejectCode =
   | 'approval-not-approved';
 
 export type GatewaySkipCode =
+  | 'purpose-held'
   | 'fan-not-confirmed'
   | 'stream-paused'
   | 'approval-pending'
