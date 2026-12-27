@@ -204,7 +204,7 @@ export function CheckoutSuccessClient({
           needsProfile,
           proofPending,
           canOpenPage,
-          returnChatHref: receipt.returnChatHref,
+          returnChatHref: isOnboardingUpgrade ? null : receipt.returnChatHref,
           nextStep,
         })
       : view.kind === 'recovery' && sessionStatus !== 'open'

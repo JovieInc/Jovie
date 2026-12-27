@@ -144,15 +144,15 @@
       "detail": "computed slot assembled-profile: Jovie built a profile from the visitor’s own data."
     },
     {
-      "id": "upgrade.checkout.pre-release-pages",
+      "id": "upgrade.checkout.verified-badge",
       "step": "upgrade",
       "route": "/onboarding/checkout",
       "source": "apps/web/app/onboarding/checkout/checkout-copy.ts",
-      "copy": "Countdown pages before every release",
+      "copy": "A verified badge, once we confirm it's you",
       "nature": "capability",
       "evidenceClass": null,
       "status": "admissible",
-      "detail": "certified: release-launch"
+      "detail": "certified: artist-profiles"
     },
     {
       "id": "pricing.pro.note",

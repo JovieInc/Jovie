@@ -534,7 +534,7 @@ describe('Onboarding screen performance budgets', () => {
             spotifyFollowers={15000}
           />
         ),
-      /Jovie Pro/i
+      '$19 a month'
     );
 
     expect(renderTime).toBeLessThan(

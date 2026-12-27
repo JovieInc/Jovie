@@ -1,6 +1,7 @@
 import { Button, Spinner } from '@jovie/ui';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { OnboardingStepHeading } from '@/components/features/onboarding/OnboardingStepFrame';
 import { APP_ROUTES } from '@/constants/routes';
 import { UpgradeScreen } from './UpgradeScreen';
 
@@ -67,15 +68,14 @@ export function UpgradeConfirmation({
         className='flex w-full flex-col items-center'
         data-testid={TEST_IDS[kind]}
       >
-        <h1 className='text-balance text-2xl font-medium tracking-tight text-primary-token sm:text-3xl'>
-          {title}
-        </h1>
-        <p
-          className='mt-2 text-sm leading-6 text-secondary-token'
-          aria-live={kind === 'pending' ? 'polite' : undefined}
-        >
-          {subtitle}
-        </p>
+        <OnboardingStepHeading
+          title={title}
+          detail={
+            <span aria-live={kind === 'pending' ? 'polite' : undefined}>
+              {subtitle}
+            </span>
+          }
+        />
 
         {kind === 'pending' ? (
           <div className='mt-6 flex min-h-9 items-center' aria-busy='true'>
@@ -90,7 +90,7 @@ export function UpgradeConfirmation({
               <Button
                 type='button'
                 variant='tertiary'
-                size='lg'
+                size='md'
                 data-testid='checkout-check-again'
                 onClick={onCheckAgain}
               >
@@ -149,7 +149,7 @@ export function UpgradeConfirmation({
                 {status}{' '}
                 <Link
                   href={APP_ROUTES.BILLING}
-                  className='underline underline-offset-2 hover:text-secondary-token'
+                  className='inline-flex min-h-11 min-w-11 items-center justify-center underline underline-offset-2 hover:text-secondary-token'
                 >
                   Billing
                 </Link>
@@ -197,7 +197,7 @@ function PrimaryAction({ label, href, onClick, testId }: PrimaryActionProps) {
       asChild={href !== undefined}
       type={href === undefined ? 'button' : undefined}
       variant='primary'
-      size='lg'
+      size='md'
       onClick={href === undefined ? onClick : undefined}
       data-testid={href === undefined ? testId : undefined}
     >

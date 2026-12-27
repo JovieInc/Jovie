@@ -1,21 +1,26 @@
 'use client';
 
-import { ExternalLink, Link2, Share2 } from 'lucide-react';
+import { ExternalLink, Link2, QrCode } from 'lucide-react';
 import type { ContextMenuItemType } from '@/components/organisms/table';
-import { getUTMShareContextMenuItems } from '@/lib/utm/share-menu-items';
+import { RELEASE_CTAS } from '@/lib/creator/segment-registry';
+import {
+  downloadWorkQr,
+  trackWorkMenu,
+  type WorkSurface,
+} from '@/lib/library/work-menu';
+import {
+  buildPlacementUrl,
+  getUTMPlacementTree,
+} from '@/lib/utm/placement-tree';
+import { resolvePresetIcon } from '@/lib/utm/share-menu-items';
+import { defaultCopyText } from '../library/library-browser-actions';
 import type { LinkRow } from './links-model';
-import { buildLinksUtmContext } from './links-tracked';
+import { buildLinksUtmContext, isAudienceSourceLinkRow } from './links-tracked';
 
-const ICON_TRACKED = <Share2 className='h-3.5 w-3.5' aria-hidden='true' />;
 const ICON_LINK = <Link2 className='h-3.5 w-3.5' aria-hidden='true' />;
 const ICON_OPEN = <ExternalLink className='h-3.5 w-3.5' aria-hidden='true' />;
 
-/** Primary one-action id shared by row, ellipsis, and right-rail consumers. */
-export const LINKS_COPY_TRACKED_ACTION_ID = 'copy-tracked-link' as const;
-
 export interface BuildLinksStewardshipActionsCallbacks {
-  /** One-tap tracked copy — create → copy → measure spine. */
-  readonly onCopyTracked: (row: LinkRow) => void;
   /** Clean Jovie URL without minting campaign UTMs. */
   readonly onCopyLink: (row: LinkRow) => void;
   readonly onOpenEntity?: (row: LinkRow) => void;
@@ -30,57 +35,80 @@ export interface BuildLinksStewardshipActionsCallbacks {
  */
 export function buildLinksStewardshipActions(
   row: LinkRow,
-  callbacks: BuildLinksStewardshipActionsCallbacks
+  callbacks: BuildLinksStewardshipActionsCallbacks,
+  surface: WorkSurface = 'row'
 ): ContextMenuItemType[] {
   const items: ContextMenuItemType[] = [
-    {
-      id: LINKS_COPY_TRACKED_ACTION_ID,
-      label: 'Copy Tracked Link',
-      icon: ICON_TRACKED,
-      onClick: () => callbacks.onCopyTracked(row),
-    },
     {
       id: 'copy-link',
       label: 'Copy Link',
       icon: ICON_LINK,
       onClick: () => callbacks.onCopyLink(row),
     },
-    ...getUTMShareContextMenuItems({
-      smartLinkUrl: row.jovieUrl,
-      context: buildLinksUtmContext(row),
-    }),
+    {
+      id: 'download-qr',
+      label: 'Download QR Code',
+      icon: <QrCode />,
+      onClick: () => void downloadWorkQr(row.jovieUrl),
+    },
+    {
+      id: 'open-page',
+      label: 'Open Page',
+      icon: ICON_OPEN,
+      onClick: () =>
+        globalThis.open(row.jovieUrl, '_blank', 'noopener,noreferrer'),
+    },
   ];
 
-  if (row.entityHref && callbacks.onOpenEntity) {
+  if (!isAudienceSourceLinkRow(row)) {
+    const channels = getUTMPlacementTree();
+    const places = channels.map(channel => ({
+      id: channel.id,
+      label: channel.label,
+      items: channel.placements.map(place => ({
+        id: 'utm-share-' + place.id,
+        label: place.label,
+        icon: resolvePresetIcon(place.preset),
+        onClick: () =>
+          defaultCopyText(
+            buildPlacementUrl({
+              url: row.jovieUrl,
+              placement: place,
+              context: buildLinksUtmContext(row),
+            }),
+            'tracked link'
+          ),
+      })),
+    }));
+    const quick =
+      places
+        .find(channel => channel.id === 'platform:instagram')
+        ?.items.filter(item =>
+          [
+            'utm-share-instagram-story',
+            'utm-share-instagram-bio',
+            'utm-share-instagram-reel',
+          ].includes(item.id)
+        ) ?? [];
+    items.splice(1, 0, {
+      id: 'utm-share-submenu',
+      label: 'Copy Link For',
+      icon: ICON_LINK,
+      items: [
+        ...quick,
+        { id: 'more-places', label: 'More Places', items: places },
+      ],
+    });
+  }
+  if (row.type === 'Release' && row.entityHref && callbacks.onOpenEntity) {
     const { onOpenEntity } = callbacks;
-    items.push(
-      { type: 'separator' },
-      {
-        id: 'open-entity',
-        label: 'Open Entity',
-        icon: ICON_OPEN,
-        onClick: () => onOpenEntity(row),
-      }
-    );
+    items.push({
+      id: 'open-entity',
+      label: RELEASE_CTAS.open.text,
+      icon: ICON_OPEN,
+      onClick: () => onOpenEntity(row),
+    });
   }
 
-  return items;
-}
-
-type LinksStewardshipAction = Extract<
-  ContextMenuItemType,
-  { readonly id: string; readonly onClick: () => void }
->;
-
-/** Locate the primary copy/share action inside a stewardship menu. */
-export function findLinksCopyTrackedAction(
-  items: readonly ContextMenuItemType[]
-): LinksStewardshipAction | undefined {
-  const match = items.find(
-    (item): item is LinksStewardshipAction =>
-      'id' in item &&
-      item.id === LINKS_COPY_TRACKED_ACTION_ID &&
-      'onClick' in item
-  );
-  return match;
+  return trackWorkMenu(items, 'link', surface);
 }
