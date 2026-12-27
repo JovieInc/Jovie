@@ -55,34 +55,34 @@ describe('resolveCheckoutPrice', () => {
     });
   });
 
-  it('leaves an interval the lock does not cover on the list price', () => {
-    expect(
+  it('refuses an uncovered interval', () => {
+    expect(() =>
       resolveCheckoutPrice({
         requestedPriceId: 'price_190y',
         requestedMapping: LIST_190_YEAR,
         lock: LOCK_12,
       })
-    ).toEqual({ kind: 'list', priceId: 'price_190y' });
+    ).toThrow(/locked price/);
   });
 
   it('never applies a pro lock to another plan', () => {
-    expect(
+    expect(() =>
       resolveCheckoutPrice({
         requestedPriceId: 'price_max',
         requestedMapping: { plan: 'max', interval: 'month' },
         lock: LOCK_12,
       })
-    ).toEqual({ kind: 'list', priceId: 'price_max' });
+    ).toThrow(/locked price/);
   });
 
-  it('an unknown price id stays a list id so active-price validation rejects it', () => {
-    expect(
+  it('refuses an unknown price', () => {
+    expect(() =>
       resolveCheckoutPrice({
         requestedPriceId: 'price_forged',
         requestedMapping: null,
         lock: LOCK_12,
       })
-    ).toEqual({ kind: 'list', priceId: 'price_forged' });
+    ).toThrow(/locked price/);
   });
 
   it('fails closed when a covered locked amount has no Stripe price', () => {
@@ -126,7 +126,7 @@ describe('resolveCheckoutPrice', () => {
     });
   });
 
-  it('a yearly lock is charged on the yearly price, monthly stays list', () => {
+  it('a yearly lock is charged on the yearly price, monthly is refused', () => {
     const yearlyLock: PriceLockSnapshot = {
       ...LOCK_12,
       monthlyAmountCents: null,
@@ -141,13 +141,13 @@ describe('resolveCheckoutPrice', () => {
         lock: yearlyLock,
       })
     ).toMatchObject({ kind: 'locked', priceId: 'price_190y' });
-    expect(
+    expect(() =>
       resolveCheckoutPrice({
         requestedPriceId: 'price_19',
         requestedMapping: LIST_19_MONTH,
         lock: yearlyLock,
       })
-    ).toEqual({ kind: 'list', priceId: 'price_19' });
+    ).toThrow(/locked price/);
   });
 
   it('owns the yearly lock id itself and charges the year interval', () => {
@@ -172,19 +172,19 @@ describe('resolveCheckoutPrice', () => {
     });
   });
 
-  it('plan mismatch stays list even when the lock covers yearly (null interval must not fall through)', () => {
+  it('plan mismatch is refused even when the lock covers yearly (null interval must not fall through)', () => {
     const dualLock: PriceLockSnapshot = {
       ...LOCK_12,
       yearlyAmountCents: 19000,
       stripePriceIdYearly: 'price_190y',
     };
-    expect(
+    expect(() =>
       resolveCheckoutPrice({
         requestedPriceId: 'price_max',
         requestedMapping: { plan: 'max', interval: 'month' },
         lock: dualLock,
       })
-    ).toEqual({ kind: 'list', priceId: 'price_max' });
+    ).toThrow(/locked price/);
   });
 
   it('owning the locked price skips the exceed-offer gate even when the mapping amount is lower', () => {

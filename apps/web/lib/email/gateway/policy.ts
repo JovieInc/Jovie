@@ -31,7 +31,7 @@ export interface StreamEmailRequest {
   readonly otpRequestId?: string;
   readonly stream: EmailStream;
   readonly fanArtistId?: string;
-  /** Why this message exists (`auth-otp`, `dunning-payment-failed`). Tagged on provider events. */
+  /** Why this message exists (`auth-otp`, `failed`). Tagged on provider events. */
   readonly purpose: string;
   readonly to: string;
   readonly subject: string;

@@ -49,6 +49,9 @@ export const ROSTER_QUERY = `query GreenNotQueued($owner: String!, $repo: String
         timelineItems(last: 20, itemTypes: [REMOVED_FROM_MERGE_QUEUE_EVENT]) {
           nodes { __typename ... on RemovedFromMergeQueueEvent { createdAt reason actor { __typename login } } }
         }
+        ready: timelineItems(last: 1, itemTypes: [READY_FOR_REVIEW_EVENT]) {
+          nodes { ... on ReadyForReviewEvent { createdAt } }
+        }
       }
     }
   }
@@ -132,7 +135,7 @@ function unexplainedReason(pr, receipt) {
   return `state-changed-after-read:${receipt.reason}`;
 }
 
-/** @returns {{ number:number, isDraft:boolean, isCrossRepository:boolean, isInMergeQueue:boolean, head:string, mergeState:string, labels:string[], headCommittedAt?:string, removals:any[] }} */
+/** @returns {{ number:number, isDraft:boolean, isCrossRepository:boolean, isInMergeQueue:boolean, head:string, mergeState:string, labels:string[], headCommittedAt?:string, readyAt?:string, removals:any[] }} */
 export function normalizeRosterNode(node) {
   return {
     number: node.number,
@@ -143,6 +146,7 @@ export function normalizeRosterNode(node) {
     head: String(node.headRefOid || ''),
     labels: (node.labels?.nodes ?? []).map(label => String(label?.name || '')),
     headCommittedAt: node.commits?.nodes?.[0]?.commit?.committedDate,
+    readyAt: node.ready?.nodes?.[0]?.createdAt,
     removals: (node.timelineItems?.nodes ?? []).filter(
       item => item?.__typename === 'RemovedFromMergeQueueEvent'
     ),
@@ -179,6 +183,8 @@ export function measureGreenNotQueued({
       ...[
         pr.headCommittedAt,
         pr.removals.at(-1)?.createdAt,
+        // A draft is never admissible, so a wait starts no earlier than ready (#30001).
+        pr.readyAt,
         notGreenAt(receipt),
       ]
         .map(value => Date.parse(value))

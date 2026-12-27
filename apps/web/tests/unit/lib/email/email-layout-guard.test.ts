@@ -56,6 +56,7 @@ import {
   buildWaitlistInviteEmail,
 } from '@/lib/waitlist/invite';
 import { buildWinbackEmail } from '@/lib/waitlist/winback';
+import { noticePreviews } from './notice-previews';
 
 /** Every customer-facing email builder, built with the demo artist. */
 interface BuiltEmail {
@@ -99,6 +100,7 @@ const fromMessage = (result: {
 });
 
 const EMAIL_BUILDER_CASES: readonly EmailBuilderCase[] = [
+  ...noticePreviews(artistName, profileUrl, asset),
   {
     id: 'auth-otp',
     file: 'lib/email/templates/auth-otp.ts',
@@ -408,7 +410,7 @@ describe('email layout guard (JOV-17955)', () => {
     const covered = new Set(EMAIL_BUILDER_CASES.map(c => c.file));
     const missing = builderFiles().filter(file => !covered.has(file));
     expect(missing).toEqual([]);
-    expect(EMAIL_BUILDER_CASES).toHaveLength(19);
+    expect(EMAIL_BUILDER_CASES).toHaveLength(28);
   });
 
   it('takes every colour from the canonical design tokens', () => {

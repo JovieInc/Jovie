@@ -28,8 +28,8 @@ vi.mock('@/lib/auth/cached', () => ({
 vi.mock('@/lib/stripe/customer-sync', () => ({
   getUserBillingInfo: mockGetUserBillingInfo,
 }));
-
 vi.mock('@/lib/stripe/config', () => ({
+  PRICE_MAPPING_COLLISIONS: new Set(),
   getPriceMappingDetails: (id: string) =>
     id === 'price_visibility'
       ? { offerCapabilities: ARTIST_VISIBILITY_OFFER.pro.capabilities }

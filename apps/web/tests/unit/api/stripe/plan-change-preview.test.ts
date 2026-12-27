@@ -61,6 +61,31 @@ describe('/api/stripe/plan-change/preview route', () => {
     mockIsMaxPriceId.mockReturnValue(false);
   });
 
+  it('returns the price refusal without contacting the plan service or alerting twice', async () => {
+    const { LockedPriceUnavailable } = await import(
+      '@/lib/billing/price-lock-checkout'
+    );
+    const { POST } = await import('@/app/api/stripe/plan-change/preview/route');
+    mockAuth.mockResolvedValue({ userId: crypto.randomUUID() });
+    mockEnsureStripeCustomer.mockResolvedValue({
+      success: true,
+      customerId: crypto.randomUUID(),
+    });
+
+    mockResolveCheckoutPriceForUser.mockRejectedValueOnce(
+      new LockedPriceUnavailable()
+    );
+    const result = await POST(
+      new NextRequest('http://localhost/api/stripe/plan-change/preview', {
+        method: 'POST',
+        body: JSON.stringify({ priceId: 'current' }),
+      })
+    );
+    expect(result.status).toBe(409);
+    expect((await result.json()).error).toMatch(/locked price/);
+    expect(mockPreviewPlanChange).not.toHaveBeenCalled();
+    expect(mockCaptureCriticalError).not.toHaveBeenCalled();
+  });
   it('returns 405 for GET requests', async () => {
     const { GET } = await import('@/app/api/stripe/plan-change/preview/route');
     const response = await GET();
