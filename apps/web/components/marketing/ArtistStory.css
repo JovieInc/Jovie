@@ -304,3 +304,12 @@
     object-position: 25% bottom;
   }
 }
+
+/* The Night Ferry sleeve occupies 148 × 148 in the 390 × 844 profile capture. */
+.story-wallet .story-phone img.story-release-cover {
+  position: absolute;
+  left: calc(100% * 20 / 390);
+  top: calc(100% * 382 / 844);
+  width: calc(100% * 148 / 390);
+  border-radius: var(--radius-lg);
+}

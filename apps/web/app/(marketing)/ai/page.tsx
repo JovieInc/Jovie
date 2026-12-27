@@ -70,7 +70,7 @@ export default function AiPage() {
         {...story.catalog}
       >
         <div className='story-panel'>
-          {story.releases.map(({ label, subtitle }) => {
+          {story.releases.map(({ label, subtitle, cover }) => {
             const id = label.toLowerCase().replace(' ', '-');
             const item = {
               kind: 'entity',
@@ -78,7 +78,7 @@ export default function AiPage() {
                 kind: 'release',
                 id,
                 label,
-                thumbnail: `/img/artist-story/${id}.webp`,
+                thumbnail: `/img/demo-artists/ivo-lindqvist/covers/pink/${cover}.webp`,
                 meta: { kind: 'release', subtitle },
               },
             } as const;

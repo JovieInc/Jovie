@@ -95,6 +95,14 @@ export function JovieCardLanding() {
         >
           <MarketingPhoneFrame>
             <RealCapture capture='profile' />
+            <ImageryStage
+              className='story-release-cover'
+              width={148}
+              height={148}
+              src='/img/demo-artists/ivo-lindqvist/covers/blue/night-ferry.webp'
+              alt=''
+              unoptimized
+            />
           </MarketingPhoneFrame>
         </MarketingFeatureWide>
       </div>

@@ -56,6 +56,8 @@ export function CommandPaletteSurface({
             kind: 'release' as const,
             id: 'night-ferry',
             label: 'Night Ferry',
+            thumbnail:
+              '/img/demo-artists/ivo-lindqvist/covers/purple/night-ferry.webp',
             meta: { kind: 'release' as const, subtitle: 'Ivo Lindqvist' },
           },
         ]

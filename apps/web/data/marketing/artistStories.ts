@@ -30,9 +30,17 @@ export const ASK_STORY = {
   revision: 'Night Ferry pairs a steady pulse with drifting synths.',
   // The dated, released entries in lib/demo-artist-releases.ts.
   releases: [
-    { label: 'Slow Weather', subtitle: 'Album, September 12' },
-    { label: 'Night Ferry', subtitle: 'Single, December 12' },
-    { label: 'Glass Coast', subtitle: 'EP, June 19' },
+    {
+      label: 'Slow Weather',
+      cover: 'rainy-window',
+      subtitle: 'Album, September 12',
+    },
+    {
+      label: 'Night Ferry',
+      cover: 'night-ferry',
+      subtitle: 'Single, December 12',
+    },
+    { label: 'Glass Coast', cover: 'glass-coast', subtitle: 'EP, June 19' },
   ],
   catalog: {
     title: 'It already knows your work.',
