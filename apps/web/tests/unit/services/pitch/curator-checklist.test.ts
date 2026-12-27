@@ -72,6 +72,7 @@ describe('PITCH_PROCEDURE', () => {
     expect(PITCH_PROCEDURE).toContain('Write the pitch in this turn');
     expect(PITCH_PROCEDURE).toContain('never ask for a missing field before');
     expect(PITCH_PROCEDURE).toContain('never repeat its text');
+    expect(PITCH_PROCEDURE).toContain('The card above your reply');
     expect(PITCH_PROCEDURE).toContain('one question');
     expect(PITCH_PROCEDURE).toContain('Dear Curator');
     expect(PITCH_PROCEDURE).toContain('never invent a listen URL');
