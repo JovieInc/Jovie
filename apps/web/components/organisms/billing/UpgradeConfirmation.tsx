@@ -3,7 +3,6 @@ import { Button, Spinner } from '@jovie/ui';
 import Link from 'next/link';
 import { createContext, type ReactNode, useContext } from 'react';
 import { APP_ROUTES } from '@/constants/routes';
-
 import { paidScreen } from '@/lib/billing/offer/paid';
 import { UpgradeHeading, UpgradeScreen } from './UpgradeScreen';
 
