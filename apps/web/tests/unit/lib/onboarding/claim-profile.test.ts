@@ -7,6 +7,7 @@ import {
   emptyOnboardingProfileDraft,
 } from '@/lib/onboarding/profile-draft';
 import { waitlistDecisionMessageRows } from '../../api/onboarding/claim-message-rows';
+import './claim-session.fixture';
 import { approvedArtist } from './approved-artist.fixture';
 import {
   mockDbInsert,
@@ -26,32 +27,6 @@ vi.mock('@/lib/spotify', () => ({ spotifyClient: spotify }));
 vi.mock('@/lib/claim/reach-recheck-queue.server', () => ({
   queueClaimReachRecheck: spotify.queue,
 }));
-vi.mock('@/lib/auth/cached', () => ({
-  getCachedAuth: async () => ({ userId: 'user_1' }),
-}));
-vi.mock('@/lib/onboarding/session', () => ({
-  getCurrentOnboardingSessionId: async () => 'session',
-  clearOnboardingSessionCookie: vi.fn(),
-}));
-vi.mock('@/lib/analytics/signup-replay.server', () => ({
-  linkOnboardingSessionReplaysToUser: async () => undefined,
-}));
-vi.mock('@/lib/waitlist/settings', () => ({
-  isWaitlistGateEnabled: async () => false,
-}));
-vi.mock('@/lib/onboarding/claim-waitlist-receipt', () => ({
-  createWaitlistReceiptOrThrow: vi.fn(),
-  hasWaitlistIntakeIdentity: vi.fn(),
-  WaitlistIntakeRequiredError: class extends Error {},
-  WaitlistPersistenceError: class extends Error {},
-}));
-vi.mock('@/lib/onboarding/finished-interview.server', () => ({
-  findUnfinishedOnboardingConversation: async () => null,
-}));
-vi.mock('@/app/onboarding/actions/activate-trial', () => ({
-  activateTrial: vi.fn(),
-}));
-
 const mockRevenueFailure = vi.hoisted(() => vi.fn());
 const claimVerification = vi.hoisted(() => ({
   getReach: vi.fn().mockResolvedValue(null),
@@ -85,51 +60,16 @@ const mockRecordArtistOfferStage = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/acquisition/artist-offer-funnel.server', () => ({
   recordArtistOfferStage: mockRecordArtistOfferStage,
 }));
-vi.mock('next/headers', () => ({
-  cookies: async () => ({
-    get: (name: string) =>
-      name === 'jv_acquisition_id'
-        ? { value: '9b0c2f4e-1d2a-4c3b-8e5f-0a1b2c3d4e5f' }
-        : undefined,
-  }),
-}));
-
 vi.mock('@/lib/analytics/signup-funnel.server', () => ({
   recordFunnelStep: mockRecordFunnelStep,
 }));
 
-vi.mock('@/lib/auth/session', () => ({
-  getDbUser: async () => ({ id: 'user_1', userStatus: 'waitlist_approved' }),
-  withDbSessionTx: async (callback: (tx: unknown) => Promise<unknown>) =>
-    callback({
-      execute: vi.fn().mockResolvedValue(undefined),
-      select: (fields: unknown) => {
-        if (fields)
-          return {
-            from: () => ({
-              where: () => ({ limit: async () => [{ id: 'user_1' }] }),
-            }),
-          };
-        return mockDbSelect();
-      },
-      update: mockDbUpdate,
-      insert: mockDbInsert,
-    }),
-}));
 vi.mock('@/lib/profile/spotify-profile-identity', async importOriginal => ({
   ...(await importOriginal<
     typeof import('@/lib/profile/spotify-profile-identity')
   >()),
   assertSpotifyProfileIdentityAvailable: mockIdentityConflict,
   lockSpotifyProfileIdentity: vi.fn(),
-}));
-
-vi.mock('@/lib/db', () => ({
-  db: {
-    select: mockDbSelect,
-    update: mockDbUpdate,
-    insert: mockDbInsert,
-  },
 }));
 
 vi.mock('@/lib/dsp-enrichment/providers/musicfetch', () => ({

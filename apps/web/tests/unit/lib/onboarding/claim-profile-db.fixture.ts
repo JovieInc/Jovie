@@ -188,3 +188,29 @@ export function queueReservedPostPersistWrites() {
   const auditValues = vi.fn().mockResolvedValue(undefined);
   mockDbInsert.mockReturnValueOnce({ values: auditValues });
 }
+
+vi.mock('@/lib/auth/session', () => ({
+  getDbUser: async () => ({ id: 'user_1', userStatus: 'waitlist_approved' }),
+  withDbSessionTx: async (callback: (tx: unknown) => Promise<unknown>) =>
+    callback({
+      execute: vi.fn().mockResolvedValue(undefined),
+      select: (fields: unknown) => {
+        if (fields)
+          return {
+            from: () => ({
+              where: () => ({ limit: async () => [{ id: 'user_1' }] }),
+            }),
+          };
+        return mockDbSelect();
+      },
+      update: mockDbUpdate,
+      insert: mockDbInsert,
+    }),
+}));
+vi.mock('@/lib/db', () => ({
+  db: {
+    select: mockDbSelect,
+    update: mockDbUpdate,
+    insert: mockDbInsert,
+  },
+}));
