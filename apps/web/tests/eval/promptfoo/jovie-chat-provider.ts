@@ -6595,7 +6595,7 @@ function evaluateAiToolPromptContract(vars: EvalVars) {
     ]),
   };
 
-  const bioDraft = buildArtistBioDraft({
+  const bioInput = {
     artistName: 'Luna Waves',
     existingBio:
       'Luna Waves builds immersive ambient-pop pieces from modular synths, oceanic field recordings, and patient vocal fragments.',
@@ -6607,7 +6607,8 @@ function evaluateAiToolPromptContract(vars: EvalVars) {
     profileViews: 3420,
     releaseCount: 3,
     notableReleases: ['Neon Reef', 'Midnight Current', 'Solar Drift'],
-  });
+  };
+  const bioDraft = buildArtistBioDraft(bioInput);
   const combinedBioText = [
     bioDraft.draft,
     ...bioDraft.facts,
@@ -6616,8 +6617,8 @@ function evaluateAiToolPromptContract(vars: EvalVars) {
   const bioFacts = {
     draftUsesSyntheticArtist: textIncludesAll(bioDraft.draft, ['Luna Waves']),
     draftUsesMarketSignal:
-      textIncludesAll(bioDraft.draft, ['Spotify followers']) &&
-      textIncludesNumericValue(bioDraft.draft, 12_500),
+      textIncludesAll(bioDraft.draft, ['Jovie profile', 'modular synths']) &&
+      !/spotify\s*(followers|popularity)|12,?500|\b45\b/i.test(combinedBioText),
     draftUsesCatalogSignal:
       textIncludesAll(bioDraft.draft, [
         'Neon Reef',
@@ -6629,14 +6630,12 @@ function evaluateAiToolPromptContract(vars: EvalVars) {
       textIncludesNumericValue(bioDraft.draft, 3420),
     factsAvoidInventingMissingMetrics:
       textIncludesAll(bioDraft.facts.join('\n'), [
-        'Spotify followers',
-        'Spotify popularity',
+        'Jovie profile',
+        'Catalog size: 3 releases',
+        'Releases: Neon Reef, Midnight Current',
         'Spotify profile linked',
         'Apple Music profile linked',
-      ]) &&
-      textIncludesNumericValue(bioDraft.facts.join('\n'), 12_500) &&
-      textIncludesNumericValue(bioDraft.facts.join('\n'), 45) &&
-      textIncludesNumericValue(bioDraft.facts.join('\n'), 100),
+      ]) && textIncludesNumericValue(bioDraft.facts.join('\n'), 3420),
     directivesRequireFactualGrounding: textIncludesAll(
       bioDraft.voiceDirectives.join('\n'),
       ['avoid fabricated achievements', 'verifiable data points']
@@ -6989,11 +6988,10 @@ function evaluateInsightPromptContract(vars: EvalVars) {
     ]),
     includesAudienceAndFollowerMetrics:
       textIncludesAll(userPrompt, [
-        'Spotify followers',
         'Total audience members',
         'Total subscribers',
       ]) &&
-      textIncludesNumericValue(userPrompt, 12_500) &&
+      !/spotify\s*(followers|popularity)|12,?500|\b45\b/i.test(userPrompt) &&
       textIncludesNumericValue(userPrompt, 1840) &&
       textIncludesNumericValue(userPrompt, 960),
     includesAnalysisWindows: textIncludesAll(userPrompt, [

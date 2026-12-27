@@ -46,12 +46,15 @@ export function buildArtistBioDraft(
   if (input.releaseCount > 0) {
     const titles = input.notableReleases.slice(0, 2).join(' and ');
     sentences.push(
-      `${sentences.length ? 'Their' : `${input.artistName}'s`} catalog includes ${titles || catalog}.`
+      `${sentences.length ? 'Their' : `${input.artistName}'s`} catalog has ${catalog}${titles ? `, including ${titles}` : ''}.`
     );
   }
   const draft = sentences.join(' ') || input.artistName;
   const facts = [
     `Catalog size: ${catalog}`,
+    ...(input.notableReleases.length && input.releaseCount > 0
+      ? [`Releases: ${input.notableReleases.slice(0, 2).join(', ')}`]
+      : []),
     ...(input.profileViews > 0 ? [`Jovie profile: ${views}`] : []),
     `Spotify profile linked: ${input.spotifyUrl ? 'yes' : 'no'}`,
     `Apple Music profile linked: ${input.appleMusicUrl ? 'yes' : 'no'}`,
