@@ -34,6 +34,7 @@ interface MarketingTerminalCtaActionConfig {
   readonly href: string;
   readonly label: string;
   readonly variant: 'primary' | 'tertiary';
+  readonly size: 'marketing-page';
   readonly prefetch?: boolean;
   readonly className?: string;
   readonly analyticsEvent?: string;
@@ -52,6 +53,7 @@ function MarketingTerminalCtaAction({
   href,
   label,
   variant,
+  size,
   prefetch,
   className,
   analyticsEvent,
@@ -61,12 +63,7 @@ function MarketingTerminalCtaAction({
   signUp,
 }: Readonly<MarketingTerminalCtaActionConfig>) {
   return (
-    <Button
-      variant={variant}
-      size='marketing-page'
-      asChild
-      className={className}
-    >
+    <Button variant={variant} size={size} asChild className={className}>
       <Link
         href={href}
         prefetch={resolveMarketingAuthPrefetch(href, prefetch)}
@@ -161,6 +158,7 @@ export function MarketingTerminalCta({
           href={ctaHref}
           label={ctaLabel}
           variant='primary'
+          size='marketing-page'
           prefetch={prefetch}
           className={variantStyles.primary}
           analyticsEvent={ctaAnalyticsEvent}
@@ -173,6 +171,7 @@ export function MarketingTerminalCta({
             href={secondaryHref}
             label={secondaryLabel}
             variant='tertiary'
+            size='marketing-page'
             prefetch={prefetch}
             className='gap-1'
             trailing={<span aria-hidden='true'>→</span>}

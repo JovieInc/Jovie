@@ -44,6 +44,8 @@ export interface ButtonPenRefInput {
 
 export interface ButtonPenPropagationFixture
   extends Omit<ButtonPenRefInput, 'componentId'> {
+  /** Live Button size. The saved Pen master remains lg until the design owner promotes a new one. */
+  readonly sourceSize: ButtonSizeInput;
   readonly route: string;
   readonly source: string;
   /**
@@ -129,6 +131,7 @@ export const BUTTON_PEN_PROPAGATION_FIXTURES = [
     label: 'Download for Mac',
     variant: 'primary',
     size: 'lg',
+    sourceSize: 'marketing-page',
   },
   {
     route: '/about',
@@ -137,6 +140,7 @@ export const BUTTON_PEN_PROPAGATION_FIXTURES = [
     label: 'Get started',
     variant: 'primary',
     size: 'lg',
+    sourceSize: 'marketing-page',
   },
   {
     route: '/artist-profiles',
@@ -145,5 +149,6 @@ export const BUTTON_PEN_PROPAGATION_FIXTURES = [
     label: HOMEPAGE_FRONT_DOOR_CTA.primary.label,
     variant: 'primary',
     size: 'lg',
+    sourceSize: 'marketing-page',
   },
 ] as const satisfies readonly ButtonPenPropagationFixture[];

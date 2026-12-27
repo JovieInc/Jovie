@@ -324,7 +324,7 @@ function hasSourceBackedButtonFixture(
         : body.includes(fixture.label);
       matchesButton ||=
         attributes.get('variant') === fixture.variant &&
-        attributes.get('size') === fixture.size &&
+        attributes.get('size') === fixture.sourceSize &&
         matchesLabel &&
         (!fixture.leadingIcon || body.includes(`<${fixture.leadingIcon}`));
     }
@@ -745,7 +745,8 @@ describe('canonical marketing component registry', () => {
     expect(source).toContain("data-wrap='editorial-title'");
     expect(source).toContain("variant='primary'");
     expect(source).toContain("variant='tertiary'");
-    expect(source).toContain("size='marketing-page'");
+    expect(source.match(/size='marketing-page'/g)).toHaveLength(2);
+    expect(source).toContain('size={size}');
     expect(source).not.toMatch(/size='(md|lg)'/);
     expect(source).toContain('asChild');
     expect(source).not.toContain('public-action-primary');
@@ -1470,7 +1471,7 @@ describe('canonical shared source atom registry', () => {
     );
   });
 
-  it('keeps production and terminal CTAs on one Button master with label overrides', () => {
+  it('checks live marketing sizes separately from the saved lg master and labels', () => {
     for (const fixture of BUTTON_PEN_PROPAGATION_FIXTURES) {
       expect(hasSourceBackedButtonFixture(fixture), fixture.route).toBe(true);
     }
