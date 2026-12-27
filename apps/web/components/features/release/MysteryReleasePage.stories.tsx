@@ -22,7 +22,13 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Countdown: Story = {};
+export const Countdown: Story = {
+  args: { releaseTimeZone: 'America/Los_Angeles' },
+};
+
+export const PartialMissingArtistZone: Story = {
+  args: { releaseTimeZone: undefined },
+};
 
 export const Minimal: Story = {
   args: {
