@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { Suspense } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SidebarDock, type SidebarDockProps } from './SidebarDock';
@@ -65,7 +65,11 @@ describe('SidebarDock late cards', () => {
       expect(screen.queryByText('Loading workspace')).toBeNull();
       expect(card()).not.toHaveTextContent(text);
 
-      await vi.waitFor(() => expect(card()).toHaveTextContent(text));
+      // Flush the actual dynamic import and React commit, even on a cold module cache.
+      await act(async () => {
+        await vi.dynamicImportSettled();
+      });
+      expect(card()).toHaveTextContent(text);
       expect(screen.getByText('Open page')).toBeVisible();
     }
   );

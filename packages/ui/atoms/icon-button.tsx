@@ -40,6 +40,7 @@ const ICON_BUTTON_VARIANT_TO_BUTTON_VARIANT: Record<
   surface: 'secondary',
   // Project through Button's first-class frosted glass variant (Drift T2.3).
   frosted: 'frosted',
+  onMedia: 'ghost',
   ghost: 'ghost',
   secondary: 'ghost',
   outline: 'secondary',
@@ -75,6 +76,11 @@ const iconButtonVariants = cva(
         ),
         // Frosted — circular chrome only; glass fill/blur lives on Button.
         frosted: cn(CIRCLE_CHROME_CLASSNAME, 'shadow-sm'),
+        // A picture with its own scrim needs no extra glass or focus surface.
+        onMedia: cn(
+          CIRCLE_CHROME_CLASSNAME,
+          'border-0 bg-transparent text-on-media hover:bg-transparent hover:text-on-media active:bg-transparent'
+        ),
         // Ghost - transparent with hover background
         ghost: cn(
           CIRCLE_CHROME_CLASSNAME,

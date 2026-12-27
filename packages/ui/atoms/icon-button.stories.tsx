@@ -211,6 +211,22 @@ export const Frosted: Story = {
   },
 };
 
+export const OnMedia: Story = {
+  args: {
+    ariaLabel: 'Dismiss',
+    variant: 'onMedia',
+    size: 'md',
+    children: <PlaceholderIcon />,
+  },
+  decorators: [
+    Story => (
+      <div className='bg-ink-on-media p-3'>
+        <Story />
+      </div>
+    ),
+  ],
+};
+
 export const Secondary: Story = {
   args: {
     ariaLabel: 'Secondary action',

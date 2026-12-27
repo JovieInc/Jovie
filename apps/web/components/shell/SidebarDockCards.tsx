@@ -61,11 +61,11 @@ export function DockWhatsNewCard({
     <section
       data-dock-card='whats-new'
       aria-labelledby={labelId}
-      className='relative isolate flex min-h-40 min-w-0 flex-col items-start justify-between gap-1 overflow-hidden rounded-xl bg-ink-on-media p-3 text-xs text-on-media'
+      className='group/update relative isolate flex min-h-40 min-w-0 flex-col items-start justify-between gap-1 overflow-hidden rounded-2xl bg-ink-on-media p-3 text-xs text-on-media'
     >
       <Image
-        unoptimized
         fill
+        sizes='256px'
         alt=''
         src={src}
         className={
@@ -77,19 +77,19 @@ export function DockWhatsNewCard({
       />
       <div
         aria-hidden='true'
-        className='absolute inset-0 -z-10 bg-ink-on-media/50'
+        className='absolute inset-0 -z-10 bg-ink-on-media/45 transition-colors duration-subtle ease-out group-hover/update:bg-ink-on-media/32 group-has-focus-visible/update:bg-ink-on-media/32 motion-reduce:transition-none'
       />
       <div className='flex w-full items-center justify-between'>
         <span id={labelId}>What’s new</span>
         <IconButton
           type='button'
-          size='sm'
+          size='md'
           ariaLabel="Dismiss what's new"
           onClick={onDismiss}
-          className='relative z-10'
-          variant='frosted'
+          className='relative z-10 -m-2 before:left-auto before:end-0 before:translate-x-0 before:top-0 before:translate-y-0'
+          variant='onMedia'
         >
-          <X aria-hidden='true' className='size-3' />
+          <X aria-hidden='true' className='size-4' />
         </IconButton>
       </div>
       <div className='w-full'>
@@ -104,23 +104,16 @@ export function DockWhatsNewCard({
           {deck || 'Latest product update'}
         </p>
       </div>
-      <Button
-        asChild
-        size='sm'
-        variant='secondary'
-        static
-        className='static before:hidden after:absolute after:inset-0'
+      <a
+        className='inline-flex h-8 items-center rounded-full bg-on-media/15 px-3 font-medium text-on-media transition-colors duration-subtle ease-out after:absolute after:inset-0 group-hover/update:bg-on-media/24 group-has-focus-visible/update:bg-on-media/24 motion-reduce:transition-none'
+        href={url}
+        target='_blank'
+        rel='noopener noreferrer'
+        onClick={onOpen}
+        aria-label={`Read update: ${title}`}
       >
-        <a
-          href={url}
-          target='_blank'
-          rel='noopener noreferrer'
-          onClick={onOpen}
-          aria-label={`Read update: ${title}`}
-        >
-          Read update
-        </a>
-      </Button>
+        Read update
+      </a>
     </section>
   );
 }

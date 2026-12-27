@@ -11,6 +11,9 @@ import {
 } from './SidebarDock';
 import { DockWhatsNewCard } from './SidebarDockCards';
 
+// Exercise the production optimizer instead of the unit suite's plain img stub.
+vi.unmock('next/image');
+
 const release = {
   id: '2026-10-15',
   title: 'Your latest releases',
@@ -62,10 +65,9 @@ describe('SidebarDock cards on the sidebar surface', () => {
     const card = await screen.findByRole('region', { name: 'What’s new' });
     expect(card.tagName).toBe('SECTION');
     expect(card).toHaveAttribute('data-dock-card', 'whats-new');
-    expect(card.querySelector('img')).toHaveAttribute(
-      'src',
-      expect.stringContaining('/images/changelog/sidebar-announcement.webp')
-    );
+    expect(
+      new URL(card.querySelector('img')?.src ?? '').searchParams.get('url')
+    ).toBe('/images/changelog/sidebar-announcement.webp');
     expect(within(card).getByRole('heading')).toHaveTextContent(release.title);
     expect(within(card).getByText(release.summary)).toBeVisible();
     // One quiet action carries the changelog destination.
@@ -104,14 +106,24 @@ describe('SidebarDock cards on the sidebar surface', () => {
     expect(within(card).getByRole('heading')).toHaveTextContent(title);
     expect(within(card).getByText('October 15, 2026')).toBeVisible();
     const image = card.querySelector('img');
-    expect(image).toHaveAttribute('src', expect.stringContaining(src));
+    expect(image).toHaveAttribute('sizes', '256px');
+    const widths = image?.srcset.split(',').map(candidate => {
+      const [path, descriptor] = candidate.trim().split(' ');
+      const request = new URL(path, location.origin);
+      expect(request.pathname).toBe('/_next/image');
+      expect(request.searchParams.get('url')).toBe(src);
+      const width = Number(request.searchParams.get('w'));
+      expect(descriptor).toBe(`${width}w`);
+      return width;
+    });
+    expect(widths?.find(width => width >= 256)).toBe(256);
+    expect(widths?.find(width => width >= 512)).toBe(640);
     expect(image).toHaveClass('object-left');
     if (image) fireEvent.error(image);
     expect(card.querySelector('img')).not.toHaveClass('object-left');
-    expect(card.querySelector('img')).toHaveAttribute(
-      'src',
-      expect.stringContaining('/images/changelog/sidebar-announcement.webp')
-    );
+    expect(
+      new URL(card.querySelector('img')?.src ?? '').searchParams.get('url')
+    ).toBe('/images/changelog/sidebar-announcement.webp');
   });
 
   it('marks the release seen when the link is followed', async () => {

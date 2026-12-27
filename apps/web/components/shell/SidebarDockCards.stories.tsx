@@ -26,7 +26,7 @@ const meta = {
   parameters: { layout: 'centered', themes: { themeOverride: 'dark' } },
   decorators: [
     Story => (
-      <div className='flex w-56 flex-col gap-1 bg-sidebar px-3 py-3 text-primary-token'>
+      <div className='flex w-(--app-shell-sidebar-width) flex-col gap-1 bg-sidebar px-3 py-3 text-primary-token'>
         <Story />
       </div>
     ),

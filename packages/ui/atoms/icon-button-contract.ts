@@ -14,6 +14,7 @@
 export const ICON_BUTTON_VARIANT_NAMES = [
   'surface',
   'frosted',
+  'onMedia',
   'ghost',
   'secondary',
   'outline',

@@ -23,6 +23,22 @@ describe('IconButton', () => {
     expect(button).toHaveAttribute('type', 'button');
   });
 
+  it('keeps the on-media icon bare over the picture', () => {
+    render(
+      <IconButton ariaLabel='Dismiss' variant='onMedia' size='md'>
+        <svg aria-hidden='true' />
+      </IconButton>
+    );
+    const button = screen.getByRole('button', { name: 'Dismiss' });
+    expect(button).toHaveClass(
+      'border-0',
+      'bg-transparent',
+      'hover:bg-transparent',
+      'text-on-media'
+    );
+    expect(button.className).not.toContain('backdrop-blur');
+  });
+
   it('defaults to the ghost lg contract', () => {
     render(
       <IconButton ariaLabel='Default'>
