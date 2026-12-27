@@ -32,10 +32,7 @@ import {
   type SpotifyImportResult,
   syncReleasesFromSpotify,
 } from '@/lib/discography/spotify-import';
-import {
-  processDspArtistDiscoveryJobStandalone,
-  processMusicFetchEnrichmentJob,
-} from '@/lib/dsp-enrichment/jobs';
+import { processDspArtistDiscoveryJobStandalone } from '@/lib/dsp-enrichment/jobs';
 import { isE2EFastOnboardingEnabled } from '@/lib/e2e/runtime';
 import { getCurrentUserEntitlements } from '@/lib/entitlements/server';
 import { isSecureEnv } from '@/lib/env-server';
@@ -46,7 +43,6 @@ import {
   getArtistIdentityConfidence,
   requestArtistIdentityConfirmation,
 } from '@/lib/music-resolver/artist-identity-confidence.server';
-import { musicfetchNetworkAllowed } from '@/lib/music-resolver/musicfetch-gate';
 import {
   deriveSpotifyImportStatus,
   markSpotifyImportFailed,
@@ -61,7 +57,6 @@ import {
   isUnclaimedStructuredCreditProfile,
   markStructuredCreditProfileClaimed,
 } from '@/lib/profile/unclaimed-artist-profile';
-import { userPaidEnrichmentLimiter } from '@/lib/rate-limit/user-cost-limiters';
 import { trackServerEvent, trackServerEventTx } from '@/lib/server-analytics';
 import { ACQUISITION_COOKIE_NAME } from '@/lib/tracking/consent';
 import { finalizePostOnboarding } from './post-onboarding';
@@ -158,17 +153,6 @@ function buildInlineDspDiscoveryDedupKey(
     creatorProfileId,
     spotifyArtistId,
     [...DSP_DISCOVERY_PROVIDERS].join('|'),
-  ].join(':');
-}
-
-function buildInlineMusicFetchDedupKey(
-  creatorProfileId: string,
-  spotifyArtistId: string
-): string {
-  return [
-    'inline_musicfetch_enrichment',
-    creatorProfileId,
-    spotifyArtistId,
   ].join(':');
 }
 
@@ -517,11 +501,6 @@ export async function connectOnboardingSpotifyArtist(
       isInitialConnect: true,
     });
 
-    const spotifyUrlForEnrichment = normalizeSpotifyArtistUrl(
-      params.spotifyArtistUrl,
-      params.spotifyArtistId
-    );
-
     try {
       const discoveryResult = await processDspArtistDiscoveryJobStandalone({
         creatorProfileId: profile.id,
@@ -566,33 +545,6 @@ export async function connectOnboardingSpotifyArtist(
         action: 'connectOnboardingSpotifyArtist',
         creatorProfileId: profile.id,
       });
-    }
-
-    if (
-      !params.skipMusicFetchEnrichment &&
-      musicfetchNetworkAllowed() &&
-      // Per-account paid MusicFetch budget (JOV-17313): over budget skips it.
-      (await userPaidEnrichmentLimiter.limit(userId)).success
-    ) {
-      try {
-        await processMusicFetchEnrichmentJob(db, {
-          creatorProfileId: profile.id,
-          spotifyUrl: spotifyUrlForEnrichment,
-          dedupKey: buildInlineMusicFetchDedupKey(
-            profile.id,
-            params.spotifyArtistId
-          ),
-        });
-      } catch (error) {
-        void captureError(
-          'MusicFetch enrichment inline processing failed on connect',
-          error,
-          {
-            action: 'connectOnboardingSpotifyArtist',
-            creatorProfileId: profile.id,
-          }
-        );
-      }
     }
 
     void refreshFeaturedPlaylistFallbackCandidate({

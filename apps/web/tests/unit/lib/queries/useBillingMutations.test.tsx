@@ -12,6 +12,9 @@ const { mockFetchWithTimeout, mockCaptureError, mockHandleMutationError } =
     mockHandleMutationError: vi.fn(),
   }));
 
+vi.mock('@/lib/billing/start-checkout', () => ({
+  startCheckout: mockFetchWithTimeout,
+}));
 vi.mock('@/lib/queries/fetch', () => ({
   fetchWithTimeout: mockFetchWithTimeout,
   createMutationFn: vi.fn(),
@@ -86,7 +89,7 @@ describe('useCheckoutMutation', () => {
     vi.restoreAllMocks();
   });
 
-  it('should call fetchWithTimeout with correct checkout endpoint and body', async () => {
+  it('starts a confirmed checkout', async () => {
     const checkoutResponse = {
       url: 'https://checkout.stripe.com/session_abc',
       sessionId: 'cs_abc',
@@ -101,14 +104,10 @@ describe('useCheckoutMutation', () => {
       await result.current.mutateAsync({ priceId: 'price_123' });
     });
 
-    expect(mockFetchWithTimeout).toHaveBeenCalledWith(
-      '/api/stripe/checkout',
-      expect.objectContaining({
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ priceId: 'price_123', humanConfirmed: true }),
-      })
-    );
+    expect(mockFetchWithTimeout).toHaveBeenCalledWith({
+      priceId: 'price_123',
+      humanConfirmed: true,
+    });
   });
 
   it('should return the checkout URL and sessionId on success', async () => {
