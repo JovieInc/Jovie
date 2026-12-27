@@ -61,10 +61,6 @@ vi.mock('@/lib/stripe/config', () => ({
   getPriceMappingDetails: mockGetPriceMappingDetails,
 }));
 
-vi.mock('@/lib/utils/logger', () => ({
-  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
-}));
-
 import {
   buildPaidWelcomeDedupKey,
   enqueuePaidWelcomeAfterEntitlement,

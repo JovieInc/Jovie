@@ -37,10 +37,9 @@ test('server log-only handlers cannot increase', () => {
     baseline,
     'Review log-only handlers with LIST_SERVER_CATCHES=1. Lower the baseline when clearing handlers.'
   );
-  const base = process.env.GITHUB_BASE_REF || 'main';
   let previous;
   try {
-    previous = execFileSync('git', ['show', `origin/${base}:${path}`], {
+    previous = execFileSync('git', ['show', `origin/main:${path}`], {
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'ignore'],
     });

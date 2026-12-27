@@ -21,6 +21,7 @@
   "app/api/kits/route.test.ts",
   "app/api/library/creator-placements/route.test.ts",
   "app/api/library/documents/route.test.ts",
+  "app/api/merch/checkout/route.test.ts",
   "app/api/ovie/certifications/",
   "app/api/ovie/summer/history/route.test.ts",
   "app/api/ovie/summer/route.auth-integration.test.ts",
