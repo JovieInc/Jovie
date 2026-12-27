@@ -108,6 +108,7 @@ it('marks every standalone browser context, including workflow scripts', () => {
     '.github/scripts/pr-visual-capture-browser.mjs',
     'apps/web/scripts/capture-changelog-pictures.mjs',
     'apps/web/scripts/capture-presence-photo-sync-evidence.mjs',
+    'apps/web/scripts/chat-speed-browser.mjs',
     'apps/web/scripts/linear-compare/auth-linear-simple.ts',
     'apps/web/scripts/linear-compare/auth-linear.ts',
     'apps/web/scripts/linear-compare/extract-linear-tokens.ts',
