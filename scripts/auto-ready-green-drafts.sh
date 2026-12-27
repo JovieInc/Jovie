@@ -45,7 +45,7 @@ upsert_status_comment() {  # upsert_status_comment <num> <body>
 }
 
 read_state() {  # read_state <num>
-  local n="$1" state_json head suites
+  local n="$1" state_json head suites evidence
   local owner="${REPO%%/*}"
   local name="${REPO#*/}"
   [[ -n "$owner" && -n "$name" && "$owner" != "$name" ]]
@@ -86,12 +86,18 @@ read_state() {  # read_state <num>
     if [[ "$head" =~ ^[0-9a-f]{40}$ ]]; then
       # One extra read only for a converted draft. Partial/failed reads retain
       # its park; neither an old rerun nor a future commit clock releases it.
-      suites="$(node "$SCRIPT_DIR/../packages/api-client/cli.ts" gh --priority merge -- api "repos/$REPO/commits/$head/check-suites?per_page=100" 2>/dev/null)" || suites=null
-      jq -e 'type == "object"' <<<"$suites" >/dev/null 2>&1 || suites=null
-      node "$CLASSIFY_LIB" push-evidence <<<"$(jq -nc \
-        --argjson state "$state_json" --argjson suites "$suites" \
-        --arg repository "$REPO" --argjson prNumber "$n" \
-        '{state:$state,suites:$suites,repository:$repository,prNumber:$prNumber}')"
+      if ! suites="$(node "$SCRIPT_DIR/../packages/api-client/cli.ts" gh --priority merge -- api "repos/$REPO/commits/$head/check-suites?per_page=100")" \
+        || ! jq -e 'type == "object"' <<<"$suites" >/dev/null 2>&1; then
+        echo "    !! could not read check suites for #$n; keeping its park" >&2
+        suites=null
+      fi
+      # A busy head's suites outgrow one command argument, so jq reads both
+      # documents from stdin (JOV-18087). Node gets a here-string, which bash
+      # backs with a file: readFileSync(0) can crash on a pipe this large.
+      evidence="$(printf '%s\n' "$state_json" "$suites" \
+        | jq -sc --arg repository "$REPO" --argjson prNumber "$n" \
+          '{state:.[0],suites:.[1],repository:$repository,prNumber:$prNumber}')" || return 1
+      node "$CLASSIFY_LIB" push-evidence <<<"$evidence"
       return
     fi
   fi
@@ -120,13 +126,11 @@ read_checks() {  # read_checks <num>
 }
 
 classify_live() {  # classify_live <num> <json> <checks-json> [expected-head]
-  local n="$1" state_json="$2" checks_json="$3" expected_head="${4:-}"
-  jq -nc \
+  local n="$1" state_json="$2" checks_json="$3" expected_head="${4:-}" input
+  input="$(printf '%s\n' "$state_json" "$checks_json" | jq -sc \
     --argjson prNumber "$n" \
-    --argjson state "$state_json" \
-    --argjson checks "$checks_json" \
     --arg expectedHead "$expected_head" \
-    '{
+    '.[0] as $state | .[1] as $checks | {
       prNumber: $prNumber,
       state: $state.state,
       draft: $state.draft,
@@ -143,7 +147,8 @@ classify_live() {  # classify_live <num> <json> <checks-json> [expected-head]
       body: $state.body,
       authorLogin: $state.authorLogin,
       checks: $checks
-    }' | node "$CLASSIFY_LIB" classify
+    }')" && node "$CLASSIFY_LIB" classify <<<"$input" && return
+  echo '{"eligible":false,"reason":"could not read the PR state or checks"}'
 }
 
 # GitHub computes mergeability lazily: the first read after a push or base
@@ -195,7 +200,7 @@ undraft_if_eligible() {  # undraft_if_eligible <num> [expected-head]
   fi
 
   local before checks verdict before_mutation
-  if ! before="$(read_settled_state "$n" 2>/dev/null)"; then
+  if ! before="$(read_settled_state "$n")"; then
     echo "    #$n skip: could not read live PR state; leaving PR unchanged"
     return 0
   fi
@@ -218,7 +223,7 @@ undraft_if_eligible() {  # undraft_if_eligible <num> [expected-head]
     return 0
   fi
 
-  if ! before_mutation="$(read_state "$n" 2>/dev/null)"; then
+  if ! before_mutation="$(read_state "$n")"; then
     echo "    #$n skip: could not re-read live PR state before mutation; leaving PR unchanged"
     return 0
   fi
