@@ -26,6 +26,15 @@ const USER_A = '11111111-1111-4111-8111-111111111111';
 const USER_B = '22222222-2222-4222-8222-222222222222';
 
 describe('revenue spine contract', () => {
+  it('groups a lost browser answer separately from a server timeout', () => {
+    const input = { stage: 'checkout', severity: 'blocked' } as const;
+    expect(
+      buildRevenueSpineFailure({ ...input, failureCode: 'client_timeout' })
+        .fingerprint
+    ).not.toBe(
+      buildRevenueSpineFailure({ ...input, failureCode: 'timeout' }).fingerprint
+    );
+  });
   it('keeps the registries sorted and fingerprints independent of impact and identity', () => {
     expect([...REVENUE_SPINE_STAGES].sort()).toEqual(REVENUE_SPINE_STAGES);
     expect([...REVENUE_SPINE_FAILURE_CODES].sort()).toEqual(

@@ -285,7 +285,7 @@ export default async function OnboardingCheckoutPage({
   ) {
     pricing.monthlyPriceId = quote.decision.priceId;
     pricing.monthlyAmount = quote.decision.expectation.amountCents;
-  } else if (quote?.decision.kind !== 'list') {
+  } else if (!quote || quote.decision.kind === 'locked') {
     pricing.monthlyPriceId = '';
     pricing.monthlyAmount = 0;
   }

@@ -7,6 +7,7 @@ import { renderWithQueryClient } from '@/tests/utils/test-utils';
 import {
   OnboardingLiveStep,
   type OnboardingLiveStepProps,
+  OnboardingPagePreview,
 } from './OnboardingLiveStep';
 
 const share = vi.hoisted(() => ({
@@ -140,6 +141,14 @@ describe('OnboardingLiveStep', () => {
     renderStep();
     const page = await screen.findByTestId('onboarding-live-page');
     expect(page.closest('[inert]')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('keeps a cut name and address readable in full', () => {
+    renderWithQueryClient(<OnboardingPagePreview preview={STORY_PREVIEW} />);
+    expect(screen.getByTitle(displayName)).toHaveTextContent(displayName);
+    expect(screen.getByTitle(`jov.ie/${username}`)).toHaveTextContent(
+      `jov.ie/${username}`
+    );
   });
 
   it('acknowledges a return from Stripe', () => {

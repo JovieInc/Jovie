@@ -189,7 +189,9 @@ test('a stale tab must leave recovery and Stripe Back must restore both actions'
   ).toBeEditable();
   await page.goto('/onboarding/checkout');
   await page.route('**/api/stripe/checkout', route =>
-    route.fulfill({ json: { url: '#stripe' } })
+    route.fulfill({
+      json: { url: new URL('/onboarding/checkout#stripe', page.url()).href },
+    })
   );
   const start = page.getByTestId('onboarding-checkout-start');
   const request = page.waitForResponse('**/api/stripe/checkout', {

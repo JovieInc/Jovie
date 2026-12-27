@@ -236,8 +236,11 @@ describe('OnboardingCheckoutClient', () => {
       screen.getByRole('heading', { level: 2, name: offer.displayName })
     ).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: paywall.button }));
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(JSON.parse(fetchMock.mock.calls[0]![1].body)).toMatchObject({
+    const starts = fetchMock.mock.calls.filter(
+      ([url]) => url === '/api/stripe/checkout'
+    );
+    expect(starts).toHaveLength(1);
+    expect(JSON.parse(starts[0]![1].body)).toMatchObject({
       priceId: defaultProps.monthlyPriceId,
       source: 'onboarding',
     });
@@ -333,6 +336,11 @@ describe('OnboardingCheckoutClient', () => {
             returnTo: RETURN_TO,
             source: 'onboarding',
             showBillingReceipt: true,
+            attemptId: JSON.parse(
+              fetchMock.mock.calls.find(
+                ([path]) => path === '/api/stripe/checkout'
+              )?.[1].body
+            ).attemptId,
           }),
         })
       );
@@ -358,7 +366,9 @@ describe('OnboardingCheckoutClient', () => {
     render(<OnboardingCheckoutClient {...defaultProps} />);
     await user.click(screen.getByRole('button', { name: paywall.button }));
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Your card was declined.');
+    expect(alert).toHaveTextContent(
+      "Checkout didn't open. You haven't been charged. Try again."
+    );
     const cta = screen.getByRole('button', { name: paywall.button });
     expect(cta).toBeEnabled();
     expect(
