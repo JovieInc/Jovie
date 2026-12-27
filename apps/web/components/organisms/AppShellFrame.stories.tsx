@@ -207,7 +207,6 @@ function InspectorFixture({
       id='story-inspector'
       data-testid='story-inspector'
       isOpen={open}
-      width={400}
       presentation={presentation}
       ariaLabel='Work details'
       onKeyDown={event => {

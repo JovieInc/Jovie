@@ -2,13 +2,11 @@
 
 import { Skeleton } from '@jovie/ui';
 import { LINEAR_SURFACE } from '@/components/tokens/linear-surface';
-import { SIDEBAR_WIDTH } from '@/lib/constants/layout';
 import { cn } from '@/lib/utils';
 import { RightDrawer } from './RightDrawer';
 
 export interface DrawerLoadingSkeletonProps {
   readonly ariaLabel?: string;
-  readonly width?: number;
   readonly showTabs?: boolean;
   readonly contentRows?: number;
   readonly className?: string;
@@ -16,7 +14,6 @@ export interface DrawerLoadingSkeletonProps {
 
 export function DrawerLoadingSkeleton({
   ariaLabel = 'Loading details',
-  width = SIDEBAR_WIDTH,
   showTabs = true,
   contentRows = 6,
   className,
@@ -27,12 +24,7 @@ export function DrawerLoadingSkeleton({
   );
 
   return (
-    <RightDrawer
-      isOpen
-      width={width}
-      ariaLabel={ariaLabel}
-      className={className}
-    >
+    <RightDrawer isOpen ariaLabel={ariaLabel} className={className}>
       <div
         className='flex h-full flex-col bg-surface-0'
         data-testid='drawer-loading-skeleton'
@@ -42,10 +34,10 @@ export function DrawerLoadingSkeleton({
             'sticky top-0 z-10 flex min-h-8 shrink-0 items-center justify-between border-b border-(--app-shell-frame-seam) bg-surface-1 px-2 py-1 backdrop-blur-[10px]'
           )}
         >
-          <Skeleton className='h-2.5 w-28' />
+          <Skeleton height='h-2.5' className='w-28' />
           <div className='flex items-center gap-px'>
-            <Skeleton className='h-6 w-6' rounded='full' />
-            <Skeleton className='h-6 w-6' rounded='full' />
+            <Skeleton height='h-6' className='w-6' rounded='full' />
+            <Skeleton height='h-6' className='w-6' rounded='full' />
           </div>
         </div>
 
@@ -55,18 +47,22 @@ export function DrawerLoadingSkeleton({
               className={cn(LINEAR_SURFACE.drawerCard, 'overflow-hidden p-3.5')}
               data-testid='drawer-loading-header-card'
             >
-              <Skeleton className='mb-2 h-2.5 w-14' />
+              <Skeleton height='h-2.5' className='mb-2 w-14' />
               <div className='flex items-start gap-3'>
-                <Skeleton className='h-18 w-18 shrink-0' rounded='lg' />
+                <Skeleton
+                  height='h-18'
+                  className='w-18 shrink-0'
+                  rounded='lg'
+                />
                 <div className='min-w-0 flex-1 space-y-1.5 pt-0.5'>
-                  <Skeleton className='h-4 w-2/3' />
-                  <Skeleton className='h-3 w-1/2' />
-                  <Skeleton className='h-3 w-5/6' />
-                  <Skeleton className='h-2.5 w-2/3' />
+                  <Skeleton height='h-4' className='w-2/3' />
+                  <Skeleton height='h-3' className='w-1/2' />
+                  <Skeleton height='h-3' className='w-5/6' />
+                  <Skeleton height='h-2.5' className='w-2/3' />
                 </div>
               </div>
               <div className='mt-3 border-t border-(--app-shell-frame-seam) pt-2.5'>
-                <Skeleton className='h-6 w-full' rounded='md' />
+                <Skeleton height='h-6' className='w-full' rounded='md' />
               </div>
             </div>
 
@@ -75,18 +71,18 @@ export function DrawerLoadingSkeleton({
               data-testid='drawer-loading-analytics-card'
             >
               <div className='border-b border-(--app-shell-frame-seam) px-3 py-2'>
-                <Skeleton className='h-2.5 w-16' />
+                <Skeleton height='h-2.5' className='w-16' />
               </div>
               <div className='grid grid-cols-2 divide-x divide-(--app-shell-frame-seam) p-3'>
                 <div className='space-y-1'>
-                  <Skeleton className='h-2.5 w-14' />
-                  <Skeleton className='h-4.5 w-10' />
-                  <Skeleton className='h-3 w-10' />
+                  <Skeleton height='h-2.5' className='w-14' />
+                  <Skeleton height='h-4.5' className='w-10' />
+                  <Skeleton height='h-3' className='w-10' />
                 </div>
                 <div className='space-y-1 pl-3'>
-                  <Skeleton className='h-2.5 w-14' />
-                  <Skeleton className='h-4.5 w-10' />
-                  <Skeleton className='h-3 w-10' />
+                  <Skeleton height='h-2.5' className='w-14' />
+                  <Skeleton height='h-4.5' className='w-10' />
+                  <Skeleton height='h-3' className='w-10' />
                 </div>
               </div>
             </div>
@@ -101,7 +97,12 @@ export function DrawerLoadingSkeleton({
             >
               <div className='flex w-full gap-1'>
                 {['tab-1', 'tab-2', 'tab-3', 'tab-4'].map(tabId => (
-                  <Skeleton key={tabId} className='h-7 flex-1' rounded='lg' />
+                  <Skeleton
+                    key={tabId}
+                    height='h-7'
+                    className='flex-1'
+                    rounded='lg'
+                  />
                 ))}
               </div>
             </div>
@@ -123,16 +124,16 @@ export function DrawerLoadingSkeleton({
             >
               {index < 4 ? (
                 <>
-                  <Skeleton className='h-2.5 w-12' />
-                  <Skeleton className='h-3.5 w-full' />
+                  <Skeleton height='h-2.5' className='w-12' />
+                  <Skeleton height='h-3.5' className='w-full' />
                 </>
               ) : (
                 <div className='space-y-1.5'>
-                  <Skeleton className='h-2.5 w-24' />
+                  <Skeleton height='h-2.5' className='w-24' />
                   <div className='space-y-1'>
-                    <Skeleton className='h-7 w-full' rounded='md' />
-                    <Skeleton className='h-7 w-full' rounded='md' />
-                    <Skeleton className='h-7 w-4/5' rounded='md' />
+                    <Skeleton height='h-7' className='w-full' rounded='md' />
+                    <Skeleton height='h-7' className='w-full' rounded='md' />
+                    <Skeleton height='h-7' className='w-4/5' rounded='md' />
                   </div>
                 </div>
               )}

@@ -68,6 +68,13 @@ function renderSidebar(
   );
 }
 
+async function openEditor() {
+  const user = userEvent.setup();
+  await user.click(screen.getByRole('button', { name: 'More actions' }));
+  await user.click(
+    screen.getByRole('menuitem', { name: 'Edit Release Links' })
+  );
+}
 describe('ReleaseSidebar', () => {
   beforeEach(() => {
     mockPush.mockClear();
@@ -89,6 +96,7 @@ describe('ReleaseSidebar', () => {
       tracksOverride: [{ ...track, releaseId: release.id }],
     });
 
+    await openEditor();
     expect(screen.getByText('Release results')).toBeVisible();
     expect(screen.getByText(/See taps by music service/)).toBeVisible();
     expect(screen.getByTestId('release-sidebar')).toBeInTheDocument();
@@ -145,27 +153,17 @@ describe('ReleaseSidebar', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('shows where it is live first and keeps Details closed by default', async () => {
-    const user = userEvent.setup();
+  it('shows properties directly when no providers are present', () => {
     renderSidebar();
-
-    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
-    const live = screen.getByTestId('release-live-card');
-    const details = screen.getByTestId('release-properties-card');
-    expect(
-      live.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy();
-    const toggle = screen.getByRole('button', { name: 'Details' });
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await user.click(toggle);
-    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.queryByRole('tablist')).toBeNull();
+    expect(screen.getByText('Type')).toBeVisible();
+    expect(screen.getByText('Tracks')).toBeVisible();
   });
-
   it('shows the empty prompt with no release selected, axe-clean', async () => {
     const { container } = renderSidebar({ release: null });
 
     expect(
-      screen.getByText('Select a release in the table to view its details.')
+      screen.getByText('Select a row to view details.')
     ).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
@@ -175,9 +173,10 @@ describe('ReleaseSidebar', () => {
       canAccessTasksWorkspace: false,
       isLoading: true,
     });
-    const _user = userEvent.setup();
+
     const { container } = renderSidebar();
 
+    await openEditor();
     expect(
       await screen.findByTestId('release-tasks-loading-state')
     ).toBeInTheDocument();
@@ -201,37 +200,47 @@ describe('ReleaseSidebar', () => {
   it('sets one panel edge for every section instead of per-section padding', () => {
     renderSidebar();
 
-    const body = screen.getByTestId('release-live-card').parentElement;
-    expect(body?.closest('[data-right-rail-workspace]')).toHaveClass(
-      'px-3',
-      'lg:px-4'
-    );
-    expect(body?.closest('[data-scroll-strategy]')).toHaveClass(
-      'max-lg:-mx-3',
-      'max-lg:px-3',
-      'lg:-mx-4',
-      'lg:px-4'
-    );
-    expect(body?.className).not.toMatch(/\bpx-/);
-    for (const testId of ['release-live-card', 'release-audio-card']) {
-      expect(screen.getByTestId(testId)).toHaveClass('space-y-2');
-      expect(body).toContainElement(screen.getByTestId(testId));
-    }
-    expect(
-      screen.getByTestId('release-audio-card').lastElementChild
-    ).not.toHaveClass('p-3');
+    const body = screen
+      .getByTestId('release-sidebar')
+      .querySelector('[data-right-rail-workspace]');
+    expect(body).toHaveClass('p-5');
+    expect(body?.querySelector('[data-surface-variant="card"]')).toBeNull();
   });
-
-  it('renders the links section in the single scroll, axe-clean', async () => {
-    const { container } = renderSidebar();
-
-    expect(screen.getByTestId('release-live-card')).toBeInTheDocument();
-    await expectNoA11yViolations(container);
+  it('uses the public eligibility date even when the visibility setting is public', () => {
+    renderSidebar({
+      release: {
+        ...release,
+        profileVisibility: 'visible',
+        profilePublic: true,
+        approvalStatus: 'approved',
+        releaseDate: '2099-01-08',
+        revealDate: '2099-01-08',
+        artworkUrl: '/cover.webp',
+        providers: [
+          {
+            key: 'spotify',
+            label: 'Spotify',
+            url: 'https://example.com/music',
+            source: 'manual',
+            updatedAt: '2026-01-01',
+            isPrimary: true,
+            path: 'music',
+          },
+        ],
+      },
+    });
+    expect(screen.getByText('Public on Jan 8')).toBeVisible();
+    expect(screen.queryByText('Public')).toBeNull();
+    expect(screen.getByRole('link')).toHaveAttribute(
+      'href',
+      expect.stringMatching(/midnight-echo$/)
+    );
   });
 
   it('shows the plan upgrade in the tasks section without workspace access', async () => {
     const { container } = renderSidebar();
 
+    await openEditor();
     const card = await screen.findByTestId('release-tasks-card');
     expect(
       within(card).queryByTestId('release-tasks-loading-state')

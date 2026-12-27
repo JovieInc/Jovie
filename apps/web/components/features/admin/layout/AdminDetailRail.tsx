@@ -25,7 +25,6 @@ export function AdminDetailRail({
       {...props}
       headerMode={headerMode}
       scrollStrategy={scrollStrategy}
-      width={ADMIN_DETAIL_RAIL_WIDTH}
       workspaceSurface='flat'
       entityHeaderSurface='flat'
       footerSurface='flat'

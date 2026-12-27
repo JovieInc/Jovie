@@ -6,7 +6,6 @@ import type { CommonDropdownItem } from '@jovie/ui';
 import type { ReactNode } from 'react';
 import { RightDrawer } from '@/components/molecules/drawer/RightDrawer';
 import { DrawerHeaderActions } from '@/components/molecules/drawer-header/DrawerHeaderActions';
-import { SIDEBAR_WIDTH } from '@/lib/constants/layout';
 import { cn } from '@/lib/utils';
 import { DrawerInlineNote } from './DrawerInlineNote';
 import { DrawerSurfaceCard } from './DrawerSurfaceCard';
@@ -17,8 +16,6 @@ export interface EntitySidebarShellProps {
   readonly isOpen: boolean;
   /** Stable target for the controlling rail affordance. */
   readonly id?: string;
-  /** Drawer width — defaults to SIDEBAR_WIDTH */
-  readonly width?: number;
   /** Accessible label for the drawer landmark */
   readonly ariaLabel: string;
   /** Keyboard handler forwarded to RightDrawer */
@@ -123,7 +120,6 @@ export interface EntitySidebarShellProps {
 export function EntitySidebarShell({
   isOpen,
   id,
-  width = SIDEBAR_WIDTH,
   ariaLabel,
   onKeyDown,
   contextMenuItems,
@@ -243,7 +239,6 @@ export function EntitySidebarShell({
     <RightDrawer
       id={id}
       isOpen={isOpen}
-      width={width}
       ariaLabel={ariaLabel}
       onKeyDown={drawerOnKeyDown}
       contextMenuItems={contextMenuItems}

@@ -13,7 +13,6 @@ import type {
   EntityRailTab,
   RailSection,
 } from './entityRailDefinition';
-import { RAIL_WIDTH } from './entityRailDefinition';
 import { commonDropdownItemsToTableActionMenuItems } from './menu-items';
 import { ListRow, Primary } from './RailLinks';
 import { RailProperty } from './RailProperty';
@@ -228,7 +227,6 @@ export function EntityRail({
   if (model?.opensAs === 'page') return null;
   return (
     <RightDrawer
-      width={RAIL_WIDTH}
       isOpen={isOpen}
       ariaLabel={identity?.title ?? 'Details'}
       onKeyDown={event => {

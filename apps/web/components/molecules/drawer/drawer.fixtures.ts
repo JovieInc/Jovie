@@ -1,6 +1,7 @@
 import type { Decorator } from '@storybook/nextjs-vite';
 import { createElement, type KeyboardEvent } from 'react';
 import type { EntityRailActivityItem } from './EntityRailActivityFeed';
+import { RAIL_WIDTH } from './entityRailConfig';
 import type { RightDrawerProps } from './RightDrawer';
 
 export function drawerStoryFrame(className: string, dir?: 'rtl'): Decorator {
@@ -19,7 +20,7 @@ export const MockRightDrawer = (
       'data-testid': props['data-testid'] ?? 'right-drawer',
       'aria-label': props.ariaLabel,
       'data-rail-presentation': props.presentation,
-      style: { width: props.width },
+      style: { width: RAIL_WIDTH },
       onKeyDown: (event: KeyboardEvent) => props.onKeyDown?.(event.nativeEvent),
     },
     props.children

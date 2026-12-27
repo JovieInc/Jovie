@@ -35,10 +35,7 @@ import { releaseItemLink } from '@/lib/library/item-link';
 import { isReadablePublicProfile } from '@/lib/synthetic/private-launch-fixture';
 
 function accessDescription(blocker: string | null, onProfile: boolean) {
-  if (!blocker)
-    return onProfile
-      ? "Anyone can open it. It's on your profile."
-      : 'Anyone can open it.';
+  if (!blocker) return onProfile ? 'On your profile' : null;
   if (blocker.startsWith('Opens ')) {
     const date = new Date(blocker.slice(6)).toLocaleDateString('en-US', {
       month: 'long',
@@ -287,6 +284,35 @@ export function LibraryAssetSharePanel({
 
   if (disabled) return null;
 
+  const resetDialog =
+    release &&
+    (access?.reset?.open ?? resetOpen) &&
+    link?.copy &&
+    link.blocker ? (
+      <AlertDialog
+        open
+        onOpenChange={access?.reset?.onOpenChange ?? setResetOpen}
+      >
+        <AlertDialogContent aria-modal='true'>
+          <AlertDialogTitle>Reset Access?</AlertDialogTitle>
+          <AlertDialogDescription>
+            People with the previous private link will lose access. Send them
+            the new link to restore it.
+          </AlertDialogDescription>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              destructive
+              disabled={isRevoking}
+              onClick={() => void handleRevoke()}
+            >
+              Reset Access
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    ) : null;
+  if (release && access?.reset?.open) return resetDialog;
   const row = (
     <div
       ref={panelRef}
@@ -335,33 +361,7 @@ export function LibraryAssetSharePanel({
           ) : null}
         </div>
       )}
-      {release &&
-      (access?.reset?.open ?? resetOpen) &&
-      link?.copy &&
-      link.blocker ? (
-        <AlertDialog
-          open
-          onOpenChange={access?.reset?.onOpenChange ?? setResetOpen}
-        >
-          <AlertDialogContent aria-modal='true'>
-            <AlertDialogTitle>Reset Access?</AlertDialogTitle>
-            <AlertDialogDescription>
-              People with the previous private link will lose access. Send them
-              the new link to restore it.
-            </AlertDialogDescription>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction
-                destructive
-                disabled={isRevoking}
-                onClick={() => void handleRevoke()}
-              >
-                Reset Access
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      ) : null}
+      {resetDialog}
       {!(release && access?.reset) && overflowItems.length > 0 ? (
         <OverflowMenu
           label={`Share link actions for ${asset.title}`}

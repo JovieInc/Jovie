@@ -68,10 +68,7 @@ import {
 } from '../smart-link-gating';
 import type { ReleaseExperienceAdapter } from '../types';
 import { useReleaseProviderMatrix } from '../useReleaseProviderMatrix';
-import {
-  RELEASE_DETAIL_PANEL_WIDTH,
-  useReleaseRightPanelTableMeta,
-} from '../useReleaseRightPanelTableMeta';
+import { useReleaseRightPanelTableMeta } from '../useReleaseRightPanelTableMeta';
 import { releaseStatusToShell } from './release-adapters';
 import { orderReleasesForList } from './release-list-order';
 import {
@@ -769,7 +766,6 @@ export function ShellReleasesView({
           fallback={
             <DrawerLoadingSkeleton
               ariaLabel='Loading track details'
-              width={RELEASE_DETAIL_PANEL_WIDTH}
               showTabs={false}
               contentRows={5}
             />
@@ -782,7 +778,6 @@ export function ShellReleasesView({
               getSmartLinkLockReason(editingTrack.releaseId) === 'scheduled'
             }
             isOpen={isTrackSidebarOpen}
-            width={RELEASE_DETAIL_PANEL_WIDTH}
             onClose={closeTrackDrawer}
             onBackToRelease={handleBackToReleaseFromTrack}
           />
@@ -801,7 +796,6 @@ export function ShellReleasesView({
             fallback={
               <DrawerLoadingSkeleton
                 ariaLabel='Loading add release form'
-                width={RELEASE_DETAIL_PANEL_WIDTH}
                 showTabs={false}
                 contentRows={6}
               />
@@ -827,7 +821,6 @@ export function ShellReleasesView({
       release: editingRelease,
       mode: 'admin',
       isOpen: true,
-      width: RELEASE_DETAIL_PANEL_WIDTH,
       providerConfig,
       artistName,
       ...releaseActionCapabilities,
@@ -888,7 +881,6 @@ export function ShellReleasesView({
         fallback={
           <DrawerLoadingSkeleton
             ariaLabel='Loading release details'
-            width={RELEASE_DETAIL_PANEL_WIDTH}
             showTabs
             contentRows={6}
           />

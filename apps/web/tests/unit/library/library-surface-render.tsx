@@ -18,7 +18,10 @@ import {
 
 // LibrarySurface keeps its search in the URL through nuqs.
 function render(ui: Parameters<typeof renderUi>[0]) {
-  return renderUi(ui, { wrapper: NuqsAdapter });
+  return renderUi(
+    <QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>,
+    { wrapper: NuqsAdapter }
+  );
 }
 
 export function RightPanelOutlet() {
@@ -46,14 +49,12 @@ export function renderLibrary(
   props: Partial<ComponentProps<typeof LibrarySurface>> = {}
 ) {
   return render(
-    <QueryClientProvider client={new QueryClient()}>
-      <TooltipProvider>
-        <RightPanelProvider>
-          <LibrarySurface assets={assets} {...props} />
-          <RightPanelOutlet />
-        </RightPanelProvider>
-      </TooltipProvider>
-    </QueryClientProvider>
+    <TooltipProvider>
+      <RightPanelProvider>
+        <LibrarySurface assets={assets} {...props} />
+        <RightPanelOutlet />
+      </RightPanelProvider>
+    </TooltipProvider>
   );
 }
 

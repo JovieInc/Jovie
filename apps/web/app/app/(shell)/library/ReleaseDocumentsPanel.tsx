@@ -14,11 +14,16 @@ type ReleaseDocument = Pick<
 >;
 
 export function ReleaseDocumentsPanel({
+  initialEditing = false,
   releaseId,
   profileId,
-}: Readonly<{ releaseId: string; profileId: string }>) {
+}: Readonly<{
+  initialEditing?: boolean;
+  releaseId: string;
+  profileId: string;
+}>) {
   const router = useRouter();
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(initialEditing);
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const retryKey = useRef<string | null>(null);
@@ -27,24 +32,11 @@ export function ReleaseDocumentsPanel({
   }, []);
   const createButton = useRef<HTMLButtonElement>(null);
 
-  const { data: documents, isError: loadFailed } = useQuery({
-    queryKey: ['release-documents', profileId, releaseId],
-    queryFn: async ({ signal }) => {
-      const response = await fetch(
-        `/api/library/documents/releases?releaseId=${encodeURIComponent(releaseId)}`,
-        { signal }
-      );
-      if (!response.ok) throw new Error('Release documents failed to load');
-      const result: { documents: ReleaseDocument[] } = await response.json();
-      if (!Array.isArray(result.documents))
-        throw new Error('Invalid document list');
-      return result.documents;
-    },
-    gcTime: 0,
-    retry: false,
-    refetchOnWindowFocus: false,
-    throwOnError: false,
-  });
+  const {
+    data: documents,
+    isError: loadFailed,
+    refetch,
+  } = useReleaseDocuments(profileId, releaseId);
 
   async function createDocument(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -78,7 +70,12 @@ export function ReleaseDocumentsPanel({
   return (
     <div className='flex min-w-0 flex-col items-start gap-2 text-sm'>
       {loadFailed ? (
-        <p role='alert'>Could not load documents.</p>
+        <p role='alert'>
+          They didn&apos;t load{' '}
+          <Button variant='ghost' onClick={() => void refetch()}>
+            Try Again
+          </Button>
+        </p>
       ) : documents === undefined ? (
         <p role='status' className='text-secondary-token'>
           Loading documents…
@@ -99,9 +96,7 @@ export function ReleaseDocumentsPanel({
             </li>
           ))}
         </ul>
-      ) : (
-        <p className='text-xs text-secondary-token'>No documents yet.</p>
-      )}
+      ) : null}
       {editing ? (
         <form
           onSubmit={createDocument}
@@ -161,4 +156,29 @@ export function ReleaseDocumentsPanel({
       )}
     </div>
   );
+}
+
+export function useReleaseDocuments(
+  profileId: string | null,
+  releaseId: string | null
+) {
+  return useQuery({
+    enabled: Boolean(profileId && releaseId),
+    queryKey: ['release-documents', profileId, releaseId],
+    queryFn: async ({ signal }) => {
+      const response = await fetch(
+        `/api/library/documents/releases?releaseId=${encodeURIComponent(releaseId ?? '')}`,
+        { signal }
+      );
+      if (!response.ok) throw new Error('Release documents failed to load');
+      const result: { documents: ReleaseDocument[] } = await response.json();
+      if (!Array.isArray(result.documents))
+        throw new Error('Invalid document list');
+      return result.documents;
+    },
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+    throwOnError: false,
+  });
 }

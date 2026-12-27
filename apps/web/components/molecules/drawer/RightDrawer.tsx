@@ -19,6 +19,7 @@ import {
   useModalFocusBoundary,
 } from '@/lib/a11y/modal-focus-boundary';
 import { cn } from '@/lib/utils';
+import { RAIL_WIDTH as width } from './entityRailConfig';
 
 /**
  * Lock body scroll when a mobile drawer is open to prevent
@@ -277,7 +278,6 @@ export interface RightDrawerProps
     'children' | 'className' | 'onKeyDown'
   > {
   readonly isOpen: boolean;
-  readonly width: number;
   readonly children: React.ReactNode;
   readonly className?: string;
   readonly ariaLabel?: string;
@@ -293,7 +293,6 @@ export interface RightDrawerProps
 
 export function RightDrawer({
   isOpen,
-  width,
   children,
   className,
   ariaLabel,

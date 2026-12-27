@@ -125,6 +125,9 @@ export function ReleaseCatalogPageClient({
     const visibility = toProfileVisibilityMap(profileVisibilityByAssetId);
     return releases.map(release => ({
       ...release,
+      profilePublic: selectedProfile?.isPublic === true,
+      profileVisibility: visibility.get(release.id),
+      approvalStatus: approvals.get(release.id) ?? null,
       isPublicLink:
         selectedProfile?.isPublic === true &&
         visibility.get(release.id) === 'visible' &&

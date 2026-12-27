@@ -73,7 +73,7 @@ function ReversibleRightRailProbe() {
         onToggle={toggle}
         dataTestId='reversible-right-rail-toggle'
       />
-      <RightDrawer isOpen={isOpen} width={360} ariaLabel='Details rail'>
+      <RightDrawer isOpen={isOpen} ariaLabel='Details rail'>
         <button type='button'>Rail action</button>
       </RightDrawer>
       <RightRailKeyboardHandler />

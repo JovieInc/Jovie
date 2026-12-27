@@ -127,56 +127,24 @@ describe('TourDateSidebar', () => {
     );
   });
 
-  it('mounts the canonical rail and keeps draft edits across its ordered tabs', async () => {
-    const user = userEvent.setup();
+  it('shows a single main section with measured facts and no empty activity tab', () => {
     render(ui(tourDate));
     const rail = screen.getByTestId('tour-date-rail');
     expect(rail.querySelector('[data-right-rail-workspace]')).toHaveClass(
-      'px-3'
+      'p-5'
     );
-    expect(rail.querySelector('[data-layout="chrome"]')).toHaveClass(
-      'min-h-(--app-shell-header-height)'
-    );
-    expect(rail.querySelector('[data-layout="grid"]')).toHaveTextContent(
-      'Summer Tour 2026'
-    );
-    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual([
-      'Overview',
-      'Activity',
-    ]);
-    const stats = screen.getAllByTestId('stat-tile-value');
-    expect(stats).toHaveLength(3);
-    for (const stat of stats) expect(stat).toHaveTextContent('Not measured');
-    const properties = rail.querySelector(
-      '[data-slot="entity-rail-properties"]'
-    );
-    expect(properties).toHaveTextContent('Ticket Link');
-    expect(properties).not.toHaveTextContent('The Wiltern');
-    expect(properties).not.toHaveTextContent('Los Angeles');
-    expect(rail.querySelector('[data-layout="grid"]')).not.toHaveTextContent(
-      'Los Angeles'
-    );
-    const ticketRow = screen.getByTestId('entity-rail-property-row');
-    const ticketLabel = within(ticketRow).getByText('Ticket Link');
-    expect(ticketLabel).toHaveClass('text-tertiary-token');
-    expect(ticketLabel).not.toHaveClass('font-mono');
+    expect(rail).toHaveTextContent(tourDate.title ?? '');
+    expect(within(rail).queryByRole('tablist')).toBeNull();
+    const values = within(rail).getByTestId('entity-rail-key-values');
+    expect(values).toHaveTextContent('Los Angeles');
+    expect(values).not.toHaveTextContent('Ticket Clicks');
+    expect(within(values).getAllByTestId('key-value')).toHaveLength(2);
     expect(
-      within(ticketRow).getByRole('button', { name: 'Copy ticket link' })
-    ).toBeVisible();
+      within(rail).getByRole('link', { name: 'Ticket Link' })
+    ).toHaveAttribute('href', tourDate.ticketUrl);
     expect(
-      within(ticketRow).getByRole('button', { name: 'Open ticket link' })
+      within(rail).getByRole('button', { name: 'Copy Link' })
     ).toBeVisible();
-    const venue = screen.getByLabelText('Venue', { exact: true });
-    await user.clear(venue);
-    await user.type(venue, 'Example Hall');
-    await user.click(screen.getByRole('tab', { name: 'Activity' }));
-    expect(screen.getByTestId('entity-rail-activity-feed')).toHaveTextContent(
-      'No activity yet.'
-    );
-    await user.click(screen.getByRole('tab', { name: 'Overview' }));
-    expect(screen.getByLabelText('Venue', { exact: true })).toHaveValue(
-      'Example Hall'
-    );
   });
 
   it('keeps typed text across a parent re-render and saves it', async () => {

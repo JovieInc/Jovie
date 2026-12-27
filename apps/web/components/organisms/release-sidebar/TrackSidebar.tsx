@@ -76,7 +76,6 @@ export interface TrackSidebarProps {
   readonly track: TrackSidebarData | null;
   readonly futureAccessBlocked?: boolean;
   readonly isOpen: boolean;
-  readonly width?: number;
   readonly onClose: () => void;
   readonly onBackToRelease?: (releaseId: string) => void;
 }
@@ -126,7 +125,6 @@ export function TrackSidebar({
   track,
   futureAccessBlocked,
   isOpen,
-  width,
   onClose,
   onBackToRelease,
 }: TrackSidebarProps) {
@@ -273,7 +271,6 @@ export function TrackSidebar({
   return (
     <InspectorShell
       isOpen={isOpen}
-      width={width}
       ariaLabel='Track details'
       contextMenuItems={trackActionItems}
       testId='track-sidebar'

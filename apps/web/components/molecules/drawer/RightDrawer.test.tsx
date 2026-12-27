@@ -24,10 +24,10 @@ function Rails({
 }) {
   return (
     <>
-      <RightDrawer isOpen={firstOpen} width={320} ariaLabel='First rail'>
+      <RightDrawer isOpen={firstOpen} ariaLabel='First rail'>
         <button type='button'>First rail action</button>
       </RightDrawer>
-      <RightDrawer isOpen={secondOpen} width={320} ariaLabel='Second rail'>
+      <RightDrawer isOpen={secondOpen} ariaLabel='Second rail'>
         <button type='button'>Second rail action</button>
       </RightDrawer>
     </>
@@ -52,7 +52,6 @@ function InspectorFixture() {
       <button type='button'>Outside action</button>
       <RightDrawer
         isOpen={open}
-        width={360}
         ariaLabel='Record inspector'
         onKeyDown={event => {
           if (event.key === 'Escape') setOpen(false);
@@ -93,7 +92,7 @@ describe('RightDrawer', () => {
 
   it('uses the soft shell shadow on desktop and retains the mobile sheet shadow', () => {
     const view = render(
-      <RightDrawer isOpen width={360} ariaLabel='Details'>
+      <RightDrawer isOpen ariaLabel='Details'>
         Content
       </RightDrawer>
     );
@@ -103,7 +102,7 @@ describe('RightDrawer', () => {
     );
     mockUseBreakpointDown.mockReturnValue(true);
     view.rerender(
-      <RightDrawer isOpen width={360} ariaLabel='Details'>
+      <RightDrawer isOpen ariaLabel='Details'>
         Content
       </RightDrawer>
     );
@@ -120,7 +119,7 @@ describe('RightDrawer', () => {
     // `Cannot read properties of null (reading 'parentNode')` (TIM-253).
     mockUseBreakpointDown.mockReturnValue(true);
     const html = renderToString(
-      <RightDrawer isOpen width={360} ariaLabel='Details'>
+      <RightDrawer isOpen ariaLabel='Details'>
         Content
       </RightDrawer>
     );
@@ -131,12 +130,7 @@ describe('RightDrawer', () => {
   it('hands Escape to its keyboard handler while open', async () => {
     const onKeyDown = vi.fn();
     render(
-      <RightDrawer
-        isOpen
-        width={360}
-        ariaLabel='Release details'
-        onKeyDown={onKeyDown}
-      >
+      <RightDrawer isOpen ariaLabel='Release details' onKeyDown={onKeyDown}>
         <button type='button'>Edit release</button>
       </RightDrawer>
     );
@@ -155,7 +149,6 @@ describe('RightDrawer', () => {
     const { container } = render(
       <RightDrawer
         isOpen={false}
-        width={360}
         ariaLabel='Release details'
         onKeyDown={onKeyDown}
       >

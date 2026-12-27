@@ -15,6 +15,10 @@ parallel design system or review standard.
 
 Use the [interface rule table](../../docs/design-system/interface-rules.md) for source attribution, local decisions, and lint ownership.
 
+## Entity details
+
+Use one right rail. Add the kind with `defineEntityRail<T>()` in the typed registry and pass data and the row's existing actions to `EntityRail`. Follow the [contract and 20-line example](../../docs/design-system/entity-rail.md) for geometry, states and checks.
+
 ## Entity identity
 
 Follow [the founder-locked entity identity contract](../../docs/design-system/entity-identity.md): circular people, square uncropped releases, calendar events. Reuse shared media/fallback/verification owners; choose supported density and layout variants. Provider connection is not Jovie verification. The executable invariant projects from `canon/invariants.jsonl`, and the current [consumer audit](../../docs/design-system/entity-identity.md) names the owners.

@@ -1,10 +1,10 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ProviderKey } from '@/lib/discography/types';
-
 import { createMockRelease } from '@/tests/test-utils/factories';
+import { renderWithQueryClient as render } from '@/tests/utils/test-utils';
 
 const mockFetchReleaseCreditsAction = vi.fn();
 
@@ -413,7 +413,7 @@ describe('ReleaseSidebar DSP card interactions', () => {
       providers: [
         {
           key: 'spotify',
-          url: 'https://open.spotify.com/track/7ouMYWpwJ422jRcDASZB7P',
+          url: 'https://open.spotify.com/track/0000000000000000000000',
         },
       ],
     });
@@ -421,6 +421,8 @@ describe('ReleaseSidebar DSP card interactions', () => {
     render(
       <ReleaseSidebar
         release={release}
+        analyticsOverride={null}
+        showCredits={false}
         mode='admin'
         isOpen
         providerConfig={providerConfig}
@@ -429,8 +431,10 @@ describe('ReleaseSidebar DSP card interactions', () => {
       />
     );
 
-    expect(screen.getByTestId('drawer-split-button')).toBeInTheDocument();
-    await user.click(screen.getByTestId('release-sidebar-add-dsp-link'));
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    await user.click(
+      screen.getByRole('menuitem', { name: 'Edit Release Links' })
+    );
     await user.click(screen.getByRole('button', { name: 'Apple Music' }));
 
     const urlInput = screen.getByPlaceholderText(
@@ -438,7 +442,7 @@ describe('ReleaseSidebar DSP card interactions', () => {
     );
     await user.type(
       urlInput,
-      'https://music.apple.com/us/song/blinding-lights/1499378108'
+      'https://music.apple.com/us/song/night-ferry/0000000000'
     );
 
     await user.click(screen.getByRole('button', { name: 'Add' }));
@@ -446,7 +450,7 @@ describe('ReleaseSidebar DSP card interactions', () => {
     expect(onAddDspLink).toHaveBeenCalledWith(
       release.id,
       'apple_music',
-      'https://music.apple.com/us/song/blinding-lights/1499378108'
+      'https://music.apple.com/us/song/night-ferry/0000000000'
     );
   });
 
@@ -456,6 +460,8 @@ describe('ReleaseSidebar DSP card interactions', () => {
     render(
       <ReleaseSidebar
         release={createMockRelease()}
+        analyticsOverride={null}
+        showCredits={false}
         mode='admin'
         isOpen
         providerConfig={providerConfig}
@@ -463,7 +469,10 @@ describe('ReleaseSidebar DSP card interactions', () => {
       />
     );
 
-    await user.click(screen.getByTestId('release-sidebar-add-dsp-link'));
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    await user.click(
+      screen.getByRole('menuitem', { name: 'Edit Release Links' })
+    );
     await user.click(screen.getByRole('button', { name: 'Spotify' }));
     await user.type(
       screen.getByPlaceholderText('https://open.spotify.com/...'),
@@ -480,7 +489,7 @@ describe('ReleaseSidebar DSP card interactions', () => {
       providers: [
         {
           key: 'spotify',
-          url: 'https://open.spotify.com/track/7ouMYWpwJ422jRcDASZB7P',
+          url: 'https://open.spotify.com/track/0000000000000000000000',
         },
       ],
     });
@@ -488,6 +497,8 @@ describe('ReleaseSidebar DSP card interactions', () => {
     render(
       <ReleaseSidebar
         release={release}
+        analyticsOverride={null}
+        showCredits={false}
         mode='admin'
         isOpen
         providerConfig={providerConfig}
@@ -495,9 +506,10 @@ describe('ReleaseSidebar DSP card interactions', () => {
       />
     );
 
-    expect(
-      screen.getByTestId('release-sidebar-add-dsp-link')
-    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    await user.click(
+      screen.getByRole('menuitem', { name: 'Edit Release Links' })
+    );
     await user.click(
       screen.getByRole('button', { name: 'Actions for Spotify' })
     );

@@ -26,7 +26,6 @@ export interface InspectorRailProps<T extends string> {
   readonly onKeyDown?: (event: KeyboardEvent) => void;
   readonly contextMenuItems?: CommonDropdownItem[];
   readonly testId?: string;
-  readonly width?: number;
 }
 
 /**
@@ -52,7 +51,6 @@ export function InspectorShell<T extends string>({
   onKeyDown,
   contextMenuItems,
   testId = 'inspector-shell',
-  width,
 }: InspectorRailProps<T>) {
   const bodyRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -98,7 +96,6 @@ export function InspectorShell<T extends string>({
   return (
     <EntitySidebarShell
       isOpen={isOpen}
-      width={width}
       ariaLabel={ariaLabel}
       onKeyDown={onKeyDown}
       onClose={onClose}

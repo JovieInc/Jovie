@@ -11,7 +11,6 @@ const meta: Meta<typeof RightDrawer> = {
   },
   args: {
     isOpen: true,
-    width: 360,
     ariaLabel: 'Entity details',
     children: <div className='p-4'>Inspector content</div>,
   },
@@ -43,7 +42,6 @@ function FocusReturnExample() {
       <RightDrawer
         id='focus-return-rail'
         isOpen={open}
-        width={360}
         ariaLabel='Focus return inspector'
       >
         <Button onClick={() => setOpen(false)}>Close inspector</Button>

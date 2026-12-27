@@ -4,6 +4,10 @@ Read [DESIGN.md](../../DESIGN.md) first. This is its on-demand reference, subord
 to root authority and current source registries. Load the section needed for the
 current task. The Decisions Log is historical evidence, not a second rule source.
 
+## Entity details
+
+Use one right rail. Add the kind with `defineEntityRail<T>()` in the typed registry and pass data and the row's existing actions to `EntityRail`. Follow the [contract and 20-line example](entity-rail.md) for geometry, states and checks.
+
 ## Settings decisions
 
 Founder-locked 2026-10-02.
@@ -898,7 +902,7 @@ are completing; they do not need to understand Jovie's internal entity graph.
 | Home / work queue | Shell root + opportunity stack | The first actionable card exposes its decision; do not add a competing page-level CTA | `/app` is the signed-in Home |
 | Conversation | Chat workspace + composer | Focus the composer or the next required prompt; the composer owns the primary action | `/app/chat` and `/app/chat/[id]` |
 | Collection / workspace | `PageShell` + `PageToolbar` + framed content | Put at most one primary pill CTA at the toolbar end; filters, display, and navigation stay secondary/ghost | Use the canonical workspace route, never a new alias stub |
-| Entity detail | `EntitySidebarShell` inside the current workspace | Put the next entity action in the rail header or first rail section | Entity detail is rail-only; selecting a row must not create a second page scaffold or page-level entity route |
+| Entity detail | `EntityRail` inside the current workspace | Reference a row action by ID for the next step | Entity detail is rail-only; selecting a row must not create a second page scaffold or page-level entity route |
 | Settings | Settings shell/sidebar + `SettingsSection` | The first editable control begins the flow; one save/confirm action owns primary emphasis | Use the canonical `/app/settings/*` route |
 
 Workspace composition has one canonical `px-3` left optical seam in shared
@@ -1018,7 +1022,7 @@ playback footer whose 44px row puts the account mark and 28px artwork at x32.
 | Border | `frame-seam token` (thin left-border divider) | same token |
 | Radius | 10px | 10px |
 | Layout | Right panel lives inside `<main>` content card — sidebar and panel share one unified card | same |
-| Pattern | `EntitySidebarShell` + `DrawerSurfaceCard variant='card'` | same |
+| Pattern | `EntityRail` with flat sections | same |
 
 ### Button Tabs
 

@@ -14,7 +14,8 @@ export function useLibraryVisibility(profileId?: string | null) {
   const changeVisibility = useCallback(
     async function saveVisibility(
       asset: LibraryReleaseAsset,
-      profileVisibility: LibraryReleaseAsset['profileVisibility']
+      profileVisibility: LibraryReleaseAsset['profileVisibility'],
+      reportFailure = false
     ) {
       if (!profileId || profileVisibility === asset.profileVisibility) {
         return;
@@ -23,18 +24,17 @@ export function useLibraryVisibility(profileId?: string | null) {
       setProfileVisibilitySavingIds(previous =>
         new Set(previous).add(asset.id)
       );
-      setProfileVisibilityOverrides(previous => ({
-        ...previous,
-        [asset.id]: profileVisibility,
-      }));
-
       try {
-        await updateLibraryProfileVisibility({
+        const saved = await updateLibraryProfileVisibility({
           profileId,
           assetId: asset.id,
           itemKind: getLibraryItemKind(asset),
           profileVisibility,
         });
+        setProfileVisibilityOverrides(previous => ({
+          ...previous,
+          [asset.id]: saved,
+        }));
         if (
           profileVisibility === 'hidden' &&
           getLibraryItemKind(asset) === 'release'
@@ -54,7 +54,8 @@ export function useLibraryVisibility(profileId?: string | null) {
             }
           );
         }
-      } catch {
+      } catch (error) {
+        if (reportFailure) throw error;
         toast.error('Unable to update profile visibility right now');
         setProfileVisibilityOverrides(previous => ({
           ...previous,

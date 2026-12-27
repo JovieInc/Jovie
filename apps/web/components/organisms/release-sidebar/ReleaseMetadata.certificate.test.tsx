@@ -109,18 +109,12 @@ describe('ReleaseMetadata certification', () => {
     const label = screen.getByRole('textbox', { name: 'Edit Label' });
     await user.clear(label);
     await user.type(label, 'North Star Records{Enter}');
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Could not save release metadata'
-    );
+    expect(await screen.findByRole('alert')).toHaveTextContent("Didn't save");
     expect(label).toHaveValue('North Star Records');
     expect(label).toHaveFocus();
-    expect(label).toHaveAccessibleDescription(
-      /Could not save release metadata/
-    );
+    expect(label).toHaveAccessibleDescription(/Didn't save/);
     await expectNoA11yViolations(container);
-    await user.click(
-      screen.getByRole('button', { name: 'Discard draft for Label' })
-    );
+    await user.keyboard('{Escape}');
     expect(screen.getByRole('button', { name: /^Edit Label:/ })).toHaveFocus();
     expect(
       screen.getByRole('button', { name: /^Edit Label:/ })

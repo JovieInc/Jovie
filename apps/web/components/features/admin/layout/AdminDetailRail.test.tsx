@@ -4,19 +4,13 @@ import { DrawerSection } from '@/components/molecules/drawer/DrawerSection';
 import { RAIL_WIDTH } from '@/components/molecules/drawer/entityRailConfig';
 import { AdminDetailRail } from './AdminDetailRail';
 
-vi.mock('@/components/molecules/drawer/entityRailConfig', () => ({
-  RAIL_WIDTH: 368,
-}));
-
 vi.mock('@/components/molecules/drawer/RightDrawer', () => ({
   RightDrawer: ({
     children,
-    width,
     onKeyDown,
     isOpen,
   }: {
     readonly children: React.ReactNode;
-    readonly width: number;
     readonly isOpen: boolean;
     readonly onKeyDown?: (event: React.KeyboardEvent) => void;
   }) =>
@@ -25,7 +19,6 @@ vi.mock('@/components/molecules/drawer/RightDrawer', () => ({
         role='dialog'
         tabIndex={-1}
         data-testid='drawer'
-        data-width={width}
         onKeyDown={onKeyDown}
       >
         {children}
@@ -49,10 +42,7 @@ describe('AdminDetailRail', () => {
         </DrawerSection>
       </AdminDetailRail>
     );
-    expect(screen.getByTestId('drawer')).toHaveAttribute(
-      'data-width',
-      String(RAIL_WIDTH)
-    );
+    expect(RAIL_WIDTH).toBe(360);
     expect(container.querySelector('[data-surface-variant="card"]')).toBeNull();
     expect(screen.getByRole('heading', { name: 'Customer' })).toBeVisible();
     expect(screen.getByText('Observed evidence')).toBeVisible();

@@ -7,7 +7,12 @@
  * including artwork, title, release date, and DSP links.
  */
 
-import type { CommonDropdownItem } from '@jovie/ui';
+import {
+  type CommonDropdownItem,
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from '@jovie/ui';
 import { Plus, RefreshCw } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -15,19 +20,19 @@ import { ReleaseTaskChecklist } from '@/components/features/dashboard/release-ta
 import { ReleaseAudioAssetPanel } from '@/components/features/release/ReleaseAudioAssetPanel';
 import { toast } from '@/components/feedback';
 import {
-  DrawerCardActionBar,
   DrawerSection,
   DrawerSplitButton,
-  EntitySidebarShell,
 } from '@/components/molecules/drawer';
+import { EntityRail } from '@/components/molecules/drawer/EntityRail';
 import { convertToCommonDropdownItems } from '@/components/organisms/table';
 import { buildReleaseTasksRoute } from '@/constants/routes';
 import { buildReleaseActions } from '@/features/dashboard/organisms/releases/release-actions';
 import { CompactReleasePlanUpgradeCard } from '@/features/dashboard/tasks/TasksUpgradeInterstitial';
 import { copyToClipboard } from '@/hooks/useClipboard';
 import { openChatWithPrompt } from '@/lib/chat/open-chat-with-prompt';
-import { SIDEBAR_WIDTH } from '@/lib/constants/layout';
 import type { ProviderKey } from '@/lib/discography/types';
+import { updateLibraryProfileVisibility } from '@/lib/library/profile-visibility/client-mutations';
+import { publicReleaseBlocker } from '@/lib/profile/public-release-eligibility.shared';
 import { usePlanGate } from '@/lib/queries';
 import type { CanvasStatus } from '@/lib/services/canvas/types';
 import { buildReleasePitchChatPrompt } from '@/lib/services/pitch/targets';
@@ -36,13 +41,13 @@ import { getBaseUrl } from '@/lib/utils/platform-detection';
 import { ReleaseDspLinks } from './ReleaseDspLinks';
 import { ReleaseLyricsSection } from './ReleaseLyricsSection';
 import { ReleasePropertiesPanel } from './ReleasePropertiesPanel';
+import { ReleaseRail } from './ReleaseRail';
 import { ReleaseResultsPanel } from './ReleaseResultsPanel';
 import {
   ReleaseActivitySection,
   ReleaseArtworkDownloadsSetting,
   ReleaseEntityHeader,
 } from './ReleaseSidebarSections';
-import { ReleaseSmartLinkAnalytics } from './ReleaseSmartLinkAnalytics';
 import { ReleaseTrackList } from './ReleaseTrackList';
 import type { Release, ReleaseSidebarProps } from './types';
 import { useReleaseSidebar } from './useReleaseSidebar';
@@ -78,7 +83,6 @@ export function ReleaseSidebar({
   release,
   mode,
   isOpen,
-  width,
   providerConfig,
   artistName,
   onArtistClick,
@@ -91,7 +95,7 @@ export function ReleaseSidebar({
   getSmartLinkLockReason,
   onClose,
   onRefresh,
-  isRefreshing = false,
+
   onReleaseChange,
   onArtworkUpload,
   onArtworkRevert,
@@ -115,6 +119,10 @@ export function ReleaseSidebar({
   onTrackClick,
 }: ReleaseSidebarProps) {
   const router = useRouter();
+  const [editing, setEditing] = useState<string | null>(null);
+  const [savedVisibility, setSavedVisibility] = useState<
+    Record<string, 'visible' | 'hidden'>
+  >({});
   const {
     isAddingLink,
     setIsAddingLink,
@@ -134,7 +142,6 @@ export function ReleaseSidebar({
     handleAddLink,
     handleRemoveLink,
     handleNewLinkKeyDown,
-    handleKeyDown,
   } = useReleaseSidebar({
     release,
     mode,
@@ -286,6 +293,7 @@ export function ReleaseSidebar({
       buildReleaseActions({
         release,
         onEdit: () => {
+          setEditing(release.id);
           setIsAddingLink(true);
         },
         onCopy: (path, label) => handleCopyReleasePath(path, label),
@@ -300,28 +308,7 @@ export function ReleaseSidebar({
       })
     );
 
-    return [
-      ...items,
-      {
-        type: 'separator',
-        id: 'release-sidebar-separator-refresh',
-      },
-      {
-        type: 'action',
-        id: 'refresh-release',
-        label: isRefreshing ? 'Refreshing release…' : 'Refresh release',
-        icon: <RefreshCw className='h-4 w-4' />,
-        onClick: () => {
-          if (isRefreshing) return;
-          if (onRefresh) {
-            onRefresh();
-            return;
-          }
-          router.refresh();
-        },
-        disabled: isRefreshing,
-      },
-    ];
+    return items;
   }, [
     release,
     handleCopyReleasePath,
@@ -334,9 +321,7 @@ export function ReleaseSidebar({
     onChangeStatus,
     isSmartLinkLocked,
     getSmartLinkLockReason,
-    isRefreshing,
-    onRefresh,
-    router,
+
     setIsAddingLink,
   ]);
 
@@ -598,58 +583,94 @@ export function ReleaseSidebar({
     );
   }
 
+  if (!release)
+    return (
+      <EntityRail
+        entityType='release'
+        isOpen={isOpen}
+        onClose={() => onClose?.()}
+        data={null}
+      />
+    );
+  const profileVisibility =
+    savedVisibility[release.id] ?? release.profileVisibility;
+  const blocker = publicReleaseBlocker(
+    {
+      ...release,
+      releaseDate: release.releaseDate,
+      artworkUrl: release.artworkUrl,
+      profileVisibility,
+      hasProviderLinks: release.providers.some(provider => provider.url.trim()),
+    },
+    new Date(),
+    { requireProviderLinks: true }
+  );
   return (
-    <EntitySidebarShell
-      isOpen={isOpen}
-      width={width ?? SIDEBAR_WIDTH}
-      ariaLabel='Release details'
-      scrollStrategy='shell'
-      onKeyDown={handleKeyDown}
-      contextMenuItems={contextMenuItems}
-      data-testid='release-sidebar'
-      workspaceSurface='raised'
-      headerMode='minimal'
-      hideMinimalHeaderBar
-      entityHeaderSurface='flat'
-      entityHeader={
-        release ? (
-          <ReleaseEntityHeader
-            release={release}
-            artistName={artistName}
-            providerConfig={providerConfig}
-            onArtistClick={onArtistClick}
-            canUploadArtwork={canUploadArtwork}
-            canRevertArtwork={canRevertArtwork}
-            onArtworkUpload={handleArtworkUpload}
-            onArtworkRevert={handleArtworkRevert}
-            allowDownloads={allowDownloads}
-            previewUrl={sidebarPreviewUrl}
-            isPlaying={isReleasePlaying}
-            onTogglePreview={handleToggleReleasePreview}
-            actionBar={
-              <DrawerCardActionBar
-                primaryActions={[]}
-                menuItems={contextMenuItems}
-                overflowTriggerIcon='vertical'
-                onClose={onClose}
-                className='border-0 bg-transparent px-0 py-0'
-              />
-            }
-            footer={
-              <ReleaseSmartLinkAnalytics
-                release={release}
-                analyticsOverride={analyticsOverride}
-                artistName={artistName}
-                variant='flat'
-              />
-            }
-          />
-        ) : undefined
-      }
-      isEmpty={!release}
-      emptyMessage='Select a release in the table to view its details.'
-    >
-      {release ? renderBody() : null}
-    </EntitySidebarShell>
+    <>
+      <ReleaseRail
+        release={release}
+        isOpen={isOpen}
+        onClose={() => onClose?.()}
+        artist={artistName ?? release.artistNames?.join(', ') ?? ''}
+        tracks={release.totalTracks}
+        actions={contextMenuItems}
+        showCredits={showCredits}
+        analyticsOverride={analyticsOverride}
+        blocker={
+          blocker ??
+          (release.profilePublic === false
+            ? 'Profile is private'
+            : release.isPublicLink === true ||
+                (profileVisibility === 'visible' &&
+                  release.profilePublic === true)
+              ? null
+              : 'Private')
+        }
+        changeVisibility={
+          !isEditable || !release.profileId || release.deletedAt
+            ? undefined
+            : async value => {
+                const saved = await updateLibraryProfileVisibility({
+                  profileId: release.profileId,
+                  assetId: release.id,
+                  itemKind: 'release',
+                  profileVisibility: value === 'Public' ? 'visible' : 'hidden',
+                });
+                setSavedVisibility(previous => ({
+                  ...previous,
+                  [release.id]: saved,
+                }));
+                onRefresh?.();
+              }
+        }
+      />
+      <Dialog
+        open={isOpen && editing === release.id}
+        onOpenChange={open => {
+          if (!open) setEditing(null);
+        }}
+      >
+        <DialogContent>
+          <div className='max-h-144 overflow-y-auto'>
+            <DialogTitle>Edit Release Links</DialogTitle>
+            <ReleaseEntityHeader
+              release={release}
+              artistName={artistName}
+              providerConfig={providerConfig}
+              onArtistClick={onArtistClick}
+              canUploadArtwork={canUploadArtwork}
+              canRevertArtwork={canRevertArtwork}
+              onArtworkUpload={handleArtworkUpload}
+              onArtworkRevert={handleArtworkRevert}
+              allowDownloads={allowDownloads}
+              previewUrl={sidebarPreviewUrl}
+              isPlaying={isReleasePlaying}
+              onTogglePreview={handleToggleReleasePreview}
+            />
+            {renderBody()}
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

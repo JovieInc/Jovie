@@ -63,7 +63,7 @@ function getTestBypassHeaders(): Record<string, string> | undefined {
   };
 }
 
-async function fetchReleaseAnalytics(
+export async function fetchReleaseAnalytics(
   releaseId: string,
   signal?: AbortSignal
 ): Promise<ReleaseSidebarAnalytics> {

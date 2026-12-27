@@ -9,7 +9,6 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
-  IconButton,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -23,7 +22,6 @@ import {
 import {
   Check,
   ChevronDown,
-  ExternalLink,
   FileAudio2,
   FileText,
   Filter,
@@ -35,7 +33,6 @@ import {
   PlayCircle,
   RefreshCw,
   Video,
-  X,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -44,7 +41,6 @@ import {
   type ComponentPropsWithRef,
   createContext,
   lazy,
-  type MouseEvent,
   memo,
   type ReactNode,
   useCallback,
@@ -56,6 +52,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useOptionalDashboardData } from '@/app/app/(shell)/dashboard/DashboardDataContext';
 import {
   archiveLibraryRelease,
   restoreRelease,
@@ -90,7 +87,7 @@ import { LibraryAssetShareUrlCell } from '@/components/features/library-asset-sh
 import { LibraryShareDropCreator } from '@/components/features/library-share/LibraryShareDropCreator';
 import { toast } from '@/components/feedback';
 import { EntityHeader } from '@/components/molecules/drawer';
-import { DrawerHeaderActions } from '@/components/molecules/drawer-header/DrawerHeaderActions';
+
 import { EmptyState } from '@/components/molecules/EmptyState';
 import {
   DspQuietRow,
@@ -102,6 +99,7 @@ import {
   WORK_INSPECTOR_TABS,
   type WorkInspectorTabId,
 } from '@/components/molecules/inspector';
+import { ReleaseRail } from '@/components/organisms/release-sidebar/ReleaseRail';
 import { useTrackAudioPlayer } from '@/components/organisms/release-sidebar/useTrackAudioPlayer';
 import {
   PAGE_TOOLBAR_END_GROUP_CLASS,
@@ -124,7 +122,6 @@ import {
   PageToolbarSearch,
 } from '@/components/organisms/table/molecules/PageToolbarSlots';
 import {
-  type ContextMenuItemType,
   convertContextMenuItems,
   convertToCommonDropdownItems,
   TableContextMenu,
@@ -149,13 +146,13 @@ import type { ProviderKey } from '@/lib/discography/types';
 import { captureError } from '@/lib/error-tracking';
 import {
   formatLibraryApprovalStatus,
-  isLibraryReleaseApprovedForPublic,
   LIBRARY_APPROVAL_STATUSES,
   type LibraryApprovalStatus,
   libraryApprovalStatusDotClasses,
 } from '@/lib/library/approval-status';
 import type { LibraryAssetShareViewModel } from '@/lib/library/asset-share';
 import type { LibraryMerchProductOption } from '@/lib/library/graph-types';
+import { releaseLinkBlocker } from '@/lib/library/item-link';
 import {
   LIBRARY_LIFECYCLE_STAGES,
   LIBRARY_STAGE_LABELS,
@@ -170,9 +167,11 @@ import {
 import { releaseStatusDotClasses } from '@/lib/library/release-status';
 import type { LibraryRelationshipView } from '@/lib/library/track-drawer-types';
 import type { WorkLaunchSummary } from '@/lib/library/work-actions';
+import { deriveWorkFiles } from '@/lib/library/work-files';
 import { scopeWorkInspectorBundle } from '@/lib/library/work-inspector-read-model';
 import { getCacheScope } from '@/lib/queries/cache-isolation';
 import { useSyncReleasesFromSpotifyMutation } from '@/lib/queries/useReleaseMutations';
+import { isReadablePublicProfile } from '@/lib/synthetic/private-launch-fixture';
 import {
   type ColumnDef,
   createColumnHelper,
@@ -180,7 +179,6 @@ import {
 } from '@/lib/tanstack-table';
 import { cn } from '@/lib/utils';
 import { capitalizeFirst } from '@/lib/utils/string-utils';
-import { CreatorPlacementsPanel } from './CreatorPlacementsPanel';
 import { buildLibraryAddOptions, YouTubeLedgerLink } from './LibraryImportMenu';
 import {
   LIBRARY_ACTION_CELL_CLASS,
@@ -216,6 +214,7 @@ import {
 import {
   buildLibraryEntityActions,
   libraryEntityActionsToContextMenuItems,
+  type ReleaseFileAction,
 } from './library-entity-actions';
 import {
   LIBRARY_GRID_DENSITY_OPTIONS,
@@ -248,9 +247,21 @@ import {
   normalizeLibrarySearchQuery,
 } from './library-text-search';
 import { RightsholdersList } from './PostReleasePanel';
+import {
+  ReleaseDocumentsPanel,
+  useReleaseDocuments,
+} from './ReleaseDocumentsPanel';
 import { useLibraryReviewGestures } from './use-library-review-gestures';
 import { useLibraryVisibility } from './useLibraryVisibility';
 import { WorkInspectorDocumentsAndActivity } from './WorkInspectorDocumentsAndActivity';
+import {
+  type AssetDrawerProps,
+  type InspectorSelection,
+  type LibraryContextMenuBuilder,
+  type LibraryPreviewToggle,
+  WorkDrawerHeader,
+  WorkReleaseTools,
+} from './WorkReleaseTools';
 import {
   YouTubeMerchRelationshipEditor,
   YouTubeOptimizationPanel,
@@ -277,13 +288,6 @@ const LIBRARY_DESKTOP_ICON_CONTROL_DENSITY_CLASS = cn(
 );
 
 type LibraryPresetId = LibraryView;
-type LibraryPreviewToggle = (
-  asset: LibraryReleaseAsset,
-  event?: MouseEvent<HTMLElement>
-) => void;
-type LibraryContextMenuBuilder = (
-  asset: LibraryReleaseAsset
-) => ContextMenuItemType[];
 const noopPreviewToggle: LibraryPreviewToggle = () => undefined;
 const noopContextMenuBuilder: LibraryContextMenuBuilder = () => [];
 const LibraryPreviewContext = createContext<{
@@ -2127,81 +2131,34 @@ function ApprovalStatusEditor({
   );
 }
 
-// A release can open a public smart link instead of an in-app view.
-export function workPrimaryActionLabel(
-  asset: Pick<LibraryReleaseAsset, 'primaryActionHref'>
-): string {
-  const href = asset.primaryActionHref;
-  if (!href) return 'View Public Page';
-  return href.startsWith('/app') ? 'Open Full View' : 'Open Original';
-}
+export { workPrimaryActionLabel } from './WorkReleaseTools';
 
-type InspectorSelection = {
-  objectId: string | null;
-  tab: WorkInspectorTabId;
-  action?: 'files' | 'reset';
-};
-
-function AssetDrawer({
-  selection,
-  setSelection,
-  asset,
-  open,
-  onClose,
-  activePreviewId,
-  playingPreviewId,
-  onTogglePreview,
-  onAudioUploaded,
-  onArtworkUploaded,
-  getContextMenuItems,
-  profileId,
-  approvalSavingIds,
-  artistHandle,
-  shareCandidates,
-  workLaunches,
-  merchProducts,
-  relationships,
-  postReleaseBundle,
-  onApprovalStatusChange,
-  onShareChange,
-  onVisibilityChange,
-  savingVisibility,
-}: {
-  readonly selection: InspectorSelection;
-  readonly setSelection: (next: InspectorSelection) => void;
-  readonly asset: LibraryReleaseAsset | null;
-  readonly open: boolean;
-  readonly onClose: () => void;
-  readonly activePreviewId: string | null;
-  readonly playingPreviewId: string | null;
-  readonly onTogglePreview: LibraryPreviewToggle;
-  readonly onAudioUploaded: (assetId: string, previewUrl: string) => void;
-  readonly onArtworkUploaded: (assetId: string, artworkUrl: string) => void;
-  readonly getContextMenuItems: LibraryContextMenuBuilder;
-  readonly profileId: string | null;
-  readonly approvalSavingIds: ReadonlySet<string>;
-  readonly artistHandle: string | null;
-  readonly shareCandidates: readonly LibraryReleaseAsset[];
-  readonly workLaunches: readonly WorkLaunchSummary[];
-  readonly merchProducts: readonly {
-    readonly id: string;
-    readonly title: string;
-  }[];
-  readonly relationships: readonly LibraryRelationshipView[];
-  readonly postReleaseBundle: LibraryPostReleaseBundle;
-  readonly onApprovalStatusChange: (
-    asset: LibraryReleaseAsset,
-    approvalStatus: LibraryApprovalStatus
-  ) => Promise<void>;
-  readonly savingVisibility: ReadonlySet<string>;
-  readonly onVisibilityChange: ReturnType<
-    typeof useLibraryVisibility
-  >['changeVisibility'];
-  readonly onShareChange: (
-    assetId: string,
-    share: LibraryAssetShareViewModel
-  ) => void;
-}) {
+function AssetDrawer(drawer: AssetDrawerProps) {
+  const {
+    selection,
+    setSelection,
+    asset,
+    open,
+    onClose,
+    activePreviewId,
+    playingPreviewId,
+    onTogglePreview,
+    onAudioUploaded,
+    onArtworkUploaded,
+    getContextMenuItems,
+    profileId,
+    approvalSavingIds,
+    artistHandle,
+    shareCandidates,
+    workLaunches,
+    merchProducts,
+    relationships,
+    postReleaseBundle,
+    onApprovalStatusChange,
+    onShareChange,
+    onVisibilityChange,
+    savingVisibility,
+  } = drawer;
   const [stickyAsset, setStickyAsset] = useState<LibraryReleaseAsset | null>(
     asset
   );
@@ -2330,42 +2287,125 @@ function AssetDrawer({
     },
     [onClose]
   );
-  const drawerHeaderActions = current ? (
-    <div className='flex items-center gap-0.5'>
-      <DrawerHeaderActions
-        primaryActions={[
-          {
-            id: 'open-full-view',
-            label:
-              isTake && current.primaryActionLabel
-                ? current.primaryActionLabel
-                : workPrimaryActionLabel(current),
-            icon: ExternalLink,
-            href: current.primaryActionHref ?? current.smartLinkPath,
-          },
-        ]}
-        menuItems={convertToCommonDropdownItems(getContextMenuItems(current))}
-        searchable
-        searchPlaceholder='Search actions'
-        searchMode='recursive'
-      />
-      <IconButton
-        variant='ghost'
-        size='sm'
-        ariaLabel='Close'
-        onClick={onClose}
-        className='lg:hidden'
-        data-testid='drawer-header-close'
-      >
-        <X aria-hidden='true' />
-      </IconButton>
-    </div>
-  ) : null;
+  const profile = useOptionalDashboardData()?.selectedProfile;
+  const documents = useReleaseDocuments(
+    profileId,
+    open && workKind === 'release' ? currentId : null
+  );
 
+  const filePanel = current && (
+    <LibraryFilesPanel
+      asset={current}
+      downloads={inspectorBundle.downloads}
+      disabled={!open}
+      disabledTabIndex={closedTabIndex}
+      audioPreviewAction={
+        hasVerifiedLibraryAudioPreview(current) ? (
+          <PreviewActionButton
+            asset={current}
+            isPreviewPlaying={isPreviewPlaying}
+            onTogglePreview={onTogglePreview}
+            compact
+            disabledTabIndex={closedTabIndex}
+          />
+        ) : null
+      }
+      onAudioUploaded={onAudioUploaded}
+      onArtworkUploaded={onArtworkUploaded}
+      attachRequested={attachRequested}
+      onAttachRequestHandled={clearAttachRequest}
+    />
+  );
+  if (current && workKind === 'release') {
+    const blocker =
+      releaseLinkBlocker(current) ??
+      (profile &&
+      profile.id === profileId &&
+      isReadablePublicProfile(artistHandle, profile)
+        ? null
+        : 'Profile is private');
+    const hasFiles =
+      deriveWorkFiles(current, inspectorBundle.downloads).length > 0;
+    const documentsPanel = profileId ? (
+      <ReleaseDocumentsPanel
+        initialEditing={selected && selection.action === 'new-document'}
+        key={current.id}
+        releaseId={current.id}
+        profileId={profileId}
+      />
+    ) : null;
+
+    const isAttaching = attachRequested && open && !hasFiles;
+    return (
+      <>
+        <ReleaseRail
+          work
+          requestedTab={attachRequested && hasFiles ? 'files' : undefined}
+          release={current}
+          artist={current.artist}
+          tracks={current.trackCount}
+          isOpen={open}
+          onClose={onClose}
+          actions={convertToCommonDropdownItems(getContextMenuItems(current))}
+          blocker={blocker}
+          changeVisibility={
+            !profileId || current.lifecycleStatus === 'archived'
+              ? undefined
+              : async value => {
+                  await onVisibilityChange(
+                    current,
+                    value === 'Public' ? 'visible' : 'hidden',
+                    true
+                  );
+                }
+          }
+          files={hasFiles ? [{ kind: 'custom', content: filePanel }] : []}
+          documents={
+            documents.data?.length
+              ? [{ kind: 'custom', content: documentsPanel }]
+              : []
+          }
+          extra={[
+            ...(documents.isError
+              ? [
+                  {
+                    kind: 'text' as const,
+                    label: 'Documents',
+                    retry: () => void documents.refetch(),
+                  },
+                ]
+              : []),
+            {
+              kind: 'custom',
+              content: hasPostReleaseActivity && (
+                <WorkInspectorDocumentsAndActivity
+                  asset={current}
+                  documentsVisible={false}
+                  activityVisible
+                  open={open}
+                  profileId={profileId}
+                  bundle={inspectorBundle}
+                  onFindingChange={handleFindingChange}
+                />
+              ),
+            },
+          ]}
+        />
+        <WorkReleaseTools
+          drawer={drawer}
+          current={current}
+          activeTab={activeTab}
+          filePanel={filePanel}
+          documentsPanel={documentsPanel}
+          isAttaching={isAttaching}
+          clearAttachRequest={clearAttachRequest}
+        />
+      </>
+    );
+  }
   return (
     <InspectorShell
       isOpen={open}
-      width={360}
       ariaLabel='Work details'
       onKeyDown={handleDrawerKeyDown}
       contextMenuItems={convertToCommonDropdownItems(
@@ -2380,12 +2420,7 @@ function AssetDrawer({
       tabsAriaLabel='Inspector tabs'
       objectHeader={
         current ? (
-          <div
-            className={cn(
-              'space-y-3',
-              canShare && workKind === 'release' && 'pb-3'
-            )}
-          >
+          <div className='space-y-3'>
             <EntityHeader
               layout='grid'
               className='pt-3'
@@ -2427,14 +2462,17 @@ function AssetDrawer({
               reserveSubtitleSlot
               reserveMetaSlot
               metaOverflow='scroll'
-              actions={drawerHeaderActions}
+              actions={
+                <WorkDrawerHeader
+                  current={current}
+                  isTake={isTake}
+                  drawer={drawer}
+                />
+              }
               data-testid='library-asset-entity-header'
             />
             {canShare ? (
-              <div
-                className={workKind === 'release' ? 'pb-1.5' : undefined}
-                data-testid='work-inspector-share'
-              >
+              <div data-testid='work-inspector-share'>
                 <LibraryAssetSharePanel
                   key={current.id}
                   asset={current}
@@ -2534,12 +2572,7 @@ function AssetDrawer({
                   ) : null}
                   <div>
                     <dl>
-                      {isTake ||
-                      (workKind === 'release' &&
-                        current.status === 'released' &&
-                        isLibraryReleaseApprovedForPublic(
-                          current.approvalStatus
-                        )) ? null : (
+                      {isTake ? null : (
                         <MetadataRow
                           label='Approval'
                           value={
@@ -2642,28 +2675,25 @@ function AssetDrawer({
                     </dl>
                     {presentation && !isDocument ? (
                       <dl data-testid='work-inspector-presentation'>
-                        {workKind === 'release' ? null : (
-                          <>
-                            {!isMerch ? (
-                              <MetadataRow
-                                label='Link Access'
-                                value={
-                                  current.share
-                                    ? capitalizeFirst(current.share.visibility)
-                                    : 'Unknown'
-                                }
-                              />
-                            ) : null}
-                            <MetadataRow
-                              label='Profile'
-                              value={
-                                presentation.profileVisibility === 'visible'
-                                  ? 'Shown on profile'
-                                  : 'Hidden from profile'
-                              }
-                            />
-                          </>
-                        )}
+                        {!isMerch ? (
+                          <MetadataRow
+                            label='Link Access'
+                            value={
+                              current.share
+                                ? capitalizeFirst(current.share.visibility)
+                                : 'Unknown'
+                            }
+                          />
+                        ) : null}
+                        <MetadataRow
+                          label='Profile'
+                          value={
+                            presentation.profileVisibility === 'visible'
+                              ? 'Shown on profile'
+                              : 'Hidden from profile'
+                          }
+                        />
+
                         {/* field-once-ok: row and Destinations section are exclusive */}
                         {showDestinationsSection ? null : (
                           <MetadataRow
@@ -2764,19 +2794,9 @@ function AssetDrawer({
                   </InspectorSection>
                 ) : null}
 
-                {workKind === 'release' && !current.source ? (
-                  <CreatorPlacementsPanel
-                    key={current.id}
-                    profileId={profileId}
-                    releaseId={current.id}
-                    disabled={!open}
-                    closedTabIndex={closedTabIndex}
-                  />
-                ) : null}
-
                 <WorkInspectorDocumentsAndActivity
                   asset={current}
-                  documentsVisible={open && workKind === 'release'}
+                  documentsVisible={false}
                   activityVisible={!isMerch && hasPostReleaseActivity}
                   open={open}
                   profileId={profileId}
@@ -2787,27 +2807,7 @@ function AssetDrawer({
             ) : isMerch || isTake ? (
               <InspectorEmpty message={`No files for this ${noFilesFor}.`} />
             ) : (
-              <LibraryFilesPanel
-                asset={current}
-                downloads={inspectorBundle.downloads}
-                disabled={!open}
-                disabledTabIndex={closedTabIndex}
-                audioPreviewAction={
-                  hasVerifiedLibraryAudioPreview(current) ? (
-                    <PreviewActionButton
-                      asset={current}
-                      isPreviewPlaying={isPreviewPlaying}
-                      onTogglePreview={onTogglePreview}
-                      compact
-                      disabledTabIndex={closedTabIndex}
-                    />
-                  ) : null
-                }
-                onAudioUploaded={onAudioUploaded}
-                onArtworkUploaded={onArtworkUploaded}
-                attachRequested={attachRequested}
-                onAttachRequestHandled={clearAttachRequest}
-              />
+              filePanel
             )}
           </div>
         </TableContextMenu>
@@ -3442,7 +3442,7 @@ export function LibrarySurface({
   );
 
   const openShareAction = useCallback(
-    (objectId: string, action: 'files' | 'reset') => {
+    (objectId: string, action: ReleaseFileAction | 'files' | 'reset') => {
       openAsset(objectId);
       setSelection({ objectId, tab: 'overview', action });
     },
@@ -3456,6 +3456,7 @@ export function LibrarySurface({
           profileId,
           isPreviewPlaying: playingPreviewId === asset.id,
           isApprovalSaving: approvalSavingIds.has(asset.id),
+          onReleaseFileAction: action => openShareAction(asset.id, action),
           onShareFiles: artistHandle
             ? () => openShareAction(asset.id, 'files')
             : undefined,

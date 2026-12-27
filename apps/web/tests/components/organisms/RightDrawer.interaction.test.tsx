@@ -41,7 +41,7 @@ describe('RightDrawer', () => {
     async isMobile => {
       mockUseBreakpointDown.mockReturnValue(isMobile);
       render(
-        <RightDrawer isOpen width={360} ariaLabel='Accessible details'>
+        <RightDrawer isOpen ariaLabel='Accessible details'>
           <button type='button'>Edit details</button>
         </RightDrawer>
       );
@@ -62,7 +62,7 @@ describe('RightDrawer', () => {
 
   it('updates aria-hidden when toggling open and closed', () => {
     const { rerender } = render(
-      <RightDrawer isOpen={false} width={360} ariaLabel='Details drawer'>
+      <RightDrawer isOpen={false} ariaLabel='Details drawer'>
         <button type='button'>Focusable child</button>
       </RightDrawer>
     );
@@ -72,7 +72,7 @@ describe('RightDrawer', () => {
     expect(aside).toHaveClass('max-lg:hidden');
 
     rerender(
-      <RightDrawer isOpen={true} width={360} ariaLabel='Details drawer'>
+      <RightDrawer isOpen={true} ariaLabel='Details drawer'>
         <button type='button'>Focusable child</button>
       </RightDrawer>
     );
@@ -94,7 +94,7 @@ describe('RightDrawer', () => {
 
   it('keeps the inspector content width stable through interrupted closes', () => {
     const { rerender } = render(
-      <RightDrawer isOpen width={360} ariaLabel='Stable inspector'>
+      <RightDrawer isOpen ariaLabel='Stable inspector'>
         <button type='button'>Long inspector action</button>
       </RightDrawer>
     );
@@ -105,13 +105,13 @@ describe('RightDrawer', () => {
     expect(inner.style.width).toBe('358px');
     action.focus();
     rerender(
-      <RightDrawer isOpen={false} width={360} ariaLabel='Stable inspector'>
+      <RightDrawer isOpen={false} ariaLabel='Stable inspector'>
         <button type='button'>Long inspector action</button>
       </RightDrawer>
     );
     expect(inner.style.width).toBe('358px');
     rerender(
-      <RightDrawer isOpen width={360} ariaLabel='Stable inspector'>
+      <RightDrawer isOpen ariaLabel='Stable inspector'>
         <button type='button'>Long inspector action</button>
       </RightDrawer>
     );
@@ -127,7 +127,7 @@ describe('RightDrawer', () => {
         <button type='button' data-rail-toggle='right'>
           Toggle inspector
         </button>
-        <RightDrawer isOpen={isOpen} width={360} ariaLabel='Focus inspector'>
+        <RightDrawer isOpen={isOpen} ariaLabel='Focus inspector'>
           <button type='button'>Inside inspector</button>
         </RightDrawer>
       </>
@@ -146,11 +146,7 @@ describe('RightDrawer', () => {
         <button type='button' data-rail-toggle='right'>
           Open mobile preview
         </button>
-        <RightDrawer
-          isOpen={isOpen}
-          width={360}
-          ariaLabel='Responsive inspector'
-        >
+        <RightDrawer isOpen={isOpen} ariaLabel='Responsive inspector'>
           <button type='button'>Inside responsive inspector</button>
         </RightDrawer>
       </>
@@ -176,7 +172,6 @@ describe('RightDrawer', () => {
         <button type='button'>Outside</button>
         <RightDrawer
           isOpen={true}
-          width={360}
           ariaLabel='Keyboard drawer'
           onKeyDown={onKeyDown}
         >
@@ -210,7 +205,6 @@ describe('RightDrawer', () => {
     render(
       <RightDrawer
         isOpen
-        width={360}
         ariaLabel='Mobile keyboard drawer'
         onKeyDown={onKeyDown}
       >
@@ -238,18 +232,12 @@ describe('RightDrawer', () => {
       <>
         <RightDrawer
           isOpen={false}
-          width={360}
           ariaLabel='Other rail'
           onKeyDown={onKeyDownOther}
         >
           <button type='button'>First rail</button>
         </RightDrawer>
-        <RightDrawer
-          isOpen
-          width={360}
-          ariaLabel='Active rail'
-          onKeyDown={onKeyDownActive}
-        >
+        <RightDrawer isOpen ariaLabel='Active rail' onKeyDown={onKeyDownActive}>
           <button type='button'>Second rail</button>
         </RightDrawer>
       </>
@@ -277,7 +265,6 @@ describe('RightDrawer', () => {
         </div>
         <RightDrawer
           isOpen={true}
-          width={360}
           ariaLabel='Modal-aware drawer'
           onKeyDown={onKeyDown}
         >
@@ -296,7 +283,6 @@ describe('RightDrawer', () => {
     render(
       <RightDrawer
         isOpen={true}
-        width={360}
         ariaLabel='Popup-aware drawer'
         onKeyDown={onKeyDown}
       >
@@ -324,7 +310,6 @@ describe('RightDrawer', () => {
     render(
       <RightDrawer
         isOpen={true}
-        width={360}
         ariaLabel='Context drawer'
         contextMenuItems={[
           { id: 'open', type: 'action', label: 'Open', onClick: vi.fn() },
@@ -345,7 +330,7 @@ describe('RightDrawer', () => {
     mockUseBreakpointDown.mockReturnValue(true);
 
     const { rerender } = render(
-      <RightDrawer isOpen={false} width={360} ariaLabel='Responsive drawer'>
+      <RightDrawer isOpen={false} ariaLabel='Responsive drawer'>
         <p>Drawer content</p>
       </RightDrawer>
     );
@@ -363,7 +348,7 @@ describe('RightDrawer', () => {
     );
 
     rerender(
-      <RightDrawer isOpen={true} width={360} ariaLabel='Responsive drawer'>
+      <RightDrawer isOpen={true} ariaLabel='Responsive drawer'>
         <p>Drawer content</p>
       </RightDrawer>
     );
@@ -372,7 +357,7 @@ describe('RightDrawer', () => {
 
     mockUseBreakpointDown.mockReturnValue(false);
     rerender(
-      <RightDrawer isOpen={true} width={420} ariaLabel='Responsive drawer'>
+      <RightDrawer isOpen={true} ariaLabel='Responsive drawer'>
         <p>Drawer content</p>
       </RightDrawer>
     );
@@ -385,13 +370,13 @@ describe('RightDrawer', () => {
     );
     expect(desktopAside).not.toHaveClass('lg:border');
     expect(desktopAside).not.toHaveClass('lg:rounded-(--app-shell-radius)');
-    expect(desktopAside).toHaveStyle({ width: '420px' });
+    expect(desktopAside).toHaveStyle({ width: '360px' });
     expect(mockUseBreakpointDown).toHaveBeenCalledWith('lg');
   });
 
   it('sets tab focusability only while open', () => {
     const { rerender } = render(
-      <RightDrawer isOpen={false} width={320} ariaLabel='Focusable drawer'>
+      <RightDrawer isOpen={false} ariaLabel='Focusable drawer'>
         <p>Drawer content</p>
       </RightDrawer>
     );
@@ -400,7 +385,7 @@ describe('RightDrawer', () => {
     expect(drawer).not.toHaveAttribute('tabindex');
 
     rerender(
-      <RightDrawer isOpen={true} width={320} ariaLabel='Focusable drawer'>
+      <RightDrawer isOpen={true} ariaLabel='Focusable drawer'>
         <p>Drawer content</p>
       </RightDrawer>
     );
@@ -412,7 +397,7 @@ describe('RightDrawer', () => {
     vi.useFakeTimers();
     try {
       const { rerender } = render(
-        <RightDrawer isOpen={true} width={360} ariaLabel='Staged drawer'>
+        <RightDrawer isOpen={true} ariaLabel='Staged drawer'>
           <p>Drawer content</p>
         </RightDrawer>
       );
@@ -421,7 +406,7 @@ describe('RightDrawer', () => {
       expect(aside).toHaveAttribute('data-rail-phase', 'open');
 
       rerender(
-        <RightDrawer isOpen={false} width={360} ariaLabel='Staged drawer'>
+        <RightDrawer isOpen={false} ariaLabel='Staged drawer'>
           <p>Drawer content</p>
         </RightDrawer>
       );
@@ -442,17 +427,17 @@ describe('RightDrawer', () => {
       // Reopening mid-cycle reverses cleanly toward the latest state.
       vi.advanceTimersByTime(0);
       rerender(
-        <RightDrawer isOpen={true} width={360} ariaLabel='Staged drawer'>
+        <RightDrawer isOpen={true} ariaLabel='Staged drawer'>
           <p>Drawer content</p>
         </RightDrawer>
       );
       rerender(
-        <RightDrawer isOpen={false} width={360} ariaLabel='Staged drawer'>
+        <RightDrawer isOpen={false} ariaLabel='Staged drawer'>
           <p>Drawer content</p>
         </RightDrawer>
       );
       rerender(
-        <RightDrawer isOpen={true} width={360} ariaLabel='Staged drawer'>
+        <RightDrawer isOpen={true} ariaLabel='Staged drawer'>
           <p>Drawer content</p>
         </RightDrawer>
       );
@@ -470,7 +455,7 @@ describe('RightDrawer', () => {
 
   it('keeps rendering children content while closed for transition safety', () => {
     render(
-      <RightDrawer isOpen={false} width={360} ariaLabel='Transition drawer'>
+      <RightDrawer isOpen={false} ariaLabel='Transition drawer'>
         <p>Always mounted content</p>
       </RightDrawer>
     );
@@ -484,7 +469,7 @@ describe('RightDrawer', () => {
 
   it('keeps the inner content container unclipped for nested menus and popovers', () => {
     const { container } = render(
-      <RightDrawer isOpen={true} width={360} ariaLabel='Popover drawer'>
+      <RightDrawer isOpen={true} ariaLabel='Popover drawer'>
         <p>Drawer content</p>
       </RightDrawer>
     );
@@ -496,7 +481,7 @@ describe('RightDrawer', () => {
 
   it('supports rapid open and close cycles without stale width state', () => {
     const { rerender } = render(
-      <RightDrawer isOpen={false} width={300} ariaLabel='Rapid drawer'>
+      <RightDrawer isOpen={false} ariaLabel='Rapid drawer'>
         <p>Drawer content</p>
       </RightDrawer>
     );
@@ -504,22 +489,22 @@ describe('RightDrawer', () => {
     const drawer = screen.getByLabelText('Rapid drawer');
 
     rerender(
-      <RightDrawer isOpen={true} width={420} ariaLabel='Rapid drawer'>
+      <RightDrawer isOpen={true} ariaLabel='Rapid drawer'>
         <p>Drawer content</p>
       </RightDrawer>
     );
     rerender(
-      <RightDrawer isOpen={false} width={420} ariaLabel='Rapid drawer'>
+      <RightDrawer isOpen={false} ariaLabel='Rapid drawer'>
         <p>Drawer content</p>
       </RightDrawer>
     );
     rerender(
-      <RightDrawer isOpen={true} width={280} ariaLabel='Rapid drawer'>
+      <RightDrawer isOpen={true} ariaLabel='Rapid drawer'>
         <p>Drawer content</p>
       </RightDrawer>
     );
 
-    expect(drawer).toHaveStyle({ width: '280px' });
+    expect(drawer).toHaveStyle({ width: '360px' });
     expect(drawer).toHaveAttribute('aria-hidden', 'false');
   });
 
@@ -531,11 +516,7 @@ describe('RightDrawer', () => {
           Other rail toggle
         </button>
         <button type='button'>Actual mobile opener</button>
-        <RightDrawer
-          isOpen={isOpen}
-          width={360}
-          ariaLabel='Mobile priority drawer'
-        >
+        <RightDrawer isOpen={isOpen} ariaLabel='Mobile priority drawer'>
           <button type='button' data-drawer-initial-focus>
             Mobile action
           </button>
@@ -564,7 +545,7 @@ describe('RightDrawer', () => {
     const { rerender } = render(
       <>
         <button type='button'>Open details</button>
-        <RightDrawer isOpen={false} width={360} ariaLabel='Mobile drawer'>
+        <RightDrawer isOpen={false} ariaLabel='Mobile drawer'>
           <button type='button' data-drawer-initial-focus>
             Close details
           </button>
@@ -579,7 +560,7 @@ describe('RightDrawer', () => {
     rerender(
       <>
         <button type='button'>Open details</button>
-        <RightDrawer isOpen width={360} ariaLabel='Mobile drawer'>
+        <RightDrawer isOpen ariaLabel='Mobile drawer'>
           <button type='button' data-drawer-initial-focus>
             Close details
           </button>
@@ -601,7 +582,7 @@ describe('RightDrawer', () => {
     rerender(
       <>
         <button type='button'>Open details</button>
-        <RightDrawer isOpen={false} width={360} ariaLabel='Mobile drawer'>
+        <RightDrawer isOpen={false} ariaLabel='Mobile drawer'>
           <button type='button'>Close details</button>
         </RightDrawer>
       </>
@@ -619,7 +600,7 @@ describe('RightDrawer', () => {
           Open details
         </button>
         <button type='button'>Page fallback</button>
-        <RightDrawer isOpen={false} width={360} ariaLabel='Unmounting drawer'>
+        <RightDrawer isOpen={false} ariaLabel='Unmounting drawer'>
           <button type='button' data-drawer-initial-focus>
             Drawer action
           </button>
@@ -636,7 +617,7 @@ describe('RightDrawer', () => {
           Open details
         </button>
         <button type='button'>Page fallback</button>
-        <RightDrawer isOpen width={360} ariaLabel='Unmounting drawer'>
+        <RightDrawer isOpen ariaLabel='Unmounting drawer'>
           <button type='button' data-drawer-initial-focus>
             Drawer action
           </button>
@@ -674,7 +655,7 @@ describe('RightDrawer', () => {
         <button type='button' data-modal-backdrop>
           Navigate elsewhere
         </button>
-        <RightDrawer isOpen={false} width={360} ariaLabel='Navigation drawer'>
+        <RightDrawer isOpen={false} ariaLabel='Navigation drawer'>
           <button type='button' data-drawer-initial-focus>
             Drawer action
           </button>
@@ -694,7 +675,7 @@ describe('RightDrawer', () => {
         <button type='button' data-modal-backdrop>
           Navigate elsewhere
         </button>
-        <RightDrawer isOpen width={360} ariaLabel='Navigation drawer'>
+        <RightDrawer isOpen ariaLabel='Navigation drawer'>
           <button type='button' data-drawer-initial-focus>
             Drawer action
           </button>
@@ -716,7 +697,7 @@ describe('RightDrawer', () => {
         <button type='button' data-modal-backdrop>
           Navigate elsewhere
         </button>
-        <RightDrawer isOpen={false} width={360} ariaLabel='Navigation drawer'>
+        <RightDrawer isOpen={false} ariaLabel='Navigation drawer'>
           <button type='button'>Drawer action</button>
         </RightDrawer>
       </>
@@ -731,7 +712,7 @@ describe('RightDrawer', () => {
     const { rerender } = render(
       <React.StrictMode>
         <button type='button'>Open details</button>
-        <RightDrawer isOpen={false} width={360} ariaLabel='Strict drawer'>
+        <RightDrawer isOpen={false} ariaLabel='Strict drawer'>
           <button type='button' data-drawer-initial-focus>
             Drawer action
           </button>
@@ -746,7 +727,7 @@ describe('RightDrawer', () => {
     rerender(
       <React.StrictMode>
         <button type='button'>Open details</button>
-        <RightDrawer isOpen width={360} ariaLabel='Strict drawer'>
+        <RightDrawer isOpen ariaLabel='Strict drawer'>
           <button type='button' data-drawer-initial-focus>
             Drawer action
           </button>
@@ -763,7 +744,7 @@ describe('RightDrawer', () => {
     rerender(
       <React.StrictMode>
         <button type='button'>Open details</button>
-        <RightDrawer isOpen={false} width={360} ariaLabel='Strict drawer'>
+        <RightDrawer isOpen={false} ariaLabel='Strict drawer'>
           <button type='button'>Drawer action</button>
         </RightDrawer>
       </React.StrictMode>
@@ -779,7 +760,7 @@ describe('RightDrawer', () => {
     const { rerender } = render(
       <>
         <button type='button'>Background action</button>
-        <RightDrawer isOpen width={360} ariaLabel='Focus trap drawer'>
+        <RightDrawer isOpen ariaLabel='Focus trap drawer'>
           <button type='button'>First action</button>
           <button type='button'>Last action</button>
         </RightDrawer>
@@ -805,7 +786,7 @@ describe('RightDrawer', () => {
     rerender(
       <>
         <button type='button'>Background action</button>
-        <RightDrawer isOpen={false} width={360} ariaLabel='Focus trap drawer'>
+        <RightDrawer isOpen={false} ariaLabel='Focus trap drawer'>
           <button type='button'>First action</button>
         </RightDrawer>
       </>
@@ -820,10 +801,10 @@ describe('RightDrawer', () => {
 
     render(
       <>
-        <RightDrawer isOpen width={320} ariaLabel='First rail'>
+        <RightDrawer isOpen ariaLabel='First rail'>
           <button type='button'>First rail action</button>
         </RightDrawer>
-        <RightDrawer isOpen width={320} ariaLabel='Second rail'>
+        <RightDrawer isOpen ariaLabel='Second rail'>
           <button type='button'>Second rail action</button>
         </RightDrawer>
       </>

@@ -857,7 +857,6 @@ export const ReleaseProviderMatrix = memo(function ReleaseProviderMatrix({
           fallback={
             <DrawerLoadingSkeleton
               ariaLabel='Loading track details'
-              width={RELEASE_DETAIL_PANEL_WIDTH}
               showTabs={false}
               contentRows={5}
             />
@@ -870,7 +869,6 @@ export const ReleaseProviderMatrix = memo(function ReleaseProviderMatrix({
               getSmartLinkLockReason(editingTrack.releaseId) === 'scheduled'
             }
             isOpen={isTrackSidebarOpen}
-            width={RELEASE_DETAIL_PANEL_WIDTH}
             onClose={closeTrackDrawer}
             onBackToRelease={handleBackToReleaseFromTrack}
           />
@@ -889,7 +887,6 @@ export const ReleaseProviderMatrix = memo(function ReleaseProviderMatrix({
             fallback={
               <DrawerLoadingSkeleton
                 ariaLabel='Loading add release form'
-                width={RELEASE_DETAIL_PANEL_WIDTH}
                 showTabs={false}
                 contentRows={6}
               />
@@ -916,7 +913,6 @@ export const ReleaseProviderMatrix = memo(function ReleaseProviderMatrix({
         fallback={
           <DrawerLoadingSkeleton
             ariaLabel='Loading release details'
-            width={RELEASE_DETAIL_PANEL_WIDTH}
             showTabs
             contentRows={6}
           />
@@ -926,7 +922,6 @@ export const ReleaseProviderMatrix = memo(function ReleaseProviderMatrix({
           release={editingRelease}
           mode='admin'
           isOpen={isReleaseSidebarOpen}
-          width={RELEASE_DETAIL_PANEL_WIDTH}
           providerConfig={providerConfig}
           artistName={artistName}
           onArtistClick={name => setSearchQuery(name)}

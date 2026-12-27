@@ -33,7 +33,7 @@ describe('RightDrawer presentation', () => {
 
   it('pushes by default and lets only a transient preview request the overlay', () => {
     const { rerender } = render(
-      <RightDrawer isOpen width={360} ariaLabel='Push details'>
+      <RightDrawer isOpen ariaLabel='Push details'>
         <div>Body</div>
       </RightDrawer>
     );
@@ -42,12 +42,7 @@ describe('RightDrawer presentation', () => {
     // Capped against the main plane like the slot, minus the shell gap.
     expect(drawer.style.maxWidth).toBe('calc(50cqw - var(--app-shell-gap))');
     rerender(
-      <RightDrawer
-        isOpen
-        width={360}
-        ariaLabel='Push details'
-        presentation='overlay'
-      >
+      <RightDrawer isOpen ariaLabel='Push details' presentation='overlay'>
         <div>Body</div>
       </RightDrawer>
     );
