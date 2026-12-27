@@ -228,6 +228,25 @@ jobs:
           cp -r apps/web/.next/static apps/web/.next/standalone/apps/web/.next/static
           cp -r apps/web/public apps/web/.next/standalone/apps/web/public
 
+      # Checkout holds a lock that must live in Redis and refuses to run without
+      # one. This copy is empty, loopback-only and gone with the runner.
+      # Redis 8.12.2 (alpine).
+      - name: Start throwaway Redis for the checkout lock
+        run: |
+          set -euo pipefail
+          docker run --rm --detach --name golden-path-redis \
+            --publish 127.0.0.1:6379:6379 \
+            'redis@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2' \
+            redis-server --save '' --appendonly no
+          for ((i = 1; i <= 30; i++)); do
+            if [ "$(docker exec golden-path-redis redis-cli ping 2>/dev/null)" = PONG ]; then
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::Redis did not answer within 30s, so checkout could not take its lock."
+          exit 1
+
       - name: Run Golden Path (Chromium, Better Auth)
         id: canonical_journey
         run: |
@@ -273,8 +292,10 @@ jobs:
           export SPOTIFY_CLIENT_ID="${{ secrets.SPOTIFY_CLIENT_ID }}"
           export SPOTIFY_CLIENT_SECRET="${{ secrets.SPOTIFY_CLIENT_SECRET }}"
           export MUSICFETCH_API_TOKEN="${{ secrets.MUSICFETCH_API_TOKEN }}"
-          # In-memory rate limiter and cache (NODE_ENV=test / E2E_TEST_MODE / CI /
-          # VERCEL_ENV=development). Do not export UPSTASH_REDIS_REST_*.
+          # Both servers share the throwaway Redis started above for the checkout
+          # lock, rate limits and cache. lib/redis-store.ts accepts REDIS_URL only
+          # for loopback. Do not export UPSTASH_REDIS_REST_*.
+          export REDIS_URL=redis://127.0.0.1:6379
           # The loopback-IP shared-bucket OTP race is handled app-side instead —
           # deterministic +e2e test emails are exempt from the OTP send limit.
 

@@ -100,9 +100,10 @@ vi.mock('@/lib/chat/open-chat-with-prompt', () => ({
   consumePendingChatPrompt: () => null,
   consumePendingChatDraft: () => null,
 }));
-vi.mock('@/components/jovie/components/ChatUsageAlert', () => ({
-  ChatUsageAlert: () => null,
-}));
+vi.mock(
+  '@/components/jovie/components/ChatUsageAlert',
+  () => import('@/tests/fixtures/chat-usage-slot')
+);
 vi.mock('@/components/jovie/components/EntityResolutionProvider', () => ({
   EntityResolutionProvider: ({ children }: { children: React.ReactNode }) =>
     children,

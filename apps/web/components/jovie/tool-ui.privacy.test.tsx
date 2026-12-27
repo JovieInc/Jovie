@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import {
   type PersistedToolEvent,
@@ -44,6 +44,7 @@ it('keeps model notes out of every live and saved tool surface, including toolti
   const { container, rerender } = render(
     <ToolPartsRenderer variant='chat' parts={saved} />
   );
+  fireEvent.click(screen.getByRole('button', { expanded: false }));
   expect(container.textContent).toContain('Source inspected');
   expect(container.innerHTML).not.toMatch(internal);
   for (const state of [

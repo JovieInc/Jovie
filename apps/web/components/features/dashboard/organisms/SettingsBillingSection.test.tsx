@@ -121,6 +121,13 @@ describe('SettingsBillingSection certificate', () => {
     expect(screen.getByText('Active')).toBeVisible();
   });
 
+  it('keeps the active plan when a paid customer has an old trial date', () => {
+    state.data = { ...pro, trialEndsAt: '2025-06-01T00:00:00Z' };
+    render(<SettingsBillingSection />);
+    expect(screen.getByText('Active')).toBeVisible();
+    expect(screen.queryByText(/Your trial ended/)).toBeNull();
+  });
+
   it('opens the Stripe portal for a paying customer', async () => {
     const user = userEvent.setup();
     state.data = pro;

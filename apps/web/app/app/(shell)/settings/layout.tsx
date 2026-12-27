@@ -1,4 +1,5 @@
 import { PageShell } from '@/components/canonical';
+import styles from './layout.module.css';
 
 export default function SettingsLayout({
   children,
@@ -15,7 +16,7 @@ export default function SettingsLayout({
       data-testid='settings-shell-content'
     >
       <div
-        className='mx-auto min-w-0 w-full max-w-(--app-shell-content-max-settings) space-y-6'
+        className={`mx-auto min-w-0 w-full max-w-(--app-shell-content-max-settings) space-y-6 ${styles.column}`}
         data-settings-layout-column='true'
       >
         {children}
