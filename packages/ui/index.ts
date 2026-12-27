@@ -186,6 +186,7 @@ export {
   DialogPortal,
   DialogTitle,
   DialogTrigger,
+  ViewportDialog,
 } from './atoms/dialog';
 // Dropdown Menu
 export {

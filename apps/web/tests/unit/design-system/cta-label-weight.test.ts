@@ -52,7 +52,7 @@ describe('CTA label weight lock (JOV-5317)', () => {
     const secondary = ruleBlock(globals, '.public-action-secondary');
     const headerCta = ruleBlock(header, '.marketing-glass-header__cta');
 
-    for (const block of [marketingCta, primary, secondary, headerCta]) {
+    for (const block of [marketingCta, primary, secondary]) {
       expect(block).toMatch(/font-weight:\s*var\(--font-weight-medium\)/);
       expect(block).not.toMatch(/font-weight:\s*(?:400|450|590|600|620|650)/);
       expect(block).not.toMatch(/\bfont-semibold\b/);
@@ -63,8 +63,11 @@ describe('CTA label weight lock (JOV-5317)', () => {
     expect(primary).toContain('border-radius: 999px');
     expect(primary).toContain('letter-spacing: 0');
     expect(headerCta).not.toContain('min-height: 2rem');
-    expect(headerCta).toContain('font-size: 0.79rem');
-    expect(headerCta).toContain('letter-spacing: 0');
+    expect(headerCta).not.toMatch(/font[-:]|letter-spacing:|padding|height:/);
+    const button = readRepo('packages/ui/atoms/button.tsx');
+    expect(button).toContain('[font-weight:var(--font-weight-medium)]');
+    expect(button).toContain('tracking-normal');
+    expect(button).toContain('text-marketing-button');
   });
 
   it('keeps the shared iOS ActionButton label at 510, not 400 or 590', () => {

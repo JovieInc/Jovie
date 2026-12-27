@@ -1,4 +1,4 @@
-import { render, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ReturningAdmissionCheck } from './ReturningAdmissionCheck';
@@ -38,13 +38,16 @@ describe('ReturningAdmissionCheck', () => {
     expect(claims).toHaveLength(1);
   });
 
-  it('draws nothing and leaves the receipt open when still held', async () => {
+  it('offers another check without sending a held artist back to setup', async () => {
     const fetchMock = claimAnswers({ claimed: 0 });
 
     const { container } = render(<ReturningAdmissionCheck />);
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    expect(container).toBeEmptyDOMElement();
+    const button = screen.getByRole('button', { name: 'Check Again' });
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     expect(replace).not.toHaveBeenCalled();
     await expectNoA11yViolations(container);
   });

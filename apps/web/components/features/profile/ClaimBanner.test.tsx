@@ -62,6 +62,30 @@ describe('ClaimBanner certificate', () => {
     expect(copy).not.toHaveTextContent(/email/i);
   });
 
+  it('reveals the reserved message without moving the original text into it', () => {
+    const { rerender } = render(
+      <ClaimBanner
+        profileHandle='artist'
+        variant='organic'
+        reserveVariant='claim_intent'
+      />
+    );
+    const reserved = screen.getByTestId('claim-banner-reserved-copy');
+    const original = screen.getByTestId('claim-banner-copy');
+    expect(reserved).toHaveAttribute('aria-hidden', 'true');
+    rerender(
+      <ClaimBanner
+        profileHandle='artist'
+        variant='claim_intent'
+        reserveVariant='organic'
+      />
+    );
+    expect(screen.getByTestId('claim-banner-copy')).toBe(reserved);
+    expect(reserved).not.toHaveAttribute('aria-hidden');
+    expect(screen.getByTestId('claim-banner-reserved-copy')).toBe(original);
+    expect(original).toHaveAttribute('aria-hidden', 'true');
+  });
+
   it('aligns the banner copy to the reading start so RTL text does not flush left', () => {
     render(
       <div dir='rtl'>

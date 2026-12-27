@@ -22,7 +22,7 @@ describe('AudienceReturningCell', () => {
   it.each([
     [3, 'Returning', 'lucide-arrow-left-right'],
     [1, 'First visit', 'lucide-star'],
-    [0, 'New', 'lucide-sparkles'],
+    [2, 'Returning', 'lucide-arrow-left-right'],
   ] as const)('shows %i visits as %s', async (visits, label, glyph) => {
     const user = userEvent.setup();
     const { container } = renderCell({ visits });
@@ -31,6 +31,11 @@ describe('AudienceReturningCell', () => {
     await user.hover(container.querySelector('svg') as Element);
     expect((await screen.findAllByText(label)).length).toBeGreaterThan(0);
     await expectNoA11yViolations(container);
+  });
+
+  it('does not infer a first or returning visit from an unmeasured count', () => {
+    const { container } = renderCell({ visits: 0 });
+    expect(container.querySelector('svg')).toBeNull();
   });
 
   it('keeps a large count and custom class in a right-to-left row', async () => {

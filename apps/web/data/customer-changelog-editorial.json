@@ -5,7 +5,7 @@
       "headline": "Your plan carries over to signup",
       "media": {
         "kind": "image",
-        "src": "/images/changelog/pricing-signup-plan.webp",
+        "src": "/images/changelog/pricing-signup-plan-v2.webp",
         "alt": "Free and Jovie Pro plans with separate signup buttons"
       }
     },
@@ -21,7 +21,7 @@
       "headline": "Review the Pro offer after email signup",
       "media": {
         "kind": "image",
-        "src": "/images/changelog/signup-checkout-fallback.webp",
+        "src": "/images/changelog/signup-checkout-fallback-v2.webp",
         "alt": "Jovie Pro checkout with the price above the start button"
       }
     },

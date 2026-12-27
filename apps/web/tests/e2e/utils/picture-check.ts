@@ -38,8 +38,13 @@ export interface Defect {
 
 export interface Capture {
   readonly defects: readonly Defect[];
-  /** Two shots of the same page; where they differ, the page moves by itself. */
+  /**
+   * Two shots of the same build, main's from two separate visits. Where they
+   * differ, the page moves by itself.
+   */
   readonly shots: readonly [Buffer, Buffer];
+  /** What sits in the middle of each tile, for the log. */
+  readonly parts?: readonly string[];
 }
 
 export type Verdict =
@@ -119,6 +124,44 @@ export async function changedShare(
   return judged.length === 0
     ? 0
     : judged.filter(Boolean).length / judged.length;
+}
+
+/**
+ * Where the first screen differs, one character per tile: `#` looks different,
+ * `~` moves by itself on main, `.` is the same. Printed so an author can see
+ * what changed without opening the pictures.
+ */
+export async function differenceMap(
+  before: Capture['shots'],
+  after: Capture['shots']
+): Promise<string> {
+  const [first, second, next] = await Promise.all([
+    raster(before[0]),
+    raster(before[1]),
+    raster(after[0]),
+  ]);
+  const restless = changedTiles(first, second);
+  const marks = changedTiles(first, next).map((changed, tile) =>
+    restless[tile] ? '~' : changed ? '#' : '.'
+  );
+  const columns = Math.ceil(first.width / TILE);
+  const lines: string[] = [];
+  for (let at = 0; at < marks.length; at += columns)
+    lines.push(marks.slice(at, at + columns).join(''));
+  return lines.join('\n');
+}
+
+/** The parts of the page the map marks as different, most tiles first. */
+export function differentParts(map: string, parts: readonly string[] = []) {
+  const counts = new Map<string, number>();
+  [...map.replaceAll('\n', '')].forEach((mark, tile) => {
+    const part = parts[tile];
+    if (mark === '#' && part) counts.set(part, (counts.get(part) ?? 0) + 1);
+  });
+  return [...counts]
+    .sort((left, right) => right[1] - left[1])
+    .slice(0, 6)
+    .map(([part]) => part);
 }
 
 /** True when one flat colour covers the whole screen. */

@@ -37,6 +37,18 @@ const SOCIAL_PRESETS: UTMPreset[] = [
     },
   },
   {
+    id: 'instagram-reel',
+    label: 'Instagram Reel',
+    description: 'Link shared with an Instagram Reel',
+    icon: 'Instagram',
+    params: {
+      utm_source: 'instagram',
+      utm_medium: 'social',
+      utm_campaign: '{{release_slug}}',
+      utm_content: 'reel',
+    },
+  },
+  {
     id: 'instagram-post',
     label: 'Instagram Post',
     description: 'Feed post caption',

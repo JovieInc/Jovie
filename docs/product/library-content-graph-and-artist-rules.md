@@ -131,7 +131,7 @@ decisionWriteback: model-experiment promotion receipt plus `optimization_experim
 rollback: revert to the control variant; do not auto-promote identity, legal, privacy, external publication, or material spend
 promotion: bounded-reversible
 
-Onboarding exposure (JOV-5694): `surface_library_opportunities` is a first-session readout of the same Library primitives (`repair_queue[]`, `collisions[]`, placement opportunities, observed rightsholders, attested downloads, disconnected stats). It reuses this contract instead of a parallel experiment. Exposure is the welcome-chat artifact behind `ONBOARDING_WOW_TASK_QUEUE`. Outcome, attribution, and decision writeback remain on the selected Library content card. The step never sends, never invents streams/revenue/license stats, and always renders Stats as `Not connected` until a wired dashboard supplies them. Rollback: disable `ONBOARDING_WOW_TASK_QUEUE`.
+Onboarding exposure (JOV-5694): `surface_library_opportunities` is a first-session readout of the same Library primitives (`repair_queue[]`, `collisions[]`, placement opportunities, observed rightsholders, attested downloads, disconnected stats). It reuses this contract instead of a parallel experiment. Exposure is the welcome-chat artifact behind `ONBOARDING_WOW_TASK_QUEUE`. Outcome, attribution, and decision writeback remain on the selected Library content card. The step never sends, never invents streams/revenue/license stats, and says nothing about a primitive that has nothing to show: no zero counts, no `Not connected`, and no card at all when every primitive is empty. Rollback: disable `ONBOARDING_WOW_TASK_QUEUE`.
 
 Watch time per impression remains the default YouTube quality signal. CTR
 alone cannot automatically declare a winner. Artist hard constraints,
@@ -245,7 +245,7 @@ Decision: **compose**, with no vendor purchase or new open-web crawler in this s
 3. **Remember — Cloudflare AI Search + Browser Run `/crawl`:** one robots-respecting per-artist index over Jovie's approved crawl. It answers questions about our crawl; it is not the open-web discovery engine. The Cloudflare-AI-Search bot identity remains visible. No TikTok scraping in the US.
 4. **Societies — Songview + MLC public APIs:** artist-typed queries become `observed` composition evidence only.
 
-The onboarding output is the same Library object used after onboarding: repair queue, collisions, placement opportunities, observed rightsholder strip, downloads-ready state for attested owned tracks, and disconnected stats. Research writes evidence and drafts; it never sends outreach, claims legal title, activates a download, or invents performance.
+The onboarding output is the same Library object used after onboarding: repair queue, collisions, placement opportunities, observed rightsholder strip, and downloads-ready state for attested owned tracks. The first chat shows only what was found. Research writes evidence and drafts; it never sends outreach, claims legal title, activates a download, or invents performance.
 
 ## Artist-rule enforcement boundary
 

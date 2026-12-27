@@ -209,7 +209,6 @@
   "apps/web/components/features/library/LibraryFilesPanel.tsx": 587,
   "apps/web/components/features/library/library-catalog-columns.tsx": 556,
   "apps/web/components/features/onboarding/OnboardingChat.tsx": 1495,
-  "apps/web/components/features/onboarding/OnboardingProfileRail.tsx": 529,
   "apps/web/components/features/onboarding/OnboardingShell.test.tsx": 581,
   "apps/web/components/features/onboarding/OnboardingToolArtifacts.tsx": 1062,
   "apps/web/components/features/opportunity-inbox/FounderReviewRecorder.tsx": 700,

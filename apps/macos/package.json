@@ -18,7 +18,7 @@
     "typecheck": "node ../../scripts/typecheck-compiler.mjs --noEmit"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.12",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "vitest": "5.1.0"

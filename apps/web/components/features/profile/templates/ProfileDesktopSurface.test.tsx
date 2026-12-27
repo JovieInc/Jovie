@@ -94,12 +94,10 @@ vi.mock('@/features/profile/ProfileUnifiedDrawer', () => ({
     open,
     presentation,
     creditSegments,
-    onOpenReleaseCredits,
   }: {
     readonly open: boolean;
     readonly presentation?: string;
     readonly creditSegments?: readonly { readonly type: string }[];
-    readonly onOpenReleaseCredits?: () => void;
   }) => (
     <div
       data-testid='mock-desktop-drawer'
@@ -108,7 +106,6 @@ vi.mock('@/features/profile/ProfileUnifiedDrawer', () => ({
       data-credit-segments={(creditSegments ?? [])
         .map(segment => segment.type)
         .join('|')}
-      data-release-credits={onOpenReleaseCredits ? 'true' : 'false'}
     />
   ),
 }));
@@ -1096,7 +1093,6 @@ describe('ProfileDesktopSurface', () => {
         onOpenMenu={vi.fn()}
         onPlayClick={vi.fn()}
         profileHref='/timwhite'
-        onOpenReleaseCredits={vi.fn()}
         creditSegments={[
           { type: 'text', text: 'Credited on "' },
           {
@@ -1112,10 +1108,6 @@ describe('ProfileDesktopSurface', () => {
     expect(screen.getByTestId('mock-desktop-drawer')).toHaveAttribute(
       'data-credit-segments',
       'text|release|text'
-    );
-    expect(screen.getByTestId('mock-desktop-drawer')).toHaveAttribute(
-      'data-release-credits',
-      'true'
     );
   });
 

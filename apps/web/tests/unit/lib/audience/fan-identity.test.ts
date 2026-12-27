@@ -112,6 +112,8 @@ it('counts a fresh anonymous visit when a legacy contact owns the fingerprint', 
 });
 
 const consume = vi.hoisted(() => vi.fn());
+// The first-fan email has its own suite and database.
+vi.mock('@/lib/email/lifecycle/events', () => ({ fanConfirmed: vi.fn() }));
 vi.mock('@/lib/notifications/sms-intents', () => ({
   consumeIntentByCode: consume,
   hashIntentCode: vi.fn(),

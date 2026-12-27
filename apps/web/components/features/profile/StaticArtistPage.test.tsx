@@ -12,7 +12,6 @@ vi.mock('@/features/profile/templates/ProfileCompactTemplate', () => ({
     proofClaim,
     claimFooterHref,
     claimFooterLabel,
-    releaseCredits,
     creditSegments,
     showPreviewLabel,
   }: {
@@ -21,7 +20,6 @@ vi.mock('@/features/profile/templates/ProfileCompactTemplate', () => ({
     readonly proofClaim?: boolean;
     readonly claimFooterHref?: string | null;
     readonly claimFooterLabel?: string;
-    readonly releaseCredits?: readonly { readonly label: string }[];
     readonly creditSegments?: readonly { readonly type: string }[];
     readonly showPreviewLabel?: boolean;
   }) => (
@@ -34,7 +32,6 @@ vi.mock('@/features/profile/templates/ProfileCompactTemplate', () => ({
       data-claim-footer-href={claimFooterHref ?? ''}
       data-claim-footer-label={claimFooterLabel ?? ''}
       data-show-preview-label={showPreviewLabel === false ? 'false' : 'true'}
-      data-release-credits={(releaseCredits ?? []).map(g => g.label).join('|')}
       data-credit-segments={(creditSegments ?? [])
         .map(segment => segment.type)
         .join('|')}
@@ -154,38 +151,6 @@ describe('StaticArtistPage', () => {
     expect(template).toHaveAttribute(
       'data-claim-footer-label',
       'Request access'
-    );
-  });
-
-  it('forwards release credits onto the compact template', () => {
-    render(
-      <StaticArtistPage
-        mode='profile'
-        artist={PROFILE_STORY_ARTIST}
-        socialLinks={[]}
-        contacts={[]}
-        subtitle='Artist profile'
-        showBackButton={false}
-        releaseCredits={[
-          {
-            role: 'producer',
-            label: 'Producer',
-            entries: [
-              {
-                artistId: 'artist-2',
-                name: 'Guest Producer',
-                handle: null,
-                role: 'producer',
-                position: 0,
-              },
-            ],
-          },
-        ]}
-      />
-    );
-    expect(screen.getByTestId('mock-compact-template')).toHaveAttribute(
-      'data-release-credits',
-      'Producer'
     );
   });
 

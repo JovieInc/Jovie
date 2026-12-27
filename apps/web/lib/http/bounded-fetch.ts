@@ -27,6 +27,10 @@ class BoundedFetchRetryableStatusError extends Error {
 export interface BoundedFetchRetryOptions {
   maxRetries: number;
   baseDelayMs: number;
+  /**
+   * Longest wait between attempts. Without it, a Retry-After hint longer than
+   * one attempt's own `timeoutMs` is not waited for: the response comes back.
+   */
   maxDelayMs?: number;
   backoffMultiplier?: number;
   jitterRatio?: number;
@@ -119,6 +123,22 @@ function retryAfterOverrideDelayMs(
   const hinted = capDelayMs(retryAfterMs, maxDelayMs);
   const jitter = fullJitterDelayMs(attempt, retry);
   return Math.min(Math.max(jitter, hinted), maxDelayMs);
+}
+
+/**
+ * A caller that sets a time limit must never sleep past it. Linear's hourly
+ * rate limit asks for minutes, and sign-up once waited it out (JOV-17307).
+ */
+function hintOutlastsCaller(
+  response: Response,
+  retry: BoundedFetchRetryOptions,
+  timeoutMs: number
+): boolean {
+  if (retry.maxDelayMs !== undefined) return false;
+  const hintedMs = parseRetryAfterDelayMs(
+    response.headers?.get('retry-after') ?? null
+  );
+  return hintedMs !== undefined && hintedMs > timeoutMs;
 }
 
 function shouldRetryHttpResponse(
@@ -223,6 +243,7 @@ export async function boundedFetch(
       const shouldRetry =
         retry &&
         isRetryableStatus(response.status) &&
+        !hintOutlastsCaller(response, retry, timeoutMs) &&
         shouldRetryHttpResponse(response, retry, retryMaxDelayMs) &&
         (retry.retryOn?.({ response }) ?? true);
 

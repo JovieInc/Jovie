@@ -1,4 +1,5 @@
 import { renderAudienceEventSentence } from '@/lib/audience/activity-grammar';
+import { openedLinkLabel } from '@/lib/audience/profile-visits';
 import type { AudienceView } from '@/lib/nuqs';
 import { getFallbackName } from '@/lib/utils/audience';
 import { safeDecodeURIComponent } from '@/lib/utils/string-utils';
@@ -124,6 +125,8 @@ export function describeAudienceLastAction(
   action: AudienceAction | undefined
 ): string | null {
   if (!action) return null;
+  const link = openedLinkLabel(action);
+  if (link) return link;
   if (action.eventType === 'subscription_created') return 'Joined your list';
   if (action.eventType === 'tour_date_checked_out' && action.objectLabel) {
     const title = action.objectLabel.replace(

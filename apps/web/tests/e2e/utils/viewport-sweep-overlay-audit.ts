@@ -64,7 +64,7 @@ export async function auditOverlay(
         }
       }
     }
-    // Release credits must be reachable from exactly one control.
+    // Credits belong to one release: an artist profile never offers them.
     const creditsControls = Array.from(
       document.querySelectorAll<HTMLElement>('button, a, [role="menuitem"]')
     ).filter(
@@ -74,9 +74,9 @@ export async function auditOverlay(
           `${element.getAttribute('aria-label') ?? ''} ${element.textContent ?? ''}`
         )
     );
-    if (creditsControls.length > 1) {
+    if (creditsControls.length > 0) {
       violations.push({
-        code: 'duplicate_release_credits',
+        code: 'artist_level_release_credits',
         detail: `${creditsControls.length} visible "Release credits" controls: ${creditsControls.map(label).join(' | ')}`,
       });
     }

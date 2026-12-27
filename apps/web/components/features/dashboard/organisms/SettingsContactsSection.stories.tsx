@@ -7,8 +7,10 @@ import {
   DASHBOARD_FIXTURE_PROFILE_ID,
   DashboardStoryProviders,
 } from '@/.storybook/dashboard-fixtures';
+import { ENTITLEMENT_REGISTRY } from '@/lib/entitlements/registry';
 import { queryKeys } from '@/lib/queries/keys';
 import type { BillingStatusData } from '@/lib/queries/useBillingStatusQuery';
+import { LocalCheckoutApi } from '@/tests/fixtures/upgrade-checkout-story';
 import type { DashboardContact } from '@/types/contacts';
 import type { Artist } from '@/types/db';
 import { SettingsContactsSection } from './SettingsContactsSection';
@@ -70,7 +72,18 @@ type Seed = 'loading' | 'error' | readonly DashboardContact[];
 
 function seedClient(seed: Seed): QueryClient {
   const client = createDashboardQueryClient();
-  client.setQueryData(queryKeys.billing.status(), billing);
+  client.setQueryData(
+    queryKeys.billing.status(),
+    seed === atLimit
+      ? {
+          ...billing,
+          isPro: false,
+          plan: 'free',
+          stripeCustomerId: null,
+          stripeSubscriptionId: null,
+        }
+      : billing
+  );
   const key = queryKeys.contacts.list(artist.id);
   if (seed === 'loading') {
     // A never-settling fetch keeps the query loading.
@@ -108,6 +121,13 @@ function ContactsShell({
 }
 
 const meta = {
+  decorators: [
+    Story => (
+      <LocalCheckoutApi reply='pending'>
+        <Story />
+      </LocalCheckoutApi>
+    ),
+  ],
   title: 'Dashboard/Organisms/SettingsContactsSection',
   component: SettingsContactsSection,
   parameters: { layout: 'padded' },
@@ -220,5 +240,20 @@ export const RtlDocument: Story = {
         </div>
       );
     },
+  ],
+};
+
+const atLimit = Array.from(
+  { length: ENTITLEMENT_REGISTRY.free.limits.contactsLimit ?? 0 },
+  (_, index) =>
+    contact({ id: String(index), personName: `Contact ${index + 1}` })
+);
+export const ContactLimit: Story = {
+  decorators: [
+    Story => (
+      <ContactsShell seed={atLimit}>
+        <Story />
+      </ContactsShell>
+    ),
   ],
 };

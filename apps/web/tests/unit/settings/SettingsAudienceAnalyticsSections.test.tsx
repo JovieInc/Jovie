@@ -83,15 +83,10 @@ describe('analytics settings anatomy', () => {
     fireEvent.click(
       screen.getByRole('button', { name: 'Upgrade to Jovie Pro' })
     );
-    expect(checkout.mutate).toHaveBeenCalledExactlyOnceWith(
-      {
-        priceId: checkout.pricing.data.options[0].priceId,
-        source: 'in_app',
-        returnTo: '/app',
-      },
-      expect.any(Object)
+    expect(checkout.push).toHaveBeenCalledWith(
+      '/onboarding/checkout?source=intent&plan=pro&interval=month&returnTo=%2Fapp'
     );
-    expect(checkout.push).not.toHaveBeenCalled();
+    expect(checkout.mutate).not.toHaveBeenCalled();
 
     rerender(
       <TooltipProvider>

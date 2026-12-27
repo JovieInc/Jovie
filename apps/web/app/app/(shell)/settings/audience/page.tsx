@@ -6,13 +6,13 @@ import { SettingsSection } from '@/features/dashboard/organisms/SettingsSection'
 import { useSettingsContext } from '@/features/dashboard/organisms/useSettingsContext';
 
 export default function SettingsAudiencePage() {
-  const { isGrowth, isPro } = useSettingsContext();
+  const { isGrowth, canAccessAdPixels } = useSettingsContext();
 
   return (
     <SettingsSection id='audience-tracking' title='Audience & tracking'>
       <div className='space-y-4'>
         <SettingsAudienceSection isGrowth={isGrowth} />
-        <SettingsAdPixelsSection isPro={isPro} />
+        <SettingsAdPixelsSection canAccessAdPixels={canAccessAdPixels} />
       </div>
     </SettingsSection>
   );
