@@ -1,31 +1,23 @@
 .card {
+  --glow: 85% 65% at 0% 0%;
+  --intensity: 0.47;
   padding: 18px 20px 16px;
   border-radius: 20px;
-  background:
-    radial-gradient(
-      ellipse 85% 65% at 0% 0%,
-      color-mix(in srgb, var(--color-accent-blue) 47%, transparent),
-      transparent
-    ),
-    var(--color-bg-surface-1);
+  background: var(--color-bg-surface-1);
   box-shadow:
     inset 0 0 0 1px rgb(255 255 255 / 7%),
     0 30px 80px rgb(0 0 0 / 50%);
 }
 .phone {
+  --glow: 150% 95% at 20% 0%;
+  --intensity: 0.38;
   width: min(300px, 100%);
   min-height: 246px;
   padding: 38px 20px 4px;
   text-align: left;
   margin-bottom: -4px;
   border-radius: 27px 27px 0 0;
-  background:
-    radial-gradient(
-      ellipse 150% 95% at 20% 0%,
-      color-mix(in srgb, var(--color-accent-blue) 38%, transparent),
-      transparent
-    ),
-    var(--color-bg-page);
+  background: var(--color-bg-page);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 16%);
   overflow: hidden;
   overflow-wrap: anywhere;
@@ -56,17 +48,26 @@
   }
 }
 
+.phone,
+.card {
+  position: relative;
+  isolation: isolate;
+}
+.phone::before,
+.card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background: radial-gradient(
+    ellipse var(--glow),
+    var(--color-accent-blue),
+    transparent
+  );
+  opacity: var(--intensity);
+}
 .offer {
   max-width: 25rem;
-}
-.avatar,
-.cover {
-  width: 35%;
-  flex-shrink: 0;
-  aspect-ratio: 1;
-  object-fit: cover;
-  border-radius: 0.75rem;
-}
-.avatar {
-  border-radius: 50%;
 }
