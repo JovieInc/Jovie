@@ -6,7 +6,9 @@ import { motion } from 'motion/react';
 import { BillingPortalLink } from '@/components/molecules/BillingPortalLink';
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
 import { UpgradeButton } from '@/components/molecules/UpgradeButton';
+import { trialStatusLine } from '@/lib/billing/offer';
 import type { BillingStatusData } from '@/lib/queries';
+import { derivePlanGate } from '@/lib/queries/usePlanGate';
 import { cn } from '@/lib/utils';
 import { getPlanDisplayName, LINEAR_EASE } from './billing-constants';
 
@@ -17,8 +19,17 @@ export function CurrentPlanCard({
   readonly billingInfo: BillingStatusData;
   readonly defaultPriceId: string | undefined;
 }) {
-  const isPro = billingInfo.isPro;
-  const planName = getPlanDisplayName(billingInfo.plan);
+  const { isPro, plan, isTrialing, trialEndsAt } = derivePlanGate(billingInfo);
+  const trialLine =
+    isTrialing && trialEndsAt
+      ? trialStatusLine(
+          new Date(trialEndsAt).toLocaleDateString(undefined, {
+            month: 'short',
+            day: 'numeric',
+          })
+        )
+      : null;
+  const planName = getPlanDisplayName(plan);
 
   return (
     <motion.div
@@ -49,13 +60,14 @@ export function CurrentPlanCard({
                   {planName} Plan
                 </h2>
                 <Badge variant={isPro ? 'success' : 'warning'} size='sm'>
-                  {isPro ? 'Active' : 'Limited'}
+                  {isTrialing ? 'Trial' : isPro ? 'Active' : 'Limited'}
                 </Badge>
               </div>
               <p className='mt-1 text-app leading-[18px] text-secondary-token'>
-                {isPro
-                  ? 'Full access to pre-release pages, deeper analytics, and fan growth tools.'
-                  : 'Upgrade to unlock pre-release pages, advanced analytics, and more.'}
+                {trialLine ??
+                  (isPro
+                    ? 'Full access to pre-release pages, deeper analytics, and fan growth tools.'
+                    : 'Upgrade to unlock pre-release pages, advanced analytics, and more.')}
               </p>
             </div>
           </div>

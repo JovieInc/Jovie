@@ -1,7 +1,10 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { getEffectivePlan } from '@/lib/entitlements/effective-plan';
+import {
+  type PaidCapabilities,
+  resolveStatusPlan,
+} from '@/lib/entitlements/effective-plan';
 import { FREQUENT_BACKGROUND_CACHE } from './cache-strategies';
 import { createQueryFn } from './fetch';
 import { queryKeys } from './keys';
@@ -16,6 +19,7 @@ export interface BillingStatusData {
   staleReason: string | null;
   trialStartedAt: string | null;
   trialEndsAt: string | null;
+  paidCapabilities?: PaidCapabilities;
   trialNotificationsSent: number;
 }
 
@@ -26,6 +30,7 @@ interface BillingStatusResponse {
   stripeSubscriptionId?: string | null;
   trialStartedAt?: string | null;
   trialEndsAt?: string | null;
+  paidCapabilities?: PaidCapabilities;
   trialNotificationsSent?: number;
   _stale?: boolean;
   _staleReason?: string;
@@ -44,11 +49,12 @@ async function fetchBillingStatus({
 }): Promise<BillingStatusData> {
   const payload = await fetchBillingStatusRaw({ signal });
 
-  const isPro = Boolean(payload?.isPro);
+  const { plan, isPro } = resolveStatusPlan(payload ?? {});
   return {
     isPro,
     // Effective plan: also corrects stale cached payloads that carry a raw plan.
-    plan: payload?.plan ? getEffectivePlan(payload.plan, isPro) : null,
+    plan: payload?.plan ? plan : null,
+    paidCapabilities: payload?.paidCapabilities,
     hasStripeCustomer: Boolean(payload?.stripeCustomerId),
     stripeSubscriptionId: payload?.stripeSubscriptionId ?? null,
     stale: Boolean(payload?._stale),

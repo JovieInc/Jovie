@@ -29,6 +29,24 @@ describe('CurrentPlanCard', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('shows the trial end date without paid status', () => {
+    renderWithQueryClient(
+      <CurrentPlanCard
+        billingInfo={{
+          ...billing,
+          plan: 'trial',
+          isPro: false,
+          stripeSubscriptionId: null,
+          trialEndsAt: '2099-01-09T12:00:00Z',
+        }}
+        defaultPriceId='price_123'
+      />
+    );
+    expect(screen.getByText('Trial')).toBeInTheDocument();
+    expect(screen.getByText(/Your trial ends Jan 9/)).toBeInTheDocument();
+    expect(screen.queryByText('Active')).not.toBeInTheDocument();
+  });
+
   it('shows the limited plan without a paid subscription', async () => {
     const { container } = renderWithQueryClient(
       <CurrentPlanCard

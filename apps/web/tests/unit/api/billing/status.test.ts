@@ -165,6 +165,40 @@ describe('GET /api/billing/status', () => {
     expect(data.error).toBe('Billing service temporarily unavailable');
   });
 
+  it.each([
+    ['free', 1, 'trial'],
+    ['trial', -1, 'free'],
+    ['pro', 0, 'free'],
+  ] as const)(
+    'rechecks stale %s status during an outage',
+    async (plan, days, expected) => {
+      mockAuth.mockResolvedValue({ userId: 'user_cached' });
+      mockGetUserBillingInfo.mockResolvedValue({
+        success: false,
+        error: 'timeout',
+      });
+      const redis = memoryRedis();
+      redis.store.set('billing:status:v1:user_cached', {
+        payload: {
+          plan,
+          isPro: false,
+          trialEndsAt: days
+            ? new Date(Date.now() + days * 86400000).toISOString()
+            : null,
+        },
+        cachedAt: new Date().toISOString(),
+        generation: 0,
+      });
+      mockGetRedis.mockReturnValue(redis);
+      const { GET } = await loadRouteModule();
+      expect(await (await GET()).json()).toMatchObject({
+        plan: expected,
+        isPro: false,
+        _stale: true,
+      });
+    }
+  );
+
   it('returns cached billing status with stale flag when billing lookup fails', async () => {
     mockAuth.mockResolvedValue({ userId: 'user_cached' });
     mockGetUserBillingInfo.mockResolvedValue({
@@ -473,6 +507,7 @@ describe('GET /api/billing/status', () => {
     // Should only contain the expected public fields
     expect(Object.keys(data).sort()).toEqual(
       [
+        'paidCapabilities',
         'isPro',
         'plan',
         'stripeCustomerId',

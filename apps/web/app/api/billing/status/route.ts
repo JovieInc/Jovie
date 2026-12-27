@@ -11,14 +11,19 @@ import type { BillingStatusCachePayload } from '@/lib/billing/status-cache';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
 import { isVisualCaptureSyntheticAuthEnabled } from '@/lib/e2e/runtime';
+import { canAutomaticallyCreateLinks } from '@/lib/entitlements/automatic-links';
 import {
   readBillingStatusCacheGeneration,
   readCurrentCachedBillingStatus,
   writeGenerationTaggedBillingStatus,
 } from '@/lib/entitlements/billing-status-cache-generation';
-import { getEffectivePlan } from '@/lib/entitlements/registry';
+import {
+  getEffectivePlan,
+  resolveStatusPlan,
+} from '@/lib/entitlements/effective-plan';
 import { captureError } from '@/lib/error-tracking';
 import { RETRY_AFTER_SERVICE } from '@/lib/http/headers';
+import { isLegacyFanSendPrice } from '@/lib/stripe/config';
 import { getUserBillingInfo } from '@/lib/stripe/customer-sync';
 import { logger } from '@/lib/utils/logger';
 
@@ -39,14 +44,12 @@ type BillingStatusPayload = BillingStatusCachePayload;
 
 async function readTrialFields(appUserId: string): Promise<{
   trialStartedAt: string | null;
-  trialEndsAt: string | null;
   trialNotificationsSent: number;
 }> {
   try {
     const row = await db
       .select({
         trialStartedAt: users.trialStartedAt,
-        trialEndsAt: users.trialEndsAt,
         trialNotificationsSent: users.trialNotificationsSent,
       })
       .from(users)
@@ -57,14 +60,12 @@ async function readTrialFields(appUserId: string): Promise<{
     if (!record) {
       return {
         trialStartedAt: null,
-        trialEndsAt: null,
         trialNotificationsSent: 0,
       };
     }
 
     return {
       trialStartedAt: record.trialStartedAt?.toISOString() ?? null,
-      trialEndsAt: record.trialEndsAt?.toISOString() ?? null,
       trialNotificationsSent: record.trialNotificationsSent ?? 0,
     };
   } catch (error) {
@@ -74,7 +75,6 @@ async function readTrialFields(appUserId: string): Promise<{
     });
     return {
       trialStartedAt: null,
-      trialEndsAt: null,
       trialNotificationsSent: 0,
     };
   }
@@ -86,6 +86,7 @@ interface BillingStatusStalePayload extends BillingStatusPayload {
 }
 
 function buildBillingStatusPayload(params: {
+  stripePriceId?: string | null;
   isPro: boolean;
   plan: string | null | undefined;
   stripeCustomerId: string | null;
@@ -95,8 +96,13 @@ function buildBillingStatusPayload(params: {
   trialNotificationsSent: number;
 }): BillingStatusPayload {
   return {
-    isPro: params.isPro,
-    plan: getEffectivePlan(params.plan, params.isPro),
+    isPro: params.isPro && params.plan !== 'trial',
+    plan: getEffectivePlan(params.plan, params.isPro, params.trialEndsAt),
+    paidCapabilities: {
+      canAutoCreateLinks: canAutomaticallyCreateLinks(params),
+      canSendNotifications:
+        params.isPro && isLegacyFanSendPrice(params.stripePriceId),
+    },
     stripeCustomerId: params.stripeCustomerId,
     stripeSubscriptionId: params.stripeSubscriptionId,
     trialStartedAt: params.trialStartedAt,
@@ -123,6 +129,7 @@ function buildStaleBillingStatusPayload(
 ): BillingStatusStalePayload {
   return {
     ...payload,
+    ...resolveStatusPlan(payload),
     _stale: true,
     _staleReason: 'Payment service temporarily unavailable',
   };
@@ -207,6 +214,7 @@ export async function GET() {
         plan: 'free',
         stripeCustomerId: null,
         stripeSubscriptionId: null,
+        trialEndsAt: null,
         ...trialFields,
       });
       writeBillingStatusCache(userId, payload, cacheGeneration);
@@ -221,6 +229,9 @@ export async function GET() {
       plan,
       stripeCustomerId,
       stripeSubscriptionId,
+      stripePriceId: billingResult.data.stripePriceId,
+      // Resolve expiry from the same billing snapshot as plan and isPro.
+      trialEndsAt: billingResult.data.trialEndsAt?.toISOString() ?? null,
       ...trialFields,
     });
 

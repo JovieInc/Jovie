@@ -12,6 +12,7 @@ import {
   canAutomaticallyCreateLinks,
 } from './automatic-links';
 import {
+  getEffectivePlan,
   getEntitlements,
   type PlanEntitlements,
   type PlanId,
@@ -22,25 +23,18 @@ const claimedUsers = aliasedTable(users, 'claimed_users');
 const legacyUsers = aliasedTable(users, 'legacy_users');
 
 /**
- * The plan a creator is entitled to right now, for surfaces without a session
- * (public pages, crons). Mirrors normalizeBillingPlan in ./server.ts:
- * - users.plan stays 'trial' after the window closes, so trial expiry is
- *   enforced at read time;
- * - a stored paid plan without an active subscription (`isPro` false, e.g.
- *   cancelled) is Free, so cancelled creators lose paid public features;
- * - legacy names map to canonical plans (founding -> pro, growth -> max).
+ * Public pages and crons need canonical IDs, including legacy paid aliases.
  */
 export function resolveEffectivePlan(
   rawPlan: string | null | undefined,
   trialEndsAt: Date | null | undefined,
   isPro: boolean | null | undefined
 ): PlanId {
-  const plan = resolveCanonicalPlanId(rawPlan) ?? 'free';
-  if (plan === 'trial') {
-    return trialEndsAt && trialEndsAt > new Date() ? 'trial' : 'free';
-  }
-  if (plan !== 'free' && isPro !== true) return 'free';
-  return plan;
+  return (
+    resolveCanonicalPlanId(
+      getEffectivePlan(rawPlan, isPro === true, trialEndsAt)
+    ) ?? 'free'
+  );
 }
 
 /**

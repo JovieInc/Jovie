@@ -12,6 +12,7 @@ import type {
 } from '@/lib/billing/upgrade-preview';
 import { PROOF_PENDING_TERMS } from '@/lib/claim/proof-terms';
 import { useBillingStatusQuery } from '@/lib/queries';
+import { derivePlanGate } from '@/lib/queries/usePlanGate';
 import {
   isArtistVisibilityPlan,
   resolveCheckoutSuccessCopy,
@@ -79,7 +80,7 @@ export function CheckoutSuccessClient({
   const [requestState, setRequestState] = useState<
     'idle' | 'submitting' | 'success' | 'error'
   >('idle');
-  const { data: billingData } = useBillingStatusQuery();
+  const { canBeVerified } = derivePlanGate(useBillingStatusQuery().data);
   const [feedback, setFeedback] = useState<string | null>(null);
   const {
     receipt,
@@ -230,7 +231,7 @@ export function CheckoutSuccessClient({
       onCheckAgain={checkoutSessionId && !isSessionPlanPending ? retry : null}
       verification={
         view.kind === 'success' &&
-        billingData?.isPro &&
+        canBeVerified &&
         isArtistVisibilityPlan(view.plan)
           ? {
               label: getVerificationButtonLabel(requestState),
