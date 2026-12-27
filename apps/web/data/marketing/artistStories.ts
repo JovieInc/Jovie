@@ -9,7 +9,7 @@ export const ABOUT_STORY = {
   },
   ownership: {
     title: 'A place you own.',
-    support: '',
+    support: 'Your page stays at your own address.',
   },
   location: 'Made in Los Angeles.',
   contact: 'Write to us.',
@@ -19,7 +19,10 @@ export const ABOUT_STORY = {
 
 export const ASK_STORY = {
   title: 'Just ask.',
-  plan: getPlanDisplayName('pro'),
+  support: 'A bio or a pitch, from one sentence.',
+  plan: `Drafting comes with ${getPlanDisplayName('pro')}.`,
+  thread: 'Night Ferry pitch',
+  composer: 'Ask Jovie',
   prompt: 'A short pitch for Night Ferry, please.',
   draft:
     'On Night Ferry, Ivo Lindqvist pairs a steady pulse with synths that drift in and out like lights across the water.',
@@ -30,7 +33,7 @@ export const ASK_STORY = {
     support: '',
   },
   reviewDraft:
-    'Here’s a draft for your profile: Ivo Lindqvist builds songs around drifting synths and a steady pulse.',
+    'Ivo Lindqvist builds songs around drifting synths and a steady pulse.',
   review: {
     title: 'You say yes first.',
     support: 'Nothing goes out on its own.',
@@ -42,7 +45,7 @@ export const ASK_STORY = {
 } as const;
 
 export const CARD_STORY = {
-  title: 'Your page, in your wallet.',
+  title: ['Your page,', 'in your wallet.'],
   availability: 'Planned for Apple Wallet. Not out yet.',
   preview: 'Jovie Card concept',
   artist: 'Ivo Lindqvist',

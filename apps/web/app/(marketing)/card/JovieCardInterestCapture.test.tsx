@@ -36,6 +36,9 @@ describe('JovieCardInterestCapture', () => {
   it('reuses signed-in email and persists stable feature/source/state attribution', async () => {
     render(<JovieCardInterestCapture />);
 
+    expect(
+      screen.getByRole('heading', { name: 'Jovie Card access' })
+    ).toHaveClass('sr-only');
     expect(screen.getByLabelText('Email address')).toHaveValue(
       'founder@example.com'
     );

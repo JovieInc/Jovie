@@ -200,14 +200,20 @@
   margin: 36px auto 0;
   max-width: 440px;
 }
-.story-ask .story-hero .story-panel {
-  max-width: 350px;
-  min-height: 480px;
-  justify-content: space-evenly;
-  margin-top: 80px;
-  display: flex;
-  flex-direction: column;
-  gap: 32px;
+.story-ask .story-plan {
+  margin-top: 12px;
+  font-size: 14px;
+  color: var(--color-text-secondary-token);
+}
+.story-ask .story-chat {
+  margin-top: 60px;
+  box-shadow: 0 0 0 1px var(--panel);
+}
+.story-ask .story-wide:has(#ask-review) .story-panel {
+  padding: 0;
+  max-width: 410px;
+  --linear-accent: var(--color-accent-pink);
+  --color-accent: var(--color-accent-pink);
 }
 .story-ask .story-row {
   display: flex;
@@ -225,10 +231,6 @@
 }
 .story-search .story-panel [data-surface] > div:first-child {
   border: 0;
-}
-:is(.story-search, .story-ask) .story-end::before {
-  filter: blur(14px);
-  opacity: 0.28;
 }
 @media (max-width: 700px) {
   .feature-story .story-hero {
@@ -291,12 +293,6 @@
   height: auto;
   min-height: 40px;
 }
-.story-search .story-wide [data-surface] {
-  height: 190px;
-}
-.story-search .story-wide:has(#search-find) [data-surface] {
-  height: 148px;
-}
 .story-wallet .story-hero::before {
   background: radial-gradient(
     ellipse 80% 26% at 18% 40%,
@@ -304,33 +300,12 @@
     transparent
   );
 }
-@media (max-width: 639px) {
-  .story-search .story-wide:has(#search-ask) [data-surface] {
-    height: 248px;
-  }
-  .story-search .story-wide:has(#search-find) [data-surface] {
-    height: 166px;
-  }
-}
-/* Reserve the default groups even while the live query narrows the list. */
-.story-search .story-hero [data-surface] {
+.story-search [data-surface] {
   height: auto;
-  min-height: 570px;
 }
-.story-search .story-hero [role="listbox"] {
+.story-search [role="listbox"] {
   flex-basis: auto;
 }
-@media (max-width: 639px) {
-  .story-search .story-hero [data-surface] {
-    min-height: 630px;
-  }
-}
-@media (max-width: 360px) {
-  .story-search .story-hero [data-surface] {
-    min-height: 756px;
-  }
-}
-
 .story-ask .story-hero::before {
   background:
     radial-gradient(
@@ -350,17 +325,6 @@
     var(--color-accent-pink),
     transparent
   );
-}
-.story-ask .story-end::before {
-  background:
-    radial-gradient(
-      ellipse 80% 40% at 31% 88%,
-      var(--color-accent-pink),
-      transparent
-    ),
-    radial-gradient(circle at 17% 89%, var(--color-accent-pink), transparent 5%),
-    radial-gradient(circle at 43% 83%, var(--color-accent-pink), transparent 6%),
-    radial-gradient(circle at 90% 89%, var(--color-accent-pink), transparent 6%);
 }
 
 .story-search .story-hero::before {
@@ -383,26 +347,52 @@
     transparent
   );
 }
-.story-search .story-end::before {
-  background:
-    radial-gradient(
-      ellipse 80% 40% at 31% 88%,
-      var(--color-accent-purple),
-      transparent
-    ),
-    radial-gradient(
-      circle at 17% 89%,
-      var(--color-accent-purple),
-      transparent 5%
-    ),
-    radial-gradient(
-      circle at 43% 83%,
-      var(--color-accent-purple),
-      transparent 6%
-    ),
-    radial-gradient(
-      circle at 90% 89%,
-      var(--color-accent-purple),
-      transparent 6%
-    );
+
+.story-about .story-sky > img.imagery-stage__img,
+.story-about .story-end > img.imagery-stage__img {
+  border-radius: inherit;
+}
+.story-about .story-sky.marketing-hero-dock {
+  padding-top: calc(
+    var(--marketing-dock-offset, 0px) +
+    clamp(68px, 8vw, 128px)
+  );
+}
+.story-about .story-end > img {
+  opacity: 0.32;
+}
+.story-about .story-end .story-words p {
+  color: var(--color-text-primary-token);
+}
+.story-wallet .story-hero .story-words #card-title {
+  max-width: none;
+}
+.feature-story .story-end .marketing-feature-hero__backdrop {
+  position: absolute;
+  inset: 28% 0 0;
+  z-index: -1;
+  width: 100%;
+  height: auto;
+  opacity: 0.72;
+  transform: none;
+  pointer-events: none;
+  isolation: isolate;
+  mask-image: radial-gradient(
+    ellipse 76% 50% at 50% 50%,
+    var(--color-accent-blue),
+    transparent
+  );
+}
+.feature-story .story-end .marketing-feature-hero__backdrop img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(1) contrast(1.3);
+  mix-blend-mode: luminosity;
+}
+.story-ask .story-end .marketing-feature-hero__backdrop {
+  background: var(--color-accent-pink);
+}
+.story-search .story-end .marketing-feature-hero__backdrop {
+  background: var(--color-accent-purple);
 }

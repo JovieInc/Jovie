@@ -32,7 +32,12 @@ export function JovieCardLanding() {
             <MarketingWords
               hero
               headingId='card-title'
-              title={story.title}
+              title={
+                <>
+                  {story.title[0]} <br />
+                  {story.title[1]}
+                </>
+              }
               support={story.availability}
             />
           </div>

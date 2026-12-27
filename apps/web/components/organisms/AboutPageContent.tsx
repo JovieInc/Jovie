@@ -21,7 +21,7 @@ export function AboutPageContent() {
   return (
     <div className='feature-story story-about'>
       <section
-        className='story-hero story-sky'
+        className='story-hero story-sky marketing-hero-dock'
         data-testid='marketing-section-hero'
         data-marketing-owner={owner}
         data-marketing-variant='centered-none'
@@ -65,11 +65,13 @@ export function AboutPageContent() {
         <MarketingWords
           headingId='about-contact'
           title={story.contact}
-          support={ABOUT_COPY.contact.email}
+          support=''
         />
         <div className='story-action'>
           <Button asChild size='marketing'>
-            <a href={`mailto:${ABOUT_COPY.contact.email}`}>{story.email}</a>
+            <a href={`mailto:${ABOUT_COPY.contact.email}`}>
+              {ABOUT_COPY.contact.email}
+            </a>
           </Button>
         </div>
       </div>
@@ -79,22 +81,9 @@ export function AboutPageContent() {
         data-marketing-owner={owner}
         data-marketing-variant='article-body'
       >
-        {ABOUT_COPY.sections.map(({ id, label, text }) => (
-          <div key={id}>
-            <h2 className='text-balance'>{label}</h2>
-            <p>{text}</p>
-          </div>
-        ))}
         <div>
-          <h2 className='text-balance'>{ABOUT_COPY.contact.label}</h2>
-          <p>
-            <a href={`mailto:${ABOUT_COPY.contact.email}`}>
-              {ABOUT_COPY.contact.email}
-            </a>
-          </p>
-          <Link href={ABOUT_COPY.contact.supportPath}>
-            {ABOUT_COPY.contact.supportLabel}
-          </Link>
+          <h2 className='text-balance'>{ABOUT_COPY.sections[1].label}</h2>
+          <p>{ABOUT_COPY.sections[1].text}</p>
         </div>
         <div>
           <h2 className='text-balance'>{ABOUT_COPY.related.label}</h2>
@@ -104,6 +93,11 @@ export function AboutPageContent() {
                 <Link href={link.href}>{link.label}</Link>
               </li>
             ))}
+            <li>
+              <Link href={ABOUT_COPY.contact.supportPath}>
+                {ABOUT_COPY.contact.supportLabel}
+              </Link>
+            </li>
           </ul>
         </div>
       </section>

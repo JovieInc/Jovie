@@ -1,4 +1,5 @@
 import { ArtistStoryClaim } from '@/components/marketing/ArtistStoryClaim';
+import { MarketingFeatureHeroBackdrop } from '@/components/marketing/MarketingFeatureHeroBackdrop';
 import '@/styles/system-b-app.css';
 
 import { CommandPalettePanel } from '@/components/features/commands/CommandPalettePanel';
@@ -60,6 +61,7 @@ export function CommandPaletteLanding() {
         data-marketing-owner={owner}
         data-marketing-variant='final-single-claim'
       >
+        <MarketingFeatureHeroBackdrop picture='rainy-window' />
         <MarketingWords headingId='search-close' {...story.close} />
         <ArtistStoryClaim />
       </section>

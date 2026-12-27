@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { ABOUT_COPY, ABOUT_DEFINITION } from '@/data/aboutCopy';
+import { ABOUT_COPY } from '@/data/aboutCopy';
 import { ABOUT_FAQ_ITEMS, AboutPageContent } from './AboutPageContent';
 import { ABOUT_STORY_RECEIPT } from './AboutPageContent.stories';
 
@@ -19,10 +19,11 @@ describe('AboutPageContent', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: ABOUT_COPY.headline })
     ).toBeVisible();
-    expect(
-      screen.getByRole('heading', { level: 2, name: 'What Jovie is' })
-    ).toBeVisible();
-    expect(screen.getByText(ABOUT_DEFINITION)).toBeVisible();
+    expect(screen.getByText('What is Jovie?')).toBeVisible();
+    expect(screen.getByText(ABOUT_FAQ_ITEMS[0].answer)).toBeVisible();
+    for (const label of ['What Jovie is', 'Who makes it', 'Contact']) {
+      expect(screen.queryByRole('heading', { name: label })).toBeNull();
+    }
   });
 
   it('closes with one quiet claim link instead of a request-access band', () => {
@@ -35,7 +36,7 @@ describe('AboutPageContent', () => {
     ).toBeVisible();
   });
 
-  it('renders what, why, who, contact, then questions, in that order', () => {
+  it('keeps the approved sequence without repeating the facts block', () => {
     const { container } = render(<AboutPageContent />);
     const headings = Array.from(container.querySelectorAll('h2')).map(h =>
       h.textContent?.trim()
@@ -45,10 +46,7 @@ describe('AboutPageContent', () => {
       'A place you own.',
       'Made in Los Angeles.',
       'Write to us.',
-      'What Jovie is',
       'Why it exists',
-      'Who makes it',
-      'Contact',
       'Related',
       'Questions',
       'Claim your name.',
@@ -63,9 +61,7 @@ describe('AboutPageContent', () => {
 
   it('names the founder and operator without a biography', () => {
     render(<AboutPageContent />);
-    expect(
-      screen.getByText(/Founded by Tim White\. Jovie is operated by/)
-    ).toBeVisible();
+    expect(screen.getByText(/Jovie was founded by Tim White/)).toBeVisible();
     expect(screen.getAllByRole('img')).toHaveLength(1);
     expect(screen.getByRole('img')).toHaveAttribute(
       'data-real-capture',

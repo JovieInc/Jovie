@@ -1,12 +1,15 @@
+import { ProfileEditPreviewCard } from '@/components/features/dashboard/organisms/ProfileEditPreviewCard';
 import { ArtistStoryClaim } from '@/components/marketing/ArtistStoryClaim';
+import { MarketingFeatureHeroBackdrop } from '@/components/marketing/MarketingFeatureHeroBackdrop';
+
 import '@/styles/system-b-app.css';
 
 import type { Metadata } from 'next';
-
-import { ChatMessage } from '@/components/jovie/components/ChatMessage';
 import { RowBody, RowVisual } from '@/components/jovie/components/picker-rows';
+import { ImageryStage } from '@/components/marketing/ImageryStage';
 import {
   MarketingFeatureWide,
+  MarketingPhoneFrame,
   MarketingWords,
 } from '@/components/marketing/MarketingFeatureLayouts';
 import { APP_ROUTES } from '@/constants/routes';
@@ -28,10 +31,6 @@ export const metadata: Metadata = {
   },
 };
 const owner = 'apps/web/app/(marketing)/ai/page.tsx';
-const reviewMessage = {
-  role: 'assistant' as const,
-  parts: [{ type: 'text' as const, text: story.reviewDraft }],
-};
 export default function AiPage() {
   return (
     <div className='feature-story story-ask system-b-onboarding-chat'>
@@ -40,23 +39,29 @@ export default function AiPage() {
           hero
           headingId='ask-title'
           title={story.title}
-          support={story.plan}
+          support={story.support}
         />
         <ArtistStoryClaim />
-        <div className='story-panel'>
-          {[story.prompt, story.draft, story.followUp, story.revision].map(
-            (text, index) => (
-              <ChatMessage
-                key={text}
-                id={`pitch-${index}`}
-                role={index % 2 === 0 ? 'user' : 'assistant'}
-                parts={[{ type: 'text', text }]}
-                skipEntrance
-                showAssistantActions={false}
-              />
-            )
-          )}
-        </div>
+        <p className='story-plan'>{story.plan}</p>
+        <MarketingPhoneFrame className='story-chat'>
+          {/* Real ThreadView, ChatMessage and ChatInput at 390px @2x. The
+              marketing preview never opens a live session or listens for audio. */}
+          <ImageryStage
+            unoptimized
+            priority
+            width={660}
+            height={1322}
+            src='/img/artist-story/night-ferry-chat.webp'
+            alt={[
+              story.thread,
+              story.prompt,
+              story.draft,
+              story.followUp,
+              story.revision,
+              story.composer,
+            ].join(' ')}
+          />
+        </MarketingPhoneFrame>
       </section>
       <MarketingFeatureWide
         headingId='ask-work'
@@ -90,11 +95,20 @@ export default function AiPage() {
         owner={owner}
         {...story.review}
       >
-        <div className='story-panel'>
-          <ChatMessage id='pitch-review' {...reviewMessage} skipEntrance />
+        <div className='story-panel' inert>
+          <ProfileEditPreviewCard
+            profileId='ivo-lindqvist'
+            preview={{
+              field: 'bio',
+              fieldLabel: 'Bio',
+              currentValue: 'Ivo Lindqvist',
+              newValue: story.reviewDraft,
+            }}
+          />
         </div>
       </MarketingFeatureWide>
       <section className='story-end'>
+        <MarketingFeatureHeroBackdrop picture='rainy-window' />
         <MarketingWords headingId='ask-close' {...story.close} />
         <ArtistStoryClaim />
       </section>
