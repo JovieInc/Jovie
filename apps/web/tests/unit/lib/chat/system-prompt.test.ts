@@ -3,6 +3,7 @@ import {
   buildSystemPrompt,
   buildSystemPromptParts,
 } from '@/lib/chat/system-prompt';
+import { ARTIST_IMAGE_GENERATION_OPEN } from '@/lib/constants/ai-models';
 
 const baseContext = {
   displayName: 'The Artist',
@@ -336,7 +337,11 @@ describe('buildSystemPrompt', () => {
     expect(prompt).not.toContain('tim@jov.ie');
     expect(prompt).not.toContain('Account Email');
     expect(prompt).toContain('- **Plan:** Jovie Pro');
-    expect(prompt).toContain('- **Merch Creation:** Available');
+    expect(prompt).toContain(
+      ARTIST_IMAGE_GENERATION_OPEN
+        ? '- **Merch Creation:** Available'
+        : '- **Merch Creation:** New designs are unavailable for every artist right now'
+    );
     expect(prompt).toContain(
       '- **AI Usage This Week:** 7 used, 63 remaining of 70'
     );

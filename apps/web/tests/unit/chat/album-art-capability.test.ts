@@ -39,6 +39,16 @@ describe('album art capability resolution', () => {
     });
   });
 
+  it('never pitches a plan for album art while no plan can run it', () => {
+    expect(
+      resolveAlbumArtCapability({
+        featureEnabled: true,
+        providerConfigured: false,
+        entitlements: null,
+      }).reasonCode
+    ).toBe('PROVIDER_UNAVAILABLE');
+  });
+
   it('preflights typed generation requests but lets brief drafting through', () => {
     expect(
       detectAlbumArtGenerationIntent({

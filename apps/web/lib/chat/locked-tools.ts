@@ -13,6 +13,7 @@
  */
 
 import { tool } from 'ai';
+import { ARTIST_IMAGE_GENERATION_OPEN } from '@/lib/constants/ai-models';
 import { logEntitlementDenial } from '@/lib/entitlements/demand-signal';
 import {
   type BooleanEntitlement,
@@ -40,6 +41,14 @@ export const LOCKABLE_CHAT_TOOL_GATES = {
 } as const satisfies Partial<
   Record<keyof typeof TOOL_SCHEMAS, BooleanEntitlement>
 >;
+
+/** Tools that draw an image. No plan runs them while image models are denied. */
+const IMAGE_TOOLS: ReadonlySet<string> = new Set([
+  'generateAlbumArt',
+  'retouchImage',
+  'createMerch',
+  'previewMerchOptions',
+]);
 
 export type LockableChatToolName = keyof typeof LOCKABLE_CHAT_TOOL_GATES;
 
@@ -185,17 +194,22 @@ export function createLockedToolStub(toolName: LockableChatToolName) {
 /**
  * Names of lockable tools the given plan booleans deny. Boolean-driven so a
  * paid plan (or a billing-verification outage that preserves real plan
- * booleans) never sees a false "upgrade" lock.
+ * booleans) never sees a false "upgrade" lock. An image tool no plan can run is
+ * left out too: a $20 pitch for it would sell something that then fails.
  */
 export function resolveLockedChatTools(
-  booleans: Record<BooleanEntitlement, boolean>
+  booleans: Record<BooleanEntitlement, boolean>,
+  imageGenerationOpen = ARTIST_IMAGE_GENERATION_OPEN
 ): LockableChatToolName[] {
   return (
     Object.entries(LOCKABLE_CHAT_TOOL_GATES) as ReadonlyArray<
       [LockableChatToolName, BooleanEntitlement]
     >
   )
-    .filter(([, gate]) => !booleans[gate])
+    .filter(
+      ([name, gate]) =>
+        !booleans[gate] && (imageGenerationOpen || !IMAGE_TOOLS.has(name))
+    )
     .map(([name]) => name);
 }
 

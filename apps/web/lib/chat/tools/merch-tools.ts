@@ -23,6 +23,7 @@ import 'server-only';
 import { tool } from 'ai';
 import { TOOL_SCHEMAS } from '@/lib/chat/tool-schemas';
 import { proposeMerchAction } from '@/lib/chat/tools/merch-propose';
+import { ARTIST_IMAGE_GENERATION_OPEN } from '@/lib/constants/ai-models';
 import { generateMerchDesigns } from '@/lib/merch/design-generation';
 import { buildMerchGenerationPrompt } from '@/lib/merch/generation-input';
 import { recommendMerchSource } from '@/lib/merch/phrase-wearability';
@@ -159,6 +160,17 @@ async function executeCanonicalMerchGeneration(
 ) {
   if (!params.profileId) {
     return { success: false as const, error: 'Profile ID required' };
+  }
+
+  // Ends here, not after three refused renders that ask for "another phrase".
+  if (!ARTIST_IMAGE_GENERATION_OPEN) {
+    return {
+      success: false as const,
+      retryable: false,
+      errorCode: 'PROVIDER_UNAVAILABLE' as const,
+      error:
+        "New merch designs aren't available yet. Jovie can still help plan the product, the phrase and the price.",
+    };
   }
 
   const generationPrompt = buildMerchGenerationPrompt(
