@@ -13,6 +13,7 @@
     "partial": "A paid page waiting for proof renders ClaimStatusScreen's Paid story; the mapping is tested in CheckoutSuccessClient.test.tsx.",
     "long-content": "Long artist names live in the preview, drawn in UpgradeConfirmation's LongContentArtistName story.",
     "offline": "A failed session read renders the recovery kind (UpgradeConfirmation OfflineNotConfirmed story); tested in page.analytics.test.tsx.",
-    "permission-denied": "The route is auth-gated by the billing layout, and the checkout-session API returns 404 for a session the buyer does not own, which renders the recovery kind."
+    "permission-denied": "The route is auth-gated by the billing layout, and the checkout-session API returns 404 for a session the buyer does not own, which renders the recovery kind.",
+    "empty": "The session always resolves to a payment, pending or recovery screen. A missing session renders ErrorNoCheckoutSession."
   }
 }

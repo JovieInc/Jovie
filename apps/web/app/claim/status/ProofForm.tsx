@@ -1,8 +1,12 @@
 'use client';
 
-import { Button } from '@jovie/ui';
+import { Button, RadioGroup, RadioGroupItem } from '@jovie/ui';
 import { useState } from 'react';
-import { PROOF_PLACE_LABELS, proofPasteText } from '@/lib/claim/artist-proof';
+import {
+  isProofPlace,
+  PROOF_PLACE_LABELS,
+  proofPasteText,
+} from '@/lib/claim/artist-proof';
 import { PROOF_PLACES, type ProofPlace } from '@/lib/claim/claim-verification';
 import { CopyProofText } from './CopyProofText';
 
@@ -21,7 +25,7 @@ export function ProofForm({
   return (
     <form
       action={sendProofAction.bind(null, code)}
-      className='rounded-[20px] bg-surface-1 bg-[radial-gradient(120%_90%_at_0%_0%,color-mix(in_oklab,var(--color-accent-blue)_48%,transparent),transparent_70%)] px-[18px] py-5 text-start text-sm shadow-xl ring-1 ring-inset ring-white/10 sm:p-7'
+      className='rounded-[20px] bg-surface-1 bg-[radial-gradient(120%_90%_at_0%_0%,color-mix(in_oklab,var(--color-accent-blue)_48%,transparent),transparent_70%)] px-[18px] py-5 text-start text-sm shadow-xl ring-1 ring-inset ring-on-media/10 sm:p-7'
     >
       <ol className='ms-5 list-decimal space-y-5 marker:text-secondary-token'>
         <li className='ps-2.5'>
@@ -39,36 +43,40 @@ export function ProofForm({
           </p>
         </li>
         <li className='ps-2.5'>
-          <fieldset className='min-w-0'>
-            <legend className='float-start mb-1 font-medium'>
-              Paste it in one of your bios
-            </legend>
-            <div className='clear-both flex flex-wrap gap-x-1.5'>
-              {PROOF_PLACES.map(place => (
-                <label
-                  key={place}
-                  className='flex min-h-11 cursor-pointer items-center'
-                >
-                  <input
-                    type='radio'
-                    className='peer sr-only'
-                    name='place'
-                    value={place}
-                    checked={selected === place}
-                    onChange={() => setSelected(place)}
-                  />
-                  <span className='flex h-8 items-center rounded-full bg-white/10 px-3 text-[13px] font-medium peer-checked:bg-white/20 peer-checked:ring-2 peer-checked:ring-inset peer-checked:ring-current peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2'>
-                    {PROOF_PLACE_LABELS[place].replace(/ bio$/, '')}
-                  </span>
-                </label>
-              ))}
-            </div>
-            {selected !== 'spotify_bio' && (
-              <p className='mt-1 text-[13px] leading-[18px] text-secondary-token'>
-                Outside Spotify, your Spotify page has to link to that account.
-              </p>
-            )}
-          </fieldset>
+          <p id='proof-place' className='mb-1 font-medium'>
+            Paste it in one of your bios
+          </p>
+          <RadioGroup
+            name='place'
+            aria-labelledby='proof-place'
+            value={selected}
+            onValueChange={place => {
+              if (isProofPlace(place)) setSelected(place);
+            }}
+            className='flex flex-wrap'
+          >
+            {PROOF_PLACES.map(place => (
+              <label
+                key={place}
+                htmlFor={place}
+                className='me-1.5 relative flex min-h-11 cursor-pointer items-center'
+              >
+                <RadioGroupItem
+                  id={place}
+                  value={place}
+                  className='peer sr-only'
+                />
+                <span className='flex h-8 items-center rounded-full bg-on-media/10 px-3 text-[13px] font-medium peer-data-[state=checked]:bg-on-media/20 peer-data-[state=checked]:ring-2 peer-data-[state=checked]:ring-inset peer-data-[state=checked]:ring-current peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2'>
+                  {PROOF_PLACE_LABELS[place].replace(/ bio$/, '')}
+                </span>
+              </label>
+            ))}
+          </RadioGroup>
+          {selected !== 'spotify_bio' && (
+            <p className='mt-1 text-[13px] leading-[18px] text-secondary-token'>
+              Outside Spotify, your Spotify page has to link to that account.
+            </p>
+          )}
         </li>
         <li className='ps-2.5'>
           <p className='font-medium'>Tell us it’s there</p>

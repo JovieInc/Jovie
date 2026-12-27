@@ -3,23 +3,29 @@
 import { Button } from '@jovie/ui';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { confirmationFrame } from '@/components/organisms/billing/UpgradeConfirmation';
+import {
+  confirmationFrame,
+  PaidReceipt,
+  RequestBadge,
+} from '@/components/organisms/billing/UpgradeConfirmation';
 import { UpgradeScreen } from '@/components/organisms/billing/UpgradeScreen';
 import { SUPPORT_EMAIL } from '@/constants/domains';
 import { APP_ROUTES } from '@/constants/routes';
-import { CLAIM_REJECTION_REFUND_STATUS_MESSAGE } from '@/lib/billing/offer/claim-rejection';
+import {
+  CLAIM_PENDING_REFUND_LINE,
+  CLAIM_REJECTION_REFUND_STATUS_MESSAGE,
+} from '@/lib/billing/offer/claim-rejection';
 import { PROOF_PLACE_LABELS } from '@/lib/claim/artist-proof';
 import { CLAIM_STATUS_HREF } from '@/lib/claim/claim-status-href';
 import { ClaimHeading, ReviewHeading } from '@/lib/claim/ReviewTime';
+import { PRO_PLAN_DISPLAY_NAME } from '@/lib/config/plan-prices';
 import {
   CLAIM_STATUS_ERRORS,
   type ClaimStatusError,
   type claimView,
 } from './claim-status';
 import { GetCodeForm } from './GetCodeForm';
-import { PaidReceipt } from './PaidReceipt';
 import { ProofForm } from './ProofForm';
-import { RequestBadge } from './RequestBadge';
 
 export interface ClaimStatusScreenProps {
   readonly paidCheckout?: boolean;
@@ -46,7 +52,7 @@ function Progress({ confirmed }: { readonly confirmed: boolean }) {
           aria-current={!confirmed && index === 1 ? 'step' : undefined}
           className={!confirmed && index === 2 ? 'text-secondary-token' : ''}
         >
-          <div aria-hidden className='mb-2 h-0.5 rounded-full bg-white/15'>
+          <div aria-hidden className='mb-2 h-0.5 rounded-full bg-on-media/15'>
             <div
               className={
                 confirmed || index === 0
@@ -140,7 +146,7 @@ export function ClaimStatusScreen({
               more
                 ? 'We couldn’t find it.'
                 : paidCheckout
-                  ? 'You’re on Jovie Pro.'
+                  ? `You’re on ${PRO_PLAN_DISPLAY_NAME}.`
                   : 'Confirm it’s you'
             }
             body={
@@ -196,9 +202,7 @@ export function ClaimStatusScreen({
             )}
             <p className='mt-4 px-1 text-start text-[13px] leading-[19px] text-secondary-token'>
               A person checks within 24 hours. Leave the line up until then.
-              {paid
-                ? ' If we can’t confirm it’s you, we cancel and refund your first month.'
-                : ''}
+              {paid ? CLAIM_PENDING_REFUND_LINE : ''}
             </p>
           </div>
         ) : (

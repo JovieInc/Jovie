@@ -65,7 +65,7 @@ export function ClaimStatusLink({
     } as const
   )[stage];
   return (
-    <div className='relative mx-3 mb-2 rounded-[14px] bg-surface-1 ring-1 ring-inset ring-white/10'>
+    <div className='relative mx-3 mb-2 rounded-[14px] bg-surface-1 ring-1 ring-inset ring-on-media/10'>
       <Link
         className='focus-ring-themed flex min-h-[72px] items-center gap-2 rounded-[inherit] p-1.5 text-xs text-primary-token'
         href={CLAIM_STATUS_HREF}

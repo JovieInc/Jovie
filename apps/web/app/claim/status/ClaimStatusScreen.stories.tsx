@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, within } from 'storybook/test';
+import { ReceiptContext } from '@/components/organisms/billing/UpgradeConfirmation';
 import { UpgradeProfilePreview } from '@/components/organisms/billing/UpgradeProfilePreview';
 import { STORY_PREVIEW } from '@/components/organisms/billing/upgrade-story-fixtures';
 import {
@@ -16,7 +17,6 @@ import {
 import { USERNAME_MAX_LENGTH } from '@/lib/validation/username-core';
 import { ClaimStatusScreen } from './ClaimStatusScreen';
 import { claimView } from './claim-status';
-import { ReceiptContext } from './PaidReceipt';
 
 const NOW = new Date('2026-12-24T08:00:00.000Z');
 const TWO_DAYS_LATER = new Date('2026-12-26T08:00:00.000Z');

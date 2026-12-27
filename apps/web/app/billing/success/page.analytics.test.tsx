@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { PaidReceipt } from '@/app/claim/status/PaidReceipt';
+import { PaidReceipt } from '@/components/organisms/billing/UpgradeConfirmation';
 import { resolveUpgradeNextStep } from '@/lib/billing/upgrade-preview';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 

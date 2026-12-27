@@ -9,16 +9,20 @@ import {
   useMemo,
   useRef,
 } from 'react';
-import { ReceiptContext } from '@/app/claim/status/PaidReceipt';
-import { RequestBadge } from '@/app/claim/status/RequestBadge';
-import { UpgradeConfirmation } from '@/components/organisms/billing/UpgradeConfirmation';
+import {
+  ReceiptContext,
+  RequestBadge,
+  UpgradeConfirmation,
+} from '@/components/organisms/billing/UpgradeConfirmation';
 import { APP_ROUTES } from '@/constants/routes';
 import { page, track } from '@/lib/analytics';
+import { formatReceipt } from '@/lib/billing/offer/claims';
 import type {
   UpgradeNextStep,
   UpgradePreview,
 } from '@/lib/billing/upgrade-preview';
 import { PROOF_PENDING_TERMS } from '@/lib/claim/proof-terms';
+import { PRO_PLAN_DISPLAY_NAME } from '@/lib/config/plan-prices';
 import { useBillingStatusQuery } from '@/lib/queries';
 import {
   isArtistVisibilityPlan,
@@ -216,7 +220,7 @@ export function CheckoutSuccessClient({
   return (
     <UpgradeConfirmation
       kind={view.kind}
-      title={ready ? 'You’re on Jovie Pro.' : title}
+      title={ready ? `You’re on ${PRO_PLAN_DISPLAY_NAME}.` : title}
       subtitle={
         ready
           ? countdown
@@ -249,25 +253,4 @@ export function CheckoutSuccessClient({
       preview={preview ? <UpgradeProfilePreview preview={preview} /> : null}
     />
   );
-}
-
-function formatReceipt({
-  total,
-  currency,
-  renewsAt,
-  paymentStatus,
-}: import('./use-checkout-confirmation').CheckoutReceipt) {
-  if (
-    paymentStatus !== 'paid' ||
-    total === undefined ||
-    !currency ||
-    !renewsAt ||
-    renewsAt * 1000 <= Date.now()
-  )
-    return null;
-  const money = new Intl.NumberFormat('en-US', { style: 'currency', currency });
-  const amount = money.format(
-    total / 10 ** (money.resolvedOptions().maximumFractionDigits ?? 2)
-  );
-  return `Paid ${amount}. Renews ${new Date(renewsAt * 1000).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}.`;
 }

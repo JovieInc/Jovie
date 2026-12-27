@@ -11,3 +11,6 @@ export const CLAIM_REJECTION_REFUND_STATUS_MESSAGE = {
   pending: ' Your refund is on its way.',
   failed: '',
 };
+
+export const CLAIM_PENDING_REFUND_LINE =
+  ' If we can’t confirm it’s you, we cancel and refund your first month.';

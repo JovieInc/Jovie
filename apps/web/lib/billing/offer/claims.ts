@@ -325,3 +325,30 @@ export function checkoutTerms(
     offer
   );
 }
+
+/** Confirmed checkout facts come from the session, including a buyer's price lock. */
+export function formatReceipt({
+  total,
+  currency,
+  renewsAt,
+  paymentStatus,
+}: {
+  total?: number;
+  currency?: string;
+  renewsAt?: number;
+  paymentStatus: string | null;
+}) {
+  if (
+    paymentStatus !== 'paid' ||
+    total === undefined ||
+    !currency ||
+    !renewsAt ||
+    renewsAt * 1000 <= Date.now()
+  )
+    return null;
+  const money = new Intl.NumberFormat('en-US', { style: 'currency', currency });
+  const amount = money.format(
+    total / 10 ** (money.resolvedOptions().maximumFractionDigits ?? 2)
+  );
+  return `Paid ${amount}. Renews ${new Date(renewsAt * 1000).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}.`;
+}
