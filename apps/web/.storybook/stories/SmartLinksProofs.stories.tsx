@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { SmartLinksProofSurface } from './SmartLinksProofs';
+import { SmartLinksProofSurface } from '@/app/(marketing)/smart-links/SmartLinksProofs';
 
 const meta = {
   title: 'Marketing/Product/SmartLinksProofs',
