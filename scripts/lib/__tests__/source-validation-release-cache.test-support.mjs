@@ -212,5 +212,15 @@ export function withValidationReleaseCaches(baseline) {
     });
   }
 
+  const packaging = 'Verify Vercel build sources and relocated standalone boot';
+  if (unitWeb && !unitSteps.some(step => step.name === packaging)) {
+    unitSteps.splice(unitSteps.indexOf(unitWeb), 0, {
+      name: packaging,
+      if: "steps.reuse.outputs.reuse != 'true' && matrix.shard == '1/8'",
+      env: { BASE_SHA: '${{ steps.scope.outputs.base }}' },
+      run: 'bash scripts/ci/check-vercel-build-inputs.sh',
+    });
+  }
+
   return expected;
 }
