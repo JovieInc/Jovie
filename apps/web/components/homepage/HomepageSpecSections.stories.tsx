@@ -29,3 +29,22 @@ export const HeroAndClose: Story = {
     ),
   },
 };
+
+export const LongContent: Story = {
+  decorators: [
+    Story => (
+      <div style={{ maxWidth: 320 }}>
+        <Story />
+      </div>
+    ),
+  ],
+};
+export const RtlOverflow: Story = {
+  decorators: [
+    Story => (
+      <div dir='rtl' style={{ maxWidth: 360 }}>
+        <Story />
+      </div>
+    ),
+  ],
+};

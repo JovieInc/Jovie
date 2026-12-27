@@ -16,6 +16,8 @@ export type ClaimId =
   | 'price.pro'
   | 'currency'
   | 'trial.summary'
+  | 'trial.home_note'
+  | 'trial.home_support'
   | 'trial.no_card'
   | 'trial.ends_to_free'
   | 'trial.never_charged_automatically'
@@ -74,6 +76,22 @@ const DEFS: readonly ClaimDef[] = [
     appliesTo: trialOn,
     render: o =>
       `New profiles start with a ${o.trial.days}-day ${o.plans.pro.displayName} trial.`,
+  },
+  {
+    id: 'trial.home_note',
+    appliesTo: o =>
+      trialOn(o) && !o.trial.requiresCard && o.plans.free.amountCents === 0,
+    render: () => 'Free. No card.',
+  },
+  {
+    id: 'trial.home_support',
+    appliesTo: o =>
+      trialOn(o) &&
+      !o.trial.requiresCard &&
+      o.trial.endsInto === 'free' &&
+      !o.trial.chargedAutomatically,
+    render: o =>
+      `Your first ${o.trial.days === 14 ? 'two weeks' : o.trial.days + ' days'} include ${o.plans.pro.displayName.replace(/^Jovie /, '')}, with no card. Keep it, or go back to free.`,
   },
   {
     id: 'trial.no_card',

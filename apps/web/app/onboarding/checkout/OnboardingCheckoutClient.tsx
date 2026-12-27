@@ -3,9 +3,10 @@
 import { Button } from '@jovie/ui';
 import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ClaimTerms } from '@/app/claim/ClaimTerms';
 import { recordOnboardingUpgradeOfferDecision } from '@/app/onboarding/actions/upgrade-offer';
+import { OnboardingStepHeading } from '@/components/features/onboarding/OnboardingStepFrame';
 import { UpgradeConfirmation } from '@/components/organisms/billing/UpgradeConfirmation';
 import { UpgradeScreen } from '@/components/organisms/billing/UpgradeScreen';
 import { APP_ROUTES } from '@/constants/routes';
@@ -21,6 +22,7 @@ import { clearPlanIntent, type PlanIntentTier } from '@/lib/auth/plan-intent';
 import {
   cadencePhrase,
   checkoutTerms,
+  claim,
   requireClaim,
 } from '@/lib/billing/offer/claims';
 import type { UpgradePreview } from '@/lib/billing/upgrade-preview';
@@ -55,6 +57,7 @@ interface OnboardingCheckoutClientProps {
   readonly spotifyFollowers: number | null;
   readonly isDefaultUpsell: boolean;
   readonly profileLive?: boolean;
+  readonly trialDaysRemaining?: number | null;
   readonly proofPending?: boolean;
   /** Already paying for this plan: say so instead of selling it again. */
   readonly alreadyOnPlan?: boolean;
@@ -75,7 +78,7 @@ function BillingIntervalSelector({
 }: BillingIntervalSelectorProps) {
   const option = (active: boolean) =>
     cn(
-      'relative inline-flex min-h-7 cursor-pointer items-center rounded-full px-3 text-xs transition-colors focus-within:ring-2 focus-within:ring-(--color-focus-ring)',
+      'relative inline-flex min-h-11 cursor-pointer items-center rounded-full px-3 text-xs transition-colors focus-within:ring-2 focus-within:ring-(--color-focus-ring)',
       active
         ? 'bg-surface-2 text-primary-token'
         : 'text-tertiary-token hover:text-secondary-token'
@@ -117,6 +120,7 @@ export function OnboardingCheckoutClient({
   spotifyFollowers,
   isDefaultUpsell,
   profileLive,
+  trialDaysRemaining = null,
   proofPending = false,
   alreadyOnPlan = false,
   preview = null,
@@ -139,10 +143,15 @@ export function OnboardingCheckoutClient({
   const interval = isAnnual ? 'year' : 'month';
   const price = formatAmountNoCents(currentAmount);
   const terms = checkoutTerms(interval);
+  const trialTerms =
+    trialDaysRemaining === null ? null : claim('billing.upgrade_during_trial');
   const returnTo = normalizeOnboardingReturnTo(searchParams.get('returnTo'));
 
+  const shown = useRef(false);
+  const skipping = useRef(false);
   useEffect(() => {
-    if (alreadyOnPlan) return;
+    if (alreadyOnPlan || shown.current) return;
+    shown.current = true;
     track('onboarding_checkout_shown', {
       plan,
       has_spotify: !!spotifyFollowers,
@@ -160,7 +169,10 @@ export function OnboardingCheckoutClient({
 
   useEffect(() => {
     const resume = (event: PageTransitionEvent) => {
-      if (event.persisted) setIsLoading(false);
+      if (event.persisted) {
+        skipping.current = false;
+        setIsLoading(false);
+      }
     };
     globalThis.addEventListener('pageshow', resume);
     return () => globalThis.removeEventListener('pageshow', resume);
@@ -238,6 +250,8 @@ export function OnboardingCheckoutClient({
   ]);
 
   const handleSkip = useCallback(async () => {
+    if (skipping.current) return;
+    skipping.current = true;
     track('onboarding_checkout_skipped', {
       plan,
       intent_source: isDefaultUpsell ? 'upsell_intercept' : 'paid_intent',
@@ -283,28 +297,36 @@ export function OnboardingCheckoutClient({
           onClick={handleSkip}
           disabled={isLoading}
           data-testid='onboarding-checkout-skip'
-          className='relative inline-flex min-h-7 items-center rounded-full px-2 text-xs text-tertiary-token transition-colors hover:text-secondary-token focus-ring-themed disabled:opacity-50 before:absolute before:left-1/2 before:top-1/2 before:h-full before:min-h-11 before:min-w-11 before:w-full before:-translate-x-1/2 before:-translate-y-1/2 before:content-empty'
+          className='-ml-2.5 relative inline-flex min-h-11 items-center before:absolute before:inset-0 before:min-h-11 before:min-w-11 before:content-empty rounded-full px-2.5 text-xs text-secondary-token hover:text-primary-token focus-ring-themed disabled:opacity-50'
         >
           Not Now
         </button>
       }
       preview={previewNode}
     >
-      <h1 className='text-balance text-sm text-secondary-token'>{planName}</h1>
-      <p className='mt-1 flex items-baseline justify-center gap-2'>
-        <span
-          className='text-5xl font-medium tracking-tight tabular-nums text-primary-token'
-          data-testid='onboarding-checkout-price'
-        >
-          {price}
-        </span>
-        <span
-          className='text-sm text-tertiary-token'
-          data-testid='onboarding-checkout-cadence'
-        >
-          {cadencePhrase(interval)}
-        </span>
-      </p>
+      <OnboardingStepHeading
+        title={
+          <>
+            <span
+              className='tabular-nums'
+              data-testid='onboarding-checkout-price'
+            >
+              {price}
+            </span>{' '}
+            <span data-testid='onboarding-checkout-cadence'>
+              {cadencePhrase(interval)}
+            </span>
+          </>
+        }
+        detail={
+          <>
+            <span data-testid='onboarding-checkout-plan'>{planName}</span>.{' '}
+            <span className='tabular-nums'>
+              {requireClaim('price.free_short')}
+            </span>
+          </>
+        }
+      />
       {hasAnnualOption ? (
         <BillingIntervalSelector
           isAnnual={isAnnual}
@@ -313,7 +335,7 @@ export function OnboardingCheckoutClient({
         />
       ) : null}
       <ul
-        className='mt-4 space-y-1 text-sm text-secondary-token'
+        className='mt-6 space-y-1 text-sm leading-5 text-primary-token'
         data-testid='onboarding-checkout-offer-lines'
       >
         {UPGRADE_OFFER_LINES.map(line => (
@@ -324,8 +346,8 @@ export function OnboardingCheckoutClient({
         onClick={handleCheckout}
         disabled={isLoading}
         variant='primary'
-        size='lg'
-        className='mt-6'
+        size='md'
+        className='mt-6 min-w-32'
         aria-busy={isLoading}
         data-testid='onboarding-checkout-start'
       >
@@ -336,19 +358,27 @@ export function OnboardingCheckoutClient({
           {error}
         </p>
       ) : null}
+      {trialTerms ? (
+        <p
+          className='mt-4 text-xs text-tertiary-token'
+          data-testid='onboarding-checkout-trial'
+        >
+          {trialTerms}
+        </p>
+      ) : null}
       {terms ? (
         <p
-          className='mt-3 text-xs text-tertiary-token'
+          className={cn(
+            'text-xs text-tertiary-token',
+            trialTerms ? 'mt-1' : 'mt-4'
+          )}
           data-testid='onboarding-checkout-terms'
         >
           {terms}
         </p>
       ) : null}
-      <p className='mt-1 text-xs tabular-nums text-tertiary-token'>
-        {requireClaim('price.free')}
-      </p>
       {proofPending ? (
-        <ClaimTerms className='mt-4 text-xs leading-5 text-tertiary-token' />
+        <ClaimTerms className='mt-1 text-pretty text-xs leading-4 text-tertiary-token' />
       ) : null}
     </UpgradeScreen>
   );
