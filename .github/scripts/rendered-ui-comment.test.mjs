@@ -190,7 +190,7 @@ test('runBuild writes nothing when there is no manifest or no capture', () => {
     'out-body': join(dir, 'b.md'),
     'out-files': join(dir, 'f.txt'),
   };
-  const empty = { shown: [], hidden: 0, native: [], nativeHidden: 0 };
+  const empty = { shown: [], hidden: 0, native: [], nativeRest: [] };
   assert.deepEqual(runBuild(args), empty);
   writeFileSync(join(dir, 'manifest.json'), JSON.stringify({ captures: [] }));
   writeFileSync(
@@ -229,11 +229,11 @@ test('picks native screens only when the file is the screen id and exists', () =
       null,
     ],
   };
-  const { native, nativeHidden } = selectNativeCaptures(
+  const { native, nativeRest } = selectNativeCaptures(
     manifest,
     file => file !== 'ios-chat.png'
   );
-  assert.equal(nativeHidden, 0);
+  assert.deepEqual(nativeRest, []);
   assert.deepEqual(native, [
     {
       screen: 'ios-library-photos',
@@ -250,23 +250,26 @@ test('picks native screens only when the file is the screen id and exists', () =
     selectNativeCaptures(null, () => true),
     {
       native: [],
-      nativeHidden: 0,
+      nativeRest: [],
     }
   );
 });
 
-test('caps native screens and shows them on the image branch', () => {
+test('shows eight native screens and links every other one', () => {
   const nativeCaptures = Array.from({ length: MAX_NATIVE + 2 }, (_, i) => ({
     screen: `ios-s${i}`,
     device: 'iPhone 17 Pro',
     screenshot: `ios-s${i}.png`,
   }));
-  const { native, nativeHidden } = selectNativeCaptures(
+  const { native, nativeRest } = selectNativeCaptures(
     { nativeCaptures },
     () => true
   );
   assert.equal(native.length, MAX_NATIVE);
-  assert.equal(nativeHidden, 2);
+  assert.deepEqual(
+    nativeRest.map(({ file }) => file),
+    ['ios-s8.png', 'ios-s9.png']
+  );
   const body = buildCommentBody({
     ...BASE,
     shown: [],
@@ -279,7 +282,7 @@ test('caps native screens and shows them on the image branch', () => {
         file: 'mac-approval-home.png',
       },
     ],
-    nativeHidden,
+    nativeRest,
   });
   assert.match(body, /`ios-s0` on iPhone 17 Pro/);
   assert.match(
@@ -290,23 +293,27 @@ test('caps native screens and shows them on the image branch', () => {
     body,
     new RegExp(`raw/pr-visual-42/${SHA}/mac-approval-home\\.png" width="600"`)
   );
-  assert.match(body, /2 more screens in the \[capture run\]/);
+  assert.match(
+    body,
+    new RegExp(
+      `Also: \\[ios-s8\\]\\(\\S+raw/pr-visual-42/${SHA}/ios-s8\\.png\\), \\[ios-s9\\]`
+    )
+  );
 });
 
-test('runBuild posts native screens with no web captures', () => {
+test('runBuild publishes every native screen, with no web captures', () => {
   const dir = mkdtempSync(join(tmpdir(), 'rendered-ui-native-'));
-  writeFileSync(join(dir, 'ios-library-photos.png'), 'x');
+  const screens = Array.from({ length: 11 }, (_, n) => `ios-s${n}`);
+  for (const name of screens) writeFileSync(join(dir, `${name}.png`), 'x');
   writeFileSync(
     join(dir, 'native-manifest.json'),
     JSON.stringify({
       sourceSha: SHA,
-      nativeCaptures: [
-        {
-          screen: 'ios-library-photos',
-          device: 'iPhone 17 Pro',
-          screenshot: 'ios-library-photos.png',
-        },
-      ],
+      nativeCaptures: screens.map(name => ({
+        screen: name,
+        device: 'iPhone 17 Pro',
+        screenshot: `${name}.png`,
+      })),
     })
   );
   const outBody = join(dir, 'body.md');
@@ -322,9 +329,12 @@ test('runBuild posts native screens with no web captures', () => {
     'out-files': outFiles,
   });
   assert.equal(result.shown.length, 0);
-  assert.equal(result.native.length, 1);
-  assert.match(readFileSync(outBody, 'utf8'), /ios-library-photos\.png/);
-  assert.equal(readFileSync(outFiles, 'utf8'), 'ios-library-photos.png\n');
+  assert.equal(result.native.length, MAX_NATIVE);
+  assert.match(readFileSync(outBody, 'utf8'), /ios-s10\.png/);
+  assert.equal(
+    readFileSync(outFiles, 'utf8'),
+    `${screens.map(name => `${name}.png`).join('\n')}\n`
+  );
 });
 
 test('takeNativeCaptures keeps native PNGs and renames the manifest', () => {

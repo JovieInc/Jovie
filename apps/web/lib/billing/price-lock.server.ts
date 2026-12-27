@@ -85,6 +85,59 @@ function signupSnapshot(source: PriceLockSource, now: Date, createdAt?: Date) {
     stripePriceIds: { monthly: previous[0], yearly: null },
   });
 }
+/**
+ * A lock first written after a price change can hold the later price, and
+ * checkout refuses it. Put back the price of the signup day when this
+ * environment can prove it. Never raises a price or touches a subscriber.
+ */
+async function honorSignupPrice(
+  userId: string,
+  lock: PriceLockSnapshot,
+  client: DbOrTransaction
+): Promise<PriceLockSnapshot> {
+  if (
+    lock.source === 'backfill_subscription' ||
+    lock.priceVersionId === PRICE_VERSIONS[0]?.id
+  )
+    return lock;
+  const [owner] = await client
+    .select({
+      createdAt: users.createdAt,
+      subscriptionId: users.stripeSubscriptionId,
+    })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  if (!owner?.createdAt || owner.subscriptionId) return lock;
+  let promised: PriceLockSnapshot;
+  try {
+    promised = signupSnapshot(
+      lock.source,
+      new Date(lock.lockedAt),
+      owner.createdAt
+    );
+  } catch (error) {
+    // Unprovable: keep the lock as it is, so checkout still refuses it.
+    if (error instanceof LockedPriceUnavailable) return lock;
+    throw error;
+  }
+  if (
+    promised.monthlyAmountCents === null ||
+    lock.monthlyAmountCents === null ||
+    promised.monthlyAmountCents >= lock.monthlyAmountCents
+  )
+    return lock;
+  await client
+    .update(priceLocks)
+    .set(snapshotToValues(promised))
+    .where(
+      and(
+        eq(priceLocks.userId, userId),
+        eq(priceLocks.priceVersionId, lock.priceVersionId)
+      )
+    );
+  return (await getPriceLockForUser(userId, client)) ?? lock;
+}
 /** Existing lock, else the current version snapshotted; idempotent, first write wins. */
 export async function ensurePriceLockForUser(
   userId: string,
@@ -93,7 +146,7 @@ export async function ensurePriceLockForUser(
   now = new Date()
 ): Promise<PriceLockSnapshot> {
   const existing = await getPriceLockForUser(userId, client);
-  if (existing) return existing;
+  if (existing) return honorSignupPrice(userId, existing, client);
   // Snapshot an existing subscriber before the daily backfill can race first access.
   const [subscriber] = await client
     .select({
