@@ -13,7 +13,7 @@ final class PRVisualUITests: XCTestCase {
     XCTAssertTrue(
       app.staticTexts["audience-highlights-hero-value"].waitForExistence(timeout: 8), app.debugDescription)
     XCTAssertTrue(app.otherElements["audience-chart"].exists, app.debugDescription)
-    XCTAssertTrue(app.buttons["audience-highlights-ask-jovie"].isHittable, app.debugDescription)
+    XCTAssertTrue(becomesHittable(app.buttons["audience-highlights-ask-jovie"]), app.debugDescription)
     XCTAssertTrue(app.buttons["Talk"].firstMatch.isHittable, app.debugDescription)
     capture("pr-visual-audience", app: app)
   }
@@ -35,7 +35,7 @@ final class PRVisualUITests: XCTestCase {
     let app = launch("-ui-testing-audience", extraArguments: size)
     XCTAssertTrue(
       app.staticTexts["audience-highlights-hero-value"].waitForExistence(timeout: 8), app.debugDescription)
-    XCTAssertTrue(app.buttons["audience-highlights-ask-jovie"].isHittable, app.debugDescription)
+    XCTAssertTrue(becomesHittable(app.buttons["audience-highlights-ask-jovie"]), app.debugDescription)
     capture("pr-visual-audience-large-text", app: app)
   }
 
@@ -250,6 +250,13 @@ final class PRVisualUITests: XCTestCase {
       "Settings did not render the Delete Account row.\n\(app.debugDescription)"
     )
     capture("pr-visual-settings", app: app)
+  }
+
+  /// The numbers exist while the app is still fading in from its launch screen,
+  /// when nothing can be tapped yet.
+  private func becomesHittable(_ element: XCUIElement) -> Bool {
+    let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: element)
+    return XCTWaiter.wait(for: [ready], timeout: 8) == .completed
   }
 
   private func launch(_ argument: String, extraArguments: [String] = []) -> XCUIApplication {
