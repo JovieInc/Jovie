@@ -250,7 +250,7 @@ final class PRVisualUITests: XCTestCase {
 
   private func launch(_ argument: String, extraArguments: [String] = []) -> XCUIApplication {
     let app = XCUIApplication()
-    app.launchArguments = [argument, "-ui-testing-allow-exit"] + extraArguments
+    app.launchArguments = [argument] + extraArguments
     app.launch()
     return app
   }

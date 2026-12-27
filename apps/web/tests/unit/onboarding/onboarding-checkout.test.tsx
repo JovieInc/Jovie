@@ -286,7 +286,7 @@ describe('OnboardingCheckoutClient', () => {
   });
 
   it("draws the artist's own page before the offer", () => {
-    render(<OnboardingCheckoutClient {...defaultProps} />);
+    const { rerender } = render(<OnboardingCheckoutClient {...defaultProps} />);
     const preview = screen.getByTestId('upgrade-profile-preview');
     expect(preview).toHaveTextContent('Ivo Lindqvist');
     expect(
@@ -294,6 +294,13 @@ describe('OnboardingCheckoutClient', () => {
         .getByRole('button', { name: paywall.button })
         .compareDocumentPosition(preview) & Node.DOCUMENT_POSITION_PRECEDING
     ).toBeTruthy();
+    // The picture shows the badge exactly when the headline offers it.
+    const badge = () => screen.queryByTitle('Verified Jovie Profile');
+    expect(badge()).toBeInTheDocument();
+    rerender(
+      <OnboardingCheckoutClient {...defaultProps} canRequestBadge={false} />
+    );
+    expect(badge()).toBeNull();
   });
 
   it('draws no page at all rather than a stand-in when there is none', () => {

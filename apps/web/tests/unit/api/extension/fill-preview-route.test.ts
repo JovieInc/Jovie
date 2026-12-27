@@ -16,12 +16,12 @@ vi.mock('@/lib/extensions/fill-preview', () => ({
   buildExtensionFillPreview: mockBuildExtensionFillPreview,
 }));
 
-const previewRequest = (pageUrl = 'https://distrokid.com/new') =>
+const previewRequest = (pageUrl = 'https://workstation.awal.com/new') =>
   new Request('https://jov.ie/api/extension/actions/fill-preview', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      workflowId: 'distrokid_release_form',
+      workflowId: 'awal_release_form',
       entityId: 'release_1',
       entityKind: 'release',
       pageUrl,
@@ -47,7 +47,7 @@ describe('POST /api/extension/actions/fill-preview', () => {
   it('returns the preview payload', async () => {
     mockBuildExtensionFillPreview.mockResolvedValue({
       status: 'ready',
-      workflowId: 'distrokid_release_form',
+      workflowId: 'awal_release_form',
       entityId: 'release_1',
       entityTitle: 'Night Drive',
       mappings: [],
@@ -59,7 +59,7 @@ describe('POST /api/extension/actions/fill-preview', () => {
     const { POST } = await import(
       '@/app/api/extension/actions/fill-preview/route'
     );
-    const tab = new URL('https://distrokid.com/new?key=hidden#draft');
+    const tab = new URL('https://workstation.awal.com/new?key=hidden#draft');
     tab.username = 'fixture-user';
     tab.password = 'fixture-password';
     const response = await POST(previewRequest(tab.href));
@@ -70,7 +70,7 @@ describe('POST /api/extension/actions/fill-preview', () => {
       entityId: 'release_1',
     });
     expect(mockBuildExtensionFillPreview).toHaveBeenCalledWith(
-      expect.objectContaining({ pageUrl: 'https://distrokid.com/new' }),
+      expect.objectContaining({ pageUrl: 'https://workstation.awal.com/new' }),
       'profile_1'
     );
   });
@@ -126,10 +126,10 @@ describe('POST /api/extension/actions/fill-preview', () => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          workflowId: 'distrokid_release_form',
+          workflowId: 'awal_release_form',
           entityId: 'release_missing',
           entityKind: 'release',
-          pageUrl: 'https://distrokid.com/new',
+          pageUrl: 'https://workstation.awal.com/new',
           pageVariant: 'release_form_v1',
           availableTargets: [],
         }),

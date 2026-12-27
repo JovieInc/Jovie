@@ -1,4 +1,12 @@
-import { and, sql as drizzleSql, eq, isNull, lte, or } from 'drizzle-orm';
+import {
+  and,
+  sql as drizzleSql,
+  eq,
+  isNull,
+  lte,
+  or,
+  type SQL,
+} from 'drizzle-orm';
 import { db } from '@/lib/db';
 import {
   audienceMembers,
@@ -31,9 +39,7 @@ async function selectActiveAlerts(
         isNull(notificationSubscriptions.unsubscribedAt),
         or(
           phone ? eq(notificationSubscriptions.phone, phone) : undefined,
-          email
-            ? drizzleSql`lower(${notificationSubscriptions.email}) = ${email}`
-            : undefined
+          email ? matchesAddress(email) : undefined
         )
       )
     );
@@ -124,4 +130,36 @@ export async function syncAudienceAlertState(
       }
     );
   }
+}
+
+const subs = notificationSubscriptions;
+function matchesAddress(email: string) {
+  return drizzleSql`lower(${subs.email}) = ${email.toLowerCase()}`;
+}
+
+export async function hasMusicConsent(
+  fanArtistId: string,
+  subscriberId: string,
+  email: string,
+  deliveryCondition?: SQL
+) {
+  const [active] = await db
+    .select({ id: subs.id })
+    .from(subs)
+    .where(
+      and(
+        signedSubscription(subscriberId, email),
+        deliveryCondition,
+        eq(subs.creatorProfileId, fanArtistId),
+        lte(subs.confirmedAt, new Date()),
+        isNull(subs.unsubscribedAt),
+        drizzleSql`(${subs.artistEmailOptOutAt} is null or ${subs.artistEmailOptInAt} > ${subs.artistEmailOptOutAt})`,
+        drizzleSql`${subs.preferences} @> '{"newMusic":true,"releaseDay":true}'::jsonb`
+      )
+    );
+  return Boolean(active);
+}
+
+export function signedSubscription(id: string, email: string) {
+  return and(eq(subs.id, id), eq(subs.channel, 'email'), matchesAddress(email));
 }

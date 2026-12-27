@@ -231,28 +231,37 @@ private struct AudienceChart: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   private let blue = JovieColor.audienceLine
 
+  static func curve(_ days: [Int], in size: CGSize) -> Path {
+    let peak = CGFloat(max(days.max() ?? 0, 1))
+    let step = size.width / 6
+    var path = Path()
+    var previous = CGPoint.zero
+    for (index, count) in days.enumerated() {
+      let point = CGPoint(x: CGFloat(index) * step, y: size.height - 1 - CGFloat(count) / peak * (size.height - 6))
+      if index == 0 {
+        path.move(to: point)
+      } else {
+        // Horizontal tangents meet at each measurement without overshooting it.
+        let mid = (previous.x + point.x) / 2
+        path.addCurve(to: point, control1: CGPoint(x: mid, y: previous.y), control2: CGPoint(x: mid, y: point.y))
+      }
+      previous = point
+    }
+    return path
+  }
+
+  static func area(under curve: Path, in size: CGSize) -> Path {
+    var area = curve
+    area.addLine(to: CGPoint(x: size.width, y: size.height))
+    area.addLine(to: CGPoint(x: 0, y: size.height))
+    area.closeSubpath()
+    return area
+  }
+
   var body: some View {
     Canvas { context, size in
-      let peak = CGFloat(max(days.max() ?? 0, 1))
-      let step = size.width / 6
-      var path = Path()
-      var previous = CGPoint.zero
-      for (index, count) in days.enumerated() {
-        let point = CGPoint(x: CGFloat(index) * step, y: size.height - 1 - CGFloat(count) / peak * (size.height - 6))
-        if index == 0 {
-          path.move(to: point)
-        } else {
-          // Horizontal tangents meet at each measurement without overshooting it.
-          let mid = (previous.x + point.x) / 2
-          path.addCurve(to: point, control1: CGPoint(x: mid, y: previous.y), control2: CGPoint(x: mid, y: point.y))
-        }
-        previous = point
-      }
-      var area = path
-      area.addLine(to: CGPoint(x: size.width, y: size.height))
-      area.addLine(to: CGPoint(x: 0, y: size.height))
-      area.closeSubpath()
-      context.fill(area, with: .linearGradient(
+      let path = Self.curve(days, in: size)
+      context.fill(Self.area(under: path, in: size), with: .linearGradient(
         Gradient(colors: [blue.opacity(0.42), blue.opacity(0)]),
         startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)
       ))
@@ -269,45 +278,67 @@ private struct AudienceChart: View {
   }
 }
 
+/// The same places as the real screen in still gray, so nothing jumps when the
+/// numbers arrive. The pale shape never carries a line, a value or a label.
 private struct AudienceLoading: View {
   @ScaledMetric private var heroHeight: CGFloat = 94
   @ScaledMetric private var labelHeight: CGFloat = 20
+  private let rows: [(label: CGFloat, bar: CGFloat)] = [(104, 0.75), (86, 0.69), (122, 0.41), (92, 0.27)]
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       VStack(alignment: .leading, spacing: 0) {
-        block(182, 14).frame(height: labelHeight)
-        block(244, 64).frame(height: heroHeight)
-        block(140, 14).frame(height: labelHeight)
+        block(128, 13).frame(height: labelHeight)
+        block(186, 54).frame(height: heroHeight)
+        block(112, 13).frame(height: labelHeight)
       }
       .padding(.horizontal, 20)
 
-      // Diffuse wash only. There is no line or data path until measurements arrive.
-      LinearGradient(colors: [.clear, JovieColor.imageForeground, .clear], startPoint: .top, endPoint: .bottom)
-        .frame(height: 200)
-      ForEach(0..<4, id: \.self) { _ in
+      Canvas { context, size in
+        let shape = AudienceChart.area(
+          under: AudienceChart.curve([18, 21, 19, 37, 40, 62, 100], in: size), in: size)
+        context.fill(shape, with: .linearGradient(
+          Gradient(colors: [JovieColor.imageForeground.opacity(0.11), .clear]),
+          startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)
+        ))
+      }
+      .frame(height: 200)
+
+      ForEach(rows.indices, id: \.self) { index in
+        let row = rows[index]
         VStack(spacing: JovieSpacing.small) {
           HStack {
-            block(108, 14)
+            block(row.label, 13)
             Spacer()
-            block(38, 14)
+            block(30, 13)
           }
           .frame(height: 20)
-          Capsule().frame(height: 3)
+          Capsule()
+            .fill(JovieColor.imageForeground.opacity(0.06))
+            .overlay {
+              Capsule()
+                .fill(JovieColor.imageForeground.opacity(0.18))
+                .scaleEffect(x: row.bar, y: 1, anchor: .leading)
+            }
+            .frame(height: 3)
         }
         .padding(.horizontal, 20)
         .frame(height: 58)
       }
     }
-    .foregroundStyle(JovieColor.imageForeground)
-    .mask(LinearGradient(colors: [JovieColor.imageForeground.opacity(0.09), JovieColor.imageForeground.opacity(0.04)], startPoint: .top, endPoint: .bottom))
+    .mask(LinearGradient(
+      colors: [JovieColor.imageForeground, JovieColor.imageForeground.opacity(0.55)],
+      startPoint: .top, endPoint: .bottom
+    ))
     .accessibilityElement(children: .ignore)
     .accessibilityLabel("Loading audience")
     .accessibilityIdentifier("audience-loading")
   }
 
   private func block(_ width: CGFloat, _ height: CGFloat) -> some View {
-    RoundedRectangle(cornerRadius: 6).frame(width: width, height: height)
+    RoundedRectangle(cornerRadius: 6)
+      .fill(JovieColor.imageForeground.opacity(0.08))
+      .frame(width: width, height: height)
   }
 }
 

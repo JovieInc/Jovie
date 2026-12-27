@@ -183,13 +183,15 @@ describe('extension summary', () => {
 
   it('disables domains via EXTENSION_DISABLED_DOMAINS env var', () => {
     const originalDisabledDomains = process.env.EXTENSION_DISABLED_DOMAINS;
-    process.env.EXTENSION_DISABLED_DOMAINS = 'distrokid.com';
+    process.env.EXTENSION_DISABLED_DOMAINS = 'workstation.awal.com';
 
     try {
       const flags = getExtensionFlags('user_123');
-      const dk = flags.domains.find(d => d.host === 'distrokid.com');
+      const dk = flags.domains.find(d => d.host === 'workstation.awal.com');
       expect(dk?.mode).toBe('off');
-      expect(getMatchingDomainFlag('app.distrokid.com')?.mode).toBe('off');
+      expect(getMatchingDomainFlag('app.workstation.awal.com')?.mode).toBe(
+        'off'
+      );
     } finally {
       if (originalDisabledDomains === undefined) {
         delete process.env.EXTENSION_DISABLED_DOMAINS;
@@ -197,6 +199,16 @@ describe('extension summary', () => {
         process.env.EXTENSION_DISABLED_DOMAINS = originalDisabledDomains;
       }
     }
+  });
+
+  it('does not support DistroKid, whose terms bar outside software', async () => {
+    expect(getMatchingDomainFlag('distrokid.com')).toBeUndefined();
+    const summary = await buildExtensionSummary({
+      subject: 'user_123',
+      pageUrl: new URL('https://distrokid.com/new'),
+      pageTitle: 'Upload Music',
+    });
+    expect(summary).toMatchObject({ status: 'unsupported', entities: [] });
   });
 
   it('includes AWAL and Kosign domains', () => {
@@ -250,7 +262,7 @@ describe('extension summary', () => {
     expect(summary.discoverySuggestions).toEqual([]);
   });
 
-  it.each(['distrokid.com', 'example.com'])(
+  it.each(['workstation.awal.com', 'example.com'])(
     'returns an onboarding empty state without reading creator data for %s',
     async host => {
       mockGetSessionContext.mockImplementationOnce(async options => {
@@ -288,7 +300,7 @@ describe('extension summary', () => {
     }
   );
 
-  it('returns release-only context for a DistroKid page', async () => {
+  it('returns release-only context for an AWAL page', async () => {
     mockGetReleasesForProfile.mockResolvedValue([
       {
         id: 'release_123',
@@ -304,17 +316,17 @@ describe('extension summary', () => {
 
     const summary = await buildExtensionSummary({
       subject: 'user_123',
-      pageUrl: new URL('https://distrokid.com/new'),
+      pageUrl: new URL('https://workstation.awal.com/new'),
       pageTitle: 'Upload Music',
     });
 
     expect(summary.status).toBe('ready');
     expect(summary.context).toEqual({
       pageKind: 'release',
-      host: 'distrokid.com',
-      url: 'https://distrokid.com/new',
+      host: 'workstation.awal.com',
+      url: 'https://workstation.awal.com/new',
       title: 'Upload Music',
-      statusLabel: 'DistroKid Release Form',
+      statusLabel: 'AWAL Project Form',
     });
     expect(summary.shellCopy).toEqual({
       title: 'Release Metadata Is Ready',

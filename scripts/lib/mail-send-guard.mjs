@@ -280,7 +280,7 @@ export function checkRegistry(registry) {
       );
     const lists = ['List-Unsubscribe', 'List-Unsubscribe-Post'];
     if (
-      ['lifecycle', 'broadcast', 'cold'].includes(name) &&
+      ['lifecycle', 'fan-alerts', 'broadcast', 'cold'].includes(name) &&
       (!lists.every(h => (stream.requiredHeaders ?? []).includes(h)) ||
         stream.requirePostalAddress !== true)
     )
