@@ -8,6 +8,11 @@ name: Product crawl
 # only: the receipt and summary upload; nothing is written to production.
 on:
   workflow_dispatch:
+    inputs:
+      creator_capture:
+        description: Capture synthetic signed-in creators locally instead of crawling production
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -19,7 +24,7 @@ concurrency:
 jobs:
   crawl:
     name: Product crawl
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && !inputs.creator_capture }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -65,3 +70,90 @@ jobs:
           name: product-crawl-overlay-walk
           path: product-crawl-receipt/overlay-walk/*.png
           allow-images: 'true'
+
+  creator-capture:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.creator_capture }}
+    environment: Preview – jovie
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE: 'true'
+      PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES: 'true'
+      PLAYWRIGHT_ARTIFACT_ALLOW_PUBLIC_IMAGES: 'true'
+      PLAYWRIGHT_ARTIFACT_PATHS: apps/web/test-results/creator-capture
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node-pnpm
+      - uses: ./.github/actions/setup-playwright
+        with:
+          visual_baselines: 'false'
+          product_screenshots: 'false'
+      - uses: ./.github/actions/lfs-pull
+        with:
+          include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**'
+          cache: 'restore'
+      - name: Create ephemeral Neon database branch
+        id: neon-branch
+        uses: ./.github/actions/neon-create-branch-with-retry
+        with:
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          branch_name: visual-regression-${{ github.run_id }}
+          role: neondb_owner
+          api_key: ${{ secrets.NEON_API_KEY }}
+          expires_in_hours: '1'
+          # Captures leave the runner: copy the schema, never production rows
+          # (JOV-17969).
+          schema_only: 'true'
+
+      - name: Resolve the visual Neon branch
+        id: visual-neon
+        env:
+          SETUP_CONNECTION_FILE: ${{ steps.neon-branch.outputs.connection_file }}
+        run: bash .github/scripts/visual-neon.sh
+
+      - name: Prepare synthetic rows
+        env:
+          NODE_ENV: test
+          GIT_BRANCH: visual-regression-${{ github.run_id }}
+          ALLOW_PROD_MIGRATIONS: 'true'
+        run: |
+          pnpm --filter=@jovie/web exec tsx tests/prepare-synthetic-capture-db.ts
+          pnpm --filter=@jovie/web run drizzle:migrate:ci
+          pnpm --filter=@jovie/web run seed:test-data
+
+      - name: Build local app
+        run: pnpm turbo build --filter=@jovie/web
+        env:
+          NEXT_IGNORE_ESLINT: '1'
+          NEXT_IGNORE_TYPECHECK: '1'
+          NEXT_PRIVATE_SKIP_SIZE_CHECK: 'true'
+
+      - name: Capture creator screens
+        working-directory: apps/web
+        env:
+          HOSTNAME: localhost
+          E2E_USE_TEST_AUTH_BYPASS: '1'
+          URL_ENCRYPTION_KEY: visual-regression-ci-url-encryption-key
+          AI_GATEWAY_API_KEY: visual-regression-ci
+        run: |
+          node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
+            pnpm exec playwright test --config=playwright.creator-capture.config.ts
+          jq -r 'group_by(.persona)[] | "\(.[0].persona) opened \([.[] | select(.file)] | length) screens"' test-results/creator-capture/crawl.json >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: ./.github/actions/upload-safe-playwright-artifact
+        with:
+          name: creator-capture
+          path: apps/web/test-results/creator-capture
+          allow-images: 'true'
+          public-images: 'true'
+          if-no-files-found: error
+
+      - name: Remove this run's temporary database branch
+        if: always() && steps.neon-branch.outcome == 'success'
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+          BRANCH_NAME: visual-regression-${{ github.run_id }}
+        run: pnpm dlx neonctl branches delete "$BRANCH_NAME" --project-id "$NEON_PROJECT_ID"
