@@ -44,7 +44,7 @@ describe('artist dashboard navigation admin boundary', () => {
   it('does not render admin sections from artist desktop or mobile navigation', () => {
     const desktopSource = readDashboardSource('dashboard-nav/DashboardNav.tsx');
     const mobileSource = readDashboardSource(
-      'organisms/DashboardMobileTabs.tsx'
+      'dashboard-nav/DashboardMobileTabs.tsx'
     );
     const indexSource = readDashboardSource('dashboard-nav/index.ts');
 
