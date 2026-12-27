@@ -88,12 +88,16 @@ function expectSafe(value: unknown) {
 }
 
 function rows(data: unknown[]) {
+  const limit = async () => data;
   const query = {
     from: () => query,
     innerJoin: () => query,
     leftJoin: () => query,
     where: () =>
-      Object.assign(Promise.resolve(data), { limit: async () => data }),
+      Object.assign(Promise.resolve(data), {
+        limit,
+        orderBy: () => ({ limit }),
+      }),
   };
   select.mockReturnValueOnce(query);
 }
@@ -165,8 +169,12 @@ describe('Spotify metrics stay on the UI side of model inputs', () => {
   it('excludes provider numbers at pitch loading and in both prompt formats', async () => {
     rows([release]);
     rows([artist]);
+    rows([{ url: 'https://open.spotify.com/track/synthetic' }]);
     rows([]);
     const loaded = await buildPitchInput('profile', release.id);
+    expect(loaded.release.spotifyUrl).toBe(
+      'https://open.spotify.com/track/synthetic'
+    );
     const destination = resolvePitchDestination({ target: 'playlist' });
     if (!destination) throw new Error('missing pitch destination');
     const input = {
