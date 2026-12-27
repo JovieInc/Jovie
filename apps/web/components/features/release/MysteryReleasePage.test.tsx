@@ -44,6 +44,20 @@ const IN_FIVE_DAYS = () => new Date(Date.now() + 5 * 86_400_000 + 60_000);
 
 describe('MysteryReleasePage', () => {
   afterEach(cleanup);
+  it('keeps the reveal timer before artist midnight', ({ onTestFinished }) => {
+    vi.useFakeTimers({ now: new Date('2027-01-08T07:59Z') });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    render(
+      <MysteryReleasePage
+        artist={ARTIST}
+        revealDate={new Date('2027-01-08')}
+        releaseTimeZone='America/Los_Angeles'
+      />
+    );
+    expect(screen.getByText('Reveals In')).toBeVisible();
+  });
 
   it('hides the release behind blank art and counts down to the reveal', async () => {
     const user = userEvent.setup();

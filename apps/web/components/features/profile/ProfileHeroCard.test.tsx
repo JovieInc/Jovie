@@ -18,7 +18,7 @@ describe('ProfileHeroCard', () => {
   it('renders the bounded hero title and primary actions', ({
     onTestFinished,
   }) => {
-    vi.useFakeTimers({ now: new Date('2036-11-01') });
+    vi.useFakeTimers({ now: new Date('2036-12-01T07:59:00Z') });
     onTestFinished(() => {
       vi.useRealTimers();
     });
@@ -30,6 +30,7 @@ describe('ProfileHeroCard', () => {
           artworkUrl: null,
           releaseType: 'single',
           releaseDate: '2036-12-01T00:00:00Z',
+          releaseTimeZone: 'America/Los_Angeles',
         }}
         primaryAction={{
           label: 'Get tickets',

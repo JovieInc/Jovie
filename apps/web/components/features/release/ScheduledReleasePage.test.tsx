@@ -66,7 +66,9 @@ vi.mock('@/features/share/PublicShareMenu', () => ({
 }));
 
 vi.mock('./ReleaseCountdown', () => ({
-  ReleaseCountdown: () => <span data-testid='release-countdown-inner' />,
+  ReleaseCountdown: ({ releaseTimeZone }: { releaseTimeZone?: string }) => (
+    <span data-zone={releaseTimeZone} data-testid='release-countdown-inner' />
+  ),
 }));
 
 vi.mock('./SmartLinkPagePrimitives', () => ({
@@ -89,6 +91,7 @@ function props(title = 'Midnight Drive', name = 'Tim White') {
       title,
       artworkUrl: null,
       releaseDate: new Date(Date.now() + DAY_MS).toISOString(),
+      releaseTimeZone: 'Pacific/Kiritimati',
     },
     artist: {
       id: 'artist-123',
@@ -110,6 +113,10 @@ describe('ScheduledReleasePage', () => {
     expect(
       screen.getByRole('heading', { name: 'Midnight Drive' })
     ).toBeInTheDocument();
+    expect(screen.getByTestId('release-countdown-inner')).toHaveAttribute(
+      'data-zone',
+      'Pacific/Kiritimati'
+    );
     expect(screen.getByRole('link', { name: 'Tim White' })).toHaveAttribute(
       'href',
       '/timwhite'
