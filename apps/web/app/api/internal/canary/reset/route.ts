@@ -73,6 +73,7 @@ const canaryResetLimiter = createRateLimiter(
     limit: 12,
     window: '1 h',
     prefix: 'canary_reset_run',
+    canaryReset: true,
     requireRedis: true,
     analytics: false,
     algorithm: 'fixed-window',

@@ -127,6 +127,9 @@ describe('Upstash URL validation', () => {
   });
 });
 
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
+vi.mock('@/lib/db', () => ({ db: {} }));
+
 describe('non-production store selection', () => {
   it('refuses the production Upstash host and does not construct a client', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -142,33 +145,41 @@ describe('non-production store selection', () => {
     expect(warn.mock.calls[0]?.[0]).not.toContain('token');
   });
 
-  it('uses loopback Redis instead of Upstash when REDIS_URL is local', () => {
-    mockEnv.NODE_ENV = 'test';
+  it('isolates reset access even if a preview client is already warm', () => {
     mockEnv.VERCEL_ENV = 'preview';
-    mockEnv.CI = 'true';
     mockEnv.REDIS_URL = 'redis://127.0.0.1:6379';
-    mockEnv.UPSTASH_REDIS_REST_URL = 'https://nice-walleye-308423.upstash.io';
+    expect(getRedis({ canaryReset: true })).not.toBeNull();
+    expect(getRedis()).toBeNull();
+    expect(getRedis({ bypassQuotaCircuit: true })).toBeNull();
+    expect(mockConstructor).toHaveBeenCalledOnce();
+  });
 
-    expect(getRedis()).not.toBeNull();
+  it('never selects production credentials for a preview reset', () => {
+    mockEnv.VERCEL_ENV = 'preview';
+    mockEnv.JOVIE_ALLOW_PRODUCTION_UPSTASH = '1';
+    mockEnv.UPSTASH_REDIS_REST_URL = 'https://nice-walleye-308423.upstash.io';
+    expect(getRedis({ canaryReset: true })).toBeNull();
     expect(mockConstructor).not.toHaveBeenCalled();
   });
 
-  it('allows the production host only when the debug override is set', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    mockEnv.NODE_ENV = 'development';
-    mockEnv.VERCEL_ENV = undefined;
-    mockEnv.JOVIE_ALLOW_PRODUCTION_UPSTASH = '1';
-    mockEnv.UPSTASH_REDIS_REST_URL = 'https://nice-walleye-308423.upstash.io';
-
-    expect(getRedis()).not.toBeNull();
-    expect(mockConstructor).toHaveBeenCalledWith(
-      expect.objectContaining({
-        url: 'https://nice-walleye-308423.upstash.io',
-      })
-    );
-    expect(warn).toHaveBeenCalledWith(
-      expect.stringContaining('JOVIE_ALLOW_PRODUCTION_UPSTASH')
-    );
+  it('keeps staging page view, claim, checkout and webhook traffic off Upstash', async () => {
+    mockEnv.VERCEL_ENV = 'preview';
+    mockRequest.mockRejectedValue(new Error('ERR max requests limit exceeded'));
+    const { RATE_LIMITERS } = await import('./rate-limit/config');
+    const { createRateLimiter } = await import('./rate-limit/rate-limiter');
+    const { invalidateBillingCache } = await import('./stripe/webhooks/utils');
+    for (const config of [
+      RATE_LIMITERS.acquisitionCaptureIp,
+      RATE_LIMITERS.acquisitionCaptureGlobal,
+      RATE_LIMITERS.onboarding,
+      RATE_LIMITERS.tipCheckout,
+    ]) {
+      const result = await createRateLimiter(config).limit('staging');
+      expect(result).toMatchObject({ success: true, backend: 'memory' });
+    }
+    await invalidateBillingCache('staging');
+    expect(mockConstructor).not.toHaveBeenCalled();
+    expect(mockRequest).not.toHaveBeenCalled();
   });
 });
 
@@ -265,30 +276,27 @@ describe('isRedisConfigured (JOV-6743)', () => {
     expect(isRedisConfigured()).toBe(false);
   });
 
-  it('is true for loopback local Redis outside production', () => {
+  it('is false for loopback local Redis outside production', () => {
     mockEnv.NODE_ENV = 'test';
     mockEnv.VERCEL_ENV = 'preview';
     mockEnv.REDIS_URL = 'redis://127.0.0.1:6379';
-    expect(isRedisConfigured()).toBe(true);
+    expect(isRedisConfigured()).toBe(false);
   });
 
   it('is false when the selected store is memory', () => {
     mockEnv.NODE_ENV = 'test';
     mockEnv.VERCEL_ENV = 'preview';
     mockEnv.REDIS_URL = undefined;
-    // JOV-9826: a preview WITH its own non-production Upstash credentials is
-    // now configured (selectRedisStore selects them); memory — and therefore
-    // "not configured" — requires the preview to hold no Upstash credentials.
     mockEnv.UPSTASH_REDIS_REST_URL = undefined;
     expect(isRedisConfigured()).toBe(false);
   });
 
-  it('is true when a Vercel preview holds its own non-production Upstash instance (JOV-9826)', () => {
+  it('is false when a Vercel preview holds its own non-production Upstash instance (JOV-9826)', () => {
     mockEnv.NODE_ENV = 'test';
     mockEnv.VERCEL_ENV = 'preview';
     mockEnv.UPSTASH_REDIS_REST_URL = 'https://example.upstash.io';
     mockEnv.UPSTASH_REDIS_REST_TOKEN = 'token';
     mockEnv.REDIS_URL = undefined;
-    expect(isRedisConfigured()).toBe(true);
+    expect(isRedisConfigured()).toBe(false);
   });
 });

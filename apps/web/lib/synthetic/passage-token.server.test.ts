@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const hoisted = vi.hoisted(() => ({
+  claim: vi.fn(),
   env: {
+    VERCEL_ENV: 'production',
     CRON_SECRET: 'cron-secret-for-tests-0123456789abcdef' as string | undefined,
     SYNTHETIC_PASSAGE_TOKENS_DISABLED: undefined as string | undefined,
   },
@@ -14,6 +16,7 @@ const hoisted = vi.hoisted(() => ({
   warn: vi.fn(),
 }));
 
+vi.mock('./preview-receipts', () => ({ claimPreviewReceipt: hoisted.claim }));
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/env-server', () => ({ env: hoisted.env }));
 vi.mock('@/lib/rate-limit/limiters', () => ({
@@ -68,6 +71,7 @@ describe('resolveSyntheticPassageToken', () => {
     vi.spyOn(console, 'info').mockImplementation(() => {});
     hoisted.env.CRON_SECRET = 'cron-secret-for-tests-0123456789abcdef';
     hoisted.env.SYNTHETIC_PASSAGE_TOKENS_DISABLED = undefined;
+    hoisted.env.VERCEL_ENV = 'production';
     hoisted.redis = true;
     hoisted.limit.mockResolvedValue({ success: true });
     hoisted.walkLimit.mockResolvedValue({ success: true });
@@ -132,6 +136,21 @@ describe('resolveSyntheticPassageToken', () => {
     expect(JSON.stringify(vi.mocked(console.info).mock.calls)).not.toContain(
       CANARY
     );
+  });
+
+  it('consumes preview visitor tokens once across instances without Redis', async () => {
+    hoisted.env.VERCEL_ENV = 'preview';
+    hoisted.redis = false;
+    hoisted.claim.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    const headers = headersWith(token());
+    const consume = () =>
+      resolveSyntheticPassageToken(headers, 'onboarding_chat', {
+        consume: true,
+      });
+    expect(await consume()).not.toBeNull();
+    expect(await consume()).toBeNull();
+    expect(hoisted.claim).toHaveBeenCalledTimes(2);
+    expect(hoisted.set).not.toHaveBeenCalled();
   });
 
   it('grants once, consumes the jti, rate limits, and logs the use as internal', async () => {

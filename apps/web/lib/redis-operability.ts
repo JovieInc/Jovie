@@ -60,8 +60,11 @@ export function classifyRedisFailure(error: unknown): RedisFailureKind {
  * Proves the operations Jovie actually needs, rather than treating PING as
  * service health. The short TTL makes cleanup automatic even if the read fails.
  */
-export async function probeRedisOperability(): Promise<RedisOperabilityResult> {
+export async function probeRedisOperability(options?: {
+  deployProbe: true;
+}): Promise<RedisOperabilityResult> {
   const redis = getRedis({
+    ...options,
     signal: AbortSignal.timeout(2_000),
     bypassQuotaCircuit: true,
   });

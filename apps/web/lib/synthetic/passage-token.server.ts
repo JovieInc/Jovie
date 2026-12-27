@@ -54,24 +54,29 @@ const JTI_KEY_PREFIX = 'synthetic-passage:jti:';
  * limiter pattern; every other passage gate (signature, scope, identity,
  * single-use jti, kill switch) still runs.
  */
-const syntheticCanaryWalkPassageLimiter = createRateLimiter(
-  {
-    name: 'Synthetic Canary Walk Passage Token',
-    limit: 30,
-    window: '1 h',
-    prefix: 'synthetic_passage_canary_walk',
-    requireRedis: true,
-    analytics: false,
-    algorithm: 'fixed-window',
-    trafficClass: 'internal',
-  },
+const walkConfig = {
+  name: 'Synthetic Canary Walk Passage Token',
+  limit: 30,
+  window: '1 h',
+  prefix: 'synthetic_passage_canary_walk',
+  requireRedis: true,
+  analytics: false,
+  algorithm: 'fixed-window',
+  trafficClass: 'internal',
+} as const;
+const syntheticCanaryWalkPassageLimiter = createRateLimiter(walkConfig, {
+  requireRedis: true,
+});
+const resetPassageLimiter = createRateLimiter(
+  { ...walkConfig, canaryReset: true },
   { requireRedis: true }
 );
 
 /** The walk scopes get their own grant budget; visitor scopes keep the
  * shared 12/h `/start` budget. Keyed per scope either way, as before. */
 function passageLimiterFor(scope: PassageTokenScope) {
-  return scope === 'canary_reset' || scope === 'canary_checkout'
+  if (scope === 'canary_reset') return resetPassageLimiter;
+  return scope === 'canary_checkout'
     ? syntheticCanaryWalkPassageLimiter
     : syntheticPassageTokenLimiter;
 }
@@ -164,19 +169,18 @@ export async function resolveSyntheticPassageTokenDetailed(
         console.warn('[synthetic-passage-token] denied: rate limit', audit);
       return { grant: null, denyCause: 'rate_limited' };
     }
-    const redis = getRedis();
-    if (!redis) {
-      logger.warn('[synthetic-passage-token] denied: no redis', audit);
-      if (!logger.enabled)
-        console.warn('[synthetic-passage-token] denied: no redis', audit);
-      return { grant: null, denyCause: 'store_error' };
-    }
     const ttl = Math.max(60, claims.exp - Math.floor(Date.now() / 1000) + 60);
-    const claimed = await redis.set(`${JTI_KEY_PREFIX}${claims.jti}`, 1, {
-      nx: true,
-      ex: ttl,
-    });
-    if (claimed !== 'OK') {
+    const key = `${JTI_KEY_PREFIX}${claims.jti}`;
+    let claimed: boolean;
+    if (env.VERCEL_ENV === 'preview' && scope !== 'canary_reset') {
+      const { claimPreviewReceipt } = await import('./preview-receipts');
+      claimed = await claimPreviewReceipt(key, ttl);
+    } else {
+      const redis = getRedis({ canaryReset: scope === 'canary_reset' });
+      if (!redis) return { grant: null, denyCause: 'store_error' };
+      claimed = (await redis.set(key, 1, { nx: true, ex: ttl })) === 'OK';
+    }
+    if (!claimed) {
       logger.warn('[synthetic-passage-token] denied: replay', audit);
       if (!logger.enabled)
         console.warn('[synthetic-passage-token] denied: replay', audit);

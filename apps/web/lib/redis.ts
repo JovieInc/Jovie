@@ -7,6 +7,7 @@ import {
   resetLocalRedisClientForTests,
 } from '@/lib/redis-local-client';
 import {
+  type RedisPurpose,
   redisStoreEnvFrom,
   resetRedisStoreWarningForTests,
   selectRedisStore,
@@ -49,7 +50,7 @@ function getUpstashConfig(): { url: string; token: string } | null {
   return { url: url.trim(), token: token.trim() };
 }
 
-export interface GetRedisOptions {
+export interface GetRedisOptions extends RedisPurpose {
   signal?: AbortSignal;
   /**
    * Issue commands even while the quota circuit is open so the hourly
@@ -119,8 +120,8 @@ function captureMissingRedisConfigWarningOnce(): void {
  * If Redis was unavailable during initial module load, this will retry
  * initialization periodically (every 30s) to recover from transient failures.
  */
-function currentRedisStoreDecision() {
-  return selectRedisStore(redisStoreEnvFrom(env));
+function currentRedisStoreDecision(options?: RedisPurpose) {
+  return selectRedisStore(redisStoreEnvFrom(env), options);
 }
 
 /**
@@ -138,7 +139,9 @@ export function isRedisConfigured(): boolean {
 }
 
 export function getRedis(options?: GetRedisOptions): Redis | null {
-  const decision = currentRedisStoreDecision();
+  const decision = currentRedisStoreDecision(options);
+  if (decision.blockProductionUpstash && decision.kind === 'upstash')
+    return null;
   warnRedisStoreDecision(decision);
 
   if (decision.kind === 'memory') {

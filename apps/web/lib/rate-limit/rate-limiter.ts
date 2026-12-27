@@ -130,7 +130,7 @@ export class RateLimiter {
           })),
     };
 
-    const decision = selectRedisStore(redisStoreEnvFrom(env));
+    const decision = selectRedisStore(redisStoreEnvFrom(env), config);
     warnRedisStoreDecision(decision);
     this.storeKind = decision.kind;
     this.failClosed = this.options.requireRedis && this.storeKind === 'upstash';

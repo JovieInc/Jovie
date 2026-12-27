@@ -49,6 +49,8 @@ interface RateLimitConfigBase {
   prefix: string;
   /** Whether the limiter must fail closed without Redis */
   requireRedis?: boolean;
+  /** Only the canary reset consumes a shared preview budget. */
+  canaryReset?: boolean;
 }
 
 export type RateLimitConfig = RateLimitConfigBase &

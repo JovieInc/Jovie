@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { requireAdmin } from '@/lib/admin';
 import { verifyCronRequest } from '@/lib/cron/auth';
+import { env } from '@/lib/env-server';
 import { captureWarning } from '@/lib/error-tracking';
 import { RETRY_AFTER_HEALTH } from '@/lib/http/headers';
 import {
@@ -22,13 +23,19 @@ export async function GET(request: Request) {
   const machineAuthError = verifyCronRequest(request, {
     route: '/api/health/redis',
   });
+  const preview = env.VERCEL_ENV === 'preview';
   if (machineAuthError) {
+    if (preview) return machineAuthError;
     const adminAuthError = await requireAdmin();
     if (adminAuthError) return adminAuthError;
   }
 
   try {
-    const result = await probeRedisOperability();
+    const result = preview
+      ? await (
+          await import('@/lib/synthetic/preview-receipts')
+        ).probePreviewOnce(env.VERCEL_DEPLOYMENT_ID)
+      : await probeRedisOperability();
 
     return NextResponse.json({
       ...result,
