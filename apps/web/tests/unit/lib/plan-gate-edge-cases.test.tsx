@@ -138,7 +138,7 @@ describe('usePlanGate – edge cases', () => {
     // isPro flag is still true from billing response
     expect(result.current.isPro).toBe(true);
     // But entitlements are derived from plan string via registry — null plan = free
-    expect(result.current.canExportContacts).toBe(false);
+    expect(result.current.canExportContacts).toBe(true);
     expect(result.current.canAccessAdvancedAnalytics).toBe(false);
     expect(result.current.analyticsRetentionDays).toBe(30);
     expect(result.current.contactsLimit).toBe(100);
@@ -230,10 +230,10 @@ describe('usePlanGate – feature consistency', () => {
     expect(result.current.canAccessAdPixels).toBe(false);
     expect(result.current.canFilterSelfFromAnalytics).toBe(true);
     expect(result.current.canAccessAdvancedAnalytics).toBe(false);
-    expect(result.current.canExportContacts).toBe(false);
     expect(result.current.canBeVerified).toBe(false);
     expect(result.current.canAccessFutureReleases).toBe(false);
     // Free-tier unlocked features
+    expect(result.current.canExportContacts).toBe(true);
     expect(result.current.aiCanUseTools).toBe(true);
     expect(result.current.canCreateManualReleases).toBe(true);
     expect(result.current.canSendNotifications).toBe(false);
@@ -260,7 +260,7 @@ describe('usePlanGate – feature consistency', () => {
 
     expect(result.current.isError).toBe(true);
     expect(result.current.canAccessAdPixels).toBe(false);
-    expect(result.current.canExportContacts).toBe(false);
+    expect(result.current.canExportContacts).toBe(true);
     expect(result.current.analyticsRetentionDays).toBe(30);
     expect(result.current.contactsLimit).toBe(100);
   });

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { linkAddHandler } from '@/lib/intent-detection/handlers/link-add';
+import {
+  linkAddHandler,
+  UNSUPPORTED_LINK_MESSAGE,
+} from '@/lib/intent-detection/handlers/link-add';
 import { linkRemoveHandler } from '@/lib/intent-detection/handlers/link-remove';
 import type { HandlerContext } from '@/lib/intent-detection/handlers/types';
 import {
@@ -28,6 +31,24 @@ describe('linkAddHandler', () => {
     expect(result.success).toBe(true);
     expect(result.clientAction).toBe('propose_social_link');
     expect(result.data?.url).toBe('https://instagram.com/artist');
+  });
+
+  it.each([
+    'https://noravale.com',
+    'https://noravale.gumroad.com/l/songwriting',
+    'https://www.eventbrite.com/e/chicago-show',
+  ])('says plainly that it cannot add %s, and proposes nothing', async url => {
+    const result = await linkAddHandler.handle(
+      {
+        category: IntentCategory.LINK_ADD,
+        confidence: 1.0,
+        extractedData: { platform: '', url },
+        rawMessage: `Add my website ${url} to my page`,
+      },
+      baseContext
+    );
+    expect(result.message).toBe(UNSUPPORTED_LINK_MESSAGE);
+    expect(result.clientAction).toBeUndefined();
   });
 
   it('returns prompt_link_url when only platform is provided', async () => {

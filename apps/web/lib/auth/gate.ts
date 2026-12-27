@@ -24,6 +24,7 @@ import { isVisualCaptureSyntheticAuthEnabled } from '@/lib/e2e/runtime';
 import { captureCriticalError, captureError } from '@/lib/error-tracking';
 import { captureRevenueSpineFailure } from '@/lib/observability/revenue-spine';
 import { isWaitlistGateEnabled } from '@/lib/waitlist/settings';
+import { readSubmittedEntryId } from '@/lib/waitlist/signup-entry';
 import {
   isWaitlistApprovedStatus,
   isWaitlistPendingStatus,
@@ -831,7 +832,10 @@ async function resolveUserStateInternal(
     isAuthenticated: true,
     hasDbUser: Boolean(dbUserId),
     userStatus: currentUserStatus,
-    waitlistEntryId: currentWaitlistEntryId,
+    waitlistEntryId: await readSubmittedEntryId(
+      currentUserStatus,
+      currentWaitlistEntryId
+    ),
     deletedAt: currentDeletedAt,
     waitlistGateEnabled,
     profile,

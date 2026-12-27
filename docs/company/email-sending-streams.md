@@ -182,3 +182,22 @@ decision for amounts.
 - Resend Acceptable Use Policy: https://resend.com/legal/acceptable-use
 - Gmail sender guidelines: https://support.google.com/a/answer/81126
 - RFC 8058 one-click unsubscribe: https://www.rfc-editor.org/rfc/rfc8058
+
+## Purpose holds and subscription receipts
+
+An unlisted or `held` purpose skips transport on every stream and is recorded as `purpose-held`.
+
+Approval for `subscription-receipt` — Tim, Dec 26 2026, payment email only, paid invoices only.
+
+Only a live subscription payment settled at or after 2026-12-27 01:00 UTC triggers a receipt.
+Refunds, disputes and charges with a Stripe receipt requested are excluded.
+The frequent cron reads the last 48 hours of Stripe payment events, retries an unaccepted
+invoice once under the same key, and reports a missed ten-minute deadline once per invoice.
+
+Synthetic examples of the wording:
+
+| Payment | 390 px | 640 px |
+| --- | --- | --- |
+| First, confirmation pending | [Light](../screenshots/paid-receipt/pending-390-light.png) · [Dark](../screenshots/paid-receipt/pending-390-dark.png) | [Light](../screenshots/paid-receipt/pending-640-light.png) · [Dark](../screenshots/paid-receipt/pending-640-dark.png) |
+| First, confirmed | [Light](../screenshots/paid-receipt/confirmed-390-light.png) · [Dark](../screenshots/paid-receipt/confirmed-390-dark.png) | [Light](../screenshots/paid-receipt/confirmed-640-light.png) · [Dark](../screenshots/paid-receipt/confirmed-640-dark.png) |
+| Renewal | [Light](../screenshots/paid-receipt/renewal-390-light.png) · [Dark](../screenshots/paid-receipt/renewal-390-dark.png) | [Light](../screenshots/paid-receipt/renewal-640-light.png) · [Dark](../screenshots/paid-receipt/renewal-640-dark.png) |

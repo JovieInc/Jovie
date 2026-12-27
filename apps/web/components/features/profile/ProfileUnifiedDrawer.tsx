@@ -91,7 +91,6 @@ interface ProfileUnifiedDrawerProps {
   readonly presentation?: ProfileSurfacePresentation;
   /** Desktop: anchor a compact popover to this element instead of a sheet. */
   readonly anchorRef?: React.RefObject<HTMLElement | null>;
-  readonly onOpenReleaseCredits?: () => void;
 }
 
 const PAY_AMOUNTS = [5, 10, 20];
@@ -242,7 +241,6 @@ export function ProfileUnifiedDrawer({
   hasTourDates,
   hasReleases,
   releases = [],
-  onOpenReleaseCredits,
   presentation = 'standalone',
   anchorRef,
 }: ProfileUnifiedDrawerProps) {
@@ -396,14 +394,6 @@ export function ProfileUnifiedDrawer({
               hasTourDates={canOpenTourDrawer}
               hasTip={hasTip}
               hasContacts={hasContacts}
-              onOpenReleaseCredits={
-                onOpenReleaseCredits
-                  ? () => {
-                      onOpenChange(false);
-                      onOpenReleaseCredits();
-                    }
-                  : undefined
-              }
             />
           )}
           {renderedView === 'menu' && <ProfilePhoneTransferSlot />}

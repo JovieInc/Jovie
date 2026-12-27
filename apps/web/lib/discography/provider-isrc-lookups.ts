@@ -36,6 +36,7 @@ export interface SpotifyLookupResult {
 }
 
 export interface DeezerLookupResult {
+  isrc?: string;
   url: string;
   trackId: string;
   albumUrl: string | null;
@@ -97,6 +98,7 @@ export async function lookupDeezerByIsrcOutcome(
   if (outcome.status !== 'ok') return outcome;
 
   const payload = outcome.value as {
+    isrc?: unknown;
     id?: number;
     link?: string;
     preview?: string;
@@ -123,6 +125,9 @@ export async function lookupDeezerByIsrcOutcome(
   return {
     status: 'ok',
     value: {
+      ...(typeof payload.isrc === 'string'
+        ? { isrc: payload.isrc.trim().toUpperCase() }
+        : {}),
       url: payload.link,
       trackId: String(payload.id),
       albumUrl: payload.album?.link ?? null,

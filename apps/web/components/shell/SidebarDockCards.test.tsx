@@ -64,7 +64,9 @@ describe('SidebarDock cards on the sidebar surface', () => {
     expect(card).toHaveAttribute('data-dock-card', 'whats-new');
     expect(card.querySelector('img')).toHaveAttribute(
       'src',
-      expect.stringContaining('/images/changelog/sidebar-announcement.webp')
+      expect.stringContaining(
+        encodeURIComponent('/images/changelog/sidebar-announcement.webp')
+      )
     );
     expect(within(card).getByRole('heading')).toHaveTextContent(release.title);
     expect(within(card).getByText(release.summary)).toBeVisible();
@@ -104,13 +106,35 @@ describe('SidebarDock cards on the sidebar surface', () => {
     expect(within(card).getByRole('heading')).toHaveTextContent(title);
     expect(within(card).getByText('October 15, 2026')).toBeVisible();
     const image = card.querySelector('img');
-    expect(image).toHaveAttribute('src', expect.stringContaining(src));
+    expect(image).toHaveAttribute(
+      'src',
+      expect.stringContaining(encodeURIComponent(src))
+    );
     expect(image).toHaveClass('object-left');
     if (image) fireEvent.error(image);
     expect(card.querySelector('img')).not.toHaveClass('object-left');
     expect(card.querySelector('img')).toHaveAttribute(
       'src',
-      expect.stringContaining('/images/changelog/sidebar-announcement.webp')
+      expect.stringContaining(
+        encodeURIComponent('/images/changelog/sidebar-announcement.webp')
+      )
+    );
+  });
+
+  it('asks for a picture sized to the card, not the original file', () => {
+    render(
+      <DockWhatsNewCard
+        url={release.url}
+        title={release.title}
+        picture='/images/changelog/setup.webp'
+        onOpen={vi.fn()}
+        onDismiss={vi.fn()}
+      />
+    );
+    const image = screen.getByRole('region').querySelector('img');
+    expect(image).toHaveAttribute('sizes', '320px');
+    expect(image?.getAttribute('srcset')).toContain(
+      '/_next/image?url=%2Fimages%2Fchangelog%2Fsetup.webp&w=640'
     );
   });
 

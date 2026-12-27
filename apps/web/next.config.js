@@ -23,7 +23,6 @@ const {
 const {
   legacyReleaseRedirects,
 } = require('./lib/routing/legacy-release-redirects');
-const { claimAliasRedirects } = require('./lib/routing/claim-alias-redirects');
 const retiredMarketingRedirects = require('./lib/routing/retired-marketing-redirects.json');
 const {
   writeBuildDeployedAt,
@@ -622,7 +621,6 @@ const nextConfig = {
       },
       ...vipUsernameRedirects,
       { source: '/artist-selection', destination: '/start', permanent: true },
-      ...claimAliasRedirects,
     ];
   },
   async rewrites() {
@@ -711,6 +709,7 @@ const nextConfig = {
       afterFiles: [
         ...profileModeAliasRewrites,
         ...socialShortcutAliasRewrites,
+        { source: '/claim/status', destination: '/claim?state=status' },
         {
           source: '/:username',
           has: [

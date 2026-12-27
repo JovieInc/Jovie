@@ -233,9 +233,10 @@ vi.mock('@/components/jovie/components', async () => {
   };
 });
 
-vi.mock('@/components/jovie/components/ChatUsageAlert', () => ({
-  ChatUsageAlert: () => <div data-testid='chat-usage' />,
-}));
+vi.mock(
+  '@/components/jovie/components/ChatUsageAlert',
+  () => import('@/tests/fixtures/chat-usage-slot')
+);
 
 describe('JovieChat empty state', () => {
   beforeEach(() => {

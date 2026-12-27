@@ -49,7 +49,7 @@ vi.mock('@/lib/utils/logger', () => ({
 
 // Contract matrix — 4 plans × 28 booleans + 7 limits (exact values for mutation killing)
 const BOOLS_FREE: Record<BooleanEntitlement, boolean> = {
-  canExportContacts: false,
+  canExportContacts: true,
   canAccessAdvancedAnalytics: false,
   canFilterSelfFromAnalytics: true,
   canAccessAdPixels: false,

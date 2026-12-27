@@ -259,7 +259,25 @@ struct LibrarySurfaceView: View {
 
   private var emptyDetail: String { activeHome.emptyDetail }
 
+  @ViewBuilder
   private func emptyState(title: String, detail: String) -> some View {
+    if !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+      JovieEmptyState(artwork: .search, title: "Nothing matches “\(query)”")
+    } else if (activeHome == .catalog && filter == .all)
+      || (activeHome == .collections && assets == nil && !groupByRecordingDay && openCollection == nil) {
+      ScrollView {
+        JovieEmptyState(
+          artwork: .rings, title: "Bring in your work",
+          detail: "Jovie finds everything you’ve released."
+        )
+      }
+      .accessibilityIdentifier("library-empty")
+    } else {
+      contextualEmptyState(title: title, detail: detail)
+    }
+  }
+
+  private func contextualEmptyState(title: String, detail: String) -> some View {
     VStack(spacing: JovieSpacing.medium) {
       Spacer(minLength: 80)
       Text(title)

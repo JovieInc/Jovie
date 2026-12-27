@@ -182,7 +182,7 @@ export function UsageMenuItem({
           {isLoading ? (
             <span
               className={cn(
-                'inline-block h-3 w-8 animate-pulse rounded motion-reduce:animate-none',
+                'inline-block h-3 w-8 skeleton rounded motion-reduce:animate-none',
                 ACCOUNT_LOADING_FILL
               )}
               aria-hidden

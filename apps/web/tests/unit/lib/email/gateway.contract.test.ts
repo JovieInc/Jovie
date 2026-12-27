@@ -15,6 +15,17 @@ import {
   streamPolicy,
 } from '@/lib/email/streams';
 
+vi.mock('@/lib/email/stream-registry.json', async importOriginal => {
+  const { default: registry } = await importOriginal<{
+    default: typeof import('@/lib/email/stream-registry.json');
+  }>();
+  return {
+    default: {
+      ...registry,
+      purposes: { ...registry.purposes, 'held-fixture': 'held' },
+    },
+  };
+});
 const ADDRESS = '1 Example Street, Suite 2, Los Angeles, CA 90001';
 const UNSUB = {
   'List-Unsubscribe': '<https://jov.ie/api/unsubscribe?token=t>',
@@ -397,7 +408,53 @@ it('routes releases exclusively to Jovie Alerts, revalidating every attempt', as
     await runGateway({ ...alert, stream: 'transactional' }, deps)
   ).toMatchObject({ status: 'rejected' });
   expect(
-    await runGateway({ ...alert, purpose: 'newsletter' }, deps)
+    await runGateway({ ...alert, purpose: 'weekly-recap' }, deps)
   ).toMatchObject({ status: 'rejected' });
   expect(send).toHaveBeenCalledTimes(1);
+});
+it.each(EMAIL_STREAMS)(
+  'records a held purpose before any %s delivery',
+  async stream => {
+    const record = vi.fn();
+    const { deps, send } = makeDeps({ record });
+    const result = await runGateway(
+      {
+        stream,
+        purpose: 'held-fixture',
+        to: 'demo@example.test',
+        consent: { basis: 'account-transaction' },
+        subject: 'Demo',
+        text: 'Demo',
+      },
+      deps
+    );
+    expect(result).toMatchObject({ status: 'skipped', code: 'purpose-held' });
+    expect(record).toHaveBeenCalledWith(
+      expect.objectContaining({ stream, code: 'purpose-held' })
+    );
+    expect(send).not.toHaveBeenCalled();
+  }
+);
+
+it('holds unregistered purposes before transport', async () => {
+  const { deps, send } = makeDeps();
+  expect(
+    await runGateway({ ...transactional, purpose: 'any-new-purpose' }, deps)
+  ).toMatchObject({ code: 'purpose-held' });
+  expect(send).not.toHaveBeenCalled();
+});
+it('accepts the approved invoice purpose with transactional replies', async () => {
+  const { deps, send } = makeDeps();
+  const result = await runGateway(
+    {
+      ...transactional,
+      purpose: 'subscription-receipt',
+      consent: { basis: 'account-transaction' },
+    },
+    deps
+  );
+  expect(result.status).toBe('sent');
+  expect(send.mock.calls[0][0].replyTo).toBe(
+    EMAIL_STREAM_REGISTRY.streams.transactional.replyTo
+  );
 });

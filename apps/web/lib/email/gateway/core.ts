@@ -3,7 +3,9 @@
  * every rule without a database, Redis or Resend. Production wiring lives in
  * ./index.ts. Rule contract: docs/company/email-sending-streams.md.
  */
+
 import type { EmailStream, StreamEnv } from '../streams';
+import { EMAIL_STREAM_REGISTRY } from '../streams';
 import { type CheckFanConsent, canDeliverToFan } from './fan-consent';
 import {
   decideRuntime,
@@ -111,6 +113,15 @@ export async function runGateway(
     }
     return result;
   };
+
+  if (EMAIL_STREAM_REGISTRY.purposes[request.purpose] !== 'active') {
+    return done({
+      status: 'skipped',
+      stream,
+      code: 'purpose-held',
+      detail: 'Email purpose held in stream registry',
+    });
+  }
 
   const prepared = prepareStreamEmail(request, deps.env, {
     mailingAddress: deps.mailingAddress,

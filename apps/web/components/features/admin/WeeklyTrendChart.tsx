@@ -108,9 +108,7 @@ const LazyTrendChart = dynamic(
     }),
   {
     ssr: false,
-    loading: () => (
-      <div className='h-36 animate-pulse rounded-lg bg-surface-1' />
-    ),
+    loading: () => <div className='h-36 skeleton rounded-lg' />,
   }
 );
 

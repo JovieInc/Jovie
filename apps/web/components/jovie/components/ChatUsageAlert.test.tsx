@@ -1,163 +1,101 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ChatUsageAlert } from './ChatUsageAlert';
 
-const mockUseChatUsageQuery = vi.fn();
-const mockUpgrade = vi.fn();
-
+const usage = vi.hoisted(() => vi.fn());
+const checkout = await vi.hoisted(async () => {
+  const { createUpgradeCheckoutFixture } = await import(
+    '@/tests/fixtures/upgrade-checkout'
+  );
+  return createUpgradeCheckoutFixture();
+});
+vi.mock('@/lib/analytics', () => ({
+  track: checkout.track,
+  useFeatureFlag: () => true,
+}));
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: checkout.push }),
+}));
 vi.mock('@/lib/queries', () => ({
-  useChatUsageQuery: () => mockUseChatUsageQuery(),
+  useChatUsageQuery: usage,
+  usePricingOptionsQuery: () => checkout.pricing,
 }));
+beforeEach(() => vi.clearAllMocks());
 
-vi.mock('@/components/molecules/UpgradeButton', () => ({
-  UpgradeButton: ({ children }: { readonly children: ReactNode }) => (
-    <button type='button' onClick={() => mockUpgrade()}>
-      {children}
-    </button>
-  ),
-}));
-
-vi.mock('@/lib/env-client', () => ({
-  env: { IS_E2E: false },
-}));
-
-function mockUsage(
-  data: Record<string, unknown> | null = {
-    plan: 'free',
-    used: 14,
-    remaining: 1,
-    weeklyLimit: 15,
-    warningThreshold: 3,
-    isNearLimit: true,
-    isExhausted: false,
-  }
-) {
-  mockUseChatUsageQuery.mockReturnValue({ isLoading: false, data });
-}
-
+const exhausted = {
+  plan: 'free',
+  used: 15,
+  remaining: 0,
+  weeklyLimit: 15,
+  warningThreshold: 3,
+  isExhausted: true,
+  isNearLimit: true,
+};
 describe('ChatUsageAlert', () => {
-  beforeEach(() => {
-    mockUseChatUsageQuery.mockReset();
-    mockUpgrade.mockReset();
-  });
-
-  it('shows the exhausted plan limit as a notice, not an error', () => {
-    mockUsage({
-      plan: 'free',
-      used: 15,
-      remaining: 0,
-      weeklyLimit: 15,
-      warningThreshold: 3,
-      isNearLimit: true,
-      isExhausted: true,
-    });
-    const { container } = render(<ChatUsageAlert />);
-    expect(container.querySelector('[data-variant]')).toHaveAttribute(
-      'data-variant',
-      'info'
+  it('replaces the box until the allowance returns and keeps the draft', async () => {
+    usage.mockReturnValue({ data: exhausted });
+    const view = (
+      <ChatUsageAlert>
+        <textarea value='A draft' readOnly />
+      </ChatUsageAlert>
     );
-  });
-
-  it('renders nothing while usage is healthy', () => {
-    mockUsage({
-      plan: 'free',
-      used: 2,
-      remaining: 13,
-      weeklyLimit: 15,
-      warningThreshold: 3,
-      isNearLimit: false,
-      isExhausted: false,
-    });
-
-    const { container } = render(<ChatUsageAlert />);
-
-    expect(container).toBeEmptyDOMElement();
-  });
-
-  it('warns when the weekly allowance is nearly exhausted', () => {
-    mockUsage();
-
-    render(<ChatUsageAlert />);
-
+    const { container, rerender } = render(view);
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.getByText('That’s your 15 messages this week')).toBeVisible();
     expect(
-      screen.getByText("You're almost out of messages")
-    ).toBeInTheDocument();
-    expect(screen.getByText(/14 of 15 weekly messages/)).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: `Upgrade to ${PRO_NAME}` })
-    ).toBeInTheDocument();
-  });
-
-  it('keeps rendering silent while the usage query is loading', () => {
-    mockUseChatUsageQuery.mockReturnValue({ isLoading: true, data: null });
-
-    const { container } = render(<ChatUsageAlert />);
-
-    expect(container).toBeEmptyDOMElement();
-  });
-
-  it('starts the upgrade from the near-limit notice', async () => {
-    mockUsage();
-    const user = userEvent.setup();
-    const { container } = render(<ChatUsageAlert />);
-
-    await user.click(
-      screen.getByRole('button', { name: `Upgrade to ${PRO_NAME}` })
+      screen.getByText('Pro gives you 70 a week, for $20 a month')
+    ).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Get Pro' }));
+    expect(checkout.push).toHaveBeenCalledWith(
+      expect.stringMatching(/^\/onboarding\/checkout\?/)
     );
-
-    expect(mockUpgrade).toHaveBeenCalledTimes(1);
     await expectNoA11yViolations(container);
-  });
-
-  it('lets a paid plan reach View plans from the keyboard', async () => {
-    mockUsage({
-      plan: 'pro',
-      used: 15,
-      remaining: 0,
-      weeklyLimit: 15,
-      warningThreshold: 3,
-      isNearLimit: true,
-      isExhausted: true,
-    });
-    const user = userEvent.setup();
-    const { container } = render(<ChatUsageAlert />);
-
-    await user.tab();
-
-    const viewPlans = screen.getByRole('link', { name: 'View plans' });
-    expect(viewPlans).toHaveFocus();
-    expect(viewPlans).toHaveAttribute('href', '/pricing');
-    expect(
-      screen.getByText(/refresh when the current window ends/)
-    ).toBeInTheDocument();
-    await expectNoA11yViolations(container);
-  });
-
-  it('keeps the last notice through a refetch instead of blanking', async () => {
-    mockUseChatUsageQuery.mockReturnValue({
-      isLoading: false,
-      isFetching: true,
+    usage.mockReturnValue({
       data: {
-        plan: 'free',
-        used: 14,
-        remaining: 1,
-        weeklyLimit: 15,
-        warningThreshold: 3,
-        isNearLimit: true,
+        ...exhausted,
+        used: 0,
+        remaining: 15,
         isExhausted: false,
-        _stale: true,
+        isNearLimit: false,
       },
     });
-
-    const { container } = render(<ChatUsageAlert />);
-
-    expect(
-      screen.getByText("You're almost out of messages")
-    ).toBeInTheDocument();
-    await expectNoA11yViolations(container);
+    rerender(
+      <ChatUsageAlert>
+        <textarea value='A draft' readOnly />
+      </ChatUsageAlert>
+    );
+    expect(screen.getByRole('textbox')).toHaveValue('A draft');
+  });
+  it('shows a quiet warning with the composer', () => {
+    usage.mockReturnValue({
+      data: { ...exhausted, used: 14, remaining: 1, isExhausted: false },
+    });
+    render(
+      <ChatUsageAlert>
+        <textarea />
+      </ChatUsageAlert>
+    );
+    expect(screen.getByText('1 message left this week')).toBeVisible();
+    expect(screen.getByRole('textbox')).toBeVisible();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+  it('shows a reset weekday without selling Pro twice', () => {
+    usage.mockReturnValue({
+      data: { ...exhausted, plan: 'pro', resetAt: '2030-01-07T12:00:00Z' },
+    });
+    render(<ChatUsageAlert />);
+    expect(screen.getByText('You have more on Monday')).toBeVisible();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+  it('keeps the composer available before the first read', () => {
+    usage.mockReturnValue({});
+    render(
+      <ChatUsageAlert>
+        <textarea />
+      </ChatUsageAlert>
+    );
+    expect(screen.getByRole('textbox')).toBeVisible();
   });
 });

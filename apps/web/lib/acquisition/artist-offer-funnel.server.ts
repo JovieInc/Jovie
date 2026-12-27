@@ -218,15 +218,11 @@ async function getFunnelDiagnostics(
   end: Date
 ): Promise<ArtistOfferFunnelDiagnostics> {
   // Same normalization as canonicalOfferLandingPath(): drop origin, query and
-  // trailing slash, lowercase, and fold /you and /u onto /claim so one visit
-  // through either alias counts once as an offer landing (JOV-18074).
+  // trailing slash, and lowercase. /you and /u stay their own offer landings.
   // Offer paths contain no commas, so one text parameter carries the list.
   const landingResult = await db.execute(drizzleSql`
     WITH landing AS (
-      SELECT CASE
-               WHEN path IN ('/you', '/u') THEN '/claim'
-               ELSE path
-             END AS path
+      SELECT path
       FROM (
         SELECT lower(coalesce(nullif(rtrim(regexp_replace(regexp_replace(
                  coalesce(first_touch ->> 'landingPath', ''),

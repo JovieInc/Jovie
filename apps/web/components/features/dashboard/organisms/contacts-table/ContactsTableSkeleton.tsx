@@ -47,7 +47,7 @@ export function ContactsTableSkeleton() {
                 <span className='sr-only'>Loading contacts</span>
                 <span
                   aria-hidden='true'
-                  className='inline-block h-3 w-16 animate-pulse rounded-sm bg-surface-1 align-middle motion-reduce:animate-none'
+                  className='inline-block h-3 w-16 skeleton rounded-sm align-middle motion-reduce:animate-none'
                 />
               </span>
             </>

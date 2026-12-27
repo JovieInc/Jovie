@@ -100,7 +100,7 @@ describe('fan consent at the last shared send boundary', () => {
     ).toMatchObject({ code: 'stream-closed' });
     for (const purpose of ['fan-subscription-confirmed', 'new-sender']) {
       expect(await sendStreamEmail({ ...release, purpose })).toMatchObject({
-        code: 'fan-not-confirmed',
+        code: purpose === 'new-sender' ? 'purpose-held' : 'fan-not-confirmed',
       });
     }
     expect(store.send).toHaveBeenCalledTimes(1);
@@ -123,7 +123,6 @@ describe('fan consent at the last shared send boundary', () => {
         await sendStreamEmail({
           ...release,
           fanArtistId,
-          purpose: 'any-new-purpose',
         })
       ).toMatchObject({ code: 'fan-not-confirmed' });
     }

@@ -1,3 +1,4 @@
+import { assertTemplateLinks } from './assert-template-links';
 /**
  * Guard for JOV-17955: every email builder renders through the one shared
  * layout and writes no colours or chrome of its own. lib/email/theme.ts picks
@@ -24,7 +25,6 @@ import {
   getFanSubscriptionVerifyEmail,
 } from '@/lib/email/templates/fan-subscription';
 import { getFounderWelcomeEmail } from '@/lib/email/templates/founder-welcome';
-import { getPaidWelcomeEmail } from '@/lib/email/templates/paid-welcome';
 import {
   getPaymentFailedHtml,
   getPaymentFailedSubject,
@@ -47,6 +47,7 @@ import {
   getPromoDownloadThankYouText,
 } from '@/lib/email/templates/promo-download-thank-you';
 import { buildFanNotificationPreview } from '@/lib/email/templates/release-day-notification';
+import { getSubscriptionReceipt } from '@/lib/email/templates/subscription-receipt';
 import { getTipThankYouEmail } from '@/lib/email/templates/tip-thank-you';
 import { getVerificationApprovedEmail } from '@/lib/email/templates/verification-approved';
 import { EMAIL_THEME } from '@/lib/email/theme';
@@ -55,6 +56,7 @@ import {
   buildWaitlistInviteEmail,
 } from '@/lib/waitlist/invite';
 import { buildWinbackEmail } from '@/lib/waitlist/winback';
+import { noticePreviews } from './notice-previews';
 
 /** Every customer-facing email builder, built with the demo artist. */
 interface BuiltEmail {
@@ -87,7 +89,6 @@ const paymentFailed: PaymentFailedTemplateData = {
   attemptCount: 3,
   planName: 'Pro',
   invoiceId: 'in_demo',
-  daysRemaining: 3,
 };
 
 const fromMessage = (result: {
@@ -99,6 +100,7 @@ const fromMessage = (result: {
 });
 
 const EMAIL_BUILDER_CASES: readonly EmailBuilderCase[] = [
+  ...noticePreviews(artistName, profileUrl, asset),
   {
     id: 'auth-otp',
     file: 'lib/email/templates/auth-otp.ts',
@@ -162,10 +164,16 @@ const EMAIL_BUILDER_CASES: readonly EmailBuilderCase[] = [
     build: () => getFounderWelcomeEmail({ firstName: 'Tim' }),
   },
   {
-    id: 'paid-welcome',
-    file: 'lib/email/templates/paid-welcome.ts',
+    id: 'subscription-receipt',
+    file: 'lib/email/templates/subscription-receipt.ts',
     fromArtist: false,
-    build: () => getPaidWelcomeEmail({ firstName: 'Tim', offerName: 'Pro' }),
+    build: () =>
+      getSubscriptionReceipt({
+        first: true,
+        product: 'Demo',
+        amount: 1000,
+        currency: 'usd',
+      }),
   },
   {
     id: 'payment-failed',
@@ -250,13 +258,16 @@ const EMAIL_BUILDER_CASES: readonly EmailBuilderCase[] = [
     fromArtist: false,
     file: 'lib/email/templates/release-day-notification.ts',
     build: () =>
-      buildFanNotificationPreview({
-        artistName,
-        releaseTitle: release.title,
-        artworkUrl: asset(release.artworkUrl),
-        username: artist.handle,
-        slug: release.slug,
-      }),
+      buildFanNotificationPreview(
+        {
+          artistName,
+          releaseTitle: release.title,
+          artworkUrl: asset(release.artworkUrl),
+          username: artist.handle,
+          slug: release.slug,
+        },
+        'https://jov.ie/api/notifications/unsubscribe/one-click#demo'
+      ),
   },
   {
     id: 'tip-thank-you',
@@ -398,7 +409,7 @@ describe('email layout guard (JOV-17955)', () => {
     const covered = new Set(EMAIL_BUILDER_CASES.map(c => c.file));
     const missing = builderFiles().filter(file => !covered.has(file));
     expect(missing).toEqual([]);
-    expect(EMAIL_BUILDER_CASES).toHaveLength(19);
+    expect(EMAIL_BUILDER_CASES).toHaveLength(28);
   });
 
   it('takes every colour from the canonical design tokens', () => {
@@ -465,4 +476,22 @@ describe('email layout guard (JOV-17955)', () => {
       );
     }
   });
+});
+
+it.each(EMAIL_BUILDER_CASES)('$id links resolve to app routes', entry =>
+  assertTemplateLinks(entry.build())
+);
+it('failed payment describes the immediate pause and working billing destination', () => {
+  for (const attemptCount of [1, 2, 3]) {
+    const data = { ...paymentFailed, attemptCount };
+    for (const body of [
+      getPaymentFailedText(data),
+      getPaymentFailedHtml(data),
+    ]) {
+      expect(body).toContain('Pro is paused until your payment goes through.');
+      expect(body).toContain('Your page stays online.');
+      expect(body).not.toMatch(/days|expires soon/i);
+      expect(body).toContain('/app/settings/billing');
+    }
+  }
 });

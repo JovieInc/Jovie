@@ -18,7 +18,11 @@ export interface CRUDResult {
   message: string;
   /** Optional structured data for the client (e.g., updated profile fields) */
   data?: Record<string, unknown>;
-  /** If true, the client should trigger a UI action (e.g., open file picker) */
+  /**
+   * A step the text alone can't finish. `propose_*` needs a confirmation card:
+   * web chat hands the turn to the tool that shows it, and mobile hands off to
+   * the web. So `message` must never say the step is done or under way.
+   */
   clientAction?: string;
 }
 

@@ -17,7 +17,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { BASE_URL } from '@/constants/app';
+import { PUBLIC_DISPLAY_HOST } from '@/constants/domains';
 import { APP_ROUTES } from '@/constants/routes';
 import { useAuthSafe } from '@/hooks/useClerkSafe';
 import { track } from '@/lib/analytics';
@@ -40,7 +40,7 @@ export function ClaimHandleForm({
   const { isSignedIn } = useAuthSafe();
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const displayDomain = BASE_URL.replace(/^https?:\/\//, '');
+  const displayDomain = PUBLIC_DISPLAY_HOST;
 
   const [handle, setHandle] = useState('');
   const [navigating, setNavigating] = useState(false);

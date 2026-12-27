@@ -39,16 +39,18 @@ describe('query refetch policies', () => {
     );
   });
 
-  it('disables focus refetch for billing status', () => {
+  it('rechecks billing on focus only while a card has failed', () => {
     expect(billingStatusQueryOptions.refetchOnWindowFocus).toBe(false);
 
-    useBillingStatusQuery();
+    // The hook rechecks a failed card in an effect, so it needs a render.
+    renderHook(() => useBillingStatusQuery());
 
-    expect(useQueryMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        refetchOnWindowFocus: false,
-      })
-    );
+    const { refetchOnWindowFocus } = useQueryMock.mock.calls[0][0];
+    const onFocus = (data?: { cardFailed: boolean }) =>
+      refetchOnWindowFocus({ state: { data } });
+    expect(onFocus()).toBe(false);
+    expect(onFocus({ cardFailed: false })).toBe(false);
+    expect(onFocus({ cardFailed: true })).toBe('always');
   });
 
   it('disables mount and focus refetches for notification status', () => {
