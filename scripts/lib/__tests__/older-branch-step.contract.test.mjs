@@ -9,12 +9,12 @@ import {
 } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';
 
 // GitHub runs main's workflow on every pull request, but checks out the
-// branch. #30014 added a step whose script older branches lack, and each of
-// them went red (Dec 27, 2026).
+// branch. #30014 and #29973 each added a step whose script older branches
+// lack, and those branches went red (Dec 27, 2026).
 const { load } = createRequire(import.meta.url)('js-yaml');
 const workflow = load(
   readFileSync(
@@ -25,17 +25,27 @@ const workflow = load(
     'utf8'
   )
 );
-const SCRIPT = 'scripts/ci/check-vercel-build-inputs.sh';
-const step = Object.values(workflow.jobs)
-  .flatMap(job => job.steps ?? [])
-  .find(entry => entry.run?.includes(SCRIPT));
+const steps = Object.values(workflow.jobs).flatMap(job => job.steps ?? []);
+const CHECKS = {
+  'the packaging check': {
+    script: 'scripts/ci/check-vercel-build-inputs.sh',
+    body: 'echo ran the check; exit 3\n',
+  },
+  'the signup walk': {
+    script: 'apps/web/tests/e2e/signup/ratchet.mjs',
+    body: "console.log('ran the check'); process.exit(3);\n",
+  },
+};
 
 /** Run the real step on a branch whose base and head do or don't have the
  * script. The stand-in script always fails, so a skip cannot look like a pass.
  * @param {import('node:test').TestContext} t
+ * @param {{ script: string, body: string }} check
  * @param {{ base: boolean, head: boolean }} has
  */
-function run(t, has) {
+function run(t, check, has) {
+  const step = steps.find(entry => entry.run?.includes(check.script));
+  assert.ok(step, `${check.script} runs in source-validation.yml`);
   const root = mkdtempSync(join(tmpdir(), 'older-branch-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   /** @param {string[]} args */
@@ -49,8 +59,8 @@ function run(t, has) {
       }
     ).trim();
   const write = () => {
-    mkdirSync(join(root, 'scripts/ci'), { recursive: true });
-    writeFileSync(join(root, SCRIPT), 'echo ran the check; exit 3\n');
+    mkdirSync(join(root, dirname(check.script)), { recursive: true });
+    writeFileSync(join(root, check.script), check.body);
   };
   git('init', '-q');
   if (has.base) write();
@@ -58,28 +68,39 @@ function run(t, has) {
   git('commit', '-q', '--allow-empty', '-m', 'base');
   const base = git('rev-parse', 'HEAD');
   if (has.head) write();
-  else rmSync(join(root, SCRIPT), { force: true });
-  return spawnSync('bash', ['-ec', step.run], {
+  else rmSync(join(root, check.script), { force: true });
+  // A committed signup change, so the walk applies to this branch.
+  mkdirSync(join(root, 'apps/web/app/signup'), { recursive: true });
+  writeFileSync(join(root, 'apps/web/app/signup/page.tsx'), 'changed\n');
+  git('add', '-A');
+  git('commit', '-q', '-m', 'branch');
+  const output = join(root, 'github-output');
+  writeFileSync(output, '');
+  const result = spawnSync('bash', ['-ec', step.run], {
     cwd: root,
     encoding: 'utf8',
-    env: { ...process.env, BASE_SHA: base },
+    env: { ...process.env, BASE_SHA: base, GITHUB_OUTPUT: output },
   });
+  return { ...result, output: readFileSync(output, 'utf8') };
 }
 
-test('a branch older than the packaging check passes with a notice', t => {
-  const result = run(t, { base: false, head: false });
-  assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /::notice::This branch is older than/u);
-});
+for (const [name, check] of Object.entries(CHECKS)) {
+  test(`a branch older than ${name} passes with a notice`, t => {
+    const result = run(t, check, { base: false, head: false });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /::notice::This branch is older than/u);
+    assert.doesNotMatch(result.output, /walk=true/u);
+  });
 
-test('every branch that has the check runs it', t => {
-  for (const base of [true, false]) {
-    const result = run(t, { base, head: true });
-    assert.equal(result.status, 3);
-    assert.match(result.stdout, /ran the check/u);
-  }
-});
+  test(`every branch that has ${name} runs it`, t => {
+    for (const base of [true, false]) {
+      const result = run(t, check, { base, head: true });
+      assert.equal(result.status, 3, result.stderr);
+      assert.match(result.stdout, /ran the check/u);
+    }
+  });
 
-test('deleting the check fails', t => {
-  assert.notEqual(run(t, { base: true, head: false }).status, 0);
-});
+  test(`deleting ${name} fails`, t => {
+    assert.notEqual(run(t, check, { base: true, head: false }).status, 0);
+  });
+}

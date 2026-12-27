@@ -485,8 +485,15 @@ jobs:
           echo "base=$base" >> "$GITHUB_OUTPUT"
           changed="$(git diff --no-renames --name-only "$base" HEAD)"
           if grep -qE '^(apps/web|packages|scripts)/.*([Ss]ign-?[Uu]p|[Ss]ign-?[Ii]n|[Oo]nboarding|[Hh]omepage|[Aa]uth([^a-z]|entication|orization|$)|[Bb]illing|[Cc]heckout|[Ss]tripe|[Pp]ayment|[Cc]laim|[Ww]aitlist|golden-path|spotify-profile-identity|/start/)' <<< "$changed"; then
-            echo 'walk=true' >> "$GITHUB_OUTPUT"
-            node apps/web/tests/e2e/signup/ratchet.mjs "$base"
+            # A branch older than this walk has no files to run. The merge
+            # queue tests it with main. Deleting the walk still fails.
+            ratchet=apps/web/tests/e2e/signup/ratchet.mjs
+            if [ ! -e "$ratchet" ] && ! git cat-file -e "$base:$ratchet" 2>/dev/null; then
+              echo "::notice::This branch is older than $ratchet; nothing to check here."
+            else
+              echo 'walk=true' >> "$GITHUB_OUTPUT"
+              node apps/web/tests/e2e/signup/ratchet.mjs "$base"
+            fi
           fi
       - name: Setup Playwright (Chromium)
         if: matrix.lane == 'components'
