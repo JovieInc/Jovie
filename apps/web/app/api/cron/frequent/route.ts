@@ -4,16 +4,7 @@
  * Runs every 30 minutes. Orchestrates sub-jobs that need sub-hourly frequency.
  * One cold start + one DB connection serves all jobs.
  *
- * Representative sub-jobs (docs/CRON_REGISTRY.md is the complete registry):
- * - DB warm ping (keeps Neon awake) and campaigns: every invocation
- * - Pixel forwarding retry: every other invocation (hourly)
- * - Schedule + send release notifications: every invocation
- * - Redis write/read operability canary: hourly
- * - Daily acquisition-canary receipt freshness alarm: hourly
- * - Summer company-state reconciliation: every invocation
- * - Proof stats (public counts) refresh + freshness withdrawal: hourly
- * - Agent test-account cleanup (expired leases only): 01, 07, 13, 19 UTC
- *
+ * See docs/CRON_REGISTRY.md for job cadences.
  * Each sub-job has its own try-catch, so one failure never blocks the rest.
  */
 
@@ -236,6 +227,13 @@ export async function GET(request: Request) {
   );
   results.supportMailReminder = await runSubJob('supportMailReminder', () =>
     remindUnansweredSupportMail()
+  );
+  results.subscriptionReceipts = await runSubJob(
+    'subscriptionReceipts',
+    async () =>
+      (
+        await import('@/lib/email/subscription-receipt')
+      ).auditSubscriptionReceipts()
   );
   // Welcome cards per admitted visitor; sends only the ones Tim approved.
   results.founderAlerts = await runSubJob('founderAlerts', founderAlertsJob);

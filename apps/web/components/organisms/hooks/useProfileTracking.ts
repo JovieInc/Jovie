@@ -90,6 +90,8 @@ export function useProfileVisitTracking(
       analyticsEnabled && artistId ? extractUtmParams() : undefined;
   }, [analyticsEnabled, artistId]);
 
+  // One id per mounted profile, including effect replays and token refreshes.
+  const arrival = useRef<{ artistId: string; id: string } | null>(null);
   const trackVisitRef = useRef(trackVisit);
   useEffect(() => {
     trackVisitRef.current = trackVisit;
@@ -108,7 +110,11 @@ export function useProfileVisitTracking(
     const utmParams = entry.current;
     // The server render provides a token when enabled. A second token
     // request after dispatch cannot authenticate a beacon already sent.
+    if (arrival.current?.artistId !== artistId) {
+      arrival.current = { artistId, id: crypto.randomUUID() };
+    }
     trackVisitRef.current.mutate({
+      arrivalId: arrival.current.id,
       profileId: artistId,
       referrer: document.referrer || undefined,
       ...(utmParams && { utmParams }),

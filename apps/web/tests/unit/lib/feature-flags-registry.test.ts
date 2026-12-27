@@ -107,7 +107,6 @@ describe('feature flag registry integrity', () => {
             'YOUTUBE_WORKSPACE_NAV',
             'JOVIE_WORK_NAV',
             'PROFILE_SEARCH_MONITORING',
-            'PAID_WELCOME_EMAIL',
             'CREATOR_FINANCE',
             'RELEASE_PLAN_DEMO',
             'VISIBILITY_AUDIT_OFFER',
@@ -121,7 +120,6 @@ describe('feature flag registry integrity', () => {
     expect(APP_FLAG_DEFAULTS.YOUTUBE_WORKSPACE_NAV).toBe(false);
     expect(APP_FLAG_DEFAULTS.JOVIE_WORK_NAV).toBe(false);
     expect(APP_FLAG_DEFAULTS.PROFILE_SEARCH_MONITORING).toBe(false);
-    expect(APP_FLAG_DEFAULTS.PAID_WELCOME_EMAIL).toBe(false);
     expect(APP_FLAG_DEFAULTS.CREATOR_FINANCE).toBe(false);
     expect(APP_FLAG_DEFAULTS.RELEASE_PLAN_DEMO).toBe(false);
     expect(APP_FLAG_DEFAULTS.VISIBILITY_AUDIT_OFFER).toBe(false);
