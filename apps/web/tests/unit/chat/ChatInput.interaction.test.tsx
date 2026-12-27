@@ -122,7 +122,7 @@ describe('ChatInput attachment menu interaction', () => {
         )
       );
       const button = screen.getByRole('button', { name: 'Add files and more' });
-      expect(button.querySelector('[data-o-glyph]')).toBeNull();
+      expect(button.querySelector('[data-brand-mark-size]')).toBeNull();
       expect(button.querySelector('.composer-plus')).toBeTruthy();
       if (path === 'keyboard') {
         await user.tab();
