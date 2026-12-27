@@ -18,6 +18,10 @@ import {
   Eye,
   EyeOff,
   FileCheck2,
+  FilePlus,
+  FileSpreadsheet,
+  Files,
+  FolderOpen,
   ImageIcon,
   Link2,
   type LucideIcon,
@@ -46,6 +50,7 @@ export const LIBRARY_ENTITY_ACTION_ORDER = [
   'open-primary',
   'copy',
   'share',
+  'files-documents',
   'ask-jovie',
   'draft-promotion',
   'reset-access',
@@ -53,7 +58,14 @@ export const LIBRARY_ENTITY_ACTION_ORDER = [
   'restore',
 ] as const;
 
+export type ReleaseFileAction =
+  | 'documents'
+  | 'new-document'
+  | 'import-thematic'
+  | 'view-files';
+
 export type LibraryEntityActionId =
+  | ReleaseFileAction
   | (typeof LIBRARY_ENTITY_ACTION_ORDER)[number]
   | `approval-status:${LibraryApprovalStatus}`
   | `profile-visibility:${LibraryEntityProfileVisibility}`
@@ -102,6 +114,7 @@ export interface BuildLibraryEntityActionsOptions {
       status: LibraryEntityLifecycleStatus
     ) => Promise<void>;
   };
+  readonly onReleaseFileAction?: (action: ReleaseFileAction) => void;
   readonly onShareFiles?: () => void;
   readonly onResetAccess?: () => void;
   readonly onTogglePreview: (asset: LibraryReleaseAsset) => void;
@@ -337,6 +350,7 @@ export function buildLibraryEntityActions({
   lifecycle,
   onTogglePreview,
   onShareFiles,
+  onReleaseFileAction,
   onResetAccess,
   onApprovalStatusChange,
   onAskJovie,
@@ -421,6 +435,32 @@ export function buildLibraryEntityActions({
     onShareFiles: song ? onShareFiles : undefined,
   });
   if (!isPrivateDocument && shareAction) actions.push(shareAction);
+
+  if (onReleaseFileAction && (asset.itemKind ?? 'release') === 'release') {
+    const entries: readonly [ReleaseFileAction, string, LucideIcon][] = [
+      ['documents', 'Documents', FileCheck2],
+      ['new-document', 'New Document', FilePlus],
+      ['import-thematic', 'Import Thematic CSV', FileSpreadsheet],
+      ['view-files', 'Files', Files],
+    ];
+    actions.push({
+      id: 'files-documents',
+      label: 'Files & Documents',
+      icon: FolderOpen,
+      authority: 'none',
+      disabled: false,
+      destructive: false,
+      children: entries.map(([id, label, icon]) => ({
+        id,
+        label,
+        icon,
+        authority: id === 'view-files' ? 'none' : 'profile-owner',
+        disabled: id !== 'view-files' && !profileId,
+        destructive: false,
+        onExecute: () => onReleaseFileAction(id),
+      })),
+    });
+  }
 
   actions.push({
     id: 'ask-jovie',

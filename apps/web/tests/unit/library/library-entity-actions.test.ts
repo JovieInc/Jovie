@@ -79,6 +79,32 @@ function buildActions(
 }
 
 describe('library entity actions', () => {
+  it('routes all four release file actions through one submenu', () => {
+    const onReleaseFileAction = vi.fn();
+    const group = buildActions(buildAsset(), { onReleaseFileAction }).find(
+      action => action.id === 'files-documents'
+    );
+    expect(group?.label).toBe('Files & Documents');
+    expect(group?.children?.map(item => item.label)).toEqual([
+      'Documents',
+      'New Document',
+      'Import Thematic CSV',
+      'Files',
+    ]);
+    for (const child of group?.children ?? []) child.onExecute?.();
+    expect(onReleaseFileAction.mock.calls.flat()).toEqual([
+      'documents',
+      'new-document',
+      'import-thematic',
+      'view-files',
+    ]);
+    expect(
+      buildActions(buildAsset({ itemKind: 'merch' }), {
+        onReleaseFileAction,
+      }).some(item => item.id === 'files-documents')
+    ).toBe(false);
+  });
+
   it('prepares the existing draft transport without queuing an auto-submit prompt', () => {
     resetCacheIsolationForTests();
     applyCacheScope({
