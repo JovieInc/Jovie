@@ -1,9 +1,5 @@
 import { expect, vi } from 'vitest';
-import type {
-  SpotifyAlbum,
-  SpotifyAlbumFull,
-  SpotifyTrackFull,
-} from '@/lib/spotify';
+import type { SpotifyAlbumFull, SpotifyTrackFull } from '@/lib/spotify';
 
 vi.mock('@/lib/discography/musicfetch', () => ({
   isMusicfetchAvailable: () => false,
@@ -62,7 +58,7 @@ export async function checkFreshImport() {
   const { getSpotifyArtistAlbums, getSpotifyAlbums, getSpotifyTracks } =
     await import('@/lib/spotify');
   const { upsertReleaseTrack } = await import('@/lib/discography/queries');
-  const tracks = [1, 2].map(n => ({
+  const tracks: SpotifyTrackFull[] = [1, 2].map(n => ({
     id: 'test-track-' + n,
     name: 'Track ' + n,
     artists: [{ id: 'artist-1', name: 'Test Artist' }],
@@ -73,11 +69,20 @@ export async function checkFreshImport() {
     explicit: false,
     preview_url: null,
     uri: 'spotify:track:test' + n,
+    external_urls: { spotify: 'https://open.spotify.com/track/test' + n },
   }));
-  const album = {
+  const album: SpotifyAlbumFull = {
     id: 'new-album',
     name: 'Test Pair',
-    artists: tracks[0].artists,
+    artists: [
+      {
+        id: 'artist-1',
+        name: 'Test Artist',
+        external_urls: { spotify: 'https://open.spotify.com/artist/artist-1' },
+      },
+    ],
+    label: 'Test Label',
+    popularity: 0,
     album_type: 'single',
     total_tracks: 2,
     release_date: '2024-01-01',
@@ -90,16 +95,12 @@ export async function checkFreshImport() {
     copyrights: [],
   };
   vi.mocked(getSpotifyArtistAlbums, { partial: true }).mockResolvedValueOnce({
-    albums: [album as unknown as SpotifyAlbum],
+    albums: [album],
     total: 1,
     complete: true,
   });
-  vi.mocked(getSpotifyAlbums).mockResolvedValueOnce([
-    album as unknown as SpotifyAlbumFull,
-  ]);
-  vi.mocked(getSpotifyTracks).mockResolvedValueOnce(
-    tracks as unknown as SpotifyTrackFull[]
-  );
+  vi.mocked(getSpotifyAlbums).mockResolvedValueOnce([album]);
+  vi.mocked(getSpotifyTracks).mockResolvedValueOnce(tracks);
   const imported = await importReleasesFromSpotify(
     'profile-123',
     '6Ghvu1VvMGScGpOUJBAHNH'
