@@ -180,6 +180,9 @@ describe('page-spec content kind', () => {
       container.querySelectorAll('[data-page-spec-id]'),
       node => node.getAttribute('data-page-spec-id')
     );
+    expect(
+      screen.getByRole('link', { name: 'Claim your profile' })
+    ).toHaveAttribute('data-size', 'marketing-page');
     expect(ids).toEqual(['hero', 'features', 'faq', 'close']);
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(container.textContent).not.toMatch(/\bstep\s*\d/i);

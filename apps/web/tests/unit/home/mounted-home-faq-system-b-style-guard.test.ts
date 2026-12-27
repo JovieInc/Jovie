@@ -151,7 +151,21 @@ describe('mounted homepage FAQ System B source contract', () => {
       expect(source).toContain(className);
     }
 
-    expect(source).toContain('text-lg font-semibold leading-snug');
+    expect(source).toContain(
+      "<Button asChild variant='ghost' size='marketing-page'>"
+    );
+    expect(source).not.toContain('text-lg font-semibold leading-snug');
+    render(
+      createElement(ClientFaqAccordion, {
+        items: [{ question: 'Size?', answer: 'Shared' }],
+      })
+    );
+    expect(screen.getByRole('button', { name: 'Size?' })).toHaveClass(
+      'min-h-8',
+      'px-4',
+      'text-marketing-button',
+      'leading-none'
+    );
     expect(source).toContain('text-base leading-7 text-secondary-token');
     expect(source).toContain('hidden={!isOpen}');
     expect(source).toContain('aria-hidden={!isOpen}');

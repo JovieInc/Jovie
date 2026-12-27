@@ -736,8 +736,8 @@ describe('canonical marketing component registry', () => {
 
     expect(source).toContain("import { Button } from '@jovie/ui'");
     expect(source).toContain('function MarketingTerminalCtaAction');
-    expect(source.match(/<MarketingTerminalCtaAction[\s>]/g)).toHaveLength(3);
-    expect(source.match(/variant='primary'/g)).toHaveLength(2);
+    expect(source.match(/<MarketingTerminalCtaAction[\s>]/g)).toHaveLength(2);
+    expect(source.match(/variant='primary'/g)).toHaveLength(1);
     expect(source.match(/variant='tertiary'/g)).toHaveLength(1);
     expect(source).toContain('line-clamp-2');
     expect(source).toContain("import './MarketingTerminalCta.css';");
@@ -745,8 +745,8 @@ describe('canonical marketing component registry', () => {
     expect(source).toContain("data-wrap='editorial-title'");
     expect(source).toContain("variant='primary'");
     expect(source).toContain("variant='tertiary'");
-    expect(source).toContain("size='lg'");
-    expect(source).toContain("size='md'");
+    expect(source).toContain("size='marketing-page'");
+    expect(source).not.toMatch(/size='(md|lg)'/);
     expect(source).toContain('asChild');
     expect(source).not.toContain('public-action-primary');
     expect(source).not.toContain('focus-visible:ring-white/40');
