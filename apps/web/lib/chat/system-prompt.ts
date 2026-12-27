@@ -12,6 +12,7 @@ import { buildPromptSecuritySection } from '@/lib/chat/prompt-disclosure-guard';
 import { buildSkillsPromptSection } from '@/lib/chat/skills/registry';
 import { spotifyConnectionLine } from '@/lib/chat/spotify-connection-line';
 import type { ReleaseCatalogMeta } from '@/lib/chat/types';
+import { ARTIST_IMAGE_GENERATION_OPEN } from '@/lib/constants/ai-models';
 import { buildSegmentPromptSection } from '@/lib/creator/segment-registry';
 import { inferSegment, type ResolvedSegment } from '@/lib/creator/segments';
 import { getPlanDisplayName } from '@/lib/entitlements/registry';
@@ -445,6 +446,10 @@ Safe account actions:
 function buildMerchAccessLine(accountContext: AccountPromptContext): string {
   if (accountContext.billingVerification === 'unavailable') {
     return 'Unavailable because billing verification is temporarily unavailable';
+  }
+
+  if (!ARTIST_IMAGE_GENERATION_OPEN) {
+    return 'New designs are unavailable for everyone right now. Say so plainly and never pitch a plan for it';
   }
 
   if (!accountContext.entitlements.canAccessMerchCreation) {

@@ -43,6 +43,15 @@ export const GATEWAY_ALLOWED_IMAGE_MODELS: readonly string[] = [
 ];
 
 /**
+ * Whether the live Gateway draws images for artists. The founder rule of
+ * 2026-09-17 admits three text models and denies every image model, so a
+ * passing in-code allowlist still ends in a refusal (JOV-16549). Album art,
+ * the locked-tool pitches and merch all read this one switch: flip it in the
+ * change that ships an approved image model, and each offer returns with it.
+ */
+export const ARTIST_IMAGE_GENERATION_OPEN: boolean = false;
+
+/**
  * Providers banned on the Vercel AI Gateway (Tim directive 2026-09-28,
  * JOV-7119): per-token API billing for OpenAI or Anthropic is not allowed under
  * any path. GPT-6-class usage is permitted only on founder-owned subscriptions

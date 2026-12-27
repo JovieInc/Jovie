@@ -27,19 +27,20 @@ export function resolveAlbumArtCapability(input: {
     };
   }
 
-  if (!input.entitlements?.canGenerateAlbumArt) {
-    return {
-      availability: 'unavailable',
-      reason: `Album art generation requires the ${getPlanDisplayName('pro')} plan.`,
-      reasonCode: 'PLAN_UNAVAILABLE',
-    };
-  }
-
+  // Before the plan: an upgrade can't unlock what no plan can run.
   if (!input.providerConfigured) {
     return {
       availability: 'unavailable',
       reason: 'Album art generation is temporarily unavailable.',
       reasonCode: 'PROVIDER_UNAVAILABLE',
+    };
+  }
+
+  if (!input.entitlements?.canGenerateAlbumArt) {
+    return {
+      availability: 'unavailable',
+      reason: `Album art generation requires the ${getPlanDisplayName('pro')} plan.`,
+      reasonCode: 'PLAN_UNAVAILABLE',
     };
   }
 
