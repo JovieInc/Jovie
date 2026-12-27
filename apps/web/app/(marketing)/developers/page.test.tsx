@@ -1,12 +1,22 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import type { ComponentProps } from 'react';
+import { describe, expect, it, vi } from 'vitest';
 import { GET as getLlmsTxt } from '@/app/llms.txt/route';
 import { APP_ROUTES } from '@/constants/routes';
 import { API_VERSIONING_POLICY_TITLE } from '@/data/marketing/developerDocsCopy';
 import { marketingOgImage } from '@/data/marketingOgCards';
 import DevelopersPage, { metadata } from './page';
+
+vi.mock('next/link', () => ({
+  default: ({
+    prefetch,
+    ...props
+  }: ComponentProps<'a'> & { prefetch?: boolean }) => (
+    <a data-test-prefetch={String(prefetch)} {...props} />
+  ),
+}));
 
 const webRoot = process.cwd();
 
@@ -46,6 +56,20 @@ describe('DevelopersPage', () => {
       'href',
       '/llms-full.txt'
     );
+  });
+
+  it('never loads a file link ahead, because the router drops anything but a page', async () => {
+    render(await DevelopersPage());
+    const files = screen
+      .getAllByRole('link')
+      .filter(link =>
+        /\/api\/v1|\/openapi\.json$|\.txt$/.test(
+          link.getAttribute('href') ?? ''
+        )
+      );
+    expect(files).toHaveLength(8);
+    for (const link of files)
+      expect(link).toHaveAttribute('data-test-prefetch', 'false');
   });
 
   it('states the public API boundary without promising writes or credentials', async () => {

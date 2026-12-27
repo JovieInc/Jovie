@@ -136,12 +136,14 @@ export default async function DevelopersPage() {
         <div className='mt-8 flex flex-wrap gap-3'>
           <Link
             href='/openapi.json'
+            prefetch={false}
             className='rounded-full bg-btn-primary px-5 py-3 text-sm font-medium text-btn-primary-foreground transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
           >
             Read the OpenAPI contract
           </Link>
           <Link
             href='/llms.txt'
+            prefetch={false}
             className='rounded-full border border-subtle px-5 py-3 text-sm font-medium text-primary-token transition-colors hover:border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
           >
             Read llms.txt
@@ -186,12 +188,9 @@ export default async function DevelopersPage() {
             </p>
             <p className='mt-4 text-base leading-relaxed text-secondary-token'>
               For agent context, read{' '}
-              <Link
-                href='/llms.txt'
-                className='text-primary-token underline decoration-subtle underline-offset-4 transition-colors hover:decoration-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
-              >
+              <MarketingInlineLink href='/llms.txt'>
                 /llms.txt
-              </Link>{' '}
+              </MarketingInlineLink>{' '}
               or a specific profile&apos;s <code>{'{username}/llms.txt'}</code>,
               and run the same jobs from a terminal with the{' '}
               <MarketingInlineLink href={APP_ROUTES.CLI}>
