@@ -42,7 +42,7 @@ const questions = [
   },
   {
     question: 'What does it cost?',
-    answer: `Nothing. Jovie Pro is ${pro.priceLabel} a month, and you can say no to it.`,
+    answer: `Nothing. ${pro.displayName} is ${pro.priceLabel} a month, and you can say no to it.`,
   },
   {
     question: 'Are you collecting my fans’ emails?',
@@ -104,16 +104,18 @@ export default async function ClaimWhyPage({
           </p>
           <ClaimPhone artist={artist} />
         </section>
-        <section className='mx-auto mt-24 max-w-5xl px-6 md:mt-36'>
-          <h2>{stepsHeading}</h2>
+        <section className='mx-auto mt-24 max-w-5xl px-6 md:mt-32'>
+          <h2 className='text-balance'>{stepsHeading}</h2>
           <ol className='mt-12 grid gap-9 md:mt-16 md:grid-cols-3 md:text-center'>
             {steps.map(([name, body], i) => (
               <li key={name}>
-                <span className='why-number text-sm font-semibold'>
+                <span className='why-number tabular-nums text-sm font-semibold'>
                   {i + 1}
                 </span>
-                <h3 className='mt-3 text-lg font-semibold'>{name}</h3>
-                <p className='mt-1 text-secondary-token md:mx-auto md:max-w-60 md:text-balance'>
+                <h3 className='mt-3 text-balance text-lg font-semibold'>
+                  {name}
+                </h3>
+                <p className='mt-1 text-secondary-token md:mx-auto md:max-w-64 md:text-balance'>
                   {body}
                 </p>
               </li>
@@ -121,7 +123,7 @@ export default async function ClaimWhyPage({
           </ol>
         </section>
         <section className='mx-auto mt-40 max-w-4xl px-6 md:mt-56 md:px-12'>
-          <h2>{faqHeading}</h2>
+          <h2 className='text-balance'>{faqHeading}</h2>
           <script type='application/ld+json'>
             {buildFaqSchema(questions)}
           </script>

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { loadPublicReleaseCredits } from '@/app/[username]/[slug]/_lib/data';
 import {
@@ -330,6 +331,7 @@ async function ArtistPageContent({
 
   const artist = toPublicArtist(profile);
   const isClaimed = Boolean(profile.is_claimed);
+  const whyHref = `/claim/why?profile=${encodeURIComponent(artist.handle)}`;
   const isProofProfile = isProofProfileHandle(artist.handle);
   const proofClaim = resolveProofClaimCta();
   const requiresVerifiedOwnership =
@@ -514,14 +516,25 @@ async function ArtistPageContent({
         showPayButton={showPayButton}
         showTourButton={true}
         profileBanner={
-          <PublicClaimBanner
-            profileHandle={artist.handle}
-            displayName={artist.name}
-            directClaimSupported={directClaimSupported}
-            claimRequiresVerification={requiresVerifiedOwnership}
-            isClaimed={isClaimed}
-            visitorState={visitorState}
-          />
+          <>
+            <PublicClaimBanner
+              profileHandle={artist.handle}
+              displayName={artist.name}
+              directClaimSupported={directClaimSupported}
+              claimRequiresVerification={requiresVerifiedOwnership}
+              isClaimed={isClaimed}
+              visitorState={visitorState}
+            />
+            {!isClaimed && visitorState !== 'owner' && (
+              <Link
+                href={whyHref}
+                prefetch={false}
+                className='block bg-base py-2 text-center text-xs text-secondary-token underline underline-offset-4 focus-ring-themed'
+              >
+                Why does this page exist?
+              </Link>
+            )}
+          </>
         }
         allowFanCapture={isClaimed}
         enableDynamicEngagement={creatorIsPro}
@@ -540,11 +553,7 @@ async function ArtistPageContent({
         showSubscriptionConfirmedBanner={!isPublicNoAuthSmoke}
         showShopButton={isShopEnabled(profileSettings)}
         showClaimFooter={!isClaimed || isProofProfile}
-        claimFooterHref={
-          isProofProfile
-            ? proofClaim.href
-            : `/claim/why?profile=${encodeURIComponent(artist.handle)}`
-        }
+        claimFooterHref={isProofProfile ? proofClaim.href : whyHref}
         claimFooterLabel={
           isProofProfile ? proofClaim.label : 'Is this your page?'
         }

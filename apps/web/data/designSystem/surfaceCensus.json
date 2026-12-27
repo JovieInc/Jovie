@@ -172,7 +172,8 @@
       },
       "sources": [
         "apps/web/app/claim/agent/[draftId]/page.tsx",
-        "apps/web/app/claim/page.tsx"
+        "apps/web/app/claim/page.tsx",
+        "apps/web/app/claim/why/page.tsx"
       ]
     },
     {
@@ -945,6 +946,13 @@
       "to": "holdout",
       "at": "2026-12-08T19:40:00Z",
       "evidence": "Mac dogfood pass 2: restores /app/settings/notifications as an alias to Account → Verification; redirect-only route, source registration only."
+    },
+    {
+      "source": "apps/web/app/claim/why/page.tsx",
+      "from": null,
+      "to": "holdout",
+      "at": "2026-12-27T02:13:00Z",
+      "evidence": "JOV-18186 registers the unclaimed profile explanation; source registration only, not rendered certification."
     }
   ]
 }

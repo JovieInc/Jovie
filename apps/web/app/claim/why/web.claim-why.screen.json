@@ -1,0 +1,13 @@
+{
+  "id": "web.claim-why",
+  "platform": "web",
+  "owner": "artist-claim-checkout",
+  "sources": [
+    "apps/web/app/claim/why/page.tsx",
+    "apps/web/app/claim/why/artist.ts",
+    "apps/web/app/claim/why/ClaimPhone.tsx",
+    "apps/web/app/claim/why/why.css"
+  ],
+  "design": { "apps/web/app/claim/why/page.tsx": "marketing" },
+  "viewports": ["desktop", "mobile"]
+}
