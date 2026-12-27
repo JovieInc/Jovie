@@ -3,7 +3,10 @@ import { getVercelOidcTokenSync } from '@vercel/oidc';
 import { env } from '@/lib/env-server';
 import { boundedFetch } from '@/lib/http/bounded-fetch';
 import { resolveSummerEveCallerOrigin } from '@/lib/ovie/summer-production-pin';
-import { eveShadowTransportHeaders } from '@/lib/ovie/summer-shadow-client';
+import {
+  eveShadowTransportHeaders,
+  fetchSummerShadow,
+} from '@/lib/ovie/summer-shadow-client';
 
 export interface SummerFleetWakeDependencies {
   origin: typeof resolveSummerEveCallerOrigin;
@@ -46,4 +49,14 @@ export async function sendSummerFleetWake(
   // body without allowing untrusted cleanup to extend the delivery deadline.
   void response.body?.cancel().catch(() => undefined);
   if (!response.ok) throw new Error('summer_fleet_wake_unavailable');
+}
+
+/** Post one signed customer event to Summer through the same verified door. */
+export function postCustomerEventToSummer(
+  path: `/ovie/v1/customer-voice/${string}`,
+  body: string,
+  headers: Record<string, string>,
+  signal: AbortSignal
+): Promise<Response> {
+  return fetchSummerShadow(path, { method: 'POST', body, headers, signal });
 }

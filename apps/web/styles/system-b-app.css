@@ -6661,3 +6661,59 @@ body:has([data-app-shell-frame="true"]) {
     min-width: calc(360px + var(--app-shell-gap));
   }
 }
+
+/*
+ * First chat after setup: the customer's finished page, lit by their own
+ * photo. White type on a dark scene in both themes, so it reads as the page.
+ */
+.system-b-welcome-page {
+  width: 100%;
+}
+
+.system-b-welcome-page-preview {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-top: var(--space-6);
+  padding: var(--space-6);
+  border-radius: 20px;
+  color: var(--color-on-media);
+  background: var(--color-ink-on-media);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in oklab, var(--color-on-media) 9%, transparent);
+}
+
+@media (min-width: 640px) {
+  .system-b-welcome-page-preview {
+    padding: var(--space-10);
+  }
+}
+
+.system-b-welcome-page-wash {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  opacity: 0.7;
+  mask:
+    url("/assets/profile/header-alpha-gradient.svg") center / 100% 100%
+    no-repeat;
+
+  & > div {
+    height: 100%;
+    filter: blur(56px);
+    transform: scale(1.6);
+  }
+
+  & :is([role="img"], img) {
+    border-radius: 0;
+  }
+}
+
+.system-b-welcome-page-slot {
+  aspect-ratio: 1;
+  /* The two lines under a cover, so nothing moves when the covers land. */
+  margin-bottom: 44px;
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--color-on-media) 8%, transparent);
+}

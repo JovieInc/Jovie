@@ -1,3 +1,4 @@
+import '../../../styles/system-b-app.css';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import type { ReactNode } from 'react';
 import { fn } from 'storybook/test';
@@ -22,7 +23,7 @@ const meta = {
   args: {
     kind: 'success',
     title: `You're on ${PRO_NAME}`,
-    subtitle: 'Countdown pages and full numbers are on.',
+    subtitle: 'You have more messages and a longer history for your numbers.',
     primary: {
       label: 'Open Countdown Page',
       href: '/artist/paper-satellites',

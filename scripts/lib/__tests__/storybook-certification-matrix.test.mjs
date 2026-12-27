@@ -107,6 +107,7 @@ describe('combined-head Storybook certification deduplication', () => {
       'tests/e2e/storybook-dsp-details.spec.ts',
       'tests/e2e/storybook-smart-link-reachability.spec.ts',
       'tests/e2e/storybook-teleprompter-dock.spec.ts',
+      'tests/e2e/storybook-rendered-rules.spec.ts',
     ]);
     expect(
       readFileSync(

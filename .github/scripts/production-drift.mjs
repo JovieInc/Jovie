@@ -230,8 +230,11 @@ export async function observeDrift({
     generations,
   };
   const threshold = planDrift(signals);
+  // Generations that can still hold a blocker open: everything production has
+  // not taken yet, plus the live one, whose own checks can fail after promotion.
+  const openGenerations = [...unshipped, liveSha];
   if (!candidates.length && threshold.state === 'current')
-    return { metrics, plan: threshold };
+    return { metrics, plan: threshold, openGenerations };
   if (threshold.action === 'observe' && !candidates.length) {
     if (mainLag.ageSeconds === null) {
       return {
@@ -240,7 +243,7 @@ export async function observeDrift({
         unknownReason: mainLag.ageUnknownReason,
       };
     }
-    return { metrics, plan: threshold };
+    return { metrics, plan: threshold, openGenerations };
   }
 
   // Inspect the most recent failed generation. A concrete staging failure
@@ -343,6 +346,7 @@ export async function observeDrift({
     blocker,
     firstBadPr,
     firstBadSha: firstBad?.generation,
+    openGenerations,
   };
 }
 

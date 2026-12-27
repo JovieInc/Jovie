@@ -93,11 +93,20 @@ export async function reachSignInCode({
   await addressStep.getByTestId('onboarding-confirm-handle').click({ timeout });
   await snap('handle confirmed');
 
+  const staging = origin === 'https://staging.jov.ie';
+  if (staging) {
+    await page
+      .getByRole('heading', { name: 'Save your page', exact: true })
+      .waitFor({ timeout });
+    await page.locator('[data-auth-email-method]').click({ timeout });
+  }
   const field = page.getByRole('textbox', { name: /^email/i }).last();
   await field.fill(email, { timeout });
   const signedUpAt = Date.now();
   await page
-    .getByRole('button', { name: /send sign-in code/i })
+    .getByRole('button', {
+      name: staging ? /^Send Code$/i : /send sign-in code/i,
+    })
     .last()
     .click({ timeout });
   const code = await otp(signedUpAt);
@@ -164,10 +173,6 @@ export default async function flow({
       !result.waitlist && !result.waitlistIntakeRequired,
       'Claim hit a waitlist wall'
     );
-    assert.ok(
-      !result.proofPending,
-      'Claim requires operator proof before publication'
-    );
     assert.equal(
       result.profile?.handle,
       handle,
@@ -176,6 +181,69 @@ export default async function flow({
     assert.ok(result.profile?.profileId, 'Claim did not materialize a profile');
     await snap('signed in and onboarding claimed');
 
+    if (origin === 'https://staging.jov.ie') {
+      await snap('claim response', {
+        ready: result.readyForCheckout === true,
+        pending: result.proofPending === true,
+        linked: Boolean(result.conversationId),
+      });
+      assert.equal(result.readyForCheckout, true);
+      assert.ok(result.conversationId);
+      await page.waitForURL(origin + '/onboarding/checkout', { timeout });
+      const start = page.getByTestId('onboarding-checkout-start');
+      await start.waitFor({ timeout });
+      await snap('checkout offer');
+      const guest = await page.context().browser().newPage();
+      try {
+        await verifyStagingProfile(guest, handle, ARTIST, result);
+        await snap(
+          result.proofPending
+            ? 'private profile confirmed'
+            : 'published artist confirmed'
+        );
+      } finally {
+        await guest.close();
+      }
+      // A live session must never be followed. No payment details are entered.
+      await page.route('https://checkout.stripe.com/**', route => {
+        const request = route.request();
+        return request.isNavigationRequest() &&
+          !isTestCheckout(new URL(request.url()))
+          ? route.abort()
+          : route.continue();
+      });
+      const arrived = page.waitForURL(isTestCheckout, {
+        timeout,
+        waitUntil: 'commit',
+      });
+      // Observe navigation before clicking, then await it after checking the POST.
+      arrived.catch(() => {});
+      const [response] = await Promise.all([
+        page.waitForResponse(
+          r =>
+            r.url() === origin + '/api/stripe/checkout' &&
+            r.request().method() === 'POST',
+          { timeout }
+        ),
+        start.click({ timeout }),
+      ]);
+      assert.ok(response.ok());
+      await arrived;
+      await snap('stripe test navigation');
+      await page
+        .getByText(/Jovie Pro/i)
+        .filter({ visible: true })
+        .first()
+        .waitFor({ timeout });
+      assert.ok(!waitlist.visited());
+      assert.ok(isTestCheckout(new URL(page.url())));
+      await snap('stripe test checkout');
+      return;
+    }
+    assert.ok(
+      !result.proofPending,
+      'Claim requires operator proof before publication'
+    );
     const profilePath = `/${handle}`;
     const response = await page.goto(`${origin}${profilePath}?mode=listen`, {
       waitUntil: 'domcontentloaded',
@@ -210,4 +278,30 @@ export default async function flow({
   } finally {
     waitlist.stop();
   }
+}
+
+export function isTestCheckout(url) {
+  return (
+    url.origin === 'https://checkout.stripe.com' &&
+    /^\/[cg]\/pay\/cs_test_[A-Za-z0-9]+$/u.test(url.pathname)
+  );
+}
+
+// A guest must see the visibility promised by the claim, never an owner preview.
+export async function verifyStagingProfile(guest, handle, artist, claim) {
+  const url = 'https://staging.jov.ie/' + handle;
+  const response = await guest.goto(url, { waitUntil: 'domcontentloaded' });
+  assert.equal(guest.url(), url);
+  if (claim.proofPending === true) {
+    assert.equal(response?.status(), 404);
+    return;
+  }
+  assert.ok(!Object.hasOwn(claim, 'proofPending'));
+  assert.equal(response?.status(), 200);
+  const name = guest
+    .getByTestId('profile-header')
+    .filter({ visible: true })
+    .first();
+  await name.waitFor();
+  assert.equal((await name.innerText()).trim(), artist);
 }

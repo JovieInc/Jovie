@@ -29,7 +29,12 @@ export type DecisionCardStatus =
       /** `default`: the deadline recorded it (auto-shipped). */
       readonly by: 'founder' | 'default';
     }
-  | { readonly kind: 'error'; readonly message: string };
+  | {
+      readonly kind: 'error';
+      readonly message: string;
+      /** Present when only a browser can finish this decision. */
+      readonly onOpenInBrowser?: () => void;
+    };
 
 /** Horizontal travel that commits a swipe. */
 export const DECISION_CARD_SWIPE_COMMIT_PX = 96;
@@ -354,11 +359,21 @@ function DecisionActions({
       <div className={ACTION_SLOT}>
         <p
           role='alert'
-          className='truncate text-xs text-error'
+          className='line-clamp-3 text-pretty text-xs text-error'
           data-testid='decision-card-error'
         >
           {status.message}
         </p>
+        {status.onOpenInBrowser ? (
+          <Button
+            type='button'
+            variant='ghost'
+            size='sm'
+            onClick={status.onOpenInBrowser}
+          >
+            Open In Browser
+          </Button>
+        ) : null}
         {onRetry ? (
           <Button type='button' variant='secondary' size='sm' onClick={onRetry}>
             Retry

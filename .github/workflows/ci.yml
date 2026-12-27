@@ -1230,7 +1230,7 @@ jobs:
 
   ci-golden-path-lock:
     name: Golden Path Lock
-    # JOV-5085: cheap focused Vitest; no Neon/Playwright/signup secrets.
+    # The step machine uses in-memory Postgres. The browser walk runs on pinned ci-fast shard 3.
     needs: [ci-merge-group-workspace]
     if: >-
       always() &&
@@ -1245,13 +1245,20 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 1
+          fetch-depth: 2
           persist-credentials: false
       - uses: ./.github/actions/setup-node-pnpm
         with:
           reuse_merge_group_workspace: 'true'
       - name: Fail-closed golden path lock
         run: node scripts/golden-path-lock.mjs merge-gate
+      - name: Check signup failures against the queue base
+        env:
+          QUEUE_BASE: ${{ github.event.merge_group.base_sha }}
+        run: node apps/web/tests/e2e/signup/ratchet.mjs "$QUEUE_BASE"
+      - name: Exercise the signup step machine
+        working-directory: apps/web
+        run: pnpm exec vitest run --config tests/e2e/signup/vitest.config.mts
       - name: Upload golden-path lock helper coverage
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -2316,8 +2323,14 @@ jobs:
         if: ${{ success() && needs.ci-path-changes.outputs.skip_structural != 'true' }}
         run: python -m pip install --quiet --require-hashes -r .github/requirements/pytest.txt
       - name: Setup Playwright (Chromium)
-        if: ${{ success() && (needs.ci-path-changes.outputs.skip_structural != 'true' || steps.storybook-browser.outputs.run == 'true') }}
+        if: ${{ success() && (needs.ci-path-changes.outputs.skip_structural != 'true' || steps.storybook-browser.outputs.run == 'true' || (github.event_name == 'merge_group' && matrix.shard == 3)) }}
         uses: ./.github/actions/setup-playwright
+        with:
+          webkit: ${{ github.event_name == 'merge_group' && matrix.shard == 3 && 'true' || 'false' }}
+      - name: Walk signup on desktop, phone and Instagram
+        if: github.event_name == 'merge_group' && matrix.shard == 3
+        working-directory: apps/web
+        run: node ../../.github/scripts/guard-playwright-artifacts.mjs --run -- timeout 120s pnpm exec playwright test --config tests/e2e/signup/playwright.config.ts
       # Runs while the background cheap lanes finish instead of after them
       # (~55-105s of idle await in merge groups). Fail-fast is kept: a non-zero
       # cheap-lane status stops new structural commands (web reads its own web
@@ -3905,6 +3918,7 @@ jobs:
                   tests/e2e/storybook-dsp-details.spec.ts \
                   tests/e2e/storybook-smart-link-reachability.spec.ts \
                   tests/e2e/storybook-teleprompter-dock.spec.ts \
+                  tests/e2e/storybook-rendered-rules.spec.ts \
                   --config=playwright.config.storybook.ts --project=chromium --reporter=line \
                   --workers=2 --shard="$STORYBOOK_SHARD/6"
               exit 0
@@ -5860,14 +5874,14 @@ jobs:
 
       - name: Checkout hosted merge-group inputs
         if: github.event_name == 'merge_group' && runner.environment == 'github-hosted'
-        uses: JovieInc/ci/actions/merge-group-checkout@429e9bb87e921b35c2ae91eba53343e0827bebf8
+        uses: JovieInc/ci/actions/merge-group-checkout@90c592cbc19d0d9799574afbbb4151959dabd602
         with:
           ref: ${{ github.sha }}
           head: ${{ github.event.merge_group.head_sha }}
           base: ${{ github.event.merge_group.base_sha }}
           fetch-main: 'true'
           depth: '0'
-          budget-seconds: '85'
+          budget-seconds: '180'
 
       - name: Checkout with actions/checkout
         if: github.event_name != 'merge_group' || runner.environment != 'github-hosted'

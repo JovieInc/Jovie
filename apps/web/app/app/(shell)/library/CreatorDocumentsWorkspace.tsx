@@ -21,6 +21,7 @@ import {
 import { CreatorDocumentList } from './CreatorDocumentList';
 import type { CreatorDocumentsWorkspaceProps } from './creator-documents-workspace-props';
 import { DocumentHeaderMetadata } from './DocumentHeaderMetadata';
+import { applyDocumentChange, useDocumentActions } from './document-actions';
 
 const IDEA_DRAFT_KEY_PREFIX = 'jovie:creator-idea-draft:v1:';
 
@@ -724,23 +725,34 @@ export function CreatorDocumentsWorkspace({
     [commitSelection, discardPersistedDrafts, hasUnsavedDraft, selectedId]
   );
 
+  const updateDocument = useCallback(
+    (
+      doc: CreatorDocumentListItem,
+      changes: Partial<CreatorDocumentListItem> | null
+    ) => {
+      setDocuments(current => applyDocumentChange(current, doc.id, changes));
+      if (!changes && doc.id === selectedId) {
+        setHasDocumentDraft(false);
+        commitSelection(null);
+      }
+    },
+    [selectedId, commitSelection]
+  );
+  const { getItems, dialogs } = useDocumentActions(
+    creatorProfileId,
+    updateDocument
+  );
   const updateSelected = useCallback(
     (changes: Partial<CreatorDocumentListItem>) => {
-      if (!selectedId) return;
-      setDocuments(current =>
-        current.map(item =>
-          item.id === selectedId ? { ...item, ...changes } : item
-        )
-      );
+      if (selected) updateDocument(selected, changes);
     },
-    [selectedId]
+    [selected, updateDocument]
   );
-
   const panel = useMemo(
     () =>
       selected ? (
         <DocumentEditor
-          key={selected.id}
+          key={selected.id + '-' + selected.kind}
           document={selected}
           onClose={() => selectDocument(null)}
           onTitleMount={focusTitle}
@@ -940,7 +952,9 @@ export function CreatorDocumentsWorkspace({
                 </div>
               </div>
             ) : null}
+            {dialogs}
             <CreatorDocumentList
+              getItems={getItems}
               documents={documents}
               loadFailed={listStatus === 'error'}
               onSelect={selectDocument}

@@ -125,6 +125,16 @@ export function ReleaseCatalogPageClient({
     const visibility = toProfileVisibilityMap(profileVisibilityByAssetId);
     return releases.map(release => ({
       ...release,
+      libraryState: {
+        approvalStatus:
+          approvals.get(release.id) ??
+          release.libraryState?.approvalStatus ??
+          'draft',
+        profileVisibility:
+          visibility.get(release.id) ??
+          release.libraryState?.profileVisibility ??
+          'visible',
+      },
       isPublicLink:
         selectedProfile?.isPublic === true &&
         visibility.get(release.id) === 'visible' &&
@@ -212,7 +222,12 @@ export function ReleaseCatalogPageClient({
         approvalStatusMap,
         profileVisibilityMap,
         artistName
-      ).map(withShare),
+      ).map(asset =>
+        withShare({
+          ...asset,
+          isPublicLink: selectedProfile?.isPublic === true,
+        })
+      ),
       ...buildLibraryMerchAssets(
         [...merchCards, ...archivedMerchCards],
         artistName,
