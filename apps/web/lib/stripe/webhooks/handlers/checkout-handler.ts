@@ -162,6 +162,8 @@ export class CheckoutSessionHandler extends BaseSubscriptionHandler {
         correlation: result.correlation,
         acquisitionId,
         stripeEventTimestamp,
+        livemode: event.livemode,
+        checkoutTotal: session.amount_total,
         eventName: 'checkout.session.completed',
       });
     } else if (

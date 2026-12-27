@@ -8,6 +8,7 @@ import {
   ADMIN_REDIRECT_SURFACES,
   ADMIN_RENDER_SURFACES,
 } from '@/tests/e2e/utils/admin-surface-manifest';
+import { spawnOwned, stopOwned } from '../../../scripts/lib/owned-process.mjs';
 
 type AdminGreenMode = 'record' | 'verify' | 'watch';
 type GoalStatus = 'green' | 'red';
@@ -272,25 +273,7 @@ async function waitForServerReady(
 }
 
 async function stopServer(server: ChildProcess | null): Promise<void> {
-  if (!server || server.exitCode !== null || server.signalCode !== null) {
-    return;
-  }
-
-  const exited = new Promise<void>(resolveExit => {
-    server.once('exit', () => resolveExit());
-  });
-
-  server.kill('SIGTERM');
-
-  await Promise.race([
-    exited,
-    sleep(SERVER_SHUTDOWN_TIMEOUT_MS).then(async () => {
-      if (server.exitCode === null && server.signalCode === null) {
-        server.kill('SIGKILL');
-        await exited;
-      }
-    }),
-  ]);
+  await stopOwned(server, { graceMs: SERVER_SHUTDOWN_TIMEOUT_MS });
 }
 
 function createManagedServer(runtime: AdminGreenRuntime) {
@@ -304,7 +287,7 @@ function createManagedServer(runtime: AdminGreenRuntime) {
     }
 
     recentLogs.length = 0;
-    server = spawn('pnpm', ['run', 'dev:local:playwright'], {
+    server = spawnOwned('pnpm', ['run', 'dev:local:playwright'], {
       cwd: WEB_ROOT,
       env: runtime.serverEnv,
       stdio: ['ignore', 'pipe', 'pipe'],

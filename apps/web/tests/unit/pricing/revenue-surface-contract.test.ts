@@ -23,8 +23,13 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { UPGRADE_OFFER_LINES } from '@/app/onboarding/checkout/checkout-copy';
 import { ARTIST_VISIBILITY_OFFER, PLAN_PRICES } from '@/lib/config/plan-prices';
-import { ENTITLEMENT_REGISTRY } from '@/lib/entitlements/registry';
+import {
+  ENTITLEMENT_REGISTRY,
+  getEntitlements,
+  PRICING_COMPARISON,
+} from '@/lib/entitlements/registry';
 
 const appRoot = resolve(__dirname, '../../..');
 
@@ -211,5 +216,56 @@ describe('revenue-surface contract (JOV-7809)', () => {
     );
     const nameReads = source.match(/\bplanName\b/g) ?? [];
     expect(nameReads.length).toBeGreaterThanOrEqual(3);
+  });
+});
+
+const checkoutClientSourcePath =
+  'app/onboarding/checkout/OnboardingCheckoutClient.tsx';
+
+describe('onboarding upgrade offer', () => {
+  it('keeps the checkout button on neutral primary styling, with no boxes or accent', () => {
+    const source = readFileSync(
+      resolve(appRoot, checkoutClientSourcePath),
+      'utf8'
+    );
+    const checkoutCtaSource = source.match(
+      /<Button\s+[\s\S]*?onClick=\{handleCheckout\}[\s\S]*?<\/Button>/
+    )?.[0];
+    expect(checkoutCtaSource).toBeDefined();
+    expect(checkoutCtaSource).toContain("variant='primary'");
+    expect(checkoutCtaSource).not.toMatch(/bg-accent|variant='accent'/);
+    expect(source).not.toMatch(
+      /ContentSurfaceCard|AppShellFrame|linear-accent/
+    );
+  });
+
+  it('reads prices, plan names and limits from their owners', () => {
+    for (const file of [
+      checkoutClientSourcePath,
+      'app/onboarding/checkout/checkout-copy.ts',
+    ]) {
+      const source = readFileSync(resolve(appRoot, file), 'utf8');
+      expect(source).not.toMatch(/Jovie Pro|\$\d|\b(?:180|90|70|30|15)\b/);
+    }
+  });
+
+  it('sells only differences from Free that the artist can use', () => {
+    const pro = getEntitlements('pro').limits;
+    const free = getEntitlements('free').limits;
+    const badge = PRICING_COMPARISON.flatMap(group => group.features).find(
+      row => row.name === 'Verified badge'
+    );
+    expect(badge).toMatchObject({ free: false, pro: true });
+    expect(pro.analyticsRetentionDays).toBeGreaterThan(
+      free.analyticsRetentionDays!
+    );
+    expect(pro.aiWeeklyMessageLimit).toBeGreaterThan(
+      free.aiWeeklyMessageLimit!
+    );
+    expect(UPGRADE_OFFER_LINES).toEqual([
+      `90 days of numbers, not 30`,
+      `${pro.aiWeeklyMessageLimit} messages to Jovie a week, not ${free.aiWeeklyMessageLimit}`,
+      "A verified badge, once we confirm it's you",
+    ]);
   });
 });
