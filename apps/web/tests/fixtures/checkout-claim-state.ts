@@ -12,7 +12,7 @@ export function stubCheckoutClaimState(
   state: checkoutClaim.CheckoutClaimState = 'clear'
 ) {
   vi.spyOn(sessions, 'withCheckoutLock').mockImplementation(
-    (_id, _options, run) => run()
+    (_customer, _user, _options, run) => run(async session => session)
   );
   vi.spyOn(sessions, 'listOpenCheckouts').mockResolvedValue([]);
   vi.spyOn(contract, 'assertCheckoutPriceContract').mockResolvedValue(

@@ -392,7 +392,7 @@ export async function POST(request: NextRequest) {
       cancelUrl = `${baseUrl}/billing/cancel?attempt=${attempt}`;
     }
 
-    return withCheckoutLock(customerId, options, async () => {
+    return withCheckoutLock(customerId, userId, options, async settle => {
       const checkSubscription = () =>
         withStripeRetry('checkExistingPlanSubscription', () =>
           checkExistingPlanSubscription(customerId, selectedPlan ?? '', options)
@@ -444,28 +444,27 @@ export async function POST(request: NextRequest) {
         throw error;
       }
       options();
-      const session =
+      const session = await settle(
         reusable ??
-        (await withStripeRetry('createCheckoutSession', () =>
-          createCheckoutSession({
-            options,
-            priceCheck,
-            sourceKey,
-            customerId,
-            priceId: chargedPriceId,
-            plan: selectedPlan,
-            ...(lockedExpectation ? { lockedPrice: lockedExpectation } : {}),
-            userId,
-            successUrl,
-            cancelUrl,
-            idempotencyKey,
-            referralCode,
-            ...(returnChatThreadId ? { returnChatThreadId } : {}),
-            ...(hasCheckoutCorrelation(correlation) ? { correlation } : {}),
-          })
-        ));
-
-      options();
+          (await withStripeRetry('createCheckoutSession', () =>
+            createCheckoutSession({
+              options,
+              priceCheck,
+              sourceKey,
+              customerId,
+              priceId: chargedPriceId,
+              plan: selectedPlan,
+              ...(lockedExpectation ? { lockedPrice: lockedExpectation } : {}),
+              userId,
+              successUrl,
+              cancelUrl,
+              idempotencyKey,
+              referralCode,
+              ...(returnChatThreadId ? { returnChatThreadId } : {}),
+              ...(hasCheckoutCorrelation(correlation) ? { correlation } : {}),
+            })
+          ))
+      );
       if (session.livemode) checkoutAlert(userId, true);
       afterCheckout(
         userId,
