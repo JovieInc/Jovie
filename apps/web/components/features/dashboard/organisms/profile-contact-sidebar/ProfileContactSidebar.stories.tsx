@@ -6,6 +6,7 @@ import {
   type PreviewPanelData,
   PreviewPanelProvider,
   usePreviewPanelData,
+  usePreviewPanelState,
 } from '@/app/app/(shell)/dashboard/PreviewPanelContext';
 import { ProfileContactSidebar } from './ProfileContactSidebar';
 
@@ -38,10 +39,12 @@ const basePreview: PreviewPanelData = {
 
 /** Seeds PreviewPanelContext so the rail paints without a live hydrator. */
 function SeedPreview({ data }: { readonly data: PreviewPanelData | null }) {
+  const { open } = usePreviewPanelState();
   const { setPreviewData } = usePreviewPanelData();
   useEffect(() => {
+    open();
     setPreviewData(data);
-  }, [data, setPreviewData]);
+  }, [data, open, setPreviewData]);
   return null;
 }
 
@@ -83,6 +86,19 @@ type Story = StoryObj<typeof meta>;
 /** No preview payload yet: the rail shows its skeleton. */
 export const Loading: Story = {
   render: () => <Rail data={null} />,
+};
+
+const populated = { ...basePreview, avatarUrl: '/avatars/default-user.png' };
+
+export const Loaded: Story = {
+  render: () => <Rail data={populated} />,
+};
+
+export const Edit: Story = {
+  parameters: {
+    nextjs: { appDirectory: true, navigation: { query: { tab: 'about' } } },
+  },
+  render: () => <Rail data={populated} />,
 };
 
 /** Profile exists but has no links, bio, location, or DSP connections. */

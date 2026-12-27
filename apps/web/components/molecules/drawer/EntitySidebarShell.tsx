@@ -45,12 +45,6 @@ export interface EntitySidebarShellProps {
   /** Add mobile dismissal when a hidden minimal utility bar has no caller-owned Close. */
   readonly showMobileDismissal?: boolean;
   /**
-   * Drops the shell's padding so children can paint full-bleed to
-   * the drawer edges (e.g. the profile preview gradient hero). Callers own
-   * their content insets when enabled.
-   */
-  readonly contentBleed?: boolean;
-  /**
    * Controls whether the rail workspace contains card surfaces or stays one
    * uninterrupted flat surface. The outer RightDrawer remains the surface owner.
    */
@@ -136,7 +130,6 @@ export function EntitySidebarShell({
   headerMode = 'standard',
   hideMinimalHeaderBar = false,
   showMobileDismissal = false,
-  contentBleed = false,
   workspaceSurface = 'flat',
   entityHeader,
   entityHeaderSurface = 'flat',
@@ -229,10 +222,7 @@ export function EntitySidebarShell({
   // The matching padding restores the workspace inset inside the scrollport.
   const bodyClassName =
     scrollStrategy === 'shell'
-      ? cn(
-          shellScrollClassName,
-          !contentBleed && 'max-lg:-mx-3 max-lg:px-3 lg:-mx-4 lg:px-4'
-        )
+      ? cn(shellScrollClassName, 'max-lg:-mx-3 max-lg:px-3 lg:-mx-4 lg:px-4')
       : childScrollClassName;
   const bodyChildrenClassName =
     scrollStrategy === 'shell'
@@ -255,13 +245,12 @@ export function EntitySidebarShell({
         data-right-rail-workspace
         data-surface-variant={workspaceSurface}
         className={cn(
-          'flex h-full min-h-0 flex-col gap-1.5',
+          'flex h-full min-h-0 flex-col gap-1.5 px-3 py-1.5 lg:px-4 lg:py-0',
           workspaceSurface === 'raised' &&
             // RightDrawer owns the inspector elevation. Keep the workspace
             // transparent so every entity rail shares one uninterrupted plane
             // instead of nesting a same-level card inside it.
-            'overflow-hidden bg-transparent shadow-none',
-          !contentBleed && 'px-3 py-1.5 lg:px-4 lg:py-0'
+            'overflow-hidden bg-transparent shadow-none'
         )}
       >
         {isMinimalHeader &&
@@ -272,10 +261,7 @@ export function EntitySidebarShell({
             layout='chrome'
             title={<span className='sr-only'>{ariaLabel}</span>}
             actions={closeAction}
-            className={cn(
-              'min-h-9 shrink-0 py-1 lg:hidden',
-              !contentBleed && 'px-0'
-            )}
+            className='min-h-9 shrink-0 px-0 py-1 lg:hidden'
           />
         ) : null}
         {hasTopRailContent || minimalEntityHeaderContent ? (

@@ -4,7 +4,6 @@ import type { PreviewPanelData } from '@/app/app/(shell)/dashboard/PreviewPanelC
 import { APP_ROUTES } from '@/constants/routes';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import {
-  PROFILE_SUMMARY_CLASSNAME,
   ProfileBentoView,
   ProfileSidebarHeaderCard,
 } from './ProfileContactSidebarSections';
@@ -235,7 +234,7 @@ describe('ProfileBentoView layout', () => {
     },
   };
 
-  it('puts every block on one inset at every breakpoint', () => {
+  it('groups the profile link and manage action in the share row', () => {
     render(
       <ProfileBentoView
         previewData={detailedPreview}
@@ -243,9 +242,6 @@ describe('ProfileBentoView layout', () => {
       />
     );
     const summary = screen.getByTestId('profile-preview-summary');
-    expect(summary.className).toBe(PROFILE_SUMMARY_CLASSNAME);
-    expect(summary).toHaveClass('-mx-3', 'px-3', 'lg:-mx-4', 'lg:px-4');
-    expect(summary.className).not.toMatch(/\blg:px-0\b/);
     const action = screen.getByRole('link', { name: 'Manage In Profile' });
     expect(summary).toContainElement(action);
     expect(summary).toContainElement(
