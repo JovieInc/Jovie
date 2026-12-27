@@ -2,12 +2,12 @@
 
 import type Stripe from 'stripe';
 import { sendSubscriptionReceipt } from '@/lib/email/subscription-receipt';
-
 import {
   captureCriticalError,
   captureWarning,
   logFallback,
 } from '@/lib/error-tracking';
+import { billingAlert } from '@/lib/founder-alerts/stripe';
 import { trackServerEvent } from '@/lib/server-analytics';
 import { stripe } from '@/lib/stripe/client';
 import { updateUserBillingStatus } from '@/lib/stripe/customer-sync';
@@ -68,6 +68,7 @@ export class PaymentHandler extends BaseSubscriptionHandler {
     const { event, stripeEventId, stripeEventTimestamp } = context;
     const invoice = event.data.object as Stripe.Invoice;
 
+    billingAlert(event);
     switch (event.type) {
       case 'invoice.payment_succeeded':
         return this.handlePaymentSucceeded(

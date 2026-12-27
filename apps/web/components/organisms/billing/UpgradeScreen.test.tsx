@@ -17,7 +17,9 @@ describe('UpgradeScreen', () => {
 
     const main = screen.getByRole('main');
     expect(main).toHaveAttribute('id', 'main-content');
-    expect(main).toHaveClass('min-h-svh');
+    expect(screen.getByTestId('onboarding-step-frame')).toHaveClass(
+      'min-h-svh'
+    );
     const heading = screen.getByRole('heading', { name: PRO_NAME });
     const preview = screen.getByTestId('preview');
     expect(

@@ -162,7 +162,7 @@ describe('resolveCheckoutSuccessCopy', () => {
       })
     ).toEqual({
       title: "You're on Jovie Pro",
-      subtitle: 'Countdown pages and full numbers are on.',
+      subtitle: 'You have more messages and a longer history for your numbers.',
     });
   });
 
