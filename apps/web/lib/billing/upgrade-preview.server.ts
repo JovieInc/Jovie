@@ -4,6 +4,7 @@ import type { PublicRelease } from '@/components/features/profile/releases/types
 import { getReleasesForProfileLite } from '@/lib/discography/queries';
 import { captureWarning } from '@/lib/error-tracking';
 import {
+  findUpcomingRelease,
   UPGRADE_PREVIEW_RELEASE_LIMIT,
   type UpgradePreview,
   type UpgradePreviewArtist,
@@ -21,7 +22,7 @@ interface PreviewProfileRow {
 /**
  * The artist's own page for the upgrade screens: the same public release list
  * the live page reads (newest first), cut to what the preview shows. A failed
- * read keeps the identity and drops the list rather than blocking checkout.
+ * read leaves the offer usable without a picture.
  */
 export async function loadUpgradePreview(
   profile: PreviewProfileRow | null | undefined,
@@ -55,10 +56,14 @@ export async function loadUpgradePreview(
     await captureWarning('Upgrade preview releases failed to load', error, {
       route: 'upgrade-preview',
     });
+    return null;
   }
   const list = releases.length > 0 ? releases : [...fallbackReleases];
-  return {
-    artist,
-    releases: list.slice(0, UPGRADE_PREVIEW_RELEASE_LIMIT),
-  };
+  // The public catalog is newest first. A busy schedule can push the
+  // soonest countdown outside the first six rows.
+  const upcoming = findUpcomingRelease(list, Date.now());
+  const visible = list.slice(0, UPGRADE_PREVIEW_RELEASE_LIMIT);
+  if (upcoming && !visible.includes(upcoming))
+    visible[visible.length - 1] = upcoming;
+  return { artist, releases: visible };
 }

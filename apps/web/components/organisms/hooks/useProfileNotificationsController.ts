@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { track } from '@/lib/analytics';
 import { captureError } from '@/lib/error-tracking';
+import { NOTIFICATION_CONTACTS_KEY as STORAGE_KEY } from '@/lib/notifications/alert-memory';
 import {
   getNotificationUnsubscribeSuccessMessage,
   NOTIFICATION_COPY,
@@ -36,7 +37,6 @@ type ControllerParams = {
   onSuccess: (message: string) => void;
 };
 
-const STORAGE_KEY = 'jovie:notification-contacts';
 const STATUS_CACHE_KEY = 'jovie:notification-status-cache';
 // Cache notification status for 5 minutes to reduce API calls on hydration
 const STATUS_CACHE_TTL_MS = 5 * 60 * 1000;

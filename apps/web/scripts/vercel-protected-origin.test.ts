@@ -97,8 +97,61 @@ describe('exact-deployment bootstrap recovery', () => {
     );
   });
 
+  it('waits out a 429 on the identity read, as long as the server asks', async () => {
+    const limited = responseFixture({ status: 429 });
+    limited.headers.set('retry-after', '20');
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(
+        responseFixture({
+          status: 307,
+          location: BUILD_INFO_URL,
+          setCookies: [
+            '__vercel_live_token=opaque-cookie; Path=/; Secure; HttpOnly',
+          ],
+        })
+      )
+      .mockResolvedValueOnce(limited)
+      .mockResolvedValueOnce(
+        responseFixture({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            buildId: 'production-build',
+            commitSha: EXPECTED_SHA,
+            environment: 'production',
+          }),
+        })
+      );
+
+    vi.useFakeTimers();
+    try {
+      const verification = bootstrapOriginBoundAccess(DEPLOYMENT_URL, {
+        fetchImpl,
+        bypassSecret: 'sentinel-secret',
+        expectedCommitSha: EXPECTED_SHA,
+        expectedDeploymentOrigin: DEPLOYMENT_URL,
+        expectedEnvironment: 'production',
+      });
+      const success = expect(verification).resolves.toMatchObject({
+        buildInfo: { commitSha: EXPECTED_SHA, environment: 'production' },
+      });
+
+      await vi.advanceTimersByTimeAsync(19_000);
+      expect(fetchImpl).toHaveBeenCalledTimes(2);
+      await vi.advanceTimersByTimeAsync(1_000);
+      await success;
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+    expect(fetchImpl.mock.calls[2]).toEqual(fetchImpl.mock.calls[1]);
+  });
+
   it.each([
     { status: 503, attempts: 3 },
+    { status: 429, attempts: 3 },
     { status: 403, attempts: 1 },
   ])(
     'fails closed after $attempts bootstrap attempt(s) on HTTP $status',

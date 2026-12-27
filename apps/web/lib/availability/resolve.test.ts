@@ -33,7 +33,7 @@ const freeEntitlements = {
 
 describe('resolveAvailability', () => {
   it('opens only the approved claim addresses in the release ledger', async () => {
-    for (const path of ['/you', '/u']) {
+    for (const path of ['/you', '/u', '/claim/why']) {
       await expect(resolveAvailability(routeDoor(path))).resolves.toMatchObject(
         { state: 'available', reason: 'certified' }
       );

@@ -369,8 +369,18 @@ async function shownImage(guest, ids) {
     .locator(ids.map(id => `[data-testid="${id}"] img:visible`).join(', '))
     .first();
   await image.waitFor();
+  // The page sets the photo's address again as it wakes up, which cancels a
+  // decode in flight. A visitor sees nothing, so ask again; a photo that is
+  // truly broken fails every time.
   await image.evaluate(async img => {
-    await img.decode();
+    for (let left = 2; ; left -= 1) {
+      try {
+        await img.decode();
+        break;
+      } catch (error) {
+        if (left === 0) throw error;
+      }
+    }
     if (!img.currentSrc || img.naturalWidth <= 1 || img.naturalHeight <= 1)
       throw new Error('Missing image');
   });

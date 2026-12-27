@@ -5,8 +5,9 @@
  * it only confirms the user the server rendered for, the page must stay up and
  * never step back to "Loading your workspace…".
  *
- * Dark only: on a light device next-themes publishes a new theme value at
- * startup, which can bring the loading screen back without any session change.
+ * The app is always dark, so a light device must start the same way. Without
+ * patches/next-themes@0.4.6.patch, next-themes publishes a new theme value when
+ * it reads a light device and brings the loading screen back.
  */
 import { expect, test } from '@playwright/test';
 
@@ -16,16 +17,18 @@ const DELAY_MS = 600;
 test.use({
   storageState: { cookies: [], origins: [] },
   viewport: { width: 390, height: 844 },
-  colorScheme: 'dark',
 });
 
-for (const { path, persona } of [
-  { path: '/app/tasks', persona: 'creator-ready' },
-  { path: '/app/ov/screenshots', persona: 'admin' },
-]) {
-  test(`${path} never falls back to the loading screen while it starts`, async ({
+for (const { path, persona, colorScheme } of (
+  ['dark', 'light'] as const
+).flatMap(colorScheme => [
+  { path: '/app/tasks', persona: 'creator-ready', colorScheme },
+  { path: '/app/ov/screenshots', persona: 'admin', colorScheme },
+])) {
+  test(`${path} never falls back to the loading screen while it starts on a ${colorScheme} device`, async ({
     page,
   }) => {
+    await page.emulateMedia({ colorScheme });
     await page.addInitScript(() => {
       const shown: string[] = [];
       Object.assign(globalThis, { __startup: shown });

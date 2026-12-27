@@ -26,7 +26,7 @@ import { SERVICE_TO_PROVIDER } from '@/lib/dsp-registry';
 import type {
   IdentityEnrichmentConflict,
   IdentityEnrichmentSource,
-  IdentitySourceStatus,
+  IdentitySourceStatuses,
   UnclaimedEnrichmentStatus,
   UnclaimedIdentityEnrichmentReceipt,
 } from '@/lib/profile/unclaimed-artist-profile';
@@ -64,7 +64,7 @@ export interface EnrichedDestination {
 export interface UnclaimedIdentityDiscovery {
   readonly destinations: readonly EnrichedDestination[];
   readonly conflicts: readonly IdentityEnrichmentConflict[];
-  readonly sources: Record<IdentityEnrichmentSource, IdentitySourceStatus>;
+  readonly sources: IdentitySourceStatuses;
   readonly observedAt: string;
 }
 
@@ -215,7 +215,10 @@ function collectMusicBrainzEvidence(
  * is a conflict and nothing is inserted for it. Multiple `website` domains
  * are legitimate (label + artist domains) and never conflict.
  */
-function resolveEvidence(evidence: readonly IdentityEvidence[]): {
+function resolveEvidence(
+  evidence: readonly IdentityEvidence[],
+  allowMultipleWebsites = true
+): {
   readonly destinations: EnrichedDestination[];
   readonly conflicts: IdentityEnrichmentConflict[];
 } {
@@ -259,7 +262,10 @@ function resolveEvidence(evidence: readonly IdentityEvidence[]): {
   const destinations: EnrichedDestination[] = [];
   const conflicts: IdentityEnrichmentConflict[] = [];
   for (const [platform, group] of byPlatform) {
-    if (platform !== 'website' && group.length > 1) {
+    if (
+      (!allowMultipleWebsites || platform !== 'website') &&
+      group.length > 1
+    ) {
       conflicts.push({
         platform,
         urls: group.map(d => d.url).sort((a, b) => a.localeCompare(b)),
@@ -275,6 +281,44 @@ function resolveEvidence(evidence: readonly IdentityEvidence[]): {
   return { destinations, conflicts };
 }
 
+export function matchedArtistDestinations(
+  artist: MusicBrainzArtist,
+  wikidataUrls: readonly string[]
+): EnrichedDestination[] {
+  const evidence: IdentityEvidence[] = [];
+  collectMusicBrainzEvidence(artist, evidence);
+  for (const url of wikidataUrls) {
+    const item = toEvidence({
+      url,
+      source: 'wikidata',
+      confidence: 0.9,
+      platformHint: 'website',
+    });
+    if (item) evidence.push(item);
+  }
+  const accounts = evidence.flatMap(item => {
+    if (!URL.canParse(item.url)) return [];
+    const url = new URL(item.url);
+    const host = url.hostname.replace(/^www\./, '');
+    if (item.platform === 'youtube') {
+      if (host !== 'youtube.com') return [];
+      const id = /^\/channel\/(UC[\w-]{22})\/?$/.exec(url.pathname)?.[1];
+      if (id) return [{ ...item, identity: `youtube:channel:${id}` }];
+      if (!/^\/(@[^/]+|(?:user|c)\/[^/]+)\/?$/.test(url.pathname)) return [];
+    }
+    if (
+      item.platform === 'soundcloud' &&
+      (host !== 'soundcloud.com' || !/^\/[\w-]+\/?$/.test(url.pathname))
+    ) {
+      return [];
+    }
+    return [item];
+  });
+  return resolveEvidence(accounts, false).destinations.filter(
+    d => d.platform !== 'spotify' && d.sources.includes('musicbrainz')
+  );
+}
+
 /**
  * Discover artist-controlled destinations for one exact provider-ID-backed
  * unclaimed artist. Failures degrade to `not_found`, never to guesses.
@@ -284,7 +328,7 @@ export async function discoverUnclaimedArtistIdentity(
   fetchers: IdentityEnrichmentFetchers = DEFAULT_FETCHERS
 ): Promise<UnclaimedIdentityDiscovery> {
   const evidence: IdentityEvidence[] = [];
-  const sources: Record<IdentityEnrichmentSource, IdentitySourceStatus> = {
+  const sources: IdentitySourceStatuses = {
     musicfetch: 'not_checked',
     musicbrainz: 'not_checked',
   };
@@ -409,7 +453,9 @@ export function extractEvidenceHandles(
 export async function persistUnclaimedDestinations(
   tx: DbOrTransaction,
   creatorProfileId: string,
-  discovery: UnclaimedIdentityDiscovery
+  discovery: Partial<UnclaimedIdentityDiscovery> &
+    Pick<UnclaimedIdentityDiscovery, 'destinations'>,
+  sourcePrefix = 'unclaimed_identity'
 ): Promise<number> {
   let inserted = 0;
   for (const [index, destination] of discovery.destinations.entries()) {
@@ -431,7 +477,7 @@ export async function persistUnclaimedDestinations(
         sourceType: 'ingested',
         evidence: {
           sources: destination.sources.map(
-            source => `unclaimed_identity_${source}`
+            source => `${sourcePrefix}_${source}`
           ),
           signals: [destination.identity],
         },

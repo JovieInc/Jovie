@@ -352,7 +352,7 @@ export function EmailCodeAuthForm({
             <span
               data-auth-email-address
               title={emailAddress.trim()}
-              className='block max-w-full truncate whitespace-nowrap font-medium text-primary-token'
+              className='block max-w-full wrap-anywhere font-medium text-primary-token'
             >
               {emailAddress.trim()}
             </span>

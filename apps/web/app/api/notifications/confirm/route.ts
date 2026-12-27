@@ -5,6 +5,7 @@ import { recordFunnelStep } from '@/lib/analytics/signup-funnel.server';
 import { db } from '@/lib/db';
 import { notificationSubscriptions } from '@/lib/db/schema/analytics';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
+import { fanConfirmed } from '@/lib/email/lifecycle/events';
 import {
   generateSubscribeConfirmToken,
   verifySubscribeConfirmToken,
@@ -95,6 +96,7 @@ export async function POST(request: NextRequest) {
       .select({
         key: confirmationToken,
         email: notificationSubscriptions.email,
+        source: notificationSubscriptions.source,
         confirmedAt,
       })
       .from(notificationSubscriptions)
@@ -134,6 +136,7 @@ export async function POST(request: NextRequest) {
       await recordFunnelStep({
         funnel: 'fan_subscribe',
         step: 'confirmed',
+        ...(row.source === 'release_page' ? { surface: 'release' } : {}),
         cohort: getAccountMetricCohort(row.email),
         device: /iPhone/i.test(ua)
           ? 'iPhone'
@@ -144,6 +147,7 @@ export async function POST(request: NextRequest) {
       });
       await syncAudienceAlertState(artist, { email: row.email });
       refreshAudience(artist);
+      await fanConfirmed(artist);
     } else {
       const [current] = await db
         .select({ confirmedAt })

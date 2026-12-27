@@ -162,7 +162,21 @@ export function buildRevenueSpineFailure(
  * breadcrumbs, user emails/IPs, extras, and provider identifiers as well.
  */
 export function captureRevenueSpineFailure(
-  input: RevenueSpineFailureInput
+  input: RevenueSpineFailureInput & {
+    /** Boundary that decides this is an actionable failure. Never serialized. */
+    readonly reportingOwner:
+      | 'auth-gate'
+      | 'session-resolution'
+      | 'db-session'
+      | 'entitlement-read'
+      | 'price-lock-reconciliation'
+      | 'billing-update'
+      | 'customer-sync'
+      | 'webhook-route'
+      | 'checkout-route'
+      | 'profile-claim'
+      | 'onboarding-action';
+  }
 ): void {
   try {
     const failure = buildRevenueSpineFailure(input);

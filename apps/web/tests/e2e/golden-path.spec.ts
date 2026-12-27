@@ -1264,6 +1264,7 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
         previewText,
         importedReleaseTitle: String(importedRelease.title),
         onboardingCookies,
+        purchased: track === 'paid',
       });
       await visitGoldenPathDashboard(page);
       await captureKeyframe(page, 'dashboard');

@@ -90,7 +90,7 @@ create rollout flags, billing entitlements, or admin certification items.
 | Monetization (Planned) | Machine-access revenue share (Pay Per Crawl) | Planned | Pro+ | None | Gated on Cloudflare Pay Per Crawl beta — attribution ledger + Stripe Connect payouts (#12749). Consent/tax/payout decision package: [machine-access-revenue-share-compliance.md](product/machine-access-revenue-share-compliance.md) (JOV-3831); policy constants `apps/web/lib/monetization/machine-access-payout-policy.ts` |
 | Monetization (Planned) | x402-paid artist datasets / MCP tools | Planned | Pro+ | None | Gated on Cloudflare Monetization Gateway access — spike #12750 |
 | Growth | Contact / subscriber capture | Shipped | Free+ | None | Contact limit varies by plan (100 / unlimited) |
-| Growth | Contact export | Shipped | Pro+ | None | Entitlement-backed (`canExportContacts`) |
+| Growth | Contact export | Shipped | Every plan | None | Entitlement-backed (`canExportContacts`), on for every plan |
 | Growth | Fan CRM | Shipped | Pro+ | None | Contact management dashboard |
 | Growth | Release notifications | Shipped | Free+ | None | Entitlement-backed (`canSendNotifications`) |
 | Monetization | Tips & payments (Venmo) | Shipped | Pro+ | None | Venmo today, Stripe Connect coming |

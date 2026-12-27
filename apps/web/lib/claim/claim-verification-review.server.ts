@@ -8,6 +8,7 @@ import { BASE_URL } from '@/constants/domains';
 import { recordArtistOfferStage } from '@/lib/acquisition/artist-offer-funnel.server';
 import { invalidateProfileCache } from '@/lib/cache/profile';
 import { invalidateReleaseCaches } from '@/lib/cache/releases';
+import { runAfterResponse } from '@/lib/customer-voice/after-response';
 import { type DbOrTransaction, db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
 import { type CreatorProfile, creatorProfiles } from '@/lib/db/schema/profiles';
@@ -144,9 +145,10 @@ export async function fileClaimVerificationCard(input: {
     }
   );
   if (result.outcome === 'created') {
-    await notifyClaimReviewer(
-      result.card.id,
-      record.artistName || input.handle
+    // The artist is waiting on this request; our own text message is not.
+    const cardId = result.card.id;
+    runAfterResponse(() =>
+      notifyClaimReviewer(cardId, record.artistName || input.handle)
     );
   }
   if (result.outcome === 'conflict') {

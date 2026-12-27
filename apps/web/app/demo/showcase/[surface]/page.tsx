@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { Suspense } from 'react';
 import { SmartLinksProofSurface } from '@/app/(marketing)/smart-links/SmartLinksProofs';
 import {
   DEMO_SHOWCASE_SURFACE_IDS,
@@ -32,6 +33,18 @@ export default async function DemoShowcasePage({
     notFound();
   }
 
+  return (
+    <Suspense fallback={null}>
+      <ShowcaseContent surface={surface} />
+    </Suspense>
+  );
+}
+
+function ShowcaseContent({
+  surface,
+}: {
+  readonly surface: DemoShowcaseSurfaceId;
+}) {
   if (surface === 'public-profile') {
     return <DemoPublicProfileSurface />;
   }

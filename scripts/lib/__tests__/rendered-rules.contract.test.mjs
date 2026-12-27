@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
   faultKey,
@@ -142,4 +143,26 @@ test('every rule has a replayed catch with a wrong and a right version', () => {
     new Set(Object.keys(RULES))
   );
   for (const { bad, good } of REPLAY) assert.notEqual(bad, good);
+});
+
+test('only three known screens are measured without blocking', () => {
+  const spec = readFileSync(
+    new URL(
+      '../../../apps/web/tests/e2e/storybook-rendered-rules.spec.ts',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const list = spec.match(/const STILL_MEASURED = \[([^\]]*)\]/)?.[1] ?? '';
+  const names = [...list.matchAll(/'([^']+)'/g)].map(match => match[1]);
+  // JOV-18260 clears these. Fix the screen and delete its name, never add one.
+  for (const name of names)
+    assert.ok(
+      [
+        'sidebar, setup unfinished',
+        'release panel',
+        'release panel, empty',
+      ].includes(name),
+      name
+    );
 });

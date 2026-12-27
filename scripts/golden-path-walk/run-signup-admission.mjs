@@ -19,6 +19,7 @@ import { tsImport } from 'tsx/esm/api';
 // release token, claim response, video) stays in a private folder that is
 // deleted before exit.
 import { customerReport, customerWidth } from './first-customer.mjs';
+import { ADMITTED } from './flow-signup-admission.mjs';
 
 const staging = process.argv.includes('--staging-checkout');
 const ORIGIN = staging ? 'https://staging.jov.ie' : 'https://jov.ie';
@@ -56,6 +57,7 @@ const PUBLIC_STEPS = new Set([
 const RESULTS = {
   'admitted-awaiting-proof':
     'admitted; the page is private until ownership is confirmed',
+  'admitted-public': 'admitted; the page is live',
   waitlisted: 'waitlisted',
   undecided: 'undecided; the sign-up checks gave no answer',
   failed: 'failed',
@@ -82,10 +84,10 @@ export function publicReport(steps, exitCode) {
     .filter(step => step?.title === 'admission decided')
     .at(-1)?.admission;
   let result = Object.hasOwn(RESULTS, recorded ?? '') ? recorded : 'failed';
-  if (result === 'admitted-awaiting-proof' && exitCode !== 0) result = 'failed';
+  if (ADMITTED.has(result) && exitCode !== 0) result = 'failed';
   return {
     result,
-    passed: result === 'admitted-awaiting-proof',
+    passed: ADMITTED.has(result),
     lines: [
       ...list.map(
         step =>

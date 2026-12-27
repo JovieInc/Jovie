@@ -39,15 +39,15 @@ describe('OptimizedImage', () => {
       />
     );
 
-    const skeleton = container.querySelector('.animate-pulse');
+    const skeleton = container.querySelector('.skeleton');
     expect(skeleton).not.toBeNull();
-    expect(skeleton?.className).toContain('from-surface-1');
+    expect(skeleton).toHaveAttribute('aria-hidden', 'true');
     expect(skeleton?.className).not.toContain('gray');
     await expectNoA11yViolations(container);
 
     fireEvent.load(screen.getByTestId('optimized-image'));
 
-    expect(container.querySelector('.animate-pulse')).toBeNull();
+    expect(container.querySelector('.skeleton')).toBeNull();
     await expectNoA11yViolations(container);
   });
 

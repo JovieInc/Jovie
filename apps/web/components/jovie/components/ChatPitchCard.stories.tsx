@@ -1,3 +1,4 @@
+import '@/styles/system-b-app.css';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { ChatPitchCard } from './ChatPitchCard';
 
@@ -5,11 +6,11 @@ const meta = {
   title: 'Jovie/ChatPitchCard',
   component: ChatPitchCard,
   parameters: {
-    layout: 'centered',
+    layout: 'fullscreen',
   },
   decorators: [
     Story => (
-      <div className='w-96 bg-base p-3'>
+      <div className='w-full max-w-2xl bg-base p-4'>
         <Story />
       </div>
     ),
@@ -36,6 +37,8 @@ export const SingleDraft: Story = {
     pitches: undefined,
     pitch: {
       destinationLabel: 'Spotify editorial',
+      platform: 'spotify',
+      target: 'playlist',
       subjectLine: 'New single: Midnight Drive',
       body: 'A driving synth-pop single built for late-night playlists.',
     },

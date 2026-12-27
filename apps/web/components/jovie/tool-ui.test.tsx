@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -45,6 +45,23 @@ describe('ToolPartsRenderer onboarding steps', () => {
       />
     );
     expect(container).toHaveTextContent('');
+  });
+
+  it('keeps the working line on "Thinking" while a setup step runs', () => {
+    render(
+      <ToolPartsRenderer
+        isStreaming
+        isThinking
+        variant='chat'
+        parts={[
+          toolEventToMessagePart(
+            buildRunningToolEvent('surface_library_opportunities')
+          ),
+        ]}
+      />
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('Thinking');
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 });
 
@@ -230,4 +247,44 @@ describe('ToolPartsRenderer merch status title', () => {
     expect(screen.getByText(MERCH_SOURCE_SELECTION_TITLE)).toBeInTheDocument();
     expect(screen.queryByText('Merch source ready')).not.toBeInTheDocument();
   });
+});
+
+it('groups pitch results for one song and reopens each saved service draft', async () => {
+  const parts = ['spotify', 'apple_music'].map(platform =>
+    toolEventToMessagePart({
+      schemaVersion: 2,
+      toolCallId: platform,
+      toolName: 'generateReleasePitch',
+      state: 'succeeded',
+      uiHint: 'artifact',
+      output: {
+        success: true,
+        releaseTitle: 'Window',
+        pitch: {
+          platform,
+          target: 'playlist',
+          destinationLabel: platform,
+          audience: 'curator',
+          subjectLine: null,
+          body: 'First draft',
+          generatedAt: '2026-01-01',
+          modelUsed: 'fixture',
+        },
+        edits: { draft: { body: platform, subjectLine: 'Window', count: 1 } },
+      },
+    })
+  );
+  const { container } = render(
+    <ToolPartsRenderer variant='chat' parts={parts} />
+  );
+  const body = () => screen.getByRole('textbox', { name: 'Pitch' });
+  // The editor arrives in its own chunk; one loading block holds its place.
+  expect(container.querySelectorAll('.skeleton')).toHaveLength(1);
+  expect(await screen.findByRole('textbox', { name: 'Pitch' })).toHaveValue(
+    'spotify'
+  );
+  expect(container.querySelector('.skeleton')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Apple Music' }));
+  expect(body()).toHaveValue('apple_music');
+  expect(screen.getAllByRole('button', { name: 'Copy Pitch' })).toHaveLength(1);
 });

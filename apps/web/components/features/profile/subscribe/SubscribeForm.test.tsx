@@ -2,12 +2,12 @@
  * Tests for the canonical SubscribeForm component (JOV-2023).
  *
  * Verifies that all states from the spec §4 Alert/Subscribe Contract are
- * reachable and that the "Get alerts" label is canonical.
+ * reachable and that the "Get Alerts" label is canonical.
  *
  * Integration depth: mocks ArtistNotificationsCTA and TwoStepNotificationsCTA
  * so we can isolate the routing logic in SubscribeForm itself. The underlying
- * form states (idle → submitting → success → error → retry) are covered in
- * depth by subscription-form-states.test.tsx and inline-notifications-cta.test.tsx.
+ * form states (idle → submitting → check email → error → retry) are covered in
+ * depth by inline-notifications-cta.test.tsx.
  */
 import { render, screen } from '@testing-library/react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
@@ -74,6 +74,13 @@ function makeArtist(overrides: Partial<Artist> = {}): Artist {
 }
 
 describe('SubscribeForm', () => {
+  it.each([true, false])(
+    'renders only one signup entry when twoStep is %s',
+    twoStep => {
+      render(<SubscribeForm artist={makeArtist()} twoStep={twoStep} />);
+      expect(screen.getAllByTestId(/notifications-cta/)).toHaveLength(1);
+    }
+  );
   // Defer the import so vi.mock() calls above are registered first.
   let SubscribeForm: typeof import('./SubscribeForm').SubscribeForm;
 

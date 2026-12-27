@@ -11,6 +11,7 @@ const hoisted = vi.hoisted(() => ({
     priceId: string | null;
   } | null,
   inserted: [] as Record<string, unknown>[],
+  updated: [] as Record<string, unknown>[],
   captureError: vi.fn().mockResolvedValue(undefined),
   mapping: vi.fn(),
   monthly: 'current',
@@ -37,6 +38,12 @@ function makeClient() {
             : []
           : (hoisted.selectQueue.shift() ?? [])
       ),
+    update: () => ({
+      set: (v: Record<string, unknown>) => {
+        hoisted.updated.push(v);
+        return { where: () => Promise.resolve() };
+      },
+    }),
     insert: () => ({
       values: (v: Record<string, unknown>) => {
         hoisted.inserted.push(v);
@@ -98,6 +105,7 @@ const ROW = {
 beforeEach(() => {
   hoisted.selectQueue.length = 0;
   hoisted.inserted.length = 0;
+  hoisted.updated.length = 0;
   hoisted.subscriber = null;
   hoisted.monthly = ROW.stripePriceIdMonthly;
   hoisted.captureError.mockClear();
@@ -369,7 +377,7 @@ it('refuses an unknown retirement lineage without inserting the new list price',
   expect(hoisted.inserted).toHaveLength(0);
   expect(hoisted.captureError).toHaveBeenCalledTimes(1);
 });
-it('refuses a persisted late lock without rewriting it', async () => {
+it('refuses a persisted late lock whose signup price is unprovable', async () => {
   hoisted.selectQueue.push(
     [
       {
@@ -404,4 +412,51 @@ it('refuses the current price mistakenly stored against a signup amount', async 
     resolveCheckoutPriceForUser(ROW.userId, 'current')
   ).rejects.toThrow(/locked price/);
   expect(hoisted.captureError).toHaveBeenCalledTimes(1);
+});
+
+const LATE_ROW = {
+  ...ROW,
+  priceVersionId: CURRENT_PRICE_VERSION_ID,
+  monthlyAmountCents: 2000,
+  stripePriceIdMonthly: 'current',
+  source: 'first_view',
+};
+it('gives an artist back the price they joined at after a late lock', async () => {
+  hoisted.monthly = 'current';
+  hoisted.subscriber = {
+    createdAt: ROW.lockedAt,
+    subscriptionId: null,
+    priceId: null,
+  };
+  hoisted.mapping.mockImplementation(id => ({
+    plan: 'pro',
+    amount: id === 'original' ? 1200 : 2000,
+    currency: 'usd',
+    interval: 'month',
+  }));
+  hoisted.selectQueue.push(
+    [LATE_ROW],
+    [{ ...ROW, stripePriceIdMonthly: 'original' }]
+  );
+  await expect(
+    getCheckoutAmountForUser(ROW.userId, 'current')
+  ).resolves.toMatchObject({ amountCents: 1200 });
+  expect(hoisted.updated).toEqual([
+    expect.objectContaining({
+      priceVersionId: ROW.priceVersionId,
+      monthlyAmountCents: 1200,
+      stripePriceIdMonthly: 'original',
+    }),
+  ]);
+});
+it.each([
+  ['a paying subscriber', ROW.lockedAt, 'sub_20'],
+  ['an artist who joined at today’s price', new Date('2026-12-27'), null],
+])('leaves the lock of %s alone', async (_who, createdAt, subscriptionId) => {
+  hoisted.monthly = 'current';
+  hoisted.subscriber = { createdAt, subscriptionId, priceId: null };
+  hoisted.selectQueue.push([LATE_ROW]);
+  const lock = await ensurePriceLockForUser(ROW.userId, 'first_view');
+  expect(lock.monthlyAmountCents).toBe(2000);
+  expect(hoisted.updated).toEqual([]);
 });

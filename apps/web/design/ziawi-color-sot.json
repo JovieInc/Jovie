@@ -5,6 +5,11 @@
   "locked": "2026-09-25",
   "keep": ["2026-09-10T13:26-07:00", "2026-09-10T13:34-07:00"],
   "note": "The Figma Tokens board is the canonical color canvas (Tim, 2026-11-22; it replaces the Pen node ZiaWI, whose hexes are kept here with their lock dates). React tokens, OKLCH, and CSS emitters project these hexes. Do not invent a parallel React-only color root. Code tokens export to Figma variables via pnpm design:tokens-export; Figma frames come back into code 1:1.",
+  "nativeDock": {
+    "surface": "#121317",
+    "reject": "#2B2C33",
+    "voice": "#4AA8DC"
+  },
   "elevations": {
     "count": 5,
     "roles": ["canvas", "shell", "card", "elevated", "floating"],
@@ -40,6 +45,12 @@
       "gold": "orange",
       "flare": "red"
     }
+  },
+  "audienceMetrics": {
+    "note": "JOV-18196 approved iPhone Audience data marks.",
+    "line": "#6DB9E3",
+    "increase": "#8FBF9F",
+    "decrease": "#CF9191"
   },
   "marks": {
     "count": 2,

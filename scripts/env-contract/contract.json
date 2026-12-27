@@ -327,6 +327,10 @@
       "required": [],
       "optional": "Voice-pipeline webhook rejects requests when unset (fail closed); the voice feature is not on a core path."
     },
+    "EMAIL_PREVIEW_INBOXES": {
+      "required": [],
+      "optional": "Unset blocks every internal-preview email (lib/email/gateway/policy.ts)."
+    },
     "ENABLE_IMPERSONATION": {
       "required": [],
       "optional": "Admin impersonation stays off in production when unset."
@@ -974,10 +978,6 @@
     "SMS_INTENT_SECRET": {
       "required": [],
       "optional": "SMS intents throw before issuing when unset; SMS subscribe is default-off behind NATIVE_SMS_ENABLED."
-    },
-    "SOUNDCLOUD_CLIENT_ID": {
-      "required": [],
-      "optional": "SoundCloud Pro badge detection is skipped when the client id is empty."
     },
     "SPOTIFY_API_TIMEOUT_MS": {
       "required": [],

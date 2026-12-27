@@ -123,9 +123,9 @@ export function SettingsUsageStatsSection() {
           role='status'
           aria-label='Loading Usage'
         >
-          <div className='h-4 w-32 animate-pulse rounded bg-surface-2 motion-reduce:animate-none' />
-          <div className='h-2 w-full animate-pulse rounded-full bg-surface-2 motion-reduce:animate-none' />
-          <div className='h-3 w-48 max-w-full animate-pulse rounded bg-surface-2 motion-reduce:animate-none' />
+          <div className='h-4 w-32 skeleton rounded motion-reduce:animate-none' />
+          <div className='h-2 w-full skeleton rounded-full motion-reduce:animate-none' />
+          <div className='h-3 w-48 max-w-full skeleton rounded motion-reduce:animate-none' />
         </div>
       </UsagePanelShell>
     );

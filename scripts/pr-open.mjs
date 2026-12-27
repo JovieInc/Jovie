@@ -831,7 +831,8 @@ export async function main(
       const keepDraft =
         a.base !== 'main' ||
         keepPublicationDraft({ body, branch, title, labels });
-      const overLimit = !keepDraft && capped({ ...subject, branch });
+      const overLimit =
+        (a.hostedDraft || !keepDraft) && capped({ ...subject, branch });
       if (overLimit && !waitsForLane(a, log)) return defer();
       const { made, recheck } = createAndRecheck(
         a,

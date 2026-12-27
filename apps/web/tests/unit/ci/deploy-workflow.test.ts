@@ -1583,7 +1583,7 @@ printf 'https://jovie-argv-contract-jovie.vercel.app\\n'
     expect(verifier).toContain('vcrrForceStable=true');
     expect(verifier).toContain('vcrrForceCanary=true');
     expect(promoteJob).toContain(
-      'steps.stage-production.outputs.failure_subtype || steps.performance-gate.outputs.failure_subtype || steps.public-profile-performance-gate.outputs.failure_subtype || steps.promote.outputs.failure_subtype || steps.verify-production.outputs.failure_subtype'
+      'steps.stage-production.outputs.failure_subtype || steps.signup-admission-gate.outputs.failure_subtype || steps.performance-gate.outputs.failure_subtype || steps.public-profile-performance-gate.outputs.failure_subtype || steps.promote.outputs.failure_subtype || steps.verify-production.outputs.failure_subtype'
     );
     expect(promoteJob).toContain(
       'steps.verify-production.outputs.failure_subtype || steps.journey-gate.outputs.failure_subtype'

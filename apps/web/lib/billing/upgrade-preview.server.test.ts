@@ -27,3 +27,25 @@ it('keeps pre-approval checkout out of the fan cache and reads the published rel
   ]);
   expect(reads.fresh).toHaveBeenCalledWith(artist.id);
 });
+
+vi.mock('@/lib/error-tracking', () => ({ captureWarning: vi.fn() }));
+it('leaves out the picture when the catalog cannot be read', async () => {
+  reads.fresh.mockRejectedValueOnce(new Error('unavailable'));
+  expect(
+    await loadUpgradePreview({ id: 'artist', username: 'artist' })
+  ).toBeNull();
+});
+it('keeps the soonest countdown even for a long schedule', async () => {
+  reads.fresh.mockResolvedValueOnce(
+    Array.from({ length: 8 }, (_, i) => ({
+      slug: 'song-' + i,
+      releaseDate: new Date(Date.now() + (8 - i) * 86400000).toISOString(),
+    }))
+  );
+  const preview = await loadUpgradePreview({
+    id: 'artist',
+    username: 'artist',
+  });
+  expect(preview?.releases).toHaveLength(6);
+  expect(preview?.releases.at(-1)?.slug).toBe('song-7');
+});

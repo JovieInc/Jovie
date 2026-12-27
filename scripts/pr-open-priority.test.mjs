@@ -260,6 +260,38 @@ test('pre-PR exit 75 records the intended head without opening it', async () => 
   assert.ok(Number.isSafeInteger(records[0].time));
 });
 
+test('backlog refusal saves a parked draft and hosted admission preserves the hold', async () => {
+  const flags = ['--park', '--linear-key', 'JOV-18283'];
+  const records = [];
+  const refused = await publish(flags, 'ci-runner-backlog', ADMIT, async r => {
+    records.push(r);
+    return true;
+  });
+  assert.equal(refused.code, 75);
+  assert.equal(records[0].parked, true);
+  assert.match(records[0].body, /jovie-auto-ready: park/);
+  const replay = [
+    ...flags,
+    '--hosted-draft',
+    '--no-push',
+    '--expected-head',
+    records[0].sha,
+  ];
+  assert.equal((await publish(replay, undefined, OVER_LANE)).code, 75);
+  const result = await publish(replay, undefined, () => ({
+    ...ADMIT(),
+    mode: 'lane',
+  }));
+  assert.equal(result.code, 0, result.messages.join('\n'));
+  assert.deepEqual(
+    result.creates.map(c => c.args[1]),
+    ['create', 'edit']
+  );
+  assert.ok(result.creates[0].args.includes('--draft'));
+  assert.match(result.creates[0].body, /jovie-auto-ready: park/);
+  assert.doesNotMatch(result.creates[0].body, /on-green/);
+});
+
 test('the hosted replay runs admission but leaves the draft for hosted checks', async () => {
   const flags = [
     '--linear-key',

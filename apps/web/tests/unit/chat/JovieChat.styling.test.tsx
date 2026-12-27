@@ -107,6 +107,7 @@ const mockChatState = vi.hoisted(() => ({
 const mockComposerDraft = createMockComposerDraft();
 
 vi.mock('@/app/app/(shell)/dashboard/DashboardDataContext', () => ({
+  useOptionalDashboardData: () => null,
   DashboardDataContext: {
     Provider: ({ children }: { children: React.ReactNode }) => children,
     Consumer: () => null,
@@ -214,9 +215,10 @@ vi.mock('@/components/jovie/components', async importOriginal => ({
   SuggestedPrompts: () => null,
 }));
 
-vi.mock('@/components/jovie/components/ChatUsageAlert', () => ({
-  ChatUsageAlert: () => <div data-testid='chat-usage' />,
-}));
+vi.mock(
+  '@/components/jovie/components/ChatUsageAlert',
+  () => import('@/tests/fixtures/chat-usage-slot')
+);
 
 setupChatViewportMocks(resizeObserverCallbacks);
 

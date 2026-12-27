@@ -83,6 +83,7 @@ describe('ProfilePrimaryCTA', () => {
       'before:min-w-11'
     );
     expect(listenCta).not.toHaveClass('before:h-11');
+    expect(listenCta).toHaveClass('min-h-8');
   });
 
   it('opens the listen drawer from the mobile PlainButton, which is type=button', async () => {

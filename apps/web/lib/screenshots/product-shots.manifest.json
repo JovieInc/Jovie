@@ -118,7 +118,7 @@
         "apps/web/lib/demo-artist-releases.ts",
         "apps/web/components/features/demo/DemoPublicProfileSurface.tsx",
         "apps/web/components/features/profile/templates/ProfileCompactTemplate.tsx",
-        "apps/web/components/features/profile/artist-notifications-cta/ProfileMobileNotificationsFlow.tsx"
+        "apps/web/components/features/profile/artist-notifications-cta/ProfileInlineNotificationsCTA.tsx"
       ],
       "bytes": {
         "avif": 16752,

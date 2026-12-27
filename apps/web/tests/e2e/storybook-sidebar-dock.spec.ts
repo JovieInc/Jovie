@@ -17,7 +17,7 @@ const combinations = [
   ['collapsed-empty', []],
 ] as const;
 
-test('every stack combination fits in light and dark with 32px faces and 44px hit targets', async ({
+test('every stack combination fits in light and dark with shared button faces and 44px hit targets', async ({
   page,
 }) => {
   test.setTimeout(240_000);
@@ -43,14 +43,16 @@ test('every stack combination fits in light and dark with 32px faces and 44px hi
       ).toBe(true);
       for (const control of await dock.getByRole('button').all()) {
         // Panel rows are 32px. Morph buttons paint a compact 32px face
-        // inside a native 44px target.
+        // inside a native 44px target. Icon-only dismiss buttons are 28px.
         if ((await control.getAttribute('data-slot')) === 'inset-panel-row') {
           expect((await control.boundingBox())?.height).toBe(32);
           continue;
         }
         const morphFace = control.locator('[data-part="morph-surface"]');
         const face = (await morphFace.count()) ? morphFace : control;
-        expect((await face.boundingBox())?.height).toBe(32);
+        const iconOnly =
+          (await control.getAttribute('data-size')) === 'icon-sm';
+        expect((await face.boundingBox())?.height).toBe(iconOnly ? 28 : 32);
         const hitHeight = await control.evaluate(node =>
           Math.max(
             node.getBoundingClientRect().height,

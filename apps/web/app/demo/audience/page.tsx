@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import { DemoAudienceWorkspace } from '@/features/demo/DemoAudienceWorkspace';
 
 export const metadata: Metadata = {
@@ -10,5 +11,9 @@ export const metadata: Metadata = {
 export const revalidate = false;
 
 export default function DemoAudiencePage() {
-  return <DemoAudienceWorkspace />;
+  return (
+    <Suspense fallback={null}>
+      <DemoAudienceWorkspace />
+    </Suspense>
+  );
 }

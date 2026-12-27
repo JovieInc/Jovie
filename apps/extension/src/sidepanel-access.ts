@@ -158,10 +158,6 @@ export async function fetchSummary(
 
 const OPTIONAL_ORIGIN_DOMAINS = [
   {
-    hosts: ['distrokid.com'],
-    origins: ['https://distrokid.com/*', 'https://*.distrokid.com/*'],
-  },
-  {
     hosts: ['workstation.awal.com', 'awal.com'],
     origins: ['https://workstation.awal.com/*', 'https://*.awal.com/*'],
   },

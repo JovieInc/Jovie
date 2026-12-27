@@ -146,11 +146,9 @@ const PRO_LIMITS: PlanEntitlements['limits'] = {
 const PRO_FEATURES: readonly string[] = [
   'All Free features +',
   'Fan sends separately metered; paid sending unavailable',
-  'Pre-release & countdown pages',
   'Advanced analytics & geographic insights',
   'AI-powered insights',
   'Unlimited saved contacts',
-  'Contact export',
   'Fan CRM',
   'Earnings dashboard',
   'AI merch creation',
@@ -169,7 +167,8 @@ const PRO_FEATURES: readonly string[] = [
 export const ENTITLEMENT_REGISTRY: Record<PlanId, PlanEntitlements> = {
   free: {
     booleans: {
-      canExportContacts: false,
+      // Artists own their list: every plan downloads it. Sending is paid.
+      canExportContacts: true,
       canAccessAdvancedAnalytics: false,
       canFilterSelfFromAnalytics: true,
       canAccessAdPixels: false,
@@ -222,6 +221,7 @@ export const ENTITLEMENT_REGISTRY: Record<PlanId, PlanEntitlements> = {
         'Vanity URLs',
         'Auto DSP detection & linking',
         'Manual release creation',
+        'Pre-release & countdown pages',
         'Public Jovie profile page',
         'Artist bio & social links',
         'Subscribe / follow page',
@@ -233,6 +233,7 @@ export const ENTITLEMENT_REGISTRY: Record<PlanId, PlanEntitlements> = {
         'Traffic quality filtering',
         'Audience intelligence',
         'Up to 100 saved contacts',
+        'Contact export',
         'AI assistant (15 messages/week)',
         '1 AI pitch generation per release',
         'Chat file uploads (5 files/batch)',
@@ -503,7 +504,7 @@ export const PRICING_COMPARISON: readonly PricingCategory[] = [
         pro: true,
         max: true,
       },
-      { name: 'Contact export', free: false, pro: true, max: true },
+      { name: 'Contact export', free: true, pro: true, max: true },
       { name: 'Fan CRM', free: false, pro: true, max: true },
       {
         name: 'Automated follow-ups',

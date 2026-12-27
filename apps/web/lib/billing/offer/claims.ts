@@ -28,6 +28,8 @@ export type ClaimId =
   | 'trial.includes_fan_emails'
   | 'billing.charged_at_checkout'
   | 'billing.upgrade_during_trial'
+  | 'billing.checkout_unfinished'
+  | 'billing.cancel_email'
   | 'billing.renewal'
   | 'billing.cancel'
   | 'billing.pricing_cadence'
@@ -155,6 +157,16 @@ const DEFS: readonly ClaimDef[] = [
         : 'If you upgrade during your trial, billing starts today.',
   },
   {
+    id: 'billing.checkout_unfinished',
+    appliesTo: () => true,
+    render: () => "You haven't been charged.",
+  },
+  {
+    id: 'billing.cancel_email',
+    appliesTo: o => o.terms.cancel === 'anytime_effective_end_of_period',
+    render: () => 'Cancel any time.',
+  },
+  {
     id: 'billing.renewal',
     appliesTo: o => o.terms.renewal === 'monthly_until_cancelled',
     render: () => 'Renews monthly until you cancel.',
@@ -245,8 +257,12 @@ export function claims(ids: readonly ClaimId[], offer: Offer = OFFER): string {
  */
 export function trialStatusLine(endsLabel: string | null): string {
   return endsLabel
-    ? `Your trial ends ${endsLabel}. Compare plans to keep it after that.`
-    : 'Your trial is active. Compare plans to keep it after it ends.';
+    ? `Your trial ends ${endsLabel}. Get Pro to keep it after that.`
+    : 'Your trial is active. Get Pro to keep it after it ends.';
+}
+
+export function trialEndedLine(endedLabel: string): string {
+  return `Your trial ended ${endedLabel}`;
 }
 
 export type CloserPath = 'checkout_now' | 'free_profile';
@@ -351,6 +367,12 @@ export function forbiddenShapeViolations(
 /** How often a price recurs, as it reads after the amount ("a month"). */
 export function cadencePhrase(interval: 'month' | 'year'): string {
   return interval === 'year' ? 'a year' : 'a month';
+}
+
+export function claimCostAnswer(offer: Offer = OFFER): string {
+  requireClaim('price.free', offer);
+  const pro = offer.plans.pro;
+  return `Nothing. ${pro.displayName} is ${money(pro.amountCents)} ${cadencePhrase(pro.interval)}, and you can say no to it.`;
 }
 
 /** The renewal and cancellation line that sits by a checkout button. */

@@ -991,9 +991,7 @@ export async function tryHandleAnonymousOnboardingChat(
       ? 'injected'
       : null;
 
-  // Check the canonical Spotify identity on every turn, including a new
-  // picker/URL confirmation. Neither client history nor a matching artist
-  // can authorize a claim, handle change, or checkout suggestion.
+  // Recheck every turn. The unclaimed hint grants no ownership.
   if (onboardingState.spotifyArtistId) {
     let identityConflict: SpotifyProfileIdentityConflict | null;
     try {
@@ -1015,11 +1013,13 @@ export async function tryHandleAnonymousOnboardingChat(
         { status: 503, headers: responseHeaders }
       );
     }
-    if (identityConflict) {
-      const confirmationPart = serverArtistConfirmation?.historyMessage
-        .parts[0] as
-        | { input: Record<string, unknown>; output: Record<string, unknown> }
-        | undefined;
+    const confirmationPart = serverArtistConfirmation?.historyMessage
+      .parts[0] as
+      | { input: Record<string, unknown>; output: Record<string, unknown> }
+      | undefined;
+    if (identityConflict === 'unclaimed') {
+      if (confirmationPart) confirmationPart.output.unclaimed = true;
+    } else if (identityConflict) {
       const line =
         identityConflict === 'account_has_different_artist'
           ? ACCOUNT_ARTIST_CONFLICT_LINE
