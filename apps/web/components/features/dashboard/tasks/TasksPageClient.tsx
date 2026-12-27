@@ -398,52 +398,48 @@ function TaskDocumentPanel({
 
   // TODO: Switch to StateNotice shape="panel" when claude/project-thread-8q1put lands.
   const conflict = saveStatus === 'conflict';
-  const actionClass =
-    'min-h-10 shrink-0 rounded-md px-1 font-medium hover:text-primary-token';
-  const notice =
-    conflict || saveStatus === 'error' || onUndo ? (
-      <div className='flex w-full flex-wrap items-center gap-x-2 text-app text-secondary-token'>
-        <span role='status' className='mr-auto'>
-          {conflict
-            ? 'Changed on another device'
-            : onUndo
-              ? 'Showing their version'
-              : "Didn't save. It's still here."}
-        </span>
-        {conflict ? (
-          <>
-            <Button
-              size='sm'
-              variant='tertiary'
-              type='button'
-              className={actionClass}
-              onClick={onKeepMine}
-            >
-              Keep Mine
-            </Button>
-            <Button
-              size='sm'
-              variant='tertiary'
-              type='button'
-              className='min-h-10 rounded-md px-1 text-tertiary-token hover:text-secondary-token'
-              onClick={onResolveConflict}
-            >
-              See Theirs
-            </Button>
-          </>
-        ) : (
-          <Button
-            size='sm'
-            variant='tertiary'
-            type='button'
-            className={actionClass}
-            onClick={onUndo ?? onRetrySave}
-          >
-            {onUndo ? 'Undo' : 'Save Again'}
-          </Button>
-        )}
-      </div>
-    ) : null;
+  const recovery = conflict
+    ? {
+        message: 'Changed on another device',
+        text: 'Keep Mine',
+        onClick: onKeepMine,
+      }
+    : onUndo
+      ? { message: 'Showing their version', text: 'Undo', onClick: onUndo }
+      : saveStatus === 'error'
+        ? {
+            message: "Didn't save. It's still here.",
+            text: 'Save Again',
+            onClick: onRetrySave,
+          }
+        : null;
+  const notice = recovery ? (
+    <div className='flex w-full flex-wrap items-center gap-x-2 text-app text-secondary-token'>
+      <span role='status' className='mr-auto'>
+        {recovery.message}
+      </span>
+      <Button
+        size='sm'
+        variant='tertiary'
+        type='button'
+        className='min-h-10 shrink-0 rounded-md px-1 font-medium hover:text-primary-token'
+        onClick={recovery.onClick}
+      >
+        {recovery.text}
+      </Button>
+      {conflict && (
+        <Button
+          size='sm'
+          variant='tertiary'
+          type='button'
+          className='min-h-10 rounded-md px-1 text-tertiary-token hover:text-secondary-token'
+          onClick={onResolveConflict}
+        >
+          See Theirs
+        </Button>
+      )}
+    </div>
+  ) : null;
 
   return (
     <div className='flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden'>
