@@ -361,6 +361,7 @@ export const TaskLineRow = memo(function TaskLineRow({
       isSelected={isSelected}
       className={cn(
         'group group/row flex items-center gap-1 pr-1',
+        actionSlot && '[@media(hover:none)]:min-h-11',
         taskLineHeightClass(density)
       )}
     >

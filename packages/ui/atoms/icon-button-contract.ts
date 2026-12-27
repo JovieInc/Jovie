@@ -43,6 +43,9 @@ export const ICON_BUTTON_VISIBLE_CLASSNAME =
 export const ICON_BUTTON_FADE_CLASSNAME =
   'p-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100';
 
+export const ICON_BUTTON_ROW_FADE_CLASSNAME =
+  'p-0.5 opacity-0 group-hover/row:opacity-100 group-has-focus-visible/row:opacity-100 focus:opacity-100 aria-expanded:opacity-100 [@media(hover:none)]:opacity-100';
+
 /**
  * Canonical Pen master for the icon-button family: `XYhft` on the founder's
  * canonical Pen file (live-canvas skill PASS 2026-08-14 — JOV-5095). One

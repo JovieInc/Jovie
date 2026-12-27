@@ -13,7 +13,13 @@ import type { TableActionMenuItem } from '@/components/atoms/table-action-menu';
 import { TableActionMenu } from '@/components/atoms/table-action-menu';
 import { cn } from '@/lib/utils';
 
-export type TableRowActionBarVisibility = 'always' | 'hover';
+const overflowFade = {
+  always: undefined,
+  hover: 'parent',
+  row: 'row',
+} as const;
+
+export type TableRowActionBarVisibility = keyof typeof overflowFade;
 
 export interface TableRowActionBarAction extends RankableAction {
   readonly label: string;
@@ -83,7 +89,7 @@ export const TableRowOverflowTrigger = forwardRef<
       type='button'
       variant='ghost'
       size='sm'
-      fade={visibility === 'hover' ? 'parent' : undefined}
+      fade={overflowFade[visibility]}
       ariaLabel={ariaLabel}
       disabled={disabled}
       onClick={event => {

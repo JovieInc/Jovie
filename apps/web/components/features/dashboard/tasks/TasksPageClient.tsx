@@ -1951,7 +1951,7 @@ export function TasksPageClient() {
       <TaskRowActionMenu
         items={getTaskOverflowMenuItems(task)}
         selected={task.id === effectiveSelectedTaskId}
-        visibility='hover'
+        visibility='row'
       />
     ),
     [effectiveSelectedTaskId, getTaskOverflowMenuItems]

@@ -8,6 +8,7 @@ import { Button, type ButtonProps, type ButtonVariant } from './button';
 import type { ButtonSize } from './button-contract';
 import {
   ICON_BUTTON_FADE_CLASSNAME,
+  ICON_BUTTON_ROW_FADE_CLASSNAME,
   ICON_BUTTON_SIZE_NAMES,
   ICON_BUTTON_VARIANT_NAMES,
   ICON_BUTTON_VISIBLE_CLASSNAME,
@@ -161,7 +162,7 @@ export type IconButtonName =
       readonly 'aria-labelledby': string;
     };
 
-export type IconButtonFade = 'parent' | 'visible';
+export type IconButtonFade = 'parent' | 'row' | 'visible';
 
 export type IconButtonProps = Omit<
   ButtonProps,
@@ -206,6 +207,7 @@ export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
         className={cn(
           iconButtonVariants({ variant, size }),
           fade === 'parent' && ICON_BUTTON_FADE_CLASSNAME,
+          fade === 'row' && ICON_BUTTON_ROW_FADE_CLASSNAME,
           fade === 'visible' && ICON_BUTTON_VISIBLE_CLASSNAME,
           destructive && ICON_BUTTON_DESTRUCTIVE_CLASSNAME,
           className
