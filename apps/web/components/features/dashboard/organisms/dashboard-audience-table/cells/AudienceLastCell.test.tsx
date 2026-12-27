@@ -50,6 +50,16 @@ describe('AudienceLastCell certificate', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('omits the meter and its accessible count without a measurement', () => {
+    const { container } = render(
+      <AudienceLastCell
+        member={{ ...makeAudiencePerson(0), visits: 0, referrerHistory: [] }}
+      />
+    );
+    expect(screen.queryByRole('img')).toBeNull();
+    expect(container.querySelector('time')).toBeInTheDocument();
+  });
+
   it('uses exact visit counts and only the original referrer', () => {
     const createdAt = ago(300000);
     const member = {
@@ -69,7 +79,7 @@ describe('AudienceLastCell certificate', () => {
       'title',
       '17 visits'
     );
-    expect(screen.queryByLabelText(/First visit/)).toBeNull();
+    expect(screen.queryByLabelText(/First seen/)).toBeNull();
     rerender(
       <AudienceLastCell
         lastSeenAt={createdAt}
@@ -81,8 +91,6 @@ describe('AudienceLastCell certificate', () => {
         }}
       />
     );
-    expect(
-      screen.getByLabelText(/First visit from spotify/)
-    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/First seen via spotify/)).toBeInTheDocument();
   });
 });

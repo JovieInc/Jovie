@@ -13,7 +13,7 @@ export function assertReferencePackStep(job) {
   assert.equal(referenceStep['continue-on-error'], undefined);
   assert.deepEqual(referenceStep.env, {
     EXPECTED_HEAD: '${{ github.event.pull_request.head.sha }}',
-    BASE_SHA: '${{ github.event.pull_request.base.sha }}',
+    BASE_SHA: '${{ steps.signup.outputs.base }}',
     PR_BODY: '${{ github.event.pull_request.body }}',
   });
   assert.match(

@@ -1,8 +1,12 @@
-import { spawn } from 'node:child_process';
+import type { StdioOptions } from 'node:child_process';
 import { closeSync, openSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { dirname, resolve } from 'node:path';
+import {
+  spawnOwned as spawn,
+  stopOwned,
+} from '../../../../scripts/lib/owned-process.mjs';
 import { OVERNIGHT_WEB_ROOT } from './paths';
 import type { ManagedServer } from './types';
 
@@ -79,7 +83,7 @@ export function openServerLogDescriptors(
   return {
     stdoutFd,
     stderrFd,
-    stdio: ['ignore', stdoutFd, stderrFd] as const,
+    stdio: ['ignore', stdoutFd, stderrFd] as StdioOptions,
     close: () => {
       if (closed) {
         return;
@@ -142,13 +146,7 @@ export async function startManagedDevServer(
   try {
     await waitForServer(baseUrl, server);
   } catch (error) {
-    if (server.exitCode === null) {
-      server.kill('SIGTERM');
-      await new Promise(resolvePromise => setTimeout(resolvePromise, 1_000));
-      if (server.exitCode === null) {
-        server.kill('SIGKILL');
-      }
-    }
+    await stopOwned(server);
     throw error;
   }
 
@@ -157,16 +155,6 @@ export async function startManagedDevServer(
     baseUrl,
     stdoutPath,
     stderrPath,
-    stop: async () => {
-      if (server.exitCode !== null) {
-        return;
-      }
-
-      server.kill('SIGTERM');
-      await new Promise(resolvePromise => setTimeout(resolvePromise, 1_000));
-      if (server.exitCode === null) {
-        server.kill('SIGKILL');
-      }
-    },
+    stop: () => stopOwned(server),
   };
 }
