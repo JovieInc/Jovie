@@ -24,6 +24,14 @@ import {
   ChatLoadingConversationSkeleton,
 } from './JovieChatSections';
 
+const slot = vi.hoisted(() => vi.fn());
+vi.mock('@/components/jovie/approval/ApprovalSlot', () => ({
+  ApprovalSlot: ({ children, ...props }: { children: ReactNode }) => {
+    slot(props);
+    return children;
+  },
+}));
+
 vi.mock('@/components/jovie/components/ChatUsageAlert', () => ({
   ChatUsageAlert: ({
     children,
@@ -367,6 +375,32 @@ describe('ChatComposerSurface one-chrome-layer wiring', () => {
     expect(
       screen.getByRole('textbox', { name: 'Chat Message Input' })
     ).toBeInTheDocument();
+  });
+});
+
+describe('ChatComposerSurface approvals', () => {
+  const input = {
+    value: '',
+    onChange: () => undefined,
+    onSubmit: () => undefined,
+    isLoading: false,
+    isSubmitting: false,
+  };
+  it.each([
+    [{}, false],
+    [{ value: 'When should' }, true],
+    [{ isLoading: true }, true],
+    [{ isSubmitting: true }, true],
+  ])('waits for typing and replies: %o', (state, busy) => {
+    renderComposerSurface().rerenderSurface({
+      chatInputProps: { ...input, ...state },
+    });
+    expect(slot).toHaveBeenLastCalledWith({ busy, disabled: false });
+  });
+
+  it('never shows an artist approval in Ovie', () => {
+    renderComposerSurface().rerenderSurface({ chatMode: 'ov' });
+    expect(slot).toHaveBeenLastCalledWith({ busy: false, disabled: true });
   });
 });
 
