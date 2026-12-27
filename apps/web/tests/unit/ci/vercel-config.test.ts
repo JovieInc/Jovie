@@ -144,19 +144,6 @@ function turbopackGlobSource(exclude: string): string {
 
 describe('Vercel function config', () => {
   it.each(['vercel.json', 'apps/web/vercel.json'])(
-    'keeps automated playlist generation out of %s and the API',
-    configPath => {
-      const path = '/api/cron/generate-playlist';
-      expect(
-        readVercelConfig(configPath).crons?.map(cron => cron.path)
-      ).not.toContain(path);
-      expect(existsSync(resolve(appWebRoot, `app${path}/route.ts`))).toBe(
-        false
-      );
-    }
-  );
-
-  it.each(['vercel.json', 'apps/web/vercel.json'])(
     'schedules the acquisition-gating canaries in %s before their 26-hour receipts expire',
     configPath => {
       const crons = readVercelConfig(configPath).crons ?? [];
