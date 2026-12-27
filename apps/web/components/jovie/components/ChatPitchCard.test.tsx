@@ -47,7 +47,7 @@ it('edits and copies the whole draft by keyboard, folds only on success and rest
   await waitFor(() => expect(button('Open')).toHaveFocus());
   await user.keyboard('{Enter}');
   expect(body()).toHaveValue('New body');
-  await user.click(button('Use First Draft'));
+  await user.click(button('Restore First Draft'));
   expect(body()).toHaveValue(pitch.body);
   expect(screen.getByLabelText('Subject')).toHaveValue('Window');
 });
@@ -99,7 +99,7 @@ it('handles empty, loading and failed generation', async () => {
   expect(screen.getByRole('status')).toHaveTextContent('Generating Pitch');
   await expectNoA11yViolations(container);
   rerender(<ChatPitchCard state='error' error='The model timed out.' />);
-  expect(screen.getByText('Pitch Generation Failed')).toBeVisible();
+  expect(screen.getByText('Your pitch didn’t come through')).toBeVisible();
   await expectNoA11yViolations(container);
 });
 it('saves on blur and rehydrates an edit without losing its first draft', async () => {
@@ -119,7 +119,7 @@ it('saves on blur and rehydrates an edit without losing its first draft', async 
   render(<ChatPitchCard {...props} edits={{ draft: { ...data, count: 6 } }} />);
   expect(body()).toHaveValue('A new verse.');
   expect(button('Warmer')).toBeDisabled();
-  fireEvent.click(button('Use First Draft'));
+  fireEvent.click(button('Restore First Draft'));
   expect(body()).toHaveValue(pitch.body);
   expect(button('Warmer')).toBeDisabled();
 });
