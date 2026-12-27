@@ -32,6 +32,16 @@ for (const width of [320, 390]) {
     // Home now runs into the Music list (JOV-17936), so the foot credit can
     // start below the fold; bring it on screen before measuring focus.
     await claim.scrollIntoViewIfNeeded();
+    // Scrolling to the credit docks the tabs asynchronously. Measure focus
+    // only after the sticky observer has applied the full-width row.
+    await expect
+      .poll(() => dock.boundingBox())
+      .toEqual({
+        x: 0,
+        y: 0,
+        width,
+        height: 56,
+      });
     const claimBox = await claim.boundingBox();
     const dockBox = await dock.boundingBox();
     expect(claimBox).not.toBeNull();
