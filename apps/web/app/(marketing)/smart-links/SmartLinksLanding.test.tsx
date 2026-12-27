@@ -31,6 +31,20 @@ describe('SmartLinksLanding', () => {
     }));
   });
 
+  it('starts the next visit on the first release again', () => {
+    const first = render(<SmartLinksLanding />);
+    fireEvent.click(
+      screen.getByRole('button', { name: 'See the next release →' })
+    );
+    expect(backdropSrc()).toContain('night-ferry');
+    first.unmount();
+    render(<SmartLinksLanding />);
+    expect(backdropSrc()).toContain('rainy-window');
+    expect(
+      screen.getByRole('img', { name: 'Slow Weather cover art' })
+    ).toBeInTheDocument();
+  });
+
   it('presents the real link, the three-step journey, and a choice that follows the next release', () => {
     render(<SmartLinksLanding />);
     expect(
