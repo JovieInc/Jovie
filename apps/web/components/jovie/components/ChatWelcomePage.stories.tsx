@@ -2,9 +2,6 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, within } from 'storybook/test';
 import { WelcomePageView } from './ChatWelcomePage';
 
-const NOW = new Date('2026-12-26T12:00:00Z');
-const AVATAR = '/images/avatars/default-user.png';
-
 const release = (
   id: string,
   title: string,
@@ -26,11 +23,11 @@ const meta = {
   args: {
     name: 'Ivo Lindqvist',
     username: 'ivo',
-    avatarUrl: AVATAR,
+    avatarUrl: '/images/avatars/default-user.png',
     isPublic: false,
     stage: 'proof_needed',
     platforms: ['spotify', 'apple_music', 'instagram'],
-    now: NOW,
+    now: new Date('2026-12-26T12:00:00Z'),
     releases: [
       release('r1', 'North Window', 'single', '2027-01-15T00:00:00.000Z'),
       release('r2', 'Night Ferry', 'album'),
@@ -73,11 +70,7 @@ export const LongContent: Story = {
     name: 'The International Philharmonic Orchestra of Lower Saxony',
     username: 'international-philharmonic-orchestra',
     releases: [
-      release(
-        'r1',
-        'Music for an Empty Railway Station (Anniversary Edition)',
-        'album'
-      ),
+      release('r1', 'Music for an Empty Railway Station, Vol. 2', 'album'),
     ],
   },
 };
