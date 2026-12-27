@@ -1,6 +1,7 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { focusManager, useQuery } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import {
   type PaidCapabilities,
   resolveStatusPlan,
@@ -11,6 +12,7 @@ import { queryKeys } from './keys';
 import { classifiedRetryDelay, createClassifiedRetry } from './retry-policy';
 
 export interface BillingStatusData {
+  cardFailed?: boolean;
   isPro: boolean;
   plan: string | null;
   hasStripeCustomer: boolean;
@@ -24,6 +26,7 @@ export interface BillingStatusData {
 }
 
 interface BillingStatusResponse {
+  cardFailed?: boolean;
   isPro?: boolean;
   plan?: string | null;
   stripeCustomerId?: string | null;
@@ -52,6 +55,7 @@ async function fetchBillingStatus({
   const { plan, isPro } = resolveStatusPlan(payload ?? {});
   return {
     isPro,
+    cardFailed: !isPro && !payload?._stale && payload?.cardFailed === true,
     // Effective plan: also corrects stale cached payloads that carry a raw plan.
     plan: payload?.plan ? plan : null,
     paidCapabilities: payload?.paidCapabilities,
@@ -103,10 +107,36 @@ export const billingStatusQueryOptions = {
 export function useBillingStatusQuery(options?: { enabled?: boolean }) {
   const { enabled = true } = options ?? {};
 
-  return useQuery<BillingStatusData, Error>({
+  const result = useQuery<BillingStatusData, Error>({
     ...billingStatusQueryOptions,
     enabled,
+    refetchOnWindowFocus: query =>
+      query.state.data?.cardFailed ? 'always' : false,
   });
+  // Returning from Stripe can race the grant webhook. Recheck with backoff
+  // while this tab is visible, and stop on recovery or loss of focus.
+  const { refetch, data } = result;
+  useEffect(() => {
+    if (!enabled || !data?.cardFailed) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let delay = 10000;
+    function schedule() {
+      clearTimeout(timer);
+      if (!focusManager.isFocused()) return;
+      timer = setTimeout(() => {
+        void refetch({ cancelRefetch: false });
+        delay = Math.min(delay * 2, 300000);
+        schedule();
+      }, delay);
+    }
+    schedule();
+    const unsubscribe = focusManager.subscribe(schedule);
+    return () => {
+      unsubscribe();
+      clearTimeout(timer);
+    };
+  }, [data?.cardFailed, enabled, refetch]);
+  return result;
 }
 
 /**

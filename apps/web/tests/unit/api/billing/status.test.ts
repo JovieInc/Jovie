@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+const checkCard = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/billing/card-failed', () => ({ hasFailedCard: checkCard }));
 const mockAuth = vi.hoisted(() => vi.fn());
 const mockGetUserBillingInfo = vi.hoisted(() => vi.fn());
 const mockGetRedis = vi.hoisted(() => vi.fn());
@@ -42,10 +44,6 @@ vi.mock('@sentry/nextjs', async importOriginal => {
     breadcrumbsIntegration: vi.fn(),
   };
 });
-
-vi.mock('@/lib/utils/logger', () => ({
-  logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
-}));
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 
@@ -126,6 +124,28 @@ describe('GET /api/billing/status', () => {
     expect(mockAuth).toHaveBeenCalledWith({ session: 'fresh' });
   });
 
+  it('reports an unresolved decline without caching it', async () => {
+    mockAuth.mockResolvedValue({ userId: 'user_123' });
+    mockGetUserBillingInfo.mockResolvedValue({
+      success: true,
+      data: {
+        isPro: false,
+        plan: 'free',
+        stripeCustomerId: 'cus_123',
+        stripeSubscriptionId: null,
+      },
+    });
+    checkCard.mockResolvedValue(true);
+    const { GET } = await loadRouteModule();
+    const response = await GET();
+    expect(await response.json()).toMatchObject({
+      isPro: false,
+      cardFailed: true,
+    });
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect(checkCard).toHaveBeenCalledWith('cus_123');
+  });
+
   it('returns billing status for authenticated user', async () => {
     mockAuth.mockResolvedValue({ userId: 'user_123' });
     mockGetUserBillingInfo.mockResolvedValue({
@@ -147,6 +167,9 @@ describe('GET /api/billing/status', () => {
     expect(data.plan).toBe('pro');
     expect(data.stripeCustomerId).toBe('cus_123');
     expect(data.stripeSubscriptionId).toBe('sub_123');
+    expect(response.headers.get('Cache-Control')).toBe(
+      'private, max-age=60, stale-while-revalidate=300'
+    );
   });
 
   it('returns 503 when billing lookup fails (not silent downgrade)', async () => {
@@ -381,26 +404,6 @@ describe('GET /api/billing/status', () => {
 
     expect(data.isPro).toBe(false);
     expect(data.plan).toBe('free');
-  });
-
-  it('sets correct cache headers on success (private, 60s max-age)', async () => {
-    mockAuth.mockResolvedValue({ userId: 'user_cache' });
-    mockGetUserBillingInfo.mockResolvedValue({
-      success: true,
-      data: {
-        isPro: true,
-        plan: 'pro',
-        stripeCustomerId: 'cus_cache',
-        stripeSubscriptionId: 'sub_cache',
-      },
-    });
-
-    const { GET } = await loadRouteModule();
-    const response = await GET();
-
-    expect(response.headers.get('Cache-Control')).toBe(
-      'private, max-age=60, stale-while-revalidate=300'
-    );
   });
 
   it('writes billing status to cache on success', async () => {

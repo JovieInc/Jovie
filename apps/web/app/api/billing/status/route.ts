@@ -7,6 +7,7 @@ import { eq } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { getCachedAuth } from '@/lib/auth/cached';
 import { getCachedDevTestAuthSession } from '@/lib/auth/dev-test-auth.server';
+import { hasFailedCard } from '@/lib/billing/card-failed';
 import type { BillingStatusCachePayload } from '@/lib/billing/status-cache';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
@@ -233,6 +234,13 @@ export async function GET() {
     });
 
     writeBillingStatusCache(userId, payload, cacheGeneration);
+    // Never cache a decline across a payment retry.
+    if (!isPro && stripeCustomerId && !stripeSubscriptionId) {
+      return NextResponse.json(
+        { ...payload, cardFailed: await hasFailedCard(stripeCustomerId) },
+        { headers: NO_STORE_HEADERS }
+      );
+    }
     return NextResponse.json(payload, { headers: CACHE_HEADERS });
   } catch (error) {
     logger.error('Error getting billing status:', error);

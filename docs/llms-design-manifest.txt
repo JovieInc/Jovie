@@ -429,7 +429,7 @@ Contract tokens below are the semantic surface for AI edits. DSP brand colors an
 - `--ease-subtle`: var(--ds-motion-subtle-easing)
 - `--page-pad`: clamp(16px, 4vw, 32px)
 
-## Shared UI Components (150 atom primitives)
+## Shared UI Components (151 atom primitives)
 
 Import from `@jovie/ui` — do not recreate local atom copies.
 
@@ -583,6 +583,7 @@ Import from `@jovie/ui` — do not recreate local atom copies.
 - **TooltipTrigger** — `packages/ui/atoms/tooltip.tsx`
 - **UpdatingScreen** — `packages/ui/updating-screen.tsx`
 - **UserAvatar** — `packages/ui/atoms/avatar.tsx`
+- **ViewportDialog** — `packages/ui/atoms/dialog.tsx`
 
 ## Canonical Surfaces
 

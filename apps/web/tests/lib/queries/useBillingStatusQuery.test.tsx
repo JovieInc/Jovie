@@ -54,6 +54,7 @@ describe('useBillingStatusQuery', () => {
       });
 
       expect(result.current.data).toEqual({
+        cardFailed: false,
         isPro: true,
         plan: 'pro_monthly',
         hasStripeCustomer: true,
@@ -84,6 +85,7 @@ describe('useBillingStatusQuery', () => {
       });
 
       expect(result.current.data).toEqual({
+        cardFailed: false,
         isPro: false,
         plan: null,
         hasStripeCustomer: false,
@@ -109,6 +111,7 @@ describe('useBillingStatusQuery', () => {
       });
 
       expect(result.current.data).toEqual({
+        cardFailed: false,
         isPro: false,
         plan: null,
         hasStripeCustomer: false,
