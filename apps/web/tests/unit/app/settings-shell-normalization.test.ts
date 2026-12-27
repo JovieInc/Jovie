@@ -191,6 +191,16 @@ describe('settings shell normalization', () => {
     expect(layoutSource).toContain("data-testid='settings-shell-content'");
   });
 
+  it('keeps the centered settings column on the 4px grid (JOV-16595)', () => {
+    const css = readFileSync(
+      resolve(process.cwd(), 'styles/design-system.css'),
+      'utf8'
+    ).replaceAll(/\s+/g, ' ');
+    expect(css).toContain(
+      '--app-shell-content-max-settings: calc( 100% - 2 * round(up, max(0px, (100% - 35rem) / 2), 4px) );'
+    );
+  });
+
   it('centers every required settings route in the post-sidebar main pane', () => {
     expect(SETTINGS_LAYOUT).toBeDefined();
 
@@ -200,7 +210,7 @@ describe('settings shell normalization', () => {
 
     const layoutSource = readFileSync(SETTINGS_LAYOUT, 'utf8');
     expect(layoutSource).toContain(
-      "className='mx-auto min-w-0 w-full max-w-(--app-shell-content-max-settings) space-y-6'"
+      'mx-auto min-w-0 w-full max-w-(--app-shell-content-max-settings) space-y-6 ${styles.column}'
     );
 
     for (const route of REQUIRED_SHARED_SETTINGS_ROUTES) {

@@ -1,3 +1,4 @@
+import { firstPublication } from '@/lib/email/first-publication';
 import 'server-only';
 
 import {
@@ -80,14 +81,17 @@ export async function profilePublication(input: {
   ) {
     if (requiresClaimVerification(current?.spotifyFollowers))
       return { isPublic: false };
-    if (input.proofRequired !== undefined)
-      return { isPublic: !input.proofRequired };
-    const { requiresProofBeforePublic } = await import(
-      '@/lib/waitlist/golden-path-admission.server'
-    );
-    if (await requiresProofBeforePublic(userId, input.tx))
-      return { isPublic: false };
+    if (input.proofRequired) return { isPublic: false };
+    if (input.proofRequired === undefined) {
+      const { requiresProofBeforePublic } = await import(
+        '@/lib/waitlist/golden-path-admission.server'
+      );
+      if (await requiresProofBeforePublic(userId, input.tx))
+        return { isPublic: false };
+    }
   }
+  if (current?.id && userId && !proof && current.ownerPublicationChoice == null)
+    firstPublication(current.id, userId);
   return { isPublic: true };
 }
 

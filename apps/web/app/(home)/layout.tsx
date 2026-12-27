@@ -24,6 +24,20 @@ const geistMono = localFont({
 // the default /signup CTA and an extra footer CTA). The browser then rendered both from "/" and React
 // threw hydration error #418 on every visit. Resolve the route-owned values
 // here, once, so the server and the client render identical markup.
+function withoutPreSave<
+  T extends {
+    footerColumns: readonly { links: readonly { href: string }[] }[];
+  },
+>(chrome: T): T {
+  return {
+    ...chrome,
+    footerColumns: chrome.footerColumns.map(column => ({
+      ...column,
+      links: column.links.filter(link => link.href !== '/product/pre-save'),
+    })),
+  };
+}
+
 const HOME_PAGE_CONTRACT =
   getMarketingPageContractForRouteGlob('(home)/page.tsx') ?? undefined;
 
@@ -34,7 +48,7 @@ export default async function HomeLayout({
 }>) {
   // The approved v3 footer is the published chrome as is: 15 links in
   // Product, Company and Resources, and Privacy and Terms in the legal row.
-  const chrome = await getSiteChrome();
+  const chrome = withoutPreSave(await getSiteChrome());
   // The homepage uses the one canonical marketing shell: the docked
   // landing header (with the Customers flyout) and the full footer. The
   // hero opts into `marketing-hero-dock`, so its cinematic field bleeds

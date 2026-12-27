@@ -4,13 +4,13 @@ import { describe, expect, it, vi } from 'vitest';
 import { ARTIST_VISIBILITY_ACTIVATION_COPY } from '@/app/billing/success/checkout-success-state';
 import { GET as getLlmsTxt } from '@/app/llms.txt/route';
 import { GET as getLlmsFullTxt } from '@/app/llms-full.txt/route';
-import { UPGRADE_OFFER_LINES } from '@/app/onboarding/checkout/checkout-copy';
 import { linkfireComparison } from '@/content/comparisons/linkfire';
 import { VERIFIED_PROFILE_CLAIM_SUPPORT } from '@/data/marketingCtaIntents';
 import { MARKETING_PRICING_PLANS } from '@/data/marketingPricingPlans';
 import { PRE_SAVE_COPY } from '@/data/preSaveCopy';
 import { GOLDEN_PATH_CLAIMS } from '@/data/product-truth/golden-path-claims';
 import { allClaims } from '@/lib/billing/offer/claims';
+import { headlines, UPGRADE_OFFER_LINES } from '@/lib/billing/offer/paywall';
 import { PUBLIC_PRICING_COMPARISON } from '@/lib/billing/public-pricing-features';
 import {
   isSwitchedOff,
@@ -78,6 +78,32 @@ it('keeps the unavailable 180-day range out of plan copy', () => {
   for (const [name, copy] of surfaces) {
     expect(copy, name).not.toMatch(/\b180[- ]days?\b/iu);
   }
+});
+
+/** Tim, Dec 26 2026: downloads stay free on every plan. Only sending is paid. */
+it('never sells the email download, which every plan has', () => {
+  const download =
+    /\b(?:download|export)(?:s|ing)?\b[^.'"]{0,40}\b(?:emails?|list|subscribers?|contacts?|fans)\b|\b(?:contact|subscriber|email) exports?\b|\blist, to keep\b/iu;
+  expect(
+    Object.values(ENTITLEMENT_REGISTRY).map(
+      plan => plan.booleans.canExportContacts
+    )
+  ).not.toContain(false);
+  const paid = [
+    ['upgrade offer', JSON.stringify([UPGRADE_OFFER_LINES, headlines])],
+    ['offer claims', JSON.stringify(allClaims())],
+    ...(['pro', 'max'] as const).map(plan => [
+      plan,
+      JSON.stringify(ENTITLEMENT_REGISTRY[plan].marketing),
+    ]),
+    ...[
+      'components/homepage/HomepageSpecSections.tsx',
+      'lib/email/lifecycle/templates.ts',
+      'lib/email/templates/payment-recovered.ts',
+      'lib/email/templates/subscription-receipt.ts',
+    ].map(path => [path, source(path)]),
+  ];
+  for (const [name, copy] of paid) expect(copy, name).not.toMatch(download);
 });
 
 describe('plans never sell a switched-off feature', () => {

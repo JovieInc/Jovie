@@ -515,6 +515,7 @@ export const ServerEnvSchema = z.object({
    * Twilio. Inbound STOP/HELP still process regardless (TCPA mandate).
    */
   OUTBOUND_SMS_ENABLED: z.string().optional(),
+  CLAIM_REVIEW_SMS_TO: z.string().optional(),
   /**
    * Live send for the one-time artist first-sale SMS.
    * Unset/false is dry-run: the webhook still claims the milestone and logs,
@@ -777,6 +778,7 @@ export const ENV_KEYS = [
   'TWILIO_VERIFY_SERVICE_SID',
   'NATIVE_SMS_ENABLED',
   'OUTBOUND_SMS_ENABLED',
+  'CLAIM_REVIEW_SMS_TO',
   'FIRST_SALE_TEXT_LIVE',
   'SMS_DEMO_BYPASS_PRO_GATE',
   'ARTIST_DAILY_SNAPSHOTS',

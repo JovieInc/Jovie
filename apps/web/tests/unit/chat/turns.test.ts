@@ -369,6 +369,7 @@ describe('chat turn service', () => {
 
     expect(result).toEqual({
       outcome: 'reserved',
+      earlierTurns: [],
       conversationId: 'conv-8',
       turn: { ...insertedTurn, model: null },
     });

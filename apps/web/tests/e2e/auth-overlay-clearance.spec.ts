@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { ACTION_BUTTON_VISIBLE_HEIGHT_PX } from '../../../../packages/ui/atoms/button-contract';
 import { openAuthEmailStep } from '../helpers/auth-email-step';
 import {
   assertExactNavigationUrl,
@@ -277,12 +278,13 @@ for (const pathname of ['/signin', '/signup']) {
           await expect(control).toBeVisible();
         // Pen odZZY: the column sits on the blue gradient backdrop.
         await expect(page.locator('[data-auth-backdrop]')).toHaveCount(1);
-        // Pen sizes: 28px pill face inside a 44px tap target.
+        // The standard action face, read from its owner so a size change can't
+        // leave this release check behind, inside a 44px tap target.
         const faceBox = await page
           .locator('[data-auth-provider-face]')
           .first()
           .boundingBox();
-        expect(Math.round(faceBox?.height ?? 0)).toBe(28);
+        expect(faceBox?.height).toBe(ACTION_BUTTON_VISIBLE_HEIGHT_PX);
         const hitBox = await page
           .locator('.auth-provider-button')
           .first()

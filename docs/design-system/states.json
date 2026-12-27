@@ -1,0 +1,72 @@
+{
+  "card-failed": {
+    "picture": "docs/screenshots/jov-17949-states/card.jpg",
+    "approvedBy": "Tim",
+    "approvedAt": "2026-12-26T15:44:19-08:00"
+  },
+  "messages-out": {
+    "picture": "docs/screenshots/jov-17949-states/messages.jpg",
+    "approvedBy": "Tim",
+    "approvedAt": "2026-12-26T15:44:19-08:00"
+  },
+  "needs-pro": {
+    "picture": "docs/screenshots/jov-17949-states/pro.jpg",
+    "approvedBy": "Tim",
+    "approvedAt": "2026-12-26T15:44:19-08:00"
+  },
+  "music-importing": {
+    "picture": "docs/screenshots/jov-17949-states/import.jpg",
+    "approvedBy": "Tim",
+    "approvedAt": "2026-12-26T15:44:19-08:00"
+  },
+  "song-not-out": {
+    "picture": "docs/screenshots/jov-17949-states/listen.jpg",
+    "approvedBy": "Tim",
+    "approvedAt": "2026-12-26T15:44:19-08:00"
+  },
+  "app-connection": {
+    "picture": "docs/screenshots/jov-17949-states/connect.jpg",
+    "approvedBy": "Tim",
+    "approvedAt": "2026-12-26T15:44:19-08:00"
+  },
+  "payouts-setup": {
+    "picture": "docs/screenshots/jov-17949-states/payouts.jpg",
+    "approvedBy": "Tim",
+    "approvedAt": "2026-12-26T15:44:19-08:00"
+  },
+  "order-result": {
+    "picture": "docs/screenshots/jov-17949-states/order.jpg",
+    "approvedBy": "Tim",
+    "approvedAt": "2026-12-26T15:44:19-08:00"
+  },
+  "file-link-ended": {
+    "picture": "docs/screenshots/jov-17949-states/files.jpg",
+    "approvedBy": "Tim",
+    "approvedAt": "2026-12-26T15:44:19-08:00"
+  },
+  "offline": {
+    "picture": "docs/screenshots/jov-17949-states/offline.jpg",
+    "approvedBy": "Tim",
+    "approvedAt": "2026-12-26T15:44:19-08:00"
+  },
+  "update-ready": {
+    "picture": "docs/screenshots/jov-17949-states/offline.jpg",
+    "approvedBy": "Tim",
+    "approvedAt": "2026-12-26T15:44:19-08:00"
+  },
+  "upload": {
+    "picture": "docs/screenshots/jov-17949-states/upload.jpg",
+    "approvedBy": "Tim",
+    "approvedAt": "2026-12-26T15:44:19-08:00"
+  },
+  "not-saved": {
+    "picture": "docs/screenshots/jov-17949-states/save.jpg",
+    "approvedBy": "Tim",
+    "approvedAt": "2026-12-26T15:44:19-08:00"
+  },
+  "section-failed": {
+    "picture": "docs/screenshots/jov-17949-states/panel.jpg",
+    "approvedBy": "Tim",
+    "approvedAt": "2026-12-26T15:44:19-08:00"
+  }
+}

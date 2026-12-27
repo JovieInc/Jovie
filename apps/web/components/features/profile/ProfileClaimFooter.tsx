@@ -28,7 +28,9 @@ export function ProfileClaimFooter({
   href,
   className,
   enabled = true,
-  label = 'Claim Your Profile',
+  label = href.startsWith('/claim/why?')
+    ? 'Is this your page?'
+    : 'Claim Your Profile',
   proofClaim = false,
 }: ProfileClaimFooterProps) {
   const isAuthenticated = useIsAuthenticated();

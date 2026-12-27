@@ -37,11 +37,14 @@ export const QUEUE_TWIN_STEPS = [
   EVALS_TWIN,
   // JOV-17305: remaining rows' structural twin on the merged tree.
   'Merge the live base for structural parity',
+  "Set up with the branch's own actions",
+  "Judge the merged tree's actions",
   'Setup Node.js and pnpm on the merged tree',
   'Setup Playwright on the merged tree',
   'Set up Python (structural regression tests)',
   'Install pytest (structural regression tests)',
   'Run structural ci-fast lane on the merged tree',
+  "Put the branch's own actions back before cleanup",
 ];
 export const QUEUE_TWIN_ROWS = ['ovie-typecheck', 'ovie-build', 'evals'].map(
   group => ({ shard: group, role: 'parity', parity_group: group })
@@ -86,5 +89,6 @@ export const SOURCE_CONTRACT_ROLE = "matrix.role == 'source-contracts'";
 // JOV-18056: the A11y job runs the queue Storybook specs a PR touches.
 export const STORYBOOK_PR_STEPS = [
   'Select queue Storybook specs this PR touches',
+  'Read the base Storybook spec selector',
   'Run selected Storybook specs (merge-queue command)',
 ];

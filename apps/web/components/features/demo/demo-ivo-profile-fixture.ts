@@ -8,6 +8,7 @@ import {
   DEMO_PUBLIC_SOCIAL_LINKS,
 } from './DemoPublicProfileSurface';
 import { makeDemoRelease, TIMESTAMP } from './demo-release-record';
+import { showcaseArtwork } from './showcase-artwork';
 
 /**
  * The shared synthetic artist (lib/demo-artist.ts) on the full public
@@ -28,7 +29,7 @@ export function getIvoProfileFixture(beforeRelease: boolean) {
       ...makeDemoRelease({
         title: release.title,
         slug: release.slug,
-        artworkUrl: release.artworkUrl,
+        artworkUrl: showcaseArtwork(release.artworkUrl),
         releaseDate: release.releaseDate,
         ...(beforeRelease && {
           revealDate: TIMESTAMP.toISOString(),
@@ -39,7 +40,10 @@ export function getIvoProfileFixture(beforeRelease: boolean) {
       creatorProfileId: DEMO_PUBLIC_ARTIST.id,
       genres: [...release.genres],
     },
-    releases: [...DEMO_ARTIST_PUBLIC_RELEASES],
+    releases: DEMO_ARTIST_PUBLIC_RELEASES.map(item => ({
+      ...item,
+      artworkUrl: showcaseArtwork(item.artworkUrl),
+    })),
     tourDates: INTERNAL_DJ_DEMO_PERSONA.tourDates.map(
       (tourDate): TourDateViewModel => ({
         ...tourDate,

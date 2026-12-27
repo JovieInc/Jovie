@@ -453,7 +453,9 @@ test('resizing through narrow drawers clears stale locks and preserves the deskt
   // shortcut; its desktop rail control is intentionally hidden.
   await expect(controls(page, 'left')).toHaveCount(0);
   await expect(
-    page.getByRole('button', { name: 'More options', exact: true })
+    page
+      .getByRole('navigation', { name: 'Dashboard Tabs' })
+      .getByRole('link', { name: 'Audience', exact: true })
   ).toBeVisible();
   await page.getByRole('heading', { name: 'Home', exact: true }).click();
   await page.keyboard.press('[');
@@ -467,7 +469,9 @@ test('resizing through narrow drawers clears stale locks and preserves the deskt
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(controls(page, 'left')).toHaveCount(0);
   await expect(
-    page.getByRole('button', { name: 'More options', exact: true })
+    page
+      .getByRole('navigation', { name: 'Dashboard Tabs' })
+      .getByRole('link', { name: 'Audience', exact: true })
   ).toBeVisible();
   const right = controls(page, 'right');
   await right.click();

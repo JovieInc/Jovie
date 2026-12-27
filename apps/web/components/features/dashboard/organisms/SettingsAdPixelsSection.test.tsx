@@ -68,7 +68,7 @@ describe('SettingsAdPixelsSection', () => {
 
   it('shows the gated panel on a free plan', async () => {
     const { container } = render(
-      wrap(<SettingsAdPixelsSection isPro={false} />)
+      wrap(<SettingsAdPixelsSection canAccessAdPixels={false} />)
     );
     expect(screen.getByText('Enable pixel tracking')).toBeInTheDocument();
     await expectNoA11yViolations(container);
@@ -76,7 +76,9 @@ describe('SettingsAdPixelsSection', () => {
   });
 
   it('colours platform health with status tokens', async () => {
-    const { container } = render(wrap(<SettingsAdPixelsSection />));
+    const { container } = render(
+      wrap(<SettingsAdPixelsSection canAccessAdPixels />)
+    );
     expect(await screen.findByText('Healthy')).toHaveClass('text-success-text');
     expect(screen.getByText('Degraded')).toHaveClass('text-warning-text');
     await expectNoA11yViolations(container);
@@ -84,7 +86,7 @@ describe('SettingsAdPixelsSection', () => {
 
   it('reveals and hides a token with its toggle', async () => {
     const user = userEvent.setup();
-    render(wrap(<SettingsAdPixelsSection />));
+    render(wrap(<SettingsAdPixelsSection canAccessAdPixels />));
 
     const toggle = (
       await screen.findAllByRole('button', { name: /token|secret/i })
@@ -110,14 +112,14 @@ describe('SettingsAdPixelsSection', () => {
         })
     );
     vi.stubGlobal('fetch', fetchMock);
-    const view = render(wrap(<SettingsAdPixelsSection />));
+    const view = render(wrap(<SettingsAdPixelsSection canAccessAdPixels />));
 
     const pixelId = (await screen.findByLabelText(
       'Pixel Code'
     )) as HTMLInputElement;
     await user.type(pixelId, 'CABC123');
     expect(pixelId).toHaveValue('CABC123');
-    view.rerender(wrap(<SettingsAdPixelsSection />));
+    view.rerender(wrap(<SettingsAdPixelsSection canAccessAdPixels />));
     expect(screen.getByLabelText('Pixel Code')).toHaveValue('CABC123');
 
     const save = screen.getByRole('button', { name: 'Save Pixel Settings' });
@@ -140,7 +142,7 @@ describe('SettingsAdPixelsSection', () => {
           new Response(JSON.stringify({ success: true }), { status: 200 })
       )
     );
-    render(wrap(<SettingsAdPixelsSection />));
+    render(wrap(<SettingsAdPixelsSection canAccessAdPixels />));
 
     const tests = await screen.findAllByRole('button', { name: 'Test' });
     await user.click(tests[0]);

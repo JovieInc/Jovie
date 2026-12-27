@@ -61,7 +61,7 @@ describe('ChatUiPlayground', () => {
     render(<ChatUiPlayground />);
     await user.click(screen.getByRole('button', { name: 'Tool lifecycle' }));
     const running = within(screen.getByLabelText('Running'));
-    expect(running.getByText('Inspecting that source…')).toBeInTheDocument();
+    expect(running.getByText('Inspecting that source')).toBeInTheDocument();
     expect(running.getByRole('status')).toHaveAttribute(
       'data-operation-status',
       'working'
@@ -91,13 +91,16 @@ describe('ChatUiPlayground', () => {
     const grouped = within(
       screen.getByTestId('fixture-message-playground-grouped-tools')
     );
-    expect(
-      grouped.getAllByRole('status').map(row => row.dataset.operationStatus)
-    ).toEqual(['succeeded', 'working']);
-    expect(grouped.getByRole('alert')).toHaveAttribute(
+    expect(grouped.getByRole('status')).toHaveAttribute(
       'data-operation-status',
-      'failed'
+      'working'
     );
+    expect(grouped.getByRole('button', { expanded: true })).toBeVisible();
+    expect(
+      grouped
+        .getAllByTestId('tool-status-row')
+        .map(row => row.dataset.operationStatus)
+    ).toEqual(['succeeded', 'working', 'failed']);
   });
 
   it('keeps the critical state inventory and cleanup proposal connected', () => {

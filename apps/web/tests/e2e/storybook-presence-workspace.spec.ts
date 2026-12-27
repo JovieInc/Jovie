@@ -95,3 +95,97 @@ test('edits the Jovie contact in place and shows a fix action for observed conta
   ).toBeVisible();
   await expect(details.getByRole('textbox')).toHaveCount(0);
 });
+
+for (const width of [320, 390, 1440]) {
+  test(`shows suggested names and errors in full at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(
+      '/iframe.html?id=presence-profilespublicsources--suggested-names-in-full&viewMode=story'
+    );
+    await page.getByRole('button', { name: 'Review Suggestions (3)' }).click();
+    const row = page.getByTestId('suggested-connection-row').first();
+    await expect(row).toContainText('Apple Music');
+    await expect(row).toContainText('Ivo Lindqvist');
+
+    const add = row.getByRole('button', { name: 'Add' });
+    const notMe = row.getByRole('button', { name: 'Not me' });
+    await add.focus();
+    await page.keyboard.press('Tab');
+    await expect(notMe).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(add).toBeFocused();
+    await page.keyboard.press('Enter');
+    const alert = row.getByRole('alert');
+    await expect(alert).toHaveText('Could not add. Try again.');
+    await alert.evaluate(node => {
+      node.textContent =
+        'This profile could not be added because the service did not answer in time. Wait a moment, then try adding it again.';
+    });
+
+    const clipped = await page
+      .getByTestId('suggested-connection-row')
+      .evaluateAll(rows =>
+        rows.flatMap(element =>
+          [element, ...element.querySelectorAll('span')]
+            .filter(node => node.scrollWidth > node.clientWidth + 1)
+            .filter(node => getComputedStyle(node).display !== 'inline')
+            .map(node => node.textContent)
+        )
+      );
+    expect(clipped).toEqual([]);
+
+    const name = await row.getByText('Ivo Lindqvist').boundingBox();
+    const button = await add.boundingBox();
+    if (width < 640)
+      expect(button!.y).toBeGreaterThanOrEqual(name!.y + name!.height);
+    else expect(button!.x).toBeGreaterThan(name!.x + name!.width);
+  });
+}
+
+for (const { name, size, touch } of [
+  { name: 'mouse', size: { width: 1440, height: 900 }, touch: false },
+  { name: 'touch', size: { width: 1366, height: 1024 }, touch: true },
+]) {
+  test.describe(`suggested matches on a wide ${name} screen`, () => {
+    test.use({ viewport: size, hasTouch: touch });
+
+    test('shows both decisions at rest and the name beside its icon', async ({
+      page,
+    }) => {
+      await page.goto(
+        '/iframe.html?id=dashboard-profilecontactsidebar-suggesteddspmatches--measured-zero-before-visible-cap&viewMode=story'
+      );
+      const row = page
+        .getByTestId('suggested-dsp-matches')
+        .getByRole('listitem')
+        .first();
+      await expect(row).toBeVisible();
+      const { opacities, gap } = await row.evaluate(element => {
+        const opacities = [
+          ...element.querySelectorAll('button[aria-label]'),
+        ].map(button => {
+          let opacity = 1;
+          for (
+            let node: Element | null = button;
+            node && node !== element;
+            node = node.parentElement
+          )
+            opacity *= Number(getComputedStyle(node).opacity);
+          return opacity;
+        });
+        const name = document.createRange();
+        name.selectNodeContents(element.querySelector('span.truncate')!);
+        return {
+          opacities,
+          gap:
+            name.getBoundingClientRect().left -
+            element.querySelector('svg')!.getBoundingClientRect().right,
+        };
+      });
+      expect(opacities).toEqual([1, 1]);
+      expect(gap).toBeLessThanOrEqual(12);
+    });
+  });
+}

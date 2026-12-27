@@ -36,3 +36,15 @@ describe('LogoLoader certificate', () => {
     await expectNoA11yViolations(rtl.container);
   });
 });
+
+it('lets the working line own announcements while the compact O thinks and settles', () => {
+  const { container, rerender } = render(
+    <LogoLoader size='compact' decorativeState='thinking' />
+  );
+  const mark = container.querySelector('svg');
+  expect(mark).toHaveAttribute('height', '16');
+  expect(mark).toHaveAttribute('data-jo-state', 'thinking');
+  expect(screen.queryByRole('status')).toBeNull();
+  rerender(<LogoLoader size='compact' decorativeState='idle' />);
+  expect(mark).toHaveAttribute('data-jo-state', 'idle');
+});

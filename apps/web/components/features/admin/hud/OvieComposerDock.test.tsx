@@ -88,6 +88,35 @@ describe('OvieComposerDock', () => {
     );
   });
 
+  it('shows the answers a Linear ask lists, and only the Inbox when it lists none', async () => {
+    const ask = (id: string, answers?: string[]): OvieInboxCase => ({
+      ...makeCase(id),
+      source: { system: 'linear', id, revision: null },
+      decisionTarget: { kind: 'linear', id },
+      ...(answers ? { answers } : {}),
+    });
+    mount([ask('one', ['Blue cover', 'Red cover']), ask('two')], () =>
+      json({ ok: true })
+    );
+    expect(
+      (await screen.findAllByTestId('ovie-composer-dock-answer')).map(
+        button => button.textContent
+      )
+    ).toEqual(['Blue cover', 'Red cover']);
+    expect(
+      screen.getByRole('link', { name: 'Review in Inbox' })
+    ).toBeInTheDocument();
+    await expectNoA11yViolations(screen.getByTestId('ovie-composer-dock'));
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Next Inbox Case' })
+    );
+    expect(screen.queryByTestId('ovie-composer-dock-answer')).toBeNull();
+    expect(
+      screen.getByRole('link', { name: 'Review in Inbox' })
+    ).toBeInTheDocument();
+  });
+
   it('shows the top ask with Approve and Reject and a count', async () => {
     mount([makeCase('one'), makeCase('two')], () => json({ ok: true }));
     expect(await screen.findByText('Decision one')).toBeInTheDocument();

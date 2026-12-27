@@ -929,7 +929,8 @@ test.describe('Production Auth Smoke @production-smoke', () => {
     await certStep(
       'checkout',
       'checkout-entry-renders',
-      () => assertProdCertCheckoutEntry(page, expectedOrigin),
+      () =>
+        assertProdCertCheckoutEntry(page, expectedOrigin, credentials.email),
       () =>
         'onboarding/checkout entry rendered the upgrade CTA; stopped before payment'
     );
@@ -1499,7 +1500,7 @@ test.describe('Production Auth Smoke @production-smoke', () => {
     await certStep(
       'checkout',
       'fresh-user-checkout-entry',
-      () => assertProdCertCheckoutEntry(page, expectedOrigin),
+      () => assertProdCertCheckoutEntry(page, expectedOrigin, email),
       () =>
         'fresh synthetic user reached onboarding/checkout upgrade CTA; stopped before payment'
     );
