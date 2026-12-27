@@ -17,6 +17,11 @@ import { accountFor, pending, stuckCandidates } from './data';
 import { push, text } from './delivery';
 
 const ttl = 3650 * 86400;
+/**
+ * Long enough for the artist to be saved, short enough that the wait plus one
+ * 10 second text ends before vercel.json stops the auth route.
+ */
+export const SIGNUP_WAIT_MS = 12000;
 const key = (id: string) => 'founder-alert:' + id;
 const production = () => process.env.VERCEL_ENV === 'production';
 type Input = {
@@ -159,7 +164,7 @@ async function enqueue(entry: Entry) {
   if (!(await store.setIfAbsent(key(entry.id), entry, ttl)) || entry.night)
     return;
   if (entry.kind === 'signup')
-    await new Promise(resolve => setTimeout(resolve, 55000));
+    await new Promise(resolve => setTimeout(resolve, SIGNUP_WAIT_MS));
   await deliver(entry);
 }
 export function raiseFounderAlert(input: Input) {

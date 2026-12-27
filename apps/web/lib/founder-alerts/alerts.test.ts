@@ -1,9 +1,15 @@
 import { createHash, createHmac } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { customerVoiceSignatureHeaders } from '../customer-voice/signature';
 import { memoryRecordBackend } from '../ovie/mcp/store';
 import { quiet, schema } from './contract';
-import { checkoutAlert, founderAlertsJob, raiseFounderAlert } from './server';
+import {
+  checkoutAlert,
+  founderAlertsJob,
+  raiseFounderAlert,
+  SIGNUP_WAIT_MS,
+} from './server';
 import { billingAlert, subscriptionAlert } from './stripe';
 
 const h = vi.hoisted(() => ({
@@ -262,10 +268,10 @@ it('rechecks completion and dedupes stuck steps', async () => {
 it('refreshes classification after signup without delaying the caller', async () => {
   raiseFounderAlert({ ...input, kind: 'signup', eventKey: '1' });
   const work = flush();
-  await vi.advanceTimersByTimeAsync(50000);
+  await vi.advanceTimersByTimeAsync(SIGNUP_WAIT_MS - 1000);
   expect(h.lookup).not.toHaveBeenCalled();
   h.lookup.mockResolvedValue({ email: null, accountClass: 'canary' });
-  await vi.advanceTimersByTimeAsync(5000);
+  await vi.advanceTimersByTimeAsync(1000);
   await work;
   expect(h.fetch).not.toHaveBeenCalled();
 });
@@ -288,7 +294,7 @@ it('only tracks checkout for new production signups', async () => {
   expect(h.fetch).not.toHaveBeenCalled();
   raiseFounderAlert({ ...input, kind: 'signup', eventKey: '1' });
   const work = flush();
-  await vi.advanceTimersByTimeAsync(55000);
+  await vi.advanceTimersByTimeAsync(SIGNUP_WAIT_MS);
   await work;
   checkoutAlert('1', true);
   checkoutAlert('1', false);
@@ -328,4 +334,13 @@ it('delivers urgent billing events at night and distinguishes refund failures', 
   vi.setSystemTime(new Date('2026-06-02T15:00Z'));
   await founderAlertsJob();
   expect(bodies()[2].lines.join(' ')).toContain('Refund failed');
+});
+
+it('texts a signup before the auth route is stopped', () => {
+  const { functions } = JSON.parse(
+    readFileSync(new URL('../../../../vercel.json', import.meta.url), 'utf8')
+  );
+  const limit = functions['app/api/**/*'].maxDuration * 1000;
+  // One text may take 10 seconds; leave 5 for sign-up itself.
+  expect(SIGNUP_WAIT_MS + 10000 + 5000).toBeLessThanOrEqual(limit);
 });
