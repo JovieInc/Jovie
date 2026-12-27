@@ -3,9 +3,7 @@
 import { Button, IconButton } from '@jovie/ui';
 import { X } from 'lucide-react';
 import Image from 'next/image';
-import Link from 'next/link';
 import { type ReactNode, useId, useState } from 'react';
-import { APP_ROUTES } from '@/constants/routes';
 import { CHANGELOG_FALLBACK } from '@/lib/customer-changelog-hero';
 
 /**
@@ -41,6 +39,7 @@ export function DockUpdateCard({ children, onDismiss }: DockUpdateCardProps) {
 
 export interface DockWhatsNewCardProps {
   readonly title: string;
+  readonly url: string;
   readonly deck?: string;
   readonly picture?: string;
   readonly onOpen: () => void;
@@ -49,6 +48,7 @@ export interface DockWhatsNewCardProps {
 
 export function DockWhatsNewCard({
   title,
+  url,
   deck,
   picture,
   onOpen,
@@ -64,8 +64,8 @@ export function DockWhatsNewCard({
       className='relative isolate flex min-h-40 min-w-0 flex-col items-start justify-between gap-1 overflow-hidden rounded-xl bg-ink-on-media p-3 text-xs text-on-media'
     >
       <Image
-        unoptimized
         fill
+        sizes='320px'
         alt=''
         src={src}
         className={
@@ -86,6 +86,7 @@ export function DockWhatsNewCard({
           size='sm'
           ariaLabel="Dismiss what's new"
           onClick={onDismiss}
+          className='relative z-10'
           variant='frosted'
         >
           <X aria-hidden='true' className='size-3' />
@@ -103,15 +104,22 @@ export function DockWhatsNewCard({
           {deck || 'Latest product update'}
         </p>
       </div>
-      <Button asChild size='sm' variant='secondary' static>
-        <Link
-          href={APP_ROUTES.CHANGELOG}
-          prefetch={false}
+      <Button
+        asChild
+        size='sm'
+        variant='secondary'
+        static
+        className='static before:hidden after:absolute after:inset-0'
+      >
+        <a
+          href={url}
+          target='_blank'
+          rel='noopener noreferrer'
           onClick={onOpen}
           aria-label={`Read update: ${title}`}
         >
           Read update
-        </Link>
+        </a>
       </Button>
     </section>
   );

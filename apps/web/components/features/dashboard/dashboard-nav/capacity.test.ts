@@ -27,9 +27,9 @@ function experimentalItem(id: string, name: string): NavItem {
 describe('CUSTOMER_NAV_CAPACITY', () => {
   it('documents desktop and mobile caps that preserve the approved core rail', () => {
     expect(CUSTOMER_NAV_CAPACITY.desktopPrimaryVisible).toBe(4);
-    expect(CUSTOMER_NAV_CAPACITY.mobilePrimaryVisible).toBe(3);
+    expect(CUSTOMER_NAV_CAPACITY.mobilePrimaryVisible).toBe(4);
     expect(customerNavVisibleCap('desktopPrimaryVisible')).toBe(4);
-    expect(customerNavVisibleCap('mobilePrimaryVisible')).toBe(3);
+    expect(customerNavVisibleCap('mobilePrimaryVisible')).toBe(4);
   });
 
   it('requires every approved core destination to fit the desktop rail', () => {
@@ -44,7 +44,7 @@ describe('CUSTOMER_NAV_CAPACITY', () => {
 });
 
 describe('partitionCustomerNavigation', () => {
-  it('keeps the default mobile primary + More split in source order', () => {
+  it('keeps all four phone destinations in source order', () => {
     const partition = partitionCustomerNavigation(primaryNavigation, {
       visibleCap: CUSTOMER_NAV_CAPACITY.mobilePrimaryVisible,
     });
@@ -53,8 +53,9 @@ describe('partitionCustomerNavigation', () => {
       'home',
       'presence',
       'library',
+      'audience',
     ]);
-    expect(partition.more.map(item => item.id)).toEqual(['audience']);
+    expect(partition.more).toEqual([]);
     expect(partition.visible).toEqual(mobilePrimaryNavigation);
     expect(mobileExpandedNavigation).toEqual([
       ...partition.more,
@@ -114,7 +115,7 @@ describe('partitionCustomerNavigation', () => {
     expect(partition.more).toEqual([]);
   });
 
-  it('keeps the stable three-item mobile strip when no route is active', () => {
+  it('keeps the stable four-item mobile strip when no route is active', () => {
     const partition = partitionCustomerNavigation(primaryNavigation, {
       visibleCap: CUSTOMER_NAV_CAPACITY.mobilePrimaryVisible,
       activeItemId: null,
@@ -127,6 +128,7 @@ describe('partitionCustomerNavigation', () => {
       'home',
       'presence',
       'library',
+      'audience',
     ]);
   });
 

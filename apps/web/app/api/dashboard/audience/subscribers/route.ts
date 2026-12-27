@@ -1,17 +1,10 @@
-import { and, eq, gt, inArray, isNull, or } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getExactProfileAccess } from '@/lib/auth/profile-access';
 import { withDbSessionTx } from '@/lib/auth/session';
-import { listEmailSubscriberExportCandidates } from '@/lib/db/queries/analytics';
-import {
-  categorySubscriptions,
-  emailSuppressions,
-} from '@/lib/db/schema/suppression';
 import { getCurrentUserEntitlements } from '@/lib/entitlements/server';
 import { captureError } from '@/lib/error-tracking';
-import { buildSubscriberExportRows } from '@/lib/notifications/subscriber-export';
-import { hashEmail } from '@/lib/notifications/suppression';
+import { readSubscriberExportRows } from '@/lib/notifications/subscriber-export.server';
 import { logger } from '@/lib/utils/logger';
 
 export const runtime = 'nodejs';
@@ -33,7 +26,11 @@ const exportRequestSchema = z
   })
   .strict();
 
-/** Revalidate owner, paid capability and consent when preparing an email export. */
+/**
+ * Revalidate owner and consent when preparing an email export. Every
+ * plan includes it, because artists own their list, so an unread bill never
+ * stands in the way.
+ */
 export async function POST(request: Request) {
   try {
     const entitlements = await getCurrentUserEntitlements({ session: 'fresh' });
@@ -43,15 +40,9 @@ export async function POST(request: Request) {
         { status: 401, headers: NO_STORE_HEADERS }
       );
     }
-    if (entitlements.billingVerification !== 'verified') {
-      return NextResponse.json(
-        { error: 'Billing could not be verified. Please try again.' },
-        { status: 503, headers: NO_STORE_HEADERS }
-      );
-    }
     if (!entitlements.canExportContacts) {
       return NextResponse.json(
-        { error: 'Export requires a paid entitlement.' },
+        { error: 'Export is not included in this plan.' },
         { status: 403, headers: NO_STORE_HEADERS }
       );
     }
@@ -81,70 +72,19 @@ export async function POST(request: Request) {
             { status: 403, headers: NO_STORE_HEADERS }
           );
         }
-        const rows = await listEmailSubscriberExportCandidates(
+        const rows = await readSubscriberExportRows(
           tx,
           profileId,
+          now,
           selectedIds
         );
-        if (rows.length > 10000) {
+        if (!rows) {
           return NextResponse.json(
             { error: 'Select fewer subscribers to export.' },
             { status: 413, headers: NO_STORE_HEADERS }
           );
         }
-        const emailByHash = new Map(
-          rows.flatMap(row =>
-            row.email
-              ? [
-                  [
-                    hashEmail(row.email),
-                    row.email.trim().toLowerCase(),
-                  ] as const,
-                ]
-              : []
-          )
-        );
-        const hashes = [...emailByHash.keys()];
-        const blockedEmails = new Set<string>();
-        if (hashes.length) {
-          const suppressions = await tx
-            .select({ emailHash: emailSuppressions.emailHash })
-            .from(emailSuppressions)
-            .where(
-              and(
-                inArray(emailSuppressions.emailHash, hashes),
-                or(
-                  isNull(emailSuppressions.expiresAt),
-                  gt(emailSuppressions.expiresAt, now)
-                )
-              )
-            );
-          const optOuts = await tx
-            .select({ emailHash: categorySubscriptions.emailHash })
-            .from(categorySubscriptions)
-            .where(
-              and(
-                inArray(categorySubscriptions.emailHash, hashes),
-                eq(categorySubscriptions.categoryKey, 'all_artists'),
-                eq(categorySubscriptions.subscribed, false)
-              )
-            );
-          for (const row of [...suppressions, ...optOuts]) {
-            const email = emailByHash.get(row.emailHash);
-            if (email) blockedEmails.add(email);
-          }
-        }
-        return NextResponse.json(
-          {
-            rows: buildSubscriberExportRows(
-              rows,
-              blockedEmails,
-              now,
-              selectedIds ? new Set(selectedIds) : undefined
-            ),
-          },
-          { headers: NO_STORE_HEADERS }
-        );
+        return NextResponse.json({ rows }, { headers: NO_STORE_HEADERS });
       },
       { clerkUserId: entitlements.userId }
     );

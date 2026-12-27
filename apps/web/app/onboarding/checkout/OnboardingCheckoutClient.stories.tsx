@@ -1,3 +1,4 @@
+import '../../../styles/system-b-app.css';
 import type { Decorator, Meta, StoryObj } from '@storybook/nextjs-vite';
 import { type ReactNode, useEffect } from 'react';
 import { expect, userEvent, within } from 'storybook/test';
@@ -6,7 +7,7 @@ import {
   STORY_PREVIEW_LONG_NAME,
   STORY_PREVIEW_NO_PHOTO,
 } from '@/components/organisms/billing/upgrade-story-fixtures';
-import { PROOF_PENDING_TERMS } from '@/lib/claim/proof-terms';
+import { CHECKOUT_PROOF_TERMS, paywall } from '@/lib/billing/offer/paywall';
 import { PLAN_PRICES, toCents } from '@/lib/config/plan-prices';
 import { OnboardingCheckoutClient } from './OnboardingCheckoutClient';
 
@@ -61,7 +62,16 @@ const withDeclinedCard: Decorator = Story => (
 );
 type Story = StoryObj<typeof meta>;
 
-export const Offer: Story = {};
+export const Offer: Story = {
+  args: { canRequestBadge: true, trialDaysRemaining: 9 },
+};
+export const TrialOver: Story = {
+  args: { canRequestBadge: true, trialDaysRemaining: null },
+};
+export const Badge: Story = {
+  args: { canRequestBadge: true, preview: { ...STORY_PREVIEW, releases: [] } },
+};
+export const AlreadyVerified: Story = { args: { canRequestBadge: false } };
 
 export const YearlyPriceOn: Story = {
   args: { annualPriceId: 'price_story_year', annualAmount: 9600 },
@@ -74,7 +84,7 @@ export const ProofPending: Story = {
     const canvas = within(canvasElement);
     await expect(
       canvas.getByTestId('checkout-go-live-terms')
-    ).toHaveTextContent(PROOF_PENDING_TERMS);
+    ).toHaveTextContent(CHECKOUT_PROOF_TERMS);
   },
 };
 
@@ -102,7 +112,16 @@ export const AlreadyOnPlan: Story = { args: { alreadyOnPlan: true } };
 export const NoPhoto: Story = { args: { preview: STORY_PREVIEW_NO_PHOTO } };
 
 export const LongArtistName: Story = {
-  args: { preview: STORY_PREVIEW_LONG_NAME },
+  args: {
+    preview: {
+      ...STORY_PREVIEW_LONG_NAME,
+      artist: {
+        ...STORY_PREVIEW_LONG_NAME.artist,
+        displayName:
+          STORY_PREVIEW_LONG_NAME.artist.displayName?.slice(0, 40) ?? null,
+      },
+    },
+  },
 };
 
 export const PaymentDeclined: Story = {
@@ -111,11 +130,36 @@ export const PaymentDeclined: Story = {
     const canvas = within(canvasElement);
     await userEvent.click(
       canvas.getByRole('button', {
-        name: `Start for $${PLAN_PRICES.pro.monthly}`,
+        name: paywall.button,
       })
     );
     await expect(await canvas.findByRole('alert')).toHaveTextContent(
       'Your card was declined.'
     );
+  },
+};
+
+export const NextRelease: Story = {
+  args: {
+    preview: {
+      ...STORY_PREVIEW,
+      releases: [
+        {
+          ...STORY_PREVIEW.releases[0],
+          releaseDate: new Date(Date.now() + 17 * 86400000).toISOString(),
+        },
+      ],
+    },
+  },
+};
+export const NoPage: Story = { args: { preview: null } };
+export const UnavailablePrice: Story = {
+  args: { monthlyPriceId: '', monthlyAmount: 0 },
+};
+export const EarlierPrice: Story = {
+  args: {
+    monthlyPriceId: 'price_earlier',
+    monthlyAmount: 1250,
+    isDefaultUpsell: false,
   },
 };

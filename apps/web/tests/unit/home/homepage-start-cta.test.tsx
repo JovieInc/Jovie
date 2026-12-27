@@ -79,7 +79,7 @@ describe('homepage claim actions', { timeout: 60_000 }, () => {
     expect(claim.href).toBe(
       '/start?starter_prompt=I+want+to+claim+my+profile.'
     );
-    expect(primary).toHaveAttribute('href', claim.href);
+    expect(primary).toHaveAttribute('href', '/start');
     expect(primary).toHaveTextContent(claim.label);
     expect(HOME_MARKETING_HEADER_CTA).toEqual({
       label: claim.label,
@@ -89,7 +89,7 @@ describe('homepage claim actions', { timeout: 60_000 }, () => {
       container.querySelectorAll('[data-primary-action="true"]')
     ).toHaveLength(1);
     // What the stranger certification check reads from the homepage HTML.
-    expect(signupEntries(container.innerHTML)).toEqual([claim.href]);
+    expect(signupEntries(container.innerHTML)).toEqual(['/start']);
 
     // The note under the actions describes the invitation form, so it goes.
     expect(screen.queryByText(copy.hero.note)).not.toBeInTheDocument();
@@ -110,7 +110,7 @@ describe('homepage claim actions', { timeout: 60_000 }, () => {
     expect(close).toHaveTextContent(copy.claim.headline.replace('.', ''));
     expect(
       close?.querySelector('[data-testid="homepage-claim-entry"]')
-    ).toHaveAttribute('action', claim.href);
+    ).toHaveAttribute('action', '/start');
     expect(container.innerHTML).not.toContain(copy.invite.headline);
   });
 

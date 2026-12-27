@@ -2,6 +2,7 @@
 
 // @coverage-via apps/web/tests/unit/components/organisms/AuthShell.flag.test.tsx
 
+import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import type { ReactNode, TouchEvent } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -9,13 +10,16 @@ import { usePreviewPanelState } from '@/app/app/(shell)/dashboard/PreviewPanelCo
 import { useComposerFocus } from '@/components/features/chat/Composer';
 import { EntitySidebarShell } from '@/components/molecules/drawer/EntitySidebarShell';
 import { SidebarCollapseButton } from '@/components/molecules/sidebar-collapse-button/SidebarCollapseButton';
-import { OPresenceProvider } from '@/components/organisms/o-presence/OPresenceProvider';
 import { SidebarProvider, useSidebar } from '@/components/organisms/sidebar';
 import { UnifiedSidebar } from '@/components/organisms/UnifiedSidebar';
 import { RuntimeUpdateProvider } from '@/components/shell/RuntimeUpdateProvider';
+import { APP_ROUTES } from '@/constants/routes';
 import { useRightPanel } from '@/contexts/RightPanelContext';
+import {
+  DashboardMobileTabs,
+  MobileProfileLinks,
+} from '@/features/dashboard/dashboard-nav/DashboardMobileTabs';
 import { DashboardHeader } from '@/features/dashboard/organisms/DashboardHeader';
-import { DashboardMobileTabs } from '@/features/dashboard/organisms/DashboardMobileTabs';
 import { MobileProfileDrawer } from '@/features/dashboard/organisms/MobileProfileDrawer';
 import { HeaderSearchFieldLazy } from '@/lib/app-shell/HeaderSearchFieldLazy';
 import { allowsMobileShellSwipe } from '@/lib/app-shell/mobile-swipe-target';
@@ -24,7 +28,15 @@ import { useIsElectronRuntime } from '@/lib/desktop/electron-runtime';
 import type { AppShellSection } from '@/types/app-shell';
 import type { DashboardBreadcrumbItem } from '@/types/dashboard';
 import { AppShellFrame } from './AppShellFrame';
-import { OperatorMobileNavigation } from './OperatorMobileNavigation';
+import { CardFailureDock, CardFailureProvider } from './CardFailureProvider';
+
+// Keep the operator registry and its overflow menu out of customer routes.
+// Retain server rendering so the operator bar is present on first paint.
+const OperatorMobileNavigation = dynamic(() =>
+  import('./OperatorMobileNavigation').then(
+    module => module.OperatorMobileNavigation
+  )
+);
 
 export interface AuthShellProps {
   readonly section: AppShellSection;
@@ -217,6 +229,12 @@ function AuthShellInner({
   const hideTopHeader = isInSettings || isLyricsRoute;
   const showCustomerMobileTabs =
     showMobileTabs && section !== 'ov' && section !== 'admin';
+  const showProfileLinks =
+    showCustomerMobileTabs && isMobile && pathname === APP_ROUTES.PRESENCE;
+  // Account supplies its own back link. Other Settings routes still need tabs.
+  const showBottomTabs =
+    showCustomerMobileTabs &&
+    !(isInSettings && pathname === APP_ROUTES.SETTINGS_ACCOUNT);
   const hasMobileBottomNav = section === 'ov' || showCustomerMobileTabs;
 
   // Memoize the sidebar so it doesn't re-render on breadcrumb/header changes.
@@ -238,10 +256,10 @@ function AuthShellInner({
     () =>
       section === 'ov' ? (
         <OperatorMobileNavigation />
-      ) : showCustomerMobileTabs ? (
+      ) : showBottomTabs ? (
         <DashboardMobileTabs />
       ) : null,
-    [section, showCustomerMobileTabs]
+    [section, showBottomTabs]
   );
   const audioPlayer = useMemo(() => <PersistentAudioBarLazy />, []);
 
@@ -267,7 +285,16 @@ function AuthShellInner({
           }
           railToggle={railToggle}
           breadcrumbSuffix={headerBadge}
-          action={headerAction}
+          action={
+            showProfileLinks ? (
+              <>
+                {headerAction}
+                <MobileProfileLinks />
+              </>
+            ) : (
+              headerAction
+            )
+          }
           commandPaletteHeader={commandPaletteHeader}
           searchSurface={section === 'admin' ? null : <HeaderSearchFieldLazy />}
           mobileProfileSlot={
@@ -288,6 +315,7 @@ function AuthShellInner({
       breadcrumbs,
       commandPaletteHeader,
       headerAction,
+      showProfileLinks,
       headerBadge,
       hideTopHeader,
       isChatRoute,
@@ -302,7 +330,13 @@ function AuthShellInner({
 
   return (
     <RuntimeUpdateProvider>
-      <OPresenceProvider>
+      <CardFailureProvider
+        enabled={
+          section !== 'ov' &&
+          (pathname === '/app' || pathname.startsWith('/app/')) &&
+          pathname !== APP_ROUTES.SETTINGS_BILLING
+        }
+      >
         <div
           className='contents'
           onTouchStart={handleShellSwipeStart}
@@ -314,12 +348,16 @@ function AuthShellInner({
         >
           <AppShellFrame
             brandVariant={section === 'ov' ? 'ov' : 'jovie'}
+            containerClassName={
+              showCustomerMobileTabs ? 'customer-phone-shell' : undefined
+            }
             placeholder={framePlaceholder}
             sidebar={sidebar}
             header={header}
             // Ovie Home and dashboards share one flat shell canvas.
             chatAmbientGradient={isChatRoute && section !== 'ov'}
             main={children}
+            mainDock={<CardFailureDock />}
             rightPanel={
               usesMobileContextRail ? (
                 <>
@@ -349,7 +387,7 @@ function AuthShellInner({
             composerFocusActive={isComposerFocused && !isMobile}
           />
         </div>
-      </OPresenceProvider>
+      </CardFailureProvider>
     </RuntimeUpdateProvider>
   );
 }

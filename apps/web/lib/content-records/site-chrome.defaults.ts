@@ -20,7 +20,6 @@ export const DEFAULT_SITE_CHROME: SiteChrome = {
         title: 'Product',
         links: [
           { id: 'smart-links', label: 'Smart links', href: '/smart-links' },
-          { id: 'pre-save', label: 'Pre-save', href: '/product/pre-save' },
           {
             id: 'link-analytics',
             label: 'Link analytics',

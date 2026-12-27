@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { getProfileUrl } from '@/constants/domains';
 import { recordArtistOfferStage } from '@/lib/acquisition/artist-offer-funnel.server';
 import { getCachedAuth } from '@/lib/auth/cached';
-import { checkoutChatThreadHref } from '@/lib/billing/artist-presence-upgrade';
+import { checkoutChatThreadHref } from '@/lib/billing/upgrade-return';
 import { ownedConversationCondition } from '@/lib/chat/conversation-access';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
@@ -370,6 +370,18 @@ export async function GET(request: NextRequest) {
         status: 'confirmed',
         ...(returnChatThreadId ? { returnChatThreadId } : {}),
         paymentStatus: session.payment_status,
+        ...(session.payment_status === 'paid' &&
+        session.amount_total != null &&
+        session.currency &&
+        !subscription.cancel_at_period_end &&
+        !subscription.cancel_at &&
+        subscription.items.data[0]?.current_period_end
+          ? {
+              total: session.amount_total,
+              currency: session.currency,
+              renewsAt: subscription.items.data[0].current_period_end,
+            }
+          : {}),
         plan: confirmedPlan,
         priceId: lineItemPriceId,
         needsProfile,

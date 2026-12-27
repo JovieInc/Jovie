@@ -267,7 +267,7 @@ jobs:
           E2E_TEST_AUTH_PERSONA: creator-ready
           E2E_CLERK_USER_ID: user_test
       - name: Fetch main to compare with
-        uses: JovieInc/ci/actions/git-retry@90c592cbc19d0d9799574afbbb4151959dabd602
+        uses: JovieInc/ci/actions/git-retry@b129d651068aae6289c539b261dcf1d034067b7f
         with:
           stage: fetch-picture-base
           budget-seconds: '120'
@@ -307,7 +307,7 @@ jobs:
           test -f .next/standalone/apps/web/server.js
           HOSTNAME=localhost PORT=3230 node .next/standalone/apps/web/server.js > "$RUNNER_TEMP/homepage-visual-server.log" 2>&1 &
           SERVER_PID=$!
-          HOSTNAME=localhost PORT=3232 node "$RUNNER_TEMP/picture-before/apps/web/server.js" > "$RUNNER_TEMP/picture-before-server.log" 2>&1 &
+          HOSTNAME=localhost PORT=3232 node .next/picture-before/apps/web/server.js > "$RUNNER_TEMP/picture-before-server.log" 2>&1 &
           BEFORE_PID=$!
           for port in 3230 3232; do
             for _ in $(seq 1 30); do curl -sf "http://localhost:$port" > /dev/null 2>&1 && break; sleep 1; done

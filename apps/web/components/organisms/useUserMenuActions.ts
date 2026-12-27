@@ -4,17 +4,11 @@ import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import type { JovieSignOutOptions } from '@/hooks/useJovieAuth';
 import { track } from '@/lib/analytics';
-import {
-  formatVerifiedUpgradeLabel,
-  getPreferredVerifiedPrice,
-} from '@/lib/billing/verified-upgrade';
+import { upgradeOfferHref } from '@/lib/billing/upgrade-offer-href';
+import { PRO_PLAN_DISPLAY_NAME } from '@/lib/config/plan-prices';
 import { env } from '@/lib/env-client';
 import { useNotifications } from '@/lib/hooks/useNotifications';
-import {
-  useCheckoutMutation,
-  usePortalMutation,
-  usePricingOptionsQuery,
-} from '@/lib/queries';
+import { usePortalMutation } from '@/lib/queries';
 import type { BillingStatus } from './user-button/useUserButton';
 
 const ANALYTICS_CONTEXT = {
@@ -50,37 +44,19 @@ export function useUserMenuActions({
   const [signOutLoading, setSignOutLoading] = useState(false);
   const isPassiveRuntime = env.IS_E2E;
 
-  // TanStack Query for pricing options (pre-fetched for faster checkout)
-  const { data: pricingData, refetch: fetchPricing } = usePricingOptionsQuery({
-    enabled: !isPassiveRuntime,
-  });
-
-  // TanStack Query mutations for Stripe operations
-  const checkoutMutation = useCheckoutMutation();
   const portalMutation = usePortalMutation();
 
   const derivedLoading = useMemo<UserMenuLoadingState>(
     () => ({
       signOut: signOutLoading,
       manageBilling: portalMutation.isPending,
-      upgrade: checkoutMutation.isPending,
-      any:
-        signOutLoading ||
-        portalMutation.isPending ||
-        checkoutMutation.isPending,
+      upgrade: false,
+      any: signOutLoading || portalMutation.isPending,
     }),
-    [signOutLoading, portalMutation.isPending, checkoutMutation.isPending]
+    [signOutLoading, portalMutation.isPending]
   );
 
-  const selectedPrice = useMemo(
-    () => getPreferredVerifiedPrice(pricingData?.options ?? []),
-    [pricingData?.options]
-  );
-
-  const upgradeLabel = useMemo(
-    () => formatVerifiedUpgradeLabel(selectedPrice),
-    [selectedPrice]
-  );
+  const upgradeLabel = `Upgrade to ${PRO_PLAN_DISPLAY_NAME}`;
 
   const navigateTo = (href?: string) => {
     if (!href) return;
@@ -103,64 +79,16 @@ export function useUserMenuActions({
     }
   };
 
-  const handleUpgrade = async () => {
-    if (derivedLoading.upgrade) return;
-
-    try {
-      if (isPassiveRuntime) {
-        return;
-      }
-
-      track('billing_upgrade_clicked', {
-        ...ANALYTICS_CONTEXT,
-        plan: billingStatus.plan ?? 'unknown',
-      });
-
-      // Use cached data or fetch pricing options
-      let pricing = pricingData;
-      if (!pricing?.options?.length) {
-        const result = await fetchPricing();
-        pricing = result.data;
-      }
-
-      const selectedPrice = getPreferredVerifiedPrice(pricing?.options ?? []);
-
-      if (!selectedPrice?.priceId) {
-        throw new TypeError('Pricing option missing');
-      }
-
-      // Use TanStack Query mutation for checkout
-      const checkout = await checkoutMutation.mutateAsync({
-        priceId: selectedPrice.priceId,
-      });
-
-      if (!checkout.url) {
-        throw new TypeError('Checkout URL missing from response');
-      }
-
-      track('billing_upgrade_checkout_redirected', {
-        ...ANALYTICS_CONTEXT,
-        interval: selectedPrice.interval,
-      });
-
-      redirectToUrl(checkout.url);
-    } catch (error) {
-      const message =
-        error instanceof Error ? error.message : 'Unable to start upgrade';
-
-      track('billing_upgrade_failed', {
-        ...ANALYTICS_CONTEXT,
-        plan: billingStatus.plan ?? 'unknown',
-        reason: message,
-      });
-
-      // Only show notification if mutation didn't already show one
-      if (!checkoutMutation.isError) {
-        notifications.error("Couldn't start your upgrade. Please try again.", {
-          duration: 6000,
-        });
-      }
-    }
+  const handleUpgrade = () => {
+    track('billing_upgrade_clicked', {
+      ...ANALYTICS_CONTEXT,
+      plan: billingStatus.plan ?? 'unknown',
+    });
+    navigateTo(
+      upgradeOfferHref(
+        globalThis.location.pathname + globalThis.location.search
+      )
+    );
   };
 
   const handleManageBilling = async () => {

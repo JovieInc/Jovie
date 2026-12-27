@@ -8,6 +8,7 @@ import {
   CompactArtistIdentity,
   ProfileIdentityHeader,
 } from './ProfileIdentityHeader';
+import { ProfileIllustration } from './ProfileIllustration';
 
 function social(platform: string, url: string): LegacySocialLink {
   return {
@@ -37,11 +38,25 @@ function renderHeader(
 }
 
 describe('ProfileIdentityHeader', () => {
-  it('keeps the compact artist decorative so the large name is announced once', () => {
+  it('shows an illustrated artist name without a profile link', () => {
+    render(
+      <ProfileIllustration value>
+        <ProfileIdentityHeader
+          name='Example'
+          handle='artist'
+          imageUrl={null}
+          profileHref='/artist'
+          listenHref='/artist/listen'
+        />
+      </ProfileIllustration>
+    );
+    expect(screen.getByText('Example').closest('a')).toBeNull();
+  });
+  it('names the return to top control even when the compact name is hidden', () => {
     render(<CompactArtistIdentity name='Ivo Lindqvist' imageUrl={null} />);
     const compact = screen.getByTestId('profile-compact-artist');
     expect(compact).toHaveTextContent('Ivo Lindqvist');
-    expect(compact).toHaveAttribute('aria-hidden', 'true');
+    expect(compact).toHaveAccessibleName('Back to top, Ivo Lindqvist');
     expect(compact.querySelector('a,button')).toBeNull();
   });
 
@@ -78,7 +93,7 @@ describe('ProfileIdentityHeader', () => {
       height: '96px',
     });
     expect(backdrop).toHaveAttribute('aria-hidden', 'true');
-    expect(backdrop).not.toHaveClass('mask-b-from-40%');
+    expect(backdrop).toHaveClass('profile-head-shade');
     expect(backdrop?.querySelector('img')).toHaveAttribute('alt', '');
     unmount();
     renderHeader({ publicPhone: true, imageUrl: null });

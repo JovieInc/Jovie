@@ -15,7 +15,6 @@ const hoisted = vi.hoisted(() => ({
   mockLogFallback: vi.fn(),
   mockAttributeLeadPaidConversionByAppUserId: vi.fn(),
   mockExpireReferralOnChurn: vi.fn(),
-  mockEnqueuePaidWelcomeAfterEntitlement: vi.fn(),
   mockNotifySlackUpgrade: vi.fn(),
   mockNotifySlackCancellation: vi.fn(),
   mockAdmitPaidUser: vi.fn(),
@@ -31,8 +30,6 @@ export const mockLogFallback = hoisted.mockLogFallback;
 export const mockAttributeLeadPaidConversionByAppUserId =
   hoisted.mockAttributeLeadPaidConversionByAppUserId;
 export const mockExpireReferralOnChurn = hoisted.mockExpireReferralOnChurn;
-export const mockEnqueuePaidWelcomeAfterEntitlement =
-  hoisted.mockEnqueuePaidWelcomeAfterEntitlement;
 export const mockNotifySlackUpgrade = hoisted.mockNotifySlackUpgrade;
 export const mockNotifySlackCancellation = hoisted.mockNotifySlackCancellation;
 export const mockAdmitPaidUser = hoisted.mockAdmitPaidUser;
@@ -85,9 +82,8 @@ vi.mock('@/lib/waitlist/paid-admission', () => ({
   admitPaidUser: mockAdmitPaidUser,
 }));
 
-vi.mock('@/lib/email/paid-welcome', () => ({
-  enqueuePaidWelcomeAfterEntitlement: mockEnqueuePaidWelcomeAfterEntitlement,
-  maybeSendPaidWelcomeAfterEntitlement: vi.fn(),
+vi.mock('@/lib/email/subscription-receipt', () => ({
+  sendSubscriptionReceipt: vi.fn(),
 }));
 
 // Mock heavy dependencies to prevent slow module resolution timeouts

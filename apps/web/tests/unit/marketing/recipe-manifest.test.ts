@@ -1462,7 +1462,10 @@ describe('current acquisition source inventory (JOV-4065)', () => {
       MARKETING_RECIPES.find(recipe => recipe.id === 'homepage')?.sectionOrder
     );
     expect(new Set(bindings.map(binding => binding.componentPath))).toEqual(
-      new Set(['apps/web/components/homepage/HomepageEditorial.tsx'])
+      new Set([
+        'apps/web/components/homepage/HomepageSpecSections.tsx',
+        'apps/web/components/marketing/MarketingFeatureLayouts.tsx',
+      ])
     );
     // Source inventory is separate from deployed mounted and visual certification.
     expect(entry.bindingEvidence.status).toBe('verified');
@@ -1470,6 +1473,8 @@ describe('current acquisition source inventory (JOV-4065)', () => {
       'left-none',
       'phone-right',
       'release-rail',
+      'product-demo',
+      'tier-cards-recommended',
       'final-single-claim',
     ]);
   });

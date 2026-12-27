@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { MarketingDocHeading } from './MarketingDocHeading';
+import { MarketingDocColumn, MarketingDocHeading } from './MarketingDocHeading';
 
 describe('MarketingDocHeading', () => {
   it('labels its enclosing section', () => {
@@ -21,3 +21,19 @@ describe('MarketingDocHeading', () => {
     ).toHaveTextContent('Fetch one public profile.');
   });
 });
+
+it.each(['page', 'prose'] as const)(
+  'keeps the %s column on the page gutter',
+  width => {
+    render(
+      <MarketingDocColumn width={width}>
+        <p>Quickstart</p>
+      </MarketingDocColumn>
+    );
+    const text = screen.getByText('Quickstart');
+    expect(text.closest('.public-container')).toBeTruthy();
+    expect(text.closest('.max-w-prose-canonical') !== null).toBe(
+      width === 'prose'
+    );
+  }
+);

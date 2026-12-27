@@ -12,7 +12,7 @@ import {
 } from './baseline';
 import { isCoreDoor } from './core-doors';
 import { type DoorKey, parseDoorKey } from './doors';
-import { type CertificationLedger, UNCERTIFIED_LEDGER } from './ledger';
+import { type CertificationLedger, RELEASE_LEDGER } from './ledger';
 
 /**
  * Availability resolver (JOV-17788): the one function that decides whether a
@@ -100,7 +100,7 @@ export async function resolveAvailability(
   } else if (isGrandfathered(door, ctx.baseline ?? AVAILABILITY_BASELINE)) {
     reason = 'grandfathered';
   } else {
-    const certified = await isCertified(ctx.ledger ?? UNCERTIFIED_LEDGER, door);
+    const certified = await isCertified(ctx.ledger ?? RELEASE_LEDGER, door);
     if (certified === null) {
       return { door, state: 'hidden', reason: 'ledger-unavailable' };
     }

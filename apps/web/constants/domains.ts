@@ -13,6 +13,9 @@ import { publicEnv } from '@/lib/env-public';
 // Domain Configuration
 // ============================================================================
 
+/** Public-facing examples always show the brand, even on preview deployments. */
+export const PUBLIC_DISPLAY_HOST = 'jov.ie';
+
 /** Main domain hostname (jov.ie) */
 export const HOSTNAME = publicEnv.NEXT_PUBLIC_PROFILE_HOSTNAME;
 export const STAGING_HOSTNAMES = new Set([
