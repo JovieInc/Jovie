@@ -42,7 +42,7 @@ for (const width of [1440, 390]) {
                 const node = column.querySelector(selector);
                 if (!node) throw new Error('Missing metric ' + selector);
                 const range = document.createRange();
-                range.selectNodeContents(node);
+                range.selectNodeContents(node.firstChild ?? node);
                 const text = range.getBoundingClientRect();
                 return {
                   offset: Math.abs(

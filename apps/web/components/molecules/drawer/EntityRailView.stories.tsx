@@ -101,6 +101,59 @@ const fan = registry.fan({
   ],
   sources: [{ kind: 'text', text: 'Newsletter' }],
 });
+const profile = registry['artist-profile']({
+  identity: {
+    title: 'Ivo Lindqvist',
+    who: '@ivo',
+    facts: 'Electronic',
+    picture: (
+      <EntityHeaderThumbnail variant='person' size={56} name='Ivo Lindqvist' />
+    ),
+  },
+  primary: {
+    kind: 'link',
+    url: 'https://jov.ie/ivo',
+    visibility: 'Public',
+    changeVisibility: fn(),
+  },
+  keyValues: [
+    { label: 'Visits', value: 0 },
+    { label: 'Link Clicks', value: 0 },
+  ],
+  tabs: [
+    {
+      id: 'links',
+      label: 'Links',
+      sections: [
+        {
+          kind: 'rows',
+          items: [
+            {
+              label: 'Spotify',
+              provider: 'spotify',
+              url: 'https://example.com/music',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'details',
+      label: 'Details',
+      sections: [
+        { kind: 'properties', items: [{ label: 'City', value: 'London' }] },
+      ],
+    },
+  ],
+});
+export const Profile: Story = {
+  args: {
+    entityType: 'artist-profile',
+    data: profile,
+    isOpen: true,
+    onClose: fn(),
+  },
+};
 function story(
   entityType: 'fan' | 'release',
   state?: EntityRailProps['state'],
@@ -183,7 +236,12 @@ function GeometryMatrix() {
       ].map(mode => ({ kind, mode }))
   );
   const { kind, mode } = cases[index];
-  const base = kind === 'fan' || kind === 'visitor' ? fan : release;
+  const base =
+    kind === 'artist-profile'
+      ? profile
+      : kind === 'fan' || kind === 'visitor'
+        ? fan
+        : release;
   const fixture: EntityRailEntityConfig = {
     ...base,
     identity: {
@@ -241,3 +299,28 @@ function GeometryMatrix() {
   );
 }
 export const Geometry: Story = { ...Release, render: () => <GeometryMatrix /> };
+export const Loading = story('release', 'loading');
+export const Empty = story('fan', undefined, null);
+export const Offline = story('release', { retry: fn() });
+export const PermissionDenied = story('fan', 'locked');
+export const Partial: Story = {
+  ...Release,
+  args: { ...Release.args, data: { identity: release.identity } },
+};
+export const LongContent: Story = {
+  ...Release,
+  args: {
+    ...Release.args,
+    data: { ...release, identity: { title: 'Night Ferry '.repeat(20) } },
+  },
+};
+export const Rtl: Story = {
+  ...LongContent,
+  decorators: [
+    Story => (
+      <div dir='rtl'>
+        <Story />
+      </div>
+    ),
+  ],
+};

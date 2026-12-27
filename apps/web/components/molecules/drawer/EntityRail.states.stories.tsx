@@ -1,6 +1,6 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/nextjs-vite';
 import { fn } from 'storybook/test';
-import { EntityRail } from './EntityRail';
+import { EntityRail } from './EntityRailView';
 
 const RtlFrame: Decorator = function RtlFrame(Story) {
   return (
@@ -19,72 +19,38 @@ const meta = {
   args: {
     entityType: 'release',
     isOpen: true,
-    eyebrow: 'Release',
-    title: 'Lost in the Light',
     onClose: fn(),
+    data: null,
   },
 } satisfies Meta<typeof EntityRail>;
-
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Empty: nothing is selected, so the rail shows its empty message. */
-export const EmptyNothingSelected: Story = {
-  args: {
-    isEmpty: true,
-  },
-};
-
-/** Partial: a header with no properties or activity, stats not measured yet. */
+export const EmptyNothingSelected: Story = {};
+export const ErrorLoading: Story = { args: { state: { retry: fn() } } };
 export const PartialHeaderOnly: Story = {
-  args: {
-    subtitle: undefined,
-  },
+  args: { data: { identity: { title: 'Night Ferry' } } },
 };
-
-/** Long content: long title, property values and activity in the rail. */
 export const LongContentRelease: Story = {
   args: {
-    title:
-      'Lost in the Light (Deluxe Edition with Bonus Remixes and Acoustic Versions)',
-    subtitle:
-      'Independent Artist Collective featuring the Extremely Long Named Orchestra',
-    overviewProperties: [
-      { label: 'Type', value: 'Album' },
-      {
-        label: 'Name',
-        value:
-          'Lost in the Light (Deluxe Edition with Bonus Remixes and Acoustic Versions)',
-        copyValue: 'Lost in the Light (Deluxe Edition)',
-      },
-      {
-        label: 'Rights holder',
-        value: 'Independent Artist Collective and Partners Publishing Group',
-      },
-    ],
-    activityItems: [
-      {
-        id: 'long-1',
-        actor: 'Alexandria Catalina Rivera-Montgomery',
-        verb: 'edited',
-        object:
-          'Lost in the Light (Deluxe Edition with Bonus Remixes and Acoustic Versions)',
-        at: '2026-01-15T10:00:00Z',
-      },
-    ],
+    data: {
+      identity: { title: 'Night Ferry '.repeat(20), who: 'Ivo Lindqvist' },
+      tabs: [
+        {
+          id: 'details',
+          label: 'Details',
+          sections: [
+            {
+              kind: 'properties',
+              items: [{ label: 'Credits', value: 'Ivo Lindqvist '.repeat(12) }],
+            },
+          ],
+        },
+      ],
+    },
   },
 };
-
-/** Right-to-left: Arabic copy inside an RTL document. */
 export const RtlArabicRelease: Story = {
-  args: {
-    eyebrow: 'إصدار',
-    title: 'ضائع في الضوء',
-    subtitle: 'ألبوم مستقل',
-    overviewProperties: [
-      { label: 'النوع', value: 'ألبوم' },
-      { label: 'الحالة', value: 'نشط' },
-    ],
-  },
+  args: { data: { identity: { title: 'رحلة ليلية', who: 'ألبوم مستقل' } } },
   decorators: [RtlFrame],
 };

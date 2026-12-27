@@ -5,6 +5,7 @@ import { Ellipsis, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { TableActionMenu } from '@/components/atoms/table-action-menu';
 import { useClipboard } from '@/hooks/useClipboard';
+import { getTimeRangeLabel } from '@/lib/analytics/time-range';
 import { DrawerTabs } from './DrawerTabs';
 import { EntityRailActivityFeed } from './EntityRailActivityFeed';
 import type {
@@ -13,24 +14,34 @@ import type {
   EntityRailTab,
   RailSection,
 } from './entityRailDefinition';
-import { RAIL_WIDTH } from './entityRailDefinition';
+import { findAction, RAIL_WIDTH } from './entityRailDefinition';
 import { commonDropdownItemsToTableActionMenuItems } from './menu-items';
-import { ListRow, Primary } from './RailLinks';
+import { ListRow, Primary, RailMedia } from './RailLinks';
 import { RailProperty } from './RailProperty';
 import { RightDrawer } from './RightDrawer';
+import { railSaveFeedback } from './railSaveFeedback';
 
 export interface EntityRailProps {
   readonly entityType: EntityRailEntityType;
   readonly isOpen: boolean;
   readonly onClose: () => void;
   readonly itemId?: string;
+  readonly id?: string;
+  readonly presentation?: 'push' | 'overlay';
   readonly requestedTab?: string;
   readonly data: EntityRailEntityConfig | null;
+  readonly onBack?: () => void;
+  readonly saveState?:
+    | 'saving'
+    | { status: 'failure' | 'conflict'; retry: () => void };
   readonly state?: 'loading' | 'locked' | 'unshared' | { retry: () => void };
   readonly 'data-testid'?: string;
 }
 
 function visible(section: RailSection) {
+  if ('audio' in section) return Boolean(section.audio);
+  if ('entries' in section) return section.entries.length > 0;
+  if ('counts' in section) return section.counts.length > 0;
   switch (section.kind) {
     case 'properties':
       return section.items.some(hasValue);
@@ -50,6 +61,8 @@ function hasValue({
 }
 function Section({ section }: { section: RailSection }) {
   const { copy } = useClipboard();
+  if ('audio' in section || 'entries' in section || 'counts' in section)
+    return <RailMedia section={section} />;
   switch (section.kind) {
     case 'properties':
       return section.items
@@ -124,7 +137,11 @@ function RailStatus({ state }: { state: EntityRailProps['state'] }) {
 }
 
 export function EntityRail({
+  saveState,
+  onBack,
   entityType,
+  id,
+  presentation,
   isOpen,
   onClose,
   data,
@@ -162,7 +179,7 @@ export function EntityRail({
   const model = state ? null : data;
   const identity = model?.identity;
   const actions = model?.actions;
-  const next = actions?.find(item => item.id === model?.nextStep);
+  const next = findAction(actions, model?.nextStep);
   const primary = model?.primary;
   const loading = state === 'loading';
   const keyValues = model?.keyValues?.filter(k =>
@@ -186,12 +203,13 @@ export function EntityRail({
                 ...section,
                 items: section.items.filter(
                   item =>
-                    !reserved.has(String(item.value)) &&
-                    !keyValues?.some(
-                      k =>
-                        k?.label === item.label &&
-                        String(k.value) === String(item.value)
-                    )
+                    Boolean(item.editor) ||
+                    (!reserved.has(String(item.value)) &&
+                      !keyValues?.some(
+                        k =>
+                          k?.label === item.label &&
+                          String(k.value) === String(item.value)
+                      ))
                 ),
               }
             : section
@@ -221,14 +239,21 @@ export function EntityRail({
         }
         return { ...t, sections };
       })
-      ?.filter((t): t is EntityRailTab => Boolean(t?.sections.some(visible))) ??
-    [];
+      ?.filter((t): t is EntityRailTab =>
+        Boolean(
+          t &&
+            (t.sections.some(visible) ||
+              (t.id === 'links' && next?.type === 'action'))
+        )
+      ) ?? [];
   const active = tabs.find(t => t.id === tab) ?? tabs[0];
 
   if (model?.opensAs === 'page') return null;
   return (
     <RightDrawer
       width={RAIL_WIDTH}
+      id={id}
+      presentation={presentation}
       isOpen={isOpen}
       ariaLabel={identity?.title ?? 'Details'}
       onKeyDown={event => {
@@ -252,7 +277,7 @@ export function EntityRail({
           )}
           {identity?.picture && (
             <div
-              className={`grid size-14 shrink-0 place-items-center overflow-hidden [&>*]:size-full ${entityType === 'fan' || entityType === 'visitor' || entityType === 'contact' ? 'rounded-full' : 'entity-rail-picture'}`}
+              className={`grid size-14 shrink-0 place-items-center overflow-hidden [&>*]:size-full ${entityType === 'fan' || entityType === 'visitor' || entityType === 'contact' || entityType === 'artist-profile' ? 'rounded-full' : 'entity-rail-picture'}`}
             >
               {identity.picture}
             </div>
@@ -269,6 +294,7 @@ export function EntityRail({
                 </h2>
                 {identity.who && (
                   <p
+                    title={identity.who}
                     data-testid='entity-header-details-row'
                     className='truncate entity-rail-caption text-secondary-token'
                   >
@@ -276,7 +302,10 @@ export function EntityRail({
                   </p>
                 )}
                 {identity.facts && (
-                  <p className='truncate entity-rail-caption text-tertiary-token'>
+                  <p
+                    title={identity.facts}
+                    className='truncate entity-rail-caption text-tertiary-token'
+                  >
                     {identity.facts}
                   </p>
                 )}
@@ -337,10 +366,22 @@ export function EntityRail({
                     >
                       <dt className='truncate entity-rail-label entity-rail-caption text-tertiary-token'>
                         {k.label}
+                        {entityType === 'artist-profile' && (
+                          <span className='sr-only'>
+                            {' '}
+                            · {getTimeRangeLabel('30d', 'description')}
+                          </span>
+                        )}
                       </dt>
                       <dd
                         data-testid='key-value'
-                        title={String(k.value)}
+                        title={
+                          entityType === 'artist-profile'
+                            ? k.label +
+                              ' · ' +
+                              getTimeRangeLabel('30d', 'description')
+                            : String(k.value)
+                        }
                         className='truncate entity-rail-number font-semibold  tabular-nums'
                       >
                         {typeof k.value === 'number'
@@ -384,6 +425,11 @@ export function EntityRail({
                       if ('loadMore' in section) section.loadMore?.();
                 }}
               >
+                {onBack && (
+                  <PlainButton type='button' className='h-8' onClick={onBack}>
+                    Back
+                  </PlainButton>
+                )}
                 {tabs.map(t => (
                   <div
                     role={tabs.length > 1 ? 'tabpanel' : undefined}
@@ -411,16 +457,27 @@ export function EntityRail({
                   </div>
                 ))}
               </div>
-              {next?.type === 'action' && (
-                <Button
-                  size='sm'
-                  className='self-end'
-                  disabled={next.disabled}
-                  onClick={next.onClick}
-                >
-                  {next.label}
-                </Button>
+              {saveState === 'saving' && <span role='status'>Saving…</span>}
+              {typeof saveState === 'object' && (
+                <div role='alert' className='flex justify-between gap-2'>
+                  <span>{railSaveFeedback[saveState.status].message}</span>
+                  <PlainButton type='button' onClick={saveState.retry}>
+                    {railSaveFeedback[saveState.status].retry}
+                  </PlainButton>
+                </div>
               )}
+              {!saveState &&
+                next?.type === 'action' &&
+                (next.id !== 'add-link' || active?.id === 'links') && (
+                  <Button
+                    size='sm'
+                    className='self-end'
+                    disabled={next.disabled || next.loading}
+                    onClick={next.onClick}
+                  >
+                    {next.label}
+                  </Button>
+                )}
             </>
           )}
         </div>
