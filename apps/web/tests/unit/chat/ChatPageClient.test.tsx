@@ -24,13 +24,11 @@ import {
 import { requestNewChat } from '@/lib/chat/new-chat-intent';
 import { env } from '@/lib/env-client';
 import { queryKeys } from '@/lib/queries/keys';
-
 import {
   baseDashboardData,
   dashboardDataWithoutProfile,
 } from './chat-page.test-fixtures';
 
-// Controllable mocks
 const mockReplace = vi.fn();
 const mockSetHeaderBadge = vi.fn();
 const mockSetHeaderActions = vi.fn();
@@ -119,7 +117,6 @@ vi.mock('@/contexts/HeaderActionsContext', () => ({
   }),
 }));
 
-// Track the onTitleChange callback from JovieChat
 let capturedOnTitleChange: ((title: string | null) => void) | undefined;
 let capturedOnConversationCreate:
   | ((id: string, phase?: 'reserved' | 'completed') => void)
@@ -194,12 +191,6 @@ vi.mock('@/lib/queries/useDashboardSocialLinksQuery', () => {
   const socialLinks = { data: [], isLoading: false };
   return { useDashboardSocialLinksQuery: () => socialLinks };
 });
-
-vi.mock('@/lib/queries/useChatMutations', () => ({
-  useDeleteConversationMutation: () => ({ mutateAsync: vi.fn() }),
-  useCreateConversationMutation: () => ({ mutateAsync: vi.fn() }),
-  useAddMessagesMutation: () => ({ mutateAsync: vi.fn() }),
-}));
 
 function renderInChat(ui: React.ReactElement) {
   const client = new QueryClient();

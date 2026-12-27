@@ -84,11 +84,6 @@ vi.mock('@/hooks/useRegisterRightPanel', () => ({
 vi.mock('@/lib/queries/useDashboardSocialLinksQuery', () => ({
   useDashboardSocialLinksQuery: () => ({ data: [], isLoading: false }),
 }));
-vi.mock('@/lib/queries/useChatMutations', () => ({
-  useDeleteConversationMutation: () => ({ mutateAsync: vi.fn() }),
-  useCreateConversationMutation: () => ({ mutateAsync: vi.fn() }),
-  useAddMessagesMutation: () => ({ mutateAsync: vi.fn() }),
-}));
 
 import { ChatPageClient } from './ChatPageClient';
 import { DeferredChatPageClient } from './DeferredChatPageClient';
