@@ -4,6 +4,7 @@ import type { TourDateViewModel } from '@/lib/tour-dates/types';
 
 export interface BuildTourDateActionsCallbacks {
   readonly onEdit: (tourDate: TourDateViewModel) => void;
+  readonly save?: { run: () => void; disabled: boolean; pending: boolean };
   readonly onDelete: (id: string) => void;
 }
 
@@ -15,7 +16,7 @@ export interface BuildTourDateActionsCallbacks {
  * - Ellipsis action button dropdowns (via `convertContextMenuItems`)
  * - Sidebar overflow menus (via `convertToCommonDropdownItems`)
  *
- * Note: Save is intentionally excluded — it is a primary sidebar button, not a menu action.
+ * Note: Save is available only while the editor owns a draft.
  */
 export function buildTourDateActions(
   tourDate: TourDateViewModel,
@@ -29,6 +30,15 @@ export function buildTourDateActions(
       onClick: () => callbacks.onEdit(tourDate),
     },
   ];
+
+  if (callbacks.save) {
+    items.push({
+      id: 'save',
+      label: callbacks.save.pending ? 'Saving…' : 'Save Changes',
+      onClick: callbacks.save.run,
+      disabled: callbacks.save.disabled,
+    });
+  }
 
   // ── Navigation group ──
   if (tourDate.ticketUrl) {
