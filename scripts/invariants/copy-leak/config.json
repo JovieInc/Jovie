@@ -42,6 +42,7 @@
     }
   ],
   "allow": [
+    { "path": "apps/web/app/claim/why/ClaimWhyContent.tsx", "rules": { "instruction": ["ddd1f0a0eae4d056", "6fdbdaacb30a7e15"] }, "reason": "JOV-18186: Tim approved the exact artist-facing heading “Make it yours.” and question “Why did you make it?”; neither is a drafting instruction." },
     { "path": "apps/web/app/you/claim-you-copy.ts", "rules": { "writer-imperative": ["8fed7b8592079600"] }, "reason": "Claim page drawing, JOV-18097. Reader-facing copy (JOV-18245)." },
     { "path": "apps/web/data/artistNotificationsCopy.ts", "rules": { "writer-imperative": ["2c1c09ecfa263ff8"] }, "reason": "Artist notifications drawing, JOV-18226. Reader-facing copy (JOV-18245)." },
     { "path": "apps/web/data/preSaveCopy.ts", "rules": { "writer-imperative": ["eb099851c5b3ce92"] }, "reason": "Pre-save drawing, JOV-18238. Reader-facing copy (JOV-18245)." },
