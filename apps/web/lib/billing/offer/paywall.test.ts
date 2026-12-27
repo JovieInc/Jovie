@@ -5,6 +5,7 @@ import { getEntitlements } from '@/lib/entitlements/registry';
 import { RATE_LIMITERS } from '@/lib/rate-limit/config';
 import {
   hasFirstWeekOrUpcoming,
+  paywall,
   paywallFor,
   UPGRADE_OFFER_LINES,
 } from './paywall';
@@ -70,4 +71,14 @@ it('selects taps before launch and through day seven', () => {
     ['2026-01-01', false],
   ] as const)
     expect(hasFirstWeekOrUpcoming([{ releaseDate }], now)).toBe(active);
+});
+
+it('keeps sales tax off by default and discloses it only when added', () => {
+  const price = '$12.50';
+  const standard = `${price} monthly until you cancel. No partial refunds.`;
+  expect(paywall.terms(price, 'month')).toBe(standard);
+  expect(paywall.terms(price, 'month', 'off')).toBe(standard);
+  expect(paywall.terms(price, 'month', 'added')).toBe(
+    `${price} monthly plus any tax, until you cancel. No partial refunds.`
+  );
 });
