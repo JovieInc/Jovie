@@ -58,7 +58,7 @@ describe('SmartLinkShell', () => {
   });
 
   it('shrinks the cover on short screens only for pages that ask', () => {
-    const compact = '[@media(max-height:759px)]:max-w-60';
+    const compact = '[@media(max-height:759px)]:max-w-56';
     const { rerender } = render(
       <SmartLinkShell artworkUrl={null} showMenuButton={false} compactWhenShort>
         Listen

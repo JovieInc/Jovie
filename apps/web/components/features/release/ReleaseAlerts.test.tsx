@@ -149,7 +149,7 @@ describe('ReleaseAlerts', () => {
     const slot = screen.getByTestId('release-alerts');
     await vi.waitFor(() => expect(mocks.status).toHaveBeenCalled());
     expect(slot).toHaveAttribute('data-state', 'checking');
-    expect(slot).toHaveClass('min-h-15');
+    expect(slot).toHaveClass('min-h-16');
     expect(slot).toBeEmptyDOMElement();
 
     mocks.status.mockReturnValue({

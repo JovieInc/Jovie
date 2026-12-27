@@ -1,4 +1,4 @@
-import { Children, isValidElement, type ReactElement } from 'react';
+import { Children, isValidElement } from 'react';
 import {
   afterEach,
   beforeAll,
@@ -262,10 +262,12 @@ describe('published track metadata and access', () => {
     const { default: Page } = await import('./page');
     const alertsArtist = async () => {
       const page = await Page({ params: params() });
-      return Children.toArray(page.props.children).find(
-        (child): child is ReactElement<{ alertsArtist: unknown }> =>
-          isValidElement(child) && child.type === ReleaseLandingPage
-      )?.props.alertsArtist;
+      const landing = Children.toArray(page.props.children).find(
+        child => isValidElement(child) && child.type === ReleaseLandingPage
+      );
+      return isValidElement<{ alertsArtist: unknown }>(landing)
+        ? landing.props.alertsArtist
+        : 'no landing page';
     };
     const unclaimed = await hoisted.getCreatorByUsername('testartist');
     expect(await alertsArtist()).toBeNull();

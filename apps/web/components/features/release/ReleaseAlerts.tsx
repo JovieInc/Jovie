@@ -102,7 +102,7 @@ export function ReleaseAlerts({
 
   return (
     <div
-      className='flex min-h-15 flex-col items-center gap-2 text-center'
+      className='flex min-h-16 flex-col items-center gap-2 text-center'
       data-testid='release-alerts'
       data-state={status}
     >
