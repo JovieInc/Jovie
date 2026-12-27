@@ -5874,14 +5874,14 @@ jobs:
 
       - name: Checkout hosted merge-group inputs
         if: github.event_name == 'merge_group' && runner.environment == 'github-hosted'
-        uses: JovieInc/ci/actions/merge-group-checkout@429e9bb87e921b35c2ae91eba53343e0827bebf8
+        uses: JovieInc/ci/actions/merge-group-checkout@90c592cbc19d0d9799574afbbb4151959dabd602
         with:
           ref: ${{ github.sha }}
           head: ${{ github.event.merge_group.head_sha }}
           base: ${{ github.event.merge_group.base_sha }}
           fetch-main: 'true'
           depth: '0'
-          budget-seconds: '85'
+          budget-seconds: '180'
 
       - name: Checkout with actions/checkout
         if: github.event_name != 'merge_group' || runner.environment != 'github-hosted'

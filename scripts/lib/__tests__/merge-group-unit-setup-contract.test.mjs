@@ -61,14 +61,14 @@ describe('merge-group unit shard setup', () => {
       "if: github.event_name == 'merge_group' && runner.environment == 'github-hosted'"
     );
     expect(hosted).toContain(
-      'uses: JovieInc/ci/actions/merge-group-checkout@429e9bb87e921b35c2ae91eba53343e0827bebf8'
+      'uses: JovieInc/ci/actions/merge-group-checkout@90c592cbc19d0d9799574afbbb4151959dabd602'
     );
     expect(hosted).toContain('ref: ${{ github.sha }}');
     expect(hosted).toContain('head: ${{ github.event.merge_group.head_sha }}');
     expect(hosted).toContain('base: ${{ github.event.merge_group.base_sha }}');
     expect(hosted).toContain("fetch-main: 'true'");
     expect(hosted).toContain("depth: '0'");
-    expect(hosted).toContain("budget-seconds: '85'");
+    expect(hosted).toContain("budget-seconds: '180'");
     expect(hosted).not.toMatch(/sparse:|continue-on-error:/);
     expect(stock).toContain(
       "if: github.event_name != 'merge_group' || runner.environment != 'github-hosted'"

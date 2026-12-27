@@ -10,7 +10,6 @@ import { db } from '@/lib/db';
 import { chatMessages } from '@/lib/db/schema/chat';
 import { workflowRuns } from '@/lib/db/schema/connectors';
 import { captureError } from '@/lib/error-tracking';
-import { logger } from '@/lib/utils/logger';
 import {
   ONBOARDING_PRESENCE_BUILD_WORKFLOW_KIND,
   PRESENCE_BUILD_STEPS,
@@ -150,12 +149,12 @@ export async function advanceOnboardingPresenceBuild(options: {
     } catch (stepError) {
       const message =
         stepError instanceof Error ? stepError.message : String(stepError);
-      logger.warn('[presence-build] step failed', {
+      await captureError('Onboarding presence-build step failed', stepError, {
+        route: 'onboarding/presence-build',
         workflowRunId: run.id,
         stepId,
-        message,
       });
-      nextToolEvent = buildFailedToolEvent(stepId, message);
+      nextToolEvent = buildFailedToolEvent(stepId);
       nextStepState = {
         id: stepId,
         status: 'failed',
