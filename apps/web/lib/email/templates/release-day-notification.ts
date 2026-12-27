@@ -7,9 +7,12 @@ import {
   renderEmailLayout,
 } from '../layout';
 import { getEmailPostalFooterText } from '../legal-footer';
-import { buildOneClickUnsubscribeUrl } from '../one-click-unsubscribe-token';
 import { escapeHtml } from '../utils';
 
+/**
+ * The words and look of the email. Kept free of the unsubscribe signer, which
+ * needs Node, so Storybook can render this exact template in a browser.
+ */
 export interface ReleaseDayNotificationData {
   artistName: string;
   releaseTitle: string;
@@ -62,40 +65,5 @@ export function buildFanNotificationPreview(
       ],
       postalAddress: true,
     }),
-  };
-}
-
-export function getReleaseDayUnsubscribeHeaders(
-  subscriberId: string,
-  email: string
-) {
-  const url =
-    subscriberId &&
-    email &&
-    buildOneClickUnsubscribeUrl(BASE_URL, subscriberId, email);
-  if (!url) throw new Error('Signed unsubscribe unavailable');
-  return {
-    'List-Unsubscribe': `<${url}>`,
-    'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
-  };
-}
-
-export function getReleaseDayNotificationEmail(
-  data: ReleaseDayNotificationData & { subscriberId: string; email: string }
-) {
-  const headers = getReleaseDayUnsubscribeHeaders(
-    data.subscriberId,
-    data.email
-  );
-  const token = new URL(
-    headers['List-Unsubscribe'].slice(1, -1)
-  ).searchParams.get('token');
-  if (!token) throw new Error('Missing unsubscribe token');
-  return {
-    ...buildFanNotificationPreview(
-      data,
-      `${BASE_URL}/api/notifications/unsubscribe/one-click#${encodeURIComponent(token)}`
-    ),
-    headers,
   };
 }

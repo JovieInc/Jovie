@@ -1,8 +1,6 @@
 import { expect, it, vi } from 'vitest';
-import {
-  buildFanNotificationPreview,
-  getReleaseDayNotificationEmail,
-} from '@/lib/email/templates/release-day-notification';
+import { getReleaseDayNotificationEmail } from '@/lib/email/release-day-email';
+import { buildFanNotificationPreview } from '@/lib/email/templates/release-day-notification';
 
 vi.mock('@/lib/env-server', () => ({ env: {} }));
 const fixture = {

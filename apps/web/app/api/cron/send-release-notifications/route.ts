@@ -15,7 +15,7 @@ import { discogReleases, providerLinks } from '@/lib/db/schema/content';
 import { fanReleaseNotifications } from '@/lib/db/schema/dsp-enrichment';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import type { ReleaseSourceType } from '@/lib/discography/queries';
-import { getReleaseDayNotificationEmail } from '@/lib/email/templates/release-day-notification';
+import { getReleaseDayNotificationEmail } from '@/lib/email/release-day-email';
 import { getBatchCreatorEntitlements } from '@/lib/entitlements/creator-plan';
 import { env } from '@/lib/env-server';
 import { captureError } from '@/lib/error-tracking';
