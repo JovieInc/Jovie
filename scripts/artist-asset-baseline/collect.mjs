@@ -4,7 +4,7 @@ const UA = 'Jovie/1.0.0 (https://jov.ie)';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const last = {};
 const gap = { 'musicbrainz.org': 1150, 'api.deezer.com': 160, 'itunes.apple.com': 3100 };
-async function get(url, tries = 4) {
+async function get(url, tries = 8) {
   const host = new URL(url).hostname;
   for (let i = 0; i < tries; i++) {
     const wait = (last[host] ?? 0) + (gap[host] ?? 250) - Date.now();
@@ -30,7 +30,7 @@ const A = [
 ];
 const norm = s => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g, '');
 const out = [];
-for (const [name, tier, hint, fixed] of A.filter((_, i) => i % 6 === Number(process.argv[2]))) {
+for (const [name, tier, hint, fixed] of A.filter(a => a[0] === ['SG Lewis', 'TOKiMONSTA', 'Sasha', 'Wafia', 'Mree'][Number(process.argv[2])])) {
   const s = await get(`https://musicbrainz.org/ws/2/artist/?query=${encodeURIComponent(`artist:"${name}"`)}&fmt=json&limit=25`);
   const same = (s.artists ?? []).filter(a => norm(a.name) === norm(name));
   const pick = fixed ?? (hint ? same.find(a => hint.test(`${a.disambiguation} ${a.country}`)) : same[0])?.id;
