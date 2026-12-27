@@ -30,7 +30,7 @@ export function claimView(
     handle,
     stage,
     refundStatus,
-    paid: Boolean(record.paidAt && !record.paymentReversedAt),
+    paid: Boolean(record.paidAt),
     active:
       stage === 'proof_needed' || stage === 'more_proof_needed'
         ? activeProofCode(record, now)

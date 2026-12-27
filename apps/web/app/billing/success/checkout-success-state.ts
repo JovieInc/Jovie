@@ -1,5 +1,6 @@
 import { APP_ROUTES } from '@/constants/routes';
-import { PAID_ARTIST_SUMMARY } from '@/lib/billing/offer/claims';
+import { paidScreen } from '@/lib/billing/offer/paid';
+
 import type { UpgradeNextStep } from '@/lib/billing/upgrade-preview';
 import { CLAIM_STATUS_HREF } from '@/lib/claim/claim-status-href';
 import { PRO_PLAN_DISPLAY_NAME } from '@/lib/config/plan-prices';
@@ -50,7 +51,7 @@ export function normalizeOpenCheckoutUrl(url: unknown): string | null {
  */
 export const ARTIST_VISIBILITY_ACTIVATION_COPY = {
   status: `You're on ${PRO_PLAN_DISPLAY_NAME}`,
-  summary: PAID_ARTIST_SUMMARY,
+  summary: paidScreen.badge,
 } as const;
 
 export function resolvePaidPlan(
@@ -135,7 +136,7 @@ function resolvePaidSuccessActionsForPage(input: {
   readonly primary: PaidSuccessAction;
   readonly secondary: PaidSuccessAction | null;
 } {
-  const dashboard = { label: 'Open Jovie', href: APP_ROUTES.DASHBOARD };
+  const dashboard = { label: paidScreen.open, href: APP_ROUTES.DASHBOARD };
   const page =
     input.canOpenPage && input.nextStep
       ? { label: 'Open Page', href: input.nextStep.pageHref }
@@ -207,7 +208,7 @@ export function resolveCheckoutSuccessCopy(input: {
   return {
     title,
     subtitle: isArtistVisibilityPlan(view.plan)
-      ? PAID_ARTIST_SUMMARY
+      ? paidScreen.badge
       : 'Your plan is active.',
   };
 }

@@ -267,11 +267,7 @@ describe('CheckoutSuccessPage — analytics and shell', () => {
           name: 'Open Jovie',
         })
       ).toHaveAttribute('href', '/app');
-      expect(
-        screen.getByText(
-          'Your release results, email list download and extra messages are on.'
-        )
-      ).toBeVisible();
+      expect(screen.getByText('Get your badge next.')).toBeVisible();
       expect(screen.queryByText(/countdown|add release/i)).toBeNull();
       expect(
         screen.getByRole('button', { name: 'Request Badge' })
@@ -282,11 +278,44 @@ describe('CheckoutSuccessPage — analytics and shell', () => {
         expect(trackMock).toHaveBeenCalledWith(
           'subscription_success',
           expect.objectContaining({
-            version: 'already_public',
+            version: 'badge',
           })
         );
       });
       await expectNoA11yViolations(container);
+    }
+  );
+
+  it.each([false, true])(
+    'uses exportable rows and honors an existing badge %s',
+    async verified => {
+      setSearchParams('session_id=cs_test');
+      mockValidatedSessionPlan('pro', true, {
+        profileLive: true,
+        proofPending: false,
+      });
+      mockBilling('pro');
+      render(
+        <CheckoutSuccessPage
+          hasEmails
+          preview={{
+            ...PREVIEW,
+            artist: { ...PREVIEW.artist, isVerified: verified },
+          }}
+        />
+      );
+      await screen.findByTestId('checkout-success-paid');
+      if (verified) {
+        expect(screen.getByRole('link', { name: 'Open Jovie' })).toBeVisible();
+        expect(screen.queryByText(/badge|download/i)).toBeNull();
+      } else {
+        expect(
+          screen.getByText('Download your list, or get your badge next.')
+        ).toBeVisible();
+        expect(
+          screen.getByRole('link', { name: 'Download Your List' })
+        ).toHaveAttribute('href', '/app/contacts?tab=audience&list=all');
+      }
     }
   );
 

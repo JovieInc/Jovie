@@ -300,11 +300,7 @@ describe('CheckoutSuccessPage — what the plan turned on', () => {
     showConfirmedPlan('pro');
     mockBilling('pro');
     render(<CheckoutSuccessPage />);
-    expect(
-      await screen.findByText(
-        'Your release results, email list download and extra messages are on.'
-      )
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Get your badge next.')).toBeInTheDocument();
     // Delivery is switched off, so a buyer is not told it is on.
     expect(screen.queryByText(/release emails/i)).not.toBeInTheDocument();
     // Internal-only monitoring is never promised to a paying customer.

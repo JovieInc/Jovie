@@ -162,8 +162,7 @@ describe('resolveCheckoutSuccessCopy', () => {
       })
     ).toEqual({
       title: "You're on Jovie Pro",
-      subtitle:
-        'Your release results, email list download and extra messages are on.',
+      subtitle: 'Get your badge next.',
     });
   });
 

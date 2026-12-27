@@ -20,9 +20,9 @@ it('sends the shown code with the place the artist picked', async () => {
   expect(screen.getByTestId('proof-text')).toHaveTextContent('code-1');
   expect(container).toHaveTextContent('This code works until January 7.');
 
-  expect(screen.queryByText(/Outside Spotify/)).toBeNull();
+  expect(screen.queryByText(/Others need a link/)).toBeNull();
   await userEvent.click(screen.getByRole('radio', { name: /Instagram/ }));
-  expect(screen.getByText(/Outside Spotify/)).toBeVisible();
+  expect(screen.getByText(/Others need a link/)).toBeVisible();
   await userEvent.click(
     screen.getByRole('button', { name: 'It’s In My Instagram Bio' })
   );

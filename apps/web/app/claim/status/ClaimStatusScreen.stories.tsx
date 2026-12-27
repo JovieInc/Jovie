@@ -151,7 +151,7 @@ export const MoreProofNeeded: Story = {
 export const TurnedDown: Story = {
   args: {
     proof: {
-      ...proofOf({ ...sent, status: 'rejected' }),
+      ...proofOf({ ...sent, paidAt: NOW.toISOString(), status: 'rejected' }),
       refundStatus: 'succeeded',
     },
   },
@@ -160,7 +160,7 @@ export const TurnedDown: Story = {
 export const RefundPending: Story = {
   args: {
     proof: {
-      ...proofOf({ ...sent, status: 'rejected' }),
+      ...proofOf({ ...sent, paidAt: NOW.toISOString(), status: 'rejected' }),
       refundStatus: 'pending',
     },
   },

@@ -2,12 +2,7 @@
 
 import { Button } from '@jovie/ui';
 import { useClipboard } from '@/hooks/useClipboard';
-
-const LABELS = {
-  idle: 'Copy',
-  success: 'Copied',
-  error: 'Select Text To Copy',
-} as const;
+import { paidScreen } from '@/lib/billing/offer/paid';
 
 export function CopyProofText({ text }: { readonly text: string }) {
   const { copy, status } = useClipboard();
@@ -20,7 +15,7 @@ export function CopyProofText({ text }: { readonly text: string }) {
         {text}
       </p>
       <Button type='button' variant='secondary' onClick={() => void copy(text)}>
-        <span aria-live='polite'>{LABELS[status]}</span>
+        <span aria-live='polite'>{paidScreen.copy[status]}</span>
       </Button>
     </div>
   );

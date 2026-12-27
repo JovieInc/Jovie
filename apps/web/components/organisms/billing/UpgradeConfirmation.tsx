@@ -1,9 +1,10 @@
 'use client';
 import { Button, Spinner } from '@jovie/ui';
 import Link from 'next/link';
-import { createContext, type ReactNode, useContext, useState } from 'react';
+import { createContext, type ReactNode, useContext } from 'react';
 import { APP_ROUTES } from '@/constants/routes';
-import { track } from '@/lib/analytics';
+
+import { paidScreen } from '@/lib/billing/offer/paid';
 import { UpgradeHeading, UpgradeScreen } from './UpgradeScreen';
 
 export interface UpgradeConfirmationAction {
@@ -46,7 +47,7 @@ export function confirmationFrame(showExit: boolean) {
         href={APP_ROUTES.DASHBOARD}
         className='inline-flex min-h-11 items-center text-xs'
       >
-        Open Jovie
+        {paidScreen.open}
       </Link>
     ) : null,
   };
@@ -94,12 +95,14 @@ export function UpgradeConfirmation({
         data-testid={TEST_IDS[kind]}
       >
         <UpgradeHeading>{title}</UpgradeHeading>
-        <p
-          className='mt-2 text-sm leading-6 text-secondary-token'
-          aria-live={kind === 'pending' ? 'polite' : undefined}
-        >
-          {subtitle}
-        </p>
+        {subtitle && (
+          <p
+            className='mt-2 text-sm leading-6 text-secondary-token'
+            aria-live={kind === 'pending' ? 'polite' : undefined}
+          >
+            {subtitle}
+          </p>
+        )}
 
         {kind === 'pending' ? (
           <div className='mt-6 flex min-h-9 items-center' aria-busy='true'>
@@ -176,7 +179,7 @@ export function UpgradeConfirmation({
                   href={APP_ROUTES.BILLING}
                   className='underline underline-offset-2 hover:text-secondary-token'
                 >
-                  Billing
+                  {paidScreen.billing}
                 </Link>
               </p>
             ) : null}
@@ -255,79 +258,8 @@ export function PaidReceipt() {
         className='inline-flex min-h-11 items-center underline'
         href={APP_ROUTES.BILLING}
       >
-        Billing
+        {paidScreen.billing}
       </Link>
     </p>
   ) : null;
-}
-
-function getVerificationButtonLabel(state: string): string {
-  if (state === 'success') return 'Verification Requested';
-  if (state === 'submitting') return 'Sending Request…';
-  return 'Request Badge';
-}
-
-export function RequestBadge({
-  source = 'claim_status',
-}: {
-  readonly source?: string;
-}) {
-  const [requestState, setRequestState] = useState<
-    'idle' | 'submitting' | 'success' | 'error'
-  >('idle');
-  const [feedback, setFeedback] = useState<string | null>(null);
-  const handleRequestVerification = async () => {
-    if (requestState === 'submitting') return;
-
-    setRequestState('submitting');
-    setFeedback(null);
-
-    try {
-      const response = await fetch('/api/verification/request', {
-        method: 'POST',
-      });
-
-      if (!response.ok) {
-        const body = (await response.json().catch(() => null)) as {
-          error?: string;
-        } | null;
-        throw new Error(
-          body?.error ??
-            'We could not send your request. Please try again in a moment.'
-        );
-      }
-
-      track('verification_request_submitted', {
-        source,
-      });
-      setRequestState('success');
-      setFeedback('Request sent. Our team has been notified.');
-    } catch (error) {
-      setRequestState('error');
-      setFeedback(
-        error instanceof Error
-          ? error.message
-          : 'We could not send your request. Please try again in a moment.'
-      );
-    }
-  };
-
-  return (
-    <>
-      <Button
-        type='button'
-        variant='ghost'
-        size='sm'
-        onClick={handleRequestVerification}
-        disabled={requestState === 'submitting' || requestState === 'success'}
-      >
-        {getVerificationButtonLabel(requestState)}
-      </Button>
-      {feedback && (
-        <output className='w-full text-xs text-secondary-token'>
-          {feedback}
-        </output>
-      )}
-    </>
-  );
 }

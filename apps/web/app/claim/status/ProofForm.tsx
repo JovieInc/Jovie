@@ -2,6 +2,7 @@
 
 import { Button, RadioGroup, RadioGroupItem } from '@jovie/ui';
 import { useState } from 'react';
+import { paidScreen } from '@/lib/billing/offer/paid';
 import {
   isProofPlace,
   PROOF_PLACE_LABELS,
@@ -26,11 +27,11 @@ export function ProofForm({
   return (
     <form
       action={sendProofAction.bind(null, code)}
-      className={`${styles.panel} bg-surface-1 px-4 py-5 text-start text-sm shadow-xl ring-1 ring-inset ring-on-media/10 sm:p-7`}
+      className={`${styles.panel} relative isolate rounded-2xl before:absolute before:inset-0 before:-z-10 before:rounded-2xl before:pointer-events-none before:content-empty bg-surface-1 px-4 py-5 text-start text-sm shadow-xl ring-1 ring-inset ring-on-media/10 sm:p-7`}
     >
       <ol className='ms-5 list-decimal space-y-5 marker:text-secondary-token'>
         <li className='ps-2.5'>
-          <p className='mb-2 font-medium'>Copy this line</p>
+          <p className='mb-2 font-medium'>{paidScreen.first}</p>
           <CopyProofText text={proofPasteText(handle, code)} />
           <p className='sr-only'>
             If the text doesn’t fit, end it right after the code. This code
@@ -45,7 +46,7 @@ export function ProofForm({
         </li>
         <li className='ps-2.5'>
           <p id='proof-place' className='mb-1 font-medium'>
-            Paste it in one of your bios
+            {paidScreen.second}
           </p>
           <RadioGroup
             name='place'
@@ -75,18 +76,20 @@ export function ProofForm({
           </RadioGroup>
           {selected !== 'spotify_bio' && (
             <p className='mt-1 text-pretty text-xs leading-5 text-secondary-token'>
-              Outside Spotify, your Spotify page has to link to that account.
+              {paidScreen.note}
             </p>
           )}
         </li>
         <li className='ps-2.5'>
-          <p className='font-medium'>Tell us it’s there</p>
+          <p className='font-medium'>{paidScreen.third}</p>
           <Button
             type='submit'
             variant='primary'
             className='mt-2.5 w-full whitespace-normal'
           >
-            {`It’s In My ${PROOF_PLACE_LABELS[selected].replace(/ bio$/, '')} Bio`}
+            {paidScreen.submit(
+              PROOF_PLACE_LABELS[selected].replace(/ bio$/, '')
+            )}
           </Button>
         </li>
       </ol>

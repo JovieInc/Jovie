@@ -74,7 +74,6 @@ describe('ClaimStatusScreen', () => {
       'jov.ie/mid: code-1'
     );
     expect(screen.getAllByRole('radio')).toHaveLength(5);
-    expect(page()).toContain('within 24 hours');
     expect(page()).toContain('January 7');
     expect(
       screen.getByRole('button', { name: 'It’s In My Spotify Bio' })
@@ -115,6 +114,9 @@ describe('ClaimStatusScreen', () => {
   it('says where we are looking, and owns up when we are late', () => {
     const { unmount } = show(sent);
     expect(page()).toContain('X bio by');
+    expect(page()).toContain(
+      "A person checks within 24 hours. Keep the line up until Jovie shows you're confirmed."
+    );
     expect(page()).toContain('X bio');
     unmount();
     show(sent, { now: LATER });
@@ -133,7 +135,10 @@ describe('ClaimStatusScreen', () => {
   it.each(['succeeded', 'pending', 'failed', null, undefined] as const)(
     'shows the Stripe refund result for %s',
     refundStatus => {
-      show({ ...sent, status: 'rejected' }, { refundStatus });
+      show(
+        { ...sent, paidAt: NOW.toISOString(), status: 'rejected' },
+        { refundStatus }
+      );
       expect(page()?.includes('refunded your first month')).toBe(
         refundStatus === 'succeeded'
       );
@@ -144,6 +149,10 @@ describe('ClaimStatusScreen', () => {
     }
   );
 
+  it('never mentions a refund for an unpaid claim', () => {
+    show({ ...sent, status: 'rejected' }, { refundStatus: 'succeeded' });
+    expect(page()).not.toMatch(/refund/i);
+  });
   it('mentions the bio text only to artists who sent it', () => {
     const { unmount } = show({ ...sent, status: 'verified' });
     expect(page()).toContain('take the line out');

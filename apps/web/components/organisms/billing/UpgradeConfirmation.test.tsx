@@ -60,7 +60,7 @@ describe('UpgradeConfirmation', () => {
       <UpgradeConfirmation
         kind='success'
         title={`You're on ${PRO_NAME}`}
-        subtitle='Your release results, email list download and extra messages are on.'
+        subtitle='Get your badge next.'
         primary={{ label: 'Open Jovie', href: '/app' }}
         status='Payment confirmed.'
         verification={{

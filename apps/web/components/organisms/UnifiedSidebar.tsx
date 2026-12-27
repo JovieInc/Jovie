@@ -166,6 +166,7 @@ export function UnifiedSidebar({
     claimStage,
     selectedProfile: dockProfile,
   } = useDashboardData();
+  const claim = readClaimVerification(dockProfile?.settings);
   const sidebarOverride = useShellSidebarOverride();
   const registeredIndex = useShellContextualIndex();
   const { state, railPhase = state, isMobile } = useSidebar();
@@ -351,11 +352,15 @@ export function UnifiedSidebar({
           claimStage &&
           (claimStage !== 'approved' || dockProfile?.isPublic) ? (
             <ClaimStatusLink
+              key={dockProfile?.id}
               stage={claimStage}
+              paid={!!claim?.paidAt}
+              badge={!!dockProfile?.isVerified}
+              checkRefund={!!claim?.refundId}
               profileId={dockProfile?.id}
               handle={dockProfile?.usernameNormalized}
               avatar={dockProfile?.avatarUrl}
-              sentAt={readClaimVerification(dockProfile?.settings)?.proofSentAt}
+              sentAt={claim?.proofSentAt}
             />
           ) : null}
           <SidebarDockBridge

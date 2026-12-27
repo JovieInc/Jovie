@@ -1,30 +1,36 @@
 'use client';
 
 import { IconButton } from '@jovie/ui';
-import { ChevronRight, X } from 'lucide-react';
-import Image from 'next/image';
+import { X } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { readOwnRefundAction } from '@/app/claim/status/actions';
+import { Avatar } from '@/components/molecules/Avatar';
+import { AvatarProgressRing } from '@/components/molecules/AvatarProgressRing';
+import { sidebarCard } from '@/lib/billing/offer/paid';
 import type { ArtistProofStage } from '@/lib/claim/artist-proof';
 import { CLAIM_STATUS_HREF } from '@/lib/claim/claim-status-href';
 import { useReviewTime } from '@/lib/claim/ReviewTime';
+import type { ClaimRefundStatus } from '@/lib/stripe/claim-rejection-refund';
 
 interface Props {
+  readonly paid?: boolean;
+  readonly checkRefund?: boolean;
+  readonly badge?: boolean;
   readonly stage: ArtistProofStage;
   readonly sentAt?: string | undefined;
   readonly handle?: string | undefined;
   readonly avatar?: string | null | undefined;
   readonly profileId?: string | undefined;
 }
-export function ClaimStatusLink({
-  stage,
-  sentAt,
-  handle,
-  avatar,
-  profileId,
-}: Props) {
+export function ClaimStatusLink(props: Props) {
+  const { stage, paid, checkRefund, badge, sentAt, handle, avatar, profileId } =
+    props;
   const done = stage === 'approved';
-  const key = done && profileId ? 'claim-confirmed:' + profileId : null;
+  const key =
+    done && profileId
+      ? (badge && paid ? 'badge-confirmed:' : 'claim-confirmed:') + profileId
+      : null;
   const [dismissed, setDismissed] = useState<string | null>(null);
   useEffect(() => {
     try {
@@ -34,35 +40,27 @@ export function ClaimStatusLink({
     }
   }, [key]);
   const time = useReviewTime(stage === 'being_checked' ? sentAt : undefined);
+  const [refund, setRefund] = useState<ClaimRefundStatus>();
+  useEffect(() => {
+    if (!paid || !checkRefund || !profileId || stage !== 'not_confirmed')
+      return;
+    let current = true;
+    void readOwnRefundAction(profileId)
+      .then(value => {
+        if (current) setRefund(value);
+      })
+      .catch(() => {});
+    return () => {
+      current = false;
+    };
+  }, [paid, checkRefund, profileId, stage]);
   if (key && key === dismissed) return null;
-  const [caption, title, detail, progress] = (
-    {
-      proof_needed: [
-        'One step left',
-        'Confirm it’s you',
-        'Your page goes public',
-        50,
-      ],
-      being_checked: [
-        time ? 'By ' + time : sentAt ? 'Taking longer' : 'In review',
-        'Checking it’s you',
-        'Leave the line up',
-        75,
-      ],
-      more_proof_needed: [
-        'We looked',
-        'We need a new line',
-        'Paste it to finish',
-        50,
-      ],
-      not_confirmed: [
-        'We looked',
-        'We couldn’t confirm it',
-        'See what you can do',
-        0,
-      ],
-      approved: ['Confirmed', 'Your page is public', 'jov.ie/' + handle, 100],
-    } as const
+  const [caption, title, detail, progress] = sidebarCard(
+    time,
+    !!sentAt,
+    'jov.ie/' + handle,
+    paid && checkRefund ? refund : undefined,
+    paid && badge
   )[stage];
   return (
     <div className='relative mx-3 mb-2 rounded-(--app-shell-sidebar-floating-radius) bg-surface-1 ring-1 ring-inset ring-on-media/10'>
@@ -76,47 +74,14 @@ export function ClaimStatusLink({
           aria-hidden
           className='relative grid size-14 shrink-0 place-items-center'
         >
-          <svg
-            aria-hidden='true'
-            viewBox='0 0 56 56'
-            className='absolute inset-0 -rotate-90'
-          >
-            <circle
-              cx='28'
-              cy='28'
-              r='27'
-              fill='none'
-              stroke={done ? 'currentColor' : 'var(--color-accent-blue)'}
-              strokeWidth='2'
-              pathLength='100'
-              strokeDasharray={`${progress} 100`}
-            />
-          </svg>
-          {avatar ? (
-            <Image
-              unoptimized
-              alt=''
-              width={52}
-              height={52}
-              src={avatar}
-              className='size-12 rounded-full object-cover'
-            />
-          ) : (
-            <span className='grid size-12 place-items-center rounded-full bg-surface-2 text-lg'>
-              {handle?.slice(0, 1).toUpperCase()}
-            </span>
-          )}
+          <Avatar src={avatar ?? null} alt='' name={handle ?? ''} size='xl' />
+          <AvatarProgressRing size={56} status='idle' progress={progress} />
         </span>
-        <span className='flex min-w-0 flex-1 flex-col leading-5'>
+        <span className='flex min-w-0 flex-1 flex-col leading-normal'>
           <span className='text-secondary-token'>{caption}</span>
           <strong className='text-xs font-semibold'>{title}</strong>
           <span className='truncate text-secondary-token'>{detail}</span>
         </span>
-        {done ? (
-          <span className='w-4' />
-        ) : (
-          <ChevronRight aria-hidden className='size-4 text-secondary-token' />
-        )}
       </Link>
       {done && key && (
         <IconButton

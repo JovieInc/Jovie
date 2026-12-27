@@ -1,24 +1,22 @@
 'use client';
 
 import { Button } from '@jovie/ui';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import type { PropsWithChildren, ReactNode } from 'react';
 import {
   confirmationFrame,
   PaidReceipt,
-  RequestBadge,
 } from '@/components/organisms/billing/UpgradeConfirmation';
 import { UpgradeScreen } from '@/components/organisms/billing/UpgradeScreen';
 import { SUPPORT_EMAIL } from '@/constants/domains';
 import { APP_ROUTES } from '@/constants/routes';
-import {
-  CLAIM_PENDING_REFUND_LINE,
-  CLAIM_REJECTION_REFUND_STATUS_MESSAGE,
-} from '@/lib/billing/offer/claim-rejection';
+import { CLAIM_REJECTION_REFUND_STATUS_MESSAGE } from '@/lib/billing/offer/claim-rejection';
+import { paidScreen } from '@/lib/billing/offer/paid';
 import { PROOF_PLACE_LABELS } from '@/lib/claim/artist-proof';
 import { CLAIM_STATUS_HREF } from '@/lib/claim/claim-status-href';
-import { ClaimHeading, ReviewHeading } from '@/lib/claim/ReviewTime';
-import { PRO_PLAN_DISPLAY_NAME } from '@/lib/config/plan-prices';
+import { ClaimHeading, useReviewTime } from '@/lib/claim/ReviewTime';
+
 import {
   CLAIM_STATUS_ERRORS,
   type ClaimStatusError,
@@ -26,6 +24,12 @@ import {
 } from './claim-status';
 import { GetCodeForm } from './GetCodeForm';
 import { ProofForm } from './ProofForm';
+
+const RequestBadge = dynamic(() =>
+  import('@/app/billing/success/CheckoutSuccessClient').then(
+    m => m.RequestBadge
+  )
+);
 
 export interface ClaimStatusScreenProps {
   readonly paidCheckout?: boolean;
@@ -46,7 +50,7 @@ function Progress({ confirmed }: { readonly confirmed: boolean }) {
       aria-label='Claim Progress'
       className='mt-6 grid grid-cols-3 gap-2 text-start text-xs sm:mt-10'
     >
-      {['Paid', 'Confirm it’s you', 'Page goes public'].map((label, index) => (
+      {paidScreen.progress.map((label, index) => (
         <li
           key={label}
           aria-current={!confirmed && index === 1 ? 'step' : undefined}
@@ -55,7 +59,7 @@ function Progress({ confirmed }: { readonly confirmed: boolean }) {
           <div aria-hidden className='mb-2 h-0.5 rounded-full bg-on-media/15'>
             <div
               className={
-                confirmed || index === 0
+                confirmed || !index
                   ? 'h-full bg-current'
                   : index === 1
                     ? 'h-full w-5/12 bg-(--color-accent-blue)'
@@ -70,13 +74,7 @@ function Progress({ confirmed }: { readonly confirmed: boolean }) {
   );
 }
 
-function Action({
-  href,
-  children,
-}: {
-  readonly href: string;
-  readonly children: ReactNode;
-}) {
+function Action({ href, children }: PropsWithChildren<{ href: string }>) {
   return (
     <Button asChild variant='primary'>
       <Link href={href}>{children}</Link>
@@ -103,6 +101,10 @@ export function ClaimStatusScreen({
   const active = proof?.active;
   const confirmed = proof?.stage === 'approved' && isPublic === true;
   const checking = stage === 'being_checked';
+  const time = useReviewTime(proof?.proofSentAt, now);
+  const place = proof?.proofPlace
+    ? PROOF_PLACE_LABELS[proof.proofPlace]
+    : 'bio';
   const rejected = proof?.stage === 'not_confirmed';
   const showPreview = preview && (confirmed || checking);
   return (
@@ -144,46 +146,44 @@ export function ClaimStatusScreen({
           <ClaimHeading
             title={
               more
-                ? 'We couldn’t find it.'
+                ? paidScreen.more
                 : paidCheckout
-                  ? `You’re on ${PRO_PLAN_DISPLAY_NAME}.`
+                  ? paidScreen.title
                   : 'Confirm it’s you'
             }
             body={
               more
-                ? proof?.reason ||
-                  'Replace the old code with this one, then tell us where you put it.'
+                ? proof?.reason || paidScreen.replace
                 : paidCheckout
-                  ? 'Confirm it’s you, and your page goes public.'
+                  ? paidScreen.private
                   : 'Your page goes public once we confirm it’s you.'
             }
           />
         )}
-        {checking && proof?.proofSentAt && (
-          <ReviewHeading
-            sentAt={proof.proofSentAt}
-            initial={now}
-            place={
-              proof.proofPlace ? PROOF_PLACE_LABELS[proof.proofPlace] : 'bio'
+        {checking && (
+          <ClaimHeading
+            title={time ? paidScreen.checking : paidScreen.late}
+            body={
+              time
+                ? paidScreen.review + ' ' + paidScreen.deadline(place, time)
+                : paidScreen.lateDetail
             }
           />
         )}
         {stage === 'approved' && (
           <ClaimHeading
-            title={
-              confirmed ? 'Your page is public.' : 'We confirmed it’s you.'
-            }
+            title={confirmed ? paidScreen.approved : 'We confirmed it’s you.'}
             body={
               proof?.proofSentAt
-                ? 'You can take the line out of your bio.'
+                ? paidScreen.remove
                 : 'Your claim to this artist profile is approved.'
             }
           />
         )}
         {rejected && (
           <ClaimHeading
-            title='We couldn’t confirm it’s you.'
-            body={`We turned down your claim to this artist profile.${CLAIM_REJECTION_REFUND_STATUS_MESSAGE[proof.refundStatus ?? 'failed']}`}
+            title={paidScreen.declined}
+            body={`We turned down your claim to this artist profile.${CLAIM_REJECTION_REFUND_STATUS_MESSAGE[paid ? (proof.refundStatus ?? 'failed') : 'failed']}`}
           />
         )}
         {paid && (editing || checking || confirmed) && (
@@ -200,10 +200,6 @@ export function ClaimStatusScreen({
             ) : (
               <GetCodeForm getCodeAction={getCodeAction} />
             )}
-            <p className='mt-4 px-1 text-start text-pretty text-xs leading-5 text-secondary-token'>
-              A person checks within 24 hours. Leave the line up until then.
-              {paid ? CLAIM_PENDING_REFUND_LINE : ''}
-            </p>
           </div>
         ) : (
           <div className='mt-8 flex flex-wrap items-center justify-center gap-3'>
@@ -214,17 +210,17 @@ export function ClaimStatusScreen({
               <Action
                 href={`mailto:${SUPPORT_EMAIL}?subject=Please%20review%20my%20artist%20claim%20again`}
               >
-                Email Support
+                {paidScreen.support}
               </Action>
             ) : confirmed ? (
               <>
                 <Action href={`/${encodeURIComponent(proof.handle)}`}>
-                  See Your Page
+                  {paidScreen.see}
                 </Action>
                 {canRequestBadge && <RequestBadge />}
               </>
             ) : (
-              <Action href={APP_ROUTES.DASHBOARD}>Open Jovie</Action>
+              <Action href={APP_ROUTES.DASHBOARD}>{paidScreen.open}</Action>
             )}
           </div>
         )}

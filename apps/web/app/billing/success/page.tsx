@@ -6,6 +6,7 @@ import {
 import { ClaimStatusScreen } from '@/app/claim/status/ClaimStatusScreen';
 import { claimView } from '@/app/claim/status/claim-status';
 import { UpgradeProfilePreview } from '@/components/organisms/billing/UpgradeProfilePreview';
+import { hasSubscriberExport } from '@/lib/billing/offer/has-export.server';
 import { resolveUpgradeNextStep } from '@/lib/billing/upgrade-preview';
 import { loadUpgradePreview } from '@/lib/billing/upgrade-preview.server';
 import { artistProofStage } from '@/lib/claim/artist-proof';
@@ -18,22 +19,27 @@ async function loadBuyerPreview() {
     const preview = await loadUpgradePreview(selectedProfile);
     const record = readClaimVerification(selectedProfile?.settings);
     const stage = artistProofStage(record);
+    const handle = selectedProfile?.username;
     const proof =
-      selectedProfile?.username &&
-      record &&
+      selectedProfile &&
+      handle &&
       stage &&
-      record.status === 'pending_verification'
+      record?.status === 'pending_verification'
         ? {
             stage,
             record,
-            handle: selectedProfile.username,
+            handle,
             profileId: selectedProfile.id,
           }
         : null;
-    return { preview, proof };
+    const hasEmails =
+      selectedProfile?.isPublic && !selectedProfile.isVerified && !proof
+        ? await hasSubscriberExport(selectedProfile.id)
+        : false;
+    return { preview, proof, hasEmails };
   } catch {
     // The confirmation never waits on the preview.
-    return { preview: null, proof: null };
+    return { preview: null, proof: null, hasEmails: false };
   }
 }
 
@@ -43,10 +49,11 @@ async function loadBuyerPreview() {
  * page and the most useful next step for it.
  */
 export default async function CheckoutSuccessPage() {
-  const { preview, proof } = await loadBuyerPreview();
+  const { preview, proof, hasEmails } = await loadBuyerPreview();
   const now = new Date();
   return (
     <CheckoutSuccessClient
+      hasEmails={hasEmails}
       claimStage={proof?.stage ?? null}
       claimScreen={
         proof ? (
