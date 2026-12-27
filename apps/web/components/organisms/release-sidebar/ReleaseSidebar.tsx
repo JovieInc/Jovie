@@ -651,7 +651,7 @@ export function ReleaseSidebar({
         }}
       >
         <DialogContent>
-          <div className='max-h-144 overflow-y-auto'>
+          <div className='max-h-96 overflow-y-auto'>
             <DialogTitle>Edit Release Links</DialogTitle>
             <ReleaseEntityHeader
               release={release}
