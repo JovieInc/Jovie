@@ -21,13 +21,13 @@ test.describe('Jovie Card marketing page', () => {
       await expect(
         page.getByRole('heading', {
           level: 1,
-          name: 'Your Jovie profile. Ready for the real world.',
+          name: 'Your page, in your wallet.',
         })
       ).toBeVisible();
       const hero = page.getByTestId('marketing-section-hero');
       await expect(hero.getByRole('img')).toHaveCount(0);
       await expect(
-        hero.getByText('Coming soon. Wallet passes are not available yet.', {
+        hero.getByText('Planned for Apple Wallet. Not out yet.', {
           exact: true,
         })
       ).toBeVisible();
@@ -41,13 +41,7 @@ test.describe('Jovie Card marketing page', () => {
       await expect(
         page.getByRole('heading', { name: 'Creator', exact: true })
       ).toHaveCount(0);
-      for (const section of [
-        'hero',
-        'how-it-works',
-        'feature-grid',
-        'faq',
-        'cta',
-      ]) {
+      for (const section of ['hero', 'capture', 'cta']) {
         await expect(
           page.getByTestId(`marketing-section-${section}`)
         ).toHaveCount(1);
@@ -62,16 +56,12 @@ test.describe('Jovie Card marketing page', () => {
         fullPage: true,
         caret: 'initial',
       });
-      await page.waitForFunction(() => {
-        const trigger = document.querySelector(
-          '.faq-accordion__trigger'
-        ) as HTMLElement | null;
-        return (
-          trigger !== null &&
-          Object.keys(trigger).some(key => key.startsWith('__reactProps$'))
-        );
-      });
-
+      await expect(
+        page.getByRole('img', { name: 'Scan to preview' })
+      ).toBeVisible();
+      await expect(
+        page.locator('#how-it-works [data-real-capture="profile"]')
+      ).toBeVisible();
       const overflows = await page.evaluate(() =>
         Array.from(document.querySelectorAll<HTMLElement>('main *'))
           // clientWidth is always 0 for inline boxes; Firefox still reports
@@ -86,26 +76,21 @@ test.describe('Jovie Card marketing page', () => {
       );
       expect(overflows).toEqual([]);
 
-      const firstQuestion = page.getByRole('button', {
-        name: 'How will sharing work?',
-      });
-      await firstQuestion.scrollIntoViewIfNeeded();
-      await firstQuestion.focus();
-      await expect(firstQuestion).toBeFocused();
-      await firstQuestion.press('ArrowDown');
+      const join = hero.getByRole('link', { name: 'Join the list' });
+      await join.focus();
+      await expect(join).toBeFocused();
+      await join.press('Enter');
+      await expect(page).toHaveURL(/#join-the-list$/);
+      const form = page.locator('#join-the-list');
+      await expect(form).toBeInViewport();
+      await page.keyboard.press('Tab');
+      const email = form.locator('input[type=email]');
+      await expect(email).toBeFocused();
+      await email.fill('ivo@example.com');
+      await email.press('Tab');
       await expect(
-        page.getByRole('button', {
-          name: 'Does the person I meet need Jovie?',
-        })
+        form.getByRole('button', { name: 'Join the list' })
       ).toBeFocused();
-      await firstQuestion.click();
-      await expect(firstQuestion).toHaveAttribute('aria-expanded', 'true');
-      await expect(
-        page.getByText('The planned card would include a QR code', {
-          exact: false,
-        })
-      ).toBeVisible();
-
       const accessibility = await new AxeBuilder({ page })
         .options(wcag22AaAxeOptions())
         .analyze();

@@ -1,23 +1,23 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { TooltipProvider } from '@jovie/ui';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { AI_PAGE_COPY } from '@/data/marketing/aiPageCopy';
+import { ASK_STORY } from '@/data/marketing/artistStories';
 import AiPage, { metadata } from './page';
 
 describe('AiPage', () => {
   it('keeps the complete hero headline within the shared two-line contract', () => {
-    render(<AiPage />);
+    render(<AiPage />, { wrapper: TooltipProvider });
 
     const heading = screen.getByRole('heading', {
       level: 1,
-      name: 'Put your latest work first with Jovie',
+      name: 'Just ask.',
     });
-    expect(heading).toHaveClass('ai-hero-title', 'marketing-h1-max-two-lines');
+    expect(heading.closest('.story-words')).not.toBeNull();
+    expect(heading.className).not.toMatch(/clamp/);
     expect(heading).not.toHaveAttribute('data-wrap');
-    expect(
-      screen.getByText(/Jovie uses AI to decide what to feature/)
-    ).toBeInTheDocument();
+    expect(screen.getByText(ASK_STORY.prompt)).toBeInTheDocument();
   });
 
   it('pins twitter share attribution to the canonical X handle', () => {
@@ -33,29 +33,33 @@ describe('AiPage', () => {
     expect(metadata.alternates?.canonical).toBe('/ai');
   });
 
-  it('renders its hero, feature and launch copy from the data layer', () => {
-    expect(AI_PAGE_COPY.hero.eyebrow).toBe('Profile personalization');
-    expect(AI_PAGE_COPY.launch.heading).toBe(
-      'What your profile can do at launch'
-    );
-    render(<AiPage />);
-
-    expect(screen.getByText(AI_PAGE_COPY.hero.eyebrow)).toBeInTheDocument();
-    expect(screen.getByText(AI_PAGE_COPY.hero.lede)).toBeInTheDocument();
-    for (const feature of AI_PAGE_COPY.features) {
+  it('shows the real conversation and catalog without promising a release plan', () => {
+    render(<AiPage />, { wrapper: TooltipProvider });
+    expect(screen.getByText(ASK_STORY.plan)).toBeVisible();
+    for (const message of [
+      ASK_STORY.prompt,
+      ASK_STORY.draft,
+      ASK_STORY.followUp,
+      ASK_STORY.revision,
+      ASK_STORY.reviewDraft,
+    ]) {
+      expect(screen.getByText(message)).toBeVisible();
+    }
+    for (const section of [
+      ASK_STORY.catalog,
+      ASK_STORY.review,
+      ASK_STORY.close,
+    ]) {
       expect(
-        screen.getByRole('heading', { level: 2, name: feature.title })
-      ).toBeInTheDocument();
-      expect(screen.getByText(feature.body)).toBeInTheDocument();
+        screen.getByRole('heading', { level: 2, name: section.title })
+      ).toBeVisible();
+      if (section.support)
+        expect(screen.getByText(section.support)).toBeVisible();
     }
+    expect(screen.getByText('Glass Coast')).toBeVisible();
+    expect(screen.queryByText(/plans the launch|release plan/i)).toBeNull();
     expect(
-      screen.getByRole('heading', {
-        level: 2,
-        name: AI_PAGE_COPY.launch.heading,
-      })
-    ).toBeInTheDocument();
-    for (const item of AI_PAGE_COPY.launch.items) {
-      expect(screen.getByText(item)).toBeInTheDocument();
-    }
+      screen.getAllByRole('link', { name: 'Claim your profile' })
+    ).toHaveLength(2);
   });
 });

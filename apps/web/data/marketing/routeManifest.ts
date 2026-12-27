@@ -782,14 +782,28 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
       approvedVariantBinding(
         'apps/web/app/(marketing)/product/command-palette/CommandPaletteLanding.tsx',
         'hero',
-        'split-screenshot-right'
+        'centered-stage'
+      ),
+      approvedVariantBinding(
+        'apps/web/app/(marketing)/product/command-palette/CommandPaletteLanding.tsx',
+        'capture',
+        'product-demo'
+      ),
+      approvedVariantBinding(
+        'apps/web/app/(marketing)/product/command-palette/CommandPaletteLanding.tsx',
+        'capture',
+        'product-demo'
+      ),
+      approvedVariantBinding(
+        'apps/web/app/(marketing)/product/command-palette/CommandPaletteLanding.tsx',
+        'cta',
+        'final-single-claim'
       ),
     ],
     bindingEvidence: {
       status: 'verified',
-      source: 'Command palette ships on /product/command-palette',
-      notes:
-        'Mounted stamp is split-screenshot-right (shared feature hero, panel kind, JOV-17951). Copy left, the real product large on the right: the live command palette. Cmd+K filters routes and skills from the workspace registry. An empty query shows five items in each group. Pen identity is explicitly unknown. No visual admission.',
+      source:
+        'JOV-18227 centered product/command-palette story using MarketingFeatureLayouts',
     },
     status: 'active',
     specVersion: '1.5.0',
@@ -939,24 +953,14 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
     recipeId: 'feature',
     renderedSections: [
       approvedVariantBinding(
-        'apps/web/components/marketing/MarketingHero.tsx',
+        'apps/web/app/(marketing)/card/JovieCardLanding.tsx',
         'hero',
-        'left-none'
+        'centered-none'
       ),
       approvedVariantBinding(
         'apps/web/app/(marketing)/card/JovieCardLanding.tsx',
-        'how-it-works',
-        '3-step-strip'
-      ),
-      approvedVariantBinding(
-        'apps/web/app/(marketing)/card/JovieCardLanding.tsx',
-        'feature-grid',
-        'two-column-text'
-      ),
-      approvedVariantBinding(
-        'apps/web/app/(marketing)/card/JovieCardLanding.tsx',
-        'faq',
-        'objection-handler'
+        'capture',
+        'product-demo'
       ),
       approvedVariantBinding(
         'apps/web/app/(marketing)/card/JovieCardLanding.tsx',
@@ -966,10 +970,7 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
     ],
     bindingEvidence: {
       status: 'verified',
-      source:
-        'JOV-6237 / JOV-7750 planned Card announcement and interest-capture contract',
-      notes:
-        'Text-led coming-soon page while an approved Wallet depiction is unavailable. The declared planned description is not Wallet UI or issuance proof. Exact mounted identities are exercised by marketing-route-health.',
+      source: 'JOV-18227 centered card story using MarketingFeatureLayouts',
     },
     status: 'active',
     specVersion: '1.5.0',
@@ -1098,7 +1099,12 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
       approvedVariantBinding(
         'apps/web/components/organisms/AboutPageContent.tsx',
         'hero',
-        'left-none'
+        'centered-none'
+      ),
+      approvedVariantBinding(
+        'apps/web/components/organisms/AboutPageContent.tsx',
+        'capture',
+        'product-demo'
       ),
       approvedVariantBinding(
         'apps/web/components/organisms/AboutPageContent.tsx',
@@ -1111,7 +1117,7 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
         'objection-handler'
       ),
       approvedVariantBinding(
-        'apps/web/components/site/MarketingTerminalCta.tsx',
+        'apps/web/components/organisms/AboutPageContent.tsx',
         'cta',
         'final-single-claim'
       ),
@@ -1119,8 +1125,7 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
     ],
     bindingEvidence: {
       status: 'verified',
-      source:
-        'AboutPageContent mounts left-none, article-body, objection-handler, and the footer final-single-claim; the plain-company page change (#23332) removed the feature grid (2026-10-30)',
+      source: 'JOV-18227 centered about story using MarketingFeatureLayouts',
     },
     status: 'active',
     specVersion: '1.0.0',

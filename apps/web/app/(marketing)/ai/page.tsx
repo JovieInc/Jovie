@@ -1,21 +1,27 @@
+import '@/styles/system-b-app.css';
 import { Button } from '@jovie/ui';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { MarketingContainer } from '@/components/marketing';
-import { MarketingFooterCta } from '@/components/site/MarketingFooterCta';
+import { ChatMessage } from '@/components/jovie/components/ChatMessage';
+import { RowBody, RowVisual } from '@/components/jovie/components/picker-rows';
+import {
+  MarketingFeatureWide,
+  MarketingWords,
+} from '@/components/marketing/MarketingFeatureLayouts';
 import { APP_ROUTES } from '@/constants/routes';
 import { COMPANY_IDENTITY } from '@/data/companyIdentity';
-import { AI_PAGE_COPY } from '@/data/marketing/aiPageCopy';
+import {
+  CLAIM_PROFILE,
+  ASK_STORY as story,
+} from '@/data/marketing/artistStories';
 import { documentTitle } from '@/lib/seo/document-title';
 import { NOINDEX_ROBOTS } from '@/lib/seo/noindex-metadata';
-import './ai-page.css';
+import '@/components/marketing/ArtistStory.css';
 
 export const revalidate = false;
-
 export const metadata: Metadata = {
-  title: documentTitle('Put your latest work first with Jovie'),
-  description:
-    'Bring your latest release or upcoming show to the front of your Jovie profile.',
+  title: documentTitle('Ask Jovie'),
+  description: story.catalog.title,
   robots: NOINDEX_ROBOTS,
   alternates: { canonical: APP_ROUTES.AI },
   twitter: {
@@ -23,86 +29,84 @@ export const metadata: Metadata = {
     creator: COMPANY_IDENTITY.xHandle,
   },
 };
-
-const AI_HERO_INNER_CLASS = 'relative z-3 py-16 sm:py-20 lg:py-24';
-
+const owner = 'apps/web/app/(marketing)/ai/page.tsx';
+const reviewMessage = {
+  role: 'assistant' as const,
+  parts: [{ type: 'text' as const, text: story.reviewDraft }],
+};
 export default function AiPage() {
+  const action = (
+    <div className='story-action'>
+      <Button asChild size='marketing'>
+        <Link href={APP_ROUTES.START}>{CLAIM_PROFILE}</Link>
+      </Button>
+    </div>
+  );
   return (
-    <main className='marketing-hero-dock marketing-hero-dock--inset relative overflow-x-clip bg-base text-primary-token'>
-      <section className='relative overflow-hidden'>
-        <div
-          aria-hidden='true'
-          className='hero-glow pointer-events-none absolute inset-0'
+    <div className='feature-story story-ask system-b-onboarding-chat'>
+      <section className='story-hero'>
+        <MarketingWords
+          hero
+          headingId='ask-title'
+          title={story.title}
+          support={story.plan}
         />
-        <MarketingContainer width='page' className={AI_HERO_INNER_CLASS}>
-          <div className='max-w-3xl space-y-5'>
-            <p className='text-sm font-medium tracking-tight text-muted-token'>
-              {AI_PAGE_COPY.hero.eyebrow}
-            </p>
-            <h1 className='ai-hero-title marketing-h1-max-two-lines text-balance text-3xl font-medium leading-tight sm:text-5xl'>
-              {/* ui-casing-allow: marketing display headline */}
-              Put your latest work first with Jovie
-            </h1>
-            <p className='max-w-2xl text-lg leading-8 text-secondary-token'>
-              {AI_PAGE_COPY.hero.lede}
-            </p>
-            <div className='flex flex-wrap gap-3'>
-              <Button asChild variant='primary'>
-                <Link href={APP_ROUTES.PRICING}>
-                  {AI_PAGE_COPY.hero.primaryCta}
-                </Link>
-              </Button>
-              <Button asChild variant='secondary'>
-                <Link href={APP_ROUTES.SUPPORT}>
-                  {AI_PAGE_COPY.hero.secondaryCta}
-                </Link>
-              </Button>
-            </div>
-          </div>
-        </MarketingContainer>
+        {action}
+        <div className='story-panel'>
+          {[story.prompt, story.draft, story.followUp, story.revision].map(
+            (text, index) => (
+              <ChatMessage
+                key={text}
+                id={`pitch-${index}`}
+                role={index % 2 === 0 ? 'user' : 'assistant'}
+                parts={[{ type: 'text', text }]}
+                skipEntrance
+                showAssistantActions={false}
+              />
+            )
+          )}
+        </div>
       </section>
-
-      <MarketingContainer
-        width='page'
-        className='flex flex-col gap-10 pb-16 sm:pb-20 lg:pb-24'
+      <MarketingFeatureWide
+        headingId='ask-work'
+        owner={owner}
+        {...story.catalog}
       >
-        <section className='grid gap-4 md:grid-cols-2 xl:grid-cols-4'>
-          {AI_PAGE_COPY.features.map(feature => (
-            <article
-              key={feature.id}
-              className='rounded-3xl border border-subtle bg-panel px-5 py-6'
-            >
-              <h2 className='text-lg font-semibold line-clamp-2'>
-                {feature.title}
-              </h2>
-              <p className='mt-3 text-sm leading-7 text-secondary-token'>
-                {feature.body}
-              </p>
-            </article>
-          ))}
-        </section>
-
-        <section className='grid gap-8 rounded-4xl border border-subtle bg-panel px-6 py-8'>
-          <article className='space-y-4'>
-            <h2 className='text-2xl font-semibold tracking-tight line-clamp-2'>
-              {AI_PAGE_COPY.launch.heading}
-            </h2>
-            <ul className='space-y-3 text-sm leading-7 text-secondary-token'>
-              {AI_PAGE_COPY.launch.items.map(item => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-          </article>
-        </section>
-      </MarketingContainer>
-
-      <MarketingFooterCta
-        ctaLabel={AI_PAGE_COPY.footerCtaLabel}
-        ctaHref={APP_ROUTES.PRICING}
-        ctaAnalyticsEvent='ai_footer_cta_pricing'
-        ctaAnalyticsSource='ai_page_footer'
-        prefetch={false}
-      />
-    </main>
+        <div className='story-panel'>
+          {['Night Ferry', 'Glass Coast', 'Paper Satellites'].map(label => {
+            const id = label.toLowerCase().replace(' ', '-');
+            const item = {
+              kind: 'entity',
+              entity: {
+                kind: 'release',
+                id,
+                label,
+                thumbnail: `/img/demo-artists/ivo-lindqvist/${id}.webp`,
+                meta: { kind: 'release', subtitle: 'Ivo Lindqvist' },
+              },
+            } as const;
+            return (
+              <div key={id} className='story-row'>
+                <RowVisual item={item} />
+                <RowBody item={item} />
+              </div>
+            );
+          })}
+        </div>
+      </MarketingFeatureWide>
+      <MarketingFeatureWide
+        headingId='ask-review'
+        owner={owner}
+        {...story.review}
+      >
+        <div className='story-panel'>
+          <ChatMessage id='pitch-review' {...reviewMessage} skipEntrance />
+        </div>
+      </MarketingFeatureWide>
+      <section className='story-end'>
+        <MarketingWords headingId='ask-close' {...story.close} />
+        {action}
+      </section>
+    </div>
   );
 }

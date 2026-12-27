@@ -1,0 +1,72 @@
+import { getLimit, getPlanDisplayName } from '@/lib/entitlements/registry';
+export const CLAIM_PROFILE = 'Claim your profile';
+
+export const ABOUT_STORY = {
+  opening: 'Jovie gives people who make things a page of their own.',
+  profile: {
+    title: 'What people see.',
+    support: 'Your work first, then your shows and how to reach you.',
+  },
+  ownership: {
+    title: 'A place you own.',
+    support: '',
+  },
+  location: 'Made in Los Angeles.',
+  contact: 'Write to us.',
+  email: 'Send an email',
+  close: { title: 'Claim your name.', support: 'Your profile is free.' },
+} as const;
+
+export const ASK_STORY = {
+  title: 'Just ask.',
+  plan: getPlanDisplayName('pro'),
+  prompt: 'Write a short pitch for Night Ferry.',
+  draft:
+    'On Night Ferry, Ivo Lindqvist pairs a steady pulse with synths that drift in and out like lights across the water.',
+  followUp: 'Shorter.',
+  revision: 'Night Ferry pairs a steady pulse with drifting synths.',
+  catalog: {
+    title: 'It already knows your work.',
+    support: '',
+  },
+  reviewDraft:
+    'Here’s a draft for your profile: Ivo Lindqvist builds songs around drifting synths and a steady pulse.',
+  review: {
+    title: 'You say yes first.',
+    support: 'Nothing goes out on its own.',
+  },
+  close: {
+    title: 'What would you ask?',
+    support: `${getLimit('free', 'aiWeeklyMessageLimit')} messages a week are free.`,
+  },
+} as const;
+
+export const CARD_STORY = {
+  title: 'Your page, in your wallet.',
+  availability: 'Planned for Apple Wallet. Not out yet.',
+  preview: 'Jovie Card concept',
+  artist: 'Ivo Lindqvist',
+  scan: 'Scan to preview',
+  profile: {
+    title: 'They scan it.',
+    support: 'Your page would open in their browser, with no app.',
+  },
+  close: {
+    title: 'Want one?',
+    support: 'Leave your email, and we’ll write when it works.',
+  },
+} as const;
+
+export const SEARCH_STORY = {
+  title: 'Two keys to anywhere.',
+  support: 'Press Command and K, then type where you’re going.',
+  find: {
+    title: 'A few letters are enough.',
+    support: 'It finds the page, or the song.',
+  },
+  ask: {
+    title: 'Ask from the same box.',
+    support: 'Pick one, and Jovie opens it in chat.',
+  },
+  close: { title: 'Less looking. More making.', support: 'Your page is free.' },
+} as const;

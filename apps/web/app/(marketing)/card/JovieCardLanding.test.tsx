@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { JOVIE_CARD_COPY } from '@/data/jovieCardCopy';
+import { CARD_STORY } from '@/data/marketing/artistStories';
 import { JovieCardLanding } from './JovieCardLanding';
 
 vi.mock('./JovieCardInterestCapture', () => ({
@@ -13,50 +13,46 @@ vi.mock('./JovieCardInterestCapture', () => ({
 }));
 
 describe('JovieCardLanding', () => {
-  it('renders the approved coming-soon copy and five-section composition', () => {
+  it('renders the approved coming-soon copy and three-section composition', () => {
     const { container } = render(<JovieCardLanding />);
 
     const heading = screen.getByRole('heading', {
       level: 1,
-      name: 'Your Jovie profile. Ready for the real world.',
+      name: 'Your page, in your wallet.',
     });
     expect(heading).toBeVisible();
-    expect(heading).toHaveClass('line-clamp-3');
-    expect(screen.getByText(JOVIE_CARD_COPY.hero.body)).toBeVisible();
-    expect(screen.getByText(JOVIE_CARD_COPY.hero.body)).toHaveTextContent(
-      'Jovie Card'
-    );
+    expect(heading.className).not.toMatch(/line-clamp/);
+    expect(screen.getByText(CARD_STORY.availability)).toBeVisible();
+    expect(screen.getByText(CARD_STORY.preview)).toBeVisible();
     // The planned announcement cannot be mistaken for Wallet UI proof.
     const hero = screen.getByTestId('marketing-section-hero');
     expect(
       within(hero).getByTestId('jovie-card-planned-description')
-    ).toHaveTextContent('Coming soon. Wallet passes are not available yet.');
+    ).toHaveTextContent('Planned for Apple Wallet. Not out yet.');
     expect(within(hero).queryByRole('img')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Join the list' })).toHaveAttribute(
       'href',
       '#join-the-list'
     );
     expect(screen.getByRole('button', { name: 'Join the list' })).toBeVisible();
+    expect(container.querySelector('#how-it-works')).toContainElement(
+      screen.getByText(CARD_STORY.profile.title)
+    );
+    expect(container.querySelector('#join-the-list')).toContainElement(
+      screen.getByRole('button', { name: 'Join the list' })
+    );
     expect(
-      screen.getByRole('link', { name: 'See how it works' })
-    ).toHaveAttribute('href', '#how-it-works');
-
+      [
+        ...container.querySelectorAll('[data-testid^="marketing-section-"]'),
+      ].map(el => el.getAttribute('data-testid'))
+    ).toEqual([
+      'marketing-section-hero',
+      'marketing-section-capture',
+      'marketing-section-cta',
+    ]);
     expect(
-      [...container.querySelectorAll('[data-marketing-section]')].map(section =>
-        section.getAttribute('data-marketing-section')
-      )
-    ).toEqual(['hero', 'how-it-works', 'feature-grid', 'faq', 'cta']);
-    // Every boxed section sits on the one shared marketing column.
-    for (const id of ['how-it-works', 'feature-grid', 'cta']) {
-      const section = container.querySelector(
-        `[data-marketing-section='${id}']`
-      );
-      const box = section?.matches('.public-container')
-        ? section
-        : section?.querySelector('.public-container');
-      expect(box, id).not.toBeNull();
-      expect(box?.className, id).not.toMatch(/max-w-public-content|\bpx-/);
-    }
+      container.querySelector('[data-real-capture="profile"]')
+    ).toBeVisible();
     expect(container.querySelector('.marketing-kicker')).toBeNull();
     expect(screen.queryByText('Your name')).not.toBeInTheDocument();
   });

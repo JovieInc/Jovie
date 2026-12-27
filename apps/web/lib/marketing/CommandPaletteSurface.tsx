@@ -18,6 +18,7 @@ import {
 
 function committedCommandId(item: PickerItem | undefined): string | null {
   if (!item) return null;
+  if (item.kind === 'entity') return item.entity.id;
   if (item.kind === 'nav') return item.nav.id;
   if (item.kind === 'skill') return item.skill.id;
   return null;
@@ -28,10 +29,12 @@ function committedCommandId(item: PickerItem | undefined): string | null {
  * workspace command registry. Flag-gated rows stay hidden. Enter records the
  * selected command instead of leaving the page.
  */
-export function CommandPaletteSurface() {
+export function CommandPaletteSurface({
+  initialQuery = '',
+}: Readonly<{ initialQuery?: string }> = {}) {
   const listId = useId();
   const descriptionId = useId();
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [committedId, setCommittedId] = useState<string | null>(null);
 
@@ -45,7 +48,25 @@ export function CommandPaletteSurface() {
   const navs = commands.filter(
     (command): command is NavCommand => command.kind === 'nav'
   );
-  const registrySections = buildRegistrySections(query, skills, navs, [], []);
+  const term = query.trim().toLowerCase();
+  const releases =
+    term && 'night ferry ivo lindqvist'.includes(term)
+      ? [
+          {
+            kind: 'release' as const,
+            id: 'night-ferry',
+            label: 'Night Ferry',
+            meta: { kind: 'release' as const, subtitle: 'Ivo Lindqvist' },
+          },
+        ]
+      : [];
+  const registrySections = buildRegistrySections(
+    query,
+    skills,
+    navs,
+    releases,
+    []
+  );
   const sections = applyPaletteDefaultLimits(query, registrySections);
   const items = flattenSections(sections);
   const hiddenDefaults = hasHiddenPaletteDefaults(query, registrySections);
@@ -103,7 +124,7 @@ export function CommandPaletteSurface() {
       className='flex h-96 flex-col'
       data-committed-command={committedId ?? ''}
       data-surface='cmdk'
-      data-testid='shared-command-palette'
+      data-testid={initialQuery ? undefined : 'shared-command-palette'}
     >
       <div className='flex h-11 shrink-0 items-center border-b border-subtle px-3'>
         <CmdKSearchField

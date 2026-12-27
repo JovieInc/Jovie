@@ -40,17 +40,22 @@ describe('AboutPageContent', () => {
     const headings = Array.from(container.querySelectorAll('h2')).map(h =>
       h.textContent?.trim()
     );
-    expect(headings.slice(0, 6)).toEqual([
+    expect(headings).toEqual([
+      'What people see.',
+      'A place you own.',
+      'Made in Los Angeles.',
+      'Write to us.',
       'What Jovie is',
       'Why it exists',
       'Who makes it',
       'Contact',
       'Related',
       'Questions',
+      'Claim your name.',
     ]);
     expect(screen.getByTestId('marketing-section-hero')).toHaveAttribute(
       'data-marketing-variant',
-      'left-none'
+      'centered-none'
     );
     expect(screen.getByTestId('marketing-section-faq')).toBeVisible();
     expect(screen.queryByTestId('about-page-refresh')).toBeNull();
@@ -61,7 +66,11 @@ describe('AboutPageContent', () => {
     expect(
       screen.getByText(/Founded by Tim White\. Jovie is operated by/)
     ).toBeVisible();
-    expect(screen.queryByRole('img')).toBeNull();
+    expect(screen.getAllByRole('img')).toHaveLength(1);
+    expect(screen.getByRole('img')).toHaveAttribute(
+      'data-real-capture',
+      'profile'
+    );
     expect(screen.queryByRole('link', { name: /Tim White/ })).toBeNull();
   });
 

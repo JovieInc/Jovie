@@ -24,8 +24,8 @@ vi.mock('next/image', () => ({
   ),
 }));
 
-import { COMMAND_PALETTE_COPY } from '@/data/commandPaletteCopy';
-import { splitSupport } from '../ProductFeatureLanding';
+import { SEARCH_STORY } from '@/data/marketing/artistStories';
+
 import { CommandPaletteLanding } from './CommandPaletteLanding';
 
 describe('CommandPaletteLanding', () => {
@@ -35,47 +35,42 @@ describe('CommandPaletteLanding', () => {
 
     const hero = screen.getByTestId('marketing-section-hero');
     expect(hero.tagName).toBe('SECTION');
-    expect(hero).toHaveAttribute(
-      'data-marketing-variant',
-      'split-screenshot-right'
-    );
+    expect(hero).toHaveAttribute('data-marketing-variant', 'centered-stage');
     expect(hero).toHaveAttribute(
       'data-marketing-owner',
       'apps/web/app/(marketing)/product/command-palette/CommandPaletteLanding.tsx'
     );
-    expect(hero.closest('[data-accent="ion"]')).not.toBeNull();
+    expect(hero.closest('.story-search')).not.toBeNull();
 
     const heading = screen.getByRole('heading', { level: 1 });
-    expect(heading).toHaveTextContent(COMMAND_PALETTE_COPY.headline);
-    expect(heading).toHaveAttribute('data-wrap', 'editorial-title');
-    expect(heading).toHaveClass('text-balance');
+    expect(heading).toHaveTextContent(SEARCH_STORY.title);
+    expect(heading.closest('.story-words')).not.toBeNull();
     expect(heading.className).not.toMatch(/line-clamp/);
-    // The first sentence leads the hero; the rest follows below it.
-    const support = splitSupport(COMMAND_PALETTE_COPY.support);
-    expect(within(hero).getByText(support.lead)).toBeVisible();
-    if (support.rest) expect(screen.getByText(support.rest)).toBeVisible();
-
+    expect(within(hero).getByText(SEARCH_STORY.support)).toBeVisible();
     const palette = screen.getByTestId('shared-command-palette');
     expect(palette).toBeVisible();
-    const panel = screen.getByTestId('command-palette-panel');
-    expect(panel).toHaveClass('marketing-rounded-frame', 'border');
+    const panel = hero.querySelector('.story-panel');
+    expect(panel).toBeVisible();
     expect(panel).toContainElement(palette);
 
     await user.type(
-      screen.getByRole('combobox', { name: 'Command Palette Search' }),
+      within(hero).getByRole('combobox', { name: 'Command Palette Search' }),
       'pitch'
     );
-    await user.click(screen.getByRole('option', { name: /^Generate pitch/ }));
+    await user.click(
+      within(hero).getByRole('option', { name: /^Generate pitch/ })
+    );
     expect(palette).toHaveAttribute(
       'data-committed-command',
       'generateReleasePitch'
     );
 
-    for (const link of COMMAND_PALETTE_COPY.links) {
-      expect(screen.getByRole('link', { name: link.label })).toHaveAttribute(
-        'href',
-        link.href
-      );
-    }
+    expect(screen.getAllByRole('combobox')).toHaveLength(3);
+    expect(screen.getByDisplayValue('Night F')).toBeVisible();
+    expect(screen.getByText('Night Ferry')).toBeVisible();
+    expect(screen.getByDisplayValue('Generate')).toBeVisible();
+    const links = screen.getAllByRole('link', { name: 'Claim your profile' });
+    expect(links).toHaveLength(2);
+    for (const link of links) expect(link).toHaveAttribute('href', '/start');
   });
 });

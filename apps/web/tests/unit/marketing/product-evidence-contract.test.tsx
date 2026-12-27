@@ -239,7 +239,7 @@ describe('product-evidence contract (JOV-6917)', () => {
     expect(within(hero).queryByRole('img')).not.toBeInTheDocument();
     expect(
       within(hero).getByTestId('jovie-card-planned-description')
-    ).toHaveTextContent('Coming soon');
+    ).toHaveTextContent('Planned for Apple Wallet. Not out yet.');
     expect(
       within(hero).getByRole('link', { name: 'Join the list' })
     ).toHaveAttribute('href', '#join-the-list');
