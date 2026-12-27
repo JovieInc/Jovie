@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { StateNotice } from '@/components/molecules/StateNotice';
 import { SettingsPanel } from '@/components/molecules/settings/SettingsPanel';
+import { UpgradeButton } from '@/components/molecules/UpgradeButton';
 import { APP_ROUTES } from '@/constants/routes';
 import { useSessionSafe } from '@/hooks/useJovieAuth';
 import { trialStatusLine } from '@/lib/billing/offer';
@@ -72,6 +73,17 @@ export function SettingsBillingSection() {
     !isPro &&
     canOpenPortal &&
     billingData?.cardFailed;
+  const ended =
+    !billingUnavailable &&
+    !billingLoading &&
+    !failed &&
+    !isStale &&
+    !isPro &&
+    !canOpenPortal &&
+    trialEndsAt &&
+    Date.parse(trialEndsAt) <= Date.now()
+      ? formatTrialEnd(trialEndsAt)
+      : null;
   const title = billingUnavailable
     ? 'Billing unavailable'
     : billingLoading
@@ -130,25 +142,32 @@ export function SettingsBillingSection() {
   };
   return (
     <SettingsPanel title='Plan'>
-      <StateNotice
-        state={failed ? 'card-failed' : 'list'}
-        className='min-h-24 sm:min-h-14'
-        icon={<CreditCard aria-hidden />}
-        title={title}
-        detail={detail}
-        urgent={failed}
-        action={failed ? { ...openPortal, label: 'Update Card' } : undefined}
-        quiet={
-          failed
-            ? undefined
-            : {
-                ...openPortal,
-                label: primaryActionLabel,
-                pending:
-                  portalMutation.isPending || billingLoading || retryPending,
-              }
-        }
-      />
+      {ended ? (
+        <UpgradeButton
+          className='min-h-24 sm:min-h-14'
+          notice={{ shape: 'row', title: `Your trial ended ${ended}` }}
+        />
+      ) : (
+        <StateNotice
+          state={failed ? 'card-failed' : 'list'}
+          className='min-h-24 sm:min-h-14'
+          icon={<CreditCard aria-hidden />}
+          title={title}
+          detail={detail}
+          urgent={failed}
+          action={failed ? { ...openPortal, label: 'Update Card' } : undefined}
+          quiet={
+            failed
+              ? undefined
+              : {
+                  ...openPortal,
+                  label: primaryActionLabel,
+                  pending:
+                    portalMutation.isPending || billingLoading || retryPending,
+                }
+          }
+        />
+      )}
       {canOpenPortal && !billingUnavailable && !billingLoading ? (
         <StateNotice
           state='list'

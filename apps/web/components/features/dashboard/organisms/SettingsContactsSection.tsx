@@ -7,12 +7,13 @@ import { useDashboardData } from '@/app/app/(shell)/dashboard/DashboardDataConte
 import { EmptyState } from '@/components/molecules/EmptyState';
 import { ContactsSectionSkeleton } from '@/components/molecules/SettingsLoadingSkeleton';
 import { SettingsPanel } from '@/components/molecules/settings/SettingsPanel';
-import { UsageLimitUpgradePrompt } from '@/components/molecules/UsageLimitUpgradePrompt';
+import { UpgradeButton } from '@/components/molecules/UpgradeButton';
 import { useContactsManager } from '@/features/dashboard/hooks/useContactsManager';
 import { ContactDeleteConfirmDialog } from '@/features/dashboard/molecules/ContactDeleteConfirmDialog';
 import { ContactListRow } from '@/features/dashboard/molecules/ContactListRow';
 import { ContactDetailSidebar } from '@/features/dashboard/organisms/contacts-table/ContactDetailSidebar';
 import { useRegisterRightPanel } from '@/hooks/useRegisterRightPanel';
+import { getEntitlements } from '@/lib/entitlements/registry';
 import { useContactsQuery, usePlanGate } from '@/lib/queries';
 import type { EditableContact } from '@/types/contacts';
 import type { Artist } from '@/types/db';
@@ -182,6 +183,7 @@ function ContactsListInner({
   );
 
   useRegisterRightPanel(sidebarPanel);
+  const atLimit = contactsLimit !== null && contacts.length >= contactsLimit;
 
   return (
     <>
@@ -189,15 +191,17 @@ function ContactsListInner({
         title='Team Contacts'
         description={`Manage bookings, management, and press contacts for ${artistName}.`}
         actions={
-          <Button
-            variant='ghost'
-            size='sm'
-            onClick={handleAddContact}
-            className='gap-1.5 text-secondary-token hover:text-primary-token'
-          >
-            <Plus className='h-4 w-4' aria-hidden />
-            Add Contact
-          </Button>
+          atLimit ? undefined : (
+            <Button
+              variant='ghost'
+              size='sm'
+              onClick={handleAddContact}
+              className='gap-1.5 text-secondary-token hover:text-primary-token'
+            >
+              <Plus className='h-4 w-4' aria-hidden />
+              Add Contact
+            </Button>
+          )
         }
       >
         {isEmpty ? (
@@ -219,13 +223,16 @@ function ContactsListInner({
             ))}
           </div>
         )}
-        {contactsLimit !== null && (
-          <UsageLimitUpgradePrompt
-            current={contacts.length}
-            limit={contactsLimit}
-            featureName='contacts'
-            upgradeCopy='unlimited contacts'
-            className='mt-3'
+        {atLimit && (
+          <UpgradeButton
+            notice={{
+              shape: 'row',
+              title: `That’s your ${contactsLimit} contacts`,
+              detail:
+                getEntitlements('pro').limits.contactsLimit === null
+                  ? 'Pro has no limit'
+                  : undefined,
+            }}
           />
         )}
       </SettingsPanel>

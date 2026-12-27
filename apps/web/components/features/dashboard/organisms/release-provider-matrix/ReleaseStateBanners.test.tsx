@@ -21,9 +21,13 @@ vi.mock('@/lib/queries', () => ({
 }));
 
 vi.mock('@/components/molecules/UpgradeButton', () => ({
-  UpgradeButton: ({ children }: { children: ReactNode }) => (
-    <button type='button'>{children}</button>
-  ),
+  UpgradeButton: ({
+    children,
+    notice,
+  }: {
+    children?: ReactNode;
+    notice?: { title: string };
+  }) => <button type='button'>{notice?.title ?? children}</button>,
 }));
 
 vi.mock('@/lib/queries/usePlanGate', async () => {
@@ -101,11 +105,11 @@ describe('ReleaseStateBanners certificate', () => {
 
     expect(screen.getByText('Sasha Waves')).toBeInTheDocument();
     expect(
-      screen.getByRole('complementary', { name: 'Smart link limit notice' })
+      screen.getByRole('complementary', { name: 'Smart Link Limit Notice' })
     ).toHaveTextContent('You have 104 smart links');
     expect(
-      screen.getByRole('complementary', { name: 'Smart link upgrade prompt' })
-    ).toHaveTextContent('You have 2 upcoming releases');
+      screen.getByText('Pro opens these before release day')
+    ).toBeVisible();
     expect(screen.queryByTestId('release-import-progress-slot')).toBeNull();
     await expectNoA11yViolations(container);
 
@@ -209,10 +213,8 @@ describe('ReleaseStateBanners certificate', () => {
     renderBanners({ canAccessFutureReleases: true });
 
     expect(
-      screen.getByRole('complementary', { name: 'Smart link limit notice' })
+      screen.getByRole('complementary', { name: 'Smart Link Limit Notice' })
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('complementary', { name: 'Smart link upgrade prompt' })
-    ).toBeNull();
+    expect(screen.queryByText('Pro opens these before release day')).toBeNull();
   });
 });

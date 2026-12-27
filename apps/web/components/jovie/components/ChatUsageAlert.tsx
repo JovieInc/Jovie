@@ -1,89 +1,68 @@
 'use client';
 
-import { Button } from '@jovie/ui';
-import Link from 'next/link';
-import { InfoBox } from '@/components/molecules/InfoBox';
+import { type ReactNode, useEffect } from 'react';
+import { StateNotice } from '@/components/molecules/StateNotice';
 import { UpgradeButton } from '@/components/molecules/UpgradeButton';
-import { APP_ROUTES } from '@/constants/routes';
 import { getChatUsageCopy } from '@/lib/chat-usage/copy';
-import {
-  ENTITLEMENT_REGISTRY,
-  getPlanDisplayName,
-} from '@/lib/entitlements/registry';
-import { env } from '@/lib/env-client';
+import { getEntitlements } from '@/lib/entitlements/registry';
 import { useChatUsageQuery } from '@/lib/queries';
 
-export function ChatUsageAlert() {
-  const { data } = useChatUsageQuery({ enabled: !env.IS_E2E });
-  const usageState = data ? getChatUsageCopy(data).state : null;
+export function ChatUsageAlert({
+  children,
+  suppressWarning,
+}: {
+  readonly children?: ReactNode;
+  readonly suppressWarning?: boolean;
+}) {
+  const { data, refetch } = useChatUsageQuery();
+  const state = data && getChatUsageCopy(data).state;
+  const reset = Date.parse(data?.resetAt ?? '');
+  useEffect(() => {
+    if (state !== 'exhausted' || !Number.isFinite(reset)) return;
+    const delay = reset - Date.now();
+    if (delay <= 0 || delay > 2147482000) return;
+    const timer = setTimeout(() => void refetch(), delay + 1000);
+    return () => clearTimeout(timer);
+  }, [reset, refetch, state]);
 
-  // Branch on data, not on the loading flag: a refetch or a failed read keeps
-  // the last usage notice in place. Before the first read nothing is reserved,
-  // because most usage shows no notice and a placeholder would itself move
-  // the composer once the read resolved.
-  if (
-    env.IS_E2E ||
-    !data ||
-    (usageState !== 'near_limit' && usageState !== 'exhausted')
-  ) {
-    return null;
-  }
-
-  const proLimit = ENTITLEMENT_REGISTRY.pro.limits.aiWeeklyMessageLimit;
-  const isPaidPlan = data.plan !== 'free';
-
-  if (usageState === 'exhausted') {
+  if (!data || state !== 'exhausted')
     return (
-      <InfoBox
-        title="You're out of messages for this week"
-        variant='info'
-        className='mb-2 rounded-2xl'
-      >
-        <div className='flex flex-wrap items-center justify-between gap-3'>
-          <p>
-            You&apos;ve used all {data.weeklyLimit} AI messages included in your
-            plan.
-            {isPaidPlan
-              ? ' Your messages refresh when the current window ends.'
-              : ` Upgrade to ${getPlanDisplayName('pro')} for ${proLimit} messages/week.`}
+      <>
+        {!suppressWarning && data && state === 'near_limit' ? (
+          <p role='status' className='mb-1.5 text-xs text-tertiary-token'>
+            {data.remaining} {data.remaining === 1 ? 'message' : 'messages'}{' '}
+            left this week
           </p>
-          {isPaidPlan ? (
-            <Button asChild size='sm' variant='secondary'>
-              <Link href={APP_ROUTES.PRICING}>View plans</Link>
-            </Button>
-          ) : (
-            <UpgradeButton size='sm' variant='primary'>
-              {`Upgrade to ${getPlanDisplayName('pro')}`}
-            </UpgradeButton>
-          )}
-        </div>
-      </InfoBox>
+        ) : null}
+        {children}
+      </>
+    );
+
+  const title = `That’s your ${data.weeklyLimit} messages this week`;
+  if (getEntitlements(data.plan) === getEntitlements('free')) {
+    const limit = getEntitlements('pro').limits.aiWeeklyMessageLimit;
+    return (
+      <UpgradeButton
+        notice={{
+          shape: 'bar',
+          title,
+          detail: monthly =>
+            monthly
+              ? `Pro gives you ${limit} a week, for ${monthly} a month`
+              : `Pro gives you ${limit} a week`,
+        }}
+      />
     );
   }
-
+  const day = Number.isFinite(reset)
+    ? new Intl.DateTimeFormat('en-US', { weekday: 'long' }).format(reset)
+    : null;
   return (
-    <InfoBox
-      title="You're almost out of messages"
-      variant='warning'
-      className='mb-2 rounded-2xl'
-    >
-      <div className='flex flex-wrap items-center justify-between gap-3'>
-        <p>
-          You&apos;ve sent {data.used} of {data.weeklyLimit} weekly messages.
-          {isPaidPlan
-            ? ` ${data.remaining} remaining this week.`
-            : ` Upgrade to ${getPlanDisplayName('pro')} for ${proLimit}/week.`}
-        </p>
-        {isPaidPlan ? (
-          <Button asChild size='sm' variant='secondary'>
-            <Link href={APP_ROUTES.PRICING}>View plans</Link>
-          </Button>
-        ) : (
-          <UpgradeButton size='sm' variant='secondary'>
-            {`Upgrade to ${getPlanDisplayName('pro')}`}
-          </UpgradeButton>
-        )}
-      </div>
-    </InfoBox>
+    <StateNotice
+      state='messages-out'
+      shape='bar'
+      title={title}
+      detail={day ? `You have more on ${day}` : undefined}
+    />
   );
 }

@@ -1,8 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { type ReactNode, useState } from 'react';
+import { ENTITLEMENT_REGISTRY } from '@/lib/entitlements/registry';
 import type { ChatUsageData } from '@/lib/queries';
 import { queryKeys } from '@/lib/queries/keys';
+import { LocalCheckoutApi } from '@/tests/fixtures/upgrade-checkout-story';
 import { ChatUsageAlert } from './ChatUsageAlert';
 
 const nearLimitFree: ChatUsageData = {
@@ -41,7 +43,10 @@ function UsageQuery({
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 
-function withUsage(usage: ChatUsageData | undefined, width = 'w-120') {
+function withUsage(
+  usage: ChatUsageData | undefined,
+  width = 'mx-auto w-full max-w-2xl'
+) {
   return function UsageDecorator(Story: () => ReactNode) {
     return (
       <UsageQuery usage={usage}>
@@ -54,10 +59,17 @@ function withUsage(usage: ChatUsageData | undefined, width = 'w-120') {
 }
 
 const meta = {
+  decorators: [
+    Story => (
+      <LocalCheckoutApi reply='pending'>
+        <Story />
+      </LocalCheckoutApi>
+    ),
+  ],
   title: 'Jovie/Components/ChatUsageAlert',
   component: ChatUsageAlert,
   parameters: {
-    layout: 'centered',
+    layout: 'padded',
   },
 } satisfies Meta<typeof ChatUsageAlert>;
 
@@ -69,7 +81,7 @@ export const Default: Story = {
   decorators: [withUsage(nearLimitFree)],
 };
 
-/** A paid plan near its limit points to plans instead of an upgrade. */
+/** A paid plan near its limit shows the remaining count. */
 export const NearLimitPaidPlan: Story = {
   decorators: [
     withUsage({ ...nearLimitFree, plan: 'pro', used: 97, weeklyLimit: 100 }),
@@ -136,5 +148,20 @@ export const RtlLayout: Story = {
       </div>
     ),
     withUsage(nearLimitFree),
+  ],
+};
+
+const proLimit = ENTITLEMENT_REGISTRY.pro.limits.aiWeeklyMessageLimit;
+export const ExhaustedPro: Story = {
+  decorators: [
+    withUsage({
+      ...nearLimitFree,
+      plan: 'pro',
+      used: proLimit,
+      weeklyLimit: proLimit,
+      remaining: 0,
+      isExhausted: true,
+      resetAt: '2030-01-07T12:00:00Z',
+    }),
   ],
 };

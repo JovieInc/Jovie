@@ -214,9 +214,10 @@ vi.mock('@/components/jovie/components', async importOriginal => ({
   SuggestedPrompts: () => null,
 }));
 
-vi.mock('@/components/jovie/components/ChatUsageAlert', () => ({
-  ChatUsageAlert: () => <div data-testid='chat-usage' />,
-}));
+vi.mock(
+  '@/components/jovie/components/ChatUsageAlert',
+  () => import('@/tests/fixtures/chat-usage-slot')
+);
 
 setupChatViewportMocks(resizeObserverCallbacks);
 

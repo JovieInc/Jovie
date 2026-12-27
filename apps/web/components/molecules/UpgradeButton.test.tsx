@@ -80,6 +80,16 @@ describe('UpgradeButton', () => {
     };
   });
 
+  it('opens pricing from a quiet in-place plan gate', () => {
+    render(
+      <UpgradeButton
+        notice={{ shape: 'row', title: 'Pro opens these before release day' }}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Get Pro' }));
+    expect(mocks.push).toHaveBeenCalledWith('/pricing');
+  });
+
   it('defaults its label to the canonical Jovie Pro plan name', async () => {
     const { container } = render(<UpgradeButton />);
 
