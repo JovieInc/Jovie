@@ -366,6 +366,25 @@ export function checkoutTerms(
   );
 }
 
+/** Confirmed checkout facts come from the session, including a buyer's price lock. */
+export function formatReceipt(receipt: {
+  total?: number;
+  currency?: string;
+  renewsAt?: number;
+  paymentStatus: string | null;
+}) {
+  const { total, currency } = receipt;
+  const renews = new Date((receipt.renewsAt ?? 0) * 1000);
+  if (receipt.paymentStatus !== 'paid' || total === undefined || !currency)
+    return null;
+  if (renews.getTime() <= Date.now()) return null;
+  const money = new Intl.NumberFormat('en-US', { style: 'currency', currency });
+  const amount = money.format(
+    total / 10 ** (money.resolvedOptions().maximumFractionDigits ?? 2)
+  );
+  return `Paid ${amount}. Renews ${renews.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}.`;
+}
+
 /** Receipts use the buyer's actual Stripe cadence and next invoice total. */
 export function receiptBillingTerms(
   renewing: boolean,
