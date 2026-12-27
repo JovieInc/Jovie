@@ -1,6 +1,9 @@
 import type Stripe from 'stripe';
 import { describe, expect, it } from 'vitest';
-import { PRICE_VERSIONS } from '@/lib/billing/price-versions';
+import {
+  getCurrentPriceVersion,
+  PRICE_VERSIONS,
+} from '@/lib/billing/price-versions';
 import { PRO_AMOUNT_CENTS } from '@/tests/e2e/helpers/pro-offer';
 import {
   expectedProCentsForSignupDay,
@@ -33,9 +36,9 @@ describe('the price a checkout walk expects', () => {
     expect(expectedProCentsForSignupDay('2026-12-25')).toBe(2000);
   });
 
-  it('charges an artist who signs up today the listed price', () => {
-    const today = new Date().toISOString().slice(0, 10);
-    expect(expectedProCentsForSignupDay(today)).toBe(PRO_AMOUNT_CENTS);
+  it('charges an artist who joins on the current offer the listed price', () => {
+    const { introducedOn } = getCurrentPriceVersion();
+    expect(expectedProCentsForSignupDay(introducedOn)).toBe(PRO_AMOUNT_CENTS);
   });
 
   it('agrees with every price version the product knows', () => {
