@@ -21,14 +21,7 @@ import {
   scrollsSideways,
 } from './profile-tab-panes-geometry';
 
-/**
- * Phone profile tabs as one scroll plus side-by-side panes (JOV-17936, Tim
- * 2026-12-24). Home is only the very top of the first pane: past
- * HOME_LIT_MAX_SCROLL_PX the first content tab lights. A sideways swipe moves
- * one pane while the identity header stays put. Each pane keeps its own
- * scroll place; with the header folded a new pane opens at its own top under
- * the tabs, and with the header open it opens where you are.
- */
+// Home follows the featured cover when present. Without one it marks the top.
 export const HOME_LIT_MAX_SCROLL_PX = 8;
 export const PANE_COMMIT_RATIO = 0.28;
 const FLICK_PX_PER_MS = 0.45;
@@ -261,22 +254,29 @@ export function ProfileTabPanes({
     const initial = scroller();
     if (!initial) return;
     const onScroll = () => {
-      const top = scroller()?.scrollTop ?? 0;
-      if (top > HOME_LIT_MAX_SCROLL_PX) setHomeLit(false);
-      else if (top <= 1 && lastScroll.current > 1 && paneRef.current === 0) {
+      const top = initial.scrollTop;
+      if (top > HOME_LIT_MAX_SCROLL_PX) {
+        const cover = initial.querySelector('.profile-featured-shelf-cover');
+        const strip = initial.querySelector('.profile-tab-strip');
+        if (
+          !cover ||
+          !strip ||
+          cover.getBoundingClientRect().bottom <=
+            strip.getBoundingClientRect().bottom
+        ) {
+          setHomeLit(false);
+        }
+      } else if (top <= 1 && lastScroll.current > 1 && paneRef.current === 0) {
         setHomeLit(true);
       }
       lastScroll.current = top;
     };
-    if (initial.scrollTop > HOME_LIT_MAX_SCROLL_PX) setHomeLit(false);
-    lastScroll.current = initial.scrollTop;
-    // Capture catches both the region's scroll and the page's own.
-    document.addEventListener('scroll', onScroll, {
-      capture: true,
-      passive: true,
-    });
-    return () =>
-      document.removeEventListener('scroll', onScroll, { capture: true });
+    onScroll();
+    // Keep scroll frames free of layout reads on browsers with scrollend.
+    const target = initial === document.scrollingElement ? document : initial;
+    const event = 'onscrollend' in target ? 'scrollend' : 'scroll';
+    target.addEventListener(event, onScroll, { passive: true });
+    return () => target.removeEventListener(event, onScroll);
   }, [scroller]);
 
   const handleSelect = useCallback(

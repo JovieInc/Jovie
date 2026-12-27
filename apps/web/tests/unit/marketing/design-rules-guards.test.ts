@@ -366,7 +366,6 @@ describe('no-repeated-headlines', () => {
   // Known repeats, grandfathered. Fixing one means deleting it from this list.
   const KNOWN_REPEATS = [
     'make your work easy to find <- homepageEditorialCopy.ts:HOMEPAGE_EDITORIAL_COPY.hero.headline, homepageLaunchCopy.ts:HOMEPAGE_LAUNCH_COPY.hero.headline',
-    'one name found everywhere <- homepageEditorialCopy.ts:HOMEPAGE_EDITORIAL_COPY.profile.headline, homepageRound2Copy.ts:HOMEPAGE_ROUND2_COPY.yourProfile.headline',
   ];
 
   it('no new headline repeats across or within marketing copy records', () => {

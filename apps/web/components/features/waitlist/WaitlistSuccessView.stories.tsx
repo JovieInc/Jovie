@@ -39,7 +39,7 @@ export const Web214AuthenticatedPending: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
-      canvas.getByRole('heading', { name: "You're on the waitlist." })
+      canvas.getByRole('heading', { name: 'Your request is saved' })
     ).toBeVisible();
     await expect(
       canvas.queryByTestId('waitlist-start-pro-checkout')
@@ -47,8 +47,11 @@ export const Web214AuthenticatedPending: Story = {
     await expect(
       canvas.queryByText(/skip the waitlist/i)
     ).not.toBeInTheDocument();
-    const resume = canvas.getByRole('link', { name: 'Review Your Request' });
-    await expect(resume).toHaveAttribute('href', '/start');
+    const resume = canvas.getByRole('button', { name: 'Check Again' });
+    await expect(canvas.queryByRole('link')).not.toBeInTheDocument();
+    await expect(
+      canvas.getByRole('button', { name: 'Sign Out' })
+    ).toBeVisible();
     resume.focus();
     await expect(resume).toHaveFocus();
     const activated = fn();

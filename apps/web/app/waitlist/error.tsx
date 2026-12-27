@@ -29,10 +29,14 @@ function isAuthDegradedError(error: Error): boolean {
 export default function WaitlistError({ error, reset }: ErrorProps) {
   if (isAuthDegradedError(error)) {
     return (
-      <div className='flex min-h-screen items-center justify-center bg-base px-5 py-8'>
+      <main className='flex min-h-screen items-center justify-center bg-base px-5 py-8'>
         <AuthUnavailableCard />
-      </div>
+      </main>
     );
   }
-  return <ErrorBoundary error={error} reset={reset} context='Waitlist' />;
+  return (
+    <main>
+      <ErrorBoundary error={error} reset={reset} context='Waitlist' />
+    </main>
+  );
 }

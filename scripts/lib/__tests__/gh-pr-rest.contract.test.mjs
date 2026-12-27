@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   isGraphqlRefusal,
@@ -13,7 +14,7 @@ const REFUSAL = {
 };
 const REPO = 'JovieInc/Jovie';
 const files = { 'pr-body.md': 'PR body\nRefs JOV-1' };
-const io = { readFile: path => files[path] };
+const io = { readFile: path => files[path], pause: () => {} };
 
 /** A fake CLI: porcelain is refused; REST calls answer from `routes` by method and path. */
 function fakeGh(routes) {
@@ -112,6 +113,47 @@ describe('restPlan', () => {
 });
 
 describe('withRestFallback', () => {
+  it('waits out the write spacing that the refused call used up', () => {
+    const { minWriteIntervalMs } = JSON.parse(
+      readFileSync(
+        new URL('../../../packages/api-client/providers.json', import.meta.url),
+        'utf8'
+      )
+    ).providers.github;
+    let clock = 0;
+    let lastWrite = Number.NEGATIVE_INFINITY;
+    const { run } = fakeGh({
+      [`POST repos/${REPO}/pulls`]: {
+        number: 7,
+        html_url: `https://github.com/${REPO}/pull/7`,
+      },
+      [`POST repos/${REPO}/issues/7/labels`]: [{ name: 'ci' }],
+    });
+    // The client admits no write inside the interval, and `once` never waits.
+    const spaced = (cwd, args) => {
+      if (clock < lastWrite + minWriteIntervalMs)
+        return { status: 75, stdout: '', stderr: 'write-spacing' };
+      lastWrite = clock;
+      return run(cwd, args);
+    };
+    const pause = ms => {
+      clock += ms;
+    };
+    const result = withRestFallback(spaced, { ...io, pause })(
+      '.',
+      [
+        ...['pr', 'create', '--head', 'b', '--repo', REPO, '--base', 'main'],
+        ...['--title', 't', '--body-file', 'pr-body.md', '--label', 'ci'],
+      ],
+      { once: true }
+    );
+    expect(result).toEqual({
+      status: 0,
+      stdout: `https://github.com/${REPO}/pull/7\n`,
+      stderr: '',
+    });
+  });
+
   it('leaves a successful or differently failing call alone', () => {
     const ok = {
       status: 0,
