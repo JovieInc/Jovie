@@ -8,7 +8,8 @@ export type NotificationSource =
   | 'hero_alerts_button'
   | 'music_empty_state'
   | 'events_empty_state'
-  | 'subscribe_tab';
+  | 'subscribe_tab'
+  | 'release_page';
 
 export type NotificationSourceTab = 'home' | 'music' | 'events' | 'alerts';
 

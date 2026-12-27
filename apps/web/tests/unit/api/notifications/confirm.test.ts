@@ -44,7 +44,7 @@ beforeAll(async () => {
   client = new PGlite();
   await client.exec(`CREATE TABLE notification_subscriptions (
     id uuid primary key, creator_profile_id uuid, channel text, email text,
-    confirmed_at timestamptz, unsubscribed_at timestamptz, confirmation_token text
+    confirmed_at timestamptz, unsubscribed_at timestamptz, confirmation_token text, source text
   )`);
   await client.exec(
     'CREATE TABLE creator_profiles (id uuid primary key, settings jsonb)'
@@ -135,6 +135,15 @@ it('rejects expired, altered and wrong-artist links without a write', async () =
     expect(await response.json()).toEqual({ state: 'invalid' });
   }
   expect(await confirmed()).toEqual({ confirmed_at: null });
+});
+it('counts a confirmation that began on a song page apart from the rest', async () => {
+  await client.query(
+    "UPDATE notification_subscriptions SET source = 'release_page'"
+  );
+  await post(link());
+  expect(store.step).toHaveBeenCalledWith(
+    expect.objectContaining({ step: 'confirmed', surface: 'release' })
+  );
 });
 it.each([
   ['Android Instagram', 'Android', true],

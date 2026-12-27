@@ -31,7 +31,9 @@ import {
   buildArtworkSizes,
 } from '@/features/release/AlbumArtworkContextMenu';
 import { MusicServiceDial } from '@/features/release/MusicServiceDial';
+import { ReleaseAlerts } from '@/features/release/ReleaseAlerts';
 import { ReleaseCreditsDrawer } from '@/features/release/ReleaseCreditsDrawer';
+import { rememberListen } from '@/features/release/release-listen-memory';
 import { SmartLinkPoweredByFooter } from '@/features/release/SmartLinkPagePrimitives';
 import {
   SMART_LINK_HERO_TITLE_CLASS,
@@ -55,11 +57,13 @@ import {
   type SmartLinkTracking,
   trackSmartLinkTap,
 } from '@/lib/tracking/smart-link-tap';
+import { cn } from '@/lib/utils';
 import {
   appendUTMParamsToUrl,
   type PartialUTMParams,
   SMART_LINK_DEFAULT_UTM_PARAMS,
 } from '@/lib/utm';
+import type { Artist } from '@/types/db';
 import {
   createReleaseShareContext,
   getReleaseSharePathname,
@@ -108,6 +112,11 @@ interface ReleaseLandingPageProps
     /** URL to the promo download gate page, shown when promo files exist */
     readonly downloadUrl?: string | null;
     readonly initialMenuOpen?: boolean;
+    /**
+     * The artist a fan can get alerts from. Required so no route forgets it:
+     * pass null only for an unclaimed artist or music that isn't out.
+     */
+    readonly alertsArtist: Artist | null;
   }> {}
 
 function SmartLinkClaimBanner({
@@ -283,6 +292,7 @@ export function ReleaseLandingPage({
   claimBanner = null,
   downloadUrl = null,
   initialMenuOpen = false,
+  alertsArtist,
 }: Readonly<ReleaseLandingPageProps>) {
   const [menuOpen, setMenuOpen] = useState(initialMenuOpen);
   const [shareOpen, setShareOpen] = useState(false);
@@ -330,6 +340,7 @@ export function ReleaseLandingPage({
   );
   const handleProviderClick = useCallback(
     (providerKey: ProviderKey) => {
+      rememberListen();
       trackSmartLinkTap(artist.handle, tracking, providerKey, 'link');
     },
     [artist.handle, tracking]
@@ -339,6 +350,7 @@ export function ReleaseLandingPage({
     <SmartLinkShell
       artworkUrl={release.artworkUrl}
       artworkAlt={`${release.title} artwork`}
+      compactWhenShort={Boolean(alertsArtist)}
       onMenuOpen={() => setMenuOpen(true)}
       returnHref={artist.handle ? `/${artist.handle}` : null}
       returnLabel={`Back to ${artist.name}`}
@@ -396,7 +408,12 @@ export function ReleaseLandingPage({
       }
     >
       {/* Content — streaming buttons (scrollable) */}
-      <div className='relative z-10 flex min-h-0 flex-1 flex-col px-5 pt-3'>
+      <div
+        className={cn(
+          'relative z-10 flex min-h-0 flex-1 flex-col px-5 pt-3',
+          alertsArtist && '[@media(max-height:759px)]:-mt-4'
+        )}
+      >
         {parentRelease ? (
           <p className='sr-only'>From {parentRelease.title}.</p>
         ) : null}
@@ -446,6 +463,13 @@ export function ReleaseLandingPage({
               </div>
             </div>
           )}
+
+          {alertsArtist ? (
+            <ReleaseAlerts
+              artist={alertsArtist}
+              releaseId={tracking?.contentId}
+            />
+          ) : null}
         </div>
 
         <div className='shrink-0 pb-[max(env(safe-area-inset-bottom),8px)]'>

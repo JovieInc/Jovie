@@ -83,6 +83,11 @@ type SmartLinkShellBaseProps = {
    * narrower width so the hero keeps the square layout's height.
    */
   readonly artworkShape?: 'square' | 'book';
+  /**
+   * Under 760px of height (in-app browsers), use a 240px cover and a tighter
+   * title so the actions below stay in view. Taller screens are unchanged.
+   */
+  readonly compactWhenShort?: boolean;
 };
 
 type SmartLinkShellProps =
@@ -165,6 +170,7 @@ export function SmartLinkShell({
   artworkWrapper,
   artworkViewTransitionName,
   artworkShape = 'square',
+  compactWhenShort = false,
 }: SmartLinkShellProps) {
   const isBook = artworkShape === 'book';
   const [coverLight, setCoverLight] = useState<CoverLight | null>(null);
@@ -210,7 +216,10 @@ export function SmartLinkShell({
   ) : (
     <ArtworkFrame
       size='hero'
-      className='mx-auto aspect-square w-full max-w-72 md:max-w-80'
+      className={cn(
+        'mx-auto aspect-square w-full max-w-72 md:max-w-80',
+        compactWhenShort && '[@media(max-height:759px)]:max-w-60'
+      )}
       data-testid='smart-link-artwork'
     >
       {artworkContent}
@@ -277,7 +286,12 @@ export function SmartLinkShell({
           </div>
 
           {heroMeta ? (
-            <div className='relative z-10 px-5 pt-6 text-center'>
+            <div
+              className={cn(
+                'relative z-10 px-5 pt-6 text-center',
+                compactWhenShort && '[@media(max-height:759px)]:pt-4'
+              )}
+            >
               {heroMeta}
             </div>
           ) : null}

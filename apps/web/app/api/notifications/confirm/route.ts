@@ -95,6 +95,7 @@ export async function POST(request: NextRequest) {
       .select({
         key: confirmationToken,
         email: notificationSubscriptions.email,
+        source: notificationSubscriptions.source,
         confirmedAt,
       })
       .from(notificationSubscriptions)
@@ -134,6 +135,7 @@ export async function POST(request: NextRequest) {
       await recordFunnelStep({
         funnel: 'fan_subscribe',
         step: 'confirmed',
+        ...(row.source === 'release_page' ? { surface: 'release' } : {}),
         cohort: getAccountMetricCohort(row.email),
         device: /iPhone/i.test(ua)
           ? 'iPhone'

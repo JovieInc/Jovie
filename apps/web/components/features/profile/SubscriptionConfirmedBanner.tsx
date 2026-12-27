@@ -5,11 +5,11 @@ import { X } from 'lucide-react';
 import { type ReactNode, useEffect, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Banner, type BannerProps } from '@/components/feedback/Banner';
-import { useProfileNotifications } from '@/components/organisms/profile-shell/ProfileNotificationsContext';
 import { updateContentPreferences } from '@/lib/notifications/client';
-import { useFanConfirmation } from '@/lib/notifications/fan-confirmation-client';
+import type { useFanConfirmation } from '@/lib/notifications/fan-confirmation-client';
 import { cn } from '@/lib/utils';
 import { useConsentCardYield } from './artist-notifications-cta/consent-card-yield';
+import { useConfirmedAlerts } from './useConfirmedAlerts';
 
 const neutral = 'border-default bg-surface-1 [&>svg]:text-secondary-token';
 
@@ -81,18 +81,10 @@ export function SubscriptionConfirmedBanner({
   readonly artistName?: string;
   readonly onVisible?: (visible: boolean) => void;
 } = {}) {
-  const confirmation = useFanConfirmation(artistId);
+  const confirmation = useConfirmedAlerts(artistId);
   const { view, email, inSheet, dismiss, canShare, already, confirm } =
     confirmation;
   const visible = Boolean(!inSheet && view);
-  const { setSubscribedChannels, setState, setSubscriptionDetails } =
-    useProfileNotifications();
-  useEffect(() => {
-    if (view !== 'confirmed' || !email) return;
-    setSubscribedChannels(prev => ({ ...prev, email: true }));
-    setSubscriptionDetails(prev => ({ ...prev, email }));
-    setState('success');
-  }, [view, email, setSubscribedChannels, setSubscriptionDetails, setState]);
 
   useEffect(() => onVisible?.(visible), [visible, onVisible]);
 

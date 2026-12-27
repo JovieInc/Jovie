@@ -9,6 +9,7 @@
 
 import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
+import { creatorToArtist } from '@/app/[username]/[slug]/_lib/creator-to-artist';
 import { PreferredDspRedirect } from '@/app/[username]/[slug]/PreferredDspRedirect';
 import { ReleaseLandingPage } from '@/app/r/[slug]/ReleaseLandingPage';
 import { BASE_URL } from '@/constants/app';
@@ -279,6 +280,9 @@ export default async function TrackDeepLinkPage({
       )}
 
       <ReleaseLandingPage
+        alertsArtist={
+          creator.isClaimed && !isUnreleased ? creatorToArtist(creator) : null
+        }
         release={{
           title: track.title,
           artworkUrl: track.artworkUrl,

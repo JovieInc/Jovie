@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type { NotificationSubscribeResponse } from '@/types/notifications';
+import { fanConfirmationKey } from './alert-memory';
 import { currentFanLink, forgetFanLink } from './fan-link-fragment';
 
 type Resend = () => Promise<NotificationSubscribeResponse>;
@@ -28,14 +29,14 @@ type State = {
 const pending = new Map<string, State>();
 export const fanLinkOpened = 'jovie:fan-link-opened';
 const changed = 'jovie:fan-confirmation';
-const key = (artist: string) => `fan-confirmation:${artist}`;
 
 function save(artist: string, state?: State) {
   if (state) pending.set(artist, state);
   else pending.delete(artist);
   try {
-    if (state?.receipt) sessionStorage.setItem(key(artist), state.receipt);
-    else sessionStorage.removeItem(key(artist));
+    if (state?.receipt)
+      sessionStorage.setItem(fanConfirmationKey(artist), state.receipt);
+    else sessionStorage.removeItem(fanConfirmationKey(artist));
   } catch {}
   window.dispatchEvent(new Event(changed));
 }
@@ -106,7 +107,7 @@ export function useFanConfirmation(artist: string) {
     if (!artist) return;
     if (!pending.has(artist)) {
       try {
-        const receipt = sessionStorage.getItem(key(artist));
+        const receipt = sessionStorage.getItem(fanConfirmationKey(artist));
         if (receipt) pending.set(artist, { view: 'pending', receipt });
       } catch {}
     }

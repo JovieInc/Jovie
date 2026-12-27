@@ -15,7 +15,12 @@
 import type { AccountMetricCohort } from '@/lib/utils/email';
 
 export const SIGNUP_FUNNEL_CONTRACT_VERSION = 'signup-funnel/v2';
-export const FAN_OPEN_KINDS = ['sheet', 'automatic', 'inline'] as const;
+export const FAN_OPEN_KINDS = [
+  'sheet',
+  'automatic',
+  'inline',
+  'release',
+] as const;
 export type FanOpenKind = (typeof FAN_OPEN_KINDS)[number];
 
 export const SIGNUP_FUNNEL_STEPS = {
@@ -68,6 +73,7 @@ export const SIGNUP_FUNNEL_SURFACES = [
   'homepage',
   'profile',
   'profile_claim',
+  'release',
   'signup',
   'onboarding',
   'dashboard',
