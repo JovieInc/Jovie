@@ -14,6 +14,12 @@ describe('ArtistProfileHeroScreen', () => {
     expect(container).toHaveTextContent(`jov.ie/${artist.handle}`);
     expect(container).toHaveTextContent('Night Ferry');
     expect(
+      decodeURIComponent(
+        screen.getByTestId('profile-featured-shelf-art').getAttribute('src') ??
+          ''
+      )
+    ).toContain('/images/demo/artwork-3.png');
+    expect(
       container.querySelector(
         'a[href="/artist"], a[href="/artist/night-ferry"]'
       )

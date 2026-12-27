@@ -1416,6 +1416,7 @@
   "tests/unit/ci/eslint-changed-gate.test.ts",
   "tests/unit/ci/fixed-runner-canary-workflow.test.ts",
   "tests/unit/ci/flow-storyboard-workflow.test.ts",
+  "tests/unit/ci/golden-path-checkout-redis.test.ts",
   "tests/unit/ci/golden-path-signup-open.test.ts",
   "tests/unit/ci/ios-testflight-archive-preflight.test.ts",
   "tests/unit/ci/ios-testflight-authorization-proof.test.ts",

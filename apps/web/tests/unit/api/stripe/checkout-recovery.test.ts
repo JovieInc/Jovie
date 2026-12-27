@@ -9,6 +9,7 @@ const {
   list,
   update,
   expire,
+  retrieve,
   subscriptions,
   customer,
   capture,
@@ -19,6 +20,7 @@ const {
   list: vi.fn(),
   update: vi.fn(),
   expire: vi.fn(),
+  retrieve: vi.fn(),
   subscriptions: vi.fn(),
   customer: vi.fn(),
   capture: vi.fn(),
@@ -62,7 +64,7 @@ vi.mock('@/lib/redis', () => ({
 vi.mock('@/lib/stripe/client', () => ({
   stripe: {
     prices: { retrieve: contract },
-    checkout: { sessions: { list, update, expire } },
+    checkout: { sessions: { list, update, expire, retrieve } },
     subscriptions: { list: subscriptions },
   },
   createCheckoutSession: create,
@@ -188,6 +190,7 @@ it('rechecks subscriptions and opens the portal if payment wins the expiry race'
   await post(input);
   list.mockResolvedValue({ data: [existing()] });
   expire.mockRejectedValue(new Error('complete'));
+  retrieve.mockResolvedValue({ status: 'complete' });
   subscriptions
     .mockResolvedValueOnce({ data: [] })
     .mockResolvedValue({ data: [{ status: 'active', items: { data: [] } }] });

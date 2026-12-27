@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
-import { checkoutStartLabel } from '@/app/onboarding/checkout/checkout-copy';
 import { APP_ROUTES } from '@/constants/routes';
 import { cadencePhrase } from '@/lib/billing/offer/claims';
+import { paywall } from '@/lib/billing/offer/paywall';
 import { ARTIST_VISIBILITY_OFFER, toCents } from '@/lib/config/plan-prices';
 import { getPlanDisplayName } from '@/lib/entitlements/registry';
 import { formatAmountNoCents } from '@/lib/utils/format-number';
@@ -49,17 +49,24 @@ export async function assertProdCertCheckoutEntry(
   );
   // Main probes the previous build during promotion. Check both complete
   // layouts, including the plan, amount, cadence and enabled checkout CTA.
-  const plan = page.getByTestId('onboarding-checkout-plan');
+  const previousPlan = page.getByTestId('onboarding-checkout-plan');
   const heading = page.getByRole('heading', { level: 1 });
   await expect(heading).toBeVisible({ timeout: SMOKE_TIMEOUTS.VISIBILITY });
-  if (await plan.count()) {
-    await expect(plan).toBeVisible();
-    await expect(plan).toHaveText(planDisplayName);
+  const isPreviousLayout = (await previousPlan.count()) > 0;
+  if (isPreviousLayout) {
+    await expect(previousPlan).toBeVisible();
+    await expect(previousPlan).toHaveText(planDisplayName);
     await expect(heading).toHaveAccessibleName(
       `${amount} ${cadencePhrase('month')}`
     );
   } else {
-    await expect(heading).toHaveAccessibleName(planDisplayName);
+    await expect(
+      page.getByRole('heading', {
+        level: 2,
+        name: planDisplayName,
+        exact: true,
+      })
+    ).toBeVisible({ timeout: SMOKE_TIMEOUTS.VISIBILITY });
   }
 
   const price = page.getByTestId('onboarding-checkout-price');
@@ -77,7 +84,7 @@ export async function assertProdCertCheckoutEntry(
   });
   await expect(startButton).toBeEnabled();
   await expect(startButton).toHaveAccessibleName(
-    checkoutStartLabel((await price.textContent()) ?? '')
+    isPreviousLayout ? `Start for ${amount}` : paywall.button
   );
 
   const checkoutText = (

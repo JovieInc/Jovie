@@ -267,7 +267,7 @@ jobs:
           E2E_TEST_AUTH_PERSONA: creator-ready
           E2E_CLERK_USER_ID: user_test
       - name: Fetch main to compare with
-        uses: JovieInc/ci/actions/git-retry@90c592cbc19d0d9799574afbbb4151959dabd602
+        uses: JovieInc/ci/actions/git-retry@b129d651068aae6289c539b261dcf1d034067b7f
         with:
           stage: fetch-picture-base
           budget-seconds: '120'

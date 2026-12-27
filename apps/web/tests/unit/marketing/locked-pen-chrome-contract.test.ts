@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { HOMEPAGE_LAUNCH_COPY } from '@/data/homepageLaunchCopy';
@@ -87,6 +87,35 @@ describe('locked Pen marketing chrome (JOV-6179)', () => {
       'utf8'
     );
     expect(ownership).toContain('apps/web/components/site/MarketingHeader.css');
+  });
+
+  it('keeps header CTA sizing owned by the shared Button on every page (JOV-12567)', () => {
+    const sizing =
+      /(?:^|;)\s*(?:height|min-height|max-height|padding[^:;]*|font[^:;]*|line-height)\s*:/;
+    const offenders: string[] = [];
+    for (const root of ['app', 'components', 'styles']) {
+      const files = readdirSync(resolve(process.cwd(), root), {
+        recursive: true,
+      }) as string[];
+      for (const file of files) {
+        if (!file.endsWith('.css') || file.includes('node_modules')) continue;
+        const css = readWebSource(`${root}/${file}`).replace(
+          /\/\*[\s\S]*?\*\//g,
+          ''
+        );
+        for (const [, selector, body] of css.matchAll(
+          /([^{}]+)\{([^{}]*)\}/g
+        )) {
+          if (
+            selector.includes('.marketing-glass-header__cta') &&
+            sizing.test(body)
+          ) {
+            offenders.push(`${root}/${file}: ${selector.trim()}`);
+          }
+        }
+      }
+    }
+    expect(offenders).toEqual([]);
   });
 
   it('moves footer chrome onto jhV4a / CCDnQ noir-ion anatomy', () => {
