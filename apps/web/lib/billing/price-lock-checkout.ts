@@ -1,5 +1,6 @@
 /** JOV-INV-048 consumer: checkout and plan-change price resolution. */
 import {
+  PRICE_VERSIONS,
   type PriceInterval,
   type PriceLockSnapshot,
   type ResolvedLockedPrice,
@@ -44,7 +45,8 @@ export function resolveCheckoutPrice(input: {
     throw new LockedPriceUnavailable();
   }
   const interval = ownedInterval ?? requestedMapping?.interval;
-  if (!interval || lock.plan !== 'pro') throw new LockedPriceUnavailable();
+  if (!interval || !PRICE_VERSIONS.some(version => version.plan === lock.plan))
+    throw new LockedPriceUnavailable();
   const price = resolveLockedPrice({ lock, interval });
   if (
     !price?.locked ||
