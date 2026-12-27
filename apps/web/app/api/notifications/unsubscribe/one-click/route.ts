@@ -14,8 +14,8 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { notificationSubscriptions } from '@/lib/db/schema/analytics';
-import { signedSubscription } from '@/lib/email/gateway/release-recipient';
 import { verifyOneClickUnsubscribeToken } from '@/lib/email/one-click-unsubscribe-token';
+import { signedSubscription } from '@/lib/notifications/audience-alert-state';
 import { logger } from '@/lib/utils/logger';
 
 export async function POST(request: Request): Promise<NextResponse> {

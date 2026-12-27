@@ -1,12 +1,10 @@
-import { and, sql as drizzleSql, eq, isNull, lte } from 'drizzle-orm';
 import { BASE_URL } from '@/constants/domains';
 import {
   isReleaseEmailCanaryRecipient,
   readReleaseEmailCanaryScope,
 } from '@/lib/canaries/release-email';
-import { db } from '@/lib/db';
-import { notificationSubscriptions as subs } from '@/lib/db/schema/analytics';
 import { env } from '@/lib/env-server';
+import { hasMusicConsent } from '@/lib/notifications/audience-alert-state';
 import { denyAudienceEffect } from '@/lib/outbound/audience-effect-policy';
 import { verifyOneClickUnsubscribeToken } from '../one-click-unsubscribe-token';
 import type { StreamEmailRequest } from './policy';
@@ -39,26 +37,5 @@ export async function verifyReleaseRecipient(request: StreamEmailRequest) {
     )
       return false;
   }
-  const [active] = await db
-    .select({ id: subs.id })
-    .from(subs)
-    .where(
-      and(
-        signedSubscription(identity.subscriberId, email),
-        eq(subs.creatorProfileId, fanArtistId),
-        lte(subs.confirmedAt, new Date()),
-        isNull(subs.unsubscribedAt),
-        drizzleSql`(${subs.artistEmailOptOutAt} is null or ${subs.artistEmailOptInAt} > ${subs.artistEmailOptOutAt})`,
-        drizzleSql`${subs.preferences} @> '{"newMusic":true,"releaseDay":true}'::jsonb`
-      )
-    );
-  return Boolean(active);
-}
-
-export function signedSubscription(id: string, email: string) {
-  return and(
-    eq(subs.id, id),
-    eq(subs.channel, 'email'),
-    drizzleSql`lower(${subs.email}) = ${email.toLowerCase()}`
-  );
+  return hasMusicConsent(fanArtistId, identity.subscriberId, email);
 }
