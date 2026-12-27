@@ -43,9 +43,6 @@ struct JovieBar<Ask: View>: View {
   @State private var expanded = true
   @State private var iconVisible = true
   @State private var shown: JovieBarState?
-  @ScaledMetric(relativeTo: .body) private var titleSize = 15.0
-  @ScaledMetric(relativeTo: .caption) private var detailSize = 13.0
-  @ScaledMetric(relativeTo: .subheadline) private var buttonSize = 14.0
 
   private var current: JovieBarState {
     if let shown, shown.name != state.name { return shown }
@@ -173,7 +170,8 @@ struct JovieBar<Ask: View>: View {
     case .listening(let level):
       HStack(spacing: 2) {
         Button(action: secondary) {
-          Image(systemName: "xmark").frame(width: 44, height: 44)
+          Image(systemName: "xmark").dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            .frame(width: 44, height: 44)
         }.accessibilityLabel("Cancel")
         Canvas { context, bounds in
           for i in -8...8 {
@@ -197,11 +195,13 @@ struct JovieBar<Ask: View>: View {
       AnyLayout(HStackLayout(spacing: 6))
     return layout {
       HStack(spacing: 2) {
-        mark().scaleEffect(iconVisible ? 1 : 0.5).opacity(iconVisible ? 1 : 0)
+        // The mark keeps its 44 pt slot while the words grow.
+        mark().dynamicTypeSize(...DynamicTypeSize.accessibility1)
+          .scaleEffect(iconVisible ? 1 : 0.5).opacity(iconVisible ? 1 : 0)
         VStack(alignment: .leading, spacing: 0) {
-          Text(title).font(JovieFont.body(size: large ? titleSize : 15, weight: .medium))
+          Text(title).font(JovieFont.body(size: 15, weight: .medium))
             .frame(minHeight: 20)
-          Text(detail).font(JovieFont.body(size: large ? detailSize : 13))
+          Text(detail).font(JovieFont.body(size: 13))
             .foregroundStyle(JovieColor.textSecondary).frame(minHeight: 17)
         }.lineLimit(large ? nil : 1).fixedSize(horizontal: false, vertical: true)
           .frame(maxWidth: .infinity, alignment: .leading)
@@ -222,7 +222,7 @@ struct JovieBar<Ask: View>: View {
 
   private func action(_ label: String, filled: Bool) -> some View {
     Button(action: filled ? primary : secondary) {
-      Text(label).font(JovieFont.body(size: size.isAccessibilitySize ? buttonSize : 14, weight: .medium))
+      Text(label).font(JovieFont.body(size: 14, weight: .medium)).fixedSize()
         .foregroundStyle(filled ? JovieColor.textInverse : JovieColor.textPrimary)
         .opacity(expanded ? 1 : 0)
         .animation(calm ? nil : JovieMotion.subtle.delay(expanded ? (filled ? 0.09 : 0.15) : 0),
@@ -237,6 +237,19 @@ struct JovieBar<Ask: View>: View {
         }
         .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
     }
+  }
+}
+
+/// Keeps a sliding page inside the sides and top. A bar docked at the bottom
+/// still fills the space around the home indicator, down to the screen's edge.
+struct ShellContentClip: Shape {
+  var isElevated = false
+
+  func path(in rect: CGRect) -> Path {
+    if isElevated {
+      return RoundedRectangle(cornerRadius: JovieRadius.xLarge, style: .continuous).path(in: rect)
+    }
+    return Path(CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height + 100))
   }
 }
 

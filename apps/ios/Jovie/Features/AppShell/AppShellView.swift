@@ -611,7 +611,7 @@ struct AppShellView<
         pagedContent
           .transition(pageTransition)
           .frame(maxWidth: .infinity, maxHeight: .infinity)
-          .clipped()
+          .clipShape(ShellContentClip())
       }
       .safeAreaInset(edge: .top, spacing: 0) {
         shellToolbar
@@ -621,7 +621,7 @@ struct AppShellView<
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(JovieColor.backgroundBase)
-    .clipShape(shellContentClipShape(isElevated: isShellContentElevated))
+    .clipShape(ShellContentClip(isElevated: isShellContentElevated))
     .background {
       if !isShellContentElevated {
         JovieColor.backgroundBase.ignoresSafeArea(edges: .bottom)
@@ -639,13 +639,6 @@ struct AppShellView<
 
   private var isShellContentElevated: Bool {
     isShowingDrawer || drawerDragOffset != 0 || isShowingRightRail || railDragOffset != 0
-  }
-
-  private func shellContentClipShape(isElevated: Bool) -> AnyShape {
-    if isElevated {
-      return AnyShape(RoundedRectangle(cornerRadius: JovieRadius.xLarge, style: .continuous))
-    }
-    return AnyShape(Rectangle())
   }
 
   private func applyPendingIntentNavigation() {

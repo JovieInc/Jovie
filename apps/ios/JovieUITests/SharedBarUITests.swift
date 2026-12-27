@@ -3,7 +3,7 @@ import XCTest
 final class SharedBarUITests: XCTestCase {
   func testApproveUndoSwipeNextAndEmpty() {
     let app = XCUIApplication()
-    app.launchArguments = ["-ui-testing-chat", "-ui-testing-approval-queue", "-ui-testing-allow-exit"]
+    app.launchArguments = ["-ui-testing-chat", "-ui-testing-approval-queue"]
     app.launch()
     let bar = app.descendants(matching: .any)["shared-bar-approval"].firstMatch
     let undo = app.buttons["Undo"].firstMatch
@@ -43,7 +43,7 @@ final class SharedBarUITests: XCTestCase {
       for size in ["402", "375", "largest"] {
         let app = XCUIApplication()
         app.launchArguments = [
-          "-ui-testing-chat", "-ui-testing-allow-exit", "-bar-state", state, "-bar-size", size
+          "-ui-testing-chat", "-bar-state", state, "-bar-size", size
         ]
         app.launch()
         let bar = app.descendants(matching: .any)["shared-bar-" + state].firstMatch
@@ -51,6 +51,13 @@ final class SharedBarUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(bar.frame.height, 56)
         if let width = Double(size) {
           XCTAssertEqual(bar.frame.width, CGFloat(width), accuracy: 1)
+        }
+        XCTAssertLessThan(bar.frame.height, app.frame.height / 2, "The bar took over the screen")
+        if ["listening", "question"].contains(state) {
+          let send = app.buttons["Send"].firstMatch
+          XCTAssertTrue(send.isHittable)
+          XCTAssertLessThanOrEqual(send.frame.maxX, bar.frame.maxX)
+          XCTAssertLessThanOrEqual(send.frame.maxY, bar.frame.maxY)
         }
         if state == "ask" {
           XCTAssertTrue(app.textFields["chat-composer-input"].exists)
