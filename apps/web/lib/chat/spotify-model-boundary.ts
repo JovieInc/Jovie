@@ -33,7 +33,7 @@ export function modelHistory(messages: UIMessage[]) {
             ...part,
             text:
               withoutSpotifyMetrics(part.text) ??
-              'Earlier Spotify metrics omitted.',
+              'Earlier platform metrics omitted.',
           };
         }
         if (!isToolUIPart(part) || part.state !== 'output-available')
@@ -51,7 +51,7 @@ export function modelHistory(messages: UIMessage[]) {
           ) {
             return {
               ...part,
-              output: { summary: 'Earlier Spotify metrics omitted.' },
+              output: { summary: 'Earlier platform metrics omitted.' },
             };
           }
         }

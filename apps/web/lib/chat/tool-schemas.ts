@@ -334,7 +334,7 @@ export const TOOL_SCHEMAS = {
 
   confirmSpotifyArtist: {
     description:
-      'Confirm the artist the visitor picked and show their profile preview. Call this ONLY after the user has explicitly selected a candidate from searchSpotifyArtist results.',
+      'Confirm the selected profile and show its preview. Call this ONLY after the user has explicitly selected a candidate from searchSpotifyArtist results.',
     inputSchema: chatToolSchema({
       spotifyArtistId: z
         .string()
