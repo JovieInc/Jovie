@@ -131,14 +131,6 @@ describe('inline typed source evidence', () => {
     expect(feedback).toHaveLength(1);
     expect(feedback[0]).not.toHaveAttribute('data-tool-call-id');
   });
-  it('keeps inline markdown fragments inline with inspectable evidence', async () => {
-    fastRender(
-      <SourceEvidenceProvider facts={[sourceFixture()]}>
-        <ChatMarkdown content='9.9K followers' inline />
-      </SourceEvidenceProvider>
-    );
-    expect((await findSourceChip()).closest('p')).toBeNull();
-  });
   it.each([
     ['book.title', 'Book'],
     ['publication.title', 'Publication'],

@@ -10,6 +10,7 @@ import {
 import { PageComposerHost } from '@/components/organisms/o-presence/PageComposerHost';
 import { useDesktopChatWorkState } from '@/lib/desktop/chat-work-state';
 import { composerPlaceholderForChatMode } from './chat-composer-copy';
+import { filmColumnStyle } from './chat-films';
 import {
   CHAT_CONTENT_SHELL_CLASSNAME,
   CHAT_MESSAGE_CONTENT_SHELL_CLASSNAME,
@@ -306,6 +307,7 @@ export function ChatThreadMessages({
     virtualItems.length === 0 &&
     messages.length > 0 &&
     virtualizedMinHeight > 0;
+  const filmColumn = filmColumnStyle(messages);
   const renderVirtualWindow = shouldVirtualizeMessages && !virtualizerStuck;
   const sourceFacts = useSourceFactsByMessage(messages);
   const followUps = useProfileChatFollowUps(
@@ -379,37 +381,35 @@ export function ChatThreadMessages({
           ref={totalSizeRef}
           className={`${CHAT_MESSAGE_CONTENT_SHELL_CLASSNAME} flex min-h-full flex-col`}
           style={{
+            ...filmColumn,
             position: 'relative',
             height: virtualizedMessageViewportHeight,
             minHeight: virtualizedMinHeight || undefined,
           }}
         >
-          {virtualItems.map(virtualItem => {
-            const message = messages[virtualItem.index];
-            const index = virtualItem.index;
-            return (
-              <div
-                key={message.id}
-                data-index={virtualItem.index}
-                ref={virtualizer.measureElement}
-                style={{
-                  position: 'absolute',
-                  top: 0,
-                  left: 0,
-                  width: '100%',
-                  transform: `translateY(${virtualItem.start}px)`,
-                }}
-              >
-                {renderMessage(message, index)}
-              </div>
-            );
-          })}
+          {virtualItems.map(({ index, start }) => (
+            <div
+              key={messages[index].id}
+              data-index={index}
+              ref={virtualizer.measureElement}
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                width: '100%',
+                transform: `translateY(${start}px)`,
+              }}
+            >
+              {renderMessage(messages[index], index)}
+            </div>
+          ))}
         </div>
       ) : (
         <div
           ref={totalSizeRef}
           className={`${CHAT_MESSAGE_CONTENT_SHELL_CLASSNAME} flex min-h-full flex-col`}
           style={{
+            ...filmColumn,
             paddingBottom: messageViewportPaddingBottom,
           }}
         >
