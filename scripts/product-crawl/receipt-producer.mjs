@@ -2,7 +2,9 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { isDeepStrictEqual } from 'node:util';
+
+export { sameMeasurementScope } from './measurement-scope.mjs';
+
 import { buildManifest } from '../artist-launch-contract.mjs';
 import { probeTargetKey } from '../lib/postdeploy-probe-admission.mjs';
 
@@ -138,32 +140,6 @@ export function producerScope(
   } catch {
     return null;
   }
-}
-
-export function sameMeasurementScope(a, b) {
-  return Boolean(
-    a &&
-      b &&
-      a.schema === 'product-crawl-original-scope/v1' &&
-      a.sourceSha === b.sourceSha &&
-      isDeepStrictEqual(a.target, b.target) &&
-      a.targetKey === b.targetKey &&
-      isDeepStrictEqual(a.config, b.config)
-  );
-}
-
-export function mergeProducerScopes(receipts) {
-  const first = receipts[0]?.producerScope;
-  if (
-    !first ||
-    receipts.some(
-      r =>
-        !sameMeasurementScope(first, r.producerScope) ||
-        !isDeepStrictEqual(first.invocation, r.producerScope.invocation)
-    )
-  )
-    return null;
-  return { ...first, shard: { index: 0, count: receipts.length } };
 }
 
 // A timestamp never advances when an original cold observation is reused.

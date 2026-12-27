@@ -1,0 +1,133 @@
+name: Staging Look
+# controller-hop-exception: jovie-controller-hop/v1
+# accountable-writer: Symphony
+# necessary-trust-boundary: Measure the authenticated deployment as a stranger outside the staging mutation lease.
+# revisit-trigger: Remove when Staging Controller emits equivalent public viewport evidence.
+on:
+  workflow_run:
+    workflows: [Staging Controller]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: staging-look${{ (github.ref != 'refs/heads/main' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion != 'success')) && format('-{0}', github.run_id) || '' }}
+  cancel-in-progress: false
+
+jobs:
+  resolve-target:
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'workflow_run' && github.event.workflow_run.conclusion == 'success')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      look: ${{ steps.target.outputs.look }}
+      sha: ${{ steps.target.outputs.sha }}
+      deployment: ${{ steps.target.outputs.deployment }}
+      previous: ${{ steps.target.outputs.previous }}
+      superseded: ${{ steps.source.outputs.eligible == 'false' || steps.target.outputs.superseded == 'true' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          # sparse-closure: .github/actions/prime-node-toolcache .nvmrc packages/api-client
+          sparse-checkout: |
+            .github/actions/prime-node-toolcache
+            .github/scripts/staging-release-source.mjs
+            .nvmrc
+            packages/api-client
+            scripts/product-crawl/look-target.mjs
+      - uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: '.nvmrc'
+      - name: Authenticate the controller and its source CI run
+        if: github.event_name == 'workflow_run'
+        id: source
+        # github-token-budget: 9 calls/run for the exact release source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/staging-release-source.mjs
+      - name: Superseded by another staging generation
+        if: steps.source.outputs.eligible == 'false'
+        run: |
+          echo '## Superseded by another staging generation' >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+      - name: Check the live alias and compare with the last full look
+        id: target
+        if: github.event_name == 'workflow_dispatch' || steps.source.outputs.staging_artifact_id != ''
+        # github-token-budget: 5 calls/run for receipt, artifact, producer, jobs and diff
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APP_SHA: ${{ steps.source.outputs.ci && fromJSON(steps.source.outputs.ci).head_sha || '' }}
+          ARTIFACT_ID: ${{ steps.source.outputs.staging_artifact_id }}
+        run: node scripts/product-crawl/look-target.mjs
+
+  look:
+    name: Look at ${{ needs.resolve-target.outputs.sha }}
+    needs: [resolve-target]
+    if: needs.resolve-target.outputs.look == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    outputs:
+      remediation_qualified: ${{ steps.measure.outputs.complete }}
+      superseded: ${{ steps.measure.outputs.superseded }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.resolve-target.outputs.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node-pnpm
+        with:
+          skip_browser_download: 'true'
+      - uses: ./.github/actions/setup-playwright
+        with:
+          visual_baselines: 'false'
+          product_screenshots: 'false'
+      - run: pnpm exec playwright install --with-deps chromium webkit
+      - run: node --test scripts/product-crawl/look.spec.mjs
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.resolve-target.outputs.previous != ''
+        with:
+          name: staging-look-full
+          path: previous
+          run-id: ${{ needs.resolve-target.outputs.previous }}
+          github-token: ${{ github.token }}
+      - name: Measure public pages
+        id: measure
+        env:
+          LOOK_SHA: ${{ needs.resolve-target.outputs.sha }}
+          LOOK_DEPLOYMENT: ${{ needs.resolve-target.outputs.deployment }}
+        run: node scripts/product-crawl/look.mjs
+      - name: Retain only reviewed public pictures
+        if: ${{ always() && steps.measure.outputs.superseded != 'true' && hashFiles('staging-look/*.png') != '' }}
+        uses: ./.github/actions/upload-safe-playwright-artifact
+        with:
+          name: ${{ steps.measure.outputs.complete == 'true' && 'staging-look-full' || 'staging-look-partial' }}
+          path: staging-look/*.png
+          allow-images: 'true'
+          public-images: 'true'
+          retention-days: 14
+          if-no-files-found: error
+
+  report-outcome:
+    needs: [resolve-target, look]
+    if: ${{ always() && github.ref == 'refs/heads/main' && needs.resolve-target.outputs.superseded != 'true' && needs.look.outputs.superseded != 'true' && (needs.resolve-target.result == 'failure' || needs.look.result == 'failure' || needs.look.outputs.remediation_qualified == 'true') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/report-outcome
+        with:
+          fingerprint: staging-look
+          results: ${{ toJSON(needs) }}
+          linear-api-key: ${{ secrets.LINEAR_API_KEY }}
+          intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}

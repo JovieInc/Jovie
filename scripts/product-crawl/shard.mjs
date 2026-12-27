@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { mergeProducerScopes } from './measurement-scope.mjs';
 // Split the product crawl across parallel jobs and put the pieces back
 // together. Each shard discovers and samples exactly as a full crawl does,
 // then loads only the routes that hash to it, so a route's viewports and
@@ -7,7 +8,6 @@ import { join } from 'node:path';
 // receipts into the one receipt ready-gate.mjs judges.
 import { overlayWalkSummary } from './overlay-walk.mjs';
 import { productReady, rankFindings, routeCoverage } from './ready-gate.mjs';
-import { mergeProducerScopes } from './receipt-producer.mjs';
 import { mergeTrafficEvidence } from './traffic-evidence.mjs';
 
 /** "2/4" -> { index: 2, count: 4 }. Empty means the whole crawl (1/1). */
