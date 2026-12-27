@@ -39,14 +39,7 @@ describe('ChatGenerationArtifactSurface', () => {
   it('renders pitch loading and success states on System B primitives', () => {
     const { rerender } = render(<ChatPitchCard state='loading' />);
 
-    expect(screen.getByTestId('chat-generation-artifact-surface')).toHaveClass(
-      'system-b-chat-generation-artifact-surface'
-    );
-    expect(document.querySelector('.system-b-chat-pitch-loading')).toBeTruthy();
-    expect(
-      document.querySelectorAll('.system-b-chat-pitch-loading-card')
-    ).toHaveLength(4);
-
+    expect(screen.getByRole('status')).toHaveTextContent('Generating Pitch');
     rerender(
       <ChatPitchCard
         state='success'
@@ -59,22 +52,12 @@ describe('ChatGenerationArtifactSurface', () => {
       />
     );
 
-    expect(screen.getByText('Subject')).toHaveClass(
-      'system-b-chat-pitch-block-label'
+    expect(screen.getByLabelText('Subject')).toHaveValue('Launch note');
+    expect(screen.getByLabelText('Pitch')).toHaveValue(
+      'A focused pitch body '.repeat(16)
     );
-    expect(screen.getByText('Full draft')).toHaveClass(
-      'system-b-chat-pitch-full-draft-label'
-    );
-    expect(document.querySelector('.system-b-chat-pitch-count')).toBeTruthy();
-    expect(
-      document.querySelector('.system-b-chat-pitch-block-text[data-clamped]')
-    ).toBeTruthy();
-    expect(
-      screen.getByRole('button', { name: 'Copy Pitch pitch' })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: 'Copy full pitch draft' })
-    ).toBeInTheDocument();
+    expect(screen.queryByText('Show more')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Copy Pitch' })).toBeVisible();
   });
 
   it('keeps artifact visuals and shimmer on System B classes', () => {
@@ -94,7 +77,7 @@ describe('ChatGenerationArtifactSurface', () => {
     );
     expect(artifactSource).toContain('system-b-chat-generation-artifact-body');
     expect(pitchSource).toContain('system-b-chat-generation-shimmer');
-    expect(pitchSource).toContain('system-b-chat-pitch-loading-card');
+    expect(pitchSource).toContain('system-b-chat-pitch-sheet');
     expect(pitchSource).toContain('system-b-chat-pitch-block-text');
 
     for (const source of [artifactSource, pitchSource]) {
