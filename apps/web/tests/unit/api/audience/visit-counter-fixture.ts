@@ -1,3 +1,4 @@
+import type { NextRequest } from 'next/server';
 import { type Mock, vi } from 'vitest';
 
 export function mockCounterWrites(
@@ -40,6 +41,26 @@ export function mockCounterWrites(
     })
   );
   return writes;
+}
+
+/** Sends one page view through real bot detection as this browser and address. */
+export async function send(
+  post: (request: NextRequest) => Promise<Response>,
+  request: NextRequest,
+  mockDetectBot: Mock,
+  ua: string,
+  ip: string
+): Promise<Response> {
+  const { detectBot } = await vi.importActual<
+    typeof import('@/lib/utils/bot-detection')
+  >('@/lib/utils/bot-detection');
+  mockDetectBot.mockImplementation(detectBot);
+  request.headers.set('user-agent', ua);
+  request.headers.set('x-vercel-forwarded-for', ip);
+  request.headers.set('x-real-ip', ip);
+  request.headers.set('x-forwarded-for', ip);
+  request.headers.set('x-vercel-ip-city', 'Ashburn');
+  return post(request);
 }
 
 // Platform header values are fictional. The cloud samples come from public CIDRs.

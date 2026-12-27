@@ -2,7 +2,7 @@ import fc from 'fast-check';
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BIO_LINK_ACTIVATION_WINDOW_DAYS } from '@/lib/distribution/instagram-activation';
-import { mockCounterWrites, visitorCases } from './visit-counter-fixture';
+import { mockCounterWrites, send, visitorCases } from './visit-counter-fixture';
 
 const mockPublicVisitLimiterGetStatus = vi.hoisted(() => vi.fn());
 const mockPublicVisitLimiterLimit = vi.hoisted(() => vi.fn());
@@ -243,22 +243,12 @@ describe('POST /api/audience/visit', () => {
   it.each(visitorCases)(
     'checks writes for %s using platform headers',
     async (ua, ip, counts) => {
-      const { detectBot } = await vi.importActual<
-        typeof import('@/lib/utils/bot-detection')
-      >('@/lib/utils/bot-detection');
-      mockDetectBot.mockImplementation(detectBot);
       const writes = mockCounterWrites(
         mockDbSelect,
         mockWithSystemIngestionSession,
         '123e4567-e89b-12d3-a456-426614174000'
       );
-      const request = visitRequest();
-      request.headers.set('user-agent', ua);
-      request.headers.set('x-vercel-forwarded-for', ip);
-      request.headers.set('x-real-ip', ip);
-      request.headers.set('x-forwarded-for', ip);
-      request.headers.set('x-vercel-ip-city', 'Ashburn');
-      const response = await POST(request);
+      const response = await send(POST, visitRequest(), mockDetectBot, ua, ip);
       expect(response.status).toBe(200);
       if (!counts) {
         expect(mockWithSystemIngestionSession).not.toHaveBeenCalled();
