@@ -1,4 +1,5 @@
 import { runGh } from '../../packages/api-client/gh.ts';
+import { summaryLog } from './merge-group-folded-summaries.mjs';
 
 // api-budget: github-app-core 30/hr - one hold-notice POST and one moved dequeue comment per failed merge-group head, not a poller
 
@@ -126,7 +127,7 @@ export function readOwnerNotice(jobs, readLog) {
   );
   if (!Number.isSafeInteger(job?.id) || job.id < 1) return selected;
   try {
-    return ownerFailureNotice({ jobs, log: readLog(job.id) });
+    return ownerFailureNotice({ jobs, log: summaryLog(job, readLog(job.id)) });
   } catch {
     return selected;
   }

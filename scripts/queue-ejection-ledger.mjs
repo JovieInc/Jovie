@@ -36,6 +36,7 @@ import { readCiContext } from './lib/ci-context.mjs';
 import { formatBiomeJson } from './lib/format-biome-json.mjs';
 import { upsertLinearIssueByTitleFingerprint } from './lib/linear-issue-intake.mjs';
 import { countHeadIncidents } from './lib/main-red-records.mjs';
+import { expandFoldedSummaries } from './lib/merge-group-folded-summaries.mjs';
 import {
   buildLedgerSnapshot,
   deferredSnapshot,
@@ -205,12 +206,14 @@ export async function collectReceipts({ days, minPrs }) {
             [
               `repos/${repo()}/actions/runs/${run.id}/jobs?per_page=100`,
               '--jq',
-              '[.jobs[] | {name, conclusion}]',
+              '[.jobs[] | {name, conclusion, steps: [.steps[]? | {name, conclusion}]}]',
             ],
             { cache: true }
           )
         );
-        checks = failedChecksFromJobs(Array.isArray(jobs) ? jobs : []);
+        checks = failedChecksFromJobs(
+          Array.isArray(jobs) ? expandFoldedSummaries(jobs) : []
+        );
       } catch {
         checks = []; // unknown failing checks, never zero
       }

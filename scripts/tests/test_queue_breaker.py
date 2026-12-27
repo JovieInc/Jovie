@@ -153,6 +153,37 @@ def poisoned_world(calls, prs, *, test="lib/__tests__/production-release-superse
     return run
 
 
+class FoldedSummariesTest(unittest.TestCase):
+    """JOV-18258: a merge group runs its summaries as PR Ready steps. The coverage floors stay a leaf signal."""
+
+    FLOORS = "Combine lanes coverage and enforce all module floors"
+    FAST = "Require every ci-fast lane group to pass"
+    EVALUATE = "Evaluate combined-head checks"
+
+    def check(self, *red, extra=()):
+        from queue_breaker_evidence import failing_check
+        steps = [{"name": name, "conclusion": "failure" if name in red else "success"}
+                 for name in ("Set up job", self.FLOORS, self.FAST, self.EVALUATE)]
+        jobs = [{"id": 1, "name": "PR Ready", "conclusion": "failure", "steps": steps}, *extra]
+
+        def run(args, **_kwargs):
+            out = json.dumps({"jobs": jobs}) if "/jobs?per_page=100" in " ".join(args) else ""
+            return SimpleNamespace(returncode=0, stderr="", stdout=out)
+        found = failing_check(run, "JovieInc/Jovie", 5)
+        return found["job"], found["step"]
+
+    def test_the_coverage_floors_keep_their_own_name(self):
+        self.assertEqual(self.check(self.FLOORS, self.FAST, self.EVALUATE), ("ci-fast (structural lanes)", self.FLOORS))
+
+    def test_a_failed_test_job_is_named_before_the_summaries(self):
+        unit = {"id": 2, "name": "Unit Tests (1/14)", "conclusion": "failure",
+                "steps": [{"name": "Run tests", "conclusion": "failure"}]}
+        self.assertEqual(self.check(self.FAST, self.EVALUATE, extra=[unit]), ("Unit Tests (1/14)", "Run tests"))
+
+    def test_a_runner_setup_failure_stays_with_pr_ready(self):
+        self.assertEqual(self.check("Set up job"), ("PR Ready", "Set up job"))
+
+
 class MainPoisonTest(unittest.TestCase):
     """2026-11-11: one test failing every group (an expired review deadline on an unchanged main) stalled merges 8h
     because shared evidence only released victims and remediation waits on main-red. The breaker now files one

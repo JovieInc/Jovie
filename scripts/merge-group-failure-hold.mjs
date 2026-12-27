@@ -11,13 +11,13 @@ import {
   STRUCTURAL_FAILURE_STEP,
 } from './lib/merge-group-ahead-attribution.mjs';
 import {
-  blockingJobs,
   ciFastRemainingLog,
   failureAnnotations,
   failureSteps,
   jobLogReader,
   readAheadGroup,
   readStructuralSource,
+  selectJobs,
 } from './lib/merge-group-evidence-read.mjs';
 import {
   holdDequeueReason,
@@ -1718,11 +1718,10 @@ async function main(argv) {
     `repos/${repository}/actions/runs/${run.id}/jobs?filter=latest`
   );
   const readLog = jobLogReader(repository, run, gh);
-  const selection =
+  const ciFailed =
     run.workflow_id === CI_WORKFLOW_ID &&
-    ['failure', 'action_required'].includes(run.conclusion)
-      ? blockingJobs(all, readLog)
-      : { jobs: all };
+    ['failure', 'action_required'].includes(run.conclusion);
+  const selection = selectJobs(ciFailed, all, readLog);
   if (selection.skip)
     return void process.stdout.write(
       '{"skipped":true,"reason":"pr-ready-passed"}\n'

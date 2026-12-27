@@ -28,6 +28,10 @@ describe('merge-group red lanes do not rebuild the queue', () => {
       "${{ always() && github.event_name == 'merge_group' }}"
     );
     expect(ready.name).toContain('PR Ready');
-    expect(String(ready.steps[0].run)).toContain('did not pass');
+    const evaluate = ready.steps.find(
+      step => step.name === 'Evaluate combined-head checks'
+    );
+    expect(evaluate.if).toBe('always()');
+    expect(evaluate.run).toContain('did not pass');
   });
 });

@@ -4,6 +4,11 @@ import {
   selectCiFastEvidenceJobs,
   structuralNodeFingerprint,
 } from './merge-group-ahead-attribution.mjs';
+import {
+  expandFoldedSummaries,
+  FOLDED_SUMMARIES,
+  summaryLog,
+} from './merge-group-folded-summaries.mjs';
 
 // The current log is only consumed for a failing `ci-fast (remaining)` job.
 // The ahead log is also read when that job SUCCEEDED (JOV-8760): an ahead run
@@ -146,7 +151,14 @@ export const READY_INPUTS = [
   'Path Changes',
   'Merge Group Admission',
   'CI Risk Classifier',
-  'ci-fast',
+  'Lockfile Specifier Preflight',
+  'ci-fast (typecheck)',
+  'ci-fast (remaining shard ${{ matrix.shard }}/3)',
+  'ci-fast (profile browser)',
+  'ci-fast (profile viewport sweep)',
+  'ci-fast (structural python)',
+  'ci-fast (structural web)',
+  'ci-fast (structural lanes shard ${{ matrix.group }})',
   'Blog Content Qualification',
   'Unit Tests (${{ matrix.shard }})',
   'Exact-head Coverage',
@@ -156,7 +168,6 @@ export const READY_INPUTS = [
   'iOS Fast Unit + Coverage (combined)',
   'Mac Build + Test (combined)',
   'Cross-Product Integration (combined)',
-  'Product Lane Receipt',
   'Promptfoo Evals (deterministic)',
   'Golden Eval Set (deterministic)',
   'Secret Scan (gitleaks + trufflehog)',
@@ -254,7 +265,8 @@ export function checkoutTransportOnly(log) {
   return retry;
 }
 
-export function blockingJobs(all, readLog) {
+export function blockingJobs(listed, readLog) {
+  const all = expandFoldedSummaries(listed);
   const ready = all.find(job => job.name === 'PR Ready');
   if (ready?.conclusion === 'success') return { skip: true };
   const unknown = { jobs: [], blocker: 'unknown' };
@@ -267,6 +279,7 @@ export function blockingJobs(all, readLog) {
   const pending = failed.filter(
     ({ name }) =>
       READY_INPUTS.includes(name) ||
+      FOLDED_SUMMARIES.includes(name) ||
       /^Unit Tests \(.+\)$|^Visual Snapshot Compare \(marketing routes\) \(\d+\)$/.test(
         name
       )
@@ -306,7 +319,11 @@ export function blockingJobs(all, readLog) {
     };
   }
   try {
-    if (causes.every(job => checkoutTransportOnly(readLog(job.id)))) {
+    if (
+      causes.every(job =>
+        checkoutTransportOnly(summaryLog(job, readLog(job.id)))
+      )
+    ) {
       return { jobs, causes, blocker: 'transport' };
     }
   } catch {
@@ -314,3 +331,7 @@ export function blockingJobs(all, readLog) {
   }
   return { jobs, causes, blocker: 'unproven' };
 }
+
+/** The jobs a hold decides on: a failed CI run's blockers, else every job. */
+export const selectJobs = (ciFailed, all, readLog) =>
+  ciFailed ? blockingJobs(all, readLog) : { jobs: expandFoldedSummaries(all) };

@@ -5,6 +5,10 @@ import re
 
 AGGREGATORS = ("ci-fast", "PR Ready", "Product Lane Receipt")
 STRUCTURAL_FAILURE_STEP = "Run structural ci-fast lane"
+# A merge group runs its summaries as PR Ready steps (JOV-18258). The coverage floors run first and are a leaf signal.
+# Python port of expandFoldedSummaries() in scripts/lib/merge-group-folded-summaries.mjs.
+FOLDED_LANES_JOB = "ci-fast (structural lanes)"
+FOLDED_FAST_STEP = "Require every ci-fast lane group to pass"
 # Mirrors the test token of failureSignature() in scripts/lib/main-red-eject.mjs (`FAIL <project> <file>.test.<ext>`).
 # A Python port of that one regex rather than a node subprocess: the breaker only needs the top failing test.
 TEST_FAIL = re.compile(r"\bFAIL\s+\S+\s+([\w@./()\[\]-]+\.test\.\w+)")
@@ -18,9 +22,20 @@ def _gh(run, *args):
     return done.stdout
 
 
+def unfold_lanes(job: dict) -> dict:
+    """PR Ready whose folded structural-lanes steps failed, named as that summary. Anything else is unchanged."""
+    steps = job.get("steps") or []
+    fast = next((i for i, step in enumerate(steps) if step.get("name") == FOLDED_FAST_STEP), 0)
+    lanes = [step for step in steps[:fast] if step.get("name") not in ("Set up job", "Set up runner")]
+    if job.get("name") != "PR Ready" or not any(step.get("conclusion") == "failure" for step in lanes):
+        return job
+    return {**job, "name": FOLDED_LANES_JOB, "steps": lanes}
+
+
 def failing_check(run, repo: str, run_id: int) -> dict:
     """The first leaf job and step that failed (aggregators skipped) and its first error line."""
     jobs = json.loads(_gh(run, "api", f"repos/{repo}/actions/runs/{run_id}/jobs?per_page=100")).get("jobs") or []
+    jobs = [unfold_lanes(job) for job in jobs]
     leaf = [job for job in jobs if job.get("conclusion") == "failure" and job.get("name") not in AGGREGATORS]
     job = (leaf or [job for job in jobs if job.get("conclusion") == "failure"] or [{}])[0]
     step = next((s.get("name") for s in job.get("steps") or [] if s.get("conclusion") == "failure"), None)

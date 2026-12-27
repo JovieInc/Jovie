@@ -157,7 +157,14 @@ const BASELINE_AGGREGATOR_NEEDS = {
     'ci-path-changes',
     'ci-merge-group-admission',
     'ci-risk-classifier',
-    'ci-fast',
+    'ci-lockfile-preflight',
+    'ci-fast-typecheck',
+    'ci-fast-remaining-shards',
+    'ci-profile-admission-browser',
+    'ci-profile-viewport-sweep',
+    'ci-fast-structural-python',
+    'ci-fast-structural-web',
+    'ci-fast-structural-lanes-shards',
     'ci-blog-content',
     'ci-unit-tests',
     'ci-exact-head-coverage',
@@ -167,7 +174,6 @@ const BASELINE_AGGREGATOR_NEEDS = {
     'ci-ios',
     'ci-macos',
     'ci-cross-product-integration',
-    'ci-product-lane-receipt',
     'ci-promptfoo-evals',
     'ci-golden-eval-set',
     'ci-secret-scan',
@@ -192,7 +198,6 @@ const BASELINE_AGGREGATOR_NEEDS = {
     'ci-ios',
     'ci-macos',
     'ci-cross-product-integration',
-    'ci-lockfile-preflight',
   ],
 };
 
@@ -240,9 +245,10 @@ describe('merge-queue critical-path compatibility', () => {
     expect(coverage.if).toMatch(
       /github\.event_name == 'pull_request' \|\|\s*\(\s*github\.event_name == 'merge_group' &&\s*needs\.ci-risk-classifier\.result == 'success' &&/
     );
-    expect(jobs['ci-merge-group-ready'].steps[0].run).toContain(
-      'CI Risk Classifier:$RISK_RESULT'
+    const evaluate = jobs['ci-merge-group-ready'].steps.find(
+      step => step.name === 'Evaluate combined-head checks'
     );
+    expect(evaluate.run).toContain('CI Risk Classifier:$RISK_RESULT');
   });
 });
 

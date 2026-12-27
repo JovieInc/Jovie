@@ -166,7 +166,8 @@ PR Ready + required checks are SUCCESS and mergeability is CLEAN, and
 The finishing agent requests native Merge when ready against the exact head.
 An unchanged `ready_for_review` event never launches another CI flight.
 
-The Product Lane Receipt job checks that the intake receipt and the locally
+The Product Lane Receipt (a job on `main`, steps of `PR Ready` in a merge
+group) checks that the intake receipt and the locally
 recorded job results name the same Actions SHA, run ID, and run attempt before
 evaluating the lane results. This is defense in depth on top of the same-run
 artifact download, not a response to an observed cross-run mix-up.

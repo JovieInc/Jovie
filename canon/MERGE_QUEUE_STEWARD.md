@@ -83,6 +83,8 @@ A revert is never reverted again, and one revert per culprit is in flight at a t
 
 1. List the failed jobs of the group run. Aggregators (`ci-fast`, `Product Lane Receipt`,
    `PR Ready`) only repeat a lower failure; read `ci-fast (remaining)` or the failing shard.
+   A merge group runs these summaries as steps of `PR Ready`; a red
+   `Combine lanes coverage and enforce all module floors` step there is a real failure.
 2. Extract the failing signal: test file and line, structural command number, guard id.
    Error-path log lines from tests that mock failures (for example
    `Request failed due to a temporary server issue` from mocked `global.fetch`) are not signals.

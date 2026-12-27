@@ -2657,6 +2657,7 @@ jobs:
     name: ci-fast
     # Preserve the required ci-fast context and fail closed for every dedicated
     # child outcome, including failure, cancellation, and skipped groups.
+    # A merge group runs this step inside PR Ready (JOV-18258).
     needs:
       [
         ci-path-changes,
@@ -2672,14 +2673,8 @@ jobs:
       ]
     if: >-
       always() &&
-      needs.ci-path-changes.result == 'success' &&
-      (
-        github.event_name != 'merge_group' ||
-        (
-          needs.ci-merge-group-admission.result == 'success' &&
-          needs.ci-merge-group-admission.outputs.admitted == 'true'
-        )
-      )
+      github.event_name != 'merge_group' &&
+      needs.ci-path-changes.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
@@ -2693,7 +2688,7 @@ jobs:
           STRUCTURAL_PYTHON_RESULT: ${{ needs.ci-fast-structural-python.result }}
           STRUCTURAL_WEB_RESULT: ${{ needs.ci-fast-structural-web.result }}
           STRUCTURAL_LANES_RESULT: ${{ needs.ci-fast-structural-lanes.result }}
-        run: |
+        run: &ci-fast-groups-result |
           set -euo pipefail
           if [[ "$GITHUB_EVENT_NAME" == "merge_group" ]]; then
             REMAINING_RESULT="$REMAINING_SHARDS_RESULT"
@@ -2905,6 +2900,7 @@ jobs:
 
   ci-fast-structural-lanes:
     name: ci-fast (structural lanes)
+    # A merge group runs these steps inside PR Ready (JOV-18258).
     needs: [ci-lockfile-preflight, ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace, ci-fast-structural-lanes-shards]
     runs-on: ubuntu-24.04
     permissions:
@@ -2913,16 +2909,9 @@ jobs:
     timeout-minutes: 5
     if: >-
       always() &&
+      github.event_name != 'merge_group' &&
       needs.ci-lockfile-preflight.result == 'success' &&
-      needs.ci-path-changes.result == 'success' &&
-      (
-        github.event_name != 'merge_group' ||
-        (
-          needs.ci-merge-group-workspace.result == 'success' &&
-          needs.ci-merge-group-admission.result == 'success' &&
-          needs.ci-merge-group-admission.outputs.admitted == 'true'
-        )
-      )
+      needs.ci-path-changes.result == 'success'
     steps:
       - name: Require every lanes coverage shard to pass
         env:
@@ -4149,18 +4138,17 @@ jobs:
 
   ci-product-lane-receipt:
     name: Product Lane Receipt
+    # A merge group runs these steps inside PR Ready (JOV-18258).
     # Wave 1 (CI-36): Storybook stays off this receipt wait/aggregate so MG
     # PR Ready is not wall-bound on it. Prod fail-close is MG workflow
     # conclusion → main-queue-provenance → Main Release Ready fallback
     # (ci-storybook-surfaces must not use continue-on-error).
     needs:
-      [ci-path-changes, ci-merge-group-admission, ci-risk-classifier, ci-fast, ci-blog-content, ci-unit-tests, ci-build-layout, ci-build-ovie, ci-typecheck-ovie, ci-ios, ci-macos, ci-cross-product-integration, ci-lockfile-preflight]
+      [ci-path-changes, ci-merge-group-admission, ci-risk-classifier, ci-fast, ci-blog-content, ci-unit-tests, ci-build-layout, ci-build-ovie, ci-typecheck-ovie, ci-ios, ci-macos, ci-cross-product-integration]
     if: >-
       always() &&
       needs.ci-path-changes.result == 'success' &&
-      (github.event_name != 'merge_group' || needs.ci-merge-group-admission.result == 'success') &&
-      (github.event_name != 'merge_group' || needs.ci-merge-group-admission.outputs.admitted == 'true') &&
-      (github.event_name == 'merge_group' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
+      github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -4169,21 +4157,7 @@ jobs:
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
-            /.github/actions/prime-node-toolcache/action.yml
-            /.github/actions/prime-node-toolcache/prime.sh
             /.github/scripts/ci/join-product-lane-results.sh
-            /.nvmrc
-            /packages/api-client/cache.ts
-            /packages/api-client/client.ts
-            /packages/api-client/contract.ts
-            /packages/api-client/github.ts
-            /packages/api-client/headers.ts
-            /packages/api-client/package.json
-            /packages/api-client/policy.ts
-            /packages/api-client/providers.json
-            /packages/api-client/store.ts
-            /packages/api-client/types.ts
-            /scripts/lib/merge-group-lockfile-proof.mjs
             /scripts/lib/product-lane-finalize.mjs
             /scripts/lib/product-lane-classifier.mjs
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -4213,36 +4187,6 @@ jobs:
           RISK_BLOCKS: ${{ needs.ci-risk-classifier.outputs.blocks_unattended_auto_merge }}
           RISK_RULES: ${{ needs.ci-risk-classifier.outputs.matched_rule_ids }}
         run: exec bash -e "$GITHUB_WORKSPACE/.github/scripts/ci/join-product-lane-results.sh"
-      - name: Prime lockfile proof runtime
-        if: &compare-lockfile-proof ${{ !cancelled() && github.event_name == 'merge_group' && vars.MERGE_GROUP_LOCKFILE_PROOF_COMPARE == 'true' }}
-        uses: ./.github/actions/prime-node-toolcache
-      - name: Set up lockfile proof runtime
-        if: *compare-lockfile-proof
-        id: lockfile-proof-runtime
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: '.nvmrc'
-          package-manager-cache: false
-      # github-token-budget: 2 calls/run - opt-in exact-source lockfile shadow
-      - name: Compare exact-source lockfile proof with combined execution
-        id: lockfile-proof-compare
-        if: ${{ !cancelled() && github.event_name == 'merge_group' && vars.MERGE_GROUP_LOCKFILE_PROOF_COMPARE == 'true' && steps.lockfile-proof-runtime.outcome == 'success' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SOURCE_HEAD_SHA: ${{ needs.ci-merge-group-admission.outputs.source_head_sha }}
-          SOURCE_PR_NUMBER: ${{ needs.ci-merge-group-admission.outputs.pr_number }}
-          COMBINED_LOCKFILE_KEY: ${{ needs.ci-lockfile-preflight.outputs.lockfile_key }}
-          COMBINED_LOCKFILE_RESULT: ${{ needs.ci-lockfile-preflight.outputs.lockfile_result }}
-          PROOF_STAGE_EVENTS: ${{ runner.temp }}/lockfile-proof-stage-events.ndjson
-        run: node scripts/lib/merge-group-lockfile-proof.mjs
-      - name: Preserve lockfile proof comparison
-        if: ${{ !cancelled() && steps.lockfile-proof-compare.outcome != 'skipped' && steps.lockfile-proof-compare.outcome != '' }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: merge-group-lockfile-proof
-          path: ${{ runner.temp }}/lockfile-proof-stage-events.ndjson
-          retention-days: 28
-          if-no-files-found: error
       - name: Preserve final product-lane receipt
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -7635,7 +7579,14 @@ jobs:
         ci-path-changes,
         ci-merge-group-admission,
         ci-risk-classifier,
-        ci-fast,
+        ci-lockfile-preflight,
+        ci-fast-typecheck,
+        ci-fast-remaining-shards,
+        ci-profile-admission-browser,
+        ci-profile-viewport-sweep,
+        ci-fast-structural-python,
+        ci-fast-structural-web,
+        ci-fast-structural-lanes-shards,
         ci-blog-content,
         ci-unit-tests,
         ci-exact-head-coverage,
@@ -7645,7 +7596,6 @@ jobs:
         ci-ios,
         ci-macos,
         ci-cross-product-integration,
-        ci-product-lane-receipt,
         ci-promptfoo-evals,
         ci-golden-eval-set,
         ci-secret-scan,
@@ -7661,10 +7611,174 @@ jobs:
     # Merge-gate pool (docs/ci/merge-queue-alternatives.md): hosted by default;
     # repo variable MERGE_GATE_POOL=fixed routes back to the gem pool.
     runs-on: ${{ vars.MERGE_GATE_POOL == 'fixed' && fromJSON('["self-hosted","Linux","X64","jovie-fixed"]') || 'ubuntu-latest' }}
-    timeout-minutes: 2
+    timeout-minutes: 10
     steps:
+      # JOV-18258: a merge group runs its four end-of-run summaries here, so the
+      # group waits for one runner after its last test job, not four in a row.
+      # Step names match the jobs other events run; the hold, re-arm, breaker
+      # and ledger readers split them back by name
+      # (scripts/lib/merge-group-folded-summaries.mjs).
+      # A red summary must not hide the later ones: each group starts with
+      # always(), and Evaluate reads every outcome and fails closed.
+      # ci-fast (structural lanes)
+      # The fixed pool reuses one workspace, and this checkout needs an empty one.
+      - name: Checkout cleanup on a reused fixed runner
+        if: ${{ runner.environment != 'github-hosted' && needs.ci-path-changes.result == 'success' && needs.ci-merge-group-admission.result == 'success' && needs.ci-merge-group-admission.outputs.admitted == 'true' }}
+        run: |
+          [[ "$GITHUB_ACTIONS" == true && "$RUNNER_ENVIRONMENT" == self-hosted ]] || exit 1
+          find "${GITHUB_WORKSPACE:?}" -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+      - name: Checkout combined head
+        id: checkout
+        if: ${{ needs.ci-path-changes.result == 'success' && needs.ci-merge-group-admission.result == 'success' && needs.ci-merge-group-admission.outputs.admitted == 'true' }}
+        uses: JovieInc/ci/actions/merge-group-checkout@90c592cbc19d0d9799574afbbb4151959dabd602
+        with:
+          ref: ${{ github.sha }}
+          depth: '1'
+          budget-seconds: '180'
+      - name: Require every lanes coverage shard to pass
+        if: &lanes-shards-ran ${{ needs.ci-fast-structural-lanes-shards.result != 'skipped' }}
+        env:
+          SHARDS_RESULT: ${{ needs.ci-fast-structural-lanes-shards.result }}
+        run: *ci-fast-shards-result
+      - uses: ./.github/actions/prime-node-toolcache
+        if: *lanes-shards-ran
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: *lanes-shards-ran
+        with:
+          node-version-file: '.nvmrc'
+      # Wave 2: one download per matrix group (a/b/c/d). Keys stay in
+      # LANES_COVERAGE_GROUP_SHARDS so the require/combine steps stay in sync.
+      - name: Download lanes coverage a
+        if: *lanes-shards-ran
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: lanes-coverage-a-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/lanes-coverage/a
+      - name: Download lanes coverage b
+        if: *lanes-shards-ran
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: lanes-coverage-b-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/lanes-coverage/b
+      - name: Download lanes coverage c
+        if: *lanes-shards-ran
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: lanes-coverage-c-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/lanes-coverage/c
+      - name: Download lanes coverage d
+        if: *lanes-shards-ran
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: lanes-coverage-d-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/lanes-coverage/d
+      - name: Require complete lanes coverage evidence
+        if: *lanes-shards-ran
+        id: coverage
+        run: exec bash -e "$GITHUB_WORKSPACE/.github/scripts/ci/verify-lanes-coverage-receipts.sh"
+      - name: Set up Python for combined lanes coverage
+        if: steps.coverage.outputs.ran == 'true'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: .github/requirements/pytest.txt
+      - name: Install combined lanes coverage reporter
+        if: steps.coverage.outputs.ran == 'true'
+        run: python -m pip install --quiet --require-hashes -r .github/requirements/pytest.txt
+      - name: Combine lanes coverage and enforce all module floors
+        if: steps.coverage.outputs.ran == 'true'
+        run: exec bash -e "$GITHUB_WORKSPACE/.github/scripts/ci/merge-lanes-coverage.sh"
+      # ci-fast. job.status is the outcome of the structural-lanes steps above.
+      - name: Require every ci-fast lane group to pass
+        id: ci-fast
+        if: ${{ always() && needs.ci-path-changes.result == 'success' && needs.ci-merge-group-admission.result == 'success' && needs.ci-merge-group-admission.outputs.admitted == 'true' }}
+        env:
+          TYPECHECK_RESULT: ${{ needs.ci-fast-typecheck.result }}
+          REMAINING_SHARDS_RESULT: ${{ needs.ci-fast-remaining-shards.result }}
+          PROFILE_BROWSER_RESULT: ${{ needs.ci-profile-admission-browser.result }}
+          PROFILE_VIEWPORT_SWEEP_RESULT: ${{ needs.ci-profile-viewport-sweep.result }}
+          STRUCTURAL_PYTHON_RESULT: ${{ needs.ci-fast-structural-python.result }}
+          STRUCTURAL_WEB_RESULT: ${{ needs.ci-fast-structural-web.result }}
+          STRUCTURAL_LANES_RESULT: ${{ needs.ci-fast-structural-lanes-shards.result == 'skipped' && 'skipped' || job.status }}
+        run: *ci-fast-groups-result
+      # Product Lane Receipt
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        id: lane-intake
+        if: ${{ always() && steps.checkout.outcome == 'success' }}
+        with:
+          name: product-lane-intake-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/product-lane-receipt
+      - name: Join exact lane results
+        id: lane-join
+        if: ${{ always() && steps.lane-intake.outcome == 'success' }}
+        env:
+          FAST: ${{ steps.ci-fast.outcome }}
+          BLOG: ${{ needs.ci-blog-content.result }}
+          WEB_UNIT: ${{ needs.ci-unit-tests.result }}
+          WEB_BUILD: ${{ needs.ci-build-layout.result }}
+          WEB_OVIE: ${{ needs.ci-build-ovie.result }}
+          WEB_OVIE_TYPECHECK: ${{ needs.ci-typecheck-ovie.result }}
+          IOS: ${{ needs.ci-ios.result }}
+          MAC: ${{ needs.ci-macos.result }}
+          CROSS: ${{ needs.ci-cross-product-integration.result }}
+          RUN_WEB: ${{ needs.ci-path-changes.outputs.run_web }}
+          RUN_IOS: ${{ needs.ci-path-changes.outputs.run_ios }}
+          RUN_MAC: ${{ needs.ci-path-changes.outputs.run_macos }}
+          RUN_OPERATIONS: ${{ needs.ci-path-changes.outputs.run_operations }}
+          RUN_CROSS: ${{ needs.ci-path-changes.outputs.run_cross_product }}
+          BLOG_CONTENT_ONLY: ${{ needs.ci-path-changes.outputs.blog_content_only }}
+          RISK_LEVEL: ${{ needs.ci-risk-classifier.outputs.risk_level }}
+          RISK_SMOKE: ${{ needs.ci-risk-classifier.outputs.requires_smoke }}
+          RISK_PREVIEW: ${{ needs.ci-risk-classifier.outputs.requires_preview }}
+          RISK_BLOCKS: ${{ needs.ci-risk-classifier.outputs.blocks_unattended_auto_merge }}
+          RISK_RULES: ${{ needs.ci-risk-classifier.outputs.matched_rule_ids }}
+        run: exec bash -e "$GITHUB_WORKSPACE/.github/scripts/ci/join-product-lane-results.sh"
+      - name: Prime lockfile proof runtime
+        id: lockfile-proof-prime
+        if: &compare-lockfile-proof ${{ always() && steps.checkout.outcome == 'success' && vars.MERGE_GROUP_LOCKFILE_PROOF_COMPARE == 'true' }}
+        uses: ./.github/actions/prime-node-toolcache
+      - name: Set up lockfile proof runtime
+        if: *compare-lockfile-proof
+        id: lockfile-proof-runtime
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: '.nvmrc'
+          package-manager-cache: false
+      # github-token-budget: 2 calls/run - opt-in exact-source lockfile shadow
+      - name: Compare exact-source lockfile proof with combined execution
+        id: lockfile-proof-compare
+        if: ${{ always() && vars.MERGE_GROUP_LOCKFILE_PROOF_COMPARE == 'true' && steps.lockfile-proof-runtime.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_HEAD_SHA: ${{ needs.ci-merge-group-admission.outputs.source_head_sha }}
+          SOURCE_PR_NUMBER: ${{ needs.ci-merge-group-admission.outputs.pr_number }}
+          COMBINED_LOCKFILE_KEY: ${{ needs.ci-lockfile-preflight.outputs.lockfile_key }}
+          COMBINED_LOCKFILE_RESULT: ${{ needs.ci-lockfile-preflight.outputs.lockfile_result }}
+          PROOF_STAGE_EVENTS: ${{ runner.temp }}/lockfile-proof-stage-events.ndjson
+        run: node scripts/lib/merge-group-lockfile-proof.mjs
+      - name: Preserve lockfile proof comparison
+        id: lockfile-proof-final
+        if: ${{ always() && steps.lockfile-proof-compare.outcome != 'skipped' && steps.lockfile-proof-compare.outcome != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: merge-group-lockfile-proof
+          path: ${{ runner.temp }}/lockfile-proof-stage-events.ndjson
+          retention-days: 28
+          if-no-files-found: error
+      - name: Preserve final product-lane receipt
+        id: lane-final
+        if: ${{ always() && steps.checkout.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: product-lane-final-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/product-lane-receipt/final.*
+          if-no-files-found: error
+          retention-days: 30
+      # PR Ready
       - name: Evaluate combined-head checks
         id: evaluate
+        if: always()
         shell: bash
         run: |
           set -euo pipefail
@@ -7677,7 +7791,8 @@ jobs:
           ADMISSION_QUEUE_STATE="${{ needs.ci-merge-group-admission.outputs.current_queue_state }}"
           ADMISSION_REPLACEMENT_HEAD="${{ needs.ci-merge-group-admission.outputs.replacement_combined_head }}"
           RISK_RESULT="${{ needs.ci-risk-classifier.result }}"
-          FAST_RESULT="${{ needs.ci-fast.result }}"
+          LOCKFILE_RESULT="${{ needs.ci-lockfile-preflight.result }}"
+          FAST_RESULT="${{ steps.ci-fast.outcome }}"
           BLOG_RESULT="${{ needs.ci-blog-content.result }}"
           UNIT_RESULT="${{ needs.ci-unit-tests.result }}"
           COVERAGE_RESULT="${{ needs.ci-exact-head-coverage.result }}"
@@ -7687,7 +7802,7 @@ jobs:
           IOS_RESULT="${{ needs.ci-ios.result }}"
           MACOS_RESULT="${{ needs.ci-macos.result }}"
           CROSS_PRODUCT_RESULT="${{ needs.ci-cross-product-integration.result }}"
-          LANE_RECEIPT_RESULT="${{ needs.ci-product-lane-receipt.result }}"
+          LANE_RECEIPT_RESULT="${{ steps.lane-join.outcome == 'success' && steps.lane-final.outcome == 'success' && steps.lockfile-proof-prime.outcome != 'failure' && steps.lockfile-proof-runtime.outcome != 'failure' && steps.lockfile-proof-compare.outcome != 'failure' && steps.lockfile-proof-final.outcome != 'failure' && 'success' || 'failure' }}"
           PROMPTFOO_RESULT="${{ needs.ci-promptfoo-evals.result }}"
           GOLDEN_EVAL_RESULT="${{ needs.ci-golden-eval-set.result }}"
           SECRET_RESULT="${{ needs.ci-secret-scan.result }}"
@@ -7776,6 +7891,7 @@ jobs:
             "Merge Group Admission:$ADMISSION_RESULT" \
             "CI Risk Classifier:$RISK_RESULT" \
             "ci-fast:$FAST_RESULT" \
+            "Lockfile Preflight:$LOCKFILE_RESULT" \
             "Exact-head Coverage:$COVERAGE_RESULT" \
             "Secret Scan:$SECRET_RESULT" \
             "Golden Path Lock:$GOLDEN_PATH_LOCK_RESULT" \

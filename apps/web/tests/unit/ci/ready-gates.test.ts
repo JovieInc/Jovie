@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { runInNewContext } from 'node:vm';
 import { load as parseYaml } from 'js-yaml';
 import { afterAll, describe, expect, it } from 'vitest';
 
@@ -12,7 +13,13 @@ import { afterAll, describe, expect, it } from 'vitest';
 type Job = {
   if?: string;
   needs?: string[];
-  steps: { id?: string; name?: string; if?: string; run?: string }[];
+  steps: {
+    id?: string;
+    name?: string;
+    if?: string;
+    run?: string;
+    env?: Record<string, string>;
+  }[];
 };
 const repoRoot = resolve(import.meta.dirname, '../../../../..');
 const ci = parseYaml(
@@ -25,6 +32,8 @@ afterAll(() => rmSync(summaryDir, { recursive: true, force: true }));
 type Scenario = {
   results?: Record<string, string>;
   outputs?: Record<string, string>;
+  /** Forced step outcomes, by step id or name. */
+  steps?: Record<string, string>;
 };
 
 // Defaults describe a fully selected, admitted, all-green head.
@@ -40,29 +49,58 @@ const defaultResults: Record<string, string> = {
   'ci-blog-content': 'skipped',
 };
 
-function renderExpressions(script: string, scenario: Scenario) {
-  return script.replace(
-    /\$\{\{\s*([^}]+?)\s*\}\}/g,
-    (_match, expression: string) => {
-      const result = expression.match(/^needs\.([\w-]+)\.result$/);
-      if (result?.[1])
-        return (
-          scenario.results?.[result[1]] ??
-          defaultResults[result[1]] ??
-          'success'
-        );
-      const output = expression.match(/^needs\.([\w-]+)\.outputs\.(\w+)$/);
-      if (output?.[1] && output[2]) {
-        const key = `${output[1]}.${output[2]}`;
-        return (
-          scenario.outputs?.[key] ??
-          defaultOutputs[key] ??
-          (output[2].startsWith('run_') ? 'true' : '')
-        );
-      }
-      return '';
+type StepState = { outcome: string; outputs: Record<string, string> };
+
+/** Evaluate an Actions expression. These use only operators JS shares. */
+function evaluate(
+  expression: string,
+  scenario: Scenario,
+  steps: Record<string, StepState>,
+  status: string
+) {
+  const needs = new Proxy(
+    {},
+    {
+      get: (_target, need) => {
+        const job = String(need);
+        return {
+          result: scenario.results?.[job] ?? defaultResults[job] ?? 'success',
+          outputs: new Proxy(
+            {},
+            {
+              get: (_outputs, name) => {
+                const key = `${job}.${String(name)}`;
+                return (
+                  scenario.outputs?.[key] ??
+                  defaultOutputs[key] ??
+                  (String(name).startsWith('run_') ? 'true' : '')
+                );
+              },
+            }
+          ),
+        };
+      },
     }
   );
+  const source = expression.replace(
+    /\b(needs|steps)\.([\w-]+)/g,
+    (_match, context: string, id: string) => `${context}[${JSON.stringify(id)}]`
+  );
+  return runInNewContext(source, {
+    needs,
+    steps: new Proxy(steps, {
+      get: (known, id) =>
+        known[String(id)] ?? { outcome: 'skipped', outputs: {} },
+    }),
+    job: { status },
+    runner: { environment: 'github-hosted' },
+    vars: {},
+    github: { event: { merge_group: {} } },
+    always: () => true,
+    cancelled: () => false,
+    success: () => status === 'success',
+    failure: () => status === 'failure',
+  });
 }
 
 function outputMap(text: string) {
@@ -75,50 +113,75 @@ function outputMap(text: string) {
   );
 }
 
-/** Honor a step `if` that reads a previous step output. Unknown conditions still run. */
-function stepSelected(
-  condition: string | undefined,
-  outputs: Record<string, Record<string, string>>
-) {
-  if (!condition) return true;
-  const match = condition.match(
-    /^steps\.([\w-]+)\.outputs\.([\w-]+) == '([^']*)'$/
-  );
-  if (!match) return true;
-  return outputs[match[1]]?.[match[2]] === match[3];
-}
+// These steps need the runner, the network or the checkout. The simulation
+// gives them an outcome instead of running them.
+const RUNNER_ONLY =
+  /GITHUB_WORKSPACE|pip install|scripts\/lib\/merge-group-lockfile-proof/;
 
 function runReady(jobId: string, scenario: Scenario = {}) {
   const job = ci.jobs[jobId];
   const outputDir = mkdtempSync(join(summaryDir, 'out-'));
   const outputFile = join(outputDir, 'github_output');
-  const stepOutputs: Record<string, Record<string, string>> = {};
-  let last = spawnSync('true', { encoding: 'utf8' });
+  const steps: Record<string, StepState> = {};
+  let status = 'success';
+  let output = '';
   for (const step of job?.steps ?? []) {
-    if (!stepSelected(step.if, stepOutputs)) continue;
+    const value = (expression: string) =>
+      evaluate(expression, scenario, steps, status);
+    const render = (text: string) =>
+      text.replace(/\$\{\{\s*([^}]+?)\s*\}\}/g, (_match, expression: string) =>
+        String(value(expression) ?? '')
+      );
+    const condition = (step.if ?? 'success()')
+      .trim()
+      .replace(/^\$\{\{|\}\}$/g, '');
+    const selected =
+      (/\b(?:always|cancelled|success|failure)\(\)/.test(condition) ||
+        status === 'success') &&
+      Boolean(value(condition));
+    let outcome = selected ? 'success' : 'skipped';
     writeFileSync(outputFile, '');
-    const rendered = renderExpressions(step.run ?? '', scenario);
-    last = spawnSync('bash', ['-c', rendered], {
-      encoding: 'utf8',
-      env: {
-        PATH: process.env.PATH ?? '',
-        GITHUB_STEP_SUMMARY: join(summaryDir, `${jobId}.md`),
-        GITHUB_OUTPUT: outputFile,
-        NODE_ENV: 'test',
-      },
-    });
+    if (selected && scenario.steps?.[step.id ?? step.name ?? ''])
+      outcome = scenario.steps[step.id ?? step.name ?? ''] ?? outcome;
+    else if (selected && step.run && !RUNNER_ONLY.test(step.run)) {
+      const env = Object.fromEntries(
+        Object.entries(step.env ?? {}).map(([key, text]) => [key, render(text)])
+      );
+      const result = spawnSync('bash', ['-c', render(step.run)], {
+        encoding: 'utf8',
+        env: {
+          PATH: process.env.PATH ?? '',
+          GITHUB_EVENT_NAME:
+            jobId === 'ci-merge-group-ready' ? 'merge_group' : 'pull_request',
+          GITHUB_STEP_SUMMARY: join(summaryDir, `${jobId}.md`),
+          GITHUB_OUTPUT: outputFile,
+          NODE_ENV: 'test',
+          ...env,
+        },
+      });
+      output += result.stdout + result.stderr;
+      if (result.status !== 0) outcome = 'failure';
+    }
     if (step.id)
-      stepOutputs[step.id] = outputMap(readFileSync(outputFile, 'utf8'));
-    if (last.status !== 0) return last;
+      steps[step.id] = {
+        outcome,
+        outputs: outputMap(readFileSync(outputFile, 'utf8')),
+      };
+    if (outcome === 'failure') status = 'failure';
   }
-  return last;
+  return {
+    status: status === 'success' ? 0 : 1,
+    stdout: output,
+    stderr: '',
+    steps,
+  };
 }
 
 const referencedResults = (jobId: string) => [
   ...new Set(
     [
       ...(ci.jobs[jobId]?.steps ?? [])
-        .map(step => step.run ?? '')
+        .map(step => JSON.stringify([step.if, step.env, step.run]))
         .join('\n')
         .matchAll(/needs\.([\w-]+)\.(?:result|outputs)/g),
     ].map(match => match[1] ?? '')
@@ -150,7 +213,7 @@ describe.each([
         const result = runReady(jobId, { results: { [need]: outcome } });
         expect(result.status, `${need}=${outcome}`).not.toBe(0);
       }
-  });
+  }, 30_000);
 });
 
 describe('ci-pr-ready source lane', () => {
@@ -217,6 +280,62 @@ describe('ci-pr-ready source lane', () => {
 });
 
 describe('ci-merge-group-ready combined head', () => {
+  // JOV-18258: these inputs used to fail a separate chained summary job.
+  it('stays red when a folded summary input or step does not succeed', () => {
+    for (const need of [
+      'ci-fast-typecheck',
+      'ci-fast-remaining-shards',
+      'ci-profile-admission-browser',
+      'ci-profile-viewport-sweep',
+      'ci-fast-structural-python',
+      'ci-fast-structural-web',
+      'ci-fast-structural-lanes-shards',
+      'ci-lockfile-preflight',
+    ])
+      for (const outcome of ['failure', 'cancelled', 'skipped', '']) {
+        const result = runReady('ci-merge-group-ready', {
+          results: { [need]: outcome },
+        });
+        expect(result.status, `${need}=${outcome}`).toBe(1);
+        expect(result.steps.evaluate?.outcome, need).toBe('failure');
+      }
+    for (const step of [
+      'checkout',
+      'Download lanes coverage a',
+      'coverage',
+      'lane-intake',
+      'lane-join',
+      'lane-final',
+    ]) {
+      const result = runReady('ci-merge-group-ready', {
+        steps: { [step]: 'failure' },
+      });
+      expect(result.steps.evaluate?.outcome, step).toBe('failure');
+    }
+  }, 30_000);
+
+  it('still joins and uploads the lane receipt when ci-fast is red', () => {
+    const { steps } = runReady('ci-merge-group-ready', {
+      results: { 'ci-fast-typecheck': 'failure' },
+    });
+    expect(steps['ci-fast']?.outcome).toBe('failure');
+    expect(steps['lane-join']?.outcome).toBe('success');
+    expect(steps['lane-final']?.outcome).toBe('success');
+  });
+
+  it('passes an obsolete group without running the folded summaries', () => {
+    const result = runReady('ci-merge-group-ready', {
+      outputs: {
+        'ci-merge-group-admission.admitted': 'false',
+        'ci-merge-group-admission.obsolete': 'true',
+      },
+      results: { 'ci-fast-structural-lanes-shards': 'skipped' },
+    });
+    expect(result.status, result.stdout).toBe(0);
+    expect(result.steps['ci-fast']?.outcome).toBe('skipped');
+    expect(result.steps['lane-final']?.outcome).toBe('skipped');
+  });
+
   const laneGates: [string, string][] = [
     ['ci-unit-tests', 'run_web'],
     ['ci-build-layout', 'run_web'],

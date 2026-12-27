@@ -15,6 +15,7 @@ import {
   refusalMessage,
 } from './lib/homepage-picture-admission.mjs';
 import { AGGREGATE_JOBS } from './lib/merge-group-ahead-attribution.mjs';
+import { expandFoldedSummaries } from './lib/merge-group-folded-summaries.mjs';
 import {
   deferredRevisionFromReceipt,
   heldRevisionFromReceipt,
@@ -515,12 +516,11 @@ function readFrontFailureOwn(repository, runId, baseSha) {
         5,
         'jobs'
       );
-    const current = jobs(runId);
-    const base = jobs(baseRun.id);
+    const [current, base] = [runId, baseRun.id].map(jobs);
     if (current.truncated || base.truncated) return false;
     return frontFailurePassedOnBase({
-      currentJobs: current.rows,
-      baseJobs: base.rows,
+      currentJobs: expandFoldedSummaries(current.rows),
+      baseJobs: expandFoldedSummaries(base.rows),
     });
   } catch {
     return false;
