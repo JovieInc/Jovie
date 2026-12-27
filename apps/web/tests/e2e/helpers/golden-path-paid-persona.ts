@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { test as base } from '@playwright/test';
 import { DEFAULT_DEV_TEST_AUTH_EMAILS } from '@/lib/auth/dev-test-auth-identity';
 import { setTestAuthBypassSession } from '../../helpers/auth';
@@ -24,7 +25,10 @@ export const test = base.extend<{ paidSessionId: string }>({
     await ensureUserIsFree(page, stripeClient, email);
     try {
       await page.goto('/billing', { waitUntil: 'domcontentloaded' });
-      const { sessionId, url } = await createCheckoutSession(page, priceId);
+      // These purchases share a buyer and can land in one idempotency bucket.
+      const { sessionId, url } = await createCheckoutSession(page, priceId, {
+        runId: randomUUID(),
+      });
       await payLocalCheckout(page, stripeClient, sessionId, url);
       await runTest(sessionId);
     } finally {
