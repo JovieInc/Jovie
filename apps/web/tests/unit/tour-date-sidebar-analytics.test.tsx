@@ -131,15 +131,12 @@ describe('TourDateSidebar analytics section', () => {
     renderSidebar();
 
     const rail = screen.getByTestId('tour-date-rail');
-    expect(rail.querySelector('[data-layout="grid"]')).toHaveTextContent(
-      'Summer Tour 2026'
-    );
-    expect(rail.querySelector('[data-layout="chrome"]')).toHaveClass(
-      'min-h-(--app-shell-header-height)'
-    );
     expect(
-      screen.getByRole('button', { name: 'More actions' })
-    ).toBeInTheDocument();
+      within(rail).getByRole('heading', { name: 'Summer Tour 2026' })
+    ).toBeVisible();
+    expect(
+      within(rail).queryByRole('button', { name: 'More actions' })
+    ).toBeNull();
   });
 
   it('renders the shared DatePicker wired to the tour start date', () => {
@@ -185,12 +182,11 @@ describe('TourDateSidebar analytics section', () => {
     renderSidebar();
 
     expect(screen.getByText(/No ticket click data yet/)).toBeInTheDocument();
-    const [clicks, views, cities] = within(
-      screen.getByTestId('entity-rail-stat-row')
-    ).getAllByTestId('stat-tile-value');
-    expect(clicks).toHaveTextContent('0');
-    expect(views).toHaveTextContent('Not measured');
-    expect(cities).toHaveTextContent('0');
+    const values = within(screen.getByTestId('entity-rail-key-values'));
+    expect(values.getByText('Ticket Clicks').parentElement).toHaveTextContent(
+      '0'
+    );
+    expect(values.queryByText('Not measured')).toBeNull();
   });
 
   it('shows ticket click count and city stats', () => {
@@ -214,15 +210,13 @@ describe('TourDateSidebar analytics section', () => {
       'data-surface-variant',
       'flat'
     );
-    const statRow = within(screen.getByTestId('entity-rail-stat-row'));
-    const [clicks, views, cities] = statRow.getAllByTestId('stat-tile-value');
-    expect(clicks).toHaveTextContent('42');
-    expect(views).toHaveTextContent('Not measured');
-    expect(cities).toHaveTextContent('2');
-    expect(cities?.parentElement).toHaveTextContent('Ranked Cities');
-
+    const values = within(screen.getByTestId('entity-rail-key-values'));
+    expect(values.getByText('Ticket Clicks').parentElement).toHaveTextContent(
+      '42'
+    );
+    expect(values.queryByText('Not measured')).toBeNull();
     // Check ranked city list
-    expect(screen.getByText('Los Angeles')).toBeInTheDocument();
+    expect(screen.getAllByText('Los Angeles')).toHaveLength(2);
     expect(screen.getByText('New York')).toBeInTheDocument();
 
     // Check referrer list

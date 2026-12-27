@@ -9,6 +9,10 @@ unextracted shell ideas, but production code should import from
 See `apps/web/app/exp/README.md` for the current experimental-shell debt
 ledger and delete-later inventory.
 
+## Entity details
+
+Use one right rail. Add the kind with `defineEntityRail<T>()` in the typed registry and pass data and the row's existing actions to `EntityRail`. Follow the [contract and 20-line example](../../../../docs/design-system/entity-rail.md) for geometry, states and checks.
+
 ## Foundational primitives
 
 | Component | Purpose | Wired in production |
@@ -54,7 +58,7 @@ that caller boundary instead of widening the component contract.
 
 | Component | Purpose |
 |-----------|---------|
-| `DrawerHero` | Header card for the right-rail drawer. Mounts inside `EntitySidebarShell.entityHeader`. Entity-agnostic — pass `title`, `subtitle`, `artwork`, `statusBadge`, `meta`, `trailing` slots. Optional `onPlay` overlay on artwork; optional overflow-menu button. |
+| `DrawerHero` | Header card for the right-rail drawer. Legacy only. Entity-agnostic — pass `title`, `subtitle`, `artwork`, `statusBadge`, `meta`, `trailing` slots. Optional `onPlay` overlay on artwork; optional overflow-menu button. |
 
 ## Brand chrome / loaders
 

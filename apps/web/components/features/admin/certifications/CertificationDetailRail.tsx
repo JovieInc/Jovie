@@ -1,20 +1,15 @@
 'use client';
 
 import { Button, ConfirmDialog, Textarea } from '@jovie/ui';
-import {
-  ClipboardCopy,
-  ExternalLink,
-  MonitorPlay,
-  ShieldCheck,
-} from 'lucide-react';
+import { ExternalLink, MonitorPlay, ShieldCheck } from 'lucide-react';
 import { useId, useState } from 'react';
-import { toast } from '@/components/feedback';
+
 import {
   DrawerSection,
   EntityHeaderThumbnail,
 } from '@/components/molecules/drawer';
 import { EntityRail } from '@/components/molecules/drawer/EntityRail';
-import { getEntityRailConfig } from '@/components/molecules/drawer/entityRailConfig';
+import { ENTITY_RAIL_ENTITY_TABLE } from '@/components/molecules/drawer/entityRailConfig';
 import {
   OVIE_CERTIFICATION_DOMAIN_LABELS,
   OVIE_CERTIFICATION_STATE_LABELS,
@@ -30,8 +25,6 @@ import {
 import { formatTimeAgo } from '@/lib/utils/date-formatting';
 import { CertificationTierGlyph } from './CertificationGlyphs';
 import { evidenceForTier, shortSha } from './certification-view';
-
-const [blockers, reviewState, age] = getEntityRailConfig('certification').stats;
 
 export interface CertificationDecisionTarget {
   readonly rowId: string;
@@ -294,153 +287,124 @@ export function CertificationDetailRail({
   pendingDecision,
   decisionError,
 }: CertificationDetailRailProps) {
-  const [activeTab, setActiveTab] = useState('overview');
-  const [selectedRowId, setSelectedRowId] = useState(row?.id);
-  if (selectedRowId !== row?.id) {
-    setSelectedRowId(row?.id);
-    setActiveTab('overview');
-  }
-  const copySubjectId = async () => {
-    if (!row) return;
-    await navigator.clipboard.writeText(row.subject.id);
-    toast.success('Copied subject ID');
-  };
-
+  const decision = row ? (
+    <DecisionFooter
+      key={row.id + row.decision.evidenceDigest}
+      row={row}
+      onDecide={onDecide}
+      onWalkthrough={onWalkthrough}
+      pendingDecision={pendingDecision}
+      decisionError={decisionError}
+    />
+  ) : null;
   return (
     <EntityRail
       entityType='certification'
       isOpen={Boolean(row)}
+      itemId={row?.id}
       data-testid='certification-detail-rail'
       onClose={onClose}
-      isEmpty={!row}
-      emptyMessage='Select a certification to review its evidence.'
-      title={row?.subject.title}
-      subtitle={
-        row &&
-        `${OVIE_CERTIFICATION_DOMAIN_LABELS[row.domain]} · ${row.surface}`
-      }
-      thumbnail={
-        row ? (
-          <EntityHeaderThumbnail
-            variant='connection'
-            name={row.subject.title}
-            icon={<ShieldCheck className='h-5 w-5' aria-hidden='true' />}
-          />
-        ) : null
-      }
-      contextMenuItems={
+      data={
         row
-          ? [
-              {
-                type: 'action',
-                id: 'copy-certification-subject',
-                label: 'Copy Subject ID',
-                icon: ClipboardCopy,
-                onClick: () => void copySubjectId(),
+          ? ENTITY_RAIL_ENTITY_TABLE.certification({
+              identity: {
+                title: row.subject.title,
+                who:
+                  OVIE_CERTIFICATION_DOMAIN_LABELS[row.domain] +
+                  ' · ' +
+                  row.surface,
+                picture: (
+                  <EntityHeaderThumbnail
+                    variant='connection'
+                    name={row.subject.title}
+                    icon={<ShieldCheck aria-hidden />}
+                  />
+                ),
               },
-            ]
-          : undefined
-      }
-      stats={
-        row
-          ? [
-              {
-                label: blockers.label,
-                value: String(row.blockers.length),
-              },
-              {
-                label: reviewState.label,
-                value: OVIE_CERTIFICATION_STATE_LABELS[row.state],
-              },
-              {
-                label: age.label,
-                value: Number.isFinite(Date.parse(row.updatedAt))
-                  ? formatTimeAgo(row.updatedAt)
-                  : undefined,
-                notMeasuredSource: age.measuredBy,
-              },
-            ]
-          : undefined
-      }
-      overviewProperties={
-        row
-          ? [
-              { label: 'Owner', value: row.owner ?? 'Unassigned' },
-              {
-                label: 'Subject',
-                value: <span className='break-all'>{row.subject.id}</span>,
-              },
-              ...(row.source?.paths.length
-                ? [
+              keyValues: [
+                { label: 'Blockers', value: row.blockers.length },
+                {
+                  label: 'Review State',
+                  value: OVIE_CERTIFICATION_STATE_LABELS[row.state],
+                },
+                {
+                  label: 'Age',
+                  value: Number.isFinite(Date.parse(row.updatedAt))
+                    ? formatTimeAgo(row.updatedAt)
+                    : undefined,
+                },
+              ],
+              tabs: [
+                {
+                  id: 'overview',
+                  label: 'Overview',
+                  sections: [
                     {
-                      label: 'Paths',
-                      value: (
-                        <span className='break-all'>
-                          {row.source.paths.join(', ')}
-                        </span>
+                      kind: 'properties',
+                      items: [
+                        { label: 'Owner', value: row.owner ?? 'Unassigned' },
+                        {
+                          label: 'Subject',
+                          value: row.subject.id,
+                          copyValue: row.subject.id,
+                        },
+                        { label: 'Paths', value: row.source?.paths.join(', ') },
+                      ],
+                    },
+                    {
+                      kind: 'custom',
+                      content:
+                        row.links.length > 0 &&
+                        row.links.map(link => (
+                          <EvidenceLink
+                            key={link.kind + link.href}
+                            href={link.href}
+                            label={link.label}
+                          />
+                        )),
+                    },
+                    {
+                      kind: 'custom',
+                      content: row.blockers.length > 0 && (
+                        <BlockersSection row={row} />
                       ),
                     },
-                  ]
-                : []),
-              {
-                label: 'Links',
-                value: row.links.length ? (
-                  <span className='flex flex-col items-start gap-1'>
-                    {row.links.map(link => (
-                      <EvidenceLink
-                        key={`${link.kind}:${link.href}`}
-                        href={link.href}
-                        label={link.label}
-                      />
-                    ))}
-                  </span>
-                ) : null,
-              },
-            ]
-          : undefined
+                    {
+                      kind: 'text',
+                      text: row.staleFounderLock
+                        ? 'A prior founder approval no longer matches the current evidence.'
+                        : '',
+                    },
+                    { kind: 'custom', content: decision },
+                  ],
+                },
+                {
+                  id: 'evidence',
+                  label: 'Evidence',
+                  sections: [
+                    { kind: 'custom', content: <EvidenceSection row={row} /> },
+                  ],
+                },
+                {
+                  id: 'activity',
+                  label: 'Activity',
+                  sections: [
+                    {
+                      kind: 'activity',
+                      items: row.history.map((event, index) => ({
+                        id: row.id + index,
+                        actor: event.actor ?? '',
+                        verb: '',
+                        object: event.summary,
+                        at: event.at,
+                      })),
+                    },
+                  ],
+                },
+              ],
+            })
+          : null
       }
-      overviewContent={
-        row ? (
-          <>
-            <BlockersSection row={row} />
-            {row.staleFounderLock ? (
-              <DrawerSection title='Prior approval' surface='plain'>
-                <p className='text-pretty text-xs leading-4 text-warning'>
-                  A prior founder approval no longer matches the current
-                  evidence.
-                </p>
-              </DrawerSection>
-            ) : null}
-          </>
-        ) : null
-      }
-      activeTab={activeTab}
-      onTabChange={setActiveTab}
-      activityItems={
-        activeTab === 'activity'
-          ? row?.history.map((event, index) => ({
-              id: `${row.id}:${index}`,
-              actor: event.actor ?? '',
-              verb: '',
-              object: event.summary,
-              at: event.at,
-            }))
-          : undefined
-      }
-      footer={
-        row ? (
-          <DecisionFooter
-            key={`${row.id}:${row.decision.evidenceDigest ?? 'none'}`}
-            row={row}
-            onDecide={onDecide}
-            onWalkthrough={onWalkthrough}
-            pendingDecision={pendingDecision}
-            decisionError={decisionError}
-          />
-        ) : undefined
-      }
-    >
-      {row && activeTab === 'evidence' ? <EvidenceSection row={row} /> : null}
-    </EntityRail>
+    />
   );
 }

@@ -133,7 +133,6 @@ export {
 } from './EntityHeader';
 export {
   EntityRail,
-  type EntityRailProperty,
   type EntityRailProps,
 } from './EntityRail';
 export {
@@ -150,13 +149,15 @@ export {
   type EntityTabbedRailProps,
 } from './EntityTabbedRail';
 export {
+  defineEntityRail,
   ENTITY_RAIL_ENTITY_TABLE,
   type EntityRailEntityConfig,
   type EntityRailEntityType,
-  type EntityRailStat,
+  type EntityRailProperty,
   type EntityRailTab,
   RAIL_WIDTH,
-  RAIL_WIDTH_WIDE,
+  type RailKeyValue,
+  type RailSection,
 } from './entityRailConfig';
 export {
   ShareableLinkRow,

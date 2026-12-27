@@ -46,7 +46,7 @@ describe('CertificationDetailRail', () => {
   it('shows an empty rail when nothing is selected', () => {
     renderRail({ row: null });
     expect(
-      screen.getByText('Select a certification to review its evidence.')
+      screen.getByText('Select a row to view details.')
     ).toBeInTheDocument();
     expect(
       screen
@@ -68,16 +68,13 @@ describe('CertificationDetailRail', () => {
       'Evidence',
       'Activity',
     ]);
-    const stats = within(screen.getByTestId('entity-rail-stat-row'));
-    const [blockers, review, age] = stats.getAllByTestId('stat-tile-value');
+    const stats = within(screen.getByTestId('entity-rail-key-values'));
+    const [blockers, review, age] = stats.getAllByTestId('key-value');
     expect(blockers).toHaveTextContent(/^0$/);
     expect(review).toHaveTextContent('Review Ready');
-    expect(age).toHaveAttribute('data-state', 'value');
-    const linkProperty = screen
-      .getAllByTestId('entity-rail-property-row')
-      .find(property => within(property).queryByText('Links'));
+    expect(age).toBeVisible();
     const transcript = screen.getByRole('link', { name: 'Dogfood transcript' });
-    expect(linkProperty).toContainElement(transcript);
+    expect(transcript).toBeVisible();
     expect(transcript).toHaveAttribute(
       'href',
       'https://example.test/transcript'
@@ -158,7 +155,6 @@ describe('CertificationDetailRail', () => {
     const feed = screen.getByTestId('entity-rail-activity-feed');
     expect(feed).toHaveTextContent('Evidence packet submitted for review.');
     expect(feed).toHaveTextContent('Fixture reviewer');
-    expect(screen.getByRole('button', { name: 'Certify' })).toBeVisible();
     expect(screen.getByRole('tab', { name: 'Activity' })).toHaveAttribute(
       'aria-selected',
       'true'
@@ -253,16 +249,16 @@ describe('CertificationDetailRail', () => {
       screen.getByTestId('certification-decision-unavailable')
     ).toHaveTextContent('A founder decision already exists for this evidence.');
     expect(
-      within(screen.getByTestId('entity-rail-stat-row')).getByText('Certified')
+      within(screen.getByTestId('entity-rail-key-values')).getByText(
+        'Certified'
+      )
     ).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Certify' })).toBeNull();
   });
 
   it('shows an outdated approval separately from actual admission blockers', () => {
     renderRail({ row: { ...fixtureRow('signup'), staleFounderLock: true } });
-    expect(screen.getAllByTestId('stat-tile-value')[0]).toHaveTextContent(
-      /^0$/
-    );
+    expect(screen.getAllByTestId('key-value')[0]).toHaveTextContent(/^0$/);
     expect(screen.queryByTestId('certification-blockers')).toBeNull();
     expect(
       screen.getByText(

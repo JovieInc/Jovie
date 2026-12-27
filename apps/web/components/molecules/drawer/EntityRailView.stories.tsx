@@ -165,13 +165,22 @@ export const ReleaseSaving = editing('release', false);
 export const FanSaveFailed = editing('fan', true);
 export const ReleaseSaveFailed = editing('release', true);
 
+const key = { label: 'Visits', value: 1 };
 function GeometryMatrix() {
   const [index, setIndex] = useState(0);
   const cases = (Object.keys(registry) as EntityRailEntityType[]).flatMap(
     kind =>
-      ['full', 'loading', 'no-values', 'no-link', 'long', 'single'].map(
-        mode => ({ kind, mode })
-      )
+      [
+        'full',
+        'loading',
+        'no-values',
+        'no-link',
+        'long',
+        'single',
+        'one',
+        'two',
+        'three',
+      ].map(mode => ({ kind, mode }))
   );
   const { kind, mode } = cases[index];
   const base = kind === 'fan' || kind === 'visitor' ? fan : release;
@@ -181,7 +190,16 @@ function GeometryMatrix() {
       ...base.identity,
       title: mode === 'long' ? 'Night Ferry '.repeat(40) : base.identity.title,
     },
-    keyValues: mode === 'no-values' ? undefined : base.keyValues,
+    keyValues:
+      mode === 'no-values'
+        ? undefined
+        : mode === 'one'
+          ? [key]
+          : mode === 'two'
+            ? release.keyValues
+            : mode === 'three'
+              ? fan.keyValues
+              : base.keyValues,
     primary: mode === 'no-link' ? undefined : base.primary,
     tabs:
       mode === 'single'
