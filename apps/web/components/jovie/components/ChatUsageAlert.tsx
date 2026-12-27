@@ -30,6 +30,7 @@ export function ChatUsageAlert({
     return (
       <>
         {!suppressWarning && data && state === 'near_limit' ? (
+          /* design: messages-out */
           <p role='status' className='mb-1.5 text-xs text-tertiary-token'>
             {data.remaining} {data.remaining === 1 ? 'message' : 'messages'}{' '}
             left this week

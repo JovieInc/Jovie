@@ -224,6 +224,7 @@ function ContactsListInner({
           </div>
         )}
         {atLimit && (
+          /* design: needs-pro */
           <UpgradeButton
             notice={{
               shape: 'row',
