@@ -106,10 +106,6 @@ vi.mock('./QueryProvider', () => ({
 vi.mock('@/lib/hooks/useChunkErrorHandler', () => ({
   useChunkErrorHandler: vi.fn(),
 }));
-const skeletonClock = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/hooks/useSkeletonClock', () => ({
-  useSkeletonClock: skeletonClock,
-}));
 vi.mock('@jovie/ui', () => ({
   TooltipProvider: ({
     children,
@@ -130,8 +126,11 @@ vi.mock('@jovie/ui', () => ({
   ),
 }));
 it('puts every loading block on one clock', () => {
+  const light = { animationName: 'skeleton-light', startTime: 840 };
+  Object.assign(document, { getAnimations: () => [light] });
   render(<CoreProviders>App</CoreProviders>);
-  expect(skeletonClock).toHaveBeenCalled();
+  expect(light.startTime).toBe(0);
+  Reflect.deleteProperty(document, 'getAnimations');
 });
 
 it('gives the theme bootstrap the CSP nonce', () => {
