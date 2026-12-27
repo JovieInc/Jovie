@@ -9,8 +9,8 @@
     "forced-caps"
   ],
   "waivers": {
-    "empty": "The notice only renders when the account or artist changed, so it always has a reason to show. It holds no list or data.",
-    "error": "Its one failure, a blocked clipboard, only changes the button label to Couldn't Copy. Try Again. PageAccountBoundary.test.tsx covers it; a story cannot block the clipboard on its own.",
-    "long-content": "Every visible string is fixed copy in the component. Text the person typed is never shown, only copied."
+    "error": "A failed session check leaves the page as it is, and the server still refuses the write. The boundary has no error view of its own; if the notice's code cannot be fetched, the page is still removed and the app's error page shows.",
+    "long-content": "The boundary draws nothing itself: it shows the page it wraps, or PageAccountNotice, whose stories cover every message.",
+    "rtl-overflow": "The boundary draws nothing itself: it shows the page it wraps, or PageAccountNotice, whose stories cover right-to-left text."
   }
 }

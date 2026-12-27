@@ -142,6 +142,7 @@ describe('PageAccountBoundary', () => {
     expect(screen.getByRole('heading', { name: title })).toBeVisible();
     expect(screen.getByRole('alert')).toHaveTextContent("wasn't saved");
     expect(screen.queryByText('Private to A')).toBeNull();
+    await expectNoA11yViolations(document.body);
   });
 
   it('drops typed text when sign-out removes the page before the switch', async () => {
@@ -208,40 +209,5 @@ describe('PageAccountBoundary', () => {
       await sendAction();
     });
     expect(screen.getByText('Private to A')).toBeVisible();
-  });
-
-  it.each([
-    { reason: 'account-changed', refused: true },
-    { reason: 'artist-changed', refused: true, unsavedText: 'Unsaved words' },
-    { reason: 'page-account-missing', refused: true },
-  ] as const)('is accessible when it explains $reason', async change => {
-    const { PageAccountNotice } = await import('./PageAccountBoundary');
-    const { container } = render(<PageAccountNotice change={change} />);
-    await expectNoA11yViolations(container);
-  });
-
-  it('copies the typed text, and says so when the browser blocks it', async () => {
-    const writeText = vi
-      .fn()
-      .mockRejectedValueOnce(new Error('blocked'))
-      .mockResolvedValueOnce(undefined);
-    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
-    const { PageAccountNotice } = await import('./PageAccountBoundary');
-    render(
-      <PageAccountNotice
-        change={{
-          reason: 'artist-changed',
-          refused: true,
-          unsavedText: 'Unsaved words',
-        }}
-      />
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'Copy Unsaved Text' }));
-    fireEvent.click(
-      await screen.findByRole('button', { name: "Couldn't Copy. Try Again" })
-    );
-    expect(await screen.findByRole('button', { name: 'Copied' })).toBeVisible();
-    expect(writeText).toHaveBeenLastCalledWith('Unsaved words');
-    vi.unstubAllGlobals();
   });
 });
