@@ -48,19 +48,6 @@ const item: OvieInboxCase = {
 function mount(...responses: Response[]) {
   return mountRequested(undefined, ...responses);
 }
-function mountWithContainer(...responses: Response[]) {
-  const fetcher = vi.fn();
-  for (const r of responses) fetcher.mockResolvedValueOnce(r);
-  vi.stubGlobal('fetch', fetcher);
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
-  return render(
-    <QueryClientProvider client={client}>
-      <OvieInbox />
-    </QueryClientProvider>
-  );
-}
 function mountRequested(caseId: string | undefined, ...responses: Response[]) {
   const fetcher = vi.fn();
   for (const response of responses) fetcher.mockResolvedValueOnce(response);
@@ -68,12 +55,12 @@ function mountRequested(caseId: string | undefined, ...responses: Response[]) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  render(
+  const { container } = render(
     <QueryClientProvider client={client}>
       <OvieInbox caseId={caseId} />
     </QueryClientProvider>
   );
-  return fetcher;
+  return Object.assign(fetcher, { container });
 }
 const response = (cases: readonly OvieInboxCase[]) =>
   new Response(JSON.stringify({ cases, issues: [] }), { status: 200 });
@@ -195,10 +182,7 @@ describe('Ovie Inbox', () => {
         evidenceDigest: 'e1',
       },
     };
-    const { container } = mountWithContainer(
-      response([notesCase]),
-      response([notesCase])
-    );
+    const { container } = mount(response([notesCase]), response([notesCase]));
     const notes = await screen.findByRole('textbox', {
       name: /Decision notes/,
     });
