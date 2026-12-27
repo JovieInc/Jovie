@@ -3,20 +3,17 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_ROUTES } from '@/constants/routes';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import { DashboardMobileTabs } from './DashboardMobileTabs';
+import { DashboardMobileTabs, MobileProfileLinks } from './DashboardMobileTabs';
 
-const { mockSignOut, mockProfileHref } = vi.hoisted(() => ({
-  mockSignOut: vi.fn(),
+const { mockProfileHref } = vi.hoisted(() => ({
   mockProfileHref: vi.fn<() => string | null>(() => '/timwhite'),
 }));
 
 vi.mock('next/navigation', () => ({
-  usePathname: () => APP_ROUTES.CHAT,
+  usePathname: () => APP_ROUTES.DASHBOARD,
   useSearchParams: () => new URLSearchParams(),
 }));
-vi.mock('@/hooks/useClerkSafe', () => ({
-  useAuthSafe: () => ({ signOut: mockSignOut }),
-}));
+
 vi.mock('@/hooks/useMediaQuery', () => ({ useMediaQuery: () => true }));
 vi.mock('@/hooks/useProfileData', () => ({
   useProfileData: () => ({ profileHref: mockProfileHref() }),
@@ -34,44 +31,55 @@ vi.mock('@/lib/tracking/navigation-telemetry', () => ({
 
 describe('DashboardMobileTabs', () => {
   beforeEach(() => {
-    mockSignOut.mockReset();
     mockProfileHref.mockReset();
     mockProfileHref.mockReturnValue('/timwhite');
   });
 
-  it('has no axe violations in the tab bar or the expanded menu', async () => {
-    const user = userEvent.setup();
+  it('has four accessible tabs and no overflow dialog', async () => {
     const { container } = render(<DashboardMobileTabs />);
     expect(
       screen.getByRole('navigation', { name: 'Dashboard Tabs' })
     ).toBeInTheDocument();
+    expect(screen.getByRole('navigation').parentElement).toHaveAttribute(
+      'data-mobile-navigation',
+      'true'
+    );
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.getAllByRole('link')).toHaveLength(4);
     await expectNoA11yViolations(container);
+  });
 
-    await user.click(screen.getByRole('button', { name: 'More options' }));
-    const dialog = screen.getByRole('dialog', {
-      name: 'Expanded Navigation Menu',
-    });
+  it('keeps the direct profile URL beside the Settings gear', async () => {
+    const { container } = render(<MobileProfileLinks />);
     expect(
-      within(dialog).getByRole('link', { name: 'Public Profile' })
+      screen.getByRole('link', { name: 'Public Profile' })
     ).toHaveAttribute('href', '/timwhite');
-    await expectNoA11yViolations(document.body);
-  });
-
-  it('signs out to the home page from the expanded menu', async () => {
+    expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute(
+      'href',
+      APP_ROUTES.SETTINGS
+    );
     const user = userEvent.setup();
-    render(<DashboardMobileTabs />);
-    await user.click(screen.getByRole('button', { name: 'More options' }));
-    await user.click(screen.getByRole('button', { name: 'Sign out' }));
-    expect(mockSignOut).toHaveBeenCalledExactlyOnceWith({ redirectUrl: '/' });
+    await user.tab();
+    expect(screen.getByRole('link', { name: 'Public Profile' })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('link', { name: 'Settings' })).toHaveFocus();
+    await expectNoA11yViolations(container);
   });
 
-  it('leaves the public profile link out until the profile has a URL', async () => {
+  it('renders a current phone link without desktop shortcut or pending state', () => {
+    render(<DashboardMobileTabs />);
+    const link = screen.getByRole('link', { name: 'Home' });
+    expect(link).toHaveAttribute('href', APP_ROUTES.DASHBOARD);
+    expect(link).toHaveAttribute('aria-current', 'page');
+    expect(link).not.toHaveAttribute('aria-keyshortcuts');
+    expect(link).not.toHaveAttribute('aria-busy');
+  });
+
+  it('keeps Settings available before a profile has a URL', () => {
     mockProfileHref.mockReturnValue(null);
-    const user = userEvent.setup();
-    render(<DashboardMobileTabs />);
-    await user.click(screen.getByRole('button', { name: 'More options' }));
+    render(<MobileProfileLinks />);
     expect(screen.queryByRole('link', { name: 'Public Profile' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Sign out' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Settings' })).toBeVisible();
   });
 
   it('stays accessible right to left', async () => {
@@ -84,7 +92,7 @@ describe('DashboardMobileTabs', () => {
       within(
         screen.getByRole('navigation', { name: 'Dashboard Tabs' })
       ).getAllByRole('link')
-    ).toHaveLength(3);
+    ).toHaveLength(4);
     await expectNoA11yViolations(container);
   });
 });

@@ -198,6 +198,8 @@ describe('tests/node-environment-files.json', () => {
     );
     expect(config).toContain("'tests/node-environment-files.json'");
     expect(config).toContain("entry.endsWith('/') ? `${literal}**/*.test.ts`");
+    // One glob per file costs 10s of path matching at the start of every run.
+    expect(config).toContain('const nodeEnvironmentGlobs = groupGlobs(');
     expect(config).toMatch(
       /name: 'node',\s*environment: 'node',\s*include: nodeEnvironmentGlobs/
     );

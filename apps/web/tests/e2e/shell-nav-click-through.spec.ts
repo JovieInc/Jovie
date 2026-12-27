@@ -2,7 +2,7 @@
  * Signed-in mobile shell navigation click-through.
  *
  * dashboard-click-navigation.spec.ts clicks the desktop sidebar. This spec
- * covers the phone layout: the tab bar and the More menu. Each tap must
+ * covers the phone layout: the tab bar and Profile settings. Each tap must
  * change the URL without a document reload, clear the pending state and
  * render no route error boundary.
  *
@@ -40,6 +40,7 @@ interface Destination {
 const TABS: readonly Destination[] = [
   { label: 'Profile', href: APP_ROUTES.PRESENCE },
   { label: 'Work', href: APP_ROUTES.LIBRARY },
+  { label: 'Audience', href: APP_ROUTES.CONTACTS_AUDIENCE },
   { label: 'Home', href: APP_ROUTES.DASHBOARD },
 ];
 
@@ -124,16 +125,29 @@ test.describe('mobile shell navigation click-through', () => {
       );
     }
 
-    await tabs.getByRole('button', { name: 'More options' }).click();
-    const expanded = page.getByRole('navigation', {
-      name: 'Expanded Navigation Menu',
-    });
-    await expect(expanded).toBeVisible();
     await expectClientNavigation(
       page,
-      expanded.getByRole('link', { name: 'Settings', exact: true }),
+      tabs.getByRole('link', { name: 'Profile' }),
+      { label: 'Profile', href: APP_ROUTES.PRESENCE },
+      { expectActive: true }
+    );
+    const header = page.getByTestId('dashboard-header');
+    await expect(
+      header.getByRole('link', { name: 'Public Profile' })
+    ).toHaveAttribute('href', /^\/[^/]+$/);
+    await expectClientNavigation(
+      page,
+      header.getByRole('link', { name: 'Settings', exact: true }),
       // The Settings link points at /app/settings, which redirects to Account.
       { label: 'Settings', href: APP_ROUTES.SETTINGS_ACCOUNT }
+    );
+    await expect(
+      page.getByRole('button', { name: 'Sign Out', exact: true })
+    ).toBeVisible();
+    await expectClientNavigation(
+      page,
+      page.getByRole('link', { name: 'Back To Profile' }),
+      { label: 'Profile', href: APP_ROUTES.PRESENCE }
     );
   });
 });
