@@ -28,7 +28,6 @@ BLUE='\033[0;34m'
 NC='\033[0m' # No Color
 
 # Results directory
-RESULTS_DIR=".next/analyze"
 BUILD_STATS=".next/build-manifest.json"
 BUNDLE_REPORT=".next/sentry-bundle-report.txt"
 
@@ -96,7 +95,7 @@ if [ "$SKIP_BUILD" = false ]; then
   echo ""
 
   # Run build with analyzer
-  ANALYZE=true pnpm build 2>&1 | tee .next/build-output.txt
+  pnpm run analyze
 
   echo ""
   echo -e "${GREEN}Build completed successfully.${NC}"
@@ -311,8 +310,8 @@ fi
 echo ""
 echo "=== Next Steps ==="
 echo ""
-echo "1. Open the bundle analyzer HTML report in your browser:"
-echo "   open .next/analyze/client.html"
+echo "1. Export the Turbopack report for inspection"
+echo "   pnpm exec next analyze export > /tmp/jovie-bundle.jsonl"
 echo ""
 echo "2. Look for these chunks in the visualization:"
 echo "   - sentry-core (should be in initial bundle)"

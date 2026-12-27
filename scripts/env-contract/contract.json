@@ -43,10 +43,6 @@
       "required": [],
       "optional": "Retention override; defaults to 90 days (lib/analytics/data-retention.ts)."
     },
-    "ANALYZE": {
-      "required": [],
-      "optional": "Build-time switch for @next/bundle-analyzer in next.config.js; off when unset."
-    },
     "APPLE_MUSIC_DEVELOPER_TOKEN": {
       "required": [],
       "optional": "Apple pre-save skips the library check when unset (app/api/pre-save/apple/route.ts)."

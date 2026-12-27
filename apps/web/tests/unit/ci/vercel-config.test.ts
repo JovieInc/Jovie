@@ -82,7 +82,6 @@ function loadNextConfigForTracingTest(vercelEnv = ''): NextConfigForTest {
       module: configModule,
       process: {
         env: {
-          ANALYZE: 'false',
           CI: 'false',
           NODE_ENV: 'test',
           NEXT_ENABLE_TOOLBAR: '0',

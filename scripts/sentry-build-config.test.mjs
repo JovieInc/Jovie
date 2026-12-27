@@ -22,7 +22,6 @@ function load(env) {
     __dirname: new URL('../apps/web', import.meta.url).pathname,
     module: { exports: {} },
     require(name) {
-      if (name === '@next/bundle-analyzer') return () => config => config;
       if (name === 'workflow/next')
         return {
           withWorkflow(config) {

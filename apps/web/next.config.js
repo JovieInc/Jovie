@@ -1,8 +1,5 @@
 /** @type {import('next').NextConfig} */
 const path = require('path');
-const withBundleAnalyzer = require('@next/bundle-analyzer')({
-  enabled: process.env.ANALYZE === 'true',
-});
 // Workflow 5's Next adapter loads esbuild on require, and esbuild refuses to
 // start under a jsdom global. Next and Node tooling wrap eagerly as before;
 // jsdom suites that only read the static config defer it to Next's phase call.
@@ -853,11 +850,11 @@ function exposeBaseStaticConfigForTooling(config) {
   });
 }
 
-// Apply plugins in order: workflow -> bundle analyzer -> vercel toolbar -> sentry.
+// Apply plugins in order: workflow -> vercel toolbar -> sentry.
 // `withWorkflow()` must stay active even while AgentOS workflows are runtime-gated
 // so WDK directives compile before PR5 adds the first dry-run workflow.
 module.exports = exposeBaseStaticConfigForTooling(
-  withVercelToolbar(withBundleAnalyzer(withWorkflow(nextConfig)))
+  withVercelToolbar(withWorkflow(nextConfig))
 );
 
 // Sentry build plugin: source map upload + tunnel route only when upload auth

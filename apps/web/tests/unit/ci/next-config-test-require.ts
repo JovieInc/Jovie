@@ -21,8 +21,6 @@ export function createNextConfigTestRequire(input: {
         return JSON.parse(
           readFileSync(resolve(configDirectory, specifier), 'utf8')
         );
-      case '@next/bundle-analyzer':
-        return () => identityConfig;
       case 'workflow/next':
         return { withWorkflow: identityConfig };
       case '@vercel/toolbar/plugins/next':
