@@ -1,8 +1,8 @@
 import '../components/marketing/MarketingSnapRail.css';
 import '../components/marketing/artist-profile/ShellCtaButton.css';
-import { MarketingContainer } from '@/components/marketing';
+import { MarketingContainer } from '@/components/marketing/MarketingContainer';
+import { LazyPublicPageShell } from '@/components/site/LazyPublicPageShell';
 import { NotFoundPageContent } from '@/components/site/NotFoundPageContent';
-import { PublicPageShell } from '@/components/site/PublicPageShell';
 import { NOT_FOUND_METADATA } from '@/lib/seo/not-found-metadata';
 
 export const metadata = NOT_FOUND_METADATA;
@@ -13,7 +13,7 @@ export const metadata = NOT_FOUND_METADATA;
 // read to draw.
 export default function NotFound() {
   return (
-    <PublicPageShell
+    <LazyPublicPageShell
       className='system-b-root-not-found-page system-b-marketing dark overflow-x-clip'
       canonicalMarketingHeader
     >
@@ -28,6 +28,6 @@ export default function NotFound() {
           <NotFoundPageContent variant='generic' surface='root' />
         </div>
       </MarketingContainer>
-    </PublicPageShell>
+    </LazyPublicPageShell>
   );
 }

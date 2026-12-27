@@ -361,12 +361,12 @@ export function validateGroupBudgetShape(budgets, routeGroups) {
 /**
  * Most initial JS files a fan's first visit may fetch. Each file is a metered
  * request, so this count grows with traffic even when the size does not
- * (JOV-7815). Measured 40 and 38 with `turbopackChunking.minChunkSize` 35000,
+ * (JOV-7815). Measured 36 and 32 with `turbopackChunking.minChunkSize` 35000,
  * down from 61 and 54. Lower these; never raise them to pass.
  */
 export const FAN_PAGE_MAX_JS_FILES = Object.freeze({
-  '/[username]': 44,
-  '/[username]/[slug]': 42,
+  '/[username]': 39,
+  '/[username]/[slug]': 35,
 });
 
 /** @param {{ route: string, chunks: number }[]} rows */
