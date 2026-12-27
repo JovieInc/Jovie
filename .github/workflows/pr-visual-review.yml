@@ -186,14 +186,32 @@ jobs:
           fi
           export MERGE_BASE_AVAILABLE="$merge_base_available"
           mkdir -p "$PR_VISUAL_OUT"
+          export CHECK_HEADINGS=false
+          if bash .github/scripts/ci/select-marketing-visual-gates.sh --headings "$RUNNER_TEMP/changed-files.txt"; then
+            export CHECK_HEADINGS=true
+            baseline=apps/web/tests/e2e/marketing-headings.baseline.json
+            if git cat-file -e "$BASE_SHA:$baseline"; then
+              git show "$BASE_SHA:$baseline" > "$RUNNER_TEMP/headings.json"
+            else
+              git cat-file -e "$BASE_SHA:apps/web/tests/e2e/marketing-heading-layout.spec.ts"
+            fi
+          fi
           node --input-type=module - <<'NODE'
           import { readFile, writeFile } from 'node:fs/promises';
-          import { routeChangedFiles } from './.github/scripts/pr-visual-capture-surfaces.mjs';
+          import { PUBLIC_HOME_CAPTURE_ROUTE, routeChangedFiles } from './.github/scripts/pr-visual-capture-surfaces.mjs';
           import { withKeyScreens } from './.github/scripts/pr-visual-key-screens.mjs';
           const files = (await readFile(process.env.RUNNER_TEMP + '/changed-files.txt', 'utf8')).split('\n').filter(Boolean);
           const route = withKeyScreens(routeChangedFiles(files, { root: process.cwd() }));
+          const headings = process.env.CHECK_HEADINGS === 'true';
+          if (headings && !route.routes.length) {
+            route.routes = [PUBLIC_HOME_CAPTURE_ROUTE];
+            route.shouldReview = true;
+          }
           const output = {
             ...route,
+            headings,
+            headingBase: headings && (await import('node:fs')).existsSync(process.env.RUNNER_TEMP + '/headings.json')
+              ? JSON.parse(await readFile(process.env.RUNNER_TEMP + '/headings.json','utf8')) : null,
             review_status: route.shouldReview
               ? process.env.MERGE_BASE_AVAILABLE === 'true'
                 ? route.review_status
@@ -333,6 +351,14 @@ jobs:
           node --input-type=module - <<'NODE'
           import { readFileSync, writeFileSync } from 'node:fs';
           const route = JSON.parse(readFileSync(process.env.PR_VISUAL_OUT + '/routing.json', 'utf8'));
+          if (route.headings) {
+            writeFileSync(process.env.GITHUB_ENV, 'CHECK_HEADINGS=true\n', {flag:'a'});
+            if (route.headingBase) {
+              const path = process.env.RUNNER_TEMP + '/headings.json';
+              writeFileSync(path, JSON.stringify(route.headingBase));
+              writeFileSync(process.env.GITHUB_ENV, 'HEADING_BASELINE_BASE=' + path + '\n', {flag:'a'});
+            }
+          }
           writeFileSync(process.env.RUNNER_TEMP + '/changed-files.txt', route.files.join('\n') + '\n');
           NODE
 
@@ -482,6 +508,9 @@ jobs:
           if grep -Eq "$shell_surface" "$RUNNER_TEMP/changed-files.txt"; then
             dom_tests="${dom_tests:+$dom_tests|}single-material main plane"
           fi
+          if [ "${CHECK_HEADINGS:-}" = true ]; then
+            dom_tests="${dom_tests:+$dom_tests|}marketing heading matrix"
+          fi
           run_routes=false
           if grep -Eq "$routes_surface" "$RUNNER_TEMP/changed-files.txt"; then
             run_routes=true
@@ -547,6 +576,10 @@ jobs:
       # (changed inventory screens, their producer, invalidated UI matrix
       # rows) plus the audit ledger over this run's route DOM receipts.
       # Blocking stays with the detectors above; this records what changed.
+      - name: Require selected heading measurements
+        if: always() && env.CHECK_HEADINGS == 'true'
+        run: test "${{ steps.marketing_routes.outcome }}" = success
+
       - name: Record screen audit manifest
         if: always() && steps.restore_changed_files.outcome == 'success'
         run: |
