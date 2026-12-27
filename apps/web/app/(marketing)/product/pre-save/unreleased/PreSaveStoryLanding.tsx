@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { MusicServiceDial } from '@/components/features/release/MusicServiceDial';
 import { ReleaseArtworkImage } from '@/components/features/release/ReleaseArtworkImage';
 import { ReleaseCountdown } from '@/components/features/release/ReleaseCountdown';
+import { MarketingDisplayHeading } from '@/components/marketing/MarketingDisplayHeading';
 import { MarketingPageShell } from '@/components/marketing/MarketingPageShell';
 import { PRE_SAVE_STORY as copy } from '@/components/marketing/storybook/preSaveStoryCopy';
 import { Mark } from '@/lib/brand/primitives';
@@ -72,19 +73,17 @@ export function PreSaveStoryLanding() {
         {buildFaqSchema([...copy.faq])}
       </script>
       <section data-accent='ultra' className='px-4 pt-10 md:pt-14'>
-        <h1 className='text-balance line-clamp-2'>
-          {copy.headline[0]} <br />
-          {copy.headline[1]}
-        </h1>
+        <MarketingDisplayHeading as='h1'>
+          {copy.headline.join('\n')}
+        </MarketingDisplayHeading>
         <p>{copy.lead}</p>
         <Claim />
         <ReleasePhone />
       </section>
       <section data-accent='ultra' className={styles.comparison}>
-        <h2 className='text-balance line-clamp-2'>
-          {copy.comparison[0]} <br />
-          {copy.comparison[1]}
-        </h2>
+        <MarketingDisplayHeading as='h2'>
+          {copy.comparison.join('\n')}
+        </MarketingDisplayHeading>
         <p>{copy.summary}</p>
         <div className='mt-12 grid justify-items-center md:justify-items-start gap-5 text-left md:mt-16 md:grid-cols-2 md:gap-7'>
           {copy.cards.map(card => (
@@ -100,12 +99,16 @@ export function PreSaveStoryLanding() {
         </div>
       </section>
       <section data-accent='ultra' className={styles.playback}>
-        <h2 className='text-balance line-clamp-2'>{copy.playback}</h2>
+        <MarketingDisplayHeading as='h2'>
+          {copy.playback}
+        </MarketingDisplayHeading>
         <p>{copy.playbackLead}</p>
         <ReleasePhone out />
       </section>
       <section data-accent='ultra' className='mx-auto max-w-3xl px-6'>
-        <h2 className='mb-4 text-balance line-clamp-2'>{copy.faqTitle}</h2>
+        <MarketingDisplayHeading as='h2'>
+          {copy.faqTitle}
+        </MarketingDisplayHeading>
         {copy.faq.map(({ question, answer }) => (
           <div key={question} className={styles.answer}>
             <h3 className='text-balance'>{question}</h3>
@@ -114,7 +117,9 @@ export function PreSaveStoryLanding() {
         ))}
       </section>
       <section data-accent='ultra' className={styles.closing}>
-        <h2 className='text-balance line-clamp-2'>{copy.closing}</h2>
+        <MarketingDisplayHeading as='h2'>
+          {copy.closing}
+        </MarketingDisplayHeading>
         <p>{copy.closingLead}</p>
         <Claim />
       </section>

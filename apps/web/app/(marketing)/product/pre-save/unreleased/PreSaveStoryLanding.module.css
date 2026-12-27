@@ -5,15 +5,17 @@
   text-align: center;
   line-height: 1.55;
 }
-.page :is(h1, h2) {
+.page section :is(h1, h2) {
+  text-align: center;
+  white-space: pre-line;
   font-weight: 500;
   letter-spacing: -0.045em;
   line-height: 1.1;
 }
-.page h1 {
+.page section h1 {
   font-size: clamp(1.5rem, 7.35vw, 4rem);
 }
-.page h2 {
+.page section h2 {
   font-size: clamp(1.5rem, 8vw, 2.75rem);
 }
 .page h3 {
@@ -90,10 +92,10 @@
   box-shadow: 0 0 5rem var(--glow);
 }
 .card:last-child::before {
-  background: linear-gradient(
-    155deg,
+  background: radial-gradient(
+    ellipse at top left,
     var(--color-accent-purple),
-    transparent 60%
+    transparent 70%
   );
 }
 .card:last-child li::marker {
@@ -127,7 +129,7 @@
     transparent
   );
 }
-.closing h2 {
+.page .closing h2 {
   font-size: clamp(2rem, 4vw, 3.25rem);
 }
 @media (min-width: 48rem) {
