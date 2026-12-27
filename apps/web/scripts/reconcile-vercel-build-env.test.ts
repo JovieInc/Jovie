@@ -11,9 +11,12 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { parse } from 'dotenv';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { REQUIRED_SIGNUP_ONBOARDING_ENV_KEYS } from '@/lib/readiness/signup-onboarding';
-import { reconcileVercelBuildEnv } from './reconcile-vercel-build-env';
+import {
+  PUBLIC_BUILD_VALUES,
+  reconcileVercelBuildEnv,
+} from './reconcile-vercel-build-env';
 
 const roots: string[] = [];
 
@@ -192,5 +195,73 @@ describe('reconcileVercelBuildEnv', () => {
       'Vercel build environment file must be a regular file'
     );
     expect(readFileSync(target, 'utf8')).toBe('SAFE="1"\n');
+  });
+
+  describe('public values that vercel pull redacts', () => {
+    const redacted = ['[', 'SENSITIVE', ']'].join('');
+
+    function reconcile(
+      contents: string,
+      extraEnv: Record<string, string> = {}
+    ) {
+      const path = resolve(fixture(), 'production.env');
+      writeFileSync(path, contents);
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      try {
+        reconcileVercelBuildEnv(path, { ...canonicalEnv(), ...extraEnv });
+        return {
+          parsed: parse(readFileSync(path)),
+          warnings: warn.mock.calls.flat().join('\n'),
+        };
+      } finally {
+        warn.mockRestore();
+      }
+    }
+
+    it('never lets a browser build inline the placeholder', () => {
+      const { parsed, warnings } = reconcile(
+        [
+          `NEXT_PUBLIC_SENTRY_DSN="${redacted}"`,
+          `NEXT_PUBLIC_GA_MEASUREMENT_ID="${redacted}"`,
+          `NEXT_PUBLIC_ADMIN_EMAIL_DOMAIN="${redacted}"`,
+          `SERVER_ONLY_SECRET="${redacted}"`,
+          '',
+        ].join('\n')
+      );
+
+      expect(parsed.NEXT_PUBLIC_SENTRY_DSN).toBe(
+        PUBLIC_BUILD_VALUES.NEXT_PUBLIC_SENTRY_DSN
+      );
+      expect(parsed.NEXT_PUBLIC_GA_MEASUREMENT_ID).toBe('');
+      expect(parsed.NEXT_PUBLIC_ADMIN_EMAIL_DOMAIN).toBe('');
+      expect(parsed.SERVER_ONLY_SECRET).toBe(redacted);
+      expect(warnings).toContain('NEXT_PUBLIC_GA_MEASUREMENT_ID');
+      expect(warnings).not.toContain('NEXT_PUBLIC_SENTRY_DSN');
+    });
+
+    it('prefers a real value from the build environment', () => {
+      const { parsed } = reconcile(
+        `NEXT_PUBLIC_GA_MEASUREMENT_ID="${redacted}"\n`,
+        { NEXT_PUBLIC_GA_MEASUREMENT_ID: 'G-REAL123' }
+      );
+      expect(parsed.NEXT_PUBLIC_GA_MEASUREMENT_ID).toBe('G-REAL123');
+    });
+
+    it('keeps a value that Vercel returned in the clear', () => {
+      const { parsed } = reconcile(
+        'NEXT_PUBLIC_SENTRY_DSN="https://key@example.ingest.sentry.io/1"\n'
+      );
+      expect(parsed.NEXT_PUBLIC_SENTRY_DSN).toBe(
+        'https://key@example.ingest.sentry.io/1'
+      );
+    });
+
+    it('stops the release when a required public value has no real source', () => {
+      expect(() =>
+        reconcile(`NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY="${redacted}"\n`)
+      ).toThrow(
+        'Vercel redacted a required public build value: NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY'
+      );
+    });
   });
 });
