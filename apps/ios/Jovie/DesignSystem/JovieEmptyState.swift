@@ -210,7 +210,7 @@ struct JovieEmptyState: View {
             .overlay { Circle().strokeBorder(lamp.opacity(0.36), lineWidth: 1) }
             .frame(width: diameter, height: diameter)
             .mask(LinearGradient(
-              stops: [.init(color: .white, location: 0), .init(color: .white.opacity(0.1), location: 0.5),
+              stops: [.init(color: .black, location: 0), .init(color: .black.opacity(0.1), location: 0.5),
                       .init(color: .clear, location: 0.85)],
               startPoint: .top, endPoint: .bottom
             ))
@@ -231,9 +231,9 @@ struct JovieEmptyState: View {
       .frame(width: 360, height: 360)
       .mask(LinearGradient(
         stops: [.init(color: .clear, location: 0),
-                .init(color: .white.opacity(0.67), location: 0.28),
-                .init(color: .white, location: 0.5),
-                .init(color: .white.opacity(0.15), location: 0.85),
+                .init(color: .black.opacity(0.67), location: 0.28),
+                .init(color: .black, location: 0.5),
+                .init(color: .black.opacity(0.15), location: 0.85),
                 .init(color: .clear, location: 1)],
         startPoint: .top, endPoint: .bottom
       ))
@@ -322,16 +322,16 @@ private extension View {
         lamp.overlay { self.offset(y: 1).blendMode(.destinationOut) }
           .compositingGroup()
           .mask(LinearGradient(
-            stops: [.init(color: .white.opacity(0.36), location: 0),
-                    .init(color: .white.opacity(0.26), location: 0.5),
+            stops: [.init(color: .black.opacity(0.36), location: 0),
+                    .init(color: .black.opacity(0.26), location: 0.5),
                     .init(color: .clear, location: 0.85)],
             startPoint: start, endPoint: UnitPoint(x: 0.5, y: bottom)
           ))
       }
       .mask { self }
       .mask(LinearGradient(
-        stops: [.init(color: .white.opacity(0.8), location: 0), .init(color: .white, location: 0.36),
-                .init(color: .white.opacity(0.8), location: 0.7), .init(color: .white.opacity(0.68), location: 1)],
+        stops: [.init(color: .black.opacity(0.8), location: 0), .init(color: .black, location: 0.36),
+                .init(color: .black.opacity(0.8), location: 0.7), .init(color: .black.opacity(0.68), location: 1)],
         startPoint: .leading, endPoint: .trailing
       ))
   }
