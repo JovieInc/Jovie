@@ -3,8 +3,10 @@ import { activation } from './activation';
 export async function recordCheckout(
   userId: string,
   created: number,
-  offer: PriceMapping | null
+  offer: PriceMapping | null,
+  source?: string
 ) {
+  if (source === 'youtube_thumbnails') return;
   const active = activation();
   const at = created * 1000;
   const since = Math.min(
