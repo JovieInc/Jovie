@@ -1,27 +1,17 @@
 # Pen stills
 
-Dark is the primary review mode. Light is a derived variant. The homepage
-records the historical headline **Be found. Be understood.** This
-manifest and headline are unqualified inputs, not approval of the current
-homepage or authority to change its copy or Pen IDs.
+The [homepage reference](home/index.html) contains the two full-page renders
+of `277513938e` reviewed for [JOV-17979](../design-system/approvals/homepage-visual-approval.json).
+Each artboard records the original PNG's SHA-256. Stack its images in document
+order without scaling to reconstruct the reviewed pixels at 390 or 1440.
+The header provides context. Pen Diff binds the hero, library, links, audience,
+pricing, close and footer individually at each width.
 
-The homepage stills in `home/<viewport>/<section>.png` are the approved
-homepage v3 (Tim, 2026-11-08 01:43Z, design-approvals receipt
-home-canonical-v3): hero, profile, releases, specs, invite and footer at 1440
-and 390. The page code marks the same sections with `data-pen-section`. Live
-Pen edits use `jovie-homepage-live.pen` (`jovie-canonical` profile); the
-in-flight DSC-19 hero frame is `cukwe` in
-`docs/design-system/pen-accepted/homepage.json` and the golden-path manifest.
-Re-lock merge-gate stills after that hero ships; until then Pen Diff keeps
-home-canonical-v3 hashes.
+These are static references for the HTML binding. Live Pen edits use
+`jovie-homepage-live.pen` (profile `jovie-canonical`).
 
-Other canonical section stills are not in the repo yet. Provide authorized exports
-locally to qualify comparisons; do not commit native images or upload private
-screenshots. The default diff remains advisory. Parked and fork frames stay in
-the manifest so the exclusion is explicit, and they are never captured.
-
-On the Mac, export live variables from the repository root with
-`node scripts/invariants/pen-token-parity.mjs --pen "/path/to/live.pen" --write-export docs/pen-stills/pen-variables.json`.
+The legacy fixture preserves the historical headline **Be found. Be understood.**
+It does not set the current homepage copy.
 
 ## Manifest
 
