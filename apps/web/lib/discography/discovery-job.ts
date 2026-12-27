@@ -4,6 +4,7 @@ import {
   invalidateReleaseCaches,
   invalidateSmartLinkContentCache,
 } from '@/lib/cache/releases';
+import { markOwnedReleaseChecked } from '@/lib/chat/release-writes';
 import { kickQueue } from '@/lib/cron/kick-queue';
 import { db } from '@/lib/db';
 import { ingestionJobs } from '@/lib/db/schema/ingestion';
@@ -66,14 +67,7 @@ export async function processDiscoveryJob(payload: unknown) {
   });
   if (result.errors.some(message => message.includes('lookup failed')))
     throw new IngestionRetryLaterError('Recording discovery deferred');
-  // Store verified absence too. Preserve concurrent edits to other metadata.
-  const updated = await db.execute(drizzleSql`
- UPDATE discog_releases r SET metadata=coalesce(r.metadata,'{}'::jsonb) ||
- jsonb_build_object('discoveryCheckedAt',${new Date().toISOString()}::text)
- FROM creator_profiles cp
- WHERE r.id=${releaseId} AND cp.id=r.creator_profile_id AND cp.id=${creatorProfileId}
- RETURNING cp.user_id`);
-  const user = updated.rows[0]?.user_id;
+  const user = await markOwnedReleaseChecked(releaseId, creatorProfileId);
   if (typeof user === 'string') invalidateReleaseCaches(user, creatorProfileId);
   else invalidateSmartLinkContentCache(creatorProfileId);
   return result;
