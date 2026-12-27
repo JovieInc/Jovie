@@ -50,18 +50,8 @@ const SCHEDULING_LOOKAHEAD_MS = 15 * 60 * 1000;
  */
 const NEWLY_DISCOVERED_MAX_RELEASE_AGE_MS = 72 * 60 * 60 * 1000;
 
-/**
- * Cron job to schedule release day notifications around the current window.
- *
- * This job:
- * 1. Finds releases that just dropped or will drop in the next 15 minutes,
- *    plus recent releases the catalog import discovered in the last 15 minutes
- * 2. For each subscriber with releaseDay preference enabled
- * 3. Creates a fanReleaseNotifications entry scheduled for release time
- *
- * Schedule: Every 15 minutes via /api/cron/frequent; the core logic below is
- * exported for that consolidated handler.
- */
+// Every 15 minutes /api/cron/frequent schedules release-day subscribers
+// for imminent releases and newly discovered recent releases.
 type SubscriberRow = {
   id: string;
   creatorProfileId: string;
@@ -91,10 +81,7 @@ const SUBSCRIBER_PAGE_SIZE = 500;
 const INSERT_BATCH_SIZE = 500;
 const INSERT_CONCURRENCY = 5;
 
-/**
- * Insert a batch of notification rows with conflict handling.
- * Logs and returns 0 on failure so the caller can continue.
- */
+// A failed batch contributes zero so other batches can proceed.
 async function insertNotificationBatch(
   batch: NotificationInsertValue[],
   now: Date
@@ -472,11 +459,7 @@ export async function scheduleReleaseNotifications(): Promise<{
   };
 }
 
-/**
- * Cron job to schedule release day notifications for upcoming releases.
- *
- * Schedule: On demand or via the consolidated /api/cron/frequent handler
- */
+// On-demand equivalent of the frequent cron sub-job.
 export async function GET(request: Request) {
   const authError = verifyCronRequest(request, {
     route: '/api/cron/schedule-release-notifications',

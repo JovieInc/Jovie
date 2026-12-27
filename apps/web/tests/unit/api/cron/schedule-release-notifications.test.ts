@@ -14,8 +14,7 @@ const {
   mockInArray,
   audiencePolicy,
 } = vi.hoisted(() => ({
-  // Production always denies; the retained scheduling path stays covered by
-  // forcing the policy open in the legacy suite below.
+  // Force the production-denied policy open to exercise scheduling.
   audiencePolicy: { open: false },
   mockDbSelect: vi.fn(),
   mockDbInsert: vi.fn(),

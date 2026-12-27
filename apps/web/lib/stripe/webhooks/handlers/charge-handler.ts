@@ -1,6 +1,4 @@
 /**
- * Charge Refund / Dispute Handler
- *
  * Subscription webhooks previously ignored refunds and chargebacks, so a
  * customer could reverse the payment and keep Pro. This handler revokes
  * entitlement when a subscription charge is fully refunded or disputed.
@@ -528,7 +526,4 @@ export class ChargeHandler implements WebhookHandler {
   }
 }
 
-/**
- * Singleton instance of the ChargeHandler.
- */
 export const chargeHandler = new ChargeHandler();

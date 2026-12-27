@@ -1,20 +1,7 @@
 /**
- * Billing Sync Health Check Endpoint
- *
- * Anonymous callers receive process liveness only: `{ healthy, timestamp }`.
- * That path does not read the database or Stripe.
- *
- * Full sync detail (webhook counts, reconciliation timestamps, Pro/Stripe
- * counts, and check messages) requires an authorized caller:
- * `Authorization: Bearer ${CRON_SECRET}` (same secret as cron and
- * `/api/health/redis`) or an admin Better Auth session.
- *
- * Checks (authorized only):
- * 1. Recent webhook events are being processed
- * 2. No stuck/unprocessed webhooks
- * 3. Recent reconciliation ran successfully
- * 4. Pro user count roughly matches Stripe active subscriptions
- * 5. No paid Stripe events are waiting for reconciliation
+ * Anonymous callers receive process liveness without database or Stripe reads.
+ * A cron bearer token or admin session unlocks webhook processing, backlog,
+ * reconciliation and Pro/Stripe subscription count checks.
  */
 
 import { and, sql as drizzleSql, eq, gte, isNull } from 'drizzle-orm';

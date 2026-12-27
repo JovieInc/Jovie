@@ -515,8 +515,4 @@ export class SubscriptionHandler extends BaseSubscriptionHandler {
   }
 }
 
-/**
- * Singleton instance of the SubscriptionHandler.
- * Use this for handler registration to avoid creating multiple instances.
- */
 export const subscriptionHandler = new SubscriptionHandler();

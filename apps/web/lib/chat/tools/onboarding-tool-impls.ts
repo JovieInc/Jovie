@@ -53,10 +53,7 @@ import type {
 } from '@/lib/waitlist/golden-path-admission';
 
 /**
- * Onboarding tool execute closures.
- *
- * These are server-side closures the LLM calls during the onboarding chat.
- * They return structured payloads the onboarding UI cards render.
+ * Server-side onboarding tools return structured payloads for chat cards.
  *
  * Implementation strategy by tool type:
  *
