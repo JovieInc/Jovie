@@ -30,6 +30,7 @@ export interface BetterAuthEmailOtpPreparation {
 export interface BetterAuthEmailOtpOptions {
   readonly email: string;
   readonly entryPath:
+    | 'current-setup'
     | '/signup'
     | '/signin'
     | `/signup?${string}`
@@ -59,10 +60,17 @@ export async function prepareBetterAuthEmailOtp(
   options: BetterAuthEmailOtpOptions
 ): Promise<BetterAuthEmailOtpPreparation> {
   const timeout = options.timeout ?? 30_000;
-  await page.goto(options.entryPath, {
-    waitUntil: 'domcontentloaded',
-    timeout: 60_000,
-  });
+  if (options.entryPath === 'current-setup') {
+    await expect(page).toHaveURL(url => url.pathname === '/start');
+    await expect(page.getByTestId('onboarding-step-headline')).toHaveText(
+      'Save your page'
+    );
+  } else {
+    await page.goto(options.entryPath, {
+      waitUntil: 'domcontentloaded',
+      timeout: 60_000,
+    });
+  }
 
   const reloadStep = async (title: string) => {
     await page.reload({ waitUntil: 'domcontentloaded' });
@@ -85,7 +93,9 @@ export async function prepareBetterAuthEmailOtp(
   }
   await openAuthEmailStep(page, timeout);
   if (resumeSetup) await reloadStep('What’s your email?');
-  const inSetup = options.entryPath.startsWith('/start?');
+  const inSetup =
+    options.entryPath === 'current-setup' ||
+    options.entryPath.startsWith('/start?');
   const emailInput = page.getByRole('textbox', { name: 'Email', exact: true });
   const emailSubmitButton = page.getByRole('button', {
     name: inSetup ? 'Send Code' : 'Send sign-in code',
