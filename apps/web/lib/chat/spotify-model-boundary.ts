@@ -1,4 +1,9 @@
-import { getToolName, isToolUIPart, type UIMessage } from 'ai';
+import {
+  convertToModelMessages,
+  getToolName,
+  isToolUIPart,
+  type UIMessage,
+} from 'ai';
 import { withoutSpotifyMetrics } from '@/lib/ai/spotify-metric-text';
 
 export function artistSelectionModelOutput({ output }: { output: unknown }) {
@@ -17,8 +22,8 @@ export function artistSelectionModelOutput({ output }: { output: unknown }) {
   };
 }
 
-export function modelHistory(messages: UIMessage[]): UIMessage[] {
-  return messages.map(message => {
+export function modelHistory(messages: UIMessage[]) {
+  const safe: UIMessage[] = messages.map(message => {
     if (message.role !== 'assistant') return message;
     return {
       ...message,
@@ -54,4 +59,5 @@ export function modelHistory(messages: UIMessage[]): UIMessage[] {
       }),
     };
   });
+  return convertToModelMessages(safe);
 }

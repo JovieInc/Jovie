@@ -125,7 +125,7 @@ describe('Spotify metrics stay on the UI side of model inputs', () => {
     });
     if (!context) throw new Error('missing mobile context');
     expect(context.displayName).toBe(artist.displayName);
-    expect(buildGroundingFacts(context, []).spotifyConnected).toBe(true);
+    expect(buildGroundingFacts(context, [], []).spotifyConnected).toBe(true);
     expect(buildSystemPrompt(context, [])).toContain('**Spotify:** Connected');
     expectSafe([context, buildSystemPrompt(context, [release])]);
   });

@@ -1,5 +1,4 @@
 import {
-  convertToModelMessages,
   type LanguageModel,
   type ModelMessage,
   pruneMessages,
@@ -432,9 +431,7 @@ export async function executeChatTurn(
   // Approved context is sufficient for the pilot; never replay tools or approvals.
   const modelMessages: ModelMessage[] = writingPilot
     ? [{ role: 'user', content: 'Write the approved response.' }]
-    : pruneStaleToolHistory(
-        await convertToModelMessages(modelHistory(uiMessages))
-      );
+    : pruneStaleToolHistory(await modelHistory(uiMessages));
 
   // `forceLightModel` is the runtime lever (Statsig `ai_chat_force_light`)
   // that degrades the entire chat surface to the light model during a
