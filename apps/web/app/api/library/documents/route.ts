@@ -27,7 +27,7 @@ export async function GET(request: Request) {
         { status: 401, headers: NO_STORE_HEADERS }
       );
     }
-    await requireCreatorDocumentAccess({
+    const canDelete = await requireCreatorDocumentAccess({
       userId: user.id,
       profileId: profile.id,
     });
@@ -35,7 +35,15 @@ export async function GET(request: Request) {
     const page = cursor
       ? await listCreatorDocuments(profile.id, { cursor })
       : await loadFirstLibraryDocumentPage(profile.id, user.id);
-    return NextResponse.json(page, { headers: NO_STORE_HEADERS });
+    return NextResponse.json(
+      canDelete
+        ? {
+            ...page,
+            documents: page.documents.map(doc => ({ ...doc, canDelete })),
+          }
+        : page,
+      { headers: NO_STORE_HEADERS }
+    );
   } catch (error) {
     if (isUnauthorizedSessionError(error)) {
       return NextResponse.json(

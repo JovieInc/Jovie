@@ -147,7 +147,7 @@ export default async function LibraryPage({
     // loaders, so they run concurrently instead of serializing ahead of them.
     const creatorDocumentsPromise = (async () => {
       try {
-        await requireCreatorDocumentAccess({
+        const canDelete = await requireCreatorDocumentAccess({
           userId: routeContext.userId,
           profileId,
         });
@@ -157,7 +157,9 @@ export default async function LibraryPage({
           routeContext.userId
         );
         return {
-          documents: [...privateDocuments.documents],
+          documents: privateDocuments.documents.map(doc =>
+            canDelete ? { ...doc, canDelete } : doc
+          ),
           nextCursor: privateDocuments.nextCursor,
           loadFailed: false,
         };
