@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 
@@ -390,9 +391,20 @@ describe('CheckoutSuccessPage — next step and verification', () => {
     showConfirmedPlan('pro');
     mockBilling('pro', { isPro: true });
     render(<CheckoutSuccessPage />);
+    const button = await screen.findByRole('button', {
+      name: /request badge/i,
+    });
+    fetchMock.mockResolvedValueOnce({ ok: true });
+    await userEvent.click(button);
+    expect(fetchMock).toHaveBeenCalledWith('/api/verification/request', {
+      method: 'POST',
+    });
     expect(
-      await screen.findByRole('button', { name: /request badge/i })
-    ).toBeInTheDocument();
+      await screen.findByRole('button', { name: 'Verification Requested' })
+    ).toBeDisabled();
+    expect(trackMock).toHaveBeenCalledWith('verification_request_submitted', {
+      source: 'billing_success',
+    });
   });
 
   it('hides verification button when isPro is false', async () => {
