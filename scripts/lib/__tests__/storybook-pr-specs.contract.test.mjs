@@ -32,15 +32,7 @@ afterEach(() => {
 
 // Written, and run by no workflow (JOV-18246). Shrink-only: wire one into
 // ci-storybook-surfaces in ci.yml and delete its name, never add one.
-const NOT_RUN = `
-  account-surface auth-targets button-morph canonical-sidebar
-  chat-tooltip-rail entity-identity kbd-motion library-density
-  onboarding-security-check outbound-rail-readiness ovie-inbox pen-chat-row
-  presence-removal presence-workspace profile-portrait-caption settings-footer
-  sidebar-dock
-`
-  .trim()
-  .split(/\s+/);
+const NOT_RUN = ``.trim().split(/\s+/).filter(Boolean);
 
 function fixture(files) {
   const root = mkdtempSync(join(tmpdir(), 'storybook-pr-specs-'));
@@ -232,7 +224,7 @@ describe('storybook PR spec selection (JOV-18056)', () => {
       [...NOT_RUN].sort(),
       'a Storybook spec only counts once a workflow runs it: add it to ci-storybook-surfaces in ci.yml'
     );
-    assert.ok(NOT_RUN.length <= 17, 'this list only shrinks');
+    assert.ok(NOT_RUN.length <= 0, 'this list only shrinks');
   });
 });
 

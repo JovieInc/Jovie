@@ -15,6 +15,8 @@ const result = await generateImage({
 });
 ```
 
+Generation is off while `ARTIST_IMAGE_GENERATION_OPEN` (`lib/constants/ai-models.ts`) is `false`: the live Gateway denies every image model, so chat says the feature isn't available instead of calling one (JOV-16549).
+
 The model id lives in `ALBUM_ART_GATEWAY_IMAGE_MODEL` (`spacexai/grok-imagine-image`). Gateway catalog price on 2026-09-25 is $0.02 per image. Each generation requests three images.
 
 Runtime configuration:

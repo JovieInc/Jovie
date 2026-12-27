@@ -139,7 +139,7 @@ async function submitEmailStep(
   const input = flow.locator('[data-testid="mobile-email-input"]').first();
   await input.fill(email);
 
-  const submitBtn = emailStep.getByRole('button', { name: /^Submit$/i });
+  const submitBtn = emailStep.getByRole('button', { name: /^Get Alerts$/i });
   await expect(submitBtn).toBeEnabled();
 
   if (options.waitForSubscribe) {
@@ -176,9 +176,9 @@ async function runEmailGoldenPath(
   try {
     await setupProfileSubscribePage(page, viewport);
     await submitEmailStep(page, testEmail, { waitForSubscribe: true });
-    await expect(
-      page.getByTestId('subscription-confirmed-banner')
-    ).toContainText('Check your email to confirm');
+    const sheet = await getActiveNotificationsFlow(page);
+    await expect(sheet).toContainText('Check your email');
+    await expect(sheet).toContainText(testEmail);
     const token = await getFanCaptureLink(creatorProfileId, testEmail);
     const browser = page.context().browser();
     if (!browser) throw new Error('Expected browser');

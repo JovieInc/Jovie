@@ -16,6 +16,7 @@ private struct AppContentView: View {
   let onLogout: @MainActor () async -> Void
   @State private var chatRepository: ChatRepository?
   @State private var chatDraft = ""
+  @State private var lastAudienceNumbers: AudienceNumbers?
   @State private var homeData: MobileHomeDataStore
   @State private var workspaceMode: MobileWorkspaceMode = .jovie
   @State private var showWhatsNew = false
@@ -191,6 +192,7 @@ private struct AppContentView: View {
         } audienceContent: { askJovie in
           AudienceHighlightsView(
             state: homeData.audienceState,
+            lastNumbers: $lastAudienceNumbers,
             isOffline: appState.isOffline,
             onRetry: { await reloadHomeData(for: appState.activeUserID) },
             onAskJovie: askJovie

@@ -99,6 +99,27 @@ beforeEach(() => {
 });
 
 describe('release rendering by publication phase', () => {
+  it('offers alerts on every released page of a claimed artist, and only there', async () => {
+    mocks.creator.mockResolvedValue({ ...creator, isClaimed: true });
+    await renderPage();
+    expect(mocks.landing).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        alertsArtist: expect.objectContaining({
+          id: 'creator-1',
+          handle: 'testartist',
+          name: 'Owner',
+        }),
+      }),
+      undefined
+    );
+    mocks.creator.mockResolvedValue(creator);
+    await renderPage();
+    expect(mocks.landing).toHaveBeenLastCalledWith(
+      expect.objectContaining({ alertsArtist: null }),
+      undefined
+    );
+  });
+
   it('shows the ordinary Pro hero only during the public countdown lease and keeps it out of search', async () => {
     const username = 'gpcount1234567890abcdef';
     const props = { params: Promise.resolve({ username, slug: 'album' }) };

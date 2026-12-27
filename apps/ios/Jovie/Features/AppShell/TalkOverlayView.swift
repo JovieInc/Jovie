@@ -33,7 +33,7 @@ struct TalkOverlayView: View {
 
   var body: some View {
     ZStack {
-      JovieColor.backgroundBase.opacity(0.96)
+      JovieColor.backgroundBase.opacity(microphoneDenied ? 1 : 0.96)
         .ignoresSafeArea()
 
       VStack(spacing: JovieSpacing.xLarge) {

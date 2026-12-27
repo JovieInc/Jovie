@@ -38,6 +38,12 @@ enum JovieColor {
   static let accentOrange = Color(hex: 0xFF7800)
   /// Source: accents.hex.red
   static let statusDanger = Color(hex: 0xF72A36)
+  /// Source: audienceMetrics.line
+  static let audienceLine = Color(hex: 0x6DB9E3)
+  /// Source: audienceMetrics.increase
+  static let audienceIncrease = Color(hex: 0x8FBF9F)
+  /// Source: audienceMetrics.decrease
+  static let audienceDecrease = Color(hex: 0xCF9191)
   /// Source: --color-text-primary-token
   static let textPrimary = Color(hex: 0xF5F7FB)
   /// Source: --color-text-secondary-token

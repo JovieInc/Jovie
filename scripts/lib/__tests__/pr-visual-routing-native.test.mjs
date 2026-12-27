@@ -305,6 +305,10 @@ test('iOS app Swift selects native screenshots without starting browser capture'
   assert.equal(result.shouldReview, true);
   assert.deepEqual(result.routes, []);
   assert.deepEqual(result.nativeScreens, [
+    'ios-audience',
+    'ios-audience-large-text',
+    'ios-audience-loading',
+    'ios-audience-loading-large-text',
     'ios-empty-work',
     'ios-library',
     'ios-library-item',
@@ -324,6 +328,10 @@ test('JOV-17976: Work without samples and the entity rail each show their screen
   ]);
   assert.deepEqual(result.nativeScreens, [
     'ios-approval-flow',
+    'ios-audience',
+    'ios-audience-large-text',
+    'ios-audience-loading',
+    'ios-audience-loading-large-text',
     'ios-empty-audience',
     'ios-empty-calendar',
     'ios-empty-inbox',

@@ -10,24 +10,28 @@
 
 import 'server-only';
 
-import { and, sql as drizzleSql, eq, isNull, ne, or } from 'drizzle-orm';
+import { and, eq, isNull, ne, or } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { type DbOrTransaction, db } from '@/lib/db';
-import { discogRecordings } from '@/lib/db/schema/content';
 import { dspArtistMatches } from '@/lib/db/schema/dsp-enrichment';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
-
+import {
+  type EnrichedDestination,
+  persistUnclaimedDestinations,
+} from '@/lib/discography/unclaimed-artist-enrichment';
 import { resolveEntityIds } from '@/lib/entity/resolve';
 import { captureError } from '@/lib/error-tracking';
-import { enqueueDspTrackEnrichmentJob } from '@/lib/ingestion/jobs';
+import {
+  enqueueDspArtistDiscoveryJob,
+  enqueueDspTrackEnrichmentJob,
+} from '@/lib/ingestion/jobs';
 import { logger } from '@/lib/utils/logger';
 
 import { setEnrichmentJobStatus } from '../enrichment-status';
 import {
   convertAppleMusicToIsrcMatches,
   convertDeezerToIsrcMatches,
-  convertMusicBrainzToIsrcMatches,
   type LocalArtistData,
   type LocalTrackData,
   orchestrateMatching,
@@ -45,17 +49,22 @@ import {
   getDeezerArtist,
   isDeezerAvailable,
 } from '../providers/deezer';
-import {
-  bulkLookupMusicBrainzByIsrc,
-  getMusicBrainzArtist,
-  isMusicBrainzAvailable,
-} from '../providers/musicbrainz';
+import { isMusicBrainzAvailable } from '../providers/musicbrainz';
 import type {
   DspArtistDiscoveryResult,
   DspMatchStatus,
   DspProviderId,
   ScoredArtistMatch,
 } from '../types';
+import { fetchLocalArtist, fetchLocalTracks } from './local-catalog';
+import {
+  discoverArtistLinks,
+  matchingReleaseBarcodes,
+} from './musicbrainz-artist-links';
+import {
+  loadMusicBrainzCandidates,
+  MusicBrainzUnavailable,
+} from './musicbrainz-candidates';
 
 // ============================================================================
 // Payload Schema
@@ -89,69 +98,6 @@ const MAX_TRACKS_FOR_MATCHING = 20;
 // ============================================================================
 
 /**
- * Fetch local tracks with ISRCs for a creator profile.
- */
-async function fetchLocalTracks(
-  tx: DbOrTransaction,
-  creatorProfileId: string
-): Promise<LocalTrackData[]> {
-  const tracks = await tx
-    .select({
-      id: discogRecordings.id,
-      title: discogRecordings.title,
-      isrc: discogRecordings.isrc,
-    })
-    .from(discogRecordings)
-    .where(
-      and(
-        eq(discogRecordings.creatorProfileId, creatorProfileId),
-        drizzleSql`${discogRecordings.isrc} IS NOT NULL`
-      )
-    )
-    .orderBy(discogRecordings.createdAt)
-    .limit(100);
-
-  return tracks.map(t => ({
-    id: t.id,
-    title: t.title,
-    isrc: t.isrc,
-  }));
-}
-
-/**
- * Fetch local artist data for matching.
- */
-async function fetchLocalArtist(
-  tx: DbOrTransaction,
-  creatorProfileId: string,
-  spotifyArtistId: string
-): Promise<LocalArtistData | null> {
-  const [profile] = await tx
-    .select({
-      id: creatorProfiles.id,
-      displayName: creatorProfiles.displayName,
-      usernameNormalized: creatorProfiles.usernameNormalized,
-      spotifyFollowers: creatorProfiles.spotifyFollowers,
-      genres: creatorProfiles.genres,
-    })
-    .from(creatorProfiles)
-    .where(eq(creatorProfiles.id, creatorProfileId))
-    .limit(1);
-
-  if (!profile) {
-    return null;
-  }
-
-  return {
-    id: profile.id,
-    name: profile.displayName ?? profile.usernameNormalized ?? 'Unknown Artist',
-    spotifyId: spotifyArtistId,
-    followers: profile.spotifyFollowers ?? null,
-    genres: profile.genres ?? null,
-  };
-}
-
-/**
  * Store a match result in the database.
  */
 async function storeMatch(
@@ -159,9 +105,19 @@ async function storeMatch(
   creatorProfileId: string,
   providerId: DspProviderId,
   match: ScoredArtistMatch,
-  status: DspMatchStatus
+  status: DspMatchStatus,
+  suggestions: EnrichedDestination[] = []
 ): Promise<string | null> {
   const now = new Date();
+  const confidenceBreakdown = {
+    ...match.confidenceBreakdown,
+    meta: {
+      calculatedAt: now.toISOString(),
+      version: 1,
+      matchingIsrcs: match.matchingIsrcs.slice(0, 10),
+      ...(suggestions.length ? { linkSuggestions: suggestions } : {}),
+    },
+  };
 
   const [result] = await tx
     .insert(dspArtistMatches)
@@ -173,14 +129,7 @@ async function storeMatch(
       externalArtistUrl: match.externalArtistUrl ?? null,
       externalArtistImageUrl: match.externalArtistImageUrl ?? null,
       confidenceScore: String(match.confidenceScore),
-      confidenceBreakdown: {
-        ...match.confidenceBreakdown,
-        meta: {
-          calculatedAt: now.toISOString(),
-          version: 1,
-          matchingIsrcs: match.matchingIsrcs.slice(0, 10), // Limit stored ISRCs
-        },
-      },
+      confidenceBreakdown,
       matchingIsrcCount: match.matchingIsrcs.length,
       matchingUpcCount: match.matchingUpcs.length,
       totalTracksChecked: match.totalTracksChecked,
@@ -198,14 +147,7 @@ async function storeMatch(
         externalArtistUrl: match.externalArtistUrl ?? null,
         externalArtistImageUrl: match.externalArtistImageUrl ?? null,
         confidenceScore: String(match.confidenceScore),
-        confidenceBreakdown: {
-          ...match.confidenceBreakdown,
-          meta: {
-            calculatedAt: now.toISOString(),
-            version: 1,
-            matchingIsrcs: match.matchingIsrcs.slice(0, 10),
-          },
-        },
+        confidenceBreakdown,
         matchingIsrcCount: match.matchingIsrcs.length,
         matchingUpcCount: match.matchingUpcs.length,
         totalTracksChecked: match.totalTracksChecked,
@@ -543,8 +485,9 @@ async function discoverMusicBrainzMatch(
   status: DspMatchStatus | null;
   error?: string;
 }> {
-  if (!isMusicBrainzAvailable())
-    return { match: null, status: null, error: 'MusicBrainz not available' };
+  if (!isMusicBrainzAvailable()) {
+    throw new MusicBrainzUnavailable('MusicBrainz not available');
+  }
   const selectedTracks = selectTracksForMatching(
     localTracks,
     MAX_TRACKS_FOR_MATCHING
@@ -556,53 +499,27 @@ async function discoverMusicBrainzMatch(
       error: `Not enough tracks with ISRCs (need ${MIN_TRACKS_FOR_DISCOVERY}, have ${selectedTracks.length})`,
     };
   }
-  const isrcs = selectedTracks
-    .map(t => t.isrc)
-    .filter((isrc): isrc is string => isrc !== null);
-  const allRecordings = await bulkLookupMusicBrainzByIsrc(isrcs);
-  const rawIsrcMatches = convertMusicBrainzToIsrcMatches(
-    allRecordings,
-    selectedTracks
-  );
-  const isrcMatches = rawIsrcMatches.filter(m => {
-    const name = m.matchedTrack.artistName.toLowerCase();
-    return (
-      !name.includes('various artists') &&
-      !name.includes('various artist') &&
-      !name.includes('compilation')
-    );
-  });
+  const { recordings, isrcMatches, artists, artistProfiles } =
+    await loadMusicBrainzCandidates(selectedTracks);
   if (isrcMatches.length === 0)
     return {
       match: null,
       status: null,
       error: 'No valid ISRC matches found on MusicBrainz',
     };
-  const artistIdList = Array.from(
-    new Set(isrcMatches.map(m => m.matchedTrack.artistId))
+  const upcMatches = await matchingReleaseBarcodes(
+    tx,
+    creatorProfileId,
+    selectedTracks,
+    recordings,
+    artists,
+    localArtist.spotifyId ?? ''
   );
-  const artistProfiles = new Map<
-    string,
-    { url?: string; imageUrl?: string; name?: string }
-  >();
-  for (const mbid of artistIdList) {
-    try {
-      const artist = await getMusicBrainzArtist(mbid);
-      if (artist)
-        artistProfiles.set(mbid, {
-          url: `https://musicbrainz.org/artist/${mbid}`,
-          name: artist.name,
-        });
-    } catch {
-      /* Continue without profile data */
-    }
-    await new Promise(resolve => setTimeout(resolve, 1100));
-  }
   const matchingResult = orchestrateMatching(
     'musicbrainz',
     isrcMatches,
     localArtist,
-    { minIsrcMatches: 3, artistProfiles }
+    { minIsrcMatches: 3, artistProfiles, upcMatches }
   );
   if (!matchingResult.bestMatch)
     return {
@@ -620,13 +537,23 @@ async function discoverMusicBrainzMatch(
   const status: DspMatchStatus = matchingResult.bestMatch.shouldAutoConfirm
     ? 'auto_confirmed'
     : 'suggested';
-  // MusicBrainz is metadata-only — no track enrichment job is enqueued
+  const artist = artists.get(matchingResult.bestMatch.externalArtistId);
+  const links =
+    status === 'auto_confirmed' && artist && localArtist.spotifyId
+      ? await discoverArtistLinks(
+          tx,
+          creatorProfileId,
+          artist,
+          localArtist.spotifyId
+        )
+      : [];
   const matchId = await storeMatch(
     tx,
     creatorProfileId,
     'musicbrainz',
     matchingResult.bestMatch,
-    status
+    status,
+    links.filter(link => !link.verified)
   );
   logger.debug('Stored MusicBrainz match', {
     matchId,
@@ -641,11 +568,24 @@ async function discoverMusicBrainzMatch(
       .set({ musicbrainzId: mbid })
       .where(eq(creatorProfiles.id, creatorProfileId));
 
+    await persistUnclaimedDestinations(
+      tx,
+      creatorProfileId,
+      { destinations: links.filter(link => link.verified) },
+      'artist_discovery'
+    );
+
     const sourceRequestUrl = localArtist.spotifyId
       ? `https://open.spotify.com/artist/${localArtist.spotifyId}`
       : `https://musicbrainz.org/artist/${mbid}`;
     try {
-      await resolveEntityIds(tx, creatorProfileId, mbid, sourceRequestUrl);
+      await resolveEntityIds(
+        tx,
+        creatorProfileId,
+        mbid,
+        sourceRequestUrl,
+        artist ?? null
+      );
     } catch (err) {
       logger.warn('Entity resolution after MusicBrainz auto-confirm failed', {
         creatorProfileId,
@@ -736,6 +676,7 @@ async function processProviderDiscovery(
       result.errors.push(`${providerId}: ${error}`);
     }
   } catch (error) {
+    if (error instanceof MusicBrainzUnavailable) throw error;
     const message =
       error instanceof Error ? error.message : 'Unknown error occurred';
     result.errors.push(`${providerId}: ${message}`);
@@ -747,7 +688,8 @@ async function processProviderDiscovery(
  */
 export async function processDspArtistDiscoveryJob(
   tx: DbOrTransaction,
-  jobPayload: unknown
+  jobPayload: unknown,
+  standalone = false
 ): Promise<DspArtistDiscoveryResult> {
   const payload = dspArtistDiscoveryPayloadSchema.parse(jobPayload);
   const { creatorProfileId, spotifyArtistId, targetProviders } = payload;
@@ -778,14 +720,25 @@ export async function processDspArtistDiscoveryJob(
   }
 
   for (const providerId of targetProviders) {
-    await processProviderDiscovery(
-      tx,
-      providerId,
-      localTracks,
-      localArtist,
-      creatorProfileId,
-      result
-    );
+    try {
+      await processProviderDiscovery(
+        tx,
+        providerId,
+        localTracks,
+        localArtist,
+        creatorProfileId,
+        result
+      );
+    } catch (error) {
+      if (!standalone || !(error instanceof MusicBrainzUnavailable))
+        throw error;
+      await enqueueDspArtistDiscoveryJob({
+        creatorProfileId,
+        spotifyArtistId,
+        targetProviders: ['musicbrainz'],
+      });
+      result.errors.push(`musicbrainz: ${error.message}`);
+    }
   }
 
   // If no matches were found but errors occurred, capture to Sentry so
@@ -815,5 +768,5 @@ export async function processDspArtistDiscoveryJob(
 export async function processDspArtistDiscoveryJobStandalone(
   jobPayload: unknown
 ): Promise<DspArtistDiscoveryResult> {
-  return processDspArtistDiscoveryJob(db, jobPayload);
+  return processDspArtistDiscoveryJob(db, jobPayload, true);
 }
