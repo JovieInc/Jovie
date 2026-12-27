@@ -3081,8 +3081,12 @@ function assertWelcomeChatCreatesExpectedRoute(output) {
   if (messages[0]?.role !== 'assistant') {
     return fail('new welcome chat did not insert assistant welcome first');
   }
-  if (!/Welcome to Jovie, Luna\./.test(messages[0]?.content ?? '')) {
-    return fail('welcome message did not greet the artist by first name');
+  if (
+    !/^Welcome to Jovie, Luna Waves\. .*\?$/.test(messages[0]?.content ?? '')
+  ) {
+    return fail(
+      'welcome message did not greet the artist by name and end on a question'
+    );
   }
   if (!/panel=profile&from=onboarding$/.test(payload.route ?? '')) {
     return fail('welcome chat route lost the onboarding profile panel hint');

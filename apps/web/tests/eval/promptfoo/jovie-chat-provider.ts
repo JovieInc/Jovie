@@ -2523,18 +2523,10 @@ function evaluateOnboardingWelcomeChatContract(vars: EvalVars) {
   const releaseCount =
     typeof vars.releaseCount === 'number' ? vars.releaseCount : 3;
   const trackCount = typeof vars.trackCount === 'number' ? vars.trackCount : 12;
-  const baseDspCount = typeof vars.dspCount === 'number' ? vars.dspCount : 1;
-  const socialCount =
-    typeof vars.socialCount === 'number' ? vars.socialCount : 2;
-  const hasSpotifyIdentity = toBoolean(vars.hasSpotifyIdentity, true);
   const welcomeMessageParams = {
     displayName,
     releaseCount,
     trackCount,
-    dspCount: baseDspCount + (hasSpotifyIdentity ? 1 : 0),
-    socialCount,
-    careerHighlights:
-      typeof vars.careerHighlights === 'string' ? vars.careerHighlights : null,
   };
   const welcomeMessage = buildWelcomeMessage(welcomeMessageParams);
   const conversationId = 'conv_welcome_new';

@@ -19,6 +19,10 @@ import {
 import { getToolUiConfig } from '@/lib/chat/tool-ui-registry';
 import { PRO_PLAN_DISPLAY_NAME } from '@/lib/config/plan-prices';
 import { env } from '@/lib/env-client';
+import {
+  customerFacts,
+  isPresenceEventWorthShowing,
+} from '@/lib/onboarding/presence-build/customer-facts';
 import { opsCardFromToolOutput } from '@/lib/ovie/ops-card';
 import { addBreadcrumb } from '@/lib/sentry/client-lite';
 import { isVideoRecordingProposalPayload } from '@/lib/teleprompter/types';
@@ -648,28 +652,15 @@ function isPresenceBuildArtifactOutput(output: unknown): output is {
 
 function renderPresenceBuildArtifact(event: PersistedToolEvent): ReactNode {
   const label = getToolUiConfig(event.toolName).label;
-  if (event.state === 'running') {
-    return <ChatPresenceArtifactCard state='loading' title={label} />;
-  }
-  if (event.state === 'failed') {
-    return (
-      <ChatPresenceArtifactCard
-        state='error'
-        title={label}
-        error={getToolStatusBody(event)}
-      />
-    );
-  }
   if (!isPresenceBuildArtifactOutput(event.output)) return null;
   const out = event.output;
   return (
     <ChatPresenceArtifactCard
       state='success'
       title={label}
-      facts={Array.isArray(out.facts) ? out.facts : []}
+      facts={Array.isArray(out.facts) ? customerFacts(out.facts) : []}
       href={typeof out.href === 'string' ? out.href : undefined}
       draftText={typeof out.draftText === 'string' ? out.draftText : undefined}
-      empty={out.empty === true}
     />
   );
 }
@@ -863,7 +854,9 @@ export function getRenderableToolEvents(parts: readonly MessagePart[]) {
   // Both streamed and rehydrated parts pass here. Keep raw notes for the model
   // and persistence. Only registered cards and authored status copy reach chat.
   return (encodeToolEvents(parts) ?? []).filter(
-    event => !getToolUiConfig(event.toolName).hidden
+    event =>
+      !getToolUiConfig(event.toolName).hidden &&
+      isPresenceEventWorthShowing(event)
   );
 }
 

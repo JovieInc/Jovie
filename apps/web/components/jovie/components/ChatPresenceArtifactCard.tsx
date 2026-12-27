@@ -20,7 +20,6 @@ export interface ChatPresenceArtifactCardProps {
   readonly facts?: readonly PresenceArtifactFact[];
   readonly href?: string;
   readonly draftText?: string;
-  readonly empty?: boolean;
   readonly error?: string;
 }
 
@@ -65,7 +64,6 @@ export function ChatPresenceArtifactCard({
   facts = [],
   href,
   draftText,
-  empty = false,
   error,
 }: ChatPresenceArtifactCardProps) {
   if (state === 'loading') {
@@ -101,11 +99,6 @@ export function ChatPresenceArtifactCard({
         className='flex min-h-16 flex-col gap-3'
         data-testid='chat-presence-artifact-success'
       >
-        {empty && facts.length === 0 ? (
-          <p className='text-sm text-secondary-token'>
-            Nothing verified yet — connect sources to fill this in.
-          </p>
-        ) : null}
         {facts.length > 0 ? (
           <dl className='grid gap-2'>
             {facts.map(fact => (

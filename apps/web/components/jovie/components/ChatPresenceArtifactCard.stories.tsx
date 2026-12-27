@@ -3,9 +3,8 @@ import { expect, within } from 'storybook/test';
 import { ChatPresenceArtifactCard } from './ChatPresenceArtifactCard';
 
 const facts = [
-  { label: 'Repair queue', value: '1 open' },
-  { label: 'Collisions', value: '0 to review' },
-  { label: 'Placement opportunities', value: '0 found' },
+  { label: 'Listings to fix', value: '1' },
+  { label: 'Places to pitch', value: '3' },
 ] as const;
 
 const meta = {
@@ -23,9 +22,8 @@ const meta = {
   ],
   args: {
     state: 'success',
-    title: 'Work opportunities',
-    summary:
-      'Your Work opportunity queue is ready. Findings stay local and nothing was sent.',
+    title: 'Worth a look',
+    summary: 'Found in your work. Nothing was sent.',
     facts,
   },
 } satisfies Meta<typeof ChatPresenceArtifactCard>;
@@ -57,22 +55,6 @@ export const LoadingRunning: Story = {
     await expect(
       within(canvasElement).getByTestId('chat-presence-artifact-loading')
     ).toHaveTextContent('Running…');
-  },
-};
-
-/** Empty: the step finished but nothing is verified yet. */
-export const EmptyNothingVerified: Story = {
-  args: {
-    summary: undefined,
-    facts: [],
-    empty: true,
-  },
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByText(
-        'Nothing verified yet — connect sources to fill this in.'
-      )
-    ).toBeVisible();
   },
 };
 

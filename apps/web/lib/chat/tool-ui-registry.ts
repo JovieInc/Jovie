@@ -346,7 +346,7 @@ export const TOOL_UI_REGISTRY = {
   },
   // JOV-3988 onboarding presence-build wow-moment artifacts
   researchArtistPresence: {
-    label: 'Artist research',
+    label: 'Found online',
     uiHint: 'artifact',
     renderer: 'artifact',
     loadingTitle: 'Researching your artist presence…',
@@ -354,7 +354,7 @@ export const TOOL_UI_REGISTRY = {
     errorTitle: "Couldn't research this artist",
   },
   checkLinkDrift: {
-    label: 'Link check',
+    label: 'Links to update',
     uiHint: 'artifact',
     renderer: 'artifact',
     loadingTitle: 'Checking your bio links…',
@@ -362,7 +362,7 @@ export const TOOL_UI_REGISTRY = {
     errorTitle: "Couldn't check your bio links",
   },
   surfaceLibraryOpportunities: {
-    label: 'Work opportunities',
+    label: 'Worth a look',
     uiHint: 'artifact',
     renderer: 'artifact',
     loadingTitle: 'Checking your work…',
@@ -370,7 +370,7 @@ export const TOOL_UI_REGISTRY = {
     errorTitle: "Couldn't load Work opportunities",
   },
   assembleArtistProfile: {
-    label: 'Profile assembly',
+    label: 'On your page',
     uiHint: 'artifact',
     renderer: 'artifact',
     loadingTitle: 'Assembling your profile…',
@@ -378,7 +378,7 @@ export const TOOL_UI_REGISTRY = {
     errorTitle: "Couldn't assemble your profile",
   },
   generateSmartLink: {
-    label: 'Smart link',
+    label: 'Your page',
     uiHint: 'artifact',
     renderer: 'artifact',
     loadingTitle: 'Generating your smart link…',
@@ -386,7 +386,7 @@ export const TOOL_UI_REGISTRY = {
     errorTitle: "Couldn't generate your smart link",
   },
   draftWelcomePost: {
-    label: 'Welcome post',
+    label: 'Your first post',
     uiHint: 'artifact',
     renderer: 'artifact',
     loadingTitle: 'Drafting your first post…',

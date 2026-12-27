@@ -56,29 +56,6 @@ describe('ChatPresenceArtifactCard', () => {
     ).toBeInTheDocument();
   });
 
-  it('shows the empty notice only when nothing is verified', async () => {
-    const { container, rerender } = render(
-      <ChatPresenceArtifactCard state='success' empty />
-    );
-    expect(
-      screen.getByText(
-        'Nothing verified yet — connect sources to fill this in.'
-      )
-    ).toBeInTheDocument();
-    await expectNoA11yViolations(container);
-
-    rerender(
-      <ChatPresenceArtifactCard
-        state='success'
-        empty
-        facts={[{ label: 'Stats', value: 'Not connected' }]}
-      />
-    );
-    expect(screen.queryByText(/Nothing verified yet/)).toBeNull();
-    expect(screen.getByText('Stats')).toBeInTheDocument();
-    expect(screen.getByText('Not connected')).toBeInTheDocument();
-  });
-
   it('copies the draft, confirms, and resets the label', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });

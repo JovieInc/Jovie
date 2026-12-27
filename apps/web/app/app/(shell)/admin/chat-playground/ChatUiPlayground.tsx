@@ -479,14 +479,6 @@ function EntityOutcomesFixture() {
           ]}
         />
       </StateSample>
-      <StateSample label='Entity Artifact Empty'>
-        <ChatPresenceArtifactCard
-          state='success'
-          title='Audience signals'
-          summary='No verified signal is available yet.'
-          empty
-        />
-      </StateSample>
       <StateSample label='Insight Entity Outcome' className='lg:col-span-2'>
         <ChatMessage
           {...ASSISTANT_MESSAGE_PROPS}

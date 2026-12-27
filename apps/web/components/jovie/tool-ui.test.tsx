@@ -39,69 +39,67 @@ const libraryFacts = [
   { label: 'Stats', value: 'Not connected' },
 ] as const;
 
-describe('ToolPartsRenderer work opportunities', () => {
-  it('reserves the presence artifact slot while Work lookup is running', () => {
-    render(
-      <ToolPartsRenderer
-        variant='chat'
-        parts={[toolEventToMessagePart(buildRunningToolEvent(LIBRARY_STEP))]}
-      />
-    );
+const EMPTY_RESULT = {
+  title: 'Worth a look',
+  summary: '',
+  facts: [],
+  empty: true,
+};
 
-    expect(
-      screen.getByTestId('chat-generation-artifact-surface')
-    ).toBeInTheDocument();
-    expect(screen.getByText('Work opportunities')).toBeInTheDocument();
-    const loading = screen.getByTestId('chat-presence-artifact-loading');
-    expect(loading).toHaveClass('min-h-16');
-    expect(screen.getByText('Running…')).toBeInTheDocument();
-  });
-
-  it('renders truthful Work facts without sending or inventing stats', () => {
+describe('ToolPartsRenderer first-chat results', () => {
+  it('shows only what was found, without zeros or missing connections', () => {
     render(
       <ToolPartsRenderer
         variant='chat'
         parts={[
-          toolEventToMessagePart(
-            buildSucceededToolEvent(LIBRARY_STEP, {
-              title: 'Work opportunities',
-              summary:
-                'Your Work opportunity queue is ready. Findings stay local and nothing was sent.',
-              facts: [...libraryFacts],
-            })
-          ),
+          toolEventToMessagePart({
+            // As saved before the rule: the facts never went through the filter.
+            ...buildSucceededToolEvent(LIBRARY_STEP, EMPTY_RESULT),
+            output: {
+              action: 'presence_build_artifact',
+              facts: [
+                ...libraryFacts,
+                {
+                  label: 'Spotify',
+                  value: 'https://open.spotify.com/artist/1',
+                },
+                { label: 'Photo', value: 'On file' },
+              ],
+            },
+          }),
         ]}
       />
     );
 
-    const success = screen.getByTestId('chat-presence-artifact-success');
-    expect(success).toHaveClass('min-h-16');
-    expect(screen.getByText('Repair queue')).toBeInTheDocument();
-    expect(screen.getByText('1 open')).toBeInTheDocument();
-    expect(screen.getByText('Stats')).toBeInTheDocument();
-    expect(screen.getByText('Not connected')).toBeInTheDocument();
-    expect(screen.queryByText(/nothing was sent/i)).not.toBeInTheDocument();
-    expect(success.textContent).not.toMatch(/streams|revenue|license/i);
+    const card = screen.getByTestId('chat-presence-artifact-success');
+    expect(card).toHaveTextContent('1 open');
+    expect(card.textContent).not.toMatch(
+      /\b0 |not connected|no attested|https?:|on file/i
+    );
   });
 
-  it('keeps the failed Work artifact in the same card family', () => {
-    render(
+  it.each([
+    ['still looking', buildRunningToolEvent(LIBRARY_STEP)],
+    ['failed', buildFailedToolEvent(LIBRARY_STEP)],
+    ['found nothing', buildSucceededToolEvent(LIBRARY_STEP, EMPTY_RESULT)],
+    [
+      'found only zeros',
+      buildSucceededToolEvent(LIBRARY_STEP, {
+        ...EMPTY_RESULT,
+        empty: false,
+        facts: libraryFacts.slice(1),
+      }),
+    ],
+  ])('draws nothing for a step that is %s', (_state, event) => {
+    const { container } = render(
       <ToolPartsRenderer
         variant='chat'
-        parts={[
-          toolEventToMessagePart(
-            buildFailedToolEvent(LIBRARY_STEP, 'Work presence lookup failed.')
-          ),
-        ]}
+        parts={[toolEventToMessagePart(event)]}
       />
     );
-
-    expect(screen.getByText('Work opportunities failed')).toBeInTheDocument();
+    expect(container).toHaveTextContent('');
     expect(
-      screen.getByText('Jovie could not finish this action.')
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'Try again' })
+      screen.queryByTestId('chat-generation-artifact-surface')
     ).not.toBeInTheDocument();
   });
 });
@@ -133,23 +131,9 @@ describe('ToolPartsRenderer link check', () => {
     );
 
     const success = screen.getByTestId('chat-presence-artifact-success');
-    expect(screen.getByText('Link check')).toBeInTheDocument();
+    expect(screen.getByText('Links to update')).toBeInTheDocument();
     expect(screen.getByText('Bio link')).toBeInTheDocument();
     expect(success).toHaveTextContent('Your latest, “New Single”');
-  });
-
-  it('shows the link check loading state in the same reserved slot', () => {
-    render(
-      <ToolPartsRenderer
-        variant='chat'
-        parts={[
-          toolEventToMessagePart(buildRunningToolEvent('check_link_drift')),
-        ]}
-      />
-    );
-    expect(screen.getByTestId('chat-presence-artifact-loading')).toHaveClass(
-      'min-h-16'
-    );
   });
 });
 

@@ -4,6 +4,7 @@ import {
   PRESENCE_BUILD_TOOL_NAMES,
   type PresenceBuildStepId,
 } from './constants';
+import { customerFacts } from './customer-facts';
 import type { PresenceBuildArtifact, PresenceBuildStepState } from './types';
 
 const toolCallId = (stepId: PresenceBuildStepId) => `presence-build:${stepId}`;
@@ -43,7 +44,7 @@ export function buildSucceededToolEvent(
       stepId,
       title: artifact.title,
       summary: artifact.summary,
-      facts: artifact.facts,
+      facts: customerFacts(artifact.facts),
       href: artifact.href,
       draftText: artifact.draftText,
       empty: artifact.empty ?? false,
@@ -52,9 +53,10 @@ export function buildSucceededToolEvent(
 }
 
 export function buildFailedToolEvent(
-  stepId: PresenceBuildStepId,
-  errorMessage: string
+  stepId: PresenceBuildStepId
 ): PersistedToolEvent {
+  // Saved with the conversation, so it never carries the error's own words.
+  const errorMessage = "Jovie couldn't finish this yet.";
   return {
     schemaVersion: 2,
     toolCallId: toolCallId(stepId),

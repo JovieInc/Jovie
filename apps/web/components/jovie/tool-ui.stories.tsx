@@ -6,16 +6,6 @@ import { TOOL_STATUS_PARTS } from './fixtures/tool-status';
 import { ToolPartsRenderer } from './tool-ui';
 import type { MessagePart } from './types';
 
-const libraryLoadingParts = [
-  {
-    type: 'dynamic-tool',
-    toolName: 'surfaceLibraryOpportunities',
-    toolCallId: 'presence-build:surface_library_opportunities',
-    state: 'input-available',
-    input: { stepId: 'surface_library_opportunities' },
-  },
-] satisfies readonly MessagePart[];
-
 const libraryReadyParts = [
   {
     type: 'dynamic-tool',
@@ -26,29 +16,13 @@ const libraryReadyParts = [
     output: {
       action: 'presence_build_artifact',
       stepId: 'surface_library_opportunities',
-      title: 'Work opportunities',
-      summary:
-        'Your Work opportunity queue is ready. Findings stay local and nothing was sent.',
+      title: 'Worth a look',
+      summary: 'Found in your work. Nothing was sent.',
       facts: [
-        { label: 'Repair queue', value: '1 open' },
-        { label: 'Collisions', value: '0 to review' },
-        { label: 'Placement opportunities', value: '0 found' },
-        { label: 'Rightsholders', value: '0 observed' },
-        { label: 'Downloads', value: 'No attested files live' },
-        { label: 'Stats', value: 'Not connected' },
+        { label: 'Listings to fix', value: '1' },
+        { label: 'Places to pitch', value: '3' },
       ],
     },
-  },
-] satisfies readonly MessagePart[];
-
-const libraryErrorParts = [
-  {
-    type: 'dynamic-tool',
-    toolName: 'surfaceLibraryOpportunities',
-    toolCallId: 'presence-build:surface_library_opportunities',
-    state: 'output-error',
-    input: { stepId: 'surface_library_opportunities' },
-    errorText: 'Work presence lookup failed.',
   },
 ] satisfies readonly MessagePart[];
 
@@ -78,18 +52,6 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const LibraryOpportunitiesReady: Story = {};
-
-export const LibraryOpportunitiesLoading: Story = {
-  args: {
-    parts: libraryLoadingParts,
-  },
-};
-
-export const LibraryOpportunitiesError: Story = {
-  args: {
-    parts: libraryErrorParts,
-  },
-};
 
 /** Manual event injection: stream result and persistence are separate transitions. */
 function ReceiptTransitions() {
