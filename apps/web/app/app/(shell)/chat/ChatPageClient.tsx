@@ -482,14 +482,21 @@ export function ChatPageClient({
   // the breakpoint hook: the hook's server snapshot is false through
   // hydration and would drop a desktop deep link entirely.
   useEffect(() => {
-    if (!enablePreviewPanel) return;
+    // The first chat shows the page itself; a second copy beside it is noise.
+    if (!enablePreviewPanel || (fromOnboarding && conversationId)) return;
     if (panelParam === 'profile') {
       const desktop =
         typeof globalThis.matchMedia === 'function' &&
         globalThis.matchMedia('(min-width: 1024px)').matches;
       if (desktop) openPreviewPanel();
     }
-  }, [enablePreviewPanel, openPreviewPanel, panelParam]);
+  }, [
+    conversationId,
+    enablePreviewPanel,
+    fromOnboarding,
+    openPreviewPanel,
+    panelParam,
+  ]);
 
   // Pick up ?q= param (e.g. from profile page chat fallback) and pre-fill the input.
   // We pass it as initialQuery so JovieChat can auto-submit it.
@@ -838,7 +845,6 @@ export function ChatPageClient({
             isFirstSession={isFirstSession || dashboardIsFirstSession || false}
             isProfileComplete={profileCompletion.percentage >= 100}
             chatMode={chatMode}
-            enableDocumentFocus={!chatMode}
             ambientOwnedByShell
           />
         </ChatWorkspaceSurface>
