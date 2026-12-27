@@ -25,6 +25,16 @@ const ORIGIN = staging ? 'https://staging.jov.ie' : 'https://jov.ie';
 const LEASE_OWNER = 'signup-admission';
 const WALK_LIMIT_MS = 10 * 60_000;
 
+/**
+ * A signed-out visitor may open a leased sign-up walk's page only while its
+ * run id names a width (`ORDINARY_RUN_PUBLICATION_ALLOWED_SQL`). The staging
+ * checkout walk makes that visit at walk.mjs's default 1440 width.
+ */
+export function walkRunId(run, width, isStaging) {
+  const size = width || (isStaging ? 1440 : null);
+  return `signup-${run}${size ? '-' + size : ''}`;
+}
+
 /** Step titles that may be printed; any other title prints as `other step`. */
 const PUBLIC_STEPS = new Set([
   'homepage',
@@ -215,7 +225,11 @@ async function main() {
   if (staging && (width || process.env.JOVIE_ENV !== 'staging')) {
     throw new Error('Staging checkout requires the staging environment');
   }
-  const runId = `signup-${process.env.GITHUB_RUN_ID ?? Date.now()}${width ? '-' + width : ''}`;
+  const runId = walkRunId(
+    process.env.GITHUB_RUN_ID ?? Date.now(),
+    width,
+    staging
+  );
   const { callTestAccountLease } = await loadWeb(
     'lib/accounts/test-account-lease-client.ts'
   );
