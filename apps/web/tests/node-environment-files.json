@@ -2199,6 +2199,7 @@
   "tests/unit/routing/profile-alias-redirect-query-order.test.ts",
   "tests/unit/routing/social-shortcut-alias.test.ts",
   "tests/unit/routing/static-top-level-route-segments.test.ts",
+  "tests/unit/routing/youtube-redirect.test.ts",
   "tests/unit/scripts/",
   "tests/unit/security/certified-routes-not-gated.test.ts",
   "tests/unit/security/claim-decision-gate-inventory.test.ts",
