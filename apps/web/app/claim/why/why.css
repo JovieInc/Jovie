@@ -37,8 +37,8 @@
   width: min(330px, 100% - 32px);
   height: 714px;
   padding: 24px 16px;
+  box-shadow: inset 0 -200px 140px 10px var(--color-bg-base);
   background:
-    linear-gradient(var(--color-accent-blue), var(--color-bg-base) 100%),
     url("/img/demo-artists/ivo-lindqvist/backdrops/white-building.webp") center
     top / cover no-repeat,
     var(--color-bg-base);

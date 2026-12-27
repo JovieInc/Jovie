@@ -63,6 +63,14 @@ describe('claim explanation', () => {
   });
   it('offers search without a handle', async () => {
     await show();
+    expect(
+      screen.getByText('Free. No card, and never your Spotify password.')
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        'Nothing. Jovie Pro is $20 a month, and you can say no to it.'
+      )
+    ).toBeVisible();
     expect(lookup).not.toHaveBeenCalled();
     expect(screen.getByRole('textbox')).toBeVisible();
     expect(

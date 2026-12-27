@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { loadPublicReleaseCredits } from '@/app/[username]/[slug]/_lib/data';
 import {
@@ -522,25 +521,15 @@ async function ArtistPageContent({
         showPayButton={showPayButton}
         showTourButton={true}
         profileBanner={
-          <>
-            <PublicClaimBanner
-              profileHandle={artist.handle}
-              displayName={artist.name}
-              directClaimSupported={directClaimSupported}
-              claimRequiresVerification={requiresVerifiedOwnership}
-              isClaimed={isClaimed}
-              visitorState={visitorState}
-            />
-            {whyHref && visitorState !== 'owner' && (
-              <Link
-                href={whyHref}
-                prefetch={false}
-                className='block bg-base py-2 text-center text-xs text-secondary-token underline underline-offset-4 focus-ring-themed'
-              >
-                Why does this page exist?
-              </Link>
-            )}
-          </>
+          <PublicClaimBanner
+            whyHref={whyHref}
+            profileHandle={artist.handle}
+            displayName={artist.name}
+            directClaimSupported={directClaimSupported}
+            claimRequiresVerification={requiresVerifiedOwnership}
+            isClaimed={isClaimed}
+            visitorState={visitorState}
+          />
         }
         allowFanCapture={isClaimed}
         enableDynamicEngagement={creatorIsPro}

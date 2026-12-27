@@ -62,6 +62,7 @@ export const FREE_PROFILE_TRUTH =
 
 /** The homepage pricing lead: the free half of the offer. */
 export const FREE_FOREVER_LEAD = requireClaim('price.free_short');
+export const CLAIM_COST_ANSWER = requireClaim('price.claim_cost');
 
 export const MAX_NO_TRIAL_TRUTH = 'Paid Max plan. No Max trial.';
 
