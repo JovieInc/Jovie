@@ -1,5 +1,3 @@
-// @vitest-environment node
-
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
