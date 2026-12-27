@@ -244,7 +244,7 @@ This is the primary defense. Walk this checklist on initial setup and re-verify 
 - Dashboard: **Console → Plans & Billing → Usage limits**
 - Action: set both **daily** and **monthly** caps
 - Recommended daily: 2x typical day's spend (gives runaway ~12 hours before hard stop)
-- Critical because we have 3 LLM-calling crons (`generate-insights`, `summarize-interviews`, `generate-playlist`) with no per-call ledger
+- Critical because we have 2 LLM-calling crons (`generate-insights`, `summarize-interviews`) with no per-call ledger
 
 ### OpenAI (if used)
 

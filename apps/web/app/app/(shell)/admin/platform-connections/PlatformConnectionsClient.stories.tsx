@@ -13,7 +13,6 @@ const meta = {
     ),
   ],
   args: {
-    currentTab: 'spotify',
     spotifyStatus: {
       connected: true,
       healthy: true,
@@ -24,13 +23,6 @@ const meta = {
       missingScopes: [],
       updatedAt: '2026-08-18T12:00:00.000Z',
       error: null,
-    },
-    engineSettings: {
-      enabled: true,
-      intervalValue: 3,
-      intervalUnit: 'days',
-      lastGeneratedAt: '2026-08-18T06:00:00.000Z',
-      nextEligibleAt: '2026-08-21T06:00:00.000Z',
     },
     currentUser: {
       hasSpotify: true,
@@ -44,10 +36,6 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const SpotifyPublisher: Story = {};
-
-export const PlaylistEngine: Story = {
-  args: { currentTab: 'engine' },
-};
 
 export const NeedsConfiguration: Story = {
   args: {

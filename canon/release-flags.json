@@ -152,10 +152,6 @@
       "source": "code"
     },
     {
-      "name": "PLAYLIST_ENGINE",
-      "source": "app"
-    },
-    {
       "name": "PROFILE_SEARCH_MONITORING",
       "source": "app"
     },

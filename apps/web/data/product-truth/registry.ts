@@ -592,7 +592,6 @@ export const PRODUCT_FLAG_CAPABILITIES = {
   SMARTLINK_PRE_SAVE: { capabilityId: 'smart-links' },
   IOS_APPLE_MUSIC_PRIORITY: { nonMarketing: 'platform ordering heuristic' },
   STRIPE_CONNECT_ENABLED: { capabilityId: 'pay' },
-  PLAYLIST_ENGINE: { nonMarketing: 'internal playlist generation job' },
   ALBUM_ART_GENERATION: { capabilityId: 'album-art-generation' },
   CHAT_JANK_MONITOR: { nonMarketing: 'client performance telemetry' },
   APPLE_WALLET_PROFILE_PASS: {

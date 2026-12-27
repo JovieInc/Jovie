@@ -176,7 +176,7 @@ const ADMIN_NAV_ITEMS: readonly Omit<AdminNavRegistryItem, 'section'>[] = [
     id: 'platform_connections',
     label: 'Platform Connections',
     href: APP_ROUTES.ADMIN_PLATFORM_CONNECTIONS,
-    description: 'Spotify publisher and playlist generation controls',
+    description: 'Spotify publisher connection',
   },
   {
     id: 'playlists',

@@ -18,10 +18,7 @@ const hoisted = vi.hoisted(() => ({
   insertValuesMock: vi.fn(),
   dbInsertMock: vi.fn(),
   eqMock: vi.fn((column: unknown, value: unknown) => ({ column, value })),
-  setPlaylistEngineSettingsMock: vi.fn(),
   setPlaylistSpotifyClerkUserIdMock: vi.fn(),
-  getPlaylistSpotifyStatusMock: vi.fn(),
-  generatePlaylistMock: vi.fn(),
   captureErrorMock: vi.fn(),
   revalidatePathMock: vi.fn(),
 }));
@@ -55,15 +52,7 @@ vi.mock('drizzle-orm', () => ({
 }));
 
 vi.mock('@/lib/admin/platform-connections', () => ({
-  getPlaylistSpotifyStatus: hoisted.getPlaylistSpotifyStatusMock,
-  invalidatePlatformConnectionsCache: vi.fn(),
-  PLAYLIST_INTERVAL_UNITS: ['hours', 'days', 'weeks'],
-  setPlaylistEngineSettings: hoisted.setPlaylistEngineSettingsMock,
   setPlaylistSpotifyClerkUserId: hoisted.setPlaylistSpotifyClerkUserIdMock,
-}));
-
-vi.mock('@/lib/playlists/pipeline', () => ({
-  generatePlaylist: hoisted.generatePlaylistMock,
 }));
 
 vi.mock('@/lib/error-tracking', () => ({
@@ -99,25 +88,14 @@ describe('admin platform-connections actions', () => {
     hoisted.checkAdminRoleMock.mockResolvedValue(true);
     mockSelectChain([{ id: 'db-admin-1' }]);
     mockInsertChain();
-    hoisted.setPlaylistEngineSettingsMock.mockResolvedValue({
-      enabled: true,
-      intervalValue: 3,
-      intervalUnit: 'days',
-      lastGeneratedAt: null,
-      nextEligibleAt: null,
-    });
   });
 
   it('updatePlaylistEngineSettings resolves the audit user by users.id', async () => {
-    const { updatePlaylistEngineSettings } = await import(
+    const { setCurrentAdminAsPlaylistSpotifyPublisher } = await import(
       '@/app/app/(shell)/admin/platform-connections/actions'
     );
 
-    const result = await updatePlaylistEngineSettings({
-      enabled: true,
-      intervalValue: 3,
-      intervalUnit: 'days',
-    });
+    const result = await setCurrentAdminAsPlaylistSpotifyPublisher();
 
     expect(result.success).toBe(true);
     expect(hoisted.getCachedAuthMock).toHaveBeenCalledWith({
@@ -125,7 +103,7 @@ describe('admin platform-connections actions', () => {
     });
     expect(hoisted.privacyGuardMock).toHaveBeenCalled();
     expect(hoisted.privacyGuardMock.mock.invocationCallOrder[0]).toBeLessThan(
-      hoisted.setPlaylistEngineSettingsMock.mock.invocationCallOrder[0]
+      hoisted.setPlaylistSpotifyClerkUserIdMock.mock.invocationCallOrder[0]
     );
     // The audit-log user lookup must target users.id with the session UUID.
     expect(hoisted.eqMock).toHaveBeenCalledWith('users.id', 'db-admin-1');
@@ -136,7 +114,7 @@ describe('admin platform-connections actions', () => {
     expect(hoisted.insertValuesMock).toHaveBeenCalledWith(
       expect.objectContaining({
         adminUserId: 'db-admin-1',
-        action: 'playlist_engine_settings_updated',
+        action: 'playlist_spotify_publisher_updated',
       })
     );
   });
@@ -144,15 +122,11 @@ describe('admin platform-connections actions', () => {
   it('skips the audit row when the session user id resolves to no users row', async () => {
     mockSelectChain([]);
 
-    const { updatePlaylistEngineSettings } = await import(
+    const { setCurrentAdminAsPlaylistSpotifyPublisher } = await import(
       '@/app/app/(shell)/admin/platform-connections/actions'
     );
 
-    const result = await updatePlaylistEngineSettings({
-      enabled: false,
-      intervalValue: 7,
-      intervalUnit: 'days',
-    });
+    const result = await setCurrentAdminAsPlaylistSpotifyPublisher();
 
     expect(result.success).toBe(true);
     expect(hoisted.insertValuesMock).not.toHaveBeenCalled();
@@ -166,18 +140,14 @@ describe('admin platform-connections actions', () => {
   it('returns a failure state when the session is unauthenticated', async () => {
     hoisted.getCachedAuthMock.mockResolvedValue({ userId: null });
 
-    const { updatePlaylistEngineSettings } = await import(
+    const { setCurrentAdminAsPlaylistSpotifyPublisher } = await import(
       '@/app/app/(shell)/admin/platform-connections/actions'
     );
 
-    const result = await updatePlaylistEngineSettings({
-      enabled: true,
-      intervalValue: 3,
-      intervalUnit: 'days',
-    });
+    const result = await setCurrentAdminAsPlaylistSpotifyPublisher();
 
     expect(result.success).toBe(false);
-    expect(hoisted.setPlaylistEngineSettingsMock).not.toHaveBeenCalled();
+    expect(hoisted.setPlaylistSpotifyClerkUserIdMock).not.toHaveBeenCalled();
   });
 
   it('passes the session users.id through setPlaylistSpotifyClerkUserId', async () => {
@@ -195,30 +165,10 @@ describe('admin platform-connections actions', () => {
       updatedByUserId: 'db-admin-1',
     });
   });
-
-  it('generateTestPlaylist refuses when the publisher account is unhealthy', async () => {
-    hoisted.getPlaylistSpotifyStatusMock.mockResolvedValue({
-      healthy: false,
-      error: 'Spotify publisher is not healthy.',
-    });
-
-    const { generateTestPlaylist } = await import(
-      '@/app/app/(shell)/admin/platform-connections/actions'
-    );
-
-    const result = await generateTestPlaylist();
-
-    expect(result).toEqual({
-      success: false,
-      message: 'Spotify publisher is not healthy.',
-    });
-    expect(hoisted.getPlaylistSpotifyStatusMock).toHaveBeenCalled();
-    expect(hoisted.generatePlaylistMock).not.toHaveBeenCalled();
-  });
 });
 
 // Real actions must stop at the privacy boundary before third-party settings,
-// pipeline dispatch, audit reads/writes, or route revalidation.
+// audit reads/writes, or route revalidation.
 describe('platform-connections private action failures', () => {
   it.each(['locked', 'privacy storage unavailable'])(
     '%s blocks every action',
@@ -234,21 +184,10 @@ describe('platform-connections private action failures', () => {
         '@/app/app/(shell)/admin/platform-connections/actions'
       );
       const results = await Promise.all([
-        actions.updatePlaylistEngineSettings({
-          enabled: true,
-          intervalValue: 3,
-          intervalUnit: 'days',
-        }),
         actions.setCurrentAdminAsPlaylistSpotifyPublisher(),
-        actions.generateTestPlaylist(),
       ]);
-      expect(results).toEqual(
-        Array.from({ length: 3 }, () => ({ success: false, message }))
-      );
-      expect(hoisted.setPlaylistEngineSettingsMock).not.toHaveBeenCalled();
+      expect(results).toEqual([{ success: false, message }]);
       expect(hoisted.setPlaylistSpotifyClerkUserIdMock).not.toHaveBeenCalled();
-      expect(hoisted.getPlaylistSpotifyStatusMock).not.toHaveBeenCalled();
-      expect(hoisted.generatePlaylistMock).not.toHaveBeenCalled();
       expect(hoisted.dbSelectMock).not.toHaveBeenCalled();
       expect(hoisted.dbInsertMock).not.toHaveBeenCalled();
       expect(hoisted.revalidatePathMock).not.toHaveBeenCalled();

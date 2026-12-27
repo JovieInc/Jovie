@@ -113,7 +113,6 @@
     "vercel:jovie-web:daily-maintenance",
     "vercel:jovie-web:frequent",
     "vercel:jovie-web:generate-insights",
-    "vercel:jovie-web:generate-playlist",
     "vercel:jovie-web:monitor-metadata-submissions",
     "vercel:jovie-web:process-metadata-submissions",
     "vercel:jovie-web:process-pre-saves",

@@ -37,7 +37,6 @@ export const APP_FLAG_DEFAULTS = {
   IOS_APPLE_MUSIC_PRIORITY: true,
   SPOTIFY_OAUTH: true,
   STRIPE_CONNECT_ENABLED: true,
-  PLAYLIST_ENGINE: true,
   ALBUM_ART_GENERATION: true,
   CHAT_JANK_MONITOR: true,
   /**
@@ -92,7 +91,6 @@ export const APP_FLAG_KEYS = {
   IOS_APPLE_MUSIC_PRIORITY: LEGACY_STATSIG_GATE_KEYS.IOS_APPLE_MUSIC_PRIORITY,
   SPOTIFY_OAUTH: LEGACY_STATSIG_GATE_KEYS.SPOTIFY_OAUTH,
   STRIPE_CONNECT_ENABLED: LEGACY_STATSIG_GATE_KEYS.STRIPE_CONNECT_ENABLED,
-  PLAYLIST_ENGINE: 'playlist_engine',
   ALBUM_ART_GENERATION: 'album_art_generation',
   CHAT_JANK_MONITOR: 'chat_jank_monitor',
   RELEASE_PLAN_DEMO: 'release_plan_demo',
@@ -119,7 +117,6 @@ export const APP_FLAG_OVERRIDE_KEYS = {
   IOS_APPLE_MUSIC_PRIORITY: 'code:IOS_APPLE_MUSIC_PRIORITY',
   SPOTIFY_OAUTH: 'code:SPOTIFY_OAUTH',
   STRIPE_CONNECT_ENABLED: 'code:STRIPE_CONNECT_ENABLED',
-  PLAYLIST_ENGINE: 'code:PLAYLIST_ENGINE',
   ALBUM_ART_GENERATION: 'code:ALBUM_ART_GENERATION',
   CHAT_JANK_MONITOR: 'code:CHAT_JANK_MONITOR',
   RELEASE_PLAN_DEMO: 'code:RELEASE_PLAN_DEMO',
@@ -162,7 +159,6 @@ export const APP_FLAG_DESCRIPTIONS = {
   IOS_APPLE_MUSIC_PRIORITY: 'Prefer Apple Music on iOS',
   SPOTIFY_OAUTH: 'Spotify OAuth login',
   STRIPE_CONNECT_ENABLED: 'Stripe Connect payouts',
-  PLAYLIST_ENGINE: 'Playlist engine surfaces',
   ALBUM_ART_GENERATION: 'AI-generated release artwork via chat',
   CHAT_JANK_MONITOR:
     'Chat jank instrumentation (message continuity + streaming)',
@@ -213,8 +209,6 @@ export const APP_FLAG_REMOVAL_CONDITIONS = {
     'Remove after Spotify sign-in is either permanently supported or retired.',
   STRIPE_CONNECT_ENABLED:
     'Remove after payout operations have an independent incident stop control.',
-  PLAYLIST_ENGINE:
-    'Remove after the playlist engine fallback has no supported callers.',
   ALBUM_ART_GENERATION:
     'Remove after album-art generation has an independent provider kill switch.',
   CHAT_JANK_MONITOR:
@@ -302,7 +296,6 @@ export const APP_FLAG_AUDIT_REGISTRY = Object.fromEntries(
 export const LOCAL_DEFAULT_ONLY_FLAGS = new Set<AppFlagName>([
   'YOUTUBE_WORKSPACE_NAV', // unapproved navigation door; local default off, audited override only
   'JOVIE_WORK_NAV', // unapproved navigation door; local default off, audited override only
-  'PLAYLIST_ENGINE', // internal v1 default-on feature; no remote gate
   'ALBUM_ART_GENERATION', // default-true feature; controlled by Statsig experiment separately in usage, not a gate
   'RELEASE_PLAN_DEMO', // mock EP planner; default off in production, on in dev/preview, no remote gate
   'RELEASE_TO_REVENUE_AUTOPILOT', // internal v1 default-on pilot surface; no remote gate

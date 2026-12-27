@@ -1,7 +1,6 @@
 import 'server-only';
 
 import {
-  getPlaylistEngineSettings,
   getPlaylistSpotifyStatus,
   getSpotifyConnectorAccount,
 } from '@/lib/admin/platform-connections';
@@ -15,13 +14,6 @@ export interface AdminPlatformConnectionsData {
   > & {
     readonly updatedAt: string | null;
   };
-  readonly engineSettings: Omit<
-    Awaited<ReturnType<typeof getPlaylistEngineSettings>>,
-    'lastGeneratedAt' | 'nextEligibleAt'
-  > & {
-    readonly lastGeneratedAt: string | null;
-    readonly nextEligibleAt: string | null;
-  };
   readonly currentUser: {
     readonly hasSpotify: boolean;
     readonly label: string | null;
@@ -31,12 +23,10 @@ export interface AdminPlatformConnectionsData {
 
 export async function loadAdminPlatformConnectionsData(): Promise<AdminPlatformConnectionsData> {
   const { userId } = await getCachedAuth();
-  const [spotifyStatus, engineSettings, currentSpotifyAccount] =
-    await Promise.all([
-      getPlaylistSpotifyStatus(),
-      getPlaylistEngineSettings(),
-      userId ? getSpotifyConnectorAccount(userId) : Promise.resolve(null),
-    ]);
+  const [spotifyStatus, currentSpotifyAccount] = await Promise.all([
+    getPlaylistSpotifyStatus(),
+    userId ? getSpotifyConnectorAccount(userId) : Promise.resolve(null),
+  ]);
 
   const hasSpotify =
     !!currentSpotifyAccount && currentSpotifyAccount.status !== 'disabled';
@@ -49,11 +39,6 @@ export async function loadAdminPlatformConnectionsData(): Promise<AdminPlatformC
     spotifyStatus: {
       ...spotifyStatus,
       updatedAt: spotifyStatus.updatedAt?.toISOString() ?? null,
-    },
-    engineSettings: {
-      ...engineSettings,
-      lastGeneratedAt: engineSettings.lastGeneratedAt?.toISOString() ?? null,
-      nextEligibleAt: engineSettings.nextEligibleAt?.toISOString() ?? null,
     },
     currentUser: {
       hasSpotify,
