@@ -39,7 +39,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from queue_breaker_evidence import STRUCTURAL_FAILURE_STEP, _gh, failing_check, same_signal
+from queue_breaker_evidence import STRUCTURAL_FAILURE_STEP, _gh, failing_check, required_failures, same_signal
 
 WINDOW_S, TRIP_FAILURES, STATE_KEEP_S, MAX_TRIPS_PER_TICK = 3 * 3600, 2, 24 * 3600, 2
 SHARED_WINDOW_S, MAX_SHARED_PEERS, MAX_SHARED_MAIN_RUNS = 6 * 3600, 5, 3
@@ -374,7 +374,10 @@ def sweep(state, run, now: float | None = None, repo: str = "JovieInc/Jovie", fi
             out.setdefault("skipped-prod-blocking", []).append(int(number))
             continue
         try:
-            newest = sorted(fails, key=lambda f: f["at"], reverse=True)[:TRIP_FAILURES]
+            newest = required_failures(fails, lambda run_id: _cached_check(run, repo, run_id, cache), TRIP_FAILURES)
+            if len(newest) < TRIP_FAILURES:
+                out.setdefault("skipped-advisory", []).append(int(number))
+                continue
             check = _cached_check(run, repo, newest[0]["id"], cache)
             shared = shared_failure_evidence(run, repo, runs, number, check, now, cache)
             if shared:
