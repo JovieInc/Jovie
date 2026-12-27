@@ -43,14 +43,22 @@ async function signIn(page: Page, email: string) {
     entryPath: '/signin',
   });
   await form.submit();
-  await form.dispose();
   await page.waitForURL(url => url.pathname.startsWith('/app'));
+  await form.dispose();
 }
 
 async function signOut(page: Page) {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/app/settings/account');
-  await page.getByRole('button', { name: 'Sign Out', exact: true }).click();
+  // A click before the page is interactive does nothing.
+  await expect(async () => {
+    await Promise.all([
+      page.waitForRequest(/\/api\/auth\/sign-out/, { timeout: 1000 }),
+      page
+        .getByRole('button', { name: 'Sign Out', exact: true })
+        .click({ timeout: 1000 }),
+    ]);
+  }).toPass({ timeout: 20_000 });
   await page.waitForURL(url => !url.pathname.startsWith('/app'));
 }
 
@@ -62,8 +70,17 @@ async function openTasks(page: Page) {
 }
 
 async function typeTask(page: Page, title: string) {
-  await page.getByRole('button', { name: 'New Task' }).first().click();
-  await page.getByLabel('New Task Name').fill(title);
+  const name = page.getByLabel('New Task Name');
+  await expect(async () => {
+    if (!(await name.isVisible())) {
+      await page
+        .getByRole('button', { name: 'New Task' })
+        .first()
+        .click({ timeout: 1000 });
+    }
+    await expect(name).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 20_000 });
+  await name.fill(title);
 }
 
 async function saveTask(page: Page) {
