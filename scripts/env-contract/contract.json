@@ -327,6 +327,10 @@
       "required": [],
       "optional": "Voice-pipeline webhook rejects requests when unset (fail closed); the voice feature is not on a core path."
     },
+    "EMAIL_PREVIEW_INBOXES": {
+      "required": [],
+      "optional": "Unset blocks every internal-preview email (lib/email/gateway/policy.ts)."
+    },
     "ENABLE_IMPERSONATION": {
       "required": [],
       "optional": "Admin impersonation stays off in production when unset."
