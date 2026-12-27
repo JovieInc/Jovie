@@ -19,6 +19,7 @@ import {
   normalizeUpgradeReturnTo,
 } from '@/lib/billing/artist-presence-upgrade';
 import { resolveCheckoutPriceForUser } from '@/lib/billing/price-lock.server';
+import { LockedPriceUnavailable } from '@/lib/billing/price-lock-checkout';
 import {
   CLAIM_FLOW_COOKIE,
   claimStateHref,
@@ -268,7 +269,7 @@ export async function POST(request: NextRequest) {
 
     // Price lock: the person is charged the price they signed up at, not the
     // list price the browser sent. A lock that cannot be read or created
-    // fails closed (500) rather than charging an unlocked price.
+    // fails closed rather than charging an unlocked price.
     const { decision: priceDecision, lock: priceLock } =
       await resolveCheckoutPriceForUser(userId, priceId);
     const chargedPriceId = priceDecision.priceId;
@@ -283,7 +284,7 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    if (priceDecision.kind === 'list') {
+    if (!lockedExpectation) {
       const priceError = await validatePriceId(chargedPriceId, userId);
       if (priceError) {
         if (priceError.status >= 500) checkoutAlert(userId, false);
@@ -467,6 +468,12 @@ export async function POST(request: NextRequest) {
       { headers: NO_STORE_HEADERS }
     );
   } catch (error) {
+    if (error instanceof LockedPriceUnavailable) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: 409, headers: NO_STORE_HEADERS }
+      );
+    }
     captureRevenueSpineFailure({
       stage: 'checkout',
       severity: 'blocked',
