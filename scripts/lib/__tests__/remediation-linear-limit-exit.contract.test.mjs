@@ -70,10 +70,12 @@ describe('remediation intake while Linear is out of requests', () => {
   });
 
   it('is asked for by every filing job whose result the release waits for', () => {
-    const { jobs } = load(
-      readFileSync(
-        join(root, '.github/workflows/production-release.yml'),
-        'utf8'
+    const { jobs } = /** @type {any} */ (
+      load(
+        readFileSync(
+          join(root, '.github/workflows/production-release.yml'),
+          'utf8'
+        )
       )
     );
     const steps = jobs['remediation-vercel-deploy'].steps.filter(step =>

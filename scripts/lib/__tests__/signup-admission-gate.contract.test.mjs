@@ -12,15 +12,17 @@ import { fileURLToPath } from 'node:url';
 import { load } from 'js-yaml';
 import { afterEach, describe, expect, it } from 'vitest';
 
-const workflow = load(
-  readFileSync(
-    fileURLToPath(
-      new URL(
-        '../../../.github/workflows/production-release.yml',
-        import.meta.url
-      )
-    ),
-    'utf8'
+const workflow = /** @type {any} */ (
+  load(
+    readFileSync(
+      fileURLToPath(
+        new URL(
+          '../../../.github/workflows/production-release.yml',
+          import.meta.url
+        )
+      ),
+      'utf8'
+    )
   )
 );
 const steps = workflow.jobs['promote-production'].steps;
