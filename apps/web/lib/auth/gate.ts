@@ -740,6 +740,7 @@ async function resolveUserStateInternal(
     loadAuthGateRecord(clerkUserId, email),
   ]).catch(error => {
     captureRevenueSpineFailure({
+      reportingOwner: 'auth-gate',
       stage: 'returning_access',
       severity: 'blocked',
       userId: knownClerkUserId,

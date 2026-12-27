@@ -103,6 +103,7 @@ async function validatePriceId(
 
   if (activePriceIds.length === 0) {
     captureRevenueSpineFailure({
+      reportingOwner: 'checkout-route',
       stage: 'checkout',
       failureCode: 'configuration_missing',
       severity: 'blocked',
@@ -463,6 +464,7 @@ export async function POST(request: NextRequest) {
     );
   } catch (error) {
     captureRevenueSpineFailure({
+      reportingOwner: 'checkout-route',
       stage: 'checkout',
       severity: 'blocked',
       userId: affectedUserId,

@@ -351,6 +351,7 @@ describe('materializeClaimedOnboardingProfile', () => {
     });
     expect(mockReserveOnboardingHandle).not.toHaveBeenCalled();
     expect(mockRevenueFailure).toHaveBeenCalledWith({
+      reportingOwner: 'profile-claim',
       stage: 'profile_claim',
       severity: 'blocked',
       userId: 'user_1',
