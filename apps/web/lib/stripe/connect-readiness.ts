@@ -24,6 +24,8 @@ export interface StripeConnectReadiness {
   readonly onboardingComplete: boolean;
   readonly payoutEmail: string | null;
   readonly lastSyncedAt: Date | null;
+  /** Stripe is waiting on the artist. Not cached, so set on live reads only. */
+  readonly needsInformation?: boolean;
   readonly source: 'cache' | 'stripe' | 'cache-stale-stripe-failed';
 }
 
@@ -93,7 +95,11 @@ export function isStripeConnectChargesReady(
  */
 export async function getStripeConnectReadiness(
   stripeAccountId: string,
-  options: { readonly ttlMs?: number; readonly forceRefresh?: boolean } = {}
+  options: {
+    readonly ttlMs?: number;
+    readonly forceRefresh?: boolean;
+    readonly request?: Stripe.RequestOptions;
+  } = {}
 ): Promise<StripeConnectReadiness | null> {
   const ttlMs = options.ttlMs ?? STRIPE_CONNECT_CACHE_TTL_MS;
 
@@ -125,7 +131,9 @@ export async function getStripeConnectReadiness(
 
   let account: Stripe.Account;
   try {
-    account = await stripe.accounts.retrieve(stripeAccountId);
+    account = options.request
+      ? await stripe.accounts.retrieve(stripeAccountId, {}, options.request)
+      : await stripe.accounts.retrieve(stripeAccountId);
   } catch (err) {
     await captureWarning('Stripe Connect readiness fetch failed', err, {
       stripeAccountId,
@@ -160,6 +168,9 @@ export async function getStripeConnectReadiness(
     onboardingComplete: details,
     payoutEmail: email,
     lastSyncedAt: now,
+    needsInformation:
+      (account.requirements?.currently_due?.length ?? 0) > 0 ||
+      (account.requirements?.past_due?.length ?? 0) > 0,
     source: 'stripe',
   };
 }

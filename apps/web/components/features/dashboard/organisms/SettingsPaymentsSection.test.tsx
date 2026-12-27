@@ -147,4 +147,40 @@ describe('SettingsPaymentsSection', () => {
       await screen.findByText('Platform profile is incomplete')
     ).toHaveClass('text-warning');
   });
+
+  it.each([
+    [
+      { payoutsEnabled: false },
+      'Account connected. Stripe is still reviewing payouts.',
+      'Disconnect',
+    ],
+    [
+      { payoutsEnabled: false, attention: 'needs_information' },
+      'Stripe needs a few more details from you before it can turn on payouts.',
+      'Complete Setup',
+    ],
+    [
+      { payoutsEnabled: true, attention: 'unconfirmed' },
+      "Stripe hasn't sent your latest status yet. Try again in a minute.",
+      'Try Again',
+    ],
+  ])('never says ready for %o', async (state, description, action) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        jsonResponse({
+          connected: true,
+          onboardingComplete: true,
+          email: null,
+          ...state,
+        })
+      )
+    );
+
+    render(<SettingsPaymentsSection />);
+
+    expect(await screen.findByText(description)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: action })).toBeEnabled();
+    expect(screen.queryByText(/ready to receive payments/)).toBeNull();
+  });
 });

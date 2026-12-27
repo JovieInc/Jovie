@@ -174,4 +174,58 @@ describe('GET /api/stripe-connect/status', () => {
     expect(body.onboardingAvailable).toBe(false);
     expect(hoisted.getStripeConnectReadiness).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ['ready', { payoutsEnabled: true, chargesEnabled: true }, true, undefined],
+    ['under review', {}, false, undefined],
+    [
+      'waiting on the artist',
+      { needsInformation: true },
+      false,
+      'needs_information',
+    ],
+    ['payouts without charges', { payoutsEnabled: true }, false, undefined],
+    [
+      'unanswered by Stripe',
+      { source: 'cache-stale-stripe-failed' },
+      false,
+      'unconfirmed',
+    ],
+  ])(
+    'reads an unfinished account live and reports it as %s',
+    async (_name, live, payoutsEnabled, attention) => {
+      hoisted.dbSelect.mockResolvedValue([
+        {
+          id: 'profile_123',
+          stripeAccountId: 'acct_abc',
+          stripeOnboardingComplete: false,
+          stripeChargesEnabled: false,
+          stripePayoutsEnabled: false,
+        },
+      ]);
+      hoisted.getStripeConnectReadiness.mockResolvedValue({
+        stripeAccountId: 'acct_abc',
+        chargesEnabled: false,
+        payoutsEnabled: false,
+        detailsSubmitted: true,
+        onboardingComplete: true,
+        payoutEmail: null,
+        lastSyncedAt: new Date(),
+        source: 'stripe',
+        ...live,
+      });
+
+      const body = await (await GET()).json();
+
+      expect(body.payoutsEnabled).toBe(payoutsEnabled);
+      expect(body.attention).toBe(attention);
+      expect(hoisted.getStripeConnectReadiness).toHaveBeenCalledWith(
+        'acct_abc',
+        {
+          forceRefresh: true,
+          request: { timeout: 8000, maxNetworkRetries: 1 },
+        }
+      );
+    }
+  );
 });

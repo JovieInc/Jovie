@@ -164,6 +164,34 @@ describe('getStripeConnectReadiness', () => {
     expect(hoisted.captureWarning).toHaveBeenCalledTimes(1);
     expect(hoisted.dbUpdate).not.toHaveBeenCalled();
   });
+
+  it.each([
+    [{ currently_due: ['external_account'], past_due: [] }, true],
+    [{ currently_due: [], past_due: ['individual.id_number'] }, true],
+    [{ currently_due: [], past_due: [] }, false],
+  ])(
+    'reports whether Stripe is waiting on the artist: %o',
+    async (requirements, expected) => {
+      hoisted.dbSelect.mockResolvedValue([FRESH_ROW]);
+      hoisted.stripeAccountsRetrieve.mockResolvedValue({
+        details_submitted: true,
+        requirements,
+      });
+      const request = { timeout: 8000, maxNetworkRetries: 1 };
+
+      const result = await getStripeConnectReadiness('acct_1', {
+        forceRefresh: true,
+        request,
+      });
+
+      expect(result?.needsInformation).toBe(expected);
+      expect(hoisted.stripeAccountsRetrieve).toHaveBeenCalledWith(
+        'acct_1',
+        {},
+        request
+      );
+    }
+  );
 });
 
 describe('isStripeConnectChargesReady', () => {

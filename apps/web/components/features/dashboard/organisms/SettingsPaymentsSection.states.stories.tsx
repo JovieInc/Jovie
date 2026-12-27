@@ -9,6 +9,7 @@ type StripeConnectStatus = {
   payoutsEnabled: boolean;
   email: string | null;
   onboardingAvailable?: boolean;
+  attention?: 'needs_information' | 'unconfirmed';
 };
 
 type StatusReply = StripeConnectStatus | 'hang' | 'error' | 'offline';
@@ -128,6 +129,32 @@ export const PartialOnboarding: Story = {
   play: async ({ canvasElement }) => {
     await expect(
       await within(canvasElement).findByText('Finish Stripe setup')
+    ).toBeVisible();
+  },
+};
+
+/** Needs information: Stripe is waiting on the artist for more details. */
+export const NeedsInformation: Story = {
+  decorators: [
+    stripe({
+      ...connected,
+      payoutsEnabled: false,
+      attention: 'needs_information',
+    }),
+  ],
+  play: async ({ canvasElement }) => {
+    await expect(
+      await within(canvasElement).findByText('Stripe needs more information')
+    ).toBeVisible();
+  },
+};
+
+/** Unconfirmed: Stripe did not answer, so no earlier status is shown. */
+export const UnconfirmedStatus: Story = {
+  decorators: [stripe({ ...connected, attention: 'unconfirmed' })],
+  play: async ({ canvasElement }) => {
+    await expect(
+      await within(canvasElement).findByText('Checking your Stripe account')
     ).toBeVisible();
   },
 };

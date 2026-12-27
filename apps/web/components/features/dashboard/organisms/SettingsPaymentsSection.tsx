@@ -14,6 +14,7 @@ interface StripeConnectStatus {
   payoutsEnabled: boolean;
   email: string | null;
   onboardingAvailable?: boolean;
+  attention?: 'needs_information' | 'unconfirmed';
 }
 
 type StripeConnectErrorCode = 'platform_profile_incomplete' | string;
@@ -224,17 +225,43 @@ export function SettingsPaymentsSection() {
     );
   }
 
-  // Connected but onboarding incomplete
-  if (!status.onboardingComplete) {
+  // Stripe did not answer, so the last known status may be out of date
+  if (status.attention === 'unconfirmed') {
+    return renderPanel(
+      <SettingsActionRow
+        icon={<CreditCard className='h-4 w-4' aria-hidden />}
+        title='Checking your Stripe account'
+        description="Stripe hasn't sent your latest status yet. Try again in a minute."
+        action={
+          <Button variant='secondary' size='sm' onClick={() => fetchStatus()}>
+            Try Again
+          </Button>
+        }
+      />
+    );
+  }
+
+  const needsInformation = status.attention === 'needs_information';
+  let setupDescription =
+    'Your Stripe account is connected, but onboarding is not complete yet. Finish setup to enable payouts.';
+  if (needsInformation) {
+    setupDescription =
+      'Stripe needs a few more details from you before it can turn on payouts.';
+  } else if (status.email) {
+    setupDescription = `Connected as ${status.email}. Finish onboarding to enable payouts and start receiving payments.`;
+  }
+
+  // Connected but onboarding incomplete, or Stripe is waiting on the artist
+  if (!status.onboardingComplete || needsInformation) {
     return renderPanel(
       <SettingsActionRow
         icon={<AlertTriangle className='h-4 w-4' aria-hidden />}
-        title='Finish Stripe setup'
-        description={
-          status.email
-            ? `Connected as ${status.email}. Finish onboarding to enable payouts and start receiving payments.`
-            : 'Your Stripe account is connected, but onboarding is not complete yet. Finish setup to enable payouts.'
+        title={
+          needsInformation
+            ? 'Stripe needs more information'
+            : 'Finish Stripe setup'
         }
+        description={setupDescription}
         action={
           <div className='flex flex-wrap items-center gap-2'>
             {renderConnectAction('Complete Setup')}
