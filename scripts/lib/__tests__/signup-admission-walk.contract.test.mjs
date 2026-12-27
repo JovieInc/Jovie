@@ -113,7 +113,10 @@ describe('classifyClaim', () => {
     ['undecided', { ok: true, body: undecided }],
     ['failed', { ok: false, body: { error: 'nope' } }],
     ['failed', { ok: true, body: null }],
-    ['failed', { ok: true, body: { ...admitted, proofPending: undefined } }],
+    [
+      'admitted-public',
+      { ok: true, body: { ...admitted, proofPending: undefined } },
+    ],
     [
       'failed',
       {
@@ -136,6 +139,17 @@ describe('signup admission flow', () => {
     });
   });
 
+  it('passes a page that is live at once', async () => {
+    const { ctx, snap } = fixture({
+      responses: [{ body: { profile: admitted.profile } }],
+      isPublic: true,
+    });
+    await flow(ctx);
+    expect(snap).toHaveBeenLastCalledWith('admission decided', {
+      admission: 'admitted-public',
+    });
+  });
+
   it('waits through an undecided answer for the retry that admits', async () => {
     const { ctx } = fixture({
       responses: [{ body: undecided }, { body: admitted }],
@@ -150,6 +164,7 @@ describe('signup admission flow', () => {
     ['failed', { responses: [{ status: 500, body: {} }] }],
     ['failed', { responses: [] }],
     ['failed', { responses: [{ body: admitted }], isPublic: true }],
+    ['failed', { responses: [{ body: { profile: admitted.profile } }] }],
   ])('records %s and fails', async (admission, options) => {
     const { ctx, snap, page } = fixture(options);
     await expect(flow(ctx)).rejects.toThrow();
