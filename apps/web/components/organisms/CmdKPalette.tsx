@@ -76,9 +76,7 @@ export function CmdKPalette({
   const generatedListId = useId();
   const paletteDescriptionId = `${generatedListId}-description`;
 
-  // Reset on the closing edge, derived from the prop so a parent that closes
-  // the palette from outside also starts the next open clean. This is render
-  // time on purpose: an effect keyed on `open` would wipe a draft re-render.
+  // Reset only on close so parent renders preserve the draft.
   const [lastOpen, setLastOpen] = useState(open);
   if (lastOpen !== open) {
     setLastOpen(open);
@@ -106,7 +104,12 @@ export function CmdKPalette({
   );
   const pendingMessage =
     query.trim().length > 0 ? 'Searching…' : 'Loading results…';
-  const statusMessage = isOffline || hasSearchError || isSearching;
+  const failureMessage = isOffline
+    ? "You're offline"
+    : hasSearchError
+      ? "Search didn't load"
+      : null;
+  const statusMessage = failureMessage || isSearching;
   const filteredAdditional = useMemo(
     () => filterAdditionalSections(query, additionalSectionsAfter),
     [query, additionalSectionsAfter]
@@ -293,9 +296,7 @@ export function CmdKPalette({
     scrollStyle: resultsScrollStyle,
   } = useMenuScrollEdges(resultsRef);
 
-  // Selection moves through `aria-activedescendant`, which does not scroll on
-  // its own: without this, ArrowDown could select a row below the fold and
-  // leave it invisible.
+  // aria-activedescendant does not scroll the selected row into view.
   useLayoutEffect(() => {
     if (!open || !activeRowId) return;
     keepRowInScrollPadding(
@@ -370,9 +371,7 @@ export function CmdKPalette({
           setQuery(nextQuery);
           setSelectedIndex(0);
         }}
-        // This header element is mounted through context and otherwise keeps
-        // the callback from its first render. Resolve through a ref so Enter
-        // commits against the current filtered result list.
+        // Resolve through a ref so Enter uses the latest filtered rows.
         onKeyDown={event => handleKeyboardCommandRef.current(event)}
         listId={generatedListId}
         activeRowId={activeRowId}
@@ -428,22 +427,22 @@ export function CmdKPalette({
           statusMessage ? 'h-10' : 'h-0'
         )}
       >
-        {isOffline ? (
-          "You're offline"
-        ) : hasSearchError ? (
+        {failureMessage ? (
           <>
-            <span>Search didn&apos;t load</span>
-            <Button
-              variant='link'
-              size='sm'
-              disabled={isSearching}
-              onClick={() => {
-                focusSearchInput();
-                retrySearch();
-              }}
-            >
-              Try Again
-            </Button>
+            <span>{failureMessage}</span>
+            {!isOffline && (
+              <Button
+                variant='link'
+                size='sm'
+                disabled={isSearching}
+                onClick={() => {
+                  focusSearchInput();
+                  retrySearch();
+                }}
+              >
+                Try Again
+              </Button>
+            )}
           </>
         ) : isSearching ? (
           pendingMessage
