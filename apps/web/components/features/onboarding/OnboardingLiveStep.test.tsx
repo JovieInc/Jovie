@@ -87,6 +87,23 @@ describe('OnboardingLiveStep', () => {
     expect(page).toHaveTextContent('Get Updates');
   });
 
+  it('wraps a long artist name instead of cutting it off', () => {
+    const longName =
+      'Nora Vale and the Midnight Orchestra of the Coastal Shore';
+    renderStep({
+      preview: {
+        ...STORY_PREVIEW,
+        releases: [],
+        artist: { ...STORY_PREVIEW.artist, displayName: longName },
+      },
+    });
+    expect(screen.getByText(longName)).toHaveClass(
+      'text-balance',
+      'wrap-anywhere'
+    );
+    expect(screen.getByText(longName)).not.toHaveClass('truncate');
+  });
+
   it('shows a released song even before the artist adds a photo', async () => {
     const song = {
       ...STORY_PREVIEW.releases[0]!,
@@ -109,17 +126,6 @@ describe('OnboardingLiveStep', () => {
       page.querySelector('[data-testid="profile-identity-portrait"] img')
     ).toBeNull();
     expect(page).not.toHaveTextContent('No information available yet.');
-  });
-
-  it('keeps a cut-off name and address readable in full', async () => {
-    renderStep({ preview: { ...STORY_PREVIEW, releases: [] } });
-    const page = await screen.findByTestId('onboarding-live-page');
-    expect(page.querySelector(`[title="${displayName}"]`)).toHaveTextContent(
-      displayName ?? ''
-    );
-    expect(
-      page.querySelector(`[title="jov.ie/${username}"]`)
-    ).toHaveTextContent(`jov.ie/${username}`);
   });
 
   it('says when the link was copied', () => {

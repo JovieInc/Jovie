@@ -40,6 +40,7 @@ export function verifyReferencePack(expectedId, output) {
 
 /**
  * PR metadata is checked in Source Validation even when it reuses source proof.
+ * The caller supplies the comparison commit resolved before browser setup.
  * Read both sides of renames so moving a rendering file still requires its pack.
  * @param {string} body @param {string} base @param {string} [cwd]
  */
@@ -50,14 +51,7 @@ export function runReferencePackGuard(body, base, cwd = process.cwd()) {
   }
   const diff = spawnSync(
     'git',
-    [
-      'diff',
-      '--no-renames',
-      '--name-only',
-      '-z',
-      `${immutableBase}...HEAD`,
-      '--',
-    ],
+    ['diff', '--no-renames', '--name-only', '-z', immutableBase, 'HEAD', '--'],
     { cwd, encoding: 'utf8' }
   );
   if (diff.status !== 0) {
