@@ -12,7 +12,7 @@ state; skip-reporting when a path is intentionally out of scope.
 | 3. Profile claim | Bind handle / artist | onboarding | `data-testid` / role |
 | 4. Checkout | Enter `/onboarding/checkout` | billing + proxy auth gate | redirect when anon |
 | 5. Paid | Stripe Checkout success return | stripe webhooks | webhook + entitlements |
-| 6. Recovery | Past-due → pay succeeds | `lib/stripe/dunning.ts` | unit + property (Mut) |
+| 6. Recovery | Past-due → pay succeeds | `lib/email/subscription-receipt.ts` | payment webhook tests |
 
 ## Success paths (must assert resulting state)
 
@@ -20,22 +20,22 @@ state; skip-reporting when a path is intentionally out of scope.
 2. **Anonymous `/app`** → first hop `/signin?redirect_url=/app`. Spec: `proxy-protected-path-fail-closed.spec.ts`.
 3. **Anonymous `/onboarding/checkout`** → first hop `/signin?redirect_url=/onboarding/checkout` (no follow). Spec: `proxy-protected-path-fail-closed.spec.ts`.
 4. **Authenticated checkout** → Checkout session created; return URL under app/onboarding. Existing checkout E2E / unit proof.
-5. **Payment failed (attempt ≤4)** → dunning email template gets correct `daysRemaining`. Unit: `dunning.test.ts`.
-6. **Payment recovered after `past_due`/`unpaid`/`incomplete`** → recovered email with invoice idempotency. Unit: `sendPaymentRecoveredEmail`.
+5. **First failed renewal** → one update-card email for eligible accounts. Other accounts stay on the existing dunning path. Covered by `notices.server.test.ts` and `payment-handler.critical.test.ts`.
+6. **Payment recovered after retries** → no separate recovery email. The payment receipt covers the successful invoice.
 
 ## Cancel / error / empty
 
 | Path | Expected | Covered by |
 |------|----------|------------|
 | Checkout abandoned | No entitlement upgrade; can resume | existing checkout tests |
-| Provider send error / skipped | `{ success: false }`; no “sent” log | `dunning.test.ts` |
-| Missing recipient email | fail closed; no send | `dunning.test.ts` |
-| Attempt > 4 | `shouldSendDunningEmail` false | unit + property (#26159) |
+| Duplicate delivery | One claim per person, purpose and event | `notices.server.test.ts` |
+| Missing recipient email | Skip delivery | `notices.server.test.ts` |
+| Attempt > 1 | Skip the new notice and preserve existing legacy retries | `notices.server.test.ts`, `dunning.property.test.ts` |
 | Retired `/investors` | 404 + `noindex` | `investor-portal-privacy` + proxy gate |
 
 ## Persistence
 
-- Dunning idempotency key `payment-recovered:<invoiceId>` survives webhook retries.
+- A replay after an analytics failure must not emit a separate recovery email.
 - Entitlements after successful pay are source-of-truth in registry (not email).
 
 ## Skip-reporting (do not invent coverage)
