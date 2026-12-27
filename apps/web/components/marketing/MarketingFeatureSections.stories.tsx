@@ -4,6 +4,8 @@ import {
   MarketingFeatureClosing,
   MarketingFeatureOverTime,
   MarketingFeatureWide,
+  MarketingRouteLink,
+  MarketingRoutePlaces,
 } from './MarketingFeatureSections';
 
 const meta = {
@@ -103,6 +105,54 @@ export const OverTime: Story = {
         },
       ]}
     />
+  ),
+};
+
+/** Two states, and the title alone when it says it all. */
+export const OverTimeTwoStates: Story = {
+  render: () => (
+    <MarketingFeatureOverTime
+      headingId='story-over-time-two'
+      owner={owner}
+      title='One link, all the way to release day.'
+      states={[
+        {
+          id: 'cover',
+          label: 'Cover shown',
+          product: (
+            <div className='bg-surface-1 p-6 text-center text-sm'>
+              Cover shown
+            </div>
+          ),
+        },
+        {
+          id: 'out',
+          label: 'Out',
+          product: (
+            <div className='bg-surface-1 p-6 text-center text-sm'>Out</div>
+          ),
+        },
+      ]}
+    />
+  ),
+};
+
+/** The route opening's link and places, the shown place on the accent. */
+export const RouteParts: Story = {
+  render: () => (
+    <div className='marketing-feature-layout marketing-feature-route'>
+      <MarketingRouteLink address='jov.ie/slow-weather' />
+      <div className='h-64 w-36 rounded-3xl bg-surface-1' />
+      <MarketingRoutePlaces
+        label='Apps on this link'
+        places={[
+          { id: 'spotify', label: 'Spotify', active: true },
+          { id: 'apple_music', label: 'Apple Music' },
+          { id: 'youtube_music', label: 'YouTube Music' },
+          { id: 'soundcloud', label: 'SoundCloud' },
+        ]}
+      />
+    </div>
   ),
 };
 
