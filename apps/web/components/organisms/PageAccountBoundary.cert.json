@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The notice only renders when the account or artist changed, so it always has a reason to show. It holds no list or data.",
+    "error": "Its one failure, a blocked clipboard, only changes the button label to Couldn't Copy. Try Again. PageAccountBoundary.test.tsx covers it; a story cannot block the clipboard on its own.",
+    "long-content": "Every visible string is fixed copy in the component. Text the person typed is never shown, only copied."
+  }
+}

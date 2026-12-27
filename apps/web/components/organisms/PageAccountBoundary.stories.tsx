@@ -18,7 +18,8 @@ export const Default: Story = {
   },
 };
 
-export const RefusedWriteWithUnsavedText: Story = {
+/** The server refused a write from a page opened for another account. */
+export const PermissionDenied: Story = {
   args: {
     change: {
       reason: 'account-changed',
@@ -42,4 +43,13 @@ export const OutOfDatePage: Story = {
       unsavedText: null,
     },
   },
+};
+
+export const RtlOverflow: Story = {
+  args: PermissionDenied.args,
+  render: args => (
+    <div dir='rtl'>
+      <PageAccountNotice {...args} />
+    </div>
+  ),
 };

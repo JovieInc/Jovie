@@ -10,6 +10,7 @@ import {
   PAGE_ACCOUNT_HEADER,
   PAGE_ARTIST_HEADER,
 } from '@/lib/auth/page-account-contract';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 
 const mocks = vi.hoisted(() => ({
   getSession: vi.fn(),
@@ -168,5 +169,44 @@ describe('PageAccountBoundary', () => {
       await sendAction();
     });
     expect(screen.getByText('Private to A')).toBeVisible();
+  });
+
+  it.each([
+    'account-changed',
+    'artist-changed',
+    'page-account-missing',
+  ] as const)('is accessible when it explains %s', async reason => {
+    const { PageAccountNotice } = await import('./PageAccountBoundary');
+    const { container } = render(
+      <PageAccountNotice
+        change={{ reason, refused: true, unsavedText: 'Unsaved words' }}
+      />
+    );
+    await expectNoA11yViolations(container);
+  });
+
+  it('copies the typed text, and says so when the browser blocks it', async () => {
+    const writeText = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('blocked'))
+      .mockResolvedValueOnce(undefined);
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    const { PageAccountNotice } = await import('./PageAccountBoundary');
+    render(
+      <PageAccountNotice
+        change={{
+          reason: 'account-changed',
+          refused: false,
+          unsavedText: 'Unsaved words',
+        }}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Copy Unsaved Text' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: "Couldn't Copy. Try Again" })
+    );
+    expect(await screen.findByRole('button', { name: 'Copied' })).toBeVisible();
+    expect(writeText).toHaveBeenLastCalledWith('Unsaved words');
+    vi.unstubAllGlobals();
   });
 });

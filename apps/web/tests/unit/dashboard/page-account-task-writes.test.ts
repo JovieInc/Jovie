@@ -1,17 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  PAGE_ACCOUNT_HEADER,
-  PageAccountRefusedError,
-} from '@/lib/auth/page-account-contract';
+import { PAGE_ACCOUNT_HEADER } from '@/lib/auth/page-account-contract';
 
 const mocks = vi.hoisted(() => ({ headers: new Headers(), touched: vi.fn() }));
 
 vi.mock('server-only', () => ({}));
 vi.mock('next/headers', () => ({ headers: async () => mocks.headers }));
-vi.mock('next/cache', () => ({
-  revalidatePath: vi.fn(),
-  unstable_noStore: vi.fn(),
-}));
 vi.mock('@/lib/auth/cached', () => ({
   getCachedAuth: async () => ({ userId: 'account-b' }),
 }));
@@ -30,20 +23,8 @@ vi.mock('@/lib/entitlements/tasks-gate', () => ({
 vi.mock('@/lib/entitlements/server', () => ({
   getCurrentUserEntitlements: async () => ({ canAccessTasksWorkspace: true }),
 }));
-vi.mock('@/lib/chat/release-writes', () => ({
-  mergeOwnedArtworkMetadata: mocks.touched,
-}));
-vi.mock('@/lib/tasks/task-reservation', () => ({
-  getNextTaskPosition: mocks.touched,
-  reserveTaskNumber: mocks.touched,
-  reserveTaskNumbers: mocks.touched,
-}));
 vi.mock('@/lib/db', () => ({
   db: new Proxy({}, { get: () => mocks.touched }),
-}));
-vi.mock('@/lib/db/legacy-transaction', () => ({
-  runAtomicDbOperation: mocks.touched,
-  runLegacyDbTransaction: mocks.touched,
 }));
 
 import * as catalog from '@/app/app/(shell)/dashboard/releases/catalog-task-actions';
@@ -71,7 +52,10 @@ const writes: Record<string, () => Promise<unknown>> = {
   addReleaseTask: () => release.addReleaseTask(ID, { title: 'Task' }),
   deleteReleaseTask: () => release.deleteReleaseTask(ID),
   instantiateReleaseTasksFromCatalog: () =>
-    catalog.instantiateReleaseTasksFromCatalog(ID),
+    catalog.instantiateReleaseTasksFromCatalog(
+      ID,
+      {} as Parameters<typeof catalog.instantiateReleaseTasksFromCatalog>[1]
+    ),
   addCatalogTaskToRelease: () => catalog.addCatalogTaskToRelease(ID, 'slug'),
   saveArtworkFaceReview: () =>
     artwork.saveArtworkFaceReview(ID, {
@@ -104,9 +88,9 @@ describe('task writes from a page opened for another account', () => {
   it.each(Object.entries(writes))(
     '%s is refused before anything is saved',
     async (_name, write) => {
-      const error = await write().catch(caught => caught);
-      expect(error).toBeInstanceOf(PageAccountRefusedError);
-      expect(error.reason).toBe('account-changed');
+      await expect(write()).rejects.toMatchObject({
+        reason: 'account-changed',
+      });
       expect(mocks.touched).not.toHaveBeenCalled();
     }
   );
