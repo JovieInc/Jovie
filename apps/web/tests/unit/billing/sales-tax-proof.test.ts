@@ -94,7 +94,9 @@ async function verifyReversal(
   refund: Stripe.Refund,
   tax: number
 ) {
-  assert(invoice.id && !invoice.livemode && !refund.livemode && tax > 0);
+  assert(
+    invoice.id && !invoice.livemode && refund.status === 'succeeded' && tax > 0
+  );
   const note = await stripe.creditNotes.create(
     {
       invoice: invoice.id,
