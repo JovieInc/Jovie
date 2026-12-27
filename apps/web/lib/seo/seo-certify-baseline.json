@@ -26,7 +26,6 @@
     "/compare/linktree": ["geo:geo-last-updated", "geo:geo-sibling-links"],
     "/developers": ["geo:geo-jsonld-type"],
     "/download": ["geo:geo-jsonld-type", "geo:geo-sibling-links"],
-    "/engineering": ["agentic:structured-data"],
     "/launch": ["copy:copy-lint", "geo:geo-sibling-links"],
     "/pay": [
       "agentic:structured-data",
