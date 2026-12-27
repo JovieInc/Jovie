@@ -120,3 +120,13 @@ it('uses keepalive when Beacon declines, without sending free text', async () =>
   );
   expect(fallback.mock.calls[0][1].body).not.toMatch(/signal|fetch|stack/);
 });
+it('accepts this site on its own address, but Stripe only over https', async () => {
+  const local = 'http://127.0.0.1:4178';
+  request.mockResolvedValueOnce(Response.json({ url: `${local}/billing` }));
+  const answer = await startCheckout({}, { request, origin: local, report });
+  expect(answer.url).toBe(`${local}/billing`);
+  request.mockImplementation(async () =>
+    Response.json({ url: 'http://checkout.stripe.com/c/pay' })
+  );
+  await expect(press()).rejects.toThrow(checkoutFailure);
+});
