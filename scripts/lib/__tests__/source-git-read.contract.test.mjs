@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import {
   existsSync,
   mkdirSync,
@@ -177,6 +177,149 @@ test('a bad ref or a 404 fails at once', async t => {
   assert.equal(missing.status, 128, missing.output);
   assert.equal(missing.reads.length, 1);
   assert.deepEqual(missing.sleeps, []);
+});
+
+/** Run the real history fetch in a shallow clone against a smart Git server
+ * that corrupts the header of the first `badPacks` packs. */
+async function runUnshallow(t, badPacks, { base = '' } = {}) {
+  const root = mkdtempSync(join(tmpdir(), 'source-git-unshallow-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const origin = join(root, 'origin');
+  const work = join(root, 'work');
+  const bin = join(root, 'bin');
+  mkdirSync(bin);
+  git(root, 'init', '-q', '-b', 'main', origin);
+  for (const [key, value] of [
+    ['user.name', 'Fixture'],
+    ['user.email', 'fixture@example.invalid'],
+    ['uploadpack.allowFilter', 'true'],
+  ])
+    git(origin, 'config', key, value);
+  for (const name of ['one', 'two', 'three']) {
+    writeFileSync(join(origin, name), name);
+    git(origin, 'add', name);
+    git(origin, 'commit', '-q', '-m', name);
+  }
+  const baseSha = git(origin, 'rev-parse', 'HEAD~1');
+  const shallowClone = ['clone', '-q', '--depth=1', '--filter=blob:none'];
+  git(root, ...shallowClone, `file://${origin}`, work);
+  git(work, 'symbolic-ref', '-d', 'refs/remotes/origin/HEAD');
+  git(work, 'update-ref', '-d', 'refs/remotes/origin/main');
+
+  let packs = 0;
+  const server = createServer(async (request, response) => {
+    const url = new URL(request.url, 'http://localhost');
+    const chunks = [];
+    for await (const chunk of request) chunks.push(chunk);
+    // It exits non-zero after sending a refusal, so read only its reply.
+    const { stdout: reply } = spawnSync(realGit, ['http-backend'], {
+      env: {
+        ...cleanEnv,
+        GIT_PROJECT_ROOT: join(origin, '.git'),
+        GIT_HTTP_EXPORT_ALL: '1',
+        GIT_PROTOCOL: String(request.headers['git-protocol'] ?? ''),
+        HTTP_CONTENT_ENCODING: request.headers['content-encoding'] ?? '',
+        CONTENT_TYPE: request.headers['content-type'] ?? '',
+        PATH_INFO: url.pathname,
+        QUERY_STRING: url.search.slice(1),
+        REQUEST_METHOD: request.method,
+      },
+      input: Buffer.concat(chunks),
+    });
+    const split = reply.indexOf('\r\n\r\n');
+    for (const line of reply.subarray(0, split).toString().split('\r\n')) {
+      const [name, value] = line.split(': ');
+      if (name !== 'Status') response.setHeader(name, value);
+    }
+    const body = reply.subarray(split + 4);
+    const pack = body.indexOf('\u0001PACK');
+    if (pack >= 0 && ++packs <= badPacks) body.write('JUNK', pack + 1);
+    response.end(body);
+  });
+  await new Promise(done => {
+    server.listen(0, '127.0.0.1', () => done(undefined));
+  });
+  t.after(() => server.close());
+  const address = /** @type {import('node:net').AddressInfo} */ (
+    server.address()
+  );
+  const url = `http://127.0.0.1:${address.port}/`;
+  git(work, 'remote', 'set-url', 'origin', url);
+  const sleeps = join(root, 'sleeps');
+  writeFileSync(sleeps, '');
+  writeFileSync(join(bin, 'sleep'), `#!/bin/sh\necho "$1" >> "${sleeps}"\n`, {
+    mode: 0o755,
+  });
+  const state = () => ({
+    head: git(work, 'rev-parse', 'HEAD'),
+    refs: git(work, 'for-each-ref'),
+    shallow: git(work, 'rev-parse', '--is-shallow-repository'),
+  });
+  const before = state();
+  const step = Object.values(workflow.jobs)
+    .flatMap(({ steps = [] }) => steps)
+    .find(
+      entry => entry.name === 'Fetch Aff tip and base history after restore'
+    );
+  const child = spawn('bash', ['-ec', step.run], {
+    cwd: work,
+    env: {
+      ...cleanEnv,
+      PATH: `${bin}:${process.env.PATH}`,
+      GIT_READ: workflow.env.GIT_READ.replaceAll('https://github.com/', url),
+      GIT_READ_TOKEN: TOKEN,
+      BASE_REF: 'main',
+      BASE_SHA: base || baseSha,
+      HEAD_SHA: before.head,
+    },
+  });
+  let output = '';
+  child.stdout.on('data', chunk => (output += chunk));
+  child.stderr.on('data', chunk => (output += chunk));
+  const status = await new Promise(done => child.on('close', done));
+  return {
+    status,
+    output,
+    packs,
+    before,
+    after: state(),
+    baseSha,
+    base: () => git(work, 'rev-parse', 'origin/main'),
+    commits: () => git(work, 'rev-list', '--count', 'HEAD'),
+    fsck: () => git(work, 'fsck', '--connectivity-only'),
+    sleeps: readFileSync(sleeps, 'utf8').split('\n').filter(Boolean),
+  };
+}
+
+test('an unshallow fetch that gets a bad pack header runs again and completes', async t => {
+  const result = await runUnshallow(t, 1);
+  assert.equal(result.status, 0, result.output);
+  assert.match(result.output, /fatal: protocol error: bad pack header/u);
+  assert.equal(result.packs, 2);
+  assert.deepEqual(result.sleeps, ['5']);
+  assert.equal(result.before.shallow, 'true');
+  assert.equal(result.after.shallow, 'false');
+  assert.equal(result.after.head, result.before.head);
+  assert.equal(result.base(), result.baseSha);
+  assert.equal(result.commits(), '3');
+  result.fsck();
+});
+
+test('repeated bad pack headers fail after two more tries and change nothing', async t => {
+  const result = await runUnshallow(t, 9);
+  assert.equal(result.status, 128, result.output);
+  assert.equal(result.packs, 3);
+  assert.deepEqual(result.sleeps, ['5', '10']);
+  assert.deepEqual(result.after, result.before);
+  result.fsck();
+});
+
+test('an unshallow fetch of an unknown commit fails at once', async t => {
+  const result = await runUnshallow(t, 0, { base: 'f'.repeat(40) });
+  assert.equal(result.status, 128, result.output);
+  assert.match(result.output, /not our ref/u);
+  assert.deepEqual(result.sleeps, []);
+  assert.deepEqual(result.after, result.before);
 });
 
 test('no step that runs PR code receives the token', () => {

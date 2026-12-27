@@ -31,7 +31,8 @@ env:
   # Runs one git read of github.com: bash -c "$GIT_READ" git fetch ...
   # Anonymous fetches sometimes got HTTP 403 (cause unproven). Sends the job's
   # read-only GIT_READ_TOKEN for that command only, never in argv or git config,
-  # and ignores repository hooks. Only HTTP 403, 429 and 5xx get 2 more tries.
+  # and ignores repository hooks. Only HTTP 403, 429, 5xx and a bad pack header
+  # get 2 more tries. Git fails on that header before it changes refs or history.
   # Never set GIT_READ_TOKEN on a step that runs PR code.
   GIT_READ: |
     set -uo pipefail
@@ -50,8 +51,8 @@ env:
         git "$@" 2> "$log" || status=$?
       cat "$log" >&2
       (( status != 0 && delay > 0 )) || exit "$status"
-      grep -Eq 'returned error: (403|429|5[0-9][0-9])' "$log" || exit "$status"
-      echo "::warning title=GitHub refused a git read::git $1 exited $status; trying again in ${delay}s." >&2
+      grep -Eq 'returned error: (403|429|5[0-9][0-9])|protocol error: bad pack header' "$log" || exit "$status"
+      echo "::warning title=GitHub git read failed::git $1 exited $status; trying again in ${delay}s." >&2
       sleep "$delay"
     done
 jobs:
