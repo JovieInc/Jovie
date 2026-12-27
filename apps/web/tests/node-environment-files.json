@@ -293,6 +293,7 @@
   "lib/chat/chat-tool-inventory.test.ts",
   "lib/chat/context-label.test.ts",
   "lib/chat/conversation-access.test.ts",
+  "lib/chat/conversation-history.test.ts",
   "lib/chat/conversation-queries.test.ts",
   "lib/chat/conversation-title-repair.test.ts",
   "lib/chat/copy-floor-repair.test.ts",

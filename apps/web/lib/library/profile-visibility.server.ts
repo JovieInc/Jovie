@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { eq } from 'drizzle-orm';
+import { cache } from 'react';
 import { db } from '@/lib/db';
 import { libraryAssetApprovalStatuses } from '@/lib/db/schema/library';
 import type { LibraryApprovalStatus } from './approval-status';
@@ -14,31 +15,35 @@ export interface LibraryProfileState {
   readonly profileVisibility: LibraryProfileVisibility;
 }
 
-export async function getLibraryProfileStateMapForProfile(
-  creatorProfileId: string
-): Promise<ReadonlyMap<string, LibraryProfileState>> {
-  const rows = await db
-    .select({
-      assetId: libraryAssetApprovalStatuses.assetId,
-      approvalStatus: libraryAssetApprovalStatuses.approvalStatus,
-      profileVisibility: libraryAssetApprovalStatuses.profileVisibility,
-    })
-    .from(libraryAssetApprovalStatuses)
-    .where(eq(libraryAssetApprovalStatuses.creatorProfileId, creatorProfileId));
+export const getLibraryProfileStateMapForProfile = cache(
+  async function getLibraryProfileStateMapForProfile(
+    creatorProfileId: string
+  ): Promise<ReadonlyMap<string, LibraryProfileState>> {
+    const rows = await db
+      .select({
+        assetId: libraryAssetApprovalStatuses.assetId,
+        approvalStatus: libraryAssetApprovalStatuses.approvalStatus,
+        profileVisibility: libraryAssetApprovalStatuses.profileVisibility,
+      })
+      .from(libraryAssetApprovalStatuses)
+      .where(
+        eq(libraryAssetApprovalStatuses.creatorProfileId, creatorProfileId)
+      );
 
-  return new Map(
-    rows.map(
-      row =>
-        [
-          row.assetId,
-          {
-            approvalStatus: row.approvalStatus,
-            profileVisibility: row.profileVisibility,
-          },
-        ] as const
-    )
-  );
-}
+    return new Map(
+      rows.map(
+        row =>
+          [
+            row.assetId,
+            {
+              approvalStatus: row.approvalStatus,
+              profileVisibility: row.profileVisibility,
+            },
+          ] as const
+      )
+    );
+  }
+);
 
 export async function upsertLibraryProfileVisibility(input: {
   readonly creatorProfileId: string;
