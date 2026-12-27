@@ -267,11 +267,14 @@ jobs:
           E2E_REQUIRE_TURNSTILE_GATE: '1'
 
       - name: Run nightly route QA breadth pass
+        id: route-qa
         # Temporarily keep this flaky breadth pass out of scheduled runs.
         if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.test_filter == '' && github.event.inputs.suite != 'design-v1' }}
         run: |
           cd apps/web
-          node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- pnpm run qa:routes
+          # Use the same Node preload as seed:test-data for server-only imports.
+          node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
+            env NODE_OPTIONS="--import=$PWD/tests/eval/promptfoo/server-only-preload.mjs" pnpm run qa:routes
         env:
           DATABASE_URL: ${{ steps.neon-branch.outputs.db_url }}
           NODE_ENV: test
@@ -299,7 +302,10 @@ jobs:
       # time-to-verdict, not a shorter whole-job wall or a gate change.
       - name: Run nightly E2E tests
         id: nightly-e2e
-        if: ${{ github.event_name != 'workflow_dispatch' || github.event.inputs.suite != 'design-v1' }}
+        # A failed breadth pass stays red and must still yield a browser verdict.
+        if: >-
+          ${{ !cancelled() && (success() || steps.route-qa.outcome == 'failure') &&
+          (github.event_name != 'workflow_dispatch' || github.event.inputs.suite != 'design-v1') }}
         run: |
           cd apps/web
           if [ -n "$TEST_FILTER" ]; then
