@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  DialogContent,
   Input,
   PlainButton,
   Sheet,
@@ -36,6 +37,28 @@ export function BookingPressRow({ artist, afterShelf, desktop }: RowProps) {
   const booking = recipients.some(item => item.category === 'booking');
   const both = booking && recipients.some(item => item.category === 'press');
   const title = both ? 'Booking & Press' : booking ? 'Booking' : 'Press';
+  const contentProps = {
+    hideClose: true,
+    'aria-describedby': undefined,
+    overlayProps: { className: 'inquiry-overlay' },
+    children: (
+      <div className='inquiry-sheet'>
+        <header>
+          <SheetTitle>{title}</SheetTitle>
+          <SheetClose asChild>
+            <PlainButton aria-label='Close'>
+              <X size={20} />
+            </PlainButton>
+          </SheetClose>
+        </header>
+        <InquiryForm
+          recipients={recipients}
+          both={both}
+          profileId={artist.id}
+        />
+      </div>
+    ),
+  };
   return (
     <Sheet>
       <SheetTrigger asChild>
@@ -54,51 +77,81 @@ export function BookingPressRow({ artist, afterShelf, desktop }: RowProps) {
           <ChevronRight size={17} aria-hidden />
         </PlainButton>
       </SheetTrigger>
-      <SheetContent
-        side='bottom'
-        className='mx-auto w-full max-w-md'
-        overlayProps={{ className: 'inquiry-overlay' }}
-        hideClose
-        aria-describedby={undefined}
-      >
-        <div className='inquiry-sheet'>
-          <header>
-            <SheetTitle>{title}</SheetTitle>
-            <SheetClose asChild>
-              <PlainButton aria-label='Close'>
-                <X size={20} />
-              </PlainButton>
-            </SheetClose>
-          </header>
-          <InquiryForm
-            recipients={recipients}
-            both={both}
-            profileId={artist.id}
-          />
-        </div>
-      </SheetContent>
+      {desktop ? (
+        <DialogContent {...contentProps} className='max-w-md' />
+      ) : (
+        <SheetContent
+          {...contentProps}
+          side='bottom'
+          className='mx-auto w-full max-w-md'
+        />
+      )}
     </Sheet>
   );
 }
 
-// Structured contact fields share the same label, required state and validation.
+const fieldErrors: Record<string, string> = {
+  date: 'Choose a date.',
+  city: 'Enter a city.',
+  venue: 'Enter a venue or event.',
+  email: 'Enter a valid email address.',
+  outlet: 'Enter your outlet.',
+  need: 'Tell us what you need.',
+  deadline: 'Check the deadline.',
+};
+
+type FieldControl = HTMLInputElement | HTMLTextAreaElement;
+
+function invalidField(field: FieldControl) {
+  return !field.validity.valid || (field.required && !field.value.trim());
+}
+
 function InquiryField({
   children,
+  error,
+  type,
+  rows,
+  placeholder,
   ...props
 }: Readonly<{
   children: string;
-  name: 'venue' | 'outlet' | 'email' | 'date' | 'deadline';
-  type: 'text' | 'email' | 'date';
+  name: string;
+  error?: string;
+  type: 'text' | 'email' | 'date' | 'textarea';
   maxLength?: number;
   autoComplete?: string;
   required?: boolean;
+  rows?: number;
+  placeholder?: string;
+  value?: string;
+  onChange?: (event: React.ChangeEvent<FieldControl>) => void;
 }>) {
   const id = useId();
+  const control = {
+    id,
+    required: true,
+    ...props,
+    'aria-invalid': error ? true : undefined,
+    'aria-describedby': error ? id + '-error' : undefined,
+  };
   return (
-    <label htmlFor={id}>
-      {children}
-      <Input id={id} required {...props} />
-    </label>
+    <div className='inquiry-field'>
+      <label htmlFor={id}>{children}</label>
+      {type === 'textarea' ? (
+        <Textarea {...control} rows={rows} placeholder={placeholder} />
+      ) : (
+        <Input
+          {...control}
+          type={type}
+          pattern={type === 'email' ? '.+@.+[.][a-zA-Z]{2,}' : undefined}
+        />
+      )}
+      {error && (
+        <span id={id + '-error'} role='alert'>
+          {error}
+        </span>
+      )}
+    </div>
   );
 }
 
@@ -114,11 +167,10 @@ function InquiryForm({
   const [category, select] = useState<InquiryCategory>(
     both ? 'booking' : recipients[0].category
   );
-  const cityId = useId();
-  const messageId = useId();
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const [city, setCity] = useState('');
   const [status, setStatus] = useState<
-    'idle' | 'invalid' | 'sending' | 'failed'
+    'idle' | 'unknown' | 'sending' | 'failed'
   >('idle');
   const [sent, setSent] = useState('');
   const [token, setToken] = useState('');
@@ -135,18 +187,22 @@ function InquiryForm({
     event.preventDefault();
     if (busy) return;
     const form = event.currentTarget;
-    const fields = Object.fromEntries(new FormData(form));
-    if (
-      !form.reportValidity() ||
-      Object.keys(fields).some(
-        key =>
-          form.querySelector<HTMLInputElement>(`[name="${key}"]`)?.required &&
-          !String(fields[key]).trim()
+    const invalid = Array.from(
+      form.querySelectorAll<FieldControl>(
+        'input:not([type="hidden"]), textarea'
       )
-    ) {
-      setStatus('invalid');
+    ).filter(invalidField);
+    setErrors(
+      Object.fromEntries(
+        invalid.map(field => [field.name, fieldErrors[field.name]])
+      )
+    );
+    if (invalid.length) {
+      setStatus('idle');
+      invalid[0].focus();
       return;
     }
+    const fields = Object.fromEntries(new FormData(form));
     const body = JSON.stringify({ profileId, category, ...fields });
     if (body !== request.current.body)
       request.current = { body, id: crypto.randomUUID() };
@@ -163,16 +219,22 @@ function InquiryForm({
           token,
         }),
       });
-      if (!response.ok) throw new Error('Unsent');
       const result = await response.json();
-      if (!result.sent) throw new Error('Unsent');
+      if (!response.ok || !result.sent) {
+        setStatus(
+          result.sent === false && !result.unconfirmed ? 'failed' : 'unknown'
+        );
+        setToken('');
+        setReset(n => n + 1);
+        return;
+      }
       setSent(
         `Sent to ${result.name || 'the ' + role}. They'll reply to ${fields.email}.`
       );
     } catch {
       setToken('');
       setReset(n => n + 1);
-      setStatus('failed');
+      setStatus('unknown');
     }
   }
   if (sent)
@@ -184,7 +246,26 @@ function InquiryForm({
   return (
     <>
       <InvisibleTurnstile onToken={setToken} resetSignal={reset} />
-      <form onSubmit={submit} noValidate className='ph-no-capture'>
+      <form
+        onSubmit={submit}
+        onInput={event => {
+          const field = event.target;
+          if (
+            (field instanceof HTMLInputElement ||
+              field instanceof HTMLTextAreaElement) &&
+            errors[field.name] &&
+            !invalidField(field)
+          ) {
+            setErrors(current => {
+              const next = { ...current };
+              delete next[field.name];
+              return next;
+            });
+          }
+        }}
+        noValidate
+        className='ph-no-capture'
+      >
         <fieldset disabled={busy}>
           {both && (
             <div className='inquiry-switch'>
@@ -195,6 +276,7 @@ function InquiryForm({
                   aria-pressed={value === category}
                   onClick={() => {
                     select(value);
+                    setErrors({});
                     setStatus('idle');
                   }}
                 >
@@ -205,24 +287,24 @@ function InquiryForm({
           )}
           {booking ? (
             <div className='inquiry-pair'>
-              <InquiryField name='date' type='date'>
+              <InquiryField name='date' type='date' error={errors.date}>
                 Date
               </InquiryField>
-              <label htmlFor={cityId}>
+              <InquiryField
+                name='city'
+                type='text'
+                error={errors.city}
+                value={city}
+                onChange={event => setCity(event.target.value)}
+                maxLength={100}
+              >
                 City
-                <Input
-                  id={cityId}
-                  name='city'
-                  value={city}
-                  onChange={e => setCity(e.target.value)}
-                  required
-                  maxLength={100}
-                />
-              </label>
+              </InquiryField>
             </div>
           ) : null}
           <InquiryField
             key={category}
+            error={errors[booking ? 'venue' : 'outlet']}
             name={booking ? 'venue' : 'outlet'}
             type='text'
             maxLength={160}
@@ -231,6 +313,7 @@ function InquiryForm({
           </InquiryField>
           <InquiryField
             name='email'
+            error={errors.email}
             type='email'
             autoComplete='email'
             maxLength={254}
@@ -238,29 +321,34 @@ function InquiryForm({
             Your email
           </InquiryField>
           {booking ? (
-            <label htmlFor={messageId} key='details'>
-              Anything else
-              <Textarea
-                id={messageId}
-                name='details'
-                rows={1}
-                placeholder='Fee, set length, other details'
-                maxLength={1500}
-              />
-            </label>
+            <InquiryField
+              key='details'
+              name='details'
+              type='textarea'
+              rows={1}
+              required={false}
+              placeholder='Fee, set length, other details'
+              maxLength={1500}
+            >
+              Anything else (optional)
+            </InquiryField>
           ) : (
             <>
-              <label htmlFor={messageId}>
+              <InquiryField
+                name='need'
+                type='textarea'
+                error={errors.need}
+                rows={3}
+                maxLength={1500}
+              >
                 What you need
-                <Textarea
-                  id={messageId}
-                  name='need'
-                  rows={3}
-                  required
-                  maxLength={1500}
-                />
-              </label>
-              <InquiryField name='deadline' type='date' required={false}>
+              </InquiryField>
+              <InquiryField
+                name='deadline'
+                type='date'
+                required={false}
+                error={errors.deadline}
+              >
                 Deadline (optional)
               </InquiryField>
             </>
@@ -272,9 +360,9 @@ function InquiryForm({
             tabIndex={-1}
           />
 
-          {status === 'invalid' && (
+          {status === 'unknown' && (
             <p className='text-pretty' role='alert'>
-              Fill in the required fields and check your email address.
+              We couldn’t confirm it was sent.
             </p>
           )}
           {status === 'failed' && (
@@ -285,7 +373,7 @@ function InquiryForm({
           <PlainButton className='inquiry-send' type='submit'>
             {busy
               ? 'Sending…'
-              : status === 'failed'
+              : status === 'failed' || status === 'unknown'
                 ? 'Try Again'
                 : booking
                   ? 'Send to Booking'

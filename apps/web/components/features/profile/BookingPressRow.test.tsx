@@ -37,6 +37,48 @@ describe('Booking and Press', () => {
     expect(screen.getByText('Send to ' + name)).toBeVisible();
     expect(screen.queryByText('Book a Show')).toBeNull();
   });
+  it('shows one message per invalid field without browser bubbles and focuses the first', () => {
+    show([booking, press]);
+    fireEvent.click(screen.getByRole('button', { name: 'Booking & Press' }));
+    const date = screen.getByLabelText('Date');
+    const form = date.closest('form');
+    if (!form) throw new Error('Missing form');
+    const report = vi.spyOn(form, 'reportValidity');
+    expect(form.noValidate).toBe(true);
+    fireEvent.click(screen.getByText('Send to Booking'));
+    expect(report).not.toHaveBeenCalled();
+    expect(date).toHaveFocus();
+    expect(date).toHaveAccessibleDescription('Choose a date.');
+    expect(screen.getAllByRole('alert')).toHaveLength(4);
+    fireEvent.input(date, { target: { value: '2027-04-03' } });
+    expect(date).not.toHaveAttribute('aria-invalid');
+    expect(screen.getAllByRole('alert')).toHaveLength(3);
+    fireEvent.click(screen.getByText('Press'));
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.input(screen.getByLabelText('Your outlet'), {
+      target: { value: 'North Sound' },
+    });
+    fireEvent.input(screen.getByLabelText('Your email'), {
+      target: { value: 'nora@example' },
+    });
+    fireEvent.input(screen.getByLabelText('What you need'), {
+      target: { value: '   ' },
+    });
+    fireEvent.click(screen.getByText('Send to Press'));
+    expect(screen.getByLabelText('Your email')).toHaveFocus();
+    expect(screen.getAllByRole('alert')).toHaveLength(2);
+    expect(screen.getByLabelText('What you need')).toHaveAccessibleDescription(
+      'Tell us what you need.'
+    );
+  });
+  it('uses a centered dialog on desktop', () => {
+    render(<BookingPressRow desktop artist={inquiryArtist} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Booking & Press' }));
+    expect(screen.getByTestId('dialog-content')).toHaveAttribute(
+      'role',
+      'dialog'
+    );
+  });
   it('keeps booking inputs on blur and parent rerender', async () => {
     const user = userEvent.setup();
     const { rerender } = render(<BookingPressRow artist={inquiryArtist} />);
@@ -46,7 +88,7 @@ describe('Booking and Press', () => {
       City: 'Oslo',
       'Venue or event': 'Harbour Hall',
       'Your email': 'nora@example.com',
-      'Anything else': 'Evening',
+      'Anything else (optional)': 'Evening',
     };
     for (const [label, value] of Object.entries(values)) {
       const field = screen.getByLabelText(label);
@@ -63,6 +105,10 @@ describe('Booking and Press', () => {
     const post = vi
       .fn()
       .mockResolvedValueOnce(Response.json({ sent: false }, { status: 502 }))
+      .mockResolvedValueOnce(
+        Response.json({ sent: false, unconfirmed: true }, { status: 502 })
+      )
+      .mockRejectedValueOnce(new TypeError('Offline'))
       .mockResolvedValueOnce(Response.json({ sent: true }));
     vi.stubGlobal('fetch', post);
     show([booking, press]);
@@ -81,16 +127,24 @@ describe('Booking and Press', () => {
       target: { value: 'nora@example.com' },
     });
     fireEvent.click(screen.getByText('Send to Press'));
-    await screen.findByRole('alert');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Your request wasn’t sent.'
+    );
     expect(screen.getByLabelText('Your outlet')).toHaveValue('North Sound');
+    fireEvent.click(screen.getByText('Try Again'));
+    await screen.findByText('We couldn’t confirm it was sent.');
+    fireEvent.click(screen.getByText('Try Again'));
+    await screen.findByText('We couldn’t confirm it was sent.');
     fireEvent.click(screen.getByText('Try Again'));
     await waitFor(() =>
       expect(screen.getByRole('status')).toHaveTextContent(
         "Sent to the press contact. They'll reply to nora@example.com."
       )
     );
-    expect(JSON.parse(post.mock.calls[1][1].body).requestId).toBe(
-      JSON.parse(post.mock.calls[0][1].body).requestId
-    );
+    expect(post).toHaveBeenCalledTimes(4);
+    expect(
+      new Set(post.mock.calls.map(call => JSON.parse(call[1].body).requestId))
+        .size
+    ).toBe(1);
   });
 });

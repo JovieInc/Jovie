@@ -13,7 +13,6 @@
   margin-bottom: -10px;
 }
 .inquiry-row[data-desktop="true"] {
-  padding-inline: 8px;
 }
 .inquiry-row svg:first-child {
   opacity: 0.68;
@@ -77,7 +76,7 @@
   color: inherit;
   font-weight: 600;
 }
-.inquiry-sheet label,
+.inquiry-field,
 .inquiry-sheet small {
   display: block;
   min-width: 0;
@@ -101,11 +100,17 @@
   font-size: 16px;
   line-height: 22px;
   padding: 13px 14px;
-  resize: vertical;
+  resize: none;
 }
 .inquiry-sheet input[type="date"] {
-  padding-inline: 8px;
   appearance: none;
+}
+.inquiry-pair {
+  align-items: flex-start;
+}
+.inquiry-field [role="alert"] {
+  display: block;
+  margin-top: 4px;
 }
 .inquiry-sheet .inquiry-send {
   background: #f1f1f2;

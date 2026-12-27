@@ -53,12 +53,15 @@ async function limitStatus(control: ReturnType<typeof limiter>, key: string) {
     return 503;
   return result.success ? 0 : 429;
 }
-function failed(status: number, data?: Submission) {
+function failed(status: number, data?: Submission, unconfirmed = false) {
   void trackServerEvent(
     status === 403 ? 'profile_inquiry_refused' : 'profile_inquiry_failed',
     { status, profileId: data?.profileId, category: data?.category }
   );
-  return Response.json({ sent: false }, { status });
+  return Response.json(
+    unconfirmed ? { sent: false, unconfirmed } : { sent: false },
+    { status }
+  );
 }
 
 export const POST = defineRoute(
@@ -171,7 +174,7 @@ async function deliver(
       return Response.json({ sent: true, name });
     // A timeout may hide an accepted email. Only a confirmed failure releases
     // the row for one retry, even on transports without idempotency support.
-    if (prior.context?.delivery !== 'failed') return failed(409, data);
+    if (prior.context?.delivery !== 'failed') return failed(409, data, true);
     const acquired = await db
       .update(profileInquiries)
       .set({ context })
@@ -182,33 +185,39 @@ async function deliver(
         )
       )
       .returning({ id: profileInquiries.id });
-    if (!acquired.length) return failed(409, data);
+    if (!acquired.length) return failed(409, data, true);
   }
-  const result = await sendStreamEmail({
-    stream: 'transactional',
-    purpose: 'profile-inquiry',
-    consent: { basis: 'artist-request', evidence: selected.id },
-    to,
-    replyTo: email,
-    idempotencyKey: 'profile-inquiry/' + requestId,
-    subject:
-      category === 'booking'
-        ? 'Booking inquiry via Jovie'
-        : 'Press inquiry via Jovie',
-    text: `A visitor sent this from the artist’s Jovie page (jov.ie/${profile.usernameNormalized}). Reply by email to reach them.\n\nVisitor’s words:\n${quotedText(message)}`,
-  });
-  const delivery =
-    result.status === 'sent'
-      ? 'accepted'
-      : result.status === 'error' &&
-          (!result.delivery || result.delivery === 'unknown')
-        ? 'unknown'
-        : 'failed';
-  await db
-    .update(profileInquiries)
-    .set({ context: { ...context, delivery } })
-    .where(eq(profileInquiries.id, requestId));
-  if (result.status !== 'sent') return failed(502, data);
-  void trackServerEvent('profile_inquiry_sent', { profileId, category });
-  return Response.json({ sent: true, name });
+  try {
+    const result = await sendStreamEmail({
+      stream: 'transactional',
+      purpose: 'profile-inquiry',
+      consent: { basis: 'artist-request', evidence: selected.id },
+      to,
+      replyTo: email,
+      idempotencyKey: 'profile-inquiry/' + requestId,
+      subject:
+        category === 'booking'
+          ? 'Booking inquiry via Jovie'
+          : 'Press inquiry via Jovie',
+      text: `A visitor sent this from the artist’s Jovie page (jov.ie/${profile.usernameNormalized}). Reply by email to reach them.\n\nVisitor’s words:\n${quotedText(message)}`,
+    });
+    const delivery =
+      result.status === 'sent'
+        ? 'accepted'
+        : result.status === 'error' &&
+            (!result.delivery || result.delivery === 'unknown')
+          ? 'unknown'
+          : 'failed';
+    await db
+      .update(profileInquiries)
+      .set({ context: { ...context, delivery } })
+      .where(eq(profileInquiries.id, requestId));
+    if (result.status !== 'sent')
+      return failed(502, data, delivery === 'unknown');
+    void trackServerEvent('profile_inquiry_sent', { profileId, category });
+    return Response.json({ sent: true, name });
+  } catch {
+    // Once delivery starts, a transport or persistence exception cannot prove rejection.
+    return failed(503, data, true);
+  }
 }

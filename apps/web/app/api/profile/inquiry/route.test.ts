@@ -217,16 +217,34 @@ describe('profile inquiries', () => {
   });
   it('does not resend an uncertain or concurrent delivery', async () => {
     f.send.mockResolvedValueOnce({ status: 'error', delivery: 'unknown' });
-    expect((await submit()).status).toBe(502);
+    const response = await submit();
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({ sent: false, unconfirmed: true });
     const saved = f.save.mock.calls[0][0];
     f.save.mockResolvedValue([]);
     f.previous.mockResolvedValue([saved]);
     for (const delivery of ['unknown', 'sending', 'failed']) {
       saved.context.delivery = delivery;
       f.update.mockReturnValue({ returning: () => [] });
-      expect((await submit()).status).toBe(409);
+      const retry = await submit();
+      expect(retry.status).toBe(409);
+      expect(await retry.json()).toEqual({ sent: false, unconfirmed: true });
     }
     expect(f.send).toHaveBeenCalledTimes(1);
+  });
+  it('distinguishes loss of confirmation from a definite rejection', async () => {
+    f.send.mockRejectedValueOnce(new Error('transport'));
+    expect(await (await submit()).json()).toEqual({
+      sent: false,
+      unconfirmed: true,
+    });
+    f.update.mockRejectedValueOnce(new Error('write'));
+    expect(await (await submit()).json()).toEqual({
+      sent: false,
+      unconfirmed: true,
+    });
+    f.send.mockResolvedValueOnce({ status: 'error', delivery: 'not-sent' });
+    expect(await (await submit()).json()).toEqual({ sent: false });
   });
   it('rejects bots and applies tighter outage quotas', async () => {
     f.verify.mockResolvedValueOnce({ success: false, reason: 'rejected' });
