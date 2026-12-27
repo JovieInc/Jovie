@@ -1,9 +1,12 @@
-import { type ChildProcess, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { spawnOwned, stopOwned } from '../../../scripts/lib/owned-process.mjs';
+import {
+  spawnOwned as spawn,
+  stopOwned as stopServer,
+} from '../../../scripts/lib/owned-process.mjs';
 import {
   type GuardSummary,
   runPerformanceBudgetsGuard,
@@ -243,7 +246,7 @@ function buildProject() {
   assertSuccess(buildResult, 'Performance overnight build failed.');
 }
 
-async function waitForServer(baseUrl: string, child: ChildProcess) {
+async function waitForServer(baseUrl: string, child: ReturnType<typeof spawn>) {
   const deadline = Date.now() + 60_000;
   while (Date.now() < deadline) {
     if (child.exitCode !== null) {
@@ -286,20 +289,16 @@ async function startServer(
     );
   }
 
-  const child = spawnOwned(
-    'doppler',
-    ['run', '--', 'node', standaloneServerPath],
-    {
-      cwd: repoRoot,
-      env: {
-        ...process.env,
-        ...extraEnv,
-        HOSTNAME: '127.0.0.1',
-        PORT: String(port),
-      },
-      stdio: ['ignore', 'pipe', 'pipe'],
-    }
-  );
+  const child = spawn('doppler', ['run', '--', 'node', standaloneServerPath], {
+    cwd: repoRoot,
+    env: {
+      ...process.env,
+      ...extraEnv,
+      HOSTNAME: '127.0.0.1',
+      PORT: String(port),
+    },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
 
   const appendOutput = (chunk: Buffer | string) => {
     writeFileSync(logPath, String(chunk), { flag: 'a' });
@@ -318,10 +317,6 @@ async function startServer(
     baseUrl,
     child,
   };
-}
-
-async function stopServer(child: ChildProcess) {
-  await stopOwned(child, { graceMs: 10_000 });
 }
 
 function runPerfAuth(baseUrl: string, authPath: string) {

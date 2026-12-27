@@ -88,7 +88,12 @@ export const ALLOWED = Object.freeze({
   },
 });
 
-/** @returns {{ rule: string, file: string, found: number, allowed: number }[]} */
+/**
+ * @param {Iterable<string>} files
+ * @param {(file: string) => string} read
+ * @param {Record<string, Record<string, number>>} [allowed]
+ * @returns {{ rule: string, file: string, found: number, allowed: number }[]}
+ */
 export function violations(files, read, allowed = ALLOWED) {
   const bad = [];
   for (const file of files) {

@@ -1,11 +1,14 @@
 #!/usr/bin/env tsx
 
-import { type ChildProcess, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { spawnOwned, stopOwned } from '../../../scripts/lib/owned-process.mjs';
+import {
+  spawnOwned as spawn,
+  stopOwned as stopServer,
+} from '../../../scripts/lib/owned-process.mjs';
 import {
   type GuardSummary,
   runPerformanceBudgetsGuard,
@@ -187,7 +190,7 @@ async function findFreePort() {
   });
 }
 
-async function waitForServer(baseUrl: string, child: ChildProcess) {
+async function waitForServer(baseUrl: string, child: ReturnType<typeof spawn>) {
   const deadline = Date.now() + 60_000;
   while (Date.now() < deadline) {
     if (child.exitCode !== null) {
@@ -259,7 +262,7 @@ async function startServer(baseUrl: string, artifactDir: string) {
   }
 
   const launch = buildStandaloneServerLaunch(baseUrl);
-  const child = spawnOwned('doppler', launch.args, {
+  const child = spawn('doppler', launch.args, {
     cwd: repoRoot,
     env: launch.env,
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -279,10 +282,6 @@ async function startServer(baseUrl: string, artifactDir: string) {
     throw error;
   }
   return child;
-}
-
-async function stopServer(child: ChildProcess) {
-  await stopOwned(child, { graceMs: 10_000 });
 }
 
 function writeSummaryArtifact(

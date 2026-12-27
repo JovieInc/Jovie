@@ -77,7 +77,7 @@ describe('spawnOwned', () => {
     await gone(await pidsFrom(child.stdout));
   });
 
-  it.each(['SIGTERM', 'SIGINT', 'SIGKILL'])(
+  it.each(/** @type {const} */ (['SIGTERM', 'SIGINT', 'SIGKILL']))(
     'stops the tree when the owning script gets %s',
     async signal => {
       const { child, pids } = await owner('setInterval(() => {}, 1_000);');

@@ -1,10 +1,10 @@
-import type { ChildProcess } from 'node:child_process';
+import type { StdioOptions } from 'node:child_process';
 import { closeSync, openSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { dirname, resolve } from 'node:path';
 import {
-  spawnOwned,
+  spawnOwned as spawn,
   stopOwned,
 } from '../../../../scripts/lib/owned-process.mjs';
 import { OVERNIGHT_WEB_ROOT } from './paths';
@@ -34,7 +34,10 @@ export async function findFreePort() {
   });
 }
 
-async function waitForServer(baseUrl: string, server: ChildProcess) {
+async function waitForServer(
+  baseUrl: string,
+  server: ReturnType<typeof spawn>
+) {
   const deadline = Date.now() + 180_000;
 
   while (Date.now() < deadline) {
@@ -80,7 +83,7 @@ export function openServerLogDescriptors(
   return {
     stdoutFd,
     stderrFd,
-    stdio: ['ignore', stdoutFd, stderrFd] as const,
+    stdio: ['ignore', stdoutFd, stderrFd] as StdioOptions,
     close: () => {
       if (closed) {
         return;
@@ -103,10 +106,10 @@ export async function startManagedDevServer(
   await mkdir(dirname(stdoutPath), { recursive: true });
   const logDescriptors = openServerLogDescriptors(stdoutPath, stderrPath);
 
-  let server: ChildProcess | null = null;
+  let server: ReturnType<typeof spawn> | null = null;
 
   try {
-    server = spawnOwned(
+    server = spawn(
       'doppler',
       [
         'run',
@@ -132,7 +135,7 @@ export async function startManagedDevServer(
           NEXT_PUBLIC_E2E_MODE: '1',
           NEXT_DISABLE_TOOLBAR: '1',
         },
-        stdio: [...logDescriptors.stdio],
+        stdio: logDescriptors.stdio,
       }
     );
   } finally {
