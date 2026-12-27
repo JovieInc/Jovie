@@ -117,7 +117,7 @@ export function UpgradeConfirmation({
               <Button
                 type='button'
                 variant='tertiary'
-                size='lg'
+                size='md'
                 data-testid='checkout-check-again'
                 onClick={onCheckAgain}
               >
@@ -177,9 +177,9 @@ export function UpgradeConfirmation({
                 {status}{' '}
                 <Link
                   href={APP_ROUTES.BILLING}
-                  className='underline underline-offset-2 hover:text-secondary-token'
+                  className='inline-flex min-h-11 min-w-11 items-center justify-center underline underline-offset-2 hover:text-secondary-token'
                 >
-                  {paidScreen.billing}
+                  Billing
                 </Link>
               </p>
             ) : null}

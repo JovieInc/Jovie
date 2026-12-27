@@ -115,12 +115,16 @@ function judgePrompt(input: KitJudgeInput, refIds: readonly string[]): string {
     `The following images are canonical kit references, in this order: ${refIds.join(', ')}.`,
     'Kit elements the candidate must match:',
     describeElements(input.elements),
-    'identity: does the main person match the model references (same face structure, age, skin tone, hair, distinctive traits)? confidence is "confident" only when the face is clear enough to tell.',
-    'wardrobe.present: the outfit worn matches the outfit element. location.present: the setting matches the location element.',
-    'missingProps: ids of prop elements that are not visible.',
-    'extraPeople: any person besides the one model. productUiScreenshot: software UI or screens. visibleCables: cables, plugs or power strips. textInImage: any legible text, logos or watermarks.',
+    'Answer each field on its own, looking only at the candidate. Each note explains that field alone and never describes another field.',
+    'identity: does the main person match the model references (same face structure, age, skin tone, hair, distinctive traits)? confidence is "confident" when the face is visible and sharp enough to compare, even if small; use "low" or "ambiguous" only when the face is turned away, blurred, cropped or hidden.',
+    'wardrobe.present: the clothes the person wears match the outfit element. location.present: the room matches the location element.',
+    'missingProps: ids of prop elements that are not visible. An empty list when every prop is visible.',
+    'extraPeople: first count every distinct human in the candidate, including the model. present is true only when that count is 2 or more; the model alone is never an extra person. The note gives the count and where any second person is.',
+    'productUiScreenshot: present only when a phone, monitor, TV or tablet screen shows software UI. Instruments, furniture and clothing are never UI.',
+    'visibleCables: present only when a cable, cord, plug or power strip is visible. Stands, straps and instrument strings are not cables.',
+    'textInImage: present only when legible letters, numbers, logos or watermarks appear. Plain colour accents and markers without letters are not text.',
     'subjectBox: normalised box around the model face, or null when there is no face.',
-    'Answer conservatively: when unsure about a match, say it does not match and explain in the note.',
+    'Do not guess: a flag is present only when you can point to it in the candidate.',
   ].join('\n');
 }
 
@@ -151,44 +155,151 @@ async function prepareForJudge(bytes: Buffer): Promise<Buffer> {
     .toBuffer();
 }
 
+/** Attempts per judge call: a reply that fails the schema is asked again once. */
+const JUDGE_CALL_ATTEMPTS = 2;
+
+function isUnparsedObject(error: unknown): boolean {
+  return error instanceof Error && error.name === 'AI_NoObjectGeneratedError';
+}
+
 /**
- * Default kit judge through the repo AI client layer. Runs on the pinned
+ * One kit judge call through the repo AI client layer. Runs on the pinned
  * vision model (the only allowlisted model with image input) and sees the
  * candidate next to the kit's model, outfit and location references.
  */
-export const gatewayKitJudge: KitJudge = async input => {
+export const gatewayKitJudgeOnce: KitJudge = async input => {
   const refs = selectJudgeRefs(input.refs, input.elements);
-  const result = await generateObject({
-    model: gateway(input.pin.checkModelId),
-    schema: kitVerdictSchema,
-    maxOutputTokens: 2000,
-    messages: [
-      {
-        role: 'user',
-        content: [
+  const candidate = await prepareForJudge(input.image);
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const result = await generateObject({
+        model: gateway(input.pin.checkModelId),
+        schema: kitVerdictSchema,
+        maxOutputTokens: 2000,
+        messages: [
           {
-            type: 'text',
-            text: judgePrompt(
-              input,
-              refs.map(ref => ref.elementId)
-            ),
+            role: 'user',
+            content: [
+              {
+                type: 'text',
+                text: judgePrompt(
+                  input,
+                  refs.map(ref => ref.elementId)
+                ),
+              },
+              { type: 'image', image: candidate, mediaType: 'image/jpeg' },
+              ...refs.map(ref => ({
+                type: 'image' as const,
+                image: new URL(ref.url),
+              })),
+            ],
           },
-          {
-            type: 'image',
-            image: await prepareForJudge(input.image),
-            mediaType: 'image/jpeg',
-          },
-          ...refs.map(ref => ({
-            type: 'image' as const,
-            image: new URL(ref.url),
-          })),
         ],
-      },
-    ],
-    experimental_telemetry: buildAiTelemetry({ functionId: 'kit-shot-check' }),
-  });
-  return result.object;
+        experimental_telemetry: buildAiTelemetry({
+          functionId: 'kit-shot-check',
+        }),
+      });
+      return result.object;
+    } catch (error) {
+      if (attempt >= JUDGE_CALL_ATTEMPTS || !isUnparsedObject(error)) {
+        throw error;
+      }
+    }
+  }
 };
+
+/** Independent judge calls per kit check; each field takes the majority answer. */
+export const KIT_JUDGE_VOTES = 3;
+
+function majority(values: readonly boolean[]): boolean {
+  return values.filter(Boolean).length * 2 > values.length;
+}
+
+function mean(values: readonly number[]): number {
+  return values.reduce((sum, value) => sum + value, 0) / values.length;
+}
+
+type Flag = KitVerdict['wardrobe'];
+
+function voteFlag(flags: readonly Flag[]): Flag {
+  const present = majority(flags.map(flag => flag.present));
+  const side = flags.filter(flag => flag.present === present);
+  return {
+    present,
+    confidence: mean(side.map(flag => flag.confidence)),
+    note: side[0]?.note ?? '',
+  };
+}
+
+const CONFIDENCE_ORDER = ['confident', 'low', 'ambiguous'] as const;
+
+/**
+ * Combines independent verdicts field by field. A rule blocks only when most
+ * judges see the problem, so one misread no longer fails a clean shot, and a
+ * problem the judges agree on still blocks. Identity confidence takes the
+ * median, rounding toward less confident on an even split, so the refusal
+ * floor still holds when most judges cannot see the face.
+ */
+export function voteKitVerdicts(verdicts: readonly KitVerdict[]): KitVerdict {
+  const first = verdicts[0];
+  if (!first) throw new TypeError('no kit verdicts to vote on');
+  const identityMatch = majority(verdicts.map(v => v.identity.match));
+  const ranks = verdicts
+    .map(v => CONFIDENCE_ORDER.indexOf(v.identity.confidence))
+    .sort((a, b) => a - b);
+  const confidence =
+    CONFIDENCE_ORDER[ranks[Math.floor(ranks.length / 2)] ?? 2] ?? 'ambiguous';
+  const identityNote =
+    verdicts.find(v => v.identity.match === identityMatch)?.identity.note ??
+    first.identity.note;
+  const propVotes = new Map<string, number>();
+  for (const verdict of verdicts) {
+    for (const prop of new Set(verdict.missingProps)) {
+      propVotes.set(prop, (propVotes.get(prop) ?? 0) + 1);
+    }
+  }
+  return {
+    identity: { match: identityMatch, confidence, note: identityNote },
+    wardrobe: voteFlag(verdicts.map(v => v.wardrobe)),
+    location: voteFlag(verdicts.map(v => v.location)),
+    missingProps: [...propVotes]
+      .filter(([, votes]) => votes * 2 > verdicts.length)
+      .map(([prop]) => prop),
+    extraPeople: voteFlag(verdicts.map(v => v.extraPeople)),
+    productUiScreenshot: voteFlag(verdicts.map(v => v.productUiScreenshot)),
+    visibleCables: voteFlag(verdicts.map(v => v.visibleCables)),
+    textInImage: voteFlag(verdicts.map(v => v.textInImage)),
+    subjectBox: verdicts.find(v => v.subjectBox)?.subjectBox ?? null,
+  };
+}
+
+/**
+ * Runs `votes` independent judge calls and votes. Fails closed: unless a
+ * majority of calls return a verdict, the check is unavailable.
+ */
+export function consensusKitJudge(
+  judge: KitJudge,
+  votes: number = KIT_JUDGE_VOTES
+): KitJudge {
+  return async input => {
+    const settled = await Promise.allSettled(
+      Array.from({ length: votes }, () => judge(input))
+    );
+    const verdicts = settled.flatMap(result =>
+      result.status === 'fulfilled' ? [result.value] : []
+    );
+    if (verdicts.length * 2 <= votes) {
+      const failure = settled.find(result => result.status === 'rejected');
+      throw failure?.status === 'rejected'
+        ? failure.reason
+        : new Error('kit judge returned no verdict');
+    }
+    return voteKitVerdicts(verdicts);
+  };
+}
+
+/** Default kit judge: three independent Gateway calls, majority per field. */
+export const gatewayKitJudge: KitJudge = consensusKitJudge(gatewayKitJudgeOnce);
 
 function blocking(flag: { present: boolean; confidence: number }): boolean {
   return flag.present && flag.confidence >= VISION_BLOCK_CONFIDENCE;

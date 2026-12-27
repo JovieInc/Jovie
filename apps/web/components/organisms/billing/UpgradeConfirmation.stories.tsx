@@ -1,3 +1,4 @@
+import '../../../styles/system-b-app.css';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import type { ReactNode } from 'react';
 import { fn } from 'storybook/test';
@@ -28,7 +29,7 @@ const meta = {
     secondary: null,
     status: 'Paid $20.00. Renews January 26.',
     verification: {
-      label: paidScreen.request,
+      label: 'Request Verified Badge',
       disabled: false,
       onRequest: fn(),
     },
@@ -43,9 +44,8 @@ export const PaidWithReleaseComing: Story = {};
 
 export const PaidNothingComing: Story = {
   args: {
-    preview: (
-      <UpgradeProfilePreview preview={{ ...STORY_PREVIEW, releases: [] }} />
-    ),
+    primary: { label: 'Open Page', href: '/artist' },
+    secondary: { label: 'Open Jovie', href: '/app' },
   },
 };
 
@@ -76,7 +76,7 @@ export const OfflineNotConfirmed: Story = {
     title: "We couldn't check your payment yet",
     subtitle: 'Check again before you pay a second time',
     primary: null,
-    secondary: { label: paidScreen.open, href: '/app' },
+    secondary: { label: 'Open Jovie', href: '/app' },
     onCheckAgain: fn(),
   },
 };
@@ -86,7 +86,7 @@ export const Activating: Story = {
     kind: 'recovery',
     title: 'Payment received',
     subtitle: "We're turning your plan on. You can open Jovie now.",
-    primary: { label: paidScreen.open, href: '/app' },
+    primary: { label: 'Open Jovie', href: '/app' },
     onCheckAgain: fn(),
   },
 };
@@ -94,7 +94,7 @@ export const Activating: Story = {
 export const PartialProfileNotVerifiedYet: Story = {
   args: {
     subtitle: PROOF_PENDING_TERMS,
-    primary: { label: paidScreen.open, href: '/app' },
+    primary: { label: 'Open Jovie', href: '/app' },
     secondary: null,
   },
 };

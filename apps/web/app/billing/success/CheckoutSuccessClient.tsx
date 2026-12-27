@@ -93,6 +93,8 @@ function usePaidCheckout({
     pending: isSessionPlanPending,
     retry,
   } = useCheckoutConfirmation(checkoutSessionId);
+  // Sign-up ends on the artist's page, never in a stale conversation.
+  const returnChatHref = isOnboardingUpgrade ? null : receipt.returnChatHref;
   const conversionTrackedRef = useRef(false);
   const onboardingTrackedRef = useRef(false);
   const celebrationTrackedRef = useRef(false);
@@ -113,7 +115,7 @@ function usePaidCheckout({
     view.kind === 'success' &&
     isArtistVisibilityPlan(view.plan) &&
     view.paymentStatus === 'paid' &&
-    !receipt.returnChatHref &&
+    !returnChatHref &&
     !receipt.needsProfile;
   const inlineClaim = artistSuccess && receipt.proofPending && claimScreen;
   const ready =
@@ -179,6 +181,7 @@ function usePaidCheckout({
     inlineClaim,
     session: checkoutSessionId,
     checkAgain,
+    returnChatHref,
   } as const;
 }
 
@@ -251,7 +254,7 @@ export function CheckoutSuccessClient(props: CheckoutSuccessClientProps) {
   const { preview = null, nextStep = null, claimScreen } = props;
   const { data: billingData } = useBillingStatusQuery();
   const checkout = usePaidCheckout(props);
-  const { receipt, view, variant } = checkout;
+  const { receipt, view, variant, returnChatHref } = checkout;
   const { needsProfile, proofPending, profileLive, sessionStatus } = receipt;
   const openCheckoutUrl = receipt.checkoutUrl;
   const canOpenPage =
@@ -274,7 +277,7 @@ export function CheckoutSuccessClient(props: CheckoutSuccessClientProps) {
           needsProfile,
           proofPending,
           canOpenPage,
-          returnChatHref: receipt.returnChatHref,
+          returnChatHref,
           nextStep,
         })
       : view.kind === 'recovery' && sessionStatus !== 'open'

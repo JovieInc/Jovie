@@ -1,3 +1,4 @@
+import '../../../styles/system-b-app.css';
 import { getDashboardData } from '@/app/app/(shell)/dashboard/actions';
 import {
   getProofCodeAction,
