@@ -51,7 +51,7 @@ export interface PublicProfileFixtureProps {
   readonly longName?: boolean;
   readonly preview?: boolean;
   /** Trims the catalog to one release or none (desktop fill/alignment). */
-  readonly releases?: 'one' | 'none';
+  readonly releases?: 'one' | 'none' | 'forty';
   /** No releases and no streaming links, so the Music tab is not drawn. */
   readonly noMusic?: boolean;
   /** An invented artist with no photo, for shareable captures. */

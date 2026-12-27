@@ -434,6 +434,13 @@ describe('JOV-INV-018 screen-certification/v2', () => {
     );
     assert.equal(kindOf('apps/web/app/error.tsx'), 'registered');
     assert.equal(kindOf('apps/web/app/global-error.tsx'), 'registered');
+    for (const source of [
+      'apps/web/app/(dynamic)/start/error.tsx',
+      'apps/web/app/billing/success/error.tsx',
+      'apps/web/app/claim/error.tsx',
+    ]) {
+      assert.equal(kindOf(source), 'registered', source);
+    }
     assert.equal(
       kindOf('apps/web/app/app/(shell)/library/page.tsx'),
       'registered'
@@ -4495,7 +4502,7 @@ if (p.endsWith('/zip')) {
 
   it('rejects unregistered visible boundary, desktop renderer, and iOS screen paths', () => {
     const paths = [
-      'apps/web/app/billing/success/error.tsx',
+      'apps/web/app/billing/unregistered/error.tsx',
       'apps/web/app/billing/success/not-found.tsx',
       'apps/desktop/src/renderer/App.tsx',
       'apps/ios/Jovie/Features/New/NewScreen.swift',

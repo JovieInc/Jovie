@@ -256,7 +256,7 @@ describe('visual snapshot compare (JOV-5459)', () => {
       'compare job must build once and publish the shared visual compare build artifact'
     );
     expect(issues).toContain(
-      'homepage visual compare must render and compare the Playwright homepage snapshots'
+      'homepage visual compare must build the base and judge both renders with the picture check'
     );
     expect(issues).toContain(
       'merge-group PR Ready must require visual snapshot compare'
@@ -305,7 +305,10 @@ describe('visual snapshot compare (JOV-5459)', () => {
         '          name: visual-compare-build-${{ github.run_id }}',
         [
           '          name: visual-compare-build-${{ github.run_id }}',
-          '      - run: node .github/scripts/guard-playwright-artifacts.mjs --run -- pnpm exec playwright test tests/e2e/visual-regression.spec.ts --project=chromium --grep homepage',
+          '      - run: exec bash -e "$GITHUB_WORKSPACE/.github/scripts/ci/build-picture-before.sh"',
+          '        env:',
+          '          PICTURE_CHECK_BASE_SHA: ${{ github.event.merge_group.base_sha }}',
+          '      - run: node .github/scripts/guard-playwright-artifacts.mjs --run -- pnpm exec playwright test tests/e2e/picture-check.spec.ts --project=chromium',
         ].join('\n')
       );
     const fullyWiredMergeReady = [

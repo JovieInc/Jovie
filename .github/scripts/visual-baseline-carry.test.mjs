@@ -1,38 +1,23 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { protectedBaselineReason } from '../../scripts/invariants/pen-diff-lib.mjs';
-import {
-  failureBody,
-  REFRESH_COMMAND,
-  upsertComment,
-} from './visual-baseline-carry.mjs';
+import { failureBody, upsertComment } from './visual-baseline-carry.mjs';
 
 const run = { repository: 'JovieInc/Jovie', runId: '42', attempt: '1' };
 
 const repoFile = path =>
   readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 
-test('failure body names the approved homepage route, not the adopt tool that refuses it', () => {
+test('failure body tells a broken page from an unapproved design and asks for no picture refresh', () => {
   const body = failureBody(run);
-  assert.ok(body.includes(REFRESH_COMMAND));
+  assert.match(body, /PICTURE-BROKEN/);
+  assert.match(body, /PICTURE-NEEDS-OK/);
   assert.match(body, /homepage-baseline-approval\.mjs digest/);
-  assert.doesNotMatch(body, /node scripts\/visual-baseline-adopt\.mjs/);
+  assert.doesNotMatch(
+    body,
+    /approved_homepage_baselines|visual-baseline-adopt/
+  );
   assert.match(body, /actions\/runs\/42\/attempts\/1/);
-});
-
-test('the named route exists, and the adopt tool still refuses homepage pictures', () => {
-  assert.match(
-    repoFile('.github/workflows/visual-regression.yml'),
-    /^ {6}approved_homepage_baselines:$/m
-  );
-  assert.ok(
-    protectedBaselineReason(
-      'apps/web/tests/e2e/__snapshots__/visual-regression.spec.ts/homepage-1440.png',
-      JSON.parse(repoFile('docs/design-system/pen-bindings.json')),
-      JSON.parse(repoFile('scripts/invariants/pen-diff.config.json'))
-    )
-  );
 });
 
 function fakeApi(comments) {
@@ -102,7 +87,7 @@ test('a pass resolves an earlier comment and stays silent otherwise', async () =
     }),
     'updated'
   );
-  assert.match(earlier.calls.at(-1).body, /matches/);
+  assert.match(earlier.calls.at(-1).body, /picture check passes/);
 });
 
 function report(...results) {
@@ -123,53 +108,31 @@ function report(...results) {
   };
 }
 
-test('classify names a real picture difference apart from a capture error', async () => {
+test('classify names a verdict on the page apart from a capture error', async () => {
   const { classifyReport, classifyAnnotation, PICTURE_DIFFERS_TITLE } =
     await import('./visual-baseline-carry.mjs');
-  const differs = {
-    status: 'failed',
-    errors: [
-      {
-        message:
-          'Error: 1200 pixels (ratio 0.02 of all image pixels) are different.',
-      },
-    ],
-  };
-  const capture = {
-    status: 'failed',
-    errors: [{ message: 'Error: Unable to capture screenshot' }],
-  };
-  const unstable = {
-    status: 'failed',
-    errors: [
-      {
-        message:
-          'Failed to take two consecutive stable screenshots.\n12 pixels (ratio 0.01 of all image pixels) are different.',
-      },
-    ],
-  };
-  assert.equal(
-    classifyReport(report(differs), 'failure').kind,
-    'picture-differs'
+  const failed = message => ({ status: 'failed', errors: [{ message }] });
+  const broken = failed(
+    'Error: PICTURE-BROKEN 375px: no-main-action (nothing to press on the first screen)'
   );
-  assert.equal(
-    classifyReport(report(capture, differs), 'failure').kind,
-    'picture-differs'
+  const needsOk = failed(
+    'Error: PICTURE-NEEDS-OK 1440px: 41% of the first screen looks different, and no approval travels with this change'
   );
-  assert.equal(
-    classifyReport(report(capture), 'failure').kind,
-    'capture-error'
-  );
-  assert.equal(
-    classifyReport(report(unstable), 'failure').kind,
-    'capture-error'
-  );
+  const capture = failed('Error: page.goto: net::ERR_CONNECTION_REFUSED');
+  const kind = (...results) =>
+    classifyReport(report(...results), 'failure').kind;
+  assert.equal(kind(broken), 'picture-differs');
+  assert.equal(kind(needsOk), 'picture-differs');
+  assert.equal(kind(capture, broken), 'picture-differs');
+  assert.equal(kind(capture), 'capture-error');
   assert.equal(classifyReport(null, 'failure').kind, 'unreadable');
   assert.equal(classifyReport({ suites: [] }, 'failure').kind, 'unreadable');
   assert.equal(classifyReport(null, 'success').kind, 'match');
   assert.match(
-    classifyAnnotation(classifyReport(report(differs), 'failure')),
-    new RegExp(`^::error title=${PICTURE_DIFFERS_TITLE}::homepage shot 0 `)
+    classifyAnnotation(classifyReport(report(broken), 'failure')),
+    new RegExp(
+      `^::error title=${PICTURE_DIFFERS_TITLE}::PICTURE-BROKEN 375px: `
+    )
   );
   assert.match(
     classifyAnnotation(classifyReport(report(capture), 'failure')),
@@ -177,9 +140,16 @@ test('classify names a real picture difference apart from a capture error', asyn
   );
 });
 
-test('the design-match job publishes the kind and only tells the author to carry a real difference', () => {
+test('the check throws the verdicts that classify reads', () => {
+  const judge = repoFile('apps/web/tests/e2e/utils/picture-check.ts');
+  assert.match(judge, /`PICTURE-BROKEN \$\{screen\}: /);
+  assert.match(judge, /`PICTURE-NEEDS-OK \$\{screen\}: /);
+});
+
+test('the design-match job publishes the kind and only tells the author about a verdict on the page', () => {
   const workflow = repoFile('.github/workflows/design-match.yml');
-  assert.match(workflow, /--reporter=line,json --grep homepage/);
+  assert.match(workflow, /tests\/e2e\/picture-check\.spec\.ts/);
+  assert.match(workflow, /--reporter=line,json$/m);
   assert.match(workflow, /visual-baseline-carry\.mjs classify/);
   assert.match(
     workflow,
