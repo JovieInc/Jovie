@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, eq, lte, type SQL } from 'drizzle-orm';
+import { sql as drizzleSql, eq, lte, type SQL } from 'drizzle-orm';
 import type { PgTable } from 'drizzle-orm/pg-core';
 import { artistDailySnapshots as artist } from '@/lib/db/schema/artist-daily-snapshots';
 import { trackDailySnapshots as track } from '@/lib/db/schema/track-daily-snapshots';
@@ -29,11 +29,11 @@ export async function runYouTubeRetention(
   const apply = countsOnly ? countRows : batchDelete;
   const artistSnapshots = await apply(
     artist,
-    and(eq(artist.source, 'youtube'), lte(artist.fetchedAt, cutoff))!
+    drizzleSql`${eq(artist.source, 'youtube')} AND ${lte(artist.fetchedAt, cutoff)}`
   );
   const trackSnapshots = await apply(
     track,
-    and(eq(track.source, 'youtube_views'), lte(track.fetchedAt, cutoff))!
+    drizzleSql`${eq(track.source, 'youtube_views')} AND ${lte(track.fetchedAt, cutoff)}`
   );
   const result = { countsOnly, artistSnapshots, trackSnapshots };
   if (redis && countsOnly && (await redis.set(REPORT_KEY, result)) !== 'OK') {
