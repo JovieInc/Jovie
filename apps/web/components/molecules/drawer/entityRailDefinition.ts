@@ -7,6 +7,30 @@ export const RAIL_WIDTH = SIDEBAR_WIDTH;
 export type EntityRailEntityType =
   | 'release'
   | 'work'
+  | 'audio'
+  | 'video'
+  | 'photo'
+  | 'document'
+  | 'social'
+  | 'merch'
+  | 'take'
+  | 'add-release'
+  | 'artist'
+  | 'analytics'
+  | 'add-connection'
+  | 'photo-sync'
+  | 'calendar-event'
+  | 'show'
+  | 'connected-profile'
+  | 'service-match'
+  | 'chat-release'
+  | 'feedback'
+  | 'creator'
+  | 'admin-user'
+  | 'review'
+  | 'shipping'
+  | 'certification-decision'
+  | 'outbound'
   | 'track'
   | 'contact'
   | 'fan'
@@ -38,7 +62,8 @@ export type RailPrimary =
       changeVisibility?: (value: 'Public' | 'Private') => Promise<void>;
     }
   | { kind: 'value'; value: string }
-  | { kind: 'item'; title: string; url: string };
+  | { kind: 'item'; title: string; url: string }
+  | { kind: 'item'; title: string; onOpen: () => void };
 type Option = { value: string; label: string };
 export type RailEditor =
   | { kind: 'text' | 'date'; save: (value: string | null) => Promise<void> }
@@ -67,6 +92,18 @@ export interface RailRow {
 export type RailSection = { label?: string } & (
   | { kind: 'properties'; items: readonly EntityRailProperty[] }
   | { kind: 'rows' | 'media'; items: readonly RailRow[] }
+  | {
+      kind: 'media';
+      audio: {
+        isPlaying: boolean;
+        currentTime: number;
+        duration: number;
+        onToggle: () => void;
+        onSeek: (seconds: number) => void;
+      };
+    }
+  | { kind: 'media'; entries: readonly { label: string; open: () => void }[] }
+  | { kind: 'rows'; counts: readonly { label: string; value: number }[] }
   | { kind: 'text'; text: string }
   | {
       kind: 'activity' | 'comments';
@@ -151,9 +188,33 @@ export const ENTITY_RAIL_ENTITY_TABLE = {
   work: release,
   fan,
   visitor: fan,
+  audio: standard,
+  video: standard,
+  photo: standard,
+  document: standard,
+  social: standard,
+  merch: standard,
+  take: standard,
+  'add-release': standard,
+  artist: standard,
+  analytics: standard,
+  'add-connection': standard,
+  'photo-sync': standard,
+  'calendar-event': standard,
+  show: standard,
+  'connected-profile': standard,
+  'service-match': standard,
+  'chat-release': standard,
+  feedback: standard,
+  creator: standard,
+  'admin-user': standard,
+  review: standard,
+  shipping: standard,
+  'certification-decision': standard,
+  outbound: standard,
   track: standard,
   contact: standard,
-  'artist-profile': standard,
+  'artist-profile': defineEntityRail<EntityRailEntityConfig>()(data => data),
   link: standard,
   'tour-date': standard,
   task: standard,
@@ -166,3 +227,17 @@ export const ENTITY_RAIL_ENTITY_TABLE = {
   EntityRailEntityType,
   (data: never) => EntityRailEntityConfig
 >;
+
+export function findAction(
+  actions: CommonDropdownItem[] | undefined,
+  id: string | undefined
+): CommonDropdownItem | undefined {
+  if (!id) return;
+  for (const action of actions ?? []) {
+    if (action.id === id) return action;
+    if (action.type === 'submenu' || action.type === 'action-row') {
+      const found = findAction(action.items, id);
+      if (found) return action.disabled ? undefined : found;
+    }
+  }
+}

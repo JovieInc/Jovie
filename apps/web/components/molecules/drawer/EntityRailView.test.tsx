@@ -204,3 +204,71 @@ describe.each(['release', 'fan'] as const)('%s rail', entityType => {
     expect(changeVisibility).toHaveBeenCalledTimes(2);
   });
 });
+
+it('opens a linked item in place, goes back and finds a nested next step', () => {
+  const approve = vi.fn();
+  const onOpen = vi.fn();
+  const onBack = vi.fn();
+  render(
+    <EntityRail
+      isOpen
+      onClose={vi.fn()}
+      onBack={onBack}
+      entityType='task'
+      data={{
+        identity,
+        primary: { kind: 'item', title: 'Open release', onOpen },
+        actions: [
+          {
+            id: 'status',
+            type: 'submenu',
+            label: 'Status',
+            items: [
+              {
+                type: 'action',
+                label: 'Approve',
+                id: 'approve',
+                onClick: approve,
+              },
+            ],
+          },
+        ],
+        nextStep: 'approve',
+      }}
+    />
+  );
+  for (const [name, handler] of [
+    ['Open release', onOpen],
+    ['Back', onBack],
+    ['Approve', approve],
+  ] as const) {
+    fireEvent.click(screen.getByRole('button', { name }));
+    expect(handler).toHaveBeenCalledOnce();
+  }
+});
+
+it('keeps the editor mounted on failed submission and retries in place', () => {
+  const retry = vi.fn();
+  const data: EntityRailEntityConfig = {
+    identity,
+    tabs: [
+      {
+        ...tab,
+        sections: [{ kind: 'custom', content: <input aria-label='Draft' /> }],
+      },
+    ],
+  };
+  const rail = (
+    <EntityRail entityType='add-release' data={data} isOpen onClose={vi.fn()} />
+  );
+  const { rerender } = render(rail);
+  fireEvent.change(screen.getByLabelText('Draft'), {
+    target: { value: 'Night Ferry' },
+  });
+  rerender(
+    <EntityRail {...rail.props} saveState={{ status: 'failure', retry }} />
+  );
+  expect(screen.getByLabelText('Draft')).toHaveValue('Night Ferry');
+  fireEvent.click(screen.getByText('Save Again'));
+  expect(retry).toHaveBeenCalledOnce();
+});
