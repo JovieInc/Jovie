@@ -80,17 +80,17 @@
   mask-image: linear-gradient(
     to bottom,
     transparent,
-    currentColor 44%,
-    currentColor 68%,
+    var(--color-text-primary-token) 44%,
+    var(--color-text-primary-token) 68%,
     transparent
   );
 }
 .story-about .story-sky > img {
   mask-image: linear-gradient(
     to bottom,
-    color-mix(in srgb, currentColor 48%, transparent),
-    currentColor 52%,
-    currentColor 72%,
+    color-mix(in srgb, var(--color-text-primary-token) 48%, transparent),
+    var(--color-text-primary-token) 52%,
+    var(--color-text-primary-token) 72%,
     transparent
   );
 }

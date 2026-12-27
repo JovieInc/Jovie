@@ -3,7 +3,7 @@
   "mode": "warn",
   "issue": "JOV-17664",
   "tighten": "auto",
-  "count": 56,
+  "count": 55,
   "violations": [
     "apps/web/app/(marketing)/alternatives/[slug]/page.tsx :: raw-jsx :: Alternative",
     "apps/web/app/(marketing)/alternatives/page.tsx :: raw-jsx :: Alternatives",
@@ -27,7 +27,6 @@
     "apps/web/app/(marketing)/api-versioning/page.tsx :: raw-jsx :: x-jovie-versioning",
     "apps/web/app/(marketing)/api-versioning/page.tsx :: raw-jsx :: API reference",
     "apps/web/app/(marketing)/blog/components/BlogRelatedPosts.tsx :: raw-jsx :: Keep reading",
-    "apps/web/app/(marketing)/card/JovieCardLanding.tsx :: raw-jsx :: Join the list for access updates. This does not issue a pass or guarantee eligibility.",
     "apps/web/app/(marketing)/changelog/ChangelogEmailSignup.tsx :: raw-jsx :: Resend Confirmation",
     "apps/web/app/(marketing)/changelog/ChangelogEmailSignup.tsx :: raw-jsx :: Use A Different Email",
     "apps/web/app/(marketing)/changelog/ChangelogEmailSignup.tsx :: raw-jsx :: Retry Security Check",
