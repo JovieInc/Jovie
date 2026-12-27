@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
+import { PRE_SAVE_STORY as copy } from '@/components/marketing/storybook/preSaveStoryCopy';
 import { PRE_SAVE_COPY } from '@/data/preSaveCopy';
-import { PRE_SAVE_STORY as copy } from '@/data/preSaveStoryCopy';
 import PreSavePage from '../page';
 import { PreSaveStoryLanding } from './PreSaveStoryLanding';
 

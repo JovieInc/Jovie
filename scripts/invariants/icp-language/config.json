@@ -14,7 +14,7 @@
   ],
   "audienceAllowlist": [
     {"path": "apps/web/app/(marketing)/product/pre-save/unreleased/", "reason": "Storybook-only pre-save comparison for recording artists and their fans (JOV-18175)"},
-    {"path": "apps/web/data/preSaveStoryCopy.ts", "reason": "Dedicated artist pre-save story copy, not general marketing copy (JOV-18175)"},
+    {"path": "apps/web/components/marketing/storybook/preSaveStoryCopy.ts", "reason": "Dedicated artist pre-save story copy, not general marketing copy (JOV-18175)"},
     {"path": "apps/web/app/(marketing)/solutions/", "reason": "solutions/[audience] landing pages"},
     {"path": "apps/web/content/pages/solutions/", "reason": "Factory records rendered only by solutions/[audience]"},
     {"path": "apps/web/app/(marketing)/artist-profile/", "reason": "Dedicated artist-profile audience route"},

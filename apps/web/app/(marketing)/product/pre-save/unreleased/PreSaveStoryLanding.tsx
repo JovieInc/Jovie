@@ -6,7 +6,7 @@ import { MusicServiceDial } from '@/components/features/release/MusicServiceDial
 import { ReleaseArtworkImage } from '@/components/features/release/ReleaseArtworkImage';
 import { ReleaseCountdown } from '@/components/features/release/ReleaseCountdown';
 import { MarketingPageShell } from '@/components/marketing/MarketingPageShell';
-import { PRE_SAVE_STORY as copy } from '@/data/preSaveStoryCopy';
+import { PRE_SAVE_STORY as copy } from '@/components/marketing/storybook/preSaveStoryCopy';
 import { Mark } from '@/lib/brand/primitives';
 import { buildFaqSchema } from '@/lib/constants/schemas';
 import styles from './PreSaveStoryLanding.module.css';
@@ -71,8 +71,8 @@ export function PreSaveStoryLanding() {
       <script type='application/ld+json'>
         {buildFaqSchema([...copy.faq])}
       </script>
-      <section className='px-4 pt-10 md:pt-14'>
-        <h1>
+      <section data-accent='ultra' className='px-4 pt-10 md:pt-14'>
+        <h1 className='text-balance line-clamp-2'>
           {copy.headline[0]} <br />
           {copy.headline[1]}
         </h1>
@@ -80,16 +80,16 @@ export function PreSaveStoryLanding() {
         <Claim />
         <ReleasePhone />
       </section>
-      <section className={styles.comparison}>
-        <h2>
+      <section data-accent='ultra' className={styles.comparison}>
+        <h2 className='text-balance line-clamp-2'>
           {copy.comparison[0]} <br />
           {copy.comparison[1]}
         </h2>
         <p>{copy.summary}</p>
-        <div className='mx-auto mt-12 grid max-w-4xl gap-5 text-left md:mt-16 md:grid-cols-2 md:gap-7'>
+        <div className='mt-12 grid justify-items-center md:justify-items-start gap-5 text-left md:mt-16 md:grid-cols-2 md:gap-7'>
           {copy.cards.map(card => (
             <div key={card.title} className={styles.card}>
-              <h3>{card.title}</h3>
+              <h3 className='text-balance'>{card.title}</h3>
               <ul className='mt-6 list-disc space-y-4 pl-5'>
                 {card.points.map(point => (
                   <li key={point}>{point}</li>
@@ -99,22 +99,22 @@ export function PreSaveStoryLanding() {
           ))}
         </div>
       </section>
-      <section className={styles.playback}>
-        <h2>{copy.playback}</h2>
+      <section data-accent='ultra' className={styles.playback}>
+        <h2 className='text-balance line-clamp-2'>{copy.playback}</h2>
         <p>{copy.playbackLead}</p>
         <ReleasePhone out />
       </section>
-      <section className='mx-auto max-w-3xl px-6'>
-        <h2 className='mb-4'>{copy.faqTitle}</h2>
+      <section data-accent='ultra' className='mx-auto max-w-3xl px-6'>
+        <h2 className='mb-4 text-balance line-clamp-2'>{copy.faqTitle}</h2>
         {copy.faq.map(({ question, answer }) => (
           <div key={question} className={styles.answer}>
-            <h3>{question}</h3>
+            <h3 className='text-balance'>{question}</h3>
             <p className='mt-3 text-secondary-token'>{answer}</p>
           </div>
         ))}
       </section>
-      <section className={styles.closing}>
-        <h2>{copy.closing}</h2>
+      <section data-accent='ultra' className={styles.closing}>
+        <h2 className='text-balance line-clamp-2'>{copy.closing}</h2>
         <p>{copy.closingLead}</p>
         <Claim />
       </section>
