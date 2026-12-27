@@ -19,14 +19,14 @@ const tab = { id: 'details', label: 'Details', sections: [] };
 if (false) {
   // @ts-expect-error identity is mandatory
   defineEntityRail<string>()(() => ({}));
-  // @ts-expect-error a fourth key value cannot fit
   defineEntityRail<string>()(() => ({
     identity,
+    // @ts-expect-error a fourth key value cannot fit
     keyValues: [key, key, key, key],
   }));
-  // @ts-expect-error five tabs are not a rail
   defineEntityRail<string>()(() => ({
     identity,
+    // @ts-expect-error five tabs are not a rail
     tabs: [tab, tab, tab, tab, tab],
   }));
   // @ts-expect-error layout belongs to the template
