@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import SmartLinkNotFound from '@/app/[username]/[slug]/not-found';
 
 const ROUTE_CONTRACTS = [
@@ -27,13 +27,18 @@ const ROUTE_CONTRACTS = [
   },
 ] as const;
 
+// The 404's shell is a split chunk; load it before the first render.
+beforeAll(async () => {
+  await import('@/components/site/PublicPageShell');
+}, 30_000);
+
 describe('public smart-link missing-state source contract', () => {
-  it('renders the exact shared not-found body', () => {
+  it('renders the exact shared not-found body', async () => {
     render(<SmartLinkNotFound />);
 
     // The one public 404 (app/not-found.tsx): canonical frame around the
     // shared NotFoundPageContent body.
-    expect(screen.getByTestId('not-found')).toBeVisible();
+    expect(await screen.findByTestId('not-found')).toBeVisible();
     expect(screen.getByRole('main')).toContainElement(
       screen.getByTestId('not-found')
     );
