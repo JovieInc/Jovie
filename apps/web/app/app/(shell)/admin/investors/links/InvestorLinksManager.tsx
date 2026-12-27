@@ -440,7 +440,7 @@ export function InvestorLinksManager() {
             <div
               // biome-ignore lint/suspicious/noArrayIndexKey: static skeleton placeholders never reorder
               key={`skeleton-${i}`}
-              className='h-11 skeleton rounded-lg'
+              className='h-11 animate-pulse rounded-lg bg-surface-0'
             />
           ))}
         </div>

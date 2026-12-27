@@ -120,7 +120,9 @@ describe('HeroSpotifyResults', () => {
       isLoading: true,
       pasteUrlIndex: 0,
     });
-    expect(loading.container.querySelectorAll('.skeleton')).toHaveLength(9);
+    expect(loading.container.querySelectorAll('.animate-pulse')).toHaveLength(
+      3
+    );
     await expectNoA11yViolations(loading.container);
     loading.unmount();
 

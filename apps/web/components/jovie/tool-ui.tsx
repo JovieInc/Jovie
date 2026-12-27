@@ -20,6 +20,7 @@ import {
 } from '@/components/features/dashboard/organisms/ProfileEditPreviewCard';
 import { UpgradeButton } from '@/components/molecules/UpgradeButton';
 import { isLockedToolOutput } from '@/lib/chat/locked-tool-output';
+import { withoutSupersededFailures } from '@/lib/chat/superseded-tool-events';
 import { resolveToolFailurePresentation } from '@/lib/chat/tool-errors';
 import {
   encodeToolEvents,
@@ -892,7 +893,10 @@ export function ToolPartsRenderer({
   hasMessageText = false,
   feedback,
 }: ToolPartsRendererProps) {
-  const events = useMemo(() => getRenderableToolEvents(parts), [parts]);
+  const events = useMemo(
+    () => withoutSupersededFailures(getRenderableToolEvents(parts)),
+    [parts]
+  );
   const statuses = useMemo(
     () => resolveToolStatuses(events, parts, isStreaming),
     [events, parts, isStreaming]

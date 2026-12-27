@@ -16,6 +16,7 @@ import { PITCH_MODEL } from '@/lib/constants/ai-models';
 import {
   assertArtistRulesFloor,
   assertCustomerVoiceFloor,
+  withoutDashes,
 } from '@/lib/copy/outbound-floor';
 import {
   buildPitchDraftSystemPrompt,
@@ -74,7 +75,7 @@ export async function generatePitches(
   instructions?: string,
   identity?: AiTelemetryIdentity
 ): Promise<PitchGenerationResult> {
-  const { object, usage } = await generateObject({
+  const { object: written, usage } = await generateObject({
     model: gateway(PITCH_MODEL),
     schema: pitchResponseSchema,
     system: buildSystemPrompt(),
@@ -89,6 +90,13 @@ export async function generatePitches(
       recordOutputs: true,
     }),
   });
+
+  const object = {
+    spotify: withoutDashes(written.spotify),
+    appleMusic: withoutDashes(written.appleMusic),
+    amazon: withoutDashes(written.amazon),
+    generic: withoutDashes(written.generic),
+  };
 
   // Safety net: hard-cap each pitch to its platform limit, then gate the
   // customer-voice copy floor before any pitch can ship (canon/VOICE.md).
@@ -143,8 +151,8 @@ export async function generatePitchDraft(params: {
     }),
   });
 
-  const subjectLine = object.subjectLine?.trim() || null;
-  const body = object.body.trim();
+  const subjectLine = withoutDashes(object.subjectLine ?? '').trim() || null;
+  const body = withoutDashes(object.body).trim();
 
   // Copy floor (canon/VOICE.md): the draft persists on the release and ships
   // in the customer's voice; refuse to produce floor-breaking copy.

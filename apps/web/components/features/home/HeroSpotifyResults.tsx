@@ -110,11 +110,11 @@ export function HeroSpotifyResults({
       {state === 'loading' && results.length === 0 && (
         <div className='p-3 space-y-2'>
           {LOADING_SKELETON_KEYS.map(key => (
-            <div key={key} className='flex items-center gap-3'>
-              <div className='w-10 h-10 rounded-full skeleton' />
+            <div key={key} className='flex items-center gap-3 animate-pulse'>
+              <div className='w-10 h-10 rounded-full bg-surface-1' />
               <div className='flex-1 space-y-1'>
-                <div className='h-4 w-32 rounded skeleton' />
-                <div className='h-3 w-20 rounded skeleton' />
+                <div className='h-4 w-32 rounded bg-surface-1' />
+                <div className='h-3 w-20 rounded bg-surface-1' />
               </div>
             </div>
           ))}
