@@ -6,9 +6,17 @@ import { db } from '@/lib/db';
 import { contactEvidenceReviews } from '@/lib/db/schema/contacts';
 import { leadFunnelEvents, leads } from '@/lib/db/schema/leads';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
+import { readOverrideMap } from '@/lib/flags/overrides-store.server';
 import { getAppFlagValue } from '@/lib/flags/server';
 import { resolveLeadClaimToken } from '@/lib/leads/lead-claim-token';
+import { postgresRecordBackend } from '@/lib/ovie/mcp/postgres-backend';
+import { outboundCopyRevision, resolveOutboundApproval } from './approval';
 import { readDogfoodGates } from './cold/dogfood-gate.server';
+import {
+  type ColdQueueDraftContext,
+  coldCandidate,
+  verdictKey,
+} from './cold/queue-draft';
 import { createColdQueueDraftContextReader } from './cold/queue-draft.server';
 import { outboundTargetFromLead, readOutboundLedger } from './ledger.server';
 import {
@@ -80,6 +88,37 @@ async function readEvidenceClasses(
 export async function getOutboundQueue(
   now = new Date()
 ): Promise<OutboundQueue> {
+  return scanOutbound(now);
+}
+
+export interface ColdJob {
+  context: ColdQueueDraftContext;
+  copy: NonNullable<ReturnType<typeof coldCandidate>>;
+  targetRevision: string;
+  source: string;
+}
+
+export async function pendingColdJobs(now = new Date()) {
+  const jobs: ColdJob[] = [];
+  await scanOutbound(now, jobs);
+  return jobs;
+}
+
+async function scanOutbound(
+  now: Date,
+  jobs?: ColdJob[]
+): Promise<OutboundQueue> {
+  const workerFlags = jobs ? await readOverrideMap() : null;
+  if (
+    workerFlags &&
+    (!workerFlags.OUTBOUND_COLD_DRAFTS || !workerFlags.OUTBOUND_DOGFOOD_GATE)
+  ) {
+    return {
+      generatedAt: now.toISOString(),
+      rows: [],
+      counts: countOutboundViews([]),
+    };
+  }
   const rawLeadRows = await db
     .select({
       id: leads.id,
@@ -152,12 +191,12 @@ export async function getOutboundQueue(
     ),
   ];
   // An unreadable flag must not expose drafts. Explicit off preserves rollout behavior.
-  const gateEnabled = await getAppFlagValue('OUTBOUND_DOGFOOD_GATE').catch(
-    () => true
-  );
-  const coldDraftEnabled = await getAppFlagValue('OUTBOUND_COLD_DRAFTS').catch(
-    () => false
-  );
+  const gateEnabled =
+    workerFlags?.OUTBOUND_DOGFOOD_GATE ??
+    (await getAppFlagValue('OUTBOUND_DOGFOOD_GATE').catch(() => true));
+  const coldDraftEnabled =
+    workerFlags?.OUTBOUND_COLD_DRAFTS ??
+    (await getAppFlagValue('OUTBOUND_COLD_DRAFTS').catch(() => false));
   const [ledger, certifications, replies, evidence, dogfood] =
     await Promise.all([
       readOutboundLedger(leadIds),
@@ -190,6 +229,11 @@ export async function getOutboundQueue(
   const replied = new Set(replies.map(row => row.leadId));
 
   const readDraftContext = createColdQueueDraftContextReader(keys);
+  const store = postgresRecordBackend();
+  const threshold =
+    coldDraftEnabled && !jobs
+      ? await store.get('cold:threshold').catch(() => 5)
+      : null;
   const built: ReturnType<typeof buildOutboundRow>[] = [];
   // Bound catalog/suppression read concurrency for the admin inventory.
   for (let offset = 0; offset < leadRows.length; offset += 8) {
@@ -224,12 +268,38 @@ export async function getOutboundQueue(
             !coldDraftEnabled ||
             !dogfoodGate?.passed ||
             !facts.certified ||
-            initial.channel !== 'email'
+            initial.channel !== 'email' ||
+            initial.relationshipHold
           )
             return initial;
+          const context = await readDraftContext(facts, now);
+          if (!context) return initial;
+          const approval = resolveOutboundApproval(input.target, input.ledger);
+          const copy = coldCandidate(
+            input.target,
+            context,
+            approval.latestCopy,
+            now
+          );
+          if (!copy) return initial;
+          const source = outboundCopyRevision(approval.targetRevision, copy);
+          if (jobs) {
+            jobs.push({
+              copy,
+              source,
+              targetRevision: approval.targetRevision,
+              context,
+            });
+            return initial;
+          }
+          const verdict = await store.get(verdictKey(source)).catch(() => null);
           return buildOutboundRow({
             ...input,
-            coldDraftContext: await readDraftContext(facts, now),
+            coldDraftContext: {
+              ...context,
+              verdict,
+              threshold: threshold === 5 ? 5 : 4,
+            },
           });
         })
       ))

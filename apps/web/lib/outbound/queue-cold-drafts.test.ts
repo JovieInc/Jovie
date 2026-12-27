@@ -1,13 +1,16 @@
-import { describe, expect, it } from 'vitest';
+import { OUTREACH_GATE_VERSION } from '@jovie/copy';
+import { describe, expect, it, vi } from 'vitest';
+import { memoryRecordBackend } from '@/lib/ovie/mcp/store';
+import { coldContext } from '@/tests/fixtures/outbound-cold-context';
 import {
   type OutboundTarget,
   outboundCopyEvidenceKey,
   outboundCopyRevision,
   outboundTargetRevision,
 } from './approval';
-import { getOutboundClaimUrl } from './claim-url';
 import { composeColdSequence } from './cold/draft';
-import type { ColdQueueDraftContext } from './cold/queue-draft';
+import { CLAIM_MARKER, coldCandidate, verdictKey } from './cold/queue-draft';
+import { recordColdOutcome, simulateColdJob } from './cold/simulation';
 import { buildOutboundRow, type OutboundLeadFacts } from './queue';
 
 const NOW = new Date('2026-10-04T12:00:00Z');
@@ -80,28 +83,30 @@ describe('certified cold email drafts', () => {
   });
 });
 
-function coldContext(): ColdQueueDraftContext {
+function job() {
+  const context = coldContext();
+  const recipient = target(facts());
+  const targetRevision = outboundTargetRevision(recipient);
+  const copy = coldCandidate(recipient, context, null, NOW);
+  if (!copy) throw new Error('Expected candidate');
   return {
-    profileId: 'profile-1',
-    recipientEmail: 'ada@example.com',
-    fromName: 'Tim White',
-    fromAddress: 'tim@outreach.example.com',
-    artifact: {
-      artistName: 'Catalog Artist',
-      firstName: null,
-      claimUrl: getOutboundClaimUrl('tok', { tracked: true }),
-      artifact: 'profile',
-      latestRelease: { title: 'Synthetic Release', releasedOn: '2026-10-01' },
-      releaseCount: 3,
-      platformCount: 2,
-    },
-    compliance: {
-      mailingAddress: '123 Example St, Example City, CA 90012',
-      unsubscribeUrl: 'https://outreach.example.com/u/synthetic',
-      coldStream: { domain: 'outreach.example.com', onCoreDomain: false },
-      suppressed: false,
-      isFollowUp: false,
-    },
+    context,
+    targetRevision,
+    copy,
+    source: outboundCopyRevision(targetRevision, copy),
+  };
+}
+
+function passing(source = job().source) {
+  return {
+    version: OUTREACH_GATE_VERSION,
+    source,
+    revision: source,
+    firstDraftPass: true,
+    yes: 4,
+    passYes: 4,
+    status: 'pass',
+    rewrite: null,
   };
 }
 
@@ -117,12 +122,82 @@ function coldRow(
     now: NOW,
     dogfoodGate: { passed: true, blocks: [] },
     coldDraftEnabled: true,
-    coldDraftContext: coldContext(),
+    coldDraftContext: { ...coldContext(), verdict: passing() },
     ...overrides,
   });
 }
 
 describe('cold composition selection', () => {
+  it.each([
+    undefined,
+    { ...passing(), status: 'drop' },
+    { ...passing(), yes: 3 },
+    { ...passing(), version: 'old' },
+    { ...passing(), revision: 'stale' },
+    passing('stale'),
+  ])('hides missing, failed and stale verdicts: %j', verdict => {
+    expect(
+      coldRow({ coldDraftContext: { ...coldContext(), verdict } }).message
+    ).toBeNull();
+  });
+  it('stores a passing rewrite without claim credentials and checks both revisions', async () => {
+    const candidate = job();
+    const store = memoryRecordBackend();
+    let votes = 0;
+    const transport = vi.fn(
+      async ({ model, prompt }: { model: string; prompt: string }) => {
+        expect(prompt).not.toContain('/claim/tok');
+        return model === 'writer/test'
+          ? JSON.stringify({
+              subject: 'A page for you',
+              body: `Hey,\n\nHere is the page. Want it?\n${CLAIM_MARKER}\n\nTim`,
+            })
+          : JSON.stringify({ answer: ++votes > 5 ? 'yes' : 'no' });
+      }
+    );
+    for (let i = 0; i < 2; i++)
+      await simulateColdJob(
+        candidate,
+        store,
+        transport,
+        ['judge/test', 'writer/test'],
+        4
+      );
+    expect(transport).toHaveBeenCalledTimes(11);
+    const verdict = await store.get(verdictKey(candidate.source));
+    expect(verdict).toMatchObject({
+      firstDraftPass: false,
+      status: 'pass',
+      yes: 5,
+    });
+    expect(JSON.stringify(verdict)).not.toContain('/claim/tok');
+    const context = { ...candidate.context, verdict };
+    expect(coldRow({ coldDraftContext: context }).message?.body).toContain(
+      candidate.context.artifact.claimUrl
+    );
+    expect(
+      coldRow({
+        coldDraftContext: {
+          ...context,
+          artifact: { ...context.artifact, releaseCount: 7 },
+        },
+      }).message
+    ).toBeNull();
+  });
+  it('records only a matching send and one explicit outcome', async () => {
+    const store = memoryRecordBackend();
+    const { source } = job();
+    await expect(recordColdOutcome(store, source, NOW, true)).rejects.toThrow();
+    await store.set(verdictKey(source), passing(source));
+    expect(await recordColdOutcome(store, source, NOW, null)).toBe(true);
+    expect(await recordColdOutcome(store, source, NOW, null)).toBe(false);
+    expect(await store.get(`cold:send:${source}`)).toMatchObject({
+      positiveReply: null,
+      yes: 4,
+    });
+    expect(await recordColdOutcome(store, source, NOW, false)).toBe(true);
+    expect(await recordColdOutcome(store, source, NOW, true)).toBe(false);
+  });
   it.each([true, false])(
     'preserves an existing-relationship hold with cold drafts enabled and judge passed=%s',
     passed => {
@@ -236,7 +311,13 @@ describe('cold composition selection', () => {
         createdAt: NOW,
       },
     ];
-    expect(coldRow({ ledger }).message).toEqual({ ...copy, revision });
+    expect(coldRow({ ledger }).message).toBeNull();
+    expect(
+      coldRow({
+        ledger,
+        coldDraftContext: { ...coldContext(), verdict: passing(revision) },
+      }).message
+    ).toEqual({ ...copy, revision });
     expect(coldRow({ ledger, dogfoodGate: undefined }).message).toBeNull();
     expect(coldRow({ ledger, coldDraftContext: null }).message).toBeNull();
     const context = coldContext();

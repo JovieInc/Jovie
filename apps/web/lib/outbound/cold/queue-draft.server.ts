@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { buildRecipientPersona } from '@jovie/copy';
 import { eq } from 'drizzle-orm';
 import { getContactCertificationInspection } from '@/lib/admin/contact-certification';
 import { getCanonicalContactsByKeys } from '@/lib/admin/contact-lookup';
@@ -159,6 +160,35 @@ export async function readColdQueueDraftContext(
     );
     const latest = releases[0];
     return {
+      persona: buildRecipientPersona({
+        name: profile.displayName,
+        facts: streamingLinks.flatMap(link => {
+          if (!link.url || !URL.canParse(link.url)) return [];
+          const url = new URL(link.url);
+          if (
+            url.protocol !== 'https:' ||
+            url.username ||
+            url.password ||
+            url.port ||
+            ![
+              'open.spotify.com',
+              'music.apple.com',
+              'music.youtube.com',
+              'soundcloud.com',
+              'tidal.com',
+              'www.deezer.com',
+            ].includes(url.hostname) ||
+            url.pathname === '/'
+          )
+            return [];
+          return [
+            {
+              text: `${profile.displayName} has a catalog on ${normalizePlatformKey(link.platform)}`,
+              sourceUrl: url.origin + url.pathname,
+            },
+          ];
+        }),
+      }),
       profileId: profile.id,
       recipientEmail,
       artifact: {

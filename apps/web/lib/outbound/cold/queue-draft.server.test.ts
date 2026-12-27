@@ -129,6 +129,10 @@ describe('cold queue draft source boundary', () => {
     expect(result?.artifact.claimUrl).toContain(
       '/claim/synthetic%2Ftoken?utm_source=claim_link'
     );
+    expect(result?.persona?.facts.map(f => f.sourceUrl)).toContain(
+      'https://open.spotify.com/artist/synthetic'
+    );
+    expect(JSON.stringify(result?.persona)).not.toMatch(/@|instagram|claim\//u);
     expect(mocks.releases).toHaveBeenCalledWith('profile-1');
     expect(mocks.links).toHaveBeenCalledWith('profile-1');
     expect(mocks.unsubscribe).toHaveBeenCalledWith('artist@example.com');

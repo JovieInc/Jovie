@@ -39,6 +39,7 @@ import {
   substitute,
   template,
 } from './golden-path-ratchets-sql.mjs';
+import { outreachRows } from './outreach-scoreboard.mjs';
 
 const ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -63,18 +64,6 @@ export const UNMEASURED = Object.freeze({
     source: 'Vercel Web Analytics (project jovie)',
     reason:
       'no read API producer wired into this job; the dashboard figure includes agents and is unfiltered',
-  },
-  'outreach.simulated_yes_pass_rate': {
-    source: 'outreach gate (sibling issue of JOV-17766)',
-    reason: 'outreach gate has no producer yet',
-  },
-  'outreach.approved_sends_7d': {
-    source: 'outreach gate (sibling issue of JOV-17766)',
-    reason: 'outreach gate has no producer yet',
-  },
-  'outreach.positive_replies_7d': {
-    source: 'outreach gate (sibling issue of JOV-17766)',
-    reason: 'outreach gate has no producer yet',
   },
   'offers.experiments_live': {
     source: 'Ops experiments.jsonl via the offer gate',
@@ -129,7 +118,7 @@ const between = (column, start, end) =>
   `${column} >= ${sqlTime(start)} AND ${column} < ${sqlTime(end)}`;
 
 /**
- * The three aggregate queries, each one row of counts.
+ * Aggregate queries, each one row of counts.
  * @param {{ now?: Date, root?: string, pattern?: string }} [options]
  */
 export async function queries({ now, root = ROOT, pattern } = {}) {
@@ -181,7 +170,20 @@ export async function queries({ now, root = ROOT, pattern } = {}) {
     'FROM smart_links l',
     'LEFT JOIN users u ON u.id = l.created_by_user_id',
   ].join('\n');
-  const all = { users, billing, links };
+  const verdict = `key LIKE 'cold:verdict:%' AND value->>'derivedFrom' IS NULL AND ${between('updated_at', w.start7, w.end)}`;
+  const sent = `key LIKE 'cold:send:%' AND ${between("(value->>'sentAt')::timestamptz", w.start7, w.end)}`;
+  const resolved = `${sent} AND (value->>'resolvedAt')::timestamptz < ${sqlTime(w.end)}`;
+  const outreach = `SELECT
+    count(*) FILTER (WHERE ${verdict} AND value->>'status' IN ('pass','drop')) AS judged,
+    count(*) FILTER (WHERE ${verdict} AND value->>'status' = 'pass' AND value->>'firstDraftPass' = 'true') AS first_pass,
+    count(*) FILTER (WHERE ${verdict} AND value->>'status' = 'pass') AS final_pass,
+    count(*) FILTER (WHERE ${verdict} AND value->>'status' = 'blocked') AS blocked,
+    count(*) FILTER (WHERE ${sent}) AS sends,
+    count(*) FILTER (WHERE ${resolved}) AS resolved,
+    count(*) FILTER (WHERE ${resolved} AND value->>'positiveReply' = 'true') AS positives,
+    sum(power((value->>'yes')::int - CASE WHEN value->>'positiveReply' = 'true' THEN 5 ELSE 0 END, 2)) FILTER (WHERE ${resolved}) AS squared_fifths
+    FROM ovie_operating_kv WHERE key LIKE 'cold:send:%' OR key LIKE 'cold:verdict:%'`;
+  const all = { users, billing, links, outreach };
   for (const sql of Object.values(all)) projections(sql);
   return { ...all, window: w, internalPattern: predicates.internalPattern };
 }
@@ -293,11 +295,13 @@ export function scoreboard({
   users,
   billing,
   links,
+  outreach = undefined,
   ledger = [],
   receipt,
 }) {
   const db = name => `${name} via scripts/db/prod-read.mjs`;
   const rows = {
+    ...outreachRows(outreach, known, db, timestamp),
     'signups.external_7d': known(users.signups_7d, db(RATCHET), timestamp),
     'signups.external_28d': known(users.signups_28d, db(RATCHET), timestamp),
     'activation.activated_7d': known(
@@ -434,6 +438,7 @@ export async function collect({
     users: counts(q.users, readRow(q.users)),
     billing: counts(q.billing, readRow(q.billing)),
     links: counts(q.links, readRow(q.links)),
+    outreach: counts(q.outreach, readRow(q.outreach)),
     ledger: readLedger(out),
     receipt,
   });
@@ -463,7 +468,9 @@ async function main(argv) {
   if (argv[0] === 'alert') return alertFleet();
   if (argv[0] === 'sql') {
     const q = await queries();
-    process.stdout.write(`${[q.users, q.billing, q.links].join(';\n\n')};\n`);
+    process.stdout.write(
+      `${[q.users, q.billing, q.links, q.outreach].join(';\n\n')};\n`
+    );
     return;
   }
   const receiptPath = option(argv, '--resolver-receipt');

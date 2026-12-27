@@ -211,7 +211,18 @@ test('collect validates every query before either write; later runs append', asy
       ? users
       : sql.includes('billing_audit_log')
         ? billing
-        : links;
+        : sql.includes('ovie_operating_kv')
+          ? {
+              judged: 4,
+              first_pass: 1,
+              final_pass: 3,
+              blocked: 1,
+              sends: 3,
+              resolved: 2,
+              positives: 1,
+              squared_fifths: 17,
+            }
+          : links;
   await assert.rejects(
     collect({
       out,
@@ -230,6 +241,10 @@ test('collect validates every query before either write; later runs append', asy
       sql.includes('smart_links') ? { ...links, clicks_total: 14 } : rows(sql),
   });
   assert.equal(second.rows['links.clicks_7d'].value, 4);
+  assert.equal(second.rows['outreach.first_draft_pass_rate'].value, 0.25);
+  assert.equal(second.rows['outreach.simulated_yes_pass_rate'].value, 0.75);
+  assert.equal(second.rows['outreach.positive_reply_rate'].value, 0.5);
+  assert.equal(second.rows['outreach.simulated_yes_brier'].value, 0.34);
   const ledger = readLedger(out);
   assert.equal(ledger.length, 2);
   assert.deepEqual(

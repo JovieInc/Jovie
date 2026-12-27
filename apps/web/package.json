@@ -7,6 +7,7 @@
     "node": ">=24.24.0 <25"
   },
   "scripts": {
+    "outreach:verdicts": "tsx --import ./tests/eval/promptfoo/server-only-preload.mjs scripts/cold-verdicts.ts",
     "dev": "NODE_OPTIONS=--max-old-space-size=8192 doppler run -- node scripts/dev-fast.mjs",
     "dev:fast": "node scripts/dev-fast.mjs",
     "dev:local": "node scripts/dev-fast.mjs",

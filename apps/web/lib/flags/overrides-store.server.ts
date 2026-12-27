@@ -33,7 +33,9 @@ class FlagOverrideTableUnavailableError extends Error {}
  * fallback returned here would pin one transient failure until the next admin
  * flag write.
  */
-async function readOverrideMap(tier: FlagEnvTier): Promise<FlagOverrideMap> {
+export async function readOverrideMap(
+  tier: FlagEnvTier = getFlagEnvTier()
+): Promise<FlagOverrideMap> {
   // The table probe also returns false on connection failures.
   if (!(await doesTableExist('feature_flag_overrides'))) {
     throw new FlagOverrideTableUnavailableError(
