@@ -1,6 +1,6 @@
 .bar {
   border: 1px solid rgb(255 255 255 / 7%);
-  background: #1a1b1e;
+  background: var(--bar-surface);
   color: white;
   padding: 5px 8px;
 }
@@ -23,7 +23,7 @@
 }
 .bar .yes {
   background: white;
-  color: #1a1b1e;
+  color: var(--bar-surface);
   min-width: 5.25rem;
 }
 .detail {
@@ -32,6 +32,7 @@
   color: rgb(255 255 255 / 65%);
 }
 .slot {
+  --bar-surface: var(--noir-ion-elevated);
   --enter: cubic-bezier(0.22, 1, 0.36, 1);
   --standard: cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -53,7 +54,7 @@
   background: transparent;
 }
 .slot[data-compact="true"] .fold {
-  background: #1a1b1e;
+  background: var(--bar-surface);
 }
 .slot[data-compact="true"] .composer {
   opacity: 0;
@@ -80,9 +81,6 @@
   }
 }
 @keyframes empty {
-  from {
-    stroke-dashoffset: 0;
-  }
   to {
     stroke-dashoffset: 100;
   }
@@ -188,7 +186,7 @@
       fadeOut var(--duration-instant) var(--duration-slower) forwards;
   }
   .stage[data-decision="reject"] .no {
-    background: #393a3d;
+    background: color-mix(in srgb, white 14%, var(--bar-surface));
     --offset: 88px;
     animation-duration:
       var(--duration-subtle), var(--duration-slow), var(--duration-instant);
@@ -227,9 +225,6 @@
   }
 }
 @keyframes refill {
-  from {
-    transform: rotate(0deg);
-  }
   to {
     stroke-dashoffset: 0;
     transform: rotate(360deg);
