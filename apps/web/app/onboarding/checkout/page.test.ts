@@ -52,8 +52,14 @@ vi.mock('./OnboardingCheckoutClient', () => ({
   OnboardingCheckoutClient: () => null,
 }));
 
-import { stubCheckoutClaimState } from '@/tests/fixtures/checkout-claim-state';
+import * as checkoutClaim from '@/lib/claim/checkout-claim-state.server';
 import Page from './page';
+
+function stubCheckoutClaimState(
+  state: checkoutClaim.CheckoutClaimState = 'clear'
+) {
+  vi.spyOn(checkoutClaim, 'readCheckoutClaimState').mockResolvedValue(state);
+}
 
 beforeEach(() => {
   stubCheckoutClaimState();
