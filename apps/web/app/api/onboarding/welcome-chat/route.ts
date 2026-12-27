@@ -6,7 +6,6 @@ import {
   eq,
   isNotNull,
   isNull,
-  or,
 } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { getSessionErrorResponse } from '@/app/api/chat/session-error-response';
@@ -15,8 +14,6 @@ import { getSessionContext, withDbSessionTx } from '@/lib/auth/session';
 import { ownedConversationCondition } from '@/lib/chat/conversation-access';
 import { chatConversations, chatMessages } from '@/lib/db/schema/chat';
 import { discogReleases, discogReleaseTracks } from '@/lib/db/schema/content';
-import { dspArtistMatches } from '@/lib/db/schema/dsp-enrichment';
-import { socialLinks } from '@/lib/db/schema/links';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { captureError } from '@/lib/error-tracking';
 import { getAppFlagValue } from '@/lib/flags/server';
@@ -165,77 +162,39 @@ export async function POST(request: Request) {
             );
         }
 
-        const [
-          trackCountResult,
-          releaseCountResult,
-          dspCountResult,
-          socialCountResult,
-          profileIdentityResult,
-        ] = await Promise.all([
-          tx
-            .select({ value: count() })
-            .from(discogReleaseTracks)
-            .innerJoin(
-              discogReleases,
-              eq(discogReleases.id, discogReleaseTracks.releaseId)
-            )
-            .where(eq(discogReleases.creatorProfileId, profile.id)),
-          tx
-            .select({ value: count() })
-            .from(discogReleases)
-            .where(eq(discogReleases.creatorProfileId, profile.id)),
-          tx
-            .select({ value: count() })
-            .from(dspArtistMatches)
-            .where(
-              and(
-                eq(dspArtistMatches.creatorProfileId, profile.id),
-                or(
-                  eq(dspArtistMatches.status, 'confirmed'),
-                  eq(dspArtistMatches.status, 'auto_confirmed')
-                )
+        const [trackCountResult, releaseCountResult, profileIdentityResult] =
+          await Promise.all([
+            tx
+              .select({ value: count() })
+              .from(discogReleaseTracks)
+              .innerJoin(
+                discogReleases,
+                eq(discogReleases.id, discogReleaseTracks.releaseId)
               )
-            ),
-          tx
-            .select({ value: count() })
-            .from(socialLinks)
-            .where(
-              and(
-                eq(socialLinks.creatorProfileId, profile.id),
-                eq(socialLinks.state, 'active')
-              )
-            ),
-          tx
-            .select({
-              careerHighlights: creatorProfiles.careerHighlights,
-              displayName: creatorProfiles.displayName,
-              spotifyId: creatorProfiles.spotifyId,
-              spotifyUrl: creatorProfiles.spotifyUrl,
-              username: creatorProfiles.username,
-            })
-            .from(creatorProfiles)
-            .where(eq(creatorProfiles.id, profile.id))
-            .limit(1),
-        ]);
+              .where(eq(discogReleases.creatorProfileId, profile.id)),
+            tx
+              .select({ value: count() })
+              .from(discogReleases)
+              .where(eq(discogReleases.creatorProfileId, profile.id)),
+            tx
+              .select({
+                displayName: creatorProfiles.displayName,
+                username: creatorProfiles.username,
+              })
+              .from(creatorProfiles)
+              .where(eq(creatorProfiles.id, profile.id))
+              .limit(1),
+          ]);
 
         const profileIdentity = profileIdentityResult[0] ?? null;
 
-        const hasSpotifyIdentity = Boolean(
-          profileIdentity?.spotifyId || profileIdentity?.spotifyUrl
-        );
         const trackCount = trackCountResult[0]?.value ?? 0;
         const releaseCount = releaseCountResult[0]?.value ?? 0;
-        const dspCount =
-          (dspCountResult[0]?.value ?? 0) + (hasSpotifyIdentity ? 1 : 0);
-        const socialCount = socialCountResult[0]?.value ?? 0;
         const welcomeMessage = buildWelcomeMessage({
           displayName:
             profileIdentity?.displayName ?? profileIdentity?.username ?? '',
           releaseCount,
           trackCount,
-          dspCount,
-          socialCount,
-          careerHighlights: profileIdentity?.careerHighlights ?? null,
         });
 
         const now = new Date();

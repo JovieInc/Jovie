@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BillingPortalLink } from '@/components/molecules/BillingPortalLink';
 import { UpgradeButton } from '@/components/molecules/UpgradeButton';
 import { useFeatureFlag } from '@/lib/analytics';
-import { ARTIST_VISIBILITY_OFFER, toCents } from '@/lib/config/plan-prices';
 import { renderWithQueryClient } from '../utils/test-utils';
 
 // Mock the analytics
@@ -139,135 +138,17 @@ describe('Billing Components', () => {
       expect(screen.getByText('Custom Upgrade Text')).toBeInTheDocument();
     });
 
-    it('redirects to pricing when direct checkout is disabled', async () => {
-      mockUseFeatureFlag.mockReturnValue(false);
-
-      renderWithQueryClient(<UpgradeButton />);
-      const button = screen.getByRole('button');
-
-      fireEvent.click(button);
-
-      await waitFor(() => {
-        expect(pushMock).toHaveBeenCalledWith('/pricing');
-      });
-    });
-
-    it('loads canonical pricing and checks out when the caller omits priceId', async () => {
-      mockUseFeatureFlag.mockReturnValue(true);
-      const offer = ARTIST_VISIBILITY_OFFER.pro;
-      const url = 'https://checkout.stripe.com/session/default';
-      vi.mocked(global.fetch)
-        .mockResolvedValueOnce(
-          Response.json({
-            options: [
-              {
-                priceId: 'price_presence',
-                plan: 'pro',
-                amount: toCents(offer.monthlyUsd),
-                currency: offer.currency,
-                interval: offer.interval,
-                description: offer.displayName,
-              },
-            ],
-          })
-        )
-        .mockResolvedValueOnce(Response.json({ priceLock: null }))
-        .mockResolvedValueOnce(Response.json({ url }));
-      renderWithQueryClient(<UpgradeButton />);
-      const button = await screen.findByRole('button', {
-        name: 'Upgrade to Jovie Pro',
-      });
-      fireEvent.click(button);
-      await waitFor(() => expect(window.location.href).toBe(url));
-      expect(pushMock).not.toHaveBeenCalled();
-      expect(global.fetch).toHaveBeenCalledWith(
-        '/api/stripe/checkout',
-        expect.objectContaining({
-          body: JSON.stringify({
-            priceId: 'price_presence',
-            source: 'in_app',
-            returnTo: '/app/releases?view=list',
-            humanConfirmed: true,
-          }),
-        })
-      );
-    });
-
-    it('handles successful direct checkout', async () => {
-      mockUseFeatureFlag.mockReturnValue(true);
-      const mockUrl = 'https://checkout.stripe.com/session/test';
-      const priceId = 'price_test123';
-
-      (global.fetch as any).mockResolvedValueOnce(
-        new Response(JSON.stringify({ url: mockUrl }), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        })
-      );
-
-      renderWithQueryClient(<UpgradeButton priceId={priceId} />);
-      const button = screen.getByRole('button');
-
-      fireEvent.click(button);
-
-      await waitFor(() => {
-        expect(global.fetch).toHaveBeenCalledWith(
-          '/api/stripe/checkout',
-          expect.objectContaining({
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              priceId,
-              source: 'in_app',
-              returnTo: '/app/releases?view=list',
-              humanConfirmed: true,
-            }),
-            signal: expect.anything(),
-          })
+    it.each([true, false])(
+      'always reaches the server-priced offer with the old direct setting %s',
+      direct => {
+        mockUseFeatureFlag.mockReturnValue(direct);
+        renderWithQueryClient(<UpgradeButton priceId='price_stale' />);
+        fireEvent.click(screen.getByRole('button'));
+        expect(pushMock).toHaveBeenCalledWith(
+          '/onboarding/checkout?source=intent&plan=pro&interval=month&returnTo=%2Fapp%2Freleases%3Fview%3Dlist'
         );
-        expect(window.location.href).toBe(mockUrl);
-      });
-    });
-
-    it('handles checkout creation error', async () => {
-      mockUseFeatureFlag.mockReturnValue(true);
-      const priceId = 'price_test123';
-
-      (global.fetch as any).mockResolvedValueOnce(
-        new Response('Bad Request', {
-          status: 400,
-          statusText: 'Bad Request',
-        })
-      );
-
-      renderWithQueryClient(<UpgradeButton priceId={priceId} />);
-      const button = screen.getByRole('button');
-
-      fireEvent.click(button);
-
-      await waitFor(() => {
-        expect(
-          screen.getByText('Fetch failed: 400 Bad Request')
-        ).toBeInTheDocument();
-      });
-    });
-
-    it('handles network error during checkout', async () => {
-      mockUseFeatureFlag.mockReturnValue(true);
-      const priceId = 'price_test123';
-
-      (global.fetch as any).mockRejectedValueOnce(new Error('Network error'));
-
-      renderWithQueryClient(<UpgradeButton priceId={priceId} />);
-      const button = screen.getByRole('button');
-
-      fireEvent.click(button);
-
-      await waitFor(() => {
-        expect(screen.getByText('Network error')).toBeInTheDocument();
-      });
-    });
+        expect(global.fetch).not.toHaveBeenCalled();
+      }
+    );
   });
 });

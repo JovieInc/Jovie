@@ -23,6 +23,7 @@ vi.mock('@/lib/db', () => ({
 
 vi.mock('@/lib/env-server', () => ({
   env: {
+    OVIE_SUMMER_FOUNDER_APP_USER_ID: 'operator',
     JOVIE_IOS_APNS_KEY_ID: 'key-id',
     JOVIE_IOS_APNS_PRIVATE_KEY: 'private-key',
     JOVIE_IOS_APNS_TEAM_ID: 'team-id',
@@ -104,6 +105,30 @@ describe('APNs notification delivery', () => {
     expect(hoisted.selectMock).toHaveBeenCalledTimes(2);
   });
 
+  it('only skips preferences for an explicit founder alert to the configured account', async () => {
+    for (const userId of ['other', 'operator']) {
+      hoisted.selectMock.mockReturnValueOnce(
+        selectWithLimit([{ userId, betterAuthUserId: 'auth' }])
+      );
+      if (userId === 'operator')
+        hoisted.selectMock.mockReturnValueOnce(
+          selectRows([
+            {
+              tokenHash: 'hash',
+              encryptedToken: 'cipher',
+              environment: 'production',
+            },
+          ])
+        );
+      const result = await sendPushNotification(
+        { category: 'transactional', subject: 'Alerts are on', text: '' },
+        { userId },
+        { founderAlert: true }
+      );
+      expect(result.status).toBe(userId === 'operator' ? 'sent' : 'skipped');
+    }
+    expect(hoisted.providerSendMock).toHaveBeenCalledTimes(1);
+  });
   it('sends an alert to an enabled registered device', async () => {
     hoisted.selectMock
       .mockReturnValueOnce(

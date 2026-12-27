@@ -21,6 +21,7 @@ import {
 import { PROVIDER_CONFIG } from '@/lib/discography/config';
 import type { ProviderKey, ReleaseViewModel } from '@/lib/discography/types';
 import type { AudienceMember } from '@/types';
+import { showcaseArtwork } from './showcase-artwork';
 
 // ── Provider config (matches the shape ReleaseTable expects) ────────────────
 
@@ -92,7 +93,9 @@ export const DEMO_RELEASE_VIEW_MODELS: ReleaseViewModel[] =
 
 /** Only what is out: the releases the same artist's public page lists. */
 export const DEMO_RELEASED_VIEW_MODELS: ReleaseViewModel[] =
-  DEMO_RELEASE_VIEW_MODELS.filter(release => release.status === 'released');
+  DEMO_RELEASE_VIEW_MODELS.filter(release => release.status === 'released').map(
+    release => ({ ...release, artworkUrl: showcaseArtwork(release.artworkUrl) })
+  );
 
 export const FOUNDER_DEMO_RELEASE_VIEW_MODELS: ReleaseViewModel[] =
   makeReleaseViewModels(FOUNDER_DEMO_PERSONA, 'demo-founder-profile');

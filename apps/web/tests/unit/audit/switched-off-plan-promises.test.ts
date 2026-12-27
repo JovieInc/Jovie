@@ -4,13 +4,13 @@ import { describe, expect, it, vi } from 'vitest';
 import { ARTIST_VISIBILITY_ACTIVATION_COPY } from '@/app/billing/success/checkout-success-state';
 import { GET as getLlmsTxt } from '@/app/llms.txt/route';
 import { GET as getLlmsFullTxt } from '@/app/llms-full.txt/route';
-import { UPGRADE_OFFER_LINES } from '@/app/onboarding/checkout/checkout-copy';
 import { linkfireComparison } from '@/content/comparisons/linkfire';
 import { VERIFIED_PROFILE_CLAIM_SUPPORT } from '@/data/marketingCtaIntents';
 import { MARKETING_PRICING_PLANS } from '@/data/marketingPricingPlans';
 import { PRE_SAVE_COPY } from '@/data/preSaveCopy';
 import { GOLDEN_PATH_CLAIMS } from '@/data/product-truth/golden-path-claims';
 import { allClaims } from '@/lib/billing/offer/claims';
+import { UPGRADE_OFFER_LINES } from '@/lib/billing/offer/paywall';
 import { PUBLIC_PRICING_COMPARISON } from '@/lib/billing/public-pricing-features';
 import {
   isSwitchedOff,

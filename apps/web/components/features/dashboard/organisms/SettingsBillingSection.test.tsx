@@ -7,6 +7,7 @@ import { SettingsBillingSection } from './SettingsBillingSection';
 
 type Billing = {
   isPro: boolean;
+  cardFailed?: boolean;
   plan: string | null;
   hasStripeCustomer: boolean;
   stripeSubscriptionId: string | null;
@@ -98,6 +99,28 @@ describe('SettingsBillingSection certificate', () => {
     expect(document.querySelector('[class*="sm:px-5"]')).toBeNull();
   });
 
+  it('opens the portal for a decline and clears the notice on recovery', async () => {
+    state.data = {
+      ...pro,
+      isPro: false,
+      plan: 'free',
+      stripeSubscriptionId: null,
+      cardFailed: true,
+    };
+    const { rerender, container } = render(<SettingsBillingSection />);
+    expect(
+      screen.getByText('Off since your card didn’t go through')
+    ).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Update Card' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Open' }));
+    expect(mutateMock).toHaveBeenCalledTimes(2);
+    await expectNoA11yViolations(container);
+    state.data = pro;
+    rerender(<SettingsBillingSection />);
+    expect(screen.queryByText('Update Card')).toBeNull();
+    expect(screen.getByText('Active')).toBeVisible();
+  });
+
   it('opens the Stripe portal for a paying customer', async () => {
     const user = userEvent.setup();
     state.data = pro;
@@ -138,7 +161,7 @@ describe('SettingsBillingSection certificate', () => {
     const { container } = render(<SettingsBillingSection />);
 
     expect(
-      screen.getByText("We couldn't load your plan. Try again.")
+      screen.getByText('We couldn’t load your plan. Try again.')
     ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Retry billing/ }));
     expect(refetchMock).toHaveBeenCalledOnce();
