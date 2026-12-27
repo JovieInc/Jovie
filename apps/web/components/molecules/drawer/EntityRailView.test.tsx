@@ -102,7 +102,7 @@ describe.each(['release', 'fan'] as const)('%s rail', entityType => {
     expect(screen.queryByRole('tablist')).toBeNull();
     expect(screen.getByText('Single')).toBeVisible();
     expect(screen.getByText('Sources')).toBeVisible();
-    expect(screen.getByRole('alert')).toHaveTextContent("They didn't load");
+    expect(screen.getByRole('alert')).toHaveTextContent('They didn’t load');
     fireEvent.click(screen.getByText('Try Again'));
     expect(retry).toHaveBeenCalledOnce();
     await expectNoA11yViolations(container);
