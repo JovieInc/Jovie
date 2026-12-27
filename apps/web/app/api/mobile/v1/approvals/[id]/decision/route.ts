@@ -79,8 +79,7 @@ export const POST = defineRoute(
             traceparent && isTraceparent(traceparent) ? traceparent : null,
         },
         {
-          isSupported: item =>
-            isNativeDecisionSupported(item, decision ?? undefined),
+          isSupported: item => isNativeDecisionSupported(item, decision),
           deciders:
             auth.scope.workspace === 'customer'
               ? { 'release-draft': decideReleaseDraftAtSource }

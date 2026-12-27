@@ -197,7 +197,7 @@ function draftDecisions(item: QueuedApproval): ApprovalDecision[] {
 
 export function isNativeDecisionSupported(
   item: QueuedApproval,
-  decision?: ApprovalDecision
+  decision?: ApprovalDecision | null
 ): boolean {
   if (item.source === 'release-draft') {
     const available = draftDecisions(item);

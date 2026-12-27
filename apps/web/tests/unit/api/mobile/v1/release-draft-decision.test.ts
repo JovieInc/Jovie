@@ -11,7 +11,10 @@ import {
 } from '@/lib/approvals/__tests__/release-draft.fixtures';
 import type { QueuedApproval } from '@/lib/approvals/queue';
 import { projectReleaseDraft } from '@/lib/approvals/release-draft';
-import { mobileApprovalEnvelope } from '@/lib/mobile/approvals';
+import {
+  isNativeDecisionSupported,
+  mobileApprovalEnvelope,
+} from '@/lib/mobile/approvals';
 
 const mocks = vi.hoisted(() => ({
   resolveProfile: vi.fn(),
@@ -155,6 +158,7 @@ describe('POST /api/mobile/v1/approvals/[id]/decision', () => {
     it.each([text, queued(SOCIAL_DRAFT)])(
       'keeps $sourceRef outbound and lists button decisions',
       item => {
+        expect(isNativeDecisionSupported(item)).toBe(true);
         const [card] = mobileApprovalEnvelope(scope, [item]).items;
         expect(card).toMatchObject({
           risk: 'outbound',
