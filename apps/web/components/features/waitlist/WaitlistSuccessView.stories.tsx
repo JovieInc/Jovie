@@ -107,3 +107,26 @@ export const ReceiptUnavailable: Story = {
   name: 'Saved request unavailable / recover setup',
   args: { outcome: 'receipt_unavailable' },
 };
+
+export const SupportRequired: Story = {
+  args: { reservedHandle: 'miravale', recheckAdmission: false },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByRole('link', { name: 'Contact Support' })
+    ).toBeVisible();
+    await expect(canvas.queryByRole('button')).not.toBeInTheDocument();
+  },
+};
+
+export const CheckingAccess: Story = {
+  args: { reservedHandle: 'miravale', recheckAdmission: true },
+};
+
+export const FullDay: Story = {
+  args: {
+    reservedHandle: 'miravale',
+    recheckAdmission: false,
+    placesOpenAt: new Date(Date.now() + 12 * 60 * 60 * 1000).toISOString(),
+  },
+};

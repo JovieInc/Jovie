@@ -16,6 +16,7 @@ import {
   clearPostKeepEnrichmentNotes,
   readPostKeepEnrichmentNotes,
 } from '@/lib/onboarding/post-keep-enrichment-notes';
+import { HELD_SETUP_RESUME } from '@/lib/onboarding/return-to';
 
 import {
   ONBOARDING_REQUEST_MS,
@@ -61,6 +62,7 @@ export type ClaimStatus =
   | 'error';
 
 interface ClaimResponse {
+  readonly heldAction?: 'resume' | 'support';
   readonly claimed?: number;
   readonly conversationId?: string;
   readonly retryAfterWebhook?: boolean;
@@ -116,7 +118,8 @@ export function waitForClaimHandoffPaint(): Promise<void> {
 
 export function useOnboardingClaim(
   claimTrigger = 0,
-  enabled = true
+  enabled = true,
+  onHeldSupport?: () => void
 ): ClaimStatus {
   const { isLoaded, isSignedIn } = useAuthSafe();
   const router = useRouter();
@@ -247,6 +250,18 @@ export function useOnboardingClaim(
         return;
       }
 
+      // Only the receipt navigates back to setup. Setup itself also calls
+      // this hook on mount and must stay put while the artist answers.
+      if (onHeldSupport && body.heldAction) {
+        markTriggerCompleted();
+        if (body.heldAction === 'resume') {
+          router.replace(`${APP_ROUTES.START}?resume=${HELD_SETUP_RESUME}`);
+        } else {
+          onHeldSupport();
+        }
+        return;
+      }
+
       const completeClaim = () => {
         markTriggerCompleted();
         claimedRef.current = true;
@@ -349,7 +364,7 @@ export function useOnboardingClaim(
     // The router closure value is always current for the navigate-on-claim
     // path because navigation only happens after a successful fetch response,
     // long after any router reference churn would have settled.
-  }, [claimTrigger, enabled, isLoaded, isSignedIn]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [claimTrigger, enabled, isLoaded, isSignedIn, onHeldSupport]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return status;
 }

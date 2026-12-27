@@ -19,12 +19,18 @@ function isBusy(status: ClaimStatus) {
 export function ReturningAdmissionCheck({
   placesOpenAt,
   checkOnMount = true,
+  onSupport,
 }: {
+  readonly onSupport: () => void;
   readonly checkOnMount?: boolean;
   readonly placesOpenAt?: string | null;
 }) {
   const [attempt, setAttempt] = useState(0);
-  const status = useOnboardingClaim(attempt, checkOnMount || attempt > 0);
+  const status = useOnboardingClaim(
+    attempt,
+    checkOnMount || attempt > 0,
+    onSupport
+  );
   const busy = isBusy(status);
   useEffect(() => {
     if (busy || (status === 'idle' && checkOnMount)) return;
@@ -64,7 +70,7 @@ export function AdmissionControl({
         {isBusy(status)
           ? 'Checking access…'
           : status === 'no-op'
-            ? 'Sign-up is still paused.'
+            ? 'Your request is still pending.'
             : ''}
       </span>
       {status === 'error' ? (

@@ -3,6 +3,7 @@ import { APP_ROUTES } from '@/constants/routes';
 /** The welcome chat, where setup ends. */
 export const ONBOARDING_WELCOME_CHAT_HREF = `${APP_ROUTES.CHAT}?from=onboarding&panel=profile`;
 
+export const HELD_SETUP_RESUME = 'held';
 export const FINISHED_PAGE_RESUME = 'profile-ready';
 
 /** After the upgrade offer: step 4, the finished page (JOV-17962). */

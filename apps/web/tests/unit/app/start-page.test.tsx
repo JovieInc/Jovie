@@ -21,6 +21,11 @@ const {
   }),
 }));
 
+const reconsider = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/waitlist/held-admission', () => ({
+  readHeldAccountOptions: reconsider,
+}));
+
 vi.mock('next/navigation', () => ({
   redirect: redirectMock,
 }));
@@ -112,6 +117,27 @@ describe('/start page', () => {
       redirectTo: '/signin',
     });
   });
+
+  it.each([true, false])(
+    'checks the account before resuming held setup (%s)',
+    async allowed => {
+      reconsider.mockResolvedValue({ recheckAdmission: allowed });
+      resolveUserStateMock.mockResolvedValue({
+        state: CanonicalUserState.WAITLIST_PENDING,
+        dbUserId: 'account',
+        clerkUserId: 'identity',
+      });
+      const { default: StartPage } = await import('@/app/(dynamic)/start/page');
+      render(
+        await StartPage({ searchParams: Promise.resolve({ resume: 'held' }) })
+      );
+      expect(reconsider).toHaveBeenCalledWith('account');
+      expect(screen.getByTestId('onboarding-shell')).toHaveAttribute(
+        'data-saved-waitlist-identity',
+        allowed ? '' : 'identity'
+      );
+    }
+  );
 
   it('keeps a pending account in /start so its saved conversation can be reviewed', async () => {
     resolveUserStateMock.mockResolvedValue({

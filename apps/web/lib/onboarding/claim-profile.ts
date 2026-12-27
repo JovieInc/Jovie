@@ -353,6 +353,11 @@ async function persistClaimedProfileWithHandleRetry({
               profileOwnerUserId: existingProfile.userId,
             });
           }
+          // A replacement interview may suggest a different address. Keep
+          // the reservation locked above through both refresh and approval.
+          if (existingProfile?.waitlistEntryId && !existingProfile.isClaimed) {
+            handle = existingProfile.username;
+          }
           if (targetSpotifyId) {
             if (
               existingProfile?.spotifyId &&

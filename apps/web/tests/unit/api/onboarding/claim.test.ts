@@ -341,6 +341,18 @@ describe('POST /api/onboarding/claim — race, idempotency, failure paths', () =
     expect(mockClearOnboardingSessionCookie).toHaveBeenCalledTimes(1);
   });
 
+  it('still checks a returning artist with a saved entry when the public gate is off', async () => {
+    mockGetDbUser.mockResolvedValue({
+      userStatus: 'waitlist_pending',
+      waitlistEntryId: 'entry-1',
+    });
+    setupRecoveredClaim('conv_resumed', instantAccessDecisionMessageRows());
+    const body = await (await POST(makeRequest())).json();
+    expect(mockSubmitWaitlistAccessRequest).toHaveBeenCalledOnce();
+    expect(body.waitlist?.entryId).toBe('entry-1');
+    expect(body.readyForCheckout).toBeUndefined();
+  });
+
   it('keeps the waitlist gate on the recovered-claim retry even when the interview said instant_access', async () => {
     mockIsWaitlistGateEnabled.mockResolvedValue(true);
     setupRecoveredClaim(

@@ -201,7 +201,7 @@ describe('POST /api/onboarding/claim for an artist our own checks held', () => {
     });
   });
 
-  it.each([
+  const returnable = [
     'hold_golden_path_not_green',
     'hold_learnings_unavailable',
     'hold_capacity_full',
@@ -209,24 +209,53 @@ describe('POST /api/onboarding/claim for an artist our own checks held', () => {
     'hold_auto_accept_disabled',
     'hold_open_learnings',
     'hold_support_load',
-  ])('admits them on return after %s, using one daily slot', async hold => {
+  ] as const;
+
+  it.each(returnable)('resumes setup without a chat after %s', async hold => {
     await seedHeldArtist(hold);
-
-    const { status, body } = await claim();
-
-    expect(status).toBe(200);
-    expect(body).toMatchObject({ readyForCheckout: true });
-    expect((await readUser())?.userStatus).toBe('waitlist_approved');
-    expect((await readEntry())?.status).toBe('approved');
-    expect(await usedSlots()).toBe(1);
-    expect(h.activateTrial).toHaveBeenCalledExactlyOnceWith(h.userId);
-    const log = await h.db.select().from(waitlistAuditLogs);
-    expect(log.map(row => row.toStatus).sort()).toEqual([
-      'approved',
-      'waitlisted',
-    ]);
-    await expectNoEmailQueued();
+    await h.db.delete(chatConversations);
+    expect((await claim()).body).toEqual({ claimed: 0, heldAction: 'resume' });
+    await expectStillHeld();
+    expect(await usedSlots()).toBe(0);
+    expect(h.materialize).not.toHaveBeenCalled();
   });
+
+  it('keeps the opening time for a full day even without a chat', async () => {
+    await seedHeldArtist('hold_capacity_full');
+    await h.db.delete(chatConversations);
+    await h.db.update(waitlistSettings).set({ autoAcceptedToday: 10 });
+    expect((await claim()).body).toEqual({ claimed: 0 });
+    await expectStillHeld();
+  });
+
+  it('resumes an unfinished interview without a terminal decision', async () => {
+    await seedHeldArtist('hold_outranked');
+    await h.db.delete(chatMessages);
+    expect((await claim()).body).toEqual({ claimed: 0, heldAction: 'resume' });
+    await expectStillHeld();
+  });
+
+  it.each(returnable)(
+    'admits them on return after %s, using one daily slot',
+    async hold => {
+      await seedHeldArtist(hold);
+
+      const { status, body } = await claim();
+
+      expect(status).toBe(200);
+      expect(body).toMatchObject({ readyForCheckout: true });
+      expect((await readUser())?.userStatus).toBe('waitlist_approved');
+      expect((await readEntry())?.status).toBe('approved');
+      expect(await usedSlots()).toBe(1);
+      expect(h.activateTrial).toHaveBeenCalledExactlyOnceWith(h.userId);
+      const log = await h.db.select().from(waitlistAuditLogs);
+      expect(log.map(row => row.toStatus).sort()).toEqual([
+        'approved',
+        'waitlisted',
+      ]);
+      await expectNoEmailQueued();
+    }
+  );
 
   it('keeps them held while the checks are still red, then admits them', async () => {
     await seedHeldArtist('hold_golden_path_not_green');
@@ -273,11 +302,13 @@ describe('POST /api/onboarding/claim for an artist our own checks held', () => {
   it.each([
     'hold_high_profile_needs_verification',
     'hold_identity_unresolved',
+    'hold_reach_unknown',
+    'unknown',
     null,
   ])('does not reconsider an artist held for %s', async hold => {
     await seedHeldArtist(hold);
 
-    expect((await claim()).body).toEqual({ claimed: 0 });
+    expect((await claim()).body).toEqual({ claimed: 0, heldAction: 'support' });
     await expectStillHeld();
     expect(await usedSlots()).toBe(0);
   });

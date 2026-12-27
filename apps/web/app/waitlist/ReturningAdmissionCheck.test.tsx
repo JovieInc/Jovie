@@ -25,7 +25,7 @@ describe('ReturningAdmissionCheck', () => {
   it('sends an artist who is now admitted to checkout', async () => {
     const fetchMock = claimAnswers({ claimed: 1, readyForCheckout: true });
 
-    render(<ReturningAdmissionCheck />);
+    render(<ReturningAdmissionCheck onSupport={vi.fn()} />);
 
     await waitFor(() =>
       expect(replace).toHaveBeenCalledExactlyOnceWith(
@@ -38,14 +38,33 @@ describe('ReturningAdmissionCheck', () => {
     expect(claims).toHaveLength(1);
   });
 
+  it('resumes setup only when requested by the server', async () => {
+    claimAnswers({ claimed: 0, heldAction: 'resume' });
+    render(<ReturningAdmissionCheck onSupport={vi.fn()} />);
+    await waitFor(() =>
+      expect(replace).toHaveBeenCalledWith('/start?resume=held')
+    );
+  });
+
+  it('stops checking when the server now requires support', async () => {
+    const onSupport = vi.fn();
+    claimAnswers({ claimed: 0, heldAction: 'support' });
+    render(<ReturningAdmissionCheck onSupport={onSupport} />);
+    await waitFor(() => expect(onSupport).toHaveBeenCalledOnce());
+    expect(replace).not.toHaveBeenCalled();
+  });
+
   it('offers another check without sending a held artist back to setup', async () => {
     const fetchMock = claimAnswers({ claimed: 0 });
 
-    const { container } = render(<ReturningAdmissionCheck />);
+    const { container } = render(
+      <ReturningAdmissionCheck onSupport={vi.fn()} />
+    );
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     const button = screen.getByRole('button', { name: 'Check Again' });
     await waitFor(() => expect(button).toBeEnabled());
+    expect(screen.getByRole('status')).not.toHaveTextContent(/paused/i);
     fireEvent.click(button);
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     expect(replace).not.toHaveBeenCalled();

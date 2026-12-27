@@ -79,17 +79,14 @@ export async function readAccountEntryId(appUserId: string) {
 }
 
 /** Whether this account may be decided again when the person comes back. */
-export async function canReconsiderHeldAccount(
-  appUserId: string
-): Promise<boolean> {
+export async function readHeldAccountOptions(appUserId: string) {
   const [entry] = await db
     .select({ id: waitlistEntries.id, status: waitlistEntries.status })
     .from(users)
     .innerJoin(waitlistEntries, eq(waitlistEntries.id, users.waitlistEntryId))
     .where(eq(users.id, appUserId))
     .limit(1);
-  return (
-    entry?.status === 'waitlisted' &&
-    (await readReturnableHold(db, entry.id)) !== null
-  );
+  return entry?.status === 'waitlisted'
+    ? readReturnOptions(db, entry.id)
+    : null;
 }

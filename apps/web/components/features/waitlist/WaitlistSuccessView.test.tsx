@@ -82,14 +82,17 @@ describe('WaitlistSuccessView', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('says nothing about full days when the hold has another reason', () => {
-    render(<WaitlistSuccessView reservedHandle='tim' />);
-
-    expect(screen.queryByText(/spots are taken/)).toBeNull();
-    expect(screen.queryByText(/More open/)).toBeNull();
-    expect(screen.getByTestId('waitlist-next-steps').textContent).toBe(
-      'Sign-up is paused right now. Keep this page open and you’ll go straight in when it reopens.'
+  it('offers only support for a hold that cannot be reconsidered', () => {
+    const { container } = render(
+      <WaitlistSuccessView reservedHandle='tim' recheckAdmission={false} />
     );
+    expect(container.textContent).not.toMatch(
+      /paused|straight in|spots are taken/i
+    );
+    expect(
+      screen.getByRole('link', { name: 'Contact Support' })
+    ).toHaveAttribute('href', '/support');
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
   it('falls back to the standard receipt copy for a blank reserved handle', () => {

@@ -3,7 +3,7 @@
 import { Button } from '@jovie/ui';
 import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
-import { useSyncExternalStore } from 'react';
+import { useCallback, useState, useSyncExternalStore } from 'react';
 import { ReturningAdmissionCheck } from '@/app/waitlist/ReturningAdmissionCheck';
 import {
   OnboardingStepFrame,
@@ -124,6 +124,10 @@ export function WaitlistOutcomeView({
   reservedHandle,
   placesOpenAt,
 }: Readonly<WaitlistOutcomeViewProps>) {
+  const [needsSupport, setNeedsSupport] = useState(false);
+  const showSupport = useCallback(() => setNeedsSupport(true), []);
+  const supportOnly =
+    needsSupport || (recheckAdmission === false && !placesOpenAt);
   const knownHandle = reservedHandle?.trim() || null;
 
   const { signOut } = useAuthSafe();
@@ -157,24 +161,35 @@ export function WaitlistOutcomeView({
               className='max-w-xs text-balance text-sm leading-6 text-secondary-token'
               data-testid='waitlist-next-steps'
             >
-              {opening
-                ? `Today’s spots are taken. More open ${opening}.`
-                : 'Sign-up is paused right now. Keep this page open and you’ll go straight in when it reopens.'}
+              {supportOnly
+                ? 'We can’t finish sign-up for this account automatically.'
+                : opening
+                  ? `Today’s spots are taken. More open ${opening}.`
+                  : 'We’ll keep checking your access while this page is open.'}
             </p>
           </div>
-          <ReturningAdmissionCheck
-            placesOpenAt={placesOpenAt}
-            checkOnMount={recheckAdmission}
-          />
-          <Button
-            type='button'
-            variant='ghost'
-            size='sm'
-            className='mt-3'
-            onClick={() => void signOut({ redirectUrl: APP_ROUTES.HOME })}
-          >
-            Sign Out
-          </Button>
+          {supportOnly ? (
+            <Button asChild variant='primary' size='lg'>
+              <a href={APP_ROUTES.SUPPORT}>Contact Support</a>
+            </Button>
+          ) : (
+            <>
+              <ReturningAdmissionCheck
+                onSupport={showSupport}
+                placesOpenAt={placesOpenAt}
+                checkOnMount={recheckAdmission}
+              />
+              <Button
+                type='button'
+                variant='ghost'
+                size='sm'
+                className='mt-3'
+                onClick={() => void signOut({ redirectUrl: APP_ROUTES.HOME })}
+              >
+                Sign Out
+              </Button>
+            </>
+          )}
         </section>
       </OnboardingStepFrame>
     );

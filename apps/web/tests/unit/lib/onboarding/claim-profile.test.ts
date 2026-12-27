@@ -959,6 +959,8 @@ describe('materializeClaimedOnboardingProfile — reserved waitlist hold (JOV-72
     setupOwnedConversationAndMessages();
     setupExistingProfileSelect({
       id: 'profile_held',
+      waitlistEntryId: 'entry_1',
+      username: 'savedartist',
       userId: 'user_1',
       displayName: null,
       displayNameLocked: false,
@@ -976,12 +978,16 @@ describe('materializeClaimedOnboardingProfile — reserved waitlist hold (JOV-72
       materializeClaimedOnboardingProfile(publicClaimInput)
     ).resolves.toEqual({
       profileId: 'profile_held',
-      handle: 'coolartist',
+      handle: 'savedartist',
       status: 'updated',
     });
 
     expect(setSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ isPublic: true, isClaimed: true })
+      expect.objectContaining({
+        username: 'savedartist',
+        isPublic: true,
+        isClaimed: true,
+      })
     );
   });
 });

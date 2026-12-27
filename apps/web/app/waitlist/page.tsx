@@ -128,7 +128,7 @@ async function renderHeldStep(
         email={email}
         reservedHandle={reservedHandle}
         placesOpenAt={options?.placesOpenAt}
-        recheckAdmission={options?.recheckAdmission}
+        recheckAdmission={options?.recheckAdmission ?? false}
       />
     </WaitlistRouteWithContract>
   );

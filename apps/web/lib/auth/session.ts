@@ -269,7 +269,7 @@ export interface SessionContext {
  */
 export async function getDbUser(
   clerkUserId?: string
-): Promise<DbUserContext | null> {
+): Promise<(DbUserContext & { waitlistEntryId: string | null }) | null> {
   const userId = await resolveClerkUserId(clerkUserId);
 
   const [user] = await replaySessionRead(
@@ -282,6 +282,7 @@ export async function getDbUser(
           isAdmin: effectiveIsAdmin,
           isPro: users.isPro,
           userStatus: users.userStatus,
+          waitlistEntryId: users.waitlistEntryId,
         })
         .from(users)
         .where(eq(users.id, userId))

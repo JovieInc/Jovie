@@ -18,6 +18,7 @@ import { loadFinishedPage } from '@/lib/onboarding/finished-page.server';
 import {
   DEFAULT_ONBOARDING_RETURN_TO,
   FINISHED_PAGE_RESUME,
+  HELD_SETUP_RESUME,
   ONBOARDING_WELCOME_CHAT_HREF,
 } from '@/lib/onboarding/return-to';
 import { getCurrentOnboardingSessionId } from '@/lib/onboarding/session';
@@ -26,6 +27,7 @@ import { resolveStartEntryProfile } from '@/lib/onboarding/start-entry-profile.s
 import { documentTitle } from '@/lib/seo/document-title';
 import { resolveSyntheticPassage } from '@/lib/synthetic/passage.server';
 import { resolveSyntheticPassageToken } from '@/lib/synthetic/passage-token.server';
+import { readHeldAccountOptions } from '@/lib/waitlist/held-admission';
 import {
   isPublicSignupClosed,
   PUBLIC_SIGNUP_CLOSED_REDIRECT,
@@ -176,6 +178,13 @@ export default async function StartPage(
     redirect(startRedirect);
   }
 
+  // A URL alone cannot release the saved-request redirect. Only resume
+  // setup for the current account, leaving admission to the claim route.
+  const resumeHeldSetup =
+    params.resume === HELD_SETUP_RESUME &&
+    authResult.state === CanonicalUserState.WAITLIST_PENDING &&
+    authResult.dbUserId &&
+    (await readHeldAccountOptions(authResult.dbUserId))?.recheckAdmission;
   const isSignedIn = authResult.state !== CanonicalUserState.UNAUTHENTICATED;
   const requiresTurnstile = env.ONBOARDING_SYSTEM1_ENGINE === 'off';
   const syntheticPassage =
@@ -203,7 +212,8 @@ export default async function StartPage(
       offerHandoff={offerHandoff}
       isSignedIn={isSignedIn}
       savedWaitlistRequestIdentityId={
-        authResult.state === CanonicalUserState.WAITLIST_PENDING
+        authResult.state === CanonicalUserState.WAITLIST_PENDING &&
+        !resumeHeldSetup
           ? (authResult.clerkUserId ?? null)
           : null
       }

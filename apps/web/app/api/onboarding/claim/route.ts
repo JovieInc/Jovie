@@ -36,7 +36,7 @@ import { extractClientIPFromRequest } from '@/lib/utils/ip-extraction';
 import { logger } from '@/lib/utils/logger';
 import type { WaitlistAccessRequestResult } from '@/lib/waitlist/access-request';
 import { AdmissionUndecidedError } from '@/lib/waitlist/golden-path-admission';
-import { canReconsiderHeldAccount } from '@/lib/waitlist/held-admission';
+import { readHeldAccountOptions } from '@/lib/waitlist/held-admission';
 import {
   isWaitlistApprovedStatus,
   isWaitlistPendingStatus,
@@ -284,16 +284,24 @@ async function claimForReturningArtist(params: {
   if (!pending && !isWaitlistApprovedUserStatus(dbUser?.userStatus)) {
     return nothingToClaim;
   }
+  // A new account may be pending before its first receipt.
+  if (pending && !dbUser.waitlistEntryId) return nothingToClaim;
+  const options = pending
+    ? await readHeldAccountOptions(params.appUserId)
+    : null;
+  if (pending && !options?.hold) {
+    return NextResponse.json({ claimed: 0, heldAction: 'support' });
+  }
+  const unfinished = options?.recheckAdmission
+    ? NextResponse.json({ claimed: 0, heldAction: 'resume' })
+    : nothingToClaim;
   const conversation = await findUnfinishedOnboardingConversation(
     params.appUserId
   );
-  if (!conversation) return nothingToClaim;
-  if (pending && !(await canReconsiderHeldAccount(params.appUserId))) {
-    return nothingToClaim;
-  }
+  if (!conversation) return unfinished;
   const messageRows = await loadConversationMessageRows(conversation.id);
   const terminalKind = deriveTerminalDecisionKind(messageRows);
-  if (!terminalKind) return nothingToClaim;
+  if (!terminalKind) return unfinished;
 
   const handoff = await resolveClaimHandoff({
     ...params,
@@ -301,6 +309,7 @@ async function claimForReturningArtist(params: {
     messageRows,
     mustWaitlist: pending,
   });
+  if (pending && handoff.waitlistIntakeRequired) return unfinished;
   if (pending && handoff.waitlist) return nothingToClaim;
   return NextResponse.json(
     {
@@ -372,8 +381,13 @@ export async function POST(req: Request) {
 
     await linkClaimReplaysBestEffort(sessionId, userId);
 
-    const accessControlled = await isClaimAccessControlled();
     const currentDbUser = await getDbUser(userId);
+    // Resuming setup can mint a fresh cookie. A saved hold still needs
+    // today's server decision even when public signup is open.
+    const accessControlled =
+      (currentDbUser?.userStatus === 'waitlist_pending' &&
+        Boolean(currentDbUser.waitlistEntryId)) ||
+      (await isClaimAccessControlled());
     const alreadyApproved = isWaitlistApprovedUserStatus(
       currentDbUser?.userStatus
     );
