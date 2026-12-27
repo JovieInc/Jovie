@@ -7,6 +7,8 @@ Issue: JOV-17982. Demo artist in the pictures is Ivo Lindqvist, sample data only
 - One accent per page: blue. Logo is the Jovie wordmark, top left. Buttons 32px tall, 44px tap area, flat. No grid lines, no new dependency, no feature flag, no em dashes.
 - Works at 320, 390, 768, 1440 and 2560 wide, keyboard, screen reader, reduced motion, 200% zoom. The Start button sits above the fold at 390x664.
 
+An account that already has Pro at no charge (a founder subscription, 100% off forever) counts as already on Pro and is never charged.
+
 ## Order of work
 
 1. The stall fix (`codex/jov-17982-checkout-stall`) ships first and alone. Start from main once it has merged; if it hasn't, start from its branch and rebase. Keep its error text, second-try line and timing exactly as they are.
@@ -14,20 +16,19 @@ Issue: JOV-17982. Demo artist in the pictures is Ivo Lindqvist, sample data only
 
 ## A. The $20 page (`/onboarding/checkout`)
 
-Three versions, all driven by the artist's own data. Never show sample art to a real artist.
+**Corrected 4:25 PM PT, truth fix.** Free pages already show a countdown: without `canAccessFutureReleases` the release page renders `ScheduledReleasePage`, which has the countdown, the sign-up and sharing. So a countdown page isn't a Pro extra. No countdown in the headline, the picture, the lines or the paid screen. The two offer pictures here are redrawn; the layout Tim approved is unchanged.
 
-| Artist has | Headline | Line under it | Picture |
-| --- | --- | --- | --- |
-| A release dated after now, with its page (`findUpcomingRelease`) | Fans signed up before release day. | {Title} is out in {N} days. Share its countdown, and people can join your list while they wait. | Their countdown, their cover |
-| No upcoming release | Ready before your next release. | Add a release date, and its countdown page is ready to share. | Their own page: photo left, name, address, latest release if there is one |
-| No profile yet, or the preview can't load | Ready before your next release. | same as above | No picture. The offer card sits in the centre |
+One version for every artist, with or without a release coming, driven by their own data. Never show sample art to a real artist.
 
-- "Out tomorrow" at 1 day, "out today" on the day. Use the release's own time zone rule from the countdown page, so the two never disagree. Long titles wrap, two lines at most, then cut with an ellipsis.
-- The four Pro lines are true only if the code grants them today. Before you render each, prove it with a test against the entitlement registry and the surface that delivers it. If one isn't true for a new buyer on day one, cut that line and say so in the PR:
-  - A countdown page before each release: `canAccessFutureReleases`, page renders for a paid creator.
-  - The first week of every release / Which music apps people picked: `ReleaseResultsPanel` behind `canAccessAdvancedAnalytics`. It counts taps by music service from launch through day 7.
-  - Your list, to keep / Download every email: `canExportContacts` and the subscribers export. If the export leaves some fans out, the line must not say "every".
-  - A verified badge / Once we've checked it's you: request path open to paid artists.
+- Headline: "Know where your fans listen." Line under it: "See which music apps people pick in the first week of every release."
+- Picture: their own page. Photo left, name, address, and their newest or next release if they have one. No profile yet, or the preview can't load: no picture, and the offer card sits in the centre.
+- Four Pro lines. Each must be granted to a new Pro buyer and not to Free, proven by a test against the registry and the surface that delivers it. If one fails, cut it and say so in the PR:
+  - Which music apps people picked / The first week of every release: `ReleaseResultsPanel` behind `canAccessAdvancedAnalytics`, launch through day 7. Free gets the upgrade prompt instead.
+  - Your email list, to keep / Download the emails on it: `canExportContacts` and the subscribers export, which leaves out people who opted out.
+  - {Pro limit} messages to Jovie a week / Free has {Free limit}: both numbers from `aiWeeklyMessageLimit`.
+  - A verified badge / Once we've checked it's you: `canBeVerified` and the request route.
+- Also correct the registry's own claim that countdown pages are Pro only ("Pre-release & countdown pages", free false), `UPGRADE_ACTIVE_SUMMARY`, `golden-path-claims.ts` (`upgrade.checkout.pre-release-pages`) and any other paid-extra copy that says it, apart from the public pricing page, which waits for Tim. Add the check that would have caught it: a claim listed as a paid difference must have a test showing Free doesn't get it.
+- PR 30008 changes the same files and may merge first. Leave that PR alone. When it lands, rebase, put this approved layout and these lines on top, and keep its price, trial and receipt-return fixes.
 - Add no promise about release emails or texts to fans. Paid sending is off.
 - One source for the lines (`checkout-copy.ts`), registered in `golden-path-claims.ts`. If PR 29989 (pricing) has merged, share its lines instead of a second copy.
 - Terms stay complete: renews monthly, cancel anytime, no partial refunds; the profile stays free after Pro. `proofPending` artists also see: "Your page goes public once we confirm it's you. Paying doesn't skip that check. If we can't, we cancel and refund your first month." The checkout API's `proofTermsShown` still needs these words on screen. Artists whose page is already public, or who have nothing to confirm, never see that paragraph.
@@ -49,7 +50,7 @@ Someone who signed up long ago, has a public page and no claim to confirm, must 
 3. The button names the place: "It's In My Instagram Bio".
 Only show the receipt line when Stripe confirmed payment: real amount, real renewal date, Billing link. Taxes or a locked price show the true total.
 
-**Already public, or nothing to confirm:** "You're on Jovie Pro." No progress bar. Release coming: "{Title}'s countdown is ready to share." with Open Countdown Page. No release: "Add your next release to get its countdown page." with Add Release, opening the real create flow. Request Badge is the quiet second action.
+**Already public, or nothing to confirm:** "You're on Jovie Pro." No progress bar. Line under it: "Your release results, email list download and extra messages are on." Open Jovie is the main action, Request Badge the quiet second one. No countdown here: it isn't a Pro extra.
 
 **While we check** (drawing 3): "We're checking it's you." with the check-by time, 24 hours after proof was sent, in the artist's own time zone ("by 3:40 PM tomorrow"). "Leave the line up until then." Their page below, marked Private for now.
 **Late:** "This is taking longer than we said." / "You don't need to do anything. Leave the line up." No new time we can't keep.
