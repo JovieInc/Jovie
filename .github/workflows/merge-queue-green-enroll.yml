@@ -116,10 +116,20 @@ jobs:
         with:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
+          # sparse-closure: .nvmrc packages/api-client/cli.ts
           sparse-checkout: |
             .github/actions/prime-node-toolcache
             .nvmrc
-            packages/api-client
+            packages/api-client/cache.ts
+            packages/api-client/cli.ts
+            packages/api-client/client.ts
+            packages/api-client/contract.ts
+            packages/api-client/gh.ts
+            packages/api-client/headers.ts
+            packages/api-client/policy.ts
+            packages/api-client/providers.json
+            packages/api-client/store.ts
+            packages/api-client/types.ts
           sparse-checkout-cone-mode: false
       - uses: ./.github/actions/prime-node-toolcache
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
