@@ -4,7 +4,6 @@ import {
   audienceMembers,
   notificationSubscriptions,
 } from '@/lib/db/schema/analytics';
-import { activation } from '@/lib/email/lifecycle/activation';
 import { captureError } from '@/lib/error-tracking';
 
 type AlertChannel = 'sms' | 'email' | 'push';
@@ -114,10 +113,6 @@ export async function syncAudienceAlertState(
           or(...audienceMatchClauses)!
         )
       );
-    if (hasActive && activation().fan !== undefined) {
-      const { confirmedFan } = await import('@/lib/email/lifecycle/server');
-      await confirmedFan(creatorProfileId);
-    }
   } catch (error) {
     void captureError(
       'Failed to sync audience alert state',

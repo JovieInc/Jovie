@@ -1,4 +1,4 @@
-import { claim } from '@/lib/billing/offer/claims';
+import { cadencePhrase, claim } from '@/lib/billing/offer/claims';
 import { greetingName } from '@/lib/founder-welcome/email';
 import {
   emailButton,
@@ -13,6 +13,7 @@ import {
 } from '../layout';
 import { getEmailPostalFooterText } from '../legal-footer';
 import { escapeHtml } from '../utils';
+import type { Note, Purpose } from './purposes';
 
 export const subjects = {
   confirm: 'Paste one code to make your page public',
@@ -21,8 +22,6 @@ export const subjects = {
   fan: 'Your first fan just joined',
   week: 'Your page got',
 };
-
-import type { Note, Purpose } from './purposes';
 
 export type { Purpose };
 export interface Content {
@@ -128,7 +127,7 @@ export function lifecycleEmail(
       );
       if (data.price && cancellation)
         paragraph(
-          `Pro is ${data.price} a month. You can download the fans who shared their email with you. ${cancellation}`
+          `Pro is ${data.price} ${cadencePhrase('month')}. You can download the fans who shared their email with you. ${cancellation}`
         );
       button('Finish checkout');
       paragraph('Not for you? Your free page is still yours.', true);

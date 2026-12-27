@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { recordFunnelStep } from '@/lib/analytics/signup-funnel.server';
 import { db } from '@/lib/db';
 import { notificationSubscriptions } from '@/lib/db/schema/analytics';
+import { fanConfirmed } from '@/lib/email/lifecycle/events';
 import {
   generateSubscribeConfirmToken,
   verifySubscribeConfirmToken,
@@ -136,6 +137,7 @@ export async function POST(request: NextRequest) {
       });
       await syncAudienceAlertState(artist, { email: row.email });
       refreshAudience(artist);
+      await fanConfirmed(artist);
     } else {
       const [current] = await db
         .select({ confirmedAt })

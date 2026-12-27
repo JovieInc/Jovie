@@ -4,7 +4,6 @@ import { isCompanyDomainEmail } from '@/lib/utils/email';
 import { message } from './message';
 import { notes } from './purposes';
 import { type Content, founderNote, subjects } from './templates';
-
 export function internalInboxes(list: string) {
   const emails = [...new Set(list.split(',').map(s => s.trim().toLowerCase()))];
   if (
@@ -15,20 +14,13 @@ export function internalInboxes(list: string) {
     throw new Error('Expected an internal inbox list');
   return emails;
 }
-export function previews(
-  email: string,
-
-  url: string,
-  cardId: string
-) {
+export function previews(email: string, url: string, cardId: string) {
   const data: Content & { email: string; handle: string } = {
     email,
     handle: 'noravale',
     name: 'Nora',
-
     release: {
       title: 'Night Signal',
-
       artwork: BASE_URL + '/renders/featured-shelf-bright-cover.png',
     },
     code: 'NV7K42',
