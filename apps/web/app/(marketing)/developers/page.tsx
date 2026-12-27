@@ -191,8 +191,8 @@ export default async function DevelopersPage() {
               <MarketingInlineLink href='/llms.txt'>
                 /llms.txt
               </MarketingInlineLink>{' '}
-              or a specific profile&apos;s <code>{'{username}/llms.txt'}</code>,
-              and run the same jobs from a terminal with the{' '}
+              or a specific profile’s <code>{'{username}/llms.txt'}</code>, and
+              run the same jobs from a terminal with the{' '}
               <MarketingInlineLink href={APP_ROUTES.CLI}>
                 /cli
               </MarketingInlineLink>
