@@ -27,13 +27,15 @@ describe('presence loading skeleton System B source contract', () => {
     for (const className of [
       'bg-base',
       'border-subtle',
-      'animate-pulse',
       'h-full',
       'min-h-0',
       'overflow-hidden',
     ]) {
       expect(source).toContain(className);
     }
+
+    expect(source).toContain('<LoadingSkeleton');
+    expect(source).not.toContain('animate-pulse');
 
     // Card intent contract (.claude/rules/ui.md): loading states sit flat, so the
     // placeholder tiles carry no card fill, border or radius of their own.

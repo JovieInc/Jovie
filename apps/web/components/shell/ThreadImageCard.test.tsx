@@ -5,6 +5,10 @@ import { ThreadImageCard } from './ThreadImageCard';
 describe('ThreadImageCard', () => {
   it('shows the prompt while generating', () => {
     render(<ThreadImageCard prompt='cosmic radiation' status='generating' />);
+    expect(document.querySelector('.skeleton')).toHaveAttribute(
+      'aria-hidden',
+      'true'
+    );
     expect(screen.getAllByText(/cosmic radiation/).length).toBeGreaterThan(0);
   });
 

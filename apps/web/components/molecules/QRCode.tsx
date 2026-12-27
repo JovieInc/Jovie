@@ -124,7 +124,7 @@ export function QRCode({
       {/* Loading skeleton */}
       {isLoading && (
         <div
-          className='absolute inset-0 bg-surface-2 rounded-lg animate-pulse motion-reduce:animate-none'
+          className='absolute inset-0 rounded-lg skeleton motion-reduce:animate-none'
           aria-hidden='true'
         />
       )}

@@ -1,6 +1,6 @@
 'use client';
 
-import { Button } from '@jovie/ui';
+import { Button, Skeleton } from '@jovie/ui';
 import type { OperationStatus } from '@jovie/ui/lib/utils';
 import { ChevronDown } from 'lucide-react';
 import dynamic from 'next/dynamic';
@@ -20,6 +20,7 @@ import {
 } from '@/components/features/dashboard/organisms/ProfileEditPreviewCard';
 import { UpgradeButton } from '@/components/molecules/UpgradeButton';
 import { isLockedToolOutput } from '@/lib/chat/locked-tool-output';
+import { withoutSupersededFailures } from '@/lib/chat/superseded-tool-events';
 import { resolveToolFailurePresentation } from '@/lib/chat/tool-errors';
 import {
   encodeToolEvents,
@@ -632,11 +633,7 @@ function renderAlbumArtArtifact(
 const ChatPitchCard = dynamic(
   () => import('./components/ChatPitchCard').then(mod => mod.ChatPitchCard),
   {
-    loading: () => (
-      <div aria-hidden='true' className='system-b-chat-pitch-loading'>
-        <div className='system-b-chat-generation-shimmer' />
-      </div>
-    ),
+    loading: () => <Skeleton height='h-24' rounded='lg' />,
   }
 );
 
@@ -896,7 +893,10 @@ export function ToolPartsRenderer({
   hasMessageText = false,
   feedback,
 }: ToolPartsRendererProps) {
-  const events = useMemo(() => getRenderableToolEvents(parts), [parts]);
+  const events = useMemo(
+    () => withoutSupersededFailures(getRenderableToolEvents(parts)),
+    [parts]
+  );
   const statuses = useMemo(
     () => resolveToolStatuses(events, parts, isStreaming),
     [events, parts, isStreaming]

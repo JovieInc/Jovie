@@ -69,6 +69,7 @@ describe('TimActionRequiredSection', () => {
     );
 
     render(<TimActionRequiredSection />);
+    expect(document.querySelector('.skeleton')).toBeInTheDocument();
 
     expect(await screen.findByText('Needs You')).toBeInTheDocument();
     expect(screen.getByText('Nothing needs you.')).toBeInTheDocument();
