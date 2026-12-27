@@ -31,6 +31,47 @@ for (const width of [1440, 390]) {
             (el.closest('[data-rail-phase]')?.getBoundingClientRect().top ?? 0)
         );
         expect(offset, name).toBe(218);
+        const expected =
+          ['one', 'two', 'three'].findIndex(mode => name.endsWith('-' + mode)) +
+          1;
+        if (expected) {
+          const metrics = await rail.locator('dl > div').evaluateAll(columns =>
+            columns.map(column => {
+              const rect = column.getBoundingClientRect();
+              function measure(selector: string) {
+                const node = column.querySelector(selector);
+                if (!node) throw new Error('Missing metric ' + selector);
+                const range = document.createRange();
+                range.selectNodeContents(node.firstChild ?? node);
+                const text = range.getBoundingClientRect();
+                return {
+                  offset: Math.abs(
+                    (text.left + text.right - rect.left - rect.right) / 2
+                  ),
+                  top: text.top,
+                  bottom: text.bottom,
+                };
+              }
+              return {
+                width: rect.width,
+                expectedWidth:
+                  (column.parentElement?.getBoundingClientRect().width ?? 0) /
+                  columns.length,
+                label: measure('dt'),
+                value: measure('dd'),
+              };
+            })
+          );
+          expect(metrics).toHaveLength(expected);
+          for (const metric of metrics) {
+            expect(
+              Math.abs(metric.width - metric.expectedWidth)
+            ).toBeLessThanOrEqual(1);
+            expect(metric.label.offset).toBeLessThanOrEqual(1);
+            expect(metric.value.offset).toBeLessThanOrEqual(1);
+            expect(metric.label.top).toBeGreaterThan(metric.value.bottom);
+          }
+        }
         if (index + 1 < count) {
           await next.dispatchEvent('click');
           await expect(rail).toHaveCount(0);
