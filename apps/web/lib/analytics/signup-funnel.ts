@@ -16,6 +16,25 @@ import type { AccountMetricCohort } from '@/lib/utils/email';
 
 export const SIGNUP_FUNNEL_CONTRACT_VERSION = 'signup-funnel/v2';
 export const FUNNEL_BOTTLENECK_MIN_SAMPLE = 20;
+export interface FunnelAggregateRow {
+  readonly cohort?: AccountMetricCohort | null;
+  readonly funnelId: string | null;
+  readonly step: string | null;
+  readonly outcome: string | null;
+  readonly reason: string | null;
+  readonly count24h: number;
+  readonly count7d: number;
+}
+
+/** 7d time-from-previous-step distribution for one funnel step and cohort. */
+export interface FunnelTimingRow {
+  readonly cohort?: AccountMetricCohort | null;
+  readonly funnelId: string | null;
+  readonly step: string | null;
+  readonly samples: number;
+  readonly p50Ms: number | null;
+  readonly p95Ms: number | null;
+}
 export const FAN_OPEN_KINDS = [
   'sheet',
   'automatic',

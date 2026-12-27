@@ -14,7 +14,12 @@ import {
   resetPostAuthHardNavigationForTests,
 } from '@/lib/auth/same-document-redirect';
 import { EmailCodeAuthForm } from './EmailCodeAuthForm';
-import { expectedOtpSend, setupAuth } from './email-code-send.fixture';
+import {
+  expectedOtpSend,
+  setupAuth,
+  submitCode,
+  submitEmail,
+} from './email-code-send.fixture';
 
 const sendVerificationOtp = vi.fn();
 const signInEmailOtp = vi.fn();
@@ -54,15 +59,6 @@ function renderForm() {
   return render(<EmailCodeAuthForm mode='sign-up' redirectUrl='/start' />);
 }
 
-async function submitEmail() {
-  fireEvent.change(screen.getByLabelText(/email/i), {
-    target: { value: 'artist@example.com' },
-  });
-  fireEvent.submit(
-    screen.getByLabelText(/email/i).closest('form') as HTMLFormElement
-  );
-}
-
 function mockSuccessfulSend() {
   sendVerificationOtp.mockResolvedValueOnce({
     data: { success: true },
@@ -77,12 +73,6 @@ async function reachCodeStep() {
       document.querySelector('[data-auth-email-code-step="code"]')
     ).toBeTruthy()
   );
-}
-
-async function submitCode(code: string) {
-  fireEvent.change(screen.getByTestId('otp-autofill-input'), {
-    target: { value: code },
-  });
 }
 
 beforeEach(() => {

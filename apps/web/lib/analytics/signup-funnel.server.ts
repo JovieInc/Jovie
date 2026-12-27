@@ -15,6 +15,8 @@ import {
 import { readSetupOutcomes, type SetupCounts } from './setup-outcomes';
 import {
   FUNNEL_BOTTLENECK_MIN_SAMPLE,
+  type FunnelAggregateRow,
+  type FunnelTimingRow,
   isSignupFunnelStep,
   normalizeFunnelTimingMs,
   normalizeSignupFunnelReason,
@@ -69,25 +71,7 @@ export { FUNNEL_BOTTLENECK_MIN_SAMPLE };
 
 export type FunnelWindowKey = '24h' | '7d';
 
-export interface FunnelAggregateRow {
-  readonly cohort?: AccountMetricCohort | null;
-  readonly funnelId: string | null;
-  readonly step: string | null;
-  readonly outcome: string | null;
-  readonly reason: string | null;
-  readonly count24h: number;
-  readonly count7d: number;
-}
-
-/** 7d time-from-previous-step distribution for one funnel step and cohort. */
-export interface FunnelTimingRow {
-  readonly cohort?: AccountMetricCohort | null;
-  readonly funnelId: string | null;
-  readonly step: string | null;
-  readonly samples: number;
-  readonly p50Ms: number | null;
-  readonly p95Ms: number | null;
-}
+export type { FunnelAggregateRow, FunnelTimingRow } from './signup-funnel';
 
 export interface FunnelStepReport {
   readonly step: string;

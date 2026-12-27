@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ENUM_PROPERTY_VALUES } from '@/lib/server-analytics-allowlist';
 
 const hoisted = vi.hoisted(() => ({
   record: vi.fn(),
@@ -29,6 +30,16 @@ const post = (body: unknown) =>
   );
 
 describe('POST /api/journey/step', () => {
+  it('shares the four additions and rejects unknown names in the storage allowlist', () => {
+    for (const step of [
+      'address_shown',
+      'save_shown',
+      'page_shown',
+      'show_asked',
+    ])
+      expect(ENUM_PROPERTY_VALUES.step.has(step)).toBe(true);
+    expect(ENUM_PROPERTY_VALUES.step.has('unknown_screen')).toBe(false);
+  });
   beforeEach(() => {
     vi.clearAllMocks();
     hoisted.detectBot.mockReturnValue({ isBot: false });
