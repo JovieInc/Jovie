@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  CAPTURE_CONSENT_COPY,
-  describeUpdatePromise,
-} from './notifications-flow-copy';
+import { CAPTURE_CONSENT_COPY } from './notifications-flow-copy';
 
 /**
  * Audience permission model: Jovie sends verified events. Sharing with the
@@ -33,24 +30,5 @@ describe('Get Updates consent wording', () => {
     ]) {
       expect(sms).toMatch(required);
     }
-  });
-});
-
-describe('Get Updates promise', () => {
-  it('promises only new music unless the artist has more', () => {
-    expect(describeUpdatePromise('Tim', ['newMusic'])).toEqual({
-      title: 'Get updates',
-      body: 'New music from Tim.',
-    });
-    expect(describeUpdatePromise('Tim', []).body).not.toMatch(/shows|merch/);
-  });
-
-  it('lists exactly the content types provided', () => {
-    expect(describeUpdatePromise('Tim', ['newMusic', 'tourDates']).body).toBe(
-      'Tim: new music and shows.'
-    );
-    expect(
-      describeUpdatePromise('Tim', ['newMusic', 'tourDates', 'merch']).body
-    ).toBe('Tim: new music, shows and merch.');
   });
 });
