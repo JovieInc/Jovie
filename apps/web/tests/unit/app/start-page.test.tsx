@@ -91,11 +91,6 @@ vi.mock('@/lib/auth/gate', () => ({
   resolveUserState: resolveUserStateMock,
 }));
 
-// Whether a request was sent is a database read, covered in the route tests.
-vi.mock('@/lib/waitlist/held-admission', () => ({
-  accountStillNeedsSetup: vi.fn().mockResolvedValue(false),
-}));
-
 vi.mock('@/lib/waitlist/settings', () => ({
   isWaitlistGateEnabled: isWaitlistGateEnabledMock,
 }));

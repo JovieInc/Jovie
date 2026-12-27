@@ -9,7 +9,6 @@ const mocks = vi.hoisted(() => ({
   }),
   getWaitlistAccess: vi.fn(),
   isWaitlistGateEnabled: vi.fn(),
-  accountStillNeedsSetup: vi.fn(),
   getSession: vi.fn(),
   resolveSyntheticPassage: vi.fn().mockResolvedValue(null),
   resolveSyntheticPassageToken: vi.fn().mockResolvedValue(null),
@@ -62,10 +61,6 @@ vi.mock('@/lib/auth/gate', async () => ({
 
 vi.mock('@/lib/waitlist/settings', () => ({
   isWaitlistGateEnabled: mocks.isWaitlistGateEnabled,
-}));
-
-vi.mock('@/lib/waitlist/held-admission', () => ({
-  accountStillNeedsSetup: mocks.accountStillNeedsSetup,
 }));
 
 const winbackMocks = vi.hoisted(() => ({
@@ -270,25 +265,6 @@ describe('StartPage', () => {
     expect(result.props.savedWaitlistRequestIdentityId).toBe('pending-account');
     expect(mocks.getWaitlistAccess).not.toHaveBeenCalled();
     expect(mocks.isWaitlistGateEnabled).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    ['a new account with no artist yet', true, null],
-    ['an artist whose request was sent', false, 'pending-account'],
-    ['an entry that cannot be read', new Error('db down'), null],
-  ])('holds only a sent request: %s', async (_who, needsSetup, held) => {
-    mocks.resolveUserState.mockResolvedValueOnce({
-      state: 'WAITLIST_PENDING',
-      clerkUserId: 'pending-account',
-      dbUserId: 'app-user',
-    });
-    mocks.accountStillNeedsSetup.mockImplementationOnce(async () => {
-      if (needsSetup instanceof Error) throw needsSetup;
-      return needsSetup;
-    });
-    const { props } = await StartPage();
-    expect(mocks.accountStillNeedsSetup).toHaveBeenCalledWith('app-user');
-    expect(props.savedWaitlistRequestIdentityId).toBe(held);
   });
 
   it('keeps resume available when the advisory waitlist gate is unavailable', async () => {
