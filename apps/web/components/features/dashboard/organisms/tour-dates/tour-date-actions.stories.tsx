@@ -5,26 +5,21 @@ import { convertContextMenuItems } from '@/components/organisms/table/molecules/
 import { makeRailFixtures } from '@/tests/fixtures/right-rail-tasks-chat';
 import { buildTourDateActions } from './tour-date-actions';
 
+function TourDateActions({ editing }: { readonly editing: boolean }) {
+  const { show } = makeRailFixtures('full');
+  const items = buildTourDateActions(show, {
+    onEdit: fn(),
+    onDelete: fn(),
+    save: editing ? { run: fn(), disabled: false, pending: false } : undefined,
+  });
+  return <TableActionMenu items={convertContextMenuItems(items)} align='end' />;
+}
 const meta = {
   title: 'Features/Dashboard/TourDates/Show Actions',
-  component: TableActionMenu,
-} satisfies Meta<typeof TableActionMenu>;
+  component: TourDateActions,
+  args: { editing: false },
+} satisfies Meta<typeof TourDateActions>;
 export default meta;
 type Story = StoryObj<typeof meta>;
-const handlers = { onEdit: fn(), onDelete: fn() };
-const { show } = makeRailFixtures('full');
-export const Row: Story = {
-  args: {
-    items: convertContextMenuItems(buildTourDateActions(show, handlers)),
-  },
-};
-export const Editing: Story = {
-  args: {
-    items: convertContextMenuItems(
-      buildTourDateActions(show, {
-        ...handlers,
-        save: { run: fn(), disabled: false, pending: false },
-      })
-    ),
-  },
-};
+export const Row: Story = {};
+export const Editing: Story = { args: { editing: true } };
