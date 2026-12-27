@@ -7,6 +7,7 @@ import {
 } from '@/components/marketing/MarketingFeatureLayouts';
 import { QRCode } from '@/components/molecules/QRCode';
 import { BASE_URL } from '@/constants/app';
+import { APP_ROUTES } from '@/constants/routes';
 import {
   JOVIE_CARD_HERO_EVIDENCE as evidence,
   JOVIE_CARD_COPY,
@@ -53,7 +54,7 @@ export function JovieCardLanding() {
           <figcaption>{story.preview}</figcaption>
           <strong>{story.artist}</strong>
           <QRCode
-            data={`${BASE_URL}/card#how-it-works`}
+            data={new URL(`${APP_ROUTES.CARD}#how-it-works`, BASE_URL).href}
             label={story.scan}
             size={172}
           />
