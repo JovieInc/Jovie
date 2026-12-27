@@ -106,6 +106,7 @@ it('marks every standalone browser context, including workflow scripts', () => {
   // Storybook stories. A new deployed navigation must use the shared helper.
   const isolated = new Set([
     '.github/scripts/pr-visual-capture-browser.mjs',
+    'apps/web/scripts/capture-changelog-pictures.mjs',
     'apps/web/scripts/capture-presence-photo-sync-evidence.mjs',
     'apps/web/scripts/linear-compare/auth-linear-simple.ts',
     'apps/web/scripts/linear-compare/auth-linear.ts',
