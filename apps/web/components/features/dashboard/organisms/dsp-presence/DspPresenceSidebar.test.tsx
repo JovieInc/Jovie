@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { peopleRailFixture } from '@/tests/fixtures/people-rail-fixtures';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { DspPresenceSidebar } from './DspPresenceSidebar';
 
 const actions = vi.hoisted(() => ({
@@ -21,11 +22,12 @@ it('shows a measured zero and confirms a suggestion from the footer', async () =
   const item = peopleRailFixture('new').match;
   const onClose = vi.fn();
   const user = userEvent.setup();
-  render(
+  const { container } = render(
     <TooltipProvider>
       <DspPresenceSidebar item={item} onClose={onClose} />
     </TooltipProvider>
   );
+  await expectNoA11yViolations(container);
   expect(screen.getByText('0')).toBeVisible();
   await user.click(screen.getByRole('button', { name: 'Confirm' }));
   expect(actions.confirmMatch).toHaveBeenCalledWith(item.matchId);
