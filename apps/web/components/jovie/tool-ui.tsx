@@ -29,6 +29,7 @@ import { PRO_PLAN_DISPLAY_NAME } from '@/lib/config/plan-prices';
 import { env } from '@/lib/env-client';
 import { opsCardFromToolOutput } from '@/lib/ovie/ops-card';
 import { addBreadcrumb } from '@/lib/sentry/client-lite';
+import type { PitchEdit, PitchSource } from '@/lib/services/pitch/sheet';
 import { isVideoRecordingProposalPayload } from '@/lib/teleprompter/types';
 import { cn } from '@/lib/utils';
 import { ChatAlbumArtCard } from './components/ChatAlbumArtCard';
@@ -473,6 +474,7 @@ function ToolActivityFeed({
 }
 
 function isPitchOutput(value: unknown): value is {
+  readonly edits?: Record<string, PitchEdit>;
   readonly releaseTitle?: string;
   readonly pitch?: {
     readonly target: string;
@@ -503,6 +505,18 @@ function isPitchOutput(value: unknown): value is {
     return false;
   }
 
+  if (
+    value.edits !== undefined &&
+    (!isRecord(value.edits) ||
+      !Object.values(value.edits).every(
+        edit =>
+          isRecord(edit) &&
+          typeof edit.body === 'string' &&
+          (edit.subjectLine === null || typeof edit.subjectLine === 'string') &&
+          typeof edit.count === 'number'
+      ))
+  )
+    return false;
   if (isRecord(value.pitch)) {
     return (
       typeof value.pitch.target === 'string' &&
@@ -613,7 +627,38 @@ function renderAlbumArtArtifact(
   return <ChatAlbumArtCard result={event.output} profileId={profileId} />;
 }
 
-function renderReleasePitchArtifact(event: PersistedToolEvent): ReactNode {
+type PitchArtifact = PersistedToolEvent & { additional?: PitchSource[] };
+
+// Only combine successful pitches for the same song in this message.
+// Leave the persisted events and activity rows intact.
+function groupPitchArtifacts(events: readonly PersistedToolEvent[]) {
+  const groups = new Map<string, PitchSource[]>();
+  const result: PitchArtifact[] = [];
+  for (const event of events) {
+    if (
+      event.toolName !== 'generateReleasePitch' ||
+      event.state !== 'succeeded' ||
+      isLockedToolEvent(event) ||
+      !isPitchOutput(event.output) ||
+      !event.output.releaseTitle
+    ) {
+      result.push(event);
+      continue;
+    }
+    const song = event.output.releaseTitle;
+    const group = groups.get(song);
+    if (group) {
+      group.push({ ...event.output, toolCallId: event.toolCallId });
+    } else {
+      const additional: PitchSource[] = [];
+      groups.set(song, additional);
+      result.push({ ...event, additional });
+    }
+  }
+  return result;
+}
+
+function renderReleasePitchArtifact(event: PitchArtifact): ReactNode {
   if (!isPitchOutput(event.output)) {
     return null;
   }
@@ -622,6 +667,9 @@ function renderReleasePitchArtifact(event: PersistedToolEvent): ReactNode {
     <ChatPitchCard
       state='success'
       releaseTitle={event.output.releaseTitle}
+      additional={event.additional}
+      toolCallId={event.toolCallId}
+      edits={event.output.edits}
       pitch={event.output.pitch}
       pitches={event.output.pitches}
     />
@@ -761,7 +809,7 @@ function renderToolActivityGroups({
   Omit<ToolPartsRendererProps, 'parts'>) {
   const artifactIds = new Set<string>();
   const elements: ReactNode[] = [];
-  for (const event of events) {
+  for (const event of groupPitchArtifacts(events)) {
     const config = getToolUiConfig(event.toolName);
     const opsCard =
       event.state === 'succeeded' && config.opsCard
@@ -779,6 +827,8 @@ function renderToolActivityGroups({
 
     if (!artifactCard) continue;
     artifactIds.add(event.toolCallId);
+    for (const { toolCallId } of event.additional ?? [])
+      if (toolCallId) artifactIds.add(toolCallId);
     elements.push(
       <div
         key={event.toolCallId}

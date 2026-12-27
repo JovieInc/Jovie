@@ -4,6 +4,7 @@
  */
 const CHAT_STORIES = [
   ['components/ChatFilm', 'jovie-chatfilm--default'],
+  ['components/ChatPitchCard', 'jovie-chatpitchcard--multi-platform'],
   ['components/ChatWelcomePage', 'jovie-chatwelcomepage--live'],
 ];
 
