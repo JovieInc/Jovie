@@ -1,8 +1,9 @@
 import { Button, Spinner } from '@jovie/ui';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { OnboardingStepHeading } from '@/components/features/onboarding/OnboardingStepFrame';
 import { APP_ROUTES } from '@/constants/routes';
-import { UpgradeHeading, UpgradeScreen } from './UpgradeScreen';
+import { UpgradeScreen } from './UpgradeScreen';
 
 export interface UpgradeConfirmationAction {
   readonly label: string;
@@ -67,15 +68,14 @@ export function UpgradeConfirmation({
         className='flex w-full flex-col items-center'
         data-testid={TEST_IDS[kind]}
       >
-        <UpgradeHeading>{title}</UpgradeHeading>
-        {subtitle ? (
-          <p
-            className='mt-2 text-sm leading-6 text-secondary-token'
-            aria-live={kind === 'pending' ? 'polite' : undefined}
-          >
-            {subtitle}
-          </p>
-        ) : null}
+        <OnboardingStepHeading
+          title={title}
+          detail={
+            <span aria-live={kind === 'pending' ? 'polite' : undefined}>
+              {subtitle}
+            </span>
+          }
+        />
 
         {kind === 'pending' ? (
           <div className='mt-6 flex min-h-9 items-center' aria-busy='true'>

@@ -166,4 +166,3 @@ export function hasFirstWeekOrUpcoming(
 }
 export const FREE_AFTER_PRO = paywall.free;
 export const CHECKOUT_PROOF_TERMS = paywall.privateTerms;
-export const UPGRADE_ACTIVE_SUMMARY = 'Your first-week release reports are on.';

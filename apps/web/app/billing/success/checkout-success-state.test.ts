@@ -162,7 +162,7 @@ describe('resolveCheckoutSuccessCopy', () => {
       })
     ).toEqual({
       title: "You're on Jovie Pro",
-      subtitle: 'Your first-week release reports are on.',
+      subtitle: 'You have more messages and a longer history for your numbers.',
     });
   });
 
