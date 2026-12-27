@@ -415,15 +415,11 @@ function threadMessages() {
     role: index % 2 ? ('assistant' as const) : ('user' as const),
     parts: [
       { type: 'text' as const, text: 'Prompt ' + index },
-      ...(index === 0
-        ? [
-            {
-              type: 'file' as const,
-              mediaType: 'video/mp4',
-              url: 'https://store.public.blob.vercel-storage.com/clip.mp4',
-            },
-          ]
-        : []),
+      {
+        type: 'file' as const,
+        mediaType: 'video/mp4',
+        url: 'https://store.public.blob.vercel-storage.com/clip.mp4',
+      },
     ],
   }));
 }
