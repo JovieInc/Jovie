@@ -40,6 +40,7 @@ import { shouldOverlapTypecheckLanes } from './lib/ci-typecheck-overlap.mjs';
 import {
   annotateRunnerKillFailures,
   captureTypecheck,
+  compilerTimer,
   detectRunnerKillsInLanes,
   typecheckWorkLane,
   withWorkCount,
@@ -2147,8 +2148,7 @@ function typecheckReceiptSkip() {
   return null;
 }
 
-const gnuTime = existsSync('/usr/bin/time') ? '/usr/bin/time' : 'time';
-const timedCompiler = `${gnuTime} -f "ci-peak-kb=%M" /bin/sh -c 'exec "$@"' sh`;
+const timedCompiler = compilerTimer('ci-peak-kb=%M');
 
 function runTypecheck() {
   // --force is mandatory (JOV-3499). Gate guard scans this file + ci.yml.
