@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -85,7 +86,7 @@ vi.mock('./TourDatesTable', () => ({
             {tourDate.venueName}
           </button>
           <button type='button' onClick={() => onDelete(tourDate.id)}>
-            Delete {tourDate.venueName}
+            Remove {tourDate.venueName}
           </button>
         </li>
       ))}
@@ -123,7 +124,7 @@ function createTourDate(
     startDate: '2030-07-21T20:00:00.000Z',
     startTime: '20:00',
     timezone: 'America/New_York',
-    venueName: 'Brooklyn Bowl',
+    venueName: 'Moonplume Hall',
     city: 'Brooklyn',
     region: 'NY',
     country: 'USA',
@@ -143,7 +144,7 @@ const manualDate = createTourDate({
   id: 'tour-2',
   externalId: null,
   provider: 'manual',
-  venueName: 'The Echo',
+  venueName: 'Fernlight Hall',
 });
 
 function RightPanelProbe() {
@@ -162,6 +163,7 @@ function renderManager(
     connected = true,
     hasApiKey = true,
   } = props;
+  const client = new QueryClient();
   return render(
     <RightPanelProvider>
       <ChatEntityPanelProvider resetKey='profile-1'>
@@ -177,7 +179,12 @@ function renderManager(
         />
         <RightPanelProbe />
       </ChatEntityPanelProvider>
-    </RightPanelProvider>
+    </RightPanelProvider>,
+    {
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    }
   );
 }
 
@@ -200,8 +207,10 @@ describe('TourDatesManager certificate', () => {
     await waitFor(() =>
       expect(mocks.toastSuccess).toHaveBeenCalledWith('Synced 1 date')
     );
-    expect(screen.queryByRole('button', { name: 'Brooklyn Bowl' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'The Echo' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Moonplume Hall' })).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Fernlight Hall' })
+    ).toBeVisible();
   });
 
   it('reports a rejected or unsuccessful sync without changing the list', async () => {
@@ -223,7 +232,9 @@ describe('TourDatesManager certificate', () => {
       expect(mocks.toastError).toHaveBeenCalledWith('Failed to sync tour dates')
     );
     expect(mocks.loadTourDates).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Brooklyn Bowl' })).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Moonplume Hall' })
+    ).toBeVisible();
   });
 
   it('disables every sync control while a sync is pending', async () => {
@@ -255,8 +266,10 @@ describe('TourDatesManager certificate', () => {
       )
     );
     expect(mocks.disconnect).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole('button', { name: 'Brooklyn Bowl' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'The Echo' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Moonplume Hall' })).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Fernlight Hall' })
+    ).toBeVisible();
     expect(screen.queryByText('Test Artist')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Sync Table' })).toBeNull();
   });
@@ -287,33 +300,49 @@ describe('TourDatesManager certificate', () => {
     expect(screen.getByText('Test Artist')).toBeInTheDocument();
   });
 
+  it('leaves a show in place on Cancel', async () => {
+    const user = userEvent.setup();
+    renderManager();
+    await user.click(
+      screen.getByRole('button', { name: 'Remove Fernlight Hall' })
+    );
+    const dialog = await screen.findByRole('alertdialog', {
+      name: 'Remove show?',
+    });
+    expect(mocks.remove).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(mocks.remove).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole('button', { name: 'Remove Fernlight Hall' })
+    ).toBeVisible();
+  });
   it('deletes a date optimistically and closes its open detail panel', async () => {
     const user = userEvent.setup();
     mocks.remove.mockResolvedValue(undefined);
     renderManager();
     const rail = screen.getByTestId('global-right-rail');
 
-    await user.click(screen.getByRole('button', { name: 'Brooklyn Bowl' }));
+    await user.click(screen.getByRole('button', { name: 'Moonplume Hall' }));
     expect(
       await within(rail).findByRole('complementary', {
         name: 'Tour date detail',
       })
-    ).toHaveTextContent('Brooklyn Bowl');
+    ).toHaveTextContent('Moonplume Hall');
 
     await user.click(
-      screen.getByRole('button', { name: 'Delete Brooklyn Bowl' })
+      screen.getByRole('button', { name: 'Remove Moonplume Hall' })
     );
     const dialog = await screen.findByRole('alertdialog', {
-      name: 'Delete tour date?',
+      name: 'Remove show?',
     });
     await expectNoA11yViolations(dialog);
-    await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Remove' }));
 
     await waitFor(() =>
-      expect(mocks.toastSuccess).toHaveBeenCalledWith('Tour date deleted')
+      expect(mocks.toastSuccess).toHaveBeenCalledWith('Show removed')
     );
     expect(mocks.remove).toHaveBeenCalledWith('tour-1');
-    expect(screen.queryByRole('button', { name: 'Brooklyn Bowl' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Moonplume Hall' })).toBeNull();
     await waitFor(() =>
       expect(within(rail).queryByRole('complementary')).toBeNull()
     );
@@ -324,19 +353,21 @@ describe('TourDatesManager certificate', () => {
     mocks.remove.mockRejectedValue(new Error('nope'));
     renderManager();
 
-    await user.click(screen.getByRole('button', { name: 'Delete The Echo' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Remove Fernlight Hall' })
+    );
     await user.click(
       within(await screen.findByRole('alertdialog')).getByRole('button', {
-        name: 'Delete',
+        name: 'Remove',
       })
     );
 
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith(
-        'Failed to delete tour date'
-      )
+      expect(mocks.toastError).toHaveBeenCalledWith('Failed to remove show')
     );
-    expect(screen.getByRole('button', { name: 'The Echo' })).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Fernlight Hall' })
+    ).toBeVisible();
   });
 
   it('walks the connect flow from missing key to a connected table', async () => {
@@ -359,7 +390,9 @@ describe('TourDatesManager certificate', () => {
 
     await user.click(screen.getByRole('button', { name: 'Connect Artist' }));
     expect(screen.getByTestId('tour-dates-manager')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'The Echo' })).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Fernlight Hall' })
+    ).toBeVisible();
     expect(screen.getByText('Test Artist')).toBeInTheDocument();
   });
 
@@ -375,7 +408,7 @@ describe('TourDatesManager certificate', () => {
       screen.getByRole('button', { name: 'Sync From Bandsintown' })
     );
     expect(
-      await screen.findByRole('button', { name: 'Brooklyn Bowl' })
+      await screen.findByRole('button', { name: 'Moonplume Hall' })
     ).toBeVisible();
   });
 });

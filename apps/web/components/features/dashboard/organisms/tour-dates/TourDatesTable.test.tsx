@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
@@ -40,6 +40,22 @@ function renderTable(tourDates: TourDateViewModel[]) {
 }
 
 describe('TourDatesTable', () => {
+  it('opens the ticket editor for an upcoming date without a link', async () => {
+    const onAddTicket = vi.fn();
+    render(
+      <TourDatesTable
+        tourDates={[baseTourDate]}
+        onAddTicket={onAddTicket}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+    fireEvent.contextMenu(screen.getByText(baseTourDate.venueName));
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: 'Add Ticket Link…' })
+    );
+    expect(onAddTicket).toHaveBeenCalledWith(baseTourDate.id);
+  });
   it('keeps date and time on the canonical compact row', () => {
     renderTable([baseTourDate]);
 

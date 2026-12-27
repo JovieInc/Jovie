@@ -249,7 +249,7 @@ describe('TourDateSidebar analytics section', () => {
 });
 
 describe('TourDateSidebar a11y contract (JOV-8873)', () => {
-  it('names the delete action explicitly', async () => {
+  it('names the removal action explicitly', async () => {
     const { readFileSync } = await import('node:fs');
     const { resolve } = await import('node:path');
     const webRoot = process.cwd().endsWith('/apps/web')
@@ -262,6 +262,6 @@ describe('TourDateSidebar a11y contract (JOV-8873)', () => {
       ),
       'utf8'
     );
-    expect(source).toContain("aria-label='Delete Tour Date'");
+    expect(source).toContain("aria-label='Remove Show'");
   });
 });

@@ -13,7 +13,10 @@ import { TaskDateDialog } from '../tasks/TaskDateDialog';
 import { buildTaskActionMenuItems } from '../tasks/task-action-registry';
 
 type ReleaseTaskMenuProps = Readonly<{
-  task: ReleaseTaskView;
+  task: Pick<
+    ReleaseTaskView,
+    'id' | 'releaseId' | 'status' | 'priority' | 'assigneeType' | 'dueDate'
+  >;
   releaseDate?: Date | string | null;
   children: ReactElement;
 }>;

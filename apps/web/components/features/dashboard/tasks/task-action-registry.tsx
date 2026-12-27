@@ -32,6 +32,27 @@ export const TASK_ASSIGNEE_OPTIONS = [
   ['jovie', 'Jovie'],
 ] as const satisfies ReadonlyArray<readonly [TaskAssigneeKind, string]>;
 
+interface TaskActionHandlers<T> {
+  readonly onOpenRelease?: (task: T) => void;
+  readonly onUpdateDue: (id: string, dueAt: Date | null) => void;
+  readonly onPickDate: (task: T) => void;
+  readonly onRequestDelete: (task: T) => void;
+  readonly onUpdateStatus: (taskId: string, status: TaskStatus) => void;
+  readonly onUpdatePriority: (taskId: string, priority: TaskPriority) => void;
+  readonly onUpdateAssignee: (
+    taskId: string,
+    assigneeKind: TaskAssigneeKind
+  ) => void;
+}
+
+interface TaskActionVisuals {
+  readonly openRelease: ReactNode;
+  readonly deleteTask: ReactNode;
+  readonly status: (status: TaskStatus) => ReactNode;
+  readonly priority: (priority: TaskPriority) => ReactNode;
+  readonly assignee: (assigneeKind: TaskAssigneeKind) => ReactNode;
+}
+
 type MenuTask = Pick<
   TaskView,
   | 'id'
@@ -49,22 +70,8 @@ export function buildTaskActionMenuItems<T extends MenuTask>({
   visuals,
 }: Readonly<{
   task: T;
-  handlers: {
-    onOpenRelease?: (task: T) => void;
-    onRequestDelete: (task: T) => void;
-    onUpdateStatus: (id: string, status: TaskStatus) => void;
-    onUpdatePriority: (id: string, priority: TaskPriority) => void;
-    onUpdateAssignee: (id: string, assignee: TaskAssigneeKind) => void;
-    onUpdateDue: (id: string, dueAt: Date | null) => void;
-    onPickDate: (task: T) => void;
-  };
-  visuals?: {
-    openRelease: ReactNode;
-    deleteTask: ReactNode;
-    status: (status: TaskStatus) => ReactNode;
-    priority: (priority: TaskPriority) => ReactNode;
-    assignee: (kind: TaskAssigneeKind) => ReactNode;
-  };
+  handlers: TaskActionHandlers<T>;
+  visuals?: TaskActionVisuals;
 }>): ContextMenuItemType[] {
   const done = task.status === 'done';
   const today = startOfDay(new Date());

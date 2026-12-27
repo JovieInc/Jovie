@@ -28,7 +28,6 @@ import {
   TableContextMenu,
 } from '@/components/organisms/table';
 import {
-  findBoardTask,
   getTaskBoardColumnDroppableId,
   resolveTaskBoardMoveInput,
 } from '@/lib/tasks/task-board';
@@ -116,7 +115,11 @@ export function TaskBoard({
 }: Readonly<TaskBoardProps>) {
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
   const columns = useVisibleTaskBoardColumns({ board, visibleStatuses });
-  const activeTask = activeTaskId ? findBoardTask(columns, activeTaskId) : null;
+  const activeTask = activeTaskId
+    ? columns
+        .flatMap(column => column.tasks)
+        .find(task => task.id === activeTaskId)
+    : null;
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: { distance: 6 },
@@ -333,45 +336,44 @@ function SortableTaskBoardCard({
   });
 
   const items = getTaskContextMenuItems(task);
-  return (
-    <TableContextMenu items={items}>
-      <div
-        tabIndex={-1}
-        ref={setNodeRef}
-        style={{
-          transform: CSS.Transform.toString(transform),
-          transition,
-        }}
-        className={cn(
-          'group/task-board-card-shell relative',
-          isDragging && 'opacity-45'
-        )}
+  const card = (
+    <div
+      tabIndex={-1}
+      ref={setNodeRef}
+      style={{
+        transform: CSS.Transform.toString(transform),
+        transition,
+      }}
+      className={cn(
+        'group/task-board-card-shell relative',
+        isDragging && 'opacity-45'
+      )}
+    >
+      <PlainButton
+        type='button'
+        {...attributes}
+        {...listeners}
+        data-testid={`task-board-card-${task.id}`}
+        onClick={() => onOpenTask(task)}
+        className='block w-full cursor-grab text-left active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/55 focus-visible:ring-offset-2 focus-visible:ring-offset-base'
       >
-        <PlainButton
-          type='button'
-          {...attributes}
-          {...listeners}
-          data-testid={`task-board-card-${task.id}`}
-          onClick={() => onOpenTask(task)}
-          className='block w-full cursor-grab text-left active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/55 focus-visible:ring-offset-2 focus-visible:ring-offset-base'
-        >
-          <TaskBoardCard
-            task={task}
-            artistName={artistName}
-            selected={selected}
-            showAssigneeChip={showAssigneeChip}
-          />
-        </PlainButton>
-        <div className='absolute right-2 top-2'>
-          <TaskRowActionMenu
-            items={items}
-            selected={selected}
-            visibility='hover'
-          />
-        </div>
+        <TaskBoardCard
+          task={task}
+          artistName={artistName}
+          selected={selected}
+          showAssigneeChip={showAssigneeChip}
+        />
+      </PlainButton>
+      <div className='absolute right-2 top-2'>
+        <TaskRowActionMenu
+          items={items}
+          selected={selected}
+          visibility='hover'
+        />
       </div>
-    </TableContextMenu>
+    </div>
   );
+  return <TableContextMenu items={items}>{card}</TableContextMenu>;
 }
 
 const TaskBoardCard = memo(function TaskBoardCard({

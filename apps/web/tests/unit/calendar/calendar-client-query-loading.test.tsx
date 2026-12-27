@@ -10,6 +10,12 @@ const mocks = vi.hoisted(() => ({
   useDashboardData: vi.fn(),
 }));
 
+vi.mock('@/hooks/useRegisterRightPanel', () => ({
+  useRegisterRightPanel: vi.fn(),
+}));
+vi.mock('@/lib/queries/useTourDateMutations', () => ({
+  useDeleteTourDateMutation: () => ({ mutateAsync: vi.fn() }),
+}));
 vi.mock('@/app/app/(shell)/dashboard/DashboardDataContext', () => ({
   useDashboardData: mocks.useDashboardData,
 }));

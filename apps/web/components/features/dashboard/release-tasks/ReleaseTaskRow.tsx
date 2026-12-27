@@ -54,60 +54,63 @@ export const ReleaseTaskRow = React.memo(function ReleaseTaskRow({
       : getAccentCssVars(TASK_PRIORITY_ACCENT[task.priority]);
   const aiAccent = getAccentCssVars('purple');
 
+  const row = (
+    <ShellListRowFrame
+      tabIndex={-1}
+      density='dense'
+      className='flex items-center gap-2 px-4'
+    >
+      <ReleaseTaskCheckbox task={task} isDone={isDone} onToggle={onToggle} />
+
+      <ReleaseTaskTitleText className='flex-1 text-2xs' isDone={isDone}>
+        {task.title}
+        {isAi && (
+          <ReleaseTaskAutoBadge
+            className='ml-1.5 text-3xs font-medium'
+            style={{ color: aiAccent.solid }}
+          >
+            Auto
+          </ReleaseTaskAutoBadge>
+        )}
+      </ReleaseTaskTitleText>
+
+      {/* Assignee badge */}
+      <div className='flex-shrink-0 max-md:hidden'>
+        <ReleaseTaskAssigneeBadge assigneeType={task.assigneeType} />
+      </div>
+
+      {/* Due date */}
+      <div className='flex-shrink-0'>
+        <ReleaseTaskDueBadge
+          dueDate={task.dueDate}
+          dueDaysOffset={task.dueDaysOffset}
+          isCompleted={isDone}
+        />
+      </div>
+
+      {/* Priority */}
+      {priority.dots && (
+        <span
+          className='flex-shrink-0 w-6 text-right text-3xs'
+          style={priorityAccent ? { color: priorityAccent.solid } : undefined}
+          title={task.priority}
+        >
+          {priority.dots}
+        </span>
+      )}
+
+      {/* Explainer popover */}
+      {task.explainerText && (
+        <ReleaseTaskExplainerPopover
+          explainerText={task.explainerText}
+          learnMoreUrl={task.learnMoreUrl}
+        />
+      )}
+    </ShellListRowFrame>
+  );
   return (
     <ReleaseTaskMenu task={task} releaseDate={releaseDate}>
-      <ShellListRowFrame
-        tabIndex={-1}
-        density='dense'
-        className='flex items-center gap-2 px-4'
-      >
-        <ReleaseTaskCheckbox task={task} isDone={isDone} onToggle={onToggle} />
-
-        <ReleaseTaskTitleText className='flex-1 text-2xs' isDone={isDone}>
-          {task.title}
-          {isAi && (
-            <ReleaseTaskAutoBadge
-              className='ml-1.5 text-3xs font-medium'
-              style={{ color: aiAccent.solid }}
-            >
-              Auto
-            </ReleaseTaskAutoBadge>
-          )}
-        </ReleaseTaskTitleText>
-
-        {/* Assignee badge */}
-        <div className='flex-shrink-0 max-md:hidden'>
-          <ReleaseTaskAssigneeBadge assigneeType={task.assigneeType} />
-        </div>
-
-        {/* Due date */}
-        <div className='flex-shrink-0'>
-          <ReleaseTaskDueBadge
-            dueDate={task.dueDate}
-            dueDaysOffset={task.dueDaysOffset}
-            isCompleted={isDone}
-          />
-        </div>
-
-        {/* Priority */}
-        {priority.dots && (
-          <span
-            className='flex-shrink-0 w-6 text-right text-3xs'
-            style={priorityAccent ? { color: priorityAccent.solid } : undefined}
-            title={task.priority}
-          >
-            {priority.dots}
-          </span>
-        )}
-
-        {/* Explainer popover */}
-        {task.explainerText && (
-          <ReleaseTaskExplainerPopover
-            explainerText={task.explainerText}
-            learnMoreUrl={task.learnMoreUrl}
-          />
-        )}
-      </ShellListRowFrame>
+      {row}
     </ReleaseTaskMenu>
   );
 });

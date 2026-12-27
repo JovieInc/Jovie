@@ -33,6 +33,13 @@ const queryMocks = vi.hoisted(() => ({
   syncMutateAsync: vi.fn(),
 }));
 
+vi.mock('@/lib/queries/useTourDateReviewMutations', () => ({
+  useTourDateReviewMutations: () => ({
+    confirmMutation: { mutate: vi.fn() },
+    rejectMutation: { mutate: vi.fn() },
+    undoRejectMutation: { mutate: vi.fn() },
+  }),
+}));
 vi.mock('@/lib/queries', () => ({
   useDeleteTourDateMutation: () => ({
     mutateAsync: vi.fn(),
@@ -50,10 +57,6 @@ vi.mock('@/lib/queries', () => ({
 
 vi.mock('@/components/feedback', () => ({
   toast: { success: vi.fn(), error: vi.fn() },
-}));
-
-vi.mock('@/components/atoms/Icon', () => ({
-  Icon: ({ name }: { name: string }) => <span aria-hidden>{name}</span>,
 }));
 
 vi.mock('./TourDatesEmptyState', () => ({

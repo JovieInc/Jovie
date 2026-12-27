@@ -1,57 +1,135 @@
-import { Icon } from '@/components/atoms/Icon';
+'use client';
+
+import { toast } from '@/components/feedback';
 import type { ContextMenuItemType } from '@/components/organisms/table';
-import type { TourDateViewModel } from '@/lib/tour-dates/types';
+import { APP_ROUTES } from '@/constants/routes';
+import { openChatWithDraft } from '@/lib/chat/open-chat-with-prompt';
+import { serializeEntity } from '@/lib/chat/tokens';
+import { getEventLocalDateKey } from '@/lib/events/date';
+import { normalizeTicketUrl } from '@/lib/events/ticket-url';
+import type {
+  ConfirmationStatusValue,
+  TourDateViewModel,
+} from '@/lib/tour-dates/types';
+import { stageTaskDraft } from '../../tasks/task-draft';
 
-export interface BuildTourDateActionsCallbacks {
-  readonly onEdit: (tourDate: TourDateViewModel) => void;
-  readonly onDelete: (id: string) => void;
-}
+export type ReviewShow = (id: string, status: ConfirmationStatusValue) => void;
 
-/**
- * Canonical builder for tour date action menus.
- *
- * Returns `ContextMenuItemType[]` that works with:
- * - Right-click context menus (via `TableContextMenu`)
- * - Ellipsis action button dropdowns (via `convertContextMenuItems`)
- * - Sidebar overflow menus (via `convertToCommonDropdownItems`)
- *
- * Note: Save is intentionally excluded — it is a primary sidebar button, not a menu action.
- */
+type Show = Pick<
+  TourDateViewModel,
+  'id' | 'startDate' | 'timezone' | 'confirmationStatus' | 'ticketUrl'
+> & { title: string };
+
 export function buildTourDateActions(
-  tourDate: TourDateViewModel,
-  callbacks: BuildTourDateActionsCallbacks
+  show: Show,
+  callbacks: Readonly<{
+    router: { push: (path: string) => void };
+    onAddTicket?: (id: string) => void;
+    onEdit?: () => void;
+    onDelete?: () => void;
+    onReview?: ReviewShow;
+    disabled?: boolean;
+  }>
 ): ContextMenuItemType[] {
-  const items: ContextMenuItemType[] = [
-    {
-      id: 'edit',
-      label: 'Edit',
-      icon: <Icon name='PencilLine' className='h-4 w-4' />,
-      onClick: () => callbacks.onEdit(tourDate),
-    },
-  ];
-
-  // ── Navigation group ──
-  if (tourDate.ticketUrl) {
+  const { router, onAddTicket, onEdit, onDelete, onReview, disabled } =
+    callbacks;
+  const items: ContextMenuItemType[] = [];
+  const url = normalizeTicketUrl(show.ticketUrl);
+  const day = getEventLocalDateKey(show);
+  const past =
+    day <
+    getEventLocalDateKey({ startDate: new Date(), timezone: show.timezone });
+  const status = show.confirmationStatus;
+  const label = show.title;
+  if (url) {
+    items.push(
+      {
+        kind: 'show',
+        id: 'copy-ticket',
+        label: 'Copy Ticket Link',
+        onClick: () => {
+          void navigator.clipboard.writeText(url).then(
+            () => toast.success('Ticket link copied'),
+            () => toast.error('Could not copy ticket link')
+          );
+        },
+      },
+      {
+        kind: 'show',
+        id: 'open-tickets',
+        label: 'Open Ticket Page',
+        onClick: () => {
+          globalThis.open(url, '_blank', 'noopener,noreferrer');
+        },
+      }
+    );
+  } else if (!past && onAddTicket && status !== 'rejected') {
     items.push({
-      id: 'open-tickets',
-      label: 'Open Ticket Link',
-      icon: <Icon name='ExternalLink' className='h-4 w-4' />,
-      onClick: () =>
-        globalThis.open(tourDate.ticketUrl!, '_blank', 'noopener,noreferrer'),
+      kind: 'show',
+      id: 'add-ticket',
+      label: 'Add Ticket Link…',
+      onClick: () => onAddTicket(show.id),
     });
   }
-
-  // ── Destructive group ──
-  items.push(
-    { type: 'separator' },
-    {
-      id: 'delete',
-      label: 'Delete',
-      icon: <Icon name='Trash2' className='h-4 w-4' />,
-      onClick: () => callbacks.onDelete(tourDate.id),
-      destructive: true,
-    }
-  );
-
+  if (!past && status !== 'rejected')
+    items.push({
+      id: 'ask-jovie',
+      label: 'Ask Jovie',
+      items: [
+        {
+          kind: 'show',
+          id: 'draft-show-posts',
+          label: 'Draft Show Posts',
+          onClick: () => {
+            const chip = serializeEntity({ kind: 'event', id: show.id, label });
+            if (
+              !openChatWithDraft('Draft social posts for ' + chip + '.', router)
+            )
+              toast.error('Could not open Jovie');
+          },
+        },
+      ],
+    });
+  items.push({
+    kind: 'show',
+    id: 'add-task',
+    label: 'Add Task…',
+    onClick: () => {
+      if (stageTaskDraft(label + ' (' + day + ')'))
+        router.push(APP_ROUTES.TASKS);
+      else toast.error('Could not open a task for this profile');
+    },
+  });
+  const review = (id: string, text: string, next: ConfirmationStatusValue) => ({
+    kind: 'show' as const,
+    id,
+    label: text,
+    disabled,
+    subText: disabled ? 'Updating show…' : undefined,
+    onClick: () => onReview?.(show.id, next),
+  });
+  if (status === 'pending' && onReview)
+    items.push(
+      review('confirm', 'Confirm', 'confirmed'),
+      { type: 'separator' },
+      { ...review('reject', 'Reject', 'rejected'), destructive: true }
+    );
+  if (status === 'rejected' && onReview)
+    items.push(review('undo-reject', 'Undo Reject', 'pending'));
+  if (status === 'confirmed') {
+    if (onEdit)
+      items.push({ kind: 'show', id: 'edit', label: 'Edit…', onClick: onEdit });
+    if (onDelete)
+      items.push(
+        { type: 'separator' },
+        {
+          kind: 'show',
+          id: 'remove',
+          label: 'Remove…',
+          destructive: true,
+          onClick: onDelete,
+        }
+      );
+  }
   return items;
 }

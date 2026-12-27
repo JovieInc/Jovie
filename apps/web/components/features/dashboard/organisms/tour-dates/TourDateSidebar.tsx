@@ -1,4 +1,5 @@
 'use client';
+import { useRouter } from 'next/navigation';
 
 // @coverage-via apps/web/tests/unit/tour-date-sidebar-analytics.test.tsx
 
@@ -36,7 +37,7 @@ import {
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
 import { cn } from '@/lib/utils';
 import { formatISODate } from '@/lib/utils/date-formatting';
-import { buildTourDateActions } from './tour-date-actions';
+import { buildTourDateActions, type ReviewShow } from './tour-date-actions';
 
 const numberFormatter = new Intl.NumberFormat();
 const [ticketClicks, views, rankedCities] =
@@ -87,6 +88,8 @@ function MiniRankedList({
 }
 
 interface TourDateSidebarProps {
+  readonly onAddTicket?: (id: string) => void;
+  readonly onReview?: ReviewShow;
   readonly tourDate: TourDateViewModel | null;
   readonly profileId: string;
   readonly onClose: () => void;
@@ -96,6 +99,8 @@ type TicketStatus = 'available' | 'sold_out' | 'cancelled';
 
 export function TourDateSidebar({
   tourDate,
+  onAddTicket,
+  onReview,
   profileId,
   onClose,
 }: TourDateSidebarProps) {
@@ -180,65 +185,70 @@ export function TourDateSidebar({
 
     try {
       await deleteMutation.mutateAsync(tourDate.id);
-      toast.success('Tour date deleted');
+      toast.success('Show removed');
       onClose();
     } catch {
-      toast.error('Failed to delete tour date');
+      toast.error('Failed to remove show');
     }
   }, [tourDate, deleteMutation, onClose]);
 
   const isPending = updateMutation.isPending || deleteMutation.isPending;
 
   // Build sidebar overflow menu from canonical tour date actions
+  const router = useRouter();
   const contextMenuItems = useMemo<CommonDropdownItem[]>(() => {
     if (!tourDate) return [];
     return convertToCommonDropdownItems(
-      buildTourDateActions(tourDate, {
-        onEdit: () => {
-          // Already editing — no-op in sidebar context
-        },
-        onDelete: () => setDeleteDialogOpen(true),
-      })
-    );
-  }, [tourDate]);
-
-  const actionRow = tourDate ? (
-    <div className='flex items-center gap-2'>
-      <Button
-        onClick={handleSave}
-        disabled={
-          isPending ||
-          !formData.startDate ||
-          !formData.venueName ||
-          !formData.city ||
-          !formData.country
+      buildTourDateActions(
+        { ...tourDate, title: tourDate.title || tourDate.venueName },
+        {
+          router,
+          onAddTicket,
+          onReview,
+          onDelete: () => setDeleteDialogOpen(true),
         }
-        className='h-8 flex-1 rounded-full'
-      >
-        {updateMutation.isPending ? (
-          <>
-            <Icon
-              name='Loader2'
-              className='mr-2 h-4 w-4 animate-spin'
-              aria-hidden='true'
-            />
-            Saving...
-          </>
-        ) : (
-          'Save Changes'
-        )}
-      </Button>
-      <Button
-        variant='ghost'
-        onClick={handleDeleteClick}
-        aria-label='Delete Tour Date'
-        disabled={isPending}
-        className='h-8 rounded-full border border-destructive/15 px-2.5 text-destructive hover:bg-destructive/10 hover:text-destructive'
-      >
-        <Icon name='Trash2' className='h-4 w-4' />
-      </Button>
-    </div>
-  ) : undefined;
+      )
+    );
+  }, [tourDate, router, onAddTicket, onReview]);
+
+  const actionRow =
+    tourDate?.confirmationStatus === 'confirmed' ? (
+      <div className='flex items-center gap-2'>
+        <Button
+          onClick={handleSave}
+          disabled={
+            isPending ||
+            !formData.startDate ||
+            !formData.venueName ||
+            !formData.city ||
+            !formData.country
+          }
+          className='h-8 flex-1 rounded-full'
+        >
+          {updateMutation.isPending ? (
+            <>
+              <Icon
+                name='Loader2'
+                className='mr-2 h-4 w-4 animate-spin'
+                aria-hidden='true'
+              />
+              Saving...
+            </>
+          ) : (
+            'Save Changes'
+          )}
+        </Button>
+        <Button
+          variant='ghost'
+          onClick={handleDeleteClick}
+          aria-label='Remove Show'
+          disabled={isPending}
+          className='h-8 rounded-full border border-destructive/15 px-2.5 text-destructive hover:bg-destructive/10 hover:text-destructive'
+        >
+          <Icon name='Trash2' className='h-4 w-4' />
+        </Button>
+      </div>
+    ) : undefined;
   const title = tourDate?.title?.trim() || tourDate?.venueName;
   return (
     <>
@@ -555,9 +565,9 @@ export function TourDateSidebar({
       <ConfirmDialog
         open={deleteDialogOpen}
         onOpenChange={setDeleteDialogOpen}
-        title='Delete tour date?'
+        title='Remove show?'
         description='This action cannot be undone. The tour date will be permanently removed.'
-        confirmLabel='Delete'
+        confirmLabel='Remove'
         variant='destructive'
         onConfirm={handleDeleteConfirm}
         isLoading={deleteMutation.isPending}

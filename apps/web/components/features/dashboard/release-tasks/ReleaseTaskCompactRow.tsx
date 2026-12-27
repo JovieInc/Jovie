@@ -37,37 +37,40 @@ export const ReleaseTaskCompactRow = React.memo(function ReleaseTaskCompactRow({
   const isDone = isReleaseTaskDone(task);
   const isAi = isReleaseTaskAutomated(task);
 
+  const row = (
+    <ShellListRowFrame
+      tabIndex={-1}
+      density='compact'
+      className='flex items-center gap-2 px-3'
+    >
+      <ReleaseTaskCheckbox task={task} isDone={isDone} onToggle={onToggle} />
+      <PlainButton
+        type='button'
+        onClick={() => onNavigate(task.id)}
+        className={cn(
+          'flex-1 truncate text-left text-2xs outline-none focus-visible:ring-2 focus-visible:ring-ring/55 focus-visible:ring-offset-2 focus-visible:ring-offset-base',
+          isAi && 'opacity-70'
+        )}
+      >
+        <ReleaseTaskTitleText className='block' isDone={isDone}>
+          {task.title}
+          {isAi && (
+            <ReleaseTaskAutoBadge className='ml-1 text-accent-purple'>
+              AI
+            </ReleaseTaskAutoBadge>
+          )}
+        </ReleaseTaskTitleText>
+      </PlainButton>
+      <ReleaseTaskDueBadge
+        dueDate={task.dueDate}
+        dueDaysOffset={task.dueDaysOffset}
+        isCompleted={isDone}
+      />
+    </ShellListRowFrame>
+  );
   return (
     <ReleaseTaskMenu task={task} releaseDate={releaseDate}>
-      <ShellListRowFrame
-        tabIndex={-1}
-        density='compact'
-        className='flex items-center gap-2 px-3'
-      >
-        <ReleaseTaskCheckbox task={task} isDone={isDone} onToggle={onToggle} />
-        <PlainButton
-          type='button'
-          onClick={() => onNavigate(task.id)}
-          className={cn(
-            'flex-1 truncate text-left text-2xs outline-none focus-visible:ring-2 focus-visible:ring-ring/55 focus-visible:ring-offset-2 focus-visible:ring-offset-base',
-            isAi && 'opacity-70'
-          )}
-        >
-          <ReleaseTaskTitleText className='block' isDone={isDone}>
-            {task.title}
-            {isAi && (
-              <ReleaseTaskAutoBadge className='ml-1 text-accent-purple'>
-                AI
-              </ReleaseTaskAutoBadge>
-            )}
-          </ReleaseTaskTitleText>
-        </PlainButton>
-        <ReleaseTaskDueBadge
-          dueDate={task.dueDate}
-          dueDaysOffset={task.dueDaysOffset}
-          isCompleted={isDone}
-        />
-      </ShellListRowFrame>
+      {row}
     </ReleaseTaskMenu>
   );
 });

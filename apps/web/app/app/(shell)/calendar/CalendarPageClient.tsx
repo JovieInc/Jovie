@@ -42,7 +42,12 @@ import { type EventRecord, useEventsQuery } from '@/lib/queries/useEventsQuery';
 import { useReleasesQuery } from '@/lib/queries/useReleasesQuery';
 import { cn } from '@/lib/utils';
 import { useDashboardData } from '../dashboard/DashboardDataContext';
-import { buildCalendarEventActions } from './calendar-event-actions';
+import {
+  type EventRowProps,
+  formatReviewedAt,
+  useCalendarEventActions,
+  useShowDialogs,
+} from './calendar-event-actions';
 import { useClientTodayMs } from './use-client-today';
 
 type FilterChip = 'all' | 'releases' | 'events' | 'needs_review';
@@ -166,17 +171,6 @@ function eventDotClasses(event: EventRecord): string {
     return cn(base, 'system-b-calendar-event-dot-rejected');
   }
   return cn(base, 'system-b-calendar-event-dot-confirmed');
-}
-
-function formatReviewedAt(iso: string | null): string | null {
-  if (!iso) return null;
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
 }
 
 function actionFailureMessage(
@@ -315,6 +309,12 @@ export function CalendarPageClient() {
     });
   }, [profileId, queryClient]);
 
+  const show = useShowDialogs(
+    profileId,
+    events,
+    invalidateEvents,
+    setActionError
+  );
   const runEventAction = useCallback(
     (action: () => Promise<EventActionResult>) => {
       setActionError(null);
@@ -465,6 +465,7 @@ export function CalendarPageClient() {
         />
       }
     >
+      {show.dialogs}
       <NavigationDestinationReady
         destination='calendar'
         ready={!isLoading && !releasesError && !eventsError}
@@ -683,10 +684,14 @@ export function CalendarPageClient() {
                     <ul className='mt-2 flex flex-col gap-2'>
                       {confirmedSelectedEvents.map(e => (
                         <EventRow
+                          onAddTicket={show.setTicketId}
                           key={e.id}
                           event={e}
                           variant='confirmed'
-                          onReject={() => handleReject(e.id)}
+                          onEdit={
+                            e.tourDate ? () => show.setEditing(e.id) : undefined
+                          }
+                          onRemove={() => show.setRemoving(e.id)}
                           disabled={isActionPending}
                         />
                       ))}
@@ -705,6 +710,7 @@ export function CalendarPageClient() {
                     <ul className='mt-2 flex flex-col gap-2'>
                       {pendingSelectedEvents.map(e => (
                         <EventRow
+                          onAddTicket={show.setTicketId}
                           key={e.id}
                           event={e}
                           variant='pending'
@@ -782,6 +788,7 @@ export function CalendarPageClient() {
                       >
                         {rejectedSelectedEvents.map(e => (
                           <EventRow
+                            onAddTicket={show.setTicketId}
                             key={e.id}
                             event={e}
                             variant='rejected'
@@ -882,32 +889,18 @@ function MonthNavigation({ cursor, onPrevious, onNext }: MonthNavigationProps) {
   );
 }
 
-interface EventRowProps {
-  readonly event: EventRecord;
-  readonly variant: 'confirmed' | 'pending' | 'rejected';
-  readonly selected?: boolean;
-  readonly onToggleSelect?: () => void;
-  readonly onConfirm?: () => void;
-  readonly onReject?: () => void;
-  readonly onUndoReject?: () => void;
-  readonly disabled?: boolean;
-}
-
 function EventRow(props: EventRowProps) {
   const { event } = props;
   const reviewedLabel = formatReviewedAt(event.reviewedAt);
-  const actionItems = buildCalendarEventActions(event, {
-    variant: props.variant,
-    onConfirm: props.onConfirm,
-    onReject: props.onReject,
-    onUndoReject: props.onUndoReject,
-    disabled: props.disabled,
-  });
+  const actionItems = useCalendarEventActions(props);
   const menuItems = convertContextMenuItems(actionItems);
 
   return (
     <TableContextMenu items={actionItems}>
-      <li className='system-b-calendar-event-row group flex items-start gap-3 rounded-lg border p-3'>
+      <li
+        tabIndex={-1}
+        className='system-b-calendar-event-row group flex items-start gap-3 rounded-lg border p-3'
+      >
         {props.variant === 'pending' && props.onToggleSelect && (
           <input
             type='checkbox'
@@ -948,7 +941,10 @@ function EventRow(props: EventRowProps) {
         <div className='flex h-7 w-7 shrink-0 items-center justify-center'>
           <div
             data-selected={props.selected || undefined}
-            className='opacity-0 transition-opacity duration-subtle ease-subtle group-hover:opacity-100 group-focus-within:opacity-100 data-[selected=true]:opacity-100'
+            className={cn(
+              'transition-opacity duration-subtle ease-subtle group-hover:opacity-100 group-focus-within:opacity-100',
+              props.selected ? 'opacity-100' : 'opacity-0'
+            )}
           >
             <TableActionMenu items={menuItems} align='end' />
           </div>

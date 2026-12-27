@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { fn } from 'storybook/test';
-import { TableActionMenu } from '@/components/atoms/table-action-menu/TableActionMenu';
-import { convertContextMenuItems } from '@/components/organisms/table/molecules/TableContextMenu';
+import { TaskRowActionMenu } from './TaskRowActionMenu';
 import {
   buildTaskActionMenuItems,
   TASK_STATUS_OPTIONS,
@@ -38,20 +37,15 @@ function TaskActionRegistry({
     },
   });
   return (
-    <TableActionMenu trigger='custom' items={convertContextMenuItems(items)}>
-      <button type='button'>{label}</button>
-    </TableActionMenu>
+    <div className='flex w-52' dir='auto'>
+      {label}
+      <TaskRowActionMenu items={items} />
+    </div>
   );
 }
 const meta = {
   title: 'Features/Dashboard/Actions/TaskActionRegistry',
   component: TaskActionRegistry,
-  argTypes: {
-    status: {
-      control: 'select',
-      options: TASK_STATUS_OPTIONS.map(([value]) => value),
-    },
-  },
   parameters: { layout: 'centered' },
 } satisfies Meta<typeof TaskActionRegistry>;
 export default meta;
@@ -65,24 +59,9 @@ export const Partial: Story = {
 };
 export const LongContent: Story = {
   args: {
-    label:
-      'Check the final set list with the stage crew before tomorrow’s rehearsal',
+    label: 'Check the final set list with the stage crew before rehearsal',
   },
-  decorators: [
-    Story => (
-      <div className='w-52'>
-        <Story />
-      </div>
-    ),
-  ],
 };
 export const RtlOverflow: Story = {
-  ...LongContent,
-  decorators: [
-    Story => (
-      <div dir='rtl' className='w-52'>
-        <Story />
-      </div>
-    ),
-  ],
+  args: { label: 'مراجعة مخطط الإضاءة والمسرح مع الفريق قبل التدريب' },
 };
