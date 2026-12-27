@@ -13,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  ViewportDialog,
 } from './dialog';
 
 // Helper component for testing
@@ -449,4 +450,26 @@ describe('Dialog accessibility', () => {
     );
     await expectNoA11yViolations(document.body);
   });
+});
+
+it('labels the viewport dialog and lets its owner handle Escape', () => {
+  const onDismiss = vi.fn();
+  render(
+    <ViewportDialog
+      labelledBy='heading'
+      describedBy='detail'
+      onDismiss={onDismiss}
+    >
+      <h2 id='heading'>Jovie Alerts</h2>
+      <p id='detail'>Check your email</p>
+    </ViewportDialog>
+  );
+  const dialog = screen.getByRole('dialog', { name: 'Jovie Alerts' });
+  expect(dialog).toHaveAccessibleDescription('Check your email');
+  expect(dialog).toHaveClass('backdrop:bg-surface-page/65');
+  fireEvent(dialog, new Event('cancel', { cancelable: true }));
+  expect(onDismiss).toHaveBeenCalledTimes(1);
+  // Tapping the page behind the panel closes it too.
+  fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+  expect(onDismiss).toHaveBeenCalledTimes(2);
 });

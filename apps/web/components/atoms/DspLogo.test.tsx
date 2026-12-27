@@ -5,8 +5,13 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { DSP_LOGO_CONFIG, DspLogo, DspServiceIcon } from './DspLogo';
+import { DspServiceIcon as ServerSafeDspServiceIcon } from './DspServiceIcon';
 
 describe('DspLogo', () => {
+  it('re-exports the server-safe DspServiceIcon', () => {
+    expect(DspServiceIcon).toBe(ServerSafeDspServiceIcon);
+  });
+
   it('renders a muted System B platform logo with tokenized brand color', async () => {
     const { container } = render(<DspLogo provider='spotify' />);
 

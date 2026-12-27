@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { expect, waitFor, within } from 'storybook/test';
+import { CardFailureBar } from '@/components/organisms/CardFailure';
 import { queryKeys } from '@/lib/queries/keys';
 import type { BillingStatusData } from '@/lib/queries/useBillingStatusQuery';
 import { SettingsBillingSection } from './SettingsBillingSection';
@@ -62,7 +63,7 @@ function BillingStoryShell({
 
   return (
     <QueryClientProvider client={queryClient}>
-      <div className='w-xl max-w-full bg-base p-4 text-primary-token'>
+      <div className='mx-auto w-full max-w-2xl bg-base p-4 text-primary-token'>
         {children}
       </div>
     </QueryClientProvider>
@@ -162,4 +163,45 @@ export const RtlDocument: Story = {
       );
     },
   ],
+};
+
+export const CardFailed: Story = {
+  decorators: [
+    function Failed(Story) {
+      return (
+        <BillingStoryShell
+          billing={{
+            ...baseBilling,
+            isPro: false,
+            plan: 'free',
+            stripeSubscriptionId: null,
+            hasStripeCustomer: true,
+            cardFailed: true,
+          }}
+        >
+          <Story />
+        </BillingStoryShell>
+      );
+    },
+  ],
+};
+
+export const FailedPlanAndBar: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: () => (
+    <BillingStoryShell
+      billing={{
+        ...baseBilling,
+        isPro: false,
+        plan: 'free',
+        stripeSubscriptionId: null,
+        cardFailed: true,
+      }}
+    >
+      <SettingsBillingSection />
+      <div className='mt-16'>
+        <CardFailureBar />
+      </div>
+    </BillingStoryShell>
+  ),
 };

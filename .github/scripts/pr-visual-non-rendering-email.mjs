@@ -8,6 +8,7 @@
 export const EMAIL_BUILDER_FILES = [
   'apps/web/lib/email/layout.ts',
   'apps/web/lib/email/legal-footer.ts',
+  'apps/web/lib/email/lifecycle/templates.ts',
   'apps/web/lib/email/theme.ts',
   'apps/web/lib/email/templates/auth-otp.ts',
   'apps/web/lib/email/templates/billing-identity.ts',

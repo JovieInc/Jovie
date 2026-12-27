@@ -1108,7 +1108,11 @@ export function ProfileCompactTemplate({
   const surface = (
     <ProfileNotificationsContext.Provider value={notificationsContextValue}>
       {allowFanCapture && showSubscriptionConfirmedBanner ? (
-        <SubscriptionConfirmedBanner artistId={artist.id} />
+        <SubscriptionConfirmedBanner
+          artistId={artist.id}
+          artistName={artist.name}
+          key={artist.id}
+        />
       ) : null}
       {/* Resolves the per-user jv_aid variant client-side after ISR hydration.
           Renders null; updates resolvedAlertOptInVariant state on mount. */}

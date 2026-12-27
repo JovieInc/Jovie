@@ -13,6 +13,11 @@ describe('ArtistProfileHeroScreen', () => {
     expect(container).toHaveTextContent(artist.name);
     expect(container).toHaveTextContent(`jov.ie/${artist.handle}`);
     expect(container).toHaveTextContent('Night Ferry');
+    expect(
+      container.querySelector(
+        'a[href="/artist"], a[href="/artist/night-ferry"]'
+      )
+    ).toBeNull();
     expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
   });
 

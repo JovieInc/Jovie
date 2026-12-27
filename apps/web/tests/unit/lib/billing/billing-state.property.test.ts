@@ -42,6 +42,7 @@ vi.mock('@/lib/error-tracking', () => ({
 vi.mock('@/lib/redis', () => ({ getRedis: mockGetRedis }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 vi.mock('@/lib/stripe/config', () => ({
+  PRICE_MAPPING_COLLISIONS: new Set(),
   getPriceMappingDetails: mockGetPriceMappingDetails,
 }));
 

@@ -1,15 +1,18 @@
+'use client';
+
 import { Button, RadioGroup, RadioGroupItem } from '@jovie/ui';
-import { PROOF_PLACE_LABELS, proofPasteText } from '@/lib/claim/artist-proof';
-import { PROOF_PLACES } from '@/lib/claim/claim-verification';
+import { useState } from 'react';
+import { paidScreen } from '@/lib/billing/offer/paid';
+import {
+  isProofPlace,
+  PROOF_PLACE_LABELS,
+  proofPasteText,
+} from '@/lib/claim/artist-proof';
+import { PROOF_PLACES, type ProofPlace } from '@/lib/claim/claim-verification';
 import { CopyProofText } from './CopyProofText';
+import styles from './ProofForm.module.css';
 
-const DATE = new Intl.DateTimeFormat('en-US', {
-  month: 'long',
-  day: 'numeric',
-  timeZone: 'UTC',
-});
-
-/** The text to paste, and where the artist put it. */
+const [copy, paste, tell] = paidScreen.steps;
 export function ProofForm({
   handle,
   code,
@@ -21,39 +24,76 @@ export function ProofForm({
   readonly expiresAt: Date;
   readonly sendProofAction: (code: string, formData: FormData) => Promise<void>;
 }) {
+  const [selected, setSelected] = useState<ProofPlace>('spotify_bio');
   return (
-    <>
-      <CopyProofText text={proofPasteText(handle, code)} />
-      <form action={sendProofAction.bind(null, code)} className='space-y-4'>
-        <fieldset className='space-y-3'>
-          <legend
-            id='proof-place'
-            className='mb-3 text-sm font-medium text-primary-token'
+    <form
+      action={sendProofAction.bind(null, code)}
+      className={`${styles.panel} relative isolate rounded-2xl before:absolute before:inset-0 before:-z-10 before:rounded-2xl before:pointer-events-none before:content-empty bg-surface-1 px-4 py-5 text-start text-sm shadow-xl ring-1 ring-inset ring-on-media/10 sm:p-7`}
+    >
+      <ol className='ms-5 list-decimal space-y-5 marker:text-secondary-token'>
+        <li className='ps-2.5'>
+          <p className='mb-2 font-medium'>{copy}</p>
+          <CopyProofText text={proofPasteText(handle, code)} />
+          <p className='sr-only'>
+            If the text doesn’t fit, end it right after the code. This code
+            works until{' '}
+            {expiresAt.toLocaleDateString('en-US', {
+              month: 'long',
+              day: 'numeric',
+              timeZone: 'UTC',
+            })}
+            .
+          </p>
+        </li>
+        <li className='ps-2.5'>
+          <p id='proof-place' className='mb-1 font-medium'>
+            {paste.replace(/:.*/, ':')}
+          </p>
+          <RadioGroup
+            name='place'
+            aria-labelledby='proof-place'
+            value={selected}
+            onValueChange={place => {
+              if (isProofPlace(place)) setSelected(place);
+            }}
+            className='flex flex-wrap'
           >
-            Where did you put it?
-          </legend>
-          <RadioGroup name='place' required aria-labelledby='proof-place'>
             {PROOF_PLACES.map(place => (
               <label
                 key={place}
-                htmlFor={`proof-${place}`}
-                className='flex min-h-11 items-center gap-3 text-sm text-primary-token'
+                htmlFor={place}
+                className='me-1.5 relative flex min-h-11 cursor-pointer items-center'
               >
-                <RadioGroupItem id={`proof-${place}`} value={place} />
-                {PROOF_PLACE_LABELS[place]}
+                <RadioGroupItem
+                  id={place}
+                  value={place}
+                  className='peer sr-only'
+                />
+                <span className='flex h-8 items-center rounded-full bg-on-media/10 px-3 text-xs font-medium peer-aria-checked:bg-on-media/20 peer-aria-checked:ring-2 peer-aria-checked:ring-inset peer-aria-checked:ring-current peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2'>
+                  {PROOF_PLACE_LABELS[place].replace(/ bio$/, '')}
+                </span>
               </label>
             ))}
           </RadioGroup>
-        </fieldset>
-        <p className='text-pretty text-sm text-secondary-token'>
-          Anywhere other than Spotify counts only if your Spotify artist page
-          links to that account. If the text doesn’t fit, end it right after the
-          code. This code works until {DATE.format(expiresAt)}.
-        </p>
-        <Button type='submit' variant='primary' size='lg'>
-          I Added The Text
-        </Button>
-      </form>
-    </>
+          {selected !== 'spotify_bio' && (
+            <p className='mt-1 text-pretty text-xs leading-5 text-secondary-token'>
+              {paidScreen.otherBios}
+            </p>
+          )}
+        </li>
+        <li className='ps-2.5'>
+          <p className='font-medium'>{tell}</p>
+          <Button
+            type='submit'
+            variant='primary'
+            className='mt-2.5 w-full whitespace-normal'
+          >
+            {paidScreen.submit(
+              PROOF_PLACE_LABELS[selected].replace(/ bio$/, '')
+            )}
+          </Button>
+        </li>
+      </ol>
+    </form>
   );
 }

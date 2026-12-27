@@ -24,18 +24,16 @@ const props = {
   preview: null,
 };
 
-it('ignores failed preparation and offers a real link until pagehide', async () => {
+it('contacts Stripe only on the press and offers a real link until pagehide', async () => {
   vi.useFakeTimers();
   vi.stubGlobal('fetch', fetchMock);
   try {
     const url = 'https://checkout.stripe.com/pay';
-    fetchMock.mockImplementation(async path => {
-      if (path.endsWith('/prepare')) throw new Error('network');
-      return Response.json({ url });
-    });
+    fetchMock.mockImplementation(async () => Response.json({ url }));
     render(<OnboardingCheckoutClient {...props} />);
     await act(() => vi.advanceTimersByTimeAsync(1200));
-    expect(screen.queryByRole('alert')).toBeNull();
+    // Looking at the price must not create a Stripe customer.
+    expect(fetchMock).not.toHaveBeenCalled();
     fireEvent.click(screen.getByTestId('onboarding-checkout-start'));
     await act(() => vi.advanceTimersByTimeAsync(8000));
     expect(
