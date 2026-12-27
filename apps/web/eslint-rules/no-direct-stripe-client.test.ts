@@ -60,7 +60,7 @@ ruleTester.run('no-direct-stripe-client', rule, {
     },
     {
       code: `import Stripe from 'stripe';`,
-      filename: '/repo/apps/web/lib/email/paid-welcome.test.ts',
+      filename: '/repo/apps/web/lib/email/subscription-receipt.test.ts',
     },
     {
       code: `const Stripe = require('stripe');`,

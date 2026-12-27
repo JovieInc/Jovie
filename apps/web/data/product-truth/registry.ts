@@ -598,7 +598,6 @@ export const PRODUCT_FLAG_CAPABILITIES = {
   TELEPROMPTER_RECORDING: { nonMarketing: 'internal recording tool' },
   PROFILE_SEARCH_MONITORING: { capabilityId: 'profile-monitoring' },
   ONBOARDING_WOW_TASK_QUEUE: { nonMarketing: 'onboarding orchestration' },
-  PAID_WELCOME_EMAIL: { nonMarketing: 'transactional email kill switch' },
   AGENT_PROFILE_CREATE: { capabilityId: 'cli' },
   CREATOR_FINANCE: {
     nonMarketing: 'owner-only finance release gate; no public claim (JOV-4621)',

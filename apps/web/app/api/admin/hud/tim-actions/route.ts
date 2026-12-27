@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { NextResponse } from 'next/server';
+import { operatorForbiddenBody } from '@/lib/auth/passkey-step-up-denial';
 import { captureError } from '@/lib/error-tracking';
 import {
   closeLinearIssue,
@@ -81,10 +82,10 @@ export async function POST(request: Request): Promise<Response> {
       );
     }
     if (!entitlements.isAdmin) {
-      return NextResponse.json(
-        { error: 'Forbidden' },
-        { status: 403, headers: NO_STORE_HEADERS }
-      );
+      return NextResponse.json(operatorForbiddenBody(entitlements), {
+        status: 403,
+        headers: NO_STORE_HEADERS,
+      });
     }
 
     let body: unknown;
