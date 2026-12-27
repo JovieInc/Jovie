@@ -14,6 +14,7 @@ function Thread({ children }: { readonly children: React.ReactNode }) {
     count: CHAT_TRANSCRIPT_WINDOW.virtualizeAfterMessageCount + 12,
     getScrollElement: () => panel.current,
     estimateSize: () => 80,
+    useAnimationFrameWithResizeObserver: true,
     overscan: CHAT_TRANSCRIPT_WINDOW.overscanRowCount,
     measureElement: row => measureChatTranscriptRow(row, panel.current),
   });

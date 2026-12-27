@@ -1,6 +1,7 @@
 import { ATTACHMENT_ONLY_MESSAGE_TEXT } from '@/lib/ai/gateway-errors';
 import { isChatUploadUrl } from '@/lib/chat/attachment-policy';
-import type { FileUIPart } from './types';
+import { CHAT_COMPOSER_MAX_WIDTH } from './chat-layout';
+import type { FileUIPart, MessagePart } from './types';
 
 interface Preview {
   width: number;
@@ -99,4 +100,17 @@ export function filmMessageText(content: string, films: readonly FileUIPart[]) {
   return films.length && content === ATTACHMENT_ONLY_MESSAGE_TEXT
     ? ''
     : content;
+}
+
+// Keep the column stable even while virtualization unmounts the film.
+export function filmColumnStyle(
+  messages: readonly { role: string; parts: readonly MessagePart[] }[]
+) {
+  return messages.some(
+    message =>
+      message.role === 'user' &&
+      message.parts.some(part => part.type === 'file' && isFilm(part))
+  )
+    ? { maxWidth: CHAT_COMPOSER_MAX_WIDTH, overflow: 'visible' }
+    : undefined;
 }

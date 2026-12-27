@@ -108,6 +108,14 @@ export function useFilmLight(
     };
     draw();
     if (!playing) return;
+    if (media.requestVideoFrameCallback) {
+      let callback = media.requestVideoFrameCallback(next);
+      function next() {
+        draw();
+        callback = media!.requestVideoFrameCallback(next);
+      }
+      return () => media.cancelVideoFrameCallback(callback);
+    }
     const timer = setInterval(draw, Math.ceil(1000 / 12));
     return () => clearInterval(timer);
   }, [enabled, opacity, playing, video]);
