@@ -21,7 +21,7 @@ That is a much better wedge than "agent that can do everything everywhere" becau
 
 ## Sites we leave out
 
-DistroKid's [terms](https://distrokid.com/terms) (Sep 24 2026) bar combining its service with other software, automated access, and changing how its pages display. The extension must not read, fill or overlay DistroKid pages. Read a site's terms before adding it here.
+Some sites' terms bar combining their service with other software, automated access, or changing how their pages display. The extension must not read, fill or overlay those pages. `BARRED_HOSTS` in `apps/extension/scripts/check-artifact.mjs` lists them, and the build fails if one comes back. Read a site's terms before adding it here.
 
 ## The narrowest wedge
 

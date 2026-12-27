@@ -20,7 +20,7 @@ The extension and the web app are separate deployments but they have to agree on
 
 - `EXTENSION_WORKFLOW_IDS` — readonly tuple of supported portals: `awal_release_form`, `kosign_work_form`
 - `ExtensionWorkflowId` — derived union
-- DistroKid is deliberately absent: its [terms](https://distrokid.com/terms) (Sep 24 2026) bar combining its service with other software and automated access. `apps/extension/scripts/check-artifact.mjs` rejects a build that targets it.
+- Sites whose terms bar outside software stay out. `BARRED_HOSTS` in `apps/extension/scripts/check-artifact.mjs` lists them and rejects a build that targets one.
 
 ### Fill / preview / apply / undo
 
