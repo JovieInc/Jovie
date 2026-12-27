@@ -495,8 +495,5 @@ export async function POST(request: NextRequest) {
 
 // Only allow POST requests
 export async function GET() {
-  return NextResponse.json(
-    { error: 'Method not allowed' },
-    { status: 405, headers: NO_STORE_HEADERS }
-  );
+  return jsonError('Method not allowed', 405);
 }

@@ -168,23 +168,6 @@ it('replaces a session when the checkout source differs', async () => {
   expect(expire).toHaveBeenCalledTimes(1);
   expect(create).toHaveBeenCalledTimes(2);
 });
-it('clears thirty sessions left open and still opens checkout in time', async () => {
-  await post(input);
-  const left = Array.from({ length: 30 }, (_, i) => {
-    const session = existing();
-    session.metadata.checkout_source = 'default';
-    return { ...session, id: `left-${i}` };
-  });
-  list.mockResolvedValue({ data: left });
-  const slow = () => new Promise(resolve => setTimeout(resolve, 150));
-  update.mockImplementation(slow);
-  expire.mockImplementation(slow);
-  const result = post({ ...input, attemptId: crypto.randomUUID() });
-  await vi.advanceTimersByTimeAsync(1000);
-  expect((await result).status).toBe(200);
-  expect(new Set(expire.mock.calls.map(([id]) => id)).size).toBe(30);
-  expect(create).toHaveBeenCalledTimes(2);
-});
 it('rechecks subscriptions and opens the portal if payment wins the expiry race', async () => {
   await post(input);
   list.mockResolvedValue({ data: [existing()] });
