@@ -131,7 +131,7 @@ export function SettingsBillingSection() {
   return (
     <SettingsPanel title='Plan'>
       <StateNotice
-        state={failed ? 'card-failed' : 'plan'}
+        state={failed ? 'card-failed' : 'list'}
         className='min-h-24 sm:min-h-14'
         icon={<CreditCard aria-hidden />}
         title={title}
@@ -151,7 +151,7 @@ export function SettingsBillingSection() {
       />
       {canOpenPortal && !billingUnavailable && !billingLoading ? (
         <StateNotice
-          state='receipts'
+          state='list'
           title='Receipts'
           icon={<FileText aria-hidden />}
           quiet={{ ...openPortal, label: 'Open' }}
