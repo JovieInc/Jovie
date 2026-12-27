@@ -16,6 +16,10 @@ import {
   updateStatsFromResult,
 } from '@/lib/billing/reconciliation/batch-processor';
 import { sweepLiveSubscriptionsWithoutAccess } from '@/lib/billing/reconciliation/live-subscription-sweep';
+import {
+  checkActiveRefunds,
+  checkWebhookCoverage,
+} from '@/lib/billing/reconciliation/money-safety';
 import { checkStaleCustomers } from '@/lib/billing/reconciliation/stale-customers';
 import {
   replayUnprocessedStripeWebhooks,
@@ -55,10 +59,6 @@ interface ReconciliationResult {
   webhookReplay: WebhookReplaySummary;
 }
 
-/**
- * Core logic for billing reconciliation.
- * Exported for use by the consolidated /api/cron/daily-maintenance handler.
- */
 export async function runReconciliation(): Promise<ReconciliationResult> {
   const startTime = Date.now();
 
@@ -83,6 +83,7 @@ export async function runReconciliation(): Promise<ReconciliationResult> {
   let failure: unknown;
 
   try {
+    await checkWebhookCoverage(stripe);
     webhookReplay = await replayUnprocessedStripeWebhooks();
     errors.push(
       ...webhookReplay.blocked.map(
@@ -406,16 +407,15 @@ async function reconcileProUsersWithoutSubscription(
   }
 }
 
-/**
- * Stripe-side pass: a live, plan-granting subscription whose user is on Free
- * is granted access. Catches lockouts the per-user pass cannot see because
- * the user no longer stores a subscription id.
- */
 async function reconcileLiveSubscriptionsWithoutAccess(
   stats: ReconciliationStats,
   errors: string[]
 ): Promise<void> {
-  const sweep = await sweepLiveSubscriptionsWithoutAccess(db, stripe);
+  const active = new Set<string>();
+  const sweep = await sweepLiveSubscriptionsWithoutAccess(db, stripe, sub =>
+    active.add(sub.id)
+  );
+  await checkActiveRefunds(stripe, active);
   stats.mismatches += sweep.fixed + sweep.errors.length;
   stats.fixed += sweep.fixed;
   stats.errors += sweep.errors.length;

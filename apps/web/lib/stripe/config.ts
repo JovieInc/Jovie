@@ -168,8 +168,8 @@ const LEGACY_PRICE_MAPPINGS: Record<string, PriceMapping> =
 
 /** All price IDs for webhook/plan lookup (active + legacy). */
 export const PRICE_MAPPINGS: Record<string, PriceMapping> = {
-  ...ACTIVE_PRICE_MAPPINGS,
   ...LEGACY_PRICE_MAPPINGS,
+  ...ACTIVE_PRICE_MAPPINGS,
 };
 
 /**

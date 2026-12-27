@@ -11,6 +11,17 @@ describe('stripe config legacy price mappings', () => {
     vi.unstubAllEnvs();
   });
 
+  it('keeps the active offer authoritative when a legacy alias collides', async () => {
+    vi.stubEnv('STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY', 'current');
+    vi.stubEnv('STRIPE_PRICE_PRO_MONTHLY', 'current');
+    const { getPriceMappingDetails, ACTIVE_PRICE_MAPPINGS } = await import(
+      '@/lib/stripe/config'
+    );
+    expect(getPriceMappingDetails('current')).toBe(
+      ACTIVE_PRICE_MAPPINGS.current
+    );
+  });
+
   it('resolves JOV-1769 founding price ID to pro entitlements', async () => {
     vi.stubEnv('STRIPE_PRICE_PRO_MONTHLY', 'price_pro_monthly');
     vi.stubEnv('STRIPE_PRICE_PRO_YEARLY', 'price_pro_yearly');
