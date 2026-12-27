@@ -89,12 +89,16 @@ struct JovieBar<Ask: View>: View {
         withAnimation(.linear(duration: calm ? 0.10 : 0.13)) { visible = false }
         do {
           try await Task.sleep(for: .milliseconds(calm ? 100 : 130))
+          // A sleep that already finished doesn't throw when a newer state
+          // cancels it, so check before writing over that newer state.
+          try Task.checkCancellation()
           expanded = calm || state.name != "approval"
           shown = state
           if !calm {
             let delay = state.name == "undo" ? 340 : old.name == "listening" ? 750 :
               state.name == "listening" ? 510 : old.isUndo(at: start) ? 170 : 0
             try await Task.sleep(for: .milliseconds(delay))
+            try Task.checkCancellation()
           }
           if !calm {
             withAnimation(JovieMotion.cinematic.speed(0.42 / 0.30)) { expanded = true }
@@ -109,6 +113,7 @@ struct JovieBar<Ask: View>: View {
             undoFocused = true
           }
           try await Task.sleep(for: .seconds(1))
+          try Task.checkCancellation()
           previous = nil
         } catch {
           if previous == old {
