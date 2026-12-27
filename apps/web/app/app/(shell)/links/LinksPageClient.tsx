@@ -262,24 +262,25 @@ export function LinksPageClient({ rows }: { readonly rows: LinkRow[] }) {
       restoreOriginatingFocus();
     };
   }, [open, closeInspector, restoreOriginatingFocus]);
-  const inspectorPanel = useMemo(
-    () =>
-      selectedRow ? (
-        <EntityRail
-          entityType='link'
-          isOpen
-          itemId={selectedRow.id}
-          onClose={closeInspector}
-          data={linkRail({
-            row: selectedRow,
-            actions: getContextMenuItems(selectedRow),
-          })}
-          data-testid='links-inspector'
-        />
-      ) : null,
-    [selectedRow, closeInspector, getContextMenuItems]
+  useRegisterRightPanel(
+    useMemo(
+      () =>
+        selectedRow ? (
+          <EntityRail
+            entityType='link'
+            isOpen
+            itemId={selectedRow.id}
+            onClose={closeInspector}
+            data={linkRail({
+              row: selectedRow,
+              actions: getContextMenuItems(selectedRow),
+            })}
+            data-testid='links-inspector'
+          />
+        ) : null,
+      [selectedRow, closeInspector, getContextMenuItems]
+    )
   );
-  useRegisterRightPanel(inspectorPanel);
 
   if (rows.length === 0) {
     return (

@@ -53,3 +53,22 @@ it('offers retry after a failed load', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Try Again' }));
   expect(onRetry).toHaveBeenCalledOnce();
 });
+it('distinguishes an unrecognized referring site from direct traffic', () => {
+  render(
+    <TooltipProvider>
+      <AnalyticsSidebarView
+        {...props}
+        activeTab='sources'
+        data={{
+          ...props.data,
+          top_referrers: [
+            { referrer: 'https://cloudglass.example.test', count: 14 },
+            { referrer: '', count: 2 },
+          ],
+        }}
+      />
+    </TooltipProvider>
+  );
+  expect(screen.getByText('Other website')).toBeVisible();
+  expect(screen.getByText('Direct')).toBeVisible();
+});

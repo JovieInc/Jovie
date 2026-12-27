@@ -116,7 +116,9 @@ export const analyticsRail = defineEntityRail<
         'sources',
         'Sources',
         (data?.top_referrers ?? []).map(r => ({
-          label: trafficLabel(r.referrer || '', 'Direct'),
+          label: r.referrer?.trim()
+            ? trafficLabel(r.referrer, 'Other website')
+            : 'Direct',
           value: r.count,
         }))
       ),
