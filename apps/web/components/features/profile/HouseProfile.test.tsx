@@ -15,6 +15,7 @@ describe('house profiles', () => {
 
   it('puts the disclosure directly after Chloe and offers help, not music', () => {
     const { container } = render(<ChloePage />);
+    expect(screen.queryByTestId('profile-cover-accent-line')).toBeNull();
     expect(
       screen.getByRole('heading', { name: 'Chloe Virtual' })
     ).toBeVisible();
@@ -29,6 +30,7 @@ describe('house profiles', () => {
 
   it('labels the support link but not the verified company or other people', () => {
     const { rerender } = render(<JoviePage />);
+    expect(screen.queryByTestId('profile-cover-accent-line')).toBeNull();
     expect(screen.getByRole('heading', { name: 'Jovie' })).toBeVisible();
     expect(
       screen.getByRole('link', { name: 'Chloe Virtual Support' })

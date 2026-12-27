@@ -40,6 +40,7 @@ export function HouseProfile({
       heroImageError={false}
       isDesktopLayout={false}
       shouldRenderHeading={false}
+      showCoverAccent={false}
       compactSurface={
         <div
           className='relative mx-auto flex h-dvh w-full max-w-md flex-col overflow-y-auto px-[min(5vw,1.25rem)] pb-10 pt-2 [overflow-wrap:anywhere] md:h-auto md:min-h-[44rem] md:rounded-3xl md:shadow-(--profile-panel-shadow) [&>*]:shrink-0 [@media(max-height:740px)]:data-[handle=chloe]:[&>p]:-order-1'
