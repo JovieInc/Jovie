@@ -1,4 +1,5 @@
 import { determineReleasePhase } from '@/lib/discography/release-phase';
+import { releaseInstant } from '@/lib/discography/release-time';
 import { isPublicReleaseEligible } from '@/lib/profile/public-release-eligibility.shared';
 
 const RETIREMENT_DAYS = 90;
@@ -13,7 +14,8 @@ export interface ProfileReleaseVisibility {
 
 type ProfileReleaseVisibilityInput = {
   releaseDate: Date | string | null;
-  revealDate?: Date | string | null;
+  releaseTimeZone?: string;
+  readonly revealDate?: Date | string | null;
   artworkUrl: string | null;
   status?: string | null;
   deletedAt?: Date | string | null;
@@ -46,7 +48,8 @@ export function getProfileReleaseVisibility(
   const phase = determineReleasePhase(
     release.releaseDate,
     release.revealDate,
-    currentTime
+    currentTime,
+    release.releaseTimeZone
   );
 
   // Mystery phase: should never reach here (query filters it), but guard defensively
@@ -59,7 +62,10 @@ export function getProfileReleaseVisibility(
 
   // Released phase: check 90-day retirement
   if (release.releaseDate) {
-    const releaseTime = new Date(release.releaseDate).getTime();
+    const releaseTime = releaseInstant(
+      release.releaseDate,
+      release.releaseTimeZone
+    ).getTime();
     const daysSinceRelease =
       (currentTime.getTime() - releaseTime) / (1000 * 60 * 60 * 24);
     if (

@@ -1,3 +1,4 @@
+import { releaseInstant, releaseZone } from '@/lib/discography/release-time';
 import 'server-only';
 import { and, eq } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
@@ -38,6 +39,7 @@ export interface CreateReleaseInput {
   readonly releaseType: CreatableReleaseType;
   /** ISO date or datetime; null or absent means a draft. */
   readonly releaseDate?: string | null;
+  readonly releaseTimeZone?: string;
   readonly revealDate?: string | null;
   readonly genres?: readonly string[];
   readonly isExplicit?: boolean;
@@ -65,10 +67,13 @@ export type CreateReleaseResult =
     };
 
 export function determineReleaseStatus(
-  releaseDate: Date | null
+  releaseDate: Date | null,
+  zone?: string
 ): ReleaseStatusValue {
   if (!releaseDate) return 'draft';
-  return releaseDate > new Date() ? 'scheduled' : 'released';
+  return releaseInstant(releaseDate, zone) > new Date()
+    ? 'scheduled'
+    : 'released';
 }
 
 function parseDate(value: string | null | undefined): Date | null | 'invalid' {
@@ -97,7 +102,8 @@ export async function createReleaseForProfile(
       message: 'Invalid date. Please use YYYY-MM-DD format.',
     };
 
-  const status = determineReleaseStatus(releaseDate);
+  const releaseTimeZone = releaseZone(input.releaseTimeZone);
+  const status = determineReleaseStatus(releaseDate, releaseTimeZone);
   // One slug rule for every path: the canonical discography slug, made unique
   // per profile (a repeated title gets a suffix instead of failing or, worse,
   // overwriting the earlier release).
@@ -114,6 +120,7 @@ export async function createReleaseForProfile(
         releaseDate,
         status,
         revealDate,
+        metadata: releaseDate ? { releaseTimeZone } : {},
         genres: input.genres?.slice(0, 3) ?? null,
         isExplicit: input.isExplicit ?? false,
         label: input.label ?? null,

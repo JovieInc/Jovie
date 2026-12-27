@@ -35,7 +35,10 @@ describe('featured shelf copy', () => {
   it('treats a future date as upcoming and a missing date as not', () => {
     const now = new Date('2026-12-25T00:00:00.000Z');
     expect(isShelfReleaseUpcoming('2026-12-26T00:00:00.000Z', now)).toBe(true);
-    expect(isShelfReleaseUpcoming('2026-12-25T23:59:00Z', now)).toBe(false);
+    expect(isShelfReleaseUpcoming('2026-12-25T23:59:00Z', now, 'UTC')).toBe(
+      false
+    );
+    expect(isShelfReleaseUpcoming('2026-12-25T23:59:00Z', now)).toBe(true);
     expect(isShelfReleaseUpcoming('invalid', now)).toBe(false);
     expect(isShelfReleaseUpcoming(null, now)).toBe(false);
   });

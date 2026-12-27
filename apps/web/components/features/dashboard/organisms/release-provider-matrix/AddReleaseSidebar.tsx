@@ -153,6 +153,9 @@ function AddReleaseSidebarForm({
         releaseType,
         releaseDate: releaseDate || null,
         revealDate: revealDate || null,
+        ...(releaseDate && {
+          releaseTimeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        }),
         genres,
         isExplicit,
       });

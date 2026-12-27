@@ -25,6 +25,7 @@ export interface PublicRouteRead {
   readonly artist: string | null;
   readonly artworkUrl: string | null;
   readonly releaseDate: Date | null;
+  readonly releaseTimeZone?: string;
   readonly revealDate?: Date | null;
   readonly providerLinks: readonly {
     readonly providerId: string;
@@ -110,7 +111,12 @@ export function servesTarget(
         read.releaseId === target.releaseId;
   if (!sameIdentity) return false;
   if (
-    determineReleasePhase(read.releaseDate, read.revealDate, now) !== 'released'
+    determineReleasePhase(
+      read.releaseDate,
+      read.revealDate,
+      now,
+      read.releaseTimeZone
+    ) !== 'released'
   ) {
     return false;
   }

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { releaseInstantSql } from '@/lib/discography/release-time-sql';
 
 const {
   mockDbSelect,
@@ -75,6 +76,7 @@ vi.mock('@/lib/db/schema/content', () => ({
     creatorProfileId: 'discogReleases.creatorProfileId',
     title: 'discogReleases.title',
     releaseDate: 'discogReleases.releaseDate',
+    metadata: 'discogReleases.metadata',
     createdAt: 'discogReleases.createdAt',
     sourceType: 'discogReleases.sourceType',
   },
@@ -254,11 +256,11 @@ describe('scheduleReleaseNotifications (scheduling path behind the policy)', () 
     await expect(scheduleReleaseNotifications()).rejects.toThrow();
 
     expect(mockGte).toHaveBeenCalledWith(
-      'discogReleases.releaseDate',
+      releaseInstantSql(),
       new Date('2026-03-24T17:45:00.000Z')
     );
     expect(mockLte).toHaveBeenCalledWith(
-      'discogReleases.releaseDate',
+      releaseInstantSql(),
       new Date('2026-03-24T18:15:00.000Z')
     );
   });
@@ -273,7 +275,7 @@ describe('scheduleReleaseNotifications (scheduling path behind the policy)', () 
       new Date('2026-03-24T17:45:00.000Z')
     );
     expect(mockGte).toHaveBeenCalledWith(
-      'discogReleases.releaseDate',
+      releaseInstantSql(),
       new Date('2026-03-21T18:00:00.000Z')
     );
   });

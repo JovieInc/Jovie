@@ -17,6 +17,7 @@ type ReleaseItem = Pick<
       LibraryReleaseAsset,
       | 'approvalStatus'
       | 'releaseDate'
+      | 'releaseTimeZone'
       | 'revealDate'
       | 'providerCount'
       | 'artworkUrl'
