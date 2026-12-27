@@ -64,7 +64,6 @@ export function JovieCardLanding() {
       <div id='how-it-works'>
         <MarketingFeatureWide
           owner={evidence.componentPath}
-          section='capture'
           headingId='card-scan'
           {...story.profile}
         >

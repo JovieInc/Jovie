@@ -784,15 +784,13 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
         'hero',
         'centered-stage'
       ),
-      approvedVariantBinding(
+      approvedBinding(
         'apps/web/app/(marketing)/product/command-palette/CommandPaletteLanding.tsx',
-        'capture',
-        'product-demo'
+        'feature-layout'
       ),
-      approvedVariantBinding(
+      approvedBinding(
         'apps/web/app/(marketing)/product/command-palette/CommandPaletteLanding.tsx',
-        'capture',
-        'product-demo'
+        'feature-layout'
       ),
       approvedVariantBinding(
         'apps/web/app/(marketing)/product/command-palette/CommandPaletteLanding.tsx',
@@ -957,10 +955,9 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
         'hero',
         'centered-none'
       ),
-      approvedVariantBinding(
+      approvedBinding(
         'apps/web/app/(marketing)/card/JovieCardLanding.tsx',
-        'capture',
-        'product-demo'
+        'feature-layout'
       ),
       approvedVariantBinding(
         'apps/web/app/(marketing)/card/JovieCardLanding.tsx',
@@ -1101,10 +1098,9 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
         'hero',
         'centered-none'
       ),
-      approvedVariantBinding(
+      approvedBinding(
         'apps/web/components/organisms/AboutPageContent.tsx',
-        'capture',
-        'product-demo'
+        'feature-layout'
       ),
       approvedVariantBinding(
         'apps/web/components/organisms/AboutPageContent.tsx',

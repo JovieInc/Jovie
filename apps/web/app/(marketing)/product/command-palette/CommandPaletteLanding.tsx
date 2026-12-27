@@ -1,5 +1,5 @@
 import { ArtistStoryClaim } from '@/components/marketing/ArtistStoryClaim';
-import { MarketingFeatureHeroBackdrop } from '@/components/marketing/MarketingFeatureHeroBackdrop';
+import { ImageryStage } from '@/components/marketing/ImageryStage';
 import '@/styles/system-b-app.css';
 
 import { CommandPalettePanel } from '@/components/features/commands/CommandPalettePanel';
@@ -38,19 +38,13 @@ export function CommandPaletteLanding() {
       <MarketingFeatureWide
         headingId='search-find'
         owner={owner}
-        section='capture'
         {...story.find}
       >
         <div className='story-panel'>
           <CommandPaletteSurface initialQuery='Night F' />
         </div>
       </MarketingFeatureWide>
-      <MarketingFeatureWide
-        headingId='search-ask'
-        owner={owner}
-        section='capture'
-        {...story.ask}
-      >
+      <MarketingFeatureWide headingId='search-ask' owner={owner} {...story.ask}>
         <div className='story-panel'>
           <CommandPaletteSurface initialQuery='Generate' />
         </div>
@@ -61,7 +55,14 @@ export function CommandPaletteLanding() {
         data-marketing-owner={owner}
         data-marketing-variant='final-single-claim'
       >
-        <MarketingFeatureHeroBackdrop picture='rainy-window' />
+        <ImageryStage
+          className='story-lights'
+          unoptimized
+          width={640}
+          height={640}
+          src='/img/artist-story/rainy-window-purple.webp'
+          alt=''
+        />
         <MarketingWords headingId='search-close' {...story.close} />
         <ArtistStoryClaim />
       </section>

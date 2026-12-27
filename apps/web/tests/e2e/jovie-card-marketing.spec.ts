@@ -41,7 +41,7 @@ test.describe('Jovie Card marketing page', () => {
       await expect(
         page.getByRole('heading', { name: 'Creator', exact: true })
       ).toHaveCount(0);
-      for (const section of ['hero', 'capture', 'cta']) {
+      for (const section of ['hero', 'feature-layout', 'cta']) {
         await expect(
           page.getByTestId(`marketing-section-${section}`)
         ).toHaveCount(1);

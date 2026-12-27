@@ -1,6 +1,5 @@
 import { ProfileEditPreviewCard } from '@/components/features/dashboard/organisms/ProfileEditPreviewCard';
 import { ArtistStoryClaim } from '@/components/marketing/ArtistStoryClaim';
-import { MarketingFeatureHeroBackdrop } from '@/components/marketing/MarketingFeatureHeroBackdrop';
 
 import '@/styles/system-b-app.css';
 
@@ -108,7 +107,14 @@ export default function AiPage() {
         </div>
       </MarketingFeatureWide>
       <section className='story-end'>
-        <MarketingFeatureHeroBackdrop picture='rainy-window' />
+        <ImageryStage
+          className='story-lights'
+          unoptimized
+          width={640}
+          height={640}
+          src='/img/artist-story/rainy-window-pink.webp'
+          alt=''
+        />
         <MarketingWords headingId='ask-close' {...story.close} />
         <ArtistStoryClaim />
       </section>

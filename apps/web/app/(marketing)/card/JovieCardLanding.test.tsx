@@ -47,7 +47,7 @@ describe('JovieCardLanding', () => {
       ].map(el => el.getAttribute('data-testid'))
     ).toEqual([
       'marketing-section-hero',
-      'marketing-section-capture',
+      'marketing-section-feature-layout',
       'marketing-section-cta',
     ]);
     expect(

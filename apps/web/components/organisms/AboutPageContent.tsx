@@ -44,7 +44,6 @@ export function AboutPageContent() {
       <MarketingFeatureWide
         headingId='about-profile'
         owner={owner}
-        section='capture'
         {...story.profile}
       >
         <MarketingPhoneFrame>
