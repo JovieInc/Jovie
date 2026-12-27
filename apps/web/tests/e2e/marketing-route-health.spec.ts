@@ -8,7 +8,7 @@ import {
   MARKETING_ROUTE_MANIFEST,
   type MarketingRouteHealthTarget,
 } from '@/data/marketing';
-import { expectedMarketingDocumentPath } from '../helpers/marketing-document-path';
+import { assertMarketingDocument } from '../helpers/marketing-document-path';
 import { expect, test } from './setup';
 import { registerPayClaimGeometryTest } from './utils/marketing-pay-claim';
 import { installPublicRouteMocks } from './utils/public-surface-helpers';
@@ -394,28 +394,11 @@ async function checkTarget(page: Page, target: MarketingRouteHealthTarget) {
     waitUntil: 'domcontentloaded',
     timeout: NAVIGATION_TIMEOUT,
   });
-  const responseStatus = response?.status() ?? 0;
-  if (target.expected === 'not-found') {
-    expect(responseStatus, `${target.glob} must remain unpublished`).toBe(404);
-  } else if (target.expected === 'page') {
-    // An active manifest route must serve a real document; a 3xx landing or a
-    // silent 404 both fail here so manifest and deploy can never drift apart.
-    expect(responseStatus, `${target.glob} must serve a 200 document`).toBe(
-      200
-    );
-  } else {
-    expect(
-      responseStatus,
-      `${target.glob} has no document response`
-    ).toBeLessThan(400);
-  }
+  const documentTarget = await assertMarketingDocument(target, response);
   await page.waitForTimeout(750);
   await assertPageHealth(
     page,
-    {
-      ...target,
-      path: await expectedMarketingDocumentPath(target.path, response),
-    },
+    documentTarget,
     consoleErrors,
     pageErrors,
     failedResponses,

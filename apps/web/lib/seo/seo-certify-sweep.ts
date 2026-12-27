@@ -5,7 +5,6 @@
  * scripts/seo-certify.ts rejects new failures and stale entries in seo-certify-baseline.json.
  */
 import { createHash } from 'node:crypto';
-import { APP_ROUTES } from '@/constants/routes';
 import { findForbiddenTerms } from '@/data/marketing/factory/pageRecord';
 import {
   getPageRecordContracts,
@@ -51,6 +50,11 @@ import {
   type SeoPageCertification,
   toCertificationReceipts,
 } from '@/lib/seo/page-certification';
+import {
+  engineeringRedirectCheck,
+  missingSourceCheck,
+  responseCertification,
+} from '@/lib/seo/seo-certify-response';
 import { isSitemapIndexableMarketingRoute } from '@/lib/seo/sitemap-publication';
 
 export const SEO_CERTIFY_SITE_ORIGIN = 'https://jov.ie';
@@ -206,24 +210,6 @@ export interface SeoSweepInput {
 
 export function sha256(value: string): string {
   return `sha256:${createHash('sha256').update(value).digest('hex')}`;
-}
-
-function missingSource(page: SeoSweepPage, siteOrigin: string) {
-  const check: SeoCheck = {
-    dimension: 'technical',
-    id: 'html-source',
-    status: 'failed',
-    summary: `no rendered HTML at ${page.source}`,
-    remediation:
-      'Prerender the route (generateStaticParams / static metadata) or sweep a running server with --base-url.',
-  };
-  return {
-    url: new URL(page.target.pathname, siteOrigin).toString(),
-    pathname: page.target.pathname,
-    surface: 'marketing' as const,
-    passed: false,
-    checks: [check],
-  } satisfies SeoPageCertification;
 }
 
 function llmsListsPath(
@@ -400,37 +386,16 @@ export function certifySweep(input: SeoSweepInput): SeoSweepRouteResult[] {
     let certification: SeoPageCertification;
     let artifact: Record<string, unknown> = { pageId: target.pathname };
     if (page.html === null) {
-      certification = missingSource(page, siteOrigin);
+      certification = responseCertification(url, missingSourceCheck(page));
     } else {
-      const emptyIndex =
-        target.pathname === APP_ROUTES.ENGINEERING && target.requiresNoindex;
-      if (emptyIndex && page.status === 307) {
-        const passed =
-          page.location === APP_ROUTES.CHANGELOG ||
-          page.location ===
-            new URL(
-              APP_ROUTES.CHANGELOG,
-              URL.canParse(page.source) ? page.source : siteOrigin
-            ).href;
+      const redirectCheck = engineeringRedirectCheck(page, siteOrigin);
+      if (redirectCheck && page.status === 307) {
         const redirect = { status: page.status, location: page.location };
         return finalizeResult(
           target,
           page.source,
           JSON.stringify(redirect),
-          {
-            url,
-            pathname: target.pathname,
-            surface: 'marketing',
-            passed,
-            checks: [
-              {
-                dimension: 'technical',
-                id: 'temporary-redirect',
-                status: passed ? 'passed' : 'failed',
-                summary: `Expected 307 to ${APP_ROUTES.CHANGELOG}, got 307 to ${page.location ?? '(missing)'}`,
-              },
-            ],
-          },
+          responseCertification(url, redirectCheck),
           { pageId: target.pathname, ...redirect },
           input,
           'redirect'
@@ -464,20 +429,13 @@ export function certifySweep(input: SeoSweepInput): SeoSweepRouteResult[] {
       const cohortCheck = cohortFindings.get(target.pathname);
       const checks: SeoCheck[] = [
         ...base.checks,
+        ...(redirectCheck ? [redirectCheck] : []),
         ...geoChecks,
         ...(cohortCheck ? [cohortCheck] : []),
         ...(target.recordContract
           ? [auditRecordCopyScope(target.recordContract, head)]
           : []),
       ];
-      if (emptyIndex) {
-        checks.push({
-          dimension: 'technical',
-          id: 'temporary-redirect',
-          status: 'failed',
-          summary: `Expected 307 to ${APP_ROUTES.CHANGELOG}, got ${page.status}`,
-        });
-      }
       certification = {
         ...base,
         checks,
