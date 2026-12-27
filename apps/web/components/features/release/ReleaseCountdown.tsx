@@ -10,6 +10,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { releaseInstant } from '@/lib/discography/release-time';
 import { CompactCountdown } from './CompactCountdown';
 
 export { getCompactCountdownSegments } from './CompactCountdown';
@@ -47,6 +48,7 @@ function getTimeLeft(targetDate: Date): TimeLeft {
 }
 
 interface ReleaseCountdownProps {
+  readonly releaseTimeZone?: string;
   readonly releaseDate: Date;
   /** Compact inline mode: "Launches in 14d 3h 22m" on one line */
   readonly compact?: boolean;
@@ -57,10 +59,14 @@ interface ReleaseCountdownProps {
 const UPDATE_INTERVAL_MS = 60_000;
 
 export function ReleaseCountdown({
+  releaseTimeZone,
   releaseDate,
   compact = false,
   label = 'Launches in',
 }: ReleaseCountdownProps) {
+  const targetMs = releaseTimeZone
+    ? releaseInstant(releaseDate, releaseTimeZone).getTime()
+    : releaseDate.getTime();
   const router = useRouter();
   // Initialize with null to avoid hydration mismatch (server/client time differences)
   const [timeLeft, setTimeLeft] = useState<TimeLeft | null>(null);
@@ -69,7 +75,7 @@ export function ReleaseCountdown({
 
   useEffect(() => {
     // Compute initial time on client to avoid hydration mismatch
-    const initialTimeLeft = getTimeLeft(releaseDate);
+    const initialTimeLeft = getTimeLeft(new Date(targetMs));
     setTimeLeft(initialTimeLeft);
 
     // Check immediately in case release time passed during SSR/hydration
@@ -81,30 +87,37 @@ export function ReleaseCountdown({
       return;
     }
 
-    const timer = setInterval(() => {
-      const newTimeLeft = getTimeLeft(releaseDate);
+    let timer: ReturnType<typeof setTimeout>;
+    function tick() {
+      const newTimeLeft = getTimeLeft(new Date(targetMs));
       setTimeLeft(newTimeLeft);
 
       // When countdown ends, refresh the page to show released content
       // This ensures users see the correct UI state without manual refresh
       if (newTimeLeft.total <= 0) {
-        clearInterval(timer);
         if (!hasRefreshed.current) {
           hasRefreshed.current = true;
           router.refresh();
         }
-      }
-    }, UPDATE_INTERVAL_MS);
+      } else
+        timer = setTimeout(
+          tick,
+          Math.min(UPDATE_INTERVAL_MS, newTimeLeft.total)
+        );
+    }
+    timer = setTimeout(
+      tick,
+      Math.min(UPDATE_INTERVAL_MS, initialTimeLeft.total)
+    );
 
-    return () => clearInterval(timer);
-  }, [releaseDate, router]);
+    return () => clearTimeout(timer);
+  }, [targetMs, router]);
 
   // Defensive synchronous expiry check: if an ISR-cached parent rendered us
   // with a release date already in the past, render nothing immediately
   // instead of waiting for the next interval tick. The `typeof window` guard
   // preserves SSR-safe hydration (server matches the initial null state).
-  const isPastNow =
-    typeof window !== 'undefined' && releaseDate.getTime() <= Date.now();
+  const isPastNow = typeof window !== 'undefined' && targetMs <= Date.now();
 
   if (!timeLeft || timeLeft.total <= 0 || isPastNow) {
     return null;

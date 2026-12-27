@@ -40,6 +40,7 @@ import {
 import { applyPlaylistContext } from '@/lib/discography/playlist-context';
 import { resolveSmartLinkArtistByline } from '@/lib/discography/release-credits';
 import { determineReleasePhase } from '@/lib/discography/release-phase';
+import { releaseZone } from '@/lib/discography/release-time';
 import { findRedirectByOldSlug } from '@/lib/discography/slug';
 import type { MusicVideoMetadata, ProviderKey } from '@/lib/discography/types';
 import { isVideoProviderKey } from '@/lib/discography/video-providers';
@@ -290,7 +291,9 @@ export default async function ContentSmartLinkPage({
 
   const releasePhase = determineReleasePhase(
     content.releaseDate,
-    content.revealDate
+    content.revealDate,
+    undefined,
+    content.releaseTimeZone
   );
   const isUnreleased = releasePhase !== 'released';
 
@@ -396,6 +399,7 @@ function renderMysteryPhase(
   return (
     <MysteryReleasePage
       revealDate={new Date(content.revealDate)}
+      releaseTimeZone={releaseZone(content.releaseTimeZone)}
       artist={artist}
       minimal={!showUnreleasedHero}
     />
@@ -503,6 +507,7 @@ function ContentPageBody({
           slug: content.slug,
           title: content.title,
           artworkUrl: content.artworkUrl,
+          releaseTimeZone: releaseZone(content.releaseTimeZone),
           releaseDate: content.releaseDate!,
         }}
         artist={artist}
@@ -517,6 +522,7 @@ function ContentPageBody({
           slug: content.slug,
           title: content.title,
           artworkUrl: content.artworkUrl,
+          releaseTimeZone: releaseZone(content.releaseTimeZone),
           releaseDate: toISOStringOrNull(content.releaseDate)!,
         }}
         artist={artist}
@@ -719,7 +725,9 @@ export async function generateMetadata({
 
   const metadataPhase = determineReleasePhase(
     content.releaseDate,
-    content.revealDate
+    content.revealDate,
+    undefined,
+    content.releaseTimeZone
   );
   const isUnreleased = metadataPhase !== 'released';
   const isMystery = metadataPhase === 'mystery';

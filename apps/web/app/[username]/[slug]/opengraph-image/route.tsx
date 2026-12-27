@@ -75,7 +75,9 @@ export async function GET(
   const phase = resolved
     ? determineReleasePhase(
         resolved.content.releaseDate,
-        resolved.content.revealDate
+        resolved.content.revealDate,
+        undefined,
+        resolved.content.releaseTimeZone
       )
     : null;
   const isMystery = phase === 'mystery';

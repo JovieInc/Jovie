@@ -11,6 +11,7 @@ import {
 } from '@/components/features/profile/ProfileHeroChrome';
 import { SocialLink } from '@/components/molecules/SocialLink';
 import { BASE_URL } from '@/constants/app';
+import { releaseInstant } from '@/lib/discography/release-time';
 import { PROFILE_HERO_COMPOSITION_CLASSNAME } from '@/lib/profile/composition';
 import { isDefaultAvatarUrl } from '@/lib/utils/dsp-images';
 import type { Artist, LegacySocialLink } from '@/types/db';
@@ -18,6 +19,7 @@ import type { Artist, LegacySocialLink } from '@/types/db';
 type HeroRelease = {
   readonly title: string;
   readonly artworkUrl: string | null;
+  readonly releaseTimeZone?: string;
   readonly releaseDate: Date | string | null;
   readonly releaseType: string;
 };
@@ -53,9 +55,10 @@ function getReleaseEyebrow(release: HeroRelease | null | undefined) {
 
   const releaseDate = new Date(release.releaseDate);
   const now = new Date();
-  const msUntilRelease = releaseDate.getTime() - now.getTime();
+  const launch = releaseInstant(releaseDate, release.releaseTimeZone);
+  const msUntilRelease = launch.getTime() - now.getTime();
   const daysSinceRelease =
-    (now.getTime() - releaseDate.getTime()) / (1000 * 60 * 60 * 24);
+    (now.getTime() - launch.getTime()) / (1000 * 60 * 60 * 24);
 
   if (msUntilRelease > 0) return `Coming ${dateFormatter.format(releaseDate)}`;
   if (daysSinceRelease <= 14) return 'Out now';

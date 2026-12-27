@@ -430,6 +430,8 @@ async function ArtistPageContent({
     slug: r.slug ?? '',
     releaseType: r.releaseType,
     releaseDate: r.releaseDate,
+    releaseTimeZone: r.releaseTimeZone,
+    revealDate: r.revealDate,
     artworkUrl: r.artworkUrl,
     artistNames: r.artistNames,
     previewUrl: r.primaryPreviewUrl ?? null,

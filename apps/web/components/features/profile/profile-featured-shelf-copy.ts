@@ -1,3 +1,4 @@
+import { releaseInstant } from '@/lib/discography/release-time';
 import { isEpTitle } from '@/lib/discography/release-type';
 import type { PublicRelease } from './releases/types';
 
@@ -68,20 +69,22 @@ export function isLongShelfTitle(title: string): boolean {
   return title.trim().length > 18;
 }
 
-// Catalog dates are UTC calendar days, regardless of the supplied hour.
-export function shelfReleaseDay(value: string | Date | null | undefined) {
+export function shelfReleaseDay(
+  value: string | Date | null | undefined,
+  zone?: string
+) {
   if (!value) return null;
-  const date = new Date(value);
+  const date = releaseInstant(value, zone);
   if (!Number.isFinite(date.getTime())) return null;
-  date.setUTCHours(0, 0, 0, 0);
   return date;
 }
 
 /** True when the release date is still ahead. Missing dates are not upcoming. */
 export function isShelfReleaseUpcoming(
   releaseDate: Date | string | null | undefined,
-  now: Date = new Date()
+  now: Date = new Date(),
+  zone?: string
 ): boolean {
-  const day = shelfReleaseDay(releaseDate);
+  const day = shelfReleaseDay(releaseDate, zone);
   return day !== null && day > now;
 }

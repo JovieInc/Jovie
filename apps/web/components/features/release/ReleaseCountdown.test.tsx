@@ -39,6 +39,22 @@ describe('ReleaseCountdown', () => {
     expect(screen.getByText('8')).toBeVisible();
   });
 
+  it('keeps Friday on the label and refreshes at artist midnight between ticks', () => {
+    vi.setSystemTime(new Date('2027-01-07T09:59:50Z'));
+    render(
+      <ReleaseCountdown
+        compact
+        releaseTimeZone='Pacific/Kiritimati'
+        releaseDate={new Date('2027-01-08')}
+      />
+    );
+    expect(screen.getByText('January 8, 2027')).toBeVisible();
+    act(() => vi.advanceTimersByTime(9999));
+    expect(refresh).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(1));
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
   it('keeps exporting the compact segments from the shared CompactCountdown', () => {
     expect(getCompactCountdownSegments).toBe(fromCompact);
   });

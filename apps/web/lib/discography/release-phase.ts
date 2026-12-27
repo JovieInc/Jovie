@@ -1,3 +1,5 @@
+import { releaseInstant } from './release-time';
+
 const DAY_MS = 86_400_000;
 
 /** Catalog dates are UTC calendar days. Round neither side to the nearest day. */
@@ -11,13 +13,16 @@ export function releaseDaysAway(date: Date, now: Date): number {
 export function catalogReleaseStatus(
   status: string | null,
   date: string | undefined,
-  now = new Date()
+  now = new Date(),
+  zone?: string
 ) {
   if (status === 'draft') return 'draft';
-  const days = date ? releaseDaysAway(new Date(date), now) : Number.NaN;
-  if (!Number.isFinite(days))
+  const delta = date
+    ? releaseInstant(date, zone).getTime() - now.getTime()
+    : Number.NaN;
+  if (!Number.isFinite(delta))
     return status === 'scheduled' ? 'scheduled' : 'released';
-  return days > 0 ? 'scheduled' : 'released';
+  return delta > 0 ? 'scheduled' : 'released';
 }
 
 /**
@@ -31,7 +36,8 @@ export function catalogReleaseStatus(
 export function determineReleasePhase(
   releaseDate: string | Date | null | undefined,
   revealDate: string | Date | null | undefined,
-  now?: Date
+  now?: Date,
+  zone?: string
 ): 'mystery' | 'revealed' | 'released' {
   const currentTime = now ?? new Date();
 
@@ -39,7 +45,7 @@ export function determineReleasePhase(
     return 'mystery';
   }
 
-  const resolvedReleaseDate = new Date(releaseDate);
+  const resolvedReleaseDate = releaseInstant(releaseDate, zone);
   if (Number.isNaN(resolvedReleaseDate.getTime())) {
     return 'mystery';
   }
@@ -52,7 +58,7 @@ export function determineReleasePhase(
     return 'mystery';
   }
 
-  const resolvedRevealDate = new Date(revealDate);
+  const resolvedRevealDate = releaseInstant(revealDate, zone);
   if (
     Number.isNaN(resolvedRevealDate.getTime()) ||
     resolvedRevealDate > currentTime
