@@ -340,7 +340,9 @@ export default function LaunchPage() {
                 <p className='system-b-launch-hero-lead'>
                   {LAUNCH_PAGE_COPY.heroLead}
                 </p>
-                <p className='system-b-launch-hero-note'>No credit card.</p>
+                <p className='system-b-launch-hero-note'>
+                  {LAUNCH_PAGE_COPY.heroNote}
+                </p>
                 <div className='system-b-launch-hero-actions'>
                   <HomepageTrackedLink
                     eventName={claim.eventName}
