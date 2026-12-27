@@ -1,5 +1,8 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { PaidReceipt } from '@/app/claim/status/PaidReceipt';
+import { resolveUpgradeNextStep } from '@/lib/billing/upgrade-preview';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 
 const {
   fetchMock,
@@ -214,6 +217,112 @@ describe('CheckoutSuccessPage — analytics and shell', () => {
         ([event]) => event === 'checkout_celebration_shown'
       )
     ).toHaveLength(1);
+  });
+
+  const PREVIEW = {
+    artist: {
+      id: 'profile-1',
+      username: 'artist',
+      displayName: 'Artist',
+      avatarUrl: null,
+      bio: null,
+      isVerified: false,
+    },
+    releases: [],
+  } as const;
+
+  it.each([true, false])(
+    'public account with upcoming release %s',
+    async upcoming => {
+      setSearchParams('session_id=cs_test');
+      mockValidatedSessionPlan('pro', true, {
+        profileLive: true,
+        proofPending: false,
+      });
+      mockBilling('pro');
+      const preview = {
+        ...PREVIEW,
+        releases: upcoming
+          ? [
+              {
+                id: 'next',
+                title: 'Horizon',
+                releaseType: 'single' as const,
+                slug: 'next',
+                releaseDate: '2999-01-01',
+                artworkUrl: null,
+                artistNames: ['Artist'],
+              },
+            ]
+          : [],
+      };
+      const { container } = render(
+        <CheckoutSuccessPage
+          preview={preview}
+          nextStep={resolveUpgradeNextStep(preview, Date.now())}
+        />
+      );
+      expect(
+        await screen.findByRole('link', {
+          name: upcoming ? 'Open Countdown Page' : 'Add Release',
+        })
+      ).toHaveAttribute(
+        'href',
+        upcoming ? '/artist/next' : '/app/library?view=releases&create=1'
+      );
+      expect(
+        screen.getByText(
+          upcoming
+            ? 'Horizon’s countdown is ready to share.'
+            : 'Add your next release to get its countdown page.'
+        )
+      ).toBeVisible();
+      expect(
+        screen.getByRole('button', { name: 'Request Badge' })
+      ).toBeEnabled();
+      expect(screen.queryByText(/Confirm it/)).toBeNull();
+      expect(screen.queryByTestId('checkout-success-status')).toBeNull();
+      expect(trackMock).toHaveBeenCalledWith(
+        'subscription_success',
+        expect.objectContaining({
+          version: upcoming ? 'countdown' : 'add_release',
+        })
+      );
+      await expectNoA11yViolations(container);
+    }
+  );
+
+  it('shows the shared form only after confirmed payment for a pending claim', async () => {
+    setSearchParams('session_id=cs_test');
+    mockValidatedSessionPlan('pro', true, {
+      profileLive: false,
+      proofPending: true,
+      total: 1725,
+      currency: 'usd',
+      renewsAt: 4070908800,
+    });
+    mockBilling('pro');
+    render(
+      <CheckoutSuccessPage
+        claimStage='proof_needed'
+        claimScreen={
+          <>
+            <span>Shared proof form</span>
+            <PaidReceipt />
+          </>
+        }
+      />
+    );
+    expect(screen.queryByText('Shared proof form')).toBeNull();
+    expect(await screen.findByText('Shared proof form')).toBeVisible();
+    expect(screen.getByTestId('checkout-success-status')).toHaveTextContent(
+      'Paid $17.25.'
+    );
+    expect(screen.queryByText('Request Badge')).toBeNull();
+    expect(pageMock).toHaveBeenCalledWith(
+      'checkout_success',
+      expect.objectContaining({ version: 'proof_needed' })
+    );
   });
 
   it('settles in place on verified paid success: no confetti, a status pill and the billing link', async () => {
