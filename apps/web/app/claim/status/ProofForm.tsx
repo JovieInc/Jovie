@@ -74,7 +74,7 @@ export function ProofForm({
             ))}
           </RadioGroup>
           {selected !== 'spotify_bio' && (
-            <p className='mt-1 text-xs leading-5 text-secondary-token'>
+            <p className='mt-1 text-pretty text-xs leading-5 text-secondary-token'>
               Outside Spotify, your Spotify page has to link to that account.
             </p>
           )}
