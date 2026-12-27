@@ -5,6 +5,7 @@ import { Globe, Lock } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { useOptionalDashboardData } from '@/app/app/(shell)/dashboard/DashboardDataContext';
+import { ReleaseArtworkThumb } from '@/components/atoms/ReleaseArtworkThumb';
 import { SocialIcon } from '@/components/atoms/SocialIcon';
 import { EntityHeaderThumbnail } from '@/components/molecules/drawer/EntityHeader';
 import { QRCode } from '@/components/molecules/QRCode';
@@ -128,7 +129,8 @@ export function WelcomePageView({
             size={128}
             sizes='128px'
             priority
-            className='size-20 shrink-0 sm:size-32'
+            // Its own size is inline, so only a cap can make it smaller.
+            className='max-h-20 max-w-20 sm:max-h-32 sm:max-w-32'
           />
           <div className='min-w-0 flex-1'>
             <p className='truncate text-xl font-medium tracking-tight sm:text-3xl'>
@@ -149,7 +151,7 @@ export function WelcomePageView({
           </div>
           {isPublic ? (
             <figure
-              className='hidden shrink-0 text-center md:block'
+              className='hidden shrink-0 flex-col items-end md:flex'
               data-testid='chat-welcome-page-qr'
             >
               <QRCode
@@ -176,13 +178,11 @@ export function WelcomePageView({
                 >
                   {release ? (
                     <>
-                      <EntityHeaderThumbnail
-                        variant='artwork'
+                      <ReleaseArtworkThumb
                         src={release.artworkUrl}
                         alt=''
                         size={160}
-                        sizes='160px'
-                        className='aspect-square h-auto w-full'
+                        fluid
                       />
                       <p className='mt-2 truncate text-sm font-medium'>
                         {release.title}

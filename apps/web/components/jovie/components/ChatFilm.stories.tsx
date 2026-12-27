@@ -71,8 +71,9 @@ const meta = {
     ),
   ],
   args: {
-    src: '/cli/jovie-link-demo-16x9.mp4',
-    poster: '/demo/jovie-demo-poster.jpg',
+    // WebM, because the browser CI tests with cannot play H.264.
+    src: '/test-fixtures/chat-film.webm',
+    poster: '/images/demo/artwork-video.jpg',
     title: 'North Window',
     width: 1280,
     height: 720,
