@@ -27,7 +27,10 @@ export function parsePrOpenArgv(argv) {
     else if (f === '--ready') a.ready = true;
     else if (f === '--auto-merge') a.autoMerge = true;
     else if (f === '--draft') a.draft = true;
-    else if (f === '--park') a.park = true;
+    else if (f === '--hosted-draft') {
+      a.draft = true;
+      a.hostedDraft = true;
+    } else if (f === '--park') a.park = true;
     else if (f === '--on-green') a.onGreen = true;
     else if (f === '--wait-for-lane') a.waitForLane = true;
     else if (f === '--wip-override') a.wipOverride = v();

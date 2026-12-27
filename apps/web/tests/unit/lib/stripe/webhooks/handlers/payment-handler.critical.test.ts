@@ -1,3 +1,5 @@
+import { mockReceipt } from './payment-effect-fakes';
+
 /**
  * Payment Handler Tests
  *
@@ -32,7 +34,6 @@ const {
   mockLogFallback,
   mockRecordCommission,
   mockSendPaymentFailedEmail,
-  mockSendPaymentRecoveredEmail,
   mockShouldSendDunningEmail,
   mockLoggerWarn,
 } = vi.hoisted(() => ({
@@ -46,7 +47,6 @@ const {
   mockLogFallback: vi.fn(),
   mockRecordCommission: vi.fn(),
   mockSendPaymentFailedEmail: vi.fn(),
-  mockSendPaymentRecoveredEmail: vi.fn(),
   mockShouldSendDunningEmail: vi.fn(),
   mockLoggerWarn: vi.fn(),
 }));
@@ -91,7 +91,7 @@ vi.mock('@/lib/referrals/service', () => ({
 
 vi.mock('@/lib/stripe/dunning', () => ({
   sendPaymentFailedEmail: mockSendPaymentFailedEmail,
-  sendPaymentRecoveredEmail: mockSendPaymentRecoveredEmail,
+  sendPaymentRecoveredEmail: vi.fn(),
   shouldSendDunningEmail: mockShouldSendDunningEmail,
 }));
 
@@ -127,7 +127,6 @@ describe('@critical PaymentHandler', () => {
     mockInvalidateBillingCache.mockResolvedValue(undefined);
     mockRecordCommission.mockResolvedValue(undefined);
     mockSendPaymentFailedEmail.mockResolvedValue({ success: true });
-    mockSendPaymentRecoveredEmail.mockResolvedValue({ success: true });
     mockShouldSendDunningEmail.mockReturnValue(false);
     mockCaptureCriticalError.mockResolvedValue(undefined);
   });
@@ -390,7 +389,7 @@ describe('@critical PaymentHandler', () => {
       expect(mockRecordCommission).not.toHaveBeenCalled();
     });
 
-    it('sends recovery email when attempt_count > 1 (recovering from past_due)', async () => {
+    it('sends one receipt when attempt_count > 1 (recovering from past_due)', async () => {
       const mockSubscription = {
         id: 'sub_recover',
         status: 'active',
@@ -409,6 +408,7 @@ describe('@critical PaymentHandler', () => {
           data: {
             object: {
               id: 'in_recover',
+              livemode: true,
               amount_paid: 2999,
               amount_due: 2999,
               currency: 'usd',
@@ -427,16 +427,14 @@ describe('@critical PaymentHandler', () => {
 
       await handler.handle(context);
 
-      expect(mockSendPaymentRecoveredEmail).toHaveBeenCalledWith({
-        userId: 'app_user_default',
-        amountPaid: 2999,
-        currency: 'usd',
-        priceId: 'price_pro',
-        invoiceId: 'in_recover',
-      });
+      expect(mockReceipt).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'in_recover' }),
+        expect.anything(),
+        expect.any(String)
+      );
     });
 
-    it('does not send recovery email on first attempt', async () => {
+    it('does not send receipts for test invoices', async () => {
       const mockSubscription = {
         id: 'sub_first',
         status: 'active',
@@ -471,7 +469,7 @@ describe('@critical PaymentHandler', () => {
 
       await handler.handle(context);
 
-      expect(mockSendPaymentRecoveredEmail).not.toHaveBeenCalled();
+      expect(mockReceipt).not.toHaveBeenCalled();
     });
 
     it('skips when invoice has no subscription', async () => {

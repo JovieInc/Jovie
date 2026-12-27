@@ -8,8 +8,9 @@ const SHIP_MARKER_LINE_RE =
   /^[ \t]*<!--\s*jovie-auto-ready:\s*(?:park|on-green)\s*-->[ \t]*$/gim;
 
 /**
- * Body flags that only feed the template. `--park` and `--on-green` never
- * rebuild the body, so passing one of these with them is refused, not ignored.
+ * Body flags that only feed the template or its stack lines. `--park` and
+ * `--on-green` never rebuild the body, so passing one of these with them is
+ * refused, not ignored.
  */
 const TEMPLATE_FLAGS = Object.freeze([
   'summary',
@@ -25,6 +26,8 @@ const TEMPLATE_FLAGS = Object.freeze([
   'failingRun',
   'failingLogPath',
   'customerVisible',
+  'stackIntegrator',
+  'stackDeadline',
 ]);
 
 /**

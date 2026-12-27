@@ -1,3 +1,7 @@
+import {
+  meetsVisitThreshold,
+  readProfileVisits,
+} from '@/lib/audience/profile-visits';
 import type { AudienceMember } from '@/types';
 
 /**
@@ -9,7 +13,6 @@ import type { AudienceMember } from '@/types';
  */
 export type AudienceRowState = 'high' | 'rising' | 'dormant';
 
-const RISING_VISIT_THRESHOLD = 3;
 const RISING_AGE_DAYS = 7;
 const DORMANT_AGE_DAYS = 14;
 const MS_PER_DAY = 86_400_000;
@@ -36,25 +39,23 @@ export function deriveAudienceState(
 
   if (ageDays > DORMANT_AGE_DAYS) return 'dormant';
 
+  const frequent = meetsVisitThreshold(
+    readProfileVisits(member.visits),
+    'frequent'
+  );
   const recentlyActive = ageDays <= RISING_AGE_DAYS;
 
   // High-intent fans only count as "high" when they were also seen recently.
   // A high-intent fan last seen 8-14 days ago has cooled to "rising".
   if (member.intentLevel === 'high' && recentlyActive) return 'high';
 
-  if (
-    recentlyActive &&
-    (member.intentLevel === 'medium' || member.visits >= RISING_VISIT_THRESHOLD)
-  ) {
+  if (recentlyActive && (member.intentLevel === 'medium' || frequent)) {
     return 'rising';
   }
 
   // Past the rising window but inside the dormant cutoff (8-14d) — treat
   // high-intent and visited fans as "rising" so we don't lose them in the gap.
-  if (
-    member.intentLevel === 'high' ||
-    member.visits >= RISING_VISIT_THRESHOLD
-  ) {
+  if (member.intentLevel === 'high' || frequent) {
     return 'rising';
   }
 

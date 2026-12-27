@@ -152,7 +152,6 @@ The source defaults below are preserved in this slice.
 | `JOVIE_WORK_NAV` | `false` | Remove discoverability gate in favor of supported Work destination; preserve execution admission. |
 | `MERCH_MVP` | `true` | Remove product rollout gate; retain commerce/fulfillment incident stops and paid entitlements. |
 | `ONBOARDING_WOW_TASK_QUEUE` | `true` | Keep onboarding task-queue incident stop (JOV-3988). |
-| `PAID_WELCOME_EMAIL` | `false` | Keep founder first-send/transactional-delivery stop (JOV-6445). |
 | `PLAYLIST_ENGINE` | `true` | Keep scheduled playlist-generation provider-work stop; cron auth/budgets remain. |
 | `PROFILE_SEARCH_MONITORING` | `false` | Keep provider runner enable/stop; preserve scheduler, provider-health and budget controls. Do not flip its default or delete its live enable override. |
 | `RELEASE_PLAN_DEMO` | `false` | Delete mock demo route or replace only with real accepted behavior; never enable the mock in production. |
