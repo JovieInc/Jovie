@@ -58,6 +58,7 @@ import {
   PRESERVE_SOURCE_GENERATION,
   RESTORE_SOURCE_GENERATION,
 } from './source-validation-source-generation.test-support.mjs';
+import { storybookSetupJobs } from './source-validation-storybook-setup.test-support.mjs';
 import {
   isPlaywrightWarmMovedToContracts,
   normalizeDiskReadStep,
@@ -134,38 +135,6 @@ function normalizeSourceJob(job, opts = {}) {
         normalizeControlLeanSetupNodeWith(normalizeReuseStep(step, opts), opts)
       )
     ),
-  };
-}
-
-const UI = " && steps.scope.outputs.ui == 'true'";
-const UI_OR_STORYBOOK =
-  " && (steps.scope.outputs.ui == 'true' || steps.storybook.outputs.specs != '')";
-
-/**
- * A pull request that only selects a queue Storybook spec also runs it
- * (JOV-14474). The browser setup and the Storybook steps may drop to the wider
- * condition; the WCAG gate and every other step keep theirs.
- *
- * @param {Job} job
- * @param {Job} actual
- * @returns {Job}
- */
-function withStorybookOnlySetup(job, actual) {
-  const current = new Map(
-    (actual.steps ?? []).map(step => [step.name, step.if])
-  );
-  return {
-    ...job,
-    steps: job.steps.map(step => {
-      const wider = STORYBOOK_PR_STEPS.includes(step.name)
-        ? step.if?.replace(UI, '')
-        : step.uses?.startsWith('./.github/actions/setup-')
-          ? step.if?.replace(UI, UI_OR_STORYBOOK)
-          : undefined;
-      return wider && current.get(step.name) === wider
-        ? { ...step, if: wider }
-        : step;
-    }),
   };
 }
 
@@ -277,17 +246,14 @@ export function assertOriginalJobsRetained(current, baseline) {
     ...job,
     steps: job.steps?.filter(step => !owned.has(step.name)),
   });
-  // A called lane PR Ready needs (visual, 2026-11-29) may join the jobs.
+  // Called lanes may join; they have no baseline steps (visual, 2026-11-29).
   const added = new Set(['cancel-superseded', 'visual']);
   const keep = id => !added.has(id) || id in baseline.jobs;
   assert.deepEqual(
     Object.keys(current.jobs).filter(keep),
     Object.keys(baseline.jobs).filter(keep)
   );
-  for (const [id, base] of Object.entries(baseline.jobs)) {
-    const job =
-      id === 'a11y' ? withStorybookOnlySetup(base, current.jobs[id]) : base;
-    // Added called lanes (e.g. visual) have no baseline steps to compare.
+  for (const [id, job] of storybookSetupJobs(baseline, current)) {
     if (added.has(id)) continue;
     const actual =
       id === 'ready'
