@@ -302,9 +302,8 @@ private struct AppContentView: View {
 
         if let fixtureTimeline = appState.launchMode.chatEntityFixture
           ?? (LaunchFixtures.signsInChat(for: appState.launchMode) ? [] : nil) {
-          // Deterministic UI-testing fixture: bypasses the network
-          // client/cache entirely so parse→render can be asserted without a
-          // mocked backend.
+          // Deterministic UI-testing fixture: bypasses the network client and
+          // cache so parse→render can be asserted without a mocked backend.
           if appState.launchMode == .uiTestingStorefrontChat {
             MobileChatStorefrontFixture.primeMockupImages()
           }
