@@ -91,6 +91,7 @@ describe('library data', () => {
           },
         ],
         hasLyrics: true,
+        lyrics: 'Stored lyrics',
         hasArtwork: true,
         hasVideoLinks: false,
         assetKinds: ['artwork', 'preview', 'lyrics', 'providers'],
@@ -107,17 +108,12 @@ describe('library data', () => {
   });
 
   it('requires verified preview state before exposing audio playback', () => {
+    const previewUrl = 'https://example.com/preview.mp3';
     const [fallback] = buildLibraryReleaseAssets([
-      buildRelease({
-        previewUrl: 'https://example.com/preview.mp3',
-        previewVerification: 'fallback',
-      }),
+      buildRelease({ previewUrl, previewVerification: 'fallback' }),
     ]);
     const [verified] = buildLibraryReleaseAssets([
-      buildRelease({
-        previewUrl: 'https://example.com/preview.mp3',
-        previewVerification: 'verified',
-      }),
+      buildRelease({ previewUrl, previewVerification: 'verified' }),
     ]);
 
     expect(hasVerifiedLibraryAudioPreview(fallback!)).toBe(false);

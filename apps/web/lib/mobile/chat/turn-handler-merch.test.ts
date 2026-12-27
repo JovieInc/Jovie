@@ -236,6 +236,7 @@ describe('handleMobileChatTurn merch honesty (PR-5)', () => {
     });
     hoisted.reserveChatTurn.mockResolvedValue({
       outcome: 'reserved',
+      earlierTurns: [{ id: 's', role: 'assistant', parts: [] }],
       conversationId: 'conv_1',
       turn: { id: 'turn_1' },
     });
@@ -243,9 +244,6 @@ describe('handleMobileChatTurn merch honesty (PR-5)', () => {
     hoisted.checkAiChatRateLimitForPlan.mockResolvedValue({ success: true });
     hoisted.classifyIntent.mockReturnValue({ category: 'unknown' });
     hoisted.isDeterministicIntent.mockReturnValue(false);
-    hoisted.getMobileConversationDetail.mockResolvedValue({
-      messages: [],
-    });
     hoisted.fetchReleasesForChat.mockResolvedValue([]);
     streamMerch('Here are designs.', []);
   });

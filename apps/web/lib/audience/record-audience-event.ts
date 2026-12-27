@@ -35,6 +35,7 @@ export interface RecordAudienceEventInput {
 }
 
 export interface RecordAudienceEventOptions {
+  readonly eventId?: string;
   readonly includeLatestActionLabel?: boolean;
 }
 
@@ -106,7 +107,7 @@ export async function recordAudienceEvent(
       context: input.context,
     }) ?? 'Someone Interacted';
 
-  const eventId = randomUUID();
+  const eventId = options.eventId ?? randomUUID();
   await tx.insert(audienceActions).values({
     id: eventId,
     creatorProfileId: input.creatorProfileId,

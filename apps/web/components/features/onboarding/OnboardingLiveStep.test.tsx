@@ -102,6 +102,8 @@ describe('OnboardingLiveStep', () => {
     });
     const page = await screen.findByTestId('onboarding-live-page');
     expect(page).toHaveTextContent(song.title);
+    expect(page.closest('figure')).toHaveAttribute('data-catalog');
+    expect(screen.queryByTestId('upgrade-profile-preview')).toBeNull();
     expect(page).toHaveTextContent('Get Updates');
     expect(
       page.querySelector('[data-testid="profile-identity-portrait"] img')
