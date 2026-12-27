@@ -11,7 +11,6 @@ export interface PayViewProps {
   readonly amounts?: readonly number[];
 }
 
-/** The public Pay view shares the fixed-action dial with music Smart Links. */
 export function PayView({
   profileId,
   artistHandle,
@@ -87,6 +86,7 @@ export function PayView({
 
   return (
     <PaySection
+      className='pt-2'
       handle={artistHandle}
       amounts={[...amounts]}
       venmoLink={venmoLink}

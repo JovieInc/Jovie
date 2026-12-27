@@ -95,13 +95,12 @@ describe('M2 revenue-path canary contract', () => {
     expect(M2_PRO_MONTHLY_AMOUNT_CENTS).toBe(2000);
     expect(M2_PRO_MONTHLY_USD).toBe(ARTIST_VISIBILITY_OFFER.pro.monthlyUsd);
     expect(M2_CLAIM_PRICE_DISPLAY).toBe('$20');
-    expect(M2_ACTIVATION_MARKERS).toEqual(
-      expect.arrayContaining([
-        ARTIST_VISIBILITY_ACTIVATION_COPY.status,
-        CHECKOUT_RECOVERY_COPY.title,
-        CHECKOUT_PENDING_COPY.title,
-      ])
+    expect(M2_ACTIVATION_MARKERS).toContain(
+      ARTIST_VISIBILITY_ACTIVATION_COPY.status
     );
+    expect(M2_ACTIVATION_MARKERS).toContain(CHECKOUT_PENDING_COPY.title);
+    expect(M2_ACTIVATION_MARKERS).toContain(CHECKOUT_RECOVERY_COPY.subtitle);
+    expect(M2_ACTIVATION_MARKERS).toContain('Checkout not confirmed');
   });
 
   it('requires a credential-free http(s) target', () => {

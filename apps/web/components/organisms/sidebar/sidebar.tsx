@@ -4,7 +4,7 @@ import { Sheet, SheetContent } from '@jovie/ui';
 import React from 'react';
 import { SHELL_RAIL_ALLOCATION } from '@/components/shell/rail-motion';
 import { moveSidebarNavFocus } from '@/components/shell/sidebar-arrow-navigation';
-import { useRailMotionPhase } from '@/components/shell/useRailMotionPhase';
+import { useRailFocusReturn } from '@/components/shell/useRailFocusReturn';
 import { cn } from '@/lib/utils';
 import { useSidebar } from './context';
 
@@ -30,6 +30,7 @@ export const Sidebar = React.forwardRef<
     const {
       isMobile,
       state,
+      railPhase = state,
       openMobile,
       setOpenMobile,
       isPreview,
@@ -38,8 +39,9 @@ export const Sidebar = React.forwardRef<
     } = useSidebar();
     // Shared rail lifecycle: certification samples data-rail-phase to prove
     // opening/closing resolve toward the latest requested state (JOV-4522).
-    const railPhase = useRailMotionPhase(state === 'open');
     const navRootRef = React.useRef<HTMLDivElement>(null);
+    const hidden = railPhase === 'closed';
+    useRailFocusReturn(navRootRef, hidden, 'left');
     // Native listener: arrow roaming is an accelerator on top of Tab order.
     React.useEffect(() => {
       const root = navRootRef.current;
@@ -111,15 +113,18 @@ export const Sidebar = React.forwardRef<
             size and footer `mt-auto` has nothing to push against (JOV-3960). */}
         <div
           ref={ref}
-          // Allocate atomically. Interpolating this width clips the labels
-          // and sweeps the main plane through the native window controls.
+          // Only the slot resizes. The column travels a full width even
+          // during a peek, where the slot stays at zero.
           style={{ width: pinned ? 'var(--sidebar-width)' : 0 }}
           data-rail-preview-region='left'
           data-rail-preview={isPreview || undefined}
           data-rail-pinned={pinned}
+          data-rail-floating={isFloating || undefined}
           className={cn(
             'group peer relative max-lg:hidden h-full min-h-0 min-w-0 shrink-0 overflow-x-clip text-sidebar-foreground lg:sticky lg:top-0 lg:z-10',
-            state === 'closed' && 'hidden'
+            SHELL_RAIL_ALLOCATION,
+            isFloating && 'overflow-visible',
+            hidden && 'invisible'
           )}
           id={!isMobile ? 'shell-left-rail' : undefined}
           data-state={state}
@@ -127,12 +132,13 @@ export const Sidebar = React.forwardRef<
           data-collapsible={state === 'closed' ? collapsible : ''}
           data-variant={variant}
           data-side={side}
-          aria-hidden={isMobile || state === 'closed' || undefined}
-          inert={isMobile || state === 'closed' || undefined}
+          aria-hidden={isMobile || hidden || undefined}
+          inert={isMobile || hidden || undefined}
         >
           <div
             className={cn(
               'h-full w-(--sidebar-width) overflow-hidden',
+              state === 'closed' && 'opacity-90',
               isFloating
                 ? 'absolute top-0 left-0 z-30 shadow-(--app-shell-drawer-shadow)'
                 : 'relative',
@@ -143,6 +149,13 @@ export const Sidebar = React.forwardRef<
               className
             )}
             {...props}
+            style={{
+              ...props.style,
+              transform:
+                state === 'closed'
+                  ? `translateX(${side === 'left' ? '-' : ''}100%)`
+                  : 'translateX(0)',
+            }}
           >
             <div
               data-sidebar='sidebar'

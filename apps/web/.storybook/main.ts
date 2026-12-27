@@ -2,6 +2,7 @@ import type { StorybookConfig } from '@storybook/nextjs-vite';
 import { createRequire } from 'module';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { adminActionAliases } from './admin-action-aliases';
 import { applyStorybookLinearUploadStub } from './linear-upload-image-stub.mjs';
 import { FULL_CATALOG_STORIES, LIVE_CERT_STORIES } from './story-catalog.ts';
 
@@ -278,10 +279,7 @@ const config: StorybookConfig = {
           find: '@/lib/auth/dev-test-auth-identity',
           replacement: require.resolve('./dev-test-auth-identity-mock.ts'),
         },
-        {
-          find: '@/app/app/(shell)/admin/actions',
-          replacement: require.resolve('./admin-actions-mock.ts'),
-        },
+        ...adminActionAliases,
         {
           find: '@/app/app/(shell)/dashboard/actions',
           replacement: require.resolve('./dashboard-actions-mock.ts'),

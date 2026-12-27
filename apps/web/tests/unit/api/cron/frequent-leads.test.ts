@@ -115,6 +115,7 @@ vi.mock(
 );
 
 vi.mock('@/lib/billing/sync-remediation', () => ({
+  runPaidAccessSweep: async () => ({ fixed: 1, errors: [], truncated: false }),
   runBillingSyncRemediation: mockRunBillingSyncRemediation,
 }));
 
@@ -139,6 +140,7 @@ vi.mock('@/lib/env-server', () => ({
 }));
 
 vi.mock('@/lib/error-tracking', () => ({
+  captureWarning: vi.fn(),
   captureError: mockCaptureError,
 }));
 
@@ -202,12 +204,13 @@ vi.mock('@/lib/tracking/forwarding', () => ({
   processPendingEvents: mockProcessPendingEvents,
 }));
 
-vi.mock('@/lib/utils/logger', () => ({
-  logger: {
-    info: vi.fn(),
-    warn: vi.fn(),
-    error: vi.fn(),
-  },
+vi.mock('@/lib/discography/spotify-release-detection', () => ({
+  detectSpotifyReleases: async () => ({
+    attempted: 0,
+    synced: 0,
+    failed: 0,
+    imported: 0,
+  }),
 }));
 
 vi.mock('@/app/api/cron/schedule-release-notifications/route', () => ({

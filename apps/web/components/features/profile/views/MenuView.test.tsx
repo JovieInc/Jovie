@@ -21,17 +21,17 @@ describe('MenuView', () => {
     ).toEqual(['Share Profile', 'Pay', 'Contact']);
   });
 
-  it('adds Release credits only when credits can open (jov.ie/tim dogfood)', () => {
+  it('adds Release Credits only when credits can open (jov.ie/tim dogfood)', () => {
     const onOpenReleaseCredits = vi.fn();
     const { rerender } = render(<MenuView {...baseProps} />);
     expect(
-      screen.queryByRole('button', { name: 'Release credits' })
+      screen.queryByRole('button', { name: 'Release Credits' })
     ).toBeNull();
 
     rerender(
       <MenuView {...baseProps} onOpenReleaseCredits={onOpenReleaseCredits} />
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Release credits' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Release Credits' }));
     expect(onOpenReleaseCredits).toHaveBeenCalledTimes(1);
   });
 

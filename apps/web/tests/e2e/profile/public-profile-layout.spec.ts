@@ -963,7 +963,8 @@ test.describe('Public profile /tim layout hardening @regression', () => {
       ).not.toBeNull();
       expect(metrics.shell?.left ?? 0).toBeGreaterThanOrEqual(-1);
       expect(metrics.shell?.right ?? 0).toBeLessThanOrEqual(viewport.width + 1);
-      // The compact profile leads with the 80px identity portrait; the
+      const portraitSize = viewport.width < 768 ? 96 : 80;
+      // The compact profile leads with the identity portrait; the
       // desktop shell (when shipped) keeps its independent 240px composition
       // floor.
       if (!viewport.isMobile && metrics.desktopCover) {
@@ -994,12 +995,12 @@ test.describe('Public profile /tim layout hardening @regression', () => {
         }
 
         expect(
-          Math.abs(media.width - 80),
-          `${viewport.id} portrait should be 80px`
+          Math.abs(media.width - portraitSize),
+          `${viewport.id} portrait should be ${portraitSize}px`
         ).toBeLessThanOrEqual(1);
         expect(
-          Math.abs(media.height - 80),
-          `${viewport.id} portrait should be 80px`
+          Math.abs(media.height - portraitSize),
+          `${viewport.id} portrait should be ${portraitSize}px`
         ).toBeLessThanOrEqual(1);
         expectTabsBetweenIdentityAndRail(
           metrics,

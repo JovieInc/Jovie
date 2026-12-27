@@ -34,7 +34,6 @@ const renderStep = (props: Partial<OnboardingLiveStepProps> = {}) =>
 const { username, displayName } = STORY_PREVIEW.artist;
 
 describe('OnboardingLiveStep', () => {
-  // Loaded on demand in the step; its first cold import outlasts findBy's 1s.
   beforeAll(async () => {
     await import('@/features/profile/ProfileSurfacePreview');
   }, 30_000);
@@ -59,7 +58,11 @@ describe('OnboardingLiveStep', () => {
       'href',
       '/app/chat?from=onboarding'
     );
-    expect(await screen.findByTestId('onboarding-live-page')).toHaveTextContent(
+    await screen.findByTestId('onboarding-live-page');
+    expect(
+      container.querySelector('.system-b-onboarding-live-phone [inert]')
+    ).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByTestId('onboarding-live-page')).toHaveTextContent(
       displayName
     );
     await expectNoA11yViolations(container);
@@ -69,6 +72,41 @@ describe('OnboardingLiveStep', () => {
       title: displayName,
       url: expect.stringMatching(new RegExp(`/${username}$`)),
     });
+  });
+
+  it('leaves the photo slot empty when the artist has no photo', () => {
+    renderStep({
+      preview: {
+        ...STORY_PREVIEW,
+        releases: [],
+        artist: { ...STORY_PREVIEW.artist, avatarUrl: null },
+      },
+    });
+    const page = screen.getByTestId('onboarding-live-page');
+    expect(page.querySelector('img')).toBeNull();
+    expect(page).toHaveTextContent('Get Updates');
+  });
+
+  it('shows a released song even before the artist adds a photo', async () => {
+    const song = {
+      ...STORY_PREVIEW.releases[0]!,
+      releaseDate: '2020-01-01',
+      title: 'Late Ferry',
+    };
+    renderStep({
+      preview: {
+        ...STORY_PREVIEW,
+        releases: [song],
+        artist: { ...STORY_PREVIEW.artist, avatarUrl: null },
+      },
+    });
+    const page = await screen.findByTestId('onboarding-live-page');
+    expect(page).toHaveTextContent(song.title);
+    expect(page).toHaveTextContent('Get Updates');
+    expect(
+      page.querySelector('[data-testid="profile-identity-portrait"] img')
+    ).toBeNull();
+    expect(page).not.toHaveTextContent('No information available yet.');
   });
 
   it('says when the link was copied', () => {

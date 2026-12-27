@@ -6,7 +6,7 @@
   --audience-face-4: #444a66;
   --audience-face-5: #4e4a42;
   --audience-tile: 2.125rem;
-  --audience-row: 3.25rem;
+  --audience-row: var(--phone-list-row-height);
   --audience-unit: 0.5625rem;
 }
 .audience-workspace th :is(div, button) {

@@ -1,7 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
+import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import { CHECKOUT_RECOVERY_COPY } from '@/app/billing/success/checkout-success-state';
+import { evaluateActivationSurface } from '@/lib/canaries/m2-revenue-path';
 import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { UpgradeConfirmation } from './UpgradeConfirmation';
@@ -18,6 +21,39 @@ vi.mock('next/link', () => ({
 const PREVIEW = <figure data-testid='preview'>Page</figure>;
 
 describe('UpgradeConfirmation', () => {
+  it('matches the unconfirmed marker in the actual React server HTML', () => {
+    const successBody = renderToString(
+      <UpgradeConfirmation
+        kind='recovery'
+        title={CHECKOUT_RECOVERY_COPY.title}
+        subtitle={CHECKOUT_RECOVERY_COPY.subtitle}
+      />
+    );
+    expect(successBody).toContain('couldn&#x27;t');
+    const result = evaluateActivationSurface({
+      successBody,
+      successStatus: 200,
+      sessionStatus: 401,
+    });
+    expect(result.ok).toBe(true);
+    expect(result.evidence).toContain(CHECKOUT_RECOVERY_COPY.subtitle);
+  });
+
+  it('gives a signed-out buyer just one way back to the receipt', () => {
+    const href = '/signin?redirect_url=%2Fbilling%2Fsuccess';
+    render(
+      <UpgradeConfirmation
+        kind='recovery'
+        title='Payment received'
+        subtitle='Sign in to continue.'
+        primary={{ label: 'Sign In', href }}
+      />
+    );
+    expect(screen.getByRole('link')).toHaveAccessibleName('Sign In');
+    expect(screen.getByRole('link')).toHaveAttribute('href', href);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
   it('leads a paid buyer to the next step, with the page second and the payment record', async () => {
     const onRequest = vi.fn();
     const { container } = render(
@@ -80,7 +116,7 @@ describe('UpgradeConfirmation', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 
-  it('offers a way back into an open checkout and drops the page while recovering', async () => {
+  it('offers a way back into an open checkout and drops the page while recovering', () => {
     const onCheckAgain = vi.fn();
     render(
       <UpgradeConfirmation
@@ -92,13 +128,13 @@ describe('UpgradeConfirmation', () => {
         preview={PREVIEW}
       />
     );
-    expect(screen.getByRole('link', { name: 'Try again' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Try Again' })).toHaveAttribute(
       'href',
       'https://checkout.stripe.com/c/pay/cs_1'
     );
-    await userEvent.click(screen.getByRole('button', { name: 'Check again' }));
-    expect(onCheckAgain).toHaveBeenCalledOnce();
-    expect(screen.getByRole('link', { name: 'Contact support' })).toBeVisible();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link')).toHaveLength(2);
+    expect(screen.getByRole('link', { name: 'Contact Support' })).toBeVisible();
     expect(screen.queryByTestId('preview')).not.toBeInTheDocument();
     expect(
       screen.queryByTestId('checkout-success-status')
@@ -110,12 +146,19 @@ describe('UpgradeConfirmation', () => {
     render(
       <UpgradeConfirmation
         kind='recovery'
-        title='Checkout not confirmed'
+        title="We couldn't check your payment yet"
         subtitle='We could not confirm this checkout.'
+        secondary={{ label: 'Open Jovie', href: '/app' }}
         onCheckAgain={onCheckAgain}
       />
     );
     const check = screen.getByTestId('checkout-check-again');
+    expect(check).toHaveAccessibleName('Check Again');
+    expect(screen.getByRole('link', { name: 'Open Jovie' })).toHaveAttribute(
+      'href',
+      '/app'
+    );
+    expect(screen.queryByText('Try Again')).not.toBeInTheDocument();
     expect(check.tagName).toBe('BUTTON');
     expect(screen.queryByTestId('checkout-resume-open-session')).toBeNull();
     await userEvent.click(check);

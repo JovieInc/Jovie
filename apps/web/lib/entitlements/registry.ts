@@ -146,7 +146,6 @@ const PRO_LIMITS: PlanEntitlements['limits'] = {
 const PRO_FEATURES: readonly string[] = [
   'All Free features +',
   'Fan sends separately metered; paid sending unavailable',
-  'Pre-save campaigns',
   'Pre-release & countdown pages',
   'Advanced analytics & geographic insights',
   'AI-powered insights',
@@ -400,12 +399,6 @@ export const PRICING_COMPARISON: readonly PricingCategory[] = [
       {
         name: 'Manual release creation',
         free: true,
-        pro: true,
-        max: true,
-      },
-      {
-        name: 'Pre-save campaigns',
-        free: false,
         pro: true,
         max: true,
       },

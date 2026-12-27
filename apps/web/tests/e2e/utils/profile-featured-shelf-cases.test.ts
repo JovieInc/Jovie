@@ -1,7 +1,132 @@
 import { expect, test } from '@playwright/test';
-import { openFeaturedProfile } from './profile-featured-art-admission';
+import { waitForSettledProfileLayout } from './profile-admission-layout';
+import {
+  DEMO_FEATURED_PROFILE,
+  openFeaturedProfile,
+} from './profile-featured-art-admission';
+import { installPublicRouteMocks } from './public-surface-helpers';
 
 export function registerProfileFeaturedShelfCaseTests() {
+  test('phone identity has filled controls and a dimmed portrait behind the name', async ({
+    page,
+  }) => {
+    await openFeaturedProfile(page, { width: 390, height: 844 });
+    const header = page.getByTestId('profile-identity-header');
+    await expect
+      .poll(
+        async () =>
+          (await header.getByTestId('profile-identity-portrait').boundingBox())
+            ?.y
+      )
+      .toBe(56);
+    await expect(page.getByTestId('profile-cover-accent-line')).toBeHidden();
+    await expect(header.locator('.profile-glass-pill')).toHaveCSS(
+      'height',
+      '40px'
+    );
+    await expect(header.getByRole('button', { name: 'Get Updates' })).toHaveCSS(
+      'height',
+      '44px'
+    );
+    const social = header
+      .getByTestId('profile-identity-social-row')
+      .getByRole('link');
+    await expect(social).toHaveCount(2);
+    const faces = await social.evaluateAll(links =>
+      links.map(link => {
+        const box = link.getBoundingClientRect();
+        const inset = Number.parseFloat(getComputedStyle(link).borderLeftWidth);
+        return {
+          left: box.left + inset,
+          right: box.right - inset,
+          size: box.width - 2 * inset,
+          y: box.y,
+        };
+      })
+    );
+    expect(faces.map(face => face.size)).toEqual([40, 40]);
+    expect(faces[1].left - faces[0].right).toBe(12);
+    expect(faces[0].y).toBe(faces[1].y);
+    const pill = await header.locator('.profile-glass-pill').boundingBox();
+    expect(pill?.x).toBe(20);
+    expect(faces[1].right).toBe(370);
+    expect(faces[0].left - (pill?.x ?? 0) - (pill?.width ?? 0)).toBe(12);
+    await expect(social.first().locator('svg')).toHaveCSS('width', '16px');
+    await expect(header.getByTestId('profile-identity-link')).toHaveCSS(
+      'font-size',
+      '28px'
+    );
+    await expect(header.getByTestId('profile-identity-portrait')).toHaveCSS(
+      'width',
+      '96px'
+    );
+    const cover = page.getByTestId('profile-featured-shelf-cover');
+    expect((await cover.boundingBox())?.y).toBe(382);
+    const strip = page.getByTestId('profile-tab-bar');
+    const compact = page.getByTestId('profile-compact-artist');
+    await expect(compact).toHaveCSS('opacity', '0');
+    await strip.getByRole('button', { name: 'Music', exact: true }).click();
+    await expect(strip).toHaveAttribute('data-stuck', 'true');
+    await expect
+      .poll(async () => {
+        const bar = await strip.boundingBox();
+        const box = await cover.boundingBox();
+        return bar && box ? box.y - bar.y - bar.height : null;
+      })
+      .toBe(16);
+    await expect(compact).toHaveCSS('opacity', '1');
+    await expect(compact).toHaveCSS('font-size', '16px');
+    await expect(compact).toHaveCSS('font-weight', '600');
+    await expect(compact).toHaveText(
+      await header.getByTestId('profile-identity-link').innerText()
+    );
+    await expect(compact.locator('img')).toHaveCSS('width', '32px');
+    expect(await strip.evaluate(el => el.getBoundingClientRect().bottom)).toBe(
+      100
+    );
+    const photo = header.locator('.profile-phone-backdrop > div');
+    await expect(photo).toHaveCSS('filter', 'blur(32px)');
+    await expect(photo).toHaveCSS('opacity', '0.62');
+    await expect(cover).toHaveCSS('box-shadow', 'none');
+    await expect(
+      page.locator('.profile-featured-shelf-listen').first()
+    ).toHaveCSS('background-color', 'rgb(242, 242, 243)');
+    const icon = strip.locator('.profile-tab-strip__icon').first();
+    expect(
+      await icon.evaluate(
+        el => el.getBoundingClientRect().y + el.clientHeight / 2
+      )
+    ).toBe(70);
+    // The spring scales the underline vertically until its velocity reaches zero.
+    const lens = strip.locator('.profile-tab-strip__lens');
+    await expect.poll(async () => (await lens.boundingBox())?.y).toBe(88);
+    await expect(header.getByTestId('profile-identity-link')).toHaveCSS(
+      'color',
+      'rgb(255, 255, 255)'
+    );
+    await page.setViewportSize({ width: 1440, height: 960 });
+    await expect(page.locator('.profile-phone-backdrop')).toHaveCount(0);
+    await expect(page.getByTestId('profile-cover-accent-line')).toBeVisible();
+  });
+
+  test('desktop Music uses the available height for Listen on', async ({
+    page,
+  }) => {
+    await installPublicRouteMocks(page);
+    await page.setViewportSize({ width: 1440, height: 960 });
+    await page.goto(DEMO_FEATURED_PROFILE, { waitUntil: 'domcontentloaded' });
+    await waitForSettledProfileLayout(page, 'desktop');
+    await page
+      .getByTestId('profile-desktop-work')
+      .getByText('View all', { exact: true })
+      .click();
+    const services = page.getByTestId('profile-listen-desktop-services');
+    await expect(services).toBeInViewport({ ratio: 1 });
+    await page.setViewportSize({ width: 1440, height: 700 });
+    await services.scrollIntoViewIfNeeded();
+    await expect(services).toBeInViewport({ ratio: 1 });
+  });
+
   test('bright cover keeps words off the picture', async ({ page }) => {
     await openFeaturedProfile(
       page,
@@ -119,6 +244,8 @@ export function registerProfileFeaturedShelfCaseTests() {
   test('no releases hides Home and Music and opens the first remaining tab', async ({
     page,
   }) => {
+    // The demo show is twelve days from today. Keep the single-digit date under test.
+    await page.clock.setFixedTime(new Date('2026-12-25T12:00:00Z'));
     await openFeaturedProfile(
       page,
       { width: 390, height: 844 },
@@ -141,6 +268,7 @@ export function registerProfileFeaturedShelfCaseTests() {
     await expect(
       dates.getByRole('link', { name: /Tickets for/ }).first()
     ).toHaveAttribute('href', /^https:/);
+    await expect(first.locator('time')).toHaveText('Jan 6');
     const nav = page.getByTestId('profile-bottom-nav');
     await expect(
       nav.getByRole('button', { name: 'Home', exact: true })
@@ -159,11 +287,28 @@ export function registerProfileFeaturedShelfCaseTests() {
       { width: 390, height: 844 },
       '&releases=none&events=empty'
     );
+    await expect(page.getByTestId('profile-bottom-nav')).toHaveCount(0);
+    const about = page
+      .getByTestId('profile-content-scroll')
+      .locator('div[data-testid=profile-primary-tab-about]');
+    await expect(about).toBeVisible();
+    await expect(about.getByText('About', { exact: true })).toBeHidden();
+    await expect(about).toHaveCSS('border-top-width', '0px');
+    await expect(about.locator('.profile-genre').first()).toHaveCSS(
+      'border-top-width',
+      '0px'
+    );
+    const booking = about.getByRole('link', { name: /Booking/ });
+    await expect(booking).toHaveAttribute('href', /mode=contact/);
+    await expect(booking).toHaveCSS('height', '58px');
+    expect((await booking.boundingBox())?.x).toBe(20);
+    await expect(booking.getByText('Booking')).toHaveCSS('font-size', '16px');
+    await expect(booking.locator('span').nth(1)).toHaveCSS('font-size', '13px');
     await expect(
       page
-        .getByTestId('profile-bottom-nav')
-        .getByRole('button', { name: 'About' })
-    ).toHaveAttribute('aria-current', 'page');
+        .getByTestId('profile-content-scroll')
+        .getByTestId('profile-jovie-branding')
+    ).toHaveCSS('padding-top', '32px');
   });
 
   test('200% text still shows the full shelf title', async ({ page }) => {

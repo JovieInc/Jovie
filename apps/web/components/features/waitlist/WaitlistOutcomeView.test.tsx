@@ -17,50 +17,23 @@ describe('WaitlistOutcomeView states', () => {
     vi.clearAllMocks();
   });
 
-  it('shows the saved request, notification address, and a way to review it', async () => {
-    const { container } = render(
-      <WaitlistOutcomeView outcome='pending' email='artist@example.com' />
-    );
-
-    expect(
-      screen.getByRole('heading', { level: 1, name: "You're on the waitlist." })
-    ).toBeInTheDocument();
-    expect(screen.getByTestId('waitlist-next-steps')).toHaveTextContent(
-      'We’ll email artist@example.com.'
-    );
-    expect(
-      screen.getByRole('link', { name: 'Review Your Request' })
-    ).toHaveAttribute('href', APP_ROUTES.START);
-    expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull();
-    await expectNoA11yViolations(container);
-  });
-
-  it('distinguishes a reserved address from a published profile without promising a date', () => {
+  it('checks the saved address in place and offers sign out without promising mail', async () => {
     const { container } = render(
       <WaitlistOutcomeView
         outcome='pending'
         email='artist@example.com'
-        reservedHandle='coolartist'
+        reservedHandle='miravale'
       />
     );
-
-    expect(screen.getByText('jov.ie/coolartist')).toBeVisible();
     expect(
-      screen.getByRole('link', { name: 'Review Your Draft' })
-    ).toHaveAttribute('href', APP_ROUTES.START);
-    expect(screen.getByText(/saved as a draft.*isn’t live yet/)).toBeVisible();
-    expect(container.textContent).not.toMatch(
-      /is yours|few days|usually|instant/
-    );
-  });
-
-  it('gives a truthful next action when no contact email is known', async () => {
-    const { container } = render(<WaitlistOutcomeView outcome='pending' />);
-
-    expect(screen.getByTestId('waitlist-next-steps')).toHaveTextContent(
-      'Return here to check your access.'
-    );
-    expect(container.textContent).not.toMatch(/email|jov\.ie\//);
+      screen.getByRole('heading', { name: 'Your address is saved' })
+    ).toBeVisible();
+    expect(screen.getByText('jov.ie/miravale')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Check Again' })).toBeVisible();
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(container.textContent).not.toMatch(/email|draft|live|receipt/i);
+    await userEvent.click(screen.getByRole('button', { name: 'Sign Out' }));
+    expect(signOutMock).toHaveBeenCalledWith({ redirectUrl: APP_ROUTES.HOME });
     await expectNoA11yViolations(container);
   });
 
@@ -118,7 +91,7 @@ describe('WaitlistOutcomeView states', () => {
       </div>
     );
 
-    expect(screen.getByTestId('waitlist-next-steps')).toHaveTextContent(email);
+    expect(container.textContent).not.toContain(email);
     await expectNoA11yViolations(container);
   });
 
@@ -136,7 +109,7 @@ describe('WaitlistOutcomeView states', () => {
       );
       expect(screen.getByText(/^Today’s spots are taken\./)).toBeVisible();
       expect(screen.getByTestId('waitlist-next-steps')).toHaveTextContent(
-        /More spots open today at 4:00.PM\. Come back then and we’ll check again\./
+        /More open today at 4:00.PM/
       );
       expect(container.textContent).not.toMatch(/We’ll email/);
 
@@ -147,7 +120,7 @@ describe('WaitlistOutcomeView states', () => {
         />
       );
       expect(screen.getByTestId('waitlist-next-steps')).toHaveTextContent(
-        /More spots open tomorrow at 1:00.AM/
+        /More open tomorrow at 1:00.AM/
       );
     } finally {
       vi.useRealTimers();

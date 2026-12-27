@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ProfileFeaturedShelf } from './ProfileFeaturedShelf';
 
@@ -8,10 +8,33 @@ const RELEASE = {
   slug: 'night-ferry',
   artworkUrl: '/images/avatars/tim-white.jpg',
   releaseType: 'single',
-  releaseDate: '2026-12-12T00:00:00.000Z',
+  releaseDate: new Date().toISOString().slice(0, 4) + '-01-01',
 } as const;
 
 describe('ProfileFeaturedShelf', () => {
+  it.each([
+    ['tomorrow', '2026-12-26T00:00:00Z', 'Get Updates'],
+    ['today', '2026-12-25T23:59:00Z', 'Listen'],
+    ['undated', null, 'Listen'],
+  ] as const)('opens the release page for %s', (_, releaseDate, label) => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2026-12-25T08:00:00Z'));
+      render(
+        <ProfileFeaturedShelf
+          artistHandle='artist'
+          release={{ ...RELEASE, releaseDate }}
+        />
+      );
+      expect(screen.getByRole('link', { name: label })).toHaveAttribute(
+        'href',
+        '/artist/night-ferry'
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('shows the cover, title, date line and Listen', async () => {
     const { container } = render(
       <ProfileFeaturedShelf artistHandle='artist' release={RELEASE} />
@@ -21,7 +44,7 @@ describe('ProfileFeaturedShelf', () => {
       screen.getByTestId('profile-featured-shelf-title')
     ).toHaveTextContent('Night Ferry');
     expect(screen.getByTestId('profile-featured-shelf-meta')).toHaveTextContent(
-      'Single, December 12'
+      'Single, January 1'
     );
     expect(screen.getByRole('link', { name: 'Listen' })).toHaveAttribute(
       'href',

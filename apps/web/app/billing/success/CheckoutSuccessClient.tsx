@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { UpgradeConfirmation } from '@/components/organisms/billing/UpgradeConfirmation';
+import { APP_ROUTES } from '@/constants/routes';
 import { page, track } from '@/lib/analytics';
 import type {
   UpgradeNextStep,
@@ -27,15 +28,7 @@ const UpgradeProfilePreview = dynamic(
     import('@/components/organisms/billing/UpgradeProfilePreview').then(
       module => module.UpgradeProfilePreview
     ),
-  {
-    ssr: false,
-    loading: () => (
-      <div
-        className='min-h-96 w-full flex-1 rounded-t-3xl border border-b-0 border-subtle bg-page'
-        aria-hidden
-      />
-    ),
-  }
+  { ssr: false, loading: () => null }
 );
 
 export interface CheckoutSuccessClientProps {
@@ -202,6 +195,7 @@ export function CheckoutSuccessClient({
     sessionStatus,
   });
 
+  const openJovie = { href: APP_ROUTES.DASHBOARD, label: 'Open Jovie' };
   const actions =
     view.kind === 'success'
       ? resolvePaidSuccessActions({
@@ -212,7 +206,11 @@ export function CheckoutSuccessClient({
           returnChatHref: receipt.returnChatHref,
           nextStep,
         })
-      : null;
+      : view.kind === 'recovery' && sessionStatus !== 'open'
+        ? view.reason !== 'activating'
+          ? { primary: null, secondary: openJovie }
+          : { primary: openJovie, secondary: null }
+        : null;
 
   return (
     <UpgradeConfirmation
@@ -229,7 +227,7 @@ export function CheckoutSuccessClient({
           : null
       }
       openCheckoutUrl={openCheckoutUrl}
-      onCheckAgain={checkoutSessionId ? retry : null}
+      onCheckAgain={checkoutSessionId && !isSessionPlanPending ? retry : null}
       verification={
         view.kind === 'success' &&
         billingData?.isPro &&

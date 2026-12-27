@@ -48,6 +48,25 @@ describe('FilterCheckboxItem', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('keeps a zero count visible without checking the option', () => {
+    render(
+      <div role='menu'>
+        <FilterCheckboxItem
+          label='Draft'
+          count={0}
+          checked={false}
+          onCheckedChange={vi.fn()}
+        />
+      </div>
+    );
+    const row = screen.getByRole('menuitemcheckbox', {
+      name: 'Draft 0',
+      checked: false,
+    });
+    expect(row.querySelector('[data-menu-trailing]')).toHaveTextContent('0');
+    expect(row.querySelector('svg')).toBeNull();
+  });
+
   it('exposes checkbox menu semantics for assistive technology', async () => {
     const { container } = render(
       <div role='menu'>

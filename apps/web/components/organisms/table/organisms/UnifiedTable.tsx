@@ -11,7 +11,7 @@ import React, {
   useState,
 } from 'react';
 import { Icon } from '@/components/atoms/Icon';
-import { TABLE_MIN_WIDTHS } from '@/lib/constants/layout';
+import { PHONE_LIST_ROW, TABLE_MIN_WIDTHS } from '@/lib/constants/layout';
 import {
   type ColumnDef,
   type ColumnPinningState,
@@ -111,10 +111,12 @@ export interface UnifiedTableProps<TData extends RowData> {
    */
   readonly enableVirtualization?: boolean;
 
-  /** Legacy px when `rowMode` omitted; prefer dense mode. */
+  /** Deprecated. Row geometry is fixed even for legacy callers. */
   readonly rowHeight?: number;
-  /** Fixed geometry; defaults to dense 32px (DRI-21). */
+  /** Legacy modes share the canonical dimensions. */
   readonly rowMode?: TableRowMode;
+  /** The caller is rendering its two-line phone list. */
+  readonly phoneList?: boolean;
 
   /**
    * Number of rows to render above/below viewport
@@ -454,6 +456,7 @@ function UnifiedTableContent<TData extends RowData>({
   onSortingChange,
   enableVirtualization,
   rowHeight,
+  phoneList = false,
   rowMode = TABLE_CANONICAL_ROW_MODE,
   overscan = 5,
   renderRow,
@@ -503,7 +506,9 @@ function UnifiedTableContent<TData extends RowData>({
   // Cell identity follows the table option. The provider disables layout
   // animation for reduced motion without remounting cells after hydration.
   const snapColumns = columnSnap;
-  const resolvedRowHeight = resolveTableRowHeightPx(rowMode, rowHeight);
+  const resolvedRowHeight = phoneList
+    ? PHONE_LIST_ROW.rowHeight
+    : resolveTableRowHeightPx(rowMode, rowHeight);
   const [scrollMargin, setScrollMargin] = useState(0);
   const setPreamble = useCallback((node: HTMLDivElement | null) => {
     if (!node) return;
@@ -966,7 +971,7 @@ function UnifiedTableContent<TData extends RowData>({
         <table
           className={tableClassName}
           data-table-row-mode={rowMode}
-          style={{ minWidth, ...tableRowModeStyle(rowMode) }}
+          style={{ minWidth, ...tableRowModeStyle(rowMode, phoneList) }}
         >
           <caption className='sr-only'>
             {caption ?? 'Loading table data'}
@@ -1001,7 +1006,7 @@ function UnifiedTableContent<TData extends RowData>({
         <table
           className={tableClassName}
           data-table-row-mode={rowMode}
-          style={{ minWidth, ...tableRowModeStyle(rowMode) }}
+          style={{ minWidth, ...tableRowModeStyle(rowMode, phoneList) }}
         >
           <caption className='sr-only'>{caption ?? 'Empty table'}</caption>
           {columnGroup}
@@ -1036,7 +1041,7 @@ function UnifiedTableContent<TData extends RowData>({
           <table
             className={tableClassName}
             data-table-row-mode={rowMode}
-            style={{ minWidth, ...tableRowModeStyle(rowMode) }}
+            style={{ minWidth, ...tableRowModeStyle(rowMode, phoneList) }}
           >
             <caption className='sr-only'>
               {caption ?? 'Grouped table data'}
@@ -1075,7 +1080,7 @@ function UnifiedTableContent<TData extends RowData>({
         <table
           className={tableClassName}
           data-table-row-mode={rowMode}
-          style={{ minWidth, ...tableRowModeStyle(rowMode) }}
+          style={{ minWidth, ...tableRowModeStyle(rowMode, phoneList) }}
         >
           <caption className='sr-only'>{caption ?? 'Data table'}</caption>
           {columnGroup}

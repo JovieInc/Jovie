@@ -1,4 +1,12 @@
-import { and, sql as drizzleSql, eq, inArray, or } from 'drizzle-orm';
+import {
+  and,
+  sql as drizzleSql,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  or,
+} from 'drizzle-orm';
 import { revalidateTag } from 'next/cache';
 import { AUDIENCE_IDENTIFIED_COOKIE, BASE_URL } from '@/constants/app';
 import { recordFunnelStep } from '@/lib/analytics/signup-funnel.server';
@@ -962,7 +970,9 @@ function buildSubscriptionClauses(
     clauses.push(
       and(
         eq(notificationSubscriptions.channel, 'email'),
-        eq(notificationSubscriptions.email, normalizedEmail)
+        eq(notificationSubscriptions.email, normalizedEmail),
+        isNotNull(notificationSubscriptions.confirmedAt),
+        isNull(notificationSubscriptions.unsubscribedAt)
       )
     );
   }

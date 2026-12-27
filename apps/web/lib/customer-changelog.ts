@@ -20,6 +20,7 @@ import {
   SECTION_ORDER,
 } from './customer-changelog-copy';
 import { resolveCustomerChangelogEditorial } from './customer-changelog-editorial';
+import { CHANGELOG_FALLBACK } from './customer-changelog-hero';
 
 export {
   applyCustomerChangelogEditorialToRelease,
@@ -121,11 +122,7 @@ export type CustomerChangelogProjection = {
   readonly tombstones: readonly CustomerChangelogTombstone[];
 };
 
-/**
- * One day of the public feed: its posts, then the day's small fixes as one
- * quiet list. A day with nothing but fixes promotes the first to a post so
- * the day still has a headline.
- */
+/** Illustrated fixes are posts. A day of small fixes still gets a lead. */
 export type CustomerChangelogDayGroup = {
   readonly date: string;
   readonly posts: readonly CustomerChangelogEntry[];
@@ -366,7 +363,11 @@ export function projectCustomerChangelogArchive(
           availability: publication.availability,
           prerequisites: [...publication.prerequisites],
           action: publication.action ?? null,
-          media: edit?.media ?? null,
+          media:
+            edit?.media ??
+            (edit?.fallback
+              ? { kind: 'image', src: CHANGELOG_FALLBACK, alt: '' }
+              : null),
           technicalVersion: release.version,
           explanation,
           supporting: [...(publication.supporting ?? [])],
@@ -488,8 +489,8 @@ export function groupCustomerChangelogByDay(
     days.set(entry.date, [...(days.get(entry.date) ?? []), entry]);
   }
   return [...days.entries()].map(([date, dayEntries]) => {
-    const posts = dayEntries.filter(entry => entry.category !== 'fixed');
-    const fixes = dayEntries.filter(entry => entry.category === 'fixed');
+    const posts = dayEntries.filter(e => e.category !== 'fixed' || e.media);
+    const fixes = dayEntries.filter(e => e.category === 'fixed' && !e.media);
     return posts.length > 0
       ? { date, posts, polish: fixes }
       : { date, posts: fixes.slice(0, 1), polish: fixes.slice(1) };

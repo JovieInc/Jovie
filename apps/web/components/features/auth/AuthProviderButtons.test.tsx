@@ -31,6 +31,13 @@ describe('AuthProviderButtons states', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('loads the Google logo immediately even when sign-up is paused', () => {
+    render(<AuthProviderButtonSlot provider='google' disabled />);
+    const button = screen.getByRole('button', { name: 'Continue with Google' });
+    expect(button).toBeDisabled();
+    expect(button.querySelector('img')).toHaveAttribute('loading', 'eager');
+  });
+
   it('draws the mono Apple glyph inside the hairline face', async () => {
     const { container } = render(
       <AuthProviderButtonSlot provider='apple' disabled={false} />
@@ -60,6 +67,9 @@ describe('AuthProviderButtons states', () => {
     });
     expect(button).toBeDisabled();
     expect(button).toHaveAttribute('data-auth-provider-pending', 'true');
+    expect(button.querySelector('[data-auth-provider-face]')).toHaveClass(
+      'auth-provider-face'
+    );
     await user.click(button);
     expect(onClick).not.toHaveBeenCalled();
     await expectNoA11yViolations(container);

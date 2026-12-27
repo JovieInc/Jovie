@@ -8,7 +8,8 @@ export function formatPublicContactSubtitle(
   contact: Pick<
     PublicContact,
     'contactName' | 'primaryContactLabel' | 'companyLabel' | 'secondaryLabel'
-  >
+  >,
+  separator = ' · '
 ): string {
   const name = contact.contactName ?? contact.primaryContactLabel;
   const company = contact.companyLabel ?? contact.secondaryLabel;
@@ -19,7 +20,7 @@ export function formatPublicContactSubtitle(
       name.length <= company.length ? [name, company] : [company, name];
     if (startsWithWord(longer, shorter)) return longer;
   }
-  return [name, company].filter(Boolean).join(' · ');
+  return [name, company].filter(Boolean).join(separator);
 }
 
 function startsWithWord(value: string, prefix: string): boolean {

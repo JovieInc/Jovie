@@ -1,6 +1,8 @@
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@jovie/ui';
 import { render, screen } from '@testing-library/react';
@@ -8,13 +10,16 @@ import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import { ToolbarMenuChoiceItem } from './ToolbarMenuPrimitives';
 
 function Menu({ children }: { readonly children: ReactNode }) {
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger>Sort</DropdownMenuTrigger>
-      <DropdownMenuContent>{children}</DropdownMenuContent>
+      <DropdownMenuContent>
+        <DropdownMenuRadioGroup value='newest'>
+          {children}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
     </DropdownMenu>
   );
 }
@@ -26,27 +31,25 @@ describe('ToolbarMenuPrimitives certificate', () => {
     const onOldest = vi.fn();
     render(
       <Menu>
-        <ToolbarMenuChoiceItem
-          active
-          label='Newest first'
-          onSelect={onNewest}
-        />
-        <ToolbarMenuChoiceItem
-          active={false}
-          label='Oldest first'
-          onSelect={onOldest}
-        />
+        <DropdownMenuRadioItem value='newest' onSelect={onNewest}>
+          <span className='truncate'>Newest first</span>
+        </DropdownMenuRadioItem>
+        <DropdownMenuRadioItem value='oldest' onSelect={onOldest}>
+          <span className='truncate'>Oldest first</span>
+        </DropdownMenuRadioItem>
       </Menu>
     );
     await user.click(screen.getByRole('button', { name: 'Sort' }));
     expect(
-      screen.getByRole('menuitem', { name: 'Newest first' })
-    ).toHaveAttribute('data-selected', 'true');
+      screen.getByRole('menuitemradio', { name: 'Newest first' })
+    ).toHaveAttribute('aria-checked', 'true');
     expect(
-      screen.getByRole('menuitem', { name: 'Oldest first' })
-    ).not.toHaveAttribute('data-selected');
+      screen.getByRole('menuitemradio', { name: 'Oldest first' })
+    ).toHaveAttribute('aria-checked', 'false');
     await expectNoA11yViolations(screen.getByRole('menu'));
-    await user.click(screen.getByRole('menuitem', { name: 'Oldest first' }));
+    await user.click(
+      screen.getByRole('menuitemradio', { name: 'Oldest first' })
+    );
     expect(onOldest).toHaveBeenCalledTimes(1);
     expect(onNewest).not.toHaveBeenCalled();
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
@@ -57,11 +60,9 @@ describe('ToolbarMenuPrimitives certificate', () => {
     const onSelect = vi.fn();
     render(
       <Menu>
-        <ToolbarMenuChoiceItem
-          active={false}
-          label='Newest first'
-          onSelect={onSelect}
-        />
+        <DropdownMenuRadioItem value='oldest' onSelect={onSelect}>
+          <span className='truncate'>Newest first</span>
+        </DropdownMenuRadioItem>
       </Menu>
     );
     await user.click(screen.getByRole('button', { name: 'Sort' }));
@@ -74,16 +75,15 @@ describe('ToolbarMenuPrimitives certificate', () => {
     const onSelect = vi.fn();
     render(
       <Menu>
-        <ToolbarMenuChoiceItem
-          active={false}
-          disabled
-          label='Most played'
-          onSelect={onSelect}
-        />
+        <DropdownMenuRadioItem value='oldest' disabled onSelect={onSelect}>
+          <span className='truncate'>Most played</span>
+        </DropdownMenuRadioItem>
       </Menu>
     );
     await user.click(screen.getByRole('button', { name: 'Sort' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Most played' }));
+    await user.click(
+      screen.getByRole('menuitemradio', { name: 'Most played' })
+    );
     expect(onSelect).not.toHaveBeenCalled();
   });
 
@@ -94,22 +94,22 @@ describe('ToolbarMenuPrimitives certificate', () => {
     render(
       <div dir='rtl' lang='ar'>
         <Menu>
-          <ToolbarMenuChoiceItem active label={long} onSelect={vi.fn()} />
-          <ToolbarMenuChoiceItem
-            active={false}
-            label='الأحدث أولاً'
-            trailingVisual={<span>12</span>}
-            onSelect={vi.fn()}
-          />
+          <DropdownMenuRadioItem value='newest' onSelect={vi.fn()}>
+            <span className='truncate'>{long}</span>
+          </DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value='oldest' onSelect={vi.fn()}>
+            <span className='truncate'>الأحدث أولاً</span>
+            <span>12</span>
+          </DropdownMenuRadioItem>
         </Menu>
       </div>
     );
     await user.click(screen.getByRole('button', { name: 'Sort' }));
-    const longRow = screen.getByRole('menuitem', { name: long });
+    const longRow = screen.getByRole('menuitemradio', { name: long });
     expect(longRow.querySelector('.truncate')).toHaveTextContent(long);
-    expect(longRow.querySelector('[data-menu-trailing] svg')).toBeTruthy();
+    expect(longRow.querySelector('svg')).toBeTruthy();
     expect(
-      screen.getByRole('menuitem', { name: /الأحدث أولاً/ })
+      screen.getByRole('menuitemradio', { name: /الأحدث أولاً/ })
     ).toHaveTextContent('12');
     await expectNoA11yViolations(screen.getByRole('menu'));
   });

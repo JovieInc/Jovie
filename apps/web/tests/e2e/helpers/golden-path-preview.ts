@@ -1,6 +1,7 @@
 import { Buffer } from 'node:buffer';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import type { Page } from '@playwright/test';
+import type { neon } from '@neondatabase/serverless';
+import { expect, type Page } from '@playwright/test';
 import {
   evaluateStagingDbHostGuard,
   type GuardEnv,
@@ -231,4 +232,80 @@ export async function prepareGoldenPathEmailOtp(
       return waitForProductionAuthOtp(request);
     },
   });
+}
+
+// Exercise a second confirmation against the real script engine. Only the
+// replacement address should persist through reload, sign-in and checkout.
+export async function editSavedAddress(page: Page, handle: string) {
+  const input = page.getByLabel('Your Address', { exact: true });
+  const first = handle + 'draft';
+  await input.fill(first);
+  await page.getByTestId('onboarding-confirm-handle').click();
+  await expect(
+    page
+      .locator('[data-onboarding-save]')
+      .getByText('jov.ie/' + first, { exact: true })
+      .first()
+  ).toBeVisible();
+  await page.getByTestId('onboarding-step-back').click();
+  await expect(input).toHaveValue(first);
+  await input.fill(handle);
+}
+
+// The separate provider recovery probe on /signup is outside the /start flow.
+export function observeSetupStarts(page: Page) {
+  const steps: { step: string; outcome: string; reason?: string }[] = [];
+  page.on('request', request => {
+    if (
+      request.method() !== 'POST' ||
+      new URL(request.url()).pathname !== '/api/journey/step' ||
+      new URL(request.headers().referer ?? page.url()).pathname !== '/start'
+    )
+      return;
+    const {
+      funnel,
+      step,
+      outcome = 'reached',
+      reason,
+    } = request.postDataJSON();
+    if (
+      funnel === 'artist_signup' &&
+      (step === 'auth_start' || step === 'qualified')
+    )
+      steps.push({ step, outcome, reason });
+  });
+  return async (fallback: string) => {
+    const decision = fallback.split(':')[0];
+    const qualification =
+      decision === 'waitlist'
+        ? { step: 'qualified', outcome: 'dropped', reason: 'waitlist' }
+        : { step: 'qualified', outcome: 'reached' };
+    await expect
+      .poll(() => steps, { message: `Signup events for ${decision}` })
+      .toEqual([qualification, { step: 'auth_start', outcome: 'reached' }]);
+  };
+}
+
+// Funnel rows deliberately carry no user identifier. Only the serial test
+// database isolates this synthetic signup. Never count a shared preview.
+export async function observeSetupCompletion(
+  sql: ReturnType<typeof neon<false, false>>
+) {
+  if (isPreviewCertification()) return async () => {};
+  const [start] = await sql`SELECT clock_timestamp()::text AS boundary`;
+  return async () => {
+    const events = await sql`
+ SELECT properties->>'step' AS step
+ FROM server_analytics_events
+ WHERE event_name='funnel_step' AND created_at >= ${start.boundary}::timestamptz
+ AND properties->>'funnel_id'='artist_signup'
+ AND properties->>'cohort'='synthetic'
+ AND properties->>'surface'='server'
+ AND properties->>'step' IN ('auth_success','claim_complete')
+ ORDER BY created_at`;
+    expect(events.map(row => row.step)).toEqual([
+      'auth_success',
+      'claim_complete',
+    ]);
+  };
 }
