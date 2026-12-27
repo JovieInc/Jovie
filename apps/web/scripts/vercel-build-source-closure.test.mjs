@@ -165,6 +165,28 @@ afterEach(() => {
 });
 
 describe('Vercel build source closure', () => {
+  it('keeps PR packaging inputs in sync with every retained web script', () => {
+    const inputs = readFileSync(
+      path.join(repoRoot, 'scripts/ci/vercel-build-inputs.txt'),
+      'utf8'
+    )
+      .trim()
+      .split(/\r?\n/);
+    const ignore = readFileSync(path.join(repoRoot, '.vercelignore'), 'utf8');
+    const scripts = new Set(
+      [...ignore.matchAll(/^!\/?(apps\/web\/scripts\/.+)$/gm)].map(m => m[1])
+    );
+    expect(inputs.sort()).toEqual(
+      [
+        '.vercelignore',
+        'apps/web/package.json',
+        'pnpm-lock.yaml',
+        'apps/web/next.config.js',
+        ...scripts,
+      ].sort()
+    );
+  });
+
   it('ships every build and postbuild entry and its local static imports', () => {
     const vercelIgnore = readFileSync(
       path.resolve(appRoot, '..', '..', '.vercelignore'),
