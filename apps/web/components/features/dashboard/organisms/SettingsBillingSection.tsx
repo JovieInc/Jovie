@@ -40,13 +40,16 @@ export function SettingsBillingSection() {
   const { isLoaded: isSessionLoaded, isSignedIn } = useSessionSafe();
   const {
     data: billingData,
-    isLoading: billingLoading,
+    isLoading: queryLoading,
     isError: billingError,
     isFetching: billingFetching,
     refetch: refetchBilling,
   } = useBillingStatusQuery({
     enabled: isSessionLoaded && isSignedIn,
   });
+  // The query waits for the session, and a waiting query reports no loading, so
+  // the first paint would call billing unavailable.
+  const billingLoading = !isSessionLoaded || queryLoading;
   const portalMutation = usePortalMutation();
   const [retrying, setRetrying] = useState(false);
 

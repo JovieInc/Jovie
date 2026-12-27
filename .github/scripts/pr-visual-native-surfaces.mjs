@@ -26,6 +26,13 @@ const MAC_APPROVAL_FILES = [
 const MAC_APPROVAL_VISUAL_TEST =
   'MacApprovalPreviewTests/testNativeViewsRenderAtWideSizesAcrossQueueStates';
 
+const PROFILE_FILES = [
+  'Dashboard/PublicProfileBrowserView.swift',
+  'App/LaunchFixtures.swift',
+];
+const PROFILE_TEST =
+  'JovieUITests/testPublicProfileOpensInFullScreenEmbeddedBrowser';
+
 // Each entry names the XCTest and attachment that prove this screen rendered.
 export const nativeVisualSurfaces = {
   'mac-approval-home': {
@@ -64,6 +71,24 @@ export const nativeVisualSurfaces = {
     ],
     test: 'LoginUITests/testLoginRestingScreenOffersEveryMethod',
     attachment: 'login-rest',
+  },
+  'ios-public-profile': {
+    files: PROFILE_FILES,
+    testFiles: ['apps/ios/JovieUITests/JovieUITests.swift'],
+    test: PROFILE_TEST,
+    attachment: 'public-profile-browser',
+  },
+  'ios-public-profile-scrolled': {
+    files: PROFILE_FILES,
+    testFiles: ['apps/ios/JovieUITests/JovieUITests.swift'],
+    test: PROFILE_TEST,
+    attachment: 'public-profile-scrolled',
+  },
+  'ios-public-profile-large-text': {
+    files: PROFILE_FILES,
+    testFiles: ['apps/ios/JovieUITests/PRVisualUITests.swift'],
+    test: 'PRVisualUITests/testProfileLargeText',
+    attachment: 'pr-visual-profile-large-text',
   },
   'ios-empty-calendar': {
     files: [
@@ -185,6 +210,36 @@ export const nativeVisualSurfaces = {
     test: 'PRVisualUITests/testLibraryWithoutCatalog',
     attachment: 'pr-visual-library-no-catalog',
   },
+  ...Object.fromEntries(
+    ['ask', 'small', 'approval', 'undo', 'listening', 'question'].flatMap(
+      state =>
+        ['375', '402', 'largest']
+          .filter(size => state !== 'approval' || size !== '402')
+          .map(size => [
+            `ios-shared-bar-${state}-${size}`,
+            {
+              files: ['DesignSystem/JovieBar.swift'],
+              test: 'SharedBarUITests/testSharedBarStates',
+              attachment: `shared-bar-${state}-${size}`,
+            },
+          ])
+    )
+  ),
+  'ios-shared-bar': {
+    files: [
+      'App/LaunchFixtures.swift',
+      'Chat/ChatComposerBar.swift',
+      'Chat/MobileChatMessageViews.swift',
+      'Chat/MobileChatView.swift',
+      'DesignSystem/JovieBar.swift',
+      'DesignSystem/JovieTheme.swift',
+      'apps/ios/JovieTests/AppShellChatFirstTests.swift',
+      'apps/ios/JovieUITests/JovieUITests.swift',
+      'apps/ios/JovieUITests/SharedBarUITests.swift',
+    ],
+    test: 'SharedBarUITests/testSharedBarStates',
+    attachment: 'shared-bar-approval-402',
+  },
   'ios-chat-video': {
     files: [
       'Chat/MobileChatView.swift',
@@ -251,9 +306,11 @@ export function nativeVisualSurfacesForFile(file) {
     const surface = nativeVisualSurfaces[screen];
     if (file === '.github/scripts/pr-visual-native-capture.mjs')
       return screen === 'ios-shell' || surface.platform === 'macos';
+    if (surface.files.includes(file)) return true;
     if (surface.platform === 'macos' || file.startsWith('apps/ios/Packages/'))
       return surface.files.includes(file);
     return (
+      surface.testFiles?.includes(file) ||
       surface.files.includes(iosPath) ||
       surface.files.includes(legacyFeaturePath)
     );
