@@ -47,12 +47,12 @@ export default function AiPage() {
               {AI_PAGE_COPY.hero.lede}
             </p>
             <div className='flex flex-wrap gap-3'>
-              <Button asChild variant='primary'>
+              <Button asChild size='marketing-page' variant='primary'>
                 <Link href={APP_ROUTES.PRICING}>
                   {AI_PAGE_COPY.hero.primaryCta}
                 </Link>
               </Button>
-              <Button asChild variant='secondary'>
+              <Button asChild size='marketing-page' variant='secondary'>
                 <Link href={APP_ROUTES.SUPPORT}>
                   {AI_PAGE_COPY.hero.secondaryCta}
                 </Link>

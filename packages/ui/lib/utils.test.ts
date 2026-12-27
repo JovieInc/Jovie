@@ -81,3 +81,9 @@ describe('cn', () => {
     expect(cn('z-sheet', 'z-modal')).toBe('z-modal');
   });
 });
+
+it('merges marketing type without discarding the button foreground', () => {
+  expect(
+    cn('text-app text-btn-primary-foreground', 'text-marketing-button')
+  ).toBe('text-btn-primary-foreground text-marketing-button');
+});

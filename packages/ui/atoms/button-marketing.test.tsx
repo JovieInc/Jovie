@@ -43,3 +43,14 @@ it('gives both header actions the compact face and full touch target', () => {
     unmount();
   }
 });
+
+it('sizes page actions independently of the header and legacy marketing alias', () => {
+  render(<Button size='marketing-page'>Claim</Button>);
+  expect(screen.getByRole('button', { name: 'Claim' })).toHaveClass(
+    'min-h-8',
+    'px-4',
+    'text-marketing-button',
+    'leading-none',
+    'before:min-h-11'
+  );
+});

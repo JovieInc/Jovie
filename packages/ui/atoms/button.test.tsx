@@ -216,7 +216,14 @@ describe('Button', () => {
   });
 
   it('keeps every text-button size inside a 44px minimum target', () => {
-    for (const size of ['sm', 'marketing', 'md', 'lg'] as const) {
+    for (const size of [
+      'sm',
+      'marketing',
+      'marketing-header',
+      'marketing-page',
+      'md',
+      'lg',
+    ] as const) {
       const { unmount } = render(<Button size={size}>Action {size}</Button>);
       const btn = screen.getByRole('button', { name: `Action ${size}` });
 

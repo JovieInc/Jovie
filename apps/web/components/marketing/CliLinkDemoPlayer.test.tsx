@@ -14,6 +14,10 @@ describe('CliLinkDemoPlayer', () => {
     expect(video).toHaveAttribute('preload', 'none');
     expect(video).toHaveAttribute('poster', '/cli/jovie-link-demo-poster.jpg');
 
+    expect(screen.getByTestId('cli-link-demo-play')).toHaveAttribute(
+      'data-size',
+      'marketing-page'
+    );
     fireEvent.click(screen.getByTestId('cli-link-demo-play'));
     expect(play).toHaveBeenCalled();
   });

@@ -1,5 +1,5 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ARTIST_PROFILE_COPY } from '@/data/artistProfileCopy';
 
 // Render next/image as a plain img so JSDOM can render the hero media
@@ -27,7 +27,7 @@ import { ArtistProfileHero } from './ArtistProfileHero';
 import storyMeta from './ArtistProfileHero.stories';
 
 // The hero loads the profile on demand; have it ready before the first render.
-beforeAll(() => import('./ArtistProfileHeroScreen'));
+import './ArtistProfileHeroScreen';
 
 describe('ArtistProfileHero', () => {
   it('renders the shared phone hero with one claim action and the live profile', async () => {
@@ -39,6 +39,9 @@ describe('ArtistProfileHero', () => {
         name: ARTIST_PROFILE_COPY.hero.headline,
       })
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: ARTIST_PROFILE_COPY.hero.ctaLabel })
+    ).toHaveAttribute('data-size', 'marketing-page');
     expect(
       screen.getByRole('link', {
         name: ARTIST_PROFILE_COPY.hero.ctaLabel,

@@ -69,13 +69,7 @@
 }
 
 .artist-profile-faq .faq-accordion__trigger {
-  padding-block: var(--space-6);
   color: var(--color-text-primary-token);
-  font-family: var(--font-sans);
-  font-size: var(--text-lg);
-  font-weight: var(--font-weight-medium);
-  line-height: var(--leading-snug);
-  letter-spacing: 0;
 }
 
 /* Optically center the 16px plus/minus glyph on the trigger's first line,

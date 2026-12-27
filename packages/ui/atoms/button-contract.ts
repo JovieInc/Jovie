@@ -21,6 +21,7 @@ export const BUTTON_SIZE_NAMES = [
   'sm',
   'marketing',
   'marketing-header',
+  'marketing-page',
   'md',
   'lg',
   'icon',

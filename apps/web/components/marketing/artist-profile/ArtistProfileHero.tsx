@@ -23,7 +23,7 @@ export function ArtistProfileHero({ hero }: Readonly<ArtistProfileHeroProps>) {
       title={hero.headline}
       support={hero.subhead}
       primaryCta={
-        <Button asChild variant='primary' size='md'>
+        <Button asChild variant='primary' size='marketing-page'>
           <HomepageTrackedLink
             href={claimIntent.href}
             prefetch={resolveMarketingAuthPrefetch(claimIntent.href)}

@@ -359,7 +359,7 @@ export function ChangelogTimeline({
             <Button
               type='button'
               variant='secondary'
-              size='md'
+              size='marketing-page'
               aria-controls='changelog-release-list'
               onClick={() => {
                 if (remainingCount <= RELEASE_BATCH_SIZE) {

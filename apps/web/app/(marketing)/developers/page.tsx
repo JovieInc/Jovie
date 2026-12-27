@@ -1,3 +1,4 @@
+import { Button } from '@jovie/ui';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -132,18 +133,22 @@ export default async function DevelopersPage() {
         }
       >
         <div className='mt-8 flex flex-wrap gap-3'>
-          <Link
-            href='/openapi.json'
-            className='rounded-full bg-btn-primary px-5 py-3 text-sm font-medium text-btn-primary-foreground transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
-          >
-            Read the OpenAPI contract
-          </Link>
-          <Link
-            href='/llms.txt'
-            className='rounded-full border border-subtle px-5 py-3 text-sm font-medium text-primary-token transition-colors hover:border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
-          >
-            Read llms.txt
-          </Link>
+          <Button asChild variant='primary' size='marketing-page'>
+            <Link
+              href='/openapi.json'
+              className='rounded-full bg-btn-primary text-btn-primary-foreground transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
+            >
+              Read the OpenAPI contract
+            </Link>
+          </Button>
+          <Button asChild variant='ghost' size='marketing-page'>
+            <Link
+              href='/llms.txt'
+              className='rounded-full border border-subtle text-primary-token transition-colors hover:border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
+            >
+              Read llms.txt
+            </Link>
+          </Button>
         </div>
       </MarketingRouteImageHero>
 

@@ -63,6 +63,10 @@ describe('LandingCTAButton navigation contract', () => {
           section='hero'
         />
       );
+      expect(screen.getByRole('link', { name: 'Continue' })).toHaveAttribute(
+        'data-size',
+        'marketing-page'
+      );
       const link = screen.getByRole('link', { name: 'Continue' });
       expect(link).toHaveAttribute('href', href);
       expect(link).toHaveAttribute('data-test-prefetch', prefetch);

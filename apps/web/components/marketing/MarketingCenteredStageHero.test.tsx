@@ -35,6 +35,9 @@ describe('MarketingCenteredStageHero', () => {
       </MarketingCenteredStageHero>
     );
     const hero = screen.getByTestId('marketing-section-hero');
+    expect(
+      within(hero).getByRole('link', { name: 'Claim your profile' })
+    ).toHaveAttribute('data-size', 'marketing-page');
     expect(hero).toHaveAttribute('data-marketing-variant', 'centered-stage');
     expect(hero).toHaveClass('items-center', 'text-center');
     expect(hero.closest('[data-accent="ion"]')).not.toBeNull();

@@ -66,7 +66,7 @@ export function CliLinkDemoPlayer({
           <Button
             type='button'
             variant='frosted'
-            size='marketing'
+            size='marketing-page'
             data-testid='cli-link-demo-play'
             onClick={handlePlay}
           >
@@ -112,7 +112,7 @@ export function CliCopyCommandButton({
     <Button
       type='button'
       variant='frosted-outline'
-      size='marketing'
+      size='marketing-page'
       data-testid={testId}
       onClick={() => void handleCopy()}
     >

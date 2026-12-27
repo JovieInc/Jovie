@@ -1,3 +1,4 @@
+import { Button } from '@jovie/ui';
 import Link from 'next/link';
 import {
   MarketingFeatureHero,
@@ -92,14 +93,16 @@ export function ProductFeatureLanding({
                 ))}
               </ul>
             ) : null}
-            <Link
-              href={claim.href}
-              prefetch={resolveMarketingAuthPrefetch(claim.href)}
-              className='public-action-secondary focus-ring-themed mt-10'
-              data-testid='feature-closing-cta'
-            >
-              {claim.label}
-            </Link>
+            <Button asChild variant='secondary' size='marketing-page'>
+              <Link
+                href={claim.href}
+                prefetch={resolveMarketingAuthPrefetch(claim.href)}
+                className='public-action-secondary focus-ring-themed mt-10'
+                data-testid='feature-closing-cta'
+              >
+                {claim.label}
+              </Link>
+            </Button>
           </div>
         }
       >

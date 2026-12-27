@@ -69,7 +69,7 @@ export function SupportChannels() {
               <Button
                 asChild
                 variant='ghost'
-                size='marketing'
+                size='marketing-page'
                 className='shrink-0 self-start sm:self-center'
                 onClick={() => track(channel.event, { source: 'support_page' })}
               >
@@ -110,7 +110,7 @@ export function SupportCta() {
         <Button
           asChild
           variant='secondary'
-          size='marketing'
+          size='marketing-page'
           className='mt-6'
           onClick={() =>
             track('Support Email Clicked', {

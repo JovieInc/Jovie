@@ -19,6 +19,7 @@ const mergeTailwindClasses = extendTailwindMerge({
             '3xs',
             '2xs',
             'app',
+            'marketing-button',
             'mid',
             'base',
             'display',

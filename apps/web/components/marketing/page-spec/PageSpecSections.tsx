@@ -81,7 +81,7 @@ function PrimaryCta({
   href,
 }: Readonly<{ label: string; href: string }>) {
   return (
-    <Button asChild size='lg'>
+    <Button asChild size='marketing-page'>
       <Link href={href} prefetch={false}>
         {label}
       </Link>
@@ -115,7 +115,7 @@ function SingleFieldForm({
           required
           type={isEmail ? 'email' : 'text'}
         />
-        <Button size='lg' type='submit'>
+        <Button size='marketing-page' type='submit'>
           {submitLabel}
         </Button>
       </div>

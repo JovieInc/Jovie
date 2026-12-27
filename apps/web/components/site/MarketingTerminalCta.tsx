@@ -34,7 +34,6 @@ interface MarketingTerminalCtaActionConfig {
   readonly href: string;
   readonly label: string;
   readonly variant: 'primary' | 'tertiary';
-  readonly size: 'lg' | 'md';
   readonly prefetch?: boolean;
   readonly className?: string;
   readonly analyticsEvent?: string;
@@ -53,7 +52,6 @@ function MarketingTerminalCtaAction({
   href,
   label,
   variant,
-  size,
   prefetch,
   className,
   analyticsEvent,
@@ -63,7 +61,12 @@ function MarketingTerminalCtaAction({
   signUp,
 }: Readonly<MarketingTerminalCtaActionConfig>) {
   return (
-    <Button variant={variant} size={size} asChild className={className}>
+    <Button
+      variant={variant}
+      size='marketing-page'
+      asChild
+      className={className}
+    >
       <Link
         href={href}
         prefetch={resolveMarketingAuthPrefetch(href, prefetch)}
@@ -154,39 +157,22 @@ export function MarketingTerminalCta({
       </h2>
       {body ? <p className={variantStyles.body}>{body}</p> : null}
       <div className={variantStyles.actions}>
-        {variant === 'homepage-v2' ? (
-          <MarketingTerminalCtaAction
-            href={ctaHref}
-            label={ctaLabel}
-            variant='primary'
-            size='md'
-            prefetch={prefetch}
-            className={variantStyles.primary}
-            analyticsEvent={ctaAnalyticsEvent}
-            analyticsSource={ctaAnalyticsSource}
-            testId={actionTestId}
-            signUp={ctaSignUp}
-          />
-        ) : (
-          <MarketingTerminalCtaAction
-            href={ctaHref}
-            label={ctaLabel}
-            variant='primary'
-            size='lg'
-            prefetch={prefetch}
-            className={variantStyles.primary}
-            analyticsEvent={ctaAnalyticsEvent}
-            analyticsSource={ctaAnalyticsSource}
-            testId={actionTestId}
-            signUp={ctaSignUp}
-          />
-        )}
+        <MarketingTerminalCtaAction
+          href={ctaHref}
+          label={ctaLabel}
+          variant='primary'
+          prefetch={prefetch}
+          className={variantStyles.primary}
+          analyticsEvent={ctaAnalyticsEvent}
+          analyticsSource={ctaAnalyticsSource}
+          testId={actionTestId}
+          signUp={ctaSignUp}
+        />
         {secondaryLabel && secondaryHref ? (
           <MarketingTerminalCtaAction
             href={secondaryHref}
             label={secondaryLabel}
             variant='tertiary'
-            size='md'
             prefetch={prefetch}
             className='gap-1'
             trailing={<span aria-hidden='true'>→</span>}

@@ -35,7 +35,7 @@ export function MarketingPrimaryCta({
     return primaryCta;
   }
   return (
-    <Button asChild variant='primary' size='md'>
+    <Button asChild variant='primary' size='marketing-page'>
       <Link
         href={primaryCta.href}
         prefetch={resolveMarketingAuthPrefetch(

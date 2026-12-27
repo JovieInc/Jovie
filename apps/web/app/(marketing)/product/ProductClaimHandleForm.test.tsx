@@ -101,6 +101,9 @@ describe('ProductClaimHandleForm server draft retention', () => {
         within(container).getByTestId('homepage-handle-status')
       ).toHaveTextContent(`@${normalized} is available`);
       expect(input).toHaveValue(normalized);
+      expect(
+        within(container).getByRole('button', { name: 'Claim' })
+      ).toHaveAttribute('data-size', 'marketing-page');
       fireEvent.click(within(container).getByRole('button', { name: 'Claim' }));
       const target = new URL(push.mock.calls[0][0], 'https://jov.ie');
       expect(target.pathname).toBe('/start');

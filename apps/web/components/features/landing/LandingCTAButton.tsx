@@ -28,7 +28,7 @@ export function LandingCTAButton({
     <Button
       asChild
       variant={variant === 'primary' ? 'primary' : 'ghost'}
-      size='lg'
+      size='marketing-page'
       data-testid={testId}
       onClick={() => {
         track(eventName, { section });

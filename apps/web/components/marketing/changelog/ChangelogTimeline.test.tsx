@@ -165,6 +165,9 @@ describe('ChangelogTimeline', () => {
     expect(container.querySelectorAll('article')).toHaveLength(25);
     expect(
       screen.getByRole('button', { name: 'Show 25 More Updates' })
+    ).toHaveAttribute('data-size', 'marketing-page');
+    expect(
+      screen.getByRole('button', { name: 'Show 25 More Updates' })
     ).toBeVisible();
     expect(screen.queryByText('v26.8.1')).not.toBeInTheDocument();
 

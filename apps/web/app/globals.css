@@ -1011,7 +1011,6 @@ body {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 42px;
     border: 1px solid
       color-mix(in oklab, var(--linear-border-default) 72%, white 12%);
     border-radius: 999px;
@@ -1021,8 +1020,6 @@ body {
       transparent
     );
     color: var(--linear-text-primary);
-    padding: 0 1.35rem;
-    font-size: 14px;
     font-weight: var(--font-weight-medium);
     letter-spacing: 0;
     text-decoration: none;

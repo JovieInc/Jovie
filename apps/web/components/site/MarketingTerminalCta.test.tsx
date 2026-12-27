@@ -45,6 +45,9 @@ describe('MarketingTerminalCta', () => {
 
   it('keeps the standard surface and copy on media tokens, not palette white or black', () => {
     render(<MarketingTerminalCta {...baseProps} />);
+    expect(
+      screen.getByRole('link', { name: 'Request Access' })
+    ).toHaveAttribute('data-size', 'marketing-page');
     const section = screen.getByTestId('terminal-cta');
     expect(section).toHaveClass('bg-ink-on-media');
     expect(section.className).not.toMatch(/(^|\s)(dark:)?bg-black/);

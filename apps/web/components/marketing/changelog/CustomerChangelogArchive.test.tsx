@@ -178,6 +178,9 @@ describe('CustomerChangelogArchive', () => {
     ).not.toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Load earlier updates' })
+    ).toHaveAttribute('data-size', 'marketing-page');
+    expect(
+      screen.getByRole('button', { name: 'Load earlier updates' })
     ).toBeVisible();
     expect(screen.queryByText(/Show \d+ More/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Showing \d+ of \d+/i)).not.toBeInTheDocument();
@@ -541,6 +544,7 @@ describe('CustomerChangelogArchive', () => {
     expect(toolbar).toBeVisible();
 
     const allChip = screen.getByRole('button', { name: 'All' });
+    expect(allChip).toHaveAttribute('data-size', 'marketing-page');
     expect(allChip).toHaveAttribute('aria-pressed', 'true');
     const previousUpdateName = 'Previous update from July 21, 2026';
     expect(

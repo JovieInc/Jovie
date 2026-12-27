@@ -139,8 +139,8 @@ export default function DownloadPage() {
                     <Button
                       asChild
                       variant='primary'
-                      size='lg'
-                      className='gap-2 px-6 text-mid font-semibold'
+                      size='marketing-page'
+                      className='gap-2'
                     >
                       <a
                         href={DOWNLOAD_URL}

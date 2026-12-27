@@ -265,7 +265,7 @@ function MarketingHeroCtaLink({
   return (
     <Button
       asChild
-      size={isLandingSecondary ? 'marketing' : 'md'}
+      size='marketing-page'
       variant={intent === 'primary' ? 'primary' : 'ghost'}
       className={isLandingSecondary ? undefined : 'marketing-hero-cta'}
     >

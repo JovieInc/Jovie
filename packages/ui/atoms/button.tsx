@@ -61,6 +61,7 @@ const BUTTON_SIZE_CLASSES: Record<ButtonSize, string> = {
   sm: TEXT_BUTTON_CLASSES,
   marketing: TEXT_BUTTON_CLASSES,
   'marketing-header': `h-auto min-h-7 px-3 ${MARKETING_TEXT}`,
+  'marketing-page': `h-auto ${ACTION_BUTTON_MIN_HEIGHT_CLASSNAME} px-4 text-marketing-button leading-none ${TEXT_HIT_TARGET}`,
   md: TEXT_BUTTON_CLASSES,
   lg: TEXT_BUTTON_CLASSES,
   icon: `h-9 w-9 px-0 ${ICON_HIT_TARGET_44}`,

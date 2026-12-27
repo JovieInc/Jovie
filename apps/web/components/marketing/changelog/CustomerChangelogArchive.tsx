@@ -1,11 +1,11 @@
 'use client';
 
+import { PlainButton } from '@jovie/ui';
 import { Button } from '@jovie/ui/atoms/button';
 import { Rss } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { FilterChip } from '@/components/molecules/filters/FilterChip';
 import { APP_ROUTES } from '@/constants/routes';
 import { PRODUCT_UPDATES_STATUS_COPY } from '@/data/marketing/productUpdatesCopy';
 import {
@@ -250,13 +250,20 @@ function CategoryFilterToolbar({
     >
       <div className='changelog-filter-toolbar__chips'>
         {CATEGORY_FILTER_OPTIONS.map(option => (
-          <FilterChip
-            key={option}
-            pressed={active === option}
-            onClick={() => onChange(option)}
-          >
-            {CATEGORY_FILTER_LABELS[option]}
-          </FilterChip>
+          <Button key={option} asChild variant='ghost' size='marketing-page'>
+            <PlainButton
+              type='button'
+              className={
+                active === option
+                  ? 'border-foreground bg-foreground text-(--color-bg-base)'
+                  : 'border-border bg-transparent text-muted-foreground hover:border-foreground/60'
+              }
+              aria-pressed={active === option}
+              onClick={() => onChange(option)}
+            >
+              {CATEGORY_FILTER_LABELS[option]}
+            </PlainButton>
+          </Button>
         ))}
       </div>
       <Link
@@ -449,7 +456,7 @@ export function CustomerChangelogArchive({
           <Button
             type='button'
             variant='secondary'
-            size='md'
+            size='marketing-page'
             aria-controls='changelog-outcome-list'
             onClick={() =>
               setVisibleMonthCount(current =>

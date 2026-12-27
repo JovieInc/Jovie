@@ -1,7 +1,7 @@
 // @coverage-via apps/web/tests/unit/home/mounted-home-faq-system-b-style-guard.test.ts
 'use client';
 
-import { PlainButton } from '@jovie/ui';
+import { Button, PlainButton } from '@jovie/ui';
 import { Minus, Plus } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { track } from '@/lib/analytics';
@@ -55,57 +55,59 @@ export function ClientFaqAccordion({
             id={`faq-${index + 1}`}
             className='faq-accordion__item border-b border-border-primary last:border-b-0'
           >
-            <PlainButton
-              ref={element => {
-                triggerRefs.current[index] = element;
-              }}
-              id={triggerId}
-              type='button'
-              aria-expanded={isOpen}
-              aria-controls={panelId}
-              className='faq-accordion__trigger focus-ring-themed flex w-full items-start justify-between gap-6 rounded-md py-6 text-left text-lg font-semibold leading-snug tracking-[-0.018em] text-primary-token duration-subtle focus-visible:transition-[box-shadow,border-color]'
-              onClick={() => {
-                const nextIndex = isOpen ? null : index;
-                setOpenIndex(nextIndex);
-                if (analyticsEventName && nextIndex !== null) {
-                  track(analyticsEventName, {
-                    ...analyticsProperties,
-                    question: item.question,
-                    index,
-                  });
-                }
-              }}
-              onKeyDown={event => {
-                if (event.key === 'ArrowDown') {
-                  event.preventDefault();
-                  focusTrigger((index + 1) % items.length);
-                } else if (event.key === 'ArrowUp') {
-                  event.preventDefault();
-                  focusTrigger((index - 1 + items.length) % items.length);
-                } else if (event.key === 'Home') {
-                  event.preventDefault();
-                  focusTrigger(0);
-                } else if (event.key === 'End') {
-                  event.preventDefault();
-                  focusTrigger(items.length - 1);
-                }
-              }}
-            >
-              <span>{item.question}</span>
-              <span
-                aria-hidden='true'
-                className={cn(
-                  'faq-accordion__icon mt-0.5 shrink-0 transition-colors duration-subtle',
-                  isOpen ? 'text-primary-token' : 'text-secondary-token'
-                )}
+            <Button asChild variant='ghost' size='marketing-page'>
+              <PlainButton
+                ref={element => {
+                  triggerRefs.current[index] = element;
+                }}
+                id={triggerId}
+                type='button'
+                aria-expanded={isOpen}
+                aria-controls={panelId}
+                className='faq-accordion__trigger focus-ring-themed w-full justify-between gap-6 rounded-md text-left text-primary-token duration-subtle focus-visible:transition-[box-shadow,border-color]'
+                onClick={() => {
+                  const nextIndex = isOpen ? null : index;
+                  setOpenIndex(nextIndex);
+                  if (analyticsEventName && nextIndex !== null) {
+                    track(analyticsEventName, {
+                      ...analyticsProperties,
+                      question: item.question,
+                      index,
+                    });
+                  }
+                }}
+                onKeyDown={event => {
+                  if (event.key === 'ArrowDown') {
+                    event.preventDefault();
+                    focusTrigger((index + 1) % items.length);
+                  } else if (event.key === 'ArrowUp') {
+                    event.preventDefault();
+                    focusTrigger((index - 1 + items.length) % items.length);
+                  } else if (event.key === 'Home') {
+                    event.preventDefault();
+                    focusTrigger(0);
+                  } else if (event.key === 'End') {
+                    event.preventDefault();
+                    focusTrigger(items.length - 1);
+                  }
+                }}
               >
-                {isOpen ? (
-                  <Minus className='h-4 w-4' strokeWidth={1.9} />
-                ) : (
-                  <Plus className='h-4 w-4' strokeWidth={1.9} />
-                )}
-              </span>
-            </PlainButton>
+                <span>{item.question}</span>
+                <span
+                  aria-hidden='true'
+                  className={cn(
+                    'faq-accordion__icon mt-0.5 shrink-0 transition-colors duration-subtle',
+                    isOpen ? 'text-primary-token' : 'text-secondary-token'
+                  )}
+                >
+                  {isOpen ? (
+                    <Minus className='h-4 w-4' strokeWidth={1.9} />
+                  ) : (
+                    <Plus className='h-4 w-4' strokeWidth={1.9} />
+                  )}
+                </span>
+              </PlainButton>
+            </Button>
             <section
               id={panelId}
               aria-labelledby={triggerId}

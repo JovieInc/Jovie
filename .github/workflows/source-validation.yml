@@ -1396,6 +1396,27 @@ jobs:
           NEXT_IGNORE_ESLINT: '1'
           NEXT_IGNORE_TYPECHECK: '1'
           NEXT_PRIVATE_SKIP_SIZE_CHECK: 'true'
+      - name: Install Chromium for public marketing controls
+        if: matrix.proof == 'build' && steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.build == 'true'
+        uses: ./.github/actions/setup-playwright
+      - name: Measure header and page buttons on the production build
+        if: matrix.proof == 'build' && steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.build == 'true'
+        working-directory: apps/web
+        env:
+          BUTTON_BASE: ${{ github.event.pull_request.base.sha }}
+          NEXT_PUBLIC_APP_URL: http://localhost:3230
+          NEXT_PUBLIC_BETTER_AUTH_URL: http://localhost:3230
+          NEXT_PUBLIC_AUTH_MOCK: '1'
+          NEXT_PUBLIC_AUTH_PROXY_DISABLED: '1'
+          NEXT_PUBLIC_E2E_MODE: '1'
+          BASE_URL: http://localhost:3230
+        run: |
+          set -euo pipefail
+          HOSTNAME=localhost PORT=3230 node .next/standalone/apps/web/server.js > "$RUNNER_TEMP/marketing-buttons.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl --fail --retry 15 --retry-connrefused --retry-delay 1 --silent --show-error "$BASE_URL/" -o /dev/null
+          node --import tsx scripts/marketing-button-geometry.ts
       - name: Enforce authed route initial JS budgets
         id: route-js-budget
         if: matrix.proof == 'build' && steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.build == 'true'

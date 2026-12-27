@@ -100,7 +100,7 @@ export function SmartLinksLanding() {
             {hero.ctaBody}
           </p>
           <div className='mt-8'>
-            <Button asChild variant='secondary' size='md'>
+            <Button asChild variant='secondary' size='marketing-page'>
               <Link
                 href={createSmartLink.href}
                 prefetch={resolveMarketingAuthPrefetch(createSmartLink.href)}

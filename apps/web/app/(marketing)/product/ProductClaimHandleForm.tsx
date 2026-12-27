@@ -145,7 +145,7 @@ export function ProductClaimHandleForm({
           />
           <Button
             type='submit'
-            size='marketing'
+            size='marketing-page'
             variant='primary'
             // Design-noise: never grey-disable for field validity; validate on submit.
             disabled={navigating}

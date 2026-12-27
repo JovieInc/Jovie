@@ -33,6 +33,10 @@ describe('ClientFaqAccordion', () => {
         analyticsProperties={{ page: 'home' }}
       />
     );
+    expect(screen.getByRole('button', { name: 'Is it free?' })).toHaveAttribute(
+      'data-size',
+      'marketing-page'
+    );
     const trigger = screen.getByRole('button', { name: 'Is it free?' });
 
     await user.click(trigger);
