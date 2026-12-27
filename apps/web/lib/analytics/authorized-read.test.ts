@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const hoisted = vi.hoisted(() => ({
+  days: vi.fn(),
   cacheQueryMock: vi.fn(),
   invalidateCacheMock: vi.fn(),
   getDashboardAnalyticsForProfileMock: vi.fn(),
@@ -22,6 +23,7 @@ vi.mock('@/lib/db/cache', () => ({
 }));
 
 vi.mock('@/lib/db/queries/analytics', () => ({
+  getProfileViewDays: hoisted.days,
   getDashboardAnalyticsForProfile: hoisted.getDashboardAnalyticsForProfileMock,
 }));
 
@@ -54,6 +56,30 @@ describe('readAuthorizedDashboardAnalytics', () => {
       top_cities: [{ city: 'Austin', count: 2 }],
     });
   });
+
+  it.each([
+    [7, 7],
+    [13, 7],
+    [14, 14],
+    [30, 14],
+  ])(
+    'reads only retained local days for %i days',
+    async (analyticsRetentionDays, expected) => {
+      hoisted.getCurrentUserEntitlementsMock.mockResolvedValue({
+        analyticsRetentionDays,
+      });
+      await readAuthorizedDashboardAnalytics({
+        userId: 'owner',
+        range: '7d',
+        view: 'traffic',
+        includeProfileViewDays: true,
+      });
+      expect(hoisted.days).toHaveBeenCalledWith(
+        { userId: 'owner', profileId: 'profile-123' },
+        expected
+      );
+    }
+  );
 
   it('rejects a read that has no authenticated user', async () => {
     await expect(

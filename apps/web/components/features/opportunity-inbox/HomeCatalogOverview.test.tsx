@@ -1,4 +1,5 @@
-import { render, screen, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render as mount, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
@@ -13,6 +14,15 @@ vi.mock('@/components/organisms/CardFailureProvider', () => ({
   CardFailureBar: () => <div role='alert'>Your card didn’t go through</div>,
   useAskBoxCardFailure: cardFailed,
 }));
+
+function render(element: React.ReactElement) {
+  const client = new QueryClient();
+  return mount(element, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  });
+}
 
 const pushMock = vi.fn();
 vi.mock('next/navigation', () => ({
@@ -63,11 +73,14 @@ describe('HomeCatalogOverview', () => {
 
   it('keeps the sticky question field after all metrics inside the catalog scroll area', () => {
     render(<HomeCatalogOverview catalog={HOME_CATALOG_FIXTURE} />);
-    const form = screen.getByLabelText('Ask Jovie').closest('form');
+    const dock = screen.getByTestId('home-ask-jovie');
+    expect(dock).toContainElement(
+      screen.getByLabelText('Ask Jovie').closest('form')
+    );
     const catalog = screen.getByTestId('opportunity-inbox-empty-state');
-    expect(catalog.lastElementChild).toBe(form);
-    expect(form).toHaveClass('sticky');
-    expect(form?.previousElementSibling).toContainElement(
+    expect(catalog.lastElementChild).toBe(dock);
+    expect(dock).toHaveClass('sticky');
+    expect(dock?.previousElementSibling).toContainElement(
       screen.getByText('Link Clicks')
     );
   });

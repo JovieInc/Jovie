@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import type { SmartLinkCreditGroup } from '@/app/[username]/[slug]/_lib/data';
 import type {
   ProfileMode,
   ProfileUtilities,
@@ -69,7 +68,6 @@ export interface StaticArtistPageProps {
   readonly claimFooterHref?: string | null;
   readonly claimFooterLabel?: string;
   readonly proofClaim?: boolean;
-  readonly releaseCredits?: readonly SmartLinkCreditGroup[];
   /** Selected-credits segments for the About destination (JOV-6199). */
   readonly creditSegments?: readonly EntityMentionSegment[];
 }
@@ -115,7 +113,6 @@ export function StaticArtistPage({
   claimFooterHref = null,
   claimFooterLabel,
   proofClaim = false,
-  releaseCredits,
   creditSegments,
 }: StaticArtistPageProps) {
   assertLiveProfileRoute();
@@ -187,7 +184,6 @@ export function StaticArtistPage({
       claimFooterHref={claimFooterHref}
       claimFooterLabel={claimFooterLabel}
       proofClaim={proofClaim}
-      releaseCredits={releaseCredits}
       creditSegments={creditSegments}
       embeddedPreview={presentation === 'compact-preview'}
       showPreviewLabel={showPreviewLabel}
