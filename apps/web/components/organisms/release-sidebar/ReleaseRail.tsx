@@ -27,6 +27,7 @@ interface ReleaseData {
   approvalStatus?: string | null;
   providers: readonly { key: string; url: string; label: string }[];
 }
+type ChangeVisibility = (value: 'Public' | 'Private') => Promise<void>;
 interface Props {
   readonly release: ReleaseData;
   readonly artist: string;
@@ -35,9 +36,7 @@ interface Props {
   readonly isOpen: boolean;
   readonly onClose: () => void;
   readonly blocker: string | null;
-  readonly changeVisibility?: (
-    visibility: 'Public' | 'Private'
-  ) => Promise<void>;
+  readonly changeVisibility?: ChangeVisibility;
   readonly analyticsOverride?: ReleaseSidebarAnalytics | null;
   readonly showCredits?: boolean;
   readonly files?: RailSection[];

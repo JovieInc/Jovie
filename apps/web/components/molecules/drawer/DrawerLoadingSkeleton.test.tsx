@@ -82,3 +82,9 @@ describe('DrawerLoadingSkeleton', () => {
     await expectNoA11yViolations(drawer);
   });
 });
+
+it('leaves width to RightDrawer', () => {
+  type Props = import('react').ComponentProps<typeof DrawerLoadingSkeleton>;
+  const callerCanSize: 'width' extends keyof Props ? true : false = false;
+  expect(callerCanSize).toBe(false);
+});

@@ -237,3 +237,9 @@ describe('EntitySidebarShell control heights (JOV-12567)', () => {
     expect(source).not.toContain('min-h-9 px-2.5 py-1');
   });
 });
+
+it('leaves width to RightDrawer', () => {
+  type Props = import('react').ComponentProps<typeof EntitySidebarShell>;
+  const callerCanSize: 'width' extends keyof Props ? true : false = false;
+  expect(callerCanSize).toBe(false);
+});

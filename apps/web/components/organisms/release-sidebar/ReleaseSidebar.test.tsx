@@ -70,7 +70,7 @@ function renderSidebar(
 
 async function openEditor() {
   const user = userEvent.setup();
-  await user.click(screen.getByRole('button', { name: 'More actions' }));
+  await user.click(screen.getByRole('button', { name: /^More actions$/i }));
   await user.click(
     screen.getByRole('menuitem', { name: 'Edit Release Links' })
   );
@@ -193,7 +193,7 @@ describe('ReleaseSidebar', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
 
     expect(
-      screen.getByRole('button', { name: 'More actions' })
+      screen.getByRole('button', { name: /^More actions$/i })
     ).toBeInTheDocument();
   });
 

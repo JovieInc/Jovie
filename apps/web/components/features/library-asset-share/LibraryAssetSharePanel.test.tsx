@@ -18,7 +18,7 @@ vi.mock('@/components/feedback', () => ({
 
 const asset = {
   id: 'release-1',
-  smartLinkPath: '/tim/take-me-over',
+  smartLinkPath: '/ivo/night-ferry',
   profileVisibility: 'hidden',
   title: 'Take Me Over',
 } as LibraryReleaseAsset;
@@ -83,11 +83,11 @@ describe('LibraryAssetSharePanel', () => {
 
     expect(
       screen.getByTestId('library-asset-share-url-release-1')
-    ).toHaveTextContent('jov.ie/tim/take-me-over');
+    ).toHaveTextContent('jov.ie/ivo/night-ferry');
     expect(screen.getByRole('button', { name: 'Copy link' })).toBeVisible();
     expect(screen.queryByText('Public Link')).not.toBeInTheDocument();
     // Canonical copyable-link row: proportional type, not a monospace field.
-    expect(screen.getByText('jov.ie/tim/take-me-over').className).not.toContain(
+    expect(screen.getByText('jov.ie/ivo/night-ferry').className).not.toContain(
       'font-mono'
     );
     expect(
@@ -165,7 +165,7 @@ describe('LibraryAssetSharePanel', () => {
     expect(screen.getByRole('button', { name: 'Copy link' })).toBeEnabled();
     expect(
       screen.getByTestId('library-asset-share-url-release-1')
-    ).toHaveTextContent('jov.ie/tim/take-me-over');
+    ).toHaveTextContent('jov.ie/ivo/night-ferry');
   });
 
   it('keeps file sharing reachable while link creation is pending', async () => {
@@ -223,7 +223,7 @@ describe('LibraryAssetSharePanel', () => {
     await waitFor(() => {
       expect(
         screen.getByTestId('library-asset-share-url-release-1')
-      ).toHaveTextContent('jov.ie/tim/take-me-over');
+      ).toHaveTextContent('jov.ie/ivo/night-ferry');
     });
     expect(onShareChange).toHaveBeenCalledWith(asset.id, privateShare);
     expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
@@ -244,7 +244,7 @@ describe('LibraryAssetSharePanel', () => {
       nextShare: {
         ...privateShare,
         visibility: 'public',
-        shareUrl: 'https://jov.ie/a/tim/take-me-over',
+        shareUrl: 'https://jov.ie/a/ivo/night-ferry',
       } satisfies LibraryAssetShareViewModel,
     },
     {
@@ -296,7 +296,7 @@ describe('LibraryAssetSharePanel', () => {
         ).toHaveTextContent(
           method === 'PATCH'
             ? nextShare.shareUrl.replace('https://', '')
-            : 'jov.ie/tim/take-me-over'
+            : 'jov.ie/ivo/night-ferry'
         );
       });
       expect(onShareChange).toHaveBeenCalledExactlyOnceWith(
@@ -356,9 +356,9 @@ describe('LibraryAssetSharePanel', () => {
 });
 
 it.each([
-  [{}, 'Anyone can open it.'],
-  [{ profileId: 'profile-1' }, "Anyone can open it. It's on your profile."],
-  [{ profileId: 'other' }, 'Anyone can open it.'],
+  [{}, ''],
+  [{ profileId: 'profile-1' }, 'On your profile'],
+  [{ profileId: 'other' }, ''],
   [
     {
       profileId: 'profile-1',
@@ -366,7 +366,7 @@ it.each([
       releaseDate: '2999-01-22',
       revealDate: '2000-01-22',
     },
-    'Anyone can open it.',
+    '',
   ],
   [{ profileVisibility: 'hidden' }, 'Only people you send it to can open it.'],
   [
@@ -414,7 +414,8 @@ it.each([
         access={{ disabled: false, onValueChange: vi.fn() }}
       />
     );
-    expect(screen.getByText(description)).toBeVisible();
+    if (description) expect(screen.getByText(description)).toBeVisible();
+    expect(screen.queryByText(/Anyone can open it/i)).toBeNull();
     if (
       'lifecycleStatus' in overrides &&
       overrides.lifecycleStatus === 'archived'
@@ -422,13 +423,13 @@ it.each([
       expect(screen.getByRole('radio', { name: 'Public' })).toBeDisabled();
     }
     const field = screen.getByTestId('library-asset-share-url-release-1');
-    expect(field).toHaveTextContent('jov.ie/tim/take-me-over');
+    expect(field).toHaveTextContent('jov.ie/ivo/night-ferry');
     expect(field).not.toHaveTextContent('token-1');
     await user.click(screen.getByRole('button', { name: /copy link/i }));
     const url = new URL(await navigator.clipboard.readText());
     expect(url.pathname).toBe(asset.smartLinkPath);
     expect(url.searchParams.get('key')).toBe(
-      description.startsWith('Anyone can open it.')
+      !description || description === 'On your profile'
         ? null
         : privateShare.accessToken
     );

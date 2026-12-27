@@ -116,3 +116,9 @@ describe('TrackSidebar', () => {
     expect(screen.getByTestId('track-entity-header')).not.toHaveClass('px-3');
   });
 });
+
+it('leaves width to RightDrawer', () => {
+  type Props = import('react').ComponentProps<typeof TrackSidebar>;
+  const callerCanSize: 'width' extends keyof Props ? true : false = false;
+  expect(callerCanSize).toBe(false);
+});

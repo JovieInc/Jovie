@@ -431,7 +431,7 @@ describe('ReleaseSidebar DSP card interactions', () => {
       />
     );
 
-    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    await user.click(screen.getByRole('button', { name: /^More actions$/i }));
     await user.click(
       screen.getByRole('menuitem', { name: 'Edit Release Links' })
     );
@@ -469,7 +469,7 @@ describe('ReleaseSidebar DSP card interactions', () => {
       />
     );
 
-    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    await user.click(screen.getByRole('button', { name: /^More actions$/i }));
     await user.click(
       screen.getByRole('menuitem', { name: 'Edit Release Links' })
     );
@@ -506,7 +506,7 @@ describe('ReleaseSidebar DSP card interactions', () => {
       />
     );
 
-    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    await user.click(screen.getByRole('button', { name: /^More actions$/i }));
     await user.click(
       screen.getByRole('menuitem', { name: 'Edit Release Links' })
     );

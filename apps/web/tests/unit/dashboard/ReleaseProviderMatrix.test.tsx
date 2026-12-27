@@ -17,7 +17,7 @@ import {
   RightPanelProvider,
   useRightPanel,
 } from '@/contexts/RightPanelContext';
-import { SIDEBAR_WIDTH } from '@/lib/constants/layout';
+
 import type { ProviderKey } from '@/lib/discography/types';
 
 /**
@@ -1122,9 +1122,8 @@ describe('ReleaseProviderMatrix', () => {
         );
       });
       // Every side panel shares one width (JOV-17993).
-      expect(screen.getByTestId('release-sidebar')).toHaveAttribute(
-        'data-width',
-        String(SIDEBAR_WIDTH)
+      expect(screen.getByTestId('release-sidebar')).not.toHaveAttribute(
+        'data-width'
       );
 
       fireEvent.click(screen.getByTestId('release-sidebar-update'));

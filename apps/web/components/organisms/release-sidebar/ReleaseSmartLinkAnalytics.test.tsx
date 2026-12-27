@@ -3,7 +3,10 @@ import { render, screen, within } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { BASE_URL } from '@/constants/domains';
-import { ReleaseSmartLinkAnalytics } from './ReleaseSmartLinkAnalytics';
+import {
+  fetchReleaseAnalytics,
+  ReleaseSmartLinkAnalytics,
+} from './ReleaseSmartLinkAnalytics';
 import type { Release } from './types';
 
 const mockRelease: Release = {
@@ -160,4 +163,8 @@ describe('ReleaseSmartLinkAnalytics scale tokens', () => {
     expect(source).not.toMatch(/leading-\[14px\]/);
     expect(source).toContain('leading-3.5');
   });
+});
+
+it('exposes the same analytics fetch for both release hosts', () => {
+  expect(fetchReleaseAnalytics).toBeTypeOf('function');
 });

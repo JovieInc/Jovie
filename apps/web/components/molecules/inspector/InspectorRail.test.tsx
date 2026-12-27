@@ -244,3 +244,9 @@ describe('InspectorShell', () => {
     expect(loading.children).toHaveLength(3);
   });
 });
+
+it('leaves width to RightDrawer', () => {
+  type Props = import('react').ComponentProps<typeof InspectorShell>;
+  const callerCanSize: 'width' extends keyof Props ? true : false = false;
+  expect(callerCanSize).toBe(false);
+});

@@ -46,6 +46,7 @@ describe('TaskReleasePanelStatus', () => {
   });
 
   it('opens at the width every side panel shares', () => {
+    expect(SIDEBAR_WIDTH).toBe(360);
     render(<TaskReleasePanelStatus status='loading' onClose={vi.fn()} />);
 
     expect(screen.getByTestId('task-release-panel-status')).toHaveStyle({

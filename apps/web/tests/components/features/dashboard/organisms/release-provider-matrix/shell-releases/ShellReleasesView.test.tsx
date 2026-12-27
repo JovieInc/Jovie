@@ -1173,3 +1173,9 @@ describe('ShellReleasesView seam', () => {
     expect(source).toContain("'@container flex-1 min-h-0 overflow-y-auto'");
   });
 });
+
+it('leaves width to RightDrawer', () => {
+  type Props = import('react').ComponentProps<typeof ShellReleasesView>;
+  const callerCanSize: 'width' extends keyof Props ? true : false = false;
+  expect(callerCanSize).toBe(false);
+});

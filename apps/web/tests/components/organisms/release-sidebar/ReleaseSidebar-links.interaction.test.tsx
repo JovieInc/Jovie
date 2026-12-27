@@ -22,7 +22,6 @@ const release = {
   ...createMockRelease({
     title: 'Night Ferry',
 
-    status: 'released',
     providers: [],
   }),
   artistNames: ['Ivo Lindqvist'],
@@ -79,7 +78,7 @@ describe('Release link inspector', () => {
     const labels = items.flatMap(item =>
       item.type === 'action' || item.type === 'submenu' ? [item.label] : []
     );
-    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    await user.click(screen.getByRole('button', { name: /^More actions$/i }));
     const header = screen
       .getAllByRole('menuitem')
       .map(item => item.textContent);

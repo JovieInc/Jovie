@@ -916,7 +916,7 @@ describe('LibrarySurface', () => {
     const drawer = within(screen.getByTestId('library-asset-drawer'));
     expect(
       drawer.getByRole('button', {
-        name: 'More actions',
+        name: /^More actions$/i,
       })
     ).toBeInTheDocument();
     expect(drawer.getByText('draft')).toBeVisible();
@@ -1015,7 +1015,7 @@ describe('LibrarySurface', () => {
     );
     const drawer = within(screen.getByTestId('library-asset-drawer'));
 
-    await user.click(drawer.getByRole('button', { name: 'More actions' }));
+    await user.click(drawer.getByRole('button', { name: /^More actions$/i }));
     const search = screen.getByRole('textbox', { name: 'Search actions' });
     expect(search).toHaveFocus();
     await user.type(search, 'share link');
@@ -1051,7 +1051,9 @@ describe('LibrarySurface', () => {
       const actions = within(
         screen.getByTestId('library-row-actions-release-1')
       );
-      await user.click(actions.getByRole('button', { name: 'More actions' }));
+      await user.click(
+        actions.getByRole('button', { name: /^More actions$/i })
+      );
       if (changedProfile === true) applyCacheScope({ profileId: 'profile-2' });
       await user.click(screen.getByRole('menuitem', { name: 'Ask Jovie' }));
       expect(consumePendingChatPrompt()).toBeNull();
@@ -1090,7 +1092,7 @@ describe('LibrarySurface', () => {
     );
 
     const actions = within(screen.getByTestId('library-row-actions-release-1'));
-    await user.click(actions.getByRole('button', { name: 'More actions' }));
+    await user.click(actions.getByRole('button', { name: /^More actions$/i }));
     await user.hover(screen.getByRole('menuitem', { name: 'Link' }));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Private' }));
 
@@ -1105,7 +1107,7 @@ describe('LibrarySurface', () => {
       );
     });
 
-    await user.click(actions.getByRole('button', { name: 'More actions' }));
+    await user.click(actions.getByRole('button', { name: /^More actions$/i }));
     await user.hover(screen.getByRole('menuitem', { name: 'Link' }));
     expect(
       await screen.findByRole('menuitem', { name: 'Private' })
@@ -1128,7 +1130,7 @@ describe('LibrarySurface', () => {
     );
 
     const actions = within(screen.getByTestId('library-row-actions-release-1'));
-    await user.click(actions.getByRole('button', { name: 'More actions' }));
+    await user.click(actions.getByRole('button', { name: /^More actions$/i }));
     await user.click(screen.getByRole('menuitem', { name: 'Archive' }));
 
     await waitFor(() => {
@@ -1153,7 +1155,7 @@ describe('LibrarySurface', () => {
     );
 
     let actions = within(screen.getByTestId('library-row-actions-release-1'));
-    await user.click(actions.getByRole('button', { name: 'More actions' }));
+    await user.click(actions.getByRole('button', { name: /^More actions$/i }));
     await user.click(screen.getByRole('menuitem', { name: 'Archive' }));
 
     await waitFor(() => {
@@ -1174,7 +1176,7 @@ describe('LibrarySurface', () => {
     );
     await user.keyboard('{Escape}');
     actions = within(screen.getByTestId('library-row-actions-release-1'));
-    await user.click(actions.getByRole('button', { name: 'More actions' }));
+    await user.click(actions.getByRole('button', { name: /^More actions$/i }));
     await user.click(screen.getByRole('menuitem', { name: 'Restore' }));
 
     await waitFor(() => {
@@ -1208,7 +1210,7 @@ describe('LibrarySurface', () => {
     let actions = within(
       screen.getByTestId('library-row-actions-merch-card-1')
     );
-    await user.click(actions.getByRole('button', { name: 'More actions' }));
+    await user.click(actions.getByRole('button', { name: /^More actions$/i }));
     await user.click(screen.getByRole('menuitem', { name: 'Archive' }));
 
     await waitFor(() => {
@@ -1227,7 +1229,7 @@ describe('LibrarySurface', () => {
     );
     await user.keyboard('{Escape}');
     actions = within(screen.getByTestId('library-row-actions-merch-card-1'));
-    await user.click(actions.getByRole('button', { name: 'More actions' }));
+    await user.click(actions.getByRole('button', { name: /^More actions$/i }));
     await user.click(screen.getByRole('menuitem', { name: 'Restore' }));
 
     await waitFor(() => {
@@ -1285,7 +1287,7 @@ describe('LibrarySurface', () => {
     expect(drawer.getByText('$22.00')).toBeInTheDocument();
     expect(drawer.queryByText('$9.00')).toBeNull();
     expect(
-      drawer.getByRole('button', { name: 'More actions' })
+      drawer.getByRole('button', { name: /^More actions$/i })
     ).toBeInTheDocument();
     expect(screen.queryByTestId('library-audio-dropzone')).toBeNull();
     fireEvent.click(drawer.getByRole('tab', { name: 'Files' }));
@@ -1392,7 +1394,7 @@ describe('LibrarySurface', () => {
 
     const drawer = screen.getByTestId('library-asset-drawer');
     const tabs = within(drawer);
-    expect(tabs.getByRole('button', { name: 'More actions' })).toBeVisible();
+    expect(tabs.getByRole('button', { name: /^More actions$/i })).toBeVisible();
     expect(tabs.getByRole('heading', { name: 'Take Me Over' })).toBeVisible();
     expect(tabs.getByText('Tracks')).toBeVisible();
     expect(tabs.getByText('3:32')).toBeVisible();
@@ -1607,7 +1609,7 @@ describe('LibrarySurface', () => {
       'href',
       expect.stringMatching(/take-me-over$/)
     );
-    await user.click(drawer.getByRole('button', { name: 'More actions' }));
+    await user.click(drawer.getByRole('button', { name: /^More actions$/i }));
     const menu = screen.getAllByRole('menuitem').map(item => item.textContent);
     expect(menu.slice(-2)).toEqual(['Reset Access', 'Archive']);
     expect(menu).not.toContain('Close');
@@ -1695,7 +1697,7 @@ describe('LibrarySurface', () => {
 
     const drawer = within(screen.getByTestId('library-asset-drawer'));
     const overflowButton = drawer.getByRole('button', {
-      name: 'More actions',
+      name: /^More actions$/i,
     });
     await openFiles(drawer.getByRole('tab', { name: 'Files' }));
     const [previewButton] = drawer.getAllByRole('button', {
@@ -2045,7 +2047,7 @@ describe('LibrarySurface', () => {
     expect(row.className).toContain('system-b-library-table-row-selected');
     expect(
       within(screen.getByTestId('library-asset-drawer')).getByRole('button', {
-        name: 'More actions',
+        name: /^More actions$/i,
       })
     ).toBeInTheDocument();
   });
