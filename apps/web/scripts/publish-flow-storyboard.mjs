@@ -19,11 +19,16 @@ const documentId = '6c77bfa7-e1a5-4ed7-90d9-d619ea4dd6fe';
 const documentUrl =
   'https://linear.app/jovie/document/signup-to-first-paid-plan-golden-path-storyboard-3a8da136e71d';
 
+// Linear's upload allowance is shared with every other job on this key: runs
+// were refused at picture 31, 13 and then 6, and one refusal loses the whole
+// document. Four screens to a picture makes a full storyboard four uploads.
+const SCREENS_PER_PICTURE = 4;
+const GAP = 24;
+
 /**
- * One picture per screen, computer beside phone. Linear refuses about the 31st
- * upload however they are paced, and one refusal loses the whole document.
+ * Each screen's computer picture with its phone one.
  * @param {readonly { id: string }[]} frames
- * @returns {number[][]} frame positions that share a picture
+ * @returns {number[][]} frame positions, one row per screen
  */
 export function pairFrames(frames) {
   /** @type {number[][]} */
@@ -37,21 +42,25 @@ export function pairFrames(frames) {
   return pairs;
 }
 
-/** @param {readonly Buffer[]} images */
-async function sideBySide(images) {
-  if (images.length === 1) return images[0];
-  const gap = 24;
-  let left = 0;
-  let height = 1;
+/** @param {readonly (readonly Buffer[])[]} rows */
+async function stack(rows) {
   const layers = [];
-  for (const input of images) {
-    const size = await sharp(input).metadata();
-    layers.push({ input, left, top: 0 });
-    left += size.width + gap;
-    height = Math.max(height, size.height);
+  let width = 1;
+  let top = 0;
+  for (const row of rows) {
+    let left = 0;
+    let tallest = 0;
+    for (const input of row) {
+      const size = await sharp(input).metadata();
+      layers.push({ input, left, top });
+      left += size.width + GAP;
+      tallest = Math.max(tallest, size.height);
+    }
+    width = Math.max(width, left - GAP);
+    top += tallest + GAP;
   }
   return sharp({
-    create: { width: left - gap, height, channels: 4, background: '#808080' },
+    create: { width, height: top - GAP, channels: 4, background: '#808080' },
   })
     .composite(layers)
     .png()
@@ -108,25 +117,30 @@ export async function publish(env, fetchImpl) {
     `Preview \`${sha.slice(0, 12)}\` · ${frames.length} frames · advisory`,
     ...findings.map(f => `- ${f.id}: ${f.kind}${f.known ? ' (baseline)' : ''}`),
   ];
-  const pairs = pairFrames(frames);
-  for (const [position, pair] of pairs.entries()) {
-    const images = pair.map(index => readFileSync(join(dir, `${index}.png`)));
-    if (!images.every(validPlaywrightPng))
+  const screens = pairFrames(frames);
+  const total = Math.ceil(screens.length / SCREENS_PER_PICTURE);
+  for (let picture = 0; picture < total; picture += 1) {
+    const start = picture * SCREENS_PER_PICTURE;
+    const rows = screens.slice(start, start + SCREENS_PER_PICTURE);
+    const images = rows.map(row =>
+      row.map(index => readFileSync(join(dir, `${index}.png`)))
+    );
+    if (!images.flat().every(validPlaywrightPng))
       throw new StoryboardError('Invalid storyboard image');
-    const { id } = frames[pair[0]];
+    const names = rows.map(row => frames[row[0]].id).join(', ');
     const shot = await uploadPng(ctx, {
-      name: `${id}.png`,
-      bytes: await sideBySide(images),
+      name: `storyboard-${picture + 1}.png`,
+      bytes: await stack(images),
     });
     const check = shot.ok
       ? await assertNotPubliclyReadable(shot.assetUrl, fetchImpl)
       : shot;
     if (!check.ok) {
       throw new StoryboardError(
-        `Private storyboard upload failed: ${check.reason} on picture ${position + 1} of ${pairs.length}`
+        `Private storyboard upload failed: ${check.reason} on picture ${picture + 1} of ${total}`
       );
     }
-    lines.push(`## ${position + 1}. ${id}`, `![${id}](${shot.assetUrl})`);
+    lines.push(`## ${names}`, `![${names}](${shot.assetUrl})`);
   }
   const result = await linearRequest({
     key: ctx.apiKey,

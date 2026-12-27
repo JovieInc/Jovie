@@ -26,12 +26,12 @@ let publicImage: boolean;
 let content: string;
 let limited: boolean;
 let uploads: number;
-let widths: Set<number>;
+let sizes: Set<string>;
 
 async function transport(_url: string, init: RequestInit) {
   if (init.method === 'PUT') {
     const png = Buffer.from(await new Response(init.body).arrayBuffer());
-    widths.add(png.readUInt32BE(16));
+    sizes.add(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`);
     return new Response();
   }
   if (init.method === 'GET')
@@ -95,7 +95,7 @@ beforeEach(() => {
   publicImage = false;
   limited = false;
   uploads = 0;
-  widths = new Set();
+  sizes = new Set();
   content = '';
 });
 
@@ -136,7 +136,7 @@ it('names the frame and the reason when an upload is refused', async () => {
   expect(content).toBe('');
 });
 
-it('puts each screen on one picture, well under the upload limit', async () => {
+it('saves a full storyboard in four uploads, four screens to a picture', async () => {
   const dir = join(root, 'signup-storyboard');
   writeFileSync(
     join(dir, 'report.json'),
@@ -145,9 +145,9 @@ it('puts each screen on one picture, well under the upload limit', async () => {
   for (const index of approvedFlow.keys())
     writeFileSync(join(dir, `${index}.png`), PNG);
   await run();
-  expect(uploads).toBe(approvedFlow.length / 2);
-  expect(widths).toEqual(new Set([1 + 24 + 1]));
-  expect(content).toContain('![first-paid](https://fixture.invalid/image)');
+  expect(uploads).toBe(4);
+  expect(sizes).toEqual(new Set(['26x76']));
+  expect(content).toContain('returning-free, first-paid, returning-signin');
 });
 
 it('keeps a screen whose other size is missing or out of order', () => {
