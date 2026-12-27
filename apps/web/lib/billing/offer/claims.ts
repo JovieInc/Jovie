@@ -28,6 +28,8 @@ export type ClaimId =
   | 'trial.includes_fan_emails'
   | 'billing.charged_at_checkout'
   | 'billing.upgrade_during_trial'
+  | 'billing.checkout_unfinished'
+  | 'billing.cancel_email'
   | 'billing.renewal'
   | 'billing.cancel'
   | 'billing.pricing_cadence'
@@ -153,6 +155,16 @@ const DEFS: readonly ClaimDef[] = [
       o.checkout.upgradeDuringTrial === 'carry_remaining_days'
         ? 'If you upgrade during your trial, billing starts when the trial would have ended.'
         : 'If you upgrade during your trial, billing starts today.',
+  },
+  {
+    id: 'billing.checkout_unfinished',
+    appliesTo: () => true,
+    render: () => "You haven't been charged.",
+  },
+  {
+    id: 'billing.cancel_email',
+    appliesTo: o => o.terms.cancel === 'anytime_effective_end_of_period',
+    render: () => 'Cancel any time.',
   },
   {
     id: 'billing.renewal',
