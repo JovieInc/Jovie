@@ -2,11 +2,12 @@
   "schema": "jovie-homepage-baseline-approval/v1",
   "approvedBy": "tim",
   "approvedAt": "2026-12-26T21:09:26Z",
-  "approvalMessage": "cmsg_01AgKv1abQyxVAdD8PvqKyxsP8VgsYqk7As5DaQzazMGNk",
+  "approvalRecord": "JOV-17979, approval recorded 2026-12-26",
   "question": "The homepage is open, with the phone version beside the computer one. It isn't live, and it waits for your OK.",
   "answer": "Home pages go.",
   "evidence": [
-    "Tim spoke on a call after seeing the full-page phone and computer renders of 277513938e. Speech recognition transcribed his answer, and Claude passed it on."
+    "Tim spoke on a call after seeing the full-page phone and computer renders of 277513938e. Speech recognition transcribed his answer, and Claude passed it on.",
+    "Merged main at 1f98c7c6ba. Full-page renders at 390, 768, 1440 and 2560 pixels were identical before and after the merge and matched 277513938e."
   ],
   "pr": 29979,
   "reviewedCommit": "277513938e",

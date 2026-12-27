@@ -1,5 +1,9 @@
 import { expect, it } from 'vitest';
-import { checkChangelogPictures } from '../customer-changelog-editorial.mjs';
+import {
+  assertChangelogFonts,
+  checkChangelogPictures,
+  isChangelogCapture,
+} from '../customer-changelog-editorial.mjs';
 
 const receipt = {
   schema: 'daily-changelog-receipt/v1',
@@ -36,4 +40,26 @@ it('requires a real local image or explicit fallback for each new visible receip
   expect(checkPicture({ hide: true })).toEqual([]);
   expect(checkPicture({ fallback: 'sidebar-announcement' })).toEqual([]);
   expect(checkPicture({ media })).toEqual([]);
+});
+
+it('rejects missing glyphs and a fallback even alongside the requested webfont', () => {
+  const inter = { familyName: 'Inter', isCustomFont: true, glyphCount: 4 };
+  const satoshi = { ...inter, familyName: 'Satoshi Variable' };
+  expect(() => assertChangelogFonts([inter, satoshi])).not.toThrow();
+  expect(() => assertChangelogFonts([])).toThrow();
+  expect(() =>
+    assertChangelogFonts([inter, { ...inter, familyName: 'Open Sans' }])
+  ).toThrow();
+  expect(() =>
+    assertChangelogFonts([{ ...inter, isCustomFont: false }])
+  ).toThrow();
+  expect(() => assertChangelogFonts([{ ...inter, glyphCount: 0 }])).toThrow();
+});
+
+it('requires the checked capture to match the published bytes', () => {
+  const src = '/images/changelog/offer.webp';
+  const proof = { [src]: { sha256: 'captured', fonts: ['Inter'] } };
+  expect(isChangelogCapture(src, 'captured', proof)).toBe(true);
+  expect(isChangelogCapture(src, 'replaced', proof)).toBe(false);
+  expect(isChangelogCapture(src, 'captured', {})).toBe(false);
 });

@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   gateEnabled: vi.fn(),
   signupClosed: vi.fn(),
   held: vi.fn(),
+  accountEntry: vi.fn(),
 }));
 
 vi.mock('next/navigation', () => ({
@@ -27,6 +28,7 @@ vi.mock('@/lib/waitlist/settings', () => ({
 }));
 vi.mock('@/lib/waitlist/held-admission', () => ({
   readReturnOptions: mocks.held,
+  readAccountEntryId: mocks.accountEntry,
 }));
 vi.mock('@/lib/waitlist/public-signup-gate', () => ({
   isPublicSignupClosed: mocks.signupClosed,
@@ -80,7 +82,7 @@ describe('waitlist receipt reload', () => {
 
     const result = await WaitlistPage();
 
-    expect(result.props.children.props.signupClosed).toBe(true);
+    expect(result.props.children.props.children.props.signupClosed).toBe(true);
     expect(mocks.access).not.toHaveBeenCalled();
   });
 
@@ -90,6 +92,28 @@ describe('waitlist receipt reload', () => {
 
     expect(receipt.props.outcome).toBe('receipt_unavailable');
     expect(receipt.props.email).toBe('test@example.com');
+  });
+
+  it('shows the saved address but keeps the reason on the server with the public gate off', async () => {
+    mocks.gateEnabled.mockResolvedValue(false);
+    mocks.resolve.mockResolvedValue({
+      state: 'WAITLIST_PENDING',
+      dbUserId: 'account',
+      context: { email: 'artist@example.com' },
+    });
+    mocks.accountEntry.mockResolvedValue('entry');
+    mocks.reservedHandle.mockResolvedValue('miravale');
+    mocks.held.mockResolvedValue({
+      ...noReturn,
+      hold: 'hold_auto_accept_disabled',
+    });
+    const result = await WaitlistPage();
+    expect(mocks.accountEntry).toHaveBeenCalledWith('account');
+    expect(result.props.children.props).toMatchObject({
+      reservedHandle: 'miravale',
+    });
+    expect(result.props.children.props).not.toHaveProperty('hold');
+    expect(mocks.access).not.toHaveBeenCalled();
   });
 
   it('passes the held handle to the pending receipt so copy can claim it', async () => {
@@ -138,7 +162,7 @@ describe('waitlist receipt reload', () => {
 
       const result = await WaitlistPage();
 
-      expect(result.props.recheckAdmission).toBe(due);
+      expect(result.props.children.props.recheckAdmission).toBe(due);
       expect(result.props.children.props.email).toBe('test@example.com');
     }
   );
@@ -154,7 +178,7 @@ describe('waitlist receipt reload', () => {
     });
 
     const result = await WaitlistPage();
-    expect(result.props.recheckAdmission).toBe(false);
+    expect(result.props.children.props.recheckAdmission).toBe(false);
     expect(result.props.children.props.placesOpenAt).toBe(
       '2026-12-25T00:00:00.000Z'
     );
@@ -178,7 +202,7 @@ describe('waitlist receipt reload', () => {
 
     const result = await WaitlistPage();
 
-    expect(result.props.children.props.signupClosed).toBe(true);
+    expect(result.props.children.props.children.props.signupClosed).toBe(true);
   });
 
   it('smoke runtime: open signup redirects without auth or a database', async () => {

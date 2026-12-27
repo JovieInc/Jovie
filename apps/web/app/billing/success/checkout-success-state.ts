@@ -29,8 +29,8 @@ export const CHECKOUT_PENDING_COPY = {
 } as const;
 
 export const CHECKOUT_RECOVERY_COPY = {
-  title: 'Checkout not confirmed',
-  subtitle: 'Check your billing details before trying another payment.',
+  title: "We couldn't check your payment yet",
+  subtitle: 'Check again before you pay a second time',
   declinedTitle: "Payment didn't go through",
   openSessionSubtitle:
     'Nothing was charged. Your checkout is still open, so you can try again.',
@@ -197,13 +197,6 @@ export function resolveCheckoutSuccessCopy(input: {
       return {
         title: 'Payment received',
         subtitle: "We're turning your plan on. You can open Jovie now.",
-      };
-    }
-    if (view.reason === 'session_unconfirmed' && sessionStatus !== 'open') {
-      return {
-        title: 'Checking your payment',
-        subtitle:
-          'Try again to check your payment. You don’t need to pay again.',
       };
     }
     return sessionStatus === 'open'

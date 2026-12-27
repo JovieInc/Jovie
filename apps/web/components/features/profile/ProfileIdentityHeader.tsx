@@ -1,7 +1,9 @@
+'use client';
+
 import { PlainButton } from '@jovie/ui';
 import { Bell, Check } from 'lucide-react';
 import Link from 'next/link';
-import { type MouseEvent, ViewTransition } from 'react';
+import { type MouseEvent, useEffect, useRef, ViewTransition } from 'react';
 import { SocialIcon } from '@/components/atoms/SocialIcon';
 import { EntityHeaderThumbnail } from '@/components/molecules/drawer/EntityHeader';
 import { HOSTNAME } from '@/constants/domains';
@@ -16,6 +18,83 @@ import {
   sanitizePublicHref,
 } from '@/lib/utils/public-url';
 import type { LegacySocialLink } from '@/types/db';
+
+// Reserve the left side throughout the scroll so the actions never move.
+export function CompactArtistIdentity({
+  name,
+  imageUrl,
+}: Pick<ProfileIdentityHeaderProps, 'name' | 'imageUrl'>) {
+  const identity = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const node = identity.current;
+    const bar = node?.closest('header');
+    const root = bar?.closest<HTMLElement>('[data-public-phone]');
+    const scroller = root?.querySelector('.profile-content-scroll-region');
+    const title = scroller?.querySelector(
+      '[data-testid="profile-identity-link"]'
+    );
+    if (
+      !root ||
+      !bar ||
+      !scroller ||
+      !title ||
+      scroller.querySelector('.profile-tab-strip')
+    )
+      return;
+    if (typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry) return;
+        if (
+          !entry.isIntersecting &&
+          entry.boundingClientRect.bottom <= (entry.rootBounds?.top ?? 0)
+        ) {
+          root.dataset.dock = 'single';
+        } else {
+          delete root.dataset.dock;
+        }
+      },
+      { root: scroller, rootMargin: `-${bar.offsetHeight}px 0px 0px` }
+    );
+    observer.observe(title);
+    return () => {
+      observer.disconnect();
+      delete root.dataset.dock;
+    };
+  }, []);
+  return (
+    <PlainButton
+      type='button'
+      aria-label={`Back to top, ${name}`}
+      onClick={event => {
+        event.currentTarget
+          .closest('[data-public-phone]')
+          ?.querySelector('.profile-content-scroll-region')
+          ?.scrollTo({
+            top: 0,
+            behavior: window.matchMedia('(prefers-reduced-motion: reduce)')
+              .matches
+              ? 'instant'
+              : 'smooth',
+          });
+      }}
+      ref={identity}
+      className='profile-compact-artist flex h-11 min-w-0 flex-1 items-center gap-3 pl-1 pr-3 text-base text-on-media'
+      data-testid='profile-compact-artist'
+    >
+      <EntityHeaderThumbnail
+        variant='person'
+        name={name}
+        alt=''
+        src={imageUrl}
+        size={32}
+        sizes='32px'
+        className='size-8 shrink-0'
+      />
+      <span className='truncate'>{name}</span>
+    </PlainButton>
+  );
+}
 
 /**
  * Jovie profile identity header (Pen y1PaMa / VpRf5 / MvmY2 / p0Jia): a
@@ -118,16 +197,22 @@ export function ProfileIdentityHeader({
           src={imageUrl}
           size={publicPhone ? 96 : 80}
           priority={imagePriority}
-          sizes={publicPhone ? '96px' : '(min-width: 1024px) 320px, 80px'}
+          sizes={
+            publicPhone
+              ? '(max-width: 767px) 96px, (min-width: 1024px) 320px, 80px'
+              : '(min-width: 1024px) 320px, 80px'
+          }
           verified={isVerified}
-          className={publicPhone ? 'size-24' : 'h-20 w-20'}
+          className={
+            publicPhone ? 'size-24 md:max-h-20 md:max-w-20' : 'h-20 w-20'
+          }
           data-testid='profile-identity-portrait'
         />
       </ViewTransition>
 
       {publicPhone && imageUrl ? (
         <div
-          className='profile-phone-backdrop mask-b-from-40%'
+          className='profile-phone-backdrop profile-head-shade md:hidden'
           aria-hidden='true'
         >
           <EntityHeaderThumbnail

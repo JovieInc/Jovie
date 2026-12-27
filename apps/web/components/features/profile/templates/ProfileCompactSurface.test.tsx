@@ -33,7 +33,6 @@ vi.mock('next/link', () => ({
     readonly [key: string]: unknown;
   }) => React.createElement('a', { href, ...props }, children),
 }));
-
 const lazyOverlays = vi.hoisted(() => ({
   pending: new Map<
     string,
@@ -374,9 +373,9 @@ describe('ProfileCompactSurface', () => {
       expect(screen.getByTestId('profile-identity-header')).not.toHaveClass(
         'profile-phone-identity'
       );
-      expect(Boolean(screen.queryByTestId('profile-bottom-nav'))).toBe(
-        renderMode === 'interactive'
-      );
+      expect(screen.queryByTestId('profile-compact-artist')).toBeNull();
+      const dock = screen.queryByTestId('profile-bottom-nav');
+      expect(Boolean(dock)).toBe(renderMode === 'interactive');
     }
   );
 
@@ -642,6 +641,7 @@ describe('ProfileCompactSurface', () => {
         'profile-identity-header'
       );
       expect(scroll).toHaveClass('profile-content-scroll-region');
+      expect(scroll.className).not.toContain('mask-');
       if (activeMode === 'profile') {
         expect(column).toHaveClass('profile-home-content-column');
       } else {

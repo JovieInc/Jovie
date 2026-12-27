@@ -226,7 +226,7 @@ struct AppShellChatFirstTests {
     #expect(ChatComposerMetrics.sendSlotSize == ChatComposerMetrics.lockedControlSize)
     #expect(ChatComposerMetrics.plusButtonSize == ChatComposerMetrics.lockedControlSize)
     #expect(ChatComposerMetrics.lockedControlSize == 32)
-    #expect(JovieActionButtonMetrics.height == 28)
+    #expect(JovieActionButtonMetrics.height == 32)
     #expect(JovieActionButtonMetrics.hitTarget == 44)
     #expect(JovieActionButtonMetrics.radius == 999)
     #expect(JovieActionButtonMetrics.labelWeight == 510)

@@ -1,5 +1,9 @@
+import { Calendar } from 'lucide-react';
 import { describe, expect, it, vi } from 'vitest';
-import { desktopProfileDestinationActivation } from './profile-desktop-navigation';
+import {
+  DESKTOP_PROFILE_DESTINATION_ICONS,
+  desktopProfileDestinationActivation,
+} from './profile-desktop-navigation';
 
 function ordinaryActivation(preventDefault: () => void) {
   return {
@@ -12,6 +16,10 @@ function ordinaryActivation(preventDefault: () => void) {
     preventDefault,
   };
 }
+
+it('uses the plain calendar for Events', () => {
+  expect(DESKTOP_PROFILE_DESTINATION_ICONS.tour).toBe(Calendar);
+});
 
 describe('desktopProfileDestinationActivation', () => {
   it('leaves modified and non-primary links to the browser', () => {

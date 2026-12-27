@@ -4,7 +4,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import type { LegacySocialLink } from '@/types/db';
-import { ProfileIdentityHeader } from './ProfileIdentityHeader';
+import {
+  CompactArtistIdentity,
+  ProfileIdentityHeader,
+} from './ProfileIdentityHeader';
 
 function social(platform: string, url: string): LegacySocialLink {
   return {
@@ -34,6 +37,14 @@ function renderHeader(
 }
 
 describe('ProfileIdentityHeader', () => {
+  it('names the return to top control even when the compact name is hidden', () => {
+    render(<CompactArtistIdentity name='Ivo Lindqvist' imageUrl={null} />);
+    const compact = screen.getByTestId('profile-compact-artist');
+    expect(compact).toHaveTextContent('Ivo Lindqvist');
+    expect(compact).toHaveAccessibleName('Back to top, Ivo Lindqvist');
+    expect(compact.querySelector('a,button')).toBeNull();
+  });
+
   it('renders the portrait, name heading, and jov.ie handle', () => {
     renderHeader();
 
@@ -67,6 +78,7 @@ describe('ProfileIdentityHeader', () => {
       height: '96px',
     });
     expect(backdrop).toHaveAttribute('aria-hidden', 'true');
+    expect(backdrop).toHaveClass('profile-head-shade');
     expect(backdrop?.querySelector('img')).toHaveAttribute('alt', '');
     unmount();
     renderHeader({ publicPhone: true, imageUrl: null });

@@ -153,6 +153,12 @@ describe('onboarding identity boundary', () => {
       <OnboardingSessionBoundary sessionLabel='pending' />
     );
     await screen.findByText('Saved artist progress');
+    mocks.auth.isLoaded = false;
+    rerender(<OnboardingSessionBoundary sessionLabel='pending' />);
+    expect(screen.getByTestId('history')).toHaveTextContent(
+      'Saved artist progress'
+    );
+    mocks.auth.isLoaded = true;
     let resolve!: (response: Response) => void;
     mocks.fetch.mockReturnValue(
       new Promise<Response>(r => {

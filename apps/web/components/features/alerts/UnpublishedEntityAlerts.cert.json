@@ -9,6 +9,7 @@
     "forced-caps"
   ],
   "waivers": {
+    "empty": "It renders one sentence and the hosted sign-up, never a collection. The detector matched the word list in the copy Join the list below.",
     "offline": "The copy and its fallback never fetch; the alert sign-up it hosts, AlertGrowthLanding, owns the subscribe request and its network error. The detector matched the loading test id on the Suspense fallback (Loading).",
     "permission-denied": "It is a public opt-in with no gated action or permission input; the detector matched role='status' on the loading fallback."
   }
