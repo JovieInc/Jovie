@@ -38,6 +38,9 @@ enum LaunchFixtures {
   static let noCatalogArgument = "-ui-testing-library-no-catalog"
 
   static func audience(for launchMode: LaunchMode) -> AudienceHighlightsLoadState {
+    if launchMode == .uiTestingAudience && ProcessInfo.processInfo.arguments.contains("-loading-audience") {
+      return .loading
+    }
     if launchMode == .uiTestingAudience && ProcessInfo.processInfo.arguments.contains("-empty-audience") {
       return .loaded(.init(
         rangeLabel: "Last 7 days", heroLabel: "Profile views", heroValue: 0, heroDeltaLabel: nil,
@@ -110,5 +113,58 @@ enum LaunchFixtures {
       return LibraryFeed.storefrontReleaseAssets
     }
     return launchMode.usesEmptyLibraryPreview ? [] : LibraryFeed.previewAssets
+  }
+}
+
+extension MobileAudienceHighlightsResponse {
+  static let preview = MobileAudienceHighlightsResponse(
+    rangeLabel: "Last 7 days",
+    heroLabel: "Profile views",
+    heroValue: 1284,
+    heroDeltaLabel: "+18% vs last week",
+    statTiles: [
+      MobileAudienceHighlightsStatTile(label: "Unique fans", value: 963, hint: nil),
+      MobileAudienceHighlightsStatTile(label: "Subscribed fans", value: 531, hint: "55% of fans"),
+      MobileAudienceHighlightsStatTile(label: "Link clicks", value: 893, hint: nil),
+      MobileAudienceHighlightsStatTile(label: "Listen clicks", value: 342, hint: nil),
+    ],
+    chatPrompt: "Ask Jovie about my audience trends and who is engaging most.",
+    profileViewsByDay: [79, 100, 95, 157, 169, 259, 425]
+  )
+}
+
+extension LaunchFixtures {
+  struct Bar {
+    let state: JovieBarState
+    let width: CGFloat?
+    let largest: Bool
+  }
+
+  /// The bar lives in signed-in Chat. These launches get a made-up account and
+  /// an empty conversation, so Chat renders for real and never uses the network.
+  static func signsInChat(for mode: LaunchMode) -> Bool {
+    bar(for: mode) != nil
+  }
+
+  static func bar(for mode: LaunchMode = .current()) -> Bar? {
+    guard mode == .uiTestingChat else { return nil }
+    let arguments = ProcessInfo.processInfo.arguments
+    func value(_ key: String) -> String? {
+      guard let index = arguments.firstIndex(of: key) else { return nil }
+      return arguments.dropFirst(index + 1).first
+    }
+    let state: JovieBarState
+    switch value("-bar-state") {
+    case "ask": state = .ask
+    case "small": state = .small
+    case "approval": state = .approval("Playlist pitch", "14 playlists, today", true, true)
+    case "undo": state = .undo("Pitch approved", true, .now.addingTimeInterval(4))
+    case "listening": state = .listening(0.7)
+    case "question": state = .question("checklist", "Becomes a task", "Friday, Jan 1", "Cancel", "Send")
+    default: return nil
+    }
+    let size = value("-bar-size")
+    return Bar(state: state, width: size == "375" ? 375 : size == "402" ? 402 : nil,
+               largest: size == "largest")
   }
 }

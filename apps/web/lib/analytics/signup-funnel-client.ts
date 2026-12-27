@@ -171,7 +171,7 @@ export function forwardAnalyticsEventToFunnel(
         trackFunnelStep({
           funnel: 'fan_subscribe',
           step: 'cta_click',
-          surface: 'profile',
+          surface: properties.source === 'release_page' ? 'release' : 'profile',
         });
       }
       return;

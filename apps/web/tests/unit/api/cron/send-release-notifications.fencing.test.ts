@@ -21,6 +21,7 @@ import {
 
 const holder = vi.hoisted(() => ({
   db: null as unknown,
+  allowed: true,
   sendNotification: vi.fn(),
   getBatchCreatorEntitlements: vi.fn(),
 }));
@@ -36,7 +37,9 @@ vi.mock('@/lib/notifications/service', () => ({
 vi.mock('@/lib/entitlements/creator-plan', () => ({
   getBatchCreatorEntitlements: holder.getBatchCreatorEntitlements,
 }));
-vi.mock('@/lib/env-server', () => ({ env: {} }));
+vi.mock('@/lib/env-server', () => ({
+  env: { RESEND_API_KEY: 'synthetic-signing-fixture' },
+}));
 vi.mock('@/lib/outbound/audience-effect-policy', async importOriginal => {
   const actual =
     await importOriginal<
@@ -48,7 +51,7 @@ vi.mock('@/lib/outbound/audience-effect-policy', async importOriginal => {
     denyAudienceEffect: (operation: unknown) =>
       ({
         ...actual.denyAudienceEffect(operation as never),
-        dispatchAllowed: true,
+        dispatchAllowed: holder.allowed,
       }) as unknown as ReturnType<typeof actual.denyAudienceEffect>,
   };
 });
@@ -128,7 +131,7 @@ async function seedNotification(
 ): Promise<string> {
   const sub = await client.query<{ id: string }>(
     `insert into notification_subscriptions (creator_profile_id, channel, email, phone, confirmed_at, preferences)
-     values ($1, $2, $3, $4, now(), '{"releaseDay": true}')
+     values ($1, $2, $3, $4, now(), '{"releaseDay": true,"newMusic":true}')
      returning id`,
     [
       creatorId,
@@ -293,4 +296,59 @@ describe('release-day fan sends: a stale sender never overwrites a newer claim',
 
     expect((await readRow(id)).status).toBe('sent');
   });
+});
+
+import { POST } from '@/app/api/notifications/unsubscribe/one-click/route';
+import { verifyReleaseRecipient } from '@/lib/email/gateway/release-recipient';
+
+it('rechecks the signed subscription, topic and audience on retry and immediately honors RFC 8058', async () => {
+  const id = await seedNotification('email', {
+    status: 'pending',
+    updatedAt: new Date(),
+  });
+  holder.sendNotification.mockResolvedValue({
+    delivered: [],
+    skipped: [{ detail: 'stream-paused: hold' }],
+    errors: [],
+  });
+  await sendPendingNotifications();
+  expect((await readRow(id)).status).toBe('pending');
+  const message = holder.sendNotification.mock.calls[0]![0];
+  expect(message.emailRoute.stream).toBe('fan-alerts');
+  const request = {
+    ...message.emailRoute,
+    fanArtistId: creatorId,
+    headers: message.headers,
+    to: 'fan@example.com',
+  };
+  expect(await verifyReleaseRecipient(request)).toBe(true);
+  holder.allowed = false;
+  try {
+    expect(await verifyReleaseRecipient(request)).toBe(false);
+  } finally {
+    holder.allowed = true;
+  }
+  for (const change of [
+    'preferences=\'{"newMusic":false,"releaseDay":true}\'',
+    'confirmed_at=null',
+  ]) {
+    await client.exec(`update notification_subscriptions set ${change}`);
+    expect(await verifyReleaseRecipient(request)).toBe(false);
+    await client.exec(
+      `update notification_subscriptions set preferences='{"newMusic":true,"releaseDay":true}',confirmed_at=now() - interval '1 minute'`
+    );
+  }
+  const url = message.headers['List-Unsubscribe'].slice(1, -1);
+  const post = (link: string) =>
+    POST(
+      new Request(link, {
+        method: 'POST',
+        body: 'List-Unsubscribe=One-Click',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      })
+    );
+  expect((await post(url + 'x')).status).toBe(400);
+  expect(await verifyReleaseRecipient(request)).toBe(true);
+  expect((await post(url)).status).toBe(200);
+  expect(await verifyReleaseRecipient(request)).toBe(false);
 });

@@ -110,10 +110,9 @@ export function determineJobFailure(error: unknown): {
 function getJobHost(job: typeof ingestionJobs.$inferSelect): string | null {
   const type = job.jobType ?? (job as { job_type?: string }).job_type;
   if (type === 'spotify_catalog_page') return 'provider:spotify';
+  if (type === 'youtube_uploads_page') return 'provider:youtube';
   if (type === 'release_discovery') return 'provider:catalog';
-  if (job.jobType === 'musicfetch_enrichment') {
-    return 'provider:musicfetch';
-  }
+  if (type === 'musicfetch_enrichment') return 'provider:musicfetch';
 
   const payloadUrl =
     typeof job.payload === 'object' && job.payload !== null

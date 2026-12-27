@@ -22,6 +22,8 @@ export interface CompositeFieldProps
    * `none` when a parent frame (for example the homepage aura rim) draws it.
    */
   readonly surface?: CompositeFieldSurface;
+  /** One-pixel text-colored ring for monochrome panels. */
+  readonly focusRing?: 'neutral' | 'default';
 }
 
 const shapeClasses = {
@@ -65,6 +67,7 @@ export const CompositeField = React.forwardRef<
     shape = 'pill',
     size = 'md',
     surface = 'none',
+    focusRing,
     ...props
   },
   ref
@@ -76,6 +79,7 @@ export const CompositeField = React.forwardRef<
       data-shape={shape}
       data-size={size}
       data-surface={surface}
+      data-focus-ring={focusRing}
       className={cn(
         'relative flex min-w-0 items-center',
         shapeClasses[shape],

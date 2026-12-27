@@ -3,6 +3,7 @@ import {
   buildSystemPrompt,
   buildSystemPromptParts,
 } from '@/lib/chat/system-prompt';
+import { ARTIST_IMAGE_GENERATION_OPEN } from '@/lib/constants/ai-models';
 
 const baseContext = {
   displayName: 'The Artist',
@@ -336,7 +337,11 @@ describe('buildSystemPrompt', () => {
     expect(prompt).not.toContain('tim@jov.ie');
     expect(prompt).not.toContain('Account Email');
     expect(prompt).toContain('- **Plan:** Jovie Pro');
-    expect(prompt).toContain('- **Merch Creation:** Available');
+    expect(prompt).toContain(
+      ARTIST_IMAGE_GENERATION_OPEN
+        ? '- **Merch Creation:** Available'
+        : '- **Merch Creation:** New designs are unavailable for everyone right now'
+    );
     expect(prompt).toContain(
       '- **AI Usage This Week:** 7 used, 63 remaining of 70'
     );
@@ -374,12 +379,13 @@ describe('buildSystemPrompt', () => {
     expect(prompt).not.toContain('This artist is on the Free plan');
   });
 
-  it('grills missing curator pitch fields before generateReleasePitch', () => {
+  it('writes the pitch before asking anything about it', () => {
     const prompt = buildSystemPrompt(baseContext, []);
 
     expect(prompt).toContain('generateReleasePitch');
-    expect(prompt).toContain('ONE missing field');
-    expect(prompt).toContain('Spotify or private listen link');
+    expect(prompt).toContain('Write the pitch in this turn');
+    expect(prompt).toContain('never ask for a missing field before drafting');
+    expect(prompt).not.toContain('ONE missing field');
     expect(prompt).toContain('Dear Curator');
   });
 

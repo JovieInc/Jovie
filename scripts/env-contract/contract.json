@@ -979,10 +979,6 @@
       "required": [],
       "optional": "SMS intents throw before issuing when unset; SMS subscribe is default-off behind NATIVE_SMS_ENABLED."
     },
-    "SOUNDCLOUD_CLIENT_ID": {
-      "required": [],
-      "optional": "SoundCloud Pro badge detection is skipped when the client id is empty."
-    },
     "SPOTIFY_API_TIMEOUT_MS": {
       "required": [],
       "optional": "Timeout override; the Spotify client default applies when unset (lib/spotify/env.ts)."

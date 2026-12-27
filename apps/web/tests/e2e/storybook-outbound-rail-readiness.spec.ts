@@ -15,7 +15,11 @@ const blocked = [
   ['held', 'on hold', 'Review Facts'],
   ['no-canonical-facts', 'Current certification is unknown', 'Review Source'],
   ['loading-facts', 'Current facts are loading', 'Review Source'],
-  ['decision-failed', 'Approval refused: facts changed', 'Review Message'],
+  [
+    'error-decision-failed',
+    'Approval refused: facts changed',
+    'Review Message',
+  ],
 ] as const;
 
 for (const viewport of [
@@ -72,7 +76,7 @@ for (const viewport of [
         name: 'Approve',
         exact: true,
       });
-      if (story !== 'decision-failed' && (await approve.count()))
+      if (story !== 'error-decision-failed' && (await approve.count()))
         await expect(approve).toBeDisabled();
       await page.screenshot({
         path: testInfo.outputPath(`${story}-${viewport.width}.png`),
@@ -125,7 +129,7 @@ test('fact provenance and correction are keyboard accessible without implicit wr
   ).toBeVisible();
 });
 
-test('rapid person navigation resets draft edits, corrections and disclosures', async ({
+test('rapid person navigation resets draft edits and corrections beside visible details', async ({
   page,
 }) => {
   await page.goto(
@@ -134,16 +138,16 @@ test('rapid person navigation resets draft edits, corrections and disclosures', 
   );
   await page.getByTestId('outbound-rail').waitFor({ timeout: 90_000 });
   await page.getByLabel('Message Body').fill('Unsaved Ada edit');
-  const disclosure = page.getByRole('button', {
-    name: 'Certification details',
+  // Certification details are always shown; the section is not a disclosure.
+  const details = page.getByRole('heading', {
+    name: 'Certification Details',
+    exact: true,
   });
-  await disclosure.click();
+  await expect(details).toBeVisible();
   await page.getByLabel('Correct Display name').fill('Unsaved correction');
   await page.getByRole('button', { name: 'Next Person' }).dblclick();
   await expect(page.getByLabel('Message Body')).toHaveValue('Cy draft');
-  await expect(
-    page.getByRole('button', { name: 'Certification details' })
-  ).toHaveAttribute('aria-expanded', 'false');
+  await expect(details).toBeVisible();
   await expect(page.getByLabel('Correct Display name')).toHaveValue('');
   await expect(
     page.getByText('Cy | Instagram, Spotify', { exact: true })

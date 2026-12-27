@@ -115,12 +115,12 @@ function PreviewAlertsPanel({
     state.kind === 'status'
       ? 'Alerts On'
       : isSubscribed
-        ? 'Manage alerts'
+        ? 'Alerts On'
         : 'Get Alerts';
   const resolvedBody =
     state.helper ??
     (state.kind === 'status'
-      ? 'Music, shows, and merch updates are ready.'
+      ? 'You’ll get a short email when new music is out.'
       : undefined);
 
   return (
@@ -151,7 +151,7 @@ function PreviewAlertsPanel({
         {state.kind === 'button' ? (
           <div className='inline-flex items-center gap-2 rounded-full border border-on-media/14 bg-on-media/[0.08] px-4 py-3 text-sm font-semibold text-on-media dark:text-on-media'>
             <Bell className='h-4 w-4' />
-            <span>{isSubscribed ? 'Manage alerts' : 'Get Alerts'}</span>
+            <span>{isSubscribed ? 'Alerts On' : 'Get Alerts'}</span>
           </div>
         ) : null}
 
@@ -310,7 +310,7 @@ function ProfileMusicEmptyState({
         className='w-full'
         disabled
       >
-        Turn On Music Alerts
+        Get Alerts
       </Button>
     ) : (
       <ArtistNotificationsCTA
@@ -320,7 +320,7 @@ function ProfileMusicEmptyState({
         hideListenFallback
         source={sourceContext.ctaLocation}
         sourceContext={sourceContext}
-        triggerLabel='Turn On Music Alerts'
+        triggerLabel='Get Alerts'
       />
     );
 

@@ -32,6 +32,7 @@ export async function withCheckoutBudget(
       }).catch(async error => {
         options();
         captureRevenueSpineFailure({
+          reportingOwner: 'checkout-route',
           stage: 'checkout',
           severity: 'blocked',
           userId,
@@ -46,6 +47,7 @@ export async function withCheckoutBudget(
   } catch (error) {
     if (error !== expired) throw error;
     captureRevenueSpineFailure({
+      reportingOwner: 'checkout-route',
       stage: 'checkout',
       severity: 'blocked',
       failureCode: 'timeout',
@@ -72,6 +74,7 @@ export function afterCheckout(userId: string, ...writes: Array<() => unknown>) {
           await write();
         } catch (error) {
           captureRevenueSpineFailure({
+            reportingOwner: 'checkout-route',
             stage: 'checkout',
             severity: 'degraded',
             userId,

@@ -31,3 +31,20 @@ it('sends the shown code with the place the artist picked', async () => {
   expect(code).toBe('code-1');
   expect(formData.get('place')).toBe('instagram_bio');
 });
+
+it('keeps the hidden radio dots out of the row of bios', () => {
+  render(
+    <ProofForm
+      handle='mid'
+      code='code-1'
+      expiresAt={new Date('2027-01-07T08:00:00.000Z')}
+      sendProofAction={vi.fn(async () => undefined)}
+    />
+  );
+  // `sr-only` alone lost to the radio's own `relative`, so each dot still took
+  // room: the first bio sat out of line and the last one wrapped alone.
+  for (const radio of screen.getAllByRole('radio')) {
+    expect(radio).toHaveClass('sr-only', 'absolute');
+    expect(radio).not.toHaveClass('relative');
+  }
+});

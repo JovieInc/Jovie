@@ -18,11 +18,13 @@ import {
   assertCustomerVoiceFloor,
   withoutDashes,
 } from '@/lib/copy/outbound-floor';
+import { gateReleasePitch } from './pitch-rules';
 import {
   buildPitchDraftSystemPrompt,
   buildPitchDraftUserPrompt,
   buildSystemPrompt,
   buildUserPrompt,
+  checklistInputFromPitch,
 } from './prompts';
 import type { PitchDestination } from './targets';
 import {
@@ -151,8 +153,15 @@ export async function generatePitchDraft(params: {
     }),
   });
 
-  const subjectLine = withoutDashes(object.subjectLine ?? '').trim() || null;
-  const body = withoutDashes(object.body).trim();
+  const gated = gateReleasePitch({
+    checklist: checklistInputFromPitch(input, instructions),
+    proposedDraft: {
+      subject: withoutDashes(object.subjectLine ?? '').trim(),
+      body: withoutDashes(object.body).trim(),
+    },
+  });
+  const { subject: subjectLine, body } = gated;
+  if (!body) throw new Error('The pitch came back empty');
 
   // Copy floor (canon/VOICE.md): the draft persists on the release and ships
   // in the customer's voice; refuse to produce floor-breaking copy.
@@ -180,6 +189,7 @@ export async function generatePitchDraft(params: {
       modelUsed: PITCH_MODEL,
     },
     destination,
+    missing: gated.missing.map(item => item.id),
     promptTokens: usage.inputTokens ?? 0,
     completionTokens: usage.outputTokens ?? 0,
   };

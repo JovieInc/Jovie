@@ -89,6 +89,26 @@ describe('useModalFocusBoundary', () => {
     expect(trigger).toHaveFocus();
   });
 
+  it('does not bring back the hidden page of a menu that closed first', () => {
+    const { container } = render(<BoundaryHarness />);
+    const page = container.parentElement === document.body ? container : null;
+    const opener = screen.getByRole('button', { name: 'Open' });
+    // What a menu's focus library leaves while its content is open.
+    for (const element of [page, opener]) {
+      element?.setAttribute('aria-hidden', 'true');
+      element?.setAttribute('data-aria-hidden', 'true');
+    }
+    fireEvent.click(opener);
+    for (const element of [page, opener]) {
+      element?.removeAttribute('aria-hidden');
+      element?.removeAttribute('data-aria-hidden');
+    }
+    fireEvent.click(screen.getByText('Close'));
+
+    expect(opener).not.toHaveAttribute('aria-hidden');
+    expect(page).not.toHaveAttribute('aria-hidden');
+  });
+
   it('dismisses the open dialog on Escape and restores the live opener', () => {
     render(<BoundaryHarness restoreFocusOrOptions={{ lockScroll: true }} />);
     const trigger = screen.getByRole('button', { name: 'Open' });
