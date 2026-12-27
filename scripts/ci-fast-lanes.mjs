@@ -758,11 +758,8 @@ export const SOURCE_GUARDS = Object.freeze([
     // JOV-INV-045. Trusted-base copy scans the pull request diff and fails
     // when the diff loosens a blocking gate. Pull requests only.
     id: 'gate-weakening-detector',
-    command: `node ${shellQuote(
-      fileURLToPath(
-        new URL('./invariants/gate-weakening-detector.mjs', import.meta.url)
-      )
-    )}`,
+    // Also settled-design: a design test's "must not" line goes only with its written rule.
+    command: `node ${shellQuote(fileURLToPath(new URL('./invariants/gate-weakening-detector.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./invariants/settled-design.mjs', import.meta.url)))}`,
     inputs: /./u,
     prOnly: true,
   }),
