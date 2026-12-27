@@ -7,7 +7,7 @@
  */
 
 import Stripe from 'stripe';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import fixture from '@/tests/fixtures/stripe/jovie-pro-checkout-completed.json';
 
 const mocks = vi.hoisted(() => ({
@@ -54,9 +54,8 @@ vi.mock('@/lib/waitlist/paid-admission', () => ({
   admitPaidUser: mocks.admitPaidUser,
 }));
 vi.mock('@/lib/referrals/service', () => ({ activateReferral: vi.fn() }));
-vi.mock('@/lib/email/paid-welcome', () => ({
-  enqueuePaidWelcomeAfterEntitlement: vi.fn(),
-  maybeSendPaidWelcomeAfterEntitlement: vi.fn(),
+vi.mock('@/lib/email/subscription-receipt', () => ({
+  sendSubscriptionReceipt: vi.fn(),
 }));
 vi.mock('@/lib/error-tracking', () => ({
   captureCriticalError: mocks.captureCriticalError,
@@ -77,14 +76,22 @@ function signedFixtureEvent(): Stripe.Event {
   return stripe.webhooks.constructEvent(payload, header, WEBHOOK_SECRET);
 }
 
+// All cases use one synthetic catalog. Load the actual handler once.
+vi.stubEnv(
+  'STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY',
+  'price_test_jovie_pro'
+);
+const { getPriceMappingDetails } = await import('@/lib/stripe/config');
+const { CheckoutSessionHandler } = await import(
+  '@/lib/stripe/webhooks/handlers/checkout-handler'
+);
+const { sendSubscriptionReceipt } = await import(
+  '@/lib/email/subscription-receipt'
+);
+
 describe('Jovie Pro checkout webhook', () => {
   beforeEach(() => {
-    vi.resetModules();
     vi.clearAllMocks();
-    vi.stubEnv(
-      'STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY',
-      'price_test_jovie_pro'
-    );
     mocks.retrieveSubscription.mockResolvedValue(fixture.subscription);
     mocks.updateUserBillingStatus.mockResolvedValue({
       success: true,
@@ -94,7 +101,7 @@ describe('Jovie Pro checkout webhook', () => {
     mocks.markClaimVerificationsPaid.mockResolvedValue(0);
   });
 
-  afterEach(() => {
+  afterAll(() => {
     vi.unstubAllEnvs();
   });
 
@@ -111,16 +118,12 @@ describe('Jovie Pro checkout webhook', () => {
   });
 
   it('grants pro for the list price and records the paid stage', async () => {
-    const { getPriceMappingDetails } = await import('@/lib/stripe/config');
     expect(getPriceMappingDetails('price_test_jovie_pro')).toMatchObject({
       plan: 'pro',
       amount: 2000,
       interval: 'month',
     });
 
-    const { CheckoutSessionHandler } = await import(
-      '@/lib/stripe/webhooks/handlers/checkout-handler'
-    );
     const event = signedFixtureEvent();
     const timestamp = new Date(event.created * 1000);
     const result = await new CheckoutSessionHandler().handle({
@@ -130,6 +133,7 @@ describe('Jovie Pro checkout webhook', () => {
     });
 
     expect(result).toMatchObject({ success: true, isActive: true });
+    expect(sendSubscriptionReceipt).not.toHaveBeenCalled();
     expect(mocks.updateUserBillingStatus).toHaveBeenCalledWith(
       expect.objectContaining({
         clerkUserId: APP_USER_ID,
@@ -147,9 +151,6 @@ describe('Jovie Pro checkout webhook', () => {
 
   it('moves a high-reach claim to pending verification on payment', async () => {
     mocks.markClaimVerificationsPaid.mockResolvedValue(1);
-    const { CheckoutSessionHandler } = await import(
-      '@/lib/stripe/webhooks/handlers/checkout-handler'
-    );
     const event = signedFixtureEvent();
     const timestamp = new Date(event.created * 1000);
     const result = await new CheckoutSessionHandler().handle({
@@ -160,6 +161,7 @@ describe('Jovie Pro checkout webhook', () => {
 
     // Payment still succeeds; only the claim waits for verification.
     expect(result).toMatchObject({ success: true, isActive: true });
+    expect(sendSubscriptionReceipt).not.toHaveBeenCalled();
     expect(mocks.markClaimVerificationsPaid).toHaveBeenCalledWith({
       appUserId: APP_USER_ID,
       paidAt: timestamp,
@@ -171,9 +173,6 @@ describe('Jovie Pro checkout webhook', () => {
   it('fails the webhook so Stripe retries when the verification transition cannot be written', async () => {
     const failure = new Error('db down');
     mocks.markClaimVerificationsPaid.mockRejectedValue(failure);
-    const { CheckoutSessionHandler } = await import(
-      '@/lib/stripe/webhooks/handlers/checkout-handler'
-    );
     const event = signedFixtureEvent();
     await expect(
       new CheckoutSessionHandler().handle({
@@ -194,9 +193,6 @@ describe('Jovie Pro checkout webhook', () => {
       ...fixture.subscription,
       status: 'incomplete',
     });
-    const { CheckoutSessionHandler } = await import(
-      '@/lib/stripe/webhooks/handlers/checkout-handler'
-    );
     const event = signedFixtureEvent();
     await new CheckoutSessionHandler().handle({
       event,

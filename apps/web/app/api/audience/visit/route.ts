@@ -17,6 +17,10 @@ import {
   audienceMemberInProfile,
   visitorKey,
 } from '@/lib/audience/member-scope';
+import {
+  beginProfileArrival,
+  profileVisitWrite,
+} from '@/lib/audience/profile-arrival';
 import { recordAudienceEvent } from '@/lib/audience/record-audience-event';
 import { permitsAudienceTracking } from '@/lib/audience/visit-consent';
 import {
@@ -55,6 +59,7 @@ import { visitSchema } from '@/lib/validation/schemas';
 import {
   createFingerprint,
   deriveIntentLevel,
+  inferDeviceType,
   mergeAudienceTags,
   trimHistory,
 } from '../lib/audience-utils';
@@ -198,18 +203,6 @@ function isSameOriginReferrer(
   }
 }
 
-function inferDeviceType(
-  userAgent: string | null
-): 'mobile' | 'desktop' | 'tablet' | 'unknown' {
-  if (!userAgent) return 'unknown';
-  const ua = userAgent.toLowerCase();
-  if (ua.includes('ipad') || ua.includes('tablet')) return 'tablet';
-  if (ua.includes('mobi') || ua.includes('iphone') || ua.includes('android')) {
-    return 'mobile';
-  }
-  return 'desktop';
-}
-
 function resolveVisitSourceKind(
   utmParams: { source?: string } | undefined,
   referrer: string | null | undefined
@@ -220,14 +213,7 @@ function resolveVisitSourceKind(
 }
 
 function resolveVisitSourceLabel(
-  utmParams:
-    | {
-        source?: string;
-        medium?: string;
-        campaign?: string;
-        content?: string;
-      }
-    | undefined,
+  utmParams: { source?: string; medium?: string } | undefined,
   referrer: string | null | undefined
 ): string | null {
   if (utmParams?.source) {
@@ -343,6 +329,7 @@ export async function POST(request: NextRequest) {
 
     const {
       profileId,
+      arrivalId,
       ipAddress,
       userAgent,
       referrer,
@@ -552,6 +539,12 @@ export async function POST(request: NextRequest) {
       schemaCompatibility,
       async compatibility => {
         await withSystemIngestionSession(async tx => {
+          // Older clients have no retry key. Never guess one from IP or time.
+          if (arrivalId && !compatibility.canWriteAudienceActions) return;
+          const eventId = arrivalId
+            ? await beginProfileArrival(tx, profileId, arrivalId)
+            : undefined;
+          if (eventId === null) return;
           const viewDate = now.toISOString().slice(0, 10);
 
           const fan = await returningFan(
@@ -660,6 +653,7 @@ export async function POST(request: NextRequest) {
                 timestamp: now,
               },
               {
+                eventId,
                 includeLatestActionLabel:
                   compatibility.hasAudienceMemberLatestActionLabelColumn,
               }
@@ -673,7 +667,7 @@ export async function POST(request: NextRequest) {
             await tx
               .update(audienceMembers)
               .set({
-                visits: updatedVisits,
+                ...profileVisitWrite(isBotAudienceMember, 'update'),
                 lastSeenAt: now,
                 updatedAt: now,
                 engagementScore: updatedScore,
@@ -701,7 +695,7 @@ export async function POST(request: NextRequest) {
                 displayName: 'Visitor',
                 firstSeenAt: now,
                 lastSeenAt: now,
-                visits: updatedVisits,
+                ...profileVisitWrite(isBotAudienceMember, 'insert'),
                 engagementScore: updatedScore,
                 intentLevel: updatedIntent,
                 geoCity: geoCityValue,
@@ -765,7 +759,7 @@ export async function POST(request: NextRequest) {
                 await tx
                   .update(audienceMembers)
                   .set({
-                    visits: racedVisits,
+                    ...profileVisitWrite(racedIsBot, 'update'),
                     lastSeenAt: now,
                     updatedAt: now,
                     engagementScore: racedScore,

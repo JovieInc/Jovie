@@ -36,7 +36,7 @@ export interface ValidatedTrackRequest {
 }
 
 export interface TrackClickContext {
-  contentType?: 'release' | 'track' | 'tour_date';
+  contentType?: 'release' | 'track' | 'tour_date' | 'sound' | 'video' | 'shop';
   contentId?: string;
   provider?: string;
   smartLinkSlug?: string;
@@ -165,6 +165,9 @@ function normalizeContext(context: unknown): TrackClickContext | undefined {
   if (
     raw.contentType === 'release' ||
     raw.contentType === 'track' ||
+    raw.contentType === 'sound' ||
+    raw.contentType === 'video' ||
+    raw.contentType === 'shop' ||
     raw.contentType === 'tour_date'
   ) {
     normalized.contentType = raw.contentType;

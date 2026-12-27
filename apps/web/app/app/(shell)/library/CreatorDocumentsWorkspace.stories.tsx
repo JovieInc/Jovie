@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect, fireEvent, within } from 'storybook/test';
 import { CreatorDocumentsWorkspace } from './CreatorDocumentsWorkspace';
 import { document } from './creator-document-test-fixture';
 
@@ -45,5 +46,35 @@ export const VoiceAndBrand: StoryObj<typeof meta> = {
     ],
     initialDocumentId: null,
     initialNextCursor: null,
+  },
+};
+
+export const OwnerDocumentMenu: StoryObj<typeof meta> = {
+  args: {
+    initialDocuments: [
+      { ...document, title: 'Paper Satellites', canDelete: true, kind: 'idea' },
+      {
+        ...older,
+        title: 'Voice and brand',
+        canDelete: true,
+        isVoiceAndBrand: true,
+      },
+    ],
+    initialDocumentId: null,
+    initialNextCursor: null,
+  },
+  play: async ({ canvasElement }) => {
+    const row = await within(canvasElement).findByRole('button', {
+      name: /Paper Satellites/,
+    });
+    const { x, y } = row.getBoundingClientRect();
+    fireEvent.contextMenu(row, { clientX: x + 20, clientY: y + 16 });
+    const menu = within(canvasElement.ownerDocument.body);
+    await expect(
+      await menu.findByRole('menuitem', { name: 'Delete…' })
+    ).toBeVisible();
+    await expect(
+      menu.getByRole('menuitem', { name: 'Develop With Jovie' })
+    ).toBeVisible();
   },
 };

@@ -128,6 +128,24 @@
       }
     },
     {
+      "id": "creator-capture-neon",
+      "workflow": ".github/workflows/product-crawl.yml",
+      "job": "creator-capture",
+      "kind": "neon-branch",
+      "ephemeral": true,
+      "admission": {
+        "policy": "manual-dispatch",
+        "reason": "Public signed-in creator screenshots require a schema-only database with synthetic accounts.",
+        "evidencePurpose": "Capture creator screens and disclosures for heavy and empty catalogs at Mac window size.",
+        "owner": "release engineering",
+        "surface": "ephemeral Neon branch visual-regression-<run_id> (isolated database only)",
+        "ttlHours": 1,
+        "cleanupTrigger": "Neon branch TTL (expires_in_hours=1)",
+        "cleanupProof": "Branch absent from the Neon project branch inventory",
+        "costBudget": "One Neon branch with at most 1h of endpoint compute per manual capture"
+      }
+    },
+    {
       "id": "visual-regression-neon",
       "workflow": ".github/workflows/visual-regression.yml",
       "kind": "neon-branch",
