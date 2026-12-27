@@ -1,3 +1,4 @@
+import { onNotice } from '@/lib/email/notice-events';
 import 'server-only';
 
 import { eq } from 'drizzle-orm';
@@ -87,6 +88,21 @@ async function changeProof(
     change,
   });
   if (!saved?.transitioned) return false;
+  const { moreProofRequestedAt, proofCode } = saved.record;
+  if (
+    expectedUserId &&
+    proofCode &&
+    moreProofRequestedAt &&
+    moreProofRequestedAt !== proof.record.moreProofRequestedAt
+  ) {
+    const at = new Date(moreProofRequestedAt);
+    await onNotice('more', at, mail =>
+      mail.claimPageNotice(proof.profileId, expectedUserId, at, {
+        purpose: 'more',
+        code: proofCode,
+      })
+    );
+  }
   try {
     const { fileCurrentClaimCard } = await import(
       './claim-verification.server'
@@ -146,14 +162,19 @@ export async function requestMoreProof(
   now = new Date()
 ): Promise<boolean> {
   const [row] = await db
-    .select({ settings: creatorProfiles.settings })
+    .select({
+      settings: creatorProfiles.settings,
+      userId: creatorProfiles.userId,
+    })
     .from(creatorProfiles)
     .where(eq(creatorProfiles.id, profileId))
     .limit(1);
   const record = readClaimVerification(row?.settings);
   return record
-    ? changeProof({ profileId, record }, current =>
-        withMoreProofRequested(current, generateProofCode(), now)
+    ? changeProof(
+        { profileId, record },
+        current => withMoreProofRequested(current, generateProofCode(), now),
+        row.userId ?? undefined
       )
     : false;
 }

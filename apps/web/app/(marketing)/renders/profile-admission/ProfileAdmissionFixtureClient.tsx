@@ -97,7 +97,7 @@ export function ProfileAdmissionFixtureClient({
               value => value === searchParams.get('cover')
             )}
             artworkNone={searchParams.get('artwork') === 'none'}
-            releases={(['one', 'none'] as const).find(
+            releases={(['one', 'none', 'forty'] as const).find(
               count => count === searchParams.get('releases')
             )}
             state={searchParams.get('state')}

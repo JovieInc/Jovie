@@ -16,11 +16,12 @@ describe('entitlement registry boundary helpers', () => {
     expect(getEntitlements('enterprise')).toBe(ENTITLEMENT_REGISTRY.free);
   });
 
-  it('returns expected boolean gates for known plans and false for unknown plans', () => {
-    expect(checkBoolean('free', 'canExportContacts')).toBe(false);
+  it('returns expected boolean gates for known plans and Free gates for unknown plans', () => {
+    expect(checkBoolean('free', 'canExportContacts')).toBe(true);
     expect(checkBoolean('pro', 'canExportContacts')).toBe(true);
     expect(checkBoolean('max', 'canExportContacts')).toBe(true);
-    expect(checkBoolean('not-a-plan', 'canExportContacts')).toBe(false);
+    expect(checkBoolean('not-a-plan', 'canExportContacts')).toBe(true);
+    expect(checkBoolean('not-a-plan', 'canBeVerified')).toBe(false);
   });
 
   it('returns expected limits for known plans and free defaults for unknown plans', () => {

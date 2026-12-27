@@ -143,7 +143,7 @@ describe('BillingActionsSection', () => {
     expect(dialog).toHaveTextContent(
       'Analytics shows the last 30 days on Free'
     );
-    expect(dialog).toHaveTextContent('Contact export requires a paid plan');
+    expect(dialog).toHaveTextContent('you can still download your list');
     expect(dialog).toHaveTextContent('fewer than 100 saved contacts');
   });
 });

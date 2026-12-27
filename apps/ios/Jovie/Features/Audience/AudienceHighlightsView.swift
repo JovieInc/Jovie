@@ -16,6 +16,7 @@ struct AudienceNumbers: Hashable {
 }
 
 struct AudienceHighlightsView: View {
+  @Environment(\.openAudienceProfile) private var openProfile
   let state: AudienceHighlightsLoadState
   @Binding var lastNumbers: AudienceNumbers?
   let isOffline: Bool
@@ -50,7 +51,16 @@ struct AudienceHighlightsView: View {
       .padding(.horizontal, 20)
       .frame(maxWidth: .infinity, minHeight: 280)
     case let .loaded(response):
-      loadedContent(response: response)
+      if response.heroValue == 0 && response.statTiles.allSatisfy({ $0.value == 0 }) {
+        JovieEmptyState(
+          artwork: .beams, title: "Nobody yet",
+          detail: "Share your card and fans show up here.",
+          action: openProfile.map { .init(label: "Open your card", id: "audience-open-card", perform: $0) }
+        )
+        .padding(.horizontal, 20)
+      } else {
+        loadedContent(response: response)
+      }
     }
   }
 
@@ -296,4 +306,8 @@ private struct AudienceLoading: View {
   private func block(_ width: CGFloat, _ height: CGFloat) -> some View {
     RoundedRectangle(cornerRadius: 6).frame(width: width, height: height)
   }
+}
+
+extension EnvironmentValues {
+  @Entry var openAudienceProfile: (() -> Void)? = nil
 }

@@ -40,6 +40,13 @@ const AUDIENCE_TESTS = [
   'apps/ios/JovieUITests/PRVisualUITests.swift',
 ];
 
+const PROFILE_FILES = [
+  'Dashboard/PublicProfileBrowserView.swift',
+  'App/LaunchFixtures.swift',
+];
+const PROFILE_TEST =
+  'JovieUITests/testPublicProfileOpensInFullScreenEmbeddedBrowser';
+
 // Each entry names the XCTest and attachment that prove this screen rendered.
 export const nativeVisualSurfaces = {
   'mac-approval-home': {
@@ -102,6 +109,114 @@ export const nativeVisualSurfaces = {
     testFiles: AUDIENCE_TESTS,
     test: 'PRVisualUITests/testAudienceLargeText',
     attachment: 'pr-visual-audience-loading-large-text',
+  },
+  'ios-public-profile': {
+    files: PROFILE_FILES,
+    testFiles: ['apps/ios/JovieUITests/JovieUITests.swift'],
+    test: PROFILE_TEST,
+    attachment: 'public-profile-browser',
+  },
+  'ios-public-profile-scrolled': {
+    files: PROFILE_FILES,
+    testFiles: ['apps/ios/JovieUITests/JovieUITests.swift'],
+    test: PROFILE_TEST,
+    attachment: 'public-profile-scrolled',
+  },
+  'ios-public-profile-large-text': {
+    files: PROFILE_FILES,
+    testFiles: ['apps/ios/JovieUITests/PRVisualUITests.swift'],
+    test: 'PRVisualUITests/testProfileLargeText',
+    attachment: 'pr-visual-profile-large-text',
+  },
+  'ios-empty-calendar': {
+    files: [
+      'Calendar/CalendarSurfaceView.swift',
+      'DesignSystem/JovieEmptyState.swift',
+      'App/LaunchFixtures.swift',
+    ],
+    test: 'PRVisualUITests/testCalendarEmpty',
+    attachment: 'pr-visual-empty-calendar',
+  },
+  'ios-failed-calendar': {
+    files: [
+      'Calendar/CalendarSurfaceView.swift',
+      'DesignSystem/JovieEmptyState.swift',
+      'App/LaunchFixtures.swift',
+    ],
+    test: 'PRVisualUITests/testCalendarFailure',
+    attachment: 'pr-visual-failed-calendar',
+  },
+  'ios-empty-inbox': {
+    files: [
+      'Inbox/InboxSurfaceView.swift',
+      'DesignSystem/JovieEmptyState.swift',
+      'App/LaunchFixtures.swift',
+    ],
+    test: 'PRVisualUITests/testInboxEmpty',
+    attachment: 'pr-visual-empty-inbox',
+  },
+  'ios-empty-audience': {
+    files: [
+      'Audience/AudienceHighlightsView.swift',
+      'DesignSystem/JovieEmptyState.swift',
+      'App/LaunchFixtures.swift',
+    ],
+    test: 'PRVisualUITests/testAudienceEmpty',
+    attachment: 'pr-visual-empty-audience',
+  },
+  'ios-microphone-off': {
+    files: [
+      'AppShell/TalkOverlayView.swift',
+      'DesignSystem/JovieEmptyState.swift',
+      'App/LaunchFixtures.swift',
+    ],
+    test: 'PRVisualUITests/testMicrophoneOff',
+    attachment: 'pr-visual-microphone-off',
+  },
+  'ios-locked': {
+    files: [
+      'Auth/BiometricLockView.swift',
+      'DesignSystem/JovieEmptyState.swift',
+      'App/LaunchFixtures.swift',
+    ],
+    test: 'PRVisualUITests/testLocked',
+    attachment: 'pr-visual-locked',
+  },
+  'ios-film-failed': {
+    files: [
+      'AppShell/VlogCollaborationSheet.swift',
+      'DesignSystem/JovieEmptyState.swift',
+      'App/LaunchFixtures.swift',
+    ],
+    test: 'PRVisualUITests/testFilmFailed',
+    attachment: 'pr-visual-film-failed',
+  },
+  'ios-film-together': {
+    files: [
+      'AppShell/VlogCollaborationSheet.swift',
+      'DesignSystem/JovieEmptyState.swift',
+      'App/LaunchFixtures.swift',
+    ],
+    test: 'PRVisualUITests/testFilmTogether',
+    attachment: 'pr-visual-film-together',
+  },
+  'ios-empty-work': {
+    files: [
+      'Library/LibrarySurfaceView.swift',
+      'DesignSystem/JovieEmptyState.swift',
+      'App/LaunchFixtures.swift',
+    ],
+    test: 'PRVisualUITests/testWorkEmpty',
+    attachment: 'pr-visual-empty-work',
+  },
+  'ios-search-miss': {
+    files: [
+      'Library/LibrarySurfaceView.swift',
+      'DesignSystem/JovieEmptyState.swift',
+      'App/LaunchFixtures.swift',
+    ],
+    test: 'PRVisualUITests/testSearchMiss',
+    attachment: 'pr-visual-search-miss',
   },
   'ios-calendar': {
     files: ['Calendar/CalendarSurfaceView.swift'],

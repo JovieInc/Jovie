@@ -105,6 +105,7 @@ describe('floating composer (S4)', () => {
       screen.getByRole('button', { name: 'Close Composer' })
     ).toHaveAttribute('aria-expanded', 'true');
     expect(allTextboxes()).toHaveLength(1);
+    expect(screen.queryByText('Update Card')).toBeNull();
   });
 
   it('moves focus into the composer on open and back to the O on Escape', async () => {

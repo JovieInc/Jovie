@@ -15,7 +15,8 @@ import {
 import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 import { useRef } from 'react';
 import { UpgradeButton } from '@/components/molecules/UpgradeButton';
-import { PRO_PLAN_DISPLAY_NAME } from '@/lib/config/plan-prices';
+import { getEntitlements } from '@/lib/entitlements/registry';
+import { CHAT_FILE_MAX_FILES_PER_MESSAGE } from '@/lib/media/file-policy';
 import type { PendingFile } from '../hooks/useChatFileAttachments';
 import { fileKindIcon } from './file-kind-icons';
 
@@ -448,31 +449,18 @@ export function ChatUploadManifest({
 
         {/* Pay gate: locked files over plan quota */}
         {lockedCount > 0 && !isPro ? (
-          <div className='system-b-chat-upload-pay-gate'>
-            <div className='flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center'>
-              <div className='flex min-w-0 flex-1 items-center gap-2'>
-                <Lock className='h-3.5 w-3.5 shrink-0 text-tertiary-token' />
-                <div className='min-w-0 flex-1'>
-                  <p className='text-xs font-medium text-primary-token'>
-                    {lockedCount} file{lockedCount > 1 ? 's' : ''} locked
-                  </p>
-                  <p className='text-xs text-tertiary-token'>
-                    {`Upgrade to ${PRO_PLAN_DISPLAY_NAME} for unlimited file uploads`}
-                  </p>
-                </div>
-              </div>
-              <UpgradeButton asChild className='min-w-0 sm:shrink-0'>
-                <Button
-                  variant='secondary'
-                  size='sm'
-                  type='button'
-                  className='shrink-0'
-                >
-                  {`Upgrade to ${PRO_PLAN_DISPLAY_NAME}`}
-                </Button>
-              </UpgradeButton>
-            </div>
-          </div>
+          <UpgradeButton
+            notice={{
+              shape: 'row',
+              title: `${lockedCount} more ${lockedCount === 1 ? 'file' : 'files'}`,
+              detail:
+                getEntitlements('pro').limits.chatFileUploadLimit === null &&
+                files.length <= CHAT_FILE_MAX_FILES_PER_MESSAGE &&
+                lockedCount <= CHAT_FILE_MAX_FILES_PER_MESSAGE
+                  ? 'Pro takes them all at once'
+                  : undefined,
+            }}
+          />
         ) : null}
       </div>
     </div>

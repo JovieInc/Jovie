@@ -11,7 +11,6 @@ const SIGNUP_PAGES = new Set([
   '/artist-profile',
   '/artist-profiles',
   '/artist-notifications',
-  '/pricing',
   '/pay',
   '/developers',
   '/launch',
@@ -23,9 +22,14 @@ const SIGNUP_PAGES = new Set([
 ]);
 
 /** One product-update destination, with explicit consent on each public page. */
-export function MarketingEmailSignup() {
+export function MarketingEmailSignup({
+  broadcastAvailable = false,
+}: {
+  readonly broadcastAvailable?: boolean;
+} = {}) {
   const pathname = usePathname();
-  if (!pathname) return null;
+  // The changelog CLI has no shared quota adapter for broadcasts yet.
+  if (!broadcastAvailable || !pathname) return null;
   const editorial = isEditorialFooterCtaPath(pathname);
   if (!editorial && !SIGNUP_PAGES.has(pathname)) return null;
 

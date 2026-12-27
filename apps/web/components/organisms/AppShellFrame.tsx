@@ -20,6 +20,8 @@ export interface AppShellFrameProps {
   readonly sidebar: ReactNode;
   readonly header?: ReactNode;
   readonly main: ReactNode;
+  /** A bar docked under the page, inside the main panel and above the player. */
+  readonly mainDock?: ReactNode;
   readonly rightPanel?: ReactNode;
   readonly audioPlayer?: ReactNode;
   readonly mobileBottomNav?: ReactNode;
@@ -68,6 +70,7 @@ export const AppShellFrame = memo(function AppShellFrame({
   sidebar,
   header,
   main,
+  mainDock,
   rightPanel,
   audioPlayer,
   mobileBottomNav,
@@ -213,6 +216,7 @@ export const AppShellFrame = memo(function AppShellFrame({
                       {main}
                     </div>
                   </div>
+                  {mainDock}
                 </div>
               </main>
               {/* The player is shell chrome, not content-card chrome. The dock

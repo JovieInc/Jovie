@@ -8,6 +8,8 @@ import {
   OnboardingMusicStep,
 } from './OnboardingMusicStep';
 
+const signOut = vi.hoisted(() => vi.fn());
+vi.mock('@/hooks/useJovieAuth', () => ({ signOut }));
 const release = (
   id: string,
   artworkUrl: string | null = `https://i/${id}`
@@ -140,11 +142,45 @@ describe('OnboardingMusicStep', () => {
     );
   });
 
+  it('switches accounts and returns with the exact artist link', async () => {
+    const id = 'FictionalSun0000000001';
+    render(
+      <OnboardingMusicStep
+        {...base}
+        artist={{ ...base.artist, id }}
+        signInHref={null}
+        conflict='Already on Jovie.'
+      />
+    );
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Switch Account' })
+    );
+    await vi.waitFor(() => expect(signOut).toHaveBeenCalledOnce());
+    const signin = new URL(
+      signOut.mock.calls[0][0].redirectUrl,
+      location.origin
+    );
+    expect(signin.pathname).toBe('/signin');
+    const back = new URL(
+      signin.searchParams.get('redirect_url') ?? '',
+      location.origin
+    );
+    expect(back.pathname).toBe('/start');
+    expect(back.searchParams.get('starter_prompt')).toBe(
+      'https://open.spotify.com/artist/' + id
+    );
+    expect(back.searchParams.get('spotify_url')).toBe(
+      back.searchParams.get('starter_prompt')
+    );
+  });
+
   it('explains a claimed artist and offers no way to take it', async () => {
     const { container, rerender } = render(
       <OnboardingMusicStep {...base} conflict='Already on Jovie.' />
     );
-    expect(screen.getByRole('alert')).toHaveTextContent('Already on Jovie.');
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Ivo Lindqvist is already on Jovie'
+    );
     expect(screen.queryByRole('button', { name: 'That’s Me' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Sign In' })).toHaveAttribute(
       'href',
@@ -160,5 +196,8 @@ describe('OnboardingMusicStep', () => {
       />
     );
     expect(screen.queryByRole('link', { name: 'Sign In' })).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Switch Account' })
+    ).toBeEnabled();
   });
 });
