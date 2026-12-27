@@ -6,6 +6,7 @@ import {
   PlainButton,
   StackableBadgeGroup,
 } from '@jovie/ui';
+import { CompositeField } from '@jovie/ui/atoms/composite-field';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { DspBadge, getDspLabel } from '@/components/atoms/DspBadge';
 import { StateNotice } from '@/components/molecules/StateNotice';
@@ -162,33 +163,35 @@ function PitchEditor({
         className='system-b-chat-pitch-content'
       >
         <div className='flex flex-wrap items-start gap-2'>
-          <HostDrawnTextarea
-            ref={title}
-            rows={1}
-            dir='auto'
-            readOnly={!!busy}
-            aria-label='Subject'
-            placeholder={releaseTitle || 'Subject'}
-            value={draft.subjectLine ?? ''}
-            onChange={e => change({ ...draft, subjectLine: e.target.value })}
-            onBlur={flush}
-            className='system-b-chat-pitch-title'
-          />
+          <CompositeField shape='md' className='system-b-chat-pitch-title'>
+            <HostDrawnTextarea
+              ref={title}
+              rows={1}
+              dir='auto'
+              readOnly={!!busy}
+              aria-label='Subject'
+              placeholder={releaseTitle || 'Subject'}
+              value={draft.subjectLine ?? ''}
+              onChange={e => change({ ...draft, subjectLine: e.target.value })}
+              onBlur={flush}
+            />
+          </CompositeField>
           <fieldset disabled={!!busy} className='min-w-0'>
             {services}
           </fieldset>
         </div>
-        <HostDrawnTextarea
-          ref={bodyField}
-          aria-label='Pitch'
-          dir='auto'
-          rows={1}
-          readOnly={!!busy}
-          className='system-b-chat-pitch-block-text'
-          value={draft.body}
-          onChange={e => change({ ...draft, body: e.target.value })}
-          onBlur={flush}
-        />
+        <CompositeField shape='md' className='system-b-chat-pitch-block-text'>
+          <HostDrawnTextarea
+            ref={bodyField}
+            aria-label='Pitch'
+            dir='auto'
+            rows={1}
+            readOnly={!!busy}
+            value={draft.body}
+            onChange={e => change({ ...draft, body: e.target.value })}
+            onBlur={flush}
+          />
+        </CompositeField>
         <div className='flex flex-wrap items-center gap-1'>
           {REWRITES.map(action => (
             <Button
