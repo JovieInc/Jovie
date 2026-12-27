@@ -222,6 +222,8 @@ describe('ChatUploadManifest', () => {
   });
 
   it('names the canonical paid plan on the locked-files pay gate', () => {
+    const thread = '/app/chat/11111111-1111-4111-8111-111111111111';
+    globalThis.history.replaceState({}, '', thread);
     renderManifest({ lockedCount: 2, isPro: false });
 
     expect(screen.getByText('2 files locked')).toBeInTheDocument();
@@ -234,11 +236,12 @@ describe('ChatUploadManifest', () => {
     fireEvent.click(
       screen.getByRole('button', { name: `Upgrade to ${PRO_NAME}` })
     );
-    expect(checkout.mutate).toHaveBeenCalledWith(
-      { priceId: 'price_presence', source: 'in_app', returnTo: '/app' },
-      expect.any(Object)
+    globalThis.history.replaceState({}, '', '/');
+    expect(checkout.push).toHaveBeenCalledWith(
+      '/onboarding/checkout?source=intent&plan=pro&interval=month&returnTo=' +
+        encodeURIComponent(thread)
     );
-    expect(checkout.push).not.toHaveBeenCalled();
+    expect(checkout.mutate).not.toHaveBeenCalled();
   });
 
   it('retires bespoke manifest bar fills in favor of ProgressBar ownership', () => {
@@ -468,15 +471,14 @@ describe('ChatUploadManifest', () => {
       }
     });
 
-    it('gives the upgrade notice its own row under the explanation on a phone', () => {
+    it('keeps the offer accessible on a phone without cached pricing', () => {
       const options = checkout.pricing.data.options;
       checkout.pricing.data.options = [];
       try {
         renderManifest({ lockedCount: 2, isPro: false, isUploading: false });
         const explanation = screen.getByText('2 files locked');
-        const notice = screen.getByText(
-          'Checkout is unavailable. Please try again later.'
-        );
+        const notice = screen.getByRole('button', { name: /Upgrade to/ });
+        expect(notice).toBeEnabled();
         const row = explanation.closest('.system-b-chat-upload-pay-gate > div');
         expect(row).toHaveClass('flex-col', 'sm:flex-row');
         const textBlock = explanation.closest('.flex-1.items-center');

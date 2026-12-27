@@ -24,29 +24,47 @@ test.describe('Billing payment flow - Stripe Checkout', () => {
   // signInUser needs 180s+ for Clerk + Turbopack, plus Stripe checkout page loads
   test.setTimeout(300_000);
 
-  test('completes Pro upgrade and reflects on dashboard', async ({ page }) => {
+  test('upgrades an existing public artist without an upcoming release from Billing', async ({
+    page,
+  }) => {
     test.setTimeout(120_000);
 
-    const { stripeClient, priceId } = await getStripeContextOrSkip();
+    const { stripeClient } = await getStripeContextOrSkip();
 
     await signInUser(page);
     await ensureUserIsFree(page, stripeClient);
 
     await interceptTrackingRoutes(page);
     await page.goto('/billing', { waitUntil: 'domcontentloaded' });
+    await page
+      .getByRole('button', { name: /upgrade to jovie pro/i })
+      .first()
+      .click();
+    await page.waitForURL('**/onboarding/checkout?**');
+    const offer = new URL(page.url());
+    expect(offer.searchParams.get('source')).toBe('intent');
+    expect(offer.searchParams.get('returnTo')).toBe('/billing');
     await expect(
-      page
-        .getByRole('heading', { name: 'Free Plan' })
-        .locator('xpath=ancestor::div[.//button][1]')
-        .getByRole('button', { name: /upgrade to jovie pro/i })
-    ).toBeVisible({ timeout: 15_000 });
-
-    const { sessionId, url } = await createCheckoutSession(page, priceId);
-
-    await page.goto(url, { waitUntil: 'domcontentloaded' });
+      page.getByRole('heading', {
+        level: 1,
+        name: /Get a verified badge|See which music app people tap|fans shared their email/,
+      })
+    ).toBeVisible();
+    await expect(page.getByTestId('upgrade-profile-preview')).toContainText(
+      'jov.ie/'
+    );
+    await expect(page.getByTestId('checkout-go-live-terms')).toHaveCount(0);
+    const response = page.waitForResponse(
+      r =>
+        r.url().endsWith('/api/stripe/checkout') &&
+        r.request().method() === 'POST'
+    );
+    await page.getByTestId('onboarding-checkout-start').click();
+    const { sessionId } = await (await response).json();
+    expect(sessionId).toMatch(/^cs_test_/);
     await completeCardPayment(page, TEST_CARD_SUCCESS);
 
-    await page.waitForURL('**/billing/success', { timeout: 60_000 });
+    await page.waitForURL('**/billing/success?**', { timeout: 60_000 });
 
     const subscription = await fetchSubscriptionBySession(
       stripeClient,

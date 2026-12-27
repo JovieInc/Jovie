@@ -17,7 +17,12 @@ export function CurrentPlanCard({
   readonly billingInfo: BillingStatusData;
   readonly defaultPriceId: string | undefined;
 }) {
-  const isPro = billingInfo.isPro;
+  const trial = Boolean(
+    !billingInfo.stripeSubscriptionId &&
+      billingInfo.trialEndsAt &&
+      Date.parse(billingInfo.trialEndsAt) > Date.now()
+  );
+  const isPro = billingInfo.isPro && !trial;
   const planName = getPlanDisplayName(billingInfo.plan);
 
   return (
@@ -54,8 +59,8 @@ export function CurrentPlanCard({
               </div>
               <p className='mt-1 text-app leading-[18px] text-secondary-token'>
                 {isPro
-                  ? 'Full access to pre-release pages, deeper analytics, and fan growth tools.'
-                  : 'Upgrade to unlock pre-release pages, advanced analytics, and more.'}
+                  ? 'See release results and download your subscriber list.'
+                  : 'Upgrade for release results and subscriber exports.'}
               </p>
             </div>
           </div>

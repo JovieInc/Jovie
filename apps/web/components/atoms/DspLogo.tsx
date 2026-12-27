@@ -6,6 +6,8 @@ import type { VideoProviderKey } from '@/lib/discography/types';
 import { DSP_REGISTRY } from '@/lib/dsp-registry';
 import { providerIconPath, resolveProviderMark } from '@/lib/provider-mark';
 
+export { DspServiceIcon } from './DspServiceIcon';
+
 interface DspLogoProps {
   readonly provider: string;
   readonly className?: string;
@@ -119,56 +121,6 @@ function DspLogoInner({
 
 export const DspLogo = memo(DspLogoInner);
 DspLogo.displayName = 'DspLogo';
-
-/** Icon-only brand glyph from `DSP_LOGO_CONFIG` (live smart-link path/color). */
-export function DspServiceIcon({
-  provider,
-  className = 'h-7 w-7 shrink-0',
-  tone = 'brand',
-}: Readonly<{
-  provider: string;
-  className?: string;
-  /** `mono` draws the mark in the surrounding text colour instead of the brand colour. */
-  tone?: 'brand' | 'mono';
-}>) {
-  const mark = resolveProviderMark(provider);
-  const config = logoConfig(provider);
-  const iconPath = config?.iconPath || mark.paths.join(' ');
-  if (!iconPath) return null;
-  return (
-    <svg
-      viewBox='0 0 24 24'
-      fill={mark.generic || mark.monogram ? 'none' : 'currentColor'}
-      stroke={mark.generic ? 'currentColor' : undefined}
-      strokeWidth={mark.generic ? 2 : undefined}
-      className={
-        tone === 'brand' ? `system-b-dsp-service-icon ${className}` : className
-      }
-      aria-hidden={mark.known ? true : undefined}
-      aria-label={mark.known ? undefined : mark.name}
-      role={mark.known ? undefined : 'img'}
-      data-dsp-icon={provider}
-    >
-      <path
-        d={iconPath}
-        fill={mark.monogram ? 'currentColor' : undefined}
-        opacity={mark.monogram ? 0.2 : undefined}
-      />
-      {mark.monogram ? (
-        <text
-          x='12'
-          y='15'
-          textAnchor='middle'
-          fontSize='8'
-          fontWeight='700'
-          fill='currentColor'
-        >
-          {mark.monogram}
-        </text>
-      ) : null}
-    </svg>
-  );
-}
 
 /**
  * Brand logo configuration for video providers (short-form "Use this sound").
