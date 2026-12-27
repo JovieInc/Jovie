@@ -6,6 +6,7 @@ import { artistDailySnapshots as artist } from '@/lib/db/schema/artist-daily-sna
 import { trackDailySnapshots as track } from '@/lib/db/schema/track-daily-snapshots';
 import { env } from '@/lib/env-server';
 import { getRedisClient } from '@/lib/rate-limit/redis-limiter';
+import { isStagingLikeEnvironment } from '@/lib/startup/db-host-guard';
 import { batchDelete } from './retention-batch';
 
 const REPORT_KEY = 'retention:youtube-snapshots:production:v1';
@@ -19,12 +20,15 @@ export interface YouTubeRetentionResult {
 export async function runYouTubeRetention(
   countRows: (table: PgTable, condition: SQL) => Promise<number>
 ): Promise<YouTubeRetentionResult> {
-  const production = (env.VERCEL_ENV ?? env.NODE_ENV) === 'production';
+  // Staging reads production's database. Only production itself deletes, and
+  // only once its own count is recorded; every other place just counts.
+  const production =
+    env.VERCEL_ENV === 'production' && !isStagingLikeEnvironment(env);
   const redis = production ? getRedisClient() : null;
   if (production && !redis) {
     throw new Error('YouTube retention receipt unavailable');
   }
-  const countsOnly = redis ? (await redis.get(REPORT_KEY)) === null : false;
+  const countsOnly = !redis || (await redis.get(REPORT_KEY)) == null;
   const cutoff = new Date(Date.now() - 28 * 86_400_000);
   const apply = countsOnly ? countRows : batchDelete;
   const artistSnapshots = await apply(

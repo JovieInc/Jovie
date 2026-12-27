@@ -12,10 +12,11 @@ import {
 
 const fixture = vi.hoisted(() => ({
   redis: { get: vi.fn(), set: vi.fn() },
+  env: {} as Record<string, string | undefined>,
   store: null as Awaited<ReturnType<typeof createMigratedPglite>> | null,
 }));
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/env-server', () => ({ env: { VERCEL_ENV: 'production' } }));
+vi.mock('@/lib/env-server', () => ({ env: fixture.env }));
 vi.mock('@/lib/rate-limit/redis-limiter', () => ({
   getRedisClient: () => fixture.redis,
 }));
@@ -54,6 +55,8 @@ afterAll(async () => {
 
 beforeEach(async () => {
   const { client } = fixture.store!;
+  for (const key of Object.keys(fixture.env)) delete fixture.env[key];
+  fixture.env.VERCEL_ENV = 'production';
   fixture.redis.get.mockReset().mockResolvedValue(null);
   fixture.redis.set.mockReset().mockResolvedValue('OK');
   await client.exec(`
@@ -110,6 +113,32 @@ it('reports before deleting and retains younger and unrelated rows', async () =>
   ]);
   expect(await run()).toMatchObject({ artistSnapshots: 0, trackSnapshots: 0 });
 });
+
+it.each([
+  ['a preview', { VERCEL_ENV: 'preview' }],
+  ['staging by name', { VERCEL_ENV: 'production', JOVIE_ENV: 'staging' }],
+  [
+    'staging by address',
+    {
+      VERCEL_ENV: 'production',
+      NEXT_PUBLIC_APP_URL: 'https://staging.jov.ie',
+    },
+  ],
+  ['an unnamed place', { VERCEL_ENV: undefined, NODE_ENV: 'production' }],
+])(
+  'only counts on %s, even after production has reported',
+  async (_name, place) => {
+    Object.assign(fixture.env, place);
+    fixture.redis.get.mockResolvedValue({ countsOnly: true });
+    expect(await run()).toEqual({
+      countsOnly: true,
+      artistSnapshots: 2,
+      trackSnapshots: 2,
+    });
+    expect(fixture.redis.set).not.toHaveBeenCalled();
+    expect(await sources(profile)).toHaveLength(6);
+  }
+);
 
 it('propagates a failed report without deleting', async () => {
   fixture.redis.set.mockRejectedValueOnce(new Error('receipt failed'));
