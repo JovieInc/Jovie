@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import { MarketingContainer } from '@/components/marketing';
-import { MarketingDocHeading } from '@/components/marketing/MarketingDocHeading';
+import {
+  MarketingDocColumn,
+  MarketingDocHeading,
+} from '@/components/marketing/MarketingDocHeading';
 import { MarketingInlineLink } from '@/components/marketing/MarketingInlineLink';
 import { MarketingRouteImageHero } from '@/components/marketing/MarketingRouteImageHero';
 import { APP_NAME, BASE_URL } from '@/constants/app';
@@ -147,176 +149,168 @@ export default async function DevelopersPage() {
         </div>
       </MarketingRouteImageHero>
 
-      <MarketingContainer width='page'>
-        <MarketingContainer width='prose' className='mx-0 px-0 pb-20 sm:pb-28'>
-          <div className='space-y-16'>
-            <section aria-labelledby='quickstart-heading'>
-              <MarketingDocHeading id='quickstart-heading'>
-                Quickstart
-              </MarketingDocHeading>
-              <p className='mt-4 text-base leading-relaxed text-secondary-token'>
-                Fetch one public creator&apos;s structured profile with a normal
-                HTTP GET request.{' '}
-                <MarketingInlineLink
-                  href={PUBLIC_ARTIST_API_EXAMPLE_PROFILE_URL}
-                >
-                  Open the example profile JSON
-                </MarketingInlineLink>{' '}
-                or substitute another public Jovie handle.
-              </p>
-              <pre className='mt-6 overflow-x-auto rounded-xl border border-subtle bg-surface-0 p-5 text-sm leading-relaxed text-secondary-token'>
-                <code>{`curl -i ${PUBLIC_ARTIST_API_EXAMPLE_PROFILE_URL}`}</code>
-              </pre>
-              <p className='mt-4 text-base leading-relaxed text-secondary-token'>
-                The response includes the profile identity plus public releases,
-                upcoming events, merch, and related resource links. Unknown or
-                non-public profiles return a JSON 404 response.
-              </p>
-            </section>
+      <MarketingDocColumn width='prose' className='pb-20 sm:pb-28'>
+        <div className='space-y-16'>
+          <section aria-labelledby='quickstart-heading'>
+            <MarketingDocHeading id='quickstart-heading'>
+              Quickstart
+            </MarketingDocHeading>
+            <p className='mt-4 text-base leading-relaxed text-secondary-token'>
+              Fetch one public creator&apos;s structured profile with a normal
+              HTTP GET request.{' '}
+              <MarketingInlineLink href={PUBLIC_ARTIST_API_EXAMPLE_PROFILE_URL}>
+                Open the example profile JSON
+              </MarketingInlineLink>{' '}
+              or substitute another public Jovie handle.
+            </p>
+            <pre className='mt-6 overflow-x-auto rounded-xl border border-subtle bg-surface-0 p-5 text-sm leading-relaxed text-secondary-token'>
+              <code>{`curl -i ${PUBLIC_ARTIST_API_EXAMPLE_PROFILE_URL}`}</code>
+            </pre>
+            <p className='mt-4 text-base leading-relaxed text-secondary-token'>
+              The response includes the profile identity plus public releases,
+              upcoming events, merch, and related resource links. Unknown or
+              non-public profiles return a JSON 404 response.
+            </p>
+          </section>
 
-            <section aria-labelledby='agent-quickstart-heading'>
-              <MarketingDocHeading id='agent-quickstart-heading'>
+          <section aria-labelledby='agent-quickstart-heading'>
+            <MarketingDocHeading id='agent-quickstart-heading'>
+              {/* ui-casing-allow: marketing headline, sentence case per DESIGN.md */}
+              Agent quickstart
+            </MarketingDocHeading>
+            <p className='mt-4 text-base leading-relaxed text-secondary-token'>
+              Start from the same profile endpoint as the quickstart above, then
+              follow the resource links in the response. This API is anonymous
+              and read-only. Owner-only tools require authenticated profile
+              ownership.
+            </p>
+            <p className='mt-4 text-base leading-relaxed text-secondary-token'>
+              For agent context, read{' '}
+              <Link
+                href='/llms.txt'
+                className='text-primary-token underline decoration-subtle underline-offset-4 transition-colors hover:decoration-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
+              >
+                /llms.txt
+              </Link>{' '}
+              or a specific profile&apos;s <code>{'{username}/llms.txt'}</code>,
+              and run the same jobs from a terminal with the{' '}
+              <MarketingInlineLink href={APP_ROUTES.CLI}>
+                /cli
+              </MarketingInlineLink>
+              .
+            </p>
+          </section>
+
+          <section aria-labelledby='resources-heading'>
+            <MarketingDocHeading id='resources-heading'>
+              {/* ui-casing-allow: marketing headline, sentence case per DESIGN.md */}
+              Machine-readable resources
+            </MarketingDocHeading>
+            <MarketingLinkList links={RESOURCE_LINKS} />
+          </section>
+
+          {developerUpdates.length > 0 ? (
+            <section
+              id='developer-changelog'
+              aria-labelledby='developer-changelog-heading'
+            >
+              <h2
+                id='developer-changelog-heading'
+                className='text-balance truncate text-2xl font-semibold tracking-tight text-primary-token'
+              >
                 {/* ui-casing-allow: marketing headline, sentence case per DESIGN.md */}
-                Agent quickstart
-              </MarketingDocHeading>
-              <p className='mt-4 text-base leading-relaxed text-secondary-token'>
-                Start from the same profile endpoint as the quickstart above,
-                then follow the resource links in the response. This API is
-                anonymous and read-only. Owner-only tools require authenticated
-                profile ownership.
-              </p>
-              <p className='mt-4 text-base leading-relaxed text-secondary-token'>
-                For agent context, read{' '}
-                <Link
-                  href='/llms.txt'
-                  className='text-primary-token underline decoration-subtle underline-offset-4 transition-colors hover:decoration-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
-                >
-                  /llms.txt
-                </Link>{' '}
-                or a specific profile&apos;s{' '}
-                <code>{'{username}/llms.txt'}</code>, and run the same jobs from
-                a terminal with the{' '}
-                <MarketingInlineLink href={APP_ROUTES.CLI}>
-                  /cli
+                API and tool updates
+              </h2>
+              <p className='mt-4 text-pretty text-base leading-relaxed text-secondary-token'>
+                Recent changes to the public profile API, agent discovery tools,
+                and machine-readable contracts. Product updates live on the{' '}
+                <MarketingInlineLink href={APP_ROUTES.CHANGELOG}>
+                  product changelog
                 </MarketingInlineLink>
                 .
               </p>
-            </section>
-
-            <section aria-labelledby='resources-heading'>
-              <MarketingDocHeading id='resources-heading'>
-                {/* ui-casing-allow: marketing headline, sentence case per DESIGN.md */}
-                Machine-readable resources
-              </MarketingDocHeading>
-              <MarketingLinkList links={RESOURCE_LINKS} />
-            </section>
-
-            {developerUpdates.length > 0 ? (
-              <section
-                id='developer-changelog'
-                aria-labelledby='developer-changelog-heading'
-              >
-                <h2
-                  id='developer-changelog-heading'
-                  className='text-balance truncate text-2xl font-semibold tracking-tight text-primary-token'
-                >
-                  {/* ui-casing-allow: marketing headline, sentence case per DESIGN.md */}
-                  API and tool updates
-                </h2>
-                <p className='mt-4 text-pretty text-base leading-relaxed text-secondary-token'>
-                  Recent changes to the public profile API, agent discovery
-                  tools, and machine-readable contracts. Product updates live on
-                  the{' '}
-                  <MarketingInlineLink href={APP_ROUTES.CHANGELOG}>
-                    product changelog
-                  </MarketingInlineLink>
-                  .
-                </p>
-                <ul className='mt-6 divide-y divide-subtle border-t border-b border-subtle'>
-                  {developerUpdates.map(update => (
-                    <li key={update.id} id={update.slug} className='py-5'>
-                      <div className='flex flex-wrap items-baseline justify-between gap-2'>
-                        <h3 className='text-balance text-base font-semibold text-primary-token'>
-                          {update.title}
-                        </h3>
-                        {update.date ? (
-                          <time
-                            dateTime={update.date}
-                            className='font-mono text-xs text-tertiary-token'
-                          >
-                            {formatCustomerChangelogDate(update.date)}
-                          </time>
-                        ) : null}
-                      </div>
-                      {update.explanation ? (
-                        <p className='mt-2 text-pretty text-sm leading-relaxed text-secondary-token'>
-                          {update.explanation}
-                        </p>
+              <ul className='mt-6 divide-y divide-subtle border-t border-b border-subtle'>
+                {developerUpdates.map(update => (
+                  <li key={update.id} id={update.slug} className='py-5'>
+                    <div className='flex flex-wrap items-baseline justify-between gap-2'>
+                      <h3 className='text-balance text-base font-semibold text-primary-token'>
+                        {update.title}
+                      </h3>
+                      {update.date ? (
+                        <time
+                          dateTime={update.date}
+                          className='font-mono text-xs text-tertiary-token'
+                        >
+                          {formatCustomerChangelogDate(update.date)}
+                        </time>
                       ) : null}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ) : null}
-
-            <section aria-labelledby='scope-heading'>
-              <MarketingDocHeading id='scope-heading'>
-                {/* ui-casing-allow: marketing headline, sentence case per DESIGN.md */}
-                Public by design
-              </MarketingDocHeading>
-              <h3
-                id='api-authentication'
-                className='text-balance mt-6 text-base font-semibold text-primary-token'
-              >
-                {DEVELOPERS_API_AUTHENTICATION_HEADING}
-              </h3>
-              <p className='mt-2 text-base leading-relaxed text-secondary-token'>
-                The public profile API provides anonymous GET access to data a
-                creator has made public. Send requests without an API key, OAuth
-                token, or developer account, and keep sensitive data out of
-                requests. Owner-only tools require authenticated profile
-                ownership.
-              </p>
-              <h3
-                id='rate-limits'
-                className='text-balance mt-6 text-base font-semibold text-primary-token'
-              >
-                {DEVELOPERS_RATE_LIMITS_HEADING}
-              </h3>
-              <p className='mt-2 text-base leading-relaxed text-secondary-token'>
-                Profile requests share a limit of {PUBLIC_ARTIST_API_RATE_LIMIT}{' '}
-                requests per client IP in a fixed{' '}
-                {PUBLIC_ARTIST_API_RATE_LIMIT_WINDOW_SECONDS}-second window with
-                public music resolution and per-profile MCP. The API capability
-                index and OpenAPI contract are available without using this
-                quota.
-              </p>
-              <pre className='mt-4 whitespace-pre-wrap wrap-anywhere rounded-xl border border-subtle bg-surface-0 p-5 text-sm leading-relaxed text-secondary-token'>
-                <code>{`RateLimit-Policy: ${PUBLIC_ARTIST_API_RATE_LIMIT_POLICY_VALUE}\nRateLimit: "${PUBLIC_ARTIST_API_RATE_LIMIT_POLICY}";a=99;w=57`}</code>
-              </pre>
-              <p className='mt-4 text-base leading-relaxed text-secondary-token'>
-                <code>RateLimit</code> reports available requests and effective
-                window seconds. A <code>429</code> includes{' '}
-                <code>Retry-After</code> in seconds. Use it for retry timing. A{' '}
-                <code>503</code> from an unavailable limiter includes the policy
-                and retry timing.
-              </p>
-              <p className='mt-4 text-base leading-relaxed text-secondary-token'>
-                Version v1 is active. A policy Link relation points to lifecycle
-                guidance; active v1 responses do not claim Deprecation or
-                Sunset.
-              </p>
-              <p className='mt-4 text-base leading-relaxed text-secondary-token'>
-                For a human-oriented overview, visit{' '}
-                <MarketingInlineLink href={APP_ROUTES.SUPPORT}>
-                  Support
-                </MarketingInlineLink>
-                .
-              </p>
+                    </div>
+                    {update.explanation ? (
+                      <p className='mt-2 text-pretty text-sm leading-relaxed text-secondary-token'>
+                        {update.explanation}
+                      </p>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
             </section>
-          </div>
-        </MarketingContainer>
-      </MarketingContainer>
+          ) : null}
+
+          <section aria-labelledby='scope-heading'>
+            <MarketingDocHeading id='scope-heading'>
+              {/* ui-casing-allow: marketing headline, sentence case per DESIGN.md */}
+              Public by design
+            </MarketingDocHeading>
+            <h3
+              id='api-authentication'
+              className='text-balance mt-6 text-base font-semibold text-primary-token'
+            >
+              {DEVELOPERS_API_AUTHENTICATION_HEADING}
+            </h3>
+            <p className='mt-2 text-base leading-relaxed text-secondary-token'>
+              The public profile API provides anonymous GET access to data a
+              creator has made public. Send requests without an API key, OAuth
+              token, or developer account, and keep sensitive data out of
+              requests. Owner-only tools require authenticated profile
+              ownership.
+            </p>
+            <h3
+              id='rate-limits'
+              className='text-balance mt-6 text-base font-semibold text-primary-token'
+            >
+              {DEVELOPERS_RATE_LIMITS_HEADING}
+            </h3>
+            <p className='mt-2 text-base leading-relaxed text-secondary-token'>
+              Profile requests share a limit of {PUBLIC_ARTIST_API_RATE_LIMIT}{' '}
+              requests per client IP in a fixed{' '}
+              {PUBLIC_ARTIST_API_RATE_LIMIT_WINDOW_SECONDS}-second window with
+              public music resolution and per-profile MCP. The API capability
+              index and OpenAPI contract are available without using this quota.
+            </p>
+            <pre className='mt-4 whitespace-pre-wrap wrap-anywhere rounded-xl border border-subtle bg-surface-0 p-5 text-sm leading-relaxed text-secondary-token'>
+              <code>{`RateLimit-Policy: ${PUBLIC_ARTIST_API_RATE_LIMIT_POLICY_VALUE}\nRateLimit: "${PUBLIC_ARTIST_API_RATE_LIMIT_POLICY}";a=99;w=57`}</code>
+            </pre>
+            <p className='mt-4 text-base leading-relaxed text-secondary-token'>
+              <code>RateLimit</code> reports available requests and effective
+              window seconds. A <code>429</code> includes{' '}
+              <code>Retry-After</code> in seconds. Use it for retry timing. A{' '}
+              <code>503</code> from an unavailable limiter includes the policy
+              and retry timing.
+            </p>
+            <p className='mt-4 text-base leading-relaxed text-secondary-token'>
+              Version v1 is active. A policy Link relation points to lifecycle
+              guidance; active v1 responses do not claim Deprecation or Sunset.
+            </p>
+            <p className='mt-4 text-base leading-relaxed text-secondary-token'>
+              For a human-oriented overview, visit{' '}
+              <MarketingInlineLink href={APP_ROUTES.SUPPORT}>
+                Support
+              </MarketingInlineLink>
+              .
+            </p>
+          </section>
+        </div>
+      </MarketingDocColumn>
     </>
   );
 }

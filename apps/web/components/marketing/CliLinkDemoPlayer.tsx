@@ -2,7 +2,7 @@
 
 import { Button } from '@jovie/ui';
 import { Play } from 'lucide-react';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   CLI_LINK_COMMAND,
   CLI_LINK_DEMO_PLAY_LABEL,
@@ -18,7 +18,16 @@ export function CliLinkDemoPlayer({
   className,
 }: Readonly<{ className?: string }>) {
   const [hasStarted, setHasStarted] = useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => setPrefersReducedMotion(media.matches);
+    sync();
+    media.addEventListener('change', sync);
+    return () => media.removeEventListener('change', sync);
+  }, []);
 
   const handlePlay = useCallback(() => {
     const video = videoRef.current;
@@ -40,7 +49,7 @@ export function CliLinkDemoPlayer({
         className='relative z-10 h-full w-full object-contain'
         controls={hasStarted}
         playsInline
-        poster={DEMO_POSTER_SRC}
+        poster={prefersReducedMotion ? undefined : DEMO_POSTER_SRC}
         preload='none'
         onPlay={() => setHasStarted(true)}
       >
