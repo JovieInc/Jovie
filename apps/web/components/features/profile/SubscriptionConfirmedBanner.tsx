@@ -152,10 +152,10 @@ export function SubscriptionConfirmedBanner({
   );
 }
 
-export const alertAction =
-  'flex min-h-11 w-full items-center justify-center rounded-full bg-surface-3 px-4 text-base font-semibold text-primary-token hover:opacity-90 disabled:opacity-60';
-export const primaryAlertAction =
-  alertAction + ' bg-btn-primary! text-btn-primary-foreground!';
+const alertActionShape =
+  'flex min-h-11 w-full items-center justify-center rounded-full px-4 text-base font-semibold hover:opacity-90 disabled:opacity-60';
+export const alertAction = `${alertActionShape} bg-surface-3 text-primary-token`;
+export const primaryAlertAction = `${alertActionShape} bg-btn-primary text-btn-primary-foreground`;
 
 type AlertsDialogProps = Readonly<{
   title: string;
