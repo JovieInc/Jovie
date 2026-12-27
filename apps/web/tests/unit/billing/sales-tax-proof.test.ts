@@ -85,35 +85,35 @@ const cases = [
   ],
 ] as const;
 let step = 'credential check';
-let reversalVerified = false;
 
-// Some Billing payments do not expose a PaymentIntent tax association.
-// Never infer a reversal from the refund status or create a second reversal.
-async function verifyReversal(refund: Stripe.Refund, tax: number) {
-  const intent = refund.payment_intent;
-  if (typeof intent !== 'string' || tax <= 0) return false;
-  for (let attempt = 0; attempt < 6; attempt++) {
-    const association = await stripe.tax.associations.find({
-      payment_intent: intent,
-    });
-    const attempts = association.tax_transaction_attempts ?? [];
-    const original = attempts.find(t => t.source === intent)?.committed
-      ?.transaction;
-    const reversed = attempts.find(t => t.source === refund.id)?.committed
-      ?.transaction;
-    if (original && reversed) {
-      const reversal = await stripe.tax.transactions.retrieve(reversed);
-      const lines = await stripe.tax.transactions.listLineItems(reversed);
-      return (
-        reversal.type === 'reversal' &&
-        reversal.reversal?.original_transaction === original &&
-        !lines.has_more &&
-        lines.data.reduce((sum, t) => sum + t.amount_tax, 0) === -tax
-      );
-    }
-    await delay(2000);
-  }
-  return false;
+// Stripe Billing documents a refund's automatic liability reduction with a
+// credit note referencing the existing refund. Never supply refund_amount.
+// https://docs.stripe.com/tax/subscriptions#handle-refunds
+async function verifyReversal(
+  invoice: Stripe.Invoice,
+  refund: Stripe.Refund,
+  tax: number
+) {
+  assert(invoice.id && !invoice.livemode && !refund.livemode && tax > 0);
+  const note = await stripe.creditNotes.create(
+    {
+      invoice: invoice.id,
+      amount: refund.amount,
+      refunds: [{ refund: refund.id, amount_refunded: refund.amount }],
+    },
+    { idempotencyKey: 'sandbox-note-' + refund.id }
+  );
+  assert.equal(note.status, 'issued');
+  assert.equal(note.livemode, false);
+  assert.equal(note.refunds.length, 1);
+  assert.equal(note.refunds[0].refund, refund.id);
+  assert.equal(note.refunds[0].amount_refunded, invoice.amount_paid);
+  assert.equal(note.total, invoice.amount_paid);
+  assert.equal(note.total_excluding_tax, invoiceRevenue(invoice));
+  assert.equal(
+    note.total_taxes?.reduce((sum, t) => sum + t.amount, 0),
+    tax
+  );
 }
 function row(label: string, invoice: Stripe.Invoice) {
   assert.equal(invoice.livemode, false);
@@ -245,9 +245,10 @@ async function exercise(
       const result = await stripe.refunds.retrieve(refund.refundId);
       assert.equal(result.status, 'succeeded');
       assert.equal(result.amount, invoice.amount_paid);
-      reversalVerified = await verifyReversal(result, tax).catch(() => false);
+      step = 'refund credit note';
+      await verifyReversal(invoice, result, tax);
       console.info(
-        `| Full cash refund | — | ${reversalVerified ? -tax : 'reversal unverified'} | -${result.amount} |`
+        `| Full cash refund | ${-invoiceRevenue(invoice)} | ${-tax} | -${result.amount} |`
       );
     }
     return tax;
@@ -330,8 +331,6 @@ async function proof() {
   await exercise('Promotion', la, added, promo.id);
   await exercise('Locked', la, lock, undefined, added);
   await exercise('Renewal', la, added);
-  step = 'automatic refund tax reversal';
-  assert(reversalVerified);
   step = 'California collection';
   assert(california.every(t => t && t > 0));
 }
