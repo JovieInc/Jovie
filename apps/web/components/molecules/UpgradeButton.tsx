@@ -50,9 +50,9 @@ export function UpgradeButton({
           type='button'
           variant={variant}
           size={mappedSize}
-          className='inline-flex h-auto min-h-8 max-w-full items-center gap-2 whitespace-normal py-1'
+          className='inline-flex items-center gap-2'
         >
-          <Rocket aria-hidden className='h-4 w-4 shrink-0' />
+          <Rocket aria-hidden className='h-4 w-4' />
           {children}
         </Button>
       )}
