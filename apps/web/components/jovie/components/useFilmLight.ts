@@ -112,8 +112,8 @@ export function useFilmLight(
     }
     if (media.requestVideoFrameCallback) {
       let idle: number | undefined;
-      let callback = media.requestVideoFrameCallback(next);
-      function next() {
+      let callback: number;
+      const next = () => {
         // Leave paint and resize work first claim on the frame budget.
         if (typeof requestIdleCallback !== 'function') draw();
         else if (idle === undefined) {
@@ -122,8 +122,9 @@ export function useFilmLight(
             if (deadline.timeRemaining() >= 4) draw();
           });
         }
-        callback = media!.requestVideoFrameCallback(next);
-      }
+        callback = media.requestVideoFrameCallback(next);
+      };
+      callback = media.requestVideoFrameCallback(next);
       return () => {
         media.cancelVideoFrameCallback(callback);
         if (idle !== undefined) cancelIdleCallback(idle);
