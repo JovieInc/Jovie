@@ -205,14 +205,13 @@ export const SERVER_ANALYTICS_CALLSITE_INVENTORY = [
   },
   {
     path: 'app/app/(shell)/dashboard/tour-dates/events-actions.ts',
-    invocations: 2,
-    events: [
-      'event_confirmed',
-      'event_rejected',
-      'event_reject_undone',
-      'events_confirmed_bulk',
-      'events_rejected_bulk',
-    ],
+    invocations: 1,
+    events: ['events_confirmed_bulk', 'events_rejected_bulk'],
+  },
+  {
+    path: 'lib/tour-dates/event-review.server.ts',
+    invocations: 1,
+    events: ['event_confirmed', 'event_rejected', 'event_reject_undone'],
   },
   {
     path: 'app/auth/callback/route.ts',
