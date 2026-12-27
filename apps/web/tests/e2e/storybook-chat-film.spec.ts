@@ -73,7 +73,7 @@ test('a virtualized film loads without shift and widens around the press within 
   await expect
     .poll(async () => Math.round((await film.boundingBox())!.width))
     .toBe(390);
-  await test.info().attach('Draw times in milliseconds', {
+  await test.info().attach('chat-film-draw-ms.json', {
     body: JSON.stringify(samples),
     contentType: 'application/json',
   });

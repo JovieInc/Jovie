@@ -249,3 +249,55 @@ it('keeps accessible controls after the browser denies autoplay', async () => {
   fireEvent.click(button('Play North Window'));
   expect(play).toHaveBeenCalledTimes(2);
 });
+
+it('samples the visible film and fades the wash on leaving the panel', async () => {
+  const putImageData = vi.fn();
+  const close = vi.fn();
+  vi.stubGlobal(
+    'VideoFrame',
+    class {
+      format = 'I420';
+      colorSpace = { matrix: 'bt709', fullRange: false };
+      codedWidth = 12;
+      codedHeight = 8;
+      close = close;
+      async copyTo(line: Uint8Array) {
+        line.fill(128);
+        return [{ offset: 0 }, { offset: 24 }, { offset: 30 }];
+      }
+    }
+  );
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
+    function (this: HTMLCanvasElement) {
+      return {
+        canvas: this,
+        createImageData: () => ({ data: new Uint8ClampedArray(24) }),
+        putImageData,
+      } as unknown as CanvasRenderingContext2D;
+    }
+  );
+  const { container } = render(
+    <div data-testid='chat-workspace'>
+      <div data-testid='chat-message-scroll'>
+        <ChatFilm {...props} />
+      </div>
+    </div>
+  );
+  const media = container.querySelector('video')!;
+  Object.defineProperty(media, 'readyState', { value: 4 });
+  see(1);
+  await act(async () => {
+    see(1, 1);
+  });
+  const wash = container.querySelector('canvas');
+  expect(wash).toHaveStyle('opacity: 0.35');
+  expect(putImageData).toHaveBeenCalled();
+  expect(close).toHaveBeenCalled();
+  expect(putImageData.mock.calls[0][0].data.slice(0, 4)).toEqual(
+    new Uint8ClampedArray([130, 130, 130, 255])
+  );
+  fireEvent.click(button('Open to full width'));
+  expect(wash).toHaveStyle('opacity: 1');
+  see(0, 1);
+  expect(wash).toHaveStyle('opacity: 0');
+});

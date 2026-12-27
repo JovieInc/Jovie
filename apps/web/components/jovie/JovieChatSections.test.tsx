@@ -402,7 +402,16 @@ describe('ChatThreadMessages virtualized window', () => {
     const messages = Array.from({ length: 6 }, (_, index) => ({
       id: `m${index}`,
       role: index % 2 ? ('assistant' as const) : ('user' as const),
-      parts: [],
+      parts:
+        index === 0
+          ? [
+              {
+                type: 'file' as const,
+                mediaType: 'video/mp4',
+                url: 'https://store.public.blob.vercel-storage.com/clip.mp4',
+              },
+            ]
+          : [],
     }));
     let window = [0, 1];
     const virtualizer = {
@@ -439,11 +448,17 @@ describe('ChatThreadMessages virtualized window', () => {
       screen.getAllByTestId('thread-row').map(row => row.textContent)
     ).toEqual(['m0', 'm1']);
 
+    const column = view.container.querySelector(
+      '.system-b-chat-message-content-shell'
+    );
+    expect(column).toHaveStyle('max-width: 720px; overflow: visible');
     window = [4, 5];
     view.rerender(<ChatThreadMessages {...props} />);
     expect(
       screen.getAllByTestId('thread-row').map(row => row.textContent)
     ).toEqual(['m4', 'm5']);
+    expect(column).toBeInTheDocument();
+    expect(column).toHaveStyle('max-width: 720px; overflow: visible');
   });
 
   it('keeps a zero-size scrollport on the virtual path', () => {

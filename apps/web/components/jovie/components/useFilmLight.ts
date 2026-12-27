@@ -2,7 +2,7 @@
 import { type RefObject, useEffect, useRef } from 'react';
 
 // Downscaling the entire source with drawImage can synchronously convert
-// millions of pixels. Read a 2x2 patch at each cell centre instead.
+// millions of pixels. Read two narrow scanlines, independent of source height.
 async function paintFilm(
   context: CanvasRenderingContext2D,
   video: HTMLVideoElement
@@ -11,20 +11,40 @@ async function paintFilm(
   let frame: VideoFrame | undefined;
   try {
     frame = new VideoFrame(video);
+    // Planar SDR frames can be sampled without a full colour conversion.
+    const planar =
+      frame.format === 'I420' &&
+      !frame.colorSpace.fullRange &&
+      frame.colorSpace.matrix === 'bt709';
     const pixels = context.createImageData(width, height);
-    const patch = new Uint8Array(16);
-    for (let i = 0; i < width * height; i++) {
-      const x =
-        Math.floor((((i % width) + 0.5) * frame.codedWidth) / width / 2) * 2;
-      const y =
-        Math.floor(
-          ((Math.floor(i / width) + 0.5) * frame.codedHeight) / height / 2
-        ) * 2;
-      await frame.copyTo(patch, {
-        format: 'RGBA',
-        rect: { x, y, width: 2, height: 2 },
+    const line = new Uint8Array(frame.codedWidth * 8);
+    for (let row = 0; row < height; row++) {
+      const y = Math.floor(((row + 0.5) * frame.codedHeight) / height / 2) * 2;
+      const layout = await frame.copyTo(line, {
+        format: planar ? undefined : 'RGBA',
+        rect: { x: 0, y, width: frame.codedWidth, height: 2 },
       });
-      pixels.data.set(patch.subarray(0, 4), 4 * i);
+      for (let col = 0; col < width; col++) {
+        const x = Math.floor(((col + 0.5) * frame.codedWidth) / width);
+        const index = 4 * (row * width + col);
+        if (!planar) {
+          pixels.data.set(line.subarray(x * 4, x * 4 + 4), index);
+          continue;
+        }
+        // Limited-range Rec. 709, with one chroma pair per 2x2 luma block.
+        const luma = 1.164 * (line[layout[0].offset + x] - 16);
+        const u = line[layout[1].offset + Math.floor(x / 2)] - 128;
+        const v = line[layout[2].offset + Math.floor(x / 2)] - 128;
+        pixels.data.set(
+          [
+            luma + 1.793 * v,
+            luma - 0.213 * u - 0.533 * v,
+            luma + 2.112 * u,
+            255,
+          ],
+          index
+        );
+      }
     }
     context.putImageData(pixels, 0, 0);
   } catch {

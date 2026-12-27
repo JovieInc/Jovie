@@ -10,6 +10,8 @@ import { useFilmLight } from './useFilmLight';
 import { useFilmStage } from './useFilmStage';
 import './chat-film.css';
 
+const FILM_LOAD_ERROR = "This film didn't load";
+
 interface ChatFilmProps {
   readonly src: string;
   readonly poster?: string;
@@ -226,7 +228,7 @@ export function ChatFilm({
         />
         {failed ? (
           <div className='chat-film-error' role='status'>
-            This film didn&apos;t load
+            {FILM_LOAD_ERROR}
             <PlainButton
               className='underline'
               onClick={() => {
@@ -293,7 +295,7 @@ export function ChatFilm({
         )}
         {action && (
           <a
-            className='ml-auto truncate rounded-full bg-surface-2 px-3 py-1 text-app font-medium'
+            className='chat-film-action ms-auto shrink-0 truncate rounded-full bg-surface-2 px-3 py-1 text-app font-medium'
             href={action.href}
           >
             {action.label}
