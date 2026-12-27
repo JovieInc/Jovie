@@ -60,7 +60,7 @@ export const ARTIST_NOTIFICATIONS_COPY = {
         id: 'subscribe',
         kind: 'subscribe',
         title: 'Get Alerts',
-        detail: 'nora@example.com',
+        detail: 'you@email.com',
       },
       {
         id: 'email',
