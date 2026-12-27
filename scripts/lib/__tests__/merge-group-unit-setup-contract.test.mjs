@@ -68,7 +68,7 @@ describe('merge-group unit shard setup', () => {
     expect(hosted).toContain('base: ${{ github.event.merge_group.base_sha }}');
     expect(hosted).toContain("fetch-main: 'true'");
     expect(hosted).toContain("depth: '0'");
-    expect(hosted).toContain("budget-seconds: '85'");
+    expect(hosted).toContain("budget-seconds: '180'");
     expect(hosted).not.toMatch(/sparse:|continue-on-error:/);
     expect(stock).toContain(
       "if: github.event_name != 'merge_group' || runner.environment != 'github-hosted'"

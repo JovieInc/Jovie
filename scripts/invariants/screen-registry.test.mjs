@@ -303,6 +303,7 @@ describe('page design registration', () => {
           });
         if (name !== 'layout without a picture')
           write('docs/mock.png', 'fixture');
+        write('docs/design-system/states.json', {});
         write(layoutsPath, {
           marketing: {
             picture: 'docs/mock.png',

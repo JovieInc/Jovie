@@ -10,6 +10,7 @@ import { useClipboard } from '@/hooks/useClipboard';
 import { copyMarkdownToClipboard } from '@/lib/chat/copy-markdown';
 import { stripMachineContext } from '@/lib/chat/machine-context';
 import { parseTokens } from '@/lib/chat/tokens';
+import { isWelcomePageMessage } from '@/lib/onboarding/presence-build/welcome-message';
 import type { EnrichedFact } from '@/lib/profile-facts/enrichment';
 import { cn } from '@/lib/utils';
 import { SourceEvidenceProvider } from '../source-evidence-context';
@@ -19,6 +20,7 @@ import { getMessageText } from '../utils';
 import { AssistantMessageText } from './AssistantMessageText';
 import { ChatFeedbackControl } from './ChatFeedbackControl';
 import { ChatStepLimitAffordance } from './ChatStepLimitAffordance';
+import { ChatWelcomePage } from './ChatWelcomePage';
 import { FileAttachmentChip } from './FileAttachmentChip';
 import { ImageAttachmentChip } from './ImageAttachmentChip';
 import { TokenizedText } from './TokenizedText';
@@ -231,6 +233,21 @@ export const ChatMessage = memo(function ChatMessage({
     )
   );
 
+  const isWelcome = !isUser && isWelcomePageMessage(parts);
+  const reply = messageText ? (
+    <div
+      data-testid='chat-message-reply'
+      className='system-b-chat-message-reply'
+    >
+      <SourceEvidenceProvider facts={sourceFacts}>
+        <AssistantMessageText
+          content={messageText}
+          isStreaming={Boolean(isStreaming)}
+        />
+      </SourceEvidenceProvider>
+    </div>
+  ) : null;
+
   return (
     <motion.div
       data-message-id={id}
@@ -297,19 +314,7 @@ export const ChatMessage = memo(function ChatMessage({
 
           {!showThinkingIndicator && hasAssistantContent ? (
             <div className='system-b-chat-assistant-stack'>
-              {messageText ? (
-                <div
-                  data-testid='chat-message-reply'
-                  className='system-b-chat-message-reply'
-                >
-                  <SourceEvidenceProvider facts={sourceFacts}>
-                    <AssistantMessageText
-                      content={messageText}
-                      isStreaming={Boolean(isStreaming)}
-                    />
-                  </SourceEvidenceProvider>
-                </div>
-              ) : null}
+              {isWelcome ? <ChatWelcomePage fallback={reply} /> : reply}
 
               {renderTools ? (
                 <ToolPartsRenderer
@@ -334,7 +339,10 @@ export const ChatMessage = memo(function ChatMessage({
               height and prevent a layout shift when streaming ends (JOV-11948).
               The button is hidden via aria-hidden + pointer-events while
               streaming; CSS opacity:0 already hides it visually on non-hover. */}
-          {showAssistantActions && !showThinkingIndicator && messageText ? (
+          {showAssistantActions &&
+          !isWelcome &&
+          !showThinkingIndicator &&
+          messageText ? (
             <div
               className='system-b-chat-copy-row'
               aria-hidden={isStreaming ? true : undefined}

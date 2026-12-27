@@ -47,8 +47,12 @@ const git = (cwd, ...args) =>
     stdio: ['ignore', 'pipe', 'pipe'],
   }).trim();
 
+/** @param {string} line */
+const packet = line => (line.length + 4).toString(16).padStart(4, '0') + line;
+
 /** Run the real build-scope step against a Git server that answers the first
- * reads with `statuses`, then serves the repository. */
+ * reads with `statuses`, then serves the repository. `bad pack` accepts the
+ * read and then sends a damaged download. */
 async function runStep(t, statuses, { base = 'main' } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'source-git-read-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -71,7 +75,25 @@ async function runStep(t, statuses, { base = 'main' } = {}) {
     if (path === '/info/refs') {
       reads.push(request.headers.authorization);
       const status = pending.shift();
+      if (status === 'bad pack') {
+        const tip = git(origin, 'rev-parse', 'main');
+        response.setHeader(
+          'content-type',
+          'application/x-git-upload-pack-advertisement'
+        );
+        return response.end(
+          `${packet('# service=git-upload-pack\n')}0000${packet(`${tip} refs/heads/main\0\n`)}0000`
+        );
+      }
       if (status) return response.writeHead(status).end();
+    }
+    if (path === '/git-upload-pack') {
+      request.resume();
+      response.setHeader(
+        'content-type',
+        'application/x-git-upload-pack-result'
+      );
+      return response.end(`${packet('NAK\n')}not a git pack at all`);
     }
     const file = join(origin, '.git', path);
     if (!existsSync(file)) return response.writeHead(404).end();
@@ -166,6 +188,20 @@ for (const status of [403, 429, 503])
     assert.deepEqual(result.sleeps, ['5', '10']);
     assert.equal(result.fetched, false);
   });
+
+// #30036 went red on this for a fault in no pull request (Dec 27, 2026).
+test('a damaged download is tried again, at most twice', async t => {
+  const once = await runStep(t, ['bad pack']);
+  assert.match(once.output, /protocol error: bad pack header/u);
+  assert.equal(once.status, 0, once.output);
+  assert.ok(once.fetched);
+  assert.deepEqual(once.sleeps, ['5']);
+  const always = await runStep(t, Array(9).fill('bad pack'));
+  assert.equal(always.status, 128, always.output);
+  assert.equal(always.reads.length, 3);
+  assert.deepEqual(always.sleeps, ['5', '10']);
+  assert.equal(always.fetched, false);
+});
 
 test('a bad ref or a 404 fails at once', async t => {
   const badRef = await runStep(t, [], { base: 'no-such-branch' });
