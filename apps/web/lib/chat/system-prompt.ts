@@ -449,7 +449,7 @@ function buildMerchAccessLine(accountContext: AccountPromptContext): string {
   }
 
   if (!ARTIST_IMAGE_GENERATION_OPEN) {
-    return 'New designs are unavailable for every artist right now. Say so plainly and never pitch a plan for it';
+    return 'New designs are unavailable for everyone right now. Say so plainly and never pitch a plan for it';
   }
 
   if (!accountContext.entitlements.canAccessMerchCreation) {

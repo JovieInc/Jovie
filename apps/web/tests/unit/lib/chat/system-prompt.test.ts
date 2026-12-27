@@ -340,7 +340,7 @@ describe('buildSystemPrompt', () => {
     expect(prompt).toContain(
       ARTIST_IMAGE_GENERATION_OPEN
         ? '- **Merch Creation:** Available'
-        : '- **Merch Creation:** New designs are unavailable for every artist right now'
+        : '- **Merch Creation:** New designs are unavailable for everyone right now'
     );
     expect(prompt).toContain(
       '- **AI Usage This Week:** 7 used, 63 remaining of 70'

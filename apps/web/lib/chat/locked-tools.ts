@@ -195,7 +195,7 @@ export function createLockedToolStub(toolName: LockableChatToolName) {
  * Names of lockable tools the given plan booleans deny. Boolean-driven so a
  * paid plan (or a billing-verification outage that preserves real plan
  * booleans) never sees a false "upgrade" lock. An image tool no plan can run is
- * left out too: a $20 pitch for it would sell something that then fails.
+ * left out too: pitching a plan for it would sell something that then fails.
  */
 export function resolveLockedChatTools(
   booleans: Record<BooleanEntitlement, boolean>,
