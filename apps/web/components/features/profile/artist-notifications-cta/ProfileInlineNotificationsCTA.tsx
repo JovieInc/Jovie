@@ -6,6 +6,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useProfileNotifications } from '@/components/organisms/profile-shell/ProfileNotificationsContext';
 import { track } from '@/lib/analytics';
 import type { ProfileAlertOptInVariant } from '@/lib/flags/contracts';
+import { updateContentPreferences } from '@/lib/notifications/client';
 import {
   fanLinkOpened,
   rememberSignup,
@@ -13,18 +14,20 @@ import {
 import { normalizeSubscriptionEmail } from '@/lib/notifications/validation';
 import { useSubscribeNotificationsMutation } from '@/lib/queries/useNotificationStatusQuery';
 import type { Artist } from '@/types/db';
-import {
-  AlertsDialog,
-  alertAction,
-  primaryAlertAction,
-} from '../SubscriptionConfirmedBanner';
+import { AlertsDialog } from '../AlertsDialog';
 import { InlineNotificationsFlowSkeleton } from './InlineNotificationsFlowSkeleton';
 import {
   buildNotificationSourceContext,
   type NotificationSource,
   type NotificationSourceContext,
   resolveNotificationSource,
+  type ShareEmailProps,
 } from './types';
+
+const alertActionShape =
+  'flex min-h-11 w-full items-center justify-center rounded-full px-4 text-base font-semibold hover:opacity-90 disabled:opacity-60';
+const alertAction = `${alertActionShape} bg-surface-3 text-primary-token`;
+const primaryAlertAction = `${alertActionShape} bg-btn-primary text-btn-primary-foreground`;
 
 export interface ProfileInlineNotificationsCTAProps {
   readonly artist: Artist;
@@ -379,5 +382,65 @@ function Signup({
         </>
       )}
     </AlertsDialog>
+  );
+}
+
+/** Asked once alerts are on. Skipping it shares nothing. */
+export function ShareEmail({
+  artistName,
+  artistId,
+  email,
+  dismiss,
+}: ShareEmailProps) {
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  async function share() {
+    setSaving(true);
+    try {
+      const result = await updateContentPreferences({
+        artistId,
+        email,
+        artistEmailOptIn: true,
+      });
+      if (!result.success || result.updated !== 1)
+        throw new Error('Share was not saved');
+      dismiss();
+    } catch {
+      setFailed(true);
+      setSaving(false);
+    }
+  }
+  return (
+    <div className='mt-7'>
+      <p className='text-lg font-semibold wrap-anywhere'>
+        Let {artistName} have your email too?
+      </p>
+      <p className='mt-2 mb-5 text-base text-secondary-token'>
+        If you skip this, it stays private.
+      </p>
+      {failed && (
+        <p role='alert' className='mb-3 text-sm'>
+          We couldn’t confirm sharing. Try again.
+        </p>
+      )}
+      <div className='space-y-2.5'>
+        <PlainButton
+          type='button'
+          className={alertAction}
+          disabled={saving}
+          onClick={share}
+        >
+          {saving ? 'Sharing…' : 'Yes, Share It'}
+        </PlainButton>
+        <PlainButton
+          type='button'
+          className={alertAction}
+          disabled={saving}
+          onClick={dismiss}
+        >
+          No, Keep It Private
+        </PlainButton>
+      </div>
+    </div>
   );
 }
