@@ -46,7 +46,11 @@ function answer(tools: Tool[], text = '') {
   };
 }
 
-export async function services(page: Page, scenario = 'email') {
+export async function services(
+  page: Page,
+  scenario = 'email',
+  project = 'desktop'
+) {
   let signed = scenario === 'owned';
   let messages: {
     metadata?: { handle?: string; spotifyArtistId?: string };
@@ -119,13 +123,16 @@ export async function services(page: Page, scenario = 'email') {
         return json({ user: { id: 'lumen' } });
       case '/api/auth/sign-in/social': {
         const { provider, newUserCallbackURL } = req.postDataJSON();
-        if (provider !== 'google' || newUserCallbackURL !== '/start')
-          errors.push('Wrong Google callback');
+        if (
+          provider !== (project === 'instagram' ? 'apple' : 'google') ||
+          newUserCallbackURL !== '/start'
+        )
+          errors.push('Wrong social callback');
         signed = true;
         return json({ redirect: true, url: newUserCallbackURL });
       }
       case '/api/onboarding/conversation':
-        if (signed && scenario === 'google') {
+        if (signed && scenario === 'social') {
           restored = true;
           choices.artist = messages.findLast(
             turn => turn.metadata?.spotifyArtistId
@@ -141,8 +148,8 @@ export async function services(page: Page, scenario = 'email') {
           owned: scenario === 'owned',
         });
       case '/api/onboarding/claim':
-        if (scenario === 'google' && !restored)
-          errors.push('Missing Google restore');
+        if (scenario === 'social' && !restored)
+          errors.push('Missing social restore');
         if (
           !signed ||
           !(await page.context().cookies()).some(

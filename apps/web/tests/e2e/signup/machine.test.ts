@@ -169,9 +169,7 @@ it('walks every guarded step, including restored choices, holds and payment', as
       "insert into waitlist_audit_logs values ($1,'waitlisted',$2,now())",
       [hold, { goldenPathHold: hold }]
     );
-    expect(await readReturnableHold(client, hold)).toBe(
-      known.includes('C/' + hold) ? null : hold
-    );
+    expect(await readReturnableHold(client, hold)).toBe(hold);
   }
   for (const [kind, event] of Object.entries(ONBOARDING_UPGRADE_OFFER_EVENTS)) {
     await sql.query(

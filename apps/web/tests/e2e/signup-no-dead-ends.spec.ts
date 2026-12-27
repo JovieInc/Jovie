@@ -43,19 +43,29 @@ async function save(page: Page) {
   ).toHaveText('jov.ie/' + handle);
   await frame(page, 'A/save');
 }
-for (const method of ['email', 'google']) {
+function social(page: Page, project: string) {
+  const provider = project === 'instagram' ? 'Apple' : 'Google';
+  return page.getByRole('button', {
+    name: 'Continue with ' + provider,
+    exact: true,
+  });
+}
+for (const method of ['email', 'social']) {
   test(method + ' signup to paid', async ({ page }, info) => {
-    const { errors, choices, visits } = await services(page, method);
+    const { errors, choices, visits } = await services(
+      page,
+      method,
+      info.project.name
+    );
     await save(page);
     if (info.project.name === 'instagram') {
       const first = page
-        .getByRole('button', { name: /Continue with (Google|email)/i })
+        .getByRole('button', { name: /Continue with (Google|Apple|email)/i })
         .first();
-      await expect(first).toHaveAccessibleName(
-        known.includes('A/instagram-google')
-          ? 'Continue with Google'
-          : 'Continue with email'
-      );
+      await expect(first).toHaveAccessibleName('Continue with email');
+      await expect(
+        page.getByRole('button', { name: /Continue with Google/ })
+      ).toHaveCount(0);
     }
     if (method === 'email') {
       await page.getByRole('button', { name: 'Continue with email' }).click();
@@ -67,8 +77,7 @@ for (const method of ['email', 'google']) {
       await expect(code).toBeEnabled();
       await frame(page, 'A/code');
       await code.pressSequentially('123456');
-    } else
-      await page.getByRole('button', { name: /Continue with Google/ }).click();
+    } else await social(page, info.project.name).click();
     const start = page.getByRole('button', { name: 'Start for $20' });
     await expect(start).toBeVisible();
     await expect(page).toHaveURL(/\/onboarding\/checkout$/);
@@ -111,18 +120,28 @@ test('owned artist can switch accounts or choose another artist', async ({
   ).toBeEditable();
   expect(errors).toEqual([]);
 });
-test('held after signup', async ({ page }) => {
-  const { errors } = await services(page, 'hold');
+test('held after signup', async ({ page }, info) => {
+  const { errors } = await services(page, 'hold', info.project.name);
   await save(page);
-  await page.getByRole('button', { name: /Continue with Google/ }).click();
+  await social(page, info.project.name).click();
   await expect(page).toHaveURL(/\/waitlist$/);
   await frame(page, 'held');
   await expect(
     page.getByText(/reserved|address is saved/i).first()
   ).toBeVisible();
-  expect
-    .soft(await page.getByRole('button', { name: 'Check Again' }).isVisible())
-    .toBe(!known.includes('C/held/check'));
+  await expect(
+    page.getByText('jov.ie/' + handle, { exact: true })
+  ).toBeVisible();
+  const check = page.getByRole('button', { name: 'Check Again' });
+  await expect(check).toBeEnabled();
+  await page.route(
+    '**/api/onboarding/claim',
+    route => route.fulfill({ json: { claimed: 1, readyForCheckout: true } }),
+    { times: 1 }
+  );
+  await check.click();
+  await expect(page).toHaveURL(/\/onboarding\/checkout$/);
+  await expect(page.getByTestId('onboarding-checkout-start')).toBeEnabled();
   expect(errors).toEqual([]);
 });
 
@@ -196,8 +215,8 @@ test('a stale tab must leave recovery and Stripe Back must restore both actions'
   expect(errors).toEqual([]);
 });
 
-test('recover the saved conversation after sign-in', async ({ page }) => {
-  const { errors } = await services(page);
+test('recover the saved conversation after sign-in', async ({ page }, info) => {
+  const { errors } = await services(page, 'recovery', info.project.name);
   await save(page);
   const outcomes = [
     ['no-op', { claimed: 0 }],
@@ -211,8 +230,7 @@ test('recover the saved conversation after sign-in', async ({ page }) => {
       route => route.fulfill({ status: status === 'error' ? 503 : 200, json }),
       { times: status === 'error' ? 2 : 1 }
     );
-    if (status === 'no-op')
-      await page.getByRole('button', { name: /Continue with Google/ }).click();
+    if (status === 'no-op') await social(page, info.project.name).click();
     else if (status === 'intake-required') await page.reload();
     else await page.getByRole('button', { name: 'Try Again' }).click();
     const card = page.locator('[data-claim-status="' + status + '"]');
