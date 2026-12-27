@@ -65,16 +65,16 @@ export function ClaimStatusLink({
     } as const
   )[stage];
   return (
-    <div className='relative mx-3 mb-2 rounded-[14px] bg-surface-1 ring-1 ring-inset ring-on-media/10'>
+    <div className='relative mx-3 mb-2 rounded-(--app-shell-sidebar-floating-radius) bg-surface-1 ring-1 ring-inset ring-on-media/10'>
       <Link
-        className='focus-ring-themed flex min-h-[72px] items-center gap-2 rounded-[inherit] p-1.5 text-xs text-primary-token'
+        className='focus-ring-themed flex min-h-18 items-center gap-2 rounded-(--app-shell-sidebar-floating-radius) p-1.5 text-xs text-primary-token'
         href={CLAIM_STATUS_HREF}
         prefetch={false}
         data-testid='claim-status-link'
       >
         <span
           aria-hidden
-          className='relative grid size-[60px] shrink-0 place-items-center'
+          className='relative grid size-15 shrink-0 place-items-center'
         >
           <span
             className='absolute inset-0 rounded-full [mask:radial-gradient(closest-side,transparent_92%,black_94%)]'
@@ -89,17 +89,19 @@ export function ClaimStatusLink({
               width={52}
               height={52}
               src={avatar}
-              className='size-[52px] rounded-full object-cover'
+              className='size-13 rounded-full object-cover'
             />
           ) : (
-            <span className='grid size-[52px] place-items-center rounded-full bg-surface-2 text-lg'>
+            <span className='grid size-13 place-items-center rounded-full bg-surface-2 text-lg'>
               {handle?.slice(0, 1).toUpperCase()}
             </span>
           )}
         </span>
-        <span className='flex min-w-0 flex-1 flex-col leading-[18px]'>
+        <span className='flex min-w-0 flex-1 flex-col leading-4.5'>
           <span className='text-secondary-token'>{caption}</span>
-          <strong className='text-[13px] font-semibold'>{title}</strong>
+          <strong className='text-(length:--linear-caption-size) font-semibold'>
+            {title}
+          </strong>
           <span className='truncate text-secondary-token'>{detail}</span>
         </span>
         {done ? (

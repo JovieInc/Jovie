@@ -1,0 +1,8 @@
+.panel {
+  border-radius: 1.25rem;
+  background-image: radial-gradient(
+    120% 90% at 0% 0%,
+    color-mix(in oklab, var(--color-accent-blue) 48%, transparent),
+    transparent 70%
+  );
+}

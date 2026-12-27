@@ -9,6 +9,7 @@ import {
 } from '@/lib/claim/artist-proof';
 import { PROOF_PLACES, type ProofPlace } from '@/lib/claim/claim-verification';
 import { CopyProofText } from './CopyProofText';
+import styles from './ProofForm.module.css';
 
 export function ProofForm({
   handle,
@@ -25,7 +26,7 @@ export function ProofForm({
   return (
     <form
       action={sendProofAction.bind(null, code)}
-      className='rounded-[20px] bg-surface-1 bg-[radial-gradient(120%_90%_at_0%_0%,color-mix(in_oklab,var(--color-accent-blue)_48%,transparent),transparent_70%)] px-[18px] py-5 text-start text-sm shadow-xl ring-1 ring-inset ring-on-media/10 sm:p-7'
+      className={`${styles.panel} bg-surface-1 px-4.5 py-5 text-start text-sm shadow-xl ring-1 ring-inset ring-on-media/10 sm:p-7`}
     >
       <ol className='ms-5 list-decimal space-y-5 marker:text-secondary-token'>
         <li className='ps-2.5'>
@@ -66,14 +67,14 @@ export function ProofForm({
                   value={place}
                   className='peer sr-only'
                 />
-                <span className='flex h-8 items-center rounded-full bg-on-media/10 px-3 text-[13px] font-medium peer-data-[state=checked]:bg-on-media/20 peer-data-[state=checked]:ring-2 peer-data-[state=checked]:ring-inset peer-data-[state=checked]:ring-current peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2'>
+                <span className='flex h-8 items-center rounded-full bg-on-media/10 px-3 text-(length:--linear-caption-size) font-medium peer-aria-checked:bg-on-media/20 peer-aria-checked:ring-2 peer-aria-checked:ring-inset peer-aria-checked:ring-current peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2'>
                   {PROOF_PLACE_LABELS[place].replace(/ bio$/, '')}
                 </span>
               </label>
             ))}
           </RadioGroup>
           {selected !== 'spotify_bio' && (
-            <p className='mt-1 text-[13px] leading-[18px] text-secondary-token'>
+            <p className='mt-1 text-(length:--linear-caption-size) leading-4.5 text-secondary-token'>
               Outside Spotify, your Spotify page has to link to that account.
             </p>
           )}

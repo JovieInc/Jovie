@@ -44,7 +44,7 @@ export function confirmationFrame(showExit: boolean) {
     back: showExit ? (
       <Link
         href={APP_ROUTES.DASHBOARD}
-        className='inline-flex min-h-11 items-center text-[13px]'
+        className='inline-flex min-h-11 items-center text-(length:--linear-caption-size)'
       >
         Open Jovie
       </Link>
@@ -90,7 +90,7 @@ export function UpgradeConfirmation({
       preview={kind === 'recovery' ? null : preview}
     >
       <div
-        className='flex w-full max-w-[520px] flex-col items-center'
+        className='flex w-full max-w-130 flex-col items-center'
         data-testid={TEST_IDS[kind]}
       >
         <UpgradeHeading>{title}</UpgradeHeading>
@@ -247,7 +247,7 @@ export function PaidReceipt() {
   const text = useContext(ReceiptContext);
   return text ? (
     <p
-      className='mt-3 flex items-center justify-between gap-3 text-start text-[13px] text-secondary-token'
+      className='mt-3 flex items-center justify-between gap-3 text-start text-(length:--linear-caption-size) text-secondary-token'
       data-testid='checkout-success-status'
     >
       {text}

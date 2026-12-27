@@ -58,7 +58,7 @@ function Progress({ confirmed }: { readonly confirmed: boolean }) {
                 confirmed || index === 0
                   ? 'h-full bg-current'
                   : index === 1
-                    ? 'h-full w-[45%] bg-(--color-accent-blue)'
+                    ? 'h-full w-5/12 bg-(--color-accent-blue)'
                     : 'hidden'
               }
             />
@@ -111,7 +111,7 @@ export function ClaimStatusScreen({
       preview={
         showPreview ? (
           <>
-            <p className='mb-3 text-center text-[13px] text-secondary-token'>
+            <p className='mb-3 text-center text-(length:--linear-caption-size) text-secondary-token'>
               {confirmed ? 'Anyone can open it' : 'Private for now'}
             </p>
             {preview}
@@ -121,7 +121,7 @@ export function ClaimStatusScreen({
     >
       <section
         data-testid='claim-status'
-        className='w-full max-w-[520px] pt-2 md:pt-3'
+        className='w-full max-w-130 pt-2 md:pt-3'
       >
         {error && (
           <p className='mb-3 text-sm text-error' role='alert'>
@@ -200,7 +200,7 @@ export function ClaimStatusScreen({
             ) : (
               <GetCodeForm getCodeAction={getCodeAction} />
             )}
-            <p className='mt-4 px-1 text-start text-[13px] leading-[19px] text-secondary-token'>
+            <p className='mt-4 px-1 text-start text-(length:--linear-caption-size) leading-5 text-secondary-token'>
               A person checks within 24 hours. Leave the line up until then.
               {paid ? CLAIM_PENDING_REFUND_LINE : ''}
             </p>
