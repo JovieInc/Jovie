@@ -99,6 +99,23 @@ describe('TaskListRow', () => {
 });
 
 describe('TaskLineRow', () => {
+  it('reserves a touch target for actions within the named row', () => {
+    render(
+      <TaskLineRow
+        task={DEMO_PITCH_TASK}
+        variant='yours'
+        onOpen={vi.fn()}
+        now={DEMO_TASKS_NOW}
+        actionSlot={<button type='button'>Actions</button>}
+      />
+    );
+    const row = screen.getByTestId('task-line-row-yours-pitch');
+    expect(row).toHaveClass('group/row', '[@media(hover:none)]:min-h-11');
+    expect(row).toContainElement(
+      screen.getByRole('button', { name: 'Actions' })
+    );
+  });
+
   it('is one line: circle, title, what it belongs to and when', async () => {
     const user = userEvent.setup();
     const onOpen = vi.fn();

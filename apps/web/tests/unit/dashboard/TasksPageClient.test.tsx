@@ -441,7 +441,9 @@ vi.mock('@/components/organisms/table', async () =>
 vi.mock('@/components/features/dashboard/tasks/TaskRowActionMenu', () => ({
   TaskRowActionMenu: ({
     items,
+    visibility,
   }: {
+    visibility?: string;
     items: ReadonlyArray<{
       readonly id?: string;
       readonly label?: string;
@@ -449,7 +451,7 @@ vi.mock('@/components/features/dashboard/tasks/TaskRowActionMenu', () => ({
       readonly onClick?: () => void;
     }>;
   }) => (
-    <div data-testid='task-row-action-menu'>
+    <div data-testid='task-row-action-menu' data-visibility={visibility}>
       {items
         .filter(item => item.id && item.label)
         .map(item => (
@@ -1931,6 +1933,10 @@ describe('TasksPageClient', () => {
     for (const id of ['task-2', 'long']) {
       const row = screen.getByTestId(`task-line-row-${id}`);
       expect(row).toHaveClass('h-9');
+      expect(within(row).getByTestId('task-row-action-menu')).toHaveAttribute(
+        'data-visibility',
+        'row'
+      );
       expect(row).not.toHaveTextContent(/J-\d/);
     }
   });

@@ -423,6 +423,21 @@ describe('IconButton accessible name', () => {
     ).toBeInTheDocument();
   });
 
+  it('reveals row actions on keyboard focus, expansion and no-hover inputs', () => {
+    render(
+      <IconButton ariaLabel='Row actions' fade='row'>
+        <svg aria-hidden='true' />
+      </IconButton>
+    );
+    const button = screen.getByRole('button', { name: 'Row actions' });
+    expect(button).toHaveClass(
+      'group-has-focus-visible/row:opacity-100',
+      'aria-expanded:opacity-100',
+      '[@media(hover:none)]:opacity-100'
+    );
+    expect(button).not.toHaveClass('group-focus-within:opacity-100');
+  });
+
   it('applies contract fade modifiers via the fade prop', () => {
     const { rerender } = render(
       <IconButton ariaLabel='Fade parent' fade='parent'>

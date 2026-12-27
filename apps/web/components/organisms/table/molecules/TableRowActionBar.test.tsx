@@ -4,9 +4,23 @@ import userEvent from '@testing-library/user-event';
 import { Copy, Pencil, Trash2 } from 'lucide-react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import { TableRowActionBar } from './TableRowActionBar';
+import {
+  TableRowActionBar,
+  TableRowOverflowTrigger,
+} from './TableRowActionBar';
 
 describe('TableRowActionBar', () => {
+  it('opts into named row reveal without changing default or parent reveal', () => {
+    const { rerender } = render(<TableRowOverflowTrigger />);
+    const trigger = screen.getByRole('button', { name: 'More actions' });
+    expect(trigger).not.toHaveClass('opacity-0');
+    rerender(<TableRowOverflowTrigger visibility='hover' />);
+    expect(trigger).toHaveClass('group-hover:opacity-100');
+    rerender(<TableRowOverflowTrigger visibility='row' />);
+    expect(trigger).toHaveClass('group-hover/row:opacity-100');
+    expect(trigger).not.toHaveClass('group-hover:opacity-100');
+  });
+
   it('keeps the shared max-primary capacity inline and overflows the rest', async () => {
     const user = userEvent.setup();
     const onEdit = vi.fn();
