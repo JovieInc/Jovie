@@ -1,13 +1,4 @@
-/**
- * Consolidated Frequent Cron Handler
- *
- * Runs every 30 minutes. Orchestrates sub-jobs that need sub-hourly frequency.
- * One cold start + one DB connection serves all jobs.
- *
- * See docs/CRON_REGISTRY.md for job cadences.
- * Each sub-job has its own try-catch, so one failure never blocks the rest.
- */
-
+/** Frequent jobs share a cold start and isolate failures. See docs/CRON_REGISTRY.md. */
 import { asc, sql as drizzleSql, eq } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { testAccountCleanupCronJob } from '@/lib/accounts/test-account-cleanup-run.server';
