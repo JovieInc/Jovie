@@ -76,15 +76,17 @@ export async function reconcileCheckouts(
       s.line_items?.data.length === 1 &&
       s.line_items.data[0].price?.id === target.priceId
   );
-  for (const session of sessions) {
-    if (session === reusable) continue;
-    // Mark before expiring: the webhook can arrive before expire returns.
-    await stripe.checkout.sessions.update(
-      session.id,
-      { metadata: { jovie_replaced: '1' } },
-      options()
+  // A buyer can leave many open sessions behind. Close them together: one at a
+  // time, thirty of them took longer than the whole checkout budget.
+  const stale = sessions.filter(session => session !== reusable);
+  for (let at = 0; at < stale.length; at += 10)
+    await Promise.all(
+      stale.slice(at, at + 10).map(async ({ id }) => {
+        // Mark before expiring: the webhook can arrive before expire returns.
+        const metadata = { jovie_replaced: '1' };
+        await stripe.checkout.sessions.update(id, { metadata }, options());
+        await stripe.checkout.sessions.expire(id, {}, options());
+      })
     );
-    await stripe.checkout.sessions.expire(session.id, {}, options());
-  }
   return reusable;
 }
