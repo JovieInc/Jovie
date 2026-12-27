@@ -71,7 +71,7 @@ export function ReleaseDocumentsPanel({
     <div className='flex min-w-0 flex-col items-start gap-2 text-sm'>
       {loadFailed ? (
         <p role='alert'>
-          They didn&apos;t load{' '}
+          They didn’t load{' '}
           <Button variant='ghost' onClick={() => void refetch()}>
             Try Again
           </Button>
