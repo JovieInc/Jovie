@@ -15,6 +15,7 @@ const REQUEST_TIMEOUT_MS = 8_000;
 const TOTAL_TIMEOUT_MS = 18_000;
 
 export type CheckoutReceipt = {
+  paidTotal?: string;
   status: 'pending' | 'unconfirmed' | 'confirmed';
   plan: PaidPlanId | null;
   paymentStatus: 'paid' | 'no_payment_required' | null;
@@ -76,6 +77,12 @@ async function readReceipt(
       : body.status === 'pending'
         ? 'pending'
         : 'unconfirmed',
+    paidTotal:
+      (confirmed || body.status === 'pending') &&
+      paymentStatus === 'paid' &&
+      typeof body.paidTotal === 'string'
+        ? body.paidTotal
+        : undefined,
     plan: confirmed ? plan : null,
     paymentStatus:
       confirmed || body.status === 'pending' ? paymentStatus : null,

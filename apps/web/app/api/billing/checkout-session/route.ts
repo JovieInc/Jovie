@@ -26,6 +26,7 @@ import {
   StripeRetryExhaustedError,
   withStripeRetry,
 } from '@/lib/stripe/retry';
+import { formatAmount } from '@/lib/utils/format-number';
 import { logger } from '@/lib/utils/logger';
 import { hasProofPendingProfile } from '@/lib/waitlist/golden-path-admission.server';
 
@@ -256,11 +257,19 @@ export async function GET(request: NextRequest) {
       (lineItemPriceId
         ? resolvePaidPlan(getPriceMappingDetails(lineItemPriceId)?.plan ?? null)
         : null) ?? resolvePaidPlan(session.metadata?.plan ?? null);
+    const paidTotal =
+      session.automatic_tax?.enabled &&
+      session.payment_status === 'paid' &&
+      typeof session.amount_total === 'number' &&
+      session.currency
+        ? { paidTotal: formatAmount(session.amount_total, session.currency) }
+        : {};
     // An internal read can fail after Stripe has already acknowledged payment.
     const settled = NextResponse.json(
       {
         status: 'pending',
         paymentStatus: session.payment_status,
+        ...paidTotal,
         plan: null,
         priceId: lineItemPriceId,
       },
@@ -370,6 +379,7 @@ export async function GET(request: NextRequest) {
         status: 'confirmed',
         ...(returnChatThreadId ? { returnChatThreadId } : {}),
         paymentStatus: session.payment_status,
+        ...paidTotal,
         plan: confirmedPlan,
         priceId: lineItemPriceId,
         needsProfile,

@@ -180,6 +180,17 @@ describe('GET /api/billing/checkout-session', () => {
     }
   );
 
+  it('returns the charged total including automatic tax', async () => {
+    mocks.session = {
+      ...mocks.session,
+      automatic_tax: { enabled: true },
+      amount_total: 2205,
+      currency: 'usd',
+    };
+    const { GET } = await import('@/app/api/billing/checkout-session/route');
+    expect((await (await GET(request())).json()).paidTotal).toBe('$22.05');
+  });
+
   it('marks a paid buyer without a claimed profile as needing one', async () => {
     mocks.profileRows = [{ isClaimed: null }];
     const { GET } = await import('@/app/api/billing/checkout-session/route');

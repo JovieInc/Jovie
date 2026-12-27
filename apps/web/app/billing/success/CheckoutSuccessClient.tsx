@@ -216,7 +216,9 @@ export function CheckoutSuccessClient({
     <UpgradeConfirmation
       kind={view.kind}
       title={title}
-      subtitle={subtitle}
+      subtitle={
+        receipt.paidTotal ? `Paid ${receipt.paidTotal}. ${subtitle}` : subtitle
+      }
       primary={actions?.primary}
       secondary={actions?.secondary}
       status={

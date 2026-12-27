@@ -216,6 +216,14 @@ describe('CheckoutSuccessPage — analytics and shell', () => {
     ).toHaveLength(1);
   });
 
+  it('shows the total from the settled Stripe receipt', async () => {
+    setSearchParams('session_id=cs_test&plan_id=pro');
+    mockValidatedSessionPlan('pro', true, { paidTotal: '$22.05' });
+    mockBilling('pro');
+    render(<CheckoutSuccessPage />);
+    expect(await screen.findByText(/Paid \$22\.05/)).toBeInTheDocument();
+  });
+
   it('settles in place on verified paid success: no confetti, a status pill and the billing link', async () => {
     showConfirmedPlan('pro');
     mockBilling('pro');

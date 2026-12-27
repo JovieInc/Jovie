@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
-import type Stripe from 'stripe';
+import Stripe from 'stripe';
 import { expect, it, vi } from 'vitest';
 import { invoiceRevenue } from '@/lib/billing/invoice-amounts';
 import { env } from '@/lib/env-server';
@@ -97,21 +97,33 @@ async function verifyReversal(
   assert(
     invoice.id && !invoice.livemode && refund.status === 'succeeded' && tax > 0
   );
+  assert.equal(invoice.lines.data.length, 1);
+  const line = invoice.lines.data[0];
+  assert(line?.id && line.quantity === 1);
+  step = 'credit original invoice line';
   const note = await stripe.creditNotes.create(
     {
       invoice: invoice.id,
-      amount: refund.amount,
+      lines: [
+        { type: 'invoice_line_item', invoice_line_item: line.id, quantity: 1 },
+      ],
       refunds: [{ refund: refund.id, amount_refunded: refund.amount }],
     },
     { idempotencyKey: 'sandbox-note-' + refund.id }
   );
+  step = 'credit status';
   assert.equal(note.status, 'issued');
   assert.equal(note.livemode, false);
   assert.equal(note.refunds.length, 1);
-  assert.equal(note.refunds[0].refund, refund.id);
+  step = 'credit refund link';
+  const linked = note.refunds[0].refund;
+  assert.equal(typeof linked === 'string' ? linked : linked.id, refund.id);
   assert.equal(note.refunds[0].amount_refunded, invoice.amount_paid);
+  step = 'credit gross';
   assert.equal(note.total, invoice.amount_paid);
+  step = 'credit net';
   assert.equal(note.total_excluding_tax, invoiceRevenue(invoice));
+  step = 'credit taxes';
   assert.equal(
     note.total_taxes?.reduce((sum, t) => sum + t.amount, 0),
     tax
@@ -342,8 +354,12 @@ if (process.env.RUN_STRIPE_TAX_PROOF === '1') {
     expect(process.env.GITHUB_REPOSITORY).toBe('JovieInc/Jovie');
     try {
       await proof();
-    } catch {
-      throw new Error('Stripe sandbox proof failed at ' + step);
+    } catch (error) {
+      const code =
+        error instanceof Stripe.errors.StripeError ? error.code : undefined;
+      const reason =
+        code && /^[a-z_]+$/.test(code) ? ' ' + code.replaceAll('_', ' ') : '';
+      throw new Error('Stripe sandbox proof failed at ' + step + reason);
     }
   }, 900000);
 }
