@@ -1,5 +1,6 @@
 import 'server-only';
 
+import type { MusicBrainzUrlRecording } from '@/lib/dsp-enrichment/providers/musicbrainz-recording-url';
 import { confirmedCatalogArtist } from './catalog-artist';
 import { sameCatalogName } from './catalog-names';
 import {
@@ -240,13 +241,6 @@ async function indexedSpotifyTrack(
   };
 }
 
-/**
- * A YouTube or Tidal URL has no catalog verifier here. The indexed recording
- * names the song. Deezer must confirm that one ISRC for the same artist and
- * title. A Deezer outage keeps the recording so the identity does not vanish
- * with the confirmation call. The ISRC stays off this row so it is not fanned
- * out into a different release.
- */
 async function indexedUrlTrack(
   provider: 'youtube' | 'tidal',
   href: string,
@@ -261,16 +255,7 @@ async function indexedUrlTrack(
   const row = recordings.length === 1 ? recordings[0] : undefined;
   const isrc = row?.isrcs.length === 1 ? row.isrcs[0] : undefined;
   if (!row || !isrc) return null;
-  if (
-    !(await deezerAllowsIndexedIsrc(
-      isrc,
-      row.artist,
-      row.title,
-      row.artistId,
-      signal
-    ))
-  )
-    return null;
+  if (!(await confirmIndexedIsrc(isrc, row, signal))) return null;
   return {
     provider,
     title: row.title,
@@ -283,28 +268,46 @@ async function indexedUrlTrack(
   };
 }
 
-async function deezerAllowsIndexedIsrc(
+async function confirmIndexedIsrc(
   isrc: string,
-  artist: string,
-  title: string,
-  artistId: string | undefined,
+  row: MusicBrainzUrlRecording,
   signal: AbortSignal
 ): Promise<boolean> {
-  const { lookupDeezerByIsrcOutcome } = await import(
-    '@/lib/discography/provider-links'
-  );
-  const outcome = await lookupDeezerByIsrcOutcome(isrc, { signal });
-  if (outcome.status === 'ok') {
-    const confirmedTitle = outcome.value.title;
-    const confirmedArtist = outcome.value.artistName;
+  const { lookupAppleMusicByIsrcOutcome, lookupSpotifyByIsrcOutcome } =
+    await import('@/lib/discography/provider-links');
+  for (const lookup of [
+    lookupAppleMusicByIsrcOutcome,
+    lookupSpotifyByIsrcOutcome,
+  ]) {
+    signal.throwIfAborted();
+    const outcome = await lookup(isrc, { signal });
+    if (outcome.status !== 'ok') continue;
+    const match = outcome.value;
+    if (!match.isrc) continue;
     return (
-      typeof confirmedTitle === 'string' &&
-      typeof confirmedArtist === 'string' &&
-      sameCatalogName(confirmedTitle, title) &&
-      (await confirmedCatalogArtist(confirmedArtist, artist, artistId, signal))
+      match.isrc === isrc &&
+      !!match.trackName &&
+      !!match.artistName &&
+      sameCatalogName(match.trackName, row.title) &&
+      confirmedCatalogArtist(match.artistName, row.artist, row.artistId, signal)
     );
   }
-  return outcome.status !== 'not_found' && outcome.status !== 'skipped';
+  if (!usableDuration(row.durationMs)) return false;
+  const { lookupMusicBrainzByIsrc } = await import(
+    '@/lib/dsp-enrichment/providers/musicbrainz'
+  );
+  const recordings = await lookupMusicBrainzByIsrc(isrc, signal, true);
+  const exact = recordings.length === 1 ? recordings[0] : undefined;
+  const credit = exact?.['artist-credit']?.[0];
+  return (
+    !!exact &&
+    exact.id === row.id &&
+    exact.length === row.durationMs &&
+    sameCatalogName(exact.title, row.title) &&
+    !!credit &&
+    (!row.artistId || row.artistId === credit.artist?.id) &&
+    sameCatalogName(credit.name || credit.artist?.name || '', row.artist)
+  );
 }
 
 function catalogDurationMs(

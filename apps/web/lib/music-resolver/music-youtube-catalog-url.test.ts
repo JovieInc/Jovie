@@ -92,8 +92,9 @@ describe('music.youtube.com catalog URL identity', () => {
         isrcs: ['USGF19942501'],
       },
     ]);
-    mocks.lookupDeezerByIsrc.mockResolvedValue({
-      title: 'Smells Like Teen Spirit',
+    mocks.lookupAppleMusicByIsrc.mockResolvedValue({
+      isrc: 'USGF19942501',
+      trackName: 'Smells Like Teen Spirit',
       artistName: 'Nirvana',
     });
 

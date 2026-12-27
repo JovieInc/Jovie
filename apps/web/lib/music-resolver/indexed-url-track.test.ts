@@ -5,6 +5,9 @@ vi.mock('server-only', () => ({}));
 
 const lookups = vi.hoisted(() => ({
   byUrl: vi.fn(),
+  byIsrc: vi.fn(),
+  apple: vi.fn(),
+  spotify: vi.fn(),
   deezer: vi.fn(),
   aliases: vi.fn(),
 }));
@@ -12,7 +15,12 @@ const lookups = vi.hoisted(() => ({
 vi.mock('@/lib/dsp-enrichment/providers/musicbrainz-recording-url', () => ({
   lookupMusicBrainzRecordingsByUrl: lookups.byUrl,
 }));
+vi.mock('@/lib/dsp-enrichment/providers/musicbrainz', () => ({
+  lookupMusicBrainzByIsrc: lookups.byIsrc,
+}));
 vi.mock('@/lib/discography/provider-links', () => ({
+  lookupAppleMusicByIsrcOutcome: lookups.apple,
+  lookupSpotifyByIsrcOutcome: lookups.spotify,
   lookupDeezerByIsrcOutcome: lookups.deezer,
 }));
 vi.mock('@/lib/dsp-enrichment/providers/musicbrainz-artist-aliases', () => ({
@@ -49,6 +57,8 @@ function sources(trackByUrl: InHouseSources['trackByUrl']): InHouseSources {
 describe('indexed YouTube and Tidal URLs', () => {
   beforeEach(() => {
     lookups.byUrl.mockReset();
+    lookups.apple.mockReset();
+    lookups.spotify.mockReset().mockResolvedValue({ status: 'skipped' });
     lookups.deezer.mockReset();
     lookups.aliases.mockReset();
     lookups.byUrl.mockResolvedValue([RECORDING]);
@@ -56,9 +66,13 @@ describe('indexed YouTube and Tidal URLs', () => {
   });
 
   it('keeps the song when Deezer confirms the same artist and title, and does not fan the ISRC out', async () => {
-    lookups.deezer.mockResolvedValue({
+    lookups.apple.mockResolvedValue({
       status: 'ok',
-      value: { title: 'Shape of You', artistName: 'Ed Sheeran' },
+      value: {
+        isrc: RECORDING.isrcs[0],
+        trackName: 'Shape of You',
+        artistName: 'Ed Sheeran',
+      },
     });
     const direct = await verifyCatalogUrl(URL, 'tidal', 'track');
     expect(direct).toMatchObject({
@@ -78,6 +92,7 @@ describe('indexed YouTube and Tidal URLs', () => {
     });
     expect(active.trackByIsrc).not.toHaveBeenCalled();
     expect(active.urlRelsForIsrc).not.toHaveBeenCalled();
+    expect(lookups.deezer).not.toHaveBeenCalled();
     expect(lookups.aliases).not.toHaveBeenCalled();
   });
 
@@ -92,9 +107,13 @@ describe('indexed YouTube and Tidal URLs', () => {
         isrcs: ['JPU902203702'],
       },
     ]);
-    lookups.deezer.mockResolvedValue({
+    lookups.apple.mockResolvedValue({
       status: 'ok',
-      value: { title: 'KICK BACK', artistName: 'Kenshi Yonezu' },
+      value: {
+        isrc: 'JPU902203702',
+        trackName: 'KICK BACK',
+        artistName: 'Kenshi Yonezu',
+      },
     });
     lookups.aliases.mockResolvedValue(['Kenshi Yonezu']);
 
@@ -124,32 +143,52 @@ describe('indexed YouTube and Tidal URLs', () => {
         artistId: '09d4a85c-4916-4b4e-bc96-c4cfcf371046',
       },
     ]);
-    lookups.deezer.mockResolvedValue({
+    lookups.apple.mockResolvedValue({
       status: 'ok',
-      value: { title: 'Shape of You', artistName: 'Someone Else' },
+      value: {
+        isrc: RECORDING.isrcs[0],
+        trackName: 'Shape of You',
+        artistName: 'Someone Else',
+      },
     });
     lookups.aliases.mockResolvedValue(['Kenshi Yonezu']);
     await expect(verifyCatalogUrl(URL, 'tidal', 'track')).resolves.toBeNull();
 
-    lookups.deezer.mockResolvedValue({
+    lookups.apple.mockResolvedValue({
       status: 'ok',
-      value: { title: 'Shape of You', artistName: 'Kenshi' },
+      value: {
+        isrc: RECORDING.isrcs[0],
+        trackName: 'Shape of You',
+        artistName: 'Kenshi',
+      },
     });
     await expect(verifyCatalogUrl(URL, 'tidal', 'track')).resolves.toBeNull();
   });
 
   it('abstains when Deezer names a different song', async () => {
-    lookups.deezer.mockResolvedValue({
+    lookups.apple.mockResolvedValue({
       status: 'ok',
-      value: { title: 'Other', artistName: 'Ed Sheeran' },
+      value: {
+        isrc: RECORDING.isrcs[0],
+        trackName: 'Other',
+        artistName: 'Ed Sheeran',
+      },
     });
     await expect(verifyCatalogUrl(URL, 'tidal', 'track')).resolves.toBeNull();
   });
 
   it('keeps the indexed recording when Deezer is down', async () => {
-    lookups.deezer.mockResolvedValue({
+    lookups.apple.mockResolvedValue({
       status: 'upstream_error',
       httpStatus: 503,
+    });
+    lookups.spotify.mockResolvedValue({
+      status: 'ok',
+      value: {
+        isrc: RECORDING.isrcs[0],
+        trackName: RECORDING.title,
+        artistName: RECORDING.artist,
+      },
     });
     await expect(
       verifyCatalogUrl(
@@ -162,6 +201,47 @@ describe('indexed YouTube and Tidal URLs', () => {
       isrc: null,
       title: 'Shape of You',
     });
+  });
+
+  it.each([undefined, 'USRC17607839'])(
+    'abstains without a matching reported code: %s',
+    async isrc => {
+      lookups.apple.mockResolvedValue({
+        status: 'ok',
+        value: {
+          isrc,
+          trackName: RECORDING.title,
+          artistName: RECORDING.artist,
+        },
+      });
+      await expect(verifyCatalogUrl(URL, 'tidal', 'track')).resolves.toBeNull();
+      expect(lookups.deezer).not.toHaveBeenCalled();
+    }
+  );
+
+  it('requires matching recording, credit, title and length without a DSP code', async () => {
+    lookups.apple.mockResolvedValue({ status: 'not_found' });
+    lookups.byUrl.mockResolvedValue([{ ...RECORDING, durationMs: 213000 }]);
+    const match = {
+      id: RECORDING.id,
+      title: RECORDING.title,
+      length: 213000,
+      'artist-credit': [{ name: RECORDING.artist }],
+    };
+    lookups.byIsrc.mockResolvedValue([match]);
+    await expect(
+      verifyCatalogUrl(URL, 'tidal', 'track')
+    ).resolves.toMatchObject({ provider: 'tidal' });
+    for (const conflict of [
+      { id: 'other' },
+      { title: 'Other' },
+      { length: 213001 },
+      { 'artist-credit': [] },
+    ]) {
+      lookups.byIsrc.mockResolvedValue([{ ...match, ...conflict }]);
+      await expect(verifyCatalogUrl(URL, 'tidal', 'track')).resolves.toBeNull();
+    }
+    expect(lookups.deezer).not.toHaveBeenCalled();
   });
 
   it('abstains when the recording has more than one ISRC', async () => {

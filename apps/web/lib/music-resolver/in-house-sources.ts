@@ -11,6 +11,7 @@ import {
   spotifyAlbumsByUpc,
   spotifySearchAlbums,
 } from './catalog-upc-sources';
+import { catalogUrlTarget } from './catalog-url';
 import {
   type ArtistCandidate,
   type CatalogAlbum,
@@ -144,6 +145,88 @@ export function linksFromRelations(
   });
 }
 
+const CATALOG_RELATIONS = new Set([
+  'streaming',
+  'streaming music',
+  'free streaming',
+  'download',
+  'download for free',
+  'purchase',
+  'purchase for download',
+  'purchase for mail-order',
+]);
+
+export function catalogLinksFromRelations(
+  relations: readonly MusicBrainzRelation[] | undefined,
+  kind: 'track' | 'album'
+): ResolvedDspLink[] {
+  const unique = new Map<string, ResolvedDspLink | null>();
+  for (const link of linksFromRelations(
+    relations?.filter(rel => CATALOG_RELATIONS.has(rel.type))
+  )) {
+    const url = new URL(link.url);
+    const parts = url.pathname.split('/').filter(Boolean);
+    const catalog = catalogUrlTarget(link.url);
+    if (
+      catalog
+        ? catalog.kind !== kind
+        : !matchesDestination(url, parts, link.provider, kind)
+    )
+      continue;
+    const prior = unique.get(link.provider);
+    if (prior === undefined) unique.set(link.provider, link);
+    else if (prior?.url !== link.url) unique.set(link.provider, null);
+  }
+  return [...unique.values()].filter(link => link !== null);
+}
+
+function matchesDestination(
+  url: URL,
+  parts: string[],
+  provider: string,
+  kind: 'track' | 'album'
+) {
+  if (provider === 'soundcloud') {
+    return (
+      !['search', 'discover', 'you', 'charts', 'stations', 'stream'].includes(
+        parts[0] ?? ''
+      ) &&
+      (kind === 'track'
+        ? parts.length === 2 &&
+          ![
+            'sets',
+            'likes',
+            'tracks',
+            'reposts',
+            'albums',
+            'popular-tracks',
+          ].includes(parts[1] ?? '')
+        : parts.length === 3 && parts[1] === 'sets')
+    );
+  }
+  if (provider === 'bandcamp') return parts.length === 2 && parts[0] === kind;
+  if (provider === 'amazon')
+    return /^\/(?:gp\/product|dp)\/[A-Z0-9]{10}\/?$/.test(url.pathname);
+  if (provider === 'amazon_music' && url.searchParams.has('trackAsin'))
+    return (
+      kind === 'track' &&
+      /^[A-Z0-9]{10}$/.test(url.searchParams.get('trackAsin') ?? '')
+    );
+  if (provider === 'pandora')
+    return (kind === 'track' ? /^TR/ : /^AL/).test(parts.at(-1) ?? '');
+  if (provider === 'youtube' || provider === 'youtube_music')
+    return (
+      kind === 'album' &&
+      url.pathname === '/playlist' &&
+      !!url.searchParams.get('list')
+    );
+  return (
+    kind === 'track'
+      ? /\/(?:tracks?|songs?)\/[^/]+/
+      : /\/(?:albums?|release)\/[^/]+/
+  ).test(url.pathname);
+}
+
 function appleTrack(row: Record<string, unknown>): CatalogTrack | null {
   const title = text(row.trackName);
   const artist = text(row.artistName);
@@ -238,20 +321,20 @@ export function createDefaultInHouseSources(
       ...spotify,
       ...deezer,
     ];
-    if (albums.length > 0 || !musicbrainz?.artist) return albums;
-    const rel = linksFromRelations(musicbrainz.relations)[0];
-    if (!rel) return albums;
-    return [
-      {
-        provider: rel.provider,
+    if (!musicbrainz?.artist || musicbrainz.barcode !== upc) return albums;
+    for (const rel of catalogLinksFromRelations(
+      musicbrainz.relations,
+      'album'
+    )) {
+      if (albums.some(album => album.provider === rel.provider)) continue;
+      albums.push({
+        ...rel,
         title: musicbrainz.title,
         artist: musicbrainz.artist,
-        url: rel.url,
-        upc: musicbrainz.barcode,
-        provenance: 'musicbrainz_url_rel',
-        confidence: PROVENANCE_CONFIDENCE.musicbrainz_url_rel,
-      },
-    ];
+        upc,
+      });
+    }
+    return albums;
   };
   return {
     health,
@@ -540,7 +623,8 @@ export function createDefaultInHouseSources(
       return lookupIsrcUrlRels({
         isrc,
         signal,
-        linksFromRelations,
+        linksFromRelations: relations =>
+          catalogLinksFromRelations(relations, 'track'),
         record: health.record.bind(health),
       });
     },

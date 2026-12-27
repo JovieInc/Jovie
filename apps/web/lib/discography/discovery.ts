@@ -168,10 +168,18 @@ async function prepareDiscovery(
   const plans = await mapConcurrent(
     releases,
     5,
-    async ({ releaseId, existingProviders, release }) => {
+    async ({ releaseId, existingProviders: supplied, release }) => {
       try {
         const tracks = await getDiscoveryTracksForRelease(releaseId);
         const row = release ?? (await getReleaseById(releaseId));
+        const existingProviders = [
+          ...new Set([
+            ...supplied,
+            ...(row?.providerLinks ?? [])
+              .filter(link => link.sourceType === 'manual' && link.url)
+              .map(link => link.providerId),
+          ]),
+        ];
         if (row && row.totalTracks > 1) {
           const { discoverAlbums } = await import('./discover-albums');
           return {
@@ -181,7 +189,12 @@ async function prepareDiscovery(
                 row,
                 tracks,
                 existingProviders,
-                options.storefront ?? 'us'
+                options.storefront ?? 'us',
+                groupRecordings(tracks, existingProviders, options)
+                  .filter(
+                    item => item.search && item.isrc && item.group.length === 1
+                  )
+                  .map(item => item.group[0]!)
               ),
           };
         }

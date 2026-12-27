@@ -533,13 +533,13 @@ export async function lookupMusicBrainzReleaseByBarcode(
       ),
     signal
   );
-  const hit = (response.releases ?? []).find(
+  const hits = (response.releases ?? []).filter(
     release =>
       release.id &&
       isMusicBrainzId(release.id) &&
       release.barcode?.replace(/\D/g, '') === digits
   );
-  const releaseId = hit?.id?.toLowerCase();
+  const releaseId = hits.length === 1 ? hits[0]?.id?.toLowerCase() : null;
   if (!releaseId) return null;
   let detailResponse: Response | undefined;
   const release = await executeWithCircuitBreaker(
@@ -583,7 +583,7 @@ export async function lookupMusicBrainzReleaseByBarcode(
     null;
   return {
     id: release.id ?? releaseId,
-    title: release.title ?? hit?.title ?? '',
+    title: release.title ?? hits[0]?.title ?? '',
     artist,
     barcode: digits,
     relations: release.relations ?? [],
@@ -641,6 +641,9 @@ export async function lookupMusicBrainzIsrcRecording(
       musicBrainzRequest<{
         recordings?: Array<{
           id?: string;
+          title?: string;
+          length?: number;
+          'artist-credit'?: Array<{ artist?: { id?: string } }>;
           relations?: MusicBrainzArtist['relations'];
         }>;
       }>(
@@ -656,7 +659,19 @@ export async function lookupMusicBrainzIsrcRecording(
       recording?.id && isMusicBrainzId(recording.id)
         ? recording.id.toLowerCase()
         : null;
-    return { id, relations: recording?.relations ?? [] };
+    const artist = recording?.['artist-credit']?.[0]?.artist?.id;
+    const exact =
+      response.recordings?.length === 1 ||
+      (artist &&
+        recording?.title &&
+        recording.length &&
+        response.recordings?.every(
+          other =>
+            other.title === recording.title &&
+            other['artist-credit']?.[0]?.artist?.id === artist &&
+            (other.id === recording.id || other.length === undefined)
+        ));
+    return { id, relations: id && exact ? (recording?.relations ?? []) : [] };
   } catch (error) {
     if (
       error instanceof MusicBrainzError &&

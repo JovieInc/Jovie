@@ -22,6 +22,7 @@ import { isSpotifyAvailable, spotifyClient } from '@/lib/spotify/client';
 const DEFAULT_APPLE_STOREFRONT = 'us';
 
 export interface AppleMusicLookupResult {
+  isrc?: string;
   url: string;
   trackId: string | null;
   previewUrl: string | null;
@@ -30,6 +31,9 @@ export interface AppleMusicLookupResult {
 }
 
 export interface SpotifyLookupResult {
+  isrc?: string;
+  trackName?: string;
+  artistName?: string;
   url: string;
   trackId: string;
   previewUrl: string | null;
@@ -202,6 +206,9 @@ export async function lookupAppleMusicByIsrcOutcome(
     status: 'ok',
     value: {
       url: canonicalUrl,
+      ...(typeof match.isrc === 'string'
+        ? { isrc: match.isrc.toUpperCase() }
+        : {}),
       trackId,
       previewUrl,
       trackName: typeof match.trackName === 'string' ? match.trackName : null,
@@ -236,6 +243,9 @@ export async function lookupSpotifyByIsrcOutcome(
             items?: Array<{
               id: string;
               preview_url: string | null;
+              name?: string;
+              artists?: { name?: string }[];
+              external_ids?: { isrc?: string };
               external_urls?: { spotify?: string };
             }>;
           };
@@ -252,6 +262,9 @@ export async function lookupSpotifyByIsrcOutcome(
         return {
           status: 'ok',
           value: {
+            isrc: match.external_ids?.isrc?.toUpperCase(),
+            trackName: match.name,
+            artistName: match.artists?.[0]?.name,
             url: match.external_urls?.spotify ?? buildSpotifyTrackUrl(match.id),
             trackId: match.id,
             previewUrl,
