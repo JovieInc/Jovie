@@ -47,7 +47,9 @@ vi.mock('./ReleaseNotificationsProvider', () => ({
 }));
 
 vi.mock('./PreSaveActions', () => ({
-  PreSaveActions: () => <div data-testid='pre-save-actions' />,
+  PreSaveActions: ({ releaseTimeZone }: { releaseTimeZone?: string }) => (
+    <div data-zone={releaseTimeZone} data-testid='pre-save-actions' />
+  ),
 }));
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -71,6 +73,7 @@ function renderHero(
             title: overrides.title ?? 'Future Release',
             artworkUrl: null,
             releaseDate: new Date(Date.now() + 7 * DAY_MS),
+            releaseTimeZone: 'Pacific/Kiritimati',
           }}
           artist={{
             id: 'artist-1',
@@ -110,6 +113,10 @@ describe('UnreleasedReleaseHero', () => {
     expect(
       screen.getByRole('heading', { name: 'Future Release' })
     ).toBeInTheDocument();
+    expect(screen.getByTestId('pre-save-actions')).toHaveAttribute(
+      'data-zone',
+      'Pacific/Kiritimati'
+    );
     expect(screen.getByRole('link', { name: 'Test Artist' })).toHaveAttribute(
       'href',
       '/test-artist'

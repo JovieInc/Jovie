@@ -88,6 +88,17 @@ describe('PreSaveActions', () => {
     expect(cta).toHaveAttribute('data-flow-copy', 'join-list');
   });
 
+  it('uses artist midnight without shifting the date label', () => {
+    render(
+      <PreSaveActions
+        artistData={ARTIST}
+        releaseDate={new Date('2031-04-17')}
+        releaseTimeZone='America/Los_Angeles'
+      />
+    );
+    expect(screen.getByText('April 17, 2031')).toBeVisible();
+    expect(screen.getByText('15')).toBeVisible();
+  });
   it('ticks the countdown down every minute', () => {
     render(
       <PreSaveActions
