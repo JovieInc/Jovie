@@ -9,6 +9,8 @@ Issue: JOV-17982. Demo artist in the pictures is Ivo Lindqvist, sample data only
 
 An account that already has Pro at no charge (a founder subscription, 100% off forever) counts as already on Pro and is never charged.
 
+**Words: `COPY.md` wins.** Where this file and `COPY.md` differ on any sentence, headline or line order, build `COPY.md`.
+
 ## Order of work
 
 1. The stall fix (`codex/jov-17982-checkout-stall`) ships first and alone. Start from main once it has merged; if it hasn't, start from its branch and rebase. Keep its error text, second-try line and timing exactly as they are.
