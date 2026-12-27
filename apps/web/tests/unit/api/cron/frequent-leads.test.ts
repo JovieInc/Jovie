@@ -1,4 +1,5 @@
 import './frequent-mail.fixture';
+import './frequent-receipt-fake';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET as runFrequentCron } from '@/app/api/cron/frequent/route';
 import { remindClaimProofReviews } from '@/lib/claim/claim-proof-reminder.server';

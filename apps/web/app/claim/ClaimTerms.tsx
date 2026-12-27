@@ -13,7 +13,7 @@ export function ClaimTerms({ className }: { readonly className?: string }) {
       {PROOF_PENDING_TERMS}{' '}
       <Link
         href={CLAIM_STATUS_HREF}
-        className='text-primary-token underline underline-offset-2'
+        className='inline-flex min-h-11 items-center text-primary-token underline underline-offset-2'
       >
         See how to confirm it’s you
       </Link>

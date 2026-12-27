@@ -60,7 +60,7 @@ describe('UpgradeConfirmation', () => {
       <UpgradeConfirmation
         kind='success'
         title={`You're on ${PRO_NAME}`}
-        subtitle='Countdown pages and full numbers are on.'
+        subtitle='You have more messages and a longer history for your numbers.'
         primary={{ label: 'Open Countdown Page', href: '/ivo/next' }}
         secondary={{ label: 'Open Page', href: '/ivo' }}
         status='Payment confirmed.'
