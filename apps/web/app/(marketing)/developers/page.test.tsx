@@ -17,6 +17,11 @@ function readWebSource(relativePath: string): string {
 describe('DevelopersPage', () => {
   it('renders the public artist API quickstart and machine-readable resources', async () => {
     render(await DevelopersPage());
+    const column = screen
+      .getByRole('heading', { name: 'Quickstart' })
+      .closest('.max-w-prose-canonical');
+    expect(column?.parentElement).toHaveClass('public-container');
+    expect(column).not.toHaveClass('mx-auto');
 
     expect(
       screen.getByRole('heading', {
