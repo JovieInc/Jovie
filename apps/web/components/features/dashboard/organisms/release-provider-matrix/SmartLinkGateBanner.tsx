@@ -52,7 +52,7 @@ export function SmartLinkGateBanner(props: SmartLinkGateBannerProps) {
           <p className='text-app font-caption text-primary-token'>
             You have {props.releasedCount} smart links
           </p>
-          <p className='mt-0.5 text-2xs leading-[1.35] text-secondary-token'>
+          <p className='mt-0.5 text-pretty text-2xs leading-[1.35] text-secondary-token'>
             Need more than {props.softCap}? Request a higher limit.
           </p>
           <DrawerButton asChild tone='ghost' size='sm' className='mt-1.5 w-fit'>
