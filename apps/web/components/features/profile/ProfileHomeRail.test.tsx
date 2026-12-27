@@ -173,7 +173,7 @@ describe('ProfileHomeRail', () => {
       />
     );
 
-    expect(screen.getByRole('link', { name: 'Get Updates' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Get Alerts' })).toHaveAttribute(
       'href',
       `/${PROFILE_STORY_ARTIST.handle}/future-glow`
     );

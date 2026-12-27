@@ -876,7 +876,7 @@ const PUBLIC_PROFILE_MODE_SHELL_ROUTES = [
       content: ['[data-testid="profile-primary-tab-subscribe"]'],
       navTrigger: [
         '[data-testid="profile-home-alerts-row"] button',
-        'button:has-text("Get updates")',
+        'button:has-text("Get Alerts")',
       ],
     },
     viewport: { width: 390, height: 844 },

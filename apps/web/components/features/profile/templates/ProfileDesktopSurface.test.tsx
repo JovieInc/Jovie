@@ -410,7 +410,7 @@ describe('ProfileDesktopSurface', () => {
       within(navigation).queryByRole('link', { name: 'Alerts' })
     ).not.toBeInTheDocument();
     expect(
-      within(navigation).queryByRole('button', { name: 'Get updates' })
+      within(navigation).queryByRole('button', { name: 'Get Alerts' })
     ).not.toBeInTheDocument();
     expect(
       screen.queryByTestId('profile-desktop-cover-accent-line')
@@ -667,7 +667,7 @@ describe('ProfileDesktopSurface', () => {
   });
 
   describe('Home alerts honesty (JOV-6197)', () => {
-    it('shows one Get updates invitation before signup and no preference switches', () => {
+    it('shows one Get Alerts invitation before signup and no preference switches', () => {
       const onModeSelect = vi.fn();
       const onTogglePref = vi.fn();
       render(

@@ -837,7 +837,7 @@ export const HOMEPAGE_PROFILE_SHOWCASE_STATES: Readonly<
     id: 'events-empty',
     latestReleaseKey: 'none',
     label: 'Events Empty',
-    helper: 'Empty Events stays hidden; Get Updates remains the entry.',
+    helper: 'Empty Events stays hidden; Get Alerts remains the entry.',
     drawerView: 'menu',
   }),
   'more-menu': createQuietButtonShowcaseState({
