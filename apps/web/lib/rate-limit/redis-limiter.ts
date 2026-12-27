@@ -93,9 +93,7 @@ function toUpstashWindow(
 export function createRedisRateLimiter(
   config: RateLimitConfig
 ): Ratelimit | null {
-  const redisClient = config.canaryReset
-    ? getRedis({ canaryReset: true })
-    : getRedis();
+  const redisClient = getRedis();
   if (!redisClient) {
     if (env.NODE_ENV === 'production') {
       // A null client is two different states: genuinely unconfigured (a

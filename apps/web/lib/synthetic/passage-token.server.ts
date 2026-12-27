@@ -4,6 +4,7 @@ import { env } from '@/lib/env-server';
 import { syntheticPassageTokenLimiter } from '@/lib/rate-limit/limiters';
 import { createRateLimiter } from '@/lib/rate-limit/rate-limiter';
 import { getRedis } from '@/lib/redis';
+import { usesPreviewLedger } from '@/lib/redis-store';
 import { logger } from '@/lib/utils/logger';
 import {
   derivePassageKey,
@@ -54,29 +55,24 @@ const JTI_KEY_PREFIX = 'synthetic-passage:jti:';
  * limiter pattern; every other passage gate (signature, scope, identity,
  * single-use jti, kill switch) still runs.
  */
-const walkConfig = {
-  name: 'Synthetic Canary Walk Passage Token',
-  limit: 30,
-  window: '1 h',
-  prefix: 'synthetic_passage_canary_walk',
-  requireRedis: true,
-  analytics: false,
-  algorithm: 'fixed-window',
-  trafficClass: 'internal',
-} as const;
-const syntheticCanaryWalkPassageLimiter = createRateLimiter(walkConfig, {
-  requireRedis: true,
-});
-const resetPassageLimiter = createRateLimiter(
-  { ...walkConfig, canaryReset: true },
+const syntheticCanaryWalkPassageLimiter = createRateLimiter(
+  {
+    name: 'Synthetic Canary Walk Passage Token',
+    limit: 30,
+    window: '1 h',
+    prefix: 'synthetic_passage_canary_walk',
+    requireRedis: true,
+    analytics: false,
+    algorithm: 'fixed-window',
+    trafficClass: 'internal',
+  },
   { requireRedis: true }
 );
 
 /** The walk scopes get their own grant budget; visitor scopes keep the
  * shared 12/h `/start` budget. Keyed per scope either way, as before. */
 function passageLimiterFor(scope: PassageTokenScope) {
-  if (scope === 'canary_reset') return resetPassageLimiter;
-  return scope === 'canary_checkout'
+  return scope === 'canary_reset' || scope === 'canary_checkout'
     ? syntheticCanaryWalkPassageLimiter
     : syntheticPassageTokenLimiter;
 }
@@ -109,6 +105,19 @@ function passageKey(): Buffer | null {
   const root = env.CRON_SECRET;
   if (!root || root.length < 16) return null;
   return derivePassageKey(root);
+}
+
+/** Single use, across instances. Null when there is no store to claim in. */
+async function claimJti(claims: PassageTokenClaims): Promise<boolean | null> {
+  const key = `${JTI_KEY_PREFIX}${claims.jti}`;
+  const ttl = Math.max(60, claims.exp - Math.floor(Date.now() / 1000) + 60);
+  if (usesPreviewLedger(env)) {
+    const { claimOnce } = await import('@/lib/preview-ledger.server');
+    return claimOnce(key, ttl);
+  }
+  const redis = getRedis();
+  if (!redis) return null;
+  return (await redis.set(key, 1, { nx: true, ex: ttl })) === 'OK';
 }
 
 /**
@@ -169,16 +178,12 @@ export async function resolveSyntheticPassageTokenDetailed(
         console.warn('[synthetic-passage-token] denied: rate limit', audit);
       return { grant: null, denyCause: 'rate_limited' };
     }
-    const ttl = Math.max(60, claims.exp - Math.floor(Date.now() / 1000) + 60);
-    const key = `${JTI_KEY_PREFIX}${claims.jti}`;
-    let claimed: boolean;
-    if (env.VERCEL_ENV === 'preview' && scope !== 'canary_reset') {
-      const { claimPreviewReceipt } = await import('./preview-receipts');
-      claimed = await claimPreviewReceipt(key, ttl);
-    } else {
-      const redis = getRedis({ canaryReset: scope === 'canary_reset' });
-      if (!redis) return { grant: null, denyCause: 'store_error' };
-      claimed = (await redis.set(key, 1, { nx: true, ex: ttl })) === 'OK';
+    const claimed = await claimJti(claims);
+    if (claimed === null) {
+      logger.warn('[synthetic-passage-token] denied: no redis', audit);
+      if (!logger.enabled)
+        console.warn('[synthetic-passage-token] denied: no redis', audit);
+      return { grant: null, denyCause: 'store_error' };
     }
     if (!claimed) {
       logger.warn('[synthetic-passage-token] denied: replay', audit);

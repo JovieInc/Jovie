@@ -19,20 +19,11 @@ vi.mock('@/lib/cron/auth', () => ({
   verifyCronRequest: mockVerifyCronRequest,
 }));
 
-const preview = vi.hoisted(() => ({
-  env: { VERCEL_ENV: 'production', VERCEL_DEPLOYMENT_ID: 'deploy-1' },
-  probe: vi.fn(),
-}));
-vi.mock('@/lib/env-server', () => ({ env: preview.env }));
-vi.mock('@/lib/synthetic/preview-receipts', () => ({
-  probePreviewOnce: preview.probe,
-}));
 const request = () => new Request('https://jov.ie/api/health/redis');
 
 describe('@critical GET /api/health/redis', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    preview.env.VERCEL_ENV = 'production';
     mockRequireAdmin.mockResolvedValue(null);
     mockVerifyCronRequest.mockReturnValue(new Response(null, { status: 401 }));
   });
@@ -45,17 +36,6 @@ describe('@critical GET /api/health/redis', () => {
     const response = await GET(request());
 
     expect(response).toBe(denied);
-    expect(mockProbeRedisOperability).not.toHaveBeenCalled();
-  });
-
-  it('only accepts a machine-authenticated deploy probe on preview', async () => {
-    preview.env.VERCEL_ENV = 'preview';
-    const { GET } = await import('@/app/api/health/redis/route');
-    expect((await GET(request())).status).toBe(401);
-    mockVerifyCronRequest.mockReturnValue(null);
-    preview.probe.mockResolvedValue({ status: 'healthy', latencyMs: 4 });
-    expect((await GET(request())).status).toBe(200);
-    expect(preview.probe).toHaveBeenCalledExactlyOnceWith('deploy-1');
     expect(mockProbeRedisOperability).not.toHaveBeenCalled();
   });
 

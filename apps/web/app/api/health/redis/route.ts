@@ -9,6 +9,7 @@ import {
   probeRedisOperability,
   RedisOperabilityError,
 } from '@/lib/redis-operability';
+import { usesPreviewLedger } from '@/lib/redis-store';
 
 /**
  * GET /api/health/redis
@@ -16,25 +17,22 @@ import {
  *
  * Returns:
  * - 401/403: Caller is neither an authenticated admin nor trusted automation
- * - 200: Redis is healthy and responding
+ * - 200: Redis is healthy and responding. On staging, the shared ledger that
+ *   stands in for it (JOV-18213)
  * - 503: Redis is unavailable or not configured
  */
 export async function GET(request: Request) {
   const machineAuthError = verifyCronRequest(request, {
     route: '/api/health/redis',
   });
-  const preview = env.VERCEL_ENV === 'preview';
   if (machineAuthError) {
-    if (preview) return machineAuthError;
     const adminAuthError = await requireAdmin();
     if (adminAuthError) return adminAuthError;
   }
 
   try {
-    const result = preview
-      ? await (
-          await import('@/lib/synthetic/preview-receipts')
-        ).probePreviewOnce(env.VERCEL_DEPLOYMENT_ID)
+    const result = usesPreviewLedger(env)
+      ? await (await import('@/lib/preview-ledger.server')).probePreviewLedger()
       : await probeRedisOperability();
 
     return NextResponse.json({

@@ -76,7 +76,7 @@ describe('selectRedisStore', () => {
     expect(decision.warning).toContain(ALLOW_PRODUCTION_UPSTASH_ENV);
   });
 
-  it('isolates preview credentials from ordinary requests', () => {
+  it('keeps staging off its own Upstash database and shares state in Postgres (JOV-18213)', () => {
     const decision = selectRedisStore({
       NODE_ENV: 'production',
       VERCEL_ENV: 'preview',
@@ -85,6 +85,7 @@ describe('selectRedisStore', () => {
     });
 
     expect(decision.kind).toBe('memory');
+    expect(decision.previewLedger).toBe(true);
     expect(decision.blockProductionUpstash).toBe(false);
     expect(decision.warning).toBeUndefined();
   });
@@ -137,17 +138,17 @@ describe('selectRedisStore', () => {
     }
   });
 
-  it('uses memory even when REDIS_URL is loopback and still refuses the prod host', () => {
+  it('uses local Redis when REDIS_URL is loopback and still refuses the prod host', () => {
     const decision = selectRedisStore({
       NODE_ENV: 'development',
       UPSTASH_REDIS_REST_URL: PROD_URL,
       REDIS_URL: 'redis://127.0.0.1:6379/0',
     });
 
-    expect(decision.kind).toBe('memory');
-    expect(decision.localRedisUrl).toBeUndefined();
+    expect(decision.kind).toBe('local-redis');
+    expect(decision.localRedisUrl).toBe('redis://127.0.0.1:6379/0');
     expect(decision.blockProductionUpstash).toBe(true);
-    expect(decision.warning).toContain('in-memory');
+    expect(decision.warning).toContain('127.0.0.1:6379');
     expect(decision.warning).not.toContain('token');
   });
 
@@ -162,7 +163,7 @@ describe('selectRedisStore', () => {
     expect(decision.warning).toBeUndefined();
   });
 
-  it('blocks the debug override outside production', () => {
+  it('lets the override use production Upstash outside production', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const decision = selectRedisStore({
       NODE_ENV: 'development',
@@ -171,8 +172,8 @@ describe('selectRedisStore', () => {
       JOVIE_ALLOW_PRODUCTION_UPSTASH: '1',
     });
 
-    expect(decision.kind).toBe('memory');
-    expect(decision.blockProductionUpstash).toBe(true);
+    expect(decision.kind).toBe('upstash');
+    expect(decision.blockProductionUpstash).toBe(false);
     expect(decision.warning).toContain(ALLOW_PRODUCTION_UPSTASH_ENV);
     expect(decision.warning).not.toContain('secret-token');
 
@@ -182,7 +183,7 @@ describe('selectRedisStore', () => {
       UPSTASH_REDIS_REST_TOKEN: 'secret-token',
       JOVIE_ALLOW_PRODUCTION_UPSTASH: '1',
     });
-    expect(credentials).toBeNull();
+    expect(credentials).toEqual({ url: PROD_URL, token: 'secret-token' });
     expect(warn).toHaveBeenCalledOnce();
   });
 

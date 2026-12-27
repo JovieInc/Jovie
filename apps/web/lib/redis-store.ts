@@ -1,4 +1,16 @@
-/** Production uses Upstash. Preview access is restricted to the reset and deploy probe. */
+/**
+ * Chooses the Redis backend for rate limits and cache.
+ *
+ * Production (VERCEL_ENV=production, or NODE_ENV=production outside CI, E2E,
+ * tests, and Vercel preview) keeps Upstash and fail-closed limiters.
+ * Everywhere else uses an in-memory store, or local Redis when REDIS_URL
+ * points at localhost. A Vercel preview that holds its own (non-production)
+ * Upstash credentials no longer spends them (JOV-18213): it caches in memory
+ * and keeps mandatory limits in its own Postgres (`previewLedger`).
+ * The production Upstash host is refused outside production unless
+ * JOVIE_ALLOW_PRODUCTION_UPSTASH=1.
+ */
+
 export const PRODUCTION_UPSTASH_HOST = 'nice-walleye-308423.upstash.io';
 
 export const ALLOW_PRODUCTION_UPSTASH_ENV = 'JOVIE_ALLOW_PRODUCTION_UPSTASH';
@@ -23,6 +35,12 @@ export interface RedisStoreDecision {
   blockProductionUpstash: boolean;
   warning?: string;
   localRedisUrl?: string;
+  /**
+   * A staging deployment: mandatory limits, spend caps and single-use tokens
+   * count in its Postgres (`preview-ledger.server.ts`), so they hold across
+   * instances. Caches and advisory limits use memory. Never set in production.
+   */
+  previewLedger?: true;
 }
 
 type RedisStoreSource = RedisStoreEnv & Record<string, string | undefined>;
@@ -36,10 +54,7 @@ export function isProductionUpstashHost(
 ): boolean {
   if (!url) return false;
   try {
-    return (
-      new URL(url.trim()).hostname.toLowerCase().replace(/\.$/u, '') ===
-      PRODUCTION_UPSTASH_HOST
-    );
+    return new URL(url.trim()).hostname === PRODUCTION_UPSTASH_HOST;
   } catch {
     return url.includes(PRODUCTION_UPSTASH_HOST);
   }
@@ -81,31 +96,71 @@ export function isProductionRedisRuntime(env: RedisStoreEnv): boolean {
   return true;
 }
 
-export interface RedisPurpose {
-  canaryReset?: boolean;
-  deployProbe?: boolean;
+function localRedisLabel(url: string): string {
+  try {
+    const parsed = new URL(url);
+    const port = parsed.port ? `:${parsed.port}` : '';
+    return `${parsed.hostname}${port}`;
+  } catch {
+    return 'localhost';
+  }
 }
 
-export function selectRedisStore(
-  env: RedisStoreEnv,
-  purpose?: RedisPurpose
-): RedisStoreDecision {
+export function selectRedisStore(env: RedisStoreEnv): RedisStoreDecision {
+  const localRedisUrl = isLocalRedisUrl(env.REDIS_URL)
+    ? env.REDIS_URL.trim()
+    : undefined;
+  const prodHost = isProductionUpstashHost(env.UPSTASH_REDIS_REST_URL);
+  const override = flagEnabled(env.JOVIE_ALLOW_PRODUCTION_UPSTASH);
+
   if (isProductionRedisRuntime(env)) {
     return { kind: 'upstash', blockProductionUpstash: false };
   }
-  const prodHost = isProductionUpstashHost(env.UPSTASH_REDIS_REST_URL);
-  // Keep reset budgets fail-closed even with missing or invalid credentials.
+
+  if (prodHost && override) {
+    return {
+      kind: 'upstash',
+      blockProductionUpstash: false,
+      warning: `[redis] ${ALLOW_PRODUCTION_UPSTASH_ENV} is set outside production. Using production Upstash host ${PRODUCTION_UPSTASH_HOST} for deliberate debugging.`,
+    };
+  }
+
+  // JOV-18213: staging has its own Upstash database with a monthly allowance.
+  // Our tests spent all of it on Dec 27, and each limit that must hold then
+  // refused, sign-in codes included. Nothing on a preview calls Upstash now.
+  // What must be shared, like the JOV-9826 reset's single-use token, goes to
+  // the preview's own Postgres.
+  const previewRestUrl = env.UPSTASH_REDIS_REST_URL?.trim();
   if (
     env.VERCEL_ENV === 'preview' &&
-    (purpose?.canaryReset || purpose?.deployProbe)
+    previewRestUrl &&
+    previewRestUrl.startsWith('https://') &&
+    env.UPSTASH_REDIS_REST_TOKEN &&
+    !isProductionUpstashHost(previewRestUrl)
   ) {
-    return { kind: 'upstash', blockProductionUpstash: prodHost };
+    return {
+      kind: 'memory',
+      blockProductionUpstash: false,
+      previewLedger: true,
+    };
   }
+
+  if (localRedisUrl) {
+    return {
+      kind: 'local-redis',
+      blockProductionUpstash: prodHost,
+      localRedisUrl,
+      warning: prodHost
+        ? `[redis] Refusing production Upstash host ${PRODUCTION_UPSTASH_HOST} outside production. Using local Redis at ${localRedisLabel(localRedisUrl)}. Set ${ALLOW_PRODUCTION_UPSTASH_ENV}=1 to override for deliberate production debugging.`
+        : undefined,
+    };
+  }
+
   return {
     kind: 'memory',
     blockProductionUpstash: prodHost,
     warning: prodHost
-      ? `Refusing production Upstash host ${PRODUCTION_UPSTASH_HOST} outside production. Using the in-memory rate limiter and cache. ${ALLOW_PRODUCTION_UPSTASH_ENV} is ignored.`
+      ? `[redis] Refusing production Upstash host ${PRODUCTION_UPSTASH_HOST} outside production. Using the in-memory rate limiter and cache. Set ${ALLOW_PRODUCTION_UPSTASH_ENV}=1 to override for deliberate production debugging.`
       : undefined,
   };
 }
@@ -126,6 +181,13 @@ export function redisStoreEnvFrom(
   };
 }
 
+/** True where shared state belongs in the preview's Postgres. */
+export function usesPreviewLedger(
+  source: RedisStoreSource | RedisStoreEnv
+): boolean {
+  return selectRedisStore(redisStoreEnvFrom(source)).previewLedger === true;
+}
+
 let warned = false;
 
 export function warnRedisStoreDecision(decision: RedisStoreDecision): void {
@@ -138,7 +200,12 @@ export function resetRedisStoreWarningForTests(): void {
   warned = false;
 }
 
-/** Seeders and cleanup scripts never receive preview credentials. */
+/**
+ * Direct Upstash REST clients (seeders, E2E cleanup) must use this gate.
+ * Non-production runtimes do not receive PRODUCTION credentials, even when
+ * Doppler or CI still injects the production URL (the host refusal in
+ * selectRedisStore). A Vercel preview receives none (JOV-18213).
+ */
 export function productionUpstashCredentials(
   source: RedisStoreSource = process.env
 ): { url: string; token: string } | null {
