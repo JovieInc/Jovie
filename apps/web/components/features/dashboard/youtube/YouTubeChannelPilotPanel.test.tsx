@@ -127,6 +127,7 @@ describe('YouTubeChannelPilotPanel seam', () => {
       'utf8'
     );
 
+    expect(source).toContain("frame='none'");
     expect(source).toContain("contentPadding='default'");
     expect(source).not.toContain("contentPadding='compact'");
   });
