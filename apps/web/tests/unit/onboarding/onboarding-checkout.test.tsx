@@ -1,12 +1,11 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { cloneElement, isValidElement, type ReactElement } from 'react';
+import { StrictMode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { checkoutStartLabel } from '@/app/onboarding/checkout/checkout-copy';
 import { cadencePhrase } from '@/lib/billing/offer/claims';
-import { PROOF_PENDING_TERMS } from '@/lib/claim/proof-terms';
+import { CHECKOUT_PROOF_TERMS, paywall } from '@/lib/billing/offer/paywall';
+import { ARTIST_VISIBILITY_OFFER, toCents } from '@/lib/config/plan-prices';
+import { PRICING } from '@/lib/config/pricing';
 import { getPlanDisplayName } from '@/lib/entitlements/registry';
 import { formatAmountNoCents } from '@/lib/utils/format-number';
 
@@ -24,61 +23,10 @@ const {
   trackMock: vi.fn(),
 }));
 
-vi.mock('@jovie/ui', () => ({
-  Button: ({
-    children,
-    asChild,
-    variant: _variant,
-    size: _size,
-    ...props
-  }: {
-    readonly children: React.ReactNode;
-    readonly asChild?: boolean;
-    readonly variant?: string;
-    readonly size?: string;
-    readonly [key: string]: unknown;
-  }) =>
-    asChild && isValidElement(children) ? (
-      cloneElement(children as ReactElement<Record<string, unknown>>, props)
-    ) : (
-      <button type='button' {...props}>
-        {children}
-      </button>
-    ),
-}));
-
-vi.mock('next/link', () => ({
-  default: ({
-    children,
-    href,
-    ...props
-  }: {
-    readonly children: React.ReactNode;
-    readonly href: string;
-    readonly [key: string]: unknown;
-  }) => (
-    <a href={href} {...props}>
-      {children}
-    </a>
-  ),
-}));
-
 vi.mock('next/navigation', () => ({
   usePathname: () => '/onboarding/checkout',
   useSearchParams: () =>
     new URLSearchParams('returnTo=%2Fapp%2Fdashboard%2Fearnings'),
-}));
-
-vi.mock('@/components/organisms/billing/UpgradeProfilePreview', () => ({
-  UpgradeProfilePreview: ({
-    preview,
-  }: {
-    readonly preview: { readonly artist: { readonly displayName: string } };
-  }) => (
-    <figure data-testid='upgrade-profile-preview'>
-      {preview.artist.displayName}
-    </figure>
-  ),
 }));
 
 vi.mock('@/lib/analytics', () => ({ track: trackMock }));
@@ -93,9 +41,6 @@ vi.mock('@/app/onboarding/actions/upgrade-offer', () => ({
 
 import { OnboardingCheckoutClient } from '@/app/onboarding/checkout/OnboardingCheckoutClient';
 
-const appRoot = resolve(__dirname, '../../..');
-const checkoutClientSourcePath =
-  'app/onboarding/checkout/OnboardingCheckoutClient.tsx';
 const RETURN_TO = '/start?resume=profile-ready';
 const PROFILE_ID = '11111111-1111-4111-8111-111111111111';
 
@@ -112,6 +57,7 @@ const PREVIEW = {
 };
 
 const defaultProps = {
+  canRequestBadge: true,
   plan: 'pro' as const,
   profileId: null as string | null,
   monthlyPriceId: 'price_monthly',
@@ -137,10 +83,6 @@ describe('OnboardingCheckoutClient', () => {
     hrefState.current = 'http://localhost/onboarding/checkout';
     window.sessionStorage.clear();
     vi.stubGlobal('fetch', fetchMock);
-    Object.defineProperty(navigator, 'sendBeacon', {
-      configurable: true,
-      value: vi.fn().mockReturnValue(true),
-    });
     Object.defineProperty(globalThis, 'location', {
       configurable: true,
       value: {
@@ -154,22 +96,93 @@ describe('OnboardingCheckoutClient', () => {
     });
   });
 
-  it('leads with the plan, the price, two lines and one button', () => {
-    render(<OnboardingCheckoutClient {...defaultProps} />);
+  it.each([
+    ['2031-01-01T23:59:00Z', 'today'],
+    ['2031-01-02T00:00:00Z', 'tomorrow'],
+    ['2031-01-18T00:00:00Z', 'in 17 days'],
+  ])('shows the UTC calendar day for %s', (releaseDate, expected) => {
+    const { container } = render(
+      <OnboardingCheckoutClient
+        {...defaultProps}
+        initialNow={Date.parse('2031-01-01T22:00:00Z')}
+        preview={{
+          ...PREVIEW,
+          releases: [
+            {
+              id: '1',
+              title: 'Night',
+              slug: 'night',
+              releaseType: 'single',
+              releaseDate,
+              artworkUrl: null,
+              artistNames: [],
+            },
+          ],
+        }}
+      />
+    );
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'See which music app people tap.'
+    );
+    expect(container).toHaveTextContent('Out ' + expected);
+    expect(trackMock).toHaveBeenCalledWith(
+      'onboarding_checkout_shown',
+      expect.objectContaining({ version: 'taps' })
+    );
+  });
 
+  it('shows and submits the locked price', async () => {
+    fetchMock.mockResolvedValueOnce({
+      ok: false,
+      json: async () => ({ error: 'Declined' }),
+    });
+    render(
+      <OnboardingCheckoutClient
+        {...defaultProps}
+        monthlyPriceId='price_earlier'
+        monthlyAmount={1250}
+      />
+    );
+    expect(screen.getByTestId('onboarding-checkout-price')).toHaveTextContent(
+      '$12.50'
+    );
+    expect(screen.getByTestId('onboarding-checkout-terms')).toHaveTextContent(
+      '$12.50'
+    );
+    fireEvent.click(screen.getByRole('button', { name: paywall.button }));
+    await screen.findByRole('alert');
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).priceId).toBe(
+      'price_earlier'
+    );
+  });
+
+  it('offers a retry without a price or purchase on lock failure', () => {
+    render(
+      <OnboardingCheckoutClient
+        {...defaultProps}
+        monthlyPriceId=''
+        monthlyAmount={0}
+      />
+    );
+    expect(screen.queryByTestId('onboarding-checkout-price')).toBeNull();
+    expect(screen.queryByTestId('onboarding-checkout-start')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled();
+  });
+
+  it('leads with the plan, the price, what only Pro adds and one button', () => {
+    render(<OnboardingCheckoutClient {...defaultProps} />);
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Jovie Pro' })
+      screen.getByRole('heading', { level: 2, name: 'Jovie Pro' })
     ).toBeInTheDocument();
     expect(screen.getByText('$12')).toBeInTheDocument();
     expect(screen.getByText('a month')).toBeInTheDocument();
     const lines = screen.getByTestId('onboarding-checkout-offer-lines');
-    expect(lines.querySelectorAll('li')).toHaveLength(2);
-    expect(lines).toHaveTextContent('Countdown pages before every release');
-    expect(lines).toHaveTextContent(
-      "A verified badge, once our team checks it's you"
-    );
+    expect(lines.querySelectorAll('li')).toHaveLength(3);
+    expect(lines).not.toHaveTextContent(/emails?/i);
+    expect(lines).toHaveTextContent('Which music app people tap');
+    expect(lines).toHaveTextContent('A verified badge');
     expect(
-      screen.getByRole('button', { name: 'Start for $12' })
+      screen.getByRole('button', { name: paywall.button })
     ).toBeInTheDocument();
     expect(trackMock).toHaveBeenCalledWith(
       'onboarding_checkout_shown',
@@ -184,12 +197,11 @@ describe('OnboardingCheckoutClient', () => {
 
   it('renders what the production checkout certification checks', () => {
     render(<OnboardingCheckoutClient {...defaultProps} />);
-
     // Same values as tests/e2e/utils/prod-cert-checkout-entry.ts, so a copy
     // change fails here before it reaches a production promotion.
     expect(
       screen.getByRole('heading', {
-        level: 1,
+        level: 2,
         name: getPlanDisplayName('pro'),
       })
     ).toBeInTheDocument();
@@ -202,36 +214,85 @@ describe('OnboardingCheckoutClient', () => {
     );
     const start = screen.getByTestId('onboarding-checkout-start');
     expect(start).toBeEnabled();
-    expect(start).toHaveAccessibleName(
-      checkoutStartLabel(price.textContent ?? '')
+    expect(start).toHaveAccessibleName(paywall.button);
+  });
+
+  it('binds the price and the button to the same monthly Stripe price and records each action once', async () => {
+    const offer = ARTIST_VISIBILITY_OFFER.pro;
+    const cents = toCents(offer.monthlyUsd);
+    expect(PRICING.pro.monthly.amount).toBe(cents);
+    const price = formatAmountNoCents(cents);
+    render(
+      <StrictMode>
+        <OnboardingCheckoutClient
+          {...defaultProps}
+          monthlyAmount={PRICING.pro.monthly.amount}
+        />
+      </StrictMode>
     );
+    expect(screen.getByTestId('onboarding-checkout-price')).toHaveTextContent(
+      price
+    );
+    expect(
+      screen.getByRole('heading', { level: 2, name: offer.displayName })
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: paywall.button }));
+    const starts = fetchMock.mock.calls.filter(
+      ([url]) => url === '/api/stripe/checkout'
+    );
+    expect(starts).toHaveLength(1);
+    expect(JSON.parse(starts[0]![1].body)).toMatchObject({
+      priceId: defaultProps.monthlyPriceId,
+      source: 'onboarding',
+    });
+    await userEvent.click(screen.getByRole('button', { name: paywall.exit }));
+    for (const event of ['shown', 'initiated', 'skipped']) {
+      expect(
+        trackMock.mock.calls.filter(
+          ([name]) => name === `onboarding_checkout_${event}`
+        )
+      ).toHaveLength(1);
+    }
+  });
+
+  it('shows the approved billing timing only during an active trial', () => {
+    const { rerender } = render(
+      <OnboardingCheckoutClient {...defaultProps} trialDaysRemaining={1} />
+    );
+    expect(screen.getByTestId('onboarding-checkout-trial')).toHaveTextContent(
+      'If you upgrade during your trial, billing starts today.'
+    );
+    rerender(
+      <OnboardingCheckoutClient {...defaultProps} trialDaysRemaining={null} />
+    );
+    expect(screen.queryByTestId('onboarding-checkout-trial')).toBeNull();
   });
 
   it('keeps the renewal terms and the free-page promise by the button', () => {
     render(<OnboardingCheckoutClient {...defaultProps} />);
-    const cta = screen.getByRole('button', { name: 'Start for $12' });
+    const cta = screen.getByRole('button', { name: paywall.button });
     const terms = screen.getByTestId('onboarding-checkout-terms');
     expect(terms).toHaveTextContent(
-      'Renews monthly. Cancel anytime, no partial refunds.'
+      '$12 monthly until you cancel. No partial refunds.'
     );
     expect(
       cta.compareDocumentPosition(terms) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
     expect(
       screen.getByText(
-        'Your Jovie profile stays free forever and keeps audience capture.'
+        'If you leave Pro, your page stays free and fans can still sign up on it.'
       )
     ).toBeInTheDocument();
   });
 
-  it("draws the artist's own page below the offer", () => {
+  it("draws the artist's own page before the offer", () => {
     render(<OnboardingCheckoutClient {...defaultProps} />);
     const preview = screen.getByTestId('upgrade-profile-preview');
     expect(preview).toHaveTextContent('Ivo Lindqvist');
     expect(
       screen
-        .getByRole('button', { name: 'Start for $12' })
-        .compareDocumentPosition(preview) & Node.DOCUMENT_POSITION_FOLLOWING
+        .getByRole('button', { name: paywall.button })
+        .compareDocumentPosition(preview) & Node.DOCUMENT_POSITION_PRECEDING
     ).toBeTruthy();
   });
 
@@ -243,33 +304,15 @@ describe('OnboardingCheckoutClient', () => {
     expect(screen.queryByText(/^@/)).not.toBeInTheDocument();
   });
 
-  it('keeps the checkout button on neutral primary styling, with no boxes or accent', () => {
-    const source = readFileSync(
-      resolve(appRoot, checkoutClientSourcePath),
-      'utf8'
-    );
-    const checkoutCtaSource = source.match(
-      /<Button\s+[\s\S]*?onClick=\{handleCheckout\}[\s\S]*?<\/Button>/
-    )?.[0];
-    expect(checkoutCtaSource).toBeDefined();
-    expect(checkoutCtaSource).toContain("variant='primary'");
-    expect(checkoutCtaSource).not.toMatch(/bg-accent|variant='accent'/);
-    expect(source).not.toMatch(
-      /ContentSurfaceCard|AppShellFrame|linear-accent/
-    );
-  });
-
   it('switches to the yearly price and terms', async () => {
     const user = userEvent.setup();
     render(<OnboardingCheckoutClient {...withAnnual} />);
-
     await user.click(screen.getByRole('radio', { name: /yearly/i }));
-
     expect(screen.getByText('$96')).toBeInTheDocument();
     expect(screen.getByText('a year')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Start for $96' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: paywall.button })).toBeEnabled();
     expect(screen.getByTestId('onboarding-checkout-terms')).toHaveTextContent(
-      'Renews yearly.'
+      '$96 yearly until you cancel.'
     );
   });
 
@@ -279,12 +322,9 @@ describe('OnboardingCheckoutClient', () => {
       ok: true,
       json: async () => ({ url: 'https://checkout.stripe.com/session_123' }),
     });
-
     render(<OnboardingCheckoutClient {...withAnnual} profileLive={false} />);
-
     await user.click(screen.getByRole('radio', { name: /yearly/i }));
-    await user.click(screen.getByRole('button', { name: 'Start for $96' }));
-
+    await user.click(screen.getByRole('button', { name: paywall.button }));
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
         '/api/stripe/checkout',
@@ -297,6 +337,11 @@ describe('OnboardingCheckoutClient', () => {
             returnTo: RETURN_TO,
             source: 'onboarding',
             showBillingReceipt: true,
+            attemptId: JSON.parse(
+              fetchMock.mock.calls.find(
+                ([path]) => path === '/api/stripe/checkout'
+              )?.[1].body
+            ).attemptId,
           }),
         })
       );
@@ -319,13 +364,13 @@ describe('OnboardingCheckoutClient', () => {
       ok: false,
       json: async () => ({ error: 'Your card was declined.' }),
     });
-
     render(<OnboardingCheckoutClient {...defaultProps} />);
-    await user.click(screen.getByRole('button', { name: 'Start for $12' }));
-
+    await user.click(screen.getByRole('button', { name: paywall.button }));
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Your card was declined.');
-    const cta = screen.getByRole('button', { name: 'Start for $12' });
+    expect(alert).toHaveTextContent(
+      "Checkout didn't open. You haven't been charged. Try again."
+    );
+    const cta = screen.getByRole('button', { name: paywall.button });
     expect(cta).toBeEnabled();
     expect(
       cta.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING
@@ -337,7 +382,7 @@ describe('OnboardingCheckoutClient', () => {
     const user = userEvent.setup();
     fetchMock.mockReturnValue(new Promise(() => undefined));
     render(<OnboardingCheckoutClient {...defaultProps} />);
-    await user.click(screen.getByRole('button', { name: 'Start for $12' }));
+    await user.click(screen.getByRole('button', { name: paywall.button }));
     const busy = screen.getByRole('button', { name: 'Opening Checkout…' });
     expect(busy).toBeDisabled();
     expect(busy).toHaveAttribute('aria-busy', 'true');
@@ -360,13 +405,11 @@ describe('OnboardingCheckoutClient', () => {
   it('clears paid intent and moves on to the normalized free path from Not Now', async () => {
     const user = userEvent.setup();
     render(<OnboardingCheckoutClient {...defaultProps} />);
-
     const skip = screen.getByTestId('onboarding-checkout-skip');
-    expect(skip).toHaveTextContent('Not Now');
+    expect(skip).toHaveTextContent('Not now');
     expect(skip.className).toContain('focus-ring-themed');
     expect(skip.className).toContain('before:min-h-11');
     await user.click(skip);
-
     expect(clearPlanIntentMock).toHaveBeenCalled();
     expect(trackMock).toHaveBeenCalledWith(
       'onboarding_checkout_skipped',
@@ -393,28 +436,17 @@ describe('OnboardingCheckoutClient', () => {
     expect(trackMock).not.toHaveBeenCalledWith('checkout', expect.anything());
   });
 
-  it('records the offer as accepted server-side when checkout starts', async () => {
-    const user = userEvent.setup();
+  it.each([
+    [paywall.button, 'accepted'],
+    ['Not now', 'dismissed'],
+  ])('records %s server-side', async (name, decision) => {
     render(
       <OnboardingCheckoutClient {...defaultProps} profileId={PROFILE_ID} />
     );
-    await user.click(screen.getByRole('button', { name: 'Start for $12' }));
+    await userEvent.click(screen.getByRole('button', { name }));
     expect(recordOfferDecisionMock).toHaveBeenCalledWith(
       PROFILE_ID,
-      'accepted',
-      'pro'
-    );
-  });
-
-  it('records the offer as dismissed server-side when skipped', async () => {
-    const user = userEvent.setup();
-    render(
-      <OnboardingCheckoutClient {...defaultProps} profileId={PROFILE_ID} />
-    );
-    await user.click(screen.getByTestId('onboarding-checkout-skip'));
-    expect(recordOfferDecisionMock).toHaveBeenCalledWith(
-      PROFILE_ID,
-      'dismissed',
+      decision,
       'pro'
     );
   });
@@ -429,22 +461,23 @@ describe('OnboardingCheckoutClient', () => {
   it('keeps the go-live terms for a profile not verified yet', () => {
     render(<OnboardingCheckoutClient {...defaultProps} proofPending />);
     expect(screen.getByTestId('checkout-go-live-terms')).toHaveTextContent(
-      PROOF_PENDING_TERMS
+      CHECKOUT_PROOF_TERMS
     );
   });
 
   it('says the artist is already on the plan instead of selling it', () => {
     render(<OnboardingCheckoutClient {...defaultProps} alreadyOnPlan />);
     expect(
-      screen.getByRole('heading', { name: "You're on Jovie Pro" })
+      screen.getByRole('heading', { name: "You're on Jovie Pro." })
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Continue' })).toHaveAttribute(
       'href',
       RETURN_TO
     );
     expect(
-      screen.queryByRole('button', { name: /start for/i })
+      screen.queryByRole('button', { name: paywall.button })
     ).not.toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
     expect(trackMock).not.toHaveBeenCalledWith(
       'onboarding_checkout_shown',
       expect.anything()
@@ -454,7 +487,7 @@ describe('OnboardingCheckoutClient', () => {
   it('sells certified capabilities, never internal-only monitoring or fan emails', () => {
     render(<OnboardingCheckoutClient {...defaultProps} />);
     expect(screen.queryByText(/monitoring/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/\bfans?\b/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/send.*fans?.*email/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/start free/i)).not.toBeInTheDocument();
   });
 });

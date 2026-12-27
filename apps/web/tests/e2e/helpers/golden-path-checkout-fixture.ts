@@ -1,8 +1,10 @@
 import { neon } from '@neondatabase/serverless';
 import { expect } from '@playwright/test';
+import { paywall } from '@/lib/billing/offer/paywall';
 import type { GoldenPathBillingContext } from './golden-path-billing';
 import { endPublishedTrial, readMoneyUser } from './golden-path-money-user';
 import {
+  type CheckoutSessionResult,
   createCheckoutSession,
   deleteRunOwnedStripeCustomer,
   expireRunOwnedTestCheckoutSession,
@@ -78,14 +80,53 @@ export async function prepareCertifiedCheckout(
     expect(new URL(page.url()).origin).toBe(origin);
     attemptedCheckout = true;
     await showPendingArtistTerms(page);
-    const checkout = await createCheckoutSession(page, priceId, {
-      proofTermsShown: true,
+    const correlation = {
       claimId,
       candidateId: profileId,
       runId: `${conversationId}-${suffix}`,
       offerVersion: 'golden-path-original-checkout-v1',
       firstTouch: 'anonymous-artist-claim',
-    });
+    };
+    let checkout: CheckoutSessionResult;
+    if (suffix === 'paid') {
+      // Preserve the provider-proof run identifiers. The page must supply
+      // the price, consent, proof terms and return destination itself.
+      const endpoint = '**/api/stripe/checkout';
+      const answered = Promise.withResolvers<{
+        ok: boolean;
+        body: CheckoutSessionResult;
+      }>();
+      await page.route(
+        endpoint,
+        async route => {
+          const body = route.request().postDataJSON();
+          expect(body).toMatchObject({
+            priceId,
+            source: 'onboarding',
+            humanConfirmed: true,
+            proofTermsShown: true,
+            showBillingReceipt: true,
+          });
+          // The page leaves for Stripe the moment it reads this answer, which
+          // drops the body from the browser. Read it here, before the page.
+          const response = await route.fetch({
+            postData: JSON.stringify({ ...body, ...correlation }),
+          });
+          answered.resolve({ ok: response.ok(), body: await response.json() });
+          await route.fulfill({ response });
+        },
+        { times: 1 }
+      );
+      await page.getByRole('button', { name: paywall.button }).click();
+      const answer = await answered.promise;
+      expect(answer.ok).toBe(true);
+      checkout = answer.body;
+    } else {
+      checkout = await createCheckoutSession(page, priceId, {
+        proofTermsShown: true,
+        ...correlation,
+      });
+    }
     expect(checkout.alreadySubscribed).not.toBe(true);
     expect(checkout.sessionId).toMatch(/^cs_test_/);
     sessions.push(checkout.sessionId);

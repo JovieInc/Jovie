@@ -91,6 +91,22 @@ export const Pending: Story = {
     issues: [],
   }),
 };
+/** The asker listed the answers, so each one is a button. */
+export const ListedAnswers: Story = {
+  decorators: withInbox({
+    cases: [
+      {
+        ...summerCase('ask', 'Pick the cover for the sample release'),
+        kind: 'portfolio',
+        source: { system: 'linear', id: 'ask', revision: null },
+        recommendation: 'Answer: Keep the blue cover or Use the red cover.',
+        answers: ['Keep the blue cover', 'Use the red cover'],
+        decisionTarget: { kind: 'linear', id: 'ask' },
+      },
+    ],
+    issues: [],
+  }),
+};
 export const LongContent: Story = {
   decorators: withInbox({
     cases: [

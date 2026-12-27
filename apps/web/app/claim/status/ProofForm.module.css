@@ -1,0 +1,8 @@
+.panel::before {
+  background: radial-gradient(
+    ellipse 120% 90% at 0% 0%,
+    var(--color-accent-blue),
+    transparent 70%
+  );
+  opacity: 0.48;
+}

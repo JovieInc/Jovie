@@ -14,6 +14,8 @@ interface ReleaseArtworkThumbProps {
   readonly alt: string;
   /** Pixel size (used for both width/height and Next.js sizes hint) */
   readonly size?: number;
+  /** Fill the column instead; `size` stays the largest width it is drawn at. */
+  readonly fluid?: boolean;
   /** Additional classes on the outer container */
   readonly className?: string;
   /** Icon size class for the fallback AudioLines icon */
@@ -30,6 +32,7 @@ export function ReleaseArtworkThumb({
   src,
   alt,
   size = 40,
+  fluid = false,
   className,
   fallbackIconClass = 'h-5 w-5',
 }: ReleaseArtworkThumbProps) {
@@ -42,8 +45,8 @@ export function ReleaseArtworkThumb({
   return (
     <ArtworkFrame
       size={size}
-      className={cn('bg-surface-2', className)}
-      style={{ width: size, height: size }}
+      className={cn('bg-surface-2', fluid && 'aspect-square w-full', className)}
+      style={fluid ? undefined : { width: size, height: size }}
     >
       {src && !imgError ? (
         <Image

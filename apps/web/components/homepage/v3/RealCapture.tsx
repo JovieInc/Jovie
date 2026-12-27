@@ -1,45 +1,49 @@
 import { ImageryStage } from '@/components/marketing/ImageryStage';
-import { getMarketingExportImage } from '@/lib/screenshots/registry';
+import { AUDIENCE_GROWTH_DAYS } from '@/lib/audience/overview';
 import { cn } from '@/lib/utils';
 
-/**
- * Real captures of the app for the homepage (Tim, 2026-11-29: "lets make sure
- * the maketing pages has truthful screenshots please. the one yo showed me has
- * a mde up interface"). Each image resolves from the screenshot catalog
- * (`lib/screenshots/registry.ts`, `getMarketingExportImage`): the real app, captured by the
- * screenshot workflow on main, on Tim's own account and releases. No drawn
- * replica of the product appears on `/`.
- *
- * Only captures whose content is true are listed: Tim's catalog, his release
- * page, and the live profile in its template identity (jov.ie/you, monogram,
- * abstract art), which keeps every face off `/` (approved-people registry).
- * Captures with fixture stats (click counts) or invented releases stay off
- * the homepage.
- */
-const capture = (scenario: string, alt: string) => {
-  const image = getMarketingExportImage(scenario);
-  return {
-    scenario,
-    src: image.publicUrl,
-    width: image.width,
-    height: image.height,
-    alt,
-  };
-};
+// AudienceOverview with audienceDemoProps(), sampled every 15 days.
+const audienceAlt = `Audience growth over the last ${AUDIENCE_GROWTH_DAYS} days in Jovie.`;
+// Catalog from /demo/showcase/released-catalog at 1440 and 390.
+// Profile captured at 390px @2x on /demo/showcase/tim-white-profile?archetype=ivo
+// (live release and ProfileMobileNotificationsFlow drawer) and ReleaseLandingPage with Ivo’s
+// Night Ferry, Glass Coast and Paper Satellites and the demo provider wheel.
+function capture(name: string, alt: string, height = 1468, width = 780) {
+  return { src: `/img/homepage-story/${name}-blue.webp`, width, height, alt };
+}
 
 export const HOMEPAGE_REAL_CAPTURES = {
   releases: capture(
-    'dashboard-releases-desktop',
-    'Jovie on desktop: Tim White’s releases, each live everywhere it streams.'
+    'release-catalog',
+    'Ivo Lindqvist’s releases in Jovie.',
+    1350,
+    2160
   ),
-  releasePage: capture(
-    'release-presave-mobile',
-    'The release page for The Deep End on a phone, with every place to listen.'
+  mobileReleases: capture(
+    'release-catalog-phone',
+    'Ivo Lindqvist’s releases in Jovie.',
+    1688
   ),
   profile: capture(
-    'template-profile-live-mobile',
-    'A Jovie profile on a phone: your name at jov.ie/you, Get Updates, and your latest release.'
+    'profile',
+    'Ivo Lindqvist’s public profile featuring Night Ferry.',
+    1688
   ),
+  signup: capture('signup', 'Get Updates by email from Ivo Lindqvist.', 1688),
+  releasePage: capture(
+    'night-ferry',
+    'Listen to Night Ferry on the release page.'
+  ),
+  glassCoast: capture(
+    'glass-coast',
+    'Listen to Glass Coast on the release page.'
+  ),
+  paperSatellites: capture(
+    'paper-satellites',
+    'Listen to Paper Satellites on the release page.'
+  ),
+  audience: capture('audience', audienceAlt, 700, 2496),
+  mobileAudience: capture('audience-phone', audienceAlt, 594, 700),
 } as const;
 
 export type HomepageRealCaptureId = keyof typeof HOMEPAGE_REAL_CAPTURES;
@@ -66,7 +70,7 @@ export function RealCapture({
   // Desktop art follows the viewport. Phone art has a fixed frame, so two
   // density candidates are enough instead of a full viewport-width srcset.
   const sizing = sizes
-    ? { fill: true, sizes }
+    ? { width: image.width, height: image.height, sizes }
     : {
         width: PHONE_CAPTURE_WIDTH,
         height: Math.round((PHONE_CAPTURE_WIDTH * image.height) / image.width),
@@ -77,7 +81,8 @@ export function RealCapture({
       alt={decorative ? '' : image.alt}
       {...sizing}
       priority={priority}
-      quality={90}
+      quality={85}
+      unoptimized={capture === 'releases' || undefined}
       data-real-capture={capture}
       className={cn('hv3-capture', className)}
     />

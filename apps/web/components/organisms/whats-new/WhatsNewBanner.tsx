@@ -116,7 +116,7 @@ export function WhatsNewBannerView({
   onDismiss,
   regionRef: providedRegionRef,
 }: WhatsNewBannerViewProps) {
-  const { entry, unseenCount, href } = unseen;
+  const { entry, unseenCount } = unseen;
   const eyebrow =
     unseenCount > 1 ? `What's New · ${unseenCount} updates` : "What's New";
 
@@ -158,7 +158,7 @@ export function WhatsNewBannerView({
           {entry.summary}
         </p>
         <a
-          href={href}
+          href={entry.url}
           target='_blank'
           rel='noopener noreferrer'
           onClick={onOpen}

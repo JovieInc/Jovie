@@ -3,6 +3,7 @@
 import { memo } from 'react';
 import { SocialIcon } from '@/components/atoms/SocialIcon';
 import { MeterCell } from '@/components/organisms/table/cells/MeterCell';
+import { readProfileVisits, visitSummary } from '@/lib/audience/profile-visits';
 import { detectPlatformByHost } from '@/lib/utils/platform-detection';
 import type { AudienceMember } from '@/types';
 import { isSsrNowMs, useNowMs } from './NowMsContext';
@@ -36,21 +37,21 @@ export const AudienceLastCell = memo(function AudienceLastCell({
     r => r.timestamp === member.createdAt
   );
   const source = first && detectPlatformByHost(first.url)?.id;
-  const visits = member?.visits;
-  const label = visits === 1 ? '1 visit' : `${visits} visits`;
+  const visits = readProfileVisits(member?.visits);
+  const label = member && visitSummary(member);
   return (
     <div className='ml-auto flex justify-end shrink-0 items-center gap-3 text-secondary-token'>
       {source && (
         <SocialIcon
           platform={source}
           aria-hidden={false}
-          aria-label={`First visit from ${source}`}
+          aria-label={`First seen via ${source}`}
         />
       )}
-      {visits != null && (
+      {visits.state === 'measured' && (
         <div role='img' aria-label={label} title={label}>
           <div aria-hidden='true'>
-            <MeterCell value={visits} max={5} bars={5} label='Visits' />
+            <MeterCell value={visits.value} max={5} bars={5} label='Visits' />
           </div>
         </div>
       )}

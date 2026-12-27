@@ -55,7 +55,6 @@
       "components/features/admin/layout/AdminDetailRail.tsx",
       "components/features/admin/outbound/OutboundRail.tsx",
       "components/features/chat/navigation-rail/ChatThreadNavigationRail.tsx",
-      "components/features/onboarding/OnboardingProfileRail.tsx",
       "components/features/profile/ProfileHomeRail.tsx",
       "components/jovie/components/ChatStarterActionsRail.tsx",
       "components/marketing/MarketingSnapRail.tsx",

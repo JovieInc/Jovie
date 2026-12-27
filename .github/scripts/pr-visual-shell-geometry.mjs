@@ -103,6 +103,10 @@ export async function measureShellGeometry(page) {
         break;
       }
     }
+    // Opt in at the visible heading, never by route or measured position.
+    if (elements.title?.getAttribute('data-shell-large-title') === 'true') {
+      return { boxes, titleBaseline: null, largeTitleBaseline: titleBaseline };
+    }
     return { boxes, titleBaseline };
   }, SELECTORS);
 }
@@ -111,6 +115,7 @@ const METRICS = {
   sidebarWidth: screen => screen.boxes.sidebar?.width,
   headerHeight: screen => screen.boxes.header?.height,
   titleBaseline: screen => screen.titleBaseline,
+  largeTitleBaseline: screen => screen.largeTitleBaseline,
   contentLeft: screen => screen.boxes.content?.x,
 };
 
@@ -155,6 +160,43 @@ export function compareShellGeometry(screens) {
       a.viewport.localeCompare(b.viewport) || a.route.localeCompare(b.route)
   );
   for (const [index, screen] of sorted.entries()) {
+    // A desktop heading cannot opt out of bar parity, even without a peer.
+    if (
+      Object.hasOwn(screen, 'largeTitleBaseline') &&
+      (screen.viewport !== 'mobile' ||
+        !Number.isFinite(screen.largeTitleBaseline))
+    ) {
+      drift.push({
+        viewport: screen.viewport,
+        routes: [screen.route],
+        metric: 'largeTitleBaseline',
+        values: [screen.largeTitleBaseline],
+        delta: null,
+      });
+    }
+    // A lone bar title still has to sit inside its bar when the other
+    // captures use large headings and there is no like-for-like comparison.
+    const { header } = screen.boxes;
+    if (
+      header &&
+      Number.isFinite(screen.titleBaseline) &&
+      (screen.titleBaseline < header.y ||
+        screen.titleBaseline > header.y + header.height) &&
+      !sorted.some(
+        peer =>
+          peer !== screen &&
+          peer.viewport === screen.viewport &&
+          Number.isFinite(peer.titleBaseline)
+      )
+    ) {
+      drift.push({
+        viewport: screen.viewport,
+        routes: [screen.route],
+        metric: 'titleBaseline',
+        values: [screen.titleBaseline],
+        delta: null,
+      });
+    }
     for (const landmark of REQUIRED_LANDMARKS[screen.viewport] ?? []) {
       if (!screen.boxes?.[landmark]) {
         drift.push({

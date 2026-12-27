@@ -31,6 +31,7 @@ import {
   SCREEN_REGISTRY_ISSUES,
   saveScreenDesignBaseline,
 } from './screen-registry.mjs';
+import { auditStateDesign } from './state-design.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = resolve(__dirname, '../..');
@@ -1267,6 +1268,11 @@ export function runScreenCertification(options = {}) {
       }
     } catch (error) {
       issues.push(`screen design audit: ${error.message}`);
+    }
+    try {
+      issues.push(...auditStateDesign({ repoRoot, baseSha, changedFiles }));
+    } catch (error) {
+      issues.push(`state design audit: ${error.message}`);
     }
   }
   const ok = issues.length === 0;

@@ -53,6 +53,19 @@ export class IdempotencyBackendUnavailableError extends Error {
 
 export interface IdempotencyOptions {
   requireBackend?: boolean;
+  /** Give up on Redis after this long. The client's own retries take seconds. */
+  backendTimeoutMs?: number;
+  /** Told when the lock holds in this process only, before the work runs. */
+  onMemoryFallback?: () => void;
+}
+
+function within<T>(work: Promise<T>, ms?: number): Promise<T> {
+  if (!ms) return work;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('Redis timed out')), ms);
+  });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
 }
 
 // ============================================================================
@@ -118,10 +131,10 @@ async function acquireLock(
 
   if (redis) {
     try {
-      const result = await redis.set(lockKey, '1', {
-        nx: true,
-        ex: ttlSeconds,
-      });
+      const result = await within(
+        redis.set(lockKey, '1', { nx: true, ex: ttlSeconds }),
+        options.backendTimeoutMs
+      );
       if (result === 'OK') {
         // Mirror in memory so a mid-operation Redis flap cannot hand the same
         // key to a fallback acquire in this process.
@@ -146,6 +159,7 @@ async function acquireLock(
     return 'locked';
   }
   memoryLocks.set(lockKey, Date.now() + ttlSeconds * 1000);
+  options.onMemoryFallback?.();
   return 'acquired';
 }
 
@@ -154,7 +168,10 @@ async function acquireLock(
  *
  * @param key - Unique key for the operation
  */
-async function releaseLock(key: string): Promise<void> {
+async function releaseLock(
+  key: string,
+  backendTimeoutMs?: number
+): Promise<void> {
   const lockKey = `idempotency:${key}`;
   const redis = getRedis();
 
@@ -165,7 +182,7 @@ async function releaseLock(key: string): Promise<void> {
 
   if (redis) {
     try {
-      await redis.del(lockKey);
+      await within(redis.del(lockKey), backendTimeoutMs);
     } catch (error) {
       // A failed release must not mask the wrapped operation's outcome —
       // the lock still expires via its TTL. Report so the outage stays
@@ -256,7 +273,7 @@ export async function withIdempotency<T>(
   try {
     return await fn();
   } finally {
-    await releaseLock(key);
+    await releaseLock(key, options.backendTimeoutMs);
   }
 }
 
@@ -323,7 +340,7 @@ export async function tryWithIdempotency<T>(
       error: error instanceof Error ? error.message : 'Unknown error occurred',
     };
   } finally {
-    await releaseLock(key);
+    await releaseLock(key, options.backendTimeoutMs);
   }
 }
 

@@ -2,6 +2,7 @@
 
 import { DemoClientProviders } from '@/components/features/demo/DemoClientProviders';
 import { getIvoProfileFixture } from '@/components/features/demo/demo-ivo-profile-fixture';
+import { ProfileIllustration } from '@/features/profile/ProfileIllustration';
 import { ProfileSurfacePreview } from '@/features/profile/ProfileSurfacePreview';
 
 const PROFILE = getIvoProfileFixture(false);
@@ -15,13 +16,15 @@ const NIGHT_FERRY = PROFILE.releases
 export function ArtistProfileHeroScreen() {
   return (
     <DemoClientProviders>
-      <ProfileSurfacePreview
-        artist={PROFILE.artist}
-        socialLinks={PROFILE.socialLinks}
-        releases={NIGHT_FERRY}
-        genres={PROFILE.artist.genres}
-        profileHref={`/${PROFILE.artist.handle}`}
-      />
+      <ProfileIllustration value>
+        <ProfileSurfacePreview
+          artist={PROFILE.artist}
+          socialLinks={PROFILE.socialLinks}
+          releases={NIGHT_FERRY}
+          genres={PROFILE.artist.genres}
+          profileHref={`/${PROFILE.artist.handle}`}
+        />
+      </ProfileIllustration>
     </DemoClientProviders>
   );
 }
