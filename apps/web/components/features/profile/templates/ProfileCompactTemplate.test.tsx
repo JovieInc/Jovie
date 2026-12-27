@@ -89,14 +89,16 @@ describe('ProfileCompactTemplate states', () => {
       },
       showSubscriptionConfirmedBanner: true,
     });
-    const action = await screen.findByRole('button', { name: 'Confirm' });
-    expect(attempts()).toHaveLength(1);
+    const action = await screen.findByRole('button', {
+      name: 'Turn On Alerts',
+    });
+    expect(attempts()).toHaveLength(0);
     expect(window.location.hash).toBe('');
     await user.click(action);
     expect(
-      await screen.findByRole('button', { name: 'Confirm' })
+      await screen.findByRole('button', { name: 'Turn On Alerts' })
     ).toBeVisible();
-    expect(attempts()).toHaveLength(2);
+    expect(attempts()).toHaveLength(1);
     expect(window.location.pathname).toBe('/lunarfern');
     await user.click(screen.getByRole('button', { name: 'Dismiss' }));
     window.history.replaceState({}, '', '/');

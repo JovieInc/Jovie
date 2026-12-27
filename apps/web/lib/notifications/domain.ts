@@ -425,7 +425,7 @@ function buildUpsertConfig(
 
   const emailVerifyFields = confirmationKey
     ? {
-        confirmationToken: drizzleSql`COALESCE(${notificationSubscriptions.confirmationToken}, ${confirmationKey})`,
+        confirmationToken: drizzleSql`CASE WHEN ${notificationSubscriptions.confirmedAt} IS NULL THEN ${confirmationKey} ELSE ${notificationSubscriptions.confirmationToken} END`,
         confirmationSentAt: new Date(),
       }
     : {};
@@ -655,14 +655,14 @@ export const subscribeToNotificationsDomain = async (
       return buildSmsPendingSubscribeResponse(dynamicEnabled);
     }
 
-    // Default preferences: all content categories enabled
+    // Defaults apply on insert only. A resend must never change saved choices.
     const defaultPreferences: FanNotificationPreferences = {
-      releasePreview: true,
+      releasePreview: channel === 'sms',
       releaseDay: true,
       newMusic: true,
-      tourDates: true,
-      merch: true,
-      general: true,
+      tourDates: channel === 'sms',
+      merch: channel === 'sms',
+      general: channel === 'sms',
     };
 
     const confirmationKey = channel === 'email' ? newConfirmationKey() : null;
@@ -1215,7 +1215,7 @@ export const updateContentPreferencesDomain = async (
 
     // Fail closed on scope escalation: enabling notifications (a disabled
     // category or artist email opt-in) requires a management token issued
-    // by the email OTP flow and bound to this artist + email. Opting out
+    // after mailbox verification and bound to this artist + email. Opting out
     // never requires proof of control.
     const token = management_token ?? context?.managementToken ?? null;
     for (const row of existing) {
@@ -1268,7 +1268,19 @@ export const updateContentPreferencesDomain = async (
       const [updated] = await db
         .update(subs)
         .set(nextValues)
-        .where(eq(subs.id, row.id))
+        .where(
+          and(
+            eq(subs.id, row.id),
+            artist_email_opt_in === true
+              ? and(
+                  eq(subs.channel, 'email'),
+                  isNotNull(subs.confirmedAt),
+                  isNull(subs.unsubscribedAt),
+                  drizzleSql`exists (select 1 from ${creatorProfiles} where ${creatorProfiles.id} = ${artist_id} and ${creatorProfiles.settings}->'notifications'->'artistEmailReady' = 'true'::jsonb)`
+                )
+              : undefined
+          )
+        )
         .returning({ id: subs.id });
 
       if (updated) totalUpdated++;

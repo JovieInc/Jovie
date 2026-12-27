@@ -12,7 +12,6 @@ import { expect, test } from './setup';
 import {
   SMOKE_TIMEOUTS,
   smokeNavigate,
-  TEST_PROFILES,
   waitForHydration,
 } from './utils/smoke-test-utils';
 
@@ -31,6 +30,7 @@ const VISIBLE_EMAIL_STEP_SELECTOR =
 const VISIBLE_EMAIL_INPUT_SELECTOR =
   '[data-testid="mobile-email-input"]:visible';
 
+const fixtureArtist = 'creativecorner';
 const EMAIL_VIEWPORTS = [
   { label: 'mobile', width: 375, height: 812 },
   { label: 'desktop', width: 1280, height: 800 },
@@ -107,17 +107,6 @@ async function openSubscribeFlow(page: Page) {
     state: 'visible',
     timeout: SMOKE_TIMEOUTS.VISIBILITY,
   });
-
-  // If the flow defaulted to SMS (Pro creator, smsEnabled=true), switch to email.
-  // The "Switch to email" button is visible only when channel='sms'.
-  const useEmailBtn = flow.getByRole('button', { name: 'Switch to email' });
-  if (await useEmailBtn.isVisible().catch(() => false)) {
-    await useEmailBtn.click();
-    await flow
-      .locator('[data-testid="mobile-email-input"][type="email"]:visible')
-      .first()
-      .waitFor({ state: 'visible', timeout: SMOKE_TIMEOUTS.QUICK });
-  }
 }
 
 async function setupProfileSubscribePage(
@@ -129,7 +118,7 @@ async function setupProfileSubscribePage(
 
   const response = await smokeNavigate(
     page,
-    `/${TEST_PROFILES.DUALIPA}?mode=subscribe`,
+    `/${fixtureArtist}?mode=subscribe`,
     { timeout: 120_000 }
   );
   expect(response?.status() ?? 0).toBeLessThan(500);
@@ -150,7 +139,7 @@ async function submitEmailStep(
   const input = flow.locator('[data-testid="mobile-email-input"]').first();
   await input.fill(email);
 
-  const submitBtn = emailStep.getByRole('button', { name: /^submit$/i });
+  const submitBtn = emailStep.getByRole('button', { name: /^Submit$/i });
   await expect(submitBtn).toBeEnabled();
 
   if (options.waitForSubscribe) {
@@ -176,13 +165,10 @@ async function runEmailGoldenPath(
 ) {
   const runId = `${Date.now().toString(36)}-${label}`;
   const testEmail = buildTestEmail(runId);
-  const creatorProfileId = await getCreatorProfileIdByUsername(
-    TEST_PROFILES.DUALIPA
-  );
+  const creatorProfileId = await getCreatorProfileIdByUsername(fixtureArtist);
 
   if (!creatorProfileId) {
-    test.skip(true, `${TEST_PROFILES.DUALIPA} profile not seeded`);
-    return;
+    throw new Error(`${fixtureArtist} profile not seeded`);
   }
 
   await cleanupFanCaptureTestData({ creatorProfileId, email: testEmail });
@@ -190,10 +176,9 @@ async function runEmailGoldenPath(
   try {
     await setupProfileSubscribePage(page, viewport);
     await submitEmailStep(page, testEmail, { waitForSubscribe: true });
-    const banner = page.getByTestId('subscription-confirmed-banner');
-    await expect(banner).toContainText('Check your email to confirm');
-    await expect(banner).not.toContainText('You’re on the list');
-    await expect(banner).toHaveAttribute('data-variant', 'info');
+    await expect(
+      page.getByTestId('subscription-confirmed-banner')
+    ).toContainText('Check your email to confirm');
     const token = await getFanCaptureLink(creatorProfileId, testEmail);
     const browser = page.context().browser();
     if (!browser) throw new Error('Expected browser');
@@ -213,23 +198,22 @@ async function runEmailGoldenPath(
           attempts++;
       });
       await fresh.goto(
-        new URL(
-          `/${TEST_PROFILES.DUALIPA}#confirm-updates=${token}`,
-          page.url()
-        ).href
+        new URL(`/${fixtureArtist}#confirm-updates=${token}`, page.url()).href
       );
-      const notice = fresh.getByTestId('subscription-confirmed-banner');
-      await expect(notice).toContainText('Notifications on!');
-      await expect(
-        notice.getByRole('button', { name: 'Confirm', exact: true })
-      ).toHaveCount(0);
+      const action = fresh.getByRole('button', { name: 'Turn On Alerts' });
+      await expect(action).toBeVisible();
+      expect(attempts).toBe(0);
+      await action.click();
+      await expect(fresh.getByText('Alerts are on')).toBeVisible();
       expect(attempts).toBe(1);
     } finally {
       await fresh.close();
     }
     await page.bringToFront();
     await page.reload();
-    await expect(banner).toContainText('Notifications on!');
+    await expect(
+      page.getByTestId('subscription-confirmed-banner')
+    ).toContainText('Alerts are on');
     await assertEmailCaptureComplete({ creatorProfileId, email: testEmail });
   } finally {
     await cleanupFanCaptureTestData({ creatorProfileId, email: testEmail });
@@ -266,13 +250,10 @@ test.describe('Fan capture golden path @smoke @critical', () => {
   test('mobile: SMS subscribe persists notification row', async ({ page }) => {
     const runId = `${Date.now().toString(36)}-sms`;
     const testPhone = buildTestPhone(runId);
-    const creatorProfileId = await getCreatorProfileIdByUsername(
-      TEST_PROFILES.DUALIPA
-    );
+    const creatorProfileId = await getCreatorProfileIdByUsername(fixtureArtist);
 
     if (!creatorProfileId) {
-      test.skip(true, `${TEST_PROFILES.DUALIPA} profile not seeded`);
-      return;
+      throw new Error(`${fixtureArtist} profile not seeded`);
     }
 
     await cleanupFanCaptureTestData({

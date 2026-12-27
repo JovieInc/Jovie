@@ -30,6 +30,19 @@ describe('TableArtwork', () => {
     fireEvent.error(cover);
     expect(container.querySelector('img')).not.toHaveAttribute('crossorigin');
   });
+  it('loads a music service cover at the drawn size and falls back to the original', () => {
+    const original = 'https://i.scdn.co/image/ab67616d0000b273cover';
+    const { container } = render(
+      <TableArtwork src={original} title='Song' size={40} />
+    );
+    const cover = container.querySelector('img') as HTMLImageElement;
+    const sized = new URL(cover.src);
+    expect(sized.pathname).toBe('/_next/image');
+    expect(sized.searchParams.get('url')).toBe(original);
+    expect(Number(sized.searchParams.get('w'))).toBeLessThanOrEqual(128);
+    fireEvent.error(cover);
+    expect(container.querySelector('img')?.src).toBe(original);
+  });
   it('restores the original for interactive rows only with hover capability and respects reduced motion', () => {
     const css = readFileSync(
       'components/shell/TableArtwork.module.css',

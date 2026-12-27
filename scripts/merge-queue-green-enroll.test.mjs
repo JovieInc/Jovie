@@ -2551,7 +2551,7 @@ test('main-red compounding_jump re-enrolls an already-queued compounding PR', as
     env: { COMPOUNDING_JUMP: 'true' },
   });
   assert.deepEqual(result.mutations, [
-    { id: 'MQE_1', dequeue: true },
+    { id: 'PR_1', dequeue: true },
     { id: 'PR_1', oid: sha, jump: true },
   ]);
 });

@@ -31,6 +31,7 @@ import {
 } from '@/lib/db/schema/leads';
 import { detectSpotifyReleases } from '@/lib/discography/spotify-release-detection';
 import { processCampaigns } from '@/lib/email/campaigns/processor';
+import { runYearlyReminders } from '@/lib/email/yearly-reminder';
 import { env } from '@/lib/env-server';
 import { founderAlertsJob } from '@/lib/founder-alerts/server';
 import { founderWelcomeJob } from '@/lib/founder-welcome/server';
@@ -212,6 +213,9 @@ export async function GET(request: Request) {
   results.summerCardDefaults = await runSubJob(
     'summerCardDefaults',
     async () => ({ ...(await settleSummerCards(new Date())) })
+  );
+  results.yearlyReminders = await runSubJob('yearlyReminders', () =>
+    runYearlyReminders()
   );
   results.claimProofReminder = await runSubJob('claimProofReminder', () =>
     remindClaimProofReviews()
