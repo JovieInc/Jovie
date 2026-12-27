@@ -77,6 +77,10 @@ async function ensureWaitlistTable() {
   try {
     return await doesTableExist('waitlist_entries');
   } catch (error) {
+    void captureError('Waitlist API DB connectivity error', undefined, {
+      route: '/api/waitlist',
+    });
+
     logger.error('Waitlist API DB connectivity error', error);
     return false;
   }

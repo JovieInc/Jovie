@@ -11,6 +11,7 @@ import {
   hasAdvancedFeatures,
   isProPlan,
 } from '@/lib/entitlements/registry';
+import { captureError } from '@/lib/error-tracking';
 import { captureRevenueSpineFailure } from '@/lib/observability/revenue-spine';
 import { isLegacyFanSendPrice } from '@/lib/stripe/config';
 import {
@@ -185,6 +186,12 @@ export async function getCurrentUserEntitlements(options?: {
     );
     userEmail = userIdentity.email;
   } catch (error) {
+    void captureError(
+      'Failed to load user identity for entitlements',
+      undefined,
+      { operation: 'entitlements/server' }
+    );
+
     logger.error('Failed to load user identity for entitlements', {
       error,
     });

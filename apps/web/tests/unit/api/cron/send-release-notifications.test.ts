@@ -118,6 +118,7 @@ vi.mock('@/lib/env-server', () => ({
 }));
 
 vi.mock('@/lib/error-tracking', () => ({
+  captureWarning: vi.fn(),
   captureError: vi.fn(),
 }));
 

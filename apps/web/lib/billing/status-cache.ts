@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { captureWarning } from '@/lib/error-tracking';
 import { getRedis } from '@/lib/redis';
 import { logger } from '@/lib/utils/logger';
 
@@ -53,6 +54,10 @@ export async function readCachedBillingStatus(
 
     return entry;
   } catch (error) {
+    void captureWarning('Billing status cache read failed', undefined, {
+      operation: 'billing/status-cache',
+    });
+
     logger.warn('Billing status cache read failed', {
       userId,
       error,

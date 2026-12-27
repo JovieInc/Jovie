@@ -24,7 +24,7 @@ import { fanReleaseNotifications } from '@/lib/db/schema/dsp-enrichment';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { getBatchCreatorEntitlements } from '@/lib/entitlements/creator-plan';
 import { env } from '@/lib/env-server';
-import { captureError } from '@/lib/error-tracking';
+import { captureError, captureWarning } from '@/lib/error-tracking';
 import { getReleaseNotificationEligibility } from '@/lib/notifications/release-eligibility';
 import { sendsReleaseEmails } from '@/lib/notifications/release-email-cap';
 import { recordReleaseQueued } from '@/lib/notifications/release-events';
@@ -119,6 +119,12 @@ async function insertNotificationBatch(
       .returning({ id: fanReleaseNotifications.id });
     return inserted.length;
   } catch (err) {
+    void captureError(
+      '[schedule-release-notifications] Batch insert failed',
+      undefined,
+      { route: '/api/cron/schedule-release-notifications' }
+    );
+
     logger.error(
       '[schedule-release-notifications] Batch insert failed, continuing:',
       err
@@ -305,6 +311,12 @@ export async function scheduleReleaseNotifications(): Promise<{
   try {
     entitlementsMap = await getBatchCreatorEntitlements(creatorProfileIds);
   } catch (error) {
+    void captureWarning(
+      '[schedule-release-notifications] Batch entitlements lookup failed',
+      undefined,
+      { route: '/api/cron/schedule-release-notifications' }
+    );
+
     logger.warn(
       '[schedule-release-notifications] Batch entitlements lookup failed, preserving releases for retry',
       {
@@ -437,6 +449,10 @@ export async function scheduleReleaseNotifications(): Promise<{
       totalScheduled += count;
       await recordReleaseQueued(release, count);
     } catch (err) {
+      void captureError('Release notification scheduling failed', undefined, {
+        route: '/api/cron/schedule-release-notifications',
+      });
+
       logger.error(
         `[schedule-release-notifications] Failed to schedule notifications for release ${release.id}:`,
         err

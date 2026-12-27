@@ -1,6 +1,5 @@
 import { createHash } from 'node:crypto';
 import { and, count, eq, gt, isNotNull, isNull, lt, or } from 'drizzle-orm';
-
 import { db, withRetry } from '@/lib/db';
 import { suppressionReasonEnum } from '@/lib/db/schema/enums';
 import {
@@ -10,6 +9,7 @@ import {
   notificationDeliveryLog,
   type SuppressionMetadata,
 } from '@/lib/db/schema/suppression';
+import { captureError } from '@/lib/error-tracking';
 import { logger } from '@/lib/utils/logger';
 
 /**
@@ -257,6 +257,12 @@ export async function logDelivery(params: {
       metadata: params.metadata ?? {},
     });
   } catch (error) {
+    void captureError(
+      '[logDelivery] Failed to insert delivery log',
+      undefined,
+      { operation: 'notifications/suppression' }
+    );
+
     // Log but don't throw - delivery logging is best-effort
     logger.error('[logDelivery] Failed to insert delivery log', {
       error: error instanceof Error ? error.message : 'Unknown error',

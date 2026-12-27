@@ -13,10 +13,10 @@
 
 import { eq } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
-
 import { db } from '@/lib/db';
 import { notificationSubscriptions } from '@/lib/db/schema/analytics';
 import { verifyOneClickUnsubscribeToken } from '@/lib/email/one-click-unsubscribe-token';
+import { captureError } from '@/lib/error-tracking';
 import { logger } from '@/lib/utils/logger';
 
 export async function POST(request: Request): Promise<NextResponse> {
@@ -55,6 +55,10 @@ export async function POST(request: Request): Promise<NextResponse> {
     // RFC 8058 requires 200 OK regardless of whether the subscription existed
     return NextResponse.json({ ok: true });
   } catch (error) {
+    void captureError('One-click unsubscribe failed', undefined, {
+      route: '/api/notifications/unsubscribe/one-click',
+    });
+
     logger.error('One-click unsubscribe failed', { error });
     return NextResponse.json({ error: 'Internal error' }, { status: 500 });
   }

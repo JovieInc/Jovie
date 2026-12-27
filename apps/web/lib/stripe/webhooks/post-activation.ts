@@ -1,9 +1,8 @@
 import type Stripe from 'stripe';
-
 import { recordArtistOfferStage } from '@/lib/acquisition/artist-offer-funnel.server';
 import { markClaimVerificationsPaid } from '@/lib/claim/claim-verification.server';
 import { enqueuePaidWelcomeAfterEntitlement } from '@/lib/email/paid-welcome';
-import { captureCriticalError } from '@/lib/error-tracking';
+import { captureCriticalError, captureWarning } from '@/lib/error-tracking';
 import { attributeLeadPaidConversionByAppUserId } from '@/lib/leads/funnel-events';
 import { activateReferral, recordCommission } from '@/lib/referrals/service';
 import type { CheckoutCorrelation } from '@/lib/stripe/checkout-correlation';
@@ -90,6 +89,10 @@ export async function recordInvoicePaymentEffects(
         : undefined,
     });
   } catch (error) {
+    void captureWarning('Failed to record referral commission', undefined, {
+      operation: 'stripe/webhooks/post-activation',
+    });
+
     logger.warn('Failed to record referral commission', {
       error: error instanceof Error ? error.message : 'Unknown error',
       stripeInvoiceId: invoice.id,
@@ -107,6 +110,12 @@ async function tryActivateReferral(appUserId: string): Promise<void> {
   try {
     await activateReferral(appUserId);
   } catch (error) {
+    void captureWarning(
+      'Failed to activate referral on subscription activation',
+      undefined,
+      { operation: 'stripe/webhooks/post-activation' }
+    );
+
     logger.warn('Failed to activate referral on subscription activation', {
       error: error instanceof Error ? error.message : 'Unknown error',
     });

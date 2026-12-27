@@ -18,7 +18,7 @@ import type { ReleaseSourceType } from '@/lib/discography/queries';
 import { getReleaseDayNotificationEmail } from '@/lib/email/templates/release-day-notification';
 import { getBatchCreatorEntitlements } from '@/lib/entitlements/creator-plan';
 import { env } from '@/lib/env-server';
-import { captureError } from '@/lib/error-tracking';
+import { captureError, captureWarning } from '@/lib/error-tracking';
 import {
   getReleaseNotificationEligibility,
   type ReleaseNotificationEligibilityReason,
@@ -88,6 +88,12 @@ async function getCreatorEntitlementsMap(
       CreatorEntitlementEntry
     >;
   } catch (error) {
+    void captureWarning(
+      '[send-release-notifications] Batch entitlements lookup failed',
+      undefined,
+      { route: '/api/cron/send-release-notifications' }
+    );
+
     logger.warn(
       '[send-release-notifications] Batch entitlements lookup failed, preserving pending notifications for retry',
       {
@@ -616,6 +622,12 @@ async function processNotificationWithBatchedData(ctx: {
     );
     return 'failed';
   } catch (error) {
+    void captureError(
+      '[send-release-notifications] Failed to send notification',
+      undefined,
+      { route: '/api/cron/send-release-notifications' }
+    );
+
     await updateNotificationStatus(
       notification.id,
       now,

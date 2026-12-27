@@ -10,6 +10,7 @@ import 'server-only';
  */
 
 import { db } from '@/lib/db';
+import { captureWarning } from '@/lib/error-tracking';
 import { logger } from '@/lib/utils/logger';
 import { hashWaitlistInviteToken } from '@/lib/waitlist/tokens';
 import { winbackResumeKvKey } from '@/lib/waitlist/winback';
@@ -47,6 +48,12 @@ export async function resolveWinbackResumeToken(
     }
     return { entryId, batchId, capabilityKey };
   } catch (error) {
+    void captureWarning(
+      '[winback] resume token verification failed',
+      undefined,
+      { operation: 'waitlist/winback-resume.server' }
+    );
+
     logger.warn('[winback] resume token verification failed', { error });
     return null;
   }
@@ -64,6 +71,10 @@ export async function recordWinbackResumeClick(
       winback_cohort: 'resume_click',
     });
   } catch (error) {
+    void captureWarning('[winback] resume click tracking failed', undefined, {
+      operation: 'waitlist/winback-resume.server',
+    });
+
     logger.warn('[winback] resume click tracking failed', { error });
   }
 }

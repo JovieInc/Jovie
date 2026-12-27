@@ -12,6 +12,7 @@ import {
 import { libraryAssetApprovalStatuses } from '@/lib/db/schema/library';
 import { socialLinks } from '@/lib/db/schema/links';
 import { slugify } from '@/lib/discography/slug-policy';
+import { captureWarning } from '@/lib/error-tracking';
 import { isCodeFlagEnabled } from '@/lib/flags/code-flags';
 import { scheduleAfter } from '@/lib/next/schedule-after';
 import type { SpotifyTrack } from '@/lib/spotify';
@@ -111,6 +112,20 @@ export async function fetchOnboardingCatalogPreview(
       ...(firstReleaseYear ? { firstReleaseYear } : {}),
     };
   } catch (error) {
+    if (
+      !(
+        error &&
+        typeof error === 'object' &&
+        'status' in error &&
+        error.status === 404
+      )
+    )
+      void captureWarning(
+        'Onboarding catalog preview lookup failed',
+        undefined,
+        { operation: 'onboarding/catalog-preview.server' }
+      );
+
     logger.warn('Onboarding catalog preview lookup failed', {
       error,
       spotifyArtistId,

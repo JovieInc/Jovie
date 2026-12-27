@@ -65,6 +65,12 @@ async function readCountFromLinear(): Promise<number | null> {
     }
     return nodes.length;
   } catch (error) {
+    void captureWarning(
+      '[waitlist] Could not read open cohort learnings',
+      undefined,
+      { operation: 'waitlist/cohort-learnings' }
+    );
+
     logger.warn('[waitlist] Could not read open cohort learnings', {
       error: error instanceof Error ? error.message : 'Unknown error',
     });
@@ -84,6 +90,12 @@ async function saveCount(count: number): Promise<void> {
       redis.del(OUTAGE_ALERT_KEY),
     ]);
   } catch (error) {
+    void captureWarning(
+      '[waitlist] Could not save the cohort learnings count',
+      undefined,
+      { operation: 'waitlist/cohort-learnings' }
+    );
+
     logger.warn('[waitlist] Could not save the cohort learnings count', error);
   }
 }

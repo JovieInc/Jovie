@@ -13,6 +13,7 @@ import { users } from '@/lib/db/schema/auth';
 import { waitlistEntries } from '@/lib/db/schema/waitlist';
 import { withSerializableRetry } from '@/lib/db/serializable-retry';
 import { env } from '@/lib/env';
+import { captureWarning } from '@/lib/error-tracking';
 import { withSystemIngestionSession } from '@/lib/ingestion/session';
 import { notifySlackWaitlist } from '@/lib/notifications/providers/slack';
 import { normalizeEmail } from '@/lib/utils/email';
@@ -654,6 +655,12 @@ export async function submitWaitlistAccessRequest(
     // /waitlist visit. Mirror the normal-approval invalidation so middleware
     // doesn't keep redirecting the user back to /waitlist.
     await invalidateProxyUserStateCache(input.appUserId).catch(error => {
+      void captureWarning(
+        '[waitlist] Failed to invalidate proxy state on already_accepted',
+        undefined,
+        { operation: 'waitlist/access-request' }
+      );
+
       logger.warn(
         '[waitlist] Failed to invalidate proxy state on already_accepted',
         error
@@ -685,6 +692,10 @@ export async function submitWaitlistAccessRequest(
     !suppressCanaryCommunications
   ) {
     notifySlackWaitlist(input.fullName, normalizedEmail).catch(error => {
+      void captureWarning('[waitlist] Slack notification failed', undefined, {
+        operation: 'waitlist/access-request',
+      });
+
       logger.warn('[waitlist] Slack notification failed', error);
     });
   }

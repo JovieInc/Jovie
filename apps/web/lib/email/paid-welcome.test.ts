@@ -19,6 +19,8 @@ const {
   mockGetPriceMappingDetails: vi.fn(),
 }));
 
+const captureError = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/error-tracking', () => ({ captureError }));
 vi.mock('server-only', () => ({}));
 
 vi.mock('@/lib/db', () => ({
@@ -65,6 +67,7 @@ vi.mock('@/lib/utils/logger', () => ({
 
 import {
   buildPaidWelcomeDedupKey,
+  enqueuePaidWelcomeAfterEntitlement,
   isPaidSubscriptionStatus,
   maybeSendPaidWelcomeAfterEntitlement,
 } from './paid-welcome';
@@ -126,6 +129,24 @@ describe('paid welcome email', () => {
     mockInsertChain();
   });
 
+  it('reports unexpected enqueue failures without provider text or subscription IDs', async () => {
+    mockGetFlagOverrideMap.mockResolvedValue({ PAID_WELCOME_EMAIL: true });
+    mockInsert.mockImplementationOnce(() => {
+      throw new Error('provider ada@example.com');
+    });
+    enqueuePaidWelcomeAfterEntitlement({
+      appUserId: 'user-1',
+      clerkUserId: 'clerk_1',
+      subscription: subscription(),
+    });
+    await vi.waitFor(() =>
+      expect(captureError).toHaveBeenCalledWith(
+        'Paid welcome email failed',
+        undefined,
+        { operation: 'email/paid-welcome' }
+      )
+    );
+  });
   it('builds a subscription-scoped dedup key', () => {
     expect(buildPaidWelcomeDedupKey('sub_abc')).toBe(
       'send_paid_welcome:sub_abc'
@@ -149,6 +170,7 @@ describe('paid welcome email', () => {
     expect(result).toEqual({ status: 'skipped', reason: 'flag_off' });
     expect(mockSendEmail).not.toHaveBeenCalled();
     expect(mockInsert).not.toHaveBeenCalled();
+    expect(captureError).not.toHaveBeenCalled();
   });
 
   it('skips trialing subscriptions even when the flag is on', async () => {

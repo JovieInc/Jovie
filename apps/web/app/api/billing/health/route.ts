@@ -32,7 +32,7 @@ import { extractBearerToken, verifyCronRequest } from '@/lib/cron/auth';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
 import { billingAuditLog, stripeWebhookEvents } from '@/lib/db/schema/billing';
-import { captureWarning } from '@/lib/error-tracking';
+import { captureError, captureWarning } from '@/lib/error-tracking';
 import { RETRY_AFTER_HEALTH } from '@/lib/http/headers';
 import { withSystemIngestionSession } from '@/lib/ingestion/session';
 import { withTimeout } from '@/lib/resilience/primitives';
@@ -139,6 +139,10 @@ export async function GET(request: Request) {
   try {
     authorized = await canReadBillingHealthDetail(request);
   } catch (error) {
+    void captureError('Billing health authorization failed', undefined, {
+      route: '/api/billing/health',
+    });
+
     logger.error('Billing health authorization failed:', error);
     return publicLivenessResponse();
   }
@@ -358,6 +362,10 @@ async function getStripeActiveSubscriptionCount(): Promise<number> {
       (await countSubscriptionsWithStatus('trialing'))
     );
   } catch (error) {
+    void captureError('Failed to get Stripe subscription count', undefined, {
+      route: '/api/billing/health',
+    });
+
     logger.error('Failed to get Stripe subscription count:', error);
     return -1; // Return -1 to indicate error
   }

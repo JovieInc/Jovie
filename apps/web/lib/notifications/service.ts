@@ -1,6 +1,6 @@
 import { getCreatorEntitlements } from '@/lib/entitlements/creator-plan';
 import { TRIAL_NOTIFICATION_RECIPIENT_LIMIT } from '@/lib/entitlements/registry';
-import { captureError } from '@/lib/error-tracking';
+import { captureError, captureWarning } from '@/lib/error-tracking';
 import {
   getNotificationPreferences,
   markNotificationDismissed,
@@ -109,6 +109,12 @@ async function checkFanSendAccess(
     )
       return null;
   } catch (error) {
+    void captureError(
+      '[notifications] Fan-send eligibility unavailable',
+      undefined,
+      { operation: 'notifications/service' }
+    );
+
     logger.error('[notifications] Fan-send eligibility unavailable', { error });
   }
   return buildErrorResult(
@@ -399,6 +405,12 @@ async function handleSmsChannel(
         providerEventId: message.id,
       });
     } catch (suppressError) {
+      void captureWarning(
+        '[notifications] Failed to record suppression after 21610',
+        undefined,
+        { operation: 'notifications/service' }
+      );
+
       logger.warn('[notifications] Failed to record suppression after 21610', {
         notificationId: message.id,
         error:

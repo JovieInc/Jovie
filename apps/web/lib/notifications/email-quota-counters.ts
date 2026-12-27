@@ -10,6 +10,7 @@
 import { and, sql as drizzleSql, eq } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { creatorEmailQuotas } from '@/lib/db/schema/sender';
+import { captureWarning } from '@/lib/error-tracking';
 import { logger } from '@/lib/utils/logger';
 
 /**
@@ -96,6 +97,12 @@ export async function releaseEmailQuota(
       })
       .where(eq(creatorEmailQuotas.creatorProfileId, creatorProfileId));
   } catch (error) {
+    void captureWarning(
+      '[quota] Failed to release an unused reservation',
+      undefined,
+      { operation: 'notifications/email-quota-counters' }
+    );
+
     // Keeping the reservation only makes the cap stricter.
     logger.warn('[quota] Failed to release an unused reservation', {
       creatorProfileId,

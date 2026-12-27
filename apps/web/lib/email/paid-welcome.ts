@@ -6,6 +6,7 @@
  * publish the prod override and approve the first live send.
  */
 
+import { captureError } from '@/lib/error-tracking';
 import 'server-only';
 import { and, sql as drizzleSql, eq, lt, or } from 'drizzle-orm';
 import type Stripe from 'stripe';
@@ -287,6 +288,10 @@ export function enqueuePaidWelcomeAfterEntitlement(input: {
   plan?: string;
 }): void {
   void maybeSendPaidWelcomeAfterEntitlement(input).catch(error => {
+    void captureError('Paid welcome email failed', undefined, {
+      operation: 'email/paid-welcome',
+    });
+
     logger.warn('Paid welcome email failed', {
       subscriptionId: input.subscription.id,
       error: error instanceof Error ? error.message : 'Unknown error',

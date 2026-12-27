@@ -18,6 +18,7 @@ import {
   interviewSignalSchema,
 } from '@/lib/chat/tools/onboarding-signals';
 import { captureOnboardingWant } from '@/lib/chat/tools/onboarding-want-capture';
+import { captureWarning } from '@/lib/error-tracking';
 import {
   type CanonicalArtistMetrics,
   normalizeArtistMetrics,
@@ -346,6 +347,20 @@ export async function buildConfirmSpotifyArtistOutput(
   try {
     artist = await getSpotifyArtist(spotifyArtistId);
   } catch (error) {
+    if (
+      !(
+        error &&
+        typeof error === 'object' &&
+        'status' in error &&
+        error.status === 404
+      )
+    )
+      void captureWarning(
+        'Onboarding Spotify artist enrichment failed',
+        undefined,
+        { operation: 'chat/tools/onboarding-tool-impls' }
+      );
+
     logger.warn('Onboarding Spotify artist enrichment failed', {
       error,
       spotifyArtistId,

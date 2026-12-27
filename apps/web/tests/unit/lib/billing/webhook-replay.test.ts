@@ -27,6 +27,7 @@ vi.mock('@/lib/merch/orders', () => ({
   handleMerchCheckoutPaymentFailed: mockMerchPaymentFailed,
 }));
 vi.mock('@/lib/error-tracking', () => ({
+  captureWarning: vi.fn(),
   captureCriticalError: mockCaptureCriticalError,
 }));
 vi.mock('@/lib/utils/logger', () => ({

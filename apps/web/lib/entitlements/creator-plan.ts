@@ -5,6 +5,7 @@ import { db, withRetry } from '@/lib/db';
 import { QUERY_TIMEOUTS } from '@/lib/db/query-timeout';
 import { users } from '@/lib/db/schema/auth';
 import { creatorProfiles, userProfileClaims } from '@/lib/db/schema/profiles';
+import { captureError } from '@/lib/error-tracking';
 import { isLegacyFanSendPrice } from '@/lib/stripe/config';
 import { logger } from '@/lib/utils/logger';
 import {
@@ -174,6 +175,10 @@ export async function getCreatorEntitlementsWithOwner(
       }),
     };
   } catch (error) {
+    void captureError('Failed to load creator entitlements', undefined, {
+      operation: 'entitlements/creator-plan',
+    });
+
     logger.error(
       'Failed to load creator entitlements',
       {

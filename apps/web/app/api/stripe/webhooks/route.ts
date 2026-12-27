@@ -29,7 +29,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import type Stripe from 'stripe';
 import { stripeWebhookEvents } from '@/lib/db/schema/billing';
 import { env } from '@/lib/env-server';
-import { captureCriticalError } from '@/lib/error-tracking';
+import { captureCriticalError, captureWarning } from '@/lib/error-tracking';
 import { withSystemIngestionSession } from '@/lib/ingestion/session';
 import { captureRevenueSpineFailure } from '@/lib/observability/revenue-spine';
 import { stripe } from '@/lib/stripe/client';
@@ -339,6 +339,12 @@ export async function POST(request: NextRequest) {
             { headers: NO_STORE_HEADERS }
           );
         } catch (captureError) {
+          void captureWarning(
+            'Stripe webhook reconciliation capture failed',
+            undefined,
+            { route: '/api/stripe/webhooks' }
+          );
+
           logger.warn('Stripe webhook reconciliation capture failed', {
             eventId: event.id,
             error: captureError,
@@ -378,6 +384,12 @@ export async function POST(request: NextRequest) {
               )
           );
         } catch (leaseReleaseError) {
+          void captureWarning(
+            'Stripe webhook lease release failed',
+            undefined,
+            { route: '/api/stripe/webhooks' }
+          );
+
           logger.warn('Stripe webhook lease release failed', {
             eventId: event.id,
             error: leaseReleaseError,

@@ -9,7 +9,7 @@ import {
 import { db } from '@/lib/db';
 import { chatMessages } from '@/lib/db/schema/chat';
 import { workflowRuns } from '@/lib/db/schema/connectors';
-import { captureError } from '@/lib/error-tracking';
+import { captureError, captureWarning } from '@/lib/error-tracking';
 import { logger } from '@/lib/utils/logger';
 import {
   ONBOARDING_PRESENCE_BUILD_WORKFLOW_KIND,
@@ -148,6 +148,10 @@ export async function advanceOnboardingPresenceBuild(options: {
         completedAt: new Date().toISOString(),
       };
     } catch (stepError) {
+      void captureWarning('[presence-build] step failed', undefined, {
+        operation: 'onboarding/presence-build/advance',
+      });
+
       const message =
         stepError instanceof Error ? stepError.message : String(stepError);
       logger.warn('[presence-build] step failed', {

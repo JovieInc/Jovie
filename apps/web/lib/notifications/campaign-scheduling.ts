@@ -18,6 +18,7 @@ import { and, asc, sql as drizzleSql, eq, gt, inArray } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { notificationSubscriptions } from '@/lib/db/schema/analytics';
 import { fanReleaseNotifications } from '@/lib/db/schema/dsp-enrichment';
+import { captureError } from '@/lib/error-tracking';
 import { tryWithIdempotency } from '@/lib/idempotency';
 import {
   type BlockedEffectReceipt,
@@ -104,6 +105,10 @@ async function insertCampaignBatch(
 
     return { inserted: insertedCount, deduped: dedupedCount };
   } catch (err) {
+    void captureError('[campaign-scheduling] Batch insert failed', undefined, {
+      operation: 'notifications/campaign-scheduling',
+    });
+
     logger.error('[campaign-scheduling] Batch insert failed, continuing:', err);
     return { inserted: 0, deduped: 0 };
   }

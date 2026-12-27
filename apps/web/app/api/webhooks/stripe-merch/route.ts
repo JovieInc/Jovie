@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server';
 import type Stripe from 'stripe';
 import { stripeWebhookEvents } from '@/lib/db/schema/billing';
 import { env } from '@/lib/env-server';
-import { captureCriticalError } from '@/lib/error-tracking';
+import { captureCriticalError, captureWarning } from '@/lib/error-tracking';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
 import { withSystemIngestionSession } from '@/lib/ingestion/session';
 import {
@@ -191,6 +191,12 @@ export async function POST(request: NextRequest) {
             { headers: NO_STORE_HEADERS }
           );
         } catch (captureError) {
+          void captureWarning(
+            '[merch] reconciliation capture failed',
+            undefined,
+            { route: '/api/webhooks/stripe-merch' }
+          );
+
           logger.warn('[merch] reconciliation capture failed', {
             eventId: event.id,
             error: captureError,

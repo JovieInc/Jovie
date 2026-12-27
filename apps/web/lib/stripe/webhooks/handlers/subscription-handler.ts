@@ -15,12 +15,15 @@
 
 import { eq } from 'drizzle-orm';
 import type Stripe from 'stripe';
-
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { getPlanDisplayName } from '@/lib/entitlements/registry';
-import { captureCriticalError, logFallback } from '@/lib/error-tracking';
+import {
+  captureCriticalError,
+  captureWarning,
+  logFallback,
+} from '@/lib/error-tracking';
 import {
   notifySlackCancellation,
   notifySlackUpgrade,
@@ -180,6 +183,12 @@ export class SubscriptionHandler extends BaseSubscriptionHandler {
         throw new Error('Billing update omitted canonical app user ID');
       }
       this.sendUpgradeNotification(result.appUserId, result.plan).catch(err => {
+        void captureWarning(
+          '[subscription-handler] Slack notification failed',
+          undefined,
+          { operation: 'stripe/webhooks/handlers/subscription-handler' }
+        );
+
         logger.warn('[subscription-handler] Slack notification failed', err);
       });
     }
@@ -298,6 +307,12 @@ export class SubscriptionHandler extends BaseSubscriptionHandler {
     // (fire-and-forget — the alert must not fail the webhook).
     if (result.success && !result.skipped && result.isActive === false) {
       this.sendCancellationNotification(result.appUserId).catch(err => {
+        void captureWarning(
+          '[subscription-handler] Slack cancellation notification failed',
+          undefined,
+          { operation: 'stripe/webhooks/handlers/subscription-handler' }
+        );
+
         logger.warn(
           '[subscription-handler] Slack cancellation notification failed',
           err
@@ -405,6 +420,12 @@ export class SubscriptionHandler extends BaseSubscriptionHandler {
           await expireReferralOnChurn(result.appUserId);
         }
       } catch (error) {
+        void captureWarning(
+          'Failed to expire referral on subscription deletion',
+          undefined,
+          { operation: 'stripe/webhooks/handlers/subscription-handler' }
+        );
+
         logger.warn('Failed to expire referral on subscription deletion', {
           error: error instanceof Error ? error.message : 'Unknown error',
         });
@@ -413,6 +434,12 @@ export class SubscriptionHandler extends BaseSubscriptionHandler {
 
     if (!result.skipped) {
       this.sendCancellationNotification(result.appUserId).catch(err => {
+        void captureWarning(
+          '[subscription-handler] Slack cancellation notification failed',
+          undefined,
+          { operation: 'stripe/webhooks/handlers/subscription-handler' }
+        );
+
         logger.warn(
           '[subscription-handler] Slack cancellation notification failed',
           err

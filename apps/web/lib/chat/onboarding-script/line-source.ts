@@ -6,6 +6,7 @@ import { excludeOtherSegments } from '@/lib/creator/segment-registry';
 import type { ResolvedSegment } from '@/lib/creator/segments';
 import { db } from '@/lib/db';
 import { onboardingScriptLines } from '@/lib/db/schema/onboarding-script';
+import { captureWarning } from '@/lib/error-tracking';
 import { logger } from '@/lib/utils/logger';
 import {
   hashSessionId,
@@ -135,6 +136,12 @@ export async function loadScriptBank(): Promise<ScriptBank> {
       });
     }
   } catch (error) {
+    void captureWarning(
+      'Onboarding script bank DB load failed; serving seeds',
+      undefined,
+      { operation: 'chat/onboarding-script/line-source' }
+    );
+
     logger.warn('Onboarding script bank DB load failed; serving seeds', {
       error,
     });

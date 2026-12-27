@@ -17,7 +17,7 @@ import {
   writeGenerationTaggedBillingStatus,
 } from '@/lib/entitlements/billing-status-cache-generation';
 import { getEffectivePlan } from '@/lib/entitlements/registry';
-import { captureError } from '@/lib/error-tracking';
+import { captureError, captureWarning } from '@/lib/error-tracking';
 import { RETRY_AFTER_SERVICE } from '@/lib/http/headers';
 import { getUserBillingInfo } from '@/lib/stripe/customer-sync';
 import { logger } from '@/lib/utils/logger';
@@ -68,6 +68,10 @@ async function readTrialFields(appUserId: string): Promise<{
       trialNotificationsSent: record.trialNotificationsSent ?? 0,
     };
   } catch (error) {
+    void captureWarning('trial_fields_unavailable', undefined, {
+      route: '/api/billing/status',
+    });
+
     logger.warn('trial_fields_unavailable', {
       appUserId,
       error,

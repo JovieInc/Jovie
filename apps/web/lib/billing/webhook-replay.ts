@@ -12,6 +12,7 @@ import type Stripe from 'stripe';
 import { db } from '@/lib/db';
 import { stripeWebhookEvents } from '@/lib/db/schema/billing';
 import { merchOrders } from '@/lib/db/schema/merch';
+import { captureWarning } from '@/lib/error-tracking';
 import { withSystemIngestionSession } from '@/lib/ingestion/session';
 import {
   handleMerchChargeRefunded,
@@ -221,6 +222,10 @@ async function replayOne(
         summary.testModeOrphans.push(issue);
         return;
       } catch (markError) {
+        void captureWarning('Test-mode orphan closure failed', undefined, {
+          operation: 'billing/webhook-replay',
+        });
+
         issue.reason = `${reason}; test-mode orphan close failed: ${
           markError instanceof Error ? markError.message : String(markError)
         }`;
@@ -253,6 +258,11 @@ async function replayOne(
       }
     }
 
+    void captureWarning(
+      '[billing-webhook-replay] stored event failed',
+      undefined,
+      { operation: 'billing/webhook-replay' }
+    );
     logger.warn('[billing-webhook-replay] stored event failed', issue);
     summary.failed.push(issue);
   }

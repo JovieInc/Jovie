@@ -17,9 +17,12 @@
  */
 
 import type Stripe from 'stripe';
-
 import { markClaimPaymentsReversed } from '@/lib/claim/claim-verification.server';
-import { captureCriticalError, logFallback } from '@/lib/error-tracking';
+import {
+  captureCriticalError,
+  captureWarning,
+  logFallback,
+} from '@/lib/error-tracking';
 import { sendSlackMessage } from '@/lib/notifications/providers/slack';
 import {
   expireReferralOnChurn,
@@ -341,6 +344,12 @@ export class ChargeHandler implements WebhookHandler {
         await expireReferralOnChurn(result.appUserId);
       }
     } catch (error) {
+      void captureWarning(
+        'Failed to expire referral on charge reversal',
+        undefined,
+        { operation: 'stripe/webhooks/handlers/charge-handler' }
+      );
+
       logger.warn('Failed to expire referral on charge reversal', {
         error: error instanceof Error ? error.message : 'Unknown error',
       });
@@ -379,6 +388,10 @@ export class ChargeHandler implements WebhookHandler {
         });
       }
     } catch {
+      void captureWarning('Charge reversal Slack alert failed', undefined, {
+        operation: 'stripe/webhooks/handlers/charge-handler',
+      });
+
       logger.warn('Charge reversal Slack alert failed', {
         stripeEventId: details.stripeEventId,
       });

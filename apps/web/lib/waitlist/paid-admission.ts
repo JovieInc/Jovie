@@ -4,6 +4,7 @@ import { and, eq } from 'drizzle-orm';
 import { invalidateProxyUserStateCache } from '@/lib/auth/proxy-state';
 import { runAtomicDbOperation } from '@/lib/db/legacy-transaction';
 import { users } from '@/lib/db/schema/auth';
+import { captureWarning } from '@/lib/error-tracking';
 import { logger } from '@/lib/utils/logger';
 import { approvePaidWaitlistEntryInTx } from '@/lib/waitlist/approval';
 
@@ -55,6 +56,12 @@ export async function admitPaidUser(input: {
   await Promise.all(
     [...new Set([input.appUserId, ...input.cacheKeys])].map(key =>
       invalidateProxyUserStateCache(key).catch(error => {
+        void captureWarning(
+          '[waitlist] paid admission cache invalidation failed',
+          undefined,
+          { operation: 'waitlist/paid-admission' }
+        );
+
         logger.warn(
           '[waitlist] paid admission cache invalidation failed',
           error

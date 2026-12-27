@@ -97,6 +97,7 @@ vi.mock('@/lib/stripe/customer-sync', () => ({
 }));
 
 vi.mock('@/lib/error-tracking', () => ({
+  captureWarning: vi.fn(),
   captureCriticalError: mockCaptureCriticalError,
   logFallback: mockLogFallback,
 }));

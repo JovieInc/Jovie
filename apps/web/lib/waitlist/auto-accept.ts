@@ -19,6 +19,7 @@ import { users } from '@/lib/db/schema/auth';
 import { emailSuppressions } from '@/lib/db/schema/suppression';
 import { waitlistEntries } from '@/lib/db/schema/waitlist';
 import { withSerializableRetry } from '@/lib/db/serializable-retry';
+import { captureWarning } from '@/lib/error-tracking';
 import { withSystemIngestionSession } from '@/lib/ingestion/session';
 import { hashEmail } from '@/lib/notifications/suppression';
 import { logger } from '@/lib/utils/logger';
@@ -310,6 +311,12 @@ export async function runWaitlistAutoAccept(
         skipped += 1;
       }
     } catch (error) {
+      void captureWarning(
+        '[waitlist] Auto-accept candidate failed',
+        undefined,
+        { operation: 'waitlist/auto-accept' }
+      );
+
       failed += 1;
       logger.warn('[waitlist] Auto-accept candidate failed', {
         entryId: candidate.id,

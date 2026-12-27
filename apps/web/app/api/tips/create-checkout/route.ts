@@ -7,7 +7,7 @@ import { db } from '@/lib/db';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { publicEnv } from '@/lib/env-public';
 import { env } from '@/lib/env-server';
-import { captureCriticalError } from '@/lib/error-tracking';
+import { captureCriticalError, captureError } from '@/lib/error-tracking';
 import { getAppFlagValue } from '@/lib/flags/server';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
 import {
@@ -80,6 +80,10 @@ export async function GET(req: NextRequest) {
       { headers: NO_STORE_HEADERS }
     );
   } catch (error) {
+    void captureError('Tip checkout capability lookup failed', undefined, {
+      route: '/api/tips/create-checkout',
+    });
+
     logger.error('Tip checkout capability lookup failed:', error);
     return NextResponse.json(
       { available: false },

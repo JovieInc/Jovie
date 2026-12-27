@@ -49,6 +49,7 @@ vi.mock('@/lib/db/schema/profiles', () => ({
 }));
 
 vi.mock('@/lib/error-tracking', () => ({
+  captureError: vi.fn(),
   captureCriticalError: mockCaptureCriticalError,
 }));
 

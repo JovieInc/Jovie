@@ -10,6 +10,7 @@
 import { and, sql as drizzleSql, isNull } from 'drizzle-orm';
 import { stripeWebhookEvents } from '@/lib/db/schema/billing';
 import { sqlTimestamp } from '@/lib/db/sql-helpers';
+import { captureError } from '@/lib/error-tracking';
 import { withSystemIngestionSession } from '@/lib/ingestion/session';
 import { toISOStringOrNull } from '@/lib/utils/date';
 import { parseDate } from '@/lib/utils/date-formatting';
@@ -161,6 +162,12 @@ export async function readUnprocessedWebhookBreakdown(
     );
     return summarizeUnprocessedWebhookRows(rows);
   } catch (error) {
+    void captureError(
+      '[billing-health] Unprocessed webhook breakdown failed',
+      undefined,
+      { operation: 'billing/webhook-backlog-breakdown' }
+    );
+
     logger.error(
       '[billing-health] Unprocessed webhook breakdown failed',
       error

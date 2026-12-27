@@ -1,7 +1,6 @@
 /** Stripe invoice.payment_succeeded / invoice.payment_failed webhook handler. */
 
 import type Stripe from 'stripe';
-
 import {
   captureCriticalError,
   captureWarning,
@@ -113,6 +112,10 @@ export class PaymentHandler extends BaseSubscriptionHandler {
       priceId,
       invoiceId: invoice.id,
     }).catch(error => {
+      void captureWarning('Failed to send payment recovery email', undefined, {
+        operation: 'stripe/webhooks/handlers/payment-handler',
+      });
+
       logger.warn('Failed to send payment recovery email', {
         userId,
         error: error instanceof Error ? error.message : 'Unknown error',
@@ -380,6 +383,10 @@ export class PaymentHandler extends BaseSubscriptionHandler {
         priceId,
         customerId: customerId ?? undefined,
       }).catch(error => {
+        void captureWarning('Failed to send dunning email', undefined, {
+          operation: 'stripe/webhooks/handlers/payment-handler',
+        });
+
         logger.warn('Failed to send dunning email', {
           userId,
           error: error instanceof Error ? error.message : 'Unknown error',

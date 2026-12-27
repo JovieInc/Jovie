@@ -35,7 +35,7 @@ import { db } from '@/lib/db';
 import { tips } from '@/lib/db/schema/analytics';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { env } from '@/lib/env-server';
-import { captureCriticalError } from '@/lib/error-tracking';
+import { captureCriticalError, captureError } from '@/lib/error-tracking';
 import { processTipCompleted } from '@/lib/services/tips/process-tip-completed';
 import { stripe } from '@/lib/stripe/client';
 import { stripeEventOwner } from '@/lib/stripe/webhooks/event-ledger';
@@ -267,6 +267,10 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
         });
       }
     } catch (error) {
+      void captureError('Tip post-processing threw unexpectedly', undefined, {
+        route: '/api/webhooks/stripe-tips',
+      });
+
       logger.error('Tip post-processing threw unexpectedly', {
         tip_id: inserted.id,
         error,

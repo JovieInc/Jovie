@@ -37,7 +37,7 @@ import {
   formatAuthSignupOnboardingReportSummary,
 } from '@/lib/canaries/auth-signup-onboarding';
 import { verifyCronRequest } from '@/lib/cron/auth';
-import { captureError } from '@/lib/error-tracking';
+import { captureError, captureWarning } from '@/lib/error-tracking';
 import { getRedis } from '@/lib/redis';
 import { logger } from '@/lib/utils/logger';
 
@@ -71,6 +71,12 @@ async function persistCanaryResult(report: CanaryReport): Promise<void> {
       }
     );
   } catch (err) {
+    void captureWarning(
+      '[canary/auth-signup-onboarding] Failed to write Redis canary key',
+      undefined,
+      { route: '/api/cron/auth-signup-onboarding-canary' }
+    );
+
     logger.warn(
       '[canary/auth-signup-onboarding] Failed to write Redis canary key',
       err

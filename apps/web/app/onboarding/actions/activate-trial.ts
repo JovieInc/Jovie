@@ -9,6 +9,7 @@
  * - 50 total notification recipients (tracked in trialNotificationsSent)
  */
 
+import { captureError } from '@/lib/error-tracking';
 import 'server-only';
 
 import { and, sql as drizzleSql, eq, isNull, or } from 'drizzle-orm';
@@ -86,6 +87,10 @@ export async function activateTrial(appUserId: string): Promise<boolean> {
 
     return true;
   } catch (error) {
+    void captureError('trial_activation_failed', undefined, {
+      operation: 'app/onboarding/actions/activate-trial',
+    });
+
     logger.error('trial_activation_failed', { appUserId, error });
     return false;
   }

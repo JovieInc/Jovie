@@ -35,7 +35,10 @@ vi.mock('@/lib/merch/orders', () => ({
   handleMerchCheckoutPaymentFailed: mockHandlePaymentFailed,
   handleMerchChargeRefunded: mockHandleRefund,
 }));
-vi.mock('@/lib/error-tracking', () => ({ captureCriticalError: vi.fn() }));
+vi.mock('@/lib/error-tracking', () => ({
+  captureWarning: vi.fn(),
+  captureCriticalError: vi.fn(),
+}));
 
 import { StripeReconciliationRequiredError } from '@/lib/stripe/webhooks/reconciliation';
 

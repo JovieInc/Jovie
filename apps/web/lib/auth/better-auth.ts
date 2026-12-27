@@ -285,9 +285,15 @@ function buildSocialProviders(): NonNullable<
         appBundleIdentifier: 'ie.jov.jovie',
       };
     } catch (error) {
+      void captureError(
+        'Apple sign-in provider configuration failed',
+        undefined,
+        { operation: 'auth/better-auth' }
+      );
+
       // Prefer degraded Apple sign-in over failing the entire production build
       // when preview/Vercel env has a corrupt AUTH_APPLE_PRIVATE_KEY.
-      console.error(
+      logger.error(
         '[better-auth] Skipping Apple provider — invalid AUTH_APPLE_PRIVATE_KEY',
         error
       );
@@ -459,7 +465,7 @@ export const auth = betterAuth({
             } catch (telemetryError) {
               // Telemetry must never turn the fail-open repair path into an
               // auth failure. The next request still heals through gate.ts.
-              console.error(
+              logger.error(
                 '[auth] provision hook telemetry failed',
                 telemetryError
               );

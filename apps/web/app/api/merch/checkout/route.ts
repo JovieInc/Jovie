@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { captureError } from '@/lib/error-tracking';
 import { getAppFlagValue } from '@/lib/flags/server';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
 import { parseJsonBody } from '@/lib/http/parse-json';
@@ -86,6 +87,10 @@ export async function POST(request: Request) {
         { status: 409, headers: NO_STORE_HEADERS }
       );
     }
+
+    void captureError('[merch] Checkout session creation failed', undefined, {
+      route: '/api/merch/checkout',
+    });
     return NextResponse.json(
       { error: 'Failed to create checkout session' },
       { status: 500, headers: NO_STORE_HEADERS }

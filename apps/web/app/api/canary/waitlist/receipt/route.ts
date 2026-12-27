@@ -24,6 +24,7 @@ import { baSessions, baUsers } from '@/lib/db/schema/better-auth';
 import { ingestionJobs } from '@/lib/db/schema/ingestion';
 import { waitlistAuditLogs, waitlistEntries } from '@/lib/db/schema/waitlist';
 import { env } from '@/lib/env';
+import { captureError } from '@/lib/error-tracking';
 import { NO_CACHE_HEADERS } from '@/lib/http/headers';
 import { logger } from '@/lib/utils/logger';
 
@@ -241,6 +242,10 @@ export async function GET(request: Request) {
       })
     );
   } catch (error) {
+    void captureError('[canary/waitlist/receipt] Read failed', undefined, {
+      route: '/api/canary/waitlist/receipt',
+    });
+
     logger.error('[canary/waitlist/receipt] Read failed', error);
     return json({ error: 'Canary receipt read failed' }, 500);
   }
@@ -317,6 +322,12 @@ export async function POST(request: Request) {
       status: 'recorded',
     });
   } catch (error) {
+    void captureError(
+      '[canary/waitlist/receipt] Analytics write failed',
+      undefined,
+      { route: '/api/canary/waitlist/receipt' }
+    );
+
     logger.error('[canary/waitlist/receipt] Analytics write failed', error);
     return json({ error: 'Canary analytics receipt write failed' }, 500);
   }

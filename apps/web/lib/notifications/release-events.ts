@@ -1,4 +1,5 @@
 import 'server-only';
+import { captureWarning } from '@/lib/error-tracking';
 import { trackServerEvent } from '@/lib/server-analytics';
 import { logger } from '@/lib/utils/logger';
 
@@ -24,6 +25,12 @@ export async function recordReleaseQueued(
       });
     }
   } catch (error) {
+    void captureWarning(
+      '[release-events] queued event not recorded',
+      undefined,
+      { operation: 'notifications/release-events' }
+    );
+
     logger.warn('[release-events] queued event not recorded', { error });
   }
 }

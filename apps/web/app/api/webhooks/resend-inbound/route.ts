@@ -33,7 +33,7 @@ import { db } from '@/lib/db';
 import { emailThreads, inboundEmails } from '@/lib/db/schema/inbox';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { env } from '@/lib/env-server';
-import { captureCriticalError } from '@/lib/error-tracking';
+import { captureCriticalError, captureWarning } from '@/lib/error-tracking';
 import { stripHtmlToText } from '@/lib/html/sanitize';
 import { ServerFetchTimeoutError, serverFetch } from '@/lib/http/server-fetch';
 import { classifyEmail } from '@/lib/inbox/classifier';
@@ -404,6 +404,10 @@ async function fetchFullEmail(
 
     return await response.json();
   } catch (error) {
+    void captureWarning('Resend inbound fetch failed', undefined, {
+      route: '/api/webhooks/resend-inbound',
+    });
+
     if (error instanceof ServerFetchTimeoutError) {
       logger.warn('Timed out fetching full email from Resend', {
         emailId,

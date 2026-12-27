@@ -6,6 +6,7 @@ import {
   getBillingStatusCacheKey,
   readCachedBillingStatus,
 } from '@/lib/billing/status-cache';
+import { captureWarning } from '@/lib/error-tracking';
 import { getRedis } from '@/lib/redis';
 import { logger } from '@/lib/utils/logger';
 
@@ -56,6 +57,12 @@ export async function readBillingStatusCacheGeneration(
       await redis.get(getBillingStatusCacheGenerationKey(userId))
     );
   } catch (error) {
+    void captureWarning(
+      'Billing status cache generation read failed',
+      undefined,
+      { operation: 'entitlements/billing-status-cache-generation' }
+    );
+
     logger.warn('Billing status cache generation read failed', {
       userId,
       error,
@@ -97,6 +104,10 @@ export function writeGenerationTaggedBillingStatus(
       ex: ttlSeconds,
     })
     .catch(error => {
+      void captureWarning('Billing status cache write failed', undefined, {
+        operation: 'entitlements/billing-status-cache-generation',
+      });
+
       logger.warn('Billing status cache write failed', { userId, error });
     });
 }
