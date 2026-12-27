@@ -24,7 +24,6 @@ import {
   getFanSubscriptionConfirmedEmail,
   getFanSubscriptionVerifyEmail,
 } from '@/lib/email/templates/fan-subscription';
-import { getFounderAlertEmail } from '@/lib/email/templates/founder-alert';
 import { getFounderWelcomeEmail } from '@/lib/email/templates/founder-welcome';
 import {
   getPaymentFailedHtml,
@@ -57,6 +56,7 @@ import {
   buildWaitlistInviteEmail,
 } from '@/lib/waitlist/invite';
 import { buildWinbackEmail } from '@/lib/waitlist/winback';
+import { founderAlertCase } from './founder-alert-case';
 import { noticePreviews } from './notice-previews';
 
 /** Every customer-facing email builder, built with the demo artist. */
@@ -176,16 +176,7 @@ const EMAIL_BUILDER_CASES: readonly EmailBuilderCase[] = [
         currency: 'usd',
       }),
   },
-  {
-    id: 'founder-alert',
-    file: 'lib/email/templates/founder-alert.ts',
-    fromArtist: false,
-    build: () =>
-      getFounderAlertEmail({
-        headline: 'New sign-up: Demo Artist',
-        lines: ['Artist on Spotify, 1,204 followers'],
-      }),
-  },
+  founderAlertCase,
   {
     id: 'payment-failed',
     file: 'lib/email/templates/payment-failed.ts',
