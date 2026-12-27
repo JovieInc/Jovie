@@ -538,9 +538,15 @@
   flex-direction: column;
 }
 
+.profile-desktop-name {
+  font-size: 2.75rem;
+}
+
 .profile-desktop-surface {
   /* One content container for chrome, columns and footer (JOV-17937). */
   --profile-desktop-content-max: 1200px;
+  --profile-desktop-lead-size: 176px;
+  --profile-desktop-action-width: 136px;
   height: min(780px, calc(100dvh - 48px));
   min-height: 0;
   flex: 1 1 auto;

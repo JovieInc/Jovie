@@ -255,7 +255,7 @@ describe('ProfileDesktopSurface', () => {
     expect(screen.getByTestId('profile-desktop-hero-banner')).toBeVisible();
     expect(screen.getByTestId('profile-desktop-cover')).toHaveClass(
       'rounded-full',
-      'size-24'
+      'size-(--profile-desktop-lead-size)'
     );
   });
 
@@ -365,9 +365,19 @@ describe('ProfileDesktopSurface', () => {
     renderDesktopSurface({ onReady });
     expect(onReady).toHaveBeenCalledTimes(1);
   });
-  it('renders the desktop shell and primary navigation', () => {
+  it('opens subscription from the hero when sign-ups are enabled', () => {
+    const onModeSelect = vi.fn();
+    renderDesktopSurface({ onModeSelect, allowFanCapture: true });
+    const alerts = screen.getByRole('button', { name: 'Get Alerts' });
+    expect(alerts).toHaveClass('h-10', 'w-(--profile-desktop-action-width)');
+    fireEvent.click(alerts);
+    expect(onModeSelect).toHaveBeenCalledWith('subscribe');
+  });
+
+  it('renders the desktop shell and primary navigation without sign-ups', () => {
     const onModeSelect = vi.fn();
     renderDesktopSurface({
+      allowFanCapture: false,
       photoDownloadSizes: [],
       onModeSelect,
       isSubscribed: false,
@@ -433,9 +443,7 @@ describe('ProfileDesktopSurface', () => {
       'min-w-0',
       'line-clamp-2 wrap-anywhere'
     );
-    expect(
-      screen.getByText('Producer, songwriter, and after-hours romantic.')
-    ).toHaveClass('line-clamp-2');
+    expect(screen.getByText(/\/timwhite$/)).toHaveClass('truncate');
     expect(screen.getByTestId('mock-desktop-drawer')).toHaveAttribute(
       'data-presentation',
       'modal'
@@ -614,7 +622,7 @@ describe('ProfileDesktopSurface', () => {
       />
     );
 
-    expect(screen.getByTestId('mock-desktop-alerts-cta')).toBeInTheDocument();
+    expect(screen.getByTestId('profile-desktop-get-updates')).toBeEnabled();
     expect(
       screen.queryByTestId('profile-desktop-subscribe-resolving')
     ).not.toBeInTheDocument();
@@ -670,7 +678,7 @@ describe('ProfileDesktopSurface', () => {
   });
 
   describe('Home alerts honesty (JOV-6197)', () => {
-    it('shows one Get updates invitation before signup and no preference switches', () => {
+    it('shows one Get Alerts invitation before signup and no preference switches', () => {
       const onModeSelect = vi.fn();
       const onTogglePref = vi.fn();
       render(
@@ -697,9 +705,9 @@ describe('ProfileDesktopSurface', () => {
       );
 
       expect(screen.getByTestId('profile-desktop-get-updates')).toBeVisible();
-      // TRU-06 (prod audit 2026-11-28): no shows, no merch, so promise music.
-      expect(screen.getByText('New music.')).toBeVisible();
-      expect(screen.getAllByText('Get updates').length).toBeGreaterThan(0);
+      expect(screen.queryByTestId('profile-desktop-alerts-card')).toBeNull();
+      expect(screen.getAllByText('Get Alerts')).toHaveLength(1);
+      expect(screen.queryByText('Get updates')).toBeNull();
       expect(
         screen.queryByRole('switch', { name: 'New Music' })
       ).not.toBeInTheDocument();
@@ -976,12 +984,12 @@ describe('ProfileDesktopSurface', () => {
       name: 'Listen to Training Season',
     });
     expect(listen).toHaveAttribute('href', '/timwhite/training-season');
-    expect(listen).toHaveClass('gap-1.5');
-    expect(listen.querySelector('svg')).toBeInTheDocument();
+    expect(listen).toHaveClass('h-10', 'w-(--profile-desktop-action-width)');
+    expect(listen.querySelector('svg')).toBeNull();
     expect(within(lead).queryByRole('button')).not.toBeInTheDocument();
     // JOV-17952: 45% on-media meta read 4.47:1 on the desktop surface (axe AA).
-    expect(within(lead).getByText('Single • 2026')).toHaveClass(
-      'text-on-media/65'
+    expect(within(lead).getByText(/^Single, April (24|2026)$/)).toHaveClass(
+      'text-on-media/80'
     );
   });
 

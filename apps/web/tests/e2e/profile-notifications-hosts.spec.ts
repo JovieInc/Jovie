@@ -47,26 +47,14 @@ test.describe('Profile Notifications Hosts', () => {
       await waitForHydration(page);
 
       if (breakpoint.name === 'desktop') {
-        const desktopAlertsCard = page.getByTestId(
-          'profile-desktop-alerts-card'
-        );
-        const hasDesktopAlertsCard = await desktopAlertsCard
-          .isVisible({ timeout: 2500 })
-          .catch(() => false);
-
-        if (hasDesktopAlertsCard) {
-          await expect(
-            desktopAlertsCard.getByRole('switch', { name: /new music/i })
-          ).toBeVisible();
-          return;
-        }
-
         await expect(
           page
-            .getByTestId('profile-home-alerts-row')
-            .or(page.getByTestId('profile-identity-get-updates'))
-            .first()
+            .getByTestId('profile-desktop-identity')
+            .getByRole('button', { name: 'Get Alerts' })
         ).toBeVisible();
+        await expect(
+          page.getByTestId('profile-desktop-alerts-card')
+        ).toHaveCount(0);
         return;
       }
 

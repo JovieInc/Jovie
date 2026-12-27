@@ -27,8 +27,11 @@ function captionContrast(locator: Locator) {
       const background = rgba(style.backgroundColor);
       if (style.backgroundImage !== 'none' || style.opacity !== '1') return 0;
       if (background[3] === 0) continue;
-      if (background[3] !== 255 || foreground[3] !== 255) return 0;
-      const l1 = luminance(foreground);
+      if (background[3] !== 255) return 0;
+      const alpha = foreground[3] / 255;
+      const l1 = luminance(
+        foreground.map((v, i) => v * alpha + background[i] * (1 - alpha))
+      );
       const l2 = luminance(background);
       return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
     }
@@ -91,26 +94,26 @@ for (const portrait of ['bright', 'dark', 'mixed']) {
       const badge = caption.getByRole('img', {
         name: 'Verified Jovie Profile',
       });
-      const release = caption.getByText('After the Signal', { exact: true });
+      const address = caption.getByText(/\/[^/ ]+$/);
       const action = caption.getByRole('button', { name: 'Listen' });
       const social = caption.getByRole('link', {
         name: 'Follow Midnight Radio on Instagram',
       });
 
-      for (const target of [caption, badge, release, action, social]) {
+      for (const target of [caption, badge, address, action, social]) {
         await expect(target).toBeVisible();
         const box = (await target.boundingBox())!;
-        expect(box.y).toBeGreaterThanOrEqual(media.y + media.height);
+        expect(box.x).toBeGreaterThanOrEqual(media.x + media.width);
       }
 
       const contrast = {
         artist: await captionContrast(artist),
-        release: await captionContrast(release),
+        address: await captionContrast(address),
         action: await captionContrast(action),
         social: await captionContrast(social),
       };
       expect(contrast.artist).toBeGreaterThanOrEqual(3);
-      expect(contrast.release).toBeGreaterThanOrEqual(4.5);
+      expect(contrast.address).toBeGreaterThanOrEqual(4.5);
       expect(contrast.action).toBeGreaterThanOrEqual(4.5);
       expect(contrast.social).toBeGreaterThanOrEqual(3);
       await testInfo.attach('caption-contrast.json', {
@@ -166,7 +169,7 @@ test('a short artist name stays on one line in the narrowest desktop identity he
   );
   const caption = page.getByTestId('profile-desktop-caption');
   const artist = caption.getByRole('link', { name: 'Unfazed', exact: true });
-  await expect(page.getByTestId('profile-desktop-alerts-card')).toBeVisible({
+  await expect(page.getByTestId('profile-desktop-get-updates')).toBeVisible({
     timeout: 60_000,
   });
   await expect(artist).toBeVisible();

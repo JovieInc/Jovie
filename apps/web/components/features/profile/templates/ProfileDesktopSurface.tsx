@@ -2,7 +2,9 @@
 
 import { Button, IconButton, PlainButton, Switch } from '@jovie/ui';
 import {
+  Bell,
   Calendar,
+  Check,
   ChevronLeft,
   ChevronRight,
   MapPin,
@@ -12,11 +14,11 @@ import {
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { ReleaseArtworkThumb } from '@/components/atoms/ReleaseArtworkThumb';
 import { FooterBranding } from '@/components/molecules/FooterBranding';
+import { HOSTNAME } from '@/constants/domains';
 import { AboutSection } from '@/features/profile/AboutSection';
 import { AlertsSettingsView } from '@/features/profile/AlertsSettingsView';
 import { useArtistContacts } from '@/features/profile/artist-contacts-button/useArtistContacts';
 import { ProfileInlineNotificationsCTA } from '@/features/profile/artist-notifications-cta/ProfileInlineNotificationsCTA';
-import { describeUpdateTopics } from '@/features/profile/artist-notifications-cta/update-topics';
 import type {
   ProfileMode,
   ProfilePrimaryTab,
@@ -46,6 +48,7 @@ import {
   getPermittedPublicProfileNavigation,
   resolvePublicProfileActiveDestination,
 } from '@/lib/profile/route-config';
+import { MAX_HEADER_SOCIAL_LINKS } from '@/lib/profile/social-link-limits';
 import { getProfileListeningDSPs } from '@/lib/profile-listening-dsps';
 import { buildProfileShareContext } from '@/lib/share/context';
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
@@ -55,6 +58,7 @@ import type { PublicContact } from '@/types/contacts';
 import type { Artist, LegacySocialLink } from '@/types/db';
 import type { NotificationContentType } from '@/types/notifications';
 import type { PressPhoto } from '@/types/press-photos';
+import { formatShelfReleaseMeta } from '../profile-featured-shelf-copy';
 import type { PublicRelease } from '../releases/types';
 import { DesktopSurfaceImage } from './DesktopSurfaceImage';
 import { listenServiceProps } from './desktop-listen-services';
@@ -167,6 +171,7 @@ function DesktopSurfaceCard({
   className,
   testId,
   flat = false,
+  lead = false,
 }: Readonly<{
   title: string;
   actionLabel?: string;
@@ -176,6 +181,7 @@ function DesktopSurfaceCard({
   testId?: string;
   /** No surface: the content carries its own rows (no extra carding). */
   flat?: boolean;
+  lead?: boolean;
 }>) {
   return (
     <section
@@ -187,8 +193,19 @@ function DesktopSurfaceCard({
       )}
       data-testid={testId}
     >
-      <div className='mb-4 flex items-center justify-between gap-4'>
-        <h2 className='text-balance text-base font-semibold tracking-tighter text-on-media'>
+      <div
+        className={cn(
+          'flex items-center gap-4',
+          lead ? 'h-4 justify-end' : 'mb-4 justify-between'
+        )}
+      >
+        <h2
+          className={
+            lead
+              ? 'sr-only'
+              : 'text-balance text-base font-semibold tracking-tighter text-on-media'
+          }
+        >
           {title}
         </h2>
         {actionLabel && onAction ? (
@@ -396,6 +413,7 @@ export function ProfileDesktopSurface({
       resolveProfileSurfaceState({
         artist,
         socialLinks,
+        socialLinkLimit: MAX_HEADER_SOCIAL_LINKS,
         photoDownloadSizes,
         latestRelease,
         profileSettings,
@@ -425,7 +443,6 @@ export function ProfileDesktopSurface({
   );
   const {
     heroImageUrl,
-    heroSubtitle,
     latestVisibleRelease,
     visibleReleases,
     upcomingTourDates,
@@ -435,9 +452,6 @@ export function ProfileDesktopSurface({
     hasReleases,
     emptyState,
   } = surfaceState;
-  // One Get Updates entry: hero primary when that is the action; otherwise the
-  // support row under the work. Never both (JOV-14241).
-  const showUpdatesRow = canGetUpdates && primaryAction.kind !== 'subscribe';
   const musicSurface = resolvePublicMusicSurface({
     releases: visibleReleases,
     hasPlayableDestinations: mergedDSPs.length > 0,
@@ -466,36 +480,35 @@ export function ProfileDesktopSurface({
   // up an email destination AND the visitor has actually subscribed —
   // otherwise the toggle is meaningless and confuses unsubscribed visitors.
   const artistEmailReady = readArtistEmailReadyFromSettings(artist.settings);
-  const showArtistEmailRow = isSubscribed && artistEmailReady;
+  const showArtistEmailRow = canGetUpdates && isSubscribed && artistEmailReady;
   const PrimaryActionIcon = primaryAction.kind === 'tour' ? Calendar : Play;
   let primaryActionElement: React.ReactNode;
-  if (primaryAction.kind === 'subscribe') {
-    primaryActionElement = canGetUpdates ? (
-      visitorAssignmentResolved ? (
-        <ProfileInlineNotificationsCTA
-          artist={artist}
-          portalContainer={notificationsPortalContainer}
-          variant='hero'
-          presentation='modal'
-          experimentVariant={alertOptInVariant}
-          onManageNotifications={() => onModeSelect('subscribe')}
-        />
-      ) : (
-        <Button
-          type='button'
-          variant='primary'
-          size='marketing'
-          disabled
-          aria-busy='true'
-          data-testid='profile-desktop-subscribe-resolving'
-        >
-          {primaryAction.label}
-        </Button>
-      )
-    ) : null;
+  if (canGetUpdates) {
+    const AlertsIcon = isSubscribed ? Check : Bell;
+    primaryActionElement = (
+      <PlainButton
+        type='button'
+        className='inline-flex h-10 w-(--profile-desktop-action-width) items-center justify-center gap-2 rounded-full bg-on-media/15 text-base font-medium text-on-media backdrop-blur-md hover:bg-on-media/20 focus-visible:outline-2 focus-visible:outline-offset-2'
+        disabled={!visitorAssignmentResolved}
+        aria-busy={!visitorAssignmentResolved}
+        data-testid={
+          !visitorAssignmentResolved
+            ? 'profile-desktop-subscribe-resolving'
+            : isSubscribed
+              ? 'profile-desktop-manage-updates'
+              : 'profile-desktop-get-updates'
+        }
+        onClick={() => onModeSelect('subscribe')}
+      >
+        <AlertsIcon className='size-4' aria-hidden='true' />
+        {isSubscribed ? 'Alerts On' : 'Get Alerts'}
+      </PlainButton>
+    );
+  } else if (primaryAction.kind === 'subscribe') {
+    primaryActionElement = null;
   } else {
     const primaryActionContent = (
-      <>
+      <span className='inline-flex h-10 items-center gap-1.5'>
         <PrimaryActionIcon
           className={cn(
             'h-4 w-4',
@@ -503,7 +516,7 @@ export function ProfileDesktopSurface({
           )}
         />
         {primaryAction.label}
-      </>
+      </span>
     );
     primaryActionElement = (
       <Button
@@ -515,6 +528,7 @@ export function ProfileDesktopSurface({
             })}
         variant='primary'
         size='marketing'
+        className='w-(--profile-desktop-action-width) rounded-full'
       >
         {primaryAction.href ? (
           <a href={primaryAction.href}>{primaryActionContent}</a>
@@ -526,7 +540,7 @@ export function ProfileDesktopSurface({
   }
 
   const verifiedBanner = resolveVerifiedProfileBanner(banner);
-  const hasAside = showUpdatesRow || hasTip || hasEventsDestination;
+  const hasAside = showArtistEmailRow || hasTip || hasEventsDestination;
   const leadRelease = visibleReleases[0];
   // The newest release leads; the rest are rows. Events take the space of
   // the extra rows so the column still fits a 1280x720 fold.
@@ -546,7 +560,7 @@ export function ProfileDesktopSurface({
         artistName={artist.name}
         isVerified={Boolean(artist.is_verified)}
         profileHref={profileHref}
-        subtitle={latestVisibleRelease?.title ?? heroSubtitle}
+        subtitle={`${HOSTNAME}/${artist.handle}`}
         primaryAction={primaryActionElement}
         socialLinks={visibleSocialLinks}
       />
@@ -567,6 +581,7 @@ export function ProfileDesktopSurface({
           <DesktopSurfaceCard
             flat
             title='Selected work'
+            lead={Boolean(leadRelease)}
             className='px-0'
             testId='profile-desktop-work'
             actionLabel={
@@ -581,17 +596,25 @@ export function ProfileDesktopSurface({
             {leadRelease ? (
               <div className='-mx-2 space-y-1'>
                 <div
-                  className='flex min-w-0 items-center gap-4 rounded-2xl p-2'
+                  className='flex min-w-0 items-center gap-8 px-2 pb-2'
                   data-testid='profile-desktop-lead-release'
                 >
                   <ReleaseArtworkThumb
                     src={leadRelease.artworkUrl}
                     alt={leadRelease.title}
-                    size={128}
+                    size={176}
+                    className='rounded-xl'
                   />
                   <div className='min-w-0 flex-1 space-y-3'>
                     <div className='min-w-0'>
-                      <p className='line-clamp-2 wrap-anywhere text-xl font-semibold tracking-[-0.03em] text-on-media'>
+                      <p
+                        className={cn(
+                          'wrap-anywhere font-semibold tracking-tight text-on-media',
+                          leadRelease.title.length > 18
+                            ? 'text-2xl'
+                            : 'text-3xl'
+                        )}
+                      >
                         {leadReleaseHref ? (
                           <a
                             href={leadReleaseHref}
@@ -603,23 +626,23 @@ export function ProfileDesktopSurface({
                           leadRelease.title
                         )}
                       </p>
-                      <p className='truncate text-app text-on-media/65'>
-                        {formatReleaseMeta(
+                      <p className='truncate text-base text-on-media/80'>
+                        {formatShelfReleaseMeta(
                           leadRelease.releaseType,
-                          leadRelease.releaseDate
+                          leadRelease.releaseDate,
+                          undefined,
+                          leadRelease.title
                         )}
                       </p>
                     </div>
                     {leadReleaseHref ? (
-                      <Button asChild variant='secondary' size='sm'>
-                        <a
-                          href={leadReleaseHref}
-                          aria-label={`Listen to ${leadRelease.title}`}
-                        >
-                          <Play className='h-3.5 w-3.5 fill-current' />
-                          Listen
-                        </a>
-                      </Button>
+                      <a
+                        href={leadReleaseHref}
+                        className='inline-flex h-10 w-(--profile-desktop-action-width) items-center justify-center rounded-full bg-on-media text-base font-medium text-ink-on-media focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-media'
+                        aria-label={`Listen to ${leadRelease.title}`}
+                      >
+                        Listen
+                      </a>
                     ) : null}
                   </div>
                 </div>
@@ -660,49 +683,28 @@ export function ProfileDesktopSurface({
             className='flex min-h-0 min-w-0 flex-col gap-6 [@media(min-width:1180px)]:col-span-5'
             data-testid='profile-desktop-aside'
           >
-            {showUpdatesRow || hasTip ? (
+            {showArtistEmailRow || hasTip ? (
               <section
                 className='min-w-0'
                 data-testid='profile-desktop-support'
                 aria-label={`Follow and support ${artist.name}`}
               >
                 <div className='-mx-2 grid min-w-0 grid-cols-1 gap-1'>
-                  {showUpdatesRow ? (
-                    <div
-                      className='min-w-0'
-                      data-testid='profile-desktop-alerts-card'
-                    >
-                      <SupportRow
-                        title={isSubscribed ? 'Updates on' : 'Get updates'}
-                        subtitle={
-                          isSubscribed
-                            ? 'Manage what you hear about.'
-                            : describeUpdateTopics({ hasShows: hasTourDates })
-                        }
-                        testId={
-                          isSubscribed
-                            ? 'profile-desktop-manage-updates'
-                            : 'profile-desktop-get-updates'
-                        }
-                        onClick={() => onModeSelect('subscribe')}
+                  {showArtistEmailRow ? (
+                    <div className='flex items-center justify-between gap-4 px-3 py-3'>
+                      <div className='min-w-0'>
+                        <p className='text-sm font-medium text-on-media/85'>
+                          Artist Emails
+                        </p>
+                        <p className='text-xs leading-5 text-on-media/50'>
+                          Occasional emails from {artist.name}.
+                        </p>
+                      </div>
+                      <Switch
+                        checked={isSubscribed}
+                        onCheckedChange={() => onModeSelect('subscribe')}
+                        aria-label='Artist Emails'
                       />
-                      {showArtistEmailRow ? (
-                        <div className='flex items-center justify-between gap-4 px-3 py-3'>
-                          <div className='min-w-0'>
-                            <p className='text-sm font-medium text-on-media/85'>
-                              Artist Emails
-                            </p>
-                            <p className='text-xs leading-5 text-on-media/50'>
-                              Occasional emails from {artist.name}.
-                            </p>
-                          </div>
-                          <Switch
-                            checked={isSubscribed}
-                            onCheckedChange={() => onModeSelect('subscribe')}
-                            aria-label='Artist Emails'
-                          />
-                        </div>
-                      ) : null}
                     </div>
                   ) : null}
                   {hasTip ? (
