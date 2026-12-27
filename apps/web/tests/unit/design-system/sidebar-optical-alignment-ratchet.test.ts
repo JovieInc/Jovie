@@ -117,8 +117,14 @@ describe('sidebar optical alignment ratchet (shrink-only)', () => {
     expect(css).toMatch(
       /\[data-electron-titlebar="true"\] \{[^}]*display:\s*flex;/s
     );
-    expect(css).toMatch(/--electron-traffic-light-safe-width:\s*calc\(/);
-    expect(css).not.toMatch(/--electron-traffic-light-safe-width:\s*\d+px;/);
+    const reserves = Array.from(
+      css.matchAll(/--electron-traffic-light-safe-width:\s*([^;]+);/g),
+      match => match[1]
+    );
+    expect(reserves).toEqual([expect.stringMatching(/^calc\(/), '0px']);
+    expect(css).toMatch(
+      /\[data-electron-fullscreen="true"\]\s*\{[^}]*--electron-traffic-light-safe-width:\s*0px;/
+    );
     expect(css).not.toMatch(
       /grid-template-columns:\s*var\(--electron-sidebar-width\)/
     );
