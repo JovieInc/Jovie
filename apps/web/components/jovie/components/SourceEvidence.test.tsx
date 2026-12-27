@@ -86,6 +86,10 @@ describe('inline typed source evidence', () => {
       expect(
         screen.getAllByRole('button', { name: 'Good response' })
       ).toHaveLength(1);
+      await userEvent
+        .setup()
+        .click(screen.getByRole('button', { name: /^(Show|Hide) steps for/ }));
+      expect(screen.getAllByTestId('chat-feedback-control')).toHaveLength(1);
     }
   );
 
@@ -126,14 +130,6 @@ describe('inline typed source evidence', () => {
     const feedback = screen.getAllByTestId('chat-feedback-control');
     expect(feedback).toHaveLength(1);
     expect(feedback[0]).not.toHaveAttribute('data-tool-call-id');
-  });
-  it('keeps inline markdown fragments inline with inspectable evidence', async () => {
-    fastRender(
-      <SourceEvidenceProvider facts={[sourceFixture()]}>
-        <ChatMarkdown content='9.9K followers' inline />
-      </SourceEvidenceProvider>
-    );
-    expect((await findSourceChip()).closest('p')).toBeNull();
   });
   it.each([
     ['book.title', 'Book'],

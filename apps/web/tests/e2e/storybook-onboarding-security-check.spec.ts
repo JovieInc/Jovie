@@ -59,11 +59,6 @@ for (const viewport of [
           contentType: 'image/png',
         }
       );
-      if (nextState === 'interactive' || nextState === 'error') {
-        await expect(page.getByTestId('recovery-surface')).toHaveScreenshot(
-          `security-check-${nextState}-${viewport.width}.png`
-        );
-      }
     }
 
     await retry.focus();

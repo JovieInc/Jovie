@@ -85,6 +85,7 @@ describe('FounderConversionHud', () => {
 
   it('renders the loading skeleton without interactive content', async () => {
     const { container } = render(<FounderConversionHudSkeleton />);
+    expect(document.querySelector('.skeleton')).toBeInTheDocument();
     expect(screen.getByTestId('founder-conversion-hud-skeleton')).toBeVisible();
     await expectNoA11yViolations(container);
   });

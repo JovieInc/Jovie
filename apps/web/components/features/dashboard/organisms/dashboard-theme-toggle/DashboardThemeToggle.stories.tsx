@@ -1,6 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
-import { DashboardThemeToggle } from './DashboardThemeToggle';
+import {
+  DashboardThemeToggle,
+  LoadingStateWithSystem,
+} from './DashboardThemeToggle';
 
 const meta = {
   title: 'Dashboard/Theme/DashboardThemeToggle',
@@ -64,5 +67,22 @@ export const Updating: Story = {
     await userEvent.click(toggle);
     await waitFor(() => expect(toggle).toBeDisabled());
     await expect(toggle).toHaveAccessibleName('Updating theme...');
+  },
+};
+
+export const LoadingSystemChoice: Story = {
+  render: () => <LoadingStateWithSystem />,
+};
+
+export const OfflineSave: Story = {
+  args: {
+    onThemeSave: async () => {
+      throw new TypeError('Offline');
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const toggle = within(canvasElement).getByRole('switch');
+    await userEvent.click(toggle);
+    await waitFor(() => expect(toggle).toBeEnabled());
   },
 };

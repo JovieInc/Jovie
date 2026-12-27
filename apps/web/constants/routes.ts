@@ -281,6 +281,8 @@ export const APP_ROUTES = {
   /** Self-serve paid artist profile: find or create, then checkout. */
   CLAIM: '/claim',
   CLAIM_START: '/claim/start',
+  YOU: '/you',
+  U: '/u',
 
   // Billing
   BILLING: '/billing',

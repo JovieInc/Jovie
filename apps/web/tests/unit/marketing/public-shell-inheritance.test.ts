@@ -12,7 +12,6 @@ const publicLayoutSources = [
   'app/brand/layout.tsx',
   'app/(dynamic)/playlists/layout.tsx',
   'app/(dynamic)/legal/legal-shell.tsx',
-  'app/not-found.tsx',
 ] as const;
 
 describe('public marketing shell inheritance', () => {
@@ -33,6 +32,25 @@ describe('public marketing shell inheritance', () => {
     expect(source).not.toMatch(
       /header(?:Variant|Cta|HidePrimaryCta|Brand)=|headerHidePrimaryCta\s/
     );
+  });
+
+  it('mounts the same shell, split out, for app/not-found.tsx', () => {
+    const page = readFileSync(
+      resolve(process.cwd(), 'app/not-found.tsx'),
+      'utf8'
+    );
+    const lazyShell = readFileSync(
+      resolve(process.cwd(), 'components/site/PublicPageShell.lazy.ts'),
+      'utf8'
+    );
+
+    // Next ships the root 404 with every route, so it can't import the shell
+    // directly (JOV-7815).
+    expect(page).toContain("from '@/components/site/PublicPageShell.lazy'");
+    expect(page).toContain('<LazyPublicPageShell');
+    expect(page).toContain('canonicalMarketingHeader');
+    expect(lazyShell).toContain("import('./PublicPageShell')");
+    expect(lazyShell).not.toContain('ssr: false');
   });
 
   it('bleeds the homepage hero under the docked shell header', () => {

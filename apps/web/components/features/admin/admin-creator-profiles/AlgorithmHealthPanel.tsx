@@ -65,9 +65,9 @@ export function AlgorithmHealthPanel({
           aria-busy
           testId='algorithm-health-loading'
         >
-          <div className='h-4 w-32 animate-pulse rounded bg-surface-0' />
-          <div className='h-8 w-3/4 animate-pulse rounded bg-surface-0' />
-          <div className='h-4 w-full animate-pulse rounded bg-surface-0' />
+          <div className='h-4 w-32 skeleton rounded' />
+          <div className='h-8 w-3/4 skeleton rounded' />
+          <div className='h-4 w-full skeleton rounded' />
         </DrawerSurfaceCard>
       </DrawerSection>
     );

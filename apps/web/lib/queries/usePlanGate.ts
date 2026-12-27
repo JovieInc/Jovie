@@ -18,8 +18,12 @@
  * ```
  */
 
-import { ENTITLEMENT_REGISTRY, type PlanId } from '@/lib/entitlements/registry';
-import { useBillingStatusQuery } from './useBillingStatusQuery';
+import { resolveStatusPlan } from '@/lib/entitlements/effective-plan';
+import { getEntitlements } from '@/lib/entitlements/registry';
+import {
+  type BillingStatusData,
+  useBillingStatusQuery,
+} from './useBillingStatusQuery';
 
 /**
  * The 8 user states the upgrade-nudge system distinguishes between.
@@ -62,7 +66,7 @@ export interface PlanGateEntitlements {
   canFilterSelfFromAnalytics: boolean;
   /** Pro: can access advanced analytics */
   canAccessAdvancedAnalytics: boolean;
-  /** Pro: can export contacts */
+  /** Every plan: can export contacts */
   canExportContacts: boolean;
   /** Pro: can be verified */
   canBeVerified: boolean;
@@ -203,22 +207,18 @@ export function deriveNudgeState(input: NudgeStateInput): NudgeState {
  */
 export function usePlanGate(): PlanGateEntitlements {
   const { data, isLoading, isError } = useBillingStatusQuery();
-  const isPro = data?.isPro ?? false;
-  const plan = data?.plan ?? null;
+  return { isLoading, isError, ...derivePlanGate(data) };
+}
 
+/** Shared selector for screens that also consume billing query metadata. */
+export function derivePlanGate(data: BillingStatusData | undefined) {
+  const status = resolveStatusPlan(data ?? {});
+  const plan = data?.plan ? status.plan : null;
   const isTrialing = plan === 'trial';
-
-  let planKey: PlanId;
-  if (plan === 'max' || plan === 'growth') {
-    planKey = 'max';
-  } else if (plan === 'trial') {
-    planKey = 'trial';
-  } else if (plan === 'pro' || plan === 'founding') {
-    planKey = 'pro';
-  } else {
-    planKey = 'free';
-  }
-  const ent = ENTITLEMENT_REGISTRY[planKey];
+  const { isPro } = status;
+  const paid =
+    isPro && plan && plan !== 'free' ? data?.paidCapabilities : undefined;
+  const ent = getEntitlements(plan);
 
   const trialEndsAt = data?.trialEndsAt ?? null;
   const trialStartedAt = data?.trialStartedAt ?? null;
@@ -237,8 +237,6 @@ export function usePlanGate(): PlanGateEntitlements {
   });
 
   return {
-    isLoading,
-    isError,
     isPro,
     plan,
     isTrialing,
@@ -248,6 +246,10 @@ export function usePlanGate(): PlanGateEntitlements {
     trialNotificationsSent,
     nudgeState,
     ...ent.booleans,
+    canAutoCreateLinks:
+      paid?.canAutoCreateLinks ?? ent.booleans.canAutoCreateLinks,
+    canSendNotifications:
+      paid?.canSendNotifications ?? ent.booleans.canSendNotifications,
     ...ent.limits,
   };
 }

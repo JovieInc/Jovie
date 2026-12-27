@@ -28,8 +28,8 @@ vi.mock('@/app/app/(shell)/chat/ChatPageClient', () => ({
   ChatPageClient: () => null,
 }));
 
-vi.mock('@/components/onboarding/OnboardingInterviewModal', () => ({
-  OnboardingInterviewModal: () => null,
+vi.mock('@/app/app/(shell)/OnboardingInterviewModalLazy', () => ({
+  OnboardingInterviewModalLazy: () => null,
 }));
 
 // Keep a stable component reference so identity checks against the page tree work.

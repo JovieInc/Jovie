@@ -16,7 +16,6 @@ export type ExtensionPageKind =
 export type ExtensionEntityKind = 'profile' | 'release' | 'tourDate';
 
 export const EXTENSION_WORKFLOW_IDS = [
-  'distrokid_release_form',
   'awal_release_form',
   'kosign_work_form',
 ] as const;

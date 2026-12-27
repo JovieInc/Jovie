@@ -60,6 +60,26 @@ describe('ActionDial semantics', () => {
       'w-7'
     );
   });
+  it('mounts only the action icons that can roll into view', async () => {
+    mockMotion(true);
+    render(<Fixture options={MANY} />);
+    const mounted = () =>
+      [...screen.getByTestId('action-dial-icon-track').children].map(icon =>
+        icon.getAttribute('data-testid')
+      );
+    expect(mounted()).toEqual(['action-dial-icon-d1', 'action-dial-icon-d2']);
+    fireEvent.keyDown(screen.getByRole('listbox'), { key: 'ArrowDown' });
+    await waitFor(() =>
+      expect(mounted()).toEqual([
+        'action-dial-icon-d1',
+        'action-dial-icon-d2',
+        'action-dial-icon-d3',
+      ])
+    );
+    expect(screen.getByTestId('action-dial-icon-d2')).toHaveStyle({
+      opacity: '1',
+    });
+  });
   it('announces the settled selection politely', async () => {
     mockMotion(true);
     render(<Fixture />);

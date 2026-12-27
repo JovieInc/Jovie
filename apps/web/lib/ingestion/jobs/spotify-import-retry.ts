@@ -11,10 +11,7 @@ import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { syncReleasesFromSpotify } from '@/lib/discography/spotify-import';
 import { enrichProfileFromDsp } from '@/lib/dsp-enrichment/jobs';
 import { captureError } from '@/lib/error-tracking';
-import {
-  enqueueDspArtistDiscoveryJob,
-  enqueueMusicFetchEnrichmentJob,
-} from '@/lib/ingestion/jobs';
+import { enqueueDspArtistDiscoveryJob } from '@/lib/ingestion/jobs';
 import {
   deriveSpotifyImportStatus,
   SpotifyImportStillFailingError,
@@ -35,10 +32,6 @@ async function runFollowUps(
   const followUps = await Promise.allSettled([
     enrichProfileFromDsp(creatorProfileId, 'spotify'),
     enqueueDspArtistDiscoveryJob({ creatorProfileId, spotifyArtistId }),
-    enqueueMusicFetchEnrichmentJob({
-      creatorProfileId,
-      spotifyUrl: `https://open.spotify.com/artist/${encodeURIComponent(spotifyArtistId)}`,
-    }),
   ]);
   for (const followUp of followUps) {
     if (followUp.status === 'rejected') {

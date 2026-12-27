@@ -1,0 +1,303 @@
+.bar {
+  border: 1px solid rgb(255 255 255 / 7%);
+  background: var(--bar-surface);
+  color: white;
+  padding: 5px 8px;
+}
+.stage button {
+  border-radius: 999px;
+  flex: none;
+  color: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  height: 2.5rem;
+  padding-inline: 0.625rem;
+}
+.bar button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+.bar .ask {
+  width: 2.5rem;
+  padding: 0;
+}
+.bar .yes {
+  background: white;
+  color: var(--bar-surface);
+  min-width: 5.25rem;
+}
+.detail {
+  font-size: 0.78125rem;
+  line-height: 1.125rem;
+  color: rgb(255 255 255 / 65%);
+}
+.slot {
+  --bar-surface: var(--noir-ion-elevated);
+  --enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --standard: cubic-bezier(0.4, 0, 0.2, 1);
+}
+.stage {
+  container-type: inline-size;
+}
+.receipt {
+  padding: 6px 9px;
+}
+.outgoing {
+  animation: fadeOut var(--duration-fast) both;
+}
+.fold,
+.slot .expand {
+  border-radius: 50%;
+  left: 9px;
+}
+.slot .expand {
+  background: transparent;
+}
+.slot[data-compact="true"] .fold {
+  background: var(--bar-surface);
+}
+.slot[data-compact="true"] .composer {
+  opacity: 0;
+}
+.bar button.yes,
+.bar button.no {
+  height: 34px;
+}
+.clock {
+  transform-origin: center;
+  rotate: -90deg;
+}
+.stage[data-decision] .bar > * {
+  opacity: 0;
+}
+@keyframes fadeOut {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes empty {
+  to {
+    stroke-dashoffset: 100;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fold {
+    animation: fadeOut var(--duration-fast) both;
+    visibility: hidden;
+  }
+  .stage:not([data-decision]) .bar,
+  .receipt,
+  .slot[data-compact="false"] .composer {
+    animation: fadeIn var(--duration-subtle) var(--duration-fast) backwards;
+  }
+  .stage[data-decision] .bar > * {
+    animation: fadeOut var(--duration-fast) both;
+    opacity: 1;
+  }
+  .clock {
+    animation: empty
+      linear(0 21.25%, 0.25 25% 46.25%, 0.5 50% 71.25%, 0.75 75% 96.25%, 1) both;
+    rotate: none;
+  }
+  .stage[data-reverse="true"] .receipt {
+    animation: fadeOut var(--duration-fast) both;
+  }
+  .slot[data-compact="true"] .composer {
+    transition: opacity var(--duration-fast);
+  }
+  .slot[data-compact="true"] .fold {
+    visibility: visible;
+    animation: fadeIn var(--duration-subtle) var(--duration-fast) backwards;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .outgoing,
+  .stage[data-decision] .bar > * {
+    animation: leave var(--duration-fast) var(--standard) both;
+  }
+  .fold {
+    animation:
+      turn var(--duration-cinematic) var(--enter) both,
+      fadeIn var(--duration-instant) var(--duration-instant) backwards,
+      fadeOut var(--duration-fast) var(--duration-slow) forwards;
+    opacity: 1;
+  }
+  .slot[data-compact="true"] .fold {
+    animation: mark var(--duration-slow) var(--enter) both;
+  }
+  .slot[data-compact="true"] .composer {
+    animation: compact var(--duration-slow) var(--standard) both;
+  }
+  .composer [data-testid="chat-input-inline-field"] {
+    transition:
+      transform var(--duration-subtle) var(--standard),
+      opacity var(--duration-subtle);
+  }
+  .slot[data-compact="true"] [data-testid="chat-input-inline-field"] {
+    transform: translateX(-14px);
+    opacity: 0;
+  }
+  .slot[data-compact="true"] .composer button {
+    animation: fadeOut var(--duration-fast) both;
+  }
+  .slot[data-changing="true"] .composer {
+    animation: compact var(--duration-slow) var(--enter) reverse both;
+  }
+  .ask svg {
+    animation: mark var(--duration-slow) var(--enter) var(--duration-cinematic)
+      backwards;
+  }
+  .bar .copy {
+    animation: next var(--duration-slow) var(--enter) both;
+  }
+  .slot[data-changing="true"] .copy {
+    animation: arrive var(--duration-slow) var(--enter) var(--duration-fast)
+      backwards;
+  }
+  .receipt .copy {
+    animation: arrive var(--duration-slow) var(--enter)
+      var(--duration-cinematic) backwards;
+  }
+  .yes {
+    animation: pill var(--duration-slow) var(--enter) backwards;
+  }
+  .yes span {
+    animation: fadeIn var(--duration-fast) var(--duration-subtle) backwards;
+  }
+  .receipt button {
+    animation: fadeIn var(--duration-subtle) var(--duration-cinematic) backwards;
+  }
+  .no {
+    animation: fadeIn var(--duration-subtle) var(--duration-subtle) backwards;
+  }
+  .stage[data-decision="approve"] .yes,
+  .stage[data-decision="reject"] .no {
+    opacity: 1;
+    background: white;
+    color: transparent;
+    animation:
+      pill var(--duration-subtle) var(--standard) reverse both,
+      travel var(--duration-slow) var(--enter) var(--duration-subtle) forwards,
+      fadeOut var(--duration-instant) var(--duration-slower) forwards;
+  }
+  .stage[data-decision="reject"] .no {
+    background: color-mix(in srgb, white 14%, var(--bar-surface));
+    --offset: 88px;
+    animation-duration:
+      var(--duration-subtle), var(--duration-slow), var(--duration-instant);
+    animation-delay: 0ms, var(--duration-subtle), var(--duration-slower);
+  }
+  .stage[data-decision] .bar button span {
+    animation: fadeOut var(--duration-fast) both;
+  }
+  .receipt svg {
+    animation: fadeIn var(--duration-fast) var(--duration-cinematic) backwards;
+  }
+  .clock {
+    animation: empty linear forwards;
+  }
+  .tick {
+    animation: draw var(--duration-subtle) var(--duration-cinematic) backwards;
+  }
+  .stage[data-reverse="true"] .clock {
+    animation: refill var(--duration-slow) var(--standard) both;
+  }
+  .stage[data-reverse="true"] .receipt :is(div, button) {
+    animation: leave var(--duration-fast) both;
+  }
+  .stage[data-reverse="true"] .bar button:is(.yes, .no, .ask) {
+    animation: none;
+    opacity: 0;
+  }
+  .stage[data-reverse="true"] .bar .copy {
+    animation: arrive var(--duration-slow) var(--duration-fast) backwards;
+    opacity: 1;
+  }
+}
+@keyframes travel {
+  to {
+    transform: translateX(calc(-100cqw + 38px + 50% + var(--offset, 0px)));
+  }
+}
+@keyframes refill {
+  to {
+    stroke-dashoffset: 0;
+    transform: rotate(360deg);
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes pill {
+  from {
+    clip-path: inset(0 calc(50% - 17px) round 999px);
+  }
+  to {
+    clip-path: inset(0 round 999px);
+  }
+}
+@keyframes compact {
+  from {
+    opacity: 1;
+    clip-path: inset(0 round 999px);
+  }
+  to {
+    opacity: 0;
+    clip-path: inset(0 calc(100% - 49px) 0 9px round 999px);
+  }
+}
+@keyframes leave {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@keyframes next {
+  from {
+    opacity: 0;
+    transform: translateX(22px);
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+}
+@keyframes mark {
+  from {
+    opacity: 0;
+    transform: scale(0.5) rotate(70deg);
+  }
+}
+@keyframes turn {
+  from {
+    clip-path: path(
+      "M20 20 L20 0 A20 20 0 0 0 20 0 A20 20 0 0 0 20 0 A20 20 0 0 0 20 0 A20 20 0 0 0 20 0 Z"
+    );
+    transform: rotate(200deg) scale(0.5);
+  }
+  53.33% {
+    clip-path: path(
+      "M20 20 L20 0 A20 20 0 0 0 0 20 A20 20 0 0 0 20 40 A20 20 0 0 0 40 20 A20 20 0 0 0 20 0 Z"
+    );
+    transform: rotate(0deg) scale(1);
+    animation-timing-function: var(--standard);
+  }
+  to {
+    clip-path: path(
+      "M20 20 L20 0 A20 20 0 0 0 20 0 A20 20 0 0 0 20 0 A20 20 0 0 0 20 0 A20 20 0 0 0 20 0 Z"
+    );
+    transform: rotate(-200deg) scale(0.375);
+  }
+}

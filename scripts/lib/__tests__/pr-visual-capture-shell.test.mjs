@@ -5,6 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 import {
   assertAuthenticatedShell,
+  SETTINGS_CAPTURE_SECTIONS,
   waitForAuthenticatedShell,
 } from '../../../.github/scripts/pr-visual-capture-shell.mjs';
 import { ACCOUNT_CAPTURE_ROUTE } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
@@ -205,22 +206,24 @@ test('mobile needs owned populated Dashboard Tabs, not a label or hidden links',
   }
 });
 
-test('Usage requires its loaded section and visible navigation at both sizes', async () => {
-  for (const mobile of [false, true]) {
-    const fixture = shellFixture(mobile);
-    const route = '/app/settings/usage';
-    const { elements, page } = fixture;
-    elements.get('header').shown = false;
-    elements.get('settings').shown = true;
-    await assertRejectedByBoth(fixture, route);
-    elements.get('account').attrs.id = 'usage';
-    await assertRejectedByBoth(fixture, route);
-    elements.get('account-title').text = 'Usage stats';
-    await waitForAuthenticatedShell(page, route);
-    await assertAuthenticatedShell(page, route);
-    await assertRejectedByBoth(fixture, ACCOUNT_CAPTURE_ROUTE);
-    elements.get(mobile ? 'mobile' : 'desktop').shown = false;
-    await assertRejectedByBoth(fixture, route);
+test('every Settings page requires its loaded section and visible navigation at both sizes', async () => {
+  for (const [route, section] of Object.entries(SETTINGS_CAPTURE_SECTIONS)) {
+    if (route === ACCOUNT_CAPTURE_ROUTE) continue;
+    for (const mobile of [false, true]) {
+      const fixture = shellFixture(mobile);
+      const { elements, page } = fixture;
+      elements.get('header').shown = false;
+      elements.get('settings').shown = true;
+      await assertRejectedByBoth(fixture, route);
+      elements.get('account').attrs.id = section.id;
+      await assertRejectedByBoth(fixture, route);
+      elements.get('account-title').text = section.title;
+      await waitForAuthenticatedShell(page, route);
+      await assertAuthenticatedShell(page, route);
+      await assertRejectedByBoth(fixture, ACCOUNT_CAPTURE_ROUTE);
+      elements.get(mobile ? 'mobile' : 'desktop').shown = false;
+      await assertRejectedByBoth(fixture, route);
+    }
   }
 });
 

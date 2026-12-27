@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Copy, Trash2 } from 'lucide-react';
 import { describe, expect, it, vi } from 'vitest';
@@ -139,4 +139,34 @@ describe('TableActionMenu', () => {
     await user.click(screen.getByRole('menuitem', { name: 'نسخ العنوان' }));
     expect(onCopy).toHaveBeenCalledOnce();
   });
+});
+
+it('keeps placement options inside the share submenu', async () => {
+  const user = userEvent.setup();
+  const copy = vi.fn();
+  render(
+    <TableActionMenu
+      items={[
+        {
+          id: 'share',
+          label: 'Share',
+          children: [
+            {
+              id: 'place',
+              label: 'Copy Link For',
+              children: [{ id: 'bio', label: 'Bio', onClick: copy }],
+            },
+          ],
+        },
+      ]}
+    />
+  );
+  await user.click(screen.getByRole('button', { name: 'More actions' }));
+  expect(screen.queryByRole('menuitem', { name: 'Bio' })).toBeNull();
+  await user.hover(screen.getByRole('menuitem', { name: 'Share' }));
+  fireEvent.click(
+    await screen.findByRole('menuitem', { name: 'Copy Link For' })
+  );
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Bio' }));
+  expect(copy).toHaveBeenCalledOnce();
 });

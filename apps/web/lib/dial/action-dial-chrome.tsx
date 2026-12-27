@@ -25,6 +25,9 @@ export type DialDistance = (index: number, position: number) => number;
 
 const linearDistance: DialDistance = (index, position) => index - position;
 
+/** An icon a full slot from the centre is invisible, so only the neighbours it can roll to are mounted. */
+const ICON_NEIGHBOURS = 1;
+
 /** Shared action chrome; the public release uses the Pen-centered reel. */
 export function actionDialPrimaryChrome(
   count: number,
@@ -204,7 +207,8 @@ export function ActionDialIconTrack({
       data-testid='action-dial-icon-track'
     >
       {windowed.map(([index, option]) =>
-        Math.abs(distanceOf(index, activeIndex)) <= 2 && option.icon ? (
+        Math.abs(distanceOf(index, activeIndex)) <= ICON_NEIGHBOURS &&
+        option.icon ? (
           <span
             key={option.id}
             ref={node => {

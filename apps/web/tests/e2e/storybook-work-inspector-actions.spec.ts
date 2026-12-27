@@ -36,14 +36,6 @@ async function mount(page: Page, story: string, width: number) {
     element.style.width = `${pixels}px`;
   }, width);
   await page.evaluate(async () => {
-    // Storybook does not run the app layout's next/font setup. Load the same
-    // committed local face, not a fallback font or an external font service.
-    const face = new FontFace(
-      'Inter Variable',
-      'url("/fonts/Inter-Latin.woff2")',
-      { weight: '100 900' }
-    );
-    document.fonts.add(await face.load());
     await document.fonts.ready;
   });
 }

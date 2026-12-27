@@ -16,6 +16,7 @@ import {
   hasCheckoutCorrelation,
   toStripeCheckoutCorrelationMetadata,
 } from './checkout-correlation';
+import type { CheckoutOptions } from './checkout-sessions';
 import { assertCheckoutPriceContract } from './price-contract';
 
 let stripeSingleton: Stripe | undefined;
@@ -65,7 +66,8 @@ function escapeStripeSearchValue(value: string): string {
 export async function getOrCreateCustomer(
   userId: string,
   email: string,
-  name?: string
+  name?: string,
+  options?: CheckoutOptions
 ): Promise<Stripe.Customer> {
   const idempotencyKey = `customer:create:${userId}`;
   return cacheQuery(
@@ -74,10 +76,13 @@ export async function getOrCreateCustomer(
       try {
         const stripeClient = getStripe();
         // Prefer an explicit metadata match to avoid cross-account collisions.
-        const existingByUserId = await stripeClient.customers.search({
-          query: `metadata['clerk_user_id']:'${escapeStripeSearchValue(userId)}'`,
-          limit: 1,
-        });
+        const existingByUserId = await stripeClient.customers.search(
+          {
+            query: `metadata['clerk_user_id']:'${escapeStripeSearchValue(userId)}'`,
+            limit: 1,
+          },
+          ...(options ? [options()] : [])
+        );
 
         if (existingByUserId.data.length > 0) return existingByUserId.data[0];
 
@@ -85,10 +90,13 @@ export async function getOrCreateCustomer(
         // an unclaimed Jovie-created record.
         const trimmedEmail = email.trim();
         if (trimmedEmail.length > 0) {
-          const existingByEmail = await stripeClient.customers.search({
-            query: `email:'${escapeStripeSearchValue(trimmedEmail)}'`,
-            limit: 5,
-          });
+          const existingByEmail = await stripeClient.customers.search(
+            {
+              query: `email:'${escapeStripeSearchValue(trimmedEmail)}'`,
+              limit: 5,
+            },
+            ...(options ? [options()] : [])
+          );
 
           const unclaimed = existingByEmail.data.filter(customer => {
             const clerkUserId = customer.metadata?.clerk_user_id;
@@ -101,13 +109,17 @@ export async function getOrCreateCustomer(
 
           if (unclaimed.length === 1) {
             const customer = unclaimed[0];
-            const updated = await stripeClient.customers.update(customer.id, {
-              metadata: {
-                ...customer.metadata,
-                clerk_user_id: userId,
-                created_via: 'jovie_app',
+            const updated = await stripeClient.customers.update(
+              customer.id,
+              {
+                metadata: {
+                  ...customer.metadata,
+                  clerk_user_id: userId,
+                  created_via: 'jovie_app',
+                },
               },
-            });
+              ...(options ? [options()] : [])
+            );
             return updated;
           }
         }
@@ -127,7 +139,7 @@ export async function getOrCreateCustomer(
           },
           // Search is eventually consistent. Cold concurrent requests and
           // retries after a failed DB write must reuse the same customer.
-          { idempotencyKey }
+          { ...options?.(), idempotencyKey }
         );
 
         return customer;
@@ -137,6 +149,7 @@ export async function getOrCreateCustomer(
           email,
           idempotencyKey,
         });
+        if (options) throw error;
         throw new Error('Failed to create or retrieve customer');
       }
     },
@@ -172,6 +185,9 @@ export async function createCheckoutSession({
   correlation,
   lockedPrice,
   returnChatThreadId,
+  options,
+  priceCheck,
+  sourceKey,
 }: {
   customerId: string;
   priceId: string;
@@ -185,16 +201,20 @@ export async function createCheckoutSession({
   referralCode?: string;
   correlation?: CheckoutCorrelation;
   returnChatThreadId?: string;
+  options?: CheckoutOptions;
+  priceCheck?: Promise<void>;
+  sourceKey?: string;
 }): Promise<Stripe.Checkout.Session> {
   try {
     const stripeClient = getStripe();
-    await assertCheckoutPriceContract(
-      priceId,
-      id => stripeClient.prices.retrieve(id),
-      lockedPrice
-    );
+    await (priceCheck ??
+      assertCheckoutPriceContract(
+        priceId,
+        id => stripeClient.prices.retrieve(id),
+        lockedPrice
+      ));
     const requestOptions: Stripe.RequestOptions | undefined = idempotencyKey
-      ? { idempotencyKey }
+      ? { ...options?.(), idempotencyKey }
       : undefined;
     const correlationMetadata = hasCheckoutCorrelation(correlation)
       ? toStripeCheckoutCorrelationMetadata(correlation)
@@ -215,6 +235,7 @@ export async function createCheckoutSession({
         // Add metadata for tracking
         metadata: {
           clerk_user_id: userId,
+          ...(sourceKey ? { checkout_source: sourceKey } : {}),
           ...(plan ? { plan } : {}),
           ...(referralCode ? { referral_code: referralCode } : {}),
           ...correlationMetadata,
@@ -271,6 +292,7 @@ export async function createCheckoutSession({
         priceId,
         userId,
       });
+      if (options) throw error;
       throw new Error(stripeError.message);
     }
 
@@ -289,15 +311,20 @@ export async function createCheckoutSession({
 export async function createBillingPortalSession({
   customerId,
   returnUrl,
+  options,
 }: {
   customerId: string;
   returnUrl: string;
+  options?: CheckoutOptions;
 }): Promise<Stripe.BillingPortal.Session> {
   try {
-    const session = await getStripe().billingPortal.sessions.create({
-      customer: customerId,
-      return_url: returnUrl,
-    });
+    const session = await getStripe().billingPortal.sessions.create(
+      {
+        customer: customerId,
+        return_url: returnUrl,
+      },
+      ...(options ? [options()] : [])
+    );
 
     return session;
   } catch (error) {

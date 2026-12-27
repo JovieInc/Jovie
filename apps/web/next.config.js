@@ -23,7 +23,6 @@ const {
 const {
   legacyReleaseRedirects,
 } = require('./lib/routing/legacy-release-redirects');
-const { claimAliasRedirects } = require('./lib/routing/claim-alias-redirects');
 const retiredMarketingRedirects = require('./lib/routing/retired-marketing-redirects.json');
 const {
   writeBuildDeployedAt,
@@ -622,7 +621,6 @@ const nextConfig = {
       },
       ...vipUsernameRedirects,
       { source: '/artist-selection', destination: '/start', permanent: true },
-      ...claimAliasRedirects,
     ];
   },
   async rewrites() {
@@ -711,6 +709,7 @@ const nextConfig = {
       afterFiles: [
         ...profileModeAliasRewrites,
         ...socialShortcutAliasRewrites,
+        { source: '/claim/status', destination: '/claim?state=status' },
         {
           source: '/:username',
           has: [
@@ -812,6 +811,8 @@ const nextConfig = {
       '@tanstack/react-table',
       '@tanstack/react-virtual',
     ],
+    // Each client file is a metered request: 60 to 39 on a profile (JOV-7815).
+    turbopackChunking: { minChunkSize: 35_000 },
     // Web vitals attribution with valid metric names only
     webVitalsAttribution: ['CLS', 'FCP', 'INP', 'LCP', 'TTFB'],
   },

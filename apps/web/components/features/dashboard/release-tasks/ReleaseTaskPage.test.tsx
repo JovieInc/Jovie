@@ -175,6 +175,7 @@ describe('ReleaseTaskPage certificate', () => {
       faces: [{ label: 'Left foreground', decision: 'swap' }],
     } as const;
     vi.mocked(saveArtworkFaceReview)
+      .mockReset()
       .mockRejectedValueOnce(new Error('Connection lost'))
       .mockResolvedValueOnce({
         review: {
@@ -212,7 +213,7 @@ describe('ReleaseTaskPage certificate', () => {
     ).toBeInTheDocument();
     expect(description).toHaveValue('Left foreground');
 
-    await user.click(panel.getByRole('button', { name: 'Save Review' }));
+    await user.click(await panel.findByRole('button', { name: 'Save Review' }));
     expect(
       await panel.findByText(
         'Artwork review saved. Unresolved faces block Canvas.'
@@ -283,6 +284,7 @@ describe('ReleaseTaskPage certificate', () => {
 
   it('announces the skeleton as busy', async () => {
     const { container } = render(<ReleaseTaskPageSkeleton />);
+    expect(document.querySelector('.skeleton')).toBeInTheDocument();
 
     expect(
       container.querySelector('[aria-label="Loading release tasks"]')

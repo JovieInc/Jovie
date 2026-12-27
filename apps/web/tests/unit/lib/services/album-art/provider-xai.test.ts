@@ -16,6 +16,14 @@ vi.mock('@/lib/ai/sdk', () => ({
   },
 }));
 
+const images = vi.hoisted(() => ({ open: true }));
+vi.mock('@/lib/constants/ai-models', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/constants/ai-models')>()),
+  get ARTIST_IMAGE_GENERATION_OPEN() {
+    return images.open;
+  },
+}));
+
 const originalEnv = {
   AI_GATEWAY_API_KEY: process.env.AI_GATEWAY_API_KEY,
   ALBUM_ART_IMAGE_MODEL: process.env.ALBUM_ART_IMAGE_MODEL,
@@ -40,6 +48,7 @@ describe('album art gateway provider', () => {
     restoreEnv('XAI_API_KEY');
     generateImage.mockReset();
     gatewayImage.mockClear();
+    images.open = true;
     vi.resetModules();
   });
 
@@ -69,6 +78,15 @@ describe('album art gateway provider', () => {
     it('returns false when the gateway key is whitespace and the process is off Vercel', async () => {
       process.env.AI_GATEWAY_API_KEY = '   ';
       delete process.env.VERCEL;
+      const { isAlbumArtGatewayConfigured } = await import(
+        '@/lib/services/album-art/provider-xai'
+      );
+      expect(isAlbumArtGatewayConfigured()).toBe(false);
+    });
+
+    it('returns false while the live Gateway denies every image model', async () => {
+      images.open = false;
+      process.env.VERCEL = '1';
       const { isAlbumArtGatewayConfigured } = await import(
         '@/lib/services/album-art/provider-xai'
       );

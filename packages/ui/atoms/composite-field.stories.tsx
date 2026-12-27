@@ -27,6 +27,14 @@ export const ClaimPill: Story = {
   ),
 };
 
+export const NeutralFocus: Story = {
+  render: () => (
+    <CompositeField shape='md' surface='field' focusRing='neutral'>
+      <input aria-label='Your email' type='email' />
+    </CompositeField>
+  ),
+};
+
 export const RoundedRect: Story = {
   render: () => (
     <CompositeField className='w-80' shape='md' size='sm' surface='shell'>

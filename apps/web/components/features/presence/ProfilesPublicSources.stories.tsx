@@ -171,12 +171,27 @@ function PublicSourcesFixture({
   pinnedProfile = false,
   pendingIdentityReview = false,
   suggestionCount = 0,
+  profileId = data.profileId,
+  suggestions = Array.from({ length: suggestionCount }, (_, index) => ({
+    id: `identity-fixture-${index}`,
+    type: 'social_link',
+    platform: 'youtube',
+    platformLabel: 'YouTube',
+    title: `@identity-fixture-${index}`,
+    externalUrl: `https://www.youtube.com/@identity-fixture-${index}`,
+    confidence: 0.9,
+  })),
 }: Readonly<{
   pinnedProfile?: boolean;
   pendingIdentityReview?: boolean;
   suggestionCount?: number;
+  profileId?: string;
+  suggestions?: readonly Record<string, unknown>[];
 }>) {
-  const baseData = pendingIdentityReview ? pendingReviewData : data;
+  const baseData = {
+    ...(pendingIdentityReview ? pendingReviewData : data),
+    profileId,
+  };
   const fixtureData = pinnedProfile
     ? {
         ...baseData,
@@ -200,15 +215,7 @@ function PublicSourcesFixture({
     });
     cache.setQueryData(
       connectionSuggestionsQueryKey(fixtureData.profileId, scope),
-      Array.from({ length: suggestionCount }, (_, index) => ({
-        id: `identity-fixture-${index}`,
-        type: 'social_link',
-        platform: 'youtube',
-        platformLabel: 'YouTube',
-        title: `@identity-fixture-${index}`,
-        externalUrl: `https://www.youtube.com/@identity-fixture-${index}`,
-        confidence: 0.9,
-      }))
+      suggestions
     );
     sources.forEach((source, index) => {
       const identity: SourceIdentity = {
@@ -311,5 +318,35 @@ export const ManySuggestedProfiles: Story = {
     pinnedProfile: true,
     pendingIdentityReview: true,
     suggestionCount: 24,
+  },
+};
+
+/** Names an artist has to read in full before answering Add or Not me. */
+export const SuggestedNamesInFull: Story = {
+  args: {
+    // Storybook answers the decision request with a 503, so Add and Not me fail.
+    profileId: 'full-name-fixture',
+    suggestions: [
+      ['apple_music', 'Apple Music', 'Ivo Lindqvist'],
+      [
+        'youtube_music',
+        'YouTube Music',
+        'The Extremely Long Collaborative Ensemble Featuring Endless Guest Artists',
+      ],
+      [
+        'soundcloud',
+        'SoundCloud',
+        '@ivolindqvistandtheunreasonablylonghandlewithoutanyspaces',
+      ],
+    ].map(([platform, platformLabel, title], index) => ({
+      id: `full-name-${index}`,
+      type: 'dsp_match',
+      platform,
+      platformLabel,
+      title,
+      subtitle: 'Matched from release credits',
+      externalUrl: `https://example.com/full-name-${index}`,
+      confidence: 0.92,
+    })),
   },
 };

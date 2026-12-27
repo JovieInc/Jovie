@@ -1,11 +1,17 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { GtmFunnelSkeleton } from './GtmFunnel';
 
 vi.mock('server-only', () => ({}));
 
 import { formatSharePercent, getClampedPercent } from './percentages';
 
+it('reserves four pairs of values and a summary', () => {
+  const { container } = render(<GtmFunnelSkeleton />);
+  expect(container.querySelectorAll('.skeleton')).toHaveLength(9);
+});
 describe('getClampedPercent', () => {
   it('returns the rounded percentage for normal funnel ratios', () => {
     expect(getClampedPercent(50, 100)).toBe(50);

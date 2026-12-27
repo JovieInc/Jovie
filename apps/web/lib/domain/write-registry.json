@@ -86,6 +86,7 @@
       "entity": "release",
       "module": "apps/web/lib/chat/release-writes.ts",
       "exports": [
+        "markOwnedReleaseChecked",
         "updateOwnedReleaseMetadata",
         "updateOwnedReleaseGeneratedPitches",
         "mergeOwnedArtworkMetadata"
@@ -199,6 +200,13 @@
       "entity": "tour date",
       "module": "apps/web/lib/events/insert.ts",
       "exports": ["insertEvent", "bulkInsertSyncedEvents"],
+      "tables": ["tourDates"]
+    },
+    {
+      "id": "tour-dates.review",
+      "entity": "tour date decision",
+      "module": "apps/web/lib/tour-dates/event-review.server.ts",
+      "exports": ["reviewEvent"],
       "tables": ["tourDates"]
     },
     {

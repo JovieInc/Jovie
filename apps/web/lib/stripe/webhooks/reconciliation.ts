@@ -64,6 +64,7 @@ function alertContext(
 }
 
 export interface MarkNeedsReconciliationInput {
+  readonly previousReason?: string | null;
   readonly webhookRecordId: string;
   readonly stripeEventId: string;
   readonly eventType: string;
@@ -117,6 +118,13 @@ export async function markStripeEventNeedsReconciliation(
       `Stripe event ${input.stripeEventId} could not be marked for reconciliation`
     );
   }
+
+  // Lease acquisition reads the prior marker atomically, including on replay.
+  if (
+    input.error.reason === 'owner_not_found' &&
+    input.previousReason === input.error.reason
+  )
+    return;
 
   await captureCriticalError(
     'Stripe event needs reconciliation',
@@ -235,19 +243,31 @@ const UNRESOLVABLE_OWNER_REASONS: ReadonlySet<StripeReconciliationReason> =
 
 export const TEST_MODE_ORPHAN = 'test_mode_orphan' as const;
 
-/**
- * True for a TEST-mode event whose owner cannot be resolved here, such as a
- * canary, CI or staging checkout from the shared Stripe test account. It
- * holds no money, so it is closed as processed with an explicit reason. A
- * livemode event with the same cause stays needs_reconciliation instead.
- */
-export function isTestModeOrphanEvent(
-  event: { readonly livemode?: unknown },
+const SETTLED_LIVE_ORPHAN = 'settled_live_orphan' as const;
+type OrphanDisposition = typeof TEST_MODE_ORPHAN | typeof SETTLED_LIVE_ORPHAN;
+
+// Only the reversal handler can establish that no money or subscription is open.
+// Unknown modes and unidentified live owners always require reconciliation.
+export function orphanDisposition(
+  event: { readonly livemode?: unknown; readonly type: string },
   error: StripeReconciliationRequiredError
-): boolean {
-  return (
-    event.livemode === false && UNRESOLVABLE_OWNER_REASONS.has(error.reason)
-  );
+): OrphanDisposition | null {
+  if (
+    event.livemode === false &&
+    UNRESOLVABLE_OWNER_REASONS.has(error.reason)
+  ) {
+    return TEST_MODE_ORPHAN;
+  }
+  if (
+    event.livemode === true &&
+    event.type === 'charge.refunded' &&
+    error.reason === 'owner_not_found' &&
+    error.context.userId &&
+    error.context.refundSettled === true
+  ) {
+    return SETTLED_LIVE_ORPHAN;
+  }
+  return null;
 }
 
 /** Owner lookup came back empty: flag the event rather than retry forever. */
@@ -271,7 +291,8 @@ export function isStripeResourceMissing(error: unknown): boolean {
   );
 }
 
-export interface MarkTestModeOrphanInput {
+interface MarkSettledOrphanInput {
+  readonly disposition: OrphanDisposition;
   readonly webhookRecordId: string;
   readonly stripeEventId: string;
   readonly eventType: string;
@@ -282,13 +303,13 @@ export interface MarkTestModeOrphanInput {
 }
 
 /**
- * Close a test-mode orphan as processed under the caller's lease. Billing
+ * Close a settled orphan as processed under the caller's lease. Billing
  * state is untouched; the reason and context record why. A row flagged
  * earlier is closed as reconciled. A failed write throws so the caller
  * keeps the row retryable.
  */
-export async function markStripeEventTestModeOrphan(
-  input: MarkTestModeOrphanInput
+export async function markStripeEventSettledOrphan(
+  input: MarkSettledOrphanInput
 ): Promise<void> {
   const now = input.now ?? new Date();
   const [marked] = await withSystemIngestionSession(tx =>
@@ -300,12 +321,12 @@ export async function markStripeEventTestModeOrphan(
         processingStartedAt: null,
         reconciliationStatus: reconciledStatusOnSuccess,
         reconciledAt: reconciledAtOnSuccess(now),
-        reconciliationReason: TEST_MODE_ORPHAN,
+        reconciliationReason: input.disposition,
         reconciliationContext: {
           ...input.error.context,
-          disposition: TEST_MODE_ORPHAN,
+          disposition: input.disposition,
           cause: input.error.reason,
-          livemode: false,
+          livemode: input.disposition === SETTLED_LIVE_ORPHAN,
           stripeEventId: input.stripeEventId,
           eventType: input.eventType,
           route: input.route,
@@ -324,11 +345,12 @@ export async function markStripeEventTestModeOrphan(
 
   if (!marked) {
     throw new Error(
-      `Stripe event ${input.stripeEventId} could not be closed as a test-mode orphan`
+      `Stripe event ${input.stripeEventId} could not be closed as ${input.disposition}`
     );
   }
 
-  logger.warn('[stripe-webhook] Closed test-mode event with no owner here', {
+  logger.info('[stripe-webhook] Settled event for missing owner', {
+    disposition: input.disposition,
     stripeEventId: input.stripeEventId,
     eventType: input.eventType,
     cause: input.error.reason,

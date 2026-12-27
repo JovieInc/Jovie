@@ -20,9 +20,9 @@ export function UpgradeScreenSkeleton({ variant }: UpgradeScreenSkeletonProps) {
       >
         {variant === 'offer' ? (
           <>
-            <LoadingSkeleton height='h-5' width='w-28' rounded='md' />
+            <LoadingSkeleton height='h-10' width='w-40' rounded='md' />
             <LoadingSkeleton
-              height='h-12'
+              height='h-5'
               width='w-32'
               rounded='md'
               className='mt-2'
@@ -45,7 +45,7 @@ export function UpgradeScreenSkeleton({ variant }: UpgradeScreenSkeletonProps) {
           </>
         )}
         <LoadingSkeleton
-          height='h-9'
+          height='h-8'
           width='w-40'
           rounded='full'
           className='mt-6'
