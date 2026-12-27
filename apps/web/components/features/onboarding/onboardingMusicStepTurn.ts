@@ -23,7 +23,8 @@ export interface MusicStepView {
   /** Null while a pasted link is still being read. */
   readonly artist: OnboardingProfileArtist | null;
   readonly loading: boolean;
-  /** Why this artist cannot be claimed here. The server owns the words. */
+  /** A routing hint only. The claim route checks ownership again. */
+  readonly unclaimed?: boolean;
   readonly conflict: string | null;
 }
 
@@ -111,6 +112,9 @@ export function deriveMusicStep({
       return {
         artist,
         loading: false,
+        ...('unclaimed' in output && output.unclaimed === true
+          ? { unclaimed: true }
+          : {}),
         conflict: OWNERSHIP_CONFLICT.test(text) ? text : null,
       };
     }

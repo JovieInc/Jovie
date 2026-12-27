@@ -61,7 +61,13 @@
   --app-shell-content-max-wide: 84rem;
   --app-shell-content-max-reading: 56rem;
   --app-shell-content-max-form: 50rem;
-  --app-shell-content-max-settings: 35rem;
+  /* 35rem, with the side margins rounded up to the 4px grid. The column stays
+     centered and its left edge lands on the grid at every window width. */
+  --app-shell-content-max-settings: calc(
+    100% -
+    2 *
+    round(up, max(0px, (100% - 35rem) / 2), 4px)
+  );
   --profile-shell-max-width: 430px;
   /* Featured card column from md up; matches the 400px desktop cover. */
   --profile-featured-max-width: 400px;
