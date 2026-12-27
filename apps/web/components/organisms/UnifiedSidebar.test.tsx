@@ -146,6 +146,10 @@ describe('UnifiedSidebar certificate states', () => {
     'claim %s in %s shows the claim link: %s',
     (claimStage, section, shown) => {
       renderUnifiedSidebar({ section, data: { claimStage } });
+      if (shown)
+        expect(screen.getByTestId('claim-status-link')).toHaveTextContent(
+          'Your page goes public'
+        );
       expect(screen.queryAllByTestId('claim-status-link')).toHaveLength(
         shown ? 1 : 0
       );

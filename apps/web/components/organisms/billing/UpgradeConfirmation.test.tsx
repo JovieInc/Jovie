@@ -74,6 +74,10 @@ describe('UpgradeConfirmation', () => {
     );
 
     expect(screen.getByTestId('checkout-success-paid')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open Jovie' })).toHaveAttribute(
+      'href',
+      '/app'
+    );
     expect(
       screen.getByRole('heading', { name: `You're on ${PRO_NAME}` })
     ).toBeInTheDocument();

@@ -662,18 +662,17 @@ describe('ShellReleasesView', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(directChildren.length);
   });
 
-  it('shows the connect-Spotify empty state when not yet connected', () => {
+  it('opens the add release drawer from checkout even with an empty catalog', async () => {
+    navigationState.searchParams = new URLSearchParams(
+      'view=releases&create=1'
+    );
     renderShell([]);
-    expect(
-      screen.getByText(/Connect Spotify To Get Started/)
-    ).toBeInTheDocument();
+    expect(await screen.findByTestId('add-release-sidebar')).toBeVisible();
   });
 
   it('exposes the connect-Spotify empty state as a real heading', () => {
     renderShell([]);
-    // The e2e releases health spec and the axe heading outline resolve the
-    // disconnected state by role=heading 'Connect Spotify' — the same shape
-    // the connected empty state already renders.
+    expect(screen.getByText(/Connect Spotify To Get Started/)).toBeVisible();
     expect(
       screen.getByRole('heading', { name: /Connect Spotify To Get Started/ })
     ).toBeInTheDocument();
