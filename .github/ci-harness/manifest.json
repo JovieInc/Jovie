@@ -132,7 +132,7 @@
       "mergeGate": true,
       "gateStage": "merge-group",
       "nextLocalCommand": "node scripts/visual-snapshot-compare.mjs compare",
-      "remediation": "Rendered homepage compare suite of the split visual lane (merge-time move 2). It downloads the shared build ci-visual-snapshot-compare publishes, so a failed build or missing artifact fails this suite closed. A missing visual baseline is a hard failure; never pass --update-snapshots on the compare path (JOV-5459/JOV-5960)."
+      "remediation": "Homepage picture check (JOV-17579): it builds the group's base beside the shared build and judges the two renders side by side. PICTURE-BROKEN names a defect the change adds; fix the page. PICTURE-NEEDS-OK means a clearly new design with no approval receipt; record the approval in docs/design-system/approvals/homepage-visual-approval.json. There are no saved pictures to refresh."
     },
     {
       "id": "ci-visual-marketing-dom",

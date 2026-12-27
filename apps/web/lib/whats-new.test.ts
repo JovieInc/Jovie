@@ -232,7 +232,7 @@ describe('published hero inheritance', () => {
     const feed = projectWhatsNew([day], BASE_URL);
     expect(parseWhatsNewFeed(feed)?.entries[0]?.hero).toMatchObject({
       postId: day.version,
-      src: '/images/changelog/pricing-signup-plan.webp',
+      src: '/images/changelog/pricing-signup-plan-v2.webp',
       alt: expect.stringContaining('Jovie Pro'),
     });
   });

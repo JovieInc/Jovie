@@ -214,7 +214,7 @@
     {
       "job": "ci.yml#ci-visual-snapshot-homepage",
       "kind": "gap",
-      "reason": "Homepage snapshot comparison inherits the queue-only runtime gap split from ci-visual-snapshot-compare; its commands and selection are unchanged. The baselines lane owns closing it.",
+      "reason": "The homepage picture check runs on the pull request as Design Match / Homepage snapshot carried, which is not a required check yet; green enrollment holds a head on its verdict. Close this when that job is required.",
       "createdOn": "2026-11-11",
       "expiresOn": "2027-02-09"
     },

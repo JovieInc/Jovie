@@ -64,12 +64,12 @@ describe('ProfileHeroCard', () => {
     const playButton = screen.getByRole('button', {
       name: 'Play: listen to Tim White',
     });
-    expect(playButton).toHaveClass('min-h-7');
+    expect(playButton).toHaveClass('min-h-8');
 
     const alertsButton = screen.getByRole('button', {
       name: 'Notify: manage alerts for Tim White',
     });
-    expect(alertsButton).toHaveClass('min-h-7');
+    expect(alertsButton).toHaveClass('min-h-8');
   });
 });
 

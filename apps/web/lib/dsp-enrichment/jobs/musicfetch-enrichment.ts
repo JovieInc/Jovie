@@ -37,6 +37,7 @@ import {
   MusicfetchRequestError,
 } from '@/lib/musicfetch/resilient-client';
 import { isBlacklistedSpotifyId } from '@/lib/spotify/blacklist';
+import { CircuitOpenError } from '@/lib/spotify/circuit-breaker';
 import { logger } from '@/lib/utils/logger';
 import { setEnrichmentJobStatus } from '../enrichment-status';
 import {
@@ -55,6 +56,7 @@ export const musicFetchEnrichmentPayloadSchema = z.object({
   spotifyUrl: z.string().url(),
   dedupKey: z.string(),
   recoveryClaimed: z.boolean().optional(),
+  spotifyArtistId: z.string().optional(),
 });
 
 export type MusicFetchEnrichmentPayload = z.infer<
@@ -75,10 +77,6 @@ export interface MusicFetchEnrichmentResult {
   releasesFailed: number;
   errors: string[];
 }
-
-// ============================================================================
-// Field + Link Mapping
-// ============================================================================
 
 // ============================================================================
 // Job Processor
@@ -466,14 +464,7 @@ async function handleMusicFetchApiError(
 }
 
 /**
- * Process a MusicFetch enrichment job.
- *
- * 1. Calls MusicFetch.io with the Spotify artist URL
- * 2. Maps DSP services to profile fields (only sets null fields)
- * 3. Creates social_links entries for Instagram, TikTok, etc.
- * 4. Updates bio if the profile has none
- * 5. Imports Spotify discography (releases, tracks, cross-platform links)
- * 6. Seeds dspArtistMatches for streaming DSP presence
+ * Resolve DSP services, social links and the Spotify catalog after a connection.
  */
 export async function processMusicFetchEnrichmentJob(
   tx: DbOrTransaction,
@@ -545,6 +536,10 @@ export async function processMusicFetchEnrichmentJob(
     return result;
   }
 
+  // A queued claim can outlive its Spotify connection.
+  if (payload.spotifyArtistId && profile.spotifyId !== payload.spotifyArtistId)
+    return result;
+
   // Call MusicFetch API — only retry on transient errors (5xx, timeouts)
   let artistData;
   try {
@@ -562,7 +557,10 @@ export async function processMusicFetchEnrichmentJob(
   if (!artistData) {
     if (musicfetchCircuitBreaker.getState() === 'OPEN') {
       await setEnrichmentJobStatus(tx, creatorProfileId, 'musicfetch', 'idle');
-      throw new Error('MusicFetch circuit breaker open; retry enrichment');
+      throw new CircuitOpenError(
+        'MusicFetch circuit breaker open; retry enrichment',
+        musicfetchCircuitBreaker.getStats()
+      );
     }
     logger.warn('MusicFetch enrichment: API returned no data', {
       creatorProfileId,

@@ -20,6 +20,20 @@ const COLUMNS: ColumnDef<Row, unknown>[] = [
 ];
 
 describe('UnifiedTableSkeleton', () => {
+  it('reserves two lines in a phone list, including the empty-state budget', () => {
+    const { container } = render(
+      <UnifiedTableSkeleton columns={COLUMNS} phoneList skeletonRows={1} />
+    );
+    const table = container.querySelector('table');
+    expect(table?.style.getPropertyValue('--table-row-height')).toBe('48px');
+    expect(table?.style.getPropertyValue('--table-cell-content-height')).toBe(
+      '40px'
+    );
+    const rows = container.querySelectorAll('tbody tr');
+    expect(rows).toHaveLength(5);
+    for (const row of rows) expect(row).toHaveStyle({ height: '48px' });
+  });
+
   it('renders real header labels from the provided columns', () => {
     render(<UnifiedTableSkeleton columns={COLUMNS} skeletonRows={3} />);
 
@@ -35,11 +49,11 @@ describe('UnifiedTableSkeleton', () => {
     // Skeleton rows have fixed height and live inside <tbody>.
     // UnifiedTable reserves max(skeletonRows, ceil(220px / rowHeight)) rows
     // so loading → empty → populated transitions do not shift layout
-    // (JOV-4869). Default dense rowHeight is 32px → ceil(220/32) = 7.
+    // (JOV-4869). Canonical row height is 40px → ceil(220/40) = 6.
     const tbody = container.querySelector('tbody');
     expect(tbody).not.toBeNull();
     const rows = tbody?.querySelectorAll('tr') ?? [];
-    expect(rows.length).toBe(7);
+    expect(rows.length).toBe(6);
   });
 
   it('renders one <td> per column on every skeleton row', () => {
@@ -83,9 +97,9 @@ describe('UnifiedTableSkeleton', () => {
     );
 
     const table = container.querySelector('table');
-    expect(table?.style.getPropertyValue('--table-row-height')).toBe('32px');
+    expect(table?.style.getPropertyValue('--table-row-height')).toBe('40px');
     expect(table?.style.getPropertyValue('--table-cell-content-height')).toBe(
-      '24px'
+      '32px'
     );
   });
 

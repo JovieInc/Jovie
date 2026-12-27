@@ -7,8 +7,10 @@ import {
   TableHeaderRow,
   TableRoot,
   TableRow,
+  UnifiedTableSkeleton,
 } from '@/components/organisms/table';
 import { presets, rowState } from '@/components/organisms/table/table.styles';
+import type { ColumnDef } from '@/lib/tanstack-table';
 import { cn } from '@/lib/utils';
 
 export function InvestorTable({
@@ -21,7 +23,7 @@ export function InvestorTable({
   return (
     <div className='w-full min-w-0 overflow-x-auto'>
       <TableRoot
-        rowMode='dense'
+        rowMode='compact'
         className={cn('w-full border-collapse text-app', minWidth)}
       >
         {children}
@@ -107,5 +109,84 @@ export function InvestorTableCell({
     >
       {children}
     </TableCell>
+  );
+}
+
+type InvestorPipelineSkeletonRow = {
+  readonly label: string;
+  readonly investor: string;
+  readonly stage: string;
+  readonly score: string;
+  readonly views: string;
+  readonly lastViewed: string;
+  readonly status: string;
+};
+
+const INVESTOR_TABLE_MIN_WIDTH = '760px';
+
+const INVESTOR_TABLE_SKELETON_COLUMNS = [
+  {
+    id: 'label',
+    header: 'Label',
+    size: 200,
+    minSize: 180,
+  },
+  {
+    id: 'investor',
+    header: 'Investor',
+    size: 150,
+    minSize: 140,
+  },
+  {
+    id: 'stage',
+    header: 'Stage',
+    size: 100,
+    minSize: 96,
+  },
+  {
+    id: 'score',
+    header: 'Score',
+    size: 64,
+    minSize: 56,
+  },
+  {
+    id: 'views',
+    header: 'Views',
+    size: 64,
+    minSize: 56,
+  },
+  {
+    id: 'lastViewed',
+    header: 'Last Viewed',
+    size: 110,
+    minSize: 96,
+  },
+  {
+    id: 'status',
+    header: 'Status',
+    size: 72,
+    minSize: 64,
+  },
+] satisfies ColumnDef<InvestorPipelineSkeletonRow, unknown>[];
+
+const INVESTOR_TABLE_SKELETON_COLUMN_CONFIG = [
+  { variant: 'release' as const, width: '100%' },
+  { variant: 'person' as const, width: '100%' },
+  { variant: 'badge' as const, width: '72px' },
+  { variant: 'text' as const, width: '40px' },
+  { variant: 'text' as const, width: '40px' },
+  { variant: 'meta' as const, width: '100%' },
+  { variant: 'badge' as const, width: '72px' },
+];
+
+export function InvestorTableSkeleton() {
+  return (
+    <UnifiedTableSkeleton<InvestorPipelineSkeletonRow>
+      columns={INVESTOR_TABLE_SKELETON_COLUMNS}
+      skeletonRows={5}
+      skeletonColumnConfig={INVESTOR_TABLE_SKELETON_COLUMN_CONFIG}
+      rowMode='compact'
+      minWidth={INVESTOR_TABLE_MIN_WIDTH}
+    />
   );
 }

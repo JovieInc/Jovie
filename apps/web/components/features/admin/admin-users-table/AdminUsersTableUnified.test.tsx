@@ -232,14 +232,14 @@ describe('AdminUsersTableUnified', () => {
 
       renderUsersTable();
 
-      // People rows are one line (face, name, email) at the 32px dense mode.
+      // People rows are one line (face, name, email) at the 40px compact mode.
       expect(screen.getByTestId('desktop-table')).toHaveAttribute(
         'data-multiline-columns',
         ''
       );
       expect(screen.getByTestId('desktop-table')).toHaveAttribute(
         'data-row-mode',
-        'dense'
+        'compact'
       );
       expect(screen.getByTestId('desktop-table')).toBeInTheDocument();
       expect(screen.queryByRole('heading', { name: 'Users' })).toBeNull();

@@ -52,6 +52,7 @@ import { logger } from '@/lib/utils/logger';
 import { preserveAuthTouchOwnership } from './constants';
 import { EmailCodeAuthForm } from './EmailCodeAuthForm';
 import { GoogleOneTap } from './GoogleOneTap';
+import { prefersEmailInSetup, type SavePageAuth } from './save-page-auth';
 import { useAuthEmailStep } from './useAuthEmailStep';
 import { useAuthOfferTracking } from './useAuthOfferTracking';
 
@@ -65,8 +66,6 @@ const AUTH_LEGAL_FALLBACK_HREFS = {
 function resolveLegalHref(value: string | undefined, fallback: string) {
   return value?.trim() ? value : fallback;
 }
-
-import type { SavePageAuth } from './save-page-auth';
 
 interface AuthShellProps {
   readonly savePage?: SavePageAuth;
@@ -179,9 +178,14 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
       : null;
   const resolvedRedirect =
     offerCallback ?? fallbackRedirectUrl ?? defaultRedirect;
+  const emailFirst =
+    Boolean(props.savePage) &&
+    hasHydrated &&
+    prefersEmailInSetup(navigator.userAgent);
   const enabledOAuthProviders = useMemo(
-    () => getEnabledAuthOAuthProviders(),
-    []
+    () =>
+      getEnabledAuthOAuthProviders().filter(p => !emailFirst || p !== 'google'),
+    [emailFirst]
   );
   const claimHandle = useMemo(
     () =>
@@ -214,8 +218,8 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
 
   const handleProviderSelect = useCallback(
     async (provider: PrimaryAuthOAuthProvider) => {
-      // Wait for hydration before initiating OAuth.
       if (!hasHydrated || pendingProvider) return;
+      if (!enabledOAuthProviders.includes(provider)) return;
 
       persistAuthOfferFromSearchParams(searchParams);
       trackOfferAuthStarted();
@@ -244,22 +248,12 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
       }
 
       try {
-        // Better Auth `signIn.social({ provider, callbackURL, errorCallbackURL,
-        // newUserCallbackURL })` initiates the OAuth redirect. The browser
-        // navigates to the provider, then back to `/api/auth/callback/{provider}`
-        // server-side, which sets the session cookie and redirects to
-        // `callbackURL` (or `newUserCallbackURL` for new users). Plan
-        // decision 8. Account linking is enabled for verified google↔apple
-        // (server-side, in `socialProviders` config) — audit row 19.
         const result = await authClient.signIn.social({
           provider,
           callbackURL,
           errorCallbackURL,
           newUserCallbackURL,
         });
-        // better-auth may resolve with `{ error }` instead of throwing. Surface
-        // that the same way as a thrown failure so pending state never sticks
-        // with no provider navigation (IdentityPageClient uses the same gate).
         if (result?.error) {
           throw new Error(
             typeof result.error.message === 'string' && result.error.message
@@ -294,6 +288,7 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
       }
     },
     [
+      enabledOAuthProviders,
       props.savePage,
       fallbackRedirectUrl,
       hasHydrated,
@@ -312,6 +307,10 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
   const save = props.savePage;
   if (save) {
     const page = save.page;
+    const disabled = !hasHydrated || Boolean(pendingProvider);
+    const email = (
+      <AuthEmailMethodButton disabled={disabled} onClick={save.openEmail} />
+    );
     return (
       <div
         className='w-full'
@@ -323,19 +322,17 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
         {page.step === 'save' ? (
           <>
             <div className='grid'>
+              {emailFirst && email}
               {enabledOAuthProviders.map(provider => (
                 <AuthProviderButtonSlot
                   key={provider}
                   provider={provider}
-                  disabled={!hasHydrated || Boolean(pendingProvider)}
+                  disabled={disabled}
                   pending={pendingProvider === provider}
                   onClick={() => handleProviderSelect(provider)}
                 />
               ))}
-              <AuthEmailMethodButton
-                disabled={!hasHydrated || Boolean(pendingProvider)}
-                onClick={save.openEmail}
-              />
+              {!emailFirst && email}
             </div>
             {pendingProvider ? (
               <p role='status' className='text-center text-secondary-token'>
