@@ -2,7 +2,7 @@
 
 import { Button, type ButtonProps } from '@jovie/ui';
 import { Slot } from '@radix-ui/react-slot';
-import { Rocket } from 'lucide-react';
+import { Lock, Rocket } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import {
   cloneElement,
@@ -18,10 +18,19 @@ import {
   getArtistPresenceMonthlyPrice,
   normalizeUpgradeReturnTo,
 } from '@/lib/billing/artist-presence-upgrade';
+import { formatVerifiedPriceLabel } from '@/lib/billing/verified-upgrade';
 import { PRO_PLAN_DISPLAY_NAME } from '@/lib/config/plan-prices';
 import { useCheckoutMutation, usePricingOptionsQuery } from '@/lib/queries';
+import { StateNotice } from './StateNotice';
+
+type UpgradeNotice = {
+  readonly shape: 'row' | 'bar';
+  readonly title: string;
+  readonly detail?: string | ((monthly: string | null) => string);
+};
 
 interface UpgradeButtonProps {
+  readonly notice?: UpgradeNotice;
   readonly className?: string;
   /** Compose an existing button (including tooltip triggers), retaining its label and style. */
   readonly asChild?: boolean;
@@ -34,6 +43,7 @@ interface UpgradeButtonProps {
 export function UpgradeButton({
   className,
   asChild = false,
+  notice,
   children = `Upgrade to ${PRO_PLAN_DISPLAY_NAME}`,
   variant = 'primary',
   size = 'md',
@@ -68,8 +78,8 @@ export function UpgradeButton({
     return () => globalThis.removeEventListener('pageshow', resume);
   }, [resetCheckout]);
 
-  const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
-    event.stopPropagation();
+  const handleClick = (event?: React.MouseEvent<HTMLElement>) => {
+    event?.stopPropagation();
     if (checkoutStarted.current || checkoutMutation.isPending) return;
     if (directUpgradeEnabled && !resolvedPriceId) return;
     // Track upgrade button click
@@ -141,6 +151,39 @@ export function UpgradeButton({
   const error = checkoutMutation.error;
   const statusId = useId();
   const unavailableMessage = 'Checkout is unavailable. Please try again later.';
+  if (notice) {
+    const detail =
+      typeof notice.detail === 'function'
+        ? notice.detail(
+            formatVerifiedPriceLabel(
+              pricing.data?.options.find(
+                option => option.priceId === resolvedPriceId
+              )
+            )?.replace(/\/mo$/, '') ?? null
+          )
+        : notice.detail;
+    const bar = notice.shape === 'bar';
+    const upgrade = unavailable
+      ? undefined
+      : { label: 'Get Pro', onClick: handleClick, pending: isLoading };
+    return (
+      <StateNotice
+        {...notice}
+        state={bar ? 'messages-out' : 'needs-pro'}
+        icon={bar ? undefined : <Lock aria-hidden />}
+        className={className}
+        detail={
+          unavailable
+            ? unavailableMessage
+            : error
+              ? 'Couldn’t start checkout. Try again.'
+              : detail
+        }
+        action={bar ? upgrade : undefined}
+        quiet={bar ? undefined : upgrade}
+      />
+    );
+  }
   // Slot normally gives child props precedence. Checkout state must still win
   // when a composed button explicitly supplies disabled={false}.
   const child =

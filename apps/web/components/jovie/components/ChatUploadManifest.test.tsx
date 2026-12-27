@@ -4,7 +4,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
+
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import type { PendingFile } from '../hooks/useChatFileAttachments';
 import { ChatUploadManifest } from './ChatUploadManifest';
@@ -224,16 +224,10 @@ describe('ChatUploadManifest', () => {
   it('names the canonical paid plan on the locked-files pay gate', () => {
     renderManifest({ lockedCount: 2, isPro: false });
 
-    expect(screen.getByText('2 files locked')).toBeInTheDocument();
-    expect(
-      screen.getByText(`Upgrade to ${PRO_NAME} for unlimited file uploads`)
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: `Upgrade to ${PRO_NAME}` })
-    ).toBeEnabled();
-    fireEvent.click(
-      screen.getByRole('button', { name: `Upgrade to ${PRO_NAME}` })
-    );
+    expect(screen.getByText('2 more files')).toBeInTheDocument();
+    expect(screen.getByText('Pro takes them all at once')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Get Pro' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Get Pro' }));
     expect(checkout.mutate).toHaveBeenCalledWith(
       { priceId: 'price_presence', source: 'in_app', returnTo: '/app' },
       expect.any(Object)
@@ -355,7 +349,7 @@ describe('ChatUploadManifest', () => {
     });
 
     expect(screen.getByText('1 duplicate skipped')).toBeInTheDocument();
-    expect(screen.getByText('1 file locked')).toBeInTheDocument();
+    expect(screen.getByText('1 more file')).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
 
@@ -371,7 +365,7 @@ describe('ChatUploadManifest', () => {
   it('does not offer another subscription for paid users with locked files', () => {
     renderManifest({ lockedCount: 2, isPro: true });
     expect(
-      screen.queryByRole('button', { name: `Upgrade to ${PRO_NAME}` })
+      screen.queryByRole('button', { name: 'Get Pro' })
     ).not.toBeInTheDocument();
     expect(checkout.mutate).not.toHaveBeenCalled();
   });
@@ -468,23 +462,15 @@ describe('ChatUploadManifest', () => {
       }
     });
 
-    it('gives the upgrade notice its own row under the explanation on a phone', () => {
+    it('reports unavailable checkout without an inert upgrade', () => {
       const options = checkout.pricing.data.options;
       checkout.pricing.data.options = [];
       try {
         renderManifest({ lockedCount: 2, isPro: false, isUploading: false });
-        const explanation = screen.getByText('2 files locked');
-        const notice = screen.getByText(
-          'Checkout is unavailable. Please try again later.'
-        );
-        const row = explanation.closest('.system-b-chat-upload-pay-gate > div');
-        expect(row).toHaveClass('flex-col', 'sm:flex-row');
-        const textBlock = explanation.closest('.flex-1.items-center');
-        expect(textBlock).not.toBeNull();
-        expect(textBlock?.contains(notice)).toBe(false);
         expect(
-          screen.getAllByRole('button', { name: /Upgrade to/ })
-        ).toHaveLength(1);
+          screen.getByText('Checkout is unavailable. Please try again later.')
+        ).toBeVisible();
+        expect(screen.queryByRole('button', { name: 'Get Pro' })).toBeNull();
       } finally {
         checkout.pricing.data.options = options;
       }

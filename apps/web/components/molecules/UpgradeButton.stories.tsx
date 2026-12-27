@@ -177,3 +177,16 @@ export const ComposedButton: Story = {
     ),
   ],
 };
+
+export const PreReleaseNotice: Story = {
+  args: {
+    notice: { shape: 'row', title: 'Pro opens these before release day' },
+  },
+  decorators: DefaultPriceCheckout.decorators,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByRole('button', { name: 'Get Pro' })
+    ).toBeEnabled();
+  },
+};

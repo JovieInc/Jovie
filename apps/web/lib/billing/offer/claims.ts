@@ -249,6 +249,10 @@ export function trialStatusLine(endsLabel: string | null): string {
     : 'Your trial is active. Compare plans to keep it after it ends.';
 }
 
+export function trialEndedLine(endedLabel: string): string {
+  return `Your trial ended ${endedLabel}`;
+}
+
 export type CloserPath = 'checkout_now' | 'free_profile';
 
 /**
