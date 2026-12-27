@@ -1089,7 +1089,7 @@ describe('merge_group workflow contract', () => {
     expect(claim).not.toContain('runs-on:');
     expect(claim).not.toContain('timeout-minutes:');
     expect(claim).not.toContain('permissions:');
-    expect(ready).toContain('timeout-minutes: 10');
+    expect(ready).toContain('timeout-minutes: 5');
     expect(ready).toContain('suite_scope=full_web_units');
     expect(CI_WORKFLOW).toContain('ordinary_admission');
   });
