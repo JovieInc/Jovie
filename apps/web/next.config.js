@@ -709,9 +709,9 @@ const nextConfig = {
       // The catch-all resolver checks published, renamed, and unpublished
       // content before falling back to the legacy profile-mode redirect.
       afterFiles: [
-        { source: '/claim/status', destination: '/claim?state=status' },
         ...profileModeAliasRewrites,
         ...socialShortcutAliasRewrites,
+        { source: '/claim/status', destination: '/claim?state=status' },
         {
           source: '/:username',
           has: [
