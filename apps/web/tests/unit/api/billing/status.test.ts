@@ -166,74 +166,51 @@ describe('GET /api/billing/status', () => {
   });
 
   it.each([
-    ['free', 1, 'trial'],
-    ['trial', -1, 'free'],
-    ['pro', 0, 'free'],
+    ['pro', true, 0, 'pro'],
+    ['free', false, 1, 'trial'],
+    ['trial', false, -1, 'free'],
+    ['pro', false, 0, 'free'],
   ] as const)(
-    'rechecks stale %s status during an outage',
-    async (plan, days, expected) => {
+    'rechecks cached %s (paid %s) on lookup failure',
+    async (plan, isPro, days, expected) => {
       mockAuth.mockResolvedValue({ userId: 'user_cached' });
       mockGetUserBillingInfo.mockResolvedValue({
         success: false,
-        error: 'timeout',
+        error: 'stripe timeout',
       });
-      const redis = memoryRedis();
-      redis.store.set('billing:status:v1:user_cached', {
-        payload: {
-          plan,
-          isPro: false,
-          trialEndsAt: days
-            ? new Date(Date.now() + days * 86400000).toISOString()
-            : null,
-        },
-        cachedAt: new Date().toISOString(),
-        generation: 0,
-      });
-      mockGetRedis.mockReturnValue(redis);
+
+      const mockRedis = memoryRedis();
+      mockRedis.store.set(
+        'billing:status:v1:user_cached',
+        JSON.stringify({
+          payload: {
+            isPro,
+            plan,
+            trialEndsAt: days
+              ? new Date(Date.now() + days * 86400000).toISOString()
+              : null,
+            stripeCustomerId: 'cus_cached',
+            stripeSubscriptionId: 'sub_cached',
+          },
+          cachedAt: new Date().toISOString(),
+          generation: 0,
+        })
+      );
+      mockGetRedis.mockReturnValue(mockRedis);
+
       const { GET } = await loadRouteModule();
-      expect(await (await GET()).json()).toMatchObject({
-        plan: expected,
-        isPro: false,
-        _stale: true,
-      });
+      const response = await GET();
+      const data = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(data._stale).toBe(true);
+      expect(data._staleReason).toBe('Payment service temporarily unavailable');
+      expect(data.isPro).toBe(isPro);
+      expect(data.plan).toBe(expected);
+      expect(data.stripeCustomerId).toBe('cus_cached');
+      expect(data.stripeSubscriptionId).toBe('sub_cached');
     }
   );
-
-  it('returns cached billing status with stale flag when billing lookup fails', async () => {
-    mockAuth.mockResolvedValue({ userId: 'user_cached' });
-    mockGetUserBillingInfo.mockResolvedValue({
-      success: false,
-      error: 'stripe timeout',
-    });
-
-    const mockRedis = memoryRedis();
-    mockRedis.store.set(
-      'billing:status:v1:user_cached',
-      JSON.stringify({
-        payload: {
-          isPro: true,
-          plan: 'pro',
-          stripeCustomerId: 'cus_cached',
-          stripeSubscriptionId: 'sub_cached',
-        },
-        cachedAt: new Date().toISOString(),
-        generation: 0,
-      })
-    );
-    mockGetRedis.mockReturnValue(mockRedis);
-
-    const { GET } = await loadRouteModule();
-    const response = await GET();
-    const data = await response.json();
-
-    expect(response.status).toBe(200);
-    expect(data._stale).toBe(true);
-    expect(data._staleReason).toBe('Payment service temporarily unavailable');
-    expect(data.isPro).toBe(true);
-    expect(data.plan).toBe('pro');
-    expect(data.stripeCustomerId).toBe('cus_cached');
-    expect(data.stripeSubscriptionId).toBe('sub_cached');
-  });
 
   it('never serves a snapshot read before a webhook write that invalidated it', async () => {
     // The GET reads the Pro row; a cancellation webhook commits and
