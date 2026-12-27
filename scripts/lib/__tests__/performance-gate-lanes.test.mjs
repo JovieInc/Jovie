@@ -17,8 +17,10 @@ import { collectAliasGraduation } from '../public-profile-alias-graduation.mjs';
 // authenticated routes then entry-route Lighthouse, and the public-profile
 // alias budgets. JOV-17681: they ran side by side from #23614 on, and two timed
 // browsers on one runner slow each other down, so each now has the runner to
-// itself. Both always run and report, and either failure blocks promotion with
-// the exact-build subtype.
+// itself. Either failure blocks promotion with the exact-build subtype.
+// JOV-16090: the public suite runs only after the dashboard suite passed. A
+// build that already failed cannot be promoted, so its 6 x (3 warm-up + 20
+// measured) alias loads would only add traffic to the deployment URL.
 const root = resolve(import.meta.dirname, '../../..');
 /** @type {{ jobs: Record<string, { outputs: Record<string, string>, steps: Array<Record<string, any>> }> }} */
 const workflow = /** @type {any} */ (
@@ -114,10 +116,31 @@ describe('exact-build performance gate suites', () => {
     }
   });
 
-  it('runs the public suite after a failed dashboard suite and promotes only when both pass', () => {
+  // Evaluates the step's `if` for one dashboard outcome. Only the operators
+  // the expression uses are supported, so an unknown shape fails the test.
+  const publicGateRunsAfter = outcome => {
+    const expression = publicGate.if
+      .replace(/^\$\{\{\s*|\s*\}\}$/g, '')
+      .replaceAll('!cancelled()', 'true')
+      .replaceAll('steps.performance-gate.outcome', JSON.stringify(outcome))
+      .replaceAll("'", '"')
+      .replace(/(!?)==?/g, (_, not) => (not ? '!==' : '==='));
+    expect(expression).toMatch(/^[\s\w"!=&|()-]+$/);
+    return Function(`return (${expression});`)();
+  };
+
+  it('measures the public suite only on a build the dashboard suite passed', () => {
     expect(publicGate.if).toBe(
-      "${{ !cancelled() && steps.performance-gate.outcome != 'skipped' }}"
+      "${{ !cancelled() && steps.performance-gate.outcome == 'success' }}"
     );
+    expect(publicGateRunsAfter('success')).toBe(true);
+    // A failed dashboard suite already blocks promotion: no alias loads.
+    expect(publicGateRunsAfter('failure')).toBe(false);
+    // Low-risk lanes skip both suites, as before.
+    expect(publicGateRunsAfter('skipped')).toBe(false);
+  });
+
+  it('promotes only when both suites pass', () => {
     const current = steps[indexOfStep('final-current')];
     expect(steps.indexOf(current)).toBeGreaterThan(
       indexOfStep('public-profile-performance-gate')

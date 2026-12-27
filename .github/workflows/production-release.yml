@@ -1558,11 +1558,14 @@ jobs:
           echo "performance_status=passed" >> "$GITHUB_OUTPUT"
 
       # JOV-17681: starts only after the suite above has finished, because two
-      # timed browsers on one runner slow each other down. It runs and reports
-      # even when that suite failed; either failure blocks promotion.
+      # timed browsers on one runner slow each other down. Either failure
+      # blocks promotion. JOV-16090: it runs only when that suite passed. A
+      # failed suite already blocks this build, and the alias pass is about
+      # 144 page loads on the staged deployment URL that could not change the
+      # decision. Every promotable build still gets the full alias gate.
       - name: Prove public-profile alias budgets on exact staged build
         id: public-profile-performance-gate
-        if: ${{ !cancelled() && steps.performance-gate.outcome != 'skipped' }}
+        if: ${{ !cancelled() && steps.performance-gate.outcome == 'success' }}
         timeout-minutes: 20
         env:
           ALIAS_LEDGER: ${{ steps.alias-ledger.outputs.ledger }}
