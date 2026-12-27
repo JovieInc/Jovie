@@ -287,7 +287,7 @@ button:is(:hover, :focus-visible, [data-state="open"])
   justify-content: center;
   height: min(9.875rem, max(5rem, 100dvh - 26rem));
   margin-top: clamp(1rem, 100dvh - 24rem, 5.875rem);
-  margin-bottom: clamp(1rem, 100dvh - 24rem, 6.125rem);
+  margin-bottom: clamp(1rem, 100dvh - 24rem, 3.25rem);
 }
 
 .system-b-onboarding-music-row {
@@ -315,6 +315,12 @@ button:is(:hover, :focus-visible, [data-state="open"])
 
 .system-b-onboarding-music-row[data-count="2"] > * {
   height: 90%;
+}
+
+@media (width < 40rem) {
+  .system-b-onboarding-music-row[data-count="2"] {
+    align-items: flex-end;
+  }
 }
 
 .system-b-onboarding-music-row[data-count="5"]

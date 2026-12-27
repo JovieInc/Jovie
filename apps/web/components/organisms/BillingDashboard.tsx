@@ -23,6 +23,7 @@ import {
   useCancelSubscriptionMutation,
   usePricingOptionsQuery,
 } from '@/lib/queries';
+import { derivePlanGate } from '@/lib/queries/usePlanGate';
 import { BillingActionsSection } from './billing/BillingActionsSection';
 import { BillingHeader } from './billing/BillingHeader';
 import { BillingHistorySection } from './billing/BillingHistorySection';
@@ -117,7 +118,8 @@ const BillingDashboardContent = memo(function BillingDashboardContent() {
   }
 
   const billingInfo = billingQuery.data;
-  const currentPlan = billingInfo?.plan ?? 'free';
+  const { plan, isPro } = derivePlanGate(billingInfo);
+  const currentPlan = plan ?? 'free';
 
   return (
     <div className='space-y-8'>
@@ -151,7 +153,7 @@ const BillingDashboardContent = memo(function BillingDashboardContent() {
         defaultPriceId={defaultPriceId}
       />
 
-      {billingInfo?.isPro && (
+      {isPro && (
         <BillingActionsSection
           cancelDialogOpen={cancelDialogOpen}
           setCancelDialogOpen={setCancelDialogOpen}
