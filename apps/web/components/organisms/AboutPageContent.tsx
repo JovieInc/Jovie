@@ -1,18 +1,16 @@
 import { Button } from '@jovie/ui';
 import Link from 'next/link';
 import { RealCapture } from '@/components/homepage/v3/RealCapture';
+import { ArtistStoryClaim } from '@/components/marketing/ArtistStoryClaim';
 import { ImageryStage } from '@/components/marketing/ImageryStage';
 import {
   MarketingFeatureWide,
   MarketingPhoneFrame,
   MarketingWords,
 } from '@/components/marketing/MarketingFeatureLayouts';
-import { APP_ROUTES } from '@/constants/routes';
+
 import { ABOUT_COPY, ABOUT_FACTS, ABOUT_FAQ_ITEMS } from '@/data/aboutCopy';
-import {
-  CLAIM_PROFILE,
-  ABOUT_STORY as story,
-} from '@/data/marketing/artistStories';
+import { ABOUT_STORY as story } from '@/data/marketing/artistStories';
 import '@/components/marketing/ArtistStory.css';
 
 export { ABOUT_FAQ_ITEMS };
@@ -139,11 +137,7 @@ export function AboutPageContent() {
           src='/img/demo-artists/ivo-lindqvist/backdrops/white-building.webp'
         />
         <MarketingWords headingId='about-close' {...story.close} />
-        <div className='story-action'>
-          <Button asChild size='marketing'>
-            <Link href={APP_ROUTES.START}>{CLAIM_PROFILE}</Link>
-          </Button>
-        </div>
+        <ArtistStoryClaim />
       </section>
     </div>
   );

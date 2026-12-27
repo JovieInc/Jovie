@@ -1,7 +1,8 @@
+import { ArtistStoryClaim } from '@/components/marketing/ArtistStoryClaim';
 import '@/styles/system-b-app.css';
-import { Button } from '@jovie/ui';
+
 import type { Metadata } from 'next';
-import Link from 'next/link';
+
 import { ChatMessage } from '@/components/jovie/components/ChatMessage';
 import { RowBody, RowVisual } from '@/components/jovie/components/picker-rows';
 import {
@@ -10,10 +11,7 @@ import {
 } from '@/components/marketing/MarketingFeatureLayouts';
 import { APP_ROUTES } from '@/constants/routes';
 import { COMPANY_IDENTITY } from '@/data/companyIdentity';
-import {
-  CLAIM_PROFILE,
-  ASK_STORY as story,
-} from '@/data/marketing/artistStories';
+import { ASK_STORY as story } from '@/data/marketing/artistStories';
 import { documentTitle } from '@/lib/seo/document-title';
 import { NOINDEX_ROBOTS } from '@/lib/seo/noindex-metadata';
 import '@/components/marketing/ArtistStory.css';
@@ -35,13 +33,6 @@ const reviewMessage = {
   parts: [{ type: 'text' as const, text: story.reviewDraft }],
 };
 export default function AiPage() {
-  const action = (
-    <div className='story-action'>
-      <Button asChild size='marketing'>
-        <Link href={APP_ROUTES.START}>{CLAIM_PROFILE}</Link>
-      </Button>
-    </div>
-  );
   return (
     <div className='feature-story story-ask system-b-onboarding-chat'>
       <section className='story-hero'>
@@ -51,7 +42,7 @@ export default function AiPage() {
           title={story.title}
           support={story.plan}
         />
-        {action}
+        <ArtistStoryClaim />
         <div className='story-panel'>
           {[story.prompt, story.draft, story.followUp, story.revision].map(
             (text, index) => (
@@ -105,7 +96,7 @@ export default function AiPage() {
       </MarketingFeatureWide>
       <section className='story-end'>
         <MarketingWords headingId='ask-close' {...story.close} />
-        {action}
+        <ArtistStoryClaim />
       </section>
     </div>
   );
