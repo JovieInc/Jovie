@@ -196,21 +196,6 @@ describe('live public profile lock', () => {
           showBackButton={false}
           showPayButton
           allowFanCapture
-          releaseCredits={[
-            {
-              role: 'producer',
-              label: 'Producer',
-              entries: [
-                {
-                  artistId: 'ada',
-                  name: 'Ada Lovelace',
-                  handle: null,
-                  role: 'producer',
-                  position: 0,
-                },
-              ],
-            },
-          ]}
         />
         <CookieBannerSection testOnlyPathname='/timwhite' />
       </>
@@ -238,17 +223,6 @@ describe('live public profile lock', () => {
       ).not.toBeInTheDocument();
     }
 
-    // Credits live in the overflow menu, not as a raw control in the shell.
-    fireEvent.click(compact.getByRole('button', { name: 'Menu' }));
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Release Credits' })
-    );
-    expect(
-      await screen.findByRole('heading', { name: 'Credits' })
-    ).toBeInTheDocument();
-    expect(screen.getByText('Ada Lovelace')).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('profile-drawer-overlay'));
-
     fireEvent.click(compact.getByRole('button', { name: 'Menu' }));
     const actions = within(
       await screen.findByRole('group', { name: 'Profile Actions' })
@@ -260,6 +234,9 @@ describe('live public profile lock', () => {
     expect(
       actions.getByRole('button', { name: 'Contact' })
     ).toBeInTheDocument();
+    expect(
+      actions.queryByRole('button', { name: /credits/i })
+    ).not.toBeInTheDocument();
 
     fireEvent.click(actions.getByRole('button', { name: 'Pay' }));
     expect(
@@ -288,21 +265,6 @@ describe('live public profile lock', () => {
         showBackButton={false}
         showPayButton
         allowFanCapture
-        releaseCredits={[
-          {
-            role: 'producer',
-            label: 'Producer',
-            entries: [
-              {
-                artistId: 'ada',
-                name: 'Ada Lovelace',
-                handle: null,
-                role: 'producer',
-                position: 0,
-              },
-            ],
-          },
-        ]}
       />
     );
     await waitFor(() => {
@@ -323,18 +285,12 @@ describe('live public profile lock', () => {
       expect(screen.queryByText('Events')).not.toBeInTheDocument();
       expect(screen.getAllByText('About').length).toBeGreaterThan(0);
     });
-    // Desktop credits open from the Menu popover, once (no duplicate pill).
-    expect(
-      screen.queryByRole('button', { name: 'Release Credits' })
-    ).not.toBeInTheDocument();
+    // Credits belong to one release: the artist menu never offers them.
     fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Release Credits' })
-    );
+    await screen.findByRole('button', { name: 'Share Profile' });
     expect(
-      await screen.findByRole('heading', { name: 'Credits' })
-    ).toBeInTheDocument();
-    expect(screen.getByText('Ada Lovelace')).toBeInTheDocument();
+      screen.queryByRole('button', { name: /credits/i })
+    ).not.toBeInTheDocument();
 
     const pageSource = readFileSync(
       path.resolve(process.cwd(), 'app/[username]/page.tsx'),

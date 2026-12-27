@@ -47,7 +47,7 @@ export function StatTile({
           <span className='sr-only'>Loading</span>
           <span
             aria-hidden='true'
-            className='block h-3 w-16 animate-pulse rounded-sm bg-surface-2 motion-reduce:animate-none'
+            className='block h-3 w-16 skeleton rounded-sm motion-reduce:animate-none'
           />
         </p>
       ) : resolvedState === 'not-measured' ? (

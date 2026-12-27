@@ -26,8 +26,18 @@ vi.mock('@/components/atoms/BrandLogo', () => ({
 }));
 
 vi.mock('@/components/jovie/components/ChatMessage', () => ({
-  ChatMessage: ({ id }: { readonly id: string }) => (
-    <p data-testid='chat-message'>{id}</p>
+  ChatMessage: ({
+    id,
+    isThinking,
+    isStreaming,
+  }: {
+    readonly id: string;
+    isThinking?: boolean;
+    isStreaming?: boolean;
+  }) => (
+    <p data-testid='chat-message' data-active={isThinking || isStreaming}>
+      {id}
+    </p>
   ),
 }));
 
@@ -117,15 +127,21 @@ describe('InlineChatArea', () => {
 
   it('virtualizes long transcripts', () => {
     setMessages(14);
+    chat.isLoading = true;
     render(<InlineChatArea profileId='p1' expanded />);
     expect(screen.getAllByTestId('chat-message')).toHaveLength(14);
+    expect(screen.getByText('m13')).toHaveAttribute('data-active', 'true');
+    expect(screen.getByText('m11')).toHaveAttribute('data-active', 'false');
   });
 
-  it('shows the thinking bubble while a reply is loading', async () => {
+  it('shows the working line while a reply is loading', async () => {
     setMessages(1);
     chat.isLoading = true;
     const { container } = render(<InlineChatArea profileId='p1' expanded />);
-    expect(screen.getByText('inline-chat-loading')).toBeInTheDocument();
+    expect(screen.getByText('inline-chat-loading')).toHaveAttribute(
+      'data-active',
+      'true'
+    );
     await expectNoA11yViolations(container);
   });
 

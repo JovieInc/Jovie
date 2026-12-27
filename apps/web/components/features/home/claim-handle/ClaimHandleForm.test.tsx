@@ -17,6 +17,11 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mockPush, prefetch: mockPrefetch }),
 }));
 
+vi.mock('@/constants/app', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/constants/app')>()),
+  BASE_URL: 'https://staging.jov.ie',
+}));
+
 vi.mock('@/lib/analytics', () => ({ track: mockTrack }));
 
 import { ClaimHandleForm } from './ClaimHandleForm';
@@ -42,6 +47,7 @@ describe('ClaimHandleForm', () => {
   it('draws the handle field inside a CompositeField that owns the focus ring', async () => {
     const { container } = render(<ClaimHandleForm />);
 
+    expect(screen.getByText('jov.ie/')).toBeVisible();
     const input = getInput();
     expect(input).toHaveAttribute('data-host-drawn');
     expect(input).toHaveClass('system-b-claim-handle-input');

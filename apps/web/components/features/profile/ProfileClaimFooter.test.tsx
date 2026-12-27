@@ -34,6 +34,13 @@ describe('ProfileClaimFooter', () => {
 
   afterEach(() => window.history.replaceState(null, '', '/'));
 
+  it('links to the explanation for the displayed artist', () => {
+    render(<ProfileClaimFooter href='/claim/why?profile=riverlane' />);
+    expect(
+      screen.getByRole('link', { name: /Is this your page\?/ })
+    ).toHaveAttribute('href', '/claim/why?profile=riverlane');
+  });
+
   it('preserves campaign attribution on the footer claim CTA', () => {
     window.history.replaceState(
       null,

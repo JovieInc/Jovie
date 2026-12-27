@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -22,7 +28,7 @@ function terminalScript() {
     .replace(/\$\{\{ [^}]+ \}\}/g, '1');
 }
 
-function runTerminal(gate) {
+function runTerminal(gate, release = 'success') {
   const root = mkdtempSync(join(tmpdir(), 'staging-gp-terminal-'));
   try {
     const output = join(root, 'output');
@@ -39,7 +45,7 @@ function runTerminal(gate) {
       AUTHORIZATION_RESULT: 'success',
       AUTHORIZATION_OUTCOME: 'proceed',
       EXACT_SHA: sha,
-      RELEASE_RESULT: 'success',
+      RELEASE_RESULT: release,
       STAGING_ELIGIBLE: 'true',
       STAGING_DEPLOYED: 'true',
       STAGING_STATE: 'current',
@@ -53,17 +59,32 @@ function runTerminal(gate) {
       status: result.status,
       stdout: result.stdout,
       output: readFileSync(output, 'utf8'),
+      completed: existsSync(join(root, 'staging-completion.json')),
     };
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 }
 
-test('a measured pass, audited bypass or uncommissioned admission deploys', () => {
-  for (const gate of ['pass', 'uncommissioned', 'bypass']) {
-    const run = runTerminal(gate);
-    assert.equal(run.status, 0, `gate=${gate}`);
+test('a measured pass deploys and finishes green', () => {
+  const run = runTerminal('pass');
+  assert.equal(run.status, 0);
+  assert.match(run.output, /^outcome=deployed$/m);
+  assert.equal(run.completed, true);
+});
+
+// 2026-12-27 a8cca5af71: the walk failed at claim-checkout, staging finished
+// green with a warning, and production found out six minutes into a release.
+test('a deployed build whose walk did not pass finishes red and names it', () => {
+  for (const gate of ['uncommissioned', 'bypass']) {
+    // The walk job is red, so the called release workflow is red too.
+    const run = runTerminal(gate, 'failure');
+    assert.equal(run.status, 1, `gate=${gate}`);
+    assert.match(run.stdout, /::error title=Staging walk did not pass::/);
+    assert.doesNotMatch(run.stdout, /Staging mutation failed/);
+    // Merge-to-staging time is still measured for a build staging serves.
     assert.match(run.output, /^outcome=deployed$/m);
+    assert.equal(run.completed, false, 'no completion for production to bind');
   }
 });
 

@@ -534,7 +534,7 @@ describe('Onboarding screen performance budgets', () => {
             spotifyFollowers={15000}
           />
         ),
-      '$19 a month'
+      'See which music app people tap.'
     );
 
     expect(renderTime).toBeLessThan(

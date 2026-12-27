@@ -467,7 +467,8 @@ const SECTION_RESOLUTIONS = {
         rootBinding: "data-testid='marketing-section-comparison'",
         delegatedProofs: [
           {
-            source: 'apps/web/app/(marketing)/pricing/page.tsx',
+            source:
+              'apps/web/components/organisms/PricingRecipeBody.stories.tsx',
             binding: 'comparisonChart={<PricingComparisonChart />}',
             occurrences: 1,
             kind: 'source',

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -9,7 +10,7 @@ import {
 } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 
 const { load } = createRequire(import.meta.url)('js-yaml');
@@ -28,6 +29,10 @@ const step = name => {
 };
 const RUN = 'Run structural ci-fast lane on the merged tree';
 const MERGE = 'Merge the live base for structural parity';
+const SETUP = "Set up with the branch's own actions";
+const JUDGE = "Judge the merged tree's actions";
+const RESTORE = "Put the branch's own actions back before cleanup";
+const ACTION = '.github/actions/setup-playwright/action.yml';
 
 test('each structural parity row runs the queue shard it mirrors', () => {
   const queue = ci.jobs['ci-fast-remaining-shards'];
@@ -66,7 +71,7 @@ test('the exact-head remaining twin runs before the merge, structural after it',
     .filter(({ entry }) =>
       String(entry.if ?? '').includes('steps.structural-merge.outputs.run')
     );
-  assert.equal(own.length, 5);
+  assert.equal(own.length, 8);
   for (const { entry, at } of own) {
     assert.ok(at > merge, entry.name);
     assert.match(String(entry.if), /matrix\.parity_group == 'remaining'/);
@@ -101,6 +106,7 @@ function fixture(t, { base, pr }) {
   execFileSync('git', ['init', '-q', '-b', 'main', origin]);
   mkdirSync(join(origin, 'scripts/ci'), { recursive: true });
   mkdirSync(join(origin, 'scripts/lib'), { recursive: true });
+  mkdirSync(join(origin, dirname(ACTION)), { recursive: true });
   // The trusted base carries the selection policy this branch is testing.
   const policy = Object.fromEntries(
     ['scripts/ci/mq-parity-scope.mjs', 'scripts/lib/ci-repo-lanes.mjs'].map(
@@ -108,7 +114,12 @@ function fixture(t, { base, pr }) {
     )
   );
   commit(
-    { ...policy, 'shared.txt': 'start\n', 'README.md': 'start\n' },
+    {
+      ...policy,
+      'shared.txt': 'start\n',
+      'README.md': 'start\n',
+      [ACTION]: 'one step\n',
+    },
     'start'
   );
   git(origin, 'switch', '-qc', 'feature');
@@ -134,6 +145,7 @@ function fixture(t, { base, pr }) {
   return {
     result,
     outputs: readFileSync(output, 'utf8'),
+    work,
     show: path => git(work, 'show', `HEAD:${path}`),
     parents: () => git(work, 'rev-list', '--parents', '-n1', 'HEAD').split(' '),
     baseSha,
@@ -172,4 +184,51 @@ test('a markdown-only PR skips the lane the queue also skips', t => {
   assert.equal(f.result.status, 0, f.result.stderr);
   assert.match(f.outputs, /^run=false$/m);
   assert.equal(f.parents()[0], f.head);
+});
+
+test('a setup action that changed on main cannot break cleanup on an older branch', t => {
+  // GitHub's runner reads a local action's file again at cleanup and fails on
+  // a different number of steps, as #29973 did to every branch without it.
+  const added = '.github/actions/setup-playwright/new-on-main.txt';
+  const f = fixture(t, {
+    base: { [ACTION]: 'one step\ntwo steps\n', [added]: 'main\n' },
+    pr: { 'feature.mjs': 'export {};\n' },
+  });
+  assert.equal(f.result.status, 0, f.result.stderr);
+  const action = () => readFileSync(join(f.work, ACTION), 'utf8');
+  const run = script => {
+    const result = spawnSync('bash', ['-ec', script], {
+      cwd: f.work,
+      encoding: 'utf8',
+      env: { ...process.env, HEAD_SHA: f.head },
+    });
+    assert.equal(result.status, 0, result.stderr);
+  };
+  // Both setups read the branch's own actions.
+  run(step(SETUP).run);
+  assert.equal(action(), 'one step\n');
+  assert.equal(existsSync(join(f.work, added)), false);
+
+  // The lane judges the merged tree.
+  run(step(JUDGE).run);
+  assert.equal(action(), 'one step\ntwo steps\n');
+  assert.equal(existsSync(join(f.work, added)), true);
+
+  // Cleanup reads what the setups read, even after a failed lane.
+  run(step(RESTORE).run);
+  assert.equal(action(), 'one step\n');
+  assert.match(step(RESTORE).if, / && always\(\) && /);
+  const order = [
+    MERGE,
+    SETUP,
+    'Setup Node.js and pnpm on the merged tree',
+    'Setup Playwright on the merged tree',
+    JUDGE,
+    RUN,
+    RESTORE,
+  ].map(name => unit.steps.findIndex(entry => entry.name === name));
+  assert.deepEqual(
+    order,
+    [...order].sort((a, b) => a - b)
+  );
 });

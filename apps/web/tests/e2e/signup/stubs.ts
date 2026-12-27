@@ -236,7 +236,8 @@ export async function services(
         )
           errors.push('Wrong checkout request');
         return json({
-          url: '/billing/success?session_id=cs_test_signup',
+          url: new URL('/billing/success?session_id=cs_test_signup', req.url())
+            .href,
         });
       }
       case '/api/billing/checkout-session':

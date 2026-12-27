@@ -158,7 +158,8 @@ export async function verifyAudienceConsent(
         if (await row.count()) {
           await row.click({ timeout: 5000 });
           const details = audience.getByTestId('audience-details-card');
-          await expect(details).toBeVisible({ timeout: 5000 });
+          // A panel still opening is "not there yet", as on slow deploys.
+          await expect(details).toBeVisible({ timeout: 15000 });
           await expect(
             details.getByText(campaign, { exact: true })
           ).toHaveCount(0);

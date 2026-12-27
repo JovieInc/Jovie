@@ -269,11 +269,11 @@ function TestEventButton({
 }
 
 export interface SettingsAdPixelsSectionProps {
-  readonly isPro?: boolean;
+  readonly canAccessAdPixels: boolean;
 }
 
 export function SettingsAdPixelsSection({
-  isPro = true,
+  canAccessAdPixels,
 }: SettingsAdPixelsSectionProps) {
   const { mutateAsync: savePixels, isPending: isPixelSaving } =
     usePixelSettingsMutation();
@@ -291,10 +291,12 @@ export function SettingsAdPixelsSection({
     isLoading,
     isError,
     refetch,
-  } = usePixelSettingsQuery({ enabled: isPro });
+  } = usePixelSettingsQuery({ enabled: canAccessAdPixels });
 
   // Fetch pixel health status
-  const { data: healthData } = usePixelHealthQuery({ enabled: isPro });
+  const { data: healthData } = usePixelHealthQuery({
+    enabled: canAccessAdPixels,
+  });
 
   const [pixelData, setPixelData] = useState({
     facebookPixelId: '',
@@ -334,7 +336,7 @@ export function SettingsAdPixelsSection({
 
   // Populate form with existing settings when fetched
   useEffect(() => {
-    if (!isPro) return;
+    if (!canAccessAdPixels) return;
     if (existingSettings?.pixels) {
       setPixelData(prev => ({
         ...prev,
@@ -357,7 +359,7 @@ export function SettingsAdPixelsSection({
       setTokenModified({ facebook: false, google: false, tiktok: false });
       resetStatus();
     }
-  }, [existingSettings, isPro, resetStatus]);
+  }, [existingSettings, canAccessAdPixels, resetStatus]);
 
   const handleInputChange = (field: string, value: string | boolean) => {
     setPixelData(prev => ({ ...prev, [field]: value }));
@@ -425,7 +427,7 @@ export function SettingsAdPixelsSection({
     ]
   );
 
-  if (!isPro) {
+  if (!canAccessAdPixels) {
     return (
       <SettingsPanel
         title='Pixel tracking'

@@ -1463,7 +1463,7 @@ function buildStubbedIntentResult(intent: DetectedIntent): {
     if (url) {
       return {
         success: true,
-        message: "I'll add that link for you.",
+        message: 'Open Jovie on the web to add that link.',
         clientAction: 'propose_social_link',
         data: { platform: platform || '', url },
         persistenceWouldBeAttempted: false,
@@ -1499,7 +1499,7 @@ function buildStubbedIntentResult(intent: DetectedIntent): {
 
     return {
       success: true,
-      message: `I'll remove your ${platform} link.`,
+      message: `Open Jovie on the web to remove your ${platform} link.`,
       clientAction: 'propose_social_link_removal',
       data: { platform },
       persistenceWouldBeAttempted: false,
@@ -1509,7 +1509,7 @@ function buildStubbedIntentResult(intent: DetectedIntent): {
   if (intent.category === IntentCategory.AVATAR_UPLOAD) {
     return {
       success: true,
-      message: "Let's update your profile photo. Use the uploader below.",
+      message: 'Open Jovie on the web to change your profile photo.',
       clientAction: 'propose_avatar_upload',
       persistenceWouldBeAttempted: false,
     };
@@ -2523,18 +2523,10 @@ function evaluateOnboardingWelcomeChatContract(vars: EvalVars) {
   const releaseCount =
     typeof vars.releaseCount === 'number' ? vars.releaseCount : 3;
   const trackCount = typeof vars.trackCount === 'number' ? vars.trackCount : 12;
-  const baseDspCount = typeof vars.dspCount === 'number' ? vars.dspCount : 1;
-  const socialCount =
-    typeof vars.socialCount === 'number' ? vars.socialCount : 2;
-  const hasSpotifyIdentity = toBoolean(vars.hasSpotifyIdentity, true);
   const welcomeMessageParams = {
     displayName,
     releaseCount,
     trackCount,
-    dspCount: baseDspCount + (hasSpotifyIdentity ? 1 : 0),
-    socialCount,
-    careerHighlights:
-      typeof vars.careerHighlights === 'string' ? vars.careerHighlights : null,
   };
   const welcomeMessage = buildWelcomeMessage(welcomeMessageParams);
   const conversationId = 'conv_welcome_new';

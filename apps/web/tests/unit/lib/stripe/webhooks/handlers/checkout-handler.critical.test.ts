@@ -85,9 +85,8 @@ vi.mock('@/lib/referrals/service', () => ({
   activateReferral: mockActivateReferral,
 }));
 
-vi.mock('@/lib/email/paid-welcome', () => ({
-  enqueuePaidWelcomeAfterEntitlement: vi.fn(),
-  maybeSendPaidWelcomeAfterEntitlement: vi.fn(),
+vi.mock('@/lib/email/subscription-receipt', () => ({
+  sendSubscriptionReceipt: vi.fn(),
 }));
 
 vi.mock('@/lib/utils/logger', () => ({
@@ -97,7 +96,6 @@ vi.mock('@/lib/utils/logger', () => ({
 }));
 
 // Import after mocks are set up
-import { enqueuePaidWelcomeAfterEntitlement } from '@/lib/email/paid-welcome';
 import {
   CheckoutSessionHandler,
   checkoutSessionHandler,
@@ -194,13 +192,6 @@ describe('@critical CheckoutSessionHandler', () => {
         betterAuthRow.id,
         'sub_123',
         undefined
-      );
-      expect(enqueuePaidWelcomeAfterEntitlement).toHaveBeenCalledWith(
-        expect.objectContaining({
-          appUserId: betterAuthRow.id,
-          clerkUserId: betterAuthRow.id,
-          subscription: expect.objectContaining({ id: 'sub_123' }),
-        })
       );
 
       // Should not use fallback when metadata is present

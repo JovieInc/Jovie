@@ -322,7 +322,6 @@ export async function POST(request: NextRequest) {
             displayName: 'Visitor',
             firstSeenAt: now,
             lastSeenAt: now,
-            visits: 0,
             engagementScore: 0,
             intentLevel: 'low',
             deviceType: normalizedDevice,
@@ -379,7 +378,7 @@ export async function POST(request: NextRequest) {
         : (member.engagementScore ?? 0) + weight;
       const intentLevel = isBotMember
         ? 'low'
-        : deriveIntentLevel(member.visits ?? 0, actionCount);
+        : deriveIntentLevel(member.visits, actionCount);
 
       const metadataWithTipValue =
         linkType === 'tip'

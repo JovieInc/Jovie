@@ -52,7 +52,7 @@ const benefits = [
     'People join your list while they wait',
   ],
   ['The first week of every release', HOMEPAGE_EDITORIAL_COPY.musicApps],
-  ['Your list, to keep', 'Download every email'],
+  ['A verified badge', 'Once we’ve checked it’s you'],
 ] as const;
 
 function Offer() {

@@ -36,6 +36,22 @@ export class SpotifyProfileIdentityConflictError extends Error {
   }
 }
 
+// Still a conflict for every identity writer. Onboarding can instead enter
+// the proof flow, after locking and re-reading this one candidate.
+export class PrebuiltArtistError extends SpotifyProfileIdentityConflictError {
+  constructor(readonly profileId: string) {
+    super();
+  }
+}
+
+function isPrebuilt(
+  rows: { userId: string | null; isClaimed: boolean | null }[]
+) {
+  return (
+    rows.length === 1 && rows[0].userId === null && rows[0].isClaimed === false
+  );
+}
+
 /** Caller must hold a transaction through the guarded write. Never adopt a conflict. */
 export async function assertSpotifyProfileIdentityAvailable(
   tx: DbOrTransaction,
@@ -43,8 +59,12 @@ export async function assertSpotifyProfileIdentityAvailable(
   currentProfileId: string | null
 ): Promise<void> {
   await lockSpotifyProfileIdentity(tx, spotifyArtistId);
-  const [conflict] = await tx
-    .select({ id: creatorProfiles.id })
+  const matches = await tx
+    .select({
+      id: creatorProfiles.id,
+      userId: creatorProfiles.userId,
+      isClaimed: creatorProfiles.isClaimed,
+    })
     .from(creatorProfiles)
     .where(
       and(
@@ -52,11 +72,13 @@ export async function assertSpotifyProfileIdentityAvailable(
         currentProfileId ? ne(creatorProfiles.id, currentProfileId) : undefined
       )
     )
-    .limit(1);
-  if (conflict) throw new SpotifyProfileIdentityConflictError();
+    .limit(2);
+  if (isPrebuilt(matches)) throw new PrebuiltArtistError(matches[0].id);
+  if (matches.length) throw new SpotifyProfileIdentityConflictError();
 }
 
 export type SpotifyProfileIdentityConflict =
+  | 'unclaimed'
   | 'account_has_different_artist'
   | 'artist_already_has_profile';
 
@@ -89,8 +111,12 @@ export async function getSpotifyProfileIdentityConflict(
   ) {
     return 'account_has_different_artist';
   }
-  const [conflict] = await tx
-    .select({ id: creatorProfiles.id })
+  const matches = await tx
+    .select({
+      id: creatorProfiles.id,
+      userId: creatorProfiles.userId,
+      isClaimed: creatorProfiles.isClaimed,
+    })
     .from(creatorProfiles)
     .where(
       and(
@@ -98,6 +124,7 @@ export async function getSpotifyProfileIdentityConflict(
         existingProfile ? ne(creatorProfiles.id, existingProfile.id) : undefined
       )
     )
-    .limit(1);
-  return conflict ? 'artist_already_has_profile' : null;
+    .limit(2);
+  if (isPrebuilt(matches)) return 'unclaimed';
+  return matches.length ? 'artist_already_has_profile' : null;
 }

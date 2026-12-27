@@ -11,8 +11,8 @@ import {
   ARTIST_VISIBILITY_OFFER_CONTRACT_ID,
   FORBIDDEN_PUBLIC_PRICING_PAGE_MARKERS,
   getPublicPriceClaim,
-  PRO_SELF_SERVE_TRUTH,
 } from '@/lib/billing/offer-truth';
+import { evaluateClaimSurface } from '@/lib/canaries/m2-revenue-path';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { PricingRecipeBody } from './PricingRecipeBody';
 import { PRICING_RECIPE_STORY_REQUEST_ACCESS_COPY } from './PricingRecipeBody.stories';
@@ -40,34 +40,37 @@ function countPricingAccents(root: Element): number {
 }
 
 describe('PricingRecipeBody', () => {
+  // jov.ie holds every new sign-up while this check is red (JOV-6439), and a
+  // new pricing page once turned it red. The page has to pass it in the PR.
+  it('ships a pricing page that keeps sign-up open', () => {
+    expect(
+      evaluateClaimSurface({
+        pricingStatus: 200,
+        pricingBody: renderToStaticMarkup(<PricingPage />),
+        signupStatus: 200,
+        signupBody: `<div data-auth-shell-ready="true">${'x'.repeat(500)}</div>`,
+      })
+    ).toMatchObject({ ok: true });
+  });
+
   it('renders the production pricing route with self-serve JSON-LD', () => {
     const { container } = render(<PricingPage />);
 
-    expect(
-      screen.getByTestId('marketing-pricing-plan-free')
-    ).toBeInTheDocument();
-    expect(
-      screen.getByTestId('marketing-pricing-plan-pro')
-    ).toBeInTheDocument();
-    // Two cards; Enterprise is one quiet roster line, not an empty card.
-    expect(container.querySelectorAll('article')).toHaveLength(2);
-    expect(
-      screen.queryByTestId('marketing-pricing-plan-enterprise')
-    ).toBeNull();
-    const roster = screen.getByTestId('marketing-pricing-roster-contact');
-    expect(roster).toHaveTextContent('Managing a roster? Contact us.');
-    expect(
-      within(roster).getByRole('link', { name: 'Contact us.' })
-    ).toHaveAttribute('href', getPublicPriceClaim('enterprise').ctaHref);
+    expect(screen.getAllByTestId(/^marketing-pricing-plan-/)).toHaveLength(1);
+    expect(screen.queryByTestId('marketing-pricing-roster-contact')).toBeNull();
+    const starts = screen.getAllByRole('link', { name: 'Start Free' });
+    expect(starts).toHaveLength(2);
+    for (const start of starts) expect(start).toHaveAttribute('href', '/start');
     expect(screen.queryByTestId('marketing-pricing-plan-max')).toBeNull();
     expect(screen.queryByText('Max')).toBeNull();
     expect(screen.queryByText('$149')).toBeNull();
     expect(screen.getByTestId('marketing-pricing-plan-pro')).toHaveTextContent(
       '$20'
     );
-    expect(
-      screen.getAllByRole('link', { name: 'Start Jovie Pro, $20/mo' })[0]
-    ).toHaveAttribute('href', '/start?plan=pro&interval=month');
+    expect(screen.getByRole('link', { name: 'Get Pro today' })).toHaveAttribute(
+      'href',
+      '/start?plan=pro&interval=month'
+    );
     expect(
       container.querySelector(
         `[data-offer-contract="${ARTIST_VISIBILITY_OFFER_CONTRACT_ID}"]`
@@ -93,9 +96,8 @@ describe('PricingRecipeBody', () => {
     };
     const items = schema.mainEntity?.itemListElement ?? [];
     expect(items.map(item => item.item?.name)).toEqual([
-      'Jovie Free',
-      'Jovie Pro',
-      'Jovie Enterprise',
+      getPublicPriceClaim('free').displayName,
+      getPublicPriceClaim('pro').displayName,
     ]);
     expect(items[1]?.item?.offers?.availability).toBe(
       'https://schema.org/InStock'
@@ -103,38 +105,29 @@ describe('PricingRecipeBody', () => {
   });
 
   it('states the live trial inside the paid card, under the price', () => {
-    const expected = claims([
-      'trial.summary',
-      'trial.no_card',
-      'trial.ends_to_free',
-    ]);
-    expect(expected).toMatch(/14-day/);
     render(<PricingPage />);
-    const proCard = screen.getByTestId('marketing-pricing-plan-pro');
-    const trial = within(proCard).getByTestId('pricing-trial-note');
-    expect(trial).toHaveTextContent(expected);
-    expect(
-      trial.previousElementSibling?.classList.contains(
-        'marketing-pricing-plan-card__price'
-      )
-    ).toBe(true);
-    expect(screen.getAllByTestId('pricing-trial-note')).toHaveLength(1);
+    const trial = screen.getByTestId('pricing-trial-note');
+    expect(trial).toHaveTextContent(claims(['trial.pricing_card']));
+    expect(trial.previousElementSibling).toHaveTextContent(
+      getPublicPriceClaim('pro').priceLabel
+    );
   });
 
-  it('keeps refund terms visible under the paid button, never as its first line', () => {
+  it('never sells artists their own list as a paid benefit', () => {
     render(<PricingPage />);
-    const proCard = screen.getByTestId('marketing-pricing-plan-pro');
-    const terms = proCard.querySelector('.marketing-pricing-plan-card__terms');
-    expect(terms).toHaveTextContent(PRO_SELF_SERVE_TRUTH);
-    expect(terms?.previousElementSibling).toBe(
-      within(proCard).getByRole('link')
+    const card = screen.getByTestId('marketing-pricing-plan-pro');
+    for (const benefit of within(card).getAllByRole('listitem')) {
+      expect(benefit).not.toHaveTextContent(/download|export|your list, to/i);
+    }
+    expect(card).toHaveTextContent('you keep your page and your list, free');
+  });
+
+  it('places cancellation terms immediately below the paid link', () => {
+    render(<PricingPage />);
+    const paid = screen.getByRole('link', { name: 'Get Pro today' });
+    expect(paid.parentElement?.nextElementSibling).toHaveTextContent(
+      claims(['billing.pricing_cancel'])
     );
-    expect(
-      proCard.querySelector('.marketing-pricing-plan-card__header')?.textContent
-    ).not.toContain('No partial refunds.');
-    expect(
-      proCard.querySelector('.marketing-pricing-plan-card__features-lead')
-    ).toHaveTextContent('Everything in Free, plus');
   });
 
   it('accents exactly one element on the page', () => {
@@ -142,17 +135,12 @@ describe('PricingRecipeBody', () => {
     expect(countPricingAccents(container)).toBe(1);
     const accent = container.querySelector('[data-accent="true"]');
     expect(accent).toBe(screen.getByTestId('marketing-pricing-plan-pro'));
-    expect(
-      within(screen.getByTestId('marketing-pricing-plan-free')).getByRole(
-        'link'
-      )
-    ).toHaveAttribute('data-variant', 'ghost');
   });
 
   it('fails the one-accent check when a second element is accented', () => {
     const { container } = render(<PricingPage />);
     screen
-      .getByTestId('marketing-pricing-plan-free')
+      .getByRole('heading', { name: 'Release results' })
       .setAttribute('data-accent', 'true');
     expect(countPricingAccents(container)).toBe(2);
   });
@@ -252,7 +240,7 @@ describe('PricingRecipeBody', () => {
     const { container } = render(<PricingPage />);
 
     expect(
-      screen.getByTestId('marketing-section-hero').querySelector('img')
+      screen.getByTestId('marketing-pricing-plan-pro').querySelector('img')
     ).toBeNull();
     expect(container.innerHTML).not.toContain('marketing-hero%2Fpricing.webp');
     expect(container.innerHTML).not.toContain('marketing-hero%2FnOcpy.webp');
@@ -319,10 +307,10 @@ describe('PricingRecipeBody', () => {
       'utf8'
     );
 
-    expect(routeSource).toContain('<PricingRecipeBody');
+    expect(routeSource).toContain('<ReleaseResultsBreakdown');
     expect(routeSource).toContain('safeJsonLdStringify(PRICING_SCHEMA)');
-    expect(routeSource).toContain(PRICING_ROUTE_PLANS);
-    expect(routeSource).toContain(
+    expect(routeSource).not.toContain(PRICING_ROUTE_PLANS);
+    expect(routeSource).not.toContain(
       'comparisonChart={<PricingComparisonChart />}'
     );
     expect(routeSource).not.toContain("headline='Pricing'");

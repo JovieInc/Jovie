@@ -7,6 +7,7 @@ import { resolveUserIdentity } from '@/lib/auth/user-identity';
 import { canAutomaticallyCreateLinks } from '@/lib/entitlements/automatic-links';
 import {
   ENTITLEMENT_REGISTRY,
+  getEffectivePlan,
   getEntitlements,
   hasAdvancedFeatures,
   isProPlan,
@@ -98,30 +99,18 @@ function normalizeBillingPlan(params: {
     typeof params.rawPlan === 'string' && params.rawPlan.length > 0
       ? params.rawPlan
       : null;
-  let isTrialing = false;
-  let trialEndsAt: string | null = null;
-  let trialDaysRemaining: number | null = null;
-
-  if (rawPlan === 'trial' && params.trialEndsAt) {
-    const now = new Date();
-    const trialActive = params.trialEndsAt > now;
-    if (trialActive) {
-      isTrialing = true;
-      trialEndsAt = params.trialEndsAt.toISOString();
-      trialDaysRemaining = Math.max(
+  const plan = getEffectivePlan(rawPlan, params.isPro, params.trialEndsAt);
+  if (plan === 'trial' && params.trialEndsAt) {
+    return {
+      plan,
+      isTrialing: true,
+      trialEndsAt: params.trialEndsAt.toISOString(),
+      trialDaysRemaining: Math.max(
         0,
-        Math.floor(
-          (params.trialEndsAt.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)
-        )
-      );
-      return {
-        plan: 'trial',
-        isTrialing,
-        trialEndsAt,
-        trialDaysRemaining,
-        mismatch: null,
-      };
-    }
+        Math.floor((params.trialEndsAt.getTime() - Date.now()) / 86400000)
+      ),
+      mismatch: null,
+    };
   }
 
   if (!params.isPro) {

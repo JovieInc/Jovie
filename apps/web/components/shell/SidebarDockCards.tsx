@@ -64,8 +64,8 @@ export function DockWhatsNewCard({
       className='relative isolate flex min-h-40 min-w-0 flex-col items-start justify-between gap-1 overflow-hidden rounded-xl bg-ink-on-media p-3 text-xs text-on-media'
     >
       <Image
-        unoptimized
         fill
+        sizes='320px'
         alt=''
         src={src}
         className={

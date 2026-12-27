@@ -1,7 +1,10 @@
 import * as Sentry from '@sentry/nextjs';
 import { tool } from 'ai';
 import { z } from 'zod';
-import { isArtistRuleViolation } from '@/lib/copy/outbound-floor';
+import {
+  CopyFloorViolationError,
+  isArtistRuleViolation,
+} from '@/lib/copy/outbound-floor';
 import {
   buildPitchInput,
   generatePitchDraft,
@@ -165,6 +168,7 @@ export function createGenerateReleasePitchTool(
 
         return {
           success: true as const,
+          releaseId: release.id,
           releaseTitle: release.title,
           destinationLabel: destination.label,
           target: destination.target,
@@ -179,11 +183,20 @@ export function createGenerateReleasePitchTool(
           extra: { releaseTitle, releaseId, profileId: resolvedProfileId },
         });
 
+        if (isArtistRuleViolation(error)) {
+          return {
+            success: false as const,
+            error:
+              'That pitch broke one of your artist rules, so I held it back.',
+          };
+        }
         return {
           success: false as const,
-          error: isArtistRuleViolation(error)
-            ? 'That pitch broke one of your artist rules, so I held it back.'
-            : 'Failed to generate pitches. Please try again.',
+          // Name what was wrong, so a retry fixes it instead of repeating it.
+          error:
+            error instanceof CopyFloorViolationError
+              ? `The draft broke our writing rules (${error.rules.join(', ')}). Try once more and pass instructions that avoid it.`
+              : 'Failed to generate pitches. Please try again.',
         };
       }
     },

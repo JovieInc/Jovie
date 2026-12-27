@@ -28,6 +28,7 @@ function chainSelect(result: unknown) {
 const emptyProfile = {
   id: 'p1',
   username: 'ada',
+  isPublic: true,
   displayName: null as string | null,
   bio: null,
   avatarUrl: null,
@@ -45,15 +46,13 @@ describe('executePresenceBuildStep', () => {
       .mockReturnValueOnce(
         chainSelect([{ ...emptyProfile, displayName: 'Ada' }])
       )
-      .mockReturnValueOnce(chainSelect([{ value: 2 }]))
-      .mockReturnValueOnce(chainSelect([{ value: 1 }]));
+      .mockReturnValueOnce(chainSelect([{ value: 2 }]));
 
     const artifact = await executePresenceBuildStep('draft_welcome_post', 'p1');
     expect(artifact.empty).toBeFalsy();
-    expect(artifact.draftText).toContain("I'm Ada");
-    expect(artifact.draftText).toContain('2 tracks');
-    expect(artifact.draftText).toContain('https://jov.ie/ada');
-    expect(artifact.draftText).not.toMatch(/10k|followers|monthly listeners/i);
+    expect(artifact.draftText).toBe(
+      'All my music is in one place now: jov.ie/ada'
+    );
   });
 
   it('returns an empty smart-link artifact when handle is missing', async () => {
@@ -101,38 +100,66 @@ describe('executePresenceBuildStep', () => {
       'p1'
     );
 
-    expect(artifact.summary).toContain('nothing was sent');
-    expect(artifact.facts).toEqual(
-      expect.arrayContaining([
-        { label: 'Repair queue', value: '1 open' },
-        { label: 'Collisions', value: '1 to review' },
-        { label: 'Placement opportunities', value: '1 found' },
-        { label: 'Rightsholders', value: '1 observed' },
-        { label: 'Downloads', value: 'No attested files live' },
-        { label: 'Stats', value: 'Not connected' },
-      ])
-    );
-    expect(JSON.stringify(artifact)).not.toMatch(/streams|revenue|license/i);
+    expect(artifact.facts).toEqual([
+      { label: 'Listings to fix', value: '1' },
+      { label: 'Listings that may not be yours', value: '1' },
+      { label: 'Places to pitch', value: '1' },
+      { label: 'Credits found', value: '1' },
+    ]);
+    expect(artifact.summary).toContain('Nothing was sent');
   });
 
-  it('counts attested live downloads without inventing stats', async () => {
+  it.each(['generate_smart_link', 'draft_welcome_post'] as const)(
+    '%s stays quiet while the page is private',
+    async stepId => {
+      mockSelect.mockReturnValueOnce(
+        chainSelect([{ ...emptyProfile, isPublic: false }])
+      );
+      const artifact = await executePresenceBuildStep(stepId, 'p1');
+      expect(artifact.empty).toBe(true);
+      expect(artifact.href ?? artifact.draftText).toBeUndefined();
+    }
+  );
+
+  it('is empty when there is nothing to look at', async () => {
     mockSelect
       .mockReturnValueOnce(chainSelect([]))
       .mockReturnValueOnce(chainSelect([]))
-      .mockReturnValueOnce(chainSelect([{ id: 'd1' }]));
+      .mockReturnValueOnce(chainSelect([]));
 
     const artifact = await executePresenceBuildStep(
       'surface_library_opportunities',
       'p1'
     );
+    expect(artifact).toMatchObject({ empty: true, facts: [] });
+  });
 
-    expect(artifact.facts).toEqual(
-      expect.arrayContaining([
-        { label: 'Downloads', value: '1 attested file live' },
-        { label: 'Stats', value: 'Not connected' },
-      ])
-    );
-    expect(artifact.summary).toContain('nothing was sent');
-    expect(JSON.stringify(artifact)).not.toMatch(/streams|revenue|license/i);
+  it('names the services it matched, each once, and never an address', async () => {
+    mockSelect
+      .mockReturnValueOnce(
+        chainSelect([
+          {
+            ...emptyProfile,
+            displayName: 'Ada',
+            spotifyUrl: 'https://open.spotify.com/artist/1',
+          },
+        ])
+      )
+      .mockReturnValueOnce(
+        chainSelect([
+          { providerId: 'spotify', status: 'confirmed' },
+          { providerId: 'apple_music', status: 'auto_confirmed' },
+          { providerId: 'deezer', status: 'suggested' },
+        ])
+      )
+      .mockReturnValueOnce(
+        chainSelect([{ platform: 'spotify' }, { platform: 'instagram' }])
+      );
+
+    const artifact = await executePresenceBuildStep('research_artist', 'p1');
+    expect(artifact.facts).toEqual([
+      { label: 'Listen on', value: 'Spotify, Apple Music' },
+      { label: 'Follow on', value: 'Instagram' },
+    ]);
   });
 });

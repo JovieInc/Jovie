@@ -22,7 +22,12 @@ const mockRecordAudienceEvent = vi.hoisted(() =>
 );
 const mockShouldExcludeSelfByProfileId = vi.hoisted(() => vi.fn());
 
+const afterScan = vi.hoisted(() => [] as Promise<unknown>[]);
+vi.mock('@/lib/next/schedule-after', () => ({
+  scheduleAfter: (task: () => Promise<unknown>) => afterScan.push(task()),
+}));
 vi.mock('@/lib/rate-limit', () => ({
+  publicClickLimiter: { limit: vi.fn().mockResolvedValue({ success: true }) },
   trackingClicksLimiter: {
     limit: vi.fn().mockResolvedValue({ success: true }),
   },
@@ -55,12 +60,6 @@ vi.mock('@/lib/db', () => ({
   doesColumnExist: mockDoesColumnExist,
   doesTableExist: mockDoesTableExist,
   invalidateColumnExistenceCache: mockInvalidateColumnExistenceCache,
-}));
-
-vi.mock('@/lib/db/schema', () => ({
-  audienceMembers: {},
-  audienceReferrers: {},
-  creatorProfiles: {},
 }));
 
 vi.mock('@/lib/ingestion/session', () => ({
@@ -607,6 +606,16 @@ describe('POST /api/audience/visit', () => {
     expect(mockWithSystemIngestionSession).not.toHaveBeenCalled();
     expect(mockRecordAudienceEvent).not.toHaveBeenCalled();
   });
+
+  it('counts each profile arrival once in any delivery order', async () => {
+    const { checkArrivalOrders } = await import('./arrival-fixture');
+    await checkArrivalOrders({
+      mockRecordAudienceEvent,
+      mockDbSelect,
+      mockWithSystemIngestionSession,
+      afterScan,
+    });
+  }, 20000);
 
   it('records one daily profile view and N clicks for a visit followed by N clicks', async () => {
     await fc.assert(

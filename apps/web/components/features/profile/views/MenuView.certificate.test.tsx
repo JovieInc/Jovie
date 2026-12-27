@@ -8,7 +8,6 @@ describe('MenuView certificate', () => {
   it('navigates to each entry by pointer and keyboard', async () => {
     const user = userEvent.setup();
     const onNavigate = vi.fn();
-    const onOpenReleaseCredits = vi.fn();
     const { container } = render(
       <MenuView
         onNavigate={onNavigate}
@@ -16,7 +15,6 @@ describe('MenuView certificate', () => {
         hasTourDates={false}
         hasTip
         hasContacts
-        onOpenReleaseCredits={onOpenReleaseCredits}
       />
     );
 
@@ -28,8 +26,6 @@ describe('MenuView certificate', () => {
     await user.keyboard('{Enter}');
     expect(onNavigate).toHaveBeenLastCalledWith('contact');
 
-    await user.click(screen.getByRole('button', { name: 'Release Credits' }));
-    expect(onOpenReleaseCredits).toHaveBeenCalledTimes(1);
     for (const item of screen.getAllByRole('button')) {
       expect(item).toHaveAttribute('type', 'button');
     }

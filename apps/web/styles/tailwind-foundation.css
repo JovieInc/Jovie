@@ -24,6 +24,7 @@
   --text-3xs: 0.625rem;
   --text-2xs: 0.75rem;
   --text-app: 0.75rem;
+  --text-marketing-button: 0.8125rem;
   --text-mid: 0.875rem;
   /* Display ladder (same decision): Tailwind's off-scale defaults snap to
      the nearest step. text-lg 18 -> 16 (large), text-3xl 30 -> 32,
@@ -487,5 +488,19 @@
         var(--space-1-5)
       );
     }
+  }
+}
+
+/* Keep repeated public actions out of the prerendered HTML budget. The
+   Button size supplies the face, typography and target on each element. */
+@layer components {
+  .ui-marketing-action {
+    @apply relative inline-flex items-center justify-center gap-1.5 font-medium tracking-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page aria-disabled:pointer-events-none aria-disabled:opacity-(--state-disabled-opacity) aria-disabled:text-(--color-text-disabled-token);
+  }
+  .ui-marketing-action[data-variant="primary"] {
+    @apply border border-btn-primary bg-btn-primary text-btn-primary-foreground shadow-button-inset hover:border-(--color-btn-primary-hover) hover:bg-(--color-btn-primary-hover);
+  }
+  .ui-marketing-action[data-variant="ghost"] {
+    @apply border border-transparent bg-transparent text-tertiary-token shadow-none hover:bg-interactive-hover hover:text-primary-token active:bg-interactive-active;
   }
 }

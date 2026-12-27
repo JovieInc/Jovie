@@ -23,6 +23,7 @@ import {
   AudienceVisitsCell,
   convertContextMenuItems,
 } from '@/components/organisms/table';
+import { readProfileVisits, visitSummary } from '@/lib/audience/profile-visits';
 import type { CellContext } from '@/lib/tanstack-table';
 import { cn } from '@/lib/utils';
 import { formatTimeAgo } from '@/lib/utils/audience';
@@ -314,10 +315,11 @@ function buildUserSubtitleParts(
     });
   }
 
-  if (hiddenMetadataColumns.engagement && m.visits > 0) {
+  const summary = visitSummary(m);
+  if (hiddenMetadataColumns.engagement && summary) {
     parts.push({
       key: 'visits',
-      text: `${m.visits} ${m.visits === 1 ? 'visit' : 'visits'}`,
+      text: summary,
     });
   }
 
@@ -416,16 +418,14 @@ export function renderLocationCellFromRow({
   return <AudienceLocationCell locationLabel={row.original.locationLabel} />;
 }
 
-/**
- * Renders a plain numeric visits cell without intent decoration.
- */
 export function renderVisitsNumberCell({
   getValue,
 }: CellContext<AudienceMember, number>) {
-  const visits = getValue();
+  const visits = readProfileVisits(getValue());
+  if (visits.state !== 'measured') return null;
   return (
     <span className='tabular-nums text-app font-normal text-secondary-token'>
-      {visits}
+      {visits.value}
     </span>
   );
 }

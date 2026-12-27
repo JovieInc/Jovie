@@ -9,7 +9,7 @@
     "forced-caps"
   ],
   "waivers": {
-    "offline": "The screen makes no client request: both buttons post plain server-action forms, so losing the network is the browser's own failed navigation. A change that was not saved comes back as ErrorNotSaved.",
+    "offline": "The proof forms post server actions, so losing the network is the browser's own failed navigation. A change that was not saved comes back as ErrorNotSaved.",
     "permission-denied": "Signed-out visitors are redirected to sign in before this renders, and another account's claim is never read, so it gets EmptyNoClaim; page-status.test.tsx covers both."
   }
 }

@@ -73,8 +73,8 @@ import {
   sendPaymentRecoveredEmail,
 } from '@/lib/stripe/dunning';
 
-describe('dunning recovery + daysRemaining', () => {
-  describe('sendPaymentFailedEmail daysRemaining', () => {
+describe('dunning recovery', () => {
+  describe('sendPaymentFailedEmail', () => {
     const info: PaymentFailureInfo = {
       userId: '11111111-1111-4111-8111-111111111111',
       amountDue: 1200,
@@ -102,16 +102,9 @@ describe('dunning recovery + daysRemaining', () => {
       });
     });
 
-    it.each([
-      { attemptCount: 0, daysRemaining: 7 },
-      { attemptCount: 1, daysRemaining: 5 },
-      { attemptCount: 2, daysRemaining: 3 },
-      { attemptCount: 3, daysRemaining: 1 },
-      { attemptCount: 4, daysRemaining: 1 },
-      { attemptCount: 10, daysRemaining: 1 },
-    ])(
-      'templates daysRemaining=$daysRemaining for attempt $attemptCount',
-      async ({ attemptCount, daysRemaining }) => {
+    it.each([0, 1, 2, 3, 4, 10])(
+      'does not guess a grace period on attempt %i',
+      async attemptCount => {
         mocks.limit.mockResolvedValue([
           { email: 'artist@example.test', name: 'Alex' },
         ]);
@@ -121,7 +114,10 @@ describe('dunning recovery + daysRemaining', () => {
         ).resolves.toEqual({ success: true });
 
         expect(getPaymentFailedHtml).toHaveBeenCalledWith(
-          expect.objectContaining({ attemptCount, daysRemaining })
+          expect.objectContaining({ attemptCount })
+        );
+        expect(getPaymentFailedHtml).not.toHaveBeenCalledWith(
+          expect.objectContaining({ daysRemaining: expect.anything() })
         );
       }
     );

@@ -1,10 +1,20 @@
-import { render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render as mount, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { HomeSetupComplete } from './HomeSetupComplete';
 import { HOME_CATALOG_FIXTURE } from './home-catalog.fixtures';
 import type { HomeCatalogState } from './useHomeCatalog';
+
+function render(element: React.ReactElement) {
+  const client = new QueryClient();
+  return mount(element, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  });
+}
 
 const catalogState = vi.hoisted(() => ({
   current: { status: 'loading' } as HomeCatalogState,

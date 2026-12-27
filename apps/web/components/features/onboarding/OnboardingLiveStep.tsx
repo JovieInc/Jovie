@@ -192,12 +192,13 @@ export function OnboardingPagePreview({
         ) : null}
         <span
           dir='auto'
-          className='max-w-full truncate text-2xl leading-8 tracking-tight'
+          className='max-w-full text-balance text-center text-2xl leading-8 tracking-tight wrap-anywhere'
         >
           {name}
         </span>
         <span
           dir='ltr'
+          title={`jov.ie/${username}`}
           className='max-w-full truncate text-xs text-secondary-token'
         >
           <span>jov.ie/</span>

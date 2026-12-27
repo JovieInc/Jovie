@@ -191,7 +191,7 @@ export function ReleaseTaskPageSkeleton() {
           {[1, 2, 3, 4, 5, 6, 7, 8].map(i => (
             <div
               key={i}
-              className='h-10 animate-pulse rounded-lg bg-surface-1'
+              className='h-10 skeleton rounded-lg'
               style={{ opacity: 1 - i * 0.08 }}
             />
           ))}

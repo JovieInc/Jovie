@@ -7,6 +7,7 @@ import { renderWithQueryClient } from '@/tests/utils/test-utils';
 import {
   OnboardingLiveStep,
   type OnboardingLiveStepProps,
+  OnboardingPagePreview,
 } from './OnboardingLiveStep';
 
 const share = vi.hoisted(() => ({
@@ -65,6 +66,7 @@ describe('OnboardingLiveStep', () => {
     expect(screen.getByTestId('onboarding-live-page')).toHaveTextContent(
       displayName
     );
+    expect(screen.getByTitle(displayName)).toBeInTheDocument();
     await expectNoA11yViolations(container);
 
     await userEvent.click(screen.getByRole('button', { name: 'Share It' }));
@@ -85,6 +87,23 @@ describe('OnboardingLiveStep', () => {
     const page = screen.getByTestId('onboarding-live-page');
     expect(page.querySelector('img')).toBeNull();
     expect(page).toHaveTextContent('Get Updates');
+  });
+
+  it('wraps a long artist name instead of cutting it off', () => {
+    const longName =
+      'Nora Vale and the Midnight Orchestra of the Coastal Shore';
+    renderStep({
+      preview: {
+        ...STORY_PREVIEW,
+        releases: [],
+        artist: { ...STORY_PREVIEW.artist, displayName: longName },
+      },
+    });
+    expect(screen.getByText(longName)).toHaveClass(
+      'text-balance',
+      'wrap-anywhere'
+    );
+    expect(screen.getByText(longName)).not.toHaveClass('truncate');
   });
 
   it('shows a released song even before the artist adds a photo', async () => {
@@ -139,6 +158,13 @@ describe('OnboardingLiveStep', () => {
     renderStep();
     const page = await screen.findByTestId('onboarding-live-page');
     expect(page.closest('[inert]')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('keeps a cut address readable in full', () => {
+    renderWithQueryClient(<OnboardingPagePreview preview={STORY_PREVIEW} />);
+    expect(screen.getByTitle(`jov.ie/${username}`)).toHaveTextContent(
+      `jov.ie/${username}`
+    );
   });
 
   it('acknowledges a return from Stripe', () => {
