@@ -1,4 +1,3 @@
-import { TooltipProvider } from '@jovie/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render as mount, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -12,9 +11,7 @@ function render(element: React.ReactElement) {
   const client = new QueryClient();
   return mount(element, {
     wrapper: ({ children }) => (
-      <QueryClientProvider client={client}>
-        <TooltipProvider>{children}</TooltipProvider>
-      </QueryClientProvider>
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
     ),
   });
 }

@@ -1,12 +1,12 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { type ReactNode } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useOptionalDashboardData } from '@/app/app/(shell)/dashboard/DashboardDataContext';
 import { queryKeys } from '@/lib/queries/keys';
-import { ApprovalBar } from './ApprovalBar';
+import type { ApprovalBar } from './ApprovalBar';
+import { ApprovalMotion } from './ApprovalMotion';
 import { type Approval, keyOf } from './approval';
-import { decide, suggestedLinks } from './decisions';
 
 export function ApprovalSlot({
   children,
@@ -25,6 +25,33 @@ export function ApprovalSlot({
   ) : (
     children
   );
+}
+
+type Bar = typeof ApprovalBar;
+
+/**
+ * The bar loads once an approval waits, so opening the app never pays for it.
+ * It takes over the box between messages, never under someone who is typing.
+ */
+function useApprovalBar(wanted: boolean) {
+  const [loaded, setLoaded] = useState<{ Bar: Bar } | null>(null);
+  // The bar's first frame shows the ask box, so the approval animates in.
+  const [ready, setReady] = useState(false);
+  const wantedNow = useRef(wanted);
+  useEffect(() => {
+    wantedNow.current = wanted;
+    if (!wanted || loaded) return;
+    void import('./ApprovalBar').then(({ ApprovalBar: Bar }) => {
+      if (wantedNow.current) setLoaded({ Bar });
+    });
+    return () => {
+      wantedNow.current = false;
+    };
+  }, [wanted, loaded]);
+  useEffect(() => {
+    if (loaded) setReady(true);
+  }, [loaded]);
+  return { Bar: loaded?.Bar, ready };
 }
 
 function ConnectedSlot({
@@ -53,13 +80,21 @@ function ConnectedSlot({
   const links = useQuery({
     queryKey: linksKey,
     staleTime: 0,
-    queryFn: ({ signal }) => suggestedLinks(profileId, signal),
+    queryFn: async ({ signal }) => {
+      const { suggestedLinks } = await import('./decisions');
+      return suggestedLinks(profileId, signal);
+    },
   });
+  const items = [...(inbox.data ?? []), ...(links.data ?? [])];
+  const waiting = items.some(item => item.actionable !== false);
+  const { Bar, ready } = useApprovalBar(waiting && !busy);
+  if (!Bar) return <ApprovalMotion active={false} composer={children} />;
   return (
-    <ApprovalBar
+    <Bar
       busy={busy}
-      items={[...(inbox.data ?? []), ...(links.data ?? [])]}
+      items={ready ? items : []}
       onDecision={async (item, choice, reason) => {
+        const { decide } = await import('./decisions');
         await decide(item, choice, reason);
         const queryKey = 'profileId' in item ? linksKey : inboxKey;
         await client.cancelQueries({ queryKey });
@@ -72,6 +107,6 @@ function ConnectedSlot({
       }}
     >
       {children}
-    </ApprovalBar>
+    </Bar>
   );
 }

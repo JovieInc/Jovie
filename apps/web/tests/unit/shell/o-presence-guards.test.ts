@@ -146,9 +146,8 @@ describe('O guard: one composer at a time', () => {
       )
     );
     expect(floating).toMatch(/<ChatInput\b[^>]*?variant='compact'/s);
-    // Only Chat and Home own the shared docked composer.
+    // The page composer host wraps the chat page's own input, nothing else.
     expect(filesWith('<PageComposerHost')).toEqual([
-      'components/jovie/HomeComposer.tsx',
       'components/jovie/JovieChatSections.tsx',
     ]);
   });

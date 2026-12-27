@@ -39,7 +39,6 @@ import { ChatPinnedOpportunityHeader } from './components/ChatPinnedOpportunityH
 import { ChatProvidersRegistrar } from './components/ChatProvidersRegistrar';
 import { EntityResolutionProvider } from './components/EntityResolutionProvider';
 import { ChatStickScrollButton } from './components/ScrollToBottom';
-import { useHomeFiles } from './home-attachments';
 import {
   useChatFileAttachments,
   useChatJankMonitor,
@@ -234,8 +233,6 @@ export function JovieChat({
     onAudioUploaded: handleAudioUploaded,
     resetKey: String(conversationResetKey),
   });
-
-  useHomeFiles(chatMode === 'ov' ? null : profileId, addFiles);
 
   // Manifest collapse state: when uploading and user scrolls/types, show collapsed bar
   const [manifestCollapsed, setManifestCollapsed] = useState(false);
