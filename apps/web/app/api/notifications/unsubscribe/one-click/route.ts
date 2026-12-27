@@ -64,3 +64,35 @@ export async function POST(request: Request): Promise<NextResponse> {
     return NextResponse.json({ error: 'Internal error' }, { status: 500 });
   }
 }
+
+// A GET prefetch never changes consent. Only the visible link has a fragment,
+// so inspecting the RFC header URL in a browser cannot initiate the POST.
+export function GET() {
+  const nonce = crypto.randomUUID();
+  return new Response(
+    `<!doctype html><html lang="en"><head><title>Jovie Alerts</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark"></head>
+<body><main id="status" role="status">Open the unsubscribe link in your email with JavaScript enabled.</main>
+<script nonce="${nonce}">
+const token=location.hash.slice(1);
+if(token){
+ const message=document.getElementById('status');
+ message.textContent='Unsubscribing…';
+ const failed='Could not unsubscribe. Open the link in your email again.';
+ fetch(location.pathname+'?token='+encodeURIComponent(token),{
+ method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'List-Unsubscribe=One-Click'
+ }).then(response=>{message.textContent=response.ok?'You’re unsubscribed from this artist’s email alerts.':failed})
+ .catch(()=>{message.textContent=failed});
+}
+</script></body></html>`,
+    {
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'Referrer-Policy': 'no-referrer',
+        'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nonce}'; connect-src 'self'; frame-ancestors 'none'`,
+      },
+    }
+  );
+}

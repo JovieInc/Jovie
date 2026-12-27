@@ -94,7 +94,7 @@ export function getReleaseDayNotificationEmail(
   return {
     ...buildFanNotificationPreview(
       data,
-      `${BASE_URL}/unsubscribe/release#${encodeURIComponent(token)}`
+      `${BASE_URL}/api/notifications/unsubscribe/one-click#${encodeURIComponent(token)}`
     ),
     headers,
   };
