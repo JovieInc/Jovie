@@ -145,7 +145,7 @@ describe('generateAlbumArt chat tool', () => {
     const result = await albumArt()({ releaseTitle: 'Night Bus' });
     expect(result).toMatchObject({
       errorCode: 'RATE_LIMITED',
-      error: 'Album art generation is temporarily unavailable.',
+      error: 'Cover art is temporarily unavailable.',
     });
     expect(mocks.generateBackgrounds).not.toHaveBeenCalled();
   });

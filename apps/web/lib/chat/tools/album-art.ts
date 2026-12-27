@@ -179,8 +179,8 @@ export function createGenerateAlbumArtTool(params: {
       if (!globalLimit.success) {
         Sentry.captureMessage(
           globalLimit.unavailable
-            ? 'Album art refused: daily limit unavailable'
-            : 'Album art refused: daily limit for all artists reached',
+            ? 'Cover art refused: daily limit unavailable'
+            : 'Cover art refused: daily limit for all artists reached',
           { level: 'warning', tags: { feature: 'album-art-generation' } }
         );
         return {
@@ -188,7 +188,7 @@ export function createGenerateAlbumArtTool(params: {
           retryable: true,
           errorCode: 'RATE_LIMITED' as const,
           error: globalLimit.unavailable
-            ? 'Album art generation is temporarily unavailable.'
+            ? 'Cover art is temporarily unavailable.'
             : "Jovie has reached today's limit for cover art. Please try again tomorrow.",
         };
       }
