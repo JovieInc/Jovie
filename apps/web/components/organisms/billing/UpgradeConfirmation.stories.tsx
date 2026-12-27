@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import type { ReactNode } from 'react';
 import { fn } from 'storybook/test';
+import { PAID_ARTIST_SUMMARY } from '@/lib/billing/offer/claims';
 import { PROOF_PENDING_TERMS } from '@/lib/claim/proof-terms';
 import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import { UpgradeConfirmation } from './UpgradeConfirmation';
@@ -22,11 +23,8 @@ const meta = {
   args: {
     kind: 'success',
     title: `You’re on ${PRO_NAME}.`,
-    subtitle: 'Paper Satellites’s countdown is ready to share.',
-    primary: {
-      label: 'Open Countdown Page',
-      href: '/artist/paper-satellites',
-    },
+    subtitle: PAID_ARTIST_SUMMARY,
+    primary: { label: 'Open Jovie', href: '/app' },
     secondary: null,
     status: 'Paid $20.00. Renews January 26.',
     verification: {
@@ -45,11 +43,9 @@ export const PaidWithReleaseComing: Story = {};
 
 export const PaidNothingComing: Story = {
   args: {
-    subtitle: 'Add your next release to get its countdown page.',
-    primary: {
-      label: 'Add Release',
-      href: '/app/library?view=releases&create=1',
-    },
+    preview: (
+      <UpgradeProfilePreview preview={{ ...STORY_PREVIEW, releases: [] }} />
+    ),
   },
 };
 

@@ -1,5 +1,5 @@
-import { UPGRADE_ACTIVE_SUMMARY } from '@/app/onboarding/checkout/checkout-copy';
 import { APP_ROUTES } from '@/constants/routes';
+import { PAID_ARTIST_SUMMARY } from '@/lib/billing/offer/claims';
 import type { UpgradeNextStep } from '@/lib/billing/upgrade-preview';
 import { CLAIM_STATUS_HREF } from '@/lib/claim/claim-status-href';
 import { PRO_PLAN_DISPLAY_NAME } from '@/lib/config/plan-prices';
@@ -50,7 +50,7 @@ export function normalizeOpenCheckoutUrl(url: unknown): string | null {
  */
 export const ARTIST_VISIBILITY_ACTIVATION_COPY = {
   status: `You're on ${PRO_PLAN_DISPLAY_NAME}`,
-  summary: UPGRADE_ACTIVE_SUMMARY,
+  summary: PAID_ARTIST_SUMMARY,
 } as const;
 
 export function resolvePaidPlan(
@@ -104,11 +104,7 @@ export interface PaidSuccessAction {
 }
 
 /**
- * The one most useful step after paying (JOV-17982), and a quiet second one.
- * A chat upgrade goes back to its conversation; a buyer without a link claims
- * one; a page still waiting for proof opens the app; otherwise the countdown
- * page when a release is coming, else the artist's own page. An artist still
- * waiting for proof gets a quiet way to confirm it's them.
+ * Keep chat and setup destinations. Artists with a profile open Jovie.
  */
 export function resolvePaidSuccessActions(input: {
   readonly plan: PaidPlanId;
@@ -165,12 +161,6 @@ function resolvePaidSuccessActionsForPage(input: {
       secondary: page,
     };
   }
-  if (input.canOpenPage && input.nextStep) {
-    return {
-      primary: { label: input.nextStep.label, href: input.nextStep.href },
-      secondary: input.nextStep.kind === 'countdown' ? page : dashboard,
-    };
-  }
   return { primary: dashboard, secondary: null };
 }
 
@@ -217,7 +207,7 @@ export function resolveCheckoutSuccessCopy(input: {
   return {
     title,
     subtitle: isArtistVisibilityPlan(view.plan)
-      ? UPGRADE_ACTIVE_SUMMARY
+      ? PAID_ARTIST_SUMMARY
       : 'Your plan is active.',
   };
 }

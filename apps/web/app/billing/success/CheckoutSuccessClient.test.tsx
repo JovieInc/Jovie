@@ -301,7 +301,9 @@ describe('CheckoutSuccessPage — what the plan turned on', () => {
     mockBilling('pro');
     render(<CheckoutSuccessPage />);
     expect(
-      await screen.findByText('Countdown pages and full numbers are on.')
+      await screen.findByText(
+        'Your release results, email list download and extra messages are on.'
+      )
     ).toBeInTheDocument();
     // Delivery is switched off, so a buyer is not told it is on.
     expect(screen.queryByText(/release emails/i)).not.toBeInTheDocument();
@@ -342,52 +344,6 @@ describe('CheckoutSuccessPage — next step and verification', () => {
     useBillingStatusQueryMock.mockReset();
     searchParamsMock.mockReset();
     searchParamsMock.mockReturnValue(new URLSearchParams());
-  });
-
-  it('opens the countdown page when a release is coming, with the page second', async () => {
-    showConfirmedPlan('pro');
-    mockBilling('pro');
-    render(
-      <CheckoutSuccessPage
-        preview={PREVIEW}
-        nextStep={{
-          kind: 'countdown',
-          label: 'Open Countdown Page',
-          href: '/artist/next-single',
-          pageHref: '/artist',
-        }}
-      />
-    );
-    expect(
-      await screen.findByRole('link', { name: 'Open Countdown Page' })
-    ).toHaveAttribute('href', '/artist/next-single');
-    expect(screen.getByRole('link', { name: 'Open Page' })).toHaveAttribute(
-      'href',
-      '/artist'
-    );
-  });
-
-  it('opens the page when no release is coming', async () => {
-    showConfirmedPlan('pro');
-    mockBilling('pro');
-    render(
-      <CheckoutSuccessPage
-        preview={PREVIEW}
-        nextStep={{
-          kind: 'page',
-          label: 'Open Page',
-          href: '/artist',
-          pageHref: '/artist',
-        }}
-      />
-    );
-    expect(
-      await screen.findByRole('link', { name: 'Open Page' })
-    ).toHaveAttribute('href', '/artist');
-    expect(screen.getByRole('link', { name: 'Open Jovie' })).toHaveAttribute(
-      'href',
-      '/app'
-    );
   });
 
   it('opens the app, not the page, while the page waits for proof', async () => {

@@ -26,7 +26,7 @@ export function ProofForm({
   return (
     <form
       action={sendProofAction.bind(null, code)}
-      className={`${styles.panel} bg-surface-1 px-4.5 py-5 text-start text-sm shadow-xl ring-1 ring-inset ring-on-media/10 sm:p-7`}
+      className={`${styles.panel} bg-surface-1 px-4 py-5 text-start text-sm shadow-xl ring-1 ring-inset ring-on-media/10 sm:p-7`}
     >
       <ol className='ms-5 list-decimal space-y-5 marker:text-secondary-token'>
         <li className='ps-2.5'>
@@ -74,7 +74,7 @@ export function ProofForm({
             ))}
           </RadioGroup>
           {selected !== 'spotify_bio' && (
-            <p className='mt-1 text-(length:--linear-caption-size) leading-4.5 text-secondary-token'>
+            <p className='mt-1 text-(length:--linear-caption-size) leading-5 text-secondary-token'>
               Outside Spotify, your Spotify page has to link to that account.
             </p>
           )}

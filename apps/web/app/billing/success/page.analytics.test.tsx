@@ -264,19 +264,15 @@ describe('CheckoutSuccessPage — analytics and shell', () => {
       );
       expect(
         await screen.findByRole('link', {
-          name: upcoming ? 'Open Countdown Page' : 'Add Release',
+          name: 'Open Jovie',
         })
-      ).toHaveAttribute(
-        'href',
-        upcoming ? '/artist/next' : '/app/library?view=releases&create=1'
-      );
+      ).toHaveAttribute('href', '/app');
       expect(
         screen.getByText(
-          upcoming
-            ? 'Horizon’s countdown is ready to share.'
-            : 'Add your next release to get its countdown page.'
+          'Your release results, email list download and extra messages are on.'
         )
       ).toBeVisible();
+      expect(screen.queryByText(/countdown|add release/i)).toBeNull();
       expect(
         screen.getByRole('button', { name: 'Request Badge' })
       ).toBeEnabled();
@@ -285,7 +281,7 @@ describe('CheckoutSuccessPage — analytics and shell', () => {
       expect(trackMock).toHaveBeenCalledWith(
         'subscription_success',
         expect.objectContaining({
-          version: upcoming ? 'countdown' : 'add_release',
+          version: 'already_public',
         })
       );
       await expectNoA11yViolations(container);

@@ -352,3 +352,6 @@ export function formatReceipt({
   );
   return `Paid ${amount}. Renews ${new Date(renewsAt * 1000).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}.`;
 }
+
+export const PAID_ARTIST_SUMMARY =
+  'Your release results, email list download and extra messages are on.';

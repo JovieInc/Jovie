@@ -121,7 +121,7 @@ export function ClaimStatusScreen({
     >
       <section
         data-testid='claim-status'
-        className='w-full max-w-130 pt-2 md:pt-3'
+        className='w-full max-w-lg pt-2 md:pt-3'
       >
         {error && (
           <p className='mb-3 text-sm text-error' role='alert'>

@@ -90,7 +90,7 @@ export function UpgradeConfirmation({
       preview={kind === 'recovery' ? null : preview}
     >
       <div
-        className='flex w-full max-w-130 flex-col items-center'
+        className='flex w-full max-w-lg flex-col items-center'
         data-testid={TEST_IDS[kind]}
       >
         <UpgradeHeading>{title}</UpgradeHeading>

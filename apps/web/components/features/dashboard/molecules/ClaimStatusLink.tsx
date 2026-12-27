@@ -67,14 +67,14 @@ export function ClaimStatusLink({
   return (
     <div className='relative mx-3 mb-2 rounded-(--app-shell-sidebar-floating-radius) bg-surface-1 ring-1 ring-inset ring-on-media/10'>
       <Link
-        className='focus-ring-themed flex min-h-18 items-center gap-2 rounded-(--app-shell-sidebar-floating-radius) p-1.5 text-xs text-primary-token'
+        className='focus-ring-themed flex items-center gap-2 rounded-(--app-shell-sidebar-floating-radius) p-2 text-xs text-primary-token'
         href={CLAIM_STATUS_HREF}
         prefetch={false}
         data-testid='claim-status-link'
       >
         <span
           aria-hidden
-          className='relative grid size-15 shrink-0 place-items-center'
+          className='relative grid size-14 shrink-0 place-items-center'
         >
           <span
             className='absolute inset-0 rounded-full [mask:radial-gradient(closest-side,transparent_92%,black_94%)]'
@@ -89,15 +89,15 @@ export function ClaimStatusLink({
               width={52}
               height={52}
               src={avatar}
-              className='size-13 rounded-full object-cover'
+              className='size-12 rounded-full object-cover'
             />
           ) : (
-            <span className='grid size-13 place-items-center rounded-full bg-surface-2 text-lg'>
+            <span className='grid size-12 place-items-center rounded-full bg-surface-2 text-lg'>
               {handle?.slice(0, 1).toUpperCase()}
             </span>
           )}
         </span>
-        <span className='flex min-w-0 flex-1 flex-col leading-4.5'>
+        <span className='flex min-w-0 flex-1 flex-col leading-5'>
           <span className='text-secondary-token'>{caption}</span>
           <strong className='text-(length:--linear-caption-size) font-semibold'>
             {title}

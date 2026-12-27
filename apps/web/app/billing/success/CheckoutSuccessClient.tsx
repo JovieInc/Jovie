@@ -48,7 +48,7 @@ export interface CheckoutSuccessClientProps {
   readonly claimStage?: string | null;
   /** The buyer's own page, when they have one. */
   readonly preview?: UpgradePreview | null;
-  /** The countdown page when a release is coming, otherwise their page. */
+  /** Page address for the secondary chat action. */
   readonly nextStep?: UpgradeNextStep | null;
 }
 
@@ -121,18 +121,10 @@ export function CheckoutSuccessClient({
     claimScreen;
   const ready =
     artistSuccess && !receipt.proofPending && receipt.profileLive !== null;
-  const countdown =
-    ready && receipt.profileLive && nextStep?.kind === 'countdown'
-      ? preview?.releases.find(
-          release => nextStep.href === nextStep.pageHref + '/' + release.slug
-        )
-      : null;
   const version = inlineClaim
     ? claimStage
     : ready
-      ? countdown
-        ? 'countdown'
-        : 'add_release'
+      ? 'already_public'
       : view.kind;
   useLayoutEffect(() => {
     dropHiddenStreamedSuccessCopies();
@@ -221,22 +213,9 @@ export function CheckoutSuccessClient({
     <UpgradeConfirmation
       kind={view.kind}
       title={ready ? `You’re on ${PRO_PLAN_DISPLAY_NAME}.` : title}
-      subtitle={
-        ready
-          ? countdown
-            ? `${countdown.title}’s countdown is ready to share.`
-            : 'Add your next release to get its countdown page.'
-          : subtitle
-      }
-      primary={
-        ready && !countdown
-          ? {
-              label: 'Add Release',
-              href: APP_ROUTES.LIBRARY + '?view=releases&create=1',
-            }
-          : actions?.primary
-      }
-      secondary={ready ? null : actions?.secondary}
+      subtitle={subtitle}
+      primary={actions?.primary}
+      secondary={actions?.secondary}
       badge={
         view.kind === 'success' &&
         billingData?.isPro &&

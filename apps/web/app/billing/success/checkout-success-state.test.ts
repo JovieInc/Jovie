@@ -97,14 +97,14 @@ describe('resolvePaidSuccessActions', () => {
     });
   });
 
-  it('leads with the countdown page when a release is coming', () => {
+  it('opens Jovie when a release is coming', () => {
     expect(resolvePaidSuccessActions(base)).toEqual({
-      primary: { label: 'Open Countdown Page', href: '/artist/next-single' },
-      secondary: { label: 'Open Page', href: '/artist' },
+      primary: { label: 'Open Jovie', href: APP_ROUTES.DASHBOARD },
+      secondary: null,
     });
   });
 
-  it('opens the page, then the app, when nothing is coming', () => {
+  it('opens Jovie, when nothing is coming', () => {
     expect(
       resolvePaidSuccessActions({
         ...base,
@@ -116,8 +116,8 @@ describe('resolvePaidSuccessActions', () => {
         },
       })
     ).toEqual({
-      primary: { label: 'Open Page', href: '/artist' },
-      secondary: { label: 'Open Jovie', href: APP_ROUTES.DASHBOARD },
+      primary: { label: 'Open Jovie', href: APP_ROUTES.DASHBOARD },
+      secondary: null,
     });
   });
 
@@ -162,7 +162,8 @@ describe('resolveCheckoutSuccessCopy', () => {
       })
     ).toEqual({
       title: "You're on Jovie Pro",
-      subtitle: 'Countdown pages and full numbers are on.',
+      subtitle:
+        'Your release results, email list download and extra messages are on.',
     });
   });
 
