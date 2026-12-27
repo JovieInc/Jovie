@@ -17,7 +17,7 @@ it('copies the whole text and says so', async () => {
   const writeText = clipboard(async () => undefined);
   const { container } = render(<CopyProofText text='claim: code-1' />);
   await expectNoA11yViolations(container);
-  fireEvent.click(screen.getByRole('button', { name: 'Copy Text' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
   expect(await screen.findByRole('button', { name: 'Copied' })).toBeVisible();
   expect(writeText).toHaveBeenCalledWith('claim: code-1');
 });
@@ -27,7 +27,7 @@ it('asks the artist to select the text when copying is refused', async () => {
     throw new Error('refused');
   });
   render(<CopyProofText text='claim: code-1' />);
-  fireEvent.click(screen.getByRole('button', { name: 'Copy Text' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
   expect(
     await screen.findByRole('button', { name: 'Select Text To Copy' })
   ).toBeVisible();

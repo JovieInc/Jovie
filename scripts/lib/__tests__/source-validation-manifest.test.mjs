@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import {
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
@@ -244,6 +245,18 @@ it('hydrates the staged merge without checking out a deleted HEAD asset', () => 
         yamlLoad(read('.github/actions/lfs-pull/action.yml'))
       );
     const output = resolve(cwd, 'action-output');
+    let actionPath = process.env.PATH;
+    if (process.platform === 'darwin') {
+      // The action runs on Linux; macOS chmod has no --reference.
+      const bin = resolve(cwd, '.git/macos-bin');
+      mkdirSync(bin);
+      writeFileSync(
+        resolve(bin, 'chmod'),
+        '#!/bin/sh\nset -e\nmode=$(/usr/bin/stat -f %Lp "${1#--reference=}")\nexec /bin/chmod "$mode" "$2"\n',
+        { mode: 0o755 }
+      );
+      actionPath = `${bin}:${actionPath}`;
+    }
     /** @param {string} id */
     const run = (id, ref = '') => {
       const step = action.runs.steps.find(item => item.id === id);
@@ -253,6 +266,7 @@ it('hydrates the staged merge without checking out a deleted HEAD asset', () => 
         cwd,
         env: {
           ...env,
+          PATH: actionPath,
           GITHUB_OUTPUT: output,
           RUNNER_OS: 'Linux',
           LFS_INCLUDE: '*.bin',
