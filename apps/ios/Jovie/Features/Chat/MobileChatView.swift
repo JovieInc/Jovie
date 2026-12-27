@@ -295,11 +295,13 @@ struct MobileChatView: View {
       .onScrollPhaseChange { _, phase in
         scrollingByHand = phase == .interacting || phase == .decelerating
       }
-      .onScrollGeometryChange(for: Int.self) { geometry in
-        Int(max(0, geometry.contentOffset.y + geometry.contentInsets.top) / 12)
+      .onScrollGeometryChange(for: [Int].self) { geometry in
+        [Int(max(0, geometry.contentOffset.y + geometry.contentInsets.top) / 12), Int(geometry.contentSize.height)]
       } action: { old, new in
-        guard scrollingByHand, repository.workspace == .jovie, draft.isEmpty, !isComposerFocused else { return }
-        compactAsk = new > old && new > 0
+        // Older rows change the height as they are measured. That isn't a scroll.
+        guard old[1] == new[1], scrollingByHand, repository.workspace == .jovie,
+              draft.isEmpty, !isComposerFocused else { return }
+        compactAsk = new[0] > old[0] && new[0] > 0
       }
       .scrollDismissesKeyboard(.interactively)
       .contentShape(Rectangle())
