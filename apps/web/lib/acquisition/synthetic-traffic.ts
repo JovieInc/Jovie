@@ -118,7 +118,6 @@ export function classifyVisitor(
   if (network && (velocity || agents.some(ua => PRESET.test(ua))))
     return {
       ...machine,
-      network,
       reason: velocity ? 'high_velocity_zero_click' : 'cloud_browser_preset',
     };
   if (network || velocity)
