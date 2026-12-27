@@ -234,6 +234,16 @@ export function parsePackageWork(text) {
   return packages;
 }
 
+/**
+ * Shell prefix that reports a compiler's peak memory in GNU time's format.
+ * macOS time has no -f, so the compiler runs there without the measurement.
+ */
+export function compilerTimer(format, platform = process.platform) {
+  if (platform === 'darwin') return '';
+  const time = existsSync('/usr/bin/time') ? '/usr/bin/time' : 'time';
+  return `${time} -f "${format}" /bin/sh -c 'exec "$@"' sh`;
+}
+
 export function captureTypecheck(id, output) {
   if (!['typecheck', 'web-tests-typecheck'].includes(id)) return {};
   const text = stripVTControlCharacters(String(output ?? ''));
