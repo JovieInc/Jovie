@@ -26,6 +26,13 @@ const MAC_APPROVAL_FILES = [
 const MAC_APPROVAL_VISUAL_TEST =
   'MacApprovalPreviewTests/testNativeViewsRenderAtWideSizesAcrossQueueStates';
 
+const PROFILE_FILES = [
+  'Dashboard/PublicProfileBrowserView.swift',
+  'App/LaunchFixtures.swift',
+];
+const PROFILE_TEST =
+  'JovieUITests/testPublicProfileOpensInFullScreenEmbeddedBrowser';
+
 // Each entry names the XCTest and attachment that prove this screen rendered.
 export const nativeVisualSurfaces = {
   'mac-approval-home': {
@@ -64,6 +71,24 @@ export const nativeVisualSurfaces = {
     ],
     test: 'LoginUITests/testLoginRestingScreenOffersEveryMethod',
     attachment: 'login-rest',
+  },
+  'ios-public-profile': {
+    files: PROFILE_FILES,
+    testFiles: ['apps/ios/JovieUITests/JovieUITests.swift'],
+    test: PROFILE_TEST,
+    attachment: 'public-profile-browser',
+  },
+  'ios-public-profile-scrolled': {
+    files: PROFILE_FILES,
+    testFiles: ['apps/ios/JovieUITests/JovieUITests.swift'],
+    test: PROFILE_TEST,
+    attachment: 'public-profile-scrolled',
+  },
+  'ios-public-profile-large-text': {
+    files: PROFILE_FILES,
+    testFiles: ['apps/ios/JovieUITests/PRVisualUITests.swift'],
+    test: 'PRVisualUITests/testProfileLargeText',
+    attachment: 'pr-visual-profile-large-text',
   },
   'ios-empty-calendar': {
     files: [
@@ -285,6 +310,7 @@ export function nativeVisualSurfacesForFile(file) {
     if (surface.platform === 'macos' || file.startsWith('apps/ios/Packages/'))
       return surface.files.includes(file);
     return (
+      surface.testFiles?.includes(file) ||
       surface.files.includes(iosPath) ||
       surface.files.includes(legacyFeaturePath)
     );

@@ -109,9 +109,7 @@ export const EmptyNoStripeCustomer: Story = {
   ],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(
-      canvas.getByRole('button', { name: /Compare plans/ })
-    ).toBeVisible();
+    await expect(canvas.getByRole('button', { name: /Get Pro/ })).toBeVisible();
   },
 };
 

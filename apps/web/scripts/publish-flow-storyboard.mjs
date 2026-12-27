@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import {
   assertNotPubliclyReadable,
@@ -18,10 +19,20 @@ const documentId = '6c77bfa7-e1a5-4ed7-90d9-d619ea4dd6fe';
 const documentUrl =
   'https://linear.app/jovie/document/signup-to-first-paid-plan-golden-path-storyboard-3a8da136e71d';
 
+// Linear refused the 31st upload in a run that sent them back to back. A
+// short pause between batches stays under that and inside the job's 90 s.
+export const UPLOAD_BATCH = 25;
+export const UPLOAD_WINDOW_MS = 61_000;
+
 /** Its message holds fixed words only, so the run log may show it. */
 export class StoryboardError extends Error {}
 
-export async function publish(env, fetchImpl) {
+/**
+ * @param {Record<string, string | undefined>} env
+ * @param {(url: string, init: RequestInit) => Promise<Response>} fetchImpl
+ * @param {(ms: number) => Promise<unknown>} [wait]
+ */
+export async function publish(env, fetchImpl, wait = ms => sleep(ms)) {
   const dir = join(env.RUNNER_TEMP, 'signup-storyboard');
   const { sha, frames } = JSON.parse(
     readFileSync(join(dir, 'report.json'), 'utf8')
@@ -64,7 +75,13 @@ export async function publish(env, fetchImpl) {
     `Preview \`${sha.slice(0, 12)}\` · ${frames.length} frames · advisory`,
     ...findings.map(f => `- ${f.id}: ${f.kind}${f.known ? ' (baseline)' : ''}`),
   ];
+  let batchStart = performance.now();
   for (const [index, { id }] of frames.entries()) {
+    if (index > 0 && index % UPLOAD_BATCH === 0) {
+      const spent = performance.now() - batchStart;
+      if (spent < UPLOAD_WINDOW_MS) await wait(UPLOAD_WINDOW_MS - spent);
+      batchStart = performance.now();
+    }
     const bytes = readFileSync(join(dir, `${index}.png`));
     if (!validPlaywrightPng(bytes))
       throw new StoryboardError('Invalid storyboard image');

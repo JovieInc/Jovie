@@ -3153,28 +3153,6 @@ body:has([data-app-shell-frame="true"]) {
   padding: var(--space-3);
 }
 
-:where(.system-b-chat-generation-shimmer) {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image: linear-gradient(
-    110deg,
-    transparent 0%,
-    color-mix(in oklab, var(--color-text-primary-token) 4%, transparent) 35%,
-    color-mix(in oklab, var(--system-b-accent-cyan) 6%, transparent) 50%,
-    color-mix(in oklab, var(--color-text-primary-token) 4%, transparent) 65%,
-    transparent 100%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 2.4s var(--ease-in-out) infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :where(.system-b-chat-generation-shimmer) {
-    animation: none;
-  }
-}
-
 .system-b-chat-pitch-sheet {
   display: grid;
   grid-template-rows: 1fr 0fr;
@@ -5533,21 +5511,6 @@ body:has([data-app-shell-frame="true"]) {
   inset: 0;
   display: grid;
   place-items: center;
-}
-
-:where(.system-b-thread-image-shimmer) {
-  position: absolute;
-  inset: 0;
-  animation: shimmer 2.4s ease-in-out infinite;
-  background-image: linear-gradient(
-    110deg,
-    transparent,
-    color-mix(in oklab, var(--color-text-primary-token) 4%, transparent) 35%,
-    color-mix(in oklab, var(--system-b-accent-cyan) 8%, transparent) 50%,
-    color-mix(in oklab, var(--color-text-primary-token) 4%, transparent) 65%,
-    transparent
-  );
-  background-size: 200% 100%;
 }
 
 :where(.system-b-thread-generating-copy) {

@@ -24,7 +24,6 @@ import { clearPlanIntent, type PlanIntentTier } from '@/lib/auth/plan-intent';
 import { claim } from '@/lib/billing/offer/claims';
 import {
   getAnnualSavingsPercent,
-  hasFirstWeekOrUpcoming,
   paywall,
   paywallFor,
 } from '@/lib/billing/offer/paywall';
@@ -132,10 +131,7 @@ export function OnboardingCheckoutClient({
 }: OnboardingCheckoutClientProps) {
   const [now, setNow] = useState(() => initialNow ?? Date.now());
   const upcoming = findUpcomingRelease(preview?.releases ?? [], now);
-  const offer = paywallFor({
-    canRequestBadge,
-    releaseInWindow: hasFirstWeekOrUpcoming(preview?.releases ?? [], now),
-  });
+  const offer = paywallFor({ canRequestBadge });
   const { version } = offer;
   useEffect(() => {
     if (!upcoming?.releaseDate) return;

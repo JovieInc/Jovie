@@ -42,6 +42,7 @@ import {
   captureTypecheck,
   compilerTimer,
   detectRunnerKillsInLanes,
+  timeSlowPackagesAlone,
   typecheckWorkLane,
   withWorkCount,
 } from './lib/ci-typecheck-telemetry.mjs';
@@ -3464,6 +3465,11 @@ async function main() {
       });
     }
     await countTypecheckWork(results);
+    if (process.env.GITHUB_ACTIONS === 'true') {
+      await timeSlowPackagesAlone(results, command =>
+        shellAsync(command, typecheckEnvironment())
+      );
+    }
   } catch (error) {
     setupError =
       error instanceof Error ? error.stack || error.message : String(error);
