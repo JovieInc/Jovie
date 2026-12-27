@@ -25,11 +25,13 @@ export function MarketingWords({ headingId, title, support, hero }: Words) {
 export function MarketingFeatureWide({
   children,
   owner,
+  penSection,
   section = 'feature-layout',
   ...words
 }: Words & {
   readonly children: ReactNode;
   readonly owner: string;
+  readonly penSection?: string;
   readonly section?:
     | 'capture'
     | 'feature-layout'
@@ -39,6 +41,7 @@ export function MarketingFeatureWide({
   return (
     <section
       aria-labelledby={words.headingId}
+      data-pen-section={penSection}
       data-accent='ion'
       data-marketing-owner={owner}
       data-marketing-variant={
@@ -66,11 +69,14 @@ export function MarketingPhoneFrame({
   return <div className={`story-phone ${className}`}>{children}</div>;
 }
 
-export function MarketingArtistClose() {
+export function MarketingArtistClose({
+  penSection,
+}: Readonly<{ penSection?: string }>) {
   const { claim } = HOMEPAGE_EDITORIAL_COPY;
   return (
     <section
       id='request-invite'
+      data-pen-section={penSection}
       aria-labelledby='artist-close-title'
       className='story-close'
       data-testid='marketing-section-cta'

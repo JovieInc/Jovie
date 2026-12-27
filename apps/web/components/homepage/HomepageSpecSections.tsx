@@ -25,6 +25,7 @@ function Audience() {
   return (
     <MarketingFeatureWide
       section='capture'
+      penSection='audience'
       headingId='home-audience'
       owner={owner}
       title={HOMEPAGE_EDITORIAL_COPY.audienceFeeling}
@@ -60,6 +61,7 @@ function Offer() {
   const name = displayName.replace(/^Jovie /, '');
   return (
     <section
+      data-pen-section='pricing'
       data-testid='marketing-section-pricing'
       data-marketing-variant='tier-cards-recommended'
       data-marketing-owner={owner}
@@ -110,6 +112,7 @@ function HomepageStoryHero({
   return (
     <section
       className='home-intro'
+      data-pen-section='hero'
       data-testid='marketing-section-hero'
       data-marketing-owner={owner}
       data-marketing-variant={entry.variant}
@@ -158,6 +161,7 @@ function HomepageProfileChapter({
     <MarketingFeatureWide
       owner={owner}
       section={entry.section}
+      penSection='library'
       headingId='home-library'
       title={entry.copy.headline}
       support={entry.copy.body}
@@ -181,6 +185,7 @@ function HomepageReleasesChapter({
     <MarketingFeatureWide
       owner={owner}
       section={entry.section}
+      penSection='links'
       headingId='home-links'
       title={entry.copy.headline}
       support={entry.copy.body}
@@ -227,7 +232,7 @@ export function HomepageSpecSections({
               <div key={entry.section} className='home-end'>
                 <Audience />
                 <Offer />
-                <MarketingArtistClose />
+                <MarketingArtistClose penSection='close' />
               </div>
             ) : (
               <HomepageInviteClose key={entry.section} copy={entry.copy} />
