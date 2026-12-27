@@ -33,8 +33,8 @@ const {
   mockCaptureWarning,
   mockLogFallback,
   mockRecordCommission,
-  mockDeliver,
-  mockLoggerWarn,
+  mockSendPaymentFailedEmail,
+  mockShouldSendDunningEmail,
 } = vi.hoisted(() => ({
   mockStripeSubscriptionsRetrieve: vi.fn(),
   mockGetUserIdFromStripeCustomer: vi.fn(),
@@ -45,8 +45,8 @@ const {
   mockCaptureWarning: vi.fn(),
   mockLogFallback: vi.fn(),
   mockRecordCommission: vi.fn(),
-  mockDeliver: vi.fn(),
-  mockLoggerWarn: vi.fn(),
+  mockSendPaymentFailedEmail: vi.fn(),
+  mockShouldSendDunningEmail: vi.fn(),
 }));
 
 vi.mock('@/lib/stripe/client', () => ({
@@ -87,16 +87,22 @@ vi.mock('@/lib/referrals/service', () => ({
   recordCommission: mockRecordCommission,
 }));
 
-vi.mock('@/lib/utils/logger', () => ({
-  logger: {
-    warn: mockLoggerWarn,
-    info: vi.fn(),
-    error: vi.fn(),
-    debug: vi.fn(),
-  },
+vi.mock('@/lib/stripe/dunning', () => ({
+  sendPaymentFailedEmail: mockSendPaymentFailedEmail,
+  sendPaymentRecoveredEmail: vi.fn(),
+  shouldSendDunningEmail: mockShouldSendDunningEmail,
 }));
 
-vi.mock('@/lib/email/notices.server', () => ({ deliverNotice: mockDeliver }));
+import { logger } from '@/lib/utils/logger';
+
+vi.mock('@/lib/email/notices.server', () => ({
+  routePaymentFailure: (
+    _user: string,
+    _invoice: Stripe.Invoice,
+    _at: Date,
+    legacy: () => Promise<void>
+  ) => legacy(),
+}));
 
 // Import after mocks are set up
 import {
@@ -120,7 +126,8 @@ describe('@critical PaymentHandler', () => {
     });
     mockInvalidateBillingCache.mockResolvedValue(undefined);
     mockRecordCommission.mockResolvedValue(undefined);
-    mockDeliver.mockResolvedValue({ success: true });
+    mockSendPaymentFailedEmail.mockResolvedValue({ success: true });
+    mockShouldSendDunningEmail.mockReturnValue(false);
     mockCaptureCriticalError.mockResolvedValue(undefined);
   });
 
@@ -709,7 +716,7 @@ describe('@critical PaymentHandler', () => {
       );
     });
 
-    it('sends the first live renewal failure to the owner at Stripe event time', async () => {
+    it('sends dunning email when shouldSendDunningEmail returns true', async () => {
       const mockSubscription = {
         id: 'sub_dunning',
         status: 'past_due',
@@ -719,6 +726,7 @@ describe('@critical PaymentHandler', () => {
       } as unknown as Stripe.Subscription;
 
       mockStripeSubscriptionsRetrieve.mockResolvedValue(mockSubscription);
+      mockShouldSendDunningEmail.mockReturnValue(true);
 
       const context: WebhookContext = {
         event: {
@@ -729,11 +737,10 @@ describe('@critical PaymentHandler', () => {
             object: {
               id: 'in_dunning',
               livemode: true,
-              billing_reason: 'subscription_cycle',
               amount_paid: 0,
               amount_due: 2999,
               currency: 'usd',
-              attempt_count: 1,
+              attempt_count: 2,
               parent: {
                 subscription_details: { subscription: 'sub_dunning' },
               },
@@ -741,26 +748,24 @@ describe('@critical PaymentHandler', () => {
           },
         } as Stripe.Event,
         stripeEventId: 'evt_dunning',
-        stripeEventTimestamp: new Date('2026-12-27T03:00:00Z'),
+        stripeEventTimestamp: new Date(),
       };
 
-      vi.useFakeTimers({ toFake: ['Date'] }).setSystemTime(
-        context.stripeEventTimestamp
-      );
-      try {
-        await handler.handle(context);
-      } finally {
-        vi.useRealTimers();
-      }
-      expect(mockDeliver).toHaveBeenCalledWith(
-        { userId: 'app_user_default' },
-        'in_dunning',
-        context.stripeEventTimestamp,
-        expect.objectContaining({ purpose: 'failed' })
-      );
+      await handler.handle(context);
+
+      expect(mockShouldSendDunningEmail).toHaveBeenCalledWith(2);
+      expect(mockSendPaymentFailedEmail).toHaveBeenCalledWith({
+        userId: 'app_user_default',
+        amountDue: 2999,
+        currency: 'usd',
+        attemptCount: 2,
+        invoiceId: 'in_dunning',
+        priceId: 'price_pro_monthly',
+        customerId: 'cus_dunning',
+      });
     });
 
-    it('never sends on a repeat attempt', async () => {
+    it('does not send dunning email when shouldSendDunningEmail returns false', async () => {
       const mockSubscription = {
         id: 'sub_no_dun',
         status: 'past_due',
@@ -770,6 +775,7 @@ describe('@critical PaymentHandler', () => {
       } as unknown as Stripe.Subscription;
 
       mockStripeSubscriptionsRetrieve.mockResolvedValue(mockSubscription);
+      mockShouldSendDunningEmail.mockReturnValue(false);
 
       const context: WebhookContext = {
         event: {
@@ -780,7 +786,6 @@ describe('@critical PaymentHandler', () => {
             object: {
               id: 'in_no_dun',
               livemode: true,
-              billing_reason: 'subscription_cycle',
               amount_paid: 0,
               amount_due: 1999,
               currency: 'usd',
@@ -797,7 +802,7 @@ describe('@critical PaymentHandler', () => {
 
       await handler.handle(context);
 
-      expect(mockDeliver).not.toHaveBeenCalled();
+      expect(mockSendPaymentFailedEmail).not.toHaveBeenCalled();
     });
 
     it('skips when invoice has no subscription', async () => {
@@ -1204,6 +1209,9 @@ describe('@critical PaymentHandler', () => {
         stripeEventTimestamp: new Date(),
       };
 
+      const mockLoggerWarn = vi
+        .spyOn(logger, 'warn')
+        .mockImplementation(() => {});
       // Should not throw - commission errors are swallowed
       const result = await handler.handle(context);
 
@@ -1214,6 +1222,7 @@ describe('@critical PaymentHandler', () => {
           error: 'Commission DB error',
         })
       );
+      mockLoggerWarn.mockRestore();
     });
   });
 

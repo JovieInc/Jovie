@@ -13,6 +13,8 @@ const NON_FAN_MAIL = new Set([
   'transactional:changelog-subscribe-verify',
   'transactional:content-universe-today',
   'transactional:dsp-bio-update',
+  'transactional:dunning-payment-failed',
+  'transactional:dunning-payment-recovered',
   'transactional:failed',
   'transactional:ended',
   'transactional:cancelled',

@@ -7,6 +7,8 @@
     "content-universe-today": "active",
     "customer-voice-reply": "active",
     "dsp-bio-update": "active",
+    "dunning-payment-failed": "active",
+    "dunning-payment-recovered": "active",
     "failed": "active",
     "ended": "active",
     "cancelled": "active",

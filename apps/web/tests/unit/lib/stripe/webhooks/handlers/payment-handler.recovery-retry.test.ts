@@ -70,6 +70,12 @@ vi.mock('@/lib/referrals/service', () => ({
   recordCommission: vi.fn(),
 }));
 
+vi.mock('@/lib/stripe/dunning', () => ({
+  sendPaymentFailedEmail: vi.fn(),
+  sendPaymentRecoveredEmail: vi.fn(),
+  shouldSendDunningEmail: vi.fn(() => false),
+}));
+
 import { PaymentHandler } from '@/lib/stripe/webhooks/handlers/payment-handler';
 import type { WebhookContext } from '@/lib/stripe/webhooks/types';
 

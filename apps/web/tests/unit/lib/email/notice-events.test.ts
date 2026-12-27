@@ -68,7 +68,9 @@ describe('transactional event selection', () => {
     expect(yearlyReminder(sub, due)?.due).toEqual(due);
     expect(yearlyReminder(sub, new Date(+due - 1))).toBeNull();
     expect(yearlyReminder(sub, new Date(+due + 60_000))?.due).toEqual(due);
-    expect(yearlyReminder(sub, new Date(+due + 30 * 60_000))).toBeNull();
+    const twoDays = 48 * 3600_000;
+    expect(yearlyReminder(sub, new Date(+due + twoDays - 1))?.due).toEqual(due);
+    expect(yearlyReminder(sub, new Date(+due + twoDays))).toBeNull();
     expect(yearlyReminder(sub, new Date(+due + 86400000))).toBeNull();
     for (const patch of [
       { cancel_at_period_end: true },

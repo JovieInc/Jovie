@@ -30,6 +30,17 @@ import {
 } from '@/lib/email/templates/fan-subscription';
 import { getFounderWelcomeEmail } from '@/lib/email/templates/founder-welcome';
 import {
+  getPaymentFailedHtml,
+  getPaymentFailedSubject,
+  getPaymentFailedText,
+  type PaymentFailedTemplateData,
+} from '@/lib/email/templates/payment-failed';
+import {
+  getPaymentRecoveredHtml,
+  getPaymentRecoveredSubject,
+  getPaymentRecoveredText,
+} from '@/lib/email/templates/payment-recovered';
+import {
   getPromoDownloadOtpHtml,
   getPromoDownloadOtpSubject,
   getPromoDownloadOtpText,
@@ -73,6 +84,15 @@ const asset = (path: string) => `${BASE_URL.replace(/\/$/, '')}${path}`;
 const artistName = artist.displayName;
 const profileUrl = asset(`/${artist.handle}`);
 const fanEmail = 'fan@example.com';
+
+const paymentFailed: PaymentFailedTemplateData = {
+  userName: artistName,
+  amountDue: 3900,
+  currency: 'usd',
+  attemptCount: 3,
+  planName: 'Pro',
+  invoiceId: 'in_demo',
+};
 
 const fromMessage = (result: {
   message: { subject: string; text?: string; html?: string };
@@ -183,6 +203,34 @@ const EMAIL_BUILDER_CASES: readonly EmailBuilderCase[] = [
         amount: 1000,
         currency: 'usd',
       }),
+  },
+  {
+    id: 'payment-failed',
+    file: 'lib/email/templates/payment-failed.ts',
+    fromArtist: false,
+    build: () => ({
+      subject: getPaymentFailedSubject(paymentFailed),
+      text: getPaymentFailedText(paymentFailed),
+      html: getPaymentFailedHtml(paymentFailed),
+    }),
+  },
+  {
+    id: 'payment-recovered',
+    file: 'lib/email/templates/payment-recovered.ts',
+    fromArtist: false,
+    build: () => {
+      const data = {
+        userName: artistName,
+        amountPaid: 3900,
+        currency: 'usd',
+        planName: 'Pro',
+      };
+      return {
+        subject: getPaymentRecoveredSubject(),
+        text: getPaymentRecoveredText(data),
+        html: getPaymentRecoveredHtml(data),
+      };
+    },
   },
   {
     id: 'promo-download-otp',
@@ -391,7 +439,7 @@ describe('email layout guard (JOV-17955)', () => {
     const covered = new Set(EMAIL_BUILDER_CASES.map(c => c.file));
     const missing = builderFiles().filter(file => !covered.has(file));
     expect(missing).toEqual([]);
-    expect(EMAIL_BUILDER_CASES).toHaveLength(26);
+    expect(EMAIL_BUILDER_CASES).toHaveLength(28);
   });
 
   it('takes every colour from the canonical design tokens', () => {
@@ -475,6 +523,20 @@ it('points failed renewals to billing and only promises visibility for public pa
       expect(body.includes('Your page stays online either way.')).toBe(
         publicPage
       );
+      expect(body).toContain('/app/settings/billing');
+    }
+  }
+});
+it('failed payment describes the immediate pause and working billing destination', () => {
+  for (const attemptCount of [1, 2, 3]) {
+    const data = { ...paymentFailed, attemptCount };
+    for (const body of [
+      getPaymentFailedText(data),
+      getPaymentFailedHtml(data),
+    ]) {
+      expect(body).toContain('Pro is paused until your payment goes through.');
+      expect(body).toContain('Your page stays online.');
+      expect(body).not.toMatch(/days|expires soon/i);
       expect(body).toContain('/app/settings/billing');
     }
   }

@@ -1,3 +1,4 @@
+import { PgDialect } from 'drizzle-orm/pg-core';
 import type Stripe from 'stripe';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -5,6 +6,7 @@ import {
   deliverNotice,
   refundNotice,
   rejectedNotice,
+  routePaymentFailure,
 } from '@/lib/email/notices.server';
 
 const mocks = vi.hoisted(() => ({
@@ -13,7 +15,8 @@ const mocks = vi.hoisted(() => ({
   retrieve: vi.fn(),
   limit: vi.fn(),
   suppressed: vi.fn(),
-  keys: new Set<string>(),
+  keys: new Map<string, unknown>(),
+  critical: vi.fn(),
   enabled: vi.fn(),
   payment: vi.fn(),
 }));
@@ -21,7 +24,10 @@ vi.mock('@/lib/email/notice-policy', () => ({
   noticeEnabled: mocks.enabled,
   NOTICE_START: Date.parse('2026-12-27T03:00:00Z'),
 }));
-vi.mock('@/lib/email/send', () => ({ sendEmail: mocks.send }));
+vi.mock('@/lib/email/gateway', () => ({ sendStreamEmail: mocks.send }));
+vi.mock('@/lib/error-tracking', () => ({
+  captureCriticalError: mocks.critical,
+}));
 vi.mock('@/lib/stripe/client', () => ({
   stripe: { refunds: { list: mocks.list, retrieve: mocks.retrieve } },
 }));
@@ -33,6 +39,12 @@ vi.mock('@/lib/accounts/internal-account', () => ({
 }));
 vi.mock('@/lib/db', () => ({
   db: {
+    delete: () => ({
+      where: (filter: import('drizzle-orm').SQL) => {
+        for (const key of new PgDialect().sqlToQuery(filter).params)
+          mocks.keys.delete(String(key));
+      },
+    }),
     select: () => ({
       from: () => ({
         innerJoin: () => ({ where: () => ({ limit: mocks.payment }) }),
@@ -44,14 +56,15 @@ vi.mock('@/lib/db', () => ({
     }),
   },
 }));
-vi.mock('@/lib/ovie/mcp/postgres-backend', () => ({
-  postgresRecordBackend: () => ({
-    setIfAbsent: async (key: string) => {
+vi.mock('@/lib/db/ovie-operating-rows', () => ({
+  operatingRows: {
+    setIfAbsent: async (key: string, value: unknown) => {
       if (mocks.keys.has(key)) return false;
-      mocks.keys.add(key);
+      mocks.keys.set(key, value);
       return true;
     },
-  }),
+    get: async (key: string) => mocks.keys.get(key),
+  },
 }));
 
 const recipient = { userId: 'demo' };
@@ -86,7 +99,114 @@ describe('transactional notice claims', () => {
     mocks.enabled.mockReturnValue(true);
     mocks.limit.mockResolvedValue([person]);
     mocks.suppressed.mockResolvedValue({ suppressed: false });
-    mocks.send.mockResolvedValue({ success: true });
+    mocks.send.mockResolvedValue({ status: 'sent' });
+  });
+  it.each(['skipped', 'rejected'])(
+    'releases both claims on a confirmed %s and alerts without an address',
+    async status => {
+      mocks.send.mockResolvedValueOnce({ status, detail: person.email });
+      await rejection();
+      expect(mocks.keys.size).toBe(0);
+      expect(mocks.critical).toHaveBeenCalledExactlyOnceWith(
+        expect.any(String),
+        expect.any(Error),
+        { purpose: 'turned-down', eventId: 'claim', outcome: status }
+      );
+      expect(JSON.stringify(mocks.critical.mock.calls)).not.toContain(
+        person.email
+      );
+      await rejection();
+      expect(mocks.send).toHaveBeenCalledTimes(2);
+      expect(mocks.send.mock.calls[1][0].text).toContain('sent your');
+    }
+  );
+  it.each(['error', 'exception'])(
+    'retains both claims and alerts once on an uncertain %s',
+    async outcome => {
+      if (outcome === 'error')
+        mocks.send.mockResolvedValueOnce({
+          status: 'error',
+          error: person.email,
+        });
+      else mocks.send.mockRejectedValueOnce(new Error(person.email));
+      await rejection();
+      await rejection();
+      expect(mocks.keys.size).toBe(2);
+      expect(mocks.send).toHaveBeenCalledTimes(1);
+      expect(mocks.critical).toHaveBeenCalledExactlyOnceWith(
+        expect.any(String),
+        expect.any(Error),
+        expect.objectContaining({ purpose: 'turned-down', eventId: 'claim' })
+      );
+      expect(JSON.stringify(mocks.critical.mock.calls)).not.toContain(
+        person.email
+      );
+      expect(mocks.critical.mock.calls[0][1].message).not.toContain(
+        person.email
+      );
+    }
+  );
+  const invoice = {
+    id: 'invoice',
+    livemode: true,
+    attempt_count: 1,
+    billing_reason: 'subscription_cycle',
+    amount_due: 1234,
+    currency: 'usd',
+  } as Stripe.Invoice;
+  it('keeps pre-launch customers on legacy dunning, including later attempts', async () => {
+    const legacy = vi.fn();
+    mocks.limit.mockResolvedValue([{ ...person, signup: new Date(0) }]);
+    mocks.payment
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ id: 'payment' }]);
+    await routePaymentFailure(person.id, invoice, at, legacy);
+    await routePaymentFailure(
+      person.id,
+      { ...invoice, attempt_count: 2 },
+      at,
+      legacy
+    );
+    expect(legacy).toHaveBeenCalledTimes(2);
+    expect(mocks.send).not.toHaveBeenCalled();
+  });
+  it('sends only the first eligible renewal and never switches to legacy on hold or replay', async () => {
+    const legacy = vi.fn();
+    await routePaymentFailure(person.id, invoice, at, legacy);
+    await routePaymentFailure(person.id, invoice, at, legacy);
+    await routePaymentFailure(
+      person.id,
+      { ...invoice, attempt_count: 2 },
+      at,
+      legacy
+    );
+    mocks.enabled.mockReturnValue(false);
+    await routePaymentFailure(
+      person.id,
+      { ...invoice, attempt_count: 3 },
+      at,
+      legacy
+    );
+    expect(mocks.send).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ purpose: 'failed', to: person.email })
+    );
+    expect(legacy).not.toHaveBeenCalled();
+  });
+  it('does not send test invoices or new-account repeat and initial attempts', async () => {
+    const legacy = vi.fn();
+    for (const patch of [
+      { livemode: false },
+      { attempt_count: 2 },
+      { billing_reason: 'subscription_create' as const },
+    ])
+      await routePaymentFailure(
+        person.id,
+        { ...invoice, ...patch },
+        at,
+        legacy
+      );
+    expect(mocks.send).not.toHaveBeenCalled();
+    expect(legacy).not.toHaveBeenCalled();
   });
   it('stops held events before looking up the recipient', async () => {
     mocks.enabled.mockReturnValue(false);

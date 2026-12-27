@@ -32,6 +32,9 @@ const {
   mockCaptureWarning,
   mockLogFallback,
   mockRecordCommission,
+  mockSendPaymentFailedEmail,
+  mockSendPaymentRecoveredEmail,
+  mockShouldSendDunningEmail,
 } = vi.hoisted(() => ({
   mockStripeSubscriptionsRetrieve: vi.fn(),
   mockGetUserIdFromStripeCustomer: vi.fn(),
@@ -42,6 +45,9 @@ const {
   mockCaptureWarning: vi.fn(),
   mockLogFallback: vi.fn(),
   mockRecordCommission: vi.fn(),
+  mockSendPaymentFailedEmail: vi.fn(),
+  mockSendPaymentRecoveredEmail: vi.fn(),
+  mockShouldSendDunningEmail: vi.fn(),
 }));
 
 vi.mock('@/lib/stripe/client', () => ({
@@ -82,6 +88,12 @@ vi.mock('@/lib/referrals/service', () => ({
   recordCommission: mockRecordCommission,
 }));
 
+vi.mock('@/lib/stripe/dunning', () => ({
+  sendPaymentFailedEmail: mockSendPaymentFailedEmail,
+  sendPaymentRecoveredEmail: mockSendPaymentRecoveredEmail,
+  shouldSendDunningEmail: mockShouldSendDunningEmail,
+}));
+
 // Import after mocks are set up
 import { PaymentHandler } from '@/lib/stripe/webhooks/handlers/payment-handler';
 import type { WebhookContext } from '@/lib/stripe/webhooks/types';
@@ -101,6 +113,9 @@ describe('@critical PaymentHandler - owner or subscription missing', () => {
     });
     mockInvalidateBillingCache.mockResolvedValue(undefined);
     mockRecordCommission.mockResolvedValue(undefined);
+    mockSendPaymentFailedEmail.mockResolvedValue({ success: true });
+    mockSendPaymentRecoveredEmail.mockResolvedValue({ success: true });
+    mockShouldSendDunningEmail.mockReturnValue(false);
     mockCaptureCriticalError.mockResolvedValue(undefined);
   });
 

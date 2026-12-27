@@ -1,20 +1,30 @@
 import 'server-only';
-import { and, desc, sql as drizzleSql, eq, gte, lte } from 'drizzle-orm';
+import {
+  and,
+  desc,
+  sql as drizzleSql,
+  eq,
+  gte,
+  inArray,
+  lte,
+} from 'drizzle-orm';
 import type Stripe from 'stripe';
 import { BASE_URL, getProfileUrl } from '@/constants/domains';
 import { isInternalAccount } from '@/lib/accounts/internal-account';
 import { readClaimVerification } from '@/lib/claim/claim-verification';
 import { db } from '@/lib/db';
+import { operatingRows } from '@/lib/db/ovie-operating-rows';
 import { users } from '@/lib/db/schema/auth';
 import { billingAuditLog, stripeWebhookEvents } from '@/lib/db/schema/billing';
 import { discogReleases } from '@/lib/db/schema/content';
+import { ovieOperatingKv } from '@/lib/db/schema/ovie';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
+import { captureCriticalError } from '@/lib/error-tracking';
 import { isEmailSuppressed } from '@/lib/notifications/suppression';
-import { postgresRecordBackend } from '@/lib/ovie/mcp/postgres-backend';
 import { stripe } from '@/lib/stripe/client';
 import { formatAmount } from '@/lib/utils/format-number';
+import { type StreamSendResult, sendStreamEmail } from './gateway';
 import { NOTICE_START, noticeEnabled } from './notice-policy';
-import { sendEmail } from './send';
 import registry from './stream-registry.json';
 import { type Notice, renderNotice } from './templates/billing-identity';
 
@@ -46,15 +56,7 @@ async function paidSinceLaunch(userId: string, at: Date) {
   return Boolean(payment);
 }
 
-export async function deliverNotice(
-  recipient: Recipient,
-  event: string,
-  at: Date,
-  notice: Notice,
-  refundId?: string
-) {
-  const { purpose } = notice;
-  if (!noticeEnabled(purpose, at)) return;
+async function recipientFor(recipient: Recipient, at: Date) {
   const [person] = await db
     .select({
       id: users.id,
@@ -81,11 +83,71 @@ export async function deliverNotice(
     person.suppressed ||
     isInternalAccount(person) ||
     person.signup > at ||
-    (person.signup.getTime() < NOTICE_START &&
-      !(await paidSinceLaunch(person.id, at))) ||
     (await isEmailSuppressed(person.email)).suppressed
   )
     return;
+  const eligible =
+    person.signup.getTime() >= NOTICE_START ||
+    (at.getTime() >= NOTICE_START && (await paidSinceLaunch(person.id, at)));
+  return { ...person, email: person.email, eligible };
+}
+
+type Person = NonNullable<Awaited<ReturnType<typeof recipientFor>>>;
+
+// Pin the route per invoice so a payment, a hold or a replay between attempts
+// cannot move a customer from one series of emails to the other.
+export async function routePaymentFailure(
+  userId: string,
+  invoice: Stripe.Invoice,
+  at: Date,
+  legacy: () => Promise<void>
+) {
+  if (!invoice.livemode) return;
+  const person = await recipientFor({ userId }, at);
+  if (!person) return;
+  const enabled = noticeEnabled('failed', at);
+  const proposed = enabled && person.eligible ? 'failed' : 'legacy';
+  const key = 'failure-route:' + person.id + ':' + invoice.id;
+  const route = (await operatingRows.setIfAbsent(key, proposed))
+    ? proposed
+    : await operatingRows.get(key);
+  if (route === 'legacy') return legacy();
+  if (
+    route !== 'failed' ||
+    !enabled ||
+    invoice.billing_reason !== 'subscription_cycle' ||
+    invoice.attempt_count !== 1 ||
+    invoice.amount_due <= 0
+  )
+    return;
+  await sendToAccount(person, invoice.id, at, {
+    purpose: 'failed',
+    amount: formatAmount(invoice.amount_due, invoice.currency),
+  });
+}
+
+export async function deliverNotice(
+  recipient: Recipient,
+  event: string,
+  at: Date,
+  notice: Notice,
+  refundId?: string
+) {
+  const { purpose } = notice;
+  if (!noticeEnabled(purpose, at)) return;
+  const person = await recipientFor(recipient, at);
+  if (!person?.eligible) return;
+  return sendToAccount(person, event, at, notice, refundId);
+}
+
+async function sendToAccount(
+  person: Person,
+  event: string,
+  at: Date,
+  notice: Notice,
+  refundId?: string
+) {
+  const { purpose } = notice;
   if (purpose === 'failed') {
     const [page] = await db
       .select({ public: creatorProfiles.isPublic })
@@ -100,27 +162,48 @@ export async function deliverNotice(
       .limit(1);
     notice = { ...notice, publicPage: page?.public === true };
   }
-  const records = postgresRecordBackend();
   const key = `transactional:${person.id}:${purpose}:${event}`;
-  const claim = (id: string) =>
-    records.setIfAbsent(id, { at: at.toISOString() }, 10 * 365 * 86400);
-  if (!(await claim(key))) return;
-  // Either ordering of the Stripe event and review decision is possible.
-  if (refundId && !(await claim(`refund-line:${person.id}:${refundId}`))) {
-    if (notice.purpose === 'subscription_refund') return;
-    if (notice.purpose === 'turned-down')
-      notice = { ...notice, refunded: undefined };
+  const value = { at: at.toISOString() };
+  if (!(await operatingRows.setIfAbsent(key, value))) return;
+  const claims = [key];
+  let result: StreamSendResult | undefined;
+  try {
+    if (refundId) {
+      const line = `refund-line:${person.id}:${refundId}`;
+      if (await operatingRows.setIfAbsent(line, value)) claims.push(line);
+      else if (notice.purpose === 'subscription_refund') return;
+      else if (notice.purpose === 'turned-down')
+        notice = { ...notice, refunded: undefined };
+    }
+    const first = person.name?.trim().split(/\s+/)[0];
+    result = await sendStreamEmail({
+      ...renderNotice(notice, first?.includes('@') ? null : first),
+      to: person.email,
+      stream: 'transactional',
+      purpose,
+      consent: { basis: 'account-transaction' },
+      replyTo: registry.streams.transactional.replyTo,
+      idempotencyKey: key,
+    });
+    if (result.status === 'sent') return { success: true };
+  } catch {
+    // Transport exceptions may include recipient data. Report only safe identifiers.
   }
-  const first = person.name?.trim().split(/\s+/)[0];
-  return sendEmail({
-    ...renderNotice(notice, first?.includes('@') ? null : first),
-    to: person.email,
-    stream: 'transactional',
-    purpose,
-    consent: 'account-transaction',
-    replyTo: registry.streams.transactional.replyTo,
-    idempotencyKey: key,
-  });
+  const status = result?.status;
+  try {
+    if (status === 'skipped' || status === 'rejected') {
+      await db
+        .delete(ovieOperatingKv)
+        .where(inArray(ovieOperatingKv.key, claims));
+    }
+  } finally {
+    await captureCriticalError(
+      'Transactional notice delivery failed',
+      new Error('Notice delivery failed'),
+      { purpose, eventId: event, outcome: status ?? 'unknown' }
+    );
+  }
+  return { success: false };
 }
 
 export async function claimPageNotice(

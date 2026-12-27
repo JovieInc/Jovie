@@ -20,7 +20,7 @@ state; skip-reporting when a path is intentionally out of scope.
 2. **Anonymous `/app`** → first hop `/signin?redirect_url=/app`. Spec: `proxy-protected-path-fail-closed.spec.ts`.
 3. **Anonymous `/onboarding/checkout`** → first hop `/signin?redirect_url=/onboarding/checkout` (no follow). Spec: `proxy-protected-path-fail-closed.spec.ts`.
 4. **Authenticated checkout** → Checkout session created; return URL under app/onboarding. Existing checkout E2E / unit proof.
-5. **First failed renewal** → one update-card email for eligible accounts. Covered by `dunning.test.ts` and `payment-handler.critical.test.ts`.
+5. **First failed renewal** → one update-card email for eligible accounts. Other accounts stay on the existing dunning path. Covered by `notices.server.test.ts` and `payment-handler.critical.test.ts`.
 6. **Payment recovered after retries** → no separate recovery email. The payment receipt covers the successful invoice.
 
 ## Cancel / error / empty
@@ -30,7 +30,7 @@ state; skip-reporting when a path is intentionally out of scope.
 | Checkout abandoned | No entitlement upgrade; can resume | existing checkout tests |
 | Duplicate delivery | One claim per person, purpose and event | `notices.server.test.ts` |
 | Missing recipient email | Skip delivery | `notices.server.test.ts` |
-| Attempt > 1 | Skip delivery | unit + property (#26159) |
+| Attempt > 1 | Skip the new notice and preserve existing legacy retries | `notices.server.test.ts`, `dunning.property.test.ts` |
 | Retired `/investors` | 404 + `noindex` | `investor-portal-privacy` + proxy gate |
 
 ## Persistence

@@ -1,8 +1,8 @@
 /** Stripe invoice.payment_succeeded / invoice.payment_failed webhook handler. */
 
 import type Stripe from 'stripe';
-import { onNotice } from '@/lib/email/notice-events';
 import { sendSubscriptionReceipt } from '@/lib/email/subscription-receipt';
+
 import {
   captureCriticalError,
   captureWarning,
@@ -11,8 +11,10 @@ import {
 import { trackServerEvent } from '@/lib/server-analytics';
 import { stripe } from '@/lib/stripe/client';
 import { updateUserBillingStatus } from '@/lib/stripe/customer-sync';
-import { firstRenewalFailure } from '@/lib/stripe/dunning';
-import { formatAmount } from '@/lib/utils/format-number';
+import {
+  sendPaymentFailedEmail,
+  shouldSendDunningEmail,
+} from '@/lib/stripe/dunning';
 import { logger } from '@/lib/utils/logger';
 
 import { BaseSubscriptionHandler } from '../base-handler';
@@ -91,15 +93,7 @@ export class PaymentHandler extends BaseSubscriptionHandler {
     }
   }
 
-  /**
-   * Handle invoice.payment_succeeded event.
-   *
-   * When a subscription payment succeeds, ensures the user has pro access.
-   * This is especially important for recovering from past_due states
-   * where a subsequent successful payment should restore access.
-   *
-   * @private
-   */
+  /** Restore paid access on successful invoices, including recovery from past due. */
   private async handlePaymentSucceeded(
     invoice: Stripe.Invoice,
     stripeEventId: string,
@@ -353,21 +347,31 @@ export class PaymentHandler extends BaseSubscriptionHandler {
     }
     await invalidateBillingCache(result.appUserId);
 
-    const appUserId = result.appUserId;
-    if (
-      canCompleteIdempotentPostEffects(result) &&
-      firstRenewalFailure(invoice)
-    ) {
-      await onNotice('failed', stripeEventTimestamp, mail =>
-        mail.deliverNotice(
-          { userId: appUserId },
-          invoice.id,
-          stripeEventTimestamp,
-          {
-            purpose: 'failed',
-            amount: formatAmount(invoice.amount_due, invoice.currency),
-          }
-        )
+    if (invoice.livemode && canCompleteIdempotentPostEffects(result)) {
+      const { routePaymentFailure } = await import(
+        '@/lib/email/notices.server'
+      );
+      const appUserId = result.appUserId;
+      await routePaymentFailure(
+        appUserId,
+        invoice,
+        stripeEventTimestamp,
+        async () => {
+          if (
+            result.skipped ||
+            !shouldSendDunningEmail(invoice.attempt_count ?? 1)
+          )
+            return;
+          await sendPaymentFailedEmail({
+            userId: appUserId,
+            amountDue: invoice.amount_due,
+            currency: invoice.currency,
+            attemptCount: invoice.attempt_count ?? 1,
+            invoiceId: invoice.id,
+            priceId: subscription.items.data[0]?.price?.id,
+            customerId: customerId ?? undefined,
+          });
+        }
       );
     }
 
