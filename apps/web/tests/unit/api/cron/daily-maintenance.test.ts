@@ -121,6 +121,7 @@ vi.mock('@/lib/music-resolver/shadow', () => ({
 }));
 
 vi.mock('@/lib/music-resolver/resolve-parity.server', () => ({
+  checkAlbumCoverage: async () => 0,
   FALSE_LINK_ALARM_FINGERPRINT: 'remediation:music-resolver-false-link',
   readShadowParitySummary: mockReadShadowParitySummary,
 }));
