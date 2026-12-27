@@ -1,9 +1,12 @@
+'use client';
+
 import { PageShell } from '@/components/organisms/PageShell';
 import {
   PAGE_TOOLBAR_META_TEXT_CLASS,
   PageToolbar,
   UnifiedTableSkeleton,
 } from '@/components/organisms/table';
+import { useBreakpointDown } from '@/hooks/useBreakpoint';
 import { SKELETON_ROW_COUNT } from '@/lib/constants/layout';
 import { type ColumnDef, createColumnHelper } from '@/lib/tanstack-table';
 
@@ -71,6 +74,7 @@ export function ReleaseTablePendingShell({
   showHeader = true,
   testId = 'releases-loading',
 }: Readonly<ReleaseTablePendingShellProps>) {
+  const phone = useBreakpointDown('md');
   return (
     <PageShell
       aria-busy='true'
@@ -98,7 +102,9 @@ export function ReleaseTablePendingShell({
         columns={RELEASE_LOADING_COLUMNS}
         skeletonRows={SKELETON_ROW_COUNT.TABLE}
         skeletonColumnConfig={RELEASE_LOADING_SKELETON_CONFIG}
-        rowMode='dense'
+        phoneList={phone}
+        hideHeader={phone}
+        rowMode='compact'
         minWidth='0'
         containerClassName='h-full'
       />

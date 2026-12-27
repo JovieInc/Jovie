@@ -7,13 +7,15 @@ import {
   installDesktopUpdateFixture,
 } from './utils/desktop-update-fixture';
 import { configureShellNavigation } from './utils/shell-navigation';
+import { type Standing, surfaceStandings } from './utils/surface-standing';
 
 /**
- * Surface-elevation matrix visual regression (JOV-2156).
+ * Surface-elevation matrix (JOV-2156).
  *
- * Snapshots every story in `apps/web/.storybook/stories/elevation-matrix.stories.tsx`
+ * Measures every story in `apps/web/.storybook/stories/elevation-matrix.stories.tsx`
  * (allowed + banned nesting combinations from `.claude/rules/ui.md`
- * "Surface Elevation Rules") in both light and dark mode.
+ * "Surface Elevation Rules") in both light and dark mode: which surfaces can a
+ * person actually see? There are no saved pictures to go stale (JOV-17579).
  *
  * Theme switching: the Storybook preview wraps stories in a next-themes
  * provider (`attribute="class"`, storageKey `jovie-theme-storybook`,
@@ -24,71 +26,34 @@ import { configureShellNavigation } from './utils/shell-navigation';
 const STORYBOOK_THEME_STORAGE_KEY = 'jovie-theme-storybook';
 const STORYBOOK_RENDER_TIMEOUT_MS = 60_000;
 
-const STORIES = [
+/** Each surface in a story, outermost first, and how it has to stand out. */
+const STORIES: readonly {
+  readonly name: string;
+  readonly surfaces: readonly Standing[];
+}[] = [
   // Allowed patterns
+  { name: 'card-on-shell-canvas', surfaces: ['edge'] },
+  { name: 'well-on-shell-canvas', surfaces: ['fill'] },
+  { name: 'well-inside-card', surfaces: ['edge', 'fill'] },
+  { name: 'drawer-card-on-shell', surfaces: ['edge'] },
+  { name: 'flat-drawer-card-inside-card', surfaces: ['edge'] },
+  { name: 'flat-drawer-card-inside-drawer-card', surfaces: ['edge'] },
+  // The container shares the shell's tone and draws no edge of its own.
+  { name: 'content-container-on-shell', surfaces: ['lost'] },
+  // Banned patterns: these must keep looking broken.
+  { name: 'banned-card-inside-card', surfaces: ['edge', 'edge'] },
+  { name: 'banned-drawer-card-inside-card', surfaces: ['edge', 'edge'] },
   {
-    id: 'design-system-elevation-matrix--card-on-shell-canvas',
-    name: 'card-on-shell-canvas',
-  },
-  {
-    id: 'design-system-elevation-matrix--well-on-shell-canvas',
-    name: 'well-on-shell-canvas',
-  },
-  {
-    id: 'design-system-elevation-matrix--well-inside-card',
-    name: 'well-inside-card',
-  },
-  {
-    id: 'design-system-elevation-matrix--drawer-card-on-shell',
-    name: 'drawer-card-on-shell',
-  },
-  {
-    id: 'design-system-elevation-matrix--flat-drawer-card-inside-card',
-    name: 'flat-drawer-card-inside-card',
-  },
-  {
-    id: 'design-system-elevation-matrix--flat-drawer-card-inside-drawer-card',
-    name: 'flat-drawer-card-inside-drawer-card',
-  },
-  {
-    id: 'design-system-elevation-matrix--content-container-on-shell',
-    name: 'content-container-on-shell',
-  },
-  {
-    id: 'design-system-elevation-matrix--entity-sidebar-shell-default',
-    name: 'entity-sidebar-shell-default',
-  },
-  // Banned patterns — baselines are the explicit "this should look BROKEN"
-  // sanity check; a diff here means someone changed how broken it looks.
-  {
-    id: 'design-system-elevation-matrix--banned-card-inside-card',
-    name: 'banned-card-inside-card',
-  },
-  {
-    id: 'design-system-elevation-matrix--banned-drawer-card-inside-card',
-    name: 'banned-drawer-card-inside-card',
-  },
-  {
-    id: 'design-system-elevation-matrix--banned-surface-1-on-surface-1-no-border',
     name: 'banned-surface-1-on-surface-1-no-border',
+    surfaces: ['lost', 'lost'],
   },
-  {
-    id: 'design-system-elevation-matrix--banned-surface-1-translucent',
-    name: 'banned-surface-1-translucent',
-  },
-  {
-    id: 'design-system-elevation-matrix--banned-card-stripped-elevation',
-    name: 'banned-card-stripped-elevation',
-  },
-  {
-    id: 'design-system-elevation-matrix--banned-surface-0-translucent',
-    name: 'banned-surface-0-translucent',
-  },
-  {
-    id: 'design-system-elevation-matrix--banned-content-surface-card',
-    name: 'banned-content-surface-card',
-  },
-] as const;
+  // A see-through surface token paints nothing at all, so only its parent counts.
+  { name: 'banned-surface-1-translucent', surfaces: ['lost'] },
+  { name: 'banned-card-stripped-elevation', surfaces: ['lost', 'lost'] },
+  { name: 'banned-surface-0-translucent', surfaces: ['edge'] },
+  { name: 'banned-content-surface-card', surfaces: ['lost'] },
+];
+const storyId = (name: string) => `design-system-elevation-matrix--${name}`;
 
 const THEMES = ['light', 'dark'] as const;
 
@@ -136,19 +101,44 @@ async function openStory(
 }
 
 test.describe('surface elevation matrix', () => {
-  for (const story of STORIES) {
+  test.use({ contextOptions: { reducedMotion: 'reduce' } });
+
+  for (const { name, surfaces } of STORIES) {
     for (const theme of THEMES) {
-      test(`${story.name} [${theme}]`, async ({ page }) => {
-        const root = await openStory(page, story.id, theme);
-        await expect(root).toHaveScreenshot(`${story.name}-${theme}.png`);
+      test(`${name} [${theme}]`, async ({ page }) => {
+        await openStory(page, storyId(name), theme);
+        const canvas = page.getByTestId('elevation-canvas');
+        expect(await surfaceStandings(page, canvas), name).toEqual(surfaces);
       });
     }
   }
 
+  for (const theme of THEMES) {
+    test(`the entity sidebar stands out from the shell [${theme}]`, async ({
+      page,
+    }) => {
+      await openStory(page, storyId('entity-sidebar-shell-default'), theme);
+      const canvas = page.getByTestId('elevation-canvas');
+      const [panel] = await surfaceStandings(page, canvas);
+      expect(panel).not.toBe('lost');
+    });
+
+    // The check proves itself: take a card's edge away and it must notice.
+    test(`notices a card that loses its edge [${theme}]`, async ({ page }) => {
+      await openStory(page, storyId('card-on-shell-canvas'), theme);
+      await page.getByTestId('elevation-card').evaluate(card => {
+        card.style.setProperty('border-color', 'transparent', 'important');
+        card.style.setProperty('box-shadow', 'none', 'important');
+      });
+      const canvas = page.getByTestId('elevation-canvas');
+      expect(await surfaceStandings(page, canvas)).not.toContain('edge');
+    });
+  }
+
   // "Should look BROKEN" sanity check: the flagship invisible-card bug must
   // actually be invisible in the banned story. If a token change makes the
-  // child distinguishable, the banned baseline no longer documents the bug —
-  // fail loudly so the story + baselines get re-reviewed.
+  // child distinguishable, the banned story no longer documents the bug —
+  // fail loudly so the story gets re-reviewed.
   test('banned surface-1-on-surface-1 is genuinely invisible (light)', async ({
     page,
   }) => {
@@ -179,8 +169,7 @@ test.describe('surface elevation matrix', () => {
   });
 
   // Positive invariant: an elevated Card on the shell canvas must keep its
-  // border + shadow. Functional backstop for the screenshot (gotcha class #8
-  // is a card silently losing elevation).
+  // border + shadow (gotcha class #8 is a card silently losing elevation).
   test('card on shell canvas keeps border and shadow (light)', async ({
     page,
   }) => {

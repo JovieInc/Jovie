@@ -1,10 +1,12 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { TooltipProvider } from '@jovie/ui';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { PresenceSignalList, PresenceStatusBadge } from './PresenceStatusParts';
+import {
+  PRESENCE_BUTTON_DESKTOP_DENSITY,
+  PresenceSignalList,
+  PresenceStatusBadge,
+} from './PresenceStatusParts';
 
 describe('PresenceStatusBadge', () => {
   // JOV-8964: warning-tone statuses render in the neutral design-system token
@@ -101,13 +103,9 @@ describe('shared Presence status vocabulary', () => {
 });
 
 describe('PresenceStatusParts control heights (JOV-12567)', () => {
-  it('sits on the 28px control and 44px bar contract', () => {
-    const source = readFileSync(
-      resolve(__dirname, './PresenceStatusParts.tsx'),
-      'utf8'
+  it('leaves the standard face and mobile target to Button', () => {
+    expect(PRESENCE_BUTTON_DESKTOP_DENSITY).toBe(
+      'sm:before:min-h-8 sm:before:min-w-0'
     );
-
-    expect(source).toContain("'min-h-7 sm:before:min-h-7 sm:before:min-w-0'");
-    expect(source).not.toContain('min-h-8 sm:before:min-h-8');
   });
 });

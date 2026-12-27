@@ -54,7 +54,7 @@ export function registerProfileFeaturedShelfCaseTests() {
       '96px'
     );
     const cover = page.getByTestId('profile-featured-shelf-cover');
-    expect((await cover.boundingBox())?.y).toBe(382);
+    expect((await cover.boundingBox())?.y).toBe(400);
     const strip = page.getByTestId('profile-tab-bar');
     const compact = page.getByTestId('profile-compact-artist');
     await expect(compact).toHaveCSS('opacity', '0');
@@ -66,7 +66,7 @@ export function registerProfileFeaturedShelfCaseTests() {
         const box = await cover.boundingBox();
         return bar && box ? box.y - bar.y - bar.height : null;
       })
-      .toBe(16);
+      .toBe(22);
     await expect(compact).toHaveCSS('opacity', '1');
     await expect(compact).toHaveCSS('font-size', '16px');
     await expect(compact).toHaveCSS('font-weight', '600');
@@ -74,9 +74,7 @@ export function registerProfileFeaturedShelfCaseTests() {
       await header.getByTestId('profile-identity-link').innerText()
     );
     await expect(compact.locator('img')).toHaveCSS('width', '32px');
-    expect(await strip.evaluate(el => el.getBoundingClientRect().bottom)).toBe(
-      100
-    );
+    await expect(strip.locator('.profile-tabs')).toHaveCSS('height', '56px');
     const photo = header.locator('.profile-phone-backdrop > div');
     await expect(photo).toHaveCSS('filter', 'blur(32px)');
     await expect(photo).toHaveCSS('opacity', '0.62');
@@ -89,10 +87,10 @@ export function registerProfileFeaturedShelfCaseTests() {
       await icon.evaluate(
         el => el.getBoundingClientRect().y + el.clientHeight / 2
       )
-    ).toBe(70);
-    // The spring scales the underline vertically until its velocity reaches zero.
-    const lens = strip.locator('.profile-tab-strip__lens');
-    await expect.poll(async () => (await lens.boundingBox())?.y).toBe(88);
+    ).toBe(28);
+    expect(
+      (await strip.locator('.profile-tabs-capsule').boundingBox())?.y
+    ).toBe(10);
     await expect(header.getByTestId('profile-identity-link')).toHaveCSS(
       'color',
       'rgb(255, 255, 255)'
@@ -100,6 +98,108 @@ export function registerProfileFeaturedShelfCaseTests() {
     await page.setViewportSize({ width: 1440, height: 960 });
     await expect(page.locator('.profile-phone-backdrop')).toHaveCount(0);
     await expect(page.getByTestId('profile-cover-accent-line')).toBeVisible();
+  });
+
+  test('glass tabs stay legible over white artwork and respect reduced transparency', async ({
+    page,
+  }) => {
+    await openFeaturedProfile(
+      page,
+      { width: 390, height: 844 },
+      '&cover=bright&releases=forty'
+    );
+    const tabs = page.locator('.profile-tabs');
+    expect(await tabs.boundingBox()).toEqual({
+      x: 20,
+      y: 330,
+      width: 350,
+      height: 48,
+    });
+    await expect(tabs.locator('.profile-tab-strip__lens')).toHaveCount(0);
+    const scroll = page.getByTestId('profile-content-scroll');
+    const cover = page.getByTestId('profile-featured-shelf-cover');
+    const documentY = () =>
+      cover.evaluate(
+        el =>
+          el.getBoundingClientRect().y +
+          (el.closest('.profile-content-scroll-region')?.scrollTop ?? 0)
+      );
+    const start = await documentY();
+    await scroll.evaluate(el => {
+      el.scrollTop = 420;
+    });
+    await expect(page.getByTestId('profile-compact-artist')).toHaveCSS(
+      'opacity',
+      '1'
+    );
+    await expect(tabs.locator('button')).toHaveCount(4);
+    await expect(tabs.getByRole('button', { name: 'Home' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
+    for (const button of await tabs.locator('button').all()) {
+      await expect(button).toHaveCSS('height', '48px');
+      const contrast = await button.evaluate(el => {
+        const rgba = (node: Element, prop: 'color' | 'backgroundColor') =>
+          (getComputedStyle(node)[prop].match(/[\d.]+/g) ?? []).map(Number);
+        const over = (top: number[], bottom: number[]) =>
+          bottom.map((v, i) => v + ((top[i] ?? v) - v) * (top[3] ?? 1));
+        const luminance = (rgb: number[]) =>
+          rgb.reduce(
+            (sum, c, i) =>
+              sum +
+              ([0.2126, 0.7152, 0.0722][i] ?? 0) *
+                (c <= 10 ? c / 3294.6 : ((c / 255 + 0.055) / 1.055) ** 2.4),
+            0
+          );
+        const bar = el.closest('.profile-tabs');
+        const capsule = bar?.querySelector('.profile-tabs-capsule');
+        if (!bar || !capsule) return 0;
+        const filter = getComputedStyle(bar).backdropFilter;
+        const brightness = Number(
+          filter.match(/brightness\(([\d.]+)\)/)?.[1] ?? 1
+        );
+        const base = over(
+          rgba(bar, 'backgroundColor'),
+          Array(3).fill(255 * brightness)
+        );
+        const bg = el.hasAttribute('aria-current')
+          ? over(rgba(capsule, 'backgroundColor'), base)
+          : base;
+        return (
+          (luminance(over(rgba(el, 'color'), bg)) + 0.05) /
+          (luminance(bg) + 0.05)
+        );
+      });
+      expect(contrast).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(Math.abs((await documentY()) - start)).toBeLessThanOrEqual(1);
+    const share = page.getByTestId('profile-header-share');
+    await expect(share).toBeHidden();
+    await scroll.evaluate(el => {
+      el.scrollTop -= 20;
+    });
+    await expect(tabs).toHaveCSS('height', '56px');
+    await scroll.evaluate(el => {
+      el.scrollTop -= 10;
+    });
+    await expect(tabs).toHaveCSS('height', '104px');
+    await expect(share).toBeVisible();
+    expect(Math.abs((await documentY()) - start)).toBeLessThanOrEqual(1);
+    await expect
+      .poll(
+        async () =>
+          (await tabs.locator('.profile-tabs-capsule').boundingBox())?.y
+      )
+      .toBe(56);
+    await page.getByTestId('profile-compact-artist').click();
+    await expect.poll(() => scroll.evaluate(el => el.scrollTop)).toBe(0);
+    await expect(tabs).toHaveCSS('height', '48px');
+    await page.evaluate(() => {
+      document.documentElement.dataset.reducedTransparency = 'true';
+    });
+    await expect(tabs).toHaveCSS('backdrop-filter', 'none');
+    await expect(tabs).toHaveCSS('background-color', 'rgb(20, 21, 24)');
   });
 
   test('desktop Music uses the available height for Listen on', async ({

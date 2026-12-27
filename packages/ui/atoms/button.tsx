@@ -7,6 +7,7 @@ import { Check } from 'lucide-react';
 import * as React from 'react';
 
 import {
+  ACTION_BUTTON_MIN_HEIGHT_CLASSNAME,
   ACTION_BUTTON_MOBILE_HIT_TARGET_PX,
   ACTION_BUTTON_VISIBLE_HEIGHT_PX,
   BUTTON_SIZE_NAMES,
@@ -49,10 +50,9 @@ const ICON_HIT_TARGET_44 =
   'before:absolute before:left-1/2 before:top-1/2 before:h-11 before:w-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-[""]';
 
 // Every text size name is a compatibility alias for the founder-selected
-// 28px minimum face, with one typography/padding contract and a 44px minimum
+// 32px minimum face, with one typography/padding contract and a 44px minimum
 // hit target. Auto height preserves native text growth; the target grows with it.
-const TEXT_BUTTON_CLASSES =
-  'h-auto min-h-7 px-2.5 text-xs before:absolute before:left-1/2 before:top-1/2 before:h-full before:min-h-11 before:min-w-11 before:w-full before:-translate-x-1/2 before:-translate-y-1/2 before:content-[""]';
+const TEXT_BUTTON_CLASSES = `h-auto ${ACTION_BUTTON_MIN_HEIGHT_CLASSNAME} px-2.5 text-xs before:absolute before:left-1/2 before:top-1/2 before:h-full before:min-h-11 before:min-w-11 before:w-full before:-translate-x-1/2 before:-translate-y-1/2 before:content-[""]`;
 
 const BUTTON_SIZE_CLASSES: Record<ButtonSize, string> = {
   sm: TEXT_BUTTON_CLASSES,
@@ -293,6 +293,13 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         }),
         normalizedVariant.destructive &&
           DESTRUCTIVE_CLASSES[normalizedVariant.variant],
+        // Slot-based header actions retain the shared text and hit geometry.
+        'data-page-toolbar-primary' in props && 'min-h-7',
+        // A menu trigger can be reused inside a column header or in page
+        // content. Only the former gets the compact minimum.
+        normalizedSize === 'sm' &&
+          props['aria-haspopup'] === 'menu' &&
+          'min-h-7 [&:not(:is(header,th,[role=columnheader])_*)]:min-h-8',
         className,
         isDisabled && 'pointer-events-none'
       ),
