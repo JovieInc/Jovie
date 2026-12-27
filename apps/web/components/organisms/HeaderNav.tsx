@@ -588,20 +588,7 @@ export function HeaderNav({
                     logoSize={logoSize}
                     logoMarkSize={logoMarkSize}
                     variant={logoVariant}
-                    className={cn(
-                      'rounded-md',
-                      isMarketingGlass &&
-                        hasMobileNavLinks &&
-                        'marketing-header-wordmark'
-                    )}
-                  />
-                )}
-                {isMarketingGlass && hasMobileNavLinks && !logo && (
-                  <LogoLink
-                    variant='icon'
-                    logoSize='sm'
-                    className='marketing-header-mark rounded-md'
-                    data-testid='compact-logo'
+                    className='rounded-md'
                   />
                 )}
               </div>
@@ -609,10 +596,7 @@ export function HeaderNav({
               {isHomepagePresentation ? navLinksMarkup : null}
 
               {/* Spacer pushes nav + auth to the right */}
-              <div
-                className={cn('flex-1', isMarketingGlass && 'max-lg:hidden')}
-                aria-hidden='true'
-              />
+              <div className='flex-1' aria-hidden='true' />
 
               {/* Nav links - desktop only, right-aligned */}
               {isHomepagePresentation ? null : navLinksMarkup}
@@ -630,12 +614,9 @@ export function HeaderNav({
               {/* Auth actions */}
               <div
                 className={cn(
-                  isMarketingGlass &&
-                    hasMobileNavLinks &&
-                    authMode !== 'public-static'
+                  isMarketingGlass && hasMobileNavLinks
                     ? 'hidden items-center gap-1 lg:flex'
                     : 'flex items-center gap-1',
-                  isMarketingGlass && 'max-lg:ml-auto',
                   isHomepagePresentation && 'homepage-header-auth'
                 )}
               >

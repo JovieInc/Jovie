@@ -377,7 +377,7 @@ describe('MarketingHeader', () => {
     );
   });
 
-  it('keeps the same glass actions in the bar and open mobile menu', () => {
+  it('keeps glass actions in the desktop bar and the open phone menu', () => {
     render(
       <HeaderNav
         authMode='public-static'
@@ -392,7 +392,7 @@ describe('MarketingHeader', () => {
     expect(screen.getByRole('button', { name: 'Open menu' })).toBeVisible();
     expect(
       screen.getByRole('link', { name: 'Log in' }).parentElement?.parentElement
-    ).toHaveClass('flex', 'items-center');
+    ).toHaveClass('hidden', 'lg:flex');
 
     fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
     for (const variant of ['ghost', 'primary']) {
