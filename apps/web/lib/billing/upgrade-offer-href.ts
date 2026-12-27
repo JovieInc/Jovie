@@ -1,7 +1,7 @@
 import { APP_ROUTES } from '@/constants/routes';
 
 /**
- * The $20 page, coming back to `path` afterwards. The account menu loads this
+ * The upgrade offer page, coming back to `path` afterwards. The account menu loads this
  * on every app page, so it imports nothing but routes: the page itself checks
  * `returnTo` (see `normalizeUpgradeReturnTo`) before it goes anywhere.
  */
