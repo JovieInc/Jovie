@@ -199,7 +199,7 @@ describe('Spotify metrics stay on the UI side of model inputs', () => {
     const tool = createCheckCanvasStatusTool('profile', [release]);
     const output = await tool.execute?.(
       { includeAll: true },
-      { toolCallId: 'canvas', messages: [] }
+      { toolCallId: 'canvas', messages: [], context: {} }
     );
     expect(output).toMatchObject({ releases: [{ title: release.title }] });
     expectSafe(output);
