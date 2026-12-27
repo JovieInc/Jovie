@@ -4,7 +4,7 @@
 // apps/web/lib/service-worker/auth-navigation-paths.ts
 
 const OFFLINE_PAGE = '/offline.html';
-const CACHE_NAME = 'jovie-offline-v3';
+const CACHE_NAME = 'jovie-offline-v4';
 const NAV_TIMEOUT_MS = 8000;
 const AUTH_NAVIGATION_PATH_PREFIXES = [
   '/sso-callback',
@@ -61,7 +61,12 @@ self.addEventListener('fetch', event => {
     // breaks desktop login when a stale service worker controls Electron.
     // Return without respondWith so an aborted fetch stays a browser fetch.
     // respondWith(fetch) turns that rejection into a ServiceWorker error.
-    if (isAuthNavigationPath(requestUrl.pathname)) {
+    if (
+      isAuthNavigationPath(requestUrl.pathname) ||
+      requestUrl.pathname.startsWith('/billing/') ||
+      requestUrl.pathname === '/onboarding/checkout' ||
+      requestUrl.pathname.startsWith('/onboarding/checkout/')
+    ) {
       return;
     }
 

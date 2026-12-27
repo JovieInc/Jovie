@@ -73,7 +73,7 @@ jobs:
           const pr = Number(process.env.PR_NUMBER);
           const repo = process.env.GH_REPO;
           const ghArgs = args => {
-            const done = spawnSync('gh', [...args, '-R', repo], {
+            const done = spawnSync('gh', args, {
               encoding: 'utf8',
               env: process.env,
             });
