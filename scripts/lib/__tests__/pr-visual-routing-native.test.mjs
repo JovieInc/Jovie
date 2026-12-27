@@ -278,7 +278,12 @@ test('the transcript and video proposal require the in-chat video capture', () =
     const result = routeChangedFiles([
       `apps/ios/Jovie/Features/${source}.swift`,
     ]);
-    assert.deepEqual(result.nativeScreens, ['ios-chat-video']);
+    assert.deepEqual(
+      result.nativeScreens,
+      source === 'Chat/MobileChatView'
+        ? ['ios-chat-video', 'ios-shared-bar']
+        : ['ios-chat-video']
+    );
     assert.equal(result.missingCoverage, undefined);
   }
 });
@@ -333,6 +338,7 @@ test('JOV-17976: Work without samples and the entity rail each show their screen
     'ios-public-profile-large-text',
     'ios-public-profile-scrolled',
     'ios-search-miss',
+    'ios-shared-bar',
   ]);
   assert.equal(result.missingCoverage, undefined);
 });
@@ -409,6 +415,8 @@ test('capture surfaces name real iOS source files', () => {
     for (const file of surface.files) {
       assert.ok(
         (file.startsWith('apps/ios/Packages/') && existsSync(file)) ||
+          (/^apps\/ios\/Jovie(?:UI)?Tests\/[^/]+\.swift$/.test(file) &&
+            existsSync(file)) ||
           existsSync(`apps/ios/Jovie/Features/${file}`) ||
           existsSync(`apps/ios/Jovie/${file}`),
         `${screen} names ${file}, which is not an iOS source file`
