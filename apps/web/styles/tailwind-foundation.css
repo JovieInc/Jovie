@@ -495,7 +495,7 @@
    Button size supplies the face, typography and target on each element. */
 @layer components {
   .ui-marketing-action {
-    @apply relative inline-flex items-center justify-center gap-1.5 [font-weight:var(--font-weight-medium)] tracking-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page aria-disabled:pointer-events-none aria-disabled:opacity-[var(--state-disabled-opacity)] aria-disabled:text-(--color-text-disabled-token);
+    @apply relative inline-flex items-center justify-center gap-1.5 font-medium tracking-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page aria-disabled:pointer-events-none aria-disabled:opacity-(--state-disabled-opacity) aria-disabled:text-(--color-text-disabled-token);
   }
   .ui-marketing-action[data-variant="primary"] {
     @apply border border-btn-primary bg-btn-primary text-btn-primary-foreground shadow-button-inset hover:border-(--color-btn-primary-hover) hover:bg-(--color-btn-primary-hover);
