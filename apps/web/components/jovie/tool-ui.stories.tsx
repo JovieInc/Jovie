@@ -16,7 +16,7 @@ const meta = {
   },
   args: {
     variant: 'chat',
-    parts: [TOOL_STATUS_PARTS.succeeded],
+    parts: TOOL_STATUS_PARTS.succeeded,
   },
   decorators: [
     Story => (

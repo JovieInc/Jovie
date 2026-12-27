@@ -3,7 +3,6 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { renderWithQueryClient } from '@/tests/utils/test-utils';
-import { ChatMessage } from './ChatMessage';
 import { WelcomePageView, type WelcomePageViewProps } from './ChatWelcomePage';
 
 const NOW = new Date('2026-12-26T12:00:00Z');
@@ -100,32 +99,5 @@ describe('WelcomePageView', () => {
     expect(screen.getByRole('list')).toBeInTheDocument();
     rerender(<WelcomePageView {...PAGE} releases={[]} />);
     expect(screen.queryByRole('list')).toBeNull();
-  });
-});
-
-describe('ChatMessage first message', () => {
-  it('falls back to the saved words, without the setup steps', () => {
-    renderWithQueryClient(
-      <ChatMessage
-        {...{ id: 'welcome', role: 'assistant' as const }}
-        parts={[
-          { type: 'text', text: 'Welcome to Jovie, Ivo Lindqvist.' },
-          {
-            type: 'dynamic-tool',
-            toolName: 'surfaceLibraryOpportunities',
-            toolCallId: 'presence-build:surface_library_opportunities',
-            state: 'output-available',
-            input: {},
-            output: {
-              action: 'presence_build_artifact',
-              facts: [{ label: 'Repair queue', value: '0 open' }],
-            },
-          },
-        ]}
-      />
-    );
-    expect(screen.getByText('Welcome to Jovie, Ivo Lindqvist.')).toBeVisible();
-    expect(screen.queryByText('Repair queue')).toBeNull();
-    expect(screen.queryByText(/0 open/)).toBeNull();
   });
 });

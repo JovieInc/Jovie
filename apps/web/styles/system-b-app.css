@@ -6848,8 +6848,10 @@ body:has([data-app-shell-frame="true"]) {
   inset: 0;
   z-index: -1;
   overflow: hidden;
-  opacity: 0.45;
-  mask: linear-gradient(black 30%, rgb(0 0 0 / 0.45));
+  opacity: 0.7;
+  mask:
+    url("/assets/profile/header-alpha-gradient.svg") center / 100% 100%
+    no-repeat;
 
   & > div {
     height: 100%;

@@ -87,17 +87,18 @@ export function WelcomePageView({
   now = new Date(),
 }: WelcomePageViewProps) {
   const url = getProfileUrl(username);
+  const address = `${HOSTNAME}/${username}`;
   const pending =
     !isPublic && stage && stage !== 'approved' ? PRIVATE_STAGE[stage] : null;
   const line = isPublic ? 'Anyone can open it.' : pending?.line;
 
   return (
     <section
-      aria-label='Your page'
+      aria-label='Your Page'
       className='system-b-welcome-page'
       data-testid='chat-welcome-page'
     >
-      <h2 className='text-2xl font-medium tracking-tight text-primary-token'>
+      <h2 className='text-balance text-2xl font-medium tracking-tight text-primary-token'>
         {isPublic ? 'Your page is live' : 'Your page is ready'}, {name}.
       </h2>
       {line ? (
@@ -124,16 +125,16 @@ export function WelcomePageView({
             name={name}
             alt=''
             src={avatarUrl}
-            size={132}
-            sizes='132px'
+            size={128}
+            sizes='128px'
             priority
-            className='size-20 shrink-0 sm:size-33'
+            className='size-20 shrink-0 sm:size-32'
           />
           <div className='min-w-0 flex-1'>
             <p className='truncate text-xl font-medium tracking-tight sm:text-3xl'>
               {name}
             </p>
-            <p className='mt-1 truncate text-sm'>{`${HOSTNAME}/${username}`}</p>
+            <p className='mt-1 truncate text-sm'>{address}</p>
             {platforms.length > 0 ? (
               <div className='mt-3 flex items-center gap-4' aria-hidden='true'>
                 {platforms.slice(0, MAX_LINKS).map(platform => (
@@ -154,7 +155,7 @@ export function WelcomePageView({
               <QRCode
                 data={url}
                 size={104}
-                label={`QR code for ${HOSTNAME}/${username}`}
+                label={`QR code for ${address}`}
                 className='rounded-lg'
               />
               <figcaption className='mt-2 text-xs'>

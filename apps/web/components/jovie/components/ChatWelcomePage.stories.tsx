@@ -18,7 +18,7 @@ const meta = {
   parameters: { layout: 'centered' },
   decorators: [
     Story => (
-      <div className='w-[min(45rem,calc(100vw-2rem))] bg-base p-6'>
+      <div className='w-screen max-w-3xl bg-base p-6'>
         <Story />
       </div>
     ),
