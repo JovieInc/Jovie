@@ -1784,7 +1784,7 @@ jobs:
           CI_PRODUCT_LANES="${selected:-none}" TURBO_SCM_BASE="$BASE_SHA" \
             node scripts/ci-fast-lanes.mjs
       - name: Put the branch's own actions back before cleanup
-        if: always() && matrix.parity_group == 'remaining' && steps.structural-merge.outputs.run == 'true'
+        if: steps.reuse.outputs.reuse != 'true' && always() && matrix.parity_group == 'remaining' && steps.structural-merge.outputs.run == 'true'
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: git restore --source="$HEAD_SHA" --staged --worktree -- .github/actions

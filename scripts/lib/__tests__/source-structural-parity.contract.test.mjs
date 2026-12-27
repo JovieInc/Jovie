@@ -217,7 +217,7 @@ test('a setup action that changed on main cannot break cleanup on an older branc
   // Cleanup reads what the setups read, even after a failed lane.
   run(step(RESTORE).run);
   assert.equal(action(), 'one step\n');
-  assert.match(step(RESTORE).if, /^always\(\)/);
+  assert.match(step(RESTORE).if, / && always\(\) && /);
   const order = [
     MERGE,
     SETUP,
