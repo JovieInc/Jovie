@@ -9,9 +9,11 @@ export function getEffectivePlan(
   trialEndsAt?: Date | string | null
 ): string {
   if (plan === 'trial') {
-    return trialEndsAt && new Date(trialEndsAt).getTime() > Date.now()
-      ? 'trial'
-      : 'free';
+    if (trialEndsAt && new Date(trialEndsAt).getTime() > Date.now()) {
+      return 'trial';
+    }
+    // A payer whose stored plan still says trial keeps what they paid for.
+    return isPro ? 'pro' : 'free';
   }
   return isPro && plan ? plan : 'free';
 }
@@ -30,12 +32,15 @@ export function resolveStatusPlan(status: {
   trialEndsAt?: string | null;
   paidCapabilities?: PaidCapabilities;
 }) {
-  const { plan, trialEndsAt } = status;
-  const isPro = Boolean(status.isPro) && plan !== 'trial';
+  const { trialEndsAt } = status;
+  const paid = Boolean(status.isPro);
   const legacyTrial =
-    !status.paidCapabilities && plan === 'free' && !isPro && trialEndsAt;
-  return {
-    isPro,
-    plan: getEffectivePlan(legacyTrial ? 'trial' : plan, isPro, trialEndsAt),
-  };
+    !status.paidCapabilities && status.plan === 'free' && !paid && trialEndsAt;
+  const plan = getEffectivePlan(
+    legacyTrial ? 'trial' : status.plan,
+    paid,
+    trialEndsAt
+  );
+  // An active trial is not a paid plan.
+  return { isPro: paid && plan !== 'trial', plan };
 }

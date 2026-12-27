@@ -8,7 +8,7 @@ import {
 describe('effective plan entitlement boundary', () => {
   const cases = [
     ...getAllPlanIds().map(
-      plan => [plan, plan === 'trial' ? 'free' : plan] as const
+      plan => [plan, plan === 'trial' ? 'pro' : plan] as const
     ),
     ['founding', 'founding'],
     ['growth', 'growth'],

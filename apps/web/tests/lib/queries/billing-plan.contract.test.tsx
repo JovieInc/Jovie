@@ -35,6 +35,7 @@ it.each([
   ['active trial', 'trial', false, 1, 'trial'],
   ['expired trial', 'trial', false, -1, 'free'],
   ['paid', 'pro', true, 0, 'pro'],
+  ['paid after a trial', 'trial', true, -1, 'pro'],
   ['cancelled', 'pro', false, 0, 'free'],
 ] as const)(
   'matches server entitlements for %s',

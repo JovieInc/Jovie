@@ -30,10 +30,12 @@ export function resolveEffectivePlan(
   trialEndsAt: Date | null | undefined,
   isPro: boolean | null | undefined
 ): PlanId {
+  // Public surfaces have no signed-in owner to repair a mismatch, so an
+  // expired trial fails closed here even if the paid flag disagrees.
+  const paid = isPro === true && rawPlan !== 'trial';
   return (
-    resolveCanonicalPlanId(
-      getEffectivePlan(rawPlan, isPro === true, trialEndsAt)
-    ) ?? 'free'
+    resolveCanonicalPlanId(getEffectivePlan(rawPlan, paid, trialEndsAt)) ??
+    'free'
   );
 }
 

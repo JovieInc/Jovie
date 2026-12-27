@@ -113,7 +113,7 @@ function normalizeBillingPlan(params: {
     };
   }
 
-  if (!params.isPro || rawPlan === 'trial') {
+  if (!params.isPro) {
     return {
       plan: 'free',
       isTrialing: false,
