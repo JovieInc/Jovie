@@ -36,6 +36,7 @@ struct JovieEmptyState: View {
   @ScaledMetric private var detailSize: CGFloat = 15.0
   @ScaledMetric private var linkSize: CGFloat = 14.0
   @State private var top: CGFloat = 0
+  @State private var settled = false
 
   var body: some View {
     if case .search = artwork {
@@ -115,11 +116,17 @@ struct JovieEmptyState: View {
     .minimumScaleFactor(typeSize.isAccessibilitySize ? 1 : 0.75)
     .background {
       GeometryReader { proxy in
-        // Measure once per layout size, never in response to scrolling.
-        Color.clear.onChange(of: proxy.size.width, initial: true) {
-          top = proxy.frame(in: .global).minY
+        // Follow the container while it settles, then measure once per layout
+        // size and never in response to scrolling.
+        let frame = proxy.frame(in: .global)
+        Color.clear.onChange(of: CGPoint(x: frame.width, y: frame.minY), initial: true) { old, new in
+          if !settled || old.x != new.x { top = new.y }
         }
       }
+    }
+    .task {
+      do { try await Task.sleep(for: .milliseconds(500)) } catch { return }
+      settled = true
     }
   }
 

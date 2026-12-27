@@ -26,6 +26,20 @@ const MAC_APPROVAL_FILES = [
 const MAC_APPROVAL_VISUAL_TEST =
   'MacApprovalPreviewTests/testNativeViewsRenderAtWideSizesAcrossQueueStates';
 
+const AUDIENCE_FILES = [
+  'Audience/AudienceHighlightsView.swift',
+  'DesignSystem/JovieTheme.swift',
+  'App/LaunchFixtures.swift',
+  'App/RootView.swift',
+  'Core/MobileAudienceHighlightsResponse.swift',
+  'AppShell/AppShellView.swift',
+];
+const AUDIENCE_TESTS = [
+  'apps/ios/JovieTests/MobileAudienceHighlightsResponseTests.swift',
+  'apps/ios/JovieUITests/JovieUITests.swift',
+  'apps/ios/JovieUITests/PRVisualUITests.swift',
+];
+
 const PROFILE_FILES = [
   'Dashboard/PublicProfileBrowserView.swift',
   'App/LaunchFixtures.swift',
@@ -71,6 +85,30 @@ export const nativeVisualSurfaces = {
     ],
     test: 'LoginUITests/testLoginRestingScreenOffersEveryMethod',
     attachment: 'login-rest',
+  },
+  'ios-audience': {
+    files: AUDIENCE_FILES,
+    testFiles: AUDIENCE_TESTS,
+    test: 'PRVisualUITests/testAudienceNumbers',
+    attachment: 'pr-visual-audience',
+  },
+  'ios-audience-loading': {
+    files: AUDIENCE_FILES,
+    testFiles: AUDIENCE_TESTS,
+    test: 'PRVisualUITests/testAudienceLoading',
+    attachment: 'pr-visual-audience-loading',
+  },
+  'ios-audience-large-text': {
+    files: AUDIENCE_FILES,
+    testFiles: AUDIENCE_TESTS,
+    test: 'PRVisualUITests/testAudienceLargeText',
+    attachment: 'pr-visual-audience-large-text',
+  },
+  'ios-audience-loading-large-text': {
+    files: AUDIENCE_FILES,
+    testFiles: AUDIENCE_TESTS,
+    test: 'PRVisualUITests/testAudienceLargeText',
+    attachment: 'pr-visual-audience-loading-large-text',
   },
   'ios-public-profile': {
     files: PROFILE_FILES,

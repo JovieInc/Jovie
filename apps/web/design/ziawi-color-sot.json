@@ -46,6 +46,12 @@
       "flare": "red"
     }
   },
+  "audienceMetrics": {
+    "note": "JOV-18196 approved iPhone Audience data marks.",
+    "line": "#6DB9E3",
+    "increase": "#8FBF9F",
+    "decrease": "#CF9191"
+  },
   "marks": {
     "count": 2,
     "roles": ["verified", "on-media"],
