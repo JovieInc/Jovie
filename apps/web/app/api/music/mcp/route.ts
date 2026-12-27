@@ -26,7 +26,7 @@ function originAllowed(request: Request) {
   return !origin || origin === new URL(BASE_URL).origin;
 }
 
-function bodyError(status: number) {
+function bodyError(status: number, parseError?: string) {
   const code =
     status === 408
       ? 'BODY_TIMEOUT'
@@ -38,16 +38,16 @@ function bodyError(status: number) {
     499: 'The request was cancelled. Start a new lookup to continue.',
     413: 'Reduce the JSON body to 16384 bytes or fewer.',
   };
+  const failure = {
+    code,
+    retryable: status === 408,
+    message:
+      messages[status] ??
+      'Send a valid JSON body with Content-Type application/json.',
+  };
+  // Parse errors have a public string error field. Keep it for existing clients.
   return Response.json(
-    {
-      error: {
-        code,
-        retryable: status === 408,
-        message:
-          messages[status] ??
-          'Send a valid JSON body with Content-Type application/json.',
-      },
-    },
+    parseError ? { error: parseError, ...failure } : { error: failure },
     { status, headers: NO_STORE_HEADERS }
   );
 }
@@ -108,7 +108,10 @@ export async function POST(request: Request) {
   } finally {
     clearTimeout(timer);
   }
-  if (!body.ok) return bodyError(body.response.status);
+  if (!body.ok) {
+    const { error } = await body.response.json();
+    return bodyError(body.response.status, error);
+  }
   const server = createMusicMcpServer(request.signal);
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,

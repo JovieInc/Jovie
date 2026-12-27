@@ -33,6 +33,17 @@ export const MUSIC_RPC_OPENAPI_SCHEMAS: Readonly<Record<string, JsonSchema>> = {
       },
     },
   },
+  MusicParseError: {
+    type: 'object',
+    required: ['error'],
+    properties: {
+      error: { type: 'string' },
+      details: { type: 'string' },
+      code: { type: 'string' },
+      retryable: { type: 'boolean' },
+      message: { type: 'string' },
+    },
+  },
   MusicResolveRpcRequest: {
     type: 'object',
     required: ['jsonrpc', 'id', 'method', 'params'],
@@ -93,7 +104,6 @@ export const MUSIC_RPC_OPENAPI_SCHEMAS: Readonly<Record<string, JsonSchema>> = {
                         enum: [
                           'CANCELLED',
                           'INVALID_INPUT',
-                          'UNSUPPORTED_INPUT',
                           'UNKNOWN_TOOL',
                           'UPSTREAM_FAILURE',
                           'UPSTREAM_TIMEOUT',

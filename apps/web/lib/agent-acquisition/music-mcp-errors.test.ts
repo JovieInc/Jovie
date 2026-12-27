@@ -54,7 +54,12 @@ describe('music MCP request errors', () => {
       )
     );
     expect(oversized.status).toBe(413);
-    expect((await oversized.json()).error.message).toMatch(/16384/);
+    expect(await oversized.json()).toEqual({
+      error: 'Request body too large',
+      code: 'INVALID_BODY',
+      retryable: false,
+      message: expect.stringMatching(/16384/),
+    });
     const malformed = await POST(
       new Request(url, {
         method: 'POST',
@@ -63,7 +68,7 @@ describe('music MCP request errors', () => {
       })
     );
     expect(malformed.status).toBe(400);
-    expect((await malformed.clone().json()).error.message).toMatch(/JSON/);
+    expect((await malformed.clone().json()).message).toMatch(/JSON/);
     expect(await malformed.text()).not.toContain('private-token');
     expect(mocks.spotifySearch).not.toHaveBeenCalled();
   });

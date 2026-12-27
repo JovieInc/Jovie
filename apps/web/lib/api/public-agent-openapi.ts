@@ -278,10 +278,9 @@ export const PUBLIC_AGENT_PATHS: Readonly<
           'MCP tool result or JSON-RPC protocol error',
           ref('MusicResolveRpcResponse')
         ),
-        '400': jsonResponse(
-          'Invalid JSON or request body',
-          ref('MusicHttpError')
-        ),
+        '400': jsonResponse('Invalid JSON or request body', {
+          oneOf: [ref('MusicHttpError'), ref('MusicParseError')],
+        }),
         '403': {
           description: 'Origin not allowed; empty response body',
           content: {},
@@ -292,7 +291,7 @@ export const PUBLIC_AGENT_PATHS: Readonly<
           content: {},
         },
         '408': jsonResponse('Body read timed out', ref('MusicHttpError')),
-        '413': jsonResponse('Body exceeds 16384 bytes', ref('MusicHttpError')),
+        '413': jsonResponse('Body exceeds 16384 bytes', ref('MusicParseError')),
         '429': jsonResponse(
           'Client IP quota exceeded',
           ref('MusicHttpError'),
