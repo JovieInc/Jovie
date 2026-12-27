@@ -40,7 +40,6 @@ import {
 } from '@/lib/db/schema/leads';
 import { detectSpotifyReleases } from '@/lib/discography/spotify-release-detection';
 import { processCampaigns } from '@/lib/email/campaigns/processor';
-import { runLifecycle } from '@/lib/email/lifecycle/events';
 import { env } from '@/lib/env-server';
 import { founderAlertsJob } from '@/lib/founder-alerts/server';
 import { founderWelcomeJob } from '@/lib/founder-welcome/server';
@@ -240,7 +239,9 @@ export async function GET(request: Request) {
   results.founderAlerts = await runSubJob('founderAlerts', founderAlertsJob);
   results.founderWelcome = await runSubJob('founderWelcome', founderWelcomeJob);
 
-  results.lifecycle = await runSubJob('lifecycle', runLifecycle);
+  results.lifecycle = await runSubJob('lifecycle', async () =>
+    (await import('@/lib/email/lifecycle/events')).runLifecycle()
+  );
 
   // 2. Process campaigns — every invocation (15 min)
   results.campaigns = await runSubJob('campaigns', async () => {
