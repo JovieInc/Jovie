@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { POST } from '@/app/api/unsubscribe/recovery/route';
 import { buildUnsubscribeUrl } from '@/lib/recovery/email';
 import { type GatewayDeps, runGateway } from '../gateway/core';
+import * as streams from '../streams';
 import { streamPolicy } from '../streams';
 import * as activation from './activation';
 import { internalInboxes, previews } from './preview';
@@ -35,6 +36,7 @@ const data = {
 afterEach(() => {
   blocked.clear();
   vi.restoreAllMocks();
+  vi.useRealTimers();
   vi.unstubAllEnvs();
 });
 describe('in-memory previews', () => {
@@ -124,24 +126,60 @@ function gateway() {
   return { send, deps };
 }
 function simulateOpen() {
+  const registry = streams.EMAIL_STREAM_REGISTRY;
+  vi.spyOn(streams, 'EMAIL_STREAM_REGISTRY', 'get').mockReturnValue({
+    ...registry,
+    purposes: {
+      ...registry.purposes,
+      'founder-live': 'active',
+      week: 'active',
+      confirm: 'active',
+      share: 'active',
+      fan: 'active',
+    },
+  });
   vi.spyOn(activation, 'activation').mockReturnValue({
     'founder-live': 1,
     week: 1,
-  });
-  vi.spyOn(activation, 'gates', 'get').mockReturnValue({
-    ...activation.gates,
-    week: { ...activation.gates.week, cardId: 'fixture' },
+    confirm: 1,
+    share: 1,
+    fan: 1,
   });
 }
 describe('gateway', () => {
-  it('rejects every held message even if sent directly', async () => {
+  it('keeps checkout and founder sends held', async () => {
     const { send, deps } = gateway();
-    for (const m of sample())
+    for (const m of sample().filter(
+      m => m.stream === 'founder' || m.purpose === 'checkout'
+    ))
       expect(await runGateway(m, deps)).toMatchObject({
-        status: 'rejected',
-        code: 'stream-closed',
+        status: 'skipped',
+        code: 'purpose-held',
       });
     expect(send).not.toHaveBeenCalled();
+  });
+  it('limits standing approval to four lifecycle purposes and reports a missing address', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(activation.start);
+    const { send, deps } = gateway();
+    const messages = sample().filter(m =>
+      activation.standing.some(id => id === m.purpose)
+    );
+    for (const m of messages) {
+      const req = { ...m, approval: undefined };
+      expect(
+        await runGateway(req, { ...deps, mailingAddress: null })
+      ).toMatchObject({ code: 'postal-address-missing' });
+      expect(await runGateway(req, deps)).toMatchObject({ status: 'sent' });
+    }
+    expect(deps.onViolation).toHaveBeenCalledTimes(4);
+    expect(
+      await runGateway(
+        { ...messages[0], approval: undefined, purpose: 'signup-recovery' },
+        deps
+      )
+    ).toMatchObject({ code: 'approval-missing' });
+    expect(send).toHaveBeenCalledTimes(4);
   });
   it('posts the real signed URL and suppresses subsequent mail on both streams', async () => {
     simulateOpen();
@@ -174,7 +212,7 @@ describe('gateway', () => {
         expect(await runGateway(m, deps)).toMatchObject({
           code: pause ? 'stream-paused' : 'rate-limited',
         });
-        for (const purpose of ['auth-otp', 'paid-welcome'])
+        for (const purpose of ['auth-otp', 'subscription-receipt'])
           expect(
             (
               await runGateway(

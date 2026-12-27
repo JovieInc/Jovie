@@ -31,6 +31,7 @@ import { creatorProfiles as p } from '@/lib/db/schema/profiles';
 import { recipientPreferences as prefs } from '@/lib/db/schema/recipient-preferences';
 import { waitlistEntries as w } from '@/lib/db/schema/waitlist';
 import { isEmailSuppressed } from '@/lib/notifications/suppression';
+import { start as lifecycleStart } from './activation';
 import { liveCode, recipientAllowed, selectedArtist } from './recipient';
 import type { Facts } from './rules';
 
@@ -40,6 +41,7 @@ const owned = and(eq(u.activeProfileId, p.id), eq(u.id, p.userId));
 const checkoutKey = eq(kv.key, drizzleSql`${checkoutPrefix} || ${u.id}::text`);
 const eligible = and(
   isNull(u.deletedAt),
+  gte(u.createdAt, new Date(lifecycleStart)),
   eq(u.isAdmin, false),
   externalAccountSql(),
   inArray(u.userStatus, [
@@ -160,6 +162,7 @@ export async function loadFacts(
       name: u.name,
       email: u.email,
       started: u.createdAt,
+      pageCreated: p.createdAt,
       welcome: u.founderWelcomeSentAt,
       suppressed: u.outboundSuppressedAt,
       paid: u.isPro,
@@ -249,6 +252,7 @@ export async function loadFacts(
     handle: row.handle ?? '',
     zone: row.zone,
     started: +row.started,
+    pageCreated: row.pageCreated?.getTime(),
     finished,
     published,
     live,

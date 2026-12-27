@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET } from '@/app/api/cron/frequent/route';
 
+vi.mock('@/lib/email/subscription-receipt', () => ({
+  auditSubscriptionReceipts: async () => ({}),
+}));
+vi.mock('@/lib/email/lifecycle/events', () => ({
+  runLifecycle: async () => ({ sent: 0 }),
+}));
+
 const {
   mockDetectSpotifyReleases,
   mockDbExecute,

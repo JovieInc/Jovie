@@ -13,6 +13,7 @@ export interface Facts extends Content {
   handle: string;
   zone: string | null;
   started: number;
+  pageCreated?: number;
   finished?: number;
   published?: number;
   checkout?: number;
@@ -72,6 +73,11 @@ export function choose(
     t <= now &&
     active[id] !== undefined &&
     t >= active[id] &&
+    (isNote(id) ||
+      id === 'checkout' ||
+      (f.started >= active[id] &&
+        (f.pageCreated ?? 0) >= active[id] &&
+        (f.published ?? now) >= active[id])) &&
     !history[id];
   const result: Purpose[] = [];
   if (eligible('fan', f.firstFan)) result.push('fan');

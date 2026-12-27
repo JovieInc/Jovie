@@ -3,7 +3,7 @@ import { createFounderWelcomeLedger } from '@/lib/founder-welcome/ledger';
 import { type ReviewPath, reviewedNote } from '@/lib/founder-welcome/note';
 import { memoryRecordBackend } from '@/lib/ovie/mcp/store';
 import type { SummerCardInput } from '@/lib/ovie/summer-cards';
-import { activation, founderMode } from './activation';
+import { activation, founderMode, standing, start } from './activation';
 import { choose, type Facts } from './rules';
 import { type Dependencies, deliver } from './runner';
 
@@ -30,6 +30,7 @@ const f: Facts = {
   handle: 'sample',
   zone: null,
   started: now - day,
+  pageCreated: now - day,
   finished: now - day,
   checkout: now - day,
   code: 'ABC123',
@@ -65,8 +66,47 @@ function fake(next: Facts): Dependencies {
 const page = { ...live, published: now - day, checkout: undefined };
 const checkout = { ...f, code: null, early: true };
 describe('lifecycle stops', () => {
-  it('ships held and never backfills', () => {
-    expect(activation()).toEqual({});
+  it('activates exactly four purposes at the UTC boundary', () => {
+    expect(activation(start - 1)).toEqual({});
+    expect(activation(start)).toEqual({
+      confirm: start,
+      share: start,
+      fan: start,
+      week: start,
+    });
+    for (const id of standing) {
+      const active = activation(start);
+      delete active[id];
+      for (const data of [f, live, news])
+        expect(
+          choose(
+            {
+              ...data,
+              started: start,
+              pageCreated: start,
+              finished: start,
+              published: start,
+              firstFan: start,
+            },
+            active,
+            start + 7 * day,
+            {}
+          )
+        ).not.toContain(id);
+    }
+  });
+  it('never backfills accounts or pages', () => {
+    expect(activation(now)).toEqual({});
+    for (const before of [{ started: 1 }, { pageCreated: 1 }, { published: 1 }])
+      for (const data of [f, live, news])
+        expect(
+          choose(
+            { ...data, ...before },
+            { confirm: 2, share: 2, fan: 2, week: 2 },
+            now,
+            {}
+          )
+        ).toEqual([]);
     expect(founderMode).toBe('by-hand');
     for (const data of [page, f, live, news])
       expect(

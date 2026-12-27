@@ -1,5 +1,15 @@
 {
   "purposes": {
+    "confirm": "active",
+    "checkout": "held",
+    "share": "active",
+    "fan": "active",
+    "week": "active",
+    "founder-live": "held",
+    "founder-code": "held",
+    "founder-checkout": "held",
+    "founder-paid": "held",
+    "internal-preview": "active",
     "auth-otp": "active",
     "changelog": "active",
     "changelog-subscribe-verify": "active",
@@ -36,17 +46,7 @@
   "mailingAddressIssue": "JOV-9648",
   "gateway": "apps/web/lib/email/gateway",
   "founderMode": "by-hand",
-  "purposes": {
-    "confirm": { "stream": "lifecycle", "status": "held" },
-    "checkout": { "stream": "lifecycle", "status": "held" },
-    "share": { "stream": "lifecycle", "status": "held" },
-    "fan": { "stream": "lifecycle", "status": "held" },
-    "week": { "stream": "lifecycle", "status": "held" },
-    "founder-live": { "stream": "founder", "status": "held" },
-    "founder-code": { "stream": "founder", "status": "held" },
-    "founder-checkout": { "stream": "founder", "status": "held" },
-    "founder-paid": { "stream": "founder", "status": "held" }
-  },
+  "lifecycleSettings": {},
   "providers": {
     "resend": {
       "status": "live",

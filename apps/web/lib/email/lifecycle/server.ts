@@ -53,6 +53,7 @@ async function processOwner(
   target: { userId: string } | { profileId: string }
 ) {
   const active = activation();
+  if ('userId' in target) delete active.fan;
   const load = async () =>
     loadFacts(
       target,

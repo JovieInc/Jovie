@@ -71,7 +71,7 @@ export async function deliver(
   const url = deps.unsubscribe(fresh.email);
   if (!url) return cancel();
   const result = await deps.send({
-    ...message(id, fresh, text, url, gates[id].cardId),
+    ...message(id, fresh, text, url, gates[id]?.cardId),
     idempotencyKey: 'lifecycle:' + fresh.userId + ':' + id,
   });
   if (result.status === 'skipped' || result.status === 'rejected')

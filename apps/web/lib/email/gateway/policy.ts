@@ -11,7 +11,13 @@
  */
 
 import { isCompanyDomainEmail } from '@/lib/utils/email';
-import { activation, gates, lifecyclePurposes } from '../lifecycle/activation';
+import {
+  activation,
+  gates,
+  lifecyclePurposes,
+  standing,
+} from '../lifecycle/activation';
+import { isNote } from '../lifecycle/purposes';
 import type { Purpose } from '../lifecycle/templates';
 import {
   type ConsentBasis,
@@ -182,16 +188,19 @@ export function prepareStreamEmail(
     );
   }
   const stream = request.stream;
-  const policy = streamPolicy(stream);
+  const policy =
+    stream === 'lifecycle' && standing.some(id => request.purpose === id)
+      ? { ...streamPolicy(stream), approval: 'none' as const }
+      : streamPolicy(stream);
   if (lifecyclePurposes.some(id => id === request.purpose)) {
     const id = request.purpose as Purpose;
     if (
-      gates[id].stream !== stream ||
+      (isNote(id) ? 'founder' : 'lifecycle') !== stream ||
       (stream === 'founder' &&
         (request.html !== undefined || /\[LINE\]/iu.test(request.text))) ||
       activation()[id] === undefined ||
       request.cc?.length ||
-      (stream === 'lifecycle' && request.approval?.cardId !== gates[id].cardId)
+      (id === 'checkout' && request.approval?.cardId !== gates[id]?.cardId)
     ) {
       return reject(
         'stream-closed',

@@ -2,6 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET as runFrequentCron } from '@/app/api/cron/frequent/route';
 import { remindClaimProofReviews } from '@/lib/claim/claim-proof-reminder.server';
 
+vi.mock('@/lib/email/subscription-receipt', () => ({
+  auditSubscriptionReceipts: async () => ({}),
+}));
+vi.mock('@/lib/email/lifecycle/events', () => ({
+  runLifecycle: async () => ({ sent: 0 }),
+}));
+
 const {
   mockDbExecute,
   mockDbSelect,
