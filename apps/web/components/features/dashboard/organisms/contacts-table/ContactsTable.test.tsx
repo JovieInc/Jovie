@@ -46,15 +46,15 @@ vi.mock('./ContactDetailSidebar', () => ({
     ) : null,
 }));
 
-const kelly: EditableContact = {
+const quill: EditableContact = {
   id: 'contact-1',
   creatorProfileId: 'profile-1',
   role: 'management',
   customLabel: null,
-  personName: 'Kelly Strickland',
+  personName: 'Quill Bramblewick',
   companyName: 'North Star',
   territories: [],
-  email: 'kelly@example.com',
+  email: 'quill@example.test',
   phone: null,
   preferredChannel: null,
   isActive: true,
@@ -83,7 +83,7 @@ function renderTable(
             <div dir={dir}>
               <ContactsTable
                 contacts={contacts}
-                artistName='Tim White'
+                artistName='Vellum Kite'
                 isLoading={isLoading}
                 {...handlers}
               />
@@ -100,7 +100,7 @@ function renderTable(
 describe('ContactsTable certificate', () => {
   it('opens a contact row in the detail panel and saves and deletes it', async () => {
     const user = userEvent.setup();
-    const { container, onSave, onDelete } = renderTable([kelly]);
+    const { container, onSave, onDelete } = renderTable([quill]);
 
     expect(screen.getByTestId('contacts-toolbar-count')).toHaveTextContent(
       '1 contact'
@@ -110,14 +110,15 @@ describe('ContactsTable certificate', () => {
       'true'
     );
     await expectNoA11yViolations(container);
-    await user.click(screen.getByText('Kelly Strickland'));
+    await user.click(screen.getByText('Quill Bramblewick'));
 
     const panel = await screen.findByTestId('contact-detail-sidebar');
-    expect(panel).toHaveTextContent('Kelly Strickland');
+    expect(panel).toHaveTextContent('Quill Bramblewick');
     await user.click(screen.getByRole('button', { name: 'Save contact' }));
-    expect(onSave).toHaveBeenCalledWith(kelly);
+    expect(onSave).toHaveBeenCalledWith(quill);
+    expect(onSave).toHaveBeenCalledTimes(1);
     await user.click(screen.getByRole('button', { name: 'Delete contact' }));
-    expect(onDelete).toHaveBeenCalledWith(kelly);
+    expect(onDelete).toHaveBeenCalledWith(quill);
     await user.click(screen.getByRole('button', { name: 'Close contact' }));
     await waitFor(() =>
       expect(screen.queryByTestId('contact-detail-sidebar')).toBeNull()
@@ -144,10 +145,10 @@ describe('ContactsTable certificate', () => {
     await expectNoA11yViolations(loading.container);
     loading.unmount();
 
-    renderTable([{ ...kelly, id: 'temp-1', isNew: true }]);
+    renderTable([{ ...quill, id: 'temp-1', isNew: true }]);
     expect(
       await screen.findByTestId('contact-detail-sidebar')
-    ).toHaveTextContent('Kelly Strickland');
+    ).toHaveTextContent('Quill Bramblewick');
   });
 
   it('keeps long names and an RTL table accessible', async () => {
@@ -155,8 +156,8 @@ describe('ContactsTable certificate', () => {
       'Alexandria Montgomery-Fitzgerald the Third of Westminster';
     const { container } = renderTable(
       [
-        { ...kelly, personName: longName },
-        { ...kelly, id: 'c2', personName: 'كيلي' },
+        { ...quill, personName: longName },
+        { ...quill, id: 'c2', personName: 'كيلي' },
       ],
       { dir: 'rtl' }
     );
@@ -170,7 +171,7 @@ describe('ContactsTable certificate', () => {
   it.each([false, true])(
     'keeps the compact table at 40px when loading is %s',
     isLoading => {
-      const { container } = renderTable(isLoading ? [] : [kelly], {
+      const { container } = renderTable(isLoading ? [] : [quill], {
         isLoading,
       });
       const table = container.querySelector('table');

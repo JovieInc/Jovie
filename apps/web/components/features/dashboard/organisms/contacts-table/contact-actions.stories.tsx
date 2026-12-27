@@ -8,11 +8,7 @@ import { buildContactActions } from './contact-actions';
  * it's shared by the ellipsis menu and the row right-click context menu.
  * This story documents its output shape.
  */
-function MenuItemsPreview({
-  items,
-}: {
-  readonly items: ContextMenuItemType[];
-}) {
+function ContactActions({ items }: { readonly items: ContextMenuItemType[] }) {
   return (
     <ul className='w-56 rounded-lg border border-subtle bg-surface-1 p-1 text-app'>
       {items.map((item, index) =>
@@ -40,10 +36,10 @@ const contact: EditableContact = {
   creatorProfileId: 'profile-1',
   role: 'management',
   customLabel: null,
-  personName: 'Jamie Rivera',
+  personName: 'Quill Bramblewick',
   companyName: null,
   territories: [],
-  email: 'jamie@example.com',
+  email: 'quill@example.test',
   phone: '+1 555-0100',
   preferredChannel: 'email',
   isActive: true,
@@ -55,14 +51,14 @@ const meta = {
   parameters: {
     layout: 'padded',
   },
-} satisfies Meta<typeof MenuItemsPreview>;
+} satisfies Meta<typeof ContactActions>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const WithEmailAndPhone: Story = {
   render: () => (
-    <MenuItemsPreview
+    <ContactActions
       items={buildContactActions(contact, { onDelete: () => {} })}
     />
   ),
@@ -70,7 +66,7 @@ export const WithEmailAndPhone: Story = {
 
 export const NoContactMethods: Story = {
   render: () => (
-    <MenuItemsPreview
+    <ContactActions
       items={buildContactActions(
         { ...contact, email: null, phone: null },
         { onDelete: () => {} }

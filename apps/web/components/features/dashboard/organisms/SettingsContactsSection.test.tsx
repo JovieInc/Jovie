@@ -23,7 +23,10 @@ const { queryState, refetch } = vi.hoisted(() => ({
 
 vi.mock('@/app/app/(shell)/dashboard/DashboardDataContext', () => ({
   useDashboardData: () => ({
-    selectedProfile: { usernameNormalized: 'timwhite', username: 'timwhite' },
+    selectedProfile: {
+      usernameNormalized: 'vellumkite',
+      username: 'vellumkite',
+    },
   }),
 }));
 
@@ -53,9 +56,9 @@ vi.mock(
 const artist = {
   id: 'profile-1',
   owner_user_id: 'user-1',
-  handle: 'timwhite',
+  handle: 'vellumkite',
   spotify_id: '',
-  name: 'Tim White',
+  name: 'Vellum Kite',
   published: true,
   is_verified: false,
   is_featured: false,
@@ -63,15 +66,15 @@ const artist = {
   created_at: '2026-01-01T00:00:00.000Z',
 } satisfies Artist;
 
-const kelly: DashboardContact = {
+const quill: DashboardContact = {
   id: 'contact-1',
   creatorProfileId: 'profile-1',
   role: 'management',
   customLabel: null,
-  personName: 'Kelly Strickland',
+  personName: 'Quill Bramblewick',
   companyName: null,
   territories: [],
-  email: 'kelly@example.com',
+  email: 'quill@example.test',
   phone: null,
   preferredChannel: null,
   isActive: true,
@@ -99,7 +102,7 @@ function renderSection(dir?: 'rtl') {
 }
 
 beforeEach(() => {
-  queryState.data = [kelly];
+  queryState.data = [quill];
   queryState.isLoading = false;
   queryState.isError = false;
   refetch.mockReset();
@@ -122,6 +125,10 @@ describe('SettingsContactsSection certificate', () => {
       )
     );
     expect(row).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('contact-detail-sidebar')).toHaveAttribute(
+      'data-role',
+      'management'
+    );
     expect(document.querySelector('[class*="sm:px-5"]')).toBeNull();
   });
 
@@ -170,13 +177,13 @@ describe('SettingsContactsSection certificate', () => {
   it('renders long names and an RTL list', async () => {
     const longName =
       'Alexandria Montgomery-Fitzgerald the Third of Westminster';
-    queryState.data = [{ ...kelly, personName: longName }];
+    queryState.data = [{ ...quill, personName: longName }];
     const long = renderSection();
     expect(screen.getByText(longName, { exact: false })).toBeInTheDocument();
     await expectNoA11yViolations(long.container);
     long.unmount();
 
-    queryState.data = [{ ...kelly, personName: 'كيلي ستريكلاند' }];
+    queryState.data = [{ ...quill, personName: 'كيلي ستريكلاند' }];
     const rtl = renderSection('rtl');
     expect(
       screen.getByText('كيلي ستريكلاند', { exact: false })
