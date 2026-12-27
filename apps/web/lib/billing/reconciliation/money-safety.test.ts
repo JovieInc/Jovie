@@ -1,11 +1,19 @@
 import type Stripe from 'stripe';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { checkActiveRefunds, checkWebhookCoverage } from './money-safety';
+import {
+  checkActiveRefunds,
+  checkPriceMappingCollisions,
+  checkWebhookCoverage,
+} from './money-safety';
 
 const mocks = vi.hoisted(() => ({
+  collisions: new Set<string>(),
   alert: vi.fn(),
   receipt: vi.fn(),
   origin: 'https://billing.example.org',
+}));
+vi.mock('@/lib/stripe/config', () => ({
+  PRICE_MAPPING_COLLISIONS: mocks.collisions,
 }));
 vi.mock('@/lib/error-tracking', () => ({ captureCriticalError: mocks.alert }));
 vi.mock('@/lib/env-public', () => ({
@@ -35,9 +43,23 @@ vi.mock('@/lib/ingestion/session', () => ({
 
 beforeEach(() => {
   vi.resetAllMocks();
+  mocks.collisions.clear();
   mocks.origin = 'https://billing.example.org';
   mocks.receipt.mockResolvedValue([{}]);
 });
+it('reports all ambiguous prices in one daily alert without identifiers', async () => {
+  await checkPriceMappingCollisions();
+  expect(mocks.alert).not.toHaveBeenCalled();
+  mocks.collisions.add('first');
+  mocks.collisions.add('second');
+  await checkPriceMappingCollisions();
+  expect(mocks.alert).toHaveBeenCalledExactlyOnceWith(
+    expect.stringContaining('active and legacy'),
+    expect.any(Error),
+    { job: 'billing-reconciliation', count: 2 }
+  );
+});
+
 describe('webhook coverage', () => {
   const endpoint = {
     status: 'enabled',
@@ -116,6 +138,18 @@ describe('active subscriptions', () => {
       },
     } as unknown as Stripe;
   }
+  it('checks a directly linked charge and alerts when evidence is missing', async () => {
+    const { latest_charge: charge } = payment(10).payment.payment_intent;
+    await checkActiveRefunds(
+      reader({ amount_paid: 10, payment: { charge } }),
+      active
+    );
+    await checkActiveRefunds(reader({ amount_paid: 10, payment: {} }), active);
+    expect(mocks.alert.mock.calls.map(([message]) => message)).toEqual([
+      expect.stringContaining('fully refunded'),
+      expect.stringContaining('verify'),
+    ]);
+  });
   it('reports a fully reversed split payment only once across retries', async () => {
     const client = reader(payment(4), payment(6));
     mocks.receipt.mockResolvedValueOnce([{}]).mockResolvedValueOnce([]);

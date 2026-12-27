@@ -166,6 +166,13 @@ export const ACTIVE_PRICE_MAPPINGS: Record<string, PriceMapping> =
 const LEGACY_PRICE_MAPPINGS: Record<string, PriceMapping> =
   buildLegacyPriceMappings();
 
+// Checkout must keep the active offer, but a shared identifier is ambiguous
+// evidence for capabilities granted to existing subscribers.
+const activePriceIds = Object.keys(ACTIVE_PRICE_MAPPINGS);
+export const PRICE_MAPPING_COLLISIONS: ReadonlySet<string> = new Set(
+  activePriceIds.filter(id => Object.hasOwn(LEGACY_PRICE_MAPPINGS, id))
+);
+
 /** All price IDs for webhook/plan lookup (active + legacy). */
 export const PRICE_MAPPINGS: Record<string, PriceMapping> = {
   ...LEGACY_PRICE_MAPPINGS,
@@ -185,7 +192,7 @@ export function getPlanFromPriceId(priceId: string): PlanType | null {
  * Get all currently active price IDs for checkout
  */
 export function getActivePriceIds(): string[] {
-  return Object.values(ACTIVE_PRICE_MAPPINGS).map(mapping => mapping.priceId);
+  return [...activePriceIds];
 }
 
 /**

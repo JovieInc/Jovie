@@ -18,6 +18,7 @@ import {
 import { sweepLiveSubscriptionsWithoutAccess } from '@/lib/billing/reconciliation/live-subscription-sweep';
 import {
   checkActiveRefunds,
+  checkPriceMappingCollisions,
   checkWebhookCoverage,
 } from '@/lib/billing/reconciliation/money-safety';
 import { checkStaleCustomers } from '@/lib/billing/reconciliation/stale-customers';
@@ -83,6 +84,7 @@ export async function runReconciliation(): Promise<ReconciliationResult> {
   let failure: unknown;
 
   try {
+    await checkPriceMappingCollisions();
     await checkWebhookCoverage(stripe);
     webhookReplay = await replayUnprocessedStripeWebhooks();
     errors.push(

@@ -14,9 +14,12 @@ describe('stripe config legacy price mappings', () => {
   it('keeps the active offer authoritative when a legacy alias collides', async () => {
     vi.stubEnv('STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY', 'current');
     vi.stubEnv('STRIPE_PRICE_PRO_MONTHLY', 'current');
-    const { getPriceMappingDetails, ACTIVE_PRICE_MAPPINGS } = await import(
-      '@/lib/stripe/config'
-    );
+    const {
+      getPriceMappingDetails,
+      ACTIVE_PRICE_MAPPINGS,
+      PRICE_MAPPING_COLLISIONS,
+    } = await import('@/lib/stripe/config');
+    expect(PRICE_MAPPING_COLLISIONS.has('current')).toBe(true);
     expect(getPriceMappingDetails('current')).toBe(
       ACTIVE_PRICE_MAPPINGS.current
     );

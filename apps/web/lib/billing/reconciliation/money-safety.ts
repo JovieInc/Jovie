@@ -5,6 +5,7 @@ import { billingAuditLog } from '@/lib/db/schema/billing';
 import { publicEnv } from '@/lib/env-public';
 import { captureCriticalError } from '@/lib/error-tracking';
 import { withSystemIngestionSession } from '@/lib/ingestion/session';
+import { PRICE_MAPPING_COLLISIONS } from '@/lib/stripe/config';
 import { getRegisteredEventTypes } from '@/lib/stripe/webhooks/registry';
 import { REMEDIATION_FILED_EVENT } from '../sync-remediation-policy';
 
@@ -13,6 +14,16 @@ function alert(message: string, context: Record<string, unknown> = {}) {
     job: 'billing-reconciliation',
     ...context,
   });
+}
+
+export async function checkPriceMappingCollisions() {
+  const count = PRICE_MAPPING_COLLISIONS.size;
+  if (count) {
+    await alert(
+      'Stripe price configuration overlaps active and legacy offers',
+      { count }
+    );
+  }
 }
 
 export async function checkWebhookCoverage(
