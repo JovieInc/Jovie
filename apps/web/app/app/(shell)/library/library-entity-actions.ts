@@ -5,6 +5,7 @@ import { defaultCopyText, defaultOpenUrl } from './library-browser-actions';
 import { buildLibraryAskJovieDraft } from './library-chat-context';
 import { buildPrivatePromotionAction } from './library-promotion-action';
 import { buildResetAction, buildShareAction } from './library-share-action';
+import { addFiles, type ReleaseFileAction } from './release-file-actions';
 
 export { buildLibraryAskJovieDraft } from './library-chat-context';
 
@@ -18,10 +19,6 @@ import {
   Eye,
   EyeOff,
   FileCheck2,
-  FilePlus,
-  FileSpreadsheet,
-  Files,
-  FolderOpen,
   ImageIcon,
   Link2,
   type LucideIcon,
@@ -57,13 +54,6 @@ export const LIBRARY_ENTITY_ACTION_ORDER = [
   'archive',
   'restore',
 ] as const;
-
-export type ReleaseFileAction =
-  | 'documents'
-  | 'new-document'
-  | 'import-thematic'
-  | 'view-files';
-
 export type LibraryEntityActionId =
   | ReleaseFileAction
   | (typeof LIBRARY_ENTITY_ACTION_ORDER)[number]
@@ -435,33 +425,7 @@ export function buildLibraryEntityActions({
     onShareFiles: song ? onShareFiles : undefined,
   });
   if (!isPrivateDocument && shareAction) actions.push(shareAction);
-
-  if (onReleaseFileAction && (asset.itemKind ?? 'release') === 'release') {
-    const entries: readonly [ReleaseFileAction, string, LucideIcon][] = [
-      ['documents', 'Documents', FileCheck2],
-      ['new-document', 'New Document', FilePlus],
-      ['import-thematic', 'Import Thematic CSV', FileSpreadsheet],
-      ['view-files', 'Files', Files],
-    ];
-    actions.push({
-      id: 'files-documents',
-      label: 'Files & Documents',
-      icon: FolderOpen,
-      authority: 'none',
-      disabled: false,
-      destructive: false,
-      children: entries.map(([id, label, icon]) => ({
-        id,
-        label,
-        icon,
-        authority: id === 'view-files' ? 'none' : 'profile-owner',
-        disabled: id !== 'view-files' && !profileId,
-        destructive: false,
-        onExecute: () => onReleaseFileAction(id),
-      })),
-    });
-  }
-
+  addFiles(actions, asset, profileId, onReleaseFileAction);
   actions.push({
     id: 'ask-jovie',
     label: 'Ask Jovie',

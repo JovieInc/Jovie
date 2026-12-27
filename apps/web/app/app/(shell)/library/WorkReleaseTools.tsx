@@ -14,7 +14,7 @@ import type { LibraryRelationshipView } from '@/lib/library/track-drawer-types';
 import type { WorkLaunchSummary } from '@/lib/library/work-actions';
 import { CreatorPlacementsPanel } from './CreatorPlacementsPanel';
 import type { LibraryReleaseAsset } from './library-data';
-import type { ReleaseFileAction } from './library-entity-actions';
+import type { ReleaseFileAction } from './release-file-actions';
 import type { useLibraryVisibility } from './useLibraryVisibility';
 export type LibraryPreviewToggle = (
   asset: LibraryReleaseAsset,

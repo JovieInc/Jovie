@@ -14,52 +14,7 @@ import {
   applyCacheScope,
   resetCacheIsolationForTests,
 } from '@/lib/queries/cache-isolation';
-
-function buildAsset(
-  overrides: Partial<LibraryReleaseAsset> = {}
-): LibraryReleaseAsset {
-  return {
-    id: 'release-1',
-    title: 'Take Me Over',
-    artist: 'Tim White',
-    artworkUrl: 'https://cdn.example.com/artwork.jpg',
-    previewUrl: 'https://cdn.example.com/preview.mp3',
-    videoUrl: 'https://cdn.example.com/canvas.mp4',
-    waveformSeed: 17,
-    smartLinkPath: '/tim/take-me-over',
-    releaseDate: '2026-04-28T00:00:00.000Z',
-    releaseType: 'single',
-    status: 'released',
-    approvalStatus: 'draft',
-    profileVisibility: 'visible',
-    lifecycleStatus: 'active',
-    trackCount: 1,
-    providerCount: 0,
-    providers: [],
-    hasLyrics: false,
-    hasArtwork: true,
-    hasVideoLinks: true,
-    assetKinds: ['artwork', 'preview', 'video'],
-    genres: [],
-    spotifyPopularity: null,
-    targetPlaylistCount: 0,
-    isExplicit: false,
-    label: null,
-    upc: '198391373428',
-    primaryIsrc: 'US-ABC-26-00001',
-    distributor: null,
-    totalDurationMs: null,
-    share: {
-      assetId: 'release-1',
-      visibility: 'private',
-      shareSlug: 'take-me-over',
-      accessToken: 'token-1',
-      shareUrl: 'https://jov.ie/share/release-1',
-      tokenRevokedAt: null,
-    },
-    ...overrides,
-  };
-}
+import { buildAsset } from './release-action-fixture';
 
 function buildActions(
   asset: LibraryReleaseAsset,
@@ -479,7 +434,7 @@ describe('library entity actions', () => {
 
     expect(onTogglePreview).toHaveBeenCalledWith(asset);
     expect(openUrl).toHaveBeenCalledWith('https://cdn.example.com/canvas.mp4');
-    expect(copyText).toHaveBeenCalledWith('Take Me Over');
+    expect(copyText).toHaveBeenCalledWith('Night Ferry');
     expect(onApprovalStatusChange).toHaveBeenCalledWith(asset, 'approved');
   });
 

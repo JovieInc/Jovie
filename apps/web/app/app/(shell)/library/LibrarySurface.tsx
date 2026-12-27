@@ -87,7 +87,6 @@ import { LibraryAssetShareUrlCell } from '@/components/features/library-asset-sh
 import { LibraryShareDropCreator } from '@/components/features/library-share/LibraryShareDropCreator';
 import { toast } from '@/components/feedback';
 import { EntityHeader } from '@/components/molecules/drawer';
-
 import { EmptyState } from '@/components/molecules/EmptyState';
 import {
   DspQuietRow,
@@ -214,7 +213,6 @@ import {
 import {
   buildLibraryEntityActions,
   libraryEntityActionsToContextMenuItems,
-  type ReleaseFileAction,
 } from './library-entity-actions';
 import {
   LIBRARY_GRID_DENSITY_OPTIONS,
@@ -251,6 +249,7 @@ import {
   ReleaseDocumentsPanel,
   useReleaseDocuments,
 } from './ReleaseDocumentsPanel';
+import type { ReleaseFileAction } from './release-file-actions';
 import { useLibraryReviewGestures } from './use-library-review-gestures';
 import { useLibraryVisibility } from './useLibraryVisibility';
 import { WorkInspectorDocumentsAndActivity } from './WorkInspectorDocumentsAndActivity';
