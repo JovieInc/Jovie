@@ -182,6 +182,9 @@ vi.mock('@/components/jovie/components/ChatLinkConfirmationCard', () => ({
     }),
 }));
 
+// The markdown mock needs no idle prefetch. Its fallback timer can outlive jsdom.
+vi.stubGlobal('requestIdleCallback', () => 0);
+
 // Lazy import after mocks are set up
 const { InlineChatArea } = await import(
   '@/features/dashboard/organisms/InlineChatArea'
