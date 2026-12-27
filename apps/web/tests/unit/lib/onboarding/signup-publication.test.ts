@@ -121,6 +121,11 @@ it('blocks Go Live on an unresolved name', async () => {
 
 it('shares three seconds across search and reach and aborts the outstanding call', async () => {
   vi.useFakeTimers();
+  const timer = vi.spyOn(AbortSignal, 'timeout').mockImplementation(ms => {
+    const deadline = new AbortController();
+    setTimeout(deadline.abort.bind(deadline), ms);
+    return deadline.signal;
+  });
   try {
     searchArtists.mockImplementationOnce(async () => {
       await new Promise(resolve => setTimeout(resolve, 2500));
@@ -138,7 +143,9 @@ it('shares three seconds across search and reach and aborts the outstanding call
     await vi.advanceTimersByTimeAsync(1);
     expect(await result).toBeUndefined();
     expect(signal.aborted).toBe(true);
+    expect(timer).toHaveBeenCalledExactlyOnceWith(3000);
   } finally {
+    timer.mockRestore();
     vi.useRealTimers();
   }
 });

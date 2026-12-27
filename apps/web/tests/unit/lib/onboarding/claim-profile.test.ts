@@ -172,7 +172,10 @@ describe('materializeClaimedOnboardingProfile', () => {
         method: 'POST',
       });
       async function claimDuringTimeout() {
-        vi.useFakeTimers();
+        const deadline = new AbortController();
+        const timer = vi
+          .spyOn(AbortSignal, 'timeout')
+          .mockReturnValueOnce(deadline.signal);
         try {
           const started = Promise.withResolvers<void>();
           spotify.searchArtists.mockImplementationOnce(() => {
@@ -181,10 +184,11 @@ describe('materializeClaimedOnboardingProfile', () => {
           });
           const pending = POST(request);
           await started.promise;
-          await vi.advanceTimersByTimeAsync(3000);
+          expect(timer).toHaveBeenCalledWith(3000);
+          deadline.abort();
           return await pending;
         } finally {
-          vi.useRealTimers();
+          timer.mockRestore();
         }
       }
       const response =

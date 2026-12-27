@@ -16,21 +16,18 @@ async function isApprovalFixture(id: string) {
 async function withinClaimBudget<T>(
   lookup: (signal: AbortSignal) => Promise<T>
 ) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 3000);
+  const signal = AbortSignal.timeout(3000);
   try {
     return await Promise.race([
-      lookup(controller.signal),
+      lookup(signal),
       new Promise<undefined>(resolve =>
-        controller.signal.addEventListener('abort', () => resolve(undefined), {
+        signal.addEventListener('abort', () => resolve(undefined), {
           once: true,
         })
       ),
     ]);
   } catch {
     return undefined;
-  } finally {
-    clearTimeout(timer);
   }
 }
 
