@@ -35,11 +35,11 @@ import {
   useShellSidebarOverride,
 } from '@/contexts/ShellSidebarOverrideContext';
 import { DashboardNav } from '@/features/dashboard/dashboard-nav';
-import { ClaimStatusLink } from '@/features/dashboard/molecules/ClaimStatusLink';
 import { ProfileCompletionCard } from '@/features/dashboard/molecules/ProfileCompletionCard';
 import { useProfileData } from '@/hooks/useProfileData';
 import { usesElectronPenTitlebarHeader } from '@/lib/app-shell/electron-pen-titlebar';
 import type { BrandVariant } from '@/lib/brand/tokens';
+import { readClaimVerification } from '@/lib/claim/claim-verification';
 import { useIsElectronRuntime } from '@/lib/desktop/electron-bridge';
 import { cn } from '@/lib/utils';
 import type { AppShellSection } from '@/types/app-shell';
@@ -49,6 +49,13 @@ import './UnifiedSidebar.css';
 // Founder-only (OV) block: split out so creator routes never ship it.
 const OperatorListsNav = dynamic(() =>
   import('./OperatorListsNav').then(module => module.OperatorListsNav)
+);
+
+// Only a creator with a claim downloads the claim card.
+const ClaimStatusLink = dynamic(() =>
+  import('@/features/dashboard/molecules/ClaimStatusLink').then(
+    module => module.ClaimStatusLink
+  )
 );
 
 // Settings-only search/profile/auth code is not initial operator route JS.
@@ -165,6 +172,7 @@ export function UnifiedSidebar({
     claimStage,
     selectedProfile: dockProfile,
   } = useDashboardData();
+  const claim = readClaimVerification(dockProfile?.settings);
   const sidebarOverride = useShellSidebarOverride();
   const registeredIndex = useShellContextualIndex();
   const { state, railPhase = state, isMobile } = useSidebar();
@@ -327,11 +335,6 @@ export function UnifiedSidebar({
               )}
             </SidebarGroupContent>
           </SidebarGroup>
-          {showCreatorCards && claimStage && claimStage !== 'approved' ? (
-            <div className='group-data-[collapsible=icon]:hidden px-(--app-shell-sidebar-inset)'>
-              <ClaimStatusLink stage={claimStage} />
-            </div>
-          ) : null}
           {/* JOV-8137: the completion widget persists on every page's sidebar
         until the profile hits 100% — it hides itself once complete. */}
           {showProfileCompletionWidget ? (
@@ -350,6 +353,22 @@ export function UnifiedSidebar({
             penRail ? 'py-0' : 'border-t border-subtle py-(--space-1)'
           )}
         >
+          {showCreatorCards &&
+          !isSidebarCollapsed &&
+          claimStage &&
+          (claimStage !== 'approved' || dockProfile?.isPublic) ? (
+            <ClaimStatusLink
+              key={dockProfile?.id}
+              stage={claimStage}
+              paid={!!claim?.paidAt}
+              badge={!!dockProfile?.isVerified}
+              checkRefund={!!claim?.refundId}
+              profileId={dockProfile?.id}
+              handle={dockProfile?.usernameNormalized}
+              avatar={dockProfile?.avatarUrl}
+              sentAt={claim?.proofSentAt}
+            />
+          ) : null}
           <SidebarDockBridge
             userId={user?.id ?? ''}
             penRail={penRail}

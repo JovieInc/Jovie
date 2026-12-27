@@ -192,10 +192,12 @@ function renderComposerSurface({
   suppressUsageAlert = false,
   draft,
   withPresence = false,
+  isWelcome = false,
 }: {
   readonly suppressUsageAlert?: boolean;
   readonly draft?: ComposerDraft;
   readonly withPresence?: boolean;
+  readonly isWelcome?: boolean;
 } = {}) {
   const client = new QueryClient({
     defaultOptions: {
@@ -217,6 +219,7 @@ function renderComposerSurface({
 
   const surfaceProps: ComponentProps<typeof ChatComposerSurface> = {
     chatInputProps,
+    isWelcome,
     showThreadView: false,
     suppressUsageAlert,
     isRateLimited: false,
@@ -348,6 +351,7 @@ describe('ChatComposerSurface one-chrome-layer wiring', () => {
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
 
     expect(screen.getByTestId('usage-alert-probe')).toBeInTheDocument();
+    expect(screen.queryByText('Update Card')).toBeNull();
     expect(
       screen.getByRole('textbox', { name: 'Chat Message Input' })
     ).toBeInTheDocument();
@@ -364,6 +368,13 @@ describe('ChatComposerSurface one-chrome-layer wiring', () => {
 });
 
 describe('ChatComposerSurface page composer anchor', () => {
+  it('asks what comes next in the first chat after setup', () => {
+    renderComposerSurface({ isWelcome: true });
+    expect(
+      screen.getByPlaceholderText('What are you putting out next?')
+    ).toBeInTheDocument();
+  });
+
   it('hosts the chat input as the page composer, with the O anchor reserved', () => {
     renderComposerSurface();
     const input = screen.getByRole('textbox', { name: 'Chat Message Input' });

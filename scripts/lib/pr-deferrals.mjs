@@ -2,6 +2,7 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { hasExplicitOnGreen, hasParkMarker } from './auto-ready-provenance.mjs';
 import { linearRequest } from './linear-cooldown.mjs';
 import { classifyPrLane, LANE_NAMES } from './pr-lanes.mjs';
 import { scrubPrText } from './pr-prose.mjs';
@@ -11,6 +12,12 @@ import { agentSession } from './pr-wip-gate.mjs';
 const prefix = 'Jovie deferred publication v1';
 const maxAttempts = 3;
 const week = 7 * 86400000;
+
+function validHold(r) {
+  return r.parked === undefined
+    ? !hasParkMarker(r.body)
+    : r.parked === true && hasParkMarker(r.body) && !hasExplicitOnGreen(r.body);
+}
 
 export function retryCap(cap) {
   return ({ files }, repo) => {
@@ -54,7 +61,8 @@ export function validIntent(r) {
       l => typeof l === 'string' && /^[\w][\w .:/-]{0,62}$/.test(l)
     ) &&
     !/<!--\s*(?:agent-session|linear-claim-key):/i.test(r.body) &&
-    !keepPublicationDraft(r) &&
+    validHold(r) &&
+    !keepPublicationDraft({ ...r, body: '' }) &&
     [r.branch, r.title, r.body, ...r.labels].every(
       text => scrubPrText(text) === text
     )
@@ -63,7 +71,39 @@ export function validIntent(r) {
 
 export function receipt(r) {
   if (!validIntent(r)) throw new Error('invalid publication intent');
-  return `${prefix}: \`${r.key}\` (${r.lane})\n\nBranch: \`${r.branch}\` at \`${r.sha}\`. Deferred ${new Date(r.time).toISOString()}. Attempts: ${r.tries}/${maxAttempts}. Delete this comment to cancel.\n\n\`${Buffer.from(JSON.stringify(r)).toString('base64url')}\``;
+  const hold = r.parked ? ' Parked draft only.' : '';
+  return `${prefix}: \`${r.key}\` (${r.lane})${hold}\n\nBranch: \`${r.branch}\` at \`${r.sha}\`. Deferred ${new Date(r.time).toISOString()}. Attempts: ${r.tries}/${maxAttempts}. Delete this comment to cancel.\n\n\`${Buffer.from(JSON.stringify(r)).toString('base64url')}\``;
+}
+
+const failures = new Map([
+  [41, 'Linear rate limit reached. Wait for the cooldown before resubmitting.'],
+  [
+    42,
+    'Linear could not verify the issue. Confirm --linear-key and issue access.',
+  ],
+  [
+    43,
+    'Receipt expired or out of attempts. Review the branch before submitting a new head.',
+  ],
+  [
+    44,
+    'Existing receipt is held or damaged. Review it on the issue before resubmitting.',
+  ],
+  [
+    45,
+    'Linear did not confirm the write. Inspect the issue before resubmitting.',
+  ],
+  [
+    46,
+    'Linear request failed. Restore connectivity and verify the issue before resubmitting.',
+  ],
+]);
+
+class RecordingError extends Error {
+  constructor(code) {
+    super(failures.get(code));
+    this.code = code;
+  }
 }
 
 export async function linear(query, variables) {
@@ -73,7 +113,7 @@ export async function linear(query, variables) {
     variables,
   });
   if (!result.ok || result.data?.errors?.length || !result.data?.data)
-    throw new Error('Linear unavailable');
+    throw new RecordingError(result.reason === 'linear_rate_limited' ? 41 : 46);
   return result.data.data;
 }
 
@@ -93,14 +133,16 @@ export async function save(r, request = linear) {
     issue.identifier !== r.key ||
     issue.comments?.pageInfo?.hasNextPage !== false
   )
-    return false;
+    throw new RecordingError(42);
   for (const row of issue.comments.nodes) {
     if (row.user?.id !== viewer.id || !row.body.startsWith(prefix)) continue;
     const prior = parseReceipt(row.body);
     if (prior.branch !== r.branch || prior.key !== r.key) continue;
+    if (prior.parked && !r.parked) throw new RecordingError(44);
     if (prior.sha === r.sha) {
       r = { ...r, time: prior.time, tries: prior.tries };
-      if (r.tries >= maxAttempts || Date.now() - r.time > week) return false;
+      if (r.tries >= maxAttempts || Date.now() - r.time > week)
+        throw new RecordingError(43);
     }
     return update(row.id, r, request);
   }
@@ -140,7 +182,7 @@ export function saveDeferral(
       branch: published.branch,
       sha,
       key: wip.claim.linearKey,
-      subject,
+      subject: { ...subject, parked: a.park },
       record,
       log,
     },
@@ -165,6 +207,7 @@ export async function deferPublication(
     time: Date.now(),
     tries: 0,
     session,
+    ...(subject.parked || hasParkMarker(subject.body) ? { parked: true } : {}),
     title: subject.title,
     body: subject.body
       .replace(`<!-- linear-claim-key: ${key} -->`, '')
@@ -180,33 +223,50 @@ export async function deferPublication(
     time: r.time,
   });
   let saved = false;
+  let reason = failures.get(45);
   try {
-    if (validIntent(r)) {
+    if (!key) reason = 'Missing issue key. Pass --linear-key JOV-N.';
+    else if (!validHold(r))
+      reason =
+        'Park hold disagrees with the body. Restore the park marker and resubmit with --park.';
+    else if (keepPublicationDraft({ ...r, body: '' }))
+      reason =
+        'Controlled proof or label hold. Ask the hold owner to review the branch.';
+    else if (!validIntent(r))
+      reason =
+        'Invalid publication metadata. Validate branch, title, labels and body with pr:open check.';
+    else {
       if (env.LINEAR_API_KEY || write !== save) saved = await write(r);
-      else if (env.DOPPLER_TOKEN)
-        saved =
-          run(
-            'doppler',
-            [
-              'run',
-              '--project',
-              'jovie-web',
-              '--config',
-              'dev',
-              '--',
-              process.execPath,
-              fileURLToPath(import.meta.url),
-            ],
-            { input: JSON.stringify(r), timeout: 40000 }
-          ) === 0;
+      else if (env.DOPPLER_TOKEN) {
+        const status = run(
+          'doppler',
+          [
+            'run',
+            '--project',
+            'jovie-web',
+            '--config',
+            'dev',
+            '--',
+            process.execPath,
+            fileURLToPath(import.meta.url),
+          ],
+          { input: JSON.stringify(r), timeout: 40000 }
+        );
+        saved = status === 0;
+        reason =
+          failures.get(status) ??
+          'Doppler helper failed. Verify the provisioned dev configuration.';
+      } else
+        reason =
+          'No Linear credentials provisioned. Use the configured Jovie dev environment.';
     }
-  } catch {
-    saved = false;
+  } catch (error) {
+    reason = error instanceof RecordingError ? error.message : failures.get(46);
   }
   log(
     saved
       ? `DEFER  recorded on ${key} for retry after a merge`
-      : 'DEFER  not recorded in Linear; no automatic retry. Check the issue key, publication inputs and Linear access.'
+      : `DEFER  not recorded in Linear; no automatic retry. ${reason}`
   );
   return 75;
 }
@@ -248,10 +308,14 @@ export async function pending(request = linear) {
 }
 
 function parseReceipt(body) {
-  const encoded = body.match(/`([\w-]+)`\s*$/)?.[1];
-  const r = JSON.parse(Buffer.from(encoded, 'base64url').toString());
-  if (receipt(r) !== body.trim()) throw new Error('invalid deferral');
-  return r;
+  try {
+    const encoded = body.match(/`([\w-]+)`\s*$/)?.[1];
+    const r = JSON.parse(Buffer.from(encoded, 'base64url').toString());
+    if (receipt(r) === body.trim()) return r;
+  } catch {
+    throw new RecordingError(44);
+  }
+  throw new RecordingError(44);
 }
 
 export function decode(row, actor, now) {
@@ -281,7 +345,7 @@ export function decode(row, actor, now) {
       return 'issue hold';
     return r;
   } catch {
-    return 'unreadable record';
+    return 'unreadable record or inconsistent park hold';
   }
 }
 
@@ -301,5 +365,11 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
-  process.exitCode = (await save(JSON.parse(readFileSync(0, 'utf8')))) ? 0 : 1;
+  try {
+    process.exitCode = (await save(JSON.parse(readFileSync(0, 'utf8'))))
+      ? 0
+      : 45;
+  } catch (error) {
+    process.exitCode = error instanceof RecordingError ? error.code : 46;
+  }
 }

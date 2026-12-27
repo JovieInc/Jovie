@@ -120,7 +120,8 @@ export async function repairFreeAccount(
  */
 export async function sweepLiveSubscriptionsWithoutAccess(
   db: DbOrTransaction,
-  stripe: Pick<Stripe, 'subscriptions'>
+  stripe: Pick<Stripe, 'subscriptions'>,
+  observeActive?: (subscription: Stripe.Subscription) => void
 ): Promise<LiveSubscriptionSweepResult> {
   const result: LiveSubscriptionSweepResult = {
     subscriptionsChecked: 0,
@@ -132,6 +133,9 @@ export async function sweepLiveSubscriptionsWithoutAccess(
   const live: Stripe.Subscription[] = [];
   for (const status of LIVE_STATUSES) {
     const listed = await listLiveSubscriptions(stripe, status);
+    for (const sub of listed.subscriptions) {
+      if (sub.status === 'active') observeActive?.(sub);
+    }
     live.push(...listed.subscriptions);
     result.truncated ||= listed.truncated;
   }

@@ -52,9 +52,36 @@ export function normalizeUpgradeReturnTo(raw: unknown): string {
   if (!safe) return APP_ROUTES.DASHBOARD;
   const parsed = new URL(safe, 'https://jovie.invalid');
   if (
+    parsed.pathname !== APP_ROUTES.BILLING &&
     parsed.pathname !== APP_ROUTES.DASHBOARD &&
     !parsed.pathname.startsWith(`${APP_ROUTES.DASHBOARD}/`)
   )
     return APP_ROUTES.DASHBOARD;
   return parsed.pathname + parsed.search;
+}
+
+export function upgradeOfferHref(path: string): string {
+  const query = new URLSearchParams({
+    source: 'intent',
+    plan: 'pro',
+    interval: 'month',
+    returnTo: normalizeUpgradeReturnTo(path),
+  });
+  return `${APP_ROUTES.ONBOARDING_CHECKOUT}?${query}`;
+}
+
+/** Preserve onboarding resume URLs while allowing signed-in upgrade destinations. */
+export function isAppUpgradeReturn(raw: unknown): raw is string {
+  if (typeof raw !== 'string' || !raw.startsWith('/')) return false;
+  const [path, query] = raw.split('?');
+  if (
+    path === APP_ROUTES.CHAT &&
+    new URLSearchParams(query).get('from') === 'onboarding'
+  )
+    return false;
+  return (
+    path === APP_ROUTES.BILLING ||
+    path === APP_ROUTES.DASHBOARD ||
+    path.startsWith(`${APP_ROUTES.DASHBOARD}/`)
+  );
 }

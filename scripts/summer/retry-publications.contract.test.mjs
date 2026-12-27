@@ -62,6 +62,58 @@ function harness() {
   return { logs, opened, attempts, deps };
 }
 
+test('only matching parked receipts replay with --park', async () => {
+  const parked = {
+    ...growth,
+    parked: true,
+    body: growth.body.replace('on-green', 'park'),
+  };
+  const { deps, opened, logs } = harness();
+  const record = row(parked);
+  for (const edit of [
+    { parked: undefined },
+    { parked: 'yes' },
+    { body: 'Missing marker' },
+    { body: growth.body },
+  ]) {
+    const payload = Buffer.from(
+      JSON.stringify({ ...parked, ...edit })
+    ).toString('base64url');
+    const body = record.body.replace(/`[\w-]+`$/, `\`${payload}\``);
+    await retryOne({ actor, rows: [{ ...record, body }] }, deps);
+    assert.match(logs.at(-1), /park hold/);
+  }
+  assert.deepEqual(opened, []);
+  await retryOne({ actor, rows: [record] }, deps);
+  assert.deepEqual(opened, [parked]);
+  const args = retryArgs(opened[0], 'file');
+  assert.ok(args.includes('--park') && args.includes('--hosted-draft'));
+  assert.ok(!args.includes('--ready') && !args.includes('--on-green'));
+  assert.ok(!retryArgs(growth, 'file').includes('--park'));
+});
+
+test('recording failures distinguish lost holds, missing keys and rate limits', async () => {
+  const logs = [];
+  const input = {
+    ...growth,
+    subject: { ...growth, files: ['other/file'] },
+    record: () => {},
+    log: message => logs.push(message),
+  };
+  await deferPublication(
+    { ...input, subject: { ...input.subject, parked: true } },
+    async () => assert.fail()
+  );
+  assert.match(logs.pop(), /Restore the park marker/);
+  await deferPublication({ ...input, key: '' }, async () => assert.fail());
+  assert.match(logs.pop(), /--linear-key/);
+  await deferPublication(input, undefined, {
+    env: { DOPPLER_TOKEN: 'fixture' },
+    run: () => 41,
+  });
+  assert.match(logs.pop(), /rate limit.*cooldown/);
+});
+
 test('only an explicitly provisioned token may invoke Doppler', async () => {
   for (const provisioned of [false, true]) {
     const logs = [],

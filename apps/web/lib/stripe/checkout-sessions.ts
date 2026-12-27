@@ -1,22 +1,26 @@
 import 'server-only';
 import type Stripe from 'stripe';
 import { IdempotencyError, withIdempotency } from '@/lib/idempotency';
+import { redisStoreEnvFrom, selectRedisStore } from '@/lib/redis-store';
 import { stripe } from './client';
 
 export type CheckoutOptions = () => Stripe.RequestOptions;
 
 // Stripe idempotency only coordinates the same press. Serialize different
 // presses too, across instances, including the read before the first create.
+// A single test server with no Redis by design locks in memory; a deployment
+// that should have Redis never does, so a lost connection isn't read as that.
 export async function withCheckoutLock<T>(
   customerId: string,
   options: CheckoutOptions,
   run: () => Promise<T>
 ): Promise<T> {
+  const { kind } = selectRedisStore(redisStoreEnvFrom(process.env));
   for (;;) {
     options();
     try {
       return await withIdempotency(`checkout:${customerId}`, 30, run, {
-        requireBackend: true,
+        requireBackend: kind !== 'memory',
       });
     } catch (error) {
       if (!(error instanceof IdempotencyError)) throw error;
@@ -76,15 +80,16 @@ export async function reconcileCheckouts(
       s.line_items?.data.length === 1 &&
       s.line_items.data[0].price?.id === target.priceId
   );
-  for (const session of sessions) {
-    if (session === reusable) continue;
-    // Mark before expiring: the webhook can arrive before expire returns.
-    await stripe.checkout.sessions.update(
-      session.id,
-      { metadata: { jovie_replaced: '1' } },
-      options()
+  // Close leftovers together: thirty, one at a time, outlast the budget.
+  const stale = sessions.filter(session => session !== reusable);
+  for (let at = 0; at < stale.length; at += 10)
+    await Promise.all(
+      stale.slice(at, at + 10).map(async ({ id }) => {
+        // Mark before expiring: the webhook can arrive before expire returns.
+        const metadata = { jovie_replaced: '1' };
+        await stripe.checkout.sessions.update(id, { metadata }, options());
+        await stripe.checkout.sessions.expire(id, {}, options());
+      })
     );
-    await stripe.checkout.sessions.expire(session.id, {}, options());
-  }
   return reusable;
 }

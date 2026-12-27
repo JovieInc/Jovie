@@ -33,6 +33,7 @@ const record = evaluateEngineeringSource(
 describe('EngineeringPublication', () => {
   it('shows an empty public index without draft cards', () => {
     render(<EngineeringIndex stories={[]} />);
+    expect(screen.getAllByText('Engineering')).toHaveLength(1);
     expect(
       screen.getByText(
         'No founder-approved engineering stories are public yet.'

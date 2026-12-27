@@ -37,7 +37,8 @@ def load_breaker():
     return qb
 
 
-def queued_world(calls, *, number, head="a" * 40, green_at=None, failures=(), head_since=NOW - 4000, structural=False):
+def queued_world(calls, *, number, head="a" * 40, green_at=None, failures=(), head_since=NOW - 4000, structural=False,
+                 failed_jobs=None):
     """Fake gh: two window failures + one green run for `number`, PR queued on head."""
     def run(args, **kwargs):
         calls.append(args)
@@ -65,6 +66,9 @@ def queued_world(calls, *, number, head="a" * 40, green_at=None, failures=(), he
                 {"state": "open", "head": {"sha": head}, "labels": [{"name": "lane-fix-red"}]}))
         if "/jobs?per_page=100" in flat:
             jobs = [{"id": 9, "name": "Unit Tests (3/10)", "conclusion": "failure", "steps": []}]
+            if failed_jobs:
+                jobs = [{"id": 9 + i, "name": name, "conclusion": "failure", "steps": []}
+                        for i, name in enumerate(failed_jobs(flat))]
             if structural:
                 jobs.append({"name": "ci-fast (remaining shard 3/3)", "conclusion": "failure",
                              "steps": [{"name": "Run structural ci-fast lane", "conclusion": "failure"}]})
@@ -89,6 +93,33 @@ class QueueBreakerSupersessionTest(unittest.TestCase):
         self.assertEqual(result["delegated-structural"], [28560])
         self.assertEqual(result["tripped"], [])
         self.assertFalse(any("dequeuePullRequest" in " ".join(args) for args in calls))
+
+    def test_advisory_failures_never_dequeue_a_pr(self):
+        """2026-12-27: one advisory Storybook lane made every merge-group run red."""
+        storybook = "Storybook Surface Matrix (combined) (1)"
+        cases = (
+            ("advisory only", lambda flat: [storybook, "Product Lane Receipt"], []),
+            ("one required failure", lambda flat: ["Unit Tests (3/10)"] if "/11/" in flat else [storybook], []),
+            ("advisory beside required", lambda flat: [storybook, "Unit Tests (3/10)"], [30033]),
+        )
+        for name, failed_jobs, tripped in cases:
+            with self.subTest(name), tempfile.TemporaryDirectory() as raw:
+                qb = load_breaker()
+                calls = []
+                run = queued_world(calls, number=30033, failed_jobs=failed_jobs,
+                                   failures=((NOW - 100, "abc"), (NOW - 200, "def")))
+                out = qb.sweep(Path(raw), run, now=NOW)
+                self.assertEqual((out["tripped"], out["errors"]), (tripped, []))
+                self.assertEqual(out.get("skipped-advisory", []), [] if tripped else [30033])
+                self.assertEqual(any("dequeuePullRequest" in " ".join(args) for args in calls), bool(tripped))
+
+    def test_advisory_jobs_match_the_queue_proof(self):
+        load_breaker()
+        from queue_breaker_evidence import ADVISORY_JOBS
+        proof = (ROOT / ".github/scripts/merge-group-proof.mjs").read_text()
+        listed = proof.split("const ADVISORY_QUEUE_JOBS = [", 1)[1].split("];", 1)[0]
+        patterns = [line.strip().strip(",").strip("/") for line in listed.splitlines() if line.strip().startswith("/^")]
+        self.assertEqual(patterns, [ADVISORY_JOBS.pattern])
 
     def test_failures_a_later_green_run_superseded_never_trip_or_reblock(self):
         qb = load_breaker()

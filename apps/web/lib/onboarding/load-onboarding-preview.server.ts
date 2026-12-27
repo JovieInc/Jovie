@@ -51,9 +51,9 @@ export async function loadOnboardingPreview(
   });
   return {
     ...preview,
-    releases: toPreviewPublicReleases(
-      catalog,
-      preview.artist.displayName
-    ).slice(0, UPGRADE_PREVIEW_RELEASE_LIMIT),
+    releases: toPreviewPublicReleases(catalog, preview.artist.displayName)
+      .slice(0, UPGRADE_PREVIEW_RELEASE_LIMIT)
+      // Catalog IDs are not published smart-link slugs.
+      .map(release => ({ ...release, slug: '' })),
   };
 }
