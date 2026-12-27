@@ -34,6 +34,7 @@ import {
   UNIT_QUARANTINE,
   UNIT_WEB,
   WEB_RUNNER_GATE,
+  withMergedSetupCopy,
 } from './source-validation-migration-constants.test-support.mjs';
 import { normalizeParallelMigration } from './source-validation-parallel-migration.test-support.mjs';
 import { normalizeReadyWidening } from './source-validation-ready-widening.test-support.mjs';
@@ -51,6 +52,7 @@ import {
   rewriteUnitSetupReuseGate,
 } from './source-validation-scripts-web-scope.test-support.mjs';
 import { normalizeSecurityMigration } from './source-validation-security-migration.test-support.mjs';
+import { requireSignupProof } from './source-validation-signup.test-support.mjs';
 import {
   assertSourceGenerationPreserve,
   normalizeSourceGenerationStep,
@@ -151,8 +153,7 @@ export function assertOriginalJobsRetained(current, baseline) {
   });
   baseline = normalizeParallelMigration(withRouteJsAttribution(baseline));
   withLockfileSourceProof(baseline.jobs.deterministic.steps);
-  // Require exactly the new blocking step when comparing against a base
-  // that predates the pending-artist walk. Keep all prior steps intact.
+  // Keep the pending-artist walk when updating the browser proof.
   const baselineSteps = baseline.jobs.deterministic.steps;
   const dashboard = 'Verify pending artist dashboard in Chromium';
   if (!baselineSteps.some(step => step.name === dashboard)) {
@@ -177,6 +178,7 @@ export function assertOriginalJobsRetained(current, baseline) {
     };
     baselineSteps.splice(recovery, 0, pendingArtistStep);
   }
+  requireSignupProof(baselineSteps);
   const linear = 'Require a Linear issue reference from trusted base';
   const extension = 'Verify changed Chrome extension';
   const hermeticity = 'Guard script tests against ambient GitHub inputs';
@@ -252,8 +254,7 @@ export function assertOriginalJobsRetained(current, baseline) {
     Object.keys(baseline.jobs).filter(keep)
   );
   for (const [id, job] of Object.entries(baseline.jobs)) {
-    // Added called lanes (e.g. visual) have no baseline steps to compare.
-    if (added.has(id)) continue;
+    if (added.has(id)) continue; // No baseline steps to compare.
     const actual =
       id === 'ready'
         ? normalizeFleetEvidenceLookupFailure(
@@ -277,7 +278,7 @@ export function assertOriginalJobsRetained(current, baseline) {
     assert.deepEqual(strip(left), strip(right), id);
     for (const name of owned) {
       const added = (actual.steps ?? []).filter(step => step.name === name);
-      const kept = (job.steps ?? []).filter(step => step.name === name);
+      const kept = withMergedSetupCopy(job.steps, name);
       const firstLanding =
         ((id === 'deterministic' && deterministicSteps.has(name)) ||
           (id === 'unit' &&
