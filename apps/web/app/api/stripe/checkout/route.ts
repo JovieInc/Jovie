@@ -21,6 +21,7 @@ import {
   claimStateHref,
 } from '@/lib/claim/artist-offer-claim';
 import { checkoutClaimDetour } from '@/lib/claim/checkout-claim-gate.server';
+import { recordCheckout } from '@/lib/email/lifecycle/events';
 import { publicEnv } from '@/lib/env-public';
 import { env } from '@/lib/env-server';
 import { captureCriticalError } from '@/lib/error-tracking';
@@ -480,7 +481,8 @@ export async function POST(request: NextRequest) {
             undefined,
             { eventIdentity: `checkout:${session.id}` }
           ),
-        () => recordArtistOfferStage(correlation.acquisitionId, 'checkout')
+        () => recordArtistOfferStage(correlation.acquisitionId, 'checkout'),
+        () => recordCheckout(userId, session, priceDetails, checkoutSource)
       );
       return NextResponse.json(
         { sessionId: session.id, url: session.url },
@@ -490,7 +492,6 @@ export async function POST(request: NextRequest) {
   }, handleCheckoutError);
 }
 
-// Only allow POST requests
 export async function GET() {
   return NextResponse.json(
     { error: 'Method not allowed' },

@@ -20,6 +20,7 @@ import {
 } from '@/lib/db/schema/analytics';
 import { users } from '@/lib/db/schema/auth';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
+import { fanConfirmed } from '@/lib/email/lifecycle/events';
 import {
   generateSubscribeConfirmToken,
   newConfirmationKey,
@@ -865,6 +866,7 @@ export const verifyEmailOtpDomain = async (
     email: normalizedEmail,
   });
   refreshAudience(parsed.data.artist_id);
+  await fanConfirmed(parsed.data.artist_id);
 
   await recordFunnelStep({
     funnel: 'fan_subscribe',

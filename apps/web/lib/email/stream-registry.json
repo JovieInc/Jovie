@@ -1,5 +1,15 @@
 {
   "purposes": {
+    "confirm": "active",
+    "checkout": "held",
+    "share": "active",
+    "fan": "active",
+    "week": "active",
+    "founder-live": "held",
+    "founder-code": "held",
+    "founder-checkout": "held",
+    "founder-paid": "held",
+    "internal-preview": "active",
     "auth-otp": "active",
     "changelog": "active",
     "changelog-subscribe-verify": "active",
@@ -44,6 +54,8 @@
   "mailingAddressEnv": "LEGAL_MAILING_ADDRESS",
   "mailingAddressIssue": "JOV-9648",
   "gateway": "apps/web/lib/email/gateway",
+  "founderMode": "by-hand",
+  "lifecycleSettings": {},
   "providers": {
     "resend": {
       "status": "live",
