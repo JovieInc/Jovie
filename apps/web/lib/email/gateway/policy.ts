@@ -223,6 +223,12 @@ export function prepareStreamEmail(
       !['lifecycle', 'founder'].includes(stream))
   )
     return reject('stream-closed', 'Internal preview only');
+  if ((stream === 'fan-alerts') !== (request.purpose === 'release-day')) {
+    return reject(
+      'stream-closed',
+      'Release alerts require their dedicated stream and fixed purpose'
+    );
+  }
 
   if (stream === 'cold') {
     const violation = findHardViolations(env).find(v => v.stream === 'cold');

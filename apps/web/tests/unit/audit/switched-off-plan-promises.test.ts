@@ -6,6 +6,7 @@ import { GET as getLlmsTxt } from '@/app/llms.txt/route';
 import { GET as getLlmsFullTxt } from '@/app/llms-full.txt/route';
 import { linkfireComparison } from '@/content/comparisons/linkfire';
 import { linktreeComparison } from '@/content/comparisons/linktree';
+import { pricingStory } from '@/data/marketing/pricingPageCopy';
 import { VERIFIED_PROFILE_CLAIM_SUPPORT } from '@/data/marketingCtaIntents';
 import { MARKETING_PRICING_PLANS } from '@/data/marketingPricingPlans';
 import { PRE_SAVE_COPY } from '@/data/preSaveCopy';
@@ -106,6 +107,34 @@ it('never sells the email download, which every plan has', () => {
     ].map(path => [path, source(path)]),
   ];
   for (const [name, copy] of paid) expect(copy, name).not.toMatch(download);
+});
+
+/**
+ * An unreleased song on a free page renders ScheduledReleasePage, which has the
+ * countdown and the sign-up. The plan card sold that as a paid extra anyway.
+ */
+it('never sells the countdown page, which every plan has', () => {
+  const freePage = source(
+    'components/features/release/ScheduledReleasePage.tsx'
+  );
+  expect(freePage).toContain('<ReleaseCountdown');
+  expect(freePage).toContain('<ProfileInlineNotificationsCTA');
+  const paid = [
+    [
+      'pricing card',
+      JSON.stringify(pricingStory('Pro', '$1', 14, 'a month').benefits),
+    ],
+    [
+      'homepage plan',
+      source('components/homepage/HomepageSpecSections.tsx').match(
+        /const benefits = \[[\s\S]*?\] as const;/u
+      )?.[0] ?? '',
+    ],
+  ];
+  for (const [name, copy] of paid) {
+    expect(copy, name).toMatch(/verified badge/iu);
+    expect(copy, name).not.toMatch(/\bcountdowns?\b/iu);
+  }
 });
 
 describe('plans never sell a switched-off feature', () => {

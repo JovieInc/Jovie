@@ -35,7 +35,7 @@ const auditRequest = (pageUrl: string) =>
       entityKind: 'release',
       fieldId: 'release-title',
       pageUrl,
-      pageTitle: 'DistroKid',
+      pageTitle: 'AWAL',
       result: 'succeeded',
       userId: 'request-user',
       creatorProfileId: 'request-profile',
@@ -64,7 +64,7 @@ describe('POST /api/extension/action-log', () => {
 
   it('keeps the legacy action payload working', async () => {
     const { POST } = await import('@/app/api/extension/action-log/route');
-    const tab = new URL('https://distrokid.com/new?key=hidden#draft');
+    const tab = new URL('https://workstation.awal.com/new?key=hidden#draft');
     tab.username = 'fixture-user';
     tab.password = 'fixture-password';
     const response = await POST(auditRequest(tab.href));
@@ -85,7 +85,7 @@ describe('POST /api/extension/action-log', () => {
         userId: 'user_1',
         creatorProfileId: 'profile_1',
         metadata: expect.objectContaining({
-          pageUrl: 'https://distrokid.com/new',
+          pageUrl: 'https://workstation.awal.com/new',
           workflowId: null,
           operation: 'insert',
           appliedCount: null,
@@ -110,7 +110,9 @@ describe('POST /api/extension/action-log', () => {
   it('returns 401 when signed out without writing to the audit log', async () => {
     mockWithSessionContext.mockRejectedValueOnce(new Error('Unauthorized'));
     const { POST } = await import('@/app/api/extension/action-log/route');
-    const response = await POST(auditRequest('https://distrokid.com/new'));
+    const response = await POST(
+      auditRequest('https://workstation.awal.com/new')
+    );
 
     expect(response.status).toBe(401);
     expect(await response.json()).toEqual({ error: 'Unauthorized' });
@@ -146,12 +148,12 @@ describe('POST /api/extension/action-log', () => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          workflowId: 'distrokid_release_form',
+          workflowId: 'awal_release_form',
           operation: 'apply',
           entityId: 'release_1',
           entityKind: 'release',
-          pageUrl: 'https://distrokid.com/new',
-          pageTitle: 'DistroKid',
+          pageUrl: 'https://workstation.awal.com/new',
+          pageTitle: 'AWAL',
           result: 'failed',
           appliedCount: 5,
           failedTargets: ['track_isrc:1'],
@@ -173,7 +175,7 @@ describe('POST /api/extension/action-log', () => {
         action: 'extension_apply_failed',
         field: 'apply',
         metadata: expect.objectContaining({
-          workflowId: 'distrokid_release_form',
+          workflowId: 'awal_release_form',
           operation: 'apply',
           appliedCount: 5,
           failedTargets: ['track_isrc:1'],
