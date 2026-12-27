@@ -24,10 +24,10 @@ describe('requireCreatorDocumentAccess', () => {
       ownerUserId: input.userId,
     });
 
-    await expect(requireCreatorDocumentAccess(input)).resolves.toBeUndefined();
+    await expect(requireCreatorDocumentAccess(input)).resolves.toBe(true);
     await expect(
       requireCreatorDocumentAccess({ ...input, ownerOnly: true })
-    ).resolves.toBeUndefined();
+    ).resolves.toBe(true);
   });
 
   it('does not promote manager access to owner-only approval', async () => {
@@ -37,7 +37,7 @@ describe('requireCreatorDocumentAccess', () => {
       ownerUserId: '33333333-3333-4333-8333-333333333333',
     });
 
-    await expect(requireCreatorDocumentAccess(input)).resolves.toBeUndefined();
+    await expect(requireCreatorDocumentAccess(input)).resolves.toBe(false);
     await expect(
       requireCreatorDocumentAccess({ ...input, ownerOnly: true })
     ).rejects.toThrow('Unauthorized');

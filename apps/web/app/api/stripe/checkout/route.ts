@@ -28,6 +28,7 @@ import { checkoutClaimDetour } from '@/lib/claim/checkout-claim-gate.server';
 import { publicEnv } from '@/lib/env-public';
 import { env } from '@/lib/env-server';
 import { captureCriticalError } from '@/lib/error-tracking';
+import { checkoutAlert } from '@/lib/founder-alerts/server';
 import { parseJsonBody } from '@/lib/http/parse-json';
 import { captureRevenueSpineFailure } from '@/lib/observability/revenue-spine';
 import { normalizeOnboardingReturnTo } from '@/lib/onboarding/return-to';
@@ -285,7 +286,10 @@ export async function POST(request: NextRequest) {
 
     if (!lockedExpectation) {
       const priceError = await validatePriceId(chargedPriceId, userId);
-      if (priceError) return priceError;
+      if (priceError) {
+        if (priceError.status >= 500) checkoutAlert(userId, false);
+        return priceError;
+      }
     }
 
     if (!isMaxPlanEnabled() && isMaxPriceId(chargedPriceId)) {
@@ -391,12 +395,12 @@ export async function POST(request: NextRequest) {
     let successUrl: string;
     let cancelUrl: string;
     if (isClaimFlow) {
-      successUrl = billingReceiptUrl;
+      successUrl = `${billingReceiptUrl}&source=onboarding`;
       cancelUrl = `${baseUrl}${claimStateHref('checkout_canceled')}`;
     } else if (checkoutSource === 'onboarding') {
       // An unpublished profile cannot open the signed-in app shell yet.
       // The billing receipt confirms payment independently of profile access.
-      successUrl = billingReceiptUrl;
+      successUrl = `${billingReceiptUrl}&source=onboarding`;
       cancelUrl = `${baseUrl}${onboardingReturnTo}&upgrade=cancel`;
     } else if (checkoutSource === 'in_app') {
       // Navigation is not payment proof: the destination's existing entitlement
@@ -434,6 +438,7 @@ export async function POST(request: NextRequest) {
       })
     );
 
+    if (session.livemode) checkoutAlert(userId, true);
     logger.info('Checkout session created:', {
       sessionId: session.id,
       userId,
@@ -463,12 +468,8 @@ export async function POST(request: NextRequest) {
       { headers: NO_STORE_HEADERS }
     );
   } catch (error) {
-    if (error instanceof LockedPriceUnavailable) {
-      return NextResponse.json(
-        { error: error.message },
-        { status: 409, headers: NO_STORE_HEADERS }
-      );
-    }
+    if (error instanceof LockedPriceUnavailable)
+      return jsonError(error.message, 409);
     captureRevenueSpineFailure({
       stage: 'checkout',
       severity: 'blocked',
@@ -482,7 +483,10 @@ export async function POST(request: NextRequest) {
       // the step log for the claim-checkout journey (JOV-8805).
       console.error('[claim-dogfood] checkout session creation failed:', error);
     }
-    return handleCheckoutError(error);
+    const response = await handleCheckoutError(error);
+    if (affectedUserId && response.status >= 500)
+      checkoutAlert(affectedUserId, false);
+    return response;
   }
 }
 

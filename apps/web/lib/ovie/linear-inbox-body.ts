@@ -4,13 +4,18 @@
  * founder-authorized same-origin proxy — never credentialed arbitrary URL relay.
  */
 
-const LINEAR_IMAGE_TAG = /<linear-image>([\s\S]*?)<\/linear-image>/gi;
+const LINEAR_IMAGE_TAG = /<linear-image\b[^>]*>([\s\S]*?)<\/linear-image>/gi;
 
+/** Signed URLs carry a short-lived query; the proxy authorizes by key instead. */
 const LINEAR_UPLOAD_URL =
-  /^https:\/\/uploads\.linear\.app\/((?:asset|ws)\/[a-zA-Z0-9._/-]+)$/i;
+  /^https:\/\/uploads\.linear\.app\/([a-zA-Z0-9._/-]+)(?:\?[^\s#]*)?$/i;
 
-/** Safe path segments only — no open redirect via `..` or odd hosts. */
-export const LINEAR_UPLOAD_PATH = /^(?:asset|ws)\/[a-zA-Z0-9][a-zA-Z0-9._/-]*$/;
+/**
+ * Safe path segments only — no traversal via `..` or odd hosts. Linear serves
+ * uploads as `<workspace uuid>/<uuid>/<uuid>`; `asset/` and `ws/` are legacy.
+ */
+export const LINEAR_UPLOAD_PATH =
+  /^(?!.*\.\.)(?:asset|ws|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\/[a-zA-Z0-9][a-zA-Z0-9._/-]*$/i;
 
 export const LINEAR_UPLOAD_PROXY_PREFIX = '/api/admin/hud/linear-upload/';
 
@@ -28,14 +33,19 @@ export function linearUploadProxyPath(rawUrl: string): string | null {
     : null;
 }
 
+interface LinearImageAttrs {
+  readonly src?: string;
+  readonly url?: string;
+  readonly alt?: string;
+}
+
 export function linearImageTagToMarkdown(text: string): string {
   return text.replace(LINEAR_IMAGE_TAG, (_full, json: string) => {
     try {
-      const data = JSON.parse(json.trim()) as {
-        readonly src?: string;
-        readonly url?: string;
-        readonly alt?: string;
+      const node = JSON.parse(json.trim()) as LinearImageAttrs & {
+        readonly attrs?: LinearImageAttrs;
       };
+      const data = node.attrs ?? node;
       const src = data.src ?? data.url;
       if (typeof src !== 'string' || !src.trim()) return '';
       const alt = typeof data.alt === 'string' ? data.alt : '';
