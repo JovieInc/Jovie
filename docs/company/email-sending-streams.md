@@ -184,22 +184,16 @@ decision for amounts.
 
 ## Purpose holds and subscription receipts
 
-An unlisted purpose or one marked `held` in the registry skips transport on every stream.
-The gateway records `purpose-held` before checking recipients or consuming quota.
+An unlisted or `held` purpose skips transport on every stream and is recorded as `purpose-held`.
 
 Approval for `subscription-receipt` — Tim, Dec 26 2026, payment email only, paid invoices only.
 
-The payment must have settled at or after 2026-12-27 01:00 UTC. Refunds,
-disputes and charges with Stripe receipt delivery requested are excluded.
-The audit flags a Stripe receipt request even if the gateway already sent.
+Only a live subscription payment settled at or after 2026-12-27 01:00 UTC triggers a receipt.
+Refunds, disputes and charges with a Stripe receipt requested are excluded.
+The frequent cron reads the last 48 hours of Stripe payment events, retries an unaccepted
+invoice once under the same key, and reports a missed ten-minute deadline once per invoice.
 
-Only a positive live subscription payment triggers a receipt. The frequent
-cron reads Stripe payment events from the last 48 hours independently of
-webhook processing. It checks for provider acceptance within ten minutes,
-retries an unaccepted invoice once under the same invoice key, and reports
-the missed deadline once per invoice. An accepted late message is never resent.
-
-Use these synthetic examples to review the wording for first payments and renewals.
+Synthetic examples of the wording:
 
 | Payment | 390 px | 640 px |
 | --- | --- | --- |

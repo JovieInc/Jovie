@@ -1,16 +1,22 @@
-/** Process subscription creation, updates and deletion after resolving the owner. */
-import { eq } from 'drizzle-orm';
+/**
+ * Subscription Lifecycle Handler
+ *
+ * Handles Stripe subscription webhook events for the full lifecycle:
+ * - customer.subscription.created: New subscription activated
+ * - customer.subscription.updated: Subscription plan/status changed
+ * - customer.subscription.deleted: Subscription cancelled/ended
+ *
+ * Processing flow for each event:
+ * 1. Extract user ID from subscription metadata (clerk_user_id)
+ * 2. If metadata missing, fallback to customer ID lookup
+ * 3. Process subscription to update user billing status
+ * 4. Invalidate billing cache
+ */
+
 import type Stripe from 'stripe';
-import { db } from '@/lib/db';
-import { users } from '@/lib/db/schema/auth';
-import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { newlyCancelled, onNotice } from '@/lib/email/notice-events';
-import { getPlanDisplayName } from '@/lib/entitlements/registry';
 import { captureCriticalError, logFallback } from '@/lib/error-tracking';
-import {
-  notifySlackCancellation,
-  notifySlackUpgrade,
-} from '@/lib/notifications/providers/slack';
+import { billingAlert } from '@/lib/founder-alerts/stripe';
 import { expireReferralOnChurn } from '@/lib/referrals/service';
 import { trackServerEvent } from '@/lib/server-analytics';
 import { updateUserBillingStatus } from '@/lib/stripe/customer-sync';
@@ -84,6 +90,7 @@ export class SubscriptionHandler extends BaseSubscriptionHandler {
     const { event, stripeEventId, stripeEventTimestamp } = context;
     const subscription = event.data.object as Stripe.Subscription;
 
+    billingAlert(event);
     switch (event.type) {
       case 'customer.subscription.created':
         return this.handleCreated(
@@ -162,15 +169,6 @@ export class SubscriptionHandler extends BaseSubscriptionHandler {
       checkTestSubscriptionOwner,
     });
 
-    if (result.success && !result.skipped && result.isActive && result.plan) {
-      if (!result.appUserId) {
-        throw new Error('Billing update omitted canonical app user ID');
-      }
-      this.sendUpgradeNotification(result.appUserId, result.plan).catch(err => {
-        logger.warn('[subscription-handler] Slack notification failed', err);
-      });
-    }
-
     await invalidateBillingCache(result.appUserId ?? userId);
 
     if (canCompleteIdempotentPostEffects(result) && result.isActive) {
@@ -184,65 +182,12 @@ export class SubscriptionHandler extends BaseSubscriptionHandler {
         plan: result.plan,
         correlation: result.correlation,
         stripeEventTimestamp,
+        livemode: !checkTestSubscriptionOwner,
         eventName: 'customer.subscription.created',
       });
     }
 
     return result;
-  }
-
-  /**
-   * Send a Slack notification for a subscription upgrade.
-   * Fetches user name from database and sends notification.
-   *
-   * @private
-   */
-  private async sendUpgradeNotification(
-    appUserId: string,
-    plan: string
-  ): Promise<void> {
-    const displayName = await this.getUserDisplayName(appUserId);
-    const planName = getPlanDisplayName(plan);
-
-    await notifySlackUpgrade(displayName, planName);
-  }
-
-  /**
-   * Send a Slack notification for a subscription cancellation/downgrade.
-   * Fetches user name from database and sends notification.
-   *
-   * @private
-   */
-  private async sendCancellationNotification(
-    appUserId: string | undefined
-  ): Promise<void> {
-    const displayName = await this.getUserDisplayName(appUserId);
-    await notifySlackCancellation(displayName);
-  }
-
-  /**
-   * Fetch a user's display name for founder-facing notifications.
-   *
-   * @private
-   */
-  private async getUserDisplayName(
-    appUserId: string | undefined
-  ): Promise<string> {
-    if (!appUserId) {
-      return 'A user';
-    }
-
-    const [userData] = await db
-      .select({
-        email: users.email,
-        displayName: creatorProfiles.displayName,
-      })
-      .from(users)
-      .leftJoin(creatorProfiles, eq(creatorProfiles.userId, users.id))
-      .where(eq(users.id, appUserId))
-      .limit(1);
-
-    return userData?.displayName ?? userData?.email ?? 'A user';
   }
 
   /**
@@ -297,17 +242,6 @@ export class SubscriptionHandler extends BaseSubscriptionHandler {
         );
       });
     }
-    // Notify founders when an update downgrades the user off a paid plan
-    // (fire-and-forget — the alert must not fail the webhook).
-    if (result.success && !result.skipped && result.isActive === false) {
-      this.sendCancellationNotification(result.appUserId).catch(err => {
-        logger.warn(
-          '[subscription-handler] Slack cancellation notification failed',
-          err
-        );
-      });
-    }
-
     await invalidateBillingCache(result.appUserId ?? userId);
 
     if (canCompleteIdempotentPostEffects(result) && result.isActive) {
@@ -321,6 +255,7 @@ export class SubscriptionHandler extends BaseSubscriptionHandler {
         plan: result.plan,
         correlation: result.correlation,
         stripeEventTimestamp,
+        livemode: event.livemode,
         eventName: 'customer.subscription.updated',
         priorSubscriptionStatus,
       });
@@ -422,15 +357,6 @@ export class SubscriptionHandler extends BaseSubscriptionHandler {
           error: error instanceof Error ? error.message : 'Unknown error',
         });
       }
-    }
-
-    if (!result.skipped) {
-      this.sendCancellationNotification(result.appUserId).catch(err => {
-        logger.warn(
-          '[subscription-handler] Slack cancellation notification failed',
-          err
-        );
-      });
     }
 
     await invalidateBillingCache(result.appUserId ?? userId);

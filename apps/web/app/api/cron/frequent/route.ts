@@ -33,6 +33,7 @@ import { detectSpotifyReleases } from '@/lib/discography/spotify-release-detecti
 import { processCampaigns } from '@/lib/email/campaigns/processor';
 import { runYearlyReminders } from '@/lib/email/yearly-reminder';
 import { env } from '@/lib/env-server';
+import { founderAlertsJob } from '@/lib/founder-alerts/server';
 import { founderWelcomeJob } from '@/lib/founder-welcome/server';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
 import {
@@ -224,14 +225,13 @@ export async function GET(request: Request) {
   );
   results.subscriptionReceipts = await runSubJob(
     'subscriptionReceipts',
-    async () => {
-      const { auditSubscriptionReceipts } = await import(
-        '@/lib/email/subscription-receipt'
-      );
-      return auditSubscriptionReceipts();
-    }
+    async () =>
+      (
+        await import('@/lib/email/subscription-receipt')
+      ).auditSubscriptionReceipts()
   );
   // Welcome cards per admitted visitor; sends only the ones Tim approved.
+  results.founderAlerts = await runSubJob('founderAlerts', founderAlertsJob);
   results.founderWelcome = await runSubJob('founderWelcome', founderWelcomeJob);
 
   // 2. Process campaigns — every invocation (15 min)

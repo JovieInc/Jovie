@@ -3,6 +3,7 @@ import type Stripe from 'stripe';
 import { recordArtistOfferStage } from '@/lib/acquisition/artist-offer-funnel.server';
 import { markClaimVerificationsPaid } from '@/lib/claim/claim-verification.server';
 import { captureCriticalError } from '@/lib/error-tracking';
+import { subscriptionAlert } from '@/lib/founder-alerts/stripe';
 import { attributeLeadPaidConversionByAppUserId } from '@/lib/leads/funnel-events';
 import { activateReferral, recordCommission } from '@/lib/referrals/service';
 import type { CheckoutCorrelation } from '@/lib/stripe/checkout-correlation';
@@ -120,6 +121,8 @@ export async function runActiveSubscriptionPostEffects(params: {
   readonly correlation?: CheckoutCorrelation;
   readonly acquisitionId?: string | null;
   readonly stripeEventTimestamp: Date;
+  readonly livemode?: boolean;
+  readonly checkoutTotal?: number | null;
   readonly eventName:
     | 'checkout.session.completed'
     | 'customer.subscription.created'
@@ -138,6 +141,7 @@ export async function runActiveSubscriptionPostEffects(params: {
   const acquisitionId =
     params.acquisitionId ?? correlation?.acquisitionId ?? null;
 
+  subscriptionAlert(params);
   await admitPaidUser({
     appUserId,
     cacheKeys: [userId],

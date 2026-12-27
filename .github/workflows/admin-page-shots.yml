@@ -1,7 +1,7 @@
 name: Admin page shots
 
 # Manual-main, read-only screenshots of admin-only pages for founder review
-# (first use: the unpublished Daniel Kang book preview). Signs in on
+# (first use: an unpublished book preview). Signs in on
 # production as the time-boxed admin readback fixture exactly as the
 # production smoke does (Doppler prd DATABASE_URL reads the canary OTP; no
 # agent ever sees a secret), opens each allowed page with navigation only,
@@ -14,9 +14,9 @@ on:
   workflow_dispatch:
     inputs:
       paths:
-        description: Admin page paths to capture, one per line (allowlisted in the spec)
+        description: Admin page paths to capture, one per line (allowlisted in the spec). Run inputs and logs are public, so name no private person.
         type: string
-        default: /app/book-preview?author=Daniel%20Kang
+        default: /app/library
 
 permissions:
   contents: read

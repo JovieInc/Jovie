@@ -14,6 +14,7 @@ import type Stripe from 'stripe';
 import { markClaimPaymentsReversed } from '@/lib/claim/claim-verification.server';
 import { onNotice } from '@/lib/email/notice-events';
 import { captureCriticalError, logFallback } from '@/lib/error-tracking';
+import { billingAlert } from '@/lib/founder-alerts/stripe';
 import { sendSlackMessage } from '@/lib/notifications/providers/slack';
 import {
   expireReferralOnChurn,
@@ -75,6 +76,7 @@ export class ChargeHandler implements WebhookHandler {
     const { event, stripeEventId, stripeEventTimestamp } = context;
     const stripeWritesAllowed = context.stripeWritesAllowed !== false;
 
+    billingAlert(event);
     switch (event.type) {
       case 'refund.failed':
         await alertClaimRefundFailure(event.data.object);
