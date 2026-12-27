@@ -8,6 +8,7 @@ import type {
 } from '@/lib/commands/entities';
 import { useReleasesQuery } from '@/lib/queries/useReleasesQuery';
 import { EntityChip } from './EntityChip';
+import { shortMonthDay } from './entity-mappers';
 
 interface ReleaseLike {
   readonly id: string;
@@ -29,13 +30,6 @@ function releaseMatches(release: ReleaseLike, lowerQuery: string): boolean {
   );
 }
 
-function shortMonth(iso?: string): string | undefined {
-  if (!iso) return undefined;
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return undefined;
-  return date.toLocaleString('en-US', { month: 'short', day: 'numeric' });
-}
-
 function releaseTypeLabel(type?: string): string {
   if (!type) return 'Release';
   const lower = type.toLowerCase();
@@ -46,7 +40,7 @@ function releaseTypeLabel(type?: string): string {
 }
 
 function toEntityRef(release: ReleaseLike): EntityRef {
-  const dateLabel = shortMonth(release.releaseDate);
+  const dateLabel = shortMonthDay(release.releaseDate);
   const typeLabel = releaseTypeLabel(release.releaseType);
   const subtitle = dateLabel ? `${typeLabel} · ${dateLabel}` : typeLabel;
   return {

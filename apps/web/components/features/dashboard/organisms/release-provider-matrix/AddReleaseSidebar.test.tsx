@@ -81,5 +81,6 @@ describe('AddReleaseSidebar', () => {
     render(<AddReleaseSidebar {...baseProps} artistName={null} />);
 
     expect(screen.getByText('No artist selected')).toBeInTheDocument();
+    expect(screen.getByTestId('add-release-details-card')).toHaveClass('py-3');
   });
 });

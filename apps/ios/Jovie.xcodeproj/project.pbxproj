@@ -84,6 +84,7 @@
 		A0B10F00000000000000000F /* ObservabilityRedactionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0B10F00000000000000000D /* ObservabilityRedactionTests.swift */; };
 		A0B10F000000000000000012 /* Sentry in Frameworks */ = {isa = PBXBuildFile; productRef = A0B10F000000000000000011 /* Sentry */; };
 		A0B10F000000000000000020 /* AuthScreenStyleGuardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0B10F000000000000000021 /* AuthScreenStyleGuardTests.swift */; };
+		A17949000000000000000001 /* JovieLoginTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A17949000000000000000002 /* JovieLoginTests.swift */; };
 		A0671400A0671400A0671402 /* BiometricLockView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0671400A0671400A0671401 /* BiometricLockView.swift */; };
 		A0671400A0671400A0671404 /* BiometricLockPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0671400A0671400A0671403 /* BiometricLockPolicyTests.swift */; };
 		A0A344000000000000000002 /* AppShellIntentNavigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0A344000000000000000001 /* AppShellIntentNavigation.swift */; };
@@ -130,6 +131,7 @@
 		A13F86A7D4F0C7F83D2BB000 /* ScreenBrightnessManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FA81B967152B211E5988375 /* ScreenBrightnessManager.swift */; };
 		ADC14533827EFD888D1ED50F /* QRCodeRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000F426E1AB94DD5401C3341 /* QRCodeRenderer.swift */; };
 		34CEFE25DDE14C4BAB93D871 /* PRVisualUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F344F58CDE9244BEBE5E5EDF /* PRVisualUITests.swift */; };
+		A17949000000000000000003 /* LoginUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A17949000000000000000004 /* LoginUITests.swift */; };
 		B0B0995CD42EDBEAFBAABE04 /* JovieUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 611EE527D20DC6F6872CBF33 /* JovieUITests.swift */; };
 		AD16826A0CF94B9992E61B44 /* VlogCollaborationUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD16826A0CF94B9992E61B45 /* VlogCollaborationUITests.swift */; };
 		A0C053710000000000000002 /* LibraryAccessibilityUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0C053710000000000000001 /* LibraryAccessibilityUITests.swift */; };
@@ -238,6 +240,7 @@
 		549B9163EF50F377CA1A4C5B /* JovieTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = JovieTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		5615484B29C6B6E26EE5E92B /* IntentNavigationStoreTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = IntentNavigationStoreTests.swift; sourceTree = "<group>"; };
 		F344F58CDE9244BEBE5E5EDF /* PRVisualUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PRVisualUITests.swift; sourceTree = "<group>"; };
+		A17949000000000000000004 /* LoginUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LoginUITests.swift; sourceTree = "<group>"; };
 		611EE527D20DC6F6872CBF33 /* JovieUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = JovieUITests.swift; sourceTree = "<group>"; };
 		AD16826A0CF94B9992E61B45 /* VlogCollaborationUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VlogCollaborationUITests.swift; sourceTree = "<group>"; };
 		A0C053710000000000000001 /* LibraryAccessibilityUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LibraryAccessibilityUITests.swift; sourceTree = "<group>"; };
@@ -288,6 +291,7 @@
 		A0B10F000000000000000036 /* SentryHangTrackingPolicyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SentryHangTrackingPolicyTests.swift; sourceTree = "<group>"; };
 		A0B10F00000000000000000D /* ObservabilityRedactionTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ObservabilityRedactionTests.swift; sourceTree = "<group>"; };
 		A0B10F000000000000000021 /* AuthScreenStyleGuardTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AuthScreenStyleGuardTests.swift; sourceTree = "<group>"; };
+		A17949000000000000000002 /* JovieLoginTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = JovieLoginTests.swift; sourceTree = "<group>"; };
 		A0671400A0671400A0671401 /* BiometricLockView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BiometricLockView.swift; sourceTree = "<group>"; };
 		A0671400A0671400A0671403 /* BiometricLockPolicyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BiometricLockPolicyTests.swift; sourceTree = "<group>"; };
 		A0A344000000000000000001 /* AppShellIntentNavigation.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppShellIntentNavigation.swift; sourceTree = "<group>"; };
@@ -419,6 +423,7 @@
 			isa = PBXGroup;
 			children = (
 				F344F58CDE9244BEBE5E5EDF /* PRVisualUITests.swift */,
+				A17949000000000000000004 /* LoginUITests.swift */,
 				611EE527D20DC6F6872CBF33 /* JovieUITests.swift */,
 				AD16826A0CF94B9992E61B45 /* VlogCollaborationUITests.swift */,
 				A0C053710000000000000001 /* LibraryAccessibilityUITests.swift */,
@@ -509,6 +514,7 @@
 				A0DEC6000000000000000502 /* MobileBrowserAuthURLBuilderTests.swift */,
 				A0671400A0671400A0671403 /* BiometricLockPolicyTests.swift */,
 				A0B10F000000000000000021 /* AuthScreenStyleGuardTests.swift */,
+				A17949000000000000000002 /* JovieLoginTests.swift */,
 				F1E2D3C4B5A697886756453E /* SettingsEscapeTrapGuardTests.swift */,
 				A07535C0A11E100000007001 /* ReleaseChannelTests.swift */,
 				A0J0V2549000000000000000B /* ChatRepositoryTests.swift */,
@@ -961,6 +967,7 @@
 				DA762182661489283A851F6B /* ScreenBrightnessManagerTests.swift in Sources */,
 				A0J0V26350000000000000004 /* MobileAuthFinalizationTests.swift in Sources */,
 				A0B10F000000000000000020 /* AuthScreenStyleGuardTests.swift in Sources */,
+				A17949000000000000000001 /* JovieLoginTests.swift in Sources */,
 				A0A344000000000000000004 /* AppShellIntentNavigationTests.swift in Sources */,
 				A0J0V36330000000000000004 /* AppShellDrawerThreadsFilterTests.swift in Sources */,
 				A0GH12170000000000000004 /* AppShellChatFirstTests.swift in Sources */,
@@ -1103,6 +1110,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				34CEFE25DDE14C4BAB93D871 /* PRVisualUITests.swift in Sources */,
+				A17949000000000000000003 /* LoginUITests.swift in Sources */,
 				B0B0995CD42EDBEAFBAABE04 /* JovieUITests.swift in Sources */,
 				AD16826A0CF94B9992E61B44 /* VlogCollaborationUITests.swift in Sources */,
 				A0C053710000000000000002 /* LibraryAccessibilityUITests.swift in Sources */,

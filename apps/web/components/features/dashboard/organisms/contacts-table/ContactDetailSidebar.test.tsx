@@ -92,8 +92,10 @@ describe('ContactDetailSidebar', () => {
     expect(
       screen.getByTestId('contact-detail-entity-header')
     ).toHaveTextContent('Alex Rivera');
+    expect(screen.getByTestId('contact-detail-entity-header')).not.toHaveClass(
+      'px-3'
+    );
     expect(screen.getByTestId('contact-detail-entity-header')).toHaveClass(
-      'px-3',
       'pt-3'
     );
     expect(screen.getByTestId('contact-entity-avatar-frame')).toHaveClass(

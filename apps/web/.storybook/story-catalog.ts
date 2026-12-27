@@ -16,6 +16,7 @@ export const FULL_CATALOG_STORIES = [
     directory: '../app/r',
     files: '[[]slug[]]/ReleaseLandingPage{,.states}.stories.tsx',
   },
+  '../app/billing/cancel/CheckoutExitView.stories.tsx',
   '../app/billing/success/CheckoutSuccessClient.stories.tsx',
   '../app/billing/youtube-thumbnails/YoutubeThumbnailCheckoutClient.stories.tsx',
   '../app/claim/ClaimArtistSearch.stories.tsx',
@@ -25,10 +26,20 @@ export const FULL_CATALOG_STORIES = [
   '../app/claim/status/GetCodeForm.stories.tsx',
   '../app/claim/status/ProofForm.stories.tsx',
   '../app/onboarding/checkout/OnboardingCheckoutClient.stories.tsx',
+  '../app/waitlist/ReturningAdmissionCheck.stories.tsx',
   '../app/desktop-auth/DesktopAuthPhoneStep.stories.tsx',
   {
     directory: '../app/drop',
     files: '[[]token[]]/not-found.stories.tsx',
+  },
+  {
+    directory: '../app/app',
+    files: '[(]shell[)]/admin/investors/page.states.stories.tsx',
+  },
+  {
+    directory: '../app/app',
+    files:
+      '[(]shell[)]/admin/platform-connections/PlatformConnectionsClient.stories.tsx',
   },
   {
     directory: '../app/app',

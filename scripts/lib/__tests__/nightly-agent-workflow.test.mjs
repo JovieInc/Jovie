@@ -16,19 +16,20 @@ import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 
 /** @typedef {{ name?: string, id?: string, run?: string, uses?: string, with?: Record<string, unknown>, env?: Record<string, string> }} WorkflowStep */
-/** @typedef {{ steps: WorkflowStep[], strategy?: { 'fail-fast': boolean, matrix: { shard: number[] } }, 'timeout-minutes'?: number }} WorkflowJob */
+/** @typedef {{ steps: WorkflowStep[], if?: string, strategy?: { 'fail-fast': boolean, matrix: { shard: number[] } }, 'timeout-minutes'?: number }} WorkflowJob */
 
-const workflow = /** @type {{ jobs: Record<string, WorkflowJob> }} */ (
-  load(
-    readFileSync(
-      resolve(
-        import.meta.dirname,
-        '../../../.github/workflows/nightly-testing-agent.yml'
-      ),
-      'utf8'
-    )
-  )
-);
+function readWorkflow(filename) {
+  const path = resolve(
+    import.meta.dirname,
+    '../../../.github/workflows',
+    filename
+  );
+  return /** @type {{ on: Record<string, unknown>, jobs: Record<string, WorkflowJob> }} */ (
+    load(readFileSync(path, 'utf8'))
+  );
+}
+
+const workflow = readWorkflow('nightly-testing-agent.yml');
 const report = workflow.jobs.report;
 const step = (job, name) =>
   job.steps.find(candidate => candidate.name === name);
@@ -59,6 +60,38 @@ function conclusion(overrides) {
 }
 
 describe('Nightly Testing Agent evidence flow', () => {
+  it('batches test edits on the daily suite clock and retains harness pushes', () => {
+    const suites = readWorkflow('nightly-tests.yml');
+    expect(workflow.on.push).toEqual({
+      branches: ['main'],
+      paths: [
+        '.agents/skills/nightly-test-agent/**',
+        '.github/workflows/nightly-testing-agent.yml',
+        'apps/web/scripts/nightly-test-agent.ts',
+        'apps/web/package.json',
+        'pnpm-lock.yaml',
+      ],
+    });
+    expect(workflow.on.repository_dispatch).toEqual({
+      types: ['clock_nightly_tests'],
+    });
+    expect(workflow.on.repository_dispatch).toEqual(
+      suites.on.repository_dispatch
+    );
+    expect(workflow.on.workflow_dispatch).toMatchObject({
+      inputs: {
+        run_unit: { default: true },
+        validate_candidates: { default: false },
+      },
+    });
+    expect(workflow.jobs.deterministic.if).toBe(
+      "${{ github.event_name != 'workflow_dispatch' || inputs.run_unit }}"
+    );
+    expect(workflow.jobs['candidate-validation'].if).toBe(
+      "${{ github.event_name == 'workflow_dispatch' && inputs.validate_candidates }}"
+    );
+  });
+
   it('checks out only the triggering revision to aggregate run artifacts', () => {
     const checkout = report.steps.find(candidate =>
       candidate.uses?.startsWith('actions/checkout@')

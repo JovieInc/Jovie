@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { ovieFounderAccess } from '@/lib/api/ovie-founder-access';
 import { defineRoute } from '@/lib/api/route-pipeline';
+import { PrivateStorageUnavailable } from '@/lib/blob/private-upload';
 import {
   DESIGN_CANDIDATE_MAX_BODY_BYTES,
   designCandidateStatusQuerySchema,
@@ -39,6 +40,8 @@ export const POST = defineRoute(
         status: filed.outcome === 'created' ? 201 : 200,
       });
     } catch (error) {
+      if (error instanceof PrivateStorageUnavailable)
+        return NextResponse.json({ error: error.message }, { status: 503 });
       if (error instanceof DesignCandidateError) {
         return NextResponse.json(
           { error: error.code },

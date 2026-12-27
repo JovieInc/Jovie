@@ -81,7 +81,7 @@ tickets, and support can take their turn.`
 The FAQ now explains the free profile, the existing management-claim process,
 reviewing artist details before sharing, and payment versus profile ownership.
 A matching name or a paid subscription does not establish ownership. It does
-not promise paid release tools or advertise the proposed $12 pilot before its
+not promise paid release tools or advertise the paid plan before its
 offer and entitlement acceptance under JOV-8368. Free-profile evidence comes
 from the existing billing truth and free entitlement registry; this copy does
 not expand those entitlements. Broader adaptive/outcome sections retain their

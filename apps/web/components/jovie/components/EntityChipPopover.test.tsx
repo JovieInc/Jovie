@@ -109,6 +109,9 @@ describe('EntityChipPopover', () => {
     expect(first).toHaveAttribute('aria-expanded', 'true');
     expect(second).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getByRole('dialog', { name: 'Sober' })).toBeVisible();
+    expect(screen.getByTestId('entity-chip-popover-content')).toHaveClass(
+      'p-1'
+    );
   });
 
   it('dismisses a passive hover with Escape without taking unrelated focus', async () => {

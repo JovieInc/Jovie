@@ -6,7 +6,6 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
-import { type ComponentPropsWithoutRef, forwardRef } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BannerViewport } from '@/components/feedback/BannerViewport';
 import { banner } from '@/components/feedback/banner-store';
@@ -26,22 +25,12 @@ vi.mock('next/dynamic', async () => {
   return { default: loader.default ?? loader };
 });
 
-// Expose the Next Link contract without starting a router in jsdom.
-vi.mock('next/link', () => ({
-  default: forwardRef<
-    HTMLAnchorElement,
-    ComponentPropsWithoutRef<'a'> & { readonly prefetch?: boolean }
-  >(function TestLink({ prefetch, ...props }, ref) {
-    return <a {...props} data-prefetch={String(prefetch)} ref={ref} />;
-  }),
-}));
-
 const release = {
   id: '2026-10-15',
   title: 'Your latest releases',
   date: '2026-10-15',
   summary: '',
-  url: '/changelog',
+  url: 'https://jov.ie/changelog/2026-10-15',
   highlights: [],
   dogfood: [],
 };
@@ -159,8 +148,8 @@ describe('SidebarDock', () => {
     expect(screen.queryByRole('link')).toBeNull();
     rerender(<SidebarDock userId='two' release={release} />);
     const link = await screen.findByRole('link');
-    expect(link).toHaveAttribute('href', '/changelog');
-    expect(link).toHaveAttribute('data-prefetch', 'false');
+    expect(link).toHaveAttribute('href', release.url);
+    expect(link).toHaveAttribute('target', '_blank');
     rerender(<SidebarDock userId='one' release={release} />);
     expect(screen.queryByRole('link')).toBeNull();
     unmount();
@@ -259,7 +248,7 @@ describe('SidebarDock', () => {
       <SidebarDock userId='one' release={{ ...release, title }} />
     );
     expect(cards(container)).toEqual(['whats-new']);
-    expect(await screen.findByText(title)).toHaveClass('truncate');
+    expect(await screen.findByText(title)).toHaveClass('line-clamp-2');
     await expectNoA11yViolations(container);
   });
 

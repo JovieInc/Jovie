@@ -227,12 +227,12 @@ describe('live public profile lock', () => {
         .getByTestId('public-profile-layout-shell')
         .querySelector('.public-profile-layout-compact-slot') as HTMLElement
     );
-    // JOV-14241: empty Events is omitted from the tab strip. JOV-17936: this
-    // artist has no releases and no streaming links, so Music is omitted too.
-    for (const label of ['Home', 'About', 'Menu']) {
+    // JOV-14241: empty Events is omitted from the tab strip. JOV-17949: no
+    // releases means no shelf, so Home and Music stay hidden.
+    for (const label of ['About', 'Menu']) {
       expect(compact.getByRole('button', { name: label })).toBeInTheDocument();
     }
-    for (const label of ['Events', 'Music']) {
+    for (const label of ['Home', 'Events', 'Music']) {
       expect(
         compact.queryByRole('button', { name: label })
       ).not.toBeInTheDocument();
@@ -241,7 +241,7 @@ describe('live public profile lock', () => {
     // Credits live in the overflow menu, not as a raw control in the shell.
     fireEvent.click(compact.getByRole('button', { name: 'Menu' }));
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Release credits' })
+      await screen.findByRole('button', { name: 'Release Credits' })
     );
     expect(
       await screen.findByRole('heading', { name: 'Credits' })
@@ -263,7 +263,7 @@ describe('live public profile lock', () => {
 
     fireEvent.click(actions.getByRole('button', { name: 'Pay' }));
     expect(
-      await screen.findByRole('button', { name: 'Custom Amount' })
+      await screen.findByRole('button', { name: 'Other' })
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
 
@@ -325,11 +325,11 @@ describe('live public profile lock', () => {
     });
     // Desktop credits open from the Menu popover, once (no duplicate pill).
     expect(
-      screen.queryByRole('button', { name: 'Release credits' })
+      screen.queryByRole('button', { name: 'Release Credits' })
     ).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Release credits' })
+      await screen.findByRole('button', { name: 'Release Credits' })
     );
     expect(
       await screen.findByRole('heading', { name: 'Credits' })

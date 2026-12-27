@@ -6,13 +6,12 @@ name: Production Continuity Guard
 # clock-class: production-liveness
 
 on:
-  push:
-    branches: [main]
-  workflow_run:
-    workflows: [Staging Controller, Production Controller]
-    types: [completed]
-    branches: [main]
-  deployment_status:
+  workflow_call:
+    secrets:
+      VERCEL_READONLY_TOKEN: {}
+      SENTRY_DSN: {}
+      SLACK_WEBHOOK_URL: {}
+      LINEAR_API_KEY: {}
   repository_dispatch:
     types: [clock_production_continuity, production_liveness_page]
   # Vercel's native notifications are the event-driven spend-risk signal.
@@ -134,7 +133,7 @@ jobs:
               | "| Production freshness | live \(.liveSha // "unknown" | .[0:7]) vs main \(.mainSha // "unknown" | .[0:7]): \(.unshippedCommits) unshipped, age \(.unshippedAgeSeconds)s (\(.reason)) |"' \
               "$RUNNER_TEMP/production-continuity.json" || true
             echo
-            echo "[Production lag metrics by merge and controller event](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/workflows/production-continuity.yml?query=event%3Apush+OR+event%3Aworkflow_run)"
+            echo "[Production lag metrics by merge and controller event](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/workflows/production-continuity-release.yml?query=event%3Apush+OR+event%3Aworkflow_run)"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Complete independent scheduler check-in
@@ -415,7 +414,8 @@ jobs:
           else
             [[ "$artifact_id" =~ ^[0-9]+$ && "$writer_run" =~ ^[0-9]+$ ]]
             writer="$(node packages/api-client/cli.ts gh --priority report --once -- api "repos/${GITHUB_REPOSITORY}/actions/runs/${writer_run}" --jq 'select(.head_branch == "main" and .head_repository.id == .repository.id) | .path')"
-            [ "$writer" = ".github/workflows/production-continuity.yml" ]
+            # Accept existing receipts during the transition to the release caller.
+            [[ "$writer" = ".github/workflows/production-continuity.yml" || "$writer" = ".github/workflows/production-continuity-release.yml" ]]
             node packages/api-client/cli.ts gh --priority report --once -- api "repos/${GITHUB_REPOSITORY}/actions/artifacts/${artifact_id}/zip" > "$RUNNER_TEMP/drift-state/previous.zip"
             entry="$(unzip -Z1 "$RUNNER_TEMP/drift-state/previous.zip" | grep -Fx 'production-drift-blockers.json')"
             unzip -p "$RUNNER_TEMP/drift-state/previous.zip" "$entry" > "$RUNNER_TEMP/drift-state/previous.json"

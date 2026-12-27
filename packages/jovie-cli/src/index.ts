@@ -20,5 +20,10 @@ export {
 export { COMMANDS, type CommandSpec } from './commands.js';
 export { installSkill } from './init.js';
 export { handleMcpMessage, serveMcp } from './mcp.js';
-export { resolveMusic } from './music.js';
+export {
+  MUSIC_DEGRADED_REASONS,
+  MUSIC_DEGRADED_SOURCES,
+  type MusicResolveDegradation,
+  resolveMusic,
+} from './music.js';
 export { SKILL_MD } from './skill.js';

@@ -1,6 +1,6 @@
 'use client';
 
-import { upload } from '@vercel/blob/client';
+import { uploadPrivateFile } from '@/lib/blob/private-client';
 import type {
   CreateFounderReviewInput,
   FounderReviewMedia,
@@ -78,13 +78,10 @@ export async function uploadFounderReviewAudio(input: {
   ]
     .map(value => encodeURIComponent(value))
     .join('/');
-  const uploaded = await upload(
+  const uploaded = await uploadPrivateFile(
     `${state.uploadPathPrefix}${input.sessionId}/${input.segmentId}/${targetPath}/${file.name}`,
     file,
-    {
-      access: 'private',
-      handleUploadUrl: `/api/inbox/founder-reviews/upload-token?${query}`,
-    }
+    { query }
   );
   return {
     blobUrl: uploaded.url,

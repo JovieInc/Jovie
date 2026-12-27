@@ -253,3 +253,36 @@ for (const viewport of [
     });
   });
 }
+
+for (const width of [390, 1440]) {
+  test(`Open Document stays clear of the scrolling transcript at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(
+      '/iframe.html?id=jovie-joviechat--document-thread&viewMode=story'
+    );
+    await page.getByTestId('chat-content').waitFor({ timeout: 90000 });
+    const button = page.getByRole('button', { name: 'Open Document' });
+    const reply = page.getByText('Checking @paperharbor.', { exact: true });
+    await expect(button).toBeVisible();
+    const scroll = page.getByTestId('chat-message-scroll');
+    await expect
+      .poll(() => scroll.evaluate(el => el.scrollTop))
+      .toBeGreaterThan(0);
+    await scroll.evaluate(el => {
+      el.scrollTop = 0;
+    });
+    await expect(button).toBeInViewport();
+    await expect(reply).toBeVisible();
+    const offset = await reply.evaluate(el => el.getBoundingClientRect().top);
+    await scroll.evaluate((el, top) => {
+      el.scrollTop = top - el.getBoundingClientRect().top - 4;
+    }, offset);
+    await expect(reply).toBeInViewport();
+    await expect(button).toBeInViewport();
+    const bounds = await button.boundingBox();
+    const message = await reply.boundingBox();
+    expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(message!.y);
+  });
+}

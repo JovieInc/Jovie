@@ -75,6 +75,10 @@ differ only by data from `resolveShellSidebarShipRailItems(workspace)`.
 - Rows are 244×28 at x=8 with icon x=20 and text x=44.
 - Section labels and footer glyphs share the icon edge at x=20 (`data-seam`).
 - The user menu and workspace switcher live only in the footer account row.
+- The footer account row is one logo button. Open, Jovie shows the wordmark
+  from the icon column's left edge with a pill hover; folded, the mark alone
+  centres on the icon column; OV keeps its own mark. Never mark and wordmark
+  side by side (JOV-17949).
 - Free space sits in the spacer slot above the footer, never inside `<nav>`.
 
 **Generation checklist:** before writing a sidebar change, name the slot you are

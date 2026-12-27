@@ -9,10 +9,10 @@
 /* The desktop customer rail owns the common grid in pinned and peek modes. */
 [data-pen-sidebar] {
   --app-shell-sidebar-icon-gap: 10px;
-  /* One anchor for the global icons (JOV-16959): open, folded and contextual
-     sidebars all centre them on the folded rail's column. */
+  /* Alignment inside the open sidebar, including contextual lists. */
+  --sidebar-contextual-nav-width: calc(var(--space-10) + var(--space-3));
   --app-shell-sidebar-inset: calc(
-    (var(--sidebar-width-icon) - var(--app-shell-sidebar-icon-size)) /
+    (var(--sidebar-contextual-nav-width) - var(--app-shell-sidebar-icon-size)) /
     2
   );
   --app-shell-sidebar-label-inset: calc(
@@ -20,18 +20,18 @@
     var(--app-shell-sidebar-icon-size) +
     var(--app-shell-sidebar-icon-gap)
   );
-  --app-shell-sidebar-seam-inset: calc(var(--sidebar-width-icon) / 2);
+  --app-shell-sidebar-seam-inset: calc(var(--sidebar-contextual-nav-width) / 2);
   --sidebar-contextual-edge: calc(
-    (var(--sidebar-width-icon) - var(--space-10)) /
+    (var(--sidebar-contextual-nav-width) - var(--space-10)) /
     2
   );
   --sidebar-contextual-icon-column: calc(
-    var(--sidebar-width-icon) -
+    var(--sidebar-contextual-nav-width) -
     2 *
     var(--sidebar-contextual-edge)
   );
   --sidebar-contextual-text-start: calc(
-    var(--sidebar-width-icon) +
+    var(--sidebar-contextual-nav-width) +
     var(--space-2) -
     var(--sidebar-contextual-edge)
   );
@@ -102,7 +102,7 @@
 }
 
 [data-pen-sidebar]
-  .sidebar-pen-chat:not([aria-current="page"]):is(
+  .sidebar-pen-chat:not([data-nav-highlighted="true"]):is(
     :hover,
     [aria-busy="true"],
     [aria-expanded="true"]
@@ -297,6 +297,16 @@
  * icon column so nothing below it moves.
  */
 [data-sidebar-search-row] :is(input, .sidebar-search-trigger) {
+  padding-inline-start: calc(
+    var(--app-shell-sidebar-label-inset) -
+    var(--sidebar-contextual-edge) -
+    1px
+  );
+}
+
+[data-sidebar-contextual-index]
+  [data-sidebar-search-row]
+  :is(input, .sidebar-search-trigger) {
   padding-inline-start: var(--sidebar-contextual-text-start);
 }
 

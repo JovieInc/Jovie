@@ -1,16 +1,11 @@
 import { computeRatePercent } from '@/lib/analytics/metrics';
-import { getLimit } from '@/lib/entitlements/registry';
-
-const PRO_ANALYTICS_DAYS = getLimit('pro', 'analyticsRetentionDays');
 
 /**
  * What the paid plan turns on today, one short line each (JOV-17982). Each is
- * entitlement-gated: pre-release countdown pages, the paid analytics window
- * with city breakdowns, and a verification request our team reviews.
+ * entitlement-gated and subject to review where required.
  */
 export const UPGRADE_OFFER_LINES = [
   'Countdown pages before every release',
-  `${PRO_ANALYTICS_DAYS} days of numbers, down to the city`,
   "A verified badge, once our team checks it's you",
 ] as const;
 

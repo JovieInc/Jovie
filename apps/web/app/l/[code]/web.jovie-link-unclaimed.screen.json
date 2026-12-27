@@ -6,5 +6,6 @@
     "apps/web/app/l/[code]/page.tsx",
     "apps/web/app/l/[code]/claim/page.tsx"
   ],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

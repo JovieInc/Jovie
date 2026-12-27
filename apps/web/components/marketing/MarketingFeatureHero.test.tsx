@@ -69,6 +69,10 @@ describe('MarketingFeatureHero', () => {
 
       const media = screen.getByTestId('media');
       expect(media).toHaveTextContent('Live rows');
+      expect(media.closest('.marketing-feature-hero__media')).toHaveAttribute(
+        'data-hero-media',
+        'media'
+      );
       expect(
         title.compareDocumentPosition(media) & Node.DOCUMENT_POSITION_FOLLOWING
       ).toBeTruthy();
@@ -126,6 +130,83 @@ describe('MarketingFeatureHero', () => {
     expect(hero).toHaveAttribute('data-marketing-variant', 'centered-stage');
     expect(hero.closest('[data-hero-kind]')).toBeNull();
     expect(screen.getByTestId('media')).toHaveTextContent('Live rows');
+  });
+
+  it('opens the route kind with centred words, then the link, phone and places', () => {
+    render(
+      <MarketingFeatureHero
+        kind='route'
+        headingId='t'
+        owner='apps/web/components/marketing/MarketingFeatureHero.test.tsx'
+        title='Send one link. Fans pick where to listen.'
+        support='One address for the release.'
+        primaryCta={{ href: '/start', label: 'Create a Smart Link' }}
+        mediaTestId='media'
+        routeLink={<p>jov.ie/l/slow-weather</p>}
+        routePlaces={<p>Spotify, Apple Music, Deezer</p>}
+      >
+        <p>Phone</p>
+      </MarketingFeatureHero>
+    );
+    const hero = screen.getByTestId('marketing-section-hero');
+    expect(hero).toHaveAttribute('data-marketing-variant', 'centered-route');
+    expect(hero.closest('[data-hero-kind]')).toHaveAttribute(
+      'data-hero-kind',
+      'route'
+    );
+    expect(hero.closest('.marketing-feature-layout')).not.toBeNull();
+    const title = within(hero).getByRole('heading', { level: 1 });
+    const link = screen.getByText('jov.ie/l/slow-weather');
+    const phone = screen.getByTestId('media');
+    const places = screen.getByText('Spotify, Apple Music, Deezer');
+    expect(
+      screen.queryByRole('link', { name: 'Create a Smart Link' })
+    ).toBeNull();
+    expect(
+      title.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      link.compareDocumentPosition(phone) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      phone.compareDocumentPosition(places) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
+  it('reserves each product panel hero height, and the phone window height, before the product streams in', () => {
+    const css = readFileSync(
+      join(__dirname, 'MarketingFeatureHero.css'),
+      'utf8'
+    );
+    expect(css).toContain('min-height: var(--panel-loading-height, 0px)');
+    const panels = [
+      ['utm-links-panel', '556px', '490px'],
+      ['dsp-links-panel', '244px', '365px'],
+      ['isrc-panel', '210px', '314px'],
+      ['link-analytics-panel', '250px', '374px'],
+      ['release-scheduling-panel', '280px', '392px'],
+      ['command-palette-panel', '426px', '638px'],
+    ] as const;
+    const desktopAt = css.indexOf('@media (min-width: 1024px)');
+    const narrowCss = desktopAt === -1 ? '' : css.slice(0, desktopAt);
+    const desktop = desktopAt === -1 ? '' : css.slice(desktopAt);
+    for (const [id, narrow, wide] of panels) {
+      const reserved = (cssText: string, size: string) =>
+        new RegExp(
+          `data-hero-media="${id}"\\]\\s*\\{\\s*--panel-loading-height:\\s*${size};`
+        ).test(cssText);
+      expect(reserved(narrowCss, narrow), `${id} narrow reserved height`).toBe(
+        true
+      );
+      expect(reserved(desktop, wide), `${id} desktop reserved height`).toBe(
+        true
+      );
+    }
+    expect(css).toMatch(/--feature-hero-phone-show: 30rem;/);
+    expect(css).toMatch(/--feature-hero-phone-show: 45rem;/);
+    expect(css).toMatch(
+      /\.marketing-feature-hero__phone\s*\{\s*width: var\(--feature-hero-phone-width\);\s*height: var\(--feature-hero-phone-show\);/
+    );
   });
 
   it('keeps the light origin fixed while the media grows, so it never counts as layout shift', () => {

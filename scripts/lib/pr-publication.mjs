@@ -2,7 +2,7 @@
 // api-budget: github-user-core 300/hr - existing on-demand publication/read calls, at most 30 per update
 // api-budget: github-user-graphql 100/hr - existing on-demand publication metadata, at most 20 per update
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, mkdirSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { section } from '../pr-fleet-rules.mjs';
@@ -15,6 +15,7 @@ import {
   hasParkMarker,
 } from './auto-ready-provenance.mjs';
 import { classifyCiRisk, loadCiHarnessManifest } from './ci-harness.mjs';
+import { withRestFallback } from './gh-pr-rest.mjs';
 import { isRepairPr } from './preflight-changed.mjs';
 
 /** Called only after all body/diff gates pass. Reuse the existing repair reserve for
@@ -81,7 +82,7 @@ export function recordPublication(row) {
 }
 
 /** @type {(cwd: string, args: string[], options?: object) => {status: number|null, stdout: string, stderr: string, error?: Error}} */
-export const runGithub = (
+const runGithubDirect = (
   cwd,
   args,
   { once = false, priority = 'default', ...opts } = {}
@@ -99,6 +100,16 @@ export const runGithub = (
     ],
     { cwd, encoding: 'utf8', ...opts }
   );
+
+/**
+ * The shared GitHub CLI runner. A pull-request subcommand that GitHub refuses because GraphQL is
+ * unavailable in this session runs its REST plan instead (gh-pr-rest.mjs); every
+ * other result is returned unchanged.
+ * @type {(cwd: string, args: string[], options?: object) => {status: number|null, stdout: string, stderr: string, error?: Error}}
+ */
+export const runGithub = withRestFallback(runGithubDirect, {
+  readFile: file => readFileSync(file, 'utf8'),
+});
 
 /** Publish only the intended branch and prove the exact remote head before PR creation. */
 export function publishHead(git, a) {

@@ -98,8 +98,8 @@ test.describe('pill-state-continuity painted browser contract', () => {
       const circle = await button
         .locator('[data-part=morph-surface]')
         .boundingBox();
-      expect(circle?.width).toBeCloseTo(28, 2);
-      expect(circle?.height).toBeCloseTo(28, 2);
+      expect(circle?.width).toBeCloseTo(32, 2);
+      expect(circle?.height).toBeCloseTo(32, 2);
       expect(await button.boundingBox()).toEqual(slot);
       expect(await sibling.boundingBox()).toEqual(neighbor);
       await testInfo.attach(`pending-${theme}.png`, {
@@ -116,7 +116,7 @@ test.describe('pill-state-continuity painted browser contract', () => {
       );
       await expect(
         button.locator('[data-part=morph-surface]')
-      ).toHaveJSProperty('offsetWidth', 28);
+      ).toHaveJSProperty('offsetWidth', 32);
       await page.getByRole('button', { name: 'Reject request' }).click();
       await expect(button).toHaveAccessibleName('Could not complete. Retry');
       await expect(button.locator('[data-part=morph-label]')).toHaveCSS(

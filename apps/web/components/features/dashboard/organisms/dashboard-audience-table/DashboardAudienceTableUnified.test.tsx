@@ -51,12 +51,23 @@ function RegisteredRightPanel() {
   return useRightPanel();
 }
 
-function renderAudienceInteractions() {
+function renderAudienceInteractions(unified = false) {
   return renderWithProviders(
     <>
       <DashboardAudienceTableUnified
         mode='members'
         view='all'
+        overview={
+          unified
+            ? {
+                peopleCount: 1,
+                baseline: 0,
+                growth: [1],
+                nowMs: 0,
+                counts: { identified: 1, all: 1, contacts: 1, anonymous: 0 },
+              }
+            : undefined
+        }
         rows={[interactionMember]}
         total={1}
         sort='lastSeen'
@@ -78,6 +89,33 @@ describe('DashboardAudienceTableUnified', () => {
     vi.restoreAllMocks();
   });
 
+  it.each(['click', 'Enter'])(
+    'opens a person by %s from one table and keeps the row after close',
+    async method => {
+      renderAudienceInteractions(true);
+      expect(document.querySelectorAll('thead tr')).toHaveLength(1);
+      expect(screen.getAllByTestId('audience-overview')).toHaveLength(1);
+      expect(
+        screen.getByRole('button', { name: /All People 1/ })
+      ).toHaveAttribute('aria-pressed', 'true');
+      const row = document
+        .querySelector('table [data-table-person-cell]')
+        ?.closest('tr') as HTMLElement;
+      if (method === 'click') fireEvent.click(row);
+      else {
+        row.focus();
+        fireEvent.keyDown(row, { key: 'Enter' });
+      }
+      expect(
+        await screen.findByTestId('audience-member-header-card')
+      ).toHaveTextContent('Jamie Rivera');
+      fireEvent.click(screen.getByRole('button', { name: /^close$/i }));
+      expect(row).toHaveClass('audience-current');
+      expect(
+        screen.getByRole('button', { name: /All People 1/ })
+      ).toHaveAttribute('aria-pressed', 'true');
+    }
+  );
   it.each(['mobile card', 'context menu'])(
     'opens the selected member details from the %s when the panel is closed',
     async entryPoint => {
@@ -99,6 +137,7 @@ describe('DashboardAudienceTableUnified', () => {
           ?.closest('tr');
         expect(row).not.toBeNull();
         fireEvent.contextMenu(row as HTMLElement);
+        expect(await screen.findByRole('menu')).toHaveClass('p-1');
         fireEvent.click(
           await screen.findByRole('menuitem', { name: 'View Details' })
         );
@@ -245,10 +284,10 @@ describe('DashboardAudienceTableUnified', () => {
       .filter(Boolean);
     expect(headerLabels).toEqual(
       expect.arrayContaining([
-        'Member',
-        'State',
+        'Name',
+        'City',
         'Alerts',
-        'Engagement',
+        'Activity',
         'Last Seen',
         'Action',
       ])
@@ -310,7 +349,7 @@ describe('DashboardAudienceTableUnified', () => {
     await expectNoA11yViolations(populated.container);
   });
 
-  it('renders and virtualizes members on the 44px primary row with a face', () => {
+  it('renders and virtualizes members on the 40px primary row with a face', () => {
     const virtualization = vi.spyOn(
       tableVirtualization,
       'useTableVirtualization'
@@ -356,13 +395,13 @@ describe('DashboardAudienceTableUnified', () => {
     );
 
     const table = document.querySelector('table');
-    expect(table).toHaveAttribute('data-table-row-mode', 'list');
-    expect(table?.style.getPropertyValue('--table-row-height')).toBe('44px');
+    expect(table).toHaveAttribute('data-table-row-mode', 'compact');
+    expect(table?.style.getPropertyValue('--table-row-height')).toBe('40px');
     expect(table?.style.getPropertyValue('--table-cell-content-height')).toBe(
-      '36px'
+      '32px'
     );
     expect(virtualization).toHaveBeenCalledWith(
-      expect.objectContaining({ estimatedRowHeight: 44, enabled: true })
+      expect.objectContaining({ estimatedRowHeight: 40, enabled: true })
     );
     const person = document.querySelector('table [data-table-person-cell]');
     expect(person).toHaveTextContent('Maya Okaformaya@example.com');

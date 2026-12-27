@@ -28,8 +28,6 @@ export function canAutomaticallyCreateLinks(
     return false;
   }
   const price = getPriceMappingDetails(billing.stripePriceId);
-  return (
-    price?.legacy !== true &&
-    price?.offerCapabilities?.canAutoCreateLinks === true
-  );
+  // Older plans carry no offerCapabilities; a retired price of this offer does.
+  return price?.offerCapabilities?.canAutoCreateLinks === true;
 }

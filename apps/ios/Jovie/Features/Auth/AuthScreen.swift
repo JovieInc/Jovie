@@ -1,3 +1,4 @@
+import JovieKit
 import SwiftUI
 
 struct AuthScreen: View {
@@ -201,5 +202,58 @@ private struct AuthEntranceModifier: ViewModifier {
 private extension View {
   func authEntrance(hasAppeared: Bool, reduceMotion: Bool, delay: Double, offset: CGFloat) -> some View {
     modifier(AuthEntranceModifier(hasAppeared: hasAppeared, reduceMotion: reduceMotion, delay: delay, offset: offset))
+  }
+}
+
+/// Jovie's brand for the shared login. The photo slot stays empty until the
+/// final photo is approved; the PR that adds it also makes this the live screen.
+enum JovieLogin {
+  static let brand = brand(photo: nil)
+
+  static func brand(photo: Image?) -> LoginBrand {
+    LoginBrand(
+      name: "Jovie",
+      photo: photo,
+      methods: [.google, .apple, .email],
+      termsURL: URL(string: "https://jov.ie/legal/terms")!,
+      privacyURL: URL(string: "https://jov.ie/legal/privacy")!,
+      supportURL: URL(string: "https://jov.ie/support")!,
+      fontName: "Inter Variable"
+    )
+  }
+
+  static func status(
+    isSignInUnavailable: Bool,
+    isOpening: Bool,
+    errorMessage: String?
+  ) -> LoginStatus {
+    if isSignInUnavailable {
+      return .unavailable("Sign-in is unavailable. Install the latest build.")
+    }
+    if isOpening {
+      return .opening("Opening Browser...")
+    }
+    return errorMessage.map(LoginStatus.failed) ?? .ready
+  }
+}
+
+/// Takes the same inputs as `AuthScreen`, so it can replace it in `RootView`.
+struct JovieLoginScreen: View {
+  let isMock: Bool
+  let isSignInUnavailable: Bool
+  let errorMessage: String?
+  let authCoordinator: MobileAuthCoordinator
+
+  var body: some View {
+    PhotoLoginScreen(
+      brand: JovieLogin.brand,
+      status: JovieLogin.status(
+        isSignInUnavailable: isSignInUnavailable,
+        isOpening: authCoordinator.isOpening,
+        errorMessage: errorMessage
+      )
+    ) { request in
+      authCoordinator.startBrowserAuth(isMock: isMock, request: request)
+    }
   }
 }

@@ -1,10 +1,15 @@
 'use client';
 
 import { Input, PlainButton } from '@jovie/ui';
+import {
+  QueryClient,
+  QueryClientContext,
+  QueryClientProvider,
+} from '@tanstack/react-query';
 import { ArrowLeft, X } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useContext, useMemo, useState } from 'react';
 import { SubscriptionConfirmedBanner } from '@/features/profile/SubscriptionConfirmedBanner';
 import { track } from '@/lib/analytics';
 import { captureError } from '@/lib/error-tracking';
@@ -45,7 +50,26 @@ interface AlertGrowthLandingProps {
   readonly exitHref?: string;
 }
 
-export function AlertGrowthLanding({
+// Public alerts, pending assets and unpublished releases can all render
+// outside the app shell. Keep the fallback client local to this render tree.
+export function AlertGrowthLanding(props: AlertGrowthLandingProps) {
+  return useContext(QueryClientContext) ? (
+    <AlertGrowthForm {...props} />
+  ) : (
+    <StandaloneAlertGrowthForm {...props} />
+  );
+}
+
+function StandaloneAlertGrowthForm(props: AlertGrowthLandingProps) {
+  const [client] = useState(() => new QueryClient());
+  return (
+    <QueryClientProvider client={client}>
+      <AlertGrowthForm {...props} />
+    </QueryClientProvider>
+  );
+}
+
+function AlertGrowthForm({
   artist,
   smsEnabled = false,
   sourceCode: sourceCodeProp,
@@ -212,12 +236,12 @@ export function AlertGrowthLanding({
         <header className='mb-6'>
           <p className='text-secondary-token text-app'>{APP_LABEL}</p>
           <h1 className='mt-2 text-2xl font-semibold leading-[1.08] tracking-normal'>
-            Get Alerts First.
+            Join The List.
           </h1>
           <p className='text-secondary-token mt-3 max-w-[28rem] text-sm leading-5'>
-            {smsEnabled ? 'Text or email' : 'Email'} alerts for new music,
-            shows, and major updates from{' '}
-            <span className='text-primary-token'>{artistName}</span>.
+            Sign up by {smsEnabled ? 'text or email' : 'email'} to join{' '}
+            <span className='text-primary-token'>{artistName}</span>&apos;s
+            list.
           </p>
         </header>
 
@@ -346,17 +370,6 @@ export function AlertGrowthLanding({
           </form>
         )}
 
-        <ul className='mt-8 grid gap-2'>
-          {PROOF_POINTS.map(point => (
-            <li
-              key={point}
-              className='border-subtle text-secondary-token rounded-(--profile-action-radius) border bg-surface-1 px-3.5 py-3 text-app'
-            >
-              {point}
-            </li>
-          ))}
-        </ul>
-
         <div className='mt-6 text-center'>
           <Link
             href={profileHref}
@@ -371,8 +384,7 @@ export function AlertGrowthLanding({
           Powered by{' '}
           <Link href='/' className='text-primary-token underline'>
             Jovie
-          </Link>{' '}
-          · Fan alerts, direct from the artist.
+          </Link>
         </footer>
       </div>
     </main>
@@ -443,17 +455,11 @@ function SubscribedState({
       </h2>
       <p className='text-secondary-token mt-2 text-sm'>
         {channel === 'sms'
-          ? "We'll text you when there's something worth your time. Reply STOP to opt out anytime."
-          : "We'll email you when there's something worth your time. Unsubscribe anytime from any email."}
+          ? 'Text back "stop" to opt out anytime.'
+          : 'Unsubscribe anytime from any email.'}
       </p>
     </div>
   );
 }
 
 const APP_LABEL = 'Jovie Alerts';
-
-const PROOF_POINTS = [
-  'New music the moment it launches',
-  'Tour dates and presale windows',
-  'Merch launches and major announcements',
-] as const;

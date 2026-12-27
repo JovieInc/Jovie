@@ -115,7 +115,10 @@ function runStep(prPaths, { patchClassifier = false } = {}) {
 /** @param {any} source */
 function assertRequiredClassifier(source) {
   const job = source.jobs.deterministic;
-  assert.equal(job.if, undefined);
+  assert.equal(
+    job.if,
+    "needs.source-base.outputs.verdict != 'success' && needs.source-base.outputs.verdict != 'failure'"
+  );
   assert.equal(job['continue-on-error'], undefined);
   assert.deepEqual(Object.keys(job.strategy.matrix), ['lane']);
   assert.equal(
@@ -151,7 +154,10 @@ function assertRequiredClassifier(source) {
   );
 
   const ready = source.jobs.ready;
-  assert.equal(ready.if, '${{ always() }}');
+  assert.equal(
+    ready.if,
+    "${{ always() && github.event.pull_request.state != 'closed' && github.event.pull_request.merged != true }}"
+  );
   assert.ok(ready.needs.includes('deterministic'));
   const proof = ready.steps.find(
     (/** @type {any} */ candidate) =>

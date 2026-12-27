@@ -20,7 +20,7 @@ describe('marketing filler card guards (JOV-17136)', () => {
   });
 
   it('drops duplicate reactivation outcome cards from /artist-notifications copy', () => {
-    expect(notificationsCopy).toMatch(/outputs:\s*\[\s*\],/);
+    expect(notificationsCopy).not.toMatch(/outputs:/);
     expect(notificationsCopy).not.toMatch(/release-alerts/);
   });
 });

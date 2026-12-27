@@ -3,9 +3,9 @@
 import { useMemo } from 'react';
 import { readMeasuredDashboardCount } from '@/lib/analytics/evidence-receipt';
 import { CANONICAL_METRICS } from '@/lib/analytics/metrics';
+import { WAITING_TASKS } from '@/lib/inbox/waiting';
 import { useDashboardAnalyticsQuery, useReleasesQuery } from '@/lib/queries';
 import { useTasksQuery } from '@/lib/queries/useTasksQuery';
-import { OPEN_TASK_STATUS } from '@/lib/tasks/task-board';
 import type { TaskAgentStatus, TaskView } from '@/lib/tasks/types';
 import {
   buildHomeStats,
@@ -16,7 +16,7 @@ import {
   selectHomeLeadRelease,
 } from './home-catalog';
 
-const HOME_ROW_LIMIT = 3;
+const HOME_ROW_LIMIT = WAITING_TASKS.limit;
 
 const AGENT_STATUS_LABELS: Partial<Record<TaskAgentStatus, string>> = {
   queued: 'Queued',
@@ -49,11 +49,7 @@ export type HomeCatalogState =
  */
 export function useHomeCatalog(profileId: string): HomeCatalogState {
   const releases = useReleasesQuery(profileId);
-  const waiting = useTasksQuery(profileId, {
-    status: OPEN_TASK_STATUS,
-    assigneeKind: 'human',
-    limit: HOME_ROW_LIMIT,
-  });
+  const waiting = useTasksQuery(profileId, WAITING_TASKS);
   const jovieDoing = useTasksQuery(profileId, {
     status: 'in_progress',
     assigneeKind: 'jovie',

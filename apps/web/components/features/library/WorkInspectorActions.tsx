@@ -3,10 +3,17 @@
 import { Button } from '@jovie/ui';
 import { Copy, ExternalLink, Sparkles } from 'lucide-react';
 import Link from 'next/link';
-import { type ReactNode, useCallback, useMemo, useState } from 'react';
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import type { LibraryReleaseAsset } from '@/app/app/(shell)/library/library-data';
 import { toast } from '@/components/feedback';
 import { buildReleaseTasksRoute } from '@/constants/routes';
+import { resolvePrimaryShareTarget } from '@/lib/library/share-targets';
 import {
   deriveWorkPrimaryAction,
   launchesForWork,
@@ -16,16 +23,8 @@ import {
 const QUIET_LINK_CLASS =
   'inline-flex h-7 items-center gap-1 rounded-lg px-2 text-xs font-medium text-secondary-token transition-colors hover:bg-surface-1 hover:text-primary-token';
 
-function workPageUrl(asset: LibraryReleaseAsset): string | null {
-  const share = asset.share;
-  if (share?.visibility === 'public' && share.shareUrl) {
-    return share.shareUrl;
-  }
-  if (asset.smartLinkPath) {
-    const origin = globalThis.location?.origin ?? 'https://jovie.app';
-    return `${origin}${asset.smartLinkPath}`;
-  }
-  return share?.shareUrl ?? null;
+function workPageUrl(asset: LibraryReleaseAsset) {
+  return resolvePrimaryShareTarget(asset)?.url ?? null;
 }
 
 function WorkLaunchRow({
@@ -136,6 +135,7 @@ export function WorkInspectorActions({
   onRetryLaunchKit,
   preview = null,
   showSharingActions = true,
+  askInMenu = false,
 }: {
   readonly asset: LibraryReleaseAsset;
   /** Canonical launches for any work; only entries scoped to `asset.id` render. */
@@ -151,8 +151,14 @@ export function WorkInspectorActions({
   readonly preview?: ReactNode;
   /** Hide duplicate sharing controls when the inspector's link row owns them. */
   readonly showSharingActions?: boolean;
+  readonly askInMenu?: boolean;
 }) {
   const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = globalThis.setTimeout(() => setCopied(false), 2000);
+    return () => globalThis.clearTimeout(timer);
+  }, [copied]);
   const action = useMemo(
     () => deriveWorkPrimaryAction({ asset, canPublish }),
     [asset, canPublish]
@@ -180,7 +186,6 @@ export function WorkInspectorActions({
       await globalThis.navigator?.clipboard?.writeText(pageUrl);
       setCopied(true);
       toast.success('Page link copied');
-      globalThis.setTimeout?.(() => setCopied(false), 2000);
     } catch {
       toast.error('Could not copy link');
     }
@@ -189,6 +194,7 @@ export function WorkInspectorActions({
   return (
     <div className='space-y-2' data-testid={`work-actions-${asset.id}`}>
       <div className='flex flex-wrap items-center gap-x-1.5 gap-y-2'>
+        {askInMenu ? preview : null}
         {showSharingActions && action.kind === 'share_page' ? (
           <Button
             type='button'
@@ -239,39 +245,41 @@ export function WorkInspectorActions({
             disabled={disabled}
             data-testid='work-action-share-privately'
           >
-            Share Privately
+            Share Files
           </Button>
         ) : null}
 
-        <div className='flex max-w-full shrink-0 flex-wrap items-center gap-1.5'>
-          {showSharingActions && action.kind === 'share_page' && pageUrl ? (
+        {!askInMenu && (
+          <div className='flex max-w-full shrink-0 flex-wrap items-center gap-1.5'>
+            {showSharingActions && action.kind === 'share_page' && pageUrl ? (
+              <Button
+                asChild
+                variant='secondary'
+                size='sm'
+                data-testid='work-action-preview-page'
+              >
+                <a href={pageUrl} target='_blank' rel='noopener noreferrer'>
+                  <ExternalLink className='h-3.5 w-3.5' strokeWidth={2.25} />
+                  Preview Page
+                </a>
+              </Button>
+            ) : null}
+
+            {preview}
+
             <Button
-              asChild
+              type='button'
               variant='secondary'
               size='sm'
-              data-testid='work-action-preview-page'
+              onClick={onAskJovie}
+              disabled={disabled || !onAskJovie}
+              data-testid='work-action-ask-jovie'
             >
-              <a href={pageUrl} target='_blank' rel='noopener noreferrer'>
-                <ExternalLink className='h-3.5 w-3.5' strokeWidth={2.25} />
-                Preview Page
-              </a>
+              <Sparkles className='h-3.5 w-3.5' strokeWidth={2.25} />
+              Ask Jovie
             </Button>
-          ) : null}
-
-          {preview}
-
-          <Button
-            type='button'
-            variant='secondary'
-            size='sm'
-            onClick={onAskJovie}
-            disabled={disabled || !onAskJovie}
-            data-testid='work-action-ask-jovie'
-          >
-            <Sparkles className='h-3.5 w-3.5' strokeWidth={2.25} />
-            Ask Jovie
-          </Button>
-        </div>
+          </div>
+        )}
       </div>
 
       {action.blockedReason ? (

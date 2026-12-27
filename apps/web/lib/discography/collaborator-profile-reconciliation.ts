@@ -1,3 +1,4 @@
+import { profilePublication } from '@/lib/profile/publication';
 import 'server-only';
 
 import {
@@ -432,12 +433,11 @@ export async function reconcileCandidate(
           genres: spotifyArtist?.genres ? [...spotifyArtist.genres] : null,
           spotifyFollowers: spotifyArtist?.followers?.total ?? null,
           spotifyPopularity: spotifyArtist?.popularity ?? null,
-          isPublic: true,
+          ...(await profilePublication({ current: null })),
           isVerified: false,
           isFeatured: false,
           isClaimed: false,
-          // Unconsented profiles are excluded from marketing/featured use.
-          marketingOptOut: true,
+          marketingOptOut: true, // Exclude unconsented profiles from promotion.
           ingestionStatus: 'idle',
           ingestionSourcePlatform: 'spotify_release_credit',
           settings: {

@@ -22,8 +22,7 @@
 //     Downloads the Golden Path evidence artifact for the exact candidate SHA.
 //     Finding nothing is not an error here; the gate blocks on missing evidence.
 //     Golden Path runs beside main CI in golden-path.yml (JOV-16161), so a
-//     fast staging generation can reach this gate first. When the range needs
-//     journeys and a Golden Path run for the candidate is still queued or
+//     fast staging generation can reach this gate first. When a Golden Path run for the candidate is still queued or
 //     running, it polls for at most --wait-seconds and logs every wait. With
 //     no run in flight it stops at once, so a missing run still blocks.
 //     --defer-in-flight true with a spent wait budget writes out-dir/.deferred
@@ -32,8 +31,6 @@
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { runGh, splitIncluded } from '../packages/api-client/gh.ts';
-import { readCommissioningPolicy } from './lib/golden-path-commissioning.mjs';
-import { blockingJourneyEvidenceRequired } from './lib/promotion-journey-evidence.mjs';
 import { gradeReleaseRange } from './lib/release-range-risk.mjs';
 
 const SHA = /^[0-9a-f]{40}$/;
@@ -294,23 +291,26 @@ export function unexpiredEvidenceRunIds(payload, candidate) {
 
 export function goldenPathRunsPath(repo, candidate) {
   if (!REPO.test(repo ?? '') || !SHA.test(candidate ?? '')) return null;
-  return `repos/${repo}/actions/workflows/${GOLDEN_PATH_WORKFLOW}/runs?head_sha=${candidate}&per_page=10`;
+  return `repos/${repo}/actions/workflows/${GOLDEN_PATH_WORKFLOW}/runs?branch=main&head_sha=${candidate}&per_page=100`;
 }
 
-/** Golden Path runs for the exact candidate that have not finished yet. */
-export function inFlightGoldenPathRuns(payload, candidate) {
-  const runs = Array.isArray(payload?.workflow_runs)
-    ? payload.workflow_runs
-    : [];
-  return runs
+// A later timeout can leave an older green artifact behind. Only a
+// completed main attempt can supply evidence. Live comparisons can fail
+// during a price change. The gate grades both journey receipts separately.
+function latestMainRun(payload, candidate) {
+  if (!Array.isArray(payload?.workflow_runs)) return null;
+  return payload.workflow_runs
     .filter(
       run =>
-        run &&
-        run.head_sha === candidate &&
-        run.status !== 'completed' &&
-        RUN_ID.test(String(run.id ?? ''))
+        run?.head_sha === candidate &&
+        run.head_branch === 'main' &&
+        ['push', 'workflow_dispatch'].includes(run.event)
     )
-    .map(run => ({ id: String(run.id), status: String(run.status) }));
+    .sort(
+      (a, b) =>
+        Date.parse(b.run_started_at ?? b.created_at) -
+          Date.parse(a.run_started_at ?? a.created_at) || b.id - a.id
+    )[0];
 }
 
 /**
@@ -331,20 +331,35 @@ export async function awaitEvidenceRunIds({
 }) {
   const deadline = now() + Math.max(0, waitMs);
   for (;;) {
-    const runIds = unexpiredEvidenceRunIds(await listArtifacts(), candidate);
-    if (runIds.length > 0) return { runIds, waited: false };
-    const left = deadline - now();
-    if (left <= 0) {
-      if (!deferInFlight) return { runIds, reason: 'wait-budget-spent' };
-      const inFlight = inFlightGoldenPathRuns(await listRuns(), candidate);
-      if (inFlight.length > 0) return { runIds, reason: 'deferred-in-flight' };
-      return { runIds, reason: 'wait-budget-spent' };
+    const run = latestMainRun(await listRuns(), candidate);
+    if (!run || !RUN_ID.test(String(run.id)))
+      return { runIds: [], reason: 'no-run-in-flight' };
+    if (run.status === 'completed') {
+      if (!['success', 'failure'].includes(run.conclusion))
+        return { runIds: [], reason: 'unsuccessful-run' };
+      const payload = await listArtifacts();
+      const artifacts = Array.isArray(payload?.artifacts)
+        ? payload.artifacts.filter(
+            a =>
+              a?.name === evidenceArtifactName(candidate) &&
+              a.workflow_run?.id === run.id &&
+              Date.parse(a.created_at) >= Date.parse(run.run_started_at)
+          )
+        : [];
+      const runIds = unexpiredEvidenceRunIds({ artifacts }, candidate);
+      return runIds.length
+        ? { runIds, waited: now() > deadline - waitMs }
+        : { runIds, reason: 'missing-evidence' };
     }
-    const inFlight = inFlightGoldenPathRuns(await listRuns(), candidate);
-    if (inFlight.length === 0) return { runIds, reason: 'no-run-in-flight' };
+    const left = deadline - now();
+    if (left <= 0)
+      return {
+        runIds: [],
+        reason: deferInFlight ? 'deferred-in-flight' : 'wait-budget-spent',
+      };
     const pause = Math.min(pollMs, left);
     log(
-      `::notice::Waiting for Golden Path evidence for ${candidate}: run ${inFlight[0].id} is ${inFlight[0].status}; ${Math.ceil(left / 1000)}s of the wait left.`
+      `::notice::Waiting for Golden Path evidence for ${candidate}: run ${run.id} is ${run.status}; ${Math.ceil(left / 1000)}s of the wait left.`
     );
     await sleep(pause);
   }
@@ -413,16 +428,12 @@ export async function main(argv) {
       );
       return 0;
     }
-    const range = o.range ? jsonObject(readText(o.range)) : null;
-    const blocking =
-      !o.range ||
-      blockingJourneyEvidenceRequired(range, readCommissioningPolicy());
-    const waitMs = blocking ? waitSeconds(o['wait-seconds']) * 1000 : 0;
+    const waitMs = waitSeconds(o['wait-seconds']) * 1000;
     const runsPath = goldenPathRunsPath(o.repo, o.candidate);
     const { runIds, reason } = await awaitEvidenceRunIds({
       candidate: o.candidate,
       waitMs,
-      deferInFlight: blocking && o['defer-in-flight'] === 'true',
+      deferInFlight: o['defer-in-flight'] === 'true',
       listArtifacts: async () => jsonObject((await gh(['api', path])) ?? ''),
       listRuns: async () => jsonObject((await gh(['api', runsPath])) ?? ''),
     });
@@ -435,9 +446,8 @@ export async function main(argv) {
         return 0;
       }
       // The journey gate below blocks on missing evidence; say why, loudly.
-      const level = waitMs > 0 ? '::error::' : '';
       console.error(
-        `${level}no unexpired ${name} artifact for candidate ${o.candidate} (${reason})`
+        `no unexpired ${name} artifact for candidate ${o.candidate} (${reason})`
       );
       return 0;
     }

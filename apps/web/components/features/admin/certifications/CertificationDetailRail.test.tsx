@@ -85,6 +85,7 @@ describe('CertificationDetailRail', () => {
     expect(screen.queryByTestId('certification-blockers')).toBeNull();
     fireEvent.click(screen.getByRole('tab', { name: 'Evidence' }));
     const evidence = screen.getByTestId('certification-evidence');
+    expect(evidence).not.toHaveClass('px-3');
     const run = within(evidence).getByRole('link', {
       name: /actions\/runs\/1/,
     });

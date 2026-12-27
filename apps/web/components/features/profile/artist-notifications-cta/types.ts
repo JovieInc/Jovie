@@ -54,7 +54,7 @@ export function resolveNotificationSource(
 
 export interface ArtistNotificationsCTAProps {
   readonly artist: Artist;
-  readonly presentation?: 'overlay' | 'inline' | 'modal';
+  readonly presentation?: 'overlay' | 'inline' | 'modal' | 'drawer';
   readonly portalContainer?: HTMLElement | null;
   /**
    * Controls the base rendering style when notifications are disabled or idle.

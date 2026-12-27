@@ -67,14 +67,14 @@ describe('deriveWorkPrimaryAction', () => {
     expect(action.blockedReason).toBeNull();
   });
 
-  it('treats a private share setting as intentional private work', () => {
+  it('ignores legacy private share settings on a visible release', () => {
     const action = deriveWorkPrimaryAction({
       asset: asset({
         share: { visibility: 'private', shareUrl: 'https://jov.ie/p/tok' },
       }),
       canPublish: true,
     });
-    expect(action.kind).toBe('share_privately');
+    expect(action.kind).toBe('share_page');
   });
 
   it('keeps non-release work on private sharing', () => {

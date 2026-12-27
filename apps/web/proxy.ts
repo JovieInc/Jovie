@@ -16,6 +16,11 @@ import {
   resolveTestBypassUserId,
 } from '@/lib/auth/test-mode';
 import { resolveDesktopMarketingRedirect } from '@/lib/desktop/desktop-marketing-guard';
+import { rewriteReleaseAccess } from '@/lib/library/release-rewrite';
+import {
+  CLAIM_ALIAS_REDIRECT_STATUS,
+  resolveClaimAliasRedirect,
+} from '@/lib/routing/claim-alias-redirect';
 import {
   gateProfilePublicationAtEdge,
   getProfileModeQueryRewrite,
@@ -200,8 +205,32 @@ export default async function middleware(
     return createFastNotFoundResponse();
   }
 
+  if (req.nextUrl.pathname.replace(/\/$/, '') === '/p/release-access')
+    return createFastNotFoundResponse();
+  const keyed = rewriteReleaseAccess(req);
+  if (keyed) return keyed;
   const duplicateAliasSourceRedirect = getDuplicateAliasSourceRedirect(req);
   if (duplicateAliasSourceRedirect) return duplicateAliasSourceRedirect;
+
+  // /you and /u are temporary claim aliases (JOV-17949). Redirect before the
+  // profile publication gate and the reserved-handle 404, keep the query
+  // string, and use 307 so browsers do not remember the hop.
+  if (req.method === 'GET' || req.method === 'HEAD') {
+    const claimAlias = resolveClaimAliasRedirect(req.nextUrl.pathname);
+    if (claimAlias) {
+      const targetUrl = req.nextUrl.clone();
+      targetUrl.pathname = claimAlias;
+      const claimAliasResponse = NextResponse.redirect(
+        targetUrl,
+        CLAIM_ALIAS_REDIRECT_STATUS
+      );
+      const claimAliasHost = analyzeHost(req.nextUrl.hostname);
+      if (claimAliasHost.isMainHost) {
+        await captureFirstTouchEnvelope(req, claimAliasResponse);
+      }
+      return claimAliasResponse;
+    }
+  }
 
   const hostInfo = analyzeHost(req.nextUrl.hostname);
   if (hostInfo.isSupportHost) {

@@ -1,5 +1,6 @@
 import { tool, type UIMessage } from 'ai';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { resetCreditBreakers } from '@/lib/ai/credit-failover';
 import { chatToolSchema } from '@/lib/chat/strict-schema';
 import type { RateLimitResult } from '@/lib/rate-limit/types';
 
@@ -62,13 +63,13 @@ const finish = (reason: 'stop' | 'tool-calls') => ({
 
 /** Runs a real chat turn against a fake gateway that answers call N. */
 async function runTurn(
-  respond: (call: number) => Response,
+  respond: (call: number, url: string, body: string) => Response,
   onError = createWeeklyMessageRefund('user_1', 'trial', charge)
 ) {
   let call = 0;
   vi.stubGlobal(
     'fetch',
-    vi.fn(async () => respond(++call))
+    vi.fn(async (url, init) => respond(++call, String(url), String(init?.body)))
   );
   const { streamResult } = await executeChatTurn({
     uiMessages: [
@@ -119,7 +120,7 @@ async function runTurn(
     requestId: 'r1',
     onStreamError: onError,
   } as unknown as Parameters<typeof executeChatTurn>[0]);
-  await streamResult.toUIMessageStreamResponse().text();
+  return streamResult.toUIMessageStreamResponse().text();
 }
 
 describe('weekly message refund', () => {
@@ -130,10 +131,58 @@ describe('weekly message refund', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
   });
   afterEach(() => {
+    resetCreditBreakers();
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
+
+  it.each(['http', 'stream', 'text-start', 'reasoning-start'])(
+    'answers tool-enabled chat on Workers AI after a budget refusal at %s',
+    async kind => {
+      vi.stubEnv('WORKERS_AI_TOKEN', 'fixture');
+      vi.stubEnv('WORKERS_AI_BASE_URL', 'https://workers.invalid/v1');
+      const calls: string[] = [];
+      const response = await runTurn((call, url, body) => {
+        calls.push(url);
+        if (call === 1) {
+          const error = {
+            name: 'GatewayBudgetExceededError',
+            message: 'API key budget exceeded',
+          };
+          if (kind === 'http')
+            return jsonError(402, error.message, 'quota_for_entity_exceeded');
+          return stream(
+            { type: 'stream-start', warnings: [] },
+            ...(kind === 'stream' ? [] : [{ type: kind, id: 'empty' }]),
+            { type: 'error', error }
+          );
+        }
+        expect(JSON.parse(body).tools).toContainEqual(
+          expect.objectContaining({
+            function: expect.objectContaining({ name: 'lookup' }),
+          })
+        );
+        return stream({
+          id: 'backup',
+          model: 'backup',
+          created: 1,
+          choices: [
+            {
+              index: 0,
+              delta: { role: 'assistant', content: 'Start with a date.' },
+              finish_reason: 'stop',
+            },
+          ],
+        });
+      });
+      expect(calls).toHaveLength(2);
+      expect(calls[1]).toContain('workers.invalid');
+      expect(response).toContain('Start with a date.');
+      expect(refund).not.toHaveBeenCalled();
+    },
+    30000
+  );
 
   it.each([
     ['a spending limit', budgetRefusal],

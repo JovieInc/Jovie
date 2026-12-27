@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   getSessionContext,
   isUnauthorizedSessionError,
+  UnauthorizedSessionError,
 } from '@/lib/auth/session';
 import { requireCreatorDocumentAccess } from '@/lib/creator-documents/access';
 import {
@@ -21,10 +22,11 @@ export async function POST(
   context: { readonly params: Promise<{ readonly id: string }> }
 ) {
   try {
-    const { profile, user } = await getSessionContext({ requireProfile: true });
+    const { profile, user } = await getSessionContext();
+    if (!profile) throw new UnauthorizedSessionError();
     await requireCreatorDocumentAccess({
       userId: user.id,
-      profileId: profile!.id,
+      profileId: profile.id,
     });
     const parsed = reviewSchema.safeParse(
       await request.json().catch(() => undefined)
@@ -43,7 +45,7 @@ export async function POST(
       );
     }
     await completeCreatorEvidenceReview({
-      creatorProfileId: profile!.id,
+      creatorProfileId: profile.id,
       documentId: id,
       revision: parsed.data.revision,
     });

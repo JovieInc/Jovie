@@ -330,7 +330,7 @@ export function useSubscriptionForm({
 
       if (response.pendingConfirmation) {
         setNotificationsState('pending_confirmation');
-        if (channel === 'email' && response.requiresOtp === false) {
+        if (channel === 'email') {
           rememberSignup(artist.id, response, submit);
           return 'check_email';
         }

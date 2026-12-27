@@ -66,7 +66,7 @@ describe('useRailMotionPhase (JOV-4522)', () => {
     expect(result.current).toBe('opening');
   });
 
-  it('walks closed -> opening -> open in one cinematic duration', () => {
+  it('walks closed -> opening -> open in one panel duration', () => {
     let open = false;
     const { result, rerender } = renderHook(() => useRailMotionPhase(open));
 
@@ -169,20 +169,18 @@ describe('shell rail-motion tokens (JOV-4522)', () => {
     );
   });
 
-  it('mirrors the cinematic duration token so phase settle matches CSS', () => {
+  it('mirrors the panel duration token so phase settle matches CSS', () => {
     const css = readFileSync(
       path.join(webRoot, 'styles/design-system.css'),
       'utf8'
     );
-    expect(css).toContain(
-      `--ds-motion-cinematic-duration: ${SHELL_RAIL_MOTION_MS}ms`
-    );
+    expect(css).toContain(`--duration-slow: ${SHELL_RAIL_MOTION_MS}ms`);
   });
 
-  it('keeps allocation, sheet, and label staging on cinematic timing with a reduced-motion exit', () => {
+  it('keeps allocation, sheet, and label staging on panel timing with a reduced-motion exit', () => {
     for (const classes of [SHELL_RAIL_ALLOCATION, SHELL_RAIL_SHEET]) {
-      expect(classes).toContain('duration-cinematic');
-      expect(classes).toContain('ease-cinematic');
+      expect(classes).toContain('duration-slow');
+      expect(classes).toContain('ease-out');
       expect(classes).toContain('motion-reduce:transition-none');
     }
   });
@@ -198,8 +196,8 @@ describe('shell rail-motion tokens (JOV-4522)', () => {
     );
     // Same motion as the text-only stage.
     for (const token of [
-      'duration-cinematic',
-      'ease-cinematic',
+      'duration-slow',
+      'ease-out',
       'motion-reduce:transition-none',
       'group-data-[collapsible=icon]:max-w-0',
     ]) {

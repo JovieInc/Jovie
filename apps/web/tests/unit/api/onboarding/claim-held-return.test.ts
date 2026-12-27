@@ -65,9 +65,12 @@ vi.mock('@/lib/waitlist/support-load.server', () => ({
   }),
 }));
 vi.mock('@/lib/waitlist/golden-path-admission.server', () => ({
-  decideGoldenPathAdmissionForArtist: async () => {
+  readGoldenPathTurnContext: async () => {
     if (h.undecided) throw new AdmissionUndecidedError();
-    return h.decision;
+    return {
+      verdict: h.decision.admit ? 'ELIGIBLE' : 'BLOCKED',
+      holdReason: null,
+    };
   },
   requiresProofBeforePublic: async () => true,
 }));
@@ -203,6 +206,9 @@ describe('POST /api/onboarding/claim for an artist our own checks held', () => {
     'hold_learnings_unavailable',
     'hold_capacity_full',
     'hold_outranked',
+    'hold_auto_accept_disabled',
+    'hold_open_learnings',
+    'hold_support_load',
   ])('admits them on return after %s, using one daily slot', async hold => {
     await seedHeldArtist(hold);
 
@@ -265,8 +271,6 @@ describe('POST /api/onboarding/claim for an artist our own checks held', () => {
   });
 
   it.each([
-    'hold_open_learnings',
-    'hold_support_load',
     'hold_high_profile_needs_verification',
     'hold_identity_unresolved',
     null,

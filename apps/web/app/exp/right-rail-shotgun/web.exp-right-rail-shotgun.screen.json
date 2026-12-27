@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "exp-right-rail-shotgun",
   "sources": ["apps/web/app/exp/right-rail-shotgun/page.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

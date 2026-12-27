@@ -15,12 +15,46 @@ import test from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { load as yamlLoad } from 'js-yaml';
 import ts from 'typescript';
-import { buildAffectedTestPlan } from '../../run-affected-tests.mjs';
+import {
+  buildAffectedTestPlan,
+  buildFullSuiteCommands,
+} from '../../run-affected-tests.mjs';
 import { ONBOARDING_TEST_PRODUCERS } from '../onboarding-test-producers.mjs';
 import { PRODUCT_SHOT_TEST_PRODUCERS } from '../product-shot-test-producers.mjs';
 import { MODULE_INIT_FILES } from '../trusted-test-planner-snapshot.mjs';
 
 const ROOT = join(import.meta.dirname, '../../..');
+
+test('only lib code and the node-environment list narrow the web suite', () => {
+  const lib = 'apps/web/lib/unknown.ts';
+  for (const [narrows, ...files] of [
+    [true],
+    [true, 'apps/web/tests/node-environment-files.json'],
+    [true, 'scripts/lanes/hyperagent_lane.py'],
+    [false, 'apps/web/hooks/unknown.ts'],
+    [false, 'apps/web/lib/unknown.json'],
+    [false, 'packages/copy/unknown.ts'],
+    [false, 'pnpm-lock.yaml'],
+    // An unmapped Python peer needs the full suite without lib files too.
+    [
+      false,
+      'scripts/lanes/hyperagent_lane.py',
+      'scripts/lanes/unmapped_peer.py',
+    ],
+  ]) {
+    const plan = buildAffectedTestPlan([lib, ...files]);
+    assert.equal(plan.mode, 'full', files.join());
+    assert.equal(plan.webLibNarrowing, narrows, files.join());
+  }
+});
+
+test('a narrowed selection reaches every web shard', () => {
+  const shards = buildFullSuiteCommands('2', 2, [
+    'apps/web/lib/a.test.ts',
+  ]).filter(([, args]) => args.includes('--shard'));
+  assert.equal(shards.length, 2);
+  for (const [, args] of shards) assert.equal(args.at(-1), 'lib/a.test.ts');
+});
 
 for (const [source, producers] of PRODUCT_SHOT_TEST_PRODUCERS) {
   test('product-shot producer selects its real tests: ' + source, () => {

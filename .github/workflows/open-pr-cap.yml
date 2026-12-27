@@ -21,12 +21,25 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: open-pr-cap-${{ github.event.pull_request.number }}
-  cancel-in-progress: false
-
 jobs:
+  # A draft is eligible for security classification too. Keep the cap's
+  # concurrency separate so ready_for_review cannot replace an open event.
+  security:
+    if: >-
+      (github.event.action == 'opened' || github.event.action == 'reopened') &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    uses: ./.github/workflows/security-pr-lane.yml
+    permissions:
+      actions: write
+      contents: read
+      pull-requests: write
+    secrets:
+      JOVIE_BOT_PRIVATE_KEY: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
+
   backstop:
+    concurrency:
+      group: open-pr-cap-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
     name: Enforce open-PR cap
     if: github.event.pull_request.draft == false
     runs-on: ubuntu-24.04

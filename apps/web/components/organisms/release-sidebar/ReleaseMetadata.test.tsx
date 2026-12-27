@@ -33,6 +33,15 @@ function renderMetadata(overrides: Partial<Release>, isEditable = false) {
 }
 
 describe('ReleaseMetadata', () => {
+  it('labels a scheduled day without claiming it has been released', () => {
+    renderMetadata({
+      status: 'scheduled',
+      releaseDate: '2036-12-01T00:00:00Z',
+    });
+    expect(screen.getByText('Dec 1, 2036')).toBeInTheDocument();
+    expect(screen.queryByText('Released')).toBeNull();
+  });
+
   it('shows verified ISRC, UPC and label values', () => {
     renderMetadata({
       primaryIsrc: 'USRC17607839',

@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "admin-visibility-audit",
   "sources": ["apps/web/app/app/(shell)/admin/visibility-audit/page.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

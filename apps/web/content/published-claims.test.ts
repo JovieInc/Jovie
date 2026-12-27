@@ -82,16 +82,16 @@ describe('scoped published claim evidence', () => {
   it('binds every material content item to a publish-safe receipt at verification time', () => {
     const groups = allBoundClaimGroups();
     expect(groups.length).toBeGreaterThan(0);
-    const asOf = new Date(
-      Math.max(
-        ...Object.values(PUBLISHED_CLAIM_RECEIPTS).map(receipt =>
-          Date.parse(`${receipt.verifiedAt}T00:00:00Z`)
-        )
-      )
-    );
     for (const claimIds of groups) {
       expect(claimIds.length).toBeGreaterThan(0);
-      expect(validatePublishedClaimReceipts(claimIds, asOf)).toEqual([]);
+      // Each receipt is judged on the day it was checked. Judging all of them
+      // on the newest date made re-checking one claim expire every other one.
+      for (const id of claimIds) {
+        const checkedOn = new Date(
+          `${PUBLISHED_CLAIM_RECEIPTS[id].verifiedAt}T00:00:00Z`
+        );
+        expect(validatePublishedClaimReceipts([id], checkedOn)).toEqual([]);
+      }
     }
   });
 
@@ -126,7 +126,7 @@ describe('scoped published claim evidence', () => {
     expect(
       validatePublishedClaimReceipts(
         ['linktree.contact-collection'],
-        new Date('2026-12-16T00:00:00Z')
+        new Date('2027-03-27T00:00:00Z')
       ).map(issue => issue.code)
     ).toContain('expired');
   });

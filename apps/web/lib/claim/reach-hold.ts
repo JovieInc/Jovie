@@ -10,13 +10,13 @@
  * Spotify identity off the profile like any open request. No operator card is
  * filed for it. The `claim_reach_recheck` ingestion job asks Spotify again
  * with backoff and, once it answers, finishes the claim the way it would have
- * gone: verification for a large artist, the self-serve link for anyone else.
- *
+ * gone, without granting ownership of the Spotify identity.
  * Pure module: no I/O.
  */
 
 import {
   buildClaimVerificationRequest,
+  CLAIM_VERIFICATION_REACH_THRESHOLD,
   type ClaimVerificationRecord,
   claimVerificationPendingMessage,
 } from './claim-verification';
@@ -76,5 +76,31 @@ export function claimPendingMessage(
     return claimVerificationPendingMessage(artistName);
   }
   const who = artistName?.trim() || 'this artist';
-  return `Spotify isn't answering right now, so we can't confirm ${who} yet. Your profile works in the meantime, and we'll finish linking the artist automatically once Spotify is back.`;
+  return `Spotify isn't answering right now, so we can't confirm ${who} yet. Your profile works in the meantime, and we’ll check again once Spotify is back.`;
+}
+
+// Only a server lookup may write this account-scoped selection. It is not
+// ownership. Older holds have no receipt and require a deliberate Go Live.
+export function signupMatch(settings: unknown) {
+  if (!settings || typeof settings !== 'object' || !('signupMatch' in settings))
+    return null;
+  const match = settings.signupMatch;
+  if (
+    !match ||
+    typeof match !== 'object' ||
+    !('id' in match) ||
+    typeof match.id !== 'string'
+  )
+    return null;
+  const count = 'followers' in match ? match.followers : null;
+  const followers =
+    typeof count === 'number' && Number.isSafeInteger(count) && count >= 0
+      ? count
+      : null;
+  return {
+    id: match.id,
+    followers,
+    eligible:
+      followers !== null && followers < CLAIM_VERIFICATION_REACH_THRESHOLD,
+  };
 }

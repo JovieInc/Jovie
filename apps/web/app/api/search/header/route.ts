@@ -11,7 +11,6 @@ import { buildSmartLinkPath } from '@/lib/discography/utils';
 import { captureError } from '@/lib/error-tracking';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
 import { createRateLimitHeaders, headerSearchLimiter } from '@/lib/rate-limit';
-import { logger } from '@/lib/utils/logger';
 
 const MAX_RESULTS = 5;
 
@@ -31,7 +30,7 @@ export async function GET(request: Request) {
   let responseHeaders: HeadersInit = NO_STORE_HEADERS;
 
   try {
-    const { profile, user } = await getSessionContext({ requireProfile: true });
+    const { profile, user } = await getSessionContext();
     if (!profile) {
       return NextResponse.json(
         { error: 'Profile not found' },
@@ -120,7 +119,6 @@ export async function GET(request: Request) {
       );
     }
 
-    logger.error('Header search failed:', error);
     await captureError('Header search failed', error, {
       route: '/api/search/header',
       method: 'GET',

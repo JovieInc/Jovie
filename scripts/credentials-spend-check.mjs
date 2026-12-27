@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+
 /**
  * Credentials and spend registry check (metadata only).
  *
@@ -38,6 +39,7 @@ import {
   RUN_SCHEMA,
   sortFindings,
 } from './lib/credentials-registry.mjs';
+import { GATEWAY_SPEND_ID } from './lib/credentials-registry-rules.mjs';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const CREDENTIALS_PATH = resolve(
@@ -65,7 +67,7 @@ export const INVENTORY_PATH = resolve(
   REPO_ROOT,
   'ops/registry/inventory.gen.json'
 );
-export const GATEWAY_SPEND_ID = 'vercel-ai-gateway-credits';
+export { GATEWAY_SPEND_ID };
 
 export function loadRegistry({
   credentialsPath = CREDENTIALS_PATH,
@@ -251,7 +253,7 @@ export async function runCheck({
       thirdPartyGrants,
       privateDataIssues,
       nowMs: now(),
-      live: overlay,
+      live: { ...overlay, gatewayCredits: reads.gatewayCredits },
     }),
   }));
   if (!evaluated.ok) throw new Error(evaluated.reason);

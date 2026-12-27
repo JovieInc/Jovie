@@ -59,7 +59,7 @@ function DrawerSectionHeadingSlot({
         onToggle={onToggle}
         aria-controls={contentId}
         data-testid={testId}
-        className={cn('min-w-0 flex-1', surface === 'plain' && 'px-0')}
+        className={cn('min-w-0 flex-1', surface === 'plain' && 'border-0 px-0')}
       >
         {title}
       </CollapsibleSectionHeading>

@@ -191,10 +191,10 @@ describe('coneScoreboard', () => {
 // envelope, not a bare array.
 const PRO = {
   priceId: 'price_test_artist_presence',
-  amount: 1200,
+  amount: 2000,
   currency: 'usd',
   interval: 'month',
-  description: 'Artist Presence',
+  description: 'Jovie Pro',
 };
 const ENVELOPE = { pricingOptions: [PRO], options: [PRO] };
 
@@ -240,7 +240,7 @@ describe('readPricingOptions', () => {
 });
 
 describe('checkout cone pricing checks (JOV-9815)', () => {
-  it('pass on the production envelope with the canonical $12 offer', async () => {
+  it('pass on the production envelope with the canonical $20 offer', async () => {
     const results = await runPricingChecks(ENVELOPE);
     expect(results['offer-canonical-pricing']).toMatchObject({ ok: true });
     expect(results['offer-no-contradictory-pricing']).toMatchObject({
@@ -329,9 +329,9 @@ describe('truthful certification: a stranger, no token, no canary', () => {
     expect(entry.summary).toContain('invite only');
   });
 
-  it('follows the $12 CTA from /pricing and fails when it ends on the waitlist', async () => {
+  it('follows the Pro CTA from /pricing and fails when it ends on the waitlist', async () => {
     const pricing = {
-      body: '<a href="/claim?plan=pro">Start Artist Presence</a>',
+      body: '<a href="/claim?plan=pro">Start Jovie Pro</a>',
     };
     const [open] = await runAll(
       strangerFetch({ '/pricing': pricing }),

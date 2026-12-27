@@ -414,7 +414,7 @@ test('only unit and parity metadata reuse references the required live-base depe
   for (const [id, job] of Object.entries(workflow.jobs)) {
     const reuse = job.steps?.find(step => step.id === 'reuse');
     if (!reuse || id === 'unit') continue;
-    assert.equal(job.needs, undefined, `${id} must not wait for source-base`);
+    assert.equal(job.needs, 'source-base', id);
     assert.deepEqual(reuse, sharedReuse, id);
     assert.equal(job.env?.SOURCE_REUSE_BASE_SHA, undefined, id);
     assert.equal(reuseBase(id, 'b'.repeat(40)), 'a'.repeat(40), id);
@@ -472,7 +472,10 @@ test('failed, skipped or missing resolver evidence blocks PR Ready', t => {
   assert.ok(ready.needs.includes('source-base'));
   assert.equal(gate.env.SOURCE_BASE_SHA, sourceBase);
   assert.equal(resolver.outputs.sha, '${{ steps.resolve.outputs.sha }}');
-  assert.equal(resolver.if, undefined);
+  assert.equal(
+    resolver.if,
+    "${{ github.event.pull_request.state != 'closed' && github.event.pull_request.merged != true }}"
+  );
   assert.equal(resolver.needs, undefined);
   assert.equal(resolver['continue-on-error'], undefined);
   assert.equal(resolveStep['continue-on-error'], undefined);

@@ -1,6 +1,7 @@
 import { and, desc, eq, isNull } from 'drizzle-orm';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { signedOutResponse } from '@/app/api/dashboard/signed-out-response';
 import {
   createUniqueSourceLinkCode,
   isSafeAudienceSourceDestinationUrl,
@@ -84,6 +85,9 @@ export async function GET(request: NextRequest) {
       );
     });
   } catch (error) {
+    const signedOut = signedOutResponse(error);
+    if (signedOut) return signedOut;
+
     logger.error('Audience source links fetch failed', {
       route: '/api/dashboard/audience/source-links',
       method: 'GET',

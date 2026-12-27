@@ -398,6 +398,10 @@ describe('OnboardingShell status', () => {
     await userEvent.click(
       within(screen.getByRole('banner')).getByRole('button', { name: 'Back' })
     );
+    const nextBack = vi.fn();
+    act(() => chatProps.current?.onBackChange?.(nextBack));
+    await userEvent.click(screen.getByTestId('onboarding-step-back'));
+    expect(nextBack).toHaveBeenCalledOnce();
     expect(back).toHaveBeenCalledOnce();
     act(() => chatProps.current?.onBackChange?.(null));
     expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
@@ -465,18 +469,9 @@ describe('OnboardingShell status', () => {
         initialMessages={nextStepTranscript('waitlist')}
       />
     );
-    expect(claimState.enabled).toBe(false);
-    expect(screen.getByTestId('onboarding-chat')).toHaveAttribute(
-      'data-handoff-status',
-      'waitlist-saved'
-    );
-
-    claimState.value = 'pending';
-    act(() => chatProps.current?.onConversationActivity());
-    expect(claimState.enabled).toBe(true);
-    expect(screen.getByTestId('onboarding-chat')).toHaveAttribute(
-      'data-handoff-status',
-      'pending'
+    expect(screen.queryByTestId('onboarding-chat')).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Checking your address'
     );
   });
 

@@ -13,6 +13,7 @@ const ONBOARDING_RENDER_STATES = [
   'picker',
   'music',
   'address',
+  'live',
   'recovery',
   'waitlist-reserved',
   'waitlist-artist-search',

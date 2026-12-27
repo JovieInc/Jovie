@@ -24,7 +24,10 @@ function stepBody(job, name) {
 export function assertSourceInstructionWorkflow(workflow) {
   assert.match(workflow, /^  pull_request:/mu);
   const job = jobBody(workflow, 'deterministic');
-  assert.doesNotMatch(job, /^    (?:if|continue-on-error):/mu);
+  assert.doesNotMatch(job, /^    continue-on-error:/mu);
+  assert.deepEqual(job.match(/^    if:.*$/gmu), [
+    "    if: needs.source-base.outputs.verdict != 'success' && needs.source-base.outputs.verdict != 'failure'",
+  ]);
   const lanes = job
     .match(/^        lane: \[([^\]\n]+)\]$/mu)?.[1]
     .split(',')

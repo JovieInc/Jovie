@@ -8,6 +8,9 @@ import {
   ConfirmDialog,
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   UserAvatar,
@@ -25,7 +28,6 @@ import {
   type ComponentPropsWithoutRef,
   type FormEvent,
   forwardRef,
-  startTransition,
   useCallback,
   useDeferredValue,
   useEffect,
@@ -48,11 +50,6 @@ import {
   HIDDEN_DIV_STYLES,
   useTextareaAutosize,
 } from '@/components/jovie/hooks/useTextareaAutosize';
-import {
-  TOOLBAR_MENU_CONTENT_CLASS,
-  TOOLBAR_MENU_SEPARATOR_CLASS,
-  ToolbarMenuChoiceItem,
-} from '@/components/molecules/menus/ToolbarMenuPrimitives';
 import type {
   RichTextEditorChange,
   RichTextEditorHandle,
@@ -107,9 +104,11 @@ import {
 import { readTaskDescriptionContent } from '@/lib/tasks/task-rich-text';
 import {
   buildTaskSections,
+  filterTasksByQuery,
   flattenTaskSections,
   formatTaskWhen,
   isTaskClosed,
+  YOURS_VISIBLE_LIMIT,
 } from '@/lib/tasks/task-sections';
 import type {
   MoveTaskInput,
@@ -387,61 +386,59 @@ function TaskMetaMenuNumber({
         align='start'
         sideOffset={8}
         data-menu-surface='toolbar'
-        className={TOOLBAR_MENU_CONTENT_CLASS}
       >
         {task.releaseId ? (
-          <ToolbarMenuChoiceItem
-            active={false}
-            leadingVisual={<Layers className='h-4 w-4' />}
-            label='Open Release'
-            onSelect={() => onOpenRelease(task)}
-          />
+          <DropdownMenuItem onSelect={() => onOpenRelease(task)}>
+            <Layers aria-hidden='true' /> Open Release
+          </DropdownMenuItem>
         ) : null}
-        {task.releaseId ? (
-          <DropdownMenuSeparator className={TOOLBAR_MENU_SEPARATOR_CLASS} />
-        ) : null}
-        {TASK_STATUS_OPTIONS.map(([value, label]) => {
-          return (
-            <ToolbarMenuChoiceItem
+        {task.releaseId ? <DropdownMenuSeparator /> : null}
+        <DropdownMenuRadioGroup aria-label='Status' value={task.status}>
+          {TASK_STATUS_OPTIONS.map(([value, label]) => (
+            <DropdownMenuRadioItem
               key={value}
-              active={task.status === value}
-              leadingVisual={<TaskStatusLeadingVisual status={value} />}
-              label={label}
+              value={value}
+              textValue={label}
               onSelect={() => onUpdateStatus(value)}
               disabled={task.status === value}
-            />
-          );
-        })}
-        <DropdownMenuSeparator className={TOOLBAR_MENU_SEPARATOR_CLASS} />
-        {TASK_PRIORITY_OPTIONS.map(([value, label]) => {
-          return (
-            <ToolbarMenuChoiceItem
+            >
+              <TaskStatusLeadingVisual status={value} />
+              {label}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuRadioGroup aria-label='Priority' value={task.priority}>
+          {TASK_PRIORITY_OPTIONS.map(([value, label]) => (
+            <DropdownMenuRadioItem
               key={value}
-              active={task.priority === value}
-              leadingVisual={<TaskPriorityLeadingVisual priority={value} />}
-              label={label}
+              value={value}
+              textValue={label}
               onSelect={() => onUpdatePriority(value)}
               disabled={task.priority === value}
-            />
-          );
-        })}
-        <DropdownMenuSeparator className={TOOLBAR_MENU_SEPARATOR_CLASS} />
-        {TASK_ASSIGNEE_OPTIONS.map(([value, label]) => {
-          return (
-            <ToolbarMenuChoiceItem
+            >
+              <TaskPriorityLeadingVisual priority={value} />
+              {label}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuRadioGroup aria-label='Assignee' value={task.assigneeKind}>
+          {TASK_ASSIGNEE_OPTIONS.map(([value, label]) => (
+            <DropdownMenuRadioItem
               key={value}
-              active={task.assigneeKind === value}
-              leadingVisual={
-                <span aria-hidden='true'>
-                  <TaskAssigneeLeadingVisual assigneeKind={value} />
-                </span>
-              }
-              label={label}
+              value={value}
+              textValue={label}
               onSelect={() => onUpdateAssignee(value)}
               disabled={task.assigneeKind === value}
-            />
-          );
-        })}
+            >
+              <span aria-hidden='true'>
+                <TaskAssigneeLeadingVisual assigneeKind={value} />
+              </span>
+              {label}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -631,25 +628,29 @@ function TaskDocumentPanel({
                 align='start'
                 sideOffset={8}
                 data-menu-surface='toolbar'
-                className={TOOLBAR_MENU_CONTENT_CLASS}
               >
-                {TASK_ASSIGNEE_OPTIONS.map(([value, label]) => (
-                  <ToolbarMenuChoiceItem
-                    key={value}
-                    active={task.assigneeKind === value}
-                    leadingVisual={
+                <DropdownMenuRadioGroup
+                  aria-label='Assignee'
+                  value={task.assigneeKind}
+                >
+                  {TASK_ASSIGNEE_OPTIONS.map(([value, label]) => (
+                    <DropdownMenuRadioItem
+                      key={value}
+                      value={value}
+                      textValue={label}
+                      onSelect={() => onUpdateAssignee(task.id, value)}
+                      disabled={task.assigneeKind === value}
+                    >
                       <span aria-hidden='true'>
                         <TaskAssigneeLeadingVisual
                           assigneeKind={value}
                           artistName={artistName}
                         />
                       </span>
-                    }
-                    label={label}
-                    onSelect={() => onUpdateAssignee(task.id, value)}
-                    disabled={task.assigneeKind === value}
-                  />
-                ))}
+                      {label}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
               </DropdownMenuContent>
             </DropdownMenu>
             <DropdownMenu>
@@ -662,18 +663,21 @@ function TaskDocumentPanel({
                 align='start'
                 sideOffset={8}
                 data-menu-surface='toolbar'
-                className={TOOLBAR_MENU_CONTENT_CLASS}
               >
-                {TASK_STATUS_OPTIONS.map(([value, label]) => (
-                  <ToolbarMenuChoiceItem
-                    key={value}
-                    active={task.status === value}
-                    leadingVisual={<TaskStatusLeadingVisual status={value} />}
-                    label={label}
-                    onSelect={() => onUpdateStatus(task.id, value)}
-                    disabled={task.status === value}
-                  />
-                ))}
+                <DropdownMenuRadioGroup aria-label='Status' value={task.status}>
+                  {TASK_STATUS_OPTIONS.map(([value, label]) => (
+                    <DropdownMenuRadioItem
+                      key={value}
+                      value={value}
+                      textValue={label}
+                      onSelect={() => onUpdateStatus(task.id, value)}
+                      disabled={task.status === value}
+                    >
+                      <TaskStatusLeadingVisual status={value} />
+                      {label}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
               </DropdownMenuContent>
             </DropdownMenu>
             <DropdownMenu>
@@ -686,20 +690,24 @@ function TaskDocumentPanel({
                 align='start'
                 sideOffset={8}
                 data-menu-surface='toolbar'
-                className={TOOLBAR_MENU_CONTENT_CLASS}
               >
-                {TASK_PRIORITY_OPTIONS.map(([value, label]) => (
-                  <ToolbarMenuChoiceItem
-                    key={value}
-                    active={task.priority === value}
-                    leadingVisual={
+                <DropdownMenuRadioGroup
+                  aria-label='Priority'
+                  value={task.priority}
+                >
+                  {TASK_PRIORITY_OPTIONS.map(([value, label]) => (
+                    <DropdownMenuRadioItem
+                      key={value}
+                      value={value}
+                      textValue={label}
+                      onSelect={() => onUpdatePriority(task.id, value)}
+                      disabled={task.priority === value}
+                    >
                       <TaskPriorityLeadingVisual priority={value} />
-                    }
-                    label={label}
-                    onSelect={() => onUpdatePriority(task.id, value)}
-                    disabled={task.priority === value}
-                  />
-                ))}
+                      {label}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
               </DropdownMenuContent>
             </DropdownMenu>
             {whenLabel ? <span>{whenLabel}</span> : null}
@@ -1066,7 +1074,7 @@ function useTaskActions({
 
 export function TasksPageClient() {
   const router = useRouter();
-  const { selectedProfile } = useDashboardData();
+  const { selectedProfile, inboxNavigation } = useDashboardData();
   const isDesktopTaskLayout = useBreakpoint('lg');
   const [hasResolvedResponsiveLayout, setHasResolvedResponsiveLayout] =
     useState(false);
@@ -1137,7 +1145,9 @@ export function TasksPageClient() {
     return () => globalThis.clearTimeout(timer);
   }, []);
 
-  const createTaskMutation = useCreateTaskMutation();
+  const createTaskMutation = useCreateTaskMutation(() => {
+    toast.error("Couldn't create task");
+  });
   const deleteTaskMutation = useDeleteTaskMutation();
   const updateTaskMutation = useUpdateTaskMutation();
   const moveTaskMutation = useMoveTaskMutation();
@@ -1219,7 +1229,32 @@ export function TasksPageClient() {
       }),
     };
   }, [assigneeFilter, boardData]);
-  const taskSubviewBaseTasks = data?.tasks ?? boardTasks;
+  // Remember only the id in this tab. A reload must get the row from the server.
+  const recentTaskKey = `tasks:last-created:${profileId}`;
+  const [recentTaskId, setRecentTaskId] = useState<string | null>(null);
+  const [createdTask, setCreatedTask] = useState<TaskView | null>(null);
+  useIsomorphicLayoutEffect(() => {
+    try {
+      setRecentTaskId(sessionStorage.getItem(recentTaskKey));
+    } catch {
+      setRecentTaskId(null);
+    }
+  }, [recentTaskKey]);
+
+  const listedTasks = data?.tasks ?? boardTasks;
+  // A filter change can leave the previous query's rows on screen until refetch.
+  const awaitingList =
+    createdTask &&
+    createdTask.creatorProfileId === profileId &&
+    !listedTasks.some(task => task.id === createdTask.id);
+  useEffect(() => {
+    if (createdTask && !awaitingList) setCreatedTask(null);
+  }, [awaitingList, createdTask]);
+  const taskSubviewBaseTasks = useMemo(
+    () =>
+      awaitingList && createdTask ? [...listedTasks, createdTask] : listedTasks,
+    [awaitingList, createdTask, listedTasks]
+  );
   const tasks = useMemo(() => {
     const filtered =
       assigneeFilter === 'all'
@@ -1241,7 +1276,17 @@ export function TasksPageClient() {
   const showJovieTasks = useCallback(() => {
     setAssigneeFilter('jovie');
   }, []);
-  const taskSections = useMemo(() => buildTaskSections(tasks), [tasks]);
+  const taskSections = useMemo(() => {
+    const sections = buildTaskSections(tasks);
+    if (showAllYours || !recentTaskId) return sections;
+    const position = sections.yours.findIndex(task => task.id === recentTaskId);
+    if (position < YOURS_VISIBLE_LIMIT) return sections;
+    // Both list hosts and keyboard navigation consume the same eight rows.
+    const yours = [...sections.yours];
+    const [recent] = yours.splice(position, 1);
+    yours.unshift(recent);
+    return { ...sections, yours };
+  }, [recentTaskId, showAllYours, tasks]);
   const visibleTasks = useMemo(
     () =>
       flattenTaskSections(taskSections, {
@@ -1251,7 +1296,8 @@ export function TasksPageClient() {
       }),
     [openReleaseIds, showAllYours, showDone, taskSections]
   );
-  const openTaskCount = tasks.length - taskSections.done.length;
+  const openTaskCount =
+    inboxNavigation?.pendingCount ?? tasks.length - taskSections.done.length;
   const showAllYoursTasks = useCallback(() => setShowAllYours(true), []);
   const toggleDoneTasks = useCallback(
     () => setShowDone(current => !current),
@@ -1933,7 +1979,38 @@ export function TasksPageClient() {
     onToggleRelease: toggleOlderRelease,
     onToggleDone: toggleDoneTasks,
   });
-  const handleCreateTask = async (event: FormEvent<HTMLFormElement>) => {
+  // The artist can edit the open document or change a filter during the request.
+  // Use the latest guarded opener when the server responds.
+  const revealCreatedTask = useRef<(task: TaskView) => void>(() => {});
+  useIsomorphicLayoutEffect(() => {
+    revealCreatedTask.current = task => {
+      if (task.creatorProfileId !== profileId) return;
+      setDraftTitle('');
+      setHeaderMode('default');
+      setCreatedTask(task);
+      setRecentTaskId(task.id);
+      try {
+        sessionStorage.setItem(recentTaskKey, task.id);
+      } catch {
+        // Storage can be disabled. The current view still reveals the task.
+      }
+      if (statusFilter !== task.status) setStatusFilter('all');
+      if (priorityFilter !== task.priority) setPriorityFilter('all');
+      if (assigneeFilter !== task.assigneeKind) setAssigneeFilter('all');
+      if (
+        searchFilter &&
+        !task.title.toLowerCase().includes(searchFilter.toLowerCase())
+      ) {
+        setPills([]);
+      }
+      if (!filterTasksByQuery([task], taskIndex.query).length) {
+        taskIndex.setQuery('');
+      }
+      openTaskDocument(task);
+    };
+  });
+
+  const handleCreateTask = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     const title = draftTitle.trim();
@@ -1941,15 +2018,16 @@ export function TasksPageClient() {
       return;
     }
 
-    try {
-      await createTaskMutation.mutateAsync({ title });
-      setDraftTitle('');
-      startTransition(() => {
-        setHeaderMode('default');
-      });
-    } catch {
-      toast.error("Couldn't create task");
+    if (editorSaveStatus !== 'idle' && editorSaveStatus !== 'saved') {
+      toast.error('Wait for this task to save before opening another task.');
+      return;
     }
+    createTaskMutation.mutate(
+      { title },
+      {
+        onSuccess: task => revealCreatedTask.current(task),
+      }
+    );
   };
 
   const taskEmptyState = (

@@ -17,6 +17,7 @@ import { useArtistSearchQuery } from '@/lib/queries/useArtistSearchQuery';
 import { extractSpotifyArtistId } from '@/lib/spotify/artist-id';
 import { cn } from '@/lib/utils';
 import { OnboardingStepHeading } from './OnboardingStepFrame';
+import { ONBOARDING_LOOKUP } from './onboardingChatTransport.request';
 import {
   getArtistSearchFailureCopy,
   selectionFromSpotifyResult,
@@ -38,7 +39,7 @@ export interface OnboardingWhoStepProps {
   /** A send is in flight: the page stays, choices wait. */
   readonly disabled?: boolean;
   readonly onSelectArtist: (artist: OnboardingArtistSelection) => void;
-  readonly onStartFromScratch: () => void;
+  readonly onStartFromScratch: (name: string) => void;
   /** A pasted Spotify artist link goes to the server as typed, unparsed here. */
   readonly onSubmitLink: (url: string) => void;
   /** Security check shown before the first send needs it. */
@@ -112,6 +113,7 @@ export function OnboardingWhoStep({
   const [slow, setSlow] = useState(false);
   const chosenRef = useRef(false);
   const artistSearch = useArtistSearchQuery({
+    lookupPolicy: ONBOARDING_LOOKUP,
     debounceMs: 200,
     limit: 5,
     minQueryLength: 1,
@@ -130,7 +132,21 @@ export function OnboardingWhoStep({
 
   // The step is this one field, so typing works the moment it opens.
   useEffect(() => {
-    fieldRef.current?.focus({ preventScroll: true });
+    const field = fieldRef.current;
+    if (!field) return;
+    // A paste into the server-rendered field predates React's onChange.
+    // Adopt it before a re-render restores the initial query.
+    // Keep a pre-hydration edit or an existing picker query ahead of the
+    // homepage handoff. Artist names must never be interpreted as handles.
+    const artist = new URLSearchParams(window.location.search).get(
+      'artist_name'
+    );
+    setQuery(field.value || artist?.trim().slice(0, SEARCH_MAX_CHARS) || '');
+    if (window.location.hash === '#start-from-scratch') {
+      document.getElementById('start-from-scratch')?.focus();
+      return;
+    }
+    field.focus({ preventScroll: true });
   }, []);
 
   const isSearching =
@@ -183,11 +199,17 @@ export function OnboardingWhoStep({
     onSubmitLink(pastedLink);
   };
 
+  const startPage = () => {
+    if (disabled || chosenRef.current) return;
+    onStartFromScratch(trimmed);
+  };
+
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.nativeEvent.isComposing) return;
     if (event.key === 'Enter') {
       event.preventDefault();
       if (pastedLink) submitLink();
+      else if (noMatch) startPage();
       else choose(activeArtist);
       return;
     }
@@ -283,7 +305,7 @@ export function OnboardingWhoStep({
           aria-live='polite'
           className={cn(
             'min-h-5 text-xs leading-5 text-tertiary-token',
-            showMatches && 'sr-only'
+            (showMatches || noMatch) && 'sr-only'
           )}
           data-testid='onboarding-who-status'
         >
@@ -355,6 +377,30 @@ export function OnboardingWhoStep({
           })}
         </div>
 
+        {noMatch ? (
+          <Button
+            type='button'
+            variant='secondary'
+            className='w-full max-w-80'
+            disabled={disabled}
+            onClick={startPage}
+          >
+            <span className='flex min-h-16 w-full min-w-0 items-center gap-3 text-left'>
+              <span className='min-w-0 flex-1'>
+                <span dir='auto' className='block truncate text-sm'>
+                  {trimmed}
+                </span>
+                <span className='block text-xs text-secondary-token'>
+                  You’re new here. Start your page
+                </span>
+              </span>
+              <span aria-hidden='true' className='text-xs text-tertiary-token'>
+                Return
+              </span>
+            </span>
+          </Button>
+        ) : null}
+
         {pastedLink ? (
           <Button
             type='button'
@@ -393,8 +439,9 @@ export function OnboardingWhoStep({
         variant='ghost'
         size='sm'
         className='shrink-0'
-        onClick={onStartFromScratch}
+        onClick={startPage}
         disabled={disabled}
+        id='start-from-scratch'
         data-testid='onboarding-who-scratch'
       >
         {WHO_STEP_SCRATCH_LABEL}

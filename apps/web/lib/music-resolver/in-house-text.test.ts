@@ -50,7 +50,12 @@ describe('in-house free-text track search (JOV-17466)', () => {
       sources({
         searchTracks: async (artist, title) => {
           terms.push(`${artist}|${title}`);
-          return [apple, remaster, apple];
+          return [
+            apple,
+            remaster,
+            apple,
+            { ...apple, url: 'https://example.com/song' },
+          ];
         },
       })
     );
@@ -103,5 +108,53 @@ describe('in-house free-text track search (JOV-17466)', () => {
     expect(result.status).toBe('resolved');
     expect(result.title).toBe('Signal Fire');
     expect(result.artist).toBe('The Artist');
+  });
+});
+
+it('fills a missing Apple destination only for the same Spotify recording and duration', async () => {
+  const direct = {
+    ...apple,
+    provider: 'spotify',
+    provenance: 'input_url',
+    durationMs: 200000,
+    url: 'https://open.spotify.com/track/4bc0TJNIiGEJjFYDwHuOjX',
+  };
+  const candidate = {
+    ...apple,
+    isrc: null,
+    provenance: 'exact_name',
+    durationMs: 200000,
+  };
+  const evidence = {
+    ...candidate,
+    provider: 'deezer',
+    url: 'https://www.deezer.com/track/99',
+    isrc: direct.isrc,
+  };
+  for (const [hit, accepted] of [
+    [evidence, true],
+    [{ ...evidence, isrc: 'USRC17607838' }, false],
+    [{ ...evidence, durationMs: 250000 }, false],
+  ] as const) {
+    const result = await resolveInHouse(
+      { kind: 'track', url: direct.url },
+      sources({
+        trackByUrl: async () => direct,
+        searchTracks: async () => [candidate, hit],
+      })
+    );
+    expect(result.links.some(l => l.url === apple.url)).toBe(accepted);
+  }
+});
+
+it('keeps even an exact title and artist selectable in a public plain-name read', async () => {
+  const result = await resolveInHouse(
+    { kind: 'track', text: 'signal fire the artist', choicesOnly: true },
+    sources({ searchTracks: async () => [apple] })
+  );
+  expect(result).toMatchObject({
+    status: 'ambiguous',
+    links: [],
+    candidates: [{ title: apple.title, artist: apple.artist, url: apple.url }],
   });
 });

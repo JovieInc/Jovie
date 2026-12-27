@@ -126,7 +126,7 @@ describe('Work render fixture for PR visual capture', () => {
       expect(release.smartLinkPath).toBe(LIBRARY_WORK_FIXTURE_SMART_LINK);
   });
 
-  it('opens the real inspector Files tab for a release without a request', () => {
+  it('opens the real inspector Files tab for a release without a request', async () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
     render(<LibraryWorkRenderFixture />);
     const surface = screen.getByTestId('library-surface');
@@ -139,7 +139,7 @@ describe('Work render fixture for PR visual capture', () => {
     ).toHaveTextContent('Night Ferry');
     fireEvent.click(within(inspector).getByRole('tab', { name: 'Files' }));
     expect(
-      within(inspector).getByTestId('library-files-panel')
+      await within(inspector).findByTestId('library-files-panel')
     ).toBeInTheDocument();
     const versions = within(inspector).getByTestId('library-file-versions');
     expect(versions).toHaveTextContent('v3 · Master');

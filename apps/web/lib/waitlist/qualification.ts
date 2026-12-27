@@ -15,6 +15,7 @@ export type QualificationReasonCode =
 
 export interface QualificationConfig {
   readonly mode: WaitlistMode;
+  readonly confirmedHandle?: boolean;
   /**
    * Golden-path admission outcome after capacity was reserved. `admit: true`
    * approves a gate-on signup; `admit: false` carries the hold reason so the
@@ -80,7 +81,12 @@ export function evaluateWaitlistQualification(params: {
     };
   }
 
-  if (!hasValidPrimarySocialUrl(params.payload)) {
+  if (
+    !(
+      params.config.confirmedHandle && params.payload.primarySocialUrl === ''
+    ) &&
+    !hasValidPrimarySocialUrl(params.payload)
+  ) {
     return {
       qualified: false,
       status: 'waitlisted',

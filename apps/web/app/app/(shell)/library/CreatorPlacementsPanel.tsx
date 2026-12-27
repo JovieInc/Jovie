@@ -4,8 +4,12 @@ import { Button } from '@jovie/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { ProviderIcon } from '@/components/atoms/ProviderIcon';
+import { CatalogPicker } from '@/components/features/library/CatalogPicker';
 import { toast } from '@/components/feedback';
-import { DspQuietRow } from '@/components/molecules/inspector';
+import {
+  DspQuietRow,
+  InspectorSection,
+} from '@/components/molecules/inspector';
 import type {
   PlacementImportPreview,
   PlacementImportResult,
@@ -16,6 +20,8 @@ import { FetchError, fetchWithTimeout } from '@/lib/queries/fetch';
 
 const panelCopy = 'system-b-library-drawer-panel-copy';
 const placementsEndpoint = '/api/library/creator-placements';
+const unmatchedLabel = 'Leave unmatched';
+
 const unmatchedValue = '';
 
 const matchLabel: Record<
@@ -137,9 +143,6 @@ function PlacementImporter({
     if (csvText) importMutation.mutate(csvText);
   };
 
-  const recordingTitle = new Map(
-    preview?.recordings.map(recording => [recording.id, recording.title]) ?? []
-  );
   const confirmedCount = Object.values(mappings).filter(Boolean).length;
   const rejectedCount = Object.values(preview?.rejected ?? {}).reduce(
     (sum, count) => sum + (count ?? 0),
@@ -167,43 +170,51 @@ function PlacementImporter({
             . Confirm the recording for each title.
           </p>
           {preview.songs.map(song => {
+            const { songTitle } = song;
             const candidates = new Set(song.candidateRecordingIds);
             return (
-              <label key={song.songKey} className='block space-y-1'>
+              <label
+                htmlFor={`match-${profileId}-${encodeURIComponent(song.songKey)}`}
+                key={song.songKey}
+                className='block space-y-1'
+              >
                 <span className={`${panelCopy} flex justify-between gap-2`}>
                   <span className='truncate text-primary-token'>
-                    {song.songTitle}
+                    {songTitle}
                   </span>
                   <span className='shrink-0 text-tertiary-token'>
                     {count(song.uniqueVideoCount, 'video')} ·{' '}
                     {matchLabel[song.match]}
                   </span>
                 </span>
-                <select
-                  className='h-8 w-full rounded-md border border-subtle bg-surface-0 px-2 text-xs text-primary-token'
-                  value={mappings[song.songKey] ?? unmatchedValue}
+                <CatalogPicker
+                  id={`match-${profileId}-${encodeURIComponent(song.songKey)}`}
+                  label={`Match for ${songTitle}`}
                   disabled={busy}
-                  onChange={event =>
+                  value={mappings[song.songKey] || 'unmatched'}
+                  placeholder={unmatchedLabel}
+                  onValueChange={id =>
                     setMappings(current => ({
                       ...current,
-                      [song.songKey]: event.target.value,
+                      [song.songKey]: id === 'unmatched' ? unmatchedValue : id,
                     }))
                   }
-                >
-                  <option value={unmatchedValue}>Leave unmatched</option>
-                  {[...preview.recordings]
-                    .sort(
-                      (a, b) =>
-                        Number(candidates.has(b.id)) -
-                        Number(candidates.has(a.id))
-                    )
-                    .map(recording => (
-                      <option key={recording.id} value={recording.id}>
-                        {recordingTitle.get(recording.id)}
-                        {recording.isrc ? ` · ${recording.isrc}` : ''}
-                      </option>
-                    ))}
-                </select>
+                  options={[
+                    { value: 'unmatched', label: unmatchedLabel },
+                    ...[...preview.recordings]
+                      .sort(
+                        (a, b) =>
+                          Number(candidates.has(b.id)) -
+                          Number(candidates.has(a.id))
+                      )
+                      .map(recording => ({
+                        value: recording.id,
+                        label: recording.isrc
+                          ? `${recording.title} · ${recording.isrc}`
+                          : recording.title,
+                      })),
+                  ]}
+                />
               </label>
             );
           })}
@@ -305,28 +316,34 @@ export function CreatorPlacementsPanel({
       : 'loading';
   const reload = () => void client.invalidateQueries({ queryKey });
 
-  if (!profileId || loadState === 'missing') return null;
+  if (!profileId || loadState === 'missing' || loadState === 'loading')
+    return null;
+  const importer = (
+    <PlacementImporter
+      profileId={profileId}
+      disabled={disabled}
+      onImported={reload}
+    />
+  );
+  if (view?.placementCount === 0) return importer;
 
   return (
-    <div className='space-y-3' data-testid='library-drawer-creator-placements'>
+    <InspectorSection
+      title='Creator videos'
+      className='space-y-3'
+      data-testid='library-drawer-creator-placements'
+    >
       {loadState === 'loaded' && view ? (
         <>
-          {view.placementCount === 0 ? (
-            <p className={`${panelCopy} text-tertiary-token`}>
-              No creator videos imported yet. Import a Thematic export to see
-              which videos use these recordings.
-            </p>
-          ) : (
-            <p className={`${panelCopy} text-secondary-token`}>
-              {count(view.uniqueVideoCount, 'video')} from{' '}
-              {count(view.uniqueChannelCount, 'channel')}
-              {view.repeatChannelCount > 0
-                ? ` (${view.repeatChannelCount} with more than one)`
-                : ''}
-              . Reported by Thematic, last observed{' '}
-              {formatDate(view.lastObservedAt)}.
-            </p>
-          )}
+          <p className={`${panelCopy} text-secondary-token`}>
+            {count(view.uniqueVideoCount, 'video')} from{' '}
+            {count(view.uniqueChannelCount, 'channel')}
+            {view.repeatChannelCount > 0
+              ? ` (${view.repeatChannelCount} with more than one)`
+              : ''}
+            . Reported by Thematic, last observed{' '}
+            {formatDate(view.lastObservedAt)}.
+          </p>
           {view.recordings
             .filter(recording => recording.placements.length > 0)
             .map(recording => (
@@ -375,11 +392,7 @@ export function CreatorPlacementsPanel({
             : 'Loading creator videos…'}
         </p>
       )}
-      <PlacementImporter
-        profileId={profileId}
-        disabled={disabled}
-        onImported={reload}
-      />
-    </div>
+      {importer}
+    </InspectorSection>
   );
 }

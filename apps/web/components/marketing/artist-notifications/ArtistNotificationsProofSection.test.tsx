@@ -12,7 +12,7 @@ describe('ArtistNotificationsProofSection', () => {
   it('stamps the section it stands in for', () => {
     render(
       <ArtistNotificationsProofSection
-        headline='Capture every listener.'
+        headline='Your audience, counted.'
         body='One sentence.'
         sectionOccurrence='audience-growth'
       >
@@ -37,9 +37,9 @@ describe('ArtistNotificationsProofSection', () => {
     pictureBeside => {
       render(
         <ArtistNotificationsProofSection
-          headline='Capture every listener.'
+          headline='Your audience, counted.'
           body='One sentence.'
-          sectionOccurrence='release-email'
+          sectionOccurrence='profile-home'
           pictureBeside={pictureBeside}
         >
           <ArtistNotificationsPicture shot={SHOT} sizes='390px' />

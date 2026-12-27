@@ -2,9 +2,16 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  lazy,
+  Suspense,
+  startTransition,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { CookieActions } from '@/components/molecules/CookieActions';
-import { CookieModal } from '@/components/organisms/CookieModal';
 import { APP_ROUTES } from '@/constants/routes';
 import {
   shouldPlaceCookieBannerAbovePublicProfileDock,
@@ -15,6 +22,10 @@ import { isCookieBannerRequiredFromCookieString } from '@/lib/cookies/consent-re
 import { usePublicPathname } from '@/lib/navigation/use-public-pathname';
 import { PROFILE_Z } from '@/lib/profile/z-index-constants';
 import { isGPCEnabled, setConsentState } from '@/lib/tracking/consent';
+
+const CookieModal = lazy(() =>
+  import('./CookieModal').then(mod => ({ default: mod.CookieModal }))
+);
 
 const CONSENT_SAVE_ERROR =
   'We could not save preferences. Check your connection and try again.';
@@ -284,6 +295,8 @@ export function CookieBannerSection({
       active instanceof HTMLElement && bannerRef.current?.contains(active)
         ? active
         : null;
+    // A choice made while the preferences chunk is loading supersedes Customize.
+    setCustomize(false);
     setIsSavingConsent(true);
     setSaveError(null);
     try {
@@ -318,7 +331,7 @@ export function CookieBannerSection({
   };
 
   return (
-    <>
+    <Suspense fallback={null}>
       {visible && !isSuppressedPath && !customize ? (
         <aside
           ref={bannerRef}
@@ -353,7 +366,7 @@ export function CookieBannerSection({
                   compact
                   onAcceptAll={acceptAll}
                   onRejectAll={rejectAll}
-                  onCustomize={() => setCustomize(true)}
+                  onCustomize={() => startTransition(() => setCustomize(true))}
                   disabled={isSavingConsent}
                 />
               </div>
@@ -370,13 +383,13 @@ export function CookieBannerSection({
         </aside>
       ) : null}
 
-      {customize ? (
+      {visible && customize ? (
         <CookieModal
           open={customize}
           onClose={() => setCustomize(false)}
           onSave={saveCustomPreferences}
         />
       ) : null}
-    </>
+    </Suspense>
   );
 }

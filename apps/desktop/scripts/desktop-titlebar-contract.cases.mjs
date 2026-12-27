@@ -67,7 +67,7 @@ test('hosted web app has an early Electron runtime marker before first paint', a
     globalsCss,
     /--electron-sidebar-width: var\(--app-shell-sidebar-width\);/
   );
-  assert.match(globalsCss, /--electron-sidebar-collapsed-width: 52px;/);
+  assert.doesNotMatch(globalsCss, /--electron-sidebar-collapsed-width/);
   // The electron titlebar is an absolute flex overlay sharing one top row
   // with the page header; the retired two-column grid must stay gone.
   assert.doesNotMatch(
@@ -200,7 +200,12 @@ test('macOS titlebar reserve safely contains traffic lights at every supported w
   // Main-content clearance comes from the header-inset path: the shared top
   // row reserves the fixed control-row width so chrome never overlaps the
   // native control reserve after resize.
-  assert.match(globalsCss, /padding-left: var\(--electron-controls-width\);/);
+  assert.match(globalsCss, /margin-left: var\(--window-inset\);/);
+  assert.match(globalsCss, /padding-left: var\(--window-header-inset\);/);
+  assert.match(
+    globalsCss,
+    /--window-header-inset: calc\(\s*var\(--electron-controls-width\)\s*-\s*var\(--chrome-traffic-lights-reserve\)\s*\);/
+  );
   assert.match(mainSource, /minWidth: 800,/);
 });
 

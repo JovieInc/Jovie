@@ -64,7 +64,7 @@ const ALLOWED: Readonly<Record<string, { max: number; why: string }>> = {
     why: 'list pricing table derived from the owner',
   },
   'lib/entitlements/registry.ts': {
-    max: 5,
+    max: 4,
     why: 'plan matrix marketing metadata, not a quote',
   },
   'constants/plans.ts': { max: 1, why: 're-export of the owner' },
@@ -299,7 +299,7 @@ describe('price lock guard: every person-facing path answers the locked price', 
       amount: 1900,
       currency: 'usd',
       interval: 'month',
-      description: 'Artist Presence',
+      description: 'Jovie Pro',
       plan: 'pro',
     },
   ];

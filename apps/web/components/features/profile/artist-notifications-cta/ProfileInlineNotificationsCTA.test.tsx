@@ -43,7 +43,7 @@ describe('ProfileInlineNotificationsCTA accessibility', () => {
     await user.type(await screen.findByRole('textbox'), 'fan@example.com');
     await user.click(screen.getByRole('button', { name: 'Submit' }));
     expect(
-      await screen.findByText('Check your email to confirm updates.')
+      await screen.findByText('Check your email to confirm')
     ).toBeVisible();
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(submit).toHaveBeenCalledWith(
@@ -83,7 +83,17 @@ describe('ProfileInlineNotificationsCTA accessibility', () => {
 
   it('opens the release-page drawer presentation as a floating sheet', async () => {
     const user = userEvent.setup();
-    const artist = { ...PROFILE_STORY_ARTIST, id: DEMO_PROFILE_ID };
+    const artist = {
+      ...PROFILE_STORY_ARTIST,
+      id: DEMO_PROFILE_ID,
+      theme: {
+        profileAccent: {
+          version: 1 as const,
+          primaryHex: '#dc4522',
+          sourceUrl: 'https://example.invalid/cover.jpg',
+        },
+      },
+    };
     render(
       <QueryClientProvider client={new QueryClient()}>
         <ProfileNotificationsContext.Provider
@@ -102,6 +112,11 @@ describe('ProfileInlineNotificationsCTA accessibility', () => {
 
     const dialog = await screen.findByRole('dialog', { name: 'Join the list' });
     expect(dialog).toHaveClass('profile-drawer-floating');
+    expect(
+      screen
+        .getByTestId('profile-mobile-notifications-flow')
+        .style.getPropertyValue('--mobile-flow-accent')
+    ).toBe('');
     expect(dialog).toHaveAccessibleDescription(`Join ${artist.name}’s list.`);
     await expectNoA11yViolations(dialog);
   });

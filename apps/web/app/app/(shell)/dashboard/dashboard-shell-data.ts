@@ -2,7 +2,7 @@ import 'server-only';
 
 import { artistProofStage } from '@/lib/claim/artist-proof';
 import {
-  isProofBlockingPublication,
+  isPublicationPending,
   readClaimVerification,
 } from '@/lib/claim/claim-verification';
 import type { CreatorProfile } from '@/lib/db/schema/profiles';
@@ -38,7 +38,7 @@ function projectProfile(profile: CreatorProfile) {
     targetPlaylists: profile.targetPlaylists,
     isPublic: profile.isPublic,
     ownerPublicationChoice: profile.ownerPublicationChoice,
-    proofPending: isProofBlockingPublication(profile.settings),
+    proofPending: isPublicationPending(profile.settings),
     isVerified: profile.isVerified,
     isFeatured: profile.isFeatured,
     marketingOptOut: profile.marketingOptOut,

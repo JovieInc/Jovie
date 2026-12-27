@@ -2,7 +2,6 @@
 'use client';
 
 import {
-  type CSSProperties,
   type ReactNode,
   useCallback,
   useEffect,
@@ -22,6 +21,10 @@ import type {
   ProfileMode,
   ProfileSurfacePresentation,
 } from '@/features/profile/contracts';
+import {
+  hasCompactCatalogReleases,
+  shouldHideEmptyCatalogTabs,
+} from '@/features/profile/nav/visible-profile-tabs';
 import type { DrawerView } from '@/features/profile/ProfileUnifiedDrawer';
 import {
   getPublicProfileHistoryExitDelta,
@@ -47,10 +50,6 @@ import { useNotifications } from '@/lib/hooks/useNotifications';
 import type { PublicMerchCard } from '@/lib/merch/types';
 import type { EntityMentionSegment } from '@/lib/profile/entity-mentions';
 import type { ConfirmedFeaturedPlaylistFallback } from '@/lib/profile/featured-playlist-fallback';
-import {
-  buildProfileAccentCssVars,
-  readProfileAccentTheme,
-} from '@/lib/profile/profile-theme';
 import { getPermittedPublicProfileNavigation } from '@/lib/profile/route-config';
 import { getCanonicalProfileDSPs } from '@/lib/profile-dsps';
 import {
@@ -344,8 +343,10 @@ export function ProfileCompactTemplate({
   const [drawerView, setDrawerView] = useState<DrawerView>(
     initialDrawerView ?? 'menu'
   );
-  const [drawerPresentation, setDrawerPresentation] =
-    useState<ProfileSurfacePresentation>(getInitialDrawerPresentation);
+  const [viewportMode, setViewportMode] = useState<ProfileSurfacePresentation>(
+    getInitialDrawerPresentation
+  );
+  const drawerPresentation = embeddedPreview ? 'embedded' : viewportMode;
   const [isDesktopLayout, setIsDesktopLayout] = useState(
     getInitialIsDesktopLayout
   );
@@ -354,7 +355,20 @@ export function ProfileCompactTemplate({
   const [requestedMode, setRequestedMode] = useState<ProfileMode>(() =>
     getInitialModeFromLocation(mode, false)
   );
-  useCanonicalProfileMode(requestedMode, setRequestedMode, tourDates.length);
+  const hideEmptyCatalogTabs = shouldHideEmptyCatalogTabs({
+    isDesktopLayout,
+    catalogLoadFailed,
+    hasCatalogReleases: hasCompactCatalogReleases(
+      releases ?? [],
+      latestRelease
+    ),
+  });
+  useCanonicalProfileMode(
+    requestedMode,
+    setRequestedMode,
+    tourDates.length,
+    hideEmptyCatalogTabs
+  );
   // Strip detector wake for the history effect below (see the effect).
   const [historyWakeTick, setHistoryWakeTick] = useState(0);
   const desktopMenuButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -435,11 +449,9 @@ export function ProfileCompactTemplate({
     const embeddedQuery = globalThis.matchMedia('(min-width: 768px)');
     const desktopQuery = globalThis.matchMedia('(min-width: 1180px)');
     const syncPresentation = () => {
-      // Embedded previews keep the compact surface at every width, so their
-      // drawers use the same embedded presentation as tablet widths.
       const ownsDesktopLayout = desktopQuery.matches && !embeddedPreview;
       setIsDesktopLayout(ownsDesktopLayout);
-      setDrawerPresentation(
+      setViewportMode(
         ownsDesktopLayout
           ? 'modal'
           : embeddedQuery.matches
@@ -498,14 +510,6 @@ export function ProfileCompactTemplate({
   useEffect(() => {
     setHeroImageError(false);
   }, [heroImageUrl]);
-
-  const profileAccentStyle = useMemo(
-    () =>
-      buildProfileAccentCssVars(
-        readProfileAccentTheme(artist.theme)
-      ) as CSSProperties,
-    [artist.theme]
-  );
 
   // Hydration-safe entry-query capture: reading location.search during the
   // first client render (e.g. a window-guarded useMemo) makes the identity
@@ -944,7 +948,6 @@ export function ProfileCompactTemplate({
       });
       return;
     }
-
     const nextDepth = profileHistoryDepthRef.current + 1;
     profileHistoryDepthRef.current = nextDepth;
     recordRuntimeTrace('profile-history', 'mode-push', {
@@ -970,7 +973,6 @@ export function ProfileCompactTemplate({
     historyWakeTick,
     embeddedPreview,
   ]);
-
   const selectProfileMode = (nextMode: ProfileMode) => {
     clearCloseResetTimer();
     setRequestedMode(nextMode);
@@ -987,7 +989,6 @@ export function ProfileCompactTemplate({
         setRequestedMode(nextMode);
         return;
       }
-
       suppressNextHistorySyncRef.current = true;
       drawerOpenRef.current = true;
       drawerViewRef.current = nextView;
@@ -996,7 +997,6 @@ export function ProfileCompactTemplate({
     },
     [clearCloseResetTimer]
   );
-
   const handleDrawerOpenChange = useCallback(
     (nextOpen: boolean) => {
       if (!nextOpen) {
@@ -1015,14 +1015,12 @@ export function ProfileCompactTemplate({
         }, DRAWER_CLOSE_RESET_DELAY_MS);
         return;
       }
-
       clearCloseResetTimer();
       drawerOpenRef.current = true;
       setDrawerOpen(true);
     },
     [clearCloseResetTimer, isDesktopLayout]
   );
-
   const handleDrawerViewChange = useCallback(
     (nextView: DrawerView) => {
       clearCloseResetTimer();
@@ -1031,7 +1029,6 @@ export function ProfileCompactTemplate({
         setRequestedMode(nextMode);
         return;
       }
-
       suppressNextHistorySyncRef.current = true;
       drawerOpenRef.current = true;
       drawerViewRef.current = nextView;
@@ -1040,7 +1037,6 @@ export function ProfileCompactTemplate({
     },
     [clearCloseResetTimer]
   );
-
   const handlePlayClick = useCallback(() => {
     if (mergedDSPs.length === 0) {
       clearCloseResetTimer();
@@ -1050,7 +1046,6 @@ export function ProfileCompactTemplate({
     clearCloseResetTimer();
     setRequestedMode('listen');
   }, [clearCloseResetTimer, mergedDSPs.length]);
-
   const isSignedIn = useIsAuthenticated();
   const handleBack = useCallback(() => {
     const historyLength = globalThis.history.length;
@@ -1065,33 +1060,27 @@ export function ProfileCompactTemplate({
       arrivalHistoryLength,
       internalHistoryDepth,
     });
-
     if (action === 'profile-root') {
       setRequestedMode('profile');
       return;
     }
-
     if (action === 'history-back') {
       globalThis.history.back();
       return;
     }
-
     if (action === 'history-exit') {
       globalThis.history.go(
         getPublicProfileHistoryExitDelta(internalHistoryDepth)
       );
       return;
     }
-
     if (action === 'app-fallback') {
       globalThis.location.assign(APP_ROUTES.DASHBOARD);
     }
   }, [isSignedIn, requestedMode]);
-
   const handleDesktopSurfaceReady = useCallback(() => {
     setDesktopSurfaceReady(true);
   }, []);
-
   const handleShare = useCallback(async () => {
     const profileUrl = `${BASE_URL}/${artist.handle}`;
     try {
@@ -1109,7 +1098,6 @@ export function ProfileCompactTemplate({
     }
     setRequestedMode('profile');
   }, [artist.handle, artist.name]);
-
   // Only the desktop layout needs the shell-level sr-only h1: there the
   // compact surface renders its heading as a <p> (renderSemanticHeading is
   // false), so the shell h1 is the document's single h1. On mobile the
@@ -1137,7 +1125,6 @@ export function ProfileCompactTemplate({
         isDesktopLayout={isDesktopLayout}
         desktopSurfaceReady={desktopSurfaceReady}
         shouldRenderHeading={isDesktopLayout}
-        profileAccentStyle={profileAccentStyle}
         showClaimFooter={showClaimFooter}
         claimFooterHref={claimFooterHref}
         claimFooterLabel={claimFooterLabel}

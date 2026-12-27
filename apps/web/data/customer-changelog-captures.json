@@ -1,0 +1,10 @@
+{
+  "/images/changelog/pricing-signup-plan-v2.webp": {
+    "sha256": "8f07467c81330afcab59d63226b9d0ab8782fb16df31be9c7eac1b7aeede76b2",
+    "fonts": ["Inter"]
+  },
+  "/images/changelog/signup-checkout-fallback-v2.webp": {
+    "sha256": "4c6ecb0e47bdaee60af5ec2cd0b3ce43d5c6e76d0d1925b52e6990035445e3a4",
+    "fonts": ["Inter"]
+  }
+}

@@ -6,6 +6,13 @@ const mocks = vi.hoisted(() => ({
   resolvePrincipal: vi.fn(),
 }));
 
+vi.mock('@/lib/blob/private-store', () => ({
+  privateBlobOptions: vi.fn(async () => ({
+    access: 'private',
+    token: 'dedicated',
+  })),
+}));
+
 vi.mock('@vercel/blob', () => ({ get: mocks.getBlob }));
 vi.mock('@/lib/ovie/mcp/principal', () => ({
   resolveOviePrincipal: mocks.resolvePrincipal,
@@ -102,7 +109,7 @@ describe('GET /api/workflow-captures/[id]/media', () => {
     expect(mocks.loadCapture).toHaveBeenCalledWith('capture-123', ownerId);
     expect(mocks.getBlob).toHaveBeenCalledWith(
       `workflow-captures/${ownerId}/capture-123/capture.webm`,
-      { access: 'private', useCache: false }
+      { access: 'private', token: 'dedicated', useCache: false }
     );
   });
 
@@ -163,7 +170,12 @@ describe('GET /api/workflow-captures/[id]/media', () => {
     expect(response.headers.get('Content-Range')).toBe('bytes 0-4/20');
     expect(mocks.getBlob).toHaveBeenCalledWith(
       `workflow-captures/${ownerId}/capture-123/capture.webm`,
-      { access: 'private', useCache: false, headers: { Range: 'bytes=0-4' } }
+      {
+        access: 'private',
+        token: 'dedicated',
+        useCache: false,
+        headers: { Range: 'bytes=0-4' },
+      }
     );
   });
 

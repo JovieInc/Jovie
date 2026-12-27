@@ -20,11 +20,37 @@ import { summerCardInputSchema } from '@/lib/ovie/summer-cards';
 import {
   type CustomerVoiceContext,
   recordCustomerVoiceStage,
-} from './capture.server';
+} from './record.server';
 
 const APPROVAL_CONSUMPTION_SCHEMA =
   'jovie.customer-voice-reply-approval-consumption/v1' as const;
 const OVIE_DECIDER_SCHEMA = z.union([z.string().email(), z.string().uuid()]);
+
+export async function fileSupportMailCard(
+  id: string,
+  text: string,
+  reminder = false
+): Promise<void> {
+  const result = await fileSummerCard({
+    idempotencyKey: `support-mail-${reminder ? 'reminder-' : ''}${id}`,
+    kind: 'decision',
+    product: 'jov',
+    title: reminder ? 'Support email is still unanswered' : 'New support email',
+    body: text,
+    recommendation: 'Review the message. Approve any reply separately.',
+    defaultIfSilent: 'No reply is sent.',
+    defaultDecision: 'none',
+    decideBy: null,
+    recipient: null,
+    amountUsd: null,
+    preflightReceiptId: null,
+    evidence: [],
+    facts: [`Support message ${id}`],
+  });
+  if (result.outcome === 'conflict') {
+    throw new Error('Support inbox card did not match the recorded message');
+  }
+}
 
 export const customerReplySchema = z
   .object({

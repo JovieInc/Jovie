@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { MENU_MOTION_ANCHORED } from '../lib/dropdown-styles';
 import { CommonDropdown } from './common-dropdown';
 import {
   MENU_SCROLL_BODY,
@@ -10,8 +9,7 @@ import type { CommonDropdownItem } from './common-dropdown-types';
 /**
  * The scroll region behind `CommonDropdown`'s `scrollBody` prop: a
  * fixed-width list with the search pinned on top. Only the rows scroll, and
- * the list fades at whichever edge still hides rows. `motion={MENU_MOTION_ANCHORED}`
- * scales the panel from its trigger.
+ * the list fades at whichever edge still hides rows.
  */
 const meta: Meta<typeof MenuScrollBody> = {
   title: 'UI/Atoms/CommonDropdown/Scroll Body',
@@ -67,7 +65,6 @@ function ScrollBodyMenu({
       searchable
       searchPlaceholder='Search'
       scrollBody={MENU_SCROLL_BODY}
-      motion={MENU_MOTION_ANCHORED}
       maxHeight='20rem'
       emptyMessage={emptyMessage}
     />

@@ -18,6 +18,51 @@ const TABS = (
 );
 
 describe('EntitySidebarShell', () => {
+  it.each(['shell', 'child'] as const)(
+    'owns one inset for identity, fields and footer with %s scrolling',
+    scrollStrategy => {
+      const { container } = render(
+        <EntitySidebarShell
+          isOpen
+          ariaLabel='Contact'
+          headerMode='minimal'
+          scrollStrategy={scrollStrategy}
+          entityHeader={<span>Name</span>}
+          footer={<span>Save</span>}
+        >
+          <h3>Details</h3>
+          <span>Email</span>
+        </EntitySidebarShell>
+      );
+      const workspace = container.querySelector('[data-right-rail-workspace]');
+      expect(workspace).toHaveClass('px-3', 'lg:px-4');
+      expect(workspace).not.toHaveClass('lg:px-0');
+      for (const text of ['Name', 'Details', 'Email', 'Save']) {
+        const item = screen.getByText(text);
+        expect(workspace).toContainElement(item);
+        for (
+          let node = item.parentElement;
+          node && node !== workspace;
+          node = node.parentElement
+        ) {
+          if (
+            node.hasAttribute('data-scroll-strategy') &&
+            scrollStrategy === 'shell'
+          ) {
+            expect(node).toHaveClass(
+              'max-lg:-mx-3',
+              'max-lg:px-3',
+              'lg:-mx-4',
+              'lg:px-4'
+            );
+          } else {
+            expect(node).not.toHaveClass('px-3');
+          }
+        }
+      }
+    }
+  );
+
   it('renders the standard chrome: title bar, pinned entity header, tabs, body', async () => {
     const { container } = render(
       <EntitySidebarShell
@@ -188,7 +233,7 @@ describe('EntitySidebarShell control heights (JOV-12567)', () => {
     );
 
     expect(source).toContain("'min-h-(--app-shell-header-height)',");
-    expect(source).toContain("isMinimalHeader && 'px-3'");
+    expect(source).toContain("'px-0'");
     expect(source).not.toContain('min-h-9 px-2.5 py-1');
   });
 });

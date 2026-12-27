@@ -152,10 +152,12 @@ describe('AudienceMemberSidebar', () => {
       <AudienceMemberSidebar member={member} isOpen onClose={() => undefined} />
     );
 
+    expect(screen.getByTestId('audience-member-header-card')).not.toHaveClass(
+      'px-3'
+    );
     expect(screen.getByTestId('audience-member-header-card')).toHaveClass(
       'grid',
       'grid-cols-[auto_minmax(0,1fr)_auto]',
-      'px-3',
       'pt-3',
       'items-center'
     );

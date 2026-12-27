@@ -342,7 +342,6 @@
       },
       "sources": [
         "apps/web/app/(dynamic)/start/page.tsx",
-        "apps/web/app/artist-selection/page.tsx",
         "apps/web/app/onboarding/checkout/page.tsx",
         "apps/web/app/onboarding/page.tsx",
         "apps/web/app/waitlist/invite/page.tsx",

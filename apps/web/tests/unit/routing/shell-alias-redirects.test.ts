@@ -37,6 +37,20 @@ beforeEach(() => {
 });
 
 describe('shell alias redirects', () => {
+  it('sends historical audience links directly to the workspace before shell render', async () => {
+    const { default: nextConfig } = await import('../../../next.config.js');
+    const response = await unstable_getResponseFromNextConfig({
+      url: 'https://jov.ie/app/dashboard/audience?list=all&view=anonymous&tab=contacts',
+      nextConfig: { redirects: nextConfig.redirects },
+    });
+    expect(response.status).toBe(307);
+    const destination = new URL(getRedirectUrl(response) ?? '');
+    expect(destination.pathname).toBe(APP_ROUTES.CONTACTS);
+    expect(destination.searchParams.getAll('tab')).toEqual(['audience']);
+    expect(destination.searchParams.get('list')).toBe('all');
+    expect(destination.searchParams.get('view')).toBe('anonymous');
+  });
+
   it('redirects the legacy appearance alias to Account without a page stub', async () => {
     const nextConfigModule = await import('../../../next.config.js');
     const nextConfig = nextConfigModule.default ?? nextConfigModule;

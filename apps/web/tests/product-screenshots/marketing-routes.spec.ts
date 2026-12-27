@@ -6,6 +6,7 @@ import { APP_ROUTES } from '@/constants/routes';
 import { MARKETING_EXACT_PUBLIC_ROUTE_TARGETS } from '@/data/marketing';
 import { MARKETING_EXACT_ROUTE_VISUAL_QA_ENTRIES } from '@/lib/agent-os/visual-qa/coverage';
 import { SCREENSHOT_VIEWPORTS } from '@/lib/screenshots/registry';
+import { measureBufferedLayoutShifts } from '../helpers/cls-measurement';
 import {
   assertRegisteredQualityChecks,
   collectBrowserErrors,
@@ -383,5 +384,44 @@ test.describe('UTM links hero panel stability', () => {
         'scripts must not change hero layout'
       ).toEqual(serverOnly);
     });
+  }
+});
+
+test.describe('Narrow product hero reservations', () => {
+  for (const route of [
+    APP_ROUTES.PRODUCT_ISRC,
+    APP_ROUTES.PRODUCT_LINK_ANALYTICS,
+  ]) {
+    for (const width of [320, 390, 1440]) {
+      test(`${route} follows its rendered rows at ${width}px`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 844 });
+        const response = await page.goto(route, { waitUntil: 'load' });
+        expect(response?.status()).toBe(200);
+        expect(new URL(page.url()).pathname).toBe(route);
+        await page.evaluate(() => document.fonts.ready);
+        const media = page.locator('.marketing-feature-hero__media');
+        await expect(
+          media.locator('.marketing-feature-hero__panel')
+        ).toBeVisible();
+        const { cls } = await measureBufferedLayoutShifts(page);
+        expect(cls).toBeLessThanOrEqual(0.05);
+        // The first chunk needs a floor. Once streamed, the rows themselves
+        // own the height, including when another font wraps a label differently.
+        const heights = await media.evaluate(shell => {
+          const height = () => shell.getBoundingClientRect().height;
+          const rendered = height();
+          const children = Array.from(shell.childNodes);
+          shell.replaceChildren();
+          const reserved = height();
+          shell.replaceChildren(...children);
+          shell.removeAttribute('data-hero-media');
+          return { rendered, reserved, natural: height() };
+        });
+        expect(heights.reserved).toBeGreaterThan(0);
+        expect(heights.rendered).toBe(heights.natural);
+      });
+    }
   }
 });

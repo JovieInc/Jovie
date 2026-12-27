@@ -74,7 +74,7 @@ function SidebarHeaderNav({
   isDemoRoute,
   routeBackHref = APP_ROUTES.DASHBOARD,
   routeBackLabel = 'Back to App',
-  hidePenSidebarHeader = false,
+  backInContent,
 }: Readonly<{
   headerOwnsCollapsedToggle: boolean;
   /** Same derivation the nav uses to suppress its search-slot Home bell. */
@@ -84,20 +84,18 @@ function SidebarHeaderNav({
   isDemoRoute: boolean;
   routeBackHref?: string;
   routeBackLabel?: string;
-  hidePenSidebarHeader?: boolean;
+  backInContent: boolean;
 }>) {
   const { inboxNavigation, selectedProfile } = useDashboardData();
 
   return (
     <div className='flex w-full items-center' data-sidebar-brand-row='true'>
-      {/* Keep the canonical brand painted; only its labels and secondary
-          actions stage out. The icon and toggle both fit the 52px rail. */}
-      {/* The rail's header row keeps only the collapse control. */}
       <div
         className='min-w-0 flex-1'
         data-sidebar-brand-slot={isRouteSidebar ? undefined : ''}
       >
         {(() => {
+          if (backInContent) return null;
           if (isRouteSidebar) {
             return (
               <div className='flex w-full items-center gap-2'>
@@ -169,11 +167,11 @@ export function UnifiedSidebar({
   } = useDashboardData();
   const sidebarOverride = useShellSidebarOverride();
   const registeredIndex = useShellContextualIndex();
-  const { state: sidebarState, isMobile } = useSidebar();
+  const { state, railPhase = state, isMobile } = useSidebar();
   // A contextual index needs the open desktop sidebar; folded or on a phone
   // the ordinary rail shows and the page keeps its own list.
   const contextualIndex =
-    registeredIndex && !isMobile && sidebarState === 'open'
+    registeredIndex && !isMobile && railPhase !== 'closed'
       ? registeredIndex
       : null;
   const pathname = usePathname();
@@ -186,11 +184,11 @@ export function UnifiedSidebar({
   const isLegacyAdminSection = section === 'admin';
   const isOperatorSection = isLegacyAdminSection || section === 'ov';
   const isRouteSidebar = isInSettings || sidebarOverride !== null;
-  const penRail =
-    !isMobile && !isLegacyAdminSection && !isDemoRoute && !sidebarOverride;
+  const penRail = !isMobile && !isLegacyAdminSection && !sidebarOverride;
+  const backInContent = penRail && isInSettings;
   // One owner per surface: the nav suppresses its bell only where the brand
   // row actually renders the inbox link (see `showActions` below).
-  const headerOwnsInbox = !isDemoRoute && !isLegacyAdminSection;
+  const headerOwnsInbox = !isLegacyAdminSection;
   const isDesktop = useIsElectronRuntime();
   const hidePenSidebarHeader = usesElectronPenTitlebarHeader({
     isDesktop,
@@ -200,7 +198,7 @@ export function UnifiedSidebar({
   });
 
   const { profileHref } = useProfileData(section !== 'ov');
-  const isSidebarCollapsed = sidebarState === 'closed';
+  const isSidebarCollapsed = railPhase === 'closed';
   // JOV-8137: the completion widget persists on every page's sidebar until
   // the profile hits 100%, then disappears. Missing data reads as complete.
   const showCreatorCards =
@@ -213,7 +211,7 @@ export function UnifiedSidebar({
       variant='sidebar'
       data-shell-rail-motion='left'
       data-pen-sidebar={penRail || undefined}
-      collapsible='icon'
+      collapsible='offcanvas'
       className={cn(
         'bg-base',
         '[--sidebar-width:var(--app-shell-sidebar-width)]',
@@ -247,10 +245,10 @@ export function UnifiedSidebar({
             isDemoRoute={isDemoRoute}
             routeBackHref={sidebarOverride?.backHref}
             routeBackLabel={sidebarOverride?.backLabel}
-            hidePenSidebarHeader={hidePenSidebarHeader}
+            backInContent={backInContent}
           />
         </SidebarHeader>
-        {penRail && isInSettings ? (
+        {backInContent ? (
           <div className='shrink-0 px-(--app-shell-sidebar-inset) group-data-[collapsible=icon]:px-0'>
             <Link
               href={APP_ROUTES.DASHBOARD}
@@ -322,7 +320,7 @@ export function UnifiedSidebar({
                   penRail={penRail}
                   headerOwnsInbox={headerOwnsInbox}
                 >
-                  {isDemoRoute ? (
+                  {isDemoRoute && !penRail ? (
                     <HeaderSearchSurfaceFromContext className='w-full max-w-none sm:w-full lg:w-full' />
                   ) : null}
                 </DashboardNav>
