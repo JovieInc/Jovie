@@ -73,11 +73,12 @@ it.each([
       .soft(result.current)
       .toMatchObject({ plan: expected, isPro, isTrialing: server.isTrialing });
     const { booleans, limits } = getEntitlements(expected);
-    for (const key of Object.keys({ ...booleans, ...limits }) as (
-      | keyof typeof booleans
-      | keyof typeof limits
-    )[]) {
-      expect.soft(result.current, key).toHaveProperty(key, server[key]);
+    // The registry includes runtime keys omitted by the public hook and server types.
+    for (const key of Object.keys({ ...booleans, ...limits })) {
+      expect(server).toHaveProperty(key);
+      expect
+        .soft(result.current, key)
+        .toHaveProperty(key, Reflect.get(server, key));
     }
     unmount();
     client.clear();
