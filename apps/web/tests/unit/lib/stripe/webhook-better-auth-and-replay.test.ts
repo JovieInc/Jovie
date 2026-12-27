@@ -138,7 +138,7 @@ describe('Stripe webhooks: Better Auth UUID fallback, expanded customer, skipped
     expect(mocks.trackServerEvent).not.toHaveBeenCalled();
   });
 
-  it('completes idempotent post-activation effects on duplicate_event retry after a transient failure and still enqueues welcome email', async () => {
+  it('completes idempotent post-activation effects on duplicate_event retry after a transient failure', async () => {
     mocks.dbSelectRows = [{ id: 'ba-user-uuid-retry', clerkId: null }];
     mocks.retrieveSub.mockResolvedValue({
       id: 'sub_retry_1',
@@ -198,9 +198,6 @@ describe('Stripe webhooks: Better Auth UUID fallback, expanded customer, skipped
         appUserId: 'ba-user-uuid-retry',
       })
     );
-    expect(mocks.runPostEffects.mock.calls[0]?.[0]?.skipWelcomeEmail).not.toBe(
-      true
-    );
 
     const retryRes = await handler.handle(ctx);
     expect(retryRes.success).toBe(true);
@@ -210,9 +207,6 @@ describe('Stripe webhooks: Better Auth UUID fallback, expanded customer, skipped
       expect.objectContaining({
         appUserId: 'ba-user-uuid-retry',
       })
-    );
-    expect(mocks.runPostEffects.mock.calls[1]?.[0]?.skipWelcomeEmail).not.toBe(
-      true
     );
   });
 

@@ -67,3 +67,17 @@ export async function mergeOwnedArtworkMetadata(input: {
     .returning({ id: discogReleases.id });
   return updated !== undefined;
 }
+
+export async function markOwnedReleaseChecked(
+  releaseId: string,
+  creatorProfileId: string
+) {
+  // Store verified absence too. Preserve concurrent edits to other metadata.
+  const updated = await db.execute(drizzleSql`
+ UPDATE discog_releases r SET metadata=coalesce(r.metadata,'{}'::jsonb) ||
+ jsonb_build_object('discoveryCheckedAt',${new Date().toISOString()}::text)
+ FROM creator_profiles cp
+ WHERE r.id=${releaseId} AND cp.id=r.creator_profile_id AND cp.id=${creatorProfileId}
+ RETURNING cp.user_id`);
+  return updated.rows[0]?.user_id;
+}

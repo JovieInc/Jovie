@@ -17,6 +17,11 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
+      staging_signup:
+        description: Walk one fresh leased artist on staging to Stripe TEST Checkout without paying.
+        required: false
+        default: false
+        type: boolean
       enforce_visual_review:
         description: Fail Golden Path (manual) on confirmed keyframe blockers (design-cert mode).
         required: false
@@ -28,6 +33,39 @@ permissions:
   actions: read
 
 jobs:
+  staging-signup:
+    name: Staging new artist to unpaid TEST Checkout
+    if: ${{ github.repository == 'JovieInc/Jovie' && github.event_name == 'workflow_dispatch' && inputs.staging_signup && github.run_attempt == 1 }}
+    environment: Preview – jovie
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node-pnpm
+      - uses: ./.github/actions/setup-playwright
+        with:
+          visual_baselines: 'false'
+      - uses: ./.github/actions/setup-doppler
+      - name: Confirm staging build and walk once with staging credentials
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_STG }}
+        run: |
+          set -euo pipefail
+          staging_build() {
+            curl -fsS --max-time 20 https://staging.jov.ie/api/health/build-info |
+              jq -er 'select(.environment == "preview") | [.commitSha, .deploymentId] | join(" ")'
+          }
+          before=$(staging_build)
+          [[ "$before" =~ ^[0-9a-f]{40}[[:space:]]dpl_[a-zA-Z0-9]+$ ]]
+          echo "Staging build $before"
+          doppler run --project jovie-web --config stg --no-fallback \
+            --only-secrets=DATABASE_URL,CRON_SECRET,BETTER_AUTH_SECRET \
+            -- env -u DOPPLER_TOKEN JOVIE_ENV=staging \
+              node scripts/golden-path-walk/run-signup-admission.mjs --staging-checkout
+          [[ "$(staging_build)" == "$before" ]]
+
   ci-golden-path:
     name: Golden Path (manual)
     environment: Preview – jovie

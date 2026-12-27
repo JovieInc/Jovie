@@ -15,7 +15,7 @@ const NON_FAN_MAIL = new Set([
   'transactional:dsp-bio-update',
   'transactional:dunning-payment-failed',
   'transactional:dunning-payment-recovered',
-  'transactional:paid-welcome',
+  'transactional:subscription-receipt',
   'transactional:promo-download-delivery',
   'transactional:promo-download-otp',
   'transactional:tip-thank-you',
