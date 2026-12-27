@@ -161,7 +161,9 @@ export function createContextFactory({
       context.newPage = async () => {
         const page = await newPage();
         try {
-          await identifyPage(context, page, { origin, metadata, evidence });
+          // CDP is Chromium-only. WebKit keeps its marked context UA and native events.
+          if (browser.browserType?.().name() !== 'webkit')
+            await identifyPage(context, page, { origin, metadata, evidence });
         } catch (error) {
           await context.close().catch(() => {});
           throw error;

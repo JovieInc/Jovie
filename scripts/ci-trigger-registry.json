@@ -162,6 +162,7 @@
     "spend-guard.yml": {"runsPerMergedPr":0.2,"triggers":["repository_dispatch:clock_spend_guard","workflow_dispatch"]},
     "staging-checkout-certification.yml": {"runsPerMergedPr":0.9,"triggers":["workflow_run:Staging Controller"]},
     "staging-controller.yml": {"runsPerMergedPr":0.9,"triggers":["workflow_run:CI"]},
+    "staging-look.yml": {"runsPerMergedPr":0.9,"triggers":["workflow_dispatch","workflow_run:Staging Controller"]},
     "staging-profile-mirror.yml": {"runsPerMergedPr":0.9,"triggers":["workflow_dispatch","workflow_run:Staging Controller"]},
     "staging-release-pictures.yml": {"runsPerMergedPr":0,"triggers":["workflow_dispatch"]},
     "stale-branch-sweep.yml": {"runsPerMergedPr":0,"triggers":["repository_dispatch:clock_stale_branch_sweep","workflow_dispatch"]},
