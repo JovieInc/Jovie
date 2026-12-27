@@ -19,6 +19,10 @@ That is a much better wedge than "agent that can do everything everywhere" becau
 - it creates value before full browser automation exists
 - it earns the right to ask for broader permissions later
 
+## Sites we leave out
+
+DistroKid's [terms](https://distrokid.com/terms) (Sep 24 2026) bar combining its service with other software, automated access, and changing how its pages display. The extension must not read, fill or overlay DistroKid pages. Read a site's terms before adding it here.
+
 ## The narrowest wedge
 
 Start with the workflows where the user is already doing tedious copy/paste with structured music data:
@@ -83,7 +87,7 @@ The pain is not "I wish I had AI in my browser."
 The pain is:
 
 - "I already know this data exists in Jovie."
-- "Why am I copying it field by field into Eventbrite / DistroKid / Gmail again?"
+- "Why am I copying it field by field into Eventbrite / AWAL / Gmail again?"
 - "Why do I keep making tiny metadata mistakes?"
 
 That is a sharp painkiller, not a vitamin.

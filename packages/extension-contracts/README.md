@@ -18,8 +18,9 @@ The extension and the web app are separate deployments but they have to agree on
 
 ### Workflows (label submission portals)
 
-- `EXTENSION_WORKFLOW_IDS` — readonly tuple of supported portals: `distrokid_release_form`, `awal_release_form`, `kosign_work_form`
+- `EXTENSION_WORKFLOW_IDS` — readonly tuple of supported portals: `awal_release_form`, `kosign_work_form`
 - `ExtensionWorkflowId` — derived union
+- DistroKid is deliberately absent: its [terms](https://distrokid.com/terms) (Sep 24 2026) bar combining its service with other software and automated access. `apps/extension/scripts/check-artifact.mjs` rejects a build that targets it.
 
 ### Fill / preview / apply / undo
 
