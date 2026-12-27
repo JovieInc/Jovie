@@ -76,7 +76,7 @@ describe('selectRedisStore', () => {
     expect(decision.warning).toContain(ALLOW_PRODUCTION_UPSTASH_ENV);
   });
 
-  it('selects a preview-scoped non-production Upstash instance on Vercel preview (JOV-9826)', () => {
+  it('keeps staging off its own Upstash database and shares state in Postgres (JOV-18213)', () => {
     const decision = selectRedisStore({
       NODE_ENV: 'production',
       VERCEL_ENV: 'preview',
@@ -84,7 +84,8 @@ describe('selectRedisStore', () => {
       UPSTASH_REDIS_REST_TOKEN: 'staging-token',
     });
 
-    expect(decision.kind).toBe('upstash');
+    expect(decision.kind).toBe('memory');
+    expect(decision.previewLedger).toBe(true);
     expect(decision.blockProductionUpstash).toBe(false);
     expect(decision.warning).toBeUndefined();
   });
