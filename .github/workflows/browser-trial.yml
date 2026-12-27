@@ -1,0 +1,133 @@
+name: Browser trial (throwaway)
+
+# Throwaway: times Flashwright and Blood Browser against Playwright's Chromium.
+# Runs only on its own branch, uses no secrets, is never merged.
+on:
+  push:
+    branches: ['claude/project-thread-bjew8y']
+
+permissions:
+  contents: read
+
+jobs:
+  storybook:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        tree: [clean, faults]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/setup-node-pnpm
+        with: { package_cache_read_only: 'true' }
+      - uses: ./.github/actions/lfs-pull
+        with:
+          include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**'
+      - name: Plant the same faults
+        if: matrix.tree == 'faults'
+        run: node trial/plant-faults.mjs
+      - working-directory: apps/web
+        run: pnpm exec storybook build -o "$RUNNER_TEMP/sb" --quiet --disable-telemetry
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: 'sb-${{ matrix.tree }}', path: '${{ runner.temp }}/sb', retention-days: 1 }
+
+  runner:
+    needs: storybook
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        tool: [playwright, flashwright, flashwright-strict, blood]
+        tree: [clean, faults]
+        round: [1, 2]
+        exclude:
+          - { tree: faults, round: 2 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/setup-node-pnpm
+        with: { package_cache_read_only: 'true' }
+      - uses: ./.github/actions/setup-playwright
+        with: { cache: restore }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: 'sb-${{ matrix.tree }}', path: '${{ runner.temp }}/sb' }
+      - name: Swap in Flashwright
+        if: startsWith(matrix.tool, 'flashwright')
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/fw" && cd "$RUNNER_TEMP/fw"
+          npm init -y >/dev/null
+          npm install --ignore-scripts '@playwright/test@npm:flashwright-test@1.64.1-flashwright.19'
+          FLASHWRIGHT_SESSION=0 npx playwright install chromium
+          for base in "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/apps/web"; do
+            rm -rf "$base/node_modules/@playwright/test"
+            ln -s "$RUNNER_TEMP/fw/node_modules/@playwright/test" "$base/node_modules/@playwright/test"
+          done
+      - name: Add Blood Browser
+        if: matrix.tool == 'blood'
+        run: |
+          mkdir -p "$RUNNER_TEMP/bb" && cd "$RUNNER_TEMP/bb" && npm init -y >/dev/null
+          npm install --ignore-scripts @context-dot-dev/blood-browser@0.1.10
+      - name: Time the same specs
+        working-directory: apps/web
+        env:
+          CI: 'true'
+          STORYBOOK_BASE_URL: http://127.0.0.1:6006
+          JOVIE_STORYBOOK_MANUAL_AXE: '1'
+          FLASHWRIGHT_ISOLATION: ${{ matrix.tool == 'flashwright-strict' && 'strict' || '' }}
+          PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ runner.temp }}/out/report.json
+        run: |
+          [ -n "$FLASHWRIGHT_ISOLATION" ] || unset FLASHWRIGHT_ISOLATION
+          mkdir -p "$RUNNER_TEMP/out"
+          node "$GITHUB_WORKSPACE/trial/serve.mjs" "$RUNNER_TEMP/sb" 6006 &
+          sleep 2
+          if [ "${{ matrix.tool }}" = blood ]; then
+            "$RUNNER_TEMP/bb/node_modules/.bin/blood-browser" serve --cdp --port 9222 > "$RUNNER_TEMP/out/server.log" 2>&1 &
+            sleep 3
+            export BLOOD_CDP=http://127.0.0.1:9222 NODE_OPTIONS="--require $GITHUB_WORKSPACE/trial/blood-launch.cjs"
+          fi
+          NODE_OPTIONS= node "$GITHUB_WORKSPACE/trial/mem.mjs" 'chrom|headless_shell|blood' "$RUNNER_TEMP/out/mem.json" &
+          node node_modules/@playwright/test/cli.js --version | tee "$RUNNER_TEMP/out/version"
+          s=$(date +%s%3N)
+          node node_modules/@playwright/test/cli.js test --config=playwright.config.storybook.ts \
+            --project=chromium --workers=2 --retries=0 --reporter=json || true
+          echo $(( $(date +%s%3N) - s )) | tee "$RUNNER_TEMP/out/ms"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: 'out-${{ matrix.tool }}-${{ matrix.tree }}-${{ matrix.round }}', path: '${{ runner.temp }}/out', retention-days: 3 }
+
+  blood:
+    needs: storybook
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/setup-node-pnpm
+        with: { package_cache_read_only: 'true' }
+      - uses: ./.github/actions/setup-playwright
+        with: { cache: restore }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: sb-clean, path: '${{ runner.temp }}/sb' }
+      - run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          mkdir -p "$RUNNER_TEMP/bb" && cd "$RUNNER_TEMP/bb" && npm init -y >/dev/null
+          npm install --ignore-scripts @context-dot-dev/blood-browser@0.1.10
+      - working-directory: apps/web
+        run: |
+          bin="$RUNNER_TEMP/bb/node_modules/.bin/blood-browser"; out="$RUNNER_TEMP/out"
+          node "$GITHUB_WORKSPACE/trial/serve.mjs" "$RUNNER_TEMP/sb" 6006 &
+          cp "$GITHUB_WORKSPACE/trial/read.mjs" ./trial-read.mjs
+          cp "$GITHUB_WORKSPACE/trial/blood.mjs" ./trial-blood.mjs
+          "$bin" --version | tee "$out/version" || true
+          sleep 2
+          bash "$GITHUB_WORKSPACE/trial/pages.sh" "$bin" "$out"
+          "$bin" serve --cdp --port 9222 > "$out/server.log" 2>&1 &
+          sleep 3
+          node "$GITHUB_WORKSPACE/trial/mem.mjs" blood "$out/mem-blood.json" &
+          node "$GITHUB_WORKSPACE/trial/mem.mjs" 'chrom|headless_shell' "$out/mem-chrome.json" &
+          node trial-blood.mjs "$RUNNER_TEMP/sb/index.json" "$out"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: out-blood, path: '${{ runner.temp }}/out', retention-days: 3 }
