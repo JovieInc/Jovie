@@ -96,7 +96,11 @@ export function useFilmStage(reduce: boolean) {
     );
     const { rect, fraction } = before;
     const now = element.getBoundingClientRect();
-    const target = rect.top - (now.height - rect.height) * fraction;
+    let target = rect.top - (now.height - rect.height) * fraction;
+    const view = panel?.getBoundingClientRect();
+    // A film that fits stays whole, however near the edge it was opened.
+    if (view && now.height <= view.height)
+      target = Math.min(Math.max(target, view.top), view.bottom - now.height);
     if (panel) panel.scrollTop += now.top - target;
     const after = element.getBoundingClientRect();
     if (!after.width) return;

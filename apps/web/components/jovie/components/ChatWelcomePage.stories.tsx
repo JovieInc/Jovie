@@ -1,21 +1,30 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, within } from 'storybook/test';
 import { WelcomePageView } from './ChatWelcomePage';
+// The app shell loads these styles; without them the story is not the page.
+import '@/styles/system-b-app.css';
 
 const release = (
   id: string,
   title: string,
   releaseType: string,
+  cover: number,
   releaseDate = '2025-03-01T00:00:00.000Z'
-) => ({ id, title, releaseType, releaseDate, artworkUrl: null });
+) => ({
+  id,
+  title,
+  releaseType,
+  releaseDate,
+  artworkUrl: `/images/demo/artwork-${cover}.png`,
+});
 
 const meta = {
   title: 'Jovie/ChatWelcomePage',
   component: WelcomePageView,
-  parameters: { layout: 'centered' },
+  parameters: { layout: 'fullscreen' },
   decorators: [
     Story => (
-      <div className='w-screen max-w-3xl bg-base p-6'>
+      <div className='mx-auto max-w-3xl bg-base p-6'>
         <Story />
       </div>
     ),
@@ -23,16 +32,16 @@ const meta = {
   args: {
     name: 'Ivo Lindqvist',
     username: 'ivo',
-    avatarUrl: '/images/avatars/default-user.png',
+    avatarUrl: '/images/demo/artwork-5.png',
     isPublic: false,
     stage: 'proof_needed',
     platforms: ['spotify', 'apple_music', 'instagram'],
     now: new Date('2026-12-26T12:00:00Z'),
     releases: [
-      release('r1', 'North Window', 'single', '2027-01-15T00:00:00.000Z'),
-      release('r2', 'Night Ferry', 'album'),
-      release('r3', 'Low Tide', 'single'),
-      release('r4', 'Half Light', 'ep'),
+      release('r1', 'North Window', 'single', 1, '2027-01-15T00:00:00.000Z'),
+      release('r2', 'Night Ferry', 'album', 2),
+      release('r3', 'Low Tide', 'single', 3),
+      release('r4', 'Half Light', 'ep', 4),
     ],
   },
 } satisfies Meta<typeof WelcomePageView>;
@@ -51,6 +60,10 @@ export const Live: Story = {
     await expect(
       within(canvasElement).getByRole('link', { name: 'See Your Page' })
     ).toBeVisible();
+    // Covers share the row: none reaches into the next one.
+    for (const cover of within(canvasElement).getAllByRole('listitem')) {
+      await expect(cover.scrollWidth).toBeLessThanOrEqual(cover.clientWidth);
+    }
   },
 };
 
@@ -71,7 +84,7 @@ export const LongContent: Story = {
     name: 'The International Philharmonic Orchestra of Lower Saxony',
     username: 'international-philharmonic-orchestra',
     releases: [
-      release('r1', 'Music for an Empty Railway Station, Vol. 2', 'album'),
+      release('r1', 'Music for an Empty Railway Station, Vol. 2', 'album', 2),
     ],
   },
 };
