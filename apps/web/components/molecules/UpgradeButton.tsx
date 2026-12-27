@@ -5,7 +5,7 @@ import { Slot } from '@radix-ui/react-slot';
 import { Lock, Rocket } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { track } from '@/lib/analytics';
-import { upgradeOfferHref } from '@/lib/billing/artist-presence-upgrade';
+import { upgradeOfferHref } from '@/lib/billing/upgrade-offer-href';
 import { PRO_PLAN_DISPLAY_NAME } from '@/lib/config/plan-prices';
 import { StateNotice } from './StateNotice';
 

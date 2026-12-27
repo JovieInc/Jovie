@@ -10,13 +10,13 @@ import {
   openFirstTouchEnvelope,
 } from '@/lib/acquisition/first-touch-envelope';
 import { getCachedAuth } from '@/lib/auth/cached';
+import { resolveCheckoutPriceForUser } from '@/lib/billing/price-lock.server';
+import { LockedPriceUnavailable } from '@/lib/billing/price-lock-checkout';
 import {
   checkoutChatThreadId,
   isAppUpgradeReturn,
   normalizeUpgradeReturnTo,
-} from '@/lib/billing/artist-presence-upgrade';
-import { resolveCheckoutPriceForUser } from '@/lib/billing/price-lock.server';
-import { LockedPriceUnavailable } from '@/lib/billing/price-lock-checkout';
+} from '@/lib/billing/upgrade-return';
 import {
   CLAIM_FLOW_COOKIE,
   claimStateHref,

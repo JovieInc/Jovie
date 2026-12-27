@@ -77,8 +77,8 @@ export function CurrentPlanCard({
               <p className='mt-1 text-app leading-[18px] text-secondary-token'>
                 {trialLine ??
                   (isPro
-                    ? 'See release results and download your subscriber list.'
-                    : 'Upgrade for release results and subscriber exports.')}
+                    ? 'See release results by music app.'
+                    : 'Upgrade to see release results by music app.')}
               </p>
             </div>
           </div>

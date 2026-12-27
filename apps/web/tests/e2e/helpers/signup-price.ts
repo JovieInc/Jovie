@@ -1,6 +1,7 @@
 import { neon } from '@neondatabase/serverless';
 import { expect, type Page } from '@playwright/test';
 import type Stripe from 'stripe';
+import { formatAmountNoCents } from '@/lib/utils/format-number';
 import {
   isNavigatedHttpPage,
   vercelProtectionBypassHeaders,
@@ -29,6 +30,11 @@ export function expectedProCentsForSignupDay(signupDay: string): number {
     throw new Error(`No recorded Pro price for a signup on ${signupDay}`);
   }
   return row.cents;
+}
+
+/** The same price as checkout shows it, such as `$12`. */
+export function proAmountForSignupDay(signupDay: string): string {
+  return formatAmountNoCents(expectedProCentsForSignupDay(signupDay));
 }
 
 /** Reads one account's signup day from the database the walked surface uses. */

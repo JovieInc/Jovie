@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { checkoutChatThreadHref } from '@/lib/billing/artist-presence-upgrade';
+import { checkoutChatThreadHref } from '@/lib/billing/upgrade-return';
 import {
   normalizeOpenCheckoutUrl,
   type PaidPlanId,
