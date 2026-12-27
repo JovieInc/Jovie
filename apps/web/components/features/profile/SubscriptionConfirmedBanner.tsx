@@ -1,8 +1,8 @@
 'use client';
 
-import { PlainButton } from '@jovie/ui';
+import { PlainButton, ViewportDialog } from '@jovie/ui';
 import { X } from 'lucide-react';
-import { type ReactNode, useEffect, useId, useRef } from 'react';
+import { type ReactNode, useEffect, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { Banner, type BannerProps } from '@/components/feedback/Banner';
 import { useProfileNotifications } from '@/components/organisms/profile-shell/ProfileNotificationsContext';
@@ -177,40 +177,8 @@ export function AlertsDialog({
   portalContainer,
 }: AlertsDialogProps) {
   useConsentCardYield(!inline);
-  const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();
   const detail = useId();
-  useEffect(() => {
-    const node = dialog.current;
-    if (!node) return;
-    const viewport = window.visualViewport;
-    function fit() {
-      if (!node || !viewport) return;
-      node.style.height = viewport.height + 'px';
-      node.style.top = viewport.offsetTop + 'px';
-      if (node.querySelector('input:focus'))
-        node.querySelector('form')?.scrollIntoView?.({ block: 'nearest' });
-    }
-    let frame: number | undefined;
-    function scheduleFit() {
-      if (frame !== undefined) return;
-      frame = requestAnimationFrame(() => {
-        frame = undefined;
-        fit();
-      });
-    }
-    if (node.showModal) node.showModal();
-    else node.open = true;
-    fit();
-    viewport?.addEventListener('resize', scheduleFit);
-    viewport?.addEventListener('scroll', scheduleFit, { passive: true });
-    return () => {
-      viewport?.removeEventListener('resize', scheduleFit);
-      viewport?.removeEventListener('scroll', scheduleFit);
-      if (frame !== undefined) cancelAnimationFrame(frame);
-      node.close?.();
-    };
-  }, [portalContainer, inline]);
   const panel = (
     <div
       className='w-full max-w-md overflow-y-auto overscroll-contain rounded-t-3xl bg-surface-1 px-5 pt-3 pb-8 text-left text-primary-token md:rounded-3xl'
@@ -248,15 +216,10 @@ export function AlertsDialog({
   if (inline) return <div className='flex justify-center'>{panel}</div>;
   if (typeof document === 'undefined' || portalContainer === null) return null;
   return createPortal(
-    <dialog
-      ref={dialog}
-      aria-labelledby={heading}
-      aria-describedby={detail}
-      onCancel={e => {
-        e.preventDefault();
-        onClose();
-      }}
-      className='dark fixed inset-x-0 top-0 bottom-auto m-0 h-dvh max-h-none w-full max-w-none bg-transparent p-0 backdrop:bg-black/65 open:flex open:items-end open:justify-center md:open:items-center'
+    <ViewportDialog
+      labelledBy={heading}
+      describedBy={detail}
+      onDismiss={onClose}
     >
       <PlainButton
         type='button'
@@ -266,7 +229,7 @@ export function AlertsDialog({
         onClick={onClose}
       />
       {panel}
-    </dialog>,
+    </ViewportDialog>,
     portalContainer ?? document.body
   );
 }
