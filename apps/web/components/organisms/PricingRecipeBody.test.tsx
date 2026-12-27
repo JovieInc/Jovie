@@ -12,6 +12,7 @@ import {
   FORBIDDEN_PUBLIC_PRICING_PAGE_MARKERS,
   getPublicPriceClaim,
 } from '@/lib/billing/offer-truth';
+import { evaluateClaimSurface } from '@/lib/canaries/m2-revenue-path';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { PricingRecipeBody } from './PricingRecipeBody';
 import { PRICING_RECIPE_STORY_REQUEST_ACCESS_COPY } from './PricingRecipeBody.stories';
@@ -39,6 +40,19 @@ function countPricingAccents(root: Element): number {
 }
 
 describe('PricingRecipeBody', () => {
+  // jov.ie holds every new sign-up while this check is red (JOV-6439), and a
+  // new pricing page once turned it red. The page has to pass it in the PR.
+  it('ships a pricing page that keeps sign-up open', () => {
+    expect(
+      evaluateClaimSurface({
+        pricingStatus: 200,
+        pricingBody: renderToStaticMarkup(<PricingPage />),
+        signupStatus: 200,
+        signupBody: `<div data-auth-shell-ready="true">${'x'.repeat(500)}</div>`,
+      })
+    ).toMatchObject({ ok: true });
+  });
+
   it('renders the production pricing route with self-serve JSON-LD', () => {
     const { container } = render(<PricingPage />);
 

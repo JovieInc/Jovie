@@ -164,11 +164,18 @@ const get = async (path) => {
   return res;
 };
 if (process.env.WALK_EXPECTED_SHA) {
-  const before = await (await get('/api/health/build-info')).json();
   if (!/^[0-9a-f]{40}$/.test(process.env.WALK_EXPECTED_SHA) ||
-      !/^dpl_[A-Za-z0-9]+$/.test(process.env.PROD_CERT_DEPLOYMENT_ID ?? '') ||
-      before.commitSha !== process.env.WALK_EXPECTED_SHA || before.deploymentId !== process.env.PROD_CERT_DEPLOYMENT_ID || before.environment !== 'preview') {
-    throw new Error('Canary surface did not start on the exact preview deployment.');
+      !/^dpl_[A-Za-z0-9]+$/.test(process.env.PROD_CERT_DEPLOYMENT_ID ?? '')) {
+    throw new Error('Canary surface has no exact preview deployment to start on.');
+  }
+  // The staging address moved to this build moments ago, and one Vercel region
+  // can still answer with the build before it. Wait for the exact build, never
+  // for a similar one; a surface that stays on another build still fails.
+  for (let left = 12; ; left -= 1) {
+    const before = await (await get('/api/health/build-info')).json();
+    if (before.commitSha === process.env.WALK_EXPECTED_SHA && before.deploymentId === process.env.PROD_CERT_DEPLOYMENT_ID && before.environment === 'preview') break;
+    if (left <= 0) throw new Error('Canary surface did not start on the exact preview deployment.');
+    await new Promise((resolve) => setTimeout(resolve, Number(process.env.WALK_IDENTITY_WAIT_MS ?? 5_000)));
   }
 }
 const html = await (await get('/')).text();

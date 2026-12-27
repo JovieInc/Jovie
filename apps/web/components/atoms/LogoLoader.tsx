@@ -4,6 +4,8 @@ import { cn } from '@/lib/utils';
 
 interface LogoLoaderProps {
   readonly size?: BrandMarkSize;
+  /** The surrounding status owns the announcement when a label accompanies the mark. */
+  readonly decorativeState?: 'thinking' | 'idle';
   readonly className?: string;
   readonly 'aria-label'?: string;
 }
@@ -15,9 +17,19 @@ interface LogoLoaderProps {
  */
 export function LogoLoader({
   size = 'splash',
+  decorativeState,
   className,
   'aria-label': ariaLabel = 'Loading',
 }: LogoLoaderProps) {
+  if (decorativeState) {
+    return (
+      <JovieO
+        size={resolveBrandMarkSize(size)}
+        state={decorativeState}
+        className={className}
+      />
+    );
+  }
   return (
     <output
       aria-live='polite'

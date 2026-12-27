@@ -10,7 +10,10 @@ import { HeaderNav } from '@/components/organisms/HeaderNav';
 import { MarketingSignInLink } from '@/components/organisms/MarketingSignInLink';
 import { VoicePageContent } from '@/components/organisms/VoicePageContent';
 import { ARTIST_NOTIFICATIONS_COPY } from '@/data/artistNotificationsCopy';
-import { getSmartLinkCreateIntent } from '@/data/marketingCtaIntents';
+import {
+  getClaimProfileIntent,
+  getSmartLinkCreateIntent,
+} from '@/data/marketingCtaIntents';
 import { MarketingHero } from './MarketingHero';
 
 const { track } = vi.hoisted(() => ({ track: vi.fn() }));
@@ -84,15 +87,18 @@ describe('marketing auth entry waits for intent', () => {
     );
   });
 
-  it('defers both launch access actions without changing keyboard or click destinations', () => {
+  it('defers both launch claim actions without changing keyboard or click destinations', () => {
     render(<LaunchPage />);
-    const links = screen.getAllByRole('link', { name: 'Request access' });
+    expect(
+      screen.queryByText(/private launch access|request access/i)
+    ).toBeNull();
+    const links = screen.getAllByRole('link', { name: 'Claim your profile' });
     expect(links).toHaveLength(2);
     for (const link of links) {
-      expectIntentOnly(link, '/start');
+      expectIntentOnly(link, getClaimProfileIntent().href);
       fireEvent.focus(link);
       fireEvent.click(link);
-      expectIntentOnly(link, '/start');
+      expectIntentOnly(link, getClaimProfileIntent().href);
     }
     expect(screen.getByRole('link', { name: 'Contact us' })).toHaveAttribute(
       'href',

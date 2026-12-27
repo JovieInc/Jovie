@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   captureTypecheck,
+  compilerTimer,
   evaluateCiTypecheckRatchet,
   isRunnerKillExitCode,
   loadRatchetConfig,
@@ -13,11 +14,19 @@ import {
   metricsFromLanes,
   OTHER_PACKAGES_KEY,
   resolveCeilings,
+  timeSlowPackagesAlone,
   typecheckWorkLane,
   withWorkCount,
 } from '../ci-typecheck-telemetry.mjs';
 
 describe('ci-typecheck-telemetry', () => {
+  it('measures peak memory on Linux and runs the compiler unwrapped on macOS', () => {
+    expect(compilerTimer('ci-peak-kb=%M', 'linux')).toMatch(
+      /^(?:\/usr\/bin\/)?time -f "ci-peak-kb=%M" \/bin\/sh -c 'exec "\$@"' sh$/
+    );
+    expect(compilerTimer('ci-peak-kb=%M', 'darwin')).toBe('');
+  });
+
   const config = {
     marginFraction: 0.1,
     lanes: {
@@ -113,6 +122,88 @@ describe('ci-typecheck-telemetry', () => {
         [...count, '@jovie/ui:typecheck: Instantiations: 0'].join('\n')
       ).missing
     ).toEqual(['@jovie/ui']);
+  });
+
+  describe('a package slowed by its neighbours', () => {
+    const slow = { instantiations: 70, checkMs: 35000 };
+    const timed = work => ({
+      peakRssKb: 900,
+      diagnostics: {
+        instantiations: work.instantiations + 100,
+        checkMs: work.checkMs + 20000,
+      },
+      packages: {
+        '@jovie/web': { instantiations: 100, checkMs: 20000 },
+        '@jovie/ovie': work,
+      },
+    });
+    const alone = seconds =>
+      `@jovie/ovie:typecheck: Instantiations: 90\n@jovie/ovie:typecheck: Check time: ${seconds}s`;
+    const settle = async (work, result, status = 'success') => {
+      const lane = {
+        id: 'typecheck',
+        status,
+        typecheckTelemetry: timed(work),
+      };
+      const commands = [];
+      await timeSlowPackagesAlone(
+        [lane],
+        async command => {
+          commands.push(command);
+          return result;
+        },
+        config
+      );
+      const telemetry = lane.typecheckTelemetry;
+      const verdict = evaluateCiTypecheckRatchet(
+        { lane: 'typecheck', packages: telemetry.packages },
+        config
+      );
+      return { commands, telemetry, verdict };
+    };
+
+    it('passes when it is within the limit alone, and keeps both times', async () => {
+      const { commands, telemetry, verdict } = await settle(slow, {
+        code: 0,
+        output: alone(21),
+      });
+      expect(commands).toHaveLength(1);
+      expect(commands[0]).toContain('--filter=@jovie/ovie --only --force');
+      expect(telemetry.packages['@jovie/ovie']).toEqual({
+        instantiations: 70,
+        checkMs: 21000,
+        besideMs: 35000,
+        aloneMs: 21000,
+      });
+      expect(telemetry.diagnostics.checkMs).toBe(41000);
+      expect(verdict.status).toBe('pass');
+    });
+
+    it.each([
+      ['over the limit alone too', { code: 0, output: alone(34) }],
+      ['slower alone', { code: 0, output: alone(40) }],
+      ['not measured', { code: 0, output: 'no diagnostics' }],
+      ['a failed run', { code: 1, output: alone(21) }],
+    ])('still fails: %s', async (_name, result) => {
+      const { verdict } = await settle(slow, result);
+      expect(verdict).toMatchObject({
+        status: 'fail',
+        breaches: [{ key: 'checkMs[@jovie/ovie]', ceiling: 33000 }],
+      });
+    });
+
+    it.each([
+      ['within its time', { instantiations: 70, checkMs: 33000 }, 'success'],
+      ['more work', { instantiations: 78, checkMs: 35000 }, 'success'],
+      ['a lane that failed', slow, 'failure'],
+    ])('is not timed again: %s', async (_name, work, status) => {
+      const { commands } = await settle(
+        work,
+        { code: 0, output: alone(1) },
+        status
+      );
+      expect(commands).toEqual([]);
+    });
   });
 
   it('counts the app lane when it ran, else the tests lane', () => {

@@ -169,6 +169,10 @@
       "required": [],
       "optional": "Synthetic private-launch fixture guard; the fixture refuses to provision when unset, which is the safe default."
     },
+    "CLAIM_REVIEW_SMS_TO": {
+      "required": [],
+      "optional": "Operator destination for new claim cards. Unset reports a notification failure without blocking review."
+    },
     "CLERK_SECRET_KEY": {
       "required": [],
       "optional": "Legacy Clerk key, only defaulted by the Playwright chat-production config; Better Auth replaced Clerk."
@@ -322,6 +326,10 @@
     "ELEVENLABS_WEBHOOK_SECRET": {
       "required": [],
       "optional": "Voice-pipeline webhook rejects requests when unset (fail closed); the voice feature is not on a core path."
+    },
+    "EMAIL_PREVIEW_INBOXES": {
+      "required": [],
+      "optional": "Unset blocks every internal-preview email (lib/email/gateway/policy.ts)."
     },
     "ENABLE_IMPERSONATION": {
       "required": [],

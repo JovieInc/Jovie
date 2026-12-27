@@ -209,7 +209,7 @@ export const ContactsTable = memo(function ContactsTable({
                     <span
                       aria-hidden='true'
                       data-testid='contacts-toolbar-count-skeleton'
-                      className='inline-block h-3 w-16 animate-pulse rounded-sm bg-surface-1 align-middle motion-reduce:animate-none'
+                      className='inline-block h-3 w-16 skeleton rounded-sm align-middle motion-reduce:animate-none'
                     />
                   </>
                 ) : (

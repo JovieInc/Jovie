@@ -4,7 +4,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   mockBillingAuditLog,
-  mockCaptureCriticalError,
   mockDb,
   mockDbSelect,
   mockUsersTable,
@@ -27,10 +26,16 @@ vi.mock('@/lib/db/schema/auth', () => ({
   users: mockUsersTable,
   billingAuditLog: mockBillingAuditLog,
 }));
-vi.mock('@/lib/error-tracking', () => ({
-  captureCriticalError: mockCaptureCriticalError,
-  captureWarning: vi.fn(),
-}));
+// Loaded here, not from the import above: the module can be asked for first.
+vi.mock('@/lib/error-tracking', async () => {
+  const { mockCaptureCriticalError } = await import(
+    './customer-sync.test-utils'
+  );
+  return {
+    captureCriticalError: mockCaptureCriticalError,
+    captureWarning: vi.fn(),
+  };
+});
 vi.mock('server-only', () => ({}));
 vi.mock('@clerk/nextjs/server', () => ({ auth: vi.fn() }));
 vi.mock('@/lib/auth/cached', () => ({ getCachedAuth: vi.fn() }));

@@ -72,13 +72,13 @@ export function GtmFunnelSkeleton() {
           {['sk-discovered', 'sk-qualified', 'sk-approved', 'sk-ingested'].map(
             id => (
               <div key={id} className='space-y-1'>
-                <div className='h-3 w-16 animate-pulse rounded bg-surface-0' />
-                <div className='h-6 w-10 animate-pulse rounded bg-surface-0' />
+                <div className='h-3 w-16 skeleton rounded' />
+                <div className='h-6 w-10 skeleton rounded' />
               </div>
             )
           )}
         </div>
-        <div className='mt-3 h-3 w-56 animate-pulse rounded bg-surface-0' />
+        <div className='mt-3 h-3 w-56 skeleton rounded' />
       </div>
     </ContentSurfaceCard>
   );

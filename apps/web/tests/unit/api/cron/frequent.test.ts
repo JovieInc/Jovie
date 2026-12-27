@@ -1,3 +1,4 @@
+import './frequent-mail.fixture';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET } from '@/app/api/cron/frequent/route';
 
@@ -92,10 +93,6 @@ vi.mock('@/lib/ovie/summer-card-filing.server', () => ({
   settleSummerCards: mockApplySummerCardDefaults,
 }));
 vi.mock('@/lib/claim/claim-proof-reminder.server');
-vi.mock('@/lib/founder-welcome/server', () => ({
-  founderWelcomeJob: vi.fn(async () => ({ filed: 0 })),
-}));
-
 vi.mock(
   '@/lib/connectors/workflows/reconcile-orphaned-approved-actions',
   () => ({

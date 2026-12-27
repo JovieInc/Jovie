@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import {
+  JOVIE_O_CSS,
   JOVIE_O_EASE_TOKENS,
   JOVIE_O_MOTION_TOKENS,
+  landingRotation,
 } from '@jovie/ui/brand/jovie-o-motion';
 import { describe, expect, it } from 'vitest';
 
@@ -49,4 +51,13 @@ describe('living O motion tokens (JOV-7760)', () => {
       expect(reduced).toContain(`${token}: 0ms;`);
     }
   });
+});
+
+it('turns both loops counterclockwise and continues from the live angle', () => {
+  for (const name of ['jo-turn', 'jo-orbit']) {
+    expect(
+      JOVIE_O_CSS.split('@keyframes ' + name + '{')[1]?.split('\n')[0]
+    ).toContain('rotate(-360deg)');
+  }
+  expect([0, 12, 90, 359].map(landingRotation)).toEqual([-360, -360, 0, 0]);
 });

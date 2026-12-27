@@ -137,13 +137,10 @@ interface ProfileDesktopSurfaceProps {
   /** Fired once the desktop surface has mounted so the layout shell can
    *  retire the compact a11y tree (JOV-6434). */
   readonly onReady?: () => void;
-  readonly onOpenReleaseCredits?: () => void;
   /** The surface is server-rendered inside the display:none desktop shell on
    *  mobile so cold desktop loads paint the real composition (JOV-6452). While
    *  hidden, portaled overlays (modal drawer, auto-open alerts) stay closed. */
   readonly overlaysEnabled?: boolean;
-  /** Shared with the credits popover so both anchor to the Menu button. */
-  readonly menuButtonRef?: React.RefObject<HTMLButtonElement | null>;
   /** JOV-8777: free public profiles carry the Jovie mark; opt-outs suppress it. */
   readonly hideJovieBranding?: boolean;
   /** A wide banner the artist set. Shown only when it is genuinely wide;
@@ -344,9 +341,7 @@ export function ProfileDesktopSurface({
   onUnsubscribe = () => {},
   isUnsubscribing = false,
   onReady,
-  onOpenReleaseCredits,
   overlaysEnabled = true,
-  menuButtonRef: menuButtonRefProp,
   hideJovieBranding = false,
   banner = null,
 }: ProfileDesktopSurfaceProps) {
@@ -442,8 +437,7 @@ export function ProfileDesktopSurface({
     hasPlayableDestinations: mergedDSPs.length > 0,
     catalogLoadFailed,
   });
-  const { menuButtonRef, anchorRef, lastTriggerRef } =
-    useOverlayAnchor(menuButtonRefProp);
+  const { menuButtonRef, anchorRef, lastTriggerRef } = useOverlayAnchor();
   const openDrawerFrom = (trigger: HTMLElement, view: DrawerView) => {
     lastTriggerRef.current = trigger;
     onDrawerViewChange(view);
@@ -1080,7 +1074,6 @@ export function ProfileDesktopSurface({
           tourDates={tourDates}
           hasReleases={hasReleases}
           releases={visibleReleases}
-          onOpenReleaseCredits={onOpenReleaseCredits}
           presentation={presentation}
           anchorRef={anchorRef}
         />

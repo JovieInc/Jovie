@@ -24,6 +24,11 @@ import {
 import { withTimeout } from '@/lib/resilience/primitives';
 import { parseWindowToMs } from './config';
 import { MemoryRateLimiter } from './memory-limiter';
+import {
+  limitInPreviewLedger,
+  readPreviewLedger,
+  refundInPreviewLedger,
+} from './preview-ledger-limiter';
 import { createRedisRateLimiter, isRedisAvailable } from './redis-limiter';
 import type {
   RateLimitConfig,
@@ -113,6 +118,8 @@ export class RateLimiter {
    * Non-production intentionally selects the in-memory limiter instead.
    */
   private readonly failClosed: boolean;
+  /** Staging only: this limit must hold, so it counts in Postgres. */
+  private readonly inPreviewLedger: boolean;
 
   constructor(config: RateLimitConfig, options: RateLimiterOptions = {}) {
     this.config = config;
@@ -134,6 +141,8 @@ export class RateLimiter {
     warnRedisStoreDecision(decision);
     this.storeKind = decision.kind;
     this.failClosed = this.options.requireRedis && this.storeKind === 'upstash';
+    this.inPreviewLedger =
+      this.options.requireRedis && decision.previewLedger === true;
 
     // Memory is the selected store outside production, not a degraded fallback.
     this.redisLimiter =
@@ -169,6 +178,17 @@ export class RateLimiter {
    * Returns a consistent result regardless of backend
    */
   async limit(identifier: string): Promise<RateLimitResult> {
+    if (this.inPreviewLedger) {
+      try {
+        return await limitInPreviewLedger(this.config, identifier);
+      } catch (error) {
+        this.options.logger(
+          `Preview ledger error in ${this.config.name}, failing closed: ${error}`
+        );
+        return this.unavailable();
+      }
+    }
+
     if (this.storeKind === 'memory') {
       const memoryResult = await this.memoryLimiter.limit(identifier);
       return { ...memoryResult, backend: 'memory' };
@@ -237,17 +257,7 @@ export class RateLimiter {
       }
     }
 
-    if (this.failClosed) {
-      return {
-        success: false,
-        limit: this.config.limit,
-        remaining: 0,
-        reset: new Date(Date.now() + parseWindowToMs(this.config.window)),
-        reason: `${this.config.name} rate limiter is temporarily unavailable`,
-        unavailable: true,
-        backend: 'unavailable',
-      };
-    }
+    if (this.failClosed) return this.unavailable();
 
     // Fall back to in-memory. When Redis was expected (preferRedis), flag the
     // result as degraded so user-critical callers can treat it as advisory —
@@ -260,6 +270,18 @@ export class RateLimiter {
     return { ...memoryResult, backend: 'memory' };
   }
 
+  private unavailable(): RateLimitResult {
+    return {
+      success: false,
+      limit: this.config.limit,
+      remaining: 0,
+      reset: new Date(Date.now() + parseWindowToMs(this.config.window)),
+      reason: `${this.config.name} rate limiter is temporarily unavailable`,
+      unavailable: true,
+      backend: 'unavailable',
+    };
+  }
+
   /**
    * Give back the one unit that `charge` took, on the backend that took it.
    * Callers must refund a charge at most once. A refund that may have reached
@@ -270,6 +292,12 @@ export class RateLimiter {
     if (charge.backend === 'memory') {
       this.memoryLimiter.refund(identifier, charge.reset.getTime());
       return true;
+    }
+    if (charge.backend === 'postgres') {
+      return refundInPreviewLedger(this.config, identifier, charge).then(
+        () => true,
+        () => false
+      );
     }
     if (charge.backend !== 'redis') return false;
 
@@ -298,6 +326,12 @@ export class RateLimiter {
    * Keep the synchronous legacy getStatus API separate until callers migrate.
    */
   async readStatus(identifier: string): Promise<RateLimitReadResult> {
+    if (this.inPreviewLedger) {
+      return readPreviewLedger(this.config, identifier).catch(() => ({
+        available: false as const,
+        backend: 'unavailable' as const,
+      }));
+    }
     if (
       this.storeKind === 'memory' ||
       (!this.options.preferRedis && !this.failClosed)

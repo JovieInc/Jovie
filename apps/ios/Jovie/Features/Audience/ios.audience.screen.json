@@ -1,0 +1,7 @@
+{
+  "id": "ios.audience",
+  "platform": "ios",
+  "owner": "ios-empty-audience",
+  "sources": ["apps/ios/Jovie/Features/Audience/AudienceHighlightsView.swift"],
+  "viewports": ["compact"]
+}

@@ -52,7 +52,7 @@ function fixture({
     getByTestId: id => element(id),
     getByLabel: label => element(label),
     getByText: () => element(),
-    locator: () => element(),
+    locator: vi.fn(() => element()),
   });
   function element(id = '') {
     const locator = {
@@ -110,6 +110,20 @@ describe('registered new-visitor walk', () => {
     expect(snap).toHaveBeenLastCalledWith('profile live', {
       receiptReached: true,
       receiptMs: expect.any(Number),
+    });
+  });
+
+  it('picks email on the save step on every origin, not only staging', async () => {
+    const { ctx, page } = fixture();
+    await flow(ctx);
+    expect(page.getByRole).toHaveBeenCalledWith('heading', {
+      name: 'Save your page',
+      exact: true,
+    });
+    expect(page.locator).toHaveBeenCalledWith('[data-auth-email-method]');
+    expect(page.getByRole).toHaveBeenCalledWith('button', {
+      name: 'Send Code',
+      exact: true,
     });
   });
 

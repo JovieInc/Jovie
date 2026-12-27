@@ -108,83 +108,37 @@ struct BiometricLockView: View {
 
       GeometryReader { proxy in
         ScrollView {
-          VStack(spacing: JovieSpacing.large) {
-            Image(systemName: "lock.shield")
-              .font(.system(size: 48, weight: .medium))
-              .foregroundStyle(JovieColor.textPrimary)
-              .frame(width: 88, height: 88)
-              .accessibilityHidden(true)
-
-            VStack(spacing: JovieSpacing.small) {
-              Text("Unlock Jovie")
-                .font(JovieFont.display(size: 28))
-                .foregroundStyle(JovieColor.textPrimary)
-                .multilineTextAlignment(.center)
-                .accessibilityAddTraits(.isHeader)
-
-              Text(statusMessage)
-                .font(JovieFont.body(size: 15))
-                .foregroundStyle(JovieColor.textSecondary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(minHeight: BiometricLockLayout.reservedStatusMinHeight)
-            }
-
-            VStack(spacing: JovieSpacing.small) {
-              ZStack {
-                Button("Unlock Jovie") {
-                  Task { await onAuthenticate() }
-                }
-                .buttonStyle(JoviePillButtonStyle(filled: true))
-                .opacity(state == .authenticating ? 0 : 1)
-                .disabled(state == .authenticating || isLoggingOut)
-
-                ProgressView("Authenticating")
-                  .tint(JovieColor.textPrimary)
-                  .opacity(state == .authenticating ? 1 : 0)
-                  .accessibilityHidden(state != .authenticating)
+          JovieEmptyState(
+            artwork: .lock, title: "Locked",
+            detail: state.message ?? "Use Face ID or your passcode.",
+            action: .init(label: "Unlock", id: "biometric-unlock") {
+              Task { await onAuthenticate() }
+            },
+            footer: .init(label: "Log out", id: "biometric-logout") {
+              guard !isLoggingOut else { return }
+              isLoggingOut = true
+              Task {
+                await onLogout()
+                isLoggingOut = false
               }
-              .frame(minHeight: BiometricLockLayout.reservedActionMinHeight)
-
-              Button("Log Out", role: .destructive) {
-                guard !isLoggingOut else { return }
-                isLoggingOut = true
-                Task {
-                  await onLogout()
-                  isLoggingOut = false
-                }
-              }
-              .disabled(isLoggingOut || state == .authenticating)
-              .frame(minHeight: BiometricLockLayout.reservedActionMinHeight)
-            }
-          }
-          .frame(maxWidth: 420)
-          .padding(.horizontal, JovieSpacing.xLarge)
-          .padding(.vertical, JovieSpacing.large)
-          .frame(
-            maxWidth: .infinity,
-            minHeight: proxy.size.height,
-            alignment: .center
+            },
+            busy: state == .authenticating
           )
+          .disabled(isLoggingOut || state == .authenticating)
+          .padding(.horizontal, JovieSpacing.large)
+          .frame(minHeight: proxy.size.height)
         }
         .scrollBounceBehavior(.basedOnSize)
       }
     }
     .accessibilityIdentifier("biometric-lock")
     .task {
-      guard !didRequestInitialAuthentication else { return }
+      guard !didRequestInitialAuthentication, LaunchFixtures.overlay != .locked else { return }
       didRequestInitialAuthentication = true
       await onAuthenticate()
     }
   }
 
-  private var statusMessage: String {
-    if let message = state.message {
-      return message
-    }
-
-    return "Use Face ID, Touch ID, or your device passcode to continue."
-  }
 }
 
 struct BiometricPrivacyShieldView: View {

@@ -1463,7 +1463,7 @@ function buildStubbedIntentResult(intent: DetectedIntent): {
     if (url) {
       return {
         success: true,
-        message: "I'll add that link for you.",
+        message: 'Open Jovie on the web to add that link.',
         clientAction: 'propose_social_link',
         data: { platform: platform || '', url },
         persistenceWouldBeAttempted: false,
@@ -1499,7 +1499,7 @@ function buildStubbedIntentResult(intent: DetectedIntent): {
 
     return {
       success: true,
-      message: `I'll remove your ${platform} link.`,
+      message: `Open Jovie on the web to remove your ${platform} link.`,
       clientAction: 'propose_social_link_removal',
       data: { platform },
       persistenceWouldBeAttempted: false,
@@ -1509,7 +1509,7 @@ function buildStubbedIntentResult(intent: DetectedIntent): {
   if (intent.category === IntentCategory.AVATAR_UPLOAD) {
     return {
       success: true,
-      message: "Let's update your profile photo. Use the uploader below.",
+      message: 'Open Jovie on the web to change your profile photo.',
       clientAction: 'propose_avatar_upload',
       persistenceWouldBeAttempted: false,
     };
