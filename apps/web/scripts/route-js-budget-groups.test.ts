@@ -290,7 +290,7 @@ describe('fan page file count (JOV-7815)', () => {
   it('fails the build when a fan page splits into too many files again', () => {
     const { shape, ok } = evaluateBudgets({
       appRows: [],
-      firstRows: [page('/[username]', 61), page('/[username]/[slug]', 38)],
+      firstRows: [page('/[username]', 61), page('/[username]/[slug]', 32)],
       budgets: firstLoadBudgets(),
       now: NOW,
     });
