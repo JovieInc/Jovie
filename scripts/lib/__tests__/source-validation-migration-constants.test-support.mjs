@@ -37,11 +37,13 @@ export const QUEUE_TWIN_STEPS = [
   EVALS_TWIN,
   // JOV-17305: remaining rows' structural twin on the merged tree.
   'Merge the live base for structural parity',
+  'Preserve merged action generation for structural parity',
   'Setup Node.js and pnpm on the merged tree',
   'Setup Playwright on the merged tree',
   'Set up Python (structural regression tests)',
   'Install pytest (structural regression tests)',
   'Run structural ci-fast lane on the merged tree',
+  'Restore exact source head after structural parity',
 ];
 export const QUEUE_TWIN_ROWS = ['ovie-typecheck', 'ovie-build', 'evals'].map(
   group => ({ shard: group, role: 'parity', parity_group: group })

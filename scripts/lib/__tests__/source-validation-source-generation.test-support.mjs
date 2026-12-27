@@ -17,6 +17,12 @@ export const PRESERVE_SOURCE_GENERATION =
 export const RESTORE_SOURCE_GENERATION =
   'Restore preserved source dependency generation';
 
+// JOV-18256: these setups now run the preserved copy of the same action.
+const STRUCTURAL_SETUPS = new Map([
+  ['Setup Node.js and pnpm on the merged tree', 'setup-node-pnpm'],
+  ['Setup Playwright on the merged tree', 'setup-playwright'],
+]);
+
 const REINSTALL_DEPS = 'Restore source head dependencies';
 const REINSTALL_BROWSERS = 'Restore source head browsers';
 const PRESERVE_SCRIPT = `set -euo pipefail
@@ -65,6 +71,9 @@ export function normalizeSourceGenerationStep(step) {
       run: 'node scripts/lib/source-generation-preserve.mjs',
     };
   }
+  const action = STRUCTURAL_SETUPS.get(step.name);
+  if (action && step.uses === `./tmp/source-guard-actions/${action}`)
+    return { ...step, uses: `./.github/actions/${action}` };
   if (step.name !== REINSTALL_DEPS && step.name !== REINSTALL_BROWSERS)
     return step;
   return {

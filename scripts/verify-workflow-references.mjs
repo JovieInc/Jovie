@@ -110,6 +110,28 @@ function resolveWorkspaceNames(root) {
   return names;
 }
 
+const GUARD_ROLE =
+  "matrix.role == 'source-contracts' && steps.reuse.outputs.reuse != 'true'";
+const STRUCTURAL_ROLE =
+  "steps.reuse.outputs.reuse != 'true' && matrix.parity_group == 'remaining'";
+/** Each matrix role that merges the base mid-job owns one snapshot. */
+const SNAPSHOT_CONTRACTS = [
+  {
+    producer: 'source_guard_actions',
+    merge: 'source_guard_merge',
+    mergeIf: GUARD_ROLE,
+    condition: `${GUARD_ROLE} && (steps.source_guard_merge.outputs.dependency_changed == 'true')`,
+    inputs: {},
+  },
+  {
+    producer: 'structural-actions',
+    merge: 'structural-merge',
+    mergeIf: STRUCTURAL_ROLE,
+    condition: `${STRUCTURAL_ROLE} && steps.structural-merge.outputs.run == 'true'`,
+    inputs: { 'setup-node-pnpm': { save_package_cache: 'false' } },
+  },
+];
+
 /** Static references to the runtime snapshot must prove their source and producer. */
 function generatedActionReferences(root, relativeWorkflow, source) {
   const valid = new Set();
@@ -137,45 +159,57 @@ function generatedActionReferences(root, relativeWorkflow, source) {
       step.fields.has(key) ? contractScalar(step.fields.get(key)) : undefined;
     const ids = steps.map(step => field(step, 'id')).filter(Boolean);
     if (new Set(ids).size !== ids.length) return valid;
-    const producerIndex = steps.findIndex(
-      step => field(step, 'id') === 'source_guard_actions'
-    );
-    const producer = steps[producerIndex];
-    const mergeIndex = steps.findIndex(
-      step => field(step, 'id') === 'source_guard_merge'
-    );
-    const guardRole =
-      "matrix.role == 'source-contracts' && steps.reuse.outputs.reuse != 'true'";
-    const condition = `${guardRole} && (steps.source_guard_merge.outputs.dependency_changed == 'true')`;
     const helper = 'scripts/lib/source-guard-action-snapshot.mjs';
-    if (
-      !producer ||
-      producer.anchor ||
-      mergeIndex < 0 ||
-      mergeIndex >= producerIndex ||
-      steps[mergeIndex].anchor ||
-      field(steps[mergeIndex], 'if') !== guardRole ||
-      [...producer.fields.keys()].some(
-        key => !['name', 'id', 'if', 'run'].includes(key)
-      ) ||
-      field(producer, 'run') !== `node ${helper}` ||
-      field(producer, 'if') !== condition ||
-      !fs.existsSync(path.join(root, helper))
-    )
-      return valid;
-    for (const [index, action] of ROOT_ACTIONS.entries()) {
-      const consumer = steps[producerIndex + index + 1];
+    if (!fs.existsSync(path.join(root, helper))) return valid;
+    const sameInputs = (step, expected = {}) => {
+      const actual = step.fields.has('with')
+        ? contractChildren(step.fields.get('with'))
+        : new Map();
+      return (
+        actual.size === Object.keys(expected).length &&
+        [...actual].every(
+          ([key, entry]) => contractScalar(entry) === expected[key]
+        )
+      );
+    };
+    const proven = contract => {
+      const producerIndex = steps.findIndex(
+        step => field(step, 'id') === contract.producer
+      );
+      const producer = steps[producerIndex];
+      const mergeIndex = steps.findIndex(
+        step => field(step, 'id') === contract.merge
+      );
       if (
-        !consumer ||
-        consumer.anchor ||
-        [...consumer.fields.keys()].some(
-          key => !['name', 'id', 'if', 'uses'].includes(key)
+        !producer ||
+        producer.anchor ||
+        mergeIndex < 0 ||
+        mergeIndex >= producerIndex ||
+        steps[mergeIndex].anchor ||
+        field(steps[mergeIndex], 'if') !== contract.mergeIf ||
+        [...producer.fields.keys()].some(
+          key => !['name', 'id', 'if', 'run'].includes(key)
         ) ||
-        field(consumer, 'uses') !== `./${SNAPSHOT_RELATIVE}/${action}` ||
-        field(consumer, 'if') !== condition
+        field(producer, 'run') !== `node ${helper}` ||
+        field(producer, 'if') !== contract.condition
       )
-        return valid;
-    }
+        return false;
+      return ROOT_ACTIONS.every((action, index) => {
+        const consumer = steps[producerIndex + index + 1];
+        return (
+          consumer &&
+          !consumer.anchor &&
+          [...consumer.fields.keys()].every(key =>
+            ['name', 'id', 'if', 'uses', 'with'].includes(key)
+          ) &&
+          field(consumer, 'uses') === `./${SNAPSHOT_RELATIVE}/${action}` &&
+          field(consumer, 'if') === contract.condition &&
+          sameInputs(consumer, contract.inputs[action])
+        );
+      });
+    };
+    const provenCount = SNAPSHOT_CONTRACTS.filter(proven).length;
+    if (provenCount === 0) return valid;
     // Same validation as the real writer, including nested local metadata and
     // package/link boundaries. Never create a snapshot to make the check pass.
     planSourceGuardActions(root);
@@ -191,7 +225,8 @@ function generatedActionReferences(root, relativeWorkflow, source) {
         return new Set();
     }
     for (const reference of valid) {
-      if (source.split(reference).length !== 2) return new Set();
+      // Every reference must belong to a proven producer above.
+      if (source.split(reference).length !== provenCount + 1) return new Set();
     }
   } catch {
     // Missing/invalid source closure or workflow structure remains unresolved.
