@@ -5,6 +5,7 @@ import { cronBearerAccess } from '@/lib/api/cron-bearer-access';
 import { defineRoute } from '@/lib/api/route-pipeline';
 import { runAtomicDbOperation } from '@/lib/db/legacy-transaction';
 import { TEST_ACCOUNT_LEASE_PURPOSES } from '@/lib/db/schema/test-account-leases';
+import { writeServerLog } from '@/lib/utils/server-log';
 
 export const runtime = 'nodejs';
 
@@ -46,15 +47,7 @@ export const POST = defineRoute(
         }
       );
     }
-    console.info(
-      '[test-account-lease] created',
-      JSON.stringify({
-        leaseId: result.leaseId,
-        owner: body.owner,
-        runId: body.runId,
-        expiresAt: result.expiresAt,
-      })
-    );
+    writeServerLog('info', '[test-account-lease] created');
     return NextResponse.json(
       { contract: 'test-account-lease/v1', ...result },
       { status: 201, headers: responseHeaders }

@@ -17,6 +17,7 @@ import {
 } from '@/lib/ai/gateway-errors';
 import { isGatewayDailyCapExceededError } from '@/lib/ai/gateway-spend';
 import { isStreamStallError } from '@/lib/ai/stream-stall-guard';
+import { writeServerLog } from '@/lib/utils/server-log';
 
 export type AiProviderName = 'gateway' | 'workers-ai';
 
@@ -170,7 +171,7 @@ export interface CreditFailoverInput<MODEL extends FailoverCapableModel> {
 }
 
 function logFailover(event: AiFailoverEvent): void {
-  console.warn(JSON.stringify(event));
+  writeServerLog('warn', 'ai-failover', event, 'ai');
 }
 
 interface StreamPart {

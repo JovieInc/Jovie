@@ -9,6 +9,7 @@ import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { getBoundSpotifyArtistId } from '@/lib/dsp-enrichment/catalog-scan-target';
 import { processCatalogScanStandalone } from '@/lib/dsp-enrichment/jobs/catalog-scan';
 import { scheduleAfter } from '@/lib/next/schedule-after';
+import { writeServerLog } from '@/lib/utils/server-log';
 
 const triggerScanSchema = z.object({
   profileId: z.string().uuid(),
@@ -135,7 +136,7 @@ export async function POST(request: Request) {
       spotifyArtistId,
       scanId: scan.id,
     }).catch(error => {
-      console.error('[catalog-scan] Background scan failed:', error);
+      writeServerLog('error', '[catalog-scan] Background scan failed', error);
     })
   );
 

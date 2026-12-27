@@ -1,3 +1,4 @@
+import { writeServerLog } from '@/lib/utils/server-log';
 import 'server-only';
 
 import { and, sql as drizzleSql, eq, inArray } from 'drizzle-orm';
@@ -12,7 +13,7 @@ import {
   profileOwnershipLog,
   userProfileClaims,
 } from '@/lib/db/schema/profiles';
-import { logger } from '@/lib/utils/logger';
+
 import {
   type CanaryResetPlan,
   type CanaryResetProfileRow,
@@ -163,17 +164,13 @@ export async function executeCanaryReset(): Promise<CanaryResetOutcome> {
   );
 
   const summary = summarizeCanaryResetPlan(plan);
-  logger.info('[canary-reset] completed', {
+  writeServerLog('info', '[canary-reset] completed', {
     internal: true,
-    canaryUserId: plan.canaryUserId,
-    summary,
+    claims: plan.claimRowIds.length,
+    profiles: plan.profileUpdates.length,
+    deleteChatConversations: plan.deleteChatConversations,
+    deleteSuggestedActions: plan.deleteSuggestedActions,
+    resetBilling: plan.resetBilling,
   });
-  if (!logger.enabled) {
-    console.info('[canary-reset] completed', {
-      internal: true,
-      canaryUserId: plan.canaryUserId,
-      summary,
-    });
-  }
   return { ok: true, plan, summary };
 }

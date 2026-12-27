@@ -1,10 +1,10 @@
+import { writeServerLog } from '@/lib/utils/server-log';
 import 'server-only';
-import { createHash } from 'node:crypto';
 import { env } from '@/lib/env-server';
 import { syntheticPassageTokenLimiter } from '@/lib/rate-limit/limiters';
 import { createRateLimiter } from '@/lib/rate-limit/rate-limiter';
 import { getRedis } from '@/lib/redis';
-import { logger } from '@/lib/utils/logger';
+
 import {
   derivePassageKey,
   PASSAGE_TOKEN_HEADER,
@@ -26,15 +26,7 @@ import {
  * re-verifies and consumes the token before accepting a test-mode Turnstile
  * token.
  *
- * Every deny/grant site pairs the environment-gated `logger` call with a
- * raw `console` mirror of the same message and payload. The shared logger
- * no-ops on production builds (lib/utils/logger.ts), which left denial
- * reasons invisible exactly when they matter: diagnosing a prod cert red
- * (`/api/chat` 403 `siteverify_failed`, JOV-9625) remotely, from the
- * requestId the 403 body already carries. The mirror is what Vercel Runtime
- * Logs capture. Payloads are audit fields only — scope, hashed subject,
- * jti, run id, requestId — never the token, the raw claims, or any secret
- * value. Keep each mirror's message byte-identical to its logger call.
+ * Log denial reasons without token, subject or request identifiers.
  */
 
 const JTI_KEY_PREFIX = 'synthetic-passage:jti:';
@@ -95,10 +87,6 @@ export interface SyntheticPassageResolution {
   readonly denyCause: SyntheticPassageDenyCause | null;
 }
 
-function subjectRef(sub: string): string {
-  return createHash('sha256').update(sub).digest('hex').slice(0, 12);
-}
-
 function passageKey(): Buffer | null {
   if (env.SYNTHETIC_PASSAGE_TOKENS_DISABLED === '1') return null;
   const root = env.CRON_SECRET;
@@ -120,38 +108,25 @@ export async function resolveSyntheticPassageTokenDetailed(
 ): Promise<SyntheticPassageResolution> {
   const token = headers.get(PASSAGE_TOKEN_HEADER);
   if (!token) return { grant: null, denyCause: 'no_token' };
-  const base = { scope, requestId: options.requestId };
+  const base = { internal: true };
 
   const key = passageKey();
   if (!key) {
-    logger.warn('[synthetic-passage-token] denied: disabled', base);
-    if (!logger.enabled)
-      console.warn('[synthetic-passage-token] denied: disabled', base);
+    writeServerLog('warn', '[synthetic-passage-token] denied: disabled', base);
+
     return { grant: null, denyCause: 'disabled' };
   }
 
   const verdict = verifyPassageToken(token, key, scope);
   if (!verdict.ok) {
-    logger.warn('[synthetic-passage-token] denied', {
+    writeServerLog('warn', '[synthetic-passage-token] denied', {
       ...base,
       reason: verdict.reason,
     });
-    if (!logger.enabled)
-      console.warn('[synthetic-passage-token] denied', {
-        ...base,
-        reason: verdict.reason,
-      });
+
     return { grant: null, denyCause: 'invalid_token' };
   }
   const { claims } = verdict;
-  const audit = {
-    ...base,
-    jti: claims.jti,
-    run: claims.run,
-    subjectRef: subjectRef(claims.sub),
-    internal: true,
-  };
-
   if (!options.consume) {
     return { grant: { actorId: 'prodcert', claims }, denyCause: null };
   }
@@ -159,16 +134,22 @@ export async function resolveSyntheticPassageTokenDetailed(
   try {
     const rate = await passageLimiterFor(scope).limit(scope);
     if (!rate.success) {
-      logger.warn('[synthetic-passage-token] denied: rate limit', audit);
-      if (!logger.enabled)
-        console.warn('[synthetic-passage-token] denied: rate limit', audit);
+      writeServerLog(
+        'warn',
+        '[synthetic-passage-token] denied: rate limit',
+        base
+      );
+
       return { grant: null, denyCause: 'rate_limited' };
     }
     const redis = getRedis();
     if (!redis) {
-      logger.warn('[synthetic-passage-token] denied: no redis', audit);
-      if (!logger.enabled)
-        console.warn('[synthetic-passage-token] denied: no redis', audit);
+      writeServerLog(
+        'warn',
+        '[synthetic-passage-token] denied: no redis',
+        base
+      );
+
       return { grant: null, denyCause: 'store_error' };
     }
     const ttl = Math.max(60, claims.exp - Math.floor(Date.now() / 1000) + 60);
@@ -177,26 +158,21 @@ export async function resolveSyntheticPassageTokenDetailed(
       ex: ttl,
     });
     if (claimed !== 'OK') {
-      logger.warn('[synthetic-passage-token] denied: replay', audit);
-      if (!logger.enabled)
-        console.warn('[synthetic-passage-token] denied: replay', audit);
+      writeServerLog('warn', '[synthetic-passage-token] denied: replay', base);
+
       return { grant: null, denyCause: 'invalid_token' };
     }
   } catch (error) {
-    logger.warn('[synthetic-passage-token] denied: store error', {
-      ...audit,
-      error: error instanceof Error ? error.message : String(error),
+    writeServerLog('warn', '[synthetic-passage-token] denied: store error', {
+      ...base,
+      error,
     });
-    if (!logger.enabled)
-      console.warn('[synthetic-passage-token] denied: store error', {
-        ...audit,
-        error: error instanceof Error ? error.message : String(error),
-      });
+
     return { grant: null, denyCause: 'store_error' };
   }
 
-  logger.info('[synthetic-passage-token] granted', audit);
-  if (!logger.enabled) console.info('[synthetic-passage-token] granted', audit);
+  writeServerLog('info', '[synthetic-passage-token] granted', base);
+
   return { grant: { actorId: 'prodcert', claims }, denyCause: null };
 }
 

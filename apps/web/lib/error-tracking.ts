@@ -1,3 +1,4 @@
+import { writeServerLog } from '@/lib/utils/server-log';
 /**
  * Error Tracking Utility
  *
@@ -135,14 +136,13 @@ function sendToSentry(params: {
   // custom state tracker, so isSentryInitialized() returns false on the server
   // even though Sentry IS initialized via @sentry/nextjs.
   if (!isSentryInitialized() && !Sentry.getClient?.()) {
-    console.warn(
-      '[Error Tracking] Sentry not initialized, error will only be logged to console:',
-      {
-        message,
-        errorType: error instanceof Error ? error.name : 'UnknownError',
-        sentryMode,
-      }
-    );
+    if (typeof window === 'undefined')
+      writeServerLog(
+        severity === 'warning' ? 'warn' : 'error',
+        'Sentry unavailable',
+        error,
+        'error-tracking'
+      );
     return;
   }
 
@@ -208,7 +208,13 @@ function sendToSentry(params: {
       ...(fingerprint ? { fingerprint } : {}),
     });
   } catch (sentryError) {
-    console.warn('[Error Tracking] Failed to send to Sentry:', sentryError);
+    if (typeof window === 'undefined')
+      writeServerLog(
+        'warn',
+        'Sentry delivery failed',
+        sentryError,
+        'error-tracking'
+      );
   }
 }
 
@@ -287,13 +293,13 @@ export async function captureError(
   const sentryMode = getSentryMode();
   const environment = getEnvironment();
 
-  // Always log to console for debugging
-  logToConsole(severity, message, {
-    ...errorData,
-    ...resolvedContext,
-    sentryMode,
-  });
-
+  if (process.env.NODE_ENV !== 'production') {
+    logToConsole(severity, message, {
+      ...errorData,
+      ...resolvedContext,
+      sentryMode,
+    });
+  }
   // Best-effort Redis quota failures already degrade in-process. The hourly
   // operability canary owns the standing alert (JOV-5086); per-request
   // captureException flooded Linear as JOV-5181 / JOV-5184 (quota command
@@ -357,10 +363,13 @@ export async function captureError(
     },
     resolvedContext?.userId as string | undefined
   ).catch(trackingError => {
-    console.warn(
-      '[Error Tracking] Failed to send analytics event:',
-      trackingError
-    );
+    if (typeof window === 'undefined')
+      writeServerLog(
+        'warn',
+        'Analytics delivery failed',
+        trackingError,
+        'error-tracking'
+      );
   });
 }
 
@@ -416,7 +425,8 @@ export async function logFallback(
   message: string,
   context: ErrorContext
 ): Promise<void> {
-  console.warn(`[FALLBACK] ${message}`, context);
+  if (typeof window === 'undefined')
+    writeServerLog('warn', 'Fallback executed', undefined, 'error-tracking');
 
   try {
     await trackEvent(

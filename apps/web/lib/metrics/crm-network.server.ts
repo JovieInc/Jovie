@@ -1,3 +1,4 @@
+import { writeServerLog } from '@/lib/utils/server-log';
 import 'server-only';
 
 import { sql as drizzleSql } from 'drizzle-orm';
@@ -147,7 +148,12 @@ export async function emitCrmNetworkMetric(
     measuredAt: (options.now ?? new Date()).toISOString(),
     counts,
   };
-  const write = options.write ?? ((line: string) => process.stderr.write(line));
-  write(`${JSON.stringify({ event: 'crm_network_metric', ...result })}\n`);
+  writeServerLog(
+    'info',
+    'crm_network_metric',
+    counts,
+    'metrics',
+    options.write
+  );
   return result;
 }

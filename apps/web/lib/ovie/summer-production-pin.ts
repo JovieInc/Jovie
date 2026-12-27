@@ -1,4 +1,5 @@
 import { getVercelOidcToken } from '@vercel/oidc';
+import { writeServerLog } from '@/lib/utils/server-log';
 import {
   isSourceBoundProductionSummer,
   readSummerRuntimeIdentity,
@@ -48,8 +49,7 @@ export function resetSummerProductionPinCache(): void {
 export function logSummerBridgeEvent(
   entry: Readonly<Record<string, unknown>>
 ): void {
-  console.error(entry);
-  process.stderr.write(`${JSON.stringify(entry)}\n`);
+  writeServerLog('error', entry.event, entry, 'summer');
 }
 
 function expectation(): SummerPinExpectation {

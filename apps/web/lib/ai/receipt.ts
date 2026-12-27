@@ -1,3 +1,4 @@
+import { writeServerLog } from '@/lib/utils/server-log';
 /**
  * Per-call AI receipt: one structured log line per model call with token
  * counts and the prompt-cache hit ratio, keyed by the call's functionId.
@@ -50,5 +51,5 @@ export function buildAiReceipt(
 }
 
 export function emitAiReceipt(receipt: AiReceipt): void {
-  console.info(JSON.stringify(receipt));
+  writeServerLog('info', 'ai-receipt', receipt, 'ai');
 }

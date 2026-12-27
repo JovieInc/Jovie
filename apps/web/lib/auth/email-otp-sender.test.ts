@@ -1,3 +1,4 @@
+// @vitest-environment node
 import {
   afterEach,
   beforeEach,
@@ -37,15 +38,12 @@ import { sendEmailOtp } from './email-otp-sender';
 
 const input = { email: 'artist@jovie.test', type: 'sign-in', otp: '123456' };
 
-type InfoSpy = MockInstance<typeof console.info>;
+type InfoSpy = MockInstance<typeof process.stderr.write>;
 
 function loggedOutcomes(spy: InfoSpy): unknown[] {
   return spy.mock.calls
-    .map(([line]: unknown[]) => String(line))
-    .filter((line: string) => line.startsWith('[auth] email OTP send '))
-    .map((line: string) =>
-      JSON.parse(line.slice('[auth] email OTP send '.length))
-    );
+    .map(([line]) => JSON.parse(String(line)))
+    .filter(row => row.message === '[auth] email OTP send');
 }
 
 describe('sendEmailOtp', () => {
@@ -54,7 +52,7 @@ describe('sendEmailOtp', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     mockIsDeterministic.mockReturnValue(false);
-    infoSpy = vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    infoSpy = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
   });
 
   afterEach(() => {
@@ -113,11 +111,7 @@ describe('sendEmailOtp', () => {
       expect.objectContaining({ to: 'artist@jovie.test', text: 'code 123456' })
     );
     expect(loggedOutcomes(infoSpy)).toEqual([
-      {
-        outcome: 'sent',
-        type: 'sign-in',
-        messageId: 'msg_1',
-      },
+      expect.objectContaining({ outcome: 'sent', type: 'sign-in' }),
     ]);
   });
 

@@ -19,6 +19,7 @@ import { processCatalogScanStandalone } from '@/lib/dsp-enrichment/jobs/catalog-
 import { captureError, captureWarning } from '@/lib/error-tracking';
 import { enqueueDspTrackEnrichmentJob } from '@/lib/ingestion/jobs';
 import { scheduleAfter } from '@/lib/next/schedule-after';
+import { writeServerLog } from '@/lib/utils/server-log';
 
 // ============================================================================
 // Request Schema
@@ -221,8 +222,9 @@ export async function POST(
               spotifyArtistId: match.externalArtistId,
               scanId: newScan.id,
             }).catch(scanErr => {
-              console.error(
-                '[catalog-scan] Auto-scan after match confirm failed:',
+              writeServerLog(
+                'error',
+                '[catalog-scan] Auto-scan after match confirm failed',
                 scanErr
               );
             })

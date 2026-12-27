@@ -29,7 +29,7 @@ let info: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   vi.stubEnv('FEATURE_PUBLIC_SIGNUP_CLOSED', 'true');
   dbCalls.selects = 0;
-  info = vi.spyOn(console, 'info').mockImplementation(() => undefined);
+  info = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
 });
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -50,9 +50,9 @@ describe('assertNewAccountAdmission: founder dogfood accounts', () => {
     const line = String(info.mock.calls[0]?.[0]);
     expect(line).toContain('[auth] dogfood account admitted');
     expect(line).toContain(`"lifetime":"${lifetime}"`);
-    expect(line).toContain(`"emailDomain":"${FOUNDER_EMAIL_DOMAIN}"`);
+    expect(line).not.toContain(FOUNDER_EMAIL_DOMAIN);
     expect(line).toContain('"reason":"founder_dogfood_mailbox"');
-    // Domain only: the local part never reaches the log.
+    // the local part never reaches the log.
     expect(line).not.toContain(local);
   });
 
@@ -66,7 +66,9 @@ describe('assertNewAccountAdmission: founder dogfood accounts', () => {
       statusCode: 403,
       body: { code: 'SIGNUP_INVITE_REQUIRED' },
     });
-    expect(info).not.toHaveBeenCalled();
+    expect(JSON.stringify(info.mock.calls)).not.toContain(
+      'dogfood account admitted'
+    );
   });
 
   it.each([
@@ -86,6 +88,8 @@ describe('assertNewAccountAdmission: founder dogfood accounts', () => {
       body: { code: 'SIGNUP_INVITE_REQUIRED' },
     });
     expect(dbCalls.selects).toBe(2);
-    expect(info).not.toHaveBeenCalled();
+    expect(JSON.stringify(info.mock.calls)).not.toContain(
+      'dogfood account admitted'
+    );
   });
 });

@@ -1,5 +1,6 @@
 import * as Sentry from '@sentry/nextjs';
 import { captureError, captureWarning } from '@/lib/error-tracking';
+import { writeServerLog } from '@/lib/utils/server-log';
 
 const PREFIX = '[OutreachPipeline]';
 
@@ -7,16 +8,14 @@ type LogData = Record<string, unknown>;
 
 /**
  * Structured info log for the outreach pipeline.
- * Writes to console and adds a Sentry breadcrumb for traceability.
+ * Writes to the runtime log and adds a Sentry breadcrumb for traceability.
  */
 export function pipelineLog(
   stage: string,
   message: string,
   data?: LogData
 ): void {
-  const payload = data ? ` ${JSON.stringify(data)}` : '';
-  console.log(`${PREFIX}[${stage}] ${message}${payload}`);
-
+  writeServerLog('info', message, data, stage);
   // Add Sentry breadcrumb so info logs appear in error traces
   Sentry.addBreadcrumb({
     category: `pipeline.${stage}`,
@@ -27,7 +26,7 @@ export function pipelineLog(
 }
 
 /**
- * Structured warning — writes to console + sends to Sentry/PostHog.
+ * Structured warning — writes to the runtime log + sends to Sentry/PostHog.
  */
 export function pipelineWarn(
   stage: string,
@@ -35,7 +34,7 @@ export function pipelineWarn(
   data?: LogData
 ): void {
   const fullMessage = `${PREFIX}[${stage}] ${message}`;
-  console.warn(fullMessage, data ?? '');
+  writeServerLog('warn', message, data, stage);
 
   Sentry.addBreadcrumb({
     category: `pipeline.${stage}`,
@@ -51,7 +50,7 @@ export function pipelineWarn(
 }
 
 /**
- * Structured error — writes to console + sends to Sentry/PostHog.
+ * Structured error — writes to the runtime log + sends to Sentry/PostHog.
  */
 export async function pipelineError(
   stage: string,

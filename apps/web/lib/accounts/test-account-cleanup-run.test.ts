@@ -98,7 +98,9 @@ describe('runScheduledTestAccountCleanup', () => {
         calls.push({ apply: options.apply, family: options.family ?? '' });
         return empty as never;
       });
-    const log = vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    const log = vi
+      .spyOn(process.stderr, 'write')
+      .mockImplementation(() => true);
     const atomic = vi
       .fn()
       .mockResolvedValue({ revoked: 1, byKind: { admin: 1 } });
@@ -119,8 +121,7 @@ describe('runScheduledTestAccountCleanup', () => {
     // Ended fixture grants are revoked in their own transaction each run.
     expect(atomic).toHaveBeenCalledTimes(1);
     expect(log).toHaveBeenCalledWith(
-      '[test-account-cleanup] run',
-      expect.stringContaining('"grantsEnded":{"admin":1}')
+      expect.stringContaining('\"grantsEnded\":1')
     );
     spy.mockRestore();
     log.mockRestore();
@@ -132,8 +133,8 @@ describe('runScheduledTestAccountCleanup', () => {
       .spyOn(cleanup, 'runDogfoodTmpCleanup')
       .mockRejectedValue(new Error('db down'));
     const errors = vi
-      .spyOn(console, 'error')
-      .mockImplementation(() => undefined);
+      .spyOn(process.stderr, 'write')
+      .mockImplementation(() => true);
     const graphql = vi
       .fn()
       .mockResolvedValueOnce({ issues: { nodes: [] } })
@@ -151,9 +152,9 @@ describe('runScheduledTestAccountCleanup', () => {
       })
     ).rejects.toThrow('db down');
     expect(errors).toHaveBeenCalledWith(
-      '[test-account-cleanup] failed',
-      expect.stringContaining('db down')
+      expect.stringContaining('[test-account-cleanup] failed')
     );
+    expect(JSON.stringify(errors.mock.calls)).not.toContain('db down');
     expect(graphql).toHaveBeenCalledTimes(3);
     spy.mockRestore();
     errors.mockRestore();
@@ -203,16 +204,16 @@ describe('fileTestAccountCleanupRepair', () => {
 
   it('logs when filing itself fails, never silent', async () => {
     const errors = vi
-      .spyOn(console, 'error')
-      .mockImplementation(() => undefined);
+      .spyOn(process.stderr, 'write')
+      .mockImplementation(() => true);
     const graphql = vi.fn().mockRejectedValue(new Error('linear down'));
     expect(
       await fileTestAccountCleanupRepair(graphql, { at, cause: 'x' })
     ).toBe('failed');
     expect(errors).toHaveBeenCalledWith(
-      '[test-account-cleanup] repair unfiled',
-      expect.any(String)
+      expect.stringContaining('[test-account-cleanup] repair unfiled')
     );
+    expect(JSON.stringify(errors.mock.calls)).not.toContain('db down');
     errors.mockRestore();
   });
 });

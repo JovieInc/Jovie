@@ -17,7 +17,7 @@ import { assertNewAccountAdmission } from './signup-admission';
 function denialLines(warn: { mock: { calls: unknown[][] } }): string[] {
   return warn.mock.calls
     .map((call: unknown[]) => String(call[0]))
-    .filter((line: string) => line.startsWith('[auth] new account denied'));
+    .filter((line: string) => line.includes('[auth] new account denied'));
 }
 
 describe('new-account admission denial logging', () => {
@@ -26,9 +26,11 @@ describe('new-account admission denial logging', () => {
     vi.restoreAllMocks();
   });
 
-  it('logs a denial with its reason and the email domain only when closed', async () => {
+  it('logs a denial with its reason without the email domain when closed', async () => {
     vi.stubEnv('FEATURE_PUBLIC_SIGNUP_CLOSED', 'true');
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const warn = vi
+      .spyOn(process.stderr, 'write')
+      .mockImplementation(() => true);
     await expect(
       assertNewAccountAdmission({
         email: 'Public+Alias@Example.com',
@@ -38,12 +40,14 @@ describe('new-account admission denial logging', () => {
 
     const [line] = denialLines(warn);
     expect(line).toContain('"reason":"no_active_invitation"');
-    expect(line).toContain('"emailDomain":"example.com"');
+    expect(line).not.toContain('example.com');
     expect(line).not.toMatch(/public|alias/i);
   });
 
   it('logs an unverified-email denial', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const warn = vi
+      .spyOn(process.stderr, 'write')
+      .mockImplementation(() => true);
     await expect(
       assertNewAccountAdmission({
         email: 'someone@example.com',

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/db/legacy-transaction', () => ({
@@ -77,7 +78,7 @@ describe('emitCrmNetworkMetric', () => {
     expect(read).not.toHaveBeenCalled();
   });
 
-  it('writes one stderr line of totals and a timestamp in production', async () => {
+  it('writes one stderr line of totals in production', async () => {
     const lines: string[] = [];
     const read = vi.fn(async () => [totals]);
     const result = await emitCrmNetworkMetric({
@@ -90,10 +91,10 @@ describe('emitCrmNetworkMetric', () => {
     expect(read).toHaveBeenCalledWith(CRM_NETWORK_METRIC_SQL);
     expect(lines).toHaveLength(1);
     expect(JSON.parse(lines[0] ?? '')).toEqual({
-      event: 'crm_network_metric',
-      schema: 'jovie.crm-network-metric/v1',
-      measuredAt: '2026-12-18T00:00:00.000Z',
-      counts: parseCountOnlyResult([totals]),
+      message: 'crm_network_metric',
+      level: 'info',
+      scope: 'metrics',
+      ...parseCountOnlyResult([totals]),
     });
     expect(result).toMatchObject({ counts: { total_contacts: 0 } });
   });

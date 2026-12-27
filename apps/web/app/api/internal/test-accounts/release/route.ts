@@ -4,6 +4,7 @@ import { releaseTestAccountLease } from '@/lib/accounts/test-account-lease';
 import { cronBearerAccess } from '@/lib/api/cron-bearer-access';
 import { defineRoute } from '@/lib/api/route-pipeline';
 import { runAtomicDbOperation } from '@/lib/db/legacy-transaction';
+import { writeServerLog } from '@/lib/utils/server-log';
 
 export const runtime = 'nodejs';
 
@@ -37,7 +38,7 @@ export const POST = defineRoute(
         { status: 404, headers: responseHeaders }
       );
     }
-    console.info('[test-account-lease] released', JSON.stringify(result));
+    writeServerLog('info', '[test-account-lease] released');
     return NextResponse.json(
       { contract: 'test-account-lease/v1', ...result },
       { status: 200, headers: responseHeaders }

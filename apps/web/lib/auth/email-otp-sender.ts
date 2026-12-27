@@ -1,3 +1,4 @@
+import { writeServerLog } from '@/lib/utils/server-log';
 import 'server-only';
 
 import { isInboxProofRecipient } from '@/lib/accounts/inbox-recipient';
@@ -11,9 +12,7 @@ import { isDeterministicTestOtpEmail } from './rate-limit-rules';
  *
  * Every attempt writes one `[auth] email OTP send` line with an outcome
  * (`sent`, `skipped_test_email`, `failed`) so production logs can answer
- * "did the server receive and send it?" without guessing. The shared
- * `logger` is silent in production and Sentry logs are not enabled, so this
- * writes to the runtime log with `console.info` (Vercel runtime logs).
+ * "did the server receive and send it?" without guessing.
  *
  * `sendEmail` reports provider failures and skips as `{ success: false }`
  * instead of throwing. Treating that as success let Better Auth answer 200
@@ -30,19 +29,12 @@ type EmailOtpSendOutcome = 'sent' | 'skipped_test_email' | 'failed';
 
 function logOutcome(
   outcome: EmailOtpSendOutcome,
-  input: EmailOtpSendInput,
-  detail: Record<string, unknown> = {}
+  input: EmailOtpSendInput
 ): void {
-  // One serialized line: object arguments can be flattened to `{}` by
-  // runtime log forwarding.
-  console.info(
-    `[auth] email OTP send ${JSON.stringify({
-      outcome,
-      type: input.type,
-
-      ...detail,
-    })}`
-  );
+  writeServerLog('info', '[auth] email OTP send', {
+    outcome,
+    type: input.type,
+  });
 }
 
 export async function sendEmailOtp(input: EmailOtpSendInput): Promise<void> {
@@ -89,7 +81,7 @@ export async function sendEmailOtp(input: EmailOtpSendInput): Promise<void> {
     if (!result.success) {
       throw new Error('Email OTP was not sent');
     }
-    logOutcome('sent', input, { messageId: result.messageId });
+    logOutcome('sent', input);
   } catch {
     if (otpRequestId) await tracker?.recordSendFailure(otpRequestId);
     logOutcome('failed', input);

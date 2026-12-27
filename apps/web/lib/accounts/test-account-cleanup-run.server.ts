@@ -1,3 +1,4 @@
+import { writeServerLog } from '@/lib/utils/server-log';
 import 'server-only';
 
 import { invalidateProfileCache } from '@/lib/cache/profile';
@@ -112,28 +113,21 @@ export async function runScheduledTestAccountCleanup(
       };
     }
     const result = { leased, grants, legacy };
-    console.info(
-      '[test-account-cleanup] run',
-      JSON.stringify({
-        at: now.toISOString(),
-        removed: leased.removed,
-        matched: leased.matched,
-        leasesClosed: leased.leasesClosed ?? 0,
-        skippedBilling: leased.skippedBilling,
-        skippedUploads: leased.skippedUploads,
-        skippedOpenClaimCard: leased.skippedOpenClaimCard ?? 0,
-        sample: leased.sample,
-        grantsEnded: grants.byKind,
-        legacyAwaitingReview: legacy,
-      })
-    );
+    writeServerLog('info', '[test-account-cleanup] run', {
+      removed: leased.removed,
+      matched: leased.matched,
+      leasesClosed: leased.leasesClosed ?? 0,
+      skippedBilling: leased.skippedBilling,
+      skippedUploads: leased.skippedUploads,
+      skippedOpenClaimCard: leased.skippedOpenClaimCard ?? 0,
+      grantsEnded: grants.revoked,
+      legacyAwaitingReview:
+        legacy['dogfood-tmp'].matched + legacy['prodcert-run'].matched,
+    });
     return result;
   } catch (error) {
     const cause = error instanceof Error ? error.message : String(error);
-    console.error(
-      '[test-account-cleanup] failed',
-      JSON.stringify({ at: now.toISOString(), cause: cause.slice(0, 200) })
-    );
+    writeServerLog('error', '[test-account-cleanup] failed', error);
     await fileTestAccountCleanupRepair(deps.graphql, {
       at: now,
       cause,
@@ -200,12 +194,7 @@ export async function fileTestAccountCleanupRepair(
     }
     return 'filed';
   } catch (error) {
-    console.error(
-      '[test-account-cleanup] repair unfiled',
-      JSON.stringify({
-        cause: error instanceof Error ? error.message.slice(0, 120) : 'unknown',
-      })
-    );
+    writeServerLog('error', '[test-account-cleanup] repair unfiled', error);
     return 'failed';
   }
 }

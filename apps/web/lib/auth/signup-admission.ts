@@ -1,3 +1,4 @@
+import { writeServerLog } from '@/lib/utils/server-log';
 import 'server-only';
 
 import { APIError } from 'better-auth/api';
@@ -16,7 +17,7 @@ import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
 import { waitlistEntries } from '@/lib/db/schema/waitlist';
 import { isProdcertCanaryEmail } from '@/lib/synthetic/prodcert-identities';
-import { getEmailDomain, normalizeEmail } from '@/lib/utils/email';
+import { normalizeEmail } from '@/lib/utils/email';
 import { isPublicSignupClosed } from '@/lib/waitlist/public-signup-gate';
 
 /**
@@ -32,15 +33,8 @@ export async function assertNewAccountAdmission(user: {
 }): Promise<void> {
   const deny = (reason: 'email_unverified' | 'no_active_invitation') => {
     // The OTP is already consumed when this runs, and the client sees only a
-    // 403. Log every denial (domain only, never the address) so a blocked
-    // sign-in is visible in runtime logs (2026-11-09 sign-in incident).
-    console.warn(
-      `[auth] new account denied ${JSON.stringify({
-        code: 'SIGNUP_INVITE_REQUIRED',
-        reason,
-        emailDomain: getEmailDomain(user.email) ?? 'unknown',
-      })}`
-    );
+    // 403. Keep the denial reason without any part of the address.
+    writeServerLog('warn', '[auth] new account denied', { reason });
     throw new APIError('FORBIDDEN', {
       code: 'SIGNUP_INVITE_REQUIRED',
       message: 'An active invitation is required to create an account.',
@@ -56,10 +50,13 @@ export async function assertNewAccountAdmission(user: {
 
   // Founder dogfood mailboxes live on the founder's own domain, whose
   // catch-all only he reads, so the verified OTP above proves it is him.
-  // Audited server-side with the domain only, never the address.
+  // Audited server-side without the address, never the address.
   const dogfood = dogfoodAdmissionAudit(user.email);
   if (dogfood) {
-    console.info(`[auth] dogfood account admitted ${JSON.stringify(dogfood)}`);
+    writeServerLog('info', '[auth] dogfood account admitted', {
+      reason: dogfood.reason,
+      lifetime: dogfood.lifetime,
+    });
     return;
   }
 

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const hoisted = vi.hoisted(() => ({
@@ -33,10 +34,9 @@ vi.mock('@/lib/rate-limit/rate-limiter', () => ({
 vi.mock('@/lib/redis', () => ({
   getRedis: () => (hoisted.redis ? { set: hoisted.set } : null),
 }));
-vi.mock('@/lib/utils/logger', () => ({
-  // enabled: false mirrors the real logger under NODE_ENV=test — the console
-  // mirror is what carries denial reasons to production (JOV-9625 scope B).
-  logger: { info: hoisted.info, warn: hoisted.warn, enabled: false },
+vi.mock('@/lib/utils/server-log', () => ({
+  writeServerLog: (level: 'warn' | 'info', ...args: unknown[]) =>
+    hoisted[level](...args),
 }));
 
 import { derivePassageKey, mintPassageToken } from './passage-token';
@@ -62,10 +62,6 @@ function token(root = hoisted.env.CRON_SECRET ?? '') {
 describe('resolveSyntheticPassageToken', () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    // The console mirror fires whenever the (mocked) shared logger is
-    // disabled; keep it silent unless a test asserts on it.
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
-    vi.spyOn(console, 'info').mockImplementation(() => {});
     hoisted.env.CRON_SECRET = 'cron-secret-for-tests-0123456789abcdef';
     hoisted.env.SYNTHETIC_PASSAGE_TOKENS_DISABLED = undefined;
     hoisted.redis = true;
@@ -100,20 +96,20 @@ describe('resolveSyntheticPassageToken', () => {
       )
     ).resolves.toBeNull();
     const denial = vi
-      .mocked(console.warn)
+      .mocked(hoisted.warn)
       .mock.calls.find(
         ([message]) => message === '[synthetic-passage-token] denied'
       );
     expect(denial?.[1]).toMatchObject({
       reason: 'bad_signature',
-      requestId: 'req-denial',
+      internal: true,
     });
     // Audit fields only: the token itself and the canary address never
     // reach the console.
-    expect(JSON.stringify(vi.mocked(console.warn).mock.calls)).not.toContain(
+    expect(JSON.stringify(vi.mocked(hoisted.warn).mock.calls)).not.toContain(
       'jsp1.'
     );
-    expect(JSON.stringify(vi.mocked(console.warn).mock.calls)).not.toContain(
+    expect(JSON.stringify(vi.mocked(hoisted.warn).mock.calls)).not.toContain(
       CANARY
     );
   });
@@ -125,11 +121,11 @@ describe('resolveSyntheticPassageToken', () => {
         requestId: 'req-grant',
       })
     ).resolves.toMatchObject({ actorId: 'prodcert' });
-    expect(vi.mocked(console.info)).toHaveBeenCalledWith(
+    expect(vi.mocked(hoisted.info)).toHaveBeenCalledWith(
       '[synthetic-passage-token] granted',
-      expect.objectContaining({ requestId: 'req-grant', internal: true })
+      expect.objectContaining({ internal: true })
     );
-    expect(JSON.stringify(vi.mocked(console.info).mock.calls)).not.toContain(
+    expect(JSON.stringify(vi.mocked(hoisted.info).mock.calls)).not.toContain(
       CANARY
     );
   });
@@ -151,8 +147,6 @@ describe('resolveSyntheticPassageToken', () => {
       '[synthetic-passage-token] granted',
       expect.objectContaining({
         internal: true,
-        run: '42-1',
-        requestId: 'req-1',
       })
     );
     // The address itself never reaches the log.
