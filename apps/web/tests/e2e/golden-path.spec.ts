@@ -5,6 +5,7 @@ import { readClaimVerification } from '@/lib/claim/claim-verification';
 import { issueGoldenPathInvitation } from '@/lib/testing/golden-path-invitation-fixture';
 import {
   ensureSignedInUser,
+  fillControlledInputUntilEnabled,
   getAdminCredentials,
   hasAdminCredentials,
 } from '../helpers/auth';
@@ -528,27 +529,31 @@ async function driveAnonymousOnboardingJourney(page: Page, handle: string) {
       )
       .toBe('1');
   }
-  const input = page.locator('[aria-label="Chat message input" i]');
-  const whoInput = page.getByRole('combobox', {
+  const input = page.getByRole('combobox', {
     name: 'Who are you?',
     exact: true,
   });
-  await expect(whoInput).toBeVisible({ timeout: 30_000 });
-  await expect(whoInput).toBeEditable({ timeout: 60_000 });
+  await expect(input).toBeVisible({ timeout: 30_000 });
+  await expect(input).toBeEditable({ timeout: 60_000 });
   await captureBranch(page, 'new-empty');
 
   // A blank /start sends its first chat turn when the artist submits a link.
-  await whoInput.fill(TEST_SPOTIFY_ARTIST.url);
-  const [artistResponse] = await Promise.all([
-    page.waitForResponse(
-      candidate =>
-        candidate.request().method() === 'POST' &&
-        candidate.url() === new URL('/api/chat', start).href,
-      { timeout: 60_000 }
-    ),
-    page.getByTestId('onboarding-who-use-link').click(),
-  ]);
-  expect(artistResponse.status()).toBe(200);
+  const sendChatMessage = async (text: string) => {
+    const sendButton = page.getByTestId('onboarding-who-use-link');
+    await fillControlledInputUntilEnabled(input, sendButton, text);
+    const [response] = await Promise.all([
+      page.waitForResponse(
+        candidate =>
+          candidate.request().method() === 'POST' &&
+          candidate.url() === new URL('/api/chat', start).href,
+        { timeout: 60_000 }
+      ),
+      sendButton.click(),
+    ]);
+    expect(response.status()).toBe(200);
+    return response;
+  };
+  const artistResponse = await sendChatMessage(TEST_SPOTIFY_ARTIST.url);
   const musicConfirm = page.getByTestId('onboarding-music-confirm');
   await expect(musicConfirm).toBeEnabled({ timeout: 60_000 });
   expect(artistResponse.headers()['x-onboarding-fallback']).toMatch(
@@ -683,7 +688,9 @@ async function driveAnonymousOnboardingJourney(page: Page, handle: string) {
   await expect(page.getByTestId('onboarding-step-headline')).toHaveText(
     'Save your page'
   );
-  await expect(input).toHaveCount(0);
+  await expect(page.locator('[aria-label="Chat message input" i]')).toHaveCount(
+    0
+  );
 
   return { conversationId, previewText, fallback };
 }
