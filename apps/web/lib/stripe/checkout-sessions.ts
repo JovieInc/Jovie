@@ -1,32 +1,101 @@
 import 'server-only';
 import type Stripe from 'stripe';
 import { IdempotencyError, withIdempotency } from '@/lib/idempotency';
+import { captureRevenueSpineFailure } from '@/lib/observability/revenue-spine';
 import { redisStoreEnvFrom, selectRedisStore } from '@/lib/redis-store';
 import { stripe } from './client';
+import { StripeRetryExhaustedError } from './retry';
 
 export type CheckoutOptions = () => Stripe.RequestOptions;
 
+type Settle = (
+  session: Stripe.Checkout.Session
+) => Promise<Stripe.Checkout.Session>;
+
 // Stripe idempotency only coordinates the same press. Serialize different
 // presses too, across instances, including the read before the first create.
-// A single test server with no Redis by design locks in memory; a deployment
-// that should have Redis never does, so a lost connection isn't read as that.
+// When Redis is down the lock covers this server alone, so checkout still
+// opens and `settle` leaves the customer one session that can be paid.
 export async function withCheckoutLock<T>(
   customerId: string,
+  userId: string,
   options: CheckoutOptions,
-  run: () => Promise<T>
+  run: (settle: Settle) => Promise<T>
 ): Promise<T> {
-  const { kind } = selectRedisStore(redisStoreEnvFrom(process.env));
+  let alone = false;
+  const settle: Settle = async session => {
+    options();
+    if (alone) await keepNewest(session, customerId, userId, options);
+    return session;
+  };
   for (;;) {
     options();
     try {
-      return await withIdempotency(`checkout:${customerId}`, 30, run, {
-        requireBackend: kind !== 'memory',
-      });
+      return await withIdempotency(
+        `checkout:${customerId}`,
+        30,
+        () => run(settle),
+        {
+          backendTimeoutMs: 1000,
+          onMemoryFallback: () => {
+            alone = true;
+            // A test server has no Redis by design. Anywhere else it's down.
+            const { kind } = selectRedisStore(redisStoreEnvFrom(process.env));
+            if (kind === 'memory') return;
+            captureRevenueSpineFailure({
+              stage: 'checkout',
+              severity: 'degraded',
+              failureCode: 'dependency_unavailable',
+              userId,
+            });
+          },
+        }
+      );
     } catch (error) {
       if (!(error instanceof IdempotencyError)) throw error;
       await new Promise(resolve => setTimeout(resolve, 200));
     }
   }
+}
+
+async function closeCheckout(id: string, options: CheckoutOptions) {
+  try {
+    // Mark before expiring: the webhook can arrive before expire returns.
+    const metadata = { jovie_replaced: '1' };
+    await stripe.checkout.sessions.update(id, { metadata }, options());
+    await stripe.checkout.sessions.expire(id, {}, options());
+  } catch (error) {
+    // Another server may have closed it first. Paid is never closed.
+    const now = await stripe.checkout.sessions.retrieve(id, {}, options());
+    if (now.status !== 'expired') throw error;
+  }
+}
+
+/** Every server sees the same list, so they all agree on the one that stays. */
+async function keepNewest(
+  mine: Stripe.Checkout.Session,
+  customerId: string,
+  userId: string,
+  options: CheckoutOptions
+) {
+  const open = await listOpenCheckouts(customerId, userId, options);
+  const [newest, ...others] = open.sort(
+    (a, b) => b.created - a.created || (a.id < b.id ? 1 : -1)
+  );
+  if (newest?.id === mine.id) {
+    try {
+      await Promise.all(others.map(({ id }) => closeCheckout(id, options)));
+      return;
+    } catch (error) {
+      // The other one may just have been paid. Don't leave a second to pay.
+      await closeCheckout(mine.id, options);
+      throw error;
+    }
+  }
+  if (others.some(({ id }) => id === mine.id))
+    await closeCheckout(mine.id, options);
+  // Answered as 503: the page's own retry picks up the session that stayed.
+  throw new StripeRetryExhaustedError('settleCheckout', 1, null);
 }
 
 export async function listOpenCheckouts(
@@ -84,12 +153,7 @@ export async function reconcileCheckouts(
   const stale = sessions.filter(session => session !== reusable);
   for (let at = 0; at < stale.length; at += 10)
     await Promise.all(
-      stale.slice(at, at + 10).map(async ({ id }) => {
-        // Mark before expiring: the webhook can arrive before expire returns.
-        const metadata = { jovie_replaced: '1' };
-        await stripe.checkout.sessions.update(id, { metadata }, options());
-        await stripe.checkout.sessions.expire(id, {}, options());
-      })
+      stale.slice(at, at + 10).map(({ id }) => closeCheckout(id, options))
     );
   return reusable;
 }
