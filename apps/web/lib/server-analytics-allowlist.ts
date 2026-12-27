@@ -85,6 +85,7 @@ export const ENUM_PROPERTY_VALUES: Readonly<
   item_mode: new Set(LIMITED_DROP_ITEM_MODES),
   page_id: new Set(LIMITED_DROP_PAGE_IDS),
   state: new Set(LIMITED_DROP_STATES),
+  chat_surface: new Set(['web', 'mac']),
   surface: new Set(SIGNUP_FUNNEL_SURFACES),
   terminal_reason: new Set(LIMITED_DROP_TERMINAL_REASONS),
 };
@@ -170,6 +171,11 @@ export const UTM_PROPERTY_VALUES: Readonly<
   ]),
 };
 export const SERVER_ANALYTICS_CALLSITE_INVENTORY = [
+  {
+    path: 'app/api/analytics/navigation/route.ts',
+    invocations: 1,
+    events: ['chat_speed'],
+  },
   {
     path: 'app/api/auth/native/exchange/route.ts',
     invocations: 1,

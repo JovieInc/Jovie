@@ -39,10 +39,13 @@ import {
   consumePendingChatPrompt,
 } from '@/lib/chat/open-chat-with-prompt';
 import { trimMessagesForChatRequest } from '@/lib/chat/request-validation';
+import {
+  CHAT_STREAM_THROTTLE_MS,
+  startChatLatency,
+} from '@/lib/chat/stream-jank';
 import { splitLeadingEntityMentions } from '@/lib/chat/tokens';
 import { isRecoverableToolErrorCode } from '@/lib/chat/tool-errors';
 import { CHAT_TRANSCRIPT_WINDOW_VARIANT_IDENTITY } from '@/lib/chat/transcript-window';
-import { recordUxLatency } from '@/lib/monitoring/interaction-latency';
 import {
   parseSummerFailure,
   type SummerFailure,
@@ -152,17 +155,6 @@ interface SubmitChatMessageOptions {
   readonly preserveComposerDraft?: boolean;
 }
 
-interface ActiveChatLatency {
-  readonly clientTurnId: string;
-  readonly startedAt: number;
-  firstTokenRecorded: boolean;
-  sendRoundTripRecorded: boolean;
-}
-
-function uxLatencyNowMs(): number {
-  return globalThis.performance?.now?.() ?? Date.now();
-}
-
 function summarizeTimelineState(state: ChatTimelineState) {
   return {
     conversationId: state.conversationId,
@@ -268,7 +260,9 @@ export function useJovieChatController({
   const turnContextEpochRef = useRef(0);
   const mountedRef = useRef(true);
   const stopChatRef = useRef<(() => void) | null>(null);
-  const activeChatLatencyRef = useRef<ActiveChatLatency | null>(null);
+  const activeChatLatencyRef = useRef<ReturnType<
+    typeof startChatLatency
+  > | null>(null);
   // Assistant SDK message ids that existed BEFORE the active turn started.
   // Between send and stream start, the SDK's "last assistant message" is still
   // the previous turn's reply; reading its parts for the new turn flashes the
@@ -353,6 +347,7 @@ export function useJovieChatController({
     turnContextEpochRef.current += 1;
     activeClientTurnIdRef.current = null;
     activeRequestIdRef.current = null;
+    activeChatLatencyRef.current?.cancel();
     activeChatLatencyRef.current = null;
     pendingSendRef.current = null;
     pendingSummerFailureRef.current = null;
@@ -364,7 +359,7 @@ export function useJovieChatController({
     setConversationResetKey(key => key + 1);
     setIsSubmitting(false);
     setChatError(readRecoveryError(recoveryContext));
-  }, [invalidateTurnContext, recoveryContext, setChatError]);
+  }, [invalidateTurnContext, recoveryContext, setChatError, setIsSubmitting]);
   useEffect(() => {
     mountedRef.current = true;
     return () => {
@@ -582,14 +577,9 @@ export function useJovieChatController({
           if (
             response.ok &&
             clientTurnId &&
-            latency?.clientTurnId === clientTurnId &&
-            !latency.sendRoundTripRecorded
+            latency?.clientTurnId === clientTurnId
           ) {
-            latency.sendRoundTripRecorded = true;
-            recordUxLatency(
-              'chat_send_round_trip',
-              Math.max(0, uxLatencyNowMs() - latency.startedAt)
-            );
+            latency.headers(preTurnAssistantMessageIdsRef.current);
           }
           if (chatMode !== 'ov' && serverConversationId) {
             adoptServerConversationIdRef.current(
@@ -733,6 +723,7 @@ export function useJovieChatController({
         });
       }
       activeClientTurnIdRef.current = null;
+      activeChatLatencyRef.current?.cancel();
       activeChatLatencyRef.current = null;
       setIsSubmitting(false);
     },
@@ -745,6 +736,7 @@ export function useJovieChatController({
       recoveryContext,
       setChatError,
       setInput,
+      setIsSubmitting,
     ]
   );
 
@@ -780,7 +772,7 @@ export function useJovieChatController({
     // JOV-3525: batch streaming UI updates to ~20fps so raw token deltas don't
     // re-render the timeline on every burst. Server chat no longer applies
     // artificial per-word sleep (JOV-4400); throttle stays client-side only.
-    experimental_throttle: 50,
+    experimental_throttle: CHAT_STREAM_THROTTLE_MS,
     onData: dataPart => {
       if (dataPart.type === 'data-summer-failure') {
         pendingSummerFailureRef.current = parseSummerFailure(dataPart.data);
@@ -822,18 +814,8 @@ export function useJovieChatController({
         return;
       }
 
-      if (
-        clientTurnId &&
-        latency?.clientTurnId === clientTurnId &&
-        !latency.firstTokenRecorded &&
-        messageParts.length > 0
-      ) {
-        latency.firstTokenRecorded = true;
-        recordUxLatency(
-          'chat_first_token',
-          Math.max(0, uxLatencyNowMs() - latency.startedAt)
-        );
-      }
+      if (latency?.clientTurnId === clientTurnId && messageParts.length > 0)
+        latency.firstToken();
 
       if (clientTurnId) {
         dispatchTimelineEvent({
@@ -894,6 +876,7 @@ export function useJovieChatController({
       }
 
       activeClientTurnIdRef.current = null;
+      latency?.finish();
       activeChatLatencyRef.current = null;
       setIsSubmitting(false);
     },
@@ -918,6 +901,7 @@ export function useJovieChatController({
           now: Date.now(),
         });
         activeClientTurnIdRef.current = null;
+        activeChatLatencyRef.current?.cancel();
         activeChatLatencyRef.current = null;
         setIsSubmitting(false);
         return;
@@ -1116,13 +1100,7 @@ export function useJovieChatController({
 
     if (parts.length === 0) return;
     const latency = activeChatLatencyRef.current;
-    if (latency?.clientTurnId === clientTurnId && !latency.firstTokenRecorded) {
-      latency.firstTokenRecorded = true;
-      recordUxLatency(
-        'chat_first_token',
-        Math.max(0, uxLatencyNowMs() - latency.startedAt)
-      );
-    }
+    if (latency?.clientTurnId === clientTurnId) latency.firstToken();
     const signature = getPartsChangeFingerprint(parts);
     if (signature === lastAssistantPartsSignatureRef.current) return;
 
@@ -1161,6 +1139,7 @@ export function useJovieChatController({
         now: Date.now(),
       });
       activeClientTurnIdRef.current = null;
+      activeChatLatencyRef.current?.cancel();
       activeChatLatencyRef.current = null;
     }
     setIsSubmitting(false);
@@ -1169,6 +1148,7 @@ export function useJovieChatController({
     dispatchTimelineEvent,
     getActiveTurnAssistantParts,
     rawStop,
+    setIsSubmitting,
   ]);
 
   const isLoading = status === 'streaming' || status === 'submitted';
@@ -1435,12 +1415,7 @@ export function useJovieChatController({
       activeClientTurnIdRef.current = clientTurnId;
       activeRequestIdRef.current = null;
       pendingSummerFailureRef.current = null;
-      activeChatLatencyRef.current = {
-        clientTurnId,
-        startedAt: uxLatencyNowMs(),
-        firstTokenRecorded: false,
-        sendRoundTripRecorded: false,
-      };
+      activeChatLatencyRef.current = startChatLatency(clientTurnId);
       // Snapshot which assistant messages already exist so this turn never
       // treats a previous reply as its own streaming content (#11921).
       preTurnAssistantMessageIdsRef.current = new Set(

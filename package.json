@@ -144,6 +144,7 @@
     }
   },
   "scripts": {
+    "chat:speed": "pnpm --filter @jovie/web exec tsx scripts/chat-speed.ts",
     "agent-readiness:receipt": "node scripts/weekly-agent-readiness.mjs receipt",
     "dev": "bash scripts/dev-web-fast.sh",
     "dev:all": "turbo dev",

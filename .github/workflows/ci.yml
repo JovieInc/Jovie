@@ -2226,6 +2226,9 @@ jobs:
           PRIVACY_STORYBOOK_PATTERN='^apps/web/(app/app/\(shell\)/DashboardShellPrivacyBoundary(\.test)?\.tsx|lib/workspace-lock/workspace-lock\.ts|components/features/workspace-lock/WorkspaceLockScreen\.tsx|components/organisms/user-button/OviePrivacyLockControl(\.test)?\.tsx|\.storybook/main\.ts|tests/unit/storybook/dashboard-layout-client-mock\.test\.tsx|\.storybook/stories/ovie-privacy-boundary\.stories\.tsx|tests/e2e/storybook-ovie-privacy-boundary\.spec\.ts)$'
           changed_files="$RUNNER_TEMP/storybook-changed-files.txt"
           git diff --name-only "origin/${{ github.base_ref }}" HEAD > "$changed_files"
+          if grep -qE '^apps/web/(components/(jovie|features/chat)/|app/(app/\(shell\)/chat|api/chat)/|lib/(chat/|markdown/streamdown-config)|styles/system-b-chat|scripts/chat-speed-browser|tests/helpers/chat-speed-stream)' "$changed_files"; then
+            echo "chat_speed=true" >> "$GITHUB_OUTPUT"
+          fi
           if grep -qE "$SPOTIFY_STORYBOOK_PATTERN" "$changed_files"; then
             {
               echo "spotify=true"
@@ -2316,7 +2319,7 @@ jobs:
         if: ${{ success() && needs.ci-path-changes.outputs.skip_structural != 'true' }}
         run: python -m pip install --quiet --require-hashes -r .github/requirements/pytest.txt
       - name: Setup Playwright (Chromium)
-        if: ${{ success() && (needs.ci-path-changes.outputs.skip_structural != 'true' || steps.storybook-browser.outputs.run == 'true') }}
+        if: ${{ success() && (needs.ci-path-changes.outputs.skip_structural != 'true' || steps.storybook-browser.outputs.run == 'true' || steps.storybook-browser.outputs.chat_speed == 'true') }}
         uses: ./.github/actions/setup-playwright
       # Runs while the background cheap lanes finish instead of after them
       # (~55-105s of idle await in merge groups). Fail-fast is kept: a non-zero
@@ -2348,6 +2351,11 @@ jobs:
           cat "$LANES_DIR/lanes.log"
           cat "$LANES_DIR/summary.md" >> "$GITHUB_STEP_SUMMARY" || true
           exit "$(cat "$LANES_DIR/status")"
+      - name: Check streamed chat speed
+        if: steps.storybook-browser.outputs.chat_speed == 'true'
+        timeout-minutes: 1
+        working-directory: apps/web
+        run: node scripts/chat-speed-browser.mjs
       - name: Run selected Storybook browser proof
         id: storybook-browser-test
         if: ${{ success() && steps.storybook-browser.outputs.run == 'true' }}

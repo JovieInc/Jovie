@@ -51,6 +51,23 @@ export const ChatMarkdown = memo(function ChatMarkdown({
       cancelled = true;
     };
   }, []);
+  // A short plain prefix needs neither the Markdown parser nor source
+  // components on the first paint. Hand off as soon as syntax arrives.
+  if (
+    isStreaming &&
+    !inline &&
+    !componentOverrides &&
+    content.length <= 64 &&
+    /^[\p{L}\p{M}\p{N} ',’]+$/u.test(content)
+  ) {
+    return (
+      <div
+        className={getChatMarkdownStreamdownConfig(true, className).className}
+      >
+        <p>{content}</p>
+      </div>
+    );
+  }
   const sourceMaps = maps ? (inline ? maps.inline : maps.block) : undefined;
   const components = componentOverrides ?? sourceMaps;
   return (
