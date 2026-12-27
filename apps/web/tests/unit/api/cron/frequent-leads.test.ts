@@ -128,6 +128,10 @@ vi.mock('@/lib/db', () => ({
   withRetry: vi.fn((operation: () => Promise<unknown>) => operation()),
 }));
 
+vi.mock('@/lib/email/subscription-receipt', () => ({
+  auditSubscriptionReceipts: async () => ({}),
+}));
+
 vi.mock('@/lib/email/campaigns/processor', () => ({
   processCampaigns: mockProcessCampaigns,
 }));
