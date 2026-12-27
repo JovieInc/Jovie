@@ -11,11 +11,14 @@ interface Gate {
   cardId?: string;
 }
 export const gates: Partial<Record<Purpose, Gate>> = registry.lifecycleSettings;
-export function activation(now = Date.now()) {
+/** `released` moves the standing emails' start to the release itself. */
+export function activation(now = Date.now(), released = start) {
   const active: Activation = {};
   for (const id of lifecyclePurposes) {
     const automatic = standing.some(p => p === id);
-    const since = automatic ? start : Date.parse(gates[id]?.enabledAt ?? '');
+    const since = automatic
+      ? Math.max(start, released)
+      : Date.parse(gates[id]?.enabledAt ?? '');
     if (
       registry.purposes[id] === 'active' &&
       since <= now &&
