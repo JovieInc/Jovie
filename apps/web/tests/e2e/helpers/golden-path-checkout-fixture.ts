@@ -91,6 +91,10 @@ export async function prepareCertifiedCheckout(
       // Preserve the provider-proof run identifiers. The page must supply
       // the price, consent, proof terms and return destination itself.
       const endpoint = '**/api/stripe/checkout';
+      const answered = Promise.withResolvers<{
+        ok: boolean;
+        body: CheckoutSessionResult;
+      }>();
       await page.route(
         endpoint,
         async route => {
@@ -102,17 +106,20 @@ export async function prepareCertifiedCheckout(
             proofTermsShown: true,
             showBillingReceipt: true,
           });
-          await route.continue({
+          // The page leaves for Stripe the moment it reads this answer, which
+          // drops the body from the browser. Read it here, before the page.
+          const response = await route.fetch({
             postData: JSON.stringify({ ...body, ...correlation }),
           });
+          answered.resolve({ ok: response.ok(), body: await response.json() });
+          await route.fulfill({ response });
         },
         { times: 1 }
       );
-      const response = page.waitForResponse(endpoint);
       await page.getByRole('button', { name: 'Start for $20' }).click();
-      const result = await response;
-      expect(result.ok()).toBe(true);
-      checkout = await result.json();
+      const answer = await answered.promise;
+      expect(answer.ok).toBe(true);
+      checkout = answer.body;
     } else {
       checkout = await createCheckoutSession(page, priceId, {
         proofTermsShown: true,
