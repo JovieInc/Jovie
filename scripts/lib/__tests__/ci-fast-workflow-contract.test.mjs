@@ -1046,30 +1046,27 @@ describe('ci-fast bounded parallel workflow', () => {
     }
   });
 
-  it.each(['tests/e2e/storybook-onboarding-recovery.spec.ts'])(
-    'selects %s through the guarded Storybook matrix',
-    spec => {
-      const surfaces = jobBlock(
-        'ci-storybook-surfaces',
-        'ci-cross-product-integration'
-      );
-      const invocation = surfaces.match(
-        /pnpm exec playwright test ([\s\S]*?)--config=playwright\.config\.storybook\.ts/
-      );
-      expect(
-        invocation,
-        'dedicated Storybook invocation must remain present'
-      ).not.toBeNull();
-      const selected =
-        invocation[1].match(/tests\/e2e\/storybook-[a-z0-9-]+\.spec\.ts/g) ??
-        [];
-      expect(selected.filter(path => path === spec)).toHaveLength(1);
-      expect(existsSync(resolve(REPO_ROOT, 'apps/web', spec))).toBe(true);
-      expect(surfaces).toContain('guard-playwright-artifacts.mjs" --run --');
-      expect(surfaces).toContain('--project=chromium --reporter=line');
-      expect(surfaces).toContain('--workers=2');
-    }
-  );
+  it('selects tests/e2e/storybook-onboarding-recovery.spec.ts through the guarded Storybook matrix', () => {
+    const spec = 'tests/e2e/storybook-onboarding-recovery.spec.ts';
+    const surfaces = jobBlock(
+      'ci-storybook-surfaces',
+      'ci-cross-product-integration'
+    );
+    const invocation = surfaces.match(
+      /pnpm exec playwright test ([\s\S]*?)--config=playwright\.config\.storybook\.ts/
+    );
+    expect(
+      invocation,
+      'dedicated Storybook invocation must remain present'
+    ).not.toBeNull();
+    const selected =
+      invocation[1].match(/tests\/e2e\/storybook-[a-z0-9-]+\.spec\.ts/g) ?? [];
+    expect(selected.filter(path => path === spec)).toHaveLength(1);
+    expect(existsSync(resolve(REPO_ROOT, 'apps/web', spec))).toBe(true);
+    expect(surfaces).toContain('guard-playwright-artifacts.mjs" --run --');
+    expect(surfaces).toContain('--project=chromium --reporter=line');
+    expect(surfaces).toContain('--workers=2');
+  });
 
   it('runs destructive Button contrast proof through the guarded Storybook matrix', () => {
     const surfaces = jobBlock(
