@@ -19,6 +19,7 @@ import {
   inArray,
   isNotNull,
   lt,
+  notLike,
   type SQL,
 } from 'drizzle-orm';
 import type { PgTable } from 'drizzle-orm/pg-core';
@@ -179,7 +180,10 @@ async function cleanupServerAnalyticsEvents(
   cutoffDate: Date,
   dryRun: boolean
 ): Promise<number> {
-  const condition = lt(serverAnalyticsEvents.createdAt, cutoffDate);
+  // The returning-fan count is at most a few hundred rows of random visit ids
+  // with no person behind them. Dropping it would restart a decided test.
+  const condition = drizzleSql`${lt(serverAnalyticsEvents.createdAt, cutoffDate)}
+    AND ${notLike(serverAnalyticsEvents.eventName, 'returning_fan_%')}`;
   return dryRun
     ? countRows(serverAnalyticsEvents, condition)
     : batchDelete(serverAnalyticsEvents, condition);

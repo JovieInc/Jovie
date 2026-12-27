@@ -5,7 +5,16 @@ const hoisted = vi.hoisted(() => ({
   record: vi.fn(),
   limit: vi.fn(),
   detectBot: vi.fn(),
+  auth: vi.fn(),
+  fanState: vi.fn(),
+  recordFan: vi.fn(),
 }));
+
+vi.mock('@/lib/analytics/returning-fan.server', () => ({
+  getReturningFanState: hoisted.fanState,
+  recordReturningFan: hoisted.recordFan,
+}));
+vi.mock('@/lib/auth/cached', () => ({ getOptionalAuth: hoisted.auth }));
 
 vi.mock('@/lib/analytics/signup-funnel.server', () => ({
   recordFunnelStep: hoisted.record,
@@ -34,6 +43,8 @@ describe('POST /api/journey/step', () => {
     hoisted.detectBot.mockReturnValue({ isBot: false });
     hoisted.limit.mockResolvedValue({ success: true });
     hoisted.record.mockResolvedValue(undefined);
+    hoisted.auth.mockResolvedValue({ userId: null });
+    hoisted.fanState.mockResolvedValue('counting');
   });
 
   it('records a valid client step', async () => {
@@ -97,5 +108,39 @@ describe('POST /api/journey/step', () => {
       expect(response.status).toBe(204);
     }
     expect(hoisted.record).not.toHaveBeenCalled();
+  });
+
+  describe('a returning fan shown the song page', () => {
+    const visit = '3f0c6e7a-5b1d-4c2e-9a8b-0d1e2f3a4b5c';
+
+    it('counts the visit and never mixes it into the sign-up funnel', async () => {
+      const response = await post({ returningFan: 'seen', visit });
+      expect(response.status).toBe(204);
+      expect(hoisted.recordFan).toHaveBeenCalledExactlyOnceWith('seen', visit);
+      expect(hoisted.record).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['a machine', () => hoisted.detectBot.mockReturnValue({ isBot: true })],
+      [
+        'a signed-in artist or teammate',
+        () => hoisted.auth.mockResolvedValue({ userId: 'user-1' }),
+      ],
+      ['a decided test', () => hoisted.fanState.mockResolvedValue('kept')],
+    ])('leaves out %s', async (_case, arrange) => {
+      arrange();
+      const response = await post({ returningFan: 'seen', visit });
+      expect(response.status).toBe(204);
+      expect(hoisted.recordFan).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      { returningFan: 'seen', visit: 'nora' },
+      { returningFan: 'bought', visit },
+      { returningFan: 'seen', visit, email: 'fan@example.com' },
+    ])('refuses anything but a step and a visit id: %o', async body => {
+      expect((await post(body)).status).toBe(400);
+      expect(hoisted.recordFan).not.toHaveBeenCalled();
+    });
   });
 });
