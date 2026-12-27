@@ -70,27 +70,11 @@
   mask-position: bottom;
   mask-repeat: no-repeat;
   mask-composite: intersect;
-  opacity: 0.49;
+  /* Softness, blue sky and dimming are baked by render-hero-backdrops.py. */
   background:
-    url("/img/demo-artists/ivo-lindqvist/white-building.webp") center 65% / 122%
-    181% no-repeat;
-  filter: blur(16px) grayscale(1);
+    url("/img/demo-artists/ivo-lindqvist/backdrops/claim-hero.webp") center 65%
+    / 122% 181% no-repeat;
   inset: -24px;
-}
-.claim-you-hero::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  --color-accent-blue: hsl(from var(--color-accent) 208 100% 28%);
-  mix-blend-mode: color;
-  background: radial-gradient(
-    ellipse 250% 100% at 50% 0%,
-    var(--color-accent-blue) 43%,
-    transparent 64%
-  );
-  opacity: 0.65;
 }
 .claim-you-phone {
   box-shadow: 0 18px 70px rgb(0 0 0 / 55%);
@@ -235,6 +219,7 @@
 }
 @media (max-width: 767px) {
   .claim-you-hero::before {
+    background-image: url("/img/demo-artists/ivo-lindqvist/backdrops/claim-hero-phone.webp");
     background-size: 275% 124%;
     background-position: center 20%;
   }
