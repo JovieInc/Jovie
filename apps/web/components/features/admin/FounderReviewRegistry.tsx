@@ -510,7 +510,7 @@ export function FounderReviewRegistry({
           </div>
         }
       >
-        <div className='space-y-3 px-3 pt-3'>
+        <div className='space-y-3 pt-3'>
           <div data-testid='founder-review-evidence-media'>
             {selected.media.length > 0 ? (
               <>

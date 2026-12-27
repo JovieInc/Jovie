@@ -45,6 +45,33 @@ export const FeaturePage: Story = {
   },
 };
 
+/** Route opening: words centred, then link, phone, places. Unused by live pages. */
+export const RouteOpening: Story = {
+  args: {
+    ...FeaturePage.args,
+    opening: 'route',
+    title: 'Send one link. Fans pick where to listen.',
+    support: 'One address for the release, wherever listeners stream.',
+    mediaTestId: 'story-route-phone',
+    routeLink: (
+      <p className='text-sm text-secondary-token'>jov.ie/l/slow-weather</p>
+    ),
+    routePlaces: (
+      <ul className='list-none p-0 text-sm text-secondary-token'>
+        <li>Spotify</li>
+        <li>Apple Music</li>
+        <li>Deezer</li>
+      </ul>
+    ),
+    children: (
+      <div className='px-6 pt-12 text-center'>
+        <p className='text-lg font-semibold'>Slow Weather</p>
+        <p className='text-sm text-tertiary-token'>Ivo Lindqvist</p>
+      </div>
+    ),
+  },
+};
+
 export const ContainedDemo: Story = {
   args: {
     ...FeaturePage.args,

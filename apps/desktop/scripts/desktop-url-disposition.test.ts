@@ -27,6 +27,7 @@ test.each([productionPolicy, stagingPolicy, localPolicy])(
   policy => {
     for (const pathname of [
       '/developers',
+      '/changelog/2026-10-15',
       '/cli',
       '/api-versioning',
       '/smart-links',

@@ -246,7 +246,7 @@ for (const side of ['right'] as const) {
   });
 }
 
-test('left flyout: hover intent peeks, Escape closes, pin pushes, unpin returns, arrows roam', async ({
+test('hidden sidebar stays hidden on hover, pin pushes, unpin returns, arrows roam', async ({
   page,
 }, testInfo) => {
   const rail = page.locator('#shell-left-rail');
@@ -267,27 +267,22 @@ test('left flyout: hover intent peeks, Escape closes, pin pushes, unpin returns,
   await page.clock.fastForward(SHELL_RAIL_PREVIEW_INTENT_MS);
   await expect(rail).not.toHaveAttribute('data-rail-preview', 'true');
 
-  // Dwell on the rail peeks: floats over content, never pushes it.
+  // Dwelling over the former icon column cannot restore the old rail.
   await page.mouse.move(railX, 300);
-  await expect(rail).toHaveAttribute('data-rail-preview', 'true');
+  await page.clock.fastForward(
+    SHELL_RAIL_PREVIEW_INTENT_MS + SHELL_RAIL_PREVIEW_GRACE_MS
+  );
+  await expect(rail).toBeHidden();
+  await expect(rail).toHaveAttribute('inert', '');
   await expect(rail).toHaveAttribute('data-rail-pinned', 'false');
   await expect.poll(async () => plane.boundingBox()).toEqual(initial);
-  await testInfo.attach('left-flyout-peek', {
+  await testInfo.attach('left-hidden', {
     body: await page.screenshot(),
     contentType: 'image/png',
   });
-
-  // Escape closes the peek without touching the saved pin.
   await page.keyboard.press('Escape');
-  await expect(rail).not.toHaveAttribute('data-rail-preview', 'true');
-  await expect(rail).toHaveAttribute('data-rail-pinned', 'false');
-
-  // Pin from a fresh peek: the content plane yields (pushes), no overlay.
-  await page.mouse.move(700, 450);
-  await page.clock.fastForward(SHELL_RAIL_PREVIEW_GRACE_MS);
-  await page.mouse.move(railX, 300);
-  await expect(rail).toHaveAttribute('data-rail-preview', 'true');
-  await rail.getByRole('button', { name: 'Pin sidebar' }).click();
+  await expect(rail).toBeHidden();
+  await toggle.first().click();
   await expect(rail).toHaveAttribute('data-rail-pinned', 'true');
   await expect(rail).toHaveAttribute('data-rail-phase', 'open');
   await expect
@@ -458,7 +453,9 @@ test('resizing through narrow drawers clears stale locks and preserves the deskt
   // shortcut; its desktop rail control is intentionally hidden.
   await expect(controls(page, 'left')).toHaveCount(0);
   await expect(
-    page.getByRole('button', { name: 'More options', exact: true })
+    page
+      .getByRole('navigation', { name: 'Dashboard Tabs' })
+      .getByRole('link', { name: 'Audience', exact: true })
   ).toBeVisible();
   await page.getByRole('heading', { name: 'Home', exact: true }).click();
   await page.keyboard.press('[');
@@ -472,7 +469,9 @@ test('resizing through narrow drawers clears stale locks and preserves the deskt
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(controls(page, 'left')).toHaveCount(0);
   await expect(
-    page.getByRole('button', { name: 'More options', exact: true })
+    page
+      .getByRole('navigation', { name: 'Dashboard Tabs' })
+      .getByRole('link', { name: 'Audience', exact: true })
   ).toBeVisible();
   const right = controls(page, 'right');
   await right.click();

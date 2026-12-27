@@ -16,7 +16,7 @@ const pendingProof = buildSelfServeClaimProof({
   settings: {},
   spotifyArtistId: 'synthetic-artist',
   artistName: 'Synthetic Artist',
-  followers: 100,
+  followers: 50_000,
   proofCode: 'synthetic-proof',
   now,
 });
@@ -44,6 +44,8 @@ function makeProfile(overrides: Partial<CreatorProfile> = {}): CreatorProfile {
     appleMusicUrl: null,
     youtubeUrl: null,
     spotifyId: 'synthetic-artist',
+    spotifyReleaseSyncAttemptedAt: null,
+    spotifyReleaseSyncedAt: null,
     appleMusicId: null,
     youtubeMusicId: null,
     deezerId: null,

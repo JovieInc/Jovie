@@ -53,12 +53,8 @@ describe('TaskWorkspaceHeaderBar control heights (JOV-12567)', () => {
     );
 
     expect(source).not.toContain('AppSegmentControl');
-    expect(source).toContain("'h-7 px-2.5'");
-    expect(source).toContain("'h-7 w-7 px-0'");
-    expect(source).toContain("'h-7 max-w-lg min-w-0'");
-    expect(source).not.toContain("'h-8 px-2.5'");
-    expect(source).not.toContain("'h-8 w-8 px-0'");
-    expect(source).not.toContain('sm:before:h-8');
+    expect(source).toContain('HEADER_CONTROL_SLOT_CLASSNAME');
+    expect(source).toContain('HEADER_BUTTON_CLASSNAME');
   });
 });
 

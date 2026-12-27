@@ -66,7 +66,6 @@ export function DrawerSplitButton({
     return (
       <CommonDropdown
         variant='dropdown'
-        size='compact'
         items={[...menuItems]}
         align='end'
         trigger={
@@ -112,7 +111,6 @@ export function DrawerSplitButton({
       ) : null}
       <CommonDropdown
         variant='dropdown'
-        size='compact'
         items={[...menuItems]}
         align='end'
         trigger={

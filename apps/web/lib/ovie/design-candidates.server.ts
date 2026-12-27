@@ -3,7 +3,8 @@ import 'server-only';
 import { createHash } from 'node:crypto';
 import { put } from '@vercel/blob';
 import { getBlobWithRetry } from '@/lib/blob/get-with-retry';
-import { getBlobCommandOptions } from '@/lib/blob-config';
+import { privateBlobOptions } from '@/lib/blob/private-store';
+
 import {
   DESIGN_CANDIDATE_MAX_IMAGE_BYTES,
   DESIGN_CANDIDATE_STATUS_SCHEMA,
@@ -47,7 +48,8 @@ function decodePng(base64: string, kind: DesignCandidateImageKind): Buffer {
 async function storeImage(
   submission: DesignCandidateSubmission,
   kind: DesignCandidateImageKind,
-  bytes: Buffer
+  bytes: Buffer,
+  options: Awaited<ReturnType<typeof privateBlobOptions>>
 ): Promise<string> {
   const sha256 = createHash('sha256').update(bytes).digest('hex');
   const name = designCandidateImageName(kind, sha256);
@@ -56,12 +58,11 @@ async function storeImage(
     bytes,
     {
       // Pen frames are private designs: never a public URL.
-      access: 'private',
+      ...options,
       contentType: 'image/png',
       addRandomSuffix: false,
       // Content-addressed: an overwrite writes the same bytes.
       allowOverwrite: true,
-      ...getBlobCommandOptions(),
     }
   );
   return designCandidateImagePath(
@@ -90,8 +91,10 @@ export async function fileDesignCandidate(
   const render = submission.render
     ? decodePng(submission.render, 'render')
     : null;
-  const paths = [await storeImage(submission, 'frame', frame)];
-  if (render) paths.push(await storeImage(submission, 'render', render));
+  const options = await privateBlobOptions();
+  const paths = [await storeImage(submission, 'frame', frame, options)];
+  if (render)
+    paths.push(await storeImage(submission, 'render', render, options));
   // Card evidence is https only; a local http origin files no image links.
   const evidence = origin.startsWith('https://')
     ? paths.map(path => `${origin}${path}`)
@@ -142,7 +145,7 @@ export async function readDesignCandidateImage(
 ) {
   const blob = await getBlobWithRetry(
     designCandidateBlobPath(requestId, candidate, imageName),
-    { access: 'private', useCache: false, ...getBlobCommandOptions() },
+    { ...(await privateBlobOptions()), useCache: false },
     'design-candidates.image'
   );
   return blob && blob.statusCode === 200 && blob.stream ? blob : null;

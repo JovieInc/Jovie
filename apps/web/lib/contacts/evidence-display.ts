@@ -32,3 +32,24 @@ export function evidenceConfidenceLabel(item: EvidenceConfidenceInput): string {
     ? `${score} confidence · age unknown`
     : `${score} confidence`;
 }
+
+const EVIDENCE_LABELS = {
+  identity: 'Identity',
+  dsp: 'DSP artist identities',
+  catalog: 'Releases, recordings & ISRCs',
+  search: 'Search',
+  reachability: 'Reachability',
+  isrc_mismatch: 'ISRC mismatch',
+  stale: 'Recertification required',
+} satisfies Record<
+  (typeof REQUIRED_OUTREACH_EVIDENCE)[number] | 'isrc_mismatch' | 'stale',
+  string
+>;
+
+export function humanize(value: string) {
+  if (Object.hasOwn(EVIDENCE_LABELS, value)) {
+    return EVIDENCE_LABELS[value as keyof typeof EVIDENCE_LABELS];
+  }
+  const label = value.replaceAll('_', ' ');
+  return label[0]?.toUpperCase() + label.slice(1);
+}

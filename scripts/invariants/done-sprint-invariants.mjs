@@ -39,8 +39,8 @@ const FORBIDDEN_PRICING_PAGE_MARKERS = Object.freeze([
 ]);
 const REQUIRED_PRICING_PAGE_MARKERS = Object.freeze([
   ARTIST_VISIBILITY_OFFER_CONTRACT_ID,
-  // EVENT: Tim, 2026-10-20 — Pro is $12/month self-serve via /claim.
-  '$12',
+  // The list price in apps/web/lib/config/plan-prices.ts (kept in step by test).
+  '$20',
   'Claim your profile',
 ]);
 const FORBIDDEN_DIRECTORY_IDENTITIES = Object.freeze([

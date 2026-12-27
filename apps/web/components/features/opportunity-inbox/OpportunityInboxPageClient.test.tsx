@@ -157,6 +157,8 @@ describe('OpportunityInboxPageClient', () => {
         profileId='profile-1'
       />
     );
+    expect(screen.getByTestId('opportunity-card-stack')).toBeInTheDocument();
+    expect(screen.queryByTestId('opportunity-inbox-empty-state')).toBeNull();
     expect(screen.queryByTestId('home-catalog-loading')).toBeNull();
   });
 

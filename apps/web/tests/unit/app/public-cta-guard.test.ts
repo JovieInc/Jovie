@@ -72,7 +72,7 @@ describe('public CTA guard', () => {
     expect(cta).toHaveClass('marketing-glass-header__cta', 'focus-ring-themed');
     expect(cta).toHaveClass(
       'h-auto',
-      'min-h-7',
+      'min-h-8',
       'before:h-full',
       'before:min-h-11'
     );
@@ -251,7 +251,7 @@ describe('public CTA guard', () => {
 
     const primaryCta = contents.slice(start, end);
 
-    // Waitlist-first Get started / Request Access uses the locked 28px minimum pill.
+    // Waitlist-first Get started / Request Access uses the locked 32px minimum pill.
     // HeaderPrimaryAuthLink owns the single primary-variant CTA and defaults
     // to the marketing size; the minimal pill sign-in passes md explicitly.
     expect(primaryCta).toContain("size = 'marketing'");

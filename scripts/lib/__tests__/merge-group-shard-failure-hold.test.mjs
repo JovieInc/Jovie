@@ -93,6 +93,8 @@ const failed = [
     steps: [{ name: 'Run structural ci-fast lane', conclusion: 'failure' }] },
   { id: 12, name: 'ci-fast (structural core 2/2)', conclusion: 'failure',
     steps: [{ name: 'Run structural ci-fast lane', conclusion: 'failure' }] },
+  { id: 14, name: 'ci-fast', conclusion: 'failure',
+    steps: [{ name: 'Require every ci-fast lane group to pass', conclusion: 'failure' }] },
   { id: 13, name: 'PR Ready', conclusion: 'failure',
     steps: [{ name: 'Evaluate combined-head checks', conclusion: 'failure' }] },
 ];

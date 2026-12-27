@@ -138,6 +138,13 @@ export const creatorProfiles = pgTable(
     appleMusicUrl: text('apple_music_url'),
     youtubeUrl: text('youtube_url'),
     spotifyId: text('spotify_id'),
+    spotifyReleaseSyncAttemptedAt: timestamp(
+      'spotify_release_sync_attempted_at',
+      { withTimezone: true }
+    ),
+    spotifyReleaseSyncedAt: timestamp('spotify_release_synced_at', {
+      withTimezone: true,
+    }),
     // Additional DSP IDs for cross-platform matching
     appleMusicId: text('apple_music_id'),
     youtubeMusicId: text('youtube_music_id'),

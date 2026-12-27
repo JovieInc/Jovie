@@ -216,6 +216,7 @@ async function tryApproveEntry(
 }
 
 async function decideAccess(params: {
+  readonly confirmedHandle?: boolean;
   readonly tx: DbOrTransaction;
   readonly entryId: string;
   readonly appUserId: string;
@@ -251,6 +252,7 @@ async function decideAccess(params: {
     email: params.email,
     payload: params.data,
     config: {
+      confirmedHandle: params.confirmedHandle,
       mode,
       interview,
       goldenPath:
@@ -273,6 +275,7 @@ async function decideAccess(params: {
         email: params.email,
         payload: params.data,
         config: {
+          confirmedHandle: params.confirmedHandle,
           mode,
           interview: null,
           goldenPath: { admit: false, reason: place.hold },
@@ -498,6 +501,7 @@ export async function submitWaitlistAccessRequest(
                     emailRaw,
                     email: normalizedEmail,
                     data: input.data,
+                    confirmedHandle: input.source === 'onboarding_chat_claim',
                     interviewResponses: input.interviewResponses,
                     goldenPathAdmission,
                     isOwnAccount: input.isOwnAccount,
@@ -566,6 +570,7 @@ export async function submitWaitlistAccessRequest(
             emailRaw,
             email: normalizedEmail,
             data: input.data,
+            confirmedHandle: input.source === 'onboarding_chat_claim',
             interviewResponses: input.interviewResponses,
             goldenPathAdmission,
             isOwnAccount: input.isOwnAccount,

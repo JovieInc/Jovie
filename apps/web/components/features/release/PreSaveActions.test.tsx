@@ -9,8 +9,22 @@ const router = { refresh };
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
 
 vi.mock('@/features/profile/artist-notifications-cta', () => ({
-  ProfileInlineNotificationsCTA: ({ artist }: { artist: Artist }) => (
-    <button type='button'>Get notified about {artist.name}</button>
+  ProfileInlineNotificationsCTA: ({
+    artist,
+    presentation,
+    flowCopy,
+  }: {
+    artist: Artist;
+    presentation?: string;
+    flowCopy?: string;
+  }) => (
+    <button
+      type='button'
+      data-presentation={presentation}
+      data-flow-copy={flowCopy}
+    >
+      Get notified about {artist.name}
+    </button>
   ),
 }));
 
@@ -57,6 +71,21 @@ describe('PreSaveActions', () => {
     ).toBeVisible();
     vi.useRealTimers();
     await expectNoA11yViolations(container);
+  });
+
+  it('opens the sign-up in the floating drawer with join-the-list words', () => {
+    render(
+      <PreSaveActions
+        releaseDate={new Date('2031-04-20T18:30:00.000Z')}
+        artistData={ARTIST}
+      />
+    );
+
+    const cta = screen.getByRole('button', {
+      name: 'Get notified about Tim White',
+    });
+    expect(cta).toHaveAttribute('data-presentation', 'drawer');
+    expect(cta).toHaveAttribute('data-flow-copy', 'join-list');
   });
 
   it('ticks the countdown down every minute', () => {

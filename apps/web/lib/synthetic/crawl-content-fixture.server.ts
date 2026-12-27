@@ -14,6 +14,7 @@ import { merchCards } from '@/lib/db/schema/merch';
 import { creatorProfiles, userProfileClaims } from '@/lib/db/schema/profiles';
 import { promoDownloads } from '@/lib/db/schema/promo-downloads';
 import { updateLibraryAssetShareVisibility } from '@/lib/library/asset-share.server';
+import { profilePublication } from '@/lib/profile/publication';
 import {
   buildCrawlFixtureMerchSnapshots,
   CRAWL_CONTENT_FIXTURE,
@@ -185,6 +186,11 @@ async function writeFixture(
     .onConflictDoUpdate({ target: users.email, set: userValues })
     .returning({ id: users.id });
 
+  const [existingProfile] = await db
+    .select()
+    .from(creatorProfiles)
+    .where(eq(creatorProfiles.usernameNormalized, fixture.handle))
+    .limit(1);
   const profileValues = {
     userId: user.id,
     creatorType: 'artist' as const,
@@ -193,18 +199,13 @@ async function writeFixture(
     displayName: fixture.displayName,
     bio: 'Demo artist Jovie uses to check its own pages. Not a real artist.',
     avatarUrl: '/avatars/default-user.png',
-    isPublic: true,
+    ...(await profilePublication({ current: existingProfile ?? null })),
     isVerified: false,
     isClaimed: true,
     onboardingCompletedAt: now,
     settings: { searchable: false },
     updatedAt: now,
   };
-  const [existingProfile] = await db
-    .select({ id: creatorProfiles.id })
-    .from(creatorProfiles)
-    .where(eq(creatorProfiles.usernameNormalized, fixture.handle))
-    .limit(1);
   const profileId = existingProfile
     ? (
         await db

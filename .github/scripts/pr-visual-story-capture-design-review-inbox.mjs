@@ -2,6 +2,7 @@
 export function registerDesignReviewInboxStoryRoutes(storyRoutes) {
   const route =
     '/iframe.html?id=features-admin-designreviewinbox-designreviewinboxworkbench--catalog&viewMode=story';
+
   for (const file of [
     'app/app/(shell)/admin/design-review/page.tsx',
     'components/features/admin/design-review-inbox/DesignReviewInboxWorkbench.stories.tsx',
@@ -16,6 +17,12 @@ const OPERATOR_INBOX_FULL_QUEUE_ROUTE =
   '/iframe.html?id=features-admin-hud-ovieinbox--full-queue&viewMode=story';
 
 export function registerOvieHudInboxStoryRoutes(storyRoutes) {
+  const supportMailRoute =
+    '/iframe.html?id=features-admin-hud-ovieinbox--support-mail&viewMode=story';
+  for (const file of ['record.server.ts', 'support-follow-up.server.ts']) {
+    storyRoutes.set(`apps/web/lib/customer-voice/${file}`, supportMailRoute);
+  }
+
   for (const [file, id] of [
     [
       'apps/web/components/features/admin/hud/OvieInbox.states.stories.tsx',

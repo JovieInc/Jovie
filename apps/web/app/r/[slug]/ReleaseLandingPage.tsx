@@ -1,4 +1,5 @@
 'use client';
+import { PROFILE_DRAWER_MENU_ITEM_CLASS } from '@/features/profile/profile-drawer-classes';
 
 /**
  * ReleaseLandingPage Component
@@ -8,7 +9,7 @@
  */
 
 import { PlainButton } from '@jovie/ui';
-import { Download, Share2, Sparkles, Users } from 'lucide-react';
+import { Download, Share2, Sparkles, UserPlus, Users } from 'lucide-react';
 import Link from 'next/link';
 import {
   useCallback,
@@ -35,7 +36,6 @@ import { SmartLinkPoweredByFooter } from '@/features/release/SmartLinkPagePrimit
 import {
   SMART_LINK_HERO_TITLE_CLASS,
   SMART_LINK_MENU_ICON_CLASS,
-  SMART_LINK_MENU_ITEM_CLASS,
   SmartLinkShell,
 } from '@/features/release/SmartLinkShell';
 import { PublicShareActionList } from '@/features/share/PublicShareMenu';
@@ -51,7 +51,10 @@ import {
   releaseTitleTransitionName,
 } from '@/lib/motion/view-transition-names';
 import { canonicalizeReleaseArtistHandle } from '@/lib/profile/opaque-internal-profile-handle';
-import { postJsonBeacon } from '@/lib/tracking/json-beacon';
+import {
+  type SmartLinkTracking,
+  trackSmartLinkTap,
+} from '@/lib/tracking/smart-link-tap';
 import {
   appendUTMParamsToUrl,
   type PartialUTMParams,
@@ -88,17 +91,15 @@ interface ReleaseLandingPageProps
     readonly artworkSizes?: Record<string, string> | null;
     readonly allowDownloads?: boolean;
     readonly soundsUrl?: string | null;
-    readonly tracking?: {
-      readonly contentType: 'release' | 'track';
-      readonly contentId: string;
-      readonly smartLinkSlug?: string | null;
-    };
+    readonly tracking?: SmartLinkTracking;
     readonly utmParams?: PartialUTMParams;
     readonly parentRelease?: {
       readonly title: string;
       readonly url: string;
     } | null;
+    readonly claimMenuHref?: string;
     readonly claimBanner?: {
+      readonly linkCode?: string;
       readonly profileId: string;
       readonly username: string;
       /** Defaults to the verified `/{handle}/claim` path, never bare signup. */
@@ -111,12 +112,13 @@ interface ReleaseLandingPageProps
 
 function SmartLinkClaimBanner({
   profileId,
+  linkCode,
   username,
   claimHref,
-}: Readonly<{ profileId: string; username: string; claimHref?: string }>) {
+}: Readonly<NonNullable<ReleaseLandingPageProps['claimBanner']>>) {
   const dismissalKey = useMemo(
-    () => `smartlink:claim-banner:dismissed:${profileId}`,
-    [profileId]
+    () => `smartlink:claim-banner:dismissed:${linkCode ?? profileId}`,
+    [linkCode, profileId]
   );
   const [isDismissed, setIsDismissed] = useState(false);
 
@@ -277,6 +279,7 @@ export function ReleaseLandingPage({
   tracking,
   utmParams = SMART_LINK_DEFAULT_UTM_PARAMS,
   parentRelease = null,
+  claimMenuHref,
   claimBanner = null,
   downloadUrl = null,
   initialMenuOpen = false,
@@ -327,24 +330,7 @@ export function ReleaseLandingPage({
   );
   const handleProviderClick = useCallback(
     (providerKey: ProviderKey) => {
-      if (!artist.handle || !tracking?.contentId || !tracking?.contentType)
-        return;
-      postJsonBeacon(
-        '/api/track',
-        {
-          handle: artist.handle,
-          linkType: 'listen',
-          target: providerKey,
-          source: 'link',
-          context: {
-            contentType: tracking.contentType,
-            contentId: tracking.contentId,
-            provider: providerKey,
-            smartLinkSlug: tracking.smartLinkSlug ?? undefined,
-          },
-        },
-        () => {}
-      );
+      trackSmartLinkTap(artist.handle, tracking, providerKey, 'link');
     },
     [artist.handle, tracking]
   );
@@ -477,9 +463,9 @@ export function ReleaseLandingPage({
         title='Menu'
         dataTestId='release-landing-menu-drawer'
       >
-        <div className='flex flex-col gap-0.5'>
+        <div className='flex flex-col'>
           <PlainButton
-            className={SMART_LINK_MENU_ITEM_CLASS}
+            className={PROFILE_DRAWER_MENU_ITEM_CLASS}
             onClick={() => {
               setMenuOpen(false);
               setShareOpen(true);
@@ -488,9 +474,19 @@ export function ReleaseLandingPage({
             <Share2 className={SMART_LINK_MENU_ICON_CLASS} />
             Share
           </PlainButton>
+          {claimMenuHref ? (
+            <Link
+              href={claimMenuHref}
+              className={PROFILE_DRAWER_MENU_ITEM_CLASS}
+              onClick={() => setMenuOpen(false)}
+            >
+              <UserPlus className={SMART_LINK_MENU_ICON_CLASS} />
+              Claim this page
+            </Link>
+          ) : null}
           {hasCredits ? (
             <PlainButton
-              className={SMART_LINK_MENU_ITEM_CLASS}
+              className={PROFILE_DRAWER_MENU_ITEM_CLASS}
               onClick={() => {
                 setMenuOpen(false);
                 setCreditsOpen(true);
@@ -503,7 +499,7 @@ export function ReleaseLandingPage({
           {downloadUrl ? (
             <Link
               href={appendUTMParamsToUrl(downloadUrl, resolvedUtmParams)}
-              className={SMART_LINK_MENU_ITEM_CLASS}
+              className={PROFILE_DRAWER_MENU_ITEM_CLASS}
               onClick={() => setMenuOpen(false)}
             >
               <Download className={SMART_LINK_MENU_ICON_CLASS} />
@@ -513,11 +509,11 @@ export function ReleaseLandingPage({
           {soundsUrl ? (
             <Link
               href={appendUTMParamsToUrl(soundsUrl, resolvedUtmParams)}
-              className={SMART_LINK_MENU_ITEM_CLASS}
+              className={PROFILE_DRAWER_MENU_ITEM_CLASS}
               onClick={() => setMenuOpen(false)}
             >
               <Sparkles className={SMART_LINK_MENU_ICON_CLASS} />
-              Use this sound
+              Use This Sound
             </Link>
           ) : null}
         </div>

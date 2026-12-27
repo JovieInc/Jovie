@@ -3,7 +3,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { APP_ROUTES } from '@/constants/routes';
 import { NAVIGATION_TELEMETRY_ENDPOINT } from '@/lib/tracking/navigation-telemetry-contract';
 import type { NavigationTelemetryPayload } from '@/lib/tracking/navigation-telemetry-schema';
-import { interceptGoldenPathTrackingCalls } from '../../e2e/helpers/golden-path-tracking';
+import {
+  interceptGoldenPathTrackingCalls,
+  requireCheckoutNavigation,
+} from '../../e2e/helpers/golden-path-tracking';
 
 const origin = 'http://localhost:3250';
 const activation = {
@@ -227,4 +230,44 @@ describe('Golden Path tracking fixtures', () => {
     }
     expect(fixture.registrations.size).toBe(4);
   });
+});
+
+describe('Preview Checkout navigation prerequisite', () => {
+  it('keeps a validated first pass without repeating navigation', async () => {
+    const retry = vi.fn();
+    const block = vi.fn();
+    await requireCheckoutNavigation(vi.fn().mockResolvedValue(1), retry, block);
+    expect(retry).not.toHaveBeenCalled();
+    expect(block).not.toHaveBeenCalled();
+  });
+
+  it('retries only the missing navigation and requires a validated POST', async () => {
+    const wait = vi.fn().mockResolvedValueOnce(0).mockResolvedValueOnce(1);
+    const retry = vi.fn();
+    const block = vi.fn();
+    await requireCheckoutNavigation(wait, retry, block);
+    expect(wait).toHaveBeenCalledTimes(2);
+    expect(retry).toHaveBeenCalledOnce();
+    expect(block).not.toHaveBeenCalled();
+  });
+
+  it.each([false, true])(
+    'records a safe blocker and fails after one retry (navigation error %s)',
+    async fails => {
+      const wait = vi.fn().mockResolvedValue(0);
+      const retry = vi.fn(async () => {
+        if (fails) throw new Error('private URL');
+      });
+      const block = vi.fn();
+      await expect(
+        requireCheckoutNavigation(wait, retry, block)
+      ).rejects.toThrow();
+      expect(retry).toHaveBeenCalledOnce();
+      expect(wait).toHaveBeenCalledTimes(fails ? 1 : 2);
+      expect(block).toHaveBeenCalledWith(
+        expect.stringMatching(/navigation.*retry/i)
+      );
+      expect(JSON.stringify(block.mock.calls)).not.toContain('private URL');
+    }
+  );
 });

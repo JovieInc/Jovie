@@ -466,7 +466,7 @@ for (const routeWidth of [400, 432]) {
     ).toBe(true);
     await expect(
       workspace.getByRole('button', {
-        name: 'Review Suggestions (0)',
+        name: 'Review Suggestions',
         exact: true,
       })
     ).toBeVisible();

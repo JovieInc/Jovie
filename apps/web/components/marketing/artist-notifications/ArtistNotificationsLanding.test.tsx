@@ -50,7 +50,6 @@ describe('ArtistNotificationsLanding', () => {
       ARTIST_NOTIFICATIONS_SECTION_TEST_IDS.hero,
       ARTIST_NOTIFICATIONS_SECTION_TEST_IDS.trust,
       ARTIST_NOTIFICATIONS_SECTION_TEST_IDS.capture,
-      ARTIST_NOTIFICATIONS_SECTION_TEST_IDS.reactivation,
       ARTIST_NOTIFICATIONS_SECTION_TEST_IDS.benefits,
       ARTIST_NOTIFICATIONS_SECTION_TEST_IDS.specWall,
       ARTIST_NOTIFICATIONS_SECTION_TEST_IDS.faq,
@@ -68,7 +67,6 @@ describe('ArtistNotificationsLanding', () => {
     const ids = ARTIST_NOTIFICATIONS_SECTION_TEST_IDS;
     for (const [id, name] of [
       [ids.capture, /Audience screen/],
-      [ids.reactivation, /Night Ferry is out now/],
       [ids.benefits, /Get Updates/],
       [ids.specWall, /Listen on Spotify/],
     ] as const) {
@@ -96,7 +94,7 @@ describe('ArtistNotificationsLanding', () => {
     );
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-      'تواصل مع المستمعين.'
+      'مكان واحد لتسجيل المستمعين.'
     );
     await expectNoA11yViolations(container);
   });

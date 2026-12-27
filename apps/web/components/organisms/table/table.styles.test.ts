@@ -68,20 +68,43 @@ const SKELETON_CELL_SOURCE = readFileSync(
   'utf8'
 );
 
+const sharedTableSource = [
+  TABLE_STYLE_SOURCE,
+  SORTABLE_HEADER_BUTTON_SOURCE,
+  SHELL_LIST_ROW_SOURCE,
+  TABLE_CELL_SOURCE,
+  TABLE_HEADER_CELL_SOURCE,
+  TABLE_HEADER_ROW_SOURCE,
+  MOLECULE_TABLE_HEADER_CELL_SOURCE,
+  UNIFIED_TABLE_HEADER_SOURCE,
+  VIRTUALIZED_TABLE_ROW_SOURCE,
+  SKELETON_CELL_SOURCE,
+  ...[
+    'atoms/TableCheckboxCell',
+    'molecules/SemanticTable',
+    'organisms/UnifiedTable',
+  ].map(file =>
+    readFileSync(
+      join(process.cwd(), 'components/organisms/table', file + '.tsx'),
+      'utf8'
+    )
+  ),
+].join('\n');
+
 describe('table System B style exports', () => {
-  it('shares primary people-row geometry without changing existing table defaults', () => {
-    expect(TABLE_CANONICAL_ROW_MODE).toBe('dense');
-    expect(resolveTableRowHeightPx()).toBe(32);
-    expect(TABLE_ROW_MODES.dense).toEqual({ rowHeight: 32, contentHeight: 24 });
+  it('maps every legacy mode to the same compact geometry', () => {
+    expect(TABLE_CANONICAL_ROW_MODE).toBe('compact');
+    expect(resolveTableRowHeightPx()).toBe(40);
+    expect(TABLE_ROW_MODES.dense).toBe(TABLE_ROW_MODES.compact);
     expect(TABLE_ROW_MODES.compact).toEqual({
       rowHeight: 40,
       contentHeight: 32,
     });
-    expect(TABLE_ROW_MODES.list).toEqual({ rowHeight: 44, contentHeight: 36 });
-    expect(resolveTableRowHeightPx('list')).toBe(44);
+    expect(TABLE_ROW_MODES.list).toBe(TABLE_ROW_MODES.compact);
+    expect(resolveTableRowHeightPx('list')).toBe(40);
     expect(tableRowModeStyle('list')).toEqual({
-      '--table-row-height': '44px',
-      '--table-cell-content-height': '36px',
+      '--table-row-height': '40px',
+      '--table-cell-content-height': '32px',
     });
   });
   it('routes table row states, sticky headers, and fixed sizing through named System B classes', () => {
@@ -104,19 +127,7 @@ describe('table System B style exports', () => {
   });
 
   it('keeps shared table primitives free of local visual literals', () => {
-    const source = [
-      TABLE_STYLE_SOURCE,
-      SORTABLE_HEADER_BUTTON_SOURCE,
-      SHELL_LIST_ROW_SOURCE,
-      TABLE_CELL_SOURCE,
-      TABLE_HEADER_CELL_SOURCE,
-      TABLE_HEADER_ROW_SOURCE,
-      MOLECULE_TABLE_HEADER_CELL_SOURCE,
-      UNIFIED_TABLE_HEADER_SOURCE,
-      VIRTUALIZED_TABLE_ROW_SOURCE,
-      SKELETON_CELL_SOURCE,
-    ].join('\n');
-
+    const source = sharedTableSource;
     expect(source).not.toMatch(/\b(?:bg|shadow|ring|border|w|min-w|h)-\[/);
     expect(source).not.toContain('leading-[');
     expect(source).not.toContain('h-12');
@@ -124,15 +135,17 @@ describe('table System B style exports', () => {
     expect(source).not.toMatch(/group-(?:hover|focus-visible)\/task-row:bg-/);
   });
 
-  it('keeps reduced motion and the dense 32px row invariant in the canonical stylesheet', () => {
+  it('keeps reduced motion and the canonical row property in the stylesheet', () => {
     const designSystemSource = readFileSync(
       join(process.cwd(), 'styles/system-b-app.css'),
       'utf8'
     );
 
+    expect(designSystemSource).toContain('height: var(--table-row-height);');
     expect(designSystemSource).toContain(
-      'height: var(--table-row-height, 32px);'
+      `height: var(--table-row-height, ${resolveTableRowHeightPx()}px);`
     );
+    expect(designSystemSource).toContain('--phone-list-row-height: 48px;');
     expect(designSystemSource).toContain(
       '@media (prefers-reduced-motion: reduce)'
     );
@@ -152,5 +165,32 @@ describe('table System B style exports', () => {
     expect(designSystemSource).toContain(
       ':where(.system-b-table-contextual-action)[data-menu-open="true"]'
     );
+  });
+});
+
+describe('shared table grid lines', () => {
+  it('keeps row and sticky header surfaces free of horizontal rules', () => {
+    const css = readFileSync(
+      join(process.cwd(), 'styles/system-b-app.css'),
+      'utf8'
+    );
+    const blocks =
+      css.match(
+        /[^{}]*\.system-b-table-(?:row-shell|row-base|sticky-header|sticky-group-header)\b[^{}]*\{[^}]*\}/g
+      ) ?? [];
+    expect(blocks.length).toBeGreaterThan(0);
+    for (const block of blocks) {
+      expect(block).not.toMatch(
+        /(?:border(?:-top|-bottom|-block(?:-end|-start)?)?(?:-width|-style)?|box-shadow)\s*:/
+      );
+    }
+  });
+
+  it('keeps dividers off shared cell and row classes, including loading rows', () => {
+    expect(
+      sharedTableSource.match(
+        /\b(?:divide-y|border-[bt])\b(?!-0)|shadow-\[inset_0_-?1px/g
+      ) ?? []
+    ).toEqual([]);
   });
 });

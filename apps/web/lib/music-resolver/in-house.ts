@@ -8,6 +8,7 @@ import {
 } from './catalog-names';
 import {
   artistUrlIdentity,
+  catalogUrlTarget,
   UnsupportedCatalogSourceError,
 } from './catalog-url';
 import { recoverCatalogUrlIsrc } from './catalog-url-isrc';
@@ -29,7 +30,12 @@ import {
   territoryOf,
 } from './in-house-result';
 import { AUTO_MATCH_CONFIDENCE, scoreCatalogMatch } from './match-confidence';
-import { assessTrackSearch, scoreTrackSearch } from './track-name-match';
+import { mergeSourceDegradation } from './source-degradation';
+import {
+  assessTrackSearch,
+  missingAppleTrack,
+  scoreTrackSearch,
+} from './track-name-match';
 
 export { normalizeCatalogName, sameCatalogName } from './catalog-names';
 export type {
@@ -46,16 +52,12 @@ export type {
 export { PROVENANCE_CONFIDENCE } from './in-house-contracts';
 
 /**
- * Cross-DSP resolver (JOV-7323).
- *
  * Confidence follows the entity ladder: an identifier we were given, then an
  * exact ISRC/UPC hit on a DSP we already call, then a MusicBrainz url-rel,
  * then an exact artist-and-title match. A remix, live cut, or second MBID
  * stays ambiguous so a caller can ask for a choice instead of saving it.
  *
- * Sources are Spotify, Apple Music, Deezer, and MusicBrainz. A third-party
- * link aggregator is not called: its terms restrict use to build a competing
- * aggregation service.
+ * Only first-party catalogs and MusicBrainz are queried. Link aggregators prohibit competing aggregation.
  */
 
 async function fanOutIsrc(
@@ -111,14 +113,7 @@ async function resolveTrack(
   if ('url' in query) {
     const direct = await sources.trackByUrl(query.url, query.territory);
     if (!direct) return empty('track', 'no_match');
-    const seed: ResolvedDspLink[] = [
-      {
-        provider: direct.provider,
-        url: direct.url,
-        provenance: direct.provenance,
-        confidence: direct.confidence,
-      },
-    ];
+    const seed = linksFromTracks([direct]);
     const recovered =
       direct.isrc ?? (await recoverCatalogUrlIsrc(direct, sources, territory));
     // A recovered ISRC proves the song. Fanning it out emits a different
@@ -127,6 +122,10 @@ async function resolveTrack(
     const fanned = direct.isrc
       ? await fanOutIsrc(sources, direct.isrc, territory, seed)
       : null;
+    if (fanned && !fanned.links.some(link => link.provider === 'apple_music')) {
+      const apple = await missingAppleTrack(direct, sources, territory);
+      fanned.links.push(...linksFromTracks(apple));
+    }
     return finish(
       'track',
       'resolved',
@@ -143,7 +142,7 @@ async function resolveTrack(
       fanned?.degraded ?? []
     );
   }
-  if ('text' in query) return resolveTrackText(query.text, sources, territory);
+  if ('text' in query) return resolveTrackText(query, sources, territory);
   return resolveTrackName(
     query,
     await sources.searchTracks(query.artist, query.title, territory),
@@ -155,16 +154,17 @@ async function resolveTrack(
 const TEXT_CANDIDATE_LIMIT = 8;
 
 /**
- * Free text names no artist, so it only resolves when every hit that spells
- * the query as "title artist" or "artist title" is one song; otherwise every
- * hit is a candidate to choose from.
+ * Public free-text reads offer choices. Explicit track creation can match
+ * one recording spelled out as "title artist" or "artist title".
  */
 async function resolveTrackText(
-  text: string,
+  { text, choicesOnly }: Extract<InHouseQuery, { text: string }>,
   sources: InHouseSources,
   territory: string
 ): Promise<InHouseResolution> {
-  const hits = await sources.searchTracks('', text, territory);
+  const hits = (await sources.searchTracks('', text, territory)).filter(
+    hit => catalogUrlTarget(hit.url)?.kind === 'track'
+  );
   if (hits.length === 0) return empty('track', 'no_match');
   const wanted = normalizeCatalogName(text);
   const spelled = new Map<string, { artist: string; title: string }>();
@@ -178,7 +178,7 @@ async function resolveTrackText(
       });
   }
   const [only] = spelled.values();
-  if (spelled.size === 1 && only) {
+  if (!choicesOnly && spelled.size === 1 && only) {
     const resolved = await resolveTrackName(only, hits, sources, territory);
     if (resolved.status === 'resolved') return resolved;
   }
@@ -516,27 +516,32 @@ function artistChoices(
   );
 }
 
-async function loadDefaultSources(): Promise<InHouseSources> {
+async function loadDefaultSources(
+  signal?: AbortSignal
+): Promise<InHouseSources> {
   const { createDefaultInHouseSources } = await import('./in-house-sources');
-  return createDefaultInHouseSources();
+  return createDefaultInHouseSources(signal);
 }
 
 export async function resolveInHouse(
   query: InHouseQuery,
-  sources?: InHouseSources
+  sources?: InHouseSources,
+  signal?: AbortSignal
 ): Promise<InHouseResolution> {
   const kind = query.kind;
   try {
-    const active = sources ?? (await loadDefaultSources());
+    const active = sources ?? (await loadDefaultSources(signal));
     const resolution =
       query.kind === 'track'
         ? await resolveTrack(query, active)
         : query.kind === 'album'
           ? await resolveAlbum(query, active)
           : await resolveArtist(query, active);
-    return resolution.status === 'no_match' && active.health?.degraded()
-      ? { ...resolution, status: 'upstream_error' }
-      : resolution;
+    const degraded = mergeSourceDegradation(resolution.degraded, active.health);
+    const reported = degraded ? { ...resolution, degraded } : resolution;
+    return reported.status === 'no_match' && active.health?.degraded()
+      ? { ...reported, status: 'upstream_error' }
+      : reported;
   } catch (error) {
     // An unimplemented DSP verifier is unsupported input, not an outage.
     return empty(

@@ -18,6 +18,7 @@ import {
   SPOTIFY_PROFILE_DSP,
   TIKTOK_PROFILE_LINK as tiktokLink,
 } from '@/tests/fixtures/profile-destinations';
+import { mockReleases } from '@/tests/unit/profile/fixtures/profile-compact-template';
 import { ProfileCompactSurface } from './ProfileCompactSurface';
 import { PublicProfileLayoutShell } from './PublicProfileLayoutShell';
 
@@ -184,7 +185,6 @@ const mockUseIsAuthenticated = vi.hoisted(() => vi.fn(() => false));
 vi.mock('@/hooks/useIsAuthenticated', () => ({
   useIsAuthenticated: () => mockUseIsAuthenticated(),
 }));
-
 function renderSurface(
   overrides: Partial<React.ComponentProps<typeof ProfileCompactSurface>> = {}
 ) {
@@ -204,6 +204,7 @@ function renderSurface(
       onShare={vi.fn()}
       profileHref='/timwhite'
       renderInteractiveOverlays={false}
+      releases={mockReleases}
       {...overrides}
     />
   );
@@ -232,7 +233,6 @@ describe('ProfileCompactSurface', () => {
             heroImageError={false}
             isDesktopLayout={false}
             shouldRenderHeading={false}
-            profileAccentStyle={{}}
             compactSurface={
               <ProfileCompactSurface
                 artist={artist}
@@ -364,24 +364,21 @@ describe('ProfileCompactSurface', () => {
     expect(screen.queryByTestId('profile-jovie-branding')).toBeNull();
   });
 
-  it('hides the bottom tab bar in static previews so it cannot cover clipped content (JOV-7192)', () => {
-    renderSurface({ renderMode: 'preview', presentation: 'embedded' });
-
-    expect(screen.queryByTestId('profile-bottom-nav')).toBeNull();
-    expect(screen.getByTestId('profile-compact-surface')).toHaveAttribute(
-      'data-render-mode',
-      'preview'
-    );
-  });
-
-  it('exposes the interactive render mode so md+ embedded chrome still reserves the dock', () => {
-    renderSurface({ presentation: 'embedded' });
-
-    const surface = screen.getByTestId('profile-compact-surface');
-    expect(surface).toHaveAttribute('data-presentation', 'embedded');
-    expect(surface).toHaveAttribute('data-render-mode', 'interactive');
-    expect(screen.getByTestId('profile-bottom-nav')).toBeTruthy();
-  });
+  it.each(['interactive', 'preview'] as const)(
+    'keeps the embedded %s header and shows the dock only for interactive profiles',
+    renderMode => {
+      renderSurface({ renderMode, presentation: 'embedded' });
+      const surface = screen.getByTestId('profile-compact-surface');
+      expect(surface).toHaveAttribute('data-presentation', 'embedded');
+      expect(surface).toHaveAttribute('data-render-mode', renderMode);
+      expect(screen.getByTestId('profile-identity-header')).not.toHaveClass(
+        'profile-phone-identity'
+      );
+      expect(screen.queryByTestId('profile-compact-artist')).toBeNull();
+      const dock = screen.queryByTestId('profile-bottom-nav');
+      expect(Boolean(dock)).toBe(renderMode === 'interactive');
+    }
+  );
 
   it('uses pearlQuiet top chrome without IconButton restyle classes', () => {
     mockUseIsAuthenticated.mockReturnValue(true);

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect, within } from 'storybook/test';
 import { StandaloneProductPage } from '@/components/organisms/StandaloneProductPage';
 import {
   artistProofStage,
@@ -6,6 +7,7 @@ import {
   withNewProofCode,
   withProofSent,
 } from '@/lib/claim/artist-proof';
+import { CLAIM_STATUS_HREF } from '@/lib/claim/claim-status-href';
 import {
   buildClaimVerificationRequest,
   type ClaimVerificationRecord,
@@ -65,6 +67,22 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+export const PartialWaitingForSpotify: Story = {
+  args: { proof: null, waitingForSpotify: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByRole('link', { name: 'Check Again' })
+    ).toHaveAttribute('href', CLAIM_STATUS_HREF);
+    await expect(
+      canvas.getByRole('link', { name: 'Open Jovie' })
+    ).toBeVisible();
+    await expect(
+      canvas.queryByText('Nothing to confirm')
+    ).not.toBeInTheDocument();
+  },
+};
+
 /** No claim is waiting on this account. */
 export const EmptyNoClaim: Story = { args: { proof: null } };
 
@@ -117,7 +135,19 @@ export const MoreProofNeeded: Story = {
 /** We turned the claim down and refunded the payment. */
 export const TurnedDown: Story = {
   args: {
-    proof: proofOf({ ...sent, status: 'rejected', refundId: 're_story' }),
+    proof: {
+      ...proofOf({ ...sent, status: 'rejected' }),
+      refundStatus: 'succeeded',
+    },
+  },
+};
+
+export const RefundPending: Story = {
+  args: {
+    proof: {
+      ...proofOf({ ...sent, status: 'rejected' }),
+      refundStatus: 'pending',
+    },
   },
 };
 

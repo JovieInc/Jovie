@@ -1,5 +1,6 @@
 import * as Sentry from '@sentry/nextjs';
 import { NextResponse } from 'next/server';
+import { signedOutResponse } from '@/app/api/dashboard/signed-out-response';
 import { readAuthorizedDashboardAnalytics } from '@/lib/analytics/authorized-read';
 import { requireAuth } from '@/lib/auth/session';
 import { logger } from '@/lib/utils/logger';
@@ -22,14 +23,10 @@ export async function GET(request: Request) {
       headers: NO_STORE_HEADERS,
     });
   } catch (error) {
-    logger.error('Error in analytics API:', error);
+    const signedOut = signedOutResponse(error);
+    if (signedOut) return signedOut;
 
-    if (error instanceof Error && error.message === 'Unauthorized') {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401, headers: NO_STORE_HEADERS }
-      );
-    }
+    logger.error('Error in analytics API:', error);
 
     // Gracefully handle missing user/profile by returning zeroed stats
     if (

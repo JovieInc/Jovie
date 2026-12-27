@@ -24,7 +24,9 @@ vi.mock('@/lib/db', () => ({
     values: vi.fn().mockReturnThis(),
     onConflictDoNothing: vi.fn().mockReturnThis(),
     onConflictDoUpdate: vi.fn().mockReturnThis(),
-    returning: vi.fn().mockResolvedValue([{ id: 'sub-1' }]),
+    returning: vi
+      .fn()
+      .mockResolvedValue([{ id: 'sub-1', confirmationKey: 'a'.repeat(64) }]),
     execute: vi.fn().mockResolvedValue(undefined),
     update: vi.fn().mockReturnThis(),
     set: vi.fn().mockReturnThis(),

@@ -4,7 +4,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import type { LegacySocialLink } from '@/types/db';
-import { ProfileIdentityHeader } from './ProfileIdentityHeader';
+import {
+  CompactArtistIdentity,
+  ProfileIdentityHeader,
+} from './ProfileIdentityHeader';
 
 function social(platform: string, url: string): LegacySocialLink {
   return {
@@ -34,6 +37,14 @@ function renderHeader(
 }
 
 describe('ProfileIdentityHeader', () => {
+  it('keeps the compact artist decorative so the large name is announced once', () => {
+    render(<CompactArtistIdentity name='Ivo Lindqvist' imageUrl={null} />);
+    const compact = screen.getByTestId('profile-compact-artist');
+    expect(compact).toHaveTextContent('Ivo Lindqvist');
+    expect(compact).toHaveAttribute('aria-hidden', 'true');
+    expect(compact.querySelector('a,button')).toBeNull();
+  });
+
   it('renders the portrait, name heading, and jov.ie handle', () => {
     renderHeader();
 
@@ -54,7 +65,31 @@ describe('ProfileIdentityHeader', () => {
     expect(screen.getByTestId('profile-identity-portrait')).toBeInTheDocument();
   });
 
-  it('asks for a 2x source for the 160px desktop portrait while phones keep 80px', () => {
+  it('reuses the portrait for a decorative phone backdrop only while a photo exists', () => {
+    const { unmount } = renderHeader({
+      publicPhone: true,
+      imageUrl: '/avatar.jpg',
+    });
+    const backdrop = screen
+      .getByTestId('profile-identity-header')
+      .querySelector('.profile-phone-backdrop');
+    expect(screen.getByTestId('profile-identity-portrait')).toHaveStyle({
+      width: '96px',
+      height: '96px',
+    });
+    expect(backdrop).toHaveAttribute('aria-hidden', 'true');
+    expect(backdrop).not.toHaveClass('mask-b-from-40%');
+    expect(backdrop?.querySelector('img')).toHaveAttribute('alt', '');
+    unmount();
+    renderHeader({ publicPhone: true, imageUrl: null });
+    expect(
+      screen
+        .getByTestId('profile-identity-header')
+        .querySelector('.profile-phone-backdrop')
+    ).toBeNull();
+  });
+
+  it('asks for a 2x source for the 160px desktop portrait and keeps the default 80px thumbnail', () => {
     renderHeader();
     const portrait = screen
       .getByTestId('profile-identity-header')

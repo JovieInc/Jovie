@@ -1,5 +1,6 @@
 import { desc, eq } from 'drizzle-orm';
 import { type NextRequest, NextResponse } from 'next/server';
+import { claimUnavailable } from '@/app/claim/claim-unavailable';
 import { recordArtistOfferStage } from '@/lib/acquisition/artist-offer-funnel.server';
 import { getOptionalAuth } from '@/lib/auth/cached';
 import {
@@ -129,7 +130,7 @@ function redirectWithClaimCookies(
 /**
  * GET /claim/start?spotify=<artistId> | ?new=1
  *
- * Entry of the $12/month self-serve claim. Records the `claim-start` funnel
+ * Entry of the paid self-serve claim. Records the `claim-start` funnel
  * stage, captures Pro monthly intent, then routes to the existing
  * proof-checked claim, sign-up, onboarding or checkout step.
  */
@@ -139,7 +140,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     `claim-start:${getClientIP(request)}`
   );
   if (!rateLimit.success) {
-    return new NextResponse(
+    return claimUnavailable(
+      request,
       rateLimitDenialMessage(
         rateLimit,
         'Too many requests',

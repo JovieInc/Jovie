@@ -63,7 +63,8 @@ ${COMPANY_IDENTITY.definition}
 ### Release smart links
 
 - Release smart links with remembered audience platform choice
-- Pre-save access is part of the canonical smart-links capability
+- A page for an upcoming release counts down to the date and lets people sign up for updates
+- ${APP_NAME} does not run native Spotify or Apple Music pre-saves; a pre-save link from a distributor can be added to the profile
 
 ### Enrolled release workflows
 
@@ -83,7 +84,7 @@ ${COMPANY_IDENTITY.definition}
 ### Pricing
 
 - **Free (${formatPublicPriceDisplay(freeClaim)})**: ${freeClaim.note}
-- **Artist Presence (${formatPublicPriceDisplay(proClaim)})**: ${proClaim.note}
+- **Jovie Pro (${formatPublicPriceDisplay(proClaim)})**: ${proClaim.note}
 - **Enterprise (${formatPublicPriceDisplay(enterpriseClaim)})**: ${enterpriseClaim.note} Contact sales.
 - Capability maturity and account access remain separate from a feature being described publicly.
 

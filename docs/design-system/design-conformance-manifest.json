@@ -44,11 +44,12 @@
       "storySources": ["packages/ui/atoms/button.stories.tsx"],
       "testSources": [
         "apps/web/tests/e2e/storybook-button-morph.spec.ts",
+        "apps/web/tests/e2e/storybook-control-height.spec.ts",
         "packages/ui/atoms/button-morph.test.tsx",
         "packages/ui/atoms/button.test.tsx"
       ],
       "penRootId": "g3IC1",
-      "sourceDigest": "340936675ac41e5c14ce3c6127f8ece254f4b15e0af9adc5863101cf7cb3c882"
+      "sourceDigest": "28ed2c0d8d61462bcb3635dac1e1bb73225077fcde4b270a50980b9201056153"
     },
     {
       "id": "atom.input",

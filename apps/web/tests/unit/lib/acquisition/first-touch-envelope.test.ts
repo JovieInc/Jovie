@@ -114,12 +114,21 @@ describe('first-touch envelope', () => {
       expect(misread).toEqual([]);
     });
 
-    it.each(['someartist', 'youngartist', 'downloads'])(
+    it.each(['someartist', 'youngartist', 'downloads', 'x'])(
       'still classifies /%s as an artist profile',
       slug => {
         expect(buildFirstTouch({ url: url(`/${slug}`) }).route).toEqual({
           kind: 'profile',
           slug,
+        });
+      }
+    );
+
+    it.each(['/you', '/u', '/YOU', '/U'])(
+      'classifies claim alias %s as its own page, not a profile',
+      path => {
+        expect(buildFirstTouch({ url: url(path) }).route).toEqual({
+          kind: path.slice(1).toLowerCase(),
         });
       }
     );

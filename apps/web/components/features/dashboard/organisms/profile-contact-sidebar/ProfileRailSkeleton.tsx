@@ -1,9 +1,24 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { LINEAR_SURFACE } from '@/features/dashboard/tokens';
 import { cn } from '@/lib/utils';
 import { PROFILE_SUMMARY_CLASSNAME } from './ProfileContactSidebarSections';
 import { ProfileRailActivityView } from './ProfileRailActivity';
+
+export function useProfileRailTimeout(waitingForPreview: boolean) {
+  const [previewTimedOut, setPreviewTimedOut] = useState(false);
+  useEffect(() => {
+    if (!waitingForPreview) {
+      setPreviewTimedOut(false);
+      return;
+    }
+    const timer = globalThis.setTimeout(() => setPreviewTimedOut(true), 10_000);
+    return () => globalThis.clearTimeout(timer);
+  }, [waitingForPreview]);
+
+  return previewTimedOut;
+}
 
 /**
  * Loading state of the read-only profile rail. It shares the summary's inset

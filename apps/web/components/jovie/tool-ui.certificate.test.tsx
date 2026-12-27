@@ -47,7 +47,8 @@ describe('ToolPartsRenderer states', () => {
 
     const alert = screen.getByRole('alert');
     expect(alert).toHaveAttribute('data-tool-state', 'failed');
-    expect(alert).toHaveTextContent('Press source could not be loaded.');
+    expect(alert).toHaveTextContent("Couldn't inspect that source");
+    expect(alert).not.toHaveTextContent('Press source could not be loaded.');
     await expectNoA11yViolations(container);
   });
 
@@ -63,6 +64,9 @@ describe('ToolPartsRenderer states', () => {
       'succeeded'
     );
     expect(within(feed).getByRole('alert')).toHaveTextContent(
+      "Couldn't inspect that source"
+    );
+    expect(within(feed).getByRole('alert')).not.toHaveTextContent(
       'Second press source could not be loaded.'
     );
     expect(screen.getAllByTestId('tool-activity-timeline-line')).toHaveLength(
@@ -71,18 +75,17 @@ describe('ToolPartsRenderer states', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('truncates long summaries but keeps them in the row title', async () => {
+  it('excludes long model summaries from both status text and tooltips', async () => {
     const { container } = render(
       <ToolPartsRenderer variant='chat' parts={TOOL_STATE_PARTS.longContent} />
     );
 
     const rows = screen.getAllByTestId('tool-status-row');
     expect(rows).toHaveLength(4);
-    const body = rows[0].querySelector('.system-b-chat-activity-body');
-    expect(body).toHaveClass('truncate');
-    expect(body?.getAttribute('title')).toMatch(
-      /Midnight Drive \(Deluxe Anniversary Edition\)/
-    );
+    for (const row of rows) {
+      expect(row).toHaveTextContent('Source inspected');
+      expect(row.innerHTML).not.toContain('Midnight Drive');
+    }
     await expectNoA11yViolations(container);
   });
 
@@ -92,7 +95,9 @@ describe('ToolPartsRenderer states', () => {
     );
 
     const alert = screen.getByRole('alert');
-    expect(alert).toHaveTextContent('The press source could not be reached.');
+    expect(alert).toHaveTextContent(
+      'The service behind this action is temporarily unavailable.'
+    );
     expect(alert).toHaveTextContent(
       'Retry in a few minutes or ask Jovie for an alternate approach.'
     );
@@ -125,7 +130,8 @@ describe('ToolPartsRenderer states', () => {
       </div>
     );
 
-    expect(screen.getByRole('status')).toHaveTextContent(
+    expect(screen.getByRole('status')).toHaveTextContent('Source inspected');
+    expect(screen.getByRole('status')).not.toHaveTextContent(
       'تم حفظ مصدر الصحافة.'
     );
     await expectNoA11yViolations(container);

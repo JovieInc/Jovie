@@ -15,10 +15,26 @@ const mocks = vi.hoisted(() => ({
   update: vi.fn(),
   captureCriticalError: vi.fn(),
   slack: vi.fn(),
+  queue: vi.fn(),
+  resolve: vi.fn(),
+  pending: vi.fn(),
+  invoices: vi.fn(),
+  payments: vi.fn(),
+  charge: vi.fn(),
+  refund: vi.fn(),
 }));
 
+vi.mock('@/lib/stripe/duplicate-payment-store', () => ({
+  queueReview: mocks.queue,
+  resolveReview: mocks.resolve,
+  pendingReviews: mocks.pending,
+}));
 vi.mock('@/lib/stripe/client', () => ({
   stripe: {
+    invoices: { list: mocks.invoices },
+    invoicePayments: { list: mocks.payments },
+    charges: { retrieve: mocks.charge },
+    refunds: { create: mocks.refund },
     subscriptions: {
       retrieve: mocks.retrieve,
       list: mocks.list,
@@ -53,6 +69,7 @@ vi.mock('@/lib/error-tracking', () => ({
   captureError: vi.fn(),
 }));
 
+import { remindDuplicatePayments } from '@/lib/stripe/duplicate-payment';
 import { CheckoutSessionHandler } from '@/lib/stripe/webhooks/handlers/checkout-handler';
 
 function subscription(id: string, created: number): Stripe.Subscription {
@@ -107,8 +124,35 @@ describe('checkout completion with a second live subscription', () => {
       id === first.id ? first : second
     );
     mocks.list.mockResolvedValue({ data: [second, first], has_more: false });
-    mocks.cancel.mockResolvedValue({ status: 'canceled' });
+    mocks.cancel.mockImplementation(async () => {
+      mocks.retrieve.mockResolvedValue({ ...second, status: 'canceled' });
+      return { status: 'canceled' };
+    });
     mocks.update.mockResolvedValue({ success: true, appUserId: 'app_racer' });
+    mocks.invoices.mockResolvedValue({
+      data: [
+        {
+          id: 'in_second',
+          customer: 'cus_racer',
+          billing_reason: 'subscription_create',
+          amount_paid: 1000,
+          status: 'paid',
+        },
+      ],
+    });
+    mocks.payments.mockResolvedValue({
+      data: [
+        { amount_paid: 1000, status: 'paid', payment: { charge: 'ch_second' } },
+      ],
+    });
+    mocks.charge.mockResolvedValue({
+      id: 'ch_second',
+      customer: 'cus_racer',
+      amount: 1000,
+      amount_refunded: 0,
+      paid: true,
+      livemode: false,
+    });
     mocks.slack.mockResolvedValue({ status: 'sent' });
   });
 
@@ -124,6 +168,10 @@ describe('checkout completion with a second live subscription', () => {
     );
     expect(result).toMatchObject({ success: true, skipped: true });
     expect(mocks.update).not.toHaveBeenCalled();
+    expect(mocks.slack).toHaveBeenCalledWith({
+      text: expect.stringContaining('ch_second'),
+    });
+    expect(mocks.refund).not.toHaveBeenCalled();
     expect(mocks.captureCriticalError).toHaveBeenCalledWith(
       expect.stringContaining('return its payment'),
       expect.any(Error),
@@ -132,6 +180,32 @@ describe('checkout completion with a second live subscription', () => {
         keptSubscriptionId: 'sub_first',
       })
     );
+  });
+
+  it('repeats after Slack fails and stops only on a full refund', async () => {
+    const review = {
+      keptSubscriptionId: first.id,
+      canceledSubscriptionId: second.id,
+    };
+    mocks.pending.mockResolvedValue([review]);
+    mocks.slack.mockResolvedValueOnce({ status: 'error' });
+    await new CheckoutSessionHandler().handle(completed(second));
+    expect(mocks.queue).toHaveBeenCalledWith(review);
+    expect(mocks.queue).toHaveBeenCalledBefore(mocks.cancel);
+    await remindDuplicatePayments();
+    expect(mocks.slack).toHaveBeenCalledTimes(2);
+    expect(mocks.resolve).not.toHaveBeenCalled();
+    mocks.charge.mockResolvedValueOnce({
+      id: 'ch_second',
+      customer: 'cus_racer',
+      amount: 1000,
+      paid: true,
+      refunded: true,
+    });
+    await remindDuplicatePayments();
+    expect(mocks.resolve).toHaveBeenCalledWith(second.id);
+    expect(mocks.slack).toHaveBeenCalledTimes(2);
+    expect(mocks.refund).not.toHaveBeenCalled();
   });
 
   it('keeps the earliest subscription even when its event arrives last', async () => {

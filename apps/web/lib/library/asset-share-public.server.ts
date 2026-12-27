@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import type { LibraryItemKind } from '@/app/app/(shell)/library/library-data';
 import { db } from '@/lib/db';
@@ -43,7 +43,8 @@ async function loadReleasePublicView(input: {
     .where(
       and(
         eq(discogReleases.creatorProfileId, input.creatorProfileId),
-        eq(discogReleases.id, input.assetId)
+        eq(discogReleases.id, input.assetId),
+        isNull(discogReleases.deletedAt)
       )
     )
     .limit(1);

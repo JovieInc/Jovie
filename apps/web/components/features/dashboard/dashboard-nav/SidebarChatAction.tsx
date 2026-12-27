@@ -18,18 +18,25 @@ import {
 import { APP_ROUTES } from '@/constants/routes';
 import { SHELL_SIDEBAR_CHAT_COMMAND_SPEC } from '@/lib/app-shell/sidebar-ia';
 import { cn } from '@/lib/utils';
+import { isNavigationItemHighlighted } from './navigation-state';
 
 export function SidebarChatAction({
   current,
-  pending,
+  pendingItemId,
   recentChats,
   onActivate,
 }: Readonly<{
   current: boolean;
-  pending: boolean;
+  pendingItemId?: string;
   recentChats: ReactNode;
   onActivate: (event: MouseEvent<HTMLAnchorElement>) => void;
 }>) {
+  const pending = pendingItemId === 'chat';
+  const highlighted = isNavigationItemHighlighted(
+    'chat',
+    current,
+    pendingItemId
+  );
   const [open, setOpen] = useState(false);
   const keyboard = useRef(false);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
@@ -73,9 +80,10 @@ export function SidebarChatAction({
             aria-controls={shown ? id : undefined}
             aria-describedby={recentChats ? `${id}-hint` : undefined}
             data-navigation-item-id='chat'
+            data-nav-highlighted={highlighted || undefined}
             data-navigation-pending={pending || undefined}
             className={cn(
-              getSidebarNavRowClassName({ calm: true, active: current }),
+              getSidebarNavRowClassName({ calm: true, active: highlighted }),
               SHELL_SIDEBAR_CHAT_COMMAND_SPEC.webPenRowClass
             )}
             onClick={event => {

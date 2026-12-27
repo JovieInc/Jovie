@@ -112,7 +112,7 @@ it('takes keyboard focus as one footer account button named by its status', asyn
   );
   await userEvent.tab();
   const trigger = screen.getByRole('button', {
-    name: 'Saving · Open user menu',
+    name: 'Saving · Open user menu · T',
   });
   expect(trigger).toHaveFocus();
   expect(trigger).toHaveAttribute('data-communicating', 'true');
@@ -124,6 +124,7 @@ it('takes keyboard focus as one footer account button named by its status', asyn
     ''
   );
   expect(trigger).not.toHaveAttribute('data-sidebar-footer-logo');
+  expect(trigger).not.toHaveAttribute('data-press-scale');
 });
 
 it('shows the brand mark instead of the avatar when the footer passes one', () => {
@@ -139,6 +140,7 @@ it('shows the brand mark instead of the avatar when the footer passes one', () =
   );
   const trigger = screen.getByRole('button', { name: 'Open user menu' });
   expect(trigger).toHaveAttribute('data-sidebar-footer-logo', '');
+  expect(trigger).toHaveAttribute('data-press-scale', 'none');
   expect(trigger.querySelector('[data-size="xs"]')).toBeNull();
   expect(trigger.querySelector('img')).toBeNull();
   expect(

@@ -73,7 +73,7 @@ function BadgeMark({ item }: { readonly item: StackableBadgeItem }) {
   return (
     <span
       aria-hidden='true'
-      className='grid h-3.5 min-w-3.5 shrink-0 place-items-center'
+      className='grid h-3.5 min-w-3.5 shrink-0 place-items-center [&>span]:text-primary-token'
     >
       {item.icon ?? <span className='size-1.5 rounded-full bg-current' />}
     </span>
@@ -120,7 +120,7 @@ function StackEntry({
       <BadgeMark item={item} />
       <span
         className={cn(
-          'min-w-0 truncate transition-inline-reveal duration-fast ease-interactive motion-reduce:transition-none',
+          'min-w-0 truncate text-primary-token transition-inline-reveal duration-fast ease-interactive motion-reduce:transition-none',
           expanded ? 'max-w-24 ps-1 pe-0.5 opacity-100' : 'max-w-0 opacity-0'
         )}
       >

@@ -82,7 +82,6 @@ function EvidenceSection({ row }: { readonly row: OvieCertificationRow }) {
     <DrawerSection
       title='Evidence'
       surface='plain'
-      className='px-3'
       testId='certification-evidence'
     >
       <ul className='space-y-2'>
@@ -153,7 +152,6 @@ function BlockersSection({ row }: { readonly row: OvieCertificationRow }) {
     <DrawerSection
       title='Blockers'
       surface='plain'
-      className='px-3'
       testId='certification-blockers'
     >
       <ul className='space-y-1.5'>
@@ -406,11 +404,7 @@ export function CertificationDetailRail({
           <>
             <BlockersSection row={row} />
             {row.staleFounderLock ? (
-              <DrawerSection
-                title='Prior approval'
-                surface='plain'
-                className='px-3'
-              >
+              <DrawerSection title='Prior approval' surface='plain'>
                 <p className='text-pretty text-xs leading-4 text-warning'>
                   A prior founder approval no longer matches the current
                   evidence.

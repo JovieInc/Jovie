@@ -37,6 +37,13 @@ const { database, mockDel, mockHead, mockLoggerError } = vi.hoisted(() => {
   };
 });
 
+vi.mock('@/lib/blob/private-store', () => ({
+  privateBlobOptions: vi.fn(async () => ({
+    access: 'private',
+    token: 'dedicated',
+  })),
+}));
+
 vi.mock('@vercel/blob', () => ({ del: mockDel, head: mockHead }));
 vi.mock('@/lib/utils/logger', () => ({
   logger: { error: mockLoggerError, info: vi.fn(), warn: vi.fn() },
@@ -224,7 +231,10 @@ describe('workflow capture server state machine', () => {
       mutation,
     });
 
-    expect(mockHead).toHaveBeenCalledWith(PRIVATE_BLOB_URL);
+    expect(mockHead).toHaveBeenCalledWith(PRIVATE_BLOB_URL, {
+      access: 'private',
+      token: 'dedicated',
+    });
     expect(receipt).toMatchObject({
       state: 'uploaded_needs_review',
       sha256: 'b'.repeat(64),
@@ -284,7 +294,10 @@ describe('workflow capture server state machine', () => {
       userId: USER_ID,
       mutation: { action: 'revoke' },
     });
-    expect(mockDel).toHaveBeenCalledWith(PRIVATE_BLOB_URL);
+    expect(mockDel).toHaveBeenCalledWith(PRIVATE_BLOB_URL, {
+      access: 'private',
+      token: 'dedicated',
+    });
     expect(revoked).toMatchObject({ state: 'revoked', sha256: 'c'.repeat(64) });
     expect(database.row?.status).toBe('expired');
     expect(mockLoggerError).toHaveBeenCalledWith(

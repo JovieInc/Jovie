@@ -79,13 +79,13 @@ describe('AudienceFanCell certificate', () => {
     await expectNoA11yViolations(rtl.container);
   });
 
-  it('falls back to the location descriptor when there is no contact chip', () => {
+  it('leaves the location in the city column when there is no contact chip', () => {
     render(
       <AudienceFanCell
         member={{ ...member, email: null, geoCity: 'Los Angeles' }}
       />
     );
-    expect(screen.getByText('Los Angeles')).toBeInTheDocument();
+    expect(screen.queryByText('Los Angeles')).not.toBeInTheDocument();
   });
 
   it('prefers the contact chip over the descriptor', () => {
@@ -94,7 +94,7 @@ describe('AudienceFanCell certificate', () => {
     expect(screen.queryByText('Los Angeles')).not.toBeInTheDocument();
   });
 
-  it('gives an anonymous visitor a descriptor but no contact chip', () => {
+  it('keeps the anonymous identity free of duplicate locations', () => {
     render(
       <AudienceFanCell
         member={{
@@ -107,6 +107,6 @@ describe('AudienceFanCell certificate', () => {
       />
     );
     expect(screen.getByText('Anonymous visitor')).toBeInTheDocument();
-    expect(screen.getByText('Berlin, DE')).toBeInTheDocument();
+    expect(screen.queryByText('Berlin, DE')).not.toBeInTheDocument();
   });
 });

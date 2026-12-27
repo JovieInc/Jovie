@@ -88,6 +88,37 @@ describe('<PreferredDspRedirect>', () => {
     vi.restoreAllMocks();
   });
 
+  it.each(['?utm_source=instagram&utm_medium=story&key=private-fixture', ''])(
+    'records only inbound tags on a skipped page (%s)',
+    search => {
+      const replace = setLocation({ search });
+      setPreferredDsp('spotify');
+      vi.mocked(postJsonBeacon).mockClear();
+      renderRedirect();
+      expect(postJsonBeacon).toHaveBeenCalledExactlyOnceWith(
+        '/api/track',
+        {
+          handle: 'artist',
+          linkType: 'listen',
+          target: 'spotify',
+          source: 'preferred_dsp',
+          context: {
+            ...TRACKING,
+            provider: 'spotify',
+            smartLinkPath: '/artist/midnight',
+          },
+          utmParams: search
+            ? { utm_source: 'instagram', utm_medium: 'story' }
+            : undefined,
+        },
+        expect.any(Function)
+      );
+      expect(JSON.stringify(replace.mock.calls)).not.toContain(
+        'private-fixture'
+      );
+    }
+  );
+
   it('auto-redirects a fresh eligible visit to the remembered provider', () => {
     const replaceMock = setLocation();
     setPreferredDsp('spotify');

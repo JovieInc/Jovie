@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { runAfterResponse } from '@/lib/customer-voice/after-response';
+import { resolveCommitSha } from '@/lib/observability/build-info';
 import { getRedis } from '@/lib/redis';
 import { logger } from '@/lib/utils/logger';
 import { signupAdmissionVerdict } from './eligibility';
@@ -10,7 +11,8 @@ import {
   readCachedAcquisitionEligibility,
 } from './eligibility.server';
 
-const REFRESH_LOCK_KEY = 'acquisition:eligibility:refresh:v1';
+const refreshLockKey = () =>
+  `acquisition:eligibility:refresh:v2:${resolveCommitSha() ?? 'unknown'}`;
 const REFRESH_LOCK_SECONDS = 60;
 const REFRESH_UNKNOWN_COOLDOWN_SECONDS = 5;
 const REFRESH_POLL_MS = 500;
@@ -33,7 +35,7 @@ async function tryRefreshLock(): Promise<boolean> {
   const redis = getRedis();
   if (!redis) return true;
   try {
-    const locked = await redis.set(REFRESH_LOCK_KEY, 1, {
+    const locked = await redis.set(refreshLockKey(), 1, {
       ex: REFRESH_LOCK_SECONDS,
       nx: true,
     });
@@ -49,9 +51,9 @@ async function releaseRefreshLock(decisive: boolean): Promise<void> {
   const redis = getRedis();
   if (!redis) return;
   try {
-    if (decisive) await redis.del(REFRESH_LOCK_KEY);
+    if (decisive) await redis.del(refreshLockKey());
     else {
-      await redis.set(REFRESH_LOCK_KEY, 1, {
+      await redis.set(refreshLockKey(), 1, {
         ex: REFRESH_UNKNOWN_COOLDOWN_SECONDS,
       });
     }

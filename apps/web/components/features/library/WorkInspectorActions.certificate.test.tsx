@@ -1,4 +1,10 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { LibraryReleaseAsset } from '@/app/app/(shell)/library/library-data';
@@ -20,9 +26,11 @@ const asset = {
   releaseDate: '2026-04-28T00:00:00.000Z',
   releaseType: 'single',
   status: 'released',
-  approvalStatus: 'draft',
+  approvalStatus: 'approved',
   profileVisibility: 'visible',
   providers: [],
+  artworkUrl: 'https://example.org/cover',
+  providerCount: 1,
   assetKinds: [],
   genres: [],
 } as unknown as LibraryReleaseAsset;
@@ -61,14 +69,31 @@ describe('WorkInspectorActions certificate', () => {
 
     await user.click(screen.getByRole('button', { name: 'Share Page' }));
 
-    expect(writeText).toHaveBeenCalledWith(
-      `${globalThis.location.origin}/tim/take-me-over`
-    );
+    expect(writeText).toHaveBeenCalledWith(`https://jov.ie/tim/take-me-over`);
     expect(toast.success).toHaveBeenCalledWith('Page link copied');
     expect(
       await screen.findByRole('button', { name: 'Copied' })
     ).toBeInTheDocument();
     await expectNoA11yViolations(container);
+  });
+
+  it('cancels the copied feedback timer when the inspector closes', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    try {
+      vi.setSystemTime(new Date('2026-05-01T00:00:00Z'));
+      userEvent.setup();
+      const { unmount } = mount();
+      const before = vi.getTimerCount();
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Share Page' }));
+      });
+      expect(screen.getByRole('button', { name: 'Copied' })).toBeVisible();
+      expect(vi.getTimerCount()).toBeGreaterThan(before);
+      unmount();
+      expect(vi.getTimerCount()).toBe(before);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('reports a failed copy', async () => {
@@ -171,7 +196,7 @@ describe('WorkInspectorActions certificate', () => {
       onSharePrivately,
     });
 
-    await user.click(screen.getByRole('button', { name: 'Share Privately' }));
+    await user.click(screen.getByRole('button', { name: 'Share Files' }));
     expect(onSharePrivately).toHaveBeenCalledTimes(1);
     await expectNoA11yViolations(container);
   });

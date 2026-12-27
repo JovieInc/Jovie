@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "dashboard-release-plan",
   "sources": ["apps/web/app/app/(shell)/dashboard/release-plan/page.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

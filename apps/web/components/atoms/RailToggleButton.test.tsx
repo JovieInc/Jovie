@@ -32,9 +32,13 @@ describe('RailToggleButton', () => {
     // Fixture only: the app always renders the rail that aria-controls names.
     const { container, rerender } = render(
       <>
-        <RailToggleButton {...props} open={false} />
+        <RailToggleButton {...props} open={false} indicator />
         <aside id='profile-rail' aria-label='Profile' />
       </>
+    );
+    expect(container.querySelector('[data-update-available]')).toHaveAttribute(
+      'aria-hidden',
+      'true'
     );
     const button = screen.getByRole('button', { name: 'Show profile' });
     expect(button).toHaveAttribute('data-rail-preview-trigger', 'false');

@@ -244,10 +244,10 @@ describe('Popover', () => {
       expect(content).toHaveClass('bg-surface-elevated');
     });
 
-    it('supports bare composite content without outer padding', () => {
-      render(<TestPopover open={true} size='bare' />);
+    it('uses one inset around the content', () => {
+      render(<TestPopover open={true} />);
 
-      expect(screen.getByTestId('popover-content')).toHaveClass('p-0');
+      expect(screen.getByTestId('popover-content')).toHaveClass('p-1');
     });
 
     it('renders arrow when showArrow is true', () => {

@@ -150,8 +150,8 @@
     }
   },
   "product-pre-save": {
-    "title": "Pre-save",
-    "description": "The unreleased page renders a countdown to the release date. Jovie stores an encrypted refresh token for each account. A daily job saves the release into that library after the date passes.",
+    "title": "Pre-save and Countdown Pages",
+    "description": "Your release page counts down to the day, and listeners can sign up for updates while they wait. The same link becomes the place to listen once the release is out.",
     "metadataBase": {
       "$url": "https://jov.ie/"
     },
@@ -161,8 +161,8 @@
     "openGraph": {
       "type": "website",
       "url": "https://jov.ie/product/pre-save",
-      "title": "Pre-save | Jovie",
-      "description": "The unreleased page renders a countdown to the release date. Jovie stores an encrypted refresh token for each account. A daily job saves the release into that library after the date passes.",
+      "title": "Pre-save and Countdown Pages | Jovie",
+      "description": "Your release page counts down to the day, and listeners can sign up for updates while they wait. The same link becomes the place to listen once the release is out.",
       "siteName": "Jovie",
       "images": [
         {
@@ -174,8 +174,8 @@
     },
     "twitter": {
       "card": "summary_large_image",
-      "title": "Pre-save | Jovie",
-      "description": "The unreleased page renders a countdown to the release date. Jovie stores an encrypted refresh token for each account. A daily job saves the release into that library after the date passes.",
+      "title": "Pre-save and Countdown Pages | Jovie",
+      "description": "Your release page counts down to the day, and listeners can sign up for updates while they wait. The same link becomes the place to listen once the release is out.",
       "images": ["https://jov.ie/og/default.png"]
     }
   },
@@ -382,8 +382,8 @@
     }
   },
   "artist-notifications": {
-    "title": "Automatic artist notifications",
-    "description": "Turn new music and nearby shows into repeat visits without writing campaigns.",
+    "title": "Listener email sign-up for artists",
+    "description": "Let listeners sign up by email on your Jovie profile, and see how many people join.",
     "metadataBase": {
       "$url": "https://jov.ie/"
     },
@@ -391,8 +391,8 @@
       "canonical": "https://jov.ie/artist-notifications"
     },
     "openGraph": {
-      "title": "Automatic artist notifications | Jovie",
-      "description": "Turn new music and nearby shows into repeat visits without writing campaigns.",
+      "title": "Listener email sign-up for artists | Jovie",
+      "description": "Let listeners sign up by email on your Jovie profile, and see how many people join.",
       "url": "https://jov.ie/artist-notifications",
       "siteName": "Jovie",
       "type": "website",
@@ -402,15 +402,15 @@
           "secureUrl": "https://jov.ie/og/default.png",
           "width": 1200,
           "height": 630,
-          "alt": "Automatic artist notifications",
+          "alt": "Listener email sign-up for artists",
           "type": "image/png"
         }
       ]
     },
     "twitter": {
       "card": "summary_large_image",
-      "title": "Automatic artist notifications | Jovie",
-      "description": "Turn new music and nearby shows into repeat visits without writing campaigns.",
+      "title": "Listener email sign-up for artists | Jovie",
+      "description": "Let listeners sign up by email on your Jovie profile, and see how many people join.",
       "images": ["https://jov.ie/og/default.png"],
       "creator": "@meetjovie",
       "site": "@meetjovie"
@@ -627,13 +627,13 @@
     "title": {
       "absolute": "Jovie vs Linkfire"
     },
-    "description": "Compare Jovie and Linkfire for artist profiles, release smart links, pre-saves, audience capture, notifications, and analytics.",
+    "description": "Compare Jovie and Linkfire for profiles, release smart links, audience capture, notifications, and analytics.",
     "alternates": {
       "canonical": "https://jov.ie/compare/linkfire"
     },
     "openGraph": {
       "title": "Jovie vs Linkfire",
-      "description": "Compare Jovie and Linkfire for artist profiles, release smart links, pre-saves, audience capture, notifications, and analytics.",
+      "description": "Compare Jovie and Linkfire for profiles, release smart links, audience capture, notifications, and analytics.",
       "url": "https://jov.ie/compare/linkfire",
       "type": "website",
       "images": [
@@ -749,7 +749,7 @@
   },
   "launch": {
     "title": "Jovie — Your Entire Music Career. One Intelligent Link.",
-    "description": "Paste your Spotify. Jovie imports your discography, creates smart links for every release, and builds a link-in-bio that turns listeners into fans you actually own.",
+    "description": "Paste your Spotify. Jovie imports your discography, creates smart links for every release, and builds a profile where listeners can sign up by email.",
     "keywords": [
       "link in bio",
       "linktree alternative",
@@ -765,10 +765,8 @@
       "music marketing",
       "streaming links",
       "fan engagement",
-      "email subscribers",
-      "sms marketing",
+      "email sign-up",
       "fan conversion",
-      "pre-save links",
       "ai music tools",
       "music career",
       "indie artist tools"
@@ -802,7 +800,7 @@
       "locale": "en_US",
       "url": "https://jov.ie/launch",
       "title": "Jovie — Your Entire Music Career. One Intelligent Link.",
-      "description": "Paste your Spotify. Jovie imports your discography, creates smart links for every release, and builds a link-in-bio that turns listeners into fans you actually own.",
+      "description": "Paste your Spotify. Jovie imports your discography, creates smart links for every release, and builds a profile where listeners can sign up by email.",
       "siteName": "Jovie",
       "images": [
         {
@@ -818,7 +816,7 @@
     "twitter": {
       "card": "summary_large_image",
       "title": "Jovie — Your Entire Music Career. One Intelligent Link.",
-      "description": "Paste your Spotify. Jovie imports your discography, creates smart links for every release, and builds a link-in-bio that turns listeners into fans you actually own.",
+      "description": "Paste your Spotify. Jovie imports your discography, creates smart links for every release, and builds a profile where listeners can sign up by email.",
       "images": [
         {
           "url": "https://jov.ie/og/default.png",

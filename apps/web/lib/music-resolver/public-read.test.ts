@@ -14,6 +14,10 @@ const mbid = '51972833-bb04-46b7-9401-45a5ab449ebd';
 describe('public music resolution input', () => {
   it.each([
     [{ input: 'Tim White' }, { kind: 'artist', name: 'Tim White' }],
+    [
+      { input: 'Title', kind: 'track' },
+      { kind: 'track', text: 'Title', choicesOnly: true },
+    ],
     [{ input: mbid.toUpperCase() }, { kind: 'artist', mbid }],
     [
       { input: 'https://musicbrainz.org/artist/' + mbid },
@@ -49,7 +53,7 @@ describe('public music resolution input', () => {
   );
 
   it.each([
-    { input: 'Title', kind: 'track' },
+    { input: 'isrc:GB-ARL-93-0013X', kind: 'track' },
     { input: 'Title', kind: 'album' },
     { input: 'https://example.com:999/artist' },
     { input: 'https://' },

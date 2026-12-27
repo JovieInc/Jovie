@@ -71,6 +71,37 @@ describe('ProfileCompactTemplate states', () => {
     vi.restoreAllMocks();
   });
 
+  it('offers one confirmation action across both layouts without navigating away', async () => {
+    const user = userEvent.setup();
+    const post = stubAssignmentFetch(async () => {
+      throw new TypeError('Offline');
+    });
+    const attempts = () =>
+      post.mock.calls.filter(
+        ([url]: unknown[]) => url === '/api/notifications/confirm'
+      );
+    window.history.replaceState({}, '', '/lunarfern#confirm-updates=fixture');
+    renderTemplate({
+      artist: {
+        ...PROFILE_STORY_ARTIST,
+        handle: 'lunarfern',
+        name: 'Lunar Fern',
+      },
+      showSubscriptionConfirmedBanner: true,
+    });
+    const action = await screen.findByRole('button', { name: 'Confirm' });
+    expect(attempts()).toHaveLength(1);
+    expect(window.location.hash).toBe('');
+    await user.click(action);
+    expect(
+      await screen.findByRole('button', { name: 'Confirm' })
+    ).toBeVisible();
+    expect(attempts()).toHaveLength(2);
+    expect(window.location.pathname).toBe('/lunarfern');
+    await user.click(screen.getByRole('button', { name: 'Dismiss' }));
+    window.history.replaceState({}, '', '/');
+  });
+
   it.each([false, true])(
     'honors the server SMS decision on a Pro profile: %s',
     smsEnabled => {
@@ -90,6 +121,9 @@ describe('ProfileCompactTemplate states', () => {
     unmount();
     renderTemplate({ embeddedPreview: true, showPreviewLabel: false });
     expect(screen.queryByTestId('profile-preview-label')).toBeNull();
+    const surface = screen.getByTestId('profile-compact-surface');
+    expect(surface).toHaveAttribute('data-presentation', 'embedded');
+    expect(surface).not.toHaveAttribute('data-public-phone');
   });
 
   it('never writes its profile URL into the page an embedded preview sits in', async () => {
@@ -114,6 +148,17 @@ describe('ProfileCompactTemplate states', () => {
     });
     const { container } = renderTemplate();
 
+    const chrome = within(screen.getByTestId('profile-top-chrome'));
+    for (const control of [
+      chrome.getByRole('button', { name: 'Menu' }),
+      chrome.getByRole('button', { name: "Share Tim White's profile" }),
+    ]) {
+      expect(control).toHaveClass(
+        'bg-transparent',
+        'border-transparent',
+        'shadow-none'
+      );
+    }
     await user.click(
       await screen.findByRole('button', { name: "Share Tim White's profile" })
     );
@@ -172,10 +217,12 @@ describe('ProfileCompactTemplate states', () => {
       latestRelease: null,
     });
 
-    expect(
-      await screen.findByTestId('profile-compact-surface')
-    ).toBeInTheDocument();
+    const surface = await screen.findByTestId('profile-compact-surface');
+    expect(surface).toBeInTheDocument();
     expect(screen.queryByText('Never Say A Word')).toBeNull();
+    expect(within(surface).queryByTestId('profile-featured-shelf')).toBeNull();
+    expect(within(surface).queryByRole('button', { name: 'Home' })).toBeNull();
+    expect(within(surface).queryByRole('button', { name: 'Music' })).toBeNull();
     await expectNoA11yViolations(container);
   });
 

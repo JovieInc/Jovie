@@ -116,3 +116,24 @@ export async function assertSmsSubscriptionRow(params: {
     throw new Error(`Expected SMS subscription row for ${params.phone}`);
   }
 }
+
+// Simulate the mailbox using only the synthetic row in the local/CI database.
+export async function getFanCaptureLink(artist: string, email: string) {
+  if (!/^fan-capture\+[a-z0-9-]+@test\.jov\.ie$/.test(email))
+    throw new Error('Expected a test address');
+  const sql = getSql();
+  const [row] =
+    await sql`SELECT id, confirmation_token, confirmed_at FROM notification_subscriptions
+    WHERE creator_profile_id = ${artist} AND email = ${email} AND channel = 'email'`;
+  if (!row?.confirmation_token || row.confirmed_at)
+    throw new Error('Expected pending subscription');
+  const { generateSubscribeConfirmToken } = await import(
+    '@/lib/email/subscribe-confirm-token'
+  );
+  return generateSubscribeConfirmToken(
+    row.id,
+    artist,
+    row.confirmation_token,
+    'confirm'
+  );
+}

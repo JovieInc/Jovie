@@ -19,6 +19,7 @@ export interface SendEmailOptions extends EmailRoute {
   fromName?: string;
   replyTo?: string;
   headers?: Record<string, string>;
+  otpRequestId?: string;
   idempotencyKey?: string;
 }
 
@@ -39,6 +40,7 @@ export async function sendEmail(
 ): Promise<SendEmailResult> {
   const result = await sendStreamEmail({
     stream: options.stream,
+    ...(options.otpRequestId && { otpRequestId: options.otpRequestId }),
     ...(options.fanArtistId && { fanArtistId: options.fanArtistId }),
     purpose: options.purpose,
     consent: { basis: options.consent },
@@ -76,7 +78,7 @@ export async function sendEmail(
   logger.error('Email send failed', {
     to: domain,
     stream: options.stream,
-    error,
+    error: options.purpose === 'auth-otp' ? 'OTP provider error' : error,
   });
   return { success: false, error };
 }

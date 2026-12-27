@@ -1,9 +1,20 @@
 'use client';
 
-import { IconButton } from '@jovie/ui';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogTitle,
+  IconButton,
+} from '@jovie/ui';
 import { RotateCw } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useOptionalDashboardData } from '@/app/app/(shell)/dashboard/DashboardDataContext';
 import type { LibraryReleaseAsset } from '@/app/app/(shell)/library/library-data';
+import { LibraryLinkAccess } from '@/components/features/library/LibraryLinkAccess';
 import { toast } from '@/components/feedback';
 import { CopyableUrlRow } from '@/components/molecules/CopyableUrlRow';
 import {
@@ -20,6 +31,30 @@ import {
   buildLibraryAssetShareRequestBody,
   requestLibraryAssetShareMutation,
 } from '@/lib/library/asset-share/client-mutations';
+import { releaseItemLink } from '@/lib/library/item-link';
+import { isReadablePublicProfile } from '@/lib/synthetic/private-launch-fixture';
+
+function accessDescription(blocker: string | null, onProfile: boolean) {
+  if (!blocker)
+    return onProfile
+      ? "Anyone can open it. It's on your profile."
+      : 'Anyone can open it.';
+  if (blocker.startsWith('Opens ')) {
+    const date = new Date(blocker.slice(6)).toLocaleDateString('en-US', {
+      month: 'long',
+      day: 'numeric',
+      timeZone: 'UTC',
+    });
+    return `Opens to everyone on ${date}.`;
+  }
+  if (blocker === 'Only people with the key can open it') {
+    return 'Only people you send it to can open it.';
+  }
+  if (blocker === 'Needs approval') return 'Approve the release to open it.';
+  if (blocker === 'Publish the draft first')
+    return 'Publish the draft to open it.';
+  return `${blocker} to open it.`;
+}
 
 export function LibraryAssetSharePanel({
   asset,
@@ -27,6 +62,7 @@ export function LibraryAssetSharePanel({
   artistHandle,
   disabled,
   initialShare,
+  access,
   onShareChange,
   onSharePrivately,
 }: {
@@ -34,6 +70,16 @@ export function LibraryAssetSharePanel({
   readonly profileId: string | null;
   readonly artistHandle: string | null;
   readonly disabled: boolean;
+  readonly access?: {
+    readonly reset?: {
+      readonly open: boolean;
+      readonly onOpenChange: (open: boolean) => void;
+    };
+    readonly disabled: boolean;
+    readonly onValueChange: (
+      value: LibraryReleaseAsset['profileVisibility']
+    ) => void;
+  };
   readonly initialShare?: LibraryAssetShareViewModel | null;
   readonly onShareChange: (
     assetId: string,
@@ -45,6 +91,13 @@ export function LibraryAssetSharePanel({
   const [share, setShare] = useState<LibraryAssetShareViewModel | null>(
     initialShare ?? null
   );
+  const profile = useOptionalDashboardData()?.selectedProfile;
+  const [resetOpen, setResetOpen] = useState(false);
+  const release = (asset.itemKind ?? 'release') === 'release';
+  const link = releaseItemLink({ ...asset, share });
+  const needsShare = release
+    ? Boolean(link?.blocker && !share?.accessToken)
+    : !share?.shareUrl;
   const [isEnsuring, setIsEnsuring] = useState(false);
   const [isRevoking, setIsRevoking] = useState(false);
   const [hasEnsureFailed, setHasEnsureFailed] = useState(false);
@@ -92,7 +145,7 @@ export function LibraryAssetSharePanel({
       disabled ||
       !profileId ||
       !artistHandle ||
-      share?.shareUrl?.trim() ||
+      !needsShare ||
       isEnsuring ||
       hasEnsureFailed
     ) {
@@ -107,7 +160,7 @@ export function LibraryAssetSharePanel({
     hasEnsureFailed,
     isEnsuring,
     profileId,
-    share,
+    needsShare,
   ]);
 
   const handleVisibilityToggle = useCallback(
@@ -140,17 +193,21 @@ export function LibraryAssetSharePanel({
         buildLibraryAssetShareRequestBody(asset, profileId)
       );
       applyShare(nextShare);
-      toast.success('Previous link disabled. A new link is ready.');
+      toast.success(
+        release
+          ? 'Access reset. The previous key no longer works.'
+          : 'Previous link disabled. A new link is ready.'
+      );
     } catch {
       toast.error('Unable to disable the current share link');
     } finally {
       setIsRevoking(false);
     }
-  }, [applyShare, artistHandle, asset, profileId]);
+  }, [applyShare, artistHandle, asset, profileId, release]);
 
   const visibility = share?.visibility ?? DEFAULT_LIBRARY_ASSET_VISIBILITY;
   const hasProfileContext = Boolean(profileId && artistHandle);
-  const shareUrl = share?.shareUrl?.trim() ?? '';
+  const shareUrl = release ? link?.copy : share?.shareUrl?.trim();
   const linkStatus = !hasProfileContext
     ? 'Select a profile to share'
     : hasEnsureFailed
@@ -181,29 +238,35 @@ export function LibraryAssetSharePanel({
     }
     if (!shareUrl) return items;
 
-    items.push({
-      id: 'visibility',
-      label:
-        visibility === 'public'
-          ? 'Switch to Link-Only Sharing'
-          : 'Switch to Public Link',
-      disabled: overflowBusy,
-      onSelect: () => {
-        handleVisibilityToggle(visibility !== 'public').catch(() => {
-          toast.error('Unable to change share visibility right now');
-        });
-      },
-    });
+    if (!release)
+      items.push({
+        id: 'visibility',
+        label:
+          visibility === 'public'
+            ? 'Switch to Link-Only Sharing'
+            : 'Switch to Public Link',
+        disabled: overflowBusy,
+        onSelect: () => {
+          handleVisibilityToggle(visibility !== 'public').catch(() => {
+            toast.error('Unable to change share visibility right now');
+          });
+        },
+      });
 
-    if (visibility === 'private') {
+    if (release ? link?.blocker : visibility === 'private') {
       items.push({
         id: 'revoke',
-        label: isRevoking ? 'Disabling...' : 'Disable Current Share Link',
+        label: isRevoking
+          ? 'Resetting...'
+          : release
+            ? 'Reset Access'
+            : 'Disable Current Share Link',
         variant: 'destructive',
         separatorBefore: true,
         disabled: overflowBusy,
         onSelect: () => {
-          handleRevoke().catch(() => {});
+          if (release) setResetOpen(true);
+          else handleRevoke().catch(() => {});
         },
       });
     }
@@ -211,6 +274,8 @@ export function LibraryAssetSharePanel({
     return items;
   }, [
     handleRevoke,
+    release,
+    link?.blocker,
     handleVisibilityToggle,
     hasProfileContext,
     isRevoking,
@@ -222,7 +287,7 @@ export function LibraryAssetSharePanel({
 
   if (disabled) return null;
 
-  return (
+  const row = (
     <div
       ref={panelRef}
       className='flex items-center gap-1.5'
@@ -230,10 +295,13 @@ export function LibraryAssetSharePanel({
     >
       {shareUrl ? (
         <CopyableUrlRow
-          url={shareUrl}
-          displayValue={formatLibraryAssetShareDisplayUrl(shareUrl)}
-          size='sm'
-          surface='flat'
+          url={link?.plain ?? shareUrl}
+          onCopy={() => navigator.clipboard.writeText(shareUrl)}
+          displayValue={formatLibraryAssetShareDisplayUrl(
+            link?.plain ?? shareUrl
+          )}
+          size={release ? 'md' : 'sm'}
+          surface={release ? 'boxed' : 'flat'}
           showOpen={false}
           valueClassName='font-sans'
           onCopyError={() => toast.error('Could not copy link')}
@@ -267,13 +335,70 @@ export function LibraryAssetSharePanel({
           ) : null}
         </div>
       )}
-      {overflowItems.length > 0 ? (
+      {release &&
+      (access?.reset?.open ?? resetOpen) &&
+      link?.copy &&
+      link.blocker ? (
+        <AlertDialog
+          open
+          onOpenChange={access?.reset?.onOpenChange ?? setResetOpen}
+        >
+          <AlertDialogContent aria-modal='true'>
+            <AlertDialogTitle>Reset Access?</AlertDialogTitle>
+            <AlertDialogDescription>
+              People with the previous private link will lose access. Send them
+              the new link to restore it.
+            </AlertDialogDescription>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                destructive
+                disabled={isRevoking}
+                onClick={() => void handleRevoke()}
+              >
+                Reset Access
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      ) : null}
+      {!(release && access?.reset) && overflowItems.length > 0 ? (
         <OverflowMenu
           label={`Share link actions for ${asset.title}`}
           items={overflowItems}
           testId={`library-asset-share-overflow-${asset.id}`}
         />
       ) : null}
+    </div>
+  );
+
+  if (!release || !access) return row;
+  const onProfile = Boolean(
+    profile &&
+      profile.id === profileId &&
+      profile.id === asset.profileId &&
+      isReadablePublicProfile(artistHandle, profile) &&
+      asset.status === 'released' &&
+      asset.approvalStatus === 'approved' &&
+      asset.profileVisibility === 'visible' &&
+      !access.disabled
+  );
+  const archived = asset.lifecycleStatus === 'archived';
+  return (
+    <div className='space-y-1.5'>
+      <LibraryLinkAccess
+        value={asset.profileVisibility}
+        onValueChange={access.onValueChange}
+        disabled={archived || access.disabled}
+      />
+      {row}
+      {link && (
+        <p className='system-b-library-meta-text text-secondary-token'>
+          {archived
+            ? 'Restore the release to allow public access.'
+            : accessDescription(link.blocker, onProfile)}
+        </p>
+      )}
     </div>
   );
 }

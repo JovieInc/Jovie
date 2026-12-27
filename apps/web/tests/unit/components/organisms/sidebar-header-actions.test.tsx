@@ -233,8 +233,11 @@ describe('sidebar header actions row', () => {
     const brandRow = actions.closest('[data-sidebar-brand-row]');
     expect(brandRow).toHaveClass('items-center');
     expect(actions).toHaveClass('items-center', 'sidebar-pen-header-bell');
+    // Search is the sidebar's first content row, never part of the header.
     expect(
-      document.querySelector('[data-search-row], [data-app-search-trigger]')
+      actions
+        .closest('[data-sidebar="header"]')
+        ?.querySelector('[data-search-row], [data-app-search-trigger]')
     ).toBeNull();
 
     const toggleSlot = controls.toggle.closest(

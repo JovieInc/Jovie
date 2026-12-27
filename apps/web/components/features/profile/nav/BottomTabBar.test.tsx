@@ -1,18 +1,13 @@
 /**
  * Unit tests for BottomTabBar (JOV-2022)
- *
- * Covers:
- *  - All four destinations render whether or not events exist
  *  - Active destination is marked with aria-current="page"
  *  - Tab click handler calls onTabSelect with correct mode
  *  - Grid column count matches the shared destination contract
  *  - Get updates is not an equal-weight destination
  *  - Fan-capture flags do not hide Home · Music · Events · About
  *  - One shared flat lens follows the active tab (spring or snap)
- *  - Labels are visible words, and the strip marks itself stuck (JOV-17936)
- *  - Arrow keys: BottomTabBar.arrows.test.tsx (JOV-17936)
+ *  - Labels are visible words; Home hides with an empty catalog (JOV-17949)
  */
-
 import {
   act,
   fireEvent,
@@ -51,7 +46,9 @@ describe('BottomTabBar — tab rendering', () => {
     render(<BottomTabBar {...makeProps({ hasTourDates: true })} />);
     expect(screen.getByRole('button', { name: 'Home' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Music' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Events' })).toBeInTheDocument();
+    const events = screen.getByRole('button', { name: 'Events' });
+    expect(events.querySelector('svg')).toHaveClass('lucide-calendar');
+    expect(events.querySelector('svg')).not.toHaveClass('lucide-calendar-days');
     expect(screen.getByRole('button', { name: 'About' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Shows' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Alerts' })).toBeNull();
@@ -72,9 +69,14 @@ describe('BottomTabBar — tab rendering', () => {
   });
 
   it('hides Music when the profile has no music (JOV-17936)', () => {
-    render(<BottomTabBar {...makeProps({ hasMusic: false })} />);
+    const view = render(<BottomTabBar {...makeProps({ hasMusic: false })} />);
     expect(screen.queryByRole('button', { name: 'Music' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Home' })).toBeInTheDocument();
+    view.unmount();
+    render(
+      <BottomTabBar {...makeProps({ hasMusic: false, hasHome: false })} />
+    );
+    expect(screen.queryByRole('button', { name: 'Home' })).toBeNull();
   });
 
   it.each([

@@ -1,3 +1,8 @@
+import {
+  QueryClient,
+  QueryClientProvider,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -6,6 +11,7 @@ import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import type { Artist } from '@/types/db';
 import { AlertGrowthLanding } from './AlertGrowthLanding';
 
+const observeClient = vi.fn();
 const mutateAsync = vi.fn();
 
 vi.mock('next/navigation', () => ({
@@ -14,7 +20,10 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/lib/analytics', () => ({ track: vi.fn() }));
 vi.mock('@/lib/error-tracking', () => ({ captureError: vi.fn() }));
 vi.mock('@/lib/queries/useNotificationStatusQuery', () => ({
-  useSubscribeNotificationsMutation: () => ({ mutateAsync }),
+  useSubscribeNotificationsMutation: () => {
+    observeClient(useQueryClient());
+    return { mutateAsync };
+  },
 }));
 
 const artist = {
@@ -25,9 +34,20 @@ const artist = {
 
 beforeEach(() => {
   mutateAsync.mockReset();
+  observeClient.mockClear();
 });
 
 describe('AlertGrowthLanding', () => {
+  it('preserves an existing query client for the subscription mutation', () => {
+    const client = new QueryClient();
+    render(
+      <QueryClientProvider client={client}>
+        <AlertGrowthLanding artist={artist} />
+      </QueryClientProvider>
+    );
+    expect(observeClient.mock.lastCall?.[0]).toBe(client);
+  });
+
   it.each([
     [false, true, 'US'],
     [true, false, 'CA'],
@@ -63,10 +83,14 @@ describe('AlertGrowthLanding', () => {
     expect(
       screen.getByRole('link', { name: 'Back To Mock Artist' })
     ).toBeVisible();
-    expect(screen.getByText('New music the moment it launches')).toBeVisible();
     expect(
-      screen.getByText('Merch launches and major announcements')
+      screen.getByRole('heading', { name: 'Join The List.' })
     ).toBeVisible();
+    // Nothing sends a release, show or merch message yet, so this page may
+    // only offer the list itself.
+    expect(container).not.toHaveTextContent(
+      /the moment|presale|new music|merch/i
+    );
     expect(container).not.toHaveTextContent(/\bdrops?\b/i);
     await expectNoA11yViolations(container);
   });
@@ -140,6 +164,25 @@ describe('AlertGrowthLanding', () => {
     await user.type(screen.getByLabelText('Email address'), 'fan@example.com');
     await user.click(screen.getByRole('button', { name: 'Get alerts' }));
     expect(await screen.findByTestId('alerts-landing-success')).toBeVisible();
+  });
+
+  it('replaces the email form with the receipt instead of a code field', async () => {
+    const user = userEvent.setup();
+    mutateAsync.mockResolvedValue({
+      pendingConfirmation: true,
+      requiresOtp: false,
+      emailDispatched: true,
+    });
+    render(<AlertGrowthLanding artist={{ ...artist, id: 'pending' }} />);
+    expect(screen.queryByRole('button', { name: 'Text Me' })).toBeNull();
+    await user.type(screen.getByLabelText('Email address'), 'fan@example.com');
+    await user.click(screen.getByRole('button', { name: 'Get alerts' }));
+    expect(
+      await screen.findByText('Check your email to confirm')
+    ).toBeVisible();
+    expect(screen.queryByText('You’re on the list')).toBeNull();
+    expect(screen.queryByTestId('alerts-landing-success')).toBeNull();
+    expect(screen.queryByRole('textbox')).toBeNull();
   });
 
   it('keeps the form and shows the error when the request fails offline', async () => {

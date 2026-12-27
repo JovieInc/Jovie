@@ -33,7 +33,7 @@ const rows: AdminContactRow[] = [
     dedupeKey: 'handle:bedford',
     stage: 'suggested',
     overrideStage: null,
-    displayName: 'The Bedfords',
+    displayName: null,
     email: null,
     handle: 'bedford',
     avatarUrl: null,

@@ -73,7 +73,11 @@ describe('/api/library/profile-visibility', () => {
       itemKind: 'release',
       profileVisibility: 'hidden',
     });
-    expect(mutationMocks.invalidateProfileCache).toHaveBeenCalledWith('tim');
+    expect(mutationMocks.invalidateProfileCache).toHaveBeenCalledWith(
+      'tim',
+      undefined,
+      { privacyChanged: true }
+    );
   });
 
   it('rejects a profile the session does not own', async () => {

@@ -81,21 +81,15 @@ describe('ProfileMobileNotificationsFlow', () => {
   );
 
   it.each(['capture_success', 'done'] as const)(
-    'keeps the semantic accent usable in the %s success shadow',
+    'shows a confirmed check without a photo-tinted rim in %s',
     step => {
-      const { container } = renderFlow({
-        step,
-        accentHex: 'var(--color-accent)',
-      });
-
+      renderFlow({ step });
       const flow = screen.getByTestId('profile-mobile-notifications-flow');
-      expect(flow.style.getPropertyValue('--mobile-flow-accent')).toBe(
-        'var(--color-accent)'
-      );
-      expect(container.querySelector('[style*="box-shadow"]')).toHaveStyle({
-        boxShadow:
-          '0 20px 44px rgba(0,0,0,0.28), inset 0 0 0 1px color-mix(in srgb, var(--mobile-flow-accent) 33.333%, transparent)',
-      });
+      const check = flow.querySelector('.lucide-check');
+      expect(check).toHaveClass('text-success');
+      expect(check?.parentElement).not.toHaveClass('rounded-full');
+      expect(flow.style.getPropertyValue('--mobile-flow-accent')).toBe('');
+      expect(flow.querySelector('[style*="box-shadow"]')).toBeNull();
     }
   );
 
@@ -141,6 +135,35 @@ describe('ProfileMobileNotificationsFlow', () => {
       expect(input.className).not.toMatch(/\b(?:outline-none|ring-)/);
     }
   );
+
+  it('keeps Back in the floating drawer header on later steps', () => {
+    const onBack = vi.fn();
+    renderFlow({
+      presentation: 'drawer',
+      copy: 'join-list',
+      step: 'otp',
+      onBack,
+    });
+
+    const drawer = screen.getByRole('dialog', { name: 'Enter the code' });
+    expect(drawer).toHaveClass('profile-drawer-floating');
+    screen.getByTestId('profile-drawer-back-button').click();
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('says only that the fan joins the list in the drawer', () => {
+    renderFlow({
+      presentation: 'drawer',
+      copy: 'join-list',
+      step: 'capture_success',
+      successContactEcho: 'an•••@example.com',
+    });
+
+    expect(
+      screen.getByRole('dialog', { name: 'You’re on the list' })
+    ).toHaveAccessibleDescription('an•••@example.com is on Tim White’s list.');
+    expect(screen.queryByText(/updates are on/i)).toBeNull();
+  });
 
   it('keeps the inline flow outside modal dialog semantics', () => {
     renderFlow({ presentation: 'inline', step: 'email' });

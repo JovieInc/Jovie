@@ -14,9 +14,14 @@ function conversationAudienceCondition(
     return like(chatConversations.title, `${OV_CONVERSATION_TITLE_PREFIX}%`);
   }
 
-  return or(
-    isNull(chatConversations.title),
-    notLike(chatConversations.title, `${OV_CONVERSATION_TITLE_PREFIX}%`)
+  // Claimed signup interviews retain their session ID, even after older
+  // welcome flows attached them to a profile. Keep them out of app history.
+  return and(
+    isNull(chatConversations.sessionId),
+    or(
+      isNull(chatConversations.title),
+      notLike(chatConversations.title, `${OV_CONVERSATION_TITLE_PREFIX}%`)
+    )
   );
 }
 

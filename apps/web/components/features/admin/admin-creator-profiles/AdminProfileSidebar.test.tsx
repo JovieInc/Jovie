@@ -32,6 +32,7 @@ describe('AdminProfileSidebar certificate', () => {
     );
 
     const panel = screen.getByTestId('identity-enrichment-panel');
+    expect(panel).not.toHaveClass('px-1');
     const label = within(panel).getByText('Identity enrichment');
     expect(label).not.toHaveClass('uppercase');
     expect(within(panel).getAllByText('Not checked')).toHaveLength(3);

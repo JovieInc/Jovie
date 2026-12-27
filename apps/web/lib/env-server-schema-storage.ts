@@ -9,6 +9,8 @@ export const storageServerEnvSchema = z.object({
   BLOB_READ_WRITE_TOKEN: z.string().optional(),
   BLOB_STORE_ID: z.string().optional(),
   BLOB_WEBHOOK_PUBLIC_KEY: z.string().optional(),
+  // Dedicated credential for verified private storage only.
+  PRIVATE_BLOB_READ_WRITE_TOKEN: z.string().optional(),
   // Private Cloudflare R2 bucket for Studio takes. The key reaches only this
   // bucket. Takes refuse to upload while any of the four is missing.
   TELEPROMPTER_R2_ENDPOINT: z.string().optional(),

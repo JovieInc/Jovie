@@ -15,7 +15,7 @@ interface ProductFeatureLandingProps {
   /** Repo path of the page component, for the section owner contract. */
   readonly owner: string;
   /** What the page showcases: a phone-sized product or a compact panel. */
-  readonly kind: Exclude<MarketingFeatureHeroKind, 'wide'>;
+  readonly kind: Exclude<MarketingFeatureHeroKind, 'wide' | 'route'>;
   /** Opens the panel with the shared demo release (release pages only). */
   readonly showRelease?: boolean;
   readonly copy: {

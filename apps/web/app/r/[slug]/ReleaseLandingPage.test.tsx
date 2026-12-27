@@ -95,9 +95,20 @@ describe('ReleaseLandingPage cert floors', () => {
     expect(share).toHaveFocus();
   });
 
+  it('keeps the claim action in the fan menu without a banner', async () => {
+    renderPage({ claimMenuHref: '/l/abcd2345/claim', initialMenuOpen: true });
+    expect(
+      screen.queryByTestId('smartlink-claim-banner')
+    ).not.toBeInTheDocument();
+    const claim = await screen.findByRole('link', { name: 'Claim this page' });
+    expect(claim).toHaveAttribute('href', '/l/abcd2345/claim');
+    expect(claim).toHaveClass('profile-drawer-row', 'gap-4', 'text-base');
+  });
+
   it('dismisses the claim banner from PlainButton', async () => {
     const user = userEvent.setup();
     renderPage({
+      claimMenuHref: '/l/abcd2345/claim',
       claimBanner: {
         profileId: 'profile-claim-1',
         username: WEB196_RELEASE_ARGS.artist.handle ?? 'demo',
@@ -111,5 +122,9 @@ describe('ReleaseLandingPage cert floors', () => {
     expect(
       screen.queryByTestId('smartlink-claim-banner')
     ).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
+    expect(
+      await screen.findByRole('link', { name: 'Claim this page' })
+    ).toHaveAttribute('href', '/l/abcd2345/claim');
   });
 });

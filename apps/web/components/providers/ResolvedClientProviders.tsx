@@ -5,6 +5,7 @@ import type { ThemeMode } from '@/types';
 interface ResolvedClientProvidersProps {
   readonly children: React.ReactNode;
   readonly forceSignedOutDefaults?: boolean;
+  readonly serverUserId?: Promise<string | null>;
   readonly initialThemeMode?: ThemeMode;
   readonly themeNonce?: string;
   readonly skipCoreProviders?: boolean;
@@ -13,6 +14,7 @@ interface ResolvedClientProvidersProps {
 export async function ResolvedClientProviders({
   children,
   forceSignedOutDefaults = false,
+  serverUserId,
   initialThemeMode,
   themeNonce,
   skipCoreProviders,
@@ -23,6 +25,7 @@ export async function ResolvedClientProviders({
     <ClientProviders
       authBootstrap={authBootstrap}
       forceSignedOutDefaults={forceSignedOutDefaults}
+      serverUserId={serverUserId}
       initialThemeMode={initialThemeMode}
       themeNonce={themeNonce}
       skipCoreProviders={skipCoreProviders}

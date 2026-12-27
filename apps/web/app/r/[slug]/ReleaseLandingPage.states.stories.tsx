@@ -35,7 +35,9 @@ export const Empty: Story = {
 export const ErrorClaimBanner: Story = {
   args: {
     ...WEB196_RELEASE_ARGS,
+    claimMenuHref: '/l/abcd2345/claim',
     claimBanner: {
+      linkCode: 'abcd2345',
       profileId: 'profile-claim-1',
       username: WEB196_RELEASE_ARGS.artist.handle ?? 'demo',
     },
@@ -156,5 +158,54 @@ export const WheelPandoraToYouTubeMusic: Story = {
         url,
       };
     }),
+  },
+};
+
+/** /l/[code] keeps the service dial active when the artist has no profile. */
+export const LinkWithoutProfile: Story = {
+  args: {
+    ...WEB196_RELEASE_ARGS,
+    artist: {
+      name: WEB196_RELEASE_ARGS.artist.name,
+      handle: null,
+      avatarUrl: null,
+    },
+    tracking: {
+      contentType: 'track',
+      contentId: 'abcd2345',
+      smartLinkSlug: 'abcd2345',
+      smartLinkViewId: 'fcef5e78-9357-4034-b484-5a7a9a16ef44',
+    },
+    claimMenuHref: '/l/abcd2345/claim',
+    claimBanner: null,
+  },
+};
+
+export const FanClaimMenu: Story = {
+  args: {
+    ...WEB196_RELEASE_ARGS,
+    claimMenuHref: '/l/abcd2345/claim',
+    initialMenuOpen: true,
+    claimBanner: null,
+  },
+};
+
+/** The verified destination when a shared recording lives on an album. */
+export const ClaimedTrackOnAlbum: Story = {
+  args: {
+    ...WEB196_RELEASE_ARGS,
+    parentRelease: {
+      title: 'Glass Coast',
+      url: '/jovie-screen-fixture/screen-cert-release',
+    },
+    primaryArtists: [
+      WEB196_RELEASE_ARGS.artist,
+      { name: 'Guest Vocalist', handle: null },
+    ],
+    tracking: {
+      ...WEB196_RELEASE_ARGS.tracking,
+      contentType: 'track',
+    },
+    claimBanner: null,
   },
 };

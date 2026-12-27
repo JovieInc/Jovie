@@ -82,6 +82,7 @@ const SENSITIVE_KEY_WORDS = new Set([
 /** `key` redacts only beside one of these (`apiKey`, `x-api-key`). */
 const KEY_QUALIFIERS = new Set([
   'api',
+  'release',
   'secret',
   'private',
   'access',
@@ -255,7 +256,9 @@ export function redactSensitiveString(text: string): string {
   if (isSensitiveStringValue(text)) {
     return REDACTED;
   }
-  return text.replace(PII_SUBSTRING_PATTERN, REDACTED);
+  return text
+    .replace(/([?&]key=)[^&\s#]+/gi, '$1' + REDACTED)
+    .replace(PII_SUBSTRING_PATTERN, REDACTED);
 }
 
 /**

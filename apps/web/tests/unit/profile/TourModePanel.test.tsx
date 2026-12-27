@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  ProfileEventRows,
   TourDrawerContent,
   TourModePanel,
 } from '@/components/features/profile/TourModePanel';
@@ -220,7 +221,7 @@ describe('TourModePanel', () => {
       'profile-glass-pill--flat'
     );
     expect(notificationsCta).toHaveTextContent('Turn on event alerts');
-    expect(notificationsCta).toHaveClass('h-auto', 'min-h-7');
+    expect(notificationsCta).toHaveClass('h-auto', 'min-h-8');
     expect(notificationsCta).toHaveClass(
       'before:h-full',
       'before:min-h-11',
@@ -231,7 +232,7 @@ describe('TourModePanel', () => {
     }
   });
 
-  it('keeps the preview empty-state action growable with 28px and 44px minima', () => {
+  it('keeps the preview empty-state action growable with 32px and 44px minima', () => {
     render(
       <TourDrawerContent artist={artist} tourDates={[]} renderMode='preview' />
     );
@@ -239,7 +240,7 @@ describe('TourModePanel', () => {
     const previewCta = screen.getByRole('button', {
       name: 'Turn on event alerts',
     });
-    expect(previewCta).toHaveClass('h-auto', 'min-h-7');
+    expect(previewCta).toHaveClass('h-auto', 'min-h-8');
     expect(previewCta).toHaveClass(
       'before:h-full',
       'before:min-h-11',
@@ -314,4 +315,19 @@ describe('TourModePanel', () => {
     expect(screen.getByText('Apr')).toBeInTheDocument();
     expect(screen.getByText('25')).toBeInTheDocument();
   });
+});
+
+it('keeps Tickets on the full event row and labels sold out dates without a link', () => {
+  render(
+    <ProfileEventRows
+      artist={artist}
+      tourDates={[{ ...nycDate, ticketStatus: 'sold_out' }, londonDate]}
+    />
+  );
+  const tickets = screen.getByRole('link', { name: /Tickets for The O2/ });
+  expect(tickets).toHaveAttribute('href', londonDate.ticketUrl);
+  fireEvent.click(tickets);
+  expect(ticketClickMock).toHaveBeenCalled();
+  expect(screen.getByText('Sold Out').closest('a')).toBeNull();
+  expect(screen.getAllByRole('link')).toHaveLength(1);
 });

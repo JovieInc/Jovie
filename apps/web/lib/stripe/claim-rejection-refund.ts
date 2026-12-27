@@ -1,6 +1,7 @@
 import 'server-only';
 
 import type Stripe from 'stripe';
+import { captureCriticalError } from '@/lib/error-tracking';
 import { stripe } from '@/lib/stripe/client';
 
 /**
@@ -19,6 +20,41 @@ export interface ClaimRejectionRefundResult {
   /** Amount refunded in the smallest currency unit, null when nothing was paid. */
   readonly amount: number | null;
   readonly canceled: boolean;
+}
+
+export type ClaimRefundStatus = 'succeeded' | 'pending' | 'failed' | null;
+
+export async function readClaimRefundStatus(
+  refundId: string
+): Promise<ClaimRefundStatus> {
+  try {
+    const { status } = await stripe.refunds.retrieve(refundId);
+    switch (status) {
+      case 'succeeded':
+      case 'pending':
+        return status;
+      case 'failed':
+      case 'canceled':
+        return 'failed';
+      default:
+        return null;
+    }
+  } catch {
+    return null;
+  }
+}
+
+export async function alertClaimRefundFailure(
+  refund: Pick<Stripe.Refund, 'id' | 'metadata' | 'status'>
+): Promise<void> {
+  if (refund.metadata?.source !== 'claim_verification_rejected') return;
+  if (refund.status !== 'failed' && refund.status !== 'canceled') return;
+
+  await captureCriticalError(
+    'Claim reimbursement failed',
+    new Error('Stripe did not complete the claim reimbursement'),
+    { refundId: refund.id, status: refund.status }
+  );
 }
 
 function idOf(
@@ -113,6 +149,7 @@ export async function refundFirstMonthAndCancel(input: {
       },
       { idempotencyKey: input.idempotencyKey }
     );
+    if (refund) await alertClaimRefundFailure(refund);
     refundId = refund?.id ?? null;
     amount = refund?.amount ?? invoice.amount_paid;
   }

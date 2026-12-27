@@ -1,46 +1,33 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/react';
-import type { ComponentProps, FormEvent, ReactNode } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { TaskWorkspaceHeaderBar } from '@/components/features/dashboard/tasks/TaskWorkspaceHeaderBar';
 
-const WEB_ROOT = join(__dirname, '../../..');
-
-function readSource(relativePath: string): string {
-  return readFileSync(join(WEB_ROOT, relativePath), 'utf8');
-}
-
-vi.mock('@jovie/ui', async importOriginal => ({
-  ...(await importOriginal<typeof import('@jovie/ui')>()),
-  Button: ({
-    children,
-    ...props
-  }: ComponentProps<'button'> & { readonly children: ReactNode }) => (
-    <button type='button' {...props}>
-      {children}
+vi.mock('@/components/molecules/filters', () => ({
+  TableFilterDropdown: ({
+    buttonClassName,
+  }: {
+    readonly buttonClassName: string;
+  }) => (
+    <button className={buttonClassName} type='button'>
+      Filters
     </button>
   ),
-  Input: ({ value, onChange, ...props }: ComponentProps<'input'>) => (
-    <input value={value} onChange={onChange} {...props} />
-  ),
-}));
-
-vi.mock('@/components/molecules/filters', () => ({
-  TableFilterDropdown: () => <button type='button'>Filters</button>,
 }));
 
 vi.mock('@/components/organisms/table', () => ({
   PageToolbar: ({
     start,
     end,
+    endClassName,
   }: {
     readonly start: ReactNode;
     readonly end?: ReactNode;
+    readonly endClassName?: string;
   }) => (
     <div>
       <div>{start}</div>
-      <div>{end}</div>
+      <div className={endClassName}>{end}</div>
     </div>
   ),
   PageToolbarActionButton: ({
@@ -101,23 +88,22 @@ function createBaseProps() {
 }
 
 describe('TaskWorkspaceHeaderBar', () => {
-  it('keeps Tasks toolbar and filter controls at 28px on desktop', () => {
-    const headerSource = readSource(
-      'components/features/dashboard/tasks/TaskWorkspaceHeaderBar.tsx'
+  it('centers compact actions in the Work header slot while saving', () => {
+    render(
+      <TaskWorkspaceHeaderBar
+        {...createBaseProps()}
+        mode='create'
+        createPending
+        draftTitle='Finish release notes'
+      />
     );
-
-    expect(headerSource).toContain('sm:before:h-7 sm:before:min-w-0');
-    expect(headerSource).toContain(
-      'const TASK_TOOLBAR_ICON_BUTTON_CLASSNAME = cn('
-    );
-    expect(headerSource).toContain("'h-7 w-7 px-0'");
-    expect(headerSource).toContain("'sm:before:w-7'");
-    expect(headerSource).toContain("'h-7 px-2.5'");
-    expect(headerSource).toContain("'h-7 max-w-lg min-w-0'");
-    expect(headerSource).not.toMatch(/(?<![\w-])h-8(?![\w-])/);
-    expect(headerSource).toContain(
-      'buttonClassName={TASK_TOOLBAR_ICON_BUTTON_CLASSNAME}'
-    );
+    for (const name of ['Create', 'Cancel']) {
+      const action = screen.getByRole('button', { name });
+      expect(action).toHaveClass('h-7', 'min-h-7', 'before:min-h-11');
+      expect(action.parentElement).toHaveClass('h-8', 'items-center');
+    }
+    expect(screen.getByRole('button', { name: 'Create' })).toBeDisabled();
+    expect(screen.getByLabelText('New Task Name')).toHaveClass('h-7');
   });
 
   it('renders a flat default shell with task actions', () => {
@@ -127,7 +113,11 @@ describe('TaskWorkspaceHeaderBar', () => {
     expect(subheader).not.toHaveClass('border-b');
     expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
     expect(screen.getByText('2 Open Tasks')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Filters' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Filters' })).toHaveClass(
+      'h-7',
+      'min-h-7',
+      'w-7'
+    );
     expect(
       screen.getByRole('button', { name: 'Display Options' })
     ).toBeInTheDocument();

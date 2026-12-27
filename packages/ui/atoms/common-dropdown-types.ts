@@ -4,6 +4,7 @@ import type {
   CSSProperties,
   KeyboardEvent,
   ReactNode,
+  Ref,
 } from 'react';
 
 /**
@@ -13,13 +14,6 @@ import type {
  * - 'context': Right-click context menu
  */
 export type CommonDropdownVariant = 'dropdown' | 'select' | 'context';
-
-/**
- * Size variants for dropdown menus
- * - 'default': Standard size (user menu, bulk actions, notifications)
- * - 'compact': Dense size for tables, sidebars, and inline actions
- */
-export type CommonDropdownSize = 'default' | 'compact';
 
 /**
  * Item types within the dropdown
@@ -195,13 +189,6 @@ export interface CommonDropdownProps {
   readonly variant?: CommonDropdownVariant;
 
   /**
-   * Size variant - controls density of menu content
-   * - 'default': Standard padding/font for primary menus
-   * - 'compact': Tighter padding/font for table actions and sidebars
-   */
-  readonly size?: CommonDropdownSize;
-
-  /**
    * Items to render in the dropdown
    */
   readonly items: CommonDropdownItem[];
@@ -217,6 +204,9 @@ export interface CommonDropdownProps {
    * - 'select': Select-style button with ChevronDown
    */
   readonly defaultTriggerType?: 'button' | 'select';
+  readonly selectTriggerId?: string;
+  readonly selectTriggerRef?: Ref<HTMLButtonElement>;
+  readonly selectTriggerLabel?: string;
 
   /**
    * Icon for default button trigger
@@ -349,13 +339,6 @@ export interface CommonDropdownProps {
   readonly scrollBody?: CommonDropdownScrollBody;
 
   /**
-   * Open/close motion. Omitted, the menu fades (opacity only). Pass
-   * `MENU_MOTION_ANCHORED` for a subtle scale and fade from the trigger, with
-   * a faster exit. Reduced motion removes both.
-   */
-  readonly motion?: CommonDropdownMotion;
-
-  /**
    * Loading state (shows spinner)
    */
   readonly isLoading?: boolean;
@@ -444,11 +427,4 @@ export interface CommonDropdownScrollBody {
     query: string,
     setQuery: (query: string) => void
   ) => void;
-}
-
-/** Open/close motion for a menu surface. */
-export interface CommonDropdownMotion {
-  /** Written to `data-motion` so tests and visual checks can read it. */
-  readonly name: string;
-  readonly className: string;
 }

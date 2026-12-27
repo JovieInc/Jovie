@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
-  MENU_ITEM_COMPACT,
+  MENU_ITEM_BASE,
   subMenuContentClasses,
 } from '@jovie/ui/lib/dropdown-styles';
 import { render, screen, within } from '@testing-library/react';
@@ -77,14 +77,14 @@ describe('UtmLinksLanding', () => {
         .map(row => row.textContent)
     ).toEqual(['Smart Link', 'Instagram', 'Story']);
 
-    // Rows wear the app's compact menu row token through the menu, the
+    // Rows wear the app's shared menu row token through the menu, the
     // open path its highlighted state, so the picture cannot drift from the
     // live menu.
     expect(menus[0]?.parentElement?.className).toContain(
       SHARE_MENU_WRAPPER_CLASSES
     );
     expect(SHARE_MENU_WRAPPER_CLASSES).toBe(
-      wrapperClassesFromTokens(subMenuContentClasses, MENU_ITEM_COMPACT)
+      wrapperClassesFromTokens(subMenuContentClasses, MENU_ITEM_BASE)
     );
     expect(SHARE_MENU_WRAPPER_CLASSES).toContain(
       '*:*:data-highlighted:bg-surface-hover'

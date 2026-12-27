@@ -267,7 +267,7 @@ describe('BillingDashboard', () => {
     });
 
     expect(screen.getByText('Free')).toBeInTheDocument();
-    expect(screen.getByText('Artist Presence')).toBeInTheDocument();
+    expect(screen.getByText('Jovie Pro')).toBeInTheDocument();
     // Max is contact-sales only; its early-access card is hidden by default
     // (NEXT_PUBLIC_FEATURE_MAX_PLAN defaults off, JOV-INV-046).
     expect(screen.queryByText('Max')).not.toBeInTheDocument();
@@ -284,7 +284,7 @@ describe('BillingDashboard', () => {
     renderBillingDashboard();
 
     await waitFor(() => {
-      expect(screen.getByText('Artist Presence Plan')).toBeInTheDocument();
+      expect(screen.getByText('Jovie Pro Plan')).toBeInTheDocument();
     });
 
     expect(screen.getByText('Active')).toBeInTheDocument();

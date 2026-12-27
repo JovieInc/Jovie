@@ -5,6 +5,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AppShellFrame } from '@/components/organisms/AppShellFrame';
 import { AppShellSkeleton } from '@/components/organisms/AppShellSkeleton';
 
+// Warm the module alongside the other shell imports. The frame still owns
+// the deferred mount, and the test measures the mount without compilation.
+import '@/components/organisms/DesktopTitlebar';
+
 vi.mock('next/navigation', () => ({
   usePathname: () => '/app',
 }));
@@ -46,9 +50,6 @@ describe('AppShellFrame', () => {
 
   it('mounts exactly one deferred titlebar in the desktop shell', async () => {
     document.documentElement.dataset.desktopRuntime = 'electron';
-    // Warm the deferred chunk first so a cold import under a loaded runner
-    // cannot outlast findBy's wait. The slot still mounts it lazily.
-    await import('@/components/organisms/DesktopTitlebar');
     render(<AppShellFrame sidebar={null} main={<div>Desktop content</div>} />);
 
     const titlebar = await screen.findByTestId('electron-titlebar-row');
@@ -141,8 +142,8 @@ describe('AppShellFrame', () => {
     );
     expect(shellBody).toHaveClass(
       'transition-[gap,padding]',
-      'duration-cinematic',
-      'ease-cinematic',
+      'duration-slow',
+      'ease-out',
       'motion-reduce:transition-none'
     );
     expect(mainContent).toHaveClass('lg:shadow-(--app-shell-shadow)');
@@ -375,8 +376,8 @@ describe('AppShellFrame', () => {
     expect(mount).toHaveClass('h-full', 'min-h-0', 'flex', 'flex-col');
     expect(mount).toHaveClass(
       'transition-shell-rail-allocation',
-      'duration-cinematic',
-      'ease-cinematic',
+      'duration-slow',
+      'ease-out',
       'motion-reduce:transition-none'
     );
     expect(mount).toContainElement(screen.getByTestId('fixture-sidebar'));
@@ -434,12 +435,12 @@ describe('AppShellFrame', () => {
 
     expect(mainPlane).toHaveClass(
       'transition-[flex-basis,width]',
-      'duration-cinematic',
+      'duration-slow',
       'motion-reduce:transition-none'
     );
     expect(screen.getByTestId('app-shell-scroll')).toHaveClass(
       'transition-[flex-basis,width]',
-      'duration-cinematic',
+      'duration-slow',
       'motion-reduce:transition-none'
     );
     expect(
@@ -447,8 +448,8 @@ describe('AppShellFrame', () => {
         .getByTestId('app-shell-scroll')
         .closest('[data-app-shell-content-column]')
     ).toHaveClass(
-      'transition-[flex-basis,width]',
-      'duration-cinematic',
+      'transition-shell-rail-allocation',
+      'duration-slow',
       'motion-reduce:transition-none'
     );
   });

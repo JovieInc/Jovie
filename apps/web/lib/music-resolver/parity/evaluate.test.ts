@@ -21,7 +21,7 @@ describe('music resolver parity eval', () => {
   it('keeps unfinished assertion storage red without a fabricated lease', async () => {
     const report = await runParityEvaluation();
     expect(report.denominator).toBe(
-      8 + 14 + CHARTMETRIC_ENDPOINT_COUNT + SOCIALBLADE_ROWS.length
+      8 + 15 + CHARTMETRIC_ENDPOINT_COUNT + SOCIALBLADE_ROWS.length
     );
     expect(report.passing).toBe(REQUIRED_LOCAL_PASS_IDS.length);
     expect(report.unblockedFailures.map(row => row.id)).toEqual([

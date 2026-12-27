@@ -127,9 +127,9 @@ export const MARKETING_PAGE_CONTRACTS = {
     routeGlob: '(marketing)/artist-notifications/page.tsx',
     copyScope: 'music',
     url: APP_ROUTES.ARTIST_NOTIFICATIONS,
-    job: 'explain automatic fan notification value',
-    proof: 'capture, opt-in, and reactivation flow evidence',
-    successEvent: 'artist starts the notification workflow',
+    job: 'explain listener sign-up on the profile',
+    proof: 'sign-up sheet, Audience screen, profile, and release page',
+    successEvent: 'artist claims a profile',
     primaryCta: START_CTA,
   },
   '(marketing)/download/page.tsx': {

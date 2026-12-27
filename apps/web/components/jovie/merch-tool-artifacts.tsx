@@ -148,20 +148,14 @@ export function renderMerchGenerationArtifact(
   if (isMerchSourceSelectionOutput(output)) {
     return (
       <ChatMerchSourceSelectionCard
-        message={output.message}
+        message='Choose a confirmed catalog phrase before Jovie generates any artwork.'
         candidates={output.candidates}
       />
     );
   }
   if (isZeroDesignMerchOutput(output)) {
     return (
-      <ChatMerchZeroDesignCard
-        message={
-          typeof output.nextStep === 'string' && output.nextStep.length > 0
-            ? output.nextStep
-            : undefined
-        }
-      />
+      <ChatMerchZeroDesignCard message='Try a different phrase or design.' />
     );
   }
   if (isChatMerchDesignCarouselResult(output)) {

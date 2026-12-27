@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSubscriptionForm } from '@/features/profile/artist-notifications-cta/useSubscriptionForm';
 import { NOTIFICATION_COPY } from '@/lib/notifications/client';
+import { useFanConfirmation } from '@/lib/notifications/fan-confirmation-client';
 import type { Artist } from '@/types/db';
 
 const mockShowSuccess = vi.hoisted(() => vi.fn());
@@ -97,30 +98,31 @@ describe('useSubscriptionForm', () => {
     );
   });
 
-  it('starts a resend cooldown when subscription requires OTP verification', async () => {
-    mockSubscribeMutateAsync.mockResolvedValueOnce({
-      pendingConfirmation: true,
-    });
-
-    const { result } = renderHook(() => useSubscriptionForm({ artist }));
-
-    await act(async () => {
-      result.current.handleEmailChange('fan@example.com');
-    });
-
-    const beforeSubmit = Date.now();
-
-    await act(async () => {
-      await result.current.handleSubscribe();
-    });
-
-    expect(result.current.otpStep).toBe('verify');
-    expect(result.current.resendCooldownEnd).toBeGreaterThanOrEqual(
-      beforeSubmit + 30_000
-    );
-    expect(result.current.resendCooldownEnd).toBeLessThanOrEqual(
-      Date.now() + 30_000
-    );
+  it('uses the link even without a code hint and waits 30 seconds for resend', async () => {
+    vi.useFakeTimers();
+    try {
+      mockSubscribeMutateAsync.mockResolvedValueOnce({
+        pendingConfirmation: true,
+        emailDispatched: true,
+      });
+      const { result } = renderHook(() => ({
+        form: useSubscriptionForm({ artist }),
+        notice: useFanConfirmation(artist.id),
+      }));
+      act(() => result.current.form.handleEmailChange('fan@example.com'));
+      await act(async () => {
+        expect(await result.current.form.handleSubscribe()).toBe('check_email');
+      });
+      expect(result.current.form.otpStep).toBe('input');
+      expect(result.current.notice.view).toBe('pending');
+      act(() => vi.advanceTimersByTime(29999));
+      expect(result.current.notice.resend).toBeUndefined();
+      act(() => vi.advanceTimersByTime(1));
+      expect(result.current.notice.resend).toBeDefined();
+      act(() => result.current.notice.dismiss());
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('fires otp_verified event with source context on successful OTP verification (JOV-2360)', async () => {

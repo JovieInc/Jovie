@@ -6,6 +6,7 @@ import {
   PROFILE_ACCENT_ION_FALLBACK,
   readProfileAccentTheme,
 } from '@/lib/profile/profile-theme';
+import { getContrastTextOnBrand } from '@/lib/utils/color';
 
 describe('profile theme helpers', () => {
   it('reads a valid stored profile accent', () => {
@@ -97,50 +98,31 @@ describe('profile theme helpers', () => {
     ).toEqual({});
   });
 
-  it('maps accent tokens into the shared shell css vars', () => {
-    const vars = buildProfileAccentCssVars({
-      version: 1,
-      primaryHex: '#d3834e',
-      sourceUrl: 'https://example.com/avatar.jpg',
-    });
+  it.each(['#d3834e', '#2468cb', '#888888'])(
+    'keeps stored accent %s out of the control palette',
+    primaryHex => {
+      const vars = buildProfileAccentCssVars({
+        version: 1,
+        primaryHex,
+        sourceUrl: 'https://example.com/avatar.jpg',
+      });
+      expect(vars).toEqual({});
+      expect(vars).toEqual(buildProfileAccentCssVars(null));
+    }
+  );
 
-    expect(vars).toMatchObject({
-      '--profile-tab-active-bg': expect.stringMatching(/^#/),
-      '--profile-status-pill-bg': expect.stringContaining('rgba'),
-      '--profile-rail-dot-active': expect.stringMatching(/^#/),
-      '--profile-dock-bg': expect.stringContaining('rgba'),
-      '--profile-cover-accent-line': expect.stringContaining('rgba'),
-      '--color-focus-ring': expect.stringMatching(/^#/),
-    });
-    expect(vars).not.toHaveProperty('--profile-panel-gradient');
-  });
-
-  it('falls back to ion when accent is missing or invalid', () => {
-    expect(buildProfileAccentCssVars(null)['--profile-accent-primary']).toBe(
-      PROFILE_ACCENT_ION_FALLBACK
-    );
+  it('keeps the fallback for invalid stored colors', () => {
     expect(normalizeProfileAccentHex('not-a-color')).toBe(
       PROFILE_ACCENT_ION_FALLBACK
     );
   });
 
-  it('uses AA contrast text for medium-bright accent buttons', () => {
-    const vars = buildProfileAccentCssVars({
-      version: 1,
-      primaryHex: '#cf824c',
-      sourceUrl: 'https://example.com/avatar.jpg',
-    });
-
-    expect(vars['--profile-pearl-primary-fg']).toBe('#0f172a');
-  });
-
-  it('falls back to black when slate text is not AA-safe', () => {
-    const vars = buildProfileAccentCssVars({
-      version: 1,
-      primaryHex: '#888888',
-      sourceUrl: 'https://example.com/avatar.jpg',
-    });
-
-    expect(vars['--profile-pearl-primary-fg']).toBe('#000000');
+  it('keeps AA contrast for non-profile brand colors', () => {
+    expect(getContrastTextOnBrand(normalizeProfileAccentHex('#cf824c'))).toBe(
+      '#0f172a'
+    );
+    expect(getContrastTextOnBrand(normalizeProfileAccentHex('#888888'))).toBe(
+      '#000000'
+    );
   });
 });

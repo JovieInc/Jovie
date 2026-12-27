@@ -1,13 +1,19 @@
 import { APP_ROUTES } from '@/constants/routes';
 
-export const DEFAULT_ONBOARDING_RETURN_TO = `${APP_ROUTES.CHAT}?from=onboarding&panel=profile`;
+/** The welcome chat, where setup ends. */
+export const ONBOARDING_WELCOME_CHAT_HREF = `${APP_ROUTES.CHAT}?from=onboarding&panel=profile`;
+
+export const FINISHED_PAGE_RESUME = 'profile-ready';
+
+/** After the upgrade offer: step 4, the finished page (JOV-17962). */
+export const DEFAULT_ONBOARDING_RETURN_TO = `${APP_ROUTES.START}?resume=${FINISHED_PAGE_RESUME}`;
 
 const ALLOWED_ONBOARDING_RESUME_TARGETS = new Set([
   'spotify',
   'dsp',
   'social',
   'releases',
-  'profile-ready',
+  FINISHED_PAGE_RESUME,
 ]);
 
 /**

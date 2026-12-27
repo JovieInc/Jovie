@@ -130,6 +130,20 @@ describe('storybook PR spec selection (JOV-18056)', () => {
     );
   });
 
+  it('selects the elevation matrix for its story and the shell it imports', () => {
+    for (const path of [
+      'apps/web/.storybook/stories/elevation-matrix.stories.tsx',
+      'apps/web/components/molecules/drawer/EntitySidebarShell.tsx',
+    ]) {
+      assert.ok(
+        selectStorybookSpecs([path]).includes(
+          'tests/e2e/storybook-elevation.spec.ts'
+        ),
+        path
+      );
+    }
+  });
+
   it('would have run the spec Jovie#29670 broke', () => {
     assert.deepEqual(
       selectStorybookSpecs(

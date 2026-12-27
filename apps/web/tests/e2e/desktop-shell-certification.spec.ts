@@ -35,7 +35,7 @@ configureShellNavigation();
 const VIEWPORT = { width: 1512, height: 944 } as const;
 const TITLEBAR_HEIGHT = 44;
 const EXPANDED_SIDEBAR_MAX = 260;
-const COLLAPSED_SIDEBAR_WIDTH = 52;
+
 const NAV_ROW_HEIGHT = 28;
 const TITLE_GAP_MIN = 16;
 const TITLE_GAP_MAX = 28;
@@ -86,8 +86,15 @@ async function openOvPeopleShell(
 
   const titlebar = page.getByTestId('electron-titlebar-row');
   await expect(titlebar).toBeVisible({ timeout: 15_000 });
-  await expect(page.locator('#shell-left-rail')).toBeVisible();
-  await expect(page.locator('nav[aria-label="OV Navigation"]')).toBeVisible();
+  const rail = page.locator('#shell-left-rail');
+  const nav = page.locator('nav[aria-label="OV Navigation"]');
+  if (options?.collapsed) {
+    await expect(rail).toHaveAttribute('inert', '');
+    await expect(nav).toBeHidden();
+  } else {
+    await expect(rail).toBeVisible();
+    await expect(nav).toBeVisible();
+  }
 }
 
 function verticalCenter(box: { y: number; height: number }): number {
@@ -182,15 +189,12 @@ test('OV shell collapsed at 1512 certifies rail, title gap, centerline, and scre
   await openOvPeopleShell(page, { collapsed: true });
 
   const rail = page.locator('#shell-left-rail');
-  const railBox = await rail.boundingBox();
-  expect(railBox).not.toBeNull();
-  expect(
-    Math.abs((railBox?.width ?? 0) - COLLAPSED_SIDEBAR_WIDTH),
-    'collapsed #shell-left-rail is 52px'
-  ).toBeLessThanOrEqual(1);
-
-  const visibleLinks = rail.locator('a:visible');
-  expect(await visibleLinks.count()).toBeLessThanOrEqual(8);
+  await expect(rail).toBeHidden();
+  await expect(rail.locator('a:visible')).toHaveCount(0);
+  await expect(page.getByTestId('app-shell-sidebar-mount')).toHaveCSS(
+    'width',
+    '0px'
+  );
 
   // The collapsed controls strip has no room for the bell: it would cover the
   // page title and squeeze the toggle.

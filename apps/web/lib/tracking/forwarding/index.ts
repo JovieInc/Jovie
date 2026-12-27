@@ -445,7 +445,7 @@ async function handleEventResult(
 }
 
 /** Fetch events that need forwarding (new or failed with retry due). */
-async function fetchPendingEvents(limit: number): Promise<PixelEvent[]> {
+export async function fetchPendingEvents(limit: number): Promise<PixelEvent[]> {
   return db
     .select()
     .from(pixelEvents)
@@ -453,7 +453,8 @@ async function fetchPendingEvents(limit: number): Promise<PixelEvent[]> {
       and(
         lte(pixelEvents.forwardAt, new Date()),
         or(
-          eq(pixelEvents.forwardingStatus, {}),
+          // Keep the partial index predicate visible even in generic plans.
+          drizzleSql`${pixelEvents.forwardingStatus} = '{}'::jsonb`,
           drizzleSql`${pixelEvents.forwardingStatus}::jsonb @> '{"facebook":{"status":"failed"}}'::jsonb`,
           drizzleSql`${pixelEvents.forwardingStatus}::jsonb @> '{"google":{"status":"failed"}}'::jsonb`,
           drizzleSql`${pixelEvents.forwardingStatus}::jsonb @> '{"tiktok":{"status":"failed"}}'::jsonb`,
@@ -463,6 +464,7 @@ async function fetchPendingEvents(limit: number): Promise<PixelEvent[]> {
         )
       )
     )
+    .orderBy(pixelEvents.forwardAt)
     .limit(limit);
 }
 

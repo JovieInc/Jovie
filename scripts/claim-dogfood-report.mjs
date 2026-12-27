@@ -155,14 +155,14 @@ export async function reportClaimDogfoodResult(
   return upsert({
     fingerprint,
     labelKey: CLAIM_DOGFOOD_KEY,
-    title: `P0: $12 claim checkout dogfood is red (${fingerprint})`,
+    title: `P0: Pro claim checkout dogfood is red (${fingerprint})`,
     description: [
       '## Source',
       '- Workflow: claim-checkout-dogfood.yml (after each staging deploy, and daily via golden-path-nightly.yml)',
       `- Run: ${runUrl}`,
       '',
       '## Why it matters',
-      'The browser dogfood of the live $12 artist claim (pricing -> /claim search -> fixture artist -> Stripe test checkout -> webhook -> Pro, plus the high-reach pending_verification -> Ovie card -> reject/refund -> approve branch) failed. Buyers may be hitting the same break.',
+      'The browser dogfood of the live Pro artist claim (pricing -> /claim search -> fixture artist -> Stripe test checkout -> webhook -> Pro, plus the high-reach pending_verification -> Ovie card -> reject/refund -> approve branch) failed. Buyers may be hitting the same break.',
       '',
       '## Repro',
       'See docs in apps/web/tests/e2e/claim-checkout.spec.ts and ~/conductor/ops-wt/handoff/checkout-dogfood.md: run the spec with Stripe test keys against a local server with E2E_USE_TEST_AUTH_BYPASS=1.',

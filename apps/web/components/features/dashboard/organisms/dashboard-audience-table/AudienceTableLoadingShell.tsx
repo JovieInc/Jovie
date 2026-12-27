@@ -49,13 +49,13 @@ export function AudienceTableLoadingShell() {
     >
       <div className='flex-1 min-h-0 overflow-hidden bg-(--app-shell-content-surface)'>
         <div className='flex h-full min-h-0 flex-col'>
-          <div className='flex-1 min-h-0 overflow-hidden sm:hidden'>
+          <div className='flex-1 min-h-0 overflow-hidden md:hidden'>
             <div className='divide-y divide-subtle'>
               {AUDIENCE_MOBILE_ROW_KEYS.map(key => (
                 <div
                   key={key}
                   data-testid='audience-mobile-loading-row'
-                  className='flex items-center gap-3 px-4 py-3'
+                  className='flex h-(--phone-list-row-height) items-center gap-3 px-4'
                 >
                   <LoadingSkeleton
                     height='h-9'
@@ -78,12 +78,12 @@ export function AudienceTableLoadingShell() {
             </div>
           </div>
 
-          <div className='max-sm:hidden flex-1 min-h-0 overflow-hidden'>
+          <div className='max-md:hidden flex-1 min-h-0 overflow-hidden'>
             <UnifiedTableSkeleton
               columns={AUDIENCE_LOADING_COLUMNS}
               skeletonRows={SKELETON_ROW_COUNT.TABLE}
               skeletonColumnConfig={AUDIENCE_TABLE_SKELETON_COLUMN_CONFIG}
-              rowMode='list'
+              rowMode='compact'
               minWidth='800px'
               className='text-app'
               containerClassName={AUDIENCE_TABLE_CONTAINER_CLASS}

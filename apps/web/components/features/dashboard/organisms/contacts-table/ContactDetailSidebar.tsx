@@ -278,7 +278,7 @@ export const ContactDetailSidebar = memo(function ContactDetailSidebar({
                 onClose={handleClose}
               />
             }
-            className='px-3 pt-3'
+            className='pt-3'
             titleClassName='text-base leading-5 tracking-tighter'
             data-testid='contact-detail-entity-header'
           />

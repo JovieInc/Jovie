@@ -9,6 +9,7 @@ import {
   useState,
 } from 'react';
 import { UNKNOWN_INBOX_NAVIGATION_AVAILABILITY } from '@/lib/inbox/navigation-availability';
+import { useWaitingAvailability } from '@/lib/inbox/useWaitingAvailability';
 import { UNKNOWN_AVATAR_QUALITY } from '@/lib/profile/avatar-quality';
 import { applyCacheScope } from '@/lib/queries/cache-isolation';
 import type { DashboardData } from './actions';
@@ -40,8 +41,6 @@ function normalizeDashboardData(value: DashboardData): DashboardData {
     ...value,
     avatarQuality: value.avatarQuality ?? UNKNOWN_AVATAR_QUALITY,
     bioLinkActivation: value.bioLinkActivation ?? null,
-    inboxNavigation:
-      value.inboxNavigation ?? UNKNOWN_INBOX_NAVIGATION_AVAILABILITY,
     profileCompletion: value.profileCompletion ?? EMPTY_PROFILE_COMPLETION,
   };
 }
@@ -88,15 +87,20 @@ export function DashboardDataProvider({
     []
   );
 
+  const inboxNavigation = useWaitingAvailability(
+    selectedProfile?.id,
+    value.inboxNavigation
+  );
   const normalizedValue = useMemo(
     () => ({
       ...normalizeDashboardData(value),
+      inboxNavigation: inboxNavigation ?? UNKNOWN_INBOX_NAVIGATION_AVAILABILITY,
       identities: value.creatorProfiles,
       activeIdentity: selectedProfile,
       selectedProfile,
       updateSelectedProfileSettings,
     }),
-    [selectedProfile, updateSelectedProfileSettings, value]
+    [inboxNavigation, selectedProfile, updateSelectedProfileSettings, value]
   );
 
   return (

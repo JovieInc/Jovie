@@ -4,6 +4,32 @@ import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { DrawerAnalyticsSummaryCard } from './DrawerAnalyticsSummaryCard';
 
 describe('DrawerAnalyticsSummaryCard', () => {
+  it.each(['error', 'ready'] as const)(
+    'uses a flush note without reserving blank space on flat %s panels',
+    state => {
+      render(
+        <DrawerAnalyticsSummaryCard
+          testId='summary'
+          variant='flat'
+          metrics={[]}
+          state={state}
+          stableLayout
+          reserveFooterSlot
+          emptyMessage='No clicks'
+        />
+      );
+      expect(
+        screen.getByText(
+          state === 'error' ? 'Analytics unavailable' : 'No clicks'
+        ).parentElement
+      ).toHaveClass('min-h-12', 'px-0');
+      expect(screen.getByTestId('summary-body').className).not.toMatch(
+        /min-h-|p[x]?-/
+      );
+      expect(screen.queryByTestId('summary-footer')).toBeNull();
+    }
+  );
+
   it('renders large metrics and an optional footer', async () => {
     const { container } = render(
       <DrawerAnalyticsSummaryCard

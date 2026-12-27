@@ -97,14 +97,19 @@ function ToolEventFeedback({
       conversationId={feedback.conversationId}
       toolCallId={event.toolCallId}
       toolName={event.toolName}
-      excerpt={event.summary ?? undefined}
       className={className}
     />
   );
 }
 
 function isInsightsResult(result: unknown): result is ChatInsightsToolResult {
-  return typeof result === 'object' && result !== null && 'success' in result;
+  return (
+    typeof result === 'object' &&
+    result !== null &&
+    'success' in result &&
+    'insights' in result &&
+    Array.isArray(result.insights)
+  );
 }
 
 function isSocialLinkResult(result: unknown): result is SocialLinkToolResult {
@@ -140,9 +145,7 @@ function isLockedToolEvent(event: PersistedToolEvent): boolean {
 
 function getLockedPlanRequired(event: PersistedToolEvent): string {
   const plan = event.output?.plan_required;
-  return typeof plan === 'string' && plan.length > 0
-    ? plan
-    : PRO_PLAN_DISPLAY_NAME;
+  return plan === 'Max' || plan === 'Enterprise' ? plan : PRO_PLAN_DISPLAY_NAME;
 }
 
 function getToolStatusTitle(event: PersistedToolEvent): string {
@@ -170,31 +173,17 @@ function getToolStatusTitle(event: PersistedToolEvent): string {
 
 function getToolStatusBody(event: PersistedToolEvent): string | undefined {
   if (isLockedToolEvent(event)) {
-    const reason = event.output?.reason;
-    return typeof reason === 'string' && reason.length > 0
-      ? reason
-      : event.summary;
+    const feature = getToolUiConfig(event.toolName).label;
+    return `${feature} requires the ${getLockedPlanRequired(event)} plan.`;
   }
-
-  switch (event.state) {
-    case 'running':
-      return event.summary;
-    case 'failed': {
-      const presentation = resolveToolFailurePresentation({
-        toolName: event.toolName,
-        errorCode: event.errorCode,
-        errorMessage: event.errorMessage ?? event.summary,
-        retryable: event.retryable,
-      });
-      return presentation.body;
-    }
-    case 'denied':
-      return event.errorMessage ?? event.summary;
-    case 'needs-approval':
-      return event.errorMessage ?? 'Approval required before continuing.';
-    case 'succeeded':
-      return event.summary ?? 'Completed';
-  }
+  if (event.state === 'needs-approval')
+    return 'Approval required before continuing.';
+  if (event.state !== 'failed') return undefined;
+  return resolveToolFailurePresentation({
+    toolName: event.toolName,
+    errorCode: event.errorCode,
+    retryable: event.retryable,
+  }).body;
 }
 
 function getToolStatusNextStep(event: PersistedToolEvent): string | undefined {
@@ -205,7 +194,6 @@ function getToolStatusNextStep(event: PersistedToolEvent): string | undefined {
   return resolveToolFailurePresentation({
     toolName: event.toolName,
     errorCode: event.errorCode,
-    errorMessage: event.errorMessage ?? event.summary,
     retryable: event.retryable,
   }).nextStep;
 }
@@ -279,7 +267,6 @@ function ToolActivityRow({
   const nextStep = getToolStatusNextStep(event);
   const isError = event.state === 'failed' || event.state === 'denied';
   const isLocked = isLockedToolEvent(event);
-  const showVerboseDetails = isVerboseToolModeEnabled();
   const iconState =
     status === 'succeeded'
       ? 'success'
@@ -320,31 +307,14 @@ function ToolActivityRow({
         >
           {title}
         </div>
+        {/* Reserve the detail line across status changes, even for silent results. */}
         <div
           className='system-b-chat-activity-body h-4 truncate'
-          title={[body, nextStep].filter(Boolean).join(' ')}
+          title={[body, nextStep].filter(Boolean).join(' ') || undefined}
         >
           {body}
           {nextStep ? ` ${nextStep}` : null}
         </div>
-        {showVerboseDetails ? (
-          <details
-            data-testid='chat-tool-verbose'
-            className='system-b-chat-activity-verbose'
-          >
-            <summary className='cursor-pointer select-none text-secondary-token'>
-              Verbose tool details
-            </summary>
-            <dl className='mt-1 grid grid-cols-[72px_minmax(0,1fr)] gap-x-2 gap-y-0.5'>
-              <dt>Tool</dt>
-              <dd className='min-w-0 truncate font-mono'>{event.toolName}</dd>
-              <dt>State</dt>
-              <dd className='font-mono'>{event.state}</dd>
-              <dt>Call</dt>
-              <dd className='min-w-0 truncate font-mono'>{event.toolCallId}</dd>
-            </dl>
-          </details>
-        ) : null}
       </div>
       <ToolEventFeedback
         event={event}
@@ -554,9 +524,7 @@ function renderReleasePitchArtifact(event: PersistedToolEvent): ReactNode {
     return (
       <ChatPitchCard
         state='error'
-        error={
-          event.errorMessage ?? event.summary ?? 'Pitch generation failed.'
-        }
+        error={getToolStatusBody(event) ?? 'Pitch generation failed.'}
       />
     );
   }
@@ -668,8 +636,6 @@ function renderVideoRecordingArtifact(
 
 function isPresenceBuildArtifactOutput(output: unknown): output is {
   action: 'presence_build_artifact';
-  title?: string;
-  summary?: string;
   facts?: ReadonlyArray<{ label: string; value: string }>;
   href?: string;
   draftText?: string;
@@ -690,7 +656,7 @@ function renderPresenceBuildArtifact(event: PersistedToolEvent): ReactNode {
       <ChatPresenceArtifactCard
         state='error'
         title={label}
-        error={event.errorMessage ?? event.summary}
+        error={getToolStatusBody(event)}
       />
     );
   }
@@ -699,8 +665,7 @@ function renderPresenceBuildArtifact(event: PersistedToolEvent): ReactNode {
   return (
     <ChatPresenceArtifactCard
       state='success'
-      title={typeof out.title === 'string' ? out.title : label}
-      summary={typeof out.summary === 'string' ? out.summary : event.summary}
+      title={label}
       facts={Array.isArray(out.facts) ? out.facts : []}
       href={typeof out.href === 'string' ? out.href : undefined}
       draftText={typeof out.draftText === 'string' ? out.draftText : undefined}
@@ -754,7 +719,6 @@ function renderArtifactFailureCard(
   const presentation = resolveToolFailurePresentation({
     toolName: event.toolName,
     errorCode: event.errorCode,
-    errorMessage: event.errorMessage ?? event.summary,
     retryable: event.retryable,
   });
 
@@ -779,7 +743,11 @@ function renderArtifactCard(
   const renderer = ARTIFACT_RENDERERS[event.toolName];
 
   if (event.state === 'failed') {
-    return renderer?.(event, profileId) ?? renderArtifactFailureCard(event);
+    // Never let a success card interpret a raw failure envelope as content.
+    return (
+      renderer?.({ ...event, output: undefined }, profileId) ??
+      renderArtifactFailureCard(event)
+    );
   }
 
   if (event.state === 'running') {
@@ -835,14 +803,14 @@ function renderToolActivityGroups({
 
   for (const event of events) {
     const config = getToolUiConfig(event.toolName);
-    // Operational data payloads (summer.ops-card.v1) render as editorial
-    // cards + charts regardless of the tool's registry hint (JOV-6708).
     const opsCard =
-      event.state === 'succeeded' ? opsCardFromToolOutput(event.output) : null;
+      event.state === 'succeeded' && config.opsCard
+        ? opsCardFromToolOutput(event.output)
+        : null;
     // Locked results always render as status rows — artifact cards expect
     // real generation payloads.
     const artifactCard = opsCard ? (
-      <ChatOpsDataCard card={opsCard} summary={event.summary} />
+      <ChatOpsDataCard card={{ ...opsCard, summary: undefined }} />
     ) : config.renderer === 'artifact' && !isLockedToolEvent(event) ? (
       renderArtifactCard(event, profileId)
     ) : null;
@@ -892,7 +860,11 @@ function renderToolActivityGroups({
 }
 
 export function getRenderableToolEvents(parts: readonly MessagePart[]) {
-  return encodeToolEvents(parts) ?? [];
+  // Both streamed and rehydrated parts pass here. Keep raw notes for the model
+  // and persistence. Only registered cards and authored status copy reach chat.
+  return (encodeToolEvents(parts) ?? []).filter(
+    event => !getToolUiConfig(event.toolName).hidden
+  );
 }
 
 export function ToolPartsRenderer({

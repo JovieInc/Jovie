@@ -657,6 +657,9 @@ const SECTION_RESOLUTIONS = {
     MARKETING_PEN_CONTRACT_IDS.section.contentProse,
     'data-pen-contract={MARKETING_PEN_CONTRACT_IDS.section.contentProse}'
   ),
+  'feature-layout': unresolved(
+    'JOV-17951 feature layouts are source components with no Pen root yet. Live pages do not bind them.'
+  ),
   'blog-feed': {
     sourceBacked: true,
     resolvedSource: 'apps/web/app/(marketing)/blog/BlogFeed.tsx',

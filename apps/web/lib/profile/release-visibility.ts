@@ -29,12 +29,17 @@ type ProfileReleaseVisibilityInput = {
 export function getProfileReleaseVisibility(
   release: ProfileReleaseVisibilityInput | null | undefined,
   settings: { showOldReleases?: boolean } | null | undefined,
-  now?: Date
+  now?: Date,
+  options?: { readonly requireArtwork?: boolean }
 ): ProfileReleaseVisibility | null {
   if (!release) return null;
 
   const currentTime = now ?? new Date();
-  if (!isPublicReleaseEligible(release, currentTime)) {
+  if (
+    !isPublicReleaseEligible(release, currentTime, {
+      requireArtwork: options?.requireArtwork,
+    })
+  ) {
     return null;
   }
 

@@ -68,7 +68,7 @@ describe('locked Pen marketing chrome (JOV-6179)', () => {
     expect(glassAuthActions).toMatch(
       /<HeaderPrimaryAuthLink\s+href=\{publicCta.href\}\s+label=\{publicCta.label\}\s+className='marketing-glass-header__cta'/
     );
-    // The shared Button owns the 28px minimum and native text growth.
+    // The shared Button owns the 32px minimum and native text growth.
     expect(ctaRule).toBeDefined();
     expect(ctaRule).not.toMatch(
       /(?:^|;)\s*(?:height|min-height|max-height)\s*:/

@@ -1,9 +1,16 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { CopyableUrlRow } from './CopyableUrlRow';
 
 describe('CopyableUrlRow', () => {
+  it('delegates artist copy without displaying a credential', () => {
+    const onCopy = vi.fn().mockResolvedValue(undefined);
+    render(<CopyableUrlRow url='https://jov.ie/finch/song' onCopy={onCopy} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Copy link' }));
+    expect(onCopy).toHaveBeenCalledOnce();
+    expect(screen.getByText(/finch\/song/)).not.toHaveTextContent('key=');
+  });
   it('offers Copy and Open by default', () => {
     render(<CopyableUrlRow url='https://jov.ie/tim/song' />);
     expect(screen.getByRole('button', { name: 'Copy link' })).toBeVisible();
