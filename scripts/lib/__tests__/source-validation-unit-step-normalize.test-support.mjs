@@ -45,7 +45,18 @@ function budgetStep(step) {
         'export NODE_OPTIONS="--max-old-space-size=$heap"',
       ].join('\n')
     )
-    .replace('--maxWorkers="$(nproc)"', '--maxWorkers="$workers"');
+    .replace('--maxWorkers="$(nproc)"', '--maxWorkers="$workers"')
+    .replace('--pool=forks --maxWorkers=', '--maxWorkers=')
+    .replace(
+      '# Same fast config, pool and quarantine as the merge-group shards;',
+      [
+        '# Job-wide high-water mark includes the coordinator and native memory.',
+        'if [[ -r /sys/fs/cgroup/memory.peak ]]; then',
+        '  trap \'echo "Unit job peak bytes: $(cat /sys/fs/cgroup/memory.peak), limit: $(cat /sys/fs/cgroup/memory.max)"\' EXIT',
+        'fi',
+        '# Same fast config, project pools and quarantine as the merge-group shards;',
+      ].join('\n')
+    );
   return { ...step, run };
 }
 
