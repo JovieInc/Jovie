@@ -252,7 +252,7 @@ describe('CheckoutSuccessPage — analytics and shell', () => {
       expect.any(Object)
     );
     expect(
-      screen.getByRole('button', { name: /try again/i })
+      screen.getByRole('button', { name: /check again/i })
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /open jovie/i })).toHaveAttribute(
       'href',

@@ -126,7 +126,7 @@ describe('Banner semantic feedback surface', () => {
     expect(action).toHaveAttribute('data-size', 'sm');
     expect(action).toHaveClass(
       'h-auto',
-      'min-h-7',
+      'min-h-8',
       'before:h-full',
       'before:min-h-11',
       'before:min-w-11'

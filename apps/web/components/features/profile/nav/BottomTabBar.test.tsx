@@ -1,14 +1,11 @@
 /**
  * Unit tests for BottomTabBar (JOV-2022)
- *
- * Covers:
- *  - All four destinations render whether or not events exist
  *  - Active destination is marked with aria-current="page"
  *  - Tab click handler calls onTabSelect with correct mode
  *  - Grid column count matches the shared destination contract
  *  - Get updates is not an equal-weight destination
  *  - Fan-capture flags do not hide Home · Music · Events · About
- *  - One shared flat lens follows the active tab (spring or snap)
+ *  - One shared glass capsule follows the active tab
  *  - Labels are visible words; Home hides with an empty catalog (JOV-17949)
  */
 import {
@@ -22,9 +19,6 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { BottomTabBarProps } from './BottomTabBar';
 import { BottomTabBar } from './BottomTabBar';
-
-// The global setup stubs motion/react; the lens tests need the real springs.
-vi.mock('motion/react', async importOriginal => importOriginal());
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -49,7 +43,9 @@ describe('BottomTabBar — tab rendering', () => {
     render(<BottomTabBar {...makeProps({ hasTourDates: true })} />);
     expect(screen.getByRole('button', { name: 'Home' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Music' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Events' })).toBeInTheDocument();
+    const events = screen.getByRole('button', { name: 'Events' });
+    expect(events.querySelector('svg')).toHaveClass('lucide-calendar');
+    expect(events.querySelector('svg')).not.toHaveClass('lucide-calendar-days');
     expect(screen.getByRole('button', { name: 'About' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Shows' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Alerts' })).toBeNull();
@@ -64,7 +60,7 @@ describe('BottomTabBar — tab rendering', () => {
       expect(icons).toHaveLength(1);
       expect(icons[0]).toHaveAttribute('aria-hidden', 'true');
       expect(icons[0]).toHaveClass('size-5');
-      expect(icons[0]).toHaveAttribute('stroke-width', '1.75');
+      expect(icons[0]).toHaveAttribute('stroke-width', '1.8');
       expect(tab).toHaveTextContent('');
     }
   });
@@ -164,7 +160,7 @@ describe('BottomTabBar — active state', () => {
     const weights = screen
       .getAllByRole('button')
       .map(tab => tab.querySelector('svg')?.getAttribute('stroke-width'));
-    expect(new Set(weights)).toEqual(new Set(['1.75']));
+    expect(new Set(weights)).toEqual(new Set(['1.8']));
   });
 
   it('does not promote Get updates into a destination when subscribe is requested', () => {
@@ -206,12 +202,12 @@ describe('BottomTabBar — active state', () => {
       expect(btn).not.toHaveAttribute('aria-current', 'page');
     }
   });
-  it('colours active and inactive tabs from the media token, not raw white', () => {
+  it('marks just the selected icon for the brighter glass foreground', () => {
     render(<BottomTabBar {...makeProps({ activeTab: 'listen' })} />);
     const music = screen.getByRole('button', { name: 'Music' });
     const home = screen.getByRole('button', { name: 'Home' });
-    expect(music).toHaveClass('text-on-media');
-    expect(home).toHaveClass('text-on-media/60');
+    expect(music).toHaveClass('profile-tabs-active');
+    expect(home).not.toHaveClass('profile-tabs-active');
     for (const tab of [music, home]) {
       expect(tab).toHaveAttribute('type', 'button');
       expect(tab.className).not.toContain('text-white');
@@ -289,10 +285,10 @@ describe('BottomTabBar — grid layout', () => {
     expect(grid?.getAttribute('style')).toContain('repeat(3,');
   });
 
-  it('gives every named cell the full 44px row as its hit area', () => {
+  it('gives every named cell the full 48px row as its hit area', () => {
     const { container } = render(<BottomTabBar {...makeProps()} />);
     const grid = container.querySelector('[style*="grid-template-columns"]');
-    expect(grid?.className).toContain('h-11');
+    expect(grid?.className).toContain('h-12');
 
     const buttons = container.querySelectorAll('button');
     for (const btn of buttons) {
@@ -421,16 +417,17 @@ describe('BottomTabBar — shared lens', () => {
 
     const moved = screen.getByTestId('profile-bottom-nav-indicator');
     expect(moved).toBe(lens);
-    // Springing, not snapping: the lens has not landed synchronously.
-    expect(moved.style.transform).not.toContain('translateX(200%)');
+    expect(moved).toHaveClass('profile-tabs-capsule');
+    expect(screen.getByTestId('profile-bottom-nav')).toHaveClass(
+      'profile-tabs'
+    );
+    expect(moved.querySelector('hr')).toBeNull();
     expect(moved).toHaveAttribute('data-active-index', '2');
     // Label-agnostic: the third destination (tour) is the active cell.
     expect(screen.getAllByRole('button')[2]).toHaveAttribute(
       'aria-current',
       'page'
     );
-    // The spring settles on the new column (with a hint of overshoot, it
-    // never stays short of the target).
     await waitFor(
       () => {
         expect(moved.style.transform).toContain('translateX(200%)');
@@ -447,7 +444,7 @@ describe('BottomTabBar — shared lens', () => {
     rerender(<BottomTabBar {...makeProps({ activeTab: 'about' })} />);
 
     const lens = screen.getByTestId('profile-bottom-nav-indicator');
-    // A snap lands within a frame; a spring would still be mid-flight.
+
     await waitFor(
       () => {
         expect(lens.style.transform).toContain('translateX(300%)');

@@ -60,6 +60,7 @@ export const EmptyUpdateSlot: Story = { args: { children: null } };
 export const WhatsNew: Story = {
   render: () => (
     <DockWhatsNewCard
+      url='https://jov.ie/changelog/2026-12-26'
       title='Your latest releases'
       onOpen={fn()}
       onDismiss={fn()}
@@ -71,7 +72,10 @@ export const WhatsNew: Story = {
 export const LongContentWhatsNew: Story = {
   render: () => (
     <DockWhatsNewCard
-      title='Release pages now show every streaming service, presave countdowns and per-territory analytics'
+      url='https://jov.ie/changelog/2026-12-26'
+      title='Your plan carries over to signup'
+      deck='December 26, 2026'
+      picture='/images/changelog/pricing-signup-plan-v2.webp'
       onOpen={fn()}
       onDismiss={fn()}
     />
@@ -95,6 +99,7 @@ export const PartialInstallIOS: Story = {
 export const FallbackArtwork: Story = {
   render: () => (
     <DockWhatsNewCard
+      url='https://jov.ie/changelog/2026-12-26'
       title='Start from an old waitlist link'
       onOpen={fn()}
       onDismiss={fn()}
@@ -111,12 +116,13 @@ export const FallbackArtwork: Story = {
     );
     await expect(
       canvas.getByRole('link', { name: /Read update/ })
-    ).toHaveAttribute('href', '/changelog');
+    ).toHaveAttribute('href', 'https://jov.ie/changelog/2026-12-26');
   },
 };
 export const ErrorLoadingPicture: Story = {
   render: () => (
     <DockWhatsNewCard
+      url='https://jov.ie/changelog/2026-12-26'
       title='Keep your Spotify link during setup'
       deck='December 25, 2026'
       picture='/images/hero/changelog-version.webp'
@@ -141,6 +147,7 @@ export const Stacked: Story = {
     <>
       <DockUpdateCard {...args} />
       <DockWhatsNewCard
+        url='https://jov.ie/changelog/2026-12-26'
         title='Your latest releases'
         onOpen={fn()}
         onDismiss={fn()}

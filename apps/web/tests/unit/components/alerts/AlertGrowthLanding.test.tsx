@@ -90,7 +90,7 @@ describe('<AlertGrowthLanding>', () => {
   it('renders the artist name in the hero copy', () => {
     render(<AlertGrowthLanding smsEnabled artist={ARTIST} />);
     expect(screen.getByText(/Tim White/)).toBeDefined();
-    expect(screen.getByText(/Get alerts first/i)).toBeDefined();
+    expect(screen.getByText(/^Join the list\.$/i)).toBeDefined();
   });
 
   it('always exposes in-page escape hatches back to the profile', () => {

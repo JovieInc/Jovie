@@ -1,9 +1,12 @@
 'use client';
 
 import { Button } from '@jovie/ui';
-import dynamic from 'next/dynamic';
+import { Ellipsis, Share } from 'lucide-react';
+import Image from 'next/image';
+import './OnboardingSaveStep.css';
 import NextLink from 'next/link';
-import { useId } from 'react';
+import { lazy, Suspense, useId } from 'react';
+import { ErrorBoundary } from 'react-error-boundary';
 import { getProfileUrl } from '@/constants/domains';
 import { APP_ROUTES } from '@/constants/routes';
 import { useShareLink } from '@/hooks/useShareLink';
@@ -19,15 +22,6 @@ import {
   OnboardingStepFrame,
   OnboardingStepHeading,
 } from './OnboardingStepFrame';
-
-// The live page template is heavy, so the words and buttons paint first.
-const ProfileSurfacePreview = dynamic(
-  () =>
-    import('@/features/profile/ProfileSurfacePreview').then(
-      module => module.ProfileSurfacePreview
-    ),
-  { ssr: false }
-);
 
 export interface OnboardingLiveStepProps {
   /** The artist's own page, with their real releases. */
@@ -119,23 +113,86 @@ export function OnboardingLiveStep({
             {copied ? 'Link copied' : ''}
           </span>
         </div>
-        <figure className='system-b-onboarding-live-phone bg-base'>
-          <figcaption className='sr-only'>
-            {`${name}’s page at jov.ie/${username}`}
-          </figcaption>
-          <div inert aria-hidden>
-            <ProfileSurfacePreview
-              artist={toPreviewArtistRecord(preview.artist)}
-              socialLinks={[]}
-              latestRelease={preview.releases[0]}
-              releases={preview.releases}
-              profileHref={`/${username}`}
-              hideHeaderSocialLinks
-              dataTestId='onboarding-live-page'
-            />
-          </div>
-        </figure>
+        <OnboardingPagePreview preview={preview} showReleases />
       </section>
     </OnboardingStepFrame>
+  );
+}
+
+const ProfileSurfacePreview = lazy(async () => ({
+  default: (await import('@/features/profile/ProfileSurfacePreview'))
+    .ProfileSurfacePreview,
+}));
+
+export function OnboardingPagePreview({
+  preview,
+  showReleases = false,
+}: Readonly<{ preview: UpgradePreview; showReleases?: boolean }>) {
+  const { username } = preview.artist;
+  const name = previewArtistName(preview.artist);
+  if (showReleases && preview.releases.length) {
+    return (
+      <ErrorBoundary fallback={null}>
+        <Suspense fallback={null}>
+          <figure className='system-b-onboarding-live-phone' data-catalog>
+            <figcaption className='sr-only'>
+              {`${name}’s page at jov.ie/${username}`}
+            </figcaption>
+            <div
+              inert
+              aria-hidden
+              data-no-photo={!preview.artist.avatarUrl || undefined}
+            >
+              <ProfileSurfacePreview
+                artist={toPreviewArtistRecord(preview.artist)}
+                socialLinks={[]}
+                latestRelease={preview.releases[0]}
+                releases={preview.releases}
+                profileHref={`/${username}`}
+                hideHeaderSocialLinks
+                dataTestId='onboarding-live-page'
+              />
+            </div>
+          </figure>
+        </Suspense>
+      </ErrorBoundary>
+    );
+  }
+  return (
+    <figure className='system-b-onboarding-live-phone'>
+      <figcaption className='sr-only'>
+        {`${name}’s page at jov.ie/${username}`}
+      </figcaption>
+      <div inert aria-hidden data-testid='onboarding-live-page'>
+        <div className='absolute right-5 top-5 flex gap-5'>
+          <Share size={18} />
+          <Ellipsis size={18} />
+        </div>
+        {preview.artist.avatarUrl ? (
+          <Image
+            src={preview.artist.avatarUrl}
+            alt=''
+            width={80}
+            height={80}
+            className='absolute top-12 size-20 rounded-full object-cover'
+            unoptimized
+          />
+        ) : null}
+        <span
+          dir='auto'
+          className='max-w-full truncate text-2xl leading-8 tracking-tight'
+        >
+          {name}
+        </span>
+        <span
+          dir='ltr'
+          className='max-w-full truncate text-xs text-secondary-token'
+        >
+          <span>jov.ie/</span>
+          {username}
+        </span>
+        <span className='onboarding-preview-updates'>Get Updates</span>
+      </div>
+    </figure>
   );
 }

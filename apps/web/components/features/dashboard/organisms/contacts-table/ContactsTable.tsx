@@ -16,6 +16,7 @@ import { useTableMeta } from '@/contexts/TableMetaContext';
 import { DrawerToggleButton } from '@/features/dashboard/atoms/DrawerToggleButton';
 import type { EditableContact } from '@/features/dashboard/hooks/useContactsManager';
 import { AudienceWorkspaceSwitch } from '@/features/dashboard/molecules/AudienceWorkspaceSwitch';
+import { useBreakpointDown } from '@/hooks/useBreakpoint';
 import { useRegisterRightPanel } from '@/hooks/useRegisterRightPanel';
 import { SIDEBAR_WIDTH, TABLE_MIN_WIDTHS } from '@/lib/constants/layout';
 import { cn } from '@/lib/utils';
@@ -89,12 +90,14 @@ export const ContactsTable = memo(function ContactsTable({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- setTableMeta is a stable context setter
   }, [selectedContactId, contacts.length, isSidebarOpen]);
 
+  const phone = useBreakpointDown('sm');
   const columns = useMemo(
     () =>
       createContactColumns({
         onDelete,
+        phone,
       }),
-    [onDelete]
+    [onDelete, phone]
   );
 
   const handleRowClick = useCallback((contact: EditableContact) => {
@@ -192,7 +195,10 @@ export const ContactsTable = memo(function ContactsTable({
             <>
               <AudienceWorkspaceSwitch value='contacts' />
               <span
-                className={cn(PAGE_TOOLBAR_META_TEXT_CLASS, 'ml-2 shrink-0')}
+                className={cn(
+                  PAGE_TOOLBAR_META_TEXT_CLASS,
+                  'ml-2 shrink-0 max-sm:sr-only'
+                )}
                 data-testid='contacts-toolbar-count'
               >
                 {isLoading && contacts.length === 0 ? (
@@ -251,10 +257,12 @@ export const ContactsTable = memo(function ContactsTable({
               data={contacts}
               columns={columns}
               isLoading={isLoading}
-              rowMode='list'
+              rowMode='compact'
               skeletonColumnConfig={CONTACTS_SKELETON_COLUMN_CONFIG}
               getRowId={contact => contact.id}
-              minWidth={`${TABLE_MIN_WIDTHS.MEDIUM}px`}
+              hideHeader={phone}
+              minWidth={phone ? '0' : `${TABLE_MIN_WIDTHS.MEDIUM}px`}
+              phoneList={phone}
               className='text-app'
               isRowSelected={contact => selectedContactId === contact.id}
               onRowClick={handleRowClick}

@@ -706,7 +706,8 @@ describe('ProfileCompactTemplate', () => {
     );
   });
 
-  it('shows the artist photo as an 80px portrait with only the verified glyph over it', async () => {
+  const portraitSize = 'size-24 md:max-h-20 md:max-w-20';
+  it('reserves a 96px phone portrait capped at 80px from md with only the verified glyph', async () => {
     render(
       <ProfileCompactTemplate
         mode='profile'
@@ -730,14 +731,12 @@ describe('ProfileCompactTemplate', () => {
     expect(artistPhoto).not.toBeNull();
     expect(artistPhoto?.getAttribute('alt') ?? '').toBe('');
     expect(artistPhoto?.className).not.toContain('grayscale');
-    expect(artistPhoto?.closest('.h-20.w-20')).not.toBeNull();
-    // Verified is a glyph with a tooltip, never the visible word.
+    expect(artistPhoto?.closest('.size-24')).toHaveClass(portraitSize);
     const verified = within(identity).getByRole('img', {
       name: 'Verified Jovie Profile',
     });
     expect(verified).toHaveAttribute('title', 'Verified Jovie Profile');
     expect(identity).not.toHaveTextContent(/verified/i);
-    // The cover no longer hosts a photo; it is floating chrome only.
     expect(screen.getByTestId('profile-cover').querySelector('img')).toBeNull();
   });
 
@@ -839,7 +838,8 @@ describe('ProfileCompactTemplate', () => {
     );
 
     const identity = screen.getByTestId('profile-identity-header');
-    expect(identity.querySelector('.h-20.w-20')).not.toBeNull();
+    expect(identity.querySelector('.size-24')).toHaveClass(portraitSize);
+    expect(identity.querySelector('img')).toBeNull();
     expect(screen.queryByTestId('profile-identity-verified')).toBeNull();
   });
 
@@ -2324,6 +2324,10 @@ describe('ProfileCompactTemplate', () => {
   });
 
   it('leads the featured editorial card with the newest catalog release when latestRelease is not provided', async () => {
+    const { ProfilePrimaryTabPanel } = await vi.importActual<
+      typeof import('@/features/profile/ProfilePrimaryTabPanel')
+    >('@/features/profile/ProfilePrimaryTabPanel');
+    mockProfilePrimaryTabPanel.mockImplementation(ProfilePrimaryTabPanel);
     render(
       <ProfileCompactTemplate
         mode='profile'
@@ -2334,23 +2338,13 @@ describe('ProfileCompactTemplate', () => {
       />
     );
 
-    // JOV-7123: the editorial card resolves the newest catalog release as its
-    // subject. JOV-17936: Home is the top of Music, so the rest of the
-    // catalog follows it as the Music list, never as a second card carousel.
     const card = screen.getByTestId('profile-featured-shelf');
     expect(card).toHaveTextContent("Don't Look Down");
     expect(card).not.toHaveTextContent('Holding On');
-    expect(screen.getByTestId('mock-primary-tab-panel')).toHaveAttribute(
-      'data-mode',
-      'listen'
-    );
-    const listed = (
-      mockProfilePrimaryTabPanel.mock.lastCall?.[0] as {
-        readonly releases: readonly { readonly title: string }[];
-      }
-    ).releases.map(release => release.title);
-    expect(listed).toContain('Holding On');
-    expect(listed).not.toContain("Don't Look Down");
+    const listed = screen.getByTestId('profile-primary-tab-releases');
+    expect(listed).toHaveTextContent('Holding On');
+    expect(listed).not.toHaveTextContent("Don't Look Down");
+    expect(within(listed).queryByText('Latest')).toBeNull();
     expect(screen.queryByTestId('profile-home-more-releases')).toBeNull();
     expect(screen.queryByTestId('profile-home-carousel')).toBeNull();
   });

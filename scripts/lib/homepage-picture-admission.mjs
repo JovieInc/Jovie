@@ -1,10 +1,10 @@
 // api-budget: github-actions-token 120/hr - one check-runs read per head that reaches enqueue in green enroll (about 100 runs/hr, at most one such head each) or victim rearm; one annotations read only when that run is red
 // api-budget: github-app-core 20/hr - the latest homepage baseline commit and its pull request, read only for a head whose run reports a real picture difference
 // JOV-18042: count the PR-side homepage picture check at queue entry.
-// Design Match's "Homepage snapshot carried" job renders the same spec the
-// queue compares (ci.yml Visual Snapshot Compare) and names its failure kind
-// with one annotation. Only a real picture difference on this exact head,
-// with no newer homepage baselines on main, keeps the head out. A capture
+// Design Match's "Homepage snapshot carried" job runs the same picture check
+// as the queue (ci.yml Visual Snapshot Compare) and names its failure kind
+// with one annotation. Only a verdict on the page (broken, or a new design
+// with no approval) on this exact head keeps the head out. A capture
 // error, a cancelled or unfinished run, no run, or an unreadable result
 // admits as before and is logged. The queue's own compare is unchanged.
 export const HOMEPAGE_CHECK_NAME = 'Homepage snapshot carried';
@@ -66,7 +66,7 @@ export function homepagePictureVerdict({
 }
 
 export function refusalMessage(prNumber, headSha, verdict) {
-  return `#${prNumber}@${headSha} homepage picture differs from the committed baseline (${verdict.runUrl ?? 'no run url'}); the queue would eject it. Admits again on a new head, a green rerun of ${HOMEPAGE_CHECK_NAME}, or new homepage baselines on main.`;
+  return `#${prNumber}@${headSha} homepage picture check failed (${verdict.runUrl ?? 'no run url'}): the page is broken, or a new design has no approval. The queue would eject it. Admits again on a new head or a green rerun of ${HOMEPAGE_CHECK_NAME}.`;
 }
 
 // Queue commits carry the time the PR was queued, not merged, so a commit

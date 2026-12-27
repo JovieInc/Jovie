@@ -253,7 +253,7 @@ describe('AdminReleasesTableUnified artist identity rows', () => {
 
     expect(source).toContain("'@/lib/tanstack-table'");
     expect(source).not.toContain("'@tanstack/react-table'");
-    expect(source).toContain("rowMode='dense'");
+    expect(source).toContain("rowMode='compact'");
   });
 
   it('renders issue/provider-count flags with the error token, not raw red-* (JOV-6773)', () => {
@@ -309,7 +309,6 @@ describe('AdminReleasesTableUnified artist identity rows', () => {
     );
 
     expect(source).not.toMatch(/\b(?:blue|purple|emerald|amber)-\d/);
-    expect(source).toContain('width={36}');
-    expect(source).toContain('height={36}');
+    expect(source).toMatch(/<TableArtwork[^>]+size=\{36\}/);
   });
 });

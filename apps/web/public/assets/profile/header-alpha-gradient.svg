@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 460" preserveAspectRatio="none">
+  <title>Profile portrait fade</title>
+  <defs>
+    <linearGradient id="fade" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="460">
+      <stop offset="0" stop-color="#050608" stop-opacity=".30"/>
+      <stop offset=".4" stop-color="#050608" stop-opacity=".38"/>
+      <stop offset=".7" stop-color="#050608" stop-opacity=".56"/>
+      <stop offset=".81087" stop-color="#050608" stop-opacity=".72"/>
+      <stop offset=".93913" stop-color="#050608" stop-opacity="1"/>
+      <stop offset="1" stop-color="#050608" stop-opacity="1"/>
+    </linearGradient>
+  </defs>
+  <rect width="1" height="460" fill="url(#fade)"/>
+</svg>

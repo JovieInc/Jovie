@@ -32,6 +32,7 @@ import {
 import { getWaitlistSettings } from '@/lib/waitlist/settings';
 import { countOpenBugReports } from '@/lib/waitlist/support-load.server';
 import { decideSupportLoadCapacity } from '@/lib/waitlist/support-load-capacity';
+import { readStagingSignupVerdict } from './staging-signup-verdict.server';
 
 const THROTTLE_CACHE_MS = 60_000;
 let throttleCache: {
@@ -51,6 +52,8 @@ async function readVerdict(
   waitForChecks: boolean
 ): Promise<GoldenPathVerdict | null> {
   try {
+    const staging = await readStagingSignupVerdict();
+    if (staging !== undefined) return staging;
     const report = waitForChecks
       ? await readEligibilityForSignup()
       : await readCachedAcquisitionEligibility();

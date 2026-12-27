@@ -96,7 +96,7 @@ describe('HomepageEditorialHero', () => {
     expect(submit).toHaveTextContent('Find me');
     expect(submit).toHaveAttribute('data-size', 'marketing');
     expect(submit).toHaveAttribute('data-variant', 'primary');
-    expect(submit).toHaveClass('h-auto', 'min-h-7', 'rounded-full');
+    expect(submit).toHaveClass('h-auto', 'min-h-8', 'rounded-full');
     expect(submit).toHaveClass(
       'before:h-full',
       'before:min-h-11',
