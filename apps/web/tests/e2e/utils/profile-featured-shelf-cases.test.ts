@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import sharp from 'sharp';
+import { contrastRatio, relativeLuminance } from './image-contrast-sample';
 import { waitForSettledProfileLayout } from './profile-admission-layout';
 import {
   DEMO_FEATURED_PROFILE,
@@ -7,6 +9,79 @@ import {
 import { installPublicRouteMocks } from './public-surface-helpers';
 
 export function registerProfileFeaturedShelfCaseTests() {
+  test('phone identity stays in place and legible as white artwork loads', async ({
+    page,
+  }) => {
+    const white = await sharp({
+      create: { width: 320, height: 320, channels: 3, background: 'white' },
+    })
+      .png()
+      .toBuffer();
+    const pending = Promise.withResolvers<void>();
+    await page.route(/white-building|night-ferry\.webp/, async route => {
+      await pending.promise;
+      await route.fulfill({ contentType: 'image/png', body: white });
+    });
+    const targets = page.locator(
+      '.profile-lead-media, .profile-lead-copy, .profile-glass-pill, .profile-featured-shelf-listen'
+    );
+    const measure = () =>
+      targets.evaluateAll(nodes =>
+        nodes
+          .filter(node => node.getBoundingClientRect().width)
+          .flatMap(node => {
+            const { x, y, width, height } = node.getBoundingClientRect();
+            return [x, y, width, height];
+          })
+      );
+    await openFeaturedProfile(page, { width: 390, height: 844 });
+    const before = await measure();
+    pending.resolve();
+    await page
+      .locator('.profile-lead img')
+      .evaluateAll(images =>
+        Promise.all(images.map(image => (image as HTMLImageElement).decode()))
+      );
+    const after = await measure();
+    expect(after.length).toBeGreaterThanOrEqual(24);
+    expect(after).toHaveLength(before.length);
+    for (const [index, value] of after.entries()) {
+      expect(Math.abs(before[index] - value)).toBeLessThanOrEqual(1);
+    }
+    for (const target of [
+      page.getByTestId('profile-identity-link'),
+      page.getByTestId('profile-identity-handle'),
+      page.locator('.profile-phone-identity .profile-glass-pill'),
+    ]) {
+      // Sample a blank part of each line, including the translucent pill face.
+      const { data, info } = await sharp(await target.screenshot())
+        .removeAlpha()
+        .raw()
+        .toBuffer({ resolveWithObject: true });
+      const offset =
+        (Math.floor(info.height / 2) * info.width + info.width - 6) * 3;
+      const bg = relativeLuminance(
+        data[offset],
+        data[offset + 1],
+        data[offset + 2]
+      );
+      const fg = await target.evaluate(element => {
+        const canvas = document.createElement('canvas');
+        const context = canvas.getContext('2d');
+        if (!context) throw new Error('Cannot sample text color');
+        context.fillStyle = getComputedStyle(element).color;
+        context.fillRect(0, 0, 1, 1);
+        return Array.from(context.getImageData(0, 0, 1, 1).data);
+      });
+      const blend = (channel: number) =>
+        data[offset + channel] +
+        ((fg[channel] - data[offset + channel]) * fg[3]) / 255;
+      expect(
+        contrastRatio(bg, relativeLuminance(blend(0), blend(1), blend(2)))
+      ).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   test('phone identity has a frosted button and bare icons and a dimmed portrait behind the name', async ({
     page,
   }) => {
@@ -22,9 +97,9 @@ export function registerProfileFeaturedShelfCaseTests() {
     await expect(page.getByTestId('profile-cover-accent-line')).toBeHidden();
     await expect(header.locator('.profile-glass-pill')).toHaveCSS(
       'height',
-      '40px'
+      '36px'
     );
-    await expect(header.getByRole('button', { name: 'Get Updates' })).toHaveCSS(
+    await expect(header.getByRole('button', { name: 'Get Alerts' })).toHaveCSS(
       'height',
       '44px'
     );
@@ -33,30 +108,23 @@ export function registerProfileFeaturedShelfCaseTests() {
       .getByRole('link');
     await expect(social).toHaveCount(2);
     const pill = await header.locator('.profile-glass-pill').boundingBox();
-    expect(pill).toMatchObject({ x: 20, width: 264, height: 40 });
-    const [first, last] = await social.evaluateAll(links =>
-      links.map(link => {
-        const { left, right, y } = link.getBoundingClientRect();
-        return { left, right, y };
-      })
-    );
-    expect(first.left).toBe(294);
-    expect(first.right).toBe(last.left);
-    expect(first.y).toBe(last.y);
-    const glyph = await social.last().locator('svg').boundingBox();
-    expect(glyph).toMatchObject({ x: 350, width: 20, height: 20 });
-    await expect(header.getByTestId('profile-identity-link')).toHaveCSS(
-      'font-size',
-      '28px'
-    );
-    await expect(header.getByTestId('profile-identity-portrait')).toHaveCSS(
-      'width',
-      '96px'
-    );
+    expect(pill).toMatchObject({ x: 160, width: 124, height: 36 });
+    for (const link of await social.all()) {
+      await expect(link).toHaveCSS('border-width', '0px');
+      await expect(link).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      await expect(link.locator('svg')).toHaveCSS('width', '20px');
+    }
+    const name = header.getByTestId('profile-identity-link');
+    await expect(name).toHaveCSS('font-size', '27px');
     const cover = page.getByTestId('profile-featured-shelf-cover');
-    expect((await cover.boundingBox())?.y).toBe(400);
     const strip = page.getByTestId('profile-tab-bar');
     const compact = page.getByTestId('profile-compact-artist');
+    await expect(compact).toHaveCSS('opacity', '0');
+    const scroll = page.getByTestId('profile-content-scroll');
+    expect((await cover.boundingBox())?.y).toBe(280);
+    await scroll.evaluate(node => {
+      node.scrollTop = 100;
+    });
     await expect(compact).toHaveCSS('opacity', '0');
     await strip.getByRole('button', { name: 'Music', exact: true }).click();
     await expect(strip).toHaveAttribute('data-stuck', 'true');
@@ -66,7 +134,7 @@ export function registerProfileFeaturedShelfCaseTests() {
         const box = await cover.boundingBox();
         return bar && box ? box.y - bar.y - bar.height : null;
       })
-      .toBe(22);
+      .toBe(28);
     await expect(compact).toHaveCSS('opacity', '1');
     await expect(compact).toHaveCSS('font-size', '16px');
     await expect(compact).toHaveCSS('font-weight', '600');
@@ -76,8 +144,11 @@ export function registerProfileFeaturedShelfCaseTests() {
     await expect(compact.locator('img')).toHaveCSS('width', '32px');
     await expect(strip.locator('.profile-tabs')).toHaveCSS('height', '56px');
     const photo = header.locator('.profile-phone-backdrop > div');
-    await expect(photo).toHaveCSS('filter', 'blur(32px)');
-    await expect(photo).toHaveCSS('opacity', '0.62');
+    await expect(photo).toHaveCSS(
+      'filter',
+      'blur(32px) brightness(0.66) saturate(0.8)'
+    );
+
     await expect(cover).toHaveCSS('box-shadow', 'none');
     await expect(
       page.locator('.profile-featured-shelf-listen').first()
@@ -111,7 +182,7 @@ export function registerProfileFeaturedShelfCaseTests() {
     const tabs = page.locator('.profile-tabs');
     expect(await tabs.boundingBox()).toEqual({
       x: 20,
-      y: 330,
+      y: 204,
       width: 350,
       height: 48,
     });
@@ -126,7 +197,7 @@ export function registerProfileFeaturedShelfCaseTests() {
       );
     const start = await documentY();
     await scroll.evaluate(el => {
-      el.scrollTop = 420;
+      el.scrollTop = 300;
     });
     await expect(page.getByTestId('profile-compact-artist')).toHaveCSS(
       'opacity',
@@ -258,7 +329,7 @@ export function registerProfileFeaturedShelfCaseTests() {
     expect(lines).toBeLessThanOrEqual(2);
   });
 
-  test('long title wraps at 19px without moving the cover or Listen', async ({
+  test('long title wraps at 18px without moving the cover or Listen', async ({
     page,
   }) => {
     await openFeaturedProfile(page, { width: 390, height: 844 });
@@ -278,7 +349,7 @@ export function registerProfileFeaturedShelfCaseTests() {
     const fontSize = await title.evaluate(
       element => getComputedStyle(element).fontSize
     );
-    expect(fontSize).toBe('19px');
+    expect(fontSize).toBe('18px');
     const coverAfter = await page
       .getByTestId('profile-featured-shelf-cover')
       .boundingBox();
@@ -306,11 +377,11 @@ export function registerProfileFeaturedShelfCaseTests() {
     const square = await page
       .getByTestId('profile-featured-shelf-cover')
       .boundingBox();
-    expect(square?.width).toBe(148);
-    expect(square?.height).toBe(148);
+    expect(square?.width).toBe(120);
+    expect(square?.height).toBe(120);
   });
 
-  test('no picture drops the square and widens Listen', async ({ page }) => {
+  test('no picture drops the square and widens the copy', async ({ page }) => {
     await openFeaturedProfile(
       page,
       { width: 390, height: 844 },
@@ -326,12 +397,11 @@ export function registerProfileFeaturedShelfCaseTests() {
     const listen = await page
       .getByTestId('profile-featured-shelf-listen')
       .boundingBox();
-    const shelf = await page
-      .getByTestId('profile-featured-shelf')
+    const title = await page
+      .getByTestId('profile-featured-shelf-title')
       .boundingBox();
-    expect(listen && shelf ? listen.width / shelf.width : 0).toBeGreaterThan(
-      0.9
-    );
+    expect(title).toMatchObject({ x: 20, width: 350 });
+    expect(listen).toMatchObject({ x: 20, width: 124, height: 36 });
   });
 
   test('no releases hides Home and Music and opens the first remaining tab', async ({
@@ -415,7 +485,7 @@ export function registerProfileFeaturedShelfCaseTests() {
     });
     const title = page.getByTestId('profile-featured-shelf-title');
     await expect(title).toBeVisible();
-    await expect(title).toHaveCSS('font-size', '38px');
+    await expect(title).toHaveCSS('font-size', '36px');
     const clipped = await title.evaluate(element => {
       return (
         element.scrollWidth > element.clientWidth + 1 ||

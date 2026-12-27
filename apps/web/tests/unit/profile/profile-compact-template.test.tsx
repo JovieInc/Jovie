@@ -618,12 +618,12 @@ describe('ProfileCompactTemplate', () => {
     ).toHaveTextContent(`jov.ie/${mockArtist.handle}`);
     // Location lives in About, not in the identity header.
     expect(within(identity).queryByText('Los Angeles')).toBeNull();
-    // Get Updates is the only identity action; songs carry their own Listen.
+    // Get Alerts is the only identity action; songs carry their own Listen.
     expect(
       within(identity).queryByTestId('profile-identity-listen')
     ).toBeNull();
     const getUpdates = within(identity).getByRole('button', {
-      name: 'Get Updates',
+      name: 'Get Alerts',
     });
     expect(getUpdates.parentElement).toHaveClass('h-11');
     expect(
@@ -636,7 +636,7 @@ describe('ProfileCompactTemplate', () => {
     ).toHaveClass('h-11', 'w-11');
   });
 
-  it('opens the existing subscribe flow from the identity Get Updates action', async () => {
+  it('opens the existing subscribe flow from the identity Get Alerts action', async () => {
     const revealNotifications = vi.fn();
     mockProfileInlineNotificationsCTA.mockImplementation(
       (props: { readonly onRegisterReveal?: (reveal: () => void) => void }) => {
@@ -660,14 +660,14 @@ describe('ProfileCompactTemplate', () => {
       expect(mockProfileInlineNotificationsCTA).toHaveBeenCalled();
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Get Updates' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Get Alerts' }));
 
     await waitFor(() => {
       expect(revealNotifications).toHaveBeenCalledTimes(1);
     });
   });
 
-  it('shows no Get Updates action when the profile cannot take fans', () => {
+  it('shows no Get Alerts action when the profile cannot take fans', () => {
     render(
       <ProfileCompactTemplate
         mode='profile'
@@ -680,7 +680,7 @@ describe('ProfileCompactTemplate', () => {
     );
 
     expect(
-      screen.queryByRole('button', { name: 'Get Updates' })
+      screen.queryByRole('button', { name: 'Get Alerts' })
     ).not.toBeInTheDocument();
   });
 
@@ -706,8 +706,7 @@ describe('ProfileCompactTemplate', () => {
     );
   });
 
-  const portraitSize = 'size-24 md:max-h-20 md:max-w-20';
-  it('reserves a 96px phone portrait capped at 80px from md with only the verified glyph', async () => {
+  it('reserves a responsive phone portrait capped at 80px from md with only the verified glyph', async () => {
     render(
       <ProfileCompactTemplate
         mode='profile'
@@ -731,7 +730,9 @@ describe('ProfileCompactTemplate', () => {
     expect(artistPhoto).not.toBeNull();
     expect(artistPhoto?.getAttribute('alt') ?? '').toBe('');
     expect(artistPhoto?.className).not.toContain('grayscale');
-    expect(artistPhoto?.closest('.size-24')).toHaveClass(portraitSize);
+    expect(artistPhoto?.closest('.profile-lead-media')).toHaveClass(
+      'md:max-h-20 md:max-w-20'
+    );
     const verified = within(identity).getByRole('img', {
       name: 'Verified Jovie Profile',
     });
@@ -838,7 +839,9 @@ describe('ProfileCompactTemplate', () => {
     );
 
     const identity = screen.getByTestId('profile-identity-header');
-    expect(identity.querySelector('.size-24')).toHaveClass(portraitSize);
+    expect(identity.querySelector('.profile-lead-media')).toHaveClass(
+      'md:size-20'
+    );
     expect(identity.querySelector('img')).toBeNull();
     expect(screen.queryByTestId('profile-identity-verified')).toBeNull();
   });

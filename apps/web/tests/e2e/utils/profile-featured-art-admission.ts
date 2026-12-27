@@ -29,23 +29,50 @@ export async function openFeaturedProfile(
 }
 
 export function registerProfileFeaturedArtAdmissionTests() {
-  test('the public portrait steps from 96px to 80px at the tablet breakpoint', async ({
+  test('a single social account stays beside Get Alerts at 390px', async ({
+    page,
+  }) => {
+    await openFeaturedProfile(page, { width: 390, height: 844 });
+    const links = page
+      .getByTestId('profile-identity-social-row')
+      .getByRole('link');
+    await expect(links).toHaveCount(2);
+    const first = links.first().locator('svg');
+    expect(await first.boundingBox()).toMatchObject({ x: 306, width: 20 });
+    expect(await links.last().locator('svg').boundingBox()).toMatchObject({
+      x: 350,
+    });
+    await links.last().evaluate(link => link.remove());
+    await expect(links).toHaveCount(1);
+    expect(await first.boundingBox()).toMatchObject({ x: 306, width: 20 });
+    expect(await links.first().boundingBox()).toMatchObject({
+      width: 44,
+      height: 44,
+    });
+  });
+
+  test('the public portrait steps from 120px to 80px at the tablet breakpoint', async ({
     page,
   }) => {
     await openFeaturedProfile(page, { width: 767, height: 900 });
     const portrait = page.getByTestId('profile-identity-portrait');
-    await expect(portrait).toHaveCSS('width', '96px');
-    await expect(portrait).toHaveCSS('height', '96px');
+    await expect(portrait).toHaveCSS('width', '120px');
+    await expect(portrait).toHaveCSS('height', '120px');
     await page.setViewportSize({ width: 768, height: 900 });
     await expect(portrait).toHaveCSS('width', '80px');
     await expect(portrait).toHaveCSS('height', '80px');
   });
 
-  for (const state of ['claimed', 'unclaimed-direct']) {
-    test(`claim link keeps its server geometry through hydration (${state})`, async ({
+  for (const [state, width] of [
+    ['claimed', 412],
+    ['unclaimed-direct', 412],
+    ['claimed', 320],
+    ['claimed', 390],
+  ] as const) {
+    test(`claim link keeps its server geometry through hydration (${state}, ${width})`, async ({
       page,
     }) => {
-      await page.setViewportSize({ width: 412, height: 823 });
+      await page.setViewportSize({ width, height: 823 });
       await page.emulateMedia({ colorScheme: 'dark' });
       await installPublicRouteMocks(page);
       await page.addInitScript(() => {
@@ -132,6 +159,7 @@ export function registerProfileFeaturedArtAdmissionTests() {
   }
   for (const viewport of [
     { width: 320, height: 568 },
+    { width: 375, height: 812 },
     { width: 390, height: 844 },
     { width: 430, height: 932 },
   ]) {
@@ -148,14 +176,49 @@ export function registerProfileFeaturedArtAdmissionTests() {
       expect(row?.x).toBeCloseTo(20, 1);
       expect(row?.width).toBeCloseTo(viewport.width - 40, 1);
       expect(row?.height).toBe(58);
-      expect(row && row.y - geometry.card.bottom).toBeLessThanOrEqual(24);
-      expect(geometry.art.right - geometry.art.left).toBe(148);
+      expect(row && row.y - geometry.card.bottom).toBeCloseTo(20, 0);
+      const size =
+        viewport.width < 360 ? 96 : Math.min(120, viewport.width - 260);
+      const column = size === 96 ? 132 : size + 40;
+      const portrait = await page
+        .getByTestId('profile-identity-portrait')
+        .boundingBox();
+      expect(portrait).toMatchObject({
+        y: 56,
+        width: size,
+        height: size,
+      });
+      expect(portrait?.x).toBeCloseTo(20, 1);
+      expect(portrait?.x).toBeCloseTo(geometry.art.left, 1);
+      expect(geometry.art.right - geometry.art.left).toBe(size);
+      for (const id of [
+        'profile-identity-link',
+        'profile-identity-handle',
+        'profile-identity-get-updates',
+        'profile-featured-shelf-title',
+        'profile-featured-shelf-meta',
+        'profile-featured-shelf-listen',
+      ]) {
+        const box = await page.getByTestId(id).boundingBox();
+        expect(Math.abs((box?.x ?? 0) - column), id).toBeLessThanOrEqual(1);
+      }
+      const social = page
+        .getByTestId('profile-identity-social-row')
+        .locator('a:visible');
+      await expect(social).toHaveCount(size === 96 ? 1 : 2);
+      const last = await social.last().locator('svg').boundingBox();
+      expect(last && last.x + last.width).toBeCloseTo(viewport.width - 20, 1);
+      expect(geometry.tabs?.top).toBe(56 + size + 28);
+      expect(geometry.art.top).toBe((geometry.tabs?.bottom ?? 0) + 28);
+      expect(
+        geometry.action && geometry.action.right - geometry.action.left
+      ).toBe(124);
       await expect(page.getByText('Featured', { exact: true })).toHaveCount(0);
       await expect(page.getByTestId('profile-pac')).toHaveCount(0);
     });
   }
 
-  test('deliberate red: a 104px cover breaks the 148px shelf', async ({
+  test('deliberate red: a 104px cover breaks the 120px shelf', async ({
     page,
   }) => {
     await openFeaturedProfile(page, { width: 390, height: 844 });

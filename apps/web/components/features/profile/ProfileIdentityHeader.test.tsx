@@ -37,6 +37,33 @@ function renderHeader(
 }
 
 describe('ProfileIdentityHeader', () => {
+  it.each([false, true])(
+    'keeps the phone alert action for subscribed=%s',
+    isSubscribed => {
+      const onGetUpdatesClick = vi.fn();
+      renderHeader({
+        publicPhone: true,
+        isSubscribed,
+        onGetUpdatesClick,
+        name: 'Theodora Vance and the Night Porters',
+        imageUrl: null,
+        isVerified: true,
+      });
+      const button = screen.getByRole('button', {
+        name: isSubscribed ? 'Alerts On' : 'Get Alerts',
+      });
+      fireEvent.click(button);
+      expect(onGetUpdatesClick).toHaveBeenCalledTimes(1);
+      expect(screen.getByTestId('profile-identity-link')).toHaveAttribute(
+        'data-long',
+        'true'
+      );
+      expect(
+        screen.getByTestId('profile-identity-portrait').querySelector('img')
+      ).toBeNull();
+    }
+  );
+
   it('names the return to top control even when the compact name is hidden', () => {
     render(<CompactArtistIdentity name='Ivo Lindqvist' imageUrl={null} />);
     const compact = screen.getByTestId('profile-compact-artist');
@@ -74,8 +101,8 @@ describe('ProfileIdentityHeader', () => {
       .getByTestId('profile-identity-header')
       .querySelector('.profile-phone-backdrop');
     expect(screen.getByTestId('profile-identity-portrait')).toHaveStyle({
-      width: '96px',
-      height: '96px',
+      width: '120px',
+      height: '120px',
     });
     expect(backdrop).toHaveAttribute('aria-hidden', 'true');
     expect(backdrop).toHaveClass('profile-head-shade');

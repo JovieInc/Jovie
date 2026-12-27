@@ -50,7 +50,10 @@ describe('ProfileFeaturedShelf', () => {
       'href',
       '/artist/night-ferry'
     );
-    expect(screen.getByTestId('profile-featured-shelf-cover')).toBeVisible();
+    const cover = screen.getByTestId('profile-featured-shelf-cover');
+    expect(cover).toBeVisible();
+    expect(cover.querySelector('img')).toHaveAttribute('width', '120');
+    expect(cover.querySelector('img')).toHaveAttribute('height', '120');
     await expectNoA11yViolations(container);
   });
 
@@ -70,7 +73,7 @@ describe('ProfileFeaturedShelf', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('marks a long title so it can wrap at 19px', async () => {
+  it('marks a long title so it can wrap at 18px', async () => {
     const { container } = render(
       <ProfileFeaturedShelf
         artistHandle='artist'

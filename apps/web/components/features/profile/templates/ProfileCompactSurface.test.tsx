@@ -508,9 +508,9 @@ describe('ProfileCompactSurface', () => {
     ).toBeNull();
   });
 
-  // JOV-6198/JOV-7123: fan-capture gates the Get Updates action on the
+  // JOV-6198/JOV-7123: fan-capture gates the Get Alerts action on the
   // identity header — there is no separate alerts card on the home surface.
-  it('hides the home Get Updates action when fan capture is disabled', () => {
+  it('hides the home Get Alerts action when fan capture is disabled', () => {
     renderSurface({ allowFanCapture: false });
 
     expect(
@@ -518,7 +518,7 @@ describe('ProfileCompactSurface', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('shows the home Get Updates action when fan capture is enabled', () => {
+  it('shows the home Get Alerts action when fan capture is enabled', () => {
     renderSurface({ allowFanCapture: true });
 
     expect(
@@ -526,7 +526,7 @@ describe('ProfileCompactSurface', () => {
     ).toBeInTheDocument();
   });
 
-  it('leads the identity header with Get Updates and opens the subscribe flow', () => {
+  it('leads the identity header with Get Alerts and opens the subscribe flow', () => {
     const onModeSelect = vi.fn();
     renderSurface({
       allowFanCapture: true,
@@ -539,15 +539,15 @@ describe('ProfileCompactSurface', () => {
       within(identity).queryByTestId('profile-identity-listen')
     ).toBeNull();
     fireEvent.click(
-      within(identity).getByRole('button', { name: 'Get Updates' })
+      within(identity).getByRole('button', { name: 'Get Alerts' })
     );
     expect(onModeSelect).toHaveBeenCalledWith('subscribe');
   });
 
-  it('reads Updates On for a subscribed viewer', () => {
+  it('reads Alerts On for a subscribed viewer', () => {
     renderSurface({ allowFanCapture: true, isSubscribed: true });
 
-    expect(screen.getByRole('button', { name: 'Updates On' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Alerts On' })).toHaveAttribute(
       'data-subscribed',
       'true'
     );
