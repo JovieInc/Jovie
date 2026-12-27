@@ -3,11 +3,7 @@ import Link from 'next/link';
 import { HomepageQueryProvider } from '@/app/(home)/HomepageQueryProvider';
 import { MarketingWords } from '@/components/marketing/MarketingFeatureLayouts';
 import { MarketingHeader } from '@/components/site/MarketingHeader';
-import {
-  CLAIM_COST_ANSWER,
-  getPublicPriceClaim,
-  HOMEPAGE_OFFER,
-} from '@/lib/billing/offer-truth';
+import { getPublicPriceClaim, HOMEPAGE_OFFER } from '@/lib/billing/offer-truth';
 import { buildFaqSchema } from '@/lib/constants/schemas';
 import {
   ClaimArtistSearch,
@@ -22,6 +18,7 @@ const claimAction = 'Claim your profile';
 const stepsHeading = 'Make it yours.';
 const faqHeading = 'Good to know.';
 const free = getPublicPriceClaim('free');
+const pro = getPublicPriceClaim('pro');
 
 const steps = [
   ['Sign in', 'With a code we email you.'],
@@ -39,7 +36,7 @@ const questions = [
   },
   {
     question: 'What does it cost?',
-    answer: CLAIM_COST_ANSWER,
+    answer: `Nothing. ${pro.displayName} is ${pro.priceLabel} a month, and you can say no to it.`,
   },
   {
     question: 'Are you collecting my fans’ emails?',

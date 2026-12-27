@@ -15,7 +15,6 @@ export type ClaimId =
   | 'price.free'
   | 'price.free_short'
   | 'price.pro'
-  | 'price.claim_cost'
   | 'pro.release_results'
   | 'currency'
   | 'trial.pricing_card'
@@ -66,12 +65,6 @@ const DEFS: readonly ClaimDef[] = [
     id: 'price.free_short',
     appliesTo: () => true,
     render: () => 'Jovie profiles are free forever.',
-  },
-  {
-    id: 'price.claim_cost',
-    appliesTo: o => o.plans.free.amountCents === 0,
-    render: o =>
-      `Nothing. ${o.plans.pro.displayName} is ${money(o.plans.pro.amountCents)} a ${o.plans.pro.interval}, and you can say no to it.`,
   },
   {
     id: 'price.pro',
