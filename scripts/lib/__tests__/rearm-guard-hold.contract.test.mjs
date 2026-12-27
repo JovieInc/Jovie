@@ -30,8 +30,8 @@ const hold = (overrides = {}) => ({
   target_url: `https://github.com/${REPO}/actions/runs/${GUARDS_RUN}`,
   ...overrides,
 });
-const older = {
-  created_at: '2026-12-27T01:00:00Z',
+const other = {
+  created_at: '2026-12-27T02:06:40Z',
   description: 'class=transient-infrastructure;n=2;run=7;try=1',
   target_url: `https://github.com/${REPO}/actions/runs/7`,
 };
@@ -137,9 +137,9 @@ test('a victim with no hold is still rearmed, on this head or a new one', () => 
   rearmed([[]], 'b0619631785074c79ca18c7bb4ffcc8a94dd6a68');
 });
 
-test('the newest trusted hold decides, whatever its order or number', () => {
-  skipped([[hold(older), hold()]], 'deterministic-source-hold');
-  rearmed([[hold({ created_at: '2026-12-27T00:30:00Z' }), hold(older)]]);
+test('a source hold blocks the rearm even under a newer hold of another class', () => {
+  skipped([[hold(other), hold()]], 'deterministic-source-hold');
+  skipped([[hold(), hold(other)]], 'deterministic-source-hold');
 });
 
 test('other hold classes keep their rearm', () => {

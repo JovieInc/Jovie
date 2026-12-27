@@ -207,18 +207,16 @@ export function parseTrustedFailureStatus(status, repository) {
 }
 
 /**
- * True when the newest trusted failure hold among a head's statuses, from any
- * run, is deterministic-source: only a new head can pass.
+ * True when any trusted failure hold among a head's statuses, from any run, is
+ * deterministic-source. A later status of another class never erases it, as in
+ * enroll's revisionFailureDisposition: only a new head can pass.
  */
 export function deterministicSourceHeld(statuses, repository) {
-  let newest = null;
-  for (const status of statuses) {
-    const hold = parseTrustedFailureStatus(status, repository);
-    if (!hold) continue;
-    const at = Date.parse(status.created_at) || 0;
-    if (!newest || at > newest.at) newest = { at, hold };
-  }
-  return newest?.hold.classification === 'deterministic-source';
+  return statuses.some(
+    status =>
+      parseTrustedFailureStatus(status, repository)?.classification ===
+      'deterministic-source'
+  );
 }
 
 /** A deferral status on the head, trusted only from a lane bot and bound to its run. */
