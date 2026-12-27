@@ -27,7 +27,7 @@ For user-facing output, state the mission and audience, run `pnpm output:check` 
 
 ## Task essentials
 
-Use [agent page reads and early screens](docs/agents/agent-browser.md):
+See `docs/agents/agent-browser.md` for signed-out checks:
 `pnpm -s agent:read text - < fixture.html` on Gem and `pnpm agent:screens`
 on a Storybook-capable runner. Signed-out local fixtures only; final design
 captures and required checks stay in Chromium.

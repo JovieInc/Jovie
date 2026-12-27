@@ -26,7 +26,7 @@ jobs:
           cache: restore
       - name: Verify isolated Blood launch
         run: |
-          if ! command -v bwrap; then sudo apt-get update && sudo apt-get install -y bubblewrap; fi
+          command -v bwrap
           pnpm -s agent:read text - < scripts/invariants/marketing-critic/fixtures/clean.html 2>proof.log
           cat proof.log
           grep -q '"switches":0' proof.log
@@ -35,7 +35,7 @@ jobs:
       - name: Measure clean suite, unsupported audio and planted paint fault
         run: |
           set -euo pipefail
-          python3 -m http.server 6006 --bind 127.0.0.1 --directory "$RUNNER_TEMP/sb" >/dev/null 2>&1 &
+          node scripts/agent-browser/trial-serve.mjs "$RUNNER_TEMP/sb" 6006 &
           trap 'kill $!' EXIT
           curl -fsS --retry 5 --retry-connrefused "$STORYBOOK_BASE_URL/iframe.html" -o /dev/null
           mapfile -t files < <(node --input-type=module -e '
