@@ -183,7 +183,7 @@ export function InvestorSettingsForm() {
             <div
               // biome-ignore lint/suspicious/noArrayIndexKey: static skeleton placeholders never reorder
               key={`skeleton-${i}`}
-              className='h-10 animate-pulse rounded-lg bg-surface-0'
+              className='h-10 skeleton rounded-lg'
             />
           ))}
         </div>

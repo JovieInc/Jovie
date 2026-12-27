@@ -1,6 +1,6 @@
 'use client';
 
-import { Button } from '@jovie/ui';
+import { Button, Skeleton } from '@jovie/ui';
 import type { OperationStatus } from '@jovie/ui/lib/utils';
 import { ChevronDown } from 'lucide-react';
 import dynamic from 'next/dynamic';
@@ -632,11 +632,7 @@ function renderAlbumArtArtifact(
 const ChatPitchCard = dynamic(
   () => import('./components/ChatPitchCard').then(mod => mod.ChatPitchCard),
   {
-    loading: () => (
-      <div aria-hidden='true' className='system-b-chat-pitch-loading'>
-        <div className='system-b-chat-generation-shimmer' />
-      </div>
-    ),
+    loading: () => <Skeleton height='h-24' rounded='lg' />,
   }
 );
 

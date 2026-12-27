@@ -4,6 +4,7 @@ import {
   Button,
   HostDrawnTextarea,
   PlainButton,
+  Skeleton,
   StackableBadgeGroup,
 } from '@jovie/ui';
 import { CompositeField } from '@jovie/ui/atoms/composite-field';
@@ -314,8 +315,12 @@ export function ChatPitchCard(props: ChatPitchCardProps) {
   if (props.state === 'loading')
     return (
       <div role='status' className='system-b-chat-pitch-loading'>
-        <div aria-hidden='true' className='system-b-chat-generation-shimmer' />
         Generating Pitch
+        <div className='mt-3 grid gap-2'>
+          <Skeleton height='h-3' />
+          <Skeleton height='h-3' />
+          <Skeleton height='h-3' className='w-3/5' />
+        </div>
       </div>
     );
   if (props.state === 'error')
