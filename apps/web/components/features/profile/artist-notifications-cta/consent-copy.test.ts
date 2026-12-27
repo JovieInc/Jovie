@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CAPTURE_CONSENT_COPY,
   describeUpdatePromise,
-} from './ProfileMobileNotificationsFlow';
+} from './notifications-flow-copy';
 
 /**
  * Audience permission model: Jovie sends verified events. Sharing with the

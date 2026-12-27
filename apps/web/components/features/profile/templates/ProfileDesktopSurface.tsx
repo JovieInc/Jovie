@@ -16,7 +16,6 @@ import { AboutSection } from '@/features/profile/AboutSection';
 import { AlertsSettingsView } from '@/features/profile/AlertsSettingsView';
 import { useArtistContacts } from '@/features/profile/artist-contacts-button/useArtistContacts';
 import { ProfileInlineNotificationsCTA } from '@/features/profile/artist-notifications-cta/ProfileInlineNotificationsCTA';
-import { describeUpdateTopics } from '@/features/profile/artist-notifications-cta/update-topics';
 import type {
   ProfileMode,
   ProfilePrimaryTab,
@@ -673,11 +672,11 @@ export function ProfileDesktopSurface({
                       data-testid='profile-desktop-alerts-card'
                     >
                       <SupportRow
-                        title={isSubscribed ? 'Updates on' : 'Get updates'}
+                        title={isSubscribed ? 'Alerts On' : 'Get Alerts'}
                         subtitle={
                           isSubscribed
                             ? 'Manage what you hear about.'
-                            : describeUpdateTopics({ hasShows: hasTourDates })
+                            : 'New music.'
                         }
                         testId={
                           isSubscribed
@@ -857,7 +856,7 @@ export function ProfileDesktopSurface({
       listenTabContent
     ) : activeMode === 'subscribe' && isSubscribed && canGetUpdates ? (
       <DesktopSurfaceCard
-        title='Manage updates'
+        title='Manage alerts'
         className='flex-1'
         testId='profile-desktop-manage-settings'
       >

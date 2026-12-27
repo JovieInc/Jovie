@@ -2,10 +2,11 @@
 
 import { PlainButton, ViewportDialog } from '@jovie/ui';
 import { X } from 'lucide-react';
-import { type ReactNode, useEffect, useId } from 'react';
+import { type ReactNode, useEffect, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Banner, type BannerProps } from '@/components/feedback/Banner';
 import { useProfileNotifications } from '@/components/organisms/profile-shell/ProfileNotificationsContext';
+import { updateContentPreferences } from '@/lib/notifications/client';
 import { useFanConfirmation } from '@/lib/notifications/fan-confirmation-client';
 import { cn } from '@/lib/utils';
 import { useConsentCardYield } from './artist-notifications-cta/consent-card-yield';
@@ -58,7 +59,7 @@ export function fanNotice({
       return { title: 'Sending another link…', className: neutral };
     case 'pending':
       return {
-        title: 'Check your email to confirm',
+        title: 'Check your email',
         className: neutral,
         action: again,
       };
@@ -81,7 +82,8 @@ export function SubscriptionConfirmedBanner({
   readonly onVisible?: (visible: boolean) => void;
 } = {}) {
   const confirmation = useFanConfirmation(artistId);
-  const { view, email, inSheet, dismiss, already, confirm } = confirmation;
+  const { view, email, inSheet, dismiss, canShare, already, confirm } =
+    confirmation;
   const visible = Boolean(!inSheet && view);
   const { setSubscribedChannels, setState, setSubscriptionDetails } =
     useProfileNotifications();
@@ -124,7 +126,16 @@ export function SubscriptionConfirmedBanner({
         title={already ? 'Alerts are already on' : 'Alerts are on'}
         description='You’ll get a short email when new music is out.'
         onClose={dismiss}
-      />
+      >
+        {canShare && email && (
+          <ShareEmail
+            artistName={artistName}
+            artistId={artistId}
+            email={email}
+            dismiss={dismiss}
+          />
+        )}
+      </AlertsDialog>
     );
   const notice = fanNotice(confirmation);
 
@@ -147,6 +158,70 @@ export function SubscriptionConfirmedBanner({
           className={cn('pointer-events-auto', notice.className)}
           testId='subscription-confirmed-banner'
         />
+      </div>
+    </div>
+  );
+}
+
+function ShareEmail({
+  artistName,
+  artistId,
+  email,
+  dismiss,
+}: Readonly<{
+  artistName: string;
+  artistId: string;
+  email: string;
+  dismiss: () => void;
+}>) {
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  async function share() {
+    setSaving(true);
+    try {
+      const result = await updateContentPreferences({
+        artistId,
+        email,
+        artistEmailOptIn: true,
+      });
+      if (!result.success || result.updated !== 1)
+        throw new Error('Share was not saved');
+      dismiss();
+    } catch {
+      setFailed(true);
+      setSaving(false);
+    }
+  }
+  return (
+    <div className='mt-7'>
+      <p className='text-lg font-semibold wrap-anywhere'>
+        Let {artistName} have your email too?
+      </p>
+      <p className='mt-2 mb-5 text-base text-secondary-token'>
+        If you skip this, it stays private.
+      </p>
+      {failed && (
+        <p role='alert' className='mb-3 text-sm'>
+          We couldn’t confirm sharing. Try again.
+        </p>
+      )}
+      <div className='space-y-2.5'>
+        <PlainButton
+          type='button'
+          className={alertAction}
+          disabled={saving}
+          onClick={share}
+        >
+          {saving ? 'Sharing…' : 'Yes, Share It'}
+        </PlainButton>
+        <PlainButton
+          type='button'
+          className={alertAction}
+          disabled={saving}
+          onClick={dismiss}
+        >
+          No, Keep It Private
+        </PlainButton>
       </div>
     </div>
   );
