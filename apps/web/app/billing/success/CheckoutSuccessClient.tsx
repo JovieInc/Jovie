@@ -187,7 +187,7 @@ function usePaidCheckout({
     inlineClaim,
     session: checkoutSessionId,
     checkAgain,
-  };
+  } as const;
 }
 
 export function RequestBadge({
