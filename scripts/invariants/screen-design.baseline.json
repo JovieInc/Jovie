@@ -1,5 +1,5 @@
 {
-  "total": 341,
+  "total": 339,
   "pages": [
     "apps/web/app/(auth)/auth/ios/complete/page.tsx",
     "apps/web/app/(auth)/auth/macos/complete/page.tsx",
@@ -252,8 +252,6 @@
     "apps/web/app/app/(shell)/tipping/page.tsx",
     "apps/web/app/app/(shell)/tour-dates/page.tsx",
     "apps/web/app/app/(shell)/tracks/page.tsx",
-    "apps/web/app/app/(shell)/youtube/loading.tsx",
-    "apps/web/app/app/(shell)/youtube/page.tsx",
     "apps/web/app/app/book-preview/page.tsx",
     "apps/web/app/app/error.tsx",
     "apps/web/app/app/loading.tsx",

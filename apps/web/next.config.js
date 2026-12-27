@@ -440,10 +440,7 @@ const nextConfig = {
     ];
   },
   async redirects() {
-    // VIP username aliases (case-insensitive handling)
-    // Add both lowercase and mixed-case variants for each alias
     const vipUsernameRedirects = [
-      // Tim White → Tim
       { source: '/timwhite', destination: '/tim', permanent: true },
       { source: '/TimWhite', destination: '/tim', permanent: true },
       { source: '/Timwhite', destination: '/tim', permanent: true },
@@ -459,7 +456,6 @@ const nextConfig = {
         destination: '/app/contacts?tab=audience',
       },
       ...legacyReleaseRedirects,
-      // Leave other shell aliases to App Router to preserve sign-in deep links.
       { source: '/app/dashboard/chat', destination: '/app/chat' },
       {
         source: '/app/youtube/:path*',

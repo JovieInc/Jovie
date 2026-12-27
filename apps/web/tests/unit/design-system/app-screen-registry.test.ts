@@ -224,9 +224,6 @@ describe('authenticated app screen registry', () => {
     const references = APP_SCREEN_REGISTRY.filter(
       entry => entry.designReference
     );
-    // Source-of-truth pin: the Pen lane must derive this count from the
-    // export receipt, never hardcode it. /app/ov/ops and /app/admin redirect
-    // to /hud.
     expect(references).toHaveLength(46);
     const storyIds = references.map(entry => {
       expect(entry.story, entry.route).not.toBeNull();
