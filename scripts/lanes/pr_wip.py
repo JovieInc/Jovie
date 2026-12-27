@@ -7,8 +7,7 @@ hands off its own open PRs before it takes new work; this supersedes the 2026-10
 no-ceiling rule). Producers listed in `perSession` (many concurrent sessions share one
 branch prefix, e.g. `claude/`) are capped per session through the
 `<!-- agent-session: ID -->` body marker pr-open writes; `threadCaps` producers (`capy/`)
-are capped per thread, see session_wip.py. Existing PR repairs never consult
-the cap. Unknown observations permit only the existing bounded path, never more capacity.
+are capped per thread, see session_wip.py. Repairs never consult the cap; unknown observations permit only the bounded path.
 
 api-budget: github-user-graphql 12/hr - CLI report/admit/expire, one paginated open-PR read (<=5 pages) per run
 api-budget: github-search 12/hr - admit --session, one search call per pr-open of a per-session producer
@@ -31,7 +30,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 import linear_claim  # noqa: E402  (linear_claim: JOV-INV-052)
 import post_create_recheck  # noqa: E402  (claim-key holder reads + post-create recheck; size-500)
-from session_wip import per_session, session_cap, thread_rule, thread_scope  # noqa: E402
+from session_wip import per_session, session_cap, stacks_once, thread_rule, thread_scope  # noqa: E402
 from post_create_recheck import claim_key_conflict as _claim_key_conflict, recheck, safe_inventory  # noqa: E402,F401
 POLICY_PATH = Path(os.environ.get("LANES_PR_WIP_POLICY", HERE / "pr-wip-policy.json"))
 # Parked, not the producer's to land: human holds plus repair-exhausted, escalated and queue-poisoned PRs.
@@ -117,7 +116,7 @@ _SAME = object()
 def admit(prs: list[dict] | None, producer: str, policy: dict | None = None, *, capacity: dict | None = None,
           session_prs: list[dict] | None = None, claim_key: str | None = None,
           marketing_surface: bool = False, linear: dict | None = None, claim_prs=_SAME,
-          session: str | None = None) -> dict:
+          session: str | None = None, base: str | None = None) -> dict:
     """Prospective admission; actual calls reserve quota at the shared client.
 
     Refuses `wip-cap` when the producer's unheld open PRs (or, for a per-session producer
@@ -134,7 +133,8 @@ def admit(prs: list[dict] | None, producer: str, policy: dict | None = None, *, 
     if session_prs is not None and per_session(producer, policy):
         scope, cap, counted = "session", session_cap(policy), [pr for pr in session_prs if not held(pr)]
     elif rule := thread_rule(producer, policy):
-        scope, cap, counted = thread_scope(mine, session, rule)
+        scope, cap, counted = thread_scope(mine, session, rule, prs)
+    counted, joins = stacks_once(counted, prs, base)  # a stack counts once; its next layer adds nothing
     decision = {**capacity, "producer": producer, "used": None if mine is None else len(mine),
                 "cap": cap_for(producer, policy), "reservation": "at-request", "wipScope": scope,
                 "wipUsed": None if counted is None else len(counted), "wipCap": cap, "wipKnown": counted is not None,
@@ -156,7 +156,7 @@ def admit(prs: list[dict] | None, producer: str, policy: dict | None = None, *, 
         decision.update(allowed=True, reason="claim-key-admit", wipScope="claim-key",
                         wipCap=None, cap=None, wipUsed=0)
         return decision
-    if capacity.get("allowed") is not False and cap is not None and counted is not None and len(counted) >= cap:
+    if capacity.get("allowed") is not False and None not in (cap, counted) and not joins and len(counted) >= cap:
         decision.update(allowed=False, reason="wip-cap", capacityReason=capacity.get("reason"), landFirst=_oldest_first(counted)[:10],
                         nextAction="land, repair or hand off (label lane-fix-escalating) these PRs, then retry")
     return decision
@@ -384,7 +384,7 @@ EXPIRY_COMMENT = ("🤖 pr-wip: closing this idle PR ({why}). Policy: `scripts/l
 
 OPEN_PRS_QUERY = ("query($endCursor:String){repository(owner:\"JovieInc\",name:\"Jovie\"){pullRequests("
                   "states:OPEN,first:100,after:$endCursor){pageInfo{hasNextPage endCursor} nodes{number "
-                  "headRefName isDraft mergeStateStatus isInMergeQueue createdAt updatedAt "
+                  "headRefName baseRefName isDraft mergeStateStatus isInMergeQueue createdAt updatedAt "
                   "labels(first:20){nodes{name}} body commits(last:1){nodes{commit{committedDate}}}}}}}")
 
 
@@ -474,7 +474,7 @@ def main(argv: list[str] | None = None) -> int:
         claim_key = str(args.claim_key or "").strip() or None
         claim_prs = post_create_recheck.claim_key_holders(claim_key, bool(args.marketing_surface), capacity)
         decision = admit(prs, producer, policy, capacity=capacity, session_prs=sessions, session=args.session, claim_key=claim_key,
-                         claim_prs=claim_prs,
+                         claim_prs=claim_prs, base=args.base,
                          marketing_surface=bool(args.marketing_surface), linear=None if args.linear_key is None or
                          capacity.get("allowed") is False else linear_claim.context(
                              (args.linear_key or "").strip().upper() or None, args.branch, args.base))

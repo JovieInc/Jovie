@@ -62,6 +62,9 @@ to land before opening the next. A stack costs nothing extra in the limits:
 - **Size:** the cap applies to each layer against its parent, so four layers can
   carry up to four times one PR.
 - **Open PRs:** children are drafts, and drafts do not count toward the cap.
+- **Your own open work:** the per-session, per-thread and per-agent limits count
+  a stack once, by its root. When you are at your limit you can still add a layer
+  to a stack you own, never start a new one.
 - **Pictures:** each layer carries the pictures for its own state, compared with
   its parent.
 

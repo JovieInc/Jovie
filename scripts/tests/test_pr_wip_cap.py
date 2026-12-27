@@ -238,6 +238,59 @@ class ThreadCaps(unittest.TestCase):
                 self.assertEqual(pr_wip.main(["admit", "--branch", "capy/new", "--session", session]), code)
 
 
+class StacksCountOnce(unittest.TestCase):
+    """JOV-17568: grouped work goes up as one stack, so the cap reads it as one piece of work."""
+    SESSION = {**POLICY, "caps": {"claude": 60}, "perSession": ["claude"], "perSessionCap": 2}
+
+    @staticmethod
+    def chain(first, prefix="claude/a", size=4, root_labels=()):
+        rows = [{**pr(first + n, f"{prefix}-{n}", labels=root_labels if n == 0 else ()),
+                 "baseRefName": f"{prefix}-{n - 1}" if n else "main"} for n in range(size)]
+        return rows
+
+    def session(self, prs, mine, base="main"):
+        found = [{"number": row["number"], "createdAt": row["createdAt"], "labels": row["labels"]} for row in mine]
+        return pr_wip.admit(prs, "claude", self.SESSION, capacity=HEALTHY, session_prs=found, base=base)
+
+    def test_a_four_layer_stack_uses_one_slot(self):
+        stack = self.chain(1)
+        out = self.session(stack, stack)
+        self.assertEqual((out["allowed"], out["wipUsed"]), (True, 1))
+
+    def test_a_full_session_adds_a_layer_but_no_new_work(self):
+        stack, other = self.chain(1, size=2), {**pr(9, "claude/other"), "baseRefName": "main"}
+        prs = [*stack, other]
+        self.assertTrue(self.session(prs, prs, base="claude/a-1")["allowed"])
+        self.assertEqual((self.session(prs, prs)["allowed"], self.session(prs, prs)["landFirst"]), (False, [1, 9]))
+
+    def test_a_layer_on_someone_elses_or_a_held_root_counts_as_its_own_work(self):
+        theirs = self.chain(1, size=3)
+        self.assertEqual(self.session(theirs, theirs[1:])["wipUsed"], 2)
+        self.assertFalse(self.session(theirs, theirs[1:], base="claude/a-2")["allowed"])
+        held = self.chain(1, size=2, root_labels=["hold"])
+        self.assertEqual(self.session(held, held)["wipUsed"], 1)
+
+    def test_a_pr_on_a_branch_with_no_open_pr_still_counts(self):
+        rows = [{**pr(n, f"claude/x-{n}"), "baseRefName": "release"} for n in (1, 2)]
+        self.assertFalse(self.session(rows, rows)["allowed"])
+
+    def test_an_unreadable_inventory_counts_every_layer(self):
+        self.assertEqual(self.session(None, self.chain(1))["wipUsed"], 4)
+
+    def test_producer_and_thread_limits_count_a_stack_once_too(self):
+        codex = [row for n in range(3) for row in self.chain(10 * n + 1, f"codex/s{n}")]
+        limited = lambda cap: pr_wip.admit(codex, "codex", {**POLICY, "caps": {"codex": cap}}, capacity=HEALTHY)
+        self.assertEqual((limited(4)["allowed"], limited(4)["wipUsed"]), (True, 3))
+        capy = [{**row, "body": "<!-- agent-session: JOVI-61 -->"} for row in self.chain(1, "capy/a")]
+        thread = lambda rows, **kw: pr_wip.admit(rows, "capy", ThreadCaps.RULE, capacity=HEALTHY, session="JOVI-61", **kw)
+        self.assertEqual((thread(capy)["wipScope"], thread(capy)["wipUsed"]), ("thread", 1))
+        many = [row for n in range(8) for row in self.chain(100 * n + 1, f"capy/m{n}", size=2)]
+        self.assertEqual((thread(many)["allowed"], thread(many)["wipScope"], thread(many)["wipUsed"]), (False, "producer", 8))
+
+    def test_the_inventory_read_carries_each_base(self):
+        self.assertIn("headRefName baseRefName", pr_wip.OPEN_PRS_QUERY)
+
+
 class WipCapCommand(unittest.TestCase):
     def test_cli_reads_the_inventory_and_exits_3_at_the_cap(self):
         prs = [pr(n, f"codex/jov-{n}") for n in range(12)]
