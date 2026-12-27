@@ -68,6 +68,7 @@ export interface RecordingDiscoveryEvidence {
 export interface DiscoverLinksOptions {
   /** Bound work per run; omitted recordings remain explicitly unsearched. */
   maxRecordings?: number;
+  skipMusicfetch?: boolean;
   /** Skip providers that already have links */
   skipExisting?: boolean;
   /** Apple Music storefront code (default: 'us') */
@@ -120,7 +121,11 @@ function extractArtistNameFromMetadata(
   return null;
 }
 
-type ReleaseInput = { releaseId: string; existingProviders: string[] };
+type ReleaseInput = {
+  release?: ReleaseWithProviders;
+  releaseId: string;
+  existingProviders: string[];
+};
 
 function groupRecordings(
   tracks: DiscoveryTrack[],
@@ -163,9 +168,23 @@ async function prepareDiscovery(
   const plans = await mapConcurrent(
     releases,
     5,
-    async ({ releaseId, existingProviders }) => {
+    async ({ releaseId, existingProviders, release }) => {
       try {
         const tracks = await getDiscoveryTracksForRelease(releaseId);
+        const row = release ?? (await getReleaseById(releaseId));
+        if (row && row.totalTracks > 1) {
+          const { discoverAlbums } = await import('./discover-albums');
+          return {
+            groups: [],
+            run: () =>
+              discoverAlbums(
+                row,
+                tracks,
+                existingProviders,
+                options.storefront ?? 'us'
+              ),
+          };
+        }
         const groups = groupRecordings(tracks, existingProviders, options);
         return {
           groups,
@@ -205,6 +224,7 @@ export function prepareCatalogDiscovery(
 ) {
   return prepareDiscovery(
     releases.map(release => ({
+      release,
       releaseId: release.id,
       // Search fallback links are still eligible for a canonical upgrade.
       existingProviders: release.providerLinks
@@ -215,7 +235,7 @@ export function prepareCatalogDiscovery(
         )
         .map(link => link.providerId),
     })),
-    { skipExisting: true, storefront }
+    { skipExisting: true, storefront, skipMusicfetch: true }
   );
 }
 
@@ -437,7 +457,7 @@ async function discoverLinksForTrack(
   }
 
   // Musicfetch lookup (supplementary — resolves all other DSPs in one call)
-  if (isMusicfetchAvailable()) {
+  if (!options.skipMusicfetch && isMusicfetchAvailable()) {
     attemptedPreviewSources.push('musicfetch');
     lookupPromises.push(
       musicfetchLookupByIsrc(isrc, { withLyrics: true })
