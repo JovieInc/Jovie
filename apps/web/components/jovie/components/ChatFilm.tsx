@@ -200,6 +200,7 @@ export function ChatFilm({
       >
         <video
           ref={video}
+          crossOrigin='anonymous'
           src={load ? src : undefined}
           poster={near ? poster : undefined}
           muted={muted}

@@ -6,12 +6,18 @@ test('a virtualized film loads without shift and widens around the press within 
   const samples: number[] = [];
   await page.exposeFunction('recordFilmDraw', (ms: number) => samples.push(ms));
   await page.addInitScript(() => {
-    const original = CanvasRenderingContext2D.prototype.drawImage;
-    CanvasRenderingContext2D.prototype.drawImage = function (
+    let started = 0;
+    window.VideoFrame = new Proxy(VideoFrame, {
+      construct(target, args) {
+        started = performance.now();
+        return Reflect.construct(target, args);
+      },
+    });
+    const original = CanvasRenderingContext2D.prototype.putImageData;
+    CanvasRenderingContext2D.prototype.putImageData = function (
       this: CanvasRenderingContext2D,
       ...args: Parameters<typeof original>
     ) {
-      const started = performance.now();
       Reflect.apply(original, this, args);
       if (this.canvas.classList.contains('chat-film-light')) {
         void (
@@ -71,6 +77,9 @@ test('a virtualized film loads without shift and widens around the press within 
     body: JSON.stringify(samples),
     contentType: 'application/json',
   });
-  console.log(samples.map(t => t.toFixed(2)).join(','));
+  test.info().annotations.push({
+    type: 'wash',
+    description: Math.max(...samples) + ' ms maximum',
+  });
   expect(Math.max(...samples)).toBeLessThanOrEqual(4);
 });
