@@ -6,7 +6,6 @@
 
 import { Button, Input } from '@jovie/ui';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import {
   useCallback,
@@ -61,24 +60,11 @@ import {
   ChatThreadMessages,
 } from './JovieChatSections';
 import type { JovieChatProps } from './types';
-import {
-  findLastAssistantIndex,
-  getMessageText,
-  isWeeklyPlanLimitError,
-  quoteDocumentSelection,
-} from './utils';
+import { findLastAssistantIndex, isWeeklyPlanLimitError } from './utils';
 
 const VIRTUALIZATION_THRESHOLD =
   CHAT_TRANSCRIPT_WINDOW.virtualizeAfterMessageCount;
 const CHAT_PICKER_THREAD_CLEARANCE = 'min(620px, calc(100vh - 8rem))';
-
-const ChatDocumentFocus = dynamic(
-  () =>
-    import('./components/ChatDocumentFocus').then(
-      module => module.ChatDocumentFocus
-    ),
-  { ssr: false }
-);
 
 export function JovieChat({
   profileId,
@@ -96,7 +82,6 @@ export function JovieChat({
   homeCanvasMode = 'empty-state',
   ambientOwnedByShell = false,
   composerDock,
-  enableDocumentFocus = false,
 }: JovieChatProps) {
   // TanStack Virtual returns fresh rows from a stable `virtualizer` object. React
   // Compiler caches reads keyed on that object; compiled, ChatThreadMessages froze
@@ -107,10 +92,6 @@ export function JovieChat({
   const initialSkillApplied = useRef(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const audioFileInputRef = useRef<HTMLInputElement>(null);
-  const [focusScope, setFocusScope] = useState<string>();
-  const documentScope = JSON.stringify([profileId, conversationId]);
-  const documentFocus = focusScope === documentScope;
-  const documentTriggerRef = useRef<HTMLButtonElement>(null);
   const [composerPickerOpen, setComposerPickerOpen] = useState(false);
   /**
    * Pinned opportunity card for empty-thread → card-open mode
@@ -884,26 +865,6 @@ export function JovieChat({
           />
         </div>
 
-        {/* Keep the document action available without covering scrolling replies. */}
-        {showThreadView &&
-        enableDocumentFocus &&
-        !documentFocus &&
-        messages.some(message => getMessageText(message.parts).trim()) ? (
-          <div className='shrink-0 px-4 pt-5 sm:px-5'>
-            <div className={CHAT_CONTENT_SHELL_CLASSNAME}>
-              <Button
-                ref={documentTriggerRef}
-                type='button'
-                size='sm'
-                variant='ghost'
-                onClick={() => setFocusScope(documentScope)}
-              >
-                Open Document
-              </Button>
-            </div>
-          </div>
-        ) : null}
-
         {/* Clip the file drop overlay to the chat workspace. */}
         <div
           ref={dropZoneRef}
@@ -913,11 +874,10 @@ export function JovieChat({
         >
           <section
             ref={scrollContainerRef}
-            inert={documentFocus}
             aria-label={
               showThreadView ? 'Conversation messages' : 'Chat workspace'
             }
-            tabIndex={showThreadView && !documentFocus ? 0 : undefined}
+            tabIndex={showThreadView ? 0 : undefined}
             data-testid='chat-message-scroll'
             className={cn(
               'absolute inset-0 overflow-y-auto',
@@ -1047,34 +1007,13 @@ export function JovieChat({
             )}
           </section>
 
-          {enableDocumentFocus &&
-          showBottomComposer &&
-          focusScope !== undefined ? (
-            <ChatDocumentFocus
-              key={documentScope}
-              open={documentFocus}
-              profileId={profileId}
-              onExit={() => {
-                setFocusScope('');
-                requestAnimationFrame(() =>
-                  documentTriggerRef.current?.focus()
-                );
-              }}
-              onAsk={(title, text) => {
-                setInput(
-                  quoteDocumentSelection(title, text, draft.getSnapshot())
-                );
-                inputRef.current?.focus();
-              }}
-            />
-          ) : null}
           <ChatDropZoneOverlay
             isDragOver={isDragOver}
             pendingFiles={pendingFiles}
           />
 
           {/* Active threads float the composer over the transcript. */}
-          {showThreadView && !documentFocus ? (
+          {showThreadView ? (
             <ChatThreadNavigationRail
               messages={messages}
               scopeKey={JSON.stringify([

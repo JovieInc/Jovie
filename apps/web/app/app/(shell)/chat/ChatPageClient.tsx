@@ -838,7 +838,6 @@ export function ChatPageClient({
             isFirstSession={isFirstSession || dashboardIsFirstSession || false}
             isProfileComplete={profileCompletion.percentage >= 100}
             chatMode={chatMode}
-            enableDocumentFocus={!chatMode}
             ambientOwnedByShell
           />
         </ChatWorkspaceSurface>
