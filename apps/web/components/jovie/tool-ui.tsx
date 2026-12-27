@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, PlainButton } from '@jovie/ui';
+import { Button } from '@jovie/ui';
 import type { OperationStatus } from '@jovie/ui/lib/utils';
 import { ChevronDown } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -435,20 +435,20 @@ function ToolActivityFeed({
             </span>
           </span>
         </span>
+        <span aria-hidden='true'>{summary}</span>
         {current && !busy ? (
-          <PlainButton
+          <Button
+            type='button'
+            variant='ghost'
+            size='icon-xs'
             aria-expanded={expanded}
             aria-controls={listId}
             aria-label={`${expanded ? 'Hide' : 'Show'} steps for ${title}${summary ? ', ' + summary : ''}`}
             onClick={() => setDisclosure({ id, open: !expanded })}
-            className='system-b-chat-step-toggle'
           >
-            {summary}
             <ChevronDown size={14} aria-hidden='true' />
-          </PlainButton>
-        ) : (
-          <span aria-hidden='true'>{summary}</span>
-        )}
+          </Button>
+        ) : null}
         {!expanded && current && !artifactIds.has(current.toolCallId) && (
           <ToolEventFeedback event={current} feedback={feedback} />
         )}

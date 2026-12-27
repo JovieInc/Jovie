@@ -4371,10 +4371,8 @@ body:has([data-app-shell-frame="true"]) {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: calc(
-    var(--system-b-chat-body-line-height) *
-    var(--system-b-chat-body-size)
-  );
+  /* The steps toggle's height, so the line never grows when it settles. */
+  min-height: var(--space-6);
   color: var(--system-b-chat-activity-meta-color);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -4399,18 +4397,7 @@ body:has([data-app-shell-frame="true"]) {
   width: max-content;
 }
 
-:where(.system-b-chat-step-toggle) {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  min-height: calc(
-    var(--system-b-chat-body-line-height) *
-    var(--system-b-chat-body-size)
-  );
-  gap: var(--space-1);
-}
-
-:where(.system-b-chat-step-toggle[aria-expanded="true"] svg) {
+:where(.system-b-chat-working-line > button[aria-expanded="true"] svg) {
   transform: rotate(180deg);
 }
 
@@ -4419,7 +4406,7 @@ body:has([data-app-shell-frame="true"]) {
     transition: width var(--duration-slow) var(--ease-out);
   }
 
-  :where(.system-b-chat-step-toggle svg) {
+  :where(.system-b-chat-working-line > button svg) {
     transition: transform var(--duration-subtle) var(--ease-out);
   }
 
