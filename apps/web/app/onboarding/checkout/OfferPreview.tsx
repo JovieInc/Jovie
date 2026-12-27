@@ -1,0 +1,81 @@
+import Image from 'next/image';
+import { paywall, releaseWhen } from '@/lib/billing/offer/paywall';
+import {
+  findUpcomingRelease,
+  previewArtistName,
+  type UpgradePreview,
+} from '@/lib/billing/upgrade-preview';
+import styles from './offer.module.css';
+
+export function OfferPreview({
+  preview,
+  now,
+}: Readonly<{ preview: UpgradePreview; now: number }>) {
+  const { artist, releases } = preview;
+  const name = previewArtistName(artist);
+  const upcoming = findUpcomingRelease(releases, now);
+  const release =
+    upcoming ??
+    releases.find(
+      item => !item.releaseDate || Date.parse(item.releaseDate) <= now
+    );
+
+  return (
+    <figure
+      className={styles.phone}
+      data-testid='upgrade-profile-preview'
+      aria-label={paywall.previewLabel(name, artist.username)}
+    >
+      <div className='flex items-center gap-4'>
+        {artist.avatarUrl && (
+          <Image
+            unoptimized
+            src={artist.avatarUrl}
+            alt=''
+            width={126}
+            height={126}
+            className={styles.avatar}
+          />
+        )}
+        <div className='min-w-0'>
+          <div className='line-clamp-2 text-xl leading-tight md:text-2xl'>
+            {name}
+          </div>
+          <div className='mt-1 line-clamp-2 text-sm text-secondary-token'>
+            jov.ie/{artist.username}
+          </div>
+          <span
+            aria-hidden
+            className='mt-2.5 inline-block rounded-full bg-white/15 px-3.5 py-1.5 text-xs font-semibold'
+          >
+            {paywall.alerts}
+          </span>
+        </div>
+      </div>
+      {release && (
+        <div className='mt-5 flex items-center gap-4'>
+          {release.artworkUrl && (
+            <Image
+              unoptimized
+              src={release.artworkUrl}
+              width={126}
+              height={126}
+              alt=''
+              className={styles.cover}
+            />
+          )}
+          <div className='min-w-0'>
+            <div className='line-clamp-2 text-base font-medium md:text-lg'>
+              {release.title}
+            </div>
+            {upcoming?.releaseDate && (
+              <div className='mt-1 text-sm text-secondary-token'>
+                {paywall.releaseDate(releaseWhen(upcoming.releaseDate, now))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </figure>
+  );
+}

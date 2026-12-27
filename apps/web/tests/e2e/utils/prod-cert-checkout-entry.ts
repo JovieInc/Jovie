@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
-import { checkoutStartLabel } from '@/app/onboarding/checkout/checkout-copy';
 import { APP_ROUTES } from '@/constants/routes';
 import { cadencePhrase } from '@/lib/billing/offer/claims';
+import { paywall } from '@/lib/billing/offer/paywall';
 import { getPlanDisplayName } from '@/lib/entitlements/registry';
 import { assertExactNavigationUrl } from '../../helpers/vercel-preview';
 import { SMOKE_TIMEOUTS, waitForHydration } from './smoke-test-utils';
@@ -43,7 +43,7 @@ export async function assertProdCertCheckoutEntry(
 
   const planDisplayName = getPlanDisplayName('pro');
   await expect(
-    page.getByRole('heading', { level: 1, name: planDisplayName, exact: true })
+    page.getByRole('heading', { level: 2, name: planDisplayName, exact: true })
   ).toBeVisible({ timeout: SMOKE_TIMEOUTS.VISIBILITY });
 
   const price = page.getByTestId('onboarding-checkout-price');
@@ -59,9 +59,7 @@ export async function assertProdCertCheckoutEntry(
     timeout: SMOKE_TIMEOUTS.VISIBILITY,
   });
   await expect(startButton).toBeEnabled();
-  await expect(startButton).toHaveAccessibleName(
-    checkoutStartLabel((await price.textContent()) ?? '')
-  );
+  await expect(startButton).toHaveAccessibleName(paywall.button);
 
   const checkoutText = (
     await page.locator('main').first().innerText()

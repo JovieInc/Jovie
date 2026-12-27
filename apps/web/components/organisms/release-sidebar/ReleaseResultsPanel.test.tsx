@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
+import { getEntitlements } from '@/lib/entitlements/registry';
 import { renderWithQueryClient } from '@/tests/utils/test-utils';
 import {
   ReleaseResultsPanel,
@@ -60,6 +61,10 @@ it('renders one empty message without a zero breakdown', () => {
 });
 
 it('renders only the upgrade prompt for Free without mounting the query', () => {
+  gate.mockReturnValueOnce({
+    canAccessAdvancedAnalytics:
+      getEntitlements('free').booleans.canAccessAdvancedAnalytics,
+  });
   render(<ReleaseResultsPanel release={release} />);
   expect(screen.getByRole('button', { name: /Upgrade to/ })).toBeVisible();
   expect(screen.queryByRole('definition')).toBeNull();
@@ -70,7 +75,10 @@ afterEach(() => {
 });
 
 it('loads the launch report for Pro and shows a completed window', async () => {
-  gate.mockReturnValueOnce({ canAccessAdvancedAnalytics: true });
+  gate.mockReturnValueOnce({
+    canAccessAdvancedAnalytics:
+      getEntitlements('pro').booleans.canAccessAdvancedAnalytics,
+  });
   const fetchReport = vi.fn(async () =>
     Response.json({ ...report, complete: true, throughDay: 7 })
   );

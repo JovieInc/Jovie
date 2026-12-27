@@ -1,12 +1,19 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
+  quote: vi.fn(),
   interval: undefined as string | undefined,
   profile: vi.fn(),
   hasOfferState: vi.fn(),
   recordOfferEvent: vi.fn(),
   recordCheckoutShown: vi.fn(),
   alreadyOnPlan: vi.fn(),
+}));
+vi.mock('@/lib/discography/queries', () => ({
+  getReleasesForProfileLite: async () => [],
+}));
+vi.mock('@/lib/billing/price-lock.server', () => ({
+  resolveCheckoutPriceForUser: mocks.quote,
 }));
 vi.mock('next/headers', () => ({
   cookies: async () => ({
@@ -32,15 +39,8 @@ vi.mock('@/lib/auth/gate', () => ({
   getRedirectForState: (state: string) =>
     state === 'active' ? '/app' : '/start',
 }));
-vi.mock('@/lib/auth/plan-intent', () => ({
-  DEFAULT_UPSELL_PLAN: 'pro',
-  getPlanIntentFromCookies: () => null,
-  isPaidIntent: (plan: string) => plan === 'pro' || plan === 'max',
-  recommendPlan: () => 'pro',
-  validatePlan: (plan: string) => plan,
-}));
-vi.mock('@/lib/config/pricing', () => ({
-  PRICING: { pro: { monthly: { priceId: 'price_visibility', amount: 19900 } } },
+vi.mock('@/lib/stripe/price-ids', () => ({
+  getStripePriceIds: () => ({ artistVisibilityProMonthly: 'price_visibility' }),
 }));
 vi.mock('@/lib/onboarding/upgrade-offer', () => ({
   hasOnboardingUpgradeOfferState: mocks.hasOfferState,
@@ -48,15 +48,22 @@ vi.mock('@/lib/onboarding/upgrade-offer', () => ({
   recordOnboardingCheckoutShown: mocks.recordCheckoutShown,
   isAlreadyOnUpgradePlan: mocks.alreadyOnPlan,
 }));
-vi.mock('./OnboardingCheckoutClient', () => ({
-  OnboardingCheckoutClient: () => null,
-}));
 
-import { stubCheckoutClaimState } from '@/tests/fixtures/checkout-claim-state';
+import * as checkoutClaim from '@/lib/claim/checkout-claim-state.server';
+import { PRICING } from '@/lib/config/pricing';
+import * as subscriberExport from '@/lib/notifications/subscriber-export.server';
 import Page from './page';
+
+function stubCheckoutClaimState(
+  state: checkoutClaim.CheckoutClaimState = 'clear'
+) {
+  vi.spyOn(checkoutClaim, 'readCheckoutClaimState').mockResolvedValue(state);
+}
 
 beforeEach(() => {
   stubCheckoutClaimState();
+  vi.spyOn(subscriberExport, 'getExportableEmailCount').mockResolvedValue(null);
+  mocks.quote.mockReset().mockResolvedValue({ decision: { kind: 'list' } });
   mocks.interval = undefined;
   mocks.profile.mockReset().mockResolvedValue({ selectedProfile: null });
   mocks.hasOfferState.mockReset().mockResolvedValue(false);
@@ -133,7 +140,7 @@ it('passes only the current monthly price to checkout', async () => {
   });
   expect(page.props).toMatchObject({
     monthlyPriceId: 'price_visibility',
-    monthlyAmount: 19900,
+    monthlyAmount: PRICING.pro.monthly.amount,
     annualPriceId: null,
     annualAmount: null,
   });
@@ -205,9 +212,11 @@ it('says the artist is already on the plan instead of selling it again', async (
   });
   expect(page.props).toMatchObject({
     alreadyOnPlan: true,
+    monthlyPriceId: '',
     profileId: PROFILE_ID,
   });
   expect(mocks.recordOfferEvent).not.toHaveBeenCalled();
+  expect(mocks.quote).not.toHaveBeenCalled();
   expect(mocks.recordCheckoutShown).not.toHaveBeenCalled();
 });
 
@@ -240,6 +249,7 @@ it('sends an artist we turned down to support instead of checkout', async () => 
   await expect(
     Page({ searchParams: Promise.resolve({ plan: 'pro', source: 'intent' }) })
   ).rejects.toThrow('redirect:/claim?state=turned_down');
+  expect(mocks.quote).not.toHaveBeenCalled();
   expect(mocks.recordCheckoutShown).not.toHaveBeenCalled();
 });
 
@@ -264,3 +274,53 @@ it('shows the pending terms on the real-auth Golden Path smoke server', async ()
     vi.unstubAllEnvs();
   }
 });
+
+it('quotes the same monthly lock as checkout despite a stale interval and dismissal', async () => {
+  mocks.profile.mockResolvedValue({ selectedProfile: PROFILE });
+  mocks.interval = 'year';
+  mocks.hasOfferState.mockResolvedValue(true);
+  mocks.quote.mockResolvedValue({
+    decision: {
+      kind: 'locked',
+      priceId: 'price_earlier',
+      expectation: { interval: 'month', currency: 'usd', amountCents: 1250 },
+    },
+  });
+  const page = await Page({
+    searchParams: Promise.resolve({ source: 'intent' }),
+  });
+  expect(mocks.quote).toHaveBeenCalledWith('app-user', 'price_visibility');
+  expect(page.props).toMatchObject({
+    monthlyPriceId: 'price_earlier',
+    monthlyAmount: 1250,
+    proofPending: false,
+  });
+});
+it('withholds the offer price on lock read failure', async () => {
+  mocks.quote.mockRejectedValue(new Error('unavailable'));
+  const page = await Page({
+    searchParams: Promise.resolve({ source: 'intent' }),
+  });
+  expect(page.props).toMatchObject({ monthlyPriceId: '', monthlyAmount: 0 });
+});
+
+it.each([false, true])(
+  'uses owned profile eligibility and only the exportable count (verified %s)',
+  async isVerified => {
+    mocks.profile.mockResolvedValue({
+      selectedProfile: { ...PROFILE, userId: 'app-user', isVerified },
+    });
+    vi.mocked(subscriberExport.getExportableEmailCount).mockResolvedValue(12);
+    const page = await Page({
+      searchParams: Promise.resolve({ source: 'intent' }),
+    });
+    expect(subscriberExport.getExportableEmailCount).toHaveBeenCalledWith(
+      'app-user',
+      PROFILE_ID
+    );
+    expect(page.props).toMatchObject({
+      emailCount: 12,
+      canRequestBadge: !isVerified,
+    });
+  }
+);

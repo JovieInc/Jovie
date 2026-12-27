@@ -1,5 +1,6 @@
 import { APP_ROUTES } from '@/constants/routes';
 import { HOMEPAGE_EDITORIAL_COPY } from '@/data/homepageEditorialCopy';
+import { UPGRADE_OFFER_LINES } from '@/lib/billing/offer/paywall';
 import {
   COMPUTED_PROOF_SLOTS,
   type ComputedProofSlotId,
@@ -26,9 +27,7 @@ import type { Claim } from './registry';
 /**
  * Golden-path claim inventory and proof gate (JOV-7750, epic JOV-7244).
  *
- * Every persuasive claim a prospect reads between the homepage and the $199
- * upgrade, with the file that renders it and the evidence behind it. The
- * audit classifies each claim and fails what a buyer could not verify:
+ * Claims from the homepage through checkout, their sources and evidence:
  *
  * - outcome: "Jovie gets results". Needs computed, dogfood or pilot
  *   evidence (`evidence.ts`). No evidence becomes a ProofRequest that names
@@ -101,9 +100,7 @@ export interface GoldenPathClaim {
 }
 
 const HOMEPAGE_COPY = 'apps/web/data/homepageEditorialCopy.ts';
-const CHECKOUT_COPY = 'apps/web/app/onboarding/checkout/checkout-copy.ts';
-const UPGRADE_PREVIEW =
-  'apps/web/components/organisms/billing/UpgradeProfilePreview.tsx';
+
 const PRESENCE_STEPS = 'apps/web/lib/onboarding/presence-build/execute-step.ts';
 
 export const GOLDEN_PATH_CLAIMS: readonly GoldenPathClaim[] = [
@@ -213,21 +210,23 @@ export const GOLDEN_PATH_CLAIMS: readonly GoldenPathClaim[] = [
     id: 'upgrade.checkout.own-page',
     step: 'upgrade',
     route: APP_ROUTES.ONBOARDING_CHECKOUT,
-    source: UPGRADE_PREVIEW,
+    source: 'apps/web/lib/billing/offer/paywall.ts',
     copy: "'s page at jov.ie/",
     nature: 'outcome',
     capabilityIds: ['public-profile'],
     evidence: { class: 'computed', slot: 'assembled-profile' },
   },
-  {
-    id: 'upgrade.checkout.pre-release-pages',
-    step: 'upgrade',
-    route: APP_ROUTES.ONBOARDING_CHECKOUT,
-    source: CHECKOUT_COPY,
-    copy: 'Countdown pages before every release',
-    nature: 'capability',
-    capabilityIds: ['release-launch'],
-  },
+  ...UPGRADE_OFFER_LINES.map(
+    ({ id, title, capability }): GoldenPathClaim => ({
+      id: `upgrade.checkout.${id}`,
+      step: 'upgrade',
+      route: APP_ROUTES.ONBOARDING_CHECKOUT,
+      source: 'apps/web/lib/billing/offer/paywall.ts',
+      copy: title,
+      nature: 'capability',
+      capabilityIds: [capability],
+    })
+  ),
   {
     id: 'pricing.pro.note',
     step: 'pricing',

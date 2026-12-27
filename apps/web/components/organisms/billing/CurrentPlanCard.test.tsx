@@ -54,7 +54,7 @@ describe('CurrentPlanCard', () => {
         defaultPriceId='price_123'
       />
     );
-    expect(container).toHaveTextContent(/pre-release pages/i);
+    expect(container).toHaveTextContent(/release results/i);
     expect(container).not.toHaveTextContent(/release (emails|notifications)/i);
   });
 
@@ -67,4 +67,18 @@ describe('CurrentPlanCard', () => {
     );
     expect(screen.getByRole('heading', { level: 2 })).toBeVisible();
   });
+});
+
+it('lets a reverse trial upgrade even with Pro access', () => {
+  renderWithQueryClient(
+    <CurrentPlanCard
+      billingInfo={{
+        ...billing,
+        stripeSubscriptionId: null,
+        trialEndsAt: '2099-01-01',
+      }}
+      defaultPriceId={undefined}
+    />
+  );
+  expect(screen.getByRole('button', { name: /upgrade to/i })).toBeEnabled();
 });

@@ -1,5 +1,5 @@
-import { UPGRADE_ACTIVE_SUMMARY } from '@/app/onboarding/checkout/checkout-copy';
 import { APP_ROUTES } from '@/constants/routes';
+import { UPGRADE_ACTIVE_SUMMARY } from '@/lib/billing/offer/paywall';
 import type { UpgradeNextStep } from '@/lib/billing/upgrade-preview';
 import { CLAIM_STATUS_HREF } from '@/lib/claim/claim-status-href';
 import { PRO_PLAN_DISPLAY_NAME } from '@/lib/config/plan-prices';

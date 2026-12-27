@@ -301,7 +301,7 @@ describe('CheckoutSuccessPage — what the plan turned on', () => {
     mockBilling('pro');
     render(<CheckoutSuccessPage />);
     expect(
-      await screen.findByText('Countdown pages and full numbers are on.')
+      await screen.findByText('Your first-week release reports are on.')
     ).toBeInTheDocument();
     // Delivery is switched off, so a buyer is not told it is on.
     expect(screen.queryByText(/release emails/i)).not.toBeInTheDocument();
