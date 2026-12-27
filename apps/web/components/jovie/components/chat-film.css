@@ -1,0 +1,104 @@
+.chat-film-title {
+  font-size: 0.9375rem;
+}
+.chat-film-frame {
+  direction: ltr;
+  position: relative;
+  overflow: hidden;
+  transform-origin: top left;
+  background: var(--color-ink-on-media);
+  color: var(--color-on-media);
+  border-radius: var(--profile-action-radius);
+  transition: border-radius var(--duration-subtle) var(--ease-out);
+}
+
+.chat-film-frame[data-wide="true"] {
+  border-radius: 0;
+}
+
+.chat-film-frame[data-wide="false"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 20%, transparent);
+  pointer-events: none;
+}
+
+.chat-film-frame video,
+.chat-film-expand {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.chat-film-expand {
+  display: flex;
+  align-items: end;
+  justify-content: end;
+  padding: 18px;
+  box-shadow: inset 0 -80px 64px -48px
+    color-mix(in srgb, var(--color-ink-on-media) 72%, transparent);
+}
+
+.chat-film-controls {
+  position: absolute;
+  bottom: 6px;
+  right: 44px;
+  display: flex;
+  font-size: var(--text-app);
+  font-variant-numeric: tabular-nums;
+}
+
+.chat-film-controls button,
+.chat-film-play,
+.chat-film-error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+  gap: var(--space-2);
+}
+
+.chat-film-play,
+.chat-film-error {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  background: color-mix(in srgb, var(--color-ink-on-media) 55%, transparent);
+}
+
+.chat-film-play {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+}
+
+.chat-film-progress {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: currentColor;
+  transform-origin: left;
+  pointer-events: none;
+}
+
+.chat-film-light {
+  position: absolute;
+  inset: 0;
+  width: 6.25%;
+  height: 6.25%;
+  transform-origin: top left;
+  transform: scale(16);
+  pointer-events: none;
+  opacity: 0;
+  filter: blur(4px) opacity(0.15);
+  transition: opacity var(--duration-subtle) var(--ease-out);
+}
+
+.chat-film-action {
+  max-width: 40%;
+}

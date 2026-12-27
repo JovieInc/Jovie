@@ -44,6 +44,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 
 /** Live: one button opens it, and a computer shows a code to scan. */
+// Pull requests picture this story by its id: pr-visual-story-capture-chat.mjs.
 export const Live: Story = {
   args: { isPublic: true, stage: 'approved' },
   play: async ({ canvasElement }) => {
