@@ -288,7 +288,8 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const sharedProps = {
       ref,
       className: cn(
-        normalizedSize === 'marketing-header' &&
+        (normalizedSize === 'marketing-header' ||
+          normalizedSize === 'marketing-page') &&
           !normalizedVariant.destructive &&
           (normalizedVariant.variant === 'primary' ||
             normalizedVariant.variant === 'ghost')

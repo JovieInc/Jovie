@@ -47,6 +47,7 @@ it('gives both header actions the compact face and full touch target', () => {
 it('sizes page actions independently of the header and legacy marketing alias', () => {
   render(<Button size='marketing-page'>Claim</Button>);
   expect(screen.getByRole('button', { name: 'Claim' })).toHaveClass(
+    'ui-marketing-action',
     'min-h-8',
     'px-4',
     'text-marketing-button',
