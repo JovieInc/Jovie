@@ -2,25 +2,20 @@
 
 import { Button } from '@jovie/ui';
 import { useClipboard } from '@/hooks/useClipboard';
-
-const LABELS = {
-  idle: 'Copy Text',
-  success: 'Copied',
-  error: 'Select Text To Copy',
-} as const;
+import { paidScreen } from '@/lib/billing/offer/paid';
 
 export function CopyProofText({ text }: { readonly text: string }) {
   const { copy, status } = useClipboard();
   return (
-    <div className='space-y-3'>
+    <div className='flex items-center gap-3 rounded-xl bg-ink-on-media/50 p-3 ring-1 ring-inset ring-on-media/10'>
       <p
-        className='select-all break-words rounded-md bg-surface-0 p-3 text-sm text-primary-token'
+        className='min-w-0 flex-1 select-all wrap-anywhere text-xs leading-5 text-secondary-token'
         data-testid='proof-text'
       >
         {text}
       </p>
       <Button type='button' variant='secondary' onClick={() => void copy(text)}>
-        <span aria-live='polite'>{LABELS[status]}</span>
+        <span aria-live='polite'>{paidScreen.copy[status]}</span>
       </Button>
     </div>
   );

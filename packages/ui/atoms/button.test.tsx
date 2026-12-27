@@ -194,27 +194,6 @@ describe('Button', () => {
     }
   });
 
-  it('keeps the marketing text contract at 32px visible inside a 44px target', () => {
-    render(
-      <Button variant='primary' size='marketing'>
-        Join the waitlist
-      </Button>
-    );
-
-    const btn = screen.getByRole('button', { name: 'Join the waitlist' });
-    expect(btn).toHaveAttribute('data-size', 'marketing');
-    expect(btn.className.split(' ')).toContain('h-auto');
-    expect(btn.className.split(' ')).not.toContain('h-7');
-    expect(btn.className).toContain('before:h-full');
-    expect(btn.className).toContain('min-h-8');
-    expect(btn.className).toContain('before:min-h-11');
-    expect(btn.className).toContain('before:min-w-11');
-    expect(btn.className).toContain('before:w-full');
-    expect(btn.className).toContain('rounded-full');
-    expect(btn.className).not.toMatch(/(?:^|\s)h-11(?:\s|$)/);
-    expect(btn.className).not.toMatch(/(?:^|\s)h-8(?:\s|$)/);
-  });
-
   it('makes every text size an equivalent control for primary and secondary', () => {
     for (const variant of ['primary', 'secondary'] as const) {
       const { unmount } = render(

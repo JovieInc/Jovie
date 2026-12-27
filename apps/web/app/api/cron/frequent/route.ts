@@ -234,6 +234,10 @@ export async function GET(request: Request) {
   results.founderAlerts = await runSubJob('founderAlerts', founderAlertsJob);
   results.founderWelcome = await runSubJob('founderWelcome', founderWelcomeJob);
 
+  results.lifecycle = await runSubJob('lifecycle', async () =>
+    (await import('@/lib/email/lifecycle/events')).runLifecycle()
+  );
+
   // 2. Process campaigns — every invocation (15 min)
   results.campaigns = await runSubJob('campaigns', async () => {
     const campaignResult = await processCampaigns();

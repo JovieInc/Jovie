@@ -252,6 +252,8 @@ export async function loadEngineeringStoriesFromDisk(): Promise<
 export const getEngineeringStories = cache(loadEngineeringStoriesFromDisk);
 export const getPublishedEngineeringStories = async () =>
   selectPublishedStories(await getEngineeringStories());
+export const hasPublishedEngineeringStories = async () =>
+  (await getPublishedEngineeringStories()).length > 0;
 export const getPreviewEngineeringStories = async () =>
   selectPreviewStories(await getEngineeringStories());
 export const findEngineeringStory = (

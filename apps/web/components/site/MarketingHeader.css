@@ -114,17 +114,6 @@
 }
 
 .marketing-glass-header[data-presentation="marketing-glass"]
-  .marketing-glass-header__cta {
-  position: relative;
-  min-height: 1.75rem;
-  padding-inline: 0.625rem;
-  font-size: 0.75rem;
-  font-weight: var(--font-weight-medium);
-}
-
-/* The shared Button owns the CTA target. A second transform here would
-   combine with Tailwind's translate and displace the clickable region. */
-.marketing-glass-header[data-presentation="marketing-glass"]
   .marketing-glass-header__shell
   > div {
   height: auto !important;

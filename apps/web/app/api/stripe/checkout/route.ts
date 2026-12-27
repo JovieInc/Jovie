@@ -15,20 +15,20 @@ import {
   normalizeUpgradeReturnTo,
 } from '@/lib/billing/artist-presence-upgrade';
 import { resolveCheckoutPriceForUser } from '@/lib/billing/price-lock.server';
+import { LockedPriceUnavailable } from '@/lib/billing/price-lock-checkout';
 import {
   CLAIM_FLOW_COOKIE,
   claimStateHref,
 } from '@/lib/claim/artist-offer-claim';
 import { checkoutClaimDetour } from '@/lib/claim/checkout-claim-gate.server';
+import { recordCheckout } from '@/lib/email/lifecycle/events';
 import { publicEnv } from '@/lib/env-public';
 import { env } from '@/lib/env-server';
 import { captureCriticalError } from '@/lib/error-tracking';
 import { checkoutAlert } from '@/lib/founder-alerts/server';
 import { parseJsonBody } from '@/lib/http/parse-json';
-
 import { captureRevenueSpineFailure } from '@/lib/observability/revenue-spine';
 import { normalizeOnboardingReturnTo } from '@/lib/onboarding/return-to';
-
 import { trackServerEvent } from '@/lib/server-analytics';
 import {
   afterCheckout,
@@ -139,6 +139,8 @@ async function handleCheckoutError(error: unknown): Promise<NextResponse> {
     error.statusCode === 409
   )
     return jsonError('Checkout in progress', 409);
+  if (error instanceof LockedPriceUnavailable)
+    return jsonError(error.message, 409);
   const retryContext =
     error instanceof StripeRetryExhaustedError
       ? {
@@ -268,7 +270,7 @@ export async function POST(request: NextRequest) {
 
     // Price lock: the person is charged the price they signed up at, not the
     // list price the browser sent. A lock that cannot be read or created
-    // fails closed (500) rather than charging an unlocked price.
+    // fails closed rather than charging an unlocked price.
     const { decision: priceDecision, lock: priceLock } =
       await resolveCheckoutPriceForUser(userId, priceId);
     const chargedPriceId = priceDecision.priceId;
@@ -283,7 +285,7 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    if (priceDecision.kind === 'list') {
+    if (!lockedExpectation) {
       const priceError = await validatePriceId(chargedPriceId, userId);
       if (priceError) {
         if (priceError.status >= 500) checkoutAlert(userId, false);
@@ -479,7 +481,8 @@ export async function POST(request: NextRequest) {
             undefined,
             { eventIdentity: `checkout:${session.id}` }
           ),
-        () => recordArtistOfferStage(correlation.acquisitionId, 'checkout')
+        () => recordArtistOfferStage(correlation.acquisitionId, 'checkout'),
+        () => recordCheckout(userId, session, priceDetails, checkoutSource)
       );
       return NextResponse.json(
         { sessionId: session.id, url: session.url },
@@ -489,7 +492,6 @@ export async function POST(request: NextRequest) {
   }, handleCheckoutError);
 }
 
-// Only allow POST requests
 export async function GET() {
   return NextResponse.json(
     { error: 'Method not allowed' },
