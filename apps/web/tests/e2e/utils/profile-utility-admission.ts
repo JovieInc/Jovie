@@ -122,8 +122,11 @@ export function registerProfileUtilityAdmissionTests() {
           await menu.press('Enter');
           if (viewport.width === 390) {
             await expect(
-              page.getByText('Share Profile', { exact: true })
-            ).toBeVisible();
+              page
+                .getByRole('group', { name: 'Profile Actions' })
+                .getByRole('button')
+                .first()
+            ).toHaveText('Share Profile');
             await expect(phone).toHaveCount(0);
           } else {
             await expectCenterHit(phone);

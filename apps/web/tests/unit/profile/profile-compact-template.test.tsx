@@ -2010,7 +2010,10 @@ describe('ProfileCompactTemplate', () => {
         };
 
         await waitFor(expectClaimIntent);
-        const menu = screen.getByRole('button', { name: 'Menu' });
+        const menu = within(screen.getByTestId('profile-tab-bar')).getByRole(
+          'button',
+          { name: 'Menu' }
+        );
         menu.focus();
         fireEvent.click(menu);
         await screen.findByRole('dialog', { name: 'Menu' });
@@ -2849,7 +2852,11 @@ describe('ProfileCompactTemplate', () => {
 
     pushStateSpy.mockClear();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    fireEvent.click(
+      within(screen.getByTestId('profile-tab-bar')).getByRole('button', {
+        name: 'Menu',
+      })
+    );
 
     expect(pushStateSpy).not.toHaveBeenCalled();
     expect(window.location.search).toBe('?mode=listen');

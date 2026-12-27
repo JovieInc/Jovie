@@ -3,7 +3,7 @@
 import { PlainButton } from '@jovie/ui';
 import { Bell, Check, UserRound } from 'lucide-react';
 import Link from 'next/link';
-import { type MouseEvent, useEffect, useRef, ViewTransition } from 'react';
+import { type MouseEvent, ViewTransition } from 'react';
 import { SocialIcon } from '@/components/atoms/SocialIcon';
 import { VerifiedBadge } from '@/components/atoms/VerifiedBadge';
 import { EntityHeaderThumbnail } from '@/components/molecules/drawer/EntityHeader';
@@ -20,49 +20,11 @@ import {
 } from '@/lib/utils/public-url';
 import type { LegacySocialLink } from '@/types/db';
 
-// Reserve the left side throughout the scroll so the actions never move.
+// The dock portrait also names the artist for screen readers.
 export function CompactArtistIdentity({
   name,
   imageUrl,
 }: Pick<ProfileIdentityHeaderProps, 'name' | 'imageUrl'>) {
-  const identity = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    const node = identity.current;
-    const bar = node?.closest('header');
-    const root = bar?.closest<HTMLElement>('[data-public-phone]');
-    const scroller = root?.querySelector('.profile-content-scroll-region');
-    const title = scroller?.querySelector(
-      '[data-testid="profile-identity-link"]'
-    );
-    if (
-      !root ||
-      !bar ||
-      !scroller ||
-      !title ||
-      scroller.querySelector('.profile-tab-strip')
-    )
-      return;
-    if (typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry) return;
-        if (
-          !entry.isIntersecting &&
-          entry.boundingClientRect.bottom <= (entry.rootBounds?.top ?? 0)
-        ) {
-          root.dataset.dock = 'single';
-        } else {
-          delete root.dataset.dock;
-        }
-      },
-      { root: scroller, rootMargin: `-${bar.offsetHeight}px 0px 0px` }
-    );
-    observer.observe(title);
-    return () => {
-      observer.disconnect();
-      delete root.dataset.dock;
-    };
-  }, []);
   return (
     <PlainButton
       type='button'
@@ -79,8 +41,7 @@ export function CompactArtistIdentity({
               : 'smooth',
           });
       }}
-      ref={identity}
-      className='profile-compact-artist flex h-11 min-w-0 flex-1 items-center gap-3 pl-1 pr-3 text-base text-on-media'
+      className='profile-compact-artist flex size-11 shrink-0 items-center pl-1 text-on-media'
       data-testid='profile-compact-artist'
     >
       <EntityHeaderThumbnail
@@ -92,7 +53,6 @@ export function CompactArtistIdentity({
         sizes='32px'
         className='size-8 shrink-0'
       />
-      <span className='truncate'>{name}</span>
     </PlainButton>
   );
 }

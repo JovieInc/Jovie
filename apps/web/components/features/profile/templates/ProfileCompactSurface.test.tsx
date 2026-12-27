@@ -317,13 +317,13 @@ describe('ProfileCompactSurface', () => {
     }
   );
 
-  it('puts a 44pt share control in the header next to the menu', async () => {
+  it('keeps a 44pt share control in the embedded header next to the menu', async () => {
     const share = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'share', {
       configurable: true,
       value: share,
     });
-    renderSurface();
+    renderSurface({ presentation: 'embedded' });
 
     const button = screen.getByTestId('profile-header-share');
     expect(button).toHaveAccessibleName(/^Share .+'s profile$/);
@@ -384,7 +384,10 @@ describe('ProfileCompactSurface', () => {
     renderSurface({ allowSignedInEscape: true });
 
     const back = screen.getByRole('button', { name: 'Back' });
-    const menu = screen.getByRole('button', { name: 'Menu' });
+    const menu = within(screen.getByTestId('profile-top-chrome')).getByRole(
+      'button',
+      { name: 'Menu' }
+    );
 
     expect(back).not.toHaveClass('profile-top-chrome-icon');
     expect(menu).not.toHaveClass('profile-top-chrome-icon');

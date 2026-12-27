@@ -67,7 +67,7 @@ describe('ProfileIdentityHeader', () => {
   it('names the return to top control even when the compact name is hidden', () => {
     render(<CompactArtistIdentity name='Ivo Lindqvist' imageUrl={null} />);
     const compact = screen.getByTestId('profile-compact-artist');
-    expect(compact).toHaveTextContent('Ivo Lindqvist');
+    expect(compact).toHaveClass('size-11');
     expect(compact).toHaveAccessibleName('Back to top, Ivo Lindqvist');
     expect(compact.querySelector('a,button')).toBeNull();
   });

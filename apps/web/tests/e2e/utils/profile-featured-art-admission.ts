@@ -29,6 +29,80 @@ export async function openFeaturedProfile(
 }
 
 export function registerProfileFeaturedArtAdmissionTests() {
+  for (const width of [390, 320]) {
+    test(`menu stays in the last glass slot at ${width}px through scroll reversal`, async ({
+      page,
+    }) => {
+      await openFeaturedProfile(
+        page,
+        { width, height: 844 },
+        '&releases=forty'
+      );
+      const tabs = page.locator('.profile-tabs');
+      const nav = tabs.getByRole('navigation');
+      await expect(nav.getByRole('button')).toHaveCount(4);
+      await expect(
+        page
+          .getByTestId('profile-top-chrome')
+          .getByRole('button', { name: /Menu|Share/ })
+      ).toHaveCount(0);
+      const menu = tabs.getByRole('button', { name: 'Menu' });
+      await expect(menu).toBeVisible();
+      await expect(nav.getByRole('button', { name: 'Menu' })).toHaveCount(0);
+      expect(await tabs.boundingBox()).toEqual({
+        x: 20,
+        y: width === 390 ? 204 : 180,
+        width: width - 40,
+        height: 48,
+      });
+      const checkSlots = async (left: number, right: number) => {
+        const slots = await tabs.locator('button').all();
+        expect(slots).toHaveLength(5);
+        const size = (right - left) / 5;
+        for (const [index, slot] of slots.entries()) {
+          const box = await slot.boundingBox();
+          expect(box?.width).toBeCloseTo(size, 1);
+          expect(box?.x).toBeCloseTo(left + index * size, 1);
+          expect(box?.height).toBeGreaterThanOrEqual(44);
+        }
+      };
+      await checkSlots(24, width - 24);
+      const scroll = page.getByTestId('profile-content-scroll');
+      for (const top of [350, 110, 1]) {
+        await scroll.evaluate((el, y) => {
+          el.scrollTop = y;
+        }, top);
+        await expect(tabs).toHaveCSS('height', '56px');
+        await expect
+          .poll(() => tabs.boundingBox())
+          .toEqual({ x: 0, y: 0, width, height: 56 });
+        await checkSlots(62, width - 8);
+      }
+      const portrait = page.getByRole('button', { name: /Back to top,/ });
+      expect(await portrait.boundingBox()).toMatchObject({
+        width: 44,
+        height: 44,
+      });
+      await portrait.click();
+      await expect.poll(() => scroll.evaluate(el => el.scrollTop)).toBe(0);
+      await expect(tabs).toHaveCSS('height', '48px');
+    });
+  }
+
+  test('bright cover keeps words off the picture', async ({ page }) => {
+    await openFeaturedProfile(
+      page,
+      { width: 390, height: 844 },
+      '&cover=bright'
+    );
+    const cover = page.getByTestId('profile-featured-shelf-cover');
+    await expect(cover).toBeVisible();
+    await expect(cover.getByText('Night Ferry')).toHaveCount(0);
+    await expect(page.getByTestId('profile-featured-shelf-title')).toHaveText(
+      'Night Ferry'
+    );
+  });
+
   test('a single social account stays beside Get Alerts at 390px', async ({
     page,
   }) => {
@@ -107,6 +181,7 @@ export function registerProfileFeaturedArtAdmissionTests() {
               'profile-identity-portrait',
               'profile-identity-actions',
               'profile-tab-bar',
+              'profile-bottom-nav',
               'profile-featured-shelf-cover',
             ].map(id => {
               const element = document.querySelector(`[data-testid="${id}"]`);

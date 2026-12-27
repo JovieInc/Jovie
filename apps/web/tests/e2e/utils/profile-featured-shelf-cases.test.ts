@@ -136,12 +136,15 @@ export function registerProfileFeaturedShelfCaseTests() {
       })
       .toBe(28);
     await expect(compact).toHaveCSS('opacity', '1');
-    await expect(compact).toHaveCSS('font-size', '16px');
-    await expect(compact).toHaveCSS('font-weight', '600');
-    await expect(compact).toHaveText(
-      await header.getByTestId('profile-identity-link').innerText()
+    await expect(compact).toHaveAccessibleName(
+      'Back to top, ' +
+        (await header.getByTestId('profile-identity-link').innerText())
     );
-    await expect(compact.locator('img')).toHaveCSS('width', '32px');
+    expect(await compact.locator('img').boundingBox()).toMatchObject({
+      x: 20,
+      width: 28,
+      height: 28,
+    });
     await expect(strip.locator('.profile-tabs')).toHaveCSS('height', '56px');
     const photo = header.locator('.profile-phone-backdrop > div');
     await expect(photo).toHaveCSS(
@@ -203,7 +206,7 @@ export function registerProfileFeaturedShelfCaseTests() {
       'opacity',
       '1'
     );
-    await expect(tabs.locator('button')).toHaveCount(4);
+    await expect(tabs.locator('button')).toHaveCount(5);
     await expect(tabs.getByRole('button', { name: 'Home' })).toHaveAttribute(
       'aria-current',
       'page'
@@ -254,15 +257,15 @@ export function registerProfileFeaturedShelfCaseTests() {
     await scroll.evaluate(el => {
       el.scrollTop -= 10;
     });
-    await expect(tabs).toHaveCSS('height', '104px');
-    await expect(share).toBeVisible();
+    await expect(tabs).toHaveCSS('height', '56px');
+    await expect(share).toBeHidden();
     expect(Math.abs((await documentY()) - start)).toBeLessThanOrEqual(1);
     await expect
       .poll(
         async () =>
           (await tabs.locator('.profile-tabs-capsule').boundingBox())?.y
       )
-      .toBe(56);
+      .toBe(10);
     await page.getByTestId('profile-compact-artist').click();
     await expect.poll(() => scroll.evaluate(el => el.scrollTop)).toBe(0);
     await expect(tabs).toHaveCSS('height', '48px');
@@ -289,20 +292,6 @@ export function registerProfileFeaturedShelfCaseTests() {
     await page.setViewportSize({ width: 1440, height: 700 });
     await services.scrollIntoViewIfNeeded();
     await expect(services).toBeInViewport({ ratio: 1 });
-  });
-
-  test('bright cover keeps words off the picture', async ({ page }) => {
-    await openFeaturedProfile(
-      page,
-      { width: 390, height: 844 },
-      '&cover=bright'
-    );
-    const cover = page.getByTestId('profile-featured-shelf-cover');
-    await expect(cover).toBeVisible();
-    await expect(cover.getByText('Night Ferry')).toHaveCount(0);
-    await expect(page.getByTestId('profile-featured-shelf-title')).toHaveText(
-      'Night Ferry'
-    );
   });
 
   test('a long song-row title wraps to two lines and is never cut off', async ({
@@ -450,7 +439,12 @@ export function registerProfileFeaturedShelfCaseTests() {
       { width: 390, height: 844 },
       '&releases=none&events=empty'
     );
-    await expect(page.getByTestId('profile-bottom-nav')).toHaveCount(0);
+    await expect(
+      page
+        .getByTestId('profile-bottom-nav')
+        .getByRole('button', { name: 'About' })
+    ).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Menu' })).toBeVisible();
     const about = page
       .getByTestId('profile-content-scroll')
       .locator('div[data-testid=profile-primary-tab-about]');
