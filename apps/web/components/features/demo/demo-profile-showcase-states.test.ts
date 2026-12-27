@@ -32,7 +32,7 @@ describe('demo profile query-state admission', () => {
       'menu',
       'none',
       'Events Empty',
-      'Empty Events stays hidden; Get Updates remains the entry.',
+      'Empty Events stays hidden; Get Alerts remains the entry.',
       undefined,
     ],
     [

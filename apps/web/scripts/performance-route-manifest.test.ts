@@ -299,7 +299,7 @@ describe('performance route manifest', () => {
       ],
       'public-profile-mode-subscribe': [
         '[data-testid="profile-home-alerts-row"] button',
-        'button:has-text("Get updates")',
+        'button:has-text("Get Alerts")',
       ],
       'public-profile-mode-tour': [
         '[data-testid="profile-bottom-nav"] button[aria-label="Events"]',

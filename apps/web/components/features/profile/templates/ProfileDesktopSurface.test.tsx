@@ -420,7 +420,7 @@ describe('ProfileDesktopSurface', () => {
       within(navigation).queryByRole('link', { name: 'Alerts' })
     ).not.toBeInTheDocument();
     expect(
-      within(navigation).queryByRole('button', { name: 'Get updates' })
+      within(navigation).queryByRole('button', { name: 'Get Alerts' })
     ).not.toBeInTheDocument();
     expect(
       screen.queryByTestId('profile-desktop-cover-accent-line')

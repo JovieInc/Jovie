@@ -1028,7 +1028,7 @@ describe('ProfileCompactTemplate', () => {
       within(bottomNav).queryByRole('button', { name: 'Alerts' })
     ).toBeNull();
     expect(
-      within(bottomNav).queryByRole('button', { name: 'Get updates' })
+      within(bottomNav).queryByRole('button', { name: 'Get Alerts' })
     ).toBeNull();
     expect(
       within(bottomNav).queryByRole('button', { name: 'More options' })
@@ -2310,7 +2310,7 @@ describe('ProfileCompactTemplate', () => {
     expect(screen.queryByTestId('profile-home-carousel')).toBeNull();
   });
 
-  it('opens the alerts tab from the identity header Get Updates action', async () => {
+  it('opens the alerts tab from the identity header Get Alerts action', async () => {
     render(
       <ProfileCompactTemplate
         mode='profile'
@@ -2321,7 +2321,7 @@ describe('ProfileCompactTemplate', () => {
       />
     );
 
-    // JOV-7123: the alerts carousel card is gone; Get Updates on the
+    // JOV-7123: the alerts carousel card is gone; Get Alerts on the
     // identity header is the home capture entry point.
     fireEvent.click(screen.getByTestId('profile-identity-get-updates'));
 
@@ -2573,7 +2573,7 @@ describe('ProfileCompactTemplate', () => {
     });
   });
 
-  it('marks the Get Updates action subscribed for returning subscribers', async () => {
+  it('marks the Get Alerts action subscribed for returning subscribers', async () => {
     mockUseProfileShell.mockImplementation(() => ({
       notificationsContextValue: {
         subscribedChannels: { email: true },
@@ -2598,14 +2598,14 @@ describe('ProfileCompactTemplate', () => {
     );
 
     // JOV-7123: no separate alerts card exists; subscribed visitors see the
-    // identity header's Updates On state instead of a capture CTA.
+    // identity header's Alerts On state instead of a capture CTA.
     expect(screen.getByTestId('profile-identity-get-updates')).toHaveAttribute(
       'data-subscribed',
       'true'
     );
   });
 
-  it('marks the Get Updates action subscribed after activation in the current session', async () => {
+  it('marks the Get Alerts action subscribed after activation in the current session', async () => {
     mockProfileInlineNotificationsCTA.mockImplementation(
       (props: { readonly onSubscriptionActivated?: () => void }) => (
         <button

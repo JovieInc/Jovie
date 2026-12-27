@@ -32,21 +32,21 @@ const PROMISE_LABEL: Record<PromisedContent, string> = {
   merch: 'merch',
 };
 
-/** Heading matches the Get updates action; body promises only what exists. */
+/** Heading matches the Get Alerts action; body promises only what exists. */
 export function describeUpdatePromise(
   artistName: string,
   available: readonly PromisedContent[]
 ): { readonly title: string; readonly body: string } {
   const types = available.length > 0 ? available : (['newMusic'] as const);
   if (types.length === 1 && types[0] === 'newMusic') {
-    return { title: 'Get updates', body: `New music from ${artistName}.` };
+    return { title: 'Get Alerts', body: `New music from ${artistName}.` };
   }
   const labels = types.map(type => PROMISE_LABEL[type]);
   const list =
     labels.length > 1
       ? `${labels.slice(0, -1).join(', ')} and ${labels.at(-1)}`
       : labels[0];
-  return { title: 'Get updates', body: `${artistName}: ${list}.` };
+  return { title: 'Get Alerts', body: `${artistName}: ${list}.` };
 }
 
 /** Joining the list, with no promise of a later email or alert. */
