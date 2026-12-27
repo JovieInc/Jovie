@@ -327,3 +327,21 @@
     height: 166px;
   }
 }
+/* Reserve the default groups even while the live query narrows the list. */
+.story-search .story-hero [data-surface] {
+  height: auto;
+  min-height: 570px;
+}
+.story-search .story-hero [role="listbox"] {
+  flex-basis: auto;
+}
+@media (max-width: 639px) {
+  .story-search .story-hero [data-surface] {
+    min-height: 630px;
+  }
+}
+@media (max-width: 360px) {
+  .story-search .story-hero [data-surface] {
+    min-height: 756px;
+  }
+}
