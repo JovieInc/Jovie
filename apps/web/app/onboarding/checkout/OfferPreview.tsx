@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { VerifiedBadge } from '@/components/atoms/VerifiedBadge';
 import { paywall, releaseWhen } from '@/lib/billing/offer/paywall';
 import {
   findUpcomingRelease,
@@ -11,7 +12,8 @@ const artwork = { unoptimized: true, width: 126, height: 126 };
 export function OfferPreview({
   preview,
   now,
-}: Readonly<{ preview: UpgradePreview; now: number }>) {
+  withBadge,
+}: Readonly<{ preview: UpgradePreview; now: number; withBadge: boolean }>) {
   const { artist, releases } = preview;
   const name = previewArtistName(artist);
   const upcoming = findUpcomingRelease(releases, now);
@@ -42,6 +44,12 @@ export function OfferPreview({
             title={name}
           >
             {name}
+            {/* What the headline offers, not a status they have today. */}
+            {withBadge && (
+              <span aria-hidden className='pointer-events-none ms-2'>
+                <VerifiedBadge size='sm' />
+              </span>
+            )}
           </div>
           <div
             className='mt-1 line-clamp-2 text-sm text-secondary-token'

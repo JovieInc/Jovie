@@ -325,7 +325,13 @@ export function OnboardingCheckoutClient({
         {offer.subtitle}
       </p>
       <div className='mt-4 flex w-full flex-col items-center justify-center md:mt-11 md:flex-row md:items-start md:gap-6 lg:gap-16'>
-        {preview && <OfferPreview preview={preview} now={now} />}
+        {preview && (
+          <OfferPreview
+            preview={preview}
+            now={now}
+            withBadge={offer.version === 'badge'}
+          />
+        )}
         <div
           data-overlap='intentional'
           className={cn(styles.offer, 'relative w-full text-left md:pt-3')}
