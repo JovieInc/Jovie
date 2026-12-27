@@ -8,6 +8,7 @@ import {
 } from '@jovie/ui';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { DspBadge, getDspLabel } from '@/components/atoms/DspBadge';
+import { StateNotice } from '@/components/molecules/StateNotice';
 import {
   type DraftText,
   type PitchSource,
@@ -15,7 +16,7 @@ import {
   REWRITE_LIMIT,
   REWRITES,
 } from '@/lib/services/pitch/sheet';
-import { ChatArtifactErrorCard } from './ChatArtifactErrorCard';
+import { submitRetryPrompt } from './ChatArtifactErrorCard';
 
 type Option = ReturnType<typeof pitchOptions>[number];
 type Action = (typeof REWRITES)[number];
@@ -232,6 +233,7 @@ function PitchEditor({
             </span>
           ) : null}
           {exhausted ? (
+            /* design: messages-out */
             <span>
               All {REWRITE_LIMIT} rewrites used. You can still edit the text.
             </span>
@@ -253,7 +255,7 @@ function PitchEditor({
                 persist(original);
               }}
             >
-              Use First Draft
+              Restore First Draft
             </Button>
           )}
         </div>
@@ -315,10 +317,15 @@ export function ChatPitchCard(props: ChatPitchCardProps) {
     );
   if (props.state === 'error')
     return (
-      <ChatArtifactErrorCard
-        title='Pitch Generation Failed'
-        message={props.error}
-        retryPrompt='Please retry generating the pitch.'
+      <StateNotice
+        state='section-failed'
+        title='Your pitch didn’t come through'
+        detail={props.error}
+        quiet={{
+          label: 'Try Again',
+          onClick: () =>
+            submitRetryPrompt('Please retry generating the pitch.'),
+        }}
       />
     );
   const options = [props, ...(props.additional ?? [])].flatMap(pitchOptions);
