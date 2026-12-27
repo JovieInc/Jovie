@@ -1,7 +1,11 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { INTERNAL_DJ_DEMO_PERSONA } from '@/lib/demo-personas';
+import {
+  SCREENSHOT_SCENARIOS,
+  SCREENSHOT_VIEWPORTS,
+} from '@/lib/screenshots/registry';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { DemoShowcaseSurface } from './DemoShowcaseSurface';
 
@@ -86,6 +90,39 @@ describe('DemoShowcaseSurface', () => {
     for (const total of totals) expect(total).toBeVisible();
     expect(screen.getByTestId('audience-overview-growth')).toBeInTheDocument();
   });
+
+  it.each(['audience-overview-desktop', 'audience-overview-mobile'])(
+    'crops %s between the chart dates and the toolbar',
+    async id => {
+      const scenario = SCREENSHOT_SCENARIOS.find(entry => entry.id === id)!;
+      const { width } = SCREENSHOT_VIEWPORTS[scenario.viewport];
+      vi.stubGlobal('matchMedia', (media: string) => {
+        const maxWidth = /^\(max-width: (\d+)px\)$/.exec(media)?.[1];
+        return Object.assign(new EventTarget(), {
+          media,
+          matches: maxWidth !== undefined && width <= Number(maxWidth),
+          onchange: null,
+          addListener: () => {},
+          removeListener: () => {},
+        });
+      });
+      try {
+        await renderAudience();
+        const matches = document.querySelectorAll(scenario.cropAboveSelector!);
+        expect(matches).toHaveLength(1);
+        const overview = screen.getByTestId('audience-overview');
+        const lastDate = within(overview).getByText('Today');
+        expect(lastDate.compareDocumentPosition(matches[0])).toBe(
+          Node.DOCUMENT_POSITION_FOLLOWING
+        );
+        expect(matches[0]).toContainElement(
+          screen.getByRole('button', { name: /^Identified / })
+        );
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    }
+  );
 
   it('renders the release tracked-links capture', async () => {
     const { container } = render(
