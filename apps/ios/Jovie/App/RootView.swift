@@ -233,6 +233,8 @@ private struct AppContentView: View {
             MobileChatPlaceholderView(isOffline: appState.isOffline, draft: draft)
           }
         }
+        .modifier(ApprovalShell(identity: chatIdentity, base: appState.configuration.apiBaseURL,
+                                mode: appState.launchMode))
         .transition(.opacity)
       }
     }

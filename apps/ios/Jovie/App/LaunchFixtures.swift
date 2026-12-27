@@ -88,3 +88,43 @@ extension LaunchFixtures {
                largest: size == "largest")
   }
 }
+
+extension LaunchFixtures {
+  /// The UI test exercises the real wire decoder, deadline and reply path.
+  /// No URLSession exists in this launch.
+  static func approvalQueue(for mode: LaunchMode) -> PhoneApprovalClient? {
+    guard mode == .uiTestingChat,
+          ProcessInfo.processInfo.arguments.contains("-ui-testing-approval-queue") else { return nil }
+    let queue = Queue()
+    return PhoneApprovalClient(base: URL(fileURLWithPath: "/fixture")) { request in
+      try await queue.reply(request)
+    }
+  }
+
+  private actor Queue {
+    var titles = ["Playlist pitch", "Live video cover"]
+
+    func reply(_ request: URLRequest) throws -> (Data, Int) {
+      let answer = try request.httpBody.map { try JSONDecoder().decode([String:String].self, from: $0) }
+      if answer != nil { titles.removeFirst() }
+      let items = titles.map { title -> [String: Any] in
+        let first = title == "Playlist pitch"
+        return [
+          "contract":"jovie.approval/v1", "workspace":"customer", "state":"open",
+          "id": first ? "00000000-0000-4000-8000-000000000001" : "00000000-0000-4000-8000-000000000002",
+          "revision":String(repeating: "a", count:32), "title":title, "risk":"low",
+          "recommendation":first ? "14 playlists, today" : "One frame, tomorrow",
+          "availableDecisions":["approve", "reject"], "source":"profile-approval"
+        ]
+      }
+      let observation: [String: Any] = [
+        "contract":"jovie.approval/v1", "workspace":"customer", "pendingCount":items.count, "items":items
+      ]
+      let response: [String: Any]
+      if let decision = answer?["decision"] {
+        response = ["decision":decision, "observation":observation]
+      } else { response = observation }
+      return (try JSONSerialization.data(withJSONObject: response), 200)
+    }
+  }
+}

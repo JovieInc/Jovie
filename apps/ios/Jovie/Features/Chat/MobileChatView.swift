@@ -114,6 +114,7 @@ struct MobileChatView: View {
 
   @FocusState private var isComposerFocused: Bool
   @State private var scrollingByHand = false
+  @Environment(ApprovalStore.self) private var approvals: ApprovalStore?
   @State private var compactAsk = false
   @Environment(\.dynamicTypeSize) private var barTextSize
   private let barFixture = LaunchFixtures.bar()
@@ -389,14 +390,19 @@ struct MobileChatView: View {
           .padding(.bottom, JovieSpacing.medium)
           .background(JovieColor.backgroundBase)
       } else {
-        let small = compactAsk && draft.isEmpty && !isComposerFocused
-        let mode = barFixture?.state ?? (small ? JovieBarState.small : .ask)
-        JovieBar(state: mode, restore: { compactAsk = false }) { composerInput }
+        ChatApprovalBar(compact: $compactAsk, resting: draft.isEmpty && !isComposerFocused,
+                        fixture: barFixture?.state) {
+          composerInput.onAppear {
+            if approvals?.asking == true {
+              isComposerFocused = true
+            }
+          }
+        }
           .frame(width: barFixture?.width)
           .environment(\.dynamicTypeSize, barFixture?.largest == true ? .accessibility5 : barTextSize)
-          .accessibilityElement(children: .contain)
-          .accessibilityIdentifier("shared-bar-" + mode.name)
-          .onChange(of: isComposerFocused) { if isComposerFocused { compactAsk = false } }
+          .onChange(of: isComposerFocused) {
+            if isComposerFocused { compactAsk = false } else { approvals?.finishAsking() }
+          }
       }
     }
   }
@@ -413,7 +419,9 @@ struct MobileChatView: View {
         repository.preparePresentationMeasurement()
         presentationMonitor?.begin()
         #endif
-        let text = draft
+        let subject = repository.workspace == .jovie && approvals?.asking == true ? approvals?.item?.title : nil
+        let text = subject.map { "About " + $0 + ": " + draft } ?? draft
+        if repository.workspace == .jovie { approvals?.finishAsking() }
         draft = ""
         userEditedSinceSend = false
         isComposerFocused = false

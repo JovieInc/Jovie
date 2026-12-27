@@ -8,6 +8,11 @@ enum JovieBarState: Equatable {
   case listening(Double)
   case question(String, String, String, String, String)
 
+  func isUndo(at time: Date) -> Bool {
+    if case .undo(_, _, let deadline) = self { return deadline > time }
+    return false
+  }
+
   var name: String {
     switch self {
     case .ask: "ask"
@@ -52,7 +57,7 @@ struct JovieBar<Ask: View>: View {
       .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
       .opacity(visible ? 1 : 0)
       .offset(x: calm || visible || current.name != "approval" ? 0 :
-        (previous?.name == "undo" ? -14 : 14))
+        (previous?.isUndo(at: start) == true ? -14 : 14))
       .background {
         Rectangle().fill(.ultraThinMaterial)
           .overlay(JovieColor.dock.opacity(0.88))
@@ -88,7 +93,7 @@ struct JovieBar<Ask: View>: View {
           shown = state
           if !calm {
             let delay = state.name == "undo" ? 340 : old.name == "listening" ? 750 :
-              state.name == "listening" ? 510 : old.name == "undo" ? 170 : 0
+              state.name == "listening" ? 510 : old.isUndo(at: start) ? 170 : 0
             try await Task.sleep(for: .milliseconds(delay))
           }
           if !calm {
@@ -142,7 +147,7 @@ struct JovieBar<Ask: View>: View {
         Image(systemName: icon).frame(width: 44, height: 44)
       }
     case .undo(let title, let yes, let deadline):
-      TimelineView(.periodic(from: .now, by: 1)) { clock in
+      TimelineView(.periodic(from: deadline.addingTimeInterval(-4), by: 1)) { clock in
         let seconds = max(0, Int(ceil(deadline.timeIntervalSince(clock.date))))
         let fact = yes ? "Sends in \(seconds) second" + (seconds == 1 ? "" : "s") : "Nothing goes out"
         row(title, seconds == 0 ? "Sending…" : fact, quiet: seconds == 0 ? nil : "Undo", pill: nil) {
@@ -310,10 +315,16 @@ private struct BarTransition: View {
           context.fill(Path(roundedRect: rect, cornerRadius: 17),
                        with: .color(yes ? white : JovieColor.dockReject))
           return
-        } else if from.name == "undo" {
+        } else if from.name == "undo" && !from.isUndo(at: start) {
+          let close = ease(0, 130)
+          mark.radius = 8 * (1 - close)
+          mark.length = 1
+          context.opacity = 1 - phase(100, 30)
+        } else if case .undo(_, _, let deadline) = from {
           let fill = ease(0, 300)
           mark.turn = fill
-          mark.length = (0.25 + 0.75 * fill) * (1 - phase(300, 210))
+          let left = min(1, max(0, deadline.timeIntervalSince(start) / 4))
+          mark.length = (left + (1 - left) * fill) * (1 - phase(300, 210))
           mark.width = 2 + 4 * fill
         } else if to.name == "listening" || from.name == "listening" {
           let opening = to.name == "listening"
