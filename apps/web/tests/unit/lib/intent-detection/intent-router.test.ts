@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { routeIntent } from '@/lib/intent-detection/handlers/router';
+import {
+  routeIntent,
+  routeTextIntent,
+} from '@/lib/intent-detection/handlers/router';
 import type { HandlerContext } from '@/lib/intent-detection/handlers/types';
 import {
   type DetectedIntent,
@@ -56,6 +59,34 @@ describe('routeIntent', () => {
     const result = await routeIntent(intent, baseContext);
     expect(result).not.toBeNull();
     expect(result!.clientAction).toBe('prompt_link_url');
+  });
+
+  it.each([
+    [IntentCategory.AVATAR_UPLOAD, {}],
+    [IntentCategory.LINK_ADD, { url: 'https://instagram.com/artist' }],
+    [IntentCategory.LINK_REMOVE, { platform: 'instagram' }],
+  ])(
+    '%s needs a card, so text chat leaves it to the model',
+    async (category, extractedData) => {
+      const intent = { category, confidence: 1, extractedData, rawMessage: '' };
+      const result = await routeIntent(intent, baseContext);
+      expect(result?.clientAction).toMatch(/^propose_/u);
+      expect(result?.message).not.toMatch(/\b(?:I'll|I will|done|below)\b/iu);
+      expect(await routeTextIntent(intent, baseContext)).toBeNull();
+    }
+  );
+
+  it('text chat answers an unsupported link itself', async () => {
+    const result = await routeTextIntent(
+      {
+        category: IntentCategory.LINK_ADD,
+        confidence: 1,
+        extractedData: { url: 'https://noravale.com' },
+        rawMessage: '',
+      },
+      baseContext
+    );
+    expect(result?.message).toMatch(/^I can't add that link yet\./u);
   });
 
   it('returns null for unhandled categories', async () => {

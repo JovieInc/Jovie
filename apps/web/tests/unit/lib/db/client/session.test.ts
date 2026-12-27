@@ -175,6 +175,7 @@ describe('lib/db/client/session RLS helpers', () => {
     );
     expect(mockCaptureError).toHaveBeenCalledTimes(1);
     expect(mockRevenueFailure).toHaveBeenCalledExactlyOnceWith({
+      reportingOwner: 'db-session',
       stage: 'rls_setup',
       severity: 'blocked',
       userId: 'user_tx_fail',

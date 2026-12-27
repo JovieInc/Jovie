@@ -5,6 +5,21 @@ import Foundation
 /// made-up items or numbers (JOV-17976). `scripts/ios-best-practices-lint.sh`
 /// fails when sample data is used anywhere else.
 enum LaunchFixtures {
+  /// A scrollable local document keeps browser tests off the network.
+  static var publicProfileHTML: String? {
+    guard ProcessInfo.processInfo.arguments.contains("-ui-testing-ready") else { return nil }
+    return """
+      <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+      <style>
+        body {background:#101115;color:white;font:17px -apple-system;margin:0;min-height:180vh}
+        header {padding:calc(env(safe-area-inset-top) + 56px) 20px 32px;font-size:28px}
+        nav {position:sticky;top:0;padding:calc(env(safe-area-inset-top) + 12px) 20px 12px 80px;background:#232429}
+        main {padding:24px 20px}
+      </style>
+      <header>Vela Juniper</header><nav>Music</nav><main>Paper Comet</main>
+      """
+  }
+
   enum Overlay: String, CaseIterable {
     case microphone = "-microphone-off"
     case locked = "-locked"

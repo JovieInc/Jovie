@@ -389,6 +389,11 @@ describe('LibraryFilesPanel', () => {
         expect(
           screen.getByTestId('library-attach-uploading')
         ).toHaveTextContent('Attaching uploaded.jpg');
+        expect(
+          screen
+            .getByTestId('library-attach-uploading')
+            .querySelector('.skeleton')
+        ).toBeInTheDocument();
         if (switchWork)
           rerender(
             <LibraryFilesPanel

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildPitchDraftSystemPrompt,
   buildPitchDraftUserPrompt,
   buildSystemPrompt,
   buildUserPrompt,
@@ -186,5 +187,18 @@ describe('buildUserPrompt', () => {
   it('does not include career highlights section when empty', () => {
     const prompt = buildUserPrompt(MINIMAL_INPUT);
     expect(prompt).not.toContain('Career Highlights');
+  });
+});
+
+describe('pitch prompts set the example', () => {
+  it('tell the model not to use long dashes, and use none themselves', () => {
+    for (const prompt of [
+      buildSystemPrompt(),
+      buildPitchDraftSystemPrompt(),
+      buildUserPrompt(MINIMAL_INPUT),
+    ]) {
+      expect(prompt).not.toMatch(/[—–]/);
+    }
+    expect(buildPitchDraftSystemPrompt()).toContain('Never use an em dash');
   });
 });

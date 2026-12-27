@@ -194,7 +194,7 @@ export function ReleaseTaskChecklist({
         {[1, 2, 3, 4, 5, 6].map(i => (
           <div
             key={i}
-            className='h-8 animate-pulse rounded bg-surface-1'
+            className='h-8 skeleton rounded'
             style={{ opacity: 1 - i * 0.12 }}
           />
         ))}

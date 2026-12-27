@@ -175,6 +175,12 @@ vi.mock('react', async () => {
 // `server-only` throws when imported in non-Next runtimes; tests should noop it.
 vi.mock('server-only', () => ({}));
 
+// Publishing a page starts an email nobody awaits. With no request to hold it
+// open, it lands in whichever file this worker runs next and fails that one.
+vi.mock('@/lib/email/first-publication', () => ({
+  firstPublication: vi.fn(),
+}));
+
 // Mock @sentry/nextjs globally to prevent heavy SDK initialization (~50-70KB)
 // from causing test timeouts. Route handlers import @/lib/error-tracking which
 // transitively loads Sentry, taking >10s in jsdom. Individual test files that

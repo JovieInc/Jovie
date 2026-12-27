@@ -432,6 +432,8 @@ describe('WaitlistSpotifySearch', () => {
       fireEvent.change(screen.getByRole('combobox'), {
         target: { value: 'neon' },
       });
+      if (state === 'loading')
+        expect(document.querySelectorAll('.skeleton')).toHaveLength(9);
       await expectNoA11yViolations(container);
     }
   );
