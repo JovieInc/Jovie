@@ -2,7 +2,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
+import { buildCompilerOutput } from './compiler-output';
 
 /**
  * Invariant (JOV-6702): TanStack Virtual returns fresh rows and sizes from a
@@ -130,6 +132,60 @@ const VIRTUALIZED_FILES = SCAN_ROOTS.flatMap(root =>
   .filter(file => USES_VIRTUAL.test(readFileSync(file, 'utf8')))
   .map(file => path.relative(WEB_ROOT, file));
 
+const OPT_OUTS = [
+  'KanbanColumn',
+  'InlineChatArea',
+  'VirtualizedLabelList',
+  'JovieChat',
+  'ChatThreadMessages',
+  'VirtualizedCreatorsRow',
+  'UnifiedTableHeader',
+  'VirtualizedTableBody',
+  'useTableVirtualization',
+  'PlainButton',
+  'MenuStatus',
+  'CommonDropdownItemLabel',
+  'useSubmenuLayout',
+];
+
+// Turbopack emits (0, runtime["c"])(slots) in unminified chunks.
+function inspectChunk(code: string, calls: Map<string, boolean[]>) {
+  const source = ts.createSourceFile(
+    'chunk.js',
+    code,
+    ts.ScriptTarget.Latest,
+    true
+  );
+  function visit(node: ts.Node) {
+    if (
+      ts.isFunctionDeclaration(node) ||
+      ts.isFunctionExpression(node) ||
+      ts.isArrowFunction(node)
+    ) {
+      // InlineChatArea is an anonymous forwardRef callback.
+      const variable = ts.isCallExpression(node.parent)
+        ? node.parent.parent
+        : node.parent;
+      const name =
+        node.name?.text ??
+        (ts.isVariableDeclaration(variable)
+          ? variable.name.getText(source)
+          : undefined);
+      if (name && calls.has(name) && node.body) {
+        calls
+          .get(name)
+          ?.push(
+            /\(0,\s*[$\w]+(?:\["c"\]|\.c)\)\(\d+\)/.test(
+              node.body.getText(source)
+            )
+          );
+      }
+    }
+    ts.forEachChild(node, visit);
+  }
+  visit(source);
+}
+
 describe('virtualizer reads under React Compiler', { timeout: 60_000 }, () => {
   it('finds the virtualized surfaces', () => {
     expect(VIRTUALIZED_FILES).toEqual(
@@ -155,5 +211,30 @@ describe('virtualizer reads under React Compiler', { timeout: 60_000 }, () => {
       compiled: 1,
       offenders: ['CompiledRows'],
     });
+  });
+
+  it('Turbopack Rust emits every opted-out function without a memo cache call', () => {
+    const files = [...SCAN_ROOTS, '../../packages/ui']
+      .flatMap(root => sourceFiles(path.join(WEB_ROOT, root)))
+      .filter(file =>
+        /^\s*['"]use no memo['"];/m.test(readFileSync(file, 'utf8'))
+      );
+    expect(files).toHaveLength(OPT_OUTS.length);
+    const chunks = buildCompilerOutput(WEB_ROOT, [
+      ...files,
+      path.join(__dirname, '__fixtures__/compiled-virtual-rows.tsx'),
+    ]);
+    const calls = new Map<string, boolean[]>(
+      [...OPT_OUTS, 'CompiledRows'].map(name => [name, []])
+    );
+    for (const code of chunks) {
+      if (code.includes('use no memo') || code.includes('CompiledRows'))
+        inspectChunk(code, calls);
+    }
+    expect(calls.get('CompiledRows')).toContain(true);
+    for (const name of OPT_OUTS) {
+      expect(calls.get(name), name).toContain(false);
+      expect(calls.get(name), name).not.toContain(true);
+    }
   });
 });

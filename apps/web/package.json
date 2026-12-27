@@ -421,7 +421,7 @@
     "@vitest/coverage-v8": "5.1.0",
     "autoprefixer": "^10.6.2",
     "axe-core": "^4.14.0",
-    "babel-plugin-react-compiler": "19.1.0-rc.3",
+    "babel-plugin-react-compiler": "1.0.0",
     "danger": "^14.1.0",
     "drizzle-kit": "^0.31.11",
     "drizzle-zod": "^0.8.3",
