@@ -197,6 +197,25 @@ describe('GET /api/billing/checkout-session', () => {
     });
   });
 
+  it('uses the paid session total and the active subscription period, never list price', async () => {
+    const { GET } = await import('@/app/api/billing/checkout-session/route');
+    Object.assign(mocks.session, { amount_total: 1725, currency: 'usd' });
+    const subscription = mocks.session.subscription as {
+      items: { data: Record<string, unknown>[] };
+      cancel_at_period_end: boolean;
+    };
+    Object.assign(subscription.items.data[0]!, {
+      current_period_end: 4070908800,
+    });
+    expect(await (await GET(request())).json()).toMatchObject({
+      total: 1725,
+      currency: 'usd',
+      renewsAt: 4070908800,
+    });
+    subscription.cancel_at_period_end = true;
+    expect(await (await GET(request())).json()).not.toHaveProperty('renewsAt');
+  });
+
   it('keeps a buyer with a claimed profile on the normal path', async () => {
     const { GET } = await import('@/app/api/billing/checkout-session/route');
 

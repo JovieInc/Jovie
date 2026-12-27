@@ -1,9 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Banner, type BannerProps } from '@/components/feedback/Banner';
+import { useProfileNotifications } from '@/components/organisms/profile-shell/ProfileNotificationsContext';
+import { SmartLinkProviderButton } from '@/features/release/SmartLinkProviderButton';
 import { useFanConfirmation } from '@/lib/notifications/fan-confirmation-client';
 import { cn } from '@/lib/utils';
+import { AlertsDialog } from './AlertsDialog';
 
 const neutral = 'border-default bg-surface-1 [&>svg]:text-secondary-token';
 
@@ -16,16 +19,20 @@ export function fanNotice({
   ReturnType<typeof useFanConfirmation>,
   'view' | 'confirm' | 'resend'
 > & { dismiss?: () => void }): BannerProps {
-  const again = resend && { label: 'Resend', onClick: resend };
+  const again = resend && { label: 'Send Again', onClick: resend };
   switch (view) {
     case 'confirm':
+      return {
+        title: 'Turn on Jovie Alerts',
+        action: { label: 'Turn On Alerts', onClick: confirm },
+      };
     case 'saving':
       return { title: 'Confirming your email…', className: neutral };
     case 'retry':
       return {
         title: 'Couldn’t confirm your email',
         variant: 'error',
-        action: { label: 'Confirm', onClick: confirm },
+        action: { label: 'Turn On Alerts', onClick: confirm },
       };
     case 'invalid':
       return {
@@ -56,33 +63,67 @@ export function fanNotice({
     default:
       return {
         variant: 'success',
-        title: 'Notifications on!',
-        description: "You'll receive updates from this artist.",
+        title: 'Alerts are on',
+        description: 'You’ll get a short email when new music is out.',
       };
   }
 }
 
 export function SubscriptionConfirmedBanner({
   artistId = '',
+  artistName = 'this artist',
   onVisible,
 }: {
   readonly artistId?: string;
+  readonly artistName?: string;
   readonly onVisible?: (visible: boolean) => void;
 } = {}) {
   const confirmation = useFanConfirmation(artistId);
-  const [legacy, setLegacy] = useState(false);
-  const visible = Boolean(confirmation.view || legacy);
-
+  const { view, email, inSheet, dismiss, already, confirm } = confirmation;
+  const visible = Boolean(!inSheet && view);
+  const { setSubscribedChannels, setState, setSubscriptionDetails } =
+    useProfileNotifications();
   useEffect(() => {
-    setLegacy(
-      !artistId &&
-        new URLSearchParams(globalThis.location.search).get('subscribed') ===
-          'confirmed'
-    );
-  }, [artistId]);
+    if (view !== 'confirmed' || !email) return;
+    setSubscribedChannels(prev => ({ ...prev, email: true }));
+    setSubscriptionDetails(prev => ({ ...prev, email }));
+    setState('success');
+  }, [view, email, setSubscribedChannels, setSubscriptionDetails, setState]);
+
   useEffect(() => onVisible?.(visible), [visible, onVisible]);
 
   if (!visible) return null;
+  if (view === 'confirm' || view === 'retry' || view === 'saving') {
+    const turnOnLabel = view === 'saving' ? 'Turning on…' : 'Turn On Alerts';
+    return (
+      <AlertsDialog
+        title={'Turn on ' + artistName + ' alerts'}
+        description='One short email each time new music is out.'
+        onClose={dismiss}
+      >
+        {view === 'retry' && (
+          <p role='alert' className='mb-3 text-sm text-secondary-token'>
+            We couldn’t turn on alerts. Try again.
+          </p>
+        )}
+        <SmartLinkProviderButton
+          primary
+          label={turnOnLabel}
+          ariaLabel={turnOnLabel}
+          disabled={view === 'saving'}
+          onClick={confirm}
+        />
+      </AlertsDialog>
+    );
+  }
+  if (view === 'confirmed' && (email || already))
+    return (
+      <AlertsDialog
+        title={already ? 'Alerts are already on' : 'Alerts are on'}
+        description='You’ll get a short email when new music is out.'
+        onClose={dismiss}
+      />
+    );
   const notice = fanNotice(confirmation);
 
   return (
@@ -99,7 +140,6 @@ export function SubscriptionConfirmedBanner({
         <Banner
           {...notice}
           onDismiss={() => {
-            setLegacy(false);
             confirmation.dismiss();
           }}
           className={cn('pointer-events-auto', notice.className)}

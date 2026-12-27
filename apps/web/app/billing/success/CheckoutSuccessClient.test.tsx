@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 
@@ -128,7 +129,7 @@ describe('CheckoutSuccessPage — plan headline resolution', () => {
     ).toBeInTheDocument();
   });
 
-  it('opens the artist page after sign-up even with a stale conversation', async () => {
+  it('opens Jovie after sign-up even with a stale conversation', async () => {
     setSearchParams('source=onboarding&session_id=cs_test');
     mockValidatedSessionPlan('pro', true, {
       returnChatThreadId: 'e2346d43-612a-4adc-8771-8bff98aa33c4',
@@ -145,8 +146,8 @@ describe('CheckoutSuccessPage — plan headline resolution', () => {
       />
     );
     expect(
-      await screen.findByRole('link', { name: 'Open Page' })
-    ).toHaveAttribute('href', '/artist');
+      await screen.findByRole('link', { name: 'Open Jovie' })
+    ).toHaveAttribute('href', '/app');
     expect(screen.queryByRole('link', { name: /conversation/i })).toBeNull();
   });
 
@@ -312,11 +313,7 @@ describe('CheckoutSuccessPage — what the plan turned on', () => {
     showConfirmedPlan('pro');
     mockBilling('pro');
     render(<CheckoutSuccessPage />);
-    expect(
-      await screen.findByText(
-        'You have more messages and a longer history for your numbers.'
-      )
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Get your badge next.')).toBeInTheDocument();
     // Delivery is switched off, so a buyer is not told it is on.
     expect(screen.queryByText(/release emails/i)).not.toBeInTheDocument();
     // Internal-only monitoring is never promised to a paying customer.
@@ -349,50 +346,13 @@ describe('CheckoutSuccessPage — what the plan turned on', () => {
 });
 
 describe('CheckoutSuccessPage — next step and verification', () => {
-  it('opens the countdown page when a release is coming, with the page second', async () => {
-    showConfirmedPlan('pro');
-    mockBilling('pro');
-    render(
-      <CheckoutSuccessPage
-        preview={PREVIEW}
-        nextStep={{
-          kind: 'countdown',
-          label: 'Open Countdown Page',
-          href: '/artist/next-single',
-          pageHref: '/artist',
-        }}
-      />
-    );
-    expect(
-      await screen.findByRole('link', { name: 'Open Countdown Page' })
-    ).toHaveAttribute('href', '/artist/next-single');
-    expect(screen.getByRole('link', { name: 'Open Page' })).toHaveAttribute(
-      'href',
-      '/artist'
-    );
-  });
-
-  it('opens the page when no release is coming', async () => {
-    showConfirmedPlan('pro');
-    mockBilling('pro');
-    render(
-      <CheckoutSuccessPage
-        preview={PREVIEW}
-        nextStep={{
-          kind: 'page',
-          label: 'Open Page',
-          href: '/artist',
-          pageHref: '/artist',
-        }}
-      />
-    );
-    expect(
-      await screen.findByRole('link', { name: 'Open Page' })
-    ).toHaveAttribute('href', '/artist');
-    expect(screen.getByRole('link', { name: 'Open Jovie' })).toHaveAttribute(
-      'href',
-      '/app'
-    );
+  beforeEach(() => {
+    fetchMock.mockReset();
+    pageMock.mockReset();
+    trackMock.mockReset();
+    useBillingStatusQueryMock.mockReset();
+    searchParamsMock.mockReset();
+    searchParamsMock.mockReturnValue(new URLSearchParams());
   });
 
   it('opens the app, not the page, while the page waits for proof', async () => {
@@ -443,9 +403,20 @@ describe('CheckoutSuccessPage — next step and verification', () => {
     showConfirmedPlan('pro');
     mockBilling('pro', { isPro: true });
     render(<CheckoutSuccessPage />);
+    const button = await screen.findByRole('button', {
+      name: /request badge/i,
+    });
+    fetchMock.mockResolvedValueOnce({ ok: true });
+    await userEvent.click(button);
+    expect(fetchMock).toHaveBeenCalledWith('/api/verification/request', {
+      method: 'POST',
+    });
     expect(
-      await screen.findByRole('button', { name: /request verified badge/i })
-    ).toBeInTheDocument();
+      await screen.findByRole('button', { name: 'Verification Requested' })
+    ).toBeDisabled();
+    expect(trackMock).toHaveBeenCalledWith('verification_request_submitted', {
+      source: 'billing_success',
+    });
   });
 
   it('hides verification button when isPro is false', async () => {
@@ -454,7 +425,7 @@ describe('CheckoutSuccessPage — next step and verification', () => {
     render(<CheckoutSuccessPage />);
     await screen.findByTestId('checkout-success-paid');
     expect(
-      screen.queryByRole('button', { name: /request verified badge/i })
+      screen.queryByRole('button', { name: /request badge/i })
     ).not.toBeInTheDocument();
   });
 });

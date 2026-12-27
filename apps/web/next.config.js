@@ -709,6 +709,7 @@ const nextConfig = {
       afterFiles: [
         ...profileModeAliasRewrites,
         ...socialShortcutAliasRewrites,
+        { source: '/claim/status', destination: '/claim?state=status' },
         {
           source: '/:username',
           has: [

@@ -210,21 +210,6 @@ export function OnboardingCheckoutClient({
     undefined
   );
   useEffect(() => {
-    if (alreadyOnPlan) return;
-    const prepare = () => {
-      void fetch('/api/stripe/checkout/prepare', { method: 'POST' }).catch(
-        () => {}
-      );
-    };
-    if (typeof globalThis.requestIdleCallback === 'function') {
-      const id = globalThis.requestIdleCallback(prepare);
-      return () => globalThis.cancelIdleCallback(id);
-    }
-    const timer = setTimeout(prepare, 1000);
-    return () => clearTimeout(timer);
-  }, [alreadyOnPlan]);
-
-  useEffect(() => {
     const reset = () => {
       clearTimeout(redirectTimer.current);
       skipping.current = false;

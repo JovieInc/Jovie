@@ -140,7 +140,7 @@ describe('HeaderNav states', () => {
     );
     expect(
       within(primaryNav()).getByRole('link', { name: 'Log in' }).parentElement
-    ).toHaveClass('gap-4');
+    ).toHaveClass('gap-2', 'min-h-8');
   });
 
   it('renders the minimal sign-in text link without a public CTA', async () => {
