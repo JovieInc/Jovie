@@ -30,9 +30,9 @@ export interface BetterAuthEmailOtpPreparation {
 export interface BetterAuthEmailOtpOptions {
   readonly email: string;
   readonly entryPath:
-    | 'current-setup'
     | '/signup'
     | '/signin'
+    | 'current-setup'
     | `/signup?${string}`
     | `/signin?${string}`
     | `/start?${string}`;
