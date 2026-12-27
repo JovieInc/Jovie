@@ -26,7 +26,7 @@ jobs:
   bounded:
     runs-on: ubuntu-24.04
     steps:
-      - uses: JovieInc/ci/actions/merge-group-checkout@90c592cbc19d0d9799574afbbb4151959dabd602
+      - uses: JovieInc/ci/actions/merge-group-checkout@b129d651068aae6289c539b261dcf1d034067b7f
       - uses: JovieInc/ci/actions/git-retry@90c592cbc19d0d9799574afbbb4151959dabd602
         with:
           args: fetch

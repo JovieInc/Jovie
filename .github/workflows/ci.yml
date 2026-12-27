@@ -587,7 +587,7 @@ jobs:
       - name: Check out exact merge-group classification inputs
         id: queue-checkout
         if: github.event_name == 'merge_group'
-        uses: JovieInc/ci/actions/merge-group-checkout@90c592cbc19d0d9799574afbbb4151959dabd602
+        uses: JovieInc/ci/actions/merge-group-checkout@b129d651068aae6289c539b261dcf1d034067b7f
         with:
           ref: ${{ github.event.merge_group.head_sha }}
           base: ${{ github.event.merge_group.base_sha }}
@@ -5861,7 +5861,7 @@ jobs:
 
       - name: Checkout hosted merge-group inputs
         if: github.event_name == 'merge_group' && runner.environment == 'github-hosted'
-        uses: JovieInc/ci/actions/merge-group-checkout@429e9bb87e921b35c2ae91eba53343e0827bebf8
+        uses: JovieInc/ci/actions/merge-group-checkout@b129d651068aae6289c539b261dcf1d034067b7f
         with:
           ref: ${{ github.sha }}
           head: ${{ github.event.merge_group.head_sha }}
@@ -6208,7 +6208,7 @@ jobs:
         shard: [1, 2, 3, 4]
     steps:
       - name: Checkout exact coverage head
-        uses: JovieInc/ci/actions/merge-group-checkout@90c592cbc19d0d9799574afbbb4151959dabd602
+        uses: JovieInc/ci/actions/merge-group-checkout@b129d651068aae6289c539b261dcf1d034067b7f
         with:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
           depth: '1'
@@ -6386,7 +6386,7 @@ jobs:
 
       - name: Checkout exact coverage head
         if: needs.ci-path-changes.outputs.has_web_coverage_changes == 'true'
-        uses: JovieInc/ci/actions/merge-group-checkout@90c592cbc19d0d9799574afbbb4151959dabd602
+        uses: JovieInc/ci/actions/merge-group-checkout@b129d651068aae6289c539b261dcf1d034067b7f
         with:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
           depth: '1'
