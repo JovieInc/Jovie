@@ -533,6 +533,7 @@
         "ref": "48075f7f958"
       },
       "sources": [
+        "apps/web/app/app/(shell)/[...missing]/page.tsx",
         "apps/web/app/app/(shell)/audience/page.tsx",
         "apps/web/app/app/(shell)/calendar/page.tsx",
         "apps/web/app/app/(shell)/chat/[id]/page.tsx",
@@ -945,6 +946,13 @@
       "to": "holdout",
       "at": "2026-12-08T19:40:00Z",
       "evidence": "Mac dogfood pass 2: restores /app/settings/notifications as an alias to Account → Verification; redirect-only route, source registration only."
+    },
+    {
+      "source": "apps/web/app/app/(shell)/[...missing]/page.tsx",
+      "from": null,
+      "to": "holdout",
+      "at": "2026-12-26T06:00:00Z",
+      "evidence": "JOV-17986: unknown /app addresses keep the shell and end in its not-found state; source registration only, not rendered certification."
     }
   ]
 }

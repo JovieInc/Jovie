@@ -9,6 +9,8 @@
 // identity) instead of passing as reviewed.
 
 export const ACCEPTED_UNCOVERED = Object.freeze({
+  '/app/[...missing]':
+    'every unknown /app address: it has no page of its own and always ends in the not-found state in the shell',
   '/drop/[token]':
     'private share-drop link: the token is minted per drop and only its recipients hold it; no page links to one',
   '/p/[token]':

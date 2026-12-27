@@ -118,7 +118,8 @@
     "/app/tracks": 726,
     "/app/money": 547,
     "/app/admin/room": 688,
-    "/app/book-preview": 535
+    "/app/book-preview": 535,
+    "/app/[...missing]": 675
   },
   "raises": {
     "routes./app/admin/ops": {

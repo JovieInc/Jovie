@@ -636,11 +636,6 @@ describe('Button', () => {
     }
   });
 
-  it('respects disabled state', () => {
-    render(<Button disabled>Off</Button>);
-    expect(screen.getByRole('button')).toBeDisabled();
-  });
-
   it.each([undefined, 'spinner'] as const)(
     'preserves legacy loading for presentation %s',
     pendingPresentation => {

@@ -143,6 +143,6 @@ describe('ProfileRailDetails', () => {
     render(<ProfileRailDetails previewData={{ ...base, links }} />);
     const section = screen.getByTestId('profile-rail-links');
     expect(section.querySelectorAll('[data-property-row]')).toHaveLength(6);
-    expect(section).toHaveTextContent('2 more in Identity');
+    expect(section).toHaveTextContent('2 more in Profile');
   });
 });

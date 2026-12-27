@@ -1,5 +1,7 @@
 /** Conservative: a redirecting source is never eligible as a visual reference. */
 export const NON_REFERENCE_SOURCES = new Set<string>([
+  // Unknown address: always notFound(), so there is no body to reference.
+  'apps/web/app/app/(shell)/[...missing]/page.tsx',
   'apps/web/app/app/(shell)/admin/algorithm-health/page.tsx',
   'apps/web/app/app/(shell)/admin/campaigns/page.tsx',
   'apps/web/app/app/(shell)/admin/capacity/page.tsx',

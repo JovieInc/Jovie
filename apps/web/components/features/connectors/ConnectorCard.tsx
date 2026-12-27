@@ -212,7 +212,9 @@ export function ConnectorCard({
           <p
             className={cn(
               'min-h-4 text-xs',
-              needsAttention || !available ? 'text-error-text' : 'text-tertiary'
+              needsAttention || actionError
+                ? 'text-error-text'
+                : 'text-tertiary'
             )}
             data-testid={`connector-detail-${provider}`}
           >

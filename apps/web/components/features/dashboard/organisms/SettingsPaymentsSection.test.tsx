@@ -93,6 +93,32 @@ describe('SettingsPaymentsSection', () => {
     ).toBeNull();
   });
 
+  it('says what to do when the connection to Stripe drops', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({
+            connected: false,
+            onboardingComplete: false,
+            payoutsEnabled: false,
+            email: null,
+            onboardingAvailable: true,
+          }),
+        })
+        .mockRejectedValueOnce(new Error('offline'))
+    );
+    render(<SettingsPaymentsSection />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Connect Stripe' })
+    );
+    expect(
+      await screen.findByText("Stripe didn't open. Try again in a minute.")
+    ).toBeInTheDocument();
+  });
+
   it('keeps a connect failure destructive and a platform disconnect failure as a warning', async () => {
     vi.stubGlobal(
       'fetch',

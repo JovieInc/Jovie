@@ -157,7 +157,7 @@ describe('ConnectorCard certificate', () => {
         provider='gmail'
         status='not_connected'
         available={false}
-        unavailableReason='Connection setup is unavailable. This connector cannot be connected yet.'
+        unavailableReason='Not ready to connect yet.'
         onConnect={vi.fn()}
       />
     );
@@ -172,7 +172,7 @@ describe('ConnectorCard certificate', () => {
         status='error'
         available={false}
         accountLabel='artist@example.com'
-        unavailableReason='Connection setup is unavailable. This connector cannot be connected yet.'
+        unavailableReason='Not ready to connect yet.'
         onConnect={vi.fn()}
         onDisconnect={onDisconnect}
       />

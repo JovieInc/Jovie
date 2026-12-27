@@ -26,6 +26,8 @@ const CONTACTS_CLIENT_PATH = path.join(
 
 const INTENTIONAL_INTERNAL_ROUTES: Record<string, string> = {
   '/app': 'Shell root entry page',
+  '/app/[...missing]':
+    'Unknown addresses keep the shell and end in its not-found state',
   '/app/chats': 'Canonical chat index reached from the sidebar link',
   '/app/dashboards':
     'Saved shared views reached from the shared view page and by direct link; sidebar placement is owned by the nav work',

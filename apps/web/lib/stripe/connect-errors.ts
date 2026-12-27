@@ -95,7 +95,7 @@ export function classifyStripeConnectOnboardError(
 
   return {
     code: 'unknown',
-    userMessage: 'Failed to start Stripe Connect onboarding',
+    userMessage: "Stripe didn't open. Try again in a minute.",
     status: 500,
     logLevel: 'error',
   };
