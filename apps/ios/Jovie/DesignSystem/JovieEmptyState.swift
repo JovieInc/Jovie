@@ -61,8 +61,12 @@ struct JovieEmptyState: View {
     VStack(spacing: 0) {
       illustration
         .frame(width: 360, height: 280)
-        .background(RadialGradient(colors: [.white.opacity(0.03), .clear],
-                                   center: .center, startRadius: 0, endRadius: 200))
+        .background {
+          // Larger than the drawing, so the glow fades out before its own edge.
+          RadialGradient(colors: [.white.opacity(0.03), .clear],
+                         center: .center, startRadius: 0, endRadius: 200)
+            .frame(width: 400, height: 400)
+        }
         .scaleEffect(min(1, height / 874, space / 280), anchor: .bottom)
         .frame(width: 0, height: space, alignment: .bottom)
         .frame(maxWidth: .infinity)
@@ -160,7 +164,7 @@ struct JovieEmptyState: View {
         phone(tapped: true)
       }
     case let .code(code):
-      Text(verbatim: code)
+      Text(verbatim: code.count == 6 ? "\(code.prefix(3)) \(code.suffix(3))" : code)
         .font(JovieFont.display(size: 90, weight: .medium))
         .tracking(-4)
         .foregroundStyle(LinearGradient(colors: [.white, .white.opacity(0.55)],
@@ -190,15 +194,23 @@ struct JovieEmptyState: View {
       numeral("0")
     case .beams:
       ZStack {
-        ForEach([-1.0, 1.0], id: \.self) { direction in
-          Capsule()
-            .fill(JovieColor.textPrimary.opacity(0.14))
-            .frame(width: 90, height: 360)
-            .rotationEffect(.degrees(direction * 26))
-            .blur(radius: 14)
+        ForEach([-1, 1] as [CGFloat], id: \.self) { direction in
+          Beam()
+            .fill(JovieColor.textPrimary.opacity(0.17))
+            .scaleEffect(x: direction)
+            .blur(radius: 9)
         }
       }
-      .mask(LinearGradient(colors: [.clear, .white, .clear], startPoint: .top, endPoint: .bottom))
+      // The mask takes this size, so it has to hold both beams.
+      .frame(width: 360, height: 360)
+      .mask(LinearGradient(
+        stops: [.init(color: .clear, location: 0),
+                .init(color: .white.opacity(0.67), location: 0.28),
+                .init(color: .white, location: 0.5),
+                .init(color: .white.opacity(0.15), location: 0.85),
+                .init(color: .clear, location: 1)],
+        startPoint: .top, endPoint: .bottom
+      ))
       .offset(y: -65)
     }
   }
@@ -238,6 +250,19 @@ struct JovieEmptyState: View {
       .fixedSize()
       .topLit()
       .offset(y: -13)
+  }
+}
+
+/// Light from one side, widening as it falls across to the other.
+private struct Beam: Shape {
+  func path(in rect: CGRect) -> Path {
+    Path { path in
+      path.addLines([
+        CGPoint(x: rect.midX - 104, y: rect.minY), CGPoint(x: rect.midX - 44, y: rect.minY),
+        CGPoint(x: rect.midX + 128, y: rect.maxY), CGPoint(x: rect.midX + 8, y: rect.maxY),
+      ])
+      path.closeSubpath()
+    }
   }
 }
 
