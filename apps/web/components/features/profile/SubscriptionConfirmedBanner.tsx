@@ -2,12 +2,12 @@
 
 import { type ComponentType, lazy, Suspense, useEffect } from 'react';
 import { Banner, type BannerProps } from '@/components/feedback/Banner';
-import { useProfileNotifications } from '@/components/organisms/profile-shell/ProfileNotificationsContext';
 import { SmartLinkProviderButton } from '@/features/release/SmartLinkProviderButton';
-import { useFanConfirmation } from '@/lib/notifications/fan-confirmation-client';
+import type { useFanConfirmation } from '@/lib/notifications/fan-confirmation-client';
 import { cn } from '@/lib/utils';
 import { AlertsDialog } from './AlertsDialog';
 import type { ShareEmailProps } from './artist-notifications-cta/types';
+import { useConfirmedAlerts } from './useConfirmedAlerts';
 
 // If the question can't load it is skipped, and a skipped question shares nothing.
 const ShareEmail = lazy<ComponentType<ShareEmailProps>>(() =>
@@ -87,18 +87,10 @@ export function SubscriptionConfirmedBanner({
   readonly artistName?: string;
   readonly onVisible?: (visible: boolean) => void;
 } = {}) {
-  const confirmation = useFanConfirmation(artistId);
+  const confirmation = useConfirmedAlerts(artistId);
   const { view, email, inSheet, dismiss, canShare, already, confirm } =
     confirmation;
   const visible = Boolean(!inSheet && view);
-  const { setSubscribedChannels, setState, setSubscriptionDetails } =
-    useProfileNotifications();
-  useEffect(() => {
-    if (view !== 'confirmed' || !email) return;
-    setSubscribedChannels(prev => ({ ...prev, email: true }));
-    setSubscriptionDetails(prev => ({ ...prev, email }));
-    setState('success');
-  }, [view, email, setSubscribedChannels, setSubscriptionDetails, setState]);
 
   useEffect(() => onVisible?.(visible), [visible, onVisible]);
 

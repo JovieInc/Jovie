@@ -213,11 +213,13 @@ function Signup({
         source: resolved,
         sourceContext: context,
         openKind:
-          presentation === 'inline'
-            ? 'inline'
-            : autoOpen
-              ? 'automatic'
-              : 'sheet',
+          resolved === 'release_page'
+            ? 'release'
+            : presentation === 'inline'
+              ? 'inline'
+              : autoOpen
+                ? 'automatic'
+                : 'sheet',
       });
     const analytics = {
       ...context,
@@ -286,7 +288,7 @@ function Signup({
       onClose={onClose}
     >
       {confirmed ? (
-        <a className={alertAction} href='?mode=subscribe'>
+        <a className={alertAction} href={`/${artist.handle}?mode=subscribe`}>
           Manage alerts
         </a>
       ) : entry ? (

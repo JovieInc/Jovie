@@ -60,6 +60,37 @@ describe('ProfileInlineNotificationsCTA accessibility', () => {
     );
   });
 
+  it('counts a song page sign-up as one and manages alerts on the artist page', async () => {
+    const user = userEvent.setup();
+    submit.mockResolvedValue({ pendingConfirmation: false, success: true });
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ProfileNotificationsContext.Provider
+          value={PROFILE_STORY_NOTIFICATIONS}
+        >
+          <ProfileInlineNotificationsCTA
+            artist={{ ...PROFILE_STORY_ARTIST, handle: 'ivo' }}
+            presentation='drawer'
+            source='release_page'
+            autoOpen
+          />
+        </ProfileNotificationsContext.Provider>
+      </QueryClientProvider>
+    );
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByRole('textbox'), 'nora@example.com');
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Get Alerts' })
+    );
+    expect(submit).toHaveBeenLastCalledWith(
+      expect.objectContaining({ openKind: 'release' })
+    );
+    // A song page has no manage view of its own.
+    expect(
+      await screen.findByRole('link', { name: 'Manage alerts' })
+    ).toHaveAttribute('href', '/ivo?mode=subscribe');
+  });
+
   it('opens the named subscription dialog from the keyboard and restores focus on escape', async () => {
     const user = userEvent.setup();
     const artist = {

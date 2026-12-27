@@ -17,8 +17,10 @@ import {
   it,
   vi,
 } from 'vitest';
+import { ProfileNotificationsContext } from '@/components/organisms/profile-shell/ProfileNotificationsContext';
 import { rememberSignup } from '@/lib/notifications/fan-confirmation-client';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { PROFILE_STORY_NOTIFICATIONS } from './profile-story-fixture';
 import { SubscriptionConfirmedBanner } from './SubscriptionConfirmedBanner';
 
 const sourcePath = resolve(__dirname, './SubscriptionConfirmedBanner.tsx');
@@ -266,6 +268,42 @@ describe('SubscriptionConfirmedBanner', () => {
       expect(screen.queryByRole('dialog')).toBeNull();
     }
   );
+  it('turns the page on for the email the link confirmed', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        Response.json({
+          state: 'confirmed',
+          email: 'nora@example.com',
+          receipt: 'status',
+        })
+      )
+    );
+    const setSubscribedChannels = vi.fn();
+    const setState = vi.fn();
+    window.history.replaceState({}, '', '/ivo#confirm-updates=fixture');
+    render(
+      <ProfileNotificationsContext.Provider
+        value={{
+          ...PROFILE_STORY_NOTIFICATIONS,
+          setSubscribedChannels,
+          setState,
+        }}
+      >
+        <SubscriptionConfirmedBanner artistId='page-on' />
+      </ProfileNotificationsContext.Provider>
+    );
+    expect(setState).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Turn On Alerts' }));
+    });
+    expect(setState).toHaveBeenCalledWith('success');
+    expect(setSubscribedChannels.mock.lastCall?.[0]({ sms: true })).toEqual({
+      sms: true,
+      email: true,
+    });
+  });
+
   it('skips the question when the artist is not ready', async () => {
     vi.stubGlobal(
       'fetch',
