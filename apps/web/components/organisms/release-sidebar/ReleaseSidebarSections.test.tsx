@@ -294,7 +294,7 @@ describe('ReleaseSidebarSections', () => {
   it('shows the drop date, track count, and DSP stack in the header meta strip instead of the metadata list', () => {
     render(
       <ReleaseEntityHeader
-        release={mockRelease}
+        release={{ ...mockRelease, discoveryPending: true }}
         artistName='Example Artist'
         providerConfig={providerConfig}
         canUploadArtwork={false}
@@ -310,6 +310,7 @@ describe('ReleaseSidebarSections', () => {
 
     // Title block and meta strip sit on the panel's one shared inset.
     const metaStrip = screen.getByTestId('release-header-meta-strip');
+    expect(screen.getByText('Finding music services…')).toBeVisible();
     expect(metaStrip.parentElement).toHaveClass('pt-3');
     expect(metaStrip.parentElement?.className).not.toMatch(/\bpx-/);
     expect(metaStrip.parentElement).toContainElement(

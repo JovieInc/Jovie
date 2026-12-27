@@ -68,8 +68,8 @@ vi.mock('next/cache', async importOriginal => ({
   revalidateTag: vi.fn(),
   updateTag: vi.fn(),
 }));
-vi.mock('@/lib/email/paid-welcome', () => ({
-  enqueuePaidWelcomeAfterEntitlement: vi.fn(),
+vi.mock('@/lib/email/subscription-receipt', () => ({
+  sendSubscriptionReceipt: vi.fn(),
 }));
 
 import { replayUnprocessedStripeWebhooks } from '@/lib/billing/webhook-replay';

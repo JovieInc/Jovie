@@ -11,6 +11,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { type KeyboardEvent, useState } from 'react';
 import { APP_ROUTES } from '@/constants/routes';
+import { openCurrentOvieInBrowser } from '@/lib/desktop/electron-bridge';
 import {
   decisionCardThumbnail,
   decisionCardView,
@@ -78,12 +79,14 @@ export function OvieComposerDock() {
     browse(event.key === 'ArrowLeft' ? -1 : 1);
   }
 
-  // Cases that need evidence, notes, or typed answers keep their Inbox UI.
+  // Cases that need evidence, notes, or a written answer keep their Inbox UI.
   const inlineDecision =
     isSwipeDecision(item) &&
     !item.buyerScreenshot &&
     !query.isRefetchError &&
     item.decisionTarget?.kind !== 'design';
+  // The asker already listed the answers, so one press can give one.
+  const answers = query.isRefetchError ? [] : (item.answers ?? []);
   const inboxHref = `${APP_ROUTES.ADMIN_INBOX}?case=${encodeURIComponent(item.id)}`;
   const view = decisionCardView(item, now);
   const thumbnail =
@@ -98,6 +101,16 @@ export function OvieComposerDock() {
     ? `If you don't answer, it ${view.fallback.decision === 'approve' ? 'approves' : 'rejects'} ${view.fallback.relative ?? 'now'}.`
     : null;
   const count = operatorInboxCount(query.data, query.isRefetchError);
+  const openInBrowser = failed?.offerBrowser ? (
+    <Button
+      type='button'
+      variant='ghost'
+      size='sm'
+      onClick={() => void openCurrentOvieInBrowser()}
+    >
+      Open In Browser
+    </Button>
+  ) : null;
 
   return (
     <section
@@ -173,13 +186,13 @@ export function OvieComposerDock() {
             >
               {view.decision}
             </h3>
-            {!inlineDecision ? (
+            {failed ? (
+              <p role='alert' className='text-pretty text-xs text-error'>
+                {failed.message}
+              </p>
+            ) : !inlineDecision ? (
               <p className='line-clamp-2 text-xs text-secondary-token'>
                 {item.recommendation}
-              </p>
-            ) : failed ? (
-              <p role='alert' className='truncate text-xs text-error'>
-                {failed.message}
               </p>
             ) : (
               <>
@@ -208,9 +221,43 @@ export function OvieComposerDock() {
         </div>
       )}
       {collapsed ? null : !inlineDecision ? (
-        <Button asChild variant='ghost' size='sm' className='self-start'>
-          <Link href={inboxHref}>Review in Inbox</Link>
-        </Button>
+        <div className='flex min-h-8 flex-wrap items-center justify-between gap-2'>
+          <Button asChild variant='ghost' size='sm' className='-ml-2.5'>
+            <Link href={inboxHref}>Review in Inbox</Link>
+          </Button>
+          {answers.length > 0 ? (
+            <div className='flex flex-wrap items-center justify-end gap-2'>
+              {failed ? (
+                <>
+                  {openInBrowser}
+                  <Button
+                    type='button'
+                    variant='secondary'
+                    size='sm'
+                    onClick={() =>
+                      void decideNow(item, failed.decision, failed.notes)
+                    }
+                  >
+                    Retry
+                  </Button>
+                </>
+              ) : (
+                answers.map(answer => (
+                  <Button
+                    key={answer}
+                    type='button'
+                    variant='secondary'
+                    size='sm'
+                    onClick={() => void decideNow(item, 'approve', answer)}
+                    data-testid='ovie-composer-dock-answer'
+                  >
+                    {answer}
+                  </Button>
+                ))
+              )}
+            </div>
+          ) : null}
+        </div>
       ) : (
         <div className='flex min-h-8 items-center justify-between gap-2'>
           <Button asChild variant='ghost' size='sm' className='-ml-2.5'>
@@ -222,6 +269,7 @@ export function OvieComposerDock() {
             </Link>
           </Button>
           <div className='flex items-center gap-2'>
+            {openInBrowser}
             <Button
               type='button'
               variant='secondary'
