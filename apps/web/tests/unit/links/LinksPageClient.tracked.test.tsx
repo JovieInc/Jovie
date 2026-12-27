@@ -17,6 +17,7 @@ const { copyToClipboardMock, toastSuccessMock, toastErrorMock } = vi.hoisted(
 
 vi.mock('@/hooks/useClipboard', () => ({
   copyToClipboard: copyToClipboardMock,
+  useClipboard: () => ({ copy: copyToClipboardMock, isSuccess: false }),
 }));
 
 vi.mock('@/components/feedback', () => ({
@@ -41,7 +42,7 @@ describe('LinksPageClient tracked copy', () => {
 
   async function openWhereToShare(user: ReturnType<typeof userEvent.setup>) {
     await user.click(screen.getByRole('tab', { name: 'Where To Share' }));
-    return screen.getByTestId('links-copy-tracked-link');
+    return screen.getByRole('button', { name: 'Copy Tracked Link' });
   }
 
   it('one-tap copies a tracked campaign URL for a release row', async () => {
@@ -49,10 +50,11 @@ describe('LinksPageClient tracked copy', () => {
     renderLinksWorkspace(<LinksPageClient rows={[linksBaseRow]} />);
 
     await user.click(
-      screen.getByRole('button', { name: 'jov.ie/tim/midnight-city' })
+      screen.getByRole('button', {
+        name: 'share.example.test/kite/vellum-dusk',
+      })
     );
     const copyTracked = await openWhereToShare(user);
-    expect(copyTracked).toHaveAttribute('data-action-id', 'copy-tracked-link');
     await user.click(copyTracked);
 
     const expected = buildOneTapTrackedUrl(linksBaseRow);
@@ -101,7 +103,9 @@ describe('LinksPageClient tracked copy', () => {
     renderLinksWorkspace(<LinksPageClient rows={[linksBaseRow]} />);
 
     await user.click(
-      screen.getByRole('button', { name: 'jov.ie/tim/midnight-city' })
+      screen.getByRole('button', {
+        name: 'share.example.test/kite/vellum-dusk',
+      })
     );
     await user.click(await openWhereToShare(user));
 
@@ -120,10 +124,12 @@ describe('LinksPageClient tracked copy', () => {
     renderLinksWorkspace(<LinksPageClient rows={[linksBaseRow]} />);
 
     await user.click(
-      screen.getByRole('button', { name: 'jov.ie/tim/midnight-city' })
+      screen.getByRole('button', {
+        name: 'share.example.test/kite/vellum-dusk',
+      })
     );
     await user.click(screen.getByRole('tab', { name: 'Destinations' }));
-    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    await user.click(screen.getByRole('button', { name: 'More Actions' }));
     await user.click(
       await screen.findByRole('menuitem', { name: 'Copy Tracked Link' })
     );

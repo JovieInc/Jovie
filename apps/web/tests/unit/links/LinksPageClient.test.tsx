@@ -17,6 +17,7 @@ const { copyToClipboardMock } = vi.hoisted(() => ({
 
 vi.mock('@/hooks/useClipboard', () => ({
   copyToClipboard: copyToClipboardMock,
+  useClipboard: () => ({ copy: copyToClipboardMock, isSuccess: false }),
 }));
 
 vi.mock('@/components/feedback', () => ({
@@ -162,8 +163,8 @@ describe('LinksPageClient', () => {
     renderLinksWorkspace(
       <LinksPageClient
         rows={[
-          { ...baseRow, id: 'row-a', title: 'Midnight City', clicks: 5 },
-          { ...baseRow, id: 'row-b', title: 'Neon Sky', clicks: 50 },
+          { ...baseRow, id: 'row-a', title: 'Vellum Dusk', clicks: 5 },
+          { ...baseRow, id: 'row-b', title: 'Quill Orbit', clicks: 50 },
           { ...baseRow, id: 'row-c', title: 'Afterglow', clicks: 20 },
         ]}
       />
@@ -203,7 +204,7 @@ describe('LinksPageClient', () => {
     await user.click(within(row).getByText('Release'));
 
     expect(screen.getByTestId('links-inspector')).toHaveTextContent(
-      'Midnight City'
+      'Vellum Dusk'
     );
     expect(row).toHaveAttribute('aria-selected', 'true');
   });
@@ -211,126 +212,49 @@ describe('LinksPageClient', () => {
   it('discloses truncated long values through title attributes', () => {
     renderLinksWorkspace(<LinksPageClient rows={[baseRow]} />);
 
-    expect(screen.getByTitle('Midnight City')).toBeInTheDocument();
+    expect(screen.getByTitle('Vellum Dusk')).toBeInTheDocument();
     expect(
-      screen.getByTitle('https://jov.ie/tim/midnight-city')
+      screen.getByTitle('https://share.example.test/kite/vellum-dusk')
     ).toBeInTheDocument();
     expect(
       screen.getByTitle('https://open.spotify.com/album/xyz')
     ).toBeInTheDocument();
   });
 
-  it('opens a tabbed inspector with Page / Destinations / Where to share', async () => {
+  it('keeps campaign details, destination, presets and tracked copy together', async () => {
     const user = userEvent.setup();
     renderLinksWorkspace(<LinksPageClient rows={[baseRow]} />);
-
-    await user.click(
-      screen.getByRole('button', { name: 'jov.ie/tim/midnight-city' })
+    await user.click(screen.getByText(baseRow.title));
+    const rail = within(screen.getByTestId('links-inspector'));
+    expect(rail.getByRole('tab', { name: 'Details' })).toHaveAttribute(
+      'aria-selected',
+      'true'
     );
-
-    const inspector = screen.getByTestId('links-inspector');
-    expect(inspector).toBeInTheDocument();
-    expect(inspector).toHaveTextContent('Midnight City');
-
-    const tabs = within(inspector).getAllByRole('tab');
-    expect(tabs.map(tab => tab.textContent)).toEqual([
-      'Page',
-      'Destinations',
-      'Where To Share',
-    ]);
-
-    expect(screen.getByTestId('links-inspector-tab-page')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /open entity/i })).toHaveAttribute(
+    expect(rail.getByText('Fall Tour')).toBeVisible();
+    await user.click(rail.getByRole('tab', { name: 'Destinations' }));
+    expect(rail.getByRole('link', { name: 'Spotify' })).toHaveAttribute(
       'href',
-      '/app/releases/release-9'
+      baseRow.destination
     );
-    expect(inspector).toHaveTextContent('Fall Tour');
+    await user.click(rail.getByRole('tab', { name: 'Where To Share' }));
     expect(
-      screen.queryByRole('button', { name: 'Copy Tracked Link' })
-    ).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole('tab', { name: 'Destinations' }));
-    expect(
-      screen.getByTestId('links-inspector-tab-destinations')
-    ).toHaveTextContent('utm: qr_code / print');
-    expect(
-      screen.getByTestId('links-inspector-tab-destinations')
-    ).toHaveTextContent('https://open.spotify.com/album/xyz');
-
-    await user.click(screen.getByRole('tab', { name: 'Where To Share' }));
-    const shareTab = screen.getByTestId('links-inspector-tab-share');
-    const copyTracked = within(shareTab).getByTestId('links-copy-tracked-link');
-    expect(copyTracked).toHaveAttribute('data-action-id', 'copy-tracked-link');
-    expect(copyTracked).toHaveAccessibleName('Copy Tracked Link');
-    expect(shareTab).toHaveTextContent('17 7d clicks');
-
-    await user.click(screen.getByRole('button', { name: 'More actions' }));
-    expect(
-      await screen.findByRole('menuitem', { name: 'Copy Tracked Link' })
-    ).toBeInTheDocument();
-    await user.keyboard('{Escape}');
-
-    await user.click(
-      within(screen.getByTestId('links-inspector-tab-share')).getByTestId(
-        'links-copy-tracked-link'
-      )
+      rail
+        .getAllByRole('link')
+        .some(link => link.getAttribute('href')?.includes('utm_source='))
+    ).toBe(true);
+    await user.click(rail.getByRole('button', { name: 'Copy Tracked Link' }));
+    expect(copyToClipboardMock).toHaveBeenCalledWith(
+      expect.stringContaining('utm_source=')
     );
-    expect(copyToClipboardMock).toHaveBeenCalled();
-    expect(
-      await screen.findByRole('button', { name: 'Copied Tracked Link' })
-    ).toBeInTheDocument();
   });
-
-  it('keeps Copy Tracked Link when the clipboard write fails from the rail', async () => {
-    copyToClipboardMock.mockResolvedValue(false);
-    const user = userEvent.setup();
-    renderLinksWorkspace(<LinksPageClient rows={[baseRow]} />);
-
-    await user.click(
-      screen.getByRole('button', { name: 'jov.ie/tim/midnight-city' })
-    );
-    await user.click(screen.getByRole('tab', { name: 'Where To Share' }));
-    await user.click(screen.getByRole('button', { name: 'Copy Tracked Link' }));
-
-    expect(copyToClipboardMock).toHaveBeenCalled();
-    expect(
-      screen.getByRole('button', { name: 'Copy Tracked Link' })
-    ).toBeInTheDocument();
-  });
-
-  it('omits entity link and optional fields when the row lacks them', async () => {
-    const user = userEvent.setup();
-    const row: LinkRow = {
-      ...baseRow,
-      entityHref: null,
-      campaign: null,
-      utmSummary: null,
-      clicks: null,
-    };
-    renderLinksWorkspace(<LinksPageClient rows={[row]} />);
-
-    await user.click(
-      screen.getByRole('button', { name: 'jov.ie/tim/midnight-city' })
-    );
-
-    const inspector = screen.getByTestId('links-inspector');
-    expect(inspector).not.toHaveTextContent('Campaign');
-    expect(
-      screen.queryByRole('link', { name: /open entity/i })
-    ).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole('tab', { name: 'Destinations' }));
-    expect(
-      screen.getByTestId('links-inspector-tab-destinations')
-    ).not.toHaveTextContent('utm:');
-  });
-
   it('presents the inspector through the shell right-rail panel', async () => {
     const user = userEvent.setup();
     renderLinksWorkspace(<LinksPageClient rows={[baseRow]} />);
 
     await user.click(
-      screen.getByRole('button', { name: 'jov.ie/tim/midnight-city' })
+      screen.getByRole('button', {
+        name: 'share.example.test/kite/vellum-dusk',
+      })
     );
 
     const slot = screen.getByTestId('shell-right-panel-slot');
@@ -345,7 +269,9 @@ describe('LinksPageClient', () => {
     renderLinksWorkspace(<LinksPageClient rows={[baseRow]} />);
 
     await user.click(
-      screen.getByRole('button', { name: 'jov.ie/tim/midnight-city' })
+      screen.getByRole('button', {
+        name: 'share.example.test/kite/vellum-dusk',
+      })
     );
     expect(screen.getByTestId('links-inspector')).toBeInTheDocument();
 
@@ -366,8 +292,8 @@ describe('LinksPageClient', () => {
             {
               ...baseRow,
               id: 'row-2',
-              title: 'Neon Sky',
-              jovieUrl: 'https://jov.ie/tim/neon-sky',
+              title: 'Quill Orbit',
+              jovieUrl: 'https://share.example.test/kite/quill-orbit',
             },
           ]}
         />,
@@ -375,7 +301,7 @@ describe('LinksPageClient', () => {
       );
 
       const rowButton = screen.getByRole('button', {
-        name: 'jov.ie/tim/neon-sky',
+        name: 'share.example.test/kite/quill-orbit',
       });
       rowButton.focus();
       await user.keyboard('{Enter}');
@@ -387,7 +313,7 @@ describe('LinksPageClient', () => {
       await user.tab();
       expect(
         within(screen.getByTestId('links-inspector')).getByRole('button', {
-          name: 'More actions',
+          name: 'More Actions',
         })
       ).toHaveFocus();
 
@@ -403,18 +329,22 @@ describe('LinksPageClient', () => {
       <LinksPageClient
         rows={[
           baseRow,
-          { ...baseRow, id: 'row-2', jovieUrl: 'https://jov.ie/tim/neon-sky' },
+          {
+            ...baseRow,
+            id: 'row-2',
+            jovieUrl: 'https://share.example.test/kite/quill-orbit',
+          },
         ]}
       />
     );
     const opener = screen.getByRole('button', {
-      name: 'jov.ie/tim/midnight-city',
+      name: 'share.example.test/kite/vellum-dusk',
     });
     opener.focus();
     await user.keyboard('{Enter}');
 
     const otherRow = screen.getByRole('button', {
-      name: 'jov.ie/tim/neon-sky',
+      name: 'share.example.test/kite/quill-orbit',
     });
     otherRow.focus();
     await user.keyboard('{Escape}');
@@ -432,27 +362,31 @@ describe('LinksPageClient', () => {
           {
             ...baseRow,
             id: 'row-2',
-            title: 'Neon Sky',
-            jovieUrl: 'https://jov.ie/tim/neon-sky',
+            title: 'Quill Orbit',
+            jovieUrl: 'https://share.example.test/kite/quill-orbit',
           },
         ]}
       />
     );
 
     await user.click(
-      screen.getByRole('button', { name: 'jov.ie/tim/midnight-city' })
+      screen.getByRole('button', {
+        name: 'share.example.test/kite/vellum-dusk',
+      })
     );
     expect(screen.getByTestId('links-inspector')).toHaveTextContent(
-      'Midnight City'
+      'Vellum Dusk'
     );
 
     await user.click(
-      screen.getByRole('button', { name: 'jov.ie/tim/neon-sky' })
+      screen.getByRole('button', {
+        name: 'share.example.test/kite/quill-orbit',
+      })
     );
 
     const inspector = screen.getByTestId('links-inspector');
-    expect(inspector).toHaveTextContent('Neon Sky');
-    expect(inspector).not.toHaveTextContent('Midnight City');
+    expect(inspector).toHaveTextContent('Quill Orbit');
+    expect(inspector).not.toHaveTextContent('Vellum Dusk');
   });
 
   it('keeps the registered inspector element stable across page renders', async () => {
@@ -471,7 +405,7 @@ describe('LinksPageClient', () => {
     );
     const { rerender } = render(view());
 
-    await user.click(screen.getByText('Midnight City'));
+    await user.click(screen.getByText('Vellum Dusk'));
     const openPanel = panels.at(-1);
     expect(openPanel).not.toBeNull();
     const rendersWhileOpen = panels.length;

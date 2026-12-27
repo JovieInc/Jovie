@@ -1,61 +1,34 @@
 'use client';
 
-import { Button } from '@jovie/ui';
-import { ExternalLink, Link2, Share2 } from 'lucide-react';
-import Link from 'next/link';
-import {
-  type MutableRefObject,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
-import { TableActionMenu } from '@/components/atoms/table-action-menu';
+import { Link2 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from '@/components/feedback';
-import { DrawerTabs, EntitySidebarShell } from '@/components/molecules/drawer';
-import { commonDropdownItemsToTableActionMenuItems } from '@/components/molecules/drawer/menu-items';
-import { DrawerHeaderActions } from '@/components/molecules/drawer-header/DrawerHeaderActions';
+import { defineEntityRail, EntityRail } from '@/components/molecules/drawer';
 import { TableEmptyState } from '@/components/organisms/table/atoms/TableEmptyState';
 import { convertToCommonDropdownItems } from '@/components/organisms/table/molecules/TableContextMenu';
 import { UnifiedTable } from '@/components/organisms/table/organisms/UnifiedTable';
-import { typography } from '@/components/organisms/table/table.styles';
 import { APP_ROUTES } from '@/constants/routes';
 import { copyToClipboard } from '@/hooks/useClipboard';
 import { useRegisterRightPanel } from '@/hooks/useRegisterRightPanel';
 import { TABLE_MIN_WIDTHS } from '@/lib/constants/layout';
 import { captureError } from '@/lib/error-tracking';
+import { detectPlatform } from '@/lib/utils/platform-detection';
+import { buildUTMUrl, getDefaultQuickPresets } from '@/lib/utm';
 import {
   LINKS_COLUMNS,
   LINKS_ROW_MODE,
-  LinkStatusBadge,
   OpenLinkInspectorContext,
-  stripProtocol,
 } from './links-columns';
 import type { LinkRow } from './links-model';
 import {
   buildLinksStewardshipActions,
-  findLinksCopyTrackedAction,
   LINKS_COPY_TRACKED_ACTION_ID,
 } from './links-stewardship-actions';
 import {
+  buildLinksUtmContext,
   buildOneTapTrackedUrl,
   isAudienceSourceLinkRow,
 } from './links-tracked';
-
-const COPY_FEEDBACK_MS = 1200;
-
-type LinkInspectorTab = 'page' | 'destinations' | 'share';
-
-const LINK_INSPECTOR_TAB_OPTIONS = [
-  { value: 'page', label: 'Page' },
-  { value: 'destinations', label: 'Destinations' },
-  { value: 'share', label: 'Where To Share' },
-] as const satisfies ReadonlyArray<{
-  readonly value: LinkInspectorTab;
-  readonly label: string;
-}>;
 
 async function copyOneTapTrackedLink(row: LinkRow): Promise<boolean> {
   const { url, presetLabel } = buildOneTapTrackedUrl(row);
@@ -99,10 +72,23 @@ async function copyCleanLink(row: LinkRow): Promise<boolean> {
 }
 
 function useLinksStewardshipCallbacks() {
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    []
+  );
   return useMemo(
     () => ({
-      onCopyTracked: (row: LinkRow) => {
-        void copyOneTapTrackedLink(row);
+      copiedId,
+      onCopyTracked: async (row: LinkRow) => {
+        if (await copyOneTapTrackedLink(row)) {
+          if (timer.current) clearTimeout(timer.current);
+          setCopiedId(row.id);
+          timer.current = setTimeout(() => setCopiedId(null), 1200);
+        }
       },
       onCopyLink: (row: LinkRow) => {
         void copyCleanLink(row);
@@ -113,269 +99,111 @@ function useLinksStewardshipCallbacks() {
         }
       },
     }),
-    []
+    [copiedId]
   );
 }
 
-function InspectorField({
-  label,
-  children,
-}: {
-  readonly label: string;
-  readonly children: ReactNode;
-}) {
-  return (
-    <div className='flex flex-col gap-0.5'>
-      <dt className={typography.cellTertiary}>{label}</dt>
-      <dd className='text-secondary-token'>{children}</dd>
-    </div>
-  );
-}
-
-function LinkInspectorPageTab({ row }: { readonly row: LinkRow }) {
-  return (
-    <dl className='flex flex-col gap-3'>
-      <InspectorField label='Title'>
-        <span className='text-primary-token'>{row.title}</span>
-      </InspectorField>
-      <InspectorField label='Type'>{row.type}</InspectorField>
-      <InspectorField label='Status'>
-        <LinkStatusBadge status={row.status} />
-      </InspectorField>
-      <InspectorField label='Jovie Link'>
-        <a
-          href={row.jovieUrl}
-          target='_blank'
-          rel='noopener noreferrer'
-          className='truncate text-primary-token underline-offset-2 hover:underline'
-        >
-          {stripProtocol(row.jovieUrl)}
-        </a>
-      </InspectorField>
-      {row.campaign ? (
-        <InspectorField label='Campaign'>{row.campaign}</InspectorField>
-      ) : null}
-      {row.entityHref ? (
-        <div className='pt-1'>
-          <Link
-            href={row.entityHref}
-            className='inline-flex items-center gap-1.5 text-primary-token underline-offset-2 hover:underline'
-          >
-            <ExternalLink className='size-3.5' aria-hidden='true' />
-            Open entity
-          </Link>
-        </div>
-      ) : null}
-    </dl>
-  );
-}
-
-function LinkInspectorDestinationsTab({ row }: { readonly row: LinkRow }) {
-  return (
-    <dl className='flex flex-col gap-3'>
-      <InspectorField label='Destination'>
-        <span className='truncate' title={row.destination}>
-          {row.destination}
-        </span>
-      </InspectorField>
-      {row.utmSummary ? (
-        <InspectorField label='Tracking'>utm: {row.utmSummary}</InspectorField>
-      ) : null}
-    </dl>
-  );
-}
-
-function LinkInspectorShareTab({
-  row,
-  trackedCopied,
-  copyTrackedEnabled,
-  utmMenuItems,
-  onCopyTracked,
-  onCopyLink,
-}: {
-  readonly row: LinkRow;
-  readonly trackedCopied: boolean;
-  readonly copyTrackedEnabled: boolean;
-  readonly utmMenuItems: ReturnType<
-    typeof commonDropdownItemsToTableActionMenuItems
-  >;
-  readonly onCopyTracked: () => void;
-  readonly onCopyLink: () => void;
-}) {
-  return (
-    <div className='flex flex-col gap-3'>
-      <Button
-        type='button'
-        variant='secondary'
-        size='sm'
-        className='w-full'
-        data-testid='links-copy-tracked-link'
-        data-action-id={LINKS_COPY_TRACKED_ACTION_ID}
-        disabled={!copyTrackedEnabled}
-        onClick={onCopyTracked}
-      >
-        {trackedCopied ? 'Copied Tracked Link' : 'Copy Tracked Link'}
-      </Button>
-
-      <Button
-        type='button'
-        variant='ghost'
-        size='sm'
-        className='w-full'
-        data-testid='links-copy-link'
-        onClick={onCopyLink}
-      >
-        Copy Link
-      </Button>
-
-      {utmMenuItems.length > 0 ? (
-        <TableActionMenu
-          items={utmMenuItems}
-          trigger='custom'
-          align='start'
-          searchable
-          searchPlaceholder='Share presets'
-          searchMode='recursive'
-        >
-          <Button
-            type='button'
-            variant='ghost'
-            size='sm'
-            className='w-full'
-            data-testid='links-copy-with-utm'
-          >
-            <Share2 className='size-3.5' aria-hidden='true' />
-            Copy With UTM
-          </Button>
-        </TableActionMenu>
-      ) : null}
-
-      {row.clicks !== null ? (
-        <p className={typography.cellTertiary}>
-          {row.clicks} {row.clicksLabel}
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
-function LinkInspector({
-  row,
-  onClose,
-  onUnmount,
-}: {
-  readonly row: LinkRow;
-  readonly onClose: () => void;
-  readonly onUnmount: () => void;
-}) {
-  const [trackedCopied, setTrackedCopied] = useState(false);
-  const [activeTab, setActiveTab] = useState<LinkInspectorTab>('page');
-  const trackedResetRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const stewardshipCallbacks = useLinksStewardshipCallbacks();
-
-  const stewardshipActions = useMemo(
-    () => buildLinksStewardshipActions(row, stewardshipCallbacks),
-    [row, stewardshipCallbacks]
-  );
-  const overflowMenuItems = useMemo(
-    () => convertToCommonDropdownItems(stewardshipActions),
-    [stewardshipActions]
-  );
-  const copyTrackedAction = findLinksCopyTrackedAction(stewardshipActions);
-  const utmMenuItems = useMemo(() => {
-    const utmOnly = stewardshipActions.filter(
-      item => 'id' in item && item.id === 'utm-share-submenu'
-    );
-    return commonDropdownItemsToTableActionMenuItems(
-      convertToCommonDropdownItems(utmOnly)
-    );
-  }, [stewardshipActions]);
-
-  useEffect(() => onUnmount, [onUnmount]);
-
-  useEffect(() => {
-    setTrackedCopied(false);
-  }, [row.id]);
-
-  useEffect(
-    () => () => {
-      if (trackedResetRef.current !== null) {
-        clearTimeout(trackedResetRef.current);
-      }
+const statuses = {
+  active: 'Active',
+  draft: 'Draft',
+  scheduled: 'Scheduled',
+  archived: 'Archived',
+};
+export const linkRail = defineEntityRail<{
+  row: LinkRow;
+  actions: ReturnType<typeof buildLinksStewardshipActions>;
+}>()(({ row, actions }) => {
+  const destination = row.destination.trim();
+  const platform = detectPlatform(destination).platform;
+  const context = buildLinksUtmContext(row);
+  const presets = actions.some(
+    item => 'id' in item && item.id === 'utm-share-submenu'
+  )
+    ? getDefaultQuickPresets()
+    : [];
+  return {
+    identity: { title: row.title, who: row.type, picture: <Link2 /> },
+    keyValues:
+      row.clicks == null
+        ? [{ label: 'Status', value: statuses[row.status] }]
+        : [
+            {
+              label:
+                row.clicksLabel === 'scans'
+                  ? 'Scans'
+                  : row.clicksLabel === '7d clicks'
+                    ? '7d Clicks'
+                    : 'Clicks',
+              value: row.clicks,
+            },
+          ],
+    primary: {
+      kind: 'item',
+      title: row.jovieUrl.replace(/^https?:\/\//u, ''),
+      url: row.jovieUrl,
     },
-    []
-  );
-
-  const markTrackedCopied = (
-    resetRef: MutableRefObject<ReturnType<typeof setTimeout> | null>
-  ) => {
-    setTrackedCopied(true);
-    if (resetRef.current !== null) clearTimeout(resetRef.current);
-    resetRef.current = setTimeout(
-      () => setTrackedCopied(false),
-      COPY_FEEDBACK_MS
-    );
+    tabs: [
+      {
+        id: 'details',
+        label: 'Details',
+        sections: [
+          {
+            kind: 'properties',
+            items: [
+              { label: 'Status', value: statuses[row.status] },
+              { label: 'Campaign', value: row.campaign },
+              { label: 'Tracking', value: row.utmSummary },
+              {
+                label: 'Created',
+                value: row.createdAt
+                  ? new Date(row.createdAt).toLocaleDateString('en-US')
+                  : null,
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'destinations',
+        label: 'Destinations',
+        sections: [
+          {
+            kind: 'rows',
+            items: /^https?:\/\//iu.test(destination)
+              ? [
+                  {
+                    url: destination,
+                    label: platform.id === 'website' ? row.type : platform.name,
+                    provider: platform.id,
+                  },
+                ]
+              : [],
+          },
+        ],
+      },
+      {
+        id: 'share',
+        label: 'Where To Share',
+        sections: [
+          {
+            kind: 'rows',
+            items: presets.map(preset => ({
+              label: preset.label,
+              provider: preset.params.utm_source,
+              url: buildUTMUrl({
+                url: row.jovieUrl,
+                params: preset.params,
+                context,
+              }).url,
+            })),
+          },
+        ],
+      },
+    ],
+    actions: convertToCommonDropdownItems(actions),
+    nextStep: LINKS_COPY_TRACKED_ACTION_ID,
   };
-
-  const handleCopyTracked = async () => {
-    if (await copyOneTapTrackedLink(row)) {
-      markTrackedCopied(trackedResetRef);
-    }
-  };
-
-  return (
-    <EntitySidebarShell
-      isOpen
-      ariaLabel='Link Details'
-      title={row.title}
-      onClose={onClose}
-      scrollStrategy='shell'
-      contextMenuItems={overflowMenuItems}
-      headerActions={
-        <DrawerHeaderActions
-          primaryActions={[]}
-          menuItems={overflowMenuItems}
-          onClose={onClose}
-        />
-      }
-      tabs={
-        <DrawerTabs
-          value={activeTab}
-          onValueChange={setActiveTab}
-          options={LINK_INSPECTOR_TAB_OPTIONS}
-          ariaLabel='Link inspector tabs'
-          distribution='fill'
-          overflowMode='scroll'
-        />
-      }
-      data-testid='links-inspector'
-    >
-      <div
-        className='flex flex-col gap-4 pb-3 text-sm'
-        data-testid={`links-inspector-tab-${activeTab}`}
-      >
-        {activeTab === 'page' ? <LinkInspectorPageTab row={row} /> : null}
-        {activeTab === 'destinations' ? (
-          <LinkInspectorDestinationsTab row={row} />
-        ) : null}
-        {activeTab === 'share' ? (
-          <LinkInspectorShareTab
-            row={row}
-            trackedCopied={trackedCopied}
-            copyTrackedEnabled={Boolean(copyTrackedAction)}
-            utmMenuItems={utmMenuItems}
-            onCopyTracked={() => {
-              void handleCopyTracked();
-            }}
-            onCopyLink={() => {
-              void copyCleanLink(row);
-            }}
-          />
-        ) : null}
-      </div>
-    </EntitySidebarShell>
-  );
-}
+});
 
 export function LinksPageClient({ rows }: { readonly rows: LinkRow[] }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -422,16 +250,34 @@ export function LinksPageClient({ rows }: { readonly rows: LinkRow[] }) {
     [stewardshipCallbacks]
   );
 
+  const open = Boolean(selectedRow);
+  useEffect(() => {
+    if (!open) return;
+    function dismiss(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !event.defaultPrevented) closeInspector();
+    }
+    document.addEventListener('keydown', dismiss);
+    return () => {
+      document.removeEventListener('keydown', dismiss);
+      restoreOriginatingFocus();
+    };
+  }, [open, closeInspector, restoreOriginatingFocus]);
   const inspectorPanel = useMemo(
     () =>
       selectedRow ? (
-        <LinkInspector
-          row={selectedRow}
+        <EntityRail
+          entityType='link'
+          isOpen
+          itemId={selectedRow.id}
           onClose={closeInspector}
-          onUnmount={restoreOriginatingFocus}
+          data={linkRail({
+            row: selectedRow,
+            actions: getContextMenuItems(selectedRow),
+          })}
+          data-testid='links-inspector'
         />
       ) : null,
-    [selectedRow, closeInspector, restoreOriginatingFocus]
+    [selectedRow, closeInspector, getContextMenuItems]
   );
   useRegisterRightPanel(inspectorPanel);
 

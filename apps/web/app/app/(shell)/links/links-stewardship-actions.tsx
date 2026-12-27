@@ -14,6 +14,7 @@ const ICON_OPEN = <ExternalLink className='h-3.5 w-3.5' aria-hidden='true' />;
 export const LINKS_COPY_TRACKED_ACTION_ID = 'copy-tracked-link' as const;
 
 export interface BuildLinksStewardshipActionsCallbacks {
+  readonly copiedId?: string | null;
   /** One-tap tracked copy — create → copy → measure spine. */
   readonly onCopyTracked: (row: LinkRow) => void;
   /** Clean Jovie URL without minting campaign UTMs. */
@@ -35,7 +36,10 @@ export function buildLinksStewardshipActions(
   const items: ContextMenuItemType[] = [
     {
       id: LINKS_COPY_TRACKED_ACTION_ID,
-      label: 'Copy Tracked Link',
+      label:
+        callbacks.copiedId === row.id
+          ? 'Copied Tracked Link'
+          : 'Copy Tracked Link',
       icon: ICON_TRACKED,
       onClick: () => callbacks.onCopyTracked(row),
     },

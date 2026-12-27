@@ -32,8 +32,8 @@ export function renderLinksWorkspace(
 
 export const linksBaseRow: LinkRow = {
   id: 'row-1',
-  jovieUrl: 'https://jov.ie/tim/midnight-city',
-  title: 'Midnight City',
+  jovieUrl: 'https://share.example.test/kite/vellum-dusk',
+  title: 'Vellum Dusk',
   type: 'Release',
   destination: 'https://open.spotify.com/album/xyz',
   status: 'active',
