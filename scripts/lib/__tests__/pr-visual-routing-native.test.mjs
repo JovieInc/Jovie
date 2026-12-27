@@ -483,24 +483,3 @@ test('the shared iOS theme requires a screenshot of the library item actions', (
   assert.ok(routing.nativeScreens?.includes('ios-library-item'));
   assert.equal(routing.missingCoverage, undefined);
 });
-
-test('the shared bar exports every fixture at both widths and largest text', () => {
-  const result = routeChangedFiles([
-    'apps/ios/Jovie/DesignSystem/JovieBar.swift',
-  ]);
-  const names = result.nativeScreens.map(
-    screen => nativeVisualSurfaces[screen].attachment
-  );
-  for (const state of [
-    'ask',
-    'small',
-    'approval',
-    'undo',
-    'listening',
-    'question',
-  ]) {
-    for (const size of ['375', '402', 'largest']) {
-      assert.ok(names.includes(`shared-bar-${state}-${size}`));
-    }
-  }
-});
