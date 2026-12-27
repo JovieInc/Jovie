@@ -164,7 +164,12 @@ export async function verifyAudienceConsent(
           .first();
         await row.click({ timeout: 5000 });
         const details = audience.getByTestId('audience-details-card');
-        await expect(details).toBeVisible({ timeout: 5000 });
+        // A panel still opening is "not there yet": the 30s poll decides.
+        const opened = await details
+          .waitFor({ state: 'visible', timeout: 5000 })
+          .then(() => true)
+          .catch(() => false);
+        if (!opened) return null;
         if (!(await details.getByText(campaign, { exact: true }).isVisible()))
           return null;
         const visits = details

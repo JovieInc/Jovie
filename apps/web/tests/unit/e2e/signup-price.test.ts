@@ -7,6 +7,7 @@ import {
 import { PRO_AMOUNT_CENTS } from '@/tests/e2e/helpers/pro-offer';
 import {
   expectedProCentsForSignupDay,
+  priceDayFor,
   proAmountForSignupDay,
   requireChargedPrice,
 } from '@/tests/e2e/helpers/signup-price';
@@ -40,6 +41,16 @@ describe('the price a checkout walk expects', () => {
   it('writes the price the way checkout shows it', () => {
     expect(proAmountForSignupDay('2026-12-24')).toBe('$12');
     expect(proAmountForSignupDay('2026-12-25')).toBe('$20');
+  });
+
+  it('holds an account older than the first price to its recorded day', () => {
+    // The live check's creator joined in July and had $12 recorded by Dec 24.
+    const day = priceDayFor('2026-07-23', '2026-12-24');
+    expect(proAmountForSignupDay(day)).toBe('$12');
+    expect(priceDayFor('2026-07-23', '2026-12-27')).toBe('2026-12-27');
+    expect(() => priceDayFor('2026-07-23', null)).toThrow('none recorded');
+    // From the first price on, only the signup day counts.
+    expect(priceDayFor('2026-10-20', '2026-12-27')).toBe('2026-10-20');
   });
 
   it('charges an artist who joins on the current offer the listed price', () => {
