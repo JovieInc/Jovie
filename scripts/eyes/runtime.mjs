@@ -1,4 +1,4 @@
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdtemp, open, readFile } from 'node:fs/promises';
 import { connect, createServer } from 'node:net';
@@ -7,6 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { captureStoryId } from '../../.github/scripts/pr-visual-story-capture.mjs';
 import { reviewImage } from '../../apps/web/lib/agent-os/visual-defects/review-image.ts';
 import capacity from '../../ops/registry/capacity.json' with { type: 'json' };
+import { spawnOwned, stopOwned } from '../lib/owned-process.mjs';
 import { subscriptionVisionTransport } from '../vision/art-evaluator.mjs';
 
 const LOCAL_ENV_KEYS = [
@@ -126,8 +127,7 @@ function acceptsConnections(port) {
 async function launch(command, args, env, log) {
   const file = await open(log, 'w', 0o600);
   try {
-    const child = spawn(command, args, {
-      detached: true,
+    const child = spawnOwned(command, args, {
       env,
       stdio: ['ignore', file.fd, file.fd],
     });
@@ -144,17 +144,9 @@ async function launch(command, args, env, log) {
       });
     });
     done.catch(() => {});
-    function stop() {
-      if (!child.pid) return;
-      try {
-        process.kill(-child.pid, 'SIGTERM');
-      } catch (error) {
-        if (error.code !== 'ESRCH') throw error;
-      }
-    }
     return {
       done,
-      stop,
+      stop: () => stopOwned(child),
       get exited() {
         return exited;
       },
@@ -294,8 +286,7 @@ async function captureBatch(plan, dir) {
     ]);
     return JSON.parse(await readFile(join(dir, 'eyes-captures.json'), 'utf8'));
   } finally {
-    browser?.stop();
-    web?.stop();
+    await Promise.all([browser?.stop(), web?.stop()]);
   }
 }
 

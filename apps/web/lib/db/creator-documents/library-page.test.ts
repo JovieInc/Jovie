@@ -8,12 +8,18 @@ vi.mock('@/lib/db', async () => {
   const { PGlite } = await import('@electric-sql/pglite');
   const { drizzle } = await import('drizzle-orm/pglite');
   database.open = new PGlite({ initialMemory: 128 * 1024 * 1024 });
+  await database.open.waitReady;
   return { db: drizzle(database.open) };
 });
 
 import { ideaContent } from '@/lib/creator-documents/domain';
+import { VOICE_AND_BRAND_KEY } from './document-queries';
 import { loadLibraryDocuments } from './library-page';
-import { listCreatorDocuments, saveCreatorDocumentRevision } from './store';
+import {
+  deleteCreatorDocument,
+  listCreatorDocuments,
+  saveCreatorDocumentRevision,
+} from './store';
 
 const owner = '10000000-0000-4000-8000-000000000001';
 const foreign = '10000000-0000-4000-8000-000000000002';
@@ -125,4 +131,31 @@ it('pins a single editable document on concurrent first use without changing pag
   expect(older.documents.every(document => !document.isVoiceAndBrand)).toBe(
     true
   );
+});
+
+it('deletes only a matching unpinned document and its restricted dependents', async () => {
+  const profile = crypto.randomUUID();
+  const db = database.open!;
+  await db.exec(`
+ CREATE TABLE creator_revision_approvals(id uuid primary key, document_id uuid references creator_documents(id) on delete restrict);
+ CREATE TABLE creator_capture_handoffs(id uuid primary key, document_id uuid references creator_documents(id) on delete restrict, approval_id uuid references creator_revision_approvals(id) on delete restrict);
+ `);
+  const {
+    rows: [{ id }],
+  } = await db.query<{ id: string }>(
+    "insert into creator_documents (creator_profile_id,title,kind,capture_idempotency_key) values ($1,'Notebook','idea',$2) returning id",
+    [profile, VOICE_AND_BRAND_KEY]
+  );
+  await db.query('insert into creator_revision_approvals values ($1,$1)', [id]);
+  await db.query('insert into creator_capture_handoffs values ($1,$1,$1)', [
+    id,
+  ]);
+  expect(await deleteCreatorDocument(profile, id)).toBe(false);
+  await db.query(
+    'update creator_documents set capture_idempotency_key=null where id=$1',
+    [id]
+  );
+  expect(await deleteCreatorDocument(foreign, id)).toBe(false);
+  expect(await deleteCreatorDocument(profile, id)).toBe(true);
+  expect(await deleteCreatorDocument(profile, id)).toBe(false);
 });

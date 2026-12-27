@@ -28,6 +28,7 @@ if [[ "${RUN_SMART_LINK:-false}" == 'true' ]]; then
 fi
 if [[ "${RUN_ACCOUNT_SURFACE:-false}" == 'true' ]]; then
   specs+=(tests/e2e/storybook-account-surface.spec.ts)
+  specs+=(tests/e2e/storybook-rendered-rules.spec.ts)
 fi
 test "${#specs[@]}" -gt 0
 pnpm exec storybook dev -p 6006 --no-open &
