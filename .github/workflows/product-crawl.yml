@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: product-crawl-${{ github.event.pull_request.number || github.ref }}
+  group: product-crawl-${{ inputs.creator_capture && 'creator-' || '' }}${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -117,10 +117,9 @@ jobs:
         env:
           NODE_ENV: test
           GIT_BRANCH: visual-regression-${{ github.run_id }}
-          ALLOW_PROD_MIGRATIONS: 'true'
         run: |
           pnpm --filter=@jovie/web exec tsx tests/prepare-synthetic-capture-db.ts
-          pnpm --filter=@jovie/web run drizzle:migrate:ci
+          ALLOW_PROD_MIGRATIONS=true pnpm --filter=@jovie/web run drizzle:migrate:ci
           pnpm --filter=@jovie/web run seed:test-data
 
       - name: Build local app
@@ -149,11 +148,3 @@ jobs:
           allow-images: 'true'
           public-images: 'true'
           if-no-files-found: error
-
-      - name: Remove this run's temporary database branch
-        if: always() && steps.neon-branch.outcome == 'success'
-        env:
-          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
-          NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
-          BRANCH_NAME: visual-regression-${{ github.run_id }}
-        run: pnpm dlx neonctl branches delete "$BRANCH_NAME" --project-id "$NEON_PROJECT_ID"
