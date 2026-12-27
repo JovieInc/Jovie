@@ -225,16 +225,16 @@ test('template flags are refused with a marker change, not ignored', async () =>
 });
 
 test('stack flags are refused with a marker change, not ignored (JOV-18087)', async () => {
-  for (const flag of ['--park', '--on-green'])
+  for (const flags of [PARK_FLAGS, ['--on-green']])
     for (const stackFlag of [
       ['--stack-integrator', '@octocat'],
       ['--stack-deadline', new Date(Date.now() + 86_400_000).toISOString()],
     ]) {
       const { code, edits, out } = await run(
-        ['update', '42', flag, ...stackFlag],
+        ['update', '42', ...flags, ...stackFlag],
         body('')
       );
-      assert.equal(code, 1, `${flag} ${stackFlag[0]}: ${out}`);
+      assert.equal(code, 1, `${flags[0]} ${stackFlag[0]}: ${out}`);
       assert.match(out, /changes only the marker/);
       assert.deepEqual(edits, []);
     }
