@@ -17,6 +17,9 @@ function readWebSource(relativePath: string): string {
 describe('DevelopersPage', () => {
   it('renders the public artist API quickstart and machine-readable resources', async () => {
     render(await DevelopersPage());
+    expect(
+      screen.getAllByRole('link', { name: 'Read the OpenAPI contract' })[0]
+    ).toHaveAttribute('data-size', 'marketing-page');
 
     expect(
       screen.getByRole('heading', {

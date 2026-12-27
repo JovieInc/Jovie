@@ -1,3 +1,4 @@
+// @queue-drift-baseline {"baseline":"apps/web/scripts/marketing-button-geometry.baseline.json","semantic":"exact-match","reason":"Not migrated: PRs must remove every fixed button in the same change so its previous dimensions cannot silently return. The PR base also forbids additions."}
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -59,8 +60,17 @@ async function inspect(page: Page, route: string, width: number) {
       row[3] !== '13px' ||
       row[4] !== '510' ||
       row[7] !== 32
-    )
-      failures.push(JSON.stringify([route, width, 'header', row]));
+    ) {
+      const problem = JSON.stringify([
+        route,
+        width,
+        'header',
+        headerMetrics.indexOf(row),
+        ...row.slice(0, 8),
+      ]);
+      violations.push(problem);
+      console.log('Measured exception', problem);
+    }
   }
   const [login, claim] = headerMetrics;
   if (
@@ -70,10 +80,21 @@ async function inspect(page: Page, route: string, width: number) {
     login[6] !== claim[6] ||
     Number(claim[8]) - Number(login[9]) !== 8 ||
     login[10] !== claim[10]
-  )
-    failures.push(
-      JSON.stringify([route, width, 'header alignment', headerMetrics])
-    );
+  ) {
+    const problem = JSON.stringify([
+      route,
+      width,
+      'header alignment',
+      login?.[5],
+      claim?.[5],
+      login?.[6],
+      claim?.[6],
+      Number(claim?.[8]) - Number(login?.[9]),
+      Number(login?.[10]) - Number(claim?.[10]),
+    ]);
+    violations.push(problem);
+    console.log('Measured exception', problem);
+  }
   if (mobile) {
     await page.keyboard.press('Escape');
     await scope.waitFor({ state: 'hidden' });
@@ -207,7 +228,7 @@ async function main() {
     if (
       !exists &&
       createHash('sha256').update(JSON.stringify(baseline)).digest('hex') !==
-        'f0458b9caf59bd1220bb2cebe5ff12455d12d513197145d8fac27a71a7ceb119'
+        '09eb8846b505a3cd867381f7ebf58910a7f6ac773db1a2ba92fe365d39274d3d'
     )
       throw new Error('Unexpected initial baseline');
     const priorRows: unknown[] = exists

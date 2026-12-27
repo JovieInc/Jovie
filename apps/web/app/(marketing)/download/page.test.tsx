@@ -12,6 +12,9 @@ import DownloadPage from './page';
 describe('DownloadPage hero layout', () => {
   it('keeps the mobile hero copy box from growing into the centered column', () => {
     render(<DownloadPage />);
+    expect(
+      screen.getAllByRole('link', { name: 'Download for Mac' })[0]
+    ).toHaveAttribute('data-size', 'marketing-page');
 
     const heading = screen.getByRole('heading', {
       level: 1,

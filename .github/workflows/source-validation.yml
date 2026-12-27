@@ -1254,7 +1254,7 @@ jobs:
       fail-fast: true
       matrix:
         proof: [coverage, build]
-    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || fromJSON(vars.RUNNER_SOURCE_VALIDATION || '"ubuntu-latest"') }}
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || fromJSON(vars.RUNNER_SOURCE_VALIDATION || '"ubuntu-24.04"') }}
     timeout-minutes: 30
     permissions:
       actions: read
@@ -1399,6 +1399,8 @@ jobs:
       - name: Install Chromium for public marketing controls
         if: matrix.proof == 'build' && steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.build == 'true'
         uses: ./.github/actions/setup-playwright
+        with:
+          cache: restore
       - name: Measure header and page buttons on the production build
         if: matrix.proof == 'build' && steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.build == 'true'
         working-directory: apps/web

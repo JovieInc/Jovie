@@ -107,6 +107,41 @@ export function normalizeCoverageMatrix(job) {
 export function withRouteJsAttribution(baseline) {
   const expected = structuredClone(baseline);
   const steps = expected.jobs.coverage.steps;
+  // Only the runner pin and two new blocking steps extend the PR build.
+  const job = expected.jobs.coverage;
+  assert.ok(job['runs-on']);
+  job['runs-on'] = job['runs-on'].replaceAll('ubuntu-latest', 'ubuntu-24.04');
+  const geometry = [
+    {
+      name: 'Install Chromium for public marketing controls',
+      if: "matrix.proof == 'build' && steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.build == 'true'",
+      uses: './.github/actions/setup-playwright',
+      with: {
+        cache: 'restore',
+      },
+    },
+    {
+      name: 'Measure header and page buttons on the production build',
+      if: "matrix.proof == 'build' && steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.build == 'true'",
+      'working-directory': 'apps/web',
+      env: {
+        BUTTON_BASE: '${{ github.event.pull_request.base.sha }}',
+        NEXT_PUBLIC_APP_URL: 'http://localhost:3230',
+        NEXT_PUBLIC_BETTER_AUTH_URL: 'http://localhost:3230',
+        NEXT_PUBLIC_AUTH_MOCK: '1',
+        NEXT_PUBLIC_AUTH_PROXY_DISABLED: '1',
+        NEXT_PUBLIC_E2E_MODE: '1',
+        BASE_URL: 'http://localhost:3230',
+      },
+      run: 'set -euo pipefail\nHOSTNAME=localhost PORT=3230 node .next/standalone/apps/web/server.js > "$RUNNER_TEMP/marketing-buttons.log" 2>&1 &\nserver=$!\ntrap \'kill "$server" 2>/dev/null || true\' EXIT\ncurl --fail --retry 15 --retry-connrefused --retry-delay 1 --silent --show-error "$BASE_URL/" -o /dev/null\nnode --import tsx scripts/marketing-button-geometry.ts\n',
+    },
+  ];
+  if (!steps.some(step => step.name === geometry[0].name)) {
+    const build = steps.findIndex(step => step.name === 'Build exact PR head');
+    assert.ok(build >= 0);
+    steps.splice(build + 1, 0, ...geometry);
+  }
+
   const index = steps.findIndex(
     step => step.name === 'Enforce authed route initial JS budgets'
   );

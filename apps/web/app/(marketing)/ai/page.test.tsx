@@ -8,6 +8,9 @@ import AiPage, { metadata } from './page';
 describe('AiPage', () => {
   it('keeps the complete hero headline within the shared two-line contract', () => {
     render(<AiPage />);
+    expect(
+      screen.getAllByRole('link', { name: AI_PAGE_COPY.hero.primaryCta })[0]
+    ).toHaveAttribute('data-size', 'marketing-page');
 
     const heading = screen.getByRole('heading', {
       level: 1,

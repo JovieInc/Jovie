@@ -104,9 +104,6 @@ describe('MarketingHero source-backed default story', () => {
     expect(
       screen.getByRole('link', { name: 'Claim my workspace' })
     ).toHaveAttribute('href', '/start');
-    expect(
-      screen.getByRole('link', { name: 'Claim my workspace' })
-    ).toHaveAttribute('data-size', 'marketing-page');
     expect(screen.getByRole('link', { name: 'See pricing' })).toHaveAttribute(
       'href',
       '/pricing'

@@ -1,4 +1,3 @@
-import { Button } from '@jovie/ui';
 import type { LucideIcon } from 'lucide-react';
 import {
   BarChart3,
@@ -343,15 +342,13 @@ export default function LaunchPage() {
                   Private launch access. No credit card.
                 </p>
                 <div className='system-b-launch-hero-actions'>
-                  <Button asChild variant='primary' size='marketing-page'>
-                    <Link
-                      href={PUBLIC_ENTRY_HREF}
-                      prefetch={resolveMarketingAuthPrefetch(PUBLIC_ENTRY_HREF)}
-                      className='system-b-launch-primary-link'
-                    >
-                      Request access
-                    </Link>
-                  </Button>
+                  <Link
+                    href={PUBLIC_ENTRY_HREF}
+                    prefetch={resolveMarketingAuthPrefetch(PUBLIC_ENTRY_HREF)}
+                    className='system-b-launch-primary-link'
+                  >
+                    Request access
+                  </Link>
                   <a
                     href='#how-it-works'
                     className='system-b-launch-secondary-link'
@@ -600,17 +597,13 @@ export default function LaunchPage() {
               Your music deserves better than a stack of links.
             </h2>
             <div>
-              <Button asChild variant='primary' size='marketing-page'>
-                <Link
-                  href={PUBLIC_ENTRY_HREF}
-                  prefetch={resolveMarketingAuthPrefetch(PUBLIC_ENTRY_HREF)}
-                >
-                  Request access
-                </Link>
-              </Button>
-              <Button asChild variant='secondary' size='marketing-page'>
-                <a href='mailto:hello@jov.ie'>Contact us</a>
-              </Button>
+              <Link
+                href={PUBLIC_ENTRY_HREF}
+                prefetch={resolveMarketingAuthPrefetch(PUBLIC_ENTRY_HREF)}
+              >
+                Request access
+              </Link>
+              <a href='mailto:hello@jov.ie'>Contact us</a>
             </div>
           </MarketingContainer>
         </section>

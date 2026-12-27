@@ -177,7 +177,6 @@
     "source-admission-review-signal.yml#review-signal",
     "source-validation.yml#security",
     "source-validation.yml#migration",
-    "source-validation.yml#coverage",
     "source-validation.yml#ready",
     "staging-controller.yml#authorize-staging",
     "staging-controller.yml#staging-result",

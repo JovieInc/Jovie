@@ -316,8 +316,10 @@
 }
 
 body:has(.system-b-launch-page) .marketing-glass-header__cta {
+  min-height: var(--space-8);
   border: 1px solid
     color-mix(in oklab, var(--system-b-text-primary) 16%, transparent);
+  border-radius: var(--system-b-radius-pill);
   background: color-mix(in oklab, var(--system-b-text-primary) 6%, transparent);
   color: var(--system-b-text-primary);
   box-shadow: none;
@@ -414,7 +416,6 @@ body:has(.system-b-launch-page) .marketing-glass-header__cta:focus-visible {
 }
 
 :where(.system-b-launch-hero-actions) {
-  align-items: center;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
@@ -423,11 +424,15 @@ body:has(.system-b-launch-page) .marketing-glass-header__cta:focus-visible {
 
 :where(.system-b-launch-primary-link) {
   display: inline-flex;
+  min-height: calc(var(--space-10) + var(--space-1));
   align-items: center;
   justify-content: center;
   border-radius: var(--system-b-radius-pill);
   background: var(--system-b-primary-bg);
   color: var(--system-b-primary-fg);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+  padding-inline: var(--space-6);
   text-decoration: none;
   transition: opacity var(--system-b-duration-fast) var(--system-b-ease);
 }
@@ -1179,12 +1184,16 @@ body:has(.system-b-launch-page) .marketing-glass-header__cta:focus-visible {
 
 :where(.system-b-launch-final a) {
   display: inline-flex;
+  min-height: calc(var(--space-10) + var(--space-1));
   align-items: center;
   justify-content: center;
   border: 1px solid
     color-mix(in oklab, var(--system-b-text-primary) 16%, transparent);
   border-radius: var(--system-b-radius-pill);
+  padding-inline: var(--space-6);
   color: var(--system-b-text-primary);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
   text-decoration: none;
   transition:
     background-color var(--system-b-duration-fast) var(--system-b-ease),
@@ -1430,8 +1439,10 @@ body:has(.system-b-launch-page) .marketing-glass-header__cta:focus-visible {
 }
 
 body:has(.system-b-pricing-page) .marketing-glass-header__cta {
+  min-height: var(--space-8);
   border: 1px solid
     color-mix(in oklab, var(--system-b-text-primary) 16%, transparent);
+  border-radius: var(--system-b-radius-pill);
   background: color-mix(in oklab, var(--system-b-text-primary) 6%, transparent);
   color: var(--system-b-text-primary);
   box-shadow: none;
