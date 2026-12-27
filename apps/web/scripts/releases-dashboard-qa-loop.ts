@@ -331,7 +331,7 @@ function delay(ms: number) {
 }
 
 async function ensureManagedServer() {
-  const serverEnv = {
+  const serverEnv: NodeJS.ProcessEnv = {
     ...process.env,
     ...sharedEnv,
     HOSTNAME: '127.0.0.1',
