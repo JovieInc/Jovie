@@ -5,6 +5,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   PlainButton,
+  Switch,
 } from '@jovie/ui';
 import { useState } from 'react';
 import { DrawerChoiceChipGroup } from './DrawerChoiceChipGroup';
@@ -77,15 +78,12 @@ export function RailProperty({ property }: { property: EntityRailProperty }) {
     );
   } else if (editor?.kind === 'switch') {
     field = (
-      <PlainButton
-        type='button'
-        role='switch'
+      <Switch
         aria-label={label}
-        aria-checked={selected[0] === 'true'}
-        onClick={() => void save([String(selected[0] !== 'true')])}
-      >
-        {selected[0] === 'true' ? 'On' : 'Off'}
-      </PlainButton>
+        checked={selected[0] === 'true'}
+        disabled={pending?.saving}
+        onCheckedChange={checked => void save([String(checked)])}
+      />
     );
   } else {
     field = (
