@@ -143,3 +143,52 @@ for (const width of [320, 390, 1440]) {
     else expect(button!.x).toBeGreaterThan(name!.x + name!.width);
   });
 }
+
+for (const { name, use } of [
+  { name: 'mouse', use: { viewport: { width: 1440, height: 900 } } },
+  {
+    name: 'touch',
+    use: { viewport: { width: 1366, height: 1024 }, hasTouch: true },
+  },
+]) {
+  test.describe(`suggested matches on a wide ${name} screen`, () => {
+    test.use(use);
+
+    test('shows both decisions at rest and the name beside its icon', async ({
+      page,
+    }) => {
+      await page.goto(
+        '/iframe.html?id=dashboard-profilecontactsidebar-suggesteddspmatches--measured-zero-before-visible-cap&viewMode=story'
+      );
+      const row = page
+        .getByTestId('suggested-dsp-matches')
+        .getByRole('listitem')
+        .first();
+      await expect(row).toBeVisible();
+      const { opacities, gap } = await row.evaluate(element => {
+        const opacities = [
+          ...element.querySelectorAll('button[aria-label]'),
+        ].map(button => {
+          let opacity = 1;
+          for (
+            let node: Element | null = button;
+            node && node !== element;
+            node = node.parentElement
+          )
+            opacity *= Number(getComputedStyle(node).opacity);
+          return opacity;
+        });
+        const name = document.createRange();
+        name.selectNodeContents(element.querySelector('span.truncate')!);
+        return {
+          opacities,
+          gap:
+            name.getBoundingClientRect().left -
+            element.querySelector('svg')!.getBoundingClientRect().right,
+        };
+      });
+      expect(opacities).toEqual([1, 1]);
+      expect(gap).toBeLessThanOrEqual(12);
+    });
+  });
+}
