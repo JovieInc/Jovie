@@ -385,7 +385,10 @@ export const PRODUCT_CAPABILITIES = {
     },
   },
   analytics: {
-    marketing: checkoutMarketing('Taps by service from launch through day 7'),
+    marketing: {
+      ...checkoutMarketing('Taps by service from launch through day 7'),
+      proofAuthorized: true,
+    },
     maturity: 'limited_testing',
     publication: 'public',
     access: 'enrolled',
@@ -410,7 +413,10 @@ export const PRODUCT_CAPABILITIES = {
     evidence: { captureScenarios: [], routes: [] },
   },
   'fan-crm': {
-    marketing: checkoutMarketing('Export eligible subscriber emails'),
+    marketing: {
+      ...checkoutMarketing('Export eligible subscriber emails'),
+      proofAuthorized: true,
+    },
     maturity: 'limited_testing',
     publication: 'public',
     access: 'enrolled',
@@ -421,7 +427,10 @@ export const PRODUCT_CAPABILITIES = {
     },
   },
   'ai-assistant': {
-    marketing: checkoutMarketing('More weekly messages to Jovie'),
+    marketing: {
+      ...checkoutMarketing('More weekly messages to Jovie'),
+      proofAuthorized: true,
+    },
     maturity: 'limited_testing',
     publication: 'public',
     access: 'enrolled',
@@ -441,7 +450,10 @@ export const PRODUCT_CAPABILITIES = {
     evidence: { captureScenarios: [], routes: ['/pricing'] },
   },
   'verified-badge': {
-    marketing: checkoutMarketing('Request review for a verified badge'),
+    marketing: {
+      ...checkoutMarketing('Request review for a verified badge'),
+      proofAuthorized: true,
+    },
     maturity: 'limited_testing',
     publication: 'public',
     access: 'enrolled',

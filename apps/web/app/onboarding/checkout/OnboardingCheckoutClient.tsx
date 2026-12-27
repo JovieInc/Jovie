@@ -334,7 +334,10 @@ export function OnboardingCheckoutClient({
       </p>
       <div className='mt-4 flex w-full flex-col items-center justify-center md:mt-11 md:flex-row md:items-start md:gap-6 lg:gap-16'>
         {preview && <OfferPreview preview={preview} now={now} />}
-        <div className={cn(styles.offer, 'relative w-full text-left md:pt-3')}>
+        <div
+          data-overlap='intentional'
+          className={cn(styles.offer, 'relative w-full text-left md:pt-3')}
+        >
           <div className={styles.card}>
             <div className='flex flex-wrap items-baseline justify-between gap-x-2'>
               <h2 className='text-balance text-base font-semibold'>

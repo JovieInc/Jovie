@@ -37,10 +37,16 @@ export function OfferPreview({
           />
         )}
         <div className='min-w-0'>
-          <div className='line-clamp-2 text-xl leading-tight md:text-2xl'>
+          <div
+            className='line-clamp-2 text-xl leading-tight md:text-2xl'
+            title={name}
+          >
             {name}
           </div>
-          <div className='mt-1 line-clamp-2 text-sm text-secondary-token'>
+          <div
+            className='mt-1 line-clamp-2 text-sm text-secondary-token'
+            title={`jov.ie/${artist.username}`}
+          >
             jov.ie/{artist.username}
           </div>
           <span
@@ -62,7 +68,10 @@ export function OfferPreview({
             />
           )}
           <div className='min-w-0'>
-            <div className='line-clamp-2 text-base font-medium md:text-lg'>
+            <div
+              className='line-clamp-2 text-base font-medium md:text-lg'
+              title={release.title}
+            >
               {release.title}
             </div>
             {upcoming?.releaseDate && (

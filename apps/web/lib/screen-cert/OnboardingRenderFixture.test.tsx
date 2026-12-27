@@ -50,23 +50,23 @@ describe('onboarding source render fixtures', () => {
     ).toHaveValue('alexrivers');
   });
 
-  it('renders the retained waitlist artist search with an empty query', () => {
+  it('renders the retained waitlist artist search with an empty query', async () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <OnboardingRenderFixture surfaceId='onboarding-waitlist-artist-search' />
       </QueryClientProvider>
     );
     expect(
-      screen.getByRole('combobox', { name: 'Search Spotify artists' })
+      await screen.findByRole('combobox', { name: 'Search Spotify artists' })
     ).toHaveValue('');
   });
 
-  it('renders the server-confirmed address only in the reserved fixture', () => {
+  it('renders the server-confirmed address only in the reserved fixture', async () => {
     render(
       <OnboardingRenderFixture surfaceId='onboarding-waitlist-reserved' />
     );
     expect(
-      screen.getByRole('heading', {
+      await screen.findByRole('heading', {
         name: 'Your address is saved',
       })
     ).toBeVisible();
