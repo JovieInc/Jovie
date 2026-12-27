@@ -40,7 +40,7 @@ test.describe('Profile Notifications Hosts', () => {
         height: breakpoint.height,
       });
 
-      await page.goto('/dualipa', {
+      await page.goto('/ivolindqvist', {
         waitUntil: 'domcontentloaded',
         timeout: 120_000,
       });
@@ -99,7 +99,7 @@ test.describe('Profile Notifications Hosts', () => {
         height: breakpoint.height,
       });
 
-      await page.goto('/dualipa?mode=subscribe', {
+      await page.goto('/ivolindqvist?mode=subscribe', {
         waitUntil: 'domcontentloaded',
         timeout: 120_000,
       });
@@ -122,13 +122,13 @@ test.describe('Profile Notifications Hosts', () => {
         height: breakpoint.height,
       });
 
-      await page.goto('/dualipa/notifications', {
+      await page.goto('/ivolindqvist/notifications', {
         waitUntil: 'domcontentloaded',
         timeout: 120_000,
       });
       await waitForHydration(page);
 
-      await expect(page).toHaveURL(/\/dualipa\?mode=subscribe$/);
+      await expect(page).toHaveURL(/\/ivolindqvist\?mode=subscribe$/);
       await expect(page.getByTestId('profile-compact-surface')).toBeVisible();
       await expect(
         page.locator(
@@ -177,23 +177,14 @@ test.describe('Profile Notifications Hosts', () => {
         height: breakpoint.height,
       });
 
-      await page.goto('/dualipa?mode=subscribe', {
+      await page.goto('/ivolindqvist?mode=subscribe', {
         waitUntil: 'domcontentloaded',
         timeout: 120_000,
       });
       await waitForHydration(page);
 
-      await expect(
-        page.getByTestId('profile-mobile-notifications-flow').first()
-      ).toBeVisible();
-      await expect(
-        page
-          .getByTestId('profile-mobile-notifications-step-preferences')
-          .first()
-      ).toBeVisible();
-      await expect(
-        page.getByTestId('profile-mobile-notifications-sent-from').first()
-      ).toBeVisible();
+      await expect(page.getByTestId('profile-alerts-settings')).toBeVisible();
+      await expect(page.getByTestId('mobile-email-input')).toHaveCount(0);
     });
   }
 });
