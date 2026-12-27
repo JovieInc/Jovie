@@ -2354,8 +2354,7 @@ jobs:
       - name: Check streamed chat speed
         if: steps.storybook-browser.outputs.chat_speed == 'true'
         timeout-minutes: 1
-        working-directory: apps/web
-        run: node scripts/chat-speed-browser.mjs
+        run: node apps/web/scripts/chat-speed-browser.mjs
       - name: Run selected Storybook browser proof
         id: storybook-browser-test
         if: ${{ success() && steps.storybook-browser.outputs.run == 'true' }}

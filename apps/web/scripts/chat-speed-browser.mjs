@@ -3,15 +3,17 @@ import path from 'node:path';
 import { chromium } from '@playwright/test';
 import { build } from 'vite';
 
+const root = path.resolve(import.meta.dirname, '..');
 const result = await build({
+  root,
   configFile: false,
   logLevel: 'error',
-  resolve: { alias: { '@': process.cwd() } },
+  resolve: { alias: { '@': root } },
   define: { 'process.env': '{}', 'process.env.NODE_ENV': '"production"' },
   build: {
     write: false,
     lib: {
-      entry: path.resolve('tests/helpers/chat-speed-stream.tsx'),
+      entry: path.resolve(root, 'tests/helpers/chat-speed-stream.tsx'),
       formats: ['iife'],
       name: 'chatSpeed',
     },
