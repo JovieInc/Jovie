@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 // Outside a request, as in every unit test: `after` throws, the fallback runs.
 import { scheduleAfter } from '@/lib/next/schedule-after';
-import { settleDetachedWork } from '../../settle-detached-work';
+import { settleDetachedWork } from '../../../settle-detached-work';
 
 const later = (run: () => unknown) =>
   new Promise(resolve => setTimeout(resolve, 5)).then(run);
