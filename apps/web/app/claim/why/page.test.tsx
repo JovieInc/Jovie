@@ -14,9 +14,6 @@ vi.mock('@/lib/releases/public-release-loader', () => ({
 vi.mock('@/components/site/MarketingHeader', () => ({
   MarketingHeader: () => null,
 }));
-vi.mock('../ClaimArtistSearch', () => ({
-  ClaimArtistSearch: () => <input aria-label='Artist search' />,
-}));
 
 const profile = {
   id: 'profile',
@@ -53,7 +50,7 @@ describe('claim explanation', () => {
     lookup.mockResolvedValue({ status: 'ok', profile });
     await show(profile.username);
     expect(screen.getByText(profile.display_name)).toBeVisible();
-    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.queryByRole('searchbox')).toBeNull();
     for (const link of screen.getAllByRole('link', {
       name: /claim (your )?profile/i,
     })) {
@@ -72,7 +69,7 @@ describe('claim explanation', () => {
       )
     ).toBeVisible();
     expect(lookup).not.toHaveBeenCalled();
-    expect(screen.getByRole('textbox')).toBeVisible();
+    expect(screen.getByRole('searchbox')).toBeVisible();
     expect(
       screen.getByRole('link', { name: 'Claim your profile' })
     ).toHaveAttribute('href', '#find-artist');
@@ -89,7 +86,7 @@ describe('claim explanation', () => {
     });
     await show(profile.username);
     expect(lookup).toHaveBeenCalledWith(profile.username, 'direct');
-    expect(screen.getByRole('textbox')).toBeVisible();
+    expect(screen.getByRole('searchbox')).toBeVisible();
     expect(screen.getByText('Ivo Lindqvist')).toBeVisible();
     expect(screen.queryByText(profile.display_name)).toBeNull();
   });

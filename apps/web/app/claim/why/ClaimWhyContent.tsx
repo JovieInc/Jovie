@@ -9,7 +9,11 @@ import {
   HOMEPAGE_OFFER,
 } from '@/lib/billing/offer-truth';
 import { buildFaqSchema } from '@/lib/constants/schemas';
-import { ClaimArtistSearch } from '../ClaimArtistSearch';
+import {
+  ClaimArtistSearch,
+  ClaimArtistSearchPageProvider,
+} from '../ClaimArtistSearch';
+import '../../you/claim-you.css';
 import { demo, type resolveArtist } from './artist';
 import { ClaimPhone } from './ClaimPhone';
 import './why.css';
@@ -91,7 +95,9 @@ export function ClaimWhyContent({
               id='find-artist'
             >
               <HomepageQueryProvider>
-                <ClaimArtistSearch />
+                <ClaimArtistSearchPageProvider>
+                  <ClaimArtistSearch />
+                </ClaimArtistSearchPageProvider>
               </HomepageQueryProvider>
             </div>
           ) : (

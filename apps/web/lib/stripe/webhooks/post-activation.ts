@@ -2,7 +2,6 @@ import type Stripe from 'stripe';
 
 import { recordArtistOfferStage } from '@/lib/acquisition/artist-offer-funnel.server';
 import { markClaimVerificationsPaid } from '@/lib/claim/claim-verification.server';
-import { enqueuePaidWelcomeAfterEntitlement } from '@/lib/email/paid-welcome';
 import { captureCriticalError } from '@/lib/error-tracking';
 import { subscriptionAlert } from '@/lib/founder-alerts/stripe';
 import { attributeLeadPaidConversionByAppUserId } from '@/lib/leads/funnel-events';
@@ -124,7 +123,6 @@ export async function runActiveSubscriptionPostEffects(params: {
   readonly stripeEventTimestamp: Date;
   readonly livemode?: boolean;
   readonly checkoutTotal?: number | null;
-  readonly skipWelcomeEmail?: boolean;
   readonly eventName:
     | 'checkout.session.completed'
     | 'customer.subscription.created'
@@ -135,10 +133,8 @@ export async function runActiveSubscriptionPostEffects(params: {
     appUserId,
     userId,
     subscription,
-    plan,
     correlation,
     stripeEventTimestamp,
-    skipWelcomeEmail = false,
     eventName,
     priorSubscriptionStatus,
   } = params;
@@ -152,15 +148,6 @@ export async function runActiveSubscriptionPostEffects(params: {
   });
 
   await tryActivateReferral(appUserId);
-
-  if (!skipWelcomeEmail) {
-    enqueuePaidWelcomeAfterEntitlement({
-      appUserId,
-      clerkUserId: userId,
-      subscription,
-      plan,
-    });
-  }
 
   try {
     await attributeLeadPaidConversionByAppUserId(

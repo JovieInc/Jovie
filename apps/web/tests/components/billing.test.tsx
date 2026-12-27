@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BillingPortalLink } from '@/components/molecules/BillingPortalLink';
 import { UpgradeButton } from '@/components/molecules/UpgradeButton';
 import { useFeatureFlag } from '@/lib/analytics';
+import { checkoutFailure } from '@/lib/billing/start-checkout';
 import { ARTIST_VISIBILITY_OFFER, toCents } from '@/lib/config/plan-prices';
 import { renderWithQueryClient } from '../utils/test-utils';
 
@@ -125,6 +126,15 @@ describe('Billing Components', () => {
 
   describe('UpgradeButton Component', () => {
     const mockUseFeatureFlag = vi.mocked(useFeatureFlag);
+    const checkoutBody = () =>
+      JSON.parse(
+        String(
+          vi
+            .mocked(global.fetch)
+            .mock.calls.find(([url]) => url === '/api/stripe/checkout')?.[1]
+            ?.body
+        )
+      );
 
     it('renders with default props', () => {
       mockUseFeatureFlag.mockReturnValue(false);
@@ -180,17 +190,13 @@ describe('Billing Components', () => {
       fireEvent.click(button);
       await waitFor(() => expect(window.location.href).toBe(url));
       expect(pushMock).not.toHaveBeenCalled();
-      expect(global.fetch).toHaveBeenCalledWith(
-        '/api/stripe/checkout',
-        expect.objectContaining({
-          body: JSON.stringify({
-            priceId: 'price_presence',
-            source: 'in_app',
-            returnTo: '/app/releases?view=list',
-            humanConfirmed: true,
-          }),
-        })
-      );
+      expect(checkoutBody()).toEqual({
+        priceId: 'price_presence',
+        source: 'in_app',
+        returnTo: '/app/releases?view=list',
+        humanConfirmed: true,
+        attemptId: expect.any(String),
+      });
     });
 
     it('handles successful direct checkout', async () => {
@@ -218,16 +224,17 @@ describe('Billing Components', () => {
             headers: {
               'Content-Type': 'application/json',
             },
-            body: JSON.stringify({
-              priceId,
-              source: 'in_app',
-              returnTo: '/app/releases?view=list',
-              humanConfirmed: true,
-            }),
             signal: expect.anything(),
           })
         );
         expect(window.location.href).toBe(mockUrl);
+      });
+      expect(checkoutBody()).toEqual({
+        priceId,
+        source: 'in_app',
+        returnTo: '/app/releases?view=list',
+        humanConfirmed: true,
+        attemptId: expect.any(String),
       });
     });
 
@@ -248,9 +255,7 @@ describe('Billing Components', () => {
       fireEvent.click(button);
 
       await waitFor(() => {
-        expect(
-          screen.getByText('Fetch failed: 400 Bad Request')
-        ).toBeInTheDocument();
+        expect(screen.getByText(checkoutFailure)).toBeInTheDocument();
       });
     });
 
@@ -258,7 +263,9 @@ describe('Billing Components', () => {
       mockUseFeatureFlag.mockReturnValue(true);
       const priceId = 'price_test123';
 
-      (global.fetch as any).mockRejectedValueOnce(new Error('Network error'));
+      vi.mocked(global.fetch)
+        .mockRejectedValueOnce(new Error('Network error'))
+        .mockRejectedValueOnce(new Error('Network error'));
 
       renderWithQueryClient(<UpgradeButton priceId={priceId} />);
       const button = screen.getByRole('button');
@@ -266,7 +273,7 @@ describe('Billing Components', () => {
       fireEvent.click(button);
 
       await waitFor(() => {
-        expect(screen.getByText('Network error')).toBeInTheDocument();
+        expect(screen.getByText(checkoutFailure)).toBeInTheDocument();
       });
     });
   });
