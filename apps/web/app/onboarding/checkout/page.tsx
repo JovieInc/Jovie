@@ -25,8 +25,8 @@ import { isVisualCaptureSyntheticAuthEnabled } from '@/lib/e2e/runtime';
 import { loadOnboardingPreview } from '@/lib/onboarding/load-onboarding-preview.server';
 import { normalizeOnboardingReturnTo } from '@/lib/onboarding/return-to';
 import {
+  getUpgradePlanState,
   hasOnboardingUpgradeOfferState,
-  isAlreadyOnUpgradePlan,
   recordOnboardingCheckoutShown,
   recordOnboardingUpgradeOfferEvent,
 } from '@/lib/onboarding/upgrade-offer';
@@ -218,7 +218,8 @@ export default async function OnboardingCheckoutPage({
 
   // Already paying: say so instead of selling the plan again, and record no
   // offer impression.
-  if (await isAlreadyOnUpgradePlan()) {
+  const { alreadyOnPlan, trialDaysRemaining } = await getUpgradePlanState();
+  if (alreadyOnPlan) {
     return (
       <OnboardingCheckoutClient
         plan={planIntent}
@@ -297,6 +298,7 @@ export default async function OnboardingCheckoutPage({
       isDefaultUpsell={isDefaultUpsell}
       profileLive={profileLive}
       proofPending={proofPending}
+      trialDaysRemaining={trialDaysRemaining}
       preview={preview}
     />
   );

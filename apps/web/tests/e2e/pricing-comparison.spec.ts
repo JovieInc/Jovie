@@ -6,45 +6,32 @@ test.use({
   storageState: { cookies: [], origins: [] },
 });
 
-test('keeps the comparison heading and table together on the pricing spine', async ({
+test('centers the release report and preserves desktop geometry on wide screens', async ({
   page,
 }) => {
   await page.goto('/pricing', { waitUntil: 'domcontentloaded' });
   await waitForHydration(page);
 
-  const comparison = page.getByRole('region', { name: 'Compare all features' });
-  for (const [width, height] of [
-    [390, 844],
-    [1440, 900],
-    [3440, 1440],
-  ]) {
-    await page.setViewportSize({ width, height });
+  const report = page.getByRole('main').locator('dl');
+  let desktopWidth = 0;
+  for (const width of [390, 1440, 2560]) {
+    await page.setViewportSize({ width, height: 900 });
     await page.evaluate(() => document.fonts.ready);
-    await expect(comparison.getByRole('heading', { level: 2 })).toBeVisible();
-    await expect(comparison.getByRole('table')).toBeVisible();
-
-    const position = await comparison.evaluate(region => {
-      const title = region.querySelector('h2');
-      const chart = region.querySelector('.system-b-pricing-chart');
-      const spine = document.querySelector(
-        '[data-testid="marketing-section-pricing"] .public-container'
-      );
-      if (!title || !chart || !spine) {
-        throw new Error('Pricing comparison landmarks are missing');
-      }
-      const titleBox = title.getBoundingClientRect();
-      const chartBox = chart.getBoundingClientRect();
-      const spineBox = spine.getBoundingClientRect();
-      return {
-        titleGap: chartBox.top - titleBox.bottom,
-        headingLeft: Math.abs(titleBox.left - spineBox.left),
-        chartLeft: Math.abs(chartBox.left - spineBox.left),
-        chartRight: Math.abs(chartBox.right - spineBox.right),
-      };
-    });
-    expect(position.titleGap).toBeLessThanOrEqual(64);
-    expect(position.headingLeft).toBeLessThanOrEqual(1);
-    expect(position.chartLeft).toBeLessThanOrEqual(1);
-    expect(position.chartRight).toBeLessThanOrEqual(1);
+    await expect(report).toBeVisible();
+    const bounds = await report.boundingBox();
+    if (!bounds) throw new Error('Missing release results');
+    expect(
+      Math.abs(bounds.x + bounds.width / 2 - width / 2)
+    ).toBeLessThanOrEqual(1);
+    if (width === 1440) desktopWidth = bounds.width;
+    if (width === 2560) expect(bounds.width).toBe(desktopWidth);
+    for (const heading of await page.locator('main h1,main h2').all()) {
+      expect(
+        await heading.evaluate(
+          el =>
+            el.offsetHeight / Number.parseFloat(getComputedStyle(el).lineHeight)
+        )
+      ).toBeLessThan(2.1);
+    }
   }
 });

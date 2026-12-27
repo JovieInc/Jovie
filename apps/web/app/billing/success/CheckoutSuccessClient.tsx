@@ -1,11 +1,17 @@
 'use client';
 
+import { Button } from '@jovie/ui';
 import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { UpgradeConfirmation } from '@/components/organisms/billing/UpgradeConfirmation';
+import {
+  ReceiptContext,
+  UpgradeConfirmation,
+} from '@/components/organisms/billing/UpgradeConfirmation';
 import { APP_ROUTES } from '@/constants/routes';
 import { page, track } from '@/lib/analytics';
+import { formatReceipt } from '@/lib/billing/offer/claims';
+import { paidScreen } from '@/lib/billing/offer/paid';
 import type {
   UpgradeNextStep,
   UpgradePreview,
@@ -32,16 +38,19 @@ const UpgradeProfilePreview = dynamic(
 );
 
 export interface CheckoutSuccessClientProps {
+  readonly hasEmails?: boolean;
+  readonly claimScreen?: React.ReactNode;
+  readonly claimStage?: string | null;
   /** The buyer's own page, when they have one. */
   readonly preview?: UpgradePreview | null;
-  /** The countdown page when a release is coming, otherwise their page. */
+  /** Page address for the secondary chat action. */
   readonly nextStep?: UpgradeNextStep | null;
 }
 
 function getVerificationButtonLabel(state: string): string {
   if (state === 'success') return 'Verification Requested';
   if (state === 'submitting') return 'Sending Request…';
-  return 'Request Verified Badge';
+  return paidScreen.request;
 }
 
 const SUCCESS_REGION_IDS = [
@@ -69,23 +78,23 @@ function dropHiddenStreamedSuccessCopies(): void {
   }
 }
 
-export function CheckoutSuccessClient({
+function usePaidCheckout({
   preview = null,
-  nextStep = null,
+  hasEmails = false,
+  claimScreen,
+  claimStage,
 }: CheckoutSuccessClientProps) {
   const searchParams = useSearchParams();
   const isOnboardingUpgrade = searchParams.get('source') === 'onboarding';
   const checkoutSessionId = searchParams.get('session_id');
-  const [requestState, setRequestState] = useState<
-    'idle' | 'submitting' | 'success' | 'error'
-  >('idle');
-  const { data: billingData } = useBillingStatusQuery();
-  const [feedback, setFeedback] = useState<string | null>(null);
+
   const {
     receipt,
     pending: isSessionPlanPending,
     retry,
   } = useCheckoutConfirmation(checkoutSessionId);
+  // Sign-up ends on the artist's page, never in a stale conversation.
+  const returnChatHref = isOnboardingUpgrade ? null : receipt.returnChatHref;
   const conversionTrackedRef = useRef(false);
   const onboardingTrackedRef = useRef(false);
   const celebrationTrackedRef = useRef(false);
@@ -102,6 +111,23 @@ export function CheckoutSuccessClient({
     [checkoutSessionId, isSessionPlanPending, receipt]
   );
 
+  const artistSuccess =
+    view.kind === 'success' &&
+    isArtistVisibilityPlan(view.plan) &&
+    view.paymentStatus === 'paid' &&
+    !returnChatHref &&
+    !receipt.needsProfile;
+  const inlineClaim = artistSuccess && receipt.proofPending && claimScreen;
+  const ready =
+    artistSuccess && !receipt.proofPending && receipt.profileLive !== null;
+  const variant = !ready
+    ? null
+    : preview?.artist.isVerified
+      ? 'verified'
+      : hasEmails
+        ? 'withEmails'
+        : 'noEmails';
+  const version = inlineClaim ? claimStage : (variant ?? view.kind);
   useLayoutEffect(() => {
     dropHiddenStreamedSuccessCopies();
     // The streamed copy can land after the first paint, once the response
@@ -123,14 +149,16 @@ export function CheckoutSuccessClient({
     conversionTrackedRef.current = true;
     track('subscription_success', {
       flow_type: 'checkout',
+      version,
       page: 'success',
     });
     page('checkout_success', {
       page_type: 'billing',
       section: 'success',
       conversion: true,
+      version,
     });
-  }, [view]);
+  }, [view, version]);
 
   useEffect(() => {
     if (!shouldCelebratePaidSuccess(view)) return;
@@ -145,6 +173,25 @@ export function CheckoutSuccessClient({
     }
   }, [checkoutSessionId, isOnboardingUpgrade, isSessionPlanPending, view]);
 
+  const checkAgain = checkoutSessionId && !isSessionPlanPending ? retry : null;
+  return {
+    receipt,
+    view,
+    variant,
+    inlineClaim,
+    session: checkoutSessionId,
+    checkAgain,
+    returnChatHref,
+  } as const;
+}
+
+export function RequestBadge({
+  source = 'claim_status',
+}: Readonly<{ source?: string }>) {
+  const [requestState, setRequestState] = useState<
+    'idle' | 'submitting' | 'success' | 'error'
+  >('idle');
+  const [feedback, setFeedback] = useState<string | null>(null);
   const handleRequestVerification = async () => {
     if (requestState === 'submitting') return;
 
@@ -167,7 +214,7 @@ export function CheckoutSuccessClient({
       }
 
       track('verification_request_submitted', {
-        source: 'billing_success',
+        source,
       });
       setRequestState('success');
       setFeedback('Request sent. Our team has been notified.');
@@ -181,12 +228,37 @@ export function CheckoutSuccessClient({
     }
   };
 
+  return (
+    <>
+      <Button
+        type='button'
+        variant='ghost'
+        size='sm'
+        onClick={handleRequestVerification}
+        disabled={requestState === 'submitting' || requestState === 'success'}
+      >
+        {getVerificationButtonLabel(requestState)}
+      </Button>
+      {feedback && (
+        <output className='w-full text-xs text-secondary-token'>
+          {feedback}
+        </output>
+      )}
+    </>
+  );
+}
+
+export function CheckoutSuccessClient(props: CheckoutSuccessClientProps) {
+  const { preview = null, nextStep = null, claimScreen } = props;
+  const { data: billingData } = useBillingStatusQuery();
+  const checkout = usePaidCheckout(props);
+  const { receipt, view, variant, returnChatHref } = checkout;
   const { needsProfile, proofPending, profileLive, sessionStatus } = receipt;
   const openCheckoutUrl = receipt.checkoutUrl;
   const canOpenPage =
     !proofPending &&
     !needsProfile &&
-    (checkoutSessionId ? profileLive !== false : profileLive === true);
+    (checkout.session ? profileLive !== false : profileLive === true);
   const { title, subtitle } = resolveCheckoutSuccessCopy({
     view,
     needsProfile,
@@ -195,7 +267,7 @@ export function CheckoutSuccessClient({
     sessionStatus,
   });
 
-  const openJovie = { href: APP_ROUTES.DASHBOARD, label: 'Open Jovie' };
+  const openJovie = { href: APP_ROUTES.DASHBOARD, label: paidScreen.open };
   const actions =
     view.kind === 'success'
       ? resolvePaidSuccessActions({
@@ -203,7 +275,7 @@ export function CheckoutSuccessClient({
           needsProfile,
           proofPending,
           canOpenPage,
-          returnChatHref: receipt.returnChatHref,
+          returnChatHref,
           nextStep,
         })
       : view.kind === 'recovery' && sessionStatus !== 'open'
@@ -212,35 +284,40 @@ export function CheckoutSuccessClient({
           : { primary: openJovie, secondary: null }
         : null;
 
+  const status = formatReceipt(receipt);
+  if (checkout.inlineClaim)
+    return (
+      <ReceiptContext.Provider value={status}>
+        <div data-testid='checkout-success-paid'>{claimScreen}</div>
+      </ReceiptContext.Provider>
+    );
   return (
     <UpgradeConfirmation
       kind={view.kind}
-      title={title}
-      subtitle={subtitle}
-      primary={actions?.primary}
-      secondary={actions?.secondary}
-      status={
-        view.kind === 'success'
-          ? view.paymentStatus === 'paid'
-            ? 'Payment confirmed.'
-            : 'Checkout confirmed. No payment was due.'
-          : null
+      title={variant ? paidScreen.title : title}
+      subtitle={variant ? paidScreen[variant] : subtitle}
+      primary={
+        variant === 'withEmails'
+          ? {
+              href: APP_ROUTES.CONTACTS_AUDIENCE_LIST,
+              label: paidScreen.download,
+            }
+          : actions?.primary
       }
-      openCheckoutUrl={openCheckoutUrl}
-      onCheckAgain={checkoutSessionId && !isSessionPlanPending ? retry : null}
-      verification={
+      secondary={actions?.secondary}
+      badge={
         view.kind === 'success' &&
         billingData?.isPro &&
-        isArtistVisibilityPlan(view.plan)
-          ? {
-              label: getVerificationButtonLabel(requestState),
-              disabled:
-                requestState === 'submitting' || requestState === 'success',
-              onRequest: handleRequestVerification,
-            }
-          : null
+        isArtistVisibilityPlan(view.plan) &&
+        !proofPending &&
+        !needsProfile &&
+        !preview?.artist.isVerified ? (
+          <RequestBadge source='billing_success' />
+        ) : null
       }
-      feedback={feedback}
+      status={view.kind === 'success' ? status : null}
+      openCheckoutUrl={openCheckoutUrl}
+      onCheckAgain={checkout.checkAgain}
       preview={preview ? <UpgradeProfilePreview preview={preview} /> : null}
     />
   );

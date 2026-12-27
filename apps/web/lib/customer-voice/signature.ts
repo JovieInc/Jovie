@@ -5,7 +5,8 @@ const SIGNATURE_DOMAIN = 'jovie.customer-voice/v1';
 
 export function customerVoiceSignatureHeaders(
   body: string,
-  key = process.env.SUMMER_CUSTOMER_VOICE_SIGNATURE_SECRET
+  key = process.env.SUMMER_CUSTOMER_VOICE_SIGNATURE_SECRET,
+  domain = SIGNATURE_DOMAIN
 ): Record<string, string> {
   const secret = key?.trim();
   // The producer can deploy before the shared key is configured. Summer's
@@ -13,7 +14,7 @@ export function customerVoiceSignatureHeaders(
   if (!secret || Buffer.byteLength(secret) < 32) return {};
 
   const digest = createHmac('sha256', secret)
-    .update(SIGNATURE_DOMAIN)
+    .update(domain)
     .update('\0')
     .update(body)
     .digest('hex');

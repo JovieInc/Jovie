@@ -71,6 +71,9 @@ const VIEW_FIELDS = {
   url: pr => pr.html_url,
   changedFiles: pr => pr.changed_files,
   isDraft: pr => pr.draft === true,
+  isCrossRepository: pr =>
+    pr.head?.repo?.full_name !== pr.base?.repo?.full_name,
+  createdAt: pr => pr.created_at,
   state: pr => (pr.merged_at ? 'MERGED' : String(pr.state ?? '').toUpperCase()),
   closingIssuesReferences: () => [],
 };

@@ -81,6 +81,22 @@
       "removalCondition": "Remove, and re-record /smart-links with --write, once RSC flight dedupe or lighter section images bring the page back under 75226 bytes (71130 plus the standard tolerance), or when the page is redesigned.",
       "evidence": "Local CI mock-env build (CI=true) of the JOV-17951 stack (capy/jov-17951-smart-links-page on origin/main 43d0811c2d) measured 82899 bytes: HTML body 36396 + inline RSC flight 46494. Body by part: head 15433 (incl. the four-icon DSP sprite, 4705), route hero 10121, Over time 1958, Remembers 1220, Every release 1265, closing cover 1995, footer 4404. origin/main measured 74600 with the old page; the proofs PR alone moves the old page to about 75880 through extra CSS chunk links.",
       "expiresOn": "2027-03-27"
+    },
+    "/you": {
+      "owner": "@itstimwhite",
+      "reason": "The claim page grew from one search box into the approved story: a profile, three release pages and the audience, each a real app picture, with a second search at the end. It stays static.",
+      "issue": "JOV-18097",
+      "removalCondition": "Remove once main has carried the recorded size for one release.",
+      "evidence": "https://github.com/JovieInc/Jovie/actions/runs/52040426020/job/160908752191 on 7d9da53cb7 measured /you at 51208 bytes and /u at 51204 against 23594 and 23590 recorded for the search-only page.",
+      "expiresOn": "2027-01-24"
+    },
+    "/u": {
+      "owner": "@itstimwhite",
+      "reason": "The claim page grew from one search box into the approved story: a profile, three release pages and the audience, each a real app picture, with a second search at the end. It stays static.",
+      "issue": "JOV-18097",
+      "removalCondition": "Remove once main has carried the recorded size for one release.",
+      "evidence": "https://github.com/JovieInc/Jovie/actions/runs/52040426020/job/160908752191 on 7d9da53cb7 measured /you at 51208 bytes and /u at 51204 against 23594 and 23590 recorded for the search-only page.",
+      "expiresOn": "2027-01-24"
     }
   },
   "routes": {
@@ -359,6 +375,7 @@
     "/spinner-test": "static html=21326",
     "/start": "dynamic",
     "/support": "static html=64833",
+    "/u": "static html=51204",
     "/ui": "static html=21429",
     "/ui/avatars": "static html=33863",
     "/ui/badges": "static html=38608",
@@ -377,6 +394,7 @@
     "/voice": "static html=70546",
     "/waitlist": "dynamic",
     "/waitlist/invite": "dynamic",
+    "/you": "static html=51208",
     "/youtube-thumbnails": "static html=68535"
   }
 }

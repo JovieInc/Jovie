@@ -22,12 +22,13 @@ export function defineStorybookBrowserSelectionTests(jobBlock) {
       step,
       'the active pull_request workflow must run the proof'
     ).toBeTruthy();
+    expect(step).toContain('BASE_SHA: ${{ steps.signup.outputs.base }}');
     const command = step.split('run: |\n')[1];
     const stubs = `git() {
       case "$1" in
         rev-parse) printf '%s\\n' "$EXPECTED_HEAD" ;;
-        merge-base) printf 'base\\n' ;;
-        diff) printf '%s\\n' "$CHANGED_PATHS" ;;
+        merge-base) return 1 ;;
+        diff) [[ "$*" == "diff --name-only base HEAD" ]] || return 1; printf '%s\\n' "$CHANGED_PATHS" ;;
         *) return 1 ;;
       esac
     }
@@ -52,7 +53,7 @@ export function defineStorybookBrowserSelectionTests(jobBlock) {
           ...process.env,
           CHANGED_PATHS: path,
           EXPECTED_HEAD: 'head',
-          BASE_BRANCH: 'main',
+          BASE_SHA: 'base',
         },
       });
       expect(result.status, result.stderr).toBe(0);
@@ -77,7 +78,7 @@ export function defineStorybookBrowserSelectionTests(jobBlock) {
           CHANGED_PATHS:
             'apps/web/components/features/onboarding/OnboardingShell.tsx',
           EXPECTED_HEAD: 'head',
-          BASE_BRANCH: 'main',
+          BASE_SHA: 'base',
         },
       }
     );
