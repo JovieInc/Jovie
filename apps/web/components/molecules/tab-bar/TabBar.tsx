@@ -15,8 +15,32 @@ import {
   useTabOverflow,
 } from '@jovie/ui';
 import type { ReactNode } from 'react';
-import { useCallback, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
+
+function useDrawerLens() {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const track = ref.current;
+    if (!track) return;
+    const active = track.querySelector<HTMLElement>(
+      '[role=tab][aria-selected=true]'
+    );
+    if (!active) return;
+    const update = () => {
+      track.style.setProperty('--lens-x', active.offsetLeft + 'px');
+      track.style.setProperty('--lens-y', active.offsetTop + 'px');
+      track.style.setProperty('--lens-width', active.offsetWidth + 'px');
+    };
+    update();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(update);
+    observer.observe(track);
+    observer.observe(active);
+    return () => observer.disconnect();
+  });
+  return ref;
+}
 
 /** Canonical pill segmented-control tab styling (re-exported by DrawerTabs; also used by InspectorTabs). */
 export const TAB_BAR_RAIL_CLASSNAME =
@@ -69,6 +93,7 @@ export function TabBar<T extends string>({
   triggerClassName,
   actionsClassName,
 }: TabBarProps<T>) {
+  const lens = useDrawerLens();
   const triggerClass =
     variant === 'drawer'
       ? TAB_BAR_DRAWER_TRIGGER_CLASSNAME
@@ -159,6 +184,14 @@ export function TabBar<T extends string>({
           {/* Tablist with visible tabs */}
           <div
             role='tablist'
+            ref={
+              triggerClass === TAB_BAR_DRAWER_TRIGGER_CLASSNAME
+                ? lens
+                : undefined
+            }
+            data-drawer-glass={
+              triggerClass === TAB_BAR_DRAWER_TRIGGER_CLASSNAME || undefined
+            }
             aria-label={ariaLabel}
             className={cn(
               TAB_BAR_RAIL_CLASSNAME,
@@ -302,9 +335,14 @@ function LegacyTabBar<T extends string>({
   distribution: 'intrinsic' | 'fill';
 }>) {
   const usesFillDistribution = distribution === 'fill';
+  const lens = useDrawerLens();
   const tabs = (
     <div
       role='tablist'
+      ref={triggerClass === TAB_BAR_DRAWER_TRIGGER_CLASSNAME ? lens : undefined}
+      data-drawer-glass={
+        triggerClass === TAB_BAR_DRAWER_TRIGGER_CLASSNAME || undefined
+      }
       aria-label={ariaLabel}
       className={cn(
         TAB_BAR_RAIL_CLASSNAME,

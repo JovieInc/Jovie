@@ -170,7 +170,6 @@ export const DrawerEditableTextField = React.memo(
         }
         savingRef.current = true;
         setIsSaving(true);
-        setSaveError(null);
         try {
           await onSave(nextValue);
           editingRef.current = false;
@@ -178,7 +177,9 @@ export const DrawerEditableTextField = React.memo(
         } catch (error) {
           restoreFocusRef.current = false;
           setSaveError(
-            error instanceof Error ? error.message : `Couldn't update ${label}`
+            error instanceof Error && error.message
+              ? error.message
+              : `Couldn't update ${label}`
           );
         } finally {
           savingRef.current = false;
@@ -305,50 +306,30 @@ export const DrawerEditableTextField = React.memo(
           {isEditing && (isSaving || saveError || hasConflict) ? (
             <div id={feedbackId} className='mt-1 text-xs text-secondary-token'>
               {isSaving ? <span role='status'>Saving…</span> : null}
-              {saveError ? <p role='alert'>{saveError}</p> : null}
-              {hasConflict ? (
-                <p role='status' className='text-pretty'>
-                  This value changed elsewhere. Your draft is preserved.
-                </p>
-              ) : null}
-              <div className='flex flex-wrap gap-2'>
-                <PlainButton
-                  className='min-h-7 px-1'
-                  aria-disabled={isSaving}
-                  onBlur={() => {
-                    restoreFocusRef.current = false;
-                  }}
-                  type='button'
-                  aria-label={
-                    hasConflict
-                      ? `Save draft for ${label}`
-                      : `Retry saving ${label}`
-                  }
-                  onClick={() => {
-                    if (savingRef.current) return;
-                    restoreFocusRef.current = true;
-                    void commit(hasConflict);
-                  }}
-                >
-                  {hasConflict ? 'Save draft' : 'Retry'}
-                </PlainButton>
-                <PlainButton
-                  className='min-h-7 px-1'
-                  aria-disabled={isSaving}
-                  onBlur={() => {
-                    restoreFocusRef.current = false;
-                  }}
-                  type='button'
-                  aria-label={`Discard draft for ${label}`}
-                  onClick={() => {
-                    if (savingRef.current) return;
-                    restoreFocusRef.current = true;
-                    cancel();
-                  }}
-                >
-                  Discard draft
-                </PlainButton>
-              </div>
+              {(hasConflict || saveError) && (
+                <>
+                  <p role='alert'>
+                    {hasConflict
+                      ? 'Changed on another device'
+                      : saveError?.endsWith('is required')
+                        ? saveError
+                        : "Didn't save. It's still here."}
+                  </p>
+                  <PlainButton
+                    type='button'
+                    aria-disabled={isSaving}
+                    onBlur={() => {
+                      restoreFocusRef.current = false;
+                    }}
+                    onClick={() => {
+                      restoreFocusRef.current = true;
+                      void commit(hasConflict);
+                    }}
+                  >
+                    {hasConflict ? 'Keep Mine' : 'Save Again'}
+                  </PlainButton>
+                </>
+              )}
             </div>
           ) : null}
           {editable && !isEditing ? (

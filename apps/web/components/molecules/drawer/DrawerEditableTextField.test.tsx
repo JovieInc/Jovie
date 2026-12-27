@@ -102,9 +102,7 @@ describe('DrawerEditableTextField', () => {
     expect(screen.getByRole('textbox', { name: 'Edit Label' })).toHaveValue(
       'Unsaved draft'
     );
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Discard draft for Label' })
-    );
+    fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Escape' });
     expect(screen.getByText('Replacement')).toBeInTheDocument();
   });
 

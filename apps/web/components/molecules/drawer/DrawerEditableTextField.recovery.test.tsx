@@ -23,10 +23,12 @@ describe('DrawerEditableTextField recovery', () => {
     });
     fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter' });
     await waitFor(() =>
-      expect(screen.getByRole('alert')).toHaveTextContent('Connection lost')
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        "Didn't save. It's still here."
+      )
     );
     expect(screen.getByRole('textbox')).toHaveValue('My draft');
-    fireEvent.click(screen.getByRole('button', { name: 'Retry saving Name' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save Again' }));
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2));
     expect(onSave).toHaveBeenLastCalledWith('My draft');
   });
@@ -56,9 +58,7 @@ describe('DrawerEditableTextField recovery', () => {
     expect(screen.getByRole('textbox')).toHaveValue('My draft');
     fireEvent.blur(screen.getByRole('textbox'));
     expect(onSave).not.toHaveBeenCalled();
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Discard draft for Name' })
-    );
+    fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Escape' });
     expect(
       screen.getByRole('button', { name: /^Edit Name:/ })
     ).toHaveTextContent('Updated elsewhere');
@@ -86,13 +86,11 @@ describe('DrawerEditableTextField recovery', () => {
       />
     );
     const input = screen.getByRole('textbox');
-    expect(input).toHaveAccessibleDescription(/This value changed elsewhere/);
+    expect(input).toHaveAccessibleDescription(/Changed on another device/);
     await user.keyboard('{Enter}');
     expect(onSave).not.toHaveBeenCalled();
     await user.tab();
-    expect(
-      screen.getByRole('button', { name: 'Save draft for Name' })
-    ).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Keep Mine' })).toHaveFocus();
     await user.keyboard('{Enter}');
     await waitFor(() =>
       expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
@@ -211,7 +209,7 @@ describe('DrawerEditableTextField recovery', () => {
     await user.type(screen.getByRole('textbox'), 'My draft{Enter}');
     await screen.findByRole('alert');
     await user.tab();
-    const retry = screen.getByRole('button', { name: 'Retry saving Name' });
+    const retry = screen.getByRole('button', { name: 'Save Again' });
     expect(retry).toHaveFocus();
     await user.keyboard('{Enter}');
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2));

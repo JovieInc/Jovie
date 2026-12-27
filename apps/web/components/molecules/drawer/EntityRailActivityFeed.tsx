@@ -59,7 +59,7 @@ function groupByDay(items: readonly EntityRailActivityItem[]): ActivityGroup[] {
   const groups: { label: string; items: NormalizedActivityItem[] }[] = [];
   for (const item of items) {
     const at = item.at instanceof Date ? item.at : new Date(item.at);
-    const label = dayGroupLabel(at);
+    const label = Number.isFinite(at.getTime()) ? dayGroupLabel(at) : '';
     const entry: NormalizedActivityItem = { ...item, at };
     const group = groups.find(candidate => candidate.label === label);
     if (group) group.items.push(entry);
@@ -107,7 +107,9 @@ export function EntityRailActivityFeed({
                 className='flex items-baseline gap-2'
               >
                 <span className='tabular-nums text-2xs text-tertiary-token'>
-                  {timeLabel(item.at)}
+                  {Number.isFinite(item.at.getTime())
+                    ? timeLabel(item.at)
+                    : null}
                 </span>
                 <p className='min-w-0 flex-1 text-xs text-secondary-token'>
                   <span className='font-medium text-primary-token'>

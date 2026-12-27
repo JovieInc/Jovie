@@ -4825,3 +4825,71 @@ html:not(.dark) .smart-link-powered-by {
     }
   }
 }
+
+/* Drawer tabs share the flat profile lens material. The track owns the hairline. */
+[data-drawer-glass] {
+  position: relative;
+  isolation: isolate;
+  min-height: 2.25rem;
+  background: color-mix(in srgb, var(--profile-dock-lens-bg) 65%, transparent);
+  border-color: var(--profile-dock-border);
+  backdrop-filter: blur(var(--space-4));
+}
+[data-drawer-glass] [role="tab"] {
+  background: transparent;
+  color: var(--color-text-primary);
+}
+[data-drawer-glass]::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  left: 0;
+  top: 0;
+  height: 1.75rem;
+  width: var(--lens-width, 0);
+  transform: translate(var(--lens-x, 0), var(--lens-y, 0));
+  background: color-mix(in srgb, var(--profile-dock-lens-bg) 75%, white);
+  border-radius: 9999px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-drawer-glass]::before {
+    transition:
+      transform var(--ds-motion-subtle-duration) ease-out,
+      width var(--ds-motion-subtle-duration) ease-out;
+  }
+}
+:root:is(.high-contrast, [data-reduced-transparency="true"])
+  [data-drawer-glass] {
+  background: var(--color-bg-surface-1);
+  backdrop-filter: none;
+  &::before {
+    background: var(--color-bg-surface-3);
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more),
+  (forced-colors: active) {
+  [data-drawer-glass] {
+    background: var(--color-bg-surface-1);
+    backdrop-filter: none;
+    &::before {
+      background: var(--color-bg-surface-3);
+    }
+  }
+}
+
+/* The push drawer has a one-pixel top edge. */
+@media (min-width: 64rem) {
+  .entity-rail-inset {
+    padding-top: calc(1.25rem - 1px);
+  }
+}
+.entity-rail-label {
+  font-size: 0.71875rem;
+}
+.entity-rail-number {
+  font-size: 1.3125rem;
+}
+.entity-rail-title {
+  font-size: 0.9375rem;
+}
