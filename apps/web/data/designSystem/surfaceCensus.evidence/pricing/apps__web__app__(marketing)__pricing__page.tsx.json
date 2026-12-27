@@ -1,6 +1,6 @@
 {
   "file": "apps/web/app/(marketing)/pricing/page.tsx",
-  "sha256": "00c96526e7fe63aaefcd850e81caaf7a95bd60b741c07404a873c6361c6a3e54",
-  "at": "2026-12-26T18:53:45.680Z",
-  "ref": "JOV-17938 one Pro offer and Ivo report. Compared Chromium at 390, 1440 and 2560 and verified Satoshi, both links and the Pro plan cookie."
+  "sha256": "98edb5dfc8d0b7b65125b708db8ff67e2a182301ee35b5295c6f059e3ac5bae6",
+  "at": "2026-12-27T02:30:45.692Z",
+  "ref": "JOV-17938 shared pricing CTA boundary. Chromium matched the 17b06771 renders pixel for pixel at 390, 1440 and 2560. The rendered DOM checks and closing Start Free link passed at each width."
 }

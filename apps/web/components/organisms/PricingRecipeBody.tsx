@@ -5,6 +5,8 @@ import {
   MarketingHero,
   MarketingPageShell,
 } from '@/components/marketing';
+import { MarketingCtaSection } from '@/components/site/MarketingCtaSection';
+import { MARKETING_PEN_CONTRACT_IDS } from '@/data/marketing/penContracts';
 import {
   ARTIST_VISIBILITY_OFFER_CONTRACT_ID,
   getPublicPriceClaim,
@@ -89,11 +91,8 @@ export function PricingRecipeBody({
           </MarketingContainer>
         </section>
 
-        <section
-          aria-labelledby='pricing-get-started-heading'
-          data-testid='marketing-section-cta'
-          data-marketing-owner='apps/web/components/organisms/PricingRecipeBody.tsx'
-          data-marketing-variant='plan-actions'
+        <PricingPlanActions
+          headingId='pricing-get-started-heading'
           className='system-b-pricing-final'
         >
           <MarketingContainer width='page'>
@@ -116,8 +115,31 @@ export function PricingRecipeBody({
               </div>
             </div>
           </MarketingContainer>
-        </section>
+        </PricingPlanActions>
       </div>
     </MarketingPageShell>
+  );
+}
+
+export function PricingPlanActions({
+  headingId,
+  className,
+  children,
+}: {
+  readonly headingId: string;
+  readonly className: string;
+  readonly children: ReactNode;
+}) {
+  return (
+    <MarketingCtaSection
+      aria-labelledby={headingId}
+      className={className}
+      data-testid='marketing-section-cta'
+      data-marketing-owner='apps/web/components/organisms/PricingRecipeBody.tsx'
+      data-marketing-variant='plan-actions'
+      data-pen-contract={MARKETING_PEN_CONTRACT_IDS.section.cta}
+    >
+      {children}
+    </MarketingCtaSection>
   );
 }
