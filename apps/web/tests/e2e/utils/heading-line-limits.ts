@@ -1,97 +1,110 @@
-import type { Page } from '@playwright/test';
-
-/**
- * Homepage copy line limits (Tim, 2026-11-29: "homepage h1 and h2 should be
- * restirceted to 2 lines. h3 3 lines. eyebrwos if we use em 1 line ... generally
- * concise copy wins."). Measured on rendered line boxes, not characters, so a
- * type or width change that adds a line fails the same as longer copy.
- */
-export const HOMEPAGE_LINE_LIMITS = {
-  h1: 2,
-  h2: 2,
-  h3: 3,
-  eyebrow: 1,
-} as const;
-
-export type LineLimitedRole = keyof typeof HOMEPAGE_LINE_LIMITS;
-
-/** An eyebrow is any label marked `data-eyebrow` (chapter rules use it). */
-export const EYEBROW_SELECTOR = '[data-eyebrow]';
-
-export interface MeasuredLines {
-  readonly role: LineLimitedRole;
-  readonly text: string;
-  readonly lines: number;
-  readonly limit: number;
-}
-
-/**
- * Count the rendered lines of every h1, h2, h3 and eyebrow under `root`: a row
- * starts when a glyph run sits over half a line below the previous row's top.
- */
-export async function measureLineLimits(
-  page: Page,
-  root = 'main'
-): Promise<MeasuredLines[]> {
-  await page.evaluate(() => document.fonts.ready.then(() => undefined));
-  return page.evaluate(
-    ({ root, limits, eyebrow }) => {
-      const scope = document.querySelector(root) ?? document.body;
-      const roleOf = (element: Element): keyof typeof limits =>
-        element.matches(eyebrow)
-          ? 'eyebrow'
-          : (element.tagName.toLowerCase() as 'h1' | 'h2' | 'h3');
-      const results: MeasuredLines[] = [];
-      for (const element of scope.querySelectorAll(`h1, h2, h3, ${eyebrow}`)) {
-        const style = getComputedStyle(element);
-        const box = element.getBoundingClientRect();
-        // Visually hidden or collapsed text paints no lines.
-        if (style.display === 'none' || box.width <= 1 || box.height <= 1) {
+// Standalone browser function. Pass directly to page.evaluate after fonts load.
+// Keep all runtime dependencies inside the function for cross-repo consumers.
+export function measureHeadings() {
+  const limits = { h1: 2, h2: 2, h3: 3, eyebrow: 1 } as const;
+  const eyebrow =
+    '[data-eyebrow], .homepage-section-eyebrow, .ap-shell-eyebrow, .marketing-type-eyebrow';
+  const results = [];
+  const scope = document.querySelector('main') ?? document.body;
+  for (const element of scope.querySelectorAll<HTMLElement>(
+    `h1,h2,h3,${eyebrow}`
+  )) {
+    const box = element.getBoundingClientRect();
+    if (!element.getClientRects().length || (box.width <= 1 && box.height <= 1))
+      continue;
+    const role = element.matches(eyebrow)
+      ? 'eyebrow'
+      : (element.localName as keyof typeof limits);
+    const style = getComputedStyle(element);
+    const leading =
+      Number.parseFloat(style.lineHeight) ||
+      Number.parseFloat(style.fontSize) * 1.2;
+    const rows: { y: number; words: Map<number, string> }[] = [];
+    const hidden = new Set<string>();
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    let word = 0;
+    let separated = true;
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const value = node.textContent ?? '';
+      const parent = node.parentElement!;
+      const range = document.createRange();
+      for (const match of value.matchAll(/\s+|\S+/gu)) {
+        const token = match[0];
+        if (!token.trim()) {
+          separated = true;
           continue;
         }
-        const lineHeight =
-          Number.parseFloat(style.lineHeight) ||
-          Number.parseFloat(style.fontSize) * 1.2;
-        const tops: number[] = [];
-        const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-          if (!node.textContent?.trim()) continue;
-          const parent = node.parentElement;
-          if (parent && getComputedStyle(parent).display === 'none') continue;
-          const range = document.createRange();
-          range.selectNodeContents(node);
-          for (const rect of range.getClientRects()) {
-            if (rect.width < 1 || rect.height < 1) continue;
-            tops.push(rect.top);
+        if (separated) word++;
+        separated = false;
+        range.setStart(node, match.index);
+        range.setEnd(node, match.index + token.length);
+        const rects = Array.from(range.getClientRects()).filter(
+          r => r.width > 0 && r.height > 0
+        );
+        if (
+          !rects.length ||
+          !parent.checkVisibility({
+            opacityProperty: true,
+            visibilityProperty: true,
+          })
+        )
+          hidden.add(token);
+        for (const rect of rects) {
+          const y = rect.top + rect.height / 2;
+          // Tight display leading can put font metrics outside the ink box.
+          // Use the row centre vertically and both edges horizontally.
+          if (
+            rect.left < -1 ||
+            rect.right > innerWidth + 1 ||
+            rect.left < box.left - 1 ||
+            rect.right > box.right + 1 ||
+            y > box.bottom + 1 ||
+            y < box.top - 1
+          )
+            hidden.add(token);
+          for (
+            let ancestor: HTMLElement | null = parent;
+            ancestor;
+            ancestor = ancestor.parentElement
+          ) {
+            const css = getComputedStyle(ancestor);
+            if (css.overflowX === 'visible' && css.overflowY === 'visible')
+              continue;
+            const clip = ancestor.getBoundingClientRect();
+            if (
+              (css.overflowX !== 'visible' &&
+                (rect.left < clip.left - 1 || rect.right > clip.right + 1)) ||
+              (css.overflowY !== 'visible' &&
+                ancestor !== document.body &&
+                ancestor !== document.documentElement &&
+                (y < clip.top - 1 || y > clip.bottom + 1))
+            )
+              hidden.add(token);
           }
-        }
-        tops.sort((a, b) => a - b);
-        let lines = 0;
-        let rowTop = Number.NEGATIVE_INFINITY;
-        for (const top of tops) {
-          if (top - rowTop > lineHeight / 2) {
-            lines += 1;
-            rowTop = top;
+          let row = rows.find(r => Math.abs(r.y - y) < leading / 2);
+          if (!row) {
+            row = { y, words: new Map() };
+            rows.push(row);
           }
+          row.words.set(word, (row.words.get(word) ?? '') + token);
         }
-        if (lines === 0) continue;
-        const role = roleOf(element);
-        results.push({
-          role,
-          text: (element.textContent ?? '').replace(/\s+/g, ' ').trim(),
-          lines,
-          limit: limits[role],
-        });
       }
-      return results;
-    },
-    { root, limits: HOMEPAGE_LINE_LIMITS, eyebrow: EYEBROW_SELECTOR }
-  );
-}
-
-/** The measured items that run past their limit. */
-export function overLimit(
-  measured: readonly MeasuredLines[]
-): readonly MeasuredLines[] {
-  return measured.filter(item => item.lines > item.limit);
+    }
+    rows.sort((a, b) => a.y - b.y);
+    const lines = rows.map(r => Array.from(r.words.values()).join(' '));
+    const issues: string[] = [];
+    if (lines.length > limits[role]) issues.push('lines');
+    if (hidden.size) issues.push('hidden');
+    if (rows.length > 1 && rows.at(-1)?.words.size === 1) issues.push('widow');
+    if (rows.length > 1 && !['balance', 'pretty'].includes(style.textWrapStyle))
+      issues.push('balance');
+    results.push({
+      role,
+      text: element.innerText.replace(/\s+/g, ' ').trim(),
+      lines,
+      hidden: [...hidden],
+      issues,
+    });
+  }
+  return results;
 }

@@ -1615,6 +1615,23 @@ jobs:
       # module-level certification state (output root, taste baseline) that
       # stays sequential for deterministic DOM evidence. Job-level parallelism
       # against the homepage and marketing-routes siblings is the speedup.
+      - name: Read heading allowances from the immutable comparison base
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        run: |
+          set -euo pipefail
+          [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          root="repos/$GITHUB_REPOSITORY/contents/apps/web/tests/e2e"
+          names=$(gh api "$root?ref=$BASE_SHA" --jq '.[].name')
+          file=marketing-headings.baseline.json
+          if grep -Fxq "$file" <<< "$names"; then
+            gh api -H 'Accept: application/vnd.github.raw+json' "$root/$file?ref=$BASE_SHA" > "$RUNNER_TEMP/$file"
+            echo "HEADING_BASELINE_BASE=$RUNNER_TEMP/$file" >> "$GITHUB_ENV"
+          else
+            # Only the migration from the retired two-route check can seed debt.
+            grep -Fxq marketing-heading-layout.spec.ts <<< "$names"
+          fi
       - name: Certify marketing route DOM invariants
         if: needs.ci-path-changes.outputs.run_marketing_dom == 'true'
         run: |
@@ -1641,7 +1658,7 @@ jobs:
             pnpm exec playwright test tests/product-screenshots/route-dom-certification.spec.ts \
               --config=playwright.config.screenshots.ts --project=screenshots \
               --workers=1 --retries=0 --reporter=line \
-              -g 'deliberate-red|certifies every marketing route'
+              -g 'deliberate-red|certifies every marketing route|marketing heading matrix'
         env:
           BASE_URL: http://localhost:3230
           CI: 'true'
