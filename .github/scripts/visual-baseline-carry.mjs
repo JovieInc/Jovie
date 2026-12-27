@@ -1,59 +1,42 @@
 #!/usr/bin/env node
 // api-budget: github-actions-token 20/hr - one comment list plus one post or edit per homepage-snapshot PR run, no retries beyond runGh policy.
-// JOV-17939: a PR that changes a snapshotted page must carry its new picture.
-// The homepage has approved Pen stills, so visual-baseline-adopt.mjs refuses it;
-// its picture changes only through visual-regression.yml's approved refresh.
-// summary: job summary + error annotation naming that route.
+// Reports the homepage picture check (apps/web/tests/e2e/picture-check.spec.ts)
+// on the pull request. The check renders main and the change side by side, so
+// there is no saved picture to refresh.
+// classify: names the result for green enrollment (JOV-18042).
+// summary: job summary + error annotation.
 // comment: one sticky PR comment, posted on failure and marked resolved on pass.
 const MARKER = '<!-- visual-baseline-carry -->';
-
-export const REFRESH_COMMAND =
-  'gh workflow run visual-regression.yml --ref "$(git branch --show-current)" -f approved_homepage_baselines=true';
 
 export function failureBody({ repository, runId, attempt }) {
   return [
     MARKER,
-    '### Homepage snapshot does not match the committed picture',
+    '### Homepage picture check',
     '',
-    'This PR changes a snapshotted homepage surface, and its render differs from the committed baseline. The merge queue compares against the same baseline, so green enrollment holds this head until a new push, a green rerun of this job, or new homepage baselines on main.',
+    'This change was rendered next to main. The run names what failed, and its artifact holds both pictures for every screen size.',
     '',
-    'If the change is intended:',
+    '- **`PICTURE-BROKEN`**: the change breaks something main does not, such as a missing button, a picture that does not load or a page wider than the screen. Fix the page.',
+    '- **`PICTURE-NEEDS-OK`**: nothing is broken, but the first screen looks clearly new and no approval travels with the change.',
     '',
-    "1. Get Tim's approval of the new homepage from screenshots.",
-    '2. Record it in `docs/design-system/approvals/homepage-visual-approval.json`. `node scripts/homepage-baseline-approval.mjs digest` prints the `sourcesDigest` for your committed homepage, and `verify` checks the receipt. Commit and push it.',
-    '3. From your branch, run the approved refresh. It renders the homepage and commits the new picture to this branch:',
+    'For a new design, get it approved from screenshots and record that in `docs/design-system/approvals/homepage-visual-approval.json`. `node scripts/homepage-baseline-approval.mjs digest` prints the `sourcesDigest` for your committed homepage, and `verify` checks the receipt. Commit and push it, and the check passes. No picture has to be refreshed.',
     '',
-    '```sh',
-    REFRESH_COMMAND,
-    '```',
-    '',
-    'If that workflow is switched off, the refresh cannot run; ask its owner rather than turning it on. `scripts/visual-baseline-adopt.mjs` refuses homepage pictures on purpose.',
-    '',
-    `If it is not intended, fix the page. Run: https://github.com/${repository}/actions/runs/${runId}/attempts/${attempt}`,
+    `Run: https://github.com/${repository}/actions/runs/${runId}/attempts/${attempt}`,
   ].join('\n');
 }
 
 export function resolvedBody({ repository, runId, attempt }) {
   return [
     MARKER,
-    '### Homepage snapshot matches',
+    '### Homepage picture check passes',
     '',
-    `The homepage render matches the committed baseline as of https://github.com/${repository}/actions/runs/${runId}/attempts/${attempt}.`,
+    `Nothing on the homepage is broken, and any new design is approved, as of https://github.com/${repository}/actions/runs/${runId}/attempts/${attempt}.`,
   ].join('\n');
 }
 
-// JOV-18042: the merge queue refuses a head only on a real picture
-// difference, so the job names which kind of red it is.
+// JOV-18042: green enrollment holds a head only on this title, so a capture
+// that failed for another reason never holds a pull request.
 export const PICTURE_DIFFERS_TITLE = 'Homepage picture differs';
-const PICTURE_ERRORS = [
-  /pixels \(ratio [0-9.]+ of all image pixels\) are different/u,
-  /Expected an image \d+px by \d+px, received \d+px by \d+px/u,
-  /A snapshot doesn't exist at /u,
-];
-const CAPTURE_ERRORS = [
-  /Failed to take two consecutive stable screenshots/u,
-  /Unable to capture screenshot/u,
-];
+const VERDICT = /PICTURE-(BROKEN|NEEDS-OK) [^\r\n]*/u;
 
 function failedTests(suites, out = []) {
   for (const suite of suites ?? []) {
@@ -75,25 +58,26 @@ export function classifyReport(report, outcome) {
     return { kind: 'unreadable', tests: [] };
   const failed = failedTests(report.suites);
   if (failed.length === 0) return { kind: 'unreadable', tests: [] };
-  const differs = failed.filter(({ result }) => {
-    const messages = (result.errors ?? []).map(e => String(e?.message ?? ''));
-    if (messages.some(m => CAPTURE_ERRORS.some(re => re.test(m)))) return false;
-    return messages.some(m => PICTURE_ERRORS.some(re => re.test(m)));
-  });
-  if (differs.length > 0)
-    return { kind: 'picture-differs', tests: differs.map(f => f.title) };
+  const verdicts = failed.flatMap(({ result }) =>
+    (result.errors ?? []).flatMap(error => {
+      const verdict = VERDICT.exec(String(error?.message ?? ''));
+      return verdict ? [verdict[0]] : [];
+    })
+  );
+  if (verdicts.length > 0)
+    return { kind: 'picture-differs', tests: [...new Set(verdicts)] };
   return { kind: 'capture-error', tests: failed.map(f => f.title) };
 }
 
 export function classifyAnnotation({ kind, tests }) {
   const names = tests
     .slice(0, 5)
-    .join(', ')
+    .join(' | ')
     .replace(/[\r\n%]/gu, ' ');
   if (kind === 'picture-differs')
-    return `::error title=${PICTURE_DIFFERS_TITLE}::${names} differ from the committed baseline. The merge queue holds this head until a new push, a green rerun, or new homepage baselines on main.`;
+    return `::error title=${PICTURE_DIFFERS_TITLE}::${names}. The merge queue holds this head until a new push or a green rerun.`;
   if (kind === 'capture-error')
-    return `::warning title=Homepage capture error::${names} failed without a picture difference; the merge queue still admits this head.`;
+    return `::warning title=Homepage capture error::${names} failed without a verdict on the page; the merge queue still admits this head.`;
   if (kind === 'unreadable')
     return '::warning title=Homepage result unreadable::No readable Playwright result; the merge queue still admits this head.';
   return null;
@@ -145,7 +129,7 @@ async function main(mode) {
   if (mode === 'summary') {
     const { appendFileSync } = await import('node:fs');
     console.log(
-      `::error title=Homepage snapshot not carried::This PR changes the homepage picture. If intended, it needs Tim's approval receipt and the approved_homepage_baselines refresh in visual-regression.yml; the job summary has the steps.`
+      '::error title=Homepage picture check::This change breaks the homepage or carries a new design with no approval. The job summary says which, and what to do.'
     );
     if (process.env.GITHUB_STEP_SUMMARY)
       appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${failureBody(run)}\n`);
@@ -173,7 +157,7 @@ async function main(mode) {
       process.env.COMPARE_KIND !== 'picture-differs'
     ) {
       console.log(
-        `visual-baseline-carry: comment unchanged (${process.env.COMPARE_KIND || 'unknown'} is not a picture difference)`
+        `visual-baseline-carry: comment unchanged (${process.env.COMPARE_KIND || 'unknown'} is not a verdict on the page)`
       );
       return 0;
     }

@@ -55,7 +55,7 @@ describe('homepage frames', { timeout: 60_000 }, () => {
     const { container } = await renderHomePage();
     // 02: real captures carry no labels or connectors laid over them, so
     // nothing crosses the catalog or leaves the page.
-    const releases = container.querySelector('.hv3-releases');
+    const releases = container.querySelector('.home-library');
     expect(releases).not.toBeNull();
     expect(releases?.querySelector('[data-hv3-callout]')).toBeNull();
     expect(releases?.querySelector('[data-hv3-connector]')).toBeNull();
