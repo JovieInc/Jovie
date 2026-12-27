@@ -151,6 +151,7 @@ async function executeCanonicalMerchGeneration(
     readonly turnId?: string | null;
     readonly requestDeadlineAt?: number;
     readonly fallbackPrompt: string;
+    readonly imageGenerationOpen?: boolean;
   },
   input: {
     readonly prompt?: string;
@@ -163,7 +164,7 @@ async function executeCanonicalMerchGeneration(
   }
 
   // Ends here, not after three refused renders that ask for "another phrase".
-  if (!ARTIST_IMAGE_GENERATION_OPEN) {
+  if (!(params.imageGenerationOpen ?? ARTIST_IMAGE_GENERATION_OPEN)) {
     return {
       success: false as const,
       retryable: false,
@@ -221,6 +222,8 @@ export function createMerchGenerateTool(params: {
   readonly clerkUserId: string;
   readonly conversationId?: string | null;
   readonly turnId?: string | null;
+  /** Tests that fake the drawing open it; the app follows the one switch. */
+  readonly imageGenerationOpen?: boolean;
 }) {
   return tool({
     description: TOOL_SCHEMAS.createMerch.description,
@@ -246,6 +249,8 @@ export function createMerchPreviewTool(params: {
   readonly clerkUserId: string;
   readonly conversationId?: string | null;
   readonly turnId?: string | null;
+  /** Tests that fake the drawing open it; the app follows the one switch. */
+  readonly imageGenerationOpen?: boolean;
 }) {
   return tool({
     description: TOOL_SCHEMAS.previewMerchOptions.description,
