@@ -65,7 +65,11 @@ export default function ApiVersioningPage() {
         }
       />
 
-      <MarketingContainer width='prose' className='pb-20 sm:pb-28'>
+      <MarketingContainer
+        width='prose'
+        alignProse='start'
+        className='pb-20 sm:pb-28'
+      >
         <div className='space-y-16'>
           <section aria-labelledby='versioning-heading'>
             <MarketingDocHeading id='versioning-heading'>

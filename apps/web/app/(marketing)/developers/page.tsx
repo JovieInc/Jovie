@@ -147,7 +147,11 @@ export default async function DevelopersPage() {
         </div>
       </MarketingRouteImageHero>
 
-      <MarketingContainer width='prose' className='pb-20 sm:pb-28'>
+      <MarketingContainer
+        width='prose'
+        alignProse='start'
+        className='pb-20 sm:pb-28'
+      >
         <div className='space-y-16'>
           <section aria-labelledby='quickstart-heading'>
             <MarketingDocHeading id='quickstart-heading'>

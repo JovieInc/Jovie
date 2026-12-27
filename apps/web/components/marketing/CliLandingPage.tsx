@@ -71,7 +71,7 @@ export function CliLandingPage() {
         sectionVariant='split-screenshot-right'
         sectionOwner='apps/web/components/marketing/CliLandingPage.tsx'
       />
-      <MarketingContainer width='page' className='pb-4'>
+      <MarketingContainer width='page' className='pb-12'>
         <div className='flex max-w-3xl flex-col gap-3 sm:flex-row sm:items-center'>
           <section
             className='min-w-0 flex-1 rounded-xl border border-subtle bg-surface-0 p-4 text-sm leading-relaxed text-primary-token'
@@ -91,7 +91,11 @@ export function CliLandingPage() {
         data-marketing-variant='article-body'
         data-marketing-owner='apps/web/components/marketing/CliLandingPage.tsx'
       >
-        <MarketingContainer width='prose' className='pb-20 sm:pb-28'>
+        <MarketingContainer
+          width='prose'
+          alignProse='start'
+          className='pb-20 sm:pb-28'
+        >
           <div className='space-y-16'>
             <section
               id='install'
@@ -215,13 +219,16 @@ export function CliLandingPage() {
         </MarketingContainer>
       </section>
 
-      <FaqSection
-        sectionVariant='structured-data-list'
-        items={[...CLI_FAQ_ITEMS]}
-        heading='Questions'
-        analyticsEventName='cli_faq_opened'
-        analyticsProperties={{ source: 'cli' }}
-      />
+      <MarketingContainer width='prose' alignProse='start'>
+        <FaqSection
+          className='pb-24'
+          sectionVariant='structured-data-list'
+          items={[...CLI_FAQ_ITEMS]}
+          heading='Questions'
+          analyticsEventName='cli_faq_opened'
+          analyticsProperties={{ source: 'cli' }}
+        />
+      </MarketingContainer>
 
       <MarketingFooterCta
         sectionVariant='final-single-claim'

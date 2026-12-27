@@ -49,7 +49,7 @@ export function ComparisonPageContent({
         </p>
       </MarketingHero>
 
-      <MarketingContainer width='prose' className='pb-16'>
+      <MarketingContainer width='prose' alignProse='start' className='pb-16'>
         <section
           data-testid='marketing-section-comparison'
           data-marketing-variant='feature-matrix'
@@ -137,7 +137,7 @@ export function ComparisonPageContent({
         </section>
       </MarketingContainer>
 
-      <MarketingContainer width='prose' className='pb-16'>
+      <MarketingContainer width='prose' alignProse='start' className='pb-16'>
         <section
           data-testid='marketing-section-cta'
           data-marketing-variant='final-single-claim'
@@ -159,11 +159,14 @@ export function ComparisonPageContent({
         </section>
       </MarketingContainer>
 
-      <FaqSection
-        items={data.faq}
-        sectionVariant='objection-handler'
-        headingClassName='text-2xl font-semibold tracking-tight text-primary-token'
-      />
+      <MarketingContainer width='prose' alignProse='start'>
+        <FaqSection
+          className='pb-24'
+          items={data.faq}
+          sectionVariant='objection-handler'
+          headingClassName='text-2xl font-semibold tracking-tight text-primary-token'
+        />
+      </MarketingContainer>
     </>
   );
 }

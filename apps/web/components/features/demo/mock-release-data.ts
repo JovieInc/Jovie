@@ -11,6 +11,7 @@ import type {
   ReleaseSidebarAnalytics,
   ReleaseSidebarTrack,
 } from '@/components/organisms/release-sidebar/types';
+import { DEMO_ARTIST_COVERS } from '@/lib/demo-artist-releases';
 import {
   DEMO_ARTIST_PUBLIC_HANDLE,
   type DemoPersona,
@@ -92,7 +93,18 @@ export const DEMO_RELEASE_VIEW_MODELS: ReleaseViewModel[] =
 
 /** Only what is out: the releases the same artist's public page lists. */
 export const DEMO_RELEASED_VIEW_MODELS: ReleaseViewModel[] =
-  DEMO_RELEASE_VIEW_MODELS.filter(release => release.status === 'released');
+  DEMO_RELEASE_VIEW_MODELS.filter(release => release.status === 'released').map(
+    release => {
+      // Only the released-catalog showcase uses this artwork selection.
+      if (release.artworkUrl === DEMO_ARTIST_COVERS.nightFerry) {
+        return { ...release, artworkUrl: DEMO_ARTIST_COVERS.paperSatellites };
+      }
+      if (release.artworkUrl === DEMO_ARTIST_COVERS.glassCoast) {
+        return { ...release, artworkUrl: DEMO_ARTIST_COVERS.firstFrost };
+      }
+      return release;
+    }
+  );
 
 export const FOUNDER_DEMO_RELEASE_VIEW_MODELS: ReleaseViewModel[] =
   makeReleaseViewModels(FOUNDER_DEMO_PERSONA, 'demo-founder-profile');

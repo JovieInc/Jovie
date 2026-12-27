@@ -6,5 +6,5 @@ export const LAUNCH_PAGE_COPY = {
   audienceBody:
     'The Audience screen shows how many people you have and how many joined in the last 30 days.',
   profileAlt:
-    "Ivo Lindqvist's Jovie profile: photo, handle, Get Updates, and Night Ferry with a Listen now button.",
+    "Ivo Lindqvist's Jovie profile: photo, handle, and Get Updates for Paper Satellites.",
 } as const;

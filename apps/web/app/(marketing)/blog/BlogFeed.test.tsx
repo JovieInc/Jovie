@@ -60,6 +60,7 @@ describe('BlogFeed', () => {
   it('renders the first entry as featured and the remainder in the feed', () => {
     const { container } = render(<BlogFeed entries={entries} />);
 
+    expect(screen.getAllByText('Blog')).toHaveLength(1);
     expect(screen.queryByTestId('blog-hero-photo')).not.toBeInTheDocument();
     expect(
       container.querySelector('.marketing-editorial-hero-photo')
@@ -83,6 +84,7 @@ describe('BlogFeed', () => {
   it('renders the production empty state without inventing posts', () => {
     render(<BlogFeed entries={[]} />);
 
+    expect(screen.getAllByText('Blog')).toHaveLength(1);
     expect(screen.queryByTestId('blog-hero-photo')).not.toBeInTheDocument();
     expect(
       screen.getByRole('heading', { level: 1, name: 'Blog' })
