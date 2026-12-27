@@ -43,6 +43,7 @@ export async function withCheckoutLock<T>(
             const { kind } = selectRedisStore(redisStoreEnvFrom(process.env));
             if (kind === 'memory') return;
             captureRevenueSpineFailure({
+              reportingOwner: 'checkout-route',
               stage: 'checkout',
               severity: 'degraded',
               failureCode: 'dependency_unavailable',

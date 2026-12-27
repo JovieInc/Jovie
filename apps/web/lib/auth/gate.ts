@@ -741,6 +741,7 @@ async function resolveUserStateInternal(
     loadAuthGateRecord(clerkUserId, email),
   ]).catch(error => {
     captureRevenueSpineFailure({
+      reportingOwner: 'auth-gate',
       stage: 'returning_access',
       severity: 'blocked',
       userId: knownClerkUserId,
@@ -752,8 +753,7 @@ async function resolveUserStateInternal(
     return lookupResult;
   }
 
-  const dbResult = lookupResult;
-  const dbUser = toAuthGateDbUser(dbResult);
+  const dbUser = toAuthGateDbUser(lookupResult);
   const resolvedEmail = email ?? dbUser?.email ?? null;
 
   const baseContext = {
@@ -794,7 +794,7 @@ async function resolveUserStateInternal(
     return createE2ETestAuthGateResult(clerkUserId, resolvedEmail);
   }
 
-  let profile = toAuthGateProfile(dbResult);
+  let profile = toAuthGateProfile(lookupResult);
 
   if (!dbUserId) {
     const creationResult = await handleMissingDbUser(
