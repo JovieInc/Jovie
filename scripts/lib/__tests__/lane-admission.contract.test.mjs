@@ -6,7 +6,6 @@ import {
   isOpenAt,
   laneBudget,
   laneHealth,
-  lanePriority,
   laneStats,
   normalizePr,
   openLaneAdmission,
@@ -207,8 +206,7 @@ describe('queue isolation', () => {
     'merge-queue',
     'lane-admission',
   ])('%s skips both lane budgets', name => {
-    const priority = lanePriority({ labels: { nodes: [{ name }] } });
-    assert.equal(priority, name);
+    const pr = { labels: { nodes: [{ name }] } };
     assert.equal(
       capAdmission(
         { number: 4, labels: [name], files: ['apps/ios/App.swift'] },
@@ -218,10 +216,8 @@ describe('queue isolation', () => {
       true
     );
     assert.equal(
-      queueLaneAdmission(
-        { number: 4, lane: 'ios', priority },
-        health(churningIos)
-      ).allowed,
+      queueLaneAdmission({ number: 4, lane: 'ios', pr }, health(churningIos))
+        .allowed,
       true
     );
   });

@@ -25,13 +25,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import {
   laneHealth,
-  lanePriority,
   openLaneAdmission,
   readLaneSnapshot,
 } from './lane-admission.mjs';
 import { MARKETING_FAST_TRACK_LABEL } from './marketing-fast-track.mjs';
 import { restOpenPrs, withRestFallback } from './open-pr-rest.mjs';
-import { classifyPrLane, LANES } from './pr-lanes.mjs';
+import { classifyPrLane, LANES, lanePriority } from './pr-lanes.mjs';
 
 export const OPEN_PR_CAP = 20;
 export const CAP_EXIT = 75;

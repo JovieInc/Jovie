@@ -27,31 +27,9 @@
  * a repeat offender (REPEAT_OFFENDER_FAILURES own failures in the window on
  * an unchanged head) goes to its repair lane instead of back into the queue.
  */
-import { classifyPrLane } from './pr-lanes.mjs';
+import { classifyPrLane, lanePriority } from './pr-lanes.mjs';
 
 export const LANE_WINDOW_MS = 24 * 3_600_000;
-export function lanePriority(pr) {
-  const labels = (pr.labels?.nodes ?? pr.labels ?? []).map(l => l.name ?? l);
-  const priority = [
-    'prod-blocking',
-    'golden-path',
-    'production-promotion',
-    'security-fast-track',
-    'compounding',
-    'merge-queue',
-    'lane-admission',
-  ].find(label => labels.includes(label));
-  if (priority) return priority;
-  const subject = `${pr.title ?? ''}\n${pr.headRefName ?? pr.branch ?? ''}`;
-  if (
-    /\b(?:golden[- ]path|production[- ]promotion)\b/i.test(subject) ||
-    /^fix(?:\([^)]+\))?:.*\b(?:merge[- ]queue|lane[- ]admission|open[- ]pr[- ]cap)\b/i.test(
-      pr.title ?? ''
-    )
-  )
-    return 'shipping-control';
-  return null;
-}
 /** The issue's bar for merge-group pass rate (JOV-17672). */
 export const PASS_RATE_TARGET = 0.8;
 /** Smoothing prior: a lane with no outcomes reads as PASS_RATE_TARGET. */
@@ -317,7 +295,7 @@ export function openLaneAdmission(subject, health) {
 
 /**
  * Queue admission for one green PR in its own lane.
- * @param {{ number: number; lane: string; lastCommitAt?: number | null; priority?: string | null }} subject
+ * @param {{ number: number; lane: string; lastCommitAt?: number | null; pr?: object }} subject
  * @param {ReturnType<typeof normalizePr> | null} [subjectPr] its normalized record
  * @returns {QueueLaneVerdict}
  */
@@ -346,7 +324,7 @@ export function queueLaneAdmission(subject, health, subjectPr = null) {
       };
   }
   const probe = stats.queued.find(n => n !== Number(subject.number));
-  if (!subject.priority && stats.churning && probe !== undefined)
+  if (stats.churning && probe !== undefined && !lanePriority(subject.pr ?? {}))
     return {
       allowed: false,
       reason: 'lane-churning',

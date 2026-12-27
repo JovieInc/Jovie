@@ -122,3 +122,26 @@ export function classifyPrLane(files, { changedFiles } = {}) {
       return { lane, reason: 'paired-lanes', touched };
   return { lane: LANES.SHARED, reason: 'spans-lanes', touched };
 }
+
+export function lanePriority(pr) {
+  const labels = (pr.labels?.nodes ?? pr.labels ?? []).map(l => l.name ?? l);
+  const priority = [
+    'prod-blocking',
+    'golden-path',
+    'production-promotion',
+    'security-fast-track',
+    'compounding',
+    'merge-queue',
+    'lane-admission',
+  ].find(label => labels.includes(label));
+  if (priority) return priority;
+  const subject = `${pr.title ?? ''}\n${pr.headRefName ?? pr.branch ?? ''}`;
+  if (
+    /\b(?:golden[- ]path|production[- ]promotion)\b/i.test(subject) ||
+    /^fix(?:\([^)]+\))?:.*\b(?:merge[- ]queue|lane[- ]admission|open[- ]pr[- ]cap)\b/i.test(
+      pr.title ?? ''
+    )
+  )
+    return 'shipping-control';
+  return null;
+}
