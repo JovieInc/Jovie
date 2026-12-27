@@ -1,4 +1,5 @@
 import { EventEmitter } from 'node:events';
+import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   blocked,
@@ -15,6 +16,7 @@ import flow, {
 import {
   publicReport,
   runSignupAdmission,
+  walkRunId,
 } from '../../golden-path-walk/run-signup-admission.mjs';
 
 const ORIGIN = 'https://jovie.example';
@@ -180,6 +182,21 @@ describe('public output', () => {
     };
     return { lines, deps, passed: runSignupAdmission(deps) };
   }
+
+  it('names a width only when a signed-out visitor must open the page', () => {
+    const rule = readFileSync(
+      new URL(
+        '../../../apps/web/lib/profile/ordinary-run-publication.ts',
+        import.meta.url
+      ),
+      'utf8'
+    ).match(/l\.run_id ~ '([^']+)'/u)?.[1];
+    expect(rule).toBeTruthy();
+    const visible = new RegExp(rule, 'u');
+    expect(visible.test(walkRunId('52046231895', null, true))).toBe(true);
+    expect(visible.test(walkRunId('52046231895', 390, false))).toBe(true);
+    expect(visible.test(walkRunId('52046231895', null, false))).toBe(false);
+  });
 
   it('prints only fixed step names and one result', async () => {
     const { lines, passed } = run();
