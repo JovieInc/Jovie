@@ -1314,6 +1314,7 @@
   "tests/unit/app/onboarding/actions/index.test.ts",
   "tests/unit/app/onboarding/actions/post-onboarding.test.ts",
   "tests/unit/app/onboarding/actions/update-profile.test.ts",
+  "tests/unit/app/onboarding/private-artist-links.test.ts",
   "tests/unit/app/outreach-admin-table-normalization.test.ts",
   "tests/unit/app/playlists-decode-guard.test.ts",
   "tests/unit/app/playlists-index-noindex.test.ts",
