@@ -12,6 +12,7 @@
   --mfl-line-quiet: rgb(255 255 255 / 0.33);
   --mfl-line-accent: var(--color-accent-blue);
   --mfl-phone-side: var(--space-5); /* 20 */
+  --mfl-route-phone: 20.5rem; /* 328 */
 }
 
 .marketing-feature-layout .marketing-type-display,
@@ -86,6 +87,8 @@
 
 .marketing-feature-route__phone {
   justify-self: center;
+  width: var(--mfl-route-phone);
+  max-width: 100%;
 }
 
 .marketing-feature-beside__copy {
@@ -120,6 +123,48 @@
 
 .marketing-feature-over-time__join {
   width: var(--space-12);
+}
+
+/* Each state sits centred in its column, its label under it. */
+.marketing-feature-over-time__states figure {
+  justify-self: center;
+}
+
+.marketing-feature-over-time__states figure img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Two states from 1024px: the phones in columns 3-5 and 8-10, both labels
+   on one line, and the join running from one phone's edge to the other's
+   at the phones' middle (above the labels). A page whose state pictures
+   carry their own margin sets --mfl-state-inset to reach the phone edge. */
+@media (min-width: 1024px) {
+  .marketing-feature-over-time__states[data-count="2"] {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--mfl-col-gap);
+    align-items: end;
+  }
+
+  .marketing-feature-over-time__states[data-count="2"] > :first-child > figure {
+    grid-column: 3 / 6;
+  }
+
+  .marketing-feature-over-time__states[data-count="2"] > :last-child > figure {
+    grid-column: 8 / 11;
+  }
+
+  .marketing-feature-over-time__states[data-count="2"]
+    .marketing-feature-over-time__join {
+    grid-column: 6 / 8;
+    align-self: center;
+    width: auto;
+    margin-inline: calc(
+      -1 *
+      (var(--mfl-col-gap) + var(--mfl-state-inset, 0px))
+    );
+    margin-bottom: calc(var(--space-4) + var(--space-5));
+  }
 }
 
 /* Route parts: the address chip, then a thin line to the phone; the places
@@ -236,11 +281,22 @@
   pointer-events: none;
 }
 
+/* Full bleed behind the words, fading to the page at top and bottom (the
+   mask uses an opaque token, as only its alpha counts). */
+.marketing-feature-closing__cover {
+  mask-image:
+    linear-gradient(to bottom, transparent, var(--color-accent-blue) 30%),
+    linear-gradient(to top, transparent, var(--color-accent-blue) 30%);
+  mask-composite: intersect;
+}
+
 .marketing-feature-closing__cover img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  object-position: center bottom;
+  border-radius: 0;
+  outline: none;
+  object-fit: cover;
+  object-position: center;
 }
 
 @media (max-width: 767.98px) {
@@ -263,6 +319,7 @@
   .marketing-route-link::after {
     flex: none;
     width: var(--mfl-line);
+    min-width: 0;
     height: var(--space-6);
   }
 
