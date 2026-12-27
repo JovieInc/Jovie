@@ -213,7 +213,7 @@ function GlassAuthActions({
   hidePublicCta?: boolean;
 }>) {
   return (
-    <div className='inline-flex min-h-8 items-center justify-center gap-2'>
+    <div className='inline-flex min-h-8 items-center justify-center gap-2 whitespace-nowrap'>
       {showContactLink ? (
         <Link
           href={APP_ROUTES.SUPPORT}
@@ -222,12 +222,7 @@ function GlassAuthActions({
           Contact
         </Link>
       ) : null}
-      <Button
-        asChild
-        size='marketing-header'
-        variant='ghost'
-        className='marketing-login focus-ring-themed whitespace-nowrap'
-      >
+      <Button asChild size='marketing-header' variant='ghost'>
         <Link href={APP_ROUTES.SIGNIN} prefetch={false} onClick={close}>
           Log in
         </Link>

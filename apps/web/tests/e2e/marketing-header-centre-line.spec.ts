@@ -8,7 +8,7 @@ test.use({ storageState: { cookies: [], origins: [] } });
 const SELECTORS = [
   '.marketing-glass-header a[href="/"]:visible',
   '.marketing-glass-header__nav-link:visible',
-  '.marketing-login:visible, .marketing-glass-header__text-link:visible',
+  '[data-size="marketing-header"][data-variant="ghost"]:visible, .marketing-glass-header__text-link:visible',
   '.marketing-glass-header__cta:visible',
 ].join(', ');
 

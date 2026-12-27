@@ -155,7 +155,11 @@ body:has(> [data-auth-modal-shell]) .header-nav--docked {
   padding-inline: 0.64rem;
 }
 
-.marketing-login:is(:hover, :focus-visible, :active),
+[data-size="marketing-header"][data-variant="ghost"]:is(
+  :hover,
+  :focus-visible,
+  :active
+),
 .marketing-glass-header__nav-link:hover,
 .marketing-glass-header__nav-link:focus-visible,
 .marketing-glass-header__nav-link--active,
@@ -165,7 +169,7 @@ body:has(> [data-auth-modal-shell]) .header-nav--docked {
   background: rgba(255, 255, 255, 0.1);
 }
 
-.marketing-login {
+[data-size="marketing-header"][data-variant="ghost"] {
   color: var(--marketing-glass-muted);
 }
 
