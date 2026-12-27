@@ -152,10 +152,6 @@
       "source": "code"
     },
     {
-      "name": "PAID_WELCOME_EMAIL",
-      "source": "app"
-    },
-    {
       "name": "PLAYLIST_ENGINE",
       "source": "app"
     },
