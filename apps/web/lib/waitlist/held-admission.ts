@@ -6,7 +6,6 @@ import { users } from '@/lib/db/schema/auth';
 import { waitlistAuditLogs, waitlistEntries } from '@/lib/db/schema/waitlist';
 import { readPlacesOpenAt } from '@/lib/waitlist/daily-place';
 import type { GoldenPathAdmissionReason } from '@/lib/waitlist/golden-path-admission';
-import { isUnqualifiedSignupEntry } from '@/lib/waitlist/signup-entry';
 
 /**
  * Holds that say nothing about the artist: our own checks, a full day, or
@@ -77,23 +76,6 @@ export async function readAccountEntryId(appUserId: string) {
     .where(eq(users.id, appUserId))
     .limit(1);
   return account?.entryId ?? null;
-}
-
-/**
- * Every gated sign-up gets an entry the moment it signs in, before it has told
- * us who the artist is. That entry is not a request: nothing was decided about
- * it, so the person belongs in setup and never on the held step.
- */
-export async function accountStillNeedsSetup(
-  appUserId: string
-): Promise<boolean> {
-  const [entry] = await db
-    .select({ source: waitlistEntries.source, status: waitlistEntries.status })
-    .from(users)
-    .innerJoin(waitlistEntries, eq(waitlistEntries.id, users.waitlistEntryId))
-    .where(eq(users.id, appUserId))
-    .limit(1);
-  return entry ? isUnqualifiedSignupEntry(entry) : false;
 }
 
 /** Whether this account may be decided again when the person comes back. */

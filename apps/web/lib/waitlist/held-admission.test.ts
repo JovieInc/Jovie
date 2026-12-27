@@ -1,27 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({
-  placesOpenAt: vi.fn(),
-  entry: vi.fn(),
-}));
+const mocks = vi.hoisted(() => ({ placesOpenAt: vi.fn() }));
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/db', () => {
-  const chain = {
-    from: () => chain,
-    innerJoin: () => chain,
-    where: () => chain,
-    limit: async () => mocks.entry(),
-  };
-  return { db: { select: () => chain } };
-});
-vi.mock('@/lib/error-tracking', () => ({ captureError: vi.fn() }));
+vi.mock('@/lib/db', () => ({ db: {} }));
 vi.mock('@/lib/waitlist/daily-place', () => ({
   readPlacesOpenAt: mocks.placesOpenAt,
 }));
 
 import type { DbOrTransaction } from '@/lib/db';
-import { accountStillNeedsSetup, readReturnOptions } from './held-admission';
-import { buildSignupWaitlistEntryValues } from './signup-entry';
+import { readReturnOptions } from './held-admission';
 
 const RESET = new Date('2026-12-25T00:00:00Z');
 
@@ -37,25 +24,6 @@ function clientWith(row: object | undefined): DbOrTransaction {
 }
 const heldBy = (goldenPathHold: string) =>
   clientWith({ toStatus: 'waitlisted', metadata: { goldenPathHold } });
-
-describe('accountStillNeedsSetup', () => {
-  // The exact row sign-in writes, so the two can't drift apart again.
-  const atSignIn = buildSignupWaitlistEntryValues('new@example.com', RESET);
-
-  it.each([
-    ['the entry written at sign-in', [atSignIn], true],
-    [
-      'a request sent from setup',
-      [{ ...atSignIn, source: 'onboarding_chat_claim' }],
-      false,
-    ],
-    ['an approved sign-up', [{ ...atSignIn, status: 'approved' }], false],
-    ['no linked entry', [], false],
-  ])('%s', async (_name, rows, expected) => {
-    mocks.entry.mockReturnValue(rows);
-    await expect(accountStillNeedsSetup('app-user')).resolves.toBe(expected);
-  });
-});
 
 describe('readReturnOptions', () => {
   beforeEach(() => mocks.placesOpenAt.mockReset().mockResolvedValue(RESET));

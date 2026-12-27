@@ -9,7 +9,6 @@ const mocks = vi.hoisted(() => ({
   signupClosed: vi.fn(),
   held: vi.fn(),
   accountEntry: vi.fn(),
-  needsSetup: vi.fn(),
 }));
 
 vi.mock('next/navigation', () => ({
@@ -30,7 +29,6 @@ vi.mock('@/lib/waitlist/settings', () => ({
 vi.mock('@/lib/waitlist/held-admission', () => ({
   readReturnOptions: mocks.held,
   readAccountEntryId: mocks.accountEntry,
-  accountStillNeedsSetup: mocks.needsSetup,
 }));
 vi.mock('@/lib/waitlist/public-signup-gate', () => ({
   isPublicSignupClosed: mocks.signupClosed,
@@ -65,7 +63,6 @@ describe('waitlist receipt reload', () => {
     mocks.access.mockResolvedValue({ entryId: null, status: null });
     mocks.reservedHandle.mockResolvedValue(null);
     mocks.held.mockResolvedValue(noReturn);
-    mocks.needsSetup.mockReset().mockResolvedValue(false);
   });
 
   afterEach(() => vi.unstubAllEnvs());
@@ -87,35 +84,6 @@ describe('waitlist receipt reload', () => {
 
     expect(result.props.children.props.children.props.signupClosed).toBe(true);
     expect(mocks.access).not.toHaveBeenCalled();
-  });
-
-  it('sends an account that never named an artist back to setup', async () => {
-    mocks.resolve.mockResolvedValue({
-      state: 'WAITLIST_PENDING',
-      dbUserId: 'new-account',
-      context: { email: 'artist@example.com' },
-    });
-    mocks.needsSetup.mockResolvedValue(true);
-
-    await expect(WaitlistPage()).rejects.toThrow('redirect:/start');
-    expect(mocks.needsSetup).toHaveBeenCalledWith('new-account');
-  });
-
-  it('keeps the receipt when the entry cannot be read, so it never loops with setup', async () => {
-    mocks.resolve.mockResolvedValue({
-      state: 'WAITLIST_PENDING',
-      dbUserId: 'account',
-      context: { email: 'artist@example.com' },
-    });
-    mocks.needsSetup.mockRejectedValue(new Error('db down'));
-    mocks.access.mockResolvedValue({
-      entryId: 'entry_1',
-      status: 'waitlisted',
-    });
-
-    const result = await WaitlistPage();
-
-    expect(result.props.children.props.email).toBe('artist@example.com');
   });
 
   it('renders an honest error when a pending account has no saved receipt', async () => {
