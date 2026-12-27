@@ -203,11 +203,10 @@ final class AppState {
       isOffline = false
       if LaunchFixtures.signsInChat(for: launchMode) { activeUserID = "user_ui_testing_shared_bar" }
     case .uiTestingChatEntityFixture, .uiTestingChatAllComponents, .uiTestingStorefrontChat:
-      // Unlike the other `.ready` UI-testing modes, fixture chat modes need a
-      // real `ChatRepository` instance so `RootView` can seed the timeline --
-      // that seeding only happens inside the `.task(id: appState.activeUserID)`
-      // block, which short-circuits to a nil repository (rendering the
-      // empty-state placeholder instead of the fixture transcript) unless
+      // Unlike most `.ready` UI-testing modes, fixture chat modes need a real
+      // `ChatRepository` so `RootView` can seed the timeline. That only happens
+      // inside `.task(id: appState.activeUserID)`, which falls back to a nil
+      // repository (the empty placeholder, not the fixture transcript) unless
       // `activeUserID` is non-nil. Mirrors the synthetic id already used by
       // the auth-callback UI-testing path (`"user_ui_auth_callback"`).
       route = .ready
