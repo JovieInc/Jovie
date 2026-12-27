@@ -132,6 +132,15 @@ export function ClaimBanner({
             </p>
           </div>
 
+          <form action='/claim/why' method='get'>
+            <input type='hidden' name='profile' value={profileHandle} />
+            <button
+              type='submit'
+              className='text-xs text-secondary-token underline underline-offset-4 focus-ring-themed'
+            >
+              Why does this page exist?
+            </button>
+          </form>
           {ctaHref && resolvedCtaLabel ? (
             <Link
               href={ctaHref}

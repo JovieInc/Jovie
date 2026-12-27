@@ -539,13 +539,15 @@ async function ArtistPageContent({
         visitTrackingToken={visitTrackingToken}
         showSubscriptionConfirmedBanner={!isPublicNoAuthSmoke}
         showShopButton={isShopEnabled(profileSettings)}
-        showClaimFooter={(!isClaimed && directClaimSupported) || isProofProfile}
+        showClaimFooter={!isClaimed || isProofProfile}
         claimFooterHref={
           isProofProfile
             ? proofClaim.href
-            : `/${encodeURIComponent(artist.handle)}/claim?next=auth`
+            : `/claim/why?profile=${encodeURIComponent(artist.handle)}`
         }
-        claimFooterLabel={isProofProfile ? proofClaim.label : undefined}
+        claimFooterLabel={
+          isProofProfile ? proofClaim.label : 'Is this your page?'
+        }
         proofClaim={isProofProfile}
         profileSettings={{
           showOldReleases: profileSettings.showOldReleases === true,
