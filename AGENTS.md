@@ -27,6 +27,11 @@ For user-facing output, state the mission and audience, run `pnpm output:check` 
 
 ## Task essentials
 
+Use [agent page reads and early screens](docs/agents/agent-browser.md):
+`pnpm -s agent:read text - < fixture.html` on Gem and `pnpm agent:screens`
+on a Storybook-capable runner. Signed-out local fixtures only; final design
+captures and required checks stay in Chromium.
+
 - Set `JOVIE_AGENT_PROFILE` before edits; query gbrain before architecture (max 5).
 - Record missed, misrouted, or misleading skills with the `skill-papercut` skill.
 - Verify in source; ship via PR with `pnpm preflight:changed` and `pnpm pr:open` only.

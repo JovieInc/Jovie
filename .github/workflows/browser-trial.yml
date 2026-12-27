@@ -1,0 +1,56 @@
+name: Agent browser proof
+on:
+  push:
+    branches: [capy/jov-10090-blood-browser]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      JOVIE_STORYBOOK_MANUAL_AXE: '1'
+      STORYBOOK_BASE_URL: http://127.0.0.1:6006
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/setup-node-pnpm
+        with: { package_cache_read_only: 'true' }
+        env:
+          npm_config_ignore_scripts: 'true'
+      - uses: ./.github/actions/setup-playwright
+        with: { cache: restore }
+      - uses: ./.github/actions/lfs-pull
+        with:
+          include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**'
+          cache: restore
+      - name: Verify isolated Blood launch
+        run: |
+          if ! command -v bwrap; then sudo apt-get update && sudo apt-get install -y bubblewrap; fi
+          pnpm -s agent:read text - < scripts/invariants/marketing-critic/fixtures/clean.html 2>proof.log
+          cat proof.log
+          grep -q '"switches":0' proof.log
+      - working-directory: apps/web
+        run: pnpm exec storybook build -o "$RUNNER_TEMP/sb" --quiet --disable-telemetry
+      - name: Measure clean suite, unsupported audio and planted paint fault
+        run: |
+          set -euo pipefail
+          python3 -m http.server 6006 --bind 127.0.0.1 --directory "$RUNNER_TEMP/sb" >/dev/null 2>&1 &
+          trap 'kill $!' EXIT
+          curl -fsS --retry 5 --retry-connrefused "$STORYBOOK_BASE_URL/iframe.html" -o /dev/null
+          mapfile -t files < <(node --input-type=module -e '
+            import {plan} from "./scripts/agent-browser/routing.mjs";
+            import {readdirSync} from "node:fs";
+            console.log(plan(readdirSync("apps/web/tests/e2e"),[]).early.join("\n"))')
+          test "${#files[@]}" = 53
+          rc=0
+          pnpm -s agent:screens "${files[@]}" 2>&1 | tee clean.log || rc=1
+          grep -q '"early":53,"direct":0,' clean.log || rc=1
+          sed -i 's/`account-menu-placement /`player-continuity account-menu-placement /' scripts/agent-browser/routing.mjs
+          pnpm -s agent:screens storybook-player-continuity.spec.ts 2>&1 | tee audio.log || rc=1
+          grep -Eq '"storybook-player-continuity.spec.ts":"(failed|timedOut)"' audio.log || rc=1
+          echo '<style>[data-testid="separator-horizontal-semantic"]{background-color:transparent!important}</style>' >> "$RUNNER_TEMP/sb/iframe.html"
+          if pnpm -s agent:screens storybook-separator.spec.ts 2>&1 | tee fault.log; then rc=1; fi
+          grep -Eq '"storybook-separator.spec.ts":"(failed|timedOut)"' fault.log || rc=1
+          grep -q 'token paint' fault.log || rc=1
+          exit "$rc"
