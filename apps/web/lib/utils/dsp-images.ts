@@ -61,7 +61,7 @@ export function isExternalDspImage(url: string | null | undefined): boolean {
  * (i.e. is declared in next.config.js remotePatterns). Proxiable domains
  * benefit from AVIF/WebP conversion and viewport-appropriate resizing.
  */
-function isProxiableDspDomain(url: string): boolean {
+export function isProxiableDspDomain(url: string): boolean {
   return PROXIABLE_DSP_DOMAINS.some(domain => url.includes(domain));
 }
 

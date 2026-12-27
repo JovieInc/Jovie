@@ -14,11 +14,13 @@
  */
 
 import type Stripe from 'stripe';
+import { newlyCancelled, onNotice } from '@/lib/email/notice-events';
 import { captureCriticalError, logFallback } from '@/lib/error-tracking';
 import { billingAlert } from '@/lib/founder-alerts/stripe';
 import { expireReferralOnChurn } from '@/lib/referrals/service';
 import { trackServerEvent } from '@/lib/server-analytics';
 import { updateUserBillingStatus } from '@/lib/stripe/customer-sync';
+import { confirmedCancellationDate } from '@/lib/stripe/subscription-cancel';
 import { logger } from '@/lib/utils/logger';
 
 import { BaseSubscriptionHandler } from '../base-handler';
@@ -224,6 +226,22 @@ export class SubscriptionHandler extends BaseSubscriptionHandler {
       checkTestSubscriptionOwner: event.livemode === false,
     });
 
+    const appUserId = result.appUserId;
+    if (
+      appUserId &&
+      canCompleteIdempotentPostEffects(result) &&
+      newlyCancelled(event, subscription)
+    ) {
+      await onNotice('cancelled', stripeEventTimestamp, mail => {
+        const end = new Date(confirmedCancellationDate(subscription));
+        return mail.deliverNotice(
+          { userId: appUserId },
+          subscription.id + ':' + end.getTime(),
+          stripeEventTimestamp,
+          { purpose: 'cancelled', end }
+        );
+      });
+    }
     await invalidateBillingCache(result.appUserId ?? userId);
 
     if (canCompleteIdempotentPostEffects(result) && result.isActive) {
@@ -305,6 +323,16 @@ export class SubscriptionHandler extends BaseSubscriptionHandler {
     }
 
     if (canCompleteIdempotentPostEffects(result)) {
+      const appUserId = result.appUserId;
+      if (
+        appUserId &&
+        subscription.livemode &&
+        subscription.cancellation_details?.reason === 'payment_failed'
+      ) {
+        await onNotice('ended', stripeEventTimestamp, mail =>
+          mail.endedNotice(appUserId, subscription, stripeEventTimestamp)
+        );
+      }
       const churnDelivery = await trackServerEvent(
         'subscription_churned',
         { stripeEventId },
