@@ -171,7 +171,7 @@ describe('SettingsBillingSection certificate', () => {
       isPro: false,
       plan: 'free',
       stripeSubscriptionId: null,
-      trialEndsAt: new Date(Date.now() + 86_400_000).toISOString(),
+      trialEndsAt: '2999-01-01T00:00:00Z',
     };
     render(<SettingsBillingSection />);
 
