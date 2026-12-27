@@ -82,6 +82,26 @@ describe('AudienceMemberDetails certificate', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('shows track activity instead of the default visit count for a contact', () => {
+    render(
+      <AudienceMemberDetails
+        member={{
+          ...member,
+          visits: 0,
+          latestActions: [
+            {
+              label: 'Listen',
+              eventType: 'content_checked_out',
+              objectType: 'track',
+            },
+          ],
+        }}
+      />
+    );
+    expect(screen.getByText('Opened a song link')).toBeInTheDocument();
+    expect(screen.queryByText(/visits/i)).toBeNull();
+  });
+
   it('shows Unknown and em dashes for an empty visitor', async () => {
     const { container } = render(
       <AudienceMemberDetails

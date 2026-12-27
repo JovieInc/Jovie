@@ -25,7 +25,7 @@ describe('useProfileVisitTracking', () => {
     window.history.replaceState(
       null,
       '',
-      '/dualipa?utm_source=ig&utm_medium=social'
+      '/test-artist?utm_source=ig&utm_medium=social'
     );
   });
 
@@ -74,6 +74,21 @@ describe('useProfileVisitTracking', () => {
     }
   );
 
+  it('reuses a delivery key across token refreshes but not a new arrival', () => {
+    process.env.NEXT_PUBLIC_TEST_BUILD = 'false';
+    const { rerender, unmount } = renderHook(
+      (token: string) => useProfileVisitTracking('artist-123', token),
+      { initialProps: 'token-a' }
+    );
+    rerender('token-b');
+    unmount();
+    renderHook(() => useProfileVisitTracking('artist-123', 'token-b'));
+    const ids = mutateMock.mock.calls.map(([payload]) => payload.arrivalId);
+    expect(ids).toHaveLength(3);
+    expect(ids[0]).toEqual(ids[1]);
+    expect(ids[2]).not.toEqual(ids[1]);
+  });
+
   it('skips visit tracking in test builds', async () => {
     process.env.NEXT_PUBLIC_TEST_BUILD = 'true';
 
@@ -91,6 +106,7 @@ describe('useProfileVisitTracking', () => {
 
     await waitFor(() => {
       expect(mutateMock).toHaveBeenCalledWith({
+        arrivalId: expect.any(String),
         profileId: 'artist-123',
         referrer: 'https://example.com/source',
         trackingToken: 'token-123',

@@ -426,6 +426,7 @@ describe('Neon endpoint admission', () => {
     const workflows = [
       '.github/workflows/ci.yml',
       '.github/workflows/visual-regression.yml',
+      '.github/workflows/product-crawl.yml',
       '.github/workflows/e2e-full-matrix.yml',
       '.github/workflows/nightly-tests.yml',
       '.github/workflows/golden-path.yml',
@@ -463,7 +464,7 @@ describe('Neon endpoint admission', () => {
       'utf8'
     );
 
-    expect(creatorCount).toBe(8);
+    expect(creatorCount).toBe(9);
     expect(visualWorkflow).toContain(
       'uses: ./.github/actions/neon-create-branch-with-retry'
     );

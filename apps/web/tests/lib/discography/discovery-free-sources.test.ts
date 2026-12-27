@@ -130,7 +130,7 @@ function makeRelease(overrides: Record<string, unknown> = {}) {
     releaseDate: null,
     label: 'Republic',
     upc: '00602445790128',
-    totalTracks: 13,
+    totalTracks: 1,
     isExplicit: false,
     artworkUrl: 'https://example.com/art.jpg',
     spotifyPopularity: 95,
