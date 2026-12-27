@@ -6,6 +6,7 @@ import {
 } from '@/app/billing/success/checkout-success-state';
 import { APP_ROUTES } from '@/constants/routes';
 import { ARTIST_VISIBILITY_OFFER } from '@/lib/config/plan-prices';
+import { M2_CLAIM_FREE_LINK, M2_CLAIM_PRO_LINK } from './m2-claim-links';
 import {
   buildM2RevenuePathRepro,
   evaluateActivationSurface,
@@ -17,9 +18,7 @@ import {
   formatM2RevenuePathSummary,
   isGatedActivationRedirect,
   M2_ACTIVATION_MARKERS,
-  M2_CLAIM_FREE_LINK,
   M2_CLAIM_PRICE_DISPLAY,
-  M2_CLAIM_PRO_LINK,
   M2_CLAIM_SIGNUP_WAITLIST_EVIDENCE,
   M2_PRO_MONTHLY_AMOUNT_CENTS,
   M2_PRO_MONTHLY_USD,

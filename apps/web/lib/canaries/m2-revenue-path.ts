@@ -22,8 +22,8 @@
  */
 
 import { APP_ROUTES } from '@/constants/routes';
-import { getPublicPriceClaim } from '@/lib/billing/offer-truth';
 import { ARTIST_VISIBILITY_OFFER, toCents } from '@/lib/config/plan-prices';
+import { M2_CLAIM_FREE_LINK, M2_CLAIM_PRO_LINK } from './m2-claim-links';
 import { hasServerError, isOkStatus } from './public-profile';
 import type { VercelEdgeBlockKind } from './vercel-edge';
 import {
@@ -67,17 +67,6 @@ export const M2_SIGNED_OUT_MARKERS = [
   'data-testid="hero-claim-handle"',
 ] as const;
 
-/** The href as React writes it into HTML. */
-function linkMarker(href: string): string {
-  return `href="${href.replaceAll('&', '&amp;')}"`;
-}
-
-/**
- * The two ways off /pricing, by where they lead and never by their words. A red
- * claim step holds every new sign-up, and a wording change on Dec 27 did that.
- */
-export const M2_CLAIM_FREE_LINK = linkMarker(APP_ROUTES.START);
-export const M2_CLAIM_PRO_LINK = linkMarker(getPublicPriceClaim('pro').ctaHref);
 export const M2_CLAIM_PRICE_DISPLAY = `$${M2_PRO_MONTHLY_USD}`;
 /** Self-serve claim entry: artist search plus the Pro offer line. */
 export const M2_CLAIM_ENTRY_MARKER = 'claim-artist-search';
