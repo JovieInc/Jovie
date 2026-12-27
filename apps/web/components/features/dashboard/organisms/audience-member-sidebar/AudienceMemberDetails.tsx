@@ -10,6 +10,7 @@ import { MapPin, Monitor, Smartphone, Tablet } from 'lucide-react';
 import { DrawerPropertyRow } from '@/components/molecules/drawer';
 import { AudienceIntentBadge } from '@/features/dashboard/atoms/AudienceIntentBadge';
 import { CopyableField } from '@/features/ui/CopyableField';
+import { readProfileVisits, visitSummary } from '@/lib/audience/profile-visits';
 import { formatLongDate } from '@/lib/utils/audience';
 import type { AudienceMember } from '@/types';
 import { EMPTY_VALUE_FALLBACK, formatDeviceTypeLabel } from './utils';
@@ -29,6 +30,8 @@ interface AudienceMemberDetailsProps {
 }
 
 export function AudienceMemberDetails({ member }: AudienceMemberDetailsProps) {
+  const visits = readProfileVisits(member.visits);
+  const summary = visitSummary(member);
   const utm = member.utmParams;
   const hasUtm =
     utm &&
@@ -71,7 +74,14 @@ export function AudienceMemberDetails({ member }: AudienceMemberDetailsProps) {
           )
         }
       />
-      <DrawerPropertyRow label='Visits' value={String(member.visits)} />
+      {visits.state === 'measured' ? (
+        <DrawerPropertyRow
+          label='Profile Visits'
+          value={String(visits.value)}
+        />
+      ) : summary && (member.email || member.phone) ? (
+        <DrawerPropertyRow label='Activity' value={summary} />
+      ) : null}
       <DrawerPropertyRow
         label='Last Seen'
         value={formatLongDate(member.lastSeenAt)}

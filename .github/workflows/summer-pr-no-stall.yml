@@ -171,3 +171,10 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.age-token.outputs.token }}
         run: node packages/api-client/cli.ts gh --priority merge -- api "repos/${GITHUB_REPOSITORY}/dispatches" -f event_type=clock_auto_ready_green_drafts
+
+      - name: Retry one deferred branch after a merge
+        if: ${{ success() && github.event_name == 'push' }}
+        env:
+          GH_TOKEN: ${{ steps.age-token.outputs.token }}
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+        run: node scripts/summer/retry-publications.mjs

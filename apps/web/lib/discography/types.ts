@@ -174,6 +174,7 @@ export interface ReleaseViewModel {
    * the row hides its sparkline.
    */
   weeklyClickSeries?: readonly number[] | null;
+  discoveryPending?: boolean;
   providerCounts?: ProviderConfidenceSummary;
   /** Latest AI-generated release pitch draft or legacy per-platform pitch set */
   generatedPitches?: {

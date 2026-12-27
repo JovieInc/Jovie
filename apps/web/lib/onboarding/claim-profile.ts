@@ -23,13 +23,9 @@ import {
   chatMessages,
 } from '@/lib/db/schema/chat';
 import { creatorProfiles, userProfileClaims } from '@/lib/db/schema/profiles';
-import {
-  fetchArtistBySpotifyUrl,
-  type MusicFetchArtistResult,
-} from '@/lib/dsp-enrichment/providers/musicfetch';
+import { type MusicFetchArtistResult } from '@/lib/dsp-enrichment/providers/musicfetch';
 import { captureError } from '@/lib/error-tracking';
 import { isHandleUniqueViolation } from '@/lib/errors/onboarding';
-import { isMusicfetchVendorUnavailable } from '@/lib/musicfetch/errors';
 import { captureRevenueSpineFailure } from '@/lib/observability/revenue-spine';
 import {
   savePrivateCatalog,
@@ -147,29 +143,6 @@ async function holdHighReachArtistForVerification(
       reach,
     },
   };
-}
-
-async function fetchMusicFetchProfile(
-  state: ClaimedOnboardingState
-): Promise<MusicFetchArtistResult | null> {
-  if (!state.artist?.url) return null;
-
-  try {
-    return await fetchArtistBySpotifyUrl(state.artist.url);
-  } catch (error) {
-    if (isMusicfetchVendorUnavailable(error)) {
-      return null;
-    }
-    await captureError(
-      'MusicFetch profile import failed during chat claim',
-      error,
-      {
-        route: 'onboarding_claim_profile',
-        spotifyArtistId: state.artist.id,
-      }
-    );
-    return null;
-  }
 }
 
 interface PersistClaimedProfileInput {
@@ -539,7 +512,7 @@ async function materializeProfile({
   }
 
   const now = new Date();
-  const musicFetch = await fetchMusicFetchProfile(state);
+  const musicFetch = null;
   const {
     profileId,
     handle,

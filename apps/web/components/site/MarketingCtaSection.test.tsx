@@ -4,6 +4,18 @@ import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { MarketingCtaSection } from './MarketingCtaSection';
 
 describe('MarketingCtaSection native boundary', () => {
+  it('identifies the pricing plan action on the native section', () => {
+    render(
+      <MarketingCtaSection
+        sectionVariant='plan-actions'
+        aria-label='Start free'
+      />
+    );
+    const section = screen.getByRole('region', { name: 'Start free' });
+    expect(section).toBe(screen.getByTestId('marketing-section-cta'));
+    expect(section).toHaveAttribute('data-marketing-variant', 'plan-actions');
+  });
+
   it('forwards native section attributes and preserves child interaction without adding wrappers', async () => {
     const activate = vi.fn();
     const { container } = render(

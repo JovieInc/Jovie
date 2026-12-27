@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { operatorForbiddenBody } from '@/lib/auth/passkey-step-up-denial';
 import { claimDecisionResponse } from '@/lib/claim/claim-verification-http';
 import { decideClaimVerification } from '@/lib/claim/claim-verification-review.server';
 import { captureError } from '@/lib/error-tracking';
@@ -30,7 +31,8 @@ export async function POST(
   const entitlements = await getOvieOperatorEntitlements();
   if (!entitlements.isAuthenticated)
     return json({ error: 'Unauthorized' }, 401);
-  if (!entitlements.isAdmin) return json({ error: 'Forbidden' }, 403);
+  if (!entitlements.isAdmin)
+    return json(operatorForbiddenBody(entitlements), 403);
 
   const { profileId } = await context.params;
   if (!UUID_PATTERN.test(profileId)) return json({ error: 'not_found' }, 404);

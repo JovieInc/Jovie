@@ -180,3 +180,8 @@ export async function readShadowParitySummary(
     .limit(limit);
   return summarizeShadowParity(rows.map(row => row.receipt as ShadowReceipt));
 }
+
+export async function checkAlbumCoverage() {
+  const guard = await import('@/lib/discography/edition-guard');
+  return guard.checkAlbumCoverage();
+}
