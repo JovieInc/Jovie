@@ -5,9 +5,9 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { reviewDesignProposal } from '@/lib/agent-os/design-lab/review';
 import { DesignProposalReviewRequestSchema } from '@/lib/agent-os/design-lab/types';
+import { PASSKEY_STEP_UP_REQUIRED } from '@/lib/auth/passkey-step-up-denial';
 import { captureError } from '@/lib/error-tracking';
 import { getOvieOperatorEntitlements } from '@/lib/ovie/privacy-lock/access';
-import { PASSKEY_STEP_UP_REQUIRED } from '@/lib/ovie/privacy-lock/step-up-denial';
 import { logger } from '@/lib/utils/logger';
 
 export const runtime = 'nodejs';

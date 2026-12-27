@@ -4,9 +4,9 @@ import { NextResponse } from 'next/server';
 import { hasRecentAdminMfaReverification } from '@/lib/admin/mfa';
 import { isAdmin } from '@/lib/admin/roles';
 import { getFreshAuth } from '@/lib/auth/cached';
+import { PASSKEY_STEP_UP_REQUIRED } from '@/lib/auth/passkey-step-up-denial';
 import { getCurrentUserEntitlements } from '@/lib/entitlements/server';
 import { assertOviePrivacyUnlocked, OviePrivacyLockError } from './server';
-import { PASSKEY_STEP_UP_REQUIRED } from './step-up-denial';
 export async function requireOvieApiAccess(options?: { privileged?: boolean }) {
   try {
     const auth = await getFreshAuth();

@@ -1,7 +1,7 @@
 import 'server-only';
 
+import { operatorForbiddenBody } from '@/lib/auth/passkey-step-up-denial';
 import { getOvieOperatorEntitlements } from '@/lib/ovie/privacy-lock/access';
-import { operatorForbiddenBody } from '@/lib/ovie/privacy-lock/step-up-denial';
 import type { AccessPolicy, RouteHandlerInput } from './route-pipeline';
 
 export type OperatorEntitlements = Awaited<

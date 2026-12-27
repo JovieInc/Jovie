@@ -1,5 +1,5 @@
+import { needsPasskeyStepUp } from '@/lib/auth/passkey-step-up-denial';
 import type { inboxDecisionRequest } from './inbox-decision-request';
-import { needsPasskeyStepUp } from './privacy-lock/step-up-denial';
 
 type InboxDecisionRequest = ReturnType<typeof inboxDecisionRequest>;
 

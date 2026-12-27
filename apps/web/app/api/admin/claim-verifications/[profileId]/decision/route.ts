@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { operatorForbiddenBody } from '@/lib/auth/passkey-step-up-denial';
 import { claimDecisionResponse } from '@/lib/claim/claim-verification-http';
 import { decideClaimVerification } from '@/lib/claim/claim-verification-review.server';
 import { captureError } from '@/lib/error-tracking';
 import { parseJsonBody } from '@/lib/http/parse-json';
 import { getOvieOperatorEntitlements } from '@/lib/ovie/privacy-lock/access';
-import { operatorForbiddenBody } from '@/lib/ovie/privacy-lock/step-up-denial';
 
 const ROUTE = '/api/admin/claim-verifications/[profileId]/decision';
 const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' } as const;

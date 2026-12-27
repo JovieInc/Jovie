@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { NextResponse } from 'next/server';
+import { operatorForbiddenBody } from '@/lib/auth/passkey-step-up-denial';
 import { captureError } from '@/lib/error-tracking';
 import {
   closeLinearIssue,
@@ -12,7 +13,6 @@ import {
   linearAnswerComment,
 } from '@/lib/ovie/linear-ask';
 import { getOvieOperatorEntitlements } from '@/lib/ovie/privacy-lock/access';
-import { operatorForbiddenBody } from '@/lib/ovie/privacy-lock/step-up-denial';
 import { logger } from '@/lib/utils/logger';
 
 export const runtime = 'nodejs';
