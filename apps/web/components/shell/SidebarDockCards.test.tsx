@@ -1,5 +1,4 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { type ComponentPropsWithoutRef, forwardRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { banner } from '@/components/feedback/banner-store';
 import { DesktopUpdateControl } from '@/components/organisms/desktop-update/DesktopUpdateControl';
@@ -12,22 +11,12 @@ import {
 } from './SidebarDock';
 import { DockWhatsNewCard } from './SidebarDockCards';
 
-// Expose the Next Link contract without starting a router in jsdom.
-vi.mock('next/link', () => ({
-  default: forwardRef<
-    HTMLAnchorElement,
-    ComponentPropsWithoutRef<'a'> & { readonly prefetch?: boolean }
-  >(function TestLink({ prefetch, ...props }, ref) {
-    return <a {...props} data-prefetch={String(prefetch)} ref={ref} />;
-  }),
-}));
-
 const release = {
   id: '2026-10-15',
   title: 'Your latest releases',
   date: '2026-10-15',
   summary: 'See what changed.',
-  url: '/changelog',
+  url: 'https://jov.ie/changelog/2026-10-15',
   highlights: [],
   dogfood: [],
 };
@@ -84,8 +73,9 @@ describe('SidebarDock cards on the sidebar surface', () => {
       name: 'Read update: Your latest releases',
     });
     expect(link).toHaveTextContent('Read update');
-    expect(link).toHaveAttribute('href', '/changelog');
-    expect(link).toHaveAttribute('data-prefetch', 'false');
+    expect(link).toHaveAttribute('href', release.url);
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     expect(link).not.toHaveClass('bg-btn-primary');
     expect(within(card).getAllByRole('button')).toHaveLength(1);
     await expectNoA11yViolations(container);
@@ -102,6 +92,7 @@ describe('SidebarDock cards on the sidebar surface', () => {
     const src = '/images/changelog/setup.webp';
     render(
       <DockWhatsNewCard
+        url={release.url}
         title={title}
         deck='October 15, 2026'
         picture={src}

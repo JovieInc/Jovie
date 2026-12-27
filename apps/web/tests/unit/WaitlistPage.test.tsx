@@ -103,7 +103,10 @@ describe('WaitlistPage', () => {
     const result = await WaitlistPage();
 
     expect(result.type.name).toBe('WaitlistRouteWithContract');
-    expect(result.props.children.type).toBe(WaitlistPublicLanding);
+    expect(result.props.children.type).toBe('main');
+    expect(result.props.children.props.children.type).toBe(
+      WaitlistPublicLanding
+    );
     expect(mockRedirect).not.toHaveBeenCalled();
     expect(mockNotFound).not.toHaveBeenCalled();
     expect(mockResolveUserState).toHaveBeenCalledWith({

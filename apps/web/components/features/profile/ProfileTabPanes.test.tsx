@@ -61,6 +61,7 @@ function scrollTo(top: number) {
   act(() => {
     root.scrollTop = top;
     fireEvent.scroll(root);
+    fireEvent(root, new Event('scrollend'));
   });
 }
 
@@ -86,7 +87,7 @@ describe('ProfileTabPanes (JOV-17936)', () => {
     ).toEqual(['tour', 'about']);
   });
 
-  it('lights Home only at the very top of the first tab', async () => {
+  it('lights Home only at the very top without a featured cover', async () => {
     const { container } = render(<Harness />);
     await expectNoA11yViolations(container);
     expect(lit()).toEqual(['Home']);

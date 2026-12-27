@@ -1,0 +1,70 @@
+.muted {
+  /* Display-only hosts cannot supply pixels for the accent layer. */
+  --cover-filter: grayscale(1);
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: var(--color-bg-surface-1);
+}
+
+.muted > img,
+.muted > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: var(--cover-opacity, 0.68);
+  transition:
+    filter var(--ds-motion-subtle-duration) ease-out,
+    opacity var(--ds-motion-subtle-duration) ease-out;
+}
+
+.muted > img {
+  filter: var(--cover-filter);
+}
+
+.muted > img:has(+ canvas[data-ready]) {
+  opacity: var(--cover-opacity, 0);
+}
+
+.muted > canvas {
+  opacity: var(--muted-opacity, 0.68);
+}
+
+.muted > canvas:not([data-ready]) {
+  visibility: hidden;
+}
+
+.muted::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 6%);
+}
+
+@media (hover: hover) {
+  :is(tr, [data-shell-release-row]):is(
+      :hover,
+      :focus-within,
+      [aria-selected="true"],
+      [data-selected="true"],
+      [data-state="open"],
+      [data-release-active="true"],
+      :global(.system-b-release-table-row--selected),
+      :global(.system-b-release-table-row--expanded)
+    )
+    .muted {
+    --cover-opacity: 1;
+    --cover-filter: none;
+    --muted-opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .muted > img,
+  .muted > canvas {
+    transition: none;
+  }
+}

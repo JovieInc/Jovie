@@ -11,9 +11,13 @@ import {
 import {
   type Capture,
   type Defect,
+  differenceMap,
+  differentParts,
   isApproved,
   isBlank,
   judge,
+  newDefects,
+  TILE,
   type Verdict,
   verdictMessage,
 } from './utils/picture-check';
@@ -190,6 +194,32 @@ async function readDefects(page: Page): Promise<Defect[]> {
   return defects;
 }
 
+/** Names what sits in the middle of each tile of the first screen. */
+const readParts = (page: Page) =>
+  page.evaluate(tile => {
+    const parts: string[] = [];
+    for (let y = tile / 2; y - tile / 2 < innerHeight; y += tile)
+      for (let x = tile / 2; x - tile / 2 < innerWidth; x += tile) {
+        const element = document.elementFromPoint(
+          Math.min(x, innerWidth - 1),
+          Math.min(y, innerHeight - 1)
+        );
+        const picture =
+          element instanceof HTMLImageElement
+            ? new URL(element.currentSrc || element.src).search.slice(0, 90)
+            : '';
+        const text = element?.childElementCount
+          ? ''
+          : (element?.textContent ?? '').trim().slice(0, 40);
+        parts.push(
+          element
+            ? `${element.tagName.toLowerCase()} ${picture || text}`.trim()
+            : ''
+        );
+      }
+    return parts;
+  }, TILE);
+
 const shoot = (page: Page) =>
   page.screenshot({ animations: 'disabled', caret: 'hide' });
 
@@ -229,10 +259,11 @@ async function capture(
   }
   const defects = await readDefects(page);
   const shots = [await shoot(page), await shoot(page)] as const;
+  const parts = await readParts(page);
   if (await isBlank(shots[0]))
     seen.push({ kind: 'blank', detail: 'one flat colour' });
   await page.close();
-  return { defects: [...seen, ...defects], shots };
+  return { defects: [...seen, ...defects], shots, parts };
 }
 
 async function readReceipt(): Promise<boolean> {
@@ -260,6 +291,23 @@ async function readReceipt(): Promise<boolean> {
   });
 }
 
+/**
+ * Visits main twice. A slow background looks still for a moment but different
+ * on the next visit, and only a second visit shows which parts those are.
+ */
+async function captureMain(
+  context: BrowserContext,
+  origin: string
+): Promise<Capture> {
+  const first = await capture(context, origin);
+  const second = await capture(context, origin);
+  const occasional = newDefects(first.defects, second.defects);
+  return {
+    defects: [...first.defects, ...occasional],
+    shots: [first.shots[0], second.shots[0]],
+  };
+}
+
 const originOf = (baseURL: string | undefined) =>
   new URL(baseURL ?? 'http://localhost:3230').origin;
 
@@ -275,23 +323,35 @@ test.describe('homepage picture check', () => {
       baseURL,
     }, testInfo) => {
       const origin = originOf(baseURL);
-      const [main, change] = await Promise.all(
-        [BEFORE_URL, origin].map(async serveFrom => {
-          const context = await openContext(browser, origin, serveFrom, screen);
-          const captured = await capture(context, origin);
-          await context.close();
-          return captured;
-        })
-      );
-      if (!main || !change) throw new Error('A side was not captured');
-      for (const [side, { shots }] of Object.entries({ main, change }))
+      const side = async (serveFrom: string, take: typeof captureMain) => {
+        const context = await openContext(browser, origin, serveFrom, screen);
+        const captured = await take(context, origin);
+        await context.close();
+        return captured;
+      };
+      const [main, change] = await Promise.all([
+        side(BEFORE_URL, captureMain),
+        side(origin, capture),
+      ]);
+      for (const [name, { shots }] of Object.entries({ main, change }))
         writeFileSync(
-          testInfo.outputPath(`homepage-${screen.width}-${side}.png`),
+          testInfo.outputPath(`homepage-${screen.width}-${name}.png`),
           shots[0]
         );
       const verdict = await judge(main, change, await readReceipt());
       const message = verdictMessage(`${screen.width}px`, verdict);
       console.log(message);
+      if (main.defects.length > 0)
+        console.log(
+          `  main already has: ${main.defects.map(({ kind, detail }) => `${kind} (${detail})`).join('; ')}`
+        );
+      if (verdict.changed > 0) {
+        const map = await differenceMap(main.shots, change.shots);
+        console.log(map);
+        console.log(
+          `  different: ${differentParts(map, change.parts).join(' | ')}`
+        );
+      }
       expect(verdict.kind, message).toBe('pass');
     });
   }
@@ -385,10 +445,11 @@ test.describe('homepage picture check proves itself', () => {
     test(`${expected}: ${name}`, async ({ browser, baseURL }) => {
       const origin = originOf(baseURL);
       const context = await openContext(browser, origin, BEFORE_URL, screen);
-      const main = await capture(context, origin);
+      const main = await captureMain(context, origin);
       const changed = await capture(context, origin, change);
       await context.close();
       const verdict = await judge(main, changed, approved);
+      console.log(verdictMessage(name, verdict));
       expect(verdict.kind, verdictMessage(name, verdict)).toBe(expected);
       if (defect && verdict.kind === 'broken')
         expect(verdict.defects.map(({ kind }) => kind)).toContain(defect);

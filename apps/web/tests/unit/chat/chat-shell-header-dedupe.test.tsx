@@ -58,7 +58,7 @@ vi.mock('@/contexts/RightPanelContext', () => ({
   useRightPanel: () => null,
 }));
 
-vi.mock('@/features/dashboard/organisms/DashboardMobileTabs', () => ({
+vi.mock('@/features/dashboard/dashboard-nav/DashboardMobileTabs', () => ({
   DashboardMobileTabs: () => null,
 }));
 
