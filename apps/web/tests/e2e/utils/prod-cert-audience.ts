@@ -6,6 +6,7 @@ import {
   assertExactNavigationUrl,
   primeOriginBoundVercelBypass,
 } from '../../helpers/vercel-preview';
+import { AUDIENCE_VISITS_LABEL } from './audience-visits-row';
 import { syntheticTrafficHeaders } from './vercel-automation-headers';
 
 export function requireReturningArtist(
@@ -167,7 +168,7 @@ export async function verifyAudienceConsent(
         if (!(await details.getByText(campaign, { exact: true }).isVisible()))
           return null;
         const visits = details
-          .getByText('Visits', { exact: true })
+          .getByText(AUDIENCE_VISITS_LABEL)
           .locator('xpath=following-sibling::span[1]');
         return Number(await visits.innerText({ timeout: 3000 }));
       };

@@ -33,7 +33,7 @@ afterEach(() => {
 // Written, and run by no workflow (JOV-18246). Shrink-only: wire one into
 // ci-storybook-surfaces in ci.yml and delete its name, never add one.
 const NOT_RUN = `
-  account-menu-placement account-surface adaptive-onboarding-draft adaptive-task
+  account-menu-placement account-surface adaptive-task
   anchored-rail-icons auth-targets button-morph canonical-sidebar
   chat-tooltip-rail control-height dsp-admission entity-identity
   filter-focus home-survey-scroll icon-metrics kbd-motion
