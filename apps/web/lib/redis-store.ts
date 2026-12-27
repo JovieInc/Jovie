@@ -105,7 +105,7 @@ export function selectRedisStore(
     kind: 'memory',
     blockProductionUpstash: prodHost,
     warning: prodHost
-      ? `[redis] Refusing production Upstash host ${PRODUCTION_UPSTASH_HOST} outside production. Using the in-memory rate limiter and cache. ${ALLOW_PRODUCTION_UPSTASH_ENV} cannot override isolation.`
+      ? `Refusing production Upstash host ${PRODUCTION_UPSTASH_HOST} outside production. Using the in-memory rate limiter and cache. ${ALLOW_PRODUCTION_UPSTASH_ENV} is ignored.`
       : undefined,
   };
 }
