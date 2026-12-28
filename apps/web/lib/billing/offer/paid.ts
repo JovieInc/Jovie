@@ -17,6 +17,8 @@ export const paidScreen = {
   withEmails: 'Download your list, or get your badge next.',
   noEmails: 'Get your badge next.',
   open: 'Open Jovie',
+  back: 'Back To The Steps',
+  keep: 'Keep My Answer',
   steps: [
     'Copy this line.',
     'Paste it in one of these bios: Spotify, Instagram, X, TikTok, Facebook.',

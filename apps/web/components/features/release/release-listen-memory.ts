@@ -1,3 +1,5 @@
+import { reportHeldListen } from '@/lib/notifications/alerts-first';
+
 /**
  * What this tab remembers about leaving a release page to listen. Read-only
  * towards the remembered-service hop, which owns its own flag.
@@ -17,6 +19,7 @@ function readFlag(key: () => string): boolean {
 
 /** Call when the fan taps Listen. */
 export function rememberListen(): void {
+  reportHeldListen();
   try {
     globalThis.sessionStorage.setItem(listenedKey(), '1');
   } catch {
