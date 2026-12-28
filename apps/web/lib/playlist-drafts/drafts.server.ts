@@ -22,7 +22,7 @@ const digest = (token: string) =>
 const context = (id: string) =>
   ['playlist_drafts', id, 'access_token'] as const;
 const staff = (actorId: string) =>
-  ({ actorId, system: true, retry: 'serialization' }) as const;
+  ({ actorId, retry: 'serialization' }) as const;
 const name = z
   .string()
   .trim()
@@ -124,7 +124,7 @@ export async function resolveDraft(token: string) {
         .from(drafts)
         .where(and(active, eq(drafts.tokenDigest, digest(token))))
         .limit(1),
-    { actorId: 'playlist-draft-reader', system: true, retry: 'serialization' }
+    { actorId: 'playlist-draft-reader', retry: 'serialization' }
   );
   return row ?? null;
 }

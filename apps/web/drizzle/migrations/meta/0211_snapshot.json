@@ -1,5 +1,5 @@
 {
-  "id": "129235f6-07c0-45da-8ae2-de44f5161a09",
+  "id": "27b2a389-b330-4608-8a03-cfe15613c599",
   "prevId": "69afc36e-4154-4cf5-928d-af4535f993b1",
   "version": "7",
   "dialect": "postgresql",
@@ -31648,7 +31648,7 @@
           "value": "char_length(\"playlist_drafts\".\"title\") between 1 and 240 and char_length(\"playlist_drafts\".\"curator\") between 1 and 120 and position('@' in \"playlist_drafts\".\"title\") = 0 and position('@' in \"playlist_drafts\".\"curator\") = 0"
         }
       },
-      "isRLSEnabled": true
+      "isRLSEnabled": false
     },
     "public.pre_save_tokens": {
       "name": "pre_save_tokens",

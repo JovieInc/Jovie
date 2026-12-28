@@ -49,9 +49,10 @@ vi.mock('@/app/app/(shell)/admin/playlists/playlists-data', () => ({
 vi.mock('@/lib/db/legacy-transaction', () => ({
   runAtomicDbOperation: (
     fn: (tx: unknown) => Promise<unknown>,
-    options: { system?: boolean }
+    options: { actorId: string; system?: boolean }
   ) => {
-    expect(options.system).toBe(true);
+    expect(options.system).toBeUndefined();
+    expect(options.actorId).not.toBe('system_ingestion');
     return db.transaction(tx => fn(tx));
   },
 }));
@@ -100,7 +101,7 @@ async function notFound(token: string, ua?: string) {
 }
 beforeAll(async () => {
   await pg.exec(
-    `CREATE ROLE visitor; CREATE FUNCTION is_system_rls_session() RETURNS boolean LANGUAGE sql AS 'SELECT false';`
+    'CREATE ROLE visitor; ALTER DEFAULT PRIVILEGES GRANT ALL ON TABLES TO PUBLIC;'
   );
   await pg.exec(
     readFileSync(
@@ -108,7 +109,6 @@ beforeAll(async () => {
       'utf8'
     )
   );
-  await pg.exec('GRANT ALL ON playlist_drafts TO visitor');
 }, 30000);
 beforeEach(async () => {
   await pg.exec('TRUNCATE playlist_drafts');
@@ -232,23 +232,31 @@ describe('private playlist draft', () => {
       expect(await createDraft(staff, { ...data, ...invalid })).toBeNull();
     expect(await listDrafts(staff)).toEqual([]);
   });
-  it('prevents direct reads and writes outside a system session', async () => {
-    await make();
+  it('denies direct access even with permissive defaults, without adding policies', async () => {
+    const row = await make();
+    expect(
+      (
+        await pg.query(
+          "SELECT policyname FROM pg_policies WHERE tablename='playlist_drafts'"
+        )
+      ).rows
+    ).toEqual([]);
     await pg.exec('SET ROLE visitor');
     try {
-      expect((await pg.query('SELECT * FROM playlist_drafts')).rows).toEqual(
-        []
-      );
-      expect(
-        (
-          await pg.query(
-            'UPDATE playlist_drafts SET disabled_at=now() RETURNING id'
-          )
-        ).rows
-      ).toEqual([]);
+      for (const statement of [
+        'SELECT * FROM playlist_drafts',
+        'INSERT INTO playlist_drafts DEFAULT VALUES',
+        'UPDATE playlist_drafts SET disabled_at=now()',
+        'DELETE FROM playlist_drafts',
+      ]) {
+        await expect(pg.query(statement)).rejects.toMatchObject({
+          code: '42501',
+        });
+      }
     } finally {
       await pg.exec('RESET ROLE');
     }
+    expect(await draftPath(staff, row.id)).not.toBeNull();
   });
   it('blocks a signed-in artist at the page and each action', async () => {
     const row = await make();

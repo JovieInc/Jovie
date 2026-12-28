@@ -14,8 +14,4 @@ CREATE TABLE IF NOT EXISTS "playlist_drafts" (
 	CONSTRAINT "playlist_draft_names" CHECK (char_length("playlist_drafts"."title") between 1 and 240 and char_length("playlist_drafts"."curator") between 1 and 120 and position('@' in "playlist_drafts"."title") = 0 and position('@' in "playlist_drafts"."curator") = 0)
 );
 --> statement-breakpoint
-ALTER TABLE "playlist_drafts" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
-ALTER TABLE "playlist_drafts" FORCE ROW LEVEL SECURITY;--> statement-breakpoint
-DROP POLICY IF EXISTS "playlist_drafts_system" ON "playlist_drafts";--> statement-breakpoint
-CREATE POLICY "playlist_drafts_system" ON "playlist_drafts" FOR ALL
-  USING (is_system_rls_session()) WITH CHECK (is_system_rls_session());
+REVOKE ALL ON TABLE "playlist_drafts" FROM PUBLIC;
