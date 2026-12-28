@@ -148,8 +148,9 @@ final class JovieUITests: XCTestCase {
     XCTAssertFalse(app.buttons["public-profile-browser-forward"].exists)
     XCTAssertFalse(app.buttons["public-profile-browser-reload"].exists)
     // Use the local ready marker because WKWebView text is unreliable in XCTest.
+    // The first web view on a fresh simulator took up to 11 seconds to start in CI.
     XCTAssertTrue(
-      app.staticTexts["public-profile-content-ready"].waitForExistence(timeout: 3),
+      app.staticTexts["public-profile-content-ready"].waitForExistence(timeout: 20),
       "Embedded public-profile content did not finish loading.\n\(app.debugDescription)"
     )
     attachScreenshot(named: "public-profile-browser", app: app)
@@ -179,7 +180,7 @@ final class JovieUITests: XCTestCase {
     )
     app.buttons["Retry"].tap()
     XCTAssertTrue(
-      app.staticTexts["public-profile-content-ready"].waitForExistence(timeout: 5),
+      app.staticTexts["public-profile-content-ready"].waitForExistence(timeout: 20),
       "Retry did not recover the embedded browser.\n\(app.debugDescription)"
     )
   }
@@ -1381,9 +1382,9 @@ final class JovieUITests: XCTestCase {
     let heightBefore = composer.frame.height
     XCTAssertEqual(
       heightBefore,
-      52,
+      56,
       accuracy: 2,
-      "Empty composer left the reserved 52pt capsule bar.\n\(app.debugDescription)"
+      "Empty composer left the reserved 56pt docked bar.\n\(app.debugDescription)"
     )
     XCTAssertFalse(
       app.descendants(matching: .any)["chat-composer-send"].exists,
@@ -1560,14 +1561,14 @@ final class JovieUITests: XCTestCase {
   func testAudienceHighlightsLaunchShowsHeroAndStatTiles() {
     let app = launchMockApp(
       launchArgument: "-ui-testing-audience",
-      expectedElementDescription: "\"Profile views\""
+      expectedElementDescription: "\"Profile views, last 7 days\""
     ) {
-      $0.staticTexts["Profile views"]
+      $0.staticTexts["Profile views, last 7 days"]
     }
 
-    XCTAssertTrue(app.staticTexts["Audience"].exists)
+    XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label == %@", "Audience")).count, 1)
     XCTAssertTrue(app.staticTexts["1,284"].exists)
-    XCTAssertTrue(app.staticTexts["+18% vs last week"].exists)
+    XCTAssertTrue(app.staticTexts["+18% on last week"].exists)
     XCTAssertTrue(app.staticTexts["Unique fans"].exists)
     XCTAssertTrue(app.staticTexts["Subscribed fans"].exists)
     XCTAssertTrue(app.staticTexts["Link clicks"].exists)
@@ -1589,7 +1590,7 @@ final class JovieUITests: XCTestCase {
 
     audienceSurface.tap()
     XCTAssertTrue(
-      app.staticTexts["Profile views"].waitForExistence(timeout: 3),
+      app.staticTexts["Profile views, last 7 days"].waitForExistence(timeout: 3),
       "Audience drawer surface did not open highlights.\n\(app.debugDescription)"
     )
   }

@@ -240,19 +240,18 @@ export async function lookupMusicBrainzByIsrc(
 }
 
 export async function bulkLookupMusicBrainzByIsrc(
-  isrcs: string[]
+  isrcs: string[],
+  strict = false
 ): Promise<Map<string, MusicBrainzRecording>> {
   const results = new Map<string, MusicBrainzRecording>();
   for (const isrc of isrcs) {
     try {
-      const recordings = await lookupMusicBrainzByIsrc(isrc);
-      const recording = selectMusicBrainzRecording(recordings);
+      const found = await lookupMusicBrainzByIsrc(isrc, undefined, strict);
+      const recording = selectMusicBrainzRecording(found);
       if (recording) results.set(isrc.toUpperCase(), recording);
     } catch (error) {
-      logger.warn('MusicBrainz ISRC lookup failed during bulk lookup', {
-        isrc,
-        error,
-      });
+      if (strict) throw error;
+      logger.warn('MusicBrainz bulk ISRC lookup failed', { isrc, error });
     }
   }
   return results;

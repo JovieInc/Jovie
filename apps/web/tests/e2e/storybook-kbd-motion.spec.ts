@@ -19,9 +19,10 @@ test.describe('Kbd Storybook browser proof', () => {
       );
 
       for (const [story, labels, variant] of [
-        ['default', ['⌘K'], 'default'],
+        // A keycap with a modifier glyph also carries its spoken key names.
+        ['default', ['⌘KCommand K'], 'default'],
         ['tooltip-variant', ['Esc'], 'tooltip'],
-        ['shortcut-sequence', ['⌘', 'Shift', 'P'], 'default'],
+        ['shortcut-sequence', ['⌘Command', 'Shift', 'P'], 'default'],
       ] as const) {
         await page.goto(
           `/iframe.html?id=ui-atoms-kbd--${story}&viewMode=story`,

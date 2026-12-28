@@ -91,6 +91,7 @@ export const RESERVED_USERNAMES = [
   'help',
   'faq',
   'support',
+  'chloe', // our support agent signs with jov.ie/chloe
   'blog',
   'news',
   'press',

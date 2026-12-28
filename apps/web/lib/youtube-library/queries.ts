@@ -19,18 +19,17 @@ import {
 } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { creatorProfiles, userProfileClaims } from '@/lib/db/schema/profiles';
-import type {
-  YoutubeThumbnailVersion,
-  YoutubeVideo,
-  YoutubeVideoMetricSnapshot,
-  YoutubeVideoReleaseLink,
-} from '@/lib/db/schema/youtube-library';
 import {
+  type YoutubeThumbnailVersion,
+  type YoutubeVideo,
+  type YoutubeVideoMetricSnapshot,
+  type YoutubeVideoReleaseLink,
   youtubeThumbnailVersions,
   youtubeVideoMetricSnapshots,
   youtubeVideoReleaseLinks,
   youtubeVideos,
 } from '@/lib/db/schema/youtube-library';
+import { notStagedUpload, shownVideos } from './public-upload-state';
 import type { YouTubeMetricWindow } from './types';
 
 const MAX_LIST_LIMIT = 100;
@@ -286,7 +285,7 @@ export async function listVideosForLibraryProjection(input: {
   const videos = await db
     .select()
     .from(youtubeVideos)
-    .where(eq(youtubeVideos.creatorProfileId, input.creatorProfileId))
+    .where(shownVideos(input.creatorProfileId))
     .orderBy(desc(youtubeVideos.publishedAt));
   if (videos.length === 0) return [];
 
@@ -336,8 +335,8 @@ export async function listChannelVideoLedgerForProfile(input: {
     .select()
     .from(youtubeVideos)
     .where(
-      and(
-        eq(youtubeVideos.creatorProfileId, input.creatorProfileId),
+      shownVideos(
+        input.creatorProfileId,
         eq(youtubeVideos.channelId, input.channelId)
       )
     )
@@ -418,8 +417,8 @@ export async function getVideoMetricsForProfile(
     .select({ id: youtubeVideos.id })
     .from(youtubeVideos)
     .where(
-      and(
-        eq(youtubeVideos.creatorProfileId, input.creatorProfileId),
+      shownVideos(
+        input.creatorProfileId,
         eq(youtubeVideos.videoId, input.videoId)
       )
     )
@@ -553,8 +552,8 @@ export async function getVideoPkForProfile(input: {
     .select({ id: youtubeVideos.id })
     .from(youtubeVideos)
     .where(
-      and(
-        eq(youtubeVideos.creatorProfileId, input.creatorProfileId),
+      shownVideos(
+        input.creatorProfileId,
         eq(youtubeVideos.videoId, input.videoId)
       )
     )
@@ -569,6 +568,6 @@ export async function countVideosForChannel(
   const [row] = await db
     .select({ count: drizzleSql<number>`count(*)::int` })
     .from(youtubeVideos)
-    .where(eq(youtubeVideos.channelId, channelId));
+    .where(and(eq(youtubeVideos.channelId, channelId), notStagedUpload()));
   return row?.count ?? 0;
 }
