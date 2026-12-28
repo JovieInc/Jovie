@@ -148,6 +148,10 @@ export const SERVER_ANALYTICS_EVENTS = {
     category: 'release',
     properties: ['code', 'eventId', 'provider'],
   },
+  // Whether a returning fan shown the song page once still taps Listen. The
+  // visit id is random, made for that visit, and joins to nothing else.
+  returning_fan_alerts_seen: { category: 'release', properties: ['visit_id'] },
+  returning_fan_listened: { category: 'release', properties: ['visit_id'] },
   smart_link_clicked: {
     category: 'release',
     properties: [

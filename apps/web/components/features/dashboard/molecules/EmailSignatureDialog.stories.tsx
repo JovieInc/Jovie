@@ -7,15 +7,6 @@ const input: EmailSignatureInput = {
   handle: 'sashawaves',
   tagline: 'Independent artist',
   avatarUrl: null,
-  socials: [
-    { label: 'Instagram', url: 'https://instagram.com/sashawaves' },
-    { label: 'Spotify', url: 'https://open.spotify.com/artist/sashawaves' },
-  ],
-  latestRelease: {
-    title: 'Skyline Dreams',
-    url: 'https://jov.ie/sashawaves/skyline-dreams',
-    artworkUrl: null,
-  },
 };
 
 const meta = {
@@ -56,12 +47,6 @@ export const LongContent: Story = {
       name: 'Sasha Waves and the Midnight Orchestra — International Tour Edition',
       tagline:
         'Independent artists, producers, and collaborators sharing new releases, live sessions, and stories from the road around the world.',
-      latestRelease: {
-        title:
-          'Skyline Dreams: Live From the Midnight Sessions — Deluxe Edition',
-        url: 'https://jov.ie/sashawaves/skyline-dreams',
-        artworkUrl: null,
-      },
     },
   },
 };

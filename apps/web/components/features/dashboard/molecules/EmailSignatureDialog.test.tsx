@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { toast } from '@/components/feedback';
-import { copyToClipboard } from '@/hooks/useClipboard';
+import { copyRichTextToClipboard, copyToClipboard } from '@/hooks/useClipboard';
 import {
   buildEmailSignature,
   type EmailSignatureInput,
@@ -10,7 +10,10 @@ import {
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { EmailSignatureDialog } from './EmailSignatureDialog';
 
-vi.mock('@/hooks/useClipboard', () => ({ copyToClipboard: vi.fn() }));
+vi.mock('@/hooks/useClipboard', () => ({
+  copyRichTextToClipboard: vi.fn(),
+  copyToClipboard: vi.fn(),
+}));
 vi.mock('@/components/feedback', () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));
@@ -39,11 +42,23 @@ const rtlInput: EmailSignatureInput = {
 const auditDialog = () =>
   expectNoA11yViolations(screen.getByRole('dialog'), { iframes: false });
 
+function expectCopied(kind: 'rich' | 'text') {
+  const signature = buildEmailSignature(input);
+  if (kind === 'rich') {
+    expect(copyRichTextToClipboard).toHaveBeenCalledExactlyOnceWith(signature);
+    expect(copyToClipboard).not.toHaveBeenCalled();
+    return;
+  }
+  expect(copyToClipboard).toHaveBeenCalledExactlyOnceWith(signature.text);
+  expect(copyRichTextToClipboard).not.toHaveBeenCalled();
+}
+
 describe('EmailSignatureDialog', () => {
   const originalDir = document.documentElement.getAttribute('dir');
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(copyRichTextToClipboard).mockResolvedValue(true);
     vi.mocked(copyToClipboard).mockResolvedValue(true);
   });
 
@@ -53,7 +68,7 @@ describe('EmailSignatureDialog', () => {
   });
 
   it.each([
-    ['html', 'Copy HTML', 'Email Signature copied'],
+    ['rich', 'Copy Signature', 'Email Signature copied'],
     ['text', 'Copy As Plain Text', 'Plain text signature copied'],
   ] as const)(
     'copies the generated %s signature',
@@ -64,9 +79,7 @@ describe('EmailSignatureDialog', () => {
 
       await user.click(button);
 
-      expect(copyToClipboard).toHaveBeenCalledExactlyOnceWith(
-        buildEmailSignature(input)[kind]
-      );
+      expectCopied(kind);
       expect(toast.success).toHaveBeenCalledExactlyOnceWith(message);
       expect(toast.error).not.toHaveBeenCalled();
       // The check icon is the dialog's visible copied feedback.
@@ -76,11 +89,12 @@ describe('EmailSignatureDialog', () => {
   );
 
   it.each([
-    ['html', 'Copy HTML'],
+    ['rich', 'Copy Signature'],
     ['text', 'Copy As Plain Text'],
   ] as const)(
     'reports a failed %s copy without showing copied feedback',
     async (kind, label) => {
+      vi.mocked(copyRichTextToClipboard).mockResolvedValue(false);
       vi.mocked(copyToClipboard).mockResolvedValue(false);
       const user = userEvent.setup();
       render(<EmailSignatureDialog open onClose={vi.fn()} input={input} />);
@@ -88,9 +102,7 @@ describe('EmailSignatureDialog', () => {
 
       await user.click(button);
 
-      expect(copyToClipboard).toHaveBeenCalledExactlyOnceWith(
-        buildEmailSignature(input)[kind]
-      );
+      expectCopied(kind);
       expect(toast.error).toHaveBeenCalledExactlyOnceWith(
         'Failed to copy signature'
       );
@@ -111,11 +123,12 @@ describe('EmailSignatureDialog', () => {
     expect(
       screen.queryByTitle('Email Signature preview')
     ).not.toBeInTheDocument();
-    for (const name of ['Copy HTML', 'Copy As Plain Text']) {
+    for (const name of ['Copy Signature', 'Copy As Plain Text']) {
       const button = screen.getByRole('button', { name });
       expect(button).toBeDisabled();
       await user.click(button);
     }
+    expect(copyRichTextToClipboard).not.toHaveBeenCalled();
     expect(copyToClipboard).not.toHaveBeenCalled();
     await auditDialog();
 
@@ -126,7 +139,9 @@ describe('EmailSignatureDialog', () => {
       'srcDoc',
       expect.stringContaining(`<body>${buildEmailSignature(input).html}</body>`)
     );
-    expect(screen.getByRole('button', { name: 'Copy HTML' })).toBeEnabled();
+    expect(
+      screen.getByRole('button', { name: 'Copy Signature' })
+    ).toBeEnabled();
     await user.click(
       screen.getByRole('button', { name: 'Copy As Plain Text' })
     );
@@ -139,35 +154,35 @@ describe('EmailSignatureDialog', () => {
     const user = userEvent.setup();
     const props = { input, onClose: vi.fn() };
     const { rerender } = render(<EmailSignatureDialog {...props} open />);
-    await user.click(screen.getByRole('button', { name: 'Copy HTML' }));
+    await user.click(screen.getByRole('button', { name: 'Copy Signature' }));
     expect(
       screen
-        .getByRole('button', { name: 'Copy HTML' })
+        .getByRole('button', { name: 'Copy Signature' })
         .querySelector('.lucide-check')
     ).toBeInTheDocument();
 
     rerender(<EmailSignatureDialog {...props} open={false} />);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     rerender(<EmailSignatureDialog {...props} open />);
-    const button = screen.getByRole('button', { name: 'Copy HTML' });
+    const button = screen.getByRole('button', { name: 'Copy Signature' });
     expect(button.querySelector('.lucide-copy')).toBeInTheDocument();
     expect(button.querySelector('.lucide-check')).not.toBeInTheDocument();
     await user.click(button);
-    expect(copyToClipboard).toHaveBeenCalledTimes(2);
+    expect(copyRichTextToClipboard).toHaveBeenCalledTimes(2);
   });
 
   it('requests closing when Escape is pressed from a dialog control', async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
     render(<EmailSignatureDialog open onClose={onClose} input={input} />);
-    await user.click(screen.getByRole('button', { name: 'Copy HTML' }));
+    await user.click(screen.getByRole('button', { name: 'Copy Signature' }));
     await user.keyboard('{Escape}');
     expect(onClose).toHaveBeenCalledOnce();
   });
 
   it('ignores copy feedback from a dialog that closed before copying finished', async () => {
     let finishCopy!: (ok: boolean) => void;
-    vi.mocked(copyToClipboard).mockImplementationOnce(
+    vi.mocked(copyRichTextToClipboard).mockImplementationOnce(
       () =>
         new Promise(resolve => {
           finishCopy = resolve;
@@ -176,7 +191,7 @@ describe('EmailSignatureDialog', () => {
     const user = userEvent.setup();
     const props = { input, onClose: vi.fn() };
     const { rerender } = render(<EmailSignatureDialog {...props} open />);
-    await user.click(screen.getByRole('button', { name: 'Copy HTML' }));
+    await user.click(screen.getByRole('button', { name: 'Copy Signature' }));
     rerender(<EmailSignatureDialog {...props} open={false} />);
     rerender(<EmailSignatureDialog {...props} open />);
 
@@ -185,7 +200,7 @@ describe('EmailSignatureDialog', () => {
     expect(toast.success).not.toHaveBeenCalled();
     expect(
       screen
-        .getByRole('button', { name: 'Copy HTML' })
+        .getByRole('button', { name: 'Copy Signature' })
         .querySelector('.lucide-check')
     ).not.toBeInTheDocument();
     await auditDialog();
@@ -194,22 +209,21 @@ describe('EmailSignatureDialog', () => {
   it('keeps the latest copy feedback when earlier clipboard work finishes last', async () => {
     let finishHtml!: (ok: boolean) => void;
     let finishText!: (ok: boolean) => void;
-    vi.mocked(copyToClipboard)
-      .mockImplementationOnce(
-        () =>
-          new Promise(resolve => {
-            finishHtml = resolve;
-          })
-      )
-      .mockImplementationOnce(
-        () =>
-          new Promise(resolve => {
-            finishText = resolve;
-          })
-      );
+    vi.mocked(copyRichTextToClipboard).mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          finishHtml = resolve;
+        })
+    );
+    vi.mocked(copyToClipboard).mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          finishText = resolve;
+        })
+    );
     const user = userEvent.setup();
     render(<EmailSignatureDialog open onClose={vi.fn()} input={input} />);
-    const html = screen.getByRole('button', { name: 'Copy HTML' });
+    const html = screen.getByRole('button', { name: 'Copy Signature' });
     const text = screen.getByRole('button', { name: 'Copy As Plain Text' });
     await user.click(html);
     await user.click(text);
@@ -255,12 +269,53 @@ describe('EmailSignatureDialog', () => {
     const user = userEvent.setup();
     const props = { input, onClose: vi.fn() };
     const { rerender } = render(<EmailSignatureDialog {...props} open />);
-    await user.click(screen.getByRole('button', { name: 'Copy HTML' }));
+    await user.click(screen.getByRole('button', { name: 'Copy Signature' }));
     rerender(<EmailSignatureDialog {...props} open />);
     expect(
       screen
-        .getByRole('button', { name: 'Copy HTML' })
+        .getByRole('button', { name: 'Copy Signature' })
         .querySelector('.lucide-check')
     ).toBeInTheDocument();
+  });
+
+  it('puts the typed line in the preview and in the copy, then forgets it', async () => {
+    const user = userEvent.setup();
+    const props = { input, onClose: vi.fn() };
+    const { rerender } = render(<EmailSignatureDialog {...props} open />);
+    const line = screen.getByLabelText('Line Under The Name');
+    expect(line).toHaveValue('Independent artist');
+
+    await user.clear(line);
+    await user.type(line, 'Founder @ Jovie');
+
+    const edited = buildEmailSignature({
+      ...input,
+      tagline: 'Founder @ Jovie',
+    });
+    expect(screen.getByTitle('Email Signature preview')).toHaveAttribute(
+      'srcDoc',
+      expect.stringContaining(edited.html)
+    );
+    await user.click(screen.getByRole('button', { name: 'Copy Signature' }));
+    expect(copyRichTextToClipboard).toHaveBeenCalledExactlyOnceWith(edited);
+    await auditDialog();
+
+    rerender(<EmailSignatureDialog {...props} open={false} />);
+    rerender(<EmailSignatureDialog {...props} open />);
+    expect(screen.getByLabelText('Line Under The Name')).toHaveValue(
+      'Independent artist'
+    );
+  });
+
+  it('drops the line when it is emptied', async () => {
+    const user = userEvent.setup();
+    render(<EmailSignatureDialog open onClose={vi.fn()} input={input} />);
+    await user.clear(screen.getByLabelText('Line Under The Name'));
+    await user.click(
+      screen.getByRole('button', { name: 'Copy As Plain Text' })
+    );
+    expect(copyToClipboard).toHaveBeenCalledExactlyOnceWith(
+      buildEmailSignature({ ...input, tagline: '' }).text
+    );
   });
 });

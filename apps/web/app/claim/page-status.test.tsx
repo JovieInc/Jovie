@@ -113,6 +113,25 @@ it('offers a recheck for a held artist without issuing a proof code', async () =
   ).toBeVisible();
   expect(document.body).not.toHaveTextContent(CODE);
 });
+it('shows the same Spotify wait without disclosing a typed name', async () => {
+  h.read.mockResolvedValue(null);
+  h.profiles.mockResolvedValue([
+    {
+      settings: {
+        claimNameHold: {
+          name: 'Invented Finch',
+          requestedAt: NOW.toISOString(),
+        },
+      },
+    },
+  ]);
+  await open({ state: 'status' });
+  expect(
+    screen.getByRole('heading', { name: 'Waiting for Spotify' })
+  ).toBeVisible();
+  expect(document.body).not.toHaveTextContent('Invented Finch');
+  expect(document.body).not.toHaveTextContent(CODE);
+});
 it('takes where the claim stands from the claim, never the URL', async () => {
   const sent = withProofSent(record, { code: CODE, place: 'x_bio', now: NOW });
   if (!sent) throw new Error('not sent');

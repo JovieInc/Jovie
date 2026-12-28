@@ -170,7 +170,9 @@ describe('runDataRetentionCleanup', () => {
         expect(params).toEqual(
           table === notificationSubscriptions
             ? [cutoff.toISOString(), cutoff.toISOString()]
-            : [cutoff.toISOString()]
+            : table === serverAnalyticsEvents
+              ? [cutoff.toISOString(), 'returning_fan_%']
+              : [cutoff.toISOString()]
         );
       }
     );
