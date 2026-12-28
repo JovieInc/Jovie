@@ -222,7 +222,7 @@ const DEFS: readonly ClaimDef[] = [
   },
   {
     id: 'billing.refund_approval',
-    appliesTo: o => o.terms.refund === 'none_partial_period',
+    appliesTo: o => o.terms.refund === 'one_full_refund',
     render: () => 'Charges and canceling. A person approves refunds',
   },
   {

@@ -20,6 +20,9 @@ describe('house profiles', () => {
       screen.getByRole('heading', { name: 'Chloe Virtual' })
     ).toBeVisible();
     expect(container).toHaveTextContent('Not a real person.');
+    expect(container).toHaveTextContent(
+      'Charges and canceling. A person approves refunds'
+    );
     expect(container).not.toHaveTextContent(/spotify|listener|artist/i);
     expect(screen.getByRole('link', { name: 'Get Help' })).toHaveAttribute(
       'href',
