@@ -37,7 +37,7 @@ const input = z
       .trim()
       .max(2048)
       .regex(
-        /^https:\/\/open\.spotify\.com\/(?:intl-[a-z]{2}\/)?playlist\/[a-zA-Z0-9]{22}\/?(?:[?#].*)?$/
+        /^https:\/\/open\.spotify\.com\/(?:intl-(?<locale>[a-z]{2})\/)?playlist\/[a-zA-Z0-9]{22}\/?(?:[?#].*)?$/
       ),
   })
   .strict();

@@ -12,13 +12,14 @@ import {
   it,
   vi,
 } from 'vitest';
-import { dynamic, GET } from '@/app/(dynamic)/playlists/draft/[token]/route';
+import { fetchCache, GET } from '@/app/(dynamic)/playlists/draft/[token]/route';
 import {
   copyPlaylistDraft,
   createPlaylistDraft,
   switchOffPlaylistDraft,
-} from '@/app/app/(shell)/admin/playlist-drafts/actions';
-import PlaylistDraftsPage from '@/app/app/(shell)/admin/playlist-drafts/page';
+} from '@/app/app/(shell)/admin/playlists/draft-actions';
+import PlaylistDraftsPage from '@/app/app/(shell)/admin/playlists/page';
+import { toRecordedAddress } from '@/lib/privacy/recorded-address';
 import {
   createDraft,
   disableDraft,
@@ -41,7 +42,17 @@ vi.mock('@/lib/auth/cached', () => ({
 vi.mock('@/components/features/admin/layout/AdminPage', () => ({
   AdminPage: () => null,
 }));
-vi.mock('@/app/app/(shell)/admin/playlist-drafts/PlaylistDrafts', () => ({
+vi.mock('@/app/app/(shell)/admin/playlists/playlist-actions', () => ({
+  approvePlaylist: vi.fn(),
+  rejectPlaylist: vi.fn(),
+}));
+vi.mock('@/app/app/(shell)/admin/playlists/playlists-data', () => ({
+  loadAdminPlaylists: vi.fn(),
+}));
+vi.mock('@/app/app/(shell)/admin/playlists/AdminPlaylistsContent', () => ({
+  AdminPlaylistsContent: () => null,
+}));
+vi.mock('@/app/app/(shell)/admin/playlists/PlaylistDrafts', () => ({
   PlaylistDrafts: () => null,
 }));
 vi.mock('@/lib/db/legacy-transaction', () => ({
@@ -161,7 +172,10 @@ describe('private playlist draft', () => {
     );
     const response = await open(row.token);
     expect(response.status).toBe(200);
-    expect(dynamic).toBe('force-dynamic');
+    expect(fetchCache).toBe('force-no-store');
+    expect(toRecordedAddress(`/playlists/draft/${row.token}`)).toBe(
+      '/playlists/draft/[token]'
+    );
     expect(response.headers.get('cache-control')).toBe('private, no-store');
     expect(response.headers.get('x-robots-tag')).toContain('noindex, nofollow');
     expect(response.headers.get('referrer-policy')).toBe('no-referrer');
@@ -191,6 +205,9 @@ describe('private playlist draft', () => {
     );
     expect(stored).not.toMatch(/ignored|thumbnail|Long 🌊|i.scdn|email/);
     expect(stored).not.toContain(row.token);
+    await disableDraft(staff, row.id);
+    await notFound(row.token);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
   it('keeps the typed name and Listen link on deadline or deletion, and rejects other image hosts', async () => {
     const { token } = await make();
@@ -246,7 +263,9 @@ describe('private playlist draft', () => {
     const row = await make();
     auth.page.mockRejectedValueOnce(new Error('redirect'));
     auth.action.mockResolvedValue(new Response(null, { status: 403 }));
-    await expect(PlaylistDraftsPage()).rejects.toThrow('redirect');
+    await expect(
+      PlaylistDraftsPage({ searchParams: Promise.resolve({ tab: 'drafts' }) })
+    ).rejects.toThrow('redirect');
     await expect(createPlaylistDraft(new FormData())).rejects.toThrow(
       'verification'
     );

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { PlaylistDrafts } from './PlaylistDrafts';
+import { PlaylistDrafts } from '@/app/app/(shell)/admin/playlists/PlaylistDrafts';
 
 const meta = {
   title: 'Admin/Playlist Drafts',

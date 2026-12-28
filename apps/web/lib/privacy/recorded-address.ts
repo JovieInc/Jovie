@@ -34,6 +34,7 @@ export const RECORDED_ROUTES: Readonly<Record<string, 'redact' | 'keep'>> = {
   '/l/[code]/claim': 'redact',
   '/out/[id]': 'redact',
   '/p/[token]': 'redact',
+  '/playlists/draft/[token]': 'redact',
   '/s/[code]': 'redact',
   '/v/[token]': 'redact',
 

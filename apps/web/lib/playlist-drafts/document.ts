@@ -36,7 +36,7 @@ button:enabled:hover{background:var(--surface)}
 .submit button{flex:none}
 iframe{display:block;width:100%;border:0;border-radius:${t.radius.lg}}
 dialog{margin:auto 0 0 auto;background:var(--ink);color:inherit;width:min(100%,460px);max-width:100%;height:100dvh;max-height:100dvh;border:1px solid var(--surface);padding:24px}
-dialog::backdrop{background:color-mix(in srgb, var(--ink) 70%,transparent)}
+dialog{box-shadow:0 0 0 100vmax color-mix(in srgb, var(--ink) 70%,transparent)}
 .close{float:right;border:none;width:46px;font-size:26px;line-height:1}
 label{display:grid;gap:6px;margin:22px 0;font-size:15px}
 input,button:disabled{width:100%;opacity:.62;cursor:not-allowed}
@@ -80,8 +80,8 @@ ${draft.cover ? `<a class="cover" ${link} aria-label="View playlist on Spotify">
 <button class="close" type="button" aria-label="Close">×</button>
 <h2 id="heading">Submit a Song</h2>
 <p id="preview">Preview. Songs can't be sent yet.</p>
-<label>Song link<input disabled placeholder="Paste a song link"></label>
-<label>Email<input disabled placeholder="Your email address"></label>
+<label>Song link<input disabled value="Paste a song link"></label>
+<label>Email<input disabled value="Your email address"></label>
 <button type="button" disabled>Submit a Song</button>
 </dialog>
 <script nonce="${draft.nonce}">
