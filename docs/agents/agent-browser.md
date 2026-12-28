@@ -2,7 +2,9 @@
 
 Gem blocks loopback. For a one-shot read there, pipe a self-contained synthetic
 page to `pnpm -s agent:read text - < fixture.html` (also `markdown` or `screenshot`).
-Run the port-based examples below on GitHub-hosted Linux, not Gem.
+Run the port-based examples below on GitHub-hosted Linux, not Gem. Prepare an
+empty local image there with `tar -cf - --files-from /dev/null | docker import - jovie-browser-empty:local`.
+The sandbox uses the runner's libraries, no external image and no Docker network.
 
 Use a dedicated local server with synthetic data only. Never point these commands
 at a credentialed app, production proxy, or a server with private data. Do not

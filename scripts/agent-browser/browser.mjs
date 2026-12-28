@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { hostname, tmpdir } from 'node:os';
@@ -36,6 +36,8 @@ export async function blood(url, args, run) {
   const binary = pkg.resolve(`${name}/bin/blood-browser`);
   const dir = mkdtempSync(join(tmpdir(), 'agent-browser-'));
   const servers = [];
+  const container = `jovie-blood-${process.pid}`;
+  const env = { HOME: '/tmp', PATH: '/usr/bin' };
   let child;
   try {
     if (url)
@@ -52,53 +54,92 @@ export async function blood(url, args, run) {
         join(dir, 'cdp')
       );
       servers.push(cdp);
-      endpoint = `http://127.0.0.1:${cdp.address().port}`;
+      const address = cdp.address();
+      if (!address || typeof address === 'string')
+        throw new Error('cdp-address');
+      endpoint = `http://127.0.0.1:${address.port}`;
     }
+    const sandbox = hosted
+      ? [
+          'run',
+          '--rm',
+          '--name',
+          container,
+          '--network=none',
+          '--read-only',
+          '--cap-drop=ALL',
+          '--security-opt=no-new-privileges',
+          '--user',
+          `${process.getuid()}:${process.getgid()}`,
+          '--tmpfs',
+          '/tmp:rw,nosuid,nodev',
+          '--workdir',
+          '/tmp',
+          '--env',
+          'HOME=/tmp',
+          '--env',
+          'PATH=/usr/bin',
+          '-v',
+          '/usr:/usr:ro',
+          '-v',
+          '/lib:/lib:ro',
+          '-v',
+          '/lib64:/lib64:ro',
+          '-v',
+          '/etc/fonts:/etc/fonts:ro',
+          '-v',
+          `${dir}:/pipes:rw`,
+          '-v',
+          `${binary}:/blood:ro`,
+          '-v',
+          `${join(import.meta.dirname, 'bridge.mjs')}:/bridge.mjs:ro`,
+          '-v',
+          `${process.execPath}:/node:ro`,
+          '--pull=never',
+          'jovie-browser-empty:local',
+        ]
+      : [
+          '--unshare-all',
+          '--die-with-parent',
+          '--new-session',
+          '--ro-bind',
+          '/usr',
+          '/usr',
+          '--symlink',
+          'usr/lib',
+          'lib',
+          '--symlink',
+          'usr/lib64',
+          'lib64',
+          '--ro-bind',
+          '/etc/fonts',
+          '/etc/fonts',
+          '--proc',
+          '/proc',
+          '--dev',
+          '/dev',
+          '--tmpfs',
+          '/tmp',
+          '--bind',
+          dir,
+          '/pipes',
+          '--ro-bind',
+          binary,
+          '/blood',
+          '--ro-bind',
+          join(import.meta.dirname, 'bridge.mjs'),
+          '/bridge.mjs',
+          '--ro-bind',
+          process.execPath,
+          '/node',
+          '--chdir',
+          '/tmp',
+        ];
     child = spawn(
-      '/usr/bin/bwrap',
-      [
-        '--unshare-all',
-        '--die-with-parent',
-        '--new-session',
-        '--ro-bind',
-        '/usr',
-        '/usr',
-        '--symlink',
-        'usr/lib',
-        'lib',
-        '--symlink',
-        'usr/lib64',
-        'lib64',
-        '--ro-bind',
-        '/etc/fonts',
-        '/etc/fonts',
-        '--proc',
-        '/proc',
-        '--dev',
-        '/dev',
-        '--tmpfs',
-        '/tmp',
-        '--bind',
-        dir,
-        '/pipes',
-        '--ro-bind',
-        binary,
-        '/blood',
-        '--ro-bind',
-        join(import.meta.dirname, 'bridge.mjs'),
-        '/bridge.mjs',
-        '--ro-bind',
-        process.execPath,
-        '/node',
-        '--chdir',
-        '/tmp',
-        '/node',
-        '/bridge.mjs',
-        url?.port ?? '0',
-        ...args,
-      ],
+      hosted ? '/usr/bin/docker' : '/usr/bin/bwrap',
+      [...sandbox, '/node', '/bridge.mjs', url?.port ?? '0', ...args],
       {
-        env: { HOME: '/tmp', PATH: '/usr/bin' },
+        env,
         stdio: ['ignore', 'pipe', 'ignore'],
       }
     );
@@ -107,6 +148,12 @@ export async function blood(url, args, run) {
       new Promise((_, reject) => child.once('error', reject)),
     ]);
   } finally {
+    if (hosted && child?.exitCode === null)
+      spawnSync('/usr/bin/docker', ['rm', '-f', container], {
+        env,
+        timeout: 5000,
+        stdio: 'ignore',
+      });
     child?.kill('SIGKILL');
     for (const server of servers) server.close();
     rmSync(dir, { recursive: true, force: true });

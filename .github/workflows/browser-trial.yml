@@ -26,11 +26,7 @@ jobs:
           cache: restore
       - name: Verify isolated Blood launch
         run: |
-          curl --fail --location --retry 3 https://us.archive.ubuntu.com/ubuntu/pool/main/b/bubblewrap/bubblewrap_0.9.0-1ubuntu0.3_amd64.deb -o "$RUNNER_TEMP/bwrap.deb"
-          echo "2461f1beee9cb04c8942739fe1a2b37e7b7c2a3d518f0779dc75f9245baa3094  $RUNNER_TEMP/bwrap.deb" | sha256sum -c -
-          dpkg-deb -x "$RUNNER_TEMP/bwrap.deb" "$RUNNER_TEMP/sandbox"
-          sudo install -m 0755 "$RUNNER_TEMP/sandbox/usr/bin/bwrap" /usr/bin/bwrap
-          /usr/bin/bwrap --unshare-all --ro-bind /usr /usr --symlink usr/lib lib --symlink usr/lib64 lib64 /usr/bin/true
+          tar -cf - --files-from /dev/null | docker import - jovie-browser-empty:local
           pnpm -s agent:read text - < scripts/invariants/marketing-critic/fixtures/clean.html 2>proof.log
           cat proof.log
           grep -q '"switches":0' proof.log
