@@ -440,6 +440,7 @@ function SubscribedState({
   if (pending) {
     return (
       <div
+        /* design: message */
         role='status'
         className='bg-surface-1 border-subtle rounded-(--profile-card-radius) border p-5'
         data-testid='alerts-landing-pending'
