@@ -185,7 +185,7 @@ vi.mock('@/lib/merch/service', () => ({
 }));
 
 vi.mock('@/lib/services/pitch', () => ({
-  PITCH_GRILL_PROCEDURE: '',
+  PITCH_PROCEDURE: '',
   buildPitchInput: vi.fn(),
   generatePitchDraft: vi.fn(),
   PITCH_PLATFORMS: [],

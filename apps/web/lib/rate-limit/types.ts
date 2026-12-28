@@ -32,7 +32,7 @@ export interface RateLimitResult {
    * Backend that produced this decision. Reports the path actually taken,
    * not merely whether a Redis client object exists.
    */
-  backend?: 'redis' | 'memory' | 'unavailable';
+  backend?: 'redis' | 'postgres' | 'memory' | 'unavailable';
 }
 
 /**
@@ -89,7 +89,7 @@ export interface RateLimitStatus {
 export type RateLimitReadResult =
   | {
       readonly available: true;
-      readonly backend: 'redis' | 'memory';
+      readonly backend: 'redis' | 'postgres' | 'memory';
       readonly limit: number;
       readonly remaining: number;
       /** Null when the selected memory bucket has no active window. */

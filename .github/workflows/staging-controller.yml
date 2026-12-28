@@ -288,12 +288,18 @@ jobs:
             outcome=superseded
           elif [ "${GOLDEN_PATH_DECISION:-}" = blocked ]; then
             echo "::error::Staging blocker: the Golden Path walk did not pass on staging.jov.ie for $EXACT_SHA, so no staging receipt exists and production promotion is held. Next: open the repair issue labelled golden-path-repair (golden-path-staging-walk). Proof: golden-path-gate-$EXACT_SHA."; exit 1
+          elif [ "$STAGING_DEPLOYED" = true ] && [[ "${GOLDEN_PATH_DECISION:-}" =~ ^(uncommissioned|bypass)$ ]]; then
+            # Staging serves this build, but its walk did not pass and production
+            # only takes a pass (#29942). Finish red so no release starts from it.
+            echo "outcome=deployed" >> "$GITHUB_OUTPUT"
+            echo "::error title=Staging walk did not pass::staging.jov.ie serves $EXACT_SHA, but its Golden Path walk did not pass, so no production release starts from it. Next: fix the step named by the job 'Golden Path walk on staging', or the open golden-path-repair issue. Proof: golden-path-gate-$EXACT_SHA."
+            exit 1
           elif [ "$RELEASE_RESULT" != success ] || [ "$STAGING_DEPLOYED" != true ]; then
             # Name the exact job that failed instead of pointing at the whole lane.
             failed_lane="$(bash .github/scripts/gh-api-hold.sh api "repos/$REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" --jq '[.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out") | .name] | unique | join(", ")' 2>/dev/null || true)"
             echo "::error title=Staging mutation failed::Staging generation $EXACT_SHA did not reach a verified staging alias. Blocker: ${failed_lane:-no failing job name was readable, release result $RELEASE_RESULT}. Next: open that job's log; build, canary, alias, and build-info proof is under staging-deployment-$EXACT_SHA."
             exit 1
-          elif [[ "${GOLDEN_PATH_DECISION:-}" =~ ^(pass|uncommissioned|bypass)$ ]]; then
+          elif [ "${GOLDEN_PATH_DECISION:-}" = pass ]; then
             outcome=deployed
           else
             echo "::error::Staging blocker: unknown Golden Path admission ${GOLDEN_PATH_DECISION:-none}."

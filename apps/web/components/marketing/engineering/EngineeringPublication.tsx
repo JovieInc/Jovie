@@ -93,7 +93,9 @@ function PageFrame({
       variant='left'
       className={dockedHero ? 'relative z-10' : undefined}
     >
-      <div className='text-sm font-medium text-tertiary-token'>{kicker}</div>
+      {kicker ? (
+        <div className='text-sm font-medium text-tertiary-token'>{kicker}</div>
+      ) : null}
       <h1 className='system-b-marketing-route-title mb-4 mt-6 max-w-2xl text-primary-token line-clamp-2'>
         {title}
       </h1>
@@ -132,7 +134,7 @@ export function EngineeringIndex({
     : APP_ROUTES.ENGINEERING;
   return (
     <PageFrame
-      kicker={preview ? 'Founder preview' : 'Engineering'}
+      kicker={preview ? 'Founder preview' : null}
       title={preview ? 'Publication gallery' : 'Engineering'}
       description={
         preview

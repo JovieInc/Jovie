@@ -20,6 +20,7 @@ import {
 import type { YouTubeLinkPreview } from './link-contract';
 import { buildExpectedJovieUrl, inspectYouTubeLink } from './link-inspect';
 import { loadYouTubeLinkOperation } from './link-store';
+import { notStagedUpload } from './public-upload-state';
 
 export async function loadYouTubeLinkContext(
   userId: string,
@@ -67,6 +68,7 @@ export async function loadYouTubeLinkContext(
     .where(
       and(
         eq(youtubeVideos.creatorProfileId, creatorProfileId),
+        notStagedUpload(),
         eq(youtubeVideos.videoId, videoId)
       )
     )

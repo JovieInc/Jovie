@@ -26,7 +26,7 @@ describe('seo:certify metadata fixes (JOV-7249)', () => {
     const { default: ProductPage } = await import(
       '@/app/(marketing)/product/page'
     );
-    const { container, getByTestId } = render(<ProductPage />);
+    const { container, getByTestId } = render(await ProductPage());
     const script = container.querySelector(
       'script[type="application/ld+json"]'
     );

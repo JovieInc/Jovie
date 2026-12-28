@@ -6,6 +6,7 @@ import type {
 import type { CodeFlagName } from '@/lib/flags/code-flags';
 import type { AppFlagName } from '@/lib/flags/contracts';
 import type { MarketingStaticFlagName } from '@/lib/flags/marketing-static';
+import { checkoutMarketing } from './checkout-capabilities';
 import { INTERNAL_FLAG_CAPABILITIES } from './internal-flags';
 import { PUBLIC_ACCESS_FLAG_CAPABILITIES } from './public-access-flags';
 import type {
@@ -84,10 +85,7 @@ export interface CapabilityDefinition {
   readonly evidence: {
     /** Screenshot scenario ids (`lib/screenshots/registry.ts`). */
     readonly captureScenarios: readonly string[];
-    /**
-     * Routes that render claims for this capability beyond the marketing
-     * route bindings below (for example `/pricing` for offer truth).
-     */
+    /** Additional routes that render claims for this capability. */
     readonly routes: readonly string[];
   };
   readonly marketing?: CapabilityMarketingProjection;
@@ -386,10 +384,11 @@ export const PRODUCT_CAPABILITIES = {
       contentRevision: '2026-09-28',
     },
   },
-
-  // Product-only capabilities: sold in plan lists or gated by entitlements,
-  // with no dedicated marketing route yet.
   analytics: {
+    marketing: {
+      ...checkoutMarketing('Taps by service from launch through day 7'),
+      proofAuthorized: true,
+    },
     maturity: 'limited_testing',
     publication: 'public',
     access: 'enrolled',
@@ -424,6 +423,10 @@ export const PRODUCT_CAPABILITIES = {
     },
   },
   'ai-assistant': {
+    marketing: {
+      ...checkoutMarketing('More weekly messages to Jovie'),
+      proofAuthorized: true,
+    },
     maturity: 'limited_testing',
     publication: 'public',
     access: 'enrolled',
@@ -443,6 +446,10 @@ export const PRODUCT_CAPABILITIES = {
     evidence: { captureScenarios: [], routes: ['/pricing'] },
   },
   'verified-badge': {
+    marketing: {
+      ...checkoutMarketing('Request review for a verified badge'),
+      proofAuthorized: true,
+    },
     maturity: 'limited_testing',
     publication: 'public',
     access: 'enrolled',

@@ -16,6 +16,7 @@ import { adminCosts } from '@/lib/db/schema/admin';
 import { env } from '@/lib/env-server';
 import { captureError } from '@/lib/error-tracking';
 import { getRedis } from '@/lib/redis';
+import { usesPreviewLedger } from '@/lib/redis-store';
 
 /** Alert when one UTC day of Gateway spend exceeds this (summer-config#107). */
 export const AI_GATEWAY_DAILY_SPEND_ALERT_USD = 5;
@@ -101,6 +102,14 @@ export async function reserveGatewayInferenceSpend(
 ): Promise<void> {
   const capUsd = parseGatewayDailyHardCapUsd();
   if (!(capUsd > 0) || !(priceUsd > 0)) return;
+
+  if (usesPreviewLedger(env)) {
+    const { addWithin } = await import('@/lib/preview-ledger.server');
+    const ttl = secondsUntilNextUtcDay(now);
+    const key = gatewaySpendRedisKey(formatUtcDay(now));
+    if ((await addWithin(key, priceUsd, capUsd, ttl)) !== null) return;
+    throw new GatewayDailyCapExceededError(capUsd, capUsd, ttl);
+  }
 
   const redis = getRedis();
   if (!redis) {

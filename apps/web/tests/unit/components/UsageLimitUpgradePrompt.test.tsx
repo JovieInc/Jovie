@@ -64,11 +64,10 @@ describe('UsageLimitUpgradePrompt', () => {
     fireEvent.click(
       screen.getByRole('button', { name: 'Upgrade to Jovie Pro' })
     );
-    expect(checkout.mutate).toHaveBeenCalledWith(
-      { priceId: 'price_presence', source: 'in_app', returnTo: '/app' },
-      expect.any(Object)
+    expect(checkout.push).toHaveBeenCalledWith(
+      '/onboarding/checkout?source=intent&plan=pro&interval=month&returnTo=%2Fapp'
     );
-    expect(checkout.push).not.toHaveBeenCalled();
+    expect(checkout.mutate).not.toHaveBeenCalled();
     expect(checkout.track).toHaveBeenCalledWith('usage_limit_upgrade_shown', {
       feature: 'weekly messages',
       current: 12,

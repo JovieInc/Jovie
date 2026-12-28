@@ -8,6 +8,7 @@ import {
   CompactArtistIdentity,
   ProfileIdentityHeader,
 } from './ProfileIdentityHeader';
+import { ProfileIllustration } from './ProfileIllustration';
 
 function social(platform: string, url: string): LegacySocialLink {
   return {
@@ -37,9 +38,46 @@ function renderHeader(
 }
 
 describe('ProfileIdentityHeader', () => {
+  it.each(['down', 'up', 'single'])(
+    'reserves the compact slot for native back when docked %s',
+    dock => {
+      vi.stubGlobal('jovieProfileBack', true);
+      try {
+        render(
+          <div data-public-phone data-dock={dock}>
+            <header>
+              <CompactArtistIdentity name='Mint Orbit' imageUrl={null} />
+            </header>
+          </div>
+        );
+        const slot = screen.getByTestId('profile-compact-artist');
+        expect(slot).toHaveAttribute('inert');
+        expect(slot).toHaveClass('min-w-11', 'invisible');
+        expect(slot.querySelector('img')).toBeNull();
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    }
+  );
+
+  it('shows an illustrated artist name without a profile link', () => {
+    render(
+      <ProfileIllustration value>
+        <ProfileIdentityHeader
+          name='Example'
+          handle='artist'
+          imageUrl={null}
+          profileHref='/artist'
+          listenHref='/artist/listen'
+        />
+      </ProfileIllustration>
+    );
+    expect(screen.getByText('Example').closest('a')).toBeNull();
+  });
   it('names the return to top control even when the compact name is hidden', () => {
     render(<CompactArtistIdentity name='Ivo Lindqvist' imageUrl={null} />);
     const compact = screen.getByTestId('profile-compact-artist');
+    expect(compact).not.toHaveAttribute('inert');
     expect(compact).toHaveTextContent('Ivo Lindqvist');
     expect(compact).toHaveAccessibleName('Back to top, Ivo Lindqvist');
     expect(compact.querySelector('a,button')).toBeNull();

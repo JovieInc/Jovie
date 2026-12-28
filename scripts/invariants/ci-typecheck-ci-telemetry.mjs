@@ -40,6 +40,9 @@ function main() {
   ) {
     errors.push('ci-fast-lanes must count instantiations with one checker');
   }
+  if (!ciFast.includes('await timeSlowPackagesAlone(results,')) {
+    errors.push('ci-fast-lanes must time a slow package alone before failing');
+  }
   if (!ciFast.includes("failureKind: 'runner-kill'")) {
     errors.push('ci-fast-lanes must classify runner-kill lane failures');
   }

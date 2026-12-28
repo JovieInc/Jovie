@@ -9,7 +9,7 @@ import type { PendingFile } from '@/components/jovie/hooks/useChatFileAttachment
 import { ChatComposerSurface } from '@/components/jovie/JovieChatSections';
 
 vi.mock('@/components/jovie/components/ChatUsageAlert', () => ({
-  ChatUsageAlert: () => null,
+  ChatUsageAlert: ({ children }: { children: React.ReactNode }) => children,
 }));
 
 vi.mock('motion/react', () => ({

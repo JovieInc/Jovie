@@ -8,10 +8,10 @@ import { BASE_URL } from '@/constants/domains';
 import { recordArtistOfferStage } from '@/lib/acquisition/artist-offer-funnel.server';
 import { invalidateProfileCache } from '@/lib/cache/profile';
 import { invalidateReleaseCaches } from '@/lib/cache/releases';
+import { runAfterResponse } from '@/lib/customer-voice/after-response';
 import { type DbOrTransaction, db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
 import { type CreatorProfile, creatorProfiles } from '@/lib/db/schema/profiles';
-import { syncReleasesFromSpotify } from '@/lib/discography/spotify-import';
 import { captureError } from '@/lib/error-tracking';
 import { withSystemIngestionSession } from '@/lib/ingestion/session';
 import { privateCatalog } from '@/lib/onboarding/claim-profile-settings';
@@ -36,6 +36,7 @@ import {
   releaseClaimDecision,
   reserveClaimDecision,
 } from './claim-decision-lease.server';
+import { notifyClaimReviewer } from './claim-review-sms.server';
 import {
   CLAIM_VERIFICATION_CARD_PREFIX,
   CLAIM_VERIFICATION_SETTINGS_KEY,
@@ -46,6 +47,7 @@ import {
   readClaimVerification,
   withClaimVerification,
 } from './claim-verification';
+import { importAfterLink } from './import-after-link.server';
 
 /**
  * Minimal operator review for held high-reach claims: a decision card in the
@@ -142,6 +144,13 @@ export async function fileClaimVerificationCard(input: {
         record.paidAt !== null || proofReviewLines(record).length > 0,
     }
   );
+  if (result.outcome === 'created') {
+    // The artist is waiting on this request; our own text message is not.
+    const cardId = result.card.id;
+    runAfterResponse(() =>
+      notifyClaimReviewer(cardId, record.artistName || input.handle)
+    );
+  }
   if (result.outcome === 'conflict') {
     throw new Error(
       `Claim verification card conflict for profile ${input.profileId}`
@@ -357,21 +366,6 @@ async function linkVerifiedArtist(input: {
   });
 }
 
-async function importAfterLink(profileId: string): Promise<void> {
-  try {
-    await syncReleasesFromSpotify(profileId, { includeTracks: true });
-  } catch (error) {
-    // The link is committed; the import can be retried from the dashboard.
-    await captureError(
-      'Release import after claim verification failed',
-      error,
-      {
-        route: 'lib/claim/claim-verification-review.server',
-      }
-    );
-  }
-}
-
 /**
  * Operator decision. Approve links the artist (identity lock, same fields as
  * self-serve connect) and imports releases. Reject refunds the first month and
@@ -549,7 +543,7 @@ export async function decideClaimVerification(input: {
     invalidateReleaseCaches(row.userId, input.profileId);
 
   if (input.decision === 'approve') {
-    await importAfterLink(input.profileId);
+    await importAfterLink(input.profileId, current.spotifyArtistId);
     await Promise.allSettled(
       [row.handle, ...releasedHandles].map(handle =>
         invalidateProfileCache(handle, null, { privacyChanged: true })

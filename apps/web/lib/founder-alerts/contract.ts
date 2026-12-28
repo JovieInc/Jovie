@@ -59,9 +59,15 @@ export function quiet(date: Date) {
 export function heldNight(kind: Kind, date: Date) {
   if (
     !quiet(date) ||
-    !['signup', 'paid', 'cancelled', 'refunded', 'stuck', 'overnight'].includes(
-      kind
-    )
+    ![
+      'signup',
+      'paid',
+      'cancelled',
+      'refunded',
+      'stuck',
+      'overnight',
+      'test',
+    ].includes(kind)
   )
     return;
   // Use the local calendar date of the morning, including across DST.

@@ -1,0 +1,8 @@
+{
+  "id": "web.demo-shell",
+  "platform": "web",
+  "owner": "demo-shell",
+  "sources": ["apps/web/app/demo/layout.tsx"],
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
+}

@@ -1,14 +1,16 @@
 'use client';
 
 import { Button } from '@jovie/ui';
-import dynamic from 'next/dynamic';
+import { Check } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ClaimTerms } from '@/app/claim/ClaimTerms';
 import { recordOnboardingUpgradeOfferDecision } from '@/app/onboarding/actions/upgrade-offer';
-import { OnboardingStepHeading } from '@/components/features/onboarding/OnboardingStepFrame';
 import { UpgradeConfirmation } from '@/components/organisms/billing/UpgradeConfirmation';
-import { UpgradeScreen } from '@/components/organisms/billing/UpgradeScreen';
+import {
+  UpgradeHeading,
+  UpgradeScreen,
+} from '@/components/organisms/billing/UpgradeScreen';
 import { APP_ROUTES } from '@/constants/routes';
 import {
   emitProofClaimEvent,
@@ -19,40 +21,35 @@ import { PROOF_CLAIM_FUNNEL_EVENTS } from '@/lib/acquisition/proof-claim-funnel'
 import { track } from '@/lib/analytics';
 import { buildProtectedAuthRedirectUrl } from '@/lib/auth/build-auth-route-url';
 import { clearPlanIntent, type PlanIntentTier } from '@/lib/auth/plan-intent';
+import { claim } from '@/lib/billing/offer/claims';
 import {
-  cadencePhrase,
-  checkoutTerms,
-  claim,
-  requireClaim,
-} from '@/lib/billing/offer/claims';
+  getAnnualSavingsPercent,
+  paywall,
+  paywallFor,
+} from '@/lib/billing/offer/paywall';
 import {
   CheckoutError,
   checkoutFailure,
   startCheckout,
 } from '@/lib/billing/start-checkout';
-import type { UpgradePreview } from '@/lib/billing/upgrade-preview';
-import { getEntitlements } from '@/lib/entitlements/registry';
+import {
+  findUpcomingRelease,
+  type UpgradePreview,
+} from '@/lib/billing/upgrade-preview';
+import {
+  checkoutChatThreadId,
+  isAppUpgradeReturn,
+  normalizeUpgradeReturnTo,
+} from '@/lib/billing/upgrade-return';
 import { normalizeOnboardingReturnTo } from '@/lib/onboarding/return-to';
 import { cn } from '@/lib/utils';
-import { formatAmountNoCents } from '@/lib/utils/format-number';
-import {
-  checkoutStartLabel,
-  getAnnualSavingsPercent,
-  UPGRADE_ACTIVE_SUMMARY,
-  UPGRADE_OFFER_LINES,
-} from './checkout-copy';
-
-// The artist's live page template is heavy; it loads after the offer paints
-// so the upgrade page's first JavaScript stays inside its route budget.
-const UpgradeProfilePreview = dynamic(
-  () =>
-    import('@/components/organisms/billing/UpgradeProfilePreview').then(
-      module => module.UpgradeProfilePreview
-    ),
-  { ssr: false, loading: () => null }
-);
+import { formatAmount, formatAmountNoCents } from '@/lib/utils/format-number';
+import { OfferPreview } from './OfferPreview';
+import styles from './offer.module.css';
 
 interface OnboardingCheckoutClientProps {
+  readonly initialNow?: number;
+  readonly canRequestBadge?: boolean;
   readonly plan: PlanIntentTier;
   readonly profileId: string | null;
   readonly monthlyPriceId: string;
@@ -66,7 +63,7 @@ interface OnboardingCheckoutClientProps {
   readonly proofPending?: boolean;
   /** Already paying for this plan: say so instead of selling it again. */
   readonly alreadyOnPlan?: boolean;
-  /** The artist's own page, drawn below the offer. */
+  /** The artist’s own page. */
   readonly preview?: UpgradePreview | null;
 }
 
@@ -90,7 +87,7 @@ function BillingIntervalSelector({
     );
   return (
     <fieldset className='mt-3 flex items-center justify-center gap-1'>
-      <legend className='sr-only'>Billing interval</legend>
+      <legend className='sr-only'>{paywall.interval}</legend>
       <label className={option(!isAnnual)}>
         <input
           type='radio'
@@ -99,7 +96,7 @@ function BillingIntervalSelector({
           checked={!isAnnual}
           onChange={() => onSelect(false)}
         />
-        Monthly
+        {paywall.monthly}
       </label>
       <label className={option(isAnnual)}>
         <input
@@ -109,7 +106,7 @@ function BillingIntervalSelector({
           checked={isAnnual}
           onChange={() => onSelect(true)}
         />
-        {`Yearly, save ${savingsPercent}%`}
+        {paywall.yearly(savingsPercent)}
       </label>
     </fieldset>
   );
@@ -128,8 +125,22 @@ export function OnboardingCheckoutClient({
   trialDaysRemaining = null,
   proofPending = false,
   alreadyOnPlan = false,
+  initialNow,
+  canRequestBadge = false,
   preview = null,
 }: OnboardingCheckoutClientProps) {
+  const [now, setNow] = useState(() => initialNow ?? Date.now());
+  const upcoming = findUpcomingRelease(preview?.releases ?? [], now);
+  const offer = paywallFor({ canRequestBadge });
+  const { version } = offer;
+  useEffect(() => {
+    if (!upcoming?.releaseDate) return;
+    const timer = setTimeout(
+      () => setNow(Date.now()),
+      Math.min(60_000, Date.parse(upcoming.releaseDate) - now)
+    );
+    return () => clearTimeout(timer);
+  }, [now, upcoming]);
   const canClaimLive = Boolean((profileLive ?? !proofPending) && !proofPending);
   const searchParams = useSearchParams();
   const hasAnnualOption = annualPriceId !== null && annualAmount !== null;
@@ -140,17 +151,23 @@ export function OnboardingCheckoutClient({
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const planName = getEntitlements(plan).marketing.displayName;
   const currentPriceId =
     isAnnual && annualPriceId !== null ? annualPriceId : monthlyPriceId;
   const currentAmount =
     isAnnual && annualAmount !== null ? annualAmount : monthlyAmount;
   const interval = isAnnual ? 'year' : 'month';
-  const price = formatAmountNoCents(currentAmount);
-  const terms = checkoutTerms(interval);
+  const price =
+    currentAmount % 100
+      ? formatAmount(currentAmount)
+      : formatAmountNoCents(currentAmount);
+  const terms = paywall.terms(price, interval);
   const trialTerms =
     trialDaysRemaining === null ? null : claim('billing.upgrade_during_trial');
-  const returnTo = normalizeOnboardingReturnTo(searchParams.get('returnTo'));
+  const target = searchParams.get('returnTo');
+  const returnTo =
+    searchParams.get('source') === 'intent' && isAppUpgradeReturn(target)
+      ? normalizeUpgradeReturnTo(target)
+      : normalizeOnboardingReturnTo(target);
 
   const shown = useRef(false);
   const skipping = useRef(false);
@@ -161,6 +178,7 @@ export function OnboardingCheckoutClient({
       plan,
       has_spotify: !!spotifyFollowers,
       has_annual: !!hasAnnualOption,
+      version,
       intent_source: isDefaultUpsell ? 'upsell_intercept' : 'paid_intent',
     });
     rememberProofClaimAttribution();
@@ -170,27 +188,19 @@ export function OnboardingCheckoutClient({
         source: 'onboarding_checkout',
       });
     }
-  }, [alreadyOnPlan, plan, spotifyFollowers, hasAnnualOption, isDefaultUpsell]);
+  }, [
+    version,
+    alreadyOnPlan,
+    plan,
+    spotifyFollowers,
+    hasAnnualOption,
+    isDefaultUpsell,
+  ]);
 
   const [slowUrl, setSlowUrl] = useState<string | null>(null);
   const redirectTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined
   );
-  useEffect(() => {
-    if (alreadyOnPlan) return;
-    const prepare = () => {
-      void fetch('/api/stripe/checkout/prepare', { method: 'POST' }).catch(
-        () => {}
-      );
-    };
-    if (typeof globalThis.requestIdleCallback === 'function') {
-      const id = globalThis.requestIdleCallback(prepare);
-      return () => globalThis.cancelIdleCallback(id);
-    }
-    const timer = setTimeout(prepare, 1000);
-    return () => clearTimeout(timer);
-  }, [alreadyOnPlan]);
-
   useEffect(() => {
     const reset = () => {
       clearTimeout(redirectTimer.current);
@@ -210,7 +220,7 @@ export function OnboardingCheckoutClient({
     };
   }, []);
 
-  const handleCheckout = useCallback(async () => {
+  async function handleCheckout() {
     setIsLoading(true);
     setError(null);
 
@@ -218,6 +228,7 @@ export function OnboardingCheckoutClient({
       plan,
       price_id: currentPriceId,
       interval,
+      version,
       intent_source: isDefaultUpsell ? 'upsell_intercept' : 'paid_intent',
     });
     if (profileId) {
@@ -233,7 +244,7 @@ export function OnboardingCheckoutClient({
         priceId: currentPriceId,
         humanConfirmed: true,
         returnTo,
-        source: 'onboarding',
+        source: checkoutChatThreadId(returnTo) ? 'in_app' : 'onboarding',
         ...(proofPending ? { proofTermsShown: true } : {}),
         ...(!canClaimLive && { showBillingReceipt: true }),
       });
@@ -256,22 +267,14 @@ export function OnboardingCheckoutClient({
       setError(err instanceof CheckoutError ? err.message : checkoutFailure);
       setIsLoading(false);
     }
-  }, [
-    plan,
-    profileId,
-    currentPriceId,
-    interval,
-    isDefaultUpsell,
-    returnTo,
-    canClaimLive,
-    proofPending,
-  ]);
+  }
 
-  const handleSkip = useCallback(async () => {
+  async function handleSkip() {
     if (skipping.current) return;
     skipping.current = true;
     track('onboarding_checkout_skipped', {
       plan,
+      version,
       intent_source: isDefaultUpsell ? 'upsell_intercept' : 'paid_intent',
     });
     if (profileId) {
@@ -288,20 +291,15 @@ export function OnboardingCheckoutClient({
     }
     clearPlanIntent();
     globalThis.location.href = returnTo;
-  }, [isDefaultUpsell, plan, profileId, returnTo]);
-
-  const previewNode = preview ? (
-    <UpgradeProfilePreview preview={preview} />
-  ) : null;
+  }
 
   if (alreadyOnPlan) {
     return (
       <UpgradeConfirmation
         kind='success'
-        title={`You're on ${planName}`}
-        subtitle={UPGRADE_ACTIVE_SUMMARY}
-        primary={{ label: 'Continue', href: returnTo }}
-        preview={previewNode}
+        title={paywall.onPlan}
+        subtitle=''
+        primary={{ label: paywall.continue, href: returnTo }}
       />
     );
   }
@@ -315,97 +313,140 @@ export function OnboardingCheckoutClient({
           onClick={handleSkip}
           disabled={isLoading}
           data-testid='onboarding-checkout-skip'
-          className='-ml-2.5 relative inline-flex min-h-11 items-center before:absolute before:inset-0 before:min-h-11 before:min-w-11 before:content-empty rounded-full px-2.5 text-xs text-secondary-token hover:text-primary-token focus-ring-themed disabled:opacity-50'
+          className='relative inline-flex min-h-11 items-center rounded-full text-sm text-secondary-token transition-colors hover:text-secondary-token focus-ring-themed disabled:opacity-50 before:absolute before:left-1/2 before:top-1/2 before:h-full before:min-h-11 before:min-w-11 before:w-full before:-translate-x-1/2 before:-translate-y-1/2 before:content-empty'
         >
-          Not Now
+          {paywall.exit}
         </button>
       }
-      preview={previewNode}
+      wide
     >
-      <OnboardingStepHeading
-        title={
-          <>
-            <span
-              className='tabular-nums'
-              data-testid='onboarding-checkout-price'
+      <UpgradeHeading>{offer.title}</UpgradeHeading>
+      <p className='mt-2 max-w-full px-2.5 text-pretty text-balance text-mid leading-normal text-secondary-token md:mt-3 md:text-lg md:leading-6'>
+        {offer.subtitle}
+      </p>
+      <div className='mt-4 flex w-full flex-col items-center justify-center md:mt-11 md:flex-row md:items-start md:gap-6 lg:gap-16'>
+        {preview && (
+          <OfferPreview
+            preview={preview}
+            now={now}
+            withBadge={offer.version === 'badge'}
+          />
+        )}
+        <div
+          data-overlap='intentional'
+          className={cn(styles.offer, 'relative w-full text-left md:pt-3')}
+        >
+          <div className={styles.card}>
+            <div className='flex flex-wrap items-baseline justify-between gap-x-2'>
+              <h2 className='text-balance text-base font-semibold'>
+                {paywall.name}
+              </h2>
+              {currentPriceId && (
+                <p className='flex items-baseline gap-2'>
+                  <span
+                    className={styles.price}
+                    data-testid='onboarding-checkout-price'
+                  >
+                    {price}
+                  </span>
+                  <span
+                    className='text-sm text-secondary-token'
+                    data-testid='onboarding-checkout-cadence'
+                  >
+                    {paywall.cadence(interval)}
+                  </span>
+                </p>
+              )}
+            </div>
+            {currentPriceId ? (
+              <>
+                {hasAnnualOption ? (
+                  <BillingIntervalSelector
+                    isAnnual={isAnnual}
+                    savingsPercent={annualSavingsPercent}
+                    onSelect={setIsAnnual}
+                  />
+                ) : null}
+                <Button
+                  onClick={handleCheckout}
+                  disabled={isLoading}
+                  variant='primary'
+                  size='sm'
+                  className='mt-3.5 w-full rounded-full md:mt-5'
+                  aria-busy={isLoading}
+                  data-testid='onboarding-checkout-start'
+                >
+                  {isLoading ? paywall.opening : paywall.button}
+                </Button>
+                {slowUrl ? (
+                  <p
+                    role='status'
+                    className='mt-3 text-xs text-secondary-token'
+                  >
+                    {paywall.slow}{' '}
+                    <a className='underline' href={slowUrl}>
+                      {paywall.stripeLink}
+                    </a>
+                  </p>
+                ) : null}
+                {error ? (
+                  <p role='alert' className='mt-3 text-xs text-error'>
+                    {error}
+                  </p>
+                ) : null}
+
+                <p
+                  className='mt-2.5 text-center text-pretty text-xs leading-5 text-secondary-token'
+                  data-testid='onboarding-checkout-terms'
+                >
+                  {terms}
+                </p>
+                {trialTerms ? (
+                  <p
+                    className='mt-1 text-center text-pretty text-xs leading-5 text-secondary-token'
+                    data-testid='onboarding-checkout-trial'
+                  >
+                    {trialTerms}
+                  </p>
+                ) : null}
+              </>
+            ) : (
+              <p role='alert' className='mt-4 text-pretty'>
+                {paywall.unavailable}{' '}
+                <button
+                  type='button'
+                  className='min-h-11 underline'
+                  onClick={() => globalThis.location.reload()}
+                >
+                  {paywall.retry}
+                </button>
+              </p>
+            )}
+            <ul
+              className='mt-3.5 grid gap-2 text-sm leading-5 md:mt-5 md:gap-3.5'
+              data-testid='onboarding-checkout-offer-lines'
             >
-              {price}
-            </span>{' '}
-            <span data-testid='onboarding-checkout-cadence'>
-              {cadencePhrase(interval)}
-            </span>
-          </>
-        }
-        detail={
-          <>
-            <span data-testid='onboarding-checkout-plan'>{planName}</span>.{' '}
-            <span className='tabular-nums'>
-              {requireClaim('price.free_short')}
-            </span>
-          </>
-        }
-      />
-      {hasAnnualOption ? (
-        <BillingIntervalSelector
-          isAnnual={isAnnual}
-          savingsPercent={annualSavingsPercent}
-          onSelect={setIsAnnual}
-        />
-      ) : null}
-      <ul
-        className='mt-6 space-y-1 text-sm leading-5 text-primary-token'
-        data-testid='onboarding-checkout-offer-lines'
-      >
-        {UPGRADE_OFFER_LINES.map(line => (
-          <li key={line}>{line}</li>
-        ))}
-      </ul>
-      <Button
-        onClick={handleCheckout}
-        disabled={isLoading}
-        variant='primary'
-        size='md'
-        className='mt-6 min-w-32'
-        aria-busy={isLoading}
-        data-testid='onboarding-checkout-start'
-      >
-        {isLoading ? 'Opening Checkout…' : checkoutStartLabel(price)}
-      </Button>
-      {slowUrl ? (
-        <p role='status' className='mt-3 text-xs text-secondary-token'>
-          Stripe is taking a while to open.{' '}
-          <a className='underline' href={slowUrl}>
-            Continue to Stripe
-          </a>
-        </p>
-      ) : null}
-      {error ? (
-        <p role='alert' className='mt-3 text-xs text-error'>
-          {error}
-        </p>
-      ) : null}
-      {trialTerms ? (
-        <p
-          className='mt-4 text-xs text-tertiary-token'
-          data-testid='onboarding-checkout-trial'
-        >
-          {trialTerms}
-        </p>
-      ) : null}
-      {terms ? (
-        <p
-          className={cn(
-            'text-xs text-tertiary-token',
-            trialTerms ? 'mt-1' : 'mt-4'
-          )}
-          data-testid='onboarding-checkout-terms'
-        >
-          {terms}
-        </p>
-      ) : null}
-      {proofPending ? (
-        <ClaimTerms className='mt-1 text-pretty text-xs leading-4 text-tertiary-token' />
-      ) : null}
+              {offer.lines.map(line => (
+                <li key={line.id} className='flex gap-3 wrap-anywhere'>
+                  <Check aria-hidden size={16} className='mt-0.5 shrink-0' />
+                  <div>
+                    {line.title}
+                    <span className='hidden text-sm text-tertiary-token md:block'>
+                      {line.detail}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className='mt-3.5 space-y-1.5 px-2 text-xs leading-normal text-secondary-token md:mt-5 md:px-1'>
+            {proofPending && (
+              <ClaimTerms checkout className='text-xs leading-normal' />
+            )}
+            <p>{paywall.free}</p>
+          </div>
+        </div>
+      </div>
     </UpgradeScreen>
   );
 }

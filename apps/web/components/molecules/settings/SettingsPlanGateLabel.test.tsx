@@ -45,11 +45,10 @@ describe('SettingsPlanGateLabel', () => {
     fireEvent.click(
       screen.getByRole('button', { name: `Upgrade to ${PRO_NAME}` })
     );
-    expect(checkout.mutate).toHaveBeenCalledWith(
-      { priceId: 'price_presence', source: 'in_app', returnTo: '/app' },
-      expect.any(Object)
+    expect(checkout.push).toHaveBeenCalledWith(
+      '/onboarding/checkout?source=intent&plan=pro&interval=month&returnTo=%2Fapp'
     );
-    expect(checkout.push).not.toHaveBeenCalled();
+    expect(checkout.mutate).not.toHaveBeenCalled();
   });
 
   it('respects an explicit plan name override', () => {
@@ -75,14 +74,13 @@ describe('SettingsPlanGateLabel', () => {
         screen.getByRole('button', { name: `Upgrade to ${PRO_NAME}` })
       ).toHaveFocus();
       await user.keyboard('{Enter}');
-      expect(checkout.mutate).toHaveBeenCalledWith(
-        {
-          priceId: 'price_presence',
-          source: 'in_app',
-          returnTo: `${APP_ROUTES.SETTINGS}?tab=analytics`,
-        },
-        expect.any(Object)
+      expect(checkout.push).toHaveBeenCalledWith(
+        expect.stringContaining(
+          'returnTo=' +
+            encodeURIComponent(`${APP_ROUTES.SETTINGS}?tab=analytics`)
+        )
       );
+      expect(checkout.mutate).not.toHaveBeenCalled();
       expect(checkout.track).toHaveBeenCalledWith('upgrade_nudge_clicked', {
         feature: 'Advanced analytics',
         plan_required: PRO_NAME,

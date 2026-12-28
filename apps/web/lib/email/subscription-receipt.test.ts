@@ -11,7 +11,9 @@ const m = vi.hoisted(() => ({
   events: vi.fn(),
   retrieve: vi.fn(),
   payments: vi.fn(),
+  release: vi.fn(),
 }));
+vi.mock('./release-start', () => ({ openRelease: m.release }));
 vi.mock('./receipt-ledger', () => ({
   claimReceipt: m.claim,
   finishReceipt: m.finish,
@@ -65,6 +67,7 @@ beforeEach(() => {
     keys.add(key);
     return key;
   });
+  m.release.mockResolvedValue(0);
   m.recipient.mockResolvedValue({
     id: 'user_demo',
     email: 'nora@artist.example',
@@ -170,6 +173,16 @@ it('respects the grace period and lookback', async () => {
   expect(m.alert).not.toHaveBeenCalled();
 });
 
+it('leaves alone a payment made before the release and sends one made after it', async () => {
+  const paid = now - 601_000;
+  m.release.mockResolvedValue(paid + 1);
+  await auditSubscriptionReceipts(now);
+  expect(m.send).not.toHaveBeenCalled();
+  expect(m.alert).not.toHaveBeenCalled();
+  m.release.mockResolvedValue(paid);
+  await auditSubscriptionReceipts(now);
+  expect(m.send).toHaveBeenCalledTimes(1);
+});
 it.each([Date.UTC(2026, 11, 26, 23), Date.UTC(2026, 11, 27, 0, 59, 59), 0])(
   'never backfills a pre-launch payment at %s',
   async time => {

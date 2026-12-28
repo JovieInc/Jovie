@@ -129,6 +129,16 @@ describe('Golden Path staging gate wiring', () => {
     );
   });
 
+  it('turns the walk job red, after recording it, when the walk did not pass', () => {
+    const last = walk.steps.at(-1);
+    expect(last?.name).toBe('Fail the job when the walk did not pass');
+    expect(last?.if).toContain('always()');
+    expect(last?.if).toContain("steps.record.outputs.state != 'passed'");
+    expect(last?.if).toContain("steps.record.outputs.state != 'superseded'");
+    expect(last?.run).toMatch(/::error[^\n]*\n\s*exit 1/);
+    expect(walk.steps.at(-2)?.name).toBe('Upload walk result');
+  });
+
   it('writes the staging receipt only for an allowed admission verdict', () => {
     for (const condition of [
       "needs.staging-golden-path-gate.result == 'success'",

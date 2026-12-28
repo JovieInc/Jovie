@@ -160,6 +160,24 @@ describe('SuggestedDspMatches (colocated cert)', () => {
     expect(actions.confirmMatch).toHaveBeenCalledWith('match-1');
   });
 
+  it('rejects a match from the keyboard, after confirm in tab order', async () => {
+    const user = userEvent.setup();
+    render(<SuggestedDspMatches profileId='profile-1' />);
+
+    screen
+      .getByRole('button', { name: 'Confirm Spotify match for Test Artist' })
+      .focus();
+    await user.tab();
+    expect(
+      screen.getByRole('button', {
+        name: 'Reject Spotify match for Test Artist',
+      })
+    ).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(actions.rejectMatch).toHaveBeenCalledWith('match-1');
+    expect(actions.confirmMatch).not.toHaveBeenCalled();
+  });
+
   it('keeps a zero-footprint loading sentinel (JOV-4159)', () => {
     mockUseDspMatchesQuery.mockReturnValue({
       data: undefined,

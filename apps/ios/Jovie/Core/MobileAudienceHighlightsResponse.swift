@@ -16,19 +16,32 @@ struct MobileAudienceHighlightsResponse: Codable, Equatable, Sendable {
   let statTiles: [MobileAudienceHighlightsStatTile]
   let chatPrompt: String
 
-  static let preview = MobileAudienceHighlightsResponse(
-    rangeLabel: "Last 7 days",
-    heroLabel: "Profile views",
-    heroValue: 1284,
-    heroDeltaLabel: "+18% vs last week",
-    statTiles: [
-      MobileAudienceHighlightsStatTile(label: "Unique fans", value: 963, hint: nil),
-      MobileAudienceHighlightsStatTile(label: "Subscribed fans", value: 531, hint: "55% of fans"),
-      MobileAudienceHighlightsStatTile(label: "Link clicks", value: 893, hint: nil),
-      MobileAudienceHighlightsStatTile(label: "Listen clicks", value: 342, hint: nil),
-    ],
-    chatPrompt: "Ask Jovie about my audience trends and who is engaging most."
-  )
+  var profileViewsByDay: [Int]? = nil
+
+  var chartValues: [Int]? {
+    guard let days = profileViewsByDay, days.count == 7 else { return nil }
+    var remaining = heroValue
+    for count in days {
+      guard count >= 0, count <= remaining else { return nil }
+      remaining -= count
+    }
+    return remaining == 0 ? days : nil
+  }
+
+  // Cached older payloads compared against an estimated week.
+  var signedChange: String? {
+    guard chartValues != nil, let label = heroDeltaLabel,
+          let percent = label.split(separator: " ").first,
+          percent.wholeMatch(of: /[+-][0-9]+%/) != nil else { return nil }
+    return String(percent)
+  }
+
+  var displayTiles: [MobileAudienceHighlightsStatTile] {
+    let order = ["Unique fans", "Link clicks", "Subscribed fans", "Listen clicks"]
+    return statTiles.sorted {
+      (order.firstIndex(of: $0.label) ?? order.count) < (order.firstIndex(of: $1.label) ?? order.count)
+    }
+  }
 }
 
 enum AudienceHighlightsLoadState: Equatable {

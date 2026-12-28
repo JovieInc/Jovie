@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AUDIENCE_VISITS_LABEL } from '@/tests/e2e/utils/audience-visits-row';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import type { AudienceMember } from '@/types';
 import { AudienceMemberDetails } from './AudienceMemberDetails';
@@ -66,7 +67,10 @@ describe('AudienceMemberDetails certificate', () => {
     expect(screen.getByText('São Paulo')).toBeInTheDocument();
     expect(screen.getByText('instagram')).toBeInTheDocument();
     expect(screen.getByText('tour')).toBeInTheDocument();
-    expect(screen.getByText('8')).toBeInTheDocument();
+    // Every release reads the count from the span right after this label.
+    const count = screen.getByText(AUDIENCE_VISITS_LABEL).nextElementSibling;
+    expect(count?.tagName).toBe('SPAN');
+    expect(count).toHaveTextContent(/^8$/);
     await expectNoA11yViolations(container);
 
     await user.click(screen.getByRole('button', { name: /avery@example.com/ }));

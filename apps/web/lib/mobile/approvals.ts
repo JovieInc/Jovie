@@ -7,12 +7,17 @@ import {
   type ApprovalAction,
   type ApprovalDecision,
   type ApprovalItem,
+  approvalActionFromVerb,
 } from '@/lib/approvals/contract';
 import {
   type ApprovalQueueIdentity,
   OVIE_FOUNDER_QUEUE,
   type QueuedApproval,
 } from '@/lib/approvals/queue';
+import {
+  releaseDraftPayloadSchema,
+  releaseDraftSteps,
+} from '@/lib/approvals/release-draft-item';
 import {
   DESIGN_CANDIDATE_IMAGE_NAME,
   DESIGN_CANDIDATE_IMAGE_ROUTE,
@@ -173,7 +178,31 @@ export function mobileDesignFrame(
   return null;
 }
 
-export function isNativeDecisionSupported(item: QueuedApproval): boolean {
+function draftDecisions(item: QueuedApproval): ApprovalDecision[] {
+  if (item.workspace !== 'customer' || item.risk !== 'outbound') return [];
+  const parsed = releaseDraftPayloadSchema.safeParse(item.payload);
+  if (!parsed.success) return [];
+  const { channel, hold } = parsed.data;
+  const steps = releaseDraftSteps(hold);
+  const decisions: ApprovalDecision[] = [];
+  if (
+    (steps.includes('approve') || steps.includes('retry')) &&
+    (channel !== 'sms' || item.requestedSchema?.required?.includes('confirm'))
+  ) {
+    decisions.push('approve');
+  }
+  if (steps.includes('reject')) decisions.push('reject');
+  return decisions;
+}
+
+export function isNativeDecisionSupported(
+  item: QueuedApproval,
+  decision?: ApprovalDecision | null
+): boolean {
+  if (item.source === 'release-draft') {
+    const available = draftDecisions(item);
+    return decision ? available.includes(decision) : available.length > 0;
+  }
   if (item.workspace === 'customer' && item.source === 'profile-approval') {
     return z.uuid().safeParse(item.sourceRef).success;
   }
@@ -195,7 +224,12 @@ function mobileApproval(item: QueuedApproval): ApprovalItem & {
   readonly availableDecisions: readonly ApprovalDecision[];
   readonly availableActions: readonly ApprovalAction[];
 } {
-  const supported = isNativeDecisionSupported(item);
+  const availableDecisions: ApprovalDecision[] =
+    item.source === 'release-draft'
+      ? draftDecisions(item)
+      : isNativeDecisionSupported(item)
+        ? ['approve', 'reject']
+        : [];
   return {
     contract: item.contract,
     id: item.id,
@@ -216,8 +250,8 @@ function mobileApproval(item: QueuedApproval): ApprovalItem & {
     screenshotUrl: item.screenshotUrl,
     protectedScreenshotPath: protectedScreenshotPath(item),
     hasProtectedDesignFrame: mobileDesignFrame(item) !== null,
-    availableDecisions: supported ? ['approve', 'reject'] : [],
-    availableActions: supported ? ['accept', 'decline'] : [],
+    availableDecisions,
+    availableActions: availableDecisions.map(approvalActionFromVerb),
     deepLink: item.deepLink,
     decisionDefault: item.decisionDefault,
     requestedSchema: item.requestedSchema,

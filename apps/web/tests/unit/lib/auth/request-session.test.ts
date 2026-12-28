@@ -180,6 +180,7 @@ describe('getRequestSession', () => {
     mockGetSession.mockRejectedValueOnce(error);
     await expect(getCachedAuth()).rejects.toBe(error);
     expect(mockRevenueFailure).toHaveBeenCalledExactlyOnceWith({
+      reportingOwner: 'session-resolution',
       stage: 'auth_resolution',
       severity: 'blocked',
       error,

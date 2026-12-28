@@ -28,6 +28,7 @@ export async function certifyProfileModeHistory(
     `/${handle}?${mode === 'profile' ? '' : `mode=${mode}&`}source=${source}`;
   const desktop =
     expectedPublicProfileLayout(page.viewportSize()?.width ?? 0) === 'desktop';
+  const musicOpensFolded = !desktop && entryMode === 'listen';
   const surface = page.getByTestId(
     desktop ? 'profile-desktop-surface' : 'profile-compact-surface'
   );
@@ -138,15 +139,31 @@ export async function certifyProfileModeHistory(
     const homeNavBox = await nav.boundingBox();
     expect(navBox).not.toBeNull();
     expect(homeNavBox).not.toBeNull();
-    for (const key of ['x', 'y', 'width', 'height'] as const) {
-      expect(
-        Math.abs(homeNavBox![key] - navBox![key]),
-        `nav ${key} must hold across the mode switch: ${JSON.stringify({
-          key,
-          navBox,
-          homeNavBox,
-        })}`
-      ).toBeLessThanOrEqual(1);
+    if (musicOpensFolded) {
+      // A phone Music link opens with the header folded, so the tabs are docked
+      // across the top. Home returns them to their resting place in the page.
+      const width = page.viewportSize()?.width;
+      const docked = { y: 0, width };
+      const boxes = JSON.stringify({ navBox, homeNavBox });
+      expect(navBox, `Music tabs must dock on top: ${boxes}`).toMatchObject(
+        docked
+      );
+      expect(homeNavBox?.y, `Home must undock: ${boxes}`).toBeGreaterThan(
+        navBox?.height ?? Number.POSITIVE_INFINITY
+      );
+      expect(homeNavBox?.width).toBeLessThan(width ?? 0);
+      await expect(nav).toBeInViewport({ ratio: 1 });
+    } else {
+      for (const key of ['x', 'y', 'width', 'height'] as const) {
+        expect(
+          Math.abs(homeNavBox![key] - navBox![key]),
+          `nav ${key} must hold across the mode switch: ${JSON.stringify({
+            key,
+            navBox,
+            homeNavBox,
+          })}`
+        ).toBeLessThanOrEqual(1);
+      }
     }
     await capture('home-after-15s.png');
     stage = 'home-reloaded';
