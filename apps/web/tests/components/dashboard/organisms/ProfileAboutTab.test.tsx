@@ -218,7 +218,7 @@ describe('ProfileAboutTab', () => {
   });
 
   describe('editable mode', () => {
-    it('shows "Click to add a bio…" placeholder when bio is null', () => {
+    it('shows "Click to add a bio..." placeholder when bio is null', () => {
       render(
         <ProfileAboutTab
           {...baseProps}
@@ -234,7 +234,7 @@ describe('ProfileAboutTab', () => {
         />
       );
 
-      expect(screen.getByText('Click to add a bio…')).toBeInTheDocument();
+      expect(screen.getByText('Click to add a bio...')).toBeInTheDocument();
     });
 
     it('shows add buttons for location, hometown, and genres when empty', () => {

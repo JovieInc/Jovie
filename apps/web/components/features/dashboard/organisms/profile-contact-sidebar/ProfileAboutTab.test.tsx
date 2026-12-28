@@ -217,15 +217,39 @@ describe('ProfileAboutTab (colocated cert)', () => {
     expect(error).toHaveClass('text-error');
   });
 
-  it('passes the sentence from the songs to the bio editor', () => {
-    render(
-      <ProfileAboutTab
-        {...baseProps}
-        bio={null}
-        songBio='Low Harbour’s records include A and B.'
-        onBioChange={vi.fn()}
-      />
-    );
-    expect(screen.getByText(/Jovie wrote this from your songs/)).toBeVisible();
+  describe('with a bio from the songs', () => {
+    const songBio = 'Low Harbour’s records include A and B.';
+    const renderBio = (bio: string | null) => {
+      const onBioChange = vi.fn();
+      render(
+        <ProfileAboutTab
+          {...baseProps}
+          bio={bio}
+          songBio={songBio}
+          onBioChange={onBioChange}
+        />
+      );
+      return onBioChange;
+    };
+
+    it('offers it as the starting text and keeps it live when left as it is', () => {
+      const onBioChange = renderBio(null);
+      expect(
+        screen.getByText(/Jovie wrote this from your songs/)
+      ).toBeVisible();
+      fireEvent.click(screen.getByRole('button', { name: /Edit Bio/ }));
+      const field = screen.getByRole('textbox', { name: 'Bio' });
+      expect(field).toHaveValue(songBio);
+      fireEvent.blur(field);
+      expect(onBioChange).not.toHaveBeenCalled();
+      expect(screen.getByText(songBio)).toBeVisible();
+    });
+
+    it('never stands in for the artist’s own bio', () => {
+      renderBio('Mine.');
+      expect(screen.getByText('Mine.')).toBeVisible();
+      expect(screen.queryByText(songBio)).toBeNull();
+      expect(screen.queryByText(/Jovie wrote this/)).toBeNull();
+    });
   });
 });
