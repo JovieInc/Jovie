@@ -111,7 +111,7 @@ struct MobileChatView: View {
   @Environment(PlanStore.self) private var plan: PlanStore?
   @State private var compactAsk = false
   @Environment(\.dynamicTypeSize) private var barTextSize
-  private let barFixture = LaunchFixtures.bar()
+  @State private var barFixture = LaunchFixtures.bar()
   @State private var isAtBottom = true
   @State private var userEditedSinceSend = false
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -150,6 +150,7 @@ struct MobileChatView: View {
       .safeAreaInset(edge: .bottom, spacing: 0) {
         composerChrome
       }
+      BarFixtureStepper(bar: $barFixture)
     }
     .accessibilityElement(children: .contain)
     .contentShape(Rectangle())
