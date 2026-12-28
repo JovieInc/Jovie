@@ -1,14 +1,25 @@
 .surface {
-  --house-tint: var(--color-accent-blue-subtle);
   --house-name-size: var(--space-7);
   padding-inline: min(5vw, var(--space-5));
-  background-image:
-    linear-gradient(var(--house-tint), transparent 50%),
-    var(--profile-content-bg);
+  isolation: isolate;
+  background-image: var(--profile-content-bg);
 }
 
-.surface[data-handle="chloe"] {
-  --house-tint: var(--color-accent-purple-subtle);
+.surface::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.12;
+  background-image: linear-gradient(var(--color-accent-blue), transparent 50%);
+}
+
+.surface[data-handle="chloe"]::before {
+  background-image: linear-gradient(
+    var(--color-accent-purple),
+    transparent 50%
+  );
 }
 
 @media (min-width: 48rem) {

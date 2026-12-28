@@ -37,6 +37,7 @@ export type ClaimId =
   | 'billing.cancel_short'
   | 'billing.cancel_and_refund'
   | 'billing.refund'
+  | 'billing.refund_approval'
   | 'billing.checkout_terms'
   | 'billing.checkout_terms_yearly';
 
@@ -218,6 +219,11 @@ const DEFS: readonly ClaimDef[] = [
     id: 'billing.refund',
     appliesTo: o => o.terms.refund === 'one_full_refund',
     render: refundLine,
+  },
+  {
+    id: 'billing.refund_approval',
+    appliesTo: o => o.terms.refund === 'none_partial_period',
+    render: () => 'Charges and canceling. A person approves refunds',
   },
   {
     id: 'billing.checkout_terms',

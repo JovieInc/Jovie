@@ -4,6 +4,7 @@ import { HouseProfile } from '@/features/profile/HouseProfile';
 import { HouseProfileRows } from '@/features/profile/HouseProfileRows';
 import { routeDoor } from '@/lib/availability/doors';
 import { requireDoor } from '@/lib/availability/server';
+import { requireClaim } from '@/lib/billing/offer/claims';
 
 const title = "Chloe, Jovie's virtual support agent";
 const description = "Jovie's virtual support agent. Not a real person.";
@@ -43,7 +44,7 @@ export default async function ChloePage() {
           },
           {
             topic: 'Billing',
-            description: 'Charges and canceling. A person approves refunds',
+            description: requireClaim('billing.refund_approval'),
           },
         ]}
       />
