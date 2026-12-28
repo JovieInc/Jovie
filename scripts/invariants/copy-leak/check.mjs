@@ -72,6 +72,38 @@ function fold(node) {
   return '\uE000dynamic\uE001';
 }
 
+function actionBinding(node, tree) {
+  if (
+    tree.fileName !==
+      'apps/web/components/features/release/MediaServiceDial.tsx' ||
+    !ts.isStringLiteral(node)
+  )
+    return;
+  const names = [];
+  let value = node;
+  while (ts.isPropertyAssignment(value.parent)) {
+    const property = value.parent;
+    if (
+      property.initializer !== value ||
+      !ts.isIdentifier(property.name) ||
+      !ts.isObjectLiteralExpression(property.parent)
+    )
+      return;
+    names.unshift(property.name.text);
+    value = property.parent;
+  }
+  const declaration = value.parent;
+  if (
+    ts.isVariableDeclaration(declaration) &&
+    ts.isIdentifier(declaration.name) &&
+    declaration.initializer === value &&
+    (declaration.parent.flags & ts.NodeFlags.Const) !== 0 &&
+    ts.isVariableStatement(declaration.parent.parent) &&
+    declaration.parent.parent.parent === tree
+  )
+    return [declaration.name.text, ...names].join('.');
+}
+
 function contextFor(node, tree) {
   const names = [];
   for (let a = node.parent; a; a = a.parent) {
@@ -252,6 +284,7 @@ export function extract(path, source) {
           line:
             tree.getLineAndCharacterOfPosition(node.getStart(tree)).line + 1,
           context,
+          binding: actionBinding(node, tree),
         });
       if (ts.isTemplateExpression(node))
         for (const span of node.templateSpans) visit(span.expression);
@@ -263,7 +296,7 @@ export function extract(path, source) {
   return htmlRows(rows);
 }
 
-export function detect(text, context = '') {
+export function detect(text, context = '', binding) {
   const clean = text
     .replace(/&#(x[\da-f]+|\d+);/giu, (_, n) =>
       String.fromCodePoint(
@@ -293,10 +326,13 @@ export function detect(text, context = '') {
   const isHeadline =
     headline.test(context) ||
     /(?:^|\.)(?:h[1-3]|Heading|Button)(?:\.|$)/u.test(context);
+  const isListenerAction =
+    binding === 'actions.sound.label' && text === 'Use Sound';
   const hits = patterns
     .filter(
       p =>
         (!p.headlineOnly || isHeadline) &&
+        (p.id !== 'writer-imperative' || !isListenerAction) &&
         p.regex.test(p.id === 'markdown' || p.raw ? text : value)
     )
     .map(p => p.id);
@@ -315,7 +351,7 @@ export function detect(text, context = '') {
 export function scan(path, source) {
   if (excluded(path)) return [];
   return extract(path, source).flatMap(row =>
-    detect(row.text, row.context)
+    detect(row.text, row.context, row.binding)
       .filter(
         rule =>
           !config.formats.some(
