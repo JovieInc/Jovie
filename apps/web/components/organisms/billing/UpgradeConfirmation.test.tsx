@@ -92,7 +92,7 @@ describe('UpgradeConfirmation', () => {
   });
 
   it('shows a busy spinner while confirming and keeps the page in place', () => {
-    render(
+    const { rerender } = render(
       <UpgradeConfirmation
         kind='pending'
         title='Confirming checkout'
@@ -106,6 +106,28 @@ describe('UpgradeConfirmation', () => {
     );
     expect(screen.getByTestId('preview')).toBeInTheDocument();
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
+
+    const announcement = screen
+      .getByRole('heading')
+      .closest('[aria-live="polite"]');
+    expect(announcement).toHaveAttribute('aria-atomic', 'true');
+    rerender(
+      <UpgradeConfirmation
+        kind='success'
+        title='Payment confirmed'
+        subtitle='Your page is ready.'
+        preview={PREVIEW}
+      />
+    );
+    expect(announcement).toContainElement(
+      screen.getByRole('heading', { name: 'Payment confirmed' })
+    );
+    expect(announcement).toContainElement(
+      screen.getByText('Your page is ready.')
+    );
+    expect(
+      screen.queryByText('Checking your payment.')
+    ).not.toBeInTheDocument();
   });
 
   it('offers a way back into an open checkout and drops the page while recovering', () => {

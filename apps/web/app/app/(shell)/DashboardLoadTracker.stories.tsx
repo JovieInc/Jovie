@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { FIRST_DASHBOARD_READY_ENDPOINT } from '@/lib/monitoring/first-dashboard-ready';
 import { DashboardLoadTracker } from './DashboardLoadTracker';
 
 /**
@@ -12,6 +13,15 @@ const meta = {
   component: DashboardLoadTracker,
   parameters: { layout: 'centered' },
   args: { pathname: '/app/chat', userId: 'story-user' },
+  beforeEach() {
+    const original = navigator.sendBeacon;
+    navigator.sendBeacon = (url, data) =>
+      String(url) === FIRST_DASHBOARD_READY_ENDPOINT ||
+      original.call(navigator, url, data);
+    return () => {
+      navigator.sendBeacon = original;
+    };
+  },
 } satisfies Meta<typeof DashboardLoadTracker>;
 
 export default meta;

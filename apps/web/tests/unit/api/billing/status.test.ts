@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { memoryRedis } from './memory-redis';
 
 const checkCard = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/billing/card-failed', () => ({ hasFailedCard: checkCard }));
@@ -46,26 +47,6 @@ vi.mock('@sentry/nextjs', async importOriginal => {
 });
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
-
-/** In-memory Redis with the commands the route and the webhook use. */
-function memoryRedis() {
-  const store = new Map<string, unknown>();
-  return {
-    store,
-    get: vi.fn(async (key: string) => store.get(key) ?? null),
-    set: vi.fn(async (key: string, value: unknown) => {
-      store.set(key, value);
-      return 'OK';
-    }),
-    del: vi.fn(async (key: string) => (store.delete(key) ? 1 : 0)),
-    incr: vi.fn(async (key: string) => {
-      const next = Number(store.get(key) ?? 0) + 1;
-      store.set(key, next);
-      return next;
-    }),
-    expire: vi.fn(async () => 1),
-  };
-}
 
 const flush = () => new Promise(resolve => setTimeout(resolve, 0));
 
@@ -188,41 +169,53 @@ describe('GET /api/billing/status', () => {
     expect(data.error).toBe('Billing service temporarily unavailable');
   });
 
-  it('returns cached billing status with stale flag when billing lookup fails', async () => {
-    mockAuth.mockResolvedValue({ userId: 'user_cached' });
-    mockGetUserBillingInfo.mockResolvedValue({
-      success: false,
-      error: 'stripe timeout',
-    });
+  it.each([
+    ['pro', true, 0, 'pro'],
+    ['free', false, 1, 'trial'],
+    ['trial', false, -1, 'free'],
+    ['pro', false, 0, 'free'],
+  ] as const)(
+    'rechecks cached %s (paid %s) on lookup failure',
+    async (plan, isPro, days, expected) => {
+      mockAuth.mockResolvedValue({ userId: 'user_cached' });
+      mockGetUserBillingInfo.mockResolvedValue({
+        success: false,
+        error: 'stripe timeout',
+      });
 
-    const mockRedis = memoryRedis();
-    mockRedis.store.set(
-      'billing:status:v1:user_cached',
-      JSON.stringify({
-        payload: {
-          isPro: true,
-          plan: 'pro',
-          stripeCustomerId: 'cus_cached',
-          stripeSubscriptionId: 'sub_cached',
-        },
-        cachedAt: new Date().toISOString(),
-        generation: 0,
-      })
-    );
-    mockGetRedis.mockReturnValue(mockRedis);
+      const mockRedis = memoryRedis();
+      mockRedis.store.set(
+        'billing:status:v1:user_cached',
+        JSON.stringify({
+          payload: {
+            isPro,
+            plan,
+            trialEndsAt: days
+              ? new Date(Date.now() + days * 86400000).toISOString()
+              : null,
+            stripeCustomerId: 'cus_cached',
+            stripeSubscriptionId: 'sub_cached',
+          },
+          cachedAt: new Date().toISOString(),
+          generation: 0,
+        })
+      );
+      mockGetRedis.mockReturnValue(mockRedis);
 
-    const { GET } = await loadRouteModule();
-    const response = await GET();
-    const data = await response.json();
+      const { GET } = await loadRouteModule();
+      const response = await GET();
 
-    expect(response.status).toBe(200);
-    expect(data._stale).toBe(true);
-    expect(data._staleReason).toBe('Payment service temporarily unavailable');
-    expect(data.isPro).toBe(true);
-    expect(data.plan).toBe('pro');
-    expect(data.stripeCustomerId).toBe('cus_cached');
-    expect(data.stripeSubscriptionId).toBe('sub_cached');
-  });
+      expect(response.status).toBe(200);
+      await expect(response.json()).resolves.toMatchObject({
+        _stale: true,
+        _staleReason: 'Payment service temporarily unavailable',
+        isPro,
+        plan: expected,
+        stripeCustomerId: 'cus_cached',
+        stripeSubscriptionId: 'sub_cached',
+      });
+    }
+  );
 
   it('never serves a snapshot read before a webhook write that invalidated it', async () => {
     // The GET reads the Pro row; a cancellation webhook commits and
@@ -476,6 +469,7 @@ describe('GET /api/billing/status', () => {
     // Should only contain the expected public fields
     expect(Object.keys(data).sort()).toEqual(
       [
+        'paidCapabilities',
         'isPro',
         'plan',
         'stripeCustomerId',

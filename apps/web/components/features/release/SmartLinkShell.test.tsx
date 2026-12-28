@@ -57,6 +57,22 @@ describe('SmartLinkShell', () => {
     expect(square).toHaveClass('aspect-square');
   });
 
+  it('shrinks the cover on short screens only for pages that ask', () => {
+    const compact = '[@media(max-height:759px)]:max-w-48';
+    const { rerender } = render(
+      <SmartLinkShell artworkUrl={null} showMenuButton={false} compactWhenShort>
+        Listen
+      </SmartLinkShell>
+    );
+    expect(screen.getByTestId('smart-link-artwork')).toHaveClass(compact);
+    rerender(
+      <SmartLinkShell artworkUrl={null} showMenuButton={false}>
+        Listen
+      </SmartLinkShell>
+    );
+    expect(screen.getByTestId('smart-link-artwork')).not.toHaveClass(compact);
+  });
+
   it('centers the smart-link panel at every breakpoint and scopes full-card scrolling to smart links', () => {
     render(
       <>

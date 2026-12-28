@@ -12,7 +12,7 @@ export const linktreeComparison: ComparisonData = {
     'Compare Jovie and Linktree for artist profiles, music links, contact collection, subscriber updates, and analytics.',
   heroHeadline: 'Jovie vs Linktree',
   heroSubheadline:
-    'Both products offer link pages, audience collection, subscriber updates, and analytics. Jovie centers those tools on an artist profile and release workflow.',
+    'Both products offer link pages, audience collection, and analytics. Jovie centers those tools on a public profile and release workflow.',
   heroImage: {
     src: '/images/hero/compare-linktree.webp',
     alt: 'An abstract field of dark crimson light and shadow.',
@@ -41,10 +41,10 @@ export const linktreeComparison: ComparisonData = {
     },
     {
       name: 'Subscriber update notifications',
-      jovie: true,
+      jovie: false,
       competitor: true,
-      note: 'Jovie notifications require enrollment; Linktree lets creators send or schedule subscriber notifications',
-      claimIds: ['jovie.fan-notifications', 'linktree.notifications'],
+      note: 'Jovie collects sign-ups but doesn’t send updates yet; Linktree lets creators send or schedule subscriber notifications',
+      claimIds: ['jovie.contact-collection', 'linktree.notifications'],
     },
     {
       name: 'Analytics and source attribution',
@@ -74,7 +74,7 @@ export const linktreeComparison: ComparisonData = {
     {
       question: 'How do I replace Linktree with Jovie?',
       answer:
-        'Claim a Jovie profile, add your public links, and use the Jovie profile URL in your bio. Check that the artist and release workflows you need are available for your account before switching.',
+        'Claim a Jovie profile, add your social and streaming links, and use the Jovie profile URL in your bio. Check that the workflows you need are available for your account before switching.',
       claimIds: ['jovie.public-profile', 'jovie.capability-access'],
     },
     {

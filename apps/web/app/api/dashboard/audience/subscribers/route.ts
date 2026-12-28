@@ -26,7 +26,11 @@ const exportRequestSchema = z
   })
   .strict();
 
-/** Revalidate owner, paid capability and consent when preparing an email export. */
+/**
+ * Revalidate owner and consent when preparing an email export. Every
+ * plan includes it, because artists own their list, so an unread bill never
+ * stands in the way.
+ */
 export async function POST(request: Request) {
   try {
     const entitlements = await getCurrentUserEntitlements({ session: 'fresh' });
@@ -36,15 +40,9 @@ export async function POST(request: Request) {
         { status: 401, headers: NO_STORE_HEADERS }
       );
     }
-    if (entitlements.billingVerification !== 'verified') {
-      return NextResponse.json(
-        { error: 'Billing could not be verified. Please try again.' },
-        { status: 503, headers: NO_STORE_HEADERS }
-      );
-    }
     if (!entitlements.canExportContacts) {
       return NextResponse.json(
-        { error: 'Export requires a paid entitlement.' },
+        { error: 'Export is not included in this plan.' },
         { status: 403, headers: NO_STORE_HEADERS }
       );
     }

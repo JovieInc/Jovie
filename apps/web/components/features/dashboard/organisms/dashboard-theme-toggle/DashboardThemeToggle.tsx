@@ -36,12 +36,12 @@ function SystemIcon({ className }: Readonly<{ className: string }>) {
   );
 }
 
-function LoadingStateWithSystem() {
+export function LoadingStateWithSystem() {
   return (
     <div className='space-y-3'>
-      <div className='animate-pulse motion-reduce:animate-none space-y-3'>
-        <div className='h-4 w-24 rounded bg-surface-0' />
-        <div className='h-8 rounded bg-surface-0' />
+      <div className='space-y-3'>
+        <div className='h-4 w-24 rounded skeleton' />
+        <div className='h-8 rounded skeleton' />
       </div>
     </div>
   );

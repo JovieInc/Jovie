@@ -31,6 +31,7 @@ import {
   type YouTubeImportReasonCode,
   type YouTubeImportSnapshot,
 } from './import-status';
+import { notStagedUpload } from './public-upload-state';
 import {
   type SyncChannelVideosInput,
   type SyncChannelVideosResult,
@@ -167,6 +168,7 @@ export const drizzleYouTubeImportStore: YouTubeImportStore = {
       .where(
         and(
           eq(youtubeVideos.creatorProfileId, creatorProfileId),
+          notStagedUpload(),
           eq(youtubeVideos.channelId, channelId)
         )
       );

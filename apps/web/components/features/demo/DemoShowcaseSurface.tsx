@@ -52,7 +52,10 @@ import {
 import { SettingsDemoHarness } from './SettingsDemoHarness';
 import type { DemoShowcaseSurfaceId } from './showcase-surfaces';
 
-type DemoRenderableSurfaceId = Exclude<DemoShowcaseSurfaceId, 'public-profile'>;
+type DemoRenderableSurfaceId = Exclude<
+  DemoShowcaseSurfaceId,
+  'public-profile' | 'smart-links-proofs'
+>;
 
 // Studio previews pull in the full registry; other demo surfaces do not need it.
 const DemoDesignStudioShowcase = dynamic(() =>

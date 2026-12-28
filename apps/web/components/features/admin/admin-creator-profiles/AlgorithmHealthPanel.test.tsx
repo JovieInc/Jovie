@@ -67,6 +67,7 @@ describe('AlgorithmHealthPanel', () => {
       })
     );
     const { container } = renderPanel();
+    expect(document.querySelectorAll('.skeleton')).toHaveLength(3);
     expect(screen.getByTestId('algorithm-health-loading')).toHaveAttribute(
       'aria-busy',
       'true'

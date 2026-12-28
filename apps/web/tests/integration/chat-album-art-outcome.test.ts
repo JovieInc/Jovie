@@ -51,6 +51,7 @@ vi.mock('@/lib/rate-limit', async importOriginal => {
     ...(await importOriginal<typeof import('@/lib/rate-limit')>()),
     albumArtGenerationLimiter: allow,
     albumArtGenerationBurstLimiter: allow,
+    albumArtGenerationGlobalLimiter: allow,
   };
 });
 vi.mock('@/lib/blob-config', async importOriginal => ({

@@ -8,14 +8,12 @@ export const ALBUM_ART_STYLES: Record<AlbumArtStyleId, AlbumArtStylePreset> = {
     backgroundPrompt:
       'A surreal glossy digital collage for contemporary music artwork, saturated pop pinks, cyan and yellow accents, hyper-detailed 3D objects, cinematic depth, premium editorial composition, high contrast.',
     overlayTheme: {
-      layout: 'bottom_band',
-      titleMinSize: 118,
-      titleMaxSize: 260,
-      artistMinSize: 52,
-      artistMaxSize: 92,
+      layout: 'bottom_left',
+      titleMinSize: 200,
+      titleMaxSize: 440,
+      artistSize: 104,
       textColor: '#ffffff',
-      shadowColor: 'rgba(0,0,0,0.55)',
-      plateColor: 'rgba(0,0,0,0.42)',
+      scrim: 0.72,
     },
   },
   chrome_noir: {
@@ -25,14 +23,12 @@ export const ALBUM_ART_STYLES: Record<AlbumArtStyleId, AlbumArtStylePreset> = {
     backgroundPrompt:
       'A cinematic album cover background with black and polished chrome surfaces, silver reflections, smoke, hard rim light, dramatic object composition, clean negative space, high-end music campaign aesthetic.',
     overlayTheme: {
-      layout: 'center_stack',
-      titleMinSize: 108,
-      titleMaxSize: 230,
-      artistMinSize: 48,
-      artistMaxSize: 82,
+      layout: 'center',
+      titleMinSize: 180,
+      titleMaxSize: 380,
+      artistSize: 96,
       textColor: '#f7f7f2',
-      shadowColor: 'rgba(0,0,0,0.7)',
-      plateColor: 'rgba(5,5,5,0.34)',
+      scrim: 0.5,
     },
   },
   analog_dream: {
@@ -42,14 +38,12 @@ export const ALBUM_ART_STYLES: Record<AlbumArtStyleId, AlbumArtStylePreset> = {
     backgroundPrompt:
       'A tactile photographed album cover background with 35mm film grain, soft bloom, worn paper texture, muted red blue and green tones, real objects arranged like an art-directed still life, nostalgic but modern.',
     overlayTheme: {
-      layout: 'bottom_band',
-      titleMinSize: 104,
-      titleMaxSize: 218,
-      artistMinSize: 46,
-      artistMaxSize: 78,
+      layout: 'bottom_left',
+      titleMinSize: 180,
+      titleMaxSize: 360,
+      artistSize: 96,
       textColor: '#fff8ea',
-      shadowColor: 'rgba(55,35,20,0.55)',
-      plateColor: 'rgba(20,14,10,0.38)',
+      scrim: 0.66,
     },
   },
   minimal_icon: {
@@ -60,13 +54,11 @@ export const ALBUM_ART_STYLES: Record<AlbumArtStyleId, AlbumArtStylePreset> = {
       'A minimal premium album cover background with one strong central abstract symbol, restrained color palette, clean negative space, editorial design, subtle texture, iconic and memorable.',
     overlayTheme: {
       layout: 'quiet_corner',
-      titleMinSize: 92,
-      titleMaxSize: 188,
-      artistMinSize: 42,
-      artistMaxSize: 70,
+      titleMinSize: 110,
+      titleMaxSize: 150,
+      artistSize: 84,
       textColor: '#f5f1e8',
-      shadowColor: 'rgba(0,0,0,0.42)',
-      plateColor: 'rgba(0,0,0,0.24)',
+      scrim: 0.55,
     },
   },
 };

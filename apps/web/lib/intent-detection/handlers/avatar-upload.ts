@@ -4,7 +4,7 @@ export const avatarUploadHandler: CRUDHandler = {
   async handle(): Promise<CRUDResult> {
     return {
       success: true,
-      message: "Let's update your profile photo. Use the uploader below.",
+      message: 'Open Jovie on the web to change your profile photo.',
       clientAction: 'propose_avatar_upload',
     };
   },

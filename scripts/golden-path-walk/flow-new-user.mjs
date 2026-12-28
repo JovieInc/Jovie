@@ -93,20 +93,16 @@ export async function reachSignInCode({
   await addressStep.getByTestId('onboarding-confirm-handle').click({ timeout });
   await snap('handle confirmed');
 
-  const staging = origin === 'https://staging.jov.ie';
-  if (staging) {
-    await page
-      .getByRole('heading', { name: 'Save your page', exact: true })
-      .waitFor({ timeout });
-    await page.locator('[data-auth-email-method]').click({ timeout });
-  }
+  // Every origin opens the save step and picks email there.
+  await page
+    .getByRole('heading', { name: 'Save your page', exact: true })
+    .waitFor({ timeout });
+  await page.locator('[data-auth-email-method]').click({ timeout });
   const field = page.getByRole('textbox', { name: /^email/i }).last();
   await field.fill(email, { timeout });
   const signedUpAt = Date.now();
   await page
-    .getByRole('button', {
-      name: staging ? /^Send Code$/i : /send sign-in code/i,
-    })
+    .getByRole('button', { name: 'Send Code', exact: true })
     .last()
     .click({ timeout });
   const code = await otp(signedUpAt);

@@ -26,7 +26,11 @@ import {
   isIntegrationPermissionDenied,
   permissionDeniedRearm,
 } from './lib/merge-group-rearm-failure.mjs';
-import { rearmHold, rearmHoldFields } from './lib/rearm-holds.mjs';
+import {
+  headStatusFields,
+  rearmHold,
+  rearmHoldFields,
+} from './lib/rearm-holds.mjs';
 
 export {
   commitRearmFailure,
@@ -214,9 +218,7 @@ export function planVictimRearms({
     if (!REARM_MERGE_STATES.has(candidate.mergeStateStatus)) {
       return skip('head-not-green');
     }
-    if (candidate.filesTruncated || candidate.statusesTruncated) {
-      return skip('evidence-truncated');
-    }
+    if (candidate.filesTruncated) return skip('evidence-truncated');
     const verdict = classify(candidate, candidates, paths, now);
     if (!verdict.classification) return skip(verdict.reason);
     if (failureOwner && verdict.classification !== 'another-pr') {
@@ -430,9 +432,6 @@ function loadCandidates(repository, headSha, frontPr) {
       `number=${prNumber}`,
     ]).data.repository.pullRequest;
     const files = restPages(`repos/${repository}/pulls/${prNumber}/files`);
-    const statuses = data?.headRefOid
-      ? restPages(`repos/${repository}/commits/${data.headRefOid}/statuses`)
-      : { rows: [], truncated: false };
     return {
       prNumber,
       state: data?.state,
@@ -447,8 +446,7 @@ function loadCandidates(repository, headSha, frontPr) {
       dequeue: lastDequeue(repository, prNumber),
       files: files.rows.map(file => file.filename).filter(Boolean),
       filesTruncated: files.truncated,
-      statuses: statuses.rows,
-      statusesTruncated: statuses.truncated,
+      ...headStatusFields(restPages, repository, data?.headRefOid),
     };
   });
 }
@@ -548,6 +546,7 @@ function readArmState(repository, prNumber) {
     inQueue: data?.isInMergeQueue === true,
     autoMerge: Boolean(data?.autoMergeRequest),
     ...rearmHoldFields(data),
+    ...headStatusFields(restPages, repository, data?.headRefOid),
   };
 }
 

@@ -25,6 +25,14 @@
  * release-to-revenue attribution. Do not add a parallel analytics stack.
  */
 
+export function firstWeekOpenSql(drizzleSql: typeof import('drizzle-orm').sql) {
+  return drizzleSql`EXISTS (
+  SELECT 1 FROM daily_profile_views v WHERE v.creator_profile_id = c.id
+    AND v.view_date BETWEEN c.claimed_at::date AND c.deadline::date
+    AND v.updated_at > c.claimed_at
+)`;
+}
+
 /** How a metric's value is produced. */
 export type MetricValueType = 'count' | 'rate';
 

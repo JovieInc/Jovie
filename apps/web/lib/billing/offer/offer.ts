@@ -75,11 +75,16 @@ export const OFFER = {
     renewal: 'monthly_until_cancelled',
     cancel: 'anytime_effective_end_of_period',
     /**
-     * Tim, 2026-10-25: cancel anytime, keep Pro to the end of the paid month, no
-     * partial refunds. Stripe must cancel at period end with no proration refund
-     * (the live check reads the portal configuration). No guarantee is offered.
+     * Tim, 2026-12-27: the first refund ask within 30 days of a charge gets a
+     * yes. One full refund per person, ever; Pro ends the day it is paid back
+     * (charge-handler.ts). Our own faults are refunded or credited on top.
+     * Otherwise nothing, so Stripe still cancels at period end with no
+     * proration refund (the live check reads the portal configuration).
+     * A person sends every refund. No guarantee is offered.
      */
-    refund: 'none_partial_period' as 'none_partial_period' | null,
+    refund: 'one_full_refund' as 'one_full_refund' | null,
+    refundWindowDays: 30,
+    supportEmail: 'support@jov.ie',
     guarantee: null,
   },
 } as const;

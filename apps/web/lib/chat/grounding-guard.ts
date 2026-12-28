@@ -268,6 +268,7 @@ export function createGroundedChunkStream<T>(
 export function buildGroundingFacts(
   artist: {
     readonly spotifyUrl?: string | null;
+    readonly spotifyConnected?: boolean;
     readonly spotifyFollowers: number | null;
     readonly spotifyPopularity: number | null;
   },
@@ -280,6 +281,7 @@ export function buildGroundingFacts(
   const complete = releases.length < 50 && Array.isArray(trackTitles);
   return {
     spotifyConnected:
+      artist.spotifyConnected ||
       Boolean(artist.spotifyUrl) ||
       artist.spotifyFollowers !== null ||
       artist.spotifyPopularity !== null,

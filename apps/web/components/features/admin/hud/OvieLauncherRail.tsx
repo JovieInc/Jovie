@@ -171,7 +171,7 @@ function LauncherRailSkeleton() {
           {primarySlotIds(group).map(id => (
             <div
               key={id}
-              className='h-8 animate-pulse rounded-lg border border-subtle bg-surface-0 motion-reduce:animate-none'
+              className='h-8 skeleton rounded-lg border border-subtle motion-reduce:animate-none'
             />
           ))}
         </LauncherGroupFrame>

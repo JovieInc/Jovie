@@ -158,8 +158,6 @@ interface ProfileCompactSurfaceProps {
     readonly href: string;
     readonly label: string;
   } | null;
-  /** Opens the release credits sheet from the overflow menu. */
-  readonly onOpenReleaseCredits?: () => void;
   readonly renderMode?: ProfileRenderMode;
   readonly presentation?: ProfileSurfacePresentation;
   readonly artist: Artist;
@@ -276,7 +274,6 @@ export function ProfileCompactSurface({
   proofClaimCta = null,
   renderMode = 'interactive',
   presentation = 'standalone',
-  onOpenReleaseCredits,
   artist,
   socialLinks,
   contacts,
@@ -960,7 +957,6 @@ export function ProfileCompactSurface({
           creditSegments={creditSegments}
           tourDates={tourDates}
           releases={releases}
-          onOpenReleaseCredits={onOpenReleaseCredits}
         />
       ) : null}
     </div>

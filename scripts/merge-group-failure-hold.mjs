@@ -26,17 +26,21 @@ import {
   recordDequeueReason,
   recordHoldNotice,
 } from './lib/merge-group-hold-notice.mjs';
-import { writeFailureDeferral } from './lib/merge-group-hold-receipts.mjs';
+import {
+  actionsRunId,
+  FAILURE_HOLD_CONTEXT,
+  parseTrustedFailureStatus,
+  writeFailureDeferral,
+} from './lib/merge-group-hold-receipts.mjs';
 import {
   DETERMINISTIC_MERGE_GROUP_FAILURE_STEPS,
   MERGE_GROUP_FAILURE_CONCLUSIONS,
   RETRYABLE_PRODUCT_FAILURE_STEPS,
 } from './lib/merge-queue-guard.mjs';
 
-export { recordDequeueReason };
+export { FAILURE_HOLD_CONTEXT, parseTrustedFailureStatus, recordDequeueReason };
 
 export const FAILURE_HOLD_SCHEMA = 'jovie-merge-group-failure-hold/v1';
-export const FAILURE_HOLD_CONTEXT = 'jovie-queue-failure-hold/v1';
 export const FAILURE_RETRY_CONTEXT = 'jovie-queue-failure-retry/v1';
 export const ADMISSION_RECOVERY_CONTEXT = 'jovie-queue-admission-recovery/v1';
 export const ADMISSION_RECOVERY_SCHEMA =
@@ -75,10 +79,6 @@ export const FAILURE_CLASSES = Object.freeze([
 ]);
 
 const SHA = /^[0-9a-f]{40}$/;
-const FAILURE_DESCRIPTION =
-  /^class=(deterministic-source|retryable-product|transient-infrastructure|unclassified);n=([1-9][0-9]*);run=([1-9][0-9]*);try=([1-9][0-9]*)$/;
-const BASE_BRANCH_DESCRIPTION =
-  /^class=base-branch;n=([1-9][0-9]*);run=([1-9][0-9]*);try=([1-9][0-9]*);main=([0-9a-f]{40})$/;
 const AGENT_CONTEXT_BUDGET_FILES = new Set([
   'CLAUDE.md',
   'DESIGN.md',
@@ -179,28 +179,6 @@ export function sourceHeadForRun(timeline, runCreatedAt) {
     if (SHA.test(head)) return head;
   }
   fail('queue admission has no preceding exact source revision');
-}
-
-function parseFailureDescription(description) {
-  const base = BASE_BRANCH_DESCRIPTION.exec(description);
-  if (base) {
-    return {
-      classification: 'base-branch',
-      failureNumber: Number(base[1]),
-      runId: Number(base[2]),
-      runAttempt: Number(base[3]),
-      mainSha: base[4],
-    };
-  }
-  const match = FAILURE_DESCRIPTION.exec(description);
-  if (!match) return null;
-  return {
-    classification: match[1],
-    failureNumber: Number(match[2]),
-    runId: Number(match[3]),
-    runAttempt: Number(match[4]),
-    mainSha: null,
-  };
 }
 
 function hasOnlyBudgetErrors(text) {
@@ -439,50 +417,6 @@ function statusCreator(status) {
   return {
     login: status?.creator?.login,
     type: status?.creator?.type ?? status?.creator?.__typename,
-  };
-}
-
-function actionsRunId(targetUrl, repository) {
-  const prefix = `https://github.com/${repository}/actions/runs/`;
-  if (typeof targetUrl !== 'string' || !targetUrl.startsWith(prefix))
-    return null;
-  const suffix = targetUrl.slice(prefix.length);
-  return /^[1-9][0-9]*$/.test(suffix) ? Number(suffix) : null;
-}
-
-export function parseTrustedFailureStatus(status, repository) {
-  if (
-    status?.context !== FAILURE_HOLD_CONTEXT ||
-    String(status?.state ?? '').toLowerCase() !== 'success'
-  ) {
-    return null;
-  }
-  const creator = statusCreator(status);
-  if (
-    creator.type !== 'Bot' ||
-    ![
-      'jovie-bot[bot]',
-      'jovie-ci-lane[bot]',
-      'jovie-symphony-lane[bot]',
-      'jovie-agents-lane[bot]',
-      'jovie-bot',
-      'jovie-ci-lane',
-      'jovie-symphony-lane',
-      'jovie-agents-lane',
-    ].includes(creator.login)
-  ) {
-    return null;
-  }
-  const parsed = parseFailureDescription(String(status.description ?? ''));
-  if (!parsed) return null;
-  const targetRunId = actionsRunId(
-    status.target_url ?? status.targetUrl,
-    repository
-  );
-  if (targetRunId !== parsed.runId) return null;
-  return {
-    ...parsed,
-    targetUrl: status.target_url ?? status.targetUrl,
   };
 }
 

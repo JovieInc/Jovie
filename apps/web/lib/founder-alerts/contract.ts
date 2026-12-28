@@ -59,9 +59,15 @@ export function quiet(date: Date) {
 export function heldNight(kind: Kind, date: Date) {
   if (
     !quiet(date) ||
-    !['signup', 'paid', 'cancelled', 'refunded', 'stuck', 'overnight'].includes(
-      kind
-    )
+    ![
+      'signup',
+      'paid',
+      'cancelled',
+      'refunded',
+      'stuck',
+      'overnight',
+      'test',
+    ].includes(kind)
   )
     return;
   // Use the local calendar date of the morning, including across DST.
@@ -87,10 +93,14 @@ export function copy(
     artist?: string | null;
     name?: string | null;
     followers?: number | null;
+    missing?: boolean;
   },
   items: string[] = []
 ) {
-  const name = clean(person?.artist) || clean(person?.name) || 'Someone new';
+  const name =
+    clean(person?.artist) ||
+    clean(person?.name) ||
+    (person?.missing ? 'Unknown account' : 'Someone new');
   const { amount, plan, retry, step, failed } = entry.facts ?? {};
   const sum = amount ? ', ' + amount : '';
   const headlines: Record<Kind, string> = {
@@ -122,6 +132,10 @@ export function copy(
       'Artist on Spotify, ' +
         person.followers.toLocaleString('en-US') +
         ' followers'
+    );
+  if (person?.missing)
+    lines.push(
+      "Their account was deleted or isn't linked, so there's no name to show."
     );
   if (retry)
     lines.push(

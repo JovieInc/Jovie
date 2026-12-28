@@ -1,7 +1,7 @@
 import type { ProductCapabilityId } from '@/data/product-truth/registry';
 import { computeRatePercent } from '@/lib/analytics/metrics';
 import { getEntitlements } from '@/lib/entitlements/registry';
-import { cadencePhrase } from './claims';
+import { cadencePhrase, claims } from './claims';
 
 const pro = getEntitlements('pro');
 const free = getEntitlements('free');
@@ -14,15 +14,9 @@ type Line = {
   detail: string;
 };
 
+// Only what Free does not have. Every plan can download its list, so the list
+// is never sold here.
 export const UPGRADE_OFFER_LINES = [
-  {
-    id: 'emails',
-    capability: 'fan-crm',
-    entitlement: 'canExportContacts',
-    proof: 'app/api/dashboard/audience/subscribers/route.test.ts',
-    title: "Your fans' emails, to keep",
-    detail: "Fans who shared and didn't opt out",
-  },
   {
     id: 'taps',
     capability: 'analytics',
@@ -52,10 +46,6 @@ export const UPGRADE_OFFER_LINES = [
 export const RELEASE_REPORT_DESCRIPTION =
   'Taps on your release page, in the first week of each release.';
 export const headlines = {
-  emails: {
-    title: '{n} fans shared their email.',
-    subtitle: 'Download all {n} with Pro.',
-  },
   taps: {
     title: 'See which music app people tap.',
     subtitle: RELEASE_REPORT_DESCRIPTION,
@@ -67,25 +57,15 @@ export const headlines = {
 } as const;
 
 export type PaywallFacts = {
-  emailCount: number | null;
-  releaseInWindow: boolean;
   canRequestBadge: boolean;
 };
-export function paywallFor({
-  emailCount,
-  releaseInWindow,
-  canRequestBadge,
-}: PaywallFacts) {
-  const version =
-    emailCount !== null && emailCount >= 10
-      ? 'emails'
-      : releaseInWindow || !canRequestBadge
-        ? 'taps'
-        : 'badge';
+// The badge leads whenever it can be had. Taps lead only for an artist who
+// already has it.
+export function paywallFor({ canRequestBadge }: PaywallFacts) {
+  const version = canRequestBadge ? 'badge' : 'taps';
   const headline = headlines[version];
   const render = (text: string) =>
     text
-      .replaceAll('{n}', emailCount?.toLocaleString('en-US') ?? '')
       .replaceAll('{pro}', String(pro.limits.aiWeeklyMessageLimit))
       .replaceAll('{free}', String(free.limits.aiWeeklyMessageLimit));
   const lines = UPGRADE_OFFER_LINES.filter(
@@ -125,7 +105,7 @@ export const paywall = {
     interval: 'year' | 'month',
     salesTaxMode: 'off' | 'added' | 'included' = 'off'
   ) =>
-    `${price} ${interval === 'year' ? 'yearly' : 'monthly'}${salesTaxMode === 'added' ? ' plus any tax,' : ''} until you cancel. No partial refunds.`,
+    `${price} ${cadencePhrase(interval)}${salesTaxMode === 'added' ? ' plus any tax,' : ''} until you cancel. Cancel anytime in Settings > Billing. ${claims(['billing.refund'])}`,
   privateTerms:
     "Your page goes public once a person confirms it's you. Paying doesn't skip that. If we can't, we cancel and refund your first month.",
   explanation: 'How it works',
@@ -154,15 +134,5 @@ export function releaseWhen(releaseDate: string, now: number) {
   return `in ${days} days`;
 }
 
-export function hasFirstWeekOrUpcoming(
-  releases: readonly { releaseDate?: string | null }[],
-  now: number
-) {
-  return releases.some(
-    ({ releaseDate }) =>
-      releaseDate &&
-      Math.floor(Date.parse(releaseDate) / day) >= Math.floor(now / day) - 7
-  );
-}
 export const FREE_AFTER_PRO = paywall.free;
 export const CHECKOUT_PROOF_TERMS = paywall.privateTerms;

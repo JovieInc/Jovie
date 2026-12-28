@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
-import { loadPublicReleaseCredits } from '@/app/[username]/[slug]/_lib/data';
 import {
   isScreenCertSmartLinkProfileRequest,
   SCREEN_CERT_SMARTLINK_ARTIST_NAME,
 } from '@/app/[username]/[slug]/_lib/screen-cert-fixture';
+import { routeDoor } from '@/lib/availability/doors';
+import { getDoorAvailability } from '@/lib/availability/server';
 
 // One-hour ISR. Publication is not decided by this cached render: the proxy
 // asks /api/profile-publication on every request and refuses to serve this
@@ -71,6 +72,7 @@ import { schedulePublicCollaboratorProfileReconciliation } from '@/lib/profile/p
 import { isYoungAudienceProfile } from '@/lib/profile/public-profile-access';
 import { toPublicArtist } from '@/lib/profile/public-profile-settings';
 import { isShopEnabled } from '@/lib/profile/shop-settings';
+import { withSongBio } from '@/lib/profile/song-bio';
 import { isUnclaimedStructuredCreditProfile } from '@/lib/profile/unclaimed-artist-profile';
 import { resolveProfileMetaPixelIds } from '@/lib/profile-meta-pixel';
 import { getCachedPublicReleasesForProfile } from '@/lib/releases/public-release-loader';
@@ -330,6 +332,11 @@ async function ArtistPageContent({
 
   const artist = toPublicArtist(profile);
   const isClaimed = Boolean(profile.is_claimed);
+  const whyHref =
+    !isClaimed &&
+    (await getDoorAvailability(routeDoor('/claim/why'))).state === 'available'
+      ? `/claim/why?profile=${encodeURIComponent(artist.handle)}`
+      : null;
   const isProofProfile = isProofProfileHandle(artist.handle);
   const proofClaim = resolveProofClaimCta();
   const requiresVerifiedOwnership =
@@ -391,7 +398,6 @@ async function ArtistPageContent({
     entityLinks,
     creditedArtists,
     releaseCollaborators,
-    releaseCredits,
   ] = await Promise.all([
     tourDatesPromise.catch(() => [] as TourDateViewModel[]),
     releasesPromise,
@@ -404,10 +410,6 @@ async function ArtistPageContent({
     entityLinksPromise.catch(() => []),
     creditedArtistsPromise,
     releaseCollaboratorsPromise,
-    // Latest-release credits ride this batch instead of a serial await.
-    latestRelease?.id
-      ? loadPublicReleaseCredits(latestRelease.id).catch(() => [])
-      : [],
   ]);
   const tourDates = [...tourDatesRaw].sort(
     (a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime()
@@ -432,6 +434,12 @@ async function ArtistPageContent({
     artistNames: r.artistNames,
     previewUrl: r.primaryPreviewUrl ?? null,
   }));
+
+  const artistWithBio = withSongBio(artist, {
+    isClaimed,
+    savedBio: profile.bio,
+    releases,
+  });
 
   // Entity-linked bio/AEO context: own releases (→ /{handle}/{slug}) and
   // credited artists with public Jovie profiles (→ /{handle}).
@@ -506,7 +514,7 @@ async function ArtistPageContent({
       )}
       <StaticArtistPage
         mode={initialMode}
-        artist={artist}
+        artist={artistWithBio}
         socialLinks={links}
         contacts={publicContacts}
         subtitle={subtitle}
@@ -515,6 +523,7 @@ async function ArtistPageContent({
         showTourButton={true}
         profileBanner={
           <PublicClaimBanner
+            whyHref={whyHref}
             profileHandle={artist.handle}
             displayName={artist.name}
             directClaimSupported={directClaimSupported}
@@ -527,7 +536,6 @@ async function ArtistPageContent({
         enableDynamicEngagement={creatorIsPro}
         smsEnabled={isFanSmsAvailable(creatorIsPro, 'US')}
         latestRelease={latestRelease}
-        releaseCredits={releaseCredits}
         photoDownloadSizes={photoDownloadSizes}
         allowPhotoDownloads={allowPhotoDownloads}
         pressPhotos={pressPhotos}
@@ -539,11 +547,15 @@ async function ArtistPageContent({
         visitTrackingToken={visitTrackingToken}
         showSubscriptionConfirmedBanner={!isPublicNoAuthSmoke}
         showShopButton={isShopEnabled(profileSettings)}
-        showClaimFooter={(!isClaimed && directClaimSupported) || isProofProfile}
+        showClaimFooter={
+          (!isClaimed && (directClaimSupported || Boolean(whyHref))) ||
+          isProofProfile
+        }
         claimFooterHref={
           isProofProfile
             ? proofClaim.href
-            : `/${encodeURIComponent(artist.handle)}/claim?next=auth`
+            : (whyHref ??
+              `/${encodeURIComponent(artist.handle)}/claim?next=auth`)
         }
         claimFooterLabel={isProofProfile ? proofClaim.label : undefined}
         proofClaim={isProofProfile}

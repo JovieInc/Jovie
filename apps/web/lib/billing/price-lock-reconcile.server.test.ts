@@ -157,12 +157,14 @@ describe('runPriceLockReconcile on test data', () => {
     // Summer is paged through the revenue-spine plan_mismatch channel.
     expect(hoisted.spine).toHaveBeenCalledTimes(2);
     expect(hoisted.spine).toHaveBeenCalledWith({
+      reportingOwner: 'price-lock-reconciliation',
       stage: 'stripe_sync',
       failureCode: 'plan_mismatch',
       severity: 'blocked',
       userId: 'leak',
     });
     expect(hoisted.spine).toHaveBeenCalledWith({
+      reportingOwner: 'price-lock-reconciliation',
       stage: 'stripe_sync',
       failureCode: 'plan_mismatch',
       severity: 'degraded',

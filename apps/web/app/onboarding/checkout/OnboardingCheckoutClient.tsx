@@ -21,16 +21,9 @@ import { PROOF_CLAIM_FUNNEL_EVENTS } from '@/lib/acquisition/proof-claim-funnel'
 import { track } from '@/lib/analytics';
 import { buildProtectedAuthRedirectUrl } from '@/lib/auth/build-auth-route-url';
 import { clearPlanIntent, type PlanIntentTier } from '@/lib/auth/plan-intent';
-import {
-  checkoutChatThreadId,
-  isAppUpgradeReturn,
-  normalizeUpgradeReturnTo,
-} from '@/lib/billing/artist-presence-upgrade';
-
 import { claim } from '@/lib/billing/offer/claims';
 import {
   getAnnualSavingsPercent,
-  hasFirstWeekOrUpcoming,
   paywall,
   paywallFor,
 } from '@/lib/billing/offer/paywall';
@@ -43,6 +36,11 @@ import {
   findUpcomingRelease,
   type UpgradePreview,
 } from '@/lib/billing/upgrade-preview';
+import {
+  checkoutChatThreadId,
+  isAppUpgradeReturn,
+  normalizeUpgradeReturnTo,
+} from '@/lib/billing/upgrade-return';
 import { normalizeOnboardingReturnTo } from '@/lib/onboarding/return-to';
 import { cn } from '@/lib/utils';
 import { formatAmount, formatAmountNoCents } from '@/lib/utils/format-number';
@@ -51,7 +49,6 @@ import styles from './offer.module.css';
 
 interface OnboardingCheckoutClientProps {
   readonly initialNow?: number;
-  readonly emailCount?: number | null;
   readonly canRequestBadge?: boolean;
   readonly plan: PlanIntentTier;
   readonly profileId: string | null;
@@ -129,17 +126,12 @@ export function OnboardingCheckoutClient({
   proofPending = false,
   alreadyOnPlan = false,
   initialNow,
-  emailCount = null,
   canRequestBadge = false,
   preview = null,
 }: OnboardingCheckoutClientProps) {
   const [now, setNow] = useState(() => initialNow ?? Date.now());
   const upcoming = findUpcomingRelease(preview?.releases ?? [], now);
-  const offer = paywallFor({
-    emailCount,
-    canRequestBadge,
-    releaseInWindow: hasFirstWeekOrUpcoming(preview?.releases ?? [], now),
-  });
+  const offer = paywallFor({ canRequestBadge });
   const { version } = offer;
   useEffect(() => {
     if (!upcoming?.releaseDate) return;
@@ -333,7 +325,13 @@ export function OnboardingCheckoutClient({
         {offer.subtitle}
       </p>
       <div className='mt-4 flex w-full flex-col items-center justify-center md:mt-11 md:flex-row md:items-start md:gap-6 lg:gap-16'>
-        {preview && <OfferPreview preview={preview} now={now} />}
+        {preview && (
+          <OfferPreview
+            preview={preview}
+            now={now}
+            withBadge={offer.version === 'badge'}
+          />
+        )}
         <div
           data-overlap='intentional'
           className={cn(styles.offer, 'relative w-full text-left md:pt-3')}
@@ -398,7 +396,7 @@ export function OnboardingCheckoutClient({
                 ) : null}
 
                 <p
-                  className='mt-2.5 text-center text-pretty text-xs leading-5 text-secondary-token'
+                  className='mt-2.5 text-center text-pretty text-sm leading-5 text-primary-token'
                   data-testid='onboarding-checkout-terms'
                 >
                   {terms}

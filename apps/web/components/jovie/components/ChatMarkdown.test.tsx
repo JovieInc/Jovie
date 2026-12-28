@@ -58,15 +58,35 @@ describe('ChatMarkdown', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('renders inline prose without a paragraph wrapper', async () => {
+  it('draws each mention inside the sentence or list item that names it', async () => {
     const { container } = render(
-      <ChatMarkdown inline content='a **quick** inline note' />
+      <ChatMarkdown
+        content={'- Pitch [mention](#mention-0) **today**\n- [Rules](/rules)'}
+        mentions={[<b key='0'>Night Swim</b>]}
+      />
     );
+    const items = () =>
+      screen.getAllByRole('listitem').map(item => item.textContent);
+    expect(items()).toEqual(['Pitch Night Swim today', 'Rules']);
 
     await settled(container);
-    expect(container.querySelector('p')).toBeNull();
-    expect(screen.getByText('quick').tagName).toBe('STRONG');
-    await expectNoA11yViolations(container);
+    expect(items()).toEqual(['Pitch Night Swim today', 'Rules']);
+    expect(screen.getByRole('link', { name: 'Rules' })).toHaveAttribute(
+      'href',
+      '/rules'
+    );
+  });
+
+  it.each([
+    ['41. That is the count.', 0],
+    ['41) That is the count.', 0],
+    ['1. Post the clip', 1],
+    ['3. Post the clip\n4. Pin it', 2],
+  ])('reads %j with %i list items', async (content, count) => {
+    const { container } = render(<ChatMarkdown content={content} />);
+    await settled(container);
+    expect(screen.queryAllByRole('listitem')).toHaveLength(count);
+    if (count === 0) expect(container).toHaveTextContent(content);
   });
 
   it('keeps long and right-to-left replies whole', async () => {

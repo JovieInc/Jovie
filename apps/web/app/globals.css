@@ -1968,6 +1968,12 @@ body {
       var(--tw-ring-color);
     box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow);
   }
+  .composite-field[data-focus-ring="neutral"]:has(
+    :is(input, textarea, select):focus-visible
+  ) {
+    box-shadow: none;
+    outline: 1px solid var(--color-text-primary-token);
+  }
   .composite-field :is(input, textarea, select):is(:focus, :focus-visible) {
     outline: none;
     box-shadow: none;
@@ -2117,18 +2123,32 @@ body {
    SKELETON LOADING COMPONENT
    ============================================ */
 
+/* One soft light crosses every loading block together. Each block moves only its
+   own background, because a value animated on the root restyles the whole page
+   on every frame. useSkeletonClock puts late blocks on the same clock. */
+@keyframes skeleton-light {
+  from {
+    background-position: -40vw 0;
+  }
+  to {
+    background-position: 100vw 0;
+  }
+}
+
 @layer components {
   .skeleton {
     background-color: var(--color-skeleton-base);
     background-image: linear-gradient(
-      90deg,
-      transparent,
+      96deg,
+      transparent 15%,
       var(--color-skeleton-shimmer),
-      transparent
+      transparent 85%
     );
-    background-size: 200% 100%;
-    animation: shimmer 1.5s ease-in-out infinite;
-    /* Reduced motion: show static background instead of shimmer animation */
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    background-size: 40vw 100%;
+    animation: skeleton-light 2s linear infinite;
+    /* Reduced motion: a still block, with no light */
     @media (prefers-reduced-motion: reduce) {
       animation: none;
       background-image: none;
@@ -2136,6 +2156,7 @@ body {
   }
 }
 
+/* Newly added platform pills are a reveal, not a loading placeholder. */
 @keyframes shimmer {
   0% {
     background-position: -200% 0;

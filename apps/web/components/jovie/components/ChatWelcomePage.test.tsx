@@ -94,6 +94,17 @@ describe('WelcomePageView', () => {
     expect(screen.getByText('Private for now')).toBeVisible();
   });
 
+  it('lets the covers share their row at any width', () => {
+    const { container } = view();
+    const covers = container.querySelectorAll('li [data-artwork-frame]');
+    expect(covers).toHaveLength(2);
+    // A fixed inline size made two covers overlap on a phone.
+    for (const cover of covers) {
+      expect(cover).toHaveClass('w-full');
+      expect(cover).not.toHaveAttribute('style');
+    }
+  });
+
   it('holds the covers’ place while they load, and drops an empty row', () => {
     const { rerender } = view({ releases: null });
     expect(screen.getByRole('list')).toBeInTheDocument();

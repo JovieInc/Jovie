@@ -40,6 +40,7 @@ vi.mock('./AppShellFrame', () => ({
     sidebar,
     header,
     main,
+    mainDock,
     rightPanel,
     mobileBottomNav,
     audioPlayer,
@@ -48,6 +49,7 @@ vi.mock('./AppShellFrame', () => ({
     sidebar: ReactNode;
     header?: ReactNode;
     main: ReactNode;
+    mainDock?: ReactNode;
     rightPanel?: ReactNode;
     mobileBottomNav?: ReactNode;
     audioPlayer?: ReactNode;
@@ -58,7 +60,10 @@ vi.mock('./AppShellFrame', () => ({
       <div data-testid='auth-shell-frame'>
         {sidebar}
         {header}
-        <main>{main}</main>
+        <main>
+          {main}
+          {mainDock}
+        </main>
         {rightPanel}
         {mobileBottomNav}
         {audioPlayer}

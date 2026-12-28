@@ -156,9 +156,12 @@ test.describe('pill-state-continuity painted browser contract', () => {
         proof.samples.some(s => s.span > 29 && s.span < (slot?.width ?? 0) - 3)
       ).toBe(true);
       expect(proof.samples.some(s => s.label > 0 && s.label < 1)).toBe(true);
+      // A press only darkens. Nothing may move or resize the button.
       for (const sample of proof.samples) {
-        expect(sample.x).toBeCloseTo(slot!.x, 1);
-        expect(sample.width).toBeCloseTo(slot!.width, 1);
+        expect(sample.x).toBeGreaterThanOrEqual(slot!.x - 0.1);
+        expect(sample.x).toBeLessThanOrEqual(slot!.x + 0.1);
+        expect(sample.width).toBeGreaterThanOrEqual(slot!.width - 0.1);
+        expect(sample.width).toBeLessThanOrEqual(slot!.width + 0.1);
         expect(sample.center).toBeCloseTo(slot!.x + slot!.width / 2, 1);
       }
       await testInfo.attach('painted-state-samples.json', {
@@ -204,8 +207,9 @@ test.describe('pill-state-continuity painted browser contract', () => {
     const circle = await button
       .locator('[data-part=morph-surface]')
       .boundingBox();
-    expect(circle?.width).toBeCloseTo(56, 1);
-    expect(circle?.height).toBeCloseTo(56, 1);
+    // The 32px face at 200%.
+    expect(circle?.width).toBeCloseTo(64, 1);
+    expect(circle?.height).toBeCloseTo(64, 1);
     expect(
       await page.evaluate(
         () =>

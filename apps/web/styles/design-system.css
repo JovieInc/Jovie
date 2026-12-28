@@ -61,7 +61,13 @@
   --app-shell-content-max-wide: 84rem;
   --app-shell-content-max-reading: 56rem;
   --app-shell-content-max-form: 50rem;
-  --app-shell-content-max-settings: 35rem;
+  /* 35rem, with the side margins rounded up to the 4px grid. The column stays
+     centered and its left edge lands on the grid at every window width. */
+  --app-shell-content-max-settings: calc(
+    100% -
+    2 *
+    round(up, max(0px, (100% - 35rem) / 2), 4px)
+  );
   --profile-shell-max-width: 430px;
   /* Featured card column from md up; matches the 400px desktop cover. */
   --profile-featured-max-width: 400px;
@@ -274,7 +280,6 @@
   --system-b-chat-body-size: var(--text-app);
   --system-b-chat-body-line-height: 1.5;
   /* Agent activity (tool-call status rows) — one step subordinate to prose */
-  --system-b-chat-activity-indent: var(--space-4);
   --system-b-chat-activity-size: var(--text-xs);
   --system-b-chat-activity-line-height: var(--space-4);
   --system-b-chat-activity-weight: var(--font-weight-book);
@@ -282,12 +287,6 @@
   --system-b-chat-activity-meta-color: var(--color-text-tertiary-token);
   --system-b-chat-activity-gap: var(--space-0-5);
   --system-b-chat-activity-row-py: var(--space-1);
-  --system-b-chat-activity-icon-size: 0.875rem;
-  --system-b-chat-activity-timeline-color: color-mix(
-    in oklab,
-    var(--app-shell-border) 70%,
-    transparent
-  );
   --system-b-chat-composer-max-width: 45rem;
   /* Content-safe inset so sticky composer dock never covers last messages/cards.
      Sized for compact dock (input + padding + safe-area); keep ≥ dock height. */
@@ -2016,6 +2015,12 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   /* Table/list row states — semantic (shell remaps under Noir Ion D) */
   --color-row-hover: oklch(96.2% 0.003 282);
   --color-row-selected: oklch(94.8% 0.006 282);
+  /* Row text rests a step below page text; the highlighted row takes the top
+     step (Tim, 2026-12-27). Applied once, in system-b-app.css. */
+  --color-row-text: #34373d;
+  --color-row-text-highlight: #101014;
+  --color-row-text-secondary-highlight: #4a505a;
+  --color-row-text-tertiary-highlight: #545a64;
 
   /* Cross-cutting interaction state tokens (state-matrix.md) */
   --color-link-default: var(--color-accent-blue-text);
@@ -2357,6 +2362,11 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   /* Table/list row states — semantic (shell remaps under Noir Ion D) */
   --color-row-hover: rgba(255, 255, 255, 0.022);
   --color-row-selected: rgba(255, 255, 255, 0.048);
+  /* Row text: see the light block. */
+  --color-row-text: #d0d3da;
+  --color-row-text-highlight: #ffffff;
+  --color-row-text-secondary-highlight: #b7bcc6;
+  --color-row-text-tertiary-highlight: #aeb3bd;
 
   /* Cross-cutting interaction state tokens (state-matrix.md)
      Links/focus use Ion blue (Drift T1.2: marketing linear accent retired). */
@@ -3402,8 +3412,8 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   /* Blur — header backdrop (migrated from linear blur token, JOV-5465) */
   --blur-header: 20px;
 
-  /* Canonical press-feedback scale for pressable elements
-     (.claude/rules/ui.md + .claude/rules/motion.md — tactile, interruptible) */
+  /* Web presses never scale (JOV-18359). Only the native projection still
+     reads this, until its own change removes it. */
   --scale-press: 0.98;
 
   /* Pre-composed transition patterns (extracted from Linear)
@@ -3552,38 +3562,6 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   /* Blur values */
   --liquid-glass-blur: 24px;
   --liquid-glass-blur-intense: 40px;
-
-  /* Profile dock press: glyph compression and an underdamped spring release
-     (zeta 0.5, ~16% overshoot of the 7% press depth), played over the
-     cinematic duration so reduced motion zeroes it with every other token. */
-  --profile-dock-press-scale: 0.93;
-  --profile-dock-press-release-easing: linear(
-    0,
-    0.1044,
-    0.3403,
-    0.6105,
-    0.8494,
-    1.0234,
-    1.1244,
-    1.1616,
-    1.1531,
-    1.1184,
-    1.0746,
-    1.0336,
-    1.0023,
-    0.9828,
-    0.9744,
-    0.9742,
-    0.979,
-    0.986,
-    0.9929,
-    0.9985,
-    1.0022,
-    1.004,
-    1.0043,
-    1.0026,
-    1
-  );
 }
 
 :root.dark {

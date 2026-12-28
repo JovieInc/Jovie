@@ -67,9 +67,10 @@ vi.mock('@/lib/flags/client', () => ({ useAppFlag: () => false }));
 vi.mock('@/lib/blob/upload-presigned-lazy', () => ({
   uploadPresignedLazy: h.upload,
 }));
-vi.mock('@/components/jovie/components/ChatUsageAlert', () => ({
-  ChatUsageAlert: () => null,
-}));
+vi.mock(
+  '@/components/jovie/components/ChatUsageAlert',
+  () => import('@/tests/fixtures/chat-usage-slot')
+);
 vi.mock('@/components/jovie/components/EntityResolutionProvider', () => ({
   EntityResolutionProvider: ({ children }: { children: React.ReactNode }) =>
     children,
@@ -186,6 +187,7 @@ describe('chat attachment ownership', () => {
           },
         });
       });
+      expect(h.inputProps?.onFileAttach).toBeTypeOf('function');
       expect(h.inputProps?.pendingFiles).toHaveLength(1);
       expect(h.inputProps?.pendingFiles?.[0].status).toBe('ready');
       const input = screen.getByRole('textbox', { name: 'Draft' });

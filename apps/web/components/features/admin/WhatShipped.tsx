@@ -84,7 +84,7 @@ function WhatShippedSkeleton() {
       {SKELETON_ROW_KEYS.map(key => (
         <div
           key={key}
-          className='h-13 animate-pulse rounded-xl border border-subtle bg-surface-0'
+          className='h-13 skeleton rounded-xl border border-subtle'
         />
       ))}
     </div>

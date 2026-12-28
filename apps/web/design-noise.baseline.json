@@ -15,9 +15,6 @@
     "apps/web/app/app/(shell)/profiles/AddConnectionRail.tsx": {
       "icon-tile": 3
     },
-    "apps/web/app/app/(shell)/profiles/ProfilesWorkspace.tsx": {
-      "icon-tile": 2
-    },
     "apps/web/app/billing/cancel/page.tsx": {
       "icon-tile": 1
     },

@@ -66,7 +66,9 @@ async function snapshot(page: Page, id: string, releasePath?: string) {
   const bytes = await page.screenshot({
     timeout: 3000,
     mask: [
-      page.locator('input, iframe, [autocomplete="one-time-code"]'),
+      page.locator(
+        'input:not([type="radio"], [type="checkbox"]), iframe, [autocomplete="one-time-code"]'
+      ),
       page.getByText(/\S+@\S+\.\S+/),
     ],
   });

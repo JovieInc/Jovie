@@ -11,9 +11,11 @@ import {
   steady,
 } from '../../golden-path-walk/first-customer.mjs';
 import flow, {
+  accountSearch,
   classifyClaim,
 } from '../../golden-path-walk/flow-signup-admission.mjs';
 import {
+  listedArtistReport,
   publicReport,
   runSignupAdmission,
   walkRunId,
@@ -97,6 +99,7 @@ function fixture({ responses, isPublic = false, waitlistVisit = false }) {
         ORIGIN,
         sql: async () => [{ is_public: isPublic }],
         decisionMs: 20,
+        accountsMs: 0,
       })
     ),
   };
@@ -113,7 +116,10 @@ describe('classifyClaim', () => {
     ['undecided', { ok: true, body: undecided }],
     ['failed', { ok: false, body: { error: 'nope' } }],
     ['failed', { ok: true, body: null }],
-    ['failed', { ok: true, body: { ...admitted, proofPending: undefined } }],
+    [
+      'admitted-public',
+      { ok: true, body: { ...admitted, proofPending: undefined } },
+    ],
     [
       'failed',
       {
@@ -131,8 +137,20 @@ describe('signup admission flow', () => {
   it('passes a private profile that keeps the chosen handle', async () => {
     const { ctx, snap } = fixture({ responses: [{ body: admitted }] });
     await flow(ctx);
-    expect(snap).toHaveBeenLastCalledWith('admission decided', {
-      admission: 'admitted-awaiting-proof',
+    expect(snap.mock.calls.slice(-2)).toEqual([
+      ['admission decided', { admission: 'admitted-awaiting-proof' }],
+      ['account search', { accounts: 'not started' }],
+    ]);
+  });
+
+  it('passes a page that is live at once', async () => {
+    const { ctx, snap } = fixture({
+      responses: [{ body: { profile: admitted.profile } }],
+      isPublic: true,
+    });
+    await flow(ctx);
+    expect(snap).toHaveBeenCalledWith('admission decided', {
+      admission: 'admitted-public',
     });
   });
 
@@ -150,11 +168,41 @@ describe('signup admission flow', () => {
     ['failed', { responses: [{ status: 500, body: {} }] }],
     ['failed', { responses: [] }],
     ['failed', { responses: [{ body: admitted }], isPublic: true }],
+    ['failed', { responses: [{ body: { profile: admitted.profile } }] }],
   ])('records %s and fails', async (admission, options) => {
     const { ctx, snap, page } = fixture(options);
     await expect(flow(ctx)).rejects.toThrow();
     expect(snap).toHaveBeenLastCalledWith('admission decided', { admission });
     expect(page.listenerCount('response')).toBe(0);
+  });
+});
+
+describe('account search', () => {
+  const search = (...rows) => {
+    const sql = vi.fn(async () => (rows.length > 1 ? [rows.shift()] : rows));
+    return accountSearch({ sql, profileId: 'p', limitMs: 40, pauseMs: 1 });
+  };
+  it('waits for the accounts, or for a finished search without any', async () => {
+    const row = (accounts, status) => ({ accounts, status });
+    const waiting = row(0, 'pending');
+    expect(await search(waiting, row(2, 'pending'))).toBe('found');
+    const finished = await search(waiting, row(0, 'succeeded'));
+    expect(finished).toBe('nothing listed');
+  });
+  it('tells a search still waiting from one that never began', async () => {
+    expect(await search({ accounts: 0, status: 'pending' })).toBe('waiting');
+    expect(await search({ accounts: 0, status: null })).toBe('not started');
+  });
+  it('never turns a new artist away when it cannot be read', async () => {
+    const { ctx, snap } = fixture({ responses: [{ body: admitted }] });
+    ctx.sql = vi
+      .fn()
+      .mockResolvedValueOnce([{ is_public: false }])
+      .mockRejectedValue(new Error(TOKEN));
+    await expect(flow(ctx)).resolves.toBeUndefined();
+    expect(snap).toHaveBeenLastCalledWith('account search', {
+      accounts: 'not checked',
+    });
   });
 });
 
@@ -205,9 +253,19 @@ describe('public output', () => {
       'step: homepage',
       'step: other step',
       'step: admission decided',
+      'other accounts: not checked',
       'result: admitted; the page is private until ownership is confirmed',
       'test account: released for cleanup',
     ]);
+  });
+
+  it('prints a known search answer; a listed artist passes only when found', () => {
+    const done = accounts => [...steps, { title: 'account search', accounts }];
+    const line = accounts => publicReport(done(accounts), 0).lines.at(-2);
+    expect(line('found')).toBe('other accounts: found');
+    expect(line(TOKEN)).toBe('other accounts: not checked');
+    expect(listedArtistReport(done('found'), 0).passed).toBe(true);
+    expect(listedArtistReport(done('nothing listed'), 0).passed).toBe(false);
   });
 
   it('never prints an error, and still releases the account', async () => {

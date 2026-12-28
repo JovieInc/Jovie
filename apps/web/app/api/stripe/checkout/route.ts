@@ -10,13 +10,13 @@ import {
   openFirstTouchEnvelope,
 } from '@/lib/acquisition/first-touch-envelope';
 import { getCachedAuth } from '@/lib/auth/cached';
+import { resolveCheckoutPriceForUser } from '@/lib/billing/price-lock.server';
+import { LockedPriceUnavailable } from '@/lib/billing/price-lock-checkout';
 import {
   checkoutChatThreadId,
   isAppUpgradeReturn,
   normalizeUpgradeReturnTo,
-} from '@/lib/billing/artist-presence-upgrade';
-import { resolveCheckoutPriceForUser } from '@/lib/billing/price-lock.server';
-import { LockedPriceUnavailable } from '@/lib/billing/price-lock-checkout';
+} from '@/lib/billing/upgrade-return';
 import {
   CLAIM_FLOW_COOKIE,
   claimStateHref,
@@ -100,6 +100,7 @@ async function validatePriceId(
 
   if (activePriceIds.length === 0) {
     captureRevenueSpineFailure({
+      reportingOwner: 'checkout-route',
       stage: 'checkout',
       failureCode: 'configuration_missing',
       severity: 'blocked',
@@ -396,7 +397,7 @@ export async function POST(request: NextRequest) {
       cancelUrl = `${baseUrl}/billing/cancel?attempt=${attempt}`;
     }
 
-    return withCheckoutLock(customerId, options, async () => {
+    return withCheckoutLock(customerId, userId, options, async settle => {
       const checkSubscription = () =>
         withStripeRetry('checkExistingPlanSubscription', () =>
           checkExistingPlanSubscription(customerId, selectedPlan ?? '', options)
@@ -448,28 +449,27 @@ export async function POST(request: NextRequest) {
         throw error;
       }
       options();
-      const session =
+      const session = await settle(
         reusable ??
-        (await withStripeRetry('createCheckoutSession', () =>
-          createCheckoutSession({
-            options,
-            priceCheck,
-            sourceKey,
-            customerId,
-            priceId: chargedPriceId,
-            plan: selectedPlan,
-            ...(lockedExpectation ? { lockedPrice: lockedExpectation } : {}),
-            userId,
-            successUrl,
-            cancelUrl,
-            idempotencyKey,
-            referralCode,
-            ...(returnChatThreadId ? { returnChatThreadId } : {}),
-            ...(hasCheckoutCorrelation(correlation) ? { correlation } : {}),
-          })
-        ));
-
-      options();
+          (await withStripeRetry('createCheckoutSession', () =>
+            createCheckoutSession({
+              options,
+              priceCheck,
+              sourceKey,
+              customerId,
+              priceId: chargedPriceId,
+              plan: selectedPlan,
+              ...(lockedExpectation ? { lockedPrice: lockedExpectation } : {}),
+              userId,
+              successUrl,
+              cancelUrl,
+              idempotencyKey,
+              referralCode,
+              ...(returnChatThreadId ? { returnChatThreadId } : {}),
+              ...(hasCheckoutCorrelation(correlation) ? { correlation } : {}),
+            })
+          ))
+      );
       if (session.livemode) checkoutAlert(userId, true);
       afterCheckout(
         userId,

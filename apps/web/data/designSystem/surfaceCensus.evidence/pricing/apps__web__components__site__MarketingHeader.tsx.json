@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/site/MarketingHeader.tsx",
-  "sha256": "be01ffbf55b3d44aad61b8ee3eca054c5fd07e765ef80084afb627ca972441bf",
-  "at": "2026-12-24T08:32:58.586Z",
-  "ref": "JOV-17949: header logo is the name alone everywhere except the homepage, which passes its own temporary logo. /pricing checked at 390 and 1440 by marketing-header-interaction.spec.ts; MarketingHeader and PublicPageShell unit tests."
+  "sha256": "1f16cf716922adc50c52fea6765107a79299125c700147d61e3177957f3e1db1",
+  "at": "2026-12-28T02:55:15.789Z",
+  "ref": "The shared marketing header changed (JOV-18366). Checked /pricing rendered in Chromium at 1440 and 390: at the top, scrolled, and with the menu open, normal and reduced motion. Links and buttons keep their place, layout shift is 0."
 }
