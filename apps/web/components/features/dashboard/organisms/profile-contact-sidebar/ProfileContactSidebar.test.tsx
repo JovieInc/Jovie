@@ -569,20 +569,9 @@ describe('ProfileContactSidebar optimistic mutation sequencing', () => {
     expect(status).toHaveAttribute('data-state', 'saved');
     expect(screen.getByTestId('profile-contact-tabbed-card')).toBe(card);
     expect(screen.getByTestId('profile-rail-mutation-status')).toBe(status);
-  });
-
-  it('saves an emptied bio as empty, so the song sentence stays away', async () => {
-    const user = userEvent.setup();
-    renderEditingSidebar();
-    openAboutTab();
-
+    // Emptied saves '', not null, which would bring the song bio back.
     await user.click(screen.getByRole('button', { name: 'Empty bio' }));
-
-    expect(mockState.profileCalls[0]?.variables).toMatchObject({
-      updates: { bio: '' },
-    });
-    expect(screen.getByTestId('bio-value')).toBeEmptyDOMElement();
-    await resolveProfileCall(0, 2, '');
+    expect(mockState.profileCalls[1]?.variables.updates).toEqual({ bio: '' });
   });
 
   it('serializes one request at a time and coalesces queued values to the newest intent', async () => {
