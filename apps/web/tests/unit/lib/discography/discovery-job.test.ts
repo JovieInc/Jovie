@@ -107,11 +107,26 @@ it('resumes 130 queued imports after interruption and rotates a permanent miss',
     await client.exec(
       `insert into discog_releases values (gen_random_uuid(),'${state.profile}');insert into provider_links select id,'spotify' from discog_releases where metadata is null;`
     );
+    // Imported from Apple Music first: still owed Spotify and Deezer.
+    const appleFirst = crypto.randomUUID();
+    const complete = crypto.randomUUID();
+    await client.exec(`
+ insert into discog_releases values ('${appleFirst}','${state.profile}','{}'),('${complete}','${state.profile}','{}');
+ insert into provider_links values ('${appleFirst}','apple_music'),('${complete}','spotify'),('${complete}','apple_music'),('${complete}','deezer');`);
     await sweepUnderEnrichedProfilesForCron();
-    expect(await drain(40)).toBe(1);
+    const queued = await client.query<{ dedup_key: string }>(
+      `select dedup_key from ingestion_jobs where status='pending'`
+    );
+    expect(queued.rows.map(row => row.dedup_key)).toContain(
+      `release_discovery:${appleFirst}`
+    );
+    expect(queued.rows.map(row => row.dedup_key)).not.toContain(
+      `release_discovery:${complete}`
+    );
+    expect(await drain(40)).toBe(2);
     expect(
       (await client.query('select * from provider_links')).rows
-    ).toHaveLength(261);
+    ).toHaveLength(266);
   } finally {
     await client.close();
   }
