@@ -100,6 +100,15 @@ describe('SettingsBillingSection certificate', () => {
     expect(document.querySelector('[class*="sm:px-5"]')).toBeNull();
   });
 
+  it('loads, never fails, while the session is still loading', () => {
+    sessionState.isLoaded = false;
+    sessionState.isSignedIn = false;
+    render(<SettingsBillingSection />);
+    expect(screen.getByText('Loading billing')).toBeVisible();
+    expect(screen.queryByText('Billing unavailable')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Retry billing' })).toBeNull();
+  });
+
   it('opens the portal for a decline and clears the notice on recovery', async () => {
     state.data = {
       ...pro,

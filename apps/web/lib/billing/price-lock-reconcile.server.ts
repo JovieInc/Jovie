@@ -91,6 +91,7 @@ export async function runPriceLockReconcile(deps: {
   let alarmed = 0;
   for (const finding of alarms.slice(0, MAX_INDIVIDUAL_ALARMS)) {
     captureRevenueSpineFailure({
+      reportingOwner: 'price-lock-reconciliation',
       stage: 'stripe_sync',
       failureCode: 'plan_mismatch',
       severity: alarmSeverity(finding.verdict),

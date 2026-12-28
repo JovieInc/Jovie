@@ -310,6 +310,7 @@ export interface MusicBrainzRecording {
   releases?: Array<{
     id: string;
     title: string;
+    barcode?: string | null;
     date?: string;
     'release-group'?: {
       id: string;

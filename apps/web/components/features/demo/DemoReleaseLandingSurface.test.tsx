@@ -20,16 +20,18 @@ vi.mock('./DemoClientProviders', () => ({
 
 vi.mock('@/app/r/[slug]/ReleaseLandingPage', () => ({
   ReleaseLandingPage: ({
+    alertsArtist,
     credits,
     providers,
     release,
   }: {
+    readonly alertsArtist: unknown;
     readonly credits: unknown[];
     readonly providers: { label: string; url: string }[];
     readonly release: { title: string };
   }) => (
     <div data-testid='release-landing-page'>
-      {releaseLandingProps({ credits, providers, release })}
+      {releaseLandingProps({ alertsArtist, credits, providers, release })}
       <h1>{release.title}</h1>
       {providers.map(provider => (
         <a key={provider.url} href={provider.url}>
@@ -58,6 +60,8 @@ describe('DemoReleaseLandingSurface', () => {
     expect(releaseLandingProps.mock.calls[0]?.[0]).not.toHaveProperty(
       'preview'
     );
+    // An invented artist has no fans to sign up.
+    expect(releaseLandingProps.mock.calls[0]?.[0].alertsArtist).toBeNull();
   });
 
   it('groups the lead release credits from the demo artist catalog', () => {

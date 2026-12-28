@@ -12,7 +12,6 @@ import { runAfterResponse } from '@/lib/customer-voice/after-response';
 import { type DbOrTransaction, db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
 import { type CreatorProfile, creatorProfiles } from '@/lib/db/schema/profiles';
-import { syncReleasesFromSpotify } from '@/lib/discography/spotify-import';
 import { captureError } from '@/lib/error-tracking';
 import { withSystemIngestionSession } from '@/lib/ingestion/session';
 import { privateCatalog } from '@/lib/onboarding/claim-profile-settings';
@@ -48,6 +47,7 @@ import {
   readClaimVerification,
   withClaimVerification,
 } from './claim-verification';
+import { importAfterLink } from './import-after-link.server';
 
 /**
  * Minimal operator review for held high-reach claims: a decision card in the
@@ -366,21 +366,6 @@ async function linkVerifiedArtist(input: {
   });
 }
 
-async function importAfterLink(profileId: string): Promise<void> {
-  try {
-    await syncReleasesFromSpotify(profileId, { includeTracks: true });
-  } catch (error) {
-    // The link is committed; the import can be retried from the dashboard.
-    await captureError(
-      'Release import after claim verification failed',
-      error,
-      {
-        route: 'lib/claim/claim-verification-review.server',
-      }
-    );
-  }
-}
-
 /**
  * Operator decision. Approve links the artist (identity lock, same fields as
  * self-serve connect) and imports releases. Reject refunds the first month and
@@ -558,7 +543,7 @@ export async function decideClaimVerification(input: {
     invalidateReleaseCaches(row.userId, input.profileId);
 
   if (input.decision === 'approve') {
-    await importAfterLink(input.profileId);
+    await importAfterLink(input.profileId, current.spotifyArtistId);
     await Promise.allSettled(
       [row.handle, ...releasedHandles].map(handle =>
         invalidateProfileCache(handle, null, { privacyChanged: true })

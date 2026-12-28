@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import sharp from 'sharp';
 import {
   assertNotPubliclyReadable,
   uploadPng,
@@ -18,9 +19,61 @@ const documentId = '6c77bfa7-e1a5-4ed7-90d9-d619ea4dd6fe';
 const documentUrl =
   'https://linear.app/jovie/document/signup-to-first-paid-plan-golden-path-storyboard-3a8da136e71d';
 
+// Linear's upload allowance is shared with every other job on this key: runs
+// were refused at picture 31, 13 and then 6, and one refusal loses the whole
+// document. Four screens to a picture makes a full storyboard four uploads.
+const SCREENS_PER_PICTURE = 4;
+const GAP = 24;
+
+/**
+ * Each screen's computer picture with its phone one.
+ * @param {readonly { id: string }[]} frames
+ * @returns {number[][]} frame positions, one row per screen
+ */
+export function pairFrames(frames) {
+  /** @type {number[][]} */
+  const pairs = [];
+  for (const [index, { id }] of frames.entries()) {
+    const last = pairs.at(-1);
+    if (last?.length === 1 && id === `${frames[last[0]].id}-mobile`)
+      last.push(index);
+    else pairs.push([index]);
+  }
+  return pairs;
+}
+
+/** @param {readonly (readonly Buffer[])[]} rows */
+async function stack(rows) {
+  const layers = [];
+  let width = 1;
+  let top = 0;
+  for (const row of rows) {
+    let left = 0;
+    let tallest = 0;
+    for (const input of row) {
+      const size = await sharp(input).metadata();
+      layers.push({ input, left, top });
+      left += size.width + GAP;
+      tallest = Math.max(tallest, size.height);
+    }
+    width = Math.max(width, left - GAP);
+    top += tallest + GAP;
+  }
+  return sharp({
+    create: { width, height: top - GAP, channels: 4, background: '#808080' },
+  })
+    .composite(layers)
+    .png()
+    .toBuffer();
+}
+
 /** Its message holds fixed words only, so the run log may show it. */
 export class StoryboardError extends Error {}
 
+/**
+ * @param {Record<string, string | undefined>} env
+ * @param {(url: string, init: RequestInit) => Promise<Response>} fetchImpl
+ */
 export async function publish(env, fetchImpl) {
   const dir = join(env.RUNNER_TEMP, 'signup-storyboard');
   const { sha, frames } = JSON.parse(
@@ -64,20 +117,30 @@ export async function publish(env, fetchImpl) {
     `Preview \`${sha.slice(0, 12)}\` · ${frames.length} frames · advisory`,
     ...findings.map(f => `- ${f.id}: ${f.kind}${f.known ? ' (baseline)' : ''}`),
   ];
-  for (const [index, { id }] of frames.entries()) {
-    const bytes = readFileSync(join(dir, `${index}.png`));
-    if (!validPlaywrightPng(bytes))
+  const screens = pairFrames(frames);
+  const total = Math.ceil(screens.length / SCREENS_PER_PICTURE);
+  for (let picture = 0; picture < total; picture += 1) {
+    const start = picture * SCREENS_PER_PICTURE;
+    const rows = screens.slice(start, start + SCREENS_PER_PICTURE);
+    const images = rows.map(row =>
+      row.map(index => readFileSync(join(dir, `${index}.png`)))
+    );
+    if (!images.flat().every(validPlaywrightPng))
       throw new StoryboardError('Invalid storyboard image');
-    const shot = await uploadPng(ctx, { name: `${id}.png`, bytes });
+    const names = rows.map(row => frames[row[0]].id).join(', ');
+    const shot = await uploadPng(ctx, {
+      name: `storyboard-${picture + 1}.png`,
+      bytes: await stack(images),
+    });
     const check = shot.ok
       ? await assertNotPubliclyReadable(shot.assetUrl, fetchImpl)
       : shot;
     if (!check.ok) {
       throw new StoryboardError(
-        `Private storyboard upload failed: ${check.reason} on frame ${index + 1} of ${frames.length}`
+        `Private storyboard upload failed: ${check.reason} on picture ${picture + 1} of ${total}`
       );
     }
-    lines.push(`## ${index + 1}. ${id}`, `![${id}](${shot.assetUrl})`);
+    lines.push(`## ${names}`, `![${names}](${shot.assetUrl})`);
   }
   const result = await linearRequest({
     key: ctx.apiKey,

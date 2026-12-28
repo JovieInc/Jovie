@@ -4,7 +4,10 @@ import { GatewayAuthenticationError } from '@ai-sdk/gateway';
 import { generateImage } from 'ai';
 import { isAiGatewayAvailable } from '@/lib/ai/gateway-availability';
 import { gateway } from '@/lib/ai/sdk';
-import { ALBUM_ART_GATEWAY_IMAGE_MODEL } from '@/lib/constants/ai-models';
+import {
+  ALBUM_ART_GATEWAY_IMAGE_MODEL,
+  ARTIST_IMAGE_GENERATION_OPEN,
+} from '@/lib/constants/ai-models';
 import { env } from '@/lib/env-server';
 
 export { buildAlbumArtBackgroundPrompt } from './prompts';
@@ -26,7 +29,10 @@ export class AlbumArtGatewayUnconfiguredError extends Error {
 export function isAlbumArtGatewayConfigured(): boolean {
   // The AI Gateway SDK resolves Vercel OIDC through @vercel/oidc at request
   // time; do not probe VERCEL_OIDC_TOKEN directly here.
-  return isAiGatewayAvailable({ apiKey: env.AI_GATEWAY_API_KEY });
+  return (
+    ARTIST_IMAGE_GENERATION_OPEN &&
+    isAiGatewayAvailable({ apiKey: env.AI_GATEWAY_API_KEY })
+  );
 }
 
 function getAlbumArtModelId(): string {

@@ -506,6 +506,7 @@ describe('@critical gate.ts (Better Auth)', () => {
     mockDbSelect.mockReturnValue(chainLimitRejecting(error));
     await expect(resolveUserState()).rejects.toBe(error);
     expect(mockRevenueFailure).toHaveBeenCalledExactlyOnceWith({
+      reportingOwner: 'auth-gate',
       stage: 'returning_access',
       severity: 'blocked',
       userId: undefined,
@@ -524,6 +525,7 @@ describe('@critical gate.ts (Better Auth)', () => {
 
     await expect(resolveUserState()).rejects.toThrow('database unavailable');
     expect(mockRevenueFailure).toHaveBeenCalledExactlyOnceWith({
+      reportingOwner: 'auth-gate',
       stage: 'returning_access',
       severity: 'blocked',
       userId: undefined,

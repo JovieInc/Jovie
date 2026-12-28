@@ -811,6 +811,8 @@ const nextConfig = {
       '@tanstack/react-table',
       '@tanstack/react-virtual',
     ],
+    // Each client file is a metered request: 60 to 39 on a profile (JOV-7815).
+    turbopackChunking: { minChunkSize: 35_000 },
     // Web vitals attribution with valid metric names only
     webVitalsAttribution: ['CLS', 'FCP', 'INP', 'LCP', 'TTFB'],
   },

@@ -100,6 +100,7 @@ describe('/api/stripe/webhooks - Signature Verification', () => {
     const data = await response.json();
     expect(data.error).toBe('Invalid signature');
     expect(mockRevenueFailure).toHaveBeenCalledExactlyOnceWith({
+      reportingOwner: 'webhook-route',
       stage: 'webhook',
       failureCode: 'invalid_signature',
       severity: 'unknown',

@@ -31,7 +31,7 @@ import {
   resolveLatestCertifiedProofBrief,
 } from '@/lib/proof-briefs/resolve';
 import { renderProofBriefText } from '@/lib/proof-briefs/text';
-import { getPage, putPage, searchPages } from '@/lib/wiki/gbrain-client';
+import { putPage, readPage, readSearch } from '@/lib/wiki/gbrain-client';
 import { CreateWorkflowCaptureRequestSchema } from '@/lib/workflow-capture/contract';
 import {
   createWorkflowCaptureRequest,
@@ -517,19 +517,36 @@ function certifyFeature(args: Record<string, unknown>) {
   };
 }
 
+/** An outage must never read as "no earlier decision". */
+const GBRAIN_UNAVAILABLE = {
+  status: 'unavailable',
+  message:
+    'GBrain could not be read. This is not an empty result: do not say that nothing was found.',
+} as const;
+
 async function searchGbrain(args: Record<string, unknown>) {
   const query = typeof args.query === 'string' ? args.query.trim() : '';
   if (!query) throw new OvieMcpInputError('query is required');
   const limit = typeof args.limit === 'number' ? args.limit : 8;
-  const hits = await searchPages(query, Math.min(Math.max(limit, 1), 20));
-  return { query, write: false, hits };
+  const read = await readSearch(query, Math.min(Math.max(limit, 1), 20));
+  return read.status === 'ok'
+    ? { query, write: false, status: 'ok', hits: read.data }
+    : { query, write: false, ...GBRAIN_UNAVAILABLE };
 }
 
 async function getGbrainPage(args: Record<string, unknown>) {
   const slug = typeof args.slug === 'string' ? args.slug.trim() : '';
   if (!slug) throw new OvieMcpInputError('slug is required');
-  const page = await getPage(slug);
-  return { slug, write: false, found: Boolean(page), page };
+  const read = await readPage(slug);
+  return read.status === 'ok'
+    ? {
+        slug,
+        write: false,
+        status: 'ok',
+        found: Boolean(read.data),
+        page: read.data,
+      }
+    : { slug, write: false, ...GBRAIN_UNAVAILABLE };
 }
 
 async function coordinateLinearWorkTool(args: Record<string, unknown>) {

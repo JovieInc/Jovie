@@ -7,7 +7,7 @@ import {
   upsertLinearIssueByTitleFingerprint,
 } from '../../../scripts/lib/linear-issue-intake.mjs';
 import { approvedFlow } from './flow-storyboard.mts';
-import { publish } from './publish-flow-storyboard.mjs';
+import { pairFrames, publish } from './publish-flow-storyboard.mjs';
 
 vi.mock('../../../scripts/lib/linear-issue-intake.mjs', () => ({
   JOVIE_TEAM_ID: 'fixture-team',
@@ -16,14 +16,24 @@ vi.mock('../../../scripts/lib/linear-issue-intake.mjs', () => ({
 }));
 
 const sha = 'a'.repeat(40);
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYGAAAAAEAAH2FzhVAAAAAElFTkSuQmCC',
+  'base64'
+);
 let root: string;
 let shared: boolean;
 let publicImage: boolean;
 let content: string;
 let limited: boolean;
+let uploads: number;
+let sizes: Set<string>;
 
 async function transport(_url: string, init: RequestInit) {
-  if (init.method === 'PUT') return new Response();
+  if (init.method === 'PUT') {
+    const png = Buffer.from(await new Response(init.body).arrayBuffer());
+    sizes.add(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`);
+    return new Response();
+  }
   if (init.method === 'GET')
     return new Response(null, { status: publicImage ? 200 : 403 });
   const { query, variables } = JSON.parse(String(init.body));
@@ -43,6 +53,7 @@ async function transport(_url: string, init: RequestInit) {
   }
   if (query.includes('fileUpload')) {
     if (limited) return new Response('{}', { status: 429 });
+    uploads += 1;
     return Response.json({
       data: {
         fileUpload: {
@@ -79,16 +90,12 @@ beforeEach(() => {
   mkdirSync(dir);
   const frames = [{ ...approvedFlow.at(-1), screen: 'upgrade' }];
   writeFileSync(join(dir, 'report.json'), JSON.stringify({ sha, frames }));
-  writeFileSync(
-    join(dir, '0.png'),
-    Buffer.from(
-      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYGAAAAAEAAH2FzhVAAAAAElFTkSuQmCC',
-      'base64'
-    )
-  );
+  writeFileSync(join(dir, '0.png'), PNG);
   shared = false;
   publicImage = false;
   limited = false;
+  uploads = 0;
+  sizes = new Set();
   content = '';
 });
 
@@ -124,7 +131,26 @@ it('refuses the wrong deployment, shared issue or anonymously readable upload', 
 it('names the frame and the reason when an upload is refused', async () => {
   limited = true;
   await expect(run()).rejects.toThrow(
-    'Private storyboard upload failed: shots_upload_sign_429 on frame 1 of 1'
+    'Private storyboard upload failed: shots_upload_sign_429 on picture 1 of 1'
   );
   expect(content).toBe('');
+});
+
+it('saves a full storyboard in four uploads, four screens to a picture', async () => {
+  const dir = join(root, 'signup-storyboard');
+  writeFileSync(
+    join(dir, 'report.json'),
+    JSON.stringify({ sha, frames: approvedFlow })
+  );
+  for (const index of approvedFlow.keys())
+    writeFileSync(join(dir, `${index}.png`), PNG);
+  await run();
+  expect(uploads).toBe(4);
+  expect(sizes).toEqual(new Set(['26x76']));
+  expect(content).toContain('returning-free, first-paid, returning-signin');
+});
+
+it('keeps a screen whose other size is missing or out of order', () => {
+  const ids = ['landing', 'signup', 'signup-mobile', 'signup-mobile'];
+  expect(pairFrames(ids.map(id => ({ id })))).toEqual([[0], [1, 2], [3]]);
 });
