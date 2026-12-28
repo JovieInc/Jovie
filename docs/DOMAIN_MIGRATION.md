@@ -68,13 +68,19 @@ NEXT_PUBLIC_ADMIN_EMAIL_DOMAIN=jov.ie
 
 ### DNS Configuration
 
-For `jov.ie`:
-```
-Type    Name    Value
-A       @       76.76.21.21
-CNAME   www     cname.vercel-dns.com
-CNAME   clerk   frontend-api.clerk.services
-```
+`jov.ie` DNS is moving from Vercel to Cloudflare. Records are DNS only (not
+proxied) and identical at both providers, so Vercel keeps serving the site
+whichever side answers. Read the live records at the provider, not here.
+
+| | Nameservers |
+| --- | --- |
+| Target | `archer.ns.cloudflare.com`, `elisa.ns.cloudflare.com` |
+| Previous, and the way back | `ns1.vercel-dns.com`, `ns2.vercel-dns.com` |
+
+The nightly domain sweep (`EXPECTED_NAMESERVERS` in
+`scripts/lib/domain-expiry.mjs`) accepts both sets until 2027-01-20 and then
+only the target. Any other delegation files a founder-priority issue. A later
+nameserver change updates that constant first, in its own PR.
 
 ## Clerk Configuration
 
