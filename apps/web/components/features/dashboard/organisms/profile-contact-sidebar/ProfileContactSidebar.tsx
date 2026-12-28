@@ -1174,10 +1174,6 @@ export function ProfileContactSidebar({
               genres: previewData.genres,
               location: previewData.location,
             },
-            socials: previewData.links.map(link => ({
-              label: link.title,
-              url: link.url,
-            })),
           })
         : null,
     [previewData]

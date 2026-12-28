@@ -240,6 +240,46 @@ struct JovieBar<Ask: View>: View {
   }
 }
 
+/// The resting bar on a screen that isn't Chat. The words open Chat about that
+/// screen, and the microphone starts talking from where the person is.
+struct JovieAskBar: View {
+  @Environment(\.openTalk) private var openTalk
+  let label: String
+  let id: String
+  let ask: () -> Void
+
+  var body: some View {
+    JovieBar(state: .ask, ask: {
+      HStack(spacing: 2) {
+        Button(action: ask) {
+          HStack(spacing: 2) {
+            Image(systemName: "plus").font(.system(size: 17, weight: .semibold))
+              .frame(width: 44, height: 44)
+            Text(JovieBarState.prompt).font(JovieFont.body(size: 16))
+              .foregroundStyle(JovieColor.textSecondary).lineLimit(1).minimumScaleFactor(0.7)
+              .frame(maxWidth: .infinity, alignment: .leading)
+          }.contentShape(Rectangle())
+        }
+        .accessibilityLabel(label)
+        .accessibilityIdentifier(id)
+        if let openTalk {
+          Button(action: openTalk) {
+            Image(systemName: "mic").font(.system(size: 15, weight: .semibold))
+              .frame(width: 44, height: 44).contentShape(Rectangle())
+          }
+          .accessibilityLabel("Talk")
+          .accessibilityHint("Opens voice capture")
+        }
+      }
+      .foregroundStyle(JovieColor.textPrimary).buttonStyle(.plain).padding(6)
+    })
+  }
+}
+
+extension EnvironmentValues {
+  @Entry var openTalk: (() -> Void)? = nil
+}
+
 /// Keeps a sliding page inside the sides and top. A bar docked at the bottom
 /// still fills the space around the home indicator, down to the screen's edge.
 struct ShellContentClip: Shape {

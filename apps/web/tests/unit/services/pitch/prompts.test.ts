@@ -8,7 +8,7 @@ import {
 import { resolvePitchDestination } from '@/lib/services/pitch/targets';
 import type { PitchInput } from '@/lib/services/pitch/types';
 
-const FULL_INPUT: PitchInput = {
+const FULL_INPUT = {
   artist: {
     displayName: 'Test Artist',
     bio: 'An electronic music producer from LA',
@@ -46,8 +46,6 @@ const MINIMAL_INPUT: PitchInput = {
     genres: null,
     location: null,
     activeSinceYear: null,
-    spotifyFollowers: null,
-    spotifyPopularity: null,
     careerHighlights: null,
     targetPlaylists: null,
   },
@@ -114,8 +112,9 @@ describe('buildUserPrompt', () => {
     expect(prompt).toContain('Test Artist');
     expect(prompt).toContain('electronic');
     expect(prompt).toContain('Los Angeles');
-    expect(prompt).toContain('15,000');
-    expect(prompt).toContain('45/100');
+    expect(prompt).not.toMatch(/15,?000/);
+    expect(prompt).not.toContain('45/100');
+    expect(prompt).not.toMatch(/Spotify (followers|popularity)/i);
     expect(prompt).toContain('2018');
   });
 
