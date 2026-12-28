@@ -11,6 +11,12 @@
   --house-tint: var(--color-accent-purple-subtle);
 }
 
+@media (min-width: 48rem) {
+  .surface {
+    min-height: 44rem;
+  }
+}
+
 @media (max-height: 740px) {
   .surface[data-handle="chloe"] > p {
     order: -1;

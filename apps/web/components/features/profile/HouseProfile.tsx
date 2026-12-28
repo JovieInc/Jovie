@@ -44,7 +44,7 @@ export function HouseProfile({
       showCoverAccent={false}
       compactSurface={
         <div
-          className={`${styles.surface} relative mx-auto flex h-dvh w-full max-w-md flex-col overflow-y-auto wrap-anywhere pb-10 pt-2 md:h-auto md:min-h-176 md:rounded-3xl md:shadow-(--profile-panel-shadow) [&>*]:shrink-0`}
+          className={`${styles.surface} relative mx-auto flex h-dvh w-full max-w-md flex-col overflow-y-auto wrap-anywhere pb-10 pt-2 md:h-auto md:rounded-3xl md:shadow-(--profile-panel-shadow) [&>*]:shrink-0`}
           data-handle={handle}
         >
           <div className='flex justify-end'>
