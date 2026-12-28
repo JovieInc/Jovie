@@ -21,7 +21,7 @@ const createLink = (
   platform,
   url,
   clicks: 0,
-  created_at: new Date().toISOString(),
+  created_at: '2026-12-15T00:00:00.000Z',
 });
 
 describe('social link limits', () => {

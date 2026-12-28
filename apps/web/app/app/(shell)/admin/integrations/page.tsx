@@ -14,7 +14,7 @@ export default async function OperatorIntegrationsPage() {
         Website checks · PhishDestroy (MIT) ·{' '}
         {publishedAt
           ? `List published ${publishedAt}`
-          : 'List unavailable. New links stay private.'}
+          : 'New links stay private. Refresh to retry the check.'}
       </p>
     </SettingsLayout>
   );

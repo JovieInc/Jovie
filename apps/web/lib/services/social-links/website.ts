@@ -1,3 +1,4 @@
+import 'server-only';
 import { and, eq } from 'drizzle-orm';
 import { BASE_URL } from '@/constants/domains';
 import type { withDbSessionTx } from '@/lib/auth/session';

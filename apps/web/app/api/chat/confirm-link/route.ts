@@ -13,11 +13,11 @@ import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { syncPrimaryMusicUrlsFromSocialLinks } from '@/lib/db/social-links-sync';
 import { NO_CACHE_HEADERS } from '@/lib/http/headers';
 import { getClientIP } from '@/lib/rate-limit';
+import { checkWebsite, saveWebsite } from '@/lib/services/social-links/website';
 import { logger } from '@/lib/utils/logger';
 import { detectLinkForReview } from '@/lib/utils/platform-detection/detector';
 import { validateSocialLinkUrl } from '@/lib/utils/url-validation';
 import { httpUrlSchema } from '@/lib/validation/schemas/base';
-import { checkWebsite, saveWebsite } from './website';
 
 const confirmLinkSchema = chatToolSchema({
   profileId: z.string().uuid(),

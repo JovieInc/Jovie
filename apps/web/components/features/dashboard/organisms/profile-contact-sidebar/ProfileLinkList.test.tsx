@@ -67,14 +67,23 @@ describe('ProfileLinkList states', () => {
     };
     const rename = vi.fn().mockResolvedValue(undefined);
     const user = userEvent.setup();
-    render(
+    const list = () => (
       <ProfileLinkList
-        links={[website]}
+        links={[{ ...website }]}
         selectedCategory='social'
         onRenameWebsite={rename}
       />
     );
+    const { rerender } = render(list());
     const name = screen.getByLabelText('Name for Tickets');
+    await user.clear(name);
+    await user.type(name, 'Draft');
+    rerender(list());
+    expect(name).toHaveFocus();
+    expect(name).toHaveValue('Draft');
+    await user.keyboard('{Escape}');
+    expect(name).toHaveValue('Tickets');
+    expect(rename).not.toHaveBeenCalled();
     await user.clear(name);
     await user.type(name, 'Billets{Enter}');
     expect(rename).toHaveBeenCalledWith(website, 'Billets');

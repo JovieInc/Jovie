@@ -169,7 +169,10 @@ import {
   isDeterministicIntent,
   routeTextIntent,
 } from '@/lib/intent-detection';
-import { websiteProposal } from '@/lib/intent-detection/handlers/link-add';
+import {
+  WEBSITE_REVIEW_MESSAGE,
+  websiteProposal,
+} from '@/lib/intent-detection/handlers/link-add';
 import { formatMerchMoney } from '@/lib/merch/pricing';
 import {
   optimizeMerchCards,
@@ -1290,8 +1293,7 @@ async function tryRouteViaIntent(
   const result = proposal
     ? {
         success: true,
-        message:
-          'Review the website, then choose Add to check it and put it on your page.',
+        message: WEBSITE_REVIEW_MESSAGE,
       }
     : await routeTextIntent(intent, {
         clerkUserId: userId,

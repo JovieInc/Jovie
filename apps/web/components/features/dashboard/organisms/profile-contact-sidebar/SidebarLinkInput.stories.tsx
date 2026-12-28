@@ -28,3 +28,14 @@ export const Default: Story = {
     onCancel: () => {},
   },
 };
+
+export const Partial: Story = {
+  args: { ...Default.args!, onSaveLink: async () => {} },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      canvas.getByPlaceholderText('Type name or paste link...')
+    );
+    await userEvent.paste('https://tickets.example\nnot an address');
+    await canvas.findByLabelText('Link name 1');
+  },
+};

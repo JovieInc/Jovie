@@ -28,3 +28,20 @@ export const Default: Story = {
   ],
 };
 export const Empty: Story = {};
+function namedLink(title: string, dir: 'ltr' | 'rtl'): Story {
+  return {
+    decorators: [
+      Story => (
+        <div dir={dir}>
+          <WebsiteLinksContext
+            value={[{ id: 'shop', href: '/out/w_abcdefghijklmnop', title }]}
+          >
+            <Story />
+          </WebsiteLinksContext>
+        </div>
+      ),
+    ],
+  };
+}
+export const LongContent: Story = namedLink('Boutique'.repeat(10), 'ltr');
+export const Rtl: Story = namedLink('تذاكر الحفل في مونتريال', 'rtl');

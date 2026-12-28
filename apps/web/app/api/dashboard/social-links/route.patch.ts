@@ -75,6 +75,7 @@ export async function PATCH(req: Request) {
           url: socialLinks.url,
           sortOrder: socialLinks.sortOrder,
           displayText: socialLinks.displayText,
+          isActive: socialLinks.isActive,
           state: socialLinks.state,
           confidence: socialLinks.confidence,
           sourcePlatform: socialLinks.sourcePlatform,
@@ -109,51 +110,32 @@ export async function PATCH(req: Request) {
       }
 
       const { displayText } = validationResult.data;
-      if (displayText !== undefined) {
+      if (
+        displayText !== undefined ||
+        (action === 'accept' && link.platform === 'website')
+      ) {
         if (
           action !== 'accept' ||
+          displayText === undefined ||
           link.platform !== 'website' ||
           !websitePath(link.url) ||
-          link.state !== 'active'
+          link.state !== 'active' ||
+          !link.isActive
         ) {
           return NextResponse.json(
             { error: 'Select an active website.' },
             { status: 400, headers: combinedHeaders }
           );
         }
-        const [updated] = await tx
-          .update(socialLinks)
-          .set({
-            displayText,
-            version: versioning.nextVersion,
-            updatedAt: new Date(),
-          })
-          .where(
-            and(
-              eq(socialLinks.id, link.id),
-              eq(socialLinks.creatorProfileId, profileId),
-              eq(socialLinks.version, versioning.currentVersion)
-            )
-          )
-          .returning({ version: socialLinks.version });
-        if (!updated)
-          return NextResponse.json(
-            { error: 'This link changed. Refresh and try again.' },
-            { status: 409, headers: combinedHeaders }
-          );
-        await invalidateSocialLinksCache(profileId, profile.usernameNormalized);
-        return NextResponse.json(
-          { ok: true, version: updated.version },
-          { headers: combinedHeaders }
-        );
       }
 
       if (action === 'accept') {
         const updatedRows = await tx
           .update(socialLinks)
           .set({
-            state: 'active',
-            isActive: true,
+            ...(displayText === undefined
+              ? { state: 'active' as const, isActive: true }
+              : { displayText }),
             version: versioning.nextVersion,
             updatedAt: new Date(),
           })
@@ -188,7 +170,8 @@ export async function PATCH(req: Request) {
           );
         }
 
-        await syncPrimaryMusicUrlsFromSocialLinks(tx, profileId);
+        if (displayText === undefined)
+          await syncPrimaryMusicUrlsFromSocialLinks(tx, profileId);
         await invalidateSocialLinksCache(profileId, profile.usernameNormalized);
 
         const parsedConfidence =
@@ -207,7 +190,7 @@ export async function PATCH(req: Request) {
               url: link.url,
               sortOrder: link.sortOrder,
               isActive: true,
-              displayText: link.displayText,
+              displayText: displayText ?? link.displayText,
               state: 'active',
               confidence: Number.isFinite(parsedConfidence)
                 ? parsedConfidence

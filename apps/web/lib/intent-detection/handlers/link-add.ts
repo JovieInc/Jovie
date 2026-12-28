@@ -6,6 +6,9 @@ import type { CRUDHandler, CRUDResult } from './types';
 export const UNSUPPORTED_LINK_MESSAGE =
   "I can't add that link yet. Open Jovie on the web to check and confirm the website.";
 
+export const WEBSITE_REVIEW_MESSAGE =
+  'Review the website, then choose Add to check it and put it on your page.';
+
 export function websiteProposal(
   intent: DetectedIntent | null,
   profileId: string | null,

@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BASE_URL } from '@/constants/domains';
 import { socialLinks, wrappedLinks } from '@/lib/db/schema/links';
 import { getWrappedLink } from '@/lib/services/link-wrapping';
+import { checkWebsite, saveWebsite } from '@/lib/services/social-links/website';
 import { POST } from './route';
-import { checkWebsite, saveWebsite } from './website';
 
 const mocks = vi.hoisted(() => ({
   limit: vi.fn(),

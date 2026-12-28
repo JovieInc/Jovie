@@ -2182,6 +2182,7 @@
   "tests/unit/profile/view-models.test.ts",
   "tests/unit/profile/view-registry.test.ts",
   "tests/unit/profile/website-proposal.test.ts",
+  "tests/unit/profile/website-rename.test.ts",
   "tests/unit/profile/website-taps.test.ts",
   "tests/unit/queries/prefetch-dashboard.test.ts",
   "tests/unit/reasoning-jobs/activity-route.test.ts",

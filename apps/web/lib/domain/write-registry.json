@@ -196,6 +196,13 @@
       "tables": ["socialLinks"]
     },
     {
+      "id": "checked-websites",
+      "entity": "link",
+      "module": "apps/web/lib/services/social-links/website.ts",
+      "exports": ["saveWebsite"],
+      "tables": ["socialLinks"]
+    },
+    {
       "id": "tour-dates",
       "entity": "tour date",
       "module": "apps/web/lib/events/insert.ts",
