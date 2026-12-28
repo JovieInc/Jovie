@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { isCountedOrigin } from '@/lib/analytics/counted-origin';
 import {
+  getReturningFanState,
+  recordReturningFan,
+} from '@/lib/analytics/returning-fan.server';
+import {
   SIGNUP_FUNNEL_IDS,
   SIGNUP_FUNNEL_MAX_TIMING_MS,
   SIGNUP_FUNNEL_OUTCOMES,
@@ -9,6 +13,7 @@ import {
   type SignupFunnelId,
 } from '@/lib/analytics/signup-funnel';
 import { recordFunnelStep } from '@/lib/analytics/signup-funnel.server';
+import { getOptionalAuth } from '@/lib/auth/cached';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
 import { getClientIP, trackingIpVisitsLimiter } from '@/lib/rate-limit';
 import { detectBot } from '@/lib/utils/bot-detection';
@@ -39,6 +44,23 @@ const stepSchema = z
       .optional(),
   })
   .strict();
+
+const returningFanSchema = z
+  .object({ returningFan: z.enum(['seen', 'listened']), visit: z.uuid() })
+  .strict();
+
+/**
+ * A returning fan who saw the song page, and whether they went on to listen.
+ * Signed-in visitors are artists and our own team, never the fans counted.
+ */
+async function countReturningFan({
+  returningFan,
+  visit,
+}: z.infer<typeof returningFanSchema>): Promise<void> {
+  const { userId } = await getOptionalAuth();
+  if (userId || (await getReturningFanState()) !== 'counting') return;
+  await recordReturningFan(returningFan, visit);
+}
 
 const accepted = () =>
   new NextResponse(null, { status: 204, headers: NO_STORE_HEADERS });
@@ -76,6 +98,12 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       { error: 'invalid_payload' },
       { status: 400, headers: NO_STORE_HEADERS }
     );
+  }
+
+  const returningFan = returningFanSchema.safeParse(body);
+  if (returningFan.success) {
+    await countReturningFan(returningFan.data);
+    return accepted();
   }
 
   const parsed = stepSchema.safeParse(body);

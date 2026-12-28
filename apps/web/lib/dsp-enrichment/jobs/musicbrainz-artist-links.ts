@@ -105,7 +105,8 @@ async function wikidataLinks(artist: MusicBrainzArtist, spotifyId: string) {
       headers: { 'User-Agent': 'JovieArtistLinks/1.0 (https://jov.ie)' },
     }
   );
-  if (!response.ok) return [];
+  if (response.status === 404) return [];
+  if (!response.ok) throw new Error('Wikidata answered ' + response.status);
   const entity = (await response.json())?.entities?.[qid];
   if (entity?.id !== qid) return [];
   const claims = statements.parse(entity.claims);
@@ -136,12 +137,15 @@ export async function discoverArtistLinks(
   tx: DbOrTransaction,
   profileId: string,
   artist: MusicBrainzArtist,
-  spotifyId: string
+  spotifyId: string,
+  // A caller that can run again later asks for the outage instead of a guess.
+  throwOnOutage = false
 ) {
   if (!matchesSpotifyArtist(artist, spotifyId)) return [];
   const candidates = matchedArtistDestinations(artist, []);
   if (!candidates.length) return [];
-  const urls = await wikidataLinks(artist, spotifyId).catch(() => {
+  const urls = await wikidataLinks(artist, spotifyId).catch(error => {
+    if (throwOnOutage) throw error;
     logger.warn('Wikidata agreement unavailable', { mbid: artist.id });
     return [];
   });

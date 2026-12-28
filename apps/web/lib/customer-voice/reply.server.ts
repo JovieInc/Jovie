@@ -24,6 +24,11 @@ import {
 
 const APPROVAL_CONSUMPTION_SCHEMA =
   'jovie.customer-voice-reply-approval-consumption/v1' as const;
+/**
+ * Summer signs drafted replies with this line (SUPPORT_SIGN_OFF in summer-config). Mail signed by
+ * Chloe, our AI agent, goes out as Chloe; only words Tim wrote himself go out from his address.
+ */
+const CHLOE_SIGNATURE = /^Support Agent @ Jovie, not a person$/mu;
 const OVIE_DECIDER_SCHEMA = z.union([z.string().email(), z.string().uuid()]);
 
 export async function fileSupportMailCard(
@@ -272,14 +277,17 @@ export async function sendApprovedCustomerReply(
   if (!consumed) {
     return { status: 'refused', code: 'approval_consumed', httpStatus: 409 };
   }
+  const fromChloe = CHLOE_SIGNATURE.test(input.text);
   const result = await sendStreamEmail({
-    stream: 'founder',
+    ...(fromChloe
+      ? { stream: 'transactional' as const, fromName: 'Chloe at Jovie' }
+      : { stream: 'founder' as const }),
     purpose: REPLY_PURPOSE,
     to: context.replyTo,
     subject: replySubject(context.replySubject),
     text: input.text,
     consent: {
-      basis: 'existing-relationship',
+      basis: fromChloe ? 'inbound-reply' : 'existing-relationship',
       evidence: `feedback_item:${id}`,
     },
     idempotencyKey: `${REPLY_PURPOSE}:${id}`,

@@ -5,6 +5,7 @@
  * Uses a story-first, first-person formula optimized for editorial curators.
  */
 
+import { withoutSpotifyMetrics } from '@/lib/ai/spotify-metric-text';
 import {
   formatPitchChecklistForPrompt,
   getPitchChecklistStatus,
@@ -29,6 +30,7 @@ OUTPUT RULES:
 - Include FFO (for fans of) only from supplied references; never invent comparisons.
 - No attachments. Never invent a listen URL, @handle, or private email.
 - Include the listen link when one is supplied, on its own line.
+- Describe the sound only from the supplied genre, moods, track facts and the artist's own words. Never invent drops, hooks, vocals or instruments.
 - Match the release timing given under Release. A release that is out is never described as upcoming.`;
 
 export function checklistInputFromPitch(
@@ -109,19 +111,15 @@ HARD RULES:
 function buildArtistSection(artist: PitchInput['artist']): string[] {
   const lines: string[] = ['## Artist'];
   if (artist.displayName) lines.push(`Name: ${artist.displayName}`);
-  if (artist.bio) lines.push(`Bio: ${artist.bio}`);
+  const bio = withoutSpotifyMetrics(artist.bio);
+  if (bio) lines.push(`Bio: ${bio}`);
   if (artist.genres?.length) lines.push(`Genres: ${artist.genres.join(', ')}`);
   if (artist.location) lines.push(`Location: ${artist.location}`);
   if (artist.activeSinceYear)
     lines.push(`Active since: ${artist.activeSinceYear}`);
-  if (artist.spotifyFollowers != null)
-    lines.push(
-      `Spotify followers: ${artist.spotifyFollowers.toLocaleString()}`
-    );
-  if (artist.spotifyPopularity != null)
-    lines.push(`Spotify popularity score: ${artist.spotifyPopularity}/100`);
-  if (artist.careerHighlights) {
-    lines.push(`\n## Career Highlights`, artist.careerHighlights);
+  const highlights = withoutSpotifyMetrics(artist.careerHighlights);
+  if (highlights) {
+    lines.push(`\n## Career Highlights`, highlights);
   }
   if (artist.targetPlaylists?.length) {
     lines.push(`\n## Target Playlists`, artist.targetPlaylists.join(', '));
@@ -134,6 +132,7 @@ function buildArtistSection(artist: PitchInput['artist']): string[] {
 }
 
 const DAY_MS = 86_400_000;
+const NEW_FOR_DAYS = 60;
 
 /** Say where the release date sits, so the model never has to work it out. */
 function releaseTiming(date: Date, now: Date): string {
@@ -143,7 +142,10 @@ function releaseTiming(date: Date, now: Date): string {
   );
   if (days > 1) return `${day}, coming out in ${days} days`;
   if (days === 1) return `${day}, coming out tomorrow`;
-  return days === 0 ? `${day}, out today` : `${day}, already out`;
+  if (days === 0) return `${day}, out today`;
+  return days < -NEW_FOR_DAYS
+    ? `${day}, already out for ${Math.round(-days / 30)} months, so never call it new`
+    : `${day}, already out`;
 }
 
 function isOut(release: PitchInput['release'], now: Date): boolean {
@@ -203,6 +205,20 @@ export function buildUserPrompt(
   return sections.join('\n');
 }
 
+/** Send a draft that ran over its limit back once, with the exact number. */
+export function buildPitchTrimPrompt(
+  prompt: string,
+  body: string,
+  limit: number
+): string {
+  return [
+    prompt,
+    '## Your Last Draft',
+    withoutSpotifyMetrics(body),
+    `It is ${body.length} characters and the limit is ${limit}. Write it again in at most ${Math.floor(limit * 0.9)} characters. Keep the listen link and the one ask; cut description first.`,
+  ].join('\n\n');
+}
+
 export function buildPitchDraftUserPrompt(params: {
   readonly input: PitchInput;
   readonly destination: PitchDestination;
@@ -215,7 +231,7 @@ export function buildPitchDraftUserPrompt(params: {
     `Destination: ${destination.label}`,
     `Audience: ${destination.audience}`,
     `Guidance: ${destination.guidance}`,
-    `Character limit: ${destination.characterLimit}`,
+    `Character limit: ${destination.characterLimit}, about ${Math.floor(destination.characterLimit / 7)} words with the greeting, link and sign-off`,
     ...buildArtistSection(input.artist),
     ...buildReleaseSection(input.release, input.tracks, now),
   ];

@@ -193,12 +193,14 @@ export type {
 } from './types';
 // Per-account cost limiters (JOV-17313)
 export {
+  ALBUM_ART_GLOBAL_KEY,
   adminCostRateLimit,
   adminCostRoutesLimiter,
   aiChatRetouchBurstLimiter,
   aiChatRetouchLimiter,
   aiChatVoicePromoBurstLimiter,
   aiChatVoicePromoLimiter,
+  albumArtGenerationGlobalLimiter,
   limitChatToolUse,
   limitUserOr429,
   teleprompterUploadIpLimiter,

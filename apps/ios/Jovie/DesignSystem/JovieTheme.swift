@@ -44,6 +44,8 @@ enum JovieColor {
   static let audienceIncrease = Color(hex: 0x8FBF9F)
   /// Source: audienceMetrics.decrease
   static let audienceDecrease = Color(hex: 0xCF9191)
+  /// Source: emptyScreens.lamp
+  static let emptyScreenLamp = Color(hex: 0xDBEDFF)
   /// Source: --color-text-primary-token
   static let textPrimary = Color(hex: 0xF5F7FB)
   /// Source: --color-text-secondary-token

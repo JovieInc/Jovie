@@ -2163,7 +2163,6 @@
     "apps/web/lib/dsp-provider-metadata.ts:types": 2,
     "apps/web/lib/dsp-registry.ts:types": 1,
     "apps/web/lib/dsp.ts:types": 3,
-    "apps/web/lib/email-signature/build-signature.ts:types": 1,
     "apps/web/lib/email-signature/icon-path.ts:exports": 1,
     "apps/web/lib/email/campaigns/enrollment.ts:exports": 1,
     "apps/web/lib/email/campaigns/fan-email-rules.ts:types": 7,

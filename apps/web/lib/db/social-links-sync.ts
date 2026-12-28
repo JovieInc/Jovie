@@ -1,5 +1,6 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import type { DbOrTransaction } from '@/lib/db';
+import { removeYouTubeData } from '@/lib/db/remove-youtube-data';
 import { socialLinks } from '@/lib/db/schema/links';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 
@@ -39,7 +40,8 @@ const toMusicUrl = (value: string | null | undefined): string | null => {
 
 export async function syncPrimaryMusicUrlsFromSocialLinks(
   tx: DbOrTransaction,
-  profileId: string
+  profileId: string,
+  removed: readonly { platform: string; url: string }[] = []
 ): Promise<void> {
   if (!hasQueryMethods(tx)) return;
   const rows = await tx
@@ -66,6 +68,21 @@ export async function syncPrimaryMusicUrlsFromSocialLinks(
   const resolveByAlias = (aliases: readonly string[]) =>
     rows.find(row => aliases.includes(row.platform))?.url ?? null;
 
+  const [previous] = await tx
+    .select({ youtubeUrl: creatorProfiles.youtubeUrl })
+    .from(creatorProfiles)
+    .where(eq(creatorProfiles.id, profileId))
+    .limit(1);
+  const channels = new Set(
+    removed.filter(link => link.platform === 'youtube').map(link => link.url)
+  );
+  if (previous?.youtubeUrl) channels.add(previous.youtubeUrl);
+  for (const oldUrl of channels) {
+    if (!rows.some(row => row.url === oldUrl)) {
+      await removeChannel(tx, profileId, oldUrl);
+    }
+  }
+
   await tx
     .update(creatorProfiles)
     .set({
@@ -75,6 +92,11 @@ export async function syncPrimaryMusicUrlsFromSocialLinks(
       updatedAt: new Date(),
     })
     .where(eq(creatorProfiles.id, profileId));
+}
+
+function removeChannel(tx: DbOrTransaction, profileId: string, url: string) {
+  const id = /\/channel\/(UC[\w-]{22})\/?(?:[?#]|$)/.exec(url)?.[1];
+  return removeYouTubeData(tx, profileId, id ? [id] : []);
 }
 
 export async function syncSocialLinksFromPrimaryMusicUrls(
@@ -97,6 +119,7 @@ export async function syncSocialLinksFromPrimaryMusicUrls(
   const existingRows = await tx
     .select({
       id: socialLinks.id,
+      url: socialLinks.url,
       platform: socialLinks.platform,
     })
     .from(socialLinks)
@@ -110,6 +133,16 @@ export async function syncSocialLinksFromPrimaryMusicUrls(
   const existingByPlatform = new Map(
     existingRows.map(row => [row.platform, row.id])
   );
+  const previous = existingRows.find(
+    row => row.platform === MUSIC_PLATFORM_ALIASES.youtube[0]
+  );
+  if (
+    updates.youtubeUrl !== undefined &&
+    previous?.url &&
+    previous.url !== toMusicUrl(updates.youtubeUrl)
+  ) {
+    await removeChannel(tx, profileId, previous.url);
+  }
 
   const updatesById: Array<{ id: string; url: string; platform: string }> = [];
   const inserts: (typeof socialLinks.$inferInsert)[] = [];
