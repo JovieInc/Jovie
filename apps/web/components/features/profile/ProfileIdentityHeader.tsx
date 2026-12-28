@@ -230,7 +230,7 @@ export function ProfileIdentityHeader<
     <div
       className={cn(
         'flex flex-col items-center text-center',
-        publicPhone && 'profile-phone-identity',
+        publicPhone && !primaryLink && 'profile-phone-identity',
         className
       )}
       data-testid='profile-identity-header'
@@ -245,7 +245,7 @@ export function ProfileIdentityHeader<
           name={name}
           alt=''
           src={imageUrl}
-          size={publicPhone || primaryLink ? 96 : 80}
+          size={publicPhone ? 96 : 80}
           priority={imagePriority}
           sizes={
             publicPhone
@@ -254,13 +254,17 @@ export function ProfileIdentityHeader<
           }
           verified={isVerified}
           className={
-            publicPhone ? 'size-24 md:max-h-20 md:max-w-20' : 'h-20 w-20'
+            primaryLink
+              ? 'size-24'
+              : publicPhone
+                ? 'size-24 md:max-h-20 md:max-w-20'
+                : 'h-20 w-20'
           }
           data-testid='profile-identity-portrait'
         />
       </ViewTransition>
 
-      {publicPhone && imageUrl ? (
+      {publicPhone && !primaryLink && imageUrl ? (
         <div
           className='profile-phone-backdrop profile-head-shade md:hidden'
           aria-hidden='true'
