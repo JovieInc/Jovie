@@ -57,6 +57,7 @@ const STATE_FILES = [
   'apps/ios/JovieTests/OfflineStateTests.swift',
   'apps/ios/JovieUITests/StateVisualUITests.swift',
 ];
+/** @type {[string, string[], string[]][]} */
 const STATE_SCREENS = [
   [
     'testOffline',
