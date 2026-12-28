@@ -7,8 +7,5 @@
     "a11y",
     "frontend-rules",
     "forced-caps"
-  ],
-  "waivers": {
-    "offline": "It draws the signed-in profile the shell already holds. When the covers or links cannot load, the view gets an empty list, which EmptyPage shows, and the saved message stays as the fallback."
-  }
+  ]
 }
