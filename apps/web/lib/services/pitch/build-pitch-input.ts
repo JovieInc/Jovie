@@ -62,8 +62,6 @@ export async function buildPitchInput(
       genres: creatorProfiles.genres,
       location: creatorProfiles.location,
       activeSinceYear: creatorProfiles.activeSinceYear,
-      spotifyFollowers: creatorProfiles.spotifyFollowers,
-      spotifyPopularity: creatorProfiles.spotifyPopularity,
       careerHighlights: creatorProfiles.careerHighlights,
       targetPlaylists: creatorProfiles.targetPlaylists,
     })
@@ -134,8 +132,6 @@ export async function buildPitchInput(
       genres: artistProfile?.genres ?? null,
       location: artistProfile?.location ?? null,
       activeSinceYear: artistProfile?.activeSinceYear ?? null,
-      spotifyFollowers: artistProfile?.spotifyFollowers ?? null,
-      spotifyPopularity: artistProfile?.spotifyPopularity ?? null,
       careerHighlights: artistProfile?.careerHighlights ?? null,
       targetPlaylists: release.targetPlaylists?.length
         ? release.targetPlaylists

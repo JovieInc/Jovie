@@ -34,6 +34,7 @@ export const artistContextSchema = z.object({
  * client-provided context can never carry rules.
  */
 export type ArtistContext = z.infer<typeof artistContextSchema> & {
+  readonly spotifyConnected?: boolean;
   readonly artistRules?: readonly EnforcedArtistRule[];
 };
 
