@@ -118,6 +118,20 @@ describe('LeadTable', () => {
     mutateAsync.mockReset();
   });
 
+  it('opens the scout without exposing approval actions and returns to the original list', async () => {
+    answer({ data: { pages: [{ rows: [], total: 0 }] } });
+    const user = userEvent.setup();
+    renderTable();
+    await user.click(screen.getByRole('button', { name: 'Scout' }));
+    expect(
+      await screen.findByRole('region', { name: 'Artist Scout' })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Approve / })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'All' }));
+    expect(screen.getByText('No leads found')).toBeInTheDocument();
+    expect(mutateAsync).not.toHaveBeenCalled();
+  });
+
   it('renders leads with counts on the status tabs, axe-clean', async () => {
     answer();
     const { container } = renderTable({
