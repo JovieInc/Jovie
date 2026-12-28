@@ -32,4 +32,4 @@ export const playlistDrafts = pgTable(
       drizzleSql`char_length(${t.title}) between 1 and 240 and char_length(${t.curator}) between 1 and 120 and position('@' in ${t.title}) = 0 and position('@' in ${t.curator}) = 0`
     ),
   ]
-).enableRLS();
+);
