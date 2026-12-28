@@ -6,10 +6,7 @@
  * dependency-free and easy to test.
  */
 
-import type {
-  EmailSignatureInput,
-  EmailSignatureSocial,
-} from './build-signature';
+import type { EmailSignatureInput } from './build-signature';
 
 interface ProfileLikeForSignature {
   readonly username: string;
@@ -17,13 +14,6 @@ interface ProfileLikeForSignature {
   readonly avatarUrl?: string | null;
   readonly genres?: readonly string[] | null;
   readonly location?: string | null;
-}
-
-interface SocialLinkLike {
-  readonly label: string;
-  readonly url: string;
-  /** Canonical platform id, when known (e.g. `instagram`). */
-  readonly platform?: string | null;
 }
 
 function buildTagline(profile: ProfileLikeForSignature): string | undefined {
@@ -39,39 +29,18 @@ function buildTagline(profile: ProfileLikeForSignature): string | undefined {
   return segments.length ? segments.join(' • ') : undefined;
 }
 
-function dedupeSocials(
-  socials: ReadonlyArray<SocialLinkLike>
-): EmailSignatureSocial[] {
-  const seen = new Set<string>();
-  const result: EmailSignatureSocial[] = [];
-  for (const social of socials) {
-    const url = social.url.trim();
-    if (!url || seen.has(url)) continue;
-    seen.add(url);
-    const platform = social.platform?.trim();
-    result.push({
-      label: social.label.trim() || url,
-      url,
-      ...(platform ? { platform } : {}),
-    });
-  }
-  return result;
-}
-
 export interface BuildSignatureInputFromProfileOptions {
   readonly profile: ProfileLikeForSignature;
-  readonly socials?: ReadonlyArray<SocialLinkLike>;
   readonly hideJovieBranding?: boolean;
 }
 
 /**
- * Build the structured signature input from a profile + optional socials.
+ * Build the structured signature input from a profile.
  * Returns `null` when there isn't enough data to render a useful signature
  * (no username/handle).
  */
 export function buildSignatureInputFromProfile({
   profile,
-  socials,
   hideJovieBranding,
 }: BuildSignatureInputFromProfileOptions): EmailSignatureInput | null {
   const handle = profile.username.trim();
@@ -82,7 +51,6 @@ export function buildSignatureInputFromProfile({
     handle,
     tagline: buildTagline(profile),
     avatarUrl: profile.avatarUrl ?? null,
-    socials: socials ? dedupeSocials(socials) : undefined,
     hideJovieBranding,
   };
 }

@@ -28,7 +28,7 @@ const APPROVAL_CONSUMPTION_SCHEMA =
  * Summer signs drafted replies with this line (SUPPORT_SIGN_OFF in summer-config). Mail signed by
  * Chloe, our AI agent, goes out as Chloe; only words Tim wrote himself go out from his address.
  */
-const CHLOE_SIGNATURE = /^Virtual Support Agent @ Jovie$/mu;
+const CHLOE_SIGNATURE = /^Support Agent @ Jovie, not a person$/mu;
 const OVIE_DECIDER_SCHEMA = z.union([z.string().email(), z.string().uuid()]);
 
 export async function fileSupportMailCard(

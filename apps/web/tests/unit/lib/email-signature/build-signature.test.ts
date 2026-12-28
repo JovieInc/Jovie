@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { EMAIL_THEME } from '@/lib/email/theme';
 import { buildEmailSignature } from '@/lib/email-signature/build-signature';
 
 describe('buildEmailSignature', () => {
@@ -11,10 +12,10 @@ describe('buildEmailSignature', () => {
 
     expect(html).toContain('Deadmau5');
     expect(html).toContain('jov.ie/deadmau5');
-    expect(html).toContain('Get your free music link in bio');
+    expect(html).toContain('Get yours at');
     expect(text).toContain('Deadmau5');
     expect(text).toContain('jov.ie/deadmau5');
-    expect(text).toContain('Get your free music link in bio');
+    expect(text).toContain('Get yours at');
   });
 
   it('HTML-escapes interpolated values', () => {
@@ -53,69 +54,14 @@ describe('buildEmailSignature', () => {
     expect(secure.html).toContain('https://cdn.example.com/a.png');
   });
 
-  it('filters out socials with non-https URLs', () => {
-    const { html } = buildEmailSignature({
-      name: 'A',
-      handle: 'a',
-      socials: [
-        { label: 'Good', url: 'https://good.example/x' },
-        { label: 'Bad', url: 'http://bad.example/x' },
-        { label: 'NoLabel', url: '' },
-      ],
-    });
-    expect(html).toContain('Good');
-    expect(html).not.toContain('Bad');
-    expect(html).not.toContain('NoLabel');
-  });
-
-  it('renders hosted PNG icons for mapped platforms', () => {
-    const { html } = buildEmailSignature({
-      name: 'A',
-      handle: 'a',
-      socials: [
-        {
-          label: 'Instagram',
-          url: 'https://instagram.com/a',
-          platform: 'instagram',
-        },
-        { label: 'Spotify', url: 'https://open.spotify.com/artist/a' },
-      ],
-    });
-    expect(html).toContain(
-      '/email-signature/social-icons/generated/v1/instagram.png'
-    );
-    // Spotify is detected from the URL host when no platform is provided.
-    expect(html).toContain(
-      '/email-signature/social-icons/generated/v1/spotify.png'
-    );
-    expect(html).toContain('alt="Instagram"');
-    // Icon rail uses a nested presentation table, not the text separator.
-    expect(html).not.toContain('&nbsp;·&nbsp;');
-  });
-
-  it('keeps labeled text links for unmapped platforms', () => {
-    const { html } = buildEmailSignature({
-      name: 'A',
-      handle: 'a',
-      socials: [
-        { label: 'Instagram', url: 'https://instagram.com/a' },
-        { label: 'My Site', url: 'https://example.com/a' },
-      ],
-    });
-    expect(html).toContain(
-      '/email-signature/social-icons/generated/v1/instagram.png'
-    );
-    expect(html).toContain('>My Site</a>');
-  });
-
   it('omits the Jovie footer when hideJovieBranding=true', () => {
     const { html, text } = buildEmailSignature({
       name: 'A',
       handle: 'a',
       hideJovieBranding: true,
     });
-    expect(html).not.toContain('Get your free music link in bio');
-    expect(text).not.toContain('Get your free music link in bio');
+    expect(html).not.toContain('Get yours at');
+    expect(text).not.toContain('Get yours at');
   });
 
   it('includes branding UTM params on the footer link', () => {
@@ -125,61 +71,79 @@ describe('buildEmailSignature', () => {
     expect(html).toContain('utm_campaign=via-jovie-footer');
   });
 
-  it('renders a latest release row when https URL is provided', () => {
-    const { html, text } = buildEmailSignature({
-      name: 'A',
-      handle: 'a',
-      latestRelease: {
-        title: 'New Single',
-        url: 'https://open.spotify.com/track/abc',
-        artworkUrl: 'https://cdn.example.com/art.png',
-      },
-    });
-    expect(html).toContain('Latest release');
-    expect(html).toContain('New Single');
-    expect(html).toContain('Stream now');
-    expect(html).toContain('https://cdn.example.com/art.png');
-    expect(text).toContain('New Single');
-    expect(text).toContain('https://open.spotify.com/track/abc');
-  });
-
-  it('drops a release with an insecure URL', () => {
-    const { html } = buildEmailSignature({
-      name: 'A',
-      handle: 'a',
-      latestRelease: {
-        title: 'Insecure Single',
-        url: 'http://bad.example/track',
-      },
-    });
-    expect(html).not.toContain('Insecure Single');
-    expect(html).not.toContain('Latest release');
-  });
-
-  it('renders release without artwork when artworkUrl is missing or insecure', () => {
-    const { html } = buildEmailSignature({
-      name: 'A',
-      handle: 'a',
-      latestRelease: {
-        title: 'Bare Single',
-        url: 'https://open.spotify.com/track/xyz',
-        artworkUrl: 'http://bad.example/art.png',
-      },
-    });
-    expect(html).toContain('Bare Single');
-    expect(html).not.toContain('http://bad.example/art.png');
-  });
-
   it('produces table-only HTML with no flexbox/grid/style blocks', () => {
     const { html } = buildEmailSignature({
       name: 'A',
       handle: 'a',
       avatarUrl: 'https://cdn.example.com/a.png',
-      socials: [{ label: 'IG', url: 'https://instagram.com/a' }],
     });
     expect(html).toContain('<table');
     expect(html).not.toContain('<style');
     expect(html).not.toMatch(/display\s*:\s*(flex|grid)/);
     expect(html).not.toContain('--');
+  });
+
+  it('is three lines: name, one line, address', () => {
+    const { text } = buildEmailSignature({
+      name: 'Ivo Lindqvist',
+      handle: 'ivo',
+      tagline: 'Electronic • Gothenburg',
+      hideJovieBranding: true,
+    });
+    expect(text).toBe('Ivo Lindqvist\nElectronic • Gothenburg\njov.ie/ivo');
+  });
+
+  it('leaves the name to the mail app and greys the rest once', () => {
+    const { html } = buildEmailSignature({
+      name: 'A',
+      handle: 'a',
+      tagline: 'Producer',
+      avatarUrl: 'https://cdn.example.com/a.png',
+    });
+    const colours = [...html.matchAll(/(?<!-)color:([^;"]+)/g)].map(m => m[1]);
+    expect(new Set(colours)).toEqual(
+      new Set(['inherit', EMAIL_THEME.light.secondary])
+    );
+    expect(html).toContain('font-weight:600;">A</div>');
+  });
+
+  it('uses only styles Gmail keeps', () => {
+    const { html } = buildEmailSignature({
+      name: 'A',
+      handle: 'a',
+      tagline: 'Producer',
+      avatarUrl: 'https://cdn.example.com/a.png',
+      virtual: true,
+    });
+    expect(html).not.toMatch(/opacity|object-fit|background:/);
+    // The label must not run into the name where margins are dropped.
+    expect(html).toContain('>A <span');
+  });
+
+  it('says nothing extra when images are blocked', () => {
+    const { html } = buildEmailSignature({
+      name: 'A',
+      handle: 'a',
+      avatarUrl: 'https://cdn.example.com/a.png',
+    });
+    expect(html.match(/alt="([^"]*)"/)?.[1]).toBe('');
+  });
+
+  it('labels a virtual profile in both versions, and never a real one', () => {
+    const input = {
+      name: 'Chloe',
+      handle: 'chloe',
+      tagline: 'Support Agent @ Jovie, not a person',
+      hideJovieBranding: true,
+    };
+    const virtual = buildEmailSignature({ ...input, virtual: true });
+    expect(virtual.html).toContain('>Virtual</span>');
+    expect(virtual.text).toBe(
+      'Chloe (Virtual)\nSupport Agent @ Jovie, not a person\njov.ie/chloe'
+    );
+
+    const real = buildEmailSignature(input);
+    expect(real.html).not.toContain('Virtual');
+    expect(real.text).not.toContain('Virtual');
   });
 });
