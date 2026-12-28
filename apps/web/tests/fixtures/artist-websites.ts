@@ -25,14 +25,17 @@ const siteIds = new Map([
   ['tickets.example', 'w_qrstuvwxyz012345'],
 ]);
 
-export function checkedSite(input: string, displayText: string, base: string) {
-  const id = siteIds.get(new URL(input).hostname);
+export function checkedSite(
+  link: { normalizedUrl: string; suggestedTitle: string },
+  base: string
+) {
+  const id = siteIds.get(new URL(link.normalizedUrl).hostname);
   if (!id) return null;
   return {
     id,
     artist_id: artist.id,
     platform: 'website',
-    displayText,
+    displayText: link.suggestedTitle,
     url: `${base}/out/${id}`,
     clicks: 0,
     created_at: artist.created_at,

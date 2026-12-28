@@ -125,6 +125,7 @@ interface ProfileCompactTemplateProps {
    *  to the layout shell so the global viewport scroll lock skips embedded
    *  previews (JOV-4932). */
   readonly embeddedPreview?: boolean;
+  readonly historyOwner?: 'profile' | 'host';
   readonly showPreviewLabel?: boolean;
 }
 
@@ -284,6 +285,7 @@ export function ProfileCompactTemplate({
   claimFooterLabel,
   proofClaim = false,
   embeddedPreview = false,
+  historyOwner = 'profile',
   showPreviewLabel = true,
 }: ProfileCompactTemplateProps) {
   const previousLocationModeRef = useRef<ProfileMode | undefined>(undefined);
@@ -475,6 +477,7 @@ export function ProfileCompactTemplate({
     };
   }, [embeddedPreview]);
 
+  const hostOwnsHistory = embeddedPreview || historyOwner === 'host';
   const websiteLinks = useMemo(
     () => getPublicWebsiteLinks(socialLinks),
     [socialLinks]
@@ -830,7 +833,7 @@ export function ProfileCompactTemplate({
     const previousSync = lastHistorySyncRef.current;
     lastHistorySyncRef.current = { href: currentHref, mode: activeMode };
 
-    if (embeddedPreview || !initialLocationModeAlignedRef.current) {
+    if (hostOwnsHistory || !initialLocationModeAlignedRef.current) {
       return;
     }
 
@@ -967,7 +970,7 @@ export function ProfileCompactTemplate({
     initialSource,
     initialClaimIntent,
     historyWakeTick,
-    embeddedPreview,
+    hostOwnsHistory,
   ]);
   const selectProfileMode = (nextMode: ProfileMode) => {
     clearCloseResetTimer();

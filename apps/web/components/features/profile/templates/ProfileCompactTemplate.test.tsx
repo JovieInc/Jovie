@@ -180,6 +180,14 @@ describe('ProfileCompactTemplate states', () => {
     replace.mockRestore();
   });
 
+  it('keeps the host URL when a preview uses the responsive profile layout', async () => {
+    const href = globalThis.location.href;
+    renderTemplate({ historyOwner: 'host' });
+    await screen.findAllByText(PROFILE_STORY_ARTIST.name);
+    expect(screen.queryByTestId('profile-preview-label')).toBeNull();
+    expect(globalThis.location.href).toBe(href);
+  });
+
   it('shares the profile from the surface', async () => {
     const user = userEvent.setup();
     const share = vi.fn(async () => {});

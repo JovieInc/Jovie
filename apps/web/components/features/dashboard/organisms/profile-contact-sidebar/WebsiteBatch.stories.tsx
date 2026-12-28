@@ -43,11 +43,7 @@ export const Loading: Story = {
   play: submit,
 };
 export const Offline: Story = {
-  args: {
-    onSave: async () => {
-      throw new TypeError('Offline');
-    },
-  },
+  args: { onSave: () => Promise.reject(new TypeError('Offline')) },
   play: submit,
 };
 export const PermissionDenied: Story = {

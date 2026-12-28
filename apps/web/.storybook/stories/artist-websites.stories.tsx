@@ -14,6 +14,7 @@ function ArtistWebsites() {
     return (
       <ProfileCompactTemplate
         mode='profile'
+        historyOwner='host'
         artist={fixture.artist}
         contacts={[]}
         socialLinks={links}
@@ -31,12 +32,8 @@ function ArtistWebsites() {
         existingPlatforms={[]}
         onAdd={() => {}}
         onCancel={() => setPreview(true)}
-        onSaveLink={async ({ normalizedUrl, suggestedTitle }) => {
-          const site = fixture.checkedSite(
-            normalizedUrl,
-            suggestedTitle,
-            BASE_URL
-          );
+        onSaveLink={async link => {
+          const site = fixture.checkedSite(link, BASE_URL);
           if (!site) {
             throw new FetchError('Refused', 422, undefined, {
               error: 'This address is not safe to open.',

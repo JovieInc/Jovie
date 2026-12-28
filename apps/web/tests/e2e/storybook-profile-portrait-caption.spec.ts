@@ -249,6 +249,9 @@ for (const [width, app] of [
       const links = identity.getByRole('navigation', { name: 'Artist Links' });
       await expect(links.getByRole('link')).toHaveCount(2);
       await expect(links).toBeInViewport();
+      await expect(page).toHaveURL(
+        `${origin}/iframe.html?id=${websiteStory}&viewMode=story&globals=theme:dark`
+      );
       await page.screenshot({ path: info.outputPath(`profile-${width}.png`) });
       for (const name of ['Billets', 'Boutique']) {
         await links.getByRole('link', { name }).click();
