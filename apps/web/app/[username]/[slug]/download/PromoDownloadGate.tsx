@@ -14,8 +14,10 @@ import { CompositeField, HostDrawnInput } from '@jovie/ui';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Icon } from '@/components/atoms/Icon';
 import { OtpInput } from '@/features/auth/atoms/otp-input';
+import { forgetStep, keepStep, keptStep } from '@/lib/flows/kept-step';
 
 const STORAGE_KEY = 'jv_promo_email';
+const CODE_LASTS_MS = 10 * 60_000;
 
 interface PromoFile {
   id: string;
@@ -71,6 +73,7 @@ export function PromoDownloadGate({
   const emailInputRef = useRef<HTMLInputElement>(null);
   const codeFieldRef = useRef<HTMLDivElement>(null);
   const errorId = useId();
+  const keptFlow = `promo-download:${releaseId}`;
 
   useEffect(() => {
     if (loading) return;
@@ -82,11 +85,18 @@ export function PromoDownloadGate({
     }
   }, [error, loading]);
 
-  // Pre-fill email from localStorage (cross-artist)
+  // Back from the mail app on a fresh page: open the code step they left.
+  // Otherwise pre-fill the email from localStorage (cross-artist).
   useEffect(() => {
+    const kept = keptStep(keptFlow);
+    if (kept?.email) {
+      setEmail(kept.email);
+      setState('otp');
+      return;
+    }
     const saved = globalThis.localStorage?.getItem(STORAGE_KEY);
     if (saved) setEmail(saved);
-  }, []);
+  }, [keptFlow]);
 
   // Resend countdown timer
   useEffect(() => {
@@ -123,6 +133,7 @@ export function PromoDownloadGate({
           return;
         }
 
+        keepStep(keptFlow, { email: emailToUse }, CODE_LASTS_MS);
         setState('otp');
         setResendCountdown(30);
       } catch {
@@ -131,7 +142,7 @@ export function PromoDownloadGate({
         setLoading(false);
       }
     },
-    [files]
+    [files, keptFlow]
   );
 
   const handleEmailSubmit = useCallback(
@@ -147,6 +158,14 @@ export function PromoDownloadGate({
     if (resendCountdown > 0) return;
     await requestOtp(email.trim());
   }, [email, resendCountdown, requestOtp]);
+
+  const handleChangeEmail = useCallback(() => {
+    forgetStep(keptFlow);
+    setOtpCode('');
+    setError(null);
+    setResendCountdown(0);
+    setState('email');
+  }, [keptFlow]);
 
   const handleOtpComplete = useCallback(
     async (code: string) => {
@@ -176,6 +195,7 @@ export function PromoDownloadGate({
           return;
         }
 
+        forgetStep(keptFlow);
         // Save email for cross-artist pre-fill
         globalThis.localStorage?.setItem(STORAGE_KEY, email.trim());
 
@@ -197,7 +217,7 @@ export function PromoDownloadGate({
         setLoading(false);
       }
     },
-    [email, files]
+    [email, files, keptFlow]
   );
 
   return (
@@ -293,7 +313,10 @@ export function PromoDownloadGate({
       {state === 'otp' && (
         <div className='space-y-3'>
           <p className='text-muted-foreground text-center text-xs'>
-            Check your inbox. Enter your code.
+            Enter the code we sent to{' '}
+            <span className='wrap-anywhere text-foreground'>
+              {email.trim()}
+            </span>
           </p>
           <div ref={codeFieldRef}>
             <OtpInput
@@ -317,6 +340,14 @@ export function PromoDownloadGate({
             {resendCountdown > 0
               ? `Resend code in ${resendCountdown}s`
               : 'Resend code'}
+          </button>
+          <button
+            type='button'
+            onClick={handleChangeEmail}
+            disabled={loading}
+            className='text-muted-foreground hover:text-foreground w-full text-center text-2xs transition-colors disabled:opacity-50'
+          >
+            Wrong address? Change it
           </button>
         </div>
       )}

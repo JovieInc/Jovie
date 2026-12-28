@@ -193,7 +193,11 @@ export function AgentClaimScreen({
     </Button>
   );
   return (
-    <StandaloneProductPage width='sm' centered>
+    <StandaloneProductPage
+      width='sm'
+      centered
+      exit={{ label: 'Not Now', href: APP_ROUTES.HOME }}
+    >
       <div className='space-y-4' data-testid='agent-claim-page'>
         {error ? (
           <StateCard copy={agentClaimStateCopy(error)} hasPrimary={false} />

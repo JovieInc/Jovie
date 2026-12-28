@@ -10,6 +10,7 @@ import { updateContentPreferences } from '@/lib/notifications/client';
 import {
   fanLinkOpened,
   rememberSignup,
+  waitingAddress,
 } from '@/lib/notifications/fan-confirmation-client';
 import { normalizeSubscriptionEmail } from '@/lib/notifications/validation';
 import { useSubscribeNotificationsMutation } from '@/lib/queries/useNotificationStatusQuery';
@@ -168,9 +169,10 @@ function Signup({
   onClose,
   onSubscriptionActivated,
 }: ProfileInlineNotificationsCTAProps & { readonly onClose: () => void }) {
-  const [email, setEmail] = useState('');
+  // Closed or reloaded while the link was on its way: the same step opens.
+  const [email, setEmail] = useState(() => waitingAddress(artist.id) ?? '');
   const [view, setView] = useState<'email' | 'pending' | 'failed' | 'already'>(
-    'email'
+    () => (waitingAddress(artist.id) ? 'pending' : 'email')
   );
   const [error, setError] = useState(false);
   const [cooldown, setCooldown] = useState(false);

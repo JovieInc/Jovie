@@ -105,7 +105,8 @@ describe('UpgradeConfirmation', () => {
       'Confirming checkout'
     );
     expect(screen.getByTestId('preview')).toBeInTheDocument();
-    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    // The payment goes on without this page, so there is always a way out.
+    expect(screen.getAllByRole('link')).toHaveLength(1);
   });
 
   it('offers a way back into an open checkout and drops the page while recovering', () => {

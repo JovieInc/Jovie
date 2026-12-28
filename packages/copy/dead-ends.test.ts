@@ -8,6 +8,8 @@ import {
   scanCode,
   scanCopy,
   scanLinks,
+  scanReturnUrls,
+  scanSteps,
   toCounts,
 } from './dead-ends';
 
@@ -142,5 +144,53 @@ describe('dead-end ratchet', () => {
     expect(
       compareToBaseline(toCounts(scanAll()), baseline).regressions
     ).toEqual([]);
+  });
+});
+
+describe('steps you can leave and come back to (JOV-18361)', () => {
+  const step = (body: string, type = "'email' | 'code' | 'ready'") =>
+    `type Step = ${type};\n\nexport function Flow() {\n  const [step, setStep] = useState<Step>('email');\n${body}\n}\n`;
+  const kinds = (source: string) =>
+    scanSteps(TSX, source).map(finding => finding.rule);
+
+  it('deliberate red: a sent code with no way back that a reload loses', () => {
+    expect(kinds(step("  setStep('code');"))).toEqual([
+      'no-way-back',
+      'lost-on-reload',
+    ]);
+    expect(
+      kinds(
+        step(
+          "  setStep({ kind: 'pending_confirmation' });",
+          "\n  | { kind: 'idle' }\n  | { kind: 'pending_confirmation' }"
+        )
+      )
+    ).toEqual(['no-way-back', 'lost-on-reload']);
+  });
+
+  it('passes a step with a way back that outlives a reload', () => {
+    expect(
+      kinds(
+        step("  keptStep('flow');\n  setStep('code');\n  setStep('email');")
+      )
+    ).toEqual([]);
+  });
+
+  it('leaves state that never hands anything over alone', () => {
+    expect(kinds(step('', "'idle' | 'saving' | 'error'"))).toEqual([]);
+  });
+
+  it('deliberate red: an outside page sent back to a route with no GET', () => {
+    const source =
+      'refresh_url: `${baseUrl}/api/pay/start`,\nreturn_url: `${baseUrl}/api/pay/done`,';
+    const routes: Record<string, string> = {
+      '/api/pay/start': 'export async function POST() {}',
+      '/api/pay/done': 'export async function GET() {}',
+    };
+    expect(
+      scanReturnUrls('route.ts', source, path => routes[path] ?? null).map(
+        finding => finding.value
+      )
+    ).toEqual(['/api/pay/start']);
   });
 });

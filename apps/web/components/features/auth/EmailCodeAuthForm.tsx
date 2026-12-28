@@ -30,6 +30,12 @@ import {
   isSameDocumentRedirect,
   startPostAuthHardNavigation,
 } from '@/lib/auth/same-document-redirect';
+import {
+  forgetStep,
+  keepStep,
+  keptStep,
+  SIGN_IN_CODE_STEP,
+} from '@/lib/flows/kept-step';
 import { logger } from '@/lib/utils/logger';
 import { type SavePageAuth, useSessionRetry } from './save-page-auth';
 import { useSendCodeBotCheck } from './useSendCodeBotCheck';
@@ -51,6 +57,8 @@ interface EmailCodeAuthFormProps {
 // ============================================================================
 const RESEND_COOLDOWN_SECONDS = 30;
 const SETUP_RESEND_LABEL = 'Send a new code';
+/** The code itself lasts ten minutes, so its step does too. */
+const CODE_LASTS_MS = 10 * 60_000;
 
 export function EmailCodeAuthForm({
   mode,
@@ -90,6 +98,16 @@ export function EmailCodeAuthForm({
   useEffect(() => {
     onOtpStepChange?.(step !== 'email');
   }, [step, onOtpStepChange]);
+
+  // Back from the mail app on a fresh page: open the code step they left.
+  // After mount, so the server's HTML still matches. Setup keeps its own.
+  useEffect(() => {
+    if (inSetup) return;
+    const kept = keptStep(SIGN_IN_CODE_STEP);
+    if (!kept?.email) return;
+    setEmailAddress(kept.email);
+    setStep('code');
+  }, [inSetup]);
 
   const cooling = resendCooldown > 0;
   useEffect(() => {
@@ -158,7 +176,9 @@ export function EmailCodeAuthForm({
         if (sendError) throw sendError;
 
         setCode('');
-        savePage?.sent(trimmedEmail);
+        if (savePage) savePage.sent(trimmedEmail);
+        else
+          keepStep(SIGN_IN_CODE_STEP, { email: trimmedEmail }, CODE_LASTS_MS);
         setStep('code');
         setResendCooldown(RESEND_COOLDOWN_SECONDS);
       } catch (error) {
@@ -225,6 +245,7 @@ export function EmailCodeAuthForm({
         });
         if (verifyError) throw verifyError;
         savePage?.complete();
+        forgetStep(SIGN_IN_CODE_STEP);
 
         // The guard yields to this mark, so the sign-in makes one navigation.
         // Keep the anonymous conversation mounted for in-tab linking and claim.
@@ -234,6 +255,7 @@ export function EmailCodeAuthForm({
         } else startPostAuthHardNavigation(redirectUrl);
       } catch (error) {
         if (isMaxAttemptsError(error)) {
+          forgetStep(SIGN_IN_CODE_STEP);
           setStep('locked');
           setErrorMessage(null);
         } else {
@@ -271,6 +293,7 @@ export function EmailCodeAuthForm({
   );
 
   const handleBackToEmail = useCallback(() => {
+    forgetStep(SIGN_IN_CODE_STEP);
     setStep('email');
     setCode('');
     setErrorMessage(null);

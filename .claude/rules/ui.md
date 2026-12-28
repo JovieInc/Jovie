@@ -465,6 +465,7 @@ absent.
 ### No dead ends (JOV-INV-046)
 
 - Every control you render must work in the current runtime. Decide with a capability check (`isDesktopApp`, speech/mic support, entitlement) and render nothing when it fails.
+- You can leave any step and come back, and everything we gave you is still there (Tim, 2026-12-27). Every step gets a way back and a way out. A code stays copyable until it is used or expires. A step that waits on mail, a text or another app survives a reload: keep it with `apps/web/lib/flows/kept-step.ts`, never the code or token itself. A secret shown once offers Make A New One. Never show one person's code to another.
 - Banned UI: "not available", "unavailable", "not supported", "coming soon", "check back", "use X instead", "only available on Y"; `disabled` with no reason (`title`, `disabledReason`, `aria-describedby`); empty or no-op handlers; `href="#"`; links to routes that do not exist.
 - Allowed: permission or entitlement prompts that lead to a working path (Allow microphone, a real checkout) and transient errors that offer retry. Mark a deliberate exception with a `dead-end-ok: <reason>` comment on the same or previous line.
 - `pnpm design:no-dead-ends:check` fails on new violations; grandfathered ones live in `packages/copy/dead-ends.baseline.json` and only shrink (`pnpm design:no-dead-ends:update` locks a shrink). If a dead end can still reach a user, call `trackDeadEndShown(surface, reason)` so Summer can find it.

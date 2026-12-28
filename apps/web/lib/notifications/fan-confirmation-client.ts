@@ -20,6 +20,8 @@ type State = {
   receipt?: string;
   token?: string;
   email?: string;
+  /** Where the link went, kept so a reload can still show and fix it. */
+  sentTo?: string;
   already?: boolean;
   canShare?: boolean;
   inSheet?: boolean;
@@ -30,6 +32,19 @@ const pending = new Map<string, State>();
 export const fanLinkOpened = 'jovie:fan-link-opened';
 const changed = 'jovie:fan-confirmation';
 
+const sentToKey = (artist: string) => `${fanConfirmationKey(artist)}:sent-to`;
+
+/** The address waiting for its link to be opened, also after a reload. */
+export function waitingAddress(artist: string): string | undefined {
+  const entry = pending.get(artist);
+  if (entry && entry.view !== 'pending') return;
+  if (entry?.sentTo) return entry.sentTo;
+  try {
+    if (sessionStorage.getItem(fanConfirmationKey(artist)))
+      return sessionStorage.getItem(sentToKey(artist)) ?? undefined;
+  } catch {}
+}
+
 function save(artist: string, state?: State) {
   if (state) pending.set(artist, state);
   else pending.delete(artist);
@@ -37,18 +52,28 @@ function save(artist: string, state?: State) {
     if (state?.receipt)
       sessionStorage.setItem(fanConfirmationKey(artist), state.receipt);
     else sessionStorage.removeItem(fanConfirmationKey(artist));
+    if (state?.receipt && state.sentTo)
+      sessionStorage.setItem(sentToKey(artist), state.sentTo);
+    else sessionStorage.removeItem(sentToKey(artist));
   } catch {}
   window.dispatchEvent(new Event(changed));
+}
+
+/** Start over: nothing is waiting for this artist any more. */
+export function forgetSignup(artist: string): void {
+  save(artist);
 }
 
 export function rememberSignup(
   artist: string,
   result: NotificationSubscribeResponse,
   resend: Resend,
-  sheetEmail?: string
+  sheetEmail?: string,
+  sentTo = sheetEmail
 ) {
   save(artist, {
     email: sheetEmail,
+    sentTo,
     inSheet: Boolean(sheetEmail),
     view: result.emailDispatched ? 'pending' : 'failed',
     receipt: result.emailDispatched ? result.confirmationReceipt : undefined,
@@ -108,7 +133,12 @@ export function useFanConfirmation(artist: string) {
     if (!pending.has(artist)) {
       try {
         const receipt = sessionStorage.getItem(fanConfirmationKey(artist));
-        if (receipt) pending.set(artist, { view: 'pending', receipt });
+        if (receipt)
+          pending.set(artist, {
+            view: 'pending',
+            receipt,
+            sentTo: waitingAddress(artist),
+          });
       } catch {}
     }
     const read = () => setState(pending.get(artist));
@@ -201,7 +231,7 @@ export function useFanConfirmation(artist: string) {
       const response = await state.resend();
       if (pending.get(artist) !== sending) return;
       if (response.pendingConfirmation)
-        rememberSignup(artist, response, state.resend);
+        rememberSignup(artist, response, state.resend, undefined, state.sentTo);
       else save(artist, { view: 'confirmed', receipt: state.receipt });
     } catch {
       if (pending.get(artist) === sending)
@@ -215,6 +245,9 @@ export function useFanConfirmation(artist: string) {
   return {
     view: state?.view,
     email: state?.email,
+    sentTo: state?.sentTo,
+    /** A reload drops the resend; the sign-up sheet can send again. */
+    reopen: state?.view === 'pending' && !state.resend,
     canShare: state?.canShare,
     already: state?.already,
     inSheet: state?.inSheet,

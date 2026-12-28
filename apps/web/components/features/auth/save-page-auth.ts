@@ -6,7 +6,8 @@ import { detectInAppBrowser } from '@/lib/profile/one-right-thing/visitor-signal
 
 export interface SavePageAuth {
   readonly page:
-    | { step: 'save' | 'email' }
+    | { step: 'save' }
+    | { step: 'email'; email?: string }
     | { step: 'session'; sent: number }
     | { step: 'code'; email: string; sent: number };
   readonly openEmail: () => void;

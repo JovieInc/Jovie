@@ -16,6 +16,7 @@ import {
   isTurnstileClientBypassed,
   isTurnstileClientConfigured,
 } from '@/components/atoms/InvisibleTurnstile';
+import { forgetStep, keepStep, keptStep } from '@/lib/flows/kept-step';
 
 type Status = 'idle' | 'submitting' | 'success' | 'subscribed' | 'error';
 type ResendState = 'idle' | 'sending' | 'sent' | 'error';
@@ -40,6 +41,9 @@ const DEFAULT_COPY: ChangelogEmailSignupCopy = {
   subscribedHeading: 'Jovie changelog',
   subscribedDescription: 'This email already receives the Jovie changelog.',
 };
+
+const KEPT_FLOW = 'changelog-signup';
+const CONFIRM_WITHIN_MS = 60 * 60_000;
 
 const TURNSTILE_FAILURE_STATUSES = new Set([
   'error',
@@ -87,6 +91,7 @@ export function ChangelogEmailSignup({
   const [resendMessage, setResendMessage] = useState('');
   const latestStatusRef = useRef<Status>('idle');
   const focusEmailOnIdleRef = useRef(false);
+  const restoredRef = useRef(false);
 
   useEffect(() => {
     latestStatusRef.current = status;
@@ -115,13 +120,26 @@ export function ChangelogEmailSignup({
   const successMessage = `${heading}. ${description}`;
 
   useEffect(() => {
-    if (settled) statusRef.current?.focus({ preventScroll: true });
-    else if (status === 'idle' && focusEmailOnIdleRef.current) {
+    if (settled) {
+      if (!restoredRef.current)
+        statusRef.current?.focus({ preventScroll: true });
+      restoredRef.current = false;
+    } else if (status === 'idle' && focusEmailOnIdleRef.current) {
       focusEmailOnIdleRef.current = false;
       inputRef.current?.focus({ preventScroll: true });
     } else if (status === 'error' && !turnstileFailed)
       inputRef.current?.focus({ preventScroll: true });
   }, [settled, status, turnstileFailed]);
+
+  // Reloaded while the confirmation email was on its way: same step again,
+  // without taking the focus from the page.
+  useEffect(() => {
+    const kept = keptStep(KEPT_FLOW);
+    if (!kept?.email) return;
+    restoredRef.current = true;
+    setSubmittedEmail(kept.email);
+    setStatus('success');
+  }, []);
 
   useEffect(() => {
     if (initialEmail && !emailEditedRef.current) {
@@ -202,6 +220,7 @@ export function ChangelogEmailSignup({
   }
 
   function handleChangeEmail() {
+    forgetStep(KEPT_FLOW);
     focusEmailOnIdleRef.current = true;
     emailEditedRef.current = true;
     setEmail(submittedEmail);
@@ -245,6 +264,7 @@ export function ChangelogEmailSignup({
       }
 
       if (data.state === 'subscribed') {
+        forgetStep(KEPT_FLOW);
         setStatus('subscribed');
         return;
       }
@@ -313,6 +333,8 @@ export function ChangelogEmailSignup({
           'Subscription could not be confirmed. Please try again.'
         );
       }
+      if (data.state === 'confirmation_required')
+        keepStep(KEPT_FLOW, { email: email.trim() }, CONFIRM_WITHIN_MS);
       setStatus(data.state === 'subscribed' ? 'subscribed' : 'success');
       setSubmittedEmail(
         data.state === 'confirmation_required' ? email.trim() : ''

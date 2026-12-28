@@ -23,11 +23,20 @@ export function fanNotice({
   view,
   confirm,
   resend,
+  sentTo,
+  reopen,
+  inPage,
   dismiss,
 }: Pick<
   ReturnType<typeof useFanConfirmation>,
   'view' | 'confirm' | 'resend'
-> & { dismiss?: () => void }): BannerProps {
+> & {
+  sentTo?: string;
+  reopen?: boolean;
+  /** The sign-up form is on this page, under the notice. */
+  inPage?: boolean;
+  dismiss?: () => void;
+}): BannerProps {
   const again = resend && { label: 'Send Again', onClick: resend };
   switch (view) {
     case 'confirm':
@@ -67,7 +76,16 @@ export function fanNotice({
       return {
         title: 'Check your email',
         className: neutral,
-        action: again,
+        description: sentTo && `We sent the link to ${sentTo}.`,
+        action:
+          again ??
+          (reopen
+            ? {
+                label: 'Change Or Send Again',
+                href: inPage ? undefined : '?mode=subscribe',
+                onClick: inPage ? dismiss : undefined,
+              }
+            : undefined),
       };
     default:
       return {
@@ -137,7 +155,7 @@ export function SubscriptionConfirmedBanner({
         )}
       </AlertsDialog>
     );
-  const notice = fanNotice(confirmation);
+  const notice = fanNotice({ ...confirmation, inPage: Boolean(onVisible) });
 
   return (
     <div

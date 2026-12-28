@@ -2,6 +2,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { keptStep, SIGN_IN_CODE_STEP } from '@/lib/flows/kept-step';
 
 /**
  * Pen odZZY (JOV-17935): full auth pages list email as a third method row
@@ -37,6 +38,10 @@ export function useAuthEmailStep({
     },
     [onOtpStepChange]
   );
+  // The code step they left opens again after a reload.
+  useEffect(() => {
+    if (separate && keptStep(SIGN_IN_CODE_STEP)) setOpen(true);
+  }, [separate]);
   const openStep = useCallback(() => {
     focusOnOpen.current = true;
     setOpen(true);

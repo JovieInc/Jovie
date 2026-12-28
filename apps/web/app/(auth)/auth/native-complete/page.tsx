@@ -1,9 +1,11 @@
 'use client';
 
 import { Button } from '@jovie/ui';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { AuthHandoffSurface } from '@/components/features/auth/AuthHandoffSurface';
+import { APP_ROUTES } from '@/constants/routes';
 import { sanitizeDesktopReturnRoute } from '@/lib/desktop/auth-return';
 import {
   consumeDesktopAuthCompletion,
@@ -278,7 +280,13 @@ function NativeCompleteContent() {
           : 'Jovie will open your workspace in a moment.'
       }
       announce
-    />
+    >
+      {state === 'error' ? (
+        <Button asChild variant='primary' size='lg' className='mt-6 w-full'>
+          <Link href={APP_ROUTES.SIGNIN}>Start Again</Link>
+        </Button>
+      ) : null}
+    </AuthHandoffSurface>
   );
 }
 

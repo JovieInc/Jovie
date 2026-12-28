@@ -73,6 +73,8 @@ afterEach(() => {
   cleanup();
   // Run after Testing Library unmounts, while jsdom's `window` still exists.
   releaseIdleAuthClient();
+  // A flow keeps its step in this tab (lib/flows/kept-step.ts).
+  globalThis.sessionStorage?.clear();
 });
 
 // Suppress noisy runtime warnings that depend on optional integrations in tests.

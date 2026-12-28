@@ -83,9 +83,10 @@ export function UpgradeConfirmation({
   return (
     <UpgradeScreen
       {...confirmationFrame(
-        kind === 'success' &&
-          primary?.href !== APP_ROUTES.DASHBOARD &&
-          secondary?.href !== APP_ROUTES.DASHBOARD
+        kind === 'pending' ||
+          (kind === 'success' &&
+            primary?.href !== APP_ROUTES.DASHBOARD &&
+            secondary?.href !== APP_ROUTES.DASHBOARD)
       )}
       preview={kind === 'recovery' ? null : preview}
     >

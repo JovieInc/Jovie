@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
@@ -14,6 +15,8 @@ export interface StandaloneProductPageProps {
   readonly contentClassName?: string;
   readonly width?: keyof typeof WIDTH_CLASSNAME;
   readonly centered?: boolean;
+  /** The way out, above the content. Any page that is a step needs one. */
+  readonly exit?: { readonly label: string; readonly href: string };
 }
 
 export function StandaloneProductPage({
@@ -22,6 +25,7 @@ export function StandaloneProductPage({
   contentClassName,
   width = 'lg',
   centered = false,
+  exit,
 }: Readonly<StandaloneProductPageProps>) {
   return (
     <main
@@ -38,6 +42,14 @@ export function StandaloneProductPage({
           contentClassName
         )}
       >
+        {exit ? (
+          <Link
+            href={exit.href}
+            className='focus-ring-themed mb-2 inline-flex min-h-11 items-center rounded-md text-sm text-secondary-token transition-colors duration-subtle hover:text-primary-token'
+          >
+            {exit.label}
+          </Link>
+        ) : null}
         {children}
       </div>
     </main>

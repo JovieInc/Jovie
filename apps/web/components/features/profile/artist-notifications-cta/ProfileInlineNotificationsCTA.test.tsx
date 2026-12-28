@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ProfileNotificationsContext } from '@/components/organisms/profile-shell/ProfileNotificationsContext';
 import { DEMO_PROFILE_ID } from '@/lib/demo-personas';
+import { forgetSignup } from '@/lib/notifications/fan-confirmation-client';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import {
   PROFILE_STORY_ARTIST,
@@ -21,6 +22,8 @@ vi.mock('@/lib/queries/useNotificationStatusQuery', async importOriginal => ({
 }));
 
 describe('ProfileInlineNotificationsCTA accessibility', () => {
+  afterEach(() => forgetSignup(DEMO_PROFILE_ID));
+
   it('keeps the sheet open and keeps the receipt on the artist page for link signups', async () => {
     const user = userEvent.setup();
     submit.mockResolvedValue({

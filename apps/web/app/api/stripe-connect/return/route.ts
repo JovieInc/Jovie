@@ -2,11 +2,13 @@
  * Stripe Connect Return - GET
  *
  * Stripe redirects here after the artist completes (or exits) the onboarding flow.
- * Checks the account status, updates the DB, and redirects to the settings page.
+ * Checks the account status, updates the DB, and redirects to Payouts, which
+ * shows where the setup stands.
  */
 
 import { eq } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
+import { APP_ROUTES } from '@/constants/routes';
 import { requireAuth } from '@/lib/auth/require-auth';
 import { db } from '@/lib/db';
 import { getUserByClerkId } from '@/lib/db/queries/shared';
@@ -19,7 +21,7 @@ import { getStripeConnectReadiness } from '@/lib/stripe/connect-readiness';
 export const runtime = 'nodejs';
 
 export async function GET() {
-  const settingsUrl = `${publicEnv.NEXT_PUBLIC_APP_URL}/app/settings`;
+  const settingsUrl = `${publicEnv.NEXT_PUBLIC_APP_URL}${APP_ROUTES.SETTINGS_PAYMENTS}`;
 
   const { userId: clerkUserId, error } = await requireAuth();
   if (error) {

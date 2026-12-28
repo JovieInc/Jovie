@@ -6,6 +6,7 @@ import {
   PROFILE_STORY_ARTIST,
   PROFILE_STORY_NOTIFICATIONS,
 } from '@/features/profile/profile-story-fixture';
+import { forgetSignup } from '@/lib/notifications/fan-confirmation-client';
 
 const submit = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/queries/useNotificationStatusQuery', () => ({
@@ -46,6 +47,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.useRealTimers();
+  forgetSignup(artist.id);
   sessionStorage.clear();
 });
 it('joins with one email even for SMS-enabled artists, waits for dispatch and lets the fan edit', async () => {

@@ -347,6 +347,9 @@ export function OnboardingOverflowMenu({
         </IconButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent align='end'>
+        <DropdownMenuItem asChild>
+          <NextLink href={APP_ROUTES.HOME}>Finish later</NextLink>
+        </DropdownMenuItem>
         {onRestart ? (
           <DropdownMenuItem disabled={disabled} onSelect={onRestart}>
             Start over

@@ -59,6 +59,8 @@ if (typeof window !== 'undefined') {
       cleanup();
       // Run after Testing Library unmounts, while jsdom's `window` still exists.
       releaseIdleAuthClient();
+      // A flow keeps its step in this tab (lib/flows/kept-step.ts).
+      globalThis.sessionStorage?.clear();
     });
   }
 }
@@ -131,7 +133,11 @@ if (isolationOff && typeof window === 'undefined') {
       // jsdom's `window` still exists.
       () => {
         if (domCleanup) domCleanup();
-        if (typeof window !== 'undefined') releaseIdleAuthClient();
+        if (typeof window !== 'undefined') {
+          releaseIdleAuthClient();
+          // A flow keeps its step in this tab (lib/flows/kept-step.ts).
+          window.sessionStorage?.clear();
+        }
       },
       // 3. Restore what Vitest primitives own.
       () => vi.restoreAllMocks(),

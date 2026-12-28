@@ -137,7 +137,11 @@ export default async function ClaimPage({
     // search results change height, so the whole card jumps while typing.
     // h-svh makes the page its own scroll container: html and body never
     // scroll here, so a min-height page would clip the card on short phones.
-    <StandaloneProductPage width='sm' className='h-svh sm:pt-24'>
+    <StandaloneProductPage
+      width='sm'
+      className='h-svh sm:pt-24'
+      exit={{ label: 'Back To Jovie', href: APP_ROUTES.HOME }}
+    >
       {showCookieBanner ? <CookieBannerSection initialVisible /> : null}
       <ClaimOffer state={state} />
     </StandaloneProductPage>

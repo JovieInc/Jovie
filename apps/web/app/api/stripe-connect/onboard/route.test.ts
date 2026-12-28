@@ -193,7 +193,8 @@ describe('POST /api/stripe-connect/onboard', () => {
     expect(hoisted.stripeAccountsCreate).toHaveBeenCalledTimes(1);
     expect(hoisted.stripeAccountLinksCreate).toHaveBeenCalledWith({
       account: 'acct_new',
-      refresh_url: 'https://jov.ie/api/stripe-connect/onboard',
+      // A page, not this POST route: Stripe opens it when the link expires.
+      refresh_url: 'https://jov.ie/app/settings/payments',
       return_url: 'https://jov.ie/api/stripe-connect/return',
       type: 'account_onboarding',
     });

@@ -349,9 +349,9 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
             mode={mode}
             redirectUrl={resolvedRedirect}
             initialEmailAddress={
-              page.step === 'code'
+              (page.step === 'code' || page.step === 'email'
                 ? page.email
-                : props.initialValues?.emailAddress
+                : undefined) ?? props.initialValues?.emailAddress
             }
             onOtpStepChange={handleOtpStepChange}
           />

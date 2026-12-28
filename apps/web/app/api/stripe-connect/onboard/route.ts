@@ -7,6 +7,7 @@
 
 import { eq } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
+import { APP_ROUTES } from '@/constants/routes';
 import { requireAuth } from '@/lib/auth/require-auth';
 import { db } from '@/lib/db';
 import { getUserByClerkId } from '@/lib/db/queries/shared';
@@ -129,7 +130,9 @@ export async function POST() {
     const baseUrl = publicEnv.NEXT_PUBLIC_APP_URL;
     const accountLink = await stripe.accountLinks.create({
       account: stripeAccountId,
-      refresh_url: `${baseUrl}/api/stripe-connect/onboard`,
+      // Stripe opens this in the browser when the link is used or too old, so
+      // it has to be a page. Payouts has the button that makes a new link.
+      refresh_url: `${baseUrl}${APP_ROUTES.SETTINGS_PAYMENTS}`,
       return_url: `${baseUrl}/api/stripe-connect/return`,
       type: 'account_onboarding',
     });

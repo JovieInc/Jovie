@@ -39,7 +39,10 @@ function restore(key: string): Page {
     const value = JSON.parse(sessionStorage.getItem(key) ?? 'null');
     if (value?.step === 'session' && Date.now() - value.sent < 600000)
       return { step: 'session', sent: value.sent };
-    if (value?.step === 'email') return { step: 'email' };
+    if (value?.step === 'email')
+      return typeof value.email === 'string'
+        ? { step: 'email', email: value.email }
+        : { step: 'email' };
     if (
       value?.step === 'code' &&
       typeof value.email === 'string' &&
@@ -165,8 +168,9 @@ export function OnboardingSaveStep({
   );
   const back = useCallback(() => {
     if (page.step === 'save') editAddress();
-    else go({ step: page.step === 'code' ? 'email' : 'save' });
-  }, [editAddress, go, page.step]);
+    else if (page.step === 'code') go({ step: 'email', email: page.email });
+    else go({ step: 'save' });
+  }, [editAddress, go, page]);
   useEffect(() => {
     if (handoff) return;
     onBackChange?.(back);

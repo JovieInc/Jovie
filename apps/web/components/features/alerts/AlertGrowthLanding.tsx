@@ -170,7 +170,13 @@ function AlertGrowthForm({
           response.pendingConfirmation &&
           response.requiresOtp === false
         ) {
-          rememberSignup(artist.id, response, submit);
+          rememberSignup(
+            artist.id,
+            response,
+            submit,
+            undefined,
+            email ?? undefined
+          );
           setSubmitState({ kind: 'idle' });
         } else if (response.pendingConfirmation) {
           setSubmitState({ kind: 'pending_confirmation', channel });
@@ -258,6 +264,8 @@ function AlertGrowthForm({
                 : channel
             }
             pending={submitState.kind === 'pending_confirmation'}
+            sentTo={channel === 'sms' ? phoneInput : emailInput}
+            onChange={() => setSubmitState({ kind: 'idle' })}
           />
         ) : (
           <form onSubmit={handleSubmit} className='space-y-5' noValidate>
@@ -421,9 +429,13 @@ function ChannelToggle({
 function SubscribedState({
   channel,
   pending,
+  sentTo,
+  onChange,
 }: {
   readonly channel: NotificationChannel;
   readonly pending: boolean;
+  readonly sentTo: string;
+  readonly onChange: () => void;
 }) {
   if (pending) {
     return (
@@ -437,9 +449,16 @@ function SubscribedState({
         </h2>
         <p className='text-secondary-token mt-2 text-sm'>
           {channel === 'sms'
-            ? 'We sent a confirmation. Reply YES to lock it in.'
-            : 'Check your email to confirm updates.'}
+            ? `We sent a text to ${sentTo.trim()}. Reply YES to turn on alerts.`
+            : `Open the link we sent to ${sentTo.trim()} to turn on alerts.`}
         </p>
+        <PlainButton
+          type='button'
+          onClick={onChange}
+          className='mt-1 min-h-11 text-sm text-secondary-token transition-colors duration-subtle hover:text-primary-token'
+        >
+          {channel === 'sms' ? 'Wrong number' : 'Wrong address'}? Change it
+        </PlainButton>
       </div>
     );
   }
