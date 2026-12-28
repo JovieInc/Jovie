@@ -589,6 +589,7 @@
   "lib/music-resolver/artist-identity-confidence.server.test.ts",
   "lib/music-resolver/artist-identity-confidence.test.ts",
   "lib/music-resolver/catalog-names.test.ts",
+  "lib/music-resolver/catalog-relations.test.ts",
   "lib/music-resolver/catalog-upc-sources.test.ts",
   "lib/music-resolver/catalog-url-isrc.test.ts",
   "lib/music-resolver/catalog-verification.test.ts",
