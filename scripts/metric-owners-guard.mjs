@@ -1,32 +1,16 @@
 #!/usr/bin/env node
-/**
- * node scripts/metric-owners-guard.mjs [--check]        fail on a new metric recomputation
- * node scripts/metric-owners-guard.mjs --write-baseline lower the baseline to today's counts (never raises it)
- * node scripts/metric-owners-guard.mjs --base-ref REF   also reject baseline growth relative to REF
- *
- * Every company metric has ONE computing module, declared in canon/metrics.json
- * (JOV-16610). This ratchet scans tracked source files and counts, per file:
- *   metric:<id>         a registry signature, or a computed write of a registered
- *                       output name (`runwayMonths: a / b`), outside that metric's
- *                       owner and mirrors. A plain read (`x: y.runwayMonths`) passes.
- *   constant:<id>       a copied registry constant (e.g. BASELINE_BURN_USD = 5_000).
- *   percentile-helper   a local percentile/quantile helper outside the shared one
- *                       (scripts/lib/stats.mjs).
- * Today's offenders live in scripts/company-guards/metric-owners-baseline.json
- * (file -> rule -> count, no line numbers). Jovie keeps company-guard baselines
- * under scripts/company-guards/ because the repo root allowlist keeps
- * .company-guards/ out of the tree; a consumer checkout's .company-guards/ copy
- * is read when the scripts/ one is absent. The guard fails only on a file/rule
- * not in the baseline or a count above it, and says when the baseline can
- * shrink. Paying offenders down is JOV-16611, not this guard.
- * @queue-drift-baseline {"baseline":"scripts/company-guards/metric-owners-baseline.json","semantic":"shrink-only","id":"metric-owners","check":"node scripts/metric-owners-guard.mjs (per file and rule counts can only fall, so two green PRs combine safely)"}
- * Exit codes: 0 ok, 1 new violations (or a refused baseline growth), 2 malformed
- * registry or baseline.
- */
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+/**
+ * Ratchet company calculations against metric-owners-baseline.json (JOV-16610)
+ * and counter/display hits against trusted base blobs (--list-screen-hits).
+ * --write-baseline can only shrink the JSON budget. --base-ref REF verifies it.
+ * @queue-drift-baseline {"baseline":"scripts/company-guards/metric-owners-baseline.json","semantic":"shrink-only","id":"metric-owners","check":"node scripts/metric-owners-guard.mjs (per file and rule counts can only fall, so two green PRs combine safely)"}
+ * Exit codes: 0 ok, 1 violations, 2 malformed inputs.
+ */
+import { screenBaseline, screenHits } from './lib/metric-owner-screens.mjs';
 
 export const REGISTRY_PATH = 'canon/metrics.json';
 export const REGISTRY_SCHEMA = 'jovie.company-metrics/v1';
@@ -214,6 +198,7 @@ export function scanText(path, text, rules) {
   const add = (rule, n) => {
     if (n > 0) hits[rule] = (hits[rule] ?? 0) + n;
   };
+  screenHits(path, text, add);
   for (const metric of rules.metrics) {
     if (metric.exempt.has(path)) continue;
     for (const signature of metric.signatures)
@@ -350,6 +335,10 @@ const readJson = (path, what) => {
 };
 
 const describeRule = (rule, rules) => {
+  if (rule.startsWith('display:'))
+    return 'preserve loading and unmeasured states';
+  if (rule.startsWith('counter:'))
+    return 'see docs/analytics/METRIC_WRITERS.md';
   if (rule === PERCENTILE_RULE)
     return `import percentile from ${rules.registry.percentile.owner.split('#')[0]} (${rules.registry.percentile.method})`;
   const metric = rules.metrics.find(m => rule === m.rule);
@@ -434,7 +423,16 @@ export function main(argv = process.argv.slice(2), io = {}) {
         }
       });
     const counts = scan(io.files ?? trackedFiles(root), rules, read);
-    const bad = violations(counts, baseline);
+    const bad = violations(
+      counts,
+      screenBaseline(
+        root,
+        baseRef ?? process.env.SOURCE_GUARD_TRUSTED_REF ?? 'origin/main',
+        counts,
+        baseline,
+        argv.includes('--list-screen-hits') ? log : undefined
+      )
+    );
 
     if (argv.includes('--write-baseline')) {
       const write = io.write ?? ((path, text) => writeFileSync(path, text));
@@ -462,9 +460,7 @@ export function main(argv = process.argv.slice(2), io = {}) {
     }
 
     if (bad.length) {
-      error(
-        'metric-owners-guard: a company metric is recomputed outside its owner (canon/metrics.json):'
-      );
+      error('metric-owners-guard: new metric ownership or display violations:');
       for (const v of bad)
         error(
           `  ${v.file} ${v.rule}: ${v.found} found, ${v.allowed} allowed. ${describeRule(v.rule, rules)}`

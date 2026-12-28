@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 
 /// The only place sample content may enter the app. Every function returns
 /// nothing for a launch that uses live sign-in, so a real artist never sees
@@ -32,21 +33,71 @@ enum LaunchFixtures {
     case locked = "-locked"
     case hosting = "-film-together"
     case failed = "-film-failed"
+    case lockFailed = "-lock-failed"
+    case lockNoPasscode = "-lock-no-passcode"
+    case cover = "-app-cover"
+    case speech = "-speech-off"
+    case camera = "-camera-off"
+    case nothingHeard = "-talk-nothing"
+    case cutOff = "-talk-cut-off"
+    case talkOffline = "-talk-offline"
+    case takeNotSaved = "-take-not-saved"
   }
 
   static var showsFilmSheet: Bool { overlay == .hosting || overlay == .failed }
+
+  static var lock: BiometricLockState? {
+    switch overlay {
+    case .locked: .locked(nil)
+    case .lockFailed: .locked(.failed)
+    case .lockNoPasscode: .locked(.noPasscode)
+    default: nil
+    }
+  }
+
+  /// Opens Talk by itself, stopped the way the drawing shows it.
+  static var talk: Overlay? {
+    switch overlay {
+    case .microphone, .speech, .nothingHeard, .cutOff, .talkOffline: overlay
+    default: nil
+    }
+  }
+
+  static var camera: Overlay? {
+    overlay == .camera || overlay == .takeNotSaved ? overlay : nil
+  }
 
   static var overlay: Overlay? {
     guard LaunchMode.current() == .uiTestingChat else { return nil }
     return Overlay.allCases.first { ProcessInfo.processInfo.arguments.contains($0.rawValue) }
   }
 
+  private static func argument(_ name: String) -> Bool {
+    ProcessInfo.processInfo.arguments.contains(name)
+  }
+
+  /// Every launch below is a UI test, so a real artist never sees one of these.
+  static var isOffline: Bool {
+    let mode = LaunchMode.current()
+    guard !mode.usesLiveAuth else { return false }
+    return mode == .uiTestingInboxOffline || mode == .uiTestingCalendarOffline || argument("-offline")
+  }
+
+  /// When the saved content on an offline screen is from: 9:12 this morning.
+  static func savedAt(for launchMode: LaunchMode) -> Date? {
+    guard !launchMode.usesLiveAuth else { return nil }
+    return Calendar.current.date(bySettingHour: 9, minute: 12, second: 0, of: .now)
+  }
+
   /// Shows Work the way a normal launch does, with no catalog source.
   static let noCatalogArgument = "-ui-testing-library-no-catalog"
 
   static func audience(for launchMode: LaunchMode) -> AudienceHighlightsLoadState {
-    if launchMode == .uiTestingAudience && ProcessInfo.processInfo.arguments.contains("-loading-audience") {
+    if launchMode == .uiTestingAudience && argument("-loading-audience") {
       return .loading
+    }
+    if launchMode == .uiTestingAudience && argument("-failed-audience") {
+      return .error("Failed")
     }
     if launchMode == .uiTestingAudience && ProcessInfo.processInfo.arguments.contains("-empty-audience") {
       return .loaded(.init(
@@ -99,7 +150,8 @@ enum LaunchFixtures {
 
   static func inbox(for launchMode: LaunchMode) -> MobileActionLoopInboxResponse? {
     guard usesActionLoops(for: launchMode) else { return nil }
-    if launchMode == .uiTestingInbox && ProcessInfo.processInfo.arguments.contains("-empty-inbox") {
+    if launchMode == .uiTestingInbox && argument("-failed-inbox") { return nil }
+    if launchMode == .uiTestingInbox && argument("-empty-inbox") {
       return .init(pendingCount: 0, items: [], emptyActionCards: [], chatPrompt: "Review my inbox")
     }
     return .preview
@@ -142,6 +194,14 @@ extension MobileAudienceHighlightsResponse {
 
 extension LaunchFixtures {
   struct Bar {
+    static let order = ["ask", "small", "approval", "undo", "listening", "question"]
+
+    /// One launch shows every state, since each launch costs a test 15 seconds.
+    var next: Bar? {
+      let index = Self.order.firstIndex(of: state.name).map { ($0 + 1) % Self.order.count } ?? 0
+      return LaunchFixtures.bar(Self.order[index])
+    }
+
     let state: JovieBarState
     let width: CGFloat?
     let largest: Bool
@@ -150,18 +210,32 @@ extension LaunchFixtures {
   /// The bar lives in signed-in Chat. These launches get a made-up account and
   /// an empty conversation, so Chat renders for real and never uses the network.
   static func signsInChat(for mode: LaunchMode) -> Bool {
-    bar(for: mode) != nil || approvalQueue(for: mode) != nil
+    bar(for: mode) != nil || approvalQueue(for: mode) != nil || !conversation(for: mode).isEmpty
   }
 
-  static func bar(for mode: LaunchMode = .current()) -> Bar? {
-    guard mode == .uiTestingChat else { return nil }
+  private static func value(_ key: String) -> String? {
     let arguments = ProcessInfo.processInfo.arguments
-    func value(_ key: String) -> String? {
-      guard let index = arguments.firstIndex(of: key) else { return nil }
-      return arguments.dropFirst(index + 1).first
+    guard let index = arguments.firstIndex(of: key) else { return nil }
+    return arguments.dropFirst(index + 1).first
+  }
+
+  /// The two lines of chat behind the offline bar.
+  static func conversation(for mode: LaunchMode) -> [MobileChatTimelineItem] {
+    guard mode == .uiTestingChat || mode == .uiTestingChatOffline else { return [] }
+    guard argument("-short-chat") else { return [] }
+    func line(_ role: MobileChatTimelineRole, _ text: String) -> MobileChatTimelineItem {
+      .init(id: "fixture-\(role.rawValue)", role: role, content: text, status: .completed,
+            clientTurnId: "fixture-turn", requiresWebHandoff: false, handoffURL: nil)
     }
+    return [line(.user, "What should I post this week?"),
+            line(.assistant, "Post the acoustic clip on Tuesday, then the tour poster on Friday. "
+              + "Both point to North Window.")]
+  }
+
+  static func bar(_ name: String? = nil, for mode: LaunchMode = .current()) -> Bar? {
+    guard mode == .uiTestingChat else { return nil }
     let state: JovieBarState
-    switch value("-bar-state") {
+    switch name ?? value("-bar-state") {
     case "ask": state = .ask
     case "small": state = .small
     case "approval": state = .approval("Playlist pitch", "14 playlists, today", true, true)
@@ -182,7 +256,7 @@ extension LaunchFixtures {
   static func approvalQueue(for mode: LaunchMode) -> PhoneApprovalClient? {
     guard mode == .uiTestingChat,
           ProcessInfo.processInfo.arguments.contains("-ui-testing-approval-queue") else { return nil }
-    let queue = Queue()
+    let queue = Queue(fails: argument("-approval-fails"))
     return PhoneApprovalClient(base: URL(fileURLWithPath: "/fixture")) { request in
       try await queue.reply(request)
     }
@@ -190,8 +264,12 @@ extension LaunchFixtures {
 
   private actor Queue {
     var titles = ["Playlist pitch", "Live video cover"]
+    let fails: Bool
+
+    init(fails: Bool) { self.fails = fails }
 
     func reply(_ request: URLRequest) throws -> (Data, Int) {
+      if fails && request.httpBody != nil { throw URLError(.networkConnectionLost) }
       let answer = try request.httpBody.map { try JSONDecoder().decode([String:String].self, from: $0) }
       if answer != nil { titles.removeFirst() }
       let items = titles.map { title -> [String: Any] in
@@ -212,6 +290,21 @@ extension LaunchFixtures {
         response = ["decision":decision, "observation":observation]
       } else { response = observation }
       return (try JSONSerialization.data(withJSONObject: response), 200)
+    }
+  }
+}
+
+/// A clear button in the empty corner, only in the bar's own UI test.
+struct BarFixtureStepper: View {
+  @Binding var bar: LaunchFixtures.Bar?
+
+  var body: some View {
+    if bar != nil {
+      Button { bar = bar?.next } label: { Color.clear.frame(width: 60, height: 60).contentShape(Rectangle()) }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("next-bar-state")
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+        .padding(.top, 160)
     }
   }
 }

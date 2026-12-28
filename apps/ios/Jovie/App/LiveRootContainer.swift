@@ -67,7 +67,7 @@ struct LiveRootContainer: View {
             hasSession: true,
             event: .coldLaunch
           ) {
-            biometricLockState = .locked(message: nil)
+            biometricLockState = .locked(nil)
           } else {
             biometricLockState = .unlocked
             canRenderRoot = true
@@ -145,17 +145,11 @@ struct LiveRootContainer: View {
         await appState.handleSignedInUserChange(nativeSession.userID)
       }
     case .cancelled:
-      biometricLockState = .locked(
-        message: "Jovie is still locked. Try again when you're ready."
-      )
+      biometricLockState = .locked(nil)
     case .unavailable:
-      biometricLockState = .locked(
-        message: "Set up Face ID, Touch ID, or a device passcode in Settings, then try again."
-      )
+      biometricLockState = .locked(.noPasscode)
     case .failed:
-      biometricLockState = .locked(
-        message: "We couldn't verify you. Try again or use your device passcode."
-      )
+      biometricLockState = .locked(.failed)
     }
   }
 
@@ -188,7 +182,7 @@ struct LiveRootContainer: View {
         }
       }
     } else if appState.activeUserID != nil {
-      biometricLockState = .locked(message: nil)
+      biometricLockState = .locked(nil)
     }
   }
 
@@ -206,7 +200,7 @@ struct LiveRootContainer: View {
         hasSession: hasProtectedSession,
         event: .foregrounded(backgroundDuration: backgroundDuration)
       ) {
-        biometricLockState = .locked(message: nil)
+        biometricLockState = .locked(nil)
       }
       isPrivacyShieldVisible = false
     case .inactive:

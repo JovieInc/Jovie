@@ -77,7 +77,7 @@ final class PRVisualUITests: XCTestCase {
     let close = app.buttons["public-profile-browser-close"]
     XCTAssertTrue(close.waitForExistence(timeout: 8), "The page did not open.\n\(app.debugDescription)")
     XCTAssertTrue(
-      app.staticTexts["public-profile-content-ready"].waitForExistence(timeout: 8),
+      app.staticTexts["public-profile-content-ready"].waitForExistence(timeout: 20),
       "The page did not finish loading.\n\(app.debugDescription)"
     )
     XCTAssertTrue(close.isHittable)

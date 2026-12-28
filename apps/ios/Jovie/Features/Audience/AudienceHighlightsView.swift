@@ -20,6 +20,7 @@ struct AudienceHighlightsView: View {
   let state: AudienceHighlightsLoadState
   @Binding var lastNumbers: AudienceNumbers?
   let isOffline: Bool
+  var savedAt: Date?
   let onRetry: () async -> Void
   let onAskJovie: (String) -> Void
 
@@ -31,7 +32,8 @@ struct AudienceHighlightsView: View {
     .accessibilityIdentifier("audience-highlights")
     .safeAreaInset(edge: .bottom, spacing: 0) {
       if let response = askable {
-        JovieAskBar(label: "Ask Jovie about your audience", id: "audience-highlights-ask-jovie") {
+        JovieAskBar(label: "Ask Jovie about your audience", id: "audience-highlights-ask-jovie",
+                    notice: offlineNotice) {
           onAskJovie(response.chatPrompt)
         }
       }
@@ -44,23 +46,19 @@ struct AudienceHighlightsView: View {
     switch state {
     case .idle, .loading:
       AudienceLoading()
-    case let .error(message):
-      VStack(spacing: JovieSpacing.large) {
-        Text(message)
-          .font(JovieFont.body(size: 16, weight: .medium))
-          .foregroundStyle(JovieColor.textPrimary)
-          .multilineTextAlignment(.center)
-        Button("Retry") {
+    case .error:
+      JovieEmptyState(
+        artwork: .beams(dimmed: true), title: "Audience didn’t load",
+        detail: "Your fans are safe. Check your connection.",
+        action: .init(label: "Try again", id: "audience-retry") {
           Task { await onRetry() }
         }
-        .buttonStyle(JoviePillButtonStyle(filled: true))
-      }
+      )
       .padding(.horizontal, 20)
-      .frame(maxWidth: .infinity, minHeight: 280)
     case let .loaded(response):
       if isEmpty(response) {
         JovieEmptyState(
-          artwork: .beams, title: "Nobody yet",
+          artwork: .beams(dimmed: false), title: "Nobody yet",
           detail: "Share your card and fans show up here.",
           action: openProfile.map { .init(label: "Open your card", id: "audience-open-card", perform: $0) }
         )
@@ -73,16 +71,12 @@ struct AudienceHighlightsView: View {
 
   private func loadedContent(response: MobileAudienceHighlightsResponse) -> some View {
     let numbers = AudienceNumbers(response)
-    return VStack(spacing: 16) {
-      AudienceReport(numbers: numbers, tiles: response.displayTiles, lastNumbers: $lastNumbers)
-        .id(numbers)
-      if isOffline {
-        Text("Offline. Showing the last loaded audience highlights.")
-          .font(JovieFont.body(size: 13, weight: .medium))
-          .foregroundStyle(JovieColor.textTertiary)
-          .padding(.horizontal, 20)
-      }
-    }
+    return AudienceReport(numbers: numbers, tiles: response.displayTiles, lastNumbers: $lastNumbers)
+      .id(numbers)
+  }
+
+  private var offlineNotice: JovieBarState? {
+    isOffline ? .offline(SavedContentAge.fact("These numbers are", from: savedAt)) : nil
   }
 
   /// The numbers to ask about. Loading, a failure and an empty week have none.

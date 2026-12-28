@@ -16,6 +16,13 @@ test('Audience needs both the numbers and the loading capture', () => {
     'ios-audience-loading-375',
     'ios-audience-loading-large-text',
     'ios-empty-audience',
+    'ios-failed-audience',
+    'ios-failed-inbox',
+    'ios-failed-page',
+    'ios-offline-audience',
+    'ios-offline-calendar',
+    'ios-offline-chat',
+    'ios-offline-inbox',
   ]);
   for (const file of nativeVisualSurfaces['ios-audience'].testFiles)
     assert.ok(existsSync(file));

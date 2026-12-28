@@ -28,6 +28,28 @@ describe('LibraryAssetShareUrlCell', () => {
     vi.restoreAllMocks();
   });
 
+  it('offers a next step instead of a private address', () => {
+    const visitorBlocker = {
+      message: 'Profile private. Check your claim.',
+      href: '/claim?state=status',
+    };
+    render(
+      <LibraryAssetShareUrlCell
+        iconOnly
+        asset={{ ...asset, visitorBlocker }}
+        share={share}
+      />
+    );
+    expect(screen.getByText(visitorBlocker.message)).toHaveAttribute(
+      'href',
+      visitorBlocker.href
+    );
+    expect(
+      screen.queryByRole('button', {
+        name: /copy (smart|track|tip|share) link/i,
+      })
+    ).toBeNull();
+  });
   it('copies from the keyboard without displaying the URL or activating the row', async () => {
     const user = userEvent.setup();
     const write = vi

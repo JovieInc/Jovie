@@ -1,12 +1,13 @@
 'use client';
 
-import { Badge } from '@jovie/ui';
+import { Badge, Button } from '@jovie/ui';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { AdminDataTable } from '@/components/features/admin/table/AdminDataTable';
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
 import type { DesignReviewInboxItem } from '@/lib/ovie/design-review-inbox/contract';
 import { DESIGN_REVIEW_FEEDBACK_CONTRACT } from '@/lib/ovie/design-review-inbox/contract';
+import { postInboxDecision } from '@/lib/ovie/post-inbox-decision';
 import type { ReviewInboxCandidate } from '@/lib/ovie/review-inbox/contract';
 import { FREQUENT_CACHE } from '@/lib/queries/cache-strategies';
 import { type ColumnDef, createColumnHelper } from '@/lib/tanstack-table';
@@ -34,10 +35,9 @@ async function fetchDesignReview(
 }
 
 async function postFeedback(body: Record<string, unknown>) {
-  const response = await fetch('/api/ovie/design-review', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
+  const response = await postInboxDecision({
+    url: '/api/ovie/design-review',
+    body,
   });
   const json = await response.json();
   if (!response.ok) {
@@ -165,9 +165,18 @@ export function DesignReviewInboxWorkbench({
   }
   if (query.isError) {
     return (
-      <p className='text-sm text-error' role='alert'>
-        {query.error.message}
-      </p>
+      <div role='alert' className='space-y-2 text-sm text-error'>
+        <p>{query.error.message}</p>
+        <Button
+          type='button'
+          variant='secondary'
+          size='sm'
+          disabled={query.isFetching}
+          onClick={() => void query.refetch()}
+        >
+          Retry
+        </Button>
+      </div>
     );
   }
 

@@ -248,6 +248,7 @@ async function persistClaimedProfileRow({
 }
 
 async function persistClaimedProfileWithHandleRetry({
+  heldName,
   matchedArtist,
   userId,
   state,
@@ -262,6 +263,7 @@ async function persistClaimedProfileWithHandleRetry({
   readonly userId: string;
   readonly state: ClaimedOnboardingState;
   readonly matchedArtist: ClaimedOnboardingState['artist'];
+  readonly heldName: string | null | undefined;
   readonly verification: HeldClaimVerification | null;
   readonly conversationId: string;
   readonly now: Date;
@@ -327,6 +329,11 @@ async function persistClaimedProfileWithHandleRetry({
             verification,
             unproven
           );
+          if (heldName)
+            settings.claimNameHold = {
+              name: heldName,
+              requestedAt: now.toISOString(),
+            };
           const startPrivateImport = Boolean(
             matchedArtist &&
               !existingProfile?.isPublic &&
@@ -491,11 +498,12 @@ async function materializeProfile({
     .orderBy(chatMessages.createdAt);
 
   const match = deriveClaimedOnboardingStateFromMessageRows(messageRows);
-  const { state, verification, matchedArtist } =
+  const { state, verification, matchedArtist, heldName } =
     requestedUnproven || reserved
       ? await resolveSignupArtist(match)
       : {
           ...(await holdHighReachArtistForVerification(match)),
+          heldName: null,
           matchedArtist: null,
         };
   const unproven = requestedUnproven && verification !== null;
@@ -514,6 +522,7 @@ async function materializeProfile({
     resumeVerifiedImport,
     directProof,
   } = await persistClaimedProfileWithHandleRetry({
+    heldName,
     matchedArtist,
     userId: verifiedUserId,
     state,
@@ -528,6 +537,12 @@ async function materializeProfile({
 
   if (status === 'created' && isPublic && profileId)
     firstPublication(profileId, verifiedUserId);
+  if (heldName && !reserved) {
+    const { queueClaimReachRecheck } = await import(
+      '@/lib/claim/reach-recheck-queue.server'
+    );
+    await queueClaimReachRecheck(profileId, null);
+  }
   const importArtist =
     startPrivateImport || resumeVerifiedImport ? match.artist : state.artist;
   if (importArtist && profileId) {
@@ -669,7 +684,7 @@ async function materializeProfile({
     profileId,
     handle,
     status,
-    ...(requestedUnproven && verification && !isPublic
+    ...(requestedUnproven && (verification || heldName) && !isPublic
       ? { proofPending: true }
       : {}),
   };

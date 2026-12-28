@@ -38,6 +38,30 @@ describe('watchdog wiring', () => {
   const producer = load('synthetic-monitoring.yml');
   const steps = observer.jobs.liveness.steps;
 
+  it('isolates the Gem dispatch from the browser and paid probes', () => {
+    expect(producer.on.schedule).toBeUndefined();
+    expect(producer.on).toMatchObject({
+      repository_dispatch: { types: ['clock_dogfood_truth'] },
+    });
+    const truth = producer.jobs['dogfood-truth'];
+    expect(truth.needs).toBe('prod-pause');
+    expect(truth.if).toContain(
+      "needs.prod-pause.outputs.skip_prod_http != 'true'"
+    );
+    expect(truth.if).toContain("github.event.action == 'clock_dogfood_truth'");
+    expect(truth.if).toContain("github.event_name == 'workflow_dispatch'");
+    for (const [id, job] of Object.entries(producer.jobs)) {
+      if (id === 'prod-pause' || id === 'dogfood-truth') continue;
+      if (id === 'report-outcome') {
+        expect(job.if).toContain("github.event_name != 'repository_dispatch'");
+      } else {
+        expect(job.if).toMatch(
+          /github.event_name == 'workflow_dispatch' [|][|] github.event.schedule == '[^']+'[)]? }}/
+        );
+      }
+    }
+  });
+
   it('uses exactly the synthetic failure alert action, channel and webhook', () => {
     const failure = producer.jobs['synthetic-test'].steps.find(
       step => step.name === 'Send Slack Alert on Failure'

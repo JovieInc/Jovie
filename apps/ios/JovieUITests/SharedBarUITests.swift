@@ -39,15 +39,16 @@ final class SharedBarUITests: XCTestCase {
   }
 
   func testSharedBarStates() {
-    for state in ["ask", "small", "approval", "undo", "listening", "question"] {
-      for size in ["402", "375", "largest"] {
-        let app = XCUIApplication()
-        app.launchArguments = [
-          "-ui-testing-chat", "-bar-state", state, "-bar-size", size
-        ]
-        app.launch()
+    for size in ["402", "375", "largest"] {
+      let app = XCUIApplication()
+      app.launchArguments = ["-ui-testing-chat", "-bar-state", "ask", "-bar-size", size]
+      app.launch()
+      for state in ["ask", "small", "approval", "undo", "listening", "question"] {
+        if state != "ask" { app.buttons["next-bar-state"].tap() }
         let bar = app.descendants(matching: .any)["shared-bar-" + state].firstMatch
-        XCTAssertTrue(bar.waitForExistence(timeout: 8))
+        XCTAssertTrue(bar.waitForExistence(timeout: 8), state)
+        // The state before it has left, and the move between them is over.
+        _ = XCTWaiter.wait(for: [XCTestExpectation(description: "Settled")], timeout: 1)
         XCTAssertGreaterThanOrEqual(bar.frame.height, 56)
         if let width = Double(size) {
           XCTAssertEqual(bar.frame.width, CGFloat(width), accuracy: 1)
@@ -66,8 +67,8 @@ final class SharedBarUITests: XCTestCase {
         shot.name = "iOS shared-bar-" + state + "-" + size
         shot.lifetime = .keepAlways
         add(shot)
-        app.terminate()
       }
+      app.terminate()
     }
   }
 }

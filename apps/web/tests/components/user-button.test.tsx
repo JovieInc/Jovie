@@ -116,7 +116,7 @@ const UPGRADE_CTA = 'Upgrade to Jovie Pro';
 /** Billing resolved for an account on the free plan. */
 function mockFreeBilling(): void {
   mockUseBillingStatusQuery.mockReturnValue({
-    data: { isPro: false, plan: null, hasStripeCustomer: false },
+    data: { isPro: false, plan: 'free', hasStripeCustomer: false },
     isLoading: false,
     error: null,
   } as any);
@@ -423,6 +423,18 @@ describe('UserButton billing actions', () => {
     expect(avatarFrame).toHaveAttribute('data-size', 'sm');
     expect(avatarFrame).toHaveStyle({ width: '20px', height: '20px' });
     expect(avatarFrame.className).not.toMatch(/\b(?:size|h|w)-/);
+  });
+
+  it('does not infer a free offer from an unverified plan', async () => {
+    mockUseBillingStatusQuery.mockReturnValue({
+      data: { isPro: false, plan: null, hasStripeCustomer: false },
+      isLoading: false,
+      error: null,
+    } as ReturnType<typeof useBillingStatusQuery>);
+    render(<UserButton showUserInfo />);
+    await userEvent.click(screen.getByRole('button'));
+    expect(await screen.findByRole('menu')).toBeVisible();
+    expect(screen.queryByText(UPGRADE_CTA)).toBeNull();
   });
 
   it.each(['month', 'monthly', 'year'])(

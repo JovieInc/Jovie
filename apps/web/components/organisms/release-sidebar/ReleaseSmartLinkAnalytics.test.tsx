@@ -26,12 +26,58 @@ const mockRelease: Release = {
 const RELATIVE_TEXT = /(?:just now)|(?:\d+\s?(?:m|h|d|w|mo|y)\s?ago)/u;
 
 describe('ReleaseSmartLinkAnalytics', () => {
+  it('offers a next step instead of a private address', () => {
+    const visitorBlocker = {
+      message: 'Profile private. Check your claim.',
+      href: '/claim?state=status',
+    };
+    render(
+      <ReleaseSmartLinkAnalytics
+        release={{ ...mockRelease, visitorBlocker, isPublicLink: false }}
+        analyticsOverride={{
+          totalClicks: 0,
+          last7DaysClicks: 0,
+          lastClickAt: null,
+          providerClicks: [],
+        }}
+      />
+    );
+    expect(screen.getByText(visitorBlocker.message)).toHaveAttribute(
+      'href',
+      visitorBlocker.href
+    );
+    expect(
+      screen.queryByRole('button', {
+        name: /copy (smart|track|tip|share) link/i,
+      })
+    ).toBeNull();
+  });
+
   it('shows the public host in example text and its tooltip', () => {
     render(<ReleaseSmartLinkAnalytics release={mockRelease} isExample />);
     expect(screen.getByText('jov.ie/artist/night-ferry')).toHaveAttribute(
       'title',
       'https://jov.ie/artist/night-ferry'
     );
+  });
+
+  it('withholds weekly clicks above the all-time total', () => {
+    render(
+      <ReleaseSmartLinkAnalytics
+        release={mockRelease}
+        artistName='Elko Vale'
+        analyticsOverride={{
+          totalClicks: 1,
+          last7DaysClicks: 2,
+          lastClickAt: null,
+          providerClicks: [],
+        }}
+      />
+    );
+    expect(screen.getByText('Analytics unavailable')).toBeInTheDocument();
+    expect(
+      screen.queryByTestId('drawer-analytics-metric-value-week-clicks')
+    ).toBeNull();
   });
   it('renders the production profile host in the smart link, never a loopback URL', () => {
     const profileHost = new URL(BASE_URL).host;

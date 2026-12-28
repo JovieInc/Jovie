@@ -18,14 +18,17 @@ export function ProofForm({
   handle,
   code,
   expiresAt,
+  place: sentPlace = 'spotify_bio',
   sendProofAction,
 }: {
   readonly handle: string;
   readonly code: string;
   readonly expiresAt: Date;
+  /** Where the artist already said the code is, when they come back. */
+  readonly place?: ProofPlace;
   readonly sendProofAction: (code: string, formData: FormData) => Promise<void>;
 }) {
-  const [selected, setSelected] = useState<ProofPlace>('spotify_bio');
+  const [selected, setSelected] = useState<ProofPlace>(sentPlace);
   const text = proofPasteText(handle, code, selected);
   const place = PROOF_PLACE_LABELS[selected].replace(/ bio$/, '');
   return (

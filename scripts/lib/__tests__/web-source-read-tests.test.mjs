@@ -12,6 +12,7 @@ import { dirname, join } from 'node:path';
 import test from 'node:test';
 import {
   keyMatches,
+  mediaGuardPassed,
   packSourceReadTests,
   pathKeys,
   pathSelectsWebSourceReadGuard,
@@ -25,6 +26,13 @@ import {
 import { commitMutationFixture } from './fixtures/mutation-git-receipt.mjs';
 
 const ROOT = join(import.meta.dirname, '../../..');
+const selector = join(ROOT, 'scripts/lib/web-source-read-tests.mjs');
+const media = 'tests/unit/ci/playwright-artifact-secrets.test.ts';
+const listSelection = (...args) =>
+  spawnSync(process.execPath, [selector, '--list', ...args], {
+    cwd: ROOT,
+    encoding: 'utf8',
+  });
 
 test('working-tree preflight and committed PR scope dispatch the Storybook contract on the same workflow edit', () => {
   const root = mkdtempSync(join(tmpdir(), 'workflow-selection-'));
@@ -49,11 +57,7 @@ test('working-tree preflight and committed PR scope dispatch the Storybook contr
     return result.stdout;
   }
   const list = (...args) =>
-    run(process.execPath, [
-      join(ROOT, 'scripts/lib/web-source-read-tests.mjs'),
-      '--list',
-      ...args,
-    ]);
+    run(process.execPath, [selector, '--list', ...args]);
   try {
     for (const file of [contract, workflow])
       mkdirSync(join(root, dirname(file)), { recursive: true });
@@ -169,16 +173,10 @@ test('the duration ledger only lists disk-read tests that still exist', () => {
 });
 
 test('the CLI never reads --shard as a changed path and rejects an invalid shard', () => {
-  const run = (...args) =>
-    spawnSync(
-      process.execPath,
-      [join(ROOT, 'scripts/lib/web-source-read-tests.mjs'), '--list', ...args],
-      { cwd: ROOT, encoding: 'utf8' }
-    );
-  const listed = run('--shard=3/8', 'apps/web/components/');
+  const listed = listSelection('--shard=3/8', 'apps/web/components/');
   assert.equal(listed.status, 0, listed.stderr);
   assert.match(listed.stdout, /shard 3\/8/u);
-  const invalid = run('--shard=nope');
+  const invalid = listSelection('--shard=nope');
   assert.equal(invalid.status, 1);
   assert.match(invalid.stderr, /Invalid source guard shard/u);
 });
@@ -396,15 +394,7 @@ test('guard inputs are a superset of every merge-group ejection path we recovere
 });
 
 test('when every changed path is outside selection roots, the CLI skips the catalog walk', () => {
-  const result = spawnSync(
-    process.execPath,
-    [
-      join(ROOT, 'scripts/lib/web-source-read-tests.mjs'),
-      '--list',
-      'apps/ios/Jovie/App.swift',
-    ],
-    { cwd: ROOT, encoding: 'utf8' }
-  );
+  const result = listSelection('apps/ios/Jovie/App.swift');
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /diff outside selection roots/);
   assert.doesNotMatch(result.stdout, /^tests\//m);
@@ -450,15 +440,7 @@ test('selects the guards that escaped PR CI for the paths that broke them', () =
 });
 
 test('the CLI lists the selection from the checkout it runs in', () => {
-  const result = spawnSync(
-    process.execPath,
-    [
-      join(ROOT, 'scripts/lib/web-source-read-tests.mjs'),
-      '--list',
-      'apps/web/app/app/(shell)/admin/inbox/page.tsx',
-    ],
-    { cwd: ROOT, encoding: 'utf8' }
-  );
+  const result = listSelection('apps/web/app/app/(shell)/admin/inbox/page.tsx');
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /disk-reading web test\(s\) name a changed path/);
   assert.match(
@@ -467,20 +449,40 @@ test('the CLI lists the selection from the checkout it runs in', () => {
   );
 });
 
+test('Playwright specs add the media case once alongside ordinary disk readers', () => {
+  const specs = listSelection(
+    'apps/web/tests/e2e/golden-path.spec.ts',
+    'apps/web/tests/e2e/storybook-hero.spec.ts'
+  );
+  assert.equal(specs.status, 0, specs.stderr);
+  const files = specs.stdout.split('\n');
+  assert.equal(files.filter(file => file === media).length, 1);
+  assert.ok(files.includes('tests/unit/e2e/golden-path-preview.test.ts'));
+  const unrelated = listSelection('apps/web/tests/unit/example.test.ts');
+  assert.equal(unrelated.status, 0, unrelated.stderr);
+  assert.ok(!unrelated.stdout.includes(media));
+});
+
+test('an empty, skipped or unrelated result cannot pass the media guard', () => {
+  const title =
+    'keeps configs reporter-safe and always emits JSON flaky status in CI';
+  const name = `/checkout/apps/web/${media}`;
+  const passed = (...assertionResults) =>
+    mediaGuardPassed(
+      JSON.stringify({ testResults: [{ name, assertionResults }] })
+    );
+  assert.equal(passed(), false);
+  assert.equal(passed({ title, status: 'pending' }), false);
+  assert.equal(passed({ title: 'other', status: 'passed' }), false);
+  assert.equal(passed({ title, status: 'passed' }), true);
+});
+
 test('never selects browser-launching tests, even for a workflow they read', () => {
   const selected = selectSourceReadTests(['.github/workflows/ci.yml'], {
     root: ROOT,
   });
-  assert.ok(
-    !selected.includes(
-      'apps/web/tests/unit/ci/playwright-artifact-secrets.test.ts'
-    )
-  );
-  assert.ok(
-    !sourceReadTests(ROOT).includes(
-      'apps/web/tests/unit/ci/playwright-artifact-secrets.test.ts'
-    )
-  );
+  assert.ok(!selected.includes(`apps/web/${media}`));
+  assert.ok(!sourceReadTests(ROOT).includes(`apps/web/${media}`));
 });
 
 test('selects the browser-free Storybook artifact contract on producer changes', () => {

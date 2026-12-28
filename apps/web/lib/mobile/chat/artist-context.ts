@@ -82,7 +82,7 @@ export function artistContextFromAuthorizedProfile(
     genres: [],
     spotifyFollowers: null,
     spotifyPopularity: null,
-    profileViews: 0,
+    profileViews: null,
     hasSocialLinks: false,
     hasMusicLinks: false,
     tippingStats: EMPTY_TIPPING_STATS,
@@ -100,8 +100,7 @@ async function loadMobileArtistContextRow(input: {
       username: creatorProfiles.username,
       bio: creatorProfiles.bio,
       genres: creatorProfiles.genres,
-      spotifyFollowers: creatorProfiles.spotifyFollowers,
-      spotifyPopularity: creatorProfiles.spotifyPopularity,
+      spotifyId: creatorProfiles.spotifyId,
       spotifyUrl: creatorProfiles.spotifyUrl,
       appleMusicUrl: creatorProfiles.appleMusicUrl,
     })
@@ -119,7 +118,7 @@ async function loadMobileArtistContextRow(input: {
         profileId,
         error,
       });
-      return 0;
+      return null;
     }
   );
 
@@ -147,8 +146,9 @@ async function loadMobileArtistContextRow(input: {
       username: result.username,
       bio: result.bio,
       genres: result.genres ?? [],
-      spotifyFollowers: result.spotifyFollowers,
-      spotifyPopularity: result.spotifyPopularity,
+      spotifyFollowers: null,
+      spotifyPopularity: null,
+      spotifyConnected: Boolean(result.spotifyId),
       spotifyUrl: result.spotifyUrl,
       appleMusicUrl: result.appleMusicUrl,
       profileViews,
@@ -166,8 +166,9 @@ async function loadMobileArtistContextRow(input: {
       username: result.username,
       bio: result.bio,
       genres: result.genres ?? [],
-      spotifyFollowers: result.spotifyFollowers,
-      spotifyPopularity: result.spotifyPopularity,
+      spotifyFollowers: null,
+      spotifyPopularity: null,
+      spotifyConnected: Boolean(result.spotifyId),
       spotifyUrl: result.spotifyUrl,
       appleMusicUrl: result.appleMusicUrl,
       profileViews: await profileViewsPromise,

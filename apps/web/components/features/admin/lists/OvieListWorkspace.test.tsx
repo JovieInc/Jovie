@@ -78,6 +78,7 @@ describe('OvieListWorkspace', () => {
     mocks.detail.isPending = true;
     renderWorkspace();
     expect(screen.getByRole('status', { name: 'Loading List' })).toBeVisible();
+    expect(screen.queryByText('Collab list is empty')).toBeNull();
   });
 
   it('offers a retry when the list cannot load', () => {

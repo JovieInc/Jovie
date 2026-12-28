@@ -2334,6 +2334,17 @@ jobs:
         if: github.event_name == 'merge_group' && matrix.shard == 3
         working-directory: apps/web
         run: node ../../.github/scripts/guard-playwright-artifacts.mjs --run -- timeout 120s pnpm exec playwright test --config tests/e2e/signup/playwright.config.ts
+      - name: Compare signup screen medians with the committed ceilings
+        if: github.event_name == 'merge_group' && matrix.shard == 3
+        working-directory: apps/web
+        env:
+          BASE_SHA: ${{ github.event.merge_group.base_sha }}
+        run: |
+          set -euo pipefail
+          changed="$(git diff --no-renames --name-only "$BASE_SHA" HEAD -- . ../../packages)"
+          if grep -qiE 'signup|sign-up|onboarding|homepage|/start/|auth|billing|checkout|payment|stripe|claim|waitlist|performance-(route-manifest|budgets-guard)' <<< "$changed"; then
+            pnpm exec tsx scripts/performance-budgets-guard.ts --signup "$BASE_SHA"
+          fi
       # Runs while the background cheap lanes finish instead of after them
       # (~55-105s of idle await in merge groups). Fail-fast is kept: a non-zero
       # cheap-lane status stops new structural commands (web reads its own web

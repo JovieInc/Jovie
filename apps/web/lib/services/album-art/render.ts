@@ -1,148 +1,169 @@
 import 'server-only';
 
-import sharp from 'sharp';
+import sharp, { type OverlayOptions } from 'sharp';
+import { resolveAppPath } from '@/lib/filesystem-paths';
 import type { AlbumArtStylePreset } from './types';
 
 const COVER_SIZE = 3000;
 const PREVIEW_SIZE = 1000;
+const MARGIN = 220;
+const TEXT_WIDTH = COVER_SIZE - MARGIN * 2;
+const CENTER_WIDTH = 2200;
+const TITLE_MAX_HEIGHT = 1300;
+const TITLE_MAX_CHARS = 140;
+const TITLE_ARTIST_GAP = 110;
 
-function escapeXml(value: string): string {
+/**
+ * The words are drawn with this file, never with a system font: the deployed
+ * server has none, so a font named by family alone comes out as dashes.
+ */
+const COVER_FONT = 'Satoshi Variable Bold';
+const COVER_FONT_FILE = resolveAppPath('public', 'fonts', 'Satoshi-Bold.ttf');
+
+/** Scripts the cover font can draw. Anything else would come out as boxes. */
+const DRAWABLE_TEXT =
+  /^[\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]*$/u;
+const EMOJI = /\p{Extended_Pictographic}/u;
+
+interface TextLayer {
+  readonly input: Buffer;
+  readonly width: number;
+  readonly height: number;
+}
+
+function escapeMarkup(value: string): string {
   return value
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&apos;');
+    .replaceAll('>', '&gt;');
 }
 
-function splitWords(value: string): string[] {
-  return value.trim().split(/\s+/).filter(Boolean);
+export function canDrawOnCover(value: string): boolean {
+  return (
+    value.trim().length > 0 && DRAWABLE_TEXT.test(value) && !EMOJI.test(value)
+  );
 }
 
-function wrapText(value: string, maxLines: number): string[] {
-  const words = splitWords(value);
-  if (words.length === 0) return [''];
-  const target = Math.ceil(value.length / maxLines);
-  const lines: string[] = [];
-  let current = '';
+async function drawText(params: {
+  readonly text: string;
+  readonly size: number;
+  readonly color: string;
+  readonly align: 'left' | 'centre';
+}): Promise<TextLayer> {
+  // Pango counts letter spacing in 1024ths of a point. Big type sits tighter.
+  const tracking = -Math.round(params.size * 0.02 * 1024);
+  const { data, info } = await sharp({
+    text: {
+      text: `<span foreground="${params.color}" letter_spacing="${tracking}" line_height="0.94">${escapeMarkup(params.text)}</span>`,
+      font: `${COVER_FONT} ${params.size}`,
+      fontfile: COVER_FONT_FILE,
+      // At 72 dpi a point is a pixel, so sizes are pixels on the cover.
+      dpi: 72,
+      rgba: true,
+      width: params.align === 'centre' ? CENTER_WIDTH : TEXT_WIDTH,
+      align: params.align,
+      wrap: 'word-char',
+    },
+  })
+    .png()
+    .toBuffer({ resolveWithObject: true });
+  return { input: data, width: info.width, height: info.height };
+}
 
-  for (const word of words) {
-    const next = current ? `${current} ${word}` : word;
-    if (next.length > target && current && lines.length < maxLines - 1) {
-      lines.push(current);
-      current = word;
-    } else {
-      current = next;
-    }
+/** Longer than any title a cover can show, and short enough to measure. */
+function clipTitle(title: string): string {
+  if (title.length <= TITLE_MAX_CHARS) return title;
+  const clipped = title.slice(0, TITLE_MAX_CHARS);
+  return `${clipped.slice(0, clipped.lastIndexOf(' ')).trimEnd() || clipped}…`;
+}
+
+/** Largest size that fits. A title too long at the smallest size is cut short. */
+async function drawTitle(
+  title: string,
+  style: AlbumArtStylePreset,
+  align: 'left' | 'centre'
+): Promise<TextLayer> {
+  const { titleMaxSize, titleMinSize, textColor } = style.overlayTheme;
+  const longestWord = Math.max(...title.split(/\s+/).map(word => word.length));
+  // A bold letter is about 0.62 of its size wide, so no word is split in two.
+  const wordFit = Math.floor(TEXT_WIDTH / (Math.max(longestWord, 1) * 0.62));
+  let size = Math.max(titleMinSize, Math.min(titleMaxSize, wordFit));
+  let layer = await drawText({ text: title, size, color: textColor, align });
+  while (layer.height > TITLE_MAX_HEIGHT && size > titleMinSize) {
+    size = Math.max(titleMinSize, Math.floor(size * 0.88));
+    layer = await drawText({ text: title, size, color: textColor, align });
   }
-  if (current) lines.push(current);
-  return lines.slice(0, maxLines);
-}
-
-function resolveFontSize(
-  lines: readonly string[],
-  min: number,
-  max: number
-): number {
-  const longest = Math.max(...lines.map(line => line.length), 1);
-  const scaled = Math.floor(1700 / Math.max(longest, 8));
-  return Math.max(min, Math.min(max, scaled));
-}
-
-function layoutFor(style: AlbumArtStylePreset): {
-  readonly titleY: number;
-  readonly artistY: number;
-  readonly anchor: 'middle' | 'start';
-  readonly x: number;
-  readonly width: number;
-  readonly plate: string;
-} {
-  if (style.overlayTheme.layout === 'center_stack') {
-    return {
-      titleY: 1450,
-      artistY: 1770,
-      anchor: 'middle',
-      x: 1500,
-      width: 3000,
-      plate:
-        '<rect x="300" y="1120" width="2400" height="820" rx="42" fill="url(#plate)" />',
-    };
+  let words = title.split(/\s+/);
+  while (layer.height > TITLE_MAX_HEIGHT && words.length > 1) {
+    words = words.slice(0, Math.max(1, Math.floor(words.length * 0.85)));
+    layer = await drawText({
+      text: `${words.join(' ')}…`,
+      size,
+      color: textColor,
+      align,
+    });
   }
-
-  if (style.overlayTheme.layout === 'quiet_corner') {
-    return {
-      titleY: 2220,
-      artistY: 2540,
-      anchor: 'start',
-      x: 240,
-      width: 2360,
-      plate:
-        '<rect x="150" y="1960" width="2700" height="760" rx="38" fill="url(#plate)" />',
-    };
-  }
-
-  return {
-    titleY: 2180,
-    artistY: 2530,
-    anchor: 'middle',
-    x: 1500,
-    width: 3000,
-    plate:
-      '<rect x="0" y="1880" width="3000" height="1120" fill="url(#plate)" />',
-  };
+  return layer;
 }
 
-function buildOverlaySvg(params: {
+function buildScrim(style: AlbumArtStylePreset): Buffer {
+  const { layout, scrim } = style.overlayTheme;
+  const gradient =
+    layout === 'center'
+      ? `<radialGradient id="scrim" cx="50%" cy="50%" r="75%"><stop offset="0%" stop-color="#000" stop-opacity="${scrim}"/><stop offset="100%" stop-color="#000" stop-opacity="${scrim * 0.4}"/></radialGradient>`
+      : `<linearGradient id="scrim" x1="0" y1="0" x2="0" y2="1"><stop offset="35%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity="${scrim}"/></linearGradient>`;
+  return Buffer.from(
+    `<svg width="${COVER_SIZE}" height="${COVER_SIZE}" xmlns="http://www.w3.org/2000/svg"><defs>${gradient}</defs><rect width="100%" height="100%" fill="url(#scrim)"/></svg>`
+  );
+}
+
+async function buildLayers(params: {
   readonly releaseTitle: string;
   readonly artistName: string;
   readonly style: AlbumArtStylePreset;
-}): Buffer {
-  const titleLines = wrapText(params.releaseTitle, 3);
-  const artistLines = wrapText(params.artistName, 1);
-  const titleSize = resolveFontSize(
-    titleLines,
-    params.style.overlayTheme.titleMinSize,
-    params.style.overlayTheme.titleMaxSize
+}): Promise<OverlayOptions[]> {
+  const { layout, artistSize, textColor } = params.style.overlayTheme;
+  const align = layout === 'center' ? 'centre' : 'left';
+  const title = clipTitle(params.releaseTitle.trim());
+  const artist = params.artistName.trim();
+  const drawn: TextLayer[] = [];
+  if (canDrawOnCover(title)) {
+    drawn.push(await drawTitle(title, params.style, align));
+  }
+  if (canDrawOnCover(artist)) {
+    drawn.push(
+      await drawText({
+        text: artist,
+        size: artistSize,
+        color: textColor,
+        align,
+      })
+    );
+  }
+  // A picture with no words is a real cover. A picture with boxes isn't.
+  if (drawn.length === 0) return [];
+
+  const height =
+    drawn.reduce((sum, layer) => sum + layer.height, 0) +
+    TITLE_ARTIST_GAP * (drawn.length - 1);
+  let top = Math.round(
+    layout === 'center'
+      ? (COVER_SIZE - height) / 2
+      : COVER_SIZE - MARGIN - height
   );
-  const artistSize = resolveFontSize(
-    artistLines,
-    params.style.overlayTheme.artistMinSize,
-    params.style.overlayTheme.artistMaxSize
-  );
-  const layout = layoutFor(params.style);
-  const titleLineHeight = Math.floor(titleSize * 1.05);
-  const titleStartY =
-    layout.titleY - Math.floor(((titleLines.length - 1) * titleLineHeight) / 2);
-
-  const title = titleLines
-    .map(
-      (line, index) =>
-        `<text x="${layout.x}" y="${titleStartY + index * titleLineHeight}" text-anchor="${layout.anchor}" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" font-size="${titleSize}" font-weight="900" fill="${params.style.overlayTheme.textColor}" stroke="${params.style.overlayTheme.shadowColor}" stroke-width="8" paint-order="stroke fill">${escapeXml(line)}</text>`
-    )
-    .join('');
-
-  const artist = artistLines
-    .map(
-      line =>
-        `<text x="${layout.x}" y="${layout.artistY}" text-anchor="${layout.anchor}" dominant-baseline="middle" font-family="Arial, Helvetica, sans-serif" font-size="${artistSize}" font-weight="650" fill="${params.style.overlayTheme.textColor}" opacity="0.88">${escapeXml(line)}</text>`
-    )
-    .join('');
-
-  const plateColor = params.style.overlayTheme.plateColor ?? 'rgba(0,0,0,0.35)';
-  const svgTag = 'svg';
-  const svg = `<${svgTag} width="${COVER_SIZE}" height="${COVER_SIZE}" viewBox="0 0 ${COVER_SIZE} ${COVER_SIZE}" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-      <linearGradient id="plate" x1="0%" y1="0%" x2="0%" y2="100%">
-        <stop offset="0%" stop-color="${plateColor}" stop-opacity="0"/>
-        <stop offset="40%" stop-color="${plateColor}" stop-opacity="0.75"/>
-        <stop offset="100%" stop-color="${plateColor}" stop-opacity="0.95"/>
-      </linearGradient>
-    </defs>
-    ${layout.plate}
-    <g>${title}${artist}</g>
-  </${svgTag}>`;
-
-  return Buffer.from(svg);
+  const layers: OverlayOptions[] = [{ input: buildScrim(params.style) }];
+  for (const layer of drawn) {
+    layers.push({
+      input: layer.input,
+      top,
+      left:
+        layout === 'center'
+          ? Math.round((COVER_SIZE - layer.width) / 2)
+          : MARGIN,
+    });
+    top += layer.height + TITLE_ARTIST_GAP;
+  }
+  return layers;
 }
 
 export async function renderAlbumArtCandidate(params: {
@@ -155,11 +176,10 @@ export async function renderAlbumArtCandidate(params: {
     .rotate()
     .resize(COVER_SIZE, COVER_SIZE, { fit: 'cover' })
     .toColourspace('srgb')
-    .jpeg({ quality: 94 })
     .toBuffer();
 
   const fullRes = await sharp(base)
-    .composite([{ input: buildOverlaySvg(params), blend: 'over' }])
+    .composite(await buildLayers(params))
     .jpeg({ quality: 92 })
     .toBuffer();
 

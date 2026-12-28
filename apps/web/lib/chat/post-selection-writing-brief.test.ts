@@ -109,17 +109,12 @@ describe('post-selection writing brief', () => {
       language: { tag: 'en', source: 'approved_onboarding_copy' },
       form: { maxSentences: 2, maxQuestions: 1 },
     });
-    expect(consumer.allowedClaims).toEqual([
-      {
-        factId: consumer.evidence[0].id,
-        subjectId: `spotify:artist:${ARTIST_ID}`,
-        predicate: 'spotify.followers',
-        value: 1200,
-        unit: 'followers',
-        verification: 'verified',
-        evidenceRefIds: [consumer.freshness.sourceRefs[0].id],
-      },
-    ]);
+    expect(consumer.allowedClaims).toEqual([]);
+    expect(consumer.evidence).toEqual([]);
+    expect(consumer.protectedFacts.subjectId).toBe(
+      `spotify:artist:${ARTIST_ID}`
+    );
+    expect(JSON.stringify(consumer)).not.toMatch(/spotify\.followers|1200/);
     expect(consumer.freshness).toMatchObject({
       evaluatedAt: NOW,
       sourceRefs: [
@@ -145,9 +140,12 @@ describe('post-selection writing brief', () => {
     const result = buildPostSelectionWritingBrief(fixture(0));
     expect(result.status).toBe('available');
     if (result.status !== 'available') throw new Error('expected zero brief');
-    expect(result.consumerContext.allowedClaims[0].value).toBe(0);
+    expect(result.consumerContext.allowedClaims).toEqual([]);
+    expect(result.consumerContext.evidence).toEqual([]);
+    expect(result.consumerContext.protectedFacts).not.toHaveProperty(
+      'spotifyFollowers'
+    );
     expect(result.consumerContext.protectedFacts).toMatchObject({
-      spotifyFollowers: 0,
       monthlyListeners: null,
       releaseRecency: null,
       ownership: 'unverified',
@@ -252,9 +250,8 @@ describe('post-selection writing brief', () => {
     const result = buildPostSelectionWritingBrief(fixture(1200, 'tool_output'));
     expect(result.status).toBe('available');
     if (result.status !== 'available') throw new Error('expected brief');
-    expect(result.consumerContext.allowedClaims[0].verification).toBe(
-      'unverified'
-    );
+    expect(result.consumerContext.allowedClaims).toEqual([]);
+    expect(result.consumerContext.evidence).toEqual([]);
     expect(result.consumerContext.protectedFacts.metricSource).toBe(
       'tool_output'
     );
@@ -282,9 +279,8 @@ describe('post-selection writing brief', () => {
     expect(
       JSON.stringify({ allowedClaims, evidence, protectedFacts })
     ).not.toMatch(/two weeks|limited|remember|waitlist|profile can/i);
-    expect(allowedClaims.map(claim => claim.predicate)).toEqual([
-      'spotify.followers',
-    ]);
+    expect(allowedClaims).toEqual([]);
+    expect(evidence).toEqual([]);
   });
 
   it('selects the identified neutral house voice even with suggestive intake notes', () => {
