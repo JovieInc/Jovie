@@ -107,7 +107,8 @@ describe('founder outreach never reads like a badge', () => {
     'Built with Jovie, it links every app.',
     'Powered by Jovie.',
   ])('%s', text => {
-    expect(blocks(text, 'founder-tim')).toContain('badge-attribution');
+    for (const register of ['founder-tim', 'jovie-marketing'] as const)
+      expect(blocks(text, register)).toContain('badge-attribution');
   });
 
   it('allows saying what Tim made', () => {
@@ -213,6 +214,8 @@ describe('launch vocabulary', () => {
     'The single drops on Friday.',
     'New music dropping this week.',
     'It just dropped.',
+    'Drop your next single today.',
+    'Drop a new album.',
   ])('blocks: %s', text => {
     for (const register of ['jovie-product-ui', 'founder-tim'] as const)
       expect(blocks(text, register)).toContain('launch-vocabulary');
@@ -225,6 +228,8 @@ describe('launch vocabulary', () => {
     'The hook hits right before the drop.',
     'Pre-saves saw a drop in the first week.',
     'Your drop in streams came after the playlist ended.',
+    'Drop your track here to upload it.',
+    'Drop a single value from the filter.',
   ])('allows: %s', text => {
     expect(blocks(text, 'jovie-product-ui')).not.toContain('launch-vocabulary');
   });

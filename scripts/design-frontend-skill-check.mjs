@@ -68,6 +68,67 @@ const COLOUR_FORCE =
  * @typedef {{ id: string, severity: string, rule: string, file: string, line: number, text: string }} Finding
  */
 
+/**
+ * Planted breaks that every check missed on 2026-12-27 (JOV-18371). `unless`
+ * reads the neighbouring lines too. What paint can show is measured on the
+ * rendered page instead (route-dom-painted-rules.ts).
+ * @type {Array<{ id: string, rule: string, red: RegExp, unless?: RegExp, file?: RegExp }>}
+ */
+const LINE_RULES = [
+  {
+    id: 'FS-011',
+    rule: 'Inter and Satoshi only; code uses the mono token',
+    red: /font-family:\s*(?!var\(|inherit)["']?(?!Inter|Satoshi|ui-|system-ui|-apple|monospace)[A-Z]/i,
+  },
+  {
+    id: 'FS-012',
+    rule: 'No forced capitals; write the label in sentence case',
+    red: /(['"`])(?:[^'"`]*\s)?uppercase(?:\s[^'"`]*)?\1|text-transform:\s*uppercase/,
+  },
+  {
+    id: 'FS-013',
+    rule: 'Status colours mark status beside a word or icon, never fill a block',
+    red: /\bbg-(?:success|warning|error|danger|destructive)(?=[\s'"`]).*\b(?:h-(?:\d{2,}|full)|w-full)\b/,
+  },
+  {
+    id: 'FS-014',
+    rule: 'Table rows are 40px and the shared table sets it; never size a row',
+    red: /<(?:TableRow|tr)\b[^>]*\b(?:min-)?h-/,
+  },
+  {
+    id: 'FS-015',
+    rule: 'One 404: render the shared not-found content, never draw another',
+    red: /<(?:main|h1)\b/,
+    file: /\/not-found\.tsx$/,
+  },
+  {
+    id: 'FS-016',
+    rule: 'One link. Private or public is a setting on it, never a second link',
+    red: /[>'"`]\s*(?:private|secret) link\b/i,
+  },
+  {
+    id: 'FS-017',
+    rule: 'Flat: no lit inner edge',
+    red: /\binset\s+0\s+-?[\d.]+px\s+[\d.]+(?:px)?\s+(?:[\d.]+(?:px)?\s+)?(?:rgba?\(255|white|#fff)/i,
+  },
+  {
+    id: 'FS-018',
+    rule: 'Headings in sentence case',
+    red: /<(?:h[1-6]|\w*Heading|\w*Title)\b[^>]*>\s*(?:[A-Z][\w'’]*\s+){3,}[A-Z][\w'’]*\s*</,
+  },
+  {
+    id: 'FS-019',
+    rule: 'Services in a row use the shared stacked service chips',
+    red: /rounded-full[^>]*>\s*(?:Spotify|Apple Music|YouTube(?: Music)?|Tidal|Deezer|SoundCloud|Amazon Music)\s*</,
+  },
+  {
+    id: 'FS-020',
+    rule: 'An empty state says what happens next, never only that it is empty',
+    red: />\s*No [a-z ]+ yet\.?\s*</,
+    unless: /<(?:Button|a|Link)\b|onClick|action=/,
+  },
+];
+
 /** @type {Rule[]} */
 export const RULES = [
   {
@@ -106,8 +167,9 @@ export const RULES = [
     severity: 'error',
     rule: 'Text below 12px is off the type scale',
     test: line =>
-      /\btext-\[(?:\d|1[01])(?:\.\d+)?px\]/.test(line) ||
-      /font-size:\s*(?:\d|1[01])(?:\.\d+)?px/.test(line),
+      /(?:\btext-\[|font-size:\s*)(?:(?:\d|1[01])(?:\.\d+)?px|0?\.(?:[0-6]\d*|7[0-4]\d*|7)rem)/.test(
+        line
+      ),
   },
   {
     id: 'FS-006',
@@ -171,6 +233,15 @@ export const RULES = [
       );
     },
   },
+  ...LINE_RULES.map(({ id, rule, red, unless, file: scope }) => ({
+    id,
+    severity: /** @type {const} */ ('error'),
+    rule,
+    test: (/** @type {string} */ line, nearby = '', file = '') =>
+      red.test(line) &&
+      !unless?.test(`${line}\n${nearby}`) &&
+      (scope?.test(file) ?? true),
+  })),
 ];
 
 /**

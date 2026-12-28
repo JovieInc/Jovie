@@ -36,6 +36,8 @@ on:
       - 'apps/web/tests/unit/queries/prefetch-dashboard.test.ts'
       - 'apps/web/tests/e2e/marketing-headings-visual.spec.ts'
       - 'apps/web/tests/e2e/utils/heading-line-limits.ts'
+      - 'apps/web/tests/e2e/utils/route-dom-painted-*.ts'
+      - 'apps/web/tests/product-screenshots/route-dom-*.ts'
       - 'packages/copy/**'
       - 'docs/design-system/DESIGN_LEARNING_LEDGER.md'
       - 'docs/design-system/design-learning-ledger.jsonl'

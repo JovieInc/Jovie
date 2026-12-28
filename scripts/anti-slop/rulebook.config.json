@@ -49,19 +49,42 @@
   "penChecks": {
     "spacing": {
       "rules": ["ASR-029"],
-      "params": { "scale": [0, 4, 8, 12, 16, 24, 32, 48, 64, 96, 128, 160] }
+      "params": {
+        "scale": [0, 4, 8, 12, 16, 24, 32, 48, 64, 96, 128, 160]
+      }
     },
     "rhythm": {
       "rules": ["ASR-029"],
-      "params": { "gaps": [128, 160, 192], "tolerance": 2 }
+      "params": {
+        "gaps": [128, 160, 192],
+        "tolerance": 2
+      }
     },
     "edges": {
       "rules": ["TASTE-14"],
-      "params": { "left": 96, "right": 1344, "minRoot": 1200, "tolerance": 2 }
+      "params": {
+        "left": 96,
+        "right": 1344,
+        "minRoot": 1200,
+        "tolerance": 2
+      }
     },
-    "headerLine": { "rules": ["ASR-029"], "params": { "drift": 1 } },
-    "siblings": { "rules": ["TASTE-14"], "params": { "min": 3 } },
-    "overlap": { "rules": ["ASR-026"], "params": {} },
+    "headerLine": {
+      "rules": ["ASR-029"],
+      "params": {
+        "drift": 1
+      }
+    },
+    "siblings": {
+      "rules": ["TASTE-14"],
+      "params": {
+        "min": 3
+      }
+    },
+    "overlap": {
+      "rules": ["ASR-026"],
+      "params": {}
+    },
     "headings": {
       "rules": ["TASTE-10", "ASR-050"],
       "params": {
@@ -75,19 +98,43 @@
     },
     "contrast": {
       "rules": ["INV-019/text-aware-contrast"],
-      "params": { "normal": 4.5, "large": 3, "largeSize": 24 }
+      "params": {
+        "normal": 4.5,
+        "large": 3,
+        "largeSize": 24
+      }
     },
     "colorFill": {
       "rules": ["TASTE-05", "ASR-054"],
-      "params": { "chroma": 40, "dot": 24 }
+      "params": {
+        "chroma": 40,
+        "dot": 24
+      }
     },
-    "focalPoint": { "rules": ["ASR-054"], "params": { "set": 3 } },
+    "focalPoint": {
+      "rules": ["ASR-054"],
+      "params": {
+        "set": 3
+      }
+    },
     "closingField": {
       "rules": ["TASTE-05"],
-      "params": { "hueMin": 200, "hueMax": 300, "same": 0.05 }
+      "params": {
+        "hueMin": 200,
+        "hueMax": 300,
+        "same": 0.05
+      }
     },
-    "gridLines": { "rules": ["TASTE-13", "ASR-049"], "params": { "lines": 3 } },
-    "strayLine": { "rules": ["TASTE-13", "ASR-051"], "params": {} },
+    "gridLines": {
+      "rules": ["TASTE-13", "ASR-049"],
+      "params": {
+        "lines": 3
+      }
+    },
+    "strayLine": {
+      "rules": ["TASTE-13", "ASR-051"],
+      "params": {}
+    },
     "mediaAspect": {
       "rules": ["ASR-057"],
       "params": {
@@ -98,13 +145,63 @@
     },
     "flatControl": {
       "rules": ["TASTE-23"],
-      "params": { "minHeight": 20, "maxHeight": 72, "maxWidth": 520 }
+      "params": {
+        "minHeight": 20,
+        "maxHeight": 72,
+        "maxWidth": 520
+      }
     },
-    "sharedControl": { "rules": ["TASTE-25"], "params": {} },
-    "brandCasing": { "rules": ["ASR-056"], "params": {} },
+    "sharedControl": {
+      "rules": ["TASTE-25"],
+      "params": {}
+    },
+    "brandCasing": {
+      "rules": ["ASR-056"],
+      "params": {}
+    },
     "homeHeadline": {
       "rules": ["ASR-055"],
-      "params": { "text": "Make your work easy to find." }
+      "params": {
+        "text": "Make your work easy to find."
+      }
     }
-  }
+  },
+  "paintedRules": {
+    "control-inset": ["ASR-071", "TASTE-23"],
+    "control-height": ["ASR-071", "INV-019/contextual-control-sizing"],
+    "press-scale": ["ASR-072", "TASTE-23"],
+    "small-text": ["ASR-005", "TASTE-09"],
+    "off-font": ["ASR-001", "INV-019/no-serif-product-source"],
+    "uppercase-label": ["ASR-022", "TASTE-11"],
+    "accent-text": ["ASR-062", "TASTE-05", "TASTE-08"],
+    "accent-fill": ["ASR-054", "TASTE-05"],
+    "two-hue-gradient": ["TASTE-06"],
+    "mixed-accents": ["ASR-062", "TASTE-05"],
+    "hard-divider": ["ASR-051", "TASTE-13"],
+    "bevel": ["TASTE-23"],
+    "cropped-art": ["TASTE-21"],
+    "extra-page-header": ["TASTE-25"],
+    "two-primary-actions": ["TASTE-02"],
+    "text-columns": ["ASR-070", "TASTE-12"],
+    "table-row-height": ["ASR-065", "TASTE-25"]
+  },
+  "uncheckedRules": [
+    "TASTE-16",
+    "TASTE-22",
+    "TASTE-24",
+    "INV-019/logo-visible-bounds-normalization",
+    "INV-019/marketing-o-mark-32",
+    "ASR-024",
+    "ASR-025",
+    "ASR-027",
+    "ASR-028",
+    "ASR-032",
+    "ASR-042",
+    "ASR-043",
+    "ASR-044",
+    "ASR-046",
+    "ASR-064",
+    "ASR-069",
+    "ADB-04"
+  ]
 }

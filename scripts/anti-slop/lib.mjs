@@ -64,6 +64,29 @@ export function wiringProblem(wire, root) {
     : `${wire.file} has no live line with ${JSON.stringify(wire.token)}`;
 }
 
+const PROOF_FILE =
+  /(?:\.(?:test|spec)\.[cm]?[jt]sx?|-fixtures\.ts|\/fixtures?\/.+)$/u;
+
+/**
+ * Wired is not proven: a check can run on every PR and never have caught
+ * anything. An enforced rule names the planted break that its check must catch
+ * (provenBy {file, token}, in a file that runs in CI).
+ */
+export function proofErrors(rule, root = REPO_ROOT) {
+  const { status, provenBy = [] } = rule.enforcement ?? {};
+  if (status !== 'enforced') return [];
+  if (!provenBy.length)
+    return [
+      `${rule.id}: enforced rule needs provenBy {file, token}: a planted break its check catches`,
+    ];
+  return provenBy.flatMap(proof => {
+    if (!PROOF_FILE.test(proof.file ?? ''))
+      return [`${rule.id}: provenBy must point at a test: ${proof.file}`];
+    const problem = wiringProblem({ ...proof, commandIncludes: null }, root);
+    return problem ? [`${rule.id}: not proven: ${problem}`] : [];
+  });
+}
+
 export function validateRegistry(reg, root = REPO_ROOT) {
   const errors = [];
   const ids = new Set();
@@ -111,6 +134,7 @@ export function validateRegistry(reg, root = REPO_ROOT) {
       if (!enf.wiredIn?.length)
         errors.push(`${at}: enforced rule needs wiredIn {file, token}`);
     }
+    errors.push(...proofErrors(rule, root));
     for (const path of enf.evidence ?? []) {
       if (!existsSync(join(root, path)))
         errors.push(`${at}: evidence missing: ${path}`);

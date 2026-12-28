@@ -132,6 +132,31 @@ test('a Pen check cannot cite a candidate or missing rule', () => {
   }
 });
 
+test('deliberate red: a deterministic rule with no check cannot be added', () => {
+  const file = 'docs/design-system/anti-slop-rules.json';
+  const read = withEdits({
+    [file]: text => {
+      const doc = JSON.parse(text);
+      const { enforcement } = doc.rules[0];
+      doc.rules.push({
+        ...doc.rules[0],
+        id: 'ASR-999',
+        enforcement: { ...enforcement, status: 'planned' },
+      });
+      return JSON.stringify(doc);
+    },
+  });
+  assert.throws(() => compile({ read }), /ASR-999.*planted break/);
+});
+
+test('deliberate red: a painted rule nobody mapped, or a mapping with no rule, fails', () => {
+  const read = withEdits({
+    'scripts/anti-slop/rulebook.config.json': text =>
+      text.replace('"bevel"', '"gone"'),
+  });
+  assert.throws(() => compile({ read }), /disagree on: bevel, gone/);
+});
+
 test('a broken frame fails because of its rulebook row', () => {
   const { penChecks } = compile();
   const source = readRepo(LINT);
