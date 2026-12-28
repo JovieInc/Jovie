@@ -481,10 +481,9 @@ const PERSONA_LABELS = new Set([
 const TOOLING_ROUTES = new Set(['CLI', 'DEVELOPERS', 'DOCS']);
 
 /**
- * Every declared navigation label and the destination(s) it may name.
- * An undeclared persona label binds to its own SOLUTIONS_<PERSONA> page, so an
- * audience without a page cannot borrow an unrelated one. A new label must be
- * declared here with its destination before it can ship.
+ * Every declared navigation label and the destination(s) it may name; declare a
+ * new one here before it ships. An undeclared persona label binds to its own
+ * SOLUTIONS_<PERSONA> page, so it cannot borrow an unrelated one.
  */
 export const NAV_LABEL_DESTINATIONS = Object.freeze({
   Product: ['PRODUCT'],
