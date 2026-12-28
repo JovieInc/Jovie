@@ -447,6 +447,12 @@ export function ProfileDesktopSurface({
     hasReleases,
     emptyState,
   } = surfaceState;
+<<<<<<< HEAD
+=======
+  // One Get Updates entry: hero primary when that is the action; otherwise the
+  // support row under the work. Never both (JOV-14241).
+  const showUpdatesRow = canGetUpdates && primaryAction.kind !== 'subscribe';
+>>>>>>> 8ec3126860 (fix(profile): leave the button to the new profile top, rename the rest (JOV-6564))
   const musicSurface = resolvePublicMusicSurface({
     releases: visibleReleases,
     hasPlayableDestinations: mergedDSPs.length > 0,

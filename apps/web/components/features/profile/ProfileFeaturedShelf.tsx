@@ -125,7 +125,7 @@ export function ProfileFeaturedShelf({
           className='profile-featured-shelf-listen'
           data-testid='profile-featured-shelf-listen'
         >
-          {upcoming ? 'Get Alerts' : 'Listen'}
+          {upcoming ? 'Get Updates' : 'Listen'}
         </ProfileExampleLink>
       </div>
     </section>
