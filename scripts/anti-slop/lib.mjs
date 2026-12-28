@@ -74,7 +74,8 @@ const PAINTED_FIXTURES =
  * `test file::text in it`, or `painted:kind` for the rendered page fixtures.
  */
 export function proofErrors(rule, root = REPO_ROOT) {
-  const { status, provenBy = [] } = rule.enforcement ?? {};
+  const { status } = rule.enforcement ?? {};
+  const provenBy = [rule.enforcement?.provenBy ?? []].flat();
   if (status !== 'enforced') return [];
   if (!provenBy.length)
     return [

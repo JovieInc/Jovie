@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { expect, type Page } from '@playwright/test';
+import { SCREENSHOT_VIEWPORTS } from '@/lib/screenshots/registry';
 import {
   inspectPaintedRules,
   type PaintedRuleFinding,
@@ -83,4 +84,14 @@ export async function certifyPaintedRules(
     `${JSON.stringify({ shared: baseline.shared, routes }, null, 2)}\n`
   );
   return findings;
+}
+
+/** One loaded app screen at desktop, then phone width, then back to desktop. */
+export async function certifyPaintedScreen(page: Page, route: string) {
+  const desktop = await certifyPaintedRules(page, route, 'desktop', 'app');
+  await page.setViewportSize(SCREENSHOT_VIEWPORTS.mobile);
+  await page.waitForTimeout(500);
+  const mobile = await certifyPaintedRules(page, route, 'mobile', 'app');
+  await page.setViewportSize(SCREENSHOT_VIEWPORTS.desktop);
+  return { desktop, mobile };
 }

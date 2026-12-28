@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { expect, type Page, type TestInfo } from '@playwright/test';
+import { expect, type Page, type TestInfo, test } from '@playwright/test';
 import { inspectImageContrast } from '../e2e/utils/image-contrast-detector';
 import {
   inspectRouteDom,
@@ -92,6 +92,26 @@ export async function withDeadline<T>(
   } finally {
     clearTimeout(timer);
   }
+}
+
+export function registerDeadlineFixture(): void {
+  test('deliberate-red: a wedged receipt fails with its stalled phase instead of hanging', async ({
+    page,
+  }) => {
+    await page.setContent('<main><h1>Wedged</h1></main>');
+    const started = Date.now();
+    await expect(
+      withDeadline(
+        '/wedged desktop',
+        1_000,
+        () => 'route DOM inspection',
+        page.evaluate(() => new Promise<never>(() => undefined))
+      )
+    ).rejects.toThrow(
+      '/wedged desktop did not finish within 1s (stalled in route DOM inspection)'
+    );
+    expect(Date.now() - started).toBeLessThan(10_000);
+  });
 }
 
 export function safeName(value: string): string {
