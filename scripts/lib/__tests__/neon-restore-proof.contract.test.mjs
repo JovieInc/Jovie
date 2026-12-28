@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { HISTORY_SECONDS, keepHistory } from '../../ci/neon-history-window.mjs';
 import {
   compare,
   contentSql,
@@ -160,4 +161,58 @@ it('names a table that did not come back', () => {
     restoredTo: '2026-01-01T00:00:00Z',
   });
   expect(verdict(result).join()).toContain('missing tables: public.a');
+});
+
+describe('neon history window', () => {
+  const project = (seconds, extra = {}) => ({
+    id: 'p',
+    name: 'db',
+    settings: { quota: {} },
+    history_retention_seconds: seconds,
+    ...extra,
+  });
+  /** @param {object[]} reads */
+  const run = async reads => {
+    const patches = [];
+    /** @param {string} path @param {{ method?: string, body?: object }} [options] */
+    const neon = async (path, { method = 'GET', body } = {}) => {
+      if (method === 'PATCH') patches.push({ path, body });
+      return method === 'PATCH' ? {} : { project: reads.shift() };
+    };
+    const error = await keepHistory({ neon, log: () => {} }).catch(e => e);
+    return { patches, error };
+  };
+
+  it('changes only the history window and reads it back', async () => {
+    const { patches, error } = await run([
+      project(86400),
+      project(HISTORY_SECONDS),
+    ]);
+    expect(error).toBeUndefined();
+    expect(patches).toEqual([
+      {
+        path: '',
+        body: { project: { history_retention_seconds: 604800 } },
+      },
+    ]);
+  });
+
+  it('writes nothing when the window is right already', async () => {
+    const { patches, error } = await run([
+      project(HISTORY_SECONDS),
+      project(HISTORY_SECONDS),
+    ]);
+    expect(error).toBeUndefined();
+    expect(patches).toEqual([]);
+  });
+
+  it('fails when Neon kept the old window or moved another setting', async () => {
+    const kept = await run([project(86400), project(86400)]);
+    expect(kept.error.message).toContain('did not keep');
+    const moved = await run([
+      project(86400),
+      project(HISTORY_SECONDS, { settings: { quota: { x: 1 } } }),
+    ]);
+    expect(moved.error.message).toContain('Another project setting');
+  });
 });

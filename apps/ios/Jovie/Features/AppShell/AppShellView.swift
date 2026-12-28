@@ -962,6 +962,7 @@ struct AppShellView<
     case .audience:
       audienceContent(openAudienceChat)
         .environment(\.openAudienceProfile, { selectTab(.profile) })
+        .environment(\.openTalk, chatEnabled ? openTalkOverlay : nil)
     }
   }
 
