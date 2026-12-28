@@ -15,7 +15,6 @@ import {
 } from '@/app/app/(shell)/dashboard/actions/creator-profile';
 import { FetchError } from '@/lib/queries/fetch';
 import { queryKeys } from '@/lib/queries/keys';
-import type { DetectedLink } from '@/lib/utils/platform-detection';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { expectFlatState } from '@/tests/utils/flat-state';
 import { ProfileContactSidebar } from './ProfileContactSidebar';
@@ -189,69 +188,10 @@ vi.mock(
   () => import('@/tests/utils/profile-contact-sidebar-editor-doubles')
 );
 
-const detectedLink: DetectedLink = {
-  platform: {
-    id: 'delta',
-    name: 'Delta',
-    category: 'social',
-    icon: 'delta',
-    color: '#000000',
-    placeholder: 'https://delta.example/artist',
-  },
-  normalizedUrl: 'https://delta.example/artist',
-  originalUrl: 'https://delta.example/artist',
-  suggestedTitle: 'Delta',
-  isValid: true,
-};
-
-const detectedAlphaLink: DetectedLink = {
-  ...detectedLink,
-  platform: {
-    ...detectedLink.platform,
-    id: 'alpha',
-    name: 'Alpha',
-  },
-  normalizedUrl: 'https://alpha.example/newer',
-  originalUrl: 'https://alpha.example/newer',
-  suggestedTitle: 'Alpha',
-};
-
-vi.mock('./SidebarLinkInput', () => ({
-  SidebarLinkInput: ({
-    onAdd,
-    onSaveLink,
-  }: {
-    onAdd: (link: DetectedLink) => void;
-    onSaveLink: (link: DetectedLink) => Promise<void>;
-  }) => (
-    <div>
-      <button
-        type='button'
-        onClick={() =>
-          void onSaveLink({
-            ...detectedLink,
-            platform: {
-              ...detectedLink.platform,
-              id: 'website',
-              category: 'websites',
-            },
-            suggestedTitle: 'Billets',
-            normalizedUrl: 'https://tickets.example/',
-            originalUrl: 'https://tickets.example',
-          })
-        }
-      >
-        Check tickets
-      </button>
-      <button type='button' onClick={() => onAdd(detectedLink)}>
-        Add Delta
-      </button>
-      <button type='button' onClick={() => onAdd(detectedAlphaLink)}>
-        Add Alpha
-      </button>
-    </div>
-  ),
-}));
+vi.mock(
+  './SidebarLinkInput',
+  () => import('@/tests/fixtures/profile-link-input')
+);
 
 vi.mock('./SuggestedDspMatches', () => ({
   SuggestedDspMatches: () => null,

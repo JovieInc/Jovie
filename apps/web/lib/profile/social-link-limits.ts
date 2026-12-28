@@ -1,4 +1,6 @@
 import { BASE_URL } from '@/constants/domains';
+import type { ProfileSocialLink } from '@/lib/services/profile/types';
+import { toISOStringSafe } from '@/lib/utils/date';
 import { detectPlatform } from '@/lib/utils/platform-detection';
 import type { LegacySocialLink } from '@/types/db';
 
@@ -12,6 +14,27 @@ export function websitePath(value: string) {
   return value?.startsWith(BASE_URL) && /^\/out\/w_[a-zA-Z0-9]{16}$/.test(path)
     ? path
     : null;
+}
+
+export function publicProfileLinks(
+  artistId: string,
+  rows: readonly ProfileSocialLink[]
+): LegacySocialLink[] {
+  return rows.flatMap(link => {
+    const platform = (link.platform ?? '').toLowerCase();
+    if (platform === 'website' && !websitePath(link.url)) return [];
+    return [
+      {
+        id: link.id,
+        artist_id: artistId,
+        platform,
+        displayText: link.displayText,
+        url: link.url,
+        clicks: link.clicks || 0,
+        created_at: toISOStringSafe(link.createdAt),
+      },
+    ];
+  });
 }
 
 export function getPublicWebsiteLinks(links: readonly LegacySocialLink[]) {

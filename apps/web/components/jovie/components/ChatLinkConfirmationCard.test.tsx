@@ -39,23 +39,23 @@ beforeEach(() => {
   previewState.current = null;
 });
 
+const spotify = {
+  profileId: 'profile-1',
+  platform: {
+    id: 'spotify',
+    name: 'Spotify',
+    icon: 'spotify',
+    color: 'brand-spotify',
+  },
+  normalizedUrl: 'https://open.spotify.com/artist/example',
+  originalUrl: 'https://open.spotify.com/artist/example',
+};
+
 describe('ChatLinkConfirmationCard', () => {
   it('retains the real confirmation mutation outside preview fixtures', async () => {
     confirmMutate.mockClear();
     const user = userEvent.setup();
-    render(
-      <ChatLinkConfirmationCard
-        profileId='profile-1'
-        platform={{
-          id: 'spotify',
-          name: 'Spotify',
-          icon: 'spotify',
-          color: 'brand-spotify',
-        }}
-        normalizedUrl='https://open.spotify.com/artist/example'
-        originalUrl='https://open.spotify.com/artist/example'
-      />
-    );
+    render(<ChatLinkConfirmationCard {...spotify} />);
     await user.click(screen.getByRole('button', { name: 'Add' }));
     expect(confirmMutate).toHaveBeenCalledWith(
       {
@@ -73,19 +73,7 @@ describe('ChatLinkConfirmationCard', () => {
   });
   it('keeps the dismissed Undo action at the canonical 32px visible / 44px hit geometry', async () => {
     const user = userEvent.setup();
-    render(
-      <ChatLinkConfirmationCard
-        profileId='profile-1'
-        platform={{
-          id: 'spotify',
-          name: 'Spotify',
-          icon: 'spotify',
-          color: 'brand-spotify',
-        }}
-        normalizedUrl='https://open.spotify.com/artist/example'
-        originalUrl='https://open.spotify.com/artist/example'
-      />
-    );
+    render(<ChatLinkConfirmationCard {...spotify} />);
 
     await user.click(
       screen.getByRole('button', { name: 'Dismiss Spotify link' })
@@ -101,19 +89,7 @@ describe('ChatLinkConfirmationCard', () => {
   });
 
   it('styles the confirm action with canonical button tokens', () => {
-    render(
-      <ChatLinkConfirmationCard
-        profileId='profile-1'
-        platform={{
-          id: 'spotify',
-          name: 'Spotify',
-          icon: 'spotify',
-          color: 'brand-spotify',
-        }}
-        normalizedUrl='https://open.spotify.com/artist/example'
-        originalUrl='https://open.spotify.com/artist/example'
-      />
-    );
+    render(<ChatLinkConfirmationCard {...spotify} />);
 
     const confirm = screen.getByRole('button', { name: 'Add' });
     expect(confirm).toHaveAttribute('data-variant', 'primary');
@@ -130,19 +106,7 @@ describe('ChatLinkConfirmationCard', () => {
       options?.onError?.(new FetchHttpError('rejected', 400));
     });
     const user = userEvent.setup();
-    render(
-      <ChatLinkConfirmationCard
-        profileId='profile-1'
-        platform={{
-          id: 'spotify',
-          name: 'Spotify',
-          icon: 'spotify',
-          color: 'brand-spotify',
-        }}
-        normalizedUrl='https://open.spotify.com/artist/example'
-        originalUrl='https://open.spotify.com/artist/example'
-      />
-    );
+    render(<ChatLinkConfirmationCard {...spotify} />);
 
     await user.click(screen.getByRole('button', { name: 'Add' }));
 
@@ -153,18 +117,7 @@ describe('ChatLinkConfirmationCard', () => {
   });
 });
 
-const props = {
-  profileId: 'profile-1',
-  toolCallId: 'tool-1',
-  platform: {
-    id: 'spotify',
-    name: 'Spotify',
-    icon: 'spotify',
-    color: 'brand-spotify',
-  },
-  normalizedUrl: 'https://open.spotify.com/artist/example',
-  originalUrl: 'https://open.spotify.com/artist/example',
-};
+const props = { ...spotify, toolCallId: 'tool-1' };
 const acknowledged = {
   success: true,
   outcome: 'created',

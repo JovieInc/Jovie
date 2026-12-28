@@ -284,15 +284,14 @@ export interface CreatorContact {
 }
 
 // Legacy interface for backwards compatibility
-export interface LegacySocialLink {
+export interface LegacySocialLink
+  extends Pick<
+    SocialLink,
+    'id' | 'platform' | 'url' | 'clicks' | 'created_at'
+  > {
   displayText?: string | null;
-  id: string;
-  artist_id: string; // Old reference for backwards compatibility
-  platform: string;
-  url: string;
-  clicks: number;
-  created_at: string;
-  is_visible?: boolean; // Optional visibility flag for preview filtering
+  artist_id: string;
+  is_visible?: boolean;
 }
 
 // =====================================
