@@ -1,10 +1,13 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ProviderKey, ReleaseViewModel } from '@/lib/discography/types';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { expectSharedButtonSides } from '@/tests/utils/shared-button-sides';
 import { ReleaseEditDialog } from './ReleaseEditDialog';
+
+afterEach(() => expectSharedButtonSides());
 
 const release: ReleaseViewModel = {
   profileId: 'profile-1',

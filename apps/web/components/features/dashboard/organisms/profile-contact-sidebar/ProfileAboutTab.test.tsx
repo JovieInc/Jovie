@@ -1,9 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { expectSharedButtonSides } from '@/tests/utils/shared-button-sides';
 import type { PressPhoto } from '@/types/press-photos';
 import { ProfileAboutTab } from './ProfileAboutTab';
+
+afterEach(() => expectSharedButtonSides());
 
 vi.mock('@/components/hooks/useAvatarUpload', () => ({
   useAvatarUpload: ({

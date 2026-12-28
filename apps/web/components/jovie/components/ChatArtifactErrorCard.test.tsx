@@ -2,10 +2,13 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { expectSharedButtonSides } from '@/tests/utils/shared-button-sides';
 import {
   ChatArtifactErrorCard,
   submitRetryPrompt,
 } from './ChatArtifactErrorCard';
+
+afterEach(() => expectSharedButtonSides());
 
 const prompts = vi.fn();
 const onPrompt = (event: Event) =>

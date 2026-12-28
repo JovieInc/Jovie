@@ -3,7 +3,7 @@ import { TooltipProvider } from '@jovie/ui';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type ReactNode, useEffect } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   HeaderActionsProvider,
   useHeaderActions,
@@ -11,7 +11,10 @@ import {
 import { TableMetaProvider, useTableMeta } from '@/contexts/TableMetaContext';
 import type { AdminCreatorProfileRow } from '@/lib/admin/types';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { expectSharedButtonSides } from '@/tests/utils/shared-button-sides';
 import { AdminCreatorsPageWrapper } from './AdminCreatorsPageWrapper';
+
+afterEach(() => expectSharedButtonSides());
 
 const mocks = vi.hoisted(() => ({
   refresh: vi.fn(),

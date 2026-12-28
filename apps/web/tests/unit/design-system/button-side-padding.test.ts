@@ -36,7 +36,7 @@ function sources(dir: string): string[] {
 }
 
 function narrowedButtons(source: string): string[] {
-  const tags = source.match(/<Button\b[\s\S]*?(?<!=)>/g) ?? [];
+  const tags = source.match(/<(?:Drawer)?Button\b[\s\S]*?(?<!=)>/g) ?? [];
   return tags.filter(
     tag =>
       /(?<![\w:.-])px-(?:0\.5|[1-3](?:\.5)?)(?![\w.])/.test(tag) &&

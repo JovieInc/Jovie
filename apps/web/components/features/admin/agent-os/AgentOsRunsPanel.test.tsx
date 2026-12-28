@@ -1,12 +1,23 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { expectSharedButtonSides } from '@/tests/utils/shared-button-sides';
 import { AgentOsRunsPanel } from './AgentOsRunsPanel';
 import {
   buildArtifact,
   buildFailedArtifact,
 } from './agentOsArtifact.test-fixtures';
+
+afterEach(() => expectSharedButtonSides());
 
 const originalScrollIntoView = Element.prototype.scrollIntoView;
 

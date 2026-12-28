@@ -2,7 +2,10 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { expectSharedButtonSides } from '@/tests/utils/shared-button-sides';
 import { DocToolbar } from './DocToolbar';
+
+afterEach(() => expectSharedButtonSides());
 
 describe('DocToolbar', () => {
   afterEach(() => {

@@ -1,7 +1,7 @@
 import { TooltipProvider } from '@jovie/ui';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 
 const mocks = vi.hoisted(() => ({
@@ -44,7 +44,10 @@ vi.mock('@/lib/queries', () => ({
   }),
 }));
 
+import { expectSharedButtonSides } from '@/tests/utils/shared-button-sides';
 import { SettingsAppearanceSection } from './SettingsAppearanceSection';
+
+afterEach(() => expectSharedButtonSides());
 
 function renderSection(dir?: 'rtl') {
   return render(

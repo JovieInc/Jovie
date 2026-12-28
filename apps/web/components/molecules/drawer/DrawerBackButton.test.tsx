@@ -1,7 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { expectSharedButtonSides } from '@/tests/utils/shared-button-sides';
 import { DrawerBackButton } from './DrawerBackButton';
+
+afterEach(() => expectSharedButtonSides());
 
 describe('DrawerBackButton', () => {
   it('keeps the back label as the accessible name and invokes navigation', async () => {

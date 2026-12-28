@@ -3,14 +3,17 @@
  */
 
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DesktopUpdateControlState } from '@/lib/desktop/desktop-update-control-state';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { expectSharedButtonSides } from '@/tests/utils/shared-button-sides';
 import {
   DESKTOP_UPDATE_CONTROL_VISIBLE_KINDS,
   DesktopUpdateControl,
   describeDesktopUpdateControl,
 } from './DesktopUpdateControl';
+
+afterEach(() => expectSharedButtonSides());
 
 const VERSION = '26.11.12';
 const STATES: Record<

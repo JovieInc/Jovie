@@ -166,7 +166,7 @@ export function ReleaseEditDialog({
                           tone='primary'
                           disabled={isSaving || !value.trim()}
                           data-testid={`save-provider-${release.id}-${provider.key}`}
-                          className='h-7 rounded-lg px-2.5 text-2xs'
+                          className='h-7 rounded-lg text-2xs'
                           onClick={() => onSave(provider.key)}
                         >
                           Save
@@ -175,7 +175,7 @@ export function ReleaseEditDialog({
                           tone='ghost'
                           disabled={isSaving}
                           data-testid={`reset-provider-${release.id}-${provider.key}`}
-                          className='h-7 rounded-lg px-2.5 text-2xs'
+                          className='h-7 rounded-lg text-2xs'
                           onClick={() => onReset(provider.key)}
                         >
                           Reset
@@ -190,10 +190,7 @@ export function ReleaseEditDialog({
         ) : null}
       </DialogBody>
       <DialogActions className='justify-end border-t border-subtle pt-4'>
-        <DrawerButton
-          onClick={onClose}
-          className='h-7 rounded-lg px-2.5 text-2xs'
-        >
+        <DrawerButton onClick={onClose} className='h-7 rounded-lg text-2xs'>
           Done
         </DrawerButton>
       </DialogActions>

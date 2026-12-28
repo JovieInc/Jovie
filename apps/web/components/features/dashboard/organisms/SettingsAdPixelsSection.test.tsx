@@ -7,7 +7,10 @@ import { queryKeys } from '@/lib/queries/keys';
 import type { PixelHealthData } from '@/lib/queries/usePixelHealthQuery';
 import type { PixelSettingsData } from '@/lib/queries/usePixelSettingsQuery';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { expectSharedButtonSides } from '@/tests/utils/shared-button-sides';
 import { SettingsAdPixelsSection } from './SettingsAdPixelsSection';
+
+afterEach(() => expectSharedButtonSides());
 
 vi.mock('@/features/dashboard/molecules/SettingsToggleRow', () => ({
   SettingsToggleRow: ({ title }: { readonly title: string }) => <p>{title}</p>,

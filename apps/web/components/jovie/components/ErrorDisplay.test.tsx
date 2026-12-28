@@ -7,8 +7,11 @@ import {
 } from '@/lib/ai/gateway-errors';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { fastRender } from '@/tests/utils/fast-render';
+import { expectSharedButtonSides } from '@/tests/utils/shared-button-sides';
 import type { ChatError } from '../types';
 import { ErrorDisplay } from './ErrorDisplay';
+
+afterEach(() => expectSharedButtonSides());
 
 describe('ErrorDisplay', () => {
   it('renders as an inline chat alert with retry and support reference actions', () => {

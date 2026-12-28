@@ -1,7 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { expectSharedButtonSides } from '@/tests/utils/shared-button-sides';
+
+afterEach(() => expectSharedButtonSides());
 
 const mockSettingsQuery = vi.fn();
 const mockUpdateSettingsMutation = vi.fn();
