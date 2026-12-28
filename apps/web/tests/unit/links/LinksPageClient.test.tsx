@@ -208,6 +208,23 @@ describe('LinksPageClient', () => {
     expect(row).toHaveAttribute('aria-selected', 'true');
   });
 
+  it.each([
+    { joins: 4, shown: 'Fans Joined4' },
+    { joins: 0, shown: 'Fans Joined0' },
+    { joins: undefined, shown: null },
+  ])('shows fans joined in the inspector: $joins', async ({ joins, shown }) => {
+    const user = userEvent.setup();
+    renderLinksWorkspace(<LinksPageClient rows={[{ ...baseRow, joins }]} />);
+
+    await user.click(
+      within(screen.getByTestId('links-row-row-1')).getByText('Release')
+    );
+
+    const inspector = screen.getByTestId('links-inspector');
+    if (shown) expect(inspector).toHaveTextContent(shown);
+    else expect(inspector).not.toHaveTextContent('Fans Joined');
+  });
+
   it('discloses truncated long values through title attributes', () => {
     renderLinksWorkspace(<LinksPageClient rows={[baseRow]} />);
 

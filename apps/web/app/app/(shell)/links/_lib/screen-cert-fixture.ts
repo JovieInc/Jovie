@@ -52,7 +52,7 @@ export const SCREEN_CERT_LINKS_FIXTURE: readonly LinkRow[] = [
     id: 'source-screen-cert-poster',
     jovieUrl: 'https://jov.ie/s/ivo-stockholm-poster',
     title: 'Stockholm show poster',
-    type: 'Event',
+    type: 'Release',
     destination: 'https://jov.ie/artist/night-ferry',
     status: 'active',
     clicks: 9,

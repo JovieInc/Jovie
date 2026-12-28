@@ -115,6 +115,15 @@ describe('buildSourceLinkRow', () => {
     expect(row.entityHref).toBe('/app/releases/release-9/tasks');
   });
 
+  it('shows no fan count for a page that cannot credit one yet', () => {
+    const row = buildSourceLinkRow(
+      { ...sourceLink, destinationKind: 'profile' },
+      null,
+      0
+    );
+    expect(row.joins).toBeUndefined();
+  });
+
   it('marks archived links archived', () => {
     const row = buildSourceLinkRow(
       { ...sourceLink, archivedAt: new Date() },

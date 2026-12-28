@@ -156,23 +156,28 @@ describe('where a fan joined', () => {
       .set({ unsubscribedAt: new Date() })
       .where(eq(notificationSubscriptions.email, 'the-deep-end-0@example.com'));
     expect((await countJoins())['r1-the-deep-end']).toBe(10);
+    // Another artist sees none of them.
+    expect(await linkJoins(otherArtistId)).toEqual(new Map());
   });
 
   it('accepts every code the link maker can build', async () => {
     const code = buildSourceLinkCode('Take_Me_Over round 1');
-    await database.insert(audienceSourceLinks).values({
-      creatorProfileId: artistId,
-      code,
-      name: 'Take_Me_Over round 1',
-      sourceType: 'comment_reply',
-      destinationKind: 'release',
-      destinationId: releaseIds['take-me-over'],
-      destinationUrl: 'https://jov.ie/artist-one/take-me-over',
-    });
+    const [link] = await database
+      .insert(audienceSourceLinks)
+      .values({
+        creatorProfileId: artistId,
+        code,
+        name: 'Take_Me_Over round 1',
+        sourceType: 'comment_reply',
+        destinationKind: 'release',
+        destinationId: releaseIds['take-me-over'],
+        destinationUrl: 'https://jov.ie/artist-one/take-me-over',
+      })
+      .returning({ id: audienceSourceLinks.id });
     const row = await join('underscore@example.com', {
       source_link_code: code,
     });
-    expect(row?.sourceLinkId).toBeTruthy();
+    expect(row?.sourceLinkId).toBe(link?.id);
   });
 
   it('keeps song and link together when a fan comes back without the link', async () => {

@@ -96,6 +96,7 @@ import {
   normalizeSubscriptionEmail,
   normalizeSubscriptionPhone,
 } from '@/lib/notifications/validation';
+import { toRecordedAddress } from '@/lib/privacy/recorded-address';
 import { shouldHideTestProfileFromDirectUrl } from '@/lib/profile/test-profile-policy';
 import { fireSubscribeCAPIEvent } from '@/lib/tracking/fire-subscribe-event';
 import { getAccountMetricCohort } from '@/lib/utils/email';
@@ -754,7 +755,9 @@ export const subscribeToNotificationsDomain = async (
         phone: normalizedPhone ?? undefined,
         ipAddress: ipAddress ?? undefined,
         userAgent: getHeader(context.headers, 'user-agent') ?? undefined,
-        sourceUrl: getHeader(context.headers, 'referer') ?? undefined,
+        sourceUrl: toRecordedAddress(getHeader(context.headers, 'referer'), {
+          keepAdClickIds: true,
+        }),
       });
     }
 

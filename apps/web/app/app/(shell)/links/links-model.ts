@@ -104,7 +104,9 @@ export function buildSourceLinkRow(
     status: link.archivedAt ? 'archived' : 'active',
     clicks: link.scanCount ?? 0,
     clicksLabel: 'scans',
-    joins,
+    // Only song pages keep the link's code in their address today, so any other
+    // page would show a false zero.
+    joins: link.destinationKind === 'release' ? joins : undefined,
     campaign: campaignName,
     utmSummary: summarizeUtmParams(link.utmParams),
     entityHref: sourceLinkEntityHref(link),
