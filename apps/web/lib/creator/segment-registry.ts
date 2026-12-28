@@ -342,6 +342,13 @@ ${lines}`;
 // (see onboarding-script/script.ts) using the same SegmentScope.
 // ---------------------------------------------------------------------------
 export const RELEASE_CTAS = {
+  newSong: { id: 'new_song', kind: 'cta', segments: MUSIC, text: 'New Song' },
+  songName: {
+    id: 'song_name',
+    kind: 'cta',
+    segments: MUSIC,
+    text: 'Song Name',
+  },
   attach: {
     id: 'attach_release',
     kind: 'cta',

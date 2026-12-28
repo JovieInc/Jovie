@@ -429,6 +429,7 @@ async function ArtistPageContent({
     slug: r.slug ?? '',
     releaseType: r.releaseType,
     releaseDate: r.releaseDate,
+    songCountdown: r.songCountdown,
     releaseTimeZone: r.releaseTimeZone,
     revealDate: r.revealDate,
     artworkUrl: r.artworkUrl,

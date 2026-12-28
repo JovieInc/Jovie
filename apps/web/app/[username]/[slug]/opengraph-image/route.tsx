@@ -1,6 +1,6 @@
 import { ImageResponse } from 'next/og';
 import { resolveSmartLinkArtistByline } from '@/lib/discography/release-credits';
-import { determineReleasePhase } from '@/lib/discography/release-phase';
+import { phaseForRelease } from '@/lib/discography/release-phase';
 import { resolveOpaqueInternalProfileUsername } from '@/lib/profile/opaque-internal-profile-handle.server';
 import { withTimeout } from '@/lib/resilience/primitives';
 import { buildDisplayUrl } from '@/lib/share/copy';
@@ -72,14 +72,7 @@ export async function GET(
 
   // Mystery releases never reveal artwork or title (matches the page's
   // metadata suppression): the card only says something new is coming.
-  const phase = resolved
-    ? determineReleasePhase(
-        resolved.content.releaseDate,
-        resolved.content.revealDate,
-        undefined,
-        resolved.content.releaseTimeZone
-      )
-    : null;
+  const phase = resolved ? phaseForRelease(resolved.content) : null;
   const isMystery = phase === 'mystery';
 
   const artistName = resolved

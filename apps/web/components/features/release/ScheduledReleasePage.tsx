@@ -29,6 +29,7 @@ interface ScheduledReleasePageProps {
     readonly title: string;
     readonly artworkUrl: string | null;
     readonly releaseTimeZone?: string;
+    readonly awaitingLinks?: boolean;
     readonly releaseDate: string;
   };
   readonly artist: {
@@ -110,11 +111,15 @@ export function ScheduledReleasePage({
           className='mt-5 flex w-full items-center justify-center rounded-xl border border-on-media/8 bg-on-media/5 px-4 py-3 backdrop-blur-2xl empty:hidden'
           data-testid='release-countdown'
         >
-          <ReleaseCountdown
-            releaseTimeZone={release.releaseTimeZone}
-            releaseDate={releaseDate}
-            compact
-          />
+          {release.awaitingLinks ? (
+            'Join the list for updates'
+          ) : (
+            <ReleaseCountdown
+              releaseTimeZone={release.releaseTimeZone}
+              releaseDate={releaseDate}
+              compact
+            />
+          )}
         </div>
 
         {/* Notification signup — same email→OTP flow as profiles */}

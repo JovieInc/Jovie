@@ -31,6 +31,16 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
+export const Partial: Story = {
+  args: {
+    release: {
+      ...meta.args.release,
+      awaitingLinks: true,
+      releaseDate: '2025-01-01T00:00:00.000Z',
+    },
+  },
+};
+
 // Midnight UTC on Jan 1 is still Dec 31 for fans west of Greenwich.
 export const NewYearRelease: Story = {
   args: {

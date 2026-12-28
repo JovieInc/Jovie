@@ -113,6 +113,7 @@ export interface ReleaseViewModel {
   status: 'draft' | 'scheduled' | 'released';
   /** Origin of the release row: manual (Jovie-created) vs provider-ingested. */
   sourceType?: 'manual' | 'admin' | 'ingested';
+  songCountdown?: boolean;
   releaseTimeZone?: string;
   readonly revealDate?: string;
   deletedAt?: string;

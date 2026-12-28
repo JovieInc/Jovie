@@ -15,6 +15,7 @@ export interface ProfileReleaseVisibility {
 type ProfileReleaseVisibilityInput = {
   releaseDate: Date | string | null;
   releaseTimeZone?: string;
+  songCountdown?: boolean;
   readonly revealDate?: Date | string | null;
   artworkUrl: string | null;
   status?: string | null;
@@ -49,7 +50,8 @@ export function getProfileReleaseVisibility(
     release.releaseDate,
     release.revealDate,
     currentTime,
-    release.releaseTimeZone
+    release.releaseTimeZone,
+    release.songCountdown
   );
 
   // Mystery phase: should never reach here (query filters it), but guard defensively

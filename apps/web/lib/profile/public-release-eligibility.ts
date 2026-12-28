@@ -19,25 +19,34 @@ import { releaseInstantSql } from '@/lib/discography/release-time-sql';
 export function publicReleaseEligibilitySqlPredicate(
   now: SQL = drizzleSql`NOW()`
 ) {
+  const countdown = and(
+    isNull(discogReleases.revealDate),
+    drizzleSql`${discogReleases.metadata}->'songCountdown' = 'true'::jsonb`
+  );
   return and(
     isNull(discogReleases.deletedAt),
     ne(discogReleases.status, 'draft'),
     isNotNull(discogReleases.releaseDate),
     drizzleSql`NULLIF(BTRIM(${discogReleases.artworkUrl}), '') IS NOT NULL`,
     or(
-      drizzleSql`${releaseInstantSql()} <= ${now}`,
+      countdown,
       and(
-        isNotNull(discogReleases.revealDate),
-        drizzleSql`${releaseInstantSql(discogReleases.revealDate)} <= ${now}`
-      )
-    ),
-    drizzleSql`EXISTS (
+        or(
+          drizzleSql`${releaseInstantSql()} <= ${now}`,
+          and(
+            isNotNull(discogReleases.revealDate),
+            drizzleSql`${releaseInstantSql(discogReleases.revealDate)} <= ${now}`
+          )
+        ),
+        drizzleSql`EXISTS (
       SELECT 1
       FROM ${providerLinks}
       WHERE ${providerLinks.releaseId} = ${discogReleases.id}
         AND ${providerLinks.ownerType} = 'release'
         AND NULLIF(BTRIM(${providerLinks.url}), '') IS NOT NULL
-    )`,
+    )`
+      )
+    ),
     drizzleSql`EXISTS (
       SELECT 1
       FROM ${libraryAssetApprovalStatuses}

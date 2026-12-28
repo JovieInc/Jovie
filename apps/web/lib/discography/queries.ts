@@ -77,6 +77,7 @@ export interface PublicDiscogReleaseLite {
   slug: string | null;
   releaseType: DiscogRelease['releaseType'];
   releaseDate: string | null;
+  songCountdown?: boolean;
   releaseTimeZone?: string;
   revealDate: string | null;
   artworkUrl: string | null;
@@ -388,7 +389,9 @@ export async function getLatestReleaseForProfile(
  */
 export async function getLatestReleaseByUsername(
   usernameNormalized: string
-): Promise<(DiscogRelease & { releaseTimeZone: string }) | null> {
+): Promise<
+  (DiscogRelease & { releaseTimeZone: string; songCountdown: boolean }) | null
+> {
   const [release] = await db
     .select({
       id: discogReleases.id,
@@ -435,6 +438,7 @@ export async function getLatestReleaseByUsername(
     ? {
         ...release,
         releaseTimeZone: releaseZone(release.metadata?.releaseTimeZone),
+        songCountdown: release.metadata?.songCountdown === true,
       }
     : null;
 }
@@ -495,6 +499,7 @@ export async function getReleasesForProfileLite(
       title: discogReleases.title,
       slug: discogReleases.slug,
       releaseType: discogReleases.releaseType,
+      songCountdown: drizzleSql<boolean>`COALESCE(${discogReleases.metadata}->>'songCountdown' = 'true',false)`,
       releaseTimeZone: drizzleSql<string>`${discogReleases.metadata}->>'releaseTimeZone'`,
       releaseDate: discogReleases.releaseDate,
       revealDate: discogReleases.revealDate,
@@ -801,7 +806,7 @@ export async function upsertRelease(
         artworkUrl: input.artworkUrl ?? null,
         spotifyPopularity: input.spotifyPopularity ?? null,
         sourceType: input.sourceType ?? 'ingested',
-        metadata: drizzleSql`jsonb_strip_nulls(jsonb_build_object('releaseTimeZone',${discogReleases.metadata}->'releaseTimeZone','discoveryCheckedAt',${discogReleases.metadata}->'discoveryCheckedAt')) || ${JSON.stringify(input.metadata ?? {})}::jsonb`,
+        metadata: drizzleSql`jsonb_strip_nulls(jsonb_build_object('songCountdown',${discogReleases.metadata}->'songCountdown','releaseTimeZone',${discogReleases.metadata}->'releaseTimeZone','discoveryCheckedAt',${discogReleases.metadata}->'discoveryCheckedAt')) || ${JSON.stringify(input.metadata ?? {})}::jsonb`,
         updatedAt: now,
       },
     })

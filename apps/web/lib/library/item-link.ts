@@ -11,6 +11,7 @@ type ReleaseItem = Pick<
       LibraryReleaseAsset,
       | 'approvalStatus'
       | 'releaseDate'
+      | 'songCountdown'
       | 'releaseTimeZone'
       | 'revealDate'
       | 'providerCount'

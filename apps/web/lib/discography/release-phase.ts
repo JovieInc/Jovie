@@ -5,6 +5,8 @@ export function phaseForRelease(
     releaseDate: string | Date | null;
     revealDate?: string | Date | null;
     releaseTimeZone?: string;
+    songCountdown?: boolean;
+    metadata?: Record<string, unknown> | null;
   },
   now?: Date
 ) {
@@ -12,7 +14,8 @@ export function phaseForRelease(
     release.releaseDate,
     release.revealDate,
     now,
-    release.releaseTimeZone
+    release.releaseTimeZone,
+    release.songCountdown === true || release.metadata?.songCountdown === true
   );
 }
 
@@ -53,7 +56,8 @@ export function determineReleasePhase(
   releaseDate: string | Date | null | undefined,
   revealDate: string | Date | null | undefined,
   now?: Date,
-  zone?: string
+  zone?: string,
+  songCountdown = false
 ): 'mystery' | 'revealed' | 'released' {
   const currentTime = now ?? new Date();
 
@@ -71,7 +75,7 @@ export function determineReleasePhase(
   }
 
   if (!revealDate) {
-    return 'mystery';
+    return songCountdown ? 'revealed' : 'mystery';
   }
 
   const resolvedRevealDate = releaseInstant(revealDate, zone);

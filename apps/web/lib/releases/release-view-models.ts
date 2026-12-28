@@ -43,6 +43,7 @@ export function mapReleaseToViewModel(
     title: release.title,
     artistNames: release.artistNames,
     releaseDate,
+    songCountdown: release.metadata?.songCountdown === true,
     releaseTimeZone: releaseZone(release.metadata?.releaseTimeZone),
     status: catalogReleaseStatus(
       release.status,
