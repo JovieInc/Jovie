@@ -155,7 +155,11 @@ describe('shrink-only count ratchet (merge-group safe)', () => {
       {
         cwd: join(__dirname, '../../..'),
         encoding: 'utf8',
-        env: { GITHUB_ACTIONS: 'true', GITHUB_EVENT_NAME: 'pull_request' },
+        env: {
+          NODE_ENV: 'test',
+          GITHUB_ACTIONS: 'true',
+          GITHUB_EVENT_NAME: 'pull_request',
+        },
       }
     );
 
