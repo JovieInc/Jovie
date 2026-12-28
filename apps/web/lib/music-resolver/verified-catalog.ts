@@ -297,6 +297,7 @@ async function confirmIndexedIsrc(
   const { musicBrainzRequest, executeWithCircuitBreaker } = await import(
     '@/lib/dsp-enrichment/providers/musicbrainz'
   );
+  const { artistId } = row;
   const [exact, aliases] = await Promise.all([
     executeWithCircuitBreaker(
       () =>
@@ -307,10 +308,10 @@ async function confirmIndexedIsrc(
         ),
       signal
     ),
-    row.artistId && /[^\p{Script=Latin}\p{Script=Common}]/u.test(row.artist)
+    artistId && /[^\p{Script=Latin}\p{Script=Common}]/u.test(row.artist)
       ? import('@/lib/dsp-enrichment/providers/musicbrainz-artist-aliases')
           .then(module =>
-            module.lookupMusicBrainzArtistNameAliases(row.artistId!, signal)
+            module.lookupMusicBrainzArtistNameAliases(artistId, signal)
           )
           .catch(() => [])
       : [],

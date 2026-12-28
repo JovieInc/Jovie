@@ -194,7 +194,7 @@ async function prepareDiscovery(
                   .filter(
                     item => item.search && item.isrc && item.group.length === 1
                   )
-                  .map(item => item.group[0]!)
+                  .flatMap(item => item.group)
               ),
           };
         }
