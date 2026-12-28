@@ -26,7 +26,7 @@ export default async function SignInPage({
   if (authResult.state !== CanonicalUserState.UNAUTHENTICATED) {
     redirect(
       getAuthenticatedAuthEntryRedirectFromParams(authResult.state, params, {
-        isPaidSubscriber: authResult.context?.isPro ?? false,
+        isPaidSubscriber: authResult.context?.isPro,
       })
     );
   }

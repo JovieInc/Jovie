@@ -24,7 +24,9 @@ async function fetchRecentReleases(
     '/api/dashboard/recent-releases',
     { signal }
   );
-  return response.releases || [];
+  if (!Array.isArray(response.releases))
+    throw new Error('Release list unavailable');
+  return response.releases;
 }
 
 /**

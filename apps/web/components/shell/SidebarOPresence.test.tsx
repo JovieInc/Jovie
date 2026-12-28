@@ -94,6 +94,7 @@ describe('SidebarOPresence as the mini player', () => {
 
   it('draws one glyph and keeps the row and slot boxes the same as idle', () => {
     const idle = render(<SidebarOPresence />);
+    expect(idle.container.querySelector('[data-attending]')).toBeNull();
     const idleRow = layoutClasses(
       screen.getByTestId(SIDEBAR_O_PRESENCE_TEST_ID)
     );

@@ -51,8 +51,12 @@ export function selectHomeLeadRelease(
   if (released.length === 0) return null;
 
   const mostOpened = released
-    .filter(release => (release.weeklyStreams ?? 0) > 0)
-    .toSorted((a, b) => (b.weeklyStreams ?? 0) - (a.weeklyStreams ?? 0))[0];
+    .flatMap(release =>
+      typeof release.weeklyStreams === 'number' && release.weeklyStreams > 0
+        ? [{ release, clicks: release.weeklyStreams }]
+        : []
+    )
+    .toSorted((a, b) => b.clicks - a.clicks)[0]?.release;
   const lead =
     mostOpened ??
     released.toSorted((a, b) => releaseTime(b) - releaseTime(a))[0];

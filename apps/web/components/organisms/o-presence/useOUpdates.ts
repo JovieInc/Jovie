@@ -73,7 +73,7 @@ export function useOUpdates(): {
           const earlier = merged.get(item.spec.key);
           merged.set(item.spec.key, {
             spec: item.spec,
-            count: item.count + (earlier?.count ?? 0),
+            count: earlier ? item.count + earlier.count : item.count,
           });
         }
         return merged;

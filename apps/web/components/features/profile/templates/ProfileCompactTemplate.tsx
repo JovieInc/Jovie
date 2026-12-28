@@ -288,7 +288,7 @@ export function ProfileCompactTemplate({
   const hasContacts = contacts.some(contact => contact.channels.length > 0);
   const hasTip =
     showPayButton && socialLinks.some(link => link.platform === 'venmo');
-  const hasReleases = (releases?.length ?? 0) >= 2;
+  const hasReleases = releases !== undefined && releases.length >= 2;
   const publicProfileNavIds = getPermittedPublicProfileNavigation()
     .map(destination => destination.id)
     .join(',');
@@ -349,10 +349,7 @@ export function ProfileCompactTemplate({
   const hideEmptyCatalogTabs = shouldHideEmptyCatalogTabs({
     isDesktopLayout,
     catalogLoadFailed,
-    hasCatalogReleases: hasCompactCatalogReleases(
-      releases ?? [],
-      latestRelease
-    ),
+    hasCatalogReleases: hasCompactCatalogReleases(releases, latestRelease),
   });
   useCanonicalProfileMode(
     requestedMode,

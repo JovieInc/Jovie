@@ -42,6 +42,7 @@ describe('ContributionGraph', () => {
 
   it('renders an empty year without throwing', () => {
     const { container } = render(<ContributionGraph data={[]} year={2026} />);
+    expect(container.querySelector('[title*="Not measured"]')).not.toBeNull();
     expect(container.querySelectorAll('.aspect-square')).toHaveLength(53 * 7);
     expect(screen.getByText('Less')).toBeInTheDocument();
     expect(screen.getByText('More')).toBeInTheDocument();

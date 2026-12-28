@@ -100,3 +100,29 @@ export const Rtl: Story = {
     ),
   ],
 };
+
+/** The profile stays visible when the catalog cannot be fetched. */
+export const Offline: Story = {
+  args: { releases: undefined, platforms: [] },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByText(
+        'Recent releases are unavailable right now.'
+      )
+    ).toBeVisible();
+  },
+};
+
+/** An unsuccessful claim cannot grant access to the public page. */
+export const PermissionDenied: Story = {
+  args: { stage: 'not_confirmed', isPublic: false, releases: undefined },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.queryByRole('link', { name: 'See Your Page' })
+    ).toBeNull();
+    await expect(
+      canvas.getByRole('link', { name: 'See What You Can Do' })
+    ).toBeVisible();
+  },
+};

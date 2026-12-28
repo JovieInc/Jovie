@@ -76,6 +76,23 @@ describe('getUserDashboardAnalytics view metrics', () => {
     );
   });
 
+  it.each([
+    [],
+    [{ total_views: null }],
+    [{ total_views: 0, unique_views: '' }],
+  ])(
+    'rejects missing dashboard counts without issuing a measured-zero receipt (%#)',
+    async (...rows) => {
+      hoisted.dbExecuteMock.mockResolvedValue({ rows });
+      const { getUserDashboardAnalytics } = await import(
+        '@/lib/db/queries/analytics'
+      );
+      await expect(
+        getUserDashboardAnalytics('user_123', '30d', 'traffic')
+      ).rejects.toThrow(/unavailable/);
+    }
+  );
+
   it('returns unique_views from daily_profile_views-backed total views', async () => {
     hoisted.dbExecuteMock.mockResolvedValue({
       rows: [

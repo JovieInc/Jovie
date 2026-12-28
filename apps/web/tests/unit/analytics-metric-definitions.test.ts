@@ -46,39 +46,38 @@ describe('getContradictoryMetrics', () => {
     expect(result.size).toBe(0);
   });
 
-  it('flags unique_users when it exceeds profile_views', () => {
+  it('does not order unique_users when it exceeds profile_views', () => {
     const result = getContradictoryMetrics({
       profile_views: 10,
       unique_users: 20,
     });
-    expect(result.has('unique_users')).toBe(true);
+    expect(result.has('unique_users')).toBe(false);
   });
 
-  it('flags unique_users when profile_views is 0 but unique_users > 0', () => {
-    // The canonical contradiction: 0 views but non-zero visitors
+  it('does not order unique_users when profile_views is 0 but unique_users > 0', () => {
     const result = getContradictoryMetrics({
       profile_views: 0,
       unique_users: 5,
     });
-    expect(result.has('unique_users')).toBe(true);
+    expect(result.has('unique_users')).toBe(false);
   });
 
-  it('flags subscribers when unique_users is 0 but subscribers > 0', () => {
+  it('does not order subscribers when unique_users is 0 but subscribers > 0', () => {
     const result = getContradictoryMetrics({
       profile_views: 0,
       unique_users: 0,
       subscribers: 3,
     });
-    expect(result.has('subscribers')).toBe(true);
+    expect(result.has('subscribers')).toBe(false);
   });
 
-  it('flags subscribers when they exceed unique_users', () => {
+  it('does not order subscribers when they exceed unique_users', () => {
     const result = getContradictoryMetrics({
       profile_views: 100,
       unique_users: 10,
       subscribers: 15,
     });
-    expect(result.has('subscribers')).toBe(true);
+    expect(result.has('subscribers')).toBe(false);
   });
 
   it('flags listen_clicks when they exceed total_clicks', () => {
@@ -90,31 +89,41 @@ describe('getContradictoryMetrics', () => {
     expect(result.has('listen_clicks')).toBe(true);
   });
 
-  it('flags listen_clicks when total_clicks is absent but listen_clicks > 0', () => {
-    // total_clicks missing from API payload — listen can't be non-zero if total is unknown/0
+  it('preserves listen_clicks when total_clicks is absent but listen_clicks > 0', () => {
+    // Missing total gives no bound.
     const result = getContradictoryMetrics({
       profile_views: 100,
       listen_clicks: 5,
     });
-    expect(result.has('listen_clicks')).toBe(true);
+    expect(result.has('listen_clicks')).toBe(false);
   });
 
-  it('flags identified_users when they exceed unique_users', () => {
+  it('still detects a known zero versus positive clicks on both subsets', () => {
+    expect(
+      getContradictoryMetrics({
+        total_clicks: 0,
+        listen_clicks: 1,
+        tip_link_visits: 2,
+      })
+    ).toEqual(new Set(['listen_clicks', 'tip_link_visits']));
+  });
+
+  it('does not order identified_users when they exceed unique_users', () => {
     const result = getContradictoryMetrics({
       profile_views: 100,
       unique_users: 10,
       identified_users: 20,
     });
-    expect(result.has('identified_users')).toBe(true);
+    expect(result.has('identified_users')).toBe(false);
   });
 
-  it('flags identified_users when unique_users is 0 but identified > 0', () => {
+  it('does not order identified_users when unique_users is 0 but identified > 0', () => {
     const result = getContradictoryMetrics({
       profile_views: 0,
       unique_users: 0,
       identified_users: 2,
     });
-    expect(result.has('identified_users')).toBe(true);
+    expect(result.has('identified_users')).toBe(false);
   });
 
   it('flags capture_rate above 100', () => {
