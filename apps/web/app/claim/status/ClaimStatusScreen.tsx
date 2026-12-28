@@ -13,9 +13,13 @@ import { SUPPORT_EMAIL } from '@/constants/domains';
 import { APP_ROUTES } from '@/constants/routes';
 import { CLAIM_REJECTION_REFUND_STATUS_MESSAGE } from '@/lib/billing/offer/claim-rejection';
 import { paidScreen, sidebarCard } from '@/lib/billing/offer/paid';
-import { PROOF_PLACE_LABELS } from '@/lib/claim/artist-proof';
-import { CLAIM_STATUS_HREF } from '@/lib/claim/claim-status-href';
+import { PROOF_PLACE_LABELS, proofPasteText } from '@/lib/claim/artist-proof';
+import {
+  CLAIM_STATUS_HREF,
+  CLAIM_STEPS_HREF,
+} from '@/lib/claim/claim-status-href';
 import { ClaimHeading, useReviewTime } from '@/lib/claim/ReviewTime';
+import { CopyProofText } from './CopyProofText';
 import {
   CLAIM_STATUS_ERRORS,
   type ClaimStatusError,
@@ -36,6 +40,8 @@ export interface ClaimStatusScreenProps {
   readonly canRequestBadge?: boolean;
   readonly isPublic?: boolean;
   readonly waitingForSpotify?: boolean;
+  /** The artist came back to the steps after telling us where the code is. */
+  readonly backToSteps?: boolean;
   readonly proof: ReturnType<typeof claimView> | null;
   readonly now: Date;
   readonly error: ClaimStatusError | null;
@@ -90,16 +96,18 @@ export function ClaimStatusScreen({
   preview,
   canRequestBadge,
   isPublic,
+  backToSteps,
   getCodeAction,
   sendProofAction,
 }: ClaimStatusScreenProps) {
   const stage = proof?.stage;
   const more = stage === 'more_proof_needed';
-  const editing = more || stage === 'proof_needed';
+  const reopened = backToSteps ? proof?.reopen : null;
+  const editing = more || stage === 'proof_needed' || Boolean(reopened);
   const paid = paidCheckout || proof?.paid;
-  const active = proof?.active;
+  const active = proof?.active ?? reopened;
   const confirmed = proof?.stage === 'approved' && isPublic === true;
-  const checking = stage === 'being_checked';
+  const checking = stage === 'being_checked' && !reopened;
   const time = useReviewTime(proof?.proofSentAt, now);
   const place = proof?.proofPlace
     ? PROOF_PLACE_LABELS[proof.proofPlace]
@@ -108,7 +116,7 @@ export function ClaimStatusScreen({
   const showPreview = preview && (confirmed || checking);
   return (
     <UpgradeScreen
-      {...confirmationFrame(editing || confirmed)}
+      {...confirmationFrame(editing || confirmed || rejected)}
       preview={
         showPreview ? (
           <>
@@ -194,10 +202,16 @@ export function ClaimStatusScreen({
               <ProofForm
                 handle={proof.handle}
                 {...active}
+                place={proof.proofPlace}
                 sendProofAction={sendProofAction}
               />
             ) : (
               <GetCodeForm getCodeAction={getCodeAction} />
+            )}
+            {reopened && (
+              <Button asChild variant='ghost' className='mt-3'>
+                <Link href={CLAIM_STATUS_HREF}>{paidScreen.keep}</Link>
+              </Button>
             )}
             <p className='mt-3 flex items-center justify-between gap-3 text-start text-xs text-secondary-token'>
               {paidScreen.noBio}
@@ -210,27 +224,45 @@ export function ClaimStatusScreen({
             </p>
           </div>
         ) : (
-          <div className='mt-8 flex flex-wrap items-center justify-center gap-3'>
-            {waitingForSpotify && (
-              <Action href={CLAIM_STATUS_HREF}>Check Again</Action>
+          <>
+            {checking && proof.sentCode && (
+              <div className='mt-6 text-start'>
+                <CopyProofText
+                  text={proofPasteText(
+                    proof.handle,
+                    proof.sentCode,
+                    proof.proofPlace ?? 'spotify_bio'
+                  )}
+                />
+              </div>
             )}
-            {rejected ? (
-              <Action
-                href={`mailto:${SUPPORT_EMAIL}?subject=Please%20review%20my%20artist%20claim%20again`}
-              >
-                {paidScreen.support}
-              </Action>
-            ) : confirmed ? (
-              <>
-                <Action href={`/${encodeURIComponent(proof.handle)}`}>
-                  {paidScreen.see}
+            <div className='mt-8 flex flex-wrap items-center justify-center gap-3'>
+              {waitingForSpotify && (
+                <Action href={CLAIM_STATUS_HREF}>Check Again</Action>
+              )}
+              {rejected ? (
+                <Action
+                  href={`mailto:${SUPPORT_EMAIL}?subject=Please%20review%20my%20artist%20claim%20again`}
+                >
+                  {paidScreen.support}
                 </Action>
-                {canRequestBadge && <RequestBadge />}
-              </>
-            ) : (
-              <Action href={APP_ROUTES.DASHBOARD}>{paidScreen.open}</Action>
-            )}
-          </div>
+              ) : confirmed ? (
+                <>
+                  <Action href={`/${encodeURIComponent(proof.handle)}`}>
+                    {paidScreen.see}
+                  </Action>
+                  {canRequestBadge && <RequestBadge />}
+                </>
+              ) : (
+                <Action href={APP_ROUTES.DASHBOARD}>{paidScreen.open}</Action>
+              )}
+              {checking && proof.reopen && (
+                <Button asChild variant='ghost'>
+                  <Link href={CLAIM_STEPS_HREF}>{paidScreen.back}</Link>
+                </Button>
+              )}
+            </div>
+          </>
         )}
         {paidCheckout && <PaidReceipt />}
       </section>
