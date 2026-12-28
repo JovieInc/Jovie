@@ -26,6 +26,7 @@ import {
   formatInvariantFinding,
   type MetricEntry,
   type MetricReading,
+  SCREEN_PAIRS,
 } from './invariants';
 
 /** Dashboard payload shape consumed by the invariant check. */
@@ -167,9 +168,9 @@ export function evaluateDashboardAnalyticsInvariants(
   const subsetRelations: AnalyticsInvariantInput['subsetRelations'] = [
     // Listen clicks are a filtered slice of total link clicks (same
     // click population, same bot filter, same range).
-    { parent: 'total_clicks', child: 'listen_clicks' },
+    { parent: SCREEN_PAIRS.listen[0], child: SCREEN_PAIRS.listen[1] },
     // Tip visits are also a slice of that click population.
-    { parent: 'total_clicks', child: 'tip_link_visits' },
+    { parent: SCREEN_PAIRS.tips[0], child: SCREEN_PAIRS.tips[1] },
   ];
 
   const conversionRates: ConversionRateDeclaration[] = [
