@@ -3412,8 +3412,8 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   /* Blur — header backdrop (migrated from linear blur token, JOV-5465) */
   --blur-header: 20px;
 
-  /* Canonical press-feedback scale for pressable elements
-     (.claude/rules/ui.md + .claude/rules/motion.md — tactile, interruptible) */
+  /* Web presses never scale (JOV-18359). Only the native projection still
+     reads this, until its own change removes it. */
   --scale-press: 0.98;
 
   /* Pre-composed transition patterns (extracted from Linear)
@@ -3562,38 +3562,6 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   /* Blur values */
   --liquid-glass-blur: 24px;
   --liquid-glass-blur-intense: 40px;
-
-  /* Profile dock press: glyph compression and an underdamped spring release
-     (zeta 0.5, ~16% overshoot of the 7% press depth), played over the
-     cinematic duration so reduced motion zeroes it with every other token. */
-  --profile-dock-press-scale: 0.93;
-  --profile-dock-press-release-easing: linear(
-    0,
-    0.1044,
-    0.3403,
-    0.6105,
-    0.8494,
-    1.0234,
-    1.1244,
-    1.1616,
-    1.1531,
-    1.1184,
-    1.0746,
-    1.0336,
-    1.0023,
-    0.9828,
-    0.9744,
-    0.9742,
-    0.979,
-    0.986,
-    0.9929,
-    0.9985,
-    1.0022,
-    1.004,
-    1.0043,
-    1.0026,
-    1
-  );
 }
 
 :root.dark {

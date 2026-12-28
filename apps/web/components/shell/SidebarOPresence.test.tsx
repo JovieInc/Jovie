@@ -72,7 +72,6 @@ describe('SidebarOPresence as the mini player', () => {
     const pause = screen.getByRole('button', {
       name: 'Pause Never Say A Word',
     });
-    expect(pause).toHaveAttribute('data-press-scale', 'none');
     fireEvent.click(pause);
     expect(player.onToggle).toHaveBeenCalledOnce();
     expect(screen.queryByRole('link', { name: 'Open Chat' })).toBeNull();
