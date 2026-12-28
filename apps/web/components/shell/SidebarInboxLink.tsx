@@ -5,13 +5,11 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { type MouseEvent, type PointerEvent, useContext } from 'react';
 import { INBOX_NAVIGATION_ITEM_ID } from '@/components/features/dashboard/dashboard-nav/navigation-state';
+import { homeAttentionLabel } from '@/components/features/dashboard/dashboard-nav/shell-nav-helpers';
 import { usePendingNavigation } from '@/components/features/dashboard/dashboard-nav/use-pending-navigation';
 import { APP_ROUTES } from '@/constants/routes';
 import { useIsElectronRuntime } from '@/lib/desktop/electron-bridge';
-import {
-  formatInboxPendingWorkLabel,
-  type InboxNavigationAvailability,
-} from '@/lib/inbox/navigation-availability';
+import type { InboxNavigationAvailability } from '@/lib/inbox/navigation-availability';
 import {
   navigationInputMethodFromClick,
   startNavigationTelemetry,
@@ -70,19 +68,14 @@ export function SidebarInboxLink({
     availability?.state === 'available' &&
     availability.minimumPendingCount !== undefined &&
     availability.minimumPendingCount > 0;
-  const attentionLabel = pending
-    ? formatInboxPendingWorkLabel(pendingCount)
-    : partial
-      ? `At least ${formatInboxPendingWorkLabel(availability.minimumPendingCount)}`
-      : undefined;
-  const detail =
-    attentionLabel ??
-    (availability?.state === 'empty'
-      ? 'all caught up'
-      : qualified
-        ? 'notifications'
-        : undefined);
-  const label = detail ? `Home — ${detail}` : 'Home';
+  const label =
+    pending || partial || qualified || availability?.state === 'empty'
+      ? homeAttentionLabel(
+          availability?.state,
+          pendingCount,
+          availability?.minimumPendingCount
+        )
+      : 'Home';
 
   const handlePointerDown = (event: PointerEvent<HTMLAnchorElement>) => {
     if (!isPlainPrimaryClick(event) || inboxIsCurrent) return;

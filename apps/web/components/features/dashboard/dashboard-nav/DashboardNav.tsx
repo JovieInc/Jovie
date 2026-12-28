@@ -371,9 +371,8 @@ export function DashboardNav({
             // with the Home nav row (exact name "Home").
             label={homeAttentionLabel(
               inboxNavigation?.state,
-              inboxNavigation?.state === 'available'
-                ? (inboxNavigation.pendingCount ?? undefined)
-                : undefined
+              inboxNavigation?.pendingCount,
+              inboxNavigation?.minimumPendingCount
             )}
             itemId={homeNavItem.id}
             attention={inboxNavigation?.state ?? 'unknown'}

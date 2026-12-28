@@ -59,9 +59,11 @@ export function shouldShowInboxNavigation(
 }
 
 /** Count-aware pending-work label — a lone item stays singular. */
-export function formatInboxPendingWorkLabel(pendingCount: number): string {
-  const phrase =
-    pendingCount === 1 ? 'Item Needs Attention' : 'Items Need Attention';
-
-  return `${pendingCount} ${phrase}`;
+export function formatInboxPendingWorkLabel(
+  pendingCount: number | { minimum: number }
+): string {
+  const exact = typeof pendingCount === 'number';
+  const count = exact ? pendingCount : pendingCount.minimum;
+  const phrase = count === 1 ? 'Item Needs Attention' : 'Items Need Attention';
+  return `${exact ? '' : 'At least '}${count} ${phrase}`;
 }

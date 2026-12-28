@@ -300,7 +300,8 @@ describe('DashboardNav route warming', () => {
       overrides: { inboxNavigation: { state: 'available', pendingCount: 3 } },
     });
     const bell = view.container.querySelector('[data-inbox-attention]');
-    expect(bell).toHaveAccessibleName('Home — notifications');
+    expect(bell).toHaveAccessibleName('Home — At least 3 Items Need Attention');
+    expect(bell).not.toHaveAccessibleName('Home — 3 Items Need Attention');
     expect(view.container.querySelector('[data-inbox-count]')).toBeNull();
   });
 
