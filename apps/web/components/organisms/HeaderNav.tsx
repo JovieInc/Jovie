@@ -3,6 +3,7 @@
 
 import './HeaderNav.css';
 import { Button, PlainButton } from '@jovie/ui';
+import { JovieWordmark } from '@jovie/ui/brand';
 import { ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import {
@@ -620,10 +621,12 @@ export function HeaderNav({
                     logoSize={logoSize}
                     logoMarkSize={logoMarkSize}
                     variant={logoVariant}
-                    collapsed={
-                      isMarketingGlass && logoVariant !== 'icon'
-                        ? isScrolled
-                        : undefined
+                    mark={
+                      isMarketingGlass && logoVariant !== 'icon' ? (
+                        // 16px on a phone; MarketingHeader.css draws it at
+                        // 14px beside the links.
+                        <JovieWordmark height={16} collapsed={isScrolled} />
+                      ) : undefined
                     }
                     className={cn(
                       'rounded-md',
