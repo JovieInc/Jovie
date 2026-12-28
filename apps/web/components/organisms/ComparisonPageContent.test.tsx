@@ -29,6 +29,7 @@ describe('ComparisonPageContent', () => {
     ).toContain(encodeURIComponent(data.heroImage.src));
 
     const table = screen.getByRole('table');
+    expect(table.closest('.public-container')).not.toBeNull();
     expect(within(table).getAllByRole('row')).toHaveLength(
       data.features.length + 1
     );

@@ -1,5 +1,4 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { type ComponentPropsWithoutRef, forwardRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { banner } from '@/components/feedback/banner-store';
 import { DesktopUpdateControl } from '@/components/organisms/desktop-update/DesktopUpdateControl';
@@ -12,22 +11,12 @@ import {
 } from './SidebarDock';
 import { DockWhatsNewCard } from './SidebarDockCards';
 
-// Expose the Next Link contract without starting a router in jsdom.
-vi.mock('next/link', () => ({
-  default: forwardRef<
-    HTMLAnchorElement,
-    ComponentPropsWithoutRef<'a'> & { readonly prefetch?: boolean }
-  >(function TestLink({ prefetch, ...props }, ref) {
-    return <a {...props} data-prefetch={String(prefetch)} ref={ref} />;
-  }),
-}));
-
 const release = {
   id: '2026-10-15',
   title: 'Your latest releases',
   date: '2026-10-15',
   summary: 'See what changed.',
-  url: '/changelog',
+  url: 'https://jov.ie/changelog/2026-10-15',
   highlights: [],
   dogfood: [],
 };
@@ -75,7 +64,9 @@ describe('SidebarDock cards on the sidebar surface', () => {
     expect(card).toHaveAttribute('data-dock-card', 'whats-new');
     expect(card.querySelector('img')).toHaveAttribute(
       'src',
-      expect.stringContaining('/images/changelog/sidebar-announcement.webp')
+      expect.stringContaining(
+        encodeURIComponent('/images/changelog/sidebar-announcement.webp')
+      )
     );
     expect(within(card).getByRole('heading')).toHaveTextContent(release.title);
     expect(within(card).getByText(release.summary)).toBeVisible();
@@ -84,8 +75,9 @@ describe('SidebarDock cards on the sidebar surface', () => {
       name: 'Read update: Your latest releases',
     });
     expect(link).toHaveTextContent('Read update');
-    expect(link).toHaveAttribute('href', '/changelog');
-    expect(link).toHaveAttribute('data-prefetch', 'false');
+    expect(link).toHaveAttribute('href', release.url);
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     expect(link).not.toHaveClass('bg-btn-primary');
     expect(within(card).getAllByRole('button')).toHaveLength(1);
     await expectNoA11yViolations(container);
@@ -102,6 +94,7 @@ describe('SidebarDock cards on the sidebar surface', () => {
     const src = '/images/changelog/setup.webp';
     render(
       <DockWhatsNewCard
+        url={release.url}
         title={title}
         deck='October 15, 2026'
         picture={src}
@@ -113,13 +106,35 @@ describe('SidebarDock cards on the sidebar surface', () => {
     expect(within(card).getByRole('heading')).toHaveTextContent(title);
     expect(within(card).getByText('October 15, 2026')).toBeVisible();
     const image = card.querySelector('img');
-    expect(image).toHaveAttribute('src', expect.stringContaining(src));
+    expect(image).toHaveAttribute(
+      'src',
+      expect.stringContaining(encodeURIComponent(src))
+    );
     expect(image).toHaveClass('object-left');
     if (image) fireEvent.error(image);
     expect(card.querySelector('img')).not.toHaveClass('object-left');
     expect(card.querySelector('img')).toHaveAttribute(
       'src',
-      expect.stringContaining('/images/changelog/sidebar-announcement.webp')
+      expect.stringContaining(
+        encodeURIComponent('/images/changelog/sidebar-announcement.webp')
+      )
+    );
+  });
+
+  it('asks for a picture sized to the card, not the original file', () => {
+    render(
+      <DockWhatsNewCard
+        url={release.url}
+        title={release.title}
+        picture='/images/changelog/setup.webp'
+        onOpen={vi.fn()}
+        onDismiss={vi.fn()}
+      />
+    );
+    const image = screen.getByRole('region').querySelector('img');
+    expect(image).toHaveAttribute('sizes', '320px');
+    expect(image?.getAttribute('srcset')).toContain(
+      '/_next/image?url=%2Fimages%2Fchangelog%2Fsetup.webp&w=640'
     );
   });
 

@@ -52,6 +52,10 @@ function checkIcons(icons, label) {
   }
 }
 
+// Sites whose terms bar combining their service with outside software.
+// DistroKid: https://distrokid.com/terms (Sep 24 2026), restrictions on use.
+const BARRED_HOSTS = ['distrokid.com'];
+
 const visited = new Set();
 function checkModule(reference, parent = root) {
   const { url, source } = artifact(reference, parent);
@@ -71,6 +75,14 @@ function checkModule(reference, parent = root) {
 
 const manifest = JSON.parse(artifact('manifest.json').source);
 assert.equal(manifest.manifest_version, 3);
+for (const pattern of [
+  ...(manifest.host_permissions ?? []),
+  ...(manifest.optional_host_permissions ?? []),
+  ...(manifest.content_scripts ?? []).flatMap(script => script.matches ?? []),
+]) {
+  const barred = BARRED_HOSTS.find(host => pattern.includes(host));
+  assert(!barred, `${pattern}: the terms of ${barred} bar this extension`);
+}
 checkIcons(manifest.icons, 'Manifest icons');
 checkIcons(manifest.action?.default_icon, 'Toolbar icons');
 assert.equal(manifest.background?.type, 'module');

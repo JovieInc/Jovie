@@ -67,9 +67,10 @@ vi.mock('@/lib/flags/client', () => ({ useAppFlag: () => false }));
 vi.mock('@/lib/blob/upload-presigned-lazy', () => ({
   uploadPresignedLazy: h.upload,
 }));
-vi.mock('@/components/jovie/components/ChatUsageAlert', () => ({
-  ChatUsageAlert: () => null,
-}));
+vi.mock(
+  '@/components/jovie/components/ChatUsageAlert',
+  () => import('@/tests/fixtures/chat-usage-slot')
+);
 vi.mock('@/components/jovie/components/EntityResolutionProvider', () => ({
   EntityResolutionProvider: ({ children }: { children: React.ReactNode }) =>
     children,
@@ -123,37 +124,12 @@ describe('chat attachment ownership', () => {
     vi.useRealTimers();
   });
 
-  it('keeps Open Document outside the scrolling transcript', async () => {
-    renderWithQueryClient(
-      <JovieChat conversationId='draft-owner-thread' enableDocumentFocus />
-    );
-    const action = await screen.findByRole('button', { name: 'Open Document' });
-    expect(action).toBeVisible();
-    expect(screen.getByTestId('chat-message-scroll')).not.toContainElement(
-      action
-    );
-  });
-
-  it('keeps Open Document out of a thread with only blank text', async () => {
-    const history = h.history;
-    h.history = {
-      ...history,
-      messages: history.messages.map(message => ({
-        ...message,
-        content: '   ',
-      })),
-    };
-    try {
-      renderWithQueryClient(
-        <JovieChat conversationId='draft-owner-thread' enableDocumentFocus />
-      );
-      await screen.findByRole('region', { name: 'Conversation messages' });
-      expect(
-        screen.queryByRole('button', { name: 'Open Document' })
-      ).not.toBeInTheDocument();
-    } finally {
-      h.history = history;
-    }
+  it('shows no document button over the conversation', async () => {
+    renderWithQueryClient(<JovieChat conversationId='draft-owner-thread' />);
+    await screen.findByRole('region', { name: 'Conversation messages' });
+    expect(
+      screen.queryByRole('button', { name: /open document/i })
+    ).not.toBeInTheDocument();
   });
 
   it('lets keyboard users reach the conversation transcript', async () => {
@@ -211,6 +187,7 @@ describe('chat attachment ownership', () => {
           },
         });
       });
+      expect(h.inputProps?.onFileAttach).toBeTypeOf('function');
       expect(h.inputProps?.pendingFiles).toHaveLength(1);
       expect(h.inputProps?.pendingFiles?.[0].status).toBe('ready');
       const input = screen.getByRole('textbox', { name: 'Draft' });

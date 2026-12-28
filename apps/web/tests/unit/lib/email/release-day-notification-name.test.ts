@@ -1,112 +1,53 @@
-import { describe, expect, it } from 'vitest';
-import type { ReleaseDayNotificationData } from '@/lib/email/templates/release-day-notification';
-import {
-  getReleaseDayNotificationEmail,
-  getReleaseDayNotificationHtml,
-  getReleaseDayNotificationSubject,
-  getReleaseDayNotificationText,
-  getReleaseDayUnsubscribeHeaders,
-} from '@/lib/email/templates/release-day-notification';
+import { expect, it, vi } from 'vitest';
+import { getReleaseDayNotificationEmail } from '@/lib/email/release-day-email';
+import { buildFanNotificationPreview } from '@/lib/email/templates/release-day-notification';
 
-/** Minimal valid fixture shared across all tests */
-const baseData: ReleaseDayNotificationData = {
-  artistName: 'Dua Lipa',
-  releaseTitle: 'Radical Optimism',
-  artworkUrl: 'https://cdn.example.com/art.jpg',
-  username: 'dualipa',
-  slug: 'radical-optimism',
-  streamingLinks: [
-    { providerId: 'spotify', url: 'https://open.spotify.com/album/123' },
-  ],
+vi.mock('@/lib/env-server', () => ({ env: {} }));
+const fixture = {
+  artistName: 'Ivo Lindqvist',
+  releaseTitle: 'Night Ferry',
+  username: 'ivo',
+  slug: 'night-ferry',
+  artworkUrl: null,
 };
-
-describe('release day notification subscriber name personalization', () => {
-  describe('getReleaseDayNotificationText', () => {
-    it('prefixes greeting when subscriberName is provided', () => {
-      const text = getReleaseDayNotificationText({
-        ...baseData,
-        subscriberName: 'Sarah',
-      });
-
-      expect(text).toMatch(/^Hey Sarah, /);
-      expect(text).toContain('Dua Lipa just launched new music');
+it.each(['single', 'EP', 'album'])(
+  'renders a fixed %s without a missing-cover gap',
+  kind => {
+    const { subject, text, html } = buildFanNotificationPreview({
+      ...fixture,
+      releaseType: kind.toLowerCase(),
     });
-
-    it('omits greeting when subscriberName is absent', () => {
-      const text = getReleaseDayNotificationText(baseData);
-
-      expect(text).not.toContain('Hey ');
-      expect(text).toMatch(/^Dua Lipa just launched new music/);
-    });
-
-    it('strips control characters from subscriberName', () => {
-      const text = getReleaseDayNotificationText({
-        ...baseData,
-        subscriberName: 'Sa\r\nra\th',
-      });
-
-      expect(text).toMatch(/^Hey Sarah, /);
-      expect(text).not.toMatch(/[\r\n\t].*Dua Lipa/);
-    });
+    expect(subject).toBe(`New ${kind} from Ivo Lindqvist`);
+    for (const body of [text, html]) {
+      expect(body).toContain(
+        `Ivo Lindqvist just released a new ${kind}, Night Ferry.`
+      );
+      expect(body).toContain(
+        'You asked for Ivo Lindqvist alerts. Jovie sends them.'
+      );
+      expect(body).toContain('/ivo/night-ferry');
+      expect(body).toContain('Unsubscribe');
+      expect(body).not.toMatch(/<img|Powered by|View all platforms|Hey /);
+    }
+  }
+);
+it('escapes names and wraps long titles', () => {
+  const { html } = buildFanNotificationPreview({
+    ...fixture,
+    artistName: '<script>',
+    releaseTitle: 'X'.repeat(250),
+    artworkUrl: 'https://example.com/cover.jpg',
   });
-
-  describe('getReleaseDayNotificationHtml', () => {
-    it('includes greeting paragraph when subscriberName is provided', () => {
-      const html = getReleaseDayNotificationHtml({
-        ...baseData,
-        subscriberName: 'Sarah',
-      });
-
-      expect(html).toContain('Hey Sarah,</p>');
-    });
-
-    it('omits greeting paragraph when subscriberName is absent', () => {
-      const html = getReleaseDayNotificationHtml(baseData);
-
-      expect(html).not.toContain('Hey ');
-    });
-
-    it('escapes HTML characters in subscriberName to prevent XSS', () => {
-      const html = getReleaseDayNotificationHtml({
-        ...baseData,
-        subscriberName: '<script>alert("xss")</script>',
-      });
-
-      expect(html).not.toContain('<script>');
-      expect(html).toContain('&lt;script&gt;');
-    });
-  });
-
-  describe('getReleaseDayNotificationSubject', () => {
-    it('is not affected by subscriberName', () => {
-      const withName = getReleaseDayNotificationSubject({
-        ...baseData,
-        subscriberName: 'Sarah',
-      });
-      const withoutName = getReleaseDayNotificationSubject(baseData);
-
-      expect(withName).toBe(withoutName);
-      expect(withName).toBe('Dua Lipa just launched new music');
-    });
-  });
-
-  describe('getReleaseDayUnsubscribeHeaders', () => {
-    it('includes correctly formatted List-Unsubscribe header', () => {
-      const headers = getReleaseDayUnsubscribeHeaders('dualipa');
-      expect(headers['List-Unsubscribe']).toMatch(/^<https?:\/\/.+\/dualipa>$/);
-    });
-
-    it('does not include List-Unsubscribe-Post (no POST endpoint yet)', () => {
-      const headers = getReleaseDayUnsubscribeHeaders('dualipa');
-      expect(headers['List-Unsubscribe-Post']).toBeUndefined();
-    });
-  });
-
-  describe('getReleaseDayNotificationEmail', () => {
-    it('includes headers in the email payload', () => {
-      const email = getReleaseDayNotificationEmail(baseData);
-      expect(email.headers).toBeDefined();
-      expect(email.headers!['List-Unsubscribe']).toContain('dualipa');
-    });
-  });
+  expect(html).toContain('&lt;script&gt;');
+  expect(html).toContain('overflow-wrap:anywhere');
+  expect(html.indexOf('<img')).toBeLessThan(html.indexOf('>Listen<'));
+});
+it('fails closed without signing material', () => {
+  expect(() =>
+    getReleaseDayNotificationEmail({
+      ...fixture,
+      subscriberId: 'fixture',
+      email: 'fan@example.com',
+    })
+  ).toThrow('Signed unsubscribe unavailable');
 });

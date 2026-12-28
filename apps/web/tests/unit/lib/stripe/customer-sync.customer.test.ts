@@ -91,6 +91,28 @@ describe('ensureStripeCustomer', () => {
     );
   });
 
+  it('leaves a missing customer owner to the caller', async () => {
+    mocks.fetchUserBillingDataByAppId.mockResolvedValue({
+      success: false,
+      error: 'User not found',
+    });
+    expect(await ensureStripeCustomer()).toMatchObject({
+      success: false,
+      error: 'User not found',
+    });
+    expect(mockRevenueFailure).not.toHaveBeenCalled();
+    expect(mocks.captureCriticalError).not.toHaveBeenCalled();
+  });
+
+  it('still reports a failed customer lookup', async () => {
+    mocks.fetchUserBillingDataByAppId.mockResolvedValue({
+      success: false,
+      error: 'database offline',
+    });
+    expect((await ensureStripeCustomer()).success).toBe(false);
+    expect(mockRevenueFailure).toHaveBeenCalledOnce();
+  });
+
   it('loads the current Better Auth user by app UUID', async () => {
     mocks.fetchUserBillingData.mockResolvedValue({
       error: 'User not found',
@@ -272,6 +294,7 @@ describe('ensureStripeCustomer', () => {
     const result = await ensureStripeCustomer();
 
     expect(mockRevenueFailure).toHaveBeenCalledExactlyOnceWith({
+      reportingOwner: 'customer-sync',
       stage: 'stripe_sync',
       severity: 'blocked',
       userId: APP_USER_ID,

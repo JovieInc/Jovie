@@ -11,6 +11,12 @@ export const PROD_BLOCKING_LABEL = 'prod-blocking';
 export const HANDOFF_WORKFLOW = 'prod-blocking-shipping-handoff.yml';
 export const GREEN_ENROLL_WORKFLOW = 'merge-queue-green-enroll.yml';
 
+/**
+ * Only these need main merged in. A new head starts every check over, so a
+ * green pull request keeps its head and the merge queue tests it with main.
+ */
+const STALE_STATES = new Set(['behind', 'blocked', 'dirty']);
+
 export function permissionDeniedText(text) {
   const body = String(text ?? '');
   return /\b403\b|forbidden|resource not accessible/i.test(body);
@@ -35,6 +41,7 @@ export function applyProdBlockingGitOps(
   { repo, prNumber, addCompounding = true }
 ) {
   const base = `repos/${repo}`;
+  let needsUpdate = false;
   const steps = [
     ['api', '-X', 'DELETE', `${base}/issues/${prNumber}/labels/lane-fix-red`],
     [
@@ -54,8 +61,15 @@ export function applyProdBlockingGitOps(
       `labels[]=${COMPOUNDING_LABEL}`,
     ]);
   }
-  steps.push(['api', '-X', 'PUT', `${base}/pulls/${prNumber}/update-branch`]);
-  for (const args of steps) {
+  const update = [
+    'api',
+    '-X',
+    'PUT',
+    `${base}/pulls/${prNumber}/update-branch`,
+  ];
+  const read = ['api', `${base}/pulls/${prNumber}`, '--jq', '.mergeable_state'];
+  for (const args of [...steps, read, update]) {
+    if (args === update && !needsUpdate) break;
     const result = ghArgs(args);
     if (
       !result.ok &&
@@ -63,6 +77,9 @@ export function applyProdBlockingGitOps(
       /not found|404/i.test(String(result.stderr ?? ''))
     ) {
       continue;
+    }
+    if (args === read) {
+      needsUpdate = STALE_STATES.has(String(result.stdout ?? '').trim());
     }
     if (!result.ok) {
       return {

@@ -31,15 +31,12 @@ const MUSIC_RESOLVER_FAMILY_FLAGS = {
 } as const;
 
 export const MUSICFETCH_RESIDUAL_ADAPTERS = [
-  'app/onboarding/actions/connect-spotify.ts',
-  'app/onboarding/actions/enrich-profile.ts',
   'lib/agent-acquisition/release-resolution.ts',
   'lib/discography/discovery.ts',
   'lib/discography/provider-links.ts',
   'lib/discography/unclaimed-artist-enrichment.ts',
   'lib/dsp-enrichment/jobs/musicfetch-enrichment.ts',
   'lib/ingestion/jobs.ts',
-  'lib/onboarding/claim-profile.ts',
 ] as const;
 
 export function isMusicResolverFamilyEnabled(

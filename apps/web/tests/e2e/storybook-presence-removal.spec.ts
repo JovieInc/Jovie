@@ -57,10 +57,10 @@ for (const width of [1440, 390, 320]) {
     const rows = root.getByRole('row');
     await expect(rows).toHaveCount(3);
     // Canonical row stays first and never offers removal.
-    await rows
+    const canonicalMenu = rows
       .nth(1)
-      .getByRole('button', { name: 'Actions for Fixture Artist' })
-      .click();
+      .getByRole('button', { name: 'Actions for Fixture Artist' });
+    await canonicalMenu.click();
     const animation = await page
       .getByRole('menu')
       .evaluate(element => getComputedStyle(element).animationDuration);
@@ -71,6 +71,10 @@ for (const width of [1440, 390, 320]) {
       page.getByRole('menuitem', { name: 'Remove From Jovie Profile' })
     ).toHaveCount(0);
     await page.keyboard.press('Escape');
+    // The closing menu hands focus back to its own trigger. Wait for that, or
+    // it can take focus from the next row and Enter reopens this menu.
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await expect(canonicalMenu).toBeFocused();
     const menu = rows
       .nth(2)
       .getByRole('button', { name: 'Actions for Fixture Artist' });

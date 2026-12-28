@@ -29,9 +29,10 @@ Values below are the registry's as of this doc; the registry wins.
 
 | Stream | What | Provider | From | Consent bases | Headers / footer | Suppression | Limit/h | Approval | Pauses |
 |---|---|---|---|---|---|---|---|---|---|
-| transactional | sign-in codes, receipts, dunning, verification, release emails to opted-in fans, artist-requested partner submissions | Resend | `notifications@send.jov.ie` | auth-request, account-transaction, opt-in, artist-request | none | delivery (hard bounce, invalid, abuse, legal) | 5000 | none | never (incident only) |
+| transactional | sign-in codes, receipts, dunning, verification, artist-requested partner submissions | Resend | `notifications@send.jov.ie` | auth-request, account-transaction, opt-in, artist-request | none | delivery (hard bounce, invalid, abuse, legal) | 5000 | none | never (incident only) |
 | lifecycle | onboarding and signup recovery to our users | Resend | `tim@send.jov.ie` (target `notify.jov.ie`) | account-relationship | List-Unsubscribe + one-click, postal address | all | 100 | Ovie outbound card | yes |
 | founder | 1:1 mail from Tim to existing relationships | Resend | `tim@send.jov.ie` (target `notify.jov.ie`) | existing-relationship | none | all | 50 | none | yes |
+| fan-alerts | Fixed release-day alerts only. Freeform copy stays on broadcast. | Resend | `alerts@send.jov.ie` (`EMAIL_STREAM_FAN_ALERTS_DOMAIN`, target `notify.jov.ie`) | opt-in | List-Unsubscribe + one-click, postal address | all | 2000 | none | yes |
 | broadcast | newsletters, changelog, weekly recaps to opted-in lists | Resend | `updates@send.jov.ie` (target `notify.jov.ie`) | opt-in | List-Unsubscribe + one-click, postal address | all | 2000 | Ovie outbound card | yes |
 | inbox | routing replies from an artist's Jovie inbox | Resend | `<artist>@jovie.fm` | inbound-reply | none | delivery | 200 | none | yes |
 | cold | prospects, claim invites, follow-ups | none (closed) | none (never `jov.ie`) | legitimate-interest | List-Unsubscribe + one-click, postal address | all | 0 | Ovie outbound card | yes |
@@ -91,7 +92,7 @@ webhooks only today, so Cloudflare bounces would go unseen.
 - `hardcoded-from`: a literal sender address (`from: 'x@y'`, `fromEmail = 'x@y'`).
 - `send-without-stream`: `sendEmail` / `sendStreamEmail` without `stream`, or
   an email `sendNotification` without `emailRoute`.
-- Registry invariants: cold never on `jov.ie` or Resend; lifecycle, broadcast
+- Registry invariants: cold never on `jov.ie` or Resend; lifecycle, fan-alerts, broadcast
   and cold keep one-click unsubscribe and the postal address.
 
 Sites that existed when the guard landed are grandfathered in
@@ -181,3 +182,26 @@ decision for amounts.
 - Resend Acceptable Use Policy: https://resend.com/legal/acceptable-use
 - Gmail sender guidelines: https://support.google.com/a/answer/81126
 - RFC 8058 one-click unsubscribe: https://www.rfc-editor.org/rfc/rfc8058
+
+## Purpose holds and subscription receipts
+
+An unlisted or `held` purpose skips transport on every stream and is recorded as `purpose-held`.
+
+Approval for `subscription-receipt` — Tim, Dec 26 2026, payment email only, paid invoices only.
+
+Only a live subscription payment settled at or after 2026-12-27 01:00 UTC triggers a receipt.
+Refunds, disputes and charges with a Stripe receipt requested are excluded.
+The frequent cron reads the last 48 hours of Stripe payment events, retries an unaccepted
+invoice once under the same key, and reports a missed ten-minute deadline once per invoice.
+
+Synthetic examples of the wording:
+
+| Payment | 390 px | 640 px |
+| --- | --- | --- |
+| First, confirmation pending | [Light](../screenshots/paid-receipt/pending-390-light.png) · [Dark](../screenshots/paid-receipt/pending-390-dark.png) | [Light](../screenshots/paid-receipt/pending-640-light.png) · [Dark](../screenshots/paid-receipt/pending-640-dark.png) |
+| First, confirmed | [Light](../screenshots/paid-receipt/confirmed-390-light.png) · [Dark](../screenshots/paid-receipt/confirmed-390-dark.png) | [Light](../screenshots/paid-receipt/confirmed-640-light.png) · [Dark](../screenshots/paid-receipt/confirmed-640-dark.png) |
+| Renewal | [Light](../screenshots/paid-receipt/renewal-390-light.png) · [Dark](../screenshots/paid-receipt/renewal-390-dark.png) | [Light](../screenshots/paid-receipt/renewal-640-light.png) · [Dark](../screenshots/paid-receipt/renewal-640-dark.png) |
+
+`founder-alert` is internal mail to the founder's own account only, sent when both
+the text (Summer) and the phone alert fail for one event (JOV-18324). The alert id
+is the idempotency key, so one event is at most one email.

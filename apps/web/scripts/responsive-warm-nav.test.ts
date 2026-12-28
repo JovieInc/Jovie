@@ -4,6 +4,7 @@ import {
   chatNavItem,
   inboxNavItem,
   mobileExpandedNavigation,
+  mobilePrimaryNavigation,
 } from '../components/features/dashboard/dashboard-nav/config';
 import { APP_ROUTES } from '../constants/routes';
 import {
@@ -54,14 +55,33 @@ describe('resolveResponsiveWarmNavMeasurement', () => {
     );
   });
 
-  it('keeps Audience desktop-visible even when mobile places it in More', () => {
+  it('keeps Audience directly visible at both widths', () => {
+    expect(mobilePrimaryNavigation.map(item => item.href)).toEqual([
+      APP_ROUTES.DASHBOARD,
+      APP_ROUTES.PRESENCE,
+      APP_ROUTES.LIBRARY,
+      APP_ROUTES.CONTACTS_AUDIENCE,
+    ]);
+    expect(mobileMoreHrefs).toEqual([]);
     const measurement = resolveResponsiveWarmNavMeasurement({
       destinationHref: APP_ROUTES.CONTACTS_AUDIENCE,
       desktopVisibleHrefs,
       mobileMoreHrefs,
     });
 
-    expect(mobileMoreHrefs).toContain(APP_ROUTES.CONTACTS_AUDIENCE);
+    expect(measurement.navTrigger).toEqual(
+      hrefNavTriggers(APP_ROUTES.CONTACTS_AUDIENCE)
+    );
+    expect(measurement.reason).toBe('desktop-visible-link');
+    expect(measurement.measureMode).toBe('warm-navigation');
+  });
+
+  it('prefers a desktop link if a destination also appears in overflow', () => {
+    const measurement = resolveResponsiveWarmNavMeasurement({
+      destinationHref: APP_ROUTES.CONTACTS_AUDIENCE,
+      desktopVisibleHrefs,
+      mobileMoreHrefs: [APP_ROUTES.CONTACTS_AUDIENCE],
+    });
     expect(measurement.reason).toBe('desktop-visible-link');
     expect(measurement.measureMode).toBe('warm-navigation');
   });

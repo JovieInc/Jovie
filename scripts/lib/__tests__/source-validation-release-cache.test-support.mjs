@@ -212,5 +212,22 @@ export function withValidationReleaseCaches(baseline) {
     });
   }
 
+  // Older branches lack the script: older-branch-step.contract.test.mjs.
+  const packaging = {
+    name: 'Verify Vercel build sources and relocated standalone boot',
+    if: "steps.reuse.outputs.reuse != 'true' && matrix.shard == '1/8'",
+    env: { BASE_SHA: '${{ steps.scope.outputs.base }}' },
+    run: `script=scripts/ci/check-vercel-build-inputs.sh
+if [ ! -e "$script" ] && ! git cat-file -e "$BASE_SHA:$script" 2>/dev/null; then
+  echo "::notice::This branch is older than $script; nothing to check here."
+  exit 0
+fi
+bash "$script"
+`,
+  };
+  const existing = unitSteps.findIndex(step => step.name === packaging.name);
+  if (existing >= 0) unitSteps[existing] = packaging;
+  else if (unitWeb) unitSteps.splice(unitSteps.indexOf(unitWeb), 0, packaging);
+
   return expected;
 }

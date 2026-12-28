@@ -35,6 +35,19 @@ export const PARKING_NAMESERVER = [
   /bodis/i,
 ];
 
+/**
+ * Nameservers a domain must be delegated to. `previous` is the provider being
+ * left: it stays valid until `previousUntil`, so the switch and its way back
+ * both read healthy, and then a domain that never moved alarms by itself.
+ */
+export const EXPECTED_NAMESERVERS = Object.freeze({
+  'jov.ie': Object.freeze({
+    current: ['archer.ns.cloudflare.com', 'elisa.ns.cloudflare.com'],
+    previous: ['ns1.vercel-dns.com', 'ns2.vercel-dns.com'],
+    previousUntil: '2027-01-20T00:00:00.000Z',
+  }),
+});
+
 const HEALTHY_STATUS = [
   /^ok$/i,
   /^active$/i,
@@ -148,6 +161,25 @@ export function parseRdap(domain, body) {
   };
 }
 
+function sameNameservers(left, right) {
+  return (
+    left.length === right.length && right.every(name => left.includes(name))
+  );
+}
+
+/** The alarm for a delegation outside `EXPECTED_NAMESERVERS`, or null. */
+function unexpectedNameservers(record, nowMs) {
+  const expected = EXPECTED_NAMESERVERS[record.domain];
+  if (!expected || sameNameservers(record.nameservers, expected.current))
+    return null;
+  if (
+    nowMs < Date.parse(expected.previousUntil) &&
+    sameNameservers(record.nameservers, expected.previous)
+  )
+    return null;
+  return `nameservers ${record.nameservers.join(', ') || 'none'} instead of ${expected.current.join(', ')}`;
+}
+
 /** Days left, the alarms, and the tier: `ok`, `remediate` or `founder`. */
 export function evaluateDomain(record, nowMs) {
   if (!record?.observed) return { tier: 'unobserved', alarms: [] };
@@ -164,13 +196,19 @@ export function evaluateDomain(record, nowMs) {
   );
   if (parked.length > 0)
     alarms.push(`parking nameservers ${parked.join(', ')}`);
+  const unexpected =
+    parked.length > 0 ? null : unexpectedNameservers(record, nowMs);
+  if (unexpected) alarms.push(unexpected);
   const unhealthy = record.statuses.filter(
     status => !HEALTHY_STATUS.some(pattern => pattern.test(status))
   );
   if (unhealthy.length > 0) alarms.push(`status ${unhealthy.join(', ')}`);
   if (record.statuses.length === 0) alarms.push('no domain status');
   const critical =
-    daysLeft <= FOUNDER_DAYS || parked.length > 0 || unhealthy.length > 0;
+    daysLeft <= FOUNDER_DAYS ||
+    parked.length > 0 ||
+    unexpected !== null ||
+    unhealthy.length > 0;
   return {
     tier: critical ? 'founder' : alarms.length > 0 ? 'remediate' : 'ok',
     daysLeft,
@@ -247,7 +285,7 @@ export function founderOrder(record, evaluation, nowMs) {
     outcome: `${record.domain} stays registered more than ${REMEDIATION_DAYS} days out, status ok, on its own nameservers.`,
     successPredicate: {
       id: 'domain-continuity',
-      statement: `The nightly whois read of ${record.domain} shows expiry more than ${REMEDIATION_DAYS} days out, a healthy status, and no parking nameservers.`,
+      statement: `The nightly whois read of ${record.domain} shows expiry more than ${REMEDIATION_DAYS} days out, a healthy status, and its expected nameservers.`,
       verifier: 'runtime-probe',
     },
     requiredCapabilities: ['decision', 'permission'],
@@ -333,7 +371,7 @@ export function planDomainExpiry(record, nowMs) {
   const description = [
     `${record.domain}: ${evaluation.alarms.join('; ')}.`,
     ...facts,
-    `Filed under ${REMEDIATION_DAYS} days or on parking nameservers or a non-ok status. Renewal and nameserver repair need the registrar account only the founder holds, so every filing carries a founder work order for an Ovie card; under ${FOUNDER_DAYS} days or on any parking/status alarm the issue also files at founder priority.`,
+    `Filed under ${REMEDIATION_DAYS} days or on parking or unexpected nameservers or a non-ok status. Renewal and nameserver repair need the registrar account only the founder holds, so every filing carries a founder work order for an Ovie card; under ${FOUNDER_DAYS} days or on any nameserver/status alarm the issue also files at founder priority.`,
     renderOrderBlock(founderOrder(record, evaluation, nowMs)),
     `Fingerprint: \`${fingerprint}\``,
   ]

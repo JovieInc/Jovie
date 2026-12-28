@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import test from 'node:test';
+import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
+import { nativeVisualSurfaces } from '../../../.github/scripts/pr-visual-native-surfaces.mjs';
+
+// Split from pr-visual-routing-native.test.mjs to stay under the size-500 guard.
+
+test('Audience needs both the numbers and the loading capture', () => {
+  const file = 'apps/ios/Jovie/Features/Audience/AudienceHighlightsView.swift';
+  assert.deepEqual(routeChangedFiles([file]).nativeScreens, [
+    'ios-audience',
+    'ios-audience-large-text',
+    'ios-audience-loading',
+    'ios-audience-loading-large-text',
+    'ios-empty-audience',
+  ]);
+  for (const file of nativeVisualSurfaces['ios-audience'].testFiles)
+    assert.ok(existsSync(file));
+});

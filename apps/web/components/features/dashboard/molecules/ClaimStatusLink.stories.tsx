@@ -7,7 +7,7 @@ const meta = {
   parameters: { layout: 'padded' },
   decorators: [
     Story => (
-      <div className='w-60'>
+      <div className='w-70'>
         <Story />
       </div>
     ),
@@ -18,7 +18,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const ProofNeeded: Story = { args: { stage: 'proof_needed' } };
-export const BeingChecked: Story = { args: { stage: 'being_checked' } };
+export const BeingChecked: Story = {
+  args: { stage: 'being_checked', sentAt: new Date().toISOString() },
+};
 export const MoreProofNeeded: Story = { args: { stage: 'more_proof_needed' } };
 export const NotConfirmed: Story = { args: { stage: 'not_confirmed' } };
 export const LongContentNarrow: Story = {
@@ -40,4 +42,10 @@ export const Rtl: Story = {
       </div>
     ),
   ],
+};
+export const Confirmed: Story = {
+  args: { stage: 'approved', handle: 'mid', profileId: 'example' },
+};
+export const Late: Story = {
+  args: { stage: 'being_checked', sentAt: '2020-01-01T00:00:00Z' },
 };
