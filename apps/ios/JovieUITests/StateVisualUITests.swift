@@ -133,8 +133,10 @@ final class StateVisualUITests: XCTestCase {
   private func openPlan(_ kind: String, _ extra: [String] = []) -> XCUIApplication {
     let app = launch(["-ui-testing-settings", "-plan", kind] + extra)
     let row = app.descendants(matching: .any)["settings-plan"].firstMatch
-    XCTAssertTrue(row.waitForExistence(timeout: 8), app.debugDescription)
-    if !row.isHittable { app.swipeUp() }
+    XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 8), app.debugDescription)
+    // The list only makes a row once it's near the screen, and large text pushes this one far down.
+    for _ in 0..<6 where !(row.exists && row.isHittable) { app.swipeUp() }
+    XCTAssertTrue(row.exists, app.debugDescription)
     row.tap()
     XCTAssertTrue(app.navigationBars["Plan"].waitForExistence(timeout: 8), app.debugDescription)
     return app
