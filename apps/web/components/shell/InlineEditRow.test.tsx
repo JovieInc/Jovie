@@ -146,4 +146,17 @@ describe('InlineEditRow accessibility', () => {
     );
     await expectNoA11yViolations(readOnly.container);
   });
+
+  it('keeps the row in place when it turns editable (JOV-18360)', () => {
+    render(
+      <InlineEditRow label='Title' value='X' onCommit={() => undefined} />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Title' }));
+    const value = screen
+      .getByRole('textbox', { name: 'Edit Title' })
+      .closest('dd');
+    // The field's border hangs outside the row, so the text does not move.
+    expect(value?.parentElement).toHaveClass('-mx-0.75');
+    expect(value).toHaveClass('ms-1.5', 'min-h-6');
+  });
 });
