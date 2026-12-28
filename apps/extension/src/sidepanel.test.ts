@@ -4,8 +4,8 @@ import type {
 } from '@jovie/extension-contracts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const tabUrl = 'https://distrokid.com/new-release';
-const nextUrl = 'https://distrokid.com/edit-release';
+const tabUrl = 'https://workstation.awal.com/new-release';
+const nextUrl = 'https://workstation.awal.com/edit-release';
 const sameTab = { id: 10, windowId: 1, active: true, url: tabUrl };
 const nextTab = { ...sameTab, id: 20, url: nextUrl };
 const artistId = '6M2wZ9GZgrQXHCFfjv46we';
@@ -43,7 +43,7 @@ function summary(
     status,
     context: {
       pageKind: 'release',
-      host: 'distrokid.com',
+      host: 'workstation.awal.com',
       url: tabUrl,
       title,
       statusLabel: title,
@@ -121,11 +121,11 @@ function harness() {
           return {
             ok: true,
             targetLabel: 'Song Title',
-            adapterId: 'distrokid',
+            adapterId: 'awal-project',
           };
         case 'jovie:insert-text':
           return insertSucceeds
-            ? { ok: true, targetLabel: 'Song Title', adapterId: 'distrokid' }
+            ? { ok: true, targetLabel: 'Song Title', adapterId: 'awal-project' }
             : { ok: false, error: 'The focused field changed.' };
         default:
           throw new Error('Unexpected message');
@@ -143,7 +143,7 @@ function harness() {
     Response.json({
       signedIn: subject !== null,
       subject,
-      domains: [{ host: 'distrokid.com', mode: 'write', label: 'DistroKid' }],
+      domains: [{ host: 'workstation.awal.com', mode: 'write', label: 'AWAL' }],
       chatPromptEnabled: false,
     })
   );

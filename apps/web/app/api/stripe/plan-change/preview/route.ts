@@ -12,6 +12,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCachedAuth } from '@/lib/auth/cached';
 import { resolveCheckoutPriceForUser } from '@/lib/billing/price-lock.server';
+import { LockedPriceUnavailable } from '@/lib/billing/price-lock-checkout';
 import { captureCriticalError } from '@/lib/error-tracking';
 import { parseJsonBody } from '@/lib/http/parse-json';
 import { isMaxPlanEnabled, isMaxPriceId } from '@/lib/stripe/config';
@@ -107,6 +108,12 @@ export async function POST(request: NextRequest) {
       { headers: NO_STORE_HEADERS }
     );
   } catch (error) {
+    if (error instanceof LockedPriceUnavailable) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: 409, headers: NO_STORE_HEADERS }
+      );
+    }
     logger.error('Error previewing plan change', error);
     await captureCriticalError('Stripe plan change preview failed', error, {
       route: '/api/stripe/plan-change/preview',

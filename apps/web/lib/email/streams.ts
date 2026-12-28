@@ -14,6 +14,7 @@ export const EMAIL_STREAMS = [
   'transactional',
   'lifecycle',
   'founder',
+  'fan-alerts',
   'broadcast',
   'inbox',
   'cold',
@@ -68,6 +69,7 @@ export interface StreamPolicy {
 }
 
 export interface EmailStreamRegistry {
+  readonly purposes: Readonly<Record<string, 'held' | 'active'>>;
   readonly schema: string;
   readonly coreDomain: string;
   readonly mailingAddressEnv: string;
@@ -202,7 +204,12 @@ export function separationGaps(
     sharesWith: EmailStream;
     domain: string;
   }[] = [];
-  for (const stream of ['lifecycle', 'founder', 'broadcast'] as const) {
+  for (const stream of [
+    'lifecycle',
+    'founder',
+    'fan-alerts',
+    'broadcast',
+  ] as const) {
     const domain = getStreamDomain(stream, source);
     if (domain && tx && domain === tx) {
       gaps.push({ stream, sharesWith: 'transactional', domain });

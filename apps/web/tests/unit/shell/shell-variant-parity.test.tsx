@@ -60,7 +60,7 @@ vi.mock('@/features/dashboard/organisms/DashboardHeader', () => ({
   ),
 }));
 
-vi.mock('@/features/dashboard/organisms/DashboardMobileTabs', () => ({
+vi.mock('@/features/dashboard/dashboard-nav/DashboardMobileTabs', () => ({
   DashboardMobileTabs: () => (
     <nav data-testid='fixture-mobile-tabs'>Mobile Tabs</nav>
   ),

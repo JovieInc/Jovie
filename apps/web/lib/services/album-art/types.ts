@@ -4,17 +4,20 @@ export type AlbumArtStyleId =
   | 'analog_dream'
   | 'minimal_icon';
 
+/** Who drew the background. Covers saved before 2026-12-27 say `xai`. */
+export type AlbumArtProvider = 'meta' | 'xai';
+
 export type AlbumArtResultState = 'generated' | 'needs_release_target';
 
 export interface AlbumArtOverlayTheme {
-  readonly layout: 'bottom_band' | 'center_stack' | 'quiet_corner';
+  readonly layout: 'bottom_left' | 'center' | 'quiet_corner';
+  /** Pixels on the 3000px cover. A long title shrinks from max to min. */
   readonly titleMinSize: number;
   readonly titleMaxSize: number;
-  readonly artistMinSize: number;
-  readonly artistMaxSize: number;
+  readonly artistSize: number;
   readonly textColor: string;
-  readonly shadowColor: string;
-  readonly plateColor?: string;
+  /** How dark the picture gets behind the words, 0 to 1. */
+  readonly scrim: number;
 }
 
 export interface AlbumArtStylePreset {
@@ -33,7 +36,7 @@ export interface AlbumArtCandidate {
   readonly previewUrl: string;
   readonly fullResUrl: string;
   readonly generatedAt: string;
-  readonly provider: 'xai';
+  readonly provider: AlbumArtProvider;
   readonly model: string;
   readonly releaseTitle: string;
   readonly artistName: string;
@@ -83,7 +86,7 @@ export interface AlbumArtManifest {
   readonly releaseId: string | null;
   readonly releaseTitle: string;
   readonly artistName: string;
-  readonly provider: 'xai';
+  readonly provider: AlbumArtProvider;
   readonly model: string;
   readonly styleId: AlbumArtStyleId;
   readonly prompt: string | null;

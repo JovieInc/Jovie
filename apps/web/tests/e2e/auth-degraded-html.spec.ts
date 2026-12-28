@@ -4,7 +4,7 @@
  * Audit findings: #11, #13, #15, #23, #49 (JOV-2182)
  * Tracks: JOV-2396
  *
- * When Clerk auth is degraded (missing config or middleware failure), the
+ * When Better Auth is degraded (missing config or middleware failure), the
  * proxy.ts middleware must respond with an HTML page (not raw JSON) for
  * browser navigation requests. This spec hits the auth-degraded-fallback
  * route directly to verify the HTML contract holds.
@@ -27,13 +27,13 @@ const NAV_TIMEOUT = 30_000;
 // ---------------------------------------------------------------------------
 test.describe('/signin — HTML structure on degraded auth', () => {
   /**
-   * When the auth shell is loaded but Clerk is unavailable, /signin renders
+   * When the auth shell is loaded but Better Auth is unavailable, /signin renders
    * the AuthUnavailableCard (a React component). This test confirms the live
    * page at /signin produces HTML with an <h1> — i.e., it is NOT a raw JSON
    * 503 response that would be unreadable to a browser user.
    *
    * Note: This test does NOT trigger the proxy.ts 503 branch (which requires
-   * Clerk config to be absent at the server level). Instead it verifies the
+   * Better Auth config to be absent at the server level). Instead it verifies the
    * browser-visible fallback at the application layer. The proxy-level 503
    * HTML contract is covered by proxy-auth-degraded-html.test.ts (Vitest).
    */

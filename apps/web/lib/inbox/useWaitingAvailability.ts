@@ -2,11 +2,17 @@
 
 import { QueryClientContext } from '@tanstack/react-query';
 import { useCallback, useContext, useSyncExternalStore } from 'react';
+import {
+  displayReading,
+  measuredValue,
+  screenPair,
+} from '@/lib/analytics/invariants';
 import { queryKeys } from '@/lib/queries/keys';
 import type { TaskListResult, TaskStats } from '@/lib/tasks/types';
 import {
   type InboxNavigationAvailability,
   resolveWaitingAvailability,
+  UNKNOWN_INBOX_NAVIGATION_AVAILABILITY,
 } from './navigation-availability';
 import { WAITING_TASKS } from './waiting';
 
@@ -35,7 +41,7 @@ export function useWaitingAvailability(
   const waiting = useSyncExternalStore(
     subscribe,
     () => {
-      if (!client || !profileId) return 0;
+      if (!client || !profileId) return undefined;
       const stats = client.getQueryState<TaskStats>([
         ...queryKeys.tasks.stats(profileId),
         null,
@@ -49,14 +55,35 @@ export function useWaitingAvailability(
         (total === undefined ||
           home.dataUpdatedAt > (stats?.dataUpdatedAt ?? 0))
       ) {
-        return home.data.nextCursor
-          ? Math.max(home.data.tasks.length, total ?? 0)
-          : home.data.tasks.length;
+        // A capped preview only proves a lower bound. Wait for uncapped stats.
+        return home.data.nextCursor ? undefined : home.data.tasks.length;
       }
-      return total ?? 0;
+      return total;
     },
-    () => 0
+    () => undefined
   );
-  if (!waiting) return reviews;
-  return resolveWaitingAvailability(reviews?.pendingCount ?? 0, waiting);
+  return combineWaitingCounts(reviews, waiting);
+}
+
+export function combineWaitingCounts(
+  reviews: InboxNavigationAvailability | undefined,
+  waiting: number | undefined
+): InboxNavigationAvailability {
+  const [review, task] = screenPair('home', {
+    pendingCount: displayReading(
+      reviews?.pendingCount,
+      reviews?.state === 'unknown'
+    ),
+    waitingTaskCount: displayReading(waiting, waiting === undefined),
+  });
+  const reviewCount = measuredValue(review);
+  const taskCount = measuredValue(task);
+  if (reviewCount === undefined || taskCount === undefined) {
+    // Keep confirmed outstanding work reachable without claiming a combined total.
+    const minimumPendingCount = reviewCount ?? taskCount;
+    if (minimumPendingCount !== undefined && minimumPendingCount > 0)
+      return { state: 'available', pendingCount: null, minimumPendingCount };
+    return UNKNOWN_INBOX_NAVIGATION_AVAILABILITY;
+  }
+  return resolveWaitingAvailability(reviewCount, taskCount);
 }

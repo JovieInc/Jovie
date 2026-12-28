@@ -4,10 +4,20 @@ import type { ReleaseViewModel } from '@/lib/discography/types';
 import { requireDspDisplayName } from '@/lib/dsp-registry';
 import {
   buildReleaseActions,
+  copyReleaseLink,
   type ReleaseActionCapabilities,
 } from './release-actions';
 
 describe('shared release action capabilities', () => {
+  it('stops a blocked copy before a share request', async () => {
+    const visitorBlocker = {
+      message: 'Page private. Add a cover',
+      href: '/app/library',
+    };
+    await expect(
+      copyReleaseLink({ visitorBlocker } as ReleaseViewModel)
+    ).rejects.toThrow(visitorBlocker.message);
+  });
   it('preserves the target, destructive intent and lock through rail conversion', () => {
     const release: ReleaseViewModel = {
       id: 'release-1',

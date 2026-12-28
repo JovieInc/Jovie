@@ -63,10 +63,15 @@ describe('Storybook next-themes resolution', () => {
       '../app/claim/status/GetCodeForm.stories.tsx',
       '../app/claim/status/ProofForm.stories.tsx',
       '../app/onboarding/checkout/OnboardingCheckoutClient.stories.tsx',
+      '../app/waitlist/ReturningAdmissionCheck.stories.tsx',
       '../app/desktop-auth/DesktopAuthPhoneStep.stories.tsx',
       {
         directory: '../app/drop',
         files: '[[]token[]]/not-found.stories.tsx',
+      },
+      {
+        directory: '../app/app',
+        files: '[(]shell[)]/DashboardLoadTracker.stories.tsx',
       },
       {
         directory: '../app/app',
@@ -150,6 +155,8 @@ describe('Storybook next-themes resolution', () => {
         'LinkWithoutProfile',
         'FanClaimMenu',
         'ClaimedTrackOnAlbum',
+        'GetAlerts',
+        'ReturningFanSeesAlertsOnce',
       ],
     };
     for (const [file, exports] of Object.entries(releaseStoryExports)) {

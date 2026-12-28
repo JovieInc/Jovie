@@ -1,17 +1,20 @@
 'use client';
 
-import { Button } from '@jovie/ui';
+import { Button, Input } from '@jovie/ui';
 import { Check, Copy } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from '@/components/feedback';
+import { FormField } from '@/components/molecules/FormField';
 import { Dialog, DialogBody, DialogTitle } from '@/components/organisms/Dialog';
-import { copyToClipboard } from '@/hooks/useClipboard';
+import { copyRichTextToClipboard, copyToClipboard } from '@/hooks/useClipboard';
 import {
   buildEmailSignature,
   type EmailSignatureInput,
 } from '@/lib/email-signature/build-signature';
 
-type CopyKind = 'html' | 'text';
+type CopyKind = 'rich' | 'text';
+
+const LINE_MAX_LENGTH = 80;
 
 interface EmailSignatureDialogProps {
   readonly open: boolean;
@@ -28,9 +31,14 @@ export function EmailSignatureDialog({
   onClose,
   input,
 }: EmailSignatureDialogProps) {
+  // null keeps the profile's own line; typing replaces it for this copy only.
+  const [line, setLine] = useState<string | null>(null);
   const signature = useMemo(
-    () => (input ? buildEmailSignature(input) : null),
-    [input]
+    () =>
+      input
+        ? buildEmailSignature({ ...input, tagline: line ?? input.tagline })
+        : null,
+    [input, line]
   );
   const previewSrcDoc = useMemo(
     () => (signature ? buildPreviewDocument(signature.html) : null),
@@ -44,11 +52,14 @@ export function EmailSignatureDialog({
     return () => pendingCopy.current?.abort();
   }, [open, signature]);
 
-  // Closing drops the copied feedback during render, so no effect has to
+  // Closing drops the copied feedback and the typed line during render, so no effect has to
   // reset state when the open prop changes.
   if (open !== wasOpen) {
     setWasOpen(open);
-    if (!open) setRecentCopy(null);
+    if (!open) {
+      setRecentCopy(null);
+      setLine(null);
+    }
   }
 
   useEffect(() => {
@@ -62,13 +73,15 @@ export function EmailSignatureDialog({
     pendingCopy.current?.abort();
     const request = new AbortController();
     pendingCopy.current = request;
-    const payload = kind === 'html' ? signature.html : signature.text;
-    const ok = await copyToClipboard(payload);
+    const ok =
+      kind === 'rich'
+        ? await copyRichTextToClipboard(signature)
+        : await copyToClipboard(signature.text);
     if (request.signal.aborted) return;
     if (ok) {
       setRecentCopy(kind);
       toast.success(
-        kind === 'html'
+        kind === 'rich'
           ? 'Email Signature copied'
           : 'Plain text signature copied'
       );
@@ -85,6 +98,17 @@ export function EmailSignatureDialog({
           Paste this into Gmail, Apple Mail, or Outlook. Every email becomes a
           link back to the Jovie profile.
         </p>
+        {input ? (
+          <FormField label='Line Under The Name'>
+            <Input
+              value={line ?? input.tagline ?? ''}
+              onChange={event => setLine(event.target.value)}
+              maxLength={LINE_MAX_LENGTH}
+              placeholder='What you do'
+              autoComplete='off'
+            />
+          </FormField>
+        ) : null}
         <div className='overflow-hidden rounded-md border border-subtle bg-surface-0'>
           {previewSrcDoc ? (
             <iframe
@@ -92,7 +116,7 @@ export function EmailSignatureDialog({
               title='Email Signature preview'
               sandbox=''
               srcDoc={previewSrcDoc}
-              className='block h-48 w-full border-0 bg-on-media dark:bg-surface-1'
+              className='block h-48 w-full border-0 bg-on-media'
             />
           ) : (
             <p className='p-4 text-xs text-tertiary-token'>
@@ -123,15 +147,15 @@ export function EmailSignatureDialog({
             size='sm'
             disabled={!signature}
             onClick={() => {
-              void handleCopy('html');
+              void handleCopy('rich');
             }}
           >
-            {recentCopy === 'html' ? (
+            {recentCopy === 'rich' ? (
               <Check className='size-3' />
             ) : (
               <Copy className='size-3' />
             )}
-            Copy HTML
+            Copy Signature
           </Button>
         </div>
       </DialogBody>

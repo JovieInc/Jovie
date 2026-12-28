@@ -45,6 +45,28 @@ const track: TrackSidebarData = {
 };
 
 describe('TrackSidebar', () => {
+  it('offers a next step instead of a private address', () => {
+    const visitorBlocker = {
+      message: 'Profile private. Check your claim.',
+      href: '/claim?state=status',
+    };
+    render(
+      <TrackSidebar
+        track={{ ...track, visitorBlocker }}
+        isOpen
+        onClose={vi.fn()}
+      />
+    );
+    expect(screen.getByText(visitorBlocker.message)).toHaveAttribute(
+      'href',
+      visitorBlocker.href
+    );
+    expect(
+      screen.queryByRole('button', {
+        name: /copy (smart|track|tip|share) link/i,
+      })
+    ).toBeNull();
+  });
   it('explains the scheduled restriction and offers no unusable link actions', () => {
     render(
       <TrackSidebar

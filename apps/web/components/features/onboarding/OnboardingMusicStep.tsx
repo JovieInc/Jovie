@@ -1,10 +1,13 @@
 'use client';
 
-import { Button, Link as JovieLink } from '@jovie/ui';
+import { Button } from '@jovie/ui';
 import Image from 'next/image';
 import NextLink from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
+import { APP_ROUTES } from '@/constants/routes';
+import { trackSetupOnce } from '@/lib/analytics/signup-funnel-client';
 import type { OnboardingCatalogPreview } from '@/lib/onboarding/catalog-preview';
+import { fetchWithTimeoutResponse } from '@/lib/queries/fetch';
 import { OnboardingStepHeading } from './OnboardingStepFrame';
 import type { MusicStepView } from './onboardingMusicStepTurn';
 
@@ -14,6 +17,7 @@ const MUSIC_STEP_CONFIRM_LABEL = 'That’s Me';
 const MUSIC_STEP_REJECT_LABEL = 'Not me';
 /** A lookup still running after this long says so. */
 export const MUSIC_STEP_SLOW_AFTER_MS = 4000;
+const CONFIRM_DEADLINE_MS = 3000;
 
 type Cover = {
   readonly id: string;
@@ -29,7 +33,8 @@ const LOADING_SLOTS = ['far-left', 'left', 'middle', 'right', 'far-right'];
 export function arrangeCovers(
   catalog: OnboardingCatalogPreview | null | undefined
 ): readonly Cover[] {
-  const covers = (catalog?.releases ?? []).flatMap(release =>
+  if (!catalog?.releases) return [];
+  const covers = catalog.releases.flatMap(release =>
     release.artworkUrl
       ? [
           {
@@ -76,6 +81,7 @@ export function OnboardingMusicStep({
   artist,
   loading,
   conflict,
+  unclaimed,
   disabled = false,
   signInHref,
   onConfirm,
@@ -88,6 +94,7 @@ export function OnboardingMusicStep({
 
   // Step 1's field is gone, so the question itself takes focus.
   useEffect(() => {
+    trackSetupOnce({ step: 'catalog_preview' });
     stepRef.current?.focus({ preventScroll: true });
   }, []);
 
@@ -99,6 +106,56 @@ export function OnboardingMusicStep({
     const timer = setTimeout(() => setSlow(true), MUSIC_STEP_SLOW_AFTER_MS);
     return () => clearTimeout(timer);
   }, [loading]);
+
+  const [pending, setPending] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const busy = disabled || loading || pending;
+
+  useEffect(() => {
+    if (!pending || !conflict) return;
+    const timer = setTimeout(() => {
+      setFailed(true);
+      setPending(false);
+    }, CONFIRM_DEADLINE_MS);
+    return () => clearTimeout(timer);
+  }, [pending, conflict]);
+
+  async function proceed() {
+    if (!artist || busy) return;
+    if (!conflict && !unclaimed) return onConfirm();
+    setPending(true);
+    setFailed(false);
+    try {
+      if (conflict) {
+        const { signOut } = await import('@/hooks/useJovieAuth');
+        const url =
+          'https://open.spotify.com/artist/' + encodeURIComponent(artist.id);
+        const search = new URLSearchParams({
+          starter_prompt: url,
+          spotify_url: url,
+        });
+        const back = APP_ROUTES.START + '?' + search.toString();
+        await signOut({
+          redirectUrl:
+            APP_ROUTES.SIGNIN + '?redirect_url=' + encodeURIComponent(back),
+        });
+        return;
+      }
+      const response = await fetchWithTimeoutResponse(
+        APP_ROUTES.CLAIM_START + '?spotify=' + encodeURIComponent(artist.id),
+        {
+          headers: { 'X-Jovie-Onboarding': 'music' },
+          redirect: 'error',
+          timeout: CONFIRM_DEADLINE_MS,
+        }
+      );
+      if (response.status !== 204) throw new Error('Claim unavailable');
+      onConfirm();
+    } catch {
+      setFailed(true);
+      setPending(false);
+    }
+  }
 
   const covers = arrangeCovers(artist?.catalog);
   const middle = covers[Math.floor(covers.length / 2)];
@@ -117,7 +174,7 @@ export function OnboardingMusicStep({
       data-testid='onboarding-music-step'
       data-onboarding-step='music'
       data-music-state={conflict ? 'conflict' : loading ? 'loading' : 'ready'}
-      data-catalog-releases={artist?.catalog?.releases.length ?? 0}
+      data-catalog-releases={artist?.catalog?.releases.length}
     >
       {light && !loading ? (
         <div aria-hidden='true' className='system-b-onboarding-music-light'>
@@ -138,6 +195,8 @@ export function OnboardingMusicStep({
               <span className={artist && !slow ? 'sr-only' : undefined}>
                 {artist ? `. ${waiting}` : waiting}
               </span>
+            ) : conflict ? (
+              ' is already on Jovie'
             ) : facts ? (
               `, ${facts}`
             ) : null}
@@ -155,7 +214,7 @@ export function OnboardingMusicStep({
             {LOADING_SLOTS.map(slot => (
               <span
                 key={slot}
-                className='animate-pulse bg-surface-1 motion-reduce:animate-none'
+                className='skeleton motion-reduce:animate-none'
               />
             ))}
           </div>
@@ -196,39 +255,35 @@ export function OnboardingMusicStep({
         )}
       </div>
 
-      {conflict ? (
-        <p
-          role='alert'
-          className='mb-4 max-w-sm text-sm text-secondary-token'
-          data-testid='onboarding-music-conflict'
-        >
-          {conflict}
-        </p>
-      ) : null}
-      {conflict ? (
-        signInHref ? (
-          <JovieLink asChild variant='compact' touchTarget>
-            <NextLink href={signInHref}>Sign In</NextLink>
-          </JovieLink>
-        ) : null
+      {conflict && signInHref ? (
+        <Button asChild className='min-w-32'>
+          <NextLink href={signInHref}>Sign In</NextLink>
+        </Button>
       ) : (
         <Button
           type='button'
           className='min-w-32'
-          disabled={disabled || loading}
-          onClick={onConfirm}
+          disabled={busy}
+          onClick={proceed}
           data-testid='onboarding-music-confirm'
         >
-          {MUSIC_STEP_CONFIRM_LABEL}
+          {failed
+            ? 'Try Again'
+            : conflict
+              ? 'Switch Account'
+              : MUSIC_STEP_CONFIRM_LABEL}
         </Button>
       )}
       <Button
         type='button'
         variant='ghost'
         size='sm'
-        className='mt-3'
-        disabled={disabled || loading}
-        onClick={onReject}
+        className='mt-3.5'
+        disabled={busy}
+        onClick={() => {
+          trackSetupOnce({ step: 'catalog_preview', reason: 'not_me' });
+          onReject();
+        }}
         data-testid='onboarding-music-reject'
       >
         {MUSIC_STEP_REJECT_LABEL}

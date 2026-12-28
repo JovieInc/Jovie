@@ -4,11 +4,13 @@ import { Button } from '@jovie/ui';
 import { useCallback, useEffect, useState } from 'react';
 import { APP_ROUTES } from '@/constants/routes';
 import { AuthShell } from '@/features/auth';
+import type { SavePageAuth } from '@/features/auth/save-page-auth';
 import { useJovieAuth } from '@/hooks/useJovieAuth';
 import {
   type ClaimHandoffStatus,
   useOnboardingClaimRetry,
 } from '@/hooks/useOnboardingClaimHandoff';
+import { trackSetupOnce } from '@/lib/analytics/signup-funnel-client';
 import type { UpgradePreview } from '@/lib/billing/upgrade-preview';
 import { OnboardingPagePreview } from './OnboardingLiveStep';
 import { OnboardingStepHeading } from './OnboardingStepFrame';
@@ -32,12 +34,12 @@ export function firstVisit(id: string, step: string) {
   return true;
 }
 
-type Page =
-  | { step: 'save' | 'email' }
-  | { step: 'code'; email: string; sent: number };
+type Page = SavePageAuth['page'];
 function restore(key: string): Page {
   try {
     const value = JSON.parse(sessionStorage.getItem(key) ?? 'null');
+    if (value?.step === 'session' && Date.now() - value.sent < 600000)
+      return { step: 'session', sent: value.sent };
     if (value?.step === 'email') return { step: 'email' };
     if (
       value?.step === 'code' &&
@@ -173,10 +175,15 @@ export function OnboardingSaveStep({
   }, [back, onBackChange, handoff]);
 
   const activePage = handoff ? { step: 'save' as const } : page;
+  useEffect(() => {
+    if (!handoff && page.step === 'save')
+      trackSetupOnce({ step: 'save_shown' });
+  }, [handoff, page.step]);
   const title = {
     save: 'Save your page',
     email: 'What’s your email?',
     code: 'Check your email',
+    session: 'Finish signing in',
   }[activePage.step];
   const detail =
     activePage.step === 'code' ? (
@@ -187,6 +194,8 @@ export function OnboardingSaveStep({
       )
     ) : activePage.step === 'email' ? (
       'We’ll send you a code'
+    ) : activePage.step === 'session' ? (
+      'jov.ie/' + username
     ) : providerFailed ? (
       <span role='alert'>That didn’t work. Try again or use email</span>
     ) : holdReason ? (
@@ -237,20 +246,14 @@ export function OnboardingSaveStep({
               providerFailed: setProviderFailed,
               wrong: setWrong,
               start: () => firstVisit(flowId, 'auth_start'),
-              complete: () => {
-                try {
-                  sessionStorage.removeItem(key);
-                } catch {
-                  /* Storage unavailable. */
-                }
-              },
+              complete: () => go({ step: 'session', sent: Date.now() }),
             }}
           />
         ) : (
           <p role='status'>Sign-in is unavailable. Try again later.</p>
         )}
       </div>
-      {activePage.step === 'save' ? (
+      {activePage.step === 'save' || activePage.step === 'session' ? (
         <OnboardingPagePreview preview={preview} />
       ) : null}
     </section>

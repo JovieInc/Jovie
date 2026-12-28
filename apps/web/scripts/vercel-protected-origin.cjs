@@ -625,6 +625,31 @@ async function fetchWithinDeadline(deadline, fetchImpl, url, options = {}) {
   return deadline.run(signal => fetchImpl(url, { ...options, signal }));
 }
 
+/**
+ * One exact-origin probe request, tried up to three times while the origin
+ * answers "not yet": 503 on a deployment that was just promoted, 429 when the
+ * release's own traffic reaches Vercel's rate limit. Any other status, and the
+ * third answer whatever it is, goes to the caller's own checks. Every wait
+ * stays inside the caller's deadline.
+ */
+async function fetchSettledProbe(deadline, fetchImpl, url, options, exactness) {
+  for (let attempt = 1; ; attempt += 1) {
+    const response = await fetchWithinDeadline(
+      deadline,
+      fetchImpl,
+      url,
+      options
+    );
+    assertExactProbeResponse(response, url, exactness);
+    if (![429, 503].includes(response.status) || attempt === 3) return response;
+    const retryAfter = Number(response.headers.get('retry-after'));
+    await deadline.run(() => discardResponseBody(response));
+    await deadline.pause(
+      1_000 * (retryAfter > 0 ? Math.min(retryAfter, 30) : attempt)
+    );
+  }
+}
+
 async function discardResponseBody(response) {
   if (response.body && typeof response.body.cancel === 'function') {
     await response.body.cancel().catch(() => {});
@@ -766,23 +791,13 @@ async function bootstrapOriginBoundAccessInternal(
         'Cache-Control': 'no-cache, no-store, must-revalidate',
       },
     });
-    let bootstrapResponse;
-    // A newly promoted deployment can briefly return 503. Retry only the
-    // validated exact-origin request, within the original probe deadline.
-    for (let attempt = 1; ; attempt += 1) {
-      bootstrapResponse = await fetchWithinDeadline(
-        deadline,
-        fetchImpl,
-        bootstrap.url,
-        bootstrap.options
-      );
-      assertExactProbeResponse(bootstrapResponse, bootstrap.url, {
-        allowSameOriginRedirect: true,
-      });
-      if (bootstrapResponse.status !== 503 || attempt === 3) break;
-      await deadline.run(() => discardResponseBody(bootstrapResponse));
-      await deadline.pause(1_000 * attempt);
-    }
+    const bootstrapResponse = await fetchSettledProbe(
+      deadline,
+      fetchImpl,
+      bootstrap.url,
+      bootstrap.options,
+      { allowSameOriginRedirect: true }
+    );
     if (bootstrapResponse.status < 200 || bootstrapResponse.status >= 400) {
       await deadline.run(() => discardResponseBody(bootstrapResponse));
       throw new Error(
@@ -809,7 +824,7 @@ async function bootstrapOriginBoundAccessInternal(
         'Cache-Control': 'no-cache, no-store, must-revalidate',
       },
     });
-    const verificationResponse = await fetchWithinDeadline(
+    const verificationResponse = await fetchSettledProbe(
       deadline,
       fetchImpl,
       verification.url,
@@ -888,7 +903,7 @@ async function bootstrapAliasBoundAccess(
 
   try {
     const buildInfoUrl = new URL(BUILD_INFO_PATH, targetUrl.origin);
-    const bootstrapResponse = await fetchWithinDeadline(
+    const bootstrapResponse = await fetchSettledProbe(
       deadline,
       fetchImpl,
       buildInfoUrl,
@@ -900,11 +915,9 @@ async function bootstrapAliasBoundAccess(
           [SET_BYPASS_COOKIE_HEADER]: 'true',
         },
         redirect: 'manual',
-      }
+      },
+      { allowSameOriginRedirect: true }
     );
-    assertExactProbeResponse(bootstrapResponse, buildInfoUrl, {
-      allowSameOriginRedirect: true,
-    });
     if (bootstrapResponse.status < 200 || bootstrapResponse.status >= 400) {
       await deadline.run(() => discardResponseBody(bootstrapResponse));
       throw new Error(
@@ -920,7 +933,7 @@ async function bootstrapAliasBoundAccess(
     await deadline.run(() => discardResponseBody(bootstrapResponse));
     if (onCookies) await deadline.run(() => onCookies(cookies, targetUrl));
 
-    const verificationResponse = await fetchWithinDeadline(
+    const verificationResponse = await fetchSettledProbe(
       deadline,
       fetchImpl,
       buildInfoUrl,

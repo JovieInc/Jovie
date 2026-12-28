@@ -72,10 +72,13 @@ vi.mock('@/components/atoms/Icon', () => ({
 }));
 
 async function importNotFound() {
+  // The 404's shell is a split chunk; load it before the first render.
+  await import('@/components/site/PublicPageShell');
   return import('@/app/[username]/not-found');
 }
 
 async function importSmartLinkNotFound() {
+  await import('@/components/site/PublicPageShell');
   return import('@/app/[username]/[slug]/not-found');
 }
 
@@ -105,7 +108,7 @@ describe('profile-miss not-found boundary (JOV-5778)', () => {
 
     render(createElement(NotFound));
 
-    expect(screen.getByTestId('not-found')).toBeInTheDocument();
+    expect(await screen.findByTestId('not-found')).toBeInTheDocument();
   });
 });
 
@@ -115,7 +118,7 @@ describe('smart-link content not-found boundary (JOV-5778)', () => {
 
     render(createElement(SmartLinkNotFound));
 
-    expect(screen.getByTestId('not-found')).toBeInTheDocument();
+    expect(await screen.findByTestId('not-found')).toBeInTheDocument();
     // The one public 404 (app/not-found.tsx) and its shared copy.
     expect(
       screen.getByRole('heading', { name: "We can't find that page." })

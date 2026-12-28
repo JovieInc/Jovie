@@ -23,7 +23,8 @@ import { fileURLToPath } from 'node:url';
 import { formatBiomeJson } from '../lib/format-biome-json.mjs';
 import { buildContractResponses } from './contract.mjs';
 import {
-  musicBrainzRefusals,
+  liveRecordingRefusal,
+  recordingRegressions,
   withoutMusicBrainzRefusals,
 } from './provider-retry.mjs';
 import { OUTAGE_PROVIDERS } from './replay.mjs';
@@ -61,6 +62,7 @@ export const ENGINE_SOURCES = Object.freeze([
   'apps/web/lib/music-resolver/catalog-url-isrc.ts',
   'apps/web/lib/discography/provider-links.ts',
   'apps/web/lib/dsp-enrichment/providers/musicbrainz.ts',
+  'apps/web/lib/dsp-enrichment/providers/musicbrainz-isrc.ts',
   'apps/web/lib/dsp-enrichment/providers/musicbrainz-recording-url.ts',
   'apps/web/lib/agent-acquisition/release-resolution.ts',
 ]);
@@ -106,15 +108,6 @@ function parseArgs(argv) {
       ? ['base', ...scenarioArg.slice(12).split(',').filter(Boolean)]
       : ['base', ...OUTAGE_PROVIDERS],
   };
-}
-
-/** Offline gate: a committed MusicBrainz 503 is a throttle, not an answer. */
-export function recordingRegressions(recordings) {
-  const refused = musicBrainzRefusals(recordings);
-  if (refused.length === 0) return [];
-  return [
-    `recordings contain ${refused.length} MusicBrainz 503/429 responses; re-record before scoring (${refused.slice(0, 3).join(', ')})`,
-  ];
 }
 
 function readJson(file, fallback) {
@@ -323,16 +316,21 @@ export function main(argv = process.argv.slice(2)) {
   );
   const seconds = ((Date.now() - started) / 1000).toFixed(1);
   if (options.record && options.mode === 'live') {
-    const freshRefusals = musicBrainzRefusals(run.recorded);
-    if (freshRefusals.length > 0) {
-      throw new Error(
-        `refusing to record ${freshRefusals.length} MusicBrainz 503/429 responses: ${freshRefusals.slice(0, 8).join(', ')}`
-      );
-    }
     const merged = withoutMusicBrainzRefusals({
       ...recordings,
       ...run.recorded,
     });
+    const replay = runHarness({
+      mode: 'offline',
+      scenarios: ['base'],
+      cases: corpus.cases,
+      recordedResponses: {
+        ...buildContractResponses(corpus.cases, corpus.territory),
+        ...merged,
+      },
+    });
+    const refusal = liveRecordingRefusal(run.recorded, merged, replay.results);
+    if (refusal) throw new Error(refusal);
     writeJson(PATHS.recordings, {
       $schema: 'jovie.smart-link-eval.recordings/v1',
       note: 'Minimized live provider responses (IDs, URLs, identity fields). Never full payloads. A MusicBrainz 503 is a throttle, not an answer, and is never stored.',

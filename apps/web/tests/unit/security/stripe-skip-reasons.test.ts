@@ -27,6 +27,8 @@ const REVIEWED_SKIP_REASONS = new Set([
   // payment (lib/stripe/duplicate-subscription.ts). Access already comes from
   // the kept subscription, so nothing is lost by acknowledging the event.
   "'duplicate_subscription_canceled'",
+  // We expired an unpaid session to replace it. No abandonment or entitlement.
+  "'checkout_replaced'",
   // Payment failed: no money arrived, nothing to grant.
   "'cannot_identify_user_for_payment_failure'",
   "'subscription_not_in_failure_status'",

@@ -19,6 +19,7 @@ export function logOnboardingError(
   }
 ): Error {
   captureRevenueSpineFailure({
+    reportingOwner: 'onboarding-action',
     stage: context.stage,
     severity: 'blocked',
     userId: context.userId,

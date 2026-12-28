@@ -81,6 +81,28 @@ describe('ArtistProfileContent', () => {
     refresh.mockReset();
   });
 
+  it('keeps the owner preview but removes visitor access when private', () => {
+    vi.stubGlobal('fetch', vi.fn().mockReturnValue(new Promise(() => {})));
+    contextState.artist = {
+      id: 'paper',
+      handle: 'paper-satellites',
+      name: 'Paper Satellites',
+      published: false,
+    };
+    const { rerender } = render(<ArtistProfileContent />);
+    expect(screen.queryByText('View as Visitor')).toBeNull();
+    expect(screen.getByRole('link', { name: /Profile private/ })).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: /Show .* profile/ })
+    ).toBeVisible();
+    contextState.artist.published = true;
+    rerender(<ArtistProfileContent />);
+    expect(
+      screen.getByRole('link', { name: 'View as Visitor' })
+    ).toHaveAttribute('href', '/paper-satellites');
+    expect(document.title).toBe('Profile | Jovie');
+  });
+
   it('offers a canonical preview control and releases space only after explicit close', () => {
     vi.stubGlobal('fetch', vi.fn().mockReturnValue(new Promise(() => {})));
     contextState.artist = {

@@ -10,8 +10,11 @@ import {
   useRef,
   useState,
 } from 'react';
+import { track } from '@/lib/analytics';
+import { trackSetupOnce } from '@/lib/analytics/signup-funnel-client';
 import type { SpotifyArtistResult } from '@/lib/contracts/api';
 import { assessArtistPickerMatch } from '@/lib/onboarding/artist-picker-match';
+import { ONBOARDING_FUNNEL_EVENTS } from '@/lib/onboarding/funnel-events';
 import { formatCompactCount } from '@/lib/onboarding/tool-artifact-format';
 import { useArtistSearchQuery } from '@/lib/queries/useArtistSearchQuery';
 import { extractSpotifyArtistId } from '@/lib/spotify/artist-id';
@@ -112,6 +115,11 @@ export function OnboardingWhoStep({
   const [activeIndex, setActiveIndex] = useState(0);
   const [slow, setSlow] = useState(false);
   const chosenRef = useRef(false);
+  useEffect(() => {
+    track(ONBOARDING_FUNNEL_EVENTS.ONBOARDING_STARTED, {
+      surface: 'start_chat',
+    });
+  }, []);
   const artistSearch = useArtistSearchQuery({
     lookupPolicy: ONBOARDING_LOOKUP,
     debounceMs: 200,
@@ -136,7 +144,16 @@ export function OnboardingWhoStep({
     if (!field) return;
     // A paste into the server-rendered field predates React's onChange.
     // Adopt it before a re-render restores the initial query.
-    setQuery(field.value);
+    // Keep a pre-hydration edit or an existing picker query ahead of the
+    // homepage handoff. Artist names must never be interpreted as handles.
+    const artist = new URLSearchParams(window.location.search).get(
+      'artist_name'
+    );
+    setQuery(field.value || artist?.trim().slice(0, SEARCH_MAX_CHARS) || '');
+    if (window.location.hash === '#start-from-scratch') {
+      document.getElementById('start-from-scratch')?.focus();
+      return;
+    }
     field.focus({ preventScroll: true });
   }, []);
 
@@ -192,6 +209,17 @@ export function OnboardingWhoStep({
 
   const startPage = () => {
     if (disabled || chosenRef.current) return;
+    trackSetupOnce({
+      step: 'onboarding_started',
+      reason:
+        isSearching && slow
+          ? 'lookup_slow'
+          : failure
+            ? 'lookup_failed'
+            : noMatch
+              ? 'no_match'
+              : 'not_listed',
+    });
     onStartFromScratch(trimmed);
   };
 
@@ -432,6 +460,7 @@ export function OnboardingWhoStep({
         className='shrink-0'
         onClick={startPage}
         disabled={disabled}
+        id='start-from-scratch'
         data-testid='onboarding-who-scratch'
       >
         {WHO_STEP_SCRATCH_LABEL}

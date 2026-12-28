@@ -194,7 +194,10 @@ describe('ToolPartsRenderer merch honesty (PR-5)', () => {
         ])}
       />
     );
-    expect(screen.getByText('No saved merch previews')).toBeVisible();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'No saved merch previews'
+    );
+    expect(screen.getAllByText('No saved merch previews')).toHaveLength(1);
     expect(screen.queryByText('Merch options ready')).not.toBeInTheDocument();
   });
 

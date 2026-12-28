@@ -512,9 +512,9 @@ describe('evaluateDashboardAnalyticsInvariants', () => {
     expect(result).toBeNull();
   });
 
-  it('refuses conversion ordering only when the cohort is shared (runtime declares it)', () => {
+  it('does not order subscribers from a different cohort', () => {
     const result = evaluateDashboardAnalyticsInvariants(
-      { unique_users: 50, subscribers: 5, capture_rate: 10 },
+      { unique_users: 5, subscribers: 50 },
       { profileId: 'profile-1', range: '7d' }
     );
     expect(result?.ok).toBe(true);

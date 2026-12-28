@@ -1,8 +1,11 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const requireCurrentAdminPageAccess = vi.fn();
+const push = vi.fn();
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 vi.mock('@/lib/admin/page-access', () => ({ requireCurrentAdminPageAccess }));
 vi.mock('@/components/features/admin/hud/OvieInbox', () => ({
   OvieInbox: ({
@@ -31,8 +34,19 @@ vi.mock(
   })
 );
 vi.mock('@/components/features/admin/layout/AdminPage', () => ({
-  AdminPage: ({ children }: { readonly children: ReactNode }) => (
-    <main>{children}</main>
+  AdminPage: ({
+    actions,
+    children,
+    layout,
+  }: {
+    readonly actions?: ReactNode;
+    readonly children: ReactNode;
+    readonly layout?: string;
+  }) => (
+    <main data-layout={layout}>
+      {actions}
+      {children}
+    </main>
   ),
 }));
 
@@ -46,12 +60,16 @@ describe('guarded Ovie Operator Inbox destination', () => {
     expect(metadata.title).toBe('Operator Inbox | Ovie');
   });
 
-  it('links to the design review inbox without changing the Summer queue', async () => {
+  it('shows decisions first, with design one press away in the same inbox', async () => {
     const { default: InboxPage } = await import('./page');
     render(await InboxPage({ searchParams: Promise.resolve({}) }));
-    expect(
-      screen.getByRole('link', { name: 'Design Review Inbox' })
-    ).toHaveAttribute('href', '/app/ov/design-review');
+    expect(screen.getByTestId('existing-unified-inbox')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Decisions' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    await userEvent.setup().click(screen.getByRole('tab', { name: 'Design' }));
+    expect(push).toHaveBeenCalledWith('/app/ov/design-review');
   });
 
   it('renders the pilot workbench when pilot=1', async () => {
@@ -81,6 +99,11 @@ describe('guarded Ovie Operator Inbox destination', () => {
     const { default: InboxPage } = await import('./page');
     render(await InboxPage({ searchParams: Promise.resolve({}) }));
     expect(requireCurrentAdminPageAccess).toHaveBeenCalledOnce();
+    // List and document scroll on their own, so the page takes the viewport.
+    expect(screen.getByRole('main')).toHaveAttribute(
+      'data-layout',
+      'workspace'
+    );
     expect(screen.getByTestId('existing-unified-inbox')).toHaveAttribute(
       'data-show-heading',
       'false'

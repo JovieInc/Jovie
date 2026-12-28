@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildPitchDraftSystemPrompt,
   buildPitchDraftUserPrompt,
   buildSystemPrompt,
   buildUserPrompt,
@@ -7,7 +8,7 @@ import {
 import { resolvePitchDestination } from '@/lib/services/pitch/targets';
 import type { PitchInput } from '@/lib/services/pitch/types';
 
-const FULL_INPUT: PitchInput = {
+const FULL_INPUT = {
   artist: {
     displayName: 'Test Artist',
     bio: 'An electronic music producer from LA',
@@ -45,8 +46,6 @@ const MINIMAL_INPUT: PitchInput = {
     genres: null,
     location: null,
     activeSinceYear: null,
-    spotifyFollowers: null,
-    spotifyPopularity: null,
     careerHighlights: null,
     targetPlaylists: null,
   },
@@ -113,8 +112,9 @@ describe('buildUserPrompt', () => {
     expect(prompt).toContain('Test Artist');
     expect(prompt).toContain('electronic');
     expect(prompt).toContain('Los Angeles');
-    expect(prompt).toContain('15,000');
-    expect(prompt).toContain('45/100');
+    expect(prompt).not.toMatch(/15,?000/);
+    expect(prompt).not.toContain('45/100');
+    expect(prompt).not.toMatch(/Spotify (followers|popularity)/i);
     expect(prompt).toContain('2018');
   });
 
@@ -135,7 +135,7 @@ describe('buildUserPrompt', () => {
   it('shows fallback text when no target playlists', () => {
     const prompt = buildUserPrompt(MINIMAL_INPUT);
     expect(prompt).toContain('Target Playlists');
-    expect(prompt).toContain('suggest');
+    expect(prompt).toContain('Describe the kind of playlist it fits');
   });
 
   it('includes release data', () => {
@@ -159,10 +159,12 @@ describe('buildUserPrompt', () => {
     expect(prompt).toContain('Untitled');
     expect(prompt).not.toContain('null');
     expect(prompt).toContain('Curator Checklist');
-    expect(prompt).toContain('UNKNOWN');
+    expect(prompt).not.toContain('UNKNOWN');
     const generate =
       'Generate a playlist pitch for each platform. Stay strictly within character limits.';
-    expect(prompt.indexOf(generate)).toBeGreaterThan(prompt.indexOf('UNKNOWN'));
+    expect(prompt.indexOf(generate)).toBeGreaterThan(
+      prompt.indexOf('Curator Checklist')
+    );
   });
 
   it('keeps the destination pitch instruction after the checklist', () => {
@@ -179,12 +181,78 @@ describe('buildUserPrompt', () => {
     const generate =
       'Generate one pitch for the requested destination. Return a concise subject line only when the pitch would naturally be sent as an email or DM.';
     expect(prompt).toContain('Character limit: 500');
-    expect(prompt).toContain('UNKNOWN');
-    expect(prompt.indexOf(generate)).toBeGreaterThan(prompt.indexOf('UNKNOWN'));
+    expect(prompt).not.toContain('UNKNOWN');
+    expect(prompt.indexOf(generate)).toBeGreaterThan(
+      prompt.indexOf('Curator Checklist')
+    );
   });
 
   it('does not include career highlights section when empty', () => {
     const prompt = buildUserPrompt(MINIMAL_INPUT);
     expect(prompt).not.toContain('Career Highlights');
+  });
+});
+
+describe('pitch prompts set the example', () => {
+  it('tell the model not to use long dashes, and use none themselves', () => {
+    for (const prompt of [
+      buildSystemPrompt(),
+      buildPitchDraftSystemPrompt(),
+      buildUserPrompt(MINIMAL_INPUT),
+    ]) {
+      expect(prompt).not.toMatch(/[—–]/);
+    }
+    expect(buildPitchDraftSystemPrompt()).toContain('Never use an em dash');
+  });
+});
+
+describe('a pitch the artist can send as it is', () => {
+  const destination = resolvePitchDestination({
+    target: 'playlist',
+    platform: 'spotify',
+  });
+  const promptOn = (day: string, spotifyUrl: string | null = null) => {
+    if (!destination) throw new Error('playlist destination missing');
+    return buildPitchDraftUserPrompt({
+      input: {
+        ...FULL_INPUT,
+        release: { ...FULL_INPUT.release, spotifyUrl },
+      },
+      destination,
+      now: new Date(`${day}T18:00:00Z`),
+    });
+  };
+
+  it('says whether the song is out, so it is never called upcoming late', () => {
+    expect(promptOn('2026-04-01')).toContain('coming out in 14 days');
+    expect(promptOn('2026-04-14')).toContain('coming out tomorrow');
+    expect(promptOn('2026-04-15')).toContain('2026-04-15, out today');
+    expect(promptOn('2026-05-01')).toContain('2026-04-15, already out');
+    expect(promptOn('2026-05-01')).not.toContain('never call it new');
+    expect(promptOn('2027-04-15')).toContain(
+      'already out for 12 months, so never call it new'
+    );
+  });
+
+  it('writes to an independent curator once editors no longer take the song', () => {
+    expect(promptOn('2026-04-01')).not.toContain(
+      'independent playlist curator.'
+    );
+    expect(promptOn('2026-05-01')).toContain(
+      'Write to an independent playlist curator.'
+    );
+  });
+
+  it('hands over the Spotify link the catalog already holds', () => {
+    const url = 'https://open.spotify.com/album/midnight';
+    expect(promptOn('2026-05-01', url)).toContain(`Listen link: ${url}`);
+    expect(promptOn('2026-05-01')).not.toContain('Listen link:');
+  });
+
+  it('asks for no placeholder and no note to the artist', () => {
+    expect(buildPitchDraftSystemPrompt()).toContain('READY TO SEND');
+    expect(buildPitchDraftSystemPrompt()).toContain('Never write UNKNOWN');
+    expect(buildPitchDraftSystemPrompt()).toContain('Never invent drops');
+    expect(promptOn('2026-05-01')).toContain('Character limit: 500, about 71');
   });
 });

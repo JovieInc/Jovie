@@ -36,6 +36,13 @@ export const aiChatRetouchBurstLimiter = createRateLimiter(
   { requireRedis: true }
 );
 
+/** Cover requests across all artists. Always key on ALBUM_ART_GLOBAL_KEY. */
+export const ALBUM_ART_GLOBAL_KEY = 'all';
+export const albumArtGenerationGlobalLimiter = createRateLimiter(
+  RATE_LIMITERS.albumArtGenerationGlobal,
+  { requireRedis: true }
+);
+
 /** One durable intent per admitted teleprompter upload. */
 export const teleprompterUploadUserLimiter = createRateLimiter(
   RATE_LIMITERS.teleprompterUploadUser,

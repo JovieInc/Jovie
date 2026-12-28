@@ -11,6 +11,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { trackSetupOnce } from '@/lib/analytics/signup-funnel-client';
 import { HANDLE_ACCEPT_COPY } from '@/lib/chat/onboarding-script/widget-events';
 import { toHandleAvailabilityResult } from '@/lib/onboarding/handle-availability';
 import { PACER_TIMING } from '@/lib/pacer/hooks/timing';
@@ -85,6 +86,9 @@ export function OnboardingAddressStep({
       : [];
   const waiting = loading || saving || availability.reason === 'checking';
   const canConfirm = availability.available && !waiting && !disabled;
+  useEffect(() => {
+    trackSetupOnce({ step: 'address_shown' });
+  }, []);
   const locked = loading || saving || disabled;
   const refused =
     availability.handle !== '' &&
@@ -111,7 +115,11 @@ export function OnboardingAddressStep({
     event.preventDefault();
     if (canConfirm) onConfirm(availability.handle);
     else if (!locked && waiting) setPressedFor(handle);
-    else fieldRef.current?.focus({ preventScroll: true });
+    else {
+      if (!locked && availability.reason === 'taken')
+        trackSetupOnce({ step: 'address_shown', reason: 'address_taken' });
+      fieldRef.current?.focus({ preventScroll: true });
+    }
   };
 
   // Continue pressed mid-check goes through once that address proves free.
@@ -119,7 +127,9 @@ export function OnboardingAddressStep({
     if (pressedFor === null || (pressedFor === handle && waiting)) return;
     setPressedFor(null);
     if (pressedFor === handle && canConfirm) onConfirm(handle);
-  }, [canConfirm, handle, onConfirm, pressedFor, waiting]);
+    else if (pressedFor === handle && availability.reason === 'taken')
+      trackSetupOnce({ step: 'address_shown', reason: 'address_taken' });
+  }, [availability.reason, canConfirm, handle, onConfirm, pressedFor, waiting]);
 
   const detail = loading
     ? `${slow ? 'Still finding' : 'Finding'} you an address`
@@ -203,6 +213,10 @@ export function OnboardingAddressStep({
               size='sm'
               disabled={locked}
               onClick={() => {
+                trackSetupOnce({
+                  step: 'address_shown',
+                  reason: 'address_taken',
+                });
                 onHandleChange(offer);
                 fieldRef.current?.focus({ preventScroll: true });
               }}

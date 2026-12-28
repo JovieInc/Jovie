@@ -26,12 +26,18 @@ vi.mock('./useDashboardTheme', () => ({
 describe('DashboardThemeToggle', () => {
   beforeEach(() => {
     handleThemeChange.mockReset();
+    dashboardThemeState.mounted = true;
     dashboardThemeState.isUpdating = false;
     dashboardThemeState.isDark = false;
     dashboardThemeState.theme = 'light';
     dashboardThemeState.resolvedTheme = 'light';
   });
 
+  it('holds the system chooser geometry before mount', () => {
+    dashboardThemeState.mounted = false;
+    render(<DashboardThemeToggle showSystemOption />);
+    expect(document.querySelectorAll('.skeleton')).toHaveLength(2);
+  });
   it('uses the canonical Switch owner for the default theme control', () => {
     render(
       <TooltipProvider>

@@ -1,4 +1,5 @@
 import type { ConnectorStatus } from '@/components/features/connectors/ConnectorCard';
+import { type VisitorBlocker } from '@/lib/profile/visitor-link';
 import type {
   ProfileQualificationStatus,
   ProfileSurfaceKind,
@@ -19,6 +20,7 @@ export interface PresenceRemovalTarget {
 }
 
 export interface ProfileWorkspaceSurfaceRow {
+  readonly visitorBlocker?: VisitorBlocker | null;
   readonly id: string;
   readonly rowType: 'surface';
   readonly kind: ProfileSurfaceKind;

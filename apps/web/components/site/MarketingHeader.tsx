@@ -17,7 +17,10 @@ import {
   CANONICAL_PUBLIC_SHELL_EVENTS,
 } from '@/data/canonicalPublicShellOptimization';
 import { getHomepageFrontDoorCtaContract } from '@/data/homepageFrontDoorCta';
-import { HOME_MARKETING_HEADER_CTA } from '@/data/marketing/headerCta';
+import {
+  HOME_MARKETING_HEADER_CTA,
+  MARKETING_HEADER_SHORT_CLAIM,
+} from '@/data/marketing/headerCta';
 import { MARKETING_PEN_CONTRACT_IDS } from '@/data/marketing/penContracts';
 import {
   MARKETING_CUSTOMERS_FLYOUT,
@@ -233,7 +236,13 @@ export function MarketingHeader({
       containerSize='homepage'
       presentation={presentation}
       flyoutMenus={navConfig.flyoutMenus}
-      publicCta={resolvedPrimaryCta}
+      publicCta={{
+        ...resolvedPrimaryCta,
+        shortLabel:
+          resolvedPrimaryCta.label === HOME_MARKETING_HEADER_CTA.label
+            ? MARKETING_HEADER_SHORT_CLAIM
+            : undefined,
+      }}
       hidePublicCta={hidePrimaryCta}
       mobileNavLinks={navConfig.mobileNavLinks}
       navLinks={navConfig.desktopNavLinks}

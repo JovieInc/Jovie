@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { usePreviewPanelState } from '@/app/app/(shell)/dashboard/PreviewPanelContext';
 import { ArtistRulesSheet } from '@/app/app/(shell)/library/ArtistRulesSheet';
 import { SettingsPanel } from '@/components/molecules/settings/SettingsPanel';
+import { VisitorNotice } from '@/components/molecules/VisitorNotice';
 import { ArtistProfileRailToggle } from '@/components/shell/ArtistProfileRailToggle';
 import { SHELL_RAIL_MOTION_MS } from '@/components/shell/rail-motion';
 import { SettingsPaySection } from '@/features/dashboard/organisms/SettingsPaySection';
@@ -18,6 +19,7 @@ import {
 } from '@/features/dashboard/organisms/shopify/ShopifyStoreCard';
 import { useSettingsContext } from '@/features/dashboard/organisms/useSettingsContext';
 import type { ArtistRuleView } from '@/lib/artist-rules/types';
+import { profileVisitorBlocker } from '@/lib/profile/visitor-link';
 import { SettingsRiderSection } from './SettingsRiderSection';
 
 function MobileProfilePanelTrigger() {
@@ -90,6 +92,7 @@ export function ArtistProfileContent({
   const router = useRouter();
   const { artist, setArtist, avatarQuality } = useSettingsContext();
 
+  const blocker = profileVisitorBlocker(artist);
   if (!artist) {
     return (
       <>
@@ -140,7 +143,9 @@ export function ArtistProfileContent({
         title='Profile'
         headerAction={
           <div className='flex shrink-0 items-center gap-2'>
-            {artist.handle ? (
+            {blocker ? (
+              <VisitorNotice blocker={blocker} />
+            ) : (
               <Button asChild variant='secondary' size='sm'>
                 <a
                   href={`/${artist.handle}`}
@@ -151,7 +156,7 @@ export function ArtistProfileContent({
                   <ExternalLink className='h-3.5 w-3.5' aria-hidden='true' />
                 </a>
               </Button>
-            ) : null}
+            )}
             <span className='hidden lg:inline-flex'>
               <ArtistProfileRailToggle previewTrigger={false} />
             </span>
@@ -165,7 +170,7 @@ export function ArtistProfileContent({
             onArtistUpdate={setArtist}
             onRefresh={() => router.refresh()}
           />
-          <SettingsPaySection />
+          <SettingsPaySection blocker={blocker} />
           <ShopifyStoreCard />
           <SettingsRiderSection
             profileId={artist.id}
@@ -173,7 +178,7 @@ export function ArtistProfileContent({
           />
           <SettingsPanel
             title='Artist rules'
-            description='Confirmed rules guide every draft. Memory can suggest a rule, but it cannot activate one.'
+            description='Confirmed rules guide every draft. Jovie can suggest a rule, but only you can turn it on.'
           >
             <div id='artist-rules'>
               <ArtistRulesSheet

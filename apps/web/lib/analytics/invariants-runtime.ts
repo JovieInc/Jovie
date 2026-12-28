@@ -21,11 +21,11 @@ import {
   type AnalyticsInvariantResult,
   type AnalyticsWindowSnapshot,
   type ChannelPartition,
-  type ConversionRateDeclaration,
   findAnalyticsInvariantViolations,
   formatInvariantFinding,
   type MetricEntry,
   type MetricReading,
+  SCREEN_PAIRS,
 } from './invariants';
 
 /** Dashboard payload shape consumed by the invariant check. */
@@ -135,20 +135,22 @@ export function evaluateDashboardAnalyticsInvariants(
     {
       key: 'unique_users',
       reading: readingFromValue(metrics.unique_users),
-      // Deduplicated people counted in the same range. Cohort joins the
-      // subscriber conversion population below — same identity grain,
-      // same coverage, same window.
+      // Last-seen audience, updated identities and new notification
+      // subscriptions use different timestamps and populations.
       grain: audienceGrain('profile-visitors'),
     },
     {
       key: 'identified_users',
       reading: readingFromValue(metrics.identified_users),
-      grain: audienceGrain('profile-visitors'),
+      grain: audienceGrain('updated-identities'),
     },
     {
       key: 'subscribers',
       reading: readingFromValue(metrics.subscribers),
-      grain: audienceGrain('profile-visitors'),
+      grain: {
+        ...audienceGrain('new-subscriptions'),
+        population: 'subscriptions',
+      },
     },
     {
       key: 'capture_rate',
@@ -167,19 +169,12 @@ export function evaluateDashboardAnalyticsInvariants(
   const subsetRelations: AnalyticsInvariantInput['subsetRelations'] = [
     // Listen clicks are a filtered slice of total link clicks (same
     // click population, same bot filter, same range).
-    { parent: 'total_clicks', child: 'listen_clicks' },
+    { parent: SCREEN_PAIRS.listen[0], child: SCREEN_PAIRS.listen[1] },
     // Tip visits are also a slice of that click population.
-    { parent: 'total_clicks', child: 'tip_link_visits' },
+    { parent: SCREEN_PAIRS.tips[0], child: SCREEN_PAIRS.tips[1] },
   ];
 
-  const conversionRates: ConversionRateDeclaration[] = [
-    {
-      rate: 'capture_rate',
-      numerator: 'subscribers',
-      denominator: 'unique_users',
-    },
-  ];
-
+  // No joined subscriber / eligible visitor cohort in this payload.
   const windows: AnalyticsWindowSnapshot[] = [
     { windowId: `dashboard:${context.range}`, metrics: entries },
   ];
@@ -190,7 +185,6 @@ export function evaluateDashboardAnalyticsInvariants(
     windows,
     subsetRelations,
     channelPartitions,
-    conversionRates,
   });
 }
 

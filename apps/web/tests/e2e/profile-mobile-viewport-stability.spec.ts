@@ -233,28 +233,11 @@ async function installNotificationFlowMocks(page: Page) {
     route.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify({ pendingConfirmation: true }),
-    })
-  );
-  await page.route('**/api/notifications/verify-email-otp', route =>
-    route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ success: true }),
-    })
-  );
-  await page.route('**/api/notifications/update-name', route =>
-    route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ success: true }),
-    })
-  );
-  await page.route('**/api/notifications/update-birthday', route =>
-    route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ success: true }),
+      body: JSON.stringify({
+        success: true,
+        pendingConfirmation: true,
+        emailDispatched: true,
+      }),
     })
   );
   await page.route('**/api/notifications/preferences', route =>
@@ -1602,45 +1585,14 @@ test.describe('Public Profile Mobile Viewport Stability @smoke @critical', () =>
         await emailInput.fill(`mobile-${viewport.id}@example.com`);
         await activeFlow
           .getByTestId('profile-mobile-notifications-step-email')
-          .getByRole('button', { name: /^submit$/i })
+          .getByRole('button', { name: /^Get Alerts$/i })
           .click();
 
-        const firstOtpDigit = activeFlow.getByLabel('Digit 1 of 6');
-        await focusAndAssertNoShift(
-          flowPage,
-          firstOtpDigit,
-          rootSelector,
-          `${viewport.label} otp`
+        await expect(activeFlow.getByText('Check your email')).toBeVisible();
+        await activeFlow.getByText('Wrong address? Change it').click();
+        await expect(emailInput).toHaveValue(
+          `mobile-${viewport.id}@example.com`
         );
-        await firstOtpDigit.pressSequentially('123456');
-
-        const nameInput = activeFlow.getByTestId('mobile-name-input');
-        await focusAndAssertNoShift(
-          flowPage,
-          nameInput,
-          rootSelector,
-          `${viewport.label} name`
-        );
-        await nameInput.fill('Alex');
-        await activeFlow
-          .getByTestId('profile-mobile-notifications-step-name')
-          .getByRole('button', { name: /^continue$/i })
-          .click();
-
-        // Birthday uses segmented digit groups (GH-13389); focus the first
-        // numeric input inside each group rather than a select trigger.
-        for (const [id, label] of [
-          ['mobile-birthday-month', 'birthday month'],
-          ['mobile-birthday-day', 'birthday day'],
-          ['mobile-birthday-year', 'birthday year'],
-        ] as const) {
-          await focusAndAssertNoShift(
-            flowPage,
-            activeFlow.getByTestId(id).locator('input').first(),
-            rootSelector,
-            `${viewport.label} ${label}`
-          );
-        }
       } finally {
         await flowPage.close();
       }

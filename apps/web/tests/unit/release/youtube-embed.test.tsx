@@ -27,7 +27,7 @@ describe('YouTubeEmbed', () => {
       <YouTubeEmbed videoId='dQw4w9WgXcQ' title='Test' />
     );
 
-    const skeleton = container.querySelector('.animate-pulse');
+    const skeleton = container.querySelector('.skeleton');
     expect(skeleton).toBeTruthy();
   });
 });

@@ -16,6 +16,7 @@ export function MarketingLinkList({
         <li key={link.href}>
           <Link
             href={link.href}
+            prefetch={false}
             className='text-base font-medium text-primary-token underline decoration-subtle underline-offset-4 transition-colors hover:decoration-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
           >
             {link.label}

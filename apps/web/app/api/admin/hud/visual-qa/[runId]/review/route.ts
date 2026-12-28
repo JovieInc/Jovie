@@ -11,6 +11,7 @@ import {
   type VisualQaFollowUpAction,
   VisualQaReviewError,
 } from '@/lib/agent-os/visual-qa/review';
+import { operatorForbiddenBody } from '@/lib/auth/passkey-step-up-denial';
 import { captureError } from '@/lib/error-tracking';
 import {
   dispatchHermesWorker,
@@ -140,10 +141,10 @@ export async function POST(
       );
     }
     if (!entitlements.isAdmin) {
-      return NextResponse.json(
-        { error: 'Forbidden' },
-        { status: 403, headers: NO_STORE_HEADERS }
-      );
+      return NextResponse.json(operatorForbiddenBody(entitlements), {
+        status: 403,
+        headers: NO_STORE_HEADERS,
+      });
     }
 
     const params = RunParamsSchema.parse(await context.params);
@@ -214,7 +215,7 @@ export async function POST(
 
     if (error instanceof VisualQaReviewError) {
       return NextResponse.json(
-        { error: error.message },
+        { error: error.message, code: error.code },
         {
           status: error.code === 'not_found' ? 404 : 409,
           headers: NO_STORE_HEADERS,

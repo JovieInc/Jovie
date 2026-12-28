@@ -167,6 +167,7 @@ async function runEnvironmentValidationWithRetry() {
 
 export async function register() {
   if (process.env.NEXT_RUNTIME === 'nodejs') {
+    (await import('@/lib/emulate/origins.server')).assertEmulationSafe();
     // JOV-9959: staging/preview must never boot against the production DB.
     // Throws (crashing boot loudly) on a host collision; warns when the prod
     // host reference is not yet provisioned so the gap stays visible.
@@ -307,6 +308,7 @@ function isExpectedEntitlementRequestError(error: unknown): boolean {
     return true;
   }
   const code = (error as { code?: unknown }).code;
+  if (code === 'MUSICFETCH_DISABLED') return true;
   if (code === 'TASKS_WORKSPACE_LOCKED' || code === 'RELEASE_PLAN_LOCKED') {
     return true;
   }

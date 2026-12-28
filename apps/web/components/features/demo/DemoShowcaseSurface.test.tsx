@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { INTERNAL_DJ_DEMO_PERSONA } from '@/lib/demo-personas';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { DemoShowcaseSurface } from './DemoShowcaseSurface';
+import { DEMO_SHOWCASE_SURFACE_IDS } from './showcase-surfaces';
 
 vi.mock('@/components/providers/NuqsProvider', async () => ({
   NuqsProvider: (await import('nuqs/adapters/testing')).NuqsTestingAdapter,
@@ -27,6 +28,19 @@ async function renderAudience() {
 describe('DemoShowcaseSurface', () => {
   beforeEach(() => {
     query.params = '';
+  });
+
+  it('leaves the smart-links proofs to the showcase page, not this surface', async () => {
+    expect(DEMO_SHOWCASE_SURFACE_IDS).toContain('smart-links-proofs');
+    const { default: DemoShowcasePage } = await import(
+      '@/app/demo/showcase/[surface]/page'
+    );
+    render(
+      await DemoShowcasePage({
+        params: Promise.resolve({ surface: 'smart-links-proofs' }),
+      })
+    );
+    expect(screen.getByTestId('smart-links-every-release')).toBeInTheDocument();
   });
 
   it('renders the earnings example without reading the signed-in dashboard', async () => {

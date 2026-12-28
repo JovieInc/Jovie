@@ -6,6 +6,10 @@ description: 'Restores the Playwright browser cache and installs Chromium for @j
 # Font-exact producers opt in with system_deps instead of running
 # `playwright install --with-deps`; their apt packages come from a cache.
 inputs:
+  webkit:
+    description: 'Also install WebKit and its system libraries for mobile signup'
+    required: false
+    default: 'false'
   system_deps:
     description: "Also install Chromium's apt system packages (fonts, shared libraries) for font-exact captures"
     required: false
@@ -214,3 +218,8 @@ runs:
       with:
         include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**'
         cache: ${{ inputs.cache }}
+
+    - name: Install WebKit for mobile signup
+      if: inputs.webkit == 'true'
+      shell: bash
+      run: pnpm --filter=@jovie/web exec playwright install --with-deps webkit

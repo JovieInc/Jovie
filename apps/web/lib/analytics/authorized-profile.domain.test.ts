@@ -50,7 +50,18 @@ vi.mock('@/lib/db', () => {
       select: () => builder,
       execute: async (query: unknown) => {
         state.executions.push(query);
-        return { rows: [{ total_views: 101 }] };
+        return {
+          rows: [
+            {
+              total_views: 101,
+              unique_views: 91,
+              subscribers: 2,
+              total_clicks: 3,
+              unique_users: 94,
+              tip_link_visits: 1,
+            },
+          ],
+        };
       },
     },
     doesTableExist: async () => true,

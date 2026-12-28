@@ -90,7 +90,7 @@ export function AudienceLtvCell({
     tipCount,
     visits,
     engagementScore,
-    streamingClicks: streamingClicks ?? 0,
+    streamingClicks,
     tipClickValueCents: tipClickValueCents ?? 0,
     merchSalesCents: merchSalesCents ?? 0,
     ticketSalesCents: ticketSalesCents ?? 0,

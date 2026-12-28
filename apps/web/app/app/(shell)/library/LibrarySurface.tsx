@@ -2340,9 +2340,13 @@ function AssetDrawer({
             label:
               isTake && current.primaryActionLabel
                 ? current.primaryActionLabel
-                : workPrimaryActionLabel(current),
+                : (current.visitorBlocker?.message ??
+                  workPrimaryActionLabel(current)),
             icon: ExternalLink,
-            href: current.primaryActionHref ?? current.smartLinkPath,
+            href:
+              current.visitorBlocker?.href ??
+              current.primaryActionHref ??
+              current.smartLinkPath,
           },
         ]}
         menuItems={convertToCommonDropdownItems(getContextMenuItems(current))}

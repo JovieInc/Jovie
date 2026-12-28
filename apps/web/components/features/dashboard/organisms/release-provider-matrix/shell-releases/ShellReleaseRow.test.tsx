@@ -54,6 +54,30 @@ const release: ReleaseViewModel = {
 };
 
 describe('ShellReleaseRow', () => {
+  it('offers a next step instead of a private address', () => {
+    const visitorBlocker = {
+      message: 'Profile private. Check your claim.',
+      href: '/claim?state=status',
+    };
+    render(
+      <ul>
+        <ShellReleaseRow
+          release={{ ...release, visitorBlocker }}
+          isSelected={false}
+          onSelect={() => undefined}
+        />
+      </ul>
+    );
+    expect(screen.getByText(visitorBlocker.message)).toHaveAttribute(
+      'href',
+      visitorBlocker.href
+    );
+    expect(
+      screen.queryByRole('button', {
+        name: /copy (smart|track|tip|share) link/i,
+      })
+    ).toBeNull();
+  });
   it('renders status as the quiet kit dot plus text, not a pill (JOV-17928)', () => {
     render(
       <ul>
@@ -273,5 +297,10 @@ describe('ShellReleaseRow Pen geometry (40px rows, fixed art slot)', () => {
     const art = slot?.querySelector<HTMLElement>('[data-artwork-state]');
     expect(art?.style.width).toBe(`${SHELL_RELEASE_ART_SLOT_PX}px`);
     expect(art?.style.height).toBe(`${SHELL_RELEASE_ART_SLOT_PX}px`);
+    expect(art?.querySelector('canvas')).toBeInTheDocument();
+    expect(art?.querySelector('img')).toHaveAttribute(
+      'src',
+      release.artworkUrl
+    );
   });
 });

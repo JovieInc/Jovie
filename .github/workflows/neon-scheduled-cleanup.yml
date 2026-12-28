@@ -15,6 +15,16 @@ on:
         description: 'Minimum branch age before scheduled cleanup may delete it'
         required: false
         default: '45'
+      restore_proof:
+        description: 'Instead of cleaning up: restore production into a copy, compare it, delete the copy'
+        type: boolean
+        required: false
+        default: false
+      keep_history:
+        description: 'Instead of cleaning up: have Neon keep 7 days of history, and read it back'
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   actions: read
@@ -51,7 +61,23 @@ jobs:
         with:
           fetch-depth: 1
 
+      # The log is public: the script prints verdicts and table names, no data.
+      - name: Prove that production can be restored
+        if: ${{ inputs.restore_proof }}
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+        run: node scripts/ci/neon-restore-proof.mjs
+
+      - name: Keep 7 days of history
+        if: ${{ inputs.keep_history }}
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+        run: node scripts/ci/neon-history-window.mjs
+
       - name: Run Neon branch cleanup
+        if: ${{ !inputs.restore_proof && !inputs.keep_history }}
         uses: ./.github/actions/neon-branch-cleanup
         with:
           neon_api_key: ${{ secrets.NEON_API_KEY }}
@@ -62,7 +88,7 @@ jobs:
           minimum_branch_age_minutes: ${{ steps.cleanup-inputs.outputs.minimum-age }}
 
       - name: Emit preview-env cleanup receipt
-        if: ${{ always() && steps.cleanup-inputs.outcome == 'success' }}
+        if: ${{ always() && !inputs.restore_proof && !inputs.keep_history && steps.cleanup-inputs.outcome == 'success' }}
         run: |
           set -euo pipefail
           node scripts/ci/preview-env-admission.mjs emit-cleanup \
@@ -74,7 +100,7 @@ jobs:
             --out "$RUNNER_TEMP/preview-env-cleanup-neon-scheduled.json"
 
       - name: Report cleanup summary
-        if: ${{ always() && steps.cleanup-inputs.outcome == 'success' }}
+        if: ${{ always() && !inputs.restore_proof && !inputs.keep_history && steps.cleanup-inputs.outcome == 'success' }}
         env:
           CLEANUP_THRESHOLD: ${{ steps.cleanup-inputs.outputs.threshold }}
           MINIMUM_BRANCH_AGE_MINUTES: ${{ steps.cleanup-inputs.outputs.minimum-age }}

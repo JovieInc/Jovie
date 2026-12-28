@@ -14,7 +14,12 @@ import {
   resetPostAuthHardNavigationForTests,
 } from '@/lib/auth/same-document-redirect';
 import { EmailCodeAuthForm } from './EmailCodeAuthForm';
-import { expectedOtpSend, setupAuth } from './email-code-send.fixture';
+import {
+  expectedOtpSend,
+  setupAuth,
+  submitCode,
+  submitEmail,
+} from './email-code-send.fixture';
 
 const sendVerificationOtp = vi.fn();
 const signInEmailOtp = vi.fn();
@@ -39,7 +44,11 @@ vi.mock('next/navigation', () => ({
 }));
 
 const trackFunnelStep = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/analytics/signup-funnel-client', () => ({ trackFunnelStep }));
+const trackSetupOnce = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/analytics/signup-funnel-client', () => ({
+  trackFunnelStep,
+  trackSetupOnce,
+}));
 
 vi.mock('@/lib/utils/logger', () => ({
   logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() },
@@ -48,15 +57,6 @@ vi.mock('@/lib/utils/logger', () => ({
 const locationAssign = vi.fn();
 function renderForm() {
   return render(<EmailCodeAuthForm mode='sign-up' redirectUrl='/start' />);
-}
-
-async function submitEmail() {
-  fireEvent.change(screen.getByLabelText(/email/i), {
-    target: { value: 'artist@example.com' },
-  });
-  fireEvent.submit(
-    screen.getByLabelText(/email/i).closest('form') as HTMLFormElement
-  );
 }
 
 function mockSuccessfulSend() {
@@ -73,12 +73,6 @@ async function reachCodeStep() {
       document.querySelector('[data-auth-email-code-step="code"]')
     ).toBeTruthy()
   );
-}
-
-async function submitCode(code: string) {
-  fireEvent.change(screen.getByTestId('otp-autofill-input'), {
-    target: { value: code },
-  });
 }
 
 beforeEach(() => {
@@ -251,6 +245,10 @@ describe('EmailCodeAuthForm', () => {
     });
     await submitCode('111111');
     await waitFor(() => expect(wrong).toHaveBeenCalledWith(true));
+    expect(trackSetupOnce).toHaveBeenCalledWith({
+      step: 'auth_start',
+      reason: 'wrong_code',
+    });
     await waitFor(() =>
       expect(screen.getByLabelText('Digit 1 of 6')).toHaveFocus()
     );
@@ -421,6 +419,7 @@ describe('EmailCodeAuthForm', () => {
       expect(signInEmailOtp).toHaveBeenCalled();
       expect(locationAssign).not.toHaveBeenCalled();
     });
+    expect(screen.getByRole('status')).toHaveTextContent('Signing in…');
     expect(isPostAuthHardNavigationPending()).toBe(false);
   });
 });
@@ -464,13 +463,13 @@ describe('EmailCodeAuthForm align prop', () => {
     return document.querySelector('[data-auth-email-code-step="code"]');
   }
 
-  it('renders the email address as one unbreakable truncating token with a full-address title', async () => {
+  it('shows the whole email address, breaking it only when it does not fit', async () => {
     const step = await reachCodeStepWithAlign('left');
     const address = step?.querySelector('[data-auth-email-address]');
     expect(address?.textContent).toBe('artist@example.com');
     expect(address?.getAttribute('title')).toBe('artist@example.com');
-    expect(address?.className).toContain('whitespace-nowrap');
-    expect(address?.className).toContain('truncate');
+    expect(address?.className).toContain('wrap-anywhere');
+    expect(address?.className).not.toContain('truncate');
     expect(address?.className).not.toContain('break-all');
   });
 

@@ -19,12 +19,14 @@ import {
 } from '@/lib/discography/queries';
 import type { ReleaseViewModel } from '@/lib/discography/types';
 import { buildProviderLabels } from '@/lib/discography/view-models';
+import { getLibraryProfileStateMapForProfile } from '@/lib/library/profile-visibility.server';
 import {
   findOwnedReleaseProfile,
   requireOwnedReleaseProfile,
 } from './owned-profile';
 import type { ReleaseProfileContext } from './release-types';
 import { mapReleaseToViewModel } from './release-view-models';
+import { withVisitorLinks } from './visitor-links.server';
 
 async function requireProfile(profileId?: string): Promise<{
   id: string;
@@ -105,26 +107,29 @@ async function fetchReleaseMatrixCore(
   };
 }
 
-function mapReleaseMatrix(
+async function mapReleaseMatrix(
   cached: CachedReleaseMatrix,
   profileId: string,
   profileHandle: string
-): ReleaseViewModel[] {
+): Promise<ReleaseViewModel[]> {
+  const states = await getLibraryProfileStateMapForProfile(profileId);
   const providerLabels = buildProviderLabels();
   const weeklyClickCounts = new Map(cached.weeklyClickCounts);
   const weeklyClickSeries = new Map(cached.weeklyClickSeries ?? []);
 
-  return cached.releases.map(release => {
+  const releases = cached.releases.map(release => {
     const viewModel = mapReleaseToViewModel(
       release,
       providerLabels,
       profileId,
       profileHandle
     );
+    viewModel.libraryState = states.get(release.id);
     viewModel.weeklyStreams = weeklyClickCounts.get(viewModel.id) ?? null;
     viewModel.weeklyClickSeries = weeklyClickSeries.get(viewModel.id) ?? null;
     return viewModel;
   });
+  return withVisitorLinks(releases, profileId, profileHandle);
 }
 
 async function fetchReleaseEntityCore(
@@ -202,14 +207,19 @@ async function readReleaseEntity(
     }
   )();
 
-  return release
-    ? mapReleaseToViewModel(
-        release,
-        buildProviderLabels(),
-        profileId,
-        profileHandle
-      )
-    : null;
+  if (!release) return null;
+  const states = await getLibraryProfileStateMapForProfile(profileId);
+  const entity = {
+    ...mapReleaseToViewModel(
+      release,
+      buildProviderLabels(),
+      profileId,
+      profileHandle
+    ),
+    libraryState: states.get(releaseId),
+  };
+  const [checked] = await withVisitorLinks([entity], profileId, profileHandle);
+  return checked ?? null;
 }
 
 const loadReleaseEntityCached = cache(resolveReleaseEntity);

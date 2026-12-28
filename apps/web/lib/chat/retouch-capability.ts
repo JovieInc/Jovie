@@ -13,6 +13,12 @@ type CurrentUserEntitlements = Awaited<
   ReturnType<typeof getCurrentUserEntitlements>
 >;
 
+const RETOUCH_UNPROVISIONED: RetouchCapability = {
+  availability: 'unavailable',
+  reason: "Jovie can't edit photos.",
+  reasonCode: 'TOOL_UNPROVISIONED',
+};
+
 /**
  * Retouch execution is gated separately from entitlement checks.
  * `provisioned` reflects whether the retouch provider is configured — server
@@ -25,6 +31,9 @@ export function resolveRetouchCapability(input: {
   readonly entitlements: CurrentUserEntitlements | null;
   readonly provisioned?: boolean;
 }): RetouchCapability {
+  // Before the plan: an upgrade can't unlock what no plan can run.
+  if (input.provisioned === false) return RETOUCH_UNPROVISIONED;
+
   if (!input.entitlements?.canAccessAiRetouching) {
     return {
       availability: 'unavailable',
@@ -33,14 +42,7 @@ export function resolveRetouchCapability(input: {
     };
   }
 
-  const provisioned = input.provisioned ?? false;
-  if (!provisioned) {
-    return {
-      availability: 'unavailable',
-      reason: 'Retouch is not provisioned for this account.',
-      reasonCode: 'TOOL_UNPROVISIONED',
-    };
-  }
+  if (!input.provisioned) return RETOUCH_UNPROVISIONED;
 
   return {
     availability: 'available',

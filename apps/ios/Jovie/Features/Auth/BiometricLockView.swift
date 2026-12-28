@@ -31,10 +31,30 @@ enum BiometricLockPolicy {
   }
 }
 
+/// Why the last try to open Jovie didn't work, and what to do about it.
+enum BiometricLockProblem: Equatable {
+  case failed
+  case noPasscode
+
+  var title: String {
+    switch self {
+    case .failed: "That didn’t work"
+    case .noPasscode: "Set a passcode first"
+    }
+  }
+
+  var detail: String {
+    switch self {
+    case .failed: "Try again, or use your passcode."
+    case .noPasscode: "It’s in Settings, under Face ID & Passcode."
+    }
+  }
+}
+
 enum BiometricLockState: Equatable {
   case resolvingSession
   case unlocked
-  case locked(message: String?)
+  case locked(BiometricLockProblem?)
   case authenticating
 
   var requiresUnlock: Bool {
@@ -46,9 +66,9 @@ enum BiometricLockState: Equatable {
     }
   }
 
-  var message: String? {
-    guard case let .locked(message) = self else { return nil }
-    return message
+  var problem: BiometricLockProblem? {
+    guard case let .locked(problem) = self else { return nil }
+    return problem
   }
 }
 
@@ -108,100 +128,52 @@ struct BiometricLockView: View {
 
       GeometryReader { proxy in
         ScrollView {
-          VStack(spacing: JovieSpacing.large) {
-            Image(systemName: "lock.shield")
-              .font(.system(size: 48, weight: .medium))
-              .foregroundStyle(JovieColor.textPrimary)
-              .frame(width: 88, height: 88)
-              .accessibilityHidden(true)
-
-            VStack(spacing: JovieSpacing.small) {
-              Text("Unlock Jovie")
-                .font(JovieFont.display(size: 28))
-                .foregroundStyle(JovieColor.textPrimary)
-                .multilineTextAlignment(.center)
-                .accessibilityAddTraits(.isHeader)
-
-              Text(statusMessage)
-                .font(JovieFont.body(size: 15))
-                .foregroundStyle(JovieColor.textSecondary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(minHeight: BiometricLockLayout.reservedStatusMinHeight)
-            }
-
-            VStack(spacing: JovieSpacing.small) {
-              ZStack {
-                Button("Unlock Jovie") {
-                  Task { await onAuthenticate() }
-                }
-                .buttonStyle(JoviePillButtonStyle(filled: true))
-                .opacity(state == .authenticating ? 0 : 1)
-                .disabled(state == .authenticating || isLoggingOut)
-
-                ProgressView("Authenticating")
-                  .tint(JovieColor.textPrimary)
-                  .opacity(state == .authenticating ? 1 : 0)
-                  .accessibilityHidden(state != .authenticating)
+          JovieEmptyState(
+            artwork: .lock, title: state.problem?.title ?? "Locked",
+            detail: state.problem?.detail ?? "Use Face ID or your passcode.",
+            action: .init(label: state.problem == nil ? "Unlock" : "Try again", id: "biometric-unlock") {
+              Task { await onAuthenticate() }
+            },
+            footer: .init(label: "Log out", id: "biometric-logout") {
+              guard !isLoggingOut else { return }
+              isLoggingOut = true
+              Task {
+                await onLogout()
+                isLoggingOut = false
               }
-              .frame(minHeight: BiometricLockLayout.reservedActionMinHeight)
-
-              Button("Log Out", role: .destructive) {
-                guard !isLoggingOut else { return }
-                isLoggingOut = true
-                Task {
-                  await onLogout()
-                  isLoggingOut = false
-                }
-              }
-              .disabled(isLoggingOut || state == .authenticating)
-              .frame(minHeight: BiometricLockLayout.reservedActionMinHeight)
-            }
-          }
-          .frame(maxWidth: 420)
-          .padding(.horizontal, JovieSpacing.xLarge)
-          .padding(.vertical, JovieSpacing.large)
-          .frame(
-            maxWidth: .infinity,
-            minHeight: proxy.size.height,
-            alignment: .center
+            },
+            busy: state == .authenticating
           )
+          .disabled(isLoggingOut || state == .authenticating)
+          .padding(.horizontal, JovieSpacing.large)
+          .frame(minHeight: proxy.size.height)
         }
         .scrollBounceBehavior(.basedOnSize)
       }
     }
     .accessibilityIdentifier("biometric-lock")
     .task {
-      guard !didRequestInitialAuthentication else { return }
+      guard !didRequestInitialAuthentication, LaunchFixtures.lock == nil else { return }
       didRequestInitialAuthentication = true
       await onAuthenticate()
     }
   }
 
-  private var statusMessage: String {
-    if let message = state.message {
-      return message
-    }
-
-    return "Use Face ID, Touch ID, or your device passcode to continue."
-  }
 }
 
+/// What other people see while you switch apps: the name and nothing of yours.
 struct BiometricPrivacyShieldView: View {
   var body: some View {
     ZStack {
       JovieColor.backgroundBase.ignoresSafeArea()
 
-      VStack(spacing: JovieSpacing.medium) {
-        Image(systemName: "lock.fill")
-          .font(.system(size: 32, weight: .semibold))
-          .foregroundStyle(JovieColor.textPrimary)
-          .accessibilityHidden(true)
-
-        Text("Jovie is locked")
-          .font(JovieFont.body(size: 16, weight: .semibold))
-          .foregroundStyle(JovieColor.textPrimary)
-      }
+      Image("Jovie-wordmark")
+        .resizable()
+        .renderingMode(.template)
+        .scaledToFit()
+        .foregroundStyle(JovieColor.imageForeground)
+        .frame(width: 150)
+        .accessibilityLabel("Jovie")
     }
     .accessibilityIdentifier("biometric-privacy-shield")
   }

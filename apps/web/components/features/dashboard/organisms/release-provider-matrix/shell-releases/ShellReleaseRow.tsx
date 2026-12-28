@@ -20,6 +20,7 @@ import { PlayIcon } from '@/components/atoms/PlayIcon';
 import { TableActionMenu } from '@/components/atoms/table-action-menu/TableActionMenu';
 import type { TableActionMenuItem } from '@/components/atoms/table-action-menu/types';
 import { toast } from '@/components/feedback';
+import { VisitorNotice } from '@/components/molecules/VisitorNotice';
 import { useTrackAudioPlayer } from '@/components/organisms/release-sidebar/useTrackAudioPlayer';
 import {
   contextualAction,
@@ -32,11 +33,11 @@ import {
   typography,
 } from '@/components/organisms/table/table.styles';
 import { AgentPulse } from '@/components/shell/AgentPulse';
-import { ArtworkThumb } from '@/components/shell/ArtworkThumb';
 import {
   EntityHoverLink,
   type EntityPopoverData,
 } from '@/components/shell/EntityPopover';
+import { TableArtwork } from '@/components/shell/TableArtwork';
 import { formatReleaseArtistLine } from '@/lib/discography/formatting';
 import type { ReleaseType, ReleaseViewModel } from '@/lib/discography/types';
 import { dropDateMeta } from '@/lib/format-drop-date';
@@ -168,7 +169,7 @@ const ArtworkCell = memo(function ArtworkCell({
       data-shell-release-art-slot=''
       className='relative grid h-8 w-8 shrink-0 place-items-center'
     >
-      <ArtworkThumb
+      <TableArtwork
         src={release.artworkUrl ?? ''}
         title={release.title}
         size={SHELL_RELEASE_ART_SLOT_PX}
@@ -226,6 +227,8 @@ const SmartLinkCell = memo(function SmartLinkCell({
   const isLocked = smartLinkLockReason !== null;
   const isScheduled = smartLinkLockReason === 'scheduled';
 
+  if (release.visitorBlocker)
+    return <VisitorNotice blocker={release.visitorBlocker} />;
   if (isLocked) {
     return (
       <span

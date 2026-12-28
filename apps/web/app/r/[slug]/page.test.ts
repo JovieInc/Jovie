@@ -143,6 +143,48 @@ describe('legacy release smart-link slug validation', () => {
     );
   });
 
+  it.each([
+    ['claimed, out', true, '2026-01-01', true],
+    ['claimed, not out', true, '2099-01-01', false],
+    ['unclaimed', false, '2026-01-01', false],
+  ])(
+    'offers alerts when it renders a page itself: %s',
+    async (_name, isClaimed, date, offered) => {
+      hoisted.queryResults.push(
+        [
+          {
+            id: 'release-1',
+            title: 'Song',
+            slug: 'my-song',
+            artworkUrl: null,
+            releaseDate: new Date(date),
+          },
+        ],
+        [
+          {
+            displayName: 'Artist',
+            username: 'ArtistHandle',
+            usernameNormalized: null,
+            avatarUrl: null,
+            userId: null,
+            isClaimed,
+            isPublic: true,
+          },
+        ],
+        []
+      );
+      const page = await renderPage(`my-song--${TEST_PROFILE_UUID}`);
+      expect(page.props.alertsArtist).toEqual(
+        offered
+          ? expect.objectContaining({
+              id: TEST_PROFILE_UUID,
+              handle: 'artisthandle',
+            })
+          : null
+      );
+    }
+  );
+
   it('redirects a valid legacy smart link to the canonical URL', async () => {
     hoisted.queryResults.push(
       [

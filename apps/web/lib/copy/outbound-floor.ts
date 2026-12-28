@@ -25,6 +25,20 @@ export class CopyFloorViolationError extends Error {
   }
 }
 
+/**
+ * Replace long dashes with the punctuation the floor asks for. A dash is a
+ * typing habit, not a broken promise, so it is corrected and never a reason to
+ * throw away an artist's pitch, bio or email.
+ */
+export function withoutDashes(text: string): string {
+  return text
+    .replace(/(\d)[ \t]*[—–][ \t]*(?=\d)/g, '$1-')
+    .replace(/^[ \t]*(?:[—–]|--(?=\s))[ \t]*/gm, '')
+    .replace(/[ \t]*(?:[—–]+|(?<=\s)--(?=\s))[ \t]*$/gm, '')
+    .replace(/([.,:;!?])[ \t]*(?:[—–]+|(?<=\s)--(?=\s))[ \t]*/g, '$1 ')
+    .replace(/[ \t]*(?:[—–]+|(?<=\s)--(?=\s))[ \t]*/g, ', ');
+}
+
 /** Blocking copy-floor rules for customer-voice text, or [] when clean. */
 export function customerVoiceFloorViolations(
   text: string,

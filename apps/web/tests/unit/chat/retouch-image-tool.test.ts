@@ -100,7 +100,7 @@ describe('createRetouchImageTool', () => {
     expect(result).toMatchObject({
       success: false,
       errorCode: 'TOOL_UNPROVISIONED',
-      error: 'Retouch is not provisioned for this account.',
+      error: "Jovie can't edit photos.",
       retryable: true,
     });
     expect(executeRetouchMock).not.toHaveBeenCalled();

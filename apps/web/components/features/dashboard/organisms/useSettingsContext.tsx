@@ -6,6 +6,7 @@ import { useSessionSafe } from '@/hooks/useJovieAuth';
 import { hasAdvancedFeatures } from '@/lib/entitlements/registry';
 import { UNKNOWN_AVATAR_QUALITY } from '@/lib/profile/avatar-quality';
 import { useBillingStatusQuery } from '@/lib/queries';
+import { derivePlanGate } from '@/lib/queries/usePlanGate';
 import { type Artist, convertDrizzleCreatorProfileToArtist } from '@/types/db';
 
 export function useSettingsContext() {
@@ -26,14 +27,14 @@ export function useSettingsContext() {
   const { data: billingData } = useBillingStatusQuery({
     enabled: isSessionLoaded && isSignedIn,
   });
-  const isPro = billingData?.isPro ?? false;
-  const isGrowth = hasAdvancedFeatures(billingData?.plan);
+  const { canAccessAdPixels, plan } = derivePlanGate(billingData);
+  const isGrowth = hasAdvancedFeatures(plan);
 
   return {
     artist,
     setArtist,
     avatarQuality: dashboardData.avatarQuality ?? UNKNOWN_AVATAR_QUALITY,
-    isPro,
+    canAccessAdPixels,
     isGrowth,
     isAdmin: dashboardData.isAdmin,
   };

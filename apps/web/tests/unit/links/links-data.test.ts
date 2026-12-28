@@ -125,6 +125,7 @@ const socialLink = {
 } as SocialLink;
 
 const release = {
+  isPublicLink: true,
   profileId: 'profile-1',
   id: 'release-9',
   title: 'Midnight City',
@@ -139,6 +140,7 @@ const release = {
 } as unknown as ReleaseViewModel;
 
 const input = {
+  profilePublic: true,
   profileId: 'profile-1',
   profileHandle: 'tim',
   profileTitle: 'Tim White',
@@ -164,6 +166,14 @@ describe('loadLinksWorkspaceData', () => {
     dbSelectMock.mockReset();
     loadReleaseMatrixMock.mockReset();
     captureErrorMock.mockReset();
+  });
+
+  it('does not offer public addresses for a private profile', async () => {
+    const result = await loadLinksWorkspaceData({
+      ...input,
+      profilePublic: false,
+    });
+    expect(result.rows).toEqual([]);
   });
 
   it('composes profile, release, source, and social link rows', async () => {
@@ -212,7 +222,12 @@ describe('loadLinksWorkspaceData', () => {
   it('drops only the failed family when social links fail', async () => {
     dbSelectMock
       .mockReturnValueOnce(
-        resolvedQuery([{ link: sourceLink, groupName: 'Fall Tour' }])
+        resolvedQuery([
+          {
+            link: { ...sourceLink, destinationKind: 'profile' },
+            groupName: 'Fall Tour',
+          },
+        ])
       )
       .mockReturnValueOnce(rejectedQuery(new Error('social db down')));
     loadReleaseMatrixMock.mockResolvedValue([]);

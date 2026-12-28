@@ -8,9 +8,15 @@ import {
   DrawerAnalyticsSummaryCard,
   ShareableLinkRow,
 } from '@/components/molecules/drawer';
-import { BASE_URL } from '@/constants/domains';
+import { VisitorNotice } from '@/components/molecules/VisitorNotice';
+import { BASE_URL, PUBLIC_DISPLAY_HOST } from '@/constants/domains';
 import { copyReleaseLink } from '@/features/dashboard/organisms/releases/release-actions';
 import { copyToClipboard } from '@/hooks/useClipboard';
+import {
+  displayReading,
+  measuredValue,
+  screenPair,
+} from '@/lib/analytics/invariants';
 import {
   TEST_AUTH_BYPASS_MODE,
   TEST_MODE_COOKIE,
@@ -88,6 +94,7 @@ async function fetchReleaseAnalytics(
 const numberFormatter = new Intl.NumberFormat();
 
 interface ReleaseSmartLinkAnalyticsProps {
+  readonly isExample?: boolean;
   readonly release: Release;
   readonly analyticsOverride?: ReleaseSidebarAnalytics | null;
   readonly artistName?: string | null;
@@ -120,13 +127,17 @@ function ReleaseSmartLinkControl({
   release,
   artistName,
   helperText,
+  isExample,
 }: {
+  readonly isExample: boolean;
   readonly release: Release;
   readonly artistName?: string | null;
   readonly helperText?: string;
 }) {
   const smartLinkUrl = `${BASE_URL}${release.smartLinkPath}`;
-  const smartLinkLabel = smartLinkUrl.replace(/^https?:\/\//u, '');
+  const smartLinkLabel = isExample
+    ? PUBLIC_DISPLAY_HOST + release.smartLinkPath
+    : smartLinkUrl.replace(/^https?:\/\//u, '');
   const shareItems = useMemo(() => {
     if (!release.isPublicLink || /[?#]/.test(release.smartLinkPath)) return [];
     const items = buildTrackedShareDropdownItems({
@@ -172,7 +183,7 @@ function ReleaseSmartLinkControl({
         data-testid='release-smart-link-control'
       >
         <ShareableLinkRow
-          url={smartLinkUrl}
+          url={isExample ? `https://${smartLinkLabel}` : smartLinkUrl}
           displayValue={smartLinkLabel}
           density='rail'
           className='min-w-0 flex-1 border-0'
@@ -215,6 +226,7 @@ export function ReleaseSmartLinkAnalytics({
   release,
   analyticsOverride,
   artistName,
+  isExample = false,
   variant = 'card',
 }: ReleaseSmartLinkAnalyticsProps) {
   const [data, setData] = useState<ReleaseSidebarAnalytics | null>(
@@ -269,16 +281,28 @@ export function ReleaseSmartLinkAnalytics({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- data ref is intentionally stale to detect first-load vs switch
   }, [release.id, analyticsOverride]);
 
-  const totalClicks = data?.totalClicks ?? 0;
-  const last7DaysClicks = data?.last7DaysClicks ?? 0;
+  const [all, week] = screenPair('library', {
+    totalClicks: displayReading(data?.totalClicks, isLoading),
+    last7DaysClicks: displayReading(data?.last7DaysClicks, isLoading),
+  });
+  const totalClicks = measuredValue(all);
+  const last7DaysClicks = measuredValue(week);
   const lastClickAt = data?.lastClickAt ?? null;
   const topProvider = data?.providerClicks?.[0] ?? null;
   const topProviderLabel = topProvider
     ? (PROVIDER_LABELS[topProvider.provider] ?? topProvider.provider)
     : null;
 
-  const state = getReleaseAnalyticsState({ isLoading, hasError, data });
-  const hasClicks = totalClicks > 0;
+  const incomplete =
+    totalClicks === undefined ||
+    last7DaysClicks === undefined ||
+    last7DaysClicks > totalClicks;
+  const state = getReleaseAnalyticsState({
+    isLoading,
+    hasError: hasError || incomplete,
+    data,
+  });
+  const hasClicks = !incomplete && totalClicks > 0;
 
   // A zero never earns a big number: a quiet week drops out (JOV-17993).
   const metrics = hasClicks
@@ -321,8 +345,14 @@ export function ReleaseSmartLinkAnalytics({
       reserveFooterSlot
       metricSlotCount={metrics.length === 1 ? 1 : 2}
       footer={
-        release.smartLinkPath ? (
-          <ReleaseSmartLinkControl release={release} artistName={artistName} />
+        release.visitorBlocker ? (
+          <VisitorNotice blocker={release.visitorBlocker} />
+        ) : release.smartLinkPath ? (
+          <ReleaseSmartLinkControl
+            isExample={isExample}
+            release={release}
+            artistName={artistName}
+          />
         ) : undefined
       }
     />

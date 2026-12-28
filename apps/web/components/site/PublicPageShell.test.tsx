@@ -68,6 +68,10 @@ describe('PublicPageShell', () => {
       MARKETING_PAGE_CONTRACTS['(home)/page.tsx'].primaryCta.href
     );
     expect(screen.queryByTestId('marketing-footer-cta')).toBeNull();
+    expect(container.querySelector('.homepage-header-logo')).toBeNull();
+    expect(
+      screen.getByTestId('site-logo-link').querySelector('.jovie-wordmark')
+    ).not.toBeNull();
   });
 
   it('renders children inside main#main-content with the header offset by default', () => {
@@ -286,8 +290,9 @@ describe('PublicPageShell', () => {
         <PublicPageShell headerVariant={headerVariant}>body</PublicPageShell>
       );
       const logo = getByTestId('site-logo-link');
-      expect(logo.querySelectorAll('svg')).toHaveLength(1);
-      expect(logo.querySelector('[data-wordmark-master]')).not.toBeNull();
+      expect(
+        logo.querySelectorAll('.jovie-wordmark, [data-wordmark-master]')
+      ).toHaveLength(1);
       expect(logo.querySelector('[data-brand-mark-size]')).toBeNull();
     }
   );

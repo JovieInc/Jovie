@@ -365,7 +365,7 @@ describe('founder design invariants (JOV-INV-038)', () => {
     assert.deepEqual(
       scanNavSemantics(
         'apps/web/data/marketingNavigation.ts',
-        "const L = [{ href: APP_ROUTES.CLI, label: 'CLI' }, { label: 'Artists', href: APP_ROUTES.SOLUTIONS_ARTISTS }];"
+        "const L = [{ href: APP_ROUTES.CLI, label: 'CLI' }, { label: 'Artists', href: APP_ROUTES.ARTIST_PROFILES }];"
       ),
       []
     );
@@ -380,7 +380,7 @@ describe('founder design invariants (JOV-INV-038)', () => {
       findings.map(item => item.rule),
       ['nav-label-route-mismatch']
     );
-    assert.match(findings[0].detail, /APP_ROUTES\.SOLUTIONS_ARTISTS/);
+    assert.match(findings[0].detail, /APP_ROUTES\.ARTIST_PROFILES/);
   });
 
   it('deliberate red: rejects a persona without its own page borrowing another', () => {

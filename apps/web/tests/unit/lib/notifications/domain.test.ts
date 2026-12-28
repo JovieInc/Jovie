@@ -385,6 +385,28 @@ describe('notifications/domain', () => {
       expect(db.update).not.toHaveBeenCalled();
     });
 
+    it('does not accept a read-only status receipt as proof for artist sharing', async () => {
+      const { generateSubscribeConfirmToken } = await import(
+        '@/lib/email/subscribe-confirm-token'
+      );
+      vi.mocked(mockedDb.limit).mockResolvedValue([baseRow]);
+      const receipt = generateSubscribeConfirmToken(
+        crypto.randomUUID(),
+        artistId,
+        'a'.repeat(64),
+        'status'
+      );
+      const result = await updateContentPreferencesDomain(
+        {
+          artist_id: artistId,
+          email: baseRow.email,
+          artist_email_opt_in: true,
+        },
+        { managementToken: receipt }
+      );
+      expect(result.status).toBe(403);
+      expect(db.update).not.toHaveBeenCalled();
+    });
     it('rejects enabling a disabled category without a token', async () => {
       vi.mocked(mockedDb.limit).mockResolvedValue([baseRow]);
 
