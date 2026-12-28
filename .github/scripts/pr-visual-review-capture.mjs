@@ -32,6 +32,7 @@ import { watchDeadInternalRoutes } from './pr-visual-capture-first-party-status.
 import { runFooterInteractionProof } from './pr-visual-capture-footer.mjs';
 import { enforceShellGeometryRatchet } from './pr-visual-capture-geometry-ratchet.mjs';
 import { prepareLaunchCapture } from './pr-visual-capture-launch.mjs';
+import { dropLockedFrameNoise } from './pr-visual-capture-locked-frames.mjs';
 import {
   assertCaptureResponse,
   assertCaptureSurface,
@@ -392,10 +393,10 @@ try {
         /Welcome back|Continue with Google/.test(pageText)
       )
         throw new Error('Captured app route rendered sign-in shell');
-      const blockingFailures = blockingCaptureRuntimeFailures(runtimeFailures, {
-        route,
-        baseUrl,
-      });
+      const blockingFailures = blockingCaptureRuntimeFailures(
+        await dropLockedFrameNoise(page, runtimeFailures),
+        { route, baseUrl }
+      );
       if (blockingFailures.length > 0)
         throw new Error(
           `Captured route emitted runtime failures: ${JSON.stringify(sanitizeRuntimeFailures(blockingFailures))}`
