@@ -50,7 +50,10 @@ test('marketing routes share the approved header and full footer @smoke', async 
         expect(sheet?.width).toBe(width);
         expect(sheet?.y).toBeGreaterThanOrEqual(0);
       }
-      const customers = navigation.getByRole('link', { name: 'For artists' });
+      const customers = navigation.getByRole('link', {
+        name: 'Artists',
+        exact: true,
+      });
       await expect(customers).toHaveAttribute('href', '/artist-profiles');
       if (width !== 390) {
         await logo.focus();

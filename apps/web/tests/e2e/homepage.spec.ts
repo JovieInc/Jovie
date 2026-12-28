@@ -184,7 +184,7 @@ test.describe('Homepage', () => {
       0
     );
     await expect(
-      header.getByRole('link', { name: 'For artists' })
+      header.getByRole('link', { name: 'Artists', exact: true })
     ).toHaveAttribute('href', '/artist-profiles');
     await expect(
       page.locator('#marketing-header-flyout-customers')

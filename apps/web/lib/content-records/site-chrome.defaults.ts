@@ -9,9 +9,7 @@ export const DEFAULT_SITE_CHROME: SiteChrome = {
       { id: 'product', label: 'Product', href: '/product' },
       { id: 'pricing', label: 'Pricing', href: '/pricing' },
     ],
-    customers: [
-      { id: 'artists', label: 'For artists', href: '/artist-profiles' },
-    ],
+    customers: [{ id: 'artists', label: 'Artists', href: '/artist-profiles' }],
   },
   footer: {
     columns: [

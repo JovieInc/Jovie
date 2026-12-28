@@ -77,9 +77,9 @@ describe('primary marketing navigation contract', () => {
     // Creators are omitted until their pages ship; never link a stand-in.
     expect(MARKETING_CUSTOMERS_FLYOUT).toEqual({
       id: 'customers',
-      label: 'For artists',
+      label: 'Artists',
       heading: 'Artists',
-      links: [{ href: '/artist-profiles', label: 'For artists' }],
+      links: [{ href: '/artist-profiles', label: 'Artists' }],
     });
     const destinations = MARKETING_CUSTOMERS_FLYOUT.links.map(
       link => link.href

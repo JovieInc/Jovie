@@ -99,7 +99,10 @@ describe('O guard: one O at rest in the shell', () => {
 
   it('lets only the known mark owners import the O engines', () => {
     // A new file that draws JovieO or OStroke must be added here on purpose.
+    // LogoLink is the public header's wordmark, which folds into its own O on
+    // scroll. It never mounts in the shell, so the shell still rests on one O.
     expect(filesWith(/from '@jovie\/ui\/brand(\/OStroke)?'/)).toEqual([
+      'components/atoms/LogoLink.tsx',
       'components/atoms/LogoLoader.tsx',
       'components/organisms/SkeletonLoaderO.tsx',
       'components/shell/SidebarONowPlayingMark.tsx',

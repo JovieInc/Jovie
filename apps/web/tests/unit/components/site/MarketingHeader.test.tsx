@@ -170,7 +170,7 @@ describe('MarketingHeader', () => {
     expect(screen.queryByRole('link', { name: 'About' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'For Artists' })).toBeNull();
     // One audience page so far: a plain link, not a caret over a single item.
-    expect(screen.getByRole('link', { name: 'For artists' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Artists' })).toHaveAttribute(
       'href',
       '/artist-profiles'
     );
@@ -201,7 +201,7 @@ describe('MarketingHeader', () => {
     });
 
     // LogoLink is the home control; do not duplicate "Jovie" in the nav (JOV-14240).
-    expect(navItems).toEqual(['For artists', 'Product', 'Pricing']);
+    expect(navItems).toEqual(['Artists', 'Product', 'Pricing']);
     expect(
       screen.getByTestId('site-logo-link').querySelector('.jovie-wordmark')
     ).toBeInTheDocument();
@@ -214,7 +214,7 @@ describe('MarketingHeader', () => {
     render(<MarketingHeader />);
 
     expect(screen.queryByRole('button', { name: /Customers/ })).toBeNull();
-    const link = screen.getByRole('link', { name: 'For artists' });
+    const link = screen.getByRole('link', { name: 'Artists' });
     expect(link).toHaveAttribute('href', '/artist-profiles');
     expect(link.querySelector('svg')).toBeNull();
     expect(

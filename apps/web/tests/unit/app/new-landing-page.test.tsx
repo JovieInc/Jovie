@@ -39,7 +39,7 @@ describe('NewLandingPage', () => {
       'href',
       '/product'
     );
-    expect(screen.getByRole('link', { name: 'For artists' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Artists' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /For/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Tools/ })).toBeNull();
     expect(screen.getByRole('link', { name: 'Pricing' })).toHaveAttribute(

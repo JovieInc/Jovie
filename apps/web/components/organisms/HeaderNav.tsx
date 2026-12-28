@@ -243,10 +243,10 @@ function GlassAuthActions({
     <HeaderPrimaryAuthLink
       href={publicCta.href}
       label={publicCta.label}
-      shortLabel={inPhoneBar ? publicCta.shortLabel : undefined}
       size='marketing-header'
       close={close}
       className='marketing-glass-header__cta'
+      shortLabel={inPhoneBar ? publicCta.shortLabel : undefined}
     />
   );
 
