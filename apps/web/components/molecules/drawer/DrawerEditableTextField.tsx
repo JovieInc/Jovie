@@ -13,6 +13,7 @@ import React, {
 } from 'react';
 import { useClipboard } from '@/hooks/useClipboard';
 import { cn } from '@/lib/utils';
+import { editableTextFieldStyles } from './editable-text-field-styles';
 
 export interface DrawerEditableTextFieldAction {
   readonly id: string;
@@ -247,36 +248,15 @@ export const DrawerEditableTextField = React.memo(
     ];
     const displayValue = value || emptyLabel;
 
-    const rowClassName = cn(
-      'flex w-full min-w-0 items-center text-left',
-      density === 'inline'
-        ? // Align the text baseline with sibling static rows by removing the
-          // horizontal inset. The hover chip sits over the text area so
-          // editable and static rows share the same visual grid.
-          'h-auto px-0 py-0 rounded-md'
-        : multiline
-          ? 'min-h-7 rounded-lg px-2.5 py-1'
-          : 'h-7 rounded-lg px-2.5',
-      density === 'inline' ? undefined : inputClassName,
-      'border border-transparent bg-transparent shadow-none'
-    );
-    const valueClassName = (filled: boolean) =>
-      cn(
-        'block min-w-0 text-app text-primary-token',
-        multiline ? 'whitespace-pre-wrap break-words' : 'truncate',
-        monospace && 'font-mono tracking-wider',
-        !filled && 'italic text-tertiary-token',
+    const { rowClassName, valueClassName, fieldClassName, overlayClassName } =
+      editableTextFieldStyles({
+        density,
+        multiline,
+        monospace,
+        inputClassName,
         displayClassName,
-        !filled && emptyClassName
-      );
-    // The field's inset is what its overlay adds around the row, so the text
-    // sits on the same pixels in both states.
-    const fieldClassName = cn(
-      'h-full w-full rounded-lg border-(--app-shell-frame-seam) bg-surface-0 py-1 text-app text-primary-token',
-      density === 'inline' ? 'px-2' : 'px-2.5',
-      monospace && 'font-mono tracking-wider',
-      inputClassName
-    );
+        emptyClassName,
+      });
     const fieldProps = {
       value: draft,
       onChange: (
@@ -315,12 +295,7 @@ export const DrawerEditableTextField = React.memo(
                     : displayValue}
                 </span>
               </div>
-              <div
-                className={cn(
-                  'absolute [&>div]:h-full',
-                  density === 'inline' ? '-inset-x-2 -inset-y-1' : 'inset-0'
-                )}
-              >
+              <div className={overlayClassName}>
                 {multiline ? (
                   <Textarea
                     ref={textareaRef}
@@ -328,10 +303,7 @@ export const DrawerEditableTextField = React.memo(
                     resizable={false}
                     aria-keyshortcuts='Control+Enter Meta+Enter'
                     {...fieldProps}
-                    className={cn(
-                      fieldClassName,
-                      'min-h-0 overflow-hidden whitespace-pre-wrap break-words'
-                    )}
+                    className={fieldClassName}
                   />
                 ) : (
                   <Input
@@ -339,7 +311,7 @@ export const DrawerEditableTextField = React.memo(
                     type={inputType}
                     maxLength={maxLength}
                     {...fieldProps}
-                    className={cn(fieldClassName, 'sm:h-full')}
+                    className={fieldClassName}
                   />
                 )}
               </div>

@@ -150,7 +150,7 @@ describe('DrawerEditableTextField', () => {
 describe('DrawerEditableTextField control heights (JOV-12567)', () => {
   it('sits on the 28px control and 44px bar contract', () => {
     const source = readFileSync(
-      resolve(__dirname, './DrawerEditableTextField.tsx'),
+      resolve(__dirname, './editable-text-field-styles.ts'),
       'utf8'
     );
 
