@@ -25,7 +25,7 @@ function IndexRow({
     <li className='border-b border-subtle'>
       <Link
         href={href}
-        className='focus-ring-themed flex min-h-11 items-center gap-3 px-4 py-2 hover:bg-surface-1'
+        className='system-b-table-row-base focus-ring-themed flex min-h-11 items-center gap-3 px-4 py-2 hover:bg-surface-1'
       >
         <Icon className='size-3.5 text-tertiary-token' aria-hidden='true' />
         <span className='min-w-0 flex-1 truncate text-app text-primary-token'>

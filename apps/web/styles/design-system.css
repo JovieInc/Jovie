@@ -2015,6 +2015,12 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   /* Table/list row states — semantic (shell remaps under Noir Ion D) */
   --color-row-hover: oklch(96.2% 0.003 282);
   --color-row-selected: oklch(94.8% 0.006 282);
+  /* Row text rests a step below page text; the highlighted row takes the top
+     step (Tim, 2026-12-27). Applied once, in system-b-app.css. */
+  --color-row-text: #34373d;
+  --color-row-text-highlight: #101014;
+  --color-row-text-secondary-highlight: #4a505a;
+  --color-row-text-tertiary-highlight: #545a64;
 
   /* Cross-cutting interaction state tokens (state-matrix.md) */
   --color-link-default: var(--color-accent-blue-text);
@@ -2356,6 +2362,11 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   /* Table/list row states — semantic (shell remaps under Noir Ion D) */
   --color-row-hover: rgba(255, 255, 255, 0.022);
   --color-row-selected: rgba(255, 255, 255, 0.048);
+  /* Row text: see the light block. */
+  --color-row-text: #d0d3da;
+  --color-row-text-highlight: #ffffff;
+  --color-row-text-secondary-highlight: #b7bcc6;
+  --color-row-text-tertiary-highlight: #aeb3bd;
 
   /* Cross-cutting interaction state tokens (state-matrix.md)
      Links/focus use Ion blue (Drift T1.2: marketing linear accent retired). */

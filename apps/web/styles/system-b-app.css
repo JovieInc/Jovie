@@ -1245,6 +1245,68 @@ body:has([data-app-shell-frame="true"]) {
     color-mix(in oklab, var(--color-focus-ring) 28%, transparent);
 }
 
+/* Row text (JOV-18374). Every row in the app rests a little dimmer than page
+ * text, and the highlighted row is a little brighter, so the eye lands on it.
+ * The row remaps the shared text tokens once and everything inside follows:
+ * no cell sets its own rest or highlight ink. Secondary and tertiary text
+ * already rest near the contrast floor, so only primary dims.
+ * Hand-built tables in the app shell are covered by the second selector. */
+:where(.system-b-table-row-base, .system-b-track-row),
+:where([data-app-shell-frame="true"] tbody > tr) {
+  --color-text-primary-token: var(--color-row-text);
+  color: var(--color-text-primary-token);
+}
+
+:where(.system-b-table-row-base, .system-b-track-row):where(
+  :focus-visible,
+  [aria-selected="true"],
+  [data-selected="true"],
+  .system-b-table-row-focused,
+  .system-b-table-row-selected,
+  .system-b-table-row-checked,
+  .system-b-shell-list-task-row-selected,
+  .system-b-track-row--selected
+),
+:where([data-app-shell-frame="true"] tbody > tr):where(
+  :focus-visible,
+  [aria-selected="true"],
+  [data-selected="true"]
+),
+:where(.group\/task-row:focus-visible) :where(.system-b-table-row-base) {
+  --color-text-primary-token: var(--color-row-text-highlight);
+  --color-text-secondary-token: var(--color-row-text-secondary-highlight);
+  --color-text-tertiary-token: var(--color-row-text-tertiary-highlight);
+}
+
+/* Only where a pointer hovers: iPhone keeps :hover on the last row tapped,
+ * which would leave it looking highlighted. */
+@media (hover: hover) {
+  :where(.system-b-table-row-base, .system-b-track-row):hover,
+  :where([data-app-shell-frame="true"] tbody > tr):hover,
+  :where(.group\/task-row:hover) :where(.system-b-table-row-base) {
+    --color-text-primary-token: var(--color-row-text-highlight);
+    --color-text-secondary-token: var(--color-row-text-secondary-highlight);
+    --color-text-tertiary-token: var(--color-row-text-tertiary-highlight);
+  }
+}
+
+/* Increase Contrast: rows keep full page ink at rest, and the selected row
+ * gets an edge, since its quiet fill alone is hard to see. */
+@media (prefers-contrast: more) {
+  :where(.system-b-table-row-base, .system-b-track-row),
+  :where([data-app-shell-frame="true"] tbody > tr) {
+    --color-text-primary-token: var(--color-row-text-highlight);
+  }
+
+  :where(.system-b-table-row-base, .system-b-track-row):where(
+    [aria-selected="true"],
+    [data-selected="true"],
+    .system-b-table-row-selected
+  ) {
+    box-shadow: inset 2px 0 0 0 var(--color-text-primary-token);
+  }
+}
+
 /* Dense table action slots reserve their column width at all times. The
  * affordance becomes visible only when the row has contextual intent: pointer
  * hover, selected state, keyboard focus, or an open menu. Keyboard focus stays
