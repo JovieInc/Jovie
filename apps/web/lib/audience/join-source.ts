@@ -5,7 +5,7 @@ import { audienceSourceLinks } from '@/lib/db/schema/analytics';
 import { discogReleases } from '@/lib/db/schema/content';
 
 const releaseIdSchema = z.uuid();
-const linkCodeSchema = z.string().regex(/^[a-z0-9-]{1,40}$/);
+const linkCodeSchema = z.string().regex(/^[a-z0-9_-]{1,40}$/);
 
 /**
  * The song and tracked link a fan joined through, as insert values. Both come

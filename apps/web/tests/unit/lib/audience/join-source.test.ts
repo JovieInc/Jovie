@@ -5,7 +5,6 @@ import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
-  audienceSourceGroups,
   audienceSourceLinks,
   notificationSubscriptions,
 } from '@/lib/db/schema/analytics';
@@ -21,6 +20,7 @@ vi.mock('@/lib/db', async () => ({
 }));
 
 import { joinSourceValues } from '@/lib/audience/join-source';
+import { buildSourceLinkCode } from '@/lib/audience/source-links';
 import { linkJoins } from '@/lib/db/queries/analytics';
 import { joinSourceOnConflict } from '@/lib/db/schema/notification-subscription-sql';
 
@@ -118,23 +118,17 @@ const confirm = (email: string) =>
     .set({ confirmedAt: new Date() })
     .where(eq(notificationSubscriptions.email, email));
 
-/** The same shape the Links page loads: link, group and confirmed joins. */
-const countJoins = async () =>
-  Object.fromEntries(
-    (
-      await database
-        .select({
-          code: audienceSourceLinks.code,
-          joins: linkJoins(artistId),
-        })
-        .from(audienceSourceLinks)
-        .leftJoin(
-          audienceSourceGroups,
-          eq(audienceSourceLinks.sourceGroupId, audienceSourceGroups.id)
-        )
-        .where(eq(audienceSourceLinks.creatorProfileId, artistId))
-    ).map(row => [row.code, Number(row.joins)])
+/** Fans on the list per link, keyed by the link's code. */
+const countJoins = async () => {
+  const joins = await linkJoins(artistId);
+  const links = await database
+    .select({ id: audienceSourceLinks.id, code: audienceSourceLinks.code })
+    .from(audienceSourceLinks)
+    .where(eq(audienceSourceLinks.creatorProfileId, artistId));
+  return Object.fromEntries(
+    links.map(link => [link.code, joins.get(link.id) ?? 0])
   );
+};
 
 describe('where a fan joined', () => {
   it('counts a simulated round per post, confirmed fans only', async () => {
@@ -155,6 +149,39 @@ describe('where a fan joined', () => {
       'r1-the-deep-end': 11,
       'r1-take-me-over': 0,
     });
+
+    // Email one-click and text STOP keep the row and stamp unsubscribedAt.
+    await database
+      .update(notificationSubscriptions)
+      .set({ unsubscribedAt: new Date() })
+      .where(eq(notificationSubscriptions.email, 'the-deep-end-0@example.com'));
+    expect((await countJoins())['r1-the-deep-end']).toBe(10);
+  });
+
+  it('accepts every code the link maker can build', async () => {
+    const code = buildSourceLinkCode('Take_Me_Over round 1');
+    await database.insert(audienceSourceLinks).values({
+      creatorProfileId: artistId,
+      code,
+      name: 'Take_Me_Over round 1',
+      sourceType: 'comment_reply',
+      destinationKind: 'release',
+      destinationId: releaseIds['take-me-over'],
+      destinationUrl: 'https://jov.ie/artist-one/take-me-over',
+    });
+    const row = await join('underscore@example.com', {
+      source_link_code: code,
+    });
+    expect(row?.sourceLinkId).toBeTruthy();
+  });
+
+  it('keeps song and link together when a fan comes back without the link', async () => {
+    const first = await join('six@example.com', through('the-deep-end'));
+    const direct = await join('six@example.com', {
+      release_id: releaseIds['take-me-over'],
+    });
+    expect(direct?.sourceObjectId).toBe(releaseIds['the-deep-end']);
+    expect(direct?.sourceLinkId).toBe(first?.sourceLinkId);
   });
 
   it('saves the song and the link', async () => {

@@ -93,7 +93,7 @@ function sourceLinkEntityHref(
 export function buildSourceLinkRow(
   link: AudienceSourceLink,
   campaignName: string | null,
-  joins = 0
+  joins?: number
 ): LinkRow {
   return {
     id: `source-${link.id}`,

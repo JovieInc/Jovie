@@ -12,11 +12,13 @@ export function isSmsSubscriptionSql(subscriptionId: unknown) {
 }
 
 /**
- * Until a fan confirms, the newest song and link win. After that the row keeps
- * what brought them in, so a later post never claims an existing fan.
+ * Until a fan confirms, the newest tracked link wins, and song and link always
+ * move together. A visit with no link only fills a row that has none. Once
+ * confirmed the row keeps what brought them in, so a later post never claims an
+ * existing fan.
  */
 const untilConfirmed = (column: AnyPgColumn) =>
-  drizzleSql`CASE WHEN ${notificationSubscriptions.confirmedAt} IS NULL THEN COALESCE(excluded.${drizzleSql.identifier(column.name)}, ${column}) ELSE ${column} END`;
+  drizzleSql`CASE WHEN ${notificationSubscriptions.confirmedAt} IS NULL AND (excluded.source_link_id IS NOT NULL OR (${notificationSubscriptions.sourceLinkId} IS NULL AND excluded.source_object_id IS NOT NULL)) THEN excluded.${drizzleSql.identifier(column.name)} ELSE ${column} END`;
 
 export const joinSourceOnConflict = () => ({
   sourceObjectType: untilConfirmed(notificationSubscriptions.sourceObjectType),

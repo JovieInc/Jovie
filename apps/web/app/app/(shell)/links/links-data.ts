@@ -60,7 +60,6 @@ export async function loadLinksWorkspaceData(input: {
     .select({
       link: audienceSourceLinks,
       groupName: audienceSourceGroups.name,
-      joins: linkJoins(profileId),
     })
     .from(audienceSourceLinks)
     .leftJoin(
@@ -79,9 +78,17 @@ export async function loadLinksWorkspaceData(input: {
       return [] as Array<{
         link: AudienceSourceLink;
         groupName: string | null;
-        joins: number;
       }>;
     });
+
+  // Its own query, so a failed count hides the count and never the links.
+  const linkJoinsPromise = linkJoins(profileId).catch(error => {
+    void captureError('Links workspace fan counts load failed', error, {
+      route,
+      profileId,
+    });
+    return null;
+  });
 
   const socialLinkRowsPromise = db
     .select()
@@ -116,8 +123,9 @@ export async function loadLinksWorkspaceData(input: {
     return [] as Awaited<ReturnType<typeof loadReleaseMatrixForProfile>>;
   });
 
-  const [sourceLinkRows, socialLinkRows, releases] = await Promise.all([
+  const [sourceLinkRows, joins, socialLinkRows, releases] = await Promise.all([
     sourceLinkRowsPromise,
+    linkJoinsPromise,
     socialLinkRowsPromise,
     releasesPromise,
   ]);
@@ -133,8 +141,12 @@ export async function loadLinksWorkspaceData(input: {
       clicks: profileClickTotal,
     }),
     ...releases.map(buildReleaseLinkRow),
-    ...sourceLinkRows.map(({ link, groupName, joins }) =>
-      buildSourceLinkRow(link, groupName, Number(joins))
+    ...sourceLinkRows.map(({ link, groupName }) =>
+      buildSourceLinkRow(
+        link,
+        groupName,
+        joins ? (joins.get(link.id) ?? 0) : undefined
+      )
     ),
     ...socialLinkRows.map(link => buildSocialLinkRow({ link, profileUrl })),
   ];

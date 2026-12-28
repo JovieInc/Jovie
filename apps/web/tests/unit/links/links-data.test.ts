@@ -4,19 +4,19 @@ import type { SocialLink } from '@/lib/db/schema/links';
 import type { ReleaseViewModel } from '@/lib/discography/types';
 import type { ReleaseProfileContext } from '@/lib/releases/release-types';
 
-const { dbSelectMock, loadReleaseMatrixMock, captureErrorMock } = vi.hoisted(
-  () => ({
+const { dbSelectMock, linkJoinsMock, loadReleaseMatrixMock, captureErrorMock } =
+  vi.hoisted(() => ({
     dbSelectMock: vi.fn(),
+    linkJoinsMock: vi.fn(),
     loadReleaseMatrixMock: vi.fn(),
     captureErrorMock: vi.fn(),
-  })
-);
+  }));
 
 vi.mock('@/lib/db', () => ({
   db: { select: dbSelectMock },
 }));
 
-vi.mock('@/lib/db/queries/analytics', () => ({ linkJoins: vi.fn() }));
+vi.mock('@/lib/db/queries/analytics', () => ({ linkJoins: linkJoinsMock }));
 
 vi.mock('@/lib/db/schema/analytics', () => ({
   audienceSourceLinks: {
@@ -149,7 +149,7 @@ const input = {
 function mockHealthyLoaders() {
   dbSelectMock
     .mockReturnValueOnce(
-      resolvedQuery([{ link: sourceLink, groupName: 'Fall Tour', joins: 3 }])
+      resolvedQuery([{ link: sourceLink, groupName: 'Fall Tour' }])
     )
     .mockReturnValueOnce(resolvedQuery([socialLink]));
   loadReleaseMatrixMock.mockResolvedValue([release]);
@@ -158,6 +158,7 @@ function mockHealthyLoaders() {
 describe('loadLinksWorkspaceData', () => {
   beforeEach(() => {
     dbSelectMock.mockReset();
+    linkJoinsMock.mockReset().mockResolvedValue(new Map([['link-1', 3]]));
     loadReleaseMatrixMock.mockReset();
     captureErrorMock.mockReset();
   });
@@ -185,6 +186,31 @@ describe('loadLinksWorkspaceData', () => {
     );
   });
 
+  it('shows zero for a link that has brought nobody', async () => {
+    mockHealthyLoaders();
+    linkJoinsMock.mockResolvedValue(new Map());
+
+    const { rows } = await loadLinksWorkspaceData(input);
+
+    expect(rows[2]?.joins).toBe(0);
+  });
+
+  it('keeps every link when only the fan count fails', async () => {
+    mockHealthyLoaders();
+    linkJoinsMock.mockRejectedValue(new Error('count timed out'));
+
+    const { rows, loadFailed } = await loadLinksWorkspaceData(input);
+
+    expect(loadFailed).toBe(false);
+    expect(rows[2]).toMatchObject({ id: 'source-link-1', clicks: 42 });
+    expect(rows[2]?.joins).toBeUndefined();
+    expect(captureErrorMock).toHaveBeenCalledWith(
+      'Links workspace fan counts load failed',
+      expect.any(Error),
+      { route: '/app/links', profileId: 'profile-1' }
+    );
+  });
+
   it('drops only the failed family when source links fail', async () => {
     dbSelectMock
       .mockReturnValueOnce(rejectedQuery(new Error('source db down')))
@@ -209,7 +235,7 @@ describe('loadLinksWorkspaceData', () => {
   it('drops only the failed family when social links fail', async () => {
     dbSelectMock
       .mockReturnValueOnce(
-        resolvedQuery([{ link: sourceLink, groupName: 'Fall Tour', joins: 0 }])
+        resolvedQuery([{ link: sourceLink, groupName: 'Fall Tour' }])
       )
       .mockReturnValueOnce(rejectedQuery(new Error('social db down')));
     loadReleaseMatrixMock.mockResolvedValue([]);

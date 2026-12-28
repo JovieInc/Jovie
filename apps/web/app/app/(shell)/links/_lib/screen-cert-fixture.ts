@@ -57,6 +57,7 @@ export const SCREEN_CERT_LINKS_FIXTURE: readonly LinkRow[] = [
     status: 'active',
     clicks: 9,
     clicksLabel: 'scans',
+    joins: 4,
     campaign: 'Winter Shows',
     utmSummary: 'qr_code / print / winter-shows',
     entityHref: null,

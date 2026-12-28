@@ -37,7 +37,6 @@ import { apiQuery, dashboardQuery } from '@/lib/db/query-timeout';
 import {
   audienceActions,
   audienceMembers,
-  audienceSourceLinks,
   clickEvents,
   dailyProfileViews,
   notificationSubscriptions,
@@ -717,18 +716,29 @@ export async function getCanonicalCustomerLinkOutcome(
 }
 
 /**
- * Confirmed fans who joined through a tracked link. Select it beside
- * audienceSourceLinks, for links the caller has already limited to this artist.
+ * Fans on an artist's list by the tracked link that brought them: confirmed,
+ * and not opted out since. Links that brought nobody are absent.
  */
-export const linkJoins = (creatorProfileId: string) =>
-  db.$count(
-    notificationSubscriptions,
-    and(
-      eq(notificationSubscriptions.creatorProfileId, creatorProfileId),
-      eq(notificationSubscriptions.sourceLinkId, audienceSourceLinks.id),
-      isNotNull(notificationSubscriptions.confirmedAt)
+export async function linkJoins(
+  creatorProfileId: string
+): Promise<Map<string, number>> {
+  const rows = await db
+    .select({
+      linkId: notificationSubscriptions.sourceLinkId,
+      joins: drizzleSql<number>`count(*)::int`,
+    })
+    .from(notificationSubscriptions)
+    .where(
+      and(
+        eq(notificationSubscriptions.creatorProfileId, creatorProfileId),
+        isNotNull(notificationSubscriptions.sourceLinkId),
+        isNotNull(notificationSubscriptions.confirmedAt),
+        isNull(notificationSubscriptions.unsubscribedAt)
+      )
     )
-  );
+    .groupBy(notificationSubscriptions.sourceLinkId);
+  return new Map(rows.map(row => [row.linkId ?? '', Number(row.joins)]));
+}
 
 /**
  * Tenant fence for historical audience relationships. A click or source link
