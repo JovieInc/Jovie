@@ -14,7 +14,7 @@ const config = {
 const ids = z.array(z.uuid()).min(1).max(100);
 
 export const GET = defineRoute(config, async ({ request, auth }) => {
-  const actor = auth.actorUserId ?? auth.userId;
+  const actor = auth.userId;
   if (!actor)
     return NextResponse.json({ error: 'Sign in again.' }, { status: 401 });
   const parsed = ids.safeParse(request.nextUrl.searchParams.getAll('id'));
@@ -32,7 +32,7 @@ export const POST = defineRoute(
     body: { schema: scoutCommand, maxBodySize: 16384, redactParseErrors: true },
   },
   async ({ auth, body }) => {
-    const actor = auth.actorUserId ?? auth.userId;
+    const actor = auth.userId;
     if (!actor)
       return NextResponse.json({ error: 'Sign in again.' }, { status: 401 });
     const result = await saveScoutReview(actor, body);

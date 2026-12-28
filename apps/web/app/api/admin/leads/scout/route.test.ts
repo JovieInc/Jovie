@@ -55,6 +55,18 @@ describe('operator scout route', () => {
     expect(mocks.list).not.toHaveBeenCalled();
     expect(mocks.save).not.toHaveBeenCalled();
   });
+  it('requires the operator user ID even if another actor field is present', async () => {
+    mocks.auth.mockResolvedValue({
+      isAuthenticated: true,
+      isAdmin: true,
+      userId: null,
+      actorUserId: 'other',
+    });
+    expect((await GET(new NextRequest(url))).status).toBe(401);
+    expect((await post(command)).status).toBe(401);
+    expect(mocks.list).not.toHaveBeenCalled();
+    expect(mocks.save).not.toHaveBeenCalled();
+  });
   it('binds fresh access to reads, refuses malformed IDs and never caches', async () => {
     expect((await GET(new NextRequest(`${url}&id=bad`))).status).toBe(400);
     mocks.list.mockResolvedValue([]);
