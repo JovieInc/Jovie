@@ -35,6 +35,10 @@ export function claimView(
       stage === 'proof_needed' || stage === 'more_proof_needed'
         ? activeProofCode(record, now)
         : null,
+    // Telling us never takes the code away: the line stays copyable while we
+    // check, and the artist can go back while the code still works.
+    sentCode: stage === 'being_checked' ? record.proofCode : undefined,
+    reopen: stage === 'being_checked' ? activeProofCode(record, now) : null,
     reason:
       stage === 'more_proof_needed' ? record.decisionReason?.trim() : undefined,
     proofPlace: record.proofPlace,
