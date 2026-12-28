@@ -58,8 +58,8 @@ test('marketing routes share the approved header and full footer @smoke', async 
         expect(sheet?.width).toBe(width);
         expect(sheet?.y).toBeGreaterThanOrEqual(0);
       }
-      const customers = navigation.getByRole('link', { name: 'Customers' });
-      await expect(customers).toHaveAttribute('href', '/solutions/artists');
+      const customers = navigation.getByRole('link', { name: 'Artists' });
+      await expect(customers).toHaveAttribute('href', '/artist-profiles');
       if (width !== 390) {
         await logo.focus();
         await page.keyboard.press('Tab');
@@ -72,7 +72,7 @@ test('marketing routes share the approved header and full footer @smoke', async 
       await expect(pricing).toBeVisible();
       if (path === '/pricing')
         await expect(pricing).toHaveAttribute('aria-current', 'page');
-      if (path === '/solutions/artists')
+      if (path === '/artist-profiles')
         await expect(customers).toHaveAttribute('aria-current', 'page');
       await expect(
         navigation.getByRole('link', { name: claim.label })

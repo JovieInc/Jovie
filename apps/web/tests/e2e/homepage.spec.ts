@@ -183,9 +183,10 @@ test.describe('Homepage', () => {
     await expect(header.getByRole('button', { name: /Customers/ })).toHaveCount(
       0
     );
-    await expect(
-      header.getByRole('link', { name: 'Customers' })
-    ).toHaveAttribute('href', '/solutions/artists');
+    await expect(header.getByRole('link', { name: 'Artists' })).toHaveAttribute(
+      'href',
+      '/artist-profiles'
+    );
     await expect(
       page.locator('#marketing-header-flyout-customers')
     ).toHaveCount(0);

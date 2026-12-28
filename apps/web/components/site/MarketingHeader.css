@@ -16,7 +16,12 @@
   --marketing-glass-height: 2.75rem;
   --marketing-glass-gutter: var(--ds-public-gutter);
   --marketing-glass-text: var(--noir-ion-text-primary);
-  --marketing-glass-muted: var(--noir-ion-text-muted);
+  /* Readable at a glance: the pages are the point of the bar. */
+  --marketing-glass-muted: color-mix(
+    in oklab,
+    var(--noir-ion-text-primary) 80%,
+    transparent
+  );
   /* The reserved main offset is the header border box, including the 1px
      rim. A shorter optical row left a 7px gap under legal pages. It is a
      floor, not a cap: enlarged text (WCAG 1.4.4) wraps the nav and the bar
@@ -148,17 +153,16 @@
   pointer-events: auto;
 }
 
-/* Keep navigation centered at normal size, but reserve space for account
-   actions and wrap navigation instead of overlapping them at larger text sizes. */
+/* One row, two groups: the name with its pages on the left edge, the account
+   actions on the right edge. Nothing floats in the middle. The nav takes the
+   free space and wraps instead of overlapping at larger text sizes. */
 @media (min-width: 1024px) {
   .marketing-glass-header[data-presentation="marketing-glass"]
     .marketing-glass-header__shell
     > div:has(> .marketing-glass-header__nav) {
     display: grid;
-    grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(
-        max-content,
-        1fr
-      );
+    grid-template-columns: max-content minmax(0, 1fr) max-content;
+    column-gap: 2.5rem;
   }
 
   .marketing-glass-header[data-presentation="marketing-glass"]
@@ -173,7 +177,7 @@
     position: static;
     flex-wrap: wrap;
     row-gap: var(--space-4);
-    justify-content: center;
+    justify-content: flex-start;
     transform: none;
   }
 
@@ -268,14 +272,21 @@
    marketing page; PublicPageShell mounts .marketing-chrome, see
    MarketingChrome.css): plain links on a 2.5rem rhythm, no inline padding. */
 .marketing-chrome .marketing-glass-header__nav {
-  column-gap: 2.5rem;
+  column-gap: 1.75rem;
 }
 
 .marketing-chrome .marketing-glass-header .marketing-glass-header__nav-link,
 .marketing-chrome .marketing-glass-header .marketing-glass-header__text-link {
   padding-inline: 0;
   font-size: 0.875rem;
-  font-weight: 400;
+  font-weight: 500;
+}
+
+/* Log in reads as one of the links, not as smaller print beside them. */
+.marketing-chrome
+  .marketing-glass-header[data-presentation="marketing-glass"]
+  [data-size="marketing-header"][data-variant="ghost"] {
+  font-size: 0.875rem;
 }
 
 /* Current page, open flyout, hover and focus: the pill is drawn outside the

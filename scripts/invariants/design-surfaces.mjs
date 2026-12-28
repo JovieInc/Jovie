@@ -482,9 +482,8 @@ const TOOLING_ROUTES = new Set(['CLI', 'DEVELOPERS', 'DOCS']);
 
 /**
  * Every non-persona navigation label and the destination(s) it may name.
- * Persona labels bind generically to their own SOLUTIONS_<PERSONA> page, so
- * an audience without a page cannot borrow an unrelated one. A new label
- * must be declared here with its destination before it can ship.
+ * Persona labels bind to their own page, so an audience without one cannot
+ * borrow another. Declare a new label here before it ships.
  */
 export const NAV_LABEL_DESTINATIONS = Object.freeze({
   Product: ['PRODUCT'],
@@ -548,6 +547,7 @@ function describeDestination(destination) {
 export function allowedNavDestinations(label) {
   const key = label.trim();
   if (PERSONA_LABELS.has(key.toLowerCase())) {
+    if (key === 'Artists') return ['ARTIST_PROFILES'];
     return [`SOLUTIONS_${key.toUpperCase()}`];
   }
   return Object.hasOwn(NAV_LABEL_DESTINATIONS, key)
