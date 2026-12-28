@@ -5,6 +5,7 @@ import Image from 'next/image';
 import NextLink from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
 import { APP_ROUTES } from '@/constants/routes';
+import { trackSetupOnce } from '@/lib/analytics/signup-funnel-client';
 import type { OnboardingCatalogPreview } from '@/lib/onboarding/catalog-preview';
 import { fetchWithTimeoutResponse } from '@/lib/queries/fetch';
 import { OnboardingStepHeading } from './OnboardingStepFrame';
@@ -92,6 +93,7 @@ export function OnboardingMusicStep({
 
   // Step 1's field is gone, so the question itself takes focus.
   useEffect(() => {
+    trackSetupOnce({ step: 'catalog_preview' });
     stepRef.current?.focus({ preventScroll: true });
   }, []);
 
@@ -277,7 +279,10 @@ export function OnboardingMusicStep({
         size='sm'
         className='mt-3.5'
         disabled={busy}
-        onClick={onReject}
+        onClick={() => {
+          trackSetupOnce({ step: 'catalog_preview', reason: 'not_me' });
+          onReject();
+        }}
         data-testid='onboarding-music-reject'
       >
         {MUSIC_STEP_REJECT_LABEL}

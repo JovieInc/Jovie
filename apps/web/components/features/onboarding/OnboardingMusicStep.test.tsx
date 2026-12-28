@@ -83,6 +83,8 @@ describe('OnboardingMusicStep', () => {
   });
 
   it('asks one question over the artist’s own covers', async () => {
+    const analytics = await import('@/lib/analytics/signup-funnel-client');
+    const setup = vi.spyOn(analytics, 'trackSetupOnce');
     const onConfirm = vi.fn();
     const onReject = vi.fn();
     const { container } = render(
@@ -101,6 +103,11 @@ describe('OnboardingMusicStep', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Not me' }));
     expect(onConfirm).toHaveBeenCalledOnce();
     expect(onReject).toHaveBeenCalledOnce();
+    expect(setup).toHaveBeenCalledWith({
+      step: 'catalog_preview',
+      reason: 'not_me',
+    });
+    setup.mockRestore();
     await expectNoA11yViolations(container);
   });
 

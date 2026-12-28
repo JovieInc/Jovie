@@ -192,6 +192,7 @@
   "lib/analytics/release-results.test.ts",
   "lib/analytics/returning-fan.server.test.ts",
   "lib/analytics/runtime-aware.test.ts",
+  "lib/analytics/setup-outcomes.test.ts",
   "lib/analytics/smart-link-admission.test.ts",
   "lib/api-client/ledger-bridge.test.ts",
   "lib/api-client/server.test.ts",
