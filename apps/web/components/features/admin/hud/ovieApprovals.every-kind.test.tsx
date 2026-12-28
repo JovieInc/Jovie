@@ -254,6 +254,7 @@ function passkeyError(message: string) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  localStorage.clear();
   m.desktop.mockReturnValue(false);
 });
 afterEach(() => {
@@ -323,7 +324,7 @@ describe('a passkey that is not verified', () => {
     await user.click(await screen.findByRole('button', { name: 'Hold it' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Not recorded. The prompt was canceled.'
+      'Not saved. The prompt was canceled.'
     );
     expect(
       screen.queryByRole('button', { name: 'Open In Browser' })
@@ -375,7 +376,7 @@ describe('a passkey that is not verified', () => {
     mount('dock');
     await user.click(await screen.findByRole('button', { name: 'Approve' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Not recorded. Retry.'
+      'Not saved. Retry.'
     );
     expect(m.unlock).not.toHaveBeenCalled();
   });
