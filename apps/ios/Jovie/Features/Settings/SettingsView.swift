@@ -139,6 +139,7 @@ struct SettingsView: View {
     accountURL.deletingLastPathComponent().appending(path: "data-privacy")
   }
 
+  @Environment(PlanStore.self) private var plan: PlanStore?
   @State private var isLoggingOut = false
   @State private var isShowingLogoutConfirmation = false
   @AppStorage(BiometricLockSettings.enabledStorageKey)
@@ -259,7 +260,26 @@ struct SettingsView: View {
         SettingsLinkRow(title: "Support", systemImage: "questionmark.circle", destination: support)
       }
 
-      SettingsLinkRow(title: "Billing", systemImage: "creditcard", destination: billingURL)
+      NavigationLink {
+        PlanView(billingURL: billingURL)
+      } label: {
+        HStack(spacing: JovieSpacing.medium) {
+          Image(systemName: "creditcard").frame(width: 20)
+          Text("Plan")
+          Spacer(minLength: 0)
+          if let plan = plan?.plan, plan.verified {
+            Text(plan.renewal() ?? plan.name)
+              .foregroundStyle(JovieColor.textTertiary)
+              .lineLimit(1)
+          }
+        }
+        .font(JovieFont.body(size: 14, weight: .medium))
+        .foregroundStyle(JovieColor.textPrimary)
+        .padding(.horizontal, JovieSpacing.medium)
+        .padding(.vertical, JovieSpacing.medium)
+      }
+      .accessibilityLabel("Plan")
+      .accessibilityIdentifier("settings-plan")
 
       if let privacy = SettingsExternalURL.privacy {
         SettingsLinkRow(title: "Privacy", systemImage: "hand.raised", destination: privacy)

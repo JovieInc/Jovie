@@ -14,23 +14,39 @@ struct ApprovalShell: ViewModifier {
     guard token != .invalid else { return nil }
     return { UIApplication.shared.endBackgroundTask(token) }
   })
+  @State private var plan = LaunchFixtures.planStore()
 
   func body(content: Content) -> some View {
     content
       .environment(store)
-      .onDisappear { store.disconnect() }
+      .environment(plan)
+      .onDisappear {
+        store.disconnect()
+        plan.disconnect()
+      }
       .task(id: identity) {
         guard !Task.isCancelled else { return }
         store.disconnect()
+        plan.disconnect()
+        if let fixture = LaunchFixtures.plan(for: mode) {
+          await plan.connect { fixture }
+        }
+        let live: (@Sendable (URLRequest) async throws -> (Data, Int))? = mode.usesLiveAuth ? identity.flatMap { login in
+          login.ownership.map { PhoneApprovalClient.transport(userID: login.userID, ownership: $0) }
+        } : nil
+        if let live {
+          Task { await plan.connect(MobilePlan.reader(base: base, send: live)) }
+        }
         guard identity?.workspace != .ovie else { return }
         if let fixture = LaunchFixtures.approvalQueue(for: mode) {
           await store.connect(fixture)
-        } else if mode.usesLiveAuth, let identity, let ownership = identity.ownership {
-          await store.connect(.live(base: base, userID: identity.userID, ownership: ownership))
+        } else if let live {
+          await store.connect(PhoneApprovalClient(base: base, send: live))
         }
       }
       .onChange(of: phase) { _, newPhase in
         if newPhase == .background { store.enterBackground() }
+        if newPhase == .active { Task { await plan.refresh() } }
         if newPhase == .active && (store.needsRefresh || store.item == nil) {
           Task { await store.refresh() }
         }
@@ -40,12 +56,15 @@ struct ApprovalShell: ViewModifier {
 }
 
 extension PhoneApprovalClient {
-  static func live(base: URL, userID: String, ownership: NativeSessionOwnership) -> Self {
+  /// One login's private session. It never keeps cookies or saved answers.
+  static func transport(
+    userID: String, ownership: NativeSessionOwnership
+  ) -> @Sendable (URLRequest) async throws -> (Data, Int) {
     let configuration = URLSessionConfiguration.jovieMobile
     configuration.httpShouldSetCookies = false
     configuration.urlCache = nil
     let session = URLSession(configuration: configuration)
-    return Self(base: base) { request in
+    return { request in
       var authorized = request
       let auth = try NativeSessionTokenStore.ownedRequestAuthorization(ifOwnedBy: ownership, for: userID)
       authorized.setValue("Bearer " + auth.bearerToken, forHTTPHeaderField: "Authorization")

@@ -49,13 +49,20 @@ const PROFILE_FILES = [
 const PROFILE_TEST =
   'JovieUITests/testPublicProfileOpensInFullScreenEmbeddedBrowser';
 
-// Offline, didn't load and turned off. Each test shows several states.
+// Offline, didn't load, turned off and paying. Each test shows several states.
 const STATE_FILES = [
   'App/LaunchFixtures.swift',
   'DesignSystem/JovieBar.swift',
   'DesignSystem/JovieEmptyState.swift',
   'apps/ios/JovieTests/OfflineStateTests.swift',
   'apps/ios/JovieUITests/StateVisualUITests.swift',
+];
+const PLAN_FILES = [
+  'AppShell/ApprovalShell.swift',
+  'Chat/ChatApprovalBar.swift',
+  'Core/MobilePlan.swift',
+  'Settings/PlanView.swift',
+  'apps/ios/JovieTests/MobilePlanTests.swift',
 ];
 const STATE_SCREENS = [
   [
@@ -106,9 +113,31 @@ const STATE_SCREENS = [
     ['Chat/ApprovalStore.swift', 'Chat/ChatApprovalBar.swift'],
   ],
   [
+    'testPayingInChat',
+    [
+      'plan-out',
+      'plan-out-outside-us',
+      'plan-wait',
+      'plan-few',
+      'plan-unchecked',
+      'plan-card-failed',
+      'finish-on-web',
+    ],
+    [
+      ...PLAN_FILES,
+      'Chat/MobileChatMessageViews.swift',
+      'Chat/MobileChatView.swift',
+    ],
+  ],
+  [
+    'testPlan',
+    ['plan-free', 'plan-pro'],
+    [...PLAN_FILES, 'Settings/SettingsView.swift'],
+  ],
+  [
     'testLargestText',
-    ['talk-cut-off-large-text'],
-    ['AppShell/TalkOverlayView.swift'],
+    ['plan-out-large-text', 'talk-cut-off-large-text', 'plan-free-large-text'],
+    PLAN_FILES,
   ],
 ];
 

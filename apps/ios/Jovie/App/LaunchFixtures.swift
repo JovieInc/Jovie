@@ -203,17 +203,58 @@ extension LaunchFixtures {
     return arguments.dropFirst(index + 1).first
   }
 
-  /// The two lines of chat behind the offline bar.
+  /// The two lines of chat behind the offline and paying bars.
   static func conversation(for mode: LaunchMode) -> [MobileChatTimelineItem] {
     guard mode == .uiTestingChat || mode == .uiTestingChatOffline else { return [] }
-    guard argument("-short-chat") else { return [] }
-    func line(_ role: MobileChatTimelineRole, _ text: String) -> MobileChatTimelineItem {
+    let web = argument("-finish-on-web")
+    guard web || value("-plan") != nil || argument("-short-chat") else { return [] }
+    func line(_ role: MobileChatTimelineRole, _ text: String, url: URL? = nil) -> MobileChatTimelineItem {
       .init(id: "fixture-\(role.rawValue)", role: role, content: text, status: .completed,
-            clientTurnId: "fixture-turn", requiresWebHandoff: false, handoffURL: nil)
+            clientTurnId: "fixture-turn", requiresWebHandoff: url != nil, handoffURL: url)
+    }
+    if web {
+      return [line(.user, "Change my profile photo"),
+              line(.assistant, "You can add the new photo on the web.",
+                   url: URL(string: "https://jov.ie/app/chat/fixture"))]
     }
     return [line(.user, "What should I post this week?"),
             line(.assistant, "Post the acoustic clip on Tuesday, then the tour poster on Friday. "
               + "Both point to North Window.")]
+  }
+
+  @MainActor static func planStore() -> PlanStore {
+    guard !LaunchMode.current().usesLiveAuth else { return PlanStore() }
+    let country = argument("-outside-us") ? "GBR" : "USA"
+    return PlanStore(storefront: { country })
+  }
+
+  /// A made-up plan. Nothing here can reach billing, and no test pays.
+  static func plan(for mode: LaunchMode) -> MobilePlan? {
+    guard mode == .uiTestingChat || mode == .uiTestingSettings, let kind = value("-plan") else { return nil }
+    let pro = kind == "pro" || kind == "wait"
+    let limit = pro ? 70 : 15
+    let left = ["few": 3, "free": 4, "pro": 52][kind] ?? 0
+    let calendar = Calendar.current
+    let tuesday = calendar.nextDate(after: .now, matching: DateComponents(hour: 9, weekday: 3),
+                                    matchingPolicy: .nextTime)
+    let january = calendar.nextDate(after: .now, matching: DateComponents(month: 1, day: 12, hour: 12),
+                                    matchingPolicy: .nextTime)
+    let style = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
+    return .init(
+      contract: "jovie.plan/v1", verified: kind != "unchecked", name: pro ? "Jovie Pro" : "Free",
+      paid: pro,
+      messages: kind == "unchecked" ? nil
+        : .init(limit: limit, remaining: left, nearLimit: kind == "few", resetAt: tuesday?.formatted(style)),
+      cardFailed: kind == "card", renewsAt: pro ? january?.formatted(style) : nil, endsAt: nil,
+      offer: pro ? nil : .init(
+        name: "Jovie Pro", amountCents: 2000, currency: "usd", messages: 70,
+        adds: [.init(label: "Messages to Jovie", value: "70 a week"),
+               .init(label: "Saved contacts", value: "No limit"),
+               .init(label: "Playlist pitches", value: "5 a release"),
+               .init(label: "Merch from your covers", value: "Included"),
+               .init(label: "Verified badge", value: "Included")]
+      )
+    )
   }
 
   static func bar(for mode: LaunchMode = .current()) -> Bar? {
