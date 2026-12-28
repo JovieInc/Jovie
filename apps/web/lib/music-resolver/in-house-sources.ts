@@ -518,7 +518,7 @@ export function createDefaultInHouseSources(
         isrc,
         signal,
         linksFromRelations: relations =>
-          catalogLinksFromRelations(relations, 'track'),
+          catalogLinksFromRelations(relations, 'track', true),
         record: health.record.bind(health),
       });
     },

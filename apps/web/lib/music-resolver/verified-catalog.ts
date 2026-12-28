@@ -1,6 +1,7 @@
 import 'server-only';
 
 import type { MusicBrainzUrlRecording } from '@/lib/dsp-enrichment/providers/musicbrainz-recording-url';
+import type { MusicBrainzRecording } from '@/lib/dsp-enrichment/types';
 import { confirmedCatalogArtist } from './catalog-artist';
 import { sameCatalogArtist, sameCatalogName } from './catalog-names';
 import {
@@ -293,11 +294,19 @@ async function confirmIndexedIsrc(
     );
   }
   if (!usableDuration(row.durationMs)) return false;
-  const { lookupMusicBrainzByIsrc } = await import(
+  const { musicBrainzRequest, executeWithCircuitBreaker } = await import(
     '@/lib/dsp-enrichment/providers/musicbrainz'
   );
-  const [recordings, aliases] = await Promise.all([
-    lookupMusicBrainzByIsrc(isrc, signal, true),
+  const [exact, aliases] = await Promise.all([
+    executeWithCircuitBreaker(
+      () =>
+        musicBrainzRequest<MusicBrainzRecording>(
+          `/recording/${encodeURIComponent(row.id)}?inc=artist-credits+isrcs`,
+          true,
+          signal
+        ),
+      signal
+    ),
     row.artistId && /[^\p{Script=Latin}\p{Script=Common}]/u.test(row.artist)
       ? import('@/lib/dsp-enrichment/providers/musicbrainz-artist-aliases')
           .then(module =>
@@ -306,11 +315,12 @@ async function confirmIndexedIsrc(
           .catch(() => [])
       : [],
   ]);
-  const exact = recordings.length === 1 ? recordings[0] : undefined;
   const credit = exact?.['artist-credit']?.[0];
   return (
     !!exact &&
     exact.id === row.id &&
+    exact.isrcs?.length === 1 &&
+    exact.isrcs[0] === isrc &&
     exact.length === row.durationMs &&
     sameCatalogName(exact.title, row.title) &&
     !!credit &&

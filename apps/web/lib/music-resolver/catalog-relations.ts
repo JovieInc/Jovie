@@ -45,7 +45,8 @@ const CATALOG_RELATIONS = new Set([
 
 export function catalogLinksFromRelations(
   relations: readonly MusicBrainzRelation[] | undefined,
-  kind: 'track' | 'album'
+  kind: 'track' | 'album',
+  allowRecordingAlternates = false
 ): ResolvedDspLink[] {
   const unique = new Map<string, ResolvedDspLink | null>();
   for (const link of linksFromRelations(
@@ -62,7 +63,8 @@ export function catalogLinksFromRelations(
       continue;
     const prior = unique.get(link.provider);
     if (prior === undefined) unique.set(link.provider, link);
-    else if (prior?.url !== link.url) unique.set(link.provider, null);
+    else if (!allowRecordingAlternates && prior?.url !== link.url)
+      unique.set(link.provider, null);
   }
   return [...unique.values()].filter(link => link !== null);
 }

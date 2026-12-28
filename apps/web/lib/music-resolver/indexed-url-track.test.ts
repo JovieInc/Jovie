@@ -5,7 +5,7 @@ vi.mock('server-only', () => ({}));
 
 const lookups = vi.hoisted(() => ({
   byUrl: vi.fn(),
-  byIsrc: vi.fn(),
+  detail: vi.fn(),
   apple: vi.fn(),
   spotify: vi.fn(),
   deezer: vi.fn(),
@@ -16,7 +16,8 @@ vi.mock('@/lib/dsp-enrichment/providers/musicbrainz-recording-url', () => ({
   lookupMusicBrainzRecordingsByUrl: lookups.byUrl,
 }));
 vi.mock('@/lib/dsp-enrichment/providers/musicbrainz', () => ({
-  lookupMusicBrainzByIsrc: lookups.byIsrc,
+  executeWithCircuitBreaker: (read: () => unknown) => read(),
+  musicBrainzRequest: lookups.detail,
 }));
 vi.mock('@/lib/discography/provider-links', () => ({
   lookupAppleMusicByIsrcOutcome: lookups.apple,
@@ -224,11 +225,12 @@ describe('indexed YouTube and Tidal URLs', () => {
     lookups.byUrl.mockResolvedValue([{ ...RECORDING, durationMs: 213000 }]);
     const match = {
       id: RECORDING.id,
+      isrcs: RECORDING.isrcs,
       title: RECORDING.title,
       length: 213000,
       'artist-credit': [{ name: RECORDING.artist }],
     };
-    lookups.byIsrc.mockResolvedValue([match]);
+    lookups.detail.mockResolvedValue(match);
     await expect(
       verifyCatalogUrl(URL, 'tidal', 'track')
     ).resolves.toMatchObject({ provider: 'tidal' });
@@ -238,7 +240,7 @@ describe('indexed YouTube and Tidal URLs', () => {
       { length: 213001 },
       { 'artist-credit': [] },
     ]) {
-      lookups.byIsrc.mockResolvedValue([{ ...match, ...conflict }]);
+      lookups.detail.mockResolvedValue({ ...match, ...conflict });
       await expect(verifyCatalogUrl(URL, 'tidal', 'track')).resolves.toBeNull();
     }
     expect(lookups.deezer).not.toHaveBeenCalled();

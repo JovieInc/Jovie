@@ -57,6 +57,16 @@ export function hasExactRecording(
   const artist = recording?.['artist-credit']?.[0]?.artist?.id;
   return (
     recordings?.length === 1 ||
+    (recording?.title &&
+      recording.relations?.length &&
+      recordings?.every(
+        other =>
+          other.title === recording.title &&
+          (other.id === recording.id || !other.relations?.length) &&
+          (!other.length || other.length === recording.length) &&
+          (!other['artist-credit']?.[0]?.artist?.id ||
+            other['artist-credit'][0].artist.id === artist)
+      )) ||
     (artist &&
       recording?.title &&
       recording.length &&
