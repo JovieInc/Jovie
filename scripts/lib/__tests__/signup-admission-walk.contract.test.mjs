@@ -15,6 +15,7 @@ import flow, {
   classifyClaim,
 } from '../../golden-path-walk/flow-signup-admission.mjs';
 import {
+  listedArtistReport,
   publicReport,
   runSignupAdmission,
   walkRunId,
@@ -258,14 +259,13 @@ describe('public output', () => {
     ]);
   });
 
-  it('prints a known search answer and nothing else', () => {
-    const line = accounts =>
-      publicReport(
-        [...steps, { title: 'account search', accounts }],
-        0
-      ).lines.at(-2);
+  it('prints a known search answer; a listed artist passes only when found', () => {
+    const done = accounts => [...steps, { title: 'account search', accounts }];
+    const line = accounts => publicReport(done(accounts), 0).lines.at(-2);
     expect(line('found')).toBe('other accounts: found');
     expect(line(TOKEN)).toBe('other accounts: not checked');
+    expect(listedArtistReport(done('found'), 0).passed).toBe(true);
+    expect(listedArtistReport(done('nothing listed'), 0).passed).toBe(false);
   });
 
   it('never prints an error, and still releases the account', async () => {

@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "A failed session check leaves the page as it is, and the server still refuses the write. The boundary has no error view of its own; if the notice's code cannot be fetched, the page is still removed and the app's error page shows.",
+    "long-content": "The boundary draws nothing itself: it shows the page it wraps, or PageAccountNotice, whose stories cover every message.",
+    "rtl-overflow": "The boundary draws nothing itself: it shows the page it wraps, or PageAccountNotice, whose stories cover right-to-left text."
+  }
+}

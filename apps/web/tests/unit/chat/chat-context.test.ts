@@ -81,7 +81,10 @@ describe('Chat session context: full artist profile', () => {
 
   it('includes Spotify follower count in prompt', () => {
     const prompt = buildSystemPrompt(mockArtistContext, mockReleases);
-    expect(prompt).toContain('8,400');
+    expect(prompt).not.toMatch(/8,?400/);
+    expect(prompt).toContain(
+      'Do not quote or estimate Spotify follower counts'
+    );
   });
 
   it('keeps Spotify popularity jargon out of the prompt', () => {
