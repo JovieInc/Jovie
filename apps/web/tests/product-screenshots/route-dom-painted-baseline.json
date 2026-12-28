@@ -1,0 +1,6 @@
+{
+  "shared": {
+    "control-inset:32x10": "packages/ui/atoms/button.tsx: 32px button with 10px sides"
+  },
+  "routes": {}
+}

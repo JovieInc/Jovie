@@ -58,6 +58,8 @@ import {
 } from './route-dom-marketing-optical-grid';
 import { registerMarketingOpticalGridFixtures } from './route-dom-marketing-optical-grid-fixtures';
 import { registerOverlayOnProofFixtures } from './route-dom-overlay-on-proof-fixtures';
+import { certifyPaintedRules } from './route-dom-painted-ratchet';
+import { registerPaintedRuleFixtures } from './route-dom-painted-rules-fixtures';
 
 // Invariant consumer: JOV-INV-019.
 // Canon evidence: certifies marketing routes and public-profile open states against the rendered DOM.
@@ -310,6 +312,7 @@ test.describe('Route DOM detector deliberate-red fixtures', () => {
   registerBlankMediaFixtures();
   registerClassificationFixtures();
   registerOverlayOnProofFixtures();
+  registerPaintedRuleFixtures();
 
   test('placeholder-copy: flags common placeholders in text, alt and aria', async () => {
     for (const html of [
@@ -692,6 +695,13 @@ test('certifies every marketing route and public-profile open state', async ({
               surface: 'marketing',
               routePath: target.url,
             });
+            phase = 'painted rules';
+            const paintedRules = await certifyPaintedRules(
+              page,
+              target.url,
+              viewport,
+              'marketing'
+            );
             phase = 'image contrast';
             const imageContrast = await inspectImageContrast(page);
             phase = 'layout shift';
@@ -720,6 +730,7 @@ test('certifies every marketing route and public-profile open state', async ({
               state: 'default',
               ...snapshot,
               findings,
+              paintedRules,
               imageContrast,
               opticalGrid,
             });
@@ -887,6 +898,14 @@ const shellMaterialRoutes = [
   '/demo/showcase/settings',
   '/demo/showcase/release-tracked-links',
 ] as const;
+/** The same loaded screen at phone width, then back to desktop. */
+const certifyPhone = async (page: Page, route: string) => {
+  await page.setViewportSize(SCREENSHOT_VIEWPORTS.mobile);
+  await page.waitForTimeout(500);
+  const findings = await certifyPaintedRules(page, route, 'mobile', 'app');
+  await page.setViewportSize(SCREENSHOT_VIEWPORTS.desktop);
+  return findings;
+};
 const shellMaterialBaselinePath = path.resolve(
   'tests/product-screenshots/shell-material-baseline.json'
 );
@@ -917,6 +936,10 @@ test('certifies a single-material main plane on composed shell routes', async ({
     await waitForHydration(page);
     await page.waitForTimeout(500);
     const report = await inspectShellMaterial(page);
+    const paintedRules = {
+      desktop: await certifyPaintedRules(page, route, 'desktop', 'app'),
+      mobile: await certifyPhone(page, route),
+    };
     expect.soft(report.plane, `${route} main plane`).not.toBeNull();
     const snapshotPath = `${safeName(route)}-desktop.json`;
     await writeSnapshot(path.join('shell', snapshotPath), {
@@ -928,6 +951,7 @@ test('certifies a single-material main plane on composed shell routes', async ({
       state: 'default',
       plane: report.plane,
       findings: report.findings,
+      paintedRules,
     });
     receipts.push({
       route,
