@@ -123,6 +123,9 @@ const STARTED_CONVERSATION = [
   },
 ];
 
+const track = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/analytics', () => ({ track }));
+
 async function openOptions() {
   await vi.waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
   await userEvent.click(
@@ -482,6 +485,7 @@ describe('OnboardingShell status', () => {
   });
 
   it('keeps a restored owned transcript without a terminal decision quiet until a genuine turn', () => {
+    track.mockClear();
     render(
       <OnboardingShell
         sessionLabel='saved'
@@ -491,6 +495,10 @@ describe('OnboardingShell status', () => {
       />
     );
 
+    expect(track).not.toHaveBeenCalledWith(
+      'onboarding_started',
+      expect.anything()
+    );
     expect(claimState.enabled).toBe(false);
   });
 
