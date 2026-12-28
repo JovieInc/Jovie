@@ -11,5 +11,9 @@ export function releaseInstantSql(
 ) {
   return drizzleSql<Date>`(${column}::date::timestamp AT TIME ZONE COALESCE(
     ${discogReleases.metadata}->>'releaseTimeZone', ${DEFAULT_RELEASE_ZONE}
-  ))`.mapWith(decodeInstant);
+  ))`;
+}
+
+export function releaseInstantSelection() {
+  return releaseInstantSql().mapWith(decodeInstant);
 }

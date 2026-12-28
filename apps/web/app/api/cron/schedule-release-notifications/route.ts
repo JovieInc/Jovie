@@ -22,7 +22,7 @@ import { users } from '@/lib/db/schema/auth';
 import { discogReleases, providerLinks } from '@/lib/db/schema/content';
 import { fanReleaseNotifications } from '@/lib/db/schema/dsp-enrichment';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
-import { releaseInstantSql } from '@/lib/discography/release-time-sql';
+import * as releaseTime from '@/lib/discography/release-time-sql';
 import { getBatchCreatorEntitlements } from '@/lib/entitlements/creator-plan';
 import { env } from '@/lib/env-server';
 import { captureError } from '@/lib/error-tracking';
@@ -258,7 +258,7 @@ export async function scheduleReleaseNotifications(): Promise<{
     ? ({ policyBlocked: policy, canaryOnly: true } as const)
     : {};
   const now = new Date();
-  const launch = releaseInstantSql();
+  const launch = releaseTime.releaseInstantSql();
   const windowStart = new Date(now.getTime() - SCHEDULING_LOOKBACK_MS);
   const windowEnd = new Date(now.getTime() + SCHEDULING_LOOKAHEAD_MS);
 
@@ -267,7 +267,7 @@ export async function scheduleReleaseNotifications(): Promise<{
       id: discogReleases.id,
       creatorProfileId: discogReleases.creatorProfileId,
       title: discogReleases.title,
-      releaseDate: launch,
+      releaseDate: releaseTime.releaseInstantSelection(),
       sourceType: discogReleases.sourceType,
     })
     .from(discogReleases)
