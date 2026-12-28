@@ -64,6 +64,7 @@
   "data/homepageRound2Copy.test.ts",
   "data/marketing/featureDemoRelease.test.ts",
   "data/marketing/pageContracts.test.ts",
+  "data/marketing/smartLinksPageCopy.test.ts",
   "data/supportCopy.test.ts",
   "data/valuesCopy.test.ts",
   "eslint-rules/",

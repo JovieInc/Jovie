@@ -62,6 +62,7 @@ export const PRODUCT_SCREENSHOT_CAPTURE_PAGE_PATHS = [
   '/demo/showcase/onboarding-profile-review',
   '/demo/showcase/public-profile',
   '/demo/showcase/released-catalog',
+  '/demo/showcase/smart-links-proofs',
 ] as const;
 
 /**
