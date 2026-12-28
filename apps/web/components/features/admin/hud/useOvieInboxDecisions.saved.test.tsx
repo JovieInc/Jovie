@@ -38,7 +38,7 @@ const REFUSALS: readonly (readonly [string, () => Response | Error])[] = [
 const caseFor = (decisionTarget: InboxDecisionTarget): OvieInboxCase => ({
   contract: 'jovie.interaction-case/v1',
   id: `${decisionTarget.kind}:one`,
-  kind: 'decision',
+  kind: 'autonomous_action',
   source: { system: decisionTarget.kind, id: 'one', revision: null },
   title: 'First decision',
   body: '',

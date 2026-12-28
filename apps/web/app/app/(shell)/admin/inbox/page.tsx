@@ -1,10 +1,9 @@
 import type { Metadata } from 'next';
 import { DesignReviewInboxWorkbench } from '@/components/features/admin/design-review-inbox/DesignReviewInboxWorkbench';
 import { OvieInbox } from '@/components/features/admin/hud/OvieInbox';
+import { InboxViews } from '@/components/features/admin/inbox-views/InboxViews';
 import { AdminPage } from '@/components/features/admin/layout/AdminPage';
 import { ReviewInboxPilotWorkbench } from '@/components/features/admin/review-inbox/ReviewInboxPilotWorkbench';
-import { RouteSegmentControl } from '@/components/molecules/RouteSegmentControl';
-import { INBOX_VIEWS } from '@/constants/ovie-inbox-views';
 import { requireCurrentAdminPageAccess } from '@/lib/admin/page-access';
 import { REVIEW_INBOX_PILOT_TENANT } from '@/lib/ovie/review-inbox/contract';
 
@@ -34,13 +33,7 @@ export default async function InboxPage({
       title='Operator Inbox'
       testId='founder-inbox-page'
       layout={pilotEnabled || designView ? 'document' : 'workspace'}
-      actions={
-        <RouteSegmentControl
-          aria-label='Inbox Views'
-          value={designView ? 'design' : 'decisions'}
-          options={INBOX_VIEWS}
-        />
-      }
+      actions={<InboxViews value={designView ? 'design' : 'decisions'} />}
     >
       {pilotEnabled ? <ReviewInboxPilotWorkbench /> : null}
       {designView ? (

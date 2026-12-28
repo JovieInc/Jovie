@@ -1,8 +1,7 @@
 import type { Metadata } from 'next';
 import { DesignReviewInboxWorkbench } from '@/components/features/admin/design-review-inbox/DesignReviewInboxWorkbench';
+import { InboxViews } from '@/components/features/admin/inbox-views/InboxViews';
 import { AdminPage } from '@/components/features/admin/layout/AdminPage';
-import { RouteSegmentControl } from '@/components/molecules/RouteSegmentControl';
-import { INBOX_VIEWS } from '@/constants/ovie-inbox-views';
 import { requireCurrentAdminPageAccess } from '@/lib/admin/page-access';
 
 export const metadata: Metadata = { title: 'Operator Inbox | Ovie' };
@@ -25,13 +24,7 @@ export default async function DesignReviewInboxPage({
     <AdminPage
       title='Operator Inbox'
       testId='design-review-inbox-page'
-      actions={
-        <RouteSegmentControl
-          aria-label='Inbox Views'
-          value='design'
-          options={INBOX_VIEWS}
-        />
-      }
+      actions={<InboxViews value='design' />}
     >
       <DesignReviewInboxWorkbench
         initialItemId={typeof item === 'string' ? item : null}
