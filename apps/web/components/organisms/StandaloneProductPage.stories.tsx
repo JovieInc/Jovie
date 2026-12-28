@@ -33,6 +33,14 @@ export const NarrowWidth: Story = {
   },
 };
 
+/** A way out of the step, with everything entered so far kept (JOV-18361). */
+export const WithWayOut: Story = {
+  args: {
+    width: 'sm',
+    exit: { label: 'Back To Jovie', href: '/' },
+  },
+};
+
 /** Long content: tall content scrolls inside the page instead of clipping. */
 export const LongContentScrolls: Story = {
   args: {
