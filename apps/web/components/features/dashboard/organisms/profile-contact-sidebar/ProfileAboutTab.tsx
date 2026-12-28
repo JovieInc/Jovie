@@ -44,6 +44,8 @@ function DetailLabel({ children }: { readonly children: string }) {
 
 interface ProfileAboutTabProps {
   readonly bio: string | null;
+  /** What the page shows while the bio is empty, built from the songs. */
+  readonly songBio?: string | null;
   readonly genres: string[] | null;
   readonly location: string | null;
   readonly hometown: string | null;
@@ -68,13 +70,17 @@ interface ProfileAboutTabProps {
 /** Inline-editable textarea for bio (click-to-edit pattern). */
 function EditableBio({
   value,
+  suggestion = null,
   onChange,
 }: {
   readonly value: string | null;
+  /** Shown and used as the starting text while there is no saved bio. */
+  readonly suggestion?: string | null;
   readonly onChange: (bio: string) => void;
 }) {
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(value ?? '');
+  const shown = value?.trim() ? value : suggestion;
+  const [draft, setDraft] = useState(shown ?? '');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -88,19 +94,20 @@ function EditableBio({
   const handleSave = useCallback(() => {
     setEditing(false);
     const trimmed = draft.trim();
-    if (trimmed !== (value ?? '').trim()) {
+    // Leaving our sentence as it is saves nothing, so it keeps up with new songs.
+    if (trimmed !== (shown ?? '').trim()) {
       onChange(trimmed);
     }
-  }, [draft, value, onChange]);
+  }, [draft, shown, onChange]);
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setDraft(value ?? '');
+        setDraft(shown ?? '');
         setEditing(false);
       }
     },
-    [value]
+    [shown]
   );
 
   if (!editing) {
@@ -109,16 +116,16 @@ function EditableBio({
         variant='ghost'
         size='sm'
         type='button'
-        aria-label={value ? `Edit Bio: ${value}` : 'Click to add a bio...'}
+        aria-label={shown ? `Edit Bio: ${shown}` : 'Click to add a bio...'}
         onClick={() => {
-          setDraft(value ?? '');
+          setDraft(shown ?? '');
           setEditing(true);
         }}
         className='w-full cursor-text rounded-lg px-1 py-0.5 text-left transition-colors hover:bg-surface-0'
       >
-        {value ? (
+        {shown ? (
           <p className='text-app leading-relaxed text-secondary-token whitespace-pre-wrap'>
-            {value}
+            {shown}
           </p>
         ) : (
           <p className='text-app text-tertiary-token'>Click to add a bio...</p>
@@ -591,6 +598,7 @@ function PressPhotosSection({
 
 export function ProfileAboutTab({
   bio,
+  songBio = null,
   genres,
   location,
   hometown,
@@ -617,7 +625,18 @@ export function ProfileAboutTab({
       <div className={cn(LINEAR_SURFACE.drawerCard, 'space-y-3 p-3')}>
         <div className='space-y-1.5'>
           <DetailLabel>Bio</DetailLabel>
-          {onBioChange && <EditableBio value={bio} onChange={onBioChange} />}
+          {onBioChange && (
+            <EditableBio
+              value={bio}
+              suggestion={songBio}
+              onChange={onBioChange}
+            />
+          )}
+          {onBioChange && !bio?.trim() && songBio && (
+            <p className='px-1 text-2xs text-tertiary-token'>
+              Jovie wrote this from your songs. Tap it to edit.
+            </p>
+          )}
           {!onBioChange && bio && (
             <p className='whitespace-pre-wrap text-xs leading-relaxed text-secondary-token'>
               {bio}

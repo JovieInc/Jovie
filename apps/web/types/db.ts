@@ -163,6 +163,8 @@ export interface Artist {
   name: string; // maps to display_name
   image_url?: string; // maps to avatar_url
   tagline?: string; // maps to bio
+  /** Sentence built from the page's own songs, shown only while bio is empty. */
+  song_bio?: string;
   theme?: ProfileThemeRecord;
   settings?: ArtistSettings;
   spotify_url?: string;

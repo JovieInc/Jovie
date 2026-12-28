@@ -39,6 +39,7 @@ import {
   beginPreviewPanelEdit,
   endPreviewPanelEdit,
 } from '@/lib/profile/preview-panel-optimistic';
+import { buildSongBio } from '@/lib/profile/song-bio';
 import {
   FetchError,
   fetchWithTimeout,
@@ -51,6 +52,7 @@ import {
   useProfileSaveMutation,
   useRemoveSocialLinkMutation,
 } from '@/lib/queries';
+import { useReleasesQuery } from '@/lib/queries/useReleasesQuery';
 import type { DetectedLink } from '@/lib/utils/platform-detection';
 import { ProfileAboutTab } from './ProfileAboutTab';
 import {
@@ -510,6 +512,26 @@ export function ProfileContactSidebar({
     selectedProfile?.id ?? ''
   );
 
+  // What the public page says while no bio was ever saved. Same source and
+  // builder as the page, so the owner edits exactly what visitors read.
+  const bioNeverWritten =
+    previewData?.bio === null || previewData?.bio === undefined;
+  const { data: bioReleases } = useReleasesQuery(selectedProfile?.id ?? '', {
+    enabled: selectedCategory === 'about' && bioNeverWritten,
+  });
+  const songBio = useMemo(
+    () =>
+      bioNeverWritten && bioReleases && previewData
+        ? buildSongBio({
+            artistName: previewData.displayName,
+            releases: bioReleases.filter(
+              release => release.status === 'released'
+            ),
+          })
+        : null,
+    [bioNeverWritten, bioReleases, previewData]
+  );
+
   // Add link state
   const [isAddingLink, setIsAddingLink] = useState(false);
   const isAddingLinkRef = useRef(false);
@@ -719,7 +741,9 @@ export function ProfileContactSidebar({
     (value: string) => {
       saveProfileField(
         'bio',
-        value || null,
+        // Keep an emptied bio as '' (not null): the artist wants no bio, so
+        // the sentence built from their songs must not come back.
+        value,
         { bio: value },
         'Failed to update bio'
       );
@@ -1315,6 +1339,7 @@ export function ProfileContactSidebar({
         {resolvedCategory === 'about' ? (
           <ProfileAboutTab
             bio={bio}
+            songBio={songBio}
             genres={genres}
             location={location}
             hometown={hometown}

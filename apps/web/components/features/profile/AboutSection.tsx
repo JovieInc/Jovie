@@ -125,7 +125,8 @@ export function AboutSection({
   contacts = [],
   aboutFacts,
 }: AboutSectionProps) {
-  const hasBio = Boolean(artist.tagline);
+  const hasBio = Boolean(artist.tagline?.trim());
+  const bio = hasBio ? artist.tagline : artist.song_bio;
   const hasLocation = Boolean(artist.location);
   const hasHometown = Boolean(artist.hometown);
   const hasActiveSince = Boolean(artist.active_since_year);
@@ -144,7 +145,7 @@ export function AboutSection({
   const roleContent = aboutFacts ? buildAboutRoleContent(aboutFacts) : null;
 
   const hasContent =
-    hasBio ||
+    Boolean(bio) ||
     hasMetadata ||
     hasGenres ||
     hasPressPhotos ||
@@ -165,12 +166,12 @@ export function AboutSection({
     <div className='space-y-5'>
       <p className='sr-only'>About {artist.name}</p>
 
-      {hasBio && (
+      {bio && (
         <p className='text-sm font-book leading-relaxed text-on-media/70 whitespace-pre-line'>
-          {bioSegments ? (
+          {hasBio && bioSegments ? (
             <EntityMentionText segments={bioSegments} />
           ) : (
-            artist.tagline
+            bio
           )}
         </p>
       )}
