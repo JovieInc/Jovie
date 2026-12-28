@@ -38,32 +38,14 @@ const mockState = vi.hoisted(() => ({
     hometown: 'Chicago, IL',
     activeSinceYear: 2019,
     profileEditVersion: 1,
-    links: [
-      {
-        id: 'link-a',
-        title: 'Alpha',
-        url: 'https://alpha.example',
-        platform: 'alpha',
-        isVisible: true,
-        version: 1,
-      },
-      {
-        id: 'link-b',
-        title: 'Beta',
-        url: 'https://beta.example',
-        platform: 'beta',
-        isVisible: true,
-        version: 1,
-      },
-      {
-        id: 'link-c',
-        title: 'Gamma',
-        url: 'https://gamma.example',
-        platform: 'gamma',
-        isVisible: true,
-        version: 1,
-      },
-    ],
+    links: ['Alpha', 'Beta', 'Gamma'].map((title, index) => ({
+      id: `link-${'abc'[index]}`,
+      title,
+      url: `https://${title.toLowerCase()}.example`,
+      platform: title.toLowerCase(),
+      isVisible: true,
+      version: 1,
+    })),
     profilePath: '/artist',
     dspConnections: {
       spotify: { connected: false, artistName: null },
@@ -81,6 +63,7 @@ const mockState = vi.hoisted(() => ({
   searchParams: new URLSearchParams(),
   destination: '/app/profiles',
   toastSuccess: vi.fn(),
+  signatureInput: vi.fn(),
   toastError: vi.fn(),
 }));
 
@@ -202,7 +185,10 @@ vi.mock('@/features/dashboard/molecules/ProfilePaySurface', () => ({
 }));
 
 vi.mock('@/features/dashboard/molecules/useEmailSignatureMenuAction', () => ({
-  useEmailSignatureMenuAction: () => ({ action: {}, modal: null }),
+  useEmailSignatureMenuAction: (input: unknown) => {
+    mockState.signatureInput(input);
+    return { action: {}, modal: null };
+  },
 }));
 
 vi.mock('@/lib/queries', async () => {
@@ -357,6 +343,20 @@ describe('ProfileContactSidebar a11y', () => {
     mockState.previewReady = true;
     const { container } = renderSidebar();
     await expectNoA11yViolations(container);
+  });
+});
+
+describe('ProfileContactSidebar email signature', () => {
+  it('builds the signature from the profile alone, not its links', () => {
+    mockState.signatureInput.mockClear();
+    renderSidebar();
+    expect(mockState.signatureInput).toHaveBeenLastCalledWith({
+      name: 'Artist',
+      handle: 'artist',
+      tagline: 'pop • Los Angeles, CA',
+      avatarUrl: null,
+      hideJovieBranding: undefined,
+    });
   });
 });
 

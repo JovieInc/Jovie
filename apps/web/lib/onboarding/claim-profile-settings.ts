@@ -56,7 +56,16 @@ export function buildOnboardingSettings(
     },
   };
   if (!verification) return next;
-  const existing = readClaimVerification(base);
+  return applySignupVerification(next, verification, claimedAt, unproven);
+}
+
+export function applySignupVerification(
+  next: Record<string, unknown>,
+  verification: HeldClaimVerification,
+  claimedAt: Date,
+  unproven: boolean
+) {
+  const existing = readClaimVerification(next);
   if (
     existing &&
     (existing.spotifyArtistId === verification.spotifyArtistId ||

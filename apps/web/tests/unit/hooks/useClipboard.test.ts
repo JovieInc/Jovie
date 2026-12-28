@@ -1,11 +1,15 @@
 import { act, renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/error-tracking', () => ({
   captureError: vi.fn(),
 }));
 
-import { copyToClipboard, useClipboard } from '@/hooks/useClipboard';
+import {
+  copyRichTextToClipboard,
+  copyToClipboard,
+  useClipboard,
+} from '@/hooks/useClipboard';
 
 describe('useClipboard', () => {
   beforeEach(() => {
@@ -235,5 +239,63 @@ describe('copyToClipboard', () => {
 
     const result = await copyToClipboard('test');
     expect(result).toBe(false);
+  });
+});
+
+describe('copyRichTextToClipboard', () => {
+  const signature = { html: '<b>Sasha Waves</b>', text: 'Sasha Waves' };
+
+  class MockClipboardItem {
+    constructor(readonly items: Record<string, Blob>) {}
+  }
+
+  beforeEach(() => {
+    vi.stubGlobal('ClipboardItem', MockClipboardItem);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('offers the formatted version and the plain text together', async () => {
+    const write = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { write } });
+
+    expect(await copyRichTextToClipboard(signature)).toBe(true);
+
+    const { items } = write.mock.calls[0]?.[0]?.[0] as MockClipboardItem;
+    expect(Object.keys(items)).toEqual(['text/html', 'text/plain']);
+    expect(items['text/html']?.type).toBe('text/html');
+    expect(items['text/html']?.size).toBe(signature.html.length);
+    expect(items['text/plain']?.size).toBe(signature.text.length);
+  });
+
+  it.each([
+    ['is missing', undefined],
+    [
+      'refuses',
+      { write: vi.fn().mockRejectedValue(new Error('NotAllowedError')) },
+    ],
+  ])(
+    'copies rendered content, never code, when the Clipboard API %s',
+    async (_, clipboard) => {
+      Object.assign(navigator, { clipboard });
+      let copied = '';
+      document.execCommand = vi.fn(() => {
+        copied = document.getSelection()?.toString() ?? '';
+        return true;
+      });
+
+      expect(await copyRichTextToClipboard(signature)).toBe(true);
+      expect(copied).toBe('Sasha Waves');
+      expect(document.body.textContent).not.toContain('Sasha Waves');
+    }
+  );
+
+  it('reports failure when nothing could be copied', async () => {
+    Object.assign(navigator, { clipboard: undefined });
+    document.execCommand = vi.fn().mockReturnValue(false);
+
+    expect(await copyRichTextToClipboard(signature)).toBe(false);
   });
 });

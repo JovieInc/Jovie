@@ -873,8 +873,6 @@ function createWorldClassBioTool(
         artistName: context.displayName,
         existingBio: context.bio,
         genres: context.genres,
-        spotifyFollowers: context.spotifyFollowers,
-        spotifyPopularity: context.spotifyPopularity,
         spotifyUrl: context.spotifyUrl ?? null,
         appleMusicUrl: context.appleMusicUrl ?? null,
         profileViews: context.profileViews,
@@ -901,7 +899,6 @@ function createWorldClassBioTool(
           title: release.title,
           releaseType: release.releaseType,
           releaseDate: release.releaseDate,
-          spotifyPopularity: release.spotifyPopularity,
         })),
       };
     },
