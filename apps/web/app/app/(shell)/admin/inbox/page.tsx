@@ -4,7 +4,7 @@ import { OvieInbox } from '@/components/features/admin/hud/OvieInbox';
 import { AdminPage } from '@/components/features/admin/layout/AdminPage';
 import { ReviewInboxPilotWorkbench } from '@/components/features/admin/review-inbox/ReviewInboxPilotWorkbench';
 import { RouteSegmentControl } from '@/components/molecules/RouteSegmentControl';
-import { APP_ROUTES } from '@/constants/routes';
+import { INBOX_VIEWS } from '@/constants/ovie-inbox-views';
 import { requireCurrentAdminPageAccess } from '@/lib/admin/page-access';
 import { REVIEW_INBOX_PILOT_TENANT } from '@/lib/ovie/review-inbox/contract';
 
@@ -38,18 +38,7 @@ export default async function InboxPage({
         <RouteSegmentControl
           aria-label='Inbox Views'
           value={designView ? 'design' : 'decisions'}
-          options={[
-            {
-              value: 'decisions',
-              label: 'Decisions',
-              href: APP_ROUTES.ADMIN_INBOX,
-            },
-            {
-              value: 'design',
-              label: 'Design',
-              href: `${APP_ROUTES.ADMIN_INBOX}?view=design`,
-            },
-          ]}
+          options={INBOX_VIEWS}
         />
       }
     >
