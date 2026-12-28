@@ -1,5 +1,6 @@
 /**
- * Project web motion scalars (e.g. --scale-press) into JovieMotion.
+ * Project web motion scalars into JovieMotion. None are bound today: a press
+ * dims and never scales (Tim, 2026-12-27).
  * Color projection stays in native-design-system.mjs; this owns the press/motion slice.
  * contrastRatio lives here only to keep the color checker under the size baseline.
  */
@@ -47,7 +48,7 @@ export function rootToken(css, name) {
 }
 
 export function projectedMotion(bindings, css) {
-  if (!Array.isArray(bindings) || bindings.length === 0)
+  if (!Array.isArray(bindings))
     throw new Error('Native motion bindings required');
   const names = new Set();
   const lines = [];
@@ -72,7 +73,7 @@ export function projectedMotion(bindings, css) {
       `  static let ${name}: CGFloat = ${value}`
     );
   }
-  return `${MOTION_START}\n${lines.join('\n')}\n${MOTION_END}`;
+  return [MOTION_START, ...lines, MOTION_END].join('\n');
 }
 
 export function replaceMotionProjection(source, projection) {

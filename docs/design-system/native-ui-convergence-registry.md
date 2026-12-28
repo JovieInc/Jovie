@@ -255,10 +255,9 @@ merch, composer, and filled/icon geometry variants retain distinct semantics.
    “opacity-only (no offset)” at `AppShellLeftDrawer.swift:L150-L153` but applies
    `.offset(x: ... -8)` at `L159-L163`. `StatTileRevealModifier` repeats the
    same comment/code mismatch at `AudienceHighlightsView.swift:L250-L263`.
-2. **Press token (resolved).** `JovieMotion.pressScale` projects web
-   `--scale-press` (`0.98`) via `native-design-system` `motionBindings`;
-   `state-matrix.md` documents `active:scale-press`. Do not silently alter
-   locked Chat/Calendar press behavior.
+2. **Press (resolved).** A press dims and never scales, on iOS as on the web
+   (Tim, 2026-12-27). `JovieMotion.pressScale` and `--scale-press` are gone.
+   Do not silently alter locked Chat/Calendar press behavior.
 3. **Local token ownership.** iOS hard-codes its `Color(hex:)` values in
    `JovieTheme.swift:L4-L24`; web resolves CSS variables in `tokens.ts:L17-L30`.
    The semantic names overlap, but no cross-platform generated token contract

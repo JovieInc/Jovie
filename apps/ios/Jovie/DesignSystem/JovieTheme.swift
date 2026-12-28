@@ -7,7 +7,7 @@ import CoreText
 #endif
 
 /// Native projection of ZiaWI palette + the product semantic emitter + motion scalars.
-/// Regenerate/check with apps/ios/scripts/native-design-system.mjs; never hand-tune hexes or pressScale.
+/// Regenerate/check with apps/ios/scripts/native-design-system.mjs; never hand-tune hexes.
 enum JovieColor {
   // BEGIN GENERATED NATIVE COLORS
   /// Source: nativeDock.surface
@@ -215,7 +215,7 @@ enum JovieRadius {
 /// SUBTLE for micro-interactions (press, color, toast); CINEMATIC for
 /// high-impact reveals (drawer, modal, surface morph). Movement (offset/scale)
 /// must be dropped under Reduce Motion; opacity transitions may remain.
-/// `pressScale` is generated from `--scale-press` (see motionBindings).
+/// A press dims and never scales (Tim, 2026-12-27).
 enum JovieMotion {
   static let instantDuration: Double = 0.05
   static let fastDuration: Double = 0.10
@@ -242,8 +242,6 @@ enum JovieMotion {
   }
 
   // BEGIN GENERATED NATIVE MOTION
-  /// Source: --scale-press
-  static let pressScale: CGFloat = 0.98
   // END GENERATED NATIVE MOTION
 }
 
@@ -336,7 +334,6 @@ struct JoviePillButtonStyle: ButtonStyle {
           )
       }
       .opacity(configuration.isPressed ? JoviePillButtonStyle.pressedOpacity : 1)
-      .scaleEffect(configuration.isPressed ? JovieMotion.pressScale : 1)
       .animation(JovieMotion.subtle, value: configuration.isPressed)
       .padding(.vertical, JoviePillButtonStyle.hitInset)
       .frame(
@@ -364,7 +361,6 @@ struct JovieIconButtonStyle: ButtonStyle {
         Circle().stroke(JovieColor.borderDefault, lineWidth: 1)
       }
       .opacity(configuration.isPressed ? JovieIconButtonStyle.pressedOpacity : 1)
-      .scaleEffect(configuration.isPressed ? JovieMotion.pressScale : 1)
       .animation(JovieMotion.subtle, value: configuration.isPressed)
   }
 }
@@ -384,7 +380,6 @@ struct JoviePressFeedbackButtonStyle: ButtonStyle {
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
       .opacity(configuration.isPressed ? pressedOpacity : 1)
-      .scaleEffect(configuration.isPressed ? JovieMotion.pressScale : 1)
       .animation(JovieMotion.subtle, value: configuration.isPressed)
   }
 }

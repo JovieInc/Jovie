@@ -447,7 +447,7 @@ describe('cross-surface UI ownership registry', () => {
     );
     expect(owner).toBeDefined();
     expect(owner?.source).toMatch(
-      /\.opacity\(configuration\.isPressed \? JoviePillButtonStyle\.pressedOpacity : 1\)\s*\.scaleEffect\(configuration\.isPressed \? JovieMotion\.pressScale : 1\)\s*\.animation\(JovieMotion\.subtle, value: configuration\.isPressed\)\s*\.padding\(\.vertical, JoviePillButtonStyle\.hitInset\)\s*\.frame\(\s*minWidth: JoviePillButtonStyle\.minimumHitHeight,\s*minHeight: JoviePillButtonStyle\.minimumHitHeight\s*\)\s*\.contentShape\(Rectangle\(\)\)/
+      /\.opacity\(configuration\.isPressed \? JoviePillButtonStyle\.pressedOpacity : 1\)\s*\.animation\(JovieMotion\.subtle, value: configuration\.isPressed\)\s*\.padding\(\.vertical, JoviePillButtonStyle\.hitInset\)\s*\.frame\(\s*minWidth: JoviePillButtonStyle\.minimumHitHeight,\s*minHeight: JoviePillButtonStyle\.minimumHitHeight\s*\)\s*\.contentShape\(Rectangle\(\)\)/
     );
     const mutations = [
       [
@@ -455,8 +455,8 @@ describe('cross-surface UI ownership registry', () => {
         '.opacity(1)',
       ],
       [
-        '.scaleEffect(configuration.isPressed ? JovieMotion.pressScale : 1)',
-        '.scaleEffect(1)',
+        '.animation(JovieMotion.subtle, value: configuration.isPressed)',
+        '.scaleEffect(configuration.isPressed ? 0.98 : 1)\n      .animation(JovieMotion.subtle, value: configuration.isPressed)',
       ],
       [
         '.animation(JovieMotion.subtle, value: configuration.isPressed)',
@@ -471,7 +471,7 @@ describe('cross-surface UI ownership registry', () => {
         if (current.includes('JoviePillButtonStyle.pressedOpacity')) {
           mutated = mutated.replace(
             '\n}\n\nstruct JovieIconButtonStyle',
-            '\n\n  private func unusedRecipe(configuration: Configuration) -> some View {\n    configuration.label\n      .opacity(configuration.isPressed ? JoviePillButtonStyle.pressedOpacity : 1)\n      .scaleEffect(configuration.isPressed ? JovieMotion.pressScale : 1)\n      .animation(JovieMotion.subtle, value: configuration.isPressed)\n  }\n}\n\nstruct JovieIconButtonStyle'
+            '\n\n  private func unusedRecipe(configuration: Configuration) -> some View {\n    configuration.label\n      .opacity(configuration.isPressed ? JoviePillButtonStyle.pressedOpacity : 1)\n      .animation(JovieMotion.subtle, value: configuration.isPressed)\n  }\n}\n\nstruct JovieIconButtonStyle'
           );
         }
         return { ...source, source: mutated };

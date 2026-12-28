@@ -14,46 +14,54 @@ import {
 const manifest = JSON.parse(readFileSync(resolve(ROOT, MANIFEST), 'utf8'));
 const css = readFileSync(resolve(ROOT, manifest.semantics), 'utf8');
 
-test('rootToken resolves --scale-press from :root only', () => {
-  assert.equal(rootToken(css, '--scale-press'), '0.98');
+const sample = ':root { --fade-press: 0.72; }';
+
+test('rootToken resolves a token from :root only', () => {
+  assert.equal(rootToken(sample, '--fade-press'), '0.72');
   assert.equal(
     rootToken(
-      ':root.dark { --scale-press: 0.5; }\n:root { --scale-press: 0.98; }',
-      '--scale-press'
+      ':root.dark { --fade-press: 0.5; }\n:root { --fade-press: 0.98; }',
+      '--fade-press'
     ),
     '0.98'
   );
   assert.throws(
     () =>
       rootToken(
-        ':root { --scale-press: 0.98; }\n:root { --scale-press: 0.96; }',
-        '--scale-press'
+        ':root { --fade-press: 0.98; }\n:root { --fade-press: 0.96; }',
+        '--fade-press'
       ),
     /Conflicting/
   );
   assert.throws(() => rootToken(css, 'scale-press'), /CSS token/);
 });
 
-test('motion projection binds pressScale to web --scale-press', () => {
-  const output = projectedMotion(manifest.motionBindings, css);
-  assert.ok(output.includes(MOTION_START));
-  assert.ok(output.includes(MOTION_END));
-  assert.ok(output.includes('/// Source: --scale-press'));
-  assert.ok(output.includes('static let pressScale: CGFloat = 0.98'));
-  assert.throws(() => projectedMotion([], css), /required/);
+test('no press scale is projected: a press dims and never scales', () => {
+  assert.deepEqual(manifest.motionBindings, []);
+  assert.equal(
+    projectedMotion(manifest.motionBindings, css),
+    `${MOTION_START}\n${MOTION_END}`
+  );
+});
+
+test('motion projection binds a scalar to its web token', () => {
+  const output = projectedMotion([['pressFade', '--fade-press']], sample);
+  assert.ok(output.includes('/// Source: --fade-press'));
+  assert.ok(output.includes('static let pressFade: CGFloat = 0.72'));
+  assert.throws(() => projectedMotion(undefined, sample), /required/);
   assert.throws(
-    () => projectedMotion([['pressScale', 'scale-press']], css),
+    () => projectedMotion([['pressFade', 'fade-press']], sample),
     /CSS token/
   );
   assert.throws(
-    () => projectedMotion([['pressScale', '--missing-token']], css),
+    () => projectedMotion([['pressFade', '--missing-token']], sample),
     /Missing/
   );
   assert.throws(
     () =>
       projectedMotion(
-        [['pressScale', '--scale-press']],
-        ':root { --scale-press: 12px; }'
+        [['pressFade', '--fade-press']],
+        ':root { --fade-press: 12px; }'
       ),
     /Unsupported/
   );
@@ -61,10 +69,10 @@ test('motion projection binds pressScale to web --scale-press', () => {
     () =>
       projectedMotion(
         [
-          ['pressScale', '--scale-press'],
-          ['pressScale', '--scale-press'],
+          ['pressFade', '--fade-press'],
+          ['pressFade', '--fade-press'],
         ],
-        css
+        sample
       ),
     /Duplicate/
   );
@@ -74,7 +82,7 @@ test('motion boundary replace is exact and catches stale native press scales', (
   const projection = projectedMotion(manifest.motionBindings, css);
   const source = `enum JovieMotion {\n${MOTION_START}\n  static let pressScale: CGFloat = 0.96\n${MOTION_END}\n}`;
   const green = replaceMotionProjection(source, projection);
-  assert.match(green, /pressScale: CGFloat = 0\.98/);
+  assert.doesNotMatch(green, /pressScale/);
   assert.equal(replaceMotionProjection(green, projection), green);
   assert.throws(
     () => replaceMotionProjection(source + MOTION_START, projection),

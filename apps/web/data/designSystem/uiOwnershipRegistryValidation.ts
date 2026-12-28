@@ -238,9 +238,8 @@ const ownsCanonicalPressRecipe = (declarationBody: string) => {
   const body = swiftFunctionBody(declarationBody, 'makeBody');
   return (
     /\.opacity\s*\(\s*configuration\.isPressed\s*\?/.test(body) &&
-    /\.scaleEffect\s*\(\s*configuration\.isPressed\s*\?\s*JovieMotion\.pressScale\s*:\s*1\s*\)/.test(
-      body
-    ) &&
+    // A press dims and never scales (JOV-18359).
+    !/\.scaleEffect\s*\(\s*configuration\.isPressed/.test(body) &&
     /\.animation\s*\(\s*JovieMotion\.subtle\s*,\s*value:\s*configuration\.isPressed\s*\)/.test(
       body
     )

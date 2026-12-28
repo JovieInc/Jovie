@@ -3401,10 +3401,6 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   /* Blur — header backdrop (migrated from linear blur token, JOV-5465) */
   --blur-header: 20px;
 
-  /* Web presses never scale (JOV-18359). Only the native projection still
-     reads this, until its own change removes it. */
-  --scale-press: 0.98;
-
   /* Pre-composed transition patterns (extracted from Linear)
      Use duration custom properties so prefers-reduced-motion overrides work */
   --transition-colors:

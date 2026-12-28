@@ -32,7 +32,7 @@
     ["borderStrong", "--color-border-strong"],
     ["imageForeground", "--noir-ion-text-strong"]
   ],
-  "motionBindings": [["pressScale", "--scale-press"]],
+  "motionBindings": [],
   "actionButtonContract": "packages/ui/atoms/button-contract.ts",
   "actionButtonBindings": [
     ["height", "ACTION_BUTTON_VISIBLE_HEIGHT_PX"],
