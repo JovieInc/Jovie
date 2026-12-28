@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { DesignReviewInboxWorkbench } from '@/components/features/admin/design-review-inbox/DesignReviewInboxWorkbench';
 import { OvieInbox } from '@/components/features/admin/hud/OvieInbox';
 import { InboxViews } from '@/components/features/admin/inbox-views/InboxViews';
 import { AdminPage } from '@/components/features/admin/layout/AdminPage';
@@ -18,30 +17,23 @@ export default async function InboxPage({
 }>) {
   await requireCurrentAdminPageAccess();
   const params = await searchParams;
-  const { case: requestedCase, pilot, view, item } = params;
+  const { case: requestedCase, pilot } = params;
   // Repeated/empty case parameters must not fall back to a different decision.
   const caseId = Array.isArray(requestedCase) ? '' : requestedCase;
   // The review item's own case id opens its annotation canvas; it is not a
   // Summer card, so the Summer inbox is not rendered for it.
   const reviewItem = caseId === REVIEW_INBOX_PILOT_TENANT;
-  // One inbox, filtered. Design captures are a view of it, not a second one.
-  const designView = view === 'design' && !reviewItem;
   const pilotEnabled = reviewItem || pilot === '1' || pilot === 'review-photo';
 
   return (
     <AdminPage
       title='Operator Inbox'
       testId='founder-inbox-page'
-      layout={pilotEnabled || designView ? 'document' : 'workspace'}
-      actions={<InboxViews value={designView ? 'design' : 'decisions'} />}
+      layout={pilotEnabled ? 'document' : 'workspace'}
+      actions={<InboxViews value='decisions' />}
     >
       {pilotEnabled ? <ReviewInboxPilotWorkbench /> : null}
-      {designView ? (
-        <DesignReviewInboxWorkbench
-          initialItemId={typeof item === 'string' ? item : null}
-        />
-      ) : null}
-      {reviewItem || designView ? null : (
+      {reviewItem ? null : (
         <OvieInbox key={caseId} caseId={caseId} showHeading={false} showQueue />
       )}
     </AdminPage>

@@ -9,9 +9,9 @@ export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 /**
- * Design Review is a view of the one inbox now (JOV-18373). Links already
- * posted to Linear and pull requests keep opening their capture here, with
- * decisions one press away.
+ * The design view of the one inbox (JOV-18373). It keeps its own address so
+ * links already posted to Linear and pull requests open their capture, and so
+ * the decisions view never downloads the design workbench.
  */
 export default async function DesignReviewInboxPage({
   searchParams,

@@ -8,7 +8,7 @@ const push = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 
 it.each([
-  ['decisions', 'Decisions', 'Design', '/app/ov/inbox?view=design'],
+  ['decisions', 'Decisions', 'Design', '/app/ov/design-review'],
   ['design', 'Design', 'Decisions', '/app/ov/inbox'],
 ] as const)(
   'opens the other view from %s',

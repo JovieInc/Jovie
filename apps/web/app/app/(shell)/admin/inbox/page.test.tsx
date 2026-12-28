@@ -6,21 +6,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const requireCurrentAdminPageAccess = vi.fn();
 const push = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
-vi.mock(
-  '@/components/features/admin/design-review-inbox/DesignReviewInboxWorkbench',
-  () => ({
-    DesignReviewInboxWorkbench: ({
-      initialItemId,
-    }: {
-      readonly initialItemId?: string | null;
-    }) => (
-      <section
-        data-testid='design-review-workbench'
-        data-initial-item={initialItemId ?? ''}
-      />
-    ),
-  })
-);
 vi.mock('@/lib/admin/page-access', () => ({ requireCurrentAdminPageAccess }));
 vi.mock('@/components/features/admin/hud/OvieInbox', () => ({
   OvieInbox: ({
@@ -84,26 +69,7 @@ describe('guarded Ovie Operator Inbox destination', () => {
       'true'
     );
     await userEvent.setup().click(screen.getByRole('tab', { name: 'Design' }));
-    expect(push).toHaveBeenCalledWith('/app/ov/inbox?view=design');
-  });
-
-  it('opens a design capture inside the same inbox', async () => {
-    const { default: InboxPage } = await import('./page');
-    render(
-      await InboxPage({
-        searchParams: Promise.resolve({
-          view: 'design',
-          item: 'profile-public-desktop',
-        }),
-      })
-    );
-    expect(screen.getByTestId('design-review-workbench')).toHaveAttribute(
-      'data-initial-item',
-      'profile-public-desktop'
-    );
-    expect(
-      screen.queryByTestId('existing-unified-inbox')
-    ).not.toBeInTheDocument();
+    expect(push).toHaveBeenCalledWith('/app/ov/design-review');
   });
 
   it('renders the pilot workbench when pilot=1', async () => {
