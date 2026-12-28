@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { buildPicturesPromptSection } from '@/lib/chat/pictures-prompt';
 import {
   buildSystemPrompt,
   buildSystemPromptParts,
 } from '@/lib/chat/system-prompt';
 import { ARTIST_IMAGE_GENERATION_OPEN } from '@/lib/constants/ai-models';
+import { buildPicturesPromptSection } from '@/prompts/system/pictures';
 
 const baseContext = {
   displayName: 'The Artist',

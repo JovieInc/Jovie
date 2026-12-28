@@ -312,6 +312,7 @@
   "lib/chat/onboarding-actions.test.ts",
   "lib/chat/onboarding-script/spotify-skip-turn.test.ts",
   "lib/chat/onboarding-transcript.test.ts",
+  "lib/chat/pictures-prompt.test.ts",
   "lib/chat/pinned-opportunity.test.ts",
   "lib/chat/post-selection-writing-brief.test.ts",
   "lib/chat/product-response-pilot.test.ts",

@@ -8,7 +8,6 @@ import {
   discographyTotalLine,
   formatPromptDate,
 } from '@/lib/chat/discography-prompt';
-import { buildPicturesPromptSection } from '@/lib/chat/pictures-prompt';
 import { buildPromptSecuritySection } from '@/lib/chat/prompt-disclosure-guard';
 import { buildSkillsPromptSection } from '@/lib/chat/skills/registry';
 import { spotifyConnectionLine } from '@/lib/chat/spotify-connection-line';
@@ -20,6 +19,7 @@ import { getPlanDisplayName } from '@/lib/entitlements/registry';
 import { PITCH_PROCEDURE } from '@/lib/services/pitch/curator-checklist';
 import { formatAmount } from '@/lib/utils/format-number';
 import { CONVERSATION_STYLE_SECTION } from '@/prompts/system/conversation-style';
+import { buildPicturesPromptSection } from '@/prompts/system/pictures';
 
 export {
   describeReleaseTiming,

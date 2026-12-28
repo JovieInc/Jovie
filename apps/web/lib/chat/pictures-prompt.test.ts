@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildPicturesPromptSection,
   IMAGE_BRIEF_LINE,
-} from './pictures-prompt';
+} from '@/prompts/system/pictures';
 import { resolveRetouchCapability } from './retouch-capability';
 import { buildSystemPrompt } from './system-prompt';
 
