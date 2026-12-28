@@ -2,7 +2,10 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import { ChatArtifactErrorCard } from './ChatArtifactErrorCard';
+import {
+  ChatArtifactErrorCard,
+  submitRetryPrompt,
+} from './ChatArtifactErrorCard';
 
 const prompts = vi.fn();
 const onPrompt = (event: Event) =>
@@ -72,5 +75,16 @@ describe('ChatArtifactErrorCard', () => {
     expect(screen.getByText('تعذر إنشاء صورة الغلاف')).toBeInTheDocument();
     expect(screen.getByText(message.trim())).toBeInTheDocument();
     await expectNoA11yViolations(container);
+  });
+
+  it('hands a retry to the chat as a prompt', () => {
+    const heard = vi.fn();
+    globalThis.addEventListener('jovie-chat-submit-prompt', heard, {
+      once: true,
+    });
+    submitRetryPrompt('Please try again.');
+    expect(heard.mock.calls[0][0].detail).toEqual({
+      prompt: 'Please try again.',
+    });
   });
 });

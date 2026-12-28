@@ -5,9 +5,11 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { StateNotice } from '@/components/molecules/StateNotice';
 import { SettingsPanel } from '@/components/molecules/settings/SettingsPanel';
+import { UpgradeButton } from '@/components/molecules/UpgradeButton';
 import { APP_ROUTES } from '@/constants/routes';
 import { useSessionSafe } from '@/hooks/useJovieAuth';
-import { trialStatusLine } from '@/lib/billing/offer';
+import { trialEndedLine, trialStatusLine } from '@/lib/billing/offer';
+import { upgradeOfferHref } from '@/lib/billing/upgrade-offer-href';
 import {
   getEffectivePlan,
   getPlanDisplayName,
@@ -38,13 +40,16 @@ export function SettingsBillingSection() {
   const { isLoaded: isSessionLoaded, isSignedIn } = useSessionSafe();
   const {
     data: billingData,
-    isLoading: billingLoading,
+    isLoading: queryLoading,
     isError: billingError,
     isFetching: billingFetching,
     refetch: refetchBilling,
   } = useBillingStatusQuery({
     enabled: isSessionLoaded && isSignedIn,
   });
+  // The query waits for the session, and a waiting query reports no loading, so
+  // the first paint would call billing unavailable.
+  const billingLoading = !isSessionLoaded || queryLoading;
   const portalMutation = usePortalMutation();
   const [retrying, setRetrying] = useState(false);
 
@@ -65,6 +70,12 @@ export function SettingsBillingSection() {
     ? getPlanDisplayName('trial')
     : resolvePlanLabel(billingData?.plan, isPro);
   const canOpenPortal = hasStripeCustomer;
+  // Opening checkout once already makes a Stripe customer, so only a
+  // subscription (or a plan we can't read right now) is managed there. Everyone else
+  // gets a way to buy.
+  const managesInStripe =
+    canOpenPortal &&
+    (isPro || isStale || Boolean(billingData?.stripeSubscriptionId));
   const failed =
     !billingUnavailable &&
     !billingLoading &&
@@ -72,6 +83,17 @@ export function SettingsBillingSection() {
     !isPro &&
     canOpenPortal &&
     billingData?.cardFailed;
+  const ended =
+    !billingUnavailable &&
+    !billingLoading &&
+    !failed &&
+    !isStale &&
+    !isPro &&
+    !canOpenPortal &&
+    trialEndsAt &&
+    Date.parse(trialEndsAt) <= Date.now()
+      ? formatTrialEnd(trialEndsAt)
+      : null;
   const title = billingUnavailable
     ? 'Billing unavailable'
     : billingLoading
@@ -94,9 +116,16 @@ export function SettingsBillingSection() {
               : undefined;
   const primaryActionLabel = billingUnavailable
     ? 'Retry billing'
-    : canOpenPortal
+    : managesInStripe
       ? 'Manage in Stripe'
-      : 'Compare plans';
+      : 'Get Pro';
+
+  const openBillingPortal = () =>
+    portalMutation.mutate(undefined, {
+      onSuccess: data => {
+        globalThis.location.href = data.url;
+      },
+    });
 
   const handleBilling = async () => {
     if (billingLoading || retryPending) {
@@ -113,42 +142,45 @@ export function SettingsBillingSection() {
       return;
     }
 
-    if (canOpenPortal) {
-      portalMutation.mutate(undefined, {
-        onSuccess: data => {
-          globalThis.location.href = data.url;
-        },
-      });
+    if (managesInStripe) {
+      openBillingPortal();
     } else {
-      router.push(APP_ROUTES.BILLING);
+      router.push(upgradeOfferHref(APP_ROUTES.SETTINGS_BILLING));
     }
   };
 
   const openPortal = {
-    onClick: handleBilling,
+    onClick: openBillingPortal,
     pending: portalMutation.isPending,
   };
   return (
     <SettingsPanel title='Plan'>
-      <StateNotice
-        state={failed ? 'card-failed' : 'list'}
-        className='min-h-24 sm:min-h-14'
-        icon={<CreditCard aria-hidden />}
-        title={title}
-        detail={detail}
-        urgent={failed}
-        action={failed ? { ...openPortal, label: 'Update Card' } : undefined}
-        quiet={
-          failed
-            ? undefined
-            : {
-                ...openPortal,
-                label: primaryActionLabel,
-                pending:
-                  portalMutation.isPending || billingLoading || retryPending,
-              }
-        }
-      />
+      {ended ? (
+        <UpgradeButton
+          className='min-h-24 sm:min-h-14'
+          notice={{ shape: 'row', title: trialEndedLine(ended) }}
+        />
+      ) : (
+        <StateNotice
+          state={failed ? 'card-failed' : 'list'}
+          className='min-h-24 sm:min-h-14'
+          icon={<CreditCard aria-hidden />}
+          title={title}
+          detail={detail}
+          urgent={failed}
+          action={failed ? { ...openPortal, label: 'Update Card' } : undefined}
+          quiet={
+            failed
+              ? undefined
+              : {
+                  onClick: handleBilling,
+                  label: primaryActionLabel,
+                  pending:
+                    portalMutation.isPending || billingLoading || retryPending,
+                }
+          }
+        />
+      )}
       {canOpenPortal && !billingUnavailable && !billingLoading ? (
         <StateNotice
           state='list'

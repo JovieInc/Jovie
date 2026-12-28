@@ -16,12 +16,16 @@ import { PITCH_MODEL } from '@/lib/constants/ai-models';
 import {
   assertArtistRulesFloor,
   assertCustomerVoiceFloor,
+  withoutDashes,
 } from '@/lib/copy/outbound-floor';
+import { gateReleasePitch } from './pitch-rules';
 import {
   buildPitchDraftSystemPrompt,
   buildPitchDraftUserPrompt,
+  buildPitchTrimPrompt,
   buildSystemPrompt,
   buildUserPrompt,
+  checklistInputFromPitch,
 } from './prompts';
 import type { PitchDestination } from './targets';
 import {
@@ -74,7 +78,7 @@ export async function generatePitches(
   instructions?: string,
   identity?: AiTelemetryIdentity
 ): Promise<PitchGenerationResult> {
-  const { object, usage } = await generateObject({
+  const { object: written, usage } = await generateObject({
     model: gateway(PITCH_MODEL),
     schema: pitchResponseSchema,
     system: buildSystemPrompt(),
@@ -89,6 +93,13 @@ export async function generatePitches(
       recordOutputs: true,
     }),
   });
+
+  const object = {
+    spotify: withoutDashes(written.spotify),
+    appleMusic: withoutDashes(written.appleMusic),
+    amazon: withoutDashes(written.amazon),
+    generic: withoutDashes(written.generic),
+  };
 
   // Safety net: hard-cap each pitch to its platform limit, then gate the
   // customer-voice copy floor before any pitch can ship (canon/VOICE.md).
@@ -123,28 +134,55 @@ export async function generatePitchDraft(params: {
   readonly artistRules?: readonly EnforcedArtistRule[];
 }): Promise<PitchDraftGenerationResult> {
   const { input, destination, instructions, identity, artistRules } = params;
-  const { object, usage } = await generateObject({
-    model: gateway(PITCH_MODEL),
-    schema: pitchDraftResponseSchema,
-    system: buildPitchDraftSystemPrompt(),
-    prompt: buildPitchDraftUserPrompt({ input, destination, instructions }),
-    temperature: 0.4,
-    maxOutputTokens: 1200,
-    experimental_telemetry: buildAiTelemetry({
-      functionId: 'jovie-pitch-draft-generator',
-      identity,
-      metadata: {
-        model: PITCH_MODEL,
-        target: destination.target,
-        platform: destination.platform ?? 'none',
+  const usage = { inputTokens: 0, outputTokens: 0 };
+  const write = async (prompt: string) => {
+    const result = await generateObject({
+      model: gateway(PITCH_MODEL),
+      schema: pitchDraftResponseSchema,
+      system: buildPitchDraftSystemPrompt(),
+      prompt,
+      temperature: 0.4,
+      maxOutputTokens: 1200,
+      experimental_telemetry: buildAiTelemetry({
+        functionId: 'jovie-pitch-draft-generator',
+        identity,
+        metadata: {
+          model: PITCH_MODEL,
+          target: destination.target,
+          platform: destination.platform ?? 'none',
+        },
+        recordInputs: true,
+        recordOutputs: true,
+      }),
+    });
+    usage.inputTokens += result.usage.inputTokens ?? 0;
+    usage.outputTokens += result.usage.outputTokens ?? 0;
+    return gateReleasePitch({
+      checklist: checklistInputFromPitch(input, instructions),
+      proposedDraft: {
+        subject: withoutDashes(result.object.subjectLine ?? '').trim(),
+        body: withoutDashes(result.object.body).trim(),
       },
-      recordInputs: true,
-      recordOutputs: true,
-    }),
-  });
+    });
+  };
 
-  const subjectLine = object.subjectLine?.trim() || null;
-  const body = truncateToLimit(object.body.trim(), destination.characterLimit);
+  const prompt = buildPitchDraftUserPrompt({
+    input,
+    destination,
+    instructions,
+  });
+  const limit = destination.characterLimit;
+  let gated = await write(prompt);
+  if (gated.body && gated.body.length > limit) {
+    // One more try at the length; a long pitch still beats no pitch.
+    const shorter = await write(
+      buildPitchTrimPrompt(prompt, gated.body, limit)
+    ).catch(() => null);
+    if (shorter?.body && shorter.body.length < gated.body.length)
+      gated = shorter;
+  }
+  const { subject: subjectLine, body } = gated;
+  if (!body) throw new Error('The pitch came back empty');
 
   // Copy floor (canon/VOICE.md): the draft persists on the release and ships
   // in the customer's voice; refuse to produce floor-breaking copy.
@@ -172,7 +210,8 @@ export async function generatePitchDraft(params: {
       modelUsed: PITCH_MODEL,
     },
     destination,
-    promptTokens: usage.inputTokens ?? 0,
-    completionTokens: usage.outputTokens ?? 0,
+    missing: gated.missing.map(item => item.id),
+    promptTokens: usage.inputTokens,
+    completionTokens: usage.outputTokens,
   };
 }

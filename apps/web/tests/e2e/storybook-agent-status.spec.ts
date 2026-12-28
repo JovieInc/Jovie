@@ -13,12 +13,16 @@ async function open(page: Page, story: string) {
     waitUntil: 'domcontentloaded',
   });
   await expect(
-    page.locator('#storybook-root [data-status-glyph]')
+    page.locator(
+      story === CHAT
+        ? '#storybook-root .system-b-chat-working-line'
+        : '#storybook-root [data-status-glyph]'
+    )
   ).not.toHaveCount(0, { timeout: 180_000 });
 }
 
 for (const theme of ['dark', 'light'] as const) {
-  for (const width of [390, 1280]) {
+  for (const width of [390, 1280, 1440]) {
     test(`operation states and stable chat completion ${theme} ${width}`, async ({
       page,
     }, info) => {
@@ -53,34 +57,56 @@ for (const theme of ['dark', 'light'] as const) {
         contentType: 'image/png',
       });
       await open(page, CHAT);
-      // Verbose diagnostics are explicit disclosure and excluded from async geometry.
-      const row = page.getByTestId('tool-status-row');
+      const row = page.locator('.system-b-chat-working-line');
+      const status = row.getByRole('status');
       const sentinel = page.getByTestId('status-layout-sentinel');
       const before = {
         row: await row.boundingBox(),
         sentinel: await sentinel.boundingBox(),
       };
-      const owner = await row.elementHandle();
-      for (const [event, expected, count] of [
-        ['unconfirmed', 'pending', 0],
-        ['Interrupt', 'unknown', 0],
-        ['succeeded', 'succeeded', 1],
-        ['failed', 'failed', 0],
-        ['cancelled', 'cancelled', 0],
-        ['pending', 'pending', 0],
-        ['working', 'working', 0],
+      const owner = await status.elementHandle();
+      await expect(status).toHaveAttribute('aria-live', 'polite');
+      await expect(status).toHaveText('Inspecting that source');
+      await expect(row.locator('[data-jo-state="thinking"]')).toHaveAttribute(
+        'height',
+        '16'
+      );
+      expect(
+        await row.evaluate(el => el.getAnimations({ subtree: true }).length)
+      ).toBe(0);
+      // Exercise the diagnostic states intentionally. Normal chat hides these receipts.
+      await page.evaluate(() =>
+        localStorage.setItem('jovie:chat-verbose', '1')
+      );
+      for (const [event, expected] of [
+        ['unconfirmed', 'pending'],
+        ['Interrupt', 'unknown'],
+        ['succeeded', 'succeeded'],
+        ['failed', 'failed'],
+        ['cancelled', 'cancelled'],
+        ['pending', 'pending'],
+        ['working', 'working'],
       ] as const) {
         const button = page.getByRole('button', { name: event, exact: true });
         await button.focus();
         await button.press('Enter');
         await expect(button).toBeFocused();
-        await expect(row).toHaveAttribute('data-operation-status', expected);
-        await expect(row.locator('[data-fill="check"]')).toHaveCount(count);
+        await expect(status).toHaveAttribute('data-operation-status', expected);
         await expect(row.getByRole('img')).toHaveCount(0);
         expect(
-          await row.evaluate((element, previous) => element === previous, owner)
+          await status.evaluate(
+            (element, previous) => element === previous,
+            owner
+          )
         ).toBe(true);
+        await expect(status).not.toHaveText(/\d+s$/);
         expect(await row.boundingBox()).toEqual(before.row);
+        const disclosure = row.getByRole('button');
+        if (['failed', 'cancelled', 'pending'].includes(event)) {
+          await expect(disclosure).toHaveAttribute('aria-expanded', 'true');
+          await disclosure.press('Enter');
+          await expect(disclosure).toHaveAttribute('aria-expanded', 'false');
+        }
         expect(await sentinel.boundingBox()).toEqual(before.sentinel);
       }
       // Status text must not introduce horizontal overflow on compact screens.

@@ -10,12 +10,13 @@ import {
   openFirstTouchEnvelope,
 } from '@/lib/acquisition/first-touch-envelope';
 import { getCachedAuth } from '@/lib/auth/cached';
-import {
-  checkoutChatThreadId,
-  normalizeUpgradeReturnTo,
-} from '@/lib/billing/artist-presence-upgrade';
 import { resolveCheckoutPriceForUser } from '@/lib/billing/price-lock.server';
 import { LockedPriceUnavailable } from '@/lib/billing/price-lock-checkout';
+import {
+  checkoutChatThreadId,
+  isAppUpgradeReturn,
+  normalizeUpgradeReturnTo,
+} from '@/lib/billing/upgrade-return';
 import {
   CLAIM_FLOW_COOKIE,
   claimStateHref,
@@ -99,6 +100,7 @@ async function validatePriceId(
 
   if (activePriceIds.length === 0) {
     captureRevenueSpineFailure({
+      reportingOwner: 'checkout-route',
       stage: 'checkout',
       failureCode: 'configuration_missing',
       severity: 'blocked',
@@ -372,7 +374,9 @@ export async function POST(request: NextRequest) {
       // An unpublished profile cannot open the signed-in app shell yet.
       // The billing receipt confirms payment independently of profile access.
       successUrl = `${billingReceiptUrl}&source=onboarding`;
-      cancelUrl = `${baseUrl}${onboardingReturnTo}&upgrade=cancel`;
+      cancelUrl = isAppUpgradeReturn(rawReturnTo)
+        ? `${baseUrl}${upgradeReturnTo}`
+        : `${baseUrl}${onboardingReturnTo}&upgrade=cancel`;
     } else if (checkoutSource === 'in_app') {
       // Navigation is not payment proof: the destination's existing entitlement
       // checks remain authoritative, including while a webhook is pending.
@@ -393,7 +397,7 @@ export async function POST(request: NextRequest) {
       cancelUrl = `${baseUrl}/billing/cancel?attempt=${attempt}`;
     }
 
-    return withCheckoutLock(customerId, options, async () => {
+    return withCheckoutLock(customerId, userId, options, async settle => {
       const checkSubscription = () =>
         withStripeRetry('checkExistingPlanSubscription', () =>
           checkExistingPlanSubscription(customerId, selectedPlan ?? '', options)
@@ -445,28 +449,27 @@ export async function POST(request: NextRequest) {
         throw error;
       }
       options();
-      const session =
+      const session = await settle(
         reusable ??
-        (await withStripeRetry('createCheckoutSession', () =>
-          createCheckoutSession({
-            options,
-            priceCheck,
-            sourceKey,
-            customerId,
-            priceId: chargedPriceId,
-            plan: selectedPlan,
-            ...(lockedExpectation ? { lockedPrice: lockedExpectation } : {}),
-            userId,
-            successUrl,
-            cancelUrl,
-            idempotencyKey,
-            referralCode,
-            ...(returnChatThreadId ? { returnChatThreadId } : {}),
-            ...(hasCheckoutCorrelation(correlation) ? { correlation } : {}),
-          })
-        ));
-
-      options();
+          (await withStripeRetry('createCheckoutSession', () =>
+            createCheckoutSession({
+              options,
+              priceCheck,
+              sourceKey,
+              customerId,
+              priceId: chargedPriceId,
+              plan: selectedPlan,
+              ...(lockedExpectation ? { lockedPrice: lockedExpectation } : {}),
+              userId,
+              successUrl,
+              cancelUrl,
+              idempotencyKey,
+              referralCode,
+              ...(returnChatThreadId ? { returnChatThreadId } : {}),
+              ...(hasCheckoutCorrelation(correlation) ? { correlation } : {}),
+            })
+          ))
+      );
       if (session.livemode) checkoutAlert(userId, true);
       afterCheckout(
         userId,
@@ -493,8 +496,5 @@ export async function POST(request: NextRequest) {
 }
 
 export async function GET() {
-  return NextResponse.json(
-    { error: 'Method not allowed' },
-    { status: 405, headers: NO_STORE_HEADERS }
-  );
+  return jsonError('Method not allowed', 405);
 }

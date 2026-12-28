@@ -146,6 +146,30 @@ describe('boundedFetch', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it('returns the response instead of sleeping past its own time limit', async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response('slow down', {
+        status: 429,
+        headers: { 'Retry-After': '60' },
+      })
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    let status: number | null = null;
+    void boundedFetch('https://example.com/rate-limit-hour', {
+      context: 'Retry-After longer than the caller waits',
+      timeoutMs: 10_000,
+      retry: { maxRetries: 1, baseDelayMs: 250 },
+    }).then(response => {
+      status = response.status;
+    });
+
+    await vi.advanceTimersByTimeAsync(0);
+    expect(status).toBe(429);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it('honors HTTP-date Retry-After before retrying HTTP 429', async () => {
     vi.useFakeTimers();
     const nowMs = Date.now();

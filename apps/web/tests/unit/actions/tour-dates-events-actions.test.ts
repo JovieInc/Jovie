@@ -66,6 +66,7 @@ vi.mock('next/cache', () => ({
 vi.mock('drizzle-orm', () => ({
   and: mockAnd,
   eq: mockEq,
+  ne: vi.fn(),
   inArray: vi.fn((a: unknown, b: unknown) => ({ _inArray: [a, b] })),
 }));
 
@@ -86,7 +87,10 @@ function setupAuthenticatedUser() {
 }
 
 function setupUpdateResult(result: { rowCount?: number | null }) {
-  mockWhere.mockResolvedValue(result);
+  mockWhere.mockReturnValue({
+    ...result,
+    returning: async () => (result.rowCount ? [{ id: EVENT_ID }] : []),
+  });
   mockSet.mockReturnValue({ where: mockWhere });
   mockDbUpdate.mockReturnValue({ set: mockSet });
 }
@@ -118,8 +122,9 @@ describe('event moderation server actions', () => {
     expect(mockTrackServerEvent).not.toHaveBeenCalled();
   });
 
-  it('treats null rowCount as not found for single updates', async () => {
+  it('treats no returned row and no matching replay as not found', async () => {
     setupUpdateResult({ rowCount: null });
+    setupOwnedSelectResult([]);
     const { rejectEvent } = await import(
       '@/app/app/(shell)/dashboard/tour-dates/events-actions'
     );

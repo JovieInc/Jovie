@@ -2,7 +2,6 @@
 
 import { StateNotice } from '@/components/molecules/StateNotice';
 import { usePortalMutation } from '@/lib/queries';
-import { useOPresence } from './o-presence/OPresenceProvider';
 
 export function CardFailureBar() {
   const portal = usePortalMutation();
@@ -48,13 +47,4 @@ export function CardFailureNotice({
       }}
     />
   );
-}
-
-export function FloatingCardFailure() {
-  const { pageComposerId, floating } = useOPresence();
-  return !pageComposerId && !floating.open ? (
-    <div className='fixed inset-x-3 bottom-20 z-30 mx-auto max-w-2xl md:bottom-5'>
-      <CardFailureBar />
-    </div>
-  ) : null;
 }

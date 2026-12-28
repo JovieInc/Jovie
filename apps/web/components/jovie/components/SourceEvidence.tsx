@@ -96,7 +96,7 @@ function enrichChildren(
 function SourceText({
   children,
   tag,
-}: SourceMarkdownProps & { tag: 'p' | 'span' | 'li' | 'strong' | 'em' }) {
+}: SourceMarkdownProps & { tag: 'p' | 'li' | 'strong' | 'em' }) {
   const facts = useContext(SourceEvidenceContext);
   return createElement(tag, null, enrichChildren(children as ReactNode, facts));
 }
@@ -148,8 +148,4 @@ export const SOURCE_MARKDOWN_COMPONENTS: Components = {
   li: props => <SourceText {...props} tag='li' />,
   strong: props => <SourceText {...props} tag='strong' />,
   em: props => <SourceText {...props} tag='em' />,
-};
-export const INLINE_SOURCE_MARKDOWN_COMPONENTS: Components = {
-  ...SOURCE_MARKDOWN_COMPONENTS,
-  p: props => <SourceText {...props} tag='span' />,
 };

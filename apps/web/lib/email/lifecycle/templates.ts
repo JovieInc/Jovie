@@ -127,7 +127,7 @@ export function lifecycleEmail(
       );
       if (data.price && cancellation)
         paragraph(
-          `Pro is ${data.price} ${cadencePhrase('month')}. You can download the fans who shared their email with you. ${cancellation}`
+          `Pro is ${data.price} ${cadencePhrase('month')}. You can see which music app people tap. ${cancellation}`
         );
       button('Finish checkout');
       paragraph('Not for you? Your free page is still yours.', true);

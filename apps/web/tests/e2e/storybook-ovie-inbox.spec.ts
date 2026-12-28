@@ -18,7 +18,11 @@ test('shows seven open cases at 1512px and skips without deciding', async ({
   const queue = page.getByRole('list', { name: 'Open Cases' });
   const cases = queue.getByRole('button');
   await expect(cases).toHaveCount(7);
-  await expect(cases.first()).toHaveText('Waiting on you');
+  // A row is named by its title; its age and a preview line sit beside it.
+  await expect(cases.first()).toHaveAccessibleName('Waiting on you');
+  await expect(
+    cases.first().getByText('Waiting on you', { exact: true })
+  ).toBeVisible();
   for (const row of await cases.all()) {
     await expect(row).toBeInViewport({ ratio: 1 });
   }

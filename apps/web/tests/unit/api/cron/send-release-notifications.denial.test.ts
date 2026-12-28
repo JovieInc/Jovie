@@ -23,7 +23,7 @@ const {
 vi.mock('@/lib/db', () => ({
   db: { select: mockDbSelect, update: mockDbUpdate },
 }));
-vi.mock('@/lib/email/templates/release-day-notification', () => ({
+vi.mock('@/lib/email/release-day-email', () => ({
   getReleaseDayNotificationEmail: mockGetReleaseDayNotificationEmail,
 }));
 vi.mock('@/lib/entitlements/creator-plan', () => ({

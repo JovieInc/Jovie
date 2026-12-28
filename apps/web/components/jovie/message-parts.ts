@@ -3,6 +3,8 @@ import {
   encodeToolEvents,
   toolEventToMessagePart,
 } from '@/lib/chat/tool-events';
+import { filmMessageText, restoredFilms } from './chat-films';
+import type { ChatTimelineServerMessage } from './timeline/chat-timeline';
 import type { MessagePart } from './types';
 
 export function extractPersistableToolCalls(parts: readonly MessagePart[]) {
@@ -41,4 +43,32 @@ export function hydratePersistedMessageParts(
         : {}),
     }))
   );
+}
+
+export function hydrateTimelineMessage(msg: {
+  id: string;
+  role: string;
+  content: string;
+  toolCalls?: unknown;
+  createdAt: string;
+  clientMessageId?: string | null;
+  turnId?: string | null;
+  requestId?: string | null;
+}): ChatTimelineServerMessage {
+  const films = msg.role === 'user' ? restoredFilms(msg.clientMessageId) : [];
+  return {
+    id: msg.id,
+    role: msg.role as 'user' | 'assistant',
+    parts: [
+      ...hydratePersistedMessageParts(
+        filmMessageText(msg.content, films),
+        msg.toolCalls
+      ),
+      ...films,
+    ],
+    createdAt: new Date(msg.createdAt),
+    clientMessageId: msg.clientMessageId ?? null,
+    turnId: msg.turnId ?? null,
+    requestId: msg.requestId ?? null,
+  };
 }

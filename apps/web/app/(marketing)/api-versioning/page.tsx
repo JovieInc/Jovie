@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
-import { MarketingContainer } from '@/components/marketing';
-import { MarketingDocHeading } from '@/components/marketing/MarketingDocHeading';
+import {
+  MarketingDocColumn,
+  MarketingDocHeading,
+} from '@/components/marketing/MarketingDocHeading';
 import { MarketingInlineLink } from '@/components/marketing/MarketingInlineLink';
 import { MarketingRouteImageHero } from '@/components/marketing/MarketingRouteImageHero';
 import { APP_NAME, BASE_URL } from '@/constants/app';
@@ -65,7 +67,7 @@ export default function ApiVersioningPage() {
         }
       />
 
-      <MarketingContainer width='prose' className='pb-20 sm:pb-28'>
+      <MarketingDocColumn width='prose' className='pb-20 sm:pb-28'>
         <div className='space-y-16'>
           <section aria-labelledby='versioning-heading'>
             <MarketingDocHeading id='versioning-heading'>
@@ -121,7 +123,7 @@ export default function ApiVersioningPage() {
             </p>
           </section>
         </div>
-      </MarketingContainer>
+      </MarketingDocColumn>
     </>
   );
 }

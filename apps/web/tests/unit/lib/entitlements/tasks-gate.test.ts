@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+const count = vi.hoisted(() => vi.fn());
+vi.mock('@sentry/nextjs', () => ({ metrics: { count } }));
+
 const {
   mockGetCurrentUserEntitlements,
   mockReadCachedBillingStatus,
@@ -158,6 +161,7 @@ describe('tasks entitlement gate', () => {
       code: 'TASKS_WORKSPACE_LOCKED',
       message: 'Tasks requires a Jovie Pro plan.',
     });
+    expect(count).toHaveBeenCalledExactlyOnceWith('tasks.plan_locked', 1);
     await expect(requireReleasePlanGenerationAccess()).rejects.toMatchObject({
       name: 'TasksUpgradeRequiredError',
       code: 'RELEASE_PLAN_LOCKED',
@@ -217,5 +221,6 @@ describe('tasks entitlement gate', () => {
       code: 'TASKS_WORKSPACE_LOCKED',
       message: "We couldn't confirm your plan just now. Try again in a moment.",
     });
+    expect(count).not.toHaveBeenCalled();
   });
 });

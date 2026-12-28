@@ -74,6 +74,10 @@ describe('in-memory previews', () => {
       }
     }
     expect(messages[0].html).toContain('NV7K42');
+    // A plain /claim starts a new sign-up, so the artist could never say the
+    // code is in place.
+    for (const body of [messages[0].text, messages[0].html])
+      expect(body).toContain('https://jov.ie/claim?state=status');
     expect(messages[4].text).toContain('Fans joined: 3');
     expect(messages[5].text).toContain('I liked the drums on Night Signal.');
     expect(messages[8].text).toContain('What made you go Pro?');

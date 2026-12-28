@@ -35,6 +35,7 @@ type Execute = (input: Record<string, unknown>) => Promise<{
   needsTarget?: boolean;
   target?: string;
   copyText?: string;
+  storyMissing?: boolean;
 }>;
 
 const PITCH_BODY =
@@ -194,5 +195,39 @@ describe('generateReleasePitch', () => {
     expect(result.error).toBe('Failed to generate pitches. Please try again.');
     expect(mocks.updateOwnedReleaseGeneratedPitches).not.toHaveBeenCalled();
     expect(mocks.captureException).toHaveBeenCalled();
+  });
+  it('says which writing rule a held draft broke, so a retry can fix it', async () => {
+    mocks.resolveChatRelease.mockResolvedValue(release());
+    mocks.generateObject.mockResolvedValue({
+      object: { subjectLine: null, body: 'Guaranteed streams on every list.' },
+      usage: { inputTokens: 1, outputTokens: 1 },
+    });
+    const result = await pitch([release()])({
+      releaseTitle: 'Glass Weather',
+      target: 'playlist',
+    });
+    expect(result.error).toContain('guaranteed-results');
+    expect(mocks.updateOwnedReleaseGeneratedPitches).not.toHaveBeenCalled();
+  });
+
+  it('writes the pitch without the story and says it is missing', async () => {
+    mocks.resolveChatRelease.mockResolvedValue(release());
+    mocks.updateOwnedReleaseGeneratedPitches.mockResolvedValue(true);
+    mocks.generateObject.mockResolvedValue({
+      object: {
+        subjectLine: null,
+        body: `${PITCH_BODY}\n\nUNKNOWN: why this playlist.`,
+      },
+      usage: { inputTokens: 1, outputTokens: 1 },
+    });
+    const result = await pitch([release()])({
+      releaseTitle: 'Glass Weather',
+      target: 'playlist',
+    });
+    expect(result).toMatchObject({
+      success: true,
+      storyMissing: true,
+      copyText: PITCH_BODY,
+    });
   });
 });

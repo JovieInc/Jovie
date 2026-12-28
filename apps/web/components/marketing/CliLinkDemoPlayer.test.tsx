@@ -10,6 +10,7 @@ describe('CliLinkDemoPlayer', () => {
     render(<CliLinkDemoPlayer />);
 
     const video = screen.getByLabelText(/Jovie Link Terminal Demo/i);
+    expect(screen.getByText(/^\$ npx/)).toBeVisible();
     expect(video).not.toHaveAttribute('autoplay');
     expect(video).toHaveAttribute('preload', 'none');
     expect(video).toHaveAttribute('poster', '/cli/jovie-link-demo-poster.jpg');

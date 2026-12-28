@@ -2,6 +2,7 @@ import 'server-only';
 
 import { env } from '@/lib/env-server';
 import { getRedis } from '@/lib/redis';
+import { usesPreviewLedger } from '@/lib/redis-store';
 import {
   MusicfetchBudgetExceededError,
   type MusicfetchBudgetScope,
@@ -90,14 +91,6 @@ function buildBudgetError(
 }
 
 export async function reserveMusicfetchBudget(now = new Date()): Promise<void> {
-  const redis = getRedis();
-  if (!redis) {
-    if (isProductionRuntime()) {
-      throw buildBudgetError('backend_unavailable', now);
-    }
-    return;
-  }
-
   const dailyLimit = parseLimit(
     env.MUSICFETCH_DAILY_HARD_LIMIT,
     DEFAULT_DAILY_HARD_LIMIT
@@ -111,6 +104,30 @@ export async function reserveMusicfetchBudget(now = new Date()): Promise<void> {
   const monthlyKey = `musicfetch:budget:month:${formatUtcMonth(now)}`;
   const dailyTtlSeconds = secondsUntilNextUtcDay(now);
   const monthlyTtlSeconds = secondsUntilNextUtcMonth(now);
+
+  if (usesPreviewLedger(env)) {
+    const { addWithin, giveBack } = await import('@/lib/preview-ledger.server');
+    const monthly = await addWithin(
+      monthlyKey,
+      1,
+      monthlyLimit,
+      monthlyTtlSeconds
+    );
+    if (monthly === null) throw buildBudgetError('monthly', now);
+    if ((await addWithin(dailyKey, 1, dailyLimit, dailyTtlSeconds)) === null) {
+      await giveBack(monthlyKey, 1);
+      throw buildBudgetError('daily', now);
+    }
+    return;
+  }
+
+  const redis = getRedis();
+  if (!redis) {
+    if (isProductionRuntime()) {
+      throw buildBudgetError('backend_unavailable', now);
+    }
+    return;
+  }
 
   const result = await redis.eval<
     [number, number, number, number],

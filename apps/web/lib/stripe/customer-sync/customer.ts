@@ -17,6 +17,7 @@ import { captureRevenueSpineFailure } from '@/lib/observability/revenue-spine';
 import type { CheckoutOptions } from '../checkout-sessions';
 import { getOrCreateCustomer, stripe } from '../client';
 import { isTransientStripeError } from '../retry';
+import { isUserNotFound } from './billing-update-guards';
 import { fetchUserBillingDataByAppId } from './queries';
 import { BILLING_FIELDS_CUSTOMER } from './types';
 
@@ -194,12 +195,15 @@ export async function ensureStripeCustomer(options?: CheckoutOptions): Promise<{
       });
 
       if (!userResult.success || !userResult.data) {
-        captureRevenueSpineFailure({
-          stage: 'stripe_sync',
-          failureCode: 'billing_unavailable',
-          severity: 'blocked',
-          userId: appUserId,
-        });
+        if (!isUserNotFound(userResult)) {
+          captureRevenueSpineFailure({
+            reportingOwner: 'customer-sync',
+            stage: 'stripe_sync',
+            failureCode: 'billing_unavailable',
+            severity: 'blocked',
+            userId: appUserId,
+          });
+        }
         return {
           success: false,
           error: userResult.error ?? 'User not found in database',
@@ -303,6 +307,7 @@ export async function ensureStripeCustomer(options?: CheckoutOptions): Promise<{
   } catch (error) {
     if (options && isTransientStripeError(error)) throw error;
     captureRevenueSpineFailure({
+      reportingOwner: 'customer-sync',
       stage: 'stripe_sync',
       severity: 'blocked',
       userId: resolvedAppUserId,

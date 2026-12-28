@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { getProfileUrl } from '@/constants/domains';
 import { recordArtistOfferStage } from '@/lib/acquisition/artist-offer-funnel.server';
 import { getCachedAuth } from '@/lib/auth/cached';
-import { checkoutChatThreadHref } from '@/lib/billing/artist-presence-upgrade';
+import { checkoutChatThreadHref } from '@/lib/billing/upgrade-return';
 import { ownedConversationCondition } from '@/lib/chat/conversation-access';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';

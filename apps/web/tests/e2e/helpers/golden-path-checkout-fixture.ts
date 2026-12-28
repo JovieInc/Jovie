@@ -1,5 +1,6 @@
 import { neon } from '@neondatabase/serverless';
 import { expect } from '@playwright/test';
+import { paywall } from '@/lib/billing/offer/paywall';
 import type { GoldenPathBillingContext } from './golden-path-billing';
 import { endPublishedTrial, readMoneyUser } from './golden-path-money-user';
 import {
@@ -116,7 +117,7 @@ export async function prepareCertifiedCheckout(
         },
         { times: 1 }
       );
-      await page.getByRole('button', { name: 'Start for $20' }).click();
+      await page.getByRole('button', { name: paywall.button }).click();
       const answer = await answered.promise;
       expect(answer.ok).toBe(true);
       checkout = answer.body;

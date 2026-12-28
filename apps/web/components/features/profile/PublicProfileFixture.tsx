@@ -162,21 +162,6 @@ export function PublicProfileFixture({
       allowPhotoDownloads={false}
       tourDates={resolvedTourDates}
       releases={resolvedReleases}
-      releaseCredits={[
-        {
-          role: 'producer',
-          label: 'Producer',
-          entries: [
-            {
-              artistId: '123e4567-e89b-12d3-a456-426614174001',
-              name: 'Tim White',
-              handle: 'tim',
-              role: 'producer',
-              position: 0,
-            },
-          ],
-        },
-      ]}
       profileBanner={
         <PublicClaimBanner
           profileHandle={artist.handle}

@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { paywall } from '@/lib/billing/offer/paywall';
 import known from './signup/known.json';
 import { artist, handle, services } from './signup/stubs';
 
@@ -78,7 +79,7 @@ for (const method of ['email', 'social']) {
       await frame(page, 'A/code');
       await code.pressSequentially('123456');
     } else await social(page, info.project.name).click();
-    const start = page.getByRole('button', { name: 'Start for $20' });
+    const start = page.getByRole('button', { name: paywall.button });
     await expect(start).toBeVisible();
     await expect(page).toHaveURL(/\/onboarding\/checkout$/);
     await frame(page, 'checkout');

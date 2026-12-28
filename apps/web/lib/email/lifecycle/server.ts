@@ -4,6 +4,7 @@ import { operatingRows } from '@/lib/db/ovie-operating-rows';
 import { markFounderWelcomeSent } from '@/lib/founder-welcome/marker.server';
 import { buildUnsubscribeUrl } from '@/lib/recovery/email';
 import { sendStreamEmail } from '../gateway';
+import { openRelease, releaseStart } from '../release-start';
 import { activation } from './activation';
 import {
   beforeTwentyPayments,
@@ -33,7 +34,7 @@ export async function checkoutOpened(
 export async function processOwner(
   target: { userId: string } | { profileId: string }
 ) {
-  const active = activation();
+  const active = activation(Date.now(), await releaseStart());
   if ('userId' in target) delete active.fan;
   const load = async () =>
     loadFacts(
@@ -73,6 +74,7 @@ export async function processOwner(
 }
 
 export async function lifecycleJob() {
+  await openRelease();
   const rows = await candidates(new Date());
   let sent = 0;
   const failures: unknown[] = [];
