@@ -5,8 +5,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DesktopUpdateControlState } from '@/lib/desktop/desktop-update-control-state';
+import { expectSharedButtonSides } from '@/tests/fixtures/shared-button-sides';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import { expectSharedButtonSides } from '@/tests/utils/shared-button-sides';
 import {
   DESKTOP_UPDATE_CONTROL_VISIBLE_KINDS,
   DesktopUpdateControl,

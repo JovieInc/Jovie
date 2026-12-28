@@ -2,8 +2,8 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CHAT_TOOL_STEP_LIMIT_AFFORDANCE_MESSAGE } from '@/lib/chat/tool-step-limit';
+import { expectSharedButtonSides } from '@/tests/fixtures/shared-button-sides';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import { expectSharedButtonSides } from '@/tests/utils/shared-button-sides';
 import { ChatStepLimitAffordance } from './ChatStepLimitAffordance';
 
 afterEach(() => expectSharedButtonSides());

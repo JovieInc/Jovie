@@ -9,8 +9,8 @@ import {
   it,
   vi,
 } from 'vitest';
+import { expectSharedButtonSides } from '@/tests/fixtures/shared-button-sides';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import { expectSharedButtonSides } from '@/tests/utils/shared-button-sides';
 import { AgentOsRunsPanel } from './AgentOsRunsPanel';
 import {
   buildArtifact,

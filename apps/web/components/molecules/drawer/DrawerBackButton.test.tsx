@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { expectSharedButtonSides } from '@/tests/utils/shared-button-sides';
+import { expectSharedButtonSides } from '@/tests/fixtures/shared-button-sides';
 import { DrawerBackButton } from './DrawerBackButton';
 
 afterEach(() => expectSharedButtonSides());

@@ -11,8 +11,8 @@ vi.mock('@/components/feedback', () => ({
 }));
 
 import userEvent from '@testing-library/user-event';
+import { expectSharedButtonSides } from '@/tests/fixtures/shared-button-sides';
 import { setupMenuInteractions } from '@/tests/utils/menu-interactions';
-import { expectSharedButtonSides } from '@/tests/utils/shared-button-sides';
 
 afterEach(() => expectSharedButtonSides());
 

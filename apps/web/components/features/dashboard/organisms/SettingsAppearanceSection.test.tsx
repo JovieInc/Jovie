@@ -44,7 +44,7 @@ vi.mock('@/lib/queries', () => ({
   }),
 }));
 
-import { expectSharedButtonSides } from '@/tests/utils/shared-button-sides';
+import { expectSharedButtonSides } from '@/tests/fixtures/shared-button-sides';
 import { SettingsAppearanceSection } from './SettingsAppearanceSection';
 
 afterEach(() => expectSharedButtonSides());

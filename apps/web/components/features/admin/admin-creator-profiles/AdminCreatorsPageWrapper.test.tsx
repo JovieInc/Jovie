@@ -10,8 +10,8 @@ import {
 } from '@/contexts/HeaderActionsContext';
 import { TableMetaProvider, useTableMeta } from '@/contexts/TableMetaContext';
 import type { AdminCreatorProfileRow } from '@/lib/admin/types';
+import { expectSharedButtonSides } from '@/tests/fixtures/shared-button-sides';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import { expectSharedButtonSides } from '@/tests/utils/shared-button-sides';
 import { AdminCreatorsPageWrapper } from './AdminCreatorsPageWrapper';
 
 afterEach(() => expectSharedButtonSides());

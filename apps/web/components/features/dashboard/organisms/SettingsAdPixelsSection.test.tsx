@@ -6,8 +6,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { queryKeys } from '@/lib/queries/keys';
 import type { PixelHealthData } from '@/lib/queries/usePixelHealthQuery';
 import type { PixelSettingsData } from '@/lib/queries/usePixelSettingsQuery';
+import { expectSharedButtonSides } from '@/tests/fixtures/shared-button-sides';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import { expectSharedButtonSides } from '@/tests/utils/shared-button-sides';
 import { SettingsAdPixelsSection } from './SettingsAdPixelsSection';
 
 afterEach(() => expectSharedButtonSides());

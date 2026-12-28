@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { expectSharedButtonSides } from '@/tests/utils/shared-button-sides';
+import { expectSharedButtonSides } from '@/tests/fixtures/shared-button-sides';
 import { ShippingVelocityChart } from './ShippingVelocityChart';
 
 afterEach(() => expectSharedButtonSides());

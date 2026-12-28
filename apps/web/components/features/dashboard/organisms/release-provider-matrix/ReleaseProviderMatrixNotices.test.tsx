@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { expectSharedButtonSides } from '@/tests/utils/shared-button-sides';
+import { expectSharedButtonSides } from '@/tests/fixtures/shared-button-sides';
 import { ConnectedReleaseEmptyState } from './ReleaseProviderMatrixNotices';
 
 afterEach(() => expectSharedButtonSides());

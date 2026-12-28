@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { expectSharedButtonSides } from '@/tests/utils/shared-button-sides';
+import { expectSharedButtonSides } from '@/tests/fixtures/shared-button-sides';
 
 afterEach(() => expectSharedButtonSides());
 
