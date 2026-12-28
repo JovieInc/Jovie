@@ -52,7 +52,7 @@ struct BiometricLockPolicyTests {
   @Test func lockedAndAuthenticatingStatesKeepAppContentCovered() {
     #expect(!BiometricLockState.resolvingSession.requiresUnlock)
     #expect(!BiometricLockState.unlocked.requiresUnlock)
-    #expect(BiometricLockState.locked(message: nil).requiresUnlock)
+    #expect(BiometricLockState.locked(nil).requiresUnlock)
     #expect(BiometricLockState.authenticating.requiresUnlock)
   }
 

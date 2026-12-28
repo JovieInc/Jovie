@@ -178,7 +178,7 @@ struct AppShellView<
   @State private var didOpenLaunchSettings = false
   @State private var chatDraft = ""
   @State private var voiceCaptureTrigger = 0
-  @State private var isShowingTalkOverlay = LaunchFixtures.overlay == .microphone
+  @State private var isShowingTalkOverlay = LaunchFixtures.talk != nil
   @State private var talkAutoSubmit = false
   @State private var talkUnavailableMessage: String?
   @State private var eyesFreeLaunch: EyesFreeCaptureLaunch?
@@ -271,7 +271,7 @@ struct AppShellView<
     self.inboxContent = inboxContent
     self.chatContent = chatContent
     _teleprompterProposal = State(
-      initialValue: opensTeleprompterFixture
+      initialValue: opensTeleprompterFixture || LaunchFixtures.camera != nil
         ? MobileChatVideoProposalPayload(
           kind: .bts,
           title: "What changed the moment you stepped onto the ferry?",
@@ -780,6 +780,7 @@ struct AppShellView<
     if ProcessInfo.processInfo.arguments.contains("-ui-testing-teleprompter") {
       viewModel.contentMode = .prompt
     }
+    if let fixture = LaunchFixtures.camera { viewModel.showFixture(fixture) }
     viewModel.onSaved = { record in
       self.teleprompterProposal = nil
       self.libraryHome = LibraryLandingPolicy.homeAfterSavingVlog()
@@ -1162,6 +1163,12 @@ struct AppShellView<
       }
   }
 
+  /// The bar on these screens already says it, with how old the content is.
+  private var showsOffline: Bool {
+    let hasBar = [.chat, .inbox, .calendar, .audience].contains(selectedTab)
+    return isOffline && !(hasBar && Connectivity.shared.isOffline)
+  }
+
   private var shellToolbar: some View {
     HStack(alignment: .center, spacing: JovieSpacing.medium) {
       Button(action: openDrawer) {
@@ -1182,7 +1189,7 @@ struct AppShellView<
           .lineLimit(1)
 
         Group {
-          if isOffline {
+          if showsOffline {
             Text("Offline")
           } else {
             Text("Offline").hidden()
@@ -1190,7 +1197,7 @@ struct AppShellView<
         }
         .font(JovieFont.body(size: 11, weight: .medium))
         .foregroundStyle(JovieColor.textTertiary)
-        .accessibilityHidden(!isOffline)
+        .accessibilityHidden(!showsOffline)
       }
 
       Spacer(minLength: 0)
