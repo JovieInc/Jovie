@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import { FounderDemoRecordingSurface } from '@/features/demo/FounderDemoRecordingSurface';
 
 export const metadata: Metadata = {
@@ -12,5 +13,9 @@ export const metadata: Metadata = {
 export const revalidate = false;
 
 export default function FounderDemoVideoPage() {
-  return <FounderDemoRecordingSurface />;
+  return (
+    <Suspense fallback={null}>
+      <FounderDemoRecordingSurface />
+    </Suspense>
+  );
 }

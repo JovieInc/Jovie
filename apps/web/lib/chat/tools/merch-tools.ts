@@ -23,6 +23,7 @@ import 'server-only';
 import { tool } from 'ai';
 import { TOOL_SCHEMAS } from '@/lib/chat/tool-schemas';
 import { proposeMerchAction } from '@/lib/chat/tools/merch-propose';
+import { ARTIST_IMAGE_GENERATION_OPEN } from '@/lib/constants/ai-models';
 import { generateMerchDesigns } from '@/lib/merch/design-generation';
 import { buildMerchGenerationPrompt } from '@/lib/merch/generation-input';
 import { recommendMerchSource } from '@/lib/merch/phrase-wearability';
@@ -150,6 +151,7 @@ async function executeCanonicalMerchGeneration(
     readonly turnId?: string | null;
     readonly requestDeadlineAt?: number;
     readonly fallbackPrompt: string;
+    readonly imageGenerationOpen?: boolean;
   },
   input: {
     readonly prompt?: string;
@@ -159,6 +161,17 @@ async function executeCanonicalMerchGeneration(
 ) {
   if (!params.profileId) {
     return { success: false as const, error: 'Profile ID required' };
+  }
+
+  // Ends here, not after three refused renders that ask for "another phrase".
+  if (!(params.imageGenerationOpen ?? ARTIST_IMAGE_GENERATION_OPEN)) {
+    return {
+      success: false as const,
+      retryable: false,
+      errorCode: 'PROVIDER_UNAVAILABLE' as const,
+      error:
+        "New merch designs aren't available yet. Jovie can still help plan the product, the phrase and the price.",
+    };
   }
 
   const generationPrompt = buildMerchGenerationPrompt(
@@ -209,6 +222,8 @@ export function createMerchGenerateTool(params: {
   readonly clerkUserId: string;
   readonly conversationId?: string | null;
   readonly turnId?: string | null;
+  /** Tests that fake the drawing open it; the app follows the one switch. */
+  readonly imageGenerationOpen?: boolean;
 }) {
   return tool({
     description: TOOL_SCHEMAS.createMerch.description,
@@ -234,6 +249,8 @@ export function createMerchPreviewTool(params: {
   readonly clerkUserId: string;
   readonly conversationId?: string | null;
   readonly turnId?: string | null;
+  /** Tests that fake the drawing open it; the app follows the one switch. */
+  readonly imageGenerationOpen?: boolean;
 }) {
   return tool({
     description: TOOL_SCHEMAS.previewMerchOptions.description,

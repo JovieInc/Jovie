@@ -45,7 +45,9 @@ const mocks = vi.hoisted(() => {
     select: vi.fn(selectChain),
     update,
     recordStage: vi.fn().mockResolvedValue(true),
-    submitCard: vi.fn().mockResolvedValue({ outcome: 'created' }),
+    submitCard: vi
+      .fn()
+      .mockResolvedValue({ outcome: 'created', card: { id: 'review' } }),
     decideCard: vi.fn().mockResolvedValue({ outcome: 'decided' }),
     refund: vi.fn(),
     lockIdentity: vi.fn().mockResolvedValue(undefined),
@@ -107,6 +109,7 @@ vi.mock('@/lib/stripe/claim-rejection-refund', () => ({
 vi.mock('@/lib/utils/logger', () => ({ logger: { info: vi.fn() } }));
 
 import { markClaimVerificationPaid } from './claim-payment';
+import * as reviewSms from './claim-review-sms.server';
 import { buildClaimVerificationRequest } from './claim-verification';
 import {
   decideClaimVerification,
@@ -152,6 +155,7 @@ function queueProfile(
 describe('claim verification review', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.spyOn(reviewSms, 'notifyClaimReviewer').mockResolvedValue(undefined);
     mocks.state.selectRows = [];
     mocks.state.updates = [];
     mocks.state.leaseWrites = [];

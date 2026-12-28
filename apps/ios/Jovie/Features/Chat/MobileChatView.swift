@@ -113,6 +113,11 @@ struct MobileChatView: View {
   let onRecordVideo: (MobileChatVideoProposalPayload) -> Void
 
   @FocusState private var isComposerFocused: Bool
+  @State private var scrollingByHand = false
+  @Environment(ApprovalStore.self) private var approvals: ApprovalStore?
+  @State private var compactAsk = false
+  @Environment(\.dynamicTypeSize) private var barTextSize
+  private let barFixture = LaunchFixtures.bar()
   @State private var isAtBottom = true
   @State private var userEditedSinceSend = false
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -288,6 +293,17 @@ struct MobileChatView: View {
       }
       .accessibilityIdentifier("mobile-chat")
       .defaultScrollAnchor(.bottom)
+      .onScrollPhaseChange { _, phase in
+        scrollingByHand = phase == .interacting || phase == .decelerating
+      }
+      .onScrollGeometryChange(for: [Int].self) { geometry in
+        [Int(max(0, geometry.contentOffset.y + geometry.contentInsets.top) / 12), Int(geometry.contentSize.height)]
+      } action: { old, new in
+        // Older rows change the height as they are measured. That isn't a scroll.
+        guard old[1] == new[1], scrollingByHand, repository.workspace == .jovie,
+              draft.isEmpty, !isComposerFocused else { return }
+        compactAsk = new[0] > old[0] && new[0] > 0
+      }
       .scrollDismissesKeyboard(.interactively)
       .contentShape(Rectangle())
       .simultaneousGesture(
@@ -370,50 +386,72 @@ struct MobileChatView: View {
           .padding(.bottom, JovieSpacing.small)
       }
 
-      ChatComposerView(
-        draft: $draft,
-        isComposerFocused: $isComposerFocused,
-        isSending: repository.isSending,
-        isOffline: repository.isOffline,
-        workspaceMode: repository.workspace,
-        onSend: {
-          #if DEBUG
-          repository.preparePresentationMeasurement()
-          presentationMonitor?.begin()
-          #endif
-          let text = draft
-          draft = ""
-          userEditedSinceSend = false
-          isComposerFocused = false
-          Task { await repository.send(text: text) }
-        },
-        onMic: {
-          isComposerFocused = false
-          voiceCaptureTrigger += 1
-        },
-        onSelectWorkflow: { action in
-          draft = action.prompt
-          userEditedSinceSend = true
-        },
-        onDraftEdited: {
-          userEditedSinceSend = true
+      if repository.workspace == .ovie {
+        composerInput
+          .padding(.horizontal, JovieSpacing.large)
+          .padding(.bottom, JovieSpacing.medium)
+          .background(JovieColor.backgroundBase)
+      } else {
+        ChatApprovalBar(compact: $compactAsk, resting: draft.isEmpty && !isComposerFocused,
+                        fixture: barFixture?.state) {
+          composerInput.onAppear {
+            if approvals?.asking == true {
+              isComposerFocused = true
+            }
+          }
         }
-      )
-      #if DEBUG
-      .background {
-        if let presentationMonitor {
-          ChatPresentationCheckpoint(monitor: presentationMonitor,
-            generation: presentationMonitor.measurement.generation, kind: .input,
-            eligible: true, revision: presentationMonitor.measurement.inputRevision)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-        }
+          .frame(width: barFixture?.width)
+          .environment(\.dynamicTypeSize, barFixture?.largest == true ? .accessibility5 : barTextSize)
+          .onChange(of: isComposerFocused) {
+            if isComposerFocused { compactAsk = false } else { approvals?.finishAsking() }
+          }
       }
-      #endif
-      .padding(.horizontal, JovieSpacing.large)
-      .padding(.bottom, JovieSpacing.medium)
     }
-    .background(JovieColor.backgroundBase)
+  }
+
+  private var composerInput: some View {
+    ChatComposerView(
+      draft: $draft,
+      isComposerFocused: $isComposerFocused,
+      isSending: repository.isSending,
+      isOffline: repository.isOffline,
+      workspaceMode: repository.workspace,
+      onSend: {
+        #if DEBUG
+        repository.preparePresentationMeasurement()
+        presentationMonitor?.begin()
+        #endif
+        let subject = repository.workspace == .jovie && approvals?.asking == true ? approvals?.item?.title : nil
+        let text = subject.map { "About " + $0 + ": " + draft } ?? draft
+        if repository.workspace == .jovie { approvals?.finishAsking() }
+        draft = ""
+        userEditedSinceSend = false
+        isComposerFocused = false
+        Task { await repository.send(text: text) }
+      },
+      onMic: {
+        isComposerFocused = false
+        voiceCaptureTrigger += 1
+      },
+      onSelectWorkflow: { action in
+        draft = action.prompt
+        userEditedSinceSend = true
+      },
+      onDraftEdited: {
+        userEditedSinceSend = true
+      }
+    )
+    #if DEBUG
+    .background {
+      if let presentationMonitor {
+        ChatPresentationCheckpoint(monitor: presentationMonitor,
+          generation: presentationMonitor.measurement.generation, kind: .input,
+          eligible: true, revision: presentationMonitor.measurement.inputRevision)
+          .allowsHitTesting(false)
+          .accessibilityHidden(true)
+      }
+    }
+    #endif
   }
 
   private func scrollToBottomIfPinned(using proxy: ScrollViewProxy) {

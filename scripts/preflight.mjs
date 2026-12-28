@@ -51,8 +51,12 @@ import {
   localGitRead,
   runProgram,
   shellQuote,
+  splitStatements,
   statementControl,
+  stepDirectory,
 } from './lib/preflight-shell.mjs';
+
+export { splitStatements };
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const WORKFLOW_PATH = '.github/workflows/source-validation.yml';
@@ -176,8 +180,8 @@ export function substitute(text, values) {
 
 function skipReasonFromCondition(condition) {
   const text = String(condition ?? '');
-  if (/github\.event\.action\s*==\s*'edited'/.test(text))
-    return 'runs only on PR edit events';
+  if (/github\.event\.action\s*==\s*'(?:edited|(?:un)?labeled)'/.test(text))
+    return 'runs only on PR edit or label events';
   if (/merge_group/.test(text) && !/!=\s*'merge_group'/.test(text))
     return 'merge-group only';
   return '';
@@ -185,7 +189,7 @@ function skipReasonFromCondition(condition) {
 
 /**
  * Derive the plan from the workflow text. Pure: no filesystem, no git.
- * Returns [{ name, run, env, skip }] for every step of the job in order.
+ * Returns [{ name, run, env, directory, skip }] for every step of the job in order.
  */
 export function deriveSteps(workflowText, jobId = JOB_ID) {
   const doc = /** @type {any} */ (yamlLoad(workflowText));
@@ -213,39 +217,13 @@ export function deriveSteps(workflowText, jobId = JOB_ID) {
     return {
       name,
       ...localGitRead(step),
+      directory: stepDirectory(
+        step,
+        job.steps.includes(step) ? job : doc.jobs.unit
+      ),
       skip,
     };
   });
-}
-
-function bashAccepts(chunk) {
-  return (
-    spawnSync('bash', ['-n'], { input: chunk, encoding: 'utf8' }).status === 0
-  );
-}
-
-const onlyComments = chunk =>
-  chunk
-    .split('\n')
-    .every(line => line.trim() === '' || line.trim().startsWith('#'));
-
-/** Split a shell script into syntactically complete statements via `bash -n`. */
-export function splitStatements(script) {
-  const lines = script.replace(/\s+$/, '').split('\n');
-  const statements = [];
-  let chunk = '';
-  for (const line of lines) {
-    chunk = chunk ? `${chunk}\n${line}` : line;
-    if (onlyComments(chunk)) {
-      chunk = '';
-      continue;
-    }
-    if (/\\\s*$/.test(chunk) || !bashAccepts(chunk)) continue;
-    statements.push(chunk);
-    chunk = '';
-  }
-  if (chunk.trim()) statements.push(chunk);
-  return statements;
 }
 
 const SET_E = /^set\s+-[a-z]*e[a-z]*\b/;
@@ -622,7 +600,8 @@ export async function main({
   const plan = steps.map(step => {
     const script = substitute(step.run, values);
     const stepEnv = {};
-    const unresolved = [...script.unresolved];
+    const directory = substitute(step.directory, values);
+    const unresolved = [...script.unresolved, ...directory.unresolved];
     for (const [key, raw] of Object.entries(step.env)) {
       const sub = substitute(raw, values);
       unresolved.push(...sub.unresolved);
@@ -633,7 +612,13 @@ export async function main({
       skip = unresolved.includes('github.token')
         ? 'no GH_TOKEN; export GH_TOKEN=$(gh auth token) to run it locally'
         : `needs CI context (${[...new Set(unresolved)].join(', ')})`;
-    return { ...step, run: script.text, stepEnv, skip };
+    return {
+      ...step,
+      run: script.text,
+      directory: path.resolve(cwd, directory.text),
+      stepEnv,
+      skip,
+    };
   });
 
   if (args.list) {
@@ -679,7 +664,7 @@ export async function main({
     const t0 = Date.now();
     const result = await runProgram({
       program,
-      cwd,
+      cwd: step.directory,
       env: procEnv,
       controlDir,
       statementCount: statements.length,

@@ -45,6 +45,7 @@ export interface DrawerHeaderActionsProps {
   readonly primaryActions: DrawerHeaderAction[];
   readonly overflowActions?: DrawerHeaderAction[]; // Rest in ellipsis menu
   readonly menuItems?: readonly CommonDropdownItem[]; // Shared menu items, usually from contextMenuItems
+  readonly includeCloseInMenu?: boolean;
   readonly onClose?: () => void;
   readonly searchable?: boolean;
   readonly searchPlaceholder?: string;
@@ -61,6 +62,7 @@ export function DrawerHeaderActions({
   overflowActions = [],
   menuItems,
   onClose,
+  includeCloseInMenu = true,
   searchable = false,
   searchPlaceholder,
   searchMode = 'root',
@@ -88,7 +90,7 @@ export function DrawerHeaderActions({
       : baseMenuItems;
   const resolvedMenuItems = appendCloseActionMenuItem(
     resolvedBaseMenuItems,
-    onClose
+    includeCloseInMenu ? onClose : undefined
   );
 
   return (

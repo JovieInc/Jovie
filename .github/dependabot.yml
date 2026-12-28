@@ -125,6 +125,7 @@ updates:
       - dependency-name: '@parse/node-apn'
       - dependency-name: '@storybook/nextjs-vite'
       - dependency-name: 'eslint-plugin-react'
+      - dependency-name: 'next-themes'
       - dependency-name: 'nextra'
       - dependency-name: 'prebuild-install'
       - dependency-name: 'zod'

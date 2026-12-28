@@ -38,7 +38,6 @@ const GOLDEN_PATH_UI_SOURCES = [
   'components/features/onboarding/OnboardingToolArtifacts.tsx',
   'components/features/onboarding/OnboardingSpotifyArtistPickerCard.tsx',
   'components/features/onboarding/OnboardingToolStatusCards.tsx',
-  'components/features/onboarding/OnboardingProfileRail.tsx',
   'app/onboarding/checkout/OnboardingCheckoutClient.tsx',
   'app/claim/ClaimArtistSearch.tsx',
   'app/claim/agent/[draftId]/AgentClaimScreen.tsx',

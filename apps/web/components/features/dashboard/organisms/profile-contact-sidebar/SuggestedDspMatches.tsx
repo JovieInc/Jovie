@@ -208,12 +208,12 @@ function SuggestedMatchRow({
             className='suggested-dsp-match-trigger contents'
           >
             <DspProviderIcon provider={match.providerId} size='sm' />
-            <span className='min-w-0 flex-1 truncate text-app font-book text-primary-token'>
+            <span className='min-w-0 flex-1 truncate text-start text-app font-book text-primary-token'>
               {match.externalArtistName || label}
             </span>
           </PlainButton>
         </PopoverTrigger>
-        <div className='suggested-dsp-match-actions flex shrink-0 items-center gap-0.5'>
+        <div className='flex shrink-0 items-center gap-0.5'>
           <PlainButton
             type='button'
             onClick={e => {

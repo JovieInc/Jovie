@@ -77,12 +77,14 @@ describe('email stream registry', () => {
     expect(separationGaps({}).map(g => g.stream)).toEqual([
       'lifecycle',
       'founder',
+      'fan-alerts',
       'broadcast',
     ]);
     expect(
       separationGaps({
         EMAIL_STREAM_LIFECYCLE_DOMAIN: 'notify.jov.ie',
         EMAIL_STREAM_FOUNDER_DOMAIN: 'notify.jov.ie',
+        EMAIL_STREAM_FAN_ALERTS_DOMAIN: 'notify.jov.ie',
         EMAIL_STREAM_BROADCAST_DOMAIN: 'notify.jov.ie',
       })
     ).toEqual([]);

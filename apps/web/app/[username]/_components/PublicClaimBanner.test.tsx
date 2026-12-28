@@ -35,6 +35,24 @@ describe('PublicClaimBanner', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it('keeps the explanation separate from the direct claim action', () => {
+    const whyHref = '/claim/why?profile=riverlane';
+    render(
+      <PublicClaimBanner
+        {...base}
+        profileHandle='riverlane'
+        whyHref={whyHref}
+      />
+    );
+    expect(
+      screen.getByRole('link', { name: 'Why does this page exist?' })
+    ).toHaveAttribute('href', whyHref);
+    expect(screen.getByTestId('claim-banner-cta')).toHaveAttribute(
+      'href',
+      '/riverlane/claim?next=auth'
+    );
+  });
+
   it('switches to the claim-intent copy when the URL gains ?claim=1', () => {
     render(<PublicClaimBanner {...base} />);
     expect(screen.getByText(/Is it yours\?/)).toBeInTheDocument();

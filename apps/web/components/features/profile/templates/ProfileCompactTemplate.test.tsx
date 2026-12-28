@@ -89,14 +89,16 @@ describe('ProfileCompactTemplate states', () => {
       },
       showSubscriptionConfirmedBanner: true,
     });
-    const action = await screen.findByRole('button', { name: 'Confirm' });
-    expect(attempts()).toHaveLength(1);
+    const action = await screen.findByRole('button', {
+      name: 'Turn On Alerts',
+    });
+    expect(attempts()).toHaveLength(0);
     expect(window.location.hash).toBe('');
     await user.click(action);
     expect(
-      await screen.findByRole('button', { name: 'Confirm' })
+      await screen.findByRole('button', { name: 'Turn On Alerts' })
     ).toBeVisible();
-    expect(attempts()).toHaveLength(2);
+    expect(attempts()).toHaveLength(1);
     expect(window.location.pathname).toBe('/lunarfern');
     await user.click(screen.getByRole('button', { name: 'Dismiss' }));
     window.history.replaceState({}, '', '/');
@@ -305,11 +307,15 @@ describe('ProfileCompactTemplate states', () => {
     );
   });
 
-  it('has no Release credits pill in the desktop top chrome', async () => {
+  it('offers no credits on the artist page or in its menu', async () => {
     renderTemplate({});
 
-    await screen.findByTestId('profile-compact-surface');
-    expect(screen.queryByTestId('profile-release-credits')).toBeNull();
+    const surface = await screen.findByTestId('profile-compact-surface');
+    await userEvent.click(
+      within(surface).getByRole('button', { name: 'Menu' })
+    );
+    await screen.findByRole('button', { name: 'Share Profile' });
+    expect(screen.queryByRole('button', { name: /credits/i })).toBeNull();
   });
 
   it('canonicalizes ?mode=tour to Home when there are no upcoming events (JOV-14241)', async () => {

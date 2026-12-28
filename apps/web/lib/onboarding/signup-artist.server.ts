@@ -13,16 +13,44 @@ async function isApprovalFixture(id: string) {
   return SHARED_E2E_ARTIST_POOL.some(artist => artist.spotifyId === id);
 }
 
-// Never use the artist's supplied follower count to decide publication.
+async function withinClaimBudget<T>(
+  lookup: (signal: AbortSignal) => Promise<T>
+) {
+  const signal = AbortSignal.timeout(3000);
+  try {
+    return await Promise.race([
+      lookup(signal),
+      new Promise<undefined>(resolve =>
+        signal.addEventListener('abort', () => resolve(undefined), {
+          once: true,
+        })
+      ),
+    ]);
+  } catch {
+    return undefined;
+  }
+}
+
+export function checkSignupName(name: string) {
+  return withinClaimBudget(async signal => {
+    const { protectedArtistName } = await import('@/lib/profile/publication');
+    return protectedArtistName(name, signal);
+  });
+}
+
 export async function resolveSignupArtist(state: ClaimedOnboardingState) {
   const artist = state.artist;
   if (!artist) {
-    const { protectedArtistName } = await import('@/lib/profile/publication');
     const verification =
       state.profileDraft?.activeRole === 'artist' && state.scratchName
-        ? await protectedArtistName(state.scratchName)
+        ? await checkSignupName(state.scratchName)
         : null;
-    return { state, verification, matchedArtist: null };
+    return {
+      state,
+      verification: verification ?? null,
+      heldName: verification === undefined ? state.scratchName : null,
+      matchedArtist: null,
+    };
   }
   const { lookupArtistReach } = await import(
     '@/lib/claim/claim-verification.server'
@@ -30,12 +58,15 @@ export async function resolveSignupArtist(state: ClaimedOnboardingState) {
   const { followers: count, name } =
     artist.approvalFixture && (await isApprovalFixture(artist.id))
       ? { followers: 75_000, name: artist.name }
-      : await lookupArtistReach(artist.id);
+      : ((await withinClaimBudget(signal =>
+          lookupArtistReach(artist.id, signal)
+        )) ?? { followers: null, name: null });
   const followers =
     count !== null && Number.isSafeInteger(count) && count >= 0 ? count : null;
   const artistName = name ?? artist.name;
   return {
     state: { ...state, artist: null },
+    heldName: null,
     matchedArtist: { ...artist, name: artistName, followers },
     verification: {
       spotifyArtistId: artist.id,

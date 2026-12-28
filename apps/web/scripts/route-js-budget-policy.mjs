@@ -357,3 +357,30 @@ export function validateGroupBudgetShape(budgets, routeGroups) {
   }
   return errors;
 }
+
+/**
+ * Most initial JS files a fan's first visit may fetch. Each file is a metered
+ * request, so this count grows with traffic even when the size does not
+ * (JOV-7815). Measured 36 and 32 with `turbopackChunking.minChunkSize` 35000,
+ * down from 61 and 54. Lower these; never raise them to pass.
+ */
+export const FAN_PAGE_MAX_JS_FILES = Object.freeze({
+  '/[username]': 39,
+  '/[username]/[slug]': 35,
+});
+
+/** @param {{ route: string, chunks: number }[]} rows */
+export function fanPageFileErrors(rows) {
+  return rows.flatMap(({ route, chunks }) => {
+    const max = Object.hasOwn(FAN_PAGE_MAX_JS_FILES, route)
+      ? FAN_PAGE_MAX_JS_FILES[
+          /** @type {keyof typeof FAN_PAGE_MAX_JS_FILES} */ (route)
+        ]
+      : Infinity;
+    return chunks > max
+      ? [
+          `${route} fetches ${chunks} initial JS files; the limit is ${max}. Check turbopackChunking in next.config.js, then lazy-load or merge client code.`,
+        ]
+      : [];
+  });
+}

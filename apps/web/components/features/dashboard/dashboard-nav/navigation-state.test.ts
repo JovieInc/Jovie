@@ -8,6 +8,7 @@ import {
   presenceNavItem,
 } from './config';
 import {
+  getNavigationLinkProps,
   getRailNavigation,
   INBOX_NAVIGATION_ITEM_ID,
   isNavigationItemActive,
@@ -149,5 +150,21 @@ describe('isNavigationItemHighlighted', () => {
     expect(isNavigationItemHighlighted('audience', false, 'audience')).toBe(
       true
     );
+  });
+});
+
+describe('dashboard navigation links', () => {
+  it('points a nested Work page back to the Work root without selecting Home', () => {
+    const path = `${APP_ROUTES.LIBRARY}/release`;
+    const search = new URLSearchParams();
+    expect(getNavigationLinkProps(libraryNavItem, path, search)).toEqual({
+      href: libraryNavItem.href,
+      'aria-label': 'Work',
+      'aria-current': 'page',
+      'data-navigation-item-id': libraryNavItem.id,
+    });
+    expect(
+      getNavigationLinkProps(homeNavItem, path, search)['aria-current']
+    ).toBeUndefined();
   });
 });

@@ -146,6 +146,7 @@ export default async function JovieLinkPage({
 
   return (
     <ReleaseLandingPage
+      alertsArtist={null}
       release={{
         title: link.title ?? 'Jovie link',
         artworkUrl: link.artworkUrl,

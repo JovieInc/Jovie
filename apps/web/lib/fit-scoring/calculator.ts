@@ -165,7 +165,7 @@ export interface FitScoreInput {
   /** Platforms where the creator has paid verification (e.g., ['twitter', 'instagram']) */
   paidVerificationPlatforms?: string[];
   /** Whether the artist has a SoundCloud Pro/Pro Unlimited/Next Pro subscription */
-  hasSoundCloudPro?: boolean;
+  hasSoundCloudPro?: boolean | null;
   /** SoundCloud Pro tier if detected */
   soundCloudProTier?: string | null;
   /** Whether the profile has tracking pixels detected on their link-in-bio */

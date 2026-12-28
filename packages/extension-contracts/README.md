@@ -18,8 +18,9 @@ The extension and the web app are separate deployments but they have to agree on
 
 ### Workflows (label submission portals)
 
-- `EXTENSION_WORKFLOW_IDS` — readonly tuple of supported portals: `distrokid_release_form`, `awal_release_form`, `kosign_work_form`
+- `EXTENSION_WORKFLOW_IDS` — readonly tuple of supported portals: `awal_release_form`, `kosign_work_form`
 - `ExtensionWorkflowId` — derived union
+- Sites whose terms bar outside software stay out. `BARRED_HOSTS` in `apps/extension/scripts/check-artifact.mjs` lists them and rejects a build that targets one.
 
 ### Fill / preview / apply / undo
 

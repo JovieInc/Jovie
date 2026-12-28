@@ -4,6 +4,7 @@
  * Types and constants for AI-generated release pitches.
  */
 
+import type { PitchChecklistFieldId } from './curator-checklist';
 import type { PitchDestination, PitchPlatform, PitchTarget } from './targets';
 
 /** Character limits per DSP platform */
@@ -46,8 +47,6 @@ export interface PitchInput {
     genres: string[] | null;
     location: string | null;
     activeSinceYear: number | null;
-    spotifyFollowers: number | null;
-    spotifyPopularity: number | null;
     careerHighlights: string | null;
     targetPlaylists: string[] | null;
   };
@@ -59,6 +58,8 @@ export interface PitchInput {
     totalTracks: number;
     label: string | null;
     distributor: string | null;
+    /** The release's own Spotify page, when the catalog has it. */
+    spotifyUrl?: string | null;
   };
   tracks: Array<{
     title: string;
@@ -76,6 +77,8 @@ export interface PitchGenerationResult {
 export interface PitchDraftGenerationResult {
   pitch: GeneratedPitchDraft;
   destination: PitchDestination;
+  /** What the artist could still add to make the pitch stronger. */
+  missing: readonly PitchChecklistFieldId[];
   promptTokens: number;
   completionTokens: number;
 }

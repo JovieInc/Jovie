@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { TOOL_STATE_PARTS } from '@/components/jovie/fixtures/tool-states';
 import { TOOL_STATUS_PARTS } from '@/components/jovie/fixtures/tool-status';
 import type { ChatError } from '@/components/jovie/types';
 import { fastRender } from '@/tests/utils/fast-render';
@@ -135,6 +136,7 @@ let mockMessages: Array<{
 let mockChatError: ChatError | null = null;
 let mockIsLoading = false;
 let mockIsSubmitting = false;
+const mockSubmit = vi.fn();
 const mockHandleRetry = vi.fn();
 
 vi.mock('@/components/jovie/hooks', () => ({
@@ -144,7 +146,7 @@ vi.mock('@/components/jovie/hooks', () => ({
     isLoading: mockIsLoading,
     isSubmitting: mockIsSubmitting,
     hasMessages: mockMessages.length > 0,
-    submitMessage: vi.fn(),
+    submitMessage: mockSubmit,
     handleRetry: mockHandleRetry,
   }),
 }));
@@ -181,6 +183,9 @@ vi.mock('@/components/jovie/components/ChatLinkConfirmationCard', () => ({
       'data-url': props.normalizedUrl,
     }),
 }));
+
+// The markdown mock needs no idle prefetch. Its fallback timer can outlive jsdom.
+vi.stubGlobal('requestIdleCallback', () => 0);
 
 // Lazy import after mocks are set up
 const { InlineChatArea } = await import(
@@ -448,7 +453,7 @@ describe('InlineChatArea tool invocation rendering', () => {
     expect(screen.queryByRole('button', { name: 'Copy message' })).toBeNull();
   });
 
-  it('renders inline loading as the canonical compact typing bubble', () => {
+  it('renders inline loading as the canonical compact working line', () => {
     mockMessages = [
       {
         id: 'msg-user',
@@ -462,13 +467,32 @@ describe('InlineChatArea tool invocation rendering', () => {
 
     const loading = screen.getByTestId('chat-loading-indicator');
     expect(loading).toHaveClass('system-b-chat-loading-indicator');
-    expect(screen.getByTestId('chat-typing-bubble')).toHaveClass(
-      'system-b-chat-typing-bubble'
+    expect(loading).toHaveTextContent('Thinking');
+    expect(loading.querySelector('[data-jo-state="thinking"]')).toHaveAttribute(
+      'height',
+      '16'
     );
+    expect(screen.getByRole('status')).toHaveAttribute('aria-live', 'polite');
     expect(loading.closest('[data-message-id]')).toHaveAttribute(
       'data-message-id',
       'inline-chat-loading'
     );
+  });
+
+  it('re-asks the failed turn through submitMessage even if a later prompt exists', () => {
+    const prompt = (id: string, text: string) => ({
+      id,
+      role: 'user',
+      parts: [{ type: 'text', text }],
+    });
+    mockMessages = [
+      prompt('first', 'Inspect my press link'),
+      { id: 'reply', role: 'assistant', parts: [...TOOL_STATE_PARTS.offline] },
+      prompt('later', 'Write a bio'),
+    ];
+    renderInlineChat();
+    fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
+    expect(mockSubmit).toHaveBeenCalledWith('Inspect my press link');
   });
 
   it('renders inline errors through the canonical chat retry display', () => {
@@ -574,5 +598,5 @@ it('passes live execution through ChatMessage and resolves only after the saved 
   rerender(
     <ChatMessage {...messageProps} parts={TOOL_STATUS_PARTS.succeeded} />
   );
-  expect(container.querySelectorAll('[data-fill="check"]')).toHaveLength(1);
+  expect(screen.getByRole('status')).toHaveTextContent('Source inspected');
 });

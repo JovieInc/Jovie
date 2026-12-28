@@ -41,9 +41,6 @@ export function BlogFeed({ entries }: Readonly<BlogFeedProps>) {
     return (
       <div className='min-h-screen'>
         <BlogHeroFrame>
-          <p className='mb-0 text-sm font-medium text-tertiary-token'>
-            {BLOG_COPY.feed.eyebrow}
-          </p>
           <h1 className='system-b-marketing-route-title mb-6 mt-6 max-w-2xl text-primary-token line-clamp-2'>
             {BLOG_COPY.feed.title}
           </h1>
@@ -58,9 +55,6 @@ export function BlogFeed({ entries }: Readonly<BlogFeedProps>) {
   return (
     <div className='min-h-screen'>
       <BlogHeroFrame>
-        <p className='mb-0 text-sm font-medium text-tertiary-token'>
-          {BLOG_COPY.feed.eyebrow}
-        </p>
         <h1 className='system-b-marketing-route-title mb-6 mt-6 max-w-2xl text-primary-token line-clamp-2'>
           {BLOG_COPY.feed.title}
         </h1>

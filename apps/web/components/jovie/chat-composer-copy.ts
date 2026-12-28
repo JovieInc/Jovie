@@ -5,12 +5,18 @@
 /** Ovie door placeholder — founder talk door, not artist empty-chat copy. */
 export const CHAT_COMPOSER_OVIE_EMPTY_PLACEHOLDER = 'Ask Ovie...';
 
+/** First chat after setup, until they write: the one thing worth asking. */
+export const CHAT_COMPOSER_WELCOME_PLACEHOLDER =
+  'What are you putting out next?';
+
 /**
  * Artist empty chat has no placeholder (JOV-5319). Ovie keeps its door copy.
  */
 export function composerPlaceholderForChatMode(
-  chatMode: 'ov' | null | undefined
+  chatMode: 'ov' | null | undefined,
+  isWelcome = false
 ): string {
+  if (isWelcome) return CHAT_COMPOSER_WELCOME_PLACEHOLDER;
   return chatMode === 'ov' ? CHAT_COMPOSER_OVIE_EMPTY_PLACEHOLDER : '';
 }
 

@@ -1,5 +1,6 @@
 import 'server-only';
 
+import type { PaidCapabilities } from '@/lib/entitlements/effective-plan';
 import { getRedis } from '@/lib/redis';
 import { logger } from '@/lib/utils/logger';
 
@@ -16,6 +17,7 @@ export function getBillingStatusCacheKey(userId: string): string {
 }
 
 export interface BillingStatusCachePayload {
+  paidCapabilities?: PaidCapabilities;
   isPro: boolean;
   plan: string;
   stripeCustomerId: string | null;

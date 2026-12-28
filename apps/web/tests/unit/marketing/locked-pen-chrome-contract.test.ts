@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { HOMEPAGE_LAUNCH_COPY } from '@/data/homepageLaunchCopy';
@@ -42,7 +42,7 @@ describe('locked Pen marketing chrome (JOV-6179)', () => {
     const header = readWebSource('components/site/MarketingHeader.tsx');
 
     expect(headerCss).toContain('--marketing-glass-height: 2.75rem');
-    expect(headerCss).toContain('min-height: 1.75rem');
+    expect(headerCss).not.toMatch(/\.marketing-glass-header__cta\s*\{/);
     expect(headerCss).toContain('min-width: 2.75rem');
     expect(headerCss).toContain('outline: 2px solid var(--noir-ion-ion)');
     expect(headerCss).toContain('var(--space-2-5)');
@@ -66,12 +66,16 @@ describe('locked Pen marketing chrome (JOV-6179)', () => {
       /<Button\s+asChild\s+size=\{size\}\s+variant='primary'/
     );
     expect(glassAuthActions).toMatch(
-      /<HeaderPrimaryAuthLink\s+href=\{publicCta.href\}\s+label=\{publicCta.label\}\s+className='marketing-glass-header__cta'/
+      /<HeaderPrimaryAuthLink\s+href=\{publicCta.href\}\s+label=\{publicCta.label\}\s+size='marketing-header'\s+close=\{close\}\s+className='marketing-glass-header__cta'/
     );
-    // The shared Button owns the 32px minimum and native text growth.
+    expect(glassAuthActions).toMatch(
+      /<Button\s+asChild\s+size='marketing-header'\s+variant='ghost'/
+    );
+    expect(ctaRule).toContain('box-shadow: none');
+    // The shared Button owns the 28px minimum and native text growth.
     expect(ctaRule).toBeDefined();
     expect(ctaRule).not.toMatch(
-      /(?:^|;)\s*(?:height|min-height|max-height)\s*:/
+      /(?:^|;)\s*(?:height|min-height|max-height|padding[^:;]*|font[^:;]*)\s*:/
     );
     expect(header).not.toContain("from '@/components/organisms/HeaderNav.css'");
 
@@ -83,6 +87,35 @@ describe('locked Pen marketing chrome (JOV-6179)', () => {
       'utf8'
     );
     expect(ownership).toContain('apps/web/components/site/MarketingHeader.css');
+  });
+
+  it('keeps header CTA sizing owned by the shared Button on every page (JOV-12567)', () => {
+    const sizing =
+      /(?:^|;)\s*(?:height|min-height|max-height|padding[^:;]*|font[^:;]*|line-height)\s*:/;
+    const offenders: string[] = [];
+    for (const root of ['app', 'components', 'styles']) {
+      const files = readdirSync(resolve(process.cwd(), root), {
+        recursive: true,
+      }) as string[];
+      for (const file of files) {
+        if (!file.endsWith('.css') || file.includes('node_modules')) continue;
+        const css = readWebSource(`${root}/${file}`).replace(
+          /\/\*[\s\S]*?\*\//g,
+          ''
+        );
+        for (const [, selector, body] of css.matchAll(
+          /([^{}]+)\{([^{}]*)\}/g
+        )) {
+          if (
+            selector.includes('.marketing-glass-header__cta') &&
+            sizing.test(body)
+          ) {
+            offenders.push(`${root}/${file}: ${selector.trim()}`);
+          }
+        }
+      }
+    }
+    expect(offenders).toEqual([]);
   });
 
   it('moves footer chrome onto jhV4a / CCDnQ noir-ion anatomy', () => {

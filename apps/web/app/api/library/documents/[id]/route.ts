@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { z } from 'zod';
 import {
   getSessionContext,
   isUnauthorizedSessionError,
@@ -8,6 +9,7 @@ import { requireCreatorDocumentAccess } from '@/lib/creator-documents/access';
 import { saveRevisionInputSchema } from '@/lib/creator-documents/domain';
 import {
   CreatorDocumentConflictError,
+  deleteCreatorDocument,
   saveCreatorDocumentRevision,
 } from '@/lib/db/creator-documents/store';
 import { captureError } from '@/lib/error-tracking';
@@ -76,6 +78,46 @@ export async function PATCH(
     });
     return NextResponse.json(
       { error: 'Document was not saved' },
+      { status: 500, headers: NO_STORE_HEADERS }
+    );
+  }
+}
+
+export async function DELETE(
+  _request: Request,
+  context: { readonly params: Promise<{ readonly id: string }> }
+) {
+  try {
+    const { profile, user } = await getSessionContext();
+    if (!profile) throw new UnauthorizedSessionError();
+    await requireCreatorDocumentAccess({
+      userId: user.id,
+      profileId: profile.id,
+      ownerOnly: true,
+    });
+    const { id } = await context.params;
+    if (
+      !z.string().uuid().safeParse(id).success ||
+      !(await deleteCreatorDocument(profile.id, id))
+    ) {
+      return NextResponse.json(
+        { error: 'Document unavailable' },
+        { status: 404, headers: NO_STORE_HEADERS }
+      );
+    }
+    return new Response(null, { status: 204, headers: NO_STORE_HEADERS });
+  } catch (error) {
+    if (isUnauthorizedSessionError(error))
+      return NextResponse.json(
+        { error: 'Unauthorized' },
+        { status: 401, headers: NO_STORE_HEADERS }
+      );
+    await captureError('Private document deletion failed', error, {
+      route: '/api/library/documents/[id]',
+      method: 'DELETE',
+    });
+    return NextResponse.json(
+      { error: 'Could not delete document' },
       { status: 500, headers: NO_STORE_HEADERS }
     );
   }

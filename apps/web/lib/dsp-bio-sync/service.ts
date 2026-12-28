@@ -15,6 +15,7 @@ import { ProfileWriteService } from '@/lib/connectors/profile-writes/service';
 import {
   assertArtistRulesFloor,
   assertCustomerVoiceFloor,
+  withoutDashes,
 } from '@/lib/copy/outbound-floor';
 import { db } from '@/lib/db';
 import { connectorWriteReceipts } from '@/lib/db/schema/connector-write-receipts';
@@ -146,7 +147,8 @@ export async function syncBioToDsps(
       request.creatorProfileId,
       providerId
     );
-    const bio = request.bioText ?? sourceBio;
+    const written = request.bioText ?? sourceBio;
+    const bio = written && withoutDashes(written);
     assertCustomerVoiceFloor(bio ?? '', 'dsp-bio-sync');
     artistRules ??= await listEnforcedArtistRules(request.creatorProfileId);
     assertArtistRulesFloor(bio ?? '', artistRules, 'dsp-bio-sync');
