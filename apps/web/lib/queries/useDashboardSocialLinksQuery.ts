@@ -22,6 +22,7 @@ export interface DashboardSocialLink {
   id: string;
   platform: string;
   url: string;
+  displayText?: string | null;
   verificationStatus?: 'unverified' | 'pending' | 'verified';
   verificationToken?: string | null;
   verifiedAt?: string | null;

@@ -26,6 +26,7 @@ export interface ConfirmChatLinkInput {
 }
 
 interface ConfirmChatLinkResponse {
+  publicUrl?: string;
   success: boolean;
   acknowledged?: false;
   replayed?: boolean;
@@ -41,6 +42,7 @@ const responseSchema = z.discriminatedUnion('success', [
   z.object({ success: z.literal(false), acknowledged: z.literal(false) }),
   z.object({
     success: z.literal(true),
+    publicUrl: z.string().optional(),
     replayed: z.boolean().optional(),
     platform: z.string(),
     linkId: z.string().uuid(),
@@ -66,7 +68,7 @@ export function useConfirmChatLinkMutation() {
     mutationFn: createMutationFn<ConfirmChatLinkInput, ConfirmChatLinkResponse>(
       '/api/chat/confirm-link',
       'POST',
-      { schema: responseSchema }
+      { schema: responseSchema, timeout: 16_000 }
     ),
     onSuccess: () => {
       queryClient.invalidateQueries({

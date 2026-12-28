@@ -15,7 +15,6 @@ import {
 } from '@/app/app/(shell)/dashboard/actions/creator-profile';
 import { FetchError } from '@/lib/queries/fetch';
 import { queryKeys } from '@/lib/queries/keys';
-import type { DetectedLink } from '@/lib/utils/platform-detection';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { expectFlatState } from '@/tests/utils/flat-state';
 import { ProfileContactSidebar } from './ProfileContactSidebar';
@@ -172,45 +171,10 @@ vi.mock(
   () => import('@/tests/utils/profile-contact-sidebar-editor-doubles')
 );
 
-const detectedLink: DetectedLink = {
-  platform: {
-    id: 'delta',
-    name: 'Delta',
-    category: 'social',
-    icon: 'delta',
-    color: '#000000',
-    placeholder: 'https://delta.example/artist',
-  },
-  normalizedUrl: 'https://delta.example/artist',
-  originalUrl: 'https://delta.example/artist',
-  suggestedTitle: 'Delta',
-  isValid: true,
-};
-
-const detectedAlphaLink: DetectedLink = {
-  ...detectedLink,
-  platform: {
-    ...detectedLink.platform,
-    id: 'alpha',
-    name: 'Alpha',
-  },
-  normalizedUrl: 'https://alpha.example/newer',
-  originalUrl: 'https://alpha.example/newer',
-  suggestedTitle: 'Alpha',
-};
-
-vi.mock('./SidebarLinkInput', () => ({
-  SidebarLinkInput: ({ onAdd }: { onAdd: (link: DetectedLink) => void }) => (
-    <div>
-      <button type='button' onClick={() => onAdd(detectedLink)}>
-        Add Delta
-      </button>
-      <button type='button' onClick={() => onAdd(detectedAlphaLink)}>
-        Add Alpha
-      </button>
-    </div>
-  ),
-}));
+vi.mock(
+  './SidebarLinkInput',
+  () => import('@/tests/fixtures/profile-link-input')
+);
 
 vi.mock('./SuggestedDspMatches', () => ({
   SuggestedDspMatches: () => null,
@@ -1034,6 +998,31 @@ describe('ProfileContactSidebar optimistic mutation sequencing', () => {
     );
     expect(linkTitles()).toEqual(['Beta', 'Gamma', 'Alpha']);
     expect(mockState.toastError).not.toHaveBeenCalled();
+  });
+
+  it('keeps a website out of the artist preview until a checked public URL comes back', async () => {
+    const user = userEvent.setup();
+    const pending = Promise.withResolvers<Response>();
+    const confirm = vi.fn().mockReturnValue(pending.promise);
+    vi.stubGlobal('fetch', confirm);
+    renderEditingSidebar();
+    await user.click(screen.getByRole('button', { name: 'Add Social link' }));
+    await user.click(screen.getByRole('button', { name: 'Check tickets' }));
+    expect(screen.queryByText('Billets')).toBeNull();
+    expect(confirm).toHaveBeenCalledWith(
+      '/api/chat/confirm-link',
+      expect.objectContaining({
+        body: expect.stringContaining('"displayText":"Billets"'),
+      })
+    );
+    pending.resolve(
+      Response.json({
+        linkId: 'link-site',
+        version: 1,
+        publicUrl: 'https://page.example/out/w_qrstuvwxyz012345',
+      })
+    );
+    expect(await screen.findByText('Billets')).toBeVisible();
   });
 
   it('preserves a completed add when an earlier remove rolls back', async () => {

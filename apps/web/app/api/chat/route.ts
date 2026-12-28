@@ -168,6 +168,10 @@ import {
   isDeterministicIntent,
   routeTextIntent,
 } from '@/lib/intent-detection';
+import {
+  WEBSITE_REVIEW_MESSAGE,
+  websiteProposal,
+} from '@/lib/intent-detection/handlers/link-add';
 import { formatMerchMoney } from '@/lib/merch/pricing';
 import {
   optimizeMerchCards,
@@ -210,7 +214,7 @@ import {
 import { getInsightsSummary } from '@/lib/services/insights/lifecycle';
 import { isWeeklyQuotaExemptCanaryEmail } from '@/lib/synthetic/prodcert-identities';
 import { logger } from '@/lib/utils/logger';
-import { detectPlatform } from '@/lib/utils/platform-detection/detector';
+import { detectLinkForReview } from '@/lib/utils/platform-detection/detector';
 
 export const dynamic = 'force-dynamic';
 
@@ -546,7 +550,7 @@ function createSocialLinkTool() {
         ),
     }),
     execute: async ({ url }) => {
-      const detected = detectPlatform(url);
+      const detected = detectLinkForReview(url);
 
       if (!detected.isValid) {
         return {
@@ -1281,15 +1285,22 @@ async function tryRouteViaIntent(
   if (!isDeterministicIntent(intent)) return null;
 
   const resolvedProfileId = toNullableString(profileId);
-  const result = await routeTextIntent(intent, {
-    clerkUserId: userId,
-    profileId: resolvedProfileId,
-  });
+  const proposal = websiteProposal(
+    intent,
+    resolvedProfileId,
+    reservedTurn?.turnId ?? requestId
+  );
+  const result = proposal
+    ? {
+        success: true,
+        message: WEBSITE_REVIEW_MESSAGE,
+      }
+    : await routeTextIntent(intent, {
+        clerkUserId: userId,
+        profileId: resolvedProfileId,
+      });
   if (!result) return null;
 
-  // The chat client (AI SDK useChat) expects a UIMessage SSE stream, not plain
-  // JSON. Emit the deterministic reply as a text-only assistant message so the
-  // success/error confirmation renders in the thread.
   const replyText =
     typeof result.message === 'string' && result.message.length > 0
       ? result.message
@@ -1303,6 +1314,7 @@ async function tryRouteViaIntent(
       turnId: reservedTurn.turnId,
       status: result.success ? 'completed' : 'failed_model_error',
       content: replyText,
+      ...(proposal ? { toolCalls: [proposal] } : {}),
       errorCode: result.success ? null : 'DETERMINISTIC_INTENT_FAILED',
       errorMessage: result.success ? null : replyText,
     });
@@ -1327,6 +1339,7 @@ async function tryRouteViaIntent(
       writer.write({ type: 'text-start', id: textId });
       writer.write({ type: 'text-delta', id: textId, delta: replyText });
       writer.write({ type: 'text-end', id: textId });
+      if (proposal) writePersistedToolEventReplay(writer, proposal);
       writer.write({ type: 'finish-step' });
       writer.write({
         type: 'finish',

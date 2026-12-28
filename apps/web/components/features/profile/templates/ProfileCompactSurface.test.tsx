@@ -18,6 +18,7 @@ import {
 } from '@/tests/fixtures/profile-destinations';
 import { mockReleases } from '@/tests/unit/profile/fixtures/profile-compact-template';
 import { ProfileCompactSurface } from './ProfileCompactSurface';
+import { WebsiteLinksContext } from './ProfileWebsiteLinks';
 import { PublicProfileLayoutShell } from './PublicProfileLayoutShell';
 
 vi.mock('next/link', () => ({
@@ -116,45 +117,10 @@ vi.mock('@/features/profile/ProfileHomeRail', () => ({
   ),
 }));
 
-vi.mock('@/features/profile/ProfilePrimaryTabPanel', () => ({
-  ProfilePrimaryTabPanel: ({
-    mode,
-    dsps,
-    catalogLoadFailed,
-    visitorAssignmentResolved,
-    creditSegments,
-    contacts,
-    modeCardAccents,
-  }: {
-    readonly mode: string;
-    readonly dsps?: readonly { readonly key: string }[];
-    readonly catalogLoadFailed?: boolean;
-    readonly visitorAssignmentResolved?: boolean;
-    readonly creditSegments?: readonly { readonly type: string }[];
-    readonly contacts?: readonly { readonly id: string }[];
-    readonly modeCardAccents?: Record<string, { accent: string }>;
-  }) => (
-    <div
-      data-testid={`mock-primary-tab-panel-${mode}`}
-      data-dsps={(dsps ?? []).map(dsp => dsp.key).join('|')}
-      data-catalog-load-failed={catalogLoadFailed ? 'true' : 'false'}
-      data-visitor-assignment-resolved={
-        visitorAssignmentResolved === false ? 'false' : 'true'
-      }
-      data-credit-segments={(creditSegments ?? [])
-        .map(segment => segment.type)
-        .join('|')}
-      data-contacts={(contacts ?? []).map(contact => contact.id).join('|')}
-      data-accents={
-        modeCardAccents
-          ? ['listen', 'events', 'payments', 'stay-close']
-              .map(kind => modeCardAccents[kind]?.accent)
-              .join(',')
-          : undefined
-      }
-    />
-  ),
-}));
+vi.mock(
+  '@/features/profile/ProfilePrimaryTabPanel',
+  () => import('@/tests/fixtures/profile-primary-tab-panel')
+);
 
 vi.mock('@/features/profile/nav/BottomTabBar', () => ({
   BottomTabBar: () => (
@@ -283,6 +249,39 @@ describe('ProfileCompactSurface', () => {
       expect(claim).toHaveFocus();
     }
   );
+
+  it('places a ticket link inside the phone scroll region', () => {
+    render(
+      <WebsiteLinksContext
+        value={[
+          { id: 'tickets', title: 'Billets', href: '/out/w_qrstuvwxyz012345' },
+        ]}
+      >
+        <ProfileCompactSurface
+          artist={{ ...artist, name: 'Lune aux Pins', handle: 'luneauxpins' }}
+          socialLinks={[]}
+          contacts={[]}
+          drawerOpen={false}
+          drawerView='menu'
+          activeMode='profile'
+          onDrawerOpenChange={vi.fn()}
+          onDrawerViewChange={vi.fn()}
+          onBack={vi.fn()}
+          onOpenMenu={vi.fn()}
+          onPlayClick={vi.fn()}
+          onShare={vi.fn()}
+          profileHref='/luneauxpins'
+          renderInteractiveOverlays={false}
+          releases={[]}
+        />
+      </WebsiteLinksContext>
+    );
+    expect(
+      within(screen.getByTestId('profile-content-scroll')).getByRole('link', {
+        name: 'Billets',
+      })
+    ).toHaveAttribute('href', '/out/w_qrstuvwxyz012345');
+  });
 
   it('renders the tab strip on the interactive profile', () => {
     renderSurface();

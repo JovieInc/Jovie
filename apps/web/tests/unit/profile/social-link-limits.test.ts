@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { BASE_URL } from '@/constants/domains';
 import {
   applyPublicProfileLinkCaps,
   capProfileLinkInputs,
+  publicProfileLinks,
 } from '@/lib/profile/social-link-limits';
 import {
   getContextAwareLinks,
@@ -19,10 +21,42 @@ const createLink = (
   platform,
   url,
   clicks: 0,
-  created_at: new Date().toISOString(),
+  created_at: '2026-12-15T00:00:00.000Z',
 });
 
 describe('social link limits', () => {
+  it('publishes the saved website name and path without exposing unchecked rows', () => {
+    const time = new Date('2026-12-15T00:00:00Z');
+    const ticket = {
+      id: 'first',
+      creatorProfileId: 'artist-1',
+      platform: 'Website',
+      platformType: 'websites',
+      displayText: 'Billets',
+      url: `${BASE_URL}/out/w_qrstuvwxyz012345`,
+      isActive: true,
+      clicks: null,
+      sortOrder: 1,
+      createdAt: time,
+      updatedAt: time,
+    };
+    const visible = publicProfileLinks('artist-1', [
+      ticket,
+      { ...ticket, id: 'second', url: 'https://unchecked.example' },
+    ]);
+    expect(visible).toEqual([
+      {
+        id: ticket.id,
+        artist_id: 'artist-1',
+        displayText: 'Billets',
+        platform: 'website',
+        url: ticket.url,
+        clicks: 0,
+        created_at: time.toISOString(),
+      },
+    ]);
+  });
+
   it('keeps up to 4 mode links and trims social links to fit max total 6', () => {
     const links = [
       createLink('m1', 'spotify', 'https://open.spotify.com/artist/1'),

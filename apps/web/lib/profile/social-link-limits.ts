@@ -1,9 +1,53 @@
+import { BASE_URL } from '@/constants/domains';
+import type { ProfileSocialLink } from '@/lib/services/profile/types';
+import { toISOStringSafe } from '@/lib/utils/date';
 import { detectPlatform } from '@/lib/utils/platform-detection';
 import type { LegacySocialLink } from '@/types/db';
 
 export const MAX_PROFILE_LINKS = 6;
 export const MAX_MODE_LINKS = 4;
 export const MAX_HEADER_SOCIAL_LINKS = 4;
+export const MAX_WEBSITE_LINKS = 10;
+
+export function websitePath(value: string) {
+  const path = value?.slice(BASE_URL.length);
+  return value?.startsWith(BASE_URL) && /^\/out\/w_[a-zA-Z0-9]{16}$/.test(path)
+    ? path
+    : null;
+}
+
+export function publicProfileLinks(
+  artistId: string,
+  rows: readonly ProfileSocialLink[]
+): LegacySocialLink[] {
+  return rows.flatMap(link => {
+    const platform = (link.platform ?? '').toLowerCase();
+    if (platform === 'website' && !websitePath(link.url)) return [];
+    return [
+      {
+        id: link.id,
+        artist_id: artistId,
+        platform,
+        displayText: link.displayText,
+        url: link.url,
+        clicks: link.clicks || 0,
+        created_at: toISOStringSafe(link.createdAt),
+      },
+    ];
+  });
+}
+
+export function getPublicWebsiteLinks(links: readonly LegacySocialLink[]) {
+  return links
+    .flatMap(link => {
+      if (link.platform !== 'website' || link.is_visible === false) return [];
+      const href = websitePath(link.url);
+      return href
+        ? [{ id: link.id, href, title: link.displayText || 'Website' }]
+        : [];
+    })
+    .slice(0, MAX_WEBSITE_LINKS);
+}
 
 type LinkGroup = 'mode' | 'social' | null;
 

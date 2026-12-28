@@ -15,6 +15,7 @@ export {
   // Registry
   DOMAIN_MISSPELLINGS,
   DOMAIN_PATTERNS,
+  detectLinkForReview,
   detectPlatform,
   detectPlatformByHost,
   // Environment

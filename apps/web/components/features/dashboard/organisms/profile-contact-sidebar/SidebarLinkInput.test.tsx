@@ -1,4 +1,10 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
@@ -15,6 +21,50 @@ describe('SidebarLinkInput', () => {
     cleanup();
     await vi.advanceTimersByTimeAsync(300);
     vi.useRealTimers();
+  });
+
+  it('keeps eight lines from ten, handles a slow first save and lets the artist name each link', async () => {
+    const first = Promise.withResolvers<void>();
+    const save = vi
+      .fn()
+      .mockResolvedValue(undefined)
+      .mockReturnValueOnce(first.promise);
+    const text = [
+      'https://billets.example/été',
+      'no address',
+      ...Array.from(
+        { length: 7 },
+        (_, i) => `https://store.example/product/${i}`
+      ),
+      'http://no.example',
+    ].join('\n');
+    render(
+      <SidebarLinkInput
+        categoryFilter='social'
+        onAdd={vi.fn()}
+        existingPlatforms={['website']}
+        onCancel={vi.fn()}
+        onSaveLink={save}
+      />
+    );
+    fireEvent.paste(screen.getByLabelText('Add Link'), {
+      clipboardData: { getData: () => text },
+    });
+    expect(screen.getAllByText(/starts with https/)).toHaveLength(2);
+    fireEvent.change(screen.getByLabelText('Link name 1'), {
+      target: { value: 'Billets' },
+    });
+    fireEvent.change(screen.getByLabelText('Link name 3'), {
+      target: { value: 'not sure' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Add to page' }));
+    expect(screen.getByRole('button', { name: 'Checking…' })).toBeDisabled();
+    expect(screen.queryByText('Added')).toBeNull();
+    first.resolve();
+    await waitFor(() => expect(screen.getAllByText('Added')).toHaveLength(8));
+    expect(save).toHaveBeenCalledTimes(8);
+    expect(save.mock.calls[0][0].suggestedTitle).toBe('Billets');
+    expect(save.mock.calls[1][0].suggestedTitle).toBe('store.example');
   });
 
   it('renders the link URL input', () => {

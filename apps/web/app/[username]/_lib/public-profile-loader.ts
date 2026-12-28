@@ -24,6 +24,7 @@ import {
 } from '@/lib/profile/ordinary-run-publication';
 import { mergeProfileTheme } from '@/lib/profile/profile-theme';
 import { isYoungAudienceProfile } from '@/lib/profile/public-profile-access';
+import { publicProfileLinks } from '@/lib/profile/social-link-limits';
 import { shouldHideTestProfileFromDirectUrl } from '@/lib/profile/test-profile-policy';
 import { getProfileWithLinks as getCreatorProfileWithLinks } from '@/lib/services/profile';
 import { isDspPlatform } from '@/lib/services/social-links/types';
@@ -218,15 +219,7 @@ const fetchProfileAndLinks = async (
       theme: mergeProfileTheme(mappedProfile.theme, {}),
     };
 
-    const links: LegacySocialLink[] =
-      result.socialLinks?.map(link => ({
-        id: link.id,
-        artist_id: result.id,
-        platform: (link.platform ?? '').toLowerCase(),
-        url: link.url,
-        clicks: link.clicks || 0,
-        created_at: toISOStringSafe(link.createdAt),
-      })) ?? [];
+    const links = publicProfileLinks(result.id, result.socialLinks ?? []);
 
     // If the artist has a venmoHandle on their profile but no venmo social link,
     // inject a synthetic venmo link so tipping works on the public profile page.

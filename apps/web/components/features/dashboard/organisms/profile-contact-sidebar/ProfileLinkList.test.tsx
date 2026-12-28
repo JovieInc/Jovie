@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { PreviewPanelLink } from '@/app/app/(shell)/dashboard/PreviewPanelContext';
+import { BASE_URL } from '@/constants/domains';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ProfileLinkList } from './ProfileLinkList';
 
@@ -55,6 +56,39 @@ const instagram: PreviewPanelLink = {
 };
 
 describe('ProfileLinkList states', () => {
+  it('renames a single checked website and preserves its version', async () => {
+    const website = {
+      id: 'website-1',
+      title: 'Tickets',
+      url: `${BASE_URL}/out/w_abcdefghijklmnop`,
+      platform: 'website',
+      isVisible: true,
+      version: 4,
+    };
+    const rename = vi.fn().mockResolvedValue(undefined);
+    const user = userEvent.setup();
+    const list = () => (
+      <ProfileLinkList
+        links={[{ ...website }]}
+        selectedCategory='social'
+        onRenameWebsite={rename}
+      />
+    );
+    const { rerender } = render(list());
+    const name = screen.getByLabelText('Name for Tickets');
+    await user.clear(name);
+    await user.type(name, 'Draft');
+    rerender(list());
+    expect(name).toHaveFocus();
+    expect(name).toHaveValue('Draft');
+    await user.keyboard('{Escape}');
+    expect(name).toHaveValue('Tickets');
+    expect(rename).not.toHaveBeenCalled();
+    await user.clear(name);
+    await user.type(name, 'Billets{Enter}');
+    expect(rename).toHaveBeenCalledWith(website, 'Billets');
+  });
+
   it('shows a malformed stored URL as raw text', async () => {
     const url = 'artist dot example slash home';
     const { container } = render(

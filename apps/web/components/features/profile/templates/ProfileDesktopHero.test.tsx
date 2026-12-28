@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import type { LegacySocialLink } from '@/types/db';
 import { ProfileDesktopHero } from './ProfileDesktopHero';
+import { WebsiteLinksContext } from './ProfileWebsiteLinks';
 
 const BASE = {
   banner: null,
@@ -22,6 +23,27 @@ const BASE = {
 } as const;
 
 describe('ProfileDesktopHero', () => {
+  it('keeps a website keyboard reachable outside the social icon row', async () => {
+    render(
+      <WebsiteLinksContext
+        value={[
+          { id: 'shop', title: 'Boutique', href: '/out/w_abcdefghijklmnop' },
+        ]}
+      >
+        <ProfileDesktopHero
+          {...BASE}
+          artistName='Lune aux Pins'
+          portraitUrl={null}
+          socialLinks={[]}
+        />
+      </WebsiteLinksContext>
+    );
+    const user = userEvent.setup();
+    await user.tab();
+    await user.tab();
+    expect(screen.getByRole('link', { name: 'Boutique' })).toHaveFocus();
+  });
+
   it('shows the person as a circle beside the name when there is no banner', () => {
     render(<ProfileDesktopHero {...BASE} />);
     const hero = screen.getByTestId('profile-desktop-identity');

@@ -41,7 +41,6 @@ import {
 } from '@/lib/profile/preview-panel-optimistic';
 import {
   FetchError,
-  fetchWithTimeout,
   type ProfileUpdateInput,
   useDeletePressPhotoMutation,
   useDspMatchesQuery,
@@ -64,6 +63,10 @@ import {
   ProfileEditorSkeleton,
   useProfileRailTimeout,
 } from './ProfileRailSkeleton';
+import {
+  confirmLinkOnServer,
+  reviewedLinkActions,
+} from './reviewed-link-actions';
 import { SidebarLinkInput } from './SidebarLinkInput';
 import { SuggestedDspMatches } from './SuggestedDspMatches';
 
@@ -228,28 +231,6 @@ async function enqueuePlatformMutation<T>(
   } finally {
     if (queues.get(platform) === current) queues.delete(platform);
   }
-}
-
-/** Persist a detected link to the server. Returns the server-assigned linkId. */
-async function confirmLinkOnServer(
-  profileId: string,
-  link: DetectedLink,
-  expectedVersion?: number
-): Promise<{ linkId: string; version: number }> {
-  return fetchWithTimeout<{ linkId: string; version: number }>(
-    '/api/chat/confirm-link',
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        profileId,
-        platform: link.platform.id,
-        url: link.originalUrl,
-        normalizedUrl: link.normalizedUrl,
-        expectedVersion,
-      }),
-    }
-  );
 }
 
 function getConflictVersion(error: unknown): number | undefined {
@@ -768,7 +749,7 @@ export function ProfileContactSidebar({
   const existingPlatformIds = useMemo(
     () =>
       previewData?.links
-        .filter(l => l.platform !== 'youtube')
+        .filter(l => l.platform !== 'youtube' && l.platform !== 'website')
         .map(l => l.platform) ?? [],
     [previewData?.links]
   );
@@ -897,6 +878,14 @@ export function ProfileContactSidebar({
     },
     [close, router]
   );
+
+  const linkActions = () =>
+    reviewedLinkActions(
+      selectedProfile?.id,
+      () => previewDataRef.current,
+      () => (mountedRef.current ? operationEpochRef.current : null),
+      patchPreviewData
+    );
 
   // Handle smart add — receives a detected link from SidebarLinkInput
   const handleSmartAddLink = useCallback(
@@ -1347,6 +1336,9 @@ export function ProfileContactSidebar({
               selectedCategory={resolvedCategory as CategoryOption}
               onAddLink={handleAddLink}
               onRemoveLink={handleRemoveLink}
+              onRenameWebsite={(link, title) =>
+                linkActions().renameWebsite(link, title)
+              }
               dspConnections={dspConnections}
               profileId={selectedProfile?.id}
               surface='plain'
@@ -1355,6 +1347,8 @@ export function ProfileContactSidebar({
             {isAddingLink && (
               <div className='mt-2.5'>
                 <SidebarLinkInput
+                  key={selectedProfile?.id}
+                  onSaveLink={link => linkActions().saveReviewedLink(link)}
                   categoryFilter={
                     resolvedCategory === 'social' ||
                     resolvedCategory === 'dsp' ||

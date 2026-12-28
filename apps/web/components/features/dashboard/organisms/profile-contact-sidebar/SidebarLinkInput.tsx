@@ -12,7 +12,7 @@ import {
   useFloating,
 } from '@floating-ui/react';
 import { Input, PlainButton } from '@jovie/ui';
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
   getPlatformIconMetadata,
@@ -22,18 +22,22 @@ import { LINEAR_SURFACE } from '@/components/tokens/linear-surface';
 import type { LinkSection } from '@/features/dashboard/organisms/links/utils/link-display-utils';
 import { cn } from '@/lib/utils';
 import { getContrastTextOnBrand } from '@/lib/utils/color';
-import type { DetectedLink } from '@/lib/utils/platform-detection';
-
+import {
+  type DetectedLink,
+  detectLinkForReview,
+} from '@/lib/utils/platform-detection';
 import { useUniversalLinkInput } from '../../molecules/universal-link-input/useUniversalLinkInput';
 import {
   looksLikeUrlOrDomain,
   type RankedPlatformOption,
 } from '../../molecules/universal-link-input/utils';
+import { WebsiteBatch } from './WebsiteBatch';
 
 interface SidebarLinkInputProps {
   readonly categoryFilter: LinkSection;
   readonly existingPlatforms: string[];
   readonly onAdd: (link: DetectedLink) => void;
+  readonly onSaveLink?: (link: DetectedLink) => Promise<void>;
   readonly onCancel: () => void;
   readonly creatorName?: string;
 }
@@ -92,9 +96,16 @@ export function SidebarLinkInput({
   categoryFilter,
   existingPlatforms,
   onAdd,
+  onSaveLink,
   onCancel,
   creatorName,
 }: SidebarLinkInputProps) {
+  const [batch, setBatch] = useState('');
+  const reviewing = useRef(false);
+  function review(text: string) {
+    reviewing.current = true;
+    setBatch(text.slice(0, 24_576));
+  }
   const {
     url,
     activeSuggestionIndex,
@@ -109,7 +120,12 @@ export function SidebarLinkInput({
     setActiveSuggestionIndex,
     commitPlatformSelection,
   } = useUniversalLinkInput({
-    onAdd,
+    detect: onSaveLink ? detectLinkForReview : undefined,
+    onAdd: link => {
+      if (onSaveLink && link.platform.id === 'website')
+        review(link.originalUrl);
+      else onAdd(link);
+    },
     existingPlatforms,
     creatorName,
     categoryFilter,
@@ -152,6 +168,9 @@ export function SidebarLinkInput({
     whileElementsMounted: autoUpdate,
   });
 
+  if (batch && onSaveLink) {
+    return <WebsiteBatch text={batch} onSave={onSaveLink} onClose={onCancel} />;
+  }
   return (
     <div
       ref={refs.setReference}
@@ -163,6 +182,19 @@ export function SidebarLinkInput({
         placeholder='Type name or paste link...'
         value={url}
         onChange={e => handleUrlChange(e.target.value)}
+        onPaste={event => {
+          if (!onSaveLink) return;
+          const text = event.clipboardData.getData('text/plain').trim();
+          if (
+            !text ||
+            (text.length <= 2048 &&
+              !text.includes('\n') &&
+              detectLinkForReview(text).platform.id !== 'website')
+          )
+            return;
+          event.preventDefault();
+          review(text);
+        }}
         onKeyDown={handleKeyDown}
         onFocus={() => {
           const trimmed = url.trim();
@@ -180,7 +212,7 @@ export function SidebarLinkInput({
             setActiveSuggestionIndex(0);
           }, 150);
           setTimeout(() => {
-            if (!urlInputRef.current?.value.trim()) {
+            if (!reviewing.current && !urlInputRef.current?.value.trim()) {
               onCancel();
             }
           }, 200);

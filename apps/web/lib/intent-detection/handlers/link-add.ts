@@ -1,25 +1,48 @@
-import { detectPlatform } from '@/lib/utils/platform-detection';
-import type { DetectedIntent } from '../types';
+import type { PersistedToolEvent } from '@/lib/chat/tool-events';
+import { detectLinkForReview } from '@/lib/utils/platform-detection';
+import { type DetectedIntent, IntentCategory } from '../types';
 import type { CRUDHandler, CRUDResult } from './types';
 
-/** The one refusal for a link no Jovie page can hold: a website, shop or course. */
 export const UNSUPPORTED_LINK_MESSAGE =
-  "I can't add that link yet. Jovie pages only take social and music links for now.";
+  "I can't add that link yet. Open Jovie on the web to check and confirm the website.";
+
+export const WEBSITE_REVIEW_MESSAGE =
+  'Review the website, then choose Add to check it and put it on your page.';
+
+export function websiteProposal(
+  intent: DetectedIntent | null,
+  profileId: string | null,
+  requestId: string
+): PersistedToolEvent | null {
+  if (!profileId || intent?.category !== IntentCategory.LINK_ADD) return null;
+  const { url } = intent.extractedData;
+  if (!url) return null;
+  const link = detectLinkForReview(url);
+  if (!link.isValid || link.platform.id !== 'website') return null;
+  return {
+    schemaVersion: 2,
+    toolCallId: `website:${requestId}`,
+    toolName: 'proposeSocialLink',
+    state: 'succeeded',
+    uiHint: 'artifact',
+    input: { url },
+    output: { success: true, ...link },
+  };
+}
 
 export const linkAddHandler: CRUDHandler = {
   async handle(intent: DetectedIntent): Promise<CRUDResult> {
     const { platform, url } = intent.extractedData;
 
     if (url) {
-      const detected = detectPlatform(url);
-      if (!detected.isValid) {
+      const detected = detectLinkForReview(url);
+      if (!detected.isValid || detected.platform.id === 'website') {
         // Answered, not failed: retrying the same link can't change it.
         return {
           success: true,
-          message:
-            detected.platform.id === 'website'
-              ? UNSUPPORTED_LINK_MESSAGE
-              : `I couldn't add that link. ${detected.error ?? 'Check the address and send it again.'}`,
+          message: detected.isValid
+            ? UNSUPPORTED_LINK_MESSAGE
+            : `I couldn't add that link. ${detected.error ?? 'Check the address and send it again.'}`,
         };
       }
 

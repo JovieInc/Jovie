@@ -10,6 +10,7 @@ import {
 } from '@/lib/utils/public-url';
 import type { LegacySocialLink } from '@/types/db';
 import { DesktopSurfaceImage } from './DesktopSurfaceImage';
+import { ProfileWebsiteLinks } from './ProfileWebsiteLinks';
 import type { ProfileBannerImage } from './profile-desktop-banner';
 
 interface ProfileDesktopHeroProps {
@@ -139,6 +140,7 @@ export function ProfileDesktopHero({
               );
             })}
           </div>
+          <ProfileWebsiteLinks />
         </section>
       </div>
     </header>

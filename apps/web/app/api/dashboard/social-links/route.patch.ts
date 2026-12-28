@@ -8,6 +8,7 @@ import { syncPrimaryMusicUrlsFromSocialLinks } from '@/lib/db/social-links-sync'
 import { captureError } from '@/lib/error-tracking';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
 import { parseJsonBody } from '@/lib/http/parse-json';
+import { websitePath } from '@/lib/profile/social-link-limits';
 import {
   applyRateLimiting,
   computeLinkVersioning,
@@ -74,6 +75,7 @@ export async function PATCH(req: Request) {
           url: socialLinks.url,
           sortOrder: socialLinks.sortOrder,
           displayText: socialLinks.displayText,
+          isActive: socialLinks.isActive,
           state: socialLinks.state,
           confidence: socialLinks.confidence,
           sourcePlatform: socialLinks.sourcePlatform,
@@ -107,12 +109,33 @@ export async function PATCH(req: Request) {
         return versioning.response;
       }
 
+      const { displayText } = validationResult.data;
+      if (
+        displayText !== undefined ||
+        (action === 'accept' && link.platform === 'website')
+      ) {
+        if (
+          action !== 'accept' ||
+          displayText === undefined ||
+          link.platform !== 'website' ||
+          !websitePath(link.url) ||
+          link.state !== 'active' ||
+          !link.isActive
+        ) {
+          return NextResponse.json(
+            { error: 'Select an active website.' },
+            { status: 400, headers: combinedHeaders }
+          );
+        }
+      }
+
       if (action === 'accept') {
         const updatedRows = await tx
           .update(socialLinks)
           .set({
-            state: 'active',
-            isActive: true,
+            ...(displayText === undefined
+              ? { state: 'active' as const, isActive: true }
+              : { displayText }),
             version: versioning.nextVersion,
             updatedAt: new Date(),
           })
@@ -147,7 +170,8 @@ export async function PATCH(req: Request) {
           );
         }
 
-        await syncPrimaryMusicUrlsFromSocialLinks(tx, profileId);
+        if (displayText === undefined)
+          await syncPrimaryMusicUrlsFromSocialLinks(tx, profileId);
         await invalidateSocialLinksCache(profileId, profile.usernameNormalized);
 
         const parsedConfidence =
@@ -166,7 +190,7 @@ export async function PATCH(req: Request) {
               url: link.url,
               sortOrder: link.sortOrder,
               isActive: true,
-              displayText: link.displayText,
+              displayText: displayText ?? link.displayText,
               state: 'active',
               confidence: Number.isFinite(parsedConfidence)
                 ? parsedConfidence
