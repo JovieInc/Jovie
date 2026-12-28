@@ -77,7 +77,6 @@ export function createCheckCanvasStatusTool(
             releaseType: release.releaseType,
             canvasStatus: release.canvasStatus,
             hasArtwork: Boolean(release.artworkUrl),
-            spotifyPopularity: release.spotifyPopularity,
           }))
         : summary.releasesNeedingCanvas.map(release => ({
             title: release.title,

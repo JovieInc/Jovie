@@ -17,6 +17,7 @@ import {
   refreshPublicUploads,
 } from '@/lib/youtube-library/public-uploads';
 import { listVideosForLibraryProjection } from '@/lib/youtube-library/queries';
+import { drizzleYouTubeLibraryRepository } from '@/lib/youtube-library/repository';
 import { createMigratedPglite } from '../../helpers/ledger-race-pglite';
 
 const fixture = vi.hoisted(() => ({
@@ -240,5 +241,22 @@ describe('public upload ingestion', () => {
       { title: 'Owner title', privacyStatus: 'private' },
     ]);
     expect(fixture.fetch).not.toHaveBeenCalled();
+  });
+
+  it('removes a page that was saved while the artist unlinked the channel', async () => {
+    const first = await initialPage();
+    answers(channelAnswer, firstPage, details);
+    const save = vi
+      .spyOn(drizzleYouTubeLibraryRepository, 'upsertVideos')
+      .mockImplementationOnce(async rows => {
+        save.mockRestore();
+        const saved = await drizzleYouTubeLibraryRepository.upsertVideos(rows);
+        await store().delete(socialLinks);
+        return saved;
+      });
+    expect(await processPublicUploadPage(first)).toEqual({ skipped: true });
+    expect(await store().select().from(youtubeVideos)).toEqual([]);
+    // No follow-up page is queued for a channel that is no longer linked.
+    expect(await store().select().from(ingestionJobs)).toHaveLength(1);
   });
 });

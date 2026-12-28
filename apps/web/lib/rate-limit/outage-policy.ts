@@ -61,6 +61,7 @@ const localOnly = {
 export const RATE_LIMIT_OUTAGE_POLICY = {
   albumArtGeneration: mandatoryDeny,
   albumArtGenerationBurst: mandatoryDeny,
+  albumArtGenerationGlobal: mandatoryDeny,
   teleprompterUploadUser: mandatoryDenyFixed,
   teleprompterUploadIp: mandatoryDenyFixed,
   // Per-account spend budgets (JOV-17313): fail closed like album art.
