@@ -9,7 +9,6 @@ import type {
 } from '@/lib/chat/tools/onboarding-tool-impls';
 import { spotifyEnrichmentSubjectId } from '@/lib/onboarding/enrichment-facts';
 import {
-  type EnrichedFact,
   projectPublicEnrichedFacts,
   type SourceRef,
 } from '@/lib/profile-facts/enrichment';
@@ -66,16 +65,8 @@ export interface PostSelectionWritingBrief {
       readonly dspContactPermission: false;
     };
     readonly voice: typeof NEUTRAL_VOICE;
-    readonly allowedClaims: readonly {
-      readonly factId: string;
-      readonly subjectId: string;
-      readonly predicate: 'spotify.followers';
-      readonly value: number;
-      readonly unit: 'followers';
-      readonly verification: EnrichedFact['verification'];
-      readonly evidenceRefIds: readonly string[];
-    }[];
-    readonly evidence: readonly EnrichedFact[];
+    readonly allowedClaims: readonly [];
+    readonly evidence: readonly [];
     readonly freshness: {
       readonly evaluatedAt: string;
       readonly policyRef: 'projectPublicEnrichedFacts';
@@ -86,7 +77,6 @@ export interface PostSelectionWritingBrief {
       readonly subjectId: string;
       readonly spotifyArtistId: string;
       readonly displayName: string;
-      readonly spotifyFollowers: number;
       readonly metricSource: NonNullable<
         OnboardingTurnState['artistMetrics']
       >['source'];
@@ -117,7 +107,7 @@ export type PostSelectionWritingBriefResult =
  * Call only with the current server confirmation and its request-local state.
  * No UIMessage/history input: neither replayed client tools nor model prose can
  * establish evidence, ownership, actions, disclosure authority or voice approval.
- * Public enrichment permission permits quoting that evidence, never account work.
+ * Public enrichment authorizes the card, not model claims or account work.
  */
 export function buildPostSelectionWritingBrief(input: {
   readonly selection: ConfirmSpotifyArtistOutput | null;
@@ -200,18 +190,8 @@ export function buildPostSelectionWritingBrief(input: {
         dspContactPermission: false,
       },
       voice: NEUTRAL_VOICE,
-      allowedClaims: [
-        {
-          factId: followers.id,
-          subjectId,
-          predicate: 'spotify.followers',
-          value: value.value,
-          unit: 'followers',
-          verification: followers.verification,
-          evidenceRefIds: sources.map(source => source.id),
-        },
-      ],
-      evidence: [followers],
+      allowedClaims: [],
+      evidence: [],
       freshness: {
         evaluatedAt,
         policyRef: 'projectPublicEnrichedFacts',
@@ -221,7 +201,6 @@ export function buildPostSelectionWritingBrief(input: {
         subjectId,
         spotifyArtistId: artist.id,
         displayName: artist.name,
-        spotifyFollowers: value.value,
         metricSource: metrics.source,
         metricUpdatedAt: metrics.updatedAt,
         monthlyListeners: null,

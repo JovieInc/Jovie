@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { COUNTRY_CODE_COOKIE, LISTEN_COOKIE } from '@/constants/app';
+import { rememberAlertsOffered } from '@/lib/notifications/alerts-first';
 import { postJsonBeacon } from '@/lib/tracking/json-beacon';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { PreferredDspRedirect } from './PreferredDspRedirect';
@@ -159,6 +160,58 @@ describe('<PreferredDspRedirect>', () => {
       );
     }
   );
+
+  describe('a returning fan never offered Get Alerts by this artist', () => {
+    const visit = (alertsArtistId: string | null, search = '') => {
+      const replace = setLocation({ search });
+      setPreferredDsp('spotify');
+      const { unmount } = render(
+        <PreferredDspRedirect
+          providerLinks={PROVIDER_LINKS}
+          artistHandle='artist'
+          tracking={TRACKING}
+          alertsArtistId={alertsArtistId}
+          countVisit
+        />
+      );
+      unmount();
+      return replace;
+    };
+    const newTab = () => sessionStorage.clear();
+    beforeEach(() => localStorage.clear());
+    afterEach(() => localStorage.clear());
+
+    it('sees the page once per artist, then goes straight to the service', () => {
+      expect(visit('artist-1')).not.toHaveBeenCalled();
+      rememberAlertsOffered('artist-1');
+      // Moving around the same tab never throws the fan off the page.
+      expect(visit('artist-1')).not.toHaveBeenCalled();
+      newTab();
+      expect(visit('artist-1')).toHaveBeenCalledOnce();
+      newTab();
+      expect(visit('artist-2')).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['an explicit service link', 'artist-1', '?dsp=spotify'],
+      ['a page without Get Alerts', null, ''],
+    ])('still skips on %s', (_case, artistId, search) => {
+      expect(visit(artistId, search)).toHaveBeenCalledOnce();
+    });
+
+    it('still skips when alerts are already on', () => {
+      rememberAlertsOffered('artist-1');
+      expect(visit('artist-1')).toHaveBeenCalledOnce();
+    });
+
+    it('still skips when the browser cannot remember', () => {
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new Error('QuotaExceededError');
+      });
+      expect(visit('artist-1')).toHaveBeenCalledOnce();
+      expect(visit('artist-1')).toHaveBeenCalledOnce();
+    });
+  });
 
   it('suppresses the auto-redirect after browser Back (history traversal)', () => {
     const replaceMock = setLocation();
