@@ -5,6 +5,13 @@ import Foundation
 /// made-up items or numbers (JOV-17976). `scripts/ios-best-practices-lint.sh`
 /// fails when sample data is used anywhere else.
 enum LaunchFixtures {
+  /// Exercise a narrow layout on the same simulator as the full-width capture.
+  static var profileAudienceWidth: CGFloat? {
+    let args = ProcessInfo.processInfo.arguments
+    guard args.contains("-ui-testing-audience") || args.contains("-ui-testing-ready") else { return nil }
+    return args.contains("-profile-audience-375") ? 375 : nil
+  }
+
   /// A scrollable local document keeps browser tests off the network.
   static var publicProfileHTML: String? {
     guard ProcessInfo.processInfo.arguments.contains("-ui-testing-ready") else { return nil }

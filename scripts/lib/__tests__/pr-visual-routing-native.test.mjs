@@ -306,8 +306,10 @@ test('iOS app Swift selects native screenshots without starting browser capture'
   assert.deepEqual(result.routes, []);
   assert.deepEqual(result.nativeScreens, [
     'ios-audience',
+    'ios-audience-375',
     'ios-audience-large-text',
     'ios-audience-loading',
+    'ios-audience-loading-375',
     'ios-audience-loading-large-text',
     'ios-empty-work',
     'ios-library',
@@ -329,8 +331,10 @@ test('JOV-17976: Work without samples and the entity rail each show their screen
   assert.deepEqual(result.nativeScreens, [
     'ios-approval-flow',
     'ios-audience',
+    'ios-audience-375',
     'ios-audience-large-text',
     'ios-audience-loading',
+    'ios-audience-loading-375',
     'ios-audience-loading-large-text',
     'ios-empty-audience',
     'ios-empty-calendar',
@@ -344,6 +348,7 @@ test('JOV-17976: Work without samples and the entity rail each show their screen
     'ios-locked',
     'ios-microphone-off',
     'ios-public-profile',
+    'ios-public-profile-375',
     'ios-public-profile-large-text',
     'ios-public-profile-scrolled',
     'ios-search-miss',
@@ -408,6 +413,7 @@ test('the profile browser has an attached native capture', () => {
     'apps/ios/Jovie/Features/Dashboard/PublicProfileBrowserView.swift';
   assert.deepEqual(routeChangedFiles([file]).nativeScreens, [
     'ios-public-profile',
+    'ios-public-profile-375',
     'ios-public-profile-large-text',
     'ios-public-profile-scrolled',
   ]);

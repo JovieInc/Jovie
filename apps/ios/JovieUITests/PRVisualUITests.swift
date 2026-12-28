@@ -26,6 +26,24 @@ final class PRVisualUITests: XCTestCase {
     capture("pr-visual-audience-loading", app: app)
   }
 
+  func testAudienceNarrow() {
+    let width = ["-profile-audience-375"]
+    let loading = launch("-ui-testing-audience", extraArguments: width + ["-loading-audience"])
+    let placeholder = loading.otherElements["audience-loading"]
+    XCTAssertTrue(placeholder.waitForExistence(timeout: 8))
+    XCTAssertEqual(placeholder.frame.width, 375, accuracy: 1)
+    XCTAssertFalse(loading.otherElements["audience-chart"].exists)
+    capture("pr-visual-audience-loading-375", app: loading)
+    loading.terminate()
+
+    let app = launch("-ui-testing-audience", extraArguments: width)
+    let chart = app.otherElements["audience-chart"]
+    XCTAssertTrue(chart.waitForExistence(timeout: 8))
+    XCTAssertEqual(chart.frame.width, 375, accuracy: 1)
+    XCTAssertTrue(becomesHittable(app.buttons["audience-highlights-ask-jovie"]))
+    capture("pr-visual-audience-375", app: app)
+  }
+
   func testAudienceLargeText() {
     let size = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
     let loading = launch("-ui-testing-audience", extraArguments: ["-loading-audience"] + size)
@@ -40,9 +58,17 @@ final class PRVisualUITests: XCTestCase {
   }
 
   func testProfileLargeText() {
-    let app = launch("-ui-testing-ready", extraArguments: [
+    captureProfile("large-text", arguments: [
       "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
     ])
+  }
+
+  func testProfileNarrow() {
+    captureProfile("375", arguments: ["-profile-audience-375"])
+  }
+
+  private func captureProfile(_ size: String, arguments: [String]) {
+    let app = launch("-ui-testing-ready", extraArguments: arguments)
     let open = app.buttons["Open Public Profile"]
     XCTAssertTrue(open.waitForExistence(timeout: 8))
     // At the largest text the button can sit under the docked bar.
@@ -57,7 +83,10 @@ final class PRVisualUITests: XCTestCase {
     XCTAssertTrue(close.isHittable)
     // The page reports ready a moment before it paints.
     _ = app.webViews.staticTexts["Vela Juniper"].waitForExistence(timeout: 3)
-    capture("pr-visual-profile-large-text", app: app)
+    if size == "375" {
+      XCTAssertEqual(app.webViews.firstMatch.frame.width, 375, accuracy: 1)
+    }
+    capture("pr-visual-profile-" + size, app: app)
   }
 
   func testLibraryRecordingDay() {

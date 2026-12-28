@@ -465,8 +465,7 @@ struct PublicProfileBrowserView: View {
         {
           Text("Public Profile")
             .accessibilityIdentifier("public-profile-content-ready")
-            // Keep it off the visual surface: the marker exists for the
-            // accessibility tree, not the user-facing browser.
+            // Keep the accessibility marker off the visual surface.
             .frame(width: 0, height: 0)
             .opacity(0)
             .accessibilityHidden(false)
@@ -512,6 +511,7 @@ struct PublicProfileBrowserView: View {
       .accessibilityIdentifier(model.canGoBack ? "public-profile-browser-back" : "public-profile-browser-close")
       .padding(.leading, 20)
     }
+    .frame(width: LaunchFixtures.profileAudienceWidth)
     .background(JovieColor.backgroundBase.ignoresSafeArea())
     .task {
       WebPlaybackAudioSessionPolicy.activate()

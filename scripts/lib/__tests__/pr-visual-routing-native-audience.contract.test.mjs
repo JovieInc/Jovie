@@ -10,8 +10,10 @@ test('Audience needs both the numbers and the loading capture', () => {
   const file = 'apps/ios/Jovie/Features/Audience/AudienceHighlightsView.swift';
   assert.deepEqual(routeChangedFiles([file]).nativeScreens, [
     'ios-audience',
+    'ios-audience-375',
     'ios-audience-large-text',
     'ios-audience-loading',
+    'ios-audience-loading-375',
     'ios-audience-loading-large-text',
     'ios-empty-audience',
   ]);

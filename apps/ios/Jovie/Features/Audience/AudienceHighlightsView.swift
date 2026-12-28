@@ -268,7 +268,7 @@ private struct AudienceChart: View {
 private struct AudienceLoading: View {
   @ScaledMetric private var heroHeight: CGFloat = 94
   @ScaledMetric private var labelHeight: CGFloat = 20
-  private let rows: [(label: CGFloat, bar: CGFloat)] = [(104, 0.75), (86, 0.69), (122, 0.41), (92, 0.27)]
+  private let labelWidths: [CGFloat] = [104, 86, 122, 92]
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -279,32 +279,23 @@ private struct AudienceLoading: View {
       }
       .padding(.horizontal, 20)
 
-      Canvas { context, size in
-        let shape = AudienceChart.area(
-          under: AudienceChart.curve([18, 21, 19, 37, 40, 62, 100], in: size), in: size)
-        context.fill(shape, with: .linearGradient(
-          Gradient(colors: [JovieColor.imageForeground.opacity(0.11), .clear]),
-          startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)
-        ))
-      }
+      // Preserve the plot height without suggesting a trend before data arrives.
+      LinearGradient(
+        colors: [.clear, JovieColor.imageForeground.opacity(0.07), .clear],
+        startPoint: .top, endPoint: .bottom
+      )
       .frame(height: 200)
 
-      ForEach(rows.indices, id: \.self) { index in
-        let row = rows[index]
+      ForEach(labelWidths.indices, id: \.self) { index in
         VStack(spacing: JovieSpacing.small) {
           HStack {
-            block(row.label, 13)
+            block(labelWidths[index], 13)
             Spacer()
             block(30, 13)
           }
           .frame(height: 20)
           Capsule()
             .fill(JovieColor.imageForeground.opacity(0.06))
-            .overlay {
-              Capsule()
-                .fill(JovieColor.imageForeground.opacity(0.18))
-                .scaleEffect(x: row.bar, y: 1, anchor: .leading)
-            }
             .frame(height: 3)
         }
         .padding(.horizontal, 20)
