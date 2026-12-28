@@ -235,11 +235,13 @@ describe('a second agent reviewing a version update', () => {
     author: 'model-a',
     packs: ['eve'],
   };
+  const agentBody = value =>
+    `<!-- skill-pack-agent-review/v1 ${JSON.stringify(value)} -->`;
   const agentReview = (value = receipt, overrides = {}) =>
     review(1, 'COMMENTED', {
       user: { login: 'capy-ai[bot]', type: 'Bot' },
       author_association: 'CONTRIBUTOR',
-      body: `<!-- skill-pack-agent-review/v1 ${JSON.stringify(value)} -->`,
+      body: agentBody(value),
       ...overrides,
     });
   const passes = async ({
@@ -320,7 +322,7 @@ describe('a second agent reviewing a version update', () => {
     ['no review', { reviews: [] }],
     [
       'a receipt only in the PR body',
-      { reviews: [], body: agentReview().body },
+      { reviews: [], body: agentBody(receipt) },
     ],
     [
       'another bot',
