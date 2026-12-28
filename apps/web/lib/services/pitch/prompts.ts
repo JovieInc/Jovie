@@ -214,7 +214,7 @@ export function buildPitchTrimPrompt(
   return [
     prompt,
     '## Your Last Draft',
-    body,
+    withoutSpotifyMetrics(body),
     `It is ${body.length} characters and the limit is ${limit}. Write it again in at most ${Math.floor(limit * 0.9)} characters. Keep the listen link and the one ask; cut description first.`,
   ].join('\n\n');
 }

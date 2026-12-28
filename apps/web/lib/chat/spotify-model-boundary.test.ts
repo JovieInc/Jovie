@@ -5,6 +5,7 @@ import { fetchMobileArtistContext } from '@/lib/mobile/chat/artist-context';
 import { buildPitchInput } from '@/lib/services/pitch/build-pitch-input';
 import {
   buildPitchDraftUserPrompt,
+  buildPitchTrimPrompt,
   buildUserPrompt,
 } from '@/lib/services/pitch/prompts';
 import { resolvePitchDestination } from '@/lib/services/pitch/targets';
@@ -193,6 +194,14 @@ describe('Spotify metrics stay on the UI side of model inputs', () => {
       expect(JSON.stringify(value)).toContain(artist.displayName);
       expectSafe(value);
     }
+  });
+
+  it('keeps a pitch retry from repeating metrics in the prior draft', () => {
+    const prior = `${artist.bio} We have 7,654,321 Spotify followers. Spotify popularity: 93.`;
+    const retry = buildPitchTrimPrompt('Use the supplied facts.', prior, 50);
+    expect(retry).toContain(artist.bio);
+    expect(retry).toContain(`It is ${prior.length} characters`);
+    expectSafe(retry);
   });
 
   it('keeps canvas status, not release popularity', async () => {
