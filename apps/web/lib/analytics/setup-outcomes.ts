@@ -1,6 +1,6 @@
 import { sql as drizzleSql } from 'drizzle-orm';
-import { INTERNAL_ACCOUNT_EMAIL_SQL_PATTERN } from '@/lib/utils/email';
-import { FIRST_WEEK_OPEN_SQL } from './metrics';
+import { internalEmailSql } from '@/lib/accounts/internal-account';
+import { firstWeekOpenSql } from './metrics';
 import { FUNNEL_BOTTLENECK_MIN_SAMPLE } from './signup-funnel';
 
 export function setupOutcomesQuery(since: string, until: string) {
@@ -21,10 +21,10 @@ export function setupOutcomesQuery(since: string, until: string) {
       FROM creator_profiles p JOIN users u ON u.id = p.user_id
       WHERE p.claimed_at >= ${since}::timestamp AND p.claimed_at < ${until}::timestamp
         AND p.is_claimed AND p.is_public
-        AND coalesce(trim(u.email),'') !~* ${INTERNAL_ACCOUNT_EMAIL_SQL_PATTERN}
+        AND NOT ${internalEmailSql(drizzleSql`coalesce(u.email,'')`)}
     ), pages AS (
       SELECT count(*)::int AS pages,
-        count(*) FILTER (WHERE ${drizzleSql.raw(FIRST_WEEK_OPEN_SQL)})::int AS opened,
+        count(*) FILTER (WHERE ${firstWeekOpenSql(drizzleSql)})::int AS opened,
         count(*) FILTER (WHERE scratch)::int AS saved,
         count(*) FILTER (WHERE scratch AND (
           EXISTS (SELECT 1 FROM tour_dates WHERE profile_id = c.id AND created_at BETWEEN c.claimed_at AND c.deadline)
