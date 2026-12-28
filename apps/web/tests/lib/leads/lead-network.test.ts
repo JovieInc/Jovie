@@ -57,7 +57,10 @@ describe('lead evidence never opens a link page', () => {
   it('limits network calls to the fixed search, catalog and mail providers', () => {
     const callers: string[] = [];
     for (const root of ['lib/leads', 'app/api/admin/leads']) {
-      for (const file of readdirSync(join(web, root), { recursive: true })) {
+      for (const file of readdirSync(join(web, root), {
+        encoding: 'utf8',
+        recursive: true,
+      })) {
         if (!/\.tsx?$/.test(file) || /\.(test|spec)\./.test(file)) continue;
         const path = join(root, file);
         const code = readFileSync(join(web, path), 'utf8');
