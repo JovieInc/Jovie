@@ -81,9 +81,9 @@ Key routing rules:
 - Code review, check my diff → invoke `review`
 - Update docs after shipping → invoke `document-release`
 - Weekly retro → invoke `retro`
-- Design, UX, taste, design system, brand, Ovie visual work → invoke `design-canonical` first, then the mode-specific design skill if needed
-- Design system, brand → invoke `design-canonical`, then `design-consultation`
-- Visual audit, design polish → invoke `design-canonical`, then `design-review`
+- Design, UX, taste, design system, brand, Ovie visual work → invoke `design-system` first, then `design-canonical`, then the mode-specific design skill if needed
+- Design system, brand → invoke `design-system` first, then `design-canonical`, then `design-consultation`
+- Visual audit, design polish → invoke `design-system` first, then `design-canonical`, then `design-review`
 - Architecture review → invoke `plan-eng-review`
 - Auth console redirect URIs (Google + Apple) → invoke `auth-console-sync`
 - Continuous QA swarm recipes (diff review, explore, vision, jury, test-gen, flakes) → invoke matching `/qa-swarm-*` command; load `qa-swarm` skill

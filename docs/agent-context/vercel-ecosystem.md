@@ -77,7 +77,7 @@ repository's private-data checks; the updater retains the local edits.
 | React composition and reusable APIs | `.claude/skills/vercel-composition-patterns/SKILL.md` |
 | AI SDK, streaming and model integration | `.claude/skills/ai-sdk/SKILL.md` |
 | Eve implementation and runtime debugging | `.claude/skills/eve/SKILL.md` |
-| UI/accessibility review | `design-canonical`, then `design-review` |
+| UI/accessibility review | `design-system` first, then `design-canonical`, then `design-review` |
 | Measured cost/performance work | `.claude/skills/jovie-performance-hardening/SKILL.md` |
 
 The four external canonical skills also have byte-identical Codex resolver

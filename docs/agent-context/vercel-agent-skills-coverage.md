@@ -17,7 +17,7 @@ Jovie's task, version, credential, deployment, design and spending overrides.
 | `react-best-practices` | Keep | `vercel-react-best-practices`, both resolvers |
 | `composition-patterns` | Keep | `vercel-composition-patterns`, both resolvers |
 | `vercel-optimize` | Adopt investigation guidance | On-demand reference within `jovie-performance-hardening`; no second scanner/collector installation |
-| `web-design-guidelines` | Fold into design review | Current pinned handbook; `design-canonical` then `design-review` |
+| `web-design-guidelines` | Fold into design review | Current pinned handbook; `design-system` first, then `design-canonical`, then `design-review` |
 | `writing-guidelines` | Technical docs reference | Pinned local handbook; Jovie voice wins |
 | `react-view-transitions` | Named interaction only | On-demand after installed-version and reduced-motion checks |
 | `react-native-skills` | Exclude for current stack | SwiftUI iOS and Electron desktop; reconsider for a React Native/Expo project |
