@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { getProfileUrl } from '@/constants/domains';
 import { HouseProfile } from '@/features/profile/HouseProfile';
 import { HouseProfileRows } from '@/features/profile/HouseProfileRows';
+import { routeDoor } from '@/lib/availability/doors';
+import { requireDoor } from '@/lib/availability/server';
 
 const title = "Chloe, Jovie's virtual support agent";
 const description = "Jovie's virtual support agent. Not a real person.";
@@ -18,7 +20,8 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-export default function ChloePage() {
+export default async function ChloePage() {
+  await requireDoor(routeDoor('/chloe'));
   return (
     <HouseProfile handle='chloe' title={title} image={image}>
       <HouseProfileRows

@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import JoviePage from '@/app/jovie/page';
 import { HouseProfile } from './HouseProfile';
 
 const meta = {
@@ -9,7 +8,17 @@ const meta = {
 } satisfies Meta<typeof HouseProfile>;
 export default meta;
 
-export const Company: StoryObj = { render: () => <JoviePage /> };
+export const Company: StoryObj<typeof meta> = {
+  args: {
+    handle: 'jovie',
+    title: 'Jovie',
+    image: '/apple-touch-icon.png',
+    children: (
+      <p>A public profile for any creator. Easy to find, easy to reach.</p>
+    ),
+    about: <p>Made by Jovie Technology Inc.</p>,
+  },
+};
 export const Support: StoryObj<typeof meta> = {
   args: {
     handle: 'chloe',

@@ -94,10 +94,10 @@ export function EntityHeaderThumbnail({
 }: EntityHeaderThumbnailProps) {
   const label = alt ?? name ?? '';
   const stamp = variant === 'event' ? eventDateStamp(eventDate) : null;
-  const circular = variant === 'person' || variant === 'connection';
-  const shape = circular
-    ? 'rounded-full'
-    : getAvatarArtworkRadiusClassName(size);
+  const shape =
+    variant === 'person' || variant === 'connection'
+      ? 'rounded-full'
+      : getAvatarArtworkRadiusClassName(size);
 
   return (
     <div
@@ -287,10 +287,10 @@ export function EntityHeader({
   stableLayout = false,
   titleLineClamp,
   subtitleLineClamp,
-  reserveEyebrowSlot,
+  reserveEyebrowSlot: shouldReserveEyebrow = false,
   reserveSubtitleSlot,
   reserveMetaSlot,
-  reserveFooterSlot,
+  reserveFooterSlot: shouldReserveFooter = false,
   metaOverflow,
   className,
   bodyClassName,
@@ -326,10 +326,8 @@ export function EntityHeader({
 
   const resolvedTitleLineClamp =
     titleLineClamp ?? (stableLayout ? 1 : undefined);
-  const shouldReserveEyebrow = reserveEyebrowSlot ?? false;
   const shouldReserveSubtitle = reserveSubtitleSlot ?? stableLayout;
   const shouldReserveMeta = reserveMetaSlot ?? stableLayout;
-  const shouldReserveFooter = reserveFooterSlot ?? false;
   const resolvedSubtitleLineClamp =
     subtitleLineClamp ?? (shouldReserveSubtitle ? 1 : undefined);
   const resolvedMetaOverflow: EntityHeaderMetaOverflow =

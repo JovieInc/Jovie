@@ -5,6 +5,8 @@ import { APP_ROUTES } from '@/constants/routes';
 import { HouseProfile } from '@/features/profile/HouseProfile';
 import { HouseProfileRows } from '@/features/profile/HouseProfileRows';
 import { VirtualLabel } from '@/features/profile/VirtualLabel';
+import { routeDoor } from '@/lib/availability/doors';
+import { requireDoor } from '@/lib/availability/server';
 import { OFFER } from '@/lib/billing/offer/offer';
 import { DEFAULT_SITE_CHROME } from '@/lib/content-records/site-chrome.defaults';
 
@@ -30,7 +32,8 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-export default function JoviePage() {
+export default async function JoviePage() {
+  await requireDoor(routeDoor('/jovie'));
   return (
     <HouseProfile
       handle='jovie'

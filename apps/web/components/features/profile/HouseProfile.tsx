@@ -7,6 +7,7 @@ import { ShareLinkButton } from '@/components/features/share/ShareLinkButton';
 import { getProfileUrl } from '@/constants/domains';
 import { APP_ROUTES } from '@/constants/routes';
 import type { ProfilePrimaryTab } from './contracts';
+import styles from './HouseProfile.module.css';
 import { BottomTabBar } from './nav/BottomTabBar';
 import { ProfileIdentityHeader } from './ProfileIdentityHeader';
 import { PublicProfileLayoutShell } from './templates/PublicProfileLayoutShell';
@@ -43,11 +44,8 @@ export function HouseProfile({
       showCoverAccent={false}
       compactSurface={
         <div
-          className='relative mx-auto flex h-dvh w-full max-w-md flex-col overflow-y-auto px-[min(5vw,1.25rem)] pb-10 pt-2 [overflow-wrap:anywhere] md:h-auto md:min-h-[44rem] md:rounded-3xl md:shadow-(--profile-panel-shadow) [&>*]:shrink-0 [@media(max-height:740px)]:data-[handle=chloe]:[&>p]:-order-1'
+          className={`${styles.surface} relative mx-auto flex h-dvh w-full max-w-md flex-col overflow-y-auto wrap-anywhere pb-10 pt-2 md:h-auto md:min-h-176 md:rounded-3xl md:shadow-(--profile-panel-shadow) [&>*]:shrink-0`}
           data-handle={handle}
-          style={{
-            backgroundImage: `linear-gradient(${company ? 'var(--color-accent-blue-subtle)' : 'var(--color-accent-purple-subtle)'}, transparent 50%), var(--profile-content-bg)`,
-          }}
         >
           <div className='flex justify-end'>
             <ShareLinkButton
@@ -94,7 +92,7 @@ export function HouseProfile({
                 : { href: APP_ROUTES.SUPPORT, label: 'Get Help' }
             }
             socialLinks={socials}
-            className='mb-[min(3.5vh,1.75rem)] mt-2 gap-1 [@media(max-height:680px)]:my-0 [@media(max-height:680px)]:gap-0'
+            className='mb-7 mt-2 gap-1 [@media(max-height:680px)]:my-0 [@media(max-height:680px)]:gap-0'
           />
           {about && (
             <BottomTabBar

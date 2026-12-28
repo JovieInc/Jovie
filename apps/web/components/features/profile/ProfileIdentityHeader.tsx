@@ -289,7 +289,7 @@ export function ProfileIdentityHeader<
             prefetch={false}
             className={cn(
               'flex min-h-11 min-w-0 items-center justify-center rounded-md text-2xl font-normal leading-8 tracking-tight text-primary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus',
-              primaryLink && 'flex-wrap text-[1.75rem]'
+              primaryLink && 'flex-wrap text-(length:--house-name-size)'
             )}
             data-testid='profile-identity-link'
           >
@@ -317,7 +317,7 @@ export function ProfileIdentityHeader<
         {primaryLink ? (
           <a
             href={primaryLink.href}
-            className='flex min-h-11 min-w-0 flex-auto items-center justify-center rounded-full bg-primary-token px-3 py-2 text-sm font-semibold text-(--noir-ion-canvas) [overflow-wrap:anywhere] hover:opacity-90 focus-visible:ring-2 focus-visible:ring-focus'
+            className='flex min-h-11 min-w-0 flex-auto items-center justify-center rounded-full bg-primary-token px-3 py-2 text-sm font-semibold text-(--noir-ion-canvas) wrap-anywhere hover:opacity-90 focus-visible:ring-2 focus-visible:ring-focus'
           >
             {primaryLink.label}
           </a>
