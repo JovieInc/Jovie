@@ -4760,10 +4760,13 @@ html:not(.dark) .smart-link-powered-by {
     gap: var(--space-5);
   }
 
-  /* Keep the sticky navigation underneath the independent header controls. */
+  /* Keep the sticky navigation underneath the independent header controls.
+     Containment makes this column, not the viewport, the frame the docked bar
+     is fixed to, so the bar docks under a claim banner and never behind it. */
   [data-presentation="standalone"][data-render-mode="interactive"]
     .profile-content-column {
     z-index: auto;
+    contain: layout;
   }
 
   [data-presentation="standalone"][data-render-mode="interactive"]
