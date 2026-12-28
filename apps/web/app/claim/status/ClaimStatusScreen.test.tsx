@@ -105,6 +105,17 @@ describe('ClaimStatusScreen', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('gives an artist who can’t edit any of these bios a way to reach us', () => {
+    const { unmount } = show(withCode);
+    expect(screen.getByRole('link', { name: 'Email Support' })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/^mailto:/)
+    );
+    unmount();
+    show(sent);
+    expect(screen.queryByRole('link', { name: 'Email Support' })).toBeNull();
+  });
+
   it('offers a new code once the old one runs out', () => {
     show(withCode, { now: new Date('2027-01-08T08:00:00.000Z') });
     expect(screen.queryByTestId('proof-text')).toBeNull();
