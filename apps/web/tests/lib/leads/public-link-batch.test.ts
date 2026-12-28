@@ -46,7 +46,11 @@ import { processLeadBatch } from '@/lib/leads/process-batch';
 
 const OBSERVED_AT = '2026-11-19T00:00:00.000Z';
 
-function observed(url: string, displayName: string, text?: string) {
+function observed(
+  url: string,
+  displayName: string,
+  text = 'Tour dates and merch'
+) {
   const page = observePublicLinkPage({
     url,
     displayName,
@@ -106,6 +110,24 @@ describe('processLeadBatch — public page snapshot', () => {
       }),
       { idempotent: true }
     );
+  });
+
+  it('does not qualify the same stored tool links without independent spending evidence', async () => {
+    mockDb._selectLimit.mockResolvedValue([
+      lead(observed('https://ffm.to/cobalt-envelope', 'Cobalt Envelope', '')),
+    ]);
+
+    const result = await processLeadBatch(['lead-1'], 1);
+
+    expect(result.disqualified).toBe(1);
+    expect(mockDb._updateSet).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: 'disqualified',
+        disqualificationReason: 'no_spend_signal',
+      })
+    );
+    expect(mockQualifyLead).not.toHaveBeenCalled();
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   it('disqualifies a contest page from the stored snapshot', async () => {
