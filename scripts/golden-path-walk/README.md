@@ -41,7 +41,8 @@ The workflow runs by hand, on `main`, one at a time. The repository is public,
 so the log holds only step names and one result: admitted, waitlisted,
 undecided or failed. It also says how far the search for the artist's other
 accounts got (found, nothing listed, waiting or not started); that line never
-changes the result. Video, screenshots, the address and the claim response
+changes the result unless you tick `listed_artist`: that run signs up as an
+artist whose accounts are known and passes only when they are found. Video, screenshots, the address and the claim response
 stay in a private folder that is deleted at the end. Read the reason from
 production with a read-only query, before the cleanup job removes the account:
 

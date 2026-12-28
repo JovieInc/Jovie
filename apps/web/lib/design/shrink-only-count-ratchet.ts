@@ -161,7 +161,7 @@ export function evaluateShrinkOnlyCount(
       `${metric} dropped to ${count} (baseline ${baseline}). ` +
       `Great — lower the baseline to ${count} so the ratchet locks in the progress.`;
     if (process.env.GITHUB_ACTIONS === 'true') {
-      // On stderr: stdout belongs to scripts that print JSON (--json).
+      // stderr: callers print their own JSON report on stdout.
       console.error(`::notice title=ratchet improved::${message}`);
     }
     return {

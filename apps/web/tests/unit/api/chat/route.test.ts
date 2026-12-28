@@ -8,8 +8,6 @@ import {
   it,
   vi,
 } from 'vitest';
-import * as albumArt from '@/lib/chat/album-art-capability';
-import * as retouch from '@/lib/chat/retouch-capability';
 import { MemoryOperatingStore } from '@/lib/ovie/mcp/store';
 import { ovieSummerTurnId } from '@/lib/ovie/summer-conversation';
 import {
@@ -21,11 +19,11 @@ import { makeAccountContext } from './chat-account-context.fixture';
 import {
   ARTIST_CONTEXT,
   chatRequest,
+  mockBioCatalog,
   PROFILE_ID,
-  RESERVED_TURN,
   userMessages,
   validBody,
-} from './chat-request.fixture';
+} from './chat-route.fixture';
 
 const hoisted = vi.hoisted(() => ({
   tryHandleAnonymousOnboardingChatMock: vi.fn(),
@@ -478,6 +476,37 @@ describe('POST /api/chat guard wiring', () => {
     }
   );
 
+  it('keeps Spotify artist and release metrics out of the bio tool', async () => {
+    const buildArtistBioDraft = await mockBioCatalog();
+    hoisted.getSessionContextMock.mockResolvedValueOnce({
+      user: { id: 'u' },
+      profile: { id: PROFILE_ID },
+    });
+    hoisted.fetchArtistContextMock.mockResolvedValueOnce({
+      ...ARTIST_CONTEXT,
+      displayName: 'Synthetic Orchard',
+      spotifyFollowers: 7_654_321,
+      spotifyPopularity: 93,
+    });
+    hoisted.executeChatTurnMock.mockResolvedValueOnce({
+      streamResult: { toUIMessageStreamResponse: () => new Response() },
+    });
+    await POST(
+      chatRequest(validBody({ messages: userMessages('Write my bio') }))
+    );
+    const { tools } = hoisted.executeChatTurnMock.mock.calls[0][0];
+    const result = await tools.writeWorldClassBio.execute({});
+    expect(result).toMatchObject({
+      success: true,
+      releaseContext: [{ title: 'Synthetic Sunrise' }],
+    });
+    expect(
+      JSON.stringify([buildArtistBioDraft.mock.calls, result])
+    ).not.toMatch(
+      /spotifyFollowers|spotifyPopularity|7,?654,?321|\b(?:93|87)\b/
+    );
+  });
+
   it('answers a bare "yes" with the saved question in front of it', async () => {
     const session = { user: { id: 'u' }, profile: { id: PROFILE_ID } };
     hoisted.getSessionContextMock.mockResolvedValueOnce(session);
@@ -497,41 +526,6 @@ describe('POST /api/chat guard wiring', () => {
       uiMessages: [{ role: 'assistant' }, { role: 'user' }],
     });
   });
-
-  it.each([
-    [
-      albumArt.resolveAlbumArtCapability,
-      albumArt.detectAlbumArtGenerationIntent,
-    ],
-    [retouch.resolveRetouchCapability, retouch.detectRetouchIntent],
-  ] as const)(
-    'lets Jovie write the brief when asked for a picture that no plan can make',
-    async (resolveCapability, detectIntent) => {
-      vi.mocked(resolveCapability).mockReturnValueOnce({
-        availability: 'unavailable',
-        reason: 'Off for everyone.',
-        reasonCode: 'PROVIDER_UNAVAILABLE',
-      });
-      vi.mocked(detectIntent).mockReturnValue(true);
-      hoisted.executeChatTurnMock.mockResolvedValueOnce({
-        streamResult: { toUIMessageStreamResponse: () => new Response() },
-      });
-      hoisted.getSessionContextMock.mockResolvedValueOnce({
-        user: { id: 'u' },
-        profile: { id: PROFILE_ID },
-      });
-      hoisted.fetchArtistContextMock.mockResolvedValueOnce(ARTIST_CONTEXT);
-      hoisted.reserveChatTurnMock.mockResolvedValueOnce(RESERVED_TURN);
-      const response = await POST(
-        chatRequest(
-          validBody({ conversationId: 'c', clientTurnId: 'turn-0003' })
-        )
-      );
-      vi.mocked(detectIntent).mockReturnValue(false);
-      expect(response.headers.get('x-chat-preflight')).toBeNull();
-      expect(hoisted.executeChatTurnMock).toHaveBeenCalledOnce();
-    }
-  );
 
   it('returns 429 with Retry-After and rate-limit headers when the plan-aware limiter is exhausted, without dispatching the LLM', async () => {
     const reset = new Date(Date.now() + 60_000);

@@ -1,4 +1,5 @@
 import { getProfileUrl } from '@/constants/domains';
+import { withoutSpotifyMetrics } from '@/lib/ai/spotify-metric-text';
 import {
   buildArtistRulesPromptSection,
   type EnforcedArtistRule,
@@ -31,6 +32,7 @@ interface ArtistContext {
   readonly username: string;
   readonly bio: string | null;
   readonly genres: string[];
+  readonly spotifyConnected?: boolean;
   readonly spotifyFollowers: number | null;
   readonly spotifyPopularity: number | null;
   readonly profileViews: number;
@@ -157,12 +159,12 @@ ${buildPromptSecuritySection()}${buildArtistRulesPromptSection(context.artistRul
 - **Today:** ${formatPromptDate(now)}
 - **Name:** ${context.displayName} (@${context.username})
 - **Jovie profile (their link-in-bio and release smart links):** ${getProfileUrl(context.username)}
-- **Bio:** ${context.bio ?? 'Not set'}
+- **Bio:** ${withoutSpotifyMetrics(context.bio) ?? 'Not set'}
 - **Genres:** ${context.genres.length > 0 ? context.genres.join(', ') : 'Not specified'}
 
 ## Streaming Stats
 - **Spotify:** ${spotifyConnectionLine(context)}
-- **Spotify Followers:** ${context.spotifyFollowers?.toLocaleString() ?? 'not synced yet'}
+- Do not quote or estimate Spotify follower counts or popularity scores. Refer the artist to Spotify for Artists for those numbers.
 
 ## Grounding (CRITICAL)
 Everything you say about this artist's own accounts, connections, releases, songs or numbers must come from this prompt or from a tool result in this turn. Never invent account stats: streams, followers, popularity, saves, playlist adds, profile clicks, tip totals, revenue, trends, or setup status. Never invent platform algorithm effects, day-one momentum claims, CPC or cheapest-platform rankings, studio lore, silence narratives, or product capabilities (for example that Jovie hosts a DSP pre-save) unless they appear above or in a tool result this turn. Never invent product features, setup actions, or third-party UI paths that are not in this prompt or a tool result this turn. If a number or capability is not above and not in a tool result this turn, say plainly what you cannot see and give one real next step the artist can take. Never say a service is not connected unless the Spotify line above says Not connected. Never name a song, single or album as the artist's unless it appears in the Discography Context or a tool result; if you cannot verify a title, say so and ask. A missing number means "not synced yet", never "not connected".

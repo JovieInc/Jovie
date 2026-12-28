@@ -1,3 +1,5 @@
+import { vi } from 'vitest';
+
 export const PROFILE_ID = '550e8400-e29b-41d4-a716-446655440000';
 
 export const ARTIST_CONTEXT = {
@@ -43,9 +45,32 @@ export function validBody(overrides: Record<string, unknown> = {}) {
   };
 }
 
-export const RESERVED_TURN = {
-  outcome: 'reserved',
-  conversationId: 'c',
-  turn: { id: 't' },
-  earlierTurns: [],
-};
+export async function mockBioCatalog() {
+  const { fetchReleaseCatalogForChat } = await import('@/lib/chat/releases');
+  const { buildArtistBioDraft } = await import('@/lib/ai/artist-bio-writer');
+  vi.mocked(buildArtistBioDraft).mockImplementationOnce(
+    (
+      await vi.importActual<typeof import('@/lib/ai/artist-bio-writer')>(
+        '@/lib/ai/artist-bio-writer'
+      )
+    ).buildArtistBioDraft
+  );
+  vi.mocked(fetchReleaseCatalogForChat).mockResolvedValueOnce({
+    status: 'ok',
+    total: 1,
+    releases: [
+      {
+        id: 'release',
+        title: 'Synthetic Sunrise',
+        releaseType: 'single',
+        releaseDate: null,
+        artworkUrl: null,
+        spotifyPopularity: 87,
+        totalTracks: 1,
+        canvasStatus: 'not_set',
+        metadata: null,
+      },
+    ],
+  });
+  return vi.mocked(buildArtistBioDraft);
+}

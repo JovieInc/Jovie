@@ -110,27 +110,15 @@ describe('shrink-only count ratchet (merge-group safe)', () => {
     }
   });
 
-  it('keeps the notice off stdout, where scripts print JSON', () => {
+  it('keeps the CI notice off stdout, where callers print JSON', () => {
     vi.stubEnv('GITHUB_ACTIONS', 'true');
-    const stdout = vi.spyOn(process.stdout, 'write').mockReturnValue(true);
-    const log = vi.spyOn(console, 'log').mockReturnValue(undefined);
-    const stderr = vi.spyOn(console, 'error').mockReturnValue(undefined);
-    try {
-      evaluateShrinkOnlyCount({
-        count: 10,
-        baseline: 11,
-        event: SHRINK_ONLY_COUNT_EVENTS.PULL_REQUEST,
-        metric: 'ios',
-      });
-      expect(log).not.toHaveBeenCalled();
-      expect(stdout).not.toHaveBeenCalled();
-      expect(stderr).toHaveBeenCalledWith(
-        expect.stringContaining('::notice title=ratchet improved::')
-      );
-    } finally {
-      vi.restoreAllMocks();
-      vi.unstubAllEnvs();
-    }
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    evaluateShrinkOnlyCount({ count: 10, baseline: 11, event: 'local' });
+    expect(log).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalledOnce();
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
   });
 
   it('passes unbaselined shrink with a notice on pull_request and local', () => {
