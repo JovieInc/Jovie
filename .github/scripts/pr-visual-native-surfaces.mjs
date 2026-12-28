@@ -64,6 +64,7 @@ const PLAN_FILES = [
   'Settings/PlanView.swift',
   'apps/ios/JovieTests/MobilePlanTests.swift',
 ];
+/** @type {[string, string[], string[]][]} */
 const STATE_SCREENS = [
   [
     'testOffline',
