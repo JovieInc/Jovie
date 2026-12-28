@@ -191,16 +191,12 @@ test('deliberate red: an enforced rule with no planted break, or a false one, fa
   const withProof = provenBy =>
     proofErrors({ ...rule, enforcement: { ...rule.enforcement, provenBy } });
   assert.match(withProof([]).join(), /needs provenBy/);
+  assert.match(withProof(['DESIGN.md::serif']).join(), /must point at a test/);
   assert.match(
-    withProof([{ file: 'DESIGN.md', token: 'serif' }]).join(),
-    /must point at a test/
-  );
-  assert.match(
-    withProof([
-      { file: 'scripts/design-frontend-skill-check.test.mjs', token: 'FS-999' },
-    ]).join(),
+    withProof(['scripts/design-frontend-skill-check.test.mjs::FS-999']).join(),
     /not proven/
   );
+  assert.match(withProof(['painted:glitter']).join(), /no planted break/);
 });
 
 test('deliberate red: missing evidence, duplicate id and bad scope fail', () => {

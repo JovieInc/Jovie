@@ -32,6 +32,7 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/design-frontend-skill-check.mjs#FS-001",
+        "provenBy": ["scripts/design-frontend-skill-check.test.mjs::'FS-001'"],
         "evidence": ["scripts/design-frontend-skill-check.mjs"],
         "wiredIn": [
           {
@@ -39,13 +40,7 @@
             "token": "design-frontend-skill-check.mjs"
           }
         ],
-        "coverageNote": "Diff mode only; apps/web/{app,components,styles} and packages/ui tsx/jsx/css. Not run on data/, content/, HTML artifacts or Pen.",
-        "provenBy": [
-          {
-            "file": "scripts/design-frontend-skill-check.test.mjs",
-            "token": "'FS-001'"
-          }
-        ]
+        "coverageNote": "Diff mode only; apps/web/{app,components,styles} and packages/ui tsx/jsx/css. Not run on data/, content/, HTML artifacts or Pen."
       }
     },
     {
@@ -65,6 +60,7 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/design-frontend-skill-check.mjs#FS-002",
+        "provenBy": ["scripts/design-frontend-skill-check.test.mjs::'FS-002'"],
         "evidence": ["scripts/design-frontend-skill-check.mjs"],
         "wiredIn": [
           {
@@ -72,13 +68,7 @@
             "token": "design-frontend-skill-check.mjs"
           }
         ],
-        "coverageNote": "Diff mode only; apps/web/{app,components,styles} and packages/ui tsx/jsx/css. Not run on data/, content/, HTML artifacts or Pen.",
-        "provenBy": [
-          {
-            "file": "scripts/design-frontend-skill-check.test.mjs",
-            "token": "'FS-002'"
-          }
-        ]
+        "coverageNote": "Diff mode only; apps/web/{app,components,styles} and packages/ui tsx/jsx/css. Not run on data/, content/, HTML artifacts or Pen."
       }
     },
     {
@@ -98,6 +88,7 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/design-frontend-skill-check.mjs#FS-003",
+        "provenBy": ["scripts/design-frontend-skill-check.test.mjs::'FS-003'"],
         "evidence": ["scripts/design-frontend-skill-check.mjs"],
         "wiredIn": [
           {
@@ -105,13 +96,7 @@
             "token": "design-frontend-skill-check.mjs"
           }
         ],
-        "coverageNote": "Diff mode only; apps/web/{app,components,styles} and packages/ui tsx/jsx/css. Not run on data/, content/, HTML artifacts or Pen.",
-        "provenBy": [
-          {
-            "file": "scripts/design-frontend-skill-check.test.mjs",
-            "token": "'FS-003'"
-          }
-        ]
+        "coverageNote": "Diff mode only; apps/web/{app,components,styles} and packages/ui tsx/jsx/css. Not run on data/, content/, HTML artifacts or Pen."
       }
     },
     {
@@ -131,6 +116,7 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/design-frontend-skill-check.mjs#FS-004",
+        "provenBy": ["scripts/design-frontend-skill-check.test.mjs::'FS-004'"],
         "evidence": ["scripts/design-frontend-skill-check.mjs"],
         "wiredIn": [
           {
@@ -138,13 +124,7 @@
             "token": "design-frontend-skill-check.mjs"
           }
         ],
-        "coverageNote": "Diff mode only; apps/web/{app,components,styles} and packages/ui tsx/jsx/css. Not run on data/, content/, HTML artifacts or Pen.",
-        "provenBy": [
-          {
-            "file": "scripts/design-frontend-skill-check.test.mjs",
-            "token": "'FS-004'"
-          }
-        ]
+        "coverageNote": "Diff mode only; apps/web/{app,components,styles} and packages/ui tsx/jsx/css. Not run on data/, content/, HTML artifacts or Pen."
       }
     },
     {
@@ -164,6 +144,10 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/design-frontend-skill-check.mjs#FS-005",
+        "provenBy": [
+          "scripts/design-frontend-skill-check.test.mjs::'FS-005'",
+          "painted:small-text"
+        ],
         "evidence": [
           "scripts/design-frontend-skill-check.mjs",
           "apps/web/scripts/audit-marketing-css.mjs",
@@ -175,17 +159,7 @@
             "token": "design-frontend-skill-check.mjs"
           }
         ],
-        "coverageNote": "FS-005 remains enforced on changed UI lines. The separate post-main --marketing-css scan shadows literal px/rem declarations (including shorthand, assuming a 16px root) across marketing stylesheets. Neither measures rendered text.",
-        "provenBy": [
-          {
-            "file": "scripts/design-frontend-skill-check.test.mjs",
-            "token": "'FS-005'"
-          },
-          {
-            "file": "apps/web/tests/product-screenshots/route-dom-painted-rules-fixtures.ts",
-            "token": "'small-text': {"
-          }
-        ]
+        "coverageNote": "FS-005 remains enforced on changed UI lines. The separate post-main --marketing-css scan shadows literal px/rem declarations (including shorthand, assuming a 16px root) across marketing stylesheets. Neither measures rendered text."
       }
     },
     {
@@ -205,6 +179,7 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/design-frontend-skill-check.mjs#FS-006",
+        "provenBy": ["scripts/design-frontend-skill-check.test.mjs::'FS-006'"],
         "evidence": ["scripts/design-frontend-skill-check.mjs"],
         "wiredIn": [
           {
@@ -212,13 +187,7 @@
             "token": "design-frontend-skill-check.mjs"
           }
         ],
-        "coverageNote": "Diff mode only; apps/web/{app,components,styles} and packages/ui tsx/jsx/css. Not run on data/, content/, HTML artifacts or Pen.",
-        "provenBy": [
-          {
-            "file": "scripts/design-frontend-skill-check.test.mjs",
-            "token": "'FS-006'"
-          }
-        ]
+        "coverageNote": "Diff mode only; apps/web/{app,components,styles} and packages/ui tsx/jsx/css. Not run on data/, content/, HTML artifacts or Pen."
       }
     },
     {
@@ -238,6 +207,7 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/design-frontend-skill-check.mjs#FS-007",
+        "provenBy": ["scripts/design-frontend-skill-check.test.mjs::'FS-007'"],
         "evidence": ["scripts/design-frontend-skill-check.mjs"],
         "wiredIn": [
           {
@@ -245,13 +215,7 @@
             "token": "design-frontend-skill-check.mjs"
           }
         ],
-        "coverageNote": "Diff mode only; apps/web/{app,components,styles} and packages/ui tsx/jsx/css. Not run on data/, content/, HTML artifacts or Pen.",
-        "provenBy": [
-          {
-            "file": "scripts/design-frontend-skill-check.test.mjs",
-            "token": "'FS-007'"
-          }
-        ]
+        "coverageNote": "Diff mode only; apps/web/{app,components,styles} and packages/ui tsx/jsx/css. Not run on data/, content/, HTML artifacts or Pen."
       }
     },
     {
@@ -271,6 +235,7 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/design-frontend-skill-check.mjs#FS-008",
+        "provenBy": ["scripts/design-frontend-skill-check.test.mjs::'FS-008'"],
         "evidence": ["scripts/design-frontend-skill-check.mjs"],
         "wiredIn": [
           {
@@ -278,13 +243,7 @@
             "token": "design-frontend-skill-check.mjs"
           }
         ],
-        "coverageNote": "Diff mode only; apps/web/{app,components,styles} and packages/ui tsx/jsx/css. Not run on data/, content/, HTML artifacts or Pen.",
-        "provenBy": [
-          {
-            "file": "scripts/design-frontend-skill-check.test.mjs",
-            "token": "'FS-008'"
-          }
-        ]
+        "coverageNote": "Diff mode only; apps/web/{app,components,styles} and packages/ui tsx/jsx/css. Not run on data/, content/, HTML artifacts or Pen."
       }
     },
     {
@@ -304,6 +263,9 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/design-frontend-skill-check.mjs#FS-009",
+        "provenBy": [
+          "scripts/design-frontend-skill-check.test.mjs::FS-009 requires a marketing radius token"
+        ],
         "evidence": ["scripts/design-frontend-skill-check.mjs"],
         "wiredIn": [
           {
@@ -311,13 +273,7 @@
             "token": "design-frontend-skill-check.mjs"
           }
         ],
-        "coverageNote": "Diff mode only; apps/web/{app,components,styles} and packages/ui tsx/jsx/css. Not run on data/, content/, HTML artifacts or Pen.",
-        "provenBy": [
-          {
-            "file": "scripts/design-frontend-skill-check.test.mjs",
-            "token": "FS-009 requires a marketing radius token"
-          }
-        ]
+        "coverageNote": "Diff mode only; apps/web/{app,components,styles} and packages/ui tsx/jsx/css. Not run on data/, content/, HTML artifacts or Pen."
       }
     },
     {
@@ -357,22 +313,16 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/invariants/art-direction/accent.mjs",
+        "provenBy": [
+          "scripts/invariants/art-direction/art-direction.test.mjs::'multi-accent:apps/web/components/marketing/Both.tsx:ion+ultra'",
+          "painted:mixed-accents"
+        ],
         "evidence": ["scripts/invariants/art-direction/accent.mjs"],
         "wiredIn": [
           {
             "file": "scripts/ci-fast-lanes.mjs",
             "token": "id: 'art-direction'",
             "commandIncludes": "art-direction/run.mjs"
-          }
-        ],
-        "provenBy": [
-          {
-            "file": "scripts/invariants/art-direction/art-direction.test.mjs",
-            "token": "'multi-accent:apps/web/components/marketing/Both.tsx:ion+ultra'"
-          },
-          {
-            "file": "apps/web/tests/product-screenshots/route-dom-painted-rules-fixtures.ts",
-            "token": "'mixed-accents': {"
           }
         ]
       },
@@ -399,18 +349,15 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/invariants/art-direction/hue.mjs",
+        "provenBy": [
+          "scripts/invariants/art-direction/hue.test.mjs::flags a literal triad in one rule and an orange hex"
+        ],
         "evidence": ["scripts/invariants/art-direction/hue.mjs"],
         "wiredIn": [
           {
             "file": "scripts/ci-fast-lanes.mjs",
             "token": "id: 'art-direction'",
             "commandIncludes": "art-direction/run.mjs"
-          }
-        ],
-        "provenBy": [
-          {
-            "file": "scripts/invariants/art-direction/hue.test.mjs",
-            "token": "flags a literal triad in one rule and an orange hex"
           }
         ]
       }
@@ -432,18 +379,15 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/invariants/art-direction/images.mjs",
+        "provenBy": [
+          "scripts/invariants/art-direction/images.test.mjs::flags a high-frequency plate"
+        ],
         "evidence": ["scripts/invariants/art-direction/images.mjs"],
         "wiredIn": [
           {
             "file": "scripts/ci-fast-lanes.mjs",
             "token": "id: 'art-direction'",
             "commandIncludes": "art-direction/run.mjs"
-          }
-        ],
-        "provenBy": [
-          {
-            "file": "scripts/invariants/art-direction/images.test.mjs",
-            "token": "flags a high-frequency plate"
           }
         ]
       }
@@ -465,6 +409,9 @@
         "kind": "static+vision",
         "status": "enforced",
         "check": "images.mjs generated-ui + vision:mockup-quality",
+        "provenBy": [
+          "scripts/invariants/art-direction/images.test.mjs::flags orange mass, a second hue, and generated-ui"
+        ],
         "evidence": ["scripts/invariants/art-direction/images.mjs"],
         "wiredIn": [
           {
@@ -474,13 +421,7 @@
           }
         ],
         "coverageNote": "Static part only trusts the declared sidecar kind; vision part is shadow.",
-        "visionStatus": "shadow",
-        "provenBy": [
-          {
-            "file": "scripts/invariants/art-direction/images.test.mjs",
-            "token": "flags orange mass, a second hue, and generated-ui"
-          }
-        ]
+        "visionStatus": "shadow"
       }
     },
     {
@@ -500,18 +441,15 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/invariants/art-direction/hero-scroll.mjs",
+        "provenBy": [
+          "scripts/invariants/art-direction/hero-scroll.test.mjs::flags wheel preventDefault"
+        ],
         "evidence": ["scripts/invariants/art-direction/hero-scroll.mjs"],
         "wiredIn": [
           {
             "file": "scripts/ci-fast-lanes.mjs",
             "token": "id: 'art-direction'",
             "commandIncludes": "art-direction/run.mjs"
-          }
-        ],
-        "provenBy": [
-          {
-            "file": "scripts/invariants/art-direction/hero-scroll.test.mjs",
-            "token": "flags wheel preventDefault"
           }
         ]
       }
@@ -541,18 +479,15 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/invariants/art-direction/container-width.mjs",
+        "provenBy": [
+          "scripts/invariants/art-direction/container-width.test.mjs::flags a rogue page width"
+        ],
         "evidence": ["scripts/invariants/art-direction/container-width.mjs"],
         "wiredIn": [
           {
             "file": "scripts/ci-fast-lanes.mjs",
             "token": "id: 'marketing-container-width'",
             "commandIncludes": "container-width.test.mjs"
-          }
-        ],
-        "provenBy": [
-          {
-            "file": "scripts/invariants/art-direction/container-width.test.mjs",
-            "token": "flags a rogue page width"
           }
         ]
       }
@@ -574,18 +509,15 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/invariants/art-direction/surface-media.mjs",
+        "provenBy": [
+          "scripts/invariants/art-direction/surface-media.test.mjs::fails a hero scope that drops the fallback"
+        ],
         "evidence": ["scripts/invariants/art-direction/surface-media.mjs"],
         "wiredIn": [
           {
             "file": "scripts/ci-fast-lanes.mjs",
             "token": "id: 'art-direction'",
             "commandIncludes": "art-direction/run.mjs"
-          }
-        ],
-        "provenBy": [
-          {
-            "file": "scripts/invariants/art-direction/surface-media.test.mjs",
-            "token": "fails a hero scope that drops the fallback"
           }
         ]
       }
@@ -607,18 +539,15 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/invariants/copy-leak/check.mjs",
+        "provenBy": [
+          "scripts/invariants/copy-leak/copy-leak.test.mjs::deliberate-red CLI proof"
+        ],
         "evidence": ["scripts/invariants/copy-leak/check.mjs"],
         "wiredIn": [
           {
             "file": "scripts/ci-fast-lanes.mjs",
             "token": "id: 'copy-leak'",
             "commandIncludes": "copy-leak/check.mjs"
-          }
-        ],
-        "provenBy": [
-          {
-            "file": "scripts/invariants/copy-leak/copy-leak.test.mjs",
-            "token": "deliberate-red CLI proof"
           }
         ]
       }
@@ -640,18 +569,15 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/invariants/icp-language/check.mjs",
+        "provenBy": [
+          "scripts/invariants/icp-language/icp-language.test.mjs::baseline writer refuses new violations"
+        ],
         "evidence": ["scripts/invariants/icp-language/check.mjs"],
         "wiredIn": [
           {
             "file": "scripts/ci-fast-lanes.mjs",
             "token": "id: 'icp-language'",
             "commandIncludes": "icp-language/check.mjs"
-          }
-        ],
-        "provenBy": [
-          {
-            "file": "scripts/invariants/icp-language/icp-language.test.mjs",
-            "token": "baseline writer refuses new violations"
           }
         ]
       }
@@ -673,6 +599,9 @@
         "kind": "static",
         "status": "enforced",
         "check": "packages/copy/rules.ts",
+        "provenBy": [
+          "packages/copy/lint.test.ts::'Drop your next single today.'"
+        ],
         "evidence": ["packages/copy/rules.ts", "packages/copy/lint.test.ts"],
         "wiredIn": [
           {
@@ -680,13 +609,7 @@
             "token": "copy:check"
           }
         ],
-        "coverageNote": "Runs on registered writing surfaces only (scripts/invariants/writing-surfaces-registry.json); PR bodies and founder HTML are not covered.",
-        "provenBy": [
-          {
-            "file": "packages/copy/lint.test.ts",
-            "token": "'Drop your next single today.'"
-          }
-        ]
+        "coverageNote": "Runs on registered writing surfaces only (scripts/invariants/writing-surfaces-registry.json); PR bodies and founder HTML are not covered."
       }
     },
     {
@@ -778,14 +701,8 @@
           }
         ],
         "provenBy": [
-          {
-            "file": "scripts/design-frontend-skill-check.test.mjs",
-            "token": "'FS-012'"
-          },
-          {
-            "file": "apps/web/tests/product-screenshots/route-dom-painted-rules-fixtures.ts",
-            "token": "'uppercase-label': {"
-          }
+          "scripts/design-frontend-skill-check.test.mjs::'FS-012'",
+          "painted:uppercase-label"
         ],
         "coverageNote": "Added lines only. The rendered page check also measures painted capitals. Ratcheted per page and width by route-dom-painted-baseline.json; a new page starts at zero."
       }
@@ -947,6 +864,9 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/invariants/native-spacing-scale.mjs (native); rendered bbox check planned",
+        "provenBy": [
+          "scripts/invariants/native-spacing-scale.test.mjs::fails on conservative growth"
+        ],
         "evidence": ["scripts/invariants/native-spacing-scale.mjs"],
         "wiredIn": [
           {
@@ -954,13 +874,7 @@
             "token": "native-spacing-scale-ratchet.test.ts"
           }
         ],
-        "coverageNote": "Native spacing only; no rendered bounding-box check yet.",
-        "provenBy": [
-          {
-            "file": "scripts/invariants/native-spacing-scale.test.mjs",
-            "token": "fails on conservative growth"
-          }
-        ]
+        "coverageNote": "Native spacing only; no rendered bounding-box check yet."
       }
     },
     {
@@ -980,6 +894,9 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/invariants/pen-token-parity.mjs, pen-still-diff.mjs",
+        "provenBy": [
+          "scripts/invariants/pen-token-parity.test.mjs::changed color and numeric values both fail parity"
+        ],
         "evidence": [
           "scripts/invariants/pen-token-parity.mjs",
           "scripts/invariants/pen-still-diff.mjs"
@@ -991,13 +908,7 @@
             "commandIncludes": "pen-token-parity"
           }
         ],
-        "coverageNote": "Token parity and stills only; instance-override drift (#23326) not detected.",
-        "provenBy": [
-          {
-            "file": "scripts/invariants/pen-token-parity.test.mjs",
-            "token": "changed color and numeric values both fail parity"
-          }
-        ]
+        "coverageNote": "Token parity and stills only; instance-override drift (#23326) not detected."
       }
     },
     {
@@ -1057,6 +968,9 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/invariants/art-direction/no-invented-customer.mjs",
+        "provenBy": [
+          "scripts/invariants/art-direction/no-invented-customer.test.mjs::rejects the personal name and verified badge"
+        ],
         "evidence": [
           "scripts/invariants/art-direction/no-invented-customer.mjs",
           "scripts/invariants/art-direction/no-invented-customer.test.mjs"
@@ -1066,12 +980,6 @@
             "file": "scripts/ci-fast-lanes.mjs",
             "token": "id: 'art-direction'",
             "commandIncludes": "art-direction/run.mjs"
-          }
-        ],
-        "provenBy": [
-          {
-            "file": "scripts/invariants/art-direction/no-invented-customer.test.mjs",
-            "token": "rejects the personal name and verified badge"
           }
         ]
       }
@@ -1147,6 +1055,9 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/invariants/art-direction/surface-media.mjs",
+        "provenBy": [
+          "scripts/invariants/art-direction/surface-media.test.mjs::fails an effect whose file drops prefers-reduced-motion"
+        ],
         "evidence": [
           "scripts/invariants/art-direction/surface-media.mjs",
           "docs/design-system/motion-effects.json"
@@ -1156,12 +1067,6 @@
             "file": "scripts/ci-fast-lanes.mjs",
             "token": "id: 'art-direction'",
             "commandIncludes": "art-direction/run.mjs"
-          }
-        ],
-        "provenBy": [
-          {
-            "file": "scripts/invariants/art-direction/surface-media.test.mjs",
-            "token": "fails an effect whose file drops prefers-reduced-motion"
           }
         ]
       }
@@ -1183,6 +1088,9 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/anti-slop/run.mjs validate",
+        "provenBy": [
+          "scripts/anti-slop/anti-slop.test.mjs::label ratchet permits legacy only"
+        ],
         "evidence": [
           "scripts/anti-slop/lib.mjs",
           "scripts/anti-slop/anti-slop.test.mjs"
@@ -1194,13 +1102,7 @@
             "commandIncludes": "anti-slop/run.mjs validate"
           }
         ],
-        "coverageNote": "Literal title attributes in settings routes and components/shell TSX; bounded generic words, exact-line shrink-only baseline. Dynamic labels and other copy remain under existing copy rules.",
-        "provenBy": [
-          {
-            "file": "scripts/anti-slop/anti-slop.test.mjs",
-            "token": "label ratchet permits legacy only"
-          }
-        ]
+        "coverageNote": "Literal title attributes in settings routes and components/shell TSX; bounded generic words, exact-line shrink-only baseline. Dynamic labels and other copy remain under existing copy rules."
       }
     },
     {
@@ -1234,6 +1136,9 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/anti-slop/run.mjs validate",
+        "provenBy": [
+          "scripts/anti-slop/anti-slop.test.mjs::dashboard color rules catch each misuse"
+        ],
         "evidence": [
           "scripts/anti-slop/lib.mjs",
           "scripts/anti-slop/anti-slop.test.mjs",
@@ -1247,13 +1152,7 @@
             "commandIncludes": "anti-slop/run.mjs validate"
           }
         ],
-        "coverageNote": "Dashboard TS/TSX (home-loop, admin, dashboard, link-analytics, opportunity-inbox, Sparkline, PerformanceCard, ContentMetric*, hud and shell admin, dashboard and insights routes) plus system-b-app.css. Line patterns: direction-keyed sentiment maps, data-direction color selectors, hsl(var(--color-*)), accent chart strokes, fixed accent or status classes on metric icons and values, raw status palette, neon status text. Exact-line, shrink-only baseline.",
-        "provenBy": [
-          {
-            "file": "scripts/anti-slop/anti-slop.test.mjs",
-            "token": "dashboard color rules catch each misuse"
-          }
-        ]
+        "coverageNote": "Dashboard TS/TSX (home-loop, admin, dashboard, link-analytics, opportunity-inbox, Sparkline, PerformanceCard, ContentMetric*, hud and shell admin, dashboard and insights routes) plus system-b-app.css. Line patterns: direction-keyed sentiment maps, data-direction color selectors, hsl(var(--color-*)), accent chart strokes, fixed accent or status classes on metric icons and values, raw status palette, neon status text. Exact-line, shrink-only baseline."
       }
     },
     {
@@ -1287,6 +1186,9 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/anti-slop/brand-name.mjs",
+        "provenBy": [
+          "apps/web/tests/unit/marketing/design-rules-guards.test.ts::flags JOVIE, prose jovie"
+        ],
         "evidence": ["scripts/anti-slop/brand-name.mjs"],
         "wiredIn": [
           {
@@ -1299,13 +1201,7 @@
             "token": "scripts/anti-slop/brand-name-messages.mjs"
           }
         ],
-        "coverageNote": "Whole-repo scan (no baseline; exact historical text, identifiers and one intentional negative assertion excepted) on every PR, plus the PR title, body and commit messages in Source Validation using the trusted base copy. Pen files are encrypted: scan their HTML/CSS export with run.mjs check --files.",
-        "provenBy": [
-          {
-            "file": "apps/web/tests/unit/marketing/design-rules-guards.test.ts",
-            "token": "flags JOVIE, prose jovie"
-          }
-        ]
+        "coverageNote": "Whole-repo scan (no baseline; exact historical text, identifiers and one intentional negative assertion excepted) on every PR, plus the PR title, body and commit messages in Source Validation using the trusted base copy. Pen files are encrypted: scan their HTML/CSS export with run.mjs check --files."
       }
     },
     {
@@ -1500,6 +1396,9 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/anti-slop/docs-first.mjs (added lines only, trusted base copy) + scripts/anti-slop/docs-first.test.mjs (deliberate-red fixtures)",
+        "provenBy": [
+          "scripts/anti-slop/docs-first.test.mjs::seeded PR in a real repo fails"
+        ],
         "evidence": [
           "scripts/anti-slop/docs-first.mjs",
           "scripts/anti-slop/docs-first.test.mjs",
@@ -1516,13 +1415,7 @@
             "token": "scripts/anti-slop/docs-first.mjs"
           }
         ],
-        "coverageNote": "Scans only lines a PR adds, so the 83 existing hits stay until someone touches them. Library rules fire only when that library is declared in package.json or apps/web/package.json.",
-        "provenBy": [
-          {
-            "file": "scripts/anti-slop/docs-first.test.mjs",
-            "token": "seeded PR in a real repo fails"
-          }
-        ]
+        "coverageNote": "Scans only lines a PR adds, so the 83 existing hits stay until someone touches them. Library rules fire only when that library is declared in package.json or apps/web/package.json."
       }
     },
     {
@@ -1542,6 +1435,9 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/anti-slop/dead-doc-paths.mjs (per-file ratchet) + scripts/anti-slop/dead-doc-paths.test.mjs",
+        "provenBy": [
+          "scripts/anti-slop/dead-doc-paths.test.mjs::deliberate red: a doc naming a missing path"
+        ],
         "evidence": [
           "scripts/anti-slop/dead-doc-paths.mjs",
           "scripts/anti-slop/dead-doc-paths.test.mjs",
@@ -1554,13 +1450,7 @@
             "commandIncludes": "anti-slop/dead-doc-paths.mjs"
           }
         ],
-        "coverageNote": "Scans docs/, canon/, .claude/rules/ and root markdown, except CHANGELOG.md history. Backticked paths resolve from the repo root or apps/web; links resolve from the doc. Run --write after fixing references to lower the baseline.",
-        "provenBy": [
-          {
-            "file": "scripts/anti-slop/dead-doc-paths.test.mjs",
-            "token": "deliberate red: a doc naming a missing path"
-          }
-        ]
+        "coverageNote": "Scans docs/, canon/, .claude/rules/ and root markdown, except CHANGELOG.md history. Backticked paths resolve from the repo root or apps/web; links resolve from the doc. Run --write after fixing references to lower the baseline."
       }
     },
     {
@@ -1589,6 +1479,9 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/invariants/art-direction/no-grid-lines.test.mjs",
+        "provenBy": [
+          "scripts/invariants/art-direction/no-grid-lines.test.mjs::catches the grids it is meant to catch"
+        ],
         "evidence": ["scripts/invariants/art-direction/no-grid-lines.test.mjs"],
         "wiredIn": [
           {
@@ -1597,13 +1490,7 @@
             "commandIncludes": "no-grid-lines.test.mjs"
           }
         ],
-        "coverageNote": "CSS under the homepage, marketing and site component roots and the (home)/(marketing) route groups. Runs on any PR that touches those roots, including CSS-only changes, and in merge groups through the full web unit suite.",
-        "provenBy": [
-          {
-            "file": "scripts/invariants/art-direction/no-grid-lines.test.mjs",
-            "token": "catches the grids it is meant to catch"
-          }
-        ]
+        "coverageNote": "CSS under the homepage, marketing and site component roots and the (home)/(marketing) route groups. Runs on any PR that touches those roots, including CSS-only changes, and in merge groups through the full web unit suite."
       }
     },
     {
@@ -1674,12 +1561,7 @@
             "token": "tests/product-screenshots/route-dom-certification.spec.ts"
           }
         ],
-        "provenBy": [
-          {
-            "file": "apps/web/tests/product-screenshots/route-dom-painted-rules-fixtures.ts",
-            "token": "'hard-divider': {"
-          }
-        ],
+        "provenBy": ["painted:hard-divider"],
         "coverageNote": "Measures painted lines 240px or longer on public pages and app screens, tables excepted. Ratcheted per page and width by route-dom-painted-baseline.json; a new page starts at zero."
       }
     },
@@ -1721,6 +1603,9 @@
         "kind": "static",
         "status": "enforced",
         "check": "apps/web/tests/unit/marketing/truthful-product-visuals.test.ts",
+        "provenBy": [
+          "apps/web/tests/unit/marketing/truthful-product-visuals.test.ts::flags a hand-built mock dashboard"
+        ],
         "evidence": [
           "apps/web/tests/unit/marketing/truthful-product-visuals.test.ts"
         ],
@@ -1730,13 +1615,7 @@
             "token": "tests/unit/marketing/truthful-product-visuals.test.ts"
           }
         ],
-        "coverageNote": "Generated imagery is separately covered by ASR-013.",
-        "provenBy": [
-          {
-            "file": "apps/web/tests/unit/marketing/truthful-product-visuals.test.ts",
-            "token": "flags a hand-built mock dashboard"
-          }
-        ]
+        "coverageNote": "Generated imagery is separately covered by ASR-013."
       }
     },
     {
@@ -1818,6 +1697,10 @@
         "kind": "static",
         "status": "enforced",
         "check": "apps/web/tests/unit/marketing/design-rules-guards.test.ts",
+        "provenBy": [
+          "apps/web/tests/unit/marketing/design-rules-guards.test.ts::flags chromatic fills",
+          "painted:accent-fill"
+        ],
         "evidence": [
           "apps/web/tests/unit/marketing/design-rules-guards.test.ts"
         ],
@@ -1828,17 +1711,7 @@
             "commandIncludes": "design-rules-guards.test.ts"
           }
         ],
-        "coverageNote": "Chromatic fill utilities and raw fills are zero-tolerance; per-item accent maps are a shrink-only baseline (per-item-accent.baseline.json). Pen frames are checked by scripts/design/pen-marketing-lint.js. Photo grading is not linted; album and release art are exempt.",
-        "provenBy": [
-          {
-            "file": "apps/web/tests/unit/marketing/design-rules-guards.test.ts",
-            "token": "flags chromatic fills"
-          },
-          {
-            "file": "apps/web/tests/product-screenshots/route-dom-painted-rules-fixtures.ts",
-            "token": "'accent-fill': {"
-          }
-        ]
+        "coverageNote": "Chromatic fill utilities and raw fills are zero-tolerance; per-item accent maps are a shrink-only baseline (per-item-accent.baseline.json). Pen frames are checked by scripts/design/pen-marketing-lint.js. Photo grading is not linted; album and release art are exempt."
       }
     },
     {
@@ -1859,6 +1732,9 @@
         "kind": "static",
         "status": "enforced",
         "check": "apps/web/tests/unit/marketing/design-rules-guards.test.ts",
+        "provenBy": [
+          "apps/web/tests/unit/marketing/design-rules-guards.test.ts::detects the same closing headline on two pages"
+        ],
         "evidence": [
           "apps/web/tests/unit/marketing/design-rules-guards.test.ts"
         ],
@@ -1869,13 +1745,7 @@
             "commandIncludes": "design-rules-guards.test.ts"
           }
         ],
-        "coverageNote": "Character budgets are a conservative proxy for ASR-050 rendered line limits. Two repeats are grandfathered in the test.",
-        "provenBy": [
-          {
-            "file": "apps/web/tests/unit/marketing/design-rules-guards.test.ts",
-            "token": "detects the same closing headline on two pages"
-          }
-        ]
+        "coverageNote": "Character budgets are a conservative proxy for ASR-050 rendered line limits. Two repeats are grandfathered in the test."
       }
     },
     {
@@ -1896,6 +1766,9 @@
         "kind": "static",
         "status": "enforced",
         "check": "apps/web/tests/unit/marketing/design-rules-guards.test.ts",
+        "provenBy": [
+          "apps/web/tests/unit/marketing/design-rules-guards.test.ts::flags JOVIE, prose jovie"
+        ],
         "evidence": [
           "apps/web/tests/unit/marketing/design-rules-guards.test.ts"
         ],
@@ -1906,13 +1779,7 @@
             "commandIncludes": "design-rules-guards.test.ts"
           }
         ],
-        "coverageNote": "Scans marketing roots and data/*Copy.ts only; emails and metadata are not yet scanned. Shrink-only baseline brand-casing.baseline.json.",
-        "provenBy": [
-          {
-            "file": "apps/web/tests/unit/marketing/design-rules-guards.test.ts",
-            "token": "flags JOVIE, prose jovie"
-          }
-        ]
+        "coverageNote": "Scans marketing roots and data/*Copy.ts only; emails and metadata are not yet scanned. Shrink-only baseline brand-casing.baseline.json."
       }
     },
     {
@@ -1933,6 +1800,9 @@
         "kind": "static",
         "status": "enforced",
         "check": "apps/web/tests/unit/marketing/design-rules-guards.test.ts",
+        "provenBy": [
+          "apps/web/tests/unit/marketing/design-rules-guards.test.ts::flags css, tailwind arbitrary and named aspects"
+        ],
         "evidence": [
           "apps/web/tests/unit/marketing/design-rules-guards.test.ts"
         ],
@@ -1943,13 +1813,7 @@
             "commandIncludes": "design-rules-guards.test.ts"
           }
         ],
-        "coverageNote": "Declared CSS and Tailwind aspects only; next/image width and height are not scanned. Existing 31 aspects are a shrink-only baseline (cinematic-aspect.baseline.json).",
-        "provenBy": [
-          {
-            "file": "apps/web/tests/unit/marketing/design-rules-guards.test.ts",
-            "token": "flags css, tailwind arbitrary and named aspects"
-          }
-        ]
+        "coverageNote": "Declared CSS and Tailwind aspects only; next/image width and height are not scanned. Existing 31 aspects are a shrink-only baseline (cinematic-aspect.baseline.json)."
       }
     },
     {
@@ -1970,6 +1834,9 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/design-frontend-skill-check.mjs#FS-010",
+        "provenBy": [
+          "scripts/design-frontend-skill-check.test.mjs::FS-010 flags colour grades"
+        ],
         "evidence": [
           "scripts/design-frontend-skill-check.mjs",
           "scripts/design-frontend-skill-check.test.mjs"
@@ -1980,13 +1847,7 @@
             "token": "design-frontend-skill-check.mjs"
           }
         ],
-        "coverageNote": "Diff mode only, like FS-007; the 36 existing filter and blend uses are not re-checked. saturate is exempt as a glass material property, and custom-property (token) definitions are exempt because the token is the source.",
-        "provenBy": [
-          {
-            "file": "scripts/design-frontend-skill-check.test.mjs",
-            "token": "FS-010 flags colour grades"
-          }
-        ]
+        "coverageNote": "Diff mode only, like FS-007; the 36 existing filter and blend uses are not re-checked. saturate is exempt as a glass material property, and custom-property (token) definitions are exempt because the token is the source."
       }
     },
     {
@@ -2125,16 +1986,7 @@
             "token": "tests/product-screenshots/route-dom-certification.spec.ts"
           }
         ],
-        "provenBy": [
-          {
-            "file": "apps/web/tests/product-screenshots/route-dom-painted-rules-fixtures.ts",
-            "token": "'accent-text': {"
-          },
-          {
-            "file": "apps/web/tests/product-screenshots/route-dom-painted-rules-fixtures.ts",
-            "token": "'mixed-accents': {"
-          }
-        ],
+        "provenBy": ["painted:accent-text", "painted:mixed-accents"],
         "coverageNote": "Paint is measured; which thing deserves the accent stays a judgment. Two treatments on one element are not measured yet. Ratcheted per page and width by route-dom-painted-baseline.json; a new page starts at zero.",
         "visionStatus": "shadow"
       }
@@ -2206,6 +2058,10 @@
         "kind": "static",
         "status": "enforced",
         "check": "apps/web/tests/unit/design-system/table-system-ratchet.test.ts",
+        "provenBy": [
+          "scripts/design-frontend-skill-check.test.mjs::'FS-014'",
+          "painted:table-row-height"
+        ],
         "evidence": [
           "apps/web/tests/unit/design-system/table-system-ratchet.test.ts",
           "apps/web/tests/unit/design-system/table-system.baseline.json"
@@ -2216,17 +2072,7 @@
             "token": "tests/unit/design-system tests/unit/analytics-metrics-layer-guard.test.ts"
           }
         ],
-        "coverageNote": "The existing design-system test lane checks web source files for native JSX tables, direct TanStack table usage, explicit ARIA grids, and literal row heights. Existing exceptions are recorded per file.",
-        "provenBy": [
-          {
-            "file": "scripts/design-frontend-skill-check.test.mjs",
-            "token": "'FS-014'"
-          },
-          {
-            "file": "apps/web/tests/product-screenshots/route-dom-painted-rules-fixtures.ts",
-            "token": "'table-row-height': {"
-          }
-        ]
+        "coverageNote": "The existing design-system test lane checks web source files for native JSX tables, direct TanStack table usage, explicit ARIA grids, and literal row heights. Existing exceptions are recorded per file."
       }
     },
     {
@@ -2329,6 +2175,10 @@
         "kind": "static",
         "status": "enforced",
         "check": "apps/web/tests/unit/marketing/design-rules-guards.test.ts",
+        "provenBy": [
+          "apps/web/tests/unit/marketing/design-rules-guards.test.ts::flags the split shell",
+          "painted:text-columns"
+        ],
         "evidence": [
           "apps/web/tests/unit/marketing/design-rules-guards.test.ts",
           "apps/web/tests/unit/marketing/split-text-layout.baseline.json"
@@ -2340,17 +2190,7 @@
             "commandIncludes": "design-rules-guards.test.ts"
           }
         ],
-        "coverageNote": "Flags MarketingHero variant='split' and every split catalog variant without media (two columns of words) everywhere. Split media variants (stamps and routeManifest.ts bindings) fail unless MarketingFeatureHero renders them as the phone or panel kind, and MarketingFeatureHero.css must hold the product at 700px x1.4 (panel) and 430px (phone) at desktop. Existing uses are a shrink-only baseline (split-text-layout.baseline.json); new ones fail. Hand-built two-column grids without a variant stamp are not scanned.",
-        "provenBy": [
-          {
-            "file": "apps/web/tests/unit/marketing/design-rules-guards.test.ts",
-            "token": "flags the split shell"
-          },
-          {
-            "file": "apps/web/tests/product-screenshots/route-dom-painted-rules-fixtures.ts",
-            "token": "'text-columns': {"
-          }
-        ]
+        "coverageNote": "Flags MarketingHero variant='split' and every split catalog variant without media (two columns of words) everywhere. Split media variants (stamps and routeManifest.ts bindings) fail unless MarketingFeatureHero renders them as the phone or panel kind, and MarketingFeatureHero.css must hold the product at 700px x1.4 (panel) and 430px (phone) at desktop. Existing uses are a shrink-only baseline (split-text-layout.baseline.json); new ones fail. Hand-built two-column grids without a variant stamp are not scanned."
       }
     },
     {
@@ -2381,16 +2221,7 @@
             "token": "tests/product-screenshots/route-dom-certification.spec.ts"
           }
         ],
-        "provenBy": [
-          {
-            "file": "apps/web/tests/product-screenshots/route-dom-painted-rules-fixtures.ts",
-            "token": "'control-inset': {"
-          },
-          {
-            "file": "apps/web/tests/product-screenshots/route-dom-painted-rules-fixtures.ts",
-            "token": "'control-height': {"
-          }
-        ],
+        "provenBy": ["painted:control-inset", "painted:control-height"],
         "coverageNote": "One-line pills are measured as painted. The shared 32px button is listed under shared until its sides are widened. Ratcheted per page and width by route-dom-painted-baseline.json; a new page starts at zero."
       }
     },
@@ -2422,12 +2253,7 @@
             "token": "tests/product-screenshots/route-dom-certification.spec.ts"
           }
         ],
-        "provenBy": [
-          {
-            "file": "apps/web/tests/product-screenshots/route-dom-painted-rules-fixtures.ts",
-            "token": "'press-scale': {"
-          }
-        ],
+        "provenBy": ["painted:press-scale"],
         "coverageNote": "Read from the live stylesheet, so tokens, utilities and page CSS all count. The shared press utility is listed under shared until it stops scaling. Ratcheted per page and width by route-dom-painted-baseline.json; a new page starts at zero."
       }
     },
@@ -2459,12 +2285,7 @@
             "token": "design-frontend-skill-check.mjs"
           }
         ],
-        "provenBy": [
-          {
-            "file": "scripts/design-frontend-skill-check.test.mjs",
-            "token": "'FS-016'"
-          }
-        ],
+        "provenBy": ["scripts/design-frontend-skill-check.test.mjs::'FS-016'"],
         "coverageNote": "Added lines only: a label that names a private or secret link."
       }
     },
@@ -2497,12 +2318,7 @@
             "token": "design-frontend-skill-check.mjs"
           }
         ],
-        "provenBy": [
-          {
-            "file": "scripts/design-frontend-skill-check.test.mjs",
-            "token": "'FS-019'"
-          }
-        ],
+        "provenBy": ["scripts/design-frontend-skill-check.test.mjs::'FS-019'"],
         "coverageNote": "Added lines only: a rounded pill whose whole label is a service name. The chip ratchet covers other parallel owners."
       }
     }

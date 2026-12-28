@@ -64,25 +64,35 @@ export function wiringProblem(wire, root) {
     : `${wire.file} has no live line with ${JSON.stringify(wire.token)}`;
 }
 
-const PROOF_FILE =
-  /(?:\.(?:test|spec)\.[cm]?[jt]sx?|-fixtures\.ts|\/fixtures?\/.+)$/u;
+const PROOF_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/u;
+const PAINTED_FIXTURES =
+  'apps/web/tests/product-screenshots/route-dom-painted-rules-fixtures.ts';
 
 /**
  * Wired is not proven: a check can run on every PR and never have caught
- * anything. An enforced rule names the planted break that its check must catch
- * (provenBy {file, token}, in a file that runs in CI).
+ * anything. An enforced rule names the planted break its check must catch:
+ * `test file::text in it`, or `painted:kind` for the rendered page fixtures.
  */
 export function proofErrors(rule, root = REPO_ROOT) {
   const { status, provenBy = [] } = rule.enforcement ?? {};
   if (status !== 'enforced') return [];
   if (!provenBy.length)
     return [
-      `${rule.id}: enforced rule needs provenBy {file, token}: a planted break its check catches`,
+      `${rule.id}: enforced rule needs provenBy: a planted break its check catches`,
     ];
   return provenBy.flatMap(proof => {
-    if (!PROOF_FILE.test(proof.file ?? ''))
-      return [`${rule.id}: provenBy must point at a test: ${proof.file}`];
-    const problem = wiringProblem({ ...proof, commandIncludes: null }, root);
+    const kind = /^painted:([\w-]+)$/u.exec(proof)?.[1];
+    if (kind) {
+      const fixtures = join(root, PAINTED_FIXTURES);
+      const text = existsSync(fixtures) ? readFileSync(fixtures, 'utf8') : '';
+      return new RegExp(`^  '?${kind}'?: \\{`, 'mu').test(text)
+        ? []
+        : [`${rule.id}: not proven: no planted break for ${proof}`];
+    }
+    const [file, token] = proof.split('::');
+    if (!token || !PROOF_FILE.test(file))
+      return [`${rule.id}: provenBy must point at a test: ${proof}`];
+    const problem = wiringProblem({ file, token }, root);
     return problem ? [`${rule.id}: not proven: ${problem}`] : [];
   });
 }
