@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 const PAGE = 'app/(marketing)/changelog/page.tsx';
 const SIGNUP = 'app/(marketing)/changelog/ChangelogEmailSignup.tsx';
+const SIGNUP_COPY = 'app/(marketing)/changelog/changelog-signup-defaults.ts';
 const ARCHIVE = 'components/marketing/changelog/CustomerChangelogArchive.tsx';
 const EDITORIAL_CSS = 'app/(marketing)/changelog/changelog-editorial.css';
 const DAY_ROW_CSS = 'app/(marketing)/changelog/changelog-day-row.css';
@@ -15,7 +16,9 @@ function readWebSource(path: string): string {
 describe('customer changelog IA contract', () => {
   it('keeps /changelog on customer outcomes instead of the release log', () => {
     const page = readWebSource(PAGE);
-    const signup = readWebSource(SIGNUP);
+    const signup = [readWebSource(SIGNUP), readWebSource(SIGNUP_COPY)].join(
+      '\n'
+    );
     const archive = [
       readWebSource(ARCHIVE),
       readWebSource('components/marketing/changelog/ChangelogDayRow.tsx'),
