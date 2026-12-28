@@ -44,8 +44,13 @@ vi.mock('@/lib/db/schema/leads', () => ({
     status: 'status',
     fitScore: 'fit_score',
     hasRepresentation: 'has_representation',
-    spotifyFollowers: 'spotify_followers',
-    spotifyPopularity: 'spotify_popularity',
+    outreachRoute: 'outreach_route',
+    get spotifyFollowers() {
+      throw new Error('Unexpected follower filter');
+    },
+    get spotifyPopularity() {
+      throw new Error('Unexpected popularity filter');
+    },
   },
   leadPipelineSettings: { id: 'id' },
 }));

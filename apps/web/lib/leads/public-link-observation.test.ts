@@ -50,14 +50,16 @@ describe('public link observation', () => {
           links: ['https://open.spotify.com/artist/northlinefixture'],
         })
       );
-      expect(withMusic.outcome).toBe('qualified');
-      expect(withMusic.fitScore).toBe(25);
+      expect(withMusic.outcome).toBe('disqualified');
+      expect(withMusic.fitScore).toBe(0);
+      expect(withMusic.disqualificationReason).toBe('no_spend_signal');
     }
   );
 
   it('qualifies a Feature.fm page that links Spotify', () => {
     const decision = qualifyObservedPublicLink(
       page({
+        text: 'Tour dates and merch',
         url: 'https://ffm.to/northline',
         displayName: 'Northline',
         bio: 'DJ and producer. Reach northline@example.com',
@@ -83,6 +85,7 @@ describe('public link observation', () => {
   it('disqualifies a contest page that would otherwise pass', () => {
     const decision = qualifyObservedPublicLink(
       page({
+        text: 'Tour dates and merch',
         url: 'https://ffm.to/win-a-copy',
         displayName: 'Enter to win a copy of the single',
         links: [{ url: 'https://open.spotify.com/artist/contestfixture' }],
@@ -96,6 +99,7 @@ describe('public link observation', () => {
   it('keeps a relationship hold in the qualified list and tags it', () => {
     const decision = qualifyObservedPublicLink(
       page({
+        text: 'Tour dates and merch',
         url: 'https://linktr.ee/djdannic',
         displayName: 'Dannic',
         bio: 'DJ',
@@ -114,6 +118,7 @@ describe('public link observation', () => {
   it('tags an Armada note without treating it as a hold', () => {
     const decision = qualifyObservedPublicLink(
       page({
+        text: 'Tour dates and merch',
         url: 'https://laylo.com/northline',
         displayName: 'Northline',
         bio: 'Out now on Armada',

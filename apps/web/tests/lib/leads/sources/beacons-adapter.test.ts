@@ -29,7 +29,10 @@ vi.mock('@/lib/leads/google-cse', () => ({
   searchWebWithStatus: searchWebWithStatusMock,
 }));
 
-import { BeaconsDiscoveryAdapter } from '@/lib/leads/sources/beacons-adapter';
+import {
+  BeaconsDiscoveryAdapter,
+  qualifyStoredBeaconsProfile,
+} from '@/lib/leads/sources/beacons-adapter';
 
 const adapter = new BeaconsDiscoveryAdapter();
 
@@ -94,6 +97,14 @@ describe('BeaconsDiscoveryAdapter', () => {
   });
 
   describe('qualify', () => {
+    it('never opens a source page to qualify or extract signals', async () => {
+      const url = 'https://beacons.ai/glassestuary';
+      expect((await adapter.qualify(url)).status).toBe('disqualified');
+      expect(await adapter.extractSignals(url)).toEqual({});
+      expect(fetchBeaconsDocumentMock).not.toHaveBeenCalled();
+      expect(extractBeaconsMock).not.toHaveBeenCalled();
+    });
+
     it('qualifies a paid-tier profile with Spotify', async () => {
       fetchBeaconsDocumentMock.mockResolvedValue('<html/>');
       extractBeaconsMock.mockReturnValue({
@@ -107,7 +118,8 @@ describe('BeaconsDiscoveryAdapter', () => {
       });
       detectBeaconsPaidTierMock.mockReturnValue(true);
 
-      const result = await adapter.qualify('https://beacons.ai/artist');
+      const result = qualifyStoredBeaconsProfile('<html/>');
+      expect(fetchBeaconsDocumentMock).not.toHaveBeenCalled();
       expect(result.status).toBe('qualified');
       expect(result.sourcePlatform).toBe('beacons');
       expect(result.hasSpotifyLink).toBe(true);
@@ -127,7 +139,8 @@ describe('BeaconsDiscoveryAdapter', () => {
       });
       detectBeaconsPaidTierMock.mockReturnValue(null);
 
-      const result = await adapter.qualify('https://beacons.ai/artist');
+      const result = qualifyStoredBeaconsProfile('<html/>');
+      expect(fetchBeaconsDocumentMock).not.toHaveBeenCalled();
       expect(result.status).toBe('disqualified');
       expect(result.disqualificationReason).toBe('no_spotify');
     });

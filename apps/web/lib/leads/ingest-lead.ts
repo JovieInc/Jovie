@@ -4,7 +4,6 @@ import { type Lead, leads } from '@/lib/db/schema/leads';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { captureError } from '@/lib/error-tracking';
 import { resolveHostedAvatarUrl } from '@/lib/ingestion/flows/avatar-hosting';
-import { fetchFullExtractionProfile } from '@/lib/ingestion/flows/full-extraction-flow';
 import { checkExistingProfile } from '@/lib/ingestion/flows/profile-operations';
 import {
   handleNewProfileIngest,
@@ -14,17 +13,11 @@ import {
   enqueueDspArtistDiscoveryJob,
   enqueueMusicFetchEnrichmentJob,
 } from '@/lib/ingestion/jobs';
-import {
-  extractLayloHandle,
-  isLayloUrl,
-} from '@/lib/ingestion/strategies/laylo';
-import { cleanScrapedDisplayName } from '@/lib/profile/scraped-display-name';
 import { reconcileProfileSurfaces } from '@/lib/profile-surfaces/reconciliation';
 import { extractSpotifyArtistId } from '@/lib/spotify/artist-id';
 import { logger } from '@/lib/utils/logger';
 import {
   buildPagelessLeadProfile,
-  isPagelessLead,
   type PagelessLeadSkipReason,
 } from './pageless-lead-profile';
 
@@ -180,12 +173,8 @@ export async function ingestLeadAsCreator(
     return { success: false, error: 'Lead has no Linktree URL' };
   }
 
-  // Linktree, Beacons and other blocked hosts are never read: their profile
-  // comes from the search match and Spotify instead of the page.
-  const pageless = isPagelessLead(lead)
-    ? await buildPagelessLeadProfile(lead)
-    : null;
-  if (pageless && !pageless.ok) {
+  const pageless = await buildPagelessLeadProfile(lead);
+  if (!pageless.ok) {
     logger.warn('Lead left approved without a profile', {
       leadId: lead.id,
       reason: pageless.reason,
@@ -193,13 +182,7 @@ export async function ingestLeadAsCreator(
     return { success: false, error: pageless.error, reason: pageless.reason };
   }
 
-  // Hand-added Laylo leads are stored with a host-prefixed fallback handle
-  // (laylocom-<name>); Laylo's profile lookup needs the bare Laylo handle.
-  const isLaylo = isLayloUrl(lead.linktreeUrl);
-  const handle =
-    pageless?.handle ??
-    (isLaylo ? extractLayloHandle(lead.linktreeUrl) : null) ??
-    lead.linktreeHandle;
+  const { handle, extraction, displayName } = pageless;
 
   try {
     const existingCheck = await checkExistingProfile(handle);
@@ -218,21 +201,10 @@ export async function ingestLeadAsCreator(
       };
     }
 
-    const extraction = pageless
-      ? pageless.extraction
-      : await fetchFullExtractionProfile(isLaylo, lead.linktreeUrl, handle);
-
-    // Keep leads.displayName as the raw scrape provenance; only the public
-    // profile receives the artist-name projection.
-    const displayName =
-      pageless?.displayName ??
-      cleanScrapedDisplayName(extraction.displayName) ??
-      handle;
-    // A pageless avatar comes only from Spotify; its links are never scanned.
-    const hostedAvatarUrl = await resolveHostedAvatarUrl(
-      handle,
-      pageless ? { avatarUrl: extraction.avatarUrl, links: [] } : extraction
-    );
+    const hostedAvatarUrl = await resolveHostedAvatarUrl(handle, {
+      avatarUrl: extraction.avatarUrl,
+      links: [],
+    });
 
     const extractionWithHostedAvatar = {
       ...extraction,
@@ -272,9 +244,7 @@ export async function ingestLeadAsCreator(
     if (body.profile?.id) {
       // A Spotify match found by search becomes the lead's Spotify link, so
       // approval's Spotify enrichment and evidence refresh can use it.
-      const matchedSpotifyUrl = lead.spotifyUrl
-        ? null
-        : (pageless?.spotifyUrl ?? null);
+      const matchedSpotifyUrl = lead.spotifyUrl ? null : pageless.spotifyUrl;
       await db
         .update(leads)
         .set({

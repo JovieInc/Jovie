@@ -26,6 +26,7 @@ import {
   isOutreachQuietHours,
 } from '@/lib/leads/outbound-gates';
 import { outreachApprovedWhere } from '@/lib/leads/outreach-eligible-status';
+import { releasePriority } from '@/lib/leads/release-priority';
 import { isEmailSuppressed } from '@/lib/notifications/suppression';
 import {
   evaluateOutboundSend,
@@ -256,11 +257,11 @@ async function claimOutreachLeads(
         bio: leads.bio,
         claimTokenHash: leads.claimTokenHash,
         claimTokenExpiresAt: leads.claimTokenExpiresAt,
-        priorityScore: leads.priorityScore,
+        priorityScore: releasePriority(),
       })
       .from(leads)
       .where(pendingEmailWhereClause)
-      .orderBy(desc(leads.priorityScore), desc(leads.createdAt))
+      .orderBy(desc(releasePriority()), desc(leads.createdAt))
       .limit(effectiveLimit);
 
     const claimed: ClaimedLead[] = [];

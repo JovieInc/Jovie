@@ -2,13 +2,12 @@ import 'server-only';
 
 interface PriorityScoreParams {
   releaseCount: number;
-  spotifyPopularity: number;
   latestReleaseDate: Date | null;
 }
 
 export function computePriorityScore(params: PriorityScoreParams): number {
-  const { releaseCount, spotifyPopularity, latestReleaseDate } = params;
-  let score = releaseCount * (1 - spotifyPopularity / 100);
+  const { releaseCount, latestReleaseDate } = params;
+  let score = releaseCount;
 
   if (latestReleaseDate) {
     const twelveMonthsAgo = new Date();

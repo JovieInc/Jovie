@@ -2,9 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   argumentValue,
   buildPublicLinkListPayload,
-  collectLayloProfiles,
-  collectLinktreeHandles,
-  collectSmartLinkPages,
   considerPublicLink,
   harvestedFollowUps,
   layloProfiles,
@@ -13,7 +10,6 @@ import {
   locs,
   numberArgumentValue,
   type PublicLinkListLead,
-  type PublicPageRead,
   parseJsonValue,
   renderPublicLinkList,
   sampleItems,
@@ -22,6 +18,11 @@ import {
   stringAt,
 } from './public-link-list';
 import { observePublicLinkPage } from './public-link-observation';
+import {
+  parseLayloProfile,
+  parseLinktreeAccount,
+  parseSmartLinkHtml,
+} from './public-link-page-parsers';
 
 const OBSERVED_AT = '2026-11-19T00:00:00.000Z';
 const SPOTIFY = 'https://open.spotify.com/artist/northlinefixture';
@@ -30,6 +31,7 @@ function page(url: string, links: string[] = []) {
   const observed = observePublicLinkPage({
     url,
     displayName: 'Northline',
+    text: 'Tour dates and merch',
     links: links.map(link => ({ url: link })),
     observedAt: OBSERVED_AT,
   });
@@ -202,7 +204,7 @@ describe('public link list selection', () => {
   });
 
   it('collects laylo, feature.fm, and linktree pages from a supplied reader', async () => {
-    const read = vi.fn<PublicPageRead>(async url => {
+    const read = vi.fn(async (url: string) => {
       if (url.endsWith('/northline/profile.json')) {
         return JSON.stringify({
           user: { id: 'user-1', username: 'northline' },
@@ -213,55 +215,53 @@ describe('public link list selection', () => {
           username: 'northline',
           displayName: 'Northline',
           spotify: SPOTIFY,
+          description: 'Tour dates and merch',
         });
       }
       if (url === 'https://ffm.to/northline') {
-        return `<title>Northline</title><a href="${SPOTIFY}">play</a>`;
+        return `<title>Northline</title><meta name="description" content="Tour dates and merch"><a href="${SPOTIFY}">play</a>`;
       }
       if (url === 'https://linktr.ee/missing') return '<html></html>';
       if (url === 'https://linktr.ee/northline') {
-        return `<script id="__NEXT_DATA__" type="application/json">{"props":{"pageProps":{"account":{"username":"northline","pageTitle":"Northline","links":[{"url":"${SPOTIFY}"},{"url":"https://ffm.to/northline-single"}]}}}}</script>`;
+        return `<script id="__NEXT_DATA__" type="application/json">{"props":{"pageProps":{"account":{"username":"northline","pageTitle":"Northline","description":"Tour dates and merch","links":[{"url":"${SPOTIFY}"},{"url":"https://ffm.to/northline-single"}]}}}}</script>`;
       }
       return null;
     });
     const built: PublicLinkListLead[] = [];
     const seen = new Set<string>();
     const dropped: Record<string, number> = {};
-    const budget = { left: 20 };
-    await collectLayloProfiles(
-      ['', 'https://laylo.com/missing', 'https://laylo.com/northline'],
-      budget,
-      built,
-      seen,
-      dropped,
-      read,
-      OBSERVED_AT
-    );
-    await collectSmartLinkPages(
-      ['https://ffm.to/missing', 'https://ffm.to/northline'],
-      budget,
-      built,
-      seen,
-      dropped,
-      read,
-      OBSERVED_AT
-    );
-    await collectLinktreeHandles(
-      ['missing', 'northline'],
-      budget,
-      built,
-      seen,
-      dropped,
-      read,
-      OBSERVED_AT
-    );
+    const profile = await read('fixtures/northline/profile.json');
+    const user = await read('fixtures/users/user-1.json');
+    const html = await read('https://ffm.to/northline');
+    const tree = await read('https://linktr.ee/northline');
+    expect(await read('fixtures/missing/profile.json')).toBeNull();
+    expect(await read('https://ffm.to/missing')).toBeNull();
+    expect(
+      linktreeAccount((await read('https://linktr.ee/missing')) ?? '')
+    ).toBeNull();
+    for (const page of [
+      parseLayloProfile(
+        parseJsonValue(profile ?? ''),
+        parseJsonValue(user ?? ''),
+        'https://laylo.com/northline',
+        OBSERVED_AT
+      ),
+      parseSmartLinkHtml(html ?? '', 'https://ffm.to/northline', OBSERVED_AT),
+      parseLinktreeAccount(
+        linktreeAccount(tree ?? ''),
+        'https://linktr.ee/northline',
+        OBSERVED_AT
+      ),
+      null,
+    ])
+      considerPublicLink(page, built, seen, dropped);
 
     expect(built.map(item => item.page.url).sort()).toEqual([
       'https://ffm.to/northline',
       'https://laylo.com/northline',
       'https://linktr.ee/northline',
     ]);
-    expect(dropped.fetch_failed).toBe(2);
+    expect(dropped.fetch_failed).toBeUndefined();
     expect(dropped.unparsed).toBe(1);
     expect(linktreeAccount('<script id="__NEXT_DATA__">{</script>')).toBeNull();
   });

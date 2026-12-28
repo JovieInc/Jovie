@@ -1,5 +1,5 @@
 /**
- * Builds a prospect profile for a Linktree or Beacons lead without reading
+ * Builds a prospect profile for a Linktree, Beacons or Laylo lead without reading
  * its link page.
  *
  * Jovie never fetches Linktree, Beacons or other social HTML
@@ -12,9 +12,11 @@
 
 import type { Lead } from '@/lib/db/schema/leads';
 import { normalizeArtistName } from '@/lib/dsp-enrichment/matching/name-similarity';
-import { isCoreSocialHtmlHost } from '@/lib/ingestion/social-html-policy';
 import { normalizeHandle } from '@/lib/ingestion/strategies/base/utils';
-import { isLayloUrl } from '@/lib/ingestion/strategies/laylo';
+import {
+  extractLayloHandle,
+  isLayloUrl,
+} from '@/lib/ingestion/strategies/laylo';
 import type { ExtractionResult } from '@/lib/ingestion/types';
 import { cleanScrapedDisplayName } from '@/lib/profile/scraped-display-name';
 import { extractSpotifyArtistId } from '@/lib/spotify/artist-id';
@@ -57,24 +59,6 @@ type PagelessLeadInput = Pick<
   | 'spotifyUrl'
   | 'signalSnapshot'
 >;
-
-/**
- * True for leads whose link page Jovie must not read. Laylo pages are read
- * through Laylo's public profile JSON, so a Laylo URL is never pageless, even
- * when the row kept the schema's default `linktree` source platform.
- */
-export function isPagelessLead(
-  lead: Pick<Lead, 'linktreeUrl' | 'sourcePlatform'>
-): boolean {
-  if (isLayloUrl(lead.linktreeUrl)) return false;
-  if (lead.sourcePlatform === 'linktree' || lead.sourcePlatform === 'beacons')
-    return true;
-  try {
-    return isCoreSocialHtmlHost(new URL(lead.linktreeUrl).hostname);
-  } catch {
-    return false;
-  }
-}
 
 /**
  * Username candidate from the lead's handle. Beacons leads are keyed
@@ -167,7 +151,13 @@ export async function matchPagelessSpotifyArtist(input: {
 export async function buildPagelessLeadProfile(
   lead: PagelessLeadInput
 ): Promise<PagelessLeadProfile> {
-  const handle = pagelessUsernameCandidate(lead);
+  const laylo = isLayloUrl(lead.linktreeUrl);
+  const handle = pagelessUsernameCandidate({
+    ...lead,
+    sourceHandle: laylo
+      ? extractLayloHandle(lead.linktreeUrl)
+      : lead.sourceHandle,
+  });
   if (!handle) {
     return {
       ok: false,
@@ -177,11 +167,13 @@ export async function buildPagelessLeadProfile(
   }
 
   const evidenceName = pagelessDisplayName(lead);
-  const spotify = await matchPagelessSpotifyArtist({
-    name: evidenceName,
-    handle,
-    spotifyUrl: lead.spotifyUrl,
-  });
+  const spotify = laylo
+    ? null
+    : await matchPagelessSpotifyArtist({
+        name: evidenceName,
+        handle,
+        spotifyUrl: lead.spotifyUrl,
+      });
   const displayName = spotify?.name ?? evidenceName;
   if (!displayName) {
     return {
@@ -194,8 +186,11 @@ export async function buildPagelessLeadProfile(
   const spotifyUrl = spotify
     ? `https://open.spotify.com/artist/${spotify.spotifyId}`
     : null;
-  const sourcePlatform =
-    lead.sourcePlatform === 'beacons' ? 'beacons' : 'linktree';
+  const sourcePlatform = laylo
+    ? 'laylo'
+    : lead.sourcePlatform === 'beacons'
+      ? 'beacons'
+      : 'linktree';
   const links: ExtractionResult['links'] = [
     ...(spotifyUrl
       ? [{ url: spotifyUrl, platformId: 'spotify', sourcePlatform: 'spotify' }]

@@ -125,7 +125,10 @@ const defaultSettings: LeadPipelineSettings = {
 
 // Made-up snippet showing a paid smart-link footprint, so the free buyer
 // pre-screen passes the candidate.
-const buyer = { title: 'Fixture | Linktree', snippet: 'Spotify ffm.to/new' };
+const buyer = {
+  title: 'Fixture | Linktree',
+  snippet: 'Spotify ffm.to/new · Tour dates and merch',
+};
 
 const defaultKeyword = {
   id: 'keyword-1',

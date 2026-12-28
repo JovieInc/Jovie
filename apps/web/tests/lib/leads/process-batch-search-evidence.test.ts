@@ -104,7 +104,12 @@ describe('processLeadBatch — Linktree and Beacons leads from search evidence',
       lead({
         signalSnapshot: {
           searchEvidence: [
-            evidence('site:linktr.ee "laylo.com"', ['laylo'], ['laylo.com']),
+            evidence(
+              'site:linktr.ee "laylo.com"',
+              ['laylo'],
+              ['laylo.com'],
+              'Official merch'
+            ),
             evidence(
               'site:linktr.ee "bandsintown.com"',
               ['touring'],
@@ -121,7 +126,7 @@ describe('processLeadBatch — Linktree and Beacons leads from search evidence',
     expect(lastSet()).toMatchObject({
       status: 'qualified',
       displayName: 'Fixture Artist',
-      fitScore: 40,
+      fitScore: 25,
       musicToolsDetected: ['laylo'],
       disqualificationReason: null,
       fitScoreBreakdown: expect.objectContaining({
@@ -151,7 +156,12 @@ describe('processLeadBatch — Linktree and Beacons leads from search evidence',
         sourcePlatform: 'beacons',
         signalSnapshot: {
           searchEvidence: [
-            evidence('site:beacons.ai "ffm.to"', ['featurefm'], ['ffm.to']),
+            evidence(
+              'site:beacons.ai "ffm.to"',
+              ['featurefm'],
+              ['ffm.to'],
+              'Tour dates and merch'
+            ),
           ],
         },
       }),

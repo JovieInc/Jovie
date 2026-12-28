@@ -203,11 +203,20 @@ describe('routeLead', () => {
   });
 
   it('routes "manual_review" for high-profile artists (>50k followers)', async () => {
-    setupLead({ spotifyFollowers: 60000 });
+    setupLead({ spotifyFollowers: 60000, outreachRoute: 'manual_review' });
 
     const result = await routeLead('lead-1');
 
     expect(result.route).toBe('manual_review');
+    setupLead({ spotifyFollowers: null, outreachRoute: 'manual_review' });
+    expect((await routeLead('lead-1')).route).toBe('manual_review');
+  });
+
+  it('ignores stored audience counts when deciding a new route', async () => {
+    for (const count of [null, 0, 90000]) {
+      setupLead({ spotifyFollowers: count, spotifyPopularity: count && 98 });
+      expect((await routeLead('lead-1')).route).toBe('both');
+    }
   });
 
   it('routes "manual_review" when representation is detected', async () => {

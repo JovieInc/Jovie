@@ -101,11 +101,30 @@ describe('spotifyEnrichLead', () => {
     const result = await spotifyEnrichLead('lead-1', { persist: false });
 
     expect(result.status).toBe('enriched');
-    expect(result.spotifyPopularity).toBe(42);
+    expect(result).not.toHaveProperty('spotifyPopularity');
+    expect(result).not.toHaveProperty('spotifyFollowers');
     expect(result.spotifyGenres).toEqual(['bedroom pop', 'pop']);
     expect(result.releaseCount).toBe(3);
     expect(mockDb.select).toHaveBeenCalledWith({ spotifyUrl: 'spotify_url' });
     expect(mockDb.update).not.toHaveBeenCalled();
+  });
+
+  it('never reads, logs or persists audience metrics', async () => {
+    mockGetArtist.mockResolvedValue({
+      name: 'Glass Estuary',
+      genres: [],
+      get popularity() {
+        throw new Error('Unexpected popularity read');
+      },
+      get followerCount() {
+        throw new Error('Unexpected follower read');
+      },
+    });
+    expect((await spotifyEnrichLead('lead-1')).status).toBe('enriched');
+    expect(mockUpdateSet).toHaveBeenCalledTimes(1);
+    expect(
+      JSON.stringify([mockUpdateSet.mock.calls, mockPipelineLog.mock.calls])
+    ).not.toMatch(/popularity|follower/i);
   });
 
   it('preserves existing release fields when the albums source is unavailable', async () => {
