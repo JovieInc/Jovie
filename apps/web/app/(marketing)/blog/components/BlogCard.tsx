@@ -12,13 +12,33 @@ export interface BlogCardProps {
   readonly variant?: 'featured' | 'default';
 }
 
-// O64tu / QQ1R4 artwork: M3HZDy paint and each instance’s live text.
-const EDITORIAL_HEADLINES: Readonly<Record<string, string>> = {
-  'the-suno-playbook-teardown': 'The hard part.', // GDHzI/gunjT
-  'the-contact-problem': 'The handoff.', // MJskE/gunjT
-  'the-myspace-problem': 'Build your home.', // zNtKo/gunjT
-  'the-friday-problem': 'Before Friday.', // zI2L5/gunjT
-};
+/**
+ * One film-wide (2.40:1) cover for the feed, related posts and the article.
+ * The post's title sits beside it, so the picture never carries words.
+ */
+export function BlogCover({
+  post,
+  sizes,
+  priority = false,
+}: {
+  readonly post: Pick<BlogPostSummary, 'image' | 'imageAlt'>;
+  readonly sizes: string;
+  readonly priority?: boolean;
+}) {
+  if (!post.image) return null;
+  return (
+    <div className='relative aspect-[12/5] overflow-hidden rounded-lg bg-surface-3'>
+      <Image
+        src={post.image}
+        alt={post.imageAlt ?? ''}
+        fill
+        sizes={sizes}
+        preload={priority}
+        className='object-cover'
+      />
+    </div>
+  );
+}
 
 function formatDate(dateString: string): string {
   return new Date(dateString).toLocaleDateString('en-US', {
@@ -30,8 +50,6 @@ function formatDate(dateString: string): string {
 }
 
 export function BlogCard({ post, author, variant = 'default' }: BlogCardProps) {
-  const artworkHeadline = EDITORIAL_HEADLINES[post.slug];
-  const artworkId = `blog-card-artwork-${post.slug}`;
   const titleId = `blog-card-title-${post.slug}`;
 
   return (
@@ -44,41 +62,32 @@ export function BlogCard({ post, author, variant = 'default' }: BlogCardProps) {
         href={`/blog/${post.slug}`}
         className='group row-span-2 grid grid-rows-subgrid gap-y-4 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-token focus-visible:ring-offset-2'
       >
-        <div className='relative aspect-video overflow-hidden rounded-lg bg-surface-3'>
-          {post.image ? (
-            <div className='relative flex h-full items-center justify-center'>
-              {/* Canonical gradient artwork contains no text, faces, or album art. */}
-              <Image
-                src={post.image}
-                alt={post.imageAlt ?? ''}
-                width={384}
-                height={216}
-                className='absolute inset-0 h-full w-full'
-              />
-              {artworkHeadline && (
-                <span
-                  id={artworkId}
-                  className='relative px-6 text-center text-2xl font-semibold text-white dark:text-white'
-                >
-                  {artworkHeadline}
-                </span>
-              )}
-            </div>
-          ) : (
-            <div className='flex h-full items-center justify-center p-6 text-center text-xl font-semibold text-primary-token'>
-              {post.title}
-            </div>
-          )}
-        </div>
+        {post.image ? (
+          <BlogCover
+            post={post}
+            priority={variant === 'featured'}
+            sizes={
+              variant === 'featured'
+                ? '(min-width: 1280px) 1248px, 100vw'
+                : '(min-width: 1024px) 400px, (min-width: 768px) 50vw, 100vw'
+            }
+          />
+        ) : (
+          <div aria-hidden className='aspect-[12/5] rounded-lg bg-surface-3' />
+        )}
         <h2
           id={titleId}
           data-wrap='editorial-title'
-          className='text-xl font-semibold tracking-tight text-primary-token leading-snug'
+          className={
+            variant === 'featured'
+              ? 'text-2xl font-medium leading-tight tracking-tight text-primary-token sm:text-3xl'
+              : 'text-xl font-medium leading-snug tracking-tight text-primary-token'
+          }
         >
           {post.title}
         </h2>
       </Link>
-      <div className='flex items-baseline gap-x-2 text-xs text-tertiary-token'>
+      <div className='flex items-baseline gap-x-2 text-sm text-secondary-token'>
         {post.category && (
           <>
             <Link

@@ -3,7 +3,7 @@ export const BLOG_COPY = {
   feed: {
     eyebrow: 'Blog',
     title: 'Blog',
-    lede: 'Thoughts on product, strategy, and the craft of building your Jovie profile.',
+    lede: 'Building a career on your own terms.',
     postsLabel: 'Blog Posts',
   },
   ogImage: {
