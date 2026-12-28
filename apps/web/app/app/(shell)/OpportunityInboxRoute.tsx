@@ -1,6 +1,5 @@
 import { redirect } from 'next/navigation';
 import { OpportunityInboxPageClient } from '@/components/features/opportunity-inbox/OpportunityInboxPageClient';
-import { PmfSurveyCard } from '@/components/features/pmf-survey/PmfSurveyCard';
 import { APP_ROUTES } from '@/constants/routes';
 import { checkIsAdmin } from '@/lib/admin/middleware';
 import { loadReleaseDraftInboxItems } from '@/lib/approvals/release-draft-inbox.server';
@@ -20,6 +19,7 @@ import {
   type ProfileSocialLink,
 } from './dashboard/actions';
 import { PipelineBottleneckBannerLazy } from './PipelineBottleneckBannerLazy';
+import { PmfSurveyCardLazy } from './PmfSurveyCardLazy';
 import { dismissPmfSurvey, submitPmfSurveyAnswer } from './pmf-survey-actions';
 import { ReleaseDraftInboxSectionLazy } from './ReleaseDraftInboxSectionLazy';
 
@@ -160,7 +160,7 @@ export async function OpportunityInboxRoute({
       }
       survey={
         showPmfSurvey ? (
-          <PmfSurveyCard
+          <PmfSurveyCardLazy
             onDismiss={dismissPmfSurvey}
             onSubmit={submitPmfSurveyAnswer}
           />

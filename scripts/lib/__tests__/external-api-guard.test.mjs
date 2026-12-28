@@ -149,6 +149,14 @@ describe('external API guard', () => {
     expect(check(py)[0]).toMatch(/new_tool\.py:1 provider-host: 1 direct call/);
   });
 
+  it("fails calls to SoundCloud's private web address", () => {
+    const ts = scan(
+      'apps/web/lib/new.ts',
+      "const url = 'https://api-v2.soundcloud.com/resolve';"
+    );
+    expect(check(ts)[0]).toMatch(/new\.ts:1 provider-host: 1 direct call/);
+  });
+
   it('rejects a new raw fetch to a provider host in TS and Python', () => {
     const ts = scan(
       'apps/web/lib/new.ts',

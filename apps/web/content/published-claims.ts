@@ -459,9 +459,9 @@ export function validatePublishedClaimReceipts(
  */
 export const SCOPED_CLAIM_SURFACE_HASHES = {
   '/compare/linktree':
-    '0f9003114c19022869046d91e99138fd73ce5a034ce636956867b4c78b7443a2',
+    'ff12becb1912d134f04e5f46f9a42e2a32fdfd5a5bd1801a48715369c4559d26',
   '/compare/linkfire':
-    'a521bb88f2b636677eb949473bfe0207980cfe5d5b5d738546b0a52def534185',
+    'fcde963a6436d3fee979aaaf8c9e2661b6cfeaaa9352932b13559fb2a5705e30',
   '/alternatives/linktree':
     'f921a9800b1dde66eb234a14d7bab3b59c52b3bd11f0b490b9d1fddd95be0160',
   '/alternatives/link-in-bio':

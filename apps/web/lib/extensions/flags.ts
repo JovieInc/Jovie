@@ -16,14 +16,6 @@ export interface DomainPageConfig {
 
 export const DOMAIN_CONFIGS: readonly DomainPageConfig[] = [
   {
-    host: 'distrokid.com',
-    label: 'DistroKid',
-    mode: 'write',
-    pageKind: 'release',
-    pageLabel: 'DistroKid Release Form',
-    workflowId: 'distrokid_release_form',
-  },
-  {
     host: 'workstation.awal.com',
     label: 'AWAL',
     mode: 'write',

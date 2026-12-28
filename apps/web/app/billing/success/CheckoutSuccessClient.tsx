@@ -18,6 +18,7 @@ import type {
 } from '@/lib/billing/upgrade-preview';
 import { PROOF_PENDING_TERMS } from '@/lib/claim/proof-terms';
 import { useBillingStatusQuery } from '@/lib/queries';
+import { derivePlanGate } from '@/lib/queries/usePlanGate';
 import {
   isArtistVisibilityPlan,
   resolveCheckoutSuccessCopy,
@@ -250,7 +251,7 @@ export function RequestBadge({
 
 export function CheckoutSuccessClient(props: CheckoutSuccessClientProps) {
   const { preview = null, nextStep = null, claimScreen } = props;
-  const { data: billingData } = useBillingStatusQuery();
+  const { canBeVerified } = derivePlanGate(useBillingStatusQuery().data);
   const checkout = usePaidCheckout(props);
   const { receipt, view, variant, returnChatHref } = checkout;
   const { needsProfile, proofPending, profileLive, sessionStatus } = receipt;
@@ -307,7 +308,7 @@ export function CheckoutSuccessClient(props: CheckoutSuccessClientProps) {
       secondary={actions?.secondary}
       badge={
         view.kind === 'success' &&
-        billingData?.isPro &&
+        canBeVerified &&
         isArtistVisibilityPlan(view.plan) &&
         !proofPending &&
         !needsProfile &&

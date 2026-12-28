@@ -8,7 +8,14 @@ vi.mock('@/lib/env-server', () => ({
 }));
 
 import { commitOperationalMemory } from '@/lib/ovie/operational-memory';
-import { mcpCall, putPage, searchPages } from '@/lib/wiki/gbrain-client';
+import {
+  getPage,
+  mcpCall,
+  putPage,
+  readPage,
+  readSearch,
+  searchPages,
+} from '@/lib/wiki/gbrain-client';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -117,6 +124,55 @@ describe('gbrain client', () => {
     expect(JSON.parse(String(secondInit.body))).toMatchObject({
       params: { name: 'search/query' },
     });
+  });
+});
+
+describe('gbrain read status', () => {
+  const answer = (text: string, isError = false) =>
+    new Response(
+      JSON.stringify({
+        jsonrpc: '2.0',
+        id: 'response-1',
+        result: { content: [{ type: 'text', text }], isError },
+      })
+    );
+
+  it('keeps a confirmed empty search apart from an outage', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(answer('[]')));
+    expect(await readSearch('pricing')).toEqual({ status: 'ok', data: [] });
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async () => new Response('', { status: 530 }))
+    );
+    expect(await readSearch('pricing')).toEqual({ status: 'unavailable' });
+    expect(await searchPages('pricing')).toEqual([]);
+  });
+
+  it('treats an answer in the wrong shape as unavailable', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async () => answer('{"note":"x"}'))
+    );
+    expect(await readSearch('pricing')).toEqual({ status: 'unavailable' });
+    expect(await readPage('decisions/pricing')).toEqual({
+      status: 'unavailable',
+    });
+  });
+
+  it.each([
+    'page not found: decisions/none',
+    '{\n "code": "page_not_found"\n}',
+  ])('reads %j as a missing page, not an outage', async text => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async () => answer(text, true))
+    );
+    expect(await readPage('decisions/none')).toEqual({
+      status: 'ok',
+      data: null,
+    });
+    expect(await getPage('decisions/none')).toBeNull();
   });
 });
 

@@ -2,6 +2,14 @@
   "$comment": "Render mode and prerendered HTML bytes per route, from the CI mock-env build's prerender-manifest.json. Enforced by scripts/route-render-modes.mjs after the build in source-validation.yml (Exact-head Coverage) and ci.yml (Build + Layout). Entry: static | isr:<seconds> | param-prerender[:<seconds>] | dynamic, then html=<bytes> for a static or ISR page. A route may not lose cacheability, its HTML may not grow past recorded bytes plus max(5%, 4096 B), and a route with no entry fails closed. Written by `node apps/web/scripts/route-render-modes.mjs --next-dir apps/web/.next --write`, which adds, removes and tightens and never records a loss, or by `--admit-dynamic` / `--admit-from-log`, which inserts only a missing dynamic entry the check already named on an allowed prefix; an intended loss is a hand edit plus an unexpired overrides[route] entry (owner, reason, issue, removalCondition, evidence, expiresOn). First snapshot 2026-11-12 from main 0b82835e: 93 static, 2 isr, 19 param-prerender, 169 dynamic. The build must set CI=true like the workflows do: the /renders fixture routes are admitted only then, and they 404 as small static pages otherwise.",
   "schema": "jovie.route-render-modes/v1",
   "overrides": {
+    "/claim/why": {
+      "owner": "@itstimwhite",
+      "reason": "The profile query selects a public artist only after checking current ownership, visibility and Spotify identity. A cached response could show a private or already claimed artist.",
+      "issue": "JOV-18186",
+      "removalCondition": "Remove when the generic story can prerender separately from the request-specific artist check without serving a stale claim target.",
+      "evidence": "https://github.com/JovieInc/Jovie/actions/runs/52082599324/job/161043172693 measured a dynamic route. apps/web/app/claim/why/page.test.tsx checks the generic fallback and the eligible profile.",
+      "expiresOn": "2027-03-20"
+    },
     "/[username]/tip/thank-you": {
       "owner": "@itstimwhite",
       "reason": "The payment return reads request headers and Checkout session search parameters, then verifies current paid status on the server for the matching recipient. Static or ISR rendering would not perform that verification on each return.",
@@ -272,6 +280,7 @@
     "/changelog/whats-new.json": "static",
     "/claim": "dynamic",
     "/claim/agent/[draftId]": "dynamic",
+    "/claim/why": "dynamic",
     "/cli": "static html=98937",
     "/compare": "static html=62323",
     "/compare/[slug]": "param-prerender",

@@ -20,7 +20,7 @@
  * (sorted by path) so it inherits these checks.
  */
 
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { paywall, paywallFor } from '@/lib/billing/offer/paywall';
@@ -263,15 +263,24 @@ describe('onboarding upgrade offer', () => {
     expect(pro.aiWeeklyMessageLimit).toBeGreaterThan(
       free.aiWeeklyMessageLimit!
     );
-    const { lines } = paywallFor({
-      emailCount: null,
-      releaseInWindow: true,
-      canRequestBadge: true,
-    });
+    const { lines } = paywallFor({ canRequestBadge: true });
     expect(lines).toContainEqual({
       id: 'messages',
       title: `${pro.aiWeeklyMessageLimit} AI chat messages a week`,
       detail: `Free gets ${free.aiWeeklyMessageLimit}`,
     });
+  });
+
+  it('has the purchase walks press the button the page renders', () => {
+    // A typed-out label breaks only the walk that runs on staging after merge.
+    const walks = resolve(appRoot, 'tests/e2e');
+    const typedOut = readdirSync(walks, {
+      recursive: true,
+      withFileTypes: true,
+    })
+      .filter(entry => entry.isFile() && entry.name.endsWith('.ts'))
+      .map(entry => resolve(entry.parentPath, entry.name))
+      .filter(path => /name: '[^'\n]*\$\d/.test(readFileSync(path, 'utf8')));
+    expect(typedOut).toEqual([]);
   });
 });

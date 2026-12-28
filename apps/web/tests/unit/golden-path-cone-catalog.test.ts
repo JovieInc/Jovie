@@ -4,6 +4,7 @@ import { neon } from '@neondatabase/serverless';
 import type { Browser, Page } from '@playwright/test';
 import { afterEach, expect, it, vi } from 'vitest';
 import { proveClaimFreeAndOfferCone } from '../e2e/helpers/golden-path-cone';
+import { expectedOfferReceipts } from '../e2e/helpers/golden-path-offer-receipts';
 
 vi.mock('@neondatabase/serverless', () => ({ neon: vi.fn() }));
 
@@ -87,6 +88,7 @@ it('reads the completed catalog before checking the automatic offer', async () =
       previewText: `${ownership.displayName} · ${firstRelease.title}`,
       importedReleaseTitle: firstRelease.title,
       onboardingCookies: [],
+      purchased: false,
     })
   ).rejects.toThrow(recordedSnapshot);
 
@@ -126,4 +128,21 @@ it('proves a held selection through payment and real identity before catalog imp
   expect(linked).toContain('ownerClaimId: claimId');
   expect(linked).toContain('conversationProfileId: profileId');
   expect(linked).toContain('conversationUserId: appUserId');
+});
+
+it('expects the accept that a purchase records, and only then', () => {
+  const names = (rows: { name: string }[]) =>
+    rows.map(row => row.name.replace('onboarding_upgrade_offer_', ''));
+  const free = expectedOfferReceipts(false);
+  expect(names(free.firstLook)).toEqual(['seen']);
+  expect(names(free.afterNotNow)).toEqual(['seen', 'dismissed']);
+  const paid = expectedOfferReceipts(true);
+  expect(names(paid.firstLook)).toEqual(['seen', 'accepted']);
+  expect(names(paid.afterNotNow)).toEqual(['seen', 'accepted', 'dismissed']);
+
+  const walk = readFileSync(
+    resolve(__dirname, '../e2e/golden-path.spec.ts'),
+    'utf8'
+  );
+  expect(walk).toContain("purchased: track === 'paid'");
 });

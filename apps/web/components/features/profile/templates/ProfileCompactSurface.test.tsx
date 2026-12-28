@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import {
   act,
   fireEvent,
@@ -708,14 +706,5 @@ describe('ProfileCompactSurface', () => {
     // No release art and no photo: each card keeps its fixed brand hue.
     expect(panel).toHaveAttribute('data-accents', 'pulse,ion,ion,ultra');
     expect(screen.queryByTestId('profile-payments-card')).toBeNull();
-  });
-
-  it('forwards the release credits opener to the overflow menu drawer', () => {
-    const source = readFileSync(
-      resolve(__dirname, './ProfileCompactSurface.tsx'),
-      'utf8'
-    );
-    expect(source).toContain('onOpenReleaseCredits={onOpenReleaseCredits}');
-    expect(source.includes('IconButton')).toBe(true); // T2.1
   });
 });

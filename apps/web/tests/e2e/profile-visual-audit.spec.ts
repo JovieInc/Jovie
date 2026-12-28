@@ -515,7 +515,7 @@ test.describe('profile LCP artwork', () => {
   });
 });
 
-// The latest-release credits load in the same batch as the other profile reads; the document must still arrive whole (200 + artwork in the first HTML) for overlapping visits.
+// The profile reads run in one batch; the document must still arrive whole (200 + artwork in the first HTML) for overlapping visits.
 test.describe('profile batched reads', () => {
   test('serves the whole profile document to overlapping visits', async ({
     page,

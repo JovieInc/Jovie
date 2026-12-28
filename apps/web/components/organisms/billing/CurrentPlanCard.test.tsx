@@ -26,7 +26,27 @@ describe('CurrentPlanCard', () => {
     const heading = screen.getByRole('heading', { level: 2 });
     expect(heading).toHaveTextContent(/Plan$/);
     expect(screen.getByText('Active')).toBeInTheDocument();
+    // Fans' emails belong to the artist on every plan, so no plan sells them.
+    expect(container).not.toHaveTextContent(/subscriber|export|download/i);
     await expectNoA11yViolations(container);
+  });
+
+  it('shows the trial end date without paid status', () => {
+    renderWithQueryClient(
+      <CurrentPlanCard
+        billingInfo={{
+          ...billing,
+          plan: 'trial',
+          isPro: false,
+          stripeSubscriptionId: null,
+          trialEndsAt: '2099-01-09T12:00:00Z',
+        }}
+        defaultPriceId='price_123'
+      />
+    );
+    expect(screen.getByText('Trial')).toBeInTheDocument();
+    expect(screen.getByText(/Your trial ends Jan 9/)).toBeInTheDocument();
+    expect(screen.queryByText('Active')).not.toBeInTheDocument();
   });
 
   it('shows the limited plan without a paid subscription', async () => {
@@ -55,6 +75,7 @@ describe('CurrentPlanCard', () => {
       />
     );
     expect(container).toHaveTextContent(/release results/i);
+    expect(container).not.toHaveTextContent(/subscriber|export|download/i);
     expect(container).not.toHaveTextContent(/release (emails|notifications)/i);
   });
 
@@ -81,4 +102,6 @@ it('lets a reverse trial upgrade even with Pro access', () => {
     />
   );
   expect(screen.getByRole('button', { name: /upgrade to/i })).toBeEnabled();
+  expect(screen.getByText('Trial')).toBeInTheDocument();
+  expect(screen.queryByText('Active')).not.toBeInTheDocument();
 });

@@ -90,6 +90,13 @@ for (const width of [320, 390, 768, 820, 1126]) {
           await expect(rail).toHaveAttribute('data-rail-pinned', 'false');
           await waitForShellLayout(page);
           const account = rail.getByRole('button', { name: /Open user menu/ });
+          // An unpinned sidebar hides completely. This story has no header
+          // toggle, so the keyboard shortcut brings it back.
+          await expect(rail).toHaveAttribute('inert', '');
+          await expect(account).toBeHidden();
+          await page.keyboard.press('Control+b');
+          await expect(rail).toHaveAttribute('data-rail-pinned', 'true');
+          await waitForShellLayout(page);
           await account.click();
           const menu = page.getByRole('menu');
           await expect(menu).toBeVisible();

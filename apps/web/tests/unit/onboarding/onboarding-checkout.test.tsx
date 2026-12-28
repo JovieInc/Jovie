@@ -122,12 +122,12 @@ describe('OnboardingCheckoutClient', () => {
       />
     );
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-      'See which music app people tap.'
+      'Get a verified badge.'
     );
     expect(container).toHaveTextContent('Out ' + expected);
     expect(trackMock).toHaveBeenCalledWith(
       'onboarding_checkout_shown',
-      expect.objectContaining({ version: 'taps' })
+      expect.objectContaining({ version: 'badge' })
     );
   });
 
@@ -169,7 +169,7 @@ describe('OnboardingCheckoutClient', () => {
     expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled();
   });
 
-  it('leads with the plan, the price, four lines and one button', () => {
+  it('leads with the plan, the price, what only Pro adds and one button', () => {
     render(<OnboardingCheckoutClient {...defaultProps} />);
     expect(
       screen.getByRole('heading', { level: 2, name: 'Jovie Pro' })
@@ -177,7 +177,8 @@ describe('OnboardingCheckoutClient', () => {
     expect(screen.getByText('$12')).toBeInTheDocument();
     expect(screen.getByText('a month')).toBeInTheDocument();
     const lines = screen.getByTestId('onboarding-checkout-offer-lines');
-    expect(lines.querySelectorAll('li')).toHaveLength(4);
+    expect(lines.querySelectorAll('li')).toHaveLength(3);
+    expect(lines).not.toHaveTextContent(/emails?/i);
     expect(lines).toHaveTextContent('Which music app people tap');
     expect(lines).toHaveTextContent('A verified badge');
     expect(
@@ -285,7 +286,7 @@ describe('OnboardingCheckoutClient', () => {
   });
 
   it("draws the artist's own page before the offer", () => {
-    render(<OnboardingCheckoutClient {...defaultProps} />);
+    const { rerender } = render(<OnboardingCheckoutClient {...defaultProps} />);
     const preview = screen.getByTestId('upgrade-profile-preview');
     expect(preview).toHaveTextContent('Ivo Lindqvist');
     expect(
@@ -293,6 +294,13 @@ describe('OnboardingCheckoutClient', () => {
         .getByRole('button', { name: paywall.button })
         .compareDocumentPosition(preview) & Node.DOCUMENT_POSITION_PRECEDING
     ).toBeTruthy();
+    // The picture shows the badge exactly when the headline offers it.
+    const badge = () => screen.queryByTitle('Verified Jovie Profile');
+    expect(badge()).toBeInTheDocument();
+    rerender(
+      <OnboardingCheckoutClient {...defaultProps} canRequestBadge={false} />
+    );
+    expect(badge()).toBeNull();
   });
 
   it('draws no page at all rather than a stand-in when there is none', () => {

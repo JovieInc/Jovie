@@ -6,7 +6,9 @@ import { motion } from 'motion/react';
 import { BillingPortalLink } from '@/components/molecules/BillingPortalLink';
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
 import { UpgradeButton } from '@/components/molecules/UpgradeButton';
+import { trialStatusLine } from '@/lib/billing/offer';
 import type { BillingStatusData } from '@/lib/queries';
+import { derivePlanGate } from '@/lib/queries/usePlanGate';
 import { cn } from '@/lib/utils';
 import { getPlanDisplayName, LINEAR_EASE } from './billing-constants';
 
@@ -17,13 +19,28 @@ export function CurrentPlanCard({
   readonly billingInfo: BillingStatusData;
   readonly defaultPriceId: string | undefined;
 }) {
-  const trial = Boolean(
-    !billingInfo.stripeSubscriptionId &&
-      billingInfo.trialEndsAt &&
-      Date.parse(billingInfo.trialEndsAt) > Date.now()
-  );
-  const isPro = billingInfo.isPro && !trial;
-  const planName = getPlanDisplayName(billingInfo.plan);
+  const gate = derivePlanGate(billingInfo);
+  const { trialEndsAt } = gate;
+  // A trial can already read as Pro. Without a subscription nobody has paid,
+  // so it stays a trial that can upgrade.
+  const isTrialing =
+    gate.isTrialing ||
+    Boolean(
+      !billingInfo.stripeSubscriptionId &&
+        trialEndsAt &&
+        Date.parse(trialEndsAt) > Date.now()
+    );
+  const isPro = gate.isPro && !isTrialing;
+  const trialLine =
+    isTrialing && trialEndsAt
+      ? trialStatusLine(
+          new Date(trialEndsAt).toLocaleDateString(undefined, {
+            month: 'short',
+            day: 'numeric',
+          })
+        )
+      : null;
+  const planName = getPlanDisplayName(isTrialing ? 'trial' : gate.plan);
 
   return (
     <motion.div
@@ -54,13 +71,14 @@ export function CurrentPlanCard({
                   {planName} Plan
                 </h2>
                 <Badge variant={isPro ? 'success' : 'warning'} size='sm'>
-                  {isPro ? 'Active' : 'Limited'}
+                  {isTrialing ? 'Trial' : isPro ? 'Active' : 'Limited'}
                 </Badge>
               </div>
               <p className='mt-1 text-app leading-[18px] text-secondary-token'>
-                {isPro
-                  ? 'See release results and download your subscriber list.'
-                  : 'Upgrade for release results and subscriber exports.'}
+                {trialLine ??
+                  (isPro
+                    ? 'See release results by music app.'
+                    : 'Upgrade to see release results by music app.')}
               </p>
             </div>
           </div>

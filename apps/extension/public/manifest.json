@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Jovie",
-  "description": "Jovie side panel for DistroKid release metadata context and preview.",
+  "description": "Jovie side panel for AWAL and Kosign release metadata context and preview.",
   "version": "0.1.0",
   "minimum_chrome_version": "116",
   "icons": {
@@ -17,8 +17,6 @@
     "https://staging.jov.ie/*"
   ],
   "optional_host_permissions": [
-    "https://distrokid.com/*",
-    "https://*.distrokid.com/*",
     "https://workstation.awal.com/*",
     "https://*.awal.com/*",
     "https://app.kosignmusic.com/*",
@@ -27,8 +25,6 @@
   "content_scripts": [
     {
       "matches": [
-        "https://distrokid.com/*",
-        "https://*.distrokid.com/*",
         "https://workstation.awal.com/*",
         "https://*.awal.com/*",
         "https://app.kosignmusic.com/*",

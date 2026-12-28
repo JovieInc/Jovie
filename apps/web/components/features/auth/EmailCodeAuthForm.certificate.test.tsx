@@ -260,7 +260,8 @@ describe('EmailCodeAuthForm certificate', () => {
     });
     expect(address).toHaveTextContent(long);
     expect(address).toHaveAttribute('title', long);
-    expect(address).toHaveClass('truncate');
+    expect(address).toHaveClass('wrap-anywhere');
+    expect(address).not.toHaveClass('truncate');
     await expectNoA11yViolations(container);
   });
 });

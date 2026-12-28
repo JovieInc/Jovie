@@ -2,7 +2,6 @@ import type { SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getEntitlements } from '@/lib/entitlements/registry';
-import { getExportableEmailCount } from '@/lib/notifications/subscriber-export.server';
 import { hashEmail } from '@/lib/notifications/suppression';
 
 const userId = '11111111-1111-4111-8111-111111111111';
@@ -104,27 +103,37 @@ describe('server-authorized subscriber export', () => {
     });
   });
 
-  it('counts only what the complete export would return, without exposing rows', async () => {
-    const input = [
-      candidate,
-      {
-        ...candidate,
-        id: otherId,
-        email: 'optout@example.com',
-        artistEmailOptOutAt: new Date('2020-01-03'),
-      },
-    ];
-    queue = [[ownership()], input, [], []];
-    const count = await getExportableEmailCount(userId, profileId);
-    queue = [[ownership()], input, [], []];
-    const response = await invoke();
-    expect(count).toBe(1);
-    expect((await response.json()).rows).toHaveLength(count!);
-  });
-  it('falls back without a count if the export cannot be read', async () => {
-    mocks.session.mockRejectedValueOnce(new Error('unavailable'));
-    expect(await getExportableEmailCount(userId, profileId)).toBeNull();
-  });
+  it.each(['verified', 'unavailable', 'missing_user'])(
+    'downloads the whole list on Free, whatever the billing read says (%s)',
+    async billingVerification => {
+      mocks.entitlements.mockResolvedValue({
+        isAuthenticated: true,
+        userId,
+        canExportContacts: getEntitlements('free').booleans.canExportContacts,
+        billingVerification,
+      });
+      queue = [
+        [ownership()],
+        [
+          candidate,
+          {
+            ...candidate,
+            id: otherId,
+            email: 'optout@example.com',
+            artistEmailOptOutAt: new Date('2020-01-03'),
+          },
+        ],
+        [],
+        [],
+      ];
+      const response = await invoke();
+      expect(response.status).toBe(200);
+      const { rows } = await response.json();
+      expect(rows).toHaveLength(1);
+      expect(rows[0].email).toBe(candidate.email);
+    }
+  );
+
   it('requires a fresh session and pins its principal into the RLS transaction', async () => {
     const result = await invoke();
     expect(result.status).toBe(200);
@@ -153,16 +162,9 @@ describe('server-authorized subscriber export', () => {
 
   it.each([
     { change: { isAuthenticated: false }, status: 401 },
-    {
-      change: {
-        canExportContacts: getEntitlements('free').booleans.canExportContacts,
-      },
-      status: 403,
-    },
-    { change: { billingVerification: 'unavailable' }, status: 503 },
-    { change: { billingVerification: 'missing_user' }, status: 503 },
+    { change: { canExportContacts: false }, status: 403 },
   ])(
-    'refuses an unauthorized or unverified entitlement before accessing subscriber data',
+    'refuses a signed-out or excluded account before accessing subscriber data',
     async ({ change, status }) => {
       mocks.entitlements.mockResolvedValue({
         isAuthenticated: true,

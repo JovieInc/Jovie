@@ -26,6 +26,7 @@ import { ChatMessage } from '@/components/jovie/components/ChatMessage';
 import { ErrorDisplay } from '@/components/jovie/components/ErrorDisplay';
 import { useJovieChat } from '@/components/jovie/hooks';
 import type { ArtistContext } from '@/components/jovie/types';
+import { promptForTurn } from '@/components/jovie/utils';
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
 
 interface InlineChatAreaProps {
@@ -200,6 +201,16 @@ export const InlineChatArea = forwardRef<
                         <ChatMessage
                           id={message.id}
                           role={getChatMessageRole(message.role)}
+                          retryPrompt={promptForTurn(
+                            messages,
+                            virtualItem.index
+                          )}
+                          onRetryTurn={submitMessage}
+                          isStreaming={
+                            isLoading &&
+                            virtualItem.index === messages.length - 1 &&
+                            message.role === 'assistant'
+                          }
                           parts={message.parts}
                           profileId={profileId}
                           skipEntrance
@@ -213,11 +224,18 @@ export const InlineChatArea = forwardRef<
               </div>
             ) : (
               <div>
-                {messages.map(message => (
+                {messages.map((message, index) => (
                   <div key={message.id} className='pb-4'>
                     <ChatMessage
                       id={message.id}
                       role={getChatMessageRole(message.role)}
+                      retryPrompt={promptForTurn(messages, index)}
+                      onRetryTurn={submitMessage}
+                      isStreaming={
+                        isLoading &&
+                        index === messages.length - 1 &&
+                        message.role === 'assistant'
+                      }
                       parts={message.parts}
                       profileId={profileId}
                       skipEntrance

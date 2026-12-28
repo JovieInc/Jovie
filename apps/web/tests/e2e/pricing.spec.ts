@@ -105,7 +105,10 @@ test.describe('Pricing Page', () => {
     const offer = page.getByTestId('marketing-pricing-plan-pro');
     await expect(offer).toContainText(PRO_NAME);
     await expect(offer).toContainText(PRO_AMOUNT);
-    await expect(offer.getByRole('listitem')).toHaveCount(4);
+    await expect(offer.getByRole('listitem')).toHaveText([
+      /^The first week of every release/,
+      /^A verified badge/,
+    ]);
     await expect(
       main.getByRole('img', { name: /Paper Satellites by Ivo Lindqvist/ })
     ).toBeVisible();

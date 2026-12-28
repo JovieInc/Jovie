@@ -20,7 +20,7 @@ import { cn } from '@/lib/utils';
 import { formatLocationString } from '@/lib/utils/string-utils';
 import type { Artist } from '@/types/db';
 import { ArtistNotificationsCTA } from './artist-notifications-cta/ArtistNotificationsCTA';
-import { subscriptionMutedActionClassName } from './artist-notifications-cta/shared';
+import { subscriptionMutedActionClassName } from './artist-notifications-cta/alert-actions';
 import type { NotificationSourceContext } from './artist-notifications-cta/types';
 import { ProfileDrawerShell } from './ProfileDrawerShell';
 import { formatDay, formatMonth } from './templates/profile-desktop-format';
@@ -259,7 +259,7 @@ export function ProfileEventRows({
   );
 }
 
-export const EVENT_ALERTS_LABEL = 'Turn on event alerts';
+export const EVENT_ALERTS_LABEL = 'Get Alerts';
 
 const EVENT_ALERTS_TRIGGER_CLASS_NAME = `${subscriptionMutedActionClassName} profile-glass-pill profile-glass-pill--flat w-full justify-center gap-1.5 text-mid font-medium`;
 

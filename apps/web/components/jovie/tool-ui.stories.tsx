@@ -89,7 +89,10 @@ function ReceiptTransitions() {
   );
 }
 
-export const ReceiptLifecycle: Story = { render: () => <ReceiptTransitions /> };
+export const ReceiptLifecycle: Story = {
+  parameters: { layout: 'padded' },
+  render: () => <ReceiptTransitions />,
+};
 export const PersistedStatus: Story = {
   args: { parts: TOOL_STATUS_PARTS.succeeded },
 };

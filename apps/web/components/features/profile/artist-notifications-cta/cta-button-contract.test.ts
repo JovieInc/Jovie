@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   profilePrimaryPillClassName,
   profileSecondaryPillClassName,
-} from './shared';
+} from './alert-actions';
 
 function expectCanonicalCtaGeometry(className: string) {
   expect(className).toMatch(/(?:^|\s)h-auto(?:\s|$)/);

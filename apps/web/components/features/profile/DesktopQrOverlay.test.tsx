@@ -164,6 +164,9 @@ describe('DesktopQrOverlay', () => {
       expect(
         screen.queryByAltText('Scan To Open This Profile On Your Phone')
       ).toBeNull();
+      expect(screen.getByTestId('desktop-qr-placeholder')).toHaveClass(
+        'skeleton'
+      );
       expect(screen.getByTestId('desktop-qr-placeholder')).toHaveStyle({
         width: '120px',
         height: '120px',
