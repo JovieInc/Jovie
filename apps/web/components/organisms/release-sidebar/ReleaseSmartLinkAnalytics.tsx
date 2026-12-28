@@ -8,6 +8,7 @@ import {
   DrawerAnalyticsSummaryCard,
   ShareableLinkRow,
 } from '@/components/molecules/drawer';
+import { VisitorNotice } from '@/components/molecules/VisitorNotice';
 import { BASE_URL, PUBLIC_DISPLAY_HOST } from '@/constants/domains';
 import { copyReleaseLink } from '@/features/dashboard/organisms/releases/release-actions';
 import { copyToClipboard } from '@/hooks/useClipboard';
@@ -327,7 +328,9 @@ export function ReleaseSmartLinkAnalytics({
       reserveFooterSlot
       metricSlotCount={metrics.length === 1 ? 1 : 2}
       footer={
-        release.smartLinkPath ? (
+        release.visitorBlocker ? (
+          <VisitorNotice blocker={release.visitorBlocker} />
+        ) : release.smartLinkPath ? (
           <ReleaseSmartLinkControl
             isExample={isExample}
             release={release}

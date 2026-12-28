@@ -1,4 +1,4 @@
-import { and, asc, eq, ilike, isNull, ne } from 'drizzle-orm';
+import { and, asc, eq, ilike } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import {
@@ -10,6 +10,8 @@ import { discogReleases } from '@/lib/db/schema/content';
 import { buildSmartLinkPath } from '@/lib/discography/utils';
 import { captureError } from '@/lib/error-tracking';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
+import { publicReleaseEligibilitySqlPredicate } from '@/lib/profile/public-release-eligibility';
+import { profileVisitorBlocker } from '@/lib/profile/visitor-link';
 import { createRateLimitHeaders, headerSearchLimiter } from '@/lib/rate-limit';
 
 const MAX_RESULTS = 5;
@@ -67,6 +69,8 @@ export async function GET(request: Request) {
       );
     }
 
+    if (profileVisitorBlocker(profile))
+      return NextResponse.json({ releases: [] }, { headers: responseHeaders });
     const limit = Math.min(parsed.data.limit, MAX_RESULTS);
     const normalizedQuery = parsed.data.q.toLocaleLowerCase();
     const artistNames = [
@@ -79,8 +83,7 @@ export async function GET(request: Request) {
     );
     const filters = [
       eq(discogReleases.creatorProfileId, profile.id),
-      isNull(discogReleases.deletedAt),
-      ne(discogReleases.status, 'draft'),
+      publicReleaseEligibilitySqlPredicate(),
     ];
     if (!queryMatchesArtist) {
       filters.push(

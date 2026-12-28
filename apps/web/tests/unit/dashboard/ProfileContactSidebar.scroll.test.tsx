@@ -10,8 +10,8 @@ const mockState = vi.hoisted(() => ({
   replace: vi.fn(),
   setPreviewData: vi.fn(),
   previewData: {
-    username: 'tim',
-    displayName: 'Tim White',
+    username: 'paper-satellites',
+    displayName: 'Paper Satellites',
     avatarUrl: null,
     bio: 'Bio',
     genres: ['pop'],
@@ -19,11 +19,11 @@ const mockState = vi.hoisted(() => ({
     hometown: 'New Brunswick, NJ',
     activeSinceYear: 2019,
     links: [],
-    profilePath: '/tim',
+    profilePath: '/paper-satellites',
     dspConnections: {
       spotify: {
         connected: true,
-        artistName: 'Tim White',
+        artistName: 'Paper Satellites',
       },
       appleMusic: {
         connected: false,
@@ -61,6 +61,8 @@ vi.mock('@/app/app/(shell)/dashboard/DashboardDataContext', () => ({
   useDashboardData: () => ({
     selectedProfile: {
       id: 'profile-1',
+      usernameNormalized: 'paper-satellites',
+      isPublic: true,
       settings: {},
     },
   }),
@@ -143,7 +145,7 @@ describe('ProfileContactSidebar scroll contract', () => {
     expect(screen.getByTestId('profile-preview-summary')).toBeInTheDocument();
     expect(
       screen.getByTestId('profile-preview-entity-header')
-    ).toHaveTextContent('Tim White');
+    ).toHaveTextContent('Paper Satellites');
     expect(screen.getByTestId('profile-preview-summary')).toHaveClass(
       'min-h-0',
       'overflow-x-hidden',
@@ -170,7 +172,7 @@ describe('ProfileContactSidebar scroll contract', () => {
     expect(summary).toContainElement(details);
     expect(details).toHaveTextContent('Los Angeles, CA');
     expect(details).toHaveTextContent('2019');
-    expect(details).toHaveTextContent('Tim White');
+    expect(details).toHaveTextContent('Paper Satellites');
   });
 
   it('loads on the same inset and box geometry as the summary, so nothing shifts', () => {

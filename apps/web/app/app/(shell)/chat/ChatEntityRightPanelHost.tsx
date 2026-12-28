@@ -36,6 +36,7 @@ import {
   EntitySidebarShell,
 } from '@/components/molecules/drawer';
 import { DrawerHeaderActions } from '@/components/molecules/drawer-header/DrawerHeaderActions';
+import { VisitorNotice } from '@/components/molecules/VisitorNotice';
 import type { EntityCardModel } from '@/components/organisms/entity-card';
 import {
   chatReleaseContextToEntityCard,
@@ -52,6 +53,7 @@ import { buildReleaseTasksRoute } from '@/constants/routes';
 import { useRegisterRightPanel } from '@/hooks/useRegisterRightPanel';
 import { resolveChatRailContextLabel } from '@/lib/chat/context-label';
 import type { ProviderKey, ReleaseViewModel } from '@/lib/discography/types';
+import { visitorReleasePath } from '@/lib/profile/visitor-link';
 import { usePlanGate } from '@/lib/queries';
 import { prefetchChatEntityPanelData } from '@/lib/queries/prefetch-dashboard';
 import { useContactsQuery } from '@/lib/queries/useContactsQuery';
@@ -428,7 +430,7 @@ function ChatReleaseContextCard({
       dismissLabel='Dismiss Release Context'
       contextMenuItems={buildChatContextMenuItems({
         title,
-        href: release?.smartLinkPath,
+        href: visitorReleasePath(release),
         onDismiss: () => onDismiss(target.focusKey),
       })}
     />
@@ -608,13 +610,9 @@ function ChatReleaseEntityPanel({
   const shouldShowReleaseTasksSection =
     isTasksWorkspaceGateLoading || canAccessTasksWorkspace || showTasksUpgrade;
   const panelTitle = release?.title ?? label ?? 'Release';
-  const smartLinkPath = release?.smartLinkPath;
+  const smartLinkPath = visitorReleasePath(release);
   const contextMenuItems = useMemo<ContextMenuItemType[]>(
-    () =>
-      buildChatContextMenuItems({
-        title: panelTitle,
-        href: smartLinkPath,
-      }),
+    () => buildChatContextMenuItems({ title: panelTitle, href: smartLinkPath }),
     [panelTitle, smartLinkPath]
   );
   const railActionItems = useMemo(
@@ -703,9 +701,11 @@ function ChatReleaseEntityPanel({
                   <CheckSquare className='h-3.5 w-3.5 text-tertiary-token' />{' '}
                   Tasks
                 </Link>
-                {release.smartLinkPath ? (
+                {release.visitorBlocker ? (
+                  <VisitorNotice blocker={release.visitorBlocker} />
+                ) : smartLinkPath ? (
                   <Link
-                    href={release.smartLinkPath}
+                    href={smartLinkPath}
                     className='system-b-chat-entity-action-link'
                   >
                     <ExternalLink className='h-3.5 w-3.5 text-tertiary-token' />{' '}
