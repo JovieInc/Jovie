@@ -87,19 +87,19 @@ describe('website checks without a live network', () => {
     expect(await getLinkSafetyListDate()).toBe('2026-12-25T20:05:00.000Z');
   });
 
-  it('stops at a mixed private/public answer on a redirect', async () => {
-    page(301, { location: 'https://other.example' });
-    net.lookup
-      .mockResolvedValueOnce([{ address: '11.12.13.14' }])
-      .mockResolvedValueOnce([
-        { address: '11.12.13.14' },
-        { address: '10.0.0.1' },
-      ]);
-    expect(await fetchSafeLink('https://store.example')).toMatchObject({
-      ok: false,
-    });
-    expect(net.get).toHaveBeenCalledTimes(1);
-  });
+  it.each(['127.0.0.1', 'fd00::1'])(
+    'stops at a mixed private/public answer on a redirect (%s)',
+    async address => {
+      page(301, { location: 'https://other.example' });
+      net.lookup
+        .mockResolvedValueOnce([{ address: '11.12.13.14' }])
+        .mockResolvedValueOnce([{ address: '11.12.13.14' }, { address }]);
+      expect(await fetchSafeLink('https://store.example')).toMatchObject({
+        ok: false,
+      });
+      expect(net.get).toHaveBeenCalledTimes(1);
+    }
+  );
 
   it('keeps a link private when DNS stalls, even if a late answer arrives', async () => {
     vi.useFakeTimers();
