@@ -9,14 +9,14 @@ for (const [width, agent] of [
     test.use({
       viewport: { width, height: 900 },
       colorScheme: 'dark',
-      ...(width === 390
-        ? {
-            isMobile: true,
-            hasTouch: true,
-            userAgent: `Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Mobile/15E148 ${agent}`,
-          }
-        : {}),
     });
+    if (width === 390) {
+      test.use({
+        isMobile: true,
+        hasTouch: true,
+        userAgent: `Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Mobile/15E148 ${agent}`,
+      });
+    }
     test('keeps namesakes separate on the staff screen and saves a locked draft only', async ({
       page,
     }, testInfo) => {
