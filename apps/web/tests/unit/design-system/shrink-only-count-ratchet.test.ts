@@ -114,7 +114,7 @@ describe('shrink-only count ratchet (merge-group safe)', () => {
     vi.stubEnv('GITHUB_ACTIONS', 'true');
     const stdout = vi.spyOn(process.stdout, 'write').mockReturnValue(true);
     const log = vi.spyOn(console, 'log').mockReturnValue(undefined);
-    const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+    const stderr = vi.spyOn(console, 'error').mockReturnValue(undefined);
     try {
       evaluateShrinkOnlyCount({
         count: 10,
