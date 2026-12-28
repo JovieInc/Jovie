@@ -12,6 +12,9 @@ import type { Artist } from '@/types/db';
  * - years on older records: stores re-date reissues;
  * - "first", "latest", counts and praise: a catalogue can be incomplete.
  */
+/** Set only while no bio was ever saved; a saved bio always wins. */
+export type ArtistWithSongBio = Artist & { readonly song_bio?: string };
+
 export interface SongBioRelease {
   readonly title: string;
   readonly releaseType?: string | null;
@@ -159,7 +162,7 @@ export function withSongBio(
     readonly releases: readonly SongBioRelease[];
     readonly now?: Date;
   }
-): Artist {
+): ArtistWithSongBio {
   if (!params.isClaimed || typeof params.savedBio === 'string') return artist;
   const songBio = buildSongBio({
     artistName: artist.name,

@@ -10,6 +10,7 @@ import {
   type AboutFacts,
   buildAboutRoleContent,
 } from '@/lib/profile/person-facts/about';
+import type { ArtistWithSongBio } from '@/lib/profile/song-bio';
 import type { PublicContact } from '@/types/contacts';
 import type { Artist } from '@/types/db';
 import type { PressPhoto } from '@/types/press-photos';
@@ -17,7 +18,7 @@ import { AboutRoleSections } from './AboutRoleSections';
 import { EntityMentionText } from './EntityMentionText';
 
 interface AboutSectionProps {
-  readonly artist: Artist;
+  readonly artist: ArtistWithSongBio;
   readonly genres?: string[] | null;
   readonly pressPhotos?: readonly PressPhoto[];
   readonly allowPhotoDownloads?: boolean;

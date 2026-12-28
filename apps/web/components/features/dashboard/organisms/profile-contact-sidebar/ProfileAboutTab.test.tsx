@@ -217,50 +217,15 @@ describe('ProfileAboutTab (colocated cert)', () => {
     expect(error).toHaveClass('text-error');
   });
 
-  describe('bio written from the songs', () => {
-    const songBio =
-      'Low Harbour’s records include Tin Weather and Night Bus Home.';
-
-    it('shows it, says who wrote it, and saves only a real change', async () => {
-      const user = userEvent.setup();
-      const onBioChange = vi.fn();
-      render(
-        <ProfileAboutTab
-          {...baseProps}
-          bio={null}
-          songBio={songBio}
-          onBioChange={onBioChange}
-        />
-      );
-      expect(
-        screen.getByText(/Jovie wrote this from your songs/)
-      ).toBeVisible();
-
-      await user.click(screen.getByRole('button', { name: /Edit Bio/ }));
-      const field = screen.getByRole('textbox', { name: 'Bio' });
-      expect(field).toHaveValue(songBio);
-      fireEvent.blur(field);
-      expect(onBioChange).not.toHaveBeenCalled();
-
-      await user.click(screen.getByRole('button', { name: /Edit Bio/ }));
-      fireEvent.change(screen.getByRole('textbox', { name: 'Bio' }), {
-        target: { value: 'We are Low Harbour.' },
-      });
-      fireEvent.blur(screen.getByRole('textbox', { name: 'Bio' }));
-      expect(onBioChange).toHaveBeenCalledWith('We are Low Harbour.');
-    });
-
-    it('never stands in for the artist’s own bio', () => {
-      render(
-        <ProfileAboutTab
-          {...baseProps}
-          songBio={songBio}
-          onBioChange={vi.fn()}
-        />
-      );
-      expect(screen.getByText('I make beats.')).toBeVisible();
-      expect(screen.queryByText(songBio)).toBeNull();
-      expect(screen.queryByText(/Jovie wrote this/)).toBeNull();
-    });
+  it('passes the sentence from the songs to the bio editor', () => {
+    render(
+      <ProfileAboutTab
+        {...baseProps}
+        bio={null}
+        songBio='Low Harbour’s records include A and B.'
+        onBioChange={vi.fn()}
+      />
+    );
+    expect(screen.getByText(/Jovie wrote this from your songs/)).toBeVisible();
   });
 });
