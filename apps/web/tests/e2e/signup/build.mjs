@@ -81,4 +81,4 @@ createServer((req, res) => {
     asset ??
       '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/signup.css"><div id="root"></div><script src="/signup.js"></script>'
   );
-}).listen(4178, '127.0.0.1');
+}).listen(4178, '127.0.0.1', () => process.send?.('ready'));
