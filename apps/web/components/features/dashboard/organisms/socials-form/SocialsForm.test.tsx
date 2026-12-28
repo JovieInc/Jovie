@@ -161,4 +161,12 @@ describe('SocialsForm', () => {
 
     expect(screen.getByText('Detected profiles')).toBeInTheDocument();
   });
+
+  it('draws each link as the shared quiet row (JOV-18374)', () => {
+    formState.current = makeForm({ socialLinks: [LINK] });
+    render(<SocialsForm artist={ARTIST} />);
+    expect(
+      screen.getByDisplayValue(LINK.url).closest('.system-b-table-row-base')
+    ).not.toBeNull();
+  });
 });
