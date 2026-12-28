@@ -262,6 +262,12 @@
       "kind": "suite"
     },
     {
+      "key": "node --test scripts/ovie-factory/captain-watchdog-inbox.test.mts scripts/ovie-factory/handover-start.test.mts",
+      "part": "operationsParts",
+      "seconds": 0.31,
+      "kind": "suite"
+    },
+    {
       "key": "node --test --experimental-test-coverage --test-coverage-include=scripts/lib/publish-coverage-report.mjs --test-coverage",
       "part": "operationsParts",
       "seconds": 1.9,
