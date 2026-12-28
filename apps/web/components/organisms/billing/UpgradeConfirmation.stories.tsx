@@ -2,8 +2,10 @@ import '../../../styles/system-b-app.css';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import type { ReactNode } from 'react';
 import { fn } from 'storybook/test';
+import { CHECKOUT_PENDING_COPY } from '@/app/billing/success/checkout-success-state';
+import { APP_ROUTES } from '@/constants/routes';
+import { paidScreen } from '@/lib/billing/offer/paid';
 import { PROOF_PENDING_TERMS } from '@/lib/claim/proof-terms';
-import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import { UpgradeConfirmation } from './UpgradeConfirmation';
 import { UpgradeProfilePreview } from './UpgradeProfilePreview';
 import {
@@ -22,14 +24,11 @@ const meta = {
   parameters: { layout: 'fullscreen' },
   args: {
     kind: 'success',
-    title: `You're on ${PRO_NAME}`,
-    subtitle: 'You have more messages and a longer history for your numbers.',
-    primary: {
-      label: 'Open Countdown Page',
-      href: '/artist/paper-satellites',
-    },
-    secondary: { label: 'Open Page', href: '/artist' },
-    status: 'Payment confirmed.',
+    title: paidScreen.title,
+    subtitle: paidScreen.noEmails,
+    primary: { label: paidScreen.open, href: '/app' },
+    secondary: null,
+    status: 'Paid $20.00. Renews January 26.',
     verification: {
       label: 'Request Verified Badge',
       disabled: false,
@@ -54,8 +53,10 @@ export const PaidNothingComing: Story = {
 export const LoadingStillConfirming: Story = {
   args: {
     kind: 'pending',
-    title: 'Confirming checkout',
-    subtitle: 'Checking your payment. This takes a few seconds.',
+    ...CHECKOUT_PENDING_COPY,
+    primary: null,
+    status: undefined,
+    verification: undefined,
   },
 };
 
@@ -138,5 +139,27 @@ export const SignedOutPayment: Story = {
     title: 'Payment received',
     subtitle: 'Sign in to open Jovie with the account you used at checkout.',
     primary: { label: 'Sign In', href: '/signin' },
+  },
+};
+
+export const ExportAvailable: Story = {
+  args: {
+    subtitle: paidScreen.withEmails,
+    primary: {
+      label: paidScreen.download,
+      href: APP_ROUTES.CONTACTS_AUDIENCE_LIST,
+    },
+  },
+};
+const verifiedArtist = { ...STORY_PREVIEW.artist, isVerified: true };
+export const BadgeAlreadyOn: Story = {
+  args: {
+    subtitle: paidScreen.verified,
+    verification: null,
+    preview: (
+      <UpgradeProfilePreview
+        preview={{ ...STORY_PREVIEW, artist: verifiedArtist }}
+      />
+    ),
   },
 };

@@ -557,9 +557,11 @@ describe('confirmSelectedArtist (JOV-7134, LLM path)', () => {
     expect(confirmation?.writingBrief).toMatchObject({
       status: 'available',
       consumerContext: {
-        allowedClaims: [{ predicate: 'spotify.followers', value: 9_900 }],
+        allowedClaims: [],
+        evidence: [],
       },
     });
+    expect(JSON.stringify(confirmation?.writingBrief)).not.toContain('9900');
     expect(JSON.stringify(confirmation?.historyMessage)).not.toContain(
       'writingBrief'
     );
@@ -615,7 +617,8 @@ describe('confirmSelectedArtist (JOV-7134, LLM path)', () => {
     expect(confirmation?.writingBrief).toMatchObject({
       status: 'available',
       consumerContext: {
-        allowedClaims: [{ value: 0 }],
+        allowedClaims: [],
+        evidence: [],
         onboarding: {
           ownership: 'unverified',
           permittedActions: [],

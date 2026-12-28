@@ -20,13 +20,12 @@ test('demo restores its command allocation after fully hiding navigation', async
   );
   const nav = page.getByRole('navigation', { name: 'Dashboard Navigation' });
   await expect(nav).toBeVisible({ timeout: 60_000 });
-  const create = page.getByRole('button', {
-    name: 'Open Composer',
-    exact: true,
-  });
-  await expect(create).toBeVisible();
+  const command = page
+    .locator('[data-sidebar-search-row="global"]')
+    .getByRole('button', { name: /Search Jovie$/ });
+  await expect(command).toBeVisible();
   await waitForShellLayout(page);
-  const before = await create.boundingBox();
+  const before = await command.boundingBox();
   await page
     .getByRole('button', { name: 'Collapse sidebar', exact: true })
     .click();
@@ -35,14 +34,15 @@ test('demo restores its command allocation after fully hiding navigation', async
     'closed'
   );
   await waitForShellLayout(page);
-  await expect(create).toBeHidden();
+  await expect(command).toBeHidden();
   await expect(nav).toBeHidden();
   await expect(page.locator('#shell-left-rail')).toHaveAttribute('inert', '');
   await page
     .getByRole('button', { name: 'Expand sidebar', exact: true })
     .click();
-  await expect(create).toBeVisible();
-  const after = await create.boundingBox();
+  await expect(command).toBeVisible();
+  await waitForShellLayout(page);
+  const after = await command.boundingBox();
   expect(after!.y).toBe(before!.y);
   expect(after!.height).toBe(before!.height);
   const rail = await page
@@ -176,6 +176,9 @@ for (const product of [
         await page
           .getByRole('button', { name: 'Expand sidebar', exact: true })
           .click();
+        // The sidebar slides in as one piece; read it where it comes to rest.
+        await expect(rail).toHaveAttribute('data-rail-phase', 'open');
+        await waitForShellLayout(page);
         const opening = await readSidebarAnchors(page);
         expect(opening.railWidth).toBe(expanded.railWidth);
         captures.push(opening);

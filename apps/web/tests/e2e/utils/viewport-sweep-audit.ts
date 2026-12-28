@@ -22,7 +22,7 @@ export type ViewportSweepViolationCode =
   | 'content_after_footer'
   | 'overlay_wider_than_popover_max'
   | 'overlay_is_bottom_sheet_on_desktop'
-  | 'duplicate_release_credits'
+  | 'artist_level_release_credits'
   | 'focus_ring_after_pointer'
   | 'large_vertical_gap';
 

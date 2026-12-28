@@ -45,7 +45,9 @@ function ProductClose() {
  * scroll-linked card the shared hero canvas ships. The cinematic treatment
  * belongs to the company homepage; both read one design system.
  */
-export function ProductLanding() {
+export function ProductLanding({
+  showEngineering = false,
+}: Readonly<{ showEngineering?: boolean }>) {
   const { hero, claimCard } = PRODUCT_COPY;
 
   return (
@@ -70,7 +72,7 @@ export function ProductLanding() {
         claimSubmitTestId='product-claim-cta'
       />
       <ConnectedComponentsGallery />
-      <ProductExploreLinks />
+      <ProductExploreLinks showEngineering={showEngineering} />
       <ProductClose />
     </MarketingPageShell>
   );

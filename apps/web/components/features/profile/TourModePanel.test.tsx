@@ -44,7 +44,7 @@ vi.mock(
       readonly triggerLabel?: string;
       readonly source?: string;
     }) =>
-      triggerLabel === 'Turn on event alerts' ? (
+      triggerLabel === 'Get Alerts' ? (
         <span data-testid='mock-event-alerts-cta' data-source={source}>
           {triggerLabel}
         </span>
@@ -282,7 +282,7 @@ describe('TourEventAlertsAction', () => {
     );
 
     const preview = screen.getByRole('button', {
-      name: 'Turn on event alerts',
+      name: 'Get Alerts',
     });
     expect(preview).toBeDisabled();
     expect(preview).toHaveClass('min-h-8', 'before:min-h-11');

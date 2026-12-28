@@ -70,7 +70,7 @@ export function BillingActionsSection({
                 <p className='text-pretty'>
                   Your public artist profile and existing Smart Links stay live.
                   You keep your saved contacts, even if you have more than the
-                  Free plan limit.
+                  Free plan limit, and you can still download your list.
                 </p>
                 <ul className='space-y-2'>
                   <li className='flex items-start gap-2'>
@@ -82,15 +82,6 @@ export function BillingActionsSection({
                       <strong>Analytics</strong> shows the last{' '}
                       {FREE_ANALYTICS_DAYS} days on Free. Advanced analytics and
                       filtering out your own visits require a paid plan.
-                    </span>
-                  </li>
-                  <li className='flex items-start gap-2'>
-                    <XCircle
-                      className='mt-0.5 h-4 w-4 shrink-0 text-error'
-                      aria-hidden='true'
-                    />
-                    <span>
-                      <strong>Contact export</strong> requires a paid plan.
                     </span>
                   </li>
                   <li className='flex items-start gap-2'>

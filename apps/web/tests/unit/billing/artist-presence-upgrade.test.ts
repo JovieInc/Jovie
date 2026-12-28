@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import {
-  getArtistPresenceMonthlyPrice,
-  normalizeUpgradeReturnTo,
-} from '@/lib/billing/artist-presence-upgrade';
+import { getArtistPresenceMonthlyPrice } from '@/lib/billing/artist-presence-upgrade';
 import type { PriceLockView } from '@/lib/billing/price-lock-view';
+import { normalizeUpgradeReturnTo } from '@/lib/billing/upgrade-return';
 import { ARTIST_VISIBILITY_OFFER, toCents } from '@/lib/config/plan-prices';
 
 const offer = ARTIST_VISIBILITY_OFFER.pro;

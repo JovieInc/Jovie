@@ -1,4 +1,8 @@
 import { createHash } from 'node:crypto';
+import {
+  meetsVisitThreshold,
+  readProfileVisits,
+} from '@/lib/audience/profile-visits';
 
 const ACTION_WEIGHTS: Record<string, number> = {
   listen: 3,
@@ -37,11 +41,12 @@ export function createFingerprint(
   return hash.digest('hex');
 }
 
-export function deriveIntentLevel(visits: number, actionCount: number) {
-  if (visits >= 3 || actionCount >= 2) {
+export function deriveIntentLevel(count: number | null, actionCount: number) {
+  const visits = readProfileVisits(count);
+  if (meetsVisitThreshold(visits, 'frequent') || actionCount >= 2) {
     return 'high' as const;
   }
-  if (visits === 2 || actionCount === 1) {
+  if (meetsVisitThreshold(visits, 'returning') || actionCount === 1) {
     return 'medium' as const;
   }
   return 'low' as const;
@@ -86,4 +91,16 @@ export function hashIpAddress(ip?: string | null): string | null {
   const hash = createHash('sha256');
   hash.update(`${dailySalt}:${ip}`);
   return hash.digest('hex');
+}
+
+export function inferDeviceType(
+  userAgent: string | null
+): 'mobile' | 'desktop' | 'tablet' | 'unknown' {
+  if (!userAgent) return 'unknown';
+  const ua = userAgent.toLowerCase();
+  if (ua.includes('ipad') || ua.includes('tablet')) return 'tablet';
+  if (ua.includes('mobi') || ua.includes('iphone') || ua.includes('android')) {
+    return 'mobile';
+  }
+  return 'desktop';
 }

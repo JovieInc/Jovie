@@ -28,8 +28,8 @@ vi.mock('@/lib/auth/cached', () => ({
 vi.mock('@/lib/stripe/customer-sync', () => ({
   getUserBillingInfo: mockGetUserBillingInfo,
 }));
-
 vi.mock('@/lib/stripe/config', () => ({
+  PRICE_MAPPING_COLLISIONS: new Set(),
   getPriceMappingDetails: (id: string) =>
     id === 'price_visibility'
       ? { offerCapabilities: ARTIST_VISIBILITY_OFFER.pro.capabilities }
@@ -71,7 +71,7 @@ describe('getCurrentUserEntitlements', () => {
       isTrialing: false,
       trialEndsAt: null,
       trialDaysRemaining: null,
-      canExportContacts: false,
+      canExportContacts: true,
       canAccessAdvancedAnalytics: false,
       canFilterSelfFromAnalytics: true,
       canAccessAdPixels: false,
@@ -123,11 +123,11 @@ describe('getCurrentUserEntitlements', () => {
     });
 
     const e = await getCurrentUserEntitlements();
-    expect(e.plan).toBe('free');
-    expect(e.isPro).toBe(false);
+    expect(e).toMatchObject({ plan: 'free', isPro: false });
     expect(e.isAuthenticated).toBe(true);
     expect(e.userId).toBe('user_123');
     expect(mockRevenueFailure).toHaveBeenCalledWith({
+      reportingOwner: 'entitlement-read',
       stage: 'entitlement_readback',
       failureCode: 'billing_unavailable',
       severity: 'degraded',
@@ -234,7 +234,7 @@ describe('getCurrentUserEntitlements', () => {
       hasStripeSubscription: false,
       isPro: false,
       hasAdvancedFeatures: false,
-      canExportContacts: false,
+      canExportContacts: true,
       canAccessAdvancedAnalytics: false,
       canFilterSelfFromAnalytics: true,
       canAccessAdPixels: false,
@@ -689,7 +689,7 @@ describe('getCurrentUserEntitlements', () => {
     // isPro is the gate — plan string alone does not grant features
     expect(entitlements.plan).toBe('free');
     expect(entitlements.isPro).toBe(false);
-    expect(entitlements.canExportContacts).toBe(false);
+    expect(entitlements.canExportContacts).toBe(true);
     expect(entitlements.contactsLimit).toBe(100);
     expect(entitlements.analyticsRetentionDays).toBe(30);
   });

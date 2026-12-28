@@ -5,17 +5,20 @@ const mocks = vi.hoisted(() => ({
   resolveTarget: vi.fn(),
   burstLimit: vi.fn(),
   dailyLimit: vi.fn(),
+  globalLimit: vi.fn(),
   gatewayConfigured: vi.fn(),
   generateBackgrounds: vi.fn(),
   render: vi.fn(),
   uploadCandidate: vi.fn(),
   uploadManifest: vi.fn(),
   captureException: vi.fn(),
+  captureMessage: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
 vi.mock('@sentry/nextjs', () => ({
   captureException: mocks.captureException,
+  captureMessage: mocks.captureMessage,
 }));
 vi.mock('../album-art-release-target', () => ({
   resolveAlbumArtReleaseTarget: mocks.resolveTarget,
@@ -23,6 +26,8 @@ vi.mock('../album-art-release-target', () => ({
 vi.mock('@/lib/rate-limit', () => ({
   albumArtGenerationBurstLimiter: { limit: mocks.burstLimit },
   albumArtGenerationLimiter: { limit: mocks.dailyLimit },
+  ALBUM_ART_GLOBAL_KEY: 'all',
+  albumArtGenerationGlobalLimiter: { limit: mocks.globalLimit },
 }));
 vi.mock('@/lib/services/album-art/provider-xai', () => {
   class AlbumArtGatewayUnconfiguredError extends Error {}
@@ -92,6 +97,7 @@ describe('generateAlbumArt chat tool', () => {
     mocks.gatewayConfigured.mockReturnValue(true);
     mocks.burstLimit.mockResolvedValue({ success: true });
     mocks.dailyLimit.mockResolvedValue({ success: true });
+    mocks.globalLimit.mockResolvedValue({ success: true });
     mocks.resolveTarget.mockResolvedValue({
       status: 'resolved',
       release: release(),
@@ -117,6 +123,37 @@ describe('generateAlbumArt chat tool', () => {
     const result = await albumArt({ profileId: null })({});
     expect(result.errorCode).toBe('PROFILE_REQUIRED');
     expect(mocks.generateBackgrounds).not.toHaveBeenCalled();
+  });
+
+  it('stops every artist once the shared daily limit is reached', async () => {
+    mocks.globalLimit.mockResolvedValue({ success: false });
+    const result = await albumArt()({ releaseTitle: 'Night Bus' });
+    expect(mocks.globalLimit).toHaveBeenCalledExactlyOnceWith('all');
+    expect(result).toMatchObject({
+      success: false,
+      retryable: true,
+      errorCode: 'RATE_LIMITED',
+      error:
+        "Jovie has reached today's limit for cover art. Please try again tomorrow.",
+    });
+    expect(mocks.generateBackgrounds).not.toHaveBeenCalled();
+    expect(mocks.captureMessage).toHaveBeenCalledOnce();
+  });
+
+  it('draws nothing while the shared limit cannot be read', async () => {
+    mocks.globalLimit.mockResolvedValue({ success: false, unavailable: true });
+    const result = await albumArt()({ releaseTitle: 'Night Bus' });
+    expect(result).toMatchObject({
+      errorCode: 'RATE_LIMITED',
+      error: 'Cover art is temporarily unavailable.',
+    });
+    expect(mocks.generateBackgrounds).not.toHaveBeenCalled();
+  });
+
+  it("leaves the shared limit alone when the artist's own is reached", async () => {
+    mocks.dailyLimit.mockResolvedValue({ success: false });
+    await albumArt()({ releaseTitle: 'Night Bus' });
+    expect(mocks.globalLimit).not.toHaveBeenCalled();
   });
 
   it('stops on a plan without album art', async () => {

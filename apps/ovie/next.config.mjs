@@ -110,4 +110,9 @@ export const nextConfig = {
   },
 };
 
-export default withWorkflow(nextConfig);
+// The typecheck script only needs Next's route types. Compiling workflows
+// (about 6s) writes untyped .js routes under app/.well-known that no checked
+// file imports; `next build` in Ovie Build still compiles and validates them.
+export default process.env.OVIE_TYPEGEN_ONLY === '1'
+  ? nextConfig
+  : withWorkflow(nextConfig);

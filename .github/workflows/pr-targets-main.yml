@@ -66,7 +66,8 @@ jobs:
               core.info(
                 `PR #${live.number} is a draft stack child on ${live.base.ref}; Draft stack policy enforces contract and depth`
               );
-              if (!/^integration\/.+/.test(live.base.ref)) {
+              // A linked GitHub stack is checked against main, one layer at a time.
+              if (live.stack?.base?.ref !== 'main' && !/^integration\/.+/.test(live.base.ref)) {
                 core.setFailed('Draft intake is not delivery. Wait for the parent to merge into main and unstack this child. If the parent closed unmerged, recover or explicitly drop its work first.');
               }
               return;

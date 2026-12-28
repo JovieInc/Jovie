@@ -54,6 +54,8 @@ export function HeroShellCapture({
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const selectedRef = useRef<string | null>(null);
+  /** The release the rail should show: the seed, then whatever is hovered. */
+  const wantedRef = useRef<string | null>(null);
   const ownClickRef = useRef(false);
 
   /** Opens the release's rail through the row's own selection handler. */
@@ -72,11 +74,13 @@ export function HeroShellCapture({
 
   // Seed the rail once the rows exist.
   useEffect(() => {
-    const target = resolveInitialReleaseId(hoverSlug);
+    wantedRef.current = resolveInitialReleaseId(hoverSlug);
     // Rows render from SSR HTML before React hydrates, and a click on
     // un-hydrated markup is lost: keep clicking until the row reports selected.
     let tries = 0;
     const timer = window.setInterval(() => {
+      const target = wantedRef.current;
+      if (!target) return;
       const row = rowFor(target);
       tries += 1;
       if (row?.getAttribute('data-selected') === 'true' || tries > 80) {
@@ -134,7 +138,9 @@ export function HeroShellCapture({
       const id = target
         .closest<HTMLElement>('[data-shell-release-row]')
         ?.getAttribute('data-release-id');
-      if (id) select(id);
+      if (!id) return;
+      wantedRef.current = id;
+      select(id);
     };
     const onOver = (event: PointerEvent) => {
       if (event.pointerType !== 'touch') hoverTarget(event.target);

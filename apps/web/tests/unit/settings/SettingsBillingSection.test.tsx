@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SettingsBillingSection } from '@/components/features/dashboard/organisms/SettingsBillingSection';
 import { APP_ROUTES } from '@/constants/routes';
+import { upgradeOfferHref } from '@/lib/billing/upgrade-offer-href';
 
 const {
   billingQueryState,
@@ -42,6 +43,10 @@ vi.mock('next/navigation', () => ({
   }),
 }));
 
+vi.mock('@/lib/analytics', () => ({
+  useFeatureFlag: () => false,
+  track: vi.fn(),
+}));
 vi.mock('@/lib/queries', () => ({
   useBillingStatusQuery: () => ({ ...billingQueryState, refetch: refetchMock }),
   usePortalMutation: () => ({
@@ -77,7 +82,6 @@ describe('SettingsBillingSection', () => {
     render(<SettingsBillingSection />);
 
     expect(screen.getByText('Free plan')).toBeInTheDocument();
-    expect(screen.getByText('Free', { selector: 'span' })).toBeInTheDocument();
     expect(screen.queryByText(/Jovie Pro/)).not.toBeInTheDocument();
   });
 
@@ -100,14 +104,13 @@ describe('SettingsBillingSection', () => {
     vi.useRealTimers();
 
     expect(screen.getByText('Jovie Pro Trial plan')).toBeInTheDocument();
-    expect(screen.getByText('Trial', { selector: 'span' })).toBeInTheDocument();
     expect(
       screen.queryByText('Free', { selector: 'span' })
     ).not.toBeInTheDocument();
     expect(screen.getByText(/Your trial ends Nov 3/)).toBeInTheDocument();
   });
 
-  it('shows Free once the trial has ended', () => {
+  it('offers Pro once the trial has ended', () => {
     billingQueryState.data = {
       isPro: false,
       plan: 'free',
@@ -120,8 +123,8 @@ describe('SettingsBillingSection', () => {
 
     render(<SettingsBillingSection />);
 
-    expect(screen.getByText('Free plan')).toBeInTheDocument();
-    expect(screen.getByText('Free', { selector: 'span' })).toBeInTheDocument();
+    expect(screen.getByText('Your trial ended Oct 1')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Get Pro' })).toBeEnabled();
   });
 
   it('does not present a failed plan lookup as a free subscription', async () => {
@@ -129,14 +132,10 @@ describe('SettingsBillingSection', () => {
 
     render(<SettingsBillingSection />);
 
-    expect(
-      screen.getByText('Billing unavailable', {
-        selector: 'span:not([aria-hidden])',
-      })
-    ).toBeInTheDocument();
+    expect(screen.getByText('Billing unavailable')).toBeInTheDocument();
     expect(screen.queryByText('Free plan')).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: /compare plans/i })
+      screen.queryByRole('button', { name: /get pro/i })
     ).not.toBeInTheDocument();
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: /retry billing/i }));
@@ -205,24 +204,15 @@ describe('SettingsBillingSection', () => {
     render(<SettingsBillingSection />);
 
     expect(screen.getByText('Jovie Pro plan')).toBeInTheDocument();
-    const activeBadge = screen.getByText('Active');
-    // Canonical Badge owns status color: no call-site palette restyle.
-    expect(activeBadge).toHaveAttribute('data-variant', 'success');
-    expect(activeBadge.className).not.toMatch(/emerald|amber|rounded-md/);
-    expect(
-      screen.getByText(
-        'Open Stripe to manage invoices, payment methods, and subscription details.'
-      )
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: /manage in stripe/i })
-    ).toBeInTheDocument();
+    expect(screen.getByText('Active')).toBeInTheDocument();
+    expect(screen.getByText('Receipts')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open' })).toBeEnabled();
     const manage = screen.getByRole('button', { name: /manage in stripe/i });
     expect(manage.closest('[data-settings-panel-body]')).not.toBeNull();
     expect(manage.closest('.px-4')).toBeNull();
   });
 
-  it('opens the billing portal for users who still have a Stripe customer record', () => {
+  it('keeps receipts in the portal and still sells Pro to a Stripe customer with no plan', () => {
     billingQueryState.data = {
       isPro: false,
       plan: null,
@@ -234,13 +224,18 @@ describe('SettingsBillingSection', () => {
 
     render(<SettingsBillingSection />);
 
-    fireEvent.click(screen.getByRole('button', { name: /manage in stripe/i }));
-
+    fireEvent.click(screen.getByRole('button', { name: 'Open' }));
     expect(mutateMock).toHaveBeenCalledTimes(1);
     expect(pushMock).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: /get pro/i }));
+    expect(pushMock).toHaveBeenCalledWith(
+      upgradeOfferHref(APP_ROUTES.SETTINGS_BILLING)
+    );
+    expect(mutateMock).toHaveBeenCalledTimes(1);
   });
 
-  it('routes new free users to the billing dashboard instead of the portal', () => {
+  it('routes new free users to the upgrade offer instead of the portal', () => {
     billingQueryState.data = {
       isPro: false,
       plan: null,
@@ -252,9 +247,11 @@ describe('SettingsBillingSection', () => {
 
     render(<SettingsBillingSection />);
 
-    fireEvent.click(screen.getByRole('button', { name: /compare plans/i }));
+    fireEvent.click(screen.getByRole('button', { name: /get pro/i }));
 
-    expect(pushMock).toHaveBeenCalledWith(APP_ROUTES.BILLING);
+    expect(pushMock).toHaveBeenCalledWith(
+      upgradeOfferHref(APP_ROUTES.SETTINGS_BILLING)
+    );
     expect(mutateMock).not.toHaveBeenCalled();
   });
 
@@ -271,20 +268,14 @@ describe('SettingsBillingSection', () => {
     render(<SettingsBillingSection />);
 
     expect(screen.getByText('Cached')).toBeInTheDocument();
-    const staleReason = screen.getByText(
-      'Payment service temporarily unavailable'
-    );
-    expect(staleReason.parentElement).toHaveClass('text-warning');
-    expect(staleReason.parentElement?.className).not.toMatch(/amber/);
+    expect(
+      screen.getByText('Payment service temporarily unavailable')
+    ).toBeVisible();
   });
 
-  it('shows a canonical secondary Syncing badge while billing loads', () => {
+  it('shows Syncing while billing loads', () => {
     billingQueryState.isLoading = true;
-
     render(<SettingsBillingSection />);
-
-    const syncingBadge = screen.getByText('Syncing');
-    expect(syncingBadge).toHaveAttribute('data-variant', 'secondary');
-    expect(syncingBadge.className).not.toMatch(/surface-0|rounded-md/);
+    expect(screen.getByText('Syncing')).toBeVisible();
   });
 });

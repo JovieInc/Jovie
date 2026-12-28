@@ -443,7 +443,7 @@ describe('connectOnboardingSpotifyArtist', () => {
     expect(
       hoisted.processDspArtistDiscoveryJobStandaloneMock
     ).toHaveBeenCalledOnce();
-    expect(hoisted.processMusicFetchEnrichmentJobMock).toHaveBeenCalledOnce();
+    expect(hoisted.processMusicFetchEnrichmentJobMock).not.toHaveBeenCalled();
     // Right-artist gate runs after discovery and asks the owner to confirm.
     expect(hoisted.getArtistIdentityConfidenceMock).toHaveBeenCalledWith(
       'profile_123'

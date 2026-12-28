@@ -399,7 +399,7 @@ Triggers of `syncReleasesFromSpotify`:
 
 ### Surfaces with NO release-creation path (verified)
 
-- **Extension** (`packages/extension-contracts/index.ts:12-16`, workflows `distrokid_release_form`/`awal_release_form`; `apps/web/app/api/extension/actions/fill-preview/route.ts`): fills *external distributor* forms from an **existing** release (`entityKind: z.literal('release')` with `entityId`). No Jovie release creation.
+- **Extension** (`packages/extension-contracts/index.ts:12-16`, workflows `awal_release_form`/`kosign_work_form`; `apps/web/app/api/extension/actions/fill-preview/route.ts`): fills *external distributor* forms from an **existing** release (`entityKind: z.literal('release')` with `entityId`). No Jovie release creation.
 - **iOS/macOS** (`apps/ios`): chat entity chips/labels only; no native create — release creation would go through the shared web chat tool.
 - **Desktop/Electron** (`apps/desktop/src`): no matches.
 - **MCP / CLI**: no matches anywhere in repo.
