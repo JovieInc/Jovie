@@ -51,7 +51,16 @@ const PUBLIC_STEPS = new Set([
   'handle confirmed',
   'signup otp step',
   'admission decided',
+  'account search',
   'failure state',
+]);
+
+/** The only answers an account search may print. */
+const ACCOUNT_SEARCH = new Set([
+  'found',
+  'nothing listed',
+  'waiting',
+  'not started',
 ]);
 
 const RESULTS = {
@@ -83,6 +92,9 @@ export function publicReport(steps, exitCode) {
   const recorded = list
     .filter(step => step?.title === 'admission decided')
     .at(-1)?.admission;
+  const searched = list
+    .filter(step => step?.title === 'account search')
+    .at(-1)?.accounts;
   let result = Object.hasOwn(RESULTS, recorded ?? '') ? recorded : 'failed';
   if (ADMITTED.has(result) && exitCode !== 0) result = 'failed';
   return {
@@ -93,6 +105,7 @@ export function publicReport(steps, exitCode) {
         step =>
           `step: ${PUBLIC_STEPS.has(step?.title) ? step.title : 'other step'}`
       ),
+      `other accounts: ${ACCOUNT_SEARCH.has(searched) ? searched : 'not checked'}`,
       `result: ${RESULTS[result]}`,
     ],
   };
