@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, NativeSelect, PlainButton } from '@jovie/ui';
+import { Button, NativeSelect } from '@jovie/ui';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { AdminStepUp } from '@/features/admin/AdminStepUp';
@@ -180,30 +180,37 @@ export default function LeadScout({
             <p className='p-4 text-secondary-token'>No loaded artists match.</p>
           )}
           {rows.map(({ lead, row, spending, momentum }) => (
-            <PlainButton
+            <div
               key={lead.id}
-              type='button'
-              disabled={busy}
-              aria-pressed={selected === lead.id}
-              className={`flex w-full flex-wrap items-center justify-between gap-2 p-4 text-left hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-inset ${current?.lead.id === lead.id ? 'lg:bg-surface-2' : ''}`}
-              onClick={() => {
-                save.reset();
-                setSelected(lead.id);
-              }}
+              className={`flex items-center gap-3 p-4 ${current?.lead.id === lead.id ? 'lg:bg-surface-2' : ''}`}
             >
-              <span className='min-w-0'>
-                <span className='block truncate font-medium'>
+              <div className='min-w-0 flex-1'>
+                <div className='truncate font-medium'>
                   {lead.displayName || lead.linktreeHandle}
-                </span>
-                <span className='block truncate text-app text-secondary-token'>
+                </div>
+                <div className='truncate text-app text-secondary-token'>
                   @{lead.linktreeHandle} · {row.pick?.purpose ?? 'Not picked'}
+                </div>
+                <div className='mt-1 flex flex-wrap gap-x-3 gap-y-1'>
+                  <Score label='Spending' value={spending} />
+                  <Score label='Momentum' value={momentum} />
+                </div>
+              </div>
+              <Button
+                variant='secondary'
+                disabled={busy}
+                aria-pressed={selected === lead.id}
+                onClick={() => {
+                  save.reset();
+                  setSelected(lead.id);
+                }}
+              >
+                Review
+                <span className='sr-only'>
+                  {lead.displayName} @{lead.linktreeHandle}
                 </span>
-              </span>
-              <span className='flex flex-wrap gap-x-3 gap-y-1'>
-                <Score label='Spending' value={spending} />
-                <Score label='Momentum' value={momentum} />
-              </span>
-            </PlainButton>
+              </Button>
+            </div>
           ))}
           {more && (
             <div className='p-3'>
