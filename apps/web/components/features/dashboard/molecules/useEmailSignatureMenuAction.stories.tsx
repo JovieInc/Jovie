@@ -9,15 +9,6 @@ const input: EmailSignatureInput = {
   handle: 'sashawaves',
   tagline: 'Independent artist',
   avatarUrl: null,
-  socials: [
-    { label: 'Instagram', url: 'https://instagram.com/sashawaves' },
-    { label: 'Spotify', url: 'https://open.spotify.com/artist/sashawaves' },
-  ],
-  latestRelease: {
-    title: 'Skyline Dreams',
-    url: 'https://jov.ie/sashawaves/skyline-dreams',
-    artworkUrl: null,
-  },
 };
 
 /**
@@ -85,12 +76,6 @@ export const LongContentSignature: Story = {
       handle: 'the-extremely-long-artist-handle-for-a-whole-collective',
       tagline:
         'Independent artist, producer and DJ touring every festival season across Europe, North America and Asia',
-      latestRelease: {
-        title:
-          'A Very Long Deluxe Edition Title With Bonus Tracks, Remixes And A Live Session Recorded On Tour',
-        url: 'https://jov.ie/the-extremely-long-artist-handle-for-a-whole-collective/deluxe',
-        artworkUrl: null,
-      },
     },
   },
 };
@@ -102,11 +87,6 @@ export const RtlSignature: Story = {
       ...input,
       name: 'ليلى حداد',
       tagline: 'فنانة مستقلة ومنتجة موسيقية من بيروت',
-      latestRelease: {
-        title: 'أحلام الأفق',
-        url: 'https://jov.ie/sashawaves/skyline-dreams',
-        artworkUrl: null,
-      },
     },
   },
   decorators: [

@@ -82,7 +82,7 @@
       "step": "preview",
       "route": "/start (profile reveal)",
       "source": "apps/web/lib/onboarding/presence-build/execute-step.ts",
-      "copy": "from your connected sources.",
+      "copy": "Accounts matched to you.",
       "nature": "outcome",
       "evidenceClass": "computed",
       "status": "admissible",
@@ -93,7 +93,7 @@
       "step": "preview",
       "route": "/start (profile reveal)",
       "source": "apps/web/lib/onboarding/presence-build/execute-step.ts",
-      "copy": "Your Work opportunity queue is ready. Findings stay local and nothing was sent.",
+      "copy": "Found in your work. Nothing was sent.",
       "nature": "outcome",
       "evidenceClass": "computed",
       "status": "admissible",
@@ -104,7 +104,7 @@
       "step": "preview",
       "route": "/start (profile reveal)",
       "source": "apps/web/lib/onboarding/presence-build/execute-step.ts",
-      "copy": "Your public page is live at",
+      "copy": "Your page is live.",
       "nature": "outcome",
       "evidenceClass": "computed",
       "status": "admissible",
@@ -136,7 +136,7 @@
       "id": "upgrade.checkout.own-page",
       "step": "upgrade",
       "route": "/onboarding/checkout",
-      "source": "apps/web/components/organisms/billing/UpgradeProfilePreview.tsx",
+      "source": "apps/web/lib/billing/offer/paywall.ts",
       "copy": "'s page at jov.ie/",
       "nature": "outcome",
       "evidenceClass": "computed",
@@ -144,15 +144,37 @@
       "detail": "computed slot assembled-profile: Jovie built a profile from the visitor’s own data."
     },
     {
-      "id": "upgrade.checkout.verified-badge",
+      "id": "upgrade.checkout.taps",
       "step": "upgrade",
       "route": "/onboarding/checkout",
-      "source": "apps/web/app/onboarding/checkout/checkout-copy.ts",
-      "copy": "A verified badge, once we confirm it's you",
+      "source": "apps/web/lib/billing/offer/paywall.ts",
+      "copy": "Which music app people tap",
       "nature": "capability",
       "evidenceClass": null,
       "status": "admissible",
-      "detail": "certified: artist-profiles"
+      "detail": "certified: analytics"
+    },
+    {
+      "id": "upgrade.checkout.badge",
+      "step": "upgrade",
+      "route": "/onboarding/checkout",
+      "source": "apps/web/lib/billing/offer/paywall.ts",
+      "copy": "A verified badge",
+      "nature": "capability",
+      "evidenceClass": null,
+      "status": "admissible",
+      "detail": "certified: verified-badge"
+    },
+    {
+      "id": "upgrade.checkout.messages",
+      "step": "upgrade",
+      "route": "/onboarding/checkout",
+      "source": "apps/web/lib/billing/offer/paywall.ts",
+      "copy": "{pro} AI chat messages a week",
+      "nature": "capability",
+      "evidenceClass": null,
+      "status": "admissible",
+      "detail": "certified: ai-assistant"
     },
     {
       "id": "pricing.pro.note",
@@ -184,7 +206,7 @@
     "none": 0
   },
   "statusCounts": {
-    "admissible": 15,
+    "admissible": 17,
     "proof-gap": 0,
     "uncertified-capability": 0,
     "invented-number": 0,

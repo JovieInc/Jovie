@@ -167,7 +167,7 @@ import { createAuthenticatedCorsHeaders } from '@/lib/http/headers';
 import {
   classifyIntent,
   isDeterministicIntent,
-  routeIntent,
+  routeTextIntent,
 } from '@/lib/intent-detection';
 import { formatMerchMoney } from '@/lib/merch/pricing';
 import {
@@ -869,8 +869,6 @@ function createWorldClassBioTool(
         artistName: context.displayName,
         existingBio: context.bio,
         genres: context.genres,
-        spotifyFollowers: context.spotifyFollowers,
-        spotifyPopularity: context.spotifyPopularity,
         spotifyUrl: context.spotifyUrl ?? null,
         appleMusicUrl: context.appleMusicUrl ?? null,
         profileViews: context.profileViews,
@@ -897,7 +895,6 @@ function createWorldClassBioTool(
           title: release.title,
           releaseType: release.releaseType,
           releaseDate: release.releaseDate,
-          spotifyPopularity: release.spotifyPopularity,
         })),
       };
     },
@@ -1281,7 +1278,7 @@ async function tryRouteViaIntent(
   if (!isDeterministicIntent(intent)) return null;
 
   const resolvedProfileId = toNullableString(profileId);
-  const result = await routeIntent(intent, {
+  const result = await routeTextIntent(intent, {
     clerkUserId: userId,
     profileId: resolvedProfileId,
   });

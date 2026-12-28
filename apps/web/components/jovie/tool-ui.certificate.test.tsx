@@ -1,9 +1,10 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { TOOL_STATE_PARTS } from './fixtures/tool-states';
+import { TOOL_STATUS_PARTS } from './fixtures/tool-status';
 import { ToolPartsRenderer } from './tool-ui';
 
 const upgrade = vi.hoisted(() => vi.fn());
@@ -40,12 +41,12 @@ describe('ToolPartsRenderer states', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('announces a failed status tool as an alert', async () => {
+  it('announces a failed step politely and opens its explanation', async () => {
     const { container } = render(
       <ToolPartsRenderer variant='chat' parts={TOOL_STATE_PARTS.error} />
     );
 
-    const alert = screen.getByRole('alert');
+    const alert = screen.getByRole('status');
     expect(alert).toHaveAttribute('data-tool-state', 'failed');
     expect(alert).toHaveTextContent("Couldn't inspect that source");
     expect(alert).not.toHaveTextContent('Press source could not be loaded.');
@@ -61,18 +62,28 @@ describe('ToolPartsRenderer states', () => {
     expect(feed).toHaveAttribute('data-tool-count', '2');
     expect(within(feed).getByRole('status')).toHaveAttribute(
       'data-operation-status',
-      'succeeded'
+      'failed'
     );
-    expect(within(feed).getByRole('alert')).toHaveTextContent(
-      "Couldn't inspect that source"
-    );
-    expect(within(feed).getByRole('alert')).not.toHaveTextContent(
+    expect(within(feed).getByRole('button', { expanded: true })).toBeVisible();
+    const [saved, failed] = within(feed).getAllByTestId('tool-status-row');
+    expect(saved).toHaveAttribute('data-operation-status', 'succeeded');
+    expect(failed).toHaveTextContent("Couldn't inspect that source");
+    expect(failed).not.toHaveTextContent(
       'Second press source could not be loaded.'
     );
-    expect(screen.getAllByTestId('tool-activity-timeline-line')).toHaveLength(
-      2
-    );
     await expectNoA11yViolations(container);
+  });
+
+  it('shows one failure and one Try Again after a failed retry', () => {
+    const [failed] = TOOL_STATE_PARTS.error;
+    render(
+      <ToolPartsRenderer
+        variant='chat'
+        parts={[failed, { ...failed, toolCallId: 'press-source:again' }]}
+      />
+    );
+    expect(screen.getAllByTestId('tool-status-row')).toHaveLength(1);
+    expect(screen.queryByText('2 steps')).toBeNull();
   });
 
   it('excludes long model summaries from both status text and tooltips', async () => {
@@ -80,6 +91,7 @@ describe('ToolPartsRenderer states', () => {
       <ToolPartsRenderer variant='chat' parts={TOOL_STATE_PARTS.longContent} />
     );
 
+    await userEvent.click(screen.getByRole('button', { expanded: false }));
     const rows = screen.getAllByTestId('tool-status-row');
     expect(rows).toHaveLength(4);
     for (const row of rows) {
@@ -94,7 +106,7 @@ describe('ToolPartsRenderer states', () => {
       <ToolPartsRenderer variant='chat' parts={TOOL_STATE_PARTS.offline} />
     );
 
-    const alert = screen.getByRole('alert');
+    const alert = screen.getByTestId('tool-status-row');
     expect(alert).toHaveTextContent(
       'The service behind this action is temporarily unavailable.'
     );
@@ -136,4 +148,73 @@ describe('ToolPartsRenderer states', () => {
     );
     await expectNoA11yViolations(container);
   });
+});
+
+it('changes words only for a real event and keeps seconds outside polite updates', () => {
+  vi.useFakeTimers();
+  try {
+    const view = (
+      parts: typeof TOOL_STATE_PARTS.loading,
+      isStreaming = true
+    ) => (
+      <ToolPartsRenderer
+        variant='chat'
+        parts={parts}
+        isStreaming={isStreaming}
+      />
+    );
+    const { rerender } = render(view(TOOL_STATE_PARTS.loading));
+    const live = screen.getByRole('status');
+    expect(live).toHaveAttribute('aria-live', 'polite');
+    expect(live).toHaveTextContent(/^Inspecting that source$/);
+    act(() => vi.advanceTimersByTime(8100));
+    expect(screen.getByText('8s')).toBeVisible();
+    expect(live).toHaveTextContent(/^Inspecting that source$/);
+    rerender(
+      <ToolPartsRenderer variant='chat' parts={TOOL_STATUS_PARTS.succeeded} />
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('Source inspected');
+    expect(screen.queryByText(/steps/)).toBeNull();
+    act(() => vi.advanceTimersByTime(3000));
+    expect(screen.getByText('8s')).toBeVisible();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('opens old steps from the keyboard without fabricating elapsed time', async () => {
+  const user = userEvent.setup();
+  render(
+    <ToolPartsRenderer variant='chat' parts={TOOL_STATE_PARTS.longContent} />
+  );
+  expect(screen.getByText('4 steps')).toBeVisible();
+  expect(screen.queryByText(/\d+s$/)).toBeNull();
+  const toggle = screen.getByRole('button', { expanded: false });
+  toggle.focus();
+  await user.keyboard('{Enter}');
+  expect(screen.getAllByTestId('tool-status-row')).toHaveLength(4);
+  await user.keyboard(' ');
+  expect(toggle).toHaveAttribute('aria-expanded', 'false');
+});
+
+it('retries only an explicitly retryable failure', async () => {
+  const retry = vi.fn();
+  const { rerender } = render(
+    <ToolPartsRenderer
+      variant='chat'
+      parts={TOOL_STATE_PARTS.offline}
+      onRetry={retry}
+    />
+  );
+  await userEvent.click(screen.getByRole('button', { name: 'Try Again' }));
+  expect(retry).toHaveBeenCalledOnce();
+  for (const parts of [
+    TOOL_STATUS_PARTS.pending,
+    TOOL_STATUS_PARTS.cancelled,
+  ]) {
+    rerender(
+      <ToolPartsRenderer variant='chat' parts={parts} onRetry={retry} />
+    );
+    expect(screen.queryByText('Try Again')).toBeNull();
+  }
 });

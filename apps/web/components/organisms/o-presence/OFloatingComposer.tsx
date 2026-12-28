@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { ChatInput } from '@/components/jovie/components/ChatInput';
+import { CardFailureBar, useCardFailure } from '../CardFailureProvider';
 import { floatingComposerHref, shouldCompactOnPlay } from './floating-composer';
 import { useOFloatingDraft, useOPresence } from './OPresenceProvider';
 import './OFloatingComposer.css';
@@ -31,6 +32,7 @@ export default function OFloatingComposer({
   readonly chatHref: string;
   readonly placeholder: string;
 }) {
+  const failed = useCardFailure();
   const { floating, nowPlaying } = useOPresence();
   const [draft, setDraft] = useOFloatingDraft();
   const router = useRouter();
@@ -122,19 +124,23 @@ export default function OFloatingComposer({
       className='o-floating-plate absolute inset-x-(--app-shell-sidebar-inset) bottom-full z-popover mb-1 min-w-72'
     >
       <div className='o-floating-plate-content'>
-        <ChatInput
-          ref={inputRef}
-          variant='compact'
-          value={draft}
-          onChange={setDraft}
-          onSubmit={event => {
-            event?.preventDefault?.();
-            send();
-          }}
-          isLoading={false}
-          isSubmitting={false}
-          placeholder={placeholder}
-        />
+        {failed ? (
+          <CardFailureBar />
+        ) : (
+          <ChatInput
+            ref={inputRef}
+            variant='compact'
+            value={draft}
+            onChange={setDraft}
+            onSubmit={event => {
+              event?.preventDefault?.();
+              send();
+            }}
+            isLoading={false}
+            isSubmitting={false}
+            placeholder={placeholder}
+          />
+        )}
       </div>
     </div>
   );

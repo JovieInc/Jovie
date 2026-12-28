@@ -36,7 +36,7 @@ export type ProfileSurfacePrimaryAction =
     }
   | {
       readonly kind: 'subscribe';
-      readonly label: 'Get Alerts' | 'Manage Alerts';
+      readonly label: 'Get Alerts' | 'Alerts On';
       readonly mode: ProfilePrimaryTab;
       readonly href: null;
     };
@@ -246,7 +246,7 @@ function resolvePrimaryAction(params: {
 
   return {
     kind: 'subscribe',
-    label: isSubscribed ? 'Manage Alerts' : 'Get Alerts',
+    label: isSubscribed ? 'Alerts On' : 'Get Alerts',
     mode: 'subscribe',
     href: null,
   };
@@ -267,8 +267,8 @@ function resolveEmptyState(params: {
     homeProof: featuredPlaylistFallback
       ? 'Featured playlist ready.'
       : isSubscribed
-        ? 'Updates are on.'
-        : 'Follow for new music and show updates.',
+        ? 'Alerts are on.'
+        : 'Get alerts for new music.',
   };
 }
 

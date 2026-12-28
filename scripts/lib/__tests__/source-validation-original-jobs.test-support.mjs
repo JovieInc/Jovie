@@ -31,9 +31,6 @@ import {
   TWIN_TSC_RESTORE,
   TYPECHECK_TWIN,
   UNIT_FLAKY_UPLOAD,
-  UNIT_QUARANTINE,
-  UNIT_WEB,
-  WEB_RUNNER_GATE,
 } from './source-validation-migration-constants.test-support.mjs';
 import { normalizeParallelMigration } from './source-validation-parallel-migration.test-support.mjs';
 import { normalizeReadyWidening } from './source-validation-ready-widening.test-support.mjs';
@@ -42,7 +39,6 @@ import {
   REFERENCE_PACK_STEP,
 } from './source-validation-reference-pack.test-support.mjs';
 import {
-  assertScriptsTypecheckTwinRemoved,
   isScriptsTypecheckTwinRemoval,
   normalizeAffLeanSetupNodeWith,
   normalizeControlLeanSetupNodeWith,
@@ -53,11 +49,15 @@ import {
 import { normalizeSecurityMigration } from './source-validation-security-migration.test-support.mjs';
 import { requireSignupProof } from './source-validation-signup.test-support.mjs';
 import {
-  assertSourceGenerationPreserve,
   normalizeSourceGenerationStep,
   PRESERVE_SOURCE_GENERATION,
   RESTORE_SOURCE_GENERATION,
 } from './source-validation-source-generation.test-support.mjs';
+import {
+  assertUnitLaneSteps,
+  storybookSelectorRetained,
+} from './source-validation-step-checks.test-support.mjs';
+import { storybookSetupJobs } from './source-validation-storybook-setup.test-support.mjs';
 import {
   isPlaywrightWarmMovedToContracts,
   normalizeDiskReadStep,
@@ -245,15 +245,14 @@ export function assertOriginalJobsRetained(current, baseline) {
     ...job,
     steps: job.steps?.filter(step => !owned.has(step.name)),
   });
-  // A called lane PR Ready needs (visual, 2026-11-29) may join the jobs.
+  // Called lanes may join; they have no baseline steps (visual, 2026-11-29).
   const added = new Set(['cancel-superseded', 'visual']);
   const keep = id => !added.has(id) || id in baseline.jobs;
   assert.deepEqual(
     Object.keys(current.jobs).filter(keep),
     Object.keys(baseline.jobs).filter(keep)
   );
-  for (const [id, job] of Object.entries(baseline.jobs)) {
-    // Added called lanes (e.g. visual) have no baseline steps to compare.
+  for (const [id, job] of storybookSetupJobs(baseline, current)) {
     if (added.has(id)) continue;
     const actual =
       id === 'ready'
@@ -343,6 +342,7 @@ export function assertOriginalJobsRetained(current, baseline) {
         assert.deepEqual({ ...added[0], env }, { ...kept[0], env: original });
         continue;
       }
+      if (storybookSelectorRetained(id, name, added[0], kept[0])) continue;
       // Late PW warm gains web=true; compare after normalizing if.
       if (name === SETUP_PLAYWRIGHT_AFTER_UNITS && id === 'unit') {
         assert.deepEqual(
@@ -367,86 +367,7 @@ export function assertOriginalJobsRetained(current, baseline) {
     }
   }
 
-  const unitSteps = current.jobs.unit.steps;
-  assertSourceGenerationPreserve(unitSteps);
-  const web = unitSteps.find(step => step.name === UNIT_WEB);
-  assert.ok(web?.if?.includes(WEB_RUNNER_GATE));
-  assert.equal(
-    unitSteps.find(step => step.name === UNIT_QUARANTINE)?.if,
-    web?.if
-  );
-  assert.equal(web?.env?.UNIT_RUNNER, '${{ matrix.shard }}');
-  assert.ok(web?.run?.includes('--shard="${UNIT_RUNNER%/*}/3"'));
-  const receipt = unitSteps.find(step => step.name === BASE_PROOF);
-  assert.ok(receipt);
-  assert.ok(
-    unitSteps.indexOf(receipt) >
-      unitSteps.findIndex(step => step.id === 'source_guard_proof')
-  );
-  assert.equal(
-    receipt.if,
-    "matrix.shard == '4/4' && (steps.reuse.outputs.reuse == 'true' || (steps.source_guard_merge.outputs.prepared == 'true' && steps.source_guard_merge.outputs.trusted_ref == github.event.pull_request.base.sha))"
-  );
-  assert.deepEqual(receipt.env, {
-    TRUSTED_BASE: '${{ github.event.pull_request.base.sha }}',
-  });
-  assert.ok(receipt.run?.includes('[[ "$TRUSTED_BASE" =~ ^[0-9a-f]{40}$ ]]'));
-
-  const tools = unitSteps.find(step => step.name === MQ_PARITY_TOOLS);
-  assert.equal(tools?.id, 'mq-parity-tools');
-  assert.equal(tools?.if, "steps.reuse.outputs.reuse != 'true'");
-  assert.match(String(tools?.run), /mq-parity-scope\.mjs/);
-  const scope = unitSteps.find(step => step.name === MQ_PARITY_SCOPE);
-  assert.equal(scope?.id, 'mq-parity');
-  assert.equal(scope?.if, "steps.reuse.outputs.reuse != 'true'");
-  assert.match(String(scope?.run), /mq-parity-scope\.mjs/);
-  const twin = unitSteps.find(step => step.name === TYPECHECK_TWIN);
-  assert.equal(twin?.run, 'node scripts/ci-fast-lanes.mjs');
-  assert.equal(twin?.env?.CI_FAST_LANE_GROUP, 'typecheck');
-  assert.match(
-    String(twin?.if),
-    /steps\.mq-parity\.outputs\.typecheck == 'true'/
-  );
-  assert.match(String(twin?.if), /matrix\.shard == '2\/4'/);
-  const remaining = unitSteps.find(step => step.name === REMAINING_TWIN);
-  assert.equal(remaining?.run, 'node scripts/ci-fast-lanes.mjs');
-  assert.equal(remaining?.env?.CI_FAST_LANE_GROUP, 'remaining');
-  assert.equal(remaining?.env?.CI_FAST_SKIP_STRUCTURAL, 'true');
-  assert.equal(remaining?.env?.CI_FAST_SKIP_LANE_IDS, 'source-guards');
-  assert.match(
-    String(remaining?.if),
-    /steps\.mq-parity\.outputs\.remaining == 'true'/
-  );
-  assert.match(String(remaining?.if), /matrix\.shard == '1\/4'/);
-  assertScriptsTypecheckTwinRemoved(unitSteps);
-  // Twin tsc warm: read-only restore of main-scoped buildinfo, before twin.
-  const restore = unitSteps.find(step => step.name === TWIN_TSC_RESTORE);
-  if (restore) {
-    const hour = unitSteps.find(step => step.name === TWIN_TSC_HOUR);
-    assert.equal(hour?.id, 'parity-tsc-cache-hour');
-    assert.equal(hour?.if, twin?.if);
-    assert.equal(restore.if, twin?.if);
-    assert.match(String(restore.uses), /^actions\/cache\/restore@[a-f0-9]{40}/);
-    assert.equal(restore.with?.path, 'apps/web/.cache/tsbuildinfo*');
-    assert.match(String(restore.with?.key), /^jovie-web-tsbuildinfo-v2-/);
-    assert.equal(restore['continue-on-error'], undefined);
-    assert.ok(
-      unitSteps.indexOf(hour) < unitSteps.indexOf(restore) &&
-        unitSteps.indexOf(restore) < unitSteps.indexOf(twin),
-      'parity tsc restore must run before the typecheck twin'
-    );
-  }
-  // Observability-only flaky upload (JOV-12621): never blocks Ready.
-  const flaky = unitSteps.find(step => step.name === UNIT_FLAKY_UPLOAD);
-  if (flaky) {
-    assert.match(String(flaky.uses), /^actions\/upload-artifact@[a-f0-9]{40}/);
-    assert.equal(flaky.with?.path, 'apps/web/test-report.*.flaky.json');
-    assert.equal(flaky.with?.['if-no-files-found'], 'ignore');
-    assert.match(String(flaky.with?.name), /^unit-flaky-/);
-    assert.equal(flaky['continue-on-error'], undefined);
-    assert.ok(flaky.if?.includes(WEB_RUNNER_GATE));
-    assert.match(String(flaky.if), /steps\.reuse\.outputs\.reuse != 'true'/);
-  }
+  assertUnitLaneSteps(current.jobs.unit.steps);
 
   const coverageSteps = current.jobs.coverage.steps;
   const pull = coverageSteps.findIndex(s => s.name === PRODUCT_SCREENSHOTS);

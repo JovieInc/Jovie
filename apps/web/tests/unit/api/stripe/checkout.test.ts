@@ -664,6 +664,7 @@ describe('POST /api/stripe/checkout', () => {
     expect(response.headers.get('Retry-After')).toBe('5');
     expect(payload.error).toContain('temporarily unavailable');
     expect(mockRevenueFailure).toHaveBeenCalledExactlyOnceWith({
+      reportingOwner: 'checkout-route',
       stage: 'checkout',
       severity: 'blocked',
       userId: 'user_123',

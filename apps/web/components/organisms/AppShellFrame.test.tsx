@@ -181,3 +181,20 @@ describe('AppShellFrame certificate', () => {
     );
   });
 });
+
+it('docks a bar under the page, inside the panel and above the player', () => {
+  render(
+    <AppShellFrame
+      sidebar={null}
+      main={<div>Workspace</div>}
+      mainDock={<div>Dock</div>}
+      audioPlayer={<div>Player</div>}
+    />
+  );
+  const dock = screen.getByText('Dock');
+  expect(screen.getByRole('main')).toContainElement(dock);
+  expect(screen.getByTestId('app-shell-scroll')).not.toContainElement(dock);
+  expect(dock.previousElementSibling).toHaveAttribute(
+    'data-app-shell-content-inset'
+  );
+});

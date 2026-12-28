@@ -6,6 +6,7 @@ import { recordArtistOfferStage } from '@/lib/acquisition/artist-offer-funnel.se
 import { recordFunnelStep } from '@/lib/analytics/signup-funnel.server';
 import { getPublicPriceClaim } from '@/lib/billing/offer-truth';
 import { WIDGET_COMPLETION_ACTIONS } from '@/lib/chat/onboarding-script/widget-events';
+import { artistSelectionModelOutput } from '@/lib/chat/spotify-model-boundary';
 import { TOOL_SCHEMAS } from '@/lib/chat/tool-schemas';
 import { forgetSpotifyArtist } from '@/lib/chat/tools/forget-spotify-artist';
 import {
@@ -542,6 +543,7 @@ export function buildOnboardingTools(state: OnboardingTurnState): ToolSet {
       // its real id (metadata the model never sees). The model can only echo
       // that confirmation; it can never swap in or invent an artist id.
       execute: async () => echoConfirmedArtist(state),
+      toModelOutput: artistSelectionModelOutput,
     }),
 
     checkHandle: tool({

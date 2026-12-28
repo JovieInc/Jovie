@@ -32,6 +32,20 @@ const freeEntitlements = {
 };
 
 describe('resolveAvailability', () => {
+  it('opens only the approved claim addresses in the release ledger', async () => {
+    for (const path of ['/you', '/u', '/claim/why']) {
+      await expect(resolveAvailability(routeDoor(path))).resolves.toMatchObject(
+        { state: 'available', reason: 'certified' }
+      );
+      await expect(
+        resolveAvailability(routeDoor(path), { ledger: denyingLedger })
+      ).resolves.toMatchObject({ state: 'hidden' });
+    }
+    await expect(
+      resolveAvailability(routeDoor('/you/other'))
+    ).resolves.toMatchObject({ state: 'hidden' });
+  });
+
   it('keeps grandfathered doors available when the ledger fails', async () => {
     for (const door of Object.keys(baseline.doors)) {
       await expect(

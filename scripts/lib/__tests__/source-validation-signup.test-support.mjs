@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 // retained-jobs comparison still checks every existing step in full.
 /** @param {import('./source-validation-migration-constants.test-support.mjs').Step[]} steps */
 export function requireSignupProof(steps) {
-  if (steps.some(step => step.id === 'signup')) return;
   const setup = steps.findIndex(
     step => step.name === 'Setup Playwright (Chromium)'
   );
@@ -16,7 +15,7 @@ export function requireSignupProof(steps) {
     id: 'signup',
     shell: 'bash',
     env: { BASE_SHA: '${{ needs.source-base.outputs.sha }}' },
-    run: 'set -euo pipefail\nbase="$(git merge-base "$BASE_SHA" HEAD)"\n# Resolve once before running browser tests. Keep the comparison\n# commit for every browser selector before setting up Playwright.\necho "base=$base" >> "$GITHUB_OUTPUT"\nchanged="$(git diff --no-renames --name-only "$base" HEAD)"\nif grep -qE \'^(apps/web|packages|scripts)/.*([Ss]ign-?[Uu]p|[Ss]ign-?[Ii]n|[Oo]nboarding|[Hh]omepage|[Aa]uth([^a-z]|entication|orization|$)|[Bb]illing|[Cc]heckout|[Ss]tripe|[Pp]ayment|[Cc]laim|[Ww]aitlist|golden-path|spotify-profile-identity|/start/)\' <<< "$changed"; then\n  echo \'walk=true\' >> "$GITHUB_OUTPUT"\n  node apps/web/tests/e2e/signup/ratchet.mjs "$base"\nfi\n',
+    run: 'set -euo pipefail\nbase="$(git merge-base "$BASE_SHA" HEAD)"\n# Resolve once before running browser tests. Keep the comparison\n# commit for every browser selector before setting up Playwright.\necho "base=$base" >> "$GITHUB_OUTPUT"\nchanged="$(git diff --no-renames --name-only "$base" HEAD)"\nif grep -qE \'^(apps/web|packages|scripts)/.*([Ss]ign-?[Uu]p|[Ss]ign-?[Ii]n|[Oo]nboarding|[Hh]omepage|[Aa]uth([^a-z]|entication|orization|$)|[Bb]illing|[Cc]heckout|[Ss]tripe|[Pp]ayment|[Cc]laim|[Ww]aitlist|golden-path|spotify-profile-identity|/start/)\' <<< "$changed"; then\n  # A branch older than this walk has no files to run. The merge\n  # queue tests it with main. Deleting the walk still fails.\n  ratchet=apps/web/tests/e2e/signup/ratchet.mjs\n  if [ ! -e "$ratchet" ] && ! git cat-file -e "$base:$ratchet" 2>/dev/null; then\n    echo "::notice::This branch is older than $ratchet; nothing to check here."\n  else\n    echo \'walk=true\' >> "$GITHUB_OUTPUT"\n    node apps/web/tests/e2e/signup/ratchet.mjs "$base"\n  fi\nfi\n',
   };
   const browser = {
     name: 'Exercise signup on desktop, phone and Instagram',
@@ -24,6 +23,12 @@ export function requireSignupProof(steps) {
     'working-directory': 'apps/web',
     run: 'pnpm exec vitest run --config tests/e2e/signup/vitest.config.mts\nnode ../../.github/scripts/guard-playwright-artifacts.mjs --run -- timeout 120s pnpm exec playwright test --config tests/e2e/signup/playwright.config.ts\n',
   };
+  // Older branches lack the walk: older-branch-step.contract.test.mjs.
+  const existing = steps.findIndex(step => step.id === 'signup');
+  if (existing >= 0) {
+    steps[existing] = selector;
+    return;
+  }
   steps.splice(
     setup,
     1,

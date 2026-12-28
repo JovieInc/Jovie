@@ -70,7 +70,8 @@ vi.mock('@/lib/db', async () => {
     email: 'fan@example.com',
     phone: null,
     name: 'Sam',
-    preferences: { releaseDay: true },
+    confirmedAt: NOW,
+    preferences: { releaseDay: true, newMusic: true },
   });
 
   function read(table: unknown, grouped: boolean): unknown[] {
@@ -233,6 +234,7 @@ function entitlementsFor(plan: 'pro' | 'free') {
 let sink: RecordingEmailProvider;
 
 beforeEach(() => {
+  vi.stubEnv('RESEND_API_KEY', 'fixture-only');
   vi.useFakeTimers({ toFake: ['Date'], now: NOW });
   state.policyOpen = true;
   state.outbox = [];
@@ -254,6 +256,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   vi.useRealTimers();
 });
 
@@ -286,14 +289,16 @@ describe('release email Golden Path', () => {
     const email = sink.messages[0]!;
     expect(email).toMatchObject({
       to: 'fan@example.com',
-      stream: 'transactional',
+      stream: 'fan-alerts',
       purpose: 'release-day',
       consent: 'opt-in',
-      fromName: 'Luna Vale via Jovie',
     });
-    expect(email.subject).toBe('Luna Vale just launched new music');
+    expect(email.subject).toBe('New single from Luna Vale');
     expect(email.html).toContain('Night Drive');
-    expect(email.html).toContain('https://open.spotify.com/album/night-drive');
+    expect(email.html).toContain('/lunavale/night-drive');
+    expect(email.headers?.['List-Unsubscribe-Post']).toBe(
+      'List-Unsubscribe=One-Click'
+    );
     expect(email.text).toContain('Night Drive');
 
     // Running again sends nothing more: one email per fan per release.

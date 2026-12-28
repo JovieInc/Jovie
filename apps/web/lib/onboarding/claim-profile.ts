@@ -1,11 +1,13 @@
+import { firstPublication } from '@/lib/email/first-publication';
 import { resolveSignupArtist } from '@/lib/onboarding/signup-artist.server';
 import { profilePublication } from '@/lib/profile/publication';
 import 'server-only';
 
-import { and, desc, sql as drizzleSql, eq } from 'drizzle-orm';
+import { and, sql as drizzleSql, eq } from 'drizzle-orm';
 import { recordFunnelStep } from '@/lib/analytics/signup-funnel.server';
 import { withDbSessionTx } from '@/lib/auth/session';
 import {
+  isProofBlockingPublication,
   readClaimVerification,
   requiresClaimVerification,
 } from '@/lib/claim/claim-verification';
@@ -22,13 +24,9 @@ import {
   chatMessages,
 } from '@/lib/db/schema/chat';
 import { creatorProfiles, userProfileClaims } from '@/lib/db/schema/profiles';
-import {
-  fetchArtistBySpotifyUrl,
-  type MusicFetchArtistResult,
-} from '@/lib/dsp-enrichment/providers/musicfetch';
+import { type MusicFetchArtistResult } from '@/lib/dsp-enrichment/providers/musicfetch';
 import { captureError } from '@/lib/error-tracking';
 import { isHandleUniqueViolation } from '@/lib/errors/onboarding';
-import { isMusicfetchVendorUnavailable } from '@/lib/musicfetch/errors';
 import { captureRevenueSpineFailure } from '@/lib/observability/revenue-spine';
 import {
   savePrivateCatalog,
@@ -48,13 +46,11 @@ import {
   deriveClaimedOnboardingStateFromMessageRows,
 } from '@/lib/onboarding/claimed-state';
 import {
-  assertOnboardingProfileOwner,
   describeArtistProfileForVisitor,
   requireVerifiedOwnerForReservation,
 } from '@/lib/onboarding/ownership-gate';
 import { reserveOnboardingHandle } from '@/lib/onboarding/reserved-handle';
 import {
-  assertSpotifyProfileIdentityAvailable,
   lockSpotifyProfileIdentity,
   SpotifyProfileIdentityConflictError,
 } from '@/lib/profile/spotify-profile-identity';
@@ -99,25 +95,6 @@ function cleanProposedHandle(handle: string | null): string | null {
   return validateUsername(normalized).isValid ? normalized : null;
 }
 
-async function fetchExistingProfile(
-  userId: string,
-  database: DbOrTransaction
-): Promise<CreatorProfile | null> {
-  const [profile] = await database
-    .select()
-    .from(creatorProfiles)
-    .where(eq(creatorProfiles.userId, userId))
-    .orderBy(
-      desc(creatorProfiles.isClaimed),
-      desc(creatorProfiles.onboardingCompletedAt),
-      desc(creatorProfiles.updatedAt)
-    )
-    .limit(1)
-    .for('update');
-
-  return profile ?? null;
-}
-
 async function reserveFallbackProfileHandle(
   state: ClaimedOnboardingState,
   cleanedProposedHandle: string | null,
@@ -146,29 +123,6 @@ async function holdHighReachArtistForVerification(
       reach,
     },
   };
-}
-
-async function fetchMusicFetchProfile(
-  state: ClaimedOnboardingState
-): Promise<MusicFetchArtistResult | null> {
-  if (!state.artist?.url) return null;
-
-  try {
-    return await fetchArtistBySpotifyUrl(state.artist.url);
-  } catch (error) {
-    if (isMusicfetchVendorUnavailable(error)) {
-      return null;
-    }
-    await captureError(
-      'MusicFetch profile import failed during chat claim',
-      error,
-      {
-        route: 'onboarding_claim_profile',
-        spotifyArtistId: state.artist.id,
-      }
-    );
-    return null;
-  }
 }
 
 interface PersistClaimedProfileInput {
@@ -229,6 +183,10 @@ async function persistClaimedProfileRow({
           ? {}
           : {
               ...publication,
+              // A prebuilt page can already be public when the proof starts.
+              ...(unproven && isProofBlockingPublication(settings)
+                ? { isPublic: false }
+                : {}),
               isClaimed: true,
               claimedAt: existingProfile.claimedAt ?? now,
               onboardingCompletedAt:
@@ -290,6 +248,7 @@ async function persistClaimedProfileRow({
 }
 
 async function persistClaimedProfileWithHandleRetry({
+  heldName,
   matchedArtist,
   userId,
   state,
@@ -304,6 +263,7 @@ async function persistClaimedProfileWithHandleRetry({
   readonly userId: string;
   readonly state: ClaimedOnboardingState;
   readonly matchedArtist: ClaimedOnboardingState['artist'];
+  readonly heldName: string | null | undefined;
   readonly verification: HeldClaimVerification | null;
   readonly conversationId: string;
   readonly now: Date;
@@ -315,6 +275,7 @@ async function persistClaimedProfileWithHandleRetry({
   profileId: string;
   handle: string;
   startPrivateImport: boolean;
+  directProof: boolean;
   resumeVerifiedImport: boolean;
   status: 'created' | 'updated';
   isPublic: boolean | null;
@@ -346,26 +307,20 @@ async function persistClaimedProfileWithHandleRetry({
             .where(eq(users.id, userId))
             .limit(1);
           if (!owner) throw new Error('Profile owner not found');
-          const existingProfile = await fetchExistingProfile(userId, tx);
-          if (existingProfile) {
-            assertOnboardingProfileOwner({
-              authenticatedUserId: userId,
-              profileOwnerUserId: existingProfile.userId,
-            });
-          }
-          if (targetSpotifyId) {
-            if (
-              existingProfile?.spotifyId &&
-              existingProfile.spotifyId !== targetSpotifyId
-            ) {
-              throw new SpotifyProfileIdentityConflictError();
-            }
-            await assertSpotifyProfileIdentityAvailable(
-              tx,
-              targetSpotifyId,
-              existingProfile?.id ?? null
-            );
-          }
+          const { resolveSignupProfile } = await import(
+            '@/lib/claim/onboarding-prebuilt.server'
+          );
+          const existingProfile = await resolveSignupProfile(tx, {
+            userId,
+            targetSpotifyId,
+            unproven,
+            reserved,
+            now,
+            verification:
+              !state.artist && matchedArtist?.id === targetSpotifyId
+                ? verification
+                : null,
+          });
           const settings = buildOnboardingSettings(
             existingProfile?.settings,
             state,
@@ -374,6 +329,11 @@ async function persistClaimedProfileWithHandleRetry({
             verification,
             unproven
           );
+          if (heldName)
+            settings.claimNameHold = {
+              name: heldName,
+              requestedAt: now.toISOString(),
+            };
           const startPrivateImport = Boolean(
             matchedArtist &&
               !existingProfile?.isPublic &&
@@ -445,7 +405,19 @@ async function persistClaimedProfileWithHandleRetry({
               proof.spotifyArtistId === verification.spotifyArtistId &&
               existingProfile?.spotifyId === verification.spotifyArtistId
           );
-          return { ...persisted, startPrivateImport, resumeVerifiedImport };
+          const directProof = Boolean(
+            verification &&
+              proof?.proofOnly &&
+              proof.status === 'pending_verification' &&
+              proof.spotifyArtistId === verification.spotifyArtistId &&
+              existingProfile?.spotifyId === verification.spotifyArtistId
+          );
+          return {
+            ...persisted,
+            directProof,
+            startPrivateImport,
+            resumeVerifiedImport,
+          };
         },
         { clerkUserId: userId }
       );
@@ -477,6 +449,7 @@ export async function materializeClaimedOnboardingProfile(
     return await materializeProfile(input);
   } catch (error) {
     captureRevenueSpineFailure({
+      reportingOwner: 'profile-claim',
       stage: 'profile_claim',
       severity: 'blocked',
       userId: input.userId,
@@ -525,11 +498,12 @@ async function materializeProfile({
     .orderBy(chatMessages.createdAt);
 
   const match = deriveClaimedOnboardingStateFromMessageRows(messageRows);
-  const { state, verification, matchedArtist } =
+  const { state, verification, matchedArtist, heldName } =
     requestedUnproven || reserved
       ? await resolveSignupArtist(match)
       : {
           ...(await holdHighReachArtistForVerification(match)),
+          heldName: null,
           matchedArtist: null,
         };
   const unproven = requestedUnproven && verification !== null;
@@ -538,7 +512,7 @@ async function materializeProfile({
   }
 
   const now = new Date();
-  const musicFetch = await fetchMusicFetchProfile(state);
+  const musicFetch = null;
   const {
     profileId,
     handle,
@@ -546,7 +520,9 @@ async function materializeProfile({
     isPublic,
     startPrivateImport,
     resumeVerifiedImport,
+    directProof,
   } = await persistClaimedProfileWithHandleRetry({
+    heldName,
     matchedArtist,
     userId: verifiedUserId,
     state,
@@ -559,6 +535,14 @@ async function materializeProfile({
     waitlistEntryId,
   });
 
+  if (status === 'created' && isPublic && profileId)
+    firstPublication(profileId, verifiedUserId);
+  if (heldName && !reserved) {
+    const { queueClaimReachRecheck } = await import(
+      '@/lib/claim/reach-recheck-queue.server'
+    );
+    await queueClaimReachRecheck(profileId, null);
+  }
   const importArtist =
     startPrivateImport || resumeVerifiedImport ? match.artist : state.artist;
   if (importArtist && profileId) {
@@ -583,7 +567,8 @@ async function materializeProfile({
     verification &&
     (!unproven ||
       verification.reach < 0 ||
-      requiresClaimVerification(verification.reach))
+      requiresClaimVerification(verification.reach) ||
+      directProof)
   ) {
     await requestClaimVerification({
       profileId,
@@ -699,7 +684,7 @@ async function materializeProfile({
     profileId,
     handle,
     status,
-    ...(requestedUnproven && verification && !isPublic
+    ...(requestedUnproven && (verification || heldName) && !isPublic
       ? { proofPending: true }
       : {}),
   };

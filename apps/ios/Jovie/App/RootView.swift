@@ -16,6 +16,7 @@ private struct AppContentView: View {
   let onLogout: @MainActor () async -> Void
   @State private var chatRepository: ChatRepository?
   @State private var chatDraft = ""
+  @State private var lastAudienceNumbers: AudienceNumbers?
   @State private var homeData: MobileHomeDataStore
   @State private var workspaceMode: MobileWorkspaceMode = .jovie
   @State private var showWhatsNew = false
@@ -191,6 +192,7 @@ private struct AppContentView: View {
         } audienceContent: { askJovie in
           AudienceHighlightsView(
             state: homeData.audienceState,
+            lastNumbers: $lastAudienceNumbers,
             isOffline: appState.isOffline,
             onRetry: { await reloadHomeData(for: appState.activeUserID) },
             onAskJovie: askJovie
@@ -233,6 +235,8 @@ private struct AppContentView: View {
             MobileChatPlaceholderView(isOffline: appState.isOffline, draft: draft)
           }
         }
+        .modifier(ApprovalShell(identity: chatIdentity, base: appState.configuration.apiBaseURL,
+                                mode: appState.launchMode))
         .transition(.opacity)
       }
     }
@@ -300,10 +304,10 @@ private struct AppContentView: View {
         let repository = ChatRepository.resolve(chatRepository, for: identity, create: makeChatRepository)
         chatRepository = repository
 
-        if let fixtureTimeline = appState.launchMode.chatEntityFixture {
-          // Deterministic UI-testing fixture: bypasses the network
-          // client/cache entirely so parse→render can be asserted without a
-          // mocked backend.
+        if let fixtureTimeline = appState.launchMode.chatEntityFixture
+          ?? (LaunchFixtures.signsInChat(for: appState.launchMode) ? [] : nil) {
+          // Deterministic UI-testing fixture: bypasses the network client and
+          // cache so parse→render can be asserted without a mocked backend.
           if appState.launchMode == .uiTestingStorefrontChat {
             MobileChatStorefrontFixture.primeMockupImages()
           }
@@ -547,6 +551,8 @@ func shouldApplyAuthenticatedUserIDChange(
 
 
 struct RootView: View {
+  @State private var showsLockFixture = LaunchFixtures.overlay == .locked
+
   @Bindable var appState: AppState
   let isAuthAvailable: Bool
   let isSignInUnavailable: Bool
@@ -572,6 +578,13 @@ struct RootView: View {
       }
 #endif
     }
+      .fullScreenCover(isPresented: $showsLockFixture) {
+        BiometricLockView(
+          state: .locked(message: nil),
+          onAuthenticate: { showsLockFixture = false },
+          onLogout: { showsLockFixture = false }
+        )
+      }
       .task(id: "\(appState.didInitializeAuth)-\(authenticatedUserID ?? "signed-out")") {
         if appState.launchMode == .uiTestingAuthCallback, authenticatedUserID == nil {
           return

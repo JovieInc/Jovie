@@ -4,9 +4,9 @@
  * Production (VERCEL_ENV=production, or NODE_ENV=production outside CI, E2E,
  * tests, and Vercel preview) keeps Upstash and fail-closed limiters.
  * Everywhere else uses an in-memory store, or local Redis when REDIS_URL
- * points at localhost — except a Vercel preview that holds its OWN
- * (non-production) Upstash REST credentials, which selects them so
- * Redis-fail-closed paths like the JOV-9826 canary reset can run there.
+ * points at localhost. A Vercel preview that holds its own (non-production)
+ * Upstash credentials no longer spends them (JOV-18213): it caches in memory
+ * and keeps mandatory limits in its own Postgres (`previewLedger`).
  * The production Upstash host is refused outside production unless
  * JOVIE_ALLOW_PRODUCTION_UPSTASH=1.
  */
@@ -35,6 +35,12 @@ export interface RedisStoreDecision {
   blockProductionUpstash: boolean;
   warning?: string;
   localRedisUrl?: string;
+  /**
+   * A staging deployment: mandatory limits, spend caps and single-use tokens
+   * count in its Postgres (`preview-ledger.server.ts`), so they hold across
+   * instances. Caches and advisory limits use memory. Never set in production.
+   */
+  previewLedger?: true;
 }
 
 type RedisStoreSource = RedisStoreEnv & Record<string, string | undefined>;
@@ -119,14 +125,11 @@ export function selectRedisStore(env: RedisStoreEnv): RedisStoreDecision {
     };
   }
 
-  // JOV-9826: a Vercel preview may hold credentials for its OWN Upstash
-  // database (never the production host — that refusal above stands). The
-  // canary reset's single-use jti guard and its limiter are Redis-only and
-  // fail closed, so on the in-memory store every POST
-  // /api/internal/canary/reset 401s (postdeploy run 45311864925) and the
-  // JOV-9826 walk can never run on staging. Select the preview-scoped
-  // instance when the project env provides one; everything else keeps the
-  // in-memory store exactly as before.
+  // JOV-18213: staging has its own Upstash database with a monthly allowance.
+  // Our tests spent all of it on Dec 27, and each limit that must hold then
+  // refused, sign-in codes included. Nothing on a preview calls Upstash now.
+  // What must be shared, like the JOV-9826 reset's single-use token, goes to
+  // the preview's own Postgres.
   const previewRestUrl = env.UPSTASH_REDIS_REST_URL?.trim();
   if (
     env.VERCEL_ENV === 'preview' &&
@@ -135,7 +138,11 @@ export function selectRedisStore(env: RedisStoreEnv): RedisStoreDecision {
     env.UPSTASH_REDIS_REST_TOKEN &&
     !isProductionUpstashHost(previewRestUrl)
   ) {
-    return { kind: 'upstash', blockProductionUpstash: false };
+    return {
+      kind: 'memory',
+      blockProductionUpstash: false,
+      previewLedger: true,
+    };
   }
 
   if (localRedisUrl) {
@@ -174,6 +181,13 @@ export function redisStoreEnvFrom(
   };
 }
 
+/** True where shared state belongs in the preview's Postgres. */
+export function usesPreviewLedger(
+  source: RedisStoreSource | RedisStoreEnv
+): boolean {
+  return selectRedisStore(redisStoreEnvFrom(source)).previewLedger === true;
+}
+
 let warned = false;
 
 export function warnRedisStoreDecision(decision: RedisStoreDecision): void {
@@ -190,8 +204,7 @@ export function resetRedisStoreWarningForTests(): void {
  * Direct Upstash REST clients (seeders, E2E cleanup) must use this gate.
  * Non-production runtimes do not receive PRODUCTION credentials, even when
  * Doppler or CI still injects the production URL (the host refusal in
- * selectRedisStore); a Vercel preview receives only its own scoped
- * instance, when the project env provides one (JOV-9826).
+ * selectRedisStore). A Vercel preview receives none (JOV-18213).
  */
 export function productionUpstashCredentials(
   source: RedisStoreSource = process.env

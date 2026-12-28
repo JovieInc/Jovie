@@ -26,7 +26,6 @@ import {
   turnStateFor,
   userMessage as user,
 } from '../../unit/lib/chat/onboarding-script/onboarding-script-test-fixtures';
-import known from './known.json';
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/server-analytics', () => ({}));
@@ -132,7 +131,7 @@ it('walks every guarded step, including restored choices, holds and payment', as
   );
   expect(
     await getSpotifyProfileIdentityConflict(client, artist.spotifyId, null)
-  ).toBe(known.includes('B/unclaimed') ? 'artist_already_has_profile' : null);
+  ).toBe('unclaimed'); // Offers That's Me instead of a dead end.
   expect(resolveClaimRedirect({ viewer, artist })).toBe(
     '/lumenvale/claim?next=auth'
   );

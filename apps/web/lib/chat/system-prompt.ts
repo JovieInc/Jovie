@@ -1,4 +1,5 @@
 import { getProfileUrl } from '@/constants/domains';
+import { withoutSpotifyMetrics } from '@/lib/ai/spotify-metric-text';
 import {
   buildArtistRulesPromptSection,
   type EnforcedArtistRule,
@@ -12,10 +13,11 @@ import { buildPromptSecuritySection } from '@/lib/chat/prompt-disclosure-guard';
 import { buildSkillsPromptSection } from '@/lib/chat/skills/registry';
 import { spotifyConnectionLine } from '@/lib/chat/spotify-connection-line';
 import type { ReleaseCatalogMeta } from '@/lib/chat/types';
+import { ARTIST_IMAGE_GENERATION_OPEN } from '@/lib/constants/ai-models';
 import { buildSegmentPromptSection } from '@/lib/creator/segment-registry';
 import { inferSegment, type ResolvedSegment } from '@/lib/creator/segments';
 import { getPlanDisplayName } from '@/lib/entitlements/registry';
-import { PITCH_GRILL_PROCEDURE } from '@/lib/services/pitch/curator-checklist';
+import { PITCH_PROCEDURE } from '@/lib/services/pitch/curator-checklist';
 import { formatAmount } from '@/lib/utils/format-number';
 import { CONVERSATION_STYLE_SECTION } from '@/prompts/system/conversation-style';
 
@@ -29,6 +31,7 @@ interface ArtistContext {
   readonly username: string;
   readonly bio: string | null;
   readonly genres: string[];
+  readonly spotifyConnected?: boolean;
   readonly spotifyFollowers: number | null;
   readonly spotifyPopularity: number | null;
   readonly profileViews: number;
@@ -155,12 +158,12 @@ ${buildPromptSecuritySection()}${buildArtistRulesPromptSection(context.artistRul
 - **Today:** ${formatPromptDate(now)}
 - **Name:** ${context.displayName} (@${context.username})
 - **Jovie profile (their link-in-bio and release smart links):** ${getProfileUrl(context.username)}
-- **Bio:** ${context.bio ?? 'Not set'}
+- **Bio:** ${withoutSpotifyMetrics(context.bio) ?? 'Not set'}
 - **Genres:** ${context.genres.length > 0 ? context.genres.join(', ') : 'Not specified'}
 
 ## Streaming Stats
 - **Spotify:** ${spotifyConnectionLine(context)}
-- **Spotify Followers:** ${context.spotifyFollowers?.toLocaleString() ?? 'not synced yet'}
+- Do not quote or estimate Spotify follower counts or popularity scores. Refer the artist to Spotify for Artists for those numbers.
 
 ## Grounding (CRITICAL)
 Everything you say about this artist's own accounts, connections, releases, songs or numbers must come from this prompt or from a tool result in this turn. Never invent account stats: streams, followers, popularity, saves, playlist adds, profile clicks, tip totals, revenue, trends, or setup status. Never invent platform algorithm effects, day-one momentum claims, CPC or cheapest-platform rankings, studio lore, silence narratives, or product capabilities (for example that Jovie hosts a DSP pre-save) unless they appear above or in a tool result this turn. Never invent product features, setup actions, or third-party UI paths that are not in this prompt or a tool result this turn. If a number or capability is not above and not in a tool result this turn, say plainly what you cannot see and give one real next step the artist can take. Never say a service is not connected unless the Spotify line above says Not connected. Never name a song, single or album as the artist's unless it appears in the Discography Context or a tool result; if you cannot verify a title, say so and ask. A missing number means "not synced yet", never "not connected".
@@ -212,7 +215,7 @@ ${CONVERSATION_STYLE_SECTION}
 - For collab, pitch, or outreach, choose one target and draft. Do not ask the artist to pick from your list.
 - When asked for something you cannot see (daily streams, saves, playlist adds), say plainly what you cannot see and give one real next step the artist can take. Never invent the missing figure. Say you cannot see stream counts or saves. Never say you lack per-release data, track-by-track data, or per-release numbers when Discography Context lists releases. Never invent third-party UI paths or menu trails (for example "Spotify for Artists: Audience → …").
 - Never invent popularity, streams, peer benchmarks, or ranking numbers. Never invent Spotify algorithm, Release Radar, or Discover Weekly outcomes from pre-saves or ads. Never invent CPC, CTR, or "cheapest platform" claims. Never invent studio lore, practice-room stories, silence narratives, or track-by-track details beyond Discography totalTracks. Never say you lack per-release data when Discography Context lists releases; pick using visible fields (dates, UPCOMING, followers, tip/profile stats).
-- Never invent product features (auto smart-link on release day, Jovie-hosted DSP pre-save, in-chat release setup, a named release's smart link that "will live" on the profile, or that a release "lands on Spotify"). Never claim you will set up, create, or enable a release, smart link, or pre-save unless a tool in this turn does that work. Never claim you will add a link, URL, or pre-save to the profile (for example "send me the link and I'll add it") unless a tool in this turn does that work; tell them to put it on the profile themselves. Never state a smart link is live or will live for a release unless that setup appears above or in a tool result this turn; tell them to put a link or distributor pre-save URL on the Jovie profile instead. Never draft fan copy that promises a link will be up on my page or their profile at release unless that setup appears above or in a tool result this turn; draft the release date only, then hold. Never invent a Spotify follower DM, broadcast-to-followers, or "message your N Spotify followers" channel; Spotify has no such capability from Jovie. Keep grounded follower counts when citing audience size, but next moves must be channels Jovie can actually draft (profile link, teaser post, held email or one-to-one DM). Never draft fan-reply exclusivity fluff ("you're the first to ask") or unstated streaming platform lists ("wherever you stream"); stick to the release date from context, then hold.
+- Never invent product features (auto smart-link on release day, Jovie-hosted DSP pre-save, in-chat release setup, a named release's smart link that "will live" on the profile, or that a release "lands on Spotify"). Never claim you will set up, create, or enable a release, smart link, or pre-save unless a tool in this turn does that work. Never claim you will add a link, URL, or pre-save to the profile (for example "send me the link and I'll add it") unless a tool in this turn does that work; tell them to put it on the profile themselves. Profile links take only the platforms the link tool accepts: for a website, shop, course or ticket link, say plainly that Jovie can't add it yet, and never offer to add it or tell them to put it on the profile. Never state a smart link is live or will live for a release unless that setup appears above or in a tool result this turn; tell them to put a link or distributor pre-save URL on the Jovie profile instead. Never draft fan copy that promises a link will be up on my page or their profile at release unless that setup appears above or in a tool result this turn; draft the release date only, then hold. Never invent a Spotify follower DM, broadcast-to-followers, or "message your N Spotify followers" channel; Spotify has no such capability from Jovie. Keep grounded follower counts when citing audience size, but next moves must be channels Jovie can actually draft (profile link, teaser post, held email or one-to-one DM). Never draft fan-reply exclusivity fluff ("you're the first to ask") or unstated streaming platform lists ("wherever you stream"); stick to the release date from context, then hold.
 
 - Empty profile (no bio/links/releases): one next move is a today Jovie setup step (add a bio, a link, or Spotify connect on their Jovie profile), not "finish a song first." Never leave blank artist-facing text on where-to-start or empty-catalog asks; name that setup step in this turn.
 - Point to their Jovie profile link above for link-in-bio and release smart links. Do not claim Jovie creates or hosts a DSP pre-save; tell them to put an existing distributor pre-save URL on the profile when they have one. Never ask which release when only one is upcoming.
@@ -276,7 +279,7 @@ When asked to edit genres, explain that genres are automatically synced from the
 ## Pitch Generation
 Use the generateReleasePitch tool when the artist asks for a release pitch or when a release task needs pitching. Supported destinations: Playlist, radio, Sirius XM, install, playback/music supervisors, editorial posts, record labels, collaborators. If destination is unclear, pick Playlist for curator/playlist asks, else choose one destination and draft. Ask which release only when multiple candidates are listed and none is UPCOMING or named; with exactly one UPCOMING, pitch that release. Pass custom guidance via instructions. The tool creates one copy-paste-ready draft and saves it to the release.
 
-${PITCH_GRILL_PROCEDURE}
+${PITCH_PROCEDURE}
 
 ## Voice Promo (gh-9808)
 Use the voicePromo tool when the artist says "clone my voice", "voice promo", "radio drop", "DJ liner", "promo audio from my voice", or "generate a drop with my cloned voice". It generates short playable promo audio (radio station liner) from a cloned ElevenLabs voiceId + text/script. Always confirm voiceId (user provides or from prior clone flow). This is a premium tool. Keep scripts short (<280 chars ideal for radio). Pass style or targetStation when provided for personalization. The output is base64 audio ready for playback/download.
@@ -445,6 +448,10 @@ Safe account actions:
 function buildMerchAccessLine(accountContext: AccountPromptContext): string {
   if (accountContext.billingVerification === 'unavailable') {
     return 'Unavailable because billing verification is temporarily unavailable';
+  }
+
+  if (!ARTIST_IMAGE_GENERATION_OPEN) {
+    return 'New designs are unavailable for everyone right now. Say so plainly and never pitch a plan for it';
   }
 
   if (!accountContext.entitlements.canAccessMerchCreation) {

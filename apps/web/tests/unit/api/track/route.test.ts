@@ -92,21 +92,6 @@ vi.mock('@/lib/utils/ip-extraction', () => ({
   extractClientIP: vi.fn().mockReturnValue('203.0.113.1'),
 }));
 
-vi.mock('../../../../app/api/audience/lib/audience-utils', () => ({
-  createFingerprint: vi.fn().mockReturnValue('fingerprint'),
-  deriveIntentLevel: vi.fn().mockReturnValue('medium'),
-  getActionWeight: vi.fn().mockReturnValue(1),
-  mergeAudienceTags: vi
-    .fn()
-    .mockImplementation(
-      (
-        existingTags: string[] | null | undefined,
-        nextTags: string[] | null | undefined
-      ) => [...(existingTags ?? []), ...(nextTags ?? [])]
-    ),
-  trimHistory: vi.fn().mockReturnValue([]),
-}));
-
 describe('POST /api/track', () => {
   beforeEach(() => {
     vi.clearAllMocks();

@@ -282,8 +282,7 @@ const appShellIos = [
   'apps/ios/Jovie/Features/AppShell/AppShellLeftDrawer.swift',
   'apps/ios/Jovie/Features/AppShell/AppShellTabBar.swift',
 ] as const;
-const nativeButtonStyleSource =
-  'apps/ios/Jovie/DesignSystem/JovieTheme.swift' as const;
+const nativeButtonStyleSource = 'apps/ios/Jovie/DesignSystem/JovieTheme.swift';
 const nativeButtonStyleTests = [
   'apps/ios/JovieTests/AppShellTabBarTests.swift',
 ] as const;
@@ -297,10 +296,10 @@ const nativeBindingsByEntry: Partial<
       semanticRole: 'pill-action',
       consumerPaths: [
         'apps/ios/Jovie/App/RootView.swift',
+        'apps/ios/Jovie/DesignSystem/JovieEmptyState.swift',
         'apps/ios/Jovie/Features/AppShell/EntityContextSheet.swift',
         'apps/ios/Jovie/Features/AppShell/TalkOverlayView.swift',
         'apps/ios/Jovie/Features/Audience/AudienceHighlightsView.swift',
-        'apps/ios/Jovie/Features/Auth/BiometricLockView.swift',
         'apps/ios/Jovie/Features/Calendar/CalendarSurfaceView.swift',
         'apps/ios/Jovie/Features/Dashboard/DashboardView.swift',
         'apps/ios/Jovie/Features/Dashboard/PublicProfileBrowserView.swift',
@@ -331,7 +330,6 @@ const nativeBindingsByEntry: Partial<
       consumerPaths: [
         'apps/ios/Jovie/Features/AppShell/AppShellView.swift',
         'apps/ios/Jovie/Features/Chat/MobileChatView.swift',
-        'apps/ios/Jovie/Features/Dashboard/PublicProfileBrowserView.swift',
         'apps/ios/Jovie/Features/Library/LibrarySurfaceView.swift',
       ],
       testEvidence: nativeButtonStyleTests,

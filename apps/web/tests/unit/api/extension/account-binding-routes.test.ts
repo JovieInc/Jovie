@@ -13,7 +13,7 @@ vi.mock('@/lib/extensions/summary', () => ({ buildExtensionSummary: summary }));
 const flagsRequest = () =>
   new Request('https://example.com/api/extension/flags');
 const summaryRequest = (pageUrl?: string) => {
-  const tab = new URL('https://distrokid.com/new?session=private#draft');
+  const tab = new URL('https://workstation.awal.com/new?session=private#draft');
   tab.username = 'fixture-user';
   tab.password = 'fixture-password';
   const params = new URLSearchParams({
@@ -62,11 +62,11 @@ describe('extension API account binding', () => {
     expect(await response.json()).toEqual({ subject: 'session-account' });
     expect(summary).toHaveBeenCalledWith({
       subject: 'session-account',
-      pageUrl: new URL('https://distrokid.com/new'),
+      pageUrl: new URL('https://workstation.awal.com/new'),
       pageTitle: 'Release',
     });
     expect(summary.mock.calls[0]?.[0]?.pageUrl.href).toBe(
-      'https://distrokid.com/new'
+      'https://workstation.awal.com/new'
     );
   });
 

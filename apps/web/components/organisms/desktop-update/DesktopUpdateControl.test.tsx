@@ -57,7 +57,7 @@ describe('DesktopUpdateControl', () => {
   it.each([
     ['checking', 'Checking…', 'Retry update', true],
     ['available', 'Update Available', 'Download update', false],
-    ['downloading', 'Downloading 42%', 'Download update', true],
+    ['downloading', 'Downloading…', 'Download update', true],
     ['ready', 'Update Ready', 'Restart to update', false],
     ['restarting', 'Restarting…', 'Restart to update', true],
     ['failed', 'Update Failed', 'Retry update', false],
@@ -178,10 +178,12 @@ describe('DesktopUpdateControl', () => {
     expect(rootClass).toMatch(/\bw-full\b/);
   });
 
-  it('updates the percent in place without replaying the state fade', () => {
+  it('updates the progress in place without replaying the state fade', () => {
     const { rerender, handlers } = setup(STATES.downloading);
     const status = statusLine();
-    expect(status).toHaveTextContent('Downloading 42%');
+    const progress = screen.getByRole('progressbar');
+    expect(status).toHaveTextContent('Downloading…');
+    expect(progress).toHaveAttribute('aria-valuenow', '41.6');
     rerender(
       <DesktopUpdateControl
         state={{ kind: 'downloading', version: VERSION, percent: 77 }}
@@ -189,7 +191,9 @@ describe('DesktopUpdateControl', () => {
       />
     );
     expect(statusLine()).toBe(status);
-    expect(status).toHaveTextContent('Downloading 77%');
+    expect(status).toHaveTextContent('Downloading…');
+    expect(screen.getByRole('progressbar')).toBe(progress);
+    expect(progress).toHaveAttribute('aria-valuenow', '77');
     rerender(<DesktopUpdateControl state={STATES.ready} {...handlers} />);
     expect(statusLine()).not.toBe(status);
     expect(statusLine()).toHaveTextContent('Update Ready');

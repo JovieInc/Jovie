@@ -11,6 +11,7 @@ import {
   smsSubscribeIntents,
 } from '@/lib/db/schema/notifications';
 import { webhookEvents } from '@/lib/db/schema/suppression';
+import { fanConfirmed } from '@/lib/email/lifecycle/events';
 import { env } from '@/lib/env-server';
 import { captureCriticalError, captureError } from '@/lib/error-tracking';
 import { syncAudienceAlertState } from '@/lib/notifications/audience-alert-state';
@@ -421,6 +422,7 @@ async function confirmSubscriptionFromIntent(input: {
   await syncAudienceAlertState(consumeStatus.intent.creatorProfileId, {
     phone: phoneNorm,
   });
+  await fanConfirmed(consumeStatus.intent.creatorProfileId);
 
   return {
     kind: 'join_confirmed',

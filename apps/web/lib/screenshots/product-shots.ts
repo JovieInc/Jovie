@@ -232,7 +232,7 @@ export const PRODUCT_SHOTS = [
       DEMO_RELEASES,
       `${DEMO}/DemoPublicProfileSurface.tsx`,
       `${PROFILE}/templates/ProfileCompactTemplate.tsx`,
-      `${PROFILE}/artist-notifications-cta/ProfileMobileNotificationsFlow.tsx`,
+      `${PROFILE}/artist-notifications-cta/ProfileInlineNotificationsCTA.tsx`,
     ],
     placements: ['/artist-notifications'],
   },

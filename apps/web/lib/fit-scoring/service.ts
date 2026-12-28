@@ -243,7 +243,7 @@ export async function calculateAndStoreFitScore(
     hasSoundCloudId: !!profile.soundcloudId,
     dspPlatformCount,
     paidVerificationPlatforms,
-    hasSoundCloudPro: !!soundcloudProAccount,
+    hasSoundCloudPro: soundcloudProAccount?.paidFlag === true ? true : null,
     hasTrackingPixels: hasCreatorOwnedPixels(
       profile.discoveredPixels as DiscoveredPixels | null
     ),
@@ -303,8 +303,8 @@ export async function calculateMissingFitScores(
           '{}'
         ) FROM social_accounts sa WHERE sa.creator_profile_id = ${creatorProfiles.id})
       `,
-      hasSoundCloudPro: drizzleSql<boolean>`
-        (SELECT coalesce(bool_or(sa.paid_flag), false)
+      hasSoundCloudPro: drizzleSql<boolean | null>`
+        (SELECT bool_or(sa.paid_flag)
         FROM social_accounts sa
         WHERE sa.creator_profile_id = ${creatorProfiles.id}
           AND lower(sa.platform) = 'soundcloud'
@@ -352,7 +352,7 @@ export async function calculateMissingFitScores(
       paidVerificationPlatforms: (
         profile.paidVerificationPlatforms ?? []
       ).filter((p): p is string => !!p),
-      hasSoundCloudPro: !!profile.hasSoundCloudPro,
+      hasSoundCloudPro: profile.hasSoundCloudPro ?? null,
       hasTrackingPixels: hasCreatorOwnedPixels(
         profile.discoveredPixels as DiscoveredPixels | null
       ),
@@ -435,8 +435,8 @@ export async function recalculateAllFitScores(
             '{}'
           ) FROM social_accounts sa WHERE sa.creator_profile_id = ${creatorProfiles.id})
         `,
-        hasSoundCloudPro: drizzleSql<boolean>`
-          (SELECT coalesce(bool_or(sa.paid_flag), false)
+        hasSoundCloudPro: drizzleSql<boolean | null>`
+          (SELECT bool_or(sa.paid_flag)
           FROM social_accounts sa
           WHERE sa.creator_profile_id = ${creatorProfiles.id}
             AND lower(sa.platform) = 'soundcloud'
@@ -495,7 +495,7 @@ export async function recalculateAllFitScores(
         paidVerificationPlatforms: (
           profile.paidVerificationPlatforms ?? []
         ).filter((p): p is string => !!p),
-        hasSoundCloudPro: !!profile.hasSoundCloudPro,
+        hasSoundCloudPro: profile.hasSoundCloudPro ?? null,
         hasTrackingPixels: hasCreatorOwnedPixels(
           profile.discoveredPixels as DiscoveredPixels | null
         ),

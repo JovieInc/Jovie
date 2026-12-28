@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { paywall } from '@/lib/billing/offer/paywall';
 import known from './signup/known.json';
 import { artist, handle, services } from './signup/stubs';
 
@@ -78,7 +79,7 @@ for (const method of ['email', 'social']) {
       await frame(page, 'A/code');
       await code.pressSequentially('123456');
     } else await social(page, info.project.name).click();
-    const start = page.getByRole('button', { name: 'Start for $20' });
+    const start = page.getByRole('button', { name: paywall.button });
     await expect(start).toBeVisible();
     await expect(page).toHaveURL(/\/onboarding\/checkout$/);
     await frame(page, 'checkout');
@@ -94,7 +95,7 @@ for (const method of ['email', 'social']) {
       page.getByText(/payment received|you.re on jovie pro/i)
     ).toBeVisible();
     await expect(page).toHaveURL(
-      /\/billing\/success\?session_id=cs_test_signup$/
+      /\/billing\/success\?session_id=cs_test_signup&plan_id=pro&source=onboarding$/
     );
     expect(errors).toEqual([]);
     expect(visits.slice(0, method === 'email' ? 3 : 4)).toEqual(
@@ -188,7 +189,9 @@ test('a stale tab must leave recovery and Stripe Back must restore both actions'
   ).toBeEditable();
   await page.goto('/onboarding/checkout');
   await page.route('**/api/stripe/checkout', route =>
-    route.fulfill({ json: { url: '#stripe' } })
+    route.fulfill({
+      json: { url: new URL('/onboarding/checkout#stripe', page.url()).href },
+    })
   );
   const start = page.getByTestId('onboarding-checkout-start');
   const request = page.waitForResponse('**/api/stripe/checkout', {

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { INSIGHT_MODEL } from '@/lib/constants/ai-models';
+import { generateInsights } from '@/lib/services/insights/insight-generator';
 import type { MetricSnapshot } from '@/types/insights';
 
 const { mockGenerateObject, mockGatewayModel } = vi.hoisted(() => ({
@@ -15,11 +16,6 @@ vi.mock('ai', () => ({
 vi.mock('@ai-sdk/gateway', () => ({
   createGateway: vi.fn(() => mockGatewayModel),
   gateway: vi.fn(),
-}));
-
-vi.mock('@/lib/services/insights/prompts', () => ({
-  buildSystemPrompt: vi.fn(() => 'system prompt'),
-  buildUserPrompt: vi.fn(() => 'user prompt'),
 }));
 
 const metricSnapshotFixture: MetricSnapshot = {
@@ -124,17 +120,28 @@ describe('insight-generator', () => {
       usage: { inputTokens: 120, outputTokens: 80 },
     });
 
-    const { generateInsights } = await import(
-      '@/lib/services/insights/insight-generator'
+    await generateInsights(
+      {
+        ...metricSnapshotFixture,
+        profile: {
+          ...metricSnapshotFixture.profile,
+          spotifyFollowers: 7_654_321,
+          spotifyPopularity: 93,
+          totalSubscribers: 342,
+        },
+      },
+      []
     );
-
-    await generateInsights(metricSnapshotFixture, []);
 
     expect(mockGatewayModel).toHaveBeenCalledWith(INSIGHT_MODEL);
     expect(mockGenerateObject).toHaveBeenCalledTimes(1);
 
     const generateObjectArg = mockGenerateObject.mock.calls[0]?.[0];
     expect(generateObjectArg).toBeDefined();
+    expect(generateObjectArg.prompt).toContain('Total subscribers: 342');
+    expect(generateObjectArg.prompt).not.toMatch(
+      /7,?654,?321|\b93\b|spotifyFollowers|spotifyPopularity/
+    );
     // Only Gateway reporting tags; no Anthropic-specific options.
     expect(generateObjectArg.providerOptions).toEqual({
       gateway: {

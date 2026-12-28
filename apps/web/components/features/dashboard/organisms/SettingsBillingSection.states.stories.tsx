@@ -2,8 +2,10 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { expect, waitFor, within } from 'storybook/test';
+import { CardFailureBar } from '@/components/organisms/CardFailure';
 import { queryKeys } from '@/lib/queries/keys';
 import type { BillingStatusData } from '@/lib/queries/useBillingStatusQuery';
+import { LocalCheckoutApi } from '@/tests/fixtures/upgrade-checkout-story';
 import { SettingsBillingSection } from './SettingsBillingSection';
 
 const baseBilling: BillingStatusData = {
@@ -62,7 +64,7 @@ function BillingStoryShell({
 
   return (
     <QueryClientProvider client={queryClient}>
-      <div className='w-xl max-w-full bg-base p-4 text-primary-token'>
+      <div className='mx-auto w-full max-w-2xl bg-base p-4 text-primary-token'>
         {children}
       </div>
     </QueryClientProvider>
@@ -71,6 +73,13 @@ function BillingStoryShell({
 
 /** State coverage for the billing settings row; same query seeding as the base stories. */
 const meta = {
+  decorators: [
+    Story => (
+      <LocalCheckoutApi reply='pending'>
+        <Story />
+      </LocalCheckoutApi>
+    ),
+  ],
   title: 'Features/Dashboard/SettingsBillingSection States',
   component: SettingsBillingSection,
   parameters: { layout: 'centered' },
@@ -100,9 +109,7 @@ export const EmptyNoStripeCustomer: Story = {
   ],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(
-      canvas.getByRole('button', { name: /Compare plans/ })
-    ).toBeVisible();
+    await expect(canvas.getByRole('button', { name: /Get Pro/ })).toBeVisible();
   },
 };
 
@@ -161,5 +168,65 @@ export const RtlDocument: Story = {
         </div>
       );
     },
+  ],
+};
+
+export const CardFailed: Story = {
+  decorators: [
+    function Failed(Story) {
+      return (
+        <BillingStoryShell
+          billing={{
+            ...baseBilling,
+            isPro: false,
+            plan: 'free',
+            stripeSubscriptionId: null,
+            hasStripeCustomer: true,
+            cardFailed: true,
+          }}
+        >
+          <Story />
+        </BillingStoryShell>
+      );
+    },
+  ],
+};
+
+export const FailedPlanAndBar: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: () => (
+    <BillingStoryShell
+      billing={{
+        ...baseBilling,
+        isPro: false,
+        plan: 'free',
+        stripeSubscriptionId: null,
+        cardFailed: true,
+      }}
+    >
+      <SettingsBillingSection />
+      <div className='mt-16'>
+        <CardFailureBar />
+      </div>
+    </BillingStoryShell>
+  ),
+};
+
+export const TrialEnded: Story = {
+  decorators: [
+    Story => (
+      <BillingStoryShell
+        billing={{
+          ...baseBilling,
+          isPro: false,
+          plan: 'free',
+          hasStripeCustomer: false,
+          stripeSubscriptionId: null,
+          trialEndsAt: '2026-01-02T12:00:00Z',
+        }}
+      >
+        <Story />
+      </BillingStoryShell>
+    ),
   ],
 };

@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { PGlite } from '@electric-sql/pglite';
 import { eq } from 'drizzle-orm';
 import type { drizzle } from 'drizzle-orm/pglite';
+import { revalidateTag } from 'next/cache';
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { getProfileAndLinks } from '@/app/[username]/_lib/public-profile-loader';
 import { getCreatorByUsername } from '@/app/[username]/[slug]/_lib/data';
@@ -471,3 +472,24 @@ it.each([49999, 50000])(
     });
   }
 );
+it('saves the songs and leaves the cache clear to the queued job when a page visit starts the import', async () => {
+  const { userId, profileId } = await claim('visitsun', 50000);
+  const before = (await retries()).length;
+  const clear = vi.mocked(revalidateTag);
+  clear.mockReset().mockImplementation(tag => {
+    if (tag.startsWith('releases:'))
+      throw new Error("revalidateTag can't be called inside a cached function");
+  });
+  for (const task of h.after.splice(0)) await task();
+  expect(await releasesOf(profileId)).toMatchObject([{ title: song.title }]);
+  const queued = await retries();
+  expect(queued).toHaveLength(before + 1);
+  const job = queued.find(
+    ({ payload }) => payload.creatorProfileId === profileId
+  );
+  clear.mockReset();
+  expect(await processSpotifyImportRetryJob(job?.payload)).toMatchObject({
+    outcome: 'skipped',
+  });
+  expect(clear).toHaveBeenCalledWith(`releases:${userId}:${profileId}`, 'max');
+});
