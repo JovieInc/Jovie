@@ -72,6 +72,10 @@ it('restores the pending step without another send and walks back to the confirm
   await expectNoA11yViolations(code.container);
   previous();
   heading('What’s your email?');
+  // Back keeps the address, so one letter can be fixed.
+  expect(sessionStorage.getItem('save-page:setup:noravale')).toContain(
+    'nora@example.com'
+  );
   previous();
   heading('Save your page');
   previous();

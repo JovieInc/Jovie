@@ -17,6 +17,19 @@ describe('StandaloneProductPage', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('puts the way out above the content when the page is a step', () => {
+    render(
+      <StandaloneProductPage exit={{ label: 'Not Now', href: '/' }}>
+        <p>Body</p>
+      </StandaloneProductPage>
+    );
+    const exit = screen.getByRole('link', { name: 'Not Now' });
+    expect(exit).toHaveAttribute('href', '/');
+    expect(exit.compareDocumentPosition(screen.getByText('Body'))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
+  });
+
   it('caps the content width per size and centres on request', () => {
     const { rerender } = render(
       <StandaloneProductPage>

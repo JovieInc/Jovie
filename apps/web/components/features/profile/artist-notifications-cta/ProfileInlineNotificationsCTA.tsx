@@ -169,7 +169,7 @@ function Signup({
   onClose,
   onSubscriptionActivated,
 }: ProfileInlineNotificationsCTAProps & { readonly onClose: () => void }) {
-  // Closed or reloaded while the link was on its way: the same step opens.
+  // Closed while the link was on its way: the same step opens.
   const [email, setEmail] = useState(() => waitingAddress(artist.id) ?? '');
   const [view, setView] = useState<'email' | 'pending' | 'failed' | 'already'>(
     () => (waitingAddress(artist.id) ? 'pending' : 'email')

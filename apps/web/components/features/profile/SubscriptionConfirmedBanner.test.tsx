@@ -369,6 +369,21 @@ describe('SubscriptionConfirmedBanner', () => {
     expect(post).toHaveBeenCalledTimes(2);
   });
 
+  it('offers a way to change or resend after a reload, without the address (JOV-18361)', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({ state: 'pending' }))
+    );
+    sessionStorage.setItem('fan-confirmation:four', 'only-status');
+    await act(async () => {
+      render(<SubscriptionConfirmedBanner artistId='four' />);
+    });
+    expect(
+      screen.getByRole('link', { name: 'Change Or Send Again' })
+    ).toHaveAttribute('href', '?mode=subscribe');
+    expect(sessionStorage).toHaveLength(1);
+  });
+
   it('never claims a signup succeeded when the email was not sent', () => {
     render(<SubscriptionConfirmedBanner artistId='send-failure' />);
     act(() =>

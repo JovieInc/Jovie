@@ -20,7 +20,8 @@ type State = {
   receipt?: string;
   token?: string;
   email?: string;
-  /** Where the link went, kept so a reload can still show and fix it. */
+  /** Where the link went, to show and fix it. In memory only: a contact is
+   * never stored in the browser. */
   sentTo?: string;
   already?: boolean;
   canShare?: boolean;
@@ -32,17 +33,10 @@ const pending = new Map<string, State>();
 export const fanLinkOpened = 'jovie:fan-link-opened';
 const changed = 'jovie:fan-confirmation';
 
-const sentToKey = (artist: string) => `${fanConfirmationKey(artist)}:sent-to`;
-
-/** The address waiting for its link to be opened, also after a reload. */
+/** The address waiting for its link to be opened. */
 export function waitingAddress(artist: string): string | undefined {
   const entry = pending.get(artist);
-  if (entry && entry.view !== 'pending') return;
-  if (entry?.sentTo) return entry.sentTo;
-  try {
-    if (sessionStorage.getItem(fanConfirmationKey(artist)))
-      return sessionStorage.getItem(sentToKey(artist)) ?? undefined;
-  } catch {}
+  return entry?.view === 'pending' ? entry.sentTo : undefined;
 }
 
 function save(artist: string, state?: State) {
@@ -52,9 +46,6 @@ function save(artist: string, state?: State) {
     if (state?.receipt)
       sessionStorage.setItem(fanConfirmationKey(artist), state.receipt);
     else sessionStorage.removeItem(fanConfirmationKey(artist));
-    if (state?.receipt && state.sentTo)
-      sessionStorage.setItem(sentToKey(artist), state.sentTo);
-    else sessionStorage.removeItem(sentToKey(artist));
   } catch {}
   window.dispatchEvent(new Event(changed));
 }
@@ -133,12 +124,7 @@ export function useFanConfirmation(artist: string) {
     if (!pending.has(artist)) {
       try {
         const receipt = sessionStorage.getItem(fanConfirmationKey(artist));
-        if (receipt)
-          pending.set(artist, {
-            view: 'pending',
-            receipt,
-            sentTo: waitingAddress(artist),
-          });
+        if (receipt) pending.set(artist, { view: 'pending', receipt });
       } catch {}
     }
     const read = () => setState(pending.get(artist));

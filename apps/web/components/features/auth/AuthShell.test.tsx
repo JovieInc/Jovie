@@ -470,14 +470,12 @@ describe('AuthShell states', () => {
     expect(sendOtpMock).not.toHaveBeenCalled();
   });
 
-  it('opens the email step directly when an email is prefilled', () => {
-    render(
-      <AuthShell
-        mode='sign-in'
-        suppressOneTap
-        initialValues={{ emailAddress: 'artist@example.com' }}
-      />
-    );
+  // The second is Back from the code step, which used to empty it (JOV-18361).
+  it.each([
+    { initialValues: { emailAddress: 'artist@example.com' } },
+    { savePage: setupAuth({ step: 'email', email: 'artist@example.com' }) },
+  ])('opens the email step with the email already there', props => {
+    render(<AuthShell mode='sign-in' suppressOneTap {...props} />);
     expect(screen.getByRole('textbox', { name: 'Email' })).toHaveValue(
       'artist@example.com'
     );

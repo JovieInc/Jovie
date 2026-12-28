@@ -154,6 +154,17 @@ describe('AlertGrowthLanding', () => {
       expect.objectContaining({ channel: 'sms', phone: '+15555551234' })
     );
     await expectNoA11yViolations(container);
+
+    // It says where the text went, and a wrong number can be put right.
+    expect(screen.getByTestId('alerts-landing-pending')).toHaveTextContent(
+      '5551234'
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Wrong number? Change it' })
+    );
+    expect(screen.getByLabelText('Mobile number')).toHaveDisplayValue(
+      /5551234/
+    );
   });
 
   it('subscribes by email and shows the success state', async () => {

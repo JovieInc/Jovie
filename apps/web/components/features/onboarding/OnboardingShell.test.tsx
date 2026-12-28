@@ -161,11 +161,11 @@ describe('OnboardingShell status', () => {
         onLogout={logout}
       />
     );
-    // JOV-17962: the quiet canvas, not the app shell, holds the steps.
     expect(screen.getByTestId('onboarding-step-frame')).toContainElement(
       screen.getByTestId('onboarding-chat')
     );
     await openOptions();
+    expect(screen.getByText('Finish later')).toHaveAttribute('href', '/');
     await userEvent.click(screen.getByRole('menuitem', { name: 'Start over' }));
     await openOptions();
     await userEvent.click(screen.getByRole('menuitem', { name: 'Log out' }));

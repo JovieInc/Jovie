@@ -475,18 +475,18 @@ describe('EmailCodeAuthForm align prop', () => {
     expect(address?.className).not.toContain('break-all');
   });
 
-  it('left-aligns the code step for compact onboarding overlay', async () => {
-    const step = await reachCodeStepWithAlign('left');
-    const intro = step?.querySelector('p');
-    expect(intro?.className).toContain('text-left');
-    expect(intro?.className).not.toContain('text-center');
+  it.each(['left', 'center'] as const)('aligns the code step %s', async at => {
+    const step = await reachCodeStepWithAlign(at);
+    const classes = step?.querySelector('p')?.className;
+    expect(classes).toContain(`text-${at}`);
+    expect(classes).not.toContain(at === 'left' ? 'text-center' : 'text-left');
   });
 
-  it('keeps page shells centered when align=center', async () => {
-    const step = await reachCodeStepWithAlign('center');
-    const intro = step?.querySelector('p');
-    expect(intro?.className).toContain('text-center');
-    expect(intro?.className).not.toContain('text-left');
+  it('forgets the kept code step on Change email (JOV-18361)', async () => {
+    await reachCodeStepWithAlign('left');
+    expect(sessionStorage).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: /change email/i }));
+    expect(sessionStorage).toHaveLength(0);
   });
 
   it('renders the code step digit boxes on the 32px hero scale (glm/auth-focal-polish)', async () => {
