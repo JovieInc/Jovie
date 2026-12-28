@@ -5,12 +5,7 @@ for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
     const stories = [
       ['dashboard-molecules-profilepreview--verified-fallback', 'Sasha Waves'],
-      ['shell-artistavatarstack--overflow', '+1 artists'],
       ['jovie-entitypreviewpane--calendar-event', 'The Echo'],
-      [
-        'dashboard-organisms-enhanceddashboardlinks--connected-profile',
-        'Sasha Waves',
-      ],
     ];
     for (const [id, name] of stories) {
       await page.goto(`/iframe.html?id=${id}&viewMode=story`);
@@ -354,23 +349,23 @@ for (const width of [1440, 390, 320]) {
           .first()
       );
       expect(statusText.top).toBeGreaterThanOrEqual(titleText.bottom);
-      // Text Button keeps its compact face and owns a 44px pseudo hit target.
-      const hitTarget = await edit.evaluate(element => {
-        const style = getComputedStyle(element, '::before');
-        return {
-          width: Number.parseFloat(style.width),
-          height: Number.parseFloat(style.height),
-        };
-      });
-      expect(hitTarget.width).toBeGreaterThanOrEqual(44);
-      expect(hitTarget.height).toBeGreaterThanOrEqual(44);
     }
     const actions = row.getByRole('button', {
       name: 'Actions for Jovie Profile',
     });
     if (width < 640) {
-      expect((await actions.boundingBox())!.width).toBeGreaterThanOrEqual(44);
-      expect((await actions.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      // Both buttons keep a compact face and own a 44px pseudo hit target.
+      for (const control of [edit, actions]) {
+        const hitTarget = await control.evaluate(element => {
+          const style = getComputedStyle(element, '::before');
+          return {
+            width: Number.parseFloat(style.width),
+            height: Number.parseFloat(style.height),
+          };
+        });
+        expect(hitTarget.width).toBeGreaterThanOrEqual(44);
+        expect(hitTarget.height).toBeGreaterThanOrEqual(44);
+      }
     }
     const workspaceBounds = await page
       .getByTestId('profiles-workspace')

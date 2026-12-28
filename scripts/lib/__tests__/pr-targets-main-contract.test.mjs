@@ -44,6 +44,18 @@ describe('PR targets main (draft stack children)', () => {
     expect(f.failures).toHaveLength(Number(expected));
     if (expected) expect(f.failures[0]).toMatch(/parent closed unmerged/);
   });
+  it.each([
+    ['main', 0],
+    ['feat/other', 1],
+  ])('passes a child linked in a stack on %s', async (stackBase, expected) => {
+    const f = fixture({ liveBase: 'feat/parent' });
+    Object.assign(f.live, {
+      draft: true,
+      stack: { number: 9, base: { ref: stackBase } },
+    });
+    await execute(f.context, f.github, f.core);
+    expect(f.failures).toHaveLength(Number(expected));
+  });
   const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
   const execute = new AsyncFunction(
     'context',

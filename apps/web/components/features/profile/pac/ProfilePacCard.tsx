@@ -180,13 +180,13 @@ function getCaptureCopy(
     return {
       title: 'The next launch, in your inbox',
       body: `One email when ${artistName} releases something new.`,
-      cta: 'Get Updates',
+      cta: 'Get Alerts',
     };
   }
   return {
-    title: `Get ${artistName} updates`,
-    body: 'New music, shows, and merch.',
-    cta: 'Get Updates',
+    title: `Get ${artistName} alerts`,
+    body: 'A short email when new music is out.',
+    cta: 'Get Alerts',
   };
 }
 
@@ -769,7 +769,7 @@ export function ProfilePacCard({
               if (fieldError) setFieldError(null);
             }}
             disabled={state.kind === 'submitting'}
-            aria-label={`Email address for ${artist.name} updates`}
+            aria-label={`Email address for ${artist.name} alerts`}
             aria-invalid={Boolean(fieldError) || state.kind === 'error'}
             className='h-11 min-w-0 flex-1 rounded-full border border-white/15 bg-white/10 px-4 text-sm text-white dark:text-white placeholder:text-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 disabled:opacity-60'
           />
@@ -800,7 +800,7 @@ export function ProfilePacCard({
       contextLabel = 'Stay In The Loop';
       ContextIcon = Bell;
       subjectTitle = "You're in";
-      subjectMeta = `Watch your inbox for ${artist.name} updates.`;
+      subjectMeta = `Watch your inbox for ${artist.name} alerts.`;
       break;
     }
 

@@ -121,7 +121,7 @@ it('assigns each paint to the screen that produced it', async () => {
     '/start?resume=profile-ready',
     '/waitlist',
     '/onboarding/checkout',
-    '/billing/success?session_id=cs_test_signup',
+    '/billing/success?session_id=cs_test_signup&plan_id=pro&source=onboarding',
   ]);
   expect(
     Object.fromEntries([...rows].map(([id, metrics]) => [id, metrics[0]]))

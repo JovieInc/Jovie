@@ -48,6 +48,7 @@ import { captureError } from '@/lib/error-tracking';
 import { cleanupFounderReviewUploadLeases } from '@/lib/founder-review/server';
 import { emitCrmNetworkMetric } from '@/lib/metrics/crm-network.server';
 import {
+  checkAlbumCoverage,
   FALSE_LINK_ALARM_FINGERPRINT,
   readShadowParitySummary,
 } from '@/lib/music-resolver/resolve-parity.server';
@@ -287,6 +288,13 @@ export async function GET(request: Request) {
   results.musicResolverParity = await runSubJob(
     'musicResolverParity',
     async () => {
+      const missing = await checkAlbumCoverage();
+      if (missing)
+        await captureError(
+          'Multi-track release has only Spotify',
+          new Error('remediation:discography-one-service'),
+          { fingerprint: 'remediation:discography-one-service', missing }
+        );
       await runMusicResolverParityCorpus();
       const summary = await readShadowParitySummary();
       if (summary.falseLinkAlarm.firing) {
@@ -333,6 +341,10 @@ export async function GET(request: Request) {
     emitCrmNetworkMetric()
   );
 
+  results.youtubeRetention = await runSubJob('youtubeRetention', () =>
+    runDataRetentionCleanup({ youtubeOnly: true })
+  );
+
   // 13. Data retention — Sundays only (heavy operation)
   const isSunday = new Date().getDay() === 0;
   results.dataRetention = isSunday
@@ -351,7 +363,11 @@ export async function GET(request: Request) {
       duration,
     },
     {
-      status: allSuccessful ? 200 : 207,
+      status: results.youtubeRetention.success
+        ? allSuccessful
+          ? 200
+          : 207
+        : 500,
       headers: NO_STORE_HEADERS,
     }
   );

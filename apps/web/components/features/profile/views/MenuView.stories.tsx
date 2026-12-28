@@ -39,7 +39,3 @@ export const Default: Story = {
     await expect(args.onNavigate).toHaveBeenCalledWith('pay');
   },
 };
-
-export const WithReleaseCredits: Story = {
-  args: { onOpenReleaseCredits: fn() },
-};

@@ -70,6 +70,7 @@ describe('StatTile', () => {
     expect(screen.getByText('Loading')).toBeInTheDocument();
     const skeleton = value.querySelector('span[aria-hidden="true"]');
     expect(skeleton).not.toBeNull();
+    expect(skeleton).toHaveClass('skeleton');
     expect(skeleton?.className).toContain('motion-reduce:animate-none');
     await expectNoA11yViolations(container);
   });

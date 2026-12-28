@@ -32,6 +32,7 @@ describe('OvieLauncherRail certificate', () => {
       vi.fn(() => new Promise<Response>(() => undefined))
     );
     const { container } = render(<OvieLauncherRail />);
+    expect(document.querySelector('.skeleton')).toBeInTheDocument();
     expect(screen.getByTestId('ovie-launcher-skeleton')).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });

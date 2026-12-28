@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { Suspense } from 'react';
 import {
   DEMO_SHOWCASE_SURFACE_IDS,
   type DemoShowcaseSurfaceId,
@@ -31,9 +32,13 @@ export default async function DemoShowcasePage({
     notFound();
   }
 
-  if (surface === 'public-profile') {
-    return <DemoPublicProfileSurface />;
-  }
-
-  return <DemoShowcaseSurface surface={surface} />;
+  return (
+    <Suspense fallback={null}>
+      {surface === 'public-profile' ? (
+        <DemoPublicProfileSurface />
+      ) : (
+        <DemoShowcaseSurface surface={surface} />
+      )}
+    </Suspense>
+  );
 }

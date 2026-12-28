@@ -1,16 +1,5 @@
 import type { PricingOption } from '@/lib/queries';
 
-const MONTHLY_INTERVALS = new Set(['month', 'monthly']);
-
-export function getPreferredVerifiedPrice(
-  options: PricingOption[]
-): PricingOption | undefined {
-  const monthPrice = options.find(option =>
-    MONTHLY_INTERVALS.has(option.interval)
-  );
-  return monthPrice ?? options[0];
-}
-
 /** Label of the price the person is charged; no list-price fallback. */
 export function formatVerifiedPriceLabel(
   option: PricingOption | undefined
@@ -27,12 +16,4 @@ export function formatVerifiedPriceLabel(
   }).format(amount);
 
   return `${formatted}/mo`;
-}
-
-/** "Get Verified — <price>", or "Get Verified" until the price is known. */
-export function formatVerifiedUpgradeLabel(
-  option: PricingOption | undefined
-): string {
-  const price = formatVerifiedPriceLabel(option);
-  return price ? `Get Verified — ${price}` : 'Get Verified';
 }

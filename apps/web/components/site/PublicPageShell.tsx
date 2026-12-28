@@ -4,7 +4,6 @@ import type { MarketingPageContract } from '@/data/marketing/pageContracts';
 import { MARKETING_PEN_CONTRACT_IDS } from '@/data/marketing/penContracts';
 import type { ResolvedSiteChrome } from '@/lib/content-records/site-chrome.resolve';
 import { cn } from '@/lib/utils';
-import { HomepageHeaderLogo } from './HomepageHeaderLogo';
 import { MarketingFooter } from './MarketingFooter';
 import {
   MarketingHeader,
@@ -111,11 +110,6 @@ export function PublicPageShell({
         canonicalMarketing={canonicalMarketingHeader}
         chromeNav={chrome?.nav}
         logoSize={logoSize}
-        logo={
-          pageContract?.routeGlob === '(home)/page.tsx' ? (
-            <HomepageHeaderLogo />
-          ) : undefined
-        }
         navLinks={navLinks}
         primaryCta={headerCta}
         hidePrimaryCta={headerHidePrimaryCta}

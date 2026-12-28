@@ -46,7 +46,11 @@ function answer(tools: Tool[], text = '') {
   };
 }
 
-export async function services(page: Page, scenario = 'email') {
+export async function services(
+  page: Page,
+  scenario = 'email',
+  project = 'desktop'
+) {
   let signed = scenario === 'owned';
   let messages: {
     metadata?: { handle?: string; spotifyArtistId?: string };
@@ -85,6 +89,20 @@ export async function services(page: Page, scenario = 'email') {
     const req = route.request();
     const { pathname, origin, searchParams } = new URL(req.url());
     if (origin !== 'http://127.0.0.1:4178') return route.abort();
+    // Serve the demo artwork from disk so a broken-image fallback doesn't
+    // replace the release cover after the live page paints.
+    if (req.resourceType() === 'image') {
+      const asset =
+        pathname === '/_next/image' ? searchParams.get('url') : pathname;
+      if (
+        asset === '/img/demo-artists/ivo-lindqvist/white-building.webp' ||
+        asset === '/img/demo-artists/ivo-lindqvist/night-ferry.webp'
+      )
+        return route.fulfill({
+          path: 'public' + asset,
+          contentType: 'image/webp',
+        });
+    }
     if (req.isNavigationRequest()) {
       visits.push(pathname);
       if (visits.length > 6) {
@@ -119,13 +137,16 @@ export async function services(page: Page, scenario = 'email') {
         return json({ user: { id: 'lumen' } });
       case '/api/auth/sign-in/social': {
         const { provider, newUserCallbackURL } = req.postDataJSON();
-        if (provider !== 'google' || newUserCallbackURL !== '/start')
-          errors.push('Wrong Google callback');
+        if (
+          provider !== (project === 'instagram' ? 'apple' : 'google') ||
+          newUserCallbackURL !== '/start'
+        )
+          errors.push('Wrong social callback');
         signed = true;
         return json({ redirect: true, url: newUserCallbackURL });
       }
       case '/api/onboarding/conversation':
-        if (signed && scenario === 'google') {
+        if (signed && scenario === 'social') {
           restored = true;
           choices.artist = messages.findLast(
             turn => turn.metadata?.spotifyArtistId
@@ -141,8 +162,8 @@ export async function services(page: Page, scenario = 'email') {
           owned: scenario === 'owned',
         });
       case '/api/onboarding/claim':
-        if (scenario === 'google' && !restored)
-          errors.push('Missing Google restore');
+        if (scenario === 'social' && !restored)
+          errors.push('Missing social restore');
         if (
           !signed ||
           !(await page.context().cookies()).some(
@@ -229,7 +250,10 @@ export async function services(page: Page, scenario = 'email') {
         )
           errors.push('Wrong checkout request');
         return json({
-          url: '/billing/success?session_id=cs_test_signup',
+          url: new URL(
+            '/billing/success?session_id=cs_test_signup&plan_id=pro&source=onboarding',
+            req.url()
+          ).href,
         });
       }
       case '/api/billing/checkout-session':

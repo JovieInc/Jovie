@@ -350,4 +350,8 @@ it('preserves validated update-feed artwork while the article hero stays matte',
   ).not.toBeInTheDocument();
   expect(update?.hero).toEqual(resolveCustomerChangelogHero(release.version));
   expect(update?.url).toBe('https://jov.ie/changelog/26.9.0');
+  const metadata = await generateMetadata({
+    params: Promise.resolve({ version: release.version }),
+  });
+  expect(metadata.alternates?.canonical).toBe(update?.url);
 });

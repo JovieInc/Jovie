@@ -7,6 +7,7 @@ import {
   RightPanelProvider,
   useRightPanel,
 } from '@/contexts/RightPanelContext';
+import { ENTITLEMENT_REGISTRY } from '@/lib/entitlements/registry';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import type { DashboardContact } from '@/types/contacts';
 import type { Artist } from '@/types/db';
@@ -106,6 +107,18 @@ beforeEach(() => {
 });
 
 describe('SettingsContactsSection certificate', () => {
+  it('replaces Add Contact at the enforced free limit', () => {
+    const limit = ENTITLEMENT_REGISTRY.free.limits.contactsLimit ?? 0;
+    queryState.data = Array.from({ length: limit }, (_, i) => ({
+      ...kelly,
+      id: String(i),
+    }));
+    renderSection();
+    expect(screen.getByText(`That’s your ${limit} contacts`)).toBeVisible();
+    expect(screen.getByText('Pro has no limit')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Add Contact' })).toBeNull();
+  });
+
   it('opens the detail sidebar for a clicked contact', async () => {
     const user = userEvent.setup();
     const { container } = renderSection();

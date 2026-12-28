@@ -35,6 +35,7 @@ export { budgetJsBytes } from './route-js-diagnostics.mjs';
 
 import {
   checkGroupBudgets,
+  fanPageFileErrors,
   grownBudgetNumbers,
   grownRouteBudgetNumbers,
   isAuthedAppRoute,
@@ -362,6 +363,7 @@ export function evaluateBudgets({
   const shape = [
     ...validateBudgetShape(budgets),
     ...validateGroupBudgetShape(budgets, routeGroups),
+    ...fanPageFileErrors(firstRows),
   ];
   const growth = [
     ...grownBudgetNumbers(budgets, ancestor, now),

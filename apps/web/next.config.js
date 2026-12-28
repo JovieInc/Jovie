@@ -23,7 +23,6 @@ const {
 const {
   legacyReleaseRedirects,
 } = require('./lib/routing/legacy-release-redirects');
-const { claimAliasRedirects } = require('./lib/routing/claim-alias-redirects');
 const retiredMarketingRedirects = require('./lib/routing/retired-marketing-redirects.json');
 const {
   writeBuildDeployedAt,
@@ -583,8 +582,7 @@ const nextConfig = {
       // before the Node proxy. The catch-all resolver remains for collisions
       // via `?alias-content=1` or the `jovie_alias_content` hold cookie.
       ...legacyProfileAliasRedirects(),
-      { source: '/tips', destination: '/pay', permanent: true },
-      { source: '/directory', destination: '/artists', permanent: true },
+      ...require('./lib/routing/guessed-address-redirects.json'),
       // JOV-16765: the demo video never shipped, so these always went to /product.
       { source: '/demo/video', destination: '/product', permanent: false },
       { source: '/demovideo', destination: '/product', permanent: false },
@@ -623,7 +621,6 @@ const nextConfig = {
       },
       ...vipUsernameRedirects,
       { source: '/artist-selection', destination: '/start', permanent: true },
-      ...claimAliasRedirects,
     ];
   },
   async rewrites() {
@@ -712,6 +709,7 @@ const nextConfig = {
       afterFiles: [
         ...profileModeAliasRewrites,
         ...socialShortcutAliasRewrites,
+        { source: '/claim/status', destination: '/claim?state=status' },
         {
           source: '/:username',
           has: [
@@ -813,6 +811,8 @@ const nextConfig = {
       '@tanstack/react-table',
       '@tanstack/react-virtual',
     ],
+    // Each client file is a metered request: 60 to 39 on a profile (JOV-7815).
+    turbopackChunking: { minChunkSize: 35_000 },
     // Web vitals attribution with valid metric names only
     webVitalsAttribution: ['CLS', 'FCP', 'INP', 'LCP', 'TTFB'],
   },

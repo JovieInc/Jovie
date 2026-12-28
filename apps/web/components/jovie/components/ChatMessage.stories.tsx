@@ -66,7 +66,7 @@ export const InlineEmbed: Story = {
 
 /**
  * Loading: the stream is open but no token has arrived, so the row holds a
- * compact typing bubble announced as a polite status.
+ * compact working line announced as a polite status.
  */
 export const LoadingStreamOpen: Story = {
   args: {
@@ -77,7 +77,7 @@ export const LoadingStreamOpen: Story = {
   play: async ({ canvasElement }) => {
     await expect(
       within(canvasElement).getByRole('status', { name: 'Jovie Is Responding' })
-    ).toBeInTheDocument();
+    ).toHaveTextContent('Thinking');
   },
 };
 

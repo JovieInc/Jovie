@@ -44,6 +44,7 @@ vi.mock('@/lib/observability/revenue-spine', () => ({
 vi.mock('@/lib/stripe/config', () => ({
   isLegacyFanSendPrice: mockIsLegacyFanSendPrice,
   getPriceMappingDetails: mockGetPriceMappingDetails,
+  PRICE_MAPPING_COLLISIONS: new Set(),
 }));
 
 vi.mock('@/lib/utils/logger', () => ({
@@ -152,6 +153,7 @@ describe('entitlements server survivor kills', () => {
     expect(result.billingVerification).toBe('missing_user');
     expect(result.plan).toBe('free');
     expect(mockCaptureRevenueSpineFailure).toHaveBeenCalledWith({
+      reportingOwner: 'entitlement-read',
       stage: 'entitlement_readback',
       failureCode: 'record_missing',
       severity: 'degraded',
@@ -174,6 +176,7 @@ describe('entitlements server survivor kills', () => {
 
     expect(result.billingVerification).toBe('unavailable');
     expect(mockCaptureRevenueSpineFailure).toHaveBeenCalledWith({
+      reportingOwner: 'entitlement-read',
       stage: 'entitlement_readback',
       failureCode: 'billing_unavailable',
       severity: 'degraded',

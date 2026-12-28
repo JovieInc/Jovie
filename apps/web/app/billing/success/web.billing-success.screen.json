@@ -4,6 +4,7 @@
   "owner": "billing-success",
   "sources": [
     "apps/web/app/billing/success/page.tsx",
+    "apps/web/app/billing/success/CheckoutSuccessClient.tsx",
     "apps/web/app/billing/success/loading.tsx"
   ],
   "viewports": ["desktop", "mobile"],

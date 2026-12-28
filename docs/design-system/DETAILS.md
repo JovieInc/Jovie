@@ -1055,14 +1055,14 @@ Quiet tool-call / streaming activity in the chat transcript is a first-class Sys
 
 | Property | Token / class | Notes |
 |----------|---------------|-------|
-| Indent | `--system-b-chat-activity-indent` (`space-4`) | One rhythm step in from prose left edge |
+| Line | One working line per turn | The turning O, the running step's name and whole seconds; settles to "3 steps, 8s" with the steps behind it |
 | Size | `--system-b-chat-activity-size` (`text-xs`) | One step below chat body (`text-app`) |
 | Weight | `--system-b-chat-activity-weight` (`font-weight-book` / 450) | Lighter than prose |
 | Color | `--system-b-chat-activity-color` (secondary text) | Meta uses tertiary |
 | Surface | `.system-b-chat-activity-feed` + `.system-b-chat-activity-row` | No borders, no nested cards |
 | Motion | spin token + `prefers-reduced-motion` | Running icon only; duration tokens |
 
-**Do:** group consecutive tool steps into one indented activity run; reserve row min-height so body/next-step text does not shift layout.
+**Do:** group consecutive tool steps into one working line, with a failed step opening itself; reserve row min-height so body/next-step text does not shift layout.
 
 **Don't:** give activity rows `font-semibold`, primary text color, or full-width card chrome. Interactive empty-state CTAs stay on `.system-b-chat-action-card` (elevated). Artifact / confirm result cards use `.system-b-chat-tool-surface*`.
 

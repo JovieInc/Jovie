@@ -190,6 +190,9 @@ describe('MarketingFooter', () => {
       'data-footer-variant',
       'expanded'
     );
+    expect(screen.getByTestId('marketing-footer')).toHaveClass('hv3-footer');
+    expect(screen.queryByRole('link', { name: 'Jovie Home' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Pre-save' })).toBeNull();
     expect(footerColumnTitle('Product')).toBeVisible();
     expect(footerColumnTitle('Resources')).toBeVisible();
     expect(screen.getByRole('link', { name: 'Privacy' })).toHaveAttribute(

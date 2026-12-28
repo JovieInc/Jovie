@@ -136,56 +136,36 @@ test('mobile navigation and canonical sidebar are stable at 375, 768, and 1440',
     ).toBeHidden();
 
     const directLinks = tabs.getByRole('link');
-    await expect(directLinks).toHaveCount(3);
+    await expect(directLinks).toHaveCount(4);
     expect(await linkContract(directLinks)).toEqual(
-      CANONICAL_LABELS.slice(0, 3).map((label, index) => ({
+      CANONICAL_LABELS.map((label, index) => ({
         label,
         href: CANONICAL_HREFS[index],
       }))
     );
 
     const before = await tabs.boundingBox();
-    const more = tabs.getByRole('button', { name: 'More options' });
-    await more.focus();
-    await page.keyboard.press('Enter');
-    const expanded = page.getByRole('navigation', {
-      name: 'Expanded Navigation Menu',
-    });
-    await expect(expanded).toBeVisible();
-    const expandedLinks = expanded.getByRole('link');
-    // Utility rows: Public Profile (any creator with a handle, since #16320)
-    // then Settings.
-    await expect(expandedLinks).toHaveCount(6);
-    await expect(expandedLinks.first()).toBeFocused();
-    const expandedContract = await linkContract(expandedLinks);
-    expect(expandedContract.slice(0, 4)).toEqual(
-      CANONICAL_LABELS.map((label, index) => ({
-        label,
-        href: CANONICAL_HREFS[index],
-      }))
-    );
-    expect(expandedContract[4]?.label).toBe('Public Profile');
-    expect(expandedContract[4]?.href).toMatch(/^\/[^/]+$/);
-    expect(expandedContract[5]).toEqual({
-      label: 'Settings',
-      href: APP_ROUTES.SETTINGS,
-    });
+    await expect(tabs.getByRole('button')).toHaveCount(0);
     for (const label of FORBIDDEN_LABELS) {
-      await expect(expanded.getByRole('link', { name: label })).toHaveCount(0);
+      await expect(tabs.getByRole('link', { name: label })).toHaveCount(0);
     }
-
-    await page.keyboard.press('Escape');
-    await expect(expanded).toHaveCount(0);
-    await expect(more).toHaveAttribute('aria-expanded', 'false');
-    await expect(more).toBeFocused();
+    await directLinks.first().focus();
+    for (const [index, label] of CANONICAL_LABELS.entries()) {
+      if (index) await page.keyboard.press('Tab');
+      const link = tabs.getByRole('link', { name: label });
+      await expect(link).toBeFocused();
+      const target = await link.boundingBox();
+      expect(target?.height).toBeGreaterThanOrEqual(44);
+      expect(target?.width).toBeGreaterThanOrEqual(44);
+    }
     await expect(tabs).toBeVisible();
-    const tabsAfterCollapse = await tabs.boundingBox();
+    const tabsAfterFocus = await tabs.boundingBox();
     // Receipt for the exact-box stability contract: both snapshots travel
     // with the run so a mismatch names the axis and the delta directly.
     process.stdout.write(
-      `${JSON.stringify({ name: 'mobile-tabs-box', viewport, before, after: tabsAfterCollapse })}\n`
+      `${JSON.stringify({ name: 'mobile-tabs-box', viewport, before, after: tabsAfterFocus })}\n`
     );
-    expect(tabsAfterCollapse).toEqual(before);
+    expect(tabsAfterFocus).toEqual(before);
     await expectNoHorizontalOverflow(page);
     await page.screenshot({
       path: testInfo.outputPath(

@@ -174,7 +174,7 @@ export async function walk(page: Page) {
   await measure(
     'paid',
     page.getByTestId('checkout-success-paid'),
-    '/billing/success?session_id=cs_test_signup'
+    '/billing/success?session_id=cs_test_signup&plan_id=pro&source=onboarding'
   );
   if (errors.length) throw Error(errors.join(', '));
   return rows;

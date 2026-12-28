@@ -17,6 +17,7 @@ struct TalkOverlayView: View {
 
   @State private var phase: Phase = .starting
   @State private var reviewDraft = ""
+  @State private var microphoneDenied = false
   @State private var localError: String?
   /// Blocks double-taps while finish/insert is in flight.
   @State private var isPrimaryBusy = false
@@ -32,7 +33,7 @@ struct TalkOverlayView: View {
 
   var body: some View {
     ZStack {
-      JovieColor.backgroundBase.opacity(0.96)
+      JovieColor.backgroundBase.opacity(microphoneDenied ? 1 : 0.96)
         .ignoresSafeArea()
 
       VStack(spacing: JovieSpacing.xLarge) {
@@ -59,82 +60,26 @@ struct TalkOverlayView: View {
         .padding(.horizontal, JovieSpacing.large)
         .padding(.top, JovieSpacing.large)
 
-        Spacer(minLength: JovieSpacing.xLarge)
-
-        pulsingOrb
-          .accessibilityLabel(orbAccessibilityLabel)
-
-        VStack(spacing: JovieSpacing.medium) {
-          Text(statusText)
-            .font(JovieFont.body(size: 15, weight: .medium))
-            .foregroundStyle(JovieColor.textTertiary)
-            .frame(minHeight: 20)
-
-          // Fixed-height transcript / draft region so starting → recording →
-          // reviewing never shifts the action bar.
-          Group {
-            if phase == .reviewing {
-              TextField("Action draft", text: $reviewDraft, axis: .vertical)
-                .font(JovieFont.display(size: 22))
-                .foregroundStyle(JovieColor.textPrimary)
-                .multilineTextAlignment(.center)
-                .lineLimit(3...6)
-                .textInputAutocapitalization(.sentences)
-                .accessibilityIdentifier("talk-overlay-draft-field")
-            } else {
-              Text(transcriptDisplay)
-                .font(JovieFont.display(size: 22))
-                .foregroundStyle(JovieColor.textPrimary)
-                .multilineTextAlignment(.center)
-                .accessibilityIdentifier("talk-overlay-transcript")
-            }
-          }
-          .frame(maxWidth: 320, minHeight: 96, maxHeight: 160, alignment: .top)
-          .padding(.horizontal, JovieSpacing.xLarge)
-
-          recognitionModeCaption
-            .font(JovieFont.body(size: 13))
-            .foregroundStyle(JovieColor.textTertiary)
-            .frame(minHeight: 18)
-
-          // Reserved error slot — opacity only, no height collapse.
-          Text(displayedError ?? " ")
-            .font(JovieFont.body(size: 14))
-            .foregroundStyle(displayedError == nil ? .clear : JovieColor.errorText)
-            .multilineTextAlignment(.center)
+        if microphoneDenied {
+          ScrollView {
+            JovieEmptyState(
+              artwork: .microphone, title: "Jovie can’t hear you",
+              detail: "Turn on the microphone for Jovie in Settings.",
+              action: .settings
+            )
             .padding(.horizontal, JovieSpacing.large)
-            .frame(minHeight: 40)
-            .accessibilityIdentifier("talk-overlay-error")
-            .accessibilityHidden(displayedError == nil)
-        }
-
-        Spacer(minLength: JovieSpacing.xLarge)
-
-        HStack(spacing: JovieSpacing.large) {
-          Button(action: handleCancel) {
-            Text("Cancel")
-              .frame(maxWidth: .infinity)
           }
-          .buttonStyle(JoviePillButtonStyle(filled: false))
-          .accessibilityIdentifier("talk-overlay-cancel-pill")
-
-          Button {
-            Task { await handlePrimaryAction() }
-          } label: {
-            Text(primaryActionTitle)
-              .frame(maxWidth: .infinity)
-          }
-          .buttonStyle(JoviePillButtonStyle(filled: true))
-          .disabled(!canPrimary || isPrimaryBusy)
-          // Stable id used by UI tests (primary action: Send / recovery draft).
-          .accessibilityIdentifier("talk-overlay-send")
+        } else {
+          recordingControls
         }
-        .padding(.horizontal, JovieSpacing.xLarge)
-        .padding(.bottom, JovieSpacing.xxLarge)
       }
     }
     .accessibilityIdentifier("talk-overlay")
     .task {
+      if LaunchFixtures.overlay == .microphone {
+        microphoneDenied = true
+        return
+      }
       if let unavailableMessage {
         localError = unavailableMessage
         phase = .unavailable
@@ -143,6 +88,82 @@ struct TalkOverlayView: View {
       }
       await startIfNeeded()
     }
+  }
+
+  @ViewBuilder
+  private var recordingControls: some View {
+    Spacer(minLength: JovieSpacing.xLarge)
+
+    pulsingOrb
+      .accessibilityLabel(orbAccessibilityLabel)
+
+    VStack(spacing: JovieSpacing.medium) {
+      Text(statusText)
+        .font(JovieFont.body(size: 15, weight: .medium))
+        .foregroundStyle(JovieColor.textTertiary)
+        .frame(minHeight: 20)
+
+      // Fixed-height transcript / draft region so starting → recording →
+      // reviewing never shifts the action bar.
+      Group {
+        if phase == .reviewing {
+          TextField("Action draft", text: $reviewDraft, axis: .vertical)
+            .font(JovieFont.display(size: 22))
+            .foregroundStyle(JovieColor.textPrimary)
+            .multilineTextAlignment(.center)
+            .lineLimit(3...6)
+            .textInputAutocapitalization(.sentences)
+            .accessibilityIdentifier("talk-overlay-draft-field")
+        } else {
+          Text(transcriptDisplay)
+            .font(JovieFont.display(size: 22))
+            .foregroundStyle(JovieColor.textPrimary)
+            .multilineTextAlignment(.center)
+            .accessibilityIdentifier("talk-overlay-transcript")
+        }
+      }
+      .frame(maxWidth: 320, minHeight: 96, maxHeight: 160, alignment: .top)
+      .padding(.horizontal, JovieSpacing.xLarge)
+
+      recognitionModeCaption
+        .font(JovieFont.body(size: 13))
+        .foregroundStyle(JovieColor.textTertiary)
+        .frame(minHeight: 18)
+
+      // Reserved error slot — opacity only, no height collapse.
+      Text(displayedError ?? " ")
+        .font(JovieFont.body(size: 14))
+        .foregroundStyle(displayedError == nil ? .clear : JovieColor.errorText)
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, JovieSpacing.large)
+        .frame(minHeight: 40)
+        .accessibilityIdentifier("talk-overlay-error")
+        .accessibilityHidden(displayedError == nil)
+    }
+
+    Spacer(minLength: JovieSpacing.xLarge)
+
+    HStack(spacing: JovieSpacing.large) {
+      Button(action: handleCancel) {
+        Text("Cancel")
+          .frame(maxWidth: .infinity)
+      }
+      .buttonStyle(JoviePillButtonStyle(filled: false))
+      .accessibilityIdentifier("talk-overlay-cancel-pill")
+
+      Button {
+        Task { await handlePrimaryAction() }
+      } label: {
+        Text(primaryActionTitle)
+          .frame(maxWidth: .infinity)
+      }
+      .buttonStyle(JoviePillButtonStyle(filled: true))
+      .disabled(!canPrimary || isPrimaryBusy)
+      // Stable id used by UI tests (primary action: Send / recovery draft).
+      .accessibilityIdentifier("talk-overlay-send")
+    }
+    .padding(.horizontal, JovieSpacing.xLarge)
+    .padding(.bottom, JovieSpacing.xxLarge)
   }
 
   private var displayedError: String? {
@@ -288,6 +309,7 @@ struct TalkOverlayView: View {
       try await voiceCaptureService.start()
       phase = .recording
     } catch {
+      microphoneDenied = (error as? VoiceCaptureError) == .microphoneDenied
       localError = (error as? LocalizedError)?.errorDescription
         ?? "Voice is unavailable."
       voiceCaptureService.cancel()

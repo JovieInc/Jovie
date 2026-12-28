@@ -373,14 +373,11 @@ export function WaitlistSpotifySearch({
           {state === 'loading' && results.length === 0 && (
             <div className='p-3 space-y-2'>
               {LOADING_SKELETON_KEYS.map(key => (
-                <div
-                  key={key}
-                  className='flex items-center gap-3 animate-pulse'
-                >
-                  <div className='w-10 h-10 rounded-full bg-surface-2' />
+                <div key={key} className='flex items-center gap-3'>
+                  <div className='w-10 h-10 rounded-full skeleton' />
                   <div className='flex-1 space-y-1'>
-                    <div className='h-4 w-32 bg-surface-2 rounded' />
-                    <div className='h-3 w-20 bg-surface-2 rounded' />
+                    <div className='h-4 w-32 skeleton rounded' />
+                    <div className='h-3 w-20 skeleton rounded' />
                   </div>
                 </div>
               ))}

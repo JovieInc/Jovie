@@ -53,11 +53,15 @@ export async function resolveEntityIds(
   tx: DbOrTransaction,
   profileId: string,
   mbid: string,
-  spotifyUrl: string
+  spotifyUrl: string,
+  matchedArtist?: MusicBrainzArtist | null
 ): Promise<{ wikidata: string | null; isnis: string[] } | null> {
   let artist: MusicBrainzArtist | null;
   try {
-    artist = await getMusicBrainzArtist(mbid);
+    artist =
+      matchedArtist === undefined
+        ? await getMusicBrainzArtist(mbid)
+        : matchedArtist;
   } catch (err) {
     logger.warn('Entity resolution: MusicBrainz lookup failed', {
       profileId,

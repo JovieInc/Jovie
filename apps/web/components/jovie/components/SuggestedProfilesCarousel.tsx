@@ -554,7 +554,7 @@ export function SuggestedProfilesCarousel({
         aria-busy='true'
         data-testid='suggested-profiles-loading'
       >
-        <div className='h-40 animate-pulse rounded-xl border border-subtle bg-surface-1' />
+        <div className='h-40 skeleton rounded-xl border border-subtle' />
       </div>
     );
   }

@@ -17,25 +17,17 @@ import {
   validatePlan,
 } from '@/lib/auth/plan-intent';
 import { isSelfServiceOffer } from '@/lib/billing/offer-truth';
+import { resolveCheckoutPriceForUser } from '@/lib/billing/price-lock.server';
 import { DEMO_UPGRADE_PREVIEW } from '@/lib/billing/upgrade-preview';
-import { loadUpgradePreview } from '@/lib/billing/upgrade-preview.server';
 import { claimStateHref } from '@/lib/claim/artist-offer-claim';
 import { readCheckoutClaimState } from '@/lib/claim/checkout-claim-state.server';
-import {
-  readClaimVerification,
-  requiresClaimVerification,
-} from '@/lib/claim/claim-verification';
 import { PRICING } from '@/lib/config/pricing';
 import { isVisualCaptureSyntheticAuthEnabled } from '@/lib/e2e/runtime';
-import {
-  type OnboardingCatalogPreview,
-  toPreviewPublicReleases,
-} from '@/lib/onboarding/catalog-preview';
-import { resolveOnboardingCheckoutCatalog } from '@/lib/onboarding/catalog-preview.server';
+import { loadOnboardingPreview } from '@/lib/onboarding/load-onboarding-preview.server';
 import { normalizeOnboardingReturnTo } from '@/lib/onboarding/return-to';
 import {
+  getUpgradePlanState,
   hasOnboardingUpgradeOfferState,
-  isAlreadyOnUpgradePlan,
   recordOnboardingCheckoutShown,
   recordOnboardingUpgradeOfferEvent,
 } from '@/lib/onboarding/upgrade-offer';
@@ -68,24 +60,6 @@ function resolvePriceIds(plan: PlanIntentTier): {
         annualAmount: null,
       };
   }
-}
-
-function readStoredCatalogPreview(
-  settings: unknown
-): OnboardingCatalogPreview | null {
-  if (!settings || typeof settings !== 'object') return null;
-  const onboarding = (settings as Record<string, unknown>).onboarding;
-  if (!onboarding || typeof onboarding !== 'object') return null;
-  const preview = (onboarding as Record<string, unknown>).catalogPreview;
-  if (!preview || typeof preview !== 'object') return null;
-  const candidate = preview as { total?: unknown; releases?: unknown };
-  if (
-    typeof candidate.total !== 'number' ||
-    !Array.isArray(candidate.releases)
-  ) {
-    return null;
-  }
-  return preview as OnboardingCatalogPreview;
 }
 
 export const dynamic = 'force-dynamic';
@@ -128,25 +102,20 @@ export default async function OnboardingCheckoutPage({
     redirect(APP_ROUTES.SIGNIN);
   }
 
-  // Read plan intent from cookie, falling back to ?plan= query param
+  // Explicit presses override stale intent and cadence cookies.
   const cookieStore = await cookies();
   const cookieHeader = cookieStore
     .getAll()
     .map(c => `${c.name}=${c.value}`)
     .join('; ');
-  let planIntent: PlanIntentTier | null =
-    getPlanIntentFromCookies(cookieHeader);
-
   const params = await searchParams;
-  if (!planIntent) {
-    const planParam = typeof params.plan === 'string' ? params.plan : null;
-    planIntent = validatePlan(planParam);
-  }
-
-  // Determine if this is an organic upsell vs explicit paid intent
-  // source= query param is authoritative (set by navigateAfterOnboarding)
-  const sourceParam = typeof params.source === 'string' ? params.source : null;
-  const isDefaultUpsell = sourceParam !== 'intent';
+  const isDefaultUpsell = params.source !== 'intent';
+  const cookieIntent = isDefaultUpsell
+    ? getPlanIntentFromCookies(cookieHeader)
+    : null;
+  let planIntent =
+    cookieIntent ??
+    validatePlan(typeof params.plan === 'string' ? params.plan : null);
 
   // If no paid intent, temporarily default to pro (may be overridden by recommendPlan below)
   if (!planIntent || !isPaidIntent(planIntent)) {
@@ -155,7 +124,9 @@ export default async function OnboardingCheckoutPage({
 
   const interval =
     params.interval ??
-    cookieStore.get('jovie_billing_interval')?.value ??
+    (isDefaultUpsell
+      ? cookieStore.get('jovie_billing_interval')?.value
+      : undefined) ??
     'month';
   if (
     typeof interval !== 'string' ||
@@ -166,6 +137,7 @@ export default async function OnboardingCheckoutPage({
 
   // Get profile data for the value preview
   let profileData: {
+    settings: unknown;
     id: string | null;
     displayName: string;
     username: string;
@@ -175,6 +147,7 @@ export default async function OnboardingCheckoutPage({
     spotifyFollowers: number | null;
     spotifyId: string | null;
   } = {
+    settings: null,
     id: null,
     displayName: '',
     username: '',
@@ -188,23 +161,13 @@ export default async function OnboardingCheckoutPage({
   // JOV-8068: a truthful "your profile is live" upsell requires a claimed,
   // completed, public profile — not just any row selected by the dashboard.
   let profileLive = false;
-  let storedCatalog: OnboardingCatalogPreview | null = null;
-  let heldLowReachSpotifyId: string | null = null;
-
+  let canRequestBadge = false;
   try {
     const dashboardData = await getDashboardData();
     const profile = dashboardData.selectedProfile;
     if (profile) {
-      const settings = (profile as Record<string, unknown>).settings;
-      storedCatalog = readStoredCatalogPreview(settings);
-      const heldVerification = readClaimVerification(settings);
-      if (
-        heldVerification &&
-        !requiresClaimVerification(heldVerification.reach.value)
-      ) {
-        heldLowReachSpotifyId = heldVerification.spotifyArtistId;
-      }
       profileData = {
+        settings: profile.settings,
         id: profile.id ?? null,
         displayName: profile.displayName || '',
         username: profile.username || '',
@@ -217,6 +180,12 @@ export default async function OnboardingCheckoutPage({
             | null) ?? null,
         spotifyId: profile.spotifyId ?? null,
       };
+      canRequestBadge = Boolean(
+        profile.id &&
+          authResult.dbUserId &&
+          profile.userId === authResult.dbUserId &&
+          profile.isVerified === false
+      );
       profileLive = Boolean(
         profile.isPublic && profile.isClaimed && profile.onboardingCompletedAt
       );
@@ -237,9 +206,7 @@ export default async function OnboardingCheckoutPage({
   // Smart plan recommendation only for organic users with no expressed paid intent.
   // If the user has a paid-intent cookie (e.g., founding), preserve it — don't override
   // with recommendPlan. Also fall back to pro if Max plan is disabled.
-  const hadPaidIntentFromCookie = isPaidIntent(
-    getPlanIntentFromCookies(cookieHeader)
-  );
+  const hadPaidIntentFromCookie = isPaidIntent(cookieIntent);
   if (isDefaultUpsell && !hadPaidIntentFromCookie) {
     let recommended = recommendPlan(profileData.spotifyFollowers);
     if (!isSelfServiceOffer(recommended)) {
@@ -254,11 +221,8 @@ export default async function OnboardingCheckoutPage({
 
   // Already paying: say so instead of selling the plan again, and record no
   // offer impression.
-  if (await isAlreadyOnUpgradePlan()) {
-    const catalog = await resolveOnboardingCheckoutCatalog({
-      storedCatalog,
-      spotifyArtistId: profileData.spotifyId ?? heldLowReachSpotifyId,
-    });
+  const { alreadyOnPlan, trialDaysRemaining } = await getUpgradePlanState();
+  if (alreadyOnPlan) {
     return (
       <OnboardingCheckoutClient
         plan={planIntent}
@@ -272,12 +236,7 @@ export default async function OnboardingCheckoutPage({
         profileLive={profileLive}
         proofPending={proofPending}
         alreadyOnPlan
-        preview={
-          await loadUpgradePreview(
-            profileData,
-            toPreviewPublicReleases(catalog, profileData.displayName)
-          )
-        }
+        preview={await loadOnboardingPreview(profileData).catch(() => null)}
       />
     );
   }
@@ -311,6 +270,19 @@ export default async function OnboardingCheckoutPage({
     redirect(stateRedirect ?? APP_ROUTES.DASHBOARD);
   }
 
+  // Resolve the same immutable lock as POST before quoting any amount.
+  const quote = authResult.dbUserId
+    ? await resolveCheckoutPriceForUser(
+        authResult.dbUserId,
+        pricing.monthlyPriceId
+      ).catch(() => null)
+    : null;
+  const quoted = quote?.decision.expectation;
+  const payable =
+    quoted?.interval === 'month' && quoted.currency.toLowerCase() === 'usd';
+  pricing.monthlyPriceId = (payable && quote?.decision.priceId) || '';
+  pricing.monthlyAmount = payable ? quoted.amountCents : 0;
+
   // Durable server-side "offer seen" receipt, recorded only when the offer
   // will actually render. This impression is independent of dismissal.
   if (isDefaultUpsell && profileData.id) {
@@ -328,14 +300,7 @@ export default async function OnboardingCheckoutPage({
 
   // JOV-17982: below the price, the artist's own page with its real releases
   // (JOV-9758: the stored catalog preview stands in until the import lands).
-  const catalog = await resolveOnboardingCheckoutCatalog({
-    storedCatalog,
-    spotifyArtistId: profileData.spotifyId ?? heldLowReachSpotifyId,
-  });
-  const preview = await loadUpgradePreview(
-    profileData,
-    toPreviewPublicReleases(catalog, profileData.displayName)
-  );
+  const preview = await loadOnboardingPreview(profileData).catch(() => null);
 
   return (
     <OnboardingCheckoutClient
@@ -349,6 +314,9 @@ export default async function OnboardingCheckoutPage({
       isDefaultUpsell={isDefaultUpsell}
       profileLive={profileLive}
       proofPending={proofPending}
+      canRequestBadge={canRequestBadge}
+      initialNow={Date.now()}
+      trialDaysRemaining={trialDaysRemaining}
       preview={preview}
     />
   );

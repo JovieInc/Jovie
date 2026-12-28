@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
-import { OnboardingInterviewModal } from '@/components/onboarding/OnboardingInterviewModal';
 import { HydrateClient } from '@/lib/queries/HydrateClient';
 import { getDehydratedState } from '@/lib/queries/server';
+import { OnboardingInterviewModalLazy } from './OnboardingInterviewModalLazy';
 import { OpportunityInboxRoute } from './OpportunityInboxRoute';
 
 const DASHBOARD_DESCRIPTION =
@@ -39,7 +39,7 @@ export default async function AppRootPage({
       <OpportunityInboxRoute
         initialView={readFirstParam(params.view) === 'done' ? 'done' : 'needs'}
       />
-      <OnboardingInterviewModal initialRequested={interviewRequested} />
+      <OnboardingInterviewModalLazy initialRequested={interviewRequested} />
     </HydrateClient>
   );
 }

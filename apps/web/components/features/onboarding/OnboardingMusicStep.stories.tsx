@@ -1,8 +1,13 @@
 import '../../../styles/system-b-app.css';
 import { Button } from '@jovie/ui';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, within } from 'storybook/test';
-import { OnboardingMusicStep } from './OnboardingMusicStep';
+import { useState } from 'react';
+import { expect, userEvent, within } from 'storybook/test';
+import { OnboardingAddressStep } from './OnboardingAddressStep';
+import {
+  OnboardingMusicStep,
+  type OnboardingMusicStepProps,
+} from './OnboardingMusicStep';
 import { OnboardingStepFrame } from './OnboardingStepFrame';
 
 const TITLES = [
@@ -33,9 +38,9 @@ const catalog = (shown: number, total: number, firstReleaseYear?: number) => ({
 });
 
 const artist = {
-  id: '4Z8W4fKeB5YxbusRsdQVPb',
+  id: 'FictionalSun0000000001',
   name: 'Ivo Lindqvist',
-  url: 'https://open.spotify.com/artist/4Z8W4fKeB5YxbusRsdQVPb',
+  url: 'https://open.spotify.com/artist/FictionalSun0000000001',
   imageUrl: cover(0),
 };
 
@@ -142,4 +147,101 @@ export const Rtl: Story = {
       </div>
     ),
   ],
+};
+
+export const OtherAccount: Story = {
+  args: { ...ErrorAlreadyClaimed.args, signInHref: null },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByRole('button', { name: 'Switch Account' })
+    ).toBeEnabled();
+    await expect(canvas.getByRole('button', { name: 'Not me' })).toBeEnabled();
+    await expect(canvas.getByRole('status')).toHaveTextContent(
+      'Ivo Lindqvist is already on Jovie'
+    );
+  },
+};
+
+function ClaimSteps(props: OnboardingMusicStepProps) {
+  const [accepted, setAccepted] = useState(false);
+  return accepted ? (
+    <OnboardingAddressStep
+      handle='ivolindqvist'
+      onHandleChange={() => {}}
+      onConfirm={() => {}}
+    />
+  ) : (
+    <OnboardingMusicStep {...props} onConfirm={() => setAccepted(true)} />
+  );
+}
+
+function mockClaimStart(status: number) {
+  return () => {
+    const previous = window.fetch;
+    window.fetch = (input, init) => {
+      const url = new URL(
+        input instanceof Request ? input.url : String(input),
+        location.origin
+      );
+      if (url.pathname === '/claim/start') {
+        const matches =
+          url.searchParams.get('spotify') === artist.id &&
+          new Headers(init?.headers).get('X-Jovie-Onboarding') === 'music';
+        return Promise.resolve(
+          new Response(null, { status: matches ? status : 400 })
+        );
+      }
+      if (url.pathname === '/api/handle/check')
+        return Promise.resolve(
+          Response.json({ available: true, reason: 'available' })
+        );
+      return previous(input, init);
+    };
+    return () => {
+      window.fetch = previous;
+    };
+  };
+}
+
+export const Unclaimed: Story = {
+  args: { unclaimed: true },
+  render: args => <ClaimSteps {...args} />,
+  beforeEach: mockClaimStart(204),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const answer = canvas.getByRole('button', { name: 'That’s Me' });
+    const position = answer.getBoundingClientRect();
+    const reject = canvas.getByRole('button', { name: 'Not me' });
+    await expect(reject.getBoundingClientRect().top - position.bottom).toBe(14);
+    if (window.innerWidth === 390) {
+      const covers = canvas.getByRole('list', { name: 'Releases' });
+      await expect(position.top - covers.getBoundingClientRect().bottom).toBe(
+        52
+      );
+    }
+    await userEvent.click(answer);
+    await expect(
+      await canvas.findByRole('heading', { name: 'Pick your address' })
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole('button', { name: 'Continue' }).getBoundingClientRect()
+        .top
+    ).toBe(position.top);
+    await expect(
+      canvas.queryByRole('heading', { name: 'Is this you?' })
+    ).toBeNull();
+  },
+};
+
+export const Offline: Story = {
+  ...Unclaimed,
+  beforeEach: mockClaimStart(503),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: 'That’s Me' }));
+    await expect(
+      await canvas.findByRole('button', { name: 'Try Again' })
+    ).toBeEnabled();
+  },
 };

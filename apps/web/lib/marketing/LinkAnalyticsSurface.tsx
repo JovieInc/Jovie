@@ -38,6 +38,7 @@ export function LinkAnalyticsSurface() {
 
   return (
     <ReleaseSmartLinkAnalytics
+      isExample
       analyticsOverride={analytics}
       release={RELEASE}
       variant='flat'

@@ -8,6 +8,54 @@ final class PRVisualUITests: XCTestCase {
     continueAfterFailure = false
   }
 
+  func testAudienceNumbers() {
+    let app = launch("-ui-testing-audience")
+    XCTAssertTrue(
+      app.staticTexts["audience-highlights-hero-value"].waitForExistence(timeout: 8), app.debugDescription)
+    XCTAssertTrue(app.otherElements["audience-chart"].exists, app.debugDescription)
+    capture("pr-visual-audience", app: app)
+  }
+
+  func testAudienceLoading() {
+    let app = launch("-ui-testing-audience", extraArguments: ["-loading-audience"])
+    XCTAssertTrue(app.otherElements["audience-loading"].waitForExistence(timeout: 8))
+    XCTAssertFalse(app.staticTexts["audience-highlights-hero-value"].exists)
+    capture("pr-visual-audience-loading", app: app)
+  }
+
+  func testAudienceLargeText() {
+    let size = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+    let loading = launch("-ui-testing-audience", extraArguments: ["-loading-audience"] + size)
+    XCTAssertTrue(loading.otherElements["audience-loading"].waitForExistence(timeout: 8))
+    capture("pr-visual-audience-loading-large-text", app: loading)
+    loading.terminate()
+    let app = launch("-ui-testing-audience", extraArguments: size)
+    XCTAssertTrue(
+      app.staticTexts["audience-highlights-hero-value"].waitForExistence(timeout: 8), app.debugDescription)
+    capture("pr-visual-audience-large-text", app: app)
+  }
+
+  func testProfileLargeText() {
+    let app = launch("-ui-testing-ready", extraArguments: [
+      "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+    ])
+    let open = app.buttons["Open Public Profile"]
+    XCTAssertTrue(open.waitForExistence(timeout: 8))
+    // At the largest text the button can sit under the docked bar.
+    if !open.isHittable || open.frame.maxY > app.frame.maxY - 160 { app.swipeUp() }
+    open.tap()
+    let close = app.buttons["public-profile-browser-close"]
+    XCTAssertTrue(close.waitForExistence(timeout: 8), "The page did not open.\n\(app.debugDescription)")
+    XCTAssertTrue(
+      app.staticTexts["public-profile-content-ready"].waitForExistence(timeout: 8),
+      "The page did not finish loading.\n\(app.debugDescription)"
+    )
+    XCTAssertTrue(close.isHittable)
+    // The page reports ready a moment before it paints.
+    _ = app.webViews.staticTexts["Vela Juniper"].waitForExistence(timeout: 3)
+    capture("pr-visual-profile-large-text", app: app)
+  }
+
   func testLibraryRecordingDay() {
     let app = launch("-ui-testing-library")
     let collections = app.buttons["library-home-collections"]
@@ -35,7 +83,7 @@ final class PRVisualUITests: XCTestCase {
     XCTAssertTrue(collections.isSelected)
     XCTAssertFalse(app.buttons["library-home-catalog"].exists)
     XCTAssertFalse(app.staticTexts["Midnight Drive"].exists)
-    XCTAssertTrue(app.staticTexts["No collections yet."].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.staticTexts["Bring in your work"].waitForExistence(timeout: 5))
     capture("pr-visual-library-no-catalog", app: app)
   }
 
@@ -93,6 +141,101 @@ final class PRVisualUITests: XCTestCase {
     capture("pr-visual-shell", app: app)
   }
 
+  func testCalendarEmpty() {
+    let app = XCUIApplication()
+    app.launchArguments = ["-ui-testing-calendar", "-empty-calendar"]
+    app.launch()
+    XCTAssertTrue(app.staticTexts["Nothing coming up"].waitForExistence(timeout: 8))
+    XCTAssertTrue(app.buttons["calendar-ask-jovie"].isHittable)
+    capture("pr-visual-empty-calendar", app: app)
+  }
+
+  func testCalendarFailure() {
+    let app = XCUIApplication()
+    app.launchArguments = ["-ui-testing-calendar", "-failed-calendar"]
+    app.launch()
+    XCTAssertTrue(app.staticTexts["Calendar didn’t load"].waitForExistence(timeout: 8))
+    XCTAssertTrue(app.buttons["calendar-retry"].isHittable)
+    capture("pr-visual-failed-calendar", app: app)
+  }
+
+  func testInboxEmpty() {
+    let app = XCUIApplication()
+    app.launchArguments = ["-ui-testing-inbox", "-empty-inbox"]
+    app.launch()
+    XCTAssertTrue(app.staticTexts["That’s everything"].waitForExistence(timeout: 8))
+    capture("pr-visual-empty-inbox", app: app)
+  }
+
+  func testAudienceEmpty() {
+    let app = XCUIApplication()
+    app.launchArguments = ["-ui-testing-audience", "-empty-audience"]
+    app.launch()
+    XCTAssertTrue(app.staticTexts["Nobody yet"].waitForExistence(timeout: 8))
+    XCTAssertTrue(app.buttons["audience-open-card"].isHittable)
+    capture("pr-visual-empty-audience", app: app)
+  }
+
+  func testMicrophoneOff() {
+    let app = XCUIApplication()
+    app.launchArguments = ["-ui-testing-chat", "-microphone-off"]
+    app.launch()
+    XCTAssertTrue(app.staticTexts["Jovie can’t hear you"].waitForExistence(timeout: 8))
+    XCTAssertTrue(app.buttons["open-settings"].isHittable)
+    let title = app.staticTexts["Jovie can’t hear you"].frame.midY / app.frame.height
+    XCTAssertEqual(title, 0.62, accuracy: 0.03)
+    capture("pr-visual-microphone-off", app: app)
+  }
+
+  func testLocked() {
+    let app = XCUIApplication()
+    app.launchArguments = ["-ui-testing-chat", "-locked"]
+    app.launch()
+    XCTAssertTrue(app.staticTexts["Locked"].waitForExistence(timeout: 8))
+    XCTAssertTrue(app.buttons["biometric-unlock"].isHittable)
+    XCTAssertTrue(app.buttons["biometric-logout"].isHittable)
+    capture("pr-visual-locked", app: app)
+  }
+
+  func testFilmFailed() {
+    let app = XCUIApplication()
+    app.launchArguments = ["-ui-testing-chat", "-film-failed"]
+    app.launch()
+    XCTAssertTrue(app.staticTexts["Couldn’t find them"].waitForExistence(timeout: 8))
+    XCTAssertTrue(app.buttons["film-retry"].isHittable)
+    XCTAssertTrue(app.buttons["film-settings"].isHittable)
+    capture("pr-visual-film-failed", app: app)
+  }
+
+  func testFilmTogether() {
+    let app = XCUIApplication()
+    app.launchArguments = ["-ui-testing-chat", "-film-together"]
+    app.launch()
+    XCTAssertTrue(app.staticTexts["Film together"].waitForExistence(timeout: 8))
+    XCTAssertTrue(app.buttons["film-join"].isHittable)
+    capture("pr-visual-film-together", app: app)
+  }
+
+  func testWorkEmpty() {
+    let app = XCUIApplication()
+    app.launchArguments = ["-ui-testing-library", "-empty-work"]
+    app.launch()
+    XCTAssertTrue(app.staticTexts["Bring in your work"].waitForExistence(timeout: 8))
+    capture("pr-visual-empty-work", app: app)
+  }
+
+  func testSearchMiss() {
+    let app = XCUIApplication()
+    app.launchArguments = ["-ui-testing-library", "-search-miss"]
+    app.launch()
+    let search = app.textFields["library-search"]
+    XCTAssertTrue(search.waitForExistence(timeout: 8))
+    search.tap()
+    search.typeText("fery")
+    XCTAssertTrue(app.staticTexts["Nothing matches “fery”"].waitForExistence(timeout: 8))
+    capture("pr-visual-search-miss", app: app)
+  }
+
   func testSettings() {
     let app = launch("-ui-testing-settings")
     let deleteAccount = app.descendants(matching: .any).matching(
@@ -107,7 +250,7 @@ final class PRVisualUITests: XCTestCase {
 
   private func launch(_ argument: String, extraArguments: [String] = []) -> XCUIApplication {
     let app = XCUIApplication()
-    app.launchArguments = [argument, "-ui-testing-allow-exit"] + extraArguments
+    app.launchArguments = [argument] + extraArguments
     app.launch()
     return app
   }

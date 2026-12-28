@@ -1,178 +1,230 @@
+'use client';
+
 import { Button } from '@jovie/ui';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
-import { ContentSectionHeader } from '@/components/molecules/ContentSectionHeader';
+import type { PropsWithChildren, ReactNode } from 'react';
+import {
+  confirmationFrame,
+  PaidReceipt,
+} from '@/components/organisms/billing/UpgradeConfirmation';
+import { UpgradeScreen } from '@/components/organisms/billing/UpgradeScreen';
 import { SUPPORT_EMAIL } from '@/constants/domains';
 import { APP_ROUTES } from '@/constants/routes';
 import { CLAIM_REJECTION_REFUND_STATUS_MESSAGE } from '@/lib/billing/offer/claim-rejection';
+import { paidScreen, sidebarCard } from '@/lib/billing/offer/paid';
+import { PROOF_PLACE_LABELS } from '@/lib/claim/artist-proof';
+import { CLAIM_STATUS_HREF } from '@/lib/claim/claim-status-href';
+import { ClaimHeading, useReviewTime } from '@/lib/claim/ReviewTime';
 import {
-  activeProofCode,
-  isProofReviewOnTime,
-  PROOF_PLACE_LABELS,
-} from '@/lib/claim/artist-proof';
-import type { ArtistProof } from '@/lib/claim/artist-proof.server';
-import { CLAIM_STATUS_ERRORS, type ClaimStatusError } from './claim-status';
+  CLAIM_STATUS_ERRORS,
+  type ClaimStatusError,
+  type claimView,
+} from './claim-status';
 import { GetCodeForm } from './GetCodeForm';
 import { ProofForm } from './ProofForm';
 
+const RequestBadge = dynamic(() =>
+  import('@/app/billing/success/CheckoutSuccessClient').then(
+    m => m.RequestBadge
+  )
+);
+
 export interface ClaimStatusScreenProps {
-  readonly proof: ArtistProof | null;
+  readonly paidCheckout?: boolean;
+  readonly preview?: ReactNode;
+  readonly canRequestBadge?: boolean;
+  readonly isPublic?: boolean;
+  readonly waitingForSpotify?: boolean;
+  readonly proof: ReturnType<typeof claimView> | null;
   readonly now: Date;
   readonly error: ClaimStatusError | null;
   readonly getCodeAction: () => Promise<void>;
   readonly sendProofAction: (code: string, formData: FormData) => Promise<void>;
 }
 
-const REVIEW_PROMISE =
-  'A person reviews your proof within 24 hours after you send it.';
-
-function StatusPanel({
-  title,
-  body,
-  children,
-}: {
-  readonly title: string;
-  readonly body: string;
-  readonly children: ReactNode;
-}) {
+function Progress({ confirmed }: { readonly confirmed: boolean }) {
   return (
-    <section data-testid='claim-status'>
-      <ContentSectionHeader
-        headingLevel='h1'
-        variant='plain'
-        className='px-0 py-0'
-        titleClassName='text-base'
-        subtitleClassName='mt-1 text-sm leading-5'
-        title={title}
-        subtitle={body}
-      />
-      <div className='space-y-5 pt-5'>{children}</div>
-    </section>
+    <ol
+      aria-label='Claim Progress'
+      className='mt-6 grid grid-cols-3 gap-2 text-start text-xs sm:mt-10'
+    >
+      {paidScreen.progress.map((label, index) => (
+        <li
+          key={label}
+          aria-current={!confirmed && index === 1 ? 'step' : undefined}
+          className={!confirmed && index === 2 ? 'text-secondary-token' : ''}
+        >
+          <div aria-hidden className='mb-2 h-0.5 rounded-full bg-on-media/15'>
+            <div
+              className={
+                confirmed || !index
+                  ? 'h-full bg-current'
+                  : index === 1
+                    ? 'h-full w-5/12 bg-(--color-accent-blue)'
+                    : 'hidden'
+              }
+            />
+          </div>
+          {label}
+        </li>
+      ))}
+    </ol>
   );
 }
 
-function LinkButton({
-  href,
-  children,
-  variant = 'secondary',
-}: {
-  readonly href: string;
-  readonly children: ReactNode;
-  readonly variant?: 'primary' | 'secondary';
-}) {
+function Action({ href, children }: PropsWithChildren<{ href: string }>) {
   return (
-    <Button asChild variant={variant} size='lg'>
+    <Button asChild variant='primary'>
       <Link href={href}>{children}</Link>
     </Button>
   );
 }
 
-/** The artist's own view of their claim. Nothing here decides it. */
-export function ClaimStatusScreen(props: ClaimStatusScreenProps) {
-  return (
-    <div className='space-y-4'>
-      {props.error ? (
-        <p className='text-sm text-error' role='alert'>
-          {CLAIM_STATUS_ERRORS[props.error]}
-        </p>
-      ) : null}
-      <ClaimStatus {...props} />
-    </div>
-  );
-}
-
-function ClaimStatus({
+export function ClaimStatusScreen({
   proof,
   now,
+  error,
+  waitingForSpotify,
+  paidCheckout,
+  preview,
+  canRequestBadge,
+  isPublic,
   getCodeAction,
   sendProofAction,
 }: ClaimStatusScreenProps) {
-  if (!proof) {
-    return (
-      <StatusPanel
-        title='Nothing to confirm'
-        body='You don’t have an artist claim waiting on you.'
-      >
-        <LinkButton href={APP_ROUTES.DASHBOARD}>Open Dashboard</LinkButton>
-      </StatusPanel>
-    );
-  }
-  const { record, handle, stage } = proof;
-  switch (stage) {
-    case 'being_checked':
-      return (
-        <StatusPanel
-          title='We’re checking your proof'
-          body={
-            isProofReviewOnTime(record, now)
-              ? 'A person checks it within 24 hours of when you sent it. Leave the text in place until we finish.'
-              : 'This is taking longer than the 24 hours we promised. You don’t need to send anything else. Leave the text in place until we finish.'
-          }
-        >
-          {record.proofPlace ? (
-            <p className='text-pretty text-sm text-secondary-token'>
-              You told us it’s in your {PROOF_PLACE_LABELS[record.proofPlace]}.
+  const stage = proof?.stage;
+  const more = stage === 'more_proof_needed';
+  const editing = more || stage === 'proof_needed';
+  const paid = paidCheckout || proof?.paid;
+  const active = proof?.active;
+  const confirmed = proof?.stage === 'approved' && isPublic === true;
+  const checking = stage === 'being_checked';
+  const time = useReviewTime(proof?.proofSentAt, now);
+  const place = proof?.proofPlace
+    ? PROOF_PLACE_LABELS[proof.proofPlace]
+    : 'bio';
+  const rejected = proof?.stage === 'not_confirmed';
+  const showPreview = preview && (confirmed || checking);
+  return (
+    <UpgradeScreen
+      {...confirmationFrame(editing || confirmed)}
+      preview={
+        showPreview ? (
+          <>
+            <p className='mb-3 text-center text-xs text-secondary-token'>
+              {confirmed ? 'Anyone can open it' : 'Private for now'}
             </p>
-          ) : null}
-          <LinkButton href={APP_ROUTES.DASHBOARD}>Open Dashboard</LinkButton>
-        </StatusPanel>
-      );
-    case 'approved':
-      return (
-        <StatusPanel
-          title='We confirmed it’s you'
-          body={
-            record.proofSentAt
-              ? 'You can take the text out of your bio now.'
-              : 'Your claim to this artist profile is approved.'
-          }
-        >
-          <LinkButton href={`/${encodeURIComponent(handle)}`} variant='primary'>
-            See Your Artist Profile
-          </LinkButton>
-        </StatusPanel>
-      );
-    case 'not_confirmed':
-      return (
-        <StatusPanel
-          title='We couldn’t confirm it’s you'
-          body={`We turned down your claim to this artist profile.${
-            CLAIM_REJECTION_REFUND_STATUS_MESSAGE[
-              proof.refundStatus ?? 'failed'
-            ]
-          } If we got it wrong, email ${SUPPORT_EMAIL} and ask us to review it again.`}
-        >
-          <LinkButton
-            href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Please review my artist claim again')}`}
-          >
-            Email Support
-          </LinkButton>
-        </StatusPanel>
-      );
-    case 'proof_needed':
-    case 'more_proof_needed': {
-      const active = activeProofCode(record, now);
-      const more = stage === 'more_proof_needed';
-      return (
-        <StatusPanel
-          title={more ? 'We need more proof' : 'Confirm it’s you'}
-          body={
-            active
-              ? `${more ? 'We couldn’t tell it’s you from what you sent. Replace the old code with this one, then tell us where you put it.' : 'Add this text to one of the bios below, then tell us where it is.'} ${REVIEW_PROMISE}`
-              : `Get a code and add it to a bio only your team can edit. ${REVIEW_PROMISE}`
-          }
-        >
-          {active ? (
-            <ProofForm
-              handle={handle}
-              {...active}
-              sendProofAction={sendProofAction}
+            {preview}
+          </>
+        ) : null
+      }
+    >
+      <section
+        data-testid='claim-status'
+        className='w-full max-w-lg pt-2 md:pt-3'
+      >
+        {error && (
+          <p className='mb-3 text-sm text-error' role='alert'>
+            {CLAIM_STATUS_ERRORS[error]}
+          </p>
+        )}
+        {!proof &&
+          (waitingForSpotify ? (
+            <ClaimHeading
+              title='Waiting for Spotify'
+              body='Your page stays private while we check your artist details again.'
             />
           ) : (
-            <GetCodeForm getCodeAction={getCodeAction} />
-          )}
-        </StatusPanel>
-      );
-    }
-  }
+            <ClaimHeading
+              title='Nothing to confirm'
+              body='You don’t have an artist claim waiting on you.'
+            />
+          ))}
+        {editing && (
+          <ClaimHeading
+            title={
+              more
+                ? paidScreen.more
+                : paidCheckout
+                  ? paidScreen.title
+                  : 'Confirm it’s you'
+            }
+            body={
+              more
+                ? proof?.reason || paidScreen.replace
+                : paidCheckout
+                  ? paidScreen.private
+                  : 'Your page goes public once we confirm it’s you.'
+            }
+          />
+        )}
+        {checking && (
+          <ClaimHeading
+            title={time ? sidebarCard.checking : paidScreen.late}
+            body={
+              time
+                ? paidScreen.checking + ' ' + paidScreen.deadline(place, time)
+                : paidScreen.lateDetail
+            }
+          />
+        )}
+        {stage === 'approved' && (
+          <ClaimHeading
+            title={confirmed ? paidScreen.approved : 'We confirmed it’s you.'}
+            body={
+              proof?.proofSentAt
+                ? paidScreen.remove
+                : 'Your claim to this artist profile is approved.'
+            }
+          />
+        )}
+        {rejected && (
+          <ClaimHeading
+            title={sidebarCard.pageFailed}
+            body={`We turned down your claim to this artist profile.${CLAIM_REJECTION_REFUND_STATUS_MESSAGE[paid ? (proof.refundStatus ?? 'failed') : 'failed']}`}
+          />
+        )}
+        {paid && (editing || checking || confirmed) && (
+          <Progress confirmed={confirmed} />
+        )}
+        {editing && proof ? (
+          <div className='mt-5 sm:mt-6'>
+            {active ? (
+              <ProofForm
+                handle={proof.handle}
+                {...active}
+                sendProofAction={sendProofAction}
+              />
+            ) : (
+              <GetCodeForm getCodeAction={getCodeAction} />
+            )}
+          </div>
+        ) : (
+          <div className='mt-8 flex flex-wrap items-center justify-center gap-3'>
+            {waitingForSpotify && (
+              <Action href={CLAIM_STATUS_HREF}>Check Again</Action>
+            )}
+            {rejected ? (
+              <Action
+                href={`mailto:${SUPPORT_EMAIL}?subject=Please%20review%20my%20artist%20claim%20again`}
+              >
+                {paidScreen.support}
+              </Action>
+            ) : confirmed ? (
+              <>
+                <Action href={`/${encodeURIComponent(proof.handle)}`}>
+                  {paidScreen.see}
+                </Action>
+                {canRequestBadge && <RequestBadge />}
+              </>
+            ) : (
+              <Action href={APP_ROUTES.DASHBOARD}>{paidScreen.open}</Action>
+            )}
+          </div>
+        )}
+        {paidCheckout && <PaidReceipt />}
+      </section>
+    </UpgradeScreen>
+  );
 }

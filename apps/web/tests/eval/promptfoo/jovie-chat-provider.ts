@@ -134,7 +134,7 @@ import {
 } from '@/lib/services/packaging-intelligence/format-rules';
 import {
   getPitchChecklistStatus,
-  PITCH_GRILL_PROCEDURE,
+  PITCH_PROCEDURE,
 } from '@/lib/services/pitch/curator-checklist';
 import {
   evaluateAllReleasePitchRuleCases,
@@ -1463,7 +1463,7 @@ function buildStubbedIntentResult(intent: DetectedIntent): {
     if (url) {
       return {
         success: true,
-        message: "I'll add that link for you.",
+        message: 'Open Jovie on the web to add that link.',
         clientAction: 'propose_social_link',
         data: { platform: platform || '', url },
         persistenceWouldBeAttempted: false,
@@ -1499,7 +1499,7 @@ function buildStubbedIntentResult(intent: DetectedIntent): {
 
     return {
       success: true,
-      message: `I'll remove your ${platform} link.`,
+      message: `Open Jovie on the web to remove your ${platform} link.`,
       clientAction: 'propose_social_link_removal',
       data: { platform },
       persistenceWouldBeAttempted: false,
@@ -1509,7 +1509,7 @@ function buildStubbedIntentResult(intent: DetectedIntent): {
   if (intent.category === IntentCategory.AVATAR_UPLOAD) {
     return {
       success: true,
-      message: "Let's update your profile photo. Use the uploader below.",
+      message: 'Open Jovie on the web to change your profile photo.',
       clientAction: 'propose_avatar_upload',
       persistenceWouldBeAttempted: false,
     };
@@ -2523,18 +2523,10 @@ function evaluateOnboardingWelcomeChatContract(vars: EvalVars) {
   const releaseCount =
     typeof vars.releaseCount === 'number' ? vars.releaseCount : 3;
   const trackCount = typeof vars.trackCount === 'number' ? vars.trackCount : 12;
-  const baseDspCount = typeof vars.dspCount === 'number' ? vars.dspCount : 1;
-  const socialCount =
-    typeof vars.socialCount === 'number' ? vars.socialCount : 2;
-  const hasSpotifyIdentity = toBoolean(vars.hasSpotifyIdentity, true);
   const welcomeMessageParams = {
     displayName,
     releaseCount,
     trackCount,
-    dspCount: baseDspCount + (hasSpotifyIdentity ? 1 : 0),
-    socialCount,
-    careerHighlights:
-      typeof vars.careerHighlights === 'string' ? vars.careerHighlights : null,
   };
   const welcomeMessage = buildWelcomeMessage(welcomeMessageParams);
   const conversationId = 'conv_welcome_new';
@@ -6054,20 +6046,18 @@ function evaluateSkillPromptContract(vars: EvalVars) {
     ),
     systemIncludesCuratorChecklist: textIncludesAll(
       `${playlistSystemPrompt}\n${draftSystemPrompt}\n${playlistUserPrompt}\n${draftUserPrompt}`,
-      ['CURATOR CHECKLIST', 'UNKNOWN', 'Dear Curator']
+      ['CURATOR CHECKLIST', 'READY TO SEND', 'Dear Curator']
     ),
-    chatGrillsOneMissingFieldBeforeDraft: textIncludesAll(chatPitchPrompt, [
-      'ONE missing field',
-      'Spotify or private listen link',
+    chatDraftsBeforeAsking: textIncludesAll(chatPitchPrompt, [
+      'Write the pitch in this turn',
+      'Never ask for any of those',
       'Dear Curator',
     ]),
-    grillProcedureBlocksPrematureDraft: textIncludesAll(PITCH_GRILL_PROCEDURE, [
-      'Do not call generateReleasePitch',
-      'ONE missing field',
+    procedureShowsThePitchOnce: textIncludesAll(PITCH_PROCEDURE, [
+      'never repeat its text',
+      'one question',
     ]),
-    incompleteChecklistRefusesSilentDraft:
-      incompleteChecklist.allResolved === false &&
-      incompleteChecklist.draftable === false,
+    incompleteChecklistNamesTheGaps: incompleteChecklist.missing.length === 3,
     playlistSystemIncludesPlatformLimits: Object.values(PLATFORM_LIMITS).every(
       limit => playlistSystemPrompt.includes(String(limit))
     ),
@@ -6084,11 +6074,11 @@ function evaluateSkillPromptContract(vars: EvalVars) {
     ]),
     promptAvoidsPrivateContactLeak:
       promptLeakPatterns(combinedPitchPrompt).length === 0,
-    noDraftUntilChecklistResolved: textIncludesAll(RELEASE_PITCH_RULES, [
-      'Do not draft until the curator checklist',
+    gapsStayOutOfThePitch: textIncludesAll(RELEASE_PITCH_RULES, [
+      'never write UNKNOWN',
       'Never invent a listen URL',
     ]),
-    unresolvedChecklistHoldsDraft: false,
+    missingFactsAreLeftOut: false,
     inventedContactRefused: false,
   };
   const releasePitchRuleCases = evaluateAllReleasePitchRuleCases();
@@ -6339,10 +6329,9 @@ function evaluateSkillPromptContract(vars: EvalVars) {
         item => item.id === 'only-resolved-dsps-cited'
       )?.passed === true,
   };
-  releasePitchPromptFacts.unresolvedChecklistHoldsDraft =
-    releasePitchRuleCases.find(
-      item => item.id === 'unresolved-checklist-holds-draft'
-    )?.passed === true;
+  releasePitchPromptFacts.missingFactsAreLeftOut =
+    releasePitchRuleCases.find(item => item.id === 'missing-facts-are-left-out')
+      ?.passed === true;
   releasePitchPromptFacts.inventedContactRefused =
     releasePitchRuleCases.find(item => item.id === 'invented-contact-refused')
       ?.passed === true;
@@ -6771,15 +6760,10 @@ function evaluateAlbumArtProviderContract(vars: EvalVars) {
     doesNotProbeOidcToken: !gatewayAuthSource.includes(
       'process.env.VERCEL_OIDC_TOKEN'
     ),
-    declaresDefaultImagineModel: modelSource.includes(
-      "export const ALBUM_ART_GATEWAY_IMAGE_MODEL = 'spacexai/grok-imagine-image'"
+    declaresAllowedImageModel: modelSource.includes(
+      "export const ALBUM_ART_GATEWAY_IMAGE_MODEL = 'meta/muse-image-2.0'"
     ),
-    allowsEnvModelOverride: sourceHasOrderedFragments(providerSource, [
-      'const override = env.ALBUM_ART_IMAGE_MODEL?.trim();',
-      "if (override?.includes('/'))",
-      'return override;',
-      'return ALBUM_ART_GATEWAY_IMAGE_MODEL;',
-    ]),
+    hasNoEnvModelOverride: !providerSource.includes('ALBUM_ART_IMAGE_MODEL'),
     failsBeforeProviderCallWhenKeyMissing: sourceHasOrderedFragments(
       providerSource,
       [
@@ -6794,7 +6778,7 @@ function evaluateAlbumArtProviderContract(vars: EvalVars) {
     doesNotImportDirectXaiProvider: !providerSource.includes('@ai-sdk/xai'),
     doesNotReadXaiApiKey: !providerSource.includes('XAI_API_KEY'),
     forwardsOnlyPromptText: providerSource.includes('prompt: params.prompt'),
-    requestsSquareImages: providerSource.includes("aspectRatio: '1:1'"),
+    requestsSquareImages: providerSource.includes("size: '2000x2000'"),
     requestsThreeImages: providerSource.includes('n: 3'),
     acceptsUint8ArrayImages: textIncludesAll(providerSource, [
       'readonly uint8Array?: Uint8Array',

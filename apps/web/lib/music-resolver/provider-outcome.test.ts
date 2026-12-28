@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('server-only', () => ({}));
 
 import {
+  classifyDeezerError,
   createProviderHealth,
   isCacheable,
   outcomeFromError,
@@ -32,6 +33,24 @@ describe('parseRetryAfter', () => {
     expect(parseRetryAfter(null, 0)).toBeNull();
     expect(parseRetryAfter('  ', 0)).toBeNull();
     expect(parseRetryAfter('soon-ish', 0)).toBeNull();
+  });
+});
+
+describe('classifyDeezerError', () => {
+  it('reads the published quota envelope as a rate limit', () => {
+    expect(
+      classifyDeezerError({
+        error: {
+          type: 'Exception',
+          message: 'Quota limit exceeded',
+          code: 4,
+        },
+      })
+    ).toEqual({ status: 'rate_limited', retryAfterMs: null });
+  });
+
+  it('does not treat an empty search as a quota', () => {
+    expect(classifyDeezerError({ data: [] })).toBeNull();
   });
 });
 

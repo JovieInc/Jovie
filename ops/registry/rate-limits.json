@@ -308,7 +308,7 @@
     {
       "id": "gbrain",
       "provider": "gbrain",
-      "label": "gbrain MCP daemon (127.0.0.1:7801) over Supabase pooler",
+      "label": "gbrain MCP daemon (Gem 127.0.0.1:7801) over its own Postgres",
       "limit": null,
       "unit": "concurrent queries",
       "window": "latency-bound",

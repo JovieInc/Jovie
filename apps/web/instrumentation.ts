@@ -307,6 +307,7 @@ function isExpectedEntitlementRequestError(error: unknown): boolean {
     return true;
   }
   const code = (error as { code?: unknown }).code;
+  if (code === 'MUSICFETCH_DISABLED') return true;
   if (code === 'TASKS_WORKSPACE_LOCKED' || code === 'RELEASE_PLAN_LOCKED') {
     return true;
   }

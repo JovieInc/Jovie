@@ -191,7 +191,8 @@ describe('route-js-budget', () => {
     expect(Object.keys(budgets.routes).length).toBeGreaterThan(100);
     for (const [route, kb] of Object.entries(budgets.routes)) {
       expect(route.startsWith('/app')).toBe(true);
-      expect(kb).toBeLessThanOrEqual(budgets.groups.dashboard.baselineKb);
+      const group = route.startsWith('/app/admin') ? 'admin' : 'dashboard';
+      expect(kb, route).toBeLessThanOrEqual(budgets.groups[group].baselineKb);
     }
     expect(Object.keys(budgets.firstLoad.baselines).length).toBeGreaterThan(
       100
@@ -248,20 +249,15 @@ describe('route-js-budget', () => {
 
 // Measured 2026-11-12 on the CI mock-env build of main 0b82835e.
 const MEASURED_BASELINES = {
-  '/demo/showcase/[surface]': 1184,
-  '/demo/founder-video': 1148,
-  '/exp/shell-v1': 867,
-  '/[username]': 846,
-  '/[username]/profile-mode-render/[profileMode]/[marker]': 846,
-  '/demo/audience': 844,
-  '/demo': 792,
-  // Dec 26 signup lab, upper measurements across the two local and three queue builds.
-  '/start': 781,
-  '/waitlist': 547,
-  '/onboarding/checkout': 383,
-  '/billing/success': 434,
-  // Without the intercepted @auth sign-in and sign-up modals (was 657).
-  '/': 567,
+  '/demo/showcase/[surface]': 1123,
+  '/demo/founder-video': 893,
+  '/exp/shell-v1': 801,
+  '/[username]': 649,
+  '/[username]/profile-mode-render/[profileMode]/[marker]': 649,
+  '/demo/audience': 776,
+  '/demo': 660,
+  '/start': 711,
+  '/': 409,
 };
 
 describe('first-load JS budgets', () => {

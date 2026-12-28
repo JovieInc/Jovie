@@ -106,6 +106,7 @@ jobs:
             scripts/invariants/screen-audit.mjs
             scripts/invariants/screen-certification.mjs
             scripts/invariants/screen-registry.mjs
+            scripts/invariants/state-design.mjs
             /apps/**/*.screen.json
             scripts/invariants/screen-decision-routing.mjs
             scripts/invariants/browser-owned-input.mjs

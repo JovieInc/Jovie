@@ -31,29 +31,10 @@ import {
   startPostAuthHardNavigation,
 } from '@/lib/auth/same-document-redirect';
 import { logger } from '@/lib/utils/logger';
+import { type SavePageAuth, useSessionRetry } from './save-page-auth';
 import { useSendCodeBotCheck } from './useSendCodeBotCheck';
 
-/**
- * Email one-time-code auth flow for the canonical AuthShell (Clerk → Better
- * Auth migration, client-flip commit ⑦).
- *
- * Plan decision 8: `EmailCodeAuthForm` → `emailOtp.sendVerificationOtp` +
- * `signIn.emailOtp`. Email (`emailOtp`) auth is intentionally enabled
- * (founder decision, 2026-06). Password auth remains intentionally unsupported.
- *
- * Plan design rows 17-18:
- * - Row 17: Better Auth `signIn.emailOtp` auto-creates users by default. The
- *   cross-mode nudges ("No account found… create below") are intentionally
- *   retired — waitlist gates downstream; documented product-behavior change.
- * - Row 18: OTP lockout state + timer-gated resend + full code→copy table
- *   (INVALID_OTP, OTP_EXPIRED, MAX_ATTEMPTS lockout with "Request a new
- *   code", send-failure, rate-limited). `allowedAttempts: 5` is set on the
- *   server plugin (better-auth.ts); this form surfaces the lockout state.
- */
-
-type EmailCodeStep = 'email' | 'code' | 'locked';
-
-import type { SavePageAuth } from './save-page-auth';
+type EmailCodeStep = 'email' | 'code' | 'locked' | 'session';
 
 interface EmailCodeAuthFormProps {
   readonly savePage?: SavePageAuth;
@@ -82,8 +63,9 @@ export function EmailCodeAuthForm({
 }: EmailCodeAuthFormProps) {
   const { isLoaded: isAuthLoaded, isSignedIn } = useAuthSafe();
   const [step, setStep] = useState<EmailCodeStep>(
-    savePage?.page.step === 'code' ? 'code' : 'email'
+    savePage?.page.step === 'save' ? 'email' : (savePage?.page.step ?? 'email')
   );
+  const session = useSessionRetry(step === 'session');
   const [emailAddress, setEmailAddress] = useState(initialEmailAddress ?? '');
   const [code, setCode] = useState('');
   const [isPending, setIsPending] = useState(false);
@@ -236,17 +218,7 @@ export function EmailCodeAuthForm({
       setErrorMessage(null);
 
       try {
-        // `signIn.emailOtp({ email, otp })` verifies the code and finalizes
-        // the session. Auto-creates the user if not existing (plan design
-        // row 17 — waitlist gates downstream). On success the session cookie
-        // is set and we hard-navigate to `redirectUrl` — unless we are already
-        // there. A same-document assign remounts OnboardingSessionBoundary and
-        // skips the anonymous→account freeze shell, so idle preparing copy
-        // never paints on Keep→OTP (ONB-48 / JOV-14952). Stay put and let
-        // the in-tab session update drive freeze + claim.
-        // Better Auth client calls resolve with `{ data, error }` instead of
-        // throwing — an unchecked error here navigates away signed-out, so a
-        // wrong or rate-limited code looks like a successful signup.
+        // Better Auth returns verification errors as data.
         const { error: verifyError } = await authClient.signIn.emailOtp({
           email: emailAddress.trim(),
           otp: submittedCode,
@@ -255,9 +227,11 @@ export function EmailCodeAuthForm({
         savePage?.complete();
 
         // The guard yields to this mark, so the sign-in makes one navigation.
-        if (!isSameDocumentRedirect(redirectUrl)) {
-          startPostAuthHardNavigation(redirectUrl);
-        }
+        // Keep the anonymous conversation mounted for in-tab linking and claim.
+        if (isSameDocumentRedirect(redirectUrl)) {
+          setCode('');
+          setStep('session');
+        } else startPostAuthHardNavigation(redirectUrl);
       } catch (error) {
         if (isMaxAttemptsError(error)) {
           setStep('locked');
@@ -316,6 +290,22 @@ export function EmailCodeAuthForm({
     setResendCooldown(0);
   }, [savePage]);
 
+  if (step === 'session') {
+    return (
+      <div className='flex justify-center' role='status'>
+        <Button
+          type='button'
+          size='lg'
+          className='min-w-32'
+          disabled={!session.expired}
+          onClick={session.retry}
+        >
+          {session.expired ? 'Try Again' : 'Signing in…'}
+        </Button>
+      </div>
+    );
+  }
+
   if (step === 'locked') {
     return (
       <div
@@ -362,7 +352,7 @@ export function EmailCodeAuthForm({
             <span
               data-auth-email-address
               title={emailAddress.trim()}
-              className='block max-w-full truncate whitespace-nowrap font-medium text-primary-token'
+              className='block max-w-full wrap-anywhere font-medium text-primary-token'
             >
               {emailAddress.trim()}
             </span>

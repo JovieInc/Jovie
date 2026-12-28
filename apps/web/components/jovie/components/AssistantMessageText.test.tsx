@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -13,20 +13,13 @@ import { fastRender } from '@/tests/utils/fast-render';
 import { AssistantMessageText } from './AssistantMessageText';
 import { EntityResolutionProvider } from './EntityResolutionProvider';
 
-vi.mock('./ChatMarkdown', () => ({
-  ChatMarkdown: ({
-    content,
-    inline = false,
-  }: {
-    readonly content: string;
-    readonly inline?: boolean;
-  }) =>
-    inline ? (
-      <span data-testid='chat-markdown'>{content}</span>
-    ) : (
-      <div data-testid='chat-markdown'>{content}</div>
-    ),
-}));
+async function markdownReady() {
+  await waitFor(() =>
+    expect(
+      document.querySelector('[data-source-markdown="ready"]')
+    ).toBeTruthy()
+  );
+}
 
 describe('AssistantMessageText', () => {
   it('shows the text immediately and hands it to the lazy ChatMarkdown chunk', async () => {
@@ -36,13 +29,12 @@ describe('AssistantMessageText', () => {
 
     // Before the markdown chunk resolves the words are already on screen.
     expect(screen.getByText('Here is a plain assistant reply.')).toBeTruthy();
-    expect(await screen.findByTestId('chat-markdown')).toHaveTextContent(
-      'Here is a plain assistant reply.'
+    await markdownReady();
+    expect(screen.getByText('Here is a plain assistant reply.').tagName).toBe(
+      'P'
     );
     expect(screen.queryByTestId('entity-mention-span')).toBeNull();
-    expect(screen.getByTestId('chat-markdown')).not.toHaveTextContent(
-      'source: enrichment'
-    );
+    expect(screen.queryByText(/source: enrichment/)).toBeNull();
   });
 
   it('renders entity wire tokens as subdued mention spans with hover cards', async () => {
@@ -51,16 +43,12 @@ describe('AssistantMessageText', () => {
       <AssistantMessageText content='Listen to @release:rel_1[Sober] tonight.' />
     );
 
+    await markdownReady();
     const span = screen.getByTestId('entity-chip-popover-trigger');
     expect(span).toHaveTextContent('Unavailable reference');
     expect(span).toHaveClass('system-b-entity-chip-trigger');
-    const markdownSegments = screen.getAllByTestId('chat-markdown');
-    expect(markdownSegments[0]).toHaveTextContent('Listen to');
-    expect(markdownSegments[1]).toHaveTextContent('tonight.');
-    expect(markdownSegments).toHaveLength(2);
-    expect(markdownSegments.every(segment => segment.tagName === 'SPAN')).toBe(
-      true
-    );
+    // One paragraph holds the whole sentence; the name never sits on its own.
+    expect(span.closest('p')).toHaveTextContent(/^Listen to .+ tonight\.$/);
     expect(screen.queryByText('@release:rel_1[Sober]')).toBeNull();
 
     await user.click(screen.getByTestId('entity-chip-popover-trigger'));
@@ -77,6 +65,7 @@ describe('AssistantMessageText', () => {
       </EntityResolutionProvider>
     );
 
+    await markdownReady();
     const trigger = screen.getByTestId('entity-chip-popover-trigger');
     expect(trigger).toHaveTextContent('Profile: Tim White');
     expect(screen.queryByText(/Stale Name/)).toBeNull();
@@ -116,18 +105,20 @@ describe('AssistantMessageText', () => {
     expect(screen.queryByText(/Someone Else/)).toBeNull();
   });
 
-  it('keeps structured markdown on the normal block renderer', () => {
+  it('keeps a list item and a bold phrase whole around a mention', async () => {
     fastRender(
       <AssistantMessageText
-        content={'- @release:rel_1[Sober]\n  keeps list semantics'}
+        content={
+          'Two moves:\n\n1. Pitch @release:rel_1[Sober] today\n2. **Pin @release:rel_1[Sober]**, then try /skill:generateAlbumArt'
+        }
       />
     );
-
-    expect(
-      screen
-        .getAllByTestId('chat-markdown')
-        .every(segment => segment.tagName === 'DIV')
-    ).toBe(true);
+    await markdownReady();
+    const [pitch, pin, ...rest] = screen.getAllByRole('listitem');
+    expect(rest).toEqual([]);
+    expect(pitch).toHaveTextContent(/^Pitch .+ today$/);
+    expect(pin).toHaveTextContent(/^Pin .+, then try Generate album art$/);
+    expect(pin?.querySelector('strong')).toHaveTextContent(/^Pin .+$/);
   });
 
   it('renders skill tokens as neutral assistant mentions', () => {
@@ -177,7 +168,7 @@ describe('AssistantMessageText certificate states', () => {
       const { container } = fastRender(
         <AssistantMessageText content={content} isStreaming={isStreaming} />
       );
-      await screen.findAllByTestId('chat-markdown');
+      await markdownReady();
       await expectNoA11yViolations(container);
     }
   );
@@ -187,7 +178,7 @@ describe('AssistantMessageText certificate states', () => {
       <AssistantMessageText content='' isStreaming />
     );
     expect(container).toHaveTextContent('');
-    expect(screen.queryByTestId('chat-markdown')).toBeNull();
+    expect(document.querySelector('[data-source-markdown]')).toBeNull();
     expect(screen.queryByTestId('entity-chip-popover-trigger')).toBeNull();
   });
 
@@ -198,7 +189,8 @@ describe('AssistantMessageText certificate states', () => {
         isStreaming
       />
     );
-    expect(await screen.findByText('and the next st')).toBeInTheDocument();
+    await markdownReady();
+    expect(screen.getByText(/and the next st/)).toBeInTheDocument();
     expect(screen.getByTestId('entity-chip-popover-trigger')).toHaveTextContent(
       'Unavailable reference'
     );
@@ -207,8 +199,8 @@ describe('AssistantMessageText certificate states', () => {
 
   it('keeps a long reply whole, including its skill mention', async () => {
     fastRender(<AssistantMessageText content={longReply} />);
-    const segments = await screen.findAllByTestId('chat-markdown');
-    expect(segments[0]).toHaveTextContent(
+    await markdownReady();
+    expect(screen.getByRole('heading')).toHaveTextContent(
       'Launch plan for The Extended Midnight Drive Sessions'
     );
     expect(screen.getByTestId('assistant-skill-mention')).toHaveTextContent(
@@ -222,8 +214,8 @@ describe('AssistantMessageText certificate states', () => {
         <AssistantMessageText content='استمع إلى @release:rel_1[ليلة في القاهرة] الليلة.' />
       </div>
     );
-    const segments = await screen.findAllByTestId('chat-markdown');
-    expect(segments[0]).toHaveTextContent('استمع إلى');
+    await markdownReady();
+    expect(container).toHaveTextContent('استمع إلى');
     expect(
       screen.getByTestId('entity-chip-popover-trigger')
     ).toBeInTheDocument();

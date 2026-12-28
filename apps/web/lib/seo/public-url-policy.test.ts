@@ -40,7 +40,7 @@ describe('public URL policy (GSC recovery)', () => {
     });
   });
 
-  it('marks only root /music and /shows gone and hops /you and /u to /claim', () => {
+  it('marks only root /music and /shows gone and ships both claim routes', () => {
     expect(resolvePublicUrlGone('/music')).toBe(true);
     expect(resolvePublicUrlGone('/shows')).toBe(true);
     expect(resolvePublicUrlGone('/tim/music')).toBe(false);
@@ -48,21 +48,17 @@ describe('public URL policy (GSC recovery)', () => {
     expect(resolvePublicUrlGone('/product')).toBe(false);
     expect(resolvePublicUrlGone('/you')).toBe(false);
     expect(getPublicUrlPolicyEntry('/you')).toMatchObject({
-      action: 'redirect',
-      destination: APP_ROUTES.CLAIM,
-      status: 307,
+      action: 'shipping',
       owner: 'web',
     });
     expect(getPublicUrlPolicyEntry('/u')).toMatchObject({
-      action: 'redirect',
-      destination: APP_ROUTES.CLAIM,
-      status: 307,
+      action: 'shipping',
       owner: 'web',
     });
     expect(getPublicUrlPolicyEntry('/YOU')).toMatchObject({
-      destination: APP_ROUTES.CLAIM,
-      status: 307,
+      action: 'shipping',
     });
+    expect(getPublicUrlPolicyEntry('/you')).not.toHaveProperty('destination');
   });
 
   it('leaves /product Design Ready and reserves the /you and /u aliases', () => {
@@ -82,6 +78,28 @@ describe('public URL policy (GSC recovery)', () => {
     }
   });
 
+  it.each([
+    ['/company', APP_ROUTES.ABOUT, 308],
+    ['/team', APP_ROUTES.ABOUT, 307],
+    ['/careers', APP_ROUTES.ABOUT, 307],
+    ['/jobs', APP_ROUTES.ABOUT, 307],
+    ['/help', APP_ROUTES.SUPPORT, 308],
+    ['/faq', APP_ROUTES.SUPPORT, 308],
+    ['/contact', APP_ROUTES.SUPPORT, 307],
+    ['/downloads', APP_ROUTES.DOWNLOAD, 308],
+    ['/features', APP_ROUTES.PRODUCT, 308],
+    ['/legal', APP_ROUTES.LEGAL_TERMS, 308],
+  ])('sends the guessed address %s to %s', (path, destination, status) => {
+    expect(getPublicUrlPolicyEntry(path)).toMatchObject({
+      action: 'redirect',
+      destination,
+      status,
+    });
+    // Nobody can own the handle, and the hop ends on a page, not on a hop.
+    expect(isReservedUsername(path.slice(1))).toBe(true);
+    expect(getPublicUrlPolicyEntry(destination)?.action).not.toBe('redirect');
+  });
+
   it('excludes aliases and gone roots from the sitemap', () => {
     const excluded = getSitemapExcludedPublicPaths();
     expect(excluded).toEqual(
@@ -94,12 +112,12 @@ describe('public URL policy (GSC recovery)', () => {
       ])
     );
     expect(excluded).not.toContain('/product');
-    expect(excluded).toContain('/you');
+    expect(excluded).not.toContain('/you');
     expect(excluded).toContain('/u');
     expect(excluded).not.toContain(APP_ROUTES.LEGAL_PRIVACY);
   });
 
-  it('matches next.config permanent aliases for the legal and auth hops', async () => {
+  it('matches next.config redirect destinations and permanence', async () => {
     const nextConfigModule = await import('../../next.config.js');
     const nextConfig = nextConfigModule.default ?? nextConfigModule;
     const redirects = await nextConfig.redirects();
@@ -116,7 +134,7 @@ describe('public URL policy (GSC recovery)', () => {
       ).toMatchObject({
         source: entry.path,
         destination: entry.destination,
-        permanent: entry.status !== 307,
+        permanent: entry.status === 308,
       });
     }
   });

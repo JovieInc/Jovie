@@ -1,8 +1,10 @@
+'use client';
 import { Button, Spinner } from '@jovie/ui';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { createContext, type ReactNode, useContext } from 'react';
 import { APP_ROUTES } from '@/constants/routes';
-import { UpgradeScreen } from './UpgradeScreen';
+import { paidScreen } from '@/lib/billing/offer/paid';
+import { UpgradeHeading, UpgradeScreen } from './UpgradeScreen';
 
 export interface UpgradeConfirmationAction {
   readonly label: string;
@@ -29,9 +31,25 @@ export interface UpgradeConfirmationProps {
     readonly disabled: boolean;
     readonly onRequest: () => void;
   } | null;
+  readonly badge?: ReactNode;
   readonly feedback?: string | null;
   /** The buyer's own page. Not drawn while recovering. */
   readonly preview?: ReactNode;
+}
+
+export function confirmationFrame(showExit: boolean) {
+  return {
+    wide: true,
+    className: 'h-svh overflow-y-auto [&>header]:shrink-0',
+    back: showExit ? (
+      <Link
+        href={APP_ROUTES.DASHBOARD}
+        className='inline-flex min-h-11 items-center text-xs'
+      >
+        {paidScreen.open}
+      </Link>
+    ) : null,
+  };
 }
 
 const TEST_IDS = {
@@ -58,24 +76,35 @@ export function UpgradeConfirmation({
   openCheckoutUrl = null,
   onCheckAgain = null,
   verification = null,
+  badge,
   feedback = null,
   preview = null,
 }: UpgradeConfirmationProps) {
   return (
-    <UpgradeScreen preview={kind === 'recovery' ? null : preview}>
+    <UpgradeScreen
+      {...confirmationFrame(
+        kind === 'success' &&
+          primary?.href !== APP_ROUTES.DASHBOARD &&
+          secondary?.href !== APP_ROUTES.DASHBOARD
+      )}
+      preview={kind === 'recovery' ? null : preview}
+    >
       <div
-        className='flex w-full flex-col items-center'
+        className='flex w-full max-w-lg flex-col items-center'
         data-testid={TEST_IDS[kind]}
       >
-        <h1 className='text-balance text-2xl font-medium tracking-tight text-primary-token sm:text-3xl'>
-          {title}
-        </h1>
-        <p
-          className='mt-2 text-sm leading-6 text-secondary-token'
-          aria-live={kind === 'pending' ? 'polite' : undefined}
-        >
-          {subtitle}
-        </p>
+        {/* Keep the announcement region in place. Replace the whole pending
+            message with the receipt so both lines change together. */}
+        <div className='w-full' aria-live='polite' aria-atomic='true'>
+          <div key={kind}>
+            <UpgradeHeading>{title}</UpgradeHeading>
+            {subtitle && (
+              <p className='mt-2 text-sm leading-6 text-secondary-token'>
+                {subtitle}
+              </p>
+            )}
+          </div>
+        </div>
 
         {kind === 'pending' ? (
           <div className='mt-6 flex min-h-9 items-center' aria-busy='true'>
@@ -90,7 +119,7 @@ export function UpgradeConfirmation({
               <Button
                 type='button'
                 variant='tertiary'
-                size='lg'
+                size='md'
                 data-testid='checkout-check-again'
                 onClick={onCheckAgain}
               >
@@ -130,6 +159,7 @@ export function UpgradeConfirmation({
             {primary ? (
               <div className='mt-6 flex flex-wrap items-center justify-center gap-3'>
                 <PrimaryAction href={primary.href} label={primary.label} />
+                {badge}
                 {secondary ? (
                   <Link
                     href={secondary.href}
@@ -149,7 +179,7 @@ export function UpgradeConfirmation({
                 {status}{' '}
                 <Link
                   href={APP_ROUTES.BILLING}
-                  className='underline underline-offset-2 hover:text-secondary-token'
+                  className='inline-flex min-h-11 min-w-11 items-center justify-center underline underline-offset-2 hover:text-secondary-token'
                 >
                   Billing
                 </Link>
@@ -197,7 +227,7 @@ function PrimaryAction({ label, href, onClick, testId }: PrimaryActionProps) {
       asChild={href !== undefined}
       type={href === undefined ? 'button' : undefined}
       variant='primary'
-      size='lg'
+      size='sm'
       onClick={href === undefined ? onClick : undefined}
       data-testid={href === undefined ? testId : undefined}
     >
@@ -214,4 +244,24 @@ function PrimaryAction({ label, href, onClick, testId }: PrimaryActionProps) {
       )}
     </Button>
   );
+}
+
+export const ReceiptContext = createContext<string | null>(null);
+
+export function PaidReceipt() {
+  const text = useContext(ReceiptContext);
+  return text ? (
+    <p
+      className='mt-3 flex items-center justify-between gap-3 text-start text-xs text-secondary-token'
+      data-testid='checkout-success-status'
+    >
+      {text}
+      <Link
+        className='inline-flex min-h-11 items-center underline'
+        href={APP_ROUTES.BILLING}
+      >
+        {paidScreen.billing}
+      </Link>
+    </p>
+  ) : null;
 }

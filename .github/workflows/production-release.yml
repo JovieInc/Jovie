@@ -946,7 +946,7 @@ jobs:
       # verify so GitHub || still matches the stage → performance → promote →
       # verify chain when preflight deferred. A late block still surfaces when
       # those earlier subtypes are empty.
-      failure_subtype: ${{ steps.domain-guard.outputs.failure_subtype || steps.journey-preflight.outputs.failure_subtype || steps.stage-production.outputs.failure_subtype || steps.performance-gate.outputs.failure_subtype || steps.public-profile-performance-gate.outputs.failure_subtype || steps.promote.outputs.failure_subtype || steps.verify-production.outputs.failure_subtype || steps.journey-gate.outputs.failure_subtype }}
+      failure_subtype: ${{ steps.domain-guard.outputs.failure_subtype || steps.journey-preflight.outputs.failure_subtype || steps.stage-production.outputs.failure_subtype || steps.signup-admission-gate.outputs.failure_subtype || steps.performance-gate.outputs.failure_subtype || steps.public-profile-performance-gate.outputs.failure_subtype || steps.promote.outputs.failure_subtype || steps.verify-production.outputs.failure_subtype || steps.journey-gate.outputs.failure_subtype }}
       production_deployment_id: ${{ steps.stage-production.outputs.production_deployment_id }}
       production_deployment_url_b64: ${{ steps.stage-production.outputs.production_deployment_url_b64 }}
       previous_production_deployment_id: ${{ steps.promote.outputs.previous_production_deployment_id }}
@@ -1411,6 +1411,41 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      # jov.ie admits a new artist only while its own sign-up check passes, and
+      # that check reads the pages of the build that is live. A build whose
+      # pages fail its own check closes sign-up the moment it goes live
+      # (63e6f065d, 2026-12-27), so the same check runs here first.
+      - name: Prove sign-up stays open on the exact staged build
+        id: signup-admission-gate
+        if: ${{ steps.mutation-head.outputs.is_current == 'true' && steps.stage-production.outcome == 'success' }}
+        timeout-minutes: 5
+        env:
+          PRODUCTION_DEPLOYMENT_URL_B64: ${{ steps.stage-production.outputs.production_deployment_url_b64 }}
+          PLAYWRIGHT_VERCEL_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: |
+          set -euo pipefail
+          fail_signup_gate() {
+            echo "failure_subtype=signup_admission_closed" >> "$GITHUB_OUTPUT"
+            echo "::error::$1"
+            exit 1
+          }
+          [ -n "${PLAYWRIGHT_VERCEL_BYPASS_SECRET:-}" ] ||
+            fail_signup_gate "Protected-origin credentials are required before production promotion."
+          deployment_url="$(printf '%s' "$PRODUCTION_DEPLOYMENT_URL_B64" | base64 --decode)" ||
+            fail_signup_gate "Exact staged deployment URL is malformed."
+          [[ "$deployment_url" =~ ^https://jovie-[a-z0-9-]+-jovie\.vercel\.app$ ]] ||
+            fail_signup_gate "Exact staged deployment URL is missing or invalid."
+          # A fresh deployment can answer its first requests slowly. A page
+          # that fails the check fails it on every try.
+          for attempt in 1 2 3; do
+            if pnpm --filter=@jovie/web exec tsx scripts/m2-revenue-path-canary.ts \
+              --base-url "$deployment_url"; then
+              exit 0
+            fi
+            [ "$attempt" -eq 3 ] || sleep 10
+          done
+          fail_signup_gate "This build fails its own sign-up check, so new artists would be held once it is live."
+
       - name: Setup Playwright for exact-build performance gate
         if: ${{ inputs.full_runtime_proof && steps.mutation-head.outputs.is_current == 'true' && steps.stage-production.outcome == 'success' }}
         uses: ./.github/actions/setup-playwright
@@ -1840,6 +1875,8 @@ jobs:
   # pre-MVP E2E flow reports failures until its production guarantee is explicitly
   # commissioned. The gate below remains the admission authority; health,
   # deployment identity and all independent correctness gates remain blocking.
+  # A walk that did not pass turns this job red: production refuses that build
+  # (#29942), so staging must say so instead of finishing green with a warning.
   staging-golden-path-walk:
     name: Golden Path walk on staging (exact SHA)
     needs: [deploy-staging, alias-staging]
@@ -1903,14 +1940,13 @@ jobs:
           STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
           STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY: ${{ secrets.STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY }}
         run: |
-          # Preserve the real failed walk in its receipt. Admission is decided
-          # by the policy gate, so an uncommissioned journey cannot make the
-          # reusable staging workflow fail before that gate can decide.
+          # Hold the exit code until the outcome is recorded and uploaded. The
+          # last step of this job turns it red; the policy gate still decides.
           walk_exit=0
           bash --noprofile --norc -eo pipefail "$GITHUB_WORKSPACE/.github/scripts/run-staging-golden-path-walk.sh" || walk_exit=$?
           echo "exit_code=$walk_exit" >> "$GITHUB_OUTPUT"
           if [ "$walk_exit" -ne 0 ]; then
-            echo "::warning::Golden Path walk failed (exit $walk_exit); the recorded failure is evaluated by the staging admission gate."
+            echo "Golden Path walk failed (exit $walk_exit); recording it before this job fails."
           fi
       - name: Record walk outcome
         id: record
@@ -1964,6 +2000,15 @@ jobs:
           path: ${{ runner.temp }}/golden-path-walk.json
           if-no-files-found: ignore
           retention-days: 30
+      - name: Fail the job when the walk did not pass
+        if: ${{ always() && steps.record.outputs.state != 'passed' && steps.record.outputs.state != 'superseded' }}
+        env:
+          WALK_STATE: ${{ steps.record.outputs.state }}
+          FAILING_STEP: ${{ steps.record.outputs.failing_step }}
+          UNAVAILABLE_REASON: ${{ steps.record.outputs.unavailable_reason }}
+        run: |
+          echo "::error title=Staging walk did not pass::The Golden Path walk is ${WALK_STATE:-failed} at step '${FAILING_STEP:-walk-job-infrastructure}'${UNAVAILABLE_REASON:+ ($UNAVAILABLE_REASON)}. Production will not take this build."
+          exit 1
 
   # Decides pass | uncommissioned | superseded | bypass | blocked; keeps the Linear
   # repair issue honest, and records the audit trail. Red only when blocked.
@@ -2852,6 +2897,10 @@ jobs:
           REMEDIATION_CONCLUSION: ${{ needs.promote-production.result == 'success' && 'success' || 'failure' }}
           REMEDIATION_DETAIL: ${{ needs.promote-production.outputs.failure_subtype }}
           REMEDIATION_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          # A good switch must not turn red because Linear is out of requests:
+          # that skipped every post-deploy check of 63e6f065d (2026-12-27).
+          # A failed promotion still fails this job when it can't be filed.
+          REMEDIATION_FAIL_OPEN: '1'
         run: node scripts/remediation-signal-intake.mjs
 
   release-result:
