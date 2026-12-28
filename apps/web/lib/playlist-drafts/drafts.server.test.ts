@@ -39,21 +39,12 @@ vi.mock('@/lib/admin/middleware', () => ({ requireAdmin: auth.action }));
 vi.mock('@/lib/auth/cached', () => ({
   getFreshAuth: async () => ({ userId: 'artist' }),
 }));
-vi.mock('@/components/features/admin/layout/AdminPage', () => ({
-  AdminPage: () => null,
-}));
 vi.mock('@/app/app/(shell)/admin/playlists/playlist-actions', () => ({
   approvePlaylist: vi.fn(),
   rejectPlaylist: vi.fn(),
 }));
 vi.mock('@/app/app/(shell)/admin/playlists/playlists-data', () => ({
   loadAdminPlaylists: vi.fn(),
-}));
-vi.mock('@/app/app/(shell)/admin/playlists/AdminPlaylistsContent', () => ({
-  AdminPlaylistsContent: () => null,
-}));
-vi.mock('@/app/app/(shell)/admin/playlists/PlaylistDrafts', () => ({
-  PlaylistDrafts: () => null,
 }));
 vi.mock('@/lib/db/legacy-transaction', () => ({
   runAtomicDbOperation: (

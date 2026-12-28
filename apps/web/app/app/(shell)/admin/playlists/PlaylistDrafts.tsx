@@ -96,7 +96,7 @@ export function PlaylistDrafts({
       <p role='status' className='text-secondary-token'>
         {status}
       </p>
-      <h2 className='text-balance font-semibold'>Active Drafts</h2>
+      <h2 className='line-clamp-2 text-balance font-semibold'>Active Drafts</h2>
       {drafts.length === 0 && (
         <p className='text-secondary-token'>No active drafts.</p>
       )}
