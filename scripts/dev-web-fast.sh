@@ -3,6 +3,14 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+# Only the default pnpm dev command changes in cloud sessions. Explicit
+# dev:web:fast runs still use the configured environment and eval filters.
+source "$REPO_ROOT/scripts/dev-cloud.sh"
+if [[ "${npm_lifecycle_event:-}" == dev ]] && jovie_emulate_cloud_dev; then
+  cd "$REPO_ROOT"
+  exec pnpm dev:emulate
+fi
+
 PORT="${PORT:-3100}"
 LOG_FILE="${TMPDIR:-/tmp}/jovie-dev-web-fast-$$.log"
 WARM_ROUTES="${JOVIE_DEV_WARM_ROUTES:-/ /app /api/health/build-info}"
