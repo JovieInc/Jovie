@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { renderDraft } from './document';
+import { renderDraft } from '@/lib/playlist-drafts/document';
 
 const cover = new URL('./ferry.svg', import.meta.url).href;
 

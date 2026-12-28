@@ -21,12 +21,6 @@ export const FULL_CATALOG_STORIES = [
   '../app/billing/youtube-thumbnails/YoutubeThumbnailCheckoutClient.stories.tsx',
   '../app/claim/ClaimArtistSearch.stories.tsx',
   '../app/claim/page.stories.tsx',
-  '../lib/playlist-drafts/document.stories.tsx',
-  '../lib/playlist-drafts/drawer.stories.tsx',
-  {
-    directory: '../app/app',
-    files: '[(]shell[)]/admin/playlist-drafts/page.states.stories.tsx',
-  },
   '../app/claim/status/ClaimStatusScreen.stories.tsx',
   '../app/claim/status/CopyProofText.stories.tsx',
   '../app/claim/status/GetCodeForm.stories.tsx',

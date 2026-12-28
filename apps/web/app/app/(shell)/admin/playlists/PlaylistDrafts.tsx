@@ -48,7 +48,7 @@ export function PlaylistDrafts({
 
   return (
     <div className='mx-auto w-full max-w-2xl space-y-5 p-4 text-app text-primary-token'>
-      <p className='text-secondary-token'>
+      <p className='text-pretty text-secondary-token'>
         Anyone with the link can open the draft for 60 days. Submissions are
         off.
       </p>
@@ -63,7 +63,7 @@ export function PlaylistDrafts({
           void run(async () => {
             const draft = await createAction(data);
             if (!draft)
-              return 'Use a Spotify playlist link and enter both names without email addresses.';
+              return 'Check the link and enter both names without email addresses.';
             setDrafts(rows => [draft, ...rows]);
             form.reset();
             return 'Draft created. Copy the link below.';
@@ -96,7 +96,7 @@ export function PlaylistDrafts({
       <p role='status' className='text-secondary-token'>
         {status}
       </p>
-      <h2 className='font-semibold'>Active Drafts</h2>
+      <h2 className='text-balance font-semibold'>Active Drafts</h2>
       {drafts.length === 0 && (
         <p className='text-secondary-token'>No active drafts.</p>
       )}
@@ -107,7 +107,7 @@ export function PlaylistDrafts({
             className='flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between'
           >
             <div className='min-w-0 wrap-anywhere'>
-              <h3 className='font-medium'>{draft.title}</h3>
+              <h3 className='text-balance font-medium'>{draft.title}</h3>
               <p className='text-secondary-token'>
                 {draft.curator} · Expires{' '}
                 {draft.expiresAt.toISOString().slice(0, 10)} UTC

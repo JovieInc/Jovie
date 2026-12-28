@@ -5,7 +5,7 @@ import { resolveDraft } from '@/lib/playlist-drafts/drafts.server';
 import { playlistArtwork } from '@/lib/playlist-drafts/spotify.server';
 import { isMetaCrawlerUserAgent } from '@/lib/utils/bot-detection';
 
-export const dynamic = 'force-dynamic';
+export const fetchCache = 'force-no-store';
 
 const privacy = {
   'Cache-Control': 'private, no-store',
