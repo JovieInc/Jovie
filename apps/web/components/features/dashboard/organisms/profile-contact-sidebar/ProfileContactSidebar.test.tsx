@@ -571,6 +571,20 @@ describe('ProfileContactSidebar optimistic mutation sequencing', () => {
     expect(screen.getByTestId('profile-rail-mutation-status')).toBe(status);
   });
 
+  it('saves an emptied bio as empty, so the song sentence stays away', async () => {
+    const user = userEvent.setup();
+    renderEditingSidebar();
+    openAboutTab();
+
+    await user.click(screen.getByRole('button', { name: 'Empty bio' }));
+
+    expect(mockState.profileCalls[0]?.variables).toMatchObject({
+      updates: { bio: '' },
+    });
+    expect(screen.getByTestId('bio-value')).toBeEmptyDOMElement();
+    await resolveProfileCall(0, 2, '');
+  });
+
   it('serializes one request at a time and coalesces queued values to the newest intent', async () => {
     const user = userEvent.setup();
     renderEditingSidebar();
