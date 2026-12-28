@@ -3,7 +3,14 @@ const STRUCTURED_CREDIT_SOURCE = 'structured_spotify_release_credit' as const;
 /** Per-source evidence status for the JOV-6529 enrichment pass (Ovie-facing). */
 export type IdentitySourceStatus = 'verified' | 'not_found' | 'not_checked';
 
-export type IdentityEnrichmentSource = 'musicfetch' | 'musicbrainz';
+export type IdentityEnrichmentSource =
+  | 'musicfetch'
+  | 'musicbrainz'
+  | 'wikidata';
+export type IdentitySourceStatuses = Record<
+  'musicfetch' | 'musicbrainz',
+  IdentitySourceStatus
+> & { wikidata?: IdentitySourceStatus };
 
 /** Same platform, different canonical destinations from trusted sources. */
 export interface IdentityEnrichmentConflict {
@@ -30,7 +37,7 @@ export interface UnclaimedIdentityEnrichmentReceipt {
   readonly shareReady: boolean;
   readonly linkCount: number;
   readonly verifiedCount: number;
-  readonly sources: Record<IdentityEnrichmentSource, IdentitySourceStatus>;
+  readonly sources: IdentitySourceStatuses;
   readonly conflicts: readonly IdentityEnrichmentConflict[];
 }
 

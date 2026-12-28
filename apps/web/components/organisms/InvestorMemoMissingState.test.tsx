@@ -1,14 +1,19 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import RootNotFound from '@/app/not-found';
 
+// The 404's shell is a split chunk; load it before the first render.
+beforeAll(async () => {
+  await import('@/components/site/PublicPageShell');
+}, 30_000);
+
 describe('web-187 investor memo missing-state source contract', () => {
-  it('renders the exact root not-found body', () => {
+  it('renders the exact root not-found body', async () => {
     render(<RootNotFound />);
 
-    expect(screen.getByTestId('not-found')).toBeVisible();
+    expect(await screen.findByTestId('not-found')).toBeVisible();
     expect(
       screen.getByRole('heading', {
         level: 1,

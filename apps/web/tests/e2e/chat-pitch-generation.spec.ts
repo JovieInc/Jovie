@@ -98,11 +98,8 @@ test.describe
       await expect(sendButton).toBeEnabled({ timeout: 5_000 });
       await sendButton.click();
 
-      // Since #15922 the pitch skill grills first (PITCH_GRILL_PROCEDURE):
-      // the model must not call generateReleasePitch until the curator
-      // checklist is resolved, so the first turn is one clarifying question,
-      // not the tool card. A pro user gets a real assistant reply that is not
-      // the free-plan upgrade gate.
+      // The pitch comes in the first turn (PITCH_PROCEDURE). A pro user gets a
+      // real reply that is not the free-plan upgrade gate.
       const reply = page.getByTestId('chat-message-reply').last();
       await expect(reply).toBeVisible({ timeout: 60_000 });
       await expect(reply).not.toContainText(/available on the .* plan/i);

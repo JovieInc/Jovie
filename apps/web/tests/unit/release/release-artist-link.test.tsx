@@ -92,6 +92,7 @@ describe('release artist links', () => {
   it('renders artist name as link on release landing page when handle exists', () => {
     renderWithQueryClient(
       <ReleaseLandingPage
+        alertsArtist={null}
         release={{
           title: 'Test Release',
           artworkUrl: null,
@@ -120,6 +121,7 @@ describe('release artist links', () => {
   it('renders artist name as text on release landing page when handle is missing', () => {
     renderWithQueryClient(
       <ReleaseLandingPage
+        alertsArtist={null}
         release={{
           title: 'Test Release',
           artworkUrl: null,
@@ -191,6 +193,7 @@ describe('release artist links', () => {
   it('renders a dismissible claim banner for unclaimed creators', () => {
     renderWithQueryClient(
       <ReleaseLandingPage
+        alertsArtist={null}
         release={{
           title: 'Test Release',
           artworkUrl: null,
@@ -229,6 +232,7 @@ describe('release artist links', () => {
 
     renderWithQueryClient(
       <ReleaseLandingPage
+        alertsArtist={null}
         release={{
           title: 'Test Release',
           artworkUrl: null,
@@ -253,6 +257,7 @@ describe('release artist links', () => {
   it('opens credits dialog and renders grouped collaborators', () => {
     renderWithQueryClient(
       <ReleaseLandingPage
+        alertsArtist={null}
         release={{
           title: 'Test Release',
           artworkUrl: null,

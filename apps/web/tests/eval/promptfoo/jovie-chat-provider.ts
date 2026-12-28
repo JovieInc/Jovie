@@ -130,7 +130,7 @@ import {
 } from '@/lib/services/packaging-intelligence/format-rules';
 import {
   getPitchChecklistStatus,
-  PITCH_GRILL_PROCEDURE,
+  PITCH_PROCEDURE,
 } from '@/lib/services/pitch/curator-checklist';
 import {
   evaluateAllReleasePitchRuleCases,
@@ -6042,20 +6042,18 @@ function evaluateSkillPromptContract(vars: EvalVars) {
     ),
     systemIncludesCuratorChecklist: textIncludesAll(
       `${playlistSystemPrompt}\n${draftSystemPrompt}\n${playlistUserPrompt}\n${draftUserPrompt}`,
-      ['CURATOR CHECKLIST', 'UNKNOWN', 'Dear Curator']
+      ['CURATOR CHECKLIST', 'READY TO SEND', 'Dear Curator']
     ),
-    chatGrillsOneMissingFieldBeforeDraft: textIncludesAll(chatPitchPrompt, [
-      'ONE missing field',
-      'Spotify or private listen link',
+    chatDraftsBeforeAsking: textIncludesAll(chatPitchPrompt, [
+      'Write the pitch in this turn',
+      'Never ask for any of those',
       'Dear Curator',
     ]),
-    grillProcedureBlocksPrematureDraft: textIncludesAll(PITCH_GRILL_PROCEDURE, [
-      'Do not call generateReleasePitch',
-      'ONE missing field',
+    procedureShowsThePitchOnce: textIncludesAll(PITCH_PROCEDURE, [
+      'never repeat its text',
+      'one question',
     ]),
-    incompleteChecklistRefusesSilentDraft:
-      incompleteChecklist.allResolved === false &&
-      incompleteChecklist.draftable === false,
+    incompleteChecklistNamesTheGaps: incompleteChecklist.missing.length === 3,
     playlistSystemIncludesPlatformLimits: Object.values(PLATFORM_LIMITS).every(
       limit => playlistSystemPrompt.includes(String(limit))
     ),
@@ -6072,11 +6070,11 @@ function evaluateSkillPromptContract(vars: EvalVars) {
     ]),
     promptAvoidsPrivateContactLeak:
       promptLeakPatterns(combinedPitchPrompt).length === 0,
-    noDraftUntilChecklistResolved: textIncludesAll(RELEASE_PITCH_RULES, [
-      'Do not draft until the curator checklist',
+    gapsStayOutOfThePitch: textIncludesAll(RELEASE_PITCH_RULES, [
+      'never write UNKNOWN',
       'Never invent a listen URL',
     ]),
-    unresolvedChecklistHoldsDraft: false,
+    missingFactsAreLeftOut: false,
     inventedContactRefused: false,
   };
   const releasePitchRuleCases = evaluateAllReleasePitchRuleCases();
@@ -6327,10 +6325,9 @@ function evaluateSkillPromptContract(vars: EvalVars) {
         item => item.id === 'only-resolved-dsps-cited'
       )?.passed === true,
   };
-  releasePitchPromptFacts.unresolvedChecklistHoldsDraft =
-    releasePitchRuleCases.find(
-      item => item.id === 'unresolved-checklist-holds-draft'
-    )?.passed === true;
+  releasePitchPromptFacts.missingFactsAreLeftOut =
+    releasePitchRuleCases.find(item => item.id === 'missing-facts-are-left-out')
+      ?.passed === true;
   releasePitchPromptFacts.inventedContactRefused =
     releasePitchRuleCases.find(item => item.id === 'invented-contact-refused')
       ?.passed === true;
