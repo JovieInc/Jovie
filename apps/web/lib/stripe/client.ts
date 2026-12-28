@@ -7,6 +7,7 @@ import 'server-only';
 import Stripe from 'stripe';
 import type { LockedCheckoutExpectation } from '@/lib/billing/price-lock-checkout';
 import { cacheQuery, invalidateCache } from '@/lib/db/cache';
+import { stripeTransport } from '@/lib/emulate/origins.server';
 import { publicEnv } from '@/lib/env-public';
 import { env } from '@/lib/env-server';
 import { captureError } from '@/lib/error-tracking';
@@ -35,6 +36,7 @@ function getStripe(): Stripe {
   // JavaScript is single-threaded, so concurrent calls cannot interleave
   // Worst case: two instances created momentarily, one gets garbage collected
   stripeSingleton = new Stripe(stripeSecretKey, {
+    ...stripeTransport(stripeSecretKey),
     appInfo: {
       name: 'Jovie',
       version: '1.0.0',

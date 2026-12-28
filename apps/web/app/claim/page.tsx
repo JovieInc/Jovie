@@ -121,6 +121,7 @@ export default async function ClaimPage({
         {showCookieBanner ? <CookieBannerSection initialVisible /> : null}
         <ClaimStatusScreen
           {...status}
+          backToSteps={query.step === 'code'}
           preview={
             status.preview ? (
               <UpgradeProfilePreview preview={status.preview} />

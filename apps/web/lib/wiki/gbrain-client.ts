@@ -253,7 +253,7 @@ export async function readSearch(
     : { status: 'unavailable' };
 }
 
-/** Soft read for callers that have their own fallback, such as artist chat. */
+/** Soft read for the operator wiki, which shows its own empty state. */
 export async function searchPages(
   query: string,
   limit = 20,

@@ -1,6 +1,6 @@
 ## Privacy Policy
 
-_Last updated: October 2026_
+_Last updated: December 2026_
 
 This policy applies to {{LEGAL_ENTITY_NAME}} ("Jovie", "we", "us").
 
@@ -160,7 +160,7 @@ Aggregated analytics data (profile views, click patterns, geographic distributio
 
 ### Your Controls
 
-You can choose not to use AI features. The AI chat assistant is optional and does not activate unless you open it. There is no AI processing of your data outside of features you explicitly use.
+You can choose not to use AI features. The AI chat assistant is optional and does not activate unless you open it. Outside those features, AI also helps us draft replies to messages you send us. A person approves every reply.
 
 ## Data Sharing
 
