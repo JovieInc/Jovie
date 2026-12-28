@@ -91,7 +91,7 @@ function SourceFields({
           options={[
             { value: 'unknown', label: 'Unknown' },
             { value: 'confirmed', label: 'I Verified The Fact' },
-            { value: 'dead', label: 'Page Unavailable' },
+            { value: 'dead', label: 'Dead Source' },
           ]}
         />
       </div>
@@ -189,7 +189,7 @@ export function ScoutReviewPanel({
                 min={row.today}
                 required
               />
-              <p className='text-app text-secondary-token'>
+              <p className='text-pretty text-app text-secondary-token'>
                 Reserved through 30 days after the test ends.
               </p>
             </>
@@ -220,7 +220,7 @@ export function ScoutReviewPanel({
                 maxLength={2000}
                 rows={5}
               />
-              <p className='text-app text-secondary-token'>
+              <p className='text-pretty text-app text-secondary-token'>
                 Saving locks today’s scores with this draft. Nothing is sent.
               </p>
             </>
@@ -234,7 +234,7 @@ export function ScoutReviewPanel({
             </>
           )}
           {invalid && (
-            <p role='alert' className='text-app text-destructive'>
+            <p role='alert' className='text-pretty text-app text-error'>
               Check the entry. Use a public page and a valid date for evidence.
             </p>
           )}
@@ -261,7 +261,7 @@ export function ScoutReviewPanel({
   return (
     <div className='space-y-4'>
       <header>
-        <h3 className='break-words text-base font-semibold'>
+        <h3 className='break-words text-balance text-base font-semibold'>
           {lead.displayName || lead.linktreeHandle}
         </h3>
         <p className='break-all text-app text-secondary-token'>
@@ -291,7 +291,7 @@ export function ScoutReviewPanel({
           <p className='mt-2 whitespace-pre-wrap break-words'>{draft.text}</p>
         </details>
       )}
-      <p className='text-app text-secondary-token'>
+      <p className='text-pretty text-app text-secondary-token'>
         Current · {row.today} UTC. No source, no point. A free link tool does
         not count.
       </p>
@@ -302,7 +302,7 @@ export function ScoutReviewPanel({
         ] as const
       ).map(([label, group, value]) => (
         <section key={label}>
-          <h4 className='font-semibold'>
+          <h4 className='text-balance font-semibold'>
             {label} · {value}/5
           </h4>
           <ul className='mt-1 divide-y divide-subtle'>
@@ -339,7 +339,7 @@ export function ScoutReviewPanel({
       ))}
       <section className='border-t border-subtle pt-3'>
         <div className='flex items-center justify-between'>
-          <h4 className='font-semibold'>
+          <h4 className='text-balance font-semibold'>
             Before Drafting · {blocked.filter(b => !b).length}/4
           </h4>
           <Button

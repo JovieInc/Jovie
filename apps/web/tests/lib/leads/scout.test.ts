@@ -12,7 +12,7 @@ import {
   SPENDING,
   scoutCommand,
   scoutScore,
-} from './scout';
+} from '@/lib/leads/scout';
 
 const now = new Date('2026-12-27T23:59:59Z');
 const today = '2026-12-27';

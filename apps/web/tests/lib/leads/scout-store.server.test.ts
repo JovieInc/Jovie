@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { emptyReview, type ScoutCommand } from './scout';
+import { emptyReview, type ScoutCommand } from '@/lib/leads/scout';
 import {
   listScoutRows,
   projectScoutRows,
   saveScoutReview,
-} from './scout-store.server';
+} from '@/lib/leads/scout-store.server';
 
 const { tx, lock, writes } = vi.hoisted(() => ({
   tx: { select: vi.fn(), insert: vi.fn() },

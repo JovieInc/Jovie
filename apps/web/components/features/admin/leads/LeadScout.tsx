@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, NativeSelect } from '@jovie/ui';
+import { Button, NativeSelect, PlainButton } from '@jovie/ui';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { AdminStepUp } from '@/features/admin/AdminStepUp';
@@ -144,11 +144,11 @@ export default function LeadScout({
     <section aria-label='Artist Scout' className='text-sm text-primary-token'>
       <div className='flex flex-wrap items-end gap-3 border-b border-subtle p-4'>
         <div className='mr-auto'>
-          <h2 className='text-base font-semibold'>
+          <h2 className='text-balance text-base font-semibold'>
             {rows.length} {rows.length === 1 ? 'artist' : 'artists'}
             {stage === 'review' ? ' to review' : ''}
           </h2>
-          <p className='text-app text-secondary-token'>
+          <p className='text-pretty text-app text-secondary-token'>
             Loaded artists by Spending, then Momentum. Counts, not odds of
             paying.
           </p>
@@ -180,7 +180,7 @@ export default function LeadScout({
             <p className='p-4 text-secondary-token'>No loaded artists match.</p>
           )}
           {rows.map(({ lead, row, spending, momentum }) => (
-            <button
+            <PlainButton
               key={lead.id}
               type='button'
               disabled={busy}
@@ -203,7 +203,7 @@ export default function LeadScout({
                 <Score label='Spending' value={spending} />
                 <Score label='Momentum' value={momentum} />
               </span>
-            </button>
+            </PlainButton>
           ))}
           {more && (
             <div className='p-3'>
@@ -236,10 +236,7 @@ export default function LeadScout({
               busy={busy}
             />
             {save.isError && (
-              <div
-                role='alert'
-                className='space-y-2 py-2 text-app text-destructive'
-              >
+              <div role='alert' className='space-y-2 py-2 text-app text-error'>
                 <p>{save.error.message}</p>
                 <Button
                   variant='secondary'

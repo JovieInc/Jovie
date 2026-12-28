@@ -36,7 +36,7 @@ for (const [width, agent] of [
       const south = scout.getByRole('button', { name: /@cobalt-south/ });
       await expect(north).toBeVisible();
       await expect(south).toBeVisible();
-      await testInfo.attach(`scout-list-${width}`, {
+      await testInfo.attach(`scout-list-${agent}-${width}.png`, {
         body: await page.screenshot({ fullPage: true }),
         contentType: 'image/png',
       });
@@ -51,7 +51,7 @@ for (const [width, agent] of [
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth)
       ).toBeLessThanOrEqual(width);
-      await testInfo.attach(`scout-detail-${width}`, {
+      await testInfo.attach(`scout-detail-${agent}-${width}.png`, {
         body: await page.screenshot({ fullPage: true }),
         contentType: 'image/png',
       });

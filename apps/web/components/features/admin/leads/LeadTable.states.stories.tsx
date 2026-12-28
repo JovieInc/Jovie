@@ -86,6 +86,12 @@ export const EmptyNoLeads: Story = { beforeEach: stubLeads(answerWith([])) };
 
 export const Scout: Story = { beforeEach: stubScout };
 
+export const PermissionDenied: Story = {
+  beforeEach: stubLeads(async () =>
+    Response.json({ error: 'Forbidden' }, { status: 403 })
+  ),
+};
+
 /** Error: the read answers 500 and the table offers Retry. */
 export const ErrorUnableToLoad: Story = {
   beforeEach: stubLeads(async () =>
