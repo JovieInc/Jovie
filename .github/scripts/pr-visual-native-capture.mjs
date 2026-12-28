@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { nativeVisualSurfaces } from './pr-visual-native-surfaces.mjs';
@@ -25,6 +25,18 @@ if (
 
 const run = (command, args, env = process.env) =>
   execFileSync(command, args, { env, stdio: 'inherit' });
+// The build and the simulator's first boot each take minutes and need nothing
+// from each other, so they run side by side.
+const start = (command, args, env = process.env) =>
+  new Promise((resolve, reject) => {
+    spawn(command, args, { env, stdio: 'inherit' })
+      .on('error', reject)
+      .on('exit', code =>
+        code === 0
+          ? resolve()
+          : reject(new Error(`${command} ${args[0]} exited with ${code}`))
+      );
+  });
 const output = process.env.PR_VISUAL_OUT;
 mkdirSync(output, { recursive: true });
 
@@ -47,16 +59,14 @@ function iosDestination() {
   if (!device?.name.startsWith('iPhone'))
     throw new Error('iOS evidence requires an iPhone simulator');
 
-  run('xcrun', ['simctl', 'bootstatus', simulator, '-b']);
-  run('xcrun', ['simctl', 'ui', simulator, 'appearance', 'dark']);
-  return { destination, device: device.name };
+  return { destination, device: device.name, simulator };
 }
 
-function capturePlatform(platform, requested) {
+async function capturePlatform(platform, requested) {
   const isMac = platform === 'macos';
   const target = isMac ? 'JovieMac' : 'Jovie';
   const testTarget = isMac ? 'JovieMacTests' : 'JovieUITests';
-  const { destination, device } = isMac
+  const { destination, device, simulator } = isMac
     ? {
         destination: `platform=macOS,arch=${process.arch === 'arm64' ? 'arm64' : 'x86_64'}`,
         device: 'Mac',
@@ -68,18 +78,32 @@ function capturePlatform(platform, requested) {
   const exportsDir = join(work, 'attachments');
   mkdirSync(work, { recursive: true });
 
+  const settings = [
+    'CODE_SIGNING_ALLOWED=NO',
+    'COMPILER_INDEX_STORE_ENABLE=NO',
+  ];
+  const xcodebuild = (action, args) => [
+    action,
+    '-project',
+    `apps/ios/${target}.xcodeproj`,
+    '-scheme',
+    target,
+    '-destination',
+    destination,
+    '-derivedDataPath',
+    join(work, 'build'),
+    ...args,
+    ...settings,
+  ];
+  await Promise.all([
+    start('xcodebuild', xcodebuild('build-for-testing', [])),
+    simulator && start('xcrun', ['simctl', 'bootstatus', simulator, '-b']),
+  ]);
+  if (simulator)
+    run('xcrun', ['simctl', 'ui', simulator, 'appearance', 'dark']);
   run(
     'xcodebuild',
-    [
-      'test',
-      '-project',
-      `apps/ios/${target}.xcodeproj`,
-      '-scheme',
-      target,
-      '-destination',
-      destination,
-      '-derivedDataPath',
-      join(work, 'build'),
+    xcodebuild('test-without-building', [
       '-resultBundlePath',
       bundle,
       '-parallel-testing-enabled',
@@ -90,8 +114,7 @@ function capturePlatform(platform, requested) {
             `-only-testing:${testTarget}/${nativeVisualSurfaces[screen].test}`
         )
       ),
-      'CODE_SIGNING_ALLOWED=NO',
-    ],
+    ]),
     { ...process.env, TEST_RUNNER_JOVIE_IOS_PR_VISUAL: '1' }
   );
   run('xcrun', [
@@ -131,12 +154,14 @@ function capturePlatform(platform, requested) {
   });
 }
 
-const nativeCaptures = ['ios', 'macos'].flatMap(platform => {
+const nativeCaptures = [];
+for (const platform of ['ios', 'macos']) {
   const requested = screens.filter(
     screen => (nativeVisualSurfaces[screen].platform ?? 'ios') === platform
   );
-  return requested.length ? capturePlatform(platform, requested) : [];
-});
+  if (requested.length)
+    nativeCaptures.push(...(await capturePlatform(platform, requested)));
+}
 writeFileSync(
   join(output, 'manifest.json'),
   JSON.stringify({ sourceSha, nativeCaptures }, null, 2)

@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 
 /// The only place sample content may enter the app. Every function returns
 /// nothing for a launch that uses live sign-in, so a real artist never sees
@@ -186,6 +187,14 @@ extension MobileAudienceHighlightsResponse {
 
 extension LaunchFixtures {
   struct Bar {
+    static let order = ["ask", "small", "approval", "undo", "listening", "question"]
+
+    /// One launch shows every state, since each launch costs a test 15 seconds.
+    var next: Bar? {
+      let index = Self.order.firstIndex(of: state.name).map { ($0 + 1) % Self.order.count } ?? 0
+      return LaunchFixtures.bar(Self.order[index])
+    }
+
     let state: JovieBarState
     let width: CGFloat?
     let largest: Bool
@@ -216,10 +225,10 @@ extension LaunchFixtures {
               + "Both point to North Window.")]
   }
 
-  static func bar(for mode: LaunchMode = .current()) -> Bar? {
+  static func bar(_ name: String? = nil, for mode: LaunchMode = .current()) -> Bar? {
     guard mode == .uiTestingChat else { return nil }
     let state: JovieBarState
-    switch value("-bar-state") {
+    switch name ?? value("-bar-state") {
     case "ask": state = .ask
     case "small": state = .small
     case "approval": state = .approval("Playlist pitch", "14 playlists, today", true, true)
@@ -274,6 +283,21 @@ extension LaunchFixtures {
         response = ["decision":decision, "observation":observation]
       } else { response = observation }
       return (try JSONSerialization.data(withJSONObject: response), 200)
+    }
+  }
+}
+
+/// A clear button in the empty corner, only in the bar's own UI test.
+struct BarFixtureStepper: View {
+  @Binding var bar: LaunchFixtures.Bar?
+
+  var body: some View {
+    if bar != nil {
+      Button { bar = bar?.next } label: { Color.clear.frame(width: 60, height: 60).contentShape(Rectangle()) }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("next-bar-state")
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+        .padding(.top, 160)
     }
   }
 }
