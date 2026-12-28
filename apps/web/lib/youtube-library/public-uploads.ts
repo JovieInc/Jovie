@@ -3,6 +3,7 @@ import 'server-only';
 import { and, sql as drizzleSql, eq, notExists } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '@/lib/db';
+import { removeYouTubeData } from '@/lib/db/remove-youtube-data';
 import { ingestionJobs } from '@/lib/db/schema/ingestion';
 import { socialLinks } from '@/lib/db/schema/links';
 import { youtubeVideos } from '@/lib/db/schema/youtube-library';
@@ -149,6 +150,12 @@ export async function processPublicUploadPage(payload: unknown) {
   }));
   const { size: imported } =
     await drizzleYouTubeLibraryRepository.upsertVideos(rows);
+  // The artist may have unlinked the channel while this page was being saved.
+  // Unlinking deletes what it can see, so a late save deletes itself.
+  if (!(await stillProven(page))) {
+    await removeYouTubeData(db, page.creatorProfileId, [page.channelId]);
+    return { skipped: true };
+  }
   if (nextPageToken && nextPageToken !== page.pageToken) {
     await enqueuePages([
       { ...page, pageToken: nextPageToken, uploadsPlaylistId },

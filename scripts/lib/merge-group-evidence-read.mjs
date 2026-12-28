@@ -228,7 +228,11 @@ const denial =
 const retryError =
   /^\[queue-checkout\] .+ failed after \d+ attempt\(s\)(?:; refusing to validate incomplete inputs\.)?$|^Process completed with exit code 75\.$/;
 const transport =
-  /^(?:fatal:|error:|git-retry).*(?:early EOF|connection (?:reset|timed out)|could not resolve host|RPC failed|HTTP (?:500|502|503|504)|returned error: 5\d\d|remote end hung up unexpectedly|unexpected disconnect|index-pack failed)/i;
+  /^(?:fatal:|error:|git-retry).*(?:early EOF|connection (?:reset|timed out)|could not resolve host|failed to connect to \S+ port \d+|RPC failed|HTTP (?:500|502|503|504)|returned error: 5\d\d|remote end hung up unexpectedly|unexpected disconnect|index-pack failed)/i;
+
+// actions/checkout ends a failed fetch with the git process line, not a code.
+const exitSummary =
+  /^(?:Process completed with exit code (?:1|124|128)\.|The process '\S*\/git' failed with exit code 128)$/;
 
 export function checkoutTransportOnly(log) {
   if (!log) return false;
@@ -247,7 +251,7 @@ export function checkoutTransportOnly(log) {
     if (retryError.test(error) || transport.test(error)) retry = true;
     else if (
       (body !== error || /^(?:error|fatal):/i.test(body)) &&
-      !/^Process completed with exit code (?:1|124|128)\.$/.test(error)
+      !exitSummary.test(error)
     )
       return false;
   }

@@ -4,6 +4,9 @@ export type AlbumArtStyleId =
   | 'analog_dream'
   | 'minimal_icon';
 
+/** Who drew the background. Covers saved before 2026-12-27 say `xai`. */
+export type AlbumArtProvider = 'meta' | 'xai';
+
 export type AlbumArtResultState = 'generated' | 'needs_release_target';
 
 export interface AlbumArtOverlayTheme {
@@ -33,7 +36,7 @@ export interface AlbumArtCandidate {
   readonly previewUrl: string;
   readonly fullResUrl: string;
   readonly generatedAt: string;
-  readonly provider: 'xai';
+  readonly provider: AlbumArtProvider;
   readonly model: string;
   readonly releaseTitle: string;
   readonly artistName: string;
@@ -83,7 +86,7 @@ export interface AlbumArtManifest {
   readonly releaseId: string | null;
   readonly releaseTitle: string;
   readonly artistName: string;
-  readonly provider: 'xai';
+  readonly provider: AlbumArtProvider;
   readonly model: string;
   readonly styleId: AlbumArtStyleId;
   readonly prompt: string | null;
