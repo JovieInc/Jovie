@@ -8,7 +8,10 @@ import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { MAX_WEBSITE_LINKS } from '@/lib/profile/social-link-limits';
 import { dashboardLinksLimiter } from '@/lib/rate-limit';
 import { fetchSafeLink } from '@/lib/services/link-safety';
-import { categorizeDomain } from '@/lib/utils/domain-categorizer';
+import {
+  categorizeDomain,
+  type DomainCategory,
+} from '@/lib/utils/domain-categorizer';
 import { generateShortId } from '@/lib/utils/url-encryption';
 import { encryptUrlRawKey } from '@/lib/utils/url-encryption.server';
 
@@ -18,10 +21,12 @@ export async function checkWebsite(
   userId: string,
   profileId: string,
   url: string
-) {
+): Promise<
+  { error: string } | { destination: string; category: DomainCategory }
+> {
   const limit = await dashboardLinksLimiter.limit(userId);
   if (!limit.success)
-    return { error: 'Too many links. Try again in a minute.' } as const;
+    return { error: 'Too many links. Try again in a minute.' };
   const [owner] = await db
     .select({ id: creatorProfiles.id })
     .from(creatorProfiles)
@@ -29,16 +34,16 @@ export async function checkWebsite(
       and(eq(creatorProfiles.id, profileId), eq(creatorProfiles.userId, userId))
     )
     .limit(1);
-  if (!owner) return { error: 'Choose a page you own.' } as const;
+  if (!owner) return { error: 'Choose a page you own.' };
   const result = await fetchSafeLink(url, { readBody: false });
-  if (!result.ok) return { error: result.reason } as const;
+  if (!result.ok) return { error: result.reason };
   if (result.status < 200 || result.status >= 300) {
     return {
       error: `This page returned ${result.status}. Check the address and try again.`,
-    } as const;
+    };
   }
   const category = await categorizeDomain(result.finalUrl);
-  return { destination: result.finalUrl, category } as const;
+  return { destination: result.finalUrl, category };
 }
 
 export async function saveWebsite(
