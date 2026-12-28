@@ -1277,7 +1277,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/lib/observability-fingerprint.test.mjs',
   'scripts/logo-asset-normalization.test.mjs',
   'scripts/ops/firecrawl-crawl.test.mjs',
-  'scripts/ovie-factory/captain-watchdog.test.mts scripts/ovie-factory/dispatch.test.mts scripts/ovie-factory/circuit-breaker.test.mts scripts/ovie-factory/goal-loop.test.mts scripts/ovie-factory/captain-watchdog-run.test.mts scripts/ovie-factory/captain-watchdog-inbox.test.mts scripts/ovie-factory/handover-start.test.mts',
+  'scripts/ovie-factory/captain-watchdog.test.mts scripts/ovie-factory/dispatch.test.mts scripts/ovie-factory/circuit-breaker.test.mts scripts/ovie-factory/goal-loop.test.mts scripts/ovie-factory/captain-watchdog-run.test.mts',
   'scripts/performance-artifact-retention.test.mjs',
   'scripts/prebuild-install-dep0176.test.mjs',
   'scripts/public-benchmark/public-benchmark.test.mjs',
@@ -2973,6 +2973,7 @@ export async function runStructural(opts = {}) {
     'node --test scripts/backlog-orchestrator/__tests__/pre-lease-gates.test.mjs',
     'node --test scripts/backlog-orchestrator/__tests__/gate-next-hold.test.mjs',
     'node --test scripts/backlog-orchestrator/__tests__/ownership-inventory.test.mjs',
+    'node --test scripts/ovie-factory/captain-watchdog-inbox.test.mts scripts/ovie-factory/handover-start.test.mts',
     'node --test --experimental-test-coverage --test-coverage-include=scripts/lib/publish-coverage-report.mjs --test-coverage-lines=95 --test-coverage-branches=85 --test-coverage-functions=95 scripts/publish-coverage-report.test.mjs',
     ...STRUCTURAL_PYTHON_REGRESSION_COMMANDS,
     // actionlint runs as a dedicated workflow step before this script (.github/scripts/run-actionlint.sh).
