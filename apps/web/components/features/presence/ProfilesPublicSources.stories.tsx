@@ -145,6 +145,7 @@ const pendingReviewData: ProfilesWorkspaceData = {
           sourceCount: 1,
           sourceTypes: ['identity_link'],
           confidence: 0.7,
+          reason: 'Your catalog lists this page.',
         },
       })
     ),
