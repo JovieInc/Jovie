@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { FleetVerdictPanel } from '@/components/features/admin/hud/FleetVerdictPanel';
 import { HudSystemHealthStrip } from '@/components/features/admin/hud/HudSystemHealthStrip';
 import { OperationalTasksPanel } from '@/components/features/admin/hud/OperationalTasksPanel';
 import { AdminPage } from '@/components/features/admin/layout/AdminPage';
@@ -22,7 +21,6 @@ export default async function OperationsPage() {
       description='Agents, lanes, health and exceptions. Active remediation stays attached to the work.'
       testId='founder-operations-page'
     >
-      <FleetVerdictPanel />
       <HudSystemHealthStrip metrics={metrics} presentation='page' />
       <OperationalTasksPanel presentation='page' />
       <nav aria-label='Related Operations'>
@@ -30,6 +28,12 @@ export default async function OperationsPage() {
           Inspect The Operating System
         </h2>
         <div className='mt-2 flex flex-wrap gap-3 text-2xs font-medium'>
+          <a
+            className='text-secondary-token hover:text-primary-token'
+            href={APP_ROUTES.ADMIN_NOW}
+          >
+            Stuck work on Home →
+          </a>
           <a
             className='text-secondary-token hover:text-primary-token'
             href={APP_ROUTES.ADMIN_COSTS}

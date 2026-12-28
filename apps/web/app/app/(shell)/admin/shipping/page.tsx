@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { OvieShippingStateCard } from '@/components/features/admin/hud/OvieShippingStateCard';
 import { AdminPage } from '@/components/features/admin/layout/AdminPage';
 import { ShippingVelocityChart } from '@/components/features/admin/ShippingVelocityChart';
-import { OVIE_METRIC_ANCHORS } from '@/constants/routes';
+import { APP_ROUTES, OVIE_METRIC_ANCHORS } from '@/constants/routes';
 import { requireCurrentAdminPageAccess } from '@/lib/admin/page-access';
 import { NOINDEX_ROBOTS } from '@/lib/seo/noindex-metadata';
 import { ShippingLinearIssues } from './ShippingLinearIssues';
@@ -35,6 +35,14 @@ export default async function ShippingPage() {
       <ShippingMatrix />
       <ShippingLinearIssues />
       <ShippingStatistics />
+      <nav aria-label='Related Operations' className='text-2xs font-medium'>
+        <a
+          className='text-secondary-token hover:text-primary-token'
+          href={APP_ROUTES.ADMIN_NOW}
+        >
+          Stuck work on Home →
+        </a>
+      </nav>
     </AdminPage>
   );
 }

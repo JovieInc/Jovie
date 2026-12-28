@@ -104,6 +104,14 @@ export default async function HudPage({
       actions={<HudFullscreenControl />}
     >
       {dashboard}
+      <nav aria-label='Related Operations' className='text-2xs font-medium'>
+        <a
+          className='text-secondary-token hover:text-primary-token'
+          href={APP_ROUTES.ADMIN_NOW}
+        >
+          Stuck work on Home →
+        </a>
+      </nav>
     </AdminPage>
   );
 }

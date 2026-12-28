@@ -1,0 +1,121 @@
+{
+  "schema": "jovie.ovie-home-stuck-eval/v1",
+  "rule": "JOV-17731: status is computed from activity, never from a label; Home's bottleneck card is the only answer to \"what's stuck\" (JovieInc/ci canon/placement.json itemHomes derived-status).",
+  "now": "2026-12-21T12:00:00.000Z",
+  "cases": [
+    {
+      "id": "stalled-in-progress-reported-stalled",
+      "why": "Tim, Dec 20: a blocker labelled In Progress with no activity was reported as fine.",
+      "row": {
+        "identifier": "JOV-1",
+        "title": "Fix checkout entitlement",
+        "stage": "building",
+        "linearStatus": "In Progress",
+        "updatedAt": "2026-12-16T12:00:00.000Z"
+      },
+      "pipeline": null,
+      "fleet": null,
+      "expect": {
+        "eyebrow": "Bottleneck · Shipping",
+        "stalledFor": "5d"
+      }
+    },
+    {
+      "id": "fresh-in-progress-reported-moving",
+      "row": {
+        "identifier": "JOV-2",
+        "title": "Fix checkout entitlement",
+        "stage": "building",
+        "linearStatus": "In Progress",
+        "updatedAt": "2026-12-21T09:00:00.000Z"
+      },
+      "pipeline": null,
+      "fleet": null,
+      "expect": {
+        "eyebrow": "Bottleneck · Shipping",
+        "stalledFor": null
+      }
+    },
+    {
+      "id": "pipeline-needs-you-outranks-shipping-floor",
+      "row": null,
+      "pipeline": {
+        "status": "needs-you",
+        "observedAt": "2026-12-21T11:30:00.000Z",
+        "oneLine": "Approve the $20 runner bump",
+        "cost": 20,
+        "impact": "Queue drains 2x faster"
+      },
+      "fleet": null,
+      "expect": {
+        "eyebrow": "Needs you · Pipeline",
+        "title": "Approve the $20 runner bump",
+        "needs": "$20 recurring · runners"
+      }
+    },
+    {
+      "id": "stale-pipeline-snapshot-is-ignored",
+      "row": null,
+      "pipeline": {
+        "status": "needs-you",
+        "observedAt": "2026-12-21T06:00:00.000Z",
+        "oneLine": "Old escalation",
+        "cost": 20,
+        "impact": "Old"
+      },
+      "fleet": null,
+      "expect": {
+        "eyebrow": "Bottleneck · Shipping"
+      }
+    },
+    {
+      "id": "fleet-down-outranks-shipping-floor",
+      "row": null,
+      "pipeline": null,
+      "fleet": {
+        "level": "down",
+        "headline": "Fleet not reporting: the lanes feed is stale",
+        "reasons": ["The lanes feed is stale"]
+      },
+      "expect": {
+        "eyebrow": "Bottleneck · Fleet",
+        "fleet": null
+      }
+    },
+    {
+      "id": "degraded-fleet-rides-along-as-a-line",
+      "row": null,
+      "pipeline": null,
+      "fleet": {
+        "level": "degraded",
+        "headline": "Fleet degraded: lane host restarting",
+        "reasons": ["lane host restarting"]
+      },
+      "expect": {
+        "eyebrow": "Bottleneck · Shipping",
+        "fleet": "Fleet degraded: lane host restarting"
+      }
+    },
+    {
+      "id": "revenue-blocker-still-wins",
+      "revenue": true,
+      "row": null,
+      "pipeline": {
+        "status": "needs-you",
+        "observedAt": "2026-12-21T11:30:00.000Z",
+        "oneLine": "Approve the $20 runner bump",
+        "cost": 20,
+        "impact": "Queue drains 2x faster"
+      },
+      "fleet": {
+        "level": "down",
+        "headline": "Fleet not reporting: the lanes feed is stale",
+        "reasons": ["The lanes feed is stale"]
+      },
+      "expect": {
+        "eyebrow": "Bottleneck · Checkout",
+        "fleet": "Fleet not reporting: the lanes feed is stale"
+      }
+    }
+  ]
+}
