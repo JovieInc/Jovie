@@ -4,6 +4,7 @@ import 'server-only';
 import {
   isPublicationPending,
   readClaimVerification,
+  readNameHold,
   requiresClaimVerification,
 } from '@/lib/claim/claim-verification';
 
@@ -47,6 +48,7 @@ export async function profilePublication(input: {
 }): Promise<{ isPublic?: boolean; settings?: Record<string, unknown> }> {
   const { current } = input;
   const settings = input.settings ?? current?.settings;
+  if (readNameHold(settings)) return { isPublic: false };
   const match = signupMatch(settings);
   const proof = readClaimVerification(settings);
   const verifiedMatch =
@@ -155,13 +157,15 @@ function artistKey(name: string) {
     .replaceAll(' ', '')
     .replace(/^official|official$/g, '');
 }
-export async function protectedArtistName(name: string) {
+export async function protectedArtistName(name: string, signal?: AbortSignal) {
   const key = artistKey(name);
   if (!key) return null;
   const { spotifyClient } = await import('@/lib/spotify');
   const results = await spotifyClient.searchArtists(
     artistWords(name).replace(/^official\s*|\s*official$/g, '') || key,
-    10
+    10,
+    0,
+    { signal }
   );
   const matches = results.filter(row => artistKey(row.name) === key);
   const artist =
@@ -172,7 +176,7 @@ export async function protectedArtistName(name: string) {
     artist.followerCount ||
     (
       await import('@/lib/claim/artist-reach.server').then(m =>
-        m.lookupArtistReach(artist.spotifyId)
+        m.lookupArtistReach(artist.spotifyId, signal)
       )
     ).followers;
   if (reach !== null && !requiresClaimVerification(reach)) return null;

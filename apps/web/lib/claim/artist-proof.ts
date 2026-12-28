@@ -209,10 +209,28 @@ export function cardAwaitsProofReview(body: string): boolean {
   return /^(We asked for more proof \S+ )?Proof sent /m.test(body);
 }
 
+/** Characters each bio holds. */
+const PROOF_PLACE_LIMITS: Readonly<Record<ProofPlace, number>> = {
+  spotify_bio: 1500,
+  instagram_bio: 150,
+  x_bio: 160,
+  tiktok_bio: 80,
+  facebook_bio: 101,
+};
+
+/** So an artist who was tricked into pasting the line can tell. */
+export const PROOF_WARNING = "Didn't start this claim? Don't post this.";
+
 /**
- * Text to paste. It names the claim so a tricked artist can tell. Everything
- * up to the code fits TikTok's 80 characters, the shortest bio we accept.
+ * Text to paste, as long as the picked bio allows. It carries the warning
+ * where that fits. Where it doesn't, the screen has to show the warning.
  */
-export function proofPasteText(handle: string, code: string): string {
-  return `Jovie claim for jov.ie/${handle}: ${code}. Didn't start this claim? Don't post this.`;
+export function proofPasteText(
+  handle: string,
+  code: string,
+  place: ProofPlace
+): string {
+  const short = `Jovie claim for jov.ie/${handle}: ${code}`;
+  const fits = (text: string) => text.length <= PROOF_PLACE_LIMITS[place];
+  return [`${short}. ${PROOF_WARNING}`, short].find(fits) ?? code;
 }

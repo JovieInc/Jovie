@@ -167,8 +167,8 @@ final class DogfoodExplorationUITests: XCTestCase {
       DogfoodSurface(
         name: "audience",
         launchArgument: "-ui-testing-audience",
-        anchorDescription: "\"Profile views\"",
-        anchor: { $0.staticTexts["Profile views"] },
+        anchorDescription: "\"Profile views, last 7 days\"",
+        anchor: { $0.staticTexts["Profile views, last 7 days"] },
         anchorTimeout: 8,
         checks: [
           elementExistsCheck("audience-title") { $0.staticTexts["Audience"] },
@@ -187,7 +187,7 @@ final class DogfoodExplorationUITests: XCTestCase {
       ("shell-tab-library", "\"library-surface\"", { $0.descendants(matching: .any)["library-surface"] }),
       ("shell-tab-inbox", "\"inbox-surface\"", { $0.descendants(matching: .any)["inbox-surface"] }),
       ("shell-tab-calendar", "\"calendar-surface\"", { $0.descendants(matching: .any)["calendar-surface"] }),
-      ("shell-tab-audience", "\"Profile views\"", { $0.staticTexts["Profile views"] }),
+      ("shell-tab-audience", "\"Profile views, last 7 days\"", { $0.staticTexts["Profile views, last 7 days"] }),
     ]
   }
 
