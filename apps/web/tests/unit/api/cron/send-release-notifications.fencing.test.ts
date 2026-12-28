@@ -88,7 +88,7 @@ beforeAll(async () => {
   creatorId = creator.rows[0]!.id;
   const release = await client.query<{ id: string }>(
     `insert into discog_releases (creator_profile_id, title, slug, release_date, source_type)
-     values ($1, 'Night Drive', 'night-drive', now() - interval '1 hour', 'ingested')
+     values ($1, 'Night Drive', 'night-drive', (now() at time zone 'America/New_York')::date - 1, 'ingested')
      returning id`,
     [creatorId]
   );
@@ -289,7 +289,7 @@ describe('release-day fan sends: a stale sender never overwrites a newer claim',
       await sendPendingNotifications();
     } finally {
       await client.query(
-        `update discog_releases set release_date = now() - interval '1 hour' where id = $1`,
+        `update discog_releases set release_date = (now() at time zone 'America/New_York')::date - 1 where id = $1`,
         [releaseId]
       );
     }
