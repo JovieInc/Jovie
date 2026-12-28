@@ -89,7 +89,14 @@ export async function lookupDeezerByIsrcOutcome(
     fetcher: options.fetcher,
     timeoutMs: ISRC_LOOKUP_TIMEOUT_MS,
     health: options.health,
-    classify: classifyDeezerError,
+    classify(value) {
+      const error = classifyDeezerError(value);
+      if (error) return error;
+      const track = value as { id?: unknown; link?: unknown } | null;
+      return track?.id && typeof track.link === 'string' && track.link.trim()
+        ? null
+        : { status: 'upstream_error', httpStatus: null };
+    },
     // An injected transport is a test/emulation seam, so replaying across it
     // would leak one harness run's answer into the next.
     cacheKey: options.fetcher ? null : undefined,
@@ -99,8 +106,8 @@ export async function lookupDeezerByIsrcOutcome(
 
   const payload = outcome.value as {
     isrc?: unknown;
-    id?: number;
-    link?: string;
+    id: number;
+    link: string;
     preview?: string;
     title?: unknown;
     duration?: unknown;
@@ -108,7 +115,6 @@ export async function lookupDeezerByIsrcOutcome(
     artist?: { name?: unknown };
     album?: { id?: number; link?: string };
   };
-  if (!payload.id || !payload.link) return { status: 'not_found' };
 
   // Normalize empty/non-string preview to null, validate HTTPS.
   const rawPreview =

@@ -8,6 +8,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { deezerFeedAllowed } from '../../apps/web/lib/music-resolver/parity/permissions.ts';
 import {
   deezerRefusalDetail,
   isDeezerQuota,
@@ -26,6 +27,8 @@ const USER_AGENT = 'Jovie/1.0.0 (https://jov.ie)';
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 export async function getJson(rawUrl) {
+  if (new URL(rawUrl).hostname === 'api.deezer.com' && !deezerFeedAllowed())
+    throw new Error('Deezer corpus not checked');
   const key = createHash('sha256').update(rawUrl).digest('hex');
   const file = path.join(CACHE, `${key}.json`);
   if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, 'utf8'));

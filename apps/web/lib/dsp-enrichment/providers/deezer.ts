@@ -2,7 +2,7 @@
  * Deezer Provider for DSP Enrichment
  *
  * Provides artist profile enrichment including profile photos and names.
- * Uses Deezer public API (no authentication required).
+ * Legacy feed subject to the resolver source permission.
  *
  * Features:
  * - Artist profile lookup by ID
@@ -14,6 +14,7 @@
  * @see https://developers.deezer.com/api
  */
 
+import { deezerFeedAllowed } from '@/lib/music-resolver/parity/permissions';
 import 'server-only';
 
 import { executeWithRetry } from '@/lib/resilience/primitives';
@@ -163,6 +164,8 @@ async function deezerRequest<T>(endpoint: string): Promise<T> {
 }
 
 async function executeWithCircuitBreaker<T>(fn: () => Promise<T>): Promise<T> {
+  if (!deezerFeedAllowed())
+    throw new DeezerError('Deezer feed not checked', undefined, 'NOT_CHECKED');
   return deezerCircuitBreaker.execute(() => withRetry(fn));
 }
 
@@ -344,7 +347,7 @@ export function toDeezerEnrichedArtist(
  * @returns True if circuit breaker is not open
  */
 export function isDeezerAvailable(): boolean {
-  return deezerCircuitBreaker.getState() !== 'OPEN';
+  return deezerFeedAllowed() && deezerCircuitBreaker.getState() !== 'OPEN';
 }
 
 /**

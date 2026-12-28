@@ -11,11 +11,13 @@
  * when Spotify is down. Provider data comes from fetch: replayed offline,
  * real (and cached) with --live.
  */
+
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { expect, it, vi } from 'vitest';
+import { deezerFeedAllowed } from '../../apps/web/lib/music-resolver/parity/permissions';
 import {
   deezerRefusalDetail,
   isDeezerQuota,
@@ -157,6 +159,8 @@ function withProviderIdentity(init?: RequestInit): RequestInit {
 }
 
 async function liveFetch(url: URL, init?: RequestInit): Promise<Response> {
+  if (url.hostname === 'api.deezer.com' && !deezerFeedAllowed())
+    throw new Error('Deezer eval not checked');
   const key = replayKey(url.href, init?.method ?? 'GET');
   const cacheFile = cacheDir
     ? path.join(

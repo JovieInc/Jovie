@@ -1,3 +1,4 @@
+import { DEEZER_FEED } from '../../apps/web/lib/music-resolver/parity/permissions.ts';
 /**
  * Provider scorecard for the smart link eval (JOV-17367).
  *
@@ -43,8 +44,8 @@ const LABEL = {
  */
 const MUSICFETCH_COVERAGE = {
   deezer: {
-    mark: 'supported',
-    reason: 'Free Deezer API. This eval scores a present expectation.',
+    mark: 'rights-blocked',
+    reason: `Paid use not permitted without written agreement. [Developer terms](${DEEZER_FEED.termsUrl}), ${DEEZER_FEED.termsDate}. Frozen answers are not permission.`,
   },
   youtube: {
     mark: 'supported',

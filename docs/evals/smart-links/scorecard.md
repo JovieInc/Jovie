@@ -133,7 +133,7 @@ Musicfetch documented services, terms reviewed 2026-10-08. Per-song Musicfetch r
 | awa | not possible | No free verifier in this resolver. Musicfetch terms forbid using their API as a substitutable link-matching benchmark, and the subscription is inactive. Per-song results are unknown. |
 | bandcamp | not possible | No free verifier in this resolver. Musicfetch terms forbid using their API as a substitutable link-matching benchmark, and the subscription is inactive. Per-song results are unknown. |
 | boomplay | not possible | No free verifier in this resolver. Musicfetch terms forbid using their API as a substitutable link-matching benchmark, and the subscription is inactive. Per-song results are unknown. |
-| deezer | supported | Free Deezer API. This eval scores a present expectation. |
+| deezer | rights-blocked | Paid use not permitted without written agreement. [Developer terms](https://developers.deezer.com/termsofuse), 2026-10-27. Frozen answers are not permission. |
 | flo | not possible | No free verifier in this resolver. Musicfetch terms forbid using their API as a substitutable link-matching benchmark, and the subscription is inactive. Per-song results are unknown. |
 | gaana | not possible | No free verifier in this resolver. Musicfetch terms forbid using their API as a substitutable link-matching benchmark, and the subscription is inactive. Per-song results are unknown. |
 | i-heart-radio | not possible | No free verifier in this resolver. Musicfetch terms forbid using their API as a substitutable link-matching benchmark, and the subscription is inactive. Per-song results are unknown. |

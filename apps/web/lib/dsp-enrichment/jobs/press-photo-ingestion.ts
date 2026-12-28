@@ -33,6 +33,7 @@ import {
   fetchWithRedirects,
   readResponseBytesWithLimit,
 } from '@/lib/ingestion/avatar/http-client';
+import { deezerFeedAllowed } from '@/lib/music-resolver/parity/permissions';
 import { logger } from '@/lib/utils/logger';
 
 // ============================================================================
@@ -86,7 +87,10 @@ function isAllowedImageUrl(url: string): boolean {
   try {
     const parsed = new URL(url);
     if (parsed.protocol !== 'https:') return false;
-    return ALLOWED_IMAGE_HOSTS.has(parsed.hostname);
+    return (
+      ALLOWED_IMAGE_HOSTS.has(parsed.hostname) &&
+      (parsed.hostname !== 'api.deezer.com' || deezerFeedAllowed())
+    );
   } catch {
     return false;
   }
