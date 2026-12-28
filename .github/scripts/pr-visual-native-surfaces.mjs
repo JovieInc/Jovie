@@ -3,6 +3,7 @@ export const NATIVE_UI_FILE =
 
 // These files compose or feed the two Mac approval views.
 const MAC_APPROVAL_FILES = [
+  'apps/ios/Packages/JovieKit/Sources/JovieKit/ApprovalEnvelope.swift',
   'apps/ios/Jovie/App/AppState+FirstValueLanding.swift',
   'apps/ios/Jovie/App/AppState.swift',
   'apps/ios/Jovie/App/Configuration.swift',
@@ -263,6 +264,22 @@ export const nativeVisualSurfaces = {
           ])
     )
   ),
+  'ios-approval-flow': {
+    files: [
+      'App/RootView.swift',
+      'App/LaunchFixtures.swift',
+      'AppShell/ApprovalShell.swift',
+      'Chat/ApprovalStore.swift',
+      'Chat/PhoneApprovalClient.swift',
+      'Chat/ChatApprovalBar.swift',
+      'Chat/MobileChatView.swift',
+      'apps/ios/JovieTests/ApprovalStoreTests.swift',
+      'apps/ios/JovieUITests/SharedBarUITests.swift',
+      'apps/ios/Packages/JovieKit/Sources/JovieKit/ApprovalEnvelope.swift',
+    ],
+    test: 'SharedBarUITests/testApproveUndoSwipeNextAndEmpty',
+    attachment: 'shared-bar-empty',
+  },
   'ios-shared-bar': {
     files: [
       'App/LaunchFixtures.swift',

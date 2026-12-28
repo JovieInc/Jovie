@@ -281,7 +281,7 @@ test('the transcript and video proposal require the in-chat video capture', () =
     assert.deepEqual(
       result.nativeScreens,
       source === 'Chat/MobileChatView'
-        ? ['ios-chat-video', 'ios-shared-bar']
+        ? ['ios-approval-flow', 'ios-chat-video', 'ios-shared-bar']
         : ['ios-chat-video']
     );
     assert.equal(result.missingCoverage, undefined);
@@ -327,6 +327,7 @@ test('JOV-17976: Work without samples and the entity rail each show their screen
     'apps/ios/Jovie/Features/AppShell/EntityContextSheet.swift',
   ]);
   assert.deepEqual(result.nativeScreens, [
+    'ios-approval-flow',
     'ios-audience',
     'ios-audience-large-text',
     'ios-audience-loading',

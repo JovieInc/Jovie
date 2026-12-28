@@ -30,6 +30,7 @@
     "turned-down": "active",
     "fan-subscription-confirmed": "active",
     "fan-subscription-verify": "active",
+    "founder-alert": "active",
     "founder-welcome": "active",
     "inbox-routing-reply": "active",
     "promo-download-delivery": "active",
@@ -114,7 +115,8 @@
         "auth-request",
         "account-transaction",
         "opt-in",
-        "artist-request"
+        "artist-request",
+        "inbound-reply"
       ],
       "requiredHeaders": [],
       "requirePostalAddress": false,

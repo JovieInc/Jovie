@@ -22,6 +22,7 @@ import { gateReleasePitch } from './pitch-rules';
 import {
   buildPitchDraftSystemPrompt,
   buildPitchDraftUserPrompt,
+  buildPitchTrimPrompt,
   buildSystemPrompt,
   buildUserPrompt,
   checklistInputFromPitch,
@@ -133,33 +134,53 @@ export async function generatePitchDraft(params: {
   readonly artistRules?: readonly EnforcedArtistRule[];
 }): Promise<PitchDraftGenerationResult> {
   const { input, destination, instructions, identity, artistRules } = params;
-  const { object, usage } = await generateObject({
-    model: gateway(PITCH_MODEL),
-    schema: pitchDraftResponseSchema,
-    system: buildPitchDraftSystemPrompt(),
-    prompt: buildPitchDraftUserPrompt({ input, destination, instructions }),
-    temperature: 0.4,
-    maxOutputTokens: 1200,
-    experimental_telemetry: buildAiTelemetry({
-      functionId: 'jovie-pitch-draft-generator',
-      identity,
-      metadata: {
-        model: PITCH_MODEL,
-        target: destination.target,
-        platform: destination.platform ?? 'none',
+  const usage = { inputTokens: 0, outputTokens: 0 };
+  const write = async (prompt: string) => {
+    const result = await generateObject({
+      model: gateway(PITCH_MODEL),
+      schema: pitchDraftResponseSchema,
+      system: buildPitchDraftSystemPrompt(),
+      prompt,
+      temperature: 0.4,
+      maxOutputTokens: 1200,
+      experimental_telemetry: buildAiTelemetry({
+        functionId: 'jovie-pitch-draft-generator',
+        identity,
+        metadata: {
+          model: PITCH_MODEL,
+          target: destination.target,
+          platform: destination.platform ?? 'none',
+        },
+        recordInputs: true,
+        recordOutputs: true,
+      }),
+    });
+    usage.inputTokens += result.usage.inputTokens ?? 0;
+    usage.outputTokens += result.usage.outputTokens ?? 0;
+    return gateReleasePitch({
+      checklist: checklistInputFromPitch(input, instructions),
+      proposedDraft: {
+        subject: withoutDashes(result.object.subjectLine ?? '').trim(),
+        body: withoutDashes(result.object.body).trim(),
       },
-      recordInputs: true,
-      recordOutputs: true,
-    }),
-  });
+    });
+  };
 
-  const gated = gateReleasePitch({
-    checklist: checklistInputFromPitch(input, instructions),
-    proposedDraft: {
-      subject: withoutDashes(object.subjectLine ?? '').trim(),
-      body: withoutDashes(object.body).trim(),
-    },
+  const prompt = buildPitchDraftUserPrompt({
+    input,
+    destination,
+    instructions,
   });
+  const limit = destination.characterLimit;
+  let gated = await write(prompt);
+  if (gated.body && gated.body.length > limit) {
+    // One more try at the length; a long pitch still beats no pitch.
+    const shorter = await write(
+      buildPitchTrimPrompt(prompt, gated.body, limit)
+    ).catch(() => null);
+    if (shorter?.body && shorter.body.length < gated.body.length)
+      gated = shorter;
+  }
   const { subject: subjectLine, body } = gated;
   if (!body) throw new Error('The pitch came back empty');
 
@@ -190,7 +211,7 @@ export async function generatePitchDraft(params: {
     },
     destination,
     missing: gated.missing.map(item => item.id),
-    promptTokens: usage.inputTokens ?? 0,
-    completionTokens: usage.outputTokens ?? 0,
+    promptTokens: usage.inputTokens,
+    completionTokens: usage.outputTokens,
   };
 }
