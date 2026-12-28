@@ -1,9 +1,15 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { isDesktopEnvironment } from '@/lib/desktop/electron-bridge';
 import type { OvieInbox as Inbox, OvieInboxCase } from '@/lib/ovie/inbox';
+import {
+  forgetUnsavedDecision,
+  inboxDecisionOutcome,
+  keepUnsavedDecision,
+  unsavedDecisionFor,
+} from '@/lib/ovie/inbox-decision-outcome';
 import { inboxDecisionRequest } from '@/lib/ovie/inbox-decision-request';
 import { postInboxDecision } from '@/lib/ovie/post-inbox-decision';
 import { FREQUENT_CACHE } from '@/lib/queries/cache-strategies';
@@ -62,9 +68,13 @@ export function useOvieInboxSnapshot(includeOperatorAsks: boolean) {
 export interface OvieInboxReceipt {
   readonly item: OvieInboxCase;
   readonly decision: 'approve' | 'reject';
+  /** False until the server says it has the answer. */
+  readonly saved: boolean;
 }
 
-export interface OvieInboxFailure extends OvieInboxReceipt {
+export interface OvieInboxFailure {
+  readonly item: OvieInboxCase;
+  readonly decision: 'approve' | 'reject';
   readonly message: string;
   /** What was sent, so Retry repeats the same answer. */
   readonly notes: string;
@@ -108,8 +118,9 @@ async function returnedInbox(response: Response): Promise<Inbox | null> {
  * because it also includes Linear and design requests. Swipe-binary cards advance
  * optimistically (`decideNow`): the
  * next card shows at once, the last decision stays as a receipt, and a failed
- * write restores the card with Retry. A 409 means the decision was already
- * recorded elsewhere and the refetched inbox is the truth.
+ * write restores the card with Retry. An answer reads as saved only once the
+ * server says so, and one it never confirmed is offered again after a refresh
+ * (JOV-18373). A 409 counts as recorded elsewhere only when it says that.
  *
  * Both views refresh on decisions, focus and explicit Refresh. The operator
  * queue rechecks stale snapshots on mount and sources on focus (JOV-16598).
@@ -179,11 +190,14 @@ export function useOvieInboxDecisions({
       );
       const response = await postInboxDecision(request);
       if (!response.ok) {
+        const outcome = await inboxDecisionOutcome(response);
         if (response.status === 409) await query.refetch();
         throw new Error(
-          response.status === 409
-            ? 'This decision changed. Review the latest evidence and retry.'
-            : 'Decision was not recorded. Your notes are preserved; retry.'
+          outcome.kind === 'already-decided'
+            ? 'This decision was already recorded. The inbox is current.'
+            : response.status === 409
+              ? 'Not saved. This decision changed. Review the latest evidence and retry.'
+              : 'Not saved. Your notes are kept; retry.'
         );
       }
       queryClient.setQueryData<Inbox>(queryKey, current =>
@@ -236,9 +250,11 @@ export function useOvieInboxDecisions({
     setSubmitting(true);
     setError(null);
     setFailure(null);
-    setReceipt({ item: target, decision });
+    setReceipt({ item: target, decision, saved: false });
+    keepUnsavedDecision(target.id, { decision, notes });
     removeCase(target.id);
     let recorded: Response | null = null;
+    let refusal = 'Not saved. Retry.';
     try {
       const request = inboxDecisionRequest(
         target.decisionTarget,
@@ -247,13 +263,19 @@ export function useOvieInboxDecisions({
         crypto.randomUUID()
       );
       const response = await postInboxDecision(request);
-      if (response.status === 409) {
-        // Already decided elsewhere: the refreshed inbox is the truth.
+      const outcome = await inboxDecisionOutcome(response);
+      if (outcome.kind === 'not-saved') {
+        refusal = outcome.message;
+        throw new Error(outcome.message);
+      }
+      forgetUnsavedDecision(target.id);
+      if (outcome.kind === 'already-decided') {
+        // The refreshed inbox is the truth.
         setReceipt(null);
         setError('This decision was already recorded. The inbox is current.');
         return;
       }
-      if (!response.ok) throw new Error('Not recorded.');
+      setReceipt({ item: target, decision, saved: true });
       recorded = response;
     } catch (caught) {
       const passkey = isPasskeyStepUpError(caught);
@@ -263,9 +285,7 @@ export function useOvieInboxDecisions({
         item: target,
         decision,
         notes,
-        message: passkey
-          ? `Not recorded. ${caught.message}`
-          : 'Not recorded. Retry.',
+        message: passkey ? `Not saved. ${caught.message}` : refusal,
         offerBrowser: passkey && isDesktopEnvironment(),
       });
     } finally {
@@ -274,6 +294,27 @@ export function useOvieInboxDecisions({
       void (recorded ? refreshFrom(recorded, target) : query.refetch());
     }
   }
+
+  // Refreshed or closed before the server confirmed: the case is still here,
+  // so the answer never landed. Offer the same one again.
+  const cases = query.data?.cases;
+  useEffect(() => {
+    if (!cases || submittingRef.current) return;
+    setFailure(current => {
+      if (current) return current;
+      for (const item of cases) {
+        const unsaved = item.decisionTarget && unsavedDecisionFor(item.id);
+        if (unsaved)
+          return {
+            item,
+            ...unsaved,
+            message: `Your ${unsaved.decision === 'approve' ? 'approval' : 'rejection'} was not saved. Retry.`,
+            offerBrowser: false,
+          };
+      }
+      return current;
+    });
+  }, [cases]);
 
   return {
     query,

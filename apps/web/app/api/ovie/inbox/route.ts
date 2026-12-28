@@ -82,7 +82,7 @@ function isReviewInboxPilotRead(request: Request): boolean {
 /** One authorized projection; mutations retain their domain authorization. */
 export async function GET(request: Request): Promise<NextResponse> {
   if (isReviewInboxPilotRead(request)) {
-    const access = await operatorAccess({ session: 'fresh' }).authorize(
+    const access = await operatorAccess({ purpose: 'read' }).authorize(
       request as NextRequest
     );
     if (!access.ok) {

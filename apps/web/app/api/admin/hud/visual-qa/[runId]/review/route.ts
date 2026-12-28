@@ -215,7 +215,7 @@ export async function POST(
 
     if (error instanceof VisualQaReviewError) {
       return NextResponse.json(
-        { error: error.message },
+        { error: error.message, code: error.code },
         {
           status: error.code === 'not_found' ? 404 : 409,
           headers: NO_STORE_HEADERS,

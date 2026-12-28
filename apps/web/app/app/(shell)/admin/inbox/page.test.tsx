@@ -3,6 +3,21 @@ import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const requireCurrentAdminPageAccess = vi.fn();
+vi.mock(
+  '@/components/features/admin/design-review-inbox/DesignReviewInboxWorkbench',
+  () => ({
+    DesignReviewInboxWorkbench: ({
+      initialItemId,
+    }: {
+      readonly initialItemId?: string | null;
+    }) => (
+      <section
+        data-testid='design-review-workbench'
+        data-initial-item={initialItemId ?? ''}
+      />
+    ),
+  })
+);
 vi.mock('@/lib/admin/page-access', () => ({ requireCurrentAdminPageAccess }));
 vi.mock('@/components/features/admin/hud/OvieInbox', () => ({
   OvieInbox: ({
@@ -57,13 +72,37 @@ describe('guarded Ovie Operator Inbox destination', () => {
     expect(metadata.title).toBe('Operator Inbox | Ovie');
   });
 
-  it('links to the design review inbox without changing the Summer queue', async () => {
+  it('shows decisions first, with design one press away in the same inbox', async () => {
     const { default: InboxPage } = await import('./page');
     render(await InboxPage({ searchParams: Promise.resolve({}) }));
-    expect(screen.getByRole('link', { name: 'Design Review' })).toHaveAttribute(
-      'href',
-      '/app/ov/design-review'
+    expect(screen.getByTestId('existing-unified-inbox')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Decisions' })).toHaveAttribute(
+      'aria-current',
+      'page'
     );
+    expect(screen.getByRole('link', { name: 'Design' })).toHaveAttribute(
+      'href',
+      '/app/ov/inbox?view=design'
+    );
+  });
+
+  it('opens a design capture inside the same inbox', async () => {
+    const { default: InboxPage } = await import('./page');
+    render(
+      await InboxPage({
+        searchParams: Promise.resolve({
+          view: 'design',
+          item: 'profile-public-desktop',
+        }),
+      })
+    );
+    expect(screen.getByTestId('design-review-workbench')).toHaveAttribute(
+      'data-initial-item',
+      'profile-public-desktop'
+    );
+    expect(
+      screen.queryByTestId('existing-unified-inbox')
+    ).not.toBeInTheDocument();
   });
 
   it('renders the pilot workbench when pilot=1', async () => {

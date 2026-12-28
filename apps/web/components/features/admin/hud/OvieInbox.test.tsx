@@ -1,7 +1,13 @@
 // @coverage-via apps/web/components/features/admin/hud/OvieInbox.markdown.test.tsx
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fixtureInventory } from '@/lib/ovie/certifications/fixtures';
@@ -64,7 +70,10 @@ function mountRequested(caseId: string | undefined, ...responses: Response[]) {
 }
 const response = (cases: readonly OvieInboxCase[]) =>
   new Response(JSON.stringify({ cases, issues: [] }), { status: 200 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  localStorage.clear();
+});
 
 describe('Ovie Inbox', () => {
   it('clears cached approvals and count when refresh loses operator access', async () => {
@@ -326,7 +335,7 @@ describe('Ovie Inbox', () => {
       const fetcher = mountRequested(
         item.id,
         response([other, item]),
-        new Response('{}', { status }),
+        Response.json({ error: 'already_decided' }, { status }),
         response([other])
       );
       await screen.findByText('First decision');
@@ -405,7 +414,7 @@ describe('Ovie Inbox', () => {
     await screen.findByText('First decision');
     fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
     expect(await screen.findByTestId('decision-card-error')).toHaveTextContent(
-      'Not recorded. Retry.'
+      'Not saved. Retry.'
     );
     expect(screen.getByText('First decision')).toBeInTheDocument();
     expect(screen.queryByTestId('ovie-inbox-receipt')).not.toBeInTheDocument();
@@ -432,7 +441,7 @@ describe('Ovie Inbox', () => {
     );
     fireEvent.click(await screen.findByRole('button', { name: 'Approve' }));
     expect(await screen.findByTestId('decision-card-error')).toHaveTextContent(
-      'Not recorded. This browser cannot show the passkey prompt.'
+      'Not saved. This browser cannot show the passkey prompt.'
     );
     expect(screen.queryByTestId('ovie-inbox-receipt')).not.toBeInTheDocument();
     expect(
@@ -442,7 +451,7 @@ describe('Ovie Inbox', () => {
   it('shows the current inbox after a conflict instead of a false receipt', async () => {
     mount(
       response([item]),
-      new Response('{}', { status: 409 }),
+      Response.json({ error: 'already_decided' }, { status: 409 }),
       response([{ ...item, id: 'new', title: 'New decision' }])
     );
     await screen.findByText('First decision');
@@ -450,6 +459,42 @@ describe('Ovie Inbox', () => {
     await screen.findByText('New decision');
     expect(screen.getByRole('alert')).toHaveTextContent('already recorded');
     expect(screen.queryByTestId('ovie-inbox-receipt')).not.toBeInTheDocument();
+  });
+  it('never calls a refused answer recorded, and says why (JOV-18373)', async () => {
+    mount(
+      response([item]),
+      Response.json({ error: 'no_subscription' }, { status: 409 }),
+      response([item])
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Reject' }));
+    expect(await screen.findByTestId('decision-card-error')).toHaveTextContent(
+      'Not saved. The payment to refund could not be found'
+    );
+    expect(screen.queryByText(/already recorded/)).not.toBeInTheDocument();
+    expect(screen.queryByTestId('ovie-inbox-receipt')).not.toBeInTheDocument();
+  });
+  it('offers an answer again when a refresh beat the save (JOV-18373)', async () => {
+    let settle: (value: Response) => void = () => {};
+    const pending = new Promise<Response>(resolve => {
+      settle = resolve;
+    });
+    mount(response([item]), pending as unknown as Response, response([item]));
+    fireEvent.click(await screen.findByRole('button', { name: 'Reject' }));
+    expect(await screen.findByTestId('ovie-inbox-receipt')).toHaveTextContent(
+      'Saving your answer to First decision'
+    );
+    cleanup();
+    const fetcher = mount(response([item]), new Response('{}'), response([]));
+    expect(await screen.findByTestId('decision-card-error')).toHaveTextContent(
+      'Your rejection was not saved. Retry.'
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(3));
+    expect(JSON.parse(fetcher.mock.calls[1]![1].body)).toEqual({
+      decision: 'reject',
+    });
+    expect(localStorage.getItem('ovie:unsaved-decisions')).toBeNull();
+    settle(new Response('{}'));
   });
   it('distinguishes a failed read from an empty inbox and supports retry', async () => {
     mount(new Response('{}', { status: 503 }), response([]));
