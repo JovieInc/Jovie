@@ -371,21 +371,3 @@ export async function getReleaseTaskSummary(
     )
   );
 }
-
-export async function recomputeTaskDueDates(
-  releaseId: string,
-  newReleaseDate: Date
-) {
-  await requireTasksWorkspaceAccess();
-  await db.execute(drizzleSql`
-    UPDATE tasks
-    SET due_at = ${newReleaseDate}::timestamp + (((metadata ->> 'dueDaysOffset')::int) || ' days')::interval,
-        updated_at = NOW()
-    WHERE release_id = ${releaseId}
-      AND deleted_at IS NULL
-      AND metadata ->> 'dueDaysOffset' IS NOT NULL
-  `);
-
-  revalidatePath(APP_ROUTES.LIBRARY);
-  revalidatePath(APP_ROUTES.TASKS);
-}
