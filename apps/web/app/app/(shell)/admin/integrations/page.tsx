@@ -1,3 +1,4 @@
+import { WebsiteCheckStatus } from '@/features/admin/WebsiteCheckStatus';
 import { requireCurrentAdminPageAccess } from '@/lib/admin/page-access';
 import { getLinkSafetyListDate } from '@/lib/services/link-safety';
 import { SettingsIntegrationsPage } from '../../settings/connectors/SettingsIntegrationsPage';
@@ -10,12 +11,7 @@ export default async function OperatorIntegrationsPage() {
   return (
     <SettingsLayout>
       <SettingsIntegrationsPage route='/app/ov/integrations' />
-      <p className='text-xs text-secondary-token'>
-        Website checks · PhishDestroy (MIT) ·{' '}
-        {publishedAt
-          ? `List published ${publishedAt}`
-          : 'New links stay private. Refresh to retry the check.'}
-      </p>
+      <WebsiteCheckStatus publishedAt={publishedAt} />
     </SettingsLayout>
   );
 }

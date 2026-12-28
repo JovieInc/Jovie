@@ -1,4 +1,5 @@
 import { expect, type Locator, test } from '@playwright/test';
+import { websiteNames, websitePaste } from '../fixtures/artist-websites';
 
 test.use({ colorScheme: 'dark' });
 
@@ -220,12 +221,9 @@ for (const [width, app] of [
       await expect(page.getByLabel('Add Link')).toBeVisible({
         timeout: 60_000,
       });
-      await page.getByLabel('Add Link').evaluate(input => {
+      await page.getByLabel('Add Link').evaluate((input, text) => {
         const clipboardData = new DataTransfer();
-        clipboardData.setData(
-          'text/plain',
-          'https://tickets.example/été\nhttps://scam9.example\nhttps://shop.example'
-        );
+        clipboardData.setData('text/plain', text);
         input.dispatchEvent(
           new ClipboardEvent('paste', {
             bubbles: true,
@@ -233,9 +231,10 @@ for (const [width, app] of [
             clipboardData,
           })
         );
-      });
-      await page.getByLabel('Link name 1').fill('Billets');
-      await page.getByLabel('Link name 3').fill('Boutique');
+      }, websitePaste);
+      for (const [index, title] of websiteNames) {
+        await page.getByLabel(`Link name ${index}`).fill(title);
+      }
       await page.getByRole('button', { name: 'Add to page' }).click();
       await expect(page.getByText('Added', { exact: true })).toHaveCount(2);
       await expect(

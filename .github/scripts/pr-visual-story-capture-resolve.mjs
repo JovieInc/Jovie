@@ -93,6 +93,11 @@ const artistClaimInputs = new Set([
 
 export function resolveStoryCaptureRoute(file, changedFiles = []) {
   if (
+    file === 'apps/web/app/app/(shell)/admin/integrations/page.tsx' ||
+    file === 'apps/web/lib/services/link-safety.ts'
+  )
+    return '/iframe.html?id=admin-websitecheckstatus--default&viewMode=story';
+  if (
     file ===
     'apps/web/components/features/dashboard/organisms/profile-contact-sidebar/WebsiteBatch.tsx'
   )
