@@ -32,9 +32,11 @@ python3 -m http.server 6006 --bind 127.0.0.1 --directory storybook-static
 
 From the repo root, run `pnpm agent:screens` for all files, or pass filenames,
 e.g. `pnpm agent:screens storybook-input.spec.ts storybook-elevation.spec.ts`.
-Set `STORYBOOK_BASE_URL` for a different loopback port. The 53 measured files
-try Blood first. A failed or missing result retries the whole file in Chromium.
-The other 22 and any new files go straight to Chromium. Only this advisory
+Set `STORYBOOK_BASE_URL` for a different loopback port. Prefer changed files:
+the full trial took 17 minutes. 52 files try Blood first. A failed or missing
+result retries the whole file in Chromium. The other 23 and new files go
+straight to Chromium, including `scoped-theme` because Blood missed four
+Chromium failures in the [hosted trial](https://github.com/JovieInc/Jovie/actions/runs/52202890750). Only this advisory
 command preloads the CDP adapter: Playwright's `connectOptions` expects its own
 protocol, not CDP. No required check or snapshot baseline changes.
 

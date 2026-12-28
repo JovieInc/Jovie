@@ -12,7 +12,6 @@
     "ceiling": 300
   },
   "workflows": {
-    "browser-trial.yml": {"runsPerMergedPr":0,"triggers":["push"]},
     "actionlint.yml": {"runsPerMergedPr":0,"triggers":["workflow_dispatch"]},
     "actions-cache-gc.yml": {"runsPerMergedPr":0.9,"triggers":["push","workflow_dispatch"]},
     "admin-page-shots.yml": {"runsPerMergedPr":0,"triggers":["workflow_dispatch"]},

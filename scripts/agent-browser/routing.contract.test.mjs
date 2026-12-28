@@ -8,7 +8,12 @@ const sheet = 'storybook-sheet.spec.ts';
 const unknown = 'storybook-future.spec.ts';
 
 test('only measured specs go to Blood; unknown and unsupported go directly to Chromium', () => {
-  const files = [input, unknown, 'storybook-elevation.spec.ts'];
+  const files = [
+    input,
+    unknown,
+    'storybook-elevation.spec.ts',
+    'storybook-scoped-theme.spec.ts',
+  ];
   assert.deepEqual(plan(files, []), { early: [input], direct: files.slice(1) });
   assert.deepEqual(plan(files, [unknown]), { early: [], direct: [unknown] });
   assert.throws(() => plan(files, [sheet]));
