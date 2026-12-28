@@ -396,7 +396,7 @@ plan's living status.
 
 # /design-canonical: Jovie Design Operating System
 
-Use this skill before any design-related work. It is an execution workflow subordinate to repo canon and DESIGN.md
+Use this skill after `design-system`, before other design-related work. It is an execution workflow subordinate to repo canon and DESIGN.md
 for web, iOS, desktop, Ovie, ops tools, marketing surfaces, and agent-generated
 design artifacts. Legacy skills such as `/design-review`, `/plan-design-review`,
 `/design-consultation`, `/design-shotgun`, and `/design-html` remain available for
