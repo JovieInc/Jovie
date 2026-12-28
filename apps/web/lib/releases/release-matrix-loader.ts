@@ -117,7 +117,7 @@ async function mapReleaseMatrix(
   const weeklyClickCounts = new Map(cached.weeklyClickCounts);
   const weeklyClickSeries = new Map(cached.weeklyClickSeries ?? []);
 
-  return cached.releases.map(release => {
+  const releases = cached.releases.map(release => {
     const viewModel = mapReleaseToViewModel(
       release,
       providerLabels,
@@ -129,6 +129,7 @@ async function mapReleaseMatrix(
     viewModel.weeklyClickSeries = weeklyClickSeries.get(viewModel.id) ?? null;
     return viewModel;
   });
+  return withVisitorLinks(releases, profileId, profileHandle);
 }
 
 async function fetchReleaseEntityCore(
@@ -160,11 +161,7 @@ async function resolveReleaseMatrix(
     }
   )();
 
-  return withVisitorLinks(
-    mapReleaseMatrix(cached, profile.id, profile.handle),
-    profile.id,
-    profile.handle
-  );
+  return mapReleaseMatrix(cached, profile.id, profile.handle);
 }
 
 const loadReleaseMatrixCached = cache(resolveReleaseMatrix);
@@ -263,11 +260,7 @@ export async function loadReleaseMatrixForProfile(
     }
   )();
 
-  return withVisitorLinks(
-    mapReleaseMatrix(cached, owned.profileId, owned.profileHandle),
-    owned.profileId,
-    owned.profileHandle
-  );
+  return mapReleaseMatrix(cached, owned.profileId, owned.profileHandle);
 }
 
 export async function loadArchivedReleaseMatrixForProfile(
@@ -284,9 +277,5 @@ export async function loadArchivedReleaseMatrixForProfile(
     }
   )();
 
-  return withVisitorLinks(
-    mapReleaseMatrix(cached, owned.profileId, owned.profileHandle),
-    owned.profileId,
-    owned.profileHandle
-  );
+  return mapReleaseMatrix(cached, owned.profileId, owned.profileHandle);
 }

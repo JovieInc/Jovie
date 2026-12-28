@@ -137,23 +137,19 @@ vi.mock('@/components/organisms/profile-sidebar/ProfileSidebarHeader', () => ({
 
 vi.mock('./ProfileContactSidebarSections', () => ({
   PROFILE_SUMMARY_CLASSNAME: 'profile-summary-inset',
-  ProfileBentoView: ({
-    blocker,
-    onEditProfile,
-    onManageConnections,
-  }: {
+  ProfileBentoView: (props: {
     blocker?: { message: string } | null;
     onEditProfile: () => void;
     onManageConnections: (destination: string) => void;
   }) => (
     <div>
-      {blocker?.message}
-      <button type='button' onClick={onEditProfile}>
+      {props.blocker?.message}
+      <button type='button' onClick={props.onEditProfile}>
         Edit profile
       </button>
       <button
         type='button'
-        onClick={() => onManageConnections(mockState.destination)}
+        onClick={() => props.onManageConnections(mockState.destination)}
       >
         Manage identity
       </button>
