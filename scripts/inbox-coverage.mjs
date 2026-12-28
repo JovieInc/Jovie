@@ -48,10 +48,37 @@ export const CI_REPOS = [
 export const CAPY_UNMEASURED = {
   status: 'unmeasured',
   reason:
-    'Capy thread asks (needs_you) are only readable inside Capy; no read credential for them exists in Doppler jovie-web/dev or CI.',
+    'The current Capy question has no original opening time or closed-question history.',
   missing:
-    'A read-only Capy API credential that lists open and closed thread asks with created times, stored in Doppler. Creating one needs Tim.',
+    'A complete timestamped ask export; a thread-read credential alone is insufficient.',
 };
+
+export const CLAUDE_UNMEASURED = {
+  status: 'unmeasured',
+  reason:
+    'Linear mirrors alone cannot establish the number of Claude Duet questions.',
+  missing: 'A complete timestamped Claude Duet ask export.',
+};
+
+function exportedQuestions(source, fallback) {
+  if (source?.status !== 'measured' || !Array.isArray(source.requests))
+    return fallback;
+  const seen = new Set();
+  const requests = [];
+  for (const { sourceRef, createdAt, resolvedAt } of source.requests) {
+    if (
+      typeof sourceRef !== 'string' ||
+      !/^[\w:.-]{1,200}$/u.test(sourceRef) ||
+      seen.has(sourceRef) ||
+      !Number.isFinite(Date.parse(createdAt)) ||
+      (resolvedAt != null && !Number.isFinite(Date.parse(resolvedAt)))
+    )
+      throw new Error('Invalid or duplicate question in source export');
+    seen.add(sourceRef);
+    requests.push({ sourceRef, createdAt, resolvedAt: resolvedAt ?? null });
+  }
+  return { status: 'measured', requests };
+}
 
 function parseArgs(argv) {
   const [command, ...rest] = argv;
@@ -69,7 +96,7 @@ const LINEAR_QUERY = `query InboxCoverageNeedsTim($after: String, $since: DateTi
   issues(first: 50, after: $after, includeArchived: true, filter: { labels: { name: { in: $labels } }, updatedAt: { gte: $since } }) {
     pageInfo { hasNextPage endCursor }
     nodes {
-      id identifier createdAt completedAt canceledAt
+      id identifier description createdAt completedAt canceledAt
       labels { nodes { name } }
       history(first: 100) { nodes { createdAt addedLabels { name } } }
     }
@@ -241,7 +268,8 @@ export async function collect({
       summer: db.summer,
       linear: await collectLinear({ start: window.start }),
       ci: await collectCi(window),
-      capy: CAPY_UNMEASURED,
+      capy: exportedQuestions(dbExport?.sources?.capy, CAPY_UNMEASURED),
+      claude: exportedQuestions(dbExport?.sources?.claude, CLAUDE_UNMEASURED),
     },
     inboxItems: db.inboxItems,
   };

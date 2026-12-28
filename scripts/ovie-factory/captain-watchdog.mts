@@ -30,6 +30,9 @@ export type Captain = {
   failure: { code: string; message: string } | null;
   updatedAt: string | null;
   openAsks: number;
+  ask?: { key: string; kind: string };
+  needsYou?: boolean;
+  inbox?: string[];
   awaitingCi: number;
   queued: boolean;
   lastMovementAt: string | null;
@@ -54,13 +57,28 @@ export type Kind =
   | 'none'
   | 'model_unavailable'
   | 'gateway_402'
+  | 'out_of_credits'
   | 'waiting_on_tim'
   | 'waiting_on_ci'
   | 'idle_with_work'
   | 'no_movement'
   | 'unknown';
-export type Outcome = 'ok' | 'stalled' | 'fixed' | 'steered' | 'alerted';
-export type Action = 'none' | 'retry' | 'steer' | 'alert' | 'wait';
+export type Outcome =
+  | 'ok'
+  | 'stalled'
+  | 'fixed'
+  | 'steered'
+  | 'alerted'
+  | 'waiting_on_tim'
+  | 'out_of_credits';
+export type Action =
+  | 'none'
+  | 'retry'
+  | 'steer'
+  | 'alert'
+  | 'wait'
+  | 'open_inbox'
+  | 'close_inbox';
 export type Decision = {
   captain: string;
   thread: string;
@@ -70,6 +88,7 @@ export type Decision = {
   action: Action;
   reason: string;
   message: string | null;
+  item?: string;
   line: string;
 };
 
@@ -83,7 +102,7 @@ const BREAKER_WINDOW_MS = 30 * 60_000;
 const MINUTE = 60_000;
 
 const GATEWAY =
-  /\b402\b|payment required|ai gateway|insufficient (?:credits|balance|funds)|out of credits/i;
+  /\b402\b|payment required|ai gateway|insufficient[_ ]credits|insufficient (?:balance|funds)|out of credits|need Capy credits|none left|out of cloud machine time|add credits or pick a plan to resume/i;
 const TRANSIENT =
   /doesn'?t serve this model|model (?:is )?not supported|not supported when using codex|model[^.]{0,40}\b(?:not available|unavailable)|model_not_found|overloaded|rate[ -]?limit|too many requests|temporarily unavailable|service unavailable|\b(?:429|503)\b/i;
 
@@ -156,7 +175,8 @@ export function decide(
       kind: Kind,
       action: Action,
       reason: string,
-      message: string | null = null
+      message: string | null = null,
+      item?: string
     ) =>
       decisions.push({
         captain: c.name,
@@ -167,6 +187,7 @@ export function decide(
         action,
         reason,
         message,
+        ...(item ? { item } : {}),
         line: `${c.name} (${c.thread}): ${outcome} — ${reason}`,
       });
     const healthy = (kind: Kind, reason: string) => {
@@ -197,8 +218,55 @@ export function decide(
       continue;
     }
 
+    const failure = c.status === 'failed' ? classify(c.failure) : 'none';
+    if (
+      c.ask?.kind === 'credits' ||
+      (failure === 'gateway_402' &&
+        !/gateway|\b402\b|payment required/i.test(c.failure?.message ?? ''))
+    ) {
+      const entry = episode(`credits:${c.ask?.key ?? 'failure'}`);
+      push(
+        'out_of_credits',
+        'out_of_credits',
+        entry.alerted ? 'wait' : 'alert',
+        'Capy credits or machine time exhausted; no automatic retry or paid fallback'
+      );
+      entry.alerted = true;
+      continue;
+    }
+    if (c.ask || c.openAsks > 0 || c.status === 'waiting') {
+      delete state.captains[c.thread];
+      const item = c.ask?.key;
+      const missing = item && !c.inbox?.includes(item);
+      push(
+        'waiting_on_tim',
+        'waiting_on_tim',
+        missing ? 'open_inbox' : 'wait',
+        !item
+          ? 'waiting; no stable Capy question key'
+          : missing
+            ? 'question missing from inbox'
+            : 'question already filed',
+        null,
+        missing ? item : undefined
+      );
+      continue;
+    }
+    if (c.needsYou === false && c.inbox?.length) {
+      for (const item of c.inbox)
+        push(
+          'waiting_on_tim',
+          'waiting_on_tim',
+          'close_inbox',
+          'Capy confirms no questions remain',
+          null,
+          item
+        );
+      continue;
+    }
+
     if (c.status === 'failed') {
-      const kind = classify(c.failure);
+      const kind = failure;
       const entry = episode('failed');
       const error = (c.failure?.message ?? 'no failure message').slice(0, 160);
       if (kind === 'gateway_402') {
@@ -261,10 +329,6 @@ export function decide(
       continue;
     }
 
-    if (c.status === 'waiting' || c.openAsks > 0) {
-      healthy('waiting_on_tim', `waiting on Tim (${c.openAsks} open ask(s))`);
-      continue;
-    }
     if (c.awaitingCi > 0) {
       healthy('waiting_on_ci', `waiting on CI for ${c.awaitingCi} PR head(s)`);
       continue;

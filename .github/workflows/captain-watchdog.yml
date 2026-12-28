@@ -26,9 +26,6 @@ jobs:
       CAPY_API_KEY: ${{ secrets.CAPY_API_KEY }}
       CAPTAIN_WATCHDOG_DIR: ${{ github.workspace }}/.captain-watchdog
     steps:
-      - name: Require the Capy service key
-        if: env.CAPY_API_KEY == ''
-        run: echo "::notice::CAPY_API_KEY is not set; the captain watchdog job stays off and the Capy automation remains the watchdog."
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -76,7 +73,7 @@ jobs:
           path: .captain-watchdog
           key: captain-watchdog-${{ github.run_id }}
           restore-keys: captain-watchdog-
-      - if: env.CAPY_API_KEY != ''
+      - name: Run captain watchdog
         env:
           LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
           CAPTAIN_WATCHDOG_FORCE: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}

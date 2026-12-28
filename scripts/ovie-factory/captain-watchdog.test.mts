@@ -222,6 +222,19 @@ test('a captain that answers the steer is not steered again for a day', () => {
   );
 });
 
+test('an open Capy question without an inbox item must not pass as healthy', () => {
+  const waiting = captain({
+    status: 'waiting',
+    openAsks: 1,
+    ask: { key: 'question-a', kind: 'conversation' },
+  });
+  const first = run([waiting], emptyState(), hour(0));
+  assert.deepEqual(
+    first.decisions.map(d => [d.outcome, d.action]),
+    [['waiting_on_tim', 'open_inbox']]
+  );
+});
+
 test('questions for Tim, CI waits and queued seats are healthy, not stalls', () => {
   const r = run(
     [
@@ -236,11 +249,43 @@ test('questions for Tim, CI waits and queued seats are healthy, not stalls', () 
   assert.deepEqual(
     r.decisions.map(d => [d.outcome, d.kind]),
     [
-      ['ok', 'waiting_on_tim'],
-      ['ok', 'waiting_on_tim'],
+      ['waiting_on_tim', 'waiting_on_tim'],
+      ['waiting_on_tim', 'waiting_on_tim'],
       ['ok', 'waiting_on_ci'],
       ['ok', 'none'],
     ]
+  );
+  assert.deepEqual(
+    r.decisions.map(d => d.action),
+    ['wait', 'wait', 'none', 'none']
+  );
+});
+
+test('a credit ask takes precedence over retry and alerts once per question', () => {
+  const stopped = failed({ ask: { key: 'billing', kind: 'credits' } });
+  const first = run([stopped], emptyState(), hour(0));
+  assert.deepEqual(
+    first.decisions.map(d => [d.outcome, d.action]),
+    [['out_of_credits', 'alert']]
+  );
+  assert.equal(
+    run([stopped], first.state, hour(1)).decisions[0].action,
+    'wait'
+  );
+  assert.equal(
+    run(
+      [
+        failed({
+          failure: {
+            code: '',
+            message: 'Add credits or pick a plan to resume',
+          },
+        }),
+      ],
+      emptyState(),
+      hour(0)
+    ).decisions[0].outcome,
+    'out_of_credits'
   );
 });
 

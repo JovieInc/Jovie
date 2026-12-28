@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { load } from 'js-yaml';
 import type { LinearClient } from '../../packages/api-client/linear.ts';
 import type { Decision } from './captain-watchdog.mts';
 import {
@@ -227,6 +229,59 @@ test('public thread fields map onto the snapshot without inventing failure text'
   assert.equal(failed.openAsks, 1);
   assert.equal(failed.queued, true);
   assert.equal(failed.lastMovementAt, '2026-12-18T09:30:00.000Z');
+});
+
+test('a missing key runs the watchdog step and fails the job visibly', () => {
+  const workflow = load(
+    readFileSync('.github/workflows/captain-watchdog.yml', 'utf8')
+  ) as {
+    jobs: { watchdog: { steps: { if?: string; run?: string }[] } };
+  };
+  const runner = 'scripts/ovie-factory/captain-watchdog-run.mts';
+  const step = workflow.jobs.watchdog.steps.find(
+    s => s.run === `node ${runner}`
+  );
+  assert.ok(step);
+  assert.equal(step.if, undefined);
+  const result = spawnSync(process.execPath, [runner], {
+    env: {},
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /watchdog is off: no Capy access/);
+});
+
+test('denied access or an entirely invisible roster fails without exposing credentials', async () => {
+  for (const status of [401, 403, 404]) {
+    const client = capyClient(
+      'test-key',
+      async () => new Response('', { status })
+    );
+    await assert.rejects(
+      gather(
+        [{ name: 'A', thread: 'GONE', charter: null }],
+        client,
+        {} as LinearClient,
+        '2026-12-27T10:00:00.000Z'
+      ),
+      { message: 'watchdog is off: no Capy access' }
+    );
+  }
+});
+
+test('a hidden message page or send cannot count as success', async () => {
+  const client = capyClient(
+    'test-key',
+    async () => new Response('', { status: 404 })
+  );
+  await assert.rejects(
+    client.lastAssistantAt('A'),
+    /watchdog is off: no Capy access/
+  );
+  await assert.rejects(
+    client.send('A', 'test', 'test'),
+    /watchdog is off: no Capy access/
+  );
 });
 
 test('capy client reads threads, newest assistant message and sends queued messages', async () => {

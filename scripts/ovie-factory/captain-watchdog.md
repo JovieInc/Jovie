@@ -27,12 +27,28 @@ reports.
 `.github/workflows/captain-watchdog.yml` job runs it with no model calls. It
 reads threads through the Capy public API, decides with `captain-watchdog.mts`,
 sends retries and steers, files alerts, and posts the roll-up. State lives in
-the Actions cache. The job stays off until the `CAPY_API_KEY` repo secret holds
-a `read_write` service-user key. Once its first runs are green, disable the
-Capy automation; this runbook remains the fallback.
+the Actions cache. Missing credentials, denied access or an entirely invisible
+roster fail the job with `watchdog is off: no Capy access`. Tim owns provisioning
+the `CAPY_API_KEY` repo secret with a `read_write` service-user key. Once its
+first runs are green, disable the Capy automation; this runbook remains the fallback.
 
-The public API returns no failure text, so the runner never retries: a failed
-captain gets an alert after two runs instead. It also can't see CI waits.
+The runner pages through Capy's `/captains` list. The configured charter
+threads supply the project and owner scope and charter aliases; they do not
+limit membership. Private, personal, archived and unrelated threads are
+excluded. An empty or incomplete roster fails visibly.
+
+`waiting_on_tim` is not healthy. A stable ask key gets a single `needs-tim`
+reminder through the existing JOV producer. Only an opaque reference crosses
+into Linear, not the ask text, credentials or answer. On a fresh read with
+`needsYou: false` and no remaining ask the runner removes only the reminder
+label on a matching, unmodified item. It never records an answer. Missing
+fields or a changed key alone are not proof of closure. The API exposes only
+one question at a time, not a complete list. The hourly watchdog is a
+backstop, not proof of five-minute delivery.
+
+The public API returns no failure text. A credit request raises one
+`out_of_credits` alert instead of a retry. Other failed captains get an
+alert after two runs. The runner also can't see CI waits.
 `captain-watchdog-run.test.mts` replays every run of the LLM automation from
 Dec 18 and checks that the code takes the same actions.
 

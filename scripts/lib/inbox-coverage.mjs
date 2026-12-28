@@ -23,8 +23,8 @@ export const SLICE1_COVERAGE_GATE = 0.9;
 
 /**
  * Every source of decision requests. `inboxSource` is the
- * `jovie.approval/v1` source its items carry; null means the contract has no
- * source for it yet, so none of its requests can be covered.
+ * `jovie.approval/v1` source its items carry. A bridged source has no native
+ * producer: only a matching origin marker on a Linear request can cover it.
  */
 export const INBOX_REQUEST_SOURCES = {
   summer: {
@@ -42,11 +42,19 @@ export const INBOX_REQUEST_SOURCES = {
       'CI approval gates (reviewer-protected deployments, runs awaiting approval)',
     inboxSource: null,
     slice: null,
+    via: 'linear',
   },
   capy: {
     label: 'Capy and agent thread asks (needs_you)',
     inboxSource: null,
     slice: null,
+    via: 'linear',
+  },
+  claude: {
+    label: 'Claude Duet questions for the founder',
+    inboxSource: null,
+    slice: null,
+    via: 'linear',
   },
 };
 
@@ -166,9 +174,13 @@ export function linearNeedsTimRequest(issue, labels = LINEAR_NEEDS_TIM_LABELS) {
     ? Math.min(...added)
     : ms(issue.createdAt, issue.identifier);
   const resolved = issue.completedAt ?? issue.canceledAt ?? null;
+  const origin = /<!-- ovie-ask:(ci|capy|claude):([^\s<>]+) -->$/u.exec(
+    issue.description?.trim() ?? ''
+  );
   return {
     sourceRef: issue.id,
     aliases: [issue.identifier],
+    ...(origin ? { origin: { source: origin[1], ref: origin[2] } } : {}),
     createdAt: new Date(requestedMs).toISOString(),
     resolvedAt: resolved
       ? new Date(ms(resolved, issue.identifier)).toISOString()
@@ -230,6 +242,27 @@ export function computeInboxCoverage(input) {
   }
 
   const sources = {};
+  const bridges = new Map();
+  const mirrored = new Set();
+  for (const request of input.sources?.linear?.requests ?? []) {
+    const origin = request.origin;
+    if (
+      !origin ||
+      input.sources.linear.status !== 'measured' ||
+      INBOX_REQUEST_SOURCES[origin.source]?.via !== 'linear'
+    )
+      continue;
+    const native = input.sources[origin.source];
+    if (
+      native?.status !== 'measured' ||
+      !native.requests.some(r => r.sourceRef === origin.ref)
+    )
+      continue;
+    const k = key(origin.source, origin.ref);
+    if (!bridges.has(k)) bridges.set(k, []);
+    bridges.get(k).push(request.sourceRef, ...(request.aliases ?? []));
+    mirrored.add(request.sourceRef);
+  }
   const unmeasured = [];
   const resolvedRequests = new Map();
   let measuredRequests = 0;
@@ -260,6 +293,7 @@ export function computeInboxCoverage(input) {
     const appearance = [];
     const resolution = [];
     for (const request of source.requests ?? []) {
+      if (id === 'linear' && mirrored.has(request.sourceRef)) continue;
       const createdMs = ms(request.createdAt, `${id} request createdAt`);
       if (createdMs < startMs || createdMs >= endMs) continue;
       const resolvedMs = optionalMs(
@@ -268,14 +302,13 @@ export function computeInboxCoverage(input) {
       );
       counts.requests += 1;
       if (resolvedMs != null) resolution.push((resolvedMs - createdMs) / 1000);
-      const refs = [request.sourceRef, ...(request.aliases ?? [])].filter(
-        Boolean
-      );
-      const matched = meta.inboxSource
-        ? refs
-            .flatMap(ref => byRef.get(key(meta.inboxSource, ref)) ?? [])
-            .sort((a, b) => a.openMs - b.openMs)
-        : [];
+      const refs = meta.via
+        ? (bridges.get(key(id, request.sourceRef)) ?? [])
+        : [request.sourceRef, ...(request.aliases ?? [])].filter(Boolean);
+      const matched = refs
+        .flatMap(ref => byRef.get(key(meta.via ?? meta.inboxSource, ref)) ?? [])
+        .filter(item => item.openMs >= createdMs)
+        .sort((a, b) => a.openMs - b.openMs);
       for (const item of matched)
         if (resolvedMs != null) resolvedRequests.set(item.itemId, resolvedMs);
       const first = matched[0];
@@ -295,6 +328,7 @@ export function computeInboxCoverage(input) {
       status: 'measured',
       label: meta.label,
       inboxSource: meta.inboxSource,
+      ...(meta.via ? { via: meta.via } : {}),
       slice: meta.slice,
       ...counts,
       coverage: rate(counts.covered, counts.requests),
@@ -353,9 +387,14 @@ export function computeInboxCoverage(input) {
     },
     gate: {
       name: 'Gate 1',
-      metric: 'coverage.slice1',
+      metric: 'coverage.slice1 and coverage.measured with all sources',
       min: SLICE1_COVERAGE_GATE,
-      pass: slice1Coverage != null && slice1Coverage >= SLICE1_COVERAGE_GATE,
+      pass:
+        unmeasured.length === 0 &&
+        slice1Requests > 0 &&
+        measuredRequests > 0 &&
+        slice1Covered / slice1Requests >= SLICE1_COVERAGE_GATE &&
+        measuredCovered / measuredRequests >= SLICE1_COVERAGE_GATE,
     },
     sources,
     unmeasured,

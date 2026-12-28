@@ -1,5 +1,5 @@
 {
-  "_comment": "Captain watchdog config (JOV-17329): the captain roster it checks, and recorded failure texts replayed as eval cases. Add every misclassified failure to cases with its correct kind.",
+  "_comment": "Charter aliases for the Capy roster and recorded failure texts replayed as eval cases. The GitHub runner discovers captains from Capy, not this list.",
   "captains": [
     {
       "name": "Links",
@@ -106,6 +106,36 @@
       "code": "LLM.Error.InvalidRequest",
       "message": "Input exceeds the context window of this model",
       "kind": "unknown"
+    },
+    {
+      "source": "Dec 27 synthetic stop: JOV-18194",
+      "code": "insufficient_credits",
+      "message": "",
+      "kind": "gateway_402"
+    },
+    {
+      "source": "Dec 27 synthetic stop: JOV-18341",
+      "code": "",
+      "message": "You need Capy credits or a plan to continue.",
+      "kind": "gateway_402"
+    },
+    {
+      "source": "Dec 27 synthetic stop: JOV-9723",
+      "code": "",
+      "message": "None left.",
+      "kind": "gateway_402"
+    },
+    {
+      "source": "Dec 27 synthetic stop: JOV-9975",
+      "code": "",
+      "message": "Out of cloud machine time.",
+      "kind": "gateway_402"
+    },
+    {
+      "source": "Dec 27 Capy plan prompt",
+      "code": "credits",
+      "message": "Add credits or pick a plan to resume",
+      "kind": "gateway_402"
     }
   ]
 }

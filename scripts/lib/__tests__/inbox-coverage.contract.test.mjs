@@ -68,7 +68,61 @@ describe('computeInboxCoverage', () => {
         source: 'capy',
         missing: 'a read-only Capy API credential',
       }),
+      expect.objectContaining({ source: 'claude', reason: 'not collected' }),
     ]);
+  });
+
+  it('scores bridged questions once from original timestamps, never from proxy filing time', () => {
+    const input = fixture();
+    const createdAt = '2026-12-02T10:00:00.000Z';
+    const requests = ['linear', 'capy', 'ci', 'claude'].map(source => ({
+      sourceRef: `${source}-ref`,
+      createdAt,
+    }));
+    input.sources.summer.requests = [];
+    input.sources.linear.requests = [requests[0]];
+    input.inboxItems = [
+      {
+        itemId: 'linear',
+        source: 'linear',
+        sourceRef: 'linear-ref',
+        openedAt: createdAt,
+        state: 'open',
+      },
+    ];
+    for (const [i, source] of ['capy', 'ci', 'claude'].entries()) {
+      const request = requests[i + 1];
+      input.sources[source] = { status: 'measured', requests: [request] };
+      const issue = linearNeedsTimRequest({
+        id: `mirror-${source}`,
+        identifier: `JOV-${i + 1}`,
+        createdAt: '2026-12-02T10:04:59.000Z',
+        description: `<!-- ovie-ask:${source}:${request.sourceRef} -->`,
+        labels: { nodes: [{ name: 'needs-tim' }] },
+      });
+      input.sources.linear.requests.push(issue);
+      input.inboxItems.push({
+        itemId: source,
+        source: 'linear',
+        sourceRef: issue.sourceRef,
+        openedAt: '2026-12-02T10:05:00.000Z',
+        state: 'open',
+      });
+    }
+    const report = computeInboxCoverage(input);
+    expect(report.coverage).toMatchObject({
+      measuredRequests: 4,
+      measuredCovered: 4,
+      slice1Requests: 1,
+    });
+    expect(report.gate.pass).toBe(true);
+    input.inboxItems[1].openedAt = '2026-12-02T10:05:00.001Z';
+    const late = computeInboxCoverage(input);
+    expect(late.sources.capy).toMatchObject({ late: 1, covered: 0 });
+    expect(late.gate.pass).toBe(false);
+    input.sources.claude = { status: 'unmeasured' };
+    input.inboxItems[1].openedAt = createdAt;
+    expect(computeInboxCoverage(input).gate.pass).toBe(false);
   });
 
   it('counts overlapping items for one ask as duplicates and stale open items as lost', () => {
@@ -181,6 +235,16 @@ describe('collectors', () => {
       'quality-gap:needs-tim',
       'tim-action-required',
     ]);
+    for (const name of [
+      'needs-human-decision',
+      'human-review-required',
+      'tim-hold',
+      'no-auto',
+      'do-not-merge',
+    ])
+      expect(
+        linearNeedsTimRequest({ labels: { nodes: [{ name }] } })
+      ).toBeNull();
     expect(
       linearNeedsTimRequest({
         id: 'uuid-2',
