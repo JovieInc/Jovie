@@ -156,7 +156,7 @@ describe('InlineEditRow accessibility', () => {
       .getByRole('textbox', { name: 'Edit Title' })
       .closest('dd');
     // The field's border hangs outside the row, so the text does not move.
-    expect(value?.parentElement).toHaveClass('-mx-0.75');
-    expect(value).toHaveClass('ms-1.5', 'min-h-6');
+    expect(value?.parentElement).toHaveClass('-mx-0.5');
+    expect(value).toHaveClass('ms-1.5', '-me-px', 'min-h-6');
   });
 });

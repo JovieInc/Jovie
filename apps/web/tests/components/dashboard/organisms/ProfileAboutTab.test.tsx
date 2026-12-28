@@ -38,7 +38,11 @@ vi.mock('@/components/molecules/LocationPicker', () => ({
   ),
 }));
 
-vi.mock('@/components/molecules/drawer', () => ({
+vi.mock('@/components/molecules/drawer', async importOriginal => ({
+  // The bio edits in the real shared field, so its behaviour is tested here.
+  DrawerEditableTextField: (
+    await importOriginal<typeof import('@/components/molecules/drawer')>()
+  ).DrawerEditableTextField,
   DrawerSection: ({
     title,
     children,
@@ -281,10 +285,12 @@ describe('ProfileAboutTab', () => {
       );
 
       await user.click(
-        screen.getByRole('button', { name: 'Edit Bio: Old bio' })
+        screen.getByRole('button', { name: /^Edit Bio:\s*Old bio$/ })
       );
 
-      expect(screen.getByRole('textbox', { name: 'Bio' })).toBeInTheDocument();
+      expect(screen.getByRole('textbox', { name: 'Edit Bio' })).toHaveValue(
+        'Old bio'
+      );
     });
 
     it('enters edit mode on click, saves on blur', async () => {
