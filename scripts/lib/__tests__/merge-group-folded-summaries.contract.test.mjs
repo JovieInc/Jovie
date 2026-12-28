@@ -85,6 +85,18 @@ const fromThisAttempt = value =>
   };
 
 describe('merge-group summaries share one runner (JOV-18258)', () => {
+  it('reserves time for the summaries after an exact-head checkout', () => {
+    const ready = jobs[READY];
+    const checkout = ready.steps.find(step => step.id === 'checkout');
+    expect(ready['timeout-minutes']).toBe(2);
+    expect(checkout.uses).toMatch(
+      /^JovieInc\/ci\/actions\/merge-group-checkout@[a-f0-9]{40}$/
+    );
+    expect(checkout.with.ref).toBe('${{ github.sha }}');
+    expect(checkout.with['budget-seconds']).toBe('40');
+    expect(checkout['continue-on-error']).toBeUndefined();
+  });
+
   it.each(FAST_LEAVES)('waits for one runner after %s', leaf => {
     expect(runsInMergeGroup(leaf)).toBe(true);
     expect(waitsAfter(leaf)).toBe(1);

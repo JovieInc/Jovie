@@ -99,6 +99,10 @@ in a row after the last test job (JOV-18258). Pull requests and pushes to
 splits `PR Ready` back into one record per summary for the hold, re-arm,
 breaker and ejection-ledger readers; it finds them by step name, so rename a
 summary step there too.
+`PR Ready` keeps its two-minute limit. The exact-head checkout gets 40 seconds
+for Git transport, including retries. That leaves 80 seconds for setup and
+the summaries; the four old jobs together took at most 62 seconds in 118
+completed groups sampled on Dec 26–27, 2026. An exhausted checkout fails the job.
 Rerunning only a failed `PR Ready` works: it downloads each lane artifact by the
 attempt that uploaded it, and uploads its own `product-lane-final`.
 `scripts/lib/__tests__/merge-group-folded-summaries.contract.test.mjs` fails if

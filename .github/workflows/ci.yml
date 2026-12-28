@@ -7684,7 +7684,7 @@ jobs:
     # Merge-gate pool (docs/ci/merge-queue-alternatives.md): hosted by default;
     # repo variable MERGE_GATE_POOL=fixed routes back to the gem pool.
     runs-on: ${{ vars.MERGE_GATE_POOL == 'fixed' && fromJSON('["self-hosted","Linux","X64","jovie-fixed"]') || 'ubuntu-latest' }}
-    timeout-minutes: 5
+    timeout-minutes: 2
     steps:
       # JOV-18258: a merge group runs its four end-of-run summaries here, so the
       # group waits for one runner after its last test job, not four in a row.
@@ -7707,7 +7707,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           depth: '1'
-          budget-seconds: '180'
+          budget-seconds: '40'
       - name: Require every lanes coverage shard to pass
         if: &lanes-shards-ran ${{ needs.ci-fast-structural-lanes-shards.result != 'skipped' }}
         env:
