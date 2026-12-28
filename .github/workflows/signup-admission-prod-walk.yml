@@ -13,6 +13,11 @@ name: Signup Admission Prod Walk
 
 on:
   workflow_dispatch:
+    inputs:
+      listed_artist:
+        description: Sign up as an artist with known accounts and pass only if they are found
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -43,6 +48,7 @@ jobs:
       - name: Sign up once and record the admission decision
         env:
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
+          LISTED_ARTIST: ${{ inputs.listed_artist && '1' || '' }}
         run: |
           set -euo pipefail
           test -n "${DOPPLER_TOKEN:-}"

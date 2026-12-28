@@ -273,3 +273,104 @@ it('only follows failed shards through failed aggregators', () => {
     evidence.blockingJobs([ready, shard, summary], () => checkout).blocker
   ).toBe('transport');
 });
+
+// Run 52088350738, job 161063288019: github.com was unreachable, so only the
+// default-named checkout failed and every later step was skipped.
+const promptfoo = {
+  id: 161063288019,
+  name: 'Promptfoo Evals (deterministic)',
+  conclusion: 'failure',
+  steps: [
+    { name: 'Set up job', conclusion: 'success' },
+    {
+      name: 'Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1',
+      conclusion: 'failure',
+    },
+    { name: 'Run ./.github/actions/setup-node-pnpm', conclusion: 'skipped' },
+    { name: 'Validate Promptfoo config', conclusion: 'skipped' },
+    { name: 'Run deterministic Promptfoo evals', conclusion: 'skipped' },
+    {
+      name: 'Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1',
+      conclusion: 'success',
+    },
+    { name: 'Complete job', conclusion: 'success' },
+  ],
+};
+const unreachable = [
+  "##[error]fatal: unable to access 'https://github.com/JovieInc/Jovie/': Failed to connect to github.com port 443 after 133708 ms: Could not connect to server",
+  "The process '/usr/bin/git' failed with exit code 128",
+  'Waiting 11 seconds before trying again',
+  "##[error]fatal: unable to access 'https://github.com/JovieInc/Jovie/': Failed to connect to github.com port 443 after 132440 ms: Could not connect to server",
+  "##[error]The process '/usr/bin/git' failed with exit code 128",
+].join('\n');
+
+it('re-enrolls #30023 run 52088350738 after actions/checkout could not reach github.com', async () => {
+  const result = await replay(
+    52088350738,
+    [promptfoo, ready],
+    { [promptfoo.id]: unreachable },
+    30023
+  );
+  expect(result.classification).toBe('transient-infrastructure');
+  expect(result.action).toBe('retry-once');
+  expect(result.autoMergeDisabled).toBe(false);
+});
+
+it.each([
+  [
+    'a real failed step in the same job',
+    'deterministic-source',
+    {
+      ...promptfoo,
+      steps: promptfoo.steps.map(step =>
+        step.name === 'Run deterministic Promptfoo evals'
+          ? { ...step, conclusion: 'failure' }
+          : step
+      ),
+    },
+  ],
+  [
+    'a failed script step',
+    'unclassified',
+    failed(promptfoo.id, promptfoo.name, 'Run node scripts/evals.mjs'),
+  ],
+  [
+    'another failed action',
+    'unclassified',
+    failed(promptfoo.id, promptfoo.name, 'Run actions/setup-node@v6'),
+  ],
+])(
+  'still holds %s with an unreachable github.com in the log',
+  async (_, classification, job) => {
+    const result = await replay(126, [job, ready], { [job.id]: unreachable });
+    expect(result.classification).toBe(classification);
+    expect(result.action).toBe('block');
+  }
+);
+
+it('still holds a failed checkout alongside a job that failed on its own', async () => {
+  const test = failed(12, 'Unit Tests (web)', 'Run unit tests');
+  const result = await replay(127, [promptfoo, test, ready], {
+    [promptfoo.id]: unreachable,
+  });
+  expect(result.action).toBe('block');
+  expect(result.comment).toContain(test.name);
+});
+
+it.each([
+  "##[error]fatal: unable to access 'https://github.com/JovieInc/Jovie/': The requested URL returned error: 403",
+  "##[error]fatal: couldn't find remote ref refs/heads/main",
+  '##[error]The operation was canceled.',
+])('does not prove a transport failure when checkout also logs %s', error => {
+  expect(evidence.checkoutTransportOnly(unreachable + '\n' + error)).toBe(
+    false
+  );
+});
+
+it('needs a transport error, not only the git exit code of actions/checkout', () => {
+  expect(
+    evidence.checkoutTransportOnly(
+      "##[error]The process '/usr/bin/git' failed with exit code 128"
+    )
+  ).toBe(false);
+});

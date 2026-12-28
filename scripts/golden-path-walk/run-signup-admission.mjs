@@ -25,6 +25,8 @@ const staging = process.argv.includes('--staging-checkout');
 const ORIGIN = staging ? 'https://staging.jov.ie' : 'https://jov.ie';
 const LEASE_OWNER = 'signup-admission';
 const WALK_LIMIT_MS = 10 * 60_000;
+/** Sign up as an artist with known accounts, and pass only if they are found. */
+const listed = process.env.LISTED_ARTIST === '1';
 
 /**
  * A signed-out visitor may open a leased sign-up walk's page only while its
@@ -109,6 +111,13 @@ export function publicReport(steps, exitCode) {
       `result: ${RESULTS[result]}`,
     ],
   };
+}
+
+/** The same report, passing only when the artist's other accounts were found. */
+export function listedArtistReport(steps, exitCode) {
+  const report = publicReport(steps, exitCode);
+  const found = report.lines.includes('other accounts: found');
+  return { ...report, passed: report.passed && found };
 }
 
 /**
@@ -240,6 +249,11 @@ async function main() {
   if (staging && (width || process.env.JOVIE_ENV !== 'staging')) {
     throw new Error('Staging checkout requires the staging environment');
   }
+  // A width opens the walk's page to signed-out visitors. This artist is not
+  // ours to show, so their walk must stay hidden and off the checkout path.
+  if (listed && (width || staging)) {
+    throw new Error('A listed artist may only take the hidden admission walk');
+  }
   const runId = walkRunId(
     process.env.GITHUB_RUN_ID ?? Date.now(),
     width,
@@ -248,9 +262,12 @@ async function main() {
   const { callTestAccountLease } = await loadWeb(
     'lib/accounts/test-account-lease-client.ts'
   );
-  const { SHARED_E2E_ARTIST_POOL, selectUnclaimedCertArtist } = await loadWeb(
-    'lib/synthetic/prodcert-artist-fixture.ts'
-  );
+  const {
+    LISTED_E2E_ARTIST,
+    SHARED_E2E_ARTIST_POOL,
+    selectUnclaimedCertArtist,
+  } = await loadWeb('lib/synthetic/prodcert-artist-fixture.ts');
+  const pool = listed ? [LISTED_E2E_ARTIST] : SHARED_E2E_ARTIST_POOL;
   const require = createRequire(
     new URL('../../apps/web/package.json', import.meta.url)
   );
@@ -267,7 +284,7 @@ async function main() {
   try {
     return await runSignupAdmission({
       selectArtist: () =>
-        selectUnclaimedCertArtist(SHARED_E2E_ARTIST_POOL, async spotifyId => {
+        selectUnclaimedCertArtist(pool, async spotifyId => {
           const rows =
             await sql`SELECT 1 FROM creator_profiles WHERE spotify_id = ${spotifyId} LIMIT 1`;
           return rows.length > 0;
@@ -299,7 +316,11 @@ async function main() {
           CUSTOMER_RUN: runId,
         });
       },
-      reportSteps: width ? customerReport : publicReport,
+      reportSteps: listed
+        ? listedArtistReport
+        : width
+          ? customerReport
+          : publicReport,
       print,
       runId,
     });

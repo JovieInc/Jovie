@@ -132,7 +132,7 @@ describe('creator people rows', () => {
 });
 
 describe('email signature dialog', () => {
-  it('passes each social link platform into the signature input', async () => {
+  it('passes the profile the row belongs to, without its social links', async () => {
     const user = userEvent.setup({ delay: null });
     const withSocial: AdminCreatorProfileRow = {
       ...ari,
@@ -164,13 +164,8 @@ describe('email signature dialog', () => {
     expect(await screen.findByText('Ari Lane')).toBeVisible();
     const inputs = signatureDialogInput.mock.calls.map(([input]) => input);
     const latest = inputs.at(-1);
-    expect(latest?.socials).toEqual([
-      {
-        label: 'instagram',
-        url: 'https://instagram.com/ari',
-        platform: 'instagram',
-      },
-    ]);
+    expect(latest).toMatchObject({ name: 'Ari Lane', handle: ari.username });
+    expect(latest).not.toHaveProperty('socials');
     client.clear();
   });
 });
