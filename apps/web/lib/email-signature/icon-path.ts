@@ -5,8 +5,7 @@
  * `public${EMAIL_SIGNATURE_ICON_BASE_PATH}/` and served as immutable static
  * assets at `${BASE_URL}${EMAIL_SIGNATURE_ICON_BASE_PATH}/<key>.png`.
  *
- * Kept dependency-free so both the runtime builder and the generator script
- * can import it without pulling env config.
+ * New signatures carry no icons. Signatures copied earlier still load them.
  */
 
 export const EMAIL_SIGNATURE_ICON_VERSION = 'v1';

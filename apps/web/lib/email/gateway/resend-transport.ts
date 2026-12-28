@@ -4,6 +4,7 @@
  * api.resend.com call anywhere else.
  */
 import { Resend } from 'resend';
+import { assertResendTransport } from '@/lib/emulate/origins.server';
 import { env } from '@/lib/env-server';
 import type { PreparedEmail } from './policy';
 
@@ -47,6 +48,7 @@ export const RESEND_SEND_TIMEOUT_MS = 8_000;
 let client: Resend | null = null;
 
 function getClient(): Resend {
+  assertResendTransport(env.RESEND_API_KEY ?? '');
   client ??= new Resend(env.RESEND_API_KEY ?? '');
   return client;
 }

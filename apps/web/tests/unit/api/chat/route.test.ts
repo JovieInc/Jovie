@@ -16,6 +16,14 @@ import {
 } from '@/lib/ovie/summer-transport';
 import { PRODCERT_CHAT_HEALTH_CANARY_EMAIL } from '@/lib/synthetic/prodcert-identities';
 import { makeAccountContext } from './chat-account-context.fixture';
+import {
+  ARTIST_CONTEXT,
+  chatRequest,
+  mockBioCatalog,
+  PROFILE_ID,
+  userMessages,
+  validBody,
+} from './chat-route.fixture';
 
 const hoisted = vi.hoisted(() => ({
   tryHandleAnonymousOnboardingChatMock: vi.fn(),
@@ -279,51 +287,6 @@ vi.mock('@/lib/discography/slug', () => ({
   generateUniqueSlug: vi.fn(),
 }));
 
-const PROFILE_ID = '550e8400-e29b-41d4-a716-446655440000';
-
-const ARTIST_CONTEXT = {
-  displayName: 'Aurora',
-  username: 'aurora',
-  bio: null,
-  genres: [],
-  spotifyFollowers: 1,
-  spotifyPopularity: 1,
-  profileViews: 1,
-  hasSocialLinks: false,
-  hasMusicLinks: false,
-  tippingStats: {
-    tipClicks: 0,
-    tipsSubmitted: 0,
-    totalReceivedCents: 0,
-    monthReceivedCents: 0,
-  },
-};
-
-function chatRequest(body: Record<string, unknown>) {
-  return new Request('http://localhost:3000/api/chat', {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      origin: 'http://localhost:3000',
-    },
-    body: JSON.stringify(body),
-  });
-}
-
-function userMessages(text: string) {
-  return [{ id: 'm1', role: 'user', parts: [{ type: 'text', text }] }];
-}
-
-function validBody(overrides: Record<string, unknown> = {}) {
-  return {
-    messages: [
-      { id: 'm1', role: 'user', parts: [{ type: 'text', text: 'hello' }] },
-    ],
-    profileId: PROFILE_ID,
-    ...overrides,
-  };
-}
-
 describe('POST /api/chat guard wiring', () => {
   let POST: typeof import('@/app/api/chat/route')['POST'];
 
@@ -512,6 +475,37 @@ describe('POST /api/chat guard wiring', () => {
       refund.mockRestore();
     }
   );
+
+  it('keeps Spotify artist and release metrics out of the bio tool', async () => {
+    const buildArtistBioDraft = await mockBioCatalog();
+    hoisted.getSessionContextMock.mockResolvedValueOnce({
+      user: { id: 'u' },
+      profile: { id: PROFILE_ID },
+    });
+    hoisted.fetchArtistContextMock.mockResolvedValueOnce({
+      ...ARTIST_CONTEXT,
+      displayName: 'Synthetic Orchard',
+      spotifyFollowers: 7_654_321,
+      spotifyPopularity: 93,
+    });
+    hoisted.executeChatTurnMock.mockResolvedValueOnce({
+      streamResult: { toUIMessageStreamResponse: () => new Response() },
+    });
+    await POST(
+      chatRequest(validBody({ messages: userMessages('Write my bio') }))
+    );
+    const { tools } = hoisted.executeChatTurnMock.mock.calls[0][0];
+    const result = await tools.writeWorldClassBio.execute({});
+    expect(result).toMatchObject({
+      success: true,
+      releaseContext: [{ title: 'Synthetic Sunrise' }],
+    });
+    expect(
+      JSON.stringify([buildArtistBioDraft.mock.calls, result])
+    ).not.toMatch(
+      /spotifyFollowers|spotifyPopularity|7,?654,?321|\b(?:93|87)\b/
+    );
+  });
 
   it('answers a bare "yes" with the saved question in front of it', async () => {
     const session = { user: { id: 'u' }, profile: { id: PROFILE_ID } };

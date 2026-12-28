@@ -41,6 +41,7 @@ const show = (
     error = null as 'old_code' | null,
     sendProofAction = vi.fn(),
     refundStatus = undefined as ClaimRefundStatus | undefined,
+    backToSteps = false,
   } = {}
 ) =>
   render(
@@ -60,6 +61,7 @@ const show = (
       }
       now={now}
       waitingForSpotify={waitingForSpotify}
+      backToSteps={backToSteps}
       error={error}
       getCodeAction={vi.fn()}
       sendProofAction={sendProofAction}
@@ -105,6 +107,17 @@ describe('ClaimStatusScreen', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('gives an artist who can’t edit any of these bios a way to reach us', () => {
+    const { unmount } = show(withCode);
+    expect(screen.getByRole('link', { name: 'Email Support' })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/^mailto:/)
+    );
+    unmount();
+    show(sent);
+    expect(screen.queryByRole('link', { name: 'Email Support' })).toBeNull();
+  });
+
   it('offers a new code once the old one runs out', () => {
     show(withCode, { now: new Date('2027-01-08T08:00:00.000Z') });
     expect(screen.queryByTestId('proof-text')).toBeNull();
@@ -121,6 +134,66 @@ describe('ClaimStatusScreen', () => {
     unmount();
     show(sent, { now: LATER });
     expect(page()).toContain('longer than we said');
+  });
+
+  it('keeps the line copyable and the steps reachable after the artist tells us', () => {
+    const { unmount } = show(sent);
+    expect(screen.getByTestId('proof-text')).toHaveTextContent(
+      'jov.ie/mid: code-1'
+    );
+    expect(screen.getByRole('button', { name: 'Copy' })).toBeEnabled();
+    expect(screen.getByRole('link', { name: 'Open Jovie' })).toHaveAttribute(
+      'href',
+      '/app'
+    );
+    expect(
+      screen.getByRole('link', { name: 'Back To The Steps' })
+    ).toHaveAttribute('href', '/claim?state=status&step=code');
+    unmount();
+
+    show(sent, { backToSteps: true });
+    expect(screen.getByTestId('proof-text')).toHaveTextContent('code-1');
+    expect(screen.getByRole('radio', { name: 'X' })).toBeChecked();
+    expect(
+      screen.getByRole('link', { name: 'Keep My Answer' })
+    ).toHaveAttribute('href', '/claim?state=status');
+    expect(screen.getByRole('link', { name: 'Open Jovie' })).toBeVisible();
+  });
+
+  it('still shows the line we look for once the code is too old to send again', () => {
+    show(sent, {
+      backToSteps: true,
+      now: new Date('2027-01-08T08:00:00.000Z'),
+    });
+    expect(screen.getByTestId('proof-text')).toHaveTextContent('code-1');
+    expect(
+      screen.queryByRole('link', { name: 'Back To The Steps' })
+    ).toBeNull();
+    expect(screen.queryByRole('radio')).toBeNull();
+  });
+
+  it('never reopens the steps for a decided claim', () => {
+    for (const status of ['rejected', 'verified'] as const) {
+      const { unmount } = show({ ...sent, status }, { backToSteps: true });
+      expect(screen.queryByTestId('proof-text')).toBeNull();
+      unmount();
+    }
+  });
+
+  it.each([
+    ['no claim', null],
+    ['no code yet', asked],
+    ['a code', withCode],
+    ['proof sent', sent],
+    ['more proof needed', withMoreProofRequested(sent, 'code-2', NOW)],
+    ['turned down', { ...sent, status: 'rejected' as const }],
+    ['approved', { ...sent, status: 'verified' as const }],
+  ])('always has a way out with %s', (_name, record) => {
+    show(record);
+    expect(screen.getByRole('link', { name: 'Open Jovie' })).toHaveAttribute(
+      'href',
+      '/app'
+    );
   });
 
   it('says when we need more proof', () => {

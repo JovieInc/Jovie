@@ -92,13 +92,26 @@ function makeChain(resolveValue: unknown = undefined) {
 const mockDbUpdate = vi.hoisted(() => vi.fn());
 const mockDbDelete = vi.hoisted(() => vi.fn());
 
+/** Rows the first feedback delete returns. */
+const deletedFeedback = vi.hoisted(() => ({
+  rows: [] as Array<{ id: string; source: string }>,
+}));
+const mockForgetSupportRecords = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/customer-voice/forget.server', () => ({
+  forgetSupportRecords: mockForgetSupportRecords,
+}));
+
 function makeDeleteChain(table: unknown) {
   const chain: Record<string, unknown> = {};
   const proxy = new Proxy(chain, {
     get(_, prop) {
       if (prop === 'then') {
         return (resolve: (v: unknown) => void) =>
-          Promise.resolve(undefined).then(resolve);
+          Promise.resolve(
+            (table as { source?: unknown } | null)?.source
+              ? deletedFeedback.rows
+              : undefined
+          ).then(resolve);
       }
       if (prop === 'where') {
         return (where: unknown) => {
@@ -161,6 +174,7 @@ vi.mock('@/lib/db/schema/pre-save', () => ({
 
 vi.mock('@/lib/db/schema/feedback', () => ({
   feedbackItems: {
+    id: 'feedbackItems.id',
     userId: 'feedbackItems.userId',
     source: 'feedbackItems.source',
     context: 'feedbackItems.context',
@@ -218,6 +232,7 @@ export function resetDeleteRouteMocks() {
   vi.clearAllMocks();
   selectResults.queue = [];
   deleteWhereCalls.length = 0;
+  deletedFeedback.rows = [];
 
   mockGetCachedAuth.mockResolvedValue({ userId: 'clerk_user_1' });
   mockCheckAccountDeleteRateLimit.mockResolvedValue({ success: true });
@@ -234,6 +249,7 @@ export function resetDeleteRouteMocks() {
 
 export {
   deletedBy,
+  deletedFeedback,
   deletedOn,
   deleteWhereCalls,
   makeRequest,
@@ -246,6 +262,7 @@ export {
   mockDbUpdate,
   mockDeleteAgentDrafts,
   mockDeleteBlobs,
+  mockForgetSupportRecords,
   mockGetCachedAuth,
   mockInvalidateHandleCache,
   mockInvalidateProfileCache,

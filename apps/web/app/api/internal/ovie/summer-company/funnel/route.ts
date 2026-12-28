@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { getReturningFanReport } from '@/lib/analytics/returning-fan.server';
 import { captureError } from '@/lib/error-tracking';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
 import { PRODUCT_FRESHNESS_MS } from '@/lib/ovie/company-state';
@@ -41,9 +42,11 @@ export async function GET(request: Request): Promise<NextResponse> {
         { status: 503, headers: NO_STORE_HEADERS }
       );
     }
-    return NextResponse.json(report, {
-      headers: NO_STORE_HEADERS,
-    });
+    const returningFan = await getReturningFanReport().catch(() => null);
+    return NextResponse.json(
+      { ...report, returningFan },
+      { headers: NO_STORE_HEADERS }
+    );
   } catch (error) {
     await captureError('Summer funnel read failed', error, {
       route: '/api/internal/ovie/summer-company/funnel',
