@@ -1303,7 +1303,8 @@ body:has([data-app-shell-frame="true"]) {
     [data-selected="true"],
     .system-b-table-row-selected
   ) {
-    box-shadow: inset 2px 0 0 0 var(--color-text-primary-token);
+    outline: 1px solid var(--color-text-primary-token);
+    outline-offset: -1px;
   }
 }
 
