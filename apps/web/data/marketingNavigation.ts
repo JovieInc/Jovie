@@ -60,10 +60,10 @@ export const MARKETING_CUSTOMERS_FLYOUT = {
   id: 'customers',
   // One audience today, so the header shows its name, not a menu title that
   // promises customer stories.
-  label: 'Artists',
+  label: 'For artists',
   heading: 'Artists',
   links: eligibleLinks([
-    { href: APP_ROUTES.ARTIST_PROFILES, label: 'Artists' },
+    { href: APP_ROUTES.ARTIST_PROFILES, label: 'For artists' },
   ] as const satisfies readonly MarketingNavLink[]),
 } as const satisfies MarketingNavFlyoutMenu;
 

@@ -22,7 +22,7 @@ describe('blog post: the-suno-playbook-teardown', () => {
       authorUsername: 'tim',
       authorTitle: 'Founder at Jovie',
       authorProfile: '/tim',
-      image: '/images/blog/suno-playbook.webp',
+      image: '/images/blog/suno-playbook.svg',
     });
   });
 

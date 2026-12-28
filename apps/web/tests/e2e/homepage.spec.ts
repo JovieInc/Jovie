@@ -183,7 +183,7 @@ test.describe('Homepage', () => {
     await expect(header.getByRole('button', { name: /Customers/ })).toHaveCount(
       0
     );
-    await expect(header.getByRole('link', { name: 'Artists' })).toHaveAttribute(
+    await expect(header.getByRole('link', { name: 'For artists' })).toHaveAttribute(
       'href',
       '/artist-profiles'
     );

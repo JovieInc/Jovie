@@ -522,6 +522,7 @@ export const NAV_LABEL_DESTINATIONS = Object.freeze({
   'Audience capture': ['ARTIST_PROFILES'],
   'Audience reactivation': ['ARTIST_PROFILES'],
   'Release System': ['LAUNCH'],
+  'For artists': ['ARTIST_PROFILES'],
   'Artist Directory': ['ARTISTS'],
   About: ['ABOUT'],
   Blog: ['BLOG'],
@@ -547,7 +548,6 @@ function describeDestination(destination) {
 export function allowedNavDestinations(label) {
   const key = label.trim();
   if (PERSONA_LABELS.has(key.toLowerCase())) {
-    if (key === 'Artists') return ['ARTIST_PROFILES'];
     return [`SOLUTIONS_${key.toUpperCase()}`];
   }
   return Object.hasOwn(NAV_LABEL_DESTINATIONS, key)

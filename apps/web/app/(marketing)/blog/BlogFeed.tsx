@@ -23,7 +23,7 @@ function BlogHeroFrame({ children }: Readonly<{ children: ReactNode }>) {
     <div className='marketing-hero-dock relative overflow-hidden'>
       <MarketingHero
         variant='left'
-        className='relative z-10 pb-10 sm:pb-12 lg:pb-14'
+        className='relative z-10'
         testId='marketing-section-hero'
         sectionVariant='left-none'
         sectionOwner='apps/web/app/(marketing)/blog/BlogFeed.tsx'
@@ -70,7 +70,9 @@ export function BlogFeed({ entries }: Readonly<BlogFeedProps>) {
         data-marketing-owner='apps/web/app/(marketing)/blog/BlogFeed.tsx'
       >
         <MarketingContainer width='page' className='pb-20 sm:pb-28'>
-          <div className='mb-14 grid grid-cols-1'>
+          <div className='marketing-divider mb-10' />
+
+          <div className='mb-10 grid grid-cols-1'>
             <BlogCard
               post={featured.post}
               author={featured.author}
@@ -79,7 +81,7 @@ export function BlogFeed({ entries }: Readonly<BlogFeedProps>) {
           </div>
 
           {remaining.length > 0 && (
-            <div className='grid grid-cols-1 gap-x-8 gap-y-12 md:grid-cols-2 lg:grid-cols-3'>
+            <div className='grid grid-cols-1 gap-8 md:grid-cols-2'>
               {remaining.map(({ post, author }) => (
                 <BlogCard key={post.slug} post={post} author={author} />
               ))}

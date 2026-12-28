@@ -9,7 +9,7 @@ export function BlogTableOfContents({ toc }: BlogTableOfContentsProps) {
   return (
     <PublicTableOfContents
       toc={toc}
-      stickyClassName='max-xl:hidden xl:sticky xl:top-24 xl:self-start'
+      stickyClassName='max-lg:hidden lg:sticky lg:top-24 lg:self-start'
       trackActiveHeading
     />
   );

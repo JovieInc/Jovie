@@ -56,6 +56,16 @@ describe('LogoLink', () => {
     }
   );
 
+  it('draws the shared folding wordmark when a header asks for it', () => {
+    const { rerender } = render(<LogoLink collapsed={false} />);
+    const name = screen
+      .getByRole('link', { name: 'Jovie' })
+      .querySelector('.jovie-wordmark');
+    expect(name).not.toHaveAttribute('data-collapsed');
+    rerender(<LogoLink collapsed />);
+    expect(name).toHaveAttribute('data-collapsed', 'true');
+  });
+
   it('shows the mark alone for the icon, with no name beside it', () => {
     render(<LogoLink variant='icon' />);
     const link = screen.getByRole('link', { name: 'Jovie' });

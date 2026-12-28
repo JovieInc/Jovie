@@ -124,7 +124,27 @@ describe('HeaderNav docked scroll state', () => {
         logoVariant='word'
       />
     );
-    expect(logo.querySelectorAll('svg')).toHaveLength(1);
+    expect(logo.querySelectorAll('.jovie-wordmark')).toHaveLength(1);
     expect(logo.querySelector('[data-brand-mark-size]')).toBeNull();
+  });
+
+  it('folds the name into its O while scrolled and opens it at the top', () => {
+    vi.stubGlobal('IntersectionObserver', undefined);
+    render(
+      <HeaderNav authMode='public-static' presentation='marketing-glass' />
+    );
+    const link = screen.getByRole('link', { name: 'Jovie' });
+    const name = link.querySelector('.jovie-wordmark');
+    expect(name).not.toHaveAttribute('data-collapsed');
+
+    setScrollY(HEADER_DOCK_SCROLL_THRESHOLD_PX + 1);
+    fireEvent.scroll(window);
+    expect(name).toHaveAttribute('data-collapsed', 'true');
+    // Same element, same link, same spoken name.
+    expect(screen.getByRole('link', { name: 'Jovie' })).toBe(link);
+
+    setScrollY(0);
+    fireEvent.scroll(window);
+    expect(name).not.toHaveAttribute('data-collapsed');
   });
 });

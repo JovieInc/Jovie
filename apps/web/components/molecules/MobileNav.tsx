@@ -362,9 +362,7 @@ export function MobileNav({
                   }}
                 >
                   {publicActions && !showAuthenticatedAction ? (
-                    <div className='flex justify-center py-1.5'>
-                      {publicActions(close)}
-                    </div>
+                    <div className='py-1.5'>{publicActions(close)}</div>
                   ) : (
                     <MobileNavCta
                       showAuthenticatedAction={showAuthenticatedAction}

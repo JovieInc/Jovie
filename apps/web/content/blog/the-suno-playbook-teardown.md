@@ -10,8 +10,8 @@ authorTitle: Founder at Jovie
 authorProfile: /tim
 category: Music Business
 tags: suno, AI music, music discovery, catalog, distribution
-image: /images/blog/suno-playbook.webp
-imageAlt: A needle on a spinning pink record.
+image: /images/blog/suno-playbook.svg
+imageAlt: Abstract blue gradient.
 ---
 
 Suno can help you make a track. It can't tell you who will care about it. Before you make a catalog's worth of music, try putting one song in front of people who have a reason to listen. It can be a new release or something you put out years ago.

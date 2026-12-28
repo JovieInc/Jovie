@@ -6760,15 +6760,10 @@ function evaluateAlbumArtProviderContract(vars: EvalVars) {
     doesNotProbeOidcToken: !gatewayAuthSource.includes(
       'process.env.VERCEL_OIDC_TOKEN'
     ),
-    declaresDefaultImagineModel: modelSource.includes(
-      "export const ALBUM_ART_GATEWAY_IMAGE_MODEL = 'spacexai/grok-imagine-image'"
+    declaresAllowedImageModel: modelSource.includes(
+      "export const ALBUM_ART_GATEWAY_IMAGE_MODEL = 'meta/muse-image-2.0'"
     ),
-    allowsEnvModelOverride: sourceHasOrderedFragments(providerSource, [
-      'const override = env.ALBUM_ART_IMAGE_MODEL?.trim();',
-      "if (override?.includes('/'))",
-      'return override;',
-      'return ALBUM_ART_GATEWAY_IMAGE_MODEL;',
-    ]),
+    hasNoEnvModelOverride: !providerSource.includes('ALBUM_ART_IMAGE_MODEL'),
     failsBeforeProviderCallWhenKeyMissing: sourceHasOrderedFragments(
       providerSource,
       [
@@ -6783,7 +6778,7 @@ function evaluateAlbumArtProviderContract(vars: EvalVars) {
     doesNotImportDirectXaiProvider: !providerSource.includes('@ai-sdk/xai'),
     doesNotReadXaiApiKey: !providerSource.includes('XAI_API_KEY'),
     forwardsOnlyPromptText: providerSource.includes('prompt: params.prompt'),
-    requestsSquareImages: providerSource.includes("aspectRatio: '1:1'"),
+    requestsSquareImages: providerSource.includes("size: '2000x2000'"),
     requestsThreeImages: providerSource.includes('n: 3'),
     acceptsUint8ArrayImages: textIncludesAll(providerSource, [
       'readonly uint8Array?: Uint8Array',

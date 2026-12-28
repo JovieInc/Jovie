@@ -10,8 +10,8 @@ authorTitle: Founder at Jovie
 authorProfile: /tim
 category: Release Strategy
 tags: release strategy, momentum, content calendar, marketing
-image: /images/blog/friday-problem.webp
-imageAlt: A DJ booth in blue light before the room fills.
+image: /images/blog/friday-problem.svg
+imageAlt: Abstract artwork for The Friday Problem.
 ---
 
 # The Friday Problem

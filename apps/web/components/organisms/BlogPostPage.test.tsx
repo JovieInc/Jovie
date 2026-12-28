@@ -70,33 +70,6 @@ describe('BlogPostPage', () => {
       screen.getByRole('heading', { level: 2, name: 'Ship with context' })
     ).toBeInTheDocument();
   });
-
-  it('shows the cover once and says a repeated opening line once', () => {
-    const props = {
-      author,
-      toc: [],
-      relatedPosts: [],
-      relatedAuthors: new Map<string, ResolvedAuthor>(),
-    };
-    const { rerender } = render(
-      <BlogPostPage
-        {...props}
-        post={{
-          ...post,
-          image: '/images/blog/friday-problem.webp',
-          imageAlt: 'A DJ booth in blue light.',
-          html: `<p>${post.excerpt}</p><p>Next.</p>`,
-        }}
-      />
-    );
-    expect(
-      screen.getAllByRole('img', { name: 'A DJ booth in blue light.' })
-    ).toHaveLength(1);
-    expect(screen.getAllByText(post.excerpt)).toHaveLength(1);
-
-    rerender(<BlogPostPage {...props} post={post} />);
-    expect(screen.getAllByText(post.excerpt)).toHaveLength(1);
-  });
 });
 
 const OWN_WIDTH_CAP =

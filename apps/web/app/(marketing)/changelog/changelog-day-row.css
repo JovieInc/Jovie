@@ -245,26 +245,13 @@
   text-underline-offset: 0.2em;
 }
 
-/* The list's own bottom padding is the only gap above the controls. */
 .changelog-load-earlier {
-  margin-top: calc(-1 * var(--space-4));
+  border-top: 1px solid var(--color-border-subtle);
+  padding-top: var(--space-6);
 }
 
 .changelog-archive {
-  margin-top: var(--space-1);
-}
-
-@media (min-width: 1024px) {
-  .changelog-load-earlier,
-  .changelog-archive {
-    /* Same centred reading column as the posts above. */
-    width: min(45rem, 100%);
-    margin-inline: auto;
-  }
-
-  .changelog-load-earlier {
-    margin-top: calc(-1 * var(--space-10));
-  }
+  margin-top: var(--space-6);
 }
 
 @media (max-width: 1023px) {

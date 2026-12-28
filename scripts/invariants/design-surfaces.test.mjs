@@ -365,7 +365,7 @@ describe('founder design invariants (JOV-INV-038)', () => {
     assert.deepEqual(
       scanNavSemantics(
         'apps/web/data/marketingNavigation.ts',
-        "const L = [{ href: APP_ROUTES.CLI, label: 'CLI' }, { label: 'Artists', href: APP_ROUTES.ARTIST_PROFILES }];"
+        "const L = [{ href: APP_ROUTES.CLI, label: 'CLI' }, { label: 'For artists', href: APP_ROUTES.ARTIST_PROFILES }];"
       ),
       []
     );
@@ -374,7 +374,7 @@ describe('founder design invariants (JOV-INV-038)', () => {
   it('deliberate red: rejects a persona label routed to an unrelated non-tooling page', () => {
     const findings = scanNavSemantics(
       NAVIGATION_SOURCE,
-      "const L = [{ href: APP_ROUTES.PRICING, label: 'Artists' }];"
+      "const L = [{ href: APP_ROUTES.PRICING, label: 'For artists' }];"
     );
     assert.deepEqual(
       findings.map(item => item.rule),

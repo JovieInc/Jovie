@@ -31,7 +31,7 @@ describe('/solutions/artists artist solution route (JOV-5861)', () => {
 
   it('is reachable from the published header through its successor page', () => {
     const artistsLink = MARKETING_CUSTOMERS_FLYOUT.links.find(
-      link => link.label === 'Artists'
+      link => link.label === 'For artists'
     );
     expect(artistsLink?.href).toBe('/artist-profiles');
   });

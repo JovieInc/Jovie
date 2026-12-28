@@ -10,8 +10,8 @@ authorTitle: Founder at Jovie
 authorProfile: /tim
 category: Artist Management
 tags: contact info, manager changes, booking agents, music industry
-image: /images/blog/contact-problem.webp
-imageAlt: A closed flight case on a dark stage.
+image: /images/blog/contact-problem.svg
+imageAlt: Abstract artwork for The Contact Problem.
 ---
 
 # The Contact Problem
