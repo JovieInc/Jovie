@@ -133,6 +133,11 @@ export const ProofSent: Story = {
   },
 };
 
+/** The artist came back to the steps to copy the code or change their answer. */
+export const BackToSteps: Story = {
+  args: { proof: proofOf(sent), backToSteps: true },
+};
+
 /** The 24 hours we promised have passed. */
 export const ReviewLate: Story = {
   args: { proof: proofOf(sent), now: TWO_DAYS_LATER },

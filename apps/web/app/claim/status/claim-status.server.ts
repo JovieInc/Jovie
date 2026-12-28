@@ -5,7 +5,10 @@ import { redirect } from 'next/navigation';
 import { getOptionalAuth } from '@/lib/auth/cached';
 import { loadUpgradePreview } from '@/lib/billing/upgrade-preview.server';
 import { readArtistProof } from '@/lib/claim/artist-proof.server';
-import { readClaimVerification } from '@/lib/claim/claim-verification';
+import {
+  readClaimVerification,
+  readNameHold,
+} from '@/lib/claim/claim-verification';
 import { isReachHold } from '@/lib/claim/reach-hold';
 import { db } from '@/lib/db';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
@@ -30,7 +33,11 @@ export async function readClaimStatus(error: string | string[] | undefined) {
         .select({ settings: creatorProfiles.settings })
         .from(creatorProfiles)
         .where(eq(creatorProfiles.userId, userId))
-    ).some(row => isReachHold(readClaimVerification(row.settings)));
+    ).some(
+      row =>
+        readNameHold(row.settings) ||
+        isReachHold(readClaimVerification(row.settings))
+    );
   const [profile] =
     proof && (proof.stage === 'approved' || proof.stage === 'being_checked')
       ? await db

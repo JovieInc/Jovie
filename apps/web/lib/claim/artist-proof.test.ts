@@ -4,6 +4,7 @@ import {
   activeProofCode,
   artistProofStage,
   isProofReviewOnTime,
+  PROOF_WARNING,
   proofPasteText,
   withMoreProofRequested,
   withNewProofCode,
@@ -70,18 +71,31 @@ describe('proof codes', () => {
   );
 
   it('names Jovie and the page in the text to paste', () => {
-    const text = proofPasteText('mid', CODE);
+    const text = proofPasteText('mid', CODE, 'instagram_bio');
 
     expect(text).toContain('Jovie');
     expect(text).toContain('jov.ie/mid');
     expect(text).toContain(CODE);
-    expect(text).toContain("Didn't start this claim? Don't post this.");
+    expect(text).toContain(PROOF_WARNING);
   });
 
-  it('fits everything up to the code in a TikTok bio, even for the longest handle', () => {
-    const text = proofPasteText('a'.repeat(USERNAME_MAX_LENGTH), CODE);
+  it.each([
+    ['spotify_bio', 1500],
+    ['instagram_bio', 150],
+    ['x_bio', 160],
+    ['tiktok_bio', 80],
+    ['facebook_bio', 101],
+  ] as const)('fits a %s, even for the longest handle', (place, limit) => {
+    const handle = 'a'.repeat(USERNAME_MAX_LENGTH);
+    const text = proofPasteText(handle, CODE, place);
 
-    expect(text.indexOf(CODE) + CODE.length).toBeLessThanOrEqual(80);
+    expect(text.length).toBeLessThanOrEqual(limit);
+    expect(text).toContain(`jov.ie/${handle}`);
+    expect(text.endsWith(CODE) || text.includes(PROOF_WARNING)).toBe(true);
+  });
+
+  it('falls back to the code alone when nothing longer fits', () => {
+    expect(proofPasteText('a'.repeat(60), CODE, 'tiktok_bio')).toBe(CODE);
   });
 });
 

@@ -6,6 +6,7 @@ import { paidScreen } from '@/lib/billing/offer/paid';
 import {
   isProofPlace,
   PROOF_PLACE_LABELS,
+  PROOF_WARNING,
   proofPasteText,
 } from '@/lib/claim/artist-proof';
 import { PROOF_PLACES, type ProofPlace } from '@/lib/claim/claim-verification';
@@ -17,14 +18,19 @@ export function ProofForm({
   handle,
   code,
   expiresAt,
+  place: sentPlace = 'spotify_bio',
   sendProofAction,
 }: {
   readonly handle: string;
   readonly code: string;
   readonly expiresAt: Date;
+  /** Where the artist already said the code is, when they come back. */
+  readonly place?: ProofPlace;
   readonly sendProofAction: (code: string, formData: FormData) => Promise<void>;
 }) {
-  const [selected, setSelected] = useState<ProofPlace>('spotify_bio');
+  const [selected, setSelected] = useState<ProofPlace>(sentPlace);
+  const text = proofPasteText(handle, code, selected);
+  const place = PROOF_PLACE_LABELS[selected].replace(/ bio$/, '');
   return (
     <form
       action={sendProofAction.bind(null, code)}
@@ -33,10 +39,15 @@ export function ProofForm({
       <ol className='ms-5 list-decimal space-y-5 marker:text-secondary-token'>
         <li className='ps-2.5'>
           <p className='mb-2 font-medium'>{copy}</p>
-          <CopyProofText text={proofPasteText(handle, code)} />
+          {/* A new line is a new copy, so the button stops saying Copied. */}
+          <CopyProofText key={text} text={text} />
+          {!text.includes(PROOF_WARNING) && (
+            <p className='mt-2 text-pretty text-xs leading-5 text-secondary-token'>
+              {PROOF_WARNING}
+            </p>
+          )}
           <p className='sr-only'>
-            If the text doesn’t fit, end it right after the code. This code
-            works until{' '}
+            This code works until{' '}
             {expiresAt.toLocaleDateString('en-US', {
               month: 'long',
               day: 'numeric',
@@ -53,31 +64,31 @@ export function ProofForm({
             name='place'
             aria-labelledby='proof-place'
             value={selected}
-            onValueChange={place => {
-              if (isProofPlace(place)) setSelected(place);
+            onValueChange={next => {
+              if (isProofPlace(next)) setSelected(next);
             }}
             className='flex flex-wrap'
           >
-            {PROOF_PLACES.map(place => (
+            {PROOF_PLACES.map(option => (
               <label
-                key={place}
-                htmlFor={place}
+                key={option}
+                htmlFor={option}
                 className='relative flex min-h-11 cursor-pointer items-center'
               >
                 <RadioGroupItem
-                  id={place}
-                  value={place}
+                  id={option}
+                  value={option}
                   className='peer absolute sr-only'
                 />
                 <span className='flex h-8 items-center rounded-full bg-on-media/10 px-3 text-xs font-medium peer-aria-checked:bg-on-media/20 peer-aria-checked:ring-2 peer-aria-checked:ring-inset peer-aria-checked:ring-current peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2'>
-                  {PROOF_PLACE_LABELS[place].replace(/ bio$/, '')}
+                  {PROOF_PLACE_LABELS[option].replace(/ bio$/, '')}
                 </span>
               </label>
             ))}
           </RadioGroup>
           {selected !== 'spotify_bio' && (
             <p className='mt-1 text-pretty text-xs leading-5 text-secondary-token'>
-              {paidScreen.otherBios}
+              {paidScreen.otherBios(place)}
             </p>
           )}
         </li>
@@ -88,9 +99,7 @@ export function ProofForm({
             variant='primary'
             className='mt-2.5 w-full whitespace-normal'
           >
-            {paidScreen.submit(
-              PROOF_PLACE_LABELS[selected].replace(/ bio$/, '')
-            )}
+            {paidScreen.submit(place)}
           </Button>
         </li>
       </ol>

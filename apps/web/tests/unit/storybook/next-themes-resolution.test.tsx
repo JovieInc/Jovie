@@ -152,6 +152,7 @@ describe('Storybook next-themes resolution', () => {
         'FanClaimMenu',
         'ClaimedTrackOnAlbum',
         'GetAlerts',
+        'ReturningFanSeesAlertsOnce',
       ],
     };
     for (const [file, exports] of Object.entries(releaseStoryExports)) {

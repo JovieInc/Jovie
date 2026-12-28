@@ -143,6 +143,8 @@ export async function PUT(req: Request) {
       const existingLinks = await tx
         .select({
           id: socialLinks.id,
+          platform: socialLinks.platform,
+          url: socialLinks.url,
           sourceType: socialLinks.sourceType,
           version: socialLinks.version,
         })
@@ -196,7 +198,11 @@ export async function PUT(req: Request) {
         200,
         successResponse
       );
-      await syncPrimaryMusicUrlsFromSocialLinks(tx, profileId);
+      await syncPrimaryMusicUrlsFromSocialLinks(
+        tx,
+        profileId,
+        existingLinks.filter(link => removableIds.includes(link.id))
+      );
       await invalidateSocialLinksCache(profileId, profile.usernameNormalized);
       const enrichmentPromise = enqueueProfileEnrichment({
         links: insertPayloadResult.linkUrls,
