@@ -44,6 +44,9 @@ case "${1:-}" in
       refs/secret-scan/repair-base)
         printf '%s\n' "$SECRET_SCAN_REMOTE_BASE_SHA"
         ;;
+      --absolute-git-dir)
+        printf '%s\n' "${SCAN_TEST_GIT_DIR:-/nonexistent}"
+        ;;
       *)
         printf '%s\n' '0123456789abcdef0123456789abcdef01234567'
         ;;
@@ -91,6 +94,14 @@ case "${SCAN_TEST_SCENARIO:-}" in
     ;;
   widened | in-range-finding | mixed | full-allowlisted | full-blocked)
     # JSON findings use the same attributions as the installed scanner.
+    for commit in ${TRUFFLEHOG_FAKE_FINDING_COMMITS:-}; do
+      printf '{"DetectorName":"Postgres","Raw":"fixture","Verified":false,"SourceMetadata":{"Data":{"Git":{"commit":"%s","file":".env.example","line":7}}}}\n' "$commit"
+    done
+    exit 183
+    ;;
+  prepared)
+    printf '%s\n' "$*" >"$TRUFFLEHOG_ARGS"
+    printf '%s\n' "$PATH" >"$TRUFFLEHOG_PATH"
     for commit in ${TRUFFLEHOG_FAKE_FINDING_COMMITS:-}; do
       printf '{"DetectorName":"Postgres","Raw":"fixture","Verified":false,"SourceMetadata":{"Data":{"Git":{"commit":"%s","file":".env.example","line":7}}}}\n' "$commit"
     done
@@ -330,6 +341,8 @@ if grep -q 'range widened below exact base' \
   "$TEST_ROOT/in-range-finding.output"; then
   fail 'in-range findings must not emit the out-of-range classification'
 fi
+
+source "$REPO_ROOT/scripts/security/test-fixtures/scan-prepared-cases.sh"
 
 # Mixed attribution: the in-range finding decides the failure; the
 # out-of-range one is still classified.

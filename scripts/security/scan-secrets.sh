@@ -23,6 +23,8 @@ EXCLUDE_PATHS="$REPO_ROOT/.trufflehog-exclude.txt"
 # the binary sha256 pinned in scanner-pins.txt on every path.
 # shellcheck source=scripts/security/fetch-scanner.sh
 source "$REPO_ROOT/scripts/security/fetch-scanner.sh"
+# shellcheck source=scripts/security/prepared-scan.sh
+source "$REPO_ROOT/scripts/security/prepared-scan.sh"
 
 ensure_gitleaks() {
   if [[ -n "${GITLEAKS_BIN:-}" ]]; then
@@ -380,7 +382,7 @@ run_trufflehog_git() {
   # patches, where an LFS file is its pointer, so skip the smudge.
   export GIT_LFS_SKIP_SMUDGE=1
   # shellcheck disable=SC2046
-  "$TRUFFLEHOG_BIN" git file://"$REPO_ROOT" "$@" $(trufflehog_exclude_args) --no-update --json \
+  trufflehog_run "$TRUFFLEHOG_BIN" git "$(trufflehog_git_uri)" "$@" $(trufflehog_exclude_args) --no-update --json \
     >"$out" 2>"$log" || status=$?
   if [[ $status -ne 0 ]] && grep -qiE "$CLONE_CORRUPTION_SIGNATURE" "$log"; then
     echo "::error title=Secret scan checkout corruption::TruffleHog could not read the runner's Git object store; repairing the checkout and retrying once." >&2
@@ -396,11 +398,15 @@ run_trufflehog_git() {
     : >"$log"
     : >"$out"
     # shellcheck disable=SC2046
-    "$TRUFFLEHOG_BIN" git file://"$REPO_ROOT" "$@" $(trufflehog_exclude_args) --no-update --json \
+    trufflehog_run "$TRUFFLEHOG_BIN" git "$(trufflehog_git_uri)" "$@" $(trufflehog_exclude_args) --no-update --json \
       >"$out" 2>"$log" || status=$?
   fi
   cat "$log"
   if [[ "$status" -eq 0 || "$status" -eq 183 ]]; then
+    map_prepared_trufflehog_commits "$out" || {
+      rm -f "$log" "$out"
+      return 1
+    }
     filter_trufflehog_findings Git "$out" || filtered_status=$?
     if [[ "$status" -eq 0 ]] || grep -q '[^[:space:]]' "$out"; then
       status="$filtered_status"
@@ -464,12 +470,13 @@ classify_trufflehog_ci_pr_findings() {
 run_trufflehog_ci_pr() {
   local base_commit scan_log status classify_status
   base_commit="$(git rev-parse "$BASE_REF")"
+  prepared_scan_validate "$base_commit" || return 1
 
   echo "Running trufflehog git since ${BASE_REF} (${base_commit})..."
   scan_log="$(mktemp)"
   status=0
   run_trufflehog_git \
-    --since-commit "$base_commit" \
+    --since-commit "$(trufflehog_scan_base "$base_commit")" \
     --branch HEAD \
     --no-verification \
     --fail >"$scan_log" 2>&1 || status=$?
