@@ -69,7 +69,7 @@ describe('an answer in the Ovie Inbox that was not saved (JOV-18373)', () => {
     );
     fireEvent.click(await screen.findByRole('button', { name: 'Reject' }));
     expect(await screen.findByTestId('decision-card-error')).toHaveTextContent(
-      'Not saved. The payment to refund could not be found'
+      'Not saved. No payment was found to give back'
     );
     expect(screen.queryByText(/already recorded/)).not.toBeInTheDocument();
     expect(screen.queryByTestId('ovie-inbox-receipt')).not.toBeInTheDocument();

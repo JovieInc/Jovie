@@ -1,8 +1,11 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const requireCurrentAdminPageAccess = vi.fn();
+const push = vi.fn();
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 vi.mock(
   '@/components/features/admin/design-review-inbox/DesignReviewInboxWorkbench',
   () => ({
@@ -76,14 +79,12 @@ describe('guarded Ovie Operator Inbox destination', () => {
     const { default: InboxPage } = await import('./page');
     render(await InboxPage({ searchParams: Promise.resolve({}) }));
     expect(screen.getByTestId('existing-unified-inbox')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Decisions' })).toHaveAttribute(
-      'aria-current',
-      'page'
+    expect(screen.getByRole('tab', { name: 'Decisions' })).toHaveAttribute(
+      'aria-selected',
+      'true'
     );
-    expect(screen.getByRole('link', { name: 'Design' })).toHaveAttribute(
-      'href',
-      '/app/ov/inbox?view=design'
-    );
+    await userEvent.setup().click(screen.getByRole('tab', { name: 'Design' }));
+    expect(push).toHaveBeenCalledWith('/app/ov/inbox?view=design');
   });
 
   it('opens a design capture inside the same inbox', async () => {

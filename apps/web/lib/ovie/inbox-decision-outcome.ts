@@ -11,7 +11,7 @@ const ALREADY_DECIDED = new Set(['already_decided', 'already_reviewed']);
 /** Why nothing was saved, in words that say what to do about it. */
 const REFUSED: Readonly<Record<string, string>> = {
   no_subscription:
-    'Not saved. The payment to refund could not be found, so the claim was not rejected.',
+    'Not saved. No payment was found to give back, so this was not rejected.',
   identity_conflict:
     'Not saved. Another account already holds this artist, so the claim was not approved.',
   decision_in_progress:

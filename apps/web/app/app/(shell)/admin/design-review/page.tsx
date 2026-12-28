@@ -1,18 +1,21 @@
-import { redirect } from 'next/navigation';
-import { APP_ROUTES } from '@/constants/routes';
+import type { Metadata } from 'next';
+import { requireCurrentAdminPageAccess } from '@/lib/admin/page-access';
+import InboxPage from '../inbox/page';
+
+export const metadata: Metadata = { title: 'Operator Inbox | Ovie' };
+export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
 
 /**
  * Design Review is a view of the one inbox now (JOV-18373). Links already
- * posted to Linear and pull requests keep opening their capture.
+ * posted to Linear and pull requests keep opening their capture here.
  */
 export default async function DesignReviewInboxPage({
   searchParams,
 }: Readonly<{
   readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
 }>) {
+  await requireCurrentAdminPageAccess();
   const { item } = await searchParams;
-  const id = Array.isArray(item) ? item[0] : item;
-  redirect(
-    `${APP_ROUTES.ADMIN_INBOX}?view=design${id ? `&item=${encodeURIComponent(id)}` : ''}`
-  );
+  return InboxPage({ searchParams: Promise.resolve({ view: 'design', item }) });
 }
