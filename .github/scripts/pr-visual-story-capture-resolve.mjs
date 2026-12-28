@@ -92,6 +92,16 @@ const artistClaimInputs = new Set([
 ]);
 
 export function resolveStoryCaptureRoute(file, changedFiles = []) {
+  if (
+    file ===
+    'apps/web/components/features/dashboard/organisms/profile-contact-sidebar/WebsiteBatch.tsx'
+  )
+    return '/iframe.html?id=profile-artistwebsites--checked&viewMode=story';
+  if (
+    file ===
+    'apps/web/components/features/profile/templates/ProfileWebsiteLinks.tsx'
+  )
+    return '/iframe.html?id=profile-artistwebsites--published&viewMode=story';
   if (contentStressInputs.has(file))
     return '/iframe.html?id=design-system-content-stress--matrix&viewMode=story';
   if (file === 'apps/web/app/api/creator/route.ts')

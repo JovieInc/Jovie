@@ -75,8 +75,36 @@ function ArtistWebsites() {
 const meta = {
   title: 'Profile/ArtistWebsites',
   component: ArtistWebsites,
-  parameters: { layout: 'fullscreen' },
+  parameters: { layout: 'fullscreen', themes: { themeOverride: 'dark' } },
 } satisfies Meta<typeof ArtistWebsites>;
 export default meta;
 
-export const WebsiteReview: StoryObj<typeof meta> = {};
+type Story = StoryObj<typeof meta>;
+export const WebsiteReview: Story = {};
+
+const checkLinks: Story['play'] = async ({ canvas, userEvent }) => {
+  await userEvent.click(canvas.getByLabelText('Add Link'));
+  await userEvent.paste(
+    'https://tickets.example/été\nhttps://scam9.example\nhttps://shop.example'
+  );
+  for (const [index, title] of [
+    [1, 'Billets'],
+    [3, 'Boutique'],
+  ] as const) {
+    const input = await canvas.findByLabelText(`Link name ${index}`);
+    await userEvent.clear(input);
+    await userEvent.type(input, title);
+  }
+  await userEvent.click(canvas.getByRole('button', { name: 'Add to page' }));
+  await canvas.findByText('This address is not safe to open.');
+  await canvas.findByRole('button', { name: 'Done' });
+};
+export const Checked: Story = { play: checkLinks };
+export const Published: Story = {
+  play: async context => {
+    await checkLinks(context);
+    const { canvas, userEvent } = context;
+    await userEvent.click(canvas.getByRole('button', { name: 'Done' }));
+    await canvas.findByRole('link', { name: 'Boutique' });
+  },
+};

@@ -13,29 +13,17 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {
-  decorators: [
-    Story => (
-      <WebsiteLinksContext
-        value={[
-          { id: 'shop', href: '/out/w_abcdefghijklmnop', title: 'Boutique' },
-          { id: 'tickets', href: '/out/w_qrstuvwxyz012345', title: 'Billets' },
-        ]}
-      >
-        <Story />
-      </WebsiteLinksContext>
-    ),
-  ],
-};
-export const Empty: Story = {};
-function namedLink(title: string, dir: 'ltr' | 'rtl'): Story {
+function namedLinks(titles: string[], dir: 'ltr' | 'rtl' = 'ltr'): Story {
+  const links = titles.map((title, index) => ({
+    id: title,
+    href: index ? '/out/w_qrstuvwxyz012345' : '/out/w_abcdefghijklmnop',
+    title,
+  }));
   return {
     decorators: [
       Story => (
         <div dir={dir}>
-          <WebsiteLinksContext
-            value={[{ id: 'shop', href: '/out/w_abcdefghijklmnop', title }]}
-          >
+          <WebsiteLinksContext value={links}>
             <Story />
           </WebsiteLinksContext>
         </div>
@@ -43,5 +31,7 @@ function namedLink(title: string, dir: 'ltr' | 'rtl'): Story {
     ],
   };
 }
-export const LongContent: Story = namedLink('Boutique'.repeat(10), 'ltr');
-export const Rtl: Story = namedLink('تذاكر الحفل في مونتريال', 'rtl');
+export const Default: Story = namedLinks(['Boutique', 'Billets']);
+export const Empty: Story = {};
+export const LongContent: Story = namedLinks(['Boutique'.repeat(10)]);
+export const Rtl: Story = namedLinks(['تذاكر الحفل في مونتريال'], 'rtl');
