@@ -2,8 +2,12 @@
 
 import { Button } from '@jovie/ui';
 import Link from 'next/link';
+import { lazy, Suspense, useState } from 'react';
 import { PAGE_TOOLBAR_ACTION_BUTTON_CLASS } from '@/components/organisms/table';
-import type { PageToolbarAddOption } from '@/components/organisms/table/molecules/PageToolbarSlots';
+import {
+  PageToolbarAddMenu,
+  type PageToolbarAddOption,
+} from '@/components/organisms/table/molecules/PageToolbarSlots';
 import { APP_ROUTES } from '@/constants/routes';
 
 export interface LibraryAddOptionsInput {
@@ -58,20 +62,55 @@ export function buildLibraryAddOptions({
   return options;
 }
 
+const NewSongDrawer = lazy(() =>
+  import('./NewSongDrawer').then(m => ({ default: m.NewSongDrawer }))
+);
+
+export function LibraryAddMenu(props: LibraryAddOptionsInput) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <PageToolbarAddMenu
+        label={props.isImportingYouTube ? 'Importing…' : 'Add'}
+        options={[
+          { id: 'new-song', label: 'New Song', onSelect: () => setOpen(true) },
+          ...buildLibraryAddOptions(props),
+        ]}
+      />
+      {open && (
+        <Suspense fallback={null}>
+          <NewSongDrawer onClose={() => setOpen(false)} />
+        </Suspense>
+      )}
+    </>
+  );
+}
+
 /** Standalone ledger link for the empty Work state, which has no Add menu. */
 export function YouTubeLedgerLink() {
+  const [open, setOpen] = useState(false);
   return (
-    <Button
-      asChild
-      variant='ghost'
-      size='sm'
-      className={PAGE_TOOLBAR_ACTION_BUTTON_CLASS}
-    >
-      {/* Viewport prefetch of this dynamic route is two RSC requests on every
+    <>
+      <Button size='sm' onClick={() => setOpen(true)}>
+        New Song
+      </Button>
+      {open && (
+        <Suspense fallback={null}>
+          <NewSongDrawer onClose={() => setOpen(false)} />
+        </Suspense>
+      )}
+      <Button
+        asChild
+        variant='ghost'
+        size='sm'
+        className={PAGE_TOOLBAR_ACTION_BUTTON_CLASS}
+      >
+        {/* Viewport prefetch of this dynamic route is two RSC requests on every
           Work visit and pushes the shell persistence budget over its cap. */}
-      <Link href={APP_ROUTES.YOUTUBE_REVIVAL} prefetch={false}>
-        YouTube Ledger
-      </Link>
-    </Button>
+        <Link href={APP_ROUTES.YOUTUBE_REVIVAL} prefetch={false}>
+          YouTube Ledger
+        </Link>
+      </Button>
+    </>
   );
 }

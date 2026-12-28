@@ -40,6 +40,7 @@ export function releaseInstant(date: Date | string, zone?: string): Date {
 }
 
 export interface ReleaseCalendar {
+  readonly songCountdown?: boolean;
   readonly releaseTimeZone?: string;
   readonly revealDate?: string | null;
   readonly releaseDate: string | null;
@@ -51,6 +52,7 @@ export function releaseCalendar(
   return {
     releaseDate: release.releaseDate ?? null,
     revealDate: release.revealDate ?? null,
+    songCountdown: release.songCountdown,
     releaseTimeZone: release.releaseTimeZone,
   };
 }

@@ -9,6 +9,37 @@ import { DATES, FIXED_NOW } from '../../fixtures/release-dates';
 
 const ARTWORK_URL = 'https://cdn.jov.ie/releases/test-artwork.jpg';
 
+it('admits only explicitly published countdowns without a reveal or provider', () => {
+  const song = {
+    ...eligibleRelease({
+      releaseDate: '2027-01-08',
+      revealDate: null,
+      hasProviderLinks: false,
+      status: 'scheduled',
+    }),
+    songCountdown: true,
+    releaseTimeZone: 'America/Los_Angeles',
+  };
+  const before = new Date('2027-01-08T07:59Z');
+  const options = { requireProviderLinks: true };
+  expect(isPublicReleaseEligible(song, before, options)).toBe(true);
+  expect(
+    isPublicReleaseEligible(song, new Date('2027-01-08T08:00Z'), options)
+  ).toBe(true);
+  for (const change of [
+    { songCountdown: false },
+    { status: 'draft' },
+    { artworkUrl: null },
+    { releaseDate: null },
+    { approvalStatus: 'draft' as const },
+    { profileVisibility: 'hidden' as const },
+  ]) {
+    expect(
+      isPublicReleaseEligible({ ...song, ...change }, before, options)
+    ).toBe(false);
+  }
+});
+
 function eligibleRelease(
   overrides: Partial<{
     releaseDate: Date | string | null;

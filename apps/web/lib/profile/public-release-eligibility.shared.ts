@@ -20,6 +20,7 @@ type ReleaseDateInput = Date | string | null | undefined;
 
 export interface PublicReleaseEligibilityInput {
   readonly releaseDate: ReleaseDateInput;
+  readonly songCountdown?: boolean;
   readonly releaseTimeZone?: string;
   readonly revealDate?: ReleaseDateInput;
   readonly artworkUrl: string | null | undefined;
@@ -70,17 +71,23 @@ export function publicReleaseBlocker(
     !hasPublicReleaseArtwork(release.artworkUrl)
   )
     return 'Add a cover';
-  if (options.requireProviderLinks && release.hasProviderLinks !== true)
-    return 'Add a streaming link';
+  const phase = determineReleasePhase(
+    release.releaseDate,
+    release.revealDate,
+    now,
+    release.releaseTimeZone,
+    release.songCountdown
+  );
   if (
-    determineReleasePhase(
-      release.releaseDate,
-      release.revealDate,
-      now,
-      release.releaseTimeZone
-    ) !== 'mystery'
+    release.songCountdown &&
+    phase !== 'mystery' &&
+    !release.revealDate &&
+    hasPublicReleaseArtwork(release.artworkUrl)
   )
     return null;
+  if (options.requireProviderLinks && release.hasProviderLinks !== true)
+    return 'Add a streaming link';
+  if (phase !== 'mystery') return null;
   const date = release.releaseDate ? new Date(release.releaseDate) : null;
   if (!date || Number.isNaN(date.getTime())) return 'Set a release date';
   const reveal = release.revealDate ? new Date(release.revealDate) : null;

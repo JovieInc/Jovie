@@ -118,7 +118,6 @@ import {
 import { TableDependencyGuide } from '@/components/organisms/table/atoms/TableDependencyGuide';
 import { PageToolbarDivider } from '@/components/organisms/table/molecules/PageToolbarParts';
 import {
-  PageToolbarAddMenu,
   type PageToolbarAppliedFilter,
   PageToolbarFilterChips,
   PageToolbarSearch,
@@ -181,7 +180,7 @@ import {
 import { cn } from '@/lib/utils';
 import { capitalizeFirst } from '@/lib/utils/string-utils';
 import { CreatorPlacementsPanel } from './CreatorPlacementsPanel';
-import { buildLibraryAddOptions, YouTubeLedgerLink } from './LibraryImportMenu';
+import { LibraryAddMenu, YouTubeLedgerLink } from './LibraryImportMenu';
 import {
   LIBRARY_ACTION_CELL_CLASS,
   LIBRARY_CATALOG_SKELETON_CONFIG,
@@ -1449,18 +1448,15 @@ function LibraryToolbar({
             param={LIBRARY_SEARCH_PARAM}
             className='@max-5xl/work:w-28 @max-2xl/work:flex-1'
           />
-          <PageToolbarAddMenu
-            label={isImportingYouTube ? 'Importing…' : 'Add'}
-            options={buildLibraryAddOptions({
-              canSyncSpotify,
-              isSyncingSpotify,
-              onSyncSpotify,
-              youtubeConnected,
-              isImportingYouTube,
-              youtubeImportDisabled,
-              onImportYouTube,
-              onOpenLedger,
-            })}
+          <LibraryAddMenu
+            canSyncSpotify={canSyncSpotify}
+            isSyncingSpotify={isSyncingSpotify}
+            onSyncSpotify={onSyncSpotify}
+            youtubeConnected={youtubeConnected}
+            isImportingYouTube={isImportingYouTube}
+            youtubeImportDisabled={youtubeImportDisabled}
+            onImportYouTube={onImportYouTube}
+            onOpenLedger={onOpenLedger}
           />
         </>
       }

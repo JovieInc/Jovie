@@ -289,14 +289,15 @@ export default async function ContentSmartLinkPage({
   );
 
   const releasePhase = phaseForRelease(content);
-  const isUnreleased = releasePhase !== 'released';
+  const countdown = content.metadata?.songCountdown === true;
+  const isUnreleased = releasePhase !== 'released' || countdown;
 
   // Check if the creator's plan allows unreleased content features
   let showUnreleasedHero = false;
   let creatorEntitlements: Awaited<
     ReturnType<typeof getCreatorEntitlements>
   > | null = null;
-  if (isUnreleased) {
+  if (isUnreleased && !countdown) {
     creatorEntitlements = await getCreatorEntitlements(creator.id);
     showUnreleasedHero =
       creatorEntitlements.entitlements.booleans.canAccessFutureReleases;
@@ -501,6 +502,7 @@ function ContentPageBody({
     return (
       <ScheduledReleasePage
         release={{
+          ...(releasePhase === 'released' ? { awaitingLinks: true } : {}),
           slug: content.slug,
           title: content.title,
           artworkUrl: content.artworkUrl,
