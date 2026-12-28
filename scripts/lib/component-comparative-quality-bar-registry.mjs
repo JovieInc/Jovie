@@ -77,15 +77,15 @@ export const ATOM_MOLECULE_INVENTORY_RATCHET = deepFreeze([
   },
   {
     root: 'apps/web/components/**/atoms',
-    total: 118,
+    total: 119,
     sourceSetSha256:
-      '8a86884fd6aa119543f71f926816b747db96b0d6646f3b6b5530d807d6e19349',
+      'ade2bc1b3a6a5d100a7ee4689c0c39aafb7402c23bf1df1f86e16b35f7f5e249',
   },
   {
     root: 'apps/web/components/**/molecules',
-    total: 179,
+    total: 180,
     sourceSetSha256:
-      '69eedbb1d4e7a210cd8e6171a33bbb66159d1e773a505c93eb5de29abbcedcad',
+      'a7eeb97cdde1630f9b040892c2f4e9ab66323cf8c5e4c6102d2a33ba191f45f2',
   },
   {
     root: 'registered-out-of-taxonomy/atoms',

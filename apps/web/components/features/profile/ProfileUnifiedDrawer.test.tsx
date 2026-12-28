@@ -55,12 +55,7 @@ vi.mock('@/features/profile/AboutSection', () => ({
 }));
 
 vi.mock('@/features/profile/views/MenuView', () => ({
-  MenuView: (props: { onOpenReleaseCredits?: () => void }) => (
-    <div
-      data-testid='menu-view'
-      data-has-release-credits={String(Boolean(props.onOpenReleaseCredits))}
-    />
-  ),
+  MenuView: () => <div data-testid='menu-view' />,
 }));
 
 vi.mock('@/features/profile/TourModePanel', () => ({
@@ -323,27 +318,6 @@ describe('ProfileUnifiedDrawer', () => {
     ).not.toBeNull();
     expect(screen.getByTestId('pay-view')).toBeInTheDocument();
     expect(screen.queryByTestId('profile-pay-recipient')).toBeNull();
-  });
-
-  it('offers release credits from the menu only when a handler is provided', () => {
-    const { rerender } = render(
-      <ProfileUnifiedDrawer {...baseProps} view='menu' />
-    );
-    expect(screen.getByTestId('menu-view')).toHaveAttribute(
-      'data-has-release-credits',
-      'false'
-    );
-    rerender(
-      <ProfileUnifiedDrawer
-        {...baseProps}
-        view='menu'
-        onOpenReleaseCredits={vi.fn()}
-      />
-    );
-    expect(screen.getByTestId('menu-view')).toHaveAttribute(
-      'data-has-release-credits',
-      'true'
-    );
   });
 
   it('renders the unsubscribe control as a plain button, not a stray menuitem', () => {

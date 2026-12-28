@@ -9,16 +9,22 @@ import {
 /**
  * GtmFunnel is an async server component. Each story keeps its promise
  * outside render: React discards hook state while a first mount suspends, so
- * a promise created in render would be new on every retry. The lead report
+ * a promise created in render would be new on every retry. The promise is read
+ * in its own component, because Storybook calls a story's render inside a
+ * component that has hooks of its own. The lead report
  * comes from the Storybook mock of the leads reporting module.
  */
+function Resolved({ content }: Readonly<{ content: Promise<ReactNode> }>) {
+  return use(content);
+}
+
 function funnelStory(counts: LeadFunnelCounts, dir: 'ltr' | 'rtl' = 'ltr') {
   let funnel: Promise<ReactNode> | null = null;
   return function GtmFunnelStory() {
     funnel ??= GtmFunnelAsync({ counts });
     return (
       <div dir={dir} className='w-full max-w-2xl'>
-        {use(funnel)}
+        <Resolved content={funnel} />
       </div>
     );
   };

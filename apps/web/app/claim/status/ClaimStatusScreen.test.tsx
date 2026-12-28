@@ -14,6 +14,7 @@ import {
 import type { ClaimRefundStatus } from '@/lib/stripe/claim-rejection-refund';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ClaimStatusScreen } from './ClaimStatusScreen';
+import { claimView } from './claim-status';
 
 const NOW = new Date('2026-12-24T08:00:00.000Z');
 const LATER = new Date('2026-12-26T08:00:00.000Z');
@@ -45,13 +46,17 @@ const show = (
   render(
     <ClaimStatusScreen
       proof={
-        record && {
-          profileId: 'p1',
-          handle: 'mid',
-          record,
-          stage: artistProofStage(record)!,
-          refundStatus,
-        }
+        record &&
+        claimView(
+          {
+            profileId: 'p1',
+            handle: 'mid',
+            record,
+            stage: artistProofStage(record)!,
+            refundStatus,
+          },
+          now
+        )
       }
       now={now}
       waitingForSpotify={waitingForSpotify}
@@ -69,10 +74,9 @@ describe('ClaimStatusScreen', () => {
       'jov.ie/mid: code-1'
     );
     expect(screen.getAllByRole('radio')).toHaveLength(5);
-    expect(page()).toContain('within 24 hours');
     expect(page()).toContain('January 7');
     expect(
-      screen.getByRole('button', { name: 'I Added The Text' })
+      screen.getByRole('button', { name: 'It’s In My Spotify Bio' })
     ).toBeEnabled();
   });
 
@@ -80,9 +84,9 @@ describe('ClaimStatusScreen', () => {
     const sendProofAction = vi.fn();
     const { container } = show(withCode, { sendProofAction });
     await expectNoA11yViolations(container);
-    await userEvent.click(screen.getByRole('radio', { name: 'X bio' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'X' }));
     await userEvent.click(
-      screen.getByRole('button', { name: 'I Added The Text' })
+      screen.getByRole('button', { name: 'It’s In My X Bio' })
     );
     await waitFor(() => expect(sendProofAction).toHaveBeenCalledOnce());
     const [code, form] = sendProofAction.mock.calls[0];
@@ -101,6 +105,17 @@ describe('ClaimStatusScreen', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('gives an artist who can’t edit any of these bios a way to reach us', () => {
+    const { unmount } = show(withCode);
+    expect(screen.getByRole('link', { name: 'Email Support' })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/^mailto:/)
+    );
+    unmount();
+    show(sent);
+    expect(screen.queryByRole('link', { name: 'Email Support' })).toBeNull();
+  });
+
   it('offers a new code once the old one runs out', () => {
     show(withCode, { now: new Date('2027-01-08T08:00:00.000Z') });
     expect(screen.queryByTestId('proof-text')).toBeNull();
@@ -109,17 +124,20 @@ describe('ClaimStatusScreen', () => {
 
   it('says where we are looking, and owns up when we are late', () => {
     const { unmount } = show(sent);
-    expect(page()).toContain('within 24 hours of when you sent it');
+    expect(page()).toContain('X bio by');
+    expect(page()).toContain(
+      "A person checks within 24 hours. Keep the line up until Jovie shows you're confirmed."
+    );
     expect(page()).toContain('X bio');
     unmount();
     show(sent, { now: LATER });
-    expect(page()).toContain('longer than the 24 hours we promised');
+    expect(page()).toContain('longer than we said');
   });
 
   it('says when we need more proof', () => {
     show(withMoreProofRequested(sent, 'code-2', NOW));
     expect(
-      screen.getByRole('heading', { name: 'We need more proof' })
+      screen.getByRole('heading', { name: 'We couldn’t find it.' })
     ).toBeVisible();
     expect(screen.getByTestId('proof-text')).toHaveTextContent('code-2');
     expect(page()).toContain('Replace the old code with this one');
@@ -128,7 +146,10 @@ describe('ClaimStatusScreen', () => {
   it.each(['succeeded', 'pending', 'failed', null, undefined] as const)(
     'shows the Stripe refund result for %s',
     refundStatus => {
-      show({ ...sent, status: 'rejected' }, { refundStatus });
+      show(
+        { ...sent, paidAt: NOW.toISOString(), status: 'rejected' },
+        { refundStatus }
+      );
       expect(page()?.includes('refunded your first month')).toBe(
         refundStatus === 'succeeded'
       );
@@ -139,12 +160,16 @@ describe('ClaimStatusScreen', () => {
     }
   );
 
+  it('never mentions a refund for an unpaid claim', () => {
+    show({ ...sent, status: 'rejected' }, { refundStatus: 'succeeded' });
+    expect(page()).not.toMatch(/refund/i);
+  });
   it('mentions the bio text only to artists who sent it', () => {
     const { unmount } = show({ ...sent, status: 'verified' });
-    expect(page()).toContain('take the text out');
+    expect(page()).toContain('take the line out');
     unmount();
     show({ ...asked, status: 'verified' });
-    expect(page()).not.toContain('take the text out');
+    expect(page()).not.toContain('take the line out');
   });
 
   it('waits for Spotify without requesting proof or releasing the page', () => {

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { MarketingContainer } from './MarketingContainer';
 
 export interface MarketingDocHeadingProps {
   /** Id the enclosing section points its aria-labelledby at. */
@@ -18,5 +19,26 @@ export function MarketingDocHeading({
     >
       {children}
     </h2>
+  );
+}
+
+/** Keep the reading measure inside the same page gutter as the hero. */
+export function MarketingDocColumn({
+  width,
+  className,
+  children,
+}: {
+  readonly width: 'page' | 'prose';
+  readonly className?: string;
+  readonly children: ReactNode;
+}) {
+  return (
+    <MarketingContainer width='page' className={className}>
+      {width === 'prose' ? (
+        <div className='max-w-prose-canonical'>{children}</div>
+      ) : (
+        children
+      )}
+    </MarketingContainer>
   );
 }

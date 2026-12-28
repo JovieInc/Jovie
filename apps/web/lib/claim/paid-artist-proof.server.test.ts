@@ -28,6 +28,9 @@ vi.mock('@/lib/db', () => ({
     }),
   },
 }));
+vi.mock('./claim-review-sms.server', () => ({
+  notifyClaimReviewer: vi.fn(),
+}));
 vi.mock('@/lib/ovie/summer-card-filing.server', () => ({
   fileSummerCard: h.submitCard,
   decideSummerCard: vi.fn(),
@@ -68,7 +71,10 @@ describe('an artist who paid before they were admitted', () => {
   beforeEach(() => {
     h.saved = [];
     h.queueRecheck.mockReset().mockResolvedValue(undefined);
-    h.submitCard.mockReset().mockResolvedValue({ outcome: 'created' });
+    h.submitCard.mockReset().mockResolvedValue({
+      outcome: 'created',
+      card: { id: 'paid-artist-review' },
+    });
   });
 
   it('gets a proof code and keeps their payment', async () => {

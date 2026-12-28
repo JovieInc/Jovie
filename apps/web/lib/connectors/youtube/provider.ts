@@ -46,7 +46,7 @@ interface PlaylistItemsResponse extends PageInfo {
   }[];
 }
 
-interface VideosResponse {
+export interface VideosResponse {
   readonly etag?: string;
   readonly items?: readonly {
     readonly id: string;
@@ -189,7 +189,7 @@ function batches<T>(items: readonly T[], size: number): T[][] {
   return output;
 }
 
-function toChannelVideo(
+export function toChannelVideo(
   item: NonNullable<VideosResponse['items']>[number],
   channelId: string
 ): YouTubeChannelVideo | null {

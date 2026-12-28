@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "There is no list or data that can be empty: the component is one button, or its reserved space while the fan's state loads, which the unit test covers."
+  }
+}

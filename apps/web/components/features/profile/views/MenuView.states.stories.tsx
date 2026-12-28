@@ -43,6 +43,6 @@ export const EmptyOptionalEntries: Story = {};
 
 /** Right-to-left: every entry in an Arabic document direction. */
 export const RtlArabicDocument: Story = {
-  args: { hasTip: true, hasContacts: true, onOpenReleaseCredits: fn() },
+  args: { hasTip: true, hasContacts: true },
   decorators: [RtlFrame],
 };

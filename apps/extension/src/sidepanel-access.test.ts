@@ -42,7 +42,9 @@ describe('extension API origins', () => {
     'http://127.0.0.1:4000',
   ])('accepts %s from storage or an active tab', async origin => {
     setOverride(`${origin}/`);
-    expect(await resolveApiBaseUrl('https://distrokid.com')).toBe(origin);
+    expect(await resolveApiBaseUrl('https://workstation.awal.com')).toBe(
+      origin
+    );
     setOverride();
     expect(await resolveApiBaseUrl(`${origin}/sign-in?next=%2Fstart`)).toBe(
       origin

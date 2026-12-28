@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AUDIENCE_VISITS_LABEL } from '@/tests/e2e/utils/audience-visits-row';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import type { AudienceMember } from '@/types';
 import { AudienceMemberDetails } from './AudienceMemberDetails';
@@ -66,7 +67,10 @@ describe('AudienceMemberDetails certificate', () => {
     expect(screen.getByText('São Paulo')).toBeInTheDocument();
     expect(screen.getByText('instagram')).toBeInTheDocument();
     expect(screen.getByText('tour')).toBeInTheDocument();
-    expect(screen.getByText('8')).toBeInTheDocument();
+    // Every release reads the count from the span right after this label.
+    const count = screen.getByText(AUDIENCE_VISITS_LABEL).nextElementSibling;
+    expect(count?.tagName).toBe('SPAN');
+    expect(count).toHaveTextContent(/^8$/);
     await expectNoA11yViolations(container);
 
     await user.click(screen.getByRole('button', { name: /avery@example.com/ }));
@@ -80,6 +84,26 @@ describe('AudienceMemberDetails certificate', () => {
     );
     expect(screen.getByText('S%E3o')).toBeInTheDocument();
     await expectNoA11yViolations(container);
+  });
+
+  it('shows track activity instead of the default visit count for a contact', () => {
+    render(
+      <AudienceMemberDetails
+        member={{
+          ...member,
+          visits: 0,
+          latestActions: [
+            {
+              label: 'Listen',
+              eventType: 'content_checked_out',
+              objectType: 'track',
+            },
+          ],
+        }}
+      />
+    );
+    expect(screen.getByText('Opened a song link')).toBeInTheDocument();
+    expect(screen.queryByText(/visits/i)).toBeNull();
   });
 
   it('shows Unknown and em dashes for an empty visitor', async () => {

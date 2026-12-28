@@ -16,6 +16,7 @@ import { headers } from 'next/headers';
 import { notFound, permanentRedirect, redirect } from 'next/navigation';
 import { NextRequest } from 'next/server';
 import { cache } from 'react';
+import { creatorToArtist } from '@/app/[username]/[slug]/_lib/creator-to-artist';
 import { BASE_URL, UNKNOWN_ARTIST } from '@/constants/app';
 import { COMPANY_IDENTITY } from '@/data/companyIdentity';
 import { isSmartLinkCrawler } from '@/lib/analytics/smart-link-admission';
@@ -116,6 +117,8 @@ const getReleaseData = cache(async (releaseSlug: string, profileId: string) => {
         username: creatorProfiles.username,
         usernameNormalized: creatorProfiles.usernameNormalized,
         avatarUrl: creatorProfiles.avatarUrl,
+        userId: creatorProfiles.userId,
+        isClaimed: creatorProfiles.isClaimed,
         isPublic: creatorProfiles.isPublic,
         settings: creatorProfiles.settings,
         ownerEmail: users.email,
@@ -161,6 +164,8 @@ const getReleaseData = cache(async (releaseSlug: string, profileId: string) => {
       username: UNKNOWN_ARTIST,
       usernameNormalized: null,
       avatarUrl: null,
+      userId: null,
+      isClaimed: false,
     },
     creatorHandle: creator?.usernameNormalized ?? null,
   };
@@ -341,8 +346,16 @@ export default async function ReleaseSmartLinkPage({
     .filter(p => p.url);
 
   const allProviders = [...providers, ...secondaryProviders];
+  const isUnreleased = Boolean(
+    release.releaseDate && release.releaseDate > new Date()
+  );
   return (
     <ReleaseLandingPage
+      alertsArtist={
+        creator.isClaimed && !isUnreleased
+          ? creatorToArtist({ ...creator, id: profileId })
+          : null
+      }
       release={{
         title: release.title,
         artworkUrl: release.artworkUrl ?? null,

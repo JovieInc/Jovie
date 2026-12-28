@@ -12,6 +12,7 @@ import { permanentRedirect } from 'next/navigation';
 import type React from 'react';
 import { cache, Suspense } from 'react';
 import { renderPublicNotFoundResponse } from '@/app/[username]/_lib/public-not-found-response';
+import { creatorToArtist } from '@/app/[username]/[slug]/_lib/creator-to-artist';
 import { PreferredDspRedirect } from '@/app/[username]/[slug]/PreferredDspRedirect';
 import { PreserveSearchRedirect } from '@/app/[username]/[slug]/PreserveSearchRedirect';
 import {
@@ -30,6 +31,7 @@ import {
   UnreleasedReleaseHero,
   VideoReleasePage,
 } from '@/features/release';
+import { getReturningFanState } from '@/lib/analytics/returning-fan.server';
 import { getProviderConfidence } from '@/lib/discography/audio-qa';
 import {
   PRIMARY_PROVIDER_KEYS,
@@ -60,7 +62,6 @@ import {
 } from '@/lib/share/og-image-metadata';
 import { toDateOnlySafe, toISOStringOrNull } from '@/lib/utils/date';
 import { safeJsonLdStringify } from '@/lib/utils/json-ld';
-import type { Artist } from '@/types/db';
 import {
   checkPromoDownloads,
   getContentBySlug,
@@ -125,22 +126,6 @@ function directCountdown(handle: string, slug: string) {
   return isSignupCountdown(handle, slug)
     ? getSignupWalkCountdown(handle, slug)
     : null;
-}
-
-function creatorToArtist(creator: Creator): Artist {
-  return {
-    id: creator.id,
-    owner_user_id: creator.userId ?? '',
-    handle: creator.usernameNormalized,
-    spotify_id: '',
-    name: creator.displayName ?? creator.username,
-    image_url: creator.avatarUrl ?? undefined,
-    published: true,
-    is_verified: false,
-    is_featured: false,
-    marketing_opt_out: false,
-    created_at: new Date().toISOString(),
-  };
 }
 
 export default async function ContentSmartLinkPage({
@@ -320,6 +305,16 @@ export default async function ContentSmartLinkPage({
       creatorEntitlements.entitlements.booleans.canAccessFutureReleases;
   }
 
+  // Whether a returning fan sees Get Alerts once before skipping. Music videos
+  // render a page without it.
+  const returningFan =
+    creator.isClaimed &&
+    !isFixtureRequest &&
+    !isUnreleased &&
+    content.releaseType !== 'music_video'
+      ? await getReturningFanState()
+      : 'ended';
+
   // Check for promo downloads (released content only, not tracks or unreleased releases)
   const downloadUrl =
     !isFixtureRequest &&
@@ -357,6 +352,8 @@ export default async function ContentSmartLinkPage({
             contentId: content.id,
             smartLinkSlug: content.slug,
           }}
+          alertsArtistId={returningFan === 'ended' ? null : creator.id}
+          countVisit={returningFan === 'counting'}
         />
       )}
 
@@ -535,6 +532,7 @@ function ContentPageBody({
 
   return (
     <ReleaseLandingPage
+      alertsArtist={creator.isClaimed ? creatorToArtist(creator) : null}
       release={{
         title: content.title,
         artworkUrl: content.artworkUrl,

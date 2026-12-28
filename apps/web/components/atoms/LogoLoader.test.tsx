@@ -8,6 +8,7 @@ describe('LogoLoader', () => {
 
     const loader = screen.getByRole('status', { name: 'Loading profile' });
     expect(loader).toHaveAttribute('aria-live', 'polite');
+    expect(screen.getAllByRole('status')).toHaveLength(1);
 
     const mark = loader.querySelector('svg');
     expect(mark).toHaveAttribute('height', '24');

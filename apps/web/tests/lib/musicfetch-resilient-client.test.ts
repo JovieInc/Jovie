@@ -39,10 +39,24 @@ vi.mock('@/lib/utils/logger', () => ({
 }));
 
 const sentry = vi.hoisted(() => ({
+  metrics: { count: vi.fn() },
   addBreadcrumb: vi.fn(),
   captureMessage: vi.fn(),
 }));
 vi.mock('@sentry/nextjs', () => sentry);
+
+async function resolveIsrcWithTimers() {
+  const { musicfetchRequest } = await import(
+    '@/lib/musicfetch/resilient-client'
+  );
+  const pending = musicfetchRequest<{ result: { id: string } }>(
+    '/isrc',
+    new URLSearchParams({ isrc: 'USUM72212345' }),
+    { timeoutMs: 2000 }
+  );
+  await vi.runAllTimersAsync();
+  return pending;
+}
 
 describe('musicfetch resilient client', () => {
   afterEach(async () => {
@@ -318,16 +332,7 @@ describe('musicfetch resilient client', () => {
       const fetchMock = vi.fn();
       vi.stubGlobal('fetch', fetchMock);
 
-      const { musicfetchRequest } = await import(
-        '@/lib/musicfetch/resilient-client'
-      );
-      const pending = musicfetchRequest<{ result: { id: string } }>(
-        '/isrc',
-        new URLSearchParams({ isrc: 'USUM72212345' }),
-        { timeoutMs: 2000 }
-      );
-      await vi.runAllTimersAsync();
-      const result = await pending;
+      const result = await resolveIsrcWithTimers();
 
       expect(result.result.id).toBe('from-peer');
       expect(fetchMock).not.toHaveBeenCalled();
@@ -358,16 +363,7 @@ describe('musicfetch resilient client', () => {
       const fetchMock = vi.fn();
       vi.stubGlobal('fetch', fetchMock);
 
-      const { musicfetchRequest } = await import(
-        '@/lib/musicfetch/resilient-client'
-      );
-      const pending = musicfetchRequest<{ result: { id: string } }>(
-        '/isrc',
-        new URLSearchParams({ isrc: 'USUM72212345' }),
-        { timeoutMs: 2000 }
-      );
-      await vi.runAllTimersAsync();
-      const result = await pending;
+      const result = await resolveIsrcWithTimers();
 
       expect(result.result.id).toBe('after-15s');
       expect(fetchMock).not.toHaveBeenCalled();
@@ -404,16 +400,7 @@ describe('musicfetch resilient client', () => {
       });
       vi.stubGlobal('fetch', fetchMock);
 
-      const { musicfetchRequest } = await import(
-        '@/lib/musicfetch/resilient-client'
-      );
-      const pending = musicfetchRequest<{ result: { id: string } }>(
-        '/isrc',
-        new URLSearchParams({ isrc: 'USUM72212345' }),
-        { timeoutMs: 2000 }
-      );
-      await vi.runAllTimersAsync();
-      const result = await pending;
+      const result = await resolveIsrcWithTimers();
 
       expect(result.result.id).toBe('direct');
       expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -450,16 +437,7 @@ describe('musicfetch resilient client', () => {
       });
       vi.stubGlobal('fetch', fetchMock);
 
-      const { musicfetchRequest } = await import(
-        '@/lib/musicfetch/resilient-client'
-      );
-      const pending = musicfetchRequest<{ result: { id: string } }>(
-        '/isrc',
-        new URLSearchParams({ isrc: 'USUM72212345' }),
-        { timeoutMs: 2000 }
-      );
-      await vi.runAllTimersAsync();
-      const result = await pending;
+      const result = await resolveIsrcWithTimers();
 
       expect(result.result.id).toBe('direct');
       expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -538,14 +516,23 @@ describe('musicfetch resilient client', () => {
     const { musicfetchRequest, MusicfetchVendorUnavailableError } =
       await import('@/lib/musicfetch/resilient-client');
 
-    await expect(
-      musicfetchRequest(
-        '/isrc',
-        new URLSearchParams({ isrc: 'USUM72212345' }),
-        { timeoutMs: 2000 }
-      )
-    ).rejects.toBeInstanceOf(MusicfetchVendorUnavailableError);
+    const request = musicfetchRequest(
+      '/isrc',
+      new URLSearchParams({ isrc: 'USUM72212345' }),
+      { timeoutMs: 2000 }
+    );
+    await expect(request).rejects.toBeInstanceOf(
+      MusicfetchVendorUnavailableError
+    );
     expect(fetchMock).not.toHaveBeenCalled();
     expect(mockReserveMusicfetchBudget).not.toHaveBeenCalled();
+    await expect(request).rejects.toMatchObject({
+      code: 'MUSICFETCH_DISABLED',
+    });
+    expect(sentry.metrics.count).toHaveBeenCalledExactlyOnceWith(
+      'musicfetch.disabled',
+      1
+    );
+    expect(sentry.captureMessage).not.toHaveBeenCalled();
   });
 });

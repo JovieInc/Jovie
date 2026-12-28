@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { checkGuestPage } from '../../golden-path-walk/first-customer.mjs';
+import {
+  checkGuestPage,
+  customerFailure,
+} from '../../golden-path-walk/first-customer.mjs';
 
 describe('signed-out artist page', () => {
   function guest(status, width = 300, shown = 'Test Artist', music = true) {
@@ -32,6 +35,31 @@ describe('signed-out artist page', () => {
     expect(page.getByTestId).toHaveBeenCalledWith('profile-header');
     expect(image.decode).toHaveBeenCalledTimes(2);
     expect(snap).toHaveBeenCalledWith('profile live', {}, page);
+  });
+  it('asks again when the waking page cancels a decode, but not for a broken photo', async () => {
+    const cancelled = new Error('The source image cannot be decoded.');
+    const { page, image } = guest(200);
+    image.decode.mockRejectedValueOnce(cancelled);
+    const snap = vi.fn();
+    await checkGuestPage(page, snap, 'test-artist', 'Test Artist', true);
+    expect(image.decode).toHaveBeenCalledTimes(3);
+    expect(snap).toHaveBeenCalledOnce();
+
+    const broken = guest(200);
+    broken.image.decode.mockRejectedValue(cancelled);
+    const error = await checkGuestPage(
+      broken.page,
+      vi.fn(),
+      'test-artist',
+      'Test Artist',
+      true
+    ).catch(e => e);
+    expect(error).toBe(cancelled);
+    expect(broken.image.decode).toHaveBeenCalledTimes(3);
+    expect(customerFailure(error)).toMatchObject({
+      stage: 'public page photo',
+      kind: 'picture did not load',
+    });
   });
   it('looks for the ids both page layouts render, with the photo outside the name', () => {
     const read = file =>

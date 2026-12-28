@@ -9,6 +9,9 @@ import {
   newConfirmationKey,
 } from '@/lib/email/subscribe-confirm-token';
 
+vi.mock('@/lib/env-server', () => ({
+  env: { RESEND_API_KEY: 'fixture-signing-only' },
+}));
 const store = vi.hoisted(() => ({
   db: null as unknown,
   step: vi.fn(),
@@ -41,8 +44,15 @@ beforeAll(async () => {
   client = new PGlite();
   await client.exec(`CREATE TABLE notification_subscriptions (
     id uuid primary key, creator_profile_id uuid, channel text, email text,
-    confirmed_at timestamptz, unsubscribed_at timestamptz, confirmation_token text
+    confirmed_at timestamptz, unsubscribed_at timestamptz, confirmation_token text, source text
   )`);
+  await client.exec(
+    'CREATE TABLE creator_profiles (id uuid primary key, settings jsonb)'
+  );
+  await client.query('INSERT INTO creator_profiles VALUES ($1,$2)', [
+    artist,
+    { notifications: { artistEmailReady: true } },
+  ]);
   store.db = drizzle(client);
 }, 30000);
 afterAll(async () => client.close());
@@ -126,6 +136,15 @@ it('rejects expired, altered and wrong-artist links without a write', async () =
   }
   expect(await confirmed()).toEqual({ confirmed_at: null });
 });
+it('counts a confirmation that began on a song page apart from the rest', async () => {
+  await client.query(
+    "UPDATE notification_subscriptions SET source = 'release_page'"
+  );
+  await post(link());
+  expect(store.step).toHaveBeenCalledWith(
+    expect.objectContaining({ step: 'confirmed', surface: 'release' })
+  );
+});
 it.each([
   ['Android Instagram', 'Android', true],
   ['iPhone', 'iPhone', false],
@@ -159,3 +178,31 @@ it.each([
     expect(store.sync).toHaveBeenCalledTimes(1);
   }
 );
+
+it('issues the management cookie only to the first confirming browser', async () => {
+  const token = link();
+  const first = await post(token);
+  const result = await first.json();
+  expect(result.canShare).toBe(true);
+  expect(first.headers.get('set-cookie')).toMatch(/jv_sub_mgmt=.*HttpOnly/i);
+  const second = await post(token);
+  expect(await second.json()).toMatchObject({ already: true });
+  expect(second.headers.get('set-cookie')).toBeNull();
+  const status = await post(result.receipt, 'status');
+  expect(status.headers.get('set-cookie')).toBeNull();
+  expect(await status.json()).toEqual({ state: 'confirmed' });
+  expect((await post(result.receipt, 'share')).status).toBe(400);
+  await client.exec(
+    'UPDATE notification_subscriptions SET unsubscribed_at=now()'
+  );
+  expect((await post(token)).status).toBe(400);
+});
+it('rejects a replaced link even if the same address is still pending', async () => {
+  const token = link();
+  await client.query(
+    'UPDATE notification_subscriptions SET confirmation_token=$1',
+    [newConfirmationKey()]
+  );
+  expect((await post(token)).status).toBe(400);
+  expect(await confirmed()).toEqual({ confirmed_at: null });
+});

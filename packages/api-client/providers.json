@@ -240,6 +240,15 @@
       "budgetHeaders": [],
       "primaryText": [],
       "secondaryText": []
+    },
+    "soundcloud-unofficial": {
+      "status": "blocked",
+      "blockedReason": "SoundCloud's private web address, not its API. Their terms allow only the official API with a registered app (JOV-18005).",
+      "hosts": ["api-v2.soundcloud.com"],
+      "defaultResource": "requests",
+      "budgetHeaders": [],
+      "primaryText": [],
+      "secondaryText": []
     }
   }
 }

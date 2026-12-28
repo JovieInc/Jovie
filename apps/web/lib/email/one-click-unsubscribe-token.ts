@@ -4,7 +4,7 @@
  * Signs and verifies tokens for the List-Unsubscribe-Post header.
  * Token payload: subscriberId:email (HMAC-signed, base64url encoded).
  *
- * Used by release-day-notification.ts to generate per-email unsubscribe URLs,
+ * Used by release-day-email.ts to generate per-email unsubscribe URLs,
  * and by /api/notifications/unsubscribe/one-click/route.ts to verify them.
  */
 
@@ -37,6 +37,7 @@ export function signOneClickUnsubscribeToken(
 export function verifyOneClickUnsubscribeToken(
   token: string
 ): { subscriberId: string; email: string } | null {
+  if (!/^[A-Za-z0-9_-]+\.[a-f0-9]{32}$/.test(token)) return null;
   const result = verify(token);
   if (!result) return null;
   return { subscriberId: result.first, email: result.second };

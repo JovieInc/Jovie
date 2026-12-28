@@ -1,5 +1,9 @@
 import 'server-only';
 
+import {
+  toChannelVideo,
+  type VideosResponse,
+} from '@/lib/connectors/youtube/provider';
 import { serverFetch } from '@/lib/http/server-fetch';
 import { logger } from '@/lib/utils/logger';
 
@@ -42,6 +46,10 @@ export class YouTubeDataApiUnavailableError extends Error {
 }
 
 type FetchLike = typeof serverFetch;
+
+export function hasYouTubeDataApiKey(): boolean {
+  return Boolean(process.env.YOUTUBE_DATA_API_KEY?.trim());
+}
 
 function readApiKey(): string {
   const apiKey = process.env.YOUTUBE_DATA_API_KEY?.trim();
@@ -128,6 +136,7 @@ interface ChannelsListResponse {
 }
 
 interface PlaylistItemsResponse {
+  readonly nextPageToken?: string;
   readonly items?: readonly {
     readonly contentDetails?: { readonly videoId?: string };
   }[];
@@ -262,4 +271,59 @@ export async function listRecentPublicVideos(
     .filter((video): video is YouTubeRecentVideo => video !== null)
     .sort((a, b) => (b.publishedAt ?? '').localeCompare(a.publishedAt ?? ''))
     .slice(0, limit);
+}
+
+export async function readPublicUploadPage(
+  channelId: string,
+  pageToken?: string,
+  playlistId?: string,
+  fetchImpl: FetchLike = serverFetch
+) {
+  let uploadsPlaylistId = playlistId;
+  if (!uploadsPlaylistId) {
+    const channel = await resolveYouTubeChannel(
+      { kind: 'id', value: channelId },
+      fetchImpl
+    );
+    if (!channel) throw new Error('YouTube uploads playlist unavailable');
+    if (channel.channelId !== channelId) {
+      throw new Error('YouTube channel mismatch');
+    }
+    uploadsPlaylistId = channel.uploadsPlaylistId;
+  }
+  const url = new URL(`${YOUTUBE_DATA_API}/playlistItems`);
+  url.searchParams.set('part', 'contentDetails');
+  url.searchParams.set('playlistId', uploadsPlaylistId);
+  url.searchParams.set('maxResults', '50');
+  url.searchParams.set('key', readApiKey());
+  if (pageToken) url.searchParams.set('pageToken', pageToken);
+  const page = await fetchJson<PlaylistItemsResponse>(
+    url,
+    'YouTube playlistItems.list',
+    fetchImpl
+  );
+  if (!page?.items) throw new Error('YouTube uploads page unavailable');
+  const ids = new Set(
+    page.items
+      .map(item => item.contentDetails?.videoId)
+      .filter((id): id is string => Boolean(id))
+  );
+  const nextPageToken = page.nextPageToken || undefined;
+  if (!ids.size) return { videos: [], nextPageToken, uploadsPlaylistId };
+  const details = new URL(`${YOUTUBE_DATA_API}/videos`);
+  details.searchParams.set('part', 'snippet,status,contentDetails');
+  details.searchParams.set('id', [...ids].join(','));
+  details.searchParams.set('key', readApiKey());
+  const data = await fetchJson<VideosResponse>(
+    details,
+    'YouTube videos.list',
+    fetchImpl
+  );
+  if (!data?.items) throw new Error('YouTube video details unavailable');
+  const videos = data.items.flatMap(item => {
+    if (item.status?.privacyStatus !== 'public') return [];
+    const video = toChannelVideo(item, channelId);
+    return video && ids.delete(video.videoId) ? [video] : [];
+  });
+  return { videos, nextPageToken, uploadsPlaylistId };
 }

@@ -92,7 +92,7 @@ export function SoundsLandingPage({
           handle: artist.handle,
           linkType: 'listen',
           target: providerKey,
-          source: 'link',
+          source: 'sounds',
           context: {
             contentType: tracking.contentType,
             contentId: tracking.contentId,
@@ -117,7 +117,7 @@ export function SoundsLandingPage({
         handle: artist.handle,
         linkType: 'listen',
         target: 'sounds_page',
-        source: 'link',
+        source: 'sounds',
         context: {
           contentType: tracking.contentType,
           contentId: tracking.contentId,

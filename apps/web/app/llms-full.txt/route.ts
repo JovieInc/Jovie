@@ -5,6 +5,7 @@ import {
   buildSiteLlmsResources,
   SITE_LLMS_USAGE,
 } from '@/lib/agent/site-llms-guidance';
+import { claims } from '@/lib/billing/offer/claims';
 import {
   formatPublicPriceDisplay,
   getPublicPriceClaim,
@@ -84,7 +85,7 @@ ${COMPANY_IDENTITY.definition}
 ### Pricing
 
 - **Free (${formatPublicPriceDisplay(freeClaim)})**: ${freeClaim.note}
-- **Jovie Pro (${formatPublicPriceDisplay(proClaim)})**: ${proClaim.note}
+- **Jovie Pro (${formatPublicPriceDisplay(proClaim)})**: ${proClaim.note} ${claims(['billing.refund'])}
 - **Enterprise (${formatPublicPriceDisplay(enterpriseClaim)})**: ${enterpriseClaim.note} Contact sales.
 - Capability maturity and account access remain separate from a feature being described publicly.
 

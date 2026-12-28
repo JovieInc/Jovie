@@ -48,7 +48,7 @@ describe('one-chrome-layer-v1', () => {
       });
     }
     if (
-      !/suppressUsageAlert\s*\?\s*null\s*:\s*<ChatUsageAlert/.test(
+      !/<ChatUsageAlert\s+suppressWarning=\{suppressUsageAlert\}/.test(
         surfaceSource
       )
     ) {

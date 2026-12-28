@@ -348,7 +348,18 @@ function main(argv) {
     if (out.length > 0) process.stdout.write(`${out.join('\n')}\n`);
     return 0;
   }
-  if (cmd === 'classify' || cmd === 'push-evidence') {
+  if (cmd === 'push-evidence') {
+    let parsed;
+    try {
+      parsed = JSON.parse(readStdin());
+    } catch (error) {
+      console.error(`push-evidence: unreadable input: ${error.message}`);
+      return 1;
+    }
+    process.stdout.write(`${JSON.stringify(withVerifiedDraftPush(parsed))}\n`);
+    return 0;
+  }
+  if (cmd === 'classify') {
     const raw = readStdin().trim();
     if (!raw) {
       process.stdout.write(
@@ -366,7 +377,7 @@ function main(argv) {
       return 0;
     }
     process.stdout.write(
-      `${JSON.stringify(cmd === 'push-evidence' ? withVerifiedDraftPush(parsed) : classifyGreenSourceDraft(parsed))}\n`
+      `${JSON.stringify(classifyGreenSourceDraft(parsed))}\n`
     );
     return 0;
   }

@@ -9,6 +9,16 @@
  *   2. runtime: stream not paused, approval card approved, recipient not
  *      suppressed, stream under its rate limit
  */
+
+import { isCompanyDomainEmail } from '@/lib/utils/email';
+import {
+  activation,
+  gates,
+  lifecyclePurposes,
+  standing,
+} from '../lifecycle/activation';
+import { isNote } from '../lifecycle/purposes';
+import type { Purpose } from '../lifecycle/templates';
 import {
   type ConsentBasis,
   type EmailStream,
@@ -31,7 +41,7 @@ export interface StreamEmailRequest {
   readonly otpRequestId?: string;
   readonly stream: EmailStream;
   readonly fanArtistId?: string;
-  /** Why this message exists (`auth-otp`, `dunning-payment-failed`). Tagged on provider events. */
+  /** Why this message exists (`auth-otp`, `failed`). Tagged on provider events. */
   readonly purpose: string;
   readonly to: string;
   readonly subject: string;
@@ -71,6 +81,7 @@ export type GatewayRejectCode =
   | 'approval-not-approved';
 
 export type GatewaySkipCode =
+  | 'purpose-held'
   | 'fan-not-confirmed'
   | 'stream-paused'
   | 'approval-pending'
@@ -177,7 +188,47 @@ export function prepareStreamEmail(
     );
   }
   const stream = request.stream;
-  const policy = streamPolicy(stream);
+  const policy =
+    stream === 'lifecycle' && standing.some(id => request.purpose === id)
+      ? { ...streamPolicy(stream), approval: 'none' as const }
+      : streamPolicy(stream);
+  if (lifecyclePurposes.some(id => id === request.purpose)) {
+    const id = request.purpose as Purpose;
+    if (
+      (isNote(id) ? 'founder' : 'lifecycle') !== stream ||
+      (stream === 'founder' &&
+        (request.html !== undefined || /\[LINE\]/iu.test(request.text))) ||
+      activation()[id] === undefined ||
+      request.cc?.length ||
+      (id === 'checkout' && request.approval?.cardId !== gates[id]?.cardId)
+    ) {
+      return reject(
+        'stream-closed',
+        'This email purpose is held or on the wrong stream'
+      );
+    }
+    if (
+      !headerPresent(request.headers, 'List-Unsubscribe') ||
+      !headerPresent(request.headers, 'List-Unsubscribe-Post')
+    )
+      return reject('required-header-missing', 'Missing unsubscribe headers');
+  }
+  if (
+    request.purpose === 'internal-preview' &&
+    (!isCompanyDomainEmail(request.to) ||
+      request.cc?.length ||
+      !process.env.EMAIL_PREVIEW_INBOXES?.split(',')
+        .map(s => s.trim().toLowerCase())
+        .includes(request.to.toLowerCase()) ||
+      !['lifecycle', 'founder'].includes(stream))
+  )
+    return reject('stream-closed', 'Internal preview only');
+  if ((stream === 'fan-alerts') !== (request.purpose === 'release-day')) {
+    return reject(
+      'stream-closed',
+      'Release alerts require their dedicated stream and fixed purpose'
+    );
+  }
 
   if (stream === 'cold') {
     const violation = findHardViolations(env).find(v => v.stream === 'cold');

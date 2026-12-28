@@ -93,6 +93,7 @@ export function DemoReleaseLandingSurface() {
     <DemoClientProviders>
       <div data-testid='demo-showcase-release-landing'>
         <ReleaseLandingPage
+          alertsArtist={null}
           release={{
             title: RELEASE.title,
             artworkUrl: RELEASE.artworkUrl ?? null,

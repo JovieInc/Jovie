@@ -172,6 +172,7 @@ async function makeDesigns(userId: string, profileId: string) {
   }));
   // The chat route passes the app user id as clerkUserId.
   const tool = createMerchGenerateTool({
+    imageGenerationOpen: true,
     profileId,
     clerkUserId: userId,
     conversationId: null,

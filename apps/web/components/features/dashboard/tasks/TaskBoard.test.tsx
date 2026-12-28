@@ -30,6 +30,7 @@ describe('TaskBoard geometry', () => {
       <TaskBoard {...boardProps} isLoading />
     );
     const loadingBoard = getByTestId('tasks-board-skeleton');
+    expect(loadingBoard.querySelector('.skeleton')).toBeInTheDocument();
     const loadingTemplate = loadingBoard.style.gridTemplateColumns;
 
     expect(loadingBoard.children).toHaveLength(visibleStatuses.length);

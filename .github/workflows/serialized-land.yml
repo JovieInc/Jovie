@@ -80,6 +80,7 @@ jobs:
             scripts/invariants/screen-proof-resolver.mjs
             scripts/invariants/screen-proof-transport.mjs
             scripts/invariants/screen-registry.mjs
+            scripts/invariants/state-design.mjs
             scripts/invariants/writing-surfaces.mjs
             scripts/lanes
             scripts/lib/ci-pin-bump.mjs
@@ -189,6 +190,7 @@ jobs:
             scripts/invariants/screen-proof-resolver.mjs
             scripts/invariants/screen-proof-transport.mjs
             scripts/invariants/screen-registry.mjs
+            scripts/invariants/state-design.mjs
             scripts/invariants/writing-surfaces.mjs
             scripts/lanes
             scripts/lib/ci-pin-bump.mjs

@@ -20,6 +20,13 @@ import {
   summarize,
   validateRegistry,
 } from './lib/outcome-coverage-policy.mjs';
+import {
+  compareResults,
+  missingResults,
+  staleSwitches,
+  validateResults,
+} from './lib/outcome-results.mjs';
+import { readDeclaredFlags } from './lib/release-flags.mjs';
 
 export {
   CHAT_TOOLS_PATH,
@@ -111,6 +118,7 @@ function parseJsonInput(raw, label) {
  *   buildManifestFn?: (
  *     root: string
  *   ) => Parameters<typeof requiredEntryPoints>[0],
+ *   switchesFn?: () => ReturnType<typeof readDeclaredFlags>,
  *   env?: NodeJS.ProcessEnv,
  *   log?: (line: string) => void,
  *   warn?: (line: string) => void,
@@ -173,6 +181,11 @@ export function main(argv = process.argv.slice(2), deps = {}) {
     required: requiredEntryPoints(inventorySource(ROOT)),
     readFile,
   };
+  const switches = (
+    deps.switchesFn ??
+    (() =>
+      readDeclaredFlags(file => readFileSync(path.join(ROOT, file), 'utf8')))
+  )();
   const base = resolveBaseFn(baseRef);
   const baseRegistry = readAtBaseFn(base, REGISTRY_PATH);
   const changed = changedFilesFn(base);
@@ -180,8 +193,12 @@ export function main(argv = process.argv.slice(2), deps = {}) {
     ...validateRegistry(registry, context),
     ...compareWithBase(baseRegistry, registry),
     ...gapTouches(registry, changed),
+    ...validateResults(registry, { readFile, switches }),
+    ...compareResults(baseRegistry, registry),
   ];
-  const warnings = [];
+  const warnings = staleSwitches(registry, switches).map(
+    name => `switch ${name} is on or gone: drop it from offSwitches`
+  );
   if (!baseRegistry) {
     const refLabel =
       baseRef ??
@@ -198,11 +215,13 @@ export function main(argv = process.argv.slice(2), deps = {}) {
     }
   }
   const summary = summarize(registry);
+  const missing = missingResults(registry);
   if (json) {
-    log(JSON.stringify({ summary, errors, warnings }, null, 2));
+    log(JSON.stringify({ summary, missing, errors, warnings }, null, 2));
   } else {
     for (const warning of warnings) warn(`warning: ${warning}`);
     for (const error of errors) logError(`error: ${error}`);
+    for (const line of missing) log(`promised, not proven: ${line}`);
     log(
       `outcome-coverage: ${summary.covered} of ${summary.actions} actions have an outcome check; ${summary.chatToolsChecked} of ${summary.chatTools} chat tools; core gaps: ${summary.coreGaps.join(', ') || 'none'}${baseRegistry ? '' : ' (no merge base, ratchet skipped)'}`
     );
