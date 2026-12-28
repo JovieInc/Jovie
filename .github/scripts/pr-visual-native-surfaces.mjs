@@ -152,11 +152,23 @@ export const nativeVisualSurfaces = {
     test: 'LoginUITests/testLoginRestingScreenOffersEveryMethod',
     attachment: 'login-rest',
   },
+  'ios-audience-375': {
+    files: AUDIENCE_FILES,
+    testFiles: AUDIENCE_TESTS,
+    test: 'PRVisualUITests/testAudienceNarrow',
+    attachment: 'pr-visual-audience-375',
+  },
   'ios-audience': {
     files: AUDIENCE_FILES,
     testFiles: AUDIENCE_TESTS,
     test: 'PRVisualUITests/testAudienceNumbers',
     attachment: 'pr-visual-audience',
+  },
+  'ios-audience-loading-375': {
+    files: AUDIENCE_FILES,
+    testFiles: AUDIENCE_TESTS,
+    test: 'PRVisualUITests/testAudienceNarrow',
+    attachment: 'pr-visual-audience-loading-375',
   },
   'ios-audience-loading': {
     files: AUDIENCE_FILES,
@@ -175,6 +187,12 @@ export const nativeVisualSurfaces = {
     testFiles: AUDIENCE_TESTS,
     test: 'PRVisualUITests/testAudienceLargeText',
     attachment: 'pr-visual-audience-loading-large-text',
+  },
+  'ios-public-profile-375': {
+    files: PROFILE_FILES,
+    testFiles: ['apps/ios/JovieUITests/PRVisualUITests.swift'],
+    test: 'PRVisualUITests/testProfileNarrow',
+    attachment: 'pr-visual-profile-375',
   },
   'ios-public-profile': {
     files: PROFILE_FILES,
