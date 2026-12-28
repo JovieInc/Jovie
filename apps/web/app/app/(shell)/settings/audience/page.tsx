@@ -16,7 +16,7 @@ export default async function SettingsAudiencePage() {
             <SettingsAudienceSection
               isGrowth={entitlements.hasAdvancedFeatures}
             />
-            <SettingsAdPixelsSection isPro={pixels.allowed} />
+            <SettingsAdPixelsSection canAccessAdPixels={pixels.allowed} />
           </>
         ) : (
           <p role='status' className='text-pretty'>

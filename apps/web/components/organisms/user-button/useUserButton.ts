@@ -126,7 +126,9 @@ export function useUserButton({
           ? false
           : errorMessage || data?.stale
             ? undefined
-            : data?.plan ? isPro : undefined,
+            : data?.plan
+              ? isPro
+              : undefined,
       plan: isPassiveRuntime || isDemoRoute ? null : plan,
       hasStripeCustomer: isPassiveRuntime
         ? false

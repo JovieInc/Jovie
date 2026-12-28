@@ -26,7 +26,10 @@ export function buildArtistBioDraft(
 ): ArtistBioWriterOutput {
   const bio = withoutSpotifyMetrics(input.existingBio)?.trim();
   const catalog = `${input.releaseCount} release${input.releaseCount === 1 ? '' : 's'}`;
-  const views = input.profileViews !== null && input.profileViews > 0 ? `${formatNumber(input.profileViews)} view${input.profileViews === 1 ? '' : 's'}` : null;
+  const views =
+    input.profileViews !== null && input.profileViews > 0
+      ? `${formatNumber(input.profileViews)} view${input.profileViews === 1 ? '' : 's'}`
+      : null;
   const sentences: string[] = [];
   if (bio) {
     sentences.push(

@@ -18,9 +18,11 @@ vi.mock('@/features/dashboard/organisms/SettingsSection', () => ({
   ),
 }));
 vi.mock('@/features/dashboard/organisms/SettingsAdPixelsSection', () => ({
-  SettingsAdPixelsSection: ({ isPro }: { isPro: boolean }) => (
-    <div>{isPro ? 'Allowed' : 'Upgrade'}</div>
-  ),
+  SettingsAdPixelsSection: ({
+    canAccessAdPixels,
+  }: {
+    canAccessAdPixels: boolean;
+  }) => <div>{canAccessAdPixels ? 'Allowed' : 'Upgrade'}</div>,
 }));
 it.each(['trial', 'free', 'pro', 'max'] as const)(
   'uses the verified %s pixel entitlement',
