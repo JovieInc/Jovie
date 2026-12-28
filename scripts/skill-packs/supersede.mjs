@@ -8,8 +8,8 @@
 //   - jovie-bot opened it from an automation/skill-packs- branch in this repo
 //   - its only commit is the one node-runtime-freshness.yml generated
 //   - the current run moves every pack it moved
-//   - no person has reviewed it: skill-pack-review-gate.mjs passes no pack PR
-//     without one, so an unreviewed PR cannot be merging and a reviewed one may
+//   - no person or reviewing agent has reviewed it: skill-pack-review-gate.mjs
+//     passes no pack PR without one, so only a reviewed PR can be merging
 // Anything else stays open and the log says why. Branches are never deleted.
 //
 //   node scripts/skill-packs/supersede.mjs --branch <current> --packs a,b
@@ -76,7 +76,7 @@ export function closeSuperseded({ repository, branch, packs, run = gh }) {
         'api',
         `${pull}/reviews?per_page=100`,
         '--jq',
-        '[.[] | select(.user.type == "User") | .user.login] | unique | .[] | tojson',
+        '[.[] | select(.user.type == "User" or .user.login == "capy-ai[bot]") | .user.login] | unique | .[] | tojson',
       ]),
       packs,
     });
