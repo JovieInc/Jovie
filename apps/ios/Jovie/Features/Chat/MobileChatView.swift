@@ -92,16 +92,9 @@ enum MobileChatTranscriptMotion {
 
 }
 
-private struct ChatSurfaceVisibleKey: EnvironmentKey {
-  static let defaultValue = false
-}
-
 extension EnvironmentValues {
   /// True only when the chat tab is the selected shell surface (not underlay).
-  var chatSurfaceVisible: Bool {
-    get { self[ChatSurfaceVisibleKey.self] }
-    set { self[ChatSurfaceVisibleKey.self] = newValue }
-  }
+  @Entry var chatSurfaceVisible = false
 }
 
 struct MobileChatView: View {
@@ -375,15 +368,22 @@ struct MobileChatView: View {
     .transition(.opacity)
   }
 
+  /// One quiet line over the ask box. Being offline is the bar's to say.
+  private var lineAboveBar: String? {
+    guard repository.isOffline, !Connectivity.shared.isOffline else { return nil }
+    return repository.lastErrorMessage
+  }
+
   private var composerChrome: some View {
     VStack(spacing: 0) {
-      if let errorMessage = repository.lastErrorMessage, repository.isOffline {
-        Text(errorMessage)
+      if let line = lineAboveBar {
+        Text(line)
           .font(JovieFont.body(size: 13))
-          .foregroundStyle(JovieColor.textTertiary)
-          .multilineTextAlignment(.center)
-          .padding(.horizontal, JovieSpacing.large)
+          .foregroundStyle(JovieColor.textSecondary)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .padding(.horizontal, 20)
           .padding(.bottom, JovieSpacing.small)
+          .accessibilityIdentifier("chat-line-above-bar")
       }
 
       if repository.workspace == .ovie {
@@ -491,5 +491,4 @@ struct MobileChatView: View {
       isComposerFocused = false
     }
   }
-
 }

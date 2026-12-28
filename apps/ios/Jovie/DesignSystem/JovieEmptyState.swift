@@ -5,8 +5,11 @@ struct JovieEmptyState: View {
     case date(dimmed: Bool)
     case microphone, lock, phones, code(String)
     case rings, search
-    case zero
-    case beams
+    case zero(dimmed: Bool)
+    case beams(dimmed: Bool)
+    case lens
+    /// Words over whatever is already behind them.
+    case bare
   }
 
   struct Action {
@@ -66,7 +69,9 @@ struct JovieEmptyState: View {
         .scaleEffect(scale, anchor: .bottom)
         .frame(width: 0, height: space, alignment: .bottom)
         .frame(maxWidth: .infinity)
-        .background(alignment: .top) { glow(space: space, center: space - 160 * scale) }
+        .background(alignment: .top) {
+          if !isBare { glow(space: space, center: space - 160 * scale) }
+        }
         .accessibilityHidden(!isCode)
         .allowsHitTesting(false)
 
@@ -150,6 +155,8 @@ struct JovieEmptyState: View {
                   .init(color: .black, location: 1)],
           startPoint: .top, endPoint: .bottom
         )
+        // The light runs past the page's own margins, so no edge shows at the sides.
+        .padding(.horizontal, -120)
       }
   }
 
@@ -208,8 +215,21 @@ struct JovieEmptyState: View {
                                          startPoint: .top, endPoint: .bottom))
         .accessibilityLabel(code.map { String($0) }.joined(separator: " "))
         .offset(y: 42)
-    case .search:
+    case .search, .bare:
       EmptyView()
+    case .lens:
+      ZStack {
+        Circle().strokeBorder(lineWidth: 22).frame(width: 218, height: 218)
+        Circle().strokeBorder(lineWidth: 10).frame(width: 126, height: 126).opacity(0.8)
+      }
+      .topLit()
+      .overlay {
+        // One reflection on the glass.
+        Circle().trim(from: 0.62, to: 0.75)
+          .stroke(lamp.opacity(0.7), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+          .frame(width: 68, height: 68)
+      }
+      .offset(y: -6)
     case .rings:
       ZStack {
         ForEach(0..<5, id: \.self) { index in
@@ -231,13 +251,13 @@ struct JovieEmptyState: View {
             ))
         }
       }
-    case .zero:
-      numeral("0")
-    case .beams:
+    case let .zero(dimmed):
+      numeral("0").opacity(dimmed ? 0.33 : 1)
+    case let .beams(dimmed):
       ZStack {
         ForEach([-1, 1] as [CGFloat], id: \.self) { direction in
           Beam()
-            .fill(lamp.opacity(0.155))
+            .fill(lamp.opacity(dimmed ? 0.07 : 0.155))
             .scaleEffect(x: direction)
             .blur(radius: 9)
         }
@@ -259,7 +279,14 @@ struct JovieEmptyState: View {
   private var lamp: Color { JovieColor.emptyScreenLamp }
 
   private var isDimmed: Bool {
-    if case .date(dimmed: true) = artwork { return true }
+    switch artwork {
+    case .date(dimmed: true), .zero(dimmed: true), .beams(dimmed: true): true
+    default: false
+    }
+  }
+
+  private var isBare: Bool {
+    if case .bare = artwork { return true }
     return false
   }
 

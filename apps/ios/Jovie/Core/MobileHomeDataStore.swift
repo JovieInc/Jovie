@@ -19,6 +19,8 @@ final class MobileHomeDataStore {
   private(set) var inbox: MobileActionLoopInboxResponse?
   private(set) var isLoadingCalendar = false
   private(set) var isLoadingInbox = false
+  /// When what's on each screen came from Jovie, for the offline bar.
+  private(set) var savedAt: [Surface: Date] = [:]
 
   private struct Context: Equatable {
     let userID: String
@@ -29,7 +31,7 @@ final class MobileHomeDataStore {
   @ObservationIgnored private var actionLoopCache: ActionLoopCache
   @ObservationIgnored private var audienceCache: AudienceHighlightsCache
   @ObservationIgnored private var context: Context?
-  private enum Surface: Hashable { case audience, calendar, inbox }
+  enum Surface: Hashable { case audience, calendar, inbox }
   @ObservationIgnored private var requests: [Surface: UUID] = [:]
   @ObservationIgnored private var decidedCardIDs: Set<String> = []
 
@@ -49,6 +51,7 @@ final class MobileHomeDataStore {
     if next?.userID != context?.userID {
       calendar = nil
       audienceState = .idle
+      savedAt = [:]
       actionLoopCache = ActionLoopCache(defaults: defaults)
       audienceCache = AudienceHighlightsCache(defaults: defaults)
     }
@@ -64,9 +67,11 @@ final class MobileHomeDataStore {
     calendar: MobileActionLoopCalendarResponse?,
     inbox: MobileActionLoopInboxResponse?,
     isLoadingCalendar: Bool = false,
-    isLoadingInbox: Bool = false
+    isLoadingInbox: Bool = false,
+    savedAt: Date? = nil
   ) {
     requests = [:]
+    self.savedAt = savedAt.map { [.audience: $0, .calendar: $0, .inbox: $0] } ?? [:]
     audienceState = audience
     self.calendar = calendar
     self.inbox = inbox
@@ -143,6 +148,7 @@ final class MobileHomeDataStore {
     defer { finishRequest(request, for: .audience) }
     if let cached = await audienceCache.load(for: userID), canPublish(request, for: .audience) {
       audienceState = .loaded(cached.response)
+      savedAt[.audience] = cached.cachedAt
     }
     guard canPublish(request, for: .audience) else { return }
     if audienceHighlightsShouldShowLoading(current: audienceState) { audienceState = .loading }
@@ -150,6 +156,7 @@ final class MobileHomeDataStore {
       let response = try await client.fetchAudienceHighlights()
       guard canPublish(request, for: .audience) else { return }
       audienceState = .loaded(response)
+      savedAt[.audience] = .now
       await audienceCache.store(response, for: userID)
     } catch {
       guard canPublish(request, for: .audience) else { return }
@@ -161,14 +168,18 @@ final class MobileHomeDataStore {
   private func reloadCalendar(userID: String, client: any MobileHomeDataClient, request: UUID?) async {
     guard let request else { return }
     defer { finishRequest(request, for: .calendar) }
-    let cached = await actionLoopCache.loadCalendar(for: userID)
+    let cached = await actionLoopCache.calendarSnapshot(for: userID)
     guard canPublish(request, for: .calendar) else { return }
-    if calendar == nil { calendar = cached }
+    if calendar == nil, let cached {
+      calendar = cached.response
+      savedAt[.calendar] = cached.cachedAt
+    }
     isLoadingCalendar = calendar == nil
     do {
       let response = try await client.fetchActionLoopCalendar()
       guard canPublish(request, for: .calendar) else { return }
       calendar = response
+      savedAt[.calendar] = .now
       isLoadingCalendar = false
       await actionLoopCache.storeCalendar(response, for: userID)
     } catch {
@@ -181,15 +192,19 @@ final class MobileHomeDataStore {
   ) async {
     guard let request else { return }
     defer { finishRequest(request, for: .inbox) }
-    let cached = await actionLoopCache.loadInbox(for: userID, workspace: workspace)
+    let cached = await actionLoopCache.inboxSnapshot(for: userID, workspace: workspace)
     guard canPublish(request, for: .inbox) else { return }
-    if inbox == nil, let cached { inbox = excludingDecidedCards(from: cached) }
+    if inbox == nil, let cached {
+      inbox = excludingDecidedCards(from: cached.response)
+      savedAt[.inbox] = cached.cachedAt
+    }
     isLoadingInbox = inbox == nil
     do {
       let response = try await client.fetchActionLoopInbox(workspace: workspace)
       guard canPublish(request, for: .inbox) else { return }
       let updated = excludingDecidedCards(from: response)
       inbox = updated
+      savedAt[.inbox] = .now
       isLoadingInbox = false
       await actionLoopCache.storeInbox(updated, for: userID, workspace: workspace)
     } catch {
@@ -230,9 +245,13 @@ actor ActionLoopCache {
   }
 
   func loadInbox(for userID: String, workspace: MobileWorkspaceMode = .jovie) -> MobileActionLoopInboxResponse? {
+    inboxSnapshot(for: userID, workspace: workspace)?.response
+  }
+
+  func inboxSnapshot(for userID: String, workspace: MobileWorkspaceMode) -> CachedActionLoopInboxSnapshot? {
     let key = inboxCacheKey(for: userID, workspace: workspace)
     if let snapshot = inboxMemory[key] {
-      return snapshot.response
+      return snapshot
     }
 
     guard
@@ -243,7 +262,7 @@ actor ActionLoopCache {
     }
 
     inboxMemory[key] = snapshot
-    return snapshot.response
+    return snapshot
   }
 
   func storeInbox(_ response: MobileActionLoopInboxResponse, for userID: String, workspace: MobileWorkspaceMode = .jovie) {
@@ -256,8 +275,12 @@ actor ActionLoopCache {
   }
 
   func loadCalendar(for userID: String) -> MobileActionLoopCalendarResponse? {
+    calendarSnapshot(for: userID)?.response
+  }
+
+  func calendarSnapshot(for userID: String) -> CachedActionLoopCalendarSnapshot? {
     if let snapshot = calendarMemory[userID] {
-      return snapshot.response
+      return snapshot
     }
 
     guard
@@ -268,7 +291,7 @@ actor ActionLoopCache {
     }
 
     calendarMemory[userID] = snapshot
-    return snapshot.response
+    return snapshot
   }
 
   func storeCalendar(_ response: MobileActionLoopCalendarResponse, for userID: String) {

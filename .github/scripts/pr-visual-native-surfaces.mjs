@@ -49,6 +49,69 @@ const PROFILE_FILES = [
 const PROFILE_TEST =
   'JovieUITests/testPublicProfileOpensInFullScreenEmbeddedBrowser';
 
+// Offline, didn't load and turned off. Each test shows several states.
+const STATE_FILES = [
+  'App/LaunchFixtures.swift',
+  'DesignSystem/JovieBar.swift',
+  'DesignSystem/JovieEmptyState.swift',
+  'apps/ios/JovieTests/OfflineStateTests.swift',
+  'apps/ios/JovieUITests/StateVisualUITests.swift',
+];
+const STATE_SCREENS = [
+  [
+    'testOffline',
+    ['offline-inbox', 'offline-calendar', 'offline-audience', 'offline-chat'],
+    [
+      'App/RootView.swift',
+      'Audience/AudienceHighlightsView.swift',
+      'Calendar/CalendarSurfaceView.swift',
+      'Chat/ChatApprovalBar.swift',
+      'Core/Connectivity.swift',
+      'Core/MobileHomeDataStore.swift',
+      'Inbox/InboxSurfaceView.swift',
+    ],
+  ],
+  [
+    'testDidNotLoad',
+    ['failed-inbox', 'failed-audience', 'failed-page'],
+    [
+      'Audience/AudienceHighlightsView.swift',
+      'Dashboard/PublicProfileBrowserView.swift',
+      'Inbox/InboxSurfaceView.swift',
+    ],
+  ],
+  [
+    'testLock',
+    ['lock-failed', 'lock-no-passcode', 'app-cover'],
+    ['App/LiveRootContainer.swift', 'Auth/BiometricLockView.swift'],
+  ],
+  [
+    'testTalkStops',
+    ['talk-nothing', 'talk-cut-off', 'talk-offline', 'speech-off'],
+    ['AppShell/TalkOverlayView.swift'],
+  ],
+  [
+    'testCameraStops',
+    ['camera-off', 'take-not-saved'],
+    [
+      'Teleprompter/TeleprompterCameraPreview.swift',
+      'Teleprompter/TeleprompterOverlayView.swift',
+      'Teleprompter/TeleprompterStops.swift',
+      'Teleprompter/TeleprompterViewModel.swift',
+    ],
+  ],
+  [
+    'testApprovalDidNotSend',
+    ['approval-not-sent'],
+    ['Chat/ApprovalStore.swift', 'Chat/ChatApprovalBar.swift'],
+  ],
+  [
+    'testLargestText',
+    ['talk-cut-off-large-text'],
+    ['AppShell/TalkOverlayView.swift'],
+  ],
+];
+
 // Each entry names the XCTest and attachment that prove this screen rendered.
 export const nativeVisualSurfaces = {
   'mac-approval-home': {
@@ -342,6 +405,18 @@ export const nativeVisualSurfaces = {
     test: 'PRVisualUITests/testShell',
     attachment: 'pr-visual-shell',
   },
+  ...Object.fromEntries(
+    STATE_SCREENS.flatMap(([test, names, files]) =>
+      names.map(name => [
+        `ios-${name}`,
+        {
+          files: [...STATE_FILES, ...files],
+          test: `StateVisualUITests/${test}`,
+          attachment: `pr-visual-${name}`,
+        },
+      ])
+    )
+  ),
   'ios-settings': {
     files: ['Settings/SettingsView.swift'],
     test: 'PRVisualUITests/testSettings',
