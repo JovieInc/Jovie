@@ -192,7 +192,7 @@ describe('TourDatesTable control heights (JOV-12567)', () => {
       'utf8'
     );
 
-    expect(source).toContain("'h-7 gap-1 rounded-full px-2.5 text-app");
+    expect(source).toContain("'h-7 gap-1 rounded-full text-app");
     expect(source).not.toContain("'h-8 gap-1 rounded-md");
   });
 });

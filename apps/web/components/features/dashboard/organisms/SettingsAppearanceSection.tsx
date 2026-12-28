@@ -136,7 +136,7 @@ export function SettingsAppearanceSection() {
                   (isThemeForced && option.value !== forcedValue)
                 }
                 className={cn(
-                  'h-7 gap-1.5 rounded-full px-2.5 text-xs',
+                  'h-7 gap-1.5 rounded-full text-xs',
                   isSelected
                     ? 'bg-surface-2 text-primary-token'
                     : 'text-secondary-token hover:text-primary-token'

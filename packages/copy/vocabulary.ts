@@ -39,8 +39,7 @@ export const BADGE_ATTRIBUTION_RULE: CopyRule = {
   severity: 'block',
   registers: ['founder-tim', 'jovie-marketing'],
   pattern: /\b(?:made|built|created|powered) (?:with|by|using|on) jovie\b/i,
-  message:
-    'Badge copy in a personal message. Say what you made for them, not what it was made with.',
+  message: 'Badge copy. Say what it does for them, not what it was made with.',
 };
 
 /** House vocabulary rules, spread into COPY_RULES. */

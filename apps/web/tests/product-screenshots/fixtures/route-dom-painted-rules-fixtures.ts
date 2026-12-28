@@ -4,7 +4,7 @@ import {
   PAINTED_RULE_KINDS,
   type PaintedRuleKind,
   type PaintedSurface,
-} from '../e2e/utils/route-dom-painted-rules';
+} from '../../e2e/utils/route-dom-painted-rules';
 
 interface PlantedRule {
   /** The break. The check must report it. */
@@ -29,7 +29,7 @@ export const PLANTED_PAINTED_RULES: Readonly<
   // The changelog's "Load earlier updates", as it shipped until 2026-12-27.
   'control-inset': {
     red: pill('height:32px;padding:0 10px'),
-    green: pill('height:32px;padding:0 14px'),
+    green: pill('height:32px;padding:0 16px'),
   },
   'control-height': {
     red: pill('height:44px;padding:0 24px'),

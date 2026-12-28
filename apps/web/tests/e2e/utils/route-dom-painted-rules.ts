@@ -7,7 +7,7 @@ import { createPaintedKit } from './route-dom-painted-kit';
  * Painted design rules. Source checks read class names; these read what the
  * browser drew, so a rule holds whatever file, primitive or token the break
  * came through (JOV-18371). Every kind has a planted break and a clean neighbour in
- * tests/product-screenshots/route-dom-painted-rules-fixtures.ts (a missing one
+ * tests/product-screenshots/fixtures/route-dom-painted-rules-fixtures.ts (a missing one
  * is a type error), and scripts/anti-slop/rulebook.config.json maps every kind
  * to the rules it proves.
  *
@@ -16,6 +16,8 @@ import { createPaintedKit } from './route-dom-painted-kit';
 export const PAINTED_RULES = {
   /** Space above and below a label stays under this share of the side space. */
   controlInsetRatioMax: 0.8,
+  /** Side space of a 32px button (Tim, 2026-12-27). Smaller faces scale. */
+  controlSideMin: 16,
   /** Tallest visible control face, public pages and app (DETAILS.md). */
   controlHeightMax: 32,
   /** Smallest text anywhere (TASTE 9, ASR-005). */

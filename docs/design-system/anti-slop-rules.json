@@ -1512,7 +1512,7 @@
         "check": "apps/web/tests/product-screenshots/route-dom-certification.spec.ts (hard-divider)",
         "evidence": [
           "apps/web/tests/product-screenshots/route-dom-certification.spec.ts",
-          "apps/web/tests/product-screenshots/route-dom-painted-rules-fixtures.ts",
+          "apps/web/tests/product-screenshots/fixtures/route-dom-painted-rules-fixtures.ts",
           "apps/web/scripts/audit-marketing-css.mjs"
         ],
         "wiredIn": [
@@ -1928,7 +1928,7 @@
         "check": "apps/web/tests/product-screenshots/route-dom-certification.spec.ts (accent-text, mixed-accents, accent-fill)",
         "evidence": [
           "apps/web/tests/product-screenshots/route-dom-certification.spec.ts",
-          "apps/web/tests/product-screenshots/route-dom-painted-rules-fixtures.ts"
+          "apps/web/tests/product-screenshots/fixtures/route-dom-painted-rules-fixtures.ts"
         ],
         "wiredIn": [
           {
@@ -2163,7 +2163,7 @@
         "check": "apps/web/tests/product-screenshots/route-dom-certification.spec.ts (control-inset, control-height)",
         "evidence": [
           "apps/web/tests/product-screenshots/route-dom-certification.spec.ts",
-          "apps/web/tests/product-screenshots/route-dom-painted-rules-fixtures.ts"
+          "apps/web/tests/product-screenshots/fixtures/route-dom-painted-rules-fixtures.ts"
         ],
         "wiredIn": [
           {
@@ -2195,7 +2195,7 @@
         "check": "apps/web/tests/product-screenshots/route-dom-certification.spec.ts (press-scale)",
         "evidence": [
           "apps/web/tests/product-screenshots/route-dom-certification.spec.ts",
-          "apps/web/tests/product-screenshots/route-dom-painted-rules-fixtures.ts"
+          "apps/web/tests/product-screenshots/fixtures/route-dom-painted-rules-fixtures.ts"
         ],
         "wiredIn": [
           {

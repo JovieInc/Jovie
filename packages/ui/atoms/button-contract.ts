@@ -123,6 +123,11 @@ export type ButtonSize = (typeof BUTTON_SIZE_NAMES)[number];
 /** Standard text actions grow with enlarged labels. Header chrome has its own face. */
 export const ACTION_BUTTON_VISIBLE_HEIGHT_PX = 32;
 export const ACTION_BUTTON_MIN_HEIGHT_CLASSNAME = 'min-h-8';
+/**
+ * 16px beside the label, twice the room above it (Tim, 2026-12-27). A 28px
+ * header face scales to 12px. Call sites never set their own side padding.
+ */
+export const ACTION_BUTTON_SIDE_PADDING_CLASSNAME = 'px-4';
 export const HEADER_BUTTON_VISIBLE_HEIGHT_PX = 28;
 export const HEADER_CONTROL_SLOT_CLASSNAME =
   'inline-flex h-8 items-center justify-center';

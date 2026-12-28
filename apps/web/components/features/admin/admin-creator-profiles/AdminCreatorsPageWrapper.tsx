@@ -21,7 +21,7 @@ function BatchIngestButton({ onClick }: { readonly onClick: () => void }) {
       variant='ghost'
       size='sm'
       onClick={onClick}
-      className={cn(APP_CONTROL_BUTTON_CLASS, 'h-7 rounded-full px-3 text-2xs')}
+      className={cn(APP_CONTROL_BUTTON_CLASS, 'h-7 rounded-full text-2xs')}
     >
       <ListPlus className='h-3.5 w-3.5' />
       Batch Ingest

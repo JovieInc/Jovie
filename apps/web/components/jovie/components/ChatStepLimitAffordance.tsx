@@ -26,7 +26,7 @@ export function ChatStepLimitAffordance() {
         variant='ghost'
         size='sm'
         onClick={submitContinuePrompt}
-        className='h-7 px-2 text-2xs'
+        className='h-7 text-2xs'
       >
         Continue
       </Button>

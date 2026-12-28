@@ -37,7 +37,7 @@ Read this first for anything a person sees. Where another design file disagrees,
 22. Circles are for people. Corner size grows with the picture. Nothing is fully rounded.
 
 ## Controls
-23. Flat. No bevel, no fake 3D, no inner highlight. Shadow only separates. A button is 32px tall, with more space beside its words than above them. Pressing it darkens it and never scales it. At rest nothing in the sidebar has a border or a ring, and a row has no fill until you point at it. What's new is the one card there: its picture, one button, no border. A row shows its menu button only when you point at that row.
+23. Flat. No bevel, no fake 3D, no inner highlight. Shadow only separates. A button is 32px tall with 16px beside its words. The shared Button owns that space; never set it at a call site. Pressing it darkens it and never scales it. At rest nothing in the sidebar has a border or a ring, and a row has no fill until you point at it. What's new is the one card there: its picture, one button, no border. A row shows its menu button only when you point at that row.
 24. The focus ring wraps the whole field, icon included.
 25. Same job, same component. Never build a second one. Every table row is 40px. Services in a row are the stacked service chips.
 

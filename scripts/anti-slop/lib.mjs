@@ -66,7 +66,7 @@ export function wiringProblem(wire, root) {
 
 const PROOF_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/u;
 const PAINTED_FIXTURES =
-  'apps/web/tests/product-screenshots/route-dom-painted-rules-fixtures.ts';
+  'apps/web/tests/product-screenshots/fixtures/route-dom-painted-rules-fixtures.ts';
 
 /**
  * Wired is not proven: a check can run on every PR and never have caught

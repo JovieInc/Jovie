@@ -70,7 +70,7 @@ export function FeedbackForm({ onClose }: FeedbackFormProps) {
           variant='secondary'
           size='sm'
           onClick={onClose}
-          className='mt-5 rounded-lg px-4 text-2xs font-medium'
+          className='mt-5 rounded-lg text-2xs font-medium'
         >
           Back To Chat
         </Button>
@@ -120,7 +120,7 @@ export function FeedbackForm({ onClose }: FeedbackFormProps) {
           size='sm'
           onClick={onClose}
           disabled={feedbackMutation.isPending}
-          className='rounded-lg px-3 text-2xs font-medium'
+          className='rounded-lg text-2xs font-medium'
         >
           Cancel
         </Button>
@@ -130,7 +130,7 @@ export function FeedbackForm({ onClose }: FeedbackFormProps) {
           onClick={handleSubmit}
           loading={feedbackMutation.isPending}
           disabled={trimmedLength < 5}
-          className='rounded-lg px-4 text-2xs font-medium'
+          className='rounded-lg text-2xs font-medium'
         >
           <Send className='mr-1.5 h-3.5 w-3.5' />
           Submit

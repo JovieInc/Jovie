@@ -24,6 +24,7 @@ import {
   isExternalBaseUrl,
   primeOriginBoundVercelBypass,
 } from '../helpers/vercel-preview';
+import { registerPaintedRuleFixtures } from './fixtures/route-dom-painted-rules-fixtures';
 import { registerBlankMediaFixtures } from './route-dom-blank-media-fixtures';
 import {
   axisSection,
@@ -60,7 +61,6 @@ import {
 import { registerMarketingOpticalGridFixtures } from './route-dom-marketing-optical-grid-fixtures';
 import { registerOverlayOnProofFixtures } from './route-dom-overlay-on-proof-fixtures';
 import * as painted from './route-dom-painted-ratchet';
-import { registerPaintedRuleFixtures } from './route-dom-painted-rules-fixtures';
 
 // Invariant consumer: JOV-INV-019.
 // Canon evidence: certifies marketing routes and public-profile open states against the rendered DOM.

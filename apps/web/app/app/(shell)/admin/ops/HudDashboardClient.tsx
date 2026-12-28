@@ -613,7 +613,7 @@ function HermesDispatchControls({
           size='sm'
           onClick={() => void dispatchWorker(false)}
           disabled={isDispatching}
-          className='inline-flex min-h-10 items-center gap-2 rounded-lg border border-(--linear-btn-primary-border) bg-btn-primary px-3 text-app font-semibold text-btn-primary-foreground shadow-button-inset transition-colors hover:border-(--linear-btn-primary-hover) hover:bg-btn-primary-hover disabled:cursor-not-allowed disabled:opacity-60'
+          className='inline-flex min-h-10 items-center gap-2 rounded-lg border border-(--linear-btn-primary-border) bg-btn-primary text-app font-semibold text-btn-primary-foreground shadow-button-inset transition-colors hover:border-(--linear-btn-primary-hover) hover:bg-btn-primary-hover disabled:cursor-not-allowed disabled:opacity-60'
         >
           {isDispatching ? (
             <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
@@ -628,7 +628,7 @@ function HermesDispatchControls({
           size='sm'
           onClick={() => void dispatchWorker(true)}
           disabled={isDispatching}
-          className='inline-flex min-h-10 items-center gap-2 rounded-lg border border-subtle bg-surface-0 px-3 text-app font-semibold text-primary-token disabled:cursor-not-allowed disabled:opacity-60'
+          className='inline-flex min-h-10 items-center gap-2 rounded-lg border border-subtle bg-surface-0 text-app font-semibold text-primary-token disabled:cursor-not-allowed disabled:opacity-60'
         >
           Dry Run
         </Button>

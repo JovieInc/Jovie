@@ -215,7 +215,7 @@ function StoreSettings({ demo }: { readonly demo: boolean }) {
             disabled={demo || saveState === 'saving' || !hasChanges}
             variant='primary'
             size='sm'
-            className='h-7 rounded-lg px-2.5 text-2xs font-caption'
+            className='h-7 rounded-lg text-2xs font-caption'
           >
             {saveState === 'saving' ? 'Saving…' : 'Save'}
           </Button>
@@ -225,7 +225,7 @@ function StoreSettings({ demo }: { readonly demo: boolean }) {
               disabled={saveState === 'saving'}
               variant='ghost'
               size='sm'
-              className='h-7 rounded-lg border border-transparent px-2.5 text-2xs font-caption text-secondary-token hover:border-subtle hover:bg-surface-0 hover:text-primary-token'
+              className='h-7 rounded-lg border border-transparent text-2xs font-caption text-secondary-token hover:border-subtle hover:bg-surface-0 hover:text-primary-token'
             >
               Disconnect
             </Button>

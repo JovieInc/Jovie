@@ -431,7 +431,7 @@ export function ReleaseAudioAssetPanel({
             size='sm'
             variant='ghost'
             tabIndex={disabledTabIndex}
-            className='rounded-md px-2 py-1 text-2xs font-medium text-secondary-token transition-colors duration-subtle hover:text-primary-token'
+            className='rounded-md py-1 text-2xs font-medium text-secondary-token transition-colors duration-subtle hover:text-primary-token'
             data-testid={`${testIdPrefix}-audio-replace`}
             onClick={openFilePicker}
             disabled={isUploading}

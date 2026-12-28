@@ -9,6 +9,7 @@ import * as React from 'react';
 import {
   ACTION_BUTTON_MIN_HEIGHT_CLASSNAME,
   ACTION_BUTTON_MOBILE_HIT_TARGET_PX,
+  ACTION_BUTTON_SIDE_PADDING_CLASSNAME,
   ACTION_BUTTON_VISIBLE_HEIGHT_PX,
   BUTTON_SIZE_NAMES,
   BUTTON_VARIANT_NAMES,
@@ -54,7 +55,7 @@ const ICON_HIT_TARGET_44 =
 // hit target. Auto height preserves native text growth; the target grows with it.
 const TEXT_HIT_TARGET = `before:absolute before:left-1/2 before:top-1/2 before:h-full before:min-h-11 before:min-w-11 before:w-full before:-translate-x-1/2 before:-translate-y-1/2 before:content-[""]`;
 
-const TEXT_BUTTON_CLASSES = `h-auto ${ACTION_BUTTON_MIN_HEIGHT_CLASSNAME} px-2.5 text-xs ${TEXT_HIT_TARGET}`;
+const TEXT_BUTTON_CLASSES = `h-auto ${ACTION_BUTTON_MIN_HEIGHT_CLASSNAME} ${ACTION_BUTTON_SIDE_PADDING_CLASSNAME} text-xs ${TEXT_HIT_TARGET}`;
 const MARKETING_TEXT = `text-marketing-button leading-tight ${TEXT_HIT_TARGET}`;
 
 const BUTTON_SIZE_CLASSES: Record<ButtonSize, string> = {
@@ -298,10 +299,10 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
             }),
         normalizedVariant.destructive &&
           DESTRUCTIVE_CLASSES[normalizedVariant.variant],
-        'data-page-toolbar-primary' in props && 'min-h-7',
+        'data-page-toolbar-primary' in props && 'min-h-7 px-3',
         normalizedSize === 'sm' &&
           props['aria-haspopup'] === 'menu' &&
-          'min-h-7 [&:not(:is(header,th,[role=columnheader])_*)]:min-h-8',
+          'min-h-7 px-3 [&:not(:is(header,th,[role=columnheader])_*)]:min-h-8 [&:not(:is(header,th,[role=columnheader])_*)]:px-4',
         className,
         isDisabled && 'pointer-events-none'
       ),

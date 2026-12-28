@@ -207,7 +207,7 @@ describe('Button', () => {
       expect(new Set(controls.map(control => control.className)).size).toBe(1);
       for (const control of controls) {
         expect(control.className).toContain('min-h-8');
-        expect(control.className).toContain('px-2.5');
+        expect(control.className).toContain('px-4');
         expect(control.className).toContain('text-xs');
         expect(control.className).toContain('before:min-h-11');
       }

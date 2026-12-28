@@ -51,9 +51,11 @@ export function collectControlRules(
       Math.min(label.left - box.left, box.right - label.right) / scale;
     const height = box.height / scale;
     const block = (height - size) / 2;
+    const full = Math.abs(height - limits.controlHeightMax) < 1.5;
     if (
       box.width > box.height * 1.4 &&
-      block > inline * limits.controlInsetRatioMax
+      (block > inline * limits.controlInsetRatioMax ||
+        (full && inline < limits.controlSideMin - 1))
     ) {
       add(
         'control-inset',

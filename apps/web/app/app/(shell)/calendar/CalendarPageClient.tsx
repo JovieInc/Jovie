@@ -457,7 +457,7 @@ export function CalendarPageClient() {
               variant='ghost'
               size='sm'
               onClick={() => setCursor(startOfMonth(new Date()))}
-              className='system-b-calendar-action-ghost h-7 px-2.5 font-caption transition-colors duration-subtle ease-subtle'
+              className='system-b-calendar-action-ghost h-7 font-caption transition-colors duration-subtle ease-subtle'
             >
               Today
             </Button>
@@ -728,7 +728,7 @@ export function CalendarPageClient() {
                             size='sm'
                             onClick={handleBulkConfirm}
                             disabled={isActionPending}
-                            className='system-b-calendar-action-confirm h-7 rounded-md px-3 font-caption transition-colors duration-subtle ease-subtle'
+                            className='system-b-calendar-action-confirm h-7 rounded-md font-caption transition-colors duration-subtle ease-subtle'
                           >
                             Confirm Selected ({selectedPendingIds.size})
                           </Button>
@@ -739,7 +739,7 @@ export function CalendarPageClient() {
                             destructive
                             onClick={handleBulkReject}
                             disabled={isActionPending}
-                            className='system-b-calendar-action-reject h-7 rounded-md px-3 font-caption transition-colors duration-subtle ease-subtle'
+                            className='system-b-calendar-action-reject h-7 rounded-md font-caption transition-colors duration-subtle ease-subtle'
                           >
                             Reject Selected ({selectedPendingIds.size})
                           </Button>
@@ -749,7 +749,7 @@ export function CalendarPageClient() {
                             size='sm'
                             onClick={() => setSelectedPendingIds(new Set())}
                             disabled={isActionPending}
-                            className='system-b-calendar-action-ghost h-7 rounded-md px-2 transition-colors duration-subtle ease-subtle'
+                            className='system-b-calendar-action-ghost h-7 rounded-md transition-colors duration-subtle ease-subtle'
                           >
                             Clear
                           </Button>
