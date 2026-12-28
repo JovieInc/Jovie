@@ -54,7 +54,12 @@ const trialOn = (o: Offer): boolean => o.trial.enabled;
 
 const checkoutTermsApply = (o: Offer): boolean =>
   o.terms.cancel === 'anytime_effective_end_of_period' &&
-  o.terms.refund === 'none_partial_period';
+  o.terms.refund === 'one_full_refund';
+
+const CANCEL_IN_SETTINGS = 'Cancel anytime in Settings > Billing.';
+
+const refundLine = (o: Offer): string =>
+  `One full refund per person, if you ask within ${o.terms.refundWindowDays} days after your most recent charge.`;
 
 const DEFS: readonly ClaimDef[] = [
   {
@@ -196,27 +201,36 @@ const DEFS: readonly ClaimDef[] = [
   },
   {
     id: 'billing.cancel_and_refund',
-    appliesTo: o =>
-      o.terms.cancel === 'anytime_effective_end_of_period' &&
-      o.terms.refund === 'none_partial_period',
-    render: () =>
-      'Cancel anytime, keep Pro to the end of the paid month, no partial refunds.',
+    appliesTo: checkoutTermsApply,
+    render: o =>
+      [
+        'Cancel anytime in Settings > Billing and keep Pro to the end of the period you paid for.',
+        `Once per person, if you ask within ${o.terms.refundWindowDays} days after your most recent charge, we refund it in full.`,
+        `Email ${o.terms.supportEmail} to ask.`,
+        "Pro ends the day we refund you, and you won't be charged again unless you subscribe again.",
+        'Your page, smart links and saved contacts stay on Free, which shows a shorter history of your stats.',
+        `If a problem on our side charged you by mistake or stopped Pro from working, tell us within ${o.terms.refundWindowDays} days.`,
+        "We'll refund that charge even if you've had a refund before, or credit it to your next bill if you'd rather keep Pro.",
+        "We don't give any other refunds, including for part of a paid period.",
+      ].join(' '),
   },
   {
     id: 'billing.refund',
-    appliesTo: o => o.terms.refund === 'none_partial_period',
-    render: () => 'No partial refunds.',
+    appliesTo: o => o.terms.refund === 'one_full_refund',
+    render: refundLine,
   },
   {
     id: 'billing.checkout_terms',
     appliesTo: o =>
       checkoutTermsApply(o) && o.terms.renewal === 'monthly_until_cancelled',
-    render: () => 'Renews monthly. Cancel anytime, no partial refunds.',
+    render: o =>
+      `Renews monthly until you cancel. ${CANCEL_IN_SETTINGS} ${refundLine(o)}`,
   },
   {
     id: 'billing.checkout_terms_yearly',
     appliesTo: checkoutTermsApply,
-    render: () => 'Renews yearly. Cancel anytime, no partial refunds.',
+    render: o =>
+      `Renews yearly until you cancel. ${CANCEL_IN_SETTINGS} ${refundLine(o)}`,
   },
 ];
 
@@ -350,17 +364,29 @@ export const FORBIDDEN_CLAIM_SHAPES: readonly {
     id: 'refund_promise',
     pattern:
       /(?<!\bno\s)(?:full|prorated|pro-rated|partial)\s+refund|\brefund(?:s|ed)?\s+(?:within|if|after|for|on)\b|\bwe(?:'ll| will)\s+refund|\brefundable/i,
-    when: o => o.terms.refund === 'none_partial_period',
-    why: 'The only published refund policy is: no partial refunds. No window, full or prorated refund exists.',
+    when: o => o.terms.refund === 'one_full_refund',
+    why: 'The only refund promise is the registered one: once per person, in full, within the window. Any other window, amount or condition is false.',
   },
 ];
+
+const REFUND_CLAIM_IDS = [
+  'billing.cancel_and_refund',
+  'billing.refund',
+] as const satisfies readonly ClaimId[];
 
 export function forbiddenShapeViolations(
   text: string,
   offer: Offer = OFFER
 ): readonly string[] {
+  // The registered refund sentences are the one refund promise that is true.
+  const unregistered = REFUND_CLAIM_IDS.reduce((rest, id) => {
+    const registered = claim(id, offer);
+    return registered ? rest.replaceAll(registered, '') : rest;
+  }, text);
   return FORBIDDEN_CLAIM_SHAPES.filter(
-    s => s.when(offer) && s.pattern.test(text)
+    s =>
+      s.when(offer) &&
+      s.pattern.test(s.id === 'refund_promise' ? unregistered : text)
   ).map(s => s.id);
 }
 
@@ -426,3 +452,7 @@ export function receiptBillingTerms(
       : '';
   return renewal + 'Cancel any time in ';
 }
+
+/** The refund promise a renewal receipt restates, in the checkout's words. */
+export const receiptRefundTerms = (renewing: boolean): string | null =>
+  renewing ? claim('billing.refund') : null;

@@ -2,6 +2,7 @@ import 'server-only';
 import { and, sql as drizzleSql, eq } from 'drizzle-orm';
 import { invalidateSocialLinksCache } from '@/lib/cache/profile';
 import type { DbOrTransaction } from '@/lib/db';
+import { removeYouTubeData } from '@/lib/db/remove-youtube-data';
 import {
   discogRecordings,
   discogReleases,
@@ -326,6 +327,8 @@ export async function removePrivateCatalog(
         drizzleSql`${socialLinks.evidence}->'sources'->>0 = ${artistId}`
       )
     );
+  // Their videos came in through the channel link removed above.
+  await removeYouTubeData(tx, profileId, []);
   await tx
     .delete(discogReleases)
     .where(
