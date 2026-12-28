@@ -33,6 +33,7 @@ import {
   releaseArtists,
 } from '@/lib/db/schema/content';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
+import { releaseZone } from '@/lib/discography/release-time';
 import { publicReleaseEligibilitySqlPredicate } from '@/lib/profile/public-release-eligibility';
 import { uuidSchema } from '@/lib/validation/schemas/base';
 import { collectOrderedPrimaryNames } from './release-credits';
@@ -76,6 +77,7 @@ export interface PublicDiscogReleaseLite {
   slug: string | null;
   releaseType: DiscogRelease['releaseType'];
   releaseDate: string | null;
+  releaseTimeZone?: string;
   revealDate: string | null;
   artworkUrl: string | null;
   /** First non-empty track preview URL in disc/track order, when one exists. */
@@ -386,7 +388,7 @@ export async function getLatestReleaseForProfile(
  */
 export async function getLatestReleaseByUsername(
   usernameNormalized: string
-): Promise<DiscogRelease | null> {
+): Promise<(DiscogRelease & { releaseTimeZone: string }) | null> {
   const [release] = await db
     .select({
       id: discogReleases.id,
@@ -429,7 +431,12 @@ export async function getLatestReleaseByUsername(
     .orderBy(drizzleSql`${discogReleases.releaseDate} DESC NULLS LAST`)
     .limit(1);
 
-  return release ?? null;
+  return release
+    ? {
+        ...release,
+        releaseTimeZone: releaseZone(release.metadata?.releaseTimeZone),
+      }
+    : null;
 }
 
 /**
@@ -488,6 +495,7 @@ export async function getReleasesForProfileLite(
       title: discogReleases.title,
       slug: discogReleases.slug,
       releaseType: discogReleases.releaseType,
+      releaseTimeZone: drizzleSql<string>`${discogReleases.metadata}->>'releaseTimeZone'`,
       releaseDate: discogReleases.releaseDate,
       revealDate: discogReleases.revealDate,
       artworkUrl: discogReleases.artworkUrl,
@@ -517,6 +525,7 @@ export async function getReleasesForProfileLite(
   return releases.map(release => ({
     ...release,
     releaseDate: release.releaseDate?.toISOString() ?? null,
+    releaseTimeZone: releaseZone(release.releaseTimeZone),
     revealDate: release.revealDate?.toISOString() ?? null,
     artistNames: artistNamesByRelease.get(release.id) ?? [],
     primaryPreviewUrl: previewUrlsByRelease.get(release.id) ?? null,
@@ -792,7 +801,7 @@ export async function upsertRelease(
         artworkUrl: input.artworkUrl ?? null,
         spotifyPopularity: input.spotifyPopularity ?? null,
         sourceType: input.sourceType ?? 'ingested',
-        metadata: drizzleSql`jsonb_strip_nulls(jsonb_build_object('discoveryCheckedAt',${discogReleases.metadata}->'discoveryCheckedAt')) || ${JSON.stringify(input.metadata ?? {})}::jsonb`,
+        metadata: drizzleSql`jsonb_strip_nulls(jsonb_build_object('releaseTimeZone',${discogReleases.metadata}->'releaseTimeZone','discoveryCheckedAt',${discogReleases.metadata}->'discoveryCheckedAt')) || ${JSON.stringify(input.metadata ?? {})}::jsonb`,
         updatedAt: now,
       },
     })

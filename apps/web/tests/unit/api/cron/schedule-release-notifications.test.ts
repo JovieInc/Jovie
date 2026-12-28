@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { releaseInstantSql } from '@/lib/discography/release-time-sql';
 
 const {
   mockDbSelect,
@@ -25,17 +26,9 @@ const {
   mockGetBatchCreatorEntitlements: vi.fn(),
   mockLoggerInfo: vi.fn(),
   mockLoggerWarn: vi.fn(),
-  // Simplified passthrough mocks so assertions can inspect exact args instead
-  // of walking drizzle-orm's internal SQL queryChunks structure. `and`/`eq`/
-  // `asc`/`sql`/`gt` stay real (via importActual below) — they just need to
-  // not throw when combining these plain objects, which they don't.
   mockGte: vi.fn((col: unknown, val: unknown) => ({ op: 'gte', col, val })),
   mockLte: vi.fn((col: unknown, val: unknown) => ({ op: 'lte', col, val })),
-  mockInArray: vi.fn((col: unknown, vals: unknown) => ({
-    op: 'inArray',
-    col,
-    vals,
-  })),
+  mockInArray: vi.fn((col, vals) => ({ op: 'inArray', col, vals })),
 }));
 
 vi.mock('drizzle-orm', async () => {
@@ -75,6 +68,7 @@ vi.mock('@/lib/db/schema/content', () => ({
     creatorProfileId: 'discogReleases.creatorProfileId',
     title: 'discogReleases.title',
     releaseDate: 'discogReleases.releaseDate',
+    metadata: 'discogReleases.metadata',
     createdAt: 'discogReleases.createdAt',
     sourceType: 'discogReleases.sourceType',
   },
@@ -254,11 +248,11 @@ describe('scheduleReleaseNotifications (scheduling path behind the policy)', () 
     await expect(scheduleReleaseNotifications()).rejects.toThrow();
 
     expect(mockGte).toHaveBeenCalledWith(
-      'discogReleases.releaseDate',
+      releaseInstantSql(),
       new Date('2026-03-24T17:45:00.000Z')
     );
     expect(mockLte).toHaveBeenCalledWith(
-      'discogReleases.releaseDate',
+      releaseInstantSql(),
       new Date('2026-03-24T18:15:00.000Z')
     );
   });
@@ -273,7 +267,7 @@ describe('scheduleReleaseNotifications (scheduling path behind the policy)', () 
       new Date('2026-03-24T17:45:00.000Z')
     );
     expect(mockGte).toHaveBeenCalledWith(
-      'discogReleases.releaseDate',
+      releaseInstantSql(),
       new Date('2026-03-21T18:00:00.000Z')
     );
   });

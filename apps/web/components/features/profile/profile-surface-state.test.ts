@@ -182,6 +182,7 @@ describe('resolveProfileSurfaceState', () => {
         slug: 'new-song',
         artworkUrl: 'https://example.com/new-song.jpg',
         releaseDate: '2026-04-01',
+        releaseTimeZone: 'UTC',
         releaseType: 'single',
       },
       tourDates: [],
@@ -200,6 +201,31 @@ describe('resolveProfileSurfaceState', () => {
       label: 'New Release',
     });
   });
+
+  it.each([
+    ['2026-04-01T03:59:59Z', 'alerts'],
+    ['2026-04-01T04:00:00Z', 'release'],
+  ])(
+    'switches the default profile pill at New York midnight: %s',
+    (now, kind) => {
+      const state = resolveProfileSurfaceState({
+        artist,
+        socialLinks: [spotifyLink],
+        latestRelease: {
+          title: 'New Song',
+          slug: 'new-song',
+          artworkUrl: 'https://example.com/new-song.jpg',
+          releaseDate: '2026-04-01',
+          releaseType: 'single',
+        },
+        tourDates: [],
+        hasPlayableDestinations: true,
+        activeSubtitle: 'Artist profile',
+        now: new Date(now),
+      });
+      expect(state.statusPill.kind).toBe(kind);
+    }
+  );
 
   // TRU-06 (prod audit 2026-11-28): a 2024 single carried "New Release".
   it('labels a release "New Release" only inside the fresh-release period', () => {

@@ -19,7 +19,7 @@ import { useReleaseAwareNow } from '@/hooks/useReleaseAwareNow';
 import { useTourDateProximity } from '@/hooks/useTourDateProximity';
 import type { UserLocation } from '@/hooks/useUserLocation';
 import { useUserLocation } from '@/hooks/useUserLocation';
-import { formatReleaseArtistLine } from '@/lib/discography/formatting';
+import { releaseInstant, releaseZone } from '@/lib/discography/release-time';
 import type { ConfirmedFeaturedPlaylistFallback } from '@/lib/profile/featured-playlist-fallback';
 import { getProfileReleaseVisibility } from '@/lib/profile/release-visibility';
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
@@ -30,12 +30,14 @@ import {
   getMonthLabel,
   getTourLocationLabel,
 } from './profile-primary-action-copy';
+import { getReleaseCollaboratorLine } from './release-collaborator-line';
 
 export interface ProfilePrimaryActionCardRelease {
   readonly title: string;
   readonly slug: string;
   readonly artworkUrl: string | null;
   readonly releaseDate: Date | string | null;
+  readonly releaseTimeZone?: string;
   readonly revealDate?: Date | string | null;
   readonly releaseType: string;
   readonly metadata?: Record<string, unknown> | null;
@@ -215,7 +217,11 @@ function ReleaseCard({
             </div>
             {state.kind === 'release_countdown' && releaseDate ? (
               <div className='shrink-0 rounded-2xl border border-glass-edge bg-ink-on-media/20 px-3 py-2 shadow-sm backdrop-blur-xl'>
-                <ReleaseCountdown releaseDate={releaseDate} compact />
+                <ReleaseCountdown
+                  releaseDate={releaseDate}
+                  releaseTimeZone={releaseZone(state.release.releaseTimeZone)}
+                  compact
+                />
               </div>
             ) : (
               <ActionPill label={actionLabel} />
@@ -271,7 +277,11 @@ function ReleaseCard({
       </div>
       {state.kind === 'release_countdown' && releaseDate ? (
         <div className='shrink-0 rounded-2xl border border-glass-edge bg-ink-on-media/15 px-3 py-2 shadow-sm'>
-          <ReleaseCountdown releaseDate={releaseDate} compact />
+          <ReleaseCountdown
+            releaseDate={releaseDate}
+            releaseTimeZone={releaseZone(state.release.releaseTimeZone)}
+            compact
+          />
         </div>
       ) : (
         <ActionPill label={actionLabel} />
@@ -459,35 +469,6 @@ const CTA_PILL_CLASS_NAME = cn(
   'group-hover:bg-btn-primary-hover group-hover:text-btn-primary-foreground'
 );
 
-function getReleaseArtistNames(
-  release: ProfilePrimaryActionCardRelease | null | undefined
-) {
-  const artistNames = release?.metadata?.artistNames;
-
-  if (!Array.isArray(artistNames)) {
-    return [];
-  }
-
-  return artistNames.filter(
-    (name): name is string => typeof name === 'string' && name.trim().length > 0
-  );
-}
-
-function getReleaseCollaboratorLine(
-  release: ProfilePrimaryActionCardRelease,
-  artistName: string
-) {
-  const collaborators = getReleaseArtistNames(release).filter(
-    name => name.toLowerCase() !== artistName.toLowerCase()
-  );
-
-  if (collaborators.length === 0) {
-    return null;
-  }
-
-  return `w/ ${formatReleaseArtistLine(collaborators) ?? ''}`;
-}
-
 function getUpcomingTourDates(
   tourDates: readonly TourDateViewModel[],
   now?: Date
@@ -660,7 +641,11 @@ export function ProfilePrimaryActionCard({
   // Re-evaluate visibility at the release boundary so the countdown card
   // chrome transitions to "live" the moment the release drops (even if the
   // surrounding page is served from a stale ISR cache).
-  const releaseAwareNow = useReleaseAwareNow(latestRelease?.releaseDate);
+  const releaseAwareNow = useReleaseAwareNow(
+    latestRelease?.releaseDate
+      ? releaseInstant(latestRelease.releaseDate, latestRelease.releaseTimeZone)
+      : null
+  );
   const effectiveNow = now ?? releaseAwareNow;
   const upcomingTourDates = useMemo(
     () => getUpcomingTourDates(tourDates, effectiveNow),

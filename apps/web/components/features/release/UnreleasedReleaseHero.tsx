@@ -37,6 +37,7 @@ interface UnreleasedReleaseHeroProps {
     readonly slug: string;
     readonly title: string;
     readonly artworkUrl: string | null;
+    readonly releaseTimeZone?: string;
     readonly releaseDate: Date;
   };
   readonly artist: {
@@ -118,6 +119,7 @@ export function UnreleasedReleaseHero({
           </p>
           <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-hide'>
             <PreSaveActions
+              releaseTimeZone={release.releaseTimeZone}
               releaseDate={release.releaseDate}
               artistData={artistData}
             />

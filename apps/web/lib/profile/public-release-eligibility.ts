@@ -9,6 +9,7 @@ import {
 } from 'drizzle-orm';
 import { discogReleases, providerLinks } from '@/lib/db/schema/content';
 import { libraryAssetApprovalStatuses } from '@/lib/db/schema/library';
+import { releaseInstantSql } from '@/lib/discography/release-time-sql';
 
 /**
  * SQL twin of `isPublicReleaseEligible`. Server-only: the pure predicate lives
@@ -24,10 +25,10 @@ export function publicReleaseEligibilitySqlPredicate(
     isNotNull(discogReleases.releaseDate),
     drizzleSql`NULLIF(BTRIM(${discogReleases.artworkUrl}), '') IS NOT NULL`,
     or(
-      drizzleSql`${discogReleases.releaseDate} <= ${now}`,
+      drizzleSql`${releaseInstantSql()} <= ${now}`,
       and(
         isNotNull(discogReleases.revealDate),
-        drizzleSql`${discogReleases.revealDate} <= ${now}`
+        drizzleSql`${releaseInstantSql(discogReleases.revealDate)} <= ${now}`
       )
     ),
     drizzleSql`EXISTS (
