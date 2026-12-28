@@ -228,33 +228,12 @@ extension LaunchFixtures {
     return PlanStore(storefront: { country })
   }
 
-  /// A made-up plan. Nothing here can reach billing, and no test pays.
+  /// The web's answer about a plan, made up by the UI test itself so the app
+  /// never holds a price. Nothing here can reach billing.
   static func plan(for mode: LaunchMode) -> MobilePlan? {
-    guard mode == .uiTestingChat || mode == .uiTestingSettings, let kind = value("-plan") else { return nil }
-    let pro = kind == "pro" || kind == "wait"
-    let limit = pro ? 70 : 15
-    let left = ["few": 3, "free": 4, "pro": 52][kind] ?? 0
-    let calendar = Calendar.current
-    let tuesday = calendar.nextDate(after: .now, matching: DateComponents(hour: 9, weekday: 3),
-                                    matchingPolicy: .nextTime)
-    let january = calendar.nextDate(after: .now, matching: DateComponents(month: 1, day: 12, hour: 12),
-                                    matchingPolicy: .nextTime)
-    let style = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
-    return .init(
-      contract: "jovie.plan/v1", verified: kind != "unchecked", name: pro ? "Jovie Pro" : "Free",
-      paid: pro,
-      messages: kind == "unchecked" ? nil
-        : .init(limit: limit, remaining: left, nearLimit: kind == "few", resetAt: tuesday?.formatted(style)),
-      cardFailed: kind == "card", renewsAt: pro ? january?.formatted(style) : nil, endsAt: nil,
-      offer: pro ? nil : .init(
-        name: "Jovie Pro", amountCents: 2000, currency: "usd", messages: 70,
-        adds: [.init(label: "Messages to Jovie", value: "70 a week"),
-               .init(label: "Saved contacts", value: "No limit"),
-               .init(label: "Playlist pitches", value: "5 a release"),
-               .init(label: "Merch from your covers", value: "Included"),
-               .init(label: "Verified badge", value: "Included")]
-      )
-    )
+    guard mode == .uiTestingChat || mode == .uiTestingSettings, value("-plan") != nil,
+          let answer = ProcessInfo.processInfo.environment["JOVIE_UI_TEST_PLAN"] else { return nil }
+    return try? JSONDecoder().decode(MobilePlan.self, from: Data(answer.utf8))
   }
 
   static func bar(for mode: LaunchMode = .current()) -> Bar? {

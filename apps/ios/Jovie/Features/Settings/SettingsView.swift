@@ -268,7 +268,7 @@ struct SettingsView: View {
           Text("Plan")
           Spacer(minLength: 0)
           if let plan = plan?.plan, plan.verified {
-            Text(plan.renewal() ?? plan.name)
+            Text(plan.dateLine() ?? plan.name)
               .foregroundStyle(JovieColor.textTertiary)
               .lineLimit(1)
           }

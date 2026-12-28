@@ -37,7 +37,7 @@ struct PlanView: View {
   private func details(_ plan: MobilePlan) -> some View {
     VStack(alignment: .leading, spacing: 0) {
       if plan.paid {
-        JovieRow(icon: "creditcard", title: plan.name, detail: plan.renewal(),
+        JovieRow(icon: "creditcard", title: plan.name, detail: plan.dateLine(),
                  action: "Manage", id: "plan-manage", perform: openBilling)
         JovieRow(icon: "doc.text", title: "Receipts",
                  action: "Open", id: "plan-receipts", perform: openBilling)

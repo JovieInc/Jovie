@@ -163,8 +163,45 @@ final class StateVisualUITests: XCTestCase {
     let app = XCUIApplication()
     app.terminate()
     app.launchArguments = arguments
+    if let index = arguments.firstIndex(of: "-plan") {
+      app.launchEnvironment["JOVIE_UI_TEST_PLAN"] = planAnswer(arguments[index + 1])
+    }
     app.launch()
     return app
+  }
+
+  /// What the web would answer for each kind of plan. No one here can pay.
+  private func planAnswer(_ kind: String) -> String {
+    let pro = kind == "pro" || kind == "wait"
+    let left = ["few": 3, "free": 4, "pro": 52][kind] ?? 0
+    func next(_ parts: DateComponents) -> String {
+      let date = Calendar.current.nextDate(after: .now, matching: parts, matchingPolicy: .nextTime) ?? .now
+      return date.formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true))
+    }
+    var answer: [String: Any] = [
+      "contract": "jovie.plan/v1", "verified": kind != "unchecked", "paid": pro,
+      "name": pro ? "Jovie Pro" : "Free", "cardFailed": kind == "card"
+    ]
+    if kind != "unchecked" {
+      answer["messages"] = [
+        "limit": pro ? 70 : 15, "remaining": left, "nearLimit": kind == "few",
+        "resetAt": next(DateComponents(hour: 9, weekday: 3))
+      ] as [String: Any]
+    }
+    if pro {
+      answer["nextDate"] = ["word": "Renews", "at": next(DateComponents(month: 1, day: 12, hour: 12))]
+    } else {
+      let adds = [
+        ("Messages to Jovie", "70 a week"), ("Saved contacts", "No limit"), ("Playlist pitches", "5 a release"),
+        ("Merch from your covers", "Included"), ("Verified badge", "Included")
+      ].map { ["label": $0.0, "value": $0.1] }
+      answer["offer"] = [
+        "name": "Jovie Pro", "amountCents": 2000, "currency": "usd", "cadence": "a month",
+        "messages": 70, "adds": adds
+      ] as [String: Any]
+    }
+    guard let data = try? JSONSerialization.data(withJSONObject: answer) else { return "" }
+    return String(decoding: data, as: UTF8.self)
   }
 
   private func capture(_ name: String, _ app: XCUIApplication) {

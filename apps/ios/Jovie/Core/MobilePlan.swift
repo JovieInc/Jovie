@@ -17,10 +17,18 @@ struct MobilePlan: Decodable, Equatable, Sendable {
     let value: String
   }
 
+  /// The next date that matters, with the web's own word in front of it.
+  struct NextDate: Decodable, Equatable, Sendable {
+    let word: String
+    let at: String
+  }
+
   struct Offer: Decodable, Equatable, Sendable {
     let name: String
     let amountCents: Int
     let currency: String
+    /// Follows the amount, in the web's words.
+    let cadence: String
     let messages: Int
     let adds: [Addition]
 
@@ -29,7 +37,7 @@ struct MobilePlan: Decodable, Equatable, Sendable {
       let digits = amountCents.isMultiple(of: 100) ? 0 : 2
       return amount.formatted(
         .currency(code: currency.uppercased()).precision(.fractionLength(digits)).locale(locale)
-      ) + " a month"
+      ) + " " + cadence
     }
   }
 
@@ -39,8 +47,7 @@ struct MobilePlan: Decodable, Equatable, Sendable {
   let paid: Bool
   let messages: Messages?
   let cardFailed: Bool
-  let renewsAt: String?
-  let endsAt: String?
+  let nextDate: NextDate?
   let offer: Offer?
 
   /// What stands in the way of the next message, one thing at a time and in the
@@ -91,11 +98,9 @@ struct MobilePlan: Decodable, Equatable, Sendable {
     messages.map { "\($0.limit) messages a week, \($0.remaining) left" }
   }
 
-  func renewal(calendar: Calendar = .current, locale: Locale = .current) -> String? {
-    let style = Self.style(calendar, locale).month(.wide).day()
-    if let end = Self.date(endsAt) { return "Ends " + end.formatted(style) }
-    if let next = Self.date(renewsAt) { return "Renews " + next.formatted(style) }
-    return nil
+  func dateLine(calendar: Calendar = .current, locale: Locale = .current) -> String? {
+    guard let nextDate, let date = Self.date(nextDate.at) else { return nil }
+    return nextDate.word + " " + date.formatted(Self.style(calendar, locale).month(.wide).day())
   }
 
   var resetDate: Date? { Self.date(messages?.resetAt) }

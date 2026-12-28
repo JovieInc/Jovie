@@ -31,7 +31,6 @@ vi.mock('@/lib/stripe/client', () => ({
   stripe: { subscriptions: { retrieve: mocks.subscription } },
 }));
 vi.mock('@/lib/error-tracking', () => ({ captureError: vi.fn() }));
-vi.mock('@/lib/utils/logger', () => ({ logger: { warn: vi.fn() } }));
 
 const url = 'https://example.test/api/mobile/v1/plan';
 const read = async () => {
@@ -90,11 +89,12 @@ describe('the plan on the iPhone', () => {
       paid: false,
       messages: { limit: 15, remaining: 4, nearLimit: false },
       cardFailed: false,
-      renewsAt: null,
+      nextDate: null,
       offer: {
         name: 'Jovie Pro',
         amountCents: 1500,
         currency: 'usd',
+        cadence: 'a month',
         messages: 70,
       },
     });
@@ -108,10 +108,10 @@ describe('the plan on the iPhone', () => {
   });
 
   it.each([
-    [{ status: 'active' }, 'renewsAt'],
-    [{ status: 'active', cancel_at_period_end: true }, 'endsAt'],
+    [{ status: 'active' }, 'Renews'],
+    [{ status: 'active', cancel_at_period_end: true }, 'Ends'],
     [{ status: 'past_due' }, null],
-  ])('reads the date from %o', async (state, field) => {
+  ])('reads the date from %o', async (state, word) => {
     mocks.entitlements.mockResolvedValue({
       plan: 'pro',
       isPro: true,
@@ -127,12 +127,10 @@ describe('the plan on the iPhone', () => {
       ...state,
     });
     const { body } = await read();
-    const dates = { renewsAt: null, endsAt: null };
     expect(body).toMatchObject({
       paid: true,
       offer: null,
-      ...dates,
-      ...(field ? { [field]: '2027-01-12T17:00:00.000Z' } : {}),
+      nextDate: word ? { word, at: '2027-01-12T17:00:00.000Z' } : null,
     });
     expect(mocks.lock).not.toHaveBeenCalled();
   });

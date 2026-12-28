@@ -14,14 +14,14 @@ private func moment(_ value: String) -> Date { ISO8601DateFormatter().date(from:
 private func plan(
   remaining: Int? = 4, limit: Int = 15, verified: Bool = true, paid: Bool = false,
   cardFailed: Bool = false, resetAt: String? = "2027-01-05T17:00:00.000Z",
-  renewsAt: String? = nil, endsAt: String? = nil, cents: Int = 2000
+  next: (word: String, at: String)? = nil, cents: Int = 2000
 ) throws -> MobilePlan {
   func text(_ value: String?) -> Any { value ?? NSNull() }
   var body: [String: Any] = [
     "contract": "jovie.plan/v1", "verified": verified, "plan": "free", "name": paid ? "Jovie Pro" : "Free",
-    "paid": paid, "messages": NSNull(), "cardFailed": cardFailed, "renewsAt": text(renewsAt),
-    "endsAt": text(endsAt), "offer": NSNull()
+    "paid": paid, "messages": NSNull(), "cardFailed": cardFailed, "nextDate": NSNull(), "offer": NSNull()
   ]
+  if let next { body["nextDate"] = ["word": next.word, "at": next.at] }
   if let remaining {
     let messages: [String: Any] = [
       "limit": limit, "remaining": remaining, "nearLimit": remaining > 0 && remaining <= 3, "resetAt": text(resetAt)
@@ -30,7 +30,7 @@ private func plan(
   }
   if verified && !paid {
     let offer: [String: Any] = [
-      "name": "Jovie Pro", "amountCents": cents, "currency": "usd", "messages": 70,
+      "name": "Jovie Pro", "amountCents": cents, "currency": "usd", "cadence": "a month", "messages": 70,
       "adds": [["label": "Messages to Jovie", "value": "70 a week"]]
     ]
     body["offer"] = offer
@@ -93,12 +93,12 @@ struct MobilePlanTests {
 
   @Test func renewalAndEnd() throws {
     let january = "2027-01-12T20:00:00.000Z"
-    let renews = try plan(paid: true, renewsAt: january)
-    let ends = try plan(paid: true, endsAt: january)
+    let renews = try plan(paid: true, next: ("Renews", january))
+    let ends = try plan(paid: true, next: ("Ends", january))
     let free = try plan()
-    #expect(renews.renewal(calendar: pacific, locale: locale) == "Renews January 12")
-    #expect(ends.renewal(calendar: pacific, locale: locale) == "Ends January 12")
-    #expect(free.renewal() == nil)
+    #expect(renews.dateLine(calendar: pacific, locale: locale) == "Renews January 12")
+    #expect(ends.dateLine(calendar: pacific, locale: locale) == "Ends January 12")
+    #expect(free.dateLine() == nil)
   }
 
   @MainActor @Test func storeKeepsTheLastAnswerAndClearsOnSignOut() async throws {

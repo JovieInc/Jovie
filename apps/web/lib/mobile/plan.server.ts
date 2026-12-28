@@ -2,6 +2,7 @@ import 'server-only';
 
 import { buildChatUsageSnapshot } from '@/app/api/chat/usage/route';
 import { hasFailedCard } from '@/lib/billing/card-failed';
+import { cadencePhrase, planDateWord } from '@/lib/billing/offer';
 import { ensurePriceLockForUser } from '@/lib/billing/price-lock.server';
 import { resolveLockedPrice } from '@/lib/billing/price-versions';
 import { getEntitlements } from '@/lib/entitlements/registry';
@@ -28,13 +29,15 @@ export interface MobilePlan {
     readonly resetAt: string | null;
   } | null;
   readonly cardFailed: boolean;
-  readonly renewsAt: string | null;
-  readonly endsAt: string | null;
+  /** The next date that matters, with its own word: "Renews" or "Ends". */
+  readonly nextDate: { readonly word: string; readonly at: string } | null;
   /** What Pro costs this person, and what it adds. Null for a paid plan. */
   readonly offer: {
     readonly name: string;
     readonly amountCents: number;
     readonly currency: string;
+    /** How it reads after the amount: "a month". */
+    readonly cadence: string;
     readonly messages: number;
     readonly adds: readonly {
       readonly label: string;
@@ -43,7 +46,9 @@ export interface MobilePlan {
   } | null;
 }
 
-async function readRenewal(subscriptionId: string) {
+async function readNextDate(
+  subscriptionId: string
+): Promise<MobilePlan['nextDate']> {
   try {
     const subscription = await stripe.subscriptions.retrieve(
       subscriptionId,
@@ -54,17 +59,18 @@ async function readRenewal(subscriptionId: string) {
     const ending =
       subscription.cancel_at ??
       (subscription.cancel_at_period_end ? end : null);
-    const date = (seconds: number) => new Date(seconds * 1000).toISOString();
-    if (ending) return { renewsAt: null, endsAt: date(ending) };
     // A renewal that is late, unpaid or paused has no date to promise.
-    return subscription.status === 'active' &&
-      !subscription.pause_collection &&
-      end
-      ? { renewsAt: date(end), endsAt: null }
-      : { renewsAt: null, endsAt: null };
+    const renewing =
+      subscription.status === 'active' && !subscription.pause_collection;
+    const at = ending ?? (renewing ? end : null);
+    if (!at) return null;
+    return {
+      word: planDateWord(Boolean(ending)),
+      at: new Date(at * 1000).toISOString(),
+    };
   } catch {
     logger.warn('Could not read the renewal date for the mobile plan');
-    return { renewsAt: null, endsAt: null };
+    return null;
   }
 }
 
@@ -80,6 +86,7 @@ async function readOffer(userId: string): Promise<MobilePlan['offer']> {
       name: pro.marketing.displayName,
       amountCents: price.amountCents,
       currency: price.currency,
+      cadence: cadencePhrase('month'),
       messages: limits.aiWeeklyMessageLimit,
       adds: [
         {
@@ -130,10 +137,10 @@ export async function readMobilePlan(userId: string): Promise<MobilePlan> {
     verified && !paid ? readOffer(userId) : null,
   ]);
   const account = billing?.success ? billing.data : undefined;
-  const [renewal, cardFailed] = await Promise.all([
+  const [nextDate, cardFailed] = await Promise.all([
     paid && account?.stripeSubscriptionId
-      ? readRenewal(account.stripeSubscriptionId)
-      : { renewsAt: null, endsAt: null },
+      ? readNextDate(account.stripeSubscriptionId)
+      : null,
     // The web's own test for a declined renewal, so both say the same thing.
     account &&
     !account.isPro &&
@@ -155,7 +162,7 @@ export async function readMobilePlan(userId: string): Promise<MobilePlan> {
       resetAt: usage.resetAt,
     },
     cardFailed,
-    ...renewal,
+    nextDate,
     offer,
   };
 }
