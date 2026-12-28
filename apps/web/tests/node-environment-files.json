@@ -1012,6 +1012,7 @@
   "tests/contracts/primary-nav-contract.test.ts",
   "tests/database.test.ts",
   "tests/dsp-replay/",
+  "tests/emulate/",
   "tests/helpers/golden-path-catalog-fixture.test.ts",
   "tests/lib/admin/impersonation.test.ts",
   "tests/lib/admin/overview.test.ts",
