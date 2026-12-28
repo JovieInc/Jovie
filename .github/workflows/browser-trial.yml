@@ -43,6 +43,9 @@ jobs:
             import {readdirSync} from "node:fs";
             console.log(plan(readdirSync("apps/web/tests/e2e"),[]).early.join("\n"))')
           test "${#files[@]}" = 53
+          for spec in chat-history-switcher scoped-theme player-continuity; do
+            (cd apps/web && pnpm exec playwright test --config=playwright.config.storybook.ts --workers=2 --retries=0 --update-snapshots=none --reporter=line "storybook-$spec.spec.ts") 2>&1 | tee "$spec.baseline" || echo "Chromium baseline failed for $spec"
+          done
           rc=0
           pnpm -s agent:screens "${files[@]}" 2>&1 | tee clean.log || rc=1
           grep -q '"early":53,"direct":0,' clean.log || rc=1

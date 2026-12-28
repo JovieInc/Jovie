@@ -17,7 +17,7 @@ export function plan(files, requested) {
 
 export function retry(files, result, code) {
   const reasons = new Map();
-  if (!result.errors.length && [0, 1].includes(code)) {
+  if ([0, 1].includes(code)) {
     for (const file of files) {
       const suites = result.suites.filter(suite => suite.file === file);
       const tests = [];
@@ -26,15 +26,23 @@ export function retry(files, result, code) {
         for (const child of suite.suites ?? []) visit(child);
       }
       for (const suite of suites) visit(suite);
-      const failed = tests.find(
-        test =>
-          test.status !== 'expected' || test.results.at(-1)?.status !== 'passed'
-      );
+      const failed =
+        tests.find(test =>
+          ['failed', 'timedOut'].includes(test.results.at(-1)?.status)
+        ) ??
+        tests.find(
+          test =>
+            test.status !== 'expected' ||
+            test.results.at(-1)?.status !== 'passed'
+        );
       if (!tests.length) reasons.set(file, 'missing');
       else if (failed)
         reasons.set(file, failed.results.at(-1)?.status ?? 'incomplete');
     }
-    if (!code || reasons.size) return reasons;
+    if (!result.errors.length && (!code || reasons.size)) return reasons;
+    for (const file of files)
+      if (!reasons.has(file)) reasons.set(file, 'runner-error');
+    return reasons;
   }
   return new Map(files.map(file => [file, 'runner-error']));
 }

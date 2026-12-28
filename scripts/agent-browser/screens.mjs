@@ -20,7 +20,6 @@ const { early, direct } = plan(
   process.argv.slice(2).map(file => basename(file))
 );
 const dir = mkdtempSync(join(tmpdir(), 'agent-screens-'));
-const json = join(dir, 'results.json');
 const require = createRequire(import.meta.url);
 const cli = join(require.resolve('@playwright/test/package.json'), '../cli.js');
 
@@ -28,6 +27,7 @@ async function run(specs, endpoint) {
   const env = {
     PATH: process.env.PATH,
     HOME: process.env.HOME,
+    CI: 'true',
     STORYBOOK_BASE_URL: url.href,
     JOVIE_STORYBOOK_MANUAL_AXE: '1',
   };
@@ -35,7 +35,7 @@ async function run(specs, endpoint) {
     Object.assign(env, {
       NODE_OPTIONS: `--require="${join(import.meta.dirname, 'cdp.cjs')}"`,
       BLOOD_CDP: endpoint,
-      PLAYWRIGHT_JSON_OUTPUT_FILE: json,
+      PLAYWRIGHT_JSON_OUTPUT_FILE: join(dir, `${specs[0]}.json`),
     });
   const child = spawn(
     process.execPath,
@@ -43,13 +43,14 @@ async function run(specs, endpoint) {
       cli,
       'test',
       '--config=playwright.config.storybook.ts',
-      '--workers=1',
+      '--workers=2',
       '--retries=0',
       '--update-snapshots=none',
       `--output=${dir}/artifacts`,
+      endpoint ? '--reporter=json' : '--reporter=line',
       ...(endpoint
-        ? ['--reporter=json', '--timeout=12000', '--global-timeout=600000']
-        : ['--reporter=line']),
+        ? ['--timeout=10000', '--max-failures=1', '--global-timeout=120000']
+        : []),
       ...specs.map(file => `/${file.replaceAll('.', '\\.')}$`),
     ],
     { cwd: web, env, stdio: 'inherit' }
@@ -68,8 +69,24 @@ async function quick(child, endpoint) {
     if (response?.ok) {
       const { webSocketDebuggerUrl } = await response.json();
       const path = new URL(webSocketDebuggerUrl).pathname;
-      const code = await run(early, `ws://${new URL(endpoint).host}${path}`);
-      return retry(early, JSON.parse(readFileSync(json, 'utf8')), code);
+      const socket = `ws://${new URL(endpoint).host}${path}`;
+      const failures = new Map();
+      for (const file of early) {
+        if (child.exitCode !== null) failures.set(file, 'browser-exited');
+        else {
+          const code = await run([file], socket);
+          try {
+            const result = JSON.parse(
+              readFileSync(join(dir, `${file}.json`), 'utf8')
+            );
+            const reason = retry([file], result, code).get(file);
+            if (reason) failures.set(file, reason);
+          } catch {
+            failures.set(file, 'missing-report');
+          }
+        }
+      }
+      return failures;
     }
     await delay(100);
   }
