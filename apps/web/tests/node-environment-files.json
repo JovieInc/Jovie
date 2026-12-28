@@ -2223,6 +2223,7 @@
   "tests/unit/skills-last30days.test.ts",
   "tests/unit/skills-lavish.test.ts",
   "tests/unit/storybook/library-actions-mock.test.ts",
+  "tests/unit/storybook/platform-connections-page.test.ts",
   "tests/unit/storybook/pricing-story-exports.test.ts",
   "tests/unit/storybook/release-task-actions-mock.test.ts",
   "tests/unit/storybook/revenue-spine-mock.test.ts",
