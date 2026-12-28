@@ -235,7 +235,9 @@ jobs:
     # PR-controlled app code runs on a disposable host. Keep its build and
     # artifact transport in the caller run without dispatch credentials.
     runs-on: xcode-27
-    timeout-minutes: 35
+    # About 19 minutes to build, then 15 seconds a screen: a change to a
+    # shared piece takes 70 of them.
+    timeout-minutes: 55
     permissions:
       contents: read
     steps:

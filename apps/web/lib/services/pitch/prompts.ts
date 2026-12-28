@@ -5,6 +5,7 @@
  * Uses a story-first, first-person formula optimized for editorial curators.
  */
 
+import { withoutSpotifyMetrics } from '@/lib/ai/spotify-metric-text';
 import {
   formatPitchChecklistForPrompt,
   getPitchChecklistStatus,
@@ -110,19 +111,15 @@ HARD RULES:
 function buildArtistSection(artist: PitchInput['artist']): string[] {
   const lines: string[] = ['## Artist'];
   if (artist.displayName) lines.push(`Name: ${artist.displayName}`);
-  if (artist.bio) lines.push(`Bio: ${artist.bio}`);
+  const bio = withoutSpotifyMetrics(artist.bio);
+  if (bio) lines.push(`Bio: ${bio}`);
   if (artist.genres?.length) lines.push(`Genres: ${artist.genres.join(', ')}`);
   if (artist.location) lines.push(`Location: ${artist.location}`);
   if (artist.activeSinceYear)
     lines.push(`Active since: ${artist.activeSinceYear}`);
-  if (artist.spotifyFollowers != null)
-    lines.push(
-      `Spotify followers: ${artist.spotifyFollowers.toLocaleString()}`
-    );
-  if (artist.spotifyPopularity != null)
-    lines.push(`Spotify popularity score: ${artist.spotifyPopularity}/100`);
-  if (artist.careerHighlights) {
-    lines.push(`\n## Career Highlights`, artist.careerHighlights);
+  const highlights = withoutSpotifyMetrics(artist.careerHighlights);
+  if (highlights) {
+    lines.push(`\n## Career Highlights`, highlights);
   }
   if (artist.targetPlaylists?.length) {
     lines.push(`\n## Target Playlists`, artist.targetPlaylists.join(', '));
@@ -217,7 +214,7 @@ export function buildPitchTrimPrompt(
   return [
     prompt,
     '## Your Last Draft',
-    body,
+    withoutSpotifyMetrics(body),
     `It is ${body.length} characters and the limit is ${limit}. Write it again in at most ${Math.floor(limit * 0.9)} characters. Keep the listen link and the one ask; cut description first.`,
   ].join('\n\n');
 }

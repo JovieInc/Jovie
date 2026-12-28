@@ -38,6 +38,39 @@ const packDefinition = pack =>
     Object.entries(pack).filter(([key]) => !PIN_FIELDS.has(key))
   );
 
+// A second agent may review one thing: the updater moving packs we already
+// have to a newer upstream revision. Everything else still needs a person.
+const PACK_UPDATER = 'jovie-bot[bot]';
+const AGENT_REVIEWER = 'capy-ai[bot]';
+const VERSION_UPDATE_FIELDS = new Set(['note', 'scope']);
+
+/** True when the new scope is the old one, or leaves out more of upstream. */
+function scopeOnlyNarrows(before = {}, after = {}) {
+  const { excludeSections: oldSections = {}, ...oldScope } = before;
+  const { excludeSections: newSections = {}, ...newScope } = after;
+  return (
+    canonicalize(oldScope) === canonicalize(newScope) &&
+    Object.entries(oldSections).every(([file, headings]) =>
+      headings.every(heading => newSections[file]?.includes(heading))
+    )
+  );
+}
+
+function isVersionUpdate(pack, next) {
+  const sourceOf = entry =>
+    Object.fromEntries(
+      Object.entries(packDefinition(entry)).filter(
+        ([key]) => !VERSION_UPDATE_FIELDS.has(key)
+      )
+    );
+  return (
+    next.ref !== pack.ref &&
+    next.previousRef === pack.ref &&
+    canonicalize(sourceOf(pack)) === canonicalize(sourceOf(next)) &&
+    scopeOnlyNarrows(pack.scope, next.scope)
+  );
+}
+
 export function changedSkillPacks(files, manifest, manifestChange = null) {
   const paths = files.flatMap(file =>
     [file.filename, file.previous_filename].filter(Boolean)
@@ -46,11 +79,13 @@ export function changedSkillPacks(files, manifest, manifestChange = null) {
   const packs = manifest.packs.filter(pack =>
     pack.localPaths.some(root => paths.some(file => touches(file, root)))
   );
-  let requiresReview = paths.some(
+  const strayVendorFile = paths.some(
     file =>
       file.startsWith('docs/vendor/') &&
       !packs.some(pack => pack.localPaths.some(root => touches(file, root)))
   );
+  let requiresReview = strayVendorFile;
+  let versionUpdate = false;
   if (paths.includes(PACK_MANIFEST)) {
     const { before, after } = manifestChange ?? {};
     const { packs: oldPacks, ...oldMetadata } = before ?? {};
@@ -80,15 +115,25 @@ export function changedSkillPacks(files, manifest, manifestChange = null) {
         }
       });
       requiresReview ||= packs.length === 0;
+      // Every touched pack moved, and no pack changed without its content.
+      const touched = new Set(packs.map(pack => pack.name));
+      versionUpdate =
+        !strayVendorFile &&
+        packs.length > 0 &&
+        oldPacks.every((pack, index) =>
+          touched.has(pack.name)
+            ? isVersionUpdate(pack, newPacks[index] ?? {})
+            : canonicalize(pack) === canonicalize(newPacks[index])
+        );
     }
   }
-  return { packs, requiresReview };
+  return { packs, requiresReview, versionUpdate };
 }
 
 function receipts(body) {
   const rows = [];
   const pattern =
-    /^<!-- (skill-pack-review\/v1|jovie-skill-eval-receipt\/v1)\s+(\{[\s\S]*?\})\s*-->[ \t]*$/gm;
+    /^<!-- (skill-pack-review\/v1|skill-pack-agent-review\/v1|jovie-skill-eval-receipt\/v1)\s+(\{[\s\S]*?\})\s*-->[ \t]*$/gm;
   for (const [, kind, json] of (body ?? '').matchAll(pattern)) {
     try {
       const value = JSON.parse(json);
@@ -113,6 +158,41 @@ function canonicalize(value) {
 const identity = value =>
   typeof value === 'string' ? value.trim().replace(/^@/, '').toLowerCase() : '';
 
+/**
+ * The agent route: the reviewing app's newest review of this exact head must
+ * approve every moved pack and name a model other than the one that wrote the
+ * change. The app's identity can't be copied into a PR body by its author.
+ */
+function hasAgentReview({ pr, latestReviews, reviews, changed }) {
+  if (!changed.versionUpdate || pr.user?.login !== PACK_UPDATER) return false;
+  if (
+    [...latestReviews.values()].some(
+      review => review.state === 'CHANGES_REQUESTED'
+    )
+  )
+    return false;
+  const [newest] = reviews
+    .filter(
+      review =>
+        review.user?.type === 'Bot' &&
+        review.user.login === AGENT_REVIEWER &&
+        review.commit_id === pr.head.sha
+    )
+    .sort((a, b) => b.id - a.id);
+  if (!['COMMENTED', 'APPROVED'].includes(newest?.state)) return false;
+  return receipts(newest.body).some(
+    ({ kind, value }) =>
+      kind === 'skill-pack-agent-review/v1' &&
+      value.head === pr.head.sha &&
+      value.verdict === 'approve' &&
+      identity(value.reviewer) &&
+      identity(value.author) &&
+      identity(value.reviewer) !== identity(value.author) &&
+      Array.isArray(value.packs) &&
+      changed.packs.every(pack => value.packs.includes(pack.name))
+  );
+}
+
 export function hasSkillPackEvidence({ pr, latestReviews, reviews, changed }) {
   const author = identity(pr.user?.login);
   const head = pr.head?.sha;
@@ -129,6 +209,7 @@ export function hasSkillPackEvidence({ pr, latestReviews, reviews, changed }) {
     )
   )
     return true;
+  if (hasAgentReview({ pr, latestReviews, reviews, changed })) return true;
 
   // A PR author can edit its body. Require the same receipt in an
   // independently authored GitHub review so a copied identity can't approve.
