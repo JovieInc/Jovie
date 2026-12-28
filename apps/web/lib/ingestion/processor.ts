@@ -86,8 +86,12 @@ export const SELF_MANAGED_JOB_TYPES = new Set([
   'import_twitter',
   'import_youtube',
   // Spotify HTTP for a whole catalog import: never inside a held transaction.
+  'spotify_catalog_page',
+  'youtube_uploads_page',
+  'release_discovery',
   'spotify_import_retry',
   'claim_reach_recheck',
+  'private_artist_links',
 ]);
 
 /**
@@ -113,6 +117,12 @@ export async function processJob(
       return processLayloJob(job.payload);
     case 'import_youtube':
       return processYouTubeJob(job.payload);
+    case 'youtube_uploads_page': {
+      const { processPublicUploadPage } = await import(
+        '@/lib/youtube-library/public-uploads'
+      );
+      return processPublicUploadPage(job.payload);
+    }
     case 'import_beacons':
       return processBeaconsJob(job.payload);
     case 'import_tiktok':
@@ -160,10 +170,28 @@ export async function processJob(
       }
       return result;
     }
+    case 'spotify_catalog_page': {
+      const { processCatalogPage } = await import(
+        './jobs/spotify-catalog-page'
+      );
+      return processCatalogPage(job.payload);
+    }
+    case 'release_discovery': {
+      const { processDiscoveryJob } = await import(
+        '@/lib/discography/discovery-job'
+      );
+      return processDiscoveryJob(job.payload);
+    }
     case 'spotify_import_retry':
       return processSpotifyImportRetryJob(job.payload);
     case 'claim_reach_recheck':
       return processClaimReachRecheckJob(job.payload);
+    case 'private_artist_links': {
+      const { processPrivateArtistLinksJob } = await import(
+        '@/lib/onboarding/private-artist-links.server'
+      );
+      return processPrivateArtistLinksJob(job.payload);
+    }
     default:
       throw new Error(`Unsupported ingestion job type: ${job.jobType}`);
   }

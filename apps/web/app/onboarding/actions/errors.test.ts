@@ -15,6 +15,7 @@ describe('onboarding failure reporting', () => {
         error
       );
       expect(capture).toHaveBeenLastCalledWith({
+        reportingOwner: 'onboarding-action',
         stage,
         severity: 'blocked',
         userId: 'app-user',

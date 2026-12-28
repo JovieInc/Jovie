@@ -1,4 +1,5 @@
 import { readAuthorizedDashboardAnalytics } from '@/lib/analytics/authorized-read';
+import { readMeasuredDashboardCount } from '@/lib/analytics/evidence-receipt';
 import { formatAnalyticsStageRate } from '@/lib/utils/analytics-growth';
 
 export type MobileAudienceHighlightsStatTile = {
@@ -10,6 +11,7 @@ export type MobileAudienceHighlightsStatTile = {
 export type MobileAudienceHighlightsResponse = {
   readonly rangeLabel: string;
   readonly heroLabel: string;
+  readonly profileViewsByDay?: readonly number[];
   readonly heroValue: number;
   readonly heroDeltaLabel: string | null;
   readonly statTiles: readonly MobileAudienceHighlightsStatTile[];
@@ -17,14 +19,9 @@ export type MobileAudienceHighlightsResponse = {
 };
 
 function formatDeltaLabel(current: number, previous: number): string | null {
-  if (previous <= 0) {
-    if (current <= 0) return null;
-    return 'New this week';
-  }
-
+  if (previous <= 0) return null;
   const deltaPercent = Math.round(((current - previous) / previous) * 100);
-  if (deltaPercent === 0) return 'Flat vs last week';
-  const sign = deltaPercent > 0 ? '+' : '';
+  const sign = deltaPercent >= 0 ? '+' : '';
   return `${sign}${deltaPercent}% vs last week`;
 }
 
@@ -43,29 +40,24 @@ function buildCaptureRateHint(
 export async function buildMobileAudienceHighlights(
   clerkUserId: string
 ): Promise<MobileAudienceHighlightsResponse> {
-  const [currentWeek, priorWindow] = await Promise.all([
-    readAuthorizedDashboardAnalytics({
-      userId: clerkUserId,
-      range: '7d',
-      view: 'traffic',
-    }),
-    readAuthorizedDashboardAnalytics({
-      userId: clerkUserId,
-      range: '30d',
-      view: 'traffic',
-    }),
-  ]);
-
-  const currentViews = currentWeek.analytics.profile_views ?? 0;
-  const priorViews = priorWindow.analytics.profile_views ?? 0;
-  const windowsDiffer = priorWindow.range !== currentWeek.range;
-  const trailingViews = windowsDiffer
-    ? Math.max(0, priorViews - currentViews)
-    : 0;
-  const priorWeekViews = Math.round(trailingViews / 3);
-  const heroDeltaLabel = windowsDiffer
-    ? formatDeltaLabel(currentViews, priorWeekViews)
-    : null;
+  const currentWeek = await readAuthorizedDashboardAnalytics({
+    userId: clerkUserId,
+    range: '7d',
+    view: 'traffic',
+    includeProfileViewDays: true,
+  });
+  const days = currentWeek.profileViewDays;
+  const profileViewsByDay = days?.slice(-7);
+  const sum = (values: readonly number[]) =>
+    values.reduce((total, count) => total + count, 0);
+  const currentViews = profileViewsByDay
+    ? sum(profileViewsByDay)
+    : readMeasuredDashboardCount(currentWeek.analytics, 'profile_views');
+  if (currentViews === undefined) throw new Error('Profile views unavailable');
+  const heroDeltaLabel =
+    days?.length === 14
+      ? formatDeltaLabel(currentViews, sum(days.slice(0, 7)))
+      : null;
 
   const uniqueUsers = currentWeek.analytics.unique_users ?? 0;
   const subscribers = currentWeek.analytics.subscribers ?? 0;
@@ -76,6 +68,7 @@ export async function buildMobileAudienceHighlights(
     rangeLabel: 'Last 7 days',
     heroLabel: 'Profile views',
     heroValue: currentViews,
+    profileViewsByDay,
     heroDeltaLabel,
     statTiles: [
       {

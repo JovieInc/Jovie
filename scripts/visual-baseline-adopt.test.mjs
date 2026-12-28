@@ -116,7 +116,7 @@ const receipt = digest => ({
   schema: RECEIPT_SCHEMA,
   approvedBy: 'tim',
   approvedAt: '2026-11-12T21:25:05Z',
-  approvalMessage: 'cmsg_example',
+  approvalRecord: 'JOV-18182, approval recorded 2026-11-12',
   answer: 'Ship it',
   sourcesDigest: digest,
 });
@@ -166,8 +166,25 @@ test('a receipt without the approval fields is refused', () => {
     'd'
   );
   assert.ok(problems.includes('approvedBy is required'));
-  assert.ok(problems.includes('approvalMessage is required'));
+  assert.ok(problems.includes('approvalRecord is required'));
   assert.ok(problems.includes('answer is required'));
+});
+
+test('only a dated Linear pointer can identify the private approval', () => {
+  const valid = receipt('d');
+  for (const approvalRecord of [
+    'cmsg_example',
+    'JOV-18182',
+    'JOV-18182, approval recorded 2026-02-30',
+    `${valid.approvalRecord} session_example`,
+    `${valid.approvalRecord}\nextra`,
+  ]) {
+    assert.ok(receiptProblems({ ...valid, approvalRecord }, 'd').length);
+  }
+  for (const field of ['approvedBy', 'approvedAt', 'answer']) {
+    assert.ok(receiptProblems({ ...valid, [field]: ' ' }, 'd').length);
+  }
+  assert.ok(receiptProblems({ ...valid, approvedAt: 'invalid' }, 'd').length);
 });
 
 test('a wrong schema is refused', () => {

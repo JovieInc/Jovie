@@ -38,9 +38,16 @@ describe('retouch capability resolution', () => {
 
     expect(capability).toEqual({
       availability: 'unavailable',
-      reason: 'Retouch is not provisioned for this account.',
+      reason: "Photo retouching isn't available yet.",
       reasonCode: 'TOOL_UNPROVISIONED',
     });
+  });
+
+  it('never pitches a plan for retouch while no plan can run it', () => {
+    expect(
+      resolveRetouchCapability({ entitlements: null, provisioned: false })
+        .reasonCode
+    ).toBe('TOOL_UNPROVISIONED');
   });
 
   it('marks retouch available when entitled and provisioned', () => {
@@ -90,7 +97,7 @@ describe('retouch capability resolution', () => {
     expect(
       buildRetouchUnavailableAssistantMessage({
         availability: 'unavailable',
-        reason: 'Retouch is not provisioned for this account.',
+        reason: "Photo retouching isn't available yet.",
         reasonCode: 'TOOL_UNPROVISIONED',
       })
     ).toContain('retouch direction');

@@ -301,6 +301,25 @@ describe('Golden Path final staging identity', () => {
     expect(run.status).toBe(state === 'failed' ? 1 : 0);
   });
 
+  it('waits for the staging address to finish moving to this build', () => {
+    const { run, reads, receipt } = runSurface('late', 'price_fixture', [
+      { ...pro, priceId: 'price_fixture' },
+    ]);
+    expect(reads).toHaveLength(5);
+    expect(receipt).toMatchObject({ state: 'passed', steps: ['surface'] });
+    expect(run.status).toBe(0);
+  });
+
+  it('never passes on a staging address that stays on another build', () => {
+    const { run, reads, receipt } = runSurface('stuck', 'price_fixture', [
+      { ...pro, priceId: 'price_fixture' },
+    ]);
+    expect(reads).toHaveLength(14);
+    // The address belongs to another commit, so this walk proves nothing.
+    expect(receipt).toMatchObject({ state: 'superseded', steps: [] });
+    expect(run.stderr).toContain('did not start on the exact preview');
+  });
+
   it('accepts only the current offer for each retired or current configuration', () => {
     expect(otherAccount).toBeTruthy();
     for (const configured of [...retiredPrices, current]) {
@@ -359,7 +378,12 @@ describe('Golden Path final staging identity', () => {
           }
           fs.appendFileSync(reads, 'x');
           const build = {commitSha: process.env.WALK_EXPECTED_SHA, deploymentId: process.env.PROD_CERT_DEPLOYMENT_ID, environment: 'preview'};
-          if (fs.statSync(reads).size === 3) {
+          const { size } = fs.statSync(reads);
+          if (process.env.SCENARIO === 'stuck' || (process.env.SCENARIO === 'late' && size < 3)) {
+            build.commitSha = 'a'.repeat(40);
+            build.deploymentId = 'dpl_before';
+          }
+          if (size === 3) {
             switch (process.env.SCENARIO) {
               case '429': return new Response('', {status: 429});
               case 'malformed': return new Response('{');
@@ -394,6 +418,7 @@ describe('Golden Path final staging identity', () => {
             MODE: mode,
             PLAYWRIGHT_VERCEL_BYPASS_SECRET: 'fixture-only',
             SCENARIO: scenario,
+            WALK_IDENTITY_WAIT_MS: '1',
           },
         }
       );

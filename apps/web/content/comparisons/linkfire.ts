@@ -43,10 +43,10 @@ export const linkfireComparison: ComparisonData = {
     },
     {
       name: 'Audience notifications',
-      jovie: true,
+      jovie: false,
       competitor: true,
-      note: 'Jovie notifications require enrollment; Linkfire documents automated pre-save subscription emails for supported services',
-      claimIds: ['jovie.fan-notifications', 'linkfire.notifications'],
+      note: 'Jovie collects sign-ups but doesn’t send updates yet; Linkfire documents automated pre-save subscription emails for supported services',
+      claimIds: ['jovie.contact-collection', 'linkfire.notifications'],
     },
     {
       name: 'Analytics',

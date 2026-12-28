@@ -15,7 +15,7 @@ import { discogReleases, providerLinks } from '@/lib/db/schema/content';
 import { fanReleaseNotifications } from '@/lib/db/schema/dsp-enrichment';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import type { ReleaseSourceType } from '@/lib/discography/queries';
-import { getReleaseDayNotificationEmail } from '@/lib/email/templates/release-day-notification';
+import { getReleaseDayNotificationEmail } from '@/lib/email/release-day-email';
 import { getBatchCreatorEntitlements } from '@/lib/entitlements/creator-plan';
 import { env } from '@/lib/env-server';
 import { captureError } from '@/lib/error-tracking';
@@ -102,6 +102,7 @@ async function getCreatorEntitlementsMap(
 // Type aliases for batch-fetched data to simplify function signatures
 type BatchRelease = {
   id: string;
+  releaseType: string;
   title: string;
   slug: string;
   artworkUrl: string | null;
@@ -210,6 +211,7 @@ async function batchFetchReleases(releaseIds: string[]) {
     .select({
       id: discogReleases.id,
       title: discogReleases.title,
+      releaseType: discogReleases.releaseType,
       slug: discogReleases.slug,
       artworkUrl: discogReleases.artworkUrl,
       releaseDate: discogReleases.releaseDate,
@@ -330,7 +332,7 @@ async function sendEmailNotification(
       channels: ['email'],
       category: 'marketing',
       emailRoute: {
-        stream: 'transactional',
+        stream: 'fan-alerts',
         purpose: 'release-day',
         consent: 'opt-in',
       },
@@ -340,6 +342,22 @@ async function sendEmailNotification(
   );
 
   // A send refused at the monthly cap is cancelled, not failed (overage counted).
+  if (
+    result.skipped.some(item =>
+      /^(stream-paused|rate-limited|provider-not-configured):/.test(
+        item.detail ?? ''
+      )
+    )
+  ) {
+    await updateNotificationStatus(
+      ctx.notification.id,
+      ctx.now,
+      'pending',
+      'Fan alerts held',
+      { holder: 'claim', claimedAt: ctx.now }
+    );
+    return 'skipped';
+  }
   const outcome = releaseEmailSendOutcome(result);
   await updateNotificationStatus(
     ctx.notification.id,
@@ -558,16 +576,6 @@ async function processNotificationWithBatchedData(ctx: {
     }
 
     const artistName = creator.displayName ?? creator.username;
-    const emailData = getReleaseDayNotificationEmail({
-      artistName,
-      releaseTitle: release.title,
-      artworkUrl: release.artworkUrl,
-      username: creator.usernameNormalized,
-      slug: release.slug,
-      streamingLinks: links,
-      subscriberName: subscriber.name,
-    });
-
     const senderContext: SenderContext = {
       creatorProfileId: creator.id,
       displayName: artistName,
@@ -576,6 +584,16 @@ async function processNotificationWithBatchedData(ctx: {
     };
 
     if (subscriber.channel === 'email' && subscriber.email) {
+      const emailData = getReleaseDayNotificationEmail({
+        artistName,
+        releaseTitle: release.title,
+        releaseType: release.releaseType,
+        artworkUrl: release.artworkUrl,
+        username: creator.usernameNormalized,
+        slug: release.slug,
+        subscriberId: subscriber.id,
+        email: subscriber.email,
+      });
       const result = await sendEmailNotification(
         { now, notification },
         { email: subscriber.email },

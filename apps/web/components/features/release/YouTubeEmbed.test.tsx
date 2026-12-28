@@ -14,7 +14,7 @@ import { YouTubeEmbed } from './YouTubeEmbed';
 // axe audits the iframe element (its title included) but not its document.
 const NO_FRAME_DOCUMENTS = { iframes: false } as const;
 const skeleton = (container: HTMLElement) =>
-  container.querySelector('.animate-pulse');
+  container.querySelector('.skeleton');
 
 describe('YouTubeEmbed', () => {
   beforeEach(() => {

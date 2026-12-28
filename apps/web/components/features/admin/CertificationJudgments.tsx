@@ -287,7 +287,7 @@ export function CertificationJudgments() {
         {[1].map(i => (
           <div
             key={i}
-            className='h-13 animate-pulse rounded-md bg-surface-1'
+            className='h-13 skeleton rounded-md'
             aria-hidden='true'
           />
         ))}

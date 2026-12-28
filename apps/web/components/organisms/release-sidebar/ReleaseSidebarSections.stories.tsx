@@ -90,3 +90,7 @@ export const DspScrollableDetails: Story = {
     },
   },
 };
+
+export const Discovering: Story = {
+  args: { release: { ...mockRelease, discoveryPending: true } },
+};

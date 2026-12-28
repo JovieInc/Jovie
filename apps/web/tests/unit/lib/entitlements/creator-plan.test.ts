@@ -42,6 +42,7 @@ vi.mock('@/lib/db', () => ({
 }));
 
 vi.mock('@/lib/stripe/config', () => ({
+  PRICE_MAPPING_COLLISIONS: new Set(),
   getPriceMappingDetails: (id: string) =>
     id === 'price_visibility'
       ? { offerCapabilities: ARTIST_VISIBILITY_OFFER.pro.capabilities }

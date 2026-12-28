@@ -80,7 +80,7 @@ it('scopes imported videos to the exact profile and resolves the destination on 
   const context = await loadYouTubeLinkContext('artist', 'profile', 'video');
   expect(context?.expectedUrl).toMatch(/\/artist$/);
   const params = new PgDialect().sqlToQuery(m.where.mock.calls[0][0]).params;
-  expect(params).toEqual(['profile', 'video']);
+  expect(params).toEqual(['profile', 'public_staged', 'video']);
   expect(await loadYouTubeLinkContext('artist', 'other', 'video')).toBeNull();
 });
 it('inspects all statuses and offers approval only for actionable owned versions', async () => {

@@ -42,7 +42,6 @@ const {
   getProfileAlertOptInVariantMock,
   getProfilePacAssignmentMock,
   schedulePublicCollaboratorProfileReconciliationMock,
-  loadPublicReleaseCreditsMock,
   getCachedPublicReleasesForProfileMock,
 } = vi.hoisted(() => ({
   getProfileAndLinksMock: vi.fn(),
@@ -63,7 +62,6 @@ const {
   getProfileAlertOptInVariantMock: vi.fn(),
   getProfilePacAssignmentMock: vi.fn(),
   schedulePublicCollaboratorProfileReconciliationMock: vi.fn(),
-  loadPublicReleaseCreditsMock: vi.fn(),
   getCachedPublicReleasesForProfileMock: vi.fn(),
 }));
 
@@ -111,11 +109,6 @@ vi.mock('@/lib/discography/queries', () => ({
 vi.mock('@/lib/releases/public-release-loader', () => ({
   getCachedPublicReleasesForProfile: (...args: unknown[]) =>
     getCachedPublicReleasesForProfileMock(...args),
-}));
-
-vi.mock('@/app/[username]/[slug]/_lib/data', () => ({
-  loadPublicReleaseCredits: (...args: unknown[]) =>
-    loadPublicReleaseCreditsMock(...args),
 }));
 
 vi.mock('@/lib/merch/service', () => ({
@@ -306,7 +299,6 @@ beforeEach(() => {
   getPublicTourDatesMock.mockResolvedValue([]);
   getReleasesForProfileLiteMock.mockResolvedValue([]);
   getCachedPublicReleasesForProfileMock.mockResolvedValue([]);
-  loadPublicReleaseCreditsMock.mockResolvedValue([]);
   getLiveMerchCardsForProfileMock.mockResolvedValue([]);
   getCreditedArtistsWithProfilesMock.mockResolvedValue([]);
   getStructuredReleaseCollaboratorsMock.mockResolvedValue([]);

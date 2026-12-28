@@ -22,21 +22,17 @@ then promotes). CI refuses `proven` without a reference route. (Charter's 11 +
 
 **Reference:** `/` (EVENT 2026-10-20: the homepage sells the artist profile;
 `/new` redirects here). **Audience:** general metadata, artist-profile body.
-**Sections:** hero (`split-claim-card`: claim + live profile capture) →
-feature-split → product-gallery (`profile-grid`: three real profile states) → cta
-(`final-single-claim`: the free offer from offer truth + the same claim).
-Permissioned logo proof is conditional and omitted by default.
+**Sections:** hero → feature-split → product-gallery → capture →
+pricing → cta.
 
-**Arc:** promise → proof → action. Copy: `apps/web/data/homepageCopy.ts`
-(light; the proxy's markdown projection imports it) and
-`homepageFanStatesCopy.ts` (reuses `ARTIST_PROFILE_COPY`).
+**Arc:** promise → profile → release → audience → offer → artist search.
+Copy lives in `apps/web/data/homepageEditorialCopy.ts`.
 
-**CTA cadence:** sparse, "Claim", hero-and-close. The header names the same
-action ("Claim your profile").
+**CTA cadence:** The hero and header open the claim flow. The closing form
+passes the artist name to the same search.
 
-**Offer:** the price and terms render through `MarketingOfferSummary` from
-`lib/billing/offer-truth.ts`. A paid artist-profile offer appears only after
-JOV-8368 publishes it there; never type a price into copy.
+**Offer:** `getPublicPriceClaim` and `HOMEPAGE_OFFER` in `lib/billing/offer-truth.ts` supply the plan
+name, price and terms.
 
 **Decision tree:** `traffic=home OR (audience=general AND intent=category)`.
 

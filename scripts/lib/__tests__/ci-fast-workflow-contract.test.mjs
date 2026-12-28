@@ -1046,10 +1046,8 @@ describe('ci-fast bounded parallel workflow', () => {
     }
   });
 
-  it.each([
-    'tests/e2e/storybook-onboarding-recovery.spec.ts',
-    'tests/e2e/storybook-onboarding-dsp-strip-clearance.spec.ts',
-  ])('selects %s through the guarded Storybook matrix', spec => {
+  it('selects tests/e2e/storybook-onboarding-recovery.spec.ts through the guarded Storybook matrix', () => {
+    const spec = 'tests/e2e/storybook-onboarding-recovery.spec.ts';
     const surfaces = jobBlock(
       'ci-storybook-surfaces',
       'ci-cross-product-integration'

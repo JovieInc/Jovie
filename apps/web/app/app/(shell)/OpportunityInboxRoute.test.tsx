@@ -30,8 +30,8 @@ vi.mock('./pmf-survey-actions', () => ({
   dismissPmfSurvey: vi.fn(),
   submitPmfSurveyAnswer: vi.fn(),
 }));
-vi.mock('@/components/features/pmf-survey/PmfSurveyCard', () => ({
-  PmfSurveyCard: () => <div data-testid='pmf-survey-card' />,
+vi.mock('./PmfSurveyCardLazy', () => ({
+  PmfSurveyCardLazy: () => <div data-testid='pmf-survey-card' />,
 }));
 
 vi.mock('next/navigation', () => ({

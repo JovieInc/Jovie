@@ -98,7 +98,7 @@ systemic controls.
   unset; mechanical codemods use `big-pr`). Independent changes are
   **sibling PRs off `main`** — parallel,
   never based on each other.
-- **Dependent work → a stacked-PR sequence.** Push each layer
+- **Grouped or dependent work → a stacked-PR sequence, opened all at once.** Push each layer
   normally and open it against its immediate parent. After the parent lands,
   retarget the child to `main`, rebase onto the new `origin/main`, push with
   `--force-with-lease`, and wait for fresh checks before queue enrollment.

@@ -62,15 +62,20 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     if ((await toggle.getAttribute('aria-pressed')) === 'false')
       await toggle.click();
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    const rail = page.locator('#shell-left-rail');
     for (let cycle = 0; cycle < 3; cycle++) {
       await toggle.click();
+      // An unpinned sidebar hides completely, and its footer goes with it. The
+      // header control is the only toggle once the rail has slid away.
+      await expect(rail).toHaveAttribute('inert', '');
       await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+      await expect(account).toBeHidden();
+      await toggle.click();
+      await expect(rail).toHaveAttribute('data-rail-phase', 'open');
+      await expect(toggle).toHaveAttribute('aria-pressed', 'true');
       await expect(account).toBeVisible();
       await account.focus();
       await expect(account).toBeFocused();
-      await toggle.click();
-      await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-      await expect(account).toBeVisible();
     }
     const phases = await page.evaluate(
       () =>

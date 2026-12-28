@@ -1,0 +1,105 @@
+.chat-film-title {
+  font-size: 0.9375rem;
+}
+.chat-film-frame {
+  direction: ltr;
+  position: relative;
+  overflow: hidden;
+  transform-origin: top left;
+  background: var(--color-ink-on-media);
+  color: var(--color-on-media);
+  border-radius: var(--profile-action-radius);
+  transition: border-radius var(--duration-subtle) var(--ease-out);
+}
+
+.chat-film-frame[data-wide="true"] {
+  border-radius: 0;
+}
+
+/* Shade under the controls, and a hairline while the film sits in its column. */
+.chat-film-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 -80px 64px -48px
+    color-mix(in srgb, var(--color-ink-on-media) 72%, transparent);
+  pointer-events: none;
+}
+
+.chat-film-frame[data-wide="false"]::after {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, currentColor 20%, transparent),
+    inset 0 -80px 64px -48px
+    color-mix(in srgb, var(--color-ink-on-media) 72%, transparent);
+}
+
+.chat-film-frame video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  cursor: pointer;
+}
+
+.chat-film-controls {
+  position: absolute;
+  z-index: 1;
+  bottom: var(--space-3);
+  right: var(--space-3);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.chat-film-play,
+.chat-film-error {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+/* The picture around the play button still opens the film. */
+.chat-film-play {
+  pointer-events: none;
+}
+
+.chat-film-play > button {
+  pointer-events: auto;
+}
+
+.chat-film-error {
+  background: color-mix(in srgb, var(--color-ink-on-media) 55%, transparent);
+}
+
+.chat-film-progress {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: currentColor;
+  transform-origin: left;
+  pointer-events: none;
+}
+
+.chat-film-light {
+  position: absolute;
+  inset: 0;
+  width: 6.25%;
+  height: 6.25%;
+  transform-origin: top left;
+  transform: scale(16);
+  pointer-events: none;
+  opacity: 0;
+  filter: blur(4px) opacity(0.15);
+  transition: opacity var(--duration-subtle) var(--ease-out);
+}
+
+.chat-film-action {
+  max-width: 40%;
+}

@@ -21,10 +21,10 @@ describe('buildExtensionFillPreview', () => {
 
     const preview = await buildExtensionFillPreview(
       {
-        workflowId: 'distrokid_release_form',
+        workflowId: 'awal_release_form',
         entityId: 'release_1',
         entityKind: 'release',
-        pageUrl: 'https://distrokid.com/new',
+        pageUrl: 'https://workstation.awal.com/new',
         pageVariant: null,
         availableTargets: [],
       },
@@ -48,10 +48,10 @@ describe('buildExtensionFillPreview', () => {
 
     const preview = await buildExtensionFillPreview(
       {
-        workflowId: 'distrokid_release_form',
+        workflowId: 'awal_release_form',
         entityId: 'release_1',
         entityKind: 'release',
-        pageUrl: 'https://distrokid.com/new',
+        pageUrl: 'https://workstation.awal.com/new',
         pageVariant: null,
         availableTargets: [],
       },
@@ -64,11 +64,11 @@ describe('buildExtensionFillPreview', () => {
     });
   });
 
-  it('maps release-level fields and blocks missing required metadata', async () => {
+  it('maps AWAL fields and blocks missing required metadata', async () => {
     mockGetReleaseById.mockResolvedValue({
       id: 'release_1',
       creatorProfileId: 'profile_1',
-      title: 'Night Drive',
+      title: ' ',
       artistNames: ['Night Shift'],
       releaseDate: null,
       genres: ['Pop'],
@@ -78,10 +78,10 @@ describe('buildExtensionFillPreview', () => {
 
     const preview = await buildExtensionFillPreview(
       {
-        workflowId: 'distrokid_release_form',
+        workflowId: 'awal_release_form',
         entityId: 'release_1',
         entityKind: 'release',
-        pageUrl: 'https://distrokid.com/new',
+        pageUrl: 'https://workstation.awal.com/new',
         pageVariant: 'release_form_v1',
         availableTargets: [
           {
@@ -91,9 +91,9 @@ describe('buildExtensionFillPreview', () => {
             currentValue: null,
           },
           {
-            targetId: 'release_date',
-            targetKey: 'release_date',
-            targetLabel: 'Release Date',
+            targetId: 'artist_name',
+            targetKey: 'artist_name',
+            targetLabel: 'Artist Name',
             currentValue: null,
           },
           {
@@ -112,7 +112,7 @@ describe('buildExtensionFillPreview', () => {
       status: 'blocked',
       blockers: [
         expect.objectContaining({
-          label: 'Release Date',
+          label: 'Release Title',
         }),
       ],
       unsupportedTargets: [
@@ -124,12 +124,12 @@ describe('buildExtensionFillPreview', () => {
     expect(preview?.mappings).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          targetId: 'release_title',
+          targetId: 'artist_name',
           status: 'ready',
-          value: 'Night Drive',
+          value: 'Night Shift',
         }),
         expect.objectContaining({
-          targetId: 'release_date',
+          targetId: 'release_title',
           status: 'blocked',
         }),
       ])

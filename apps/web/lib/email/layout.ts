@@ -43,6 +43,7 @@ export interface EmailLayoutInput {
   title: string;
   /** Who the email comes from. Fan emails come from the artist. */
   sender?: EmailSender;
+  alert?: boolean;
   /** One sentence-case heading. Raw text. */
   heading?: string;
   /** Body markup built with the helpers below. */
@@ -95,6 +96,16 @@ function senderHtml(sender: EmailSender): string {
   return `<img src="${escapeHtml(emailAssetUrl(LOGO_PATH))}" alt="${escapeHtml(APP_NAME)}" width="28" height="28" style="display: block; width: 28px; height: 28px; border-radius: 7px; border: 0;" />`;
 }
 
+// Email clients use conditional comments to select Outlook's VML fallback.
+function clientCondition(condition: 'mso' | '!mso') {
+  const directive = `if ${condition}`;
+  return `<!--[${directive}]>${condition === '!mso' ? '<!-->' : ''}`;
+}
+const outlookOnly = clientCondition('mso');
+const otherClients = clientCondition('!mso');
+const endConditional = '<![endif]-->';
+const vmlButton = 'v:roundrect';
+
 /** Wraps builder content in the one shared Jovie email layout. */
 export function renderEmailLayout(input: EmailLayoutInput): string {
   const sender = input.sender ?? { kind: 'jovie' };
@@ -123,17 +134,17 @@ export function renderEmailLayout(input: EmailLayoutInput): string {
 <body class="jv-bg" style="margin: 0; padding: 0; background-color: ${light.background}; -webkit-text-size-adjust: 100%;">
 <table role="presentation" class="jv-bg" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: ${light.background};">
 <tr><td align="center">
-<!--[if mso]><table role="presentation" width="${CONTENT_WIDTH}" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+${outlookOnly}<table role="presentation" width="${CONTENT_WIDTH}" cellpadding="0" cellspacing="0" border="0"><tr><td>${endConditional}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: ${CONTENT_WIDTH}px;">
 <tr><td class="jv-container" style="padding: 40px 24px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-<tr><td style="padding: 0 0 32px;">${senderHtml(sender)}</td></tr>
-<tr><td style="font-family: ${FONT_STACK};">${heading}${input.bodyHtml}</td></tr>
+${input.alert ? '' : `<tr><td style="padding: 0 0 32px;">${senderHtml(sender)}</td></tr>`}
+<tr><td style="font-family: ${FONT_STACK};${input.alert ? 'overflow-wrap:anywhere;word-break:break-word;' : ''}">${heading}${input.bodyHtml}</td></tr>
 ${footer}
 </table>
 </td></tr>
 </table>
-<!--[if mso]></td></tr></table><![endif]-->
+${outlookOnly}</td></tr></table>${endConditional}
 </td></tr>
 </table>
 ${input.trailingHtml ?? ''}
@@ -178,14 +189,14 @@ export function emailLink(href: string, label: string): string {
 }
 
 /** The one button: black on light, white on dark, pill radius. Raw href and label. */
-export function emailButton(href: string, label: string): string {
+export function emailButton(href: string, label: string, wide = false): string {
   const safeHref = escapeHtml(href);
   const safeLabel = escapeHtml(label);
   // Outlook's VML pill cannot size to its label, so estimate from its length.
   const outlookWidth = Math.min(CONTENT_WIDTH - 48, label.length * 10 + 48);
-  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin: 8px 0 24px;"><tr><td>
-<!--[if mso]><v:roundrect href="${safeHref}" style="height:44px;v-text-anchor:middle;width:${outlookWidth}px;" arcsize="50%" stroke="f" fillcolor="${light.buttonBackground}"><center style="color:${light.buttonText};font-family:Arial,sans-serif;font-size:15px;font-weight:600;">${safeLabel}</center></v:roundrect><![endif]-->
-<!--[if !mso]><!--><a class="jv-button" href="${safeHref}" style="display: inline-block; padding: 12px 24px; border-radius: 9999px; background-color: ${light.buttonBackground}; color: ${light.buttonText}; font-family: ${FONT_STACK}; font-size: 15px; line-height: 20px; font-weight: 600; text-decoration: none;">${safeLabel}</a><!--<![endif]-->
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="${wide ? 'width:100%;text-align:center;' : 'margin: 8px 0 24px;'}"><tr><td>
+${outlookOnly}<${vmlButton} href="${safeHref}" style="height:44px;v-text-anchor:middle;width:${outlookWidth}px;" arcsize="50%" stroke="f" fillcolor="${light.buttonBackground}"><center style="color:${light.buttonText};font-family:Arial,sans-serif;font-size:15px;font-weight:600;">${safeLabel}</center></${vmlButton}>${endConditional}
+${otherClients}<a class="jv-button" href="${safeHref}" style="display: ${wide ? 'block' : 'inline-block'}; padding: 12px 24px; border-radius: 9999px; background-color: ${light.buttonBackground}; color: ${light.buttonText}; font-family: ${FONT_STACK}; font-size: 15px; line-height: 20px; font-weight: 600; text-decoration: none;">${safeLabel}</a><!--${endConditional}
 </td></tr></table>`;
 }
 

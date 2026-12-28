@@ -48,19 +48,6 @@ const item: OvieInboxCase = {
 function mount(...responses: Response[]) {
   return mountRequested(undefined, ...responses);
 }
-function mountWithContainer(...responses: Response[]) {
-  const fetcher = vi.fn();
-  for (const r of responses) fetcher.mockResolvedValueOnce(r);
-  vi.stubGlobal('fetch', fetcher);
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
-  return render(
-    <QueryClientProvider client={client}>
-      <OvieInbox />
-    </QueryClientProvider>
-  );
-}
 function mountRequested(caseId: string | undefined, ...responses: Response[]) {
   const fetcher = vi.fn();
   for (const response of responses) fetcher.mockResolvedValueOnce(response);
@@ -68,12 +55,12 @@ function mountRequested(caseId: string | undefined, ...responses: Response[]) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  render(
+  const { container } = render(
     <QueryClientProvider client={client}>
       <OvieInbox caseId={caseId} />
     </QueryClientProvider>
   );
-  return fetcher;
+  return Object.assign(fetcher, { container });
 }
 const response = (cases: readonly OvieInboxCase[]) =>
   new Response(JSON.stringify({ cases, issues: [] }), { status: 200 });
@@ -104,7 +91,6 @@ describe('Ovie Inbox', () => {
     );
 
     await screen.findByRole('button', { name: 'Approve' });
-    await userEvent.click(screen.getByText('Browse open cases'));
     expect(screen.getByRole('list', { name: 'Open Cases' })).toBeVisible();
     operatorAllowed = false;
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
@@ -195,10 +181,7 @@ describe('Ovie Inbox', () => {
         evidenceDigest: 'e1',
       },
     };
-    const { container } = mountWithContainer(
-      response([notesCase]),
-      response([notesCase])
-    );
+    const { container } = mount(response([notesCase]), response([notesCase]));
     const notes = await screen.findByRole('textbox', {
       name: /Decision notes/,
     });
@@ -440,6 +423,21 @@ describe('Ovie Inbox', () => {
     expect(screen.getByTestId('operator-note-capture')).toHaveTextContent(
       'founder.brain_dump'
     );
+  });
+  it('says why when this browser cannot show the passkey a decision needs', async () => {
+    const fetcher = mount(
+      response([item]),
+      Response.json({ code: 'PASSKEY_STEP_UP_REQUIRED' }, { status: 403 }),
+      response([item])
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Approve' }));
+    expect(await screen.findByTestId('decision-card-error')).toHaveTextContent(
+      'Not recorded. This browser cannot show the passkey prompt.'
+    );
+    expect(screen.queryByTestId('ovie-inbox-receipt')).not.toBeInTheDocument();
+    expect(
+      fetcher.mock.calls.filter(([, init]) => init?.method === 'POST')
+    ).toHaveLength(1);
   });
   it('shows the current inbox after a conflict instead of a false receipt', async () => {
     mount(

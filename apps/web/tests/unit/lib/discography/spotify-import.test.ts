@@ -7,6 +7,7 @@ import {
 } from '@/lib/db/schema/content';
 import { generateUniqueSlug } from '@/lib/discography/slug';
 import * as sharedWorks from '@/lib/works/shared-works.server';
+import { checkFreshImport, queueCatalogPages } from './fresh-import';
 
 function createSelectChain(rows: unknown[]) {
   return {
@@ -66,7 +67,7 @@ const mockSafeParse = vi.fn((id: unknown) => ({
 }));
 const mockGetBestSpotifyImage = vi
   .fn()
-  .mockReturnValue('https://example.com/image.jpg');
+  .mockReturnValue('https://i.scdn.co/image/test');
 const mockUpsertRelease = vi.fn().mockResolvedValue({ id: 'release-1' });
 const mockUpsertRecording = vi.fn().mockResolvedValue({ id: 'recording-1' });
 const mockUpsertReleaseTrack = vi
@@ -99,12 +100,6 @@ vi.mock('@/lib/spotify', () => ({
   parseSpotifyReleaseDate: vi.fn().mockReturnValue(new Date('2024-01-01')),
 }));
 
-vi.mock('@/lib/spotify/sanitize', () => ({
-  sanitizeImageUrl: vi.fn((url: string) => url),
-  sanitizeName: vi.fn((name: string) => name),
-  sanitizeText: vi.fn((text: string) => text),
-}));
-
 vi.mock('@/lib/validation/schemas/spotify', () => ({
   spotifyArtistIdSchema: {
     safeParse: mockSafeParse,
@@ -115,6 +110,10 @@ vi.mock('@/lib/discography/queries', () => ({
   getReleasesForProfile: vi.fn().mockResolvedValue([]),
   syncProfileGenresFromReleases: vi.fn().mockResolvedValue(undefined),
   upsertProviderLink: vi.fn().mockResolvedValue({ id: 'link-1' }),
+  getReleaseById: async () => ({
+    id: 'release-1',
+    ...mockUpsertRelease.mock.calls[0][0],
+  }),
   upsertRelease: mockUpsertRelease,
   upsertRecording: mockUpsertRecording,
   upsertReleaseTrack: mockUpsertReleaseTrack,
@@ -134,6 +133,13 @@ vi.mock('@/lib/discography/artist-queries', () => ({
   processRecordingArtistCredits: vi.fn().mockResolvedValue(undefined),
 }));
 
+vi.mock('@/lib/discography/discovery-tracks', () => ({
+  getDiscoveryTracksForRelease: async () =>
+    mockUpsertRecording.mock.calls.map(([r], i) => ({
+      id: String(i),
+      isrc: r.isrc,
+    })),
+}));
 vi.mock('@/lib/discography/discovery', () => ({
   prepareCatalogDiscovery: async (rows: unknown[]) => rows.map(() => vi.fn()),
 }));
@@ -185,7 +191,7 @@ describe('spotify-import', () => {
     });
     mockGetSpotifyAlbums.mockResolvedValue([]);
     mockGetSpotifyTracks.mockResolvedValue([]);
-    mockGetBestSpotifyImage.mockReturnValue('https://example.com/image.jpg');
+    mockGetBestSpotifyImage.mockReturnValue('https://i.scdn.co/image/test');
     mockUpsertRelease.mockResolvedValue({ id: 'release-1' });
     mockUpsertRecording.mockResolvedValue({ id: 'recording-1' });
     mockUpsertReleaseTrack.mockResolvedValue({ id: 'release-track-1' });
@@ -297,6 +303,10 @@ describe('spotify-import', () => {
       );
     });
 
+    it(
+      'publishes proven albums on a fresh two-track Spotify import',
+      checkFreshImport
+    );
     it('imports a recent Spotify release through the existing ingested-release writer', async () => {
       const { parseSpotifyReleaseDate } = await import('@/lib/spotify');
       mockGetSpotifyArtistAlbums.mockResolvedValueOnce({
@@ -351,7 +361,7 @@ describe('spotify-import', () => {
       );
     });
 
-    it('should truncate releases when exceeding max limit', async () => {
+    it('queues every album beyond the bounded first page', async () => {
       const manyAlbums = Array.from({ length: 250 }, (_, i) => ({
         id: `album-${i}`,
         name: `Album ${i}`,
@@ -373,8 +383,11 @@ describe('spotify-import', () => {
         '6Ghvu1VvMGScGpOUJBAHNH'
       );
 
-      // Should truncate to 200 (MAX_RELEASES_PER_IMPORT)
-      expect(result.imported).toBeLessThanOrEqual(200);
+      expect(result.imported).toBe(20);
+      expect(result.total).toBe(250);
+      expect(vi.mocked(queueCatalogPages).mock.calls[0][3]).toEqual(
+        manyAlbums.map(album => album.id)
+      );
     });
   });
 
@@ -839,7 +852,7 @@ describe('spotify-import', () => {
         if (kind === 'create') {
           expect(mockUpsertRelease).toHaveBeenCalledWith(
             expect.objectContaining({
-              artworkUrl: 'https://example.com/image.jpg',
+              artworkUrl: 'https://i.scdn.co/image/test',
               upc: '123456789012',
               metadata: expect.objectContaining({ spotifyId: 'album-gb' }),
             })
@@ -911,7 +924,7 @@ describe('spotify-import', () => {
       expect(mockUpsertRelease).toHaveBeenCalledTimes(1);
       expect(mockUpsertRelease).toHaveBeenCalledWith(
         expect.objectContaining({
-          artworkUrl: 'https://example.com/image.jpg',
+          artworkUrl: 'https://i.scdn.co/image/test',
           releaseDate: new Date('2024-01-01'),
           metadata: expect.objectContaining({ spotifyId: 'album-explicit' }),
         })
