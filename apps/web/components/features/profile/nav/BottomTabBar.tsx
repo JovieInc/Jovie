@@ -19,7 +19,7 @@
  *   2. Music  (mode: listen), only when there is music — Music2
  *   3. Events (mode: tour), only when the profile has events — Calendar
  *   4. About  (mode: about) — UserRound
- * Get Alerts is an action, not a destination. Two, three or four tabs all
+ * Get updates is an action, not a destination. Two, three or four tabs all
  * split the row into equal columns.
  *
  * The active capsule travels between columns using a CSS transform.

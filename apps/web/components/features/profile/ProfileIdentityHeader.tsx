@@ -136,7 +136,7 @@ export function CompactArtistIdentity({
  * handle, then one row with the flat frosted primary action and the social
  * icons. Every control keeps a 44px hit area; the pill face is 40px on public phones.
  *
- * Primary action (Tim, 2026-09-26): "Get Alerts" opens the fan subscribe
+ * Primary action (Tim, 2026-09-26): "Get Updates" opens the fan subscribe
  * flow whenever the profile accepts fans. There is no secondary Listen
  * action: songs carry their own Listen buttons. Profiles that cannot take
  * fans keep Listen as the primary pill when there is somewhere to listen.
@@ -150,7 +150,7 @@ export interface ProfileIdentityHeaderProps {
   readonly listenHref: string;
   readonly isListenActive?: boolean;
   readonly onListenClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
-  /** Opens the fan subscribe flow. When set, Get Alerts is the primary. */
+  /** Opens the fan subscribe flow. When set, Get Updates is the primary. */
   readonly onGetUpdatesClick?: () => void;
   /** The viewer already gets updates; the primary reads as a manage state. */
   readonly isSubscribed?: boolean;
@@ -302,11 +302,11 @@ export function ProfileIdentityHeader({
               ) : (
                 <Bell className='h-3.5 w-3.5' aria-hidden='true' />
               )}
-              {isSubscribed ? 'Alerts On' : 'Get Alerts'}
+              {isSubscribed ? 'Updates On' : 'Get Updates'}
             </span>
             <PlainButton
               type='button'
-              aria-label={isSubscribed ? 'Alerts On' : 'Get Alerts'}
+              aria-label={isSubscribed ? 'Updates On' : 'Get Updates'}
               onClick={onGetUpdatesClick}
               className={PILL_HIT_OVERLAY_CLASS_NAME}
               data-testid='profile-identity-get-updates'

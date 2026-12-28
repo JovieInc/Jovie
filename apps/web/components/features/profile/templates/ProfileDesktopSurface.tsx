@@ -429,7 +429,7 @@ export function ProfileDesktopSurface({
     hasReleases,
     emptyState,
   } = surfaceState;
-  // One Get Alerts entry: hero primary when that is the action; otherwise the
+  // One Get Updates entry: hero primary when that is the action; otherwise the
   // support row under the work. Never both (JOV-14241).
   const showUpdatesRow = canGetUpdates && primaryAction.kind !== 'subscribe';
   const musicSurface = resolvePublicMusicSurface({

@@ -86,7 +86,7 @@ describe('OnboardingLiveStep', () => {
     });
     const page = screen.getByTestId('onboarding-live-page');
     expect(page.querySelector('img')).toBeNull();
-    expect(page).toHaveTextContent('Get Alerts');
+    expect(page).toHaveTextContent('Get Updates');
   });
 
   it('wraps a long artist name instead of cutting it off', () => {
@@ -123,7 +123,7 @@ describe('OnboardingLiveStep', () => {
     expect(page).toHaveTextContent(song.title);
     expect(page.closest('figure')).toHaveAttribute('data-catalog');
     expect(screen.queryByTestId('upgrade-profile-preview')).toBeNull();
-    expect(page).toHaveTextContent('Get Alerts');
+    expect(page).toHaveTextContent('Get Updates');
     expect(
       page.querySelector('[data-testid="profile-identity-portrait"] img')
     ).toBeNull();

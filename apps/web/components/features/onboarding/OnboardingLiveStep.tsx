@@ -204,7 +204,7 @@ export function OnboardingPagePreview({
           <span>jov.ie/</span>
           {username}
         </span>
-        <span className='onboarding-preview-updates'>Get Alerts</span>
+        <span className='onboarding-preview-updates'>Get Updates</span>
       </div>
     </figure>
   );

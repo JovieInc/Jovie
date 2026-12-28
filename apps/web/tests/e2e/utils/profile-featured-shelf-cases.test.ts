@@ -24,7 +24,7 @@ export function registerProfileFeaturedShelfCaseTests() {
       'height',
       '40px'
     );
-    await expect(header.getByRole('button', { name: 'Get Alerts' })).toHaveCSS(
+    await expect(header.getByRole('button', { name: 'Get Updates' })).toHaveCSS(
       'height',
       '44px'
     );
