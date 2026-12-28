@@ -60,14 +60,17 @@ const linearCoordinationMocks = vi.hoisted(() => ({
 
 vi.mock('@/lib/wiki/gbrain-client', () => ({
   putPage: vi.fn(async () => ({ ok: true as const })),
-  searchPages: vi.fn(async (query: string) => [
-    { slug: 'ovie-mcp', title: `hit:${query}`, score: 0.9 },
-  ]),
-  getPage: vi.fn(async (slug: string) =>
-    slug === 'ovie-mcp'
-      ? { slug, title: 'Ovie MCP', compiled_truth: 'read-only' }
-      : null
-  ),
+  readSearch: vi.fn(async (query: string) => ({
+    status: 'ok' as const,
+    data: [{ slug: 'ovie-mcp', title: `hit:${query}`, score: 0.9 }],
+  })),
+  readPage: vi.fn(async (slug: string) => ({
+    status: 'ok' as const,
+    data:
+      slug === 'ovie-mcp'
+        ? { slug, title: 'Ovie MCP', compiled_truth: 'read-only' }
+        : null,
+  })),
 }));
 
 vi.mock('@/lib/workflow-capture/server', () => ({
@@ -124,7 +127,7 @@ import {
   type OvieInitiative,
   type OvieMcpPrincipal,
 } from '@/lib/ovie/mcp/types';
-import { getPage, putPage, searchPages } from '@/lib/wiki/gbrain-client';
+import { putPage, readPage, readSearch } from '@/lib/wiki/gbrain-client';
 
 const founder = {
   authenticated: true,
@@ -989,6 +992,43 @@ describe('Ovie MCP handler', () => {
     expect(body.hits[0]?.slug).toBe('ovie-mcp');
   });
 
+  it.each([
+    { name: 'search_gbrain', args: { query: 'pricing' } },
+    { name: 'get_gbrain_page', args: { slug: 'decisions/pricing' } },
+  ])(
+    'says GBrain is unavailable instead of empty: $name',
+    async ({ name, args }) => {
+      if (name === 'search_gbrain')
+        vi.mocked(readSearch).mockResolvedValueOnce({ status: 'unavailable' });
+      else vi.mocked(readPage).mockResolvedValueOnce({ status: 'unavailable' });
+      const result = await handleOvieMcpRequest({
+        principal: founder,
+        body: rpc('tools/call', { name, arguments: args }),
+      });
+      const body = toolResult<Record<string, unknown>>(result.body);
+      expect(body.status).toBe('unavailable');
+      expect(body.message).toContain('not an empty result');
+      expect(body).not.toHaveProperty('hits');
+      expect(body).not.toHaveProperty('found');
+    }
+  );
+
+  it('reports a page that GBrain confirms is missing as not found', async () => {
+    vi.mocked(readPage).mockResolvedValueOnce({ status: 'ok', data: null });
+    const result = await handleOvieMcpRequest({
+      principal: founder,
+      body: rpc('tools/call', {
+        name: 'get_gbrain_page',
+        arguments: { slug: 'decisions/none' },
+      }),
+    });
+    expect(toolResult<Record<string, unknown>>(result.body)).toMatchObject({
+      status: 'ok',
+      found: false,
+      page: null,
+    });
+  });
+
   it('prepares the latest certified investor proof brief for the founder', async () => {
     // The fixture brief expires 2026-10-13; pin the clock inside its window.
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -1165,8 +1205,8 @@ describe('private Ovie MCP authorization boundary', () => {
       }
       expect(access).not.toHaveBeenCalled();
       for (const provider of [
-        getPage,
-        searchPages,
+        readPage,
+        readSearch,
         workflowCaptureMocks.create,
         workflowCaptureMocks.get,
         ...Object.values(founderWorkMocks),
@@ -1402,7 +1442,7 @@ describe('private Ovie MCP authorization boundary', () => {
   );
 
   it('does not return or log a private provider error payload', async () => {
-    vi.mocked(getPage).mockRejectedValueOnce(
+    vi.mocked(readPage).mockRejectedValueOnce(
       new Error('synthetic-private-provider-payload')
     );
     const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
