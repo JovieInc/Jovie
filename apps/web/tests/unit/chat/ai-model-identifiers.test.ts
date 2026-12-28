@@ -129,9 +129,8 @@ describe('AI Gateway model identifiers', () => {
     expect(GATEWAY_ALLOWLIST_NAME).toBe('founder-strict-2026-09-17');
   });
 
-  it('album art uses the cheap spacexai image model', () => {
-    expect(ALBUM_ART_GATEWAY_IMAGE_MODEL).toBe('spacexai/grok-imagine-image');
-    expect(ALBUM_ART_GATEWAY_IMAGE_MODEL.split('/')[0]).toBe('spacexai');
+  it('album art uses the one image model the founder allowed', () => {
+    expect(ALBUM_ART_GATEWAY_IMAGE_MODEL).toBe('meta/muse-image-2.0');
   });
 
   it('every CHAT_MODEL_ROTATION_CHAIN entry uses provider/model format', () => {

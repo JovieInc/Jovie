@@ -211,6 +211,7 @@ export async function sendPushNotification(
 
   let sentCount = 0;
   const invalidTokenHashes: string[] = [];
+  const refusals = new Set<string>();
   const sentTokenHashes: string[] = [];
 
   try {
@@ -236,6 +237,8 @@ export async function sendPushNotification(
           if (hash) sentTokenHashes.push(hash);
         }
         for (const failure of result.failed) {
+          // Apple's reason is a fixed word, such as BadDeviceToken.
+          refusals.add(failure.response?.reason ?? 'no answer');
           if (!INVALID_TOKEN_REASONS.has(failure.response?.reason ?? '')) {
             continue;
           }
@@ -262,7 +265,17 @@ export async function sendPushNotification(
     }
   } catch (error) {
     if (options?.founderAlert)
-      return { channel: 'push', status: sentCount > 0 ? 'sent' : 'error' };
+      return {
+        channel: 'push',
+        status: sentCount > 0 ? 'sent' : 'error',
+        // Name and code only: a message could quote the key or the alert.
+        detail:
+          error instanceof Error
+            ? [error.name, 'code' in error ? error.code : '']
+                .filter(Boolean)
+                .join(' ')
+            : 'unknown error',
+      };
     await captureError('APNs notification delivery failed', error, {
       notificationId: message.id,
       userId: recipient.userId,
@@ -284,6 +297,7 @@ export async function sendPushNotification(
     : {
         channel: 'push',
         status: 'error',
+        detail: ['APNs refused', ...refusals].join(' '),
         error: 'APNs rejected every device',
       };
 }

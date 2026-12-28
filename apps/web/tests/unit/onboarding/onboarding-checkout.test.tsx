@@ -273,7 +273,7 @@ describe('OnboardingCheckoutClient', () => {
     const cta = screen.getByRole('button', { name: paywall.button });
     const terms = screen.getByTestId('onboarding-checkout-terms');
     expect(terms).toHaveTextContent(
-      '$12 monthly until you cancel. No partial refunds.'
+      '$12 a month until you cancel. Cancel anytime in Settings > Billing. One full refund per person, if you ask within 30 days after your most recent charge.'
     );
     expect(
       cta.compareDocumentPosition(terms) & Node.DOCUMENT_POSITION_FOLLOWING
@@ -319,7 +319,7 @@ describe('OnboardingCheckoutClient', () => {
     expect(screen.getByText('a year')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: paywall.button })).toBeEnabled();
     expect(screen.getByTestId('onboarding-checkout-terms')).toHaveTextContent(
-      '$96 yearly until you cancel.'
+      '$96 a year until you cancel.'
     );
   });
 

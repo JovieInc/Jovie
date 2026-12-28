@@ -91,6 +91,7 @@ export const SELF_MANAGED_JOB_TYPES = new Set([
   'release_discovery',
   'spotify_import_retry',
   'claim_reach_recheck',
+  'private_artist_links',
 ]);
 
 /**
@@ -185,6 +186,12 @@ export async function processJob(
       return processSpotifyImportRetryJob(job.payload);
     case 'claim_reach_recheck':
       return processClaimReachRecheckJob(job.payload);
+    case 'private_artist_links': {
+      const { processPrivateArtistLinksJob } = await import(
+        '@/lib/onboarding/private-artist-links.server'
+      );
+      return processPrivateArtistLinksJob(job.payload);
+    }
     default:
       throw new Error(`Unsupported ingestion job type: ${job.jobType}`);
   }

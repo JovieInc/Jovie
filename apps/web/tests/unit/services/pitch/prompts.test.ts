@@ -229,6 +229,10 @@ describe('a pitch the artist can send as it is', () => {
     expect(promptOn('2026-04-14')).toContain('coming out tomorrow');
     expect(promptOn('2026-04-15')).toContain('2026-04-15, out today');
     expect(promptOn('2026-05-01')).toContain('2026-04-15, already out');
+    expect(promptOn('2026-05-01')).not.toContain('never call it new');
+    expect(promptOn('2027-04-15')).toContain(
+      'already out for 12 months, so never call it new'
+    );
   });
 
   it('writes to an independent curator once editors no longer take the song', () => {
@@ -249,5 +253,7 @@ describe('a pitch the artist can send as it is', () => {
   it('asks for no placeholder and no note to the artist', () => {
     expect(buildPitchDraftSystemPrompt()).toContain('READY TO SEND');
     expect(buildPitchDraftSystemPrompt()).toContain('Never write UNKNOWN');
+    expect(buildPitchDraftSystemPrompt()).toContain('Never invent drops');
+    expect(promptOn('2026-05-01')).toContain('Character limit: 500, about 71');
   });
 });

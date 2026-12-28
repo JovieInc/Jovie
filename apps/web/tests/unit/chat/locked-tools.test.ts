@@ -91,10 +91,10 @@ describe('createLockedToolStub', () => {
 
 describe('resolveLockedChatTools', () => {
   it('locks all gated generative tools on the free plan once images are on', () => {
-    const locked = resolveLockedChatTools(
-      ENTITLEMENT_REGISTRY.free.booleans,
-      true
-    );
+    const locked = resolveLockedChatTools(ENTITLEMENT_REGISTRY.free.booleans, {
+      albumArt: true,
+      merchAndRetouch: true,
+    });
     expect(locked).toEqual(
       expect.arrayContaining([
         'generateAlbumArt',
@@ -109,8 +109,20 @@ describe('resolveLockedChatTools', () => {
 
   it('pitches no image tool while no plan can draw one', () => {
     expect(
-      resolveLockedChatTools(ENTITLEMENT_REGISTRY.free.booleans, false)
+      resolveLockedChatTools(ENTITLEMENT_REGISTRY.free.booleans, {
+        albumArt: false,
+        merchAndRetouch: false,
+      })
     ).toEqual(['manageTasks']);
+  });
+
+  it('pitches cover art alone while merch and photo edits stay closed', () => {
+    expect(
+      resolveLockedChatTools(ENTITLEMENT_REGISTRY.free.booleans, {
+        albumArt: true,
+        merchAndRetouch: false,
+      })
+    ).toEqual(['generateAlbumArt', 'manageTasks']);
   });
 
   it('locks nothing on pro/max/trial plans', () => {
@@ -124,10 +136,10 @@ describe('resolveLockedChatTools', () => {
 
 describe('buildLockedToolSet / buildLockedToolPromptInfo', () => {
   it('builds one stub and one prompt entry per locked tool', () => {
-    const names = resolveLockedChatTools(
-      ENTITLEMENT_REGISTRY.free.booleans,
-      true
-    );
+    const names = resolveLockedChatTools(ENTITLEMENT_REGISTRY.free.booleans, {
+      albumArt: true,
+      merchAndRetouch: true,
+    });
     const toolSet = buildLockedToolSet(names);
     expect(Object.keys(toolSet).sort()).toEqual([...names].sort());
 
