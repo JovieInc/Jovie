@@ -1,10 +1,8 @@
-import type { AdminPlatformConnectionsData } from '@/app/app/(shell)/admin/platform-connections/platform-connections-data';
-
 export const connectedAccount = {
   spotifyStatus: {
     connected: true,
     healthy: true,
-    source: 'database',
+    source: 'database' as const,
     clerkUserId: 'user_1',
     accountLabel: 'Jovie Publisher',
     approvedScopes: [],
@@ -18,7 +16,7 @@ export const connectedAccount = {
     label: 'Jovie Publisher',
     missingScopes: [],
   },
-} satisfies AdminPlatformConnectionsData;
+};
 
 export async function requireCurrentAdminPageAccess() {
   return 'user_1';
