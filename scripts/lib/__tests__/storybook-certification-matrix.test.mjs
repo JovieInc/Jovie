@@ -127,6 +127,7 @@ describe('combined-head Storybook certification deduplication', () => {
       'tests/e2e/storybook-filter-focus.spec.ts',
       'tests/e2e/storybook-icon-metrics.spec.ts',
       'tests/e2e/storybook-kbd-motion.spec.ts',
+      'tests/e2e/storybook-lead-scout.spec.ts',
       'tests/e2e/storybook-library-density.spec.ts',
       'tests/e2e/storybook-marketing-phone-gallery.spec.ts',
       'tests/e2e/storybook-mobile-shell-swipe.spec.ts',
