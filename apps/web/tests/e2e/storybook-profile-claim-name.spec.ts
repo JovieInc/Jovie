@@ -14,7 +14,10 @@ for (const width of [320, 390]) {
     );
 
     const claim = page.getByTestId('profile-proof-claim-bar-cta');
-    const dock = page.getByTestId('profile-bottom-nav');
+    const nav = page.getByTestId('profile-bottom-nav');
+    // The full-width row holds the portrait, the tabs and the menu; the
+    // navigation landmark is only the tabs inside it (JOV-18116).
+    const dock = page.locator('.profile-tab-strip__nav').filter({ has: nav });
     await expect(claim).toBeVisible();
     await expect(dock).toBeVisible();
     await page.evaluate(() => document.fonts.ready);

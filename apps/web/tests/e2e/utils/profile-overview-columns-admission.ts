@@ -53,20 +53,22 @@ export function registerProfileOverviewColumnTests() {
         const artwork = await lead
           .locator(':scope > :first-child')
           .boundingBox();
+        if (!portrait) throw new Error('Missing desktop portrait');
         expect(portrait).toMatchObject({ width: 176, height: 176 });
         expect(artwork).toMatchObject({
-          x: portrait!.x,
+          x: portrait.x,
           width: 176,
           height: 176,
         });
         const caption = await hero.getByTestId('profile-header').boundingBox();
-        expect(caption!.x).toBe(portrait!.x + 208);
+        if (!caption) throw new Error('Missing desktop caption');
+        expect(caption.x).toBe(portrait.x + 208);
         for (const action of [
           alerts,
           lead.getByRole('link', { name: /^Listen to / }),
         ]) {
           expect(await action.boundingBox()).toMatchObject({
-            x: caption!.x,
+            x: caption.x,
             width: 136,
             height: 40,
           });
