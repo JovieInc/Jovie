@@ -28,8 +28,15 @@ struct AudienceHighlightsView: View {
       content
         .padding(.vertical, 16)
     }
-    .background(JovieColor.backgroundBase.ignoresSafeArea())
     .accessibilityIdentifier("audience-highlights")
+    .safeAreaInset(edge: .bottom, spacing: 0) {
+      if let response = askable {
+        JovieAskBar(label: "Ask Jovie about your audience", id: "audience-highlights-ask-jovie") {
+          onAskJovie(response.chatPrompt)
+        }
+      }
+    }
+    .background(JovieColor.backgroundBase.ignoresSafeArea())
   }
 
   @ViewBuilder
@@ -51,7 +58,7 @@ struct AudienceHighlightsView: View {
       .padding(.horizontal, 20)
       .frame(maxWidth: .infinity, minHeight: 280)
     case let .loaded(response):
-      if response.heroValue == 0 && response.statTiles.allSatisfy({ $0.value == 0 }) {
+      if isEmpty(response) {
         JovieEmptyState(
           artwork: .beams, title: "Nobody yet",
           detail: "Share your card and fans show up here.",
@@ -69,45 +76,23 @@ struct AudienceHighlightsView: View {
     return VStack(spacing: 16) {
       AudienceReport(numbers: numbers, tiles: response.displayTiles, lastNumbers: $lastNumbers)
         .id(numbers)
-      askAction(response)
-        .padding(.horizontal, 20)
-    }
-  }
-
-  private func askAction(_ response: MobileAudienceHighlightsResponse) -> some View {
-    VStack(spacing: 12) {
-      Button {
-        onAskJovie(response.chatPrompt)
-      } label: {
-        HStack(spacing: JovieSpacing.medium) {
-          Image(systemName: "sparkles")
-            .font(.system(size: 16, weight: .semibold))
-
-          Text("Ask Jovie about your audience")
-            .font(JovieFont.body(size: 16, weight: .semibold))
-            .multilineTextAlignment(.leading)
-
-          Spacer(minLength: 0)
-        }
-        .foregroundStyle(JovieColor.textPrimary)
-        .padding(.horizontal, JovieSpacing.large)
-        .padding(.vertical, 14)
-        .frame(maxWidth: .infinity)
-        .background(JovieColor.surface1, in: RoundedRectangle(cornerRadius: JovieRadius.medium, style: .continuous))
-        .overlay {
-          RoundedRectangle(cornerRadius: JovieRadius.medium, style: .continuous)
-            .stroke(JovieColor.borderDefault, lineWidth: 1)
-        }
-      }
-      .buttonStyle(.plain)
-      .accessibilityIdentifier("audience-highlights-ask-jovie")
-
       if isOffline {
         Text("Offline. Showing the last loaded audience highlights.")
           .font(JovieFont.body(size: 13, weight: .medium))
           .foregroundStyle(JovieColor.textTertiary)
+          .padding(.horizontal, 20)
       }
     }
+  }
+
+  /// The numbers to ask about. Loading, a failure and an empty week have none.
+  private var askable: MobileAudienceHighlightsResponse? {
+    guard case let .loaded(response) = state, !isEmpty(response) else { return nil }
+    return response
+  }
+
+  private func isEmpty(_ response: MobileAudienceHighlightsResponse) -> Bool {
+    response.heroValue == 0 && response.statTiles.allSatisfy { $0.value == 0 }
   }
 }
 

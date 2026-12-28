@@ -221,7 +221,7 @@ export async function PATCH(req: Request) {
           );
         }
 
-        await syncPrimaryMusicUrlsFromSocialLinks(tx, profileId);
+        await syncPrimaryMusicUrlsFromSocialLinks(tx, profileId, [link]);
         await invalidateSocialLinksCache(profileId, profile.usernameNormalized);
 
         return NextResponse.json(

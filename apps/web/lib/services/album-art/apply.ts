@@ -139,7 +139,7 @@ function buildGeneratedArtworkMetadata(params: {
   readonly generationId: string;
 }) {
   return {
-    provider: 'xai' as const,
+    provider: params.candidate.provider,
     model: params.candidate.model,
     styleId: params.candidate.styleId,
     generationId: params.generationId,

@@ -39,7 +39,9 @@ publishes the account.
 
 The workflow runs by hand, on `main`, one at a time. The repository is public,
 so the log holds only step names and one result: admitted, waitlisted,
-undecided or failed. Video, screenshots, the address and the claim response
+undecided or failed. It also says how far the search for the artist's other
+accounts got (found, nothing listed, waiting or not started); that line never
+changes the result. Video, screenshots, the address and the claim response
 stay in a private folder that is deleted at the end. Read the reason from
 production with a read-only query, before the cleanup job removes the account:
 

@@ -396,7 +396,7 @@ export function OnboardingCheckoutClient({
                 ) : null}
 
                 <p
-                  className='mt-2.5 text-center text-pretty text-xs leading-5 text-secondary-token'
+                  className='mt-2.5 text-center text-pretty text-sm leading-5 text-primary-token'
                   data-testid='onboarding-checkout-terms'
                 >
                   {terms}
