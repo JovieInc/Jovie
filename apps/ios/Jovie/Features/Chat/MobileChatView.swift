@@ -89,7 +89,6 @@ enum MobileChatTranscriptMotion {
   static func jumpToLatest(reduceMotion: Bool) -> Animation? {
     reduceMotion ? nil : JovieMotion.easeOut(duration: JovieMotion.slowDuration)
   }
-
 }
 
 extension EnvironmentValues {
