@@ -9,6 +9,7 @@ import { discogReleases } from '@/lib/db/schema/content';
 import { libraryAssetApprovalStatuses } from '@/lib/db/schema/library';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { releaseInstant, releaseZone } from '@/lib/discography/release-time';
+import { buildSmartLinkPath } from '@/lib/discography/utils';
 
 const song = z.object({
   id: z.uuid(),
@@ -27,7 +28,7 @@ export async function publishSong(input: z.infer<typeof song>) {
       .select({ isPublic: creatorProfiles.isPublic })
       .from(creatorProfiles)
       .where(eq(creatorProfiles.id, profileId));
-    if (!profile?.isPublic) throw new Error('A public artist page is required');
+    if (!profile?.isPublic) throw new Error('A public profile is required');
     if (releaseInstant(date, timeZone).getTime() <= Date.now())
       throw new Error('Choose a future date');
     const [published] = await tx
@@ -52,7 +53,7 @@ export async function publishSong(input: z.infer<typeof song>) {
         )
       )
       .returning({ slug: discogReleases.slug });
-    if (!published) throw new Error('Song draft or cover unavailable');
+    if (!published) throw new Error('Missing draft or cover');
     await tx
       .insert(libraryAssetApprovalStatuses)
       .values({
@@ -73,7 +74,10 @@ export async function publishSong(input: z.infer<typeof song>) {
           updatedAt: new Date(),
         },
       });
-    return { userId, path: `/${owner.usernameNormalized}/${published.slug}` };
+    return {
+      userId,
+      path: buildSmartLinkPath(owner.usernameNormalized, published.slug),
+    };
   });
   invalidateReleaseCaches(saved.userId, profileId);
   return saved.path;

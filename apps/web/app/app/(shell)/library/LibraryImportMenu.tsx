@@ -9,6 +9,7 @@ import {
   type PageToolbarAddOption,
 } from '@/components/organisms/table/molecules/PageToolbarSlots';
 import { APP_ROUTES } from '@/constants/routes';
+import { RELEASE_CTAS } from '@/lib/creator/segment-registry';
 
 export interface LibraryAddOptionsInput {
   readonly canSyncSpotify: boolean;
@@ -73,7 +74,11 @@ export function LibraryAddMenu(props: LibraryAddOptionsInput) {
       <PageToolbarAddMenu
         label={props.isImportingYouTube ? 'Importing…' : 'Add'}
         options={[
-          { id: 'new-song', label: 'New Song', onSelect: () => setOpen(true) },
+          {
+            id: 'new-song',
+            label: RELEASE_CTAS.newSong.text,
+            onSelect: () => setOpen(true),
+          },
           ...buildLibraryAddOptions(props),
         ]}
       />
@@ -92,7 +97,7 @@ export function YouTubeLedgerLink() {
   return (
     <>
       <Button size='sm' onClick={() => setOpen(true)}>
-        New Song
+        {RELEASE_CTAS.newSong.text}
       </Button>
       {open && (
         <Suspense fallback={null}>

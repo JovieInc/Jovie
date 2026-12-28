@@ -7,7 +7,7 @@ const { create, publish } = vi.hoisted(() => ({
   publish: vi.fn(),
 }));
 vi.mock('../dashboard/releases/actions', () => ({ createRelease: create }));
-vi.mock('./publish-song', () => ({ publishSong: publish }));
+vi.mock('@/lib/domain/publish-song', () => ({ publishSong: publish }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock('@/components/molecules/DatePicker', () => ({
   DatePicker: ({
@@ -56,9 +56,7 @@ it('keeps incomplete songs private and waits for the upload before publishing th
     target: { files: [new File(['art'], 'art.png', { type: 'image/png' })] },
   });
   fireEvent.click(submit);
-  expect(screen.getByRole('alert')).toHaveTextContent(
-    'Choose a future release date.'
-  );
+  expect(screen.getByRole('alert')).toHaveTextContent('Choose a future date.');
   expect(create).not.toHaveBeenCalled();
   expect(screen.getByAltText('Selected cover')).toHaveAttribute(
     'src',

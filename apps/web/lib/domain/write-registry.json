@@ -94,6 +94,13 @@
       "tables": ["discogReleases"]
     },
     {
+      "id": "release.publishSong",
+      "entity": "release",
+      "module": "apps/web/lib/domain/publish-song.ts",
+      "exports": ["publishSong"],
+      "tables": ["discogReleases"]
+    },
+    {
       "id": "release.create",
       "entity": "release",
       "module": "apps/web/lib/domain/releases.ts",

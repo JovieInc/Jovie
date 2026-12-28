@@ -11,9 +11,10 @@ import {
   EntitySidebarShell,
 } from '@/components/molecules/drawer';
 import { BASE_URL } from '@/constants/domains';
+import { RELEASE_CTAS } from '@/lib/creator/segment-registry';
 import { releaseInstant } from '@/lib/discography/release-time';
+import { publishSong } from '@/lib/domain/publish-song';
 import { createRelease } from '../dashboard/releases/actions';
-import { publishSong } from './publish-song';
 
 export function NewSongDrawer({ onClose }: { readonly onClose: () => void }) {
   const router = useRouter();
@@ -33,10 +34,10 @@ export function NewSongDrawer({ onClose }: { readonly onClose: () => void }) {
   const [path, setPath] = useState('');
   async function submit() {
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if (!title.trim()) return setError('Add a song name.');
+    if (!title.trim()) return setError('Add a name.');
     if (!cover) return setError('Add a cover.');
     if (!date || releaseInstant(date, zone).getTime() <= Date.now())
-      return setError('Choose a future release date.');
+      return setError('Choose a future date.');
     setBusy(true);
     setError('');
     try {
@@ -61,7 +62,7 @@ export function NewSongDrawer({ onClose }: { readonly onClose: () => void }) {
       router.refresh();
     } catch {
       setError(
-        'Couldn’t make this link. Check that your artist page is public and try again.'
+        'Couldn’t make this link. Check that your profile is public and try again.'
       );
     } finally {
       setBusy(false);
@@ -70,8 +71,8 @@ export function NewSongDrawer({ onClose }: { readonly onClose: () => void }) {
   return (
     <EntitySidebarShell
       isOpen
-      title='New Song'
-      ariaLabel='New Song'
+      title={RELEASE_CTAS.newSong.text}
+      ariaLabel={RELEASE_CTAS.newSong.text}
       onClose={() => {
         if (!busy) onClose();
       }}
@@ -102,7 +103,10 @@ export function NewSongDrawer({ onClose }: { readonly onClose: () => void }) {
         </div>
       ) : (
         <div className='flex flex-col gap-4'>
-          <DrawerFormField label='Song Name' htmlFor='song-name'>
+          <DrawerFormField
+            label={RELEASE_CTAS.songName.text}
+            htmlFor='song-name'
+          >
             <Input
               id='song-name'
               disabled={busy || !!draft}

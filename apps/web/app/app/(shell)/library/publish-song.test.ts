@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { publishSong } from './publish-song';
+import { publishSong } from '@/lib/domain/publish-song';
 
 const { owner, tx, invalidate } = vi.hoisted(() => ({
   owner: vi.fn(),

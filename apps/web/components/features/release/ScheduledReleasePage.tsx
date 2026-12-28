@@ -112,7 +112,7 @@ export function ScheduledReleasePage({
           data-testid='release-countdown'
         >
           {release.awaitingLinks ? (
-            'Coming soon'
+            'Join the list for updates'
           ) : (
             <ReleaseCountdown
               releaseTimeZone={release.releaseTimeZone}
