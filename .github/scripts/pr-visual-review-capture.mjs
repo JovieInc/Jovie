@@ -393,9 +393,9 @@ try {
         /Welcome back|Continue with Google/.test(pageText)
       )
         throw new Error('Captured app route rendered sign-in shell');
-      const blockingFailures = blockingCaptureRuntimeFailures(
-        await dropLockedFrameNoise(page, runtimeFailures),
-        { route, baseUrl }
+      const blockingFailures = await dropLockedFrameNoise(
+        page,
+        blockingCaptureRuntimeFailures(runtimeFailures, { route, baseUrl })
       );
       if (blockingFailures.length > 0)
         throw new Error(
