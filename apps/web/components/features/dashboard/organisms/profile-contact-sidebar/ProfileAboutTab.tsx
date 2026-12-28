@@ -1,13 +1,6 @@
 'use client';
 
-import {
-  Badge,
-  Button,
-  CompositeField,
-  HostDrawnInput,
-  HostDrawnTextarea,
-  PlainButton,
-} from '@jovie/ui';
+import { Badge, Button, HostDrawnInput, PlainButton } from '@jovie/ui';
 import {
   Calendar,
   Check,
@@ -20,10 +13,11 @@ import {
   X,
 } from 'lucide-react';
 import Image from 'next/image';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useAvatarUpload } from '@/components/hooks/useAvatarUpload';
 import {
   DrawerAsyncToggle,
+  DrawerEditableTextField,
   DrawerSection,
   DrawerSectionHeading,
 } from '@/components/molecules/drawer';
@@ -63,89 +57,6 @@ interface ProfileAboutTabProps {
   readonly onPressPhotoUpload?: (file: File) => Promise<PressPhoto>;
   readonly onPressPhotoDelete?: (photoId: string) => Promise<void>;
   readonly onPressPhotoApprove?: (photoId: string) => Promise<void>;
-}
-
-/** Inline-editable textarea for bio (click-to-edit pattern). */
-function EditableBio({
-  value,
-  onChange,
-}: {
-  readonly value: string | null;
-  readonly onChange: (bio: string) => void;
-}) {
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(value ?? '');
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-
-  useEffect(() => {
-    if (editing && textareaRef.current) {
-      const len = textareaRef.current.value.length;
-      textareaRef.current.focus();
-      textareaRef.current.setSelectionRange(len, len);
-    }
-  }, [editing]);
-
-  const handleSave = useCallback(() => {
-    setEditing(false);
-    const trimmed = draft.trim();
-    if (trimmed !== (value ?? '').trim()) {
-      onChange(trimmed);
-    }
-  }, [draft, value, onChange]);
-
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setDraft(value ?? '');
-        setEditing(false);
-      }
-    },
-    [value]
-  );
-
-  if (!editing) {
-    return (
-      <Button
-        variant='ghost'
-        size='sm'
-        type='button'
-        aria-label={value ? `Edit Bio: ${value}` : 'Click to add a bio...'}
-        onClick={() => {
-          setDraft(value ?? '');
-          setEditing(true);
-        }}
-        className='w-full cursor-text rounded-lg px-1 py-0.5 text-left transition-colors hover:bg-surface-0'
-      >
-        {value ? (
-          <p className='text-app leading-relaxed text-secondary-token whitespace-pre-wrap'>
-            {value}
-          </p>
-        ) : (
-          <p className='text-app text-tertiary-token'>Click to add a bio...</p>
-        )}
-      </Button>
-    );
-  }
-
-  return (
-    <div className='profile-about-bio-field'>
-      {/* CompositeField draws the frame and its radius-following focus ring. */}
-      <CompositeField shape='md' surface='shell'>
-        <HostDrawnTextarea
-          ref={textareaRef}
-          aria-label='Bio'
-          value={draft}
-          onChange={e => setDraft(e.target.value)}
-          onBlur={handleSave}
-          onKeyDown={handleKeyDown}
-          maxLength={512}
-          rows={4}
-          className='w-full resize-none'
-          placeholder='Write your bio…'
-        />
-      </CompositeField>
-    </div>
-  );
 }
 
 /** Renders a location-style field: editable via LocationPicker or static text. */
@@ -617,7 +528,21 @@ export function ProfileAboutTab({
       <div className={cn(LINEAR_SURFACE.drawerCard, 'space-y-3 p-3')}>
         <div className='space-y-1.5'>
           <DetailLabel>Bio</DetailLabel>
-          {onBioChange && <EditableBio value={bio} onChange={onBioChange} />}
+          {onBioChange && (
+            <DrawerEditableTextField
+              label='Bio'
+              value={bio}
+              editable
+              multiline
+              density='inline'
+              maxLength={512}
+              emptyLabel='Click to add a bio...'
+              placeholder='Write your bio…'
+              copyValue=''
+              displayClassName='text-secondary-token'
+              onSave={next => onBioChange(next ?? '')}
+            />
+          )}
           {!onBioChange && bio && (
             <p className='whitespace-pre-wrap text-xs leading-relaxed text-secondary-token'>
               {bio}

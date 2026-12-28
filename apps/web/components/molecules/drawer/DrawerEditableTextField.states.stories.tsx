@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import type { ReactNode } from 'react';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import { DrawerEditableTextField } from './DrawerEditableTextField';
+import { DrawerPropertyRow } from './DrawerPropertyRow';
 
 function DrawerDecorator(Story: () => ReactNode) {
   return (
@@ -98,5 +99,63 @@ export const RejectedDraftRecovery: Story = {
       'Display name could not be saved'
     );
     await expect(retry).toHaveFocus();
+  },
+};
+
+const ROWS = [
+  { label: 'Location', value: '', emptyLabel: 'Add location' },
+  { label: 'Hometown', value: 'Lisbon' },
+  { label: 'Bio', value: '', emptyLabel: 'Add bio', multiline: true },
+  {
+    label: 'About',
+    value: 'Makes slow songs about fast trains. Plays them at night.',
+    multiline: true,
+  },
+] as const;
+
+/** Opening any row, and a save that fails, moves nothing under it. */
+export const RowKeepsItsSize: Story = {
+  render: () => (
+    <div className='space-y-2' data-testid='rows'>
+      {ROWS.map(row => (
+        <DrawerPropertyRow
+          key={row.label}
+          label={row.label}
+          align={'multiline' in row ? 'start' : 'center'}
+          value={
+            <DrawerEditableTextField
+              {...row}
+              editable
+              density='inline'
+              onSave={rejectSave}
+            />
+          }
+        />
+      ))}
+      <DrawerEditableTextField label='Link' value='jov.ie/nova' editable />
+      <p>End</p>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const boxes = () =>
+      [...canvas.getByTestId('rows').children].map(row => {
+        const { top, height } = row.getBoundingClientRect();
+        return [Math.round(top * 4) / 4, Math.round(height * 4) / 4];
+      });
+    const before = boxes();
+    for (const label of [...ROWS.map(row => row.label), 'Link']) {
+      await userEvent.click(
+        canvas.getByRole('button', { name: new RegExp(`^Edit ${label}:`) })
+      );
+      const field = canvas.getByRole('textbox', { name: `Edit ${label}` });
+      await expect(field).toHaveFocus();
+      await expect(boxes()).toEqual(before);
+      await userEvent.type(field, label === 'Link' ? '{Escape}' : 'x{Escape}');
+    }
+    await userEvent.click(canvas.getByRole('button', { name: /^Edit Loc/ }));
+    await userEvent.type(canvas.getByRole('textbox'), 'Porto{Enter}');
+    await expect(await canvas.findByRole('alert')).toBeVisible();
+    await expect(boxes()).toEqual(before);
   },
 };

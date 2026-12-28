@@ -154,10 +154,66 @@ describe('DrawerEditableTextField control heights (JOV-12567)', () => {
       'utf8'
     );
 
-    expect(source).toContain("'h-7 w-full rounded-lg");
-    expect(source).toContain("'h-7 rounded-lg px-2.5 hover:bg-surface-0'");
+    expect(source).toContain("'h-7 rounded-lg px-2.5'");
     expect(source).not.toContain("'h-8 w-full");
     expect(source).not.toContain("'h-8 rounded-lg");
+  });
+});
+
+describe('DrawerEditableTextField row size (JOV-18360)', () => {
+  it.each([
+    ['inline', false],
+    ['inline', true],
+    ['comfortable', false],
+    ['comfortable', true],
+  ] as const)(
+    'keeps the %s row in the layout under its field (multiline: %s)',
+    async (density, multiline) => {
+      const user = userEvent.setup();
+      render(
+        <DrawerEditableTextField
+          label='Location'
+          value=''
+          emptyLabel='Add location'
+          editable
+          density={density}
+          multiline={multiline}
+        />
+      );
+      const trigger = screen.getByRole('button', { name: /Add location/ });
+      const box = (element: Element) =>
+        [...element.classList].filter(name =>
+          /^(?:min-)?h-|^p[xy]?-|^border$/.test(name)
+        );
+      const before = box(trigger);
+      await user.click(trigger);
+
+      const field = screen.getByRole('textbox', { name: 'Edit Location' });
+      const row = field
+        .closest('[data-slot="drawer-editable-text-field"]')
+        ?.querySelector('[data-slot="drawer-editable-text-field-row"]');
+      expect(row).toHaveAttribute('aria-hidden', 'true');
+      expect(row).toHaveTextContent('Add location');
+      for (const name of before) expect(row).toHaveClass(name);
+      expect(field.closest('.absolute')).not.toBeNull();
+    }
+  );
+
+  it('floats a failed save over the rows below', async () => {
+    const user = userEvent.setup();
+    render(
+      <DrawerEditableTextField
+        label='Location'
+        value='Lisbon'
+        editable
+        onSave={vi.fn().mockRejectedValue(new Error('Not saved'))}
+      />
+    );
+    await user.click(screen.getByRole('button', { name: /Lisbon/ }));
+    await user.keyboard('Porto{Enter}');
+    expect((await screen.findByRole('alert')).parentElement).toHaveClass(
+      'absolute'
+    );
   });
 });
 

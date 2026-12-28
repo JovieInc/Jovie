@@ -151,10 +151,18 @@ export function InlineEditRow({
         shape='md'
         size='sm'
         surface='field'
-        className={className}
+        // The field's border and wider gutter hang 3px outside the row, and
+        // the value keeps the row's gap, so the text stays put.
+        className={cn('-mx-0.75', className)}
       >
         <dt className={labelClass}>{label}</dt>
-        <dd className={cn(valueClass, 'm-0 flex min-h-6 items-center gap-2')}>
+        <dd
+          className={cn(
+            valueClass,
+            'my-0 me-0 flex min-h-6 items-center gap-2',
+            hideLabel ? 'ms-0' : 'ms-1.5'
+          )}
+        >
           <HostDrawnInput
             ref={inputRef}
             value={draft}

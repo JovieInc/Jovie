@@ -32,7 +32,10 @@ vi.mock('@/components/molecules/LocationPicker', () => ({
   ),
 }));
 
-vi.mock('@/components/molecules/drawer', () => ({
+vi.mock('@/components/molecules/drawer', async () => ({
+  ...(await vi.importActual<
+    typeof import('@/components/molecules/drawer/DrawerEditableTextField')
+  >('@/components/molecules/drawer/DrawerEditableTextField')),
   DrawerSection: ({
     title,
     children,
@@ -152,11 +155,7 @@ describe('ProfileAboutTab (colocated cert)', () => {
     );
 
     await user.click(screen.getByRole('button', { name: /^Edit Bio:/ }));
-    const textarea = screen.getByRole('textbox', { name: 'Bio' });
-    // The CompositeField frame owns the radius-following focus ring.
-    expect(
-      textarea.closest('[data-component="composite-field"]')
-    ).toHaveAttribute('data-surface', 'shell');
+    const textarea = screen.getByRole('textbox', { name: 'Edit Bio' });
     await user.clear(textarea);
     await user.type(textarea, 'Kept draft');
 

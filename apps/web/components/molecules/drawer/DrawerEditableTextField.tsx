@@ -247,63 +247,114 @@ export const DrawerEditableTextField = React.memo(
     ];
     const displayValue = value || emptyLabel;
 
+    const rowClassName = cn(
+      'flex w-full min-w-0 items-center text-left',
+      density === 'inline'
+        ? // Align the text baseline with sibling static rows by removing the
+          // horizontal inset. The hover chip sits over the text area so
+          // editable and static rows share the same visual grid.
+          'h-auto px-0 py-0 rounded-md'
+        : multiline
+          ? 'min-h-7 rounded-lg px-2.5 py-1'
+          : 'h-7 rounded-lg px-2.5',
+      density === 'inline' ? undefined : inputClassName,
+      'border border-transparent bg-transparent shadow-none'
+    );
+    const valueClassName = (filled: boolean) =>
+      cn(
+        'block min-w-0 text-app text-primary-token',
+        multiline ? 'whitespace-pre-wrap break-words' : 'truncate',
+        monospace && 'font-mono tracking-wider',
+        !filled && 'italic text-tertiary-token',
+        displayClassName,
+        !filled && emptyClassName
+      );
+    // The field's inset is what its overlay adds around the row, so the text
+    // sits on the same pixels in both states.
+    const fieldClassName = cn(
+      'h-full w-full rounded-lg border-(--app-shell-frame-seam) bg-surface-0 py-1 text-app text-primary-token',
+      density === 'inline' ? 'px-2' : 'px-2.5',
+      monospace && 'font-mono tracking-wider',
+      inputClassName
+    );
+    const fieldProps = {
+      value: draft,
+      onChange: (
+        event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+      ) => setDraft(event.target.value),
+      onBlur: () => {
+        restoreFocusRef.current = false;
+        if (!saveError && !hasConflict) handleCommit();
+      },
+      readOnly: isSaving,
+      'aria-busy': isSaving,
+      'aria-invalid': Boolean(saveError),
+      'aria-describedby':
+        isSaving || saveError || hasConflict ? feedbackId : undefined,
+      onKeyDown: handleFieldKeyDown,
+      placeholder: placeholder ?? emptyLabel,
+      'aria-label': `Edit ${label}`,
+    };
+
     return (
       <div className={cn('flex min-w-0 items-center gap-1.5', className)}>
-        <div className='min-w-0 flex-1'>
-          {isEditing && editable && multiline ? (
-            <Textarea
-              ref={textareaRef}
-              value={draft}
-              rows={3}
-              maxLength={maxLength}
-              onChange={event => setDraft(event.target.value)}
-              onBlur={() => {
-                restoreFocusRef.current = false;
-                if (!saveError && !hasConflict) handleCommit();
-              }}
-              readOnly={isSaving}
-              aria-busy={isSaving}
-              aria-invalid={Boolean(saveError)}
-              aria-describedby={
-                isSaving || saveError || hasConflict ? feedbackId : undefined
-              }
-              onKeyDown={handleFieldKeyDown}
-              placeholder={placeholder ?? emptyLabel}
-              aria-label={`Edit ${label}`}
-              aria-keyshortcuts='Control+Enter Meta+Enter'
-              textareaSize='sm'
-              className={inputClassName}
-            />
-          ) : null}
-          {isEditing && editable && !multiline ? (
-            <Input
-              ref={inputRef}
-              type={inputType}
-              value={draft}
-              maxLength={maxLength}
-              onChange={event => setDraft(event.target.value)}
-              onBlur={() => {
-                restoreFocusRef.current = false;
-                if (!saveError && !hasConflict) handleCommit();
-              }}
-              readOnly={isSaving}
-              aria-busy={isSaving}
-              aria-invalid={Boolean(saveError)}
-              aria-describedby={
-                isSaving || saveError || hasConflict ? feedbackId : undefined
-              }
-              onKeyDown={handleFieldKeyDown}
-              placeholder={placeholder ?? emptyLabel}
-              aria-label={`Edit ${label}`}
-              className={cn(
-                'h-7 w-full rounded-lg border-(--app-shell-frame-seam) bg-surface-0 px-2.5 text-app text-primary-token',
-                monospace && 'font-mono tracking-wider',
-                inputClassName
-              )}
-            />
+        <div className='relative min-w-0 flex-1'>
+          {isEditing && editable ? (
+            // The display row stays in the layout, hidden, and the field lies
+            // over it. So the row keeps its size and the text its place.
+            <div className='relative' data-slot='drawer-editable-text-field'>
+              <div
+                aria-hidden='true'
+                className={cn(rowClassName, 'invisible')}
+                data-slot='drawer-editable-text-field-row'
+              >
+                <span className={valueClassName(draft !== '')}>
+                  {multiline
+                    ? // A last line break needs something after it to count.
+                      `${draft || emptyLabel}${draft.endsWith('\n') ? ' ' : ''}`
+                    : displayValue}
+                </span>
+              </div>
+              <div
+                className={cn(
+                  'absolute [&>div]:h-full',
+                  density === 'inline' ? '-inset-x-2 -inset-y-1' : 'inset-0'
+                )}
+              >
+                {multiline ? (
+                  <Textarea
+                    ref={textareaRef}
+                    maxLength={maxLength}
+                    resizable={false}
+                    aria-keyshortcuts='Control+Enter Meta+Enter'
+                    {...fieldProps}
+                    className={cn(
+                      fieldClassName,
+                      'min-h-0 overflow-hidden whitespace-pre-wrap break-words'
+                    )}
+                  />
+                ) : (
+                  <Input
+                    ref={inputRef}
+                    type={inputType}
+                    maxLength={maxLength}
+                    {...fieldProps}
+                    className={cn(fieldClassName, 'sm:h-full')}
+                  />
+                )}
+              </div>
+            </div>
           ) : null}
           {isEditing && (isSaving || saveError || hasConflict) ? (
-            <div id={feedbackId} className='mt-1 text-xs text-secondary-token'>
+            <div
+              id={feedbackId}
+              // Floats over the rows below. Saving or failing never moves them.
+              className={
+                saveError || hasConflict
+                  ? 'absolute inset-x-0 top-full z-10 mt-2 rounded-lg border border-subtle bg-surface-2 px-2.5 py-2 text-xs text-secondary-token shadow-popover'
+                  : 'sr-only'
+              }
+            >
               {isSaving ? <span role='status'>Saving…</span> : null}
               {saveError ? <p role='alert'>{saveError}</p> : null}
               {hasConflict ? (
@@ -314,6 +365,7 @@ export const DrawerEditableTextField = React.memo(
               <div className='flex flex-wrap gap-2'>
                 <PlainButton
                   className='min-h-7 px-1'
+                  tabIndex={saveError || hasConflict ? undefined : -1}
                   aria-disabled={isSaving}
                   onBlur={() => {
                     restoreFocusRef.current = false;
@@ -334,6 +386,7 @@ export const DrawerEditableTextField = React.memo(
                 </PlainButton>
                 <PlainButton
                   className='min-h-7 px-1'
+                  tabIndex={saveError || hasConflict ? undefined : -1}
                   aria-disabled={isSaving}
                   onBlur={() => {
                     restoreFocusRef.current = false;
@@ -358,18 +411,8 @@ export const DrawerEditableTextField = React.memo(
               onClick={startEditing}
               onDoubleClick={startEditing}
               className={cn(
-                'flex w-full min-w-0 cursor-text items-center text-left transition-colors duration-subtle ease-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/55 focus-visible:ring-offset-2 focus-visible:ring-offset-(--linear-bg-page)',
-                density === 'inline'
-                  ? // Align the text baseline with sibling static rows by
-                    // removing horizontal inset. The hover chip sits over the
-                    // text area so editable and static rows share the same
-                    // visual grid.
-                    'h-auto px-0 py-0 rounded-md hover:bg-surface-0'
-                  : multiline
-                    ? 'min-h-7 rounded-lg px-2.5 py-1 hover:bg-surface-0'
-                    : 'h-7 rounded-lg px-2.5 hover:bg-surface-0',
-                density === 'inline' ? undefined : inputClassName,
-                'border border-transparent bg-transparent shadow-none',
+                rowClassName,
+                'cursor-text transition-colors duration-subtle ease-subtle hover:bg-surface-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/55 focus-visible:ring-offset-2 focus-visible:ring-offset-(--linear-bg-page)',
                 !hasValue && 'text-tertiary-token'
               )}
             >
@@ -379,14 +422,7 @@ export const DrawerEditableTextField = React.memo(
                   the visible text. */}
               <span className='sr-only'>{`Edit ${label}:`}</span>
               <span
-                className={cn(
-                  'block min-w-0 text-app text-primary-token',
-                  multiline ? 'whitespace-pre-wrap break-words' : 'truncate',
-                  monospace && 'font-mono tracking-wider',
-                  !hasValue && 'italic text-tertiary-token',
-                  displayClassName,
-                  !hasValue && emptyClassName
-                )}
+                className={valueClassName(hasValue)}
                 title={hasValue ? (value ?? undefined) : undefined}
               >
                 {displayValue}
