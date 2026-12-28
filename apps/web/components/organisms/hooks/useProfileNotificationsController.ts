@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { track } from '@/lib/analytics';
 import { captureError } from '@/lib/error-tracking';
 import { NOTIFICATION_CONTACTS_KEY as STORAGE_KEY } from '@/lib/notifications/alert-memory';
+import { rememberAlertsOffered } from '@/lib/notifications/alerts-first';
 import {
   getNotificationUnsubscribeSuccessMessage,
   NOTIFICATION_COPY,
@@ -86,9 +87,7 @@ function readCachedStatus(artistId: string): StatusCache | null {
   }
 }
 
-/**
- * Cache notification status to avoid repeated API calls.
- */
+/** Cache status between pages; a fan with alerts on is not offered them again. */
 function writeCachedStatus(
   artistId: string,
   channels: NotificationSubscriptionState,
@@ -97,6 +96,7 @@ function writeCachedStatus(
   artistEmail?: NotificationArtistEmailState
 ): void {
   if (typeof window === 'undefined') return;
+  if (Object.values(channels).some(Boolean)) rememberAlertsOffered(artistId);
   try {
     const cache: StatusCache = {
       artistId,

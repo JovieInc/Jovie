@@ -22,7 +22,11 @@ export const paidScreen = {
     'Paste it in one of these bios: Spotify, Instagram, X, TikTok, Facebook.',
     'Tell us which one.',
   ],
-  otherBios: 'Others need a link from your Spotify page.',
+  otherBios: (place: string) =>
+    'Your Spotify artist page has to link to your ' +
+    place +
+    '. Add the link in Spotify for Artists.',
+  noBio: 'Can’t edit any of these bios?',
   verified: '',
   download: 'Download Your List',
   request: 'Request Badge',

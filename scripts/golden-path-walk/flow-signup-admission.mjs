@@ -7,6 +7,8 @@ import {
 
 /** The app retries an undecided claim for about 27 seconds. */
 const DECISION_MS = 60_000;
+/** The search for the artist's other accounts starts with their songs. */
+const ACCOUNTS_MS = 90_000;
 
 /** @type {ReadonlySet<string | null>} */
 export const ADMITTED = new Set(['admitted-awaiting-proof', 'admitted-public']);
@@ -31,6 +33,29 @@ export function classifyClaim({ ok, body, handle }) {
 }
 
 /**
+ * How far the search for a new artist's other accounts got. An artist nobody
+ * lists anywhere is a finished search with nothing found.
+ * @returns {Promise<'found' | 'nothing listed' | 'waiting' | 'not started'>}
+ */
+export async function accountSearch({ sql, profileId, limitMs, pauseMs }) {
+  const end = Date.now() + limitMs;
+  for (;;) {
+    const [row] = await sql`SELECT
+      (SELECT count(*)::int FROM social_links
+        WHERE creator_profile_id = ${profileId}
+          AND evidence::text LIKE '%artist_discovery%') AS accounts,
+      (SELECT status::text FROM ingestion_jobs
+        WHERE job_type = 'private_artist_links'
+          AND payload->>'creatorProfileId' = ${profileId}
+        ORDER BY created_at DESC LIMIT 1) AS status`;
+    if (row?.accounts > 0) return 'found';
+    if (row?.status === 'succeeded') return 'nothing listed';
+    if (Date.now() >= end) return row?.status ? 'waiting' : 'not started';
+    await new Promise(resolve => setTimeout(resolve, pauseMs));
+  }
+}
+
+/**
  * Sign up as a new artist and stop at the admission decision. Admission means
  * a usable account whose page is live, or private until ownership is confirmed;
  * confirming needs an operator, which this flow never does.
@@ -45,6 +70,7 @@ export default async function flow({
   ORIGIN,
   sql,
   decisionMs = DECISION_MS,
+  accountsMs = ACCOUNTS_MS,
   customer = false,
 }) {
   const origin = new URL(ORIGIN).origin;
@@ -124,6 +150,15 @@ export default async function flow({
     }
     await snap('admission decided', { admission: admission ?? 'failed' });
     assert.ok(ADMITTED.has(admission));
+    // Reported beside the decision, never part of it: a source that is down
+    // must not read as an artist who could not get in.
+    const accounts = await accountSearch({
+      sql,
+      profileId,
+      limitMs: accountsMs,
+      pauseMs: 5_000,
+    }).catch(() => 'not checked');
+    await snap('account search', { accounts });
   } finally {
     page.off('response', onResponse);
     waitlist.stop();
