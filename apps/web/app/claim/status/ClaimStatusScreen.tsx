@@ -225,7 +225,7 @@ export function ClaimStatusScreen({
           </div>
         ) : (
           <>
-            {checking && proof.sentCode && (
+            {checking && proof?.sentCode && (
               <div className='mt-6 text-start'>
                 <CopyProofText
                   text={proofPasteText(
@@ -256,7 +256,7 @@ export function ClaimStatusScreen({
               ) : (
                 <Action href={APP_ROUTES.DASHBOARD}>{paidScreen.open}</Action>
               )}
-              {checking && proof.reopen && (
+              {checking && proof?.reopen && (
                 <Button asChild variant='ghost'>
                   <Link href={CLAIM_STEPS_HREF}>{paidScreen.back}</Link>
                 </Button>
