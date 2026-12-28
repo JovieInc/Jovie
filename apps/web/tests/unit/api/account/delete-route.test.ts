@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   deletedBy,
+  deletedFeedback,
   deletedOn,
   makeRequest,
   mockCheckAccountDeleteRateLimit,
@@ -8,6 +9,7 @@ import {
   mockDbUpdate,
   mockDeleteAgentDrafts,
   mockDeleteBlobs,
+  mockForgetSupportRecords,
   mockGetCachedAuth,
   mockInvalidateHandleCache,
   mockInvalidateProfileCache,
@@ -134,6 +136,17 @@ describe('POST /api/account/delete', () => {
 
     // Verify profile ISR cache was invalidated
     expect(mockInvalidateProfileCache).toHaveBeenCalledWith('testartist');
+  });
+
+  it('asks for the company brain copy of deleted support mail to go too', async () => {
+    selectResults.queue.push([{ id: 'user_1', deletedAt: null }]);
+    deletedFeedback.rows = [{ id: 'mail_1', source: 'customer_voice_email' }];
+
+    const { POST } = await import('@/app/api/account/delete/route');
+    const response = await POST(makeRequest({ confirmation: 'DELETE' }));
+
+    expect(response.status).toBe(200);
+    expect(mockForgetSupportRecords).toHaveBeenCalledWith(deletedFeedback.rows);
   });
 
   it('erases the linked Better Auth identity, pending verifications, and chat history', async () => {

@@ -165,6 +165,6 @@ export function formatPitchChecklistForPrompt(
 /** Chat / tool procedure: the draft comes first, a question at most after it. */
 export const PITCH_PROCEDURE = `Write the pitch in this turn. Call generateReleasePitch with what the artist said; it already reads the artist, title, genre, release date, Spotify link and target playlists from their catalog. Never ask for any of those, never ask for a missing field before drafting, and never write UNKNOWN. If the destination is unclear, use playlist.
 
-The card shows the whole pitch, so never repeat its text in your reply. After the card, reply with one short line on who to send it to. If the tool says the story is missing, end with one question: what the song is about.
+The card above your reply shows the whole pitch, so never repeat its text. Under it, reply with one short line on who to send it to. If the tool says the story is missing, end with one question: what the song is about.
 
 A finished pitch: readable in under 1 minute; playlist fit over follower count; for fans of only when a real comparison was given; no attachments; never opens with "Dear Curator"; ends on one ask; never invent a listen URL, @handle, or private email.`;

@@ -56,6 +56,7 @@ import {
   buildWaitlistInviteEmail,
 } from '@/lib/waitlist/invite';
 import { buildWinbackEmail } from '@/lib/waitlist/winback';
+import { founderAlertCase } from './founder-alert-case';
 import { noticePreviews } from './notice-previews';
 
 /** Every customer-facing email builder, built with the demo artist. */
@@ -175,6 +176,7 @@ const EMAIL_BUILDER_CASES: readonly EmailBuilderCase[] = [
         currency: 'usd',
       }),
   },
+  founderAlertCase,
   {
     id: 'payment-failed',
     file: 'lib/email/templates/payment-failed.ts',
@@ -409,7 +411,7 @@ describe('email layout guard (JOV-17955)', () => {
     const covered = new Set(EMAIL_BUILDER_CASES.map(c => c.file));
     const missing = builderFiles().filter(file => !covered.has(file));
     expect(missing).toEqual([]);
-    expect(EMAIL_BUILDER_CASES).toHaveLength(28);
+    expect(EMAIL_BUILDER_CASES).toHaveLength(29);
   });
 
   it('takes every colour from the canonical design tokens', () => {

@@ -4,6 +4,11 @@ const hoisted = vi.hoisted(() => ({
   verify: vi.fn(),
   cache: vi.fn(),
   captureError: vi.fn(),
+  returningFan: vi.fn(),
+}));
+
+vi.mock('@/lib/analytics/returning-fan.server', () => ({
+  getReturningFanReport: hoisted.returningFan,
 }));
 
 vi.mock('@/lib/ovie/summer-oidc.server', () => ({
@@ -23,12 +28,15 @@ const route = await import(
 const URL = 'https://jov.ie/api/internal/ovie/summer-company/funnel';
 const NOW = new Date('2026-10-26T23:00:00.000Z');
 
+const RETURNING_FAN = { state: 'counting', seen: 12, listened: 11 };
+
 describe('GET /api/internal/ovie/summer-company/funnel', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
     hoisted.verify.mockResolvedValue(true);
+    hoisted.returningFan.mockResolvedValue(RETURNING_FAN);
   });
 
   afterEach(() => vi.useRealTimers());
@@ -54,7 +62,10 @@ describe('GET /api/internal/ovie/summer-company/funnel', () => {
     const response = await route.GET(new Request(URL));
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('no-store');
-    await expect(response.json()).resolves.toEqual(body);
+    await expect(response.json()).resolves.toEqual({
+      ...body,
+      returningFan: RETURNING_FAN,
+    });
   });
 
   it.each([
@@ -121,9 +132,26 @@ describe('GET /api/internal/ovie/summer-company/funnel', () => {
       });
       const response = await route.GET(new Request(URL));
       expect(response.status).toBe(200);
-      await expect(response.json()).resolves.toEqual(body);
+      await expect(response.json()).resolves.toEqual({
+        ...body,
+        returningFan: RETURNING_FAN,
+      });
     }
   );
+
+  it('still serves the funnel when the returning-fan count cannot be read', async () => {
+    const body = { observedAt: NOW.toISOString(), windows: {} };
+    hoisted.cache.mockResolvedValue({
+      snapshot: { sourcePayloads: { signupFunnel: body } },
+    });
+    hoisted.returningFan.mockRejectedValue(new Error('offline'));
+    const response = await route.GET(new Request(URL));
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({
+      ...body,
+      returningFan: null,
+    });
+  });
 
   it('fails closed without fabricating a funnel on a cache miss', async () => {
     hoisted.cache.mockResolvedValue(null);

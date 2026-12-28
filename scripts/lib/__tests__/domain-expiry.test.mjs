@@ -8,6 +8,7 @@ import {
 import { loadDomainRecords } from '../../remediation-sweep.mjs';
 import {
   DAY_MS,
+  EXPECTED_NAMESERVERS,
   evaluateDomain,
   parseRdap,
   parseWhois,
@@ -119,6 +120,43 @@ describe('domain expiry tiers', () => {
       'parking nameservers ns1.parklogic.com, ns2.yourdomainhasexpired.com',
       'status clientHold',
     ]);
+  });
+
+  it('accepts the current and, until the cutoff, the previous jov.ie nameservers', () => {
+    const { current, previous, previousUntil } = EXPECTED_NAMESERVERS['jov.ie'];
+    const read = (nameservers, nowMs) =>
+      evaluateDomain(
+        { ...jovIe(), expiresAt: '2027-11-23T08:06:49.000Z', nameservers },
+        nowMs
+      );
+    const cutoff = at(previousUntil);
+    expect(read(current, cutoff - DAY_MS).tier).toBe('ok');
+    expect(read([...current].reverse(), cutoff + DAY_MS).tier).toBe('ok');
+    expect(read(previous, cutoff - 1).tier).toBe('ok');
+    expect(read(previous, cutoff)).toMatchObject({
+      tier: 'founder',
+      alarms: [
+        'nameservers ns1.vercel-dns.com, ns2.vercel-dns.com instead of archer.ns.cloudflare.com, elisa.ns.cloudflare.com',
+      ],
+    });
+  });
+
+  it('escalates any other jov.ie delegation, a mixed set and an empty one', () => {
+    const { current, previous } = EXPECTED_NAMESERVERS['jov.ie'];
+    for (const nameservers of [
+      ['ns1.example.net', 'ns2.example.net'],
+      [current[0], previous[0]],
+      [current[0]],
+      [...current, previous[0]],
+      [],
+    ]) {
+      const plan = planDomainExpiry(
+        { ...jovIe(), expiresAt: '2027-11-23T08:06:49.000Z', nameservers },
+        at('2027-01-01T00:00:00Z')
+      );
+      expect(plan.priority).toBe(1);
+      expect(plan.reason).toContain('instead of archer.ns.cloudflare.com');
+    }
   });
 
   it('escalates parking nameservers and a missing registration far from expiry', () => {
