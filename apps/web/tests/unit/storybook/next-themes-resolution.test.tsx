@@ -88,6 +88,10 @@ describe('Storybook next-themes resolution', () => {
       },
       {
         directory: '../app/app',
+        files: '[(]shell[)]/library/ReleaseDraftCopies.stories.tsx',
+      },
+      {
+        directory: '../app/app',
         files: '[(]shell[)]/library/kit-artboard/KitArtboard.stories.tsx',
       },
       '../../../packages/ui/**/*.stories.@(js|jsx|ts|tsx|mdx)',
