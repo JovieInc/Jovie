@@ -27,7 +27,7 @@ describe('production-blocked debug routes', () => {
   it('keeps the product screenshot capture inventory exact', () => {
     const selector = readFileSync(
       new URL(
-        '../../../product-screenshots/route-dom-certification.spec.ts',
+        '../../../product-screenshots/route-dom-shell-certification.ts',
         import.meta.url
       ),
       'utf8'

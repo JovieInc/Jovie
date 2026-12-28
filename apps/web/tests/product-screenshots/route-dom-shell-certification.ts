@@ -43,10 +43,11 @@ const shellMaterialBaselinePath = path.resolve(
 );
 
 export function registerShellCertification(): void {
+  // The profile-only scope has no shell screens to register.
+  if (certificationScope === 'public-profile') return;
   test('certifies a single-material main plane on composed shell routes', async ({
     page,
   }, testInfo) => {
-    test.skip(certificationScope === 'public-profile', 'profile-only scope');
     test.setTimeout(10 * 60_000);
     const baseUrl = exactBaseUrl(testInfo);
     const baseline: Record<string, number> = JSON.parse(
