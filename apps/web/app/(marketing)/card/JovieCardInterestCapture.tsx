@@ -1,9 +1,7 @@
 'use client';
 
-import {
-  ChangelogEmailSignup,
-  type ChangelogEmailSignupCopy,
-} from '@/app/(marketing)/changelog/ChangelogEmailSignup';
+import { ChangelogEmailSignup } from '@/app/(marketing)/changelog/ChangelogEmailSignup';
+import type { ChangelogEmailSignupCopy } from '@/app/(marketing)/changelog/changelog-signup-defaults';
 import { JOVIE_CARD_INTEREST_SOURCE } from '@/data/jovieCardCopy';
 import { PRODUCT_UPDATES_STATUS_COPY } from '@/data/marketing/productUpdatesCopy';
 import { JovieAuthValuesProvider, useUserSafe } from '@/hooks/useJovieAuth';

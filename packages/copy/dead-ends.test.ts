@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { scanReturnUrls, scanSteps } from './dead-end-steps';
 import {
   compareToBaseline,
   makeResolver,
@@ -8,8 +9,6 @@ import {
   scanCode,
   scanCopy,
   scanLinks,
-  scanReturnUrls,
-  scanSteps,
   toCounts,
 } from './dead-ends';
 

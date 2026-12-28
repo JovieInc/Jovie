@@ -17,41 +17,17 @@ import {
   isTurnstileClientConfigured,
 } from '@/components/atoms/InvisibleTurnstile';
 import { forgetStep, keepStep, keptStep } from '@/lib/flows/kept-step';
+import {
+  type ChangelogEmailSignupCopy,
+  DEFAULT_COPY,
+  TURNSTILE_FAILURE_STATUSES,
+} from './changelog-signup-defaults';
 
 type Status = 'idle' | 'submitting' | 'success' | 'subscribed' | 'error';
 type ResendState = 'idle' | 'sending' | 'sent' | 'error';
 
-export interface ChangelogEmailSignupCopy {
-  readonly idleHeading: string;
-  readonly buttonLabel: string;
-  readonly consent: string;
-  readonly successHeading: string;
-  readonly successDescription: string;
-  readonly subscribedHeading: string;
-  readonly subscribedDescription: string;
-}
-
-const DEFAULT_COPY: ChangelogEmailSignupCopy = {
-  idleHeading: 'Get updates',
-  buttonLabel: 'Subscribe',
-  consent: 'Unsubscribe anytime.',
-  successHeading: 'Check your email',
-  successDescription:
-    'Confirm your subscription to receive Jovie changelog emails.',
-  subscribedHeading: 'Jovie changelog',
-  subscribedDescription: 'This email already receives the Jovie changelog.',
-};
-
 const KEPT_FLOW = 'changelog-signup';
 const CONFIRM_WITHIN_MS = 60 * 60_000;
-
-const TURNSTILE_FAILURE_STATUSES = new Set([
-  'error',
-  'expired',
-  'timeout',
-  'unsupported',
-  'unconfigured',
-]);
 
 export function ChangelogEmailSignup({
   source = 'changelog_page',
