@@ -83,7 +83,7 @@ const STATE_SCREENS = [
   [
     'testLock',
     ['lock-failed', 'lock-no-passcode', 'app-cover'],
-    ['App/LiveRootContainer.swift', 'Auth/BiometricLockView.swift'],
+    ['Auth/BiometricLockView.swift'],
   ],
   [
     'testTalkStops',
