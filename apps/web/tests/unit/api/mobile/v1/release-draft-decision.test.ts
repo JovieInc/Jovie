@@ -11,6 +11,7 @@ import {
 } from '@/lib/approvals/__tests__/release-draft.fixtures';
 import type { QueuedApproval } from '@/lib/approvals/queue';
 import { projectReleaseDraft } from '@/lib/approvals/release-draft';
+import { releaseDraftPayloadSchema } from '@/lib/approvals/release-draft-item';
 import {
   isNativeDecisionSupported,
   mobileApprovalEnvelope,
@@ -155,20 +156,43 @@ describe('POST /api/mobile/v1/approvals/[id]/decision', () => {
       });
     });
 
-    it.each([text, queued(SOCIAL_DRAFT)])(
-      'keeps $sourceRef outbound and lists button decisions',
-      item => {
-        expect(isNativeDecisionSupported(item)).toBe(true);
-        const [card] = mobileApprovalEnvelope(scope, [item]).items;
-        expect(card).toMatchObject({
-          risk: 'outbound',
-          availableDecisions: ['approve', 'reject'],
-          availableActions: ['accept', 'decline'],
-          requestedSchema: item.requestedSchema,
-        });
-        expect(card).not.toHaveProperty('payload');
+    it('refuses to queue a manual post or approve stale no-effect cards', () => {
+      expect(() => queued(SOCIAL_DRAFT)).toThrow('reachable text audience');
+      for (const fields of [
+        {
+          channel: SOCIAL_DRAFT.channel,
+          platform: SOCIAL_DRAFT.platform,
+          approxRecipients: null,
+        },
+        { approxRecipients: 0 },
+        { approxRecipients: null },
+      ]) {
+        const item = {
+          ...text,
+          payload: {
+            ...releaseDraftPayloadSchema.parse(text.payload),
+            ...fields,
+          },
+        };
+        expect(isNativeDecisionSupported(item, 'approve')).toBe(false);
+        expect(
+          mobileApprovalEnvelope(scope, [item]).items[0]?.availableDecisions
+        ).not.toContain('approve');
       }
-    );
+    });
+
+    it('keeps a reachable text outbound and lists button decisions', () => {
+      const item = text;
+      expect(isNativeDecisionSupported(item)).toBe(true);
+      const [card] = mobileApprovalEnvelope(scope, [item]).items;
+      expect(card).toMatchObject({
+        risk: 'outbound',
+        availableDecisions: ['approve', 'reject'],
+        availableActions: ['accept', 'decline'],
+        requestedSchema: item.requestedSchema,
+      });
+      expect(card).not.toHaveProperty('payload');
+    });
 
     it('keeps retries behind confirmation and refuses unsafe projections', async () => {
       const retry = queued(fixtureDraft({ hold: HOLDS['link-broken'] }));
