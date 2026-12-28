@@ -414,22 +414,6 @@ test('registered iOS screens name a native capture surface', () => {
   }
 });
 
-test('the profile browser has an attached native capture', () => {
-  const file =
-    'apps/ios/Jovie/Features/Dashboard/PublicProfileBrowserView.swift';
-  assert.deepEqual(plainScreens(routeChangedFiles([file])), [
-    'ios-public-profile',
-    'ios-public-profile-375',
-    'ios-public-profile-large-text',
-    'ios-public-profile-scrolled',
-  ]);
-  for (const surface of Object.values(nativeVisualSurfaces)) {
-    for (const testFile of surface.testFiles ?? []) {
-      assert.ok(existsSync(testFile), testFile);
-    }
-  }
-});
-
 test('capture surfaces name real iOS source files', () => {
   for (const [screen, surface] of Object.entries(nativeVisualSurfaces)) {
     if (surface.platform === 'macos') continue;

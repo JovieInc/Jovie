@@ -27,3 +27,22 @@ test('Audience needs both the numbers and the loading capture', () => {
   for (const file of nativeVisualSurfaces['ios-audience'].testFiles)
     assert.ok(existsSync(file));
 });
+
+test('the profile browser has an attached native capture', () => {
+  const file =
+    'apps/ios/Jovie/Features/Dashboard/PublicProfileBrowserView.swift';
+  assert.deepEqual(routeChangedFiles([file]).nativeScreens, [
+    'ios-failed-audience',
+    'ios-failed-inbox',
+    'ios-failed-page',
+    'ios-public-profile',
+    'ios-public-profile-375',
+    'ios-public-profile-large-text',
+    'ios-public-profile-scrolled',
+  ]);
+  for (const surface of Object.values(nativeVisualSurfaces)) {
+    for (const testFile of surface.testFiles ?? []) {
+      assert.ok(existsSync(testFile), testFile);
+    }
+  }
+});
