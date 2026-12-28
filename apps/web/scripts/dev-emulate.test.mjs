@@ -3,9 +3,11 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import test from 'node:test';
 import { assertLocal, localUrl } from './dev-emulate.mjs';
 
+const { test } = process.env.VITEST
+  ? await import('vitest')
+  : await import('node:test');
 const root = resolve(import.meta.dirname, '../../..');
 
 test('refuses deployed and non-development environments before starting services', () => {
@@ -38,7 +40,9 @@ test('only explicit local emulator endpoints are accepted', () => {
 
 test('cloud Run and pnpm dev choose emulation, while configured sessions keep the original command', t => {
   const dir = mkdtempSync(join(tmpdir(), 'jovie-dev-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const cleanup = () => rmSync(dir, { recursive: true, force: true });
+  if (process.env.VITEST) t.onTestFinished(cleanup);
+  else t.after(cleanup);
   writeFileSync(join(dir, 'pnpm'), '#!/bin/sh\necho "$@"\n', { mode: 0o755 });
   writeFileSync(join(dir, 'doppler'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
   function command(args, env) {

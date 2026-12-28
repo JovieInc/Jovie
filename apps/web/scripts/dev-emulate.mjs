@@ -35,12 +35,17 @@ export function localUrl(raw) {
   return url;
 }
 
-async function launch(startEmulators) {
+export async function launch(startEmulators) {
   assertLocal(process.env);
   const reservation = createServer();
   reservation.listen(0, host);
   await once(reservation, 'listening');
-  const port = reservation.address().port;
+  const address = reservation.address();
+  if (!address || typeof address === 'string') {
+    reservation.close();
+    throw new Error('Expected TCP app port');
+  }
+  const { port } = address;
   const appUrl = 'http://' + host + ':' + port;
   const services = ['stripe', 'resend', 'google', 'apple', 'ai'];
   let kit;
@@ -132,8 +137,10 @@ async function launch(startEmulators) {
 export async function main() {
   assertLocal(process.env);
   process.chdir(resolve(import.meta.dirname, '..'));
-  process.env.TSX_TSCONFIG_PATH = resolve('tsconfig.json');
-  await import('tsx');
-  const { startEmulators } = await import('../tests/emulate/kit.ts');
+  const { tsImport } = await import('tsx/esm/api');
+  const { startEmulators } = await tsImport('../tests/emulate/kit.ts', {
+    parentURL: import.meta.url,
+    tsconfig: resolve('tsconfig.json'),
+  });
   await launch(startEmulators);
 }

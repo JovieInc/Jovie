@@ -23,7 +23,10 @@ async function bridgeFor(port) {
   });
   bridge.on('connection', ws => {
     const tcp = connect({ host, port });
-    ws.on('message', data => tcp.write(data));
+    ws.on('message', data => {
+      if (Array.isArray(data)) tcp.write(Buffer.concat(data));
+      else tcp.write(Buffer.isBuffer(data) ? data : new Uint8Array(data));
+    });
     tcp.on('data', data => ws.send(data));
     tcp.on('error', () => ws.terminate());
     tcp.on('close', () => ws.close());
@@ -106,7 +109,10 @@ export async function startDatabase() {
       await sql.end();
     }
     bridge = await bridgeFor(port);
-    return { url, bridgePort: bridge.address().port, close };
+    const address = bridge.address();
+    if (!address || typeof address === 'string')
+      throw new Error('Expected TCP bridge');
+    return { url, bridgePort: address.port, close };
   } catch (error) {
     await close();
     throw error;
