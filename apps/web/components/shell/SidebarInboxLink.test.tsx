@@ -63,7 +63,7 @@ describe('central Inbox bell', () => {
       />
     );
     const link = screen.getByRole('link', {
-      name: 'Home — Items Need Attention',
+      name: 'Home — At least 3 Items Need Attention',
     });
     expect(link.querySelector('[data-inbox-unread]')).not.toBeNull();
   });
@@ -295,7 +295,7 @@ it('qualifies the bell alongside Home without marking zero pending items as unre
     />
   );
   expect(
-    screen.getByRole('link', { name: 'Home: notifications' })
+    screen.getByRole('link', { name: 'Home — notifications' })
   ).toHaveAttribute('href', APP_ROUTES.DASHBOARD);
   expect(container.querySelector('[data-inbox-unread]')).toBeNull();
 });

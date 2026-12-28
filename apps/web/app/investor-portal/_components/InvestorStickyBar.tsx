@@ -33,16 +33,13 @@ export function InvestorStickyBar({
     >
       <div className='mx-auto flex max-w-4xl flex-col items-center gap-3 px-4 py-3 sm:flex-row sm:justify-between sm:gap-4 sm:py-4'>
         {/* Progress bar (optional) */}
-        {showProgress &&
-          raiseTarget &&
-          committedAmount != null &&
-          investorCount != null && (
-            <FundraiseProgress
-              raiseTarget={raiseTarget}
-              committedAmount={committedAmount}
-              investorCount={investorCount}
-            />
-          )}
+        {showProgress && raiseTarget && (
+          <FundraiseProgress
+            raiseTarget={raiseTarget}
+            committedAmount={committedAmount ?? 0}
+            investorCount={investorCount ?? 0}
+          />
+        )}
 
         {/* Action buttons */}
         <div className='flex w-full gap-3 sm:w-auto'>
