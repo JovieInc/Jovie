@@ -1,6 +1,6 @@
 import 'server-only';
 
-import sharp from 'sharp';
+import sharp, { type OverlayOptions } from 'sharp';
 import { resolveAppPath } from '@/lib/filesystem-paths';
 import type { AlbumArtStylePreset } from './types';
 
@@ -121,7 +121,7 @@ async function buildLayers(params: {
   readonly releaseTitle: string;
   readonly artistName: string;
   readonly style: AlbumArtStylePreset;
-}): Promise<sharp.OverlayOptions[]> {
+}): Promise<OverlayOptions[]> {
   const { layout, artistSize, textColor } = params.style.overlayTheme;
   const align = layout === 'center' ? 'centre' : 'left';
   const title = clipTitle(params.releaseTitle.trim());
@@ -151,7 +151,7 @@ async function buildLayers(params: {
       ? (COVER_SIZE - height) / 2
       : COVER_SIZE - MARGIN - height
   );
-  const layers: sharp.OverlayOptions[] = [{ input: buildScrim(params.style) }];
+  const layers: OverlayOptions[] = [{ input: buildScrim(params.style) }];
   for (const layer of drawn) {
     layers.push({
       input: layer.input,
