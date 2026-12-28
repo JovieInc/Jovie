@@ -157,6 +157,9 @@ importers:
       '@commitlint/config-conventional':
         specifier: ^21.2.4
         version: 21.2.4
+      '@context-dot-dev/blood-browser':
+        specifier: 0.1.10
+        version: 0.1.10
       '@playwright/test':
         specifier: 1.65.0
         version: 1.65.0
@@ -2273,6 +2276,31 @@ packages:
   '@commitlint/types@21.2.3':
     resolution: {integrity: sha512-sGEA473TlCvhCGNoTBY9OXZVWdscIXdGt0dm8EpB+2MRfmt8LNh/X56P/T3nCtEB+eH5qGEa3odphSAoUxSfSQ==}
     engines: {node: '>=22.12.0'}
+
+  '@context-dot-dev/blood-browser-darwin-arm64@0.1.10':
+    resolution: {integrity: sha512-Uzf66f1CPYAWruatx3VzZ357RatWBvsTfjMs0JEIixvUfBFJCiHd0UlzTOTjbTOEhYmdxVV/NJA6uR6ZoVoGbQ==}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@context-dot-dev/blood-browser-linux-arm64@0.1.10':
+    resolution: {integrity: sha512-TzSUkc4FL3mzO5MLPUr+1xqGH4DembkECyR5CbZQECpuAznNHXbi5nNHp0BT+7nL/wS8nJ9n0fJ2jTF81wrLUw==}
+    cpu: [arm64]
+    os: [linux]
+
+  '@context-dot-dev/blood-browser-linux-x64@0.1.10':
+    resolution: {integrity: sha512-WyB6wJJr/Mx9XysWBatY8qLR16rIUgqg5g0v1sYRG+y+ChgjHZ439akR9qtLwm9N0dVu85UYcl37y4s1wDtbFA==}
+    cpu: [x64]
+    os: [linux]
+
+  '@context-dot-dev/blood-browser-win32-x64@0.1.10':
+    resolution: {integrity: sha512-XWolu995Q9bPy0Qt5fHS2aGRB2fnEHYAwDxWgHaSKvGyJuuum+fdQoqLdRULWISkuldosVmvm5+VnyxQZ0l+SA==}
+    cpu: [x64]
+    os: [win32]
+
+  '@context-dot-dev/blood-browser@0.1.10':
+    resolution: {integrity: sha512-1OmmCPF0FamNa6W88BFUlH9Y3osFuSQF4mT44Hd2sml6jg7crCvkNOECikXainwXg/7lrH4dVBLoXWzGekZudg==}
+    engines: {node: '>=20'}
+    hasBin: true
 
   '@conventional-changelog/git-client@3.2.0':
     resolution: {integrity: sha512-sD/E0vzpkoDz/dqM1Hhv0ihC4KBw6RXjefeO8SG1XrX+wGkMxe1pKeedkKDPCtr2JjuhbuS9aJNgOvnT8hbeBw==}
@@ -18375,6 +18403,25 @@ snapshots:
     dependencies:
       conventional-commits-parser: 7.1.2
       picocolors: 1.1.1
+
+  '@context-dot-dev/blood-browser-darwin-arm64@0.1.10':
+    optional: true
+
+  '@context-dot-dev/blood-browser-linux-arm64@0.1.10':
+    optional: true
+
+  '@context-dot-dev/blood-browser-linux-x64@0.1.10':
+    optional: true
+
+  '@context-dot-dev/blood-browser-win32-x64@0.1.10':
+    optional: true
+
+  '@context-dot-dev/blood-browser@0.1.10':
+    optionalDependencies:
+      '@context-dot-dev/blood-browser-darwin-arm64': 0.1.10
+      '@context-dot-dev/blood-browser-linux-arm64': 0.1.10
+      '@context-dot-dev/blood-browser-linux-x64': 0.1.10
+      '@context-dot-dev/blood-browser-win32-x64': 0.1.10
 
   '@conventional-changelog/git-client@3.2.0(conventional-commits-parser@7.1.4)':
     dependencies:
