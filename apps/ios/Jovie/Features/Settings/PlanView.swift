@@ -66,7 +66,7 @@ struct PlanView: View {
         .padding(.bottom, 6)
         .accessibilityAddTraits(.isHeader)
       ForEach(offer.adds, id: \.self) { item in
-        HStack(spacing: 14) {
+        HStack(spacing: 12) {
           Text(item.label).foregroundStyle(JovieColor.textPrimary)
           Spacer(minLength: 0)
           Text(item.value).font(JovieFont.body(size: 14))
