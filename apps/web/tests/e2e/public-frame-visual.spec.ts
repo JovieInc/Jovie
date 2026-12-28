@@ -15,7 +15,7 @@ const VIEWPORT = { width: 1440, height: 900 } as const;
 const COLUMN_EDGE_AT_1440 = 96;
 const EDGE_TOLERANCE_PX = 4;
 
-const HEADER_LINKS = ['Customers', 'Product', 'Pricing'] as const;
+const HEADER_LINKS = ['Artists', 'Product', 'Pricing'] as const;
 const HEADER_CTA = 'Claim your profile';
 
 /** The reference page for the canonical footer. */

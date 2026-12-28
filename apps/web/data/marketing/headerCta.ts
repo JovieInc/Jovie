@@ -15,3 +15,9 @@ export const HOME_MARKETING_HEADER_CTA = {
   label: CLAIM_PROFILE_INTENT.label,
   href: CLAIM_PROFILE_INTENT.href,
 } as const;
+
+/**
+ * The same claim beside the phone menu button, where the full label doesn't
+ * fit. The full label stays its spoken name.
+ */
+export const MARKETING_HEADER_SHORT_CLAIM = 'Claim';

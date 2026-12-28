@@ -113,46 +113,42 @@ async function assertTargets(page: Page) {
   return targets;
 }
 
-test('marketing logo stays the name alone on desktop and mobile through scroll and focus', async ({
+test('the name folds into its O on scroll and nothing beside it moves', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  for (const path of ['/artist-profiles', '/pricing', '/solutions/artists']) {
+  for (const path of ['/', '/artist-profiles', '/pricing']) {
     for (const width of [1440, 390]) {
       await openHeader(page, width, path);
       const logoLink = page.getByTestId('site-logo-link');
-      const name = logoLink.locator('svg');
+      const name = logoLink.locator('.jovie-wordmark');
+      const mark = logoLink.locator('[data-glyph="o"]');
+      const others = page.locator(
+        '[data-testid="header-nav"] :is(a, button):not([data-testid="site-logo-link"])'
+      );
+      const places = () =>
+        others.evaluateAll(elements =>
+          elements.map(element => element.getBoundingClientRect().x)
+        );
       await expect(name).toHaveCount(1);
-      await expect(logoLink.locator('[data-brand-mark-size]')).toHaveCount(0);
-      for (const scrollY of [0, 240]) {
-        await page.evaluate(y => window.scrollTo(0, y), scrollY);
-        await logoLink.focus();
-        const bounds = await name.boundingBox();
-        expect(bounds?.height).toBe(24);
-        // The drawing keeps its own proportions: 2295 x 728.
-        expect(bounds?.width).toBeCloseTo((24 * 2295) / 728, 0);
-      }
-    }
-  }
-});
+      await expect(name).not.toHaveAttribute('data-collapsed');
+      expect((await name.boundingBox())?.height).toBeCloseTo(
+        width === 390 ? 16 : 14,
+        0
+      );
+      const atTop = await places();
 
-// Temporary (JOV-17949): delete with HomepageHeaderLogo.tsx and add
-// '/' to the test above.
-test('homepage logo keeps its 28px mark beside the name until its pictures are redrawn', async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  for (const width of [1440, 390]) {
-    await openHeader(page, width, '/');
-    const logoLink = page.getByTestId('site-logo-link');
-    const mark = logoLink.locator('[data-brand-mark-size="28"]');
-    const name = logoLink.locator('.homepage-header-logo__name');
-    await expect(mark).toHaveCount(1);
-    await expect(logoLink.locator('[data-wordmark-master]')).toHaveCount(0);
-    await expect(name).toHaveCSS('opacity', '1');
-    await page.evaluate(() => window.scrollTo(0, 240));
-    await expect(name).toHaveCSS('opacity', '0');
-    await expect(mark).toBeVisible();
+      await page.evaluate(() => window.scrollTo(0, 240));
+      await expect(name).toHaveAttribute('data-collapsed', 'true');
+      await logoLink.focus();
+      const bounds = await mark.boundingBox();
+      expect(bounds?.height).toBeCloseTo(width === 390 ? 22 : 20, 0);
+      expect(bounds?.width).toBeCloseTo(bounds?.height ?? 0, 0);
+      expect(await places()).toEqual(atTop);
+
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await expect(name).not.toHaveAttribute('data-collapsed');
+    }
   }
 });
 
