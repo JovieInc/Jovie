@@ -359,7 +359,7 @@ export function pricingPageReviewedDraft(): MarketingCopyPageDraft {
         candidateId: 'pricing-plan-pro-v1',
         controlHeadline: 'Pro plan',
         headline: PRO_CLAIM.displayName,
-        body: `Self-serve. ${claims(['billing.cancel_short', 'billing.refund'])}`,
+        body: `Self-serve. ${claims(['billing.cancel_short'])}`,
         supportingText: [
           `${PRO_CLAIM.priceLabel}/mo`,
           PRO_CTA_LABEL,

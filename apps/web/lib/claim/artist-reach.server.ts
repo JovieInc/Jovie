@@ -21,7 +21,8 @@ export interface ArtistReach {
  * Spotify was asked and failed; callers decide whether that fails closed.
  */
 export async function lookupArtistReach(
-  spotifyArtistId: string
+  spotifyArtistId: string,
+  signal?: AbortSignal
 ): Promise<ArtistReach> {
   const [stored] = await db
     .select({
@@ -40,7 +41,9 @@ export async function lookupArtistReach(
     return { followers: null, name: stored?.name ?? null };
   }
   try {
-    const artist = await spotifyClient.getArtist(spotifyArtistId);
+    const artist = signal
+      ? await spotifyClient.getArtist(spotifyArtistId, { signal })
+      : await spotifyClient.getArtist(spotifyArtistId);
     return {
       followers: artist.reachKnown === false ? null : artist.followerCount,
       name: stored?.name ?? artist.name ?? null,

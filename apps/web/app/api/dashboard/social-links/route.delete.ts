@@ -76,6 +76,8 @@ export async function DELETE(req: Request) {
       const [link] = await tx
         .select({
           id: socialLinks.id,
+          platform: socialLinks.platform,
+          url: socialLinks.url,
           creatorProfileId: socialLinks.creatorProfileId,
           version: socialLinks.version,
         })
@@ -164,7 +166,7 @@ export async function DELETE(req: Request) {
         );
       }
 
-      await syncPrimaryMusicUrlsFromSocialLinks(tx, profileId);
+      await syncPrimaryMusicUrlsFromSocialLinks(tx, profileId, [link]);
       await invalidateSocialLinksCache(profileId, profile.usernameNormalized);
 
       return NextResponse.json(
