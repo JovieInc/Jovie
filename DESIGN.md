@@ -242,7 +242,7 @@ Read [the shadows reference](docs/design-system/DETAILS.md#shadows) when changin
 
 ## Motion
 
-Read [motion](docs/design-system/DETAILS.md#motion) (`--scale-press: 0.98` SoT).
+Read [motion](docs/design-system/DETAILS.md#motion) (a press darkens, never scales).
 
 ## App IA & Page Scaffold
 
