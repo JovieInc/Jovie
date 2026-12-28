@@ -243,7 +243,7 @@ export function ActionDial({
           live.current.selectionHaptic();
         }
         if (
-          !picker &&
+          !(picker || releaseReel) &&
           !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
         ) {
           pulse();
@@ -263,7 +263,7 @@ export function ActionDial({
       engine.destroy();
       engineRef.current = null;
     };
-  }, [count, reducedMotion, paint, pulse, picker, wrap]);
+  }, [count, reducedMotion, paint, pulse, picker, releaseReel, wrap]);
 
   useLayoutEffect(() => {
     paint(positionRef.current, engineRef.current?.currentState ?? 'idle');
