@@ -65,10 +65,19 @@ describe('RailToggleButton', () => {
     await user.click(button);
     expect(button).toHaveFocus();
     expect(button).toHaveAttribute('data-pointer-focus');
+    expect(button).toHaveClass(
+      'data-pointer-focus:focus-visible:ring-0',
+      'data-pointer-focus:focus-visible:ring-offset-0'
+    );
     await user.keyboard('{Enter}');
     expect(button).toHaveFocus();
     expect(button).not.toHaveAttribute('data-pointer-focus');
     expect(button).toHaveClass('focus-visible:ring-2');
+    await user.click(button);
+    expect(button).toHaveAttribute('data-pointer-focus');
+    await user.click(screen.getByRole('complementary', { name: 'Profile' }));
+    expect(button).not.toHaveFocus();
+    expect(button).not.toHaveAttribute('data-pointer-focus');
   });
 
   it('uses one static chrome contract for a left rail', async () => {

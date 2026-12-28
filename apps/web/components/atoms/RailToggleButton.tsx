@@ -82,7 +82,6 @@ export function RailToggleButton({
       data-rail-preview-trigger={previewTrigger ? undefined : 'false'}
       className={cn(
         RAIL_TOGGLE_BUTTON_CLASS,
-        'data-pointer-focus:focus-visible:ring-0 data-pointer-focus:focus-visible:ring-offset-0',
         indicator && 'relative',
         className
       )}

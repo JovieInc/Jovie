@@ -184,7 +184,7 @@
 [data-pen-sidebar]
   :is(
     .sidebar-pen-entry,
-    .sidebar-pen-header-toggle button,
+    .sidebar-pen-header-toggle button:not([data-pointer-focus]),
     .sidebar-pen-header-bell a,
     .sidebar-pen-settings-search input
   ):focus-visible {
