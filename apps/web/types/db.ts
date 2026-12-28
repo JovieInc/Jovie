@@ -285,6 +285,7 @@ export interface CreatorContact {
 
 // Legacy interface for backwards compatibility
 export interface LegacySocialLink {
+  displayText?: string | null;
   id: string;
   artist_id: string; // Old reference for backwards compatibility
   platform: string;

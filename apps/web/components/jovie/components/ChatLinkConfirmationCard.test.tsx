@@ -1,7 +1,11 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { FetchHttpError, FetchNetworkError } from '@/lib/queries/fetch';
+import {
+  FetchError,
+  FetchHttpError,
+  FetchNetworkError,
+} from '@/lib/queries/fetch';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ChatLinkConfirmationCard } from './ChatLinkConfirmationCard';
 
@@ -174,6 +178,40 @@ const acknowledged = {
 };
 
 describe('confirmation acknowledgement', () => {
+  it('shows the website refusal without acknowledging a save', () => {
+    confirmMutate.mockImplementationOnce((_, options) => {
+      options.onError(
+        new FetchError('Refused', 422, undefined, {
+          error: 'This address is not safe to open.',
+        })
+      );
+    });
+    render(
+      <ChatLinkConfirmationCard
+        {...props}
+        toolCallId='site-1'
+        platform={{
+          ...props.platform,
+          id: 'website',
+          name: 'Website',
+          icon: 'link',
+        }}
+        originalUrl='https://scam9.example'
+        normalizedUrl='https://scam9.example/'
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    expect(screen.getByText('This address is not safe to open.')).toBeVisible();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'This address is not safe to open.'
+    );
+    expect(screen.getByRole('status')).not.toHaveTextContent(
+      'Website link added.'
+    );
+    expect(screen.queryByRole('button', { name: 'Added' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Add' })).toBeEnabled();
+  });
+
   it('scopes dismissals to the account and preserves the undo path', () => {
     const { rerender } = render(<ChatLinkConfirmationCard {...props} />);
     fireEvent.click(

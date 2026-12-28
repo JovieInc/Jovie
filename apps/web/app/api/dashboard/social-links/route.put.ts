@@ -9,7 +9,10 @@ import { syncPrimaryMusicUrlsFromSocialLinks } from '@/lib/db/social-links-sync'
 import { captureError } from '@/lib/error-tracking';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
 import { parseJsonBody } from '@/lib/http/parse-json';
-import { capProfileLinkInputs } from '@/lib/profile/social-link-limits';
+import {
+  capProfileLinkInputs,
+  websitePath,
+} from '@/lib/profile/social-link-limits';
 import {
   applyRateLimiting,
   buildSocialLinksInsertPayload,
@@ -94,7 +97,11 @@ export async function PUT(req: Request) {
         idempotencyKey,
         expectedVersion,
       } = validationResult.data;
-      const links = capProfileLinkInputs(parsedLinks ?? []);
+      const links = capProfileLinkInputs(
+        (parsedLinks ?? []).filter(
+          link => link.platform !== 'website' || !websitePath(link.url)
+        )
+      );
       if (!profileId) {
         return NextResponse.json(
           { error: 'Profile ID is required' },
@@ -162,6 +169,7 @@ export async function PUT(req: Request) {
         return versioning.response;
       }
       const removableIds = existingLinks
+        .filter(link => link.platform !== 'website' || !websitePath(link.url))
         .filter(link => (link.sourceType ?? 'manual') !== 'ingested')
         .map(link => link.id);
       if (removableIds.length > 0) {

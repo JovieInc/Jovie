@@ -217,8 +217,32 @@ const detectedAlphaLink: DetectedLink = {
 };
 
 vi.mock('./SidebarLinkInput', () => ({
-  SidebarLinkInput: ({ onAdd }: { onAdd: (link: DetectedLink) => void }) => (
+  SidebarLinkInput: ({
+    onAdd,
+    onSaveLink,
+  }: {
+    onAdd: (link: DetectedLink) => void;
+    onSaveLink: (link: DetectedLink) => Promise<void>;
+  }) => (
     <div>
+      <button
+        type='button'
+        onClick={() =>
+          void onSaveLink({
+            ...detectedLink,
+            platform: {
+              ...detectedLink.platform,
+              id: 'website',
+              category: 'websites',
+            },
+            suggestedTitle: 'Billets',
+            normalizedUrl: 'https://tickets.example/',
+            originalUrl: 'https://tickets.example',
+          })
+        }
+      >
+        Check tickets
+      </button>
       <button type='button' onClick={() => onAdd(detectedLink)}>
         Add Delta
       </button>
@@ -1031,6 +1055,31 @@ describe('ProfileContactSidebar optimistic mutation sequencing', () => {
     );
     expect(linkTitles()).toEqual(['Beta', 'Gamma', 'Alpha']);
     expect(mockState.toastError).not.toHaveBeenCalled();
+  });
+
+  it('keeps a website out of the artist preview until a checked public URL comes back', async () => {
+    const user = userEvent.setup();
+    const pending = Promise.withResolvers<Response>();
+    const confirm = vi.fn().mockReturnValue(pending.promise);
+    vi.stubGlobal('fetch', confirm);
+    renderEditingSidebar();
+    await user.click(screen.getByRole('button', { name: 'Add Social link' }));
+    await user.click(screen.getByRole('button', { name: 'Check tickets' }));
+    expect(screen.queryByText('Billets')).toBeNull();
+    expect(confirm).toHaveBeenCalledWith(
+      '/api/chat/confirm-link',
+      expect.objectContaining({
+        body: expect.stringContaining('"displayText":"Billets"'),
+      })
+    );
+    pending.resolve(
+      Response.json({
+        linkId: 'link-site',
+        version: 1,
+        publicUrl: 'https://page.example/out/w_qrstuvwxyz012345',
+      })
+    );
+    expect(await screen.findByText('Billets')).toBeVisible();
   });
 
   it('preserves a completed add when an earlier remove rolls back', async () => {

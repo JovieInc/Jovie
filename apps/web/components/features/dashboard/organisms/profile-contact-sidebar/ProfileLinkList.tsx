@@ -1,6 +1,6 @@
 'use client';
 
-import { SimpleTooltip } from '@jovie/ui';
+import { Input, SimpleTooltip } from '@jovie/ui';
 import * as Sentry from '@sentry/nextjs';
 import { useMemo } from 'react';
 import type {
@@ -18,6 +18,7 @@ import { LINEAR_SURFACE } from '@/components/tokens/linear-surface';
 import { PROVIDER_LABELS } from '@/features/dashboard/atoms/DspProviderIcon';
 import type { LinkSection } from '@/features/dashboard/organisms/links/utils/link-categorization';
 import { getPlatformCategory } from '@/features/dashboard/organisms/links/utils/platform-category';
+import { websitePath } from '@/lib/profile/social-link-limits';
 import { cn } from '@/lib/utils';
 import {
   dedupeLinks,
@@ -34,6 +35,10 @@ export interface ProfileLinkListProps {
   readonly selectedCategory: CategoryOption;
   readonly onAddLink?: (category: LinkSection) => void;
   readonly onRemoveLink?: (linkId: string) => void;
+  readonly onRenameWebsite?: (
+    link: PreviewPanelLink,
+    title: string
+  ) => Promise<void>;
   readonly dspConnections?: PreviewDspConnections;
   readonly onDisconnectDsp?: (provider: 'spotify' | 'apple_music') => void;
   readonly surface?: 'card' | 'plain';
@@ -97,12 +102,14 @@ const SECTION_LABELS: Record<LinkSection, string> = {
 };
 
 interface LinkItemProps {
+  readonly onRenameWebsite?: ProfileLinkListProps['onRenameWebsite'];
   readonly link: PreviewPanelLink;
   readonly onRemove?: (linkId: string) => void;
 }
 
-function LinkItem({ link, onRemove }: LinkItemProps) {
+function LinkItem({ link, onRemove, onRenameWebsite }: LinkItemProps) {
   const handle = extractHandleFromUrl(link.url);
+  const website = link.platform === 'website' && websitePath(link.url);
 
   // Fail-safe label: derive from the handle first, then the URL's hostname.
   // The bare platform display name is the LAST resort, used only when no
@@ -125,18 +132,50 @@ function LinkItem({ link, onRemove }: LinkItemProps) {
     ) : undefined;
 
   return (
-    <SidebarLinkRow
-      icon={<SocialIcon platform={link.platform} className='h-4 w-4' />}
-      label={label}
-      url={link.url}
-      deepLinkPlatform={link.platform}
-      isVisible={link.isVisible}
-      trailingContent={trailingContent}
-      isEditable={Boolean(onRemove)}
-      onRemove={onRemove ? () => onRemove(link.id) : undefined}
-      onCopySuccess={() => toast.success('Link copied')}
-      onCopyError={() => toast.error('Failed to copy')}
-    />
+    <>
+      <SidebarLinkRow
+        icon={<SocialIcon platform={link.platform} className='h-4 w-4' />}
+        label={website ? link.title : label}
+        url={link.url}
+        deepLinkPlatform={link.platform}
+        isVisible={link.isVisible}
+        trailingContent={trailingContent}
+        isEditable={Boolean(onRemove)}
+        onRemove={onRemove ? () => onRemove(link.id) : undefined}
+        onCopySuccess={() => toast.success('Link copied')}
+        onCopyError={() => toast.error('Failed to copy')}
+      />
+      {website && onRenameWebsite && (
+        <Input
+          key={link.title}
+          aria-label={`Name for ${link.title}`}
+          defaultValue={link.title}
+          maxLength={80}
+          onKeyDown={event => {
+            if (event.key === 'Escape') event.currentTarget.value = link.title;
+            if (event.key === 'Escape' || event.key === 'Enter')
+              event.currentTarget.blur();
+          }}
+          onBlur={event => {
+            const input = event.currentTarget;
+            const title = input.value.trim();
+            if (!title || title === link.title) {
+              input.value = link.title;
+              return;
+            }
+            input.disabled = true;
+            void onRenameWebsite(link, title)
+              .catch(() => {
+                input.value = link.title;
+                toast.error('Name not saved. Try again.');
+              })
+              .finally(() => {
+                input.disabled = false;
+              });
+          }}
+        />
+      )}
+    </>
   );
 }
 
@@ -198,6 +237,7 @@ export function ProfileLinkList({
   selectedCategory,
   onAddLink,
   onRemoveLink,
+  onRenameWebsite,
   dspConnections,
   onDisconnectDsp,
   surface = 'card',
@@ -230,6 +270,12 @@ export function ProfileLinkList({
   const filteredLinks = useMemo(() => {
     if (selectedCategory === 'all') {
       return uniqueLinks;
+    }
+    if (selectedCategory === 'social') {
+      return [
+        ...groupedLinks.social,
+        ...groupedLinks.custom.filter(link => link.platform === 'website'),
+      ];
     }
     return groupedLinks[selectedCategory] ?? [];
   }, [selectedCategory, groupedLinks, uniqueLinks]);
@@ -285,7 +331,12 @@ export function ProfileLinkList({
     return (
       <div className={cn(sectionSurfaceClassName, 'space-y-1 p-2')}>
         {filteredLinks.map(link => (
-          <LinkItem key={link.id} link={link} onRemove={onRemoveLink} />
+          <LinkItem
+            key={link.id}
+            link={link}
+            onRemove={onRemoveLink}
+            onRenameWebsite={onRenameWebsite}
+          />
         ))}
       </div>
     );
@@ -307,7 +358,12 @@ export function ProfileLinkList({
           >
             <div className='space-y-0.5'>
               {sectionLinks.map(link => (
-                <LinkItem key={link.id} link={link} onRemove={onRemoveLink} />
+                <LinkItem
+                  key={link.id}
+                  link={link}
+                  onRemove={onRemoveLink}
+                  onRenameWebsite={onRenameWebsite}
+                />
               ))}
             </div>
           </DrawerLinkSection>

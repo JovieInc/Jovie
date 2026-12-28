@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as shell from '@/components/organisms/profile-shell/useProfileShell';
+import { BASE_URL } from '@/constants/domains';
 import type { PublicRelease } from '@/features/profile/releases/types';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { PROFILE_STORY_ARTIST } from '../profile-story-fixture';
@@ -69,6 +70,44 @@ describe('ProfileCompactTemplate states', () => {
     phoneSheet?.remove();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it('renders only checked addresses for a new artist outside the US', () => {
+    const link = {
+      id: 'tickets',
+      platform: 'website',
+      artist_id: 'page-2',
+      displayText: 'Billets',
+      url: `${BASE_URL}/out/w_qrstuvwxyz012345`,
+      clicks: 0,
+      created_at: '2026-12-20',
+    };
+    renderTemplate({
+      artist: {
+        ...PROFILE_STORY_ARTIST,
+        id: 'page-2',
+        name: 'Lune aux Pins',
+        handle: 'luneauxpins',
+        location: 'Montréal',
+        image_url: undefined,
+      },
+      viewerCountryCode: 'CA',
+      releases: [],
+      socialLinks: [
+        link,
+        {
+          ...link,
+          id: 'unsafe',
+          displayText: 'Private',
+          url: 'https://shop.example',
+        },
+      ],
+    });
+    expect(screen.getByRole('link', { name: 'Billets' })).toHaveAttribute(
+      'href',
+      '/out/w_qrstuvwxyz012345'
+    );
+    expect(screen.queryByText('Private')).toBeNull();
   });
 
   it('offers one confirmation action across both layouts without navigating away', async () => {

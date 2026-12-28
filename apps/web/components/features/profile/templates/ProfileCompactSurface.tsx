@@ -81,6 +81,7 @@ import type { Artist, LegacySocialLink } from '@/types/db';
 import type { NotificationContentType } from '@/types/notifications';
 import type { PressPhoto } from '@/types/press-photos';
 import type { NotificationSourceContext } from '../artist-notifications-cta/types';
+import { ProfileWebsiteLinks } from './ProfileWebsiteLinks';
 import { useProfileMobileOverflow } from './useProfileMobileOverflow';
 import { ProfileUnifiedDrawerSlot } from './useProfileUnifiedDrawerModule';
 
@@ -897,6 +898,7 @@ export function ProfileCompactSurface({
                   : 'pt-[max(env(safe-area-inset-top),16px)]'
               )}
             />
+            <ProfileWebsiteLinks />
             {usesPanes ? (
               <ProfileTabPanes
                 tabs={contentTabs}

@@ -23,6 +23,7 @@ import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { captureError } from '@/lib/error-tracking';
 import { scheduleAfter } from '@/lib/next/schedule-after';
 import { isCreatorRowPubliclyVisible } from '@/lib/profile/public-creator-visibility.server';
+import { websitePath } from '@/lib/profile/social-link-limits';
 import { publicClickLimiter } from '@/lib/rate-limit';
 import { resolveSocialShortcutPlatforms } from '@/lib/social/shortcut-platforms';
 import { detectBot, recordAnonymousBotMetric } from '@/lib/utils/bot-detection';
@@ -165,7 +166,11 @@ export async function GET(
       )
       .limit(1);
 
-    if (!link || !isSafeRedirectDestination(link.url)) {
+    if (
+      !link ||
+      (link.platform === 'website' && !websitePath(link.url)) ||
+      !isSafeRedirectDestination(link.url)
+    ) {
       return profileRedirect(request, profile.username);
     }
 

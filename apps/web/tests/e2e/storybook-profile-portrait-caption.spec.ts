@@ -182,3 +182,81 @@ test('a short artist name stays on one line in the narrowest desktop identity he
     })
   ).toBe(1);
 });
+
+const websiteStory = 'profile-artistwebsites--website-review';
+
+for (const [width, app] of [
+  [390, 'Instagram 100.0'],
+  [390, 'TikTok 30.0'],
+  [1440, 'Desktop'],
+] as const) {
+  test.describe(`${app} at ${width}`, () => {
+    test.use({
+      colorScheme: 'dark',
+      userAgent: `Mozilla/5.0 AppleWebKit/605.1.15 ${app}`,
+      viewport: { width, height: 900 },
+    });
+    test('the profile identity shows and opens only the two accepted websites', async ({
+      page,
+    }, info) => {
+      const origin = new URL(
+        info.project.use.baseURL ?? 'http://localhost:6006'
+      ).origin;
+      const taps: string[] = [];
+      await page.route('**/*', route => {
+        const url = new URL(route.request().url());
+        if (url.origin !== origin) return route.abort();
+        if (url.pathname.startsWith('/api/'))
+          return route.fulfill({ json: {} });
+        if (url.pathname.startsWith('/out/')) {
+          taps.push(url.pathname);
+          return route.fulfill({ status: 204 });
+        }
+        return route.continue();
+      });
+      await page.goto(
+        `/iframe.html?id=${websiteStory}&viewMode=story&globals=theme:dark`
+      );
+      await expect(page.getByLabel('Add Link')).toBeVisible({
+        timeout: 60_000,
+      });
+      await page.getByLabel('Add Link').evaluate(input => {
+        const clipboardData = new DataTransfer();
+        clipboardData.setData(
+          'text/plain',
+          'https://tickets.example/été\nhttps://scam9.example\nhttps://shop.example'
+        );
+        input.dispatchEvent(
+          new ClipboardEvent('paste', {
+            bubbles: true,
+            cancelable: true,
+            clipboardData,
+          })
+        );
+      });
+      await page.getByLabel('Link name 1').fill('Billets');
+      await page.getByLabel('Link name 3').fill('Boutique');
+      await page.getByRole('button', { name: 'Add to page' }).click();
+      await expect(page.getByText('Added', { exact: true })).toHaveCount(2);
+      await expect(
+        page.getByText('This address is not safe to open.')
+      ).toBeVisible();
+      await page.screenshot({ path: info.outputPath(`review-${width}.png`) });
+      await page.getByRole('button', { name: 'Done' }).click();
+      const identity = page.getByTestId(
+        width === 390 ? 'profile-compact-shell' : 'profile-desktop-caption'
+      );
+      await expect(identity).toBeVisible();
+      const links = identity.getByRole('navigation', { name: 'Artist Links' });
+      await expect(links.getByRole('link')).toHaveCount(2);
+      await expect(links).toBeInViewport();
+      await page.screenshot({ path: info.outputPath(`profile-${width}.png`) });
+      for (const name of ['Billets', 'Boutique']) {
+        await links.getByRole('link', { name }).click();
+      }
+      await expect
+        .poll(() => taps)
+        .toEqual(['/out/w_qrstuvwxyz012345', '/out/w_abcdefghijklmnop']);
+    });
+  });
+}

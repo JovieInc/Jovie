@@ -178,12 +178,19 @@ function ChatLinkConfirmationTask({
                     ...snapshot,
                     links: [
                       ...snapshot.links.filter(
-                        link => link.platform !== platform.id
+                        link =>
+                          platform.id === 'website' ||
+                          link.platform !== platform.id
                       ),
                       {
                         id: receipt.objectId,
-                        title: platform.name,
-                        url: normalizedUrl,
+                        title: data.publicUrl
+                          ? new URL(normalizedUrl).hostname.replace(
+                              /^www\./,
+                              ''
+                            )
+                          : platform.name,
+                        url: data.publicUrl ?? normalizedUrl,
                         platform: platform.id,
                         isVisible: true,
                       },
@@ -206,7 +213,15 @@ function ChatLinkConfirmationTask({
             error.status < 500 &&
             error.status !== 408;
           setState(rejected ? 'failed' : 'acknowledgement-unknown');
-          setMessage(rejected ? LINK_MESSAGES.failed : LINK_MESSAGES.unknown);
+          const reason =
+            rejected && error.status === 422 ? error.parsedBody?.error : null;
+          setMessage(
+            typeof reason === 'string'
+              ? reason
+              : rejected
+                ? LINK_MESSAGES.failed
+                : LINK_MESSAGES.unknown
+          );
         },
       }
     );

@@ -317,7 +317,7 @@ export function ChatPageClient({
     () =>
       (socialLinks ?? []).map(link => ({
         id: link.id,
-        title: link.platform,
+        title: link.displayText || link.platform,
         url: link.url,
         platform: link.platform,
         isVisible: true,

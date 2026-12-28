@@ -43,7 +43,9 @@ export async function GET(
 
     // Increment click count after response is sent (survives serverless teardown)
     // incrementClickCount handles errors internally via captureError
-    scheduleAfter(() => incrementClickCount(shortId));
+    if (!botResult.isBot || !shortId.startsWith('w_')) {
+      scheduleAfter(() => incrementClickCount(shortId));
+    }
 
     // Create redirect response with anti-cloaking headers
     const response = NextResponse.redirect(wrappedLink.originalUrl, {

@@ -8,6 +8,7 @@
 // Detector - Platform detection and identity
 export {
   canonicalIdentity,
+  detectLinkForReview,
   detectPlatform,
   detectPlatformByHost,
 } from './detector';

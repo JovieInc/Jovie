@@ -18,6 +18,7 @@ import {
 } from '@/tests/fixtures/profile-destinations';
 import { mockReleases } from '@/tests/unit/profile/fixtures/profile-compact-template';
 import { ProfileCompactSurface } from './ProfileCompactSurface';
+import { WebsiteLinksContext } from './ProfileWebsiteLinks';
 import { PublicProfileLayoutShell } from './PublicProfileLayoutShell';
 
 vi.mock('next/link', () => ({
@@ -283,6 +284,39 @@ describe('ProfileCompactSurface', () => {
       expect(claim).toHaveFocus();
     }
   );
+
+  it('places a ticket link inside the phone scroll region', () => {
+    render(
+      <WebsiteLinksContext
+        value={[
+          { id: 'tickets', title: 'Billets', href: '/out/w_qrstuvwxyz012345' },
+        ]}
+      >
+        <ProfileCompactSurface
+          artist={{ ...artist, name: 'Lune aux Pins', handle: 'luneauxpins' }}
+          socialLinks={[]}
+          contacts={[]}
+          drawerOpen={false}
+          drawerView='menu'
+          activeMode='profile'
+          onDrawerOpenChange={vi.fn()}
+          onDrawerViewChange={vi.fn()}
+          onBack={vi.fn()}
+          onOpenMenu={vi.fn()}
+          onPlayClick={vi.fn()}
+          onShare={vi.fn()}
+          profileHref='/luneauxpins'
+          renderInteractiveOverlays={false}
+          releases={[]}
+        />
+      </WebsiteLinksContext>
+    );
+    expect(
+      within(screen.getByTestId('profile-content-scroll')).getByRole('link', {
+        name: 'Billets',
+      })
+    ).toHaveAttribute('href', '/out/w_qrstuvwxyz012345');
+  });
 
   it('renders the tab strip on the interactive profile', () => {
     renderSurface();

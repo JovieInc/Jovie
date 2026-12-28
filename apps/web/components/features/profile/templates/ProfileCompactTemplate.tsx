@@ -49,6 +49,7 @@ import type { PublicMerchCard } from '@/lib/merch/types';
 import type { EntityMentionSegment } from '@/lib/profile/entity-mentions';
 import type { ConfirmedFeaturedPlaylistFallback } from '@/lib/profile/featured-playlist-fallback';
 import { getPermittedPublicProfileNavigation } from '@/lib/profile/route-config';
+import { getPublicWebsiteLinks } from '@/lib/profile/social-link-limits';
 import { getCanonicalProfileDSPs } from '@/lib/profile-dsps';
 import {
   useUnsubscribeNotificationsMutation,
@@ -65,6 +66,7 @@ import type { NotificationContentType } from '@/types/notifications';
 import type { PressPhoto } from '@/types/press-photos';
 import { ProfileCompactSurface } from './ProfileCompactSurface';
 import { ProfileDesktopSurface } from './ProfileDesktopSurface';
+import { WebsiteLinksContext } from './ProfileWebsiteLinks';
 import { PublicProfileLayoutShell } from './PublicProfileLayoutShell';
 import type { ProfileBannerImage } from './profile-desktop-banner';
 import {
@@ -473,6 +475,10 @@ export function ProfileCompactTemplate({
     };
   }, [embeddedPreview]);
 
+  const websiteLinks = useMemo(
+    () => getPublicWebsiteLinks(socialLinks),
+    [socialLinks]
+  );
   const mergedDSPs = useMemo(
     () =>
       sortDSPsByGeoPopularity(
@@ -1272,7 +1278,7 @@ export function ProfileCompactTemplate({
   );
   return (
     <ProfileAnalyticsContext value={!embeddedPreview}>
-      {surface}
+      <WebsiteLinksContext value={websiteLinks}>{surface}</WebsiteLinksContext>
     </ProfileAnalyticsContext>
   );
 }

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import * as Sentry from '@sentry/nextjs';
 import { and, sql as drizzleSql, eq } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
@@ -13,15 +14,17 @@ import { syncPrimaryMusicUrlsFromSocialLinks } from '@/lib/db/social-links-sync'
 import { NO_CACHE_HEADERS } from '@/lib/http/headers';
 import { getClientIP } from '@/lib/rate-limit';
 import { logger } from '@/lib/utils/logger';
-import { detectPlatform } from '@/lib/utils/platform-detection/detector';
+import { detectLinkForReview } from '@/lib/utils/platform-detection/detector';
 import { validateSocialLinkUrl } from '@/lib/utils/url-validation';
 import { httpUrlSchema } from '@/lib/validation/schemas/base';
+import { checkWebsite, saveWebsite } from './website';
 
 const confirmLinkSchema = chatToolSchema({
   profileId: z.string().uuid(),
   platform: z.string().min(1),
   url: httpUrlSchema,
   normalizedUrl: httpUrlSchema,
+  displayText: z.string().trim().min(1).max(80).optional(),
   expectedVersion: z.number().int().min(1).optional(),
   requestId: z.string().min(1).max(128).optional(),
   reconcile: z.boolean().optional(),
@@ -35,6 +38,7 @@ const confirmationReceiptSchema = chatToolSchema({
   result: z.object({
     success: z.literal(true),
     platform: z.string(),
+    publicUrl: z.string().optional(),
     linkId: z.string().uuid(),
     version: z.number().int().positive(),
     outcome: z.enum(['created', 'updated']),
@@ -117,7 +121,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const detected = detectPlatform(normalizedUrl);
+  const detected = detectLinkForReview(normalizedUrl);
   if (!detected.isValid) {
     return NextResponse.json(
       { error: detected.error ?? 'Unsupported platform URL' },
@@ -130,6 +134,21 @@ export async function POST(req: Request) {
   const committed: { usernameNormalized?: string | null } = {};
 
   try {
+    const website = detected.platform.id === 'website';
+    const requestIdentity = website
+      ? createHash('sha256')
+          .update(
+            JSON.stringify([
+              detected.normalizedUrl,
+              parseResult.data.displayText,
+            ])
+          )
+          .digest('hex')
+      : detected.normalizedUrl;
+    const checked =
+      website && !reconcile
+        ? await checkWebsite(userId, profileId, detected.normalizedUrl)
+        : null;
     const response = await withDbSessionTx(
       async tx => {
         const lockKey = `confirm-link:${detected.platform.id}`;
@@ -183,7 +202,7 @@ export async function POST(req: Request) {
             const prior = confirmationReceiptSchema.safeParse(record.metadata);
             if (
               !prior.success ||
-              prior.data.normalizedUrl !== detected.normalizedUrl ||
+              prior.data.normalizedUrl !== requestIdentity ||
               prior.data.expectedVersion !== expectedVersion
             ) {
               return NextResponse.json(
@@ -210,23 +229,45 @@ export async function POST(req: Request) {
         }
 
         // Check for existing link with same platform (prevent duplicates)
-        const [existingLink] = await tx
-          .select({ id: socialLinks.id, version: socialLinks.version })
-          .from(socialLinks)
-          .where(
-            and(
-              eq(socialLinks.creatorProfileId, profileId),
-              eq(socialLinks.platform, detected.platform.id)
-            )
-          )
-          .limit(1);
+        const [existingLink] = website
+          ? []
+          : await tx
+              .select({ id: socialLinks.id, version: socialLinks.version })
+              .from(socialLinks)
+              .where(
+                and(
+                  eq(socialLinks.creatorProfileId, profileId),
+                  eq(socialLinks.platform, detected.platform.id)
+                )
+              )
+              .limit(1);
 
         let linkId: string;
         let linkVersion: number;
+        let publicUrl: string | undefined;
         /** Distinguishes create vs overwrite for truthful client copy (JOV-3549). */
         let outcome: 'created' | 'updated';
 
-        if (existingLink) {
+        if (website) {
+          if (!checked) throw new Error('Website check missing');
+          const saved = await saveWebsite(
+            tx,
+            userId,
+            profileId,
+            parseResult.data.displayText ?? detected.suggestedTitle,
+            checked
+          );
+          if ('error' in saved) {
+            return NextResponse.json(
+              { error: saved.error },
+              { status: 422, headers: NO_CACHE_HEADERS }
+            );
+          }
+          linkId = saved.id;
+          linkVersion = 1;
+          outcome = 'created';
+          publicUrl = saved.publicUrl;
+        } else if (existingLink) {
           const currentVersion = existingLink.version ?? 1;
           if (
             expectedVersion !== undefined &&
@@ -310,13 +351,14 @@ export async function POST(req: Request) {
           outcome = 'created';
         }
 
-        await syncPrimaryMusicUrlsFromSocialLinks(tx, profileId);
+        if (!website) await syncPrimaryMusicUrlsFromSocialLinks(tx, profileId);
         committed.usernameNormalized = profile.usernameNormalized;
 
         const result = {
           success: true as const,
           platform: detected.platform.id,
           linkId,
+          ...(publicUrl ? { publicUrl } : {}),
           version: linkVersion,
           outcome,
           ...(requestId
@@ -345,14 +387,14 @@ export async function POST(req: Request) {
           previousValue: null,
           newValue: JSON.stringify({
             platform: detected.platform.id,
-            url: detected.normalizedUrl,
+            url: publicUrl ?? detected.normalizedUrl,
             outcome,
           }),
           metadata: requestId
             ? {
                 requestId,
                 platform: detected.platform.id,
-                normalizedUrl: detected.normalizedUrl,
+                normalizedUrl: requestIdentity,
                 expectedVersion,
                 result,
               }

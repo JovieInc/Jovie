@@ -152,14 +152,16 @@ export async function POST(
     }
 
     // Increment click count asynchronously
-    scheduleAfter(() =>
-      incrementClickCount(shortId).catch(async error => {
-        await captureError('Failed to increment click count', error, {
-          shortId,
-          route: '/api/link/[id]',
-        });
-      })
-    );
+    if (!botResult.isBot || !shortId.startsWith('w_')) {
+      scheduleAfter(() =>
+        incrementClickCount(shortId).catch(async error => {
+          await captureError('Failed to increment click count', error, {
+            shortId,
+            route: '/api/link/[id]',
+          });
+        })
+      );
+    }
 
     // Return the original URL directly (single-use)
     return NextResponse.json(

@@ -6,7 +6,7 @@
 import { and, sql as drizzleSql, eq, lt } from 'drizzle-orm';
 import { withDbSession } from '@/lib/auth/session';
 import { db } from '@/lib/db';
-import { wrappedLinks } from '@/lib/db/schema/links';
+import { socialLinks, wrappedLinks } from '@/lib/db/schema/links';
 import { captureError } from '@/lib/error-tracking';
 import { toISOStringSafe } from '@/lib/utils/date';
 import {
@@ -190,6 +190,25 @@ export async function getWrappedLink(
     // Check if link has expired
     if (data.expiresAt && new Date(data.expiresAt) < new Date()) {
       return null;
+    }
+
+    if (shortId.startsWith('w_')) {
+      const [active] = await Promise.race([
+        db
+          .select({ url: socialLinks.url })
+          .from(socialLinks)
+          .where(
+            and(
+              eq(socialLinks.id, data.id),
+              eq(socialLinks.isActive, true),
+              eq(socialLinks.state, 'active'),
+              eq(socialLinks.platform, 'website')
+            )
+          )
+          .limit(1),
+        timeoutPromise,
+      ]);
+      if (!active?.url.endsWith(`/out/${shortId}`)) return null;
     }
 
     // Decrypt URL — try versioned AES-GCM envelope first, fall back to legacy base64

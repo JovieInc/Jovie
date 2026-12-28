@@ -8,6 +8,7 @@ import { syncPrimaryMusicUrlsFromSocialLinks } from '@/lib/db/social-links-sync'
 import { captureError } from '@/lib/error-tracking';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
 import { parseJsonBody } from '@/lib/http/parse-json';
+import { websitePath } from '@/lib/profile/social-link-limits';
 import {
   applyRateLimiting,
   computeLinkVersioning,
@@ -105,6 +106,46 @@ export async function PATCH(req: Request) {
       });
       if (!versioning.ok) {
         return versioning.response;
+      }
+
+      const { displayText } = validationResult.data;
+      if (displayText !== undefined) {
+        if (
+          action !== 'accept' ||
+          link.platform !== 'website' ||
+          !websitePath(link.url) ||
+          link.state !== 'active'
+        ) {
+          return NextResponse.json(
+            { error: 'Select an active website.' },
+            { status: 400, headers: combinedHeaders }
+          );
+        }
+        const [updated] = await tx
+          .update(socialLinks)
+          .set({
+            displayText,
+            version: versioning.nextVersion,
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(socialLinks.id, link.id),
+              eq(socialLinks.creatorProfileId, profileId),
+              eq(socialLinks.version, versioning.currentVersion)
+            )
+          )
+          .returning({ version: socialLinks.version });
+        if (!updated)
+          return NextResponse.json(
+            { error: 'This link changed. Refresh and try again.' },
+            { status: 409, headers: combinedHeaders }
+          );
+        await invalidateSocialLinksCache(profileId, profile.usernameNormalized);
+        return NextResponse.json(
+          { ok: true, version: updated.version },
+          { headers: combinedHeaders }
+        );
       }
 
       if (action === 'accept') {

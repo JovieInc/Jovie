@@ -9,9 +9,33 @@ import { isSubsUrl, normalizeSubsProfile } from './subs';
 import type { DetectedLink, PlatformInfo } from './types';
 import { getValidationError, validateUrl } from './validator';
 
+function parseLink(value: string) {
+  try {
+    return new URL(value);
+  } catch {
+    return null;
+  }
+}
+
+function startsAtBoundary(match: RegExpExecArray) {
+  return (
+    match.index === 0 ||
+    /[./]/.test(match[0][0]) ||
+    /[./]/.test(match.input[match.index - 1])
+  );
+}
+
 function findPlatformByHost(normalizedUrl: string): PlatformInfo | null {
+  const parsed = parseLink(normalizedUrl);
+  if (!parsed || parsed.username || parsed.password || parsed.port) return null;
+  const origin = parsed.origin;
   for (const { pattern, platformId } of DOMAIN_PATTERNS) {
-    if (pattern.test(normalizedUrl)) {
+    const match = pattern.exec(origin + parsed.pathname);
+    if (!match || match.index >= origin.length) continue;
+    if (
+      startsAtBoundary(match) &&
+      match.index + match[0].length >= origin.length
+    ) {
       return PLATFORMS[platformId];
     }
   }
@@ -102,6 +126,19 @@ export function detectPlatform(
   url: string,
   creatorName?: string
 ): DetectedLink {
+  const link = detectLinkForReview(url, creatorName);
+  if (link.platform.id !== 'website' || !link.isValid) return link;
+  return {
+    ...link,
+    isValid: false,
+    error: 'Check this website before adding it to your page.',
+  };
+}
+
+export function detectLinkForReview(
+  url: string,
+  creatorName?: string
+): DetectedLink {
   const subsProfile = normalizeSubsProfile(url);
   const normalizedUrl = subsProfile ?? normalizeUrl(url);
 
@@ -112,17 +149,42 @@ export function detectPlatform(
       ? null
       : findPlatformByHost(normalizedUrl);
 
-  // If no known platform matched, mark as unrecognized (website fallback removed)
   if (!detectedPlatform) {
     const fallback = PLATFORMS.website;
+    const parsed = parseLink(url.trim());
+    if (
+      parsed &&
+      /^https:\/\//i.test(url.trim()) &&
+      !/[\s\\]/.test(url.trim()) &&
+      !parsed.username &&
+      !parsed.password &&
+      !parsed.port &&
+      parsed.hostname.includes('.') &&
+      !/(?:^|[/.])(?:subs|beatport)\.com(?:[./]|$)/i.test(
+        parsed.hostname + parsed.pathname
+      ) &&
+      !DOMAIN_PATTERNS.some(({ pattern }) => {
+        const match = pattern.exec(parsed.origin + parsed.pathname);
+        return match && startsAtBoundary(match);
+      }) &&
+      !isSubsUrl(normalizedUrl) &&
+      validateUrl(parsed.href, fallback)
+    ) {
+      return {
+        platform: fallback,
+        normalizedUrl: parsed.href,
+        originalUrl: url,
+        suggestedTitle: parsed.hostname.replace(/^www\./, ''),
+        isValid: true,
+      };
+    }
     return {
       platform: fallback,
       normalizedUrl,
       originalUrl: url,
       suggestedTitle: 'Link',
       isValid: false,
-      error:
-        'Only links to recognized social networks and music platforms are allowed.',
+      error: 'Enter a public link that starts with https://.',
     };
   }
 

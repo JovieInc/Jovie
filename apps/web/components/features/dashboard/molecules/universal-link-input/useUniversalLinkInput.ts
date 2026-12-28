@@ -26,6 +26,7 @@ import {
 
 interface UseUniversalLinkInputOptions {
   onAdd: (link: DetectedLink) => void;
+  detect?: typeof detectPlatform;
   existingPlatforms: string[];
   creatorName?: string;
   onQueryChange?: (value: string) => void;
@@ -43,6 +44,7 @@ interface UseUniversalLinkInputOptions {
 
 export function useUniversalLinkInput({
   onAdd,
+  detect = detectPlatform,
   existingPlatforms,
   creatorName,
   onQueryChange,
@@ -81,8 +83,8 @@ export function useUniversalLinkInput({
     const trimmed = url.trim();
     if (!trimmed) return null;
     if (isUnsafeUrl(trimmed)) return null;
-    return detectPlatform(trimmed, creatorName);
-  }, [creatorName, url]);
+    return detect(trimmed, creatorName);
+  }, [creatorName, detect, url]);
 
   const isPlatformDuplicate = detectedLink
     ? existingPlatforms.includes(detectedLink.platform.id)

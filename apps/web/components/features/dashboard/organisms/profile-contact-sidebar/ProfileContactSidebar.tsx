@@ -234,21 +234,27 @@ async function confirmLinkOnServer(
   profileId: string,
   link: DetectedLink,
   expectedVersion?: number
-): Promise<{ linkId: string; version: number }> {
-  return fetchWithTimeout<{ linkId: string; version: number }>(
-    '/api/chat/confirm-link',
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        profileId,
-        platform: link.platform.id,
-        url: link.originalUrl,
-        normalizedUrl: link.normalizedUrl,
-        expectedVersion,
+): Promise<{ linkId: string; version: number; publicUrl?: string }> {
+  return fetchWithTimeout<{
+    linkId: string;
+    version: number;
+    publicUrl?: string;
+  }>('/api/chat/confirm-link', {
+    method: 'POST',
+    timeout: 16_000,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      profileId,
+      platform: link.platform.id,
+      url: link.originalUrl,
+      normalizedUrl: link.normalizedUrl,
+      ...(link.platform.id === 'website' && {
+        displayText: link.suggestedTitle.trim() || undefined,
+        requestId: crypto.randomUUID(),
       }),
-    }
-  );
+      expectedVersion,
+    }),
+  });
 }
 
 function getConflictVersion(error: unknown): number | undefined {
@@ -770,7 +776,7 @@ export function ProfileContactSidebar({
   const existingPlatformIds = useMemo(
     () =>
       previewData?.links
-        .filter(l => l.platform !== 'youtube')
+        .filter(l => l.platform !== 'youtube' && l.platform !== 'website')
         .map(l => l.platform) ?? [],
     [previewData?.links]
   );
@@ -899,6 +905,66 @@ export function ProfileContactSidebar({
     },
     [close, router]
   );
+
+  async function saveReviewedLink(link: DetectedLink) {
+    const epoch = operationEpochRef.current;
+    if (!selectedProfile || !mountedRef.current)
+      throw new Error('No active page');
+    const website = link.platform.id === 'website';
+    if (
+      !website &&
+      previewDataRef.current?.links.some(
+        item => item.platform === link.platform.id
+      )
+    ) {
+      throw new Error('Platform already added');
+    }
+    const saved = await confirmLinkOnServer(selectedProfile.id, link);
+    if (!saved.linkId || (website && !saved.publicUrl))
+      throw new Error('Save not confirmed');
+    if (operationEpochRef.current !== epoch || !mountedRef.current) return;
+    patchPreviewData(data => ({
+      ...data,
+      links: [
+        ...data.links,
+        {
+          id: saved.linkId,
+          platform: link.platform.id,
+          url: saved.publicUrl ?? link.normalizedUrl,
+          title:
+            link.suggestedTitle.trim() || new URL(link.normalizedUrl).hostname,
+          isVisible: true,
+          version: saved.version,
+        },
+      ],
+    }));
+  }
+
+  async function renameWebsite(link: PreviewPanelLink, title: string) {
+    if (!selectedProfile) return;
+    const epoch = operationEpochRef.current;
+    const saved = await fetchWithTimeout<{ version: number }>(
+      '/api/dashboard/social-links',
+      {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          profileId: selectedProfile.id,
+          linkId: link.id,
+          action: 'accept',
+          displayText: title,
+          expectedVersion: link.version,
+        }),
+      }
+    );
+    if (operationEpochRef.current !== epoch || !mountedRef.current) return;
+    patchPreviewData(data => ({
+      ...data,
+      links: data.links.map(item =>
+        item.id === link.id ? { ...item, title, version: saved.version } : item
+      ),
+    }));
+  }
 
   // Handle smart add — receives a detected link from SidebarLinkInput
   const handleSmartAddLink = useCallback(
@@ -1352,6 +1418,7 @@ export function ProfileContactSidebar({
               selectedCategory={resolvedCategory as CategoryOption}
               onAddLink={handleAddLink}
               onRemoveLink={handleRemoveLink}
+              onRenameWebsite={renameWebsite}
               dspConnections={dspConnections}
               profileId={selectedProfile?.id}
               surface='plain'
@@ -1360,6 +1427,8 @@ export function ProfileContactSidebar({
             {isAddingLink && (
               <div className='mt-2.5'>
                 <SidebarLinkInput
+                  key={selectedProfile?.id}
+                  onSaveLink={saveReviewedLink}
                   categoryFilter={
                     resolvedCategory === 'social' ||
                     resolvedCategory === 'dsp' ||

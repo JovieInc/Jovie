@@ -141,6 +141,7 @@ export const updateLinkStateSchema = z.object({
   linkId: z.string().min(1),
   /** Action to perform: accept or dismiss */
   action: linkActionSchema,
+  displayText: z.string().trim().min(1).max(80).optional(),
   /** Expected version for optimistic locking (0 = empty state) */
   expectedVersion: z.number().int().min(0).optional(),
 });
