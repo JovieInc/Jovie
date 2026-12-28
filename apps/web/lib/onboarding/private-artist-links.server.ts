@@ -52,6 +52,20 @@ export async function queuePrivateArtistLinks(
   }
 }
 
+/**
+ * Look right away, so the accounts are there while the artist is still setting
+ * up. Best effort: the queued job above repeats whatever this could not finish.
+ */
+export async function findPrivateArtistLinksNow(
+  creatorProfileId: string,
+  spotifyArtistId: string
+): Promise<void> {
+  await processPrivateArtistLinksJob({
+    creatorProfileId,
+    spotifyArtistId,
+  }).catch(() => undefined);
+}
+
 async function findVerifiedLinks(profileId: string, spotifyId: string) {
   try {
     const found = await lookupMusicBrainzArtistsByUrl(
@@ -117,7 +131,8 @@ export async function processPrivateArtistLinksJob(rawPayload: unknown) {
     );
     return { added, handle: profile.handle };
   });
-  if (saved?.added)
-    await invalidateSocialLinksCache(creatorProfileId, saved.handle);
+  // Clear even when the sign-up run saved them first: Next.js may have refused
+  // to clear a cache there, and this queued run is the one that always can.
+  if (saved) await invalidateSocialLinksCache(creatorProfileId, saved.handle);
   return { creatorProfileId, added: saved?.added ?? 0 };
 }

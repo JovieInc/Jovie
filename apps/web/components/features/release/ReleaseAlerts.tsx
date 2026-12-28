@@ -12,6 +12,10 @@ import {
 } from 'react';
 import { track } from '@/lib/analytics';
 import { hasAlertMemory } from '@/lib/notifications/alert-memory';
+import {
+  rememberAlertsOffered,
+  reportAlertsSeen,
+} from '@/lib/notifications/alerts-first';
 import type { Artist } from '@/types/db';
 import type { ReleaseAlertsPanelProps } from './ReleaseAlertsPanel';
 import {
@@ -84,6 +88,27 @@ export function ReleaseAlerts({
         release_id: releaseId,
       });
   }, [offered, artist.handle, releaseId]);
+
+  // Offered counts once the button is really on the screen, not merely loaded.
+  useEffect(() => {
+    const button = trigger.current;
+    if (!offered || !button) return;
+    const seen = () => {
+      rememberAlertsOffered(artist.id);
+      reportAlertsSeen();
+    };
+    if (typeof IntersectionObserver === 'undefined') return seen();
+    const observer = new IntersectionObserver(
+      entries => {
+        if (!entries.some(entry => entry.isIntersecting)) return;
+        observer.disconnect();
+        seen();
+      },
+      { threshold: 1 }
+    );
+    observer.observe(button);
+    return () => observer.disconnect();
+  }, [offered, artist.id]);
 
   const handleOpen = () => {
     track('alert_cta_click', {
