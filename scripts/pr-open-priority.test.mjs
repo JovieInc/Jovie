@@ -87,7 +87,7 @@ const ok = stdout => ({ status: 0, stdout, stderr: '' });
 
 const ADMIT = () => ({ allowed: true, count: 0, cap: 20 });
 
-async function publish(extra, refusal, cap = ADMIT) {
+async function publish(extra, refusal, cap = ADMIT, saveIntent = undefined) {
   const f = fixture();
   const calls = [],
     creates = [],
@@ -109,6 +109,8 @@ async function publish(extra, refusal, cap = ADMIT) {
         stderr: '',
       };
     if (command === 'git') {
+      if (args[0] === 'remote')
+        return ok('https://github.com/JovieInc/Jovie.git');
       if (args[0] === 'log') return ok('fix(ci): regression');
       if (args[0] === 'branch') return ok('fixture/source');
       if (args[0] === 'ls-remote')
@@ -138,6 +140,7 @@ async function publish(extra, refusal, cap = ADMIT) {
           return ok('https://github.com/JovieInc/Jovie/pull/42');
         },
         cap,
+        saveIntent,
       }
     );
     return { code, calls, creates, receipts, messages };
@@ -234,6 +237,87 @@ const OVER_LANE = () => ({
   count: 9,
   cap: 8,
   message: 'lane-budget: 9 non-draft open PRs in the shared lane (budget 8).',
+});
+
+test('pre-PR exit 75 records the intended head without opening it', async () => {
+  const records = [];
+  const result = await publish(
+    ['--linear-key', 'JOV-17772'],
+    undefined,
+    OVER_LANE,
+    async intent => {
+      records.push(intent);
+      return true;
+    }
+  );
+  assert.equal(result.code, 75);
+  assert.deepEqual(result.creates, []);
+  assert.equal(records.length, 1);
+  assert.equal(records[0].key, 'JOV-17772');
+  assert.equal(records[0].sha, 'c'.repeat(40));
+  assert.equal(records[0].branch, 'fixture/source');
+  assert.equal(records[0].lane, 'ci');
+  assert.ok(Number.isSafeInteger(records[0].time));
+});
+
+test('backlog refusal saves a parked draft and hosted admission preserves the hold', async () => {
+  const flags = ['--park', '--linear-key', 'JOV-18283'];
+  const records = [];
+  const refused = await publish(flags, 'ci-runner-backlog', ADMIT, async r => {
+    records.push(r);
+    return true;
+  });
+  assert.equal(refused.code, 75);
+  assert.equal(records[0].parked, true);
+  assert.match(records[0].body, /jovie-auto-ready: park/);
+  const replay = [
+    ...flags,
+    '--hosted-draft',
+    '--no-push',
+    '--expected-head',
+    records[0].sha,
+  ];
+  assert.equal((await publish(replay, undefined, OVER_LANE)).code, 75);
+  const result = await publish(replay, undefined, () => ({
+    ...ADMIT(),
+    mode: 'lane',
+  }));
+  assert.equal(result.code, 0, result.messages.join('\n'));
+  assert.deepEqual(
+    result.creates.map(c => c.args[1]),
+    ['create', 'edit']
+  );
+  assert.ok(result.creates[0].args.includes('--draft'));
+  assert.match(result.creates[0].body, /jovie-auto-ready: park/);
+  assert.doesNotMatch(result.creates[0].body, /on-green/);
+});
+
+test('the hosted replay runs admission but leaves the draft for hosted checks', async () => {
+  const flags = [
+    '--linear-key',
+    'JOV-17772',
+    '--hosted-draft',
+    '--no-push',
+    '--expected-head',
+    'c'.repeat(40),
+  ];
+  const result = await publish(flags, undefined, subject => {
+    assert.deepEqual(Object.keys(subject), ['files']);
+    return { ...ADMIT(), mode: 'lane' };
+  });
+  const unavailable = await publish(flags, undefined, ADMIT);
+  assert.equal(unavailable.code, 75);
+  assert.deepEqual(unavailable.creates, []);
+  assert.equal(result.code, 0, result.messages.join('\n'));
+  assert.deepEqual(
+    result.creates.map(c => c.args[1]),
+    ['create', 'edit']
+  );
+  assert.ok(result.creates[0].args.includes('--draft'));
+  assert.match(result.creates[0].body, /linear-claim-key: JOV-17772/);
+  assert.ok(
+    result.receipts.some(row => row.cmd === 'open-pr-cap' && row.allowed)
+  );
 });
 
 test('a PR held only by the limit opens as a draft that still ships on green', async () => {

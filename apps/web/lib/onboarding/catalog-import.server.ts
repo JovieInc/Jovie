@@ -3,7 +3,7 @@ import 'server-only';
 import { and, eq, isNull } from 'drizzle-orm';
 import { withDbSessionTx } from '@/lib/auth/session';
 import { invalidateReleaseCaches } from '@/lib/cache/releases';
-import { type DbOrTransaction, db } from '@/lib/db';
+import type { DbOrTransaction } from '@/lib/db';
 import { chatConversations, chatMessages } from '@/lib/db/schema/chat';
 import { discogReleases } from '@/lib/db/schema/content';
 import { type CreatorProfile, creatorProfiles } from '@/lib/db/schema/profiles';
@@ -11,12 +11,8 @@ import {
   importReleasesFromSpotify,
   syncReleasesFromSpotify,
 } from '@/lib/discography/spotify-import';
-import {
-  processDspArtistDiscoveryJobStandalone,
-  processMusicFetchEnrichmentJob,
-} from '@/lib/dsp-enrichment/jobs';
+import { processDspArtistDiscoveryJobStandalone } from '@/lib/dsp-enrichment/jobs';
 import { captureError } from '@/lib/error-tracking';
-import { musicfetchNetworkAllowed } from '@/lib/music-resolver/musicfetch-gate';
 import { scheduleAfter } from '@/lib/next/schedule-after';
 import { trackServerEvent } from '@/lib/server-analytics';
 import { readOnboardingCatalogPreview } from './catalog-preview';
@@ -30,6 +26,7 @@ import {
   privateMatchFields,
 } from './claim-profile-settings';
 import { deriveClaimedOnboardingStateFromMessageRows } from './claimed-state';
+import * as privateLinks from './private-artist-links.server';
 
 export { savePrivateCatalog };
 
@@ -48,17 +45,48 @@ export interface OnboardingCatalogImportInput {
   readonly userId: string;
 }
 
-/**
- * JOV-9758 root cause: the /start chat onboarding materialized a profile with
- * the matched Spotify identity but never imported its catalog. Only the
- * legacy form (connectOnboardingSpotifyArtist) and a manual "Sync from
- * Spotify" click on the releases page ran the import, so chat signups got a
- * page with a name and a photo and zero releases or links.
- *
- * This runs the same canonical owners as the legacy connect path:
- * releases (with artwork, tracks and the release smartlink rows), then
- * cross-DSP artist discovery and link enrichment. Every step is idempotent.
- */
+// When the shared Works already belong to someone else, copy only the
+// selected artist's saved preview. Recheck the claim under lock after sync.
+async function saveSharedPreview(input: OnboardingCatalogImportInput) {
+  const { profileId, userId, spotifyArtistId } = input;
+  return withDbSessionTx(
+    async tx => {
+      const [row] = await tx
+        .select({ settings: creatorProfiles.settings })
+        .from(creatorProfiles)
+        .where(
+          and(
+            eq(creatorProfiles.id, profileId),
+            eq(creatorProfiles.userId, userId),
+            eq(creatorProfiles.isClaimed, true),
+            eq(creatorProfiles.spotifyId, spotifyArtistId)
+          )
+        )
+        .limit(1)
+        .for('update');
+      const onboarding = row?.settings?.onboarding;
+      if (
+        !onboarding ||
+        typeof onboarding !== 'object' ||
+        !('selectedSpotifyArtistId' in onboarding) ||
+        onboarding.selectedSpotifyArtistId !== spotifyArtistId ||
+        !('catalogPreview' in onboarding)
+      )
+        return false;
+      const preview = readOnboardingCatalogPreview(onboarding.catalogPreview);
+      if (!preview?.releases.length) return false;
+      await savePrivateCatalog(
+        tx,
+        profileId,
+        spotifyArtistId,
+        preview.releases
+      );
+      return true;
+    },
+    { clerkUserId: userId }
+  );
+}
+
 export async function runOnboardingCatalogImport(
   input: OnboardingCatalogImportInput
 ): Promise<{ readonly imported: number; readonly total: number }> {
@@ -66,9 +94,17 @@ export async function runOnboardingCatalogImport(
   const result = await syncReleasesFromSpotify(input.profileId, {
     includeTracks: true,
   });
+  const empty = !result.success && result.releases.length === 0;
+  const restored =
+    empty &&
+    result.total > 0 &&
+    result.failed === 0 &&
+    result.imported === 0 &&
+    result.sharedAlbums === result.total &&
+    (await saveSharedPreview(input));
   invalidateReleaseCaches(input.userId, input.profileId);
 
-  if (!result.success && result.releases.length === 0) {
+  if (empty && !restored) {
     await captureError(
       'Onboarding catalog import returned no releases',
       new Error(result.errors.join('; ') || 'unknown import failure'),
@@ -107,25 +143,6 @@ export async function runOnboardingCatalogImport(
     });
   }
 
-  if (musicfetchNetworkAllowed()) {
-    try {
-      await processMusicFetchEnrichmentJob(db, {
-        creatorProfileId: input.profileId,
-        spotifyUrl: input.spotifyArtistUrl,
-        dedupKey: [
-          'inline_musicfetch_enrichment',
-          input.profileId,
-          input.spotifyArtistId,
-        ].join(':'),
-      });
-    } catch (error) {
-      await captureError('Onboarding MusicFetch enrichment failed', error, {
-        action: 'runOnboardingCatalogImport',
-        creatorProfileId: input.profileId,
-      });
-    }
-  }
-
   return { imported: result.imported, total: result.total };
 }
 
@@ -143,16 +160,7 @@ export function scheduleOnboardingCatalogImport(
     try {
       await runOnboardingCatalogImport(input);
     } catch (error) {
-      if (input.privateMatch) {
-        const { enqueueSpotifyImportRetry } = await import(
-          './spotify-import-retry'
-        );
-        await enqueueSpotifyImportRetry({
-          creatorProfileId: input.profileId,
-          spotifyArtistId: input.spotifyArtistId,
-          privateUserId: input.userId,
-        }).catch(cause => captureError('Private catalog retry failed', cause));
-      }
+      if (input.privateMatch) await queuePrivateRetry(input);
       await captureError('Onboarding catalog import failed', error, {
         action: 'scheduleOnboardingCatalogImport',
         creatorProfileId: input.profileId,
@@ -302,8 +310,12 @@ async function runPrivateImport(input: OnboardingCatalogImportInput) {
     tx => lockedMatch(tx, profileId, userId, id),
     session
   );
-  if (privateCatalog(initial?.settings)?.status !== 'pending')
+  const status = privateCatalog(initial?.settings)?.status;
+  if (status !== 'pending') {
+    if (status === 'complete') await clearPrivateCaches(input);
     return { imported: 0, total: 0 };
+  }
+  await privateLinks.queuePrivateArtistLinks(profileId, id);
   const artist = initial?.avatarUrl
     ? null
     : await import('@/lib/spotify').then(m => m.getSpotifyArtist(id));
@@ -347,8 +359,28 @@ async function runPrivateImport(input: OnboardingCatalogImportInput) {
   });
   if (!result.success)
     throw new Error('Private Spotify catalog import incomplete');
-  invalidateReleaseCaches(userId, profileId);
+  await clearPrivateCaches(input);
+  await privateLinks.findPrivateArtistLinksNow(profileId, id);
   return { imported: result.imported, total: result.total };
+}
+
+async function queuePrivateRetry(input: OnboardingCatalogImportInput) {
+  const { enqueueSpotifyImportRetry } = await import('./spotify-import-retry');
+  await enqueueSpotifyImportRetry({
+    creatorProfileId: input.profileId,
+    spotifyArtistId: input.spotifyArtistId,
+    privateUserId: input.userId,
+  }).catch(cause => captureError('Private catalog retry failed', cause));
+}
+
+// Next.js refuses to clear caches in work started by a page visit. The songs
+// are saved by then, so the queued job clears them instead (JOV-18179).
+async function clearPrivateCaches(input: OnboardingCatalogImportInput) {
+  try {
+    invalidateReleaseCaches(input.userId, input.profileId);
+  } catch {
+    await queuePrivateRetry(input);
+  }
 }
 
 // Re-selecting an artist on an admitted account uses the same account-local

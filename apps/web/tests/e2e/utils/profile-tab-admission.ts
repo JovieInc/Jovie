@@ -85,12 +85,16 @@ export function registerProfileTabAdmissionTests() {
   }
 
   test.describe('phone profile tabs swipe', () => {
-    test('Home lights only at the top and swipes walk Music, Events and About', async ({
+    test('Home follows the featured cover and swipes walk Music, Events and About', async ({
       page,
     }) => {
-      await openPhoneProfile(page);
+      await openPhoneProfile(page, '&artist=demo&rail=on&releases=forty');
       await expectLit(page, 'Home');
+      const cover = page.getByTestId('profile-featured-shelf-cover');
       await scrollTo(page, 12);
+      await expect(cover).toBeVisible();
+      await expectLit(page, 'Home');
+      await scrollTo(page, 500);
       await expectLit(page, 'Music');
       await scrollTo(page, 0);
       await expectLit(page, 'Home');
@@ -128,14 +132,14 @@ export function registerProfileTabAdmissionTests() {
       await swipe(page, -200, { y: (box?.y ?? 0) + (box?.height ?? 0) / 2 });
       await expectPane(page, 'tour');
       expect(new URL(page.url()).searchParams.get('mode')).toBe('tour');
-      // The next pane rests below the 16px fade under the folded tabs.
+      // The next pane rests below the 22px gap under the folded tabs.
       const strip = await page
         .locator('.profile-tab-strip')
         .evaluate(element => element.getBoundingClientRect().bottom);
       const paneTop = await page
         .getByTestId('profile-tab-pane-tour')
         .evaluate(element => element.getBoundingClientRect().top);
-      expect(Math.abs(paneTop - strip - 16)).toBeLessThanOrEqual(2);
+      expect(Math.abs(paneTop - strip - 22)).toBeLessThanOrEqual(2);
 
       await swipe(page, 200);
       await expectPane(page, 'listen');

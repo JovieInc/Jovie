@@ -188,27 +188,56 @@ export async function listPages(
   return Array.isArray(result.data) ? result.data : [];
 }
 
-export async function getPage(
+type GbrainPageSummary = {
+  slug: string;
+  title: string;
+  compiled_truth?: string;
+};
+
+/**
+ * A read that keeps "GBrain answered and has nothing" apart from "GBrain could
+ * not be read". `unavailable` carries no provider text, so it is safe to show.
+ */
+export type GbrainRead<T> =
+  | { readonly status: 'ok'; readonly data: T }
+  | { readonly status: 'unavailable' };
+
+const PAGE_NOT_FOUND = /^gbrain error: [\s\S]*\bpage[_ ]not[_ ]found\b/i;
+
+export async function readPage(
   slug: string
-): Promise<{ slug: string; title: string; compiled_truth?: string } | null> {
+): Promise<GbrainRead<GbrainPageSummary | null>> {
   const result = await mcpCallWithLegacyAlias<GbrainPage>(
     ['get_page', 'page/get'],
     { slug },
     { retry: true }
   );
-  if (!result.ok) return null;
+  if (!result.ok) {
+    return PAGE_NOT_FOUND.test(result.reason)
+      ? { status: 'ok', data: null }
+      : { status: 'unavailable' };
+  }
+  if (typeof result.data?.slug !== 'string') return { status: 'unavailable' };
   return {
-    slug: result.data.slug,
-    title: result.data.title,
-    compiled_truth: result.data.compiled_truth,
+    status: 'ok',
+    data: {
+      slug: result.data.slug,
+      title: result.data.title,
+      compiled_truth: result.data.compiled_truth,
+    },
   };
 }
 
-export async function searchPages(
+export async function getPage(slug: string): Promise<GbrainPageSummary | null> {
+  const read = await readPage(slug);
+  return read.status === 'ok' ? read.data : null;
+}
+
+export async function readSearch(
   query: string,
   limit = 20,
   signal?: AbortSignal
-): Promise<GbrainSearchResult[]> {
+): Promise<GbrainRead<GbrainSearchResult[]>> {
   const result = await mcpCallWithLegacyAlias<GbrainSearchResult[]>(
     ['query', 'search/query'],
     {
@@ -219,8 +248,19 @@ export async function searchPages(
     },
     { retry: false, signal }
   );
-  if (!result.ok) return [];
-  return Array.isArray(result.data) ? result.data : [];
+  return result.ok && Array.isArray(result.data)
+    ? { status: 'ok', data: result.data }
+    : { status: 'unavailable' };
+}
+
+/** Soft read for the operator wiki, which shows its own empty state. */
+export async function searchPages(
+  query: string,
+  limit = 20,
+  signal?: AbortSignal
+): Promise<GbrainSearchResult[]> {
+  const read = await readSearch(query, limit, signal);
+  return read.status === 'ok' ? read.data : [];
 }
 
 /**

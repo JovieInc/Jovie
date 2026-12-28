@@ -136,4 +136,17 @@ export const USER_COST_RATE_LIMITERS = {
     window: '1 d',
     prefix: 'kit_shot_attempts_global',
   } satisfies RateLimitConfig,
+
+  /**
+   * Cover requests across all artists: 66/day. Each draws three images at
+   * about one cent, so covers cost about $2 a day at most. Keyed on one
+   * global id, on top of each artist's own daily limit.
+   */
+  albumArtGenerationGlobal: {
+    ...perUserSpend,
+    name: 'Album Art Generation (global)',
+    limit: 66,
+    window: '1 d',
+    prefix: 'album_art_generation_global',
+  } satisfies RateLimitConfig,
 };

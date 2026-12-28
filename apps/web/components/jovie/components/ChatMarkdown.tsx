@@ -1,35 +1,58 @@
 'use client';
 // @coverage-via apps/web/components/jovie/components/SourceEvidence.test.tsx
 
-import { memo, useEffect, useState } from 'react';
+import {
+  createContext,
+  createElement,
+  memo,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useState,
+} from 'react';
 import { type Components, Streamdown } from 'streamdown';
-
 import { getChatMarkdownStreamdownConfig } from '@/lib/markdown/streamdown-config';
+import { replyMarkdown } from './reply-markdown';
 
-interface SourceMarkdownMaps {
-  readonly block: Components;
-  readonly inline: Components;
+const MentionNodes = createContext<readonly ReactNode[]>([]);
+
+/** Draws `[…](#mention-N)` as the Nth mention, and any other link as before. */
+function withMentions(components: Components = {}): Components {
+  const Anchor = components.a ?? 'a';
+  const MentionOrAnchor: NonNullable<Components['a']> = ({
+    node: _node,
+    ...props
+  }) => {
+    const mentions = useContext(MentionNodes);
+    const index = /^#mention-(\d+)$/.exec(String(props.href ?? ''))?.[1];
+    return index && mentions.length > 0
+      ? (mentions[Number(index)] ?? null)
+      : createElement(Anchor, props);
+  };
+  return { ...components, a: MentionOrAnchor };
 }
 
-let sourceMarkdownMaps: Promise<SourceMarkdownMaps> | null = null;
+const MENTION_COMPONENTS = withMentions();
+let sourceMarkdownComponents: Promise<Components> | null = null;
 
-function loadSourceMarkdownMaps(): Promise<SourceMarkdownMaps> {
-  sourceMarkdownMaps ??= import('./SourceEvidence').then(module => ({
-    block: module.SOURCE_MARKDOWN_COMPONENTS,
-    inline: module.INLINE_SOURCE_MARKDOWN_COMPONENTS,
-  }));
-  return sourceMarkdownMaps;
+function loadSourceMarkdownComponents(): Promise<Components> {
+  sourceMarkdownComponents ??= import('./SourceEvidence').then(module =>
+    withMentions(module.SOURCE_MARKDOWN_COMPONENTS)
+  );
+  return sourceMarkdownComponents;
 }
 
 interface ChatMarkdownProps {
   readonly content: string;
   readonly className?: string;
   readonly isStreaming?: boolean;
-  /** Render a prose fragment without Streamdown's paragraph block wrapper. */
-  readonly inline?: boolean;
+  /** Drawn in place of the `[…](#mention-N)` links in `content`. */
+  readonly mentions?: readonly ReactNode[];
   /** Optional Streamdown component overrides (e.g. owned `img` rendering). */
   readonly components?: Components;
 }
+
+const NO_MENTIONS: readonly ReactNode[] = [];
 
 /**
  * Renders chat markdown with streamdown's streaming-safe parser and sanitization.
@@ -38,30 +61,37 @@ export const ChatMarkdown = memo(function ChatMarkdown({
   content,
   className,
   isStreaming = false,
-  inline = false,
+  mentions = NO_MENTIONS,
   components: componentOverrides,
 }: ChatMarkdownProps) {
-  const [maps, setMaps] = useState<SourceMarkdownMaps | null>(null);
+  const [sources, setSources] = useState<Components | null>(null);
   useEffect(() => {
     let cancelled = false;
-    void loadSourceMarkdownMaps().then(loaded => {
-      if (!cancelled) setMaps(loaded);
+    void loadSourceMarkdownComponents().then(loaded => {
+      if (!cancelled) setSources(loaded);
     });
     return () => {
       cancelled = true;
     };
   }, []);
-  const sourceMaps = maps ? (inline ? maps.inline : maps.block) : undefined;
-  const components = componentOverrides ?? sourceMaps;
+  const components =
+    componentOverrides ??
+    sources ??
+    (mentions.length > 0 ? MENTION_COMPONENTS : undefined);
   return (
-    <div className='contents' data-source-markdown={maps ? 'ready' : 'pending'}>
-      <Streamdown
-        key={components ? 'custom' : 'plain'}
-        {...getChatMarkdownStreamdownConfig(isStreaming, className, inline)}
-        {...(components ? { components } : {})}
-      >
-        {content}
-      </Streamdown>
+    <div
+      className='contents'
+      data-source-markdown={sources ? 'ready' : 'pending'}
+    >
+      <MentionNodes value={mentions}>
+        <Streamdown
+          key={componentOverrides || sources ? 'custom' : 'plain'}
+          {...getChatMarkdownStreamdownConfig(isStreaming, className)}
+          {...(components ? { components } : {})}
+        >
+          {replyMarkdown(content)}
+        </Streamdown>
+      </MentionNodes>
     </div>
   );
 });

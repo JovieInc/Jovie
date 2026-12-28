@@ -1,5 +1,4 @@
-import { readFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -125,17 +124,23 @@ describe('DrawerButton', () => {
 });
 
 describe('DrawerButton control heights (JOV-12567)', () => {
-  it('sits on the 28px control and 44px bar contract', () => {
-    const source = readFileSync(
-      resolve(__dirname, './DrawerButton.tsx'),
-      'utf8'
+  it('uses the standard text action and keeps the compact icon face', () => {
+    render(
+      <>
+        <DrawerButton>Save</DrawerButton>
+        <DrawerButton size='icon' aria-label='Close'>
+          ×
+        </DrawerButton>
+      </>
     );
-
-    expect(source).toContain("sm: 'h-7 rounded-full px-2.5 text-xs'");
-    expect(source).toContain(
-      "icon: 'h-7 w-7 rounded-full px-0 [&_svg]:h-3.5 [&_svg]:w-3.5'"
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveClass(
+      'h-auto',
+      'min-h-8',
+      'before:min-h-11'
     );
-    expect(source).not.toContain("sm: 'h-8 ");
-    expect(source).not.toContain("icon: 'h-8 ");
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveClass(
+      'h-7',
+      'w-7'
+    );
   });
 });

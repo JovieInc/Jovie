@@ -84,7 +84,10 @@ struct InboxSurfaceView: View {
       let visibleItems = response.items.filter { !dismissedIDs.contains($0.id) }
 
       if visibleItems.isEmpty {
-        emptyState(response: response)
+        JovieEmptyState(
+          artwork: .zero, title: "That’s everything",
+          detail: "Jovie puts new things here as they come up."
+        )
       } else {
         VStack(spacing: JovieSpacing.medium) {
           ForEach(visibleItems) { item in
@@ -141,38 +144,6 @@ struct InboxSurfaceView: View {
         .accessibilityIdentifier("inbox-retry")
       }
       .frame(maxWidth: .infinity, minHeight: 220)
-    }
-  }
-
-  private func emptyState(response: MobileActionLoopInboxResponse) -> some View {
-    VStack(alignment: .leading, spacing: JovieSpacing.medium) {
-      Text("You're caught up.")
-        .font(JovieFont.body(size: 16, weight: .medium))
-        .foregroundStyle(JovieColor.textSecondary)
-
-      if !response.emptyActionCards.isEmpty {
-        ForEach(response.emptyActionCards) { card in
-          VStack(alignment: .leading, spacing: JovieSpacing.small) {
-            Text(card.title)
-              .font(JovieFont.body(size: 16, weight: .semibold))
-              .foregroundStyle(JovieColor.textPrimary)
-            Text(card.body)
-              .font(JovieFont.body(size: 14))
-              .foregroundStyle(JovieColor.textTertiary)
-          }
-          .padding(JovieSpacing.medium)
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .background(JovieColor.surface1, in: RoundedRectangle(cornerRadius: JovieRadius.large, style: .continuous))
-        }
-      }
-
-      Button {
-        onAskJovie(response.chatPrompt)
-      } label: {
-        Text(workspaceMode.askChatLabel)
-          .frame(maxWidth: .infinity)
-      }
-      .buttonStyle(JoviePillButtonStyle(filled: true))
     }
   }
 

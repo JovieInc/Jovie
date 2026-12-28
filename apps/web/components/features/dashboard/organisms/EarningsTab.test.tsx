@@ -167,7 +167,7 @@ describe('EarningsTab', () => {
     queryState.withTipper = true;
     renderTab();
     expect(screen.getByTestId('tippers-table')).toBeInTheDocument();
-    expect(tableProps.last?.rowMode).toBe('dense');
+    expect(tableProps.last?.rowMode).toBe('compact');
     expect(tableProps.last?.caption).toBe('Tips');
   });
 
@@ -226,6 +226,7 @@ describe('EarningsTab', () => {
 
   it('backs the QR preview with the on-media token rather than raw white', () => {
     const { container } = renderTab();
+    expect(document.querySelector('.skeleton')).toBeInTheDocument();
     expect(container.querySelector('.bg-white')).toBeNull();
     expect(container.querySelectorAll('.bg-on-media').length).toBeGreaterThan(
       0

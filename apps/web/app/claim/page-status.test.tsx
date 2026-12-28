@@ -10,6 +10,10 @@ import { buildClaimVerificationRequest } from '@/lib/claim/claim-verification';
 const h = vi.hoisted(() => ({
   userId: null as string | null,
   read: vi.fn(),
+  profiles: vi.fn(),
+}));
+vi.mock('@/lib/db', () => ({
+  db: { select: () => ({ from: () => ({ where: h.profiles }) }) },
 }));
 vi.mock('next/navigation', () => ({
   redirect: (to: string) => {
@@ -61,6 +65,7 @@ const open = async (query: Record<string, string>) =>
 
 beforeEach(() => {
   h.userId = 'owner';
+  h.profiles.mockReset().mockResolvedValue([]);
   h.read
     .mockReset()
     .mockImplementation(async (userId: string) =>
@@ -97,13 +102,43 @@ it('shows another account nothing, whatever the URL names', async () => {
   expect(document.body).not.toHaveTextContent(CODE);
 });
 
+it('offers a recheck for a held artist without issuing a proof code', async () => {
+  h.read.mockResolvedValue(null);
+  h.profiles.mockResolvedValue([
+    { settings: { claimVerification: { ...record, reachUnknown: true } } },
+  ]);
+  await open({ state: 'status' });
+  expect(
+    screen.getByRole('heading', { name: 'Waiting for Spotify' })
+  ).toBeVisible();
+  expect(document.body).not.toHaveTextContent(CODE);
+});
+it('shows the same Spotify wait without disclosing a typed name', async () => {
+  h.read.mockResolvedValue(null);
+  h.profiles.mockResolvedValue([
+    {
+      settings: {
+        claimNameHold: {
+          name: 'Invented Finch',
+          requestedAt: NOW.toISOString(),
+        },
+      },
+    },
+  ]);
+  await open({ state: 'status' });
+  expect(
+    screen.getByRole('heading', { name: 'Waiting for Spotify' })
+  ).toBeVisible();
+  expect(document.body).not.toHaveTextContent('Invented Finch');
+  expect(document.body).not.toHaveTextContent(CODE);
+});
 it('takes where the claim stands from the claim, never the URL', async () => {
   const sent = withProofSent(record, { code: CODE, place: 'x_bio', now: NOW });
   if (!sent) throw new Error('not sent');
   h.read.mockResolvedValue(claimOf(sent));
   await open({ state: 'status', stage: 'approved', status: 'verified' });
   expect(
-    screen.getByRole('heading', { name: 'We’re checking your proof' })
+    screen.getByRole('heading', { name: "We're checking it's you." })
   ).toBeVisible();
 });
 

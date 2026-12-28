@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { getEntitlements } from '@/lib/entitlements/registry';
 
 const mocks = vi.hoisted(() => ({
   creator: vi.fn(),
@@ -88,17 +89,48 @@ beforeEach(() => {
   mocks.content.mockResolvedValue(content);
   mocks.promo.mockResolvedValue('/testartist/album/download');
   mocks.entitlements.mockResolvedValue({
-    entitlements: { booleans: { canAccessFutureReleases: false } },
+    entitlements: {
+      booleans: {
+        canAccessFutureReleases:
+          getEntitlements('free').booleans.canAccessFutureReleases,
+      },
+    },
   });
 });
 
 describe('release rendering by publication phase', () => {
+  it('offers alerts on every released page of a claimed artist, and only there', async () => {
+    mocks.creator.mockResolvedValue({ ...creator, isClaimed: true });
+    await renderPage();
+    expect(mocks.landing).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        alertsArtist: expect.objectContaining({
+          id: 'creator-1',
+          handle: 'testartist',
+          name: 'Owner',
+        }),
+      }),
+      undefined
+    );
+    mocks.creator.mockResolvedValue(creator);
+    await renderPage();
+    expect(mocks.landing).toHaveBeenLastCalledWith(
+      expect.objectContaining({ alertsArtist: null }),
+      undefined
+    );
+  });
+
   it('shows the ordinary Pro hero only during the public countdown lease and keeps it out of search', async () => {
     const username = 'gpcount1234567890abcdef';
     const props = { params: Promise.resolve({ username, slug: 'album' }) };
     mocks.creator.mockResolvedValue(null);
     mocks.entitlements.mockResolvedValue({
-      entitlements: { booleans: { canAccessFutureReleases: true } },
+      entitlements: {
+        booleans: {
+          canAccessFutureReleases:
+            getEntitlements('pro').booleans.canAccessFutureReleases,
+        },
+      },
     });
     mocks.countdown.mockResolvedValue({
       creator: { ...creator, username, usernameNormalized: username },
@@ -200,7 +232,12 @@ describe('release rendering by publication phase', () => {
       releaseDate: new Date('2099-01-01'),
     });
     mocks.entitlements.mockResolvedValue({
-      entitlements: { booleans: { canAccessFutureReleases: true } },
+      entitlements: {
+        booleans: {
+          canAccessFutureReleases:
+            getEntitlements('pro').booleans.canAccessFutureReleases,
+        },
+      },
     });
     await renderPage();
     expect(mocks.unreleased).toHaveBeenCalledWith(

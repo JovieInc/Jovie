@@ -22,6 +22,7 @@ import {
   NOW,
   validRaise,
 } from './route-js-budget-fixtures';
+import { fanPageFileErrors } from './route-js-budget-policy.mjs';
 
 afterEach(cleanupFixtures);
 
@@ -276,6 +277,31 @@ describe('route-group budgets (JOV-8561)', () => {
     if (ancestor.ok) {
       expect(grownBudgetNumbers(budgets, ancestor.ancestor, NOW)).toEqual([]);
     }
+  });
+});
+
+describe('fan page file count (JOV-7815)', () => {
+  const page = (route: string, chunks: number) => ({
+    route,
+    gzipKb: 1,
+    chunks,
+  });
+
+  it('fails the build when a fan page splits into too many files again', () => {
+    const { shape, ok } = evaluateBudgets({
+      appRows: [],
+      firstRows: [page('/[username]', 61), page('/[username]/[slug]', 32)],
+      budgets: firstLoadBudgets(),
+      now: NOW,
+    });
+    expect(ok).toBe(false);
+    expect(shape).toEqual([
+      expect.stringContaining('/[username] fetches 61 initial JS files'),
+    ]);
+  });
+
+  it('leaves other routes to their size budgets', () => {
+    expect(fanPageFileErrors([page('/app/library', 69)])).toEqual([]);
   });
 });
 

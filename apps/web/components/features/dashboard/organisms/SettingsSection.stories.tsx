@@ -57,3 +57,16 @@ export const WithHeaderAction: Story = {
     ),
   },
 };
+
+export const PhoneSettings: Story = {
+  parameters: { viewport: { defaultViewport: 'mobile1' } },
+  args: {
+    id: 'account',
+    title: 'Account',
+    mobilePage: {
+      title: 'Settings',
+      backLabel: 'Back To Profile',
+      backHref: '/app/presence',
+    },
+  },
+};

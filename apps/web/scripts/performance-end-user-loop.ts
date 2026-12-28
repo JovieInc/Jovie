@@ -1,9 +1,13 @@
 #!/usr/bin/env tsx
 
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  spawnOwned as spawn,
+  stopOwned as stopServer,
+} from '../../../scripts/lib/owned-process.mjs';
 import {
   type GuardSummary,
   type PageResult,
@@ -273,23 +277,6 @@ async function startServer(
     baseUrl,
     child,
   };
-}
-
-async function stopServer(child: ReturnType<typeof spawn>) {
-  if (child.exitCode !== null) {
-    return;
-  }
-
-  child.kill('SIGTERM');
-  const deadline = Date.now() + 10_000;
-  while (Date.now() < deadline) {
-    if (child.exitCode !== null) {
-      return;
-    }
-    await new Promise(resolvePromise => setTimeout(resolvePromise, 250));
-  }
-
-  child.kill('SIGKILL');
 }
 
 function runPerfAuth(baseUrl: string, authPath: string) {

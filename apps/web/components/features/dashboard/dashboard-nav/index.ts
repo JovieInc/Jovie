@@ -30,6 +30,7 @@ export {
 } from './config';
 export { DashboardNav } from './DashboardNav';
 export {
+  getNavigationLinkProps,
   isLibraryNavigationRoute,
   isNavigationItemActive,
 } from './navigation-state';

@@ -3,7 +3,7 @@ export {
   formatPitchChecklistForPrompt,
   getPitchChecklistStatus,
   PITCH_CHECKLIST_FIELDS,
-  PITCH_GRILL_PROCEDURE,
+  PITCH_PROCEDURE,
 } from './curator-checklist';
 export {
   generatePitchDraft,

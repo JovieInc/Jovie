@@ -253,7 +253,10 @@ async function handleEmailChannel(
   }
 
   // Display name only ("Artist via Jovie"); the address comes from the stream.
-  const fromName = systemSenderName(senderContext?.displayName);
+  const fromName =
+    route.stream === 'fan-alerts'
+      ? undefined
+      : systemSenderName(senderContext?.displayName);
   const replyTo = message.replyTo ?? senderContext?.replyToEmail;
 
   const fanSendBlock = await checkFanSendAccess(message, 'email');

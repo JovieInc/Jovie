@@ -58,4 +58,7 @@ export async function expectFreeTasksGate(page: Page, origin: string) {
   await expect(
     page.getByRole('button', { name: 'New Task', exact: true })
   ).toHaveCount(0);
+  await expect(
+    page.getByTestId('tasks-workspace').filter({ visible: true })
+  ).toHaveCount(0);
 }

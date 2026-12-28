@@ -150,9 +150,10 @@ describe('ProfilePrimaryTabPanel listen mode', () => {
       'OUTPUT'
     );
     expect(screen.queryByText('No Music')).not.toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: 'Turn On Music Alerts' })
-    ).toHaveAttribute('data-source', 'music_empty_state');
+    expect(screen.getByRole('button', { name: 'Get Alerts' })).toHaveAttribute(
+      'data-source',
+      'music_empty_state'
+    );
     expect(screen.queryByText('Latest release')).not.toBeInTheDocument();
     expect(screen.queryByText('Releases')).not.toBeInTheDocument();
     expect(screen.queryByTestId('mock-releases-view')).not.toBeInTheDocument();
@@ -226,7 +227,7 @@ describe('ProfilePrimaryTabPanel listen mode', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('keeps the preview music CTA at 28px inside a 44px target', () => {
+  it('keeps the preview music CTA at 32px inside a 44px target', () => {
     render(
       <ProfilePrimaryTabPanel
         mode='listen'
@@ -243,9 +244,9 @@ describe('ProfilePrimaryTabPanel listen mode', () => {
     );
 
     const alertsCta = screen.getByRole('button', {
-      name: 'Turn On Music Alerts',
+      name: 'Get Alerts',
     });
-    expect(alertsCta).toHaveClass('h-auto', 'min-h-7');
+    expect(alertsCta).toHaveClass('h-auto', 'min-h-8');
     expect(alertsCta).toHaveClass(
       'before:h-full',
       'before:min-h-11',

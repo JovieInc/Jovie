@@ -98,8 +98,8 @@ test.describe('pill-state-continuity painted browser contract', () => {
       const circle = await button
         .locator('[data-part=morph-surface]')
         .boundingBox();
-      expect(circle?.width).toBeCloseTo(28, 2);
-      expect(circle?.height).toBeCloseTo(28, 2);
+      expect(circle?.width).toBeCloseTo(32, 2);
+      expect(circle?.height).toBeCloseTo(32, 2);
       expect(await button.boundingBox()).toEqual(slot);
       expect(await sibling.boundingBox()).toEqual(neighbor);
       await testInfo.attach(`pending-${theme}.png`, {
@@ -116,7 +116,7 @@ test.describe('pill-state-continuity painted browser contract', () => {
       );
       await expect(
         button.locator('[data-part=morph-surface]')
-      ).toHaveJSProperty('offsetWidth', 28);
+      ).toHaveJSProperty('offsetWidth', 32);
       await page.getByRole('button', { name: 'Reject request' }).click();
       await expect(button).toHaveAccessibleName('Could not complete. Retry');
       await expect(button.locator('[data-part=morph-label]')).toHaveCSS(
@@ -156,9 +156,16 @@ test.describe('pill-state-continuity painted browser contract', () => {
         proof.samples.some(s => s.span > 29 && s.span < (slot?.width ?? 0) - 3)
       ).toBe(true);
       expect(proof.samples.some(s => s.label > 0 && s.label < 1)).toBe(true);
+      // Every button shrinks to 98% (--scale-press) about its centre while the
+      // pointer is down, then springs back. Nothing may move it further.
+      const pressed = slot!.width * 0.02;
       for (const sample of proof.samples) {
-        expect(sample.x).toBeCloseTo(slot!.x, 1);
-        expect(sample.width).toBeCloseTo(slot!.width, 1);
+        expect(sample.x).toBeGreaterThanOrEqual(slot!.x - 0.1);
+        expect(sample.x).toBeLessThanOrEqual(slot!.x + pressed / 2 + 0.1);
+        expect(sample.width).toBeGreaterThanOrEqual(
+          slot!.width - pressed - 0.1
+        );
+        expect(sample.width).toBeLessThanOrEqual(slot!.width + 0.1);
         expect(sample.center).toBeCloseTo(slot!.x + slot!.width / 2, 1);
       }
       await testInfo.attach('painted-state-samples.json', {
@@ -204,8 +211,9 @@ test.describe('pill-state-continuity painted browser contract', () => {
     const circle = await button
       .locator('[data-part=morph-surface]')
       .boundingBox();
-    expect(circle?.width).toBeCloseTo(56, 1);
-    expect(circle?.height).toBeCloseTo(56, 1);
+    // The 32px face at 200%.
+    expect(circle?.width).toBeCloseTo(64, 1);
+    expect(circle?.height).toBeCloseTo(64, 1);
     expect(
       await page.evaluate(
         () =>

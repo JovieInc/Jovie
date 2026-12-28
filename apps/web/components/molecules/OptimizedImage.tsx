@@ -358,7 +358,7 @@ export const OptimizedImage = React.memo(function OptimizedImage({
 
       {/* Enhanced loading skeleton with shimmer */}
       {isLoading && (
-        <div className='absolute inset-0 bg-linear-to-r from-surface-1 via-surface-2 to-surface-1 animate-pulse motion-reduce:animate-none' />
+        <div aria-hidden='true' className='absolute inset-0 skeleton' />
       )}
     </div>
   );

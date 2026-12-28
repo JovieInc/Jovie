@@ -94,4 +94,49 @@ describe('MarketingCenteredStageHero', () => {
     expect(hero).toHaveAttribute('data-marketing-variant', 'centered-stage');
     expect(hero.closest('.marketing-feature-layout')).toBeNull();
   });
+
+  it.each(['stage', 'route'] as const)(
+    'keeps the preferred title break inside the h1 on the %s opening',
+    opening => {
+      render(
+        <MarketingCenteredStageHero
+          headingId='t'
+          owner='apps/web/components/marketing/MarketingCenteredStageHero.test.tsx'
+          title={'Your career.\nOne link.'}
+          support='One link per release.'
+          primaryCta={{ href: '/start', label: 'Create' }}
+          note='Free to start.'
+          stageTestId='stage'
+          opening={opening}
+        >
+          <p>Live rows</p>
+        </MarketingCenteredStageHero>
+      );
+      const heading = screen.getByRole('heading', { level: 1 });
+      expect(heading).toHaveTextContent('Your career. One link.');
+      expect(heading.querySelector('br.marketing-h1-break')).not.toBeNull();
+    }
+  );
+
+  it('sets the optional note under the buttons', () => {
+    render(
+      <MarketingCenteredStageHero
+        headingId='t'
+        owner='apps/web/components/marketing/MarketingCenteredStageHero.test.tsx'
+        title='DSP links'
+        support='One outbound link per service.'
+        primaryCta={{ href: '/start', label: 'Claim your profile' }}
+        note='Free to start.'
+        stageTestId='stage'
+      >
+        <p>Live rows</p>
+      </MarketingCenteredStageHero>
+    );
+    const note = screen.getByText('Free to start.');
+    expect(note).toHaveClass('text-sm', 'text-tertiary-token');
+    const cta = screen.getByRole('link', { name: 'Claim your profile' });
+    expect(
+      cta.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
 });

@@ -7,6 +7,24 @@ import { ThreadImageCard } from './ThreadImageCard';
 const PREVIEW = 'https://x.invalid/preview.jpg';
 
 describe('ThreadImageCard certificate', () => {
+  it('uses the shared light only while generating', () => {
+    const { container, rerender } = render(
+      <ThreadImageCard status='generating' prompt='Tour poster' />
+    );
+    expect(container.querySelector('.skeleton')).toHaveAttribute(
+      'aria-hidden',
+      'true'
+    );
+    rerender(
+      <ThreadImageCard
+        status='ready'
+        prompt='Tour poster'
+        previewUrl={PREVIEW}
+      />
+    );
+    expect(container.querySelector('.skeleton')).toBeNull();
+  });
+
   it('fires download, copy and regenerate from the toolbar, axe-clean', async () => {
     const user = userEvent.setup();
     const onDownload = vi.fn();

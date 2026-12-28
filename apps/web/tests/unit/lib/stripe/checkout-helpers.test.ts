@@ -59,12 +59,12 @@ describe('checkout-helpers', () => {
       });
     });
 
-    it('allows checkout when the customer has no active subscription', async () => {
+    it('allows a fresh Pro checkout after a canceled and refunded Pro subscription', async () => {
       mockSubscriptionsList.mockResolvedValue({
         data: [sub('canceled', 'price_pro_monthly')],
       });
 
-      const result = await checkExistingPlanSubscription('cus_1', 'max');
+      const result = await checkExistingPlanSubscription('cus_1', 'pro');
 
       expect(result).toEqual({ alreadySubscribed: false });
       expect(mockCreatePortalSession).not.toHaveBeenCalled();
@@ -72,6 +72,27 @@ describe('checkout-helpers', () => {
         customer: 'cus_1',
         status: 'all',
         limit: 25,
+      });
+    });
+
+    it('blocks checkout for an active founder discounted 100% forever', async () => {
+      mockSubscriptionsList.mockResolvedValue({
+        data: [
+          {
+            ...sub('active', 'price_pro_monthly'),
+            discounts: [
+              { source: { coupon: { percent_off: 100, duration: 'forever' } } },
+            ],
+            latest_invoice: { amount_due: 0 },
+          },
+        ],
+      });
+
+      await expect(
+        checkExistingPlanSubscription('cus_founder', 'pro')
+      ).resolves.toMatchObject({
+        alreadySubscribed: true,
+        planChangeRequired: false,
       });
     });
 

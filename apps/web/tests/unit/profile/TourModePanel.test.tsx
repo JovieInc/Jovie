@@ -220,8 +220,8 @@ describe('TourModePanel', () => {
       'profile-glass-pill',
       'profile-glass-pill--flat'
     );
-    expect(notificationsCta).toHaveTextContent('Turn on event alerts');
-    expect(notificationsCta).toHaveClass('h-auto', 'min-h-7');
+    expect(notificationsCta).toHaveTextContent('Get Alerts');
+    expect(notificationsCta).toHaveClass('h-auto', 'min-h-8');
     expect(notificationsCta).toHaveClass(
       'before:h-full',
       'before:min-h-11',
@@ -232,15 +232,15 @@ describe('TourModePanel', () => {
     }
   });
 
-  it('keeps the preview empty-state action growable with 28px and 44px minima', () => {
+  it('keeps the preview empty-state action growable with 32px and 44px minima', () => {
     render(
       <TourDrawerContent artist={artist} tourDates={[]} renderMode='preview' />
     );
 
     const previewCta = screen.getByRole('button', {
-      name: 'Turn on event alerts',
+      name: 'Get Alerts',
     });
-    expect(previewCta).toHaveClass('h-auto', 'min-h-7');
+    expect(previewCta).toHaveClass('h-auto', 'min-h-8');
     expect(previewCta).toHaveClass(
       'before:h-full',
       'before:min-h-11',

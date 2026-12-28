@@ -1,10 +1,10 @@
 import type Stripe from 'stripe';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { sendSubscriptionReceipt } from '@/lib/email/subscription-receipt';
 
 const mocks = vi.hoisted(() => ({
   admitPaidUser: vi.fn(),
   activateReferral: vi.fn(),
-  enqueuePaidWelcome: vi.fn(),
   attributeLeadPaid: vi.fn(),
   recordOfferStage: vi.fn(),
   markClaimPaid: vi.fn(),
@@ -18,8 +18,8 @@ vi.mock('@/lib/waitlist/paid-admission', () => ({
 vi.mock('@/lib/referrals/service', () => ({
   activateReferral: mocks.activateReferral,
 }));
-vi.mock('@/lib/email/paid-welcome', () => ({
-  enqueuePaidWelcomeAfterEntitlement: mocks.enqueuePaidWelcome,
+vi.mock('@/lib/email/subscription-receipt', () => ({
+  sendSubscriptionReceipt: vi.fn(),
 }));
 vi.mock('@/lib/leads/funnel-events', () => ({
   attributeLeadPaidConversionByAppUserId: mocks.attributeLeadPaid,
@@ -97,8 +97,8 @@ describe('post-activation side effects & subscription replacement guard', () => 
       appUserId: 'ba-user-uuid-2',
       cacheKeys: ['ba-user-uuid-2'],
     });
+    expect(sendSubscriptionReceipt).not.toHaveBeenCalled();
     expect(mocks.activateReferral).toHaveBeenCalledWith('ba-user-uuid-2');
-    expect(mocks.enqueuePaidWelcome).toHaveBeenCalledOnce();
     expect(mocks.attributeLeadPaid).toHaveBeenCalledWith(
       'ba-user-uuid-2',
       'sub_renewal',
@@ -136,7 +136,7 @@ describe('post-activation side effects & subscription replacement guard', () => 
     });
   });
 
-  it('completes idempotent DB post-effects without re-sending welcome email when skipWelcomeEmail is true', async () => {
+  it('completes idempotent DB post-effects without sending a receipt', async () => {
     const {
       canCompleteIdempotentPostEffects,
       runActiveSubscriptionPostEffects,
@@ -190,13 +190,11 @@ describe('post-activation side effects & subscription replacement guard', () => 
       plan: 'pro',
       acquisitionId: '9b0c2f4e-1d2a-4c3b-8e5f-0a1b2c3d4e5f',
       stripeEventTimestamp: ts,
-      skipWelcomeEmail: true,
       eventName: 'checkout.session.completed',
     });
 
     expect(mocks.admitPaidUser).toHaveBeenCalledOnce();
     expect(mocks.activateReferral).toHaveBeenCalledWith('ba-user-uuid-retry');
-    expect(mocks.enqueuePaidWelcome).not.toHaveBeenCalled();
     expect(mocks.attributeLeadPaid).toHaveBeenCalledOnce();
     expect(mocks.recordOfferStage).toHaveBeenCalledOnce();
     expect(mocks.markClaimPaid).toHaveBeenCalledOnce();

@@ -3,10 +3,17 @@
 import { PlainButton } from '@jovie/ui';
 import { Bell, Check } from 'lucide-react';
 import Link from 'next/link';
-import { type MouseEvent, useEffect, useRef, ViewTransition } from 'react';
+import {
+  type MouseEvent,
+  useContext,
+  useEffect,
+  useRef,
+  useSyncExternalStore,
+  ViewTransition,
+} from 'react';
 import { SocialIcon } from '@/components/atoms/SocialIcon';
 import { EntityHeaderThumbnail } from '@/components/molecules/drawer/EntityHeader';
-import { HOSTNAME } from '@/constants/domains';
+import { HOSTNAME, PUBLIC_DISPLAY_HOST } from '@/constants/domains';
 import {
   artistAvatarTransitionName,
   artistTitleTransitionName,
@@ -18,56 +25,95 @@ import {
   sanitizePublicHref,
 } from '@/lib/utils/public-url';
 import type { LegacySocialLink } from '@/types/db';
+import { ProfileExampleLink, ProfileIllustration } from './ProfileIllustration';
+
+// The profile WKWebView sets this layout hint once before the document loads.
+// It grants no privileges. Keep the server snapshot identical for hydration.
+const subscribeToDocument = () => () => {};
+const hasProfileBack = () =>
+  'jovieProfileBack' in window && window.jovieProfileBack === true;
 
 // Reserve the left side throughout the scroll so the actions never move.
 export function CompactArtistIdentity({
   name,
   imageUrl,
 }: Pick<ProfileIdentityHeaderProps, 'name' | 'imageUrl'>) {
-  const identity = useRef<HTMLDivElement>(null);
+  const nativeBack = useSyncExternalStore(
+    subscribeToDocument,
+    hasProfileBack,
+    () => false
+  );
+  const identity = useRef<HTMLElement | null>(null);
+  const setIdentity = (node: HTMLElement | null) => {
+    identity.current = node;
+  };
   useEffect(() => {
     const node = identity.current;
     const bar = node?.closest('header');
-    const root = bar?.closest('[data-public-phone]');
+    const root = bar?.closest<HTMLElement>('[data-public-phone]');
     const scroller = root?.querySelector('.profile-content-scroll-region');
     const title = scroller?.querySelector(
       '[data-testid="profile-identity-link"]'
     );
-    if (!bar || !scroller || !title) return;
-    let previous = -1;
-    let start = 0;
-    let height = 1;
-    const update = () => {
-      const progress = (scroller.scrollTop - start) / height;
-      const opacity = Math.min(1, Math.max(0, progress));
-      if (opacity === previous) return;
-      previous = opacity;
-      bar.style.setProperty('--profile-compact-opacity', String(opacity));
-    };
-    // Read geometry only on mount or resize. Scrolling only changes opacity.
-    const measure = () => {
-      const box = title.getBoundingClientRect();
-      start = box.top + scroller.scrollTop - bar.getBoundingClientRect().bottom;
-      height = Math.max(1, box.height);
-      update();
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(bar);
-    observer.observe(scroller);
+    if (
+      !root ||
+      !bar ||
+      !scroller ||
+      !title ||
+      scroller.querySelector('.profile-tab-strip')
+    )
+      return;
+    if (typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry) return;
+        if (
+          !entry.isIntersecting &&
+          entry.boundingClientRect.bottom <= (entry.rootBounds?.top ?? 0)
+        ) {
+          root.dataset.dock = 'single';
+        } else {
+          delete root.dataset.dock;
+        }
+      },
+      { root: scroller, rootMargin: `-${bar.offsetHeight}px 0px 0px` }
+    );
     observer.observe(title);
-    scroller.addEventListener('scroll', update, { passive: true });
     return () => {
       observer.disconnect();
-      scroller.removeEventListener('scroll', update);
-      bar.style.removeProperty('--profile-compact-opacity');
+      delete root.dataset.dock;
     };
   }, []);
+  // Keep the header anchor for the single-pane observer, without a second
+  // button or thumbnail underneath the native 44pt target.
+  if (nativeBack) {
+    return (
+      <span
+        ref={setIdentity}
+        inert
+        className='invisible h-11 min-w-11 flex-1'
+        data-testid='profile-compact-artist'
+      />
+    );
+  }
   return (
-    <div
-      ref={identity}
+    <PlainButton
+      type='button'
+      aria-label={`Back to top, ${name}`}
+      onClick={event => {
+        event.currentTarget
+          .closest('[data-public-phone]')
+          ?.querySelector('.profile-content-scroll-region')
+          ?.scrollTo({
+            top: 0,
+            behavior: window.matchMedia('(prefers-reduced-motion: reduce)')
+              .matches
+              ? 'instant'
+              : 'smooth',
+          });
+      }}
+      ref={setIdentity}
       className='profile-compact-artist flex h-11 min-w-0 flex-1 items-center gap-3 pl-1 pr-3 text-base text-on-media'
-      aria-hidden='true'
       data-testid='profile-compact-artist'
     >
       <EntityHeaderThumbnail
@@ -80,7 +126,7 @@ export function CompactArtistIdentity({
         className='size-8 shrink-0'
       />
       <span className='truncate'>{name}</span>
-    </div>
+    </PlainButton>
   );
 }
 
@@ -158,6 +204,9 @@ export function ProfileIdentityHeader({
   publicPhone = false,
   className,
 }: Readonly<ProfileIdentityHeaderProps>) {
+  const displayHost = useContext(ProfileIllustration)
+    ? PUBLIC_DISPLAY_HOST
+    : HOSTNAME;
   const renderedSocialLinks = socialLinks.flatMap(link => {
     if (!link.platform) return [];
     const href = sanitizePublicHref(link.url);
@@ -185,15 +234,24 @@ export function ProfileIdentityHeader({
           src={imageUrl}
           size={publicPhone ? 96 : 80}
           priority={imagePriority}
-          sizes={publicPhone ? '96px' : '(min-width: 1024px) 320px, 80px'}
+          sizes={
+            publicPhone
+              ? '(max-width: 767px) 96px, (min-width: 1024px) 320px, 80px'
+              : '(min-width: 1024px) 320px, 80px'
+          }
           verified={isVerified}
-          className={publicPhone ? 'size-24' : 'h-20 w-20'}
+          className={
+            publicPhone ? 'size-24 md:max-h-20 md:max-w-20' : 'h-20 w-20'
+          }
           data-testid='profile-identity-portrait'
         />
       </ViewTransition>
 
       {publicPhone && imageUrl ? (
-        <div className='profile-phone-backdrop' aria-hidden='true'>
+        <div
+          className='profile-phone-backdrop profile-head-shade md:hidden'
+          aria-hidden='true'
+        >
           <EntityHeaderThumbnail
             variant='person'
             src={imageUrl}
@@ -213,7 +271,7 @@ export function ProfileIdentityHeader({
           className='mt-1.5 min-w-0 max-w-full'
           data-testid={headingTestId}
         >
-          <Link
+          <ProfileExampleLink
             href={profileHref}
             prefetch={false}
             className='flex min-h-11 min-w-0 items-center justify-center rounded-md text-2xl font-normal leading-8 tracking-tight text-primary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus'
@@ -222,14 +280,14 @@ export function ProfileIdentityHeader({
             <span className='min-w-0 truncate' title={name}>
               {name}
             </span>
-          </Link>
+          </ProfileExampleLink>
         </Heading>
       </ViewTransition>
       <p
         className='max-w-full truncate text-sm leading-5 text-tertiary-token'
         data-testid='profile-identity-handle'
       >
-        {`${HOSTNAME}/${handle}`}
+        {`${displayHost}/${handle}`}
       </p>
 
       <div

@@ -45,7 +45,7 @@ describe('MarketingHero — landing mode', () => {
     expect(link).toHaveAttribute('data-variant', 'ghost');
     expect(link).toHaveClass(
       'h-auto',
-      'min-h-7',
+      'min-h-8',
       'before:h-full',
       'before:min-h-11'
     );

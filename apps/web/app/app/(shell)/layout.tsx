@@ -6,6 +6,7 @@ import { Suspense } from 'react';
 import { OvieRouteUsageBeacon } from '@/components/features/admin/OvieRouteUsageBeacon';
 import { TeleprompterStudioHost } from '@/components/features/teleprompter-studio/TeleprompterStudioHost';
 import { AppShellSkeleton } from '@/components/organisms/AppShellSkeleton';
+import { PageAccountBoundary } from '@/components/organisms/PageAccountBoundary';
 import { NuqsProvider } from '@/components/providers/NuqsProvider';
 import { APP_ROUTES } from '@/constants/routes';
 import { ErrorBanner } from '@/features/feedback/ErrorBanner';
@@ -146,19 +147,24 @@ export default async function AppShellLayout({
     return (
       <NuqsProvider>
         {mode === 'ov' ? <OvieRouteUsageBeacon /> : null}
-        <TeleprompterStudioHost />
-        <JovieAuthUserSeed user={sessionUser}>
-          <Suspense fallback={shellFallback}>
-            <DashboardShellContent
-              userId={auth.userId}
-              pathname={pathname}
-              mode={mode}
-              sidebarDefaultOpen={sidebarDefaultOpen}
-            >
-              {children}
-            </DashboardShellContent>
-          </Suspense>
-        </JovieAuthUserSeed>
+        <PageAccountBoundary
+          accountId={auth.userId}
+          sessionUserId={sessionUser?.id ?? null}
+        >
+          <TeleprompterStudioHost />
+          <JovieAuthUserSeed user={sessionUser}>
+            <Suspense fallback={shellFallback}>
+              <DashboardShellContent
+                userId={auth.userId}
+                pathname={pathname}
+                mode={mode}
+                sidebarDefaultOpen={sidebarDefaultOpen}
+              >
+                {children}
+              </DashboardShellContent>
+            </Suspense>
+          </JovieAuthUserSeed>
+        </PageAccountBoundary>
       </NuqsProvider>
     );
   } catch (error) {

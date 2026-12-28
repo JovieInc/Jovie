@@ -961,8 +961,10 @@ The December 1 sizing decision ([JOV-6220](https://linear.app/jovie/issue/JOV-62
 supersedes the earlier blanket 28px CTA rule. Measure the visible box, the
 44px minimum mobile hit target, and the focus ring independently. CTA labels
 use medium (`--font-weight-medium` / 510) and the pill radius remains 999.
-JOV-12567 and JOV-12664 own implementation of the shared control and logo
-contracts, respectively.
+All text size aliases share the 32px minimum, including the passkey action on
+`/ovie/connect`. Allow enlarged labels to grow. Use the header preset only for
+controls in a header slot, with 2px above and below. The slot does not set
+the title bar height. A 32px action fits a 40px row with 4px on each side.
 
 #### Focused task-action hierarchy
 
@@ -1045,7 +1047,7 @@ playback footer whose 44px row puts the account mark and 28px artwork at x32.
 | Hover | `oklch(96.2% 0.003 260)` | `rgba(255,255,255,0.022)` |
 | Selected | `oklch(94.8% 0.006 260)` | `rgba(255,255,255,0.048)` |
 
-**Geometry (Drift DRI-21 / taste #7, 2026-11-21):** one table row height and one header treatment. Rows use `VirtualizedTableRow` / `presets.tableRow` at **`rowMode='dense'` (32px row / 24px cell content)**. Headers use `UnifiedTableHeader` / `TableHeaderRow` at **`presets.tableHeaderRow` (`h-8` / 32px)** with `presets.tableHeaderCell`. Do not add parallel densities, pixel `rowHeight={N}` callsites, or one-off header row height classes. Owner: `apps/web/components/organisms/table` (not `@jovie/ui`).
+**Geometry (Drift DRI-21 / taste #7, 2026-11-21):** one table row height and one header treatment. Rows use `VirtualizedTableRow` / `presets.tableRow` at **`rowMode='compact'` (40px row / 32px cell content)** across the app and admin. Loading rows and scroll estimates share the dimensions in `lib/constants/layout.ts`. Phone lists use 48px rows with two lines of text. Headers use `UnifiedTableHeader` / `TableHeaderRow` at **`presets.tableHeaderRow` (`h-8` / 32px)** with `presets.tableHeaderCell`. Do not add parallel densities, pixel `rowHeight={N}` callsites, or one-off header row height classes. Owner: `apps/web/components/organisms/table` (not `@jovie/ui`).
 
 ### Chat Agent Activity (Tool-Call Rows)
 
@@ -1053,14 +1055,14 @@ Quiet tool-call / streaming activity in the chat transcript is a first-class Sys
 
 | Property | Token / class | Notes |
 |----------|---------------|-------|
-| Indent | `--system-b-chat-activity-indent` (`space-4`) | One rhythm step in from prose left edge |
+| Line | One working line per turn | The turning O, the running step's name and whole seconds; settles to "3 steps, 8s" with the steps behind it |
 | Size | `--system-b-chat-activity-size` (`text-xs`) | One step below chat body (`text-app`) |
 | Weight | `--system-b-chat-activity-weight` (`font-weight-book` / 450) | Lighter than prose |
 | Color | `--system-b-chat-activity-color` (secondary text) | Meta uses tertiary |
 | Surface | `.system-b-chat-activity-feed` + `.system-b-chat-activity-row` | No borders, no nested cards |
 | Motion | spin token + `prefers-reduced-motion` | Running icon only; duration tokens |
 
-**Do:** group consecutive tool steps into one indented activity run; reserve row min-height so body/next-step text does not shift layout.
+**Do:** group consecutive tool steps into one working line, with a failed step opening itself; reserve row min-height so body/next-step text does not shift layout.
 
 **Don't:** give activity rows `font-semibold`, primary text color, or full-width card chrome. Interactive empty-state CTAs stay on `.system-b-chat-action-card` (elevated). Artifact / confirm result cards use `.system-b-chat-tool-surface*`.
 

@@ -12,9 +12,9 @@ import {
 } from './helpers/canary-reset-client';
 import { NO_PRIMARY_ERROR } from './helpers/cleanup-preserving-primary';
 import { ensureUserIsFree } from './helpers/ensure-user-is-free';
-import { PRO_AMOUNT_CENTS } from './helpers/pro-offer';
 import { requireCanaryCheckout } from './helpers/require-canary-checkout';
 import { restoreClaimCanary } from './helpers/restore-claim-canary';
+import { requireSignupPriceCheckout } from './helpers/signup-price';
 import {
   createCheckoutSession,
   createSignedStripeWebhook,
@@ -276,10 +276,14 @@ test.describe('Canary synthetic webhook control (Stripe test mode)', () => {
         );
       const { sessionId } = await startCanaryCheckout('cancel');
 
-      const session = await stripeClient.checkout.sessions.retrieve(sessionId);
-      expect(session.livemode).toBe(false);
-      expect(session.amount_total).toBe(PRO_AMOUNT_CENTS);
-      expect(session.currency).toBe('usd');
+      const requireSignupPrice = (id: string) =>
+        requireSignupPriceCheckout(
+          page,
+          stripeClient,
+          PRODCERT_CLAIM_CANARY_EMAIL,
+          id
+        );
+      const { session, chargedPriceId } = await requireSignupPrice(sessionId);
 
       const appUserId = session.metadata?.clerk_user_id ?? '';
       expect(appUserId).not.toBe('');
@@ -310,6 +314,8 @@ test.describe('Canary synthetic webhook control (Stripe test mode)', () => {
       );
       const successSession = await startCanaryCheckout('success'); // live one
       expect(successSession.sessionId).not.toBe(sessionId);
+      const paid = await requireSignupPrice(successSession.sessionId);
+      expect(paid.chargedPriceId).toBe(chargedPriceId);
 
       // Failure path: an attachable-but-declining fixture never grants either.
       await certStep(
@@ -324,7 +330,7 @@ test.describe('Canary synthetic webhook control (Stripe test mode)', () => {
           try {
             await stripeClient.subscriptions.create({
               customer: customerId,
-              items: [{ price: priceId }],
+              items: [{ price: chargedPriceId }],
               default_payment_method: failing.id,
               payment_behavior: 'error_if_incomplete',
             });
@@ -343,7 +349,7 @@ test.describe('Canary synthetic webhook control (Stripe test mode)', () => {
       // the REAL webhook route.
       const completed = await materializeTestCheckoutCompletion(stripeClient, {
         sessionId: successSession.sessionId,
-        priceId,
+        priceId: chargedPriceId,
         appUserId,
         email: PRODCERT_CLAIM_CANARY_EMAIL,
       });

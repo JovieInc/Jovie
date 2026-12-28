@@ -686,7 +686,7 @@ export function AdminContactsTable({
         <AdminDataTable
           data={rows}
           columns={ADMIN_CONTACT_COLUMNS}
-          rowMode='dense'
+          rowMode='compact'
           getRowId={row => row.dedupeKey}
           getRowTestId={() => 'admin-contact-row'}
           isRowSelected={row => selectedId === row.dedupeKey}

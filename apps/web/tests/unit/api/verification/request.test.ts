@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { POST } from '@/app/api/verification/request/route';
+import { getEntitlements } from '@/lib/entitlements/registry';
 
 const mockWithDbSession = vi.hoisted(() => vi.fn());
 const mockCaptureError = vi.hoisted(() => vi.fn());
@@ -74,7 +75,10 @@ describe('POST /api/verification/request', () => {
       async (callback: (clerkUserId: string) => Promise<NextResponse>) =>
         callback('clerk_123')
     );
-    mockEntitlements.mockResolvedValue({ canBeVerified: true, isPro: true });
+    mockEntitlements.mockResolvedValue({
+      canBeVerified: getEntitlements('pro').booleans.canBeVerified,
+      isPro: true,
+    });
     mockLimit
       .mockResolvedValueOnce([
         {
@@ -109,7 +113,7 @@ describe('POST /api/verification/request', () => {
 
   it('rejects when canBeVerified is false', async () => {
     mockEntitlements.mockResolvedValueOnce({
-      canBeVerified: false,
+      canBeVerified: getEntitlements('free').booleans.canBeVerified,
       isPro: false,
     });
 

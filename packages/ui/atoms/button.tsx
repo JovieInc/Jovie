@@ -7,6 +7,7 @@ import { Check } from 'lucide-react';
 import * as React from 'react';
 
 import {
+  ACTION_BUTTON_MIN_HEIGHT_CLASSNAME,
   ACTION_BUTTON_MOBILE_HIT_TARGET_PX,
   ACTION_BUTTON_VISIBLE_HEIGHT_PX,
   BUTTON_SIZE_NAMES,
@@ -48,15 +49,18 @@ const BUTTON_VARIANT_CLASSES: Record<ButtonVariant, string> = {
 const ICON_HIT_TARGET_44 =
   'before:absolute before:left-1/2 before:top-1/2 before:h-11 before:w-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-[""]';
 
-// Every text size name is a compatibility alias for the founder-selected
-// 28px minimum face, with one typography/padding contract and a 44px minimum
+// Each legacy text size name is a compatibility alias for the founder-selected
+// 32px minimum face, with one typography/padding contract and a 44px minimum
 // hit target. Auto height preserves native text growth; the target grows with it.
-const TEXT_BUTTON_CLASSES =
-  'h-auto min-h-7 px-2.5 text-xs before:absolute before:left-1/2 before:top-1/2 before:h-full before:min-h-11 before:min-w-11 before:w-full before:-translate-x-1/2 before:-translate-y-1/2 before:content-[""]';
+const TEXT_HIT_TARGET = `before:absolute before:left-1/2 before:top-1/2 before:h-full before:min-h-11 before:min-w-11 before:w-full before:-translate-x-1/2 before:-translate-y-1/2 before:content-[""]`;
+
+const TEXT_BUTTON_CLASSES = `h-auto ${ACTION_BUTTON_MIN_HEIGHT_CLASSNAME} px-2.5 text-xs ${TEXT_HIT_TARGET}`;
+const MARKETING_TEXT = `text-marketing-button leading-tight ${TEXT_HIT_TARGET}`;
 
 const BUTTON_SIZE_CLASSES: Record<ButtonSize, string> = {
   sm: TEXT_BUTTON_CLASSES,
   marketing: TEXT_BUTTON_CLASSES,
+  'marketing-header': `h-auto min-h-7 px-3 ${MARKETING_TEXT}`,
   md: TEXT_BUTTON_CLASSES,
   lg: TEXT_BUTTON_CLASSES,
   icon: `h-9 w-9 px-0 ${ICON_HIT_TARGET_44}`,
@@ -158,7 +162,6 @@ export interface ButtonProps
   readonly destructive?: boolean;
 }
 
-// Helper to compute data-state attribute
 function getDataState(loading: boolean, isDisabled: boolean): string {
   if (loading) return 'loading';
   if (isDisabled) return 'disabled';
@@ -186,7 +189,6 @@ function ButtonLoadingSpinner({
   );
 }
 
-// Button content wrapper
 function ButtonContent({
   loading,
   children,
@@ -238,9 +240,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       destructive,
     });
     const normalizedSize = normalizeButtonSize(size);
-    // Fail closed: only selections with a source-backed Pen master carry the
-    // canonical Pen identity. Unmapped combinations render without the
-    // attribute rather than claiming another master's root.
+    // Only exact, source-backed selections carry a Pen identity.
     const penMaster = resolveButtonPenMaster({
       variant: normalizedVariant.variant,
       size: normalizedSize,
@@ -287,12 +287,21 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const sharedProps = {
       ref,
       className: cn(
-        buttonVariants({
-          variant: normalizedVariant.variant,
-          size: normalizedSize,
-        }),
+        normalizedSize === 'marketing-header' &&
+          !normalizedVariant.destructive &&
+          (normalizedVariant.variant === 'primary' ||
+            normalizedVariant.variant === 'ghost')
+          ? `ui-marketing-action press rounded-full ${BUTTON_SIZE_CLASSES[normalizedSize]}`
+          : buttonVariants({
+              variant: normalizedVariant.variant,
+              size: normalizedSize,
+            }),
         normalizedVariant.destructive &&
           DESTRUCTIVE_CLASSES[normalizedVariant.variant],
+        'data-page-toolbar-primary' in props && 'min-h-7',
+        normalizedSize === 'sm' &&
+          props['aria-haspopup'] === 'menu' &&
+          'min-h-7 [&:not(:is(header,th,[role=columnheader])_*)]:min-h-8',
         className,
         isDisabled && 'pointer-events-none'
       ),

@@ -5,8 +5,7 @@ import { APP_ROUTES } from '@/constants/routes';
  *
  * Keep this table exact-path and small. Do not invent marketing pages here.
  * /product is DESIGN_READY — Drive is shipping the real marketing route.
- * /you and /u temporarily redirect to /claim (307) until the parked claim
- * page replaces them. Both handles are reserved.
+ * /you and /u are the claim page. Both handles stay reserved.
  * Root /music and /shows are 410 only; profile paths stay /{username}/music|shows.
  */
 
@@ -130,19 +129,95 @@ export const PUBLIC_URL_POLICY = [
   },
   {
     path: '/you',
-    action: 'redirect',
-    destination: APP_ROUTES.CLAIM,
-    status: 307,
+    action: 'shipping',
     owner: 'web',
-    note: 'Temporary claim alias (JOV-17949). Any capitalisation, query string kept. Reserve the handle.',
+    note: 'Claim page (JOV-18097). Handle reserved.',
   },
   {
     path: '/u',
+    action: 'shipping',
+    owner: 'web',
+    note: 'Same claim page as /you. Handle reserved. Canonical is /you.',
+  },
+  {
+    path: '/company',
     action: 'redirect',
-    destination: APP_ROUTES.CLAIM,
+    destination: APP_ROUTES.ABOUT,
+    status: 308,
+    owner: 'web',
+    note: 'Common guess for the company page.',
+  },
+  {
+    path: '/team',
+    action: 'redirect',
+    destination: APP_ROUTES.ABOUT,
     status: 307,
     owner: 'web',
-    note: 'Temporary claim alias (JOV-17949). Any capitalisation, query string kept. Reserve the handle.',
+    note: 'No team page. Temporary, so one can ship here.',
+  },
+  {
+    path: '/careers',
+    action: 'redirect',
+    destination: APP_ROUTES.ABOUT,
+    status: 307,
+    owner: 'web',
+    note: 'No open roles page. Temporary, so one can ship here.',
+  },
+  {
+    path: '/jobs',
+    action: 'redirect',
+    destination: APP_ROUTES.ABOUT,
+    status: 307,
+    owner: 'web',
+    note: 'No open roles page. Temporary, so one can ship here.',
+  },
+  {
+    path: '/help',
+    action: 'redirect',
+    destination: APP_ROUTES.SUPPORT,
+    status: 308,
+    owner: 'web',
+    note: 'Common guess for support.',
+  },
+  {
+    path: '/faq',
+    action: 'redirect',
+    destination: APP_ROUTES.SUPPORT,
+    status: 308,
+    owner: 'web',
+    note: 'Common guess for support. Handle reserved.',
+  },
+  {
+    path: '/contact',
+    action: 'redirect',
+    destination: APP_ROUTES.SUPPORT,
+    status: 307,
+    owner: 'web',
+    note: 'Until a contact page ships. Root only; profile contact stays at /{username}/contact.',
+  },
+  {
+    path: '/downloads',
+    action: 'redirect',
+    destination: APP_ROUTES.DOWNLOAD,
+    status: 308,
+    owner: 'web',
+    note: 'Plural alias.',
+  },
+  {
+    path: '/features',
+    action: 'redirect',
+    destination: APP_ROUTES.PRODUCT,
+    status: 308,
+    owner: 'web',
+    note: 'Common guess for the product page.',
+  },
+  {
+    path: '/legal',
+    action: 'redirect',
+    destination: APP_ROUTES.LEGAL_TERMS,
+    status: 308,
+    owner: 'web',
+    note: 'No legal index page. Terms link to the other policies.',
   },
 ] as const satisfies readonly PublicUrlPolicyEntry[];
 
@@ -164,7 +239,11 @@ export function resolvePublicUrlGone(pathname: string): boolean {
 
 export function getSitemapExcludedPublicPaths(): readonly string[] {
   return PUBLIC_URL_POLICY.filter(
-    entry => entry.action === 'redirect' || entry.action === 'gone'
+    (entry: PublicUrlPolicyEntry) =>
+      entry.action === 'redirect' ||
+      entry.action === 'gone' ||
+      entry.action === 'hold' ||
+      entry.path === '/u'
   ).map(entry => entry.path);
 }
 

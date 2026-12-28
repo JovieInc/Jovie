@@ -71,7 +71,7 @@
 .identityContainer {
   container-type: inline-size;
 }
-/* The dense row has a 24px content box, smaller than the default 32px badge. */
+/* Center the badge inside the fixed cell. */
 .identityContainer .table [data-table-cell-content="stable"] {
   display: flex;
   align-items: center;
@@ -90,9 +90,9 @@
 
 @container (max-width: 639px) {
   .identityContainer .table {
-    /* Match the 44px person row and its two-line cell budget. */
-    --table-row-height: 2.75rem !important;
-    --table-cell-content-height: 2.25rem !important;
+    /* Match the 48px phone row and its two-line cell budget. */
+    --table-row-height: var(--phone-list-row-height) !important;
+    --table-cell-content-height: 2.5rem !important;
     table-layout: auto;
   }
   .identityContainer .table :global(.system-b-table-row-height) {
@@ -119,7 +119,8 @@
     grid-template-rows: 1rem 1rem;
     width: 100%;
   }
-  .identityContainer .identityLabel > :first-child {
+  .identityContainer .identityLabel > :first-child,
+  .identityContainer .identityLabel > :first-child > :first-child {
     width: auto;
     font-size: var(--text-app);
     line-height: 1rem;
@@ -138,6 +139,8 @@
   }
   .identityContainer .mobileStatus > span {
     min-height: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     line-height: 1rem;
     white-space: nowrap;
   }

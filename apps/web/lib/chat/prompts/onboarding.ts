@@ -1,3 +1,4 @@
+import { claims } from '@/lib/billing/offer/claims';
 import {
   FREE_PROFILE_TRUTH,
   formatPublicPriceDisplay,
@@ -52,7 +53,7 @@ const PRO_PRICE_DISPLAY = formatPublicPriceDisplay(getPublicPriceClaim('pro'));
 
 export const ONBOARDING_PRICING_TRUTH = [
   `Free: ${FREE_PROFILE_TRUTH}`,
-  `${getPlanDisplayName('pro')}: ${PRO_PRICE_DISPLAY}. ${PRO_TRIAL_TRUTH} Upgrading takes a card at checkout and renews monthly until cancelled. ${PRO_SELF_SERVE_TRUTH}`,
+  `${getPlanDisplayName('pro')}: ${PRO_PRICE_DISPLAY}. ${PRO_TRIAL_TRUTH} Upgrading takes a card at checkout and renews monthly until cancelled. ${PRO_SELF_SERVE_TRUTH} ${claims(['billing.refund'])}`,
   'Never say the trial turns into an automatic charge: it ends into the free profile unless the artist chooses to upgrade.',
   `Max: ${MAX_EARLY_ACCESS_TRUTH}`,
   'Quote only these facts. Never cite other prices, discounts, or comparisons.',

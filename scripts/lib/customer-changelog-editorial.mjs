@@ -232,3 +232,39 @@ export function checkChangelogPictures({
   }
   return errors;
 }
+
+const productFaces = new Set(['Inter', 'Satoshi Variable']);
+
+/** Chromium reports the actual glyph sources, including mixed fallback runs. */
+export function assertChangelogFonts(fonts) {
+  if (
+    !fonts.length ||
+    fonts.some(
+      font =>
+        !font.isCustomFont ||
+        !productFaces.has(font.familyName) ||
+        !(font.glyphCount > 0)
+    )
+  ) {
+    throw new Error(
+      'Missing or fallback changelog fonts: ' + JSON.stringify(fonts)
+    );
+  }
+}
+
+export function isChangelogCapture(src, sha256, captures) {
+  // The sole pre-check picture retained unchanged. Replacements need proof.
+  if (
+    src === '/images/changelog/private-artist-match.webp' &&
+    sha256 ===
+      'd40758da00fbd94fcdde9de5ee331cfdd2713aa014c5b1d03d24dd5bc7c6805d'
+  )
+    return true;
+  const capture = captures[src];
+  return (
+    capture?.sha256 === sha256 &&
+    Array.isArray(capture.fonts) &&
+    capture.fonts.length > 0 &&
+    capture.fonts.every(face => productFaces.has(face))
+  );
+}
