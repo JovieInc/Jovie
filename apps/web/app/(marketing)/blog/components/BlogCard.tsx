@@ -5,6 +5,7 @@ import type {
   BlogPostSummary,
   ResolvedAuthor,
 } from '@/lib/blog/presentation-contracts';
+import './blog.css';
 
 export interface BlogCardProps {
   readonly post: BlogPostSummary;
@@ -27,7 +28,7 @@ export function BlogCover({
 }) {
   if (!post.image) return null;
   return (
-    <div className='relative aspect-[12/5] overflow-hidden rounded-lg bg-surface-3'>
+    <div className='blog-cover'>
       <Image
         src={post.image}
         alt={post.imageAlt ?? ''}
@@ -73,7 +74,7 @@ export function BlogCard({ post, author, variant = 'default' }: BlogCardProps) {
             }
           />
         ) : (
-          <div aria-hidden className='aspect-[12/5] rounded-lg bg-surface-3' />
+          <div aria-hidden className='blog-cover' />
         )}
         <h2
           id={titleId}

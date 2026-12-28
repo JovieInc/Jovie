@@ -162,7 +162,7 @@ export function BlogPostPage({
       {/* The text keeps the centre; the contents list lives in the margin. */}
       <MarketingContainer width='page' className='pb-16 sm:pb-24'>
         <div>
-          <div className='grid grid-cols-1 gap-x-12 xl:grid-cols-[1fr_minmax(0,var(--ds-prose-max))_1fr]'>
+          <div className='blog-article-grid'>
             {/* Main content */}
             <div className='mx-auto w-full min-w-0 max-w-prose-canonical xl:col-start-2'>
               <MarketingContentProse html={post.html} />

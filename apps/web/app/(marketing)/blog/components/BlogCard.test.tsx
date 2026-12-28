@@ -51,7 +51,7 @@ describe('BlogCard editorial navigation', () => {
   it('shows one film-wide cover with no words printed on it', () => {
     const { container } = render(<BlogCard post={post} author={author} />);
     const cover = container.querySelector('img')?.parentElement;
-    expect(cover).toHaveClass('aspect-[12/5]');
+    expect(cover).toHaveClass('blog-cover');
     expect(cover).toHaveTextContent('');
     expect(
       screen.getByRole('link', { name: name => name.includes(post.title) })
