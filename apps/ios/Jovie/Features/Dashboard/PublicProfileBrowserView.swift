@@ -156,6 +156,15 @@ struct PublicProfileURLPolicy: Equatable {
 /// resume (lock-screen / Media Session `play`), which reads as a dead player.
 enum PublicProfileBrowserMediaPolicy {
   static func configure(_ configuration: WKWebViewConfiguration) {
+    // CompactArtistIdentity reserves 44pt for our arrow instead of docking
+    // a second photo. This main-frame layout hint never changes shared URLs.
+    configuration.userContentController.addUserScript(
+      WKUserScript(
+        source: "window.jovieProfileBack = true;",
+        injectionTime: .atDocumentStart,
+        forMainFrameOnly: true
+      )
+    )
     configuration.allowsInlineMediaPlayback = true
     configuration.mediaTypesRequiringUserActionForPlayback = []
   }
@@ -271,8 +280,7 @@ enum WebPlaybackAudioSessionPolicy {
 final class PublicProfileBrowserModel: NSObject, ObservableObject, WKNavigationDelegate {
   @Published private(set) var isLoading = true
   @Published private(set) var canGoBack = false
-  @Published private(set) var canGoForward = false
-  @Published private(set) var errorMessage: String?
+  @Published private(set) var didFail = false
 
   let webView: WKWebView
 
@@ -295,10 +303,16 @@ final class PublicProfileBrowserModel: NSObject, ObservableObject, WKNavigationD
 
     webView.navigationDelegate = self
     webView.allowsBackForwardNavigationGestures = true
+    webView.isOpaque = false
+    webView.scrollView.contentInsetAdjustmentBehavior = .never
+    webView.scrollView.alwaysBounceVertical = true
+    let refresh = UIRefreshControl()
+    refresh.addTarget(self, action: #selector(reload), for: .valueChanged)
+    webView.scrollView.refreshControl = refresh
   }
 
   func load() {
-    errorMessage = nil
+    didFail = false
     isLoading = true
 
     if ProcessInfo.processInfo.arguments.contains("-ui-testing-public-profile-error"),
@@ -306,39 +320,31 @@ final class PublicProfileBrowserModel: NSObject, ObservableObject, WKNavigationD
     {
       didPresentUITestFailure = true
       isLoading = false
-      errorMessage = "Couldn't load this profile."
+      didFail = true
       return
     }
 
-    if ProcessInfo.processInfo.arguments.contains("-ui-testing-ready") {
-      webView.loadHTMLString(
-        "<html><body style='background:#0a0a0b;color:white;font:24px -apple-system;padding:32px'>Public Profile</body></html>",
-        baseURL: initialURL
-      )
-      // The ready fixture is fully local; mark load complete synchronously so
-      // the UI-test ready marker does not depend on WKWebView delegate timing.
-      isLoading = false
+    if let html = LaunchFixtures.publicProfileHTML {
+      webView.loadHTMLString(html, baseURL: initialURL)
       return
     }
 
     webView.load(URLRequest(url: initialURL))
   }
 
-  func goBack() {
-    guard webView.canGoBack else { return }
-    webView.goBack()
+  func backOrDismiss(_ dismiss: () -> Void) {
+    if webView.canGoBack {
+      webView.goBack()
+    } else {
+      dismiss()
+    }
   }
 
-  func goForward() {
-    guard webView.canGoForward else { return }
-    webView.goForward()
-  }
-
-  func reload() {
-    errorMessage = nil
+  @objc func reload() {
+    didFail = false
     isLoading = true
 
-    if webView.url == nil {
+    if webView.url == nil || LaunchFixtures.publicProfileHTML != nil {
       load()
     } else {
       webView.reload()
@@ -373,7 +379,7 @@ final class PublicProfileBrowserModel: NSObject, ObservableObject, WKNavigationD
   }
 
   func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation?) {
-    errorMessage = nil
+    didFail = false
     isLoading = true
     updateNavigationState(webView)
   }
@@ -397,24 +403,25 @@ final class PublicProfileBrowserModel: NSObject, ObservableObject, WKNavigationD
 
   private func showLoadFailure(_ error: Error, in webView: WKWebView) {
     let nsError = error as NSError
+    webView.scrollView.refreshControl?.endRefreshing()
     guard nsError.code != NSURLErrorCancelled else { return }
 
     isLoading = false
-    errorMessage = "Couldn't load this profile."
+    didFail = true
     updateNavigationState(webView)
   }
 
   private func refuseNavigation(in webView: WKWebView) {
     isLoading = false
     if webView.url == nil {
-      errorMessage = "Couldn't load this profile."
+      didFail = true
     }
     updateNavigationState(webView)
   }
 
   private func updateNavigationState(_ webView: WKWebView) {
     canGoBack = webView.canGoBack
-    canGoForward = webView.canGoForward
+    if !isLoading { webView.scrollView.refreshControl?.endRefreshing() }
   }
 }
 
@@ -439,11 +446,10 @@ struct PublicProfileBrowserView: View {
   }
 
   var body: some View {
-    VStack(spacing: 0) {
-      toolbar
-
+    ZStack(alignment: .topLeading) {
       ZStack {
         PublicProfileWebView(webView: model.webView)
+          .ignoresSafeArea(.container, edges: .vertical)
           .accessibilityIdentifier("public-profile-web-view")
 
         // Hermetic UI-test marker (JOV-7763): under -ui-testing-ready the model
@@ -455,7 +461,7 @@ struct PublicProfileBrowserView: View {
         // fixture has finished (not loading, no error).
         if ProcessInfo.processInfo.arguments.contains("-ui-testing-ready"),
            !model.isLoading,
-           model.errorMessage == nil
+           !model.didFail
         {
           Text("Public Profile")
             .accessibilityIdentifier("public-profile-content-ready")
@@ -474,23 +480,36 @@ struct PublicProfileBrowserView: View {
             .accessibilityLabel("Loading Public Profile")
         }
 
-        if let errorMessage = model.errorMessage {
-          VStack(spacing: JovieSpacing.large) {
-            Text(errorMessage)
-              .font(JovieFont.body(size: 16, weight: .medium))
-              .foregroundStyle(JovieColor.textPrimary)
-
-            Button("Retry") {
-              model.reload()
-            }
-            .buttonStyle(JoviePillButtonStyle(filled: true))
-            .frame(maxWidth: 220)
+        if model.didFail {
+          ScrollView {
+            JovieEmptyState(
+              artwork: .bare, title: "Your page didn’t load",
+              detail: "Fans can still see it. Check your connection.",
+              action: .init(label: "Try again", id: "public-profile-retry") { model.reload() }
+            )
+            .padding(.horizontal, JovieSpacing.large)
           }
+          .scrollBounceBehavior(.basedOnSize)
           .frame(maxWidth: .infinity, maxHeight: .infinity)
           .background(JovieColor.backgroundBase)
+          .accessibilityElement(children: .contain)
           .accessibilityIdentifier("public-profile-browser-error")
         }
       }
+
+      Button {
+        model.backOrDismiss { dismiss() }
+      } label: {
+        Image(systemName: "arrow.backward")
+          .font(.system(size: 20, weight: .regular))
+          .foregroundStyle(JovieColor.textPrimary)
+          .frame(width: 44, height: 44)
+          .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel(model.canGoBack ? "Back" : "Close Public Profile")
+      .accessibilityIdentifier(model.canGoBack ? "public-profile-browser-back" : "public-profile-browser-close")
+      .padding(.leading, 20)
     }
     .background(JovieColor.backgroundBase.ignoresSafeArea())
     .task {
@@ -499,70 +518,6 @@ struct PublicProfileBrowserView: View {
     }
     .onDisappear {
       WebPlaybackAudioSessionPolicy.deactivate()
-    }
-  }
-
-  private var toolbar: some View {
-    HStack(spacing: JovieSpacing.medium) {
-      Button {
-        dismiss()
-      } label: {
-        Image(systemName: "xmark")
-      }
-      .buttonStyle(JovieIconButtonStyle())
-      .accessibilityLabel("Close Public Profile")
-      .accessibilityIdentifier("public-profile-browser-close")
-
-      Spacer()
-
-      // One trailing action only (ios-nav-one-trailing-action, JOV-5354):
-      // back/forward/reload live in a single Actions overflow menu.
-      Menu {
-        Button {
-          model.goBack()
-        } label: {
-          Label("Back", systemImage: "chevron.left")
-        }
-        .disabled(!model.canGoBack)
-        .accessibilityIdentifier("public-profile-browser-back")
-
-        Button {
-          model.goForward()
-        } label: {
-          Label("Forward", systemImage: "chevron.right")
-        }
-        .disabled(!model.canGoForward)
-        .accessibilityIdentifier("public-profile-browser-forward")
-
-        Button {
-          model.reload()
-        } label: {
-          Label("Reload", systemImage: "arrow.clockwise")
-        }
-        .accessibilityIdentifier("public-profile-browser-reload")
-      } label: {
-        Image(systemName: "ellipsis")
-          .font(.system(size: 17, weight: .semibold))
-          .foregroundStyle(JovieColor.textPrimary)
-          .frame(
-            width: JovieIconButtonStyle.targetSize,
-            height: JovieIconButtonStyle.targetSize
-          )
-          .background(JovieColor.surface1, in: Circle())
-          .overlay {
-            Circle().stroke(JovieColor.borderDefault, lineWidth: 1)
-          }
-      }
-      .accessibilityLabel("Actions")
-      .accessibilityIdentifier("public-profile-browser-actions")
-    }
-    .padding(.horizontal, JovieSpacing.large)
-    .padding(.vertical, JovieSpacing.small)
-    .background(JovieColor.backgroundBase)
-    .overlay(alignment: .bottom) {
-      Rectangle()
-        .fill(JovieColor.borderSubtle)
-        .frame(height: 1)
     }
   }
 }

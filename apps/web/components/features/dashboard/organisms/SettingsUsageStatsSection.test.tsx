@@ -111,6 +111,7 @@ describe('SettingsUsageStatsSection certificate', () => {
   it('keeps loading, empty and RTL states accessible', async () => {
     mockQuery(undefined, { isLoading: true });
     const loading = renderSection();
+    expect(document.querySelectorAll('.skeleton')).toHaveLength(3);
     expect(
       screen.getByRole('status', { name: 'Loading Usage' })
     ).toBeInTheDocument();

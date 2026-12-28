@@ -54,7 +54,7 @@ describe('SmartLinkCell', () => {
     );
   });
 
-  it('names the canonical paid plan on the scheduled upsell', () => {
+  it('explains when music links appear without selling countdowns', () => {
     render(
       <SmartLinkCell
         release={{ ...baseRelease, status: 'scheduled' }}
@@ -65,7 +65,7 @@ describe('SmartLinkCell', () => {
 
     expect(screen.getByTestId('smart-link-locked-release-1')).toHaveAttribute(
       'title',
-      `Smart link goes live on release day. Upgrade to ${PRO_NAME} for pre-release pages.`
+      'Listening links appear on release day.'
     );
   });
 

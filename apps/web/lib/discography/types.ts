@@ -100,6 +100,10 @@ import type { CanvasStatus } from '@/lib/services/canvas/types';
 export type { CanvasStatus } from '@/lib/services/canvas/types';
 
 export interface ReleaseViewModel {
+  libraryState?: {
+    approvalStatus: import('@/lib/library/approval-status').LibraryApprovalStatus;
+    profileVisibility: import('@/lib/library/profile-visibility').LibraryProfileVisibility;
+  };
   /** Only public addresses can be shared with tracking parameters. */
   isPublicLink?: boolean;
   visitorBlocker?: VisitorBlocker | null;
@@ -172,6 +176,7 @@ export interface ReleaseViewModel {
    * the row hides its sparkline.
    */
   weeklyClickSeries?: readonly number[] | null;
+  discoveryPending?: boolean;
   providerCounts?: ProviderConfidenceSummary;
   /** Latest AI-generated release pitch draft or legacy per-platform pitch set */
   generatedPitches?: {

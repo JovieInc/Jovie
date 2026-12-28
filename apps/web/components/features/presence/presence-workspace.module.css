@@ -119,7 +119,8 @@
     grid-template-rows: 1rem 1rem;
     width: 100%;
   }
-  .identityContainer .identityLabel > :first-child {
+  .identityContainer .identityLabel > :first-child,
+  .identityContainer .identityLabel > :first-child > :first-child {
     width: auto;
     font-size: var(--text-app);
     line-height: 1rem;

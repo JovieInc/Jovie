@@ -69,6 +69,9 @@ function minimizeDeezerTrack(body) {
 }
 
 function minimizeDeezerSearch(body) {
+  // A quota or edge body has no `data` array. Keeping the error code stops a
+  // 403 from being stored as an empty catalog.
+  if (body?.error) return { error: pick(body.error, ['type', 'code']) };
   const rows = Array.isArray(body?.data) ? body.data : [];
   return { data: rows.map(minimizeDeezerTrack) };
 }

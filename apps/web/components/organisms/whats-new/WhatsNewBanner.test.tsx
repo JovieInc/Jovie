@@ -114,7 +114,7 @@ describe('WhatsNewBannerView', () => {
     expect(banner.className).not.toMatch(/(?:^|\s)z-/);
   });
 
-  it('counts multiple unseen updates and links the changelog index', () => {
+  it('counts multiple unseen updates and links the displayed post', () => {
     render(
       <WhatsNewBannerView
         unseen={{
@@ -129,7 +129,7 @@ describe('WhatsNewBannerView', () => {
     expect(screen.getByText("What's New · 2 updates")).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: "See What's New" })
-    ).toHaveAttribute('href', 'https://jov.ie/changelog');
+    ).toHaveAttribute('href', FEED.entries[0].url);
   });
 
   it('dismisses from the button and from Escape', () => {

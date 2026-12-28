@@ -39,32 +39,14 @@ const mockState = vi.hoisted(() => ({
     hometown: 'Chicago, IL',
     activeSinceYear: 2019,
     profileEditVersion: 1,
-    links: [
-      {
-        id: 'link-a',
-        title: 'Alpha',
-        url: 'https://alpha.example',
-        platform: 'alpha',
-        isVisible: true,
-        version: 1,
-      },
-      {
-        id: 'link-b',
-        title: 'Beta',
-        url: 'https://beta.example',
-        platform: 'beta',
-        isVisible: true,
-        version: 1,
-      },
-      {
-        id: 'link-c',
-        title: 'Gamma',
-        url: 'https://gamma.example',
-        platform: 'gamma',
-        isVisible: true,
-        version: 1,
-      },
-    ],
+    links: ['Alpha', 'Beta', 'Gamma'].map((title, index) => ({
+      id: `link-${'abc'[index]}`,
+      title,
+      url: `https://${title.toLowerCase()}.example`,
+      platform: title.toLowerCase(),
+      isVisible: true,
+      version: 1,
+    })),
     profilePath: '/artist',
     dspConnections: {
       spotify: { connected: false, artistName: null },
@@ -82,6 +64,7 @@ const mockState = vi.hoisted(() => ({
   searchParams: new URLSearchParams(),
   destination: '/app/profiles',
   toastSuccess: vi.fn(),
+  signatureInput: vi.fn(),
   toastError: vi.fn(),
 }));
 
@@ -241,7 +224,10 @@ vi.mock('@/features/dashboard/molecules/ProfilePaySurface', () => ({
 }));
 
 vi.mock('@/features/dashboard/molecules/useEmailSignatureMenuAction', () => ({
-  useEmailSignatureMenuAction: () => ({ action: {}, modal: null }),
+  useEmailSignatureMenuAction: (input: unknown) => {
+    mockState.signatureInput(input);
+    return { action: {}, modal: null };
+  },
 }));
 
 vi.mock('@/lib/queries', async () => {
@@ -397,6 +383,20 @@ describe('ProfileContactSidebar a11y', () => {
     const { container } = renderSidebar();
     expect(container).toHaveTextContent('Profile private.');
     await expectNoA11yViolations(container);
+  });
+});
+
+describe('ProfileContactSidebar email signature', () => {
+  it('builds the signature from the profile alone, not its links', () => {
+    mockState.signatureInput.mockClear();
+    renderSidebar();
+    expect(mockState.signatureInput).toHaveBeenLastCalledWith({
+      name: 'Artist',
+      handle: 'artist',
+      tagline: 'pop • Los Angeles, CA',
+      avatarUrl: null,
+      hideJovieBranding: undefined,
+    });
   });
 });
 
@@ -572,6 +572,9 @@ describe('ProfileContactSidebar optimistic mutation sequencing', () => {
     expect(status).toHaveAttribute('data-state', 'saved');
     expect(screen.getByTestId('profile-contact-tabbed-card')).toBe(card);
     expect(screen.getByTestId('profile-rail-mutation-status')).toBe(status);
+    // Emptied saves '', not null, which would bring the song bio back.
+    await user.click(screen.getByRole('button', { name: 'Empty bio' }));
+    expect(mockState.profileCalls[1]?.variables.updates).toEqual({ bio: '' });
   });
 
   it('serializes one request at a time and coalesces queued values to the newest intent', async () => {

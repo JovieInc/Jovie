@@ -48,7 +48,7 @@ it('requires review of every new public address or action', () => {
      "LibrarySurface.tsx 1",
      "ProfileSmartLinkAnalytics.tsx 1",
      "ReleaseEditDialog.tsx 1",
-     "ReleaseSmartLinkAnalytics.tsx 6",
+     "ReleaseSmartLinkAnalytics.tsx 7",
      "ReleaseTrackList.tsx 1",
      "ShellReleaseRow.tsx 2",
      "ShopifyStoreCard.tsx 2",

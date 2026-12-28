@@ -191,7 +191,7 @@ describe('OvieLauncherRail loading geometry', () => {
     const skeleton = screen.getByTestId('ovie-launcher-skeleton');
     const frames = skeleton.querySelectorAll('fieldset');
     const slotCounts = Array.from(frames).map(
-      frame => frame.querySelectorAll('.animate-pulse').length
+      frame => frame.querySelectorAll('.skeleton').length
     );
     const primaryCounts = (['internal', 'external'] as const).map(
       group =>

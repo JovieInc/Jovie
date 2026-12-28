@@ -150,7 +150,6 @@ describe('app-shell Tailwind context boundary (JOV-2269)', () => {
       '@custom-variant dark',
       '@theme {',
       '@theme inline {',
-      '@utility scale-press',
       '--color-sidebar:',
     ]) {
       expect(FOUNDATION_CSS).toContain(needle);

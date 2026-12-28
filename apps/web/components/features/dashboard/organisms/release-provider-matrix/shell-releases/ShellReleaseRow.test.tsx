@@ -297,5 +297,10 @@ describe('ShellReleaseRow Pen geometry (40px rows, fixed art slot)', () => {
     const art = slot?.querySelector<HTMLElement>('[data-artwork-state]');
     expect(art?.style.width).toBe(`${SHELL_RELEASE_ART_SLOT_PX}px`);
     expect(art?.style.height).toBe(`${SHELL_RELEASE_ART_SLOT_PX}px`);
+    expect(art?.querySelector('canvas')).toBeInTheDocument();
+    expect(art?.querySelector('img')).toHaveAttribute(
+      'src',
+      release.artworkUrl
+    );
   });
 });

@@ -31,9 +31,15 @@ export type OnboardingUpgradeOfferKind =
  * The reverse trial every new claim starts carries Pro entitlements but is
  * not a purchase: trialing artists are exactly who the offer is for.
  */
-export async function isAlreadyOnUpgradePlan(): Promise<boolean> {
+export async function getUpgradePlanState() {
   const entitlements = await getCurrentUserEntitlements().catch(() => null);
-  return entitlements?.isPro === true && entitlements.isTrialing !== true;
+  return {
+    alreadyOnPlan:
+      entitlements?.isPro === true && entitlements.isTrialing !== true,
+    trialDaysRemaining: entitlements?.isTrialing
+      ? entitlements.trialDaysRemaining
+      : null,
+  };
 }
 
 /**

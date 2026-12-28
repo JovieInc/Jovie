@@ -9,7 +9,7 @@ import {
   ShareableLinkRow,
 } from '@/components/molecules/drawer';
 import { VisitorNotice } from '@/components/molecules/VisitorNotice';
-import { BASE_URL } from '@/constants/domains';
+import { BASE_URL, PUBLIC_DISPLAY_HOST } from '@/constants/domains';
 import { copyReleaseLink } from '@/features/dashboard/organisms/releases/release-actions';
 import { copyToClipboard } from '@/hooks/useClipboard';
 import {
@@ -89,6 +89,7 @@ async function fetchReleaseAnalytics(
 const numberFormatter = new Intl.NumberFormat();
 
 interface ReleaseSmartLinkAnalyticsProps {
+  readonly isExample?: boolean;
   readonly release: Release;
   readonly analyticsOverride?: ReleaseSidebarAnalytics | null;
   readonly artistName?: string | null;
@@ -121,13 +122,17 @@ function ReleaseSmartLinkControl({
   release,
   artistName,
   helperText,
+  isExample,
 }: {
+  readonly isExample: boolean;
   readonly release: Release;
   readonly artistName?: string | null;
   readonly helperText?: string;
 }) {
   const smartLinkUrl = `${BASE_URL}${release.smartLinkPath}`;
-  const smartLinkLabel = smartLinkUrl.replace(/^https?:\/\//u, '');
+  const smartLinkLabel = isExample
+    ? PUBLIC_DISPLAY_HOST + release.smartLinkPath
+    : smartLinkUrl.replace(/^https?:\/\//u, '');
   const shareItems = useMemo(() => {
     if (!release.isPublicLink || /[?#]/.test(release.smartLinkPath)) return [];
     const items = buildTrackedShareDropdownItems({
@@ -173,7 +178,7 @@ function ReleaseSmartLinkControl({
         data-testid='release-smart-link-control'
       >
         <ShareableLinkRow
-          url={smartLinkUrl}
+          url={isExample ? `https://${smartLinkLabel}` : smartLinkUrl}
           displayValue={smartLinkLabel}
           density='rail'
           className='min-w-0 flex-1 border-0'
@@ -216,6 +221,7 @@ export function ReleaseSmartLinkAnalytics({
   release,
   analyticsOverride,
   artistName,
+  isExample = false,
   variant = 'card',
 }: ReleaseSmartLinkAnalyticsProps) {
   const [data, setData] = useState<ReleaseSidebarAnalytics | null>(
@@ -325,7 +331,11 @@ export function ReleaseSmartLinkAnalytics({
         release.visitorBlocker ? (
           <VisitorNotice blocker={release.visitorBlocker} />
         ) : release.smartLinkPath ? (
-          <ReleaseSmartLinkControl release={release} artistName={artistName} />
+          <ReleaseSmartLinkControl
+            isExample={isExample}
+            release={release}
+            artistName={artistName}
+          />
         ) : undefined
       }
     />

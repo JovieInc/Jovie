@@ -706,7 +706,8 @@ describe('ProfileCompactTemplate', () => {
     );
   });
 
-  it('shows the artist photo as an 80px portrait with only the verified glyph over it', async () => {
+  const portraitSize = 'size-24 md:max-h-20 md:max-w-20';
+  it('reserves a 96px phone portrait capped at 80px from md with only the verified glyph', async () => {
     render(
       <ProfileCompactTemplate
         mode='profile'
@@ -730,14 +731,12 @@ describe('ProfileCompactTemplate', () => {
     expect(artistPhoto).not.toBeNull();
     expect(artistPhoto?.getAttribute('alt') ?? '').toBe('');
     expect(artistPhoto?.className).not.toContain('grayscale');
-    expect(artistPhoto?.closest('.h-20.w-20')).not.toBeNull();
-    // Verified is a glyph with a tooltip, never the visible word.
+    expect(artistPhoto?.closest('.size-24')).toHaveClass(portraitSize);
     const verified = within(identity).getByRole('img', {
       name: 'Verified Jovie Profile',
     });
     expect(verified).toHaveAttribute('title', 'Verified Jovie Profile');
     expect(identity).not.toHaveTextContent(/verified/i);
-    // The cover no longer hosts a photo; it is floating chrome only.
     expect(screen.getByTestId('profile-cover').querySelector('img')).toBeNull();
   });
 
@@ -757,7 +756,7 @@ describe('ProfileCompactTemplate', () => {
     ).toBeInTheDocument();
   });
 
-  it('opens the release credits drawer from the profile credits trigger', async () => {
+  it('anchors modal drawers to the desktop shell sheet container', () => {
     render(
       <ProfileCompactTemplate
         mode='profile'
@@ -765,66 +764,16 @@ describe('ProfileCompactTemplate', () => {
         socialLinks={[]}
         contacts={[]}
         releases={mockReleases}
-        releaseCredits={[
-          { role: 'producer', label: 'Producer', entries: [] },
-          {
-            role: 'main_artist',
-            label: 'Main artist',
-            entries: [
-              {
-                artistId: 'artist-1',
-                name: 'Test Artist',
-                handle: null,
-                role: 'main_artist',
-                position: 0,
-              },
-            ],
-          },
-        ]}
       />
     );
-
-    // No raw credits control in the shell; the entry lives in the menu.
-    expect(
-      screen.queryByRole('button', { name: 'Release credits' })
-    ).toBeNull();
-    const drawerProps = mockProfileUnifiedDrawer.mock.calls.at(-1)?.[0] as {
-      onOpenReleaseCredits?: () => void;
-    };
-    expect(drawerProps.onOpenReleaseCredits).toBeTypeOf('function');
-    act(() => drawerProps.onOpenReleaseCredits?.());
-
-    const drawer = await screen.findByRole('dialog', { name: 'Credits' });
-    expect(within(drawer).getByText('Main artist')).toBeInTheDocument();
-    expect(within(drawer).queryByText('Producer')).toBeNull();
 
     // The desktop surface slot owns a sheet container that anchors modal
     // drawers to the desktop shell (route DOM certification, JOV-6915).
-    const sheetContainer = document.querySelector('[data-sheet-container]');
-    expect(sheetContainer).not.toBeNull();
-    expect(
-      sheetContainer?.querySelector(
-        '[data-testid="mock-profile-desktop-surface"]'
-      )
-    ).not.toBeNull();
-  });
-
-  it('hides the release credits menu entry when every credit group is empty', () => {
-    render(
-      <ProfileCompactTemplate
-        mode='profile'
-        artist={mockArtist}
-        socialLinks={[]}
-        contacts={[]}
-        releases={mockReleases}
-        releaseCredits={[{ role: 'producer', label: 'Producer', entries: [] }]}
-      />
+    const sheetContainers = document.querySelectorAll('[data-sheet-container]');
+    expect(sheetContainers).toHaveLength(1);
+    expect(sheetContainers[0]).toContainElement(
+      screen.getByTestId('mock-profile-desktop-surface')
     );
-
-    const drawerProps = mockProfileUnifiedDrawer.mock.calls.at(-1)?.[0] as {
-      onOpenReleaseCredits?: () => void;
-    };
-    expect(drawerProps.onOpenReleaseCredits).toBeUndefined();
   });
 
   it('keeps the identity header without a portrait image when a profile has no real photo', () => {
@@ -839,7 +788,8 @@ describe('ProfileCompactTemplate', () => {
     );
 
     const identity = screen.getByTestId('profile-identity-header');
-    expect(identity.querySelector('.h-20.w-20')).not.toBeNull();
+    expect(identity.querySelector('.size-24')).toHaveClass(portraitSize);
+    expect(identity.querySelector('img')).toBeNull();
     expect(screen.queryByTestId('profile-identity-verified')).toBeNull();
   });
 

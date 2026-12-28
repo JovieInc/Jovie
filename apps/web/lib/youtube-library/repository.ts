@@ -36,6 +36,7 @@ import {
   youtubeVideos,
 } from '@/lib/db/schema/youtube-library';
 import type { CatalogRecording } from './isrc';
+import { notStagedUpload, STAGED_PUBLIC_UPLOAD } from './public-upload-state';
 
 /** Postgres parameter/row comfort limit for batch writes. */
 const BATCH_SIZE = 200;
@@ -108,8 +109,19 @@ export const drizzleYouTubeLibraryRepository: YouTubeLibraryRepository = {
         .values(batch)
         .onConflictDoUpdate({
           target: [youtubeVideos.channelId, youtubeVideos.videoId],
+          setWhere: and(
+            drizzleSql`${youtubeVideos.creatorProfileId} = excluded.creator_profile_id`,
+            or(
+              drizzleSql`excluded.privacy_status IS DISTINCT FROM ${STAGED_PUBLIC_UPLOAD}`,
+              and(
+                eq(youtubeVideos.privacyStatus, STAGED_PUBLIC_UPLOAD),
+                drizzleSql`${youtubeVideos.lastSyncedAt} <= excluded.last_synced_at`
+              )
+            )
+          ),
           set: {
             title: drizzleSql`excluded.title`,
+            publishedAt: drizzleSql`excluded.published_at`,
             description: drizzleSql`excluded.description`,
             durationSeconds: drizzleSql`excluded.duration_seconds`,
             privacyStatus: drizzleSql`excluded.privacy_status`,
@@ -232,9 +244,12 @@ export const drizzleYouTubeLibraryRepository: YouTubeLibraryRepository = {
       })
       .from(youtubeVideos)
       .where(
-        or(
-          isNull(youtubeVideos.lastSyncedAt),
-          lt(youtubeVideos.lastSyncedAt, cutoff)
+        and(
+          notStagedUpload(),
+          or(
+            isNull(youtubeVideos.lastSyncedAt),
+            lt(youtubeVideos.lastSyncedAt, cutoff)
+          )
         )
       );
   },

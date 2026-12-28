@@ -20,7 +20,7 @@
   },
   "counts": {
     "combine-observation-wrapper": {
-      "apps/ios/Jovie/Features/Dashboard/PublicProfileBrowserView.swift": 5,
+      "apps/ios/Jovie/Features/Dashboard/PublicProfileBrowserView.swift": 4,
       "apps/macos/MenuMonitor/Sources/MenuMonitor/MenuMonitorApp.swift": 2,
       "apps/macos/MenuMonitor/Sources/MenuMonitor/ShippingStatusStore.swift": 7
     },

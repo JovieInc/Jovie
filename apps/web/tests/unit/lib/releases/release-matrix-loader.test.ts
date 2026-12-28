@@ -22,6 +22,9 @@ vi.mock('@/lib/releases/visitor-links.server', () => ({
   withVisitorLinks: (rows: unknown[]) => rows,
 }));
 
+vi.mock('@/lib/library/profile-visibility.server', () => ({
+  getLibraryProfileStateMapForProfile: vi.fn(async () => new Map()),
+}));
 vi.mock('next/cache', () => ({
   unstable_cache: (fn: () => Promise<unknown>, keyParts: unknown[]) => {
     const cacheKey = JSON.stringify(keyParts);
@@ -55,9 +58,6 @@ vi.mock('@/lib/discography/queries', () => ({
 vi.mock('@/lib/db/queries/analytics', () => ({
   getWeeklyReleaseClickCounts: mocks.getWeeklyReleaseClickCounts,
   getWeeklyReleaseClickSeries: vi.fn().mockResolvedValue(new Map()),
-}));
-vi.mock('@/lib/discography/view-models', () => ({
-  buildProviderLabels: () => ({}),
 }));
 vi.mock('@/lib/releases/release-view-models', () => ({
   mapReleaseToViewModel: (

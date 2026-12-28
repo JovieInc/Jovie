@@ -5,12 +5,13 @@ import { Ellipsis, Share } from 'lucide-react';
 import Image from 'next/image';
 import './OnboardingSaveStep.css';
 import NextLink from 'next/link';
-import { lazy, Suspense, useId } from 'react';
+import { lazy, Suspense, useEffect, useId } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { getProfileUrl } from '@/constants/domains';
 import { APP_ROUTES } from '@/constants/routes';
 import { useShareLink } from '@/hooks/useShareLink';
 import { track } from '@/lib/analytics';
+import { trackSetupOnce } from '@/lib/analytics/signup-funnel-client';
 import {
   previewArtistName,
   toPreviewArtistRecord,
@@ -44,6 +45,9 @@ export function OnboardingLiveStep({
   const headingId = useId();
   const { share, copied } = useShareLink();
   useOnboardingCheckoutReturn(APP_ROUTES.START);
+  useEffect(() => {
+    trackSetupOnce({ step: 'page_shown', reason: live ? undefined : 'held' });
+  }, [live]);
   const { username } = preview.artist;
   const name = previewArtistName(preview.artist);
 
@@ -127,16 +131,25 @@ const ProfileSurfacePreview = lazy(async () => ({
 export function OnboardingPagePreview({
   preview,
   showReleases = false,
-}: Readonly<{ preview: UpgradePreview; showReleases?: boolean }>) {
+  upgradeLabel,
+}: Readonly<{
+  preview: UpgradePreview;
+  showReleases?: boolean;
+  upgradeLabel?: string;
+}>) {
   const { username } = preview.artist;
   const name = previewArtistName(preview.artist);
   if (showReleases && preview.releases.length) {
     return (
       <ErrorBoundary fallback={null}>
         <Suspense fallback={null}>
-          <figure className='system-b-onboarding-live-phone' data-catalog>
+          <figure
+            className='system-b-onboarding-live-phone overflow-hidden'
+            data-testid={upgradeLabel ? 'upgrade-profile-preview' : undefined}
+            data-catalog
+          >
             <figcaption className='sr-only'>
-              {`${name}’s page at jov.ie/${username}`}
+              {upgradeLabel ?? `${name}’s page at jov.ie/${username}`}
             </figcaption>
             <div
               inert
@@ -159,9 +172,12 @@ export function OnboardingPagePreview({
     );
   }
   return (
-    <figure className='system-b-onboarding-live-phone'>
+    <figure
+      className='system-b-onboarding-live-phone overflow-hidden'
+      data-testid={upgradeLabel ? 'upgrade-profile-preview' : undefined}
+    >
       <figcaption className='sr-only'>
-        {`${name}’s page at jov.ie/${username}`}
+        {upgradeLabel ?? `${name}’s page at jov.ie/${username}`}
       </figcaption>
       <div inert aria-hidden data-testid='onboarding-live-page'>
         <div className='absolute right-5 top-5 flex gap-5'>
@@ -180,12 +196,13 @@ export function OnboardingPagePreview({
         ) : null}
         <span
           dir='auto'
-          className='max-w-full truncate text-2xl leading-8 tracking-tight'
+          className='max-w-full text-balance text-center text-2xl leading-8 tracking-tight wrap-anywhere'
         >
           {name}
         </span>
         <span
           dir='ltr'
+          title={`jov.ie/${username}`}
           className='max-w-full truncate text-xs text-secondary-token'
         >
           <span>jov.ie/</span>

@@ -70,6 +70,7 @@ export interface LibraryAssetSource {
 }
 
 export interface LibraryReleaseAsset {
+  readonly isPublicLink?: boolean;
   readonly profileId?: string;
   readonly itemKind?: LibraryItemKind;
   readonly id: string;
@@ -97,6 +98,8 @@ export interface LibraryReleaseAsset {
   readonly providerCount: number;
   readonly providers: readonly LibraryProviderLink[];
   readonly hasLyrics: boolean;
+  readonly lyrics?: string | null;
+  readonly document?: CreatorDocumentListItem;
   readonly hasArtwork: boolean;
   readonly hasVideoLinks: boolean;
   readonly assetKinds: readonly LibraryAssetKind[];
@@ -188,27 +191,21 @@ export function getLibraryDrawerHeroClass(ratio: LibraryAspectRatio): string {
 
 function normalizeHttpUrl(value: string | null | undefined): string | null {
   const trimmed = value?.trim() ?? '';
-  if (!/^https?:\/\//i.test(trimmed)) return null;
-  return trimmed;
+  return /^https?:\/\//i.test(trimmed) ? trimmed : null;
 }
 
 function resolveLibraryApprovalStatus(
   assetId: string,
-  approvalStatusByAssetId?: ReadonlyMap<string, LibraryApprovalStatus>
+  approvals?: ReadonlyMap<string, LibraryApprovalStatus>
 ): LibraryApprovalStatus {
-  return (
-    approvalStatusByAssetId?.get(assetId) ?? DEFAULT_LIBRARY_APPROVAL_STATUS
-  );
+  return approvals?.get(assetId) ?? DEFAULT_LIBRARY_APPROVAL_STATUS;
 }
 
 function resolveLibraryProfileVisibility(
   assetId: string,
-  profileVisibilityByAssetId?: ReadonlyMap<string, LibraryProfileVisibility>
+  visibility?: ReadonlyMap<string, LibraryProfileVisibility>
 ): LibraryProfileVisibility {
-  return (
-    profileVisibilityByAssetId?.get(assetId) ??
-    DEFAULT_LIBRARY_PROFILE_VISIBILITY
-  );
+  return visibility?.get(assetId) ?? DEFAULT_LIBRARY_PROFILE_VISIBILITY;
 }
 
 export function buildLibraryReleaseAssets(
@@ -239,11 +236,9 @@ export function buildLibraryReleaseAssets(
     const hasArtwork = Boolean(artworkUrl);
     const hasLyrics = Boolean(release.lyrics?.trim());
     const hasVideoLinks = Boolean(release.hasVideoLinks);
-    const assetKinds: LibraryAssetKind[] = [];
-    if (hasArtwork) assetKinds.push('artwork');
-    if (previewUrl && previewVerification === 'verified') {
+    const assetKinds: LibraryAssetKind[] = hasArtwork ? ['artwork'] : [];
+    if (previewUrl && previewVerification === 'verified')
       assetKinds.push('preview');
-    }
     if (hasLyrics) assetKinds.push('lyrics');
     if (providers.length > 0) assetKinds.push('providers');
     if (hasVideoLinks) assetKinds.push('video');
@@ -251,6 +246,7 @@ export function buildLibraryReleaseAssets(
     return {
       id: release.id,
       profileId: release.profileId,
+      isPublicLink: release.isPublicLink,
       title: release.title,
       artist: release.artistNames?.[0]?.trim() || ownerArtist,
       artworkUrl,
@@ -264,19 +260,20 @@ export function buildLibraryReleaseAssets(
       releaseDate: release.releaseDate ?? null,
       releaseType: release.releaseType,
       status: release.status,
-      approvalStatus: resolveLibraryApprovalStatus(
-        release.id,
-        approvalStatusByAssetId
-      ),
-      profileVisibility: resolveLibraryProfileVisibility(
-        release.id,
-        profileVisibilityByAssetId
-      ),
+      approvalStatus:
+        approvalStatusByAssetId?.get(release.id) ??
+        release.libraryState?.approvalStatus ??
+        DEFAULT_LIBRARY_APPROVAL_STATUS,
+      profileVisibility:
+        profileVisibilityByAssetId?.get(release.id) ??
+        release.libraryState?.profileVisibility ??
+        DEFAULT_LIBRARY_PROFILE_VISIBILITY,
       lifecycleStatus: release.deletedAt ? 'archived' : 'active',
       trackCount: release.totalTracks,
       providerCount: providers.length,
       providers,
       hasLyrics,
+      lyrics: release.lyrics,
       hasArtwork,
       hasVideoLinks,
       assetKinds,
@@ -449,6 +446,8 @@ export function buildLibraryDocumentAssets(
       description: document.plainText,
       updatedAt: document.updatedAt,
       documentStage: document.stage,
+      document,
+      linkedReleaseId: document.releaseId,
     };
     return {
       ...asset,

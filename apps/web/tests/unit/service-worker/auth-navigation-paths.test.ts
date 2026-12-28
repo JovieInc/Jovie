@@ -37,3 +37,31 @@ describe('auth navigation path policy', () => {
     expect(swSource).toContain('caches.match(OFFLINE_PAGE)');
   });
 });
+
+it('leaves slow Stripe returns and onboarding checkout to the browser', async () => {
+  const { runInNewContext } = await import('node:vm');
+  const handlers = new Map();
+  runInNewContext(swSource, {
+    URL,
+    self: {
+      addEventListener: (name: string, fn: unknown) => handlers.set(name, fn),
+    },
+  });
+  for (const path of [
+    '/billing/success?session_id=test',
+    '/billing/cancel',
+    '/onboarding/checkout',
+  ]) {
+    handlers.get('fetch')({
+      request: {
+        mode: 'navigate',
+        method: 'GET',
+        url: 'https://jov.ie' + path,
+      },
+      respondWith() {
+        throw new Error('intercepted');
+      },
+    });
+  }
+  expect(swSource).toContain('jovie-offline-v4');
+});

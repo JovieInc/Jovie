@@ -33,11 +33,11 @@ import {
   typography,
 } from '@/components/organisms/table/table.styles';
 import { AgentPulse } from '@/components/shell/AgentPulse';
-import { ArtworkThumb } from '@/components/shell/ArtworkThumb';
 import {
   EntityHoverLink,
   type EntityPopoverData,
 } from '@/components/shell/EntityPopover';
+import { TableArtwork } from '@/components/shell/TableArtwork';
 import { formatReleaseArtistLine } from '@/lib/discography/formatting';
 import type { ReleaseType, ReleaseViewModel } from '@/lib/discography/types';
 import { dropDateMeta } from '@/lib/format-drop-date';
@@ -169,7 +169,7 @@ const ArtworkCell = memo(function ArtworkCell({
       data-shell-release-art-slot=''
       className='relative grid h-8 w-8 shrink-0 place-items-center'
     >
-      <ArtworkThumb
+      <TableArtwork
         src={release.artworkUrl ?? ''}
         title={release.title}
         size={SHELL_RELEASE_ART_SLOT_PX}

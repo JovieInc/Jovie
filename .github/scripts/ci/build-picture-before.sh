@@ -2,9 +2,11 @@
 set -euo pipefail
 # Picture check: build main beside the change, so the two can be rendered side
 # by side. Expects the change's build in apps/web/.next/standalone and puts it
-# back there; main's build ends up in $RUNNER_TEMP/picture-before. The change
-# stays checked out afterwards. The workflow fetches main first, through the
-# retrying fetch. Uses the same build env as the change's build.
+# back there; main's build ends up beside it in apps/web/.next/picture-before,
+# because outside the repository its image library does not resolve and product
+# pictures come out at another quality. The change stays checked out afterwards.
+# The workflow fetches main first, through the retrying fetch. Uses the same
+# build env as the change's build.
 # One function, so bash has read all of it before the checkout swaps this file.
 build_before() {
   BASE_SHA="$PICTURE_CHECK_BASE_SHA"
@@ -16,8 +18,9 @@ build_before() {
   test -f apps/web/.next/standalone/apps/web/server.js
   HEAD_NOW="$(git rev-parse --verify 'HEAD^{commit}')"
   AFTER="$RUNNER_TEMP/picture-after"
-  BEFORE="$RUNNER_TEMP/picture-before"
-  rm -rf "$AFTER" "$BEFORE"
+  BUILT="$RUNNER_TEMP/picture-before"
+  BEFORE=apps/web/.next/picture-before
+  rm -rf "$AFTER" "$BUILT" "$BEFORE"
   mv apps/web/.next/standalone "$AFTER"
 
   # Turbo and the LFS pull can touch tracked files; the build output is ignored.
@@ -26,11 +29,12 @@ build_before() {
   git lfs pull --include 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**'
   pnpm turbo build --filter=@jovie/web
   test -f apps/web/.next/standalone/apps/web/server.js
-  mv apps/web/.next/standalone "$BEFORE"
+  mv apps/web/.next/standalone "$BUILT"
 
   git checkout --force --quiet --detach "$HEAD_NOW"
   pnpm install --frozen-lockfile --prefer-offline
   mv "$AFTER" apps/web/.next/standalone
+  mv "$BUILT" "$BEFORE"
   echo "Picture check: main $BASE_SHA is built in $BEFORE; the change $HEAD_NOW is back in place."
 }
 build_before

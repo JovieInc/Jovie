@@ -459,9 +459,9 @@ export function validatePublishedClaimReceipts(
  */
 export const SCOPED_CLAIM_SURFACE_HASHES = {
   '/compare/linktree':
-    '0f9003114c19022869046d91e99138fd73ce5a034ce636956867b4c78b7443a2',
+    'ff12becb1912d134f04e5f46f9a42e2a32fdfd5a5bd1801a48715369c4559d26',
   '/compare/linkfire':
-    'a521bb88f2b636677eb949473bfe0207980cfe5d5b5d738546b0a52def534185',
+    'fcde963a6436d3fee979aaaf8c9e2661b6cfeaaa9352932b13559fb2a5705e30',
   '/alternatives/linktree':
     'f921a9800b1dde66eb234a14d7bab3b59c52b3bd11f0b490b9d1fddd95be0160',
   '/alternatives/link-in-bio':
@@ -469,5 +469,5 @@ export const SCOPED_CLAIM_SURFACE_HASHES = {
   '/llms.txt':
     '7448b148f2b36f4e38c6d8da4deda68ee5f0de89f0deb8b37580861c60ef44a0',
   '/llms-full.txt':
-    '0791d3733a4f0c6c2acb00a7c67b12882dae5451e22879b9b0aa23a96a450b3d',
+    'b5b8b0effbb135037467e747efaefa94fe1c1cf0769f5d6993c277c8ef86ab23',
 } as const;

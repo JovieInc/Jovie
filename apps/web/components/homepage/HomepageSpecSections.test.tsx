@@ -44,6 +44,11 @@ describe('HomepageSpecSections', () => {
       })
     ).toBeTruthy();
     expect(screen.getByText('Spec subhead.')).toBeTruthy();
+    expect(screen.getByText('A verified badge')).toBeTruthy();
+    expect(screen.getByText('Once we’ve checked it’s you')).toBeTruthy();
+    expect(screen.queryByText(/download the emails/i)).toBeNull();
+    // Free pages have the countdown too, so the plan may not sell it.
+    expect(screen.queryByText(/countdown/i)).toBeNull();
     expect(screen.getByText('Spec profile headline.')).toBeTruthy();
     expect(screen.getByText('Spec gallery headline.')).toBeTruthy();
     // The claim actions come from the shared CTA intent, not the record.
@@ -81,7 +86,7 @@ describe('HomepageSpecSections', () => {
     const headings = [...container.querySelectorAll('h1, h2')].map(
       node => node.tagName
     );
-    expect(headings).toEqual(['H1', 'H2']);
+    expect(headings).toEqual(['H1', 'H2', 'H2', 'H2']);
     expect(container.querySelector('#request-invite')).toBeTruthy();
     await expectNoA11yViolations(container);
   });

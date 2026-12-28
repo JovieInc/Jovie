@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { permittedLogoAssetIds } from '@/data/product-truth/logo-permissions';
 import { wcag22AaAxeOptions } from '@/lib/a11y-gates/wcag-standard.cjs';
-import { PRO_CTA, PRO_NAME, PRO_PRICE } from './helpers/pro-offer';
+import { PRO_AMOUNT, PRO_NAME } from './helpers/pro-offer';
 import { expect, test } from './setup';
 import { SMOKE_TIMEOUTS, waitForHydration } from './utils/smoke-test-utils';
 
@@ -53,7 +53,7 @@ test.describe('Pricing Page', () => {
       ).toHaveAttribute('href', '/legal/privacy');
       await expect(page.getByTestId('marketing-footer-cta')).toHaveCount(0);
       await expect(page.locator('main')).toHaveCount(1);
-      await expect(page.locator('h1')).toHaveText('Pricing');
+      await expect(page.locator('h1')).toHaveText('Two weeks of Pro, free.');
       expect(
         await page.evaluate(
           () =>
@@ -88,285 +88,60 @@ test.describe('Pricing Page', () => {
     }
   });
 
-  test('displays pricing plans correctly', async ({ page }) => {
-    await expect(page).toHaveTitle(/Pricing|Jovie/);
-
-    await expect(page.locator('h1')).toHaveText('Pricing');
+  test('presents one paid plan and both real release screens in order', async ({
+    page,
+  }) => {
+    const main = page.getByRole('main');
+    await expect(page).toHaveTitle(/Pricing/);
+    await expect(main.locator('h1,h2')).toHaveText([
+      'Two weeks of Pro, free.',
+      'People join before it’s out.',
+      'Know which app to post.',
+      'Start with your next release.',
+    ]);
     await expect(
-      page.getByRole('heading', {
-        name: 'Public Jovie profile and audience capture',
-      })
+      main.locator('[data-testid^="marketing-pricing-plan-"]')
+    ).toHaveCount(1);
+    const offer = page.getByTestId('marketing-pricing-plan-pro');
+    await expect(offer).toContainText(PRO_NAME);
+    await expect(offer).toContainText(PRO_AMOUNT);
+    await expect(offer.getByRole('listitem')).toHaveText([
+      /^The first week of every release/,
+      /^A verified badge/,
+    ]);
+    await expect(
+      main.getByRole('img', { name: /Paper Satellites by Ivo Lindqvist/ })
+    ).toBeVisible();
+    await expect(main.getByText('Launch through day 7')).toBeVisible();
+    await expect(main.locator('dd')).toHaveText([
+      '412 taps',
+      '187 taps',
+      '96 taps',
+      '31 taps',
+      '8 taps',
+    ]);
+    await expect(
+      main.getByText(
+        /Enterprise|Compare all features|Frequently asked questions/
+      )
     ).toHaveCount(0);
-
-    // Check that the canonical pricing tiers are visible
-    await expect(page.getByTestId('marketing-pricing-plan-free')).toContainText(
-      'Free'
-    );
-    await expect(page.getByTestId('marketing-pricing-plan-free')).toContainText(
-      '$0'
-    );
-    await expect(page.getByTestId('marketing-pricing-plan-pro')).toContainText(
-      PRO_NAME
-    );
-    await expect(page.getByTestId('marketing-pricing-plan-pro')).toContainText(
-      'Self-serve'
-    );
-    await expect(page.getByTestId('marketing-pricing-plan-pro')).toContainText(
-      PRO_CTA
-    );
-    await expect(page.locator('.marketing-pricing-plan-card')).toHaveCount(2);
-    await expect(
-      page.getByTestId('marketing-pricing-plan-enterprise')
-    ).toHaveCount(0);
-    await expect(
-      page.getByTestId('marketing-pricing-roster-contact')
-    ).toHaveText('Managing a roster? Contact us.');
-    await expect(page.getByTestId('marketing-pricing-plan-max')).toHaveCount(0);
-    await expect(page.getByTestId('marketing-pricing-plan-team')).toHaveCount(
-      0
-    );
   });
 
-  for (const reducedMotion of ['no-preference', 'reduce'] as const) {
-    test(`keeps comparison text readable and plan selection coherent (${reducedMotion})`, async ({
+  for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+    test(`keeps the offer accessible with motion set to ${reducedMotion}`, async ({
       page,
     }) => {
       await page.emulateMedia({ reducedMotion });
-      for (const width of [320, 375, 390, 430, 720, 767, 768, 1024, 1440]) {
+      for (const width of [390, 1440]) {
         await page.setViewportSize({ width, height: 900 });
-        await page.evaluate(() => document.fonts.ready);
-        const chart = page.locator('.system-b-pricing-chart');
-        const table = chart.getByRole('table');
-        await expect(table).toHaveCount(1);
-        const assertReadableCells = async () => {
-          const collisions = await table.evaluate(element => {
-            const failures: string[] = [];
-            for (const cell of element.querySelectorAll('th, td')) {
-              const bounds = cell.getBoundingClientRect();
-              const walker = document.createTreeWalker(
-                cell,
-                NodeFilter.SHOW_TEXT
-              );
-              for (
-                let node = walker.nextNode();
-                node;
-                node = walker.nextNode()
-              ) {
-                if (
-                  !node.textContent?.trim() ||
-                  node.parentElement?.closest('.sr-only')
-                ) {
-                  continue;
-                }
-                const range = document.createRange();
-                range.selectNodeContents(node);
-                if (
-                  cell.closest('thead') &&
-                  range.getClientRects().length > 1
-                ) {
-                  failures.push(
-                    `Wrapped column heading: ${node.textContent.trim()}`
-                  );
-                }
-                for (const ink of range.getClientRects()) {
-                  if (
-                    ink.left < bounds.left - 1 ||
-                    ink.right > bounds.right + 1
-                  ) {
-                    failures.push(node.textContent.trim());
-                  }
-                }
-              }
-            }
-            return failures;
-          });
-          expect(collisions, `comparison painted text at ${width}px`).toEqual(
-            []
-          );
-          expect(
-            await table.evaluate(element => {
-              const shell = element.parentElement;
-              return !!shell && shell.scrollWidth <= shell.clientWidth + 1;
-            }),
-            `complete comparison fits its visible region at ${width}px`
-          ).toBe(true);
-        };
-        await assertReadableCells();
-        if (width < 768) {
-          const selector = chart.getByRole('combobox', {
-            name: 'Select Plan To Compare',
-          });
-          const pick = async (key: string, name: RegExp) => {
-            await selector.press('Enter');
-            await expect(
-              page.getByRole('option', { selected: true })
-            ).toBeFocused();
-            await page.keyboard.press(key);
-            const option = page.getByRole('option', { name });
-            await expect(option).toBeFocused();
-            await option.press('Enter');
-            await expect(selector).toBeFocused();
-            await expect(selector).toContainText(name);
-          };
-          await pick('f', /Free/);
-          await expect(
-            table.getByRole('columnheader', { name: /Free/ })
-          ).toContainText('$0');
-          await expect(
-            table
-              .getByRole('rowheader', { name: 'Audience email capture' })
-              .locator('..')
-              .getByRole('cell')
-          ).toHaveText('Unlimited');
-          await expect(
-            table
-              .getByRole('rowheader', {
-                name: 'Pre-release & countdown pages',
-              })
-              .locator('..')
-              .getByRole('cell')
-          ).toHaveText('Not included');
-          await assertReadableCells();
-          await pick(PRO_NAME.charAt(0).toLowerCase(), new RegExp(PRO_NAME));
-          await expect(
-            table.getByRole('columnheader', { name: new RegExp(PRO_NAME) })
-          ).toContainText(PRO_PRICE);
-          await expect(
-            table
-              .getByRole('rowheader', { name: 'Audience email capture' })
-              .locator('..')
-              .getByRole('cell')
-          ).toHaveText('Unlimited');
-          await expect(
-            table
-              .getByRole('rowheader', {
-                name: 'Pre-release & countdown pages',
-              })
-              .locator('..')
-              .getByRole('cell')
-          ).toHaveText('Included');
-          await assertReadableCells();
-          await selector.press('Tab');
-          const closingAction = page
-            .getByTestId('marketing-section-cta')
-            .getByRole('link', { name: PRO_CTA });
-          await expect(closingAction).toBeFocused();
-          await expect(closingAction).toHaveAttribute(
-            'href',
-            '/start?plan=pro&interval=month'
-          );
-          await page.keyboard.press('Shift+Tab');
-          await expect(selector).toBeFocused();
-          await pick('f', /Free/);
-          await expect(
-            table.getByRole('columnheader', { name: /Free/ })
-          ).toContainText('$0');
-          await expect(
-            table
-              .getByRole('rowheader', { name: 'Audience email capture' })
-              .locator('..')
-              .getByRole('cell')
-          ).toHaveText('Unlimited');
-          await expect(
-            table
-              .getByRole('rowheader', {
-                name: 'Pre-release & countdown pages',
-              })
-              .locator('..')
-              .getByRole('cell')
-          ).toHaveText('Not included');
-          await assertReadableCells();
-          await selector.press('Tab');
-          await expect(closingAction).toBeFocused();
-          await expect(closingAction).toHaveAttribute(
-            'href',
-            '/start?plan=pro&interval=month'
-          );
-          await page.keyboard.press('Shift+Tab');
-          await expect(selector).toBeFocused();
-          await pick(PRO_NAME.charAt(0).toLowerCase(), new RegExp(PRO_NAME));
-          await expect(
-            table.getByRole('columnheader', { name: new RegExp(PRO_NAME) })
-          ).toContainText(PRO_PRICE);
-          await expect(
-            table
-              .getByRole('rowheader', { name: 'Audience email capture' })
-              .locator('..')
-              .getByRole('cell')
-          ).toHaveText('Unlimited');
-          await expect(
-            table
-              .getByRole('rowheader', {
-                name: 'Pre-release & countdown pages',
-              })
-              .locator('..')
-              .getByRole('cell')
-          ).toHaveText('Included');
-          await selector.press('Tab');
-          await expect(selector).not.toBeFocused();
-          await expect(closingAction).toBeFocused();
-          await expect(closingAction).toHaveAttribute(
-            'href',
-            '/start?plan=pro&interval=month'
-          );
-        } else {
-          await expect(chart.getByRole('combobox')).toHaveCount(0);
-          await expect(
-            table.getByRole('columnheader', { name: /Free/ })
-          ).toContainText('$0');
-          await expect(
-            table.getByRole('columnheader', { name: new RegExp(PRO_NAME) })
-          ).toContainText(PRO_PRICE);
-        }
-        if (width === 320) {
-          const accessibility = await new AxeBuilder({ page })
-            .include('.system-b-pricing-chart')
-            .options(wcag22AaAxeOptions())
-            .analyze();
-          expect(accessibility.violations).toEqual([]);
-        }
+        const audit = await new AxeBuilder({ page })
+          .include('[data-testid="marketing-pricing-plan-pro"]')
+          .options(wcag22AaAxeOptions())
+          .analyze();
+        expect(audit.violations).toEqual([]);
       }
     });
   }
-
-  test('keeps centered pricing and plan features readable at narrow and wide widths', async ({
-    page,
-  }) => {
-    for (const width of [390, 768, 1440]) {
-      await page.setViewportSize({ width, height: 900 });
-      const hero = page.getByTestId('marketing-section-hero');
-      await expect(hero.locator('img')).toHaveCount(0);
-      await expect(hero.locator('h1')).toHaveText('Pricing');
-      await expect
-        .poll(() =>
-          page
-            .locator('.marketing-pricing-plan-card__features li')
-            .evaluateAll(items =>
-              items.every(item => {
-                const text = item.querySelector('span');
-                return (
-                  !!text &&
-                  text.getBoundingClientRect().width >=
-                    item.getBoundingClientRect().width - 2
-                );
-              })
-            )
-        )
-        .toBe(true);
-      await expect(
-        page.locator('.marketing-pricing-plan-card__features li svg')
-      ).toHaveCount(0);
-      await expect
-        .poll(() =>
-          page.evaluate(
-            () =>
-              document.documentElement.scrollWidth <=
-              document.documentElement.clientWidth
-          )
-        )
-        .toBe(true);
-    }
-  });
 
   test('keeps campaign attribution when legacy launch pricing links redirect', async ({
     page,
@@ -382,55 +157,21 @@ test.describe('Pricing Page', () => {
     await expect(page).toHaveURL(
       /\/pricing\?utm_source=release-email&utm_campaign=fall$/
     );
-    await expect(page.locator('h1')).toHaveText('Pricing');
+    await expect(page.locator('h1')).toHaveText('Two weeks of Pro, free.');
   });
 
   test('has working call-to-action buttons', async ({ page }) => {
-    const freeTierCta = page
-      .getByRole('link', { name: 'Claim my free profile' })
-      .first();
-    await expect(freeTierCta).toBeVisible();
-    await expect(freeTierCta).toHaveAttribute(
-      'href',
-      /\/start\?starter_prompt=/
-    );
+    const free = page.getByRole('link', { name: 'Start Free', exact: true });
+    await expect(free).toHaveCount(2);
+    for (const link of await free.all()) {
+      await expect(link).toBeVisible();
+      await expect(link).toHaveAttribute('href', '/start');
+    }
     await expect(
-      page.getByTestId('marketing-pricing-plan-pro').getByRole('link', {
-        name: PRO_CTA,
-      })
+      page
+        .getByTestId('marketing-pricing-plan-pro')
+        .getByRole('link', { name: 'Get Pro today' })
     ).toHaveAttribute('href', '/start?plan=pro&interval=month');
-    await expect(
-      page.getByTestId('marketing-pricing-roster-contact').getByRole('link', {
-        name: 'Contact us.',
-      })
-    ).toHaveAttribute('href', 'mailto:support@jov.ie');
-    const pricingCardCtasAreCentered = await page
-      .locator('.marketing-pricing-plan-card')
-      .evaluateAll(cards =>
-        cards.map(card => {
-          const cta = card.querySelector<HTMLElement>(
-            '.marketing-pricing-plan-card__cta'
-          );
-          const cardRect = card.getBoundingClientRect();
-          const ctaRect = cta?.getBoundingClientRect();
-          if (!ctaRect) return false;
-          return (
-            Math.abs(
-              cardRect.left +
-                cardRect.width / 2 -
-                (ctaRect.left + ctaRect.width / 2)
-            ) <= 1 && ctaRect.right <= cardRect.right
-          );
-        })
-      );
-    expect(pricingCardCtasAreCentered).toEqual([true, true]);
-    await expect(
-      page.getByTestId('marketing-section-hero').getByRole('link')
-    ).toHaveCount(0);
-
-    await expect(
-      page.getByRole('heading', { name: 'Compare all features' })
-    ).toBeVisible();
   });
 
   test('shows pricing tier details', async ({ page }) => {

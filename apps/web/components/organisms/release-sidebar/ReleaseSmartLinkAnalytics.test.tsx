@@ -52,6 +52,14 @@ describe('ReleaseSmartLinkAnalytics', () => {
       })
     ).toBeNull();
   });
+
+  it('shows the public host in example text and its tooltip', () => {
+    render(<ReleaseSmartLinkAnalytics release={mockRelease} isExample />);
+    expect(screen.getByText('jov.ie/artist/night-ferry')).toHaveAttribute(
+      'title',
+      'https://jov.ie/artist/night-ferry'
+    );
+  });
   it('renders the production profile host in the smart link, never a loopback URL', () => {
     const profileHost = new URL(BASE_URL).host;
 

@@ -1,5 +1,5 @@
 import { neon } from '@neondatabase/serverless';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, type Response, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
 import { readClaimVerification } from '@/lib/claim/claim-verification';
 import { issueGoldenPathInvitation } from '@/lib/testing/golden-path-invitation-fixture';
@@ -9,6 +9,7 @@ import {
   getAdminCredentials,
   hasAdminCredentials,
 } from '../helpers/auth';
+import { checkoutViewport } from './helpers/checkout-pairs';
 import {
   assertNoForeignImportResidue,
   selectGoldenPathArtist,
@@ -107,6 +108,7 @@ const IS_REQUIRED_GOLDEN_PATH = process.env.GOLDEN_PATH_REQUIRED === '1';
 // With a fixture Insight but no finished work, Home shows only the greeting
 // and composer. The session and artist identity come from the real journey.
 async function verifyHomeWelcome(page: Page) {
+  const originalViewport = page.viewportSize();
   let chatPosts = 0;
   const watchPosts = (request: import('@playwright/test').Request) => {
     if (
@@ -247,7 +249,7 @@ async function verifyHomeWelcome(page: Page) {
     navigation.dispose();
     page.off('request', watchPosts);
     await page.unroute('**/api/insights/summary');
-    await page.setViewportSize({ width: 1280, height: 720 });
+    if (originalViewport) await page.setViewportSize(originalViewport);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
   }
 }
@@ -436,7 +438,7 @@ async function createFreshUserOnce(page: Page, lockedHandle: string) {
   }
   const preparedAuth = await prepareGoldenPathEmailOtp(page, {
     email,
-    entryPath: `/start?handle=entry-${lockedHandle}`,
+    entryPath: 'current-setup',
     recovery: {
       lockedHandle,
       initialEmail: email.replace('gp-', 'gp-abandoned-'),
@@ -508,17 +510,12 @@ async function driveAnonymousOnboardingJourney(page: Page, handle: string) {
       });
     });
   }
-  const [openerResponse] = await Promise.all([
-    page.waitForResponse(
-      candidate =>
-        candidate.request().method() === 'POST' &&
-        new URL(candidate.url()).pathname === '/api/chat',
-      { timeout: 60_000 }
-    ),
-    page.getByTestId('homepage-primary-cta').click(),
-  ]);
-  expect(openerResponse.status()).toBe(200);
-  await expect(page).toHaveURL(/\/start\?.*starter_prompt=/);
+  const start = new URL(APP_ROUTES.START, page.url());
+  const cta = page.getByTestId('homepage-primary-cta');
+  await expect(cta).toHaveRole('link');
+  await expect(cta).toHaveAccessibleName('Claim your profile');
+  await page.getByTestId('homepage-primary-cta').click();
+  await expect(page).toHaveURL(start.href);
   if (!isPreviewCertification()) {
     await expect
       .poll(
@@ -532,37 +529,28 @@ async function driveAnonymousOnboardingJourney(page: Page, handle: string) {
       )
       .toBe('1');
   }
-  const input = page.locator('[aria-label="Chat message input" i]');
-  // An opener that asks for the artist lands on step 1 (JOV-17962).
-  const whoInput = page.locator('[data-onboarding-who-input]');
-  const anyInput = input.or(whoInput);
-  await expect(anyInput).toBeVisible({ timeout: 30_000 });
-  await expect(anyInput).toBeEditable({ timeout: 60_000 });
+  const input = page.getByRole('combobox', { name: /^Who are you\?$/ });
+  await expect(input).toBeVisible({ timeout: 30_000 });
+  await expect(input).toBeEditable({ timeout: 60_000 });
   await captureBranch(page, 'new-empty');
-  const musicConfirm = page.getByTestId('onboarding-music-confirm');
-  const sendButton = page.getByRole('button', { name: 'Send message' });
+
+  // A blank /start sends its first chat turn when the artist submits a link.
+  const chat = new URL('/api/chat', start).href;
+  const isChatPost = (res: Response) =>
+    res.request().method() === 'POST' && res.url() === chat;
   const sendChatMessage = async (text: string) => {
-    const onWhoStep = await whoInput.isVisible();
-    if (onWhoStep) await whoInput.fill(text);
-    else await fillControlledInputUntilEnabled(input, sendButton, text);
+    const sendButton = page.getByTestId('onboarding-who-use-link');
+    await fillControlledInputUntilEnabled(input, sendButton, text);
     const [response] = await Promise.all([
-      page.waitForResponse(
-        candidate =>
-          candidate.request().method() === 'POST' &&
-          new URL(candidate.url()).pathname === '/api/chat'
-      ),
-      onWhoStep ? whoInput.press('Enter') : sendButton.click(),
+      page.waitForResponse(isChatPost, { timeout: 60_000 }),
+      sendButton.click(),
     ]);
     expect(response.status()).toBe(200);
-    // An artist opens step 2, which answers with a button, not a field.
-    await expect(input.or(musicConfirm)).toBeEnabled({ timeout: 60_000 });
     return response;
   };
-
-  // The product receives the real artist URL and resolves it through the
-  // canonical deterministic onboarding engine. No tool event, profile field,
-  // or catalog row is synthesized by the test.
   const artistResponse = await sendChatMessage(TEST_SPOTIFY_ARTIST.url);
+  const musicConfirm = page.getByTestId('onboarding-music-confirm');
+  await expect(musicConfirm).toBeEnabled({ timeout: 60_000 });
   expect(artistResponse.headers()['x-onboarding-fallback']).toMatch(
     /^confirm_artist:/
   );
@@ -600,11 +588,7 @@ async function driveAnonymousOnboardingJourney(page: Page, handle: string) {
   await expect(confirmHandle).toBeEnabled({ timeout: 30_000 });
   await captureBranch(page, 'claim-handle');
   const [confirmedHandleResponse] = await Promise.all([
-    page.waitForResponse(
-      candidate =>
-        candidate.request().method() === 'POST' &&
-        new URL(candidate.url()).pathname === '/api/chat'
-    ),
+    page.waitForResponse(isChatPost),
     confirmHandle.click(),
   ]);
   expect(confirmedHandleResponse.status()).toBe(200);
@@ -695,7 +679,9 @@ async function driveAnonymousOnboardingJourney(page: Page, handle: string) {
   await expect(page.getByTestId('onboarding-step-headline')).toHaveText(
     'Save your page'
   );
-  await expect(input).toHaveCount(0);
+  await expect(page.locator('[aria-label="Chat message input" i]')).toHaveCount(
+    0
+  );
 
   return { conversationId, previewText, fallback };
 }
@@ -737,9 +723,10 @@ async function createFreshUser(page: Page, lockedHandle: string) {
 test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () => {
   test.describe.configure({ mode: 'serial', retries: 0 });
 
-  // Fresh browser — no inherited auth state
   test.use({ storageState: { cookies: [], origins: [] } });
   test.use({ colorScheme: 'dark' });
+  const size = checkoutViewport(process.env.GOLDEN_PATH_CHECKOUT_VIEWPORT);
+  if (size) test.use({ viewport: size });
   test.afterEach(() => finishStoryboard());
 
   // Teardown: release only the bindings of identities this run created. The
@@ -831,10 +818,6 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
       timeout: 30_000,
     });
 
-    // The certified homepage (JOV-5864) routes onboarding through /start chat.
-    // The hero's conversion control carries the homepage-primary-cta testid in
-    // both certified states: the name search when open, or the waitlist-gated
-    // Request access link while prelaunch (JOV-6794) — never a command center.
     await expect(page.getByTestId('homepage-primary-cta')).toBeVisible({
       timeout: 20_000,
     });
@@ -884,7 +867,22 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
       `Protected Golden Path fixture is already owned; refusing to detach ${TEST_SPOTIFY_ARTIST.id}: ${JSON.stringify(conflictingProfiles)}`
     ).toHaveLength(0);
 
-    await exerciseGoogleProviderRecovery(page);
+    // Probe recovery in a second tab so the artist stays on Save your page.
+    const recoveryPage = await page.context().newPage();
+    try {
+      await exerciseGoogleProviderRecovery(recoveryPage);
+      await recoveryPage.goto(`/start?handle=entry-${uniqueHandle}`, {
+        waitUntil: 'domcontentloaded',
+        timeout: 60_000,
+      });
+      await expect(
+        recoveryPage
+          .getByText('jov.ie/' + uniqueHandle, { exact: true })
+          .first()
+      ).toBeVisible();
+    } finally {
+      await recoveryPage.close();
+    }
     const { email, betterAuthUserId, claimPayload } = await createFreshUser(
       page,
       uniqueHandle
@@ -1266,6 +1264,7 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
         previewText,
         importedReleaseTitle: String(importedRelease.title),
         onboardingCookies,
+        purchased: track === 'paid',
       });
       await visitGoldenPathDashboard(page);
       await captureKeyframe(page, 'dashboard');

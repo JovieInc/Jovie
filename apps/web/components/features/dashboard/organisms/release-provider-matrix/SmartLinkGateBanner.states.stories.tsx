@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { expect, within } from 'storybook/test';
 import { queryKeys } from '@/lib/queries/keys';
 import type { BillingStatusData } from '@/lib/queries/useBillingStatusQuery';
+import { LocalCheckoutApi } from '@/tests/fixtures/upgrade-checkout-story';
 import { SmartLinkGateBanner } from './SmartLinkGateBanner';
 
 const freeBilling: BillingStatusData = {
@@ -27,7 +28,9 @@ function BillingStoryShell({ children }: { readonly children: ReactNode }) {
   queryClient.setQueryData(queryKeys.billing.status(), freeBilling);
   return (
     <QueryClientProvider client={queryClient}>
-      <div className='max-w-md'>{children}</div>
+      <LocalCheckoutApi reply='pending'>
+        <div className='max-w-md'>{children}</div>
+      </LocalCheckoutApi>
     </QueryClientProvider>
   );
 }
@@ -74,10 +77,10 @@ export const PermissionDeniedUnreleasedOnFreePlan: Story = {
   args: { mode: 'unreleased', unreleasedCount: 1 },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    await expect(canvas.getByText('Which music app people tap')).toBeVisible();
     await expect(
-      canvas.getByRole('complementary', { name: 'Smart link upgrade prompt' })
+      await canvas.findByRole('button', { name: 'Get Pro' })
     ).toBeVisible();
-    await expect(canvas.getByText('You have 1 upcoming release')).toBeVisible();
   },
 };
 
@@ -88,7 +91,7 @@ export const RtlSoftCap: Story = {
   play: async ({ canvasElement }) => {
     await expect(
       within(canvasElement).getByRole('complementary', {
-        name: 'Smart link limit notice',
+        name: 'Smart Link Limit Notice',
       })
     ).toBeVisible();
   },

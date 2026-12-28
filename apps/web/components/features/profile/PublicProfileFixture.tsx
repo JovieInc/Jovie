@@ -51,7 +51,7 @@ export interface PublicProfileFixtureProps {
   readonly longName?: boolean;
   readonly preview?: boolean;
   /** Trims the catalog to one release or none (desktop fill/alignment). */
-  readonly releases?: 'one' | 'none';
+  readonly releases?: 'one' | 'none' | 'forty';
   /** No releases and no streaming links, so the Music tab is not drawn. */
   readonly noMusic?: boolean;
   /** An invented artist with no photo, for shareable captures. */
@@ -162,21 +162,6 @@ export function PublicProfileFixture({
       allowPhotoDownloads={false}
       tourDates={resolvedTourDates}
       releases={resolvedReleases}
-      releaseCredits={[
-        {
-          role: 'producer',
-          label: 'Producer',
-          entries: [
-            {
-              artistId: '123e4567-e89b-12d3-a456-426614174001',
-              name: 'Tim White',
-              handle: 'tim',
-              role: 'producer',
-              position: 0,
-            },
-          ],
-        },
-      ]}
       profileBanner={
         <PublicClaimBanner
           profileHandle={artist.handle}

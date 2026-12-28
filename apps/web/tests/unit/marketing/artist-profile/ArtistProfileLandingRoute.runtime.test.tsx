@@ -91,10 +91,12 @@ describe('ArtistProfileLandingRoute runtime composition', () => {
     const roots = Array.from(
       document.querySelectorAll('section[data-testid^="marketing-section-"]')
     );
+    // The layout keeps the product-updates form off until broadcasts can send
+    // (MarketingEmailSignup), so its declared section must not render.
     const expected =
-      route?.renderedSections.filter(
-        entry => entry.kind === 'approved-section'
-      ) ?? [];
+      route?.renderedSections
+        .filter(entry => entry.kind === 'approved-section')
+        .filter(entry => entry.occurrenceId !== 'product-updates') ?? [];
     expect(
       roots.map(root => ({
         sectionId: root

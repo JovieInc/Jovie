@@ -44,7 +44,7 @@ export const SmartLinkCell = memo(function SmartLinkCell({
         )}
         title={
           isScheduled
-            ? `Smart link goes live on release day. Upgrade to ${PRO_PLAN_DISPLAY_NAME} for pre-release pages.`
+            ? 'Listening links appear on release day.'
             : `Upgrade to ${PRO_PLAN_DISPLAY_NAME} to unlock this smart link`
         }
         data-testid={`smart-link-locked-${release.id}`}

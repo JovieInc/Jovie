@@ -121,8 +121,22 @@ export function ReleaseCatalogPageClient({
 
   const listReleases = useMemo(() => {
     if (view !== 'list' || !releases) return [];
-    return releases;
-  }, [view, releases]);
+    const approvals = toApprovalStatusMap(approvalStatusByAssetId);
+    const visibility = toProfileVisibilityMap(profileVisibilityByAssetId);
+    return releases.map(release => ({
+      ...release,
+      libraryState: {
+        approvalStatus:
+          approvals.get(release.id) ??
+          release.libraryState?.approvalStatus ??
+          'draft',
+        profileVisibility:
+          visibility.get(release.id) ??
+          release.libraryState?.profileVisibility ??
+          'visible',
+      },
+    }));
+  }, [view, releases, approvalStatusByAssetId, profileVisibilityByAssetId]);
 
   const settings =
     (selectedProfile?.settings as Record<string, unknown> | null) ?? {};

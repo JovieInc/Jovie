@@ -32,10 +32,15 @@ export const Streaming: Story = {
   },
 };
 
-export const Inline: Story = {
+/** Nothing written yet: no box, no gap. */
+export const Empty: Story = { args: { content: '' } };
+
+/** A name sits inside the sentence and the list item that mention it. */
+export const WithMentions: Story = {
   args: {
-    inline: true,
-    content: 'a **quick** inline note',
+    content:
+      '[mention](#mention-0) is out Friday.\n\n- Pitch [mention](#mention-0) **today**\n- Pin the clip',
+    mentions: [<strong key='release'>Night Swim</strong>],
   },
 };
 

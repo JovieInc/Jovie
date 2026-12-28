@@ -1,0 +1,96 @@
+.why-page {
+  --why-blue: hsl(from var(--color-accent) 207 65% 48%);
+  --color-accent-blue: color-mix(in srgb, var(--why-blue) 58%, transparent);
+  background-image: radial-gradient(
+    ellipse 115% 420px at 72% 0,
+    var(--color-accent-blue),
+    transparent
+  );
+}
+.why-page :is(h1, h2) {
+  font-family: var(--font-satoshi), sans-serif;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  text-align: center;
+  text-wrap: balance;
+}
+.why-page h2 {
+  font-size: clamp(30px, 4vw, 44px);
+  line-height: 1.1;
+}
+.why-hero {
+  padding-top: clamp(104px, 9vw, 136px);
+}
+.why-number {
+  color: hsl(from var(--why-blue) h s 78%);
+}
+.why-stage {
+  --color-accent-blue: color-mix(in srgb, var(--why-blue) 19%, transparent);
+  margin-top: clamp(68px, 8vw, 116px);
+  background: radial-gradient(
+    ellipse 60% 55%,
+    var(--color-accent-blue),
+    transparent
+  );
+}
+.why-phone {
+  width: min(330px, 100% - 32px);
+  height: 714px;
+  padding: 24px 16px;
+  box-shadow: inset 0 -200px 140px 10px var(--color-bg-base);
+  background:
+    url("/img/demo-artists/ivo-lindqvist/backdrops/white-building.webp") center
+    top / cover no-repeat,
+    var(--color-bg-base);
+}
+.why-stage .why-phone-short {
+  height: 450px;
+}
+.why-hero #find-artist [aria-live]:empty {
+  display: none;
+}
+.why-answer + .why-answer {
+  --color-accent-blue: color-mix(
+    in srgb,
+    var(--why-blue) 16%,
+    var(--color-border-subtle)
+  );
+  background:
+    radial-gradient(
+      ellipse 50% 1px at top,
+      var(--color-accent-blue),
+      transparent
+    )
+    center top / 100% 2px no-repeat;
+}
+.why-close {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  padding: clamp(150px, 12vw, 190px) 0 340px;
+}
+.why-close::before {
+  content: "";
+  position: absolute;
+  inset: 0 -8% -8%;
+  z-index: -1;
+  background:
+    linear-gradient(var(--color-bg-base) 6%, var(--color-accent-blue) 90%),
+    url("/img/demo-artists/ivo-lindqvist/white-building.webp") center 62% /
+    cover;
+  filter: blur(24px);
+  opacity: 0.65;
+}
+@media (max-width: 767px) {
+  .why-phone {
+    width: calc(100% - 32px);
+    max-width: 358px;
+    height: 620px;
+  }
+  .why-close {
+    padding-bottom: 280px;
+  }
+  .why-hero .story-words p {
+    max-width: 270px;
+  }
+}

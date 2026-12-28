@@ -332,8 +332,21 @@ returned 125, 11, 23 and 242 events for windows where the errors dataset returns
 125, 11, 23 and 251, so the thresholds and baseline carry over unchanged.
 
 A runaway that **fails** (retry storm, cron erroring in a loop, provider limit
-reached) shows up here. A runaway whose every call **succeeds** does not: the
-gate does not count transactions. Layer 1 provider caps catch that case.
+reached) shows up here.
+
+A runaway whose every call **succeeds** is caught by a second count: sampled
+production requests (`dataset=spans`, `is_transaction:true`, without
+extrapolation, so about 1 in 10 real requests), read by
+`scripts/request-volume.mjs` in the workflow's `request-volume` job. Its limits
+are `LIMITS` in that script, and its alert names the top three routes.
+
+- More than `10000` sampled requests in an hour, about 100,000 real ones. The
+  busiest hour in the four weeks to 2026-12-27 was 7,516.
+- More than `8` times the usual count for that hour, and more than `2000`.
+
+Changing the trace sample rate moves these counts, so change the limits with it.
+Requests that create no trace, and one long request that makes many paid calls,
+are still invisible here. Layer 1 provider caps catch those.
 
 An unreadable, partial or malformed Sentry response fails the run. It is never
 counted as zero.

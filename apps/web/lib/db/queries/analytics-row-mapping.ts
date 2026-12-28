@@ -31,3 +31,33 @@ export function mapWeeklyReleaseClicks(rows: readonly WeeklyReleaseClickRow[]) {
   }
   return series;
 }
+
+export type AggregateValue = string | number | null;
+export type DashboardAggregateRow = {
+  top_cities: JsonArray<{ city: string | null; count: number }>;
+  top_countries: JsonArray<{
+    country: string | null;
+    count: number;
+  }>;
+  top_referrers: JsonArray<{
+    referrer: string | null;
+    count: number;
+  }>;
+  top_operating_systems: JsonArray<{ os: string; count: number }>;
+  total_views: AggregateValue;
+  unique_views: AggregateValue;
+  unique_users: AggregateValue;
+  total_clicks: AggregateValue;
+  spotify_clicks: AggregateValue;
+  social_clicks: AggregateValue;
+  tip_link_visits: AggregateValue;
+  recent_clicks: AggregateValue;
+  listen_clicks: AggregateValue;
+  subscribers: AggregateValue;
+  identified_users: AggregateValue;
+  top_links: JsonArray<{
+    id: string | null;
+    url: string | null;
+    clicks: number;
+  }>;
+};

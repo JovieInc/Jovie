@@ -118,7 +118,7 @@
         "apps/web/lib/demo-artist-releases.ts",
         "apps/web/components/features/demo/DemoPublicProfileSurface.tsx",
         "apps/web/components/features/profile/templates/ProfileCompactTemplate.tsx",
-        "apps/web/components/features/profile/artist-notifications-cta/ProfileMobileNotificationsFlow.tsx"
+        "apps/web/components/features/profile/artist-notifications-cta/ProfileInlineNotificationsCTA.tsx"
       ],
       "bytes": {
         "avif": 16752,
@@ -352,6 +352,168 @@
         "dpr": 2,
         "cssWidth": 358,
         "cssHeight": 296,
+        "minTextPx": 12,
+        "truncated": [],
+        "emptyArt": [],
+        "artSlots": []
+      }
+    },
+    "smart-links-cover-shown": {
+      "width": 656,
+      "height": 964,
+      "sourceHash": "e3f787cb30658b41047fc1419fb9fa3e2021fa0352fcd9bcfbae38b2ecc431c2",
+      "specHash": "e03ad71142badbdfc6ad9207359509740ba22cebe2401c5216f140236ac7d261",
+      "renderedAt": "2026-12-27T03:44:50.860Z",
+      "sources": [
+        "apps/web/app/(marketing)/smart-links/SmartLinksProofs.tsx",
+        "apps/web/app/(marketing)/smart-links/SmartLinksReleaseScreen.tsx",
+        "apps/web/app/(marketing)/smart-links/smartLinksDemoReleases.ts",
+        "apps/web/lib/demo-artist-releases.ts",
+        "apps/web/data/marketing/smartLinksPageCopy.ts"
+      ],
+      "bytes": {
+        "avif": 8245,
+        "webp": 11290
+      },
+      "capture": {
+        "dpr": 2,
+        "cssWidth": 328,
+        "cssHeight": 482,
+        "minTextPx": 12,
+        "truncated": [],
+        "emptyArt": [],
+        "artSlots": []
+      }
+    },
+    "smart-links-every-release": {
+      "width": 2692,
+      "height": 744,
+      "sourceHash": "e3f787cb30658b41047fc1419fb9fa3e2021fa0352fcd9bcfbae38b2ecc431c2",
+      "specHash": "5efdb739d68f6cf3997b13e5a2d5a070e34374bcd33fbf2597cb4eef3aae879b",
+      "renderedAt": "2026-12-27T03:45:08.581Z",
+      "sources": [
+        "apps/web/app/(marketing)/smart-links/SmartLinksProofs.tsx",
+        "apps/web/app/(marketing)/smart-links/SmartLinksReleaseScreen.tsx",
+        "apps/web/app/(marketing)/smart-links/smartLinksDemoReleases.ts",
+        "apps/web/lib/demo-artist-releases.ts",
+        "apps/web/data/marketing/smartLinksPageCopy.ts"
+      ],
+      "bytes": {
+        "avif": 16805,
+        "webp": 30560
+      },
+      "capture": {
+        "dpr": 2,
+        "cssWidth": 1346,
+        "cssHeight": 372,
+        "minTextPx": 12,
+        "truncated": [],
+        "emptyArt": [],
+        "artSlots": []
+      }
+    },
+    "smart-links-every-release--mobile": {
+      "width": 748,
+      "height": 712,
+      "sourceHash": "e3f787cb30658b41047fc1419fb9fa3e2021fa0352fcd9bcfbae38b2ecc431c2",
+      "specHash": "4bbdabe7507beb1ddf1da26427b7a70e2e6212287033e3f60e3f71aab2bf0d0f",
+      "renderedAt": "2026-12-27T03:45:11.807Z",
+      "sources": [
+        "apps/web/app/(marketing)/smart-links/SmartLinksProofs.tsx",
+        "apps/web/app/(marketing)/smart-links/SmartLinksReleaseScreen.tsx",
+        "apps/web/app/(marketing)/smart-links/smartLinksDemoReleases.ts",
+        "apps/web/lib/demo-artist-releases.ts",
+        "apps/web/data/marketing/smartLinksPageCopy.ts"
+      ],
+      "bytes": {
+        "avif": 14188,
+        "webp": 23418
+      },
+      "capture": {
+        "dpr": 2,
+        "cssWidth": 374,
+        "cssHeight": 356,
+        "minTextPx": 12,
+        "truncated": [],
+        "emptyArt": [],
+        "artSlots": []
+      }
+    },
+    "smart-links-out": {
+      "width": 656,
+      "height": 916,
+      "sourceHash": "e3f787cb30658b41047fc1419fb9fa3e2021fa0352fcd9bcfbae38b2ecc431c2",
+      "specHash": "7e416d4a6ddd25123d511a1bdb4e4f476920c5e1b411e5ef4f4185c7fad9b0c9",
+      "renderedAt": "2026-12-27T03:44:53.637Z",
+      "sources": [
+        "apps/web/app/(marketing)/smart-links/SmartLinksProofs.tsx",
+        "apps/web/app/(marketing)/smart-links/SmartLinksReleaseScreen.tsx",
+        "apps/web/app/(marketing)/smart-links/smartLinksDemoReleases.ts",
+        "apps/web/lib/demo-artist-releases.ts",
+        "apps/web/data/marketing/smartLinksPageCopy.ts"
+      ],
+      "bytes": {
+        "avif": 8969,
+        "webp": 12366
+      },
+      "capture": {
+        "dpr": 2,
+        "cssWidth": 328,
+        "cssHeight": 458,
+        "minTextPx": 14,
+        "truncated": [],
+        "emptyArt": [],
+        "artSlots": []
+      }
+    },
+    "smart-links-remembers": {
+      "width": 2692,
+      "height": 1018,
+      "sourceHash": "e3f787cb30658b41047fc1419fb9fa3e2021fa0352fcd9bcfbae38b2ecc431c2",
+      "specHash": "77e06ee78d72e85a8e4ff05c8ce76b19165790536821b21ae27184c2ef681e84",
+      "renderedAt": "2026-12-27T03:44:58.220Z",
+      "sources": [
+        "apps/web/app/(marketing)/smart-links/SmartLinksProofs.tsx",
+        "apps/web/app/(marketing)/smart-links/SmartLinksReleaseScreen.tsx",
+        "apps/web/app/(marketing)/smart-links/smartLinksDemoReleases.ts",
+        "apps/web/lib/demo-artist-releases.ts",
+        "apps/web/data/marketing/smartLinksPageCopy.ts"
+      ],
+      "bytes": {
+        "avif": 16282,
+        "webp": 26442
+      },
+      "capture": {
+        "dpr": 2,
+        "cssWidth": 1346,
+        "cssHeight": 509,
+        "minTextPx": 12,
+        "truncated": [],
+        "emptyArt": [],
+        "artSlots": []
+      }
+    },
+    "smart-links-remembers--mobile": {
+      "width": 748,
+      "height": 1448,
+      "sourceHash": "e3f787cb30658b41047fc1419fb9fa3e2021fa0352fcd9bcfbae38b2ecc431c2",
+      "specHash": "0049010cfdc1d4db06290a61e78b881e997680c87ecf610c0203ed8105f37777",
+      "renderedAt": "2026-12-27T03:45:02.745Z",
+      "sources": [
+        "apps/web/app/(marketing)/smart-links/SmartLinksProofs.tsx",
+        "apps/web/app/(marketing)/smart-links/SmartLinksReleaseScreen.tsx",
+        "apps/web/app/(marketing)/smart-links/smartLinksDemoReleases.ts",
+        "apps/web/lib/demo-artist-releases.ts",
+        "apps/web/data/marketing/smartLinksPageCopy.ts"
+      ],
+      "bytes": {
+        "avif": 15057,
+        "webp": 24346
+      },
+      "capture": {
+        "dpr": 2,
+        "cssWidth": 374,
+        "cssHeight": 724,
         "minTextPx": 12,
         "truncated": [],
         "emptyArt": [],

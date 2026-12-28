@@ -7,7 +7,13 @@ import { after } from 'next/server';
  * its own failures and must never fail the primary path.
  */
 export function runAfterResponse(work: () => Promise<unknown>): void {
-  const safe = () => work().catch(() => undefined);
+  const safe = async () => {
+    try {
+      await work();
+    } catch {
+      // Reported by the work itself.
+    }
+  };
   try {
     after(safe);
   } catch {

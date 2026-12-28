@@ -100,6 +100,19 @@ export const SHARED_E2E_ARTIST_POOL: readonly ProdcertArtistFixture[] = [
 ];
 
 /**
+ * An artist whose YouTube and SoundCloud accounts MusicBrainz and Wikidata both
+ * name. The two pool artists above are listed nowhere, so a sign-up with them
+ * can show that the account search ran but never that it finds anything. Only
+ * the hidden-page admission walk may claim this one, by hand; it stays out of
+ * the shared pool.
+ */
+export const LISTED_E2E_ARTIST: ProdcertArtistFixture = Object.freeze({
+  spotifyId: '4AbYcKVfqNFXYupDCTRYgz',
+  name: 'ECHLN',
+  url: 'https://open.spotify.com/artist/4AbYcKVfqNFXYupDCTRYgz',
+});
+
+/**
  * Permanently bound to the seeded returning-creator canary
  * (`returning-canary-seed-spec.ts`). Not part of the shared pool: run-time
  * claim journeys never pick it, so its binding is never released or

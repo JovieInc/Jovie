@@ -52,6 +52,7 @@ import {
   useProfileSaveMutation,
   useRemoveSocialLinkMutation,
 } from '@/lib/queries';
+import { useSongBio } from '@/lib/queries/useSongBio';
 import type { DetectedLink } from '@/lib/utils/platform-detection';
 import { ProfileAboutTab } from './ProfileAboutTab';
 import {
@@ -505,6 +506,7 @@ export function ProfileContactSidebar({
     selectedProfile?.id ?? ''
   );
 
+  const autoBio = useSongBio(selectedProfile, previewData, selectedCategory);
   // Add link state
   const [isAddingLink, setIsAddingLink] = useState(false);
   const isAddingLinkRef = useRef(false);
@@ -712,12 +714,8 @@ export function ProfileContactSidebar({
   // Handle bio change — save to server and instantly update sidebar
   const handleBioChange = useCallback(
     (value: string) => {
-      saveProfileField(
-        'bio',
-        value || null,
-        { bio: value },
-        'Failed to update bio'
-      );
+      // An emptied bio stays '': the artist wants none, so ours stays away.
+      saveProfileField('bio', value, { bio: value }, 'Failed to update bio');
     },
     [saveProfileField]
   );
@@ -1172,10 +1170,6 @@ export function ProfileContactSidebar({
               genres: previewData.genres,
               location: previewData.location,
             },
-            socials: previewData.links.map(link => ({
-              label: link.title,
-              url: link.url,
-            })),
           })
         : null,
     [previewData]
@@ -1314,6 +1308,7 @@ export function ProfileContactSidebar({
         {resolvedCategory === 'about' ? (
           <ProfileAboutTab
             bio={bio}
+            songBio={autoBio}
             genres={genres}
             location={location}
             hometown={hometown}

@@ -12,7 +12,11 @@ import {
   type DelightInput,
   type DelightReport,
 } from './golden-path-delight';
+import { readSetupOutcomes, type SetupCounts } from './setup-outcomes';
 import {
+  FUNNEL_BOTTLENECK_MIN_SAMPLE,
+  type FunnelAggregateRow,
+  type FunnelTimingRow,
   isSignupFunnelStep,
   normalizeFunnelTimingMs,
   normalizeSignupFunnelReason,
@@ -63,29 +67,11 @@ export const SUMMER_FUNNEL_CONTRACT_VERSION = 'summer-funnel/v2';
  * A step needs this many events at the previous step before its conversion
  * can be called the bottleneck. Below it, noise dominates.
  */
-export const FUNNEL_BOTTLENECK_MIN_SAMPLE = 20;
+export { FUNNEL_BOTTLENECK_MIN_SAMPLE };
 
 export type FunnelWindowKey = '24h' | '7d';
 
-export interface FunnelAggregateRow {
-  readonly cohort?: AccountMetricCohort | null;
-  readonly funnelId: string | null;
-  readonly step: string | null;
-  readonly outcome: string | null;
-  readonly reason: string | null;
-  readonly count24h: number;
-  readonly count7d: number;
-}
-
-/** 7d time-from-previous-step distribution for one funnel step and cohort. */
-export interface FunnelTimingRow {
-  readonly cohort?: AccountMetricCohort | null;
-  readonly funnelId: string | null;
-  readonly step: string | null;
-  readonly samples: number;
-  readonly p50Ms: number | null;
-  readonly p95Ms: number | null;
-}
+export type { FunnelAggregateRow, FunnelTimingRow } from './signup-funnel';
 
 export interface FunnelStepReport {
   readonly step: string;
@@ -151,6 +137,7 @@ export interface SummerFunnelResponse {
    * reach, turns before wow, and the metrics still uninstrumented.
    */
   readonly delight?: DelightReport;
+  readonly setupOutcomes?: Awaited<ReturnType<typeof readSetupOutcomes>>;
 }
 
 const ratio = (numerator: number, denominator: number): number | null =>
@@ -213,9 +200,14 @@ function buildFunnelReport(
   );
 
   const first = steps[0]?.count ?? 0;
-  const last = steps.at(-1)?.count ?? 0;
+  const last =
+    (funnelId === 'artist_signup'
+      ? steps.find(s => s.step === 'first_value')
+      : steps.at(-1)
+    )?.count ?? 0;
   const candidates = steps.filter(
     step =>
+      step.step !== 'show_asked' &&
       step.previous !== null &&
       step.previous >= FUNNEL_BOTTLENECK_MIN_SAMPLE &&
       step.conversionFromPrevious !== null
@@ -478,8 +470,14 @@ export async function getSummerFunnel(
 
   const toMs = (value: number | string | null) =>
     value === null ? null : Math.round(Number(value));
-  const delightInput = await getDelightInput(since7d);
-  return buildSummerFunnelResponse(
+  const [delightInput, setupOutcomes] = await Promise.all([
+    getDelightInput(since7d),
+    readSetupOutcomes(
+      now,
+      async query => rowsOf<SetupCounts>(await db.execute(query))[0]
+    ),
+  ]);
+  const report = buildSummerFunnelResponse(
     rows.map(row => ({
       ...row,
       count24h: Number(row.count24h) || 0,
@@ -494,4 +492,5 @@ export async function getSummerFunnel(
     })),
     delightInput
   );
+  return setupOutcomes ? { ...report, setupOutcomes } : report;
 }

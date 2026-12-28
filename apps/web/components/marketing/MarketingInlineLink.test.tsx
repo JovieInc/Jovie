@@ -1,6 +1,16 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import type { ComponentProps } from 'react';
+import { describe, expect, it, vi } from 'vitest';
 import { MarketingInlineLink } from './MarketingInlineLink';
+
+vi.mock('next/link', () => ({
+  default: ({
+    prefetch,
+    ...props
+  }: ComponentProps<'a'> & { prefetch?: boolean }) => (
+    <a data-test-prefetch={String(prefetch)} {...props} />
+  ),
+}));
 
 describe('MarketingInlineLink', () => {
   it('renders an underlined, focus-visible in-prose link', () => {
@@ -12,6 +22,15 @@ describe('MarketingInlineLink', () => {
       'underline',
       'text-primary-token',
       'focus-visible:ring-2'
+    );
+  });
+
+  it('never loads its target ahead, since it can point at a file', () => {
+    render(<MarketingInlineLink href='/llms.txt'>Guide</MarketingInlineLink>);
+
+    expect(screen.getByRole('link', { name: 'Guide' })).toHaveAttribute(
+      'data-test-prefetch',
+      'false'
     );
   });
 });

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ContentSectionHeader } from '@/components/molecules/ContentSectionHeader';
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
+import { UpgradeProfilePreview } from '@/components/organisms/billing/UpgradeProfilePreview';
 import { CookieBannerSection } from '@/components/organisms/CookieBannerSection';
 import { StandaloneProductPage } from '@/components/organisms/StandaloneProductPage';
 import { SUPPORT_EMAIL } from '@/constants/domains';
@@ -113,6 +114,25 @@ export default async function ClaimPage({
     getRootLayoutChromeState().shouldRenderCookieBanner &&
     (await resolveInitialCookieBannerVisible());
 
+  if (state === 'status') {
+    const status = await readClaimStatus(query.e);
+    return (
+      <>
+        {showCookieBanner ? <CookieBannerSection initialVisible /> : null}
+        <ClaimStatusScreen
+          {...status}
+          backToSteps={query.step === 'code'}
+          preview={
+            status.preview ? (
+              <UpgradeProfilePreview preview={status.preview} />
+            ) : null
+          }
+          getCodeAction={getProofCodeAction}
+          sendProofAction={sendProofAction}
+        />
+      </>
+    );
+  }
   return (
     // Top-aligned, not centered: centering re-centers the card each time the
     // search results change height, so the whole card jumps while typing.
@@ -120,15 +140,7 @@ export default async function ClaimPage({
     // scroll here, so a min-height page would clip the card on short phones.
     <StandaloneProductPage width='sm' className='h-svh sm:pt-24'>
       {showCookieBanner ? <CookieBannerSection initialVisible /> : null}
-      {state === 'status' ? (
-        <ClaimStatusScreen
-          {...(await readClaimStatus(query.e))}
-          getCodeAction={getProofCodeAction}
-          sendProofAction={sendProofAction}
-        />
-      ) : (
-        <ClaimOffer state={state} />
-      )}
+      <ClaimOffer state={state} />
     </StandaloneProductPage>
   );
 }

@@ -34,6 +34,12 @@ export const FORBIDDEN_PUBLIC_PRICING_PAGE_MARKERS = [
 /** Implemented Pro reverse-trial length. Matches `activateTrial` + published terms. */
 export const PRO_TRIAL_DURATION_DAYS = 14;
 
+// Approved short form for the free-profile path (JOV-17979).
+export const HOMEPAGE_OFFER = {
+  note: claims(['trial.home_note']),
+  support: claims(['trial.home_support']),
+} as const;
+
 export type BillingInterval = 'month' | 'year';
 export type PublicOfferPlan = 'free' | 'pro' | 'max' | 'enterprise';
 export type MaxOfferStatus = 'purchase' | 'early_access' | 'contact_sales';
@@ -41,10 +47,10 @@ export type MaxOfferStatus = 'purchase' | 'early_access' | 'contact_sales';
 export const PRO_TRIAL_TRUTH = `${PRO_TRIAL_DURATION_DAYS}-day ${ARTIST_VISIBILITY_OFFER.pro.displayName} trial. No credit card. Returns to Free unless you upgrade.`;
 
 /** EVENT: Tim, 2026-10-20 — Pro is self-serve; "Limited access" is retired. */
-export const PRO_SELF_SERVE_TRUTH = `Self-serve. ${claims(['billing.cancel_short', 'billing.refund'])}`;
+export const PRO_SELF_SERVE_TRUTH = `Self-serve. ${claims(['billing.cancel_short'])}`;
 
 /**
- * EVENT: Tim, 2026-10-25 — the one public cancellation and refund sentence.
+ * EVENT: Tim, 2026-12-27 — the one public cancellation and refund sentence.
  * Rendered verbatim in the published terms; tests keep the two in step.
  */
 export const CANCEL_AND_REFUND_TRUTH = requireClaim(

@@ -110,7 +110,10 @@ export function ClaimBanner({
               aria-hidden='true'
             />
             <p className='grid text-xs sm:text-sm font-semibold leading-tight tracking-tight'>
+              {/* Keep each message in its own grid cell across hydration.
+                  Only visibility changes when the claim intent becomes known. */}
               <span
+                key={variant}
                 className='col-start-1 row-start-1'
                 data-testid='claim-banner-copy'
               >
@@ -118,6 +121,7 @@ export function ClaimBanner({
               </span>
               {reservedBody ? (
                 <span
+                  key={reserveVariant}
                   className='invisible col-start-1 row-start-1'
                   aria-hidden='true'
                   data-testid='claim-banner-reserved-copy'

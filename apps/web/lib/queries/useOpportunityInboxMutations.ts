@@ -40,6 +40,8 @@ async function postSuggestedAction(
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      // A refresh right after the press must not drop the answer.
+      keepalive: true,
     }
   );
 

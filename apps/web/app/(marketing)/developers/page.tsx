@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import { MarketingContainer } from '@/components/marketing';
-import { MarketingDocHeading } from '@/components/marketing/MarketingDocHeading';
+import {
+  MarketingDocColumn,
+  MarketingDocHeading,
+} from '@/components/marketing/MarketingDocHeading';
 import { MarketingInlineLink } from '@/components/marketing/MarketingInlineLink';
 import { MarketingRouteImageHero } from '@/components/marketing/MarketingRouteImageHero';
 import { APP_NAME, BASE_URL } from '@/constants/app';
@@ -134,12 +136,14 @@ export default async function DevelopersPage() {
         <div className='mt-8 flex flex-wrap gap-3'>
           <Link
             href='/openapi.json'
+            prefetch={false}
             className='rounded-full bg-btn-primary px-5 py-3 text-sm font-medium text-btn-primary-foreground transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
           >
             Read the OpenAPI contract
           </Link>
           <Link
             href='/llms.txt'
+            prefetch={false}
             className='rounded-full border border-subtle px-5 py-3 text-sm font-medium text-primary-token transition-colors hover:border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
           >
             Read llms.txt
@@ -147,7 +151,7 @@ export default async function DevelopersPage() {
         </div>
       </MarketingRouteImageHero>
 
-      <MarketingContainer width='prose' className='pb-20 sm:pb-28'>
+      <MarketingDocColumn width='prose' className='pb-20 sm:pb-28'>
         <div className='space-y-16'>
           <section aria-labelledby='quickstart-heading'>
             <MarketingDocHeading id='quickstart-heading'>
@@ -184,14 +188,11 @@ export default async function DevelopersPage() {
             </p>
             <p className='mt-4 text-base leading-relaxed text-secondary-token'>
               For agent context, read{' '}
-              <Link
-                href='/llms.txt'
-                className='text-primary-token underline decoration-subtle underline-offset-4 transition-colors hover:decoration-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
-              >
+              <MarketingInlineLink href='/llms.txt'>
                 /llms.txt
-              </Link>{' '}
-              or a specific profile&apos;s <code>{'{username}/llms.txt'}</code>,
-              and run the same jobs from a terminal with the{' '}
+              </MarketingInlineLink>{' '}
+              or a specific profile’s <code>{'{username}/llms.txt'}</code>, and
+              run the same jobs from a terminal with the{' '}
               <MarketingInlineLink href={APP_ROUTES.CLI}>
                 /cli
               </MarketingInlineLink>
@@ -308,7 +309,7 @@ export default async function DevelopersPage() {
             </p>
           </section>
         </div>
-      </MarketingContainer>
+      </MarketingDocColumn>
     </>
   );
 }
