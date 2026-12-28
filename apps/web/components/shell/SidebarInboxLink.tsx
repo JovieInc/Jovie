@@ -75,13 +75,14 @@ export function SidebarInboxLink({
     : partial
       ? `At least ${formatInboxPendingWorkLabel(availability.minimumPendingCount)}`
       : undefined;
-  const label = attentionLabel
-    ? `Home — ${attentionLabel}`
-    : availability?.state === 'empty'
-      ? 'Home — all caught up'
+  const detail =
+    attentionLabel ??
+    (availability?.state === 'empty'
+      ? 'all caught up'
       : qualified
-        ? 'Home — notifications'
-        : 'Home';
+        ? 'notifications'
+        : undefined);
+  const label = detail ? `Home — ${detail}` : 'Home';
 
   const handlePointerDown = (event: PointerEvent<HTMLAnchorElement>) => {
     if (!isPlainPrimaryClick(event) || inboxIsCurrent) return;
