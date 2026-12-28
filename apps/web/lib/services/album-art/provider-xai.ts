@@ -6,7 +6,7 @@ import { isAiGatewayAvailable } from '@/lib/ai/gateway-availability';
 import { gateway } from '@/lib/ai/sdk';
 import {
   ALBUM_ART_GATEWAY_IMAGE_MODEL,
-  ARTIST_IMAGE_GENERATION_OPEN,
+  ALBUM_ART_GENERATION_OPEN,
 } from '@/lib/constants/ai-models';
 import { env } from '@/lib/env-server';
 
@@ -30,19 +30,9 @@ export function isAlbumArtGatewayConfigured(): boolean {
   // The AI Gateway SDK resolves Vercel OIDC through @vercel/oidc at request
   // time; do not probe VERCEL_OIDC_TOKEN directly here.
   return (
-    ARTIST_IMAGE_GENERATION_OPEN &&
+    ALBUM_ART_GENERATION_OPEN &&
     isAiGatewayAvailable({ apiKey: env.AI_GATEWAY_API_KEY })
   );
-}
-
-function getAlbumArtModelId(): string {
-  const override = env.ALBUM_ART_IMAGE_MODEL?.trim();
-  // Legacy bare ids (for example `grok-imagine-image`) are direct-xAI slugs.
-  // Ignore them so a stale override cannot bypass the Gateway model string.
-  if (override?.includes('/')) {
-    return override;
-  }
-  return ALBUM_ART_GATEWAY_IMAGE_MODEL;
 }
 
 function bufferFromImage(image: unknown): Buffer {
@@ -69,13 +59,17 @@ export async function generateAlbumArtBackgrounds(params: {
   if (!isAlbumArtGatewayConfigured()) {
     throw new AlbumArtGatewayUnconfiguredError();
   }
-  const model = getAlbumArtModelId();
+  const model = ALBUM_ART_GATEWAY_IMAGE_MODEL;
   try {
     const result = await generateImage({
       model: gateway.image(model),
       prompt: params.prompt,
-      aspectRatio: '1:1',
+      size: '2000x2000',
       n: 3,
+      // One image a call, and one retry at most, so the daily picture limit
+      // stays a real spending limit.
+      maxImagesPerCall: 1,
+      maxRetries: 1,
     });
 
     return {

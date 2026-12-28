@@ -199,6 +199,15 @@ export function ClaimStatusScreen({
             ) : (
               <GetCodeForm getCodeAction={getCodeAction} />
             )}
+            <p className='mt-3 flex items-center justify-between gap-3 text-start text-xs text-secondary-token'>
+              {paidScreen.noBio}
+              <a
+                className='inline-flex min-h-11 items-center underline'
+                href={`mailto:${SUPPORT_EMAIL}?subject=Please%20confirm%20my%20artist%20claim%20another%20way`}
+              >
+                {paidScreen.support}
+              </a>
+            </p>
           </div>
         ) : (
           <div className='mt-8 flex flex-wrap items-center justify-center gap-3'>

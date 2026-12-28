@@ -19,7 +19,7 @@ vi.mock('@/lib/ai/sdk', () => ({
 const images = vi.hoisted(() => ({ open: true }));
 vi.mock('@/lib/constants/ai-models', async importOriginal => ({
   ...(await importOriginal<typeof import('@/lib/constants/ai-models')>()),
-  get ARTIST_IMAGE_GENERATION_OPEN() {
+  get ALBUM_ART_GENERATION_OPEN() {
     return images.open;
   },
 }));
@@ -143,20 +143,22 @@ describe('album art gateway provider', () => {
         prompt: 'text-free chrome background',
       });
 
-      expect(gatewayImage).toHaveBeenCalledWith('spacexai/grok-imagine-image');
+      expect(gatewayImage).toHaveBeenCalledWith('meta/muse-image-2.0');
       expect(generateImage).toHaveBeenCalledWith({
-        model: { modelId: 'spacexai/grok-imagine-image' },
+        model: { modelId: 'meta/muse-image-2.0' },
         prompt: 'text-free chrome background',
-        aspectRatio: '1:1',
+        size: '2000x2000',
         n: 3,
+        maxImagesPerCall: 1,
+        maxRetries: 1,
       });
-      expect(generated.model).toBe('spacexai/grok-imagine-image');
+      expect(generated.model).toBe('meta/muse-image-2.0');
       expect(generated.images).toEqual([Buffer.from([1, 2, 3])]);
     });
 
-    it('ignores a legacy bare model override and uses the gateway constant', async () => {
+    it('ignores an environment override: only the allowed model draws', async () => {
       process.env.AI_GATEWAY_API_KEY = 'gateway-test-key';
-      process.env.ALBUM_ART_IMAGE_MODEL = 'grok-imagine-image';
+      process.env.ALBUM_ART_IMAGE_MODEL = 'bfl/flux-3.1-image';
       generateImage.mockResolvedValueOnce({
         images: [{ base64: Buffer.from([9]).toString('base64') }],
       });
@@ -166,26 +168,9 @@ describe('album art gateway provider', () => {
 
       const generated = await generateAlbumArtBackgrounds({ prompt: 'grain' });
 
-      expect(gatewayImage).toHaveBeenCalledWith('spacexai/grok-imagine-image');
-      expect(generated.model).toBe('spacexai/grok-imagine-image');
+      expect(gatewayImage).toHaveBeenCalledWith('meta/muse-image-2.0');
+      expect(generated.model).toBe('meta/muse-image-2.0');
       expect(generated.images[0]).toEqual(Buffer.from([9]));
-    });
-
-    it('uses a gateway model override when it includes a provider prefix', async () => {
-      process.env.VERCEL = '1';
-      delete process.env.AI_GATEWAY_API_KEY;
-      process.env.ALBUM_ART_IMAGE_MODEL = 'meta/muse-image-1.0';
-      generateImage.mockResolvedValueOnce({
-        images: [{ uint8Array: Uint8Array.from([4]) }],
-      });
-      const { generateAlbumArtBackgrounds } = await import(
-        '@/lib/services/album-art/provider-xai'
-      );
-
-      const generated = await generateAlbumArtBackgrounds({ prompt: 'icon' });
-
-      expect(gatewayImage).toHaveBeenCalledWith('meta/muse-image-1.0');
-      expect(generated.model).toBe('meta/muse-image-1.0');
     });
 
     it('rejects image results that have no bytes', async () => {

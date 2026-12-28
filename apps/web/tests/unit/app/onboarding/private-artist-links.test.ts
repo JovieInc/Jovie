@@ -215,9 +215,9 @@ const found = (profileId: string) =>
 it('gives an ordinary sign-up the accounts two sources agree on, without an identity', async () => {
   const profileId = await signUp('linkmoon', 600);
   expect(SELF_MANAGED_JOB_TYPES.has('private_artist_links')).toBe(true);
-  expect(await runAccountSearch()).toMatchObject({ added: 2 });
-  expect(h.byUrl).toHaveBeenCalledWith(artist.url);
+  // Found while they were still setting up, before the queue ever ran.
   const links = await found(profileId);
+  expect(h.byUrl).toHaveBeenCalledExactlyOnceWith(artist.url);
   expect(links.map(link => link.url).sort()).toEqual([soundcloud, youtube]);
   // The video import reads exactly this evidence.
   expect(links.find(link => link.platform === 'youtube')?.evidence).toEqual({
@@ -280,6 +280,14 @@ it.each([
   }
 );
 
+it('finds the accounts from the queue once the source is back', async () => {
+  h.byUrl.mockRejectedValueOnce(new Error('down'));
+  const profileId = await signUp('calmlink', 600);
+  expect(await found(profileId)).toEqual([]);
+  expect(await runAccountSearch()).toMatchObject({ added: 2 });
+  expect(await found(profileId)).toHaveLength(2);
+});
+
 const decide = (profileId: string, decision: 'approve' | 'reject') =>
   decideClaimVerification({
     profileId,
@@ -290,13 +298,13 @@ const decide = (profileId: string, decision: 'approve' | 'reject') =>
 
 it('removes the accounts with the songs when a claim is rejected', async () => {
   const profileId = await signUp('wronglink', 50000);
-  await runAccountSearch();
   expect(await found(profileId)).toHaveLength(2);
   await decide(profileId, 'reject');
   expect(await found(profileId)).toEqual([]);
 });
 
 it('adds nothing when the claim is rejected during the search', async () => {
+  h.byUrl.mockResolvedValueOnce([]);
   const profileId = await signUp('racelink', 50000);
   h.entry.mockImplementation(async () => {
     await decide(profileId, 'reject');
