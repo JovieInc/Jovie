@@ -9,6 +9,7 @@ import {
   loopIdFromFirstTouch,
   trackedLink,
   validateExperiments,
+  validateGrowthSpine,
   validateLoops,
 } from '../growth-registry.mjs';
 
@@ -25,9 +26,9 @@ const good = overrides => ({
 const withEntries = entries => ({ ...loops, entries });
 
 describe('growth loop registry', () => {
-  it('validates the committed registry and ledger', () => {
+  it('validates the committed registry, activation number, and ledger', () => {
+    expect(validateGrowthSpine(repoRoot)).toEqual([]);
     expect(validateLoops(loops)).toEqual([]);
-    expect(validateExperiments(experiments, loops)).toEqual([]);
   });
 
   it('registers the launch loops plus the positioning loop', () => {

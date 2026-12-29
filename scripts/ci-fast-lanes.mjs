@@ -491,7 +491,7 @@ export const SOURCE_GUARDS = Object.freeze([
     // entries, outbound/paid loops without Tim approval, duplicate sources and bad tactics fail.
     id: 'growth-registry',
     command:
-      'pnpm exec vitest --root scripts --config vitest.config.mts run lib/__tests__/growth-registry.test.mjs lib/__tests__/growth-tactics.test.mjs',
+      'pnpm exec vitest --root scripts --config vitest.config.mts run lib/__tests__/growth-activation.test.mjs lib/__tests__/growth-registry.test.mjs lib/__tests__/growth-tactics.test.mjs',
     inputs:
       /^(?:canon\/growth-(?:loops|experiments|tactics)\.jsonl|canon\/growth-tactic-sources\.json|docs\/growth\/TACTICS\.md|scripts\/growth-tactics\.mjs|scripts\/lib\/(?:growth-(?:registry|tactics)\.mjs|__tests__\/growth-(?:registry|tactics)\.test\.mjs))$/u,
     prOnly: false,

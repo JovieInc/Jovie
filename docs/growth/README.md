@@ -1,6 +1,7 @@
 # Growth spine
 
 Registry: `canon/growth-loops.jsonl`. Ledger: `canon/growth-experiments.jsonl`.
+Activation number: `canon/growth-activation.json` ([ACTIVATION_NUMBER.md](ACTIVATION_NUMBER.md)).
 Validator and report math: `scripts/lib/growth-registry.mjs`. CI lane: `growth-registry`.
 
 ## Add a channel
