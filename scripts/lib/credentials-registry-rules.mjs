@@ -73,39 +73,35 @@ export function runwayFindings({
       )
         ? readStatus
         : 'no fresh reading';
-    return ['runway', 'runway-page'].map(type => ({
-      fingerprint: `spend-${type}:${entry.id}`,
-      type,
-      severity: 'critical',
-      subject: entry.id,
-      owner: entry.owner ?? null,
-      runwayDays: null,
-      message: `${type === 'runway-page' ? 'PAGE: ' : ''}AI Gateway balance and runway unknown, check read-gateway-credits (/v1/credits, ${reason}). A valid balance from the last 72 hours is required.`,
-    }));
+    return [
+      {
+        fingerprint: `spend-runway:${entry.id}`,
+        type: 'runway',
+        severity: 'critical',
+        subject: entry.id,
+        owner: entry.owner ?? null,
+        runwayDays: null,
+        message: `AI Gateway balance and runway unknown, check read-gateway-credits (/v1/credits, ${reason}). A valid balance from the last 72 hours is required.`,
+      },
+    ];
   }
-  const findings = [];
-  if (runwayDays !== null && runwayDays < t.runwayAlertDays) {
-    findings.push({
-      fingerprint: `spend-runway:${entry.id}`,
-      type: 'runway',
-      severity: runwayDays < t.expiryWarnDays ? 'critical' : 'high',
-      subject: entry.id,
-      owner: entry.owner ?? null,
-      runwayDays: round(runwayDays, 1),
-      message: `${entry.label ?? entry.id}: $${round(balance)} left at $${round(burn.value)}/day (${burn.source}) is ${round(runwayDays, 1)} days of runway, under ${t.runwayAlertDays}.`,
-    });
-  }
-  if (runwayDays !== null && runwayDays < t.runwayPageDays) {
-    findings.push({
-      fingerprint: `spend-runway-page:${entry.id}`,
-      type: 'runway-page',
-      severity: 'critical',
-      subject: entry.id,
-      owner: entry.owner ?? null,
-      runwayDays: round(runwayDays, 1),
-      message: `PAGE: ${entry.label ?? entry.id} has ${round(runwayDays, 1)} days of runway, under ${t.runwayPageDays}. Confirm model failover to the other provider is live before it hits zero.`,
-    });
-  }
+  if (runwayDays === null || runwayDays >= t.runwayAlertDays) return [];
 
-  return findings;
+  const page = runwayDays < t.runwayPageDays;
+  const severity = page || runwayDays < t.expiryWarnDays ? 'critical' : 'high';
+  const prefix = page ? 'PAGE: ' : '';
+  const pageNote = page
+    ? ` Confirm model failover to the other provider is live before it hits zero (under ${t.runwayPageDays} days).`
+    : '';
+  return [
+    {
+      fingerprint: `spend-runway:${entry.id}`,
+      type: page ? 'runway-page' : 'runway',
+      severity,
+      subject: entry.id,
+      owner: entry.owner ?? null,
+      runwayDays: round(runwayDays, 1),
+      message: `${prefix}${entry.label ?? entry.id}: $${round(balance)} left at $${round(burn.value)}/day (${burn.source}) is ${round(runwayDays, 1)} days of runway, under ${t.runwayAlertDays}.${pageNote}`,
+    },
+  ];
 }

@@ -391,7 +391,16 @@ export function evaluateSpend(
     const observed = current ?? entry.snapshot ?? null;
     const unknown = registryRules.staleGatewayBalance(entry, observed, nowMs);
     const balance = unknown ? null : (observed?.balanceUsd ?? null);
-    const burn = burnRate(entry, current);
+    // Measured burn requires a live read; snapshot-only uses declared burn (JOV-8768).
+    const burn = current
+      ? burnRate(entry, current)
+      : entry.burnPerDayUsd?.value != null
+        ? {
+            value: entry.burnPerDayUsd.value,
+            source: entry.burnPerDayUsd.source ?? 'declared',
+            windowDays: null,
+          }
+        : null;
     const runwayDays =
       Number.isFinite(balance) && burn && burn.value > 0
         ? balance / burn.value
