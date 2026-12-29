@@ -16,6 +16,7 @@ import { join } from 'node:path';
  *   offerId?: string,
  *   frontDoorRoute?: string,
  *   copyTemplateId?: string | null,
+ *   copyTemplateSlot?: string | null,
  * }} LoopContractInputs
  */
 
@@ -25,6 +26,7 @@ import { join } from 'node:path';
  *   offer?: { id?: string, label?: string },
  *   frontDoor?: { route?: string },
  *   copyTemplateId?: string | null,
+ *   copyTemplateSlot?: string | null,
  *   goldenPathTestId?: string,
  *   briefPath?: string,
  *   gates?: string[],
@@ -114,6 +116,7 @@ export function loopVersionSha256FromEntry(loop) {
     offerId: offer.id,
     frontDoorRoute: frontDoor.route,
     copyTemplateId: c.copyTemplateId ?? null,
+    copyTemplateSlot: c.copyTemplateSlot ?? null,
   });
 }
 
@@ -175,6 +178,27 @@ export function validateLoopContract(loop, at) {
         `${at}: contract.copyTemplateId must be null or kebab-case id`
       );
     }
+  }
+  if (c.copyTemplateSlot !== null && c.copyTemplateSlot !== undefined) {
+    if (
+      typeof c.copyTemplateSlot !== 'string' ||
+      !ID_RE.test(c.copyTemplateSlot)
+    ) {
+      errors.push(
+        `${at}: contract.copyTemplateSlot must be null or kebab-case id`
+      );
+    }
+  }
+  if (
+    loop.outbound === true &&
+    loop.status !== 'rejected' &&
+    loop.status !== 'killed' &&
+    !c.copyTemplateId &&
+    !nonEmpty(c.copyTemplateSlot)
+  ) {
+    errors.push(
+      `${at}: outbound loops need contract.copyTemplateId or copyTemplateSlot (Tim-approved copy pins the loop version)`
+    );
   }
   if (!nonEmpty(c.goldenPathTestId)) {
     errors.push(`${at}: contract.goldenPathTestId is required`);

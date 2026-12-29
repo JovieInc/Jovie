@@ -9,23 +9,27 @@ Qualified independent artists in the admin leads pipeline: contacts vetted for o
 
 ## Channel
 
-Outbound DM (Instantly or equivalent) with a tracked claim link (`utm_source=claim_link`, `utm_medium=dm`, `utm_campaign=claim-link-outreach`).
+Outbound **email only** (no DM): Instantly or equivalent with a tracked claim link (`utm_source=claim_link`, `utm_medium=email`, `utm_campaign=claim-link-outreach`).
 
 ## Offer
 
-Free Jovie artist profile via a personalized claim link that opens a prefilled claim path.
+Free Jovie artist profile via a personalized claim link that opens `/claim/[token]`.
 
 ## Front door
 
-`/artist/claim` (tokenized claim) handing off to `/start` for qualification and onboarding.
+`/claim/[token]` handing off to `/start` for qualification and onboarding.
 
 ## Copy template
 
-`outreach-claim-link-dm` (Tim must approve template + audience before any send).
+**Slot:** `claim-link-outreach-email` — Tim must approve final copy in this slot before any send. `copyTemplateId` stays null until approved prose is pinned; the slot id is included in `loopVersionSha256`.
 
 ## Success (activation number)
 
-One **activated creator**: external user completes onboarding (`creator_profiles.onboarding_completed_at` set). See `canon/growth-activation.json` (`activated_creators`). Loops do not score on claim alone or on paid conversion for RSI.
+One **activated creator**: external user completes onboarding (`creator_profiles.onboarding_completed_at` set). Funnel stage `onboarding_complete`. See `canon/growth-activation.json` (`activated_creators`).
+
+## Guardrails
+
+Opt-out or complaint rate ≤ **0.1%** (`threshold: 0.001`).
 
 ## Notes
 
