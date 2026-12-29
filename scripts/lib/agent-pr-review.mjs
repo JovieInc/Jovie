@@ -64,6 +64,7 @@ export function modelFamily(model) {
   if (/gemini|google/i.test(text)) return 'google';
   if (/glm|zai/i.test(text)) return 'zai';
   if (/kimi|moonshot/i.test(text)) return 'moonshotai';
+  if (/composer/i.test(text)) return 'cursor';
   return (parts[0] ?? text).toLowerCase();
 }
 
