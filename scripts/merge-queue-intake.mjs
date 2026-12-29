@@ -1,0 +1,99 @@
+#!/usr/bin/env node
+/**
+ * Agent-facing CLI: submit a pushed branch to the merge-queue writer (JOV-18432).
+ * Reads JSON from MERGE_QUEUE_INTAKE_JSON or the first argument path.
+ */
+import { readFileSync } from 'node:fs';
+import { spawnSync } from './lib/child-process.mjs';
+import {
+  createGithubPrMergeQueueBackend,
+  parseIntakeRequest,
+  submitToMergeQueue,
+} from './lib/merge-queue-intake.mjs';
+
+function loadJson() {
+  const fromEnv = process.env.MERGE_QUEUE_INTAKE_JSON;
+  if (fromEnv) return JSON.parse(fromEnv);
+  const path = process.argv[2];
+  if (!path) {
+    console.error(
+      'Usage: MERGE_QUEUE_INTAKE_JSON=\'{"branch":"cursor/foo",...}\' node scripts/merge-queue-intake.mjs'
+    );
+    console.error('   or: node scripts/merge-queue-intake.mjs intake.json');
+    process.exit(2);
+  }
+  return JSON.parse(readFileSync(path, 'utf8'));
+}
+
+/**
+ * @param {import('./lib/merge-queue-intake.mjs').MergeQueueIntakeRequest} request
+ */
+function publishViaPrOpen(request) {
+  const repoRoot = process.cwd();
+  const current = spawnSync('git', ['branch', '--show-current'], {
+    cwd: repoRoot,
+    encoding: 'utf8',
+  }).stdout?.trim();
+  if (current !== request.branch) {
+    throw new Error(
+      `merge-queue-intake: checkout ${request.branch} first (currently on ${current || 'detached'})`
+    );
+  }
+  const title =
+    request.title ??
+    `${request.metadata.linearIssueId}: ${request.branch.split('/').pop()}`;
+  const refs = `Refs ${request.metadata.linearIssueId}`;
+  const body =
+    request.body ??
+    [
+      '## Summary',
+      '',
+      `Queue intake from branch \`${request.branch}\`.`,
+      '',
+      `<!-- merge-queue-intake/v1 ${JSON.stringify({
+        builderModel: request.metadata.builderModel ?? null,
+        risk: request.metadata.risk ?? 'medium',
+      })} -->`,
+      '',
+      refs,
+      '',
+      '<!-- customer-changelog/v1 {"releaseWorthy":false} -->',
+    ].join('\n');
+
+  const args = [
+    'scripts/pr-open.mjs',
+    'open',
+    '--title',
+    title,
+    '--body-file',
+    '-',
+  ];
+  const result = spawnSync(process.execPath, args, {
+    cwd: repoRoot,
+    input: body,
+    encoding: 'utf8',
+    stdio: ['pipe', 'pipe', 'pipe'],
+  });
+  if (result.status !== 0) {
+    throw new Error(
+      result.stderr?.trim() ||
+        result.stdout?.trim() ||
+        'merge-queue-intake: pr-open publication failed'
+    );
+  }
+  const urlMatch = result.stdout.match(
+    /https:\/\/github\.com\/[^\s]+\/pull\/\d+/
+  );
+  const numMatch = result.stdout.match(/pull\/(\d+)/);
+  return {
+    prUrl: urlMatch?.[0],
+    prNumber: numMatch ? Number(numMatch[1]) : undefined,
+  };
+}
+
+const backend = createGithubPrMergeQueueBackend(publishViaPrOpen);
+const receipt = await submitToMergeQueue(
+  parseIntakeRequest(loadJson()),
+  backend
+);
+console.log(JSON.stringify(receipt, null, 2));

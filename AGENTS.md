@@ -34,13 +34,14 @@ captures and required checks stay in Chromium.
 
 - Set `JOVIE_AGENT_PROFILE` before edits; query gbrain before architecture (max 5).
 - Record missed, misrouted, or misleading skills with the `skill-papercut` skill.
-- Verify in source; ship via PR with `pnpm preflight:changed` and `pnpm pr:open` only.
+- Verify in source; push the branch, run `pnpm preflight:changed`, then submit with `pnpm merge-queue:intake` only — never `pnpm pr:open`, `gh pr`, or direct PR merge from agent lanes ([merge-queue-intake](docs/agents/merge-queue-intake.md)).
+- The merge-queue writer owns landing on `main`; today's intake backend still opens and enqueues the GitHub PR for you.
 - **Agent PR review:** review PRs built by another model family, report a defect only with its reproduction, and finish within two review rounds ([docs/REVIEW_BAR.md](docs/REVIEW_BAR.md#agent-prs-jov-18433)).
 - Skill or rule prose edits (`AGENTS.md`, `.claude/rules`, `canon`, `SKILL.md`) need a blind A/B receipt (`scripts/skill-evals/AB.md`, JOV-18435) before merge; included relay capacity only, zero-lift rules are deleted not expanded.
 - Land every change as a PR through the GitHub merge queue.
-- **Capy threads:** set `AGENT_SESSION_ID` to your real thread code (such as `JOVI-123`) for every `pnpm pr:open`, so your PRs count against your thread's limit, not the shared one.
+- **Capy threads:** set `AGENT_SESSION_ID` to your real thread code (such as `JOVI-123`) before `pnpm merge-queue:intake`, so publications count against your thread's limit, not the shared one.
 - A draft is not a hold: an unparked green draft ships by itself. Park it with `--park` or `<!-- jovie-auto-ready: park -->`.
-- **Stacked PRs:** root with `pnpm pr:open open` on `main`; each child with `pnpm pr:open open --stack-on <parent-pr>` (stays draft until parent lands). Restack with `pnpm pr:stack restack`; after parent merge use `pnpm pr:stack unstack --child <pr>` or wait for unstack automation. Details: [pr-stacking](.claude/rules/pr-stacking.md).
+- **Stacked changes:** coordinators publish through queue intake; stacking rules stay in [pr-stacking](.claude/rules/pr-stacking.md) until intake exposes `--stack-on`.
 - Before publication follow `docs/PR_FLOW.md`: coherent draft ([workflow](docs/agents/workflow.md)).
 - Finish line: after UI changes run `pnpm eyes:check` and put its `--pr-note` receipt in the PR body (advisory; `--review` only after approved synthetic-screenshot egress).
 - Launch/core ships live (OS §1.16); routine GitHub/Linear writes are pre-approved ([FLEET](canon/FLEET.md#routine-writes)).

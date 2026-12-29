@@ -91,6 +91,7 @@ export const CI_CONTROL_NATIVE_COVERAGE_SCRIPT_TESTS = [
   'scripts/lib/__tests__/native-queue-collector.test.mjs',
   'scripts/lib/__tests__/merge-queue-guard.test.mjs',
   'scripts/lib/__tests__/main-merge-queue-writer-guard.test.mjs',
+  'scripts/lib/__tests__/merge-queue-intake.test.mjs',
   'scripts/lib/__tests__/merge-queue-batch-stats.test.mjs',
   'scripts/lib/__tests__/merge-group-batch-bisect.test.mjs',
   'scripts/lib/__tests__/pr-conflict-handler.test.mjs',

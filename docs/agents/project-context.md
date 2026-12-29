@@ -22,7 +22,7 @@ reads when needed.
 | Writing/copy | [writing contract](../../docs/writing/SURFACE_COVERAGE.md) |
 | Strategy (pricing, tiers, delegation) | [private strategy canon](../../canon/strategy/README.md) |
 | Tests/coverage | [testing](../../.claude/rules/testing.md) |
-| PR, CI, merge, deploy | [flow](../../docs/PR_FLOW.md), [queue](../../.github/MERGE_QUEUE.md), [protection](../../.github/BRANCH_PROTECTION.md), [release](../../.claude/rules/release.md) |
+| PR, CI, merge, deploy | [flow](../../docs/PR_FLOW.md), [queue](../../.github/MERGE_QUEUE.md), [merge-queue-intake](./merge-queue-intake.md), [protection](../../.github/BRANCH_PROTECTION.md), [release](../../.claude/rules/release.md) |
 | iOS/macOS | [ios](../../.claude/rules/ios.md) / [macos](../../.claude/rules/macos.md) |
 | Skills | [gstack](../../.claude/rules/gstack.md) |
 | New fact (price, limit, copy) | [owner first](../../.claude/rules/source-of-truth.md): `canon/sources-of-truth.json`; derive, never copy |

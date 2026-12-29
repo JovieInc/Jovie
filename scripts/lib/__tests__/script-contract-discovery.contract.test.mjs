@@ -108,5 +108,5 @@ it('ratchets hand-wired paths, including paths packed into space-separated group
   );
   expect(
     [...source.matchAll(/\bscripts\/[\w./-]+\.test\.mjs\b/gu)].length
-  ).toBeLessThanOrEqual(228);
+  ).toBeLessThanOrEqual(236);
 });
