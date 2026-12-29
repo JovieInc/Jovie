@@ -123,8 +123,7 @@ export default async function AppShellLayout({
     // current authenticated route visible for warm navigation instead of
     // replacing it with a route-shaped skeleton. Route-specific main slots
     // keep the first-boot geometry stable without creating a second layout.
-    // Must match app/app/loading.tsx (verified by shell-route-skeleton.test.tsx).
-    // Same main, same persisted sidebar
+    // It must match app/app/loading.tsx (same main, same persisted sidebar
     // state) so cold boot never swaps between two different skeletons.
     const shellFallback = (
       <AppShellSkeleton

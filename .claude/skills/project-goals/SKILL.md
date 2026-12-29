@@ -1,6 +1,6 @@
 ---
 name: project-goals
-description: Judgment for prioritization and scope against Jovie outcomes. Load when choosing what to build, fix, or defer.
+description: Use when prioritizing work or trimming scope against Jovie outcomes (cash, signups, checkouts, then lead time).
 ---
 
 # project-goals

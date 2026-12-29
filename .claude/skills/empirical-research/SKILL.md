@@ -1,6 +1,6 @@
 ---
 name: empirical-research
-description: Judgment for debugging, performance, and claims. Load before fixing or optimizing — measure, reproduce, compare to a baseline, record evidence.
+description: Use when debugging, optimizing, or defending a claim; measure, reproduce, compare to a baseline, and record evidence before shipping.
 ---
 
 # empirical-research

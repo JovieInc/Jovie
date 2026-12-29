@@ -1,6 +1,6 @@
 ---
 name: design-principles
-description: Judgment for UI and product design tradeoffs. Load before taste calls; deterministic design checks enforce tokens, layout and certification.
+description: Use when choosing UI or product design tradeoffs; judgment only — deterministic design checks enforce tokens, layout, and certification elsewhere.
 ---
 
 # design-principles
