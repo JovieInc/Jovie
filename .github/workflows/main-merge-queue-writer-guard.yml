@@ -1,0 +1,98 @@
+# JOV-18432: observe that main only moves through the native merge queue.
+# Advisory until promotion — not a source PR or merge_group required context.
+# github-token-budget: 2 calls/run - merge-group jobs list lookup for exact provenance on the pushed SHA
+name: Main Merge Queue Writer Guard
+# clock-class: upstream-advisory
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: main-merge-queue-writer-guard
+  cancel-in-progress: true
+
+jobs:
+  guard:
+    name: Main merge queue writer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
+        uses: ./.github/actions/prime-node-toolcache
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Verify landing actor and merge-group proof
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_REF: ${{ github.ref }}
+          GITHUB_ACTOR: ${{ github.actor }}
+        run: |
+          node --input-type=module - <<'NODE'
+          import { checkMainQueueProvenance } from './.github/scripts/verify-main-release-readiness.mjs';
+          import { evaluateMainMergeQueueWriterGuard } from './scripts/lib/main-merge-queue-writer-guard.mjs';
+
+          const provenance = await checkMainQueueProvenance({
+            repository: process.env.GITHUB_REPOSITORY,
+            sha: process.env.GITHUB_SHA,
+            token: process.env.GITHUB_TOKEN,
+            apiUrl: process.env.GITHUB_API_URL || 'https://api.github.com',
+          });
+
+          const decision = evaluateMainMergeQueueWriterGuard({
+            pushActor: process.env.GITHUB_ACTOR,
+            queueProven: provenance.queueProven === true,
+            eventName: process.env.GITHUB_EVENT_NAME,
+            ref: process.env.GITHUB_REF,
+          });
+
+          if (decision.skipped) {
+            console.log(`Skipped: ${decision.reason}`);
+            process.exit(0);
+          }
+          if (decision.ok) {
+            console.log(`Main landing allowed: ${decision.reason}`);
+            process.exit(0);
+          }
+          console.error(
+            `::error::Main commit ${process.env.GITHUB_SHA} was pushed by ${decision.pushActor} without merge-queue proof (${decision.reason}).`
+          );
+          process.exit(1);
+          NODE
+
+  report-outcome:
+    name: Report outcome
+    needs: [guard]
+    if: ${{ always() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: ./.github/actions/report-outcome
+        with:
+          results: ${{ toJSON(needs) }}
+          linear-api-key: ${{ secrets.LINEAR_API_KEY }}
+          intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
