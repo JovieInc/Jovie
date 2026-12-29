@@ -17,7 +17,11 @@ async function frame(page: Page, name: string) {
 }
 async function save(page: Page) {
   await page.goto('/');
-  await page.getByRole('link', { name: 'Claim your profile' }).first().click();
+  await page.evaluate(() => document.fonts.ready);
+  const cta = page.getByTestId('homepage-primary-cta');
+  await expect(cta).toBeVisible();
+  await cta.scrollIntoViewIfNeeded();
+  await cta.click();
   const who = page.getByRole('combobox', { name: 'Who are you?' });
   await expect(who).toBeEditable();
   await expect(page).toHaveURL(/\/start\?/);
