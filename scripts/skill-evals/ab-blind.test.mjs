@@ -165,6 +165,20 @@ test('pr gate reports missing receipt without strict mode', () => {
   assert.deepEqual(decision.missing, ['AGENTS.md']);
 });
 
+test('pr gate tolerates scoped files added on the PR branch', () => {
+  const path = '.claude/skills/design-principles/SKILL.md';
+  const decision = gateDecision({
+    changed: [path],
+    head: 'b'.repeat(40),
+    base: 'a'.repeat(40),
+    body: '',
+    textByFile: { [path]: { base: '', head: 'new skill body' } },
+    strict: false,
+  });
+  assert.equal(decision.action, 'report');
+  assert.deepEqual(decision.missing, [path]);
+});
+
 test('planAbRuns enforces the relay cap', () => {
   const tasks = loadFixedTasks();
   assert.throws(
