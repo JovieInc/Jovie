@@ -64,10 +64,17 @@ export async function withCheckoutLock<T>(
       );
     } catch (error) {
       if (!(error instanceof IdempotencyError)) throw error;
-      const { timeout } = options();
-      const waitMs = Math.min(200, timeout - CHECKOUT_LOCK_WAIT_RESERVE_MS);
-      if (waitMs <= 0) throw error;
-      await sleep(waitMs);
+      const remainingMs = options().timeout;
+      if (remainingMs !== undefined) {
+        const waitMs = Math.min(
+          200,
+          remainingMs - CHECKOUT_LOCK_WAIT_RESERVE_MS
+        );
+        if (waitMs <= 0) throw error;
+        await sleep(waitMs);
+      } else {
+        await sleep(200);
+      }
     }
   }
 }
