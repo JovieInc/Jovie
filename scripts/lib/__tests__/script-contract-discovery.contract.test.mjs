@@ -89,7 +89,7 @@ it('ratchets hand-wired paths, including paths packed into space-separated group
     {
       catalog: SCRIPT_CONTRACT_NODE_TESTS,
       derived: DERIVED_SCRIPT_CONTRACTS.node,
-      baseline: 363,
+      baseline: 364,
     },
     {
       catalog: SCRIPT_CONTRACT_VITEST_TESTS,
