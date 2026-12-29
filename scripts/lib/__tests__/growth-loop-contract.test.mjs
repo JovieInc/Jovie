@@ -6,7 +6,6 @@ import {
   evaluateAutoStartGates,
   loadGateRecords,
   loopVersionSha256FromEntry,
-  NEON_REVIEWER_MODEL,
   validateGateRecords,
   validateLoopContract,
 } from '../growth-loop-contract.mjs';
@@ -74,7 +73,7 @@ describe('growth loop contract and review gates', () => {
           gate: 'neon_review',
           verdict: 'pass',
           at: '2026-12-29T12:00:00.000Z',
-          reviewerModel: NEON_REVIEWER_MODEL,
+          reviewerModel: gateRecords.neonReviewerModel,
           findings: 'No blockers in brief.',
           reviewOnly: true,
         },

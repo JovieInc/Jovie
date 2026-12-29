@@ -9,10 +9,59 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+/**
+ * @typedef {{
+ *   channel: string,
+ *   audienceSource?: string,
+ *   offerId?: string,
+ *   frontDoorRoute?: string,
+ *   copyTemplateId?: string | null,
+ * }} LoopContractInputs
+ */
+
+/**
+ * @typedef {{
+ *   audienceSource?: string,
+ *   offer?: { id?: string, label?: string },
+ *   frontDoor?: { route?: string },
+ *   copyTemplateId?: string | null,
+ *   goldenPathTestId?: string,
+ *   briefPath?: string,
+ *   gates?: string[],
+ *   expansion?: Array<{ maxPerDay?: number, maxPerWeek?: number }>,
+ * }} LoopContract
+ */
+
+/**
+ * @typedef {{
+ *   id: string,
+ *   channel: string,
+ *   outbound?: boolean,
+ *   spendCapUsd?: number,
+ *   approval?: { by?: string, at?: string },
+ *   contract?: LoopContract,
+ * }} GrowthLoopEntry
+ */
+
+/**
+ * @typedef {{
+ *   loopId?: string,
+ *   loopVersionSha256?: string,
+ *   gate?: string,
+ *   verdict?: string,
+ *   at?: string,
+ *   source?: string,
+ *   rationale?: string,
+ *   reviewerModel?: string,
+ *   findings?: string,
+ *   reviewOnly?: boolean,
+ * }} GateRecordRow
+ */
+
+/** @typedef {{ schema?: string, neonReviewerModel?: string }} GateRecordsHeader */
+
 export const GATE_RECORDS_SCHEMA = 'jovie-growth-loop-gate-records/v1';
 export const GATE_RECORDS_PATH = 'canon/growth-loop-gate-records.jsonl';
-
-export const NEON_REVIEWER_MODEL = 'gemini-4-neon';
 
 /** Gates that block outreach auto-start when red or missing a pass record. */
 export const BLOCKING_AUTO_START_GATES = Object.freeze([
@@ -43,15 +92,12 @@ function canonical(value) {
   });
 }
 
-/** @param {import('./growth-loop-contract.mjs').LoopContractInputs} inputs */
+/** @param {LoopContractInputs} inputs */
 export function loopVersionSha256(inputs) {
   return createHash('sha256').update(canonical(inputs)).digest('hex');
 }
 
-/**
- * Digest inputs for the committed registry row.
- * @param {{ channel: string, contract: Record<string, unknown> }} loop
- */
+/** @param {GrowthLoopEntry} loop */
 export function loopVersionSha256FromEntry(loop) {
   const c = loop?.contract ?? {};
   const offer = c.offer ?? {};
@@ -80,16 +126,26 @@ function parseJsonl(path) {
       parseErrors.push(`${path}:${i + 1} is not valid JSON`);
     }
   });
-  return { header: rows[0] ?? null, entries: rows.slice(1), parseErrors };
+  /** @type {GateRecordsHeader | null} */
+  const header = rows[0] ?? null;
+  /** @type {GateRecordRow[]} */
+  const entries = rows.slice(1);
+  return { header, entries, parseErrors };
 }
 
 export function loadGateRecords(root) {
   const { header, entries, parseErrors } = parseJsonl(
     join(root, GATE_RECORDS_PATH)
   );
-  return { schema: header?.schema, entries, parseErrors };
+  return {
+    schema: header?.schema,
+    neonReviewerModel: header?.neonReviewerModel ?? null,
+    entries,
+    parseErrors,
+  };
 }
 
+/** @param {GrowthLoopEntry} loop */
 export function validateLoopContract(loop, at) {
   const errors = [];
   const c = loop?.contract;
@@ -156,13 +212,28 @@ export function validateLoopContract(loop, at) {
   return errors;
 }
 
+/**
+ * @param {{
+ *   schema?: string,
+ *   neonReviewerModel?: string | null,
+ *   entries?: GateRecordRow[],
+ *   parseErrors?: string[],
+ * }} registry
+ * @param {{ entries?: GrowthLoopEntry[] }} loops
+ */
 export function validateGateRecords(registry, loops) {
   const errors = [...(registry?.parseErrors ?? [])];
   if (registry?.schema !== GATE_RECORDS_SCHEMA) {
     errors.push(`schema must be ${GATE_RECORDS_SCHEMA}`);
   }
+  const neonReviewerModel = registry?.neonReviewerModel;
+  if (!nonEmpty(neonReviewerModel)) {
+    errors.push('gate-records header neonReviewerModel is required');
+  }
   const loopById = new Map((loops?.entries ?? []).map(l => [l.id, l]));
-  for (const [i, row] of (registry?.entries ?? []).entries()) {
+  for (const [i, raw] of (registry?.entries ?? []).entries()) {
+    /** @type {GateRecordRow} */
+    const row = raw;
     const at = `gate-records[${i}]`;
     if (!loopById.has(row?.loopId))
       errors.push(`${at}: loopId ${row?.loopId} is not in the registry`);
@@ -181,9 +252,9 @@ export function validateGateRecords(registry, loops) {
         errors.push(`${at}: yc_validation needs rationale`);
     }
     if (row?.gate === 'neon_review') {
-      if (row?.reviewerModel !== NEON_REVIEWER_MODEL)
+      if (row?.reviewerModel !== neonReviewerModel)
         errors.push(
-          `${at}: neon_review reviewerModel must be ${NEON_REVIEWER_MODEL}`
+          `${at}: neon_review reviewerModel must be ${neonReviewerModel}`
         );
       if (!nonEmpty(row?.findings))
         errors.push(`${at}: neon_review needs findings`);
@@ -204,8 +275,8 @@ export function validateGateRecords(registry, loops) {
 }
 
 /**
- * @param {Record<string, unknown>} loop registry row
- * @param {{ entries: unknown[] }} gateRecords
+ * @param {GrowthLoopEntry} loop registry row
+ * @param {{ entries?: GateRecordRow[] }} gateRecords
  * @param {{ outreachEnabled?: boolean }} [options]
  */
 export function evaluateAutoStartGates(loop, gateRecords, options = {}) {

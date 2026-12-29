@@ -18,7 +18,7 @@ Append rows to `canon/growth-loop-gate-records.jsonl` (schema header only in git
 | Gate | Who | Record fields |
 | --- | --- | --- |
 | `yc_validation` | Tim's YC agent | `verdict` (pass/fail), `at`, `source`, `rationale` |
-| `neon_review` | Gemini Neon | `verdict`, `at`, `reviewerModel` (`gemini-4-neon`), `findings`, `reviewOnly: true` |
+| `neon_review` | Gemini Neon | `verdict`, `at`, `reviewerModel` (must match header `neonReviewerModel` in `growth-loop-gate-records.jsonl`), `findings`, `reviewOnly: true` |
 
 Missing row or `fail` means **red**. Neon is review-only; it never implements or changes code.
 
