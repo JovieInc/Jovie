@@ -27,12 +27,32 @@ vi.mock('@/components/organisms/AppShellSkeleton', () => ({
     </div>
   ),
 }));
-// Both cold-boot boundaries must draw the same route-shaped main.
-vi.mock('./(shell)/shell-route-skeleton', () => ({
-  resolveShellRouteSkeleton: (pathname: string | null) => (
+// Both cold-boot boundaries call renderShellBootSkeleton from the same module.
+vi.mock('./(shell)/shell-route-skeleton', () => {
+  const resolveShellRouteSkeleton = (pathname: string | null) => (
     <div data-testid={`route-skeleton:${pathname}`} />
-  ),
-}));
+  );
+  return {
+    resolveShellRouteSkeleton,
+    renderShellBootSkeleton: ({
+      pathname,
+      sidebarStateCookie,
+      brandVariant,
+    }: {
+      readonly pathname: string | null;
+      readonly sidebarStateCookie: string | undefined;
+      readonly brandVariant: 'jovie' | 'ov';
+    }) => (
+      <div
+        data-testid='app-shell-skeleton'
+        data-sidebar-collapsed={sidebarStateCookie === 'false'}
+        data-brand-variant={brandVariant ?? 'jovie'}
+      >
+        {resolveShellRouteSkeleton(pathname)}
+      </div>
+    ),
+  };
+});
 
 import AppLoading from './loading';
 
