@@ -510,6 +510,17 @@ jobs:
       - name: Run Agent Skill routing evals
         run: node scripts/skill-evals/route.mjs
 
+      - name: Report skill or rule blind A/B receipt (JOV-18435)
+        continue-on-error: true
+        env:
+          PR_DIFF_BASE: ${{ steps.pr-merge-base.outputs.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          body_file="$RUNNER_TEMP/pr-body.txt"
+          gh api "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}" --jq .body > "$body_file"
+          node scripts/skill-evals/ab-pr-gate.mjs --base "$PR_DIFF_BASE" --head "$PR_HEAD_SHA" --body "$body_file"
+
       - name: Detect screenshot integrity changes
         id: screenshot-integrity
         env:
