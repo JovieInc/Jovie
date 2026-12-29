@@ -3,7 +3,9 @@
  * Agent-facing CLI: submit a pushed branch to the merge-queue writer (JOV-18432).
  * Reads JSON from MERGE_QUEUE_INTAKE_JSON or the first argument path.
  */
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { spawnSync } from './lib/child-process.mjs';
 import {
   createGithubPrMergeQueueBackend,
@@ -13,16 +15,26 @@ import {
 
 function loadJson() {
   const fromEnv = process.env.MERGE_QUEUE_INTAKE_JSON;
-  if (fromEnv) return JSON.parse(fromEnv);
-  const path = process.argv[2];
-  if (!path) {
-    console.error(
-      'Usage: MERGE_QUEUE_INTAKE_JSON=\'{"branch":"cursor/foo",...}\' node scripts/merge-queue-intake.mjs'
-    );
-    console.error('   or: node scripts/merge-queue-intake.mjs intake.json');
-    process.exit(2);
+  const raw = fromEnv
+    ? JSON.parse(fromEnv)
+    : (() => {
+        const path = process.argv[2];
+        if (!path) {
+          console.error(
+            'Usage: MERGE_QUEUE_INTAKE_JSON=\'{"branch":"cursor/foo",...}\' node scripts/merge-queue-intake.mjs'
+          );
+          console.error(
+            '   or: node scripts/merge-queue-intake.mjs intake.json'
+          );
+          process.exit(2);
+        }
+        return JSON.parse(readFileSync(path, 'utf8'));
+      })();
+  const bodyFile = raw.bodyFile;
+  if (bodyFile && !raw.body) {
+    raw.body = readFileSync(String(bodyFile), 'utf8');
   }
-  return JSON.parse(readFileSync(path, 'utf8'));
+  return raw;
 }
 
 /**
@@ -60,19 +72,21 @@ function publishViaPrOpen(request) {
       '<!-- customer-changelog/v1 {"releaseWorthy":false} -->',
     ].join('\n');
 
+  const bodyDir = mkdtempSync(join(tmpdir(), 'jovie-merge-queue-intake-'));
+  const bodyPath = join(bodyDir, 'body.md');
+  writeFileSync(bodyPath, body);
   const args = [
     'scripts/pr-open.mjs',
     'open',
     '--title',
     title,
     '--body-file',
-    '-',
+    bodyPath,
   ];
   const result = spawnSync(process.execPath, args, {
     cwd: repoRoot,
-    input: body,
     encoding: 'utf8',
-    stdio: ['pipe', 'pipe', 'pipe'],
+    stdio: ['ignore', 'pipe', 'pipe'],
   });
   if (result.status !== 0) {
     throw new Error(
