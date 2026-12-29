@@ -24,6 +24,11 @@ import {
 } from './lib/control-coverage-commands.mjs';
 import { prioritizeControlProofs } from './lib/control-stage-order.mjs';
 import { baseRefCandidates, resolveBaseRef } from './lib/git-base-ref.mjs';
+import {
+  MERGE_QUEUE_CONTROLLER_INPUTS,
+  MERGE_QUEUE_CONTROLLER_PYTHON_TESTS,
+  MERGE_QUEUE_WRITER_INTAKE_PATHS,
+} from './lib/merge-queue-affected-inputs.mjs';
 import { KNOWN_VITEST_FIXTURE_PRODUCERS } from './lib/onboarding-test-producers.mjs';
 
 export {
@@ -526,23 +531,7 @@ const PRODUCT_LANE_FOUNDATION_LANE = new Set([
   'docs/PR_FLOW.md',
   'docs/TESTING_STRATEGY.md',
   'scripts/lib/ci-harness.mjs',
-  'scripts/lib/__tests__/merge-queue-backend.test.mjs',
-  'scripts/lib/__tests__/merge-queue-guard.test.mjs',
-  'scripts/lib/__tests__/main-merge-queue-writer-guard.test.mjs',
-  'scripts/lib/__tests__/merge-queue-batch-stats.test.mjs',
-  'scripts/lib/__tests__/merge-group-batch-bisect.test.mjs',
-  'scripts/lib/__tests__/merge-queue-intake.test.mjs',
-  'scripts/lib/__tests__/merge-group-workflow-contract.test.mjs',
-  'scripts/lib/main-merge-queue-writer-guard.mjs',
-  'scripts/lib/merge-queue-batch-stats.mjs',
-  'scripts/lib/merge-queue-intake.mjs',
-  'scripts/merge-group-batch-bisect.mjs',
-  'scripts/main-merge-queue-writer-guard-run.mjs',
-  'scripts/merge-queue-intake.mjs',
-  'docs/agents/merge-queue-intake.md',
-  'scripts/lib/merge-queue-guard.mjs',
-  'scripts/lib/resolve-merge-group-path-diff.mjs',
-  '.github/workflows/main-merge-queue-writer-guard.yml',
+  ...MERGE_QUEUE_WRITER_INTAKE_PATHS,
 ]);
 const MERGE_GROUP_ADMISSION_PRIMARY_INPUTS = new Set([
   'scripts/lib/merge-group-admission.mjs',
@@ -701,46 +690,6 @@ const MERGE_GROUP_ADMISSION_SCRIPT_TESTS = [
   'scripts/lib/__tests__/merge-group-size-bootstrap-contract.test.mjs',
   'scripts/lib/__tests__/merge-group-workflow-contract.test.mjs',
 ];
-const MERGE_QUEUE_CONTROLLER_INPUTS = new Set([
-  '.github/actions/evaluate-fleet-gate/action.yml',
-  '.github/workflows/merge-queue-autoenroll.yml',
-  'docs/PR_FLOW.md',
-  'scripts/ci-merge-queue-check.mjs',
-  'scripts/drain-pr-queue.sh',
-  'scripts/fleet-gate/evaluate-fleet-gate.sh',
-  'scripts/fleet-gate/fleet_admission_receipt.py',
-  'scripts/fleet-gate/tests/test_evaluate_fleet_gate.py',
-  'scripts/fleet-gate/tests/test_fleet_admission_receipt.py',
-  'scripts/lib/merge-queue-guard.mjs',
-  'scripts/lib/pre-land-changelog.mjs',
-  'scripts/lib/resolve-merge-group-path-diff.mjs',
-  'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
-  'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
-  'scripts/lib/__tests__/merge-group-workflow-contract.test.mjs',
-  'scripts/lib/__tests__/merge-queue-backend.test.mjs',
-  'scripts/lib/__tests__/merge-queue-guard.test.mjs',
-  'scripts/lib/__tests__/main-merge-queue-writer-guard.test.mjs',
-  'scripts/lib/__tests__/merge-queue-batch-stats.test.mjs',
-  'scripts/lib/__tests__/merge-group-batch-bisect.test.mjs',
-  'scripts/lib/__tests__/merge-queue-intake.test.mjs',
-  'scripts/lib/main-merge-queue-writer-guard.mjs',
-  'scripts/lib/merge-queue-batch-stats.mjs',
-  'scripts/lib/merge-queue-intake.mjs',
-  'scripts/merge-group-batch-bisect.mjs',
-  'scripts/main-merge-queue-writer-guard-run.mjs',
-  'scripts/merge-queue-intake.mjs',
-  'docs/agents/merge-queue-intake.md',
-  '.github/workflows/main-merge-queue-writer-guard.yml',
-  'scripts/lib/__tests__/ownerless-recovery-policy.test.mjs',
-  'scripts/lib/__tests__/pre-land-changelog.test.mjs',
-  'scripts/lib/__tests__/pr-check-failures.test.mjs',
-  'scripts/lib/ownerless-recovery-policy.mjs',
-  'scripts/lib/pr-check-failures.mjs',
-  'scripts/lib/upsert-pr-comment.sh',
-  'scripts/merge-queue-backend.mjs',
-  'scripts/ownerless-recovery-sweeper.mjs',
-  'scripts/tests/test_gh_retry.py',
-]);
 const MERGE_QUEUE_CONTROLLER_SCRIPT_TESTS = [
   ...AFFECTED_TEST_SELECTOR_TESTS,
   ...libraryTests(MERGE_QUEUE_CONTROLLER_INPUTS),
@@ -760,11 +709,6 @@ const OWNERLESS_RECOVERY_COVERAGE_ARGS = [
   '--coverage.thresholds.lines=65',
   '--coverage.thresholds.branches=60',
   '--coverage.thresholds.functions=50',
-];
-const MERGE_QUEUE_CONTROLLER_PYTHON_TESTS = [
-  'scripts/fleet-gate/tests/test_evaluate_fleet_gate.py',
-  'scripts/fleet-gate/tests/test_fleet_admission_receipt.py',
-  'scripts/tests/test_gh_retry.py',
 ];
 const DEPENDABOT_AUTO_MERGE_PRIMARY_INPUTS = new Set([
   '.github/workflows/dependabot-auto-merge.yml',
