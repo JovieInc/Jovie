@@ -3,8 +3,8 @@ import {
   APP_SHELL_MODE_HEADER,
   parseTrustedAppShellMode,
 } from '@/lib/app-shell/mode';
-import { renderShellBootSkeleton } from './(shell)/shell-boot-skeleton';
 import { resolveAppShellLoadingPath } from './(shell)/shell-route-matches';
+import { renderShellBootSkeleton } from './(shell)/shell-route-skeleton';
 
 /**
  * App root loading screen

@@ -48,8 +48,8 @@ describe('authenticated shell warm navigation contract', () => {
     );
     expect(shellLayout).toContain('<Suspense fallback={shellFallback}>');
     expect(
-      readFileSync(join(shellDirectory, 'shell-boot-skeleton.tsx'), 'utf8')
-    ).toContain('<AppShellSkeleton');
+      readFileSync(join(shellDirectory, 'shell-route-skeleton.tsx'), 'utf8')
+    ).toContain('renderShellBootSkeleton');
   });
 
   it('suspends shell data on an inner boundary so warm navigation keeps the live frame', () => {

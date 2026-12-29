@@ -21,12 +21,12 @@ import { buildAppShellSignInUrl } from '@/lib/auth/build-app-shell-signin-url';
 import { getCachedAuth, getSessionUserSeed } from '@/lib/auth/cached';
 import { resolveUserState } from '@/lib/auth/gate';
 import { DashboardShellContent } from './DashboardShellContent';
-import { renderShellBootSkeleton } from './shell-boot-skeleton';
 import { requireAppShellModeAccess } from './shell-mode';
 import {
   resolveAppShellLoadingPath,
   resolveAppShellRequestPath,
 } from './shell-route-matches';
+import { renderShellBootSkeleton } from './shell-route-skeleton';
 
 export const runtime = 'nodejs';
 
