@@ -4,10 +4,13 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   evaluateAutoStartGates,
+  evaluateLoopImplementationReadiness,
   loadGateRecords,
   loopVersionSha256FromEntry,
+  UNIT_ECONOMICS_TODO,
   validateGateRecords,
   validateLoopContract,
+  validateUnitEconomics,
 } from '../growth-loop-contract.mjs';
 import { loadLoops } from '../growth-registry.mjs';
 
@@ -57,6 +60,35 @@ describe('growth loop contract and review gates', () => {
     expect(after).not.toBe(before);
   });
 
+  it('requires unitEconomics on every loop contract', () => {
+    const loop = loops.entries.find(l => l.id === 'via-jovie-footer');
+    expect(validateUnitEconomics(loop.contract.unitEconomics, 'x')).toEqual([]);
+    const stripped = {
+      ...loop,
+      contract: { ...loop.contract, unitEconomics: undefined },
+    };
+    expect(validateLoopContract(stripped, stripped.id).join('\n')).toMatch(
+      /unitEconomics/
+    );
+  });
+
+  it('folds unitEconomics into loop version hash', () => {
+    const loop = loops.entries.find(l => l.id === 'artist-referral');
+    const before = loopVersionSha256FromEntry(loop);
+    const after = loopVersionSha256FromEntry({
+      ...loop,
+      contract: {
+        ...loop.contract,
+        unitEconomics: {
+          ...loop.contract.unitEconomics,
+          planPriceUsd: UNIT_ECONOMICS_TODO,
+          paybackAssumptions: 'TODO: different assumption text.',
+        },
+      },
+    });
+    expect(after).not.toBe(before);
+  });
+
   it('folds positioning-variants.json into positioning-hero loop version', () => {
     const loop = loops.entries.find(l => l.id === 'positioning-hero');
     const withCanon = loopVersionSha256FromEntry(loop, repoRoot);
@@ -78,6 +110,7 @@ describe('growth loop contract and review gates', () => {
     const loop = loops.entries.find(l => l.id === 'seo-gsc-pages');
     const version = loopVersionSha256FromEntry(loop);
     const rows = {
+      ...gateRecords,
       entries: [
         {
           loopId: 'seo-gsc-pages',
@@ -86,7 +119,8 @@ describe('growth loop contract and review gates', () => {
           verdict: 'pass',
           at: '2026-12-29T12:00:00.000Z',
           source: 'tim-yc-agent',
-          rationale: 'Loop scope is clear and compliant.',
+          rationale: 'Loop scope and unitEconomics reviewed.',
+          unitEconomicsReviewed: true,
         },
         {
           loopId: 'seo-gsc-pages',
@@ -95,11 +129,13 @@ describe('growth loop contract and review gates', () => {
           verdict: 'pass',
           at: '2026-12-29T12:00:00.000Z',
           reviewerModel: gateRecords.neonReviewerModel,
-          findings: 'No blockers in brief.',
+          findings: 'Brief unit economics reviewed.',
           reviewOnly: true,
+          unitEconomicsReviewed: true,
         },
       ],
     };
+    expect(validateGateRecords(rows, loops)).toEqual([]);
     const result = evaluateAutoStartGates(loop, rows);
     expect(result.gates.find(g => g.id === 'yc_validation')?.status).toBe(
       'green'
@@ -108,5 +144,39 @@ describe('growth loop contract and review gates', () => {
       'green'
     );
     expect(result.mayStart).toBe(false);
+  });
+
+  it('gate records require unitEconomicsReviewed on yc and neon pass', () => {
+    const loop = loops.entries.find(l => l.id === 'seo-gsc-pages');
+    const version = loopVersionSha256FromEntry(loop);
+    const errors = validateGateRecords(
+      {
+        entries: [
+          {
+            loopId: 'seo-gsc-pages',
+            loopVersionSha256: version,
+            gate: 'yc_validation',
+            verdict: 'pass',
+            at: '2026-12-29T12:00:00.000Z',
+            source: 'tim-yc-agent',
+            rationale: 'ok',
+          },
+        ],
+      },
+      loops
+    );
+    expect(errors.join('\n')).toMatch(/unitEconomicsReviewed/);
+  });
+
+  it('blocks implementation until yc and neon pass unit economics', () => {
+    const loop = loops.entries.find(l => l.id === 'claim-link-outreach');
+    const ready = evaluateLoopImplementationReadiness(
+      loop,
+      gateRecords,
+      repoRoot
+    );
+    expect(ready.mayImplement).toBe(false);
+    expect(ready.blockers.join('\n')).toMatch(/yc_validation/);
+    expect(ready.blockers.join('\n')).toMatch(/neon_review/);
   });
 });

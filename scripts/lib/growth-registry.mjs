@@ -24,6 +24,7 @@ import {
 } from './growth-activation.mjs';
 import {
   loadGateRecords,
+  validateBriefUnitEconomics,
   validateGateRecords,
   validateLoopContract,
 } from './growth-loop-contract.mjs';
@@ -135,6 +136,8 @@ export function validateGrowthSpine(root) {
     const brief = loop?.contract?.briefPath;
     if (brief && !existsSync(join(root, brief))) {
       errors.push(`loops (${loop.id}): missing brief at ${brief}`);
+    } else if (brief) {
+      errors.push(...validateBriefUnitEconomics(join(root, brief)));
     }
     if (loop.metrics?.activated !== activationStage) {
       errors.push(

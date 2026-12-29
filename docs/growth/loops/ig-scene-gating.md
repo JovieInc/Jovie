@@ -28,6 +28,16 @@ None (operator-driven capture).
 
 **Activated creators** after waitlist admission and completed onboarding — not follow requests alone.
 
+## Unit economics
+
+Design-time economics: YC and Neon must review this block (`unitEconomicsReviewed`) before implementation. Registry mirror: `contract.unitEconomics` (loop **rejected** — block kept for audit).
+
+- **Cost per activated creator (USD):** TODO
+- **Reward or offer cost (USD):** TODO
+- **Payback assumptions:** TODO: loop rejected in registry; economics retained for audit only.
+- **Fraud or abuse cap logic:** Registry guardrail — waitlist join rate per 100 follow requests ≥ 0.05 (threshold 0.05).
+- **Plan price used (USD):** TODO
+
 ## Notes
 
 System does not send outbound DMs. Expansion stays capped until YC and Neon pass the current loop version.

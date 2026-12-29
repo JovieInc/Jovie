@@ -1,13 +1,27 @@
 /**
  * Growth-loop contract and auto-start gate records (JOV-18453).
  *
- * Loop version hash: channel + audience + offer + front door + copy template.
+ * Loop version hash: channel + audience + offer + front door + copy template,
+ * unitEconomics (+ referralCommission when set; positioning variants for positioning-hero).
  * Gate records are append-only lines in canon/growth-loop-gate-records.jsonl.
  */
 
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import {
+  unitEconomicsForHash,
+  validateBriefUnitEconomics,
+  validateUnitEconomics,
+} from './growth-loop-unit-economics.mjs';
+
+export {
+  BRIEF_UNIT_ECONOMICS_HEADING,
+  BRIEF_UNIT_ECONOMICS_LABELS,
+  UNIT_ECONOMICS_TODO,
+  validateBriefUnitEconomics,
+  validateUnitEconomics,
+} from './growth-loop-unit-economics.mjs';
 
 /**
  * @typedef {{
@@ -18,7 +32,17 @@ import { join } from 'node:path';
  *   copyTemplateId?: string | null,
  *   copyTemplateSlot?: string | null,
  *   positioningVariantsSha256?: string,
+ *   referralCommission?: { revenueSharePercent: number, durationMonths: number },
+ *   unitEconomics?: UnitEconomics,
  * }} LoopContractInputs
+ *
+ * @typedef {{
+ *   costPerActivatedCreatorUsd: number | 'TODO',
+ *   rewardOrOfferCostUsd: number | 'TODO',
+ *   paybackAssumptions: string,
+ *   fraudOrAbuseCapLogic: string,
+ *   planPriceUsd: number | 'TODO',
+ * }} UnitEconomics
  */
 
 /**
@@ -27,6 +51,7 @@ import { join } from 'node:path';
  *   offer?: { id?: string, label?: string },
  *   frontDoor?: { route?: string },
  *   copyTemplateId?: string | null,
+ *   copyTemplateSlot?: string | null,
  *   goldenPathTestId?: string,
  *   briefPath?: string,
  *   gates?: string[],
@@ -36,12 +61,14 @@ import { join } from 'node:path';
  *     durationMonths?: number,
  *     perConversionCapUsd?: number | null,
  *   },
+ *   unitEconomics?: UnitEconomics,
  * }} LoopContract
  */
 
 /**
  * @typedef {{
  *   id: string,
+ *   status?: string,
  *   channel: string,
  *   outbound?: boolean,
  *   spendCapUsd?: number,
@@ -63,6 +90,7 @@ import { join } from 'node:path';
  *   reviewerModel?: string,
  *   findings?: string,
  *   reviewOnly?: boolean,
+ *   unitEconomicsReviewed?: boolean,
  * }} GateRecordRow
  */
 
@@ -84,6 +112,8 @@ export const BLOCKING_AUTO_START_GATES = Object.freeze([
 ]);
 
 export const RECORD_GATES = Object.freeze(['yc_validation', 'neon_review']);
+
+const IMPLEMENTATION_GATES = Object.freeze(['yc_validation', 'neon_review']);
 
 const ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SHA256_RE = /^[a-f0-9]{64}$/;
@@ -119,6 +149,19 @@ export function loopVersionSha256FromEntry(loop, root = null) {
     copyTemplateId: c.copyTemplateId ?? null,
     copyTemplateSlot: c.copyTemplateSlot ?? null,
   };
+  if (c.unitEconomics) {
+    inputs.unitEconomics = unitEconomicsForHash(c.unitEconomics);
+  }
+  if (
+    c.referralCommission &&
+    typeof c.referralCommission.revenueSharePercent === 'number' &&
+    typeof c.referralCommission.durationMonths === 'number'
+  ) {
+    inputs.referralCommission = {
+      revenueSharePercent: c.referralCommission.revenueSharePercent,
+      durationMonths: c.referralCommission.durationMonths,
+    };
+  }
   if (loop.id === 'positioning-hero' && root) {
     const path = join(root, 'canon/positioning-variants.json');
     if (existsSync(path)) {
@@ -189,6 +232,30 @@ export function validateLoopContract(loop, at) {
       );
     }
   }
+  if (c.copyTemplateSlot !== null && c.copyTemplateSlot !== undefined) {
+    if (
+      typeof c.copyTemplateSlot !== 'string' ||
+      !ID_RE.test(c.copyTemplateSlot)
+    ) {
+      errors.push(
+        `${at}: contract.copyTemplateSlot must be null or kebab-case id`
+      );
+    }
+  }
+  if (
+    loop.outbound === true &&
+    loop.status !== 'rejected' &&
+    loop.status !== 'killed' &&
+    !c.copyTemplateId &&
+    !nonEmpty(c.copyTemplateSlot)
+  ) {
+    errors.push(
+      `${at}: outbound loops need contract.copyTemplateId or copyTemplateSlot (Tim-approved copy pins the loop version)`
+    );
+  }
+  errors.push(
+    ...validateUnitEconomics(c.unitEconomics, `${at}:contract.unitEconomics`)
+  );
   if (!nonEmpty(c.goldenPathTestId)) {
     errors.push(`${at}: contract.goldenPathTestId is required`);
   }
@@ -298,6 +365,16 @@ export function validateGateRecords(registry, loops) {
       if (row?.reviewOnly !== true)
         errors.push(`${at}: neon_review must set reviewOnly true`);
     }
+    if (
+      row?.verdict === 'pass' &&
+      (row?.gate === 'yc_validation' || row?.gate === 'neon_review')
+    ) {
+      if (row?.unitEconomicsReviewed !== true) {
+        errors.push(
+          `${at}: ${row.gate} pass requires unitEconomicsReviewed true (YC/Neon must cover contract.unitEconomics and the brief Unit economics section)`
+        );
+      }
+    }
     const loop = loopById.get(row?.loopId);
     if (loop && SHA256_RE.test(String(row?.loopVersionSha256 ?? ''))) {
       const expected = loopVersionSha256FromEntry(loop);
@@ -375,4 +452,58 @@ export function evaluateAutoStartGates(loop, gateRecords, options = {}) {
     gates.every(g => g.status === 'green');
 
   return { loopId: loop.id, loopVersionSha256: version, mayStart, gates };
+}
+
+/**
+ * Implementation may not start until unit economics is complete and YC + Neon
+ * record pass for the current loop version (with unitEconomicsReviewed).
+ *
+ * @param {GrowthLoopEntry} loop
+ * @param {{ entries?: GateRecordRow[] }} gateRecords
+ * @param {string | null} [root]
+ */
+export function evaluateLoopImplementationReadiness(
+  loop,
+  gateRecords,
+  root = null
+) {
+  const version = loopVersionSha256FromEntry(loop, root);
+  /** @type {string[]} */
+  const blockers = [];
+  blockers.push(
+    ...validateUnitEconomics(
+      loop?.contract?.unitEconomics,
+      `${loop.id}:contract.unitEconomics`
+    )
+  );
+  const briefPath = loop?.contract?.briefPath;
+  if (root && briefPath) {
+    blockers.push(...validateBriefUnitEconomics(join(root, briefPath)));
+  } else if (!briefPath) {
+    blockers.push(
+      `${loop.id}: contract.briefPath is required for implementation`
+    );
+  }
+  const recordFor = gate =>
+    (gateRecords?.entries ?? []).find(
+      row =>
+        row.loopId === loop.id &&
+        row.loopVersionSha256 === version &&
+        row.gate === gate &&
+        row.verdict === 'pass' &&
+        row.unitEconomicsReviewed === true
+    );
+  for (const gateId of IMPLEMENTATION_GATES) {
+    if (!recordFor(gateId)) {
+      blockers.push(
+        `${loop.id}: implementation blocked until ${gateId} pass with unitEconomicsReviewed for loop version ${version}`
+      );
+    }
+  }
+  return {
+    loopId: loop.id,
+    loopVersionSha256: version,
+    mayImplement: blockers.length === 0,
+    blockers,
+  };
 }
