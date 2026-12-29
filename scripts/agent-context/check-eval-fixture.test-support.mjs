@@ -57,6 +57,11 @@ export function checkEvalFixture(t) {
     readFileSync(resolve(root, 'AGENTS.md'))
   );
   symlinkSync('CLAUDE.md', resolve(dir, 'AGENTS.md'));
+  mkdirSync(resolve(dir, 'docs/agents'), { recursive: true });
+  writeFileSync(
+    resolve(dir, 'docs/agents/merge-queue-intake.md'),
+    readFileSync(resolve(root, 'docs/agents/merge-queue-intake.md'))
+  );
   mkdirSync(resolve(dir, 'scripts/agent-context'), { recursive: true });
   for (const file of [
     'scripts/agent-context/agents-split-manifest.json',
