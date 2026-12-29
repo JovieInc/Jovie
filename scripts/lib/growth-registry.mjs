@@ -17,6 +17,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  activationFunnelStage,
   isCanonicalActivationMetric,
   loadGrowthActivation,
   validateGrowthActivation,
@@ -38,6 +39,7 @@ export const LOOP_STATUSES = Object.freeze([
   'live',
   'paused',
   'killed',
+  'rejected',
 ]);
 /** Statuses that must produce events and are watched by the dead-man check. */
 export const ACTIVE_STATUSES = Object.freeze(['pilot', 'live']);
@@ -64,6 +66,7 @@ export const GROWTH_STAGES = Object.freeze([
   'admitted',
   'sign-in',
   'claimed',
+  'onboarding_complete',
   'checkout',
   'paid',
 ]);
@@ -127,10 +130,16 @@ export function validateGrowthSpine(root) {
       `growth-loops header activationNumber (${spine.loops.activationNumber}) must match ${activationId}`
     );
   }
+  const activationStage = activationFunnelStage(spine.activation);
   for (const loop of spine.loops.entries ?? []) {
     const brief = loop?.contract?.briefPath;
     if (brief && !existsSync(join(root, brief))) {
       errors.push(`loops (${loop.id}): missing brief at ${brief}`);
+    }
+    if (loop.metrics?.activated !== activationStage) {
+      errors.push(
+        `loops (${loop.id}): metrics.activated must be ${activationStage} (growth activation funnel stage)`
+      );
     }
   }
   return errors;
@@ -335,8 +344,10 @@ function percentile(sorted, p) {
  * Per-loop funnel: counts per stage and p50/p95 minutes from the previous
  * reached stage (measure-everything rule). Input rows are journeys:
  * {loop: string|null, at: {stage: isoTimestamp}} with `visit` required.
+ * @param {{ loops?: Array<{ id: string, metrics?: { signups?: string, activated?: string } }> }} [options]
  */
-export function loopFunnelReport(journeys) {
+export function loopFunnelReport(journeys, options = {}) {
+  const loopsById = new Map((options.loops ?? []).map(l => [l.id, l]));
   const byLoop = new Map();
   for (const j of journeys) {
     const key = j.loop ?? 'unattributed';
@@ -368,7 +379,28 @@ export function loopFunnelReport(journeys) {
         n: s.length,
       };
     }
-    report[loop] = { journeys: rows.length, counts, latency };
+    const loopMeta = loopsById.get(loop);
+    const signupStage = loopMeta?.metrics?.signups;
+    const activationStage =
+      loopMeta?.metrics?.activated ?? 'onboarding_complete';
+    const signupCount = signupStage ? (counts[signupStage] ?? 0) : null;
+    const activationCount = counts[activationStage] ?? 0;
+    const activationRate =
+      signupCount !== null && signupCount > 0
+        ? activationCount / signupCount
+        : null;
+    report[loop] = {
+      journeys: rows.length,
+      counts,
+      latency,
+      activation: {
+        stage: activationStage,
+        count: activationCount,
+        signupStage: signupStage ?? null,
+        signupCount,
+        rate: activationRate,
+      },
+    };
   }
   return report;
 }

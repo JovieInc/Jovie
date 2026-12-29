@@ -92,3 +92,8 @@ export function isCanonicalActivationMetric(primaryMetricValue, registry) {
   if (!id || !primaryMetricValue) return false;
   return primaryMetricValue === id;
 }
+
+/** Funnel stage id loops must use in metrics.activated (authority.funnelStage). */
+export function activationFunnelStage(registry) {
+  return registry?.activation?.authority?.funnelStage ?? 'onboarding_complete';
+}
