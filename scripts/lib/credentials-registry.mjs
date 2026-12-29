@@ -391,7 +391,7 @@ export function evaluateSpend(
     const observed = current ?? entry.snapshot ?? null;
     const unknown = registryRules.staleGatewayBalance(entry, observed, nowMs);
     const balance = unknown ? null : (observed?.balanceUsd ?? null);
-    const burn = burnRate(entry, current);
+    const burn = registryRules.runwayBurn(entry, current, burnRate);
     const runwayDays =
       Number.isFinite(balance) && burn && burn.value > 0
         ? balance / burn.value
