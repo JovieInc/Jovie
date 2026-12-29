@@ -113,7 +113,9 @@ describe('automation liveness exact job receipt', () => {
       status: 'stale',
       budgetMinutes: 2880,
     });
-    expect(livenessDecisions(stale)).toMatchObject([{ action: 'red', id }]);
+    expect(livenessDecisions(stale)).toMatchObject([
+      { action: 'red', id: 'batch' },
+    ]);
     expect(
       livenessDecisions(await observe(2879), {
         [livenessFingerprint(id)]: 'red',
