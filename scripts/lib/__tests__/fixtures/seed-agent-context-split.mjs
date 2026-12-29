@@ -14,6 +14,7 @@ export function seedAgentContextSplit(dir) {
     '.claude/skills/design-principles/SKILL.md',
     '.claude/skills/project-goals/SKILL.md',
     '.claude/skills/empirical-research/SKILL.md',
+    'docs/agents/merge-queue-intake.md',
   ]) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     writeFileSync(join(dir, rel), '# Valid\n');
