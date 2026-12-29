@@ -2536,7 +2536,7 @@ describe('native merge-queue singleton groups (JOV-8112)', () => {
         liveQueueConfiguration: {
           checkResponseTimeout: 3600,
           maximumEntriesToBuild: 1,
-          maximumEntriesToMerge: 10,
+          maximumEntriesToMerge: 3,
           mergeMethod: 'SQUASH',
           minimumEntriesToMerge: 1,
           minimumEntriesToMergeWaitTime: 0,
