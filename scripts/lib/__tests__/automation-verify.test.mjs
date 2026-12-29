@@ -33,6 +33,7 @@ import {
 import { classifyBlogContentChanges } from '../blog-content-ci.mjs';
 import { spawn, spawnSync } from '../child-process.mjs';
 import { resolveBaseRef } from '../git-base-ref.mjs';
+import { MERGE_QUEUE_CONTROLLER_INPUTS as MERGE_QUEUE_CONTROLLER_INPUT_SET } from '../merge-queue-affected-inputs.mjs';
 import { expectNativeControlExcludesPeeled } from './control-heavy-peel.test-support.mjs';
 import { expectControlStageOrder } from './control-stage-order.expect.mjs';
 import './tim212-staged-proof-selector-cases.mjs';
@@ -1398,43 +1399,21 @@ const MERGE_QUEUE_CONTROLLER_PYTHON_TESTS = [
   'scripts/fleet-gate/tests/test_fleet_admission_receipt.py',
   'scripts/tests/test_gh_retry.py',
 ];
-const MERGE_QUEUE_CONTROLLER_INPUTS = [
-  '.github/actions/evaluate-fleet-gate/action.yml',
-  '.github/workflows/merge-queue-autoenroll.yml',
-  'docs/PR_FLOW.md',
-  'scripts/ci-merge-queue-check.mjs',
-  'scripts/drain-pr-queue.sh',
-  'scripts/fleet-gate/evaluate-fleet-gate.sh',
-  'scripts/fleet-gate/fleet_admission_receipt.py',
-  'scripts/fleet-gate/tests/test_evaluate_fleet_gate.py',
-  'scripts/fleet-gate/tests/test_fleet_admission_receipt.py',
-  'scripts/lib/merge-queue-guard.mjs',
-  'scripts/lib/pre-land-changelog.mjs',
-  'scripts/lib/resolve-merge-group-path-diff.mjs',
-  'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
-  'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
-  'scripts/lib/__tests__/merge-group-workflow-contract.test.mjs',
-  'scripts/lib/__tests__/merge-queue-backend.test.mjs',
-  'scripts/lib/__tests__/merge-queue-guard.test.mjs',
-  'scripts/lib/__tests__/pre-land-changelog.test.mjs',
-  'scripts/lib/__tests__/pr-check-failures.test.mjs',
-  'scripts/lib/ownerless-recovery-policy.mjs',
-  'scripts/lib/pr-check-failures.mjs',
-  'scripts/lib/upsert-pr-comment.sh',
-  'scripts/merge-queue-backend.mjs',
-  'scripts/ownerless-recovery-sweeper.mjs',
-  'scripts/tests/test_gh_retry.py',
-];
+const MERGE_QUEUE_CONTROLLER_INPUTS = [...MERGE_QUEUE_CONTROLLER_INPUT_SET];
 const MERGE_QUEUE_CONTROLLER_SCRIPT_TESTS = [
   'scripts/lib/__tests__/automation-verify.test.mjs',
   'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
   'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
-  'scripts/lib/__tests__/merge-group-workflow-contract.test.mjs',
-  'scripts/lib/__tests__/merge-queue-backend.test.mjs',
-  'scripts/lib/__tests__/merge-queue-guard.test.mjs',
   'scripts/lib/__tests__/ownerless-recovery-policy.test.mjs',
   'scripts/lib/__tests__/pre-land-changelog.test.mjs',
   'scripts/lib/__tests__/pr-check-failures.test.mjs',
+  'scripts/lib/__tests__/merge-queue-backend.test.mjs',
+  'scripts/lib/__tests__/merge-queue-guard.test.mjs',
+  'scripts/lib/__tests__/main-merge-queue-writer-guard.test.mjs',
+  'scripts/lib/__tests__/merge-queue-batch-stats.test.mjs',
+  'scripts/lib/__tests__/merge-group-batch-bisect.test.mjs',
+  'scripts/lib/__tests__/merge-queue-intake.test.mjs',
+  'scripts/lib/__tests__/merge-group-workflow-contract.test.mjs',
 ];
 const MERGE_GROUP_ADMISSION_INPUTS = [
   'scripts/lib/merge-group-size-bootstrap-contract.mjs',
