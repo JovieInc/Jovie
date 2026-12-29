@@ -227,9 +227,10 @@ Checked-in source: `.github/rulesets/branch-protection.yml`.
 - Minimum entries to merge: `1`.
 - Minimum entries wait: `0` minutes. A source-green PR forms a group
   immediately instead of waiting for a cohort.
-- Maximum entries per merge: `10`. Each entry still builds its own synthetic
-  head layered on the entry ahead (one member per group), so per-member lanes
-  and member policy are unchanged; up to ten green entries land in one push.
+- Maximum entries per merge: `3` (JOV-18432 factory cap). Each entry still builds
+  its own synthetic head layered on the entry ahead (one member per group), so
+  per-member lanes and member policy are unchanged; up to three green entries
+  land in one push.
 - Maximum entries building concurrently: `4` (live 2026-10-31, JOV-10096;
   re-decided 2026-12-18, JOV-17597). Hosted runner concurrency binds and a
   group runs about 100 jobs, so more speculative builds starve the head group.
@@ -274,7 +275,7 @@ inside each per-member synthetic head. The trusted changed-path classifier runs
 only the selected Web, Mac, iOS, operations/tooling, and shared-contract lanes,
 so a fast-only change does not inherit an unrelated PR's slow product lane.
 
-**Ship now:** immediate groups (`min=1`, `wait=0`), up to ten green entries
+**Ship now:** immediate groups (`min=1`, `wait=0`), up to three green entries
 per merge push, four building concurrently, HEADGREEN, 30-minute check response
 budget (build window lowered to four on 2026-10-31; 2026-10-29, Tim-approved: one-off failures in intermediate merge_group
 builds were ejecting green PRs, and a size-budget overflow plus a self-hosted
@@ -313,6 +314,7 @@ budget in this file and the live ruleset together, watching hosted macOS pickup
 | 2026-10-31 | source synced to live (build 4); live was lowered first because a lock below live fails preflight, while live below lock is a supported brake | keep the daily verify green |
 | 2026-12-09 21:17 – 12-11 23:42 | live edited outside the repo, with no row here: `max_entries_to_build` 4 → 8, `max_entries_to_merge` 10 → 8, `min_entries_to_merge` 1 → 3, wait 0 → 1, `check_response_timeout_minutes` 30 → 15 | unknown; the daily verify went red on 2026-12-11 and stayed red with no owner (JOV-17241, JOV-17242) |
 | 2026-12-18 | decided: restore live to the lock (build 4, merge 10, min 1, wait 0, timeout 30) (JOV-17597). Live apply pending a ruleset admin | timeout: merge_group p95 16.1 min, max 19.3 min, so 15 ejected healthy groups. Build: pass rate 22% (28 of 127 decided runs), far below the 85% that would justify a wider window. Min/wait: a group should form as soon as one entry is green |
+| 2026-12-29 | lock `max_entries_to_merge` 10 → 3 (JOV-18432) | factory batch cap; scripted bisect via `scripts/merge-group-batch-bisect.mjs` and HEADGREEN still gate only the group head |
 
 ## Reconciliation and loop prevention
 

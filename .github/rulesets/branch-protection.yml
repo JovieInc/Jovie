@@ -160,7 +160,8 @@ rules:
       # its own synthetic head layered on the one ahead. Up to 10 green entries land in one push (2026-10-21
       # tuning, .github/MERGE_QUEUE.md "Tuning log").
       min_entries_to_merge: 1
-      max_entries_to_merge: 10
+      max_entries_to_merge: 3
+      # JOV-18432: at most three green entries per merge push (factory batch cap).
       # Build concurrency 4 (live 2026-10-31, JOV-10096; re-decided 2026-12-18,
       # JOV-17597): hosted runner concurrency binds, and a group now runs ~100
       # jobs. Change this file and the live ruleset together; lower live values
