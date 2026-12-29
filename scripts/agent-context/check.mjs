@@ -22,6 +22,7 @@ export const references = [
   'docs/agent-context/RESULTS.md',
   'docs/design-system/DETAILS.md',
   'docs/agents/vercel-platform.md',
+  'docs/REVIEW_BAR.md',
 ];
 // Design docs keep one copy of each `## ` section per file, each with a body.
 const designDocs = ['DESIGN.md', 'docs/design-system/DETAILS.md'];

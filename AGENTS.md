@@ -36,6 +36,7 @@ captures and required checks stay in Chromium.
 - Record missed, misrouted, or misleading skills with the `skill-papercut` skill.
 - Verify in source; push the branch, run `pnpm preflight:changed`, then submit with `pnpm merge-queue:intake` only — never `pnpm pr:open`, `gh pr`, or direct PR merge from agent lanes ([merge-queue-intake](docs/agents/merge-queue-intake.md)).
 - The merge-queue writer owns landing on `main`; today's intake backend still opens and enqueues the GitHub PR for you.
+- **Agent PR review:** review PRs built by another model family, report a defect only with its reproduction, and finish within two review rounds ([docs/REVIEW_BAR.md](docs/REVIEW_BAR.md#agent-prs-jov-18433)).
 - **Capy threads:** set `AGENT_SESSION_ID` to your real thread code (such as `JOVI-123`) before `pnpm merge-queue:intake`, so publications count against your thread's limit, not the shared one.
 - A draft is not a hold: an unparked green draft ships by itself. Park it with `--park` or `<!-- jovie-auto-ready: park -->`.
 - **Stacked changes:** coordinators publish through queue intake; stacking rules stay in [pr-stacking](.claude/rules/pr-stacking.md) until intake exposes `--stack-on`.

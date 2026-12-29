@@ -52,4 +52,8 @@ When editing `.github/workflows/e2e-full-matrix.yml` or Playwright CI retry beha
 
 `scripts/agent-context/first-attempt-invariants.mjs` scans the first commit on `cursor/*` pull request branches against deterministic regexes for core invariants (pre-generation, every-layer fixes, task essentials). Run `pnpm agent-context:first-attempt`; it writes generated metrics JSON under `artifacts/metrics/` (not committed). CI runs the same scan as an optional, non-blocking step on the risk classifier job (`|| true` on the step) so merge queue throughput is unaffected while metrics accrue.
 
+## Agent PR cross-family review (JOV-18433)
+
+`scripts/agent-pr-review-gate.mjs` checks agent PR bodies for `Builder-model:` / `Builder-family:`, logs cross-family reviewer selection, and records missing metadata. `pnpm agent-pr-review:gate` runs locally; CI runs it as an advisory step on the control-contracts lane (`RUN_MODE=report`, `continue-on-error: true`). Review stays non-blocking; see [REVIEW_BAR.md](../REVIEW_BAR.md#agent-prs-jov-18433).
+
 Company canon: JovieInc/ci canon/COMPANY.md.

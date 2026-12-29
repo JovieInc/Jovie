@@ -1,7 +1,12 @@
 [
   {
     "heading": "## Agent PR first-attempt invariants",
-    "sha256": "adba9373e33ccfe81420576c885972610af18cd914ad6c33ab148fe17e7a8b32",
+    "sha256": "9e2c23764398dbe561279838f0c386e95c219020b0f9193725eb1fd449914846",
+    "shard": "docs/agents/ci-and-checks.md"
+  },
+  {
+    "heading": "## Agent PR cross-family review (JOV-18433)",
+    "sha256": "b5be8ab518d5fe72a50692b2ad62671138a1f32043272a599083d790b137e7b0",
     "shard": "docs/agents/ci-and-checks.md"
   },
   {
@@ -46,7 +51,7 @@
   },
   {
     "heading": "## Task essentials",
-    "sha256": "fe2833d93195f81030f8bde27ddbb81bacd82f57f2fd4767d502f5017c9068a2",
+    "sha256": "4e04bce96394aeac3df2505b742d2168117a9b07c0006beaf3b45fbfa6400bb3",
     "shard": "AGENTS.md"
   },
   {

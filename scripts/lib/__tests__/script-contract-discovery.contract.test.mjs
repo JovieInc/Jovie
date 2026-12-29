@@ -89,12 +89,12 @@ it('ratchets hand-wired paths, including paths packed into space-separated group
     {
       catalog: SCRIPT_CONTRACT_NODE_TESTS,
       derived: DERIVED_SCRIPT_CONTRACTS.node,
-      baseline: 364,
+      baseline: 365,
     },
     {
       catalog: SCRIPT_CONTRACT_VITEST_TESTS,
       derived: DERIVED_SCRIPT_CONTRACTS.vitest,
-      baseline: 313,
+      baseline: 314,
     },
   ]) {
     const paths = catalog.flatMap(entry => entry.split(' '));
