@@ -41,6 +41,10 @@ When editing `.github/workflows/e2e-full-matrix.yml` or Playwright CI retry beha
 
 ## Merge queue throughput guards
 
+- **Main writer (JOV-18432):** `Main Merge Queue Writer Guard` runs on every `main`
+  push (advisory, not a `PR Ready` context). It fails when `github.actor` is not
+  `github-merge-queue[bot]` and exact merge-group provenance is missing. Promote
+  to a required check only under the existing gate-ladder promotion bar.
 - **Stall budget (JOV-INV-051):** Non-empty native merge queue on `main` must see a merge within **60 minutes**. `Merge Queue Stall Guard`, `automation-liveness` (`github:jovie:merge-queue-progress`), and lanes `throughput-queue-no-merge` share the same budget (`canon/automation-registry.jsonl`).
 - **Fleet runner yield (JOV-17135):** While `merge_group` runs are queued or in progress, non-required workflows in `.github/fleet-merge-queue-yield.json` defer via `.github/actions/merge-queue-runner-yield`. Kill switch: repository variable `FLEET_YIELD_TO_MERGE_QUEUE=false`. Required checks and Merge Queue Green Enroll are never deferred.
 

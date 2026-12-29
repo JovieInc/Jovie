@@ -1164,7 +1164,7 @@
   "scripts/quality-gap-finder.test.mjs": 1207,
   "scripts/repo-hygiene-guard.mjs": 1131,
   "scripts/repo-hygiene-guard.test.mjs": 1079,
-  "scripts/run-affected-tests.mjs": 3441,
+  "scripts/run-affected-tests.mjs": 3452,
   "scripts/screenshot-loop/screenshot-bug-loop.mjs": 551,
   "scripts/security/deepsec-loop.mjs": 695,
   "scripts/security/deepsec-loop.test.mjs": 801,

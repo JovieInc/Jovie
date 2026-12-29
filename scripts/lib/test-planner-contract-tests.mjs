@@ -19,4 +19,7 @@ export const TEST_PLANNER_CONTRACT_TESTS = Object.freeze([
   'scripts/invariants/e2e-matrix-topology.test.mjs',
   'scripts/lib/__tests__/auto-ready-capy-writer.test.mjs',
   'scripts/lib/__tests__/ask-preflight.test.mjs',
+  'scripts/lib/__tests__/main-merge-queue-writer-guard.test.mjs',
+  'scripts/lib/__tests__/merge-queue-batch-stats.test.mjs',
+  'scripts/lib/__tests__/merge-group-batch-bisect.test.mjs',
 ]);
