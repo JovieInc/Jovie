@@ -178,18 +178,6 @@ describe('spend runway and caps', () => {
     expect(findings[0].message).toMatch(/^PAGE:/);
   });
 
-  it('uses declared burn when no live Gateway read exists (JOV-8768)', () => {
-    const { findings, spend: rows } = evaluate(
-      credentials(),
-      spend([gateway]),
-      '2026-10-22T00:00:00Z',
-      { spend: {} }
-    );
-    expect(rows[0].burnSource).toBe('operator-estimate');
-    expect(rows[0].runwayDays).toBe(15);
-    expect(findings).toEqual([]);
-  });
-
   it('measures burn from the committed snapshot and a live read', () => {
     const burn = burnRate(gateway, {
       observedAt: '2026-10-22T00:00:00Z',

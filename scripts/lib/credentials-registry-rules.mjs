@@ -45,6 +45,18 @@ export function lastUsedMonths(text) {
 
 export const GATEWAY_SPEND_ID = 'vercel-ai-gateway-credits';
 
+/** Live read uses measured slope; snapshot-only uses declared burn (JOV-8768). */
+export function runwayBurn(entry, current, burnRate) {
+  if (current) return burnRate(entry, current);
+  const declared = entry.burnPerDayUsd;
+  if (declared?.value == null) return null;
+  return {
+    value: declared.value,
+    source: declared.source ?? 'declared',
+    windowDays: null,
+  };
+}
+
 export function staleGatewayBalance(entry, observed, nowMs) {
   if (entry.id !== GATEWAY_SPEND_ID) return false;
   const age = nowMs - Date.parse(observed?.observedAt);
