@@ -67,8 +67,14 @@ export function gateDecision({
 
 function readPair(base, head, path) {
   const git = (...args) => execFileSync('git', args, { encoding: 'utf8' });
+  let baseText = '';
+  try {
+    baseText = git('show', `${base}:${path}`);
+  } catch {
+    baseText = '';
+  }
   return {
-    base: git('show', `${base}:${path}`),
+    base: baseText,
     head: git('show', `${head}:${path}`),
   };
 }
