@@ -5,7 +5,6 @@ import { redirect, unstable_rethrow } from 'next/navigation';
 import { Suspense } from 'react';
 import { OvieRouteUsageBeacon } from '@/components/features/admin/OvieRouteUsageBeacon';
 import { TeleprompterStudioHost } from '@/components/features/teleprompter-studio/TeleprompterStudioHost';
-import { AppShellSkeleton } from '@/components/organisms/AppShellSkeleton';
 import { PageAccountBoundary } from '@/components/organisms/PageAccountBoundary';
 import { NuqsProvider } from '@/components/providers/NuqsProvider';
 import { APP_ROUTES } from '@/constants/routes';
@@ -22,12 +21,12 @@ import { buildAppShellSignInUrl } from '@/lib/auth/build-app-shell-signin-url';
 import { getCachedAuth, getSessionUserSeed } from '@/lib/auth/cached';
 import { resolveUserState } from '@/lib/auth/gate';
 import { DashboardShellContent } from './DashboardShellContent';
+import { renderShellBootSkeleton } from './shell-boot-skeleton';
 import { requireAppShellModeAccess } from './shell-mode';
 import {
   resolveAppShellLoadingPath,
   resolveAppShellRequestPath,
 } from './shell-route-matches';
-import { resolveShellRouteSkeleton } from './shell-route-skeleton';
 
 export const runtime = 'nodejs';
 
@@ -115,24 +114,14 @@ export default async function AppShellLayout({
     const sidebarDefaultOpen =
       cookieStore.get('sidebar:state')?.value !== 'false';
 
-    // Pick the route-specific skeleton main slot.
-    const routeMain = resolveShellRouteSkeleton(loadingPathname);
-
-    // This fallback is for the first authenticated shell boot. The shell
-    // segment intentionally has no loading.tsx: App Router then keeps the
-    // current authenticated route visible for warm navigation instead of
-    // replacing it with a route-shaped skeleton. Route-specific main slots
-    // keep the first-boot geometry stable without creating a second layout.
-    // It must match app/app/loading.tsx (same main, same persisted sidebar
-    // state) so cold boot never swaps between two different skeletons.
-    const shellFallback = (
-      <AppShellSkeleton
-        main={routeMain}
-        audioPlayer={audioPlayer}
-        sidebarCollapsed={cookieStore.get('sidebar:state')?.value === 'false'}
-        brandVariant={mode === 'ov' ? 'ov' : 'jovie'}
-      />
-    );
+    // First authenticated shell boot (see `app/app/loading.tsx`). The shell
+    // segment has no loading.tsx so warm navigation keeps the live route.
+    const shellFallback = renderShellBootSkeleton({
+      pathname: loadingPathname,
+      sidebarStateCookie: cookieStore.get('sidebar:state')?.value,
+      brandVariant: mode === 'ov' ? 'ov' : 'jovie',
+      audioPlayer,
+    });
 
     // Ban check moved inside DashboardShellContent (runs in parallel with
     // shell data fetch). Banned users are 1-in-a-million — their experience
