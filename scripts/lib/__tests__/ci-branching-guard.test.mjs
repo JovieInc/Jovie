@@ -10,6 +10,9 @@ describe('ci-branching-guard', () => {
   it('detects agent branches', () => {
     expect(isAgentBranch('tim/jov-2934')).toBe(true);
     expect(isAgentBranch('linear/jov-1234')).toBe(true);
+    expect(isAgentBranch('cursor/agent-pr-cross-family-review-8414')).toBe(
+      true
+    );
     expect(isAgentBranch('feature/foo')).toBe(false);
   });
 
