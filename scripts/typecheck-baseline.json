@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "tool": "scripts/typecheck-scripts.mjs",
-  "generatedAt": "2026-11-10T03:40:06.918Z",
-  "totalErrors": 86,
+  "generatedAt": "2026-12-29T22:08:13.940Z",
+  "totalErrors": 76,
   "files": {
     "apps/web/scripts/generate-brand-assets.ts": {
       "TS1470": 2,
@@ -22,9 +22,6 @@
     },
     "scripts/browse-auth.ts": {
       "TS1470": 1
-    },
-    "scripts/doc-freshness-lint.mjs": {
-      "TS2339": 10
     },
     "scripts/ds-offscale-report.mjs": {
       "TS2362": 1

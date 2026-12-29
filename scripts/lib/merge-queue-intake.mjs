@@ -38,6 +38,11 @@ const RISK = new Set(['low', 'medium', 'high']);
 /** @typedef {(request: MergeQueueIntakeRequest) => Promise<MergeQueueIntakeReceipt>} MergeQueueWriterBackend */
 
 /**
+ * GitHub PR publication step used by {@link createGithubPrMergeQueueBackend}.
+ * @typedef {(request: MergeQueueIntakeRequest) => Promise<{ prUrl?: string, prNumber?: number }>} GithubPrPublisher
+ */
+
+/**
  * @param {unknown} value
  * @returns {MergeQueueIntakeRequest}
  */
@@ -90,7 +95,7 @@ export function intakeChangeId(request) {
 }
 
 /**
- * @param {MergeQueueWriterBackend} publish
+ * @param {GithubPrPublisher} publish
  */
 export function createGithubPrMergeQueueBackend(publish) {
   if (typeof publish !== 'function') {

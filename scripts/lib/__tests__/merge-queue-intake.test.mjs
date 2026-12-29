@@ -23,10 +23,9 @@ describe('merge-queue intake (JOV-18432)', () => {
   });
 
   it('routes through the github PR backend without agents touching gh', async () => {
-    const backend = createGithubPrMergeQueueBackend(async request => ({
+    const backend = createGithubPrMergeQueueBackend(async () => ({
       prUrl: `https://github.com/JovieInc/Jovie/pull/99`,
       prNumber: 99,
-      branch: request.branch,
     }));
     const receipt = await submitToMergeQueue(
       {
