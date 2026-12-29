@@ -22,12 +22,12 @@ const BUILDER_SESSION = /^\s*Builder-session:\s*(.+)\s*$/im;
 const REVIEW_PENDING = /^\s*Review-pending:\s*(.+)\s*$/im;
 const BUILDER_JSON = /<!--\s*agent-pr-builder\/v1\s+(\{[\s\S]*?\})\s*-->/i;
 
-/** Models allowed for advisory review on included capacity (no paid-only paths). */
+/** Gateway family slugs for advisory review on included capacity (no concrete model ids). */
 export const DEFAULT_REVIEWER_MODELS = Object.freeze([
-  'vercel-ai-gateway/zai/glm-5.3-flash',
-  'anthropic/claude-haiku-4-5',
-  'xai/grok-4.7',
-  'openai/gpt-5.4-codex',
+  'vercel-ai-gateway/zai',
+  'vercel-ai-gateway/anthropic',
+  'vercel-ai-gateway/xai',
+  'vercel-ai-gateway/openai',
 ]);
 
 const REPRO_PATTERNS = [
