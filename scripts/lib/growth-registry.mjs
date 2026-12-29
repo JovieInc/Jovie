@@ -21,6 +21,11 @@ import {
   loadGrowthActivation,
   validateGrowthActivation,
 } from './growth-activation.mjs';
+import {
+  loadGateRecords,
+  validateGateRecords,
+  validateLoopContract,
+} from './growth-loop-contract.mjs';
 
 export const LOOPS_SCHEMA = 'jovie-growth-loops/v1';
 export const EXPERIMENTS_SCHEMA = 'jovie-growth-experiments/v1';
@@ -100,7 +105,8 @@ export function loadGrowthSpine(root) {
   const loops = loadLoops(root);
   const experiments = loadExperiments(root);
   const activation = loadGrowthActivation(root);
-  return { loops, experiments, activation };
+  const gateRecords = loadGateRecords(root);
+  return { loops, experiments, activation, gateRecords };
 }
 
 export function validateGrowthSpine(root) {
@@ -108,6 +114,7 @@ export function validateGrowthSpine(root) {
   const errors = [
     ...validateGrowthActivation(spine.activation),
     ...validateLoops(spine.loops),
+    ...validateGateRecords(spine.gateRecords, spine.loops),
     ...validateExperiments(spine.experiments, spine.loops, spine.activation),
   ];
   const activationId = spine.activation.activation?.id;
@@ -119,6 +126,12 @@ export function validateGrowthSpine(root) {
     errors.push(
       `growth-loops header activationNumber (${spine.loops.activationNumber}) must match ${activationId}`
     );
+  }
+  for (const loop of spine.loops.entries ?? []) {
+    const brief = loop?.contract?.briefPath;
+    if (brief && !existsSync(join(root, brief))) {
+      errors.push(`loops (${loop.id}): missing brief at ${brief}`);
+    }
   }
   return errors;
 }
@@ -195,6 +208,7 @@ export function validateLoops(registry) {
         );
       sources.set(key, e.id);
     }
+    errors.push(...validateLoopContract(e, at));
   }
   return errors;
 }

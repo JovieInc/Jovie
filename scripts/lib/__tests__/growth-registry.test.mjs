@@ -44,23 +44,32 @@ describe('growth loop registry', () => {
   });
 
   it('rejects an outbound loop going live without Tim approval', () => {
+    const outreach = loops.entries.find(l => l.id === 'claim-link-outreach');
     const errors = validateLoops(
       withEntries([
-        good({ id: 'cold-dm', utmSource: 'cold_dm', outbound: true }),
+        {
+          ...outreach,
+          id: 'cold-dm',
+          utmSource: 'cold_dm',
+          status: 'live',
+          approval: undefined,
+        },
       ])
     );
     expect(errors.join('\n')).toMatch(/need approval/);
   });
 
   it('accepts an approved outbound loop', () => {
+    const outreach = loops.entries.find(l => l.id === 'claim-link-outreach');
     const errors = validateLoops(
       withEntries([
-        good({
+        {
+          ...outreach,
           id: 'cold-dm',
           utmSource: 'cold_dm',
-          outbound: true,
+          status: 'live',
           approval: { by: 'tim', at: '2026-10-26T00:00:00Z' },
-        }),
+        },
       ])
     );
     expect(errors).toEqual([]);
