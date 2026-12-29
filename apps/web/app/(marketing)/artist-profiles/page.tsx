@@ -4,6 +4,7 @@ import { APP_NAME, BASE_URL } from '@/constants/app';
 import { APP_ROUTES } from '@/constants/routes';
 import { ARTIST_PROFILE_COPY } from '@/data/artistProfileCopy';
 import { COMPANY_IDENTITY } from '@/data/companyIdentity';
+import { resolveArtistProfilesHeroHeadline } from '@/lib/marketing/positioning-hero.server';
 import { safeJsonLdStringify } from '@/lib/utils/json-ld';
 
 export const revalidate = false;
@@ -49,6 +50,8 @@ export const metadata: Metadata = {
 };
 
 export default function ArtistProfilesPage() {
+  const positioningHero = resolveArtistProfilesHeroHeadline();
+
   return (
     <>
       <script type='application/ld+json'>
@@ -67,7 +70,10 @@ export default function ArtistProfilesPage() {
           },
         })}
       </script>
-      <ArtistProfileLandingRoute logoPlacement={{ page: '/artist-profiles' }} />
+      <ArtistProfileLandingRoute
+        logoPlacement={{ page: '/artist-profiles' }}
+        positioningHero={positioningHero}
+      />
     </>
   );
 }

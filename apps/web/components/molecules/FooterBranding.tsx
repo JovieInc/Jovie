@@ -2,7 +2,8 @@ import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 import { BrandLogo } from '@/components/atoms/BrandLogo';
 import { Logo } from '@/components/atoms/Logo';
-import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
+import { APP_ROUTES } from '@/constants/routes';
+import { type ViaJovieMedium, viaJovieHref } from '@/lib/growth/loop-links';
 import { cn } from '@/lib/utils';
 
 interface FooterBrandingProps {
@@ -14,10 +15,15 @@ interface FooterBrandingProps {
   readonly mark?: 'wordmark' | 'icon' | 'text' | 'brand';
 }
 
-function buildUtmLink(base: string, artistHandle?: string): string {
-  if (!artistHandle) return base;
-  const separator = base.includes('?') ? '&' : '?';
-  return `${base}${separator}utm_source=profile&utm_artist=${artistHandle}`;
+function viaJovieStartHref(
+  medium: ViaJovieMedium,
+  artistHandle?: string
+): string {
+  const href = viaJovieHref(medium, APP_ROUTES.START);
+  if (!artistHandle) return href;
+  const url = new URL(href, 'https://jov.ie');
+  url.searchParams.set('utm_content', artistHandle);
+  return `${url.pathname}${url.search}`;
 }
 
 function renderLogoMark(
@@ -100,11 +106,11 @@ export function FooterBranding({
   size = 'md',
   mark = 'icon',
 }: FooterBrandingProps) {
-  const signUpLink = buildUtmLink('/start', artistHandle);
-  const logoHref = buildUtmLink(
-    mark === 'brand' ? getClaimProfileIntent().href : '/',
-    artistHandle
-  );
+  const signUpLink = viaJovieStartHref('footer', artistHandle);
+  const logoHref =
+    mark === 'brand'
+      ? viaJovieStartHref('footer', artistHandle)
+      : viaJovieHref('footer', APP_ROUTES.START);
 
   const isLinear = variant === 'linear';
   const logoLinkClass = getLogoLinkClass(mark, isLinear);

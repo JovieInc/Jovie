@@ -86,7 +86,7 @@ export function buildEmailSignature(
     ? `<div style="${QUIET}">${escapeHtml(tagline)}</div>`
     : '';
   const footer = showFooter
-    ? `<tr><td colspan="${avatarUrl ? 2 : 1}" style="padding-top:12px;font-size:11px;line-height:16px;"><div style="${QUIET}">Get yours at <a href="${escapeHtml(`${BASE_URL}/${UTM_FOOTER_SUFFIX}`)}" style="${LINK}">${HOSTNAME}</a></div></td></tr>`
+    ? `<tr><td colspan="${avatarUrl ? 2 : 1}" style="padding-top:12px;font-size:11px;line-height:16px;"><div style="${QUIET}">Get yours at <a href="${escapeHtml(`${BASE_URL}/start${UTM_FOOTER_SUFFIX}`)}" style="${LINK}">${HOSTNAME}</a></div></td></tr>`
     : '';
 
   const html = `<table cellpadding="0" cellspacing="0" border="0" role="presentation" style="font-family:${FONT_STACK};font-size:13px;line-height:19px;"><tr>${avatarCell}<td style="vertical-align:middle;"><div style="font-size:14px;line-height:20px;font-weight:600;">${escapeHtml(name)}${input.virtual ? VIRTUAL_PILL : ''}</div>${taglineLine}<div style="${QUIET}"><a href="${profileHref}" style="${LINK}">${escapeHtml(profileUrlDisplay)}</a></div></td></tr>${footer}</table>`;

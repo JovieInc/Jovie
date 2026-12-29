@@ -57,6 +57,13 @@ describe('growth loop contract and review gates', () => {
     expect(after).not.toBe(before);
   });
 
+  it('folds positioning-variants.json into positioning-hero loop version', () => {
+    const loop = loops.entries.find(l => l.id === 'positioning-hero');
+    const withCanon = loopVersionSha256FromEntry(loop, repoRoot);
+    const withoutCanon = loopVersionSha256FromEntry(loop);
+    expect(withCanon).not.toBe(withoutCanon);
+  });
+
   it('auto-start is red without yc or neon pass records', () => {
     const loop = loops.entries.find(l => l.id === 'claim-link-outreach');
     const result = evaluateAutoStartGates(loop, gateRecords);

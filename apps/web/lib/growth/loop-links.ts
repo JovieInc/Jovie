@@ -22,7 +22,7 @@ export function viaJovieQuery(medium: ViaJovieMedium): string {
   return `?${params.toString()}`;
 }
 
-export function viaJovieHref(medium: ViaJovieMedium, path = '/'): string {
+export function viaJovieHref(medium: ViaJovieMedium, path = '/start'): string {
   const query = viaJovieQuery(medium);
   return path.includes('?') ? `${path}&${query.slice(1)}` : `${path}${query}`;
 }
@@ -51,3 +51,19 @@ export const CLAIM_LINK_OUTREACH_LOOP = {
   utmSource: 'claim_link',
   utmMedium: 'dm',
 } as const;
+
+export const ARTIST_REFERRAL_LOOP = {
+  id: 'artist-referral',
+  utmSource: 'referral',
+  utmMedium: 'code',
+} as const;
+
+/** Shared referral link: /start?ref= with loop UTMs (front door for artist-referral). */
+export function referralStartHref(
+  appOrigin: string,
+  referralCode: string
+): string {
+  const base = new URL('/start', appOrigin);
+  base.searchParams.set('ref', referralCode.trim());
+  return trackedLink(ARTIST_REFERRAL_LOOP, base.toString());
+}

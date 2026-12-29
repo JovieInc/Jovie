@@ -16,6 +16,8 @@ import { join } from 'node:path';
  *   offerId?: string,
  *   frontDoorRoute?: string,
  *   copyTemplateId?: string | null,
+ *   copyTemplateSlot?: string | null,
+ *   positioningVariantsSha256?: string,
  * }} LoopContractInputs
  */
 
@@ -103,18 +105,29 @@ export function loopVersionSha256(inputs) {
   return createHash('sha256').update(canonical(inputs)).digest('hex');
 }
 
-/** @param {GrowthLoopEntry} loop */
-export function loopVersionSha256FromEntry(loop) {
+/** @param {GrowthLoopEntry} loop @param {string | null} [root] */
+export function loopVersionSha256FromEntry(loop, root = null) {
   const c = loop?.contract ?? {};
   const offer = c.offer ?? {};
   const frontDoor = c.frontDoor ?? {};
-  return loopVersionSha256({
+  /** @type {LoopContractInputs} */
+  const inputs = {
     channel: loop.channel,
     audienceSource: c.audienceSource,
     offerId: offer.id,
     frontDoorRoute: frontDoor.route,
     copyTemplateId: c.copyTemplateId ?? null,
-  });
+    copyTemplateSlot: c.copyTemplateSlot ?? null,
+  };
+  if (loop.id === 'positioning-hero' && root) {
+    const path = join(root, 'canon/positioning-variants.json');
+    if (existsSync(path)) {
+      inputs.positioningVariantsSha256 = createHash('sha256')
+        .update(readFileSync(path, 'utf8'))
+        .digest('hex');
+    }
+  }
+  return loopVersionSha256(inputs);
 }
 
 function parseJsonl(path) {
@@ -301,10 +314,10 @@ export function validateGateRecords(registry, loops) {
 /**
  * @param {GrowthLoopEntry} loop registry row
  * @param {{ entries?: GateRecordRow[] }} gateRecords
- * @param {{ outreachEnabled?: boolean }} [options]
+ * @param {{ outreachEnabled?: boolean, root?: string }} [options]
  */
 export function evaluateAutoStartGates(loop, gateRecords, options = {}) {
-  const version = loopVersionSha256FromEntry(loop);
+  const version = loopVersionSha256FromEntry(loop, options.root ?? null);
   const gates = [];
   const contractGates = loop?.contract?.gates ?? [];
 

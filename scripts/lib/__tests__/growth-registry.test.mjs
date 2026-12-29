@@ -121,6 +121,18 @@ describe('attribution helpers', () => {
     ).toBeNull();
     expect(loopIdFromFirstTouch({}, loops.entries)).toBeNull();
   });
+
+  it('attributes organic Google and SEO landing routeKind to seo-gsc-pages', () => {
+    expect(
+      loopIdFromFirstTouch(
+        { source: 'google', medium: 'organic' },
+        loops.entries
+      )
+    ).toBe('seo-gsc-pages');
+    expect(loopIdFromFirstTouch({ routeKind: 'blog' }, loops.entries)).toBe(
+      'seo-gsc-pages'
+    );
+  });
 });
 
 describe('dead-man', () => {

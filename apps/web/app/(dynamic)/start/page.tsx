@@ -2,7 +2,9 @@ import type { Metadata } from 'next';
 import dynamicImport from 'next/dynamic';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { Suspense } from 'react';
 import { OnboardingSessionBoundary } from '@/components/features/onboarding/OnboardingSessionBoundary';
+import { ReferralStartApply } from '@/components/features/referrals/ReferralStartApply';
 import { APP_ROUTES } from '@/constants/routes';
 import { getStartRouteRedirect } from '@/lib/auth/access-route-redirect';
 import {
@@ -199,30 +201,35 @@ export default async function StartPage(
     !isSignedIn && (await getCurrentOnboardingSessionId()) === null;
 
   return (
-    <OnboardingSessionBoundary
-      offerHandoff={offerHandoff}
-      isSignedIn={isSignedIn}
-      savedWaitlistRequestIdentityId={
-        authResult.state === CanonicalUserState.WAITLIST_PENDING
-          ? (authResult.clerkUserId ?? null)
-          : null
-      }
-      requiresTurnstile={requiresTurnstile}
-      turnstileTestMode={syntheticPassage}
-      intentId={intentId}
-      sessionLabel='pending'
-      starterHandoff={starterHandoff}
-      entryProfile={entryProfile}
-      initialSnapshot={
-        freshAnonymous
-          ? {
-              identityId: null,
-              conversationId: null,
-              owned: false,
-              messages: [],
-            }
-          : undefined
-      }
-    />
+    <>
+      <Suspense fallback={null}>
+        <ReferralStartApply isSignedIn={isSignedIn} />
+      </Suspense>
+      <OnboardingSessionBoundary
+        offerHandoff={offerHandoff}
+        isSignedIn={isSignedIn}
+        savedWaitlistRequestIdentityId={
+          authResult.state === CanonicalUserState.WAITLIST_PENDING
+            ? (authResult.clerkUserId ?? null)
+            : null
+        }
+        requiresTurnstile={requiresTurnstile}
+        turnstileTestMode={syntheticPassage}
+        intentId={intentId}
+        sessionLabel='pending'
+        starterHandoff={starterHandoff}
+        entryProfile={entryProfile}
+        initialSnapshot={
+          freshAnonymous
+            ? {
+                identityId: null,
+                conversationId: null,
+                owned: false,
+                messages: [],
+              }
+            : undefined
+        }
+      />
+    </>
   );
 }

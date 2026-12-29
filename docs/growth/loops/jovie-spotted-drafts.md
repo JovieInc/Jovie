@@ -5,7 +5,7 @@
 
 ## Who
 
-Artists (and their audiences) around real public release or milestone moments surfaced by scouts — not cold lists.
+Consented or claimed artists only (and their audiences) around real release or milestone moments — no cold mentions and no implied endorsement.
 
 ## Channel
 
@@ -17,7 +17,7 @@ Invite viewers to claim a free Jovie artist profile like the artists Jovie spotl
 
 ## Front door
 
-Homepage `/` with campaign UTMs, then `/start` for signup and onboarding.
+`/start` with loop UTMs for signup and onboarding.
 
 ## Copy template
 

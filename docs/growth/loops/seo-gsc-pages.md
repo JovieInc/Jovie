@@ -9,7 +9,7 @@ Artists and managers arriving from Google Search on programmatic or editorial Jo
 
 ## Channel
 
-Organic search (Google Search Console demand → landing pages).
+Organic search (Google Search Console demand → landing pages). Attribution keys: `utm_campaign=seo-gsc-pages`, `source=google` + `medium=organic`, or SEO landing `routeKind` on first touch.
 
 ## Offer
 
