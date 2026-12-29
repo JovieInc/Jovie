@@ -1,9 +1,12 @@
-import * as fs from 'node:fs';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { credentialHash, LINEAR_API_URL } from './linear-cooldown.mjs';
 
 const MAX_SCOPES_PER_HOUR = 16;
+
+/** @type {Map<string, Promise<void>>} */
+const usageWriteChains = new Map();
 
 function headerNumber(headers, name) {
   if (!headers) return null;
@@ -63,11 +66,14 @@ function emptyFamilyRow() {
   };
 }
 
-/**
- * Bounded hourly Linear attempt accounting (mirrors lanes record_linear_usage).
- * Best-effort only; never throws.
- */
-export function recordLinearUsage(
+function enqueueUsagePersist(path, run) {
+  const prior = usageWriteChains.get(path) ?? Promise.resolve();
+  const next = prior.then(run, run).catch(() => {});
+  usageWriteChains.set(path, next);
+  return next;
+}
+
+async function persistLinearUsageRecord(
   {
     key,
     query = '',
@@ -76,80 +82,91 @@ export function recordLinearUsage(
     headers = null,
     attempted = true,
   },
-  env = process.env
+  env
 ) {
+  if (!key) return;
+  const family = linearOperationFamily(query);
+  const allowed = new Set([
+    'mutation',
+    'todo-inventory',
+    'active-ownership',
+    'exact-issue',
+    'issue-inventory',
+    'metadata',
+  ]);
+  if (!allowed.has(family)) return;
+
+  const root = linearUsageStateRoot(env);
+  const path = join(root, 'linear-usage.json');
+  await mkdir(root, { recursive: true, mode: 0o700 });
+
+  let data = {};
   try {
-    if (!key) return;
-    const family = linearOperationFamily(query);
-    const allowed = new Set([
-      'mutation',
-      'todo-inventory',
-      'active-ownership',
-      'exact-issue',
-      'issue-inventory',
-      'metadata',
-    ]);
-    if (!allowed.has(family)) return;
+    data = JSON.parse(await readFile(path, 'utf8'));
+  } catch {
+    data = {};
+  }
+  if (data.schema !== 'jovie-linear-usage/v1') {
+    data = { schema: 'jovie-linear-usage/v1', windows: {} };
+  }
 
-    const root = linearUsageStateRoot(env);
-    const path = join(root, 'linear-usage.json');
-    fs.mkdirSync(root, { recursive: true, mode: 0o700 });
-    let data = {};
-    try {
-      data = JSON.parse(fs.readFileSync(path, 'utf8'));
-    } catch {
-      data = {};
-    }
-    if (data.schema !== 'jovie-linear-usage/v1') {
-      data = { schema: 'jovie-linear-usage/v1', windows: {} };
-    }
+  const now = Date.now() / 1000;
+  const hour = Math.floor(now / 3600);
+  const windows = {};
+  for (const [name, row] of Object.entries(data.windows ?? {})) {
+    const n = Number(name);
+    if (n === hour || n === hour - 1) windows[name] = row;
+  }
+  const window = (windows[String(hour)] ??= {});
+  const scope = credentialHash(key, LINEAR_API_URL);
+  if (!window[scope] && Object.keys(window).length >= MAX_SCOPES_PER_HOUR)
+    return;
 
-    const now = Date.now() / 1000;
-    const hour = Math.floor(now / 3600);
-    const windows = {};
-    for (const [name, row] of Object.entries(data.windows ?? {})) {
-      const n = Number(name);
-      if (n === hour || n === hour - 1) windows[name] = row;
-    }
-    const window = (windows[String(hour)] ??= {});
-    const scope = credentialHash(key, LINEAR_API_URL);
-    if (!window[scope] && Object.keys(window).length >= MAX_SCOPES_PER_HOUR)
-      return;
+  const producer = sanitizeProducer(caller);
+  const scopeRow = (window[scope] ??= {});
+  const producerRow = (scopeRow[producer] ??= {});
+  const entry = { ...emptyFamilyRow(), ...(producerRow[family] ?? {}) };
 
-    const producer = sanitizeProducer(caller);
-    const scopeRow = (window[scope] ??= {});
-    const producerRow = (scopeRow[producer] ??= {});
-    const entry = { ...emptyFamilyRow(), ...(producerRow[family] ?? {}) };
+  if (attempted) entry.httpAttempts += 1;
+  else entry.cooldownSkips += 1;
 
-    if (attempted) entry.httpAttempts += 1;
-    else entry.cooldownSkips += 1;
+  const complexity = headerNumber(headers, 'x-complexity');
+  if (complexity !== null && complexity >= 0) {
+    entry.complexityConsumed = (entry.complexityConsumed ?? 0) + complexity;
+  }
+  if (attempted) {
+    if (outcome === 'success') entry.successes += 1;
+    else entry.errors += 1;
+    if (outcome === 'rate-limited') entry.rateLimited += 1;
+  }
+  entry.observedAt = now;
+  if (headers) entry.quotaObservations = budgetDimensions(headers);
+  producerRow[family] = entry;
+  scopeRow[producer] = producerRow;
+  window[scope] = scopeRow;
 
-    const complexity = headerNumber(headers, 'x-complexity');
-    if (complexity !== null && complexity >= 0) {
-      entry.complexityConsumed = (entry.complexityConsumed ?? 0) + complexity;
-    }
-    if (attempted) {
-      if (outcome === 'success') entry.successes += 1;
-      else entry.errors += 1;
-      if (outcome === 'rate-limited') entry.rateLimited += 1;
-    }
-    entry.observedAt = now;
-    if (headers) entry.quotaObservations = budgetDimensions(headers);
-    producerRow[family] = entry;
-    scopeRow[producer] = producerRow;
-    window[scope] = scopeRow;
+  const payload = {
+    schema: 'jovie-linear-usage/v1',
+    observedAt: now,
+    coverage:
+      'JS linearRequest transport; HTTP attempts per caller, not server-accepted requests',
+    windows,
+  };
+  if (headers) payload.lastQuotaObservations = budgetDimensions(headers);
+  const tmp = join(root, `.linear-usage.${process.pid}.tmp`);
+  await writeFile(tmp, JSON.stringify(payload));
+  await rename(tmp, path);
+}
 
-    const payload = {
-      schema: 'jovie-linear-usage/v1',
-      observedAt: now,
-      coverage:
-        'JS linearRequest transport; HTTP attempts per caller, not server-accepted requests',
-      windows,
-    };
-    if (headers) payload.lastQuotaObservations = budgetDimensions(headers);
-    const tmp = join(root, `.linear-usage.${process.pid}.tmp`);
-    fs.writeFileSync(tmp, JSON.stringify(payload));
-    fs.renameSync(tmp, path);
+/**
+ * Bounded hourly Linear attempt accounting (mirrors lanes record_linear_usage).
+ * Async and serialized per state file; best-effort only; never throws.
+ */
+export async function recordLinearUsage(args, env = process.env) {
+  const root = linearUsageStateRoot(env);
+  const path = join(root, 'linear-usage.json');
+  try {
+    await enqueueUsagePersist(path, () => persistLinearUsageRecord(args, env));
   } catch {
     // telemetry must not block filing
   }

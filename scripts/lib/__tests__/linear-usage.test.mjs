@@ -25,12 +25,12 @@ test('linearOperationFamily classifies GraphQL like lane_runner', () => {
   );
 });
 
-test('recordLinearUsage persists hourly attempt accounting', () => {
+test('recordLinearUsage persists hourly attempt accounting', async () => {
   const root = mkdtempSync(join(tmpdir(), 'linear-usage-'));
   const env = { LANES_STATE: root };
   const key = 'test-linear-key';
   const query = 'mutation { issueUpdate {} }';
-  recordLinearUsage(
+  await recordLinearUsage(
     {
       key,
       query,
@@ -44,7 +44,7 @@ test('recordLinearUsage persists hourly attempt accounting', () => {
     },
     env
   );
-  recordLinearUsage(
+  await recordLinearUsage(
     {
       key,
       query,
@@ -54,7 +54,7 @@ test('recordLinearUsage persists hourly attempt accounting', () => {
     },
     env
   );
-  recordLinearUsage(
+  await recordLinearUsage(
     { key, query, caller: 'golden-path-intake', attempted: false },
     env
   );
