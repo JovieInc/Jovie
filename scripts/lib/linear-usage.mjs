@@ -66,6 +66,7 @@ function emptyFamilyRow() {
   };
 }
 
+/** Serialize hourly usage JSON writes per path without blocking callers. */
 function enqueueUsagePersist(path, run) {
   const prior = usageWriteChains.get(path) ?? Promise.resolve();
   const next = prior.then(run, run).catch(() => {});
