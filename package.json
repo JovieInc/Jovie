@@ -298,6 +298,7 @@
     "media:baseline": "node scripts/marketing/media-baseline.mjs",
     "media:score": "node scripts/vision/media-score.mjs",
     "pr:open": "node scripts/pr-open.mjs",
+    "merge-queue:intake": "node scripts/merge-queue-intake.mjs",
     "pr:stack": "node scripts/pr-stack.mjs",
     "done:check": "node scripts/done-check.mjs",
     "copy-inventory": "node scripts/copy-inventory/extract.mjs",
