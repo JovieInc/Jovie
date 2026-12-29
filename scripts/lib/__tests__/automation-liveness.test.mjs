@@ -1232,8 +1232,8 @@ describe('dead-man liveness', () => {
       status: 'stale',
       ageMinutes: 2880,
     });
-    expect(livenessDecisions(report).map(row => row.id)).toEqual([
-      'summer:model-turns',
+    expect(livenessDecisions(report).map(row => row.fingerprint)).toEqual([
+      'automation-liveness-critical-red',
     ]);
   });
 
