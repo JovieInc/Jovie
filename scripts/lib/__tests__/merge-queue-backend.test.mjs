@@ -86,7 +86,7 @@ const VALID_BRANCH_PROTECTION_REF = Object.freeze({
 const VALID_LIVE_QUEUE_CONFIGURATION = Object.freeze({
   checkResponseTimeout: 1800,
   maximumEntriesToBuild: 4,
-  maximumEntriesToMerge: 10,
+  maximumEntriesToMerge: 3,
   mergeMethod: 'SQUASH',
   minimumEntriesToMerge: 1,
   minimumEntriesToMergeWaitTime: 0,
@@ -693,7 +693,7 @@ describe('native live preflight', () => {
             { type: 'MERGE_QUEUE', parameters: {
               __typename: 'MergeQueueParameters',
               checkResponseTimeoutMinutes: 30, groupingStrategy: 'HEADGREEN',
-              maxEntriesToBuild: 4, maxEntriesToMerge: 10, mergeMethod: 'SQUASH',
+              maxEntriesToBuild: 4, maxEntriesToMerge: 3, mergeMethod: 'SQUASH',
               minEntriesToMerge: 1, minEntriesToMergeWaitMinutes: 0,
             } },
           ] },
