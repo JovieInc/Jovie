@@ -2,6 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { measureLandingBatchSizes } from './lib/merge-queue-batch-stats.mjs';
 import {
   changelogGroupCollisionDecision,
   frontItemChurnDecision,
@@ -260,9 +261,26 @@ async function main() {
       console.log(JSON.stringify(changelogCollisionDrainDecision(input)));
       break;
     }
+    case 'batch-stats': {
+      let commits = [];
+      try {
+        commits = JSON.parse(
+          process.env.MERGE_QUEUE_BATCH_COMMITS_JSON ?? '[]'
+        );
+      } catch {
+        commits = [];
+      }
+      if (!Array.isArray(commits)) {
+        console.error('MERGE_QUEUE_BATCH_COMMITS_JSON must be an array');
+        process.exitCode = 1;
+        break;
+      }
+      console.log(JSON.stringify(measureLandingBatchSizes(commits)));
+      break;
+    }
     default:
       console.error(
-        'Usage: node scripts/ci-merge-queue-check.mjs <validate|verify|policy|max-queue-depth|front-churn|unmergeable-eject|unmergeable-reenqueue|changelog-collision|changelog-inventory|changelog-drain>'
+        'Usage: node scripts/ci-merge-queue-check.mjs <validate|verify|policy|max-queue-depth|front-churn|unmergeable-eject|unmergeable-reenqueue|changelog-collision|changelog-inventory|changelog-drain|batch-stats>'
       );
       process.exitCode = 1;
   }
