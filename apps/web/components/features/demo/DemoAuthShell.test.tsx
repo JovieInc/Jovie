@@ -80,7 +80,11 @@ import {
 
 function DemoTaskCount({ profileId }: { readonly profileId?: string }) {
   const { data } = useTaskStatsQuery(profileId);
-  return <output>{data?.activeTodoCount ?? 'missing'}</output>;
+  return (
+    <output data-waiting={data?.waitingTaskCount}>
+      {data?.activeTodoCount ?? 'missing'}
+    </output>
+  );
 }
 
 function DemoQueryProbe() {
@@ -120,6 +124,7 @@ describe('DemoAuthShell', () => {
         </DemoAuthShell>
       );
       expect(screen.getByRole('status')).toHaveTextContent('0');
+      expect(screen.getByRole('status')).toHaveAttribute('data-waiting', '0');
       expect(getTaskStats).not.toHaveBeenCalled();
     }
   );
@@ -134,7 +139,7 @@ describe('DemoAuthShell', () => {
     expect(screen.queryByTestId('capture-player')).toBeNull();
     expect(screen.getByTestId('demo-identity')).toHaveAttribute(
       'data-name',
-      'Calvin Harris'
+      'Ivo Lindqvist'
     );
     params.set('capturePlayer', '1');
     view.rerender(

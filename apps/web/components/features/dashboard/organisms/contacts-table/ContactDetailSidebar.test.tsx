@@ -85,6 +85,31 @@ function renderSidebar(
 }
 
 describe('ContactDetailSidebar', () => {
+  it('keeps a new draft without a channel until the artist tries to leave', async () => {
+    const user = userEvent.setup();
+    const { onSave, onClose } = renderSidebar({
+      ...contact,
+      id: 'temp-draft',
+      isNew: true,
+      personName: 'Paper Satellites',
+      email: '',
+      phone: '',
+    });
+    await user.click(screen.getByRole('tab', { name: 'Territories' }));
+    await user.click(
+      within(screen.getByTestId('contact-territory-choices')).getByRole(
+        'button',
+        { name: 'UK' }
+      )
+    );
+    await user.click(screen.getByRole('button', { name: /close/i }));
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(
+      screen.getByTestId('contact-detail-entity-header')
+    ).toHaveTextContent('Paper Satellites');
+  });
+
   it('toggles a territory, saves after the debounce and flushes on close', async () => {
     const user = userEvent.setup();
     const { container, onUpdate, onSave, onClose } = renderSidebar(contact);
@@ -92,8 +117,10 @@ describe('ContactDetailSidebar', () => {
     expect(
       screen.getByTestId('contact-detail-entity-header')
     ).toHaveTextContent('Alex Rivera');
+    expect(screen.getByTestId('contact-detail-entity-header')).not.toHaveClass(
+      'px-3'
+    );
     expect(screen.getByTestId('contact-detail-entity-header')).toHaveClass(
-      'px-3',
       'pt-3'
     );
     expect(screen.getByTestId('contact-entity-avatar-frame')).toHaveClass(

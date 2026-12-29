@@ -51,3 +51,36 @@ describe('Inbox navigation availability', () => {
     expect(formatInboxPendingWorkLabel(0)).toBe('0 Items Need Attention');
   });
 });
+
+import { combineWaitingCounts } from './useWaitingAvailability';
+
+describe('Home and the attention bell', () => {
+  it('keeps a missing task snapshot distinct from an empty inbox', () => {
+    const empty = resolveInboxNavigationAvailability(0, 0);
+    expect(combineWaitingCounts(empty, undefined)).toEqual(
+      UNKNOWN_INBOX_NAVIGATION_AVAILABILITY
+    );
+    expect(combineWaitingCounts(empty, 0)).toEqual(empty);
+    expect(combineWaitingCounts(empty, 1)).toEqual({
+      state: 'available',
+      pendingCount: 1,
+    });
+  });
+  it('preserves partial work without claiming a total', () => {
+    const some = resolveInboxNavigationAvailability(1, 2);
+    expect(combineWaitingCounts(some, undefined)).toEqual({
+      state: 'available',
+      pendingCount: null,
+      minimumPendingCount: 3,
+    });
+    expect(combineWaitingCounts(undefined, 4)).toEqual({
+      state: 'available',
+      pendingCount: null,
+      minimumPendingCount: 4,
+    });
+    expect(combineWaitingCounts(some, 4)).toEqual({
+      state: 'available',
+      pendingCount: 7,
+    });
+  });
+});

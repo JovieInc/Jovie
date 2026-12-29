@@ -200,11 +200,15 @@ describe('ProductLanding locked hero (DESIGN_READY 2026-09-17)', () => {
 });
 
 describe('ProductLanding explore links', () => {
+  it('omits engineering until a story is public', () => {
+    render(<ProductLanding showEngineering={false} />);
+    expect(screen.queryByRole('link', { name: 'Engineering' })).toBeNull();
+  });
   it('links every product page that is not in the footer', async () => {
     const { PRODUCT_EXPLORE_GROUPS } = await import(
       '@/data/productExploreLinks'
     );
-    render(<ProductLanding />);
+    render(<ProductLanding showEngineering />);
     const section = screen.getByTestId('product-explore-links');
     const hrefs = within(section)
       .getAllByRole('link')
@@ -219,10 +223,8 @@ describe('ProductLanding explore links', () => {
       '/product/command-palette',
       '/product/release-scheduling',
       '/solutions/artists',
-      '/instant-merch',
       '/launch',
       '/compare',
-      '/alternatives',
       '/engineering',
     ]) {
       expect(hrefs).toContain(href);

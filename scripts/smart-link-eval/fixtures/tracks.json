@@ -2,7 +2,7 @@
   "$schema": "jovie.smart-link-eval.tracks/v1",
   "issue": "JOV-16519",
   "territory": "US",
-  "note": "Positive cases are real catalog records from free provider APIs (build-corpus.mjs, 2026-12-23); each expectation names its source. Cases no provider could confirm are listed under excluded and are not scored. Negatives are synthetic by design.",
+  "note": "Positive cases are real catalog records from free provider APIs (build-corpus.mjs, 2026-12-24); each expectation names its source. Cases no provider could confirm are listed under excluded and are not scored. Negatives are synthetic by design.",
   "cases": [
     {
       "id": "sp-01",

@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The parent renders GetCodeForm instead of the copy control when there is no active code."
+  }
+}

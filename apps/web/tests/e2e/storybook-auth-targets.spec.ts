@@ -678,12 +678,6 @@ for (const width of [320, 390, 768, 1440]) {
             page.locator('[data-auth-provider-slot]').first()
           ).toBeEnabled();
           await page.evaluate(async () => {
-            const face = new FontFace(
-              'Inter Variable',
-              'url("/fonts/Inter-Latin.woff2")',
-              { weight: '100 900' }
-            );
-            document.fonts.add(await face.load());
             await document.fonts.ready;
           });
           // Pen odZZY (JOV-17935): the page lists email as a method row
@@ -732,7 +726,7 @@ for (const width of [320, 390, 768, 1440]) {
           await proveVisibleText(page);
           if (step === 'email' && scale === 1) {
             const cta = page.getByRole('button', { name: 'Send sign-in code' });
-            expect((await cta.boundingBox())?.height).toBe(28);
+            expect((await cta.boundingBox())?.height).toBe(32);
           }
         }
       }

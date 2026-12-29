@@ -10,13 +10,13 @@ import { SMOKE_TIMEOUTS } from './utils/smoke-test-utils';
 test.use({ storageState: { cookies: [], origins: [] } });
 
 const AUTH_UNAVAILABLE_PATTERN =
-  /auth unavailable|authentication unavailable|temporarily unavailable|clerk is not configured/i;
+  /auth unavailable|authentication unavailable|temporarily unavailable/i;
 
 test.beforeEach(() => {
   test.skip(
     process.env.NEXT_PUBLIC_AUTH_MOCK === '1' ||
       process.env.NEXT_PUBLIC_AUTH_PROXY_DISABLED === '1',
-    'Public auth readiness requires a real Clerk runtime'
+    'Public auth readiness requires a real Better Auth runtime'
   );
 });
 
@@ -37,7 +37,7 @@ function expectPublicAuthReady(pathname: string) {
     await page
       .waitForLoadState('networkidle', { timeout: 20_000 })
       .catch(() => {
-        // Clerk can keep background requests open. The DOM readiness assertion is
+        // Better Auth can keep background requests open. The DOM readiness assertion is
         // the user-facing gate.
       });
     assertExactNavigationUrl(
@@ -122,7 +122,7 @@ test.describe('public auth readiness @production-smoke', () => {
     await page
       .waitForLoadState('networkidle', { timeout: 20_000 })
       .catch(() => {
-        // Clerk can keep background requests open. The settled-URL and
+        // Better Auth can keep background requests open. The settled-URL and
         // form assertions are the user-facing gate.
       });
 

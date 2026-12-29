@@ -1,12 +1,11 @@
+import './launch.css';
 import type { LucideIcon } from 'lucide-react';
 import {
   BarChart3,
-  Bell,
   Check,
   Contact,
   FileText,
   Music2,
-  Play,
   QrCode,
   Radio,
   Sparkles,
@@ -14,14 +13,17 @@ import {
   X,
 } from 'lucide-react';
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { HomepageTrackedLink } from '@/components/homepage/HomepageTrackedLink';
 import { MarketingContainer, MarketingPageShell } from '@/components/marketing';
 import { MarketingPhoneImage } from '@/components/marketing/MarketingPhoneImage';
 import { MarketingScreenshot } from '@/components/marketing/MarketingScreenshot';
+import { NoOrphanText } from '@/components/marketing/NoOrphanText';
 import { APP_NAME, BASE_URL, LEGAL_ENTITY_NAME } from '@/constants/app';
-import { APP_ROUTES, PUBLIC_ENTRY_HREF } from '@/constants/routes';
+import { APP_ROUTES } from '@/constants/routes';
 import { resolveMarketingAuthPrefetch } from '@/data/marketing/authEntryPrefetch';
+import { LAUNCH_PAGE_COPY } from '@/data/marketing/launchPageCopy';
 import { buildSiteIndexingMetadata } from '@/data/marketing/marketingMetadata';
+import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
 import { AuthRedirectHandler } from '@/features/home/AuthRedirectHandler';
 import {
   buildOrganizationSchema,
@@ -36,7 +38,7 @@ export const revalidate = false;
 export async function generateMetadata(): Promise<Metadata> {
   const title = `${APP_NAME} — Your Entire Music Career. One Intelligent Link.`;
   const description =
-    'Paste your Spotify. Jovie imports your discography, creates smart links for every release, and builds a link-in-bio that turns listeners into fans you actually own.';
+    'Paste your Spotify. Jovie imports your discography, creates smart links for every release, and builds a profile where listeners can sign up by email.';
   const keywords = [
     'link in bio',
     'linktree alternative',
@@ -52,10 +54,8 @@ export async function generateMetadata(): Promise<Metadata> {
     'music marketing',
     'streaming links',
     'fan engagement',
-    'email subscribers',
-    'sms marketing',
+    'email sign-up',
     'fan conversion',
-    'pre-save links',
     'ai music tools',
     'music career',
     'indie artist tools',
@@ -114,17 +114,17 @@ export async function generateMetadata(): Promise<Metadata> {
 const WEBSITE_SCHEMA = buildWebsiteSchema({
   alternateName: 'Jovie Link in Bio',
   description:
-    'Notify fans automatically and direct every visitor to the right listening destination with one focused profile.',
+    'Collect email sign-ups and send every visitor to the right listening destination with one focused profile.',
 });
 
 const SOFTWARE_SCHEMA = buildSoftwareSchema(
-  'An AI-powered operating system for indie artists — smart links, link-in-bio, fan notifications, and AI assistant in one platform.'
+  'Smart links, a public profile, listener email sign-up, and an AI assistant in one platform.'
 );
 
 const ORGANIZATION_SCHEMA = buildOrganizationSchema({
   legalName: LEGAL_ENTITY_NAME,
   description:
-    'An AI-powered operating system for indie artists — smart links, link-in-bio, fan notifications, and AI assistant in one platform.',
+    'Smart links, a public profile, listener email sign-up, and an AI assistant in one platform.',
 });
 
 const PLATFORM_LOGOS = [
@@ -154,16 +154,15 @@ const PILLARS = [
   {
     // ui-casing-allow: figure index (Found === Expected)
     label: 'Fig 0.3',
-    title: 'Owned fan conversion',
+    title: 'One clear next step',
     body: 'Every surface pushes toward the useful action: subscribe, listen, pay, book, or contact without extra brand noise.',
   },
 ] as const;
 
 const PROFILE_FEATURES = [
   { label: '1.1', title: 'Adaptive CTA' },
-  { label: '1.2', title: 'Email and SMS notifications' },
+  { label: '1.2', title: 'Listener email sign-up' },
   { label: '1.3', title: 'Streaming preference memory' },
-  { label: '1.4', title: 'Custom domains' },
 ] as const;
 
 /**
@@ -173,7 +172,7 @@ const PROFILE_FEATURES = [
  * tests/unit/marketing/truthful-product-visuals.test.ts.
  */
 const LAUNCH_CAPTURES = {
-  profile: 'template-profile-live-mobile',
+  profile: 'demo-artist-profile-release-mobile',
   smartLinks: 'dashboard-release-sidebar-platforms-desktop',
   audience: 'dashboard-audience-desktop',
 } as const;
@@ -207,19 +206,9 @@ const DEEPLINKS = [
 
 const AI_FEATURES = [
   {
-    title: 'Spotify Canvas',
-    body: 'Turn album art into an upload-ready Canvas loop.',
-    icon: Play,
-  },
-  {
     title: 'Chat editing',
     body: 'Edit profile copy, links, and bio from a grounded chat surface.',
     icon: Sparkles,
-  },
-  {
-    title: 'Impersonation alerts',
-    body: 'Watch for fake profiles using your name, likeness, or artwork.',
-    icon: Bell,
   },
   {
     title: 'Apple lyrics',
@@ -249,8 +238,7 @@ const COMPARISON = [
     items: [
       'Same list for every visitor',
       'Manual smart-link creation',
-      'No fan notification path',
-      'Third-party branding in the way',
+      'No listener sign-up',
     ],
   },
   {
@@ -259,8 +247,7 @@ const COMPARISON = [
     items: [
       'Adaptive subscribe or listen CTA',
       'Smart links for every release',
-      'Fan notifications built in',
-      'Owned brand and profile context',
+      'Your own photo, name and links',
     ],
   },
 ] as const satisfies ReadonlyArray<{
@@ -288,7 +275,7 @@ function SectionIntro({
         data-wrap='editorial-title'
         className='system-b-launch-section-title text-balance'
       >
-        {title}
+        <NoOrphanText>{title}</NoOrphanText>
       </h2>
       <p className='system-b-launch-section-copy'>{body}</p>
     </div>
@@ -326,6 +313,7 @@ function launchStamp(
 }
 
 export default function LaunchPage() {
+  const claim = getClaimProfileIntent();
   return (
     <MarketingPageShell className='system-b-launch-page'>
       <AuthRedirectHandler />
@@ -351,20 +339,18 @@ export default function LaunchPage() {
                   Your entire music career. One intelligent link.
                 </h1>
                 <p className='system-b-launch-hero-lead'>
-                  Import Spotify, create smart links for every release, and turn
-                  listeners into fans you own.
+                  {LAUNCH_PAGE_COPY.heroLead}
                 </p>
-                <p className='system-b-launch-hero-note'>
-                  Private launch access. No credit card.
-                </p>
+                <p className='system-b-launch-hero-note'>{claim.support}</p>
                 <div className='system-b-launch-hero-actions'>
-                  <Link
-                    href={PUBLIC_ENTRY_HREF}
-                    prefetch={resolveMarketingAuthPrefetch(PUBLIC_ENTRY_HREF)}
+                  <HomepageTrackedLink
+                    eventName={claim.eventName}
+                    href={claim.href}
+                    prefetch={resolveMarketingAuthPrefetch(claim.href)}
                     className='system-b-launch-primary-link'
                   >
-                    Request access
-                  </Link>
+                    {claim.label}
+                  </HomepageTrackedLink>
                   <a
                     href='#how-it-works'
                     className='system-b-launch-secondary-link'
@@ -379,7 +365,7 @@ export default function LaunchPage() {
               >
                 <MarketingPhoneImage
                   scenarioId={LAUNCH_CAPTURES.profile}
-                  altOverride='A Jovie profile: name, handle, Get Updates, and the featured release with a Listen now button.'
+                  altOverride={LAUNCH_PAGE_COPY.profileAlt}
                   sizes='(min-width: 1024px) 390px, 80vw'
                   priority
                   className='h-auto w-full max-w-sm'
@@ -417,8 +403,8 @@ export default function LaunchPage() {
                 className='system-b-launch-thesis-title text-balance'
               >
                 {/* ui-casing-allow: marketing display headline */}
-                Paste one Spotify link. Get smart links, fan notifications, and
-                a link-in-bio that converts in seconds.
+                Paste one Spotify link. Get smart links and a profile where
+                listeners can sign up.
               </h2>
             </div>
             <div className='system-b-launch-pillar-grid'>
@@ -550,8 +536,8 @@ export default function LaunchPage() {
               <SectionIntro
                 headingId='audience-heading'
                 eyebrow='Audience'
-                title='Know every fan by name.'
-                body='Jovie scores every interaction, keeps source attribution visible, and makes export or follow-up a first-class workflow.'
+                title={LAUNCH_PAGE_COPY.audienceTitle}
+                body={LAUNCH_PAGE_COPY.audienceBody}
               />
               <div className='min-w-0'>
                 <MarketingScreenshot
@@ -613,12 +599,13 @@ export default function LaunchPage() {
               Your music deserves better than a stack of links.
             </h2>
             <div>
-              <Link
-                href={PUBLIC_ENTRY_HREF}
-                prefetch={resolveMarketingAuthPrefetch(PUBLIC_ENTRY_HREF)}
+              <HomepageTrackedLink
+                eventName={claim.eventName}
+                href={claim.href}
+                prefetch={resolveMarketingAuthPrefetch(claim.href)}
               >
-                Request access
-              </Link>
+                {claim.label}
+              </HomepageTrackedLink>
               <a href='mailto:hello@jov.ie'>Contact us</a>
             </div>
           </MarketingContainer>

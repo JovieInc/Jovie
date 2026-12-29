@@ -68,6 +68,7 @@ export const RtlArabicFrame: Story = {
   args: {
     title: 'Lost in the Light',
     subtitle: 'Bahamas · Earthtones',
+    playLabel: 'Play LI — Lost in the Light',
     artwork: (
       <div className='grid h-16 w-16 place-items-center rounded-lg bg-surface-2 text-caption text-tertiary-token'>
         LI

@@ -2,7 +2,11 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { PresenceLockAffordance } from './PresenceLockAffordance';
 
-const { checkout } = vi.hoisted(() => ({ checkout: vi.fn() }));
+const { checkout, push } = vi.hoisted(() => ({
+  checkout: vi.fn(),
+  push: vi.fn(),
+}));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 vi.mock('@/lib/queries', () => ({
   useCheckoutMutation: () => ({
     mutate: checkout,
@@ -17,10 +21,10 @@ vi.mock('@/lib/queries', () => ({
         {
           priceId: 'price_presence',
           plan: 'pro',
-          amount: 1200,
+          amount: 2000,
           currency: 'usd',
           interval: 'month',
-          description: 'Artist Presence',
+          description: 'Jovie Pro',
         },
       ],
     },
@@ -40,10 +44,10 @@ it('starts the shared checkout from the lock popover without activating its row'
     screen.getByRole('button', { name: 'Monitoring Restricted' })
   );
   fireEvent.click(screen.getByRole('button', { name: 'Upgrade' }));
-  expect(checkout).toHaveBeenCalledWith(
-    expect.objectContaining({ priceId: 'price_presence', source: 'in_app' }),
-    expect.any(Object)
+  expect(push).toHaveBeenCalledWith(
+    expect.stringContaining('/onboarding/checkout?source=intent')
   );
+  expect(checkout).not.toHaveBeenCalled();
   document.removeEventListener('click', rowClick);
   expect(rowClick).not.toHaveBeenCalled();
   expect(screen.queryByRole('link')).not.toBeInTheDocument();

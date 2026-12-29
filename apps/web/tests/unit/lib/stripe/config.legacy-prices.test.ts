@@ -11,6 +11,20 @@ describe('stripe config legacy price mappings', () => {
     vi.unstubAllEnvs();
   });
 
+  it('keeps the active offer authoritative when a legacy alias collides', async () => {
+    vi.stubEnv('STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY', 'current');
+    vi.stubEnv('STRIPE_PRICE_PRO_MONTHLY', 'current');
+    const {
+      getPriceMappingDetails,
+      ACTIVE_PRICE_MAPPINGS,
+      PRICE_MAPPING_COLLISIONS,
+    } = await import('@/lib/stripe/config');
+    expect(PRICE_MAPPING_COLLISIONS.has('current')).toBe(true);
+    expect(getPriceMappingDetails('current')).toBe(
+      ACTIVE_PRICE_MAPPINGS.current
+    );
+  });
+
   it('resolves JOV-1769 founding price ID to pro entitlements', async () => {
     vi.stubEnv('STRIPE_PRICE_PRO_MONTHLY', 'price_pro_monthly');
     vi.stubEnv('STRIPE_PRICE_PRO_YEARLY', 'price_pro_yearly');
@@ -57,7 +71,7 @@ describe('stripe config legacy price mappings', () => {
     expect(getAvailablePricing()).toEqual([
       expect.objectContaining({
         priceId: 'price_visibility',
-        amount: 1200,
+        amount: 2000,
         interval: 'month',
       }),
     ]);
@@ -70,7 +84,10 @@ describe('stripe config legacy price mappings', () => {
   });
 
   it('keeps the retired $199 Artist Presence prices resolving to pro, never checkout', async () => {
-    vi.stubEnv('STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY', 'price_artist_12');
+    vi.stubEnv(
+      'STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY',
+      'price_artist_current'
+    );
     const { getActivePriceIds, getPlanFromPriceId, getPriceMappingDetails } =
       await import('@/lib/stripe/config');
 
@@ -85,10 +102,10 @@ describe('stripe config legacy price mappings', () => {
       });
       expect(getActivePriceIds()).not.toContain(retired);
     }
-    expect(getActivePriceIds()).toEqual(['price_artist_12']);
-    expect(getPriceMappingDetails('price_artist_12')).toMatchObject({
+    expect(getActivePriceIds()).toEqual(['price_artist_current']);
+    expect(getPriceMappingDetails('price_artist_current')).toMatchObject({
       plan: 'pro',
-      amount: 1200,
+      amount: 2000,
       interval: 'month',
     });
   });

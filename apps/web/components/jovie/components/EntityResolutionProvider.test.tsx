@@ -169,6 +169,9 @@ describe('EntityResolutionProvider', () => {
     );
 
     expect(result.current.ref).toBeUndefined();
+    expect(
+      client.getQueryState(queryKeys.releases.matrix('p1'))
+    ).toBeUndefined();
 
     await act(async () => {
       client.setQueryData(queryKeys.releases.matrix('p1'), [

@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as shell from '@/components/organisms/profile-shell/useProfileShell';
 import type { PublicRelease } from '@/features/profile/releases/types';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { PROFILE_STORY_ARTIST } from '../profile-story-fixture';
@@ -67,6 +68,77 @@ describe('ProfileCompactTemplate states', () => {
   afterEach(() => {
     phoneSheet?.remove();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('offers one confirmation action across both layouts without navigating away', async () => {
+    const user = userEvent.setup();
+    const post = stubAssignmentFetch(async () => {
+      throw new TypeError('Offline');
+    });
+    const attempts = () =>
+      post.mock.calls.filter(
+        ([url]: unknown[]) => url === '/api/notifications/confirm'
+      );
+    window.history.replaceState({}, '', '/lunarfern#confirm-updates=fixture');
+    renderTemplate({
+      artist: {
+        ...PROFILE_STORY_ARTIST,
+        handle: 'lunarfern',
+        name: 'Lunar Fern',
+      },
+      showSubscriptionConfirmedBanner: true,
+    });
+    const action = await screen.findByRole('button', {
+      name: 'Turn On Alerts',
+    });
+    expect(attempts()).toHaveLength(0);
+    expect(window.location.hash).toBe('');
+    await user.click(action);
+    expect(
+      await screen.findByRole('button', { name: 'Turn On Alerts' })
+    ).toBeVisible();
+    expect(attempts()).toHaveLength(1);
+    expect(window.location.pathname).toBe('/lunarfern');
+    await user.click(screen.getByRole('button', { name: 'Dismiss' }));
+    window.history.replaceState({}, '', '/');
+  });
+
+  it.each([false, true])(
+    'honors the server SMS decision on a Pro profile: %s',
+    smsEnabled => {
+      const hook = vi.spyOn(shell, 'useProfileShell');
+      renderTemplate({ enableDynamicEngagement: true, smsEnabled });
+      expect(hook).toHaveBeenCalledWith(
+        expect.objectContaining({ smsEnabled })
+      );
+    }
+  );
+
+  it('labels an embedded preview unless asked for a bare picture', async () => {
+    const { unmount } = renderTemplate({ embeddedPreview: true });
+    expect(
+      await screen.findByTestId('profile-preview-label')
+    ).toBeInTheDocument();
+    unmount();
+    renderTemplate({ embeddedPreview: true, showPreviewLabel: false });
+    expect(screen.queryByTestId('profile-preview-label')).toBeNull();
+    const surface = screen.getByTestId('profile-compact-surface');
+    expect(surface).toHaveAttribute('data-presentation', 'embedded');
+    expect(surface).not.toHaveAttribute('data-public-phone');
+  });
+
+  it('never writes its profile URL into the page an embedded preview sits in', async () => {
+    const push = vi.spyOn(globalThis.history, 'pushState');
+    const replace = vi.spyOn(globalThis.history, 'replaceState');
+    renderTemplate({ embeddedPreview: true, showPreviewLabel: false });
+    await screen.findAllByText(PROFILE_STORY_ARTIST.name);
+    const wrote = [...push.mock.calls, ...replace.mock.calls].some(call =>
+      String(call[2] ?? '').includes(PROFILE_STORY_ARTIST.handle)
+    );
+    expect(wrote).toBe(false);
+    push.mockRestore();
+    replace.mockRestore();
   });
 
   it('shares the profile from the surface', async () => {
@@ -78,6 +150,17 @@ describe('ProfileCompactTemplate states', () => {
     });
     const { container } = renderTemplate();
 
+    const chrome = within(screen.getByTestId('profile-top-chrome'));
+    for (const control of [
+      chrome.getByRole('button', { name: 'Menu' }),
+      chrome.getByRole('button', { name: "Share Tim White's profile" }),
+    ]) {
+      expect(control).toHaveClass(
+        'bg-transparent',
+        'border-transparent',
+        'shadow-none'
+      );
+    }
     await user.click(
       await screen.findByRole('button', { name: "Share Tim White's profile" })
     );
@@ -136,10 +219,13 @@ describe('ProfileCompactTemplate states', () => {
       latestRelease: null,
     });
 
-    expect(
-      await screen.findByTestId('profile-compact-surface')
-    ).toBeInTheDocument();
+    const surface = await screen.findByTestId('profile-compact-surface');
+    expect(surface).toBeInTheDocument();
+    expect(within(surface).queryByText(/0 releases/i)).toBeNull();
     expect(screen.queryByText('Never Say A Word')).toBeNull();
+    expect(within(surface).queryByTestId('profile-featured-shelf')).toBeNull();
+    expect(within(surface).queryByRole('button', { name: 'Home' })).toBeNull();
+    expect(within(surface).queryByRole('button', { name: 'Music' })).toBeNull();
     await expectNoA11yViolations(container);
   });
 
@@ -222,11 +308,15 @@ describe('ProfileCompactTemplate states', () => {
     );
   });
 
-  it('has no Release credits pill in the desktop top chrome', async () => {
+  it('offers no credits on the artist page or in its menu', async () => {
     renderTemplate({});
 
-    await screen.findByTestId('profile-compact-surface');
-    expect(screen.queryByTestId('profile-release-credits')).toBeNull();
+    const surface = await screen.findByTestId('profile-compact-surface');
+    await userEvent.click(
+      within(surface).getByRole('button', { name: 'Menu' })
+    );
+    await screen.findByRole('button', { name: 'Share Profile' });
+    expect(screen.queryByRole('button', { name: /credits/i })).toBeNull();
   });
 
   it('canonicalizes ?mode=tour to Home when there are no upcoming events (JOV-14241)', async () => {

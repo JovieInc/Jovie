@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "settings-notifications-redirect",
   "sources": ["apps/web/app/app/(shell)/settings/notifications/page.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

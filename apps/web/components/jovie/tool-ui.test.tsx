@@ -1,10 +1,11 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import {
   type PersistedToolEvent,
   toolEventToMessagePart,
 } from '@/lib/chat/tool-events';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import {
   buildFailedToolEvent,
   buildRunningToolEvent,
@@ -27,128 +28,40 @@ vi.mock('@/lib/chat/locked-tools', () => {
   );
 });
 
-const LIBRARY_STEP = 'surface_library_opportunities' as const;
-
-const libraryFacts = [
-  { label: 'Repair queue', value: '1 open' },
-  { label: 'Collisions', value: '0 to review' },
-  { label: 'Placement opportunities', value: '0 found' },
-  { label: 'Rightsholders', value: '0 observed' },
-  { label: 'Downloads', value: 'No attested files live' },
-  { label: 'Stats', value: 'Not connected' },
-] as const;
-
-describe('ToolPartsRenderer work opportunities', () => {
-  it('reserves the presence artifact slot while Work lookup is running', () => {
-    render(
+describe('ToolPartsRenderer onboarding steps', () => {
+  it.each([
+    buildRunningToolEvent('surface_library_opportunities'),
+    buildFailedToolEvent('surface_library_opportunities'),
+    buildSucceededToolEvent('surface_library_opportunities', {
+      title: 'Worth a look',
+      summary: '',
+      facts: [{ label: 'Repair queue', value: '0 open' }],
+    }),
+  ])('never draws a $state setup step in the chat', event => {
+    const { container } = render(
       <ToolPartsRenderer
         variant='chat'
-        parts={[toolEventToMessagePart(buildRunningToolEvent(LIBRARY_STEP))]}
+        parts={[toolEventToMessagePart(event)]}
       />
     );
-
-    expect(
-      screen.getByTestId('chat-generation-artifact-surface')
-    ).toBeInTheDocument();
-    expect(screen.getByText('Work opportunities')).toBeInTheDocument();
-    const loading = screen.getByTestId('chat-presence-artifact-loading');
-    expect(loading).toHaveClass('min-h-16');
-    expect(screen.getByText('Running…')).toBeInTheDocument();
+    expect(container).toHaveTextContent('');
   });
 
-  it('renders truthful Work facts without sending or inventing stats', () => {
+  it('keeps the working line on "Thinking" while a setup step runs', () => {
     render(
       <ToolPartsRenderer
+        isStreaming
+        isThinking
         variant='chat'
         parts={[
           toolEventToMessagePart(
-            buildSucceededToolEvent(LIBRARY_STEP, {
-              title: 'Work opportunities',
-              summary:
-                'Your Work opportunity queue is ready. Findings stay local and nothing was sent.',
-              facts: [...libraryFacts],
-            })
+            buildRunningToolEvent('surface_library_opportunities')
           ),
         ]}
       />
     );
-
-    const success = screen.getByTestId('chat-presence-artifact-success');
-    expect(success).toHaveClass('min-h-16');
-    expect(screen.getByText('Repair queue')).toBeInTheDocument();
-    expect(screen.getByText('1 open')).toBeInTheDocument();
-    expect(screen.getByText('Stats')).toBeInTheDocument();
-    expect(screen.getByText('Not connected')).toBeInTheDocument();
-    expect(screen.getByText(/nothing was sent/i)).toBeInTheDocument();
-    expect(success.textContent).not.toMatch(/streams|revenue|license/i);
-  });
-
-  it('keeps the failed Work artifact in the same card family', () => {
-    render(
-      <ToolPartsRenderer
-        variant='chat'
-        parts={[
-          toolEventToMessagePart(
-            buildFailedToolEvent(LIBRARY_STEP, 'Work presence lookup failed.')
-          ),
-        ]}
-      />
-    );
-
-    expect(screen.getByText('Work opportunities failed')).toBeInTheDocument();
-    expect(
-      screen.getByText('Work presence lookup failed.')
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'Try again' })
-    ).not.toBeInTheDocument();
-  });
-});
-
-describe('ToolPartsRenderer link check', () => {
-  it('renders sourced link-drift findings in the presence artifact card', () => {
-    render(
-      <ToolPartsRenderer
-        variant='chat'
-        parts={[
-          toolEventToMessagePart(
-            buildSucceededToolEvent('check_link_drift', {
-              title: 'Link check',
-              summary: 'Found 1 thing on your link-in-bio page to fix.',
-              facts: [
-                {
-                  label: 'Bio link',
-                  value:
-                    'Points to “Old Single” (Mar 2025). Your latest, “New Single”, came out Sep 2026.',
-                  source:
-                    'https://bio.example/a vs https://open.spotify.com/artist/x',
-                  observedAt: '2026-10-04T00:00:00.000Z',
-                },
-              ],
-            })
-          ),
-        ]}
-      />
-    );
-
-    const success = screen.getByTestId('chat-presence-artifact-success');
-    expect(screen.getByText('Link check')).toBeInTheDocument();
-    expect(screen.getByText('Bio link')).toBeInTheDocument();
-    expect(success).toHaveTextContent('Your latest, “New Single”');
-  });
-
-  it('shows the link check loading state in the same reserved slot', () => {
-    render(
-      <ToolPartsRenderer
-        variant='chat'
-        parts={[
-          toolEventToMessagePart(buildRunningToolEvent('check_link_drift')),
-        ]}
-      />
-    );
-    expect(screen.getByTestId('chat-presence-artifact-loading')).toHaveClass(
-      'min-h-16'
-    );
+    expect(screen.getByRole('status')).toHaveTextContent('Thinking');
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 });
 
@@ -189,7 +102,9 @@ describe('ToolPartsRenderer ops data cards', () => {
     const card = screen.getByTestId('chat-ops-data-card');
     expect(card).toHaveAttribute('data-card-kind', 'shipping');
     expect(screen.getByText('Shipping lanes')).toBeInTheDocument();
-    expect(screen.getByText('Shipping read complete.')).toBeInTheDocument();
+    expect(
+      screen.queryByText('Shipping read complete.')
+    ).not.toBeInTheDocument();
     expect(screen.getByText('Merge queue')).toBeInTheDocument();
     expect(screen.getByTestId('chat-ops-data-card-chart')).toHaveTextContent(
       'Queued'
@@ -262,7 +177,7 @@ describe('ToolPartsRenderer locked tool output', () => {
     ).toBeInTheDocument();
   });
 
-  it('falls back to the canonical Artist Presence plan when plan_required is absent', () => {
+  it('falls back to the canonical paid plan when plan_required is absent', () => {
     render(
       <ToolPartsRenderer
         variant='chat'
@@ -284,7 +199,7 @@ describe('ToolPartsRenderer locked tool output', () => {
     );
 
     expect(
-      screen.getByRole('button', { name: 'Upgrade to Artist Presence' })
+      screen.getByRole('button', { name: `Upgrade to ${PRO_NAME}` })
     ).toBeInTheDocument();
   });
 });
@@ -332,4 +247,44 @@ describe('ToolPartsRenderer merch status title', () => {
     expect(screen.getByText(MERCH_SOURCE_SELECTION_TITLE)).toBeInTheDocument();
     expect(screen.queryByText('Merch source ready')).not.toBeInTheDocument();
   });
+});
+
+it('groups pitch results for one song and reopens each saved service draft', async () => {
+  const parts = ['spotify', 'apple_music'].map(platform =>
+    toolEventToMessagePart({
+      schemaVersion: 2,
+      toolCallId: platform,
+      toolName: 'generateReleasePitch',
+      state: 'succeeded',
+      uiHint: 'artifact',
+      output: {
+        success: true,
+        releaseTitle: 'Window',
+        pitch: {
+          platform,
+          target: 'playlist',
+          destinationLabel: platform,
+          audience: 'curator',
+          subjectLine: null,
+          body: 'First draft',
+          generatedAt: '2026-01-01',
+          modelUsed: 'fixture',
+        },
+        edits: { draft: { body: platform, subjectLine: 'Window', count: 1 } },
+      },
+    })
+  );
+  const { container } = render(
+    <ToolPartsRenderer variant='chat' parts={parts} />
+  );
+  const body = () => screen.getByRole('textbox', { name: 'Pitch' });
+  // The editor arrives in its own chunk; one loading block holds its place.
+  expect(container.querySelectorAll('.skeleton')).toHaveLength(1);
+  expect(await screen.findByRole('textbox', { name: 'Pitch' })).toHaveValue(
+    'spotify'
+  );
+  expect(container.querySelector('.skeleton')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Apple Music' }));
+  expect(body()).toHaveValue('apple_music');
+  expect(screen.getAllByRole('button', { name: 'Copy Pitch' })).toHaveLength(1);
 });

@@ -11,6 +11,15 @@ describe('unverified turnstile marker', () => {
     ).toBe('unsupported');
   });
 
+  it.each(['timeout', 'expired'] as const)(
+    'keeps %s apart from a widget error',
+    status => {
+      expect(
+        parseUnverifiedTurnstileToken(unverifiedTurnstileToken(status))
+      ).toBe(status);
+    }
+  );
+
   it('reports an unrecognized marker status as unknown', () => {
     expect(parseUnverifiedTurnstileToken('jv-unverified:<script>')).toBe(
       'unknown'

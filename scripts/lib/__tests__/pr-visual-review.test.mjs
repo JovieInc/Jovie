@@ -6,6 +6,7 @@ import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
+import { ONBOARDING_CAPTURE_ROUTES } from '../../../.github/scripts/pr-visual-capture-onboarding.mjs';
 import { evaluateVisualEvidence } from '../../../.github/scripts/pr-visual-evidence-gate.mjs';
 import {
   blockingCaptureRuntimeFailures,
@@ -82,13 +83,7 @@ describe('bounded PR visual review contract', () => {
       ])
     ).toMatchObject({
       shouldReview: true,
-      routes: [
-        '/demo',
-        '/renders/onboarding/picker',
-        '/renders/onboarding/recovery',
-        '/renders/onboarding/waitlist-reserved',
-        '/start',
-      ],
+      routes: ['/demo', ...ONBOARDING_CAPTURE_ROUTES, '/start'],
       reason: 'ui-change',
       review_status: 'advisory',
     });

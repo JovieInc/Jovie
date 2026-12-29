@@ -5,6 +5,31 @@ import {
   type ResourceOptions,
   requestJson,
 } from './client.js';
+import { lookupInput } from './lookup.js';
+
+/**
+ * Mirrors `apps/web/lib/music-resolver/degraded-contract.ts`. The CLI ships on
+ * its own, so it copies the public `degraded` contract. A clean no-match is
+ * an omitted link, not an entry.
+ */
+export const MUSIC_DEGRADED_SOURCES = [
+  'apple_music',
+  'deezer',
+  'musicbrainz',
+  'spotify',
+] as const;
+
+export const MUSIC_DEGRADED_REASONS = [
+  'unavailable',
+  'timeout',
+  'rate_limited',
+  'stale',
+] as const;
+
+export interface MusicResolveDegradation {
+  readonly source: (typeof MUSIC_DEGRADED_SOURCES)[number];
+  readonly reason: (typeof MUSIC_DEGRADED_REASONS)[number];
+}
 
 /** Input classes the resolver can verify; every other URL is unsupported. */
 const RESOLVE_UNSUPPORTED_INPUT =
@@ -50,8 +75,9 @@ export async function resolveMusic(
   } = {},
   options: ResourceOptions = {}
 ): Promise<unknown> {
-  const value = input.trim();
-  const kind = flags.kind ?? defaultKind(value);
+  const value = lookupInput(input);
+  const kind =
+    flags.kind ?? (/^isrc:/i.test(input.trim()) ? 'track' : defaultKind(value));
   if (
     !value ||
     value.length > 500 ||

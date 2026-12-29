@@ -6,6 +6,31 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 const PROFILE_MOBILE_MEDIA_QUERY = '(max-width: 767px)';
 const PROFILE_IDENTITY_SELECTOR = '[data-testid="profile-identity-header"]';
 const PROFILE_COVER_SELECTOR = '[data-testid="profile-cover"]';
+const PROFILE_SCROLL_SELECTOR = '[data-testid="profile-content-scroll"]';
+const PROFILE_TAB_STRIP_SELECTOR = '.profile-tab-strip';
+
+/**
+ * Natural content is taller than the phone when the surface overflows, or
+ * when the identity and tabs alone fill the scroll region (large text). Home
+ * runs into the first tab's list (JOV-18075), so the region always scrolls;
+ * only a header that leaves no room for content counts as overflow.
+ */
+function contentOverflows(surface: HTMLElement): boolean {
+  if (surface.scrollHeight > surface.clientHeight + 1) return true;
+  const region = surface.querySelector<HTMLElement>(PROFILE_SCROLL_SELECTOR);
+  const identity = surface.querySelector<HTMLElement>(
+    PROFILE_IDENTITY_SELECTOR
+  );
+  if (!region || !identity) return false;
+  // The strip is sticky, so add its height rather than reading its position.
+  const strip = surface.querySelector<HTMLElement>(PROFILE_TAB_STRIP_SELECTOR);
+  const headerBottom =
+    identity.getBoundingClientRect().bottom -
+    region.getBoundingClientRect().top +
+    region.scrollTop +
+    (strip?.offsetHeight ?? 0);
+  return headerBottom > region.clientHeight + 1;
+}
 
 type UseProfileMobileOverflowOptions = Readonly<{
   surface: HTMLDivElement | null;
@@ -82,7 +107,7 @@ export function useProfileMobileOverflow({
       }
 
       overflowGeometryRef.current = readContentGeometry();
-      setOverflowMode(surface.scrollHeight > surface.clientHeight + 1);
+      setOverflowMode(contentOverflows(surface));
     };
 
     const scheduleNaturalFlowProbe = () => {
@@ -97,7 +122,7 @@ export function useProfileMobileOverflow({
           return;
         }
         overflowGeometryRef.current = readContentGeometry();
-        setOverflowMode(surface.scrollHeight > surface.clientHeight + 1);
+        setOverflowMode(contentOverflows(surface));
       });
     };
 

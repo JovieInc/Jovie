@@ -1,48 +1,34 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { DesignReviewInboxWorkbench } from '@/components/features/admin/design-review-inbox/DesignReviewInboxWorkbench';
+import { InboxViews } from '@/components/features/admin/inbox-views/InboxViews';
 import { AdminPage } from '@/components/features/admin/layout/AdminPage';
-import { APP_ROUTES } from '@/constants/routes';
 import { requireCurrentAdminPageAccess } from '@/lib/admin/page-access';
-import { NOINDEX_ROBOTS } from '@/lib/seo/noindex-metadata';
 
-export const metadata: Metadata = {
-  title: 'Design Review Inbox | Ovie',
-  robots: NOINDEX_ROBOTS,
-};
-
-export const runtime = 'nodejs';
+export const metadata: Metadata = { title: 'Operator Inbox | Ovie' };
 export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
 
-/** /app/ov/design-review — annotate code-rendered captures → Linear / PR. */
+/**
+ * The design view of the one inbox (JOV-18373). It keeps its own address so
+ * links already posted to Linear and pull requests open their capture, and so
+ * the decisions view never downloads the design workbench.
+ */
 export default async function DesignReviewInboxPage({
   searchParams,
 }: Readonly<{
   readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
 }>) {
   await requireCurrentAdminPageAccess();
-  const params = await searchParams;
-  const raw = params.item;
-  const itemId = Array.isArray(raw) ? raw[0] : raw;
-
+  const { item } = await searchParams;
   return (
     <AdminPage
-      layout='workspace'
-      title='Design Review'
-      description='Code-rendered captures from PR visual review and component snapshots. Annotate once; feedback posts to the linked Linear issue and open PR when configured.'
+      title='Operator Inbox'
       testId='design-review-inbox-page'
-      viewTestId='design-review-inbox-view'
+      actions={<InboxViews value='design' />}
     >
-      <p className='text-pretty text-xs text-secondary-token'>
-        <Link
-          href={APP_ROUTES.ADMIN_INBOX}
-          className='underline decoration-subtle underline-offset-2'
-        >
-          Operator Inbox
-        </Link>{' '}
-        holds Summer decisions; this queue is for visual review of rendered UI.
-      </p>
-      <DesignReviewInboxWorkbench initialItemId={itemId ?? null} />
+      <DesignReviewInboxWorkbench
+        initialItemId={typeof item === 'string' ? item : null}
+      />
     </AdminPage>
   );
 }

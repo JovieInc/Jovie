@@ -3,7 +3,7 @@
  *
  * Sequential money-path probe, distinct from generic uptime and the existing
  * auth / public-profile canaries:
- *   signed-out → claim (/pricing, /claim, bare /claim/start) → $12 Pro
+ *   signed-out → claim (/pricing, /claim, bare /claim/start) → Pro
  *   checkout → activation (step id keeps its
  *   historical `pro_checkout_199` name for receipt continuity)
  *
@@ -22,8 +22,8 @@
  */
 
 import { APP_ROUTES } from '@/constants/routes';
-import { getPublicPriceClaim } from '@/lib/billing/offer-truth';
 import { ARTIST_VISIBILITY_OFFER, toCents } from '@/lib/config/plan-prices';
+import { M2_CLAIM_FREE_LINK, M2_CLAIM_PRO_LINK } from './m2-claim-links';
 import { hasServerError, isOkStatus } from './public-profile';
 import type { VercelEdgeBlockKind } from './vercel-edge';
 import {
@@ -53,7 +53,7 @@ export const M2_REVENUE_PATH_ROUTES = {
   signedOut: '/',
   claimPricing: '/pricing',
   claimSignup: '/signup?plan=pro&interval=month',
-  claimEntry: '/claim',
+  claimEntry: '/claim?claim=1',
   claimStart: '/claim/start',
   pricingOptions: '/api/stripe/pricing-options',
   checkout: '/api/stripe/checkout',
@@ -67,11 +67,8 @@ export const M2_SIGNED_OUT_MARKERS = [
   'data-testid="hero-claim-handle"',
 ] as const;
 
-export const M2_CLAIM_FIRST_COPY = 'Claim my free profile';
-/** Pro CTA label from offer truth (self-serve since EVENT: Tim, 2026-10-20). */
-export const M2_CLAIM_PRO_ACCESS_COPY = getPublicPriceClaim('pro').ctaLabel;
 export const M2_CLAIM_PRICE_DISPLAY = `$${M2_PRO_MONTHLY_USD}`;
-/** Self-serve claim entry: artist search plus the $12/mo offer line. */
+/** Self-serve claim entry: artist search plus the Pro offer line. */
 export const M2_CLAIM_ENTRY_MARKER = 'claim-artist-search';
 export const M2_CLAIM_ENTRY_PRICE = `${M2_CLAIM_PRICE_DISPLAY}/mo`;
 /** Evidence recorded when anonymous /signup hands off to the waitlist role
@@ -80,7 +77,10 @@ export const M2_CLAIM_SIGNUP_WAITLIST_EVIDENCE =
   'signup → waitlist (closed public signup)' as const;
 
 export const M2_ACTIVATION_MARKERS = [
-  'Artist Presence is active',
+  "You're on Jovie Pro",
+  'Jovie Pro is active',
+  'Check again before you pay a second time',
+  // Keep the previous receipt recognizable during the production rollout.
   'Checkout not confirmed',
   'Confirming checkout',
 ] as const;
@@ -297,24 +297,24 @@ export function evaluateClaimSurface(input: {
       evidence,
     };
   }
-  if (!input.pricingBody.includes(M2_CLAIM_FIRST_COPY)) {
+  if (!input.pricingBody.includes(M2_CLAIM_FREE_LINK)) {
     return {
       ok: false,
       statusCode: input.pricingStatus,
-      detail: 'Pricing page is missing the claim-first handoff',
+      detail: 'Pricing page is missing the free start link',
       evidence,
     };
   }
-  evidence.push(M2_CLAIM_FIRST_COPY);
-  if (!input.pricingBody.includes(M2_CLAIM_PRO_ACCESS_COPY)) {
+  evidence.push(M2_CLAIM_FREE_LINK);
+  if (!input.pricingBody.includes(M2_CLAIM_PRO_LINK)) {
     return {
       ok: false,
       statusCode: input.pricingStatus,
-      detail: 'Pricing page is missing the Pro request-access handoff',
+      detail: 'Pricing page is missing the Pro start link',
       evidence,
     };
   }
-  evidence.push(M2_CLAIM_PRO_ACCESS_COPY);
+  evidence.push(M2_CLAIM_PRO_LINK);
   if (!input.pricingBody.includes(M2_CLAIM_PRICE_DISPLAY)) {
     return {
       ok: false,
@@ -372,7 +372,7 @@ export function evaluateClaimSurface(input: {
 }
 
 /**
- * The /claim entry renders the artist search and the $12/mo offer, and a bare
+ * The /claim entry renders the artist search and the Pro offer, and a bare
  * /claim/start bounces back to /claim (307) without touching any account.
  */
 export function evaluateClaimEntry(input: {

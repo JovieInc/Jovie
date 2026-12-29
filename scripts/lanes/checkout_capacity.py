@@ -197,6 +197,40 @@ class Capacity:
                 return Path(row['repo']), Path(row['checkout'])
         return None
 
+    def probe(self, pid):
+        """The admission picture reserve() would use, without writing a permit or deleting one.
+
+        Dead permits reserve() would drop are not counted, so a probe cannot freeze them in
+        place by refusing the reserve that would have cleaned them.
+        """
+        with self._locked():
+            physical = self.inventory()
+            outstanding = set()
+            for path in self.root.glob('*.json'):
+                row = json.loads(path.read_text())
+                other = row['checkout']
+                if (self.identity(row['pid']) != row['start'] and other not in physical
+                        and self._absent(other, row['repo'])):
+                    continue
+                outstanding.add(other)
+            occupied = physical | outstanding
+            owner = self.identity(pid) is not None
+            admitted = len(physical) < LIMIT and len(occupied) < LIMIT and owner
+            if admitted:
+                reason = 'room'
+            elif not owner and len(physical) < LIMIT and len(occupied) < LIMIT:
+                reason = 'no-owner'
+            else:
+                reason = 'held'
+            return {
+                'admitted': admitted,
+                'reason': reason,
+                'fingerprint': f'{len(physical)}:{len(outstanding)}:{"owner" if owner else "no-owner"}',
+                'physical': len(physical),
+                'outstanding': len(outstanding),
+                'limit': LIMIT,
+            }
+
 
 def reserve(repo, checkout, pid=None):
     if enabled():
@@ -242,6 +276,24 @@ def observe_if_enabled() -> dict | None:
             # A missing mount or unreadable inventory cannot establish recovery.
             pass
     return None
+
+
+def claim_room(pid=None) -> dict | None:
+    """Whether a lane may claim work that needs a new checkout.
+
+    None when this host does not enforce the cap (not Gem, or a self-test): callers
+    behave as before. A dict otherwise. Unreadable inventory is not admission —
+    observe_if_enabled() returns None for both "not Gem" and "unreadable", and a
+    claim must not treat those the same.
+    """
+    if not enabled():
+        return None
+    try:
+        return Capacity(state_root(), _gem_inventory, _process_identity, _registered).probe(
+            os.getpid() if pid is None else pid)
+    except (CheckoutCapacityError, OSError, ValueError, KeyError, subprocess.SubprocessError):
+        return {'admitted': False, 'reason': 'unreadable', 'fingerprint': None,
+                'physical': None, 'outstanding': None, 'limit': LIMIT}
 
 
 def overflow_alert(checkouts, previous):

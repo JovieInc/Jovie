@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "marketing-instant-merch",
   "sources": ["apps/web/app/(marketing)/instant-merch/"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

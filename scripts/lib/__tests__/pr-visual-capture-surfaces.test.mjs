@@ -178,8 +178,10 @@ describe('launch presentation producers', () => {
         throw new Error(`Missing ${missing}`);
     };
     const locator = path => ({
+      path,
       filter: () => locator(path),
       first: () => locator(path),
+      or: other => locator(`${path}|${other.path}`),
       locator: selector => locator(`${path}/${selector}`),
       getByTestId: id => locator(`${path}/${id}`),
       getByRole: (role, options) =>
@@ -224,8 +226,9 @@ describe('launch presentation producers', () => {
       selectedTask: 'Record my release announcement',
       presentationOnly: true,
     });
+    // The row is in the page list, or in the sidebar on desktop (JOV-17988).
     expect(events).toEqual([
-      'page/tasks-workspace/Record my release announcement',
+      'page/tasks-workspace/Record my release announcement|page/tasks-contextual-index/Record my release announcement',
     ]);
     await expect(
       prepareLaunchCapture(

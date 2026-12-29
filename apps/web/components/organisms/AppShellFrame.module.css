@@ -14,3 +14,8 @@
   border-radius: inherit;
   box-shadow: inset 0 0 0 1px var(--app-shell-frame-seam);
 }
+
+/* A peek has no allocated width, including during its exit. */
+.sidebarMount:has(> [data-rail-floating]) {
+  overflow: visible;
+}

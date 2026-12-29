@@ -1,16 +1,17 @@
 'use server';
 
 import { and, eq, inArray } from 'drizzle-orm';
-import {
-  unstable_noStore as noStore,
-  revalidateTag,
-  updateTag,
-} from 'next/cache';
+import { unstable_noStore as noStore } from 'next/cache';
 import { getCachedAuth } from '@/lib/auth/cached';
-import { CACHE_TAGS, createProfileTag } from '@/lib/cache/tags';
 import { db } from '@/lib/db';
 import { tourDates } from '@/lib/db/schema/tour';
 import { trackServerEvent } from '@/lib/server-analytics';
+import {
+  type EventActionResult,
+  invalidateEventsCache,
+  isValidEventId,
+  reviewEvent,
+} from '@/lib/tour-dates/event-review.server';
 import { getDashboardDataEssential } from '../actions';
 
 /**
@@ -30,9 +31,7 @@ import { getDashboardDataEssential } from '../actions';
  * page invalidates its own `events.list(profileId)` key in the mutation hook.
  */
 
-export type EventActionResult =
-  | { ok: true }
-  | { ok: false; reason: 'not_found' | 'unauthorized' };
+export type { EventActionResult };
 
 export type BulkEventActionResult =
   | { ok: true; updated: number; requested: number }
@@ -43,11 +42,6 @@ interface AuthedProfile {
   profileId: string;
   handle: string | null;
 }
-
-type ModerationStatus = 'confirmed' | 'pending' | 'rejected';
-
-const UUID_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 async function requireAuthedProfile(): Promise<AuthedProfile | null> {
   const { userId } = await getCachedAuth();
@@ -71,72 +65,12 @@ async function requireAuthedProfile(): Promise<AuthedProfile | null> {
   };
 }
 
-function invalidateEventsCache(authed: AuthedProfile): void {
-  updateTag(CACHE_TAGS.DASHBOARD_DATA);
-  // Confirmed dates are listed on the public profile page. Tag-only (no
-  // revalidatePath) so the review action stays a single re-render.
-  if (authed.handle) {
-    revalidateTag(createProfileTag(authed.handle.toLowerCase()), 'max');
-  }
-}
-
-function isValidEventId(id: string): boolean {
-  return UUID_REGEX.test(id);
-}
-
 function allEventIdsAreValid(ids: ReadonlyArray<string>): boolean {
   return ids.every(isValidEventId);
 }
 
 function affectedRows(result: { rowCount?: number | null }): number {
   return result.rowCount ?? 0;
-}
-
-async function updateEventModerationStatus({
-  id,
-  authed,
-  status,
-  trackingEvent,
-  requireRejected,
-}: {
-  readonly id: string;
-  readonly authed: AuthedProfile;
-  readonly status: ModerationStatus;
-  readonly trackingEvent: string;
-  readonly requireRejected?: boolean;
-}): Promise<EventActionResult> {
-  if (!isValidEventId(id)) {
-    return { ok: false, reason: 'not_found' };
-  }
-
-  const result = await db
-    .update(tourDates)
-    .set({
-      confirmationStatus: status,
-      reviewedAt: status === 'pending' ? null : new Date(),
-      updatedAt: new Date(),
-    })
-    .where(
-      requireRejected
-        ? and(
-            eq(tourDates.id, id),
-            eq(tourDates.profileId, authed.profileId),
-            eq(tourDates.confirmationStatus, 'rejected')
-          )
-        : and(eq(tourDates.id, id), eq(tourDates.profileId, authed.profileId))
-    );
-
-  if (affectedRows(result) === 0) {
-    return { ok: false, reason: 'not_found' };
-  }
-
-  await trackServerEvent(trackingEvent, {
-    profileId: authed.profileId,
-    eventId: id,
-  });
-
-  invalidateEventsCache(authed);
-  return { ok: true };
 }
 
 async function updateBulkEventModerationStatus({
@@ -193,7 +127,7 @@ async function updateBulkEventModerationStatus({
 
   // Invalidate caches even on a TOCTOU partial-write so client state cannot
   // drift from the database after a race-condition delete.
-  invalidateEventsCache(authed);
+  invalidateEventsCache(authed, 'action');
 
   if (updated !== ids.length) {
     return { ok: false, reason: 'not_found' };
@@ -212,50 +146,26 @@ async function updateBulkEventModerationStatus({
   };
 }
 
-export async function confirmEvent(id: string): Promise<EventActionResult> {
+async function reviewDashboardEvent(
+  id: string,
+  status: 'confirmed' | 'rejected' | 'pending'
+): Promise<EventActionResult> {
   noStore();
   const authed = await requireAuthedProfile();
-  if (!authed) {
-    return { ok: false, reason: 'unauthorized' };
-  }
+  if (!authed) return { ok: false, reason: 'unauthorized' };
+  return reviewEvent(authed, id, status, 'action');
+}
 
-  return updateEventModerationStatus({
-    id,
-    authed,
-    status: 'confirmed',
-    trackingEvent: 'event_confirmed',
-  });
+export async function confirmEvent(id: string): Promise<EventActionResult> {
+  return reviewDashboardEvent(id, 'confirmed');
 }
 
 export async function rejectEvent(id: string): Promise<EventActionResult> {
-  noStore();
-  const authed = await requireAuthedProfile();
-  if (!authed) {
-    return { ok: false, reason: 'unauthorized' };
-  }
-
-  return updateEventModerationStatus({
-    id,
-    authed,
-    status: 'rejected',
-    trackingEvent: 'event_rejected',
-  });
+  return reviewDashboardEvent(id, 'rejected');
 }
 
 export async function undoRejectEvent(id: string): Promise<EventActionResult> {
-  noStore();
-  const authed = await requireAuthedProfile();
-  if (!authed) {
-    return { ok: false, reason: 'unauthorized' };
-  }
-
-  return updateEventModerationStatus({
-    id,
-    authed,
-    status: 'pending',
-    trackingEvent: 'event_reject_undone',
-    requireRejected: true,
-  });
+  return reviewDashboardEvent(id, 'pending');
 }
 
 export async function confirmEvents(

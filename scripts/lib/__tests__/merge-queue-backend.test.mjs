@@ -2207,6 +2207,31 @@ describe('native enrollment', () => {
     expect(invokedEnrollment(runner)).toBe(false);
   });
 
+  it('refuses a parked PR that has left draft, armed or not', async () => {
+    const body = '<!-- jovie-auto-ready: park -->';
+    for (const autoMergeRequest of [null, AUTO_MERGE]) {
+      const runner = createNativeRunner({
+        states: [prState({ body, autoMergeRequest })],
+      });
+      await expect(enroll(runner)).rejects.toMatchObject({
+        code: 'park_marker',
+        message: 'skip #14359: park-marker',
+      });
+      expect(invokedEnrollment(runner)).toBe(false);
+    }
+  });
+
+  it('leaves an already queued PR queued when it is parked', async () => {
+    const queued = prState({
+      body: '<!-- jovie-auto-ready: park -->',
+      isInMergeQueue: true,
+      mergeQueueEntry: QUEUE_ENTRY,
+    });
+    const runner = createNativeRunner({ states: [queued] });
+    await expect(enroll(runner)).resolves.toMatchObject({ changed: false });
+    expect(invokedNativeMutation(runner)).toBe(false);
+  });
+
   it.each([
     'queue-deferred',
     'hold',

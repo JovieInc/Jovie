@@ -12,6 +12,7 @@ import { permanentRedirect } from 'next/navigation';
 import type React from 'react';
 import { cache, Suspense } from 'react';
 import { renderPublicNotFoundResponse } from '@/app/[username]/_lib/public-not-found-response';
+import { creatorToArtist } from '@/app/[username]/[slug]/_lib/creator-to-artist';
 import { PreferredDspRedirect } from '@/app/[username]/[slug]/PreferredDspRedirect';
 import { PreserveSearchRedirect } from '@/app/[username]/[slug]/PreserveSearchRedirect';
 import {
@@ -30,6 +31,7 @@ import {
   UnreleasedReleaseHero,
   VideoReleasePage,
 } from '@/features/release';
+import { getReturningFanState } from '@/lib/analytics/returning-fan.server';
 import { getProviderConfidence } from '@/lib/discography/audio-qa';
 import {
   PRIMARY_PROVIDER_KEYS,
@@ -51,6 +53,7 @@ import {
 } from '@/lib/profile/opaque-internal-profile-handle';
 import { resolveOpaqueInternalProfileUsername } from '@/lib/profile/opaque-internal-profile-handle.server';
 import { getPublicProfileRobots } from '@/lib/profile/public-profile-indexing-policy';
+import { isSignupCountdown } from '@/lib/profile/signup-countdown';
 import { isRenderFixtureEnabled } from '@/lib/render-fixture-policy';
 import { NOT_FOUND_METADATA } from '@/lib/seo/not-found-metadata';
 import {
@@ -59,7 +62,6 @@ import {
 } from '@/lib/share/og-image-metadata';
 import { toDateOnlySafe, toISOStringOrNull } from '@/lib/utils/date';
 import { safeJsonLdStringify } from '@/lib/utils/json-ld';
-import type { Artist } from '@/types/db';
 import {
   checkPromoDownloads,
   getContentBySlug,
@@ -74,6 +76,7 @@ import {
   SCREEN_CERT_SMARTLINK_RELEASE_SLUG,
   SCREEN_CERT_SMARTLINK_USERNAME,
 } from './_lib/screen-cert-fixture';
+import { getSignupWalkCountdown } from './_lib/signup-countdown';
 import { generateMusicStructuredData } from './_lib/structured-data';
 
 /**
@@ -119,20 +122,10 @@ const getSmartLinkContent = cache(async (creatorId: string, slug: string) => {
   return { content, releaseAliasSlug };
 });
 
-function creatorToArtist(creator: Creator): Artist {
-  return {
-    id: creator.id,
-    owner_user_id: creator.userId ?? '',
-    handle: creator.usernameNormalized,
-    spotify_id: '',
-    name: creator.displayName ?? creator.username,
-    image_url: creator.avatarUrl ?? undefined,
-    published: true,
-    is_verified: false,
-    is_featured: false,
-    marketing_opt_out: false,
-    created_at: new Date().toISOString(),
-  };
+function directCountdown(handle: string, slug: string) {
+  return isSignupCountdown(handle, slug)
+    ? getSignupWalkCountdown(handle, slug)
+    : null;
 }
 
 export default async function ContentSmartLinkPage({
@@ -160,16 +153,22 @@ export default async function ContentSmartLinkPage({
     return renderPublicNotFoundResponse();
   }
 
-  const creator = isFixtureRequest
+  const ordinary = isFixtureRequest
     ? SCREEN_CERT_SMARTLINK_FIXTURE_CREATOR
     : await getCreatorByUsername(normalizedUsername);
+  const walk = ordinary
+    ? null
+    : await directCountdown(normalizedUsername, slug);
+  const creator = ordinary ?? walk?.creator;
   if (!creator) {
     return renderPublicNotFoundResponse();
   }
 
   const { content, releaseAliasSlug } = isFixtureRequest
     ? { content: SCREEN_CERT_SMARTLINK_RELEASE_CONTENT, releaseAliasSlug: null }
-    : await getSmartLinkContent(creator.id, slug);
+    : walk
+      ? { content: walk.content, releaseAliasSlug: null }
+      : await getSmartLinkContent(creator.id, slug);
   if (!content) {
     const redirect = await findRedirectByOldSlug(creator.id, slug);
     if (redirect) {
@@ -184,10 +183,7 @@ export default async function ContentSmartLinkPage({
     }
     return (
       <Suspense fallback={<UnpublishedEntityAlertsFallback />}>
-        <UnpublishedEntityAlerts
-          artist={creatorToArtist(creator)}
-          entityTitle={unpublished.title}
-        />
+        <UnpublishedEntityAlerts artist={creatorToArtist(creator)} />
       </Suspense>
     );
   }
@@ -309,6 +305,16 @@ export default async function ContentSmartLinkPage({
       creatorEntitlements.entitlements.booleans.canAccessFutureReleases;
   }
 
+  // Whether a returning fan sees Get Alerts once before skipping. Music videos
+  // render a page without it.
+  const returningFan =
+    creator.isClaimed &&
+    !isFixtureRequest &&
+    !isUnreleased &&
+    content.releaseType !== 'music_video'
+      ? await getReturningFanState()
+      : 'ended';
+
   // Check for promo downloads (released content only, not tracks or unreleased releases)
   const downloadUrl =
     !isFixtureRequest &&
@@ -346,6 +352,8 @@ export default async function ContentSmartLinkPage({
             contentId: content.id,
             smartLinkSlug: content.slug,
           }}
+          alertsArtistId={returningFan === 'ended' ? null : creator.id}
+          countVisit={returningFan === 'counting'}
         />
       )}
 
@@ -524,6 +532,7 @@ function ContentPageBody({
 
   return (
     <ReleaseLandingPage
+      alertsArtist={creator.isClaimed ? creatorToArtist(creator) : null}
       release={{
         title: content.title,
         artworkUrl: content.artworkUrl,
@@ -576,7 +585,7 @@ function buildContentDescription(
   isUnreleased: boolean
 ): string {
   const releaseYear = content.releaseDate
-    ? ` (${content.releaseDate.getFullYear()})`
+    ? ` (${content.releaseDate.getUTCFullYear()})`
     : '';
 
   if (isUnreleased) {
@@ -665,6 +674,12 @@ export async function generateMetadata({
     ? SCREEN_CERT_SMARTLINK_FIXTURE_CREATOR
     : await getCreatorByUsername(normalizedUsername);
   if (!creator) {
+    const walk = await directCountdown(normalizedUsername, slug);
+    if (walk)
+      return {
+        title: walk.content.title,
+        robots: { index: false, follow: false },
+      };
     return NOT_FOUND_METADATA;
   }
 
@@ -684,7 +699,7 @@ export async function generateMetadata({
       const artistName = creator.displayName ?? creator.username;
       return {
         title: `Coming soon · ${artistName}`,
-        description: `Something new from ${artistName} is still in the works. Get alerts the moment it launches.`,
+        description: `Something new from ${artistName} is still in the works. Join the list.`,
         robots: { index: false, follow: false },
       };
     }

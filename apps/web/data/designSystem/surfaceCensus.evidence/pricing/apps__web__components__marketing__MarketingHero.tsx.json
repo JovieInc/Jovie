@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/marketing/MarketingHero.tsx",
-  "sha256": "48af23fd45eab2a0f16d35f6a597f5ac1a355fc57fe3c2256bcb372f94a8d027",
-  "at": "2026-12-23T04:14:11.370Z",
-  "ref": "JOV-17938: /pricing two cards (paid accented, roster line), no hero CTAs, no hard lines, sentence-case headings; verified local dark render at 390 and 1440 plus PricingRecipeBody/MarketingPricingPlans unit tests"
+  "sha256": "cef347ba8d78103abd56f43a57d79191ff32ea3bbbd05177e10733219cfc7c79",
+  "at": "2026-12-24T13:38:07.863Z",
+  "ref": "JOV-18055: shared marketing H1 drops the redundant line-clamp-2 utility so the 20em-gated clamp lifts at 200% zoom; /pricing and / rendered pixel-identical to main at 390 and 1440 (Playwright toHaveScreenshot, maxDiffPixelRatio 0), storybook-marketing-h1 spec 7/7"
 }

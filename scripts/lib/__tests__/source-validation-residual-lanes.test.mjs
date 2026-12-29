@@ -16,6 +16,11 @@ import test from 'node:test';
 import { load } from 'js-yaml';
 import { webCiContractTestsCommand } from '../../ci-fast-lanes.mjs';
 import {
+  gitReadEnv,
+  REFRESH_BASE,
+  withoutGitReads,
+} from './source-git-read.test-support.mjs';
+import {
   assertActionlintScopeCases,
   assertActionlintSetup,
   normalizeActionlintSetup,
@@ -37,7 +42,7 @@ const workflow = /** @type {Workflow} */ (
 );
 
 function legacySixLanes() {
-  const legacy = structuredClone(workflow);
+  const legacy = withoutGitReads(workflow);
   const source = legacy.jobs.deterministic;
   normalizeReceiptOnlySetup(source);
   source.strategy.matrix.lane = [...LEGACY_SOURCE_LANES];
@@ -83,14 +88,19 @@ function legacySixLanes() {
 test('the exact legacy six-lane baseline retains every command while current requires all eight', () => {
   const legacy = legacySixLanes();
   const current = structuredClone(workflow);
-  const firstAttempt = current.jobs.deterministic.steps.find(
-    step => step.name === 'Agent first-attempt invariants (advisory)'
-  );
-  if (firstAttempt?.if) {
-    firstAttempt.if = firstAttempt.if.replace(
-      "matrix.lane == 'control-contracts'",
-      "matrix.lane == 'control'"
+  for (const stepName of [
+    'Agent first-attempt invariants (advisory)',
+    'Agent PR review metadata (advisory)',
+  ]) {
+    const step = current.jobs.deterministic.steps.find(
+      item => item.name === stepName
     );
+    if (step?.if) {
+      step.if = step.if.replace(
+        "matrix.lane == 'control-contracts'",
+        "matrix.lane == 'control'"
+      );
+    }
   }
   assertOriginalJobsRetained(current, legacy);
   assert.throws(() => assertOriginalJobsRetained(legacy, legacy));
@@ -243,11 +253,14 @@ test('workflows retain pinned runtimes and the complete actionlint invocation wi
   );
   assert.match(
     deterministic.run,
-    /if \[\[ "\$lane" == control-contracts \]\]; then[\s\S]*?test "\$\(git rev-parse "origin\/\$\{\{ github\.base_ref \}\}"\)" = "\$\{\{ github\.event\.pull_request\.base\.sha \}\}"[\s\S]*?else\n\s+git fetch --no-tags origin "\$\{\{ github\.base_ref \}\}"/
+    /if \[\[ "\$lane" == control-contracts \]\]; then[\s\S]*?test "\$\(git rev-parse "origin\/\$\{\{ github\.base_ref \}\}"\)" = "\$\{\{ github\.event\.pull_request\.base\.sha \}\}"\nfi/
   );
+  const refresh = steps.find(step => step.name === REFRESH_BASE);
+  assert.match(refresh.if, /^matrix\.lane != 'control-contracts' && /);
+  assert.ok(steps.indexOf(refresh) < steps.indexOf(deterministic));
   assertAffTipPackLiveShapes(workflow.jobs.unit.steps);
   assertActionlintSetup(steps);
-  assertActionlintScopeCases(steps);
+  assertActionlintScopeCases(steps, gitReadEnv(workflow));
 });
 
 test('cold workflow download fallback runs the real pinned-runtime client with no installed packages', () => {

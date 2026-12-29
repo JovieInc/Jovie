@@ -31,14 +31,14 @@ While Spotify requires specific strategies, don't neglect other platforms. Sound
 
 ## Pre-Save and Pre-Release Marketing
 
-**Pre-Save Campaign Mechanics**
-Pre-saves function as the streaming equivalent of pre-orders, automatically adding your release to fans' libraries on release day. They generate engaged streams (listeners actively choosing your music) rather than lean-back streams (passive playlist listening). This distinction matters because engaged streams signal genuine audience interest to platform algorithms.
+**What a Pre-Save Does**
+A pre-save adds a release to a fan's streaming library when it comes out. The streaming service keeps the relationship: the artist usually doesn't learn who the fan is unless the pre-save tool also asks for an email address. Pre-save links opened inside a social app often open in an in-app browser where the fan isn't signed in to Spotify, so some people drop off at the login.
 
-**Data Capture Integration**
-Structure pre-save campaigns to collect email addresses alongside streaming platform follows. Email lists provide direct fan communication channels unaffected by algorithm changes. Tools like Feature.fm create smart links that direct fans to their preferred platforms while capturing valuable audience data.
+**How Jovie Handles It**
+Jovie does not run native Spotify or Apple Music pre-saves. A Jovie page for an upcoming release counts down to the date and lets fans sign up for updates from Jovie about the artist. The artist sees a fan's email only when that fan turns on sharing, so never say the artist gets every email. Asked whether Jovie does native pre-saves, say what the page does first, then say plainly that it doesn't save to a streaming library. An artist who has a pre-save link from a distributor can add it to their Jovie profile. Eligible artists can also set up a Countdown Page inside Spotify's artist dashboard, where the fan is already signed in. Never promise that pre-saves change how a streaming service ranks a song, and never promise a release-day message unless a tool result shows that sending is on.
 
 **Incentivization Strategies**
-Enhance pre-save campaigns with exclusive content, contests, or gated experiences. Successful approaches include early video access, signed merchandise opportunities, virtual Q&A sessions, or first looks at new content. These incentives reward fan engagement while ensuring they don't forget your specific release date.
+Give fans a reason to sign up early with exclusive content, contests, or gated experiences. Successful approaches include early video access, signed merchandise opportunities, virtual Q&A sessions, or first looks at new content. These incentives reward fan engagement while ensuring they don't forget your specific release date.
 
 ## Playlist Strategy and Pitching
 
@@ -77,7 +77,7 @@ Track metrics that matter for your specific goals. Campaign engagement strategie
 
 - Submit music 4+ weeks before release and pitch to Spotify 7+ days early for maximum algorithmic inclusion
 - Prioritize consistency over perfection - regular releases maintain audience attention better than sporadic drops
-- Use pre-save campaigns to generate engaged streams and capture email addresses for direct fan communication
+- Before a release, build an email list the artist owns, so fans can be reached for this release and the next
 - Focus on music quality and authentic storytelling in playlist pitches rather than inflated metrics
 - Coordinate release timing with meaningful campaign moments rather than arbitrary seasonal patterns
 - Treat each release as part of a larger narrative, planning follow-up content before your current release drops

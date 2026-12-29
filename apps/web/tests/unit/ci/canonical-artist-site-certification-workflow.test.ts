@@ -195,7 +195,7 @@ node -e 'process.stdout.write(process.env.URL_ENCRYPTION_KEY)'`,
     expect(ci).toContain('--source-revision "${{ github.sha }}"');
     expect(ci).toContain('--waitlist-status "$WAITLIST_STATUS"');
     expect(ci).toContain('--navigation-status "$NAVIGATION_STATUS"');
-    const navigation = parsedCi.jobs['ci-golden-path']?.steps?.find(
+    const navigation = parsedCi.jobs['live-artist-probes']?.steps?.find(
       step => step.id === 'canonical_navigation'
     );
     expect(navigation?.run).toContain(
@@ -233,7 +233,7 @@ node -e 'process.stdout.write(process.env.URL_ENCRYPTION_KEY)'`,
     expect(certify).toContain('git --no-lazy-fetch merge-base --is-ancestor');
     expect(certify).not.toContain('git fetch');
     const certifyScript =
-      parsedCi.jobs['ci-golden-path']?.steps?.find(
+      parsedCi.jobs['live-artist-probes']?.steps?.find(
         step => step.id === 'canonical_certification'
       )?.run ?? '';
     expect(certifyScript.indexOf(': > "$HISTORY"')).toBeGreaterThan(-1);
@@ -289,7 +289,7 @@ process.stdout.write('${source}\\n${live}\\n');
           '#!/bin/sh\nprintf "%s\\n" "$@" > "$PNPM_ARGS"\n',
           { mode: 0o700 }
         );
-        const script = parsedCi.jobs['ci-golden-path'].steps?.find(
+        const script = parsedCi.jobs['live-artist-probes'].steps?.find(
           step => step.id === 'canonical_certification'
         )?.run;
         expect(script).toBeTruthy();
@@ -336,7 +336,10 @@ process.stdout.write('${source}\\n${live}\\n');
   );
 
   it('persists the certificate and fails the job on RED when production is active', () => {
-    const steps = parsedCi.jobs['ci-golden-path']?.steps ?? [];
+    const steps = [
+      ...(parsedCi.jobs['ci-golden-path']?.steps ?? []),
+      ...(parsedCi.jobs['live-artist-probes']?.steps ?? []),
+    ];
     const step = (id: string) => steps.find(candidate => candidate.id === id);
     expect(ci).toContain('id: canonical_certification');
     expect(ci).toContain('if: ${{ always() && !cancelled() }}');
@@ -367,7 +370,7 @@ process.stdout.write('${source}\\n${live}\\n');
       }
     }
     expect(reportSteps.find(s => s.id === 'canonical_certificate')?.if).toBe(
-      `\${{ needs.ci-golden-path.outputs.certification_outcome != '' && ${PROD_PAUSE_GUARD} }}`
+      `\${{ needs.live-artist-probes.outputs.certification_outcome != '' && ${PROD_PAUSE_GUARD} }}`
     );
     for (const stepId of EVIDENCE_STEP_IDS) {
       expect(
@@ -398,7 +401,7 @@ process.stdout.write('${source}\\n${live}\\n');
     expect(gate).not.toContain("'merge_group'");
     const report = ci.slice(ci.indexOf('  ci-golden-path-report:'));
     expect(report).toContain(
-      'PRODUCER_RESULT: ${{ needs.ci-golden-path.result }}'
+      'PRODUCER_RESULT: ${{ needs.live-artist-probes.result }}'
     );
     expect(report).toContain(
       'PRODUCER_RESULT="$PRODUCER_RESULT" node scripts/canonical-artist-site-intake.mjs'

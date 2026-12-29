@@ -44,3 +44,29 @@ export function getMaxNationalDigits(dialCode: string): number {
   const dialDigits = dialCode.replaceAll(/[^\d]/g, '');
   return Math.max(0, 15 - dialDigits.length);
 }
+
+export function maskCapturedContact(value: string, channel: 'email' | 'sms') {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+
+  if (channel === 'sms') {
+    const digits = trimmed.replaceAll(/[^\d]/g, '');
+    return digits.length >= 4 ? `••• ${digits.slice(-4)}` : 'Your phone';
+  }
+
+  const [local = '', domain = ''] = trimmed.split('@');
+  if (!domain) return 'Your email';
+  const visible = local.slice(0, Math.min(2, local.length));
+  return `${visible}${local.length > 2 ? '•••' : '•'}@${domain}`;
+}
+
+export const resolveInlineErrorMessage = (
+  error: unknown,
+  fallbackMessage: string
+): string => {
+  if (!(error instanceof Error) || !error.message.trim()) {
+    return fallbackMessage;
+  }
+
+  return error.message === 'Server error' ? fallbackMessage : error.message;
+};

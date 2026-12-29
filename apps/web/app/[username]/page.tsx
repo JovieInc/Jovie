@@ -1,7 +1,11 @@
-import { type Metadata } from 'next';
+import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
-import { loadPublicReleaseCredits } from '@/app/[username]/[slug]/_lib/data';
-import { isScreenCertSmartLinkProfileRequest } from '@/app/[username]/[slug]/_lib/screen-cert-fixture';
+import {
+  isScreenCertSmartLinkProfileRequest,
+  SCREEN_CERT_SMARTLINK_ARTIST_NAME,
+} from '@/app/[username]/[slug]/_lib/screen-cert-fixture';
+import { routeDoor } from '@/lib/availability/doors';
+import { getDoorAvailability } from '@/lib/availability/server';
 
 // One-hour ISR. Publication is not decided by this cached render: the proxy
 // asks /api/profile-publication on every request and refuses to serve this
@@ -47,6 +51,7 @@ import {
   getProfilePacAssignment,
 } from '@/lib/flags/profile-variant';
 import { getLiveMerchCardsForProfile } from '@/lib/merch/service';
+import { isFanSmsAvailable } from '@/lib/notifications/fan-sms.server';
 import {
   buildProfileAeoContent,
   buildProfileAeoFaqStructuredData,
@@ -67,6 +72,7 @@ import { schedulePublicCollaboratorProfileReconciliation } from '@/lib/profile/p
 import { isYoungAudienceProfile } from '@/lib/profile/public-profile-access';
 import { toPublicArtist } from '@/lib/profile/public-profile-settings';
 import { isShopEnabled } from '@/lib/profile/shop-settings';
+import { withSongBio } from '@/lib/profile/song-bio';
 import { isUnclaimedStructuredCreditProfile } from '@/lib/profile/unclaimed-artist-profile';
 import { resolveProfileMetaPixelIds } from '@/lib/profile-meta-pixel';
 import { getCachedPublicReleasesForProfile } from '@/lib/releases/public-release-loader';
@@ -110,7 +116,6 @@ interface Props {
     readonly __profileMode?: ProfileMode;
   }>;
 }
-
 interface ArtistPageContentProps {
   readonly initialMode: ProfileMode;
   readonly username: string;
@@ -120,7 +125,7 @@ interface ArtistPageContentProps {
 function ScreenCertFixtureProfilePage() {
   return (
     <main>
-      <h1 className='text-balance'>Screen Cert Fixture</h1>
+      <h1 className='text-balance'>{SCREEN_CERT_SMARTLINK_ARTIST_NAME}</h1>
     </main>
   );
 }
@@ -325,9 +330,13 @@ async function ArtistPageContent({
     );
   }
 
-  // Convert our profile data to the Artist type expected by components
   const artist = toPublicArtist(profile);
   const isClaimed = Boolean(profile.is_claimed);
+  const whyHref =
+    !isClaimed &&
+    (await getDoorAvailability(routeDoor('/claim/why'))).state === 'available'
+      ? `/claim/why?profile=${encodeURIComponent(artist.handle)}`
+      : null;
   const isProofProfile = isProofProfileHandle(artist.handle);
   const proofClaim = resolveProofClaimCta();
   const requiresVerifiedOwnership =
@@ -389,7 +398,6 @@ async function ArtistPageContent({
     entityLinks,
     creditedArtists,
     releaseCollaborators,
-    releaseCredits,
   ] = await Promise.all([
     tourDatesPromise.catch(() => [] as TourDateViewModel[]),
     releasesPromise,
@@ -402,10 +410,6 @@ async function ArtistPageContent({
     entityLinksPromise.catch(() => []),
     creditedArtistsPromise,
     releaseCollaboratorsPromise,
-    // Latest-release credits ride this batch instead of a serial await.
-    latestRelease?.id
-      ? loadPublicReleaseCredits(latestRelease.id).catch(() => [])
-      : [],
   ]);
   const tourDates = [...tourDatesRaw].sort(
     (a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime()
@@ -430,6 +434,12 @@ async function ArtistPageContent({
     artistNames: r.artistNames,
     previewUrl: r.primaryPreviewUrl ?? null,
   }));
+
+  const artistWithBio = withSongBio(artist, {
+    isClaimed,
+    savedBio: profile.bio,
+    releases,
+  });
 
   // Entity-linked bio/AEO context: own releases (→ /{handle}/{slug}) and
   // credited artists with public Jovie profiles (→ /{handle}).
@@ -504,7 +514,7 @@ async function ArtistPageContent({
       )}
       <StaticArtistPage
         mode={initialMode}
-        artist={artist}
+        artist={artistWithBio}
         socialLinks={links}
         contacts={publicContacts}
         subtitle={subtitle}
@@ -513,6 +523,7 @@ async function ArtistPageContent({
         showTourButton={true}
         profileBanner={
           <PublicClaimBanner
+            whyHref={whyHref}
             profileHandle={artist.handle}
             displayName={artist.name}
             directClaimSupported={directClaimSupported}
@@ -523,8 +534,8 @@ async function ArtistPageContent({
         }
         allowFanCapture={isClaimed}
         enableDynamicEngagement={creatorIsPro}
+        smsEnabled={isFanSmsAvailable(creatorIsPro, 'US')}
         latestRelease={latestRelease}
-        releaseCredits={releaseCredits}
         photoDownloadSizes={photoDownloadSizes}
         allowPhotoDownloads={allowPhotoDownloads}
         pressPhotos={pressPhotos}
@@ -536,11 +547,15 @@ async function ArtistPageContent({
         visitTrackingToken={visitTrackingToken}
         showSubscriptionConfirmedBanner={!isPublicNoAuthSmoke}
         showShopButton={isShopEnabled(profileSettings)}
-        showClaimFooter={(!isClaimed && directClaimSupported) || isProofProfile}
+        showClaimFooter={
+          (!isClaimed && (directClaimSupported || Boolean(whyHref))) ||
+          isProofProfile
+        }
         claimFooterHref={
           isProofProfile
             ? proofClaim.href
-            : `/${encodeURIComponent(artist.handle)}/claim?next=auth`
+            : (whyHref ??
+              `/${encodeURIComponent(artist.handle)}/claim?next=auth`)
         }
         claimFooterLabel={isProofProfile ? proofClaim.label : undefined}
         proofClaim={isProofProfile}
@@ -594,7 +609,7 @@ export default async function ArtistPage({ params }: Readonly<Props>) {
   // buried the real content (artwork, name) in a hidden segment that React
   // reveals from a throttled inline script, which made the claim-link LCP swing
   // between 1.7s and 6.0s on the throttled-mobile entry gate (budget 4000ms).
-  const profileResult = await getProfileAndLinks(username);
+  const profileResult = await getProfileAndLinks(username, 'direct');
   if (profileResult.status === 'not_found') {
     notFound();
   }
@@ -625,14 +640,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   if (isScreenCertSmartLinkProfileRequest(username)) {
     return {
-      title: 'Screen Cert Fixture | Jovie',
+      title: `${SCREEN_CERT_SMARTLINK_ARTIST_NAME} | Jovie`,
       robots: { index: false, follow: false },
     };
   }
 
   await enforceCanonicalPublicProfileUsername(username);
 
-  const profileResult = await getProfileAndLinks(username);
+  const profileResult = await getProfileAndLinks(username, 'direct');
   const { profile, genres, status, latestRelease } = profileResult;
 
   if (status === 'error') {
@@ -643,12 +658,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     notFound();
   }
 
-  return buildPublicProfileMetadata({
+  const metadata = buildPublicProfileMetadata({
     profile,
     genres,
     isClaimed: Boolean(profile.is_claimed),
-    // latestRelease uses the public release-eligibility predicate, so null
-    // means the profile has no publicly eligible release.
     hasPublicRelease: latestRelease !== null,
   });
+  return profileResult.signupWalk
+    ? { ...metadata, robots: { index: false, follow: false } }
+    : metadata;
 }

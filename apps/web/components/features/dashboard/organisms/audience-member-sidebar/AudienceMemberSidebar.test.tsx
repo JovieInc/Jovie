@@ -69,6 +69,9 @@ describe('AudienceMemberSidebar certificate', () => {
     const { container } = renderSidebar(member);
 
     expect(screen.getByTestId('audience-details-card')).toBeInTheDocument();
+    expect(screen.getByTestId('audience-member-header-card')).not.toHaveClass(
+      'px-3'
+    );
     expect(screen.getByTestId('audience-member-header-card')).toHaveTextContent(
       'Avery Stone'
     );
@@ -81,6 +84,16 @@ describe('AudienceMemberSidebar certificate', () => {
 
     await user.click(screen.getByRole('tab', { name: 'Sources' }));
     expect(screen.getByTestId('audience-sources-card')).toBeInTheDocument();
+  });
+
+  it('keeps the location without adding a visit claim for an unknown source', () => {
+    renderSidebar({ ...member, email: null, visits: 0 });
+    expect(screen.getByTestId('entity-header-details-row')).toHaveTextContent(
+      /^Brooklyn, NY$/
+    );
+    expect(screen.getByTestId('audience-details-card')).not.toHaveTextContent(
+      /visits/i
+    );
   });
 
   it('shows location and visits once in the details and once in the fallback header', () => {

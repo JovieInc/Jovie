@@ -377,7 +377,16 @@ function sectionsViolations(
           `${at}.copy.${slot}: prices and plan terms come from offer truth, not page copy`
         );
       }
-      const icpTerm = generalPage ? icpTermIn(text) : null;
+      // Only JOV-17979's approved default in its original slot is exempt.
+      const original = DEFAULT_HOME_SPEC.sections.find(
+        section => section.section === entry.section
+      );
+      const approved =
+        original &&
+        Object.entries(original.copy).some(
+          ([key, value]) => key === slot && value === text
+        );
+      const icpTerm = generalPage && !approved ? icpTermIn(text) : null;
       if (icpTerm) {
         errors.push(
           `${at}.copy.${slot}: "${icpTerm}" is audience language; general pages stay generic (MKT-D16)`

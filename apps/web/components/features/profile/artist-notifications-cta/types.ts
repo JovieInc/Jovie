@@ -8,7 +8,8 @@ export type NotificationSource =
   | 'hero_alerts_button'
   | 'music_empty_state'
   | 'events_empty_state'
-  | 'subscribe_tab';
+  | 'subscribe_tab'
+  | 'release_page';
 
 export type NotificationSourceTab = 'home' | 'music' | 'events' | 'alerts';
 
@@ -52,9 +53,16 @@ export function resolveNotificationSource(
   return source ?? context?.ctaLocation ?? 'profile_inline';
 }
 
+export interface ShareEmailProps {
+  readonly artistName: string;
+  readonly artistId: string;
+  readonly email: string;
+  readonly dismiss: () => void;
+}
+
 export interface ArtistNotificationsCTAProps {
   readonly artist: Artist;
-  readonly presentation?: 'overlay' | 'inline' | 'modal';
+  readonly presentation?: 'overlay' | 'inline' | 'modal' | 'drawer';
   readonly portalContainer?: HTMLElement | null;
   /**
    * Controls the base rendering style when notifications are disabled or idle.

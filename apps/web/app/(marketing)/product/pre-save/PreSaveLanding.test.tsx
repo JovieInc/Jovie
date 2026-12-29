@@ -1,6 +1,8 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
 import { PRE_SAVE_COPY, PRE_SAVE_FIXTURE } from '@/data/preSaveCopy';
+import { splitSupport } from '../ProductFeatureLanding';
 import { PreSaveLanding } from './PreSaveLanding';
 
 vi.mock('next/link', () => ({
@@ -51,21 +53,31 @@ describe('PreSaveLanding', () => {
       'data-wrap',
       'editorial-title'
     );
-    expect(screen.getByText(PRE_SAVE_COPY.support)).toBeVisible();
+    // The first sentence leads the hero; the rest follows below it.
+    const support = splitSupport(PRE_SAVE_COPY.support);
+    expect(within(hero).getByText(support.lead)).toBeVisible();
+    if (support.rest) expect(screen.getByText(support.rest)).toBeVisible();
 
     const countdown = within(hero).getByTestId('pre-save-countdown');
     expect(countdown).toBeVisible();
+    // The shared demo release, as its smart link page shows it on a phone.
+    const panel = screen.getByTestId('pre-save-panel');
+    expect(panel.closest('[data-hero-kind="phone"]')).not.toBeNull();
     expect(
-      within(countdown).getByText(PRE_SAVE_FIXTURE.releaseTitle)
+      within(panel).getByText(PRE_SAVE_FIXTURE.releaseTitle)
     ).toBeVisible();
+    expect(panel).toContainElement(countdown);
     // Demo release is three weeks out: days, never years.
     expect(within(countdown).getByText('21')).toBeVisible();
     expect(within(countdown).getByText('D')).toBeVisible();
     expect(within(countdown).queryByText('YR')).toBeNull();
     expect(within(countdown).queryByText('YRS')).toBeNull();
 
-    const panel = screen.getByTestId('pre-save-panel');
-    expect(panel).toHaveClass('marketing-rounded-frame', 'border');
+    // The page ends in one real next step (A047).
+    expect(screen.getByTestId('feature-closing-cta')).toHaveAttribute(
+      'href',
+      getClaimProfileIntent().href
+    );
 
     for (const link of PRE_SAVE_COPY.links) {
       expect(screen.getByRole('link', { name: link.label })).toHaveAttribute(

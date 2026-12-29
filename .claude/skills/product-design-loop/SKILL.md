@@ -61,7 +61,9 @@ Each stage writes into the spec, so a later session can pick it up cold.
      content (`apps/web/content/comparisons/`), `docs/product/CAPABILITY_BASELINE.md`.
    - Telemetry: the golden-path funnel (`docs/product/golden-path-funnel.json`),
      signup funnel, Sentry issues, Vercel Web Analytics, Statsig.
-   No `direct:` evidence means stop: file an evidence-gathering issue and end.
+   Tim saying he would use it is `direct:` evidence and enough to go on; don't
+   wait on interviews or surveys. With no `direct:` evidence at all, stop: file an
+   evidence-gathering issue and end.
 2. **Synthesis.** Cluster the evidence and name the bottleneck rung from
    `canon/PRODUCT.md`. Write sections 1 and 2.
 3. **Options.** Write requirements with acceptance examples (section 3), then at

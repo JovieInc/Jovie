@@ -5,12 +5,12 @@
 // every merge group from 20:11Z to 04:13Z. No commit made it red, so the ejector had
 // no culprit: plan() returned "failures-do-not-share-a-signature" (job 130279777690)
 // or an alert nobody acted on, and every lane waited. The driver
-// (scripts/main-red-eject.mjs) injects its own gh, api and incident helpers.
+// (scripts/main-red-eject.mjs) injects its own incident and record helpers.
 import {
   detectUnattributedRed,
-  INTAKE_LABEL,
   remediationIntake,
 } from './lib/main-red-eject.mjs';
+import { writeIntake } from './lib/main-red-records.mjs';
 
 /**
  * plan() result when the recent failures share no readable signature: `none`
@@ -38,49 +38,27 @@ export function unattributedPlan(result, recent, mode) {
 }
 
 /**
- * File the remediation intake. One open issue per fingerprint (same dedupe as
- * pr_events.upsert_intake); a filing failure is reported, never thrown: the
- * incident already paged.
+ * File the remediation intake. One issue per fingerprint; a filing failure is
+ * reported, never thrown: the incident already paged.
  */
-async function fileIntake(p, reason, { api, gh, repo }) {
+async function fileIntake(p, reason, { record, repo }) {
+  const groups = p.trigger?.groups ?? [];
   const intake = remediationIntake({
     repo,
     check: p.check ?? null,
     reason,
-    groups: p.trigger?.groups ?? [],
+    groups,
     prs: p.unattributed?.prs ?? [],
     day: String(p.at ?? new Date().toISOString()).slice(0, 10),
   });
   const { fingerprint } = intake;
-  try {
-    const open = await api(
-      `repos/${repo}/issues?state=open&labels=${INTAKE_LABEL}&per_page=100`,
-      'repair'
-    );
-    const existing = open.find(i =>
-      String(i.body ?? '').includes(`fingerprint=${fingerprint} -->`)
-    );
-    if (existing)
-      return { fingerprint, issue: existing.number, created: false };
-    const created = JSON.parse(
-      await gh([
-        'api',
-        '-X',
-        'POST',
-        `repos/${repo}/issues`,
-        '-f',
-        `title=${intake.title}`,
-        '-f',
-        `body=${intake.body}`,
-        '-f',
-        `labels[]=${INTAKE_LABEL}`,
-      ])
-    );
-    return { fingerprint, issue: created.number, created: true };
-  } catch (error) {
-    console.error(`::warning::remediation intake failed: ${error.message}`);
-    return { fingerprint, error: String(error.message).slice(0, 200) };
-  }
+  return record(
+    async () => ({ fingerprint, ...(await writeIntake(intake, groups[0])) }),
+    error => {
+      console.error(`::warning::remediation intake failed: ${error}`);
+      return { fingerprint, error };
+    }
+  );
 }
 
 /**
@@ -89,7 +67,7 @@ async function fileIntake(p, reason, { api, gh, repo }) {
  * it) and "remediate" also file the intake. Returns the fields to add to the
  * applied result.
  * @param {any} p plan
- * @param {{api: Function, gh: Function, incident: Function, repo: string}} io
+ * @param {{incident: Function, record: Function, repo: string}} io
  */
 export async function remediateUnrevertable(p, io) {
   const { culprit, check, decision } = p;

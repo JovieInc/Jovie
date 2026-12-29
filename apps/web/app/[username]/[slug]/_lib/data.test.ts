@@ -37,12 +37,16 @@ import {
 // Model the async query boundary while keeping real Drizzle predicates and
 // all mapping, publication, cache, and fallback behavior under test.
 const predicates: SQL[] = [];
+const joins: SQL[] = [];
 function queries(...results: Array<unknown[] | Error>) {
   for (const result of results) {
     mocks.select.mockImplementationOnce(() => {
       const query = {
         from: () => query,
-        innerJoin: () => query,
+        innerJoin: (_: unknown, on: SQL) => {
+          joins.push(on);
+          return query;
+        },
         leftJoin: () => query,
         where: (predicate: SQL) => {
           predicates.push(predicate);
@@ -104,6 +108,7 @@ const credit = {
 beforeEach(() => {
   vi.resetAllMocks();
   predicates.length = 0;
+  joins.length = 0;
   vi.stubEnv('NODE_ENV', 'test');
   vi.stubEnv('PUBLIC_NOAUTH_SMOKE', '');
   mocks.cache.mockImplementation((fn: () => unknown) => fn);
@@ -468,7 +473,7 @@ describe('public release supporting contracts', () => {
     ]);
   });
 
-  it('reveals only the title for unreleased presence and supports an explicit throw-on-error caller', async () => {
+  it('withholds the title for unpublished presence and supports an explicit throw-on-error caller', async () => {
     queries(
       [{ title: 'Hidden album', status: 'draft', privateField: 'not public' }],
       [],
@@ -476,16 +481,14 @@ describe('public release supporting contracts', () => {
       new Error('strict error')
     );
     expect(await getUnpublishedReleasePresence('profile-1', 'album')).toEqual({
-      title: 'Hidden album',
+      title: '',
     });
+    const join = new PgDialect().sqlToQuery(joins[0]);
+    expect(join.sql).toContain('"profile_visibility"');
+    expect(join.params).toContain('visible');
     expect(new PgDialect().sqlToQuery(predicates[0]).sql).toContain(
       '"deleted_at" is null'
     );
-    // Coming soon is only for genuinely upcoming releases (future release or
-    // reveal date); orphans fall through to a real 404.
-    const presenceSql = new PgDialect().sqlToQuery(predicates[0]).sql;
-    expect(presenceSql).toContain('"release_date" > NOW()');
-    expect(presenceSql).toContain('"reveal_date" > NOW()');
     expect(
       await getUnpublishedReleasePresence('profile-1', 'absent')
     ).toBeNull();

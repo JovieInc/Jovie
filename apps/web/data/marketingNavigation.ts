@@ -58,10 +58,12 @@ export const MARKETING_NAV_LINKS = eligibleLinks([
  */
 export const MARKETING_CUSTOMERS_FLYOUT = {
   id: 'customers',
-  label: 'Customers',
-  heading: 'Customers',
+  // One audience today, so the header shows its name, not a menu title that
+  // promises customer stories.
+  label: 'Artists',
+  heading: 'Artists',
   links: eligibleLinks([
-    { href: APP_ROUTES.SOLUTIONS_ARTISTS, label: 'Artists' },
+    { href: APP_ROUTES.ARTIST_PROFILES, label: 'Artists' },
   ] as const satisfies readonly MarketingNavLink[]),
 } as const satisfies MarketingNavFlyoutMenu;
 
@@ -80,11 +82,6 @@ export const MARKETING_TOOLS_FLYOUT_LINKS = eligibleLinks([
     href: APP_ROUTES.ARTIST_NOTIFICATIONS,
     label: 'Audience notifications',
     description: 'Collect opt-ins once and bring listeners back automatically.',
-  },
-  {
-    href: APP_ROUTES.INSTANT_MERCH,
-    label: 'Instant Merch',
-    description: 'Generate merch concepts from an artist identity.',
   },
   {
     href: APP_ROUTES.CLI,

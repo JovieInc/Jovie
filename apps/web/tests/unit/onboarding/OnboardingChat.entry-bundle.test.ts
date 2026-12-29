@@ -58,13 +58,10 @@ describe('OnboardingChat entry bundle', () => {
     );
   });
 
-  it('keeps the side profile rail out of the chat entry bundle (perf)', () => {
-    // JOV-14243: chat owns the 390 peek strip; lg+ rail stays shell-lazy.
-    expect(staticImportOf('./OnboardingProfileRail')).toBeUndefined();
-    expect(staticImportOf('./OnboardingProfileRailLazy')).toBeUndefined();
-    expect(staticImportOf('./OnboardingProfilePeekStrip')).toMatch(
-      /\bOnboardingProfilePeekStrip\b/
-    );
+  it('keeps every profile preview out of the chat entry bundle (perf)', () => {
+    expect(
+      staticImportOf('@/features/profile/ProfileSurfacePreview')
+    ).toBeUndefined();
   });
 
   it('loads conversation renderers on demand and warms them on user intent', () => {

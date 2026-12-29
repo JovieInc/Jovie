@@ -1,12 +1,23 @@
 import { describe, expect, it, vi } from 'vitest';
 import { convertToCommonDropdownItems } from '@/components/organisms/table';
 import type { ReleaseViewModel } from '@/lib/discography/types';
+import { requireDspDisplayName } from '@/lib/dsp-registry';
 import {
   buildReleaseActions,
+  copyReleaseLink,
   type ReleaseActionCapabilities,
 } from './release-actions';
 
 describe('shared release action capabilities', () => {
+  it('stops a blocked copy before a share request', async () => {
+    const visitorBlocker = {
+      message: 'Page private. Add a cover',
+      href: '/app/library',
+    };
+    await expect(
+      copyReleaseLink({ visitorBlocker } as ReleaseViewModel)
+    ).rejects.toThrow(visitorBlocker.message);
+  });
   it('preserves the target, destructive intent and lock through rail conversion', () => {
     const release: ReleaseViewModel = {
       id: 'release-1',
@@ -49,6 +60,8 @@ describe('shared release action capabilities', () => {
       label: 'Smart link (Pro)',
     });
 
+    expect(items.some(item => item.id === 'share-link')).toBe(false);
+
     const deletion = items.find(item => item.id === 'delete');
     expect(deletion).toMatchObject({ type: 'action', variant: 'destructive' });
     if (deletion?.type !== 'action') throw new Error('Missing delete action');
@@ -63,6 +76,96 @@ describe('shared release action capabilities', () => {
     expect(capabilities.onChangeStatus).toHaveBeenCalledExactlyOnceWith(
       release,
       'released'
+    );
+  });
+
+  it('names Open in actions from the DSP registry', () => {
+    const items = buildReleaseActions({
+      release: {
+        ...({
+          id: 'release-1',
+          profileId: 'profile-1',
+          title: 'Test release',
+          slug: 'test-release',
+          status: 'released',
+          releaseType: 'single',
+          isExplicit: false,
+          releaseDate: '2026-10-21',
+          totalTracks: 1,
+          providers: [
+            {
+              key: 'apple_music',
+              label: 'stale label',
+              url: 'https://music.apple.com/album/1',
+              path: '/apple',
+              source: 'ingested',
+              updatedAt: '2026-01-01T00:00:00.000Z',
+              isPrimary: true,
+            },
+            {
+              key: 'youtube',
+              label: 'stale label',
+              url: 'https://music.youtube.com/watch?v=1',
+              path: '/youtube',
+              source: 'ingested',
+              updatedAt: '2026-01-01T00:00:00.000Z',
+              isPrimary: false,
+            },
+          ],
+          spotifyPopularity: null,
+          smartLinkPath: '/r/test-release',
+          previewUrl: null,
+          primaryIsrc: null,
+          upc: null,
+        } satisfies ReleaseViewModel),
+      },
+      onEdit: vi.fn(),
+      onCopy: vi.fn(),
+    });
+    const openMenu = items.find(
+      item => 'id' in item && item.id === 'open-release'
+    );
+    if (!openMenu || !('items' in openMenu)) {
+      throw new Error('Expected open submenu');
+    }
+    expect(openMenu.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          label: `Open in ${requireDspDisplayName('apple_music')}`,
+        }),
+        expect.objectContaining({
+          label: `Open in ${requireDspDisplayName('youtube_music')}`,
+        }),
+      ])
+    );
+  });
+
+  it('never offers tracking for a path with a query, even with stale public eligibility', () => {
+    const items = buildReleaseActions({
+      release: {
+        profileId: 'profile-1',
+        id: 'release-1',
+        title: 'Test release',
+        slug: 'test-release',
+        releaseType: 'single',
+        status: 'released',
+        isExplicit: false,
+        totalTracks: 1,
+        releaseDate: '2025-01-01',
+        providers: [],
+        isPublicLink: true,
+        smartLinkPath: '/artist/test-release?key=fixture',
+      },
+      onEdit: vi.fn(),
+      onCopy: vi.fn(),
+    });
+    expect(items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'copy-smart-link' }),
+      ])
+    );
+    expect(items).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'share-link' })])
     );
   });
 });

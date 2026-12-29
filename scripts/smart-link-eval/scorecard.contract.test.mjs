@@ -115,30 +115,31 @@ describe('service verdict', () => {
     assert.equal(counts.correct, 0);
   });
 
-  it('leaves an expected rejection and a negative out of the target denominator', () => {
-    const rejected = track({
+  it('scores a YouTube URL as identity and leaves a negative out of the target denominator', () => {
+    const youtube = track({
       id: 'yt-01',
       bucket: 'youtube',
       input: 'https://www.youtube.com/watch?v=abc',
     });
     const negative = track({ id: 'ng-01', negative: 'fake_isrc' });
     assert.equal(
-      serviceVerdict(rejected, { status: 'resolved', providers: [] }, 'deezer'),
-      null
+      serviceVerdict(youtube, { status: 'resolved', providers: [] }, 'deezer'),
+      'abstained'
     );
     assert.equal(
       serviceVerdict(negative, { status: 'resolved', providers: [] }, 'deezer'),
       null
     );
     const counts = tally(
-      [rejected, negative],
+      [youtube, negative],
       [
         { scenario: 'base', caseId: 'yt-01' },
         { scenario: 'base', caseId: 'ng-01' },
       ],
       'deezer'
     );
-    assert.equal(counts.n, 0);
+    assert.equal(counts.n, 1);
+    assert.equal(counts.abstained, 1);
   });
 });
 
@@ -207,6 +208,20 @@ describe('published lists', () => {
     assert.match(markdown, /Per-song results are unknown/);
     assert.match(markdown, /Coverage: not possible/);
     assert.doesNotMatch(markdown, /Musicfetch matched \d+/);
+    assert.match(markdown, /## Known gaps/);
+    assert.match(markdown, /am-10, am-14/);
+    assert.match(markdown, /yt-20/);
+    assert.match(markdown, /identity miss, not a pass/);
+    assert.doesNotMatch(markdown, /not an identity miss/);
+    assert.doesNotMatch(markdown, /not a missed link/);
+    const corpus = JSON.parse(
+      fs.readFileSync(path.join(HERE, 'fixtures/tracks.json'), 'utf8')
+    );
+    for (const id of ['am-10', 'am-14', 'yt-20']) {
+      const row = corpus.cases.find(testCase => testCase.id === id);
+      assert.ok(row, `${id} left the corpus`);
+      assert.notEqual(row.negative, true);
+    }
     assert.equal(
       markdown,
       renderScorecard({

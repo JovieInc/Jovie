@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/site/MarketingFooter.tsx",
-  "sha256": "72c488a06a882004d2e63e56f2005793f6619f5bd6be75ea3ae1e3babc5aa22f",
-  "at": "2026-12-12T05:07:53.927Z",
-  "ref": "JOV-16765: removed the dead about-footer-refresh flag branch from MarketingFooter; the flag was false on main, so the rendered footer keeps the same columns. Verified MarketingFooter vitest; no browser capture."
+  "sha256": "7bee2ae87129c4818809bc9699e43a695e47068a41dc9d4bd4396fd14bafb0ae",
+  "at": "2026-12-26T19:12:41.730Z",
+  "ref": "JOV-17938 pricing footer matches the homepage columns, without the mark or Pre-save. Verified 390, 1440 and 2560 Chromium renders and five-times brightness at section edges. Footer and route tests passed."
 }

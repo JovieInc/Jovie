@@ -9,7 +9,7 @@ name: Merge Queue Stall Guard
 
 on:
   workflow_run:
-    workflows: ['Production Continuity Guard']
+    workflows: ['Production Continuity Guard', 'Production Continuity Release']
     types: [completed]
     branches: [main]
   workflow_dispatch:

@@ -2,10 +2,10 @@ import { expect, type Locator } from '@playwright/test';
 import { isForcedCapsElement } from '../../../../../scripts/lib/design-rules/forced-caps.mjs';
 
 /**
- * Truthful draft-profile checks (2026-11-08). The Golden Path used to pass
- * when the preview's release count was at least one, even while the portrait
- * and the release artwork were empty grey shapes and the panel shouted in
- * all caps. These checks fail on what a visitor actually sees.
+ * Truthful preview checks (2026-11-08). The Golden Path used to pass when the
+ * preview's release count was at least one, even while the release artwork
+ * was empty grey shapes and the page shouted in all caps. These checks fail on
+ * what a visitor actually sees.
  */
 
 const MEDIA_TIMEOUT_MS = 15_000;
@@ -39,21 +39,6 @@ async function expectImagePainted(img: Locator, what: string): Promise<void> {
 }
 
 /**
- * The artist portrait and the featured release artwork are real, loaded
- * images. Use for artists whose Spotify data has both (the cert fixtures do).
- */
-export async function expectPreviewMediaPainted(rail: Locator): Promise<void> {
-  await expectImagePainted(
-    rail.getByTestId('profile-identity-portrait').locator('img').first(),
-    'Preview artist portrait'
-  );
-  await expectImagePainted(
-    rail.locator('img[alt$=" artwork"]').first(),
-    'Preview release artwork'
-  );
-}
-
-/**
  * No visible text inside `scope` is forced into capitals by CSS. Artist and
  * release names keep their own spelling; this only bans the UI shouting.
  */
@@ -84,57 +69,47 @@ export async function expectNoForcedCaps(scope: Locator): Promise<void> {
 const SKELETON_SELECTOR =
   '[aria-busy="true"], [data-skeleton], .animate-pulse, [class*="skeleton" i]';
 
-async function visibleText(locator: Locator): Promise<string> {
-  if ((await locator.count()) === 0) return '';
-  const first = locator.first();
-  if (!(await first.isVisible())) return '';
-  return ((await first.textContent()) ?? '').trim();
-}
-
 /**
- * The draft profile's required fields are filled once the media has loaded:
- * the artist name, the profile handle and the featured release's title all
- * render real text, and nothing in the preview is still a loading skeleton.
- * The release title is read from the artwork's own alt text, so a release the
- * card knows about can never render with an empty title.
+ * Step 2 of /start shows the artist's own music (JOV-9758, JOV-17962): the
+ * artist is named, every cover on screen is a loaded image with a title, and
+ * nothing is still a loading skeleton. `releases` is the count it reports.
  */
-export async function expectRequiredFieldsPainted(
-  rail: Locator
+export async function expectMusicStepIsReal(
+  step: Locator,
+  artistName: string,
+  releases: number
 ): Promise<void> {
-  const name = await visibleText(rail.getByTestId('profile-identity-link'));
-  expect(name, 'Preview artist name rendered empty').not.toBe('');
-
-  const handle = await visibleText(rail.getByTestId('profile-identity-handle'));
-  expect(
-    handle.split('/').pop()?.trim() ?? '',
-    `Preview handle rendered without a handle ("${handle}")`
-  ).not.toBe('');
-
-  const alt =
-    (await rail.locator('img[alt$=" artwork"]').first().getAttribute('alt')) ??
-    '';
-  const releaseTitle = alt.replace(/ artwork$/, '').trim();
-  expect(releaseTitle, 'Preview release has no title').not.toBe('');
+  await expect(step).toHaveAttribute('data-music-state', 'ready');
   await expect(
-    rail.getByText(releaseTitle).filter({ visible: true }),
-    `Preview release title "${releaseTitle}" did not render as text`
-  ).not.toHaveCount(0);
-
+    step.getByText(artistName, { exact: true }),
+    'Step 2 did not name the artist'
+  ).toBeVisible();
   await expect(
-    rail.locator(SKELETON_SELECTOR).filter({ visible: true }),
-    'Preview still shows a loading skeleton after its media painted'
+    step.locator(SKELETON_SELECTOR).filter({ visible: true }),
+    'Step 2 still shows a loading skeleton'
   ).toHaveCount(0, { timeout: MEDIA_TIMEOUT_MS });
+  await expectNoForcedCaps(step);
+  if (releases === 0) return;
+
+  const covers = step.getByRole('listitem').filter({ visible: true });
+  expect(await covers.count(), 'Step 2 shows no release cover').toBeGreaterThan(
+    0
+  );
+  for (const cover of await covers.all()) {
+    const image = cover.locator('img');
+    await expectImagePainted(image, 'Release cover');
+    expect(
+      ((await image.getAttribute('alt')) ?? '').trim(),
+      'Release cover has no title'
+    ).not.toBe('');
+  }
 }
 
-/**
- * The Golden Path preview bar beyond its release count: a painted portrait
- * and artwork, filled required fields, and no UI text forced into caps.
- */
-export async function expectPreviewIsReal(
-  scope: Locator,
-  rail: Locator
-): Promise<void> {
-  await expectPreviewMediaPainted(rail);
-  await expectRequiredFieldsPainted(rail);
-  await expectNoForcedCaps(scope);
+/** Everything step 2 says, cover titles included. */
+export async function readMusicStepText(step: Locator): Promise<string> {
+  const titles = await step
+    .getByRole('listitem')
+    .locator('img')
+    .evaluateAll(images => images.map(image => image.getAttribute('alt')));
+  return [await step.innerText(), ...titles].join('\n');
 }

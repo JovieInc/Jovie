@@ -1,4 +1,12 @@
-import { and, sql as drizzleSql, eq, isNotNull, isNull, or } from 'drizzle-orm';
+import {
+  and,
+  sql as drizzleSql,
+  eq,
+  isNull,
+  lte,
+  or,
+  type SQL,
+} from 'drizzle-orm';
 import { db } from '@/lib/db';
 import {
   audienceMembers,
@@ -11,6 +19,35 @@ type AlertChannel = 'sms' | 'email' | 'push';
 interface AlertContact {
   readonly email?: string | null;
   readonly phone?: string | null;
+}
+
+async function selectActiveAlerts(
+  creatorProfileId: string,
+  { phone, email }: AlertContact
+) {
+  if (!email && !phone) return [];
+  return db
+    .select({
+      channel: notificationSubscriptions.channel,
+      confirmedAt: notificationSubscriptions.confirmedAt,
+    })
+    .from(notificationSubscriptions)
+    .where(
+      and(
+        eq(notificationSubscriptions.creatorProfileId, creatorProfileId),
+        lte(notificationSubscriptions.confirmedAt, drizzleSql`now()`),
+        isNull(notificationSubscriptions.unsubscribedAt),
+        or(
+          phone ? eq(notificationSubscriptions.phone, phone) : undefined,
+          email ? matchesAddress(email) : undefined
+        )
+      )
+    );
+}
+
+export async function hasConfirmedFanEmail(artistId: string, email: string) {
+  const rows = await selectActiveAlerts(artistId, { email });
+  return rows.some(row => row.channel === 'email' && row.confirmedAt != null);
 }
 
 /**
@@ -37,30 +74,10 @@ export async function syncAudienceAlertState(
   if (!email && !phone) return;
 
   try {
-    const matchClauses = [];
-    if (phone) {
-      matchClauses.push(eq(notificationSubscriptions.phone, phone));
-    }
-    if (email) {
-      matchClauses.push(
-        drizzleSql`lower(${notificationSubscriptions.email}) = ${email}`
-      );
-    }
-
-    const activeRows = await db
-      .select({
-        channel: notificationSubscriptions.channel,
-        confirmedAt: notificationSubscriptions.confirmedAt,
-      })
-      .from(notificationSubscriptions)
-      .where(
-        and(
-          eq(notificationSubscriptions.creatorProfileId, creatorProfileId),
-          isNotNull(notificationSubscriptions.confirmedAt),
-          isNull(notificationSubscriptions.unsubscribedAt),
-          or(...matchClauses)!
-        )
-      );
+    const activeRows = await selectActiveAlerts(creatorProfileId, {
+      email,
+      phone,
+    });
 
     const channelSet = new Set<AlertChannel>();
     let lastConfirmedAt: Date | null = null;
@@ -113,4 +130,36 @@ export async function syncAudienceAlertState(
       }
     );
   }
+}
+
+const subs = notificationSubscriptions;
+function matchesAddress(email: string) {
+  return drizzleSql`lower(${subs.email}) = ${email.toLowerCase()}`;
+}
+
+export async function hasMusicConsent(
+  fanArtistId: string,
+  subscriberId: string,
+  email: string,
+  deliveryCondition?: SQL
+) {
+  const [active] = await db
+    .select({ id: subs.id })
+    .from(subs)
+    .where(
+      and(
+        signedSubscription(subscriberId, email),
+        deliveryCondition,
+        eq(subs.creatorProfileId, fanArtistId),
+        lte(subs.confirmedAt, new Date()),
+        isNull(subs.unsubscribedAt),
+        drizzleSql`(${subs.artistEmailOptOutAt} is null or ${subs.artistEmailOptInAt} > ${subs.artistEmailOptOutAt})`,
+        drizzleSql`${subs.preferences} @> '{"newMusic":true,"releaseDay":true}'::jsonb`
+      )
+    );
+  return Boolean(active);
+}
+
+export function signedSubscription(id: string, email: string) {
+  return and(eq(subs.id, id), eq(subs.channel, 'email'), matchesAddress(email));
 }

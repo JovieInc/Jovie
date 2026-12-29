@@ -25,6 +25,7 @@ import {
 } from '@/lib/acquisition/conversation-loop';
 import {
   decideGoldenPathAdmission,
+  type GoldenPathAdmissionDecision,
   type GoldenPathAdmissionInput,
   type GoldenPathAdmissionReason,
 } from '@/lib/waitlist/golden-path-admission';
@@ -251,4 +252,17 @@ export function roleFormOutcomeToStatus(
     default:
       return 'new';
   }
+}
+
+// Product access and artist publication are separate decisions. The identity
+// checks on outbound acquisition still apply there, never to a matched signup.
+export function signupAdmission(
+  input: GoldenPathAdmissionInput,
+  hold?: GoldenPathAdmissionReason | null
+): GoldenPathAdmissionDecision {
+  if (hold) return { admit: false, reason: hold };
+
+  return input.goldenPathVerdict === 'ELIGIBLE'
+    ? { admit: true, reason: 'admit_resolved_artist' }
+    : { admit: false, reason: 'hold_golden_path_not_green' };
 }

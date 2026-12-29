@@ -1,13 +1,17 @@
 'use client';
 
 import { Button } from '@jovie/ui';
-import { BadgeCheck, BarChart3, CalendarClock, Sparkles } from 'lucide-react';
-import Image from 'next/image';
+import { Check } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { ClaimTerms } from '@/app/claim/ClaimTerms';
 import { recordOnboardingUpgradeOfferDecision } from '@/app/onboarding/actions/upgrade-offer';
-import { Avatar } from '@/components/molecules/Avatar/Avatar';
-import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
+import { UpgradeConfirmation } from '@/components/organisms/billing/UpgradeConfirmation';
+import {
+  UpgradeHeading,
+  UpgradeScreen,
+} from '@/components/organisms/billing/UpgradeScreen';
+import { APP_ROUTES } from '@/constants/routes';
 import {
   emitProofClaimEvent,
   hasStoredProofClaimAttribution,
@@ -15,224 +19,52 @@ import {
 } from '@/lib/acquisition/proof-claim-client';
 import { PROOF_CLAIM_FUNNEL_EVENTS } from '@/lib/acquisition/proof-claim-funnel';
 import { track } from '@/lib/analytics';
-import { AUTH_SURFACE, FORM_LAYOUT } from '@/lib/auth/constants';
+import { buildProtectedAuthRedirectUrl } from '@/lib/auth/build-auth-route-url';
 import { clearPlanIntent, type PlanIntentTier } from '@/lib/auth/plan-intent';
-import { PROOF_PENDING_TERMS } from '@/lib/claim/proof-terms';
-import { getEntitlements, getLimit } from '@/lib/entitlements/registry';
-import type { OnboardingCatalogPreview } from '@/lib/onboarding/catalog-preview';
-import { normalizeOnboardingReturnTo } from '@/lib/onboarding/return-to';
-import type { ClaimTimeFinding } from '@/lib/proof/claim-time-proof';
-import { cn } from '@/lib/utils';
-import { formatAmount } from '@/lib/utils/format-number';
+import { claim } from '@/lib/billing/offer/claims';
 import {
   getAnnualSavingsPercent,
-  getCheckoutHeaderHint,
-} from './checkout-copy';
-import { OnboardingCheckoutColumn } from './OnboardingCheckoutColumn';
-import { OnboardingCheckoutFrame } from './OnboardingCheckoutFrame';
+  paywall,
+  paywallFor,
+} from '@/lib/billing/offer/paywall';
+import {
+  CheckoutError,
+  checkoutFailure,
+  startCheckout,
+} from '@/lib/billing/start-checkout';
+import {
+  findUpcomingRelease,
+  type UpgradePreview,
+} from '@/lib/billing/upgrade-preview';
+import {
+  checkoutChatThreadId,
+  isAppUpgradeReturn,
+  normalizeUpgradeReturnTo,
+} from '@/lib/billing/upgrade-return';
+import { normalizeOnboardingReturnTo } from '@/lib/onboarding/return-to';
+import { cn } from '@/lib/utils';
+import { formatAmount, formatAmountNoCents } from '@/lib/utils/format-number';
+import { OfferPreview } from './OfferPreview';
+import styles from './offer.module.css';
 
 interface OnboardingCheckoutClientProps {
+  readonly initialNow?: number;
+  readonly canRequestBadge?: boolean;
   readonly plan: PlanIntentTier;
   readonly profileId: string | null;
   readonly monthlyPriceId: string;
   readonly annualPriceId: string | null;
   readonly monthlyAmount: number;
   readonly annualAmount: number | null;
-  readonly displayName: string;
-  readonly username: string;
-  readonly avatarUrl: string | null;
   readonly spotifyFollowers: number | null;
   readonly isDefaultUpsell: boolean;
   readonly profileLive?: boolean;
-  readonly proofFindings?: readonly ClaimTimeFinding[];
+  readonly trialDaysRemaining?: number | null;
   readonly proofPending?: boolean;
-  readonly catalog?: OnboardingCatalogPreview | null;
-}
-
-const PRO_ANALYTICS_DAYS = getLimit('pro', 'analyticsRetentionDays');
-
-// Paid-only, entitlement-gated items. Tips are not plan-gated, so they are not
-// sold as an upgrade; verification is a reviewed request, not automatic.
-const OFFER_HIGHLIGHTS = [
-  {
-    icon: CalendarClock,
-    label: 'Pre-release Pages',
-    detail: 'Countdown pages that stay live through release day',
-  },
-  {
-    icon: BarChart3,
-    label: `${PRO_ANALYTICS_DAYS}-day Analytics`,
-    detail: 'Geographic insights & advanced data',
-  },
-  {
-    icon: BadgeCheck,
-    label: 'Verified Badge',
-    detail: 'Request verification, reviewed by our team',
-  },
-] as const;
-
-function releaseYear(releaseDate: string | null): string | null {
-  return releaseDate?.slice(0, 4) || null;
-}
-
-function CatalogPreviewCard({
-  catalog,
-  canClaimLive,
-}: {
-  readonly catalog: OnboardingCatalogPreview;
-  readonly canClaimLive: boolean;
-}) {
-  const visible = catalog.releases.slice(0, 3);
-  if (visible.length === 0) return null;
-  const suffix = canClaimLive ? 'on your page' : 'ready for your page';
-  return (
-    <div className='mb-6' data-testid='checkout-catalog-preview'>
-      <ContentSurfaceCard>
-        <div className='p-4'>
-          <p className='mb-3 text-xs font-medium text-tertiary-token tabular-nums'>
-            {`${catalog.total} ${catalog.total === 1 ? 'release' : 'releases'} ${suffix}`}
-          </p>
-          <ul className='space-y-2'>
-            {visible.map((release, index) => (
-              <li
-                key={release.id}
-                className='flex items-center gap-3'
-                data-testid='checkout-catalog-release'
-              >
-                {release.artworkUrl ? (
-                  <Image
-                    src={release.artworkUrl}
-                    alt=''
-                    width={40}
-                    height={40}
-                    className='h-10 w-10 shrink-0 rounded-md object-contain'
-                  />
-                ) : (
-                  <div className='h-10 w-10 shrink-0 rounded-md bg-surface-2' />
-                )}
-                <div className='min-w-0' title={release.title}>
-                  <p className='truncate text-app font-medium text-primary-token'>
-                    {release.title}
-                  </p>
-                  <p className='text-xs text-tertiary-token tabular-nums'>
-                    {[
-                      index === 0 ? 'Latest' : null,
-                      releaseYear(release.releaseDate),
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </ContentSurfaceCard>
-    </div>
-  );
-}
-
-interface ProfilePreviewCardProps {
-  readonly avatarUrl: string | null;
-  readonly displayName: string;
-  readonly offerName: string;
-  readonly spotifyFollowers: number | null;
-  readonly username: string;
-}
-
-function ProfilePreviewCard({
-  avatarUrl,
-  displayName,
-  offerName,
-  spotifyFollowers,
-  username,
-}: ProfilePreviewCardProps) {
-  const artistName = displayName || username;
-  return (
-    <>
-      <ContentSurfaceCard className='mb-6 p-5'>
-        <div className='flex flex-col items-center gap-4'>
-          <Avatar
-            src={avatarUrl}
-            alt={artistName || 'Your artist profile'}
-            name={artistName || 'Artist'}
-            size='lg'
-          />
-
-          <div className='text-center'>
-            <p className='text-mid font-semibold text-primary-token'>
-              {artistName || 'Your artist profile'}
-            </p>
-            {username ? (
-              <p className='text-xs text-tertiary-token'>@{username}</p>
-            ) : null}
-          </div>
-
-          <span className='rounded-full bg-surface-2 px-3 py-1 text-3xs font-medium text-tertiary-token'>
-            Powered by Jovie
-          </span>
-        </div>
-      </ContentSurfaceCard>
-
-      {spotifyFollowers && spotifyFollowers > 0 ? (
-        <ContentSurfaceCard className='mb-4 px-4 py-3'>
-          <div className='flex items-start gap-3'>
-            <Sparkles
-              className='mt-0.5 h-4 w-4 shrink-0 text-(--linear-accent)'
-              aria-hidden='true'
-            />
-            <p className='text-app text-secondary-token'>
-              You have{' '}
-              <span className='font-medium tabular-nums text-primary-token'>
-                {spotifyFollowers.toLocaleString()} Spotify followers
-              </span>
-              {'. '}
-              {offerName} analytics shows exactly where they&apos;re listening
-              from.
-            </p>
-          </div>
-        </ContentSurfaceCard>
-      ) : null}
-    </>
-  );
-}
-
-/** Max facts shown; the card proves real data, it is not a report. */
-const PROOF_FACT_LIMIT = 4;
-
-/**
- * The visitor's own computed findings, shown before the price (JOV-7794).
- * Renders nothing without a real finding: never a sample or stand-in.
- */
-export function ClaimTimeProofCard({
-  findings,
-}: Readonly<{ findings: readonly ClaimTimeFinding[] }>) {
-  const facts = findings
-    .flatMap(finding => finding.facts)
-    .slice(0, PROOF_FACT_LIMIT);
-  if (facts.length === 0) return null;
-  return (
-    <ContentSurfaceCard className='mb-4' data-testid='claim-time-proof'>
-      <div className='p-4'>
-        <p className='text-xs font-medium text-tertiary-token'>
-          Found From Your Profile
-        </p>
-        <dl className='mt-2 space-y-1.5'>
-          {facts.map(fact => (
-            <div
-              key={`${fact.label}:${fact.value}`}
-              className='flex items-baseline justify-between gap-3'
-            >
-              <dt className='text-app text-secondary-token'>{fact.label}</dt>
-              <dd className='truncate text-app font-medium text-primary-token'>
-                {fact.value}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-    </ContentSurfaceCard>
-  );
+  /** Already paying for this plan: say so instead of selling it again. */
+  readonly alreadyOnPlan?: boolean;
+  /** The artist’s own page. */
+  readonly preview?: UpgradePreview | null;
 }
 
 interface BillingIntervalSelectorProps {
@@ -246,46 +78,36 @@ function BillingIntervalSelector({
   savingsPercent,
   onSelect,
 }: BillingIntervalSelectorProps) {
+  const option = (active: boolean) =>
+    cn(
+      'relative inline-flex min-h-11 cursor-pointer items-center rounded-full px-3 text-xs transition-colors focus-within:ring-2 focus-within:ring-(--color-focus-ring)',
+      active
+        ? 'bg-surface-2 text-primary-token'
+        : 'text-tertiary-token hover:text-secondary-token'
+    );
   return (
-    <fieldset className='mb-4'>
-      <legend className='sr-only'>Billing interval</legend>
-      <div className='flex items-center justify-center gap-3'>
-        <label
-          className={cn(
-            AUTH_SURFACE.pillOption,
-            !isAnnual && AUTH_SURFACE.pillOptionActive,
-            'cursor-pointer'
-          )}
-        >
-          <input
-            type='radio'
-            name='billing-interval'
-            className='sr-only'
-            checked={!isAnnual}
-            onChange={() => onSelect(false)}
-          />{' '}
-          Monthly
-        </label>
-        <label
-          className={cn(
-            AUTH_SURFACE.pillOption,
-            isAnnual && AUTH_SURFACE.pillOptionActive,
-            'cursor-pointer'
-          )}
-        >
-          <input
-            type='radio'
-            name='billing-interval'
-            className='sr-only'
-            checked={isAnnual}
-            onChange={() => onSelect(true)}
-          />
-          Annual{' '}
-          <span aria-hidden='true' className='text-(--linear-accent)'>
-            -{savingsPercent}%
-          </span>
-        </label>
-      </div>
+    <fieldset className='mt-3 flex items-center justify-center gap-1'>
+      <legend className='sr-only'>{paywall.interval}</legend>
+      <label className={option(!isAnnual)}>
+        <input
+          type='radio'
+          name='billing-interval'
+          className='sr-only'
+          checked={!isAnnual}
+          onChange={() => onSelect(false)}
+        />
+        {paywall.monthly}
+      </label>
+      <label className={option(isAnnual)}>
+        <input
+          type='radio'
+          name='billing-interval'
+          className='sr-only'
+          checked={isAnnual}
+          onChange={() => onSelect(true)}
+        />
+        {paywall.yearly(savingsPercent)}
+      </label>
     </fieldset>
   );
 }
@@ -297,19 +119,30 @@ export function OnboardingCheckoutClient({
   annualPriceId,
   monthlyAmount,
   annualAmount,
-  displayName,
-  username,
-  avatarUrl,
   spotifyFollowers,
   isDefaultUpsell,
   profileLive,
-  proofFindings = [],
+  trialDaysRemaining = null,
   proofPending = false,
-  catalog = null,
+  alreadyOnPlan = false,
+  initialNow,
+  canRequestBadge = false,
+  preview = null,
 }: OnboardingCheckoutClientProps) {
+  const [now, setNow] = useState(() => initialNow ?? Date.now());
+  const upcoming = preview ? findUpcomingRelease(preview.releases, now) : null;
+  const offer = paywallFor({ canRequestBadge });
+  const { version } = offer;
+  useEffect(() => {
+    if (!upcoming?.releaseDate) return;
+    const timer = setTimeout(
+      () => setNow(Date.now()),
+      Math.min(60_000, Date.parse(upcoming.releaseDate) - now)
+    );
+    return () => clearTimeout(timer);
+  }, [now, upcoming]);
   const canClaimLive = Boolean((profileLive ?? !proofPending) && !proofPending);
   const searchParams = useSearchParams();
-  // Pre-compute savings to determine annual default
   const hasAnnualOption = annualPriceId !== null && annualAmount !== null;
   const annualSavingsPercent = hasAnnualOption
     ? getAnnualSavingsPercent(monthlyAmount, annualAmount)
@@ -318,20 +151,34 @@ export function OnboardingCheckoutClient({
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const planMarketing = getEntitlements(plan).marketing;
-
   const currentPriceId =
     isAnnual && annualPriceId !== null ? annualPriceId : monthlyPriceId;
   const currentAmount =
     isAnnual && annualAmount !== null ? annualAmount : monthlyAmount;
   const interval = isAnnual ? 'year' : 'month';
-  const returnTo = normalizeOnboardingReturnTo(searchParams.get('returnTo'));
+  const price =
+    currentAmount % 100
+      ? formatAmount(currentAmount)
+      : formatAmountNoCents(currentAmount);
+  const terms = paywall.terms(price, interval);
+  const trialTerms =
+    trialDaysRemaining === null ? null : claim('billing.upgrade_during_trial');
+  const target = searchParams.get('returnTo');
+  const returnTo =
+    searchParams.get('source') === 'intent' && isAppUpgradeReturn(target)
+      ? normalizeUpgradeReturnTo(target)
+      : normalizeOnboardingReturnTo(target);
 
+  const shown = useRef(false);
+  const skipping = useRef(false);
   useEffect(() => {
+    if (alreadyOnPlan || shown.current) return;
+    shown.current = true;
     track('onboarding_checkout_shown', {
       plan,
       has_spotify: !!spotifyFollowers,
       has_annual: !!hasAnnualOption,
+      version,
       intent_source: isDefaultUpsell ? 'upsell_intercept' : 'paid_intent',
     });
     rememberProofClaimAttribution();
@@ -341,9 +188,39 @@ export function OnboardingCheckoutClient({
         source: 'onboarding_checkout',
       });
     }
-  }, [plan, spotifyFollowers, hasAnnualOption, isDefaultUpsell]);
+  }, [
+    version,
+    alreadyOnPlan,
+    plan,
+    spotifyFollowers,
+    hasAnnualOption,
+    isDefaultUpsell,
+  ]);
 
-  const handleCheckout = useCallback(async () => {
+  const [slowUrl, setSlowUrl] = useState<string | null>(null);
+  const redirectTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined
+  );
+  useEffect(() => {
+    const reset = () => {
+      clearTimeout(redirectTimer.current);
+      skipping.current = false;
+      setSlowUrl(null);
+      setIsLoading(false);
+    };
+    const resume = (event: PageTransitionEvent) => {
+      if (event.persisted) reset();
+    };
+    globalThis.addEventListener('pagehide', reset);
+    globalThis.addEventListener('pageshow', resume);
+    return () => {
+      clearTimeout(redirectTimer.current);
+      globalThis.removeEventListener('pagehide', reset);
+      globalThis.removeEventListener('pageshow', resume);
+    };
+  }, []);
+
+  async function handleCheckout() {
     setIsLoading(true);
     setError(null);
 
@@ -351,6 +228,7 @@ export function OnboardingCheckoutClient({
       plan,
       price_id: currentPriceId,
       interval,
+      version,
       intent_source: isDefaultUpsell ? 'upsell_intercept' : 'paid_intent',
     });
     if (profileId) {
@@ -362,186 +240,213 @@ export function OnboardingCheckoutClient({
     }
 
     try {
-      const response = await fetch('/api/stripe/checkout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          priceId: currentPriceId,
-          humanConfirmed: true,
-          returnTo,
-          source: 'onboarding',
-          ...(!canClaimLive && { showBillingReceipt: true }),
-        }),
+      const data = await startCheckout({
+        priceId: currentPriceId,
+        humanConfirmed: true,
+        returnTo,
+        source: checkoutChatThreadId(returnTo) ? 'in_app' : 'onboarding',
+        ...(proofPending ? { proofTermsShown: true } : {}),
+        ...(!canClaimLive && { showBillingReceipt: true }),
       });
-
-      if (!response.ok) {
-        const body = (await response.json().catch(() => null)) as {
-          error?: string;
-        } | null;
-        throw new Error(body?.error ?? 'Checkout failed. Please try again.');
-      }
-
-      const data = (await response.json()) as { url?: string };
-      if (data.url) {
-        globalThis.location.href = data.url;
-      } else {
-        throw new Error('Checkout failed. Please try again.');
-      }
+      globalThis.location.href = data.url;
+      redirectTimer.current = setTimeout(() => {
+        if (document.visibilityState === 'visible') {
+          setSlowUrl(data.url);
+          data.slowRedirect();
+        }
+      }, 8000);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Something went wrong. Try again.'
-      );
+      if (err instanceof CheckoutError && err.status === 401) {
+        globalThis.location.href = buildProtectedAuthRedirectUrl(
+          APP_ROUTES.SIGNIN,
+          APP_ROUTES.ONBOARDING_CHECKOUT,
+          globalThis.location.search
+        );
+        return;
+      }
+      setError(err instanceof CheckoutError ? err.message : checkoutFailure);
       setIsLoading(false);
     }
-  }, [
-    plan,
-    profileId,
-    currentPriceId,
-    interval,
-    isDefaultUpsell,
-    returnTo,
-    canClaimLive,
-  ]);
+  }
 
-  const handleSkip = useCallback(() => {
+  async function handleSkip() {
+    if (skipping.current) return;
+    skipping.current = true;
     track('onboarding_checkout_skipped', {
       plan,
+      version,
       intent_source: isDefaultUpsell ? 'upsell_intercept' : 'paid_intent',
     });
     if (profileId) {
-      void recordOnboardingUpgradeOfferDecision(
-        profileId,
-        'dismissed',
-        plan
-      ).catch(() => {});
+      // Give the dismissal time to persist before navigating away, but never
+      // trap a free artist on the offer if the analytics sink is unavailable.
+      await Promise.race([
+        recordOnboardingUpgradeOfferDecision(
+          profileId,
+          'dismissed',
+          plan
+        ).catch(() => null),
+        new Promise(resolve => setTimeout(resolve, 2500)),
+      ]);
     }
     clearPlanIntent();
     globalThis.location.href = returnTo;
-  }, [isDefaultUpsell, plan, profileId, returnTo]);
+  }
+
+  if (alreadyOnPlan) {
+    return (
+      <UpgradeConfirmation
+        kind='success'
+        title={paywall.onPlan}
+        subtitle=''
+        primary={{ label: paywall.continue, href: returnTo }}
+      />
+    );
+  }
 
   return (
-    <OnboardingCheckoutFrame>
-      <OnboardingCheckoutColumn>
-        <div className={FORM_LAYOUT.headerSection}>
-          <h1 className={FORM_LAYOUT.title}>
-            {`Upgrade To ${planMarketing.displayName}`}
-          </h1>
-          <p className={FORM_LAYOUT.hint}>
-            {getCheckoutHeaderHint({
-              isDefaultUpsell,
-              username,
-              displayName: planMarketing.displayName,
-              canClaimLive,
-              proofPending,
-            })}
-          </p>
-        </div>
-
-        {username || displayName ? (
-          <ProfilePreviewCard
-            avatarUrl={avatarUrl}
-            displayName={displayName}
-            offerName={planMarketing.displayName}
-            spotifyFollowers={spotifyFollowers}
-            username={username}
-          />
-        ) : null}
-
-        {catalog ? (
-          <CatalogPreviewCard catalog={catalog} canClaimLive={canClaimLive} />
-        ) : null}
-
-        {proofPending ? (
-          <p
-            className='mb-6 text-sm text-secondary-token'
-            data-testid='checkout-go-live-terms'
-          >
-            {PROOF_PENDING_TERMS}
-          </p>
-        ) : null}
-
-        <ClaimTimeProofCard findings={proofFindings} />
-
-        {/* Certified plan highlights (JOV-7794) */}
-        <ContentSurfaceCard
-          className='mb-6 p-4'
-          data-testid='onboarding-checkout-offer-card'
-        >
-          <div className='space-y-3'>
-            {OFFER_HIGHLIGHTS.map(item => (
-              <div key={item.label} className='flex items-start gap-3'>
-                <item.icon
-                  className='mt-0.5 h-4 w-4 shrink-0 text-(--linear-accent)'
-                  aria-hidden='true'
-                />
-                <div>
-                  <p className='text-app font-medium text-primary-token'>
-                    {item.label}
-                  </p>
-                  <p className='text-xs text-tertiary-token'>{item.detail}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </ContentSurfaceCard>
-
-        {hasAnnualOption ? (
-          <BillingIntervalSelector
-            isAnnual={isAnnual}
-            savingsPercent={annualSavingsPercent}
-            onSelect={setIsAnnual}
-          />
-        ) : null}
-
-        <div className='mb-6 text-center'>
-          <span className='text-3xl font-semibold tracking-tight tabular-nums text-primary-token'>
-            {formatAmount(currentAmount)}
-          </span>
-          <span className='text-sm text-tertiary-token'>
-            /{interval === 'year' ? 'yr' : 'mo'}
-          </span>
-        </div>
-
-        <Button
-          onClick={handleCheckout}
+    <UpgradeScreen
+      data-testid='onboarding-checkout'
+      back={
+        <button
+          type='button'
+          onClick={handleSkip}
           disabled={isLoading}
-          variant='primary'
-          size='lg'
-          className='w-full'
-          aria-busy={isLoading}
+          data-testid='onboarding-checkout-skip'
+          className='relative inline-flex min-h-11 items-center rounded-full text-sm text-secondary-token transition-colors hover:text-secondary-token focus-ring-themed disabled:opacity-50 before:absolute before:left-1/2 before:top-1/2 before:h-full before:min-h-11 before:min-w-11 before:w-full before:-translate-x-1/2 before:-translate-y-1/2 before:content-empty'
         >
-          {isLoading
-            ? 'Redirecting to checkout...'
-            : `Upgrade to ${planMarketing.displayName}`}
-        </Button>
+          {paywall.exit}
+        </button>
+      }
+      wide
+    >
+      <UpgradeHeading>{offer.title}</UpgradeHeading>
+      <p className='mt-2 max-w-full px-2.5 text-pretty text-balance text-mid leading-normal text-secondary-token md:mt-3 md:text-lg md:leading-6'>
+        {offer.subtitle}
+      </p>
+      <div className='mt-4 flex w-full flex-col items-center justify-center md:mt-11 md:flex-row md:items-start md:gap-6 lg:gap-16'>
+        {preview && (
+          <OfferPreview
+            preview={preview}
+            now={now}
+            withBadge={offer.version === 'badge'}
+          />
+        )}
+        <div
+          data-overlap='intentional'
+          className={cn(styles.offer, 'relative w-full text-left md:pt-3')}
+        >
+          <div className={styles.card}>
+            <div className='flex flex-wrap items-baseline justify-between gap-x-2'>
+              <h2 className='text-balance text-base font-semibold'>
+                {paywall.name}
+              </h2>
+              {currentPriceId && (
+                <p className='flex items-baseline gap-2'>
+                  <span
+                    className={styles.price}
+                    data-testid='onboarding-checkout-price'
+                  >
+                    {price}
+                  </span>
+                  <span
+                    className='text-sm text-secondary-token'
+                    data-testid='onboarding-checkout-cadence'
+                  >
+                    {paywall.cadence(interval)}
+                  </span>
+                </p>
+              )}
+            </div>
+            {currentPriceId ? (
+              <>
+                {hasAnnualOption ? (
+                  <BillingIntervalSelector
+                    isAnnual={isAnnual}
+                    savingsPercent={annualSavingsPercent}
+                    onSelect={setIsAnnual}
+                  />
+                ) : null}
+                <Button
+                  onClick={handleCheckout}
+                  disabled={isLoading}
+                  variant='primary'
+                  size='sm'
+                  className='mt-3.5 w-full rounded-full md:mt-5'
+                  aria-busy={isLoading}
+                  data-testid='onboarding-checkout-start'
+                >
+                  {isLoading ? paywall.opening : paywall.button}
+                </Button>
+                {slowUrl ? (
+                  <p
+                    role='status'
+                    className='mt-3 text-xs text-secondary-token'
+                  >
+                    {paywall.slow}{' '}
+                    <a className='underline' href={slowUrl}>
+                      {paywall.stripeLink}
+                    </a>
+                  </p>
+                ) : null}
+                {error ? (
+                  <p role='alert' className='mt-3 text-xs text-error'>
+                    {error}
+                  </p>
+                ) : null}
 
-        {error ? (
-          <ContentSurfaceCard
-            className='mt-4 border-error/30 bg-error/5 px-4 py-3 text-app text-error'
-            role='alert'
-          >
-            {error}
-          </ContentSurfaceCard>
-        ) : null}
-
-        {/* Skip — the free profile is already live; never imply otherwise */}
-        <div className='mt-4 flex justify-center'>
-          <button
-            type='button'
-            onClick={handleSkip}
-            disabled={isLoading}
-            data-testid='onboarding-checkout-skip'
-            className='relative inline-flex min-h-7 items-center justify-center rounded-full px-3 text-center text-app text-tertiary-token transition-colors hover:text-secondary-token focus-ring-themed disabled:opacity-50 before:absolute before:left-1/2 before:top-1/2 before:h-full before:min-h-11 before:min-w-11 before:w-full before:-translate-x-1/2 before:-translate-y-1/2 before:content-empty'
-          >
-            {isDefaultUpsell ? 'Keep My Free Profile' : 'Continue with Free'}
-          </button>
+                <p
+                  className='mt-2.5 text-center text-pretty text-sm leading-5 text-primary-token'
+                  data-testid='onboarding-checkout-terms'
+                >
+                  {terms}
+                </p>
+                {trialTerms ? (
+                  <p
+                    className='mt-1 text-center text-pretty text-xs leading-5 text-secondary-token'
+                    data-testid='onboarding-checkout-trial'
+                  >
+                    {trialTerms}
+                  </p>
+                ) : null}
+              </>
+            ) : (
+              <p role='alert' className='mt-4 text-pretty'>
+                {paywall.unavailable}{' '}
+                <button
+                  type='button'
+                  className='min-h-11 underline'
+                  onClick={() => globalThis.location.reload()}
+                >
+                  {paywall.retry}
+                </button>
+              </p>
+            )}
+            <ul
+              className='mt-3.5 grid gap-2 text-sm leading-5 md:mt-5 md:gap-3.5'
+              data-testid='onboarding-checkout-offer-lines'
+            >
+              {offer.lines.map(line => (
+                <li key={line.id} className='flex gap-3 wrap-anywhere'>
+                  <Check aria-hidden size={16} className='mt-0.5 shrink-0' />
+                  <div>
+                    {line.title}
+                    <span className='hidden text-sm text-tertiary-token md:block'>
+                      {line.detail}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className='mt-3.5 space-y-1.5 px-2 text-xs leading-normal text-secondary-token md:mt-5 md:px-1'>
+            {proofPending && (
+              <ClaimTerms checkout className='text-xs leading-normal' />
+            )}
+            <p>{paywall.free}</p>
+          </div>
         </div>
-        {isDefaultUpsell && canClaimLive ? (
-          <p className='mt-2 text-center text-xs text-tertiary-token'>
-            Your public profile stays live and free forever.
-          </p>
-        ) : null}
-      </OnboardingCheckoutColumn>
-    </OnboardingCheckoutFrame>
+      </div>
+    </UpgradeScreen>
   );
 }

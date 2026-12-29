@@ -17,6 +17,7 @@ import { FetchError } from '@/lib/queries/fetch';
 import { queryKeys } from '@/lib/queries/keys';
 import type { DetectedLink } from '@/lib/utils/platform-detection';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { expectFlatState } from '@/tests/utils/flat-state';
 import { ProfileContactSidebar } from './ProfileContactSidebar';
 
 type DeferredMutationCall = {
@@ -26,6 +27,7 @@ type DeferredMutationCall = {
 };
 
 const mockState = vi.hoisted(() => ({
+  loadFailed: false,
   initialPreviewData: {
     id: 'profile-1',
     username: 'artist',
@@ -37,32 +39,14 @@ const mockState = vi.hoisted(() => ({
     hometown: 'Chicago, IL',
     activeSinceYear: 2019,
     profileEditVersion: 1,
-    links: [
-      {
-        id: 'link-a',
-        title: 'Alpha',
-        url: 'https://alpha.example',
-        platform: 'alpha',
-        isVisible: true,
-        version: 1,
-      },
-      {
-        id: 'link-b',
-        title: 'Beta',
-        url: 'https://beta.example',
-        platform: 'beta',
-        isVisible: true,
-        version: 1,
-      },
-      {
-        id: 'link-c',
-        title: 'Gamma',
-        url: 'https://gamma.example',
-        platform: 'gamma',
-        isVisible: true,
-        version: 1,
-      },
-    ],
+    links: ['Alpha', 'Beta', 'Gamma'].map((title, index) => ({
+      id: `link-${'abc'[index]}`,
+      title,
+      url: `https://${title.toLowerCase()}.example`,
+      platform: title.toLowerCase(),
+      isVisible: true,
+      version: 1,
+    })),
     profilePath: '/artist',
     dspConnections: {
       spotify: { connected: false, artistName: null },
@@ -80,6 +64,7 @@ const mockState = vi.hoisted(() => ({
   searchParams: new URLSearchParams(),
   destination: '/app/profiles',
   toastSuccess: vi.fn(),
+  signatureInput: vi.fn(),
   toastError: vi.fn(),
 }));
 
@@ -98,6 +83,9 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('@/app/app/(shell)/dashboard/DashboardDataContext', () => ({
   useDashboardData: () => ({
+    dashboardLoadError: mockState.loadFailed
+      ? { message: 'Unavailable' }
+      : undefined,
     selectedProfile: {
       id: mockState.selectedProfileId,
       settings: {},
@@ -149,20 +137,19 @@ vi.mock('@/components/organisms/profile-sidebar/ProfileSidebarHeader', () => ({
 
 vi.mock('./ProfileContactSidebarSections', () => ({
   PROFILE_SUMMARY_CLASSNAME: 'profile-summary-inset',
-  ProfileBentoView: ({
-    onEditProfile,
-    onManageConnections,
-  }: {
+  ProfileBentoView: (props: {
+    blocker?: { message: string } | null;
     onEditProfile: () => void;
     onManageConnections: (destination: string) => void;
   }) => (
     <div>
-      <button type='button' onClick={onEditProfile}>
+      {props.blocker?.message}
+      <button type='button' onClick={props.onEditProfile}>
         Edit profile
       </button>
       <button
         type='button'
-        onClick={() => onManageConnections(mockState.destination)}
+        onClick={() => props.onManageConnections(mockState.destination)}
       >
         Manage identity
       </button>
@@ -233,7 +220,10 @@ vi.mock('@/features/dashboard/molecules/ProfilePaySurface', () => ({
 }));
 
 vi.mock('@/features/dashboard/molecules/useEmailSignatureMenuAction', () => ({
-  useEmailSignatureMenuAction: () => ({ action: {}, modal: null }),
+  useEmailSignatureMenuAction: (input: unknown) => {
+    mockState.signatureInput(input);
+    return { action: {}, modal: null };
+  },
 }));
 
 vi.mock('@/lib/queries', async () => {
@@ -387,7 +377,22 @@ describe('ProfileContactSidebar a11y', () => {
 
     mockState.previewReady = true;
     const { container } = renderSidebar();
+    expect(container).toHaveTextContent('Profile private.');
     await expectNoA11yViolations(container);
+  });
+});
+
+describe('ProfileContactSidebar email signature', () => {
+  it('builds the signature from the profile alone, not its links', () => {
+    mockState.signatureInput.mockClear();
+    renderSidebar();
+    expect(mockState.signatureInput).toHaveBeenLastCalledWith({
+      name: 'Artist',
+      handle: 'artist',
+      tagline: 'pop • Los Angeles, CA',
+      avatarUrl: null,
+      hideJovieBranding: undefined,
+    });
   });
 });
 
@@ -397,14 +402,7 @@ describe('ProfileContactSidebar optimistic mutation sequencing', () => {
     destination => {
       mockState.destination = destination;
       mockState.routerPush.mockClear();
-      const client = new QueryClient({
-        defaultOptions: { queries: { retry: false } },
-      });
-      render(
-        <QueryClientProvider client={client}>
-          <ProfileContactSidebar />
-        </QueryClientProvider>
-      );
+      renderSidebar();
       fireEvent.click(screen.getByRole('button', { name: 'Manage identity' }));
       expect(mockState.routerPush).toHaveBeenCalledWith(destination);
     }
@@ -458,8 +456,7 @@ describe('ProfileContactSidebar optimistic mutation sequencing', () => {
   });
 
   it('pushes the route when pinned and floats only a transient preview', () => {
-    // Founder call (2026-11-08): an open/pinned rail pushes content; only the
-    // hover/focus preview overlays it.
+    // Only hover and focus previews overlay content. Pinned rails push it.
     const view = renderSidebar();
     expect(screen.getByTestId('profile-contact-sidebar')).toHaveAttribute(
       'data-presentation',
@@ -494,35 +491,48 @@ describe('ProfileContactSidebar optimistic mutation sequencing', () => {
   });
 
   it('keeps explicit mobile dismissal in the read-only profile preview', () => {
-    const client = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
-    render(
-      <QueryClientProvider client={client}>
-        <ProfileContactSidebar />
-      </QueryClientProvider>
-    );
+    renderSidebar();
     expect(screen.getByTestId('profile-contact-sidebar')).toHaveAttribute(
       'data-mobile-dismissal',
       'true'
     );
   });
 
+  it.each(['failed', 'stalled'])(
+    'offers recovery for a %s profile load',
+    status => {
+      vi.useFakeTimers();
+      mockState.previewReady = false;
+      mockState.loadFailed = status === 'failed';
+      try {
+        renderSidebar();
+        if (!mockState.loadFailed) {
+          expect(
+            screen.getByTestId('profile-contact-sidebar-skeleton')
+          ).toBeInTheDocument();
+          act(() => {
+            vi.advanceTimersByTime(10_000);
+          });
+        }
+        const error = screen.getByRole('alert');
+        expectFlatState(error);
+        expect(
+          within(error).getByRole('button', { name: 'Reload page' })
+        ).toBeEnabled();
+        expect(
+          screen.queryByTestId('profile-contact-sidebar-skeleton')
+        ).toBeNull();
+      } finally {
+        mockState.loadFailed = false;
+        vi.useRealTimers();
+      }
+    }
+  );
+
   it('does not expose content readiness while the profile rail is a skeleton', () => {
     mockState.previewReady = false;
 
-    const queryClient = new QueryClient({
-      defaultOptions: {
-        queries: { retry: false },
-        mutations: { retry: false },
-      },
-    });
-    render(
-      <QueryClientProvider client={queryClient}>
-        <ProfileContactSidebar />
-      </QueryClientProvider>
-    );
-
+    renderSidebar();
     const rail = screen.getByTestId('profile-contact-sidebar-skeleton');
     expect(rail).toHaveAttribute('id', 'shell-artist-profile-rail');
     expect(rail).toHaveAttribute('data-close-handler', 'present');
@@ -558,6 +568,9 @@ describe('ProfileContactSidebar optimistic mutation sequencing', () => {
     expect(status).toHaveAttribute('data-state', 'saved');
     expect(screen.getByTestId('profile-contact-tabbed-card')).toBe(card);
     expect(screen.getByTestId('profile-rail-mutation-status')).toBe(status);
+    // Emptied saves '', not null, which would bring the song bio back.
+    await user.click(screen.getByRole('button', { name: 'Empty bio' }));
+    expect(mockState.profileCalls[1]?.variables.updates).toEqual({ bio: '' });
   });
 
   it('serializes one request at a time and coalesces queued values to the newest intent', async () => {

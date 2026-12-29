@@ -23,6 +23,7 @@ import { keepAuthTurnAfterHandleConfirmed } from '@/lib/chat/onboarding-script/h
 import { pickLine } from '@/lib/chat/onboarding-script/script';
 import { ONBOARDING_WIDGET_EVENTS } from '@/lib/chat/onboarding-script/widget-events';
 import { createOnboardingTurnState } from '@/lib/chat/tools/onboarding-tool-impls';
+import { emptyOnboardingProfileDraft } from '@/lib/onboarding/profile-draft';
 import { validateUsername } from '@/lib/validation/username';
 import {
   assistantMessage as assistant,
@@ -35,6 +36,24 @@ import {
 } from './onboarding-script-test-fixtures';
 
 describe('no-Spotify setup path (JOV-17919)', () => {
+  it('takes the typed name to the address and persists it separately from identity', async () => {
+    const messages = [
+      user('Continue Without Spotify', {
+        onboardingEvent: ONBOARDING_WIDGET_EVENTS.ARTIST_NONE_OF_THESE,
+        scratchName: 'Nora Vale',
+      }),
+    ];
+    const turn = await decideFallbackTurn({
+      uiMessages: messages,
+      state: stateFor(messages),
+    });
+    expect(turn.toolEvents[0]?.output).toMatchObject({
+      action: 'spotify_skipped',
+      scratchName: 'Nora Vale',
+    });
+    expect(turn.toolEvents[1]?.output.handle).toBe('noravale');
+  });
+
   it('never suggests a reserved or invalid handle', () => {
     for (const name of ['', 'Artist', 'Admin', '!!!', '21']) {
       const handle = handleFromArtistName(name, 'session-1');
@@ -70,6 +89,24 @@ describe('no-Spotify setup path (JOV-17919)', () => {
     });
     const handle = String(turn.toolEvents[1]?.output.handle);
     expect(handle).not.toBe('artist');
+    expect(validateUsername(handle).isValid).toBe(true);
+  });
+
+  it('takes Start from scratch as the very first turn to the handle, not the role question (JOV-17962)', async () => {
+    const messages = [
+      user('Continue Without Spotify', {
+        onboardingEvent: ONBOARDING_WIDGET_EVENTS.ARTIST_NONE_OF_THESE,
+      }),
+    ];
+    const state = stateFor(messages);
+    // The handler always records a draft from the latest text before routing.
+    state.profileDraft = emptyOnboardingProfileDraft();
+    const turn = await decideFallbackTurn({ uiMessages: messages, state });
+    expect(turn.line.stepId).toBe('handle');
+    const handle = String(
+      turn.toolEvents.find(event => event.toolName === 'checkHandle')?.output
+        .handle
+    );
     expect(validateUsername(handle).isValid).toBe(true);
   });
 

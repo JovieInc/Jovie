@@ -72,7 +72,7 @@ describe('artistContextFromAuthorizedProfile', () => {
       genres: [],
       spotifyFollowers: null,
       spotifyPopularity: null,
-      profileViews: 0,
+      profileViews: null,
       hasSocialLinks: false,
       hasMusicLinks: false,
       tippingStats: {

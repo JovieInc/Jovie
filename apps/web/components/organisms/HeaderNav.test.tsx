@@ -48,6 +48,13 @@ function primaryNav() {
 }
 
 describe('HeaderNav states', () => {
+  it('shows one logo drawing, with no mark beside the name', () => {
+    render(<HeaderNav presentation='marketing-glass' />);
+    const logo = screen.getByTestId('site-logo-link');
+    expect(logo.querySelectorAll('.jovie-wordmark')).toHaveLength(1);
+    expect(logo.querySelector('[data-brand-mark-size]')).toBeNull();
+  });
+
   it('marks the current marketing destination in the primary nav', () => {
     render(
       <HeaderNav
@@ -132,7 +139,7 @@ describe('HeaderNav states', () => {
     );
     expect(
       within(primaryNav()).getByRole('link', { name: 'Log in' }).parentElement
-    ).toHaveClass('gap-4');
+    ).toHaveClass('marketing-header-actions');
   });
 
   it('renders the minimal sign-in text link without a public CTA', async () => {

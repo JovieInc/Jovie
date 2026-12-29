@@ -77,7 +77,7 @@ const HOMEPAGE_STYLES = [
   'components/homepage/v3/cinema.css',
 ] as const;
 
-const PRICE_TEXT = /\$\s?\d|\d+\s?\/\s?mo\b|\bper month\b|\b\d+-day\b/i;
+const PRICE_TEXT = /\$\s?\d+|\d+\s?\/\s?mo\b|\bper month\b|\b\d+-day\b/i;
 
 describe('homepage contract', { timeout: 60_000 }, () => {
   afterEach(() => {
@@ -129,6 +129,8 @@ describe('homepage contract', { timeout: 60_000 }, () => {
     ).toEqual([
       copy.profile.headline,
       copy.releases.headline,
+      'Keep the people who listen.',
+      `Your page is free. Pro is ${getPublicPriceClaim('pro').priceLabel} a month.`,
       copy.claim.headline,
     ]);
   });
@@ -157,11 +159,11 @@ describe('homepage contract', { timeout: 60_000 }, () => {
     const claim = getClaimProfileIntent();
     const { container } = await renderHomePage();
 
-    // The one native GET form hands off the handle to /start.
+    // The one native GET form hands off the artist name to /start.
     expect(container.querySelectorAll('form')).toHaveLength(1);
     expect(screen.getByTestId('homepage-claim-entry')).toHaveAttribute(
       'action',
-      claim.href
+      '/start'
     );
     expect(screen.getByTestId('homepage-claim-entry')).toHaveAttribute(
       'method',
@@ -173,11 +175,11 @@ describe('homepage contract', { timeout: 60_000 }, () => {
       'homepage-close-cta'
     );
     expect(closeCta).toHaveAttribute('type', 'submit');
-    expect(closeCta).toHaveTextContent(claim.label);
+    expect(closeCta).toHaveAccessibleName('Find Artist');
 
     // The hero's primary action is the same claim; one primary action.
     const primary = screen.getByTestId('homepage-primary-cta');
-    expect(primary).toHaveAttribute('href', claim.href);
+    expect(primary).toHaveAttribute('href', '/start');
     expect(primary).toHaveTextContent(claim.label);
     expect(
       container.querySelectorAll('[data-primary-action="true"]')
@@ -189,7 +191,7 @@ describe('homepage contract', { timeout: 60_000 }, () => {
       hrefs.filter(href => /^\/(signup|sign-up|claim)\b/.test(href))
     ).toEqual([]);
     expect(new Set(hrefs.filter(href => /^\/start\b/.test(href)))).toEqual(
-      new Set([claim.href])
+      new Set(['/start', '/start#start-from-scratch'])
     );
   });
 
@@ -204,66 +206,51 @@ describe('homepage contract', { timeout: 60_000 }, () => {
 
   it('leads the hero with what listeners open, not the back office', async () => {
     const { container } = await renderHomePage();
-    const hero = container.querySelector('.hv3-hero');
-    // The lifted panel is the release page a listener opens, as a real
-    // capture of the app (Tim 2026-11-29: truthful screenshots). No drawn
-    // product replica renders anywhere on the page.
+    const hero = container.querySelector('.home-intro');
+    expect(hero?.querySelectorAll('img')).toHaveLength(1);
     expect(
-      hero?.querySelector('.hv3-lift--page [data-real-capture="releasePage"]')
-    ).not.toBeNull();
+      hero?.querySelector('[data-real-capture="profile"]')
+    ).toHaveAttribute('data-priority', 'true');
     expect(
       container.querySelector('.hv3-rp, .hv3-insp, .hv3-pp, .hv3-palette')
     ).toBeNull();
-    // No callout here: any label beside the page crosses the release list
-    // or the box's frame guide, so the selected row and its page speak alone.
     expect(hero?.querySelector('.hv3-callout')).toBeNull();
-    // The masked lift drops outer shadows, so the page keeps an inner edge.
-    expect(read('components/homepage/v3/chapters.css')).toMatch(
-      /\.hv3-phone\.hv3-phone--hero\s*\{[^}]*box-shadow: inset 0 0 0 1px var\(--hv3-b2\);/
-    );
-    // One anchor per id, so each connector finds its own phone.
-    const ids = [...container.querySelectorAll('[data-hv3-anchor]')].map(node =>
-      node.getAttribute('data-hv3-anchor')
-    );
-    expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('shows no prices on the page', async () => {
+  it('derives the one monthly price from the current offer', async () => {
     const { container } = await renderHomePage();
     const main = [...container.querySelectorAll('section')]
       .map(section => section.textContent ?? '')
       .join(' ');
-    expect(main).not.toMatch(PRICE_TEXT);
+    expect(main.match(new RegExp(PRICE_TEXT, 'gi'))).toEqual([
+      getPublicPriceClaim('pro').priceLabel,
+    ]);
     for (const path of HOMEPAGE_SOURCES) {
       expect(read(path), path).not.toMatch(PRICE_TEXT);
     }
   });
 
   it('shows only the featured artist inside the product UI, and nobody else', async () => {
-    const { HOMEPAGE_FEATURED_ARTIST: artist } = await import(
-      '@/data/demoArtists'
-    );
     const { container } = await renderHomePage();
     const sources = [...container.querySelectorAll('section img')].map(image =>
       (image.getAttribute('src') ?? '').replace(/\?v=\w+$/, '')
     );
-    // Tim, 2026-11-12: feature him with his own catalog for now, from the
-    // featured slot, so any opted-in artist can take it later. Only the slot's
-    // images render: no other person, no verified badge.
     const { HOMEPAGE_REAL_CAPTURES } = await import(
       '@/components/homepage/v3/RealCapture'
     );
     const allowed = Object.values(HOMEPAGE_REAL_CAPTURES).map(c =>
       c.src.replace(/\?v=\w+$/, '')
     );
-    expect(artist.name).toBe('Tim White');
+    expect(sources.join(' ')).not.toMatch(/tim-white|template-profile/);
     expect(container.querySelector('.hv3-pp__badge, .hv3-insp__ok')).toBeNull();
     expect(sources.length).toBeGreaterThan(0);
     expect(sources.filter(src => !allowed.includes(src))).toEqual([]);
     expect([...new Set(sources)].sort()).toEqual([...new Set(allowed)].sort());
     expect(container.textContent).not.toContain('Example creator');
-    // The profile capture is the template identity: no face on `/`.
-    expect(HOMEPAGE_REAL_CAPTURES.profile.src).toContain('template-profile');
+
+    expect(HOMEPAGE_REAL_CAPTURES.profile.src).toContain(
+      'homepage-story/profile'
+    );
   });
 
   it('keeps copy in data and free of em dashes and stock promotion', async () => {

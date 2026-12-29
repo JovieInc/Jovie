@@ -97,7 +97,7 @@ describe('CustomerChangelogArchive certificate', () => {
     ).toBeInTheDocument();
   });
 
-  it('drops a failed media frame and keeps the post', async () => {
+  it('restores the artwork and keeps the post', async () => {
     const { container } = render(
       <CustomerChangelogArchive
         months={[
@@ -121,7 +121,12 @@ describe('CustomerChangelogArchive certificate', () => {
     fireEvent.error(
       screen.getByRole('img', { name: 'Inbox showing a qualified brand deal' })
     );
-    expect(container.querySelector('.changelog-entry-media')).toBeNull();
+    expect(
+      container.querySelector('.changelog-entry-media img')
+    ).toHaveAttribute(
+      'src',
+      expect.stringContaining('/images/changelog/sidebar-announcement.webp')
+    );
     expect(
       screen.getByRole('heading', { name: ENTRY.title })
     ).toBeInTheDocument();

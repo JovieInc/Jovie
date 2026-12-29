@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import { expectNoA11yViolations } from '../test-utils/a11y';
 import { JovieWordmark } from './JovieWordmark';
 
 describe('JovieWordmark', () => {
@@ -31,5 +32,16 @@ describe('JovieWordmark', () => {
         ?.getAttribute('stroke-width')
     );
     expect(seam).toBeGreaterThan(5);
+  });
+
+  it('keeps its name for assistive tech, open and folded', async () => {
+    for (const collapsed of [false, true]) {
+      const { container, getByRole, unmount } = render(
+        <JovieWordmark height={16} collapsed={collapsed} />
+      );
+      expect(getByRole('img', { name: 'Jovie' })).toBeInTheDocument();
+      await expectNoA11yViolations(container);
+      unmount();
+    }
   });
 });

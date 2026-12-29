@@ -1,5 +1,8 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { PaidReceipt } from '@/components/organisms/billing/UpgradeConfirmation';
+import { resolveUpgradeNextStep } from '@/lib/billing/upgrade-preview';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 
 const {
   fetchMock,
@@ -55,7 +58,7 @@ vi.mock('@/lib/queries', () => ({
   useBillingStatusQuery: useBillingStatusQueryMock,
 }));
 
-import CheckoutSuccessPage from './page';
+import { CheckoutSuccessClient as CheckoutSuccessPage } from './CheckoutSuccessClient';
 
 function setSearchParams(query: string) {
   searchParamsMock.mockReturnValue(new URLSearchParams(query));
@@ -216,15 +219,155 @@ describe('CheckoutSuccessPage — analytics and shell', () => {
     ).toHaveLength(1);
   });
 
+  const PREVIEW = {
+    artist: {
+      id: 'profile-1',
+      username: 'artist',
+      displayName: 'Artist',
+      avatarUrl: null,
+      bio: null,
+      isVerified: false,
+    },
+    releases: [],
+  } as const;
+
+  it.each([true, false])(
+    'public account with upcoming release %s',
+    async upcoming => {
+      setSearchParams('session_id=cs_test');
+      mockValidatedSessionPlan('pro', true, {
+        profileLive: true,
+        proofPending: false,
+      });
+      mockBilling('pro');
+      const preview = {
+        ...PREVIEW,
+        releases: upcoming
+          ? [
+              {
+                id: 'next',
+                title: 'Horizon',
+                releaseType: 'single' as const,
+                slug: 'next',
+                releaseDate: '2999-01-01',
+                artworkUrl: null,
+                artistNames: ['Artist'],
+              },
+            ]
+          : [],
+      };
+      const { container } = render(
+        <CheckoutSuccessPage
+          preview={preview}
+          nextStep={resolveUpgradeNextStep(preview, Date.now())}
+        />
+      );
+      expect(
+        await screen.findByRole('link', {
+          name: 'Open Jovie',
+        })
+      ).toHaveAttribute('href', '/app');
+      expect(screen.getByText('Get your badge next.')).toBeVisible();
+      expect(screen.queryByText(/countdown|add release/i)).toBeNull();
+      expect(
+        screen.getByRole('button', { name: 'Request Badge' })
+      ).toBeEnabled();
+      expect(screen.queryByText(/Confirm it/)).toBeNull();
+      expect(screen.queryByTestId('checkout-success-status')).toBeNull();
+      await waitFor(() => {
+        expect(trackMock).toHaveBeenCalledWith(
+          'subscription_success',
+          expect.objectContaining({
+            version: 'noEmails',
+          })
+        );
+      });
+      await expectNoA11yViolations(container);
+    }
+  );
+
+  it.each([false, true])(
+    'uses exportable rows and honors an existing badge %s',
+    async verified => {
+      setSearchParams('session_id=cs_test');
+      mockValidatedSessionPlan('pro', true, {
+        profileLive: true,
+        proofPending: false,
+      });
+      mockBilling('pro');
+      render(
+        <CheckoutSuccessPage
+          hasEmails
+          preview={{
+            ...PREVIEW,
+            artist: { ...PREVIEW.artist, isVerified: verified },
+          }}
+        />
+      );
+      await screen.findByTestId('checkout-success-paid');
+      if (verified) {
+        expect(screen.getByRole('link', { name: 'Open Jovie' })).toBeVisible();
+        expect(screen.queryByText(/badge|download/i)).toBeNull();
+      } else {
+        expect(
+          screen.getByText('Download your list, or get your badge next.')
+        ).toBeVisible();
+        expect(
+          screen.getByRole('link', { name: 'Download Your List' })
+        ).toHaveAttribute('href', '/app/contacts?tab=audience&list=all');
+      }
+    }
+  );
+
+  it('shows the shared form only after confirmed payment for a pending claim', async () => {
+    setSearchParams('session_id=cs_test');
+    mockValidatedSessionPlan('pro', true, {
+      profileLive: false,
+      proofPending: true,
+      total: 1725,
+      currency: 'usd',
+      renewsAt: 4070908800,
+    });
+    mockBilling('pro');
+    render(
+      <CheckoutSuccessPage
+        claimStage='proof_needed'
+        claimScreen={
+          <>
+            <span>Shared proof form</span>
+            <PaidReceipt />
+          </>
+        }
+      />
+    );
+    expect(screen.queryByText('Shared proof form')).toBeNull();
+    expect(await screen.findByText('Shared proof form')).toBeVisible();
+    expect(screen.getByTestId('checkout-success-status')).toHaveTextContent(
+      'Paid $17.25.'
+    );
+    expect(screen.queryByText('Request Badge')).toBeNull();
+    await waitFor(() => {
+      expect(pageMock).toHaveBeenCalledWith(
+        'checkout_success',
+        expect.objectContaining({ version: 'proof_needed' })
+      );
+    });
+  });
+
   it('settles in place on verified paid success: no confetti, a status pill and the billing link', async () => {
     showConfirmedPlan('pro');
+    mockValidatedSessionPlan('pro', true, {
+      total: 1725,
+      currency: 'usd',
+      renewsAt: 4070908800,
+    });
     mockBilling('pro');
     render(<CheckoutSuccessPage />);
     expect(screen.queryByTestId('confetti-overlay')).not.toBeInTheDocument();
     expect(
       await screen.findByTestId('checkout-success-status')
-    ).toHaveTextContent('Payment confirmed');
-    expect(screen.getByRole('link', { name: 'Billing page' })).toHaveAttribute(
+    ).toHaveTextContent('Paid $17.25. Renews');
+    expect(screen.getByRole('link', { name: 'Billing' })).toHaveAttribute(
       'href',
       '/billing'
     );
@@ -254,17 +397,17 @@ describe('CheckoutSuccessPage — analytics and shell', () => {
     expect(
       screen.getByRole('button', { name: /check again/i })
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /view billing/i })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /open jovie/i })).toHaveAttribute(
       'href',
-      '/billing'
+      '/app'
     );
     expect(
       screen.queryByRole('button', { name: /retry checkout/i })
     ).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /go home/i })).toHaveAttribute(
-      'href',
-      '/'
-    );
+    expect(
+      screen.queryByText(/your plan has not changed/i)
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/payment received/i)).not.toBeInTheDocument();
   });
 
   it('keeps direct navigation in recovery with no conversion events while billing is still loading', () => {
@@ -280,5 +423,27 @@ describe('CheckoutSuccessPage — analytics and shell', () => {
       'subscription_success',
       expect.any(Object)
     );
+  });
+
+  it('maps legacy founding -> Pro when it matches the validated session plan', async () => {
+    setSearchParams('session_id=cs_test&plan_id=founding');
+    mockValidatedSessionPlan('pro');
+    mockBilling(null);
+    render(<CheckoutSuccessPage />);
+    expect(
+      await screen.findByRole('heading', {
+        name: /you're on jovie pro/i,
+      })
+    ).toBeInTheDocument();
+  });
+
+  it('maps legacy growth -> Max when it matches the validated session plan', async () => {
+    setSearchParams('session_id=cs_test&plan_id=growth');
+    mockValidatedSessionPlan('max');
+    mockBilling(null);
+    render(<CheckoutSuccessPage />);
+    expect(
+      await screen.findByRole('heading', { name: /you're on max/i })
+    ).toBeInTheDocument();
   });
 });

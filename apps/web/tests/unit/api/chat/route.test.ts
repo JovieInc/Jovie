@@ -16,6 +16,14 @@ import {
 } from '@/lib/ovie/summer-transport';
 import { PRODCERT_CHAT_HEALTH_CANARY_EMAIL } from '@/lib/synthetic/prodcert-identities';
 import { makeAccountContext } from './chat-account-context.fixture';
+import {
+  ARTIST_CONTEXT,
+  chatRequest,
+  mockBioCatalog,
+  PROFILE_ID,
+  userMessages,
+  validBody,
+} from './chat-route.fixture';
 
 const hoisted = vi.hoisted(() => ({
   tryHandleAnonymousOnboardingChatMock: vi.fn(),
@@ -29,6 +37,7 @@ const hoisted = vi.hoisted(() => ({
   checkAiChatRateLimitForPlanMock: vi.fn(),
   executeChatTurnMock: vi.fn(),
   reserveChatTurnMock: vi.fn(),
+  fetchArtistContextMock: vi.fn(),
   markChatTurnTerminalMock: vi.fn(),
   persistTerminalAssistantMessageMock: vi.fn(),
   isAdminMock: vi.fn(),
@@ -126,18 +135,17 @@ vi.mock('@/lib/chat/turns', () => ({
   markChatTurnStreaming: vi.fn(),
   markChatTurnTerminal: hoisted.markChatTurnTerminalMock,
   persistTerminalAssistantMessage: hoisted.persistTerminalAssistantMessageMock,
-  recordChatTurnModel: vi.fn(),
+  recordChatTurnModel: vi.fn(async () => undefined),
   TURN_IN_PROGRESS_ERROR_CODE: 'TURN_IN_PROGRESS',
 }));
 
 vi.mock('@/lib/db', () => ({
   db: {},
 }));
-// The canary-exemption tests proceed past rate limiting; the profile access
-// check is denied shallowly so the turn never reaches the model or a deep
-// database mock.
-vi.mock('@/lib/auth/profile-access', () => ({
-  getExactProfileAccess: vi.fn(async () => ({ ok: false, reason: 'denied' })),
+// The canary-exemption tests proceed past rate limiting; a missing artist
+// context is the shallow stop, so the turn never reaches the model.
+vi.mock('@/lib/chat/artist-context.server', () => ({
+  fetchArtistContext: hoisted.fetchArtistContextMock,
 }));
 
 vi.mock('@/lib/utils/logger', () => ({
@@ -185,6 +193,7 @@ vi.mock('@/lib/merch/service', () => ({
 }));
 
 vi.mock('@/lib/services/pitch', () => ({
+  PITCH_PROCEDURE: '',
   buildPitchInput: vi.fn(),
   generatePitchDraft: vi.fn(),
   PITCH_PLATFORMS: [],
@@ -216,6 +225,7 @@ vi.mock('@/lib/services/album-art/storage', () => ({
 }));
 
 vi.mock('@/lib/chat/tools/merch-tools', () => ({
+  createMerchSourceTool: vi.fn(),
   createMerchAlternativeTool: vi.fn(),
   createMerchGenerateTool: vi.fn(),
   createMerchPreviewTool: vi.fn(),
@@ -276,33 +286,6 @@ vi.mock('@/lib/discography/queries', () => ({
 vi.mock('@/lib/discography/slug', () => ({
   generateUniqueSlug: vi.fn(),
 }));
-
-const PROFILE_ID = '550e8400-e29b-41d4-a716-446655440000';
-
-function chatRequest(body: Record<string, unknown>) {
-  return new Request('http://localhost:3000/api/chat', {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      origin: 'http://localhost:3000',
-    },
-    body: JSON.stringify(body),
-  });
-}
-
-function userMessages(text: string) {
-  return [{ id: 'm1', role: 'user', parts: [{ type: 'text', text }] }];
-}
-
-function validBody(overrides: Record<string, unknown> = {}) {
-  return {
-    messages: [
-      { id: 'm1', role: 'user', parts: [{ type: 'text', text: 'hello' }] },
-    ],
-    profileId: PROFILE_ID,
-    ...overrides,
-  };
-}
 
 describe('POST /api/chat guard wiring', () => {
   let POST: typeof import('@/app/api/chat/route')['POST'];
@@ -454,6 +437,94 @@ describe('POST /api/chat guard wiring', () => {
       'pro',
       { skipWeeklyQuota: false }
     );
+  });
+
+  it.each([
+    ['artist@example.com', 1],
+    [PRODCERT_CHAT_HEALTH_CANARY_EMAIL, 0],
+  ])(
+    'gives %s back %i weekly message when the AI refuses before a reply',
+    async (email, times) => {
+      const { aiChatWeeklyPlanAwareLimiter } = await import(
+        '@/lib/rate-limit/limiters'
+      );
+      const refund = vi
+        .spyOn(aiChatWeeklyPlanAwareLimiter, 'refund')
+        .mockResolvedValue(true);
+      hoisted.resolveChatAccountContextMock.mockResolvedValue(
+        makeAccountContext({ email })
+      );
+      const refusal = Object.assign(new Error('Project budget exceeded.'), {
+        name: 'GatewayBudgetExceededError',
+      });
+      hoisted.executeChatTurnMock.mockImplementation(async input => {
+        await input.onStreamError(refusal, { replyStarted: false });
+        return {
+          streamResult: { toUIMessageStreamResponse: () => new Response() },
+        };
+      });
+
+      await POST(
+        chatRequest(
+          validBody({ profileId: undefined, artistContext: ARTIST_CONTEXT })
+        )
+      );
+
+      expect(hoisted.executeChatTurnMock).toHaveBeenCalledTimes(1);
+      expect(refund).toHaveBeenCalledTimes(times);
+      refund.mockRestore();
+    }
+  );
+
+  it('keeps Spotify artist and release metrics out of the bio tool', async () => {
+    const buildArtistBioDraft = await mockBioCatalog();
+    hoisted.getSessionContextMock.mockResolvedValueOnce({
+      user: { id: 'u' },
+      profile: { id: PROFILE_ID },
+    });
+    hoisted.fetchArtistContextMock.mockResolvedValueOnce({
+      ...ARTIST_CONTEXT,
+      displayName: 'Synthetic Orchard',
+      spotifyFollowers: 7_654_321,
+      spotifyPopularity: 93,
+    });
+    hoisted.executeChatTurnMock.mockResolvedValueOnce({
+      streamResult: { toUIMessageStreamResponse: () => new Response() },
+    });
+    await POST(
+      chatRequest(validBody({ messages: userMessages('Write my bio') }))
+    );
+    const { tools } = hoisted.executeChatTurnMock.mock.calls[0][0];
+    const result = await tools.writeWorldClassBio.execute({});
+    expect(result).toMatchObject({
+      success: true,
+      releaseContext: [{ title: 'Synthetic Sunrise' }],
+    });
+    expect(
+      JSON.stringify([buildArtistBioDraft.mock.calls, result])
+    ).not.toMatch(
+      /spotifyFollowers|spotifyPopularity|7,?654,?321|\b(?:93|87)\b/
+    );
+  });
+
+  it('answers a bare "yes" with the saved question in front of it', async () => {
+    const session = { user: { id: 'u' }, profile: { id: PROFILE_ID } };
+    hoisted.getSessionContextMock.mockResolvedValueOnce(session);
+    hoisted.fetchArtistContextMock.mockResolvedValueOnce(ARTIST_CONTEXT);
+    hoisted.reserveChatTurnMock.mockResolvedValueOnce({
+      outcome: 'reserved',
+      conversationId: 'c',
+      turn: { id: 't' },
+      earlierTurns: [{ ...userMessages('Plan it?')[0], role: 'assistant' }],
+    });
+    hoisted.executeChatTurnMock.mockResolvedValueOnce({
+      streamResult: { toUIMessageStreamResponse: () => new Response() },
+    });
+    const sent = { clientTurnId: 'turn-0002', messages: userMessages('yes') };
+    await POST(chatRequest(validBody({ conversationId: 'c', ...sent })));
+    expect(hoisted.executeChatTurnMock.mock.calls[0]?.[0]).toMatchObject({
+      uiMessages: [{ role: 'assistant' }, { role: 'user' }],
+    });
   });
 
   it('returns 429 with Retry-After and rate-limit headers when the plan-aware limiter is exhausted, without dispatching the LLM', async () => {

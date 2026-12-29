@@ -1,14 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 let keyboardVisible = false;
 
-vi.mock('@clerk/nextjs', () => ({
-  SignOutButton: ({ children }: { readonly children: ReactNode }) => children,
-}));
-
 vi.mock('@jovie/ui', () => ({
+  PlainButton: 'button',
   Button: ({ children }: { readonly children: ReactNode }) => (
     <button type='button'>{children}</button>
   ),
@@ -40,10 +37,6 @@ vi.mock('@jovie/ui', () => ({
   }) => children,
 }));
 
-vi.mock('@/components/atoms/BrandLogo', () => ({
-  BrandLogo: () => <svg aria-hidden='true' data-testid='brand-logo' />,
-}));
-
 vi.mock('@/hooks/useMobileKeyboard', () => ({
   useMobileKeyboard: () => ({ isKeyboardVisible: keyboardVisible }),
 }));
@@ -58,26 +51,46 @@ vi.mock('@/components/providers/ResolvedClientProviders', () => ({
     children,
 }));
 
-vi.mock('@/lib/flags/client', () => ({
-  AppFlagProvider: ({ children }: { readonly children: ReactNode }) => children,
-}));
-
 vi.mock('@/lib/flags/server', () => ({
   getAppFlagsSnapshot: vi.fn().mockResolvedValue({}),
 }));
 
 vi.mock('@/components/molecules/LoadingSkeleton', () => ({
   AuthFormSkeleton: () => <div>Loading auth form</div>,
+  LoadingSkeleton: () => <div aria-hidden='true' />,
 }));
 
 import AuthRouteLayout from '@/app/(auth)/layout';
 import ErrorPageLoading from '@/app/error/user-creation-failed/loading';
 import UserCreationFailedPage from '@/app/error/user-creation-failed/page';
 import OnboardingCheckoutLoading from '@/app/onboarding/checkout/loading';
+
+const resolveWaitlistUser = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/auth/gate', async () => ({
+  ...(await vi.importActual('@/lib/auth/canonical-user-state')),
+  resolveUserState: resolveWaitlistUser,
+  getWaitlistAccess: async () => ({ entryId: 'entry', status: 'waitlisted' }),
+  getWaitlistReservedHandle: async () => 'miravale',
+}));
+vi.mock('@/lib/waitlist/settings', () => ({
+  isWaitlistGateEnabled: async () => true,
+}));
+vi.mock('@/lib/waitlist/held-admission', () => ({
+  readReturnOptions: async () => ({
+    recheckAdmission: false,
+    placesOpenAt: null,
+  }),
+}));
+vi.mock('@/lib/errors/capture', () => ({ captureErrorInSentry: vi.fn() }));
+
+import WaitlistError from '@/app/waitlist/error';
+import WaitlistInvitePage from '@/app/waitlist/invite/page';
 import WaitlistRouteLayout from '@/app/waitlist/layout';
+import WaitlistPage from '@/app/waitlist/page';
 import { AuthLayout } from '@/components/features/auth/AuthLayout';
 
 describe('AuthLayout', () => {
+  afterEach(() => vi.unstubAllEnvs());
   beforeEach(() => {
     keyboardVisible = false;
   });
@@ -115,36 +128,76 @@ describe('AuthLayout', () => {
     expect(screen.getByRole('main')).toHaveTextContent('Auth form body');
   });
 
-  it('keeps one main landmark in the standalone waitlist route', async () => {
-    render(
-      await WaitlistRouteLayout({
-        children: (
-          <AuthLayout formTitle='Continue to Jovie'>
-            <div>Waitlist form body</div>
-          </AuthLayout>
-        ),
-      })
-    );
-
-    expect(screen.getAllByRole('main')).toHaveLength(1);
-    expect(screen.getByRole('main')).toHaveTextContent('Waitlist form body');
-  });
+  it.each([
+    ['held', /Your address is saved/],
+    ['invite', /Invite link missing/],
+    ['error', /couldn.t load this page/],
+    ['auth error', /temporarily unavailable/],
+    ['public landing', /Join the waitlist/],
+  ] as const)(
+    'keeps one main landmark in the standalone waitlist route: %s',
+    async (route, copy) => {
+      vi.stubEnv('FEATURE_PUBLIC_SIGNUP_CLOSED', 'true');
+      resolveWaitlistUser.mockResolvedValue({
+        state: route === 'held' ? 'WAITLIST_PENDING' : 'UNAUTHENTICATED',
+        context: { email: route === 'held' ? 'artist@example.com' : null },
+      });
+      let children: ReactNode;
+      if (route === 'invite') {
+        children = await WaitlistInvitePage({
+          searchParams: Promise.resolve({}),
+        });
+      } else if (route === 'error' || route === 'auth error') {
+        children = (
+          <WaitlistError
+            error={
+              new Error(route === 'error' ? 'page failed' : 'Clerk unavailable')
+            }
+            reset={vi.fn()}
+          />
+        );
+      } else {
+        children = await WaitlistPage();
+      }
+      render(await WaitlistRouteLayout({ children }));
+      expect(screen.getAllByRole('main')).toHaveLength(1);
+      expect(screen.getByRole('main')).toHaveTextContent(copy);
+    }
+  );
 
   it('keeps one main landmark on account-creation recovery', () => {
     render(<UserCreationFailedPage />);
 
     expect(screen.getAllByRole('main')).toHaveLength(1);
-    expect(screen.getByRole('main')).toHaveTextContent('Account setup error');
+    expect(screen.getByRole('main')).toHaveTextContent(
+      "Your account isn't ready"
+    );
+    expect(screen.getByText('Nothing you typed is lost')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Try Again' })).toHaveAttribute(
+      'href',
+      '/app'
+    );
+    expect(screen.getByRole('link', { name: 'Get Help' })).toHaveAttribute(
+      'href',
+      'mailto:support@jov.ie'
+    );
+    expect(screen.getByRole('main')).not.toHaveTextContent(
+      /USER_CREATION_FAILED|error code/i
+    );
   });
 
-  it.each([
-    ['account recovery', ErrorPageLoading],
-    ['onboarding checkout', OnboardingCheckoutLoading],
-  ])('keeps one main landmark while standalone %s loads', (_, Loading) => {
-    render(<Loading />);
+  it('keeps one main landmark while standalone account recovery loads', () => {
+    render(<ErrorPageLoading />);
 
     expect(screen.getAllByRole('main')).toHaveLength(1);
     expect(screen.getByRole('main')).toHaveTextContent('Loading auth form');
+  });
+
+  it('keeps one main landmark while the upgrade page loads (JOV-17982)', () => {
+    render(<OnboardingCheckoutLoading />);
+
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument();
   });
 
   it('keeps the homepage logo link available when the split rail is shown', async () => {

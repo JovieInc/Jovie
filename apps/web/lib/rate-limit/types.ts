@@ -32,7 +32,7 @@ export interface RateLimitResult {
    * Backend that produced this decision. Reports the path actually taken,
    * not merely whether a Redis client object exists.
    */
-  backend?: 'redis' | 'memory' | 'unavailable';
+  backend?: 'redis' | 'postgres' | 'memory' | 'unavailable';
 }
 
 /**
@@ -89,7 +89,7 @@ export interface RateLimitStatus {
 export type RateLimitReadResult =
   | {
       readonly available: true;
-      readonly backend: 'redis' | 'memory';
+      readonly backend: 'redis' | 'postgres' | 'memory';
       readonly limit: number;
       readonly remaining: number;
       /** Null when the selected memory bucket has no active window. */
@@ -161,6 +161,16 @@ export interface PlanAwareRateLimiter {
    * @param plan - The user's plan tier (null/undefined defaults to 'free')
    */
   limit(identifier: string, plan: PlanInput): Promise<RateLimitResult>;
+
+  /**
+   * Give back the one unit `charge` took. Pass the plan it was taken on, and
+   * refund each charge at most once. Resolves false when nothing was returned.
+   */
+  refund(
+    identifier: string,
+    plan: PlanInput,
+    charge: RateLimitResult
+  ): Promise<boolean>;
 
   /**
    * Get current status without incrementing the counter.

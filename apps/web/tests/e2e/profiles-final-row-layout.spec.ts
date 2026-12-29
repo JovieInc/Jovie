@@ -197,8 +197,12 @@ test('keeps page identity and review status readable at narrow widths', async ({
       success: true,
       suggestions: expect.any(Array),
     });
+    const count = JSON.parse(response.body).suggestions.length;
     await page
-      .getByRole('button', { name: /^Review Suggestions \(\d+\)$/ })
+      .getByRole('button', {
+        name: count ? `Review Suggestions (${count})` : 'Review Suggestions',
+        exact: true,
+      })
       .click();
     await expect(
       page.getByTestId('suggested-connections-review')

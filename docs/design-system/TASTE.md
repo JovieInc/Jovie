@@ -20,7 +20,7 @@ Read this first for anything a person sees. Where another design file disagrees,
 11. No eyebrow unless the section can't be understood without it.
 
 ## Layout
-12. Centred hero over one full-width stage. No text on one side with a picture on the other.
+12. Layout follows what is shown. A full app screen sits centred under the copy. One compact product, large and real, may sit beside left-aligned copy. Never two columns of words, never a small product lost in half a screen.
 13. Space separates. If a line is truly needed, it fades out at both ends. No grid lines, no boxes round groups, no card in a card.
 14. Things share edges. Pick one left edge and one right edge and hold them.
 15. No black half-page. Little content means a smaller layout, not a hole.
@@ -37,20 +37,20 @@ Read this first for anything a person sees. Where another design file disagrees,
 22. Circles are for people. Corner size grows with the picture. Nothing is fully rounded.
 
 ## Controls
-23. Flat. No bevel, no fake 3D, no inner highlight. Shadow only separates.
+23. Flat. No bevel, no fake 3D, no inner highlight. Shadow only separates. At rest nothing in the sidebar has a border or a ring, and a row has no fill until you point at it. What's new is the one card there: its picture, one button, no border. A row shows its menu button only when you point at that row.
 24. The focus ring wraps the whole field, icon included.
 25. Same job, same component. Never build a second one.
 
 ## States
 26. Design all of them before calling it done: loading, empty, first use, one, many, too long, error, offline, no permission.
-27. An empty state says what happens next and offers one action. It never says only that it is empty.
+27. An empty state says what happens next and offers one action. It never says only that it is empty. A section with nothing in it and nothing to do is left out.
 28. Numbers are neutral. A number we don't have is left out, never shown as a dash or made up.
 
 ## Motion
 29. Motion has to be earned. It explains a change, then stops. Respect reduced motion.
 
 ## Words
-30. Short, plain, specific. Say what the artist gets. Say launch. Never say "made with Jovie".
+30. Short, plain, specific. No words for our own machinery, and no raw error text. Say what the artist gets. Say launch. Never say "made with Jovie".
 
 ## Before you ship
 31. Look at the real render at 390 and 1440, in its states, beside the approved picture. Name three things wrong with it. Fix them.

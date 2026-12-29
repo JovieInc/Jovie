@@ -8,7 +8,9 @@ import { and, desc, sql as drizzleSql, eq, not } from 'drizzle-orm';
 import type { withDbSessionTx } from '@/lib/auth/session';
 import { users } from '@/lib/db/schema/auth';
 import { creatorProfiles, userProfileClaims } from '@/lib/db/schema/profiles';
+import { firstPublication } from '@/lib/email/first-publication';
 import { captureError } from '@/lib/error-tracking';
+import { publicationForEdit } from '@/lib/profile/publication-for-edit';
 import type { CompletionResult, CreatorProfile } from './types';
 
 type DbTransaction = Parameters<Parameters<typeof withDbSessionTx>[0]>[0];
@@ -24,6 +26,10 @@ export async function createUserAndProfile(
   trimmedDisplayName: string
 ): Promise<CompletionResult> {
   try {
+    // The stored function only creates a new, artistless page and publishes it.
+    if (!(await publicationForEdit({ current: null })).isPublic) {
+      throw new Error('Profile publication unavailable');
+    }
     const result = await tx.execute(
       drizzleSql<{ profile_id: string }>`
         SELECT create_profile_with_user(
@@ -39,6 +45,7 @@ export async function createUserAndProfile(
       ? String(result.rows[0].profile_id)
       : null;
 
+    if (profileId) firstPublication(profileId);
     return {
       username: normalizedUsername,
       status: 'created',
@@ -70,7 +77,7 @@ export async function createProfileForExistingUser(
         username: normalizedUsername,
         usernameNormalized: normalizedUsername,
         displayName: trimmedDisplayName,
-        isPublic: true,
+        ...(await publicationForEdit({ current: null })),
         isClaimed: true,
         claimedAt: new Date(),
         onboardingCompletedAt: new Date(),
@@ -85,6 +92,7 @@ export async function createProfileForExistingUser(
 
     // Set active_profile_id on the user so auth/session joins resolve correctly
     if (profile?.id) {
+      firstPublication(profile.id, userId);
       await tx
         .update(users)
         .set({ activeProfileId: profile.id, updatedAt: new Date() })
@@ -135,8 +143,11 @@ export async function updateExistingProfile(
         usernameNormalized: normalizedUsername,
         displayName: nextDisplayName,
         onboardingCompletedAt: profile.onboardingCompletedAt ?? new Date(),
-        isPublic: drizzleSql`CASE ${creatorProfiles.ownerPublicationChoice}
-          WHEN false THEN false WHEN true THEN ${creatorProfiles.isPublic} ELSE true END`,
+        ...(await publicationForEdit({
+          current: profile,
+          tx,
+          displayName: nextDisplayName,
+        })),
         isClaimed: true,
         claimedAt: profile.claimedAt ?? new Date(),
         updatedAt: new Date(),

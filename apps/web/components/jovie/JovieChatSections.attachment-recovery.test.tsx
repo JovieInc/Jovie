@@ -12,7 +12,10 @@ vi.mock('./components', () => ({
   ErrorDisplay: () => null,
   ScrollToBottom: () => null,
 }));
-vi.mock('./components/ChatUsageAlert', () => ({ ChatUsageAlert: () => null }));
+vi.mock(
+  './components/ChatUsageAlert',
+  () => import('@/tests/fixtures/chat-usage-slot')
+);
 vi.mock('@/components/organisms/o-presence/PageComposerHost', () => ({
   PageComposerHost: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));

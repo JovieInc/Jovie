@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { spawnSync } from 'node:child_process';
 // Release and certify gates for `jovie link` (canon/RELEASE_LOOP.md).
 //
 // Runs the release-gate corpus through a real CLI binary against production,
@@ -9,9 +10,9 @@
 //   node scripts/release-gate.mjs --bin <cli.js> --ratchet   # after a launch
 //
 // Exit 0 = pass, 1 = fail, 2 = inconclusive (too many rate-limited calls).
-// Positive corpus cases already have links, so a run writes nothing new.
-import { spawnSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+// Hosted probes must never invoke the create-capable link command.
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { percentile } from '../../../scripts/lib/stats.mjs';
@@ -22,156 +23,166 @@ const here = dirname(fileURLToPath(import.meta.url));
 export const LOOP_PATH = resolve(here, '../../../canon/release-loop.json');
 export const DEFAULT_GATE = 'cli-smart-link-release@1';
 
-/** Exit codes the CLI documents for `link` (README). Anything else is a bad call. */
-export const DOCUMENTED_EXITS = new Set([0, 3, 10, 11, 12, 13, 14, 15, 16]);
-const RATE_LIMITED_EXIT = 10;
-/** Exits that mean the service could not answer (counted against reliability). */
-const SERVICE_FAILURE_EXITS = new Set([13, 14, 16]);
+export const DOCUMENTED_EXITS = new Set([
+  0, 1, 2, 3, 10, 11, 12, 13, 14, 15, 16, 17,
+]);
 
-/** Parse one CLI invocation into an observation. Pure. */
 export function observe({ status, stdout, ms }) {
   let json = null;
   try {
-    json = stdout?.trim() ? JSON.parse(stdout.trim().split('\n')[0]) : null;
+    json = JSON.parse(stdout);
   } catch {
-    json = null;
+    /* Missing or multiple replies fail closed. */
   }
   return { exit: status, ms, json };
 }
 
-/** Score a single case against its expectation. Pure. */
-export function scoreCase(testCase, obs, groupCodes) {
-  const { expect } = testCase;
-  const base = { id: testCase.id, exit: obs.exit, ms: obs.ms };
-  if (obs.exit === RATE_LIMITED_EXIT) {
-    return { ...base, outcome: 'inconclusive', reason: 'rate limited' };
-  }
-  if (obs.exit === null || !DOCUMENTED_EXITS.has(obs.exit)) {
-    return {
-      ...base,
-      outcome: 'wrong',
-      reliable: false,
-      reason: `undocumented exit ${obs.exit}`,
-    };
-  }
-  const reliable = !SERVICE_FAILURE_EXITS.has(obs.exit);
-  const status = obs.json?.status;
-  const wrote =
-    obs.exit === 0 && (status === 'created' || status === 'existing');
+// A candidate must be usable as the next track input. Never trust a label.
+function providerOf(value) {
+  if (typeof value !== 'string' || !URL.canParse(value)) return null;
+  const url = new URL(value);
+  if (url.protocol !== 'https:' || url.port || url.username || url.password)
+    return null;
+  const { hostname, pathname } = url;
+  if (
+    hostname === 'open.spotify.com' &&
+    /^\/(?:intl-[a-z]{2}\/)?track\/[A-Za-z0-9]{22}\/?$/.test(pathname)
+  )
+    return 'spotify';
+  if (
+    /^(www\.)?deezer\.com$/.test(hostname) &&
+    /^\/(?:[a-z]{2}\/)?track\/\d+\/?$/.test(pathname)
+  )
+    return 'deezer';
+  if (
+    hostname === 'music.apple.com' &&
+    (/^\/[a-z]{2}\/song\/(?:[^/]+\/)?\d+\/?$/.test(pathname) ||
+      (/^\/[a-z]{2}\/album\/(?:[^/]+\/)?\d+\/?$/.test(pathname) &&
+        /^\d+$/.test(url.searchParams.getAll('i').join(','))))
+  )
+    return 'apple_music';
+  return null;
+}
 
-  if (expect.kind === 'reject') {
-    if (wrote) {
-      return {
-        ...base,
-        status,
-        outcome: 'wrong_recording',
-        reliable,
-        reason: `wrote a link (${status}) for an input that must be rejected`,
-      };
-    }
-    return expect.exitCodes.includes(obs.exit)
-      ? { ...base, outcome: 'correct', reliable }
-      : {
-          ...base,
-          outcome: 'wrong',
-          reliable,
-          reason: `exit ${obs.exit}, expected ${expect.exitCodes.join(' or ')}`,
-        };
-  }
+const present = value => typeof value === 'string' && value.trim().length > 0;
+const usable = c =>
+  present(c?.title ?? c?.name) &&
+  present(c?.artist) &&
+  providerOf(c?.url) !== null;
 
-  if (expect.kind === 'choice') {
-    if (wrote) {
-      return {
-        ...base,
-        status,
-        outcome: 'wrong_recording',
-        reliable,
-        reason: 'linked an ambiguous name instead of offering a choice',
-      };
-    }
-    return obs.exit === 3
-      ? { ...base, outcome: 'correct', reliable }
-      : {
-          ...base,
-          outcome: 'wrong',
-          reliable,
-          reason: `exit ${obs.exit}, expected 3`,
-        };
-  }
-
-  // expect.kind === 'link'
-  if (!wrote) {
-    return {
-      ...base,
-      outcome: 'wrong',
-      reliable,
-      reason: `no link (exit ${obs.exit}, status ${status ?? 'none'})`,
-    };
-  }
-  const code = obs.json.code;
-  const providers = (obs.json.providers ?? []).map(p =>
-    `${p.key} ${p.label}`.toLowerCase()
-  );
-  const result = {
-    ...base,
+export function scoreCase({ id, expect }, { exit, ms, json }) {
+  const status = json?.status;
+  const error = json?.error?.apiCode ?? json?.error?.code;
+  const base = {
+    id,
+    exit,
+    ms,
     status,
-    code,
-    pageUrl: obs.json.pageUrl ?? null,
-    title: obs.json.title ?? null,
-    ...(expect.crossProvider
-      ? {
-          crossProvider: providers.some(p =>
-            p.includes(expect.crossProvider.toLowerCase())
-          ),
-        }
-      : {}),
+    ...(expect.crossProvider ? { crossProvider: false } : {}),
   };
-  if (
-    expect.titleIncludes &&
-    !String(obs.json.title ?? '').includes(expect.titleIncludes)
+  const fail = (reason, outcome = 'wrong', reliable = false) => ({
+    ...base,
+    outcome,
+    reliable,
+    reason,
+  });
+  const pass = { ...base, outcome: 'correct', reliable: true };
+  const linked =
+    status === 'created' ||
+    status === 'existing' ||
+    ['pageUrl', 'shortUrl', 'claimUrl', 'code'].some(k => json?.[k] != null);
+  if (linked && expect.kind !== 'link')
+    return fail('unexpected link', 'wrong_recording');
+  if (exit === 10 || (exit === 1 && error === 'RATE_LIMITED'))
+    return { ...base, outcome: 'inconclusive', reason: 'rate limited' };
+  if (!DOCUMENTED_EXITS.has(exit) || !json)
+    return fail('missing or invalid response');
+  if (expect.kind === 'reject') {
+    return exit === expect.exit &&
+      error === expect.error &&
+      !status &&
+      !json.candidates &&
+      !json.links
+      ? pass
+      : fail('expected explicit rejection');
+  }
+  if (json.error || ![0, 3].includes(exit))
+    return fail(error ?? 'command failed');
+  const track =
+    exit === 0 &&
+    json.kind === 'track' &&
+    Array.isArray(json.links) &&
+    Array.isArray(json.candidates);
+  if (expect.kind === 'choice') {
+    const choice =
+      (track && status === 'ambiguous' && json.links.length === 0) ||
+      (exit === 3 && status === 'needs_choice' && !json.links);
+    return choice &&
+      Array.isArray(json.candidates) &&
+      json.candidates.length &&
+      json.candidates.every(usable)
+      ? pass
+      : fail(
+          'expected usable choices without a link',
+          status === 'resolved' ? 'wrong_recording' : 'wrong'
+        );
+  }
+  if (expect.kind === 'unknown') {
+    return track &&
+      status === 'no_match' &&
+      !json.links.length &&
+      !json.candidates.length
+      ? pass
+      : fail(
+          'expected no match',
+          status === 'resolved' ? 'wrong_recording' : 'wrong'
+        );
+  }
+  // Only isolated reuse fixtures can supply an independently pinned link.
+  const reuse = expect.kind === 'link';
+  if (reuse) {
+    if (
+      exit !== 0 ||
+      status !== 'existing' ||
+      !present(expect.pageUrl) ||
+      expect.pageUrl !== json.pageUrl ||
+      typeof expect.code !== 'string' ||
+      expect.code !== json.code
+    )
+      return fail('unexpected link identity', 'duplicate');
+  } else if (
+    expect.kind !== 'track' ||
+    !track ||
+    status !== 'resolved' ||
+    json.candidates.length
   ) {
-    return {
-      ...result,
-      outcome: 'wrong_recording',
-      reliable,
-      reason: `wrong recording: title ${obs.json.title}`,
-    };
+    return fail('expected a resolved track');
   }
   if (
-    expect.artistIncludes &&
-    !String(obs.json.artist ?? '').includes(expect.artistIncludes)
+    !present(expect.title) ||
+    !present(expect.artist) ||
+    json.title !== expect.title ||
+    json.artist !== expect.artist ||
+    (expect.isrc !== undefined && json.isrc !== expect.isrc)
   ) {
-    return {
-      ...result,
-      outcome: 'wrong_recording',
-      reliable,
-      reason: `wrong recording: artist ${obs.json.artist}`,
-    };
+    return fail('wrong title, artist or edition', 'wrong_recording', true);
   }
-  if (
-    expect.pageUrlIncludes &&
-    !String(obs.json.pageUrl ?? '').includes(expect.pageUrlIncludes)
-  ) {
-    return {
-      ...result,
-      outcome: 'duplicate',
-      reliable,
-      reason: `made ${obs.json.pageUrl} instead of returning the claimed page ${expect.pageUrlIncludes}`,
-    };
-  }
-  if (expect.group) {
-    const anchor = groupCodes.get(expect.group);
-    if (anchor === undefined) groupCodes.set(expect.group, code);
-    else if (anchor !== code) {
-      return {
-        ...result,
-        outcome: 'duplicate',
-        reliable,
-        reason: `second link ${code} for a recording that already has ${anchor}`,
-      };
-    }
-  }
-  return { ...result, outcome: 'correct', reliable };
+  const links = reuse ? json.providers : json.links;
+  const valid = Array.isArray(links)
+    ? links.filter(
+        l =>
+          present(l?.url) &&
+          providerOf(l.url) === (reuse ? l.key : l.provider) &&
+          providerOf(l.url) !== null
+      )
+    : [];
+  if (!valid.length || (expect.url && !valid.some(l => l.url === expect.url)))
+    return fail('missing recording URL', 'wrong_recording');
+  if (expect.crossProvider)
+    pass.crossProvider = valid.some(
+      l => providerOf(l.url) === expect.crossProvider
+    );
+  return { ...pass, title: json.title, artist: json.artist, isrc: json.isrc };
 }
 
 /** Aggregate case results into gate metrics. Pure. */
@@ -194,8 +205,14 @@ export function metrics(results) {
     wrong_recording_rate: wrongRecording,
     duplicate_rate: duplicate,
     bad_call_rate: wrongRecording + duplicate,
+    p95_resolution_ms: percentile(
+      conclusive.filter(r => r.status === 'resolved').map(r => r.ms),
+      95
+    ),
     p95_existing_ms: percentile(
-      conclusive.filter(r => r.status === 'existing').map(r => r.ms),
+      conclusive
+        .filter(r => r.status === 'existing' && r.outcome === 'correct')
+        .map(r => r.ms),
       95
     ),
   };
@@ -296,13 +313,43 @@ function parseArgs(argv) {
   return args;
 }
 
-function runCli(bin, input) {
+export function readArgs(input) {
+  if (!input.trim() || input.startsWith('-'))
+    throw new Error('Unsafe corpus input');
+  const pair = /^(.+?) - (.+)$/.exec(input);
+  if (pair)
+    return [
+      'music',
+      'resolve',
+      pair[2],
+      '--kind',
+      'track',
+      '--artist',
+      pair[1],
+      '--json',
+    ];
+  const infer =
+    /^https:\/\/(?:open\.spotify\.com|music\.apple\.com|(?:www\.)?deezer\.com)\//i.test(
+      input
+    );
+  return [
+    'music',
+    'resolve',
+    input,
+    ...(infer ? [] : ['--kind', 'track']),
+    '--json',
+  ];
+}
+
+export function runCli(bin, input) {
   const started = process.hrtime.bigint();
-  const res = spawnSync(process.execPath, [bin, 'link', input, '--json'], {
+  const res = spawnSync(process.execPath, [bin, ...readArgs(input)], {
     encoding: 'utf8',
-    timeout: 30_000,
+    timeout: 40_000,
+    killSignal: 'SIGKILL',
     env: {
       ...process.env,
+      JOVIE_TIMEOUT_MS: '25000',
       NODE_USE_ENV_PROXY: process.env.NODE_USE_ENV_PROXY ?? '1',
     },
   });
@@ -310,7 +357,21 @@ function runCli(bin, input) {
   return observe({ status: res.status, stdout: res.stdout, ms });
 }
 
-export function main(argv = process.argv.slice(2)) {
+async function servedBuild() {
+  try {
+    const res = await fetch('https://jov.ie/api/health/build-info', {
+      signal: AbortSignal.timeout(5000),
+      redirect: 'error',
+    });
+    const sha = (await res.json()).commitSha;
+    return res.ok && /^[0-9a-f]{40}$/.test(sha) ? sha : null;
+  } catch {
+    return null;
+  }
+}
+const digest = data => createHash('sha256').update(data).digest('hex');
+
+export async function main(argv = process.argv.slice(2)) {
   const args = parseArgs(argv);
   if (!args.bin) {
     console.error(
@@ -332,16 +393,51 @@ export function main(argv = process.argv.slice(2)) {
       'utf8'
     )
   );
-  const groupCodes = new Map();
-  const results = corpus.cases.map(c =>
-    scoreCase(c, runCli(args.bin, c.input), groupCodes)
+
+  const version = spawnSync(
+    process.execPath,
+    [args.bin, '--version', '--json'],
+    { encoding: 'utf8', timeout: 5000, killSignal: 'SIGKILL' }
   );
+  const dir = dirname(resolve(args.bin));
+  const files = readdirSync(dir, { withFileTypes: true })
+    .filter(f => f.isFile() && f.name.endsWith('.js'))
+    .map(f => f.name)
+    .sort();
+  const before = await servedBuild();
+  if (corpus.cases.some(c => c.expect.kind === 'link'))
+    throw new Error('Hosted probes cannot certify reuse');
+  const results = corpus.cases.map(c =>
+    scoreCase(c, runCli(args.bin, c.input))
+  );
+  const after = await servedBuild();
   const m = metrics(results);
   const decision = judge(gate, m);
+  if (!before || before !== after) {
+    decision.verdict = 'inconclusive';
+    decision.failures.push('served build unknown or changed');
+  }
   const receipt = {
     gate: args.gate,
     at: new Date().toISOString(),
     bin: args.bin,
+    mode: 'read-only',
+    revisions: {
+      servedBefore: before,
+      servedAfter: after,
+      cliVersion: observe(version).json?.version ?? null,
+      cliSha256: digest(
+        JSON.stringify([
+          digest(readFileSync(args.bin)),
+          ...files.map(name => [
+            name,
+            digest(readFileSync(resolve(dir, name))),
+          ]),
+        ])
+      ),
+      scorerSha256: digest(readFileSync(fileURLToPath(import.meta.url))),
+      corpusSha256: digest(JSON.stringify(corpus)),
+    },
     metrics: m,
     thresholds: gate.thresholds,
     ...decision,
@@ -366,6 +462,7 @@ export function main(argv = process.argv.slice(2)) {
     'cross_provider',
     'wrong_recording_rate',
     'duplicate_rate',
+    'p95_resolution_ms',
     'p95_existing_ms',
   ]
     .map(k => `${k} ${show(k, m[k])}`)
@@ -379,5 +476,5 @@ if (
   process.argv[1] &&
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
-  process.exitCode = main();
+  process.exitCode = await main();
 }

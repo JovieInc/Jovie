@@ -3,6 +3,7 @@ import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { del, put } from '@vercel/blob';
 import { and, count, desc, sql as drizzleSql, eq, exists } from 'drizzle-orm';
+import { privateBlobOptions } from '@/lib/blob/private-store';
 import { runAtomicDbOperation } from '@/lib/db/legacy-transaction';
 import { libraryAssetApprovalStatuses } from '@/lib/db/schema/library';
 import {
@@ -63,9 +64,9 @@ async function findApproval(
   );
 }
 
-async function removeAttempt(keys: string[]) {
+async function removeAttempt(keys: string[], token: string) {
   try {
-    await del(keys);
+    await del(keys, { token });
   } catch (error) {
     await captureError('Private photo upload cleanup failed', error);
   }
@@ -86,7 +87,7 @@ export async function approveMobilePhoto(
   const versionId = randomUUID();
   const prefix = `library/photos/${owner.profileId}/${assetId}`;
   const options = {
-    access: 'private',
+    ...(await privateBlobOptions()),
     contentType: 'image/jpeg',
     addRandomSuffix: false,
   } as const;
@@ -99,7 +100,7 @@ export async function approveMobilePhoto(
     put(keys[1], photos.edited, options),
   ]);
   if (original.status === 'rejected' || edited.status === 'rejected') {
-    await removeAttempt(keys);
+    await removeAttempt(keys, options.token);
     const failure = [original, edited].find(
       result => result.status === 'rejected'
     );
@@ -192,10 +193,10 @@ export async function approveMobilePhoto(
       duplicate: false,
     };
   }).catch(async error => {
-    if (!mayHaveCommitted) await removeAttempt(keys);
+    if (!mayHaveCommitted) await removeAttempt(keys, options.token);
     throw error;
   });
-  if (result.duplicate) await removeAttempt(keys);
+  if (result.duplicate) await removeAttempt(keys, options.token);
   return result;
 }
 

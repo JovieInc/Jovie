@@ -3,7 +3,10 @@
  * (email-newsletter-agent + klaviyo-agent-audit). No Klaviyo MCP, no MJML.
  */
 
-import { customerVoiceFloorViolations } from '@/lib/copy/outbound-floor';
+import {
+  customerVoiceFloorViolations,
+  withoutDashes,
+} from '@/lib/copy/outbound-floor';
 import type {
   FanEmailClaimKey,
   FanEmailDisposition,
@@ -187,12 +190,15 @@ export function sanitizeFanEmailCopy(input: {
     input.smartLink?.live === true ? input.smartLink.url?.trim() || null : null;
   const subject = collapse(
     stripUrlsExcept(
-      keepSentences(input.draft?.subject ?? '', omittedSet),
+      keepSentences(withoutDashes(input.draft?.subject ?? ''), omittedSet),
       ctaUrl
     )
   );
   let body = collapse(
-    stripUrlsExcept(keepSentences(input.draft?.body ?? '', omittedSet), ctaUrl)
+    stripUrlsExcept(
+      keepSentences(withoutDashes(input.draft?.body ?? ''), omittedSet),
+      ctaUrl
+    )
   );
   if (ctaUrl && !body.includes(ctaUrl)) body = collapse(`${body} ${ctaUrl}`);
   if (!body)

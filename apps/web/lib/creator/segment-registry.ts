@@ -341,8 +341,30 @@ ${lines}`;
 // Onboarding script lines and empty states are tagged where they are defined
 // (see onboarding-script/script.ts) using the same SegmentScope.
 // ---------------------------------------------------------------------------
+export const RELEASE_CTAS = {
+  attach: {
+    id: 'attach_release',
+    kind: 'cta',
+    segments: MUSIC,
+    text: 'Attach To Release…',
+  },
+  open: {
+    id: 'open_release',
+    kind: 'cta',
+    segments: MUSIC,
+    text: 'Open Release',
+  },
+  plan: {
+    id: 'plan_release_week',
+    kind: 'cta',
+    segments: MUSIC,
+    text: 'Plan Release Week',
+  },
+} as const satisfies Record<string, SegmentedItem>;
+
 export const ALL_REGISTRY_ITEMS: readonly SegmentedItem[] = [
   ...FEATURES,
+  ...Object.values(RELEASE_CTAS),
   ...INSIGHT_ACTIONS,
   ...NOTIFICATION_TEMPLATES,
   ...AGENT_PLAYBOOKS,
@@ -366,6 +388,8 @@ export const SEGMENT_TERMS: Record<Segment, readonly string[]> = {
     'streams',
   ],
   dj_producer: [
+    'album',
+    'spotify',
     'mixes',
     'residency',
     'gig',

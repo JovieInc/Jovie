@@ -8,6 +8,7 @@ import {
 import {
   buildTaskSections,
   describeJovieProgress,
+  filterTasksByQuery,
   flattenTaskSections,
   formatReleaseDay,
   formatTaskDay,
@@ -109,6 +110,38 @@ describe('flattenTaskSections', () => {
       showDone: true,
     });
     expect(expanded).toHaveLength(16 + 3 + 12 + 41);
+  });
+});
+
+describe('filterTasksByQuery', () => {
+  const tasks = [
+    createDemoTask({
+      id: 'a',
+      title: 'Approve the pitch',
+      releaseTitle: 'First Frost',
+    }),
+    createDemoTask({ id: 'b', title: 'Café flyer', releaseTitle: null }),
+    createDemoTask({
+      id: 'c',
+      title: 'Pick a cover',
+      releaseTitle: 'Night Ferry',
+    }),
+  ];
+
+  it('keeps every task for an empty or blank query', () => {
+    expect(filterTasksByQuery(tasks, '   ').map(task => task.id)).toEqual([
+      'a',
+      'b',
+      'c',
+    ]);
+  });
+
+  it('matches every word across title and release, ignoring case and accents', () => {
+    expect(filterTasksByQuery(tasks, 'frost PITCH').map(t => t.id)).toEqual([
+      'a',
+    ]);
+    expect(filterTasksByQuery(tasks, 'cafe').map(t => t.id)).toEqual(['b']);
+    expect(filterTasksByQuery(tasks, 'ferry pitch')).toEqual([]);
   });
 });
 

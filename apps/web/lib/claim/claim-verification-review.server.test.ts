@@ -45,7 +45,9 @@ const mocks = vi.hoisted(() => {
     select: vi.fn(selectChain),
     update,
     recordStage: vi.fn().mockResolvedValue(true),
-    submitCard: vi.fn().mockResolvedValue({ outcome: 'created' }),
+    submitCard: vi
+      .fn()
+      .mockResolvedValue({ outcome: 'created', card: { id: 'review' } }),
     decideCard: vi.fn().mockResolvedValue({ outcome: 'decided' }),
     refund: vi.fn(),
     lockIdentity: vi.fn().mockResolvedValue(undefined),
@@ -106,10 +108,9 @@ vi.mock('@/lib/stripe/claim-rejection-refund', () => ({
 }));
 vi.mock('@/lib/utils/logger', () => ({ logger: { info: vi.fn() } }));
 
-import {
-  buildClaimVerificationRequest,
-  markClaimVerificationPaid,
-} from './claim-verification';
+import { markClaimVerificationPaid } from './claim-payment';
+import * as reviewSms from './claim-review-sms.server';
+import { buildClaimVerificationRequest } from './claim-verification';
 import {
   decideClaimVerification,
   fileClaimVerificationCard,
@@ -154,6 +155,7 @@ function queueProfile(
 describe('claim verification review', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.spyOn(reviewSms, 'notifyClaimReviewer').mockResolvedValue(undefined);
     mocks.state.selectRows = [];
     mocks.state.updates = [];
     mocks.state.leaseWrites = [];
@@ -182,7 +184,9 @@ describe('claim verification review', () => {
           'https://open.spotify.com/artist/06HL4z0CvFAxyc27GXpf02',
           'https://jov.ie/requester',
         ],
-      })
+      }),
+      expect.any(Date),
+      { revisePending: true }
     );
     const body = mocks.submitCard.mock.calls[0]?.[0]?.body as string;
     expect(body).toContain('2,400,000 Spotify followers');

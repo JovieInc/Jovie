@@ -15,6 +15,7 @@
  * no `node:crypto`, no DB access.
  */
 
+import { STATIC_TOP_LEVEL_ROUTE_SEGMENTS } from '@/lib/routing/static-top-level-route-segments';
 import { type AgentIntent, agentIntentSchema } from './agent-intent';
 
 export const FIRST_TOUCH_COOKIE = 'jovie_first_touch';
@@ -50,43 +51,6 @@ export interface FirstTouchEnvelope {
   readonly ref?: string;
   readonly route?: FirstTouchRoute;
 }
-
-/** Segments that name a Jovie route rather than a public profile slug. */
-const KNOWN_ROUTE_SEGMENTS = new Set([
-  'a',
-  'account',
-  'api',
-  'app',
-  'artist-selection',
-  'artists',
-  'auth',
-  'auth-return',
-  'billing',
-  'brand',
-  'claim',
-  'demo',
-  'desktop-auth',
-  'drop',
-  'error',
-  'exp',
-  'go',
-  'hud',
-  'investor-portal',
-  'mobile-auth-return',
-  'onboarding',
-  'out',
-  'p',
-  'pricing',
-  'r',
-  'report',
-  's',
-  'sandbox',
-  'signin',
-  'signup',
-  'start',
-  'support',
-  'waitlist',
-]);
 
 const OWN_HOST_SUFFIXES = ['jov.ie', 'meetjovie.com'];
 
@@ -141,7 +105,7 @@ function classifyRoute(pathname: string): FirstTouchRoute {
   const segments = pathname.split('/').filter(Boolean);
   const first = segments[0]?.toLowerCase();
   if (!first) return { kind: 'home' };
-  if (KNOWN_ROUTE_SEGMENTS.has(first)) return { kind: first };
+  if (STATIC_TOP_LEVEL_ROUTE_SEGMENTS.has(first)) return { kind: first };
   const slug = sanitizeField(first);
   return slug ? { kind: 'profile', slug } : { kind: 'profile' };
 }

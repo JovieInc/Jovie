@@ -26,4 +26,29 @@ A P0 or P1 finding with evidence is yours: fix it, or reply with the guard that
 makes it unreachable, then resolve the thread. A finding without evidence may be
 resolved without a fix; reply "no repro" so the reason is on record.
 
+## Agent PRs (JOV-18433)
+
+Review PRs built by **another model family**, never your own session or model.
+Each agent PR carries `Builder-model:` and `Builder-family:` (see `pnpm pr:open`);
+a missing field is reported by an advisory check, not a merge gate.
+
+- **Reviewer:** automation picks a reviewer whose family differs from the
+  builder's. If no other family is available on included capacity, record
+  `Review-pending: review pending: no other family` and let deterministic checks
+  decide. Never fall back to self-review.
+- **Reproduction:** a finding counts as a defect only with a failing command and
+  output, a failing test, or a run link. Findings without one are **notes**, not
+  blockers.
+- **Rounds:** at most two review rounds (`Review-round:` in the PR body). After
+  round two, open one follow-up Linear issue for remaining notes or disputed
+  items and proceed on required checks.
+
+Review automation prompt:
+
+> Review PRs built by another model family. Never review your own session or
+> model. Report a release-blocking defect only with its reproduction. Findings
+> without reproduction are notes, not blockers. Finish within two review rounds;
+> after round two, open one follow-up Linear issue and let deterministic checks
+> decide merge.
+
 This bar does not change merge on green (see [PR flow](PR_FLOW.md)).

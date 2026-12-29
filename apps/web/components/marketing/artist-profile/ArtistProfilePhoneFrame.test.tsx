@@ -33,6 +33,24 @@ describe('ArtistProfilePhoneFrame', () => {
     );
   });
 
+  it('fills its column and shortens the screen only when asked', () => {
+    const { container, rerender } = render(
+      <ArtistProfilePhoneFrame size='fluid' cropBelowDesktop>
+        <img alt='' />
+      </ArtistProfilePhoneFrame>
+    );
+    const frame = () => container.querySelector('.ap-phone-frame');
+    expect(frame()).toHaveAttribute('data-size', 'fluid');
+    expect(frame()).toHaveAttribute('data-crop', 'below-desktop');
+
+    rerender(
+      <ArtistProfilePhoneFrame>
+        <img alt='' />
+      </ArtistProfilePhoneFrame>
+    );
+    expect(frame()).not.toHaveAttribute('data-crop');
+  });
+
   it('draws no simulated hardware (founder device policy 2026-09-29)', () => {
     const { container } = render(
       <ArtistProfilePhoneFrame>

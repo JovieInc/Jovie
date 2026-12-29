@@ -33,18 +33,24 @@ describe('PayLanding', () => {
     ).toBeInTheDocument();
     expect(
       screen.getAllByRole('textbox', { name: 'Choose your handle' })
-    ).toHaveLength(2);
-    expect(screen.getAllByRole('button', { name: 'Claim' })).toHaveLength(2);
-    expect(screen.getByRole('img')).toHaveAttribute('alt');
+    ).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Claim' })).toHaveLength(1);
+    for (const image of screen.getAllByRole('img')) {
+      expect(image).toHaveAccessibleName();
+    }
     expect(
       screen.getByRole('heading', {
-        name: 'Give fans a way to support you',
+        name: 'Payments are just the beginning.',
       })
     ).toBeInTheDocument();
-    expect(container.querySelector('svg')).toBeNull();
-    const eyebrows = container.querySelectorAll('.homepage-section-eyebrow');
-    expect(eyebrows.length).toBeGreaterThan(0);
-    for (const eyebrow of eyebrows) {
+    // The live pay content brings Venmo's own mark; the page adds no icons.
+    const pageIcons = [...container.querySelectorAll('svg')].filter(
+      icon => !screen.getByTestId('pay-hero').contains(icon)
+    );
+    expect(pageIcons).toEqual([]);
+    for (const eyebrow of container.querySelectorAll(
+      '.homepage-section-eyebrow'
+    )) {
       expect(eyebrow.className).not.toMatch(/\buppercase\b/);
     }
     await expectNoA11yViolations(container);
@@ -65,16 +71,18 @@ describe('PayLanding', () => {
     expect(input).toHaveValue('tim');
   });
 
-  it('places the final claim and its copy in one explicit compact track', () => {
+  it('keeps the final claim and its copy in one unboxed column', () => {
     render(<PayLanding />);
 
-    const heading = screen.getByRole('heading', {
-      name: 'Start turning payments into followers.',
-    });
-    const grid = heading.closest('.grid') as HTMLElement;
+    const section = screen
+      .getByRole('heading', { name: 'Start turning payments into followers.' })
+      .closest('section') as HTMLElement;
 
-    expect(grid).toHaveClass('grid-cols-1');
-    expect(within(grid).getByRole('button', { name: 'Claim' })).toBeVisible();
+    expect(section.querySelector('.grid')).toBeNull();
+    expect(section.querySelector('.homepage-surface-card')).toBeNull();
+    expect(
+      within(section).getByRole('button', { name: 'Claim' })
+    ).toBeVisible();
   });
 
   it('stays axe-clean in a right-to-left document', async () => {

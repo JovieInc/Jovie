@@ -2,6 +2,7 @@
 
 // @coverage-via apps/web/components/organisms/entity-card/EntityCard.test.tsx
 
+import { ACTION_BUTTON_MIN_HEIGHT_CLASSNAME } from '@jovie/ui/atoms/button-contract';
 import {
   Bell,
   HandHeart,
@@ -179,13 +180,13 @@ function getCaptureCopy(
     return {
       title: 'The next launch, in your inbox',
       body: `One email when ${artistName} releases something new.`,
-      cta: 'Get Updates',
+      cta: 'Get Alerts',
     };
   }
   return {
-    title: `Get ${artistName} updates`,
-    body: 'New music, shows, and merch.',
-    cta: 'Get Updates',
+    title: `Get ${artistName} alerts`,
+    body: 'A short email when new music is out.',
+    cta: 'Get Alerts',
   };
 }
 
@@ -199,14 +200,13 @@ type PrimaryPillTone = 'solid' | 'glass';
 
 /**
  * `card` is the featured mode-card CTA (Pen D14lo6): a full-width neutral
- * high-contrast pill with a 28px face inside a 44px hit area. Tone is ignored.
+ * high-contrast pill with a 32px face inside a 44px hit area. Tone is ignored.
  */
 type PrimaryPillShape = 'compact' | 'card';
 
 const CARD_PILL_HIT_CLASS_NAME =
   'group flex h-11 w-full touch-manipulation items-center focus-visible:outline-none disabled:cursor-not-allowed';
-const CARD_PILL_FACE_CLASS_NAME =
-  'flex h-7 w-full items-center justify-center gap-1.5 rounded-full bg-(--profile-mode-card-cta-bg) px-4 text-mid font-medium leading-none text-(--profile-mode-card-cta-fg) transition-opacity duration-subtle group-hover:opacity-90 group-focus-visible:ring-2 group-focus-visible:ring-focus group-disabled:opacity-60';
+const CARD_PILL_FACE_CLASS_NAME = `${ACTION_BUTTON_MIN_HEIGHT_CLASSNAME} flex w-full items-center justify-center gap-1.5 rounded-full bg-(--profile-mode-card-cta-bg) px-4 text-mid font-medium leading-none text-(--profile-mode-card-cta-fg) transition-opacity duration-subtle group-hover:opacity-90 group-focus-visible:ring-2 group-focus-visible:ring-focus group-disabled:opacity-60`;
 
 function PrimaryPill({
   children,
@@ -769,7 +769,7 @@ export function ProfilePacCard({
               if (fieldError) setFieldError(null);
             }}
             disabled={state.kind === 'submitting'}
-            aria-label={`Email address for ${artist.name} updates`}
+            aria-label={`Email address for ${artist.name} alerts`}
             aria-invalid={Boolean(fieldError) || state.kind === 'error'}
             className='h-11 min-w-0 flex-1 rounded-full border border-white/15 bg-white/10 px-4 text-sm text-white dark:text-white placeholder:text-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 disabled:opacity-60'
           />
@@ -800,7 +800,7 @@ export function ProfilePacCard({
       contextLabel = 'Stay In The Loop';
       ContextIcon = Bell;
       subjectTitle = "You're in";
-      subjectMeta = `Watch your inbox for ${artist.name} updates.`;
+      subjectMeta = `Watch your inbox for ${artist.name} alerts.`;
       break;
     }
 
@@ -939,18 +939,19 @@ export function ProfilePacCard({
               ? `Support ${artist.name}`
               : `${artist.name} primary action`
           }
-          // Reserved height covers every PAC state (art + CTA, the capture
-          // form, the playing seek bar) so state swaps never move the page.
-          className='min-h-80'
+          // Sizes to its content (JOV-17936): the cover leads, and the
+          // title, artist and action share its left edge.
+          layout='lead'
+          className='min-h-0'
           title={subjectTitle}
           description={subjectMeta}
           media={
             isCaptureState || state.kind === 'success' ? null : (
               <div
                 className={cn(
-                  'relative h-26 w-26 overflow-hidden bg-surface-2',
+                  'relative aspect-square w-full overflow-hidden bg-surface-2',
                   isReleaseArtwork
-                    ? getArtworkRadiusClassName('default')
+                    ? getArtworkRadiusClassName('hero')
                     : fallbackArtRadiusClassName
                 )}
                 data-testid='profile-pac-featured-art'
@@ -963,7 +964,7 @@ export function ProfilePacCard({
                     fill
                     priority={artPriority}
                     {...featuredArtLoadHints(isInteractive, artPriority)}
-                    sizes='(min-width: 1024px) 400px, 104px'
+                    sizes='(min-width: 1024px) 400px, (min-width: 768px) 360px, 92vw'
                     className={
                       isReleaseArtwork
                         ? ARTWORK_FIT_CLASSNAME

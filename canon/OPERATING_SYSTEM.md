@@ -1,9 +1,9 @@
 # Jovie Operating System
 
-Version: 1.2
+Version: 1.3
 Status: Constitution (highest authority)
 Owner: Tim White
-Last updated: 2026-11-19
+Last updated: 2026-12-27
 
 This document is the highest-level operating philosophy for Jovie.
 
@@ -54,7 +54,9 @@ Every proposal answers:
 - Which metric improves?
 - How will we verify success?
 
-If these cannot be answered, keep gathering evidence.
+If these cannot be answered for something that already runs, keep gathering
+evidence. A new idea needs less: see
+[if the founder would use it, build it](#if-the-founder-would-use-it-build-it-event-2026-12-27-tim).
 
 **Hard rule: unmeasured is unfinished.** Everything that can be measured and
 verified must be. A new pipeline, loop, lane, controller or feature is done only
@@ -65,7 +67,7 @@ metrics to drive down. Contract: [`docs/metrics/STAGE_EVENTS.md`](../docs/metric
 
 ### Law 3 — Prefer boring technology
 
-New technology is adopted only if it removes today's bottleneck. Never because it is newer, more elegant, or more interesting.
+For systems that handle customer data or money, adopt new technology only if it removes today's bottleneck. Never because it is newer, more elegant, or more interesting.
 
 Default choices:
 
@@ -77,6 +79,8 @@ Default choices:
 - Stripe
 
 These remain until they become the bottleneck.
+
+Developer tools follow [the tool-trial rules](https://linear.app/jovie/issue/JOV-10090): being new or pre-alpha is a reason to try a tool, not to wait. Trial it alongside today's tool on a real, timed Jovie task. Let measured results decide adoption; keep required checks on today's tool until the candidate matches it, planted faults included.
 
 ### Law 4 — Optimize globally
 
@@ -157,6 +161,19 @@ Pre-launch, working and shipped beats polished and stalled. Apply without being 
    production proof; one lucky pass is not acceptance. After commissioning,
    relevant failures block again and the baseline cannot be reset.
 5. **Process is a cost.** A CI job, check, controller or gate that doesn't catch real defects gets deleted. A slow or polling one gets refactored to run fast and on events. Deleting is preferred to adding. Every watcher (cron, timer, heartbeat, routine, poll) takes the first workable rung of event, piggyback, batch, then backoff polling, and carries a watcher card with its trigger, worst-case calls/day, cost, stop condition and circuit breaker ([watchers](../.claude/rules/watchers.md), Tim 2026-12-13).
+
+### If the founder would use it, build it (EVENT 2026-12-27, Tim)
+
+Hard rule, company-wide. Building is cheap and waiting is not.
+
+- **His own use is enough reason to build.** Don't wait on interviews, surveys
+  or a trial by hand.
+- **Build ideas in parallel.** Test them with simulated people, ship, then
+  measure real use. Every measurement has a set length and an event that ends it.
+- **One build waits for another only** on a true dependency or a rule from
+  outside the company.
+- **Unchanged:** messages to people, public posts, spend and live prices still
+  need his yes, and required checks stay.
 
 ### No flags on launch/core (contract v2 §1.16, EVENT 2026-11-19, Tim)
 
@@ -335,6 +352,7 @@ When operating-principles or a `.claude/rules/*` file gives concrete implementat
 
 | Date | Change | Source |
 |---|---|---|
+| 2026-12-27 | If the founder would use it, build it: no interviews or surveys first, ideas in parallel, simulated people, then real use with a set end. | Tim White |
 | 2026-12-07 | Company-wide execution contract: start independent work, prove waits, resolve unacknowledged handoffs, and report outcomes. | Tim White |
 | 2026-11-19 | Contract v2 §1.16: no flags, dark merges or default-off toggles on launch/core until Linear records a completed golden task by a real external person. | Tim White |
 | 2026-12-17 | §1.16 refinement: a surface's first launch may use an expiring release flag for dogfood, held by confidence and blast radius; later changes ship live; perpetual holds only for catastrophic changes untestable on a cohort. | Tim White |

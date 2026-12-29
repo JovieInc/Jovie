@@ -45,6 +45,7 @@ describe('billing synchronization failure reporting', () => {
     mocks.fetch.mockResolvedValue({ success: false });
     expect((await updateUserBillingStatus(options)).success).toBe(false);
     expect(mocks.capture).toHaveBeenCalledExactlyOnceWith({
+      reportingOwner: 'billing-update',
       stage: 'stripe_sync',
       failureCode: 'billing_unavailable',
       severity: 'blocked',
@@ -62,6 +63,7 @@ describe('billing synchronization failure reporting', () => {
       mocks.apply.mockRejectedValueOnce(error);
       expect((await updateUserBillingStatus(options)).success).toBe(false);
       expect(mocks.capture).toHaveBeenCalledExactlyOnceWith({
+        reportingOwner: 'billing-update',
         stage: 'stripe_sync',
         severity: 'blocked',
         userId: USER_ID,
@@ -77,6 +79,7 @@ describe('billing synchronization failure reporting', () => {
       .mockResolvedValueOnce({ success: false });
     expect((await updateUserBillingStatus(options)).success).toBe(false);
     expect(mocks.capture).toHaveBeenCalledExactlyOnceWith({
+      reportingOwner: 'billing-update',
       stage: 'stripe_sync',
       failureCode: 'billing_unavailable',
       severity: 'blocked',
@@ -90,6 +93,7 @@ describe('billing synchronization failure reporting', () => {
     await vi.runAllTimersAsync();
     expect((await result).success).toBe(false);
     expect(mocks.capture).toHaveBeenCalledExactlyOnceWith({
+      reportingOwner: 'billing-update',
       stage: 'stripe_sync',
       failureCode: 'concurrent_update',
       severity: 'blocked',
@@ -104,6 +108,16 @@ describe('billing synchronization failure reporting', () => {
       error: 'User not found',
       userNotFound: true,
     });
+    expect(mocks.capture).not.toHaveBeenCalled();
+  });
+
+  it('leaves a deletion during retry to the event owner', async () => {
+    mocks.apply.mockResolvedValueOnce(null);
+    mocks.fetch
+      .mockResolvedValueOnce({ success: true, data: user })
+      .mockResolvedValueOnce({ success: false, error: 'User not found' });
+    expect((await updateUserBillingStatus(options)).userNotFound).toBe(true);
+    expect(mocks.capture).not.toHaveBeenCalled();
   });
 
   it('keeps a failed lookup retryable, never terminal', async () => {
@@ -181,4 +195,34 @@ describe('soft-deleted users (billing-lifecycle TLA-ts model)', () => {
     expect(result.skipped).toBeFalsy();
     expect(mocks.apply).toHaveBeenCalledOnce();
   });
+});
+
+it('a repeated repair and a concurrent billing change cannot grant twice', async () => {
+  mocks.apply
+    .mockReset()
+    .mockResolvedValueOnce({ appUserId: USER_ID, deduplicated: false });
+  const account = { ...user, stripeCustomerId: 'cus_test' };
+  const repair = {
+    ...options,
+    stripeCustomerId: 'cus_test',
+    repairFreeAccount: { id: USER_ID, billingVersion: 1 },
+  };
+  mocks.fetch
+    .mockResolvedValueOnce({ success: true, data: account })
+    .mockResolvedValueOnce({
+      success: true,
+      data: { ...account, billingVersion: 2, isPro: true },
+    })
+    .mockResolvedValueOnce({
+      success: true,
+      data: { ...account, stripeCustomerId: 'cus_other' },
+    })
+    .mockResolvedValueOnce({ success: true, data: account });
+  expect((await updateUserBillingStatus(repair)).success).toBe(true);
+  expect((await updateUserBillingStatus(repair)).skipped).toBe(true);
+  expect((await updateUserBillingStatus(repair)).skipped).toBe(true);
+  expect(mocks.apply).toHaveBeenCalledTimes(1);
+  mocks.apply.mockResolvedValueOnce(null);
+  expect((await updateUserBillingStatus(repair)).skipped).toBe(true);
+  expect(mocks.apply).toHaveBeenCalledTimes(2);
 });

@@ -1,10 +1,7 @@
 #!/usr/bin/env node
 /**
  * Raises a loud P1 when a release alias gate cannot read the Ovie golden-path
- * certification ledger. An unreadable ledger makes every alias route
- * "uncertified", which silently turns the blocking perf gate into warnings and
- * means Summer's golden-path reader is blind too. The release still proceeds
- * (launch gates never stall launch), but this must never be quiet.
+ * certification ledger. Until it is readable all mapped budgets block.
  *
  * Routed like the doctor's release-gate alerts: one fingerprinted Linear
  * issue (Urgent) that reopens while the condition repeats.
@@ -39,8 +36,8 @@ export function buildLedgerUnreadableIssue({
       `Read detail: ${detail || 'none'}`,
       `Commit: ${sha || 'unknown'}`,
       `Run: ${runUrl || 'unknown'}`,
-      "Effect: every public-profile alias route was treated as uncertified, so perf budgets only warned. Summer's golden-path reader uses the same endpoint (/api/internal/ovie/golden-path-evidence).",
-      'Fix the read (CRON_SECRET, endpoint deploy, Redis ledger key jovie:certification:v1:prod-golden-path) so certified routes block again.',
+      'Effect: all public-profile alias budgets remain blocking until the gate can read certification again.',
+      'Check the release reader HTTP status and the golden-path evidence endpoint.',
       `Fingerprint: \`${FINGERPRINT}\``,
     ].join('\n'),
     priority: 1,

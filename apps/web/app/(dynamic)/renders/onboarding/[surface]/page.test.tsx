@@ -32,6 +32,9 @@ describe('isolated onboarding render admission', () => {
     expect(dynamicParams).toBe(false);
     expect(generateStaticParams()).toEqual([
       { surface: 'picker' },
+      { surface: 'music' },
+      { surface: 'address' },
+      { surface: 'live' },
       { surface: 'recovery' },
       { surface: 'waitlist-reserved' },
       { surface: 'waitlist-artist-search' },
@@ -60,6 +63,9 @@ describe('isolated onboarding render admission', () => {
   });
   it.each([
     'picker',
+    'music',
+    'address',
+    'live',
     'recovery',
     'waitlist-reserved',
     'waitlist-artist-search',

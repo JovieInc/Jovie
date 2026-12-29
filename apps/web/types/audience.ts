@@ -57,6 +57,7 @@ export type AudienceMember = {
   artistEmailPendingProvider?: boolean;
   /** Fail-closed share gate result; contact details may only leave the app when true. */
   emailVisibleToArtist: boolean;
+  emailPending?: boolean;
   spotifyConnected: boolean;
   purchaseCount: number;
   tipAmountTotalCents: number;
@@ -67,6 +68,7 @@ export type AudienceMember = {
   ltvTicketSalesCents?: number;
   tags: string[];
   deviceType: string | null;
+  createdAt?: string | null;
   lastSeenAt: string | null;
   /** Denormalized from notification_subscriptions (JOV-1842). */
   hasActiveAlerts?: boolean;

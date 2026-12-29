@@ -93,6 +93,10 @@ function fixture(
       join(source, 'scripts/lib', file)
     );
   }
+  // Placement skips development-only pages using the app's own route list.
+  const blockedRoutes = 'apps/web/lib/security/production-blocked-routes.ts';
+  mkdirSync(join(source, 'apps/web/lib/security'), { recursive: true });
+  copyFileSync(join(repoRoot, blockedRoutes), join(source, blockedRoutes));
   write(source, uiPath, 'export const Hero = "original";\n');
   git(source, 'add', '.');
   git(source, 'commit', '-m', 'base fixture');

@@ -1,4 +1,5 @@
 import 'server-only';
+import { countExpectedState } from '@/lib/observability/expected-state';
 
 import { readCurrentCachedBillingStatus } from './billing-status-cache-generation';
 import { logDeniedVerdict } from './demand-signal';
@@ -99,6 +100,9 @@ async function requireTasksGate(
     plan: entitlements.plan,
   });
 
+  if (verdict.code === 'ENTITLEMENT_REQUIRED') {
+    countExpectedState('tasks.plan_locked');
+  }
   throw new TasksUpgradeRequiredError(
     code,
     upgradeMessage(label, verb, verdict)

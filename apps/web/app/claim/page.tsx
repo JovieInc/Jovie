@@ -1,12 +1,15 @@
 import { Button } from '@jovie/ui';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { ContentSectionHeader } from '@/components/molecules/ContentSectionHeader';
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
+import { UpgradeProfilePreview } from '@/components/organisms/billing/UpgradeProfilePreview';
 import { CookieBannerSection } from '@/components/organisms/CookieBannerSection';
 import { StandaloneProductPage } from '@/components/organisms/StandaloneProductPage';
 import { SUPPORT_EMAIL } from '@/constants/domains';
 import { APP_ROUTES } from '@/constants/routes';
+import { requireClaim } from '@/lib/billing/offer/claims';
 import {
   formatPublicPriceDisplay,
   getPublicPriceClaim,
@@ -20,6 +23,9 @@ import { resolveInitialCookieBannerVisible } from '@/lib/cookies/banner-initial-
 import { getRootLayoutChromeState } from '@/lib/demo-recording';
 import { HomepageQueryProvider } from '../(home)/HomepageQueryProvider';
 import { ClaimArtistSearch } from './ClaimArtistSearch';
+import { getProofCodeAction, sendProofAction } from './status/actions';
+import { ClaimStatusScreen } from './status/ClaimStatusScreen';
+import { readClaimStatus } from './status/claim-status.server';
 
 const PRO_CLAIM = getPublicPriceClaim('pro');
 const PRICE_DISPLAY = formatPublicPriceDisplay(PRO_CLAIM);
@@ -40,7 +46,7 @@ interface StateCopy {
   readonly action: { readonly label: string; readonly href: string } | null;
 }
 
-const STATE_COPY: Record<ClaimPageState, StateCopy> = {
+const STATE_COPY: Record<Exclude<ClaimPageState, 'status'>, StateCopy> = {
   already_claimed: {
     title: 'Profile Already Claimed',
     body: 'If it is yours, sign in to manage it. Otherwise, search again.',
@@ -64,6 +70,14 @@ const STATE_COPY: Record<ClaimPageState, StateCopy> = {
     body: 'You were not charged. Your profile is saved, so you can pick up where you left off.',
     action: { label: 'Resume Checkout', href: CLAIM_CHECKOUT_HREF },
   },
+  turned_down: {
+    title: "We couldn't confirm it's you",
+    body: `You can't buy a Jovie plan because we turned down your claim to this artist profile. If we got it wrong, email ${SUPPORT_EMAIL} and ask us to review it again.`,
+    action: {
+      label: 'Email Support',
+      href: `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Please review my artist claim again')}`,
+    },
+  },
   unavailable: {
     title: 'Artist Lookup Unavailable',
     body: 'Artist lookup is unavailable right now. Try again in a minute.',
@@ -76,8 +90,23 @@ export default async function ClaimPage({
 }: Readonly<{
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }>) {
-  const state = parseClaimPageState((await searchParams).state);
-  const stateCopy = state ? STATE_COPY[state] : null;
+  const query = await searchParams;
+  const state = parseClaimPageState(query.state);
+  // Explicit artist search and claim status/checkout callbacks still own
+  // this route. Generic entry and saved pricing links use normal signup.
+  if (!query.state && query.claim !== '1') {
+    const offer = [FREE_CLAIM, PRO_CLAIM].find(
+      candidate => candidate.selfService && candidate.plan === query.plan
+    );
+    const destination = offer?.ctaHref ?? APP_ROUTES.START;
+    const [path, search] = destination.split('?');
+    const params = new URLSearchParams(search);
+    for (const [name, value] of Object.entries(query)) {
+      if (name.startsWith('utm_') && typeof value === 'string')
+        params.set(name, value);
+    }
+    redirect(params.size ? path + '?' + params.toString() : path);
+  }
   // Paint the consent card with the HTML: on this thin page it is the largest
   // text, so mounting it after hydration made it the LCP element (~4.5s on the
   // throttled-mobile entry gate, budget 4000ms).
@@ -85,6 +114,25 @@ export default async function ClaimPage({
     getRootLayoutChromeState().shouldRenderCookieBanner &&
     (await resolveInitialCookieBannerVisible());
 
+  if (state === 'status') {
+    const status = await readClaimStatus(query.e);
+    return (
+      <>
+        {showCookieBanner ? <CookieBannerSection initialVisible /> : null}
+        <ClaimStatusScreen
+          {...status}
+          backToSteps={query.step === 'code'}
+          preview={
+            status.preview ? (
+              <UpgradeProfilePreview preview={status.preview} />
+            ) : null
+          }
+          getCodeAction={getProofCodeAction}
+          sendProofAction={sendProofAction}
+        />
+      </>
+    );
+  }
   return (
     // Top-aligned, not centered: centering re-centers the card each time the
     // search results change height, so the whole card jumps while typing.
@@ -92,26 +140,40 @@ export default async function ClaimPage({
     // scroll here, so a min-height page would clip the card on short phones.
     <StandaloneProductPage width='sm' className='h-svh sm:pt-24'>
       {showCookieBanner ? <CookieBannerSection initialVisible /> : null}
-      <div className='space-y-4' data-testid='claim-page'>
-        {stateCopy ? (
-          <ContentSurfaceCard data-testid={`claim-state-${state}`}>
-            <ContentSectionHeader
-              density='compact'
-              title={stateCopy.title}
-              subtitle={stateCopy.body}
-            />
-            {stateCopy.action ? (
-              <div className='px-5 pb-5 sm:px-6'>
-                <Button asChild variant='secondary' size='lg'>
-                  <Link href={stateCopy.action.href}>
-                    {stateCopy.action.label}
-                  </Link>
-                </Button>
-              </div>
-            ) : null}
-          </ContentSurfaceCard>
-        ) : null}
+      <ClaimOffer state={state} />
+    </StandaloneProductPage>
+  );
+}
 
+function ClaimOffer({
+  state,
+}: Readonly<{ state: Exclude<ClaimPageState, 'status'> | null }>) {
+  const stateCopy = state ? STATE_COPY[state] : null;
+  // Another search cannot help an artist we turned down; only support can.
+  const canSearch = state !== 'turned_down';
+  return (
+    <div className='space-y-4' data-testid='claim-page'>
+      {stateCopy ? (
+        <ContentSurfaceCard data-testid={`claim-state-${state}`}>
+          <ContentSectionHeader
+            headingLevel={canSearch ? undefined : 'h1'}
+            className='px-5 py-4 sm:px-6'
+            title={stateCopy.title}
+            subtitle={stateCopy.body}
+          />
+          {stateCopy.action ? (
+            <div className='px-5 py-4 sm:px-6'>
+              <Button asChild variant='secondary' size='lg'>
+                <Link href={stateCopy.action.href}>
+                  {stateCopy.action.label}
+                </Link>
+              </Button>
+            </div>
+          ) : null}
+        </ContentSurfaceCard>
+      ) : null}
+
+      {canSearch ? (
         <ContentSurfaceCard className='overflow-hidden'>
           <ContentSectionHeader
             headingLevel='h1'
@@ -119,7 +181,7 @@ export default async function ClaimPage({
             titleClassName='text-base'
             subtitleClassName='mt-1 text-sm leading-5'
             title='Claim Your Artist Profile'
-            subtitle={`${FREE_CLAIM.note} ${PRO_CLAIM.displayName} is ${PRICE_DISPLAY}. Cancel anytime.`}
+            subtitle={`${FREE_CLAIM.note} ${PRO_CLAIM.displayName} is ${PRICE_DISPLAY}. ${requireClaim('billing.cancel_short')}`}
           />
           <div className='px-5 py-5 sm:px-6'>
             {/* /claim has no layout of its own and the root layout provides no
@@ -130,7 +192,7 @@ export default async function ClaimPage({
             </HomepageQueryProvider>
           </div>
         </ContentSurfaceCard>
-      </div>
-    </StandaloneProductPage>
+      ) : null}
+    </div>
   );
 }

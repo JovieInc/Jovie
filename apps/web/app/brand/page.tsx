@@ -239,10 +239,9 @@ function ThesisSection() {
           <p className={prose}>
             The wedge is the public profile: a high-conversion surface for
             links, releases, audience capture, payments, and calls to action.
-            The expansion is the release system: presaves, notifications, launch
-            tasks, analytics, and an AI assistant. The compounding layer is the
-            closed loop: every release teaches the system how to route the next
-            one.
+            The expansion is the release system: countdown pages, launch tasks,
+            analytics, and an AI assistant. The compounding layer is the closed
+            loop: every release teaches the system how to route the next one.
           </p>
           <p className={prose}>
             Jovie is infrastructure for a career run as a company.
@@ -304,7 +303,7 @@ function WordmarkSection() {
   return (
     <section id='wordmark' className={sectionShell}>
       <div>
-        <h2 className={sectionHeading}>JOVIE.</h2>
+        <h2 className={sectionHeading}>Jovie.</h2>
         <div className='system-b-brand-wordmark-stage'>
           <Wordmark height={72} title='Jovie wordmark' />
         </div>
@@ -355,16 +354,15 @@ function LockupsSection() {
           a creator&apos;s phone.
         </p>
         <p className={prose}>
-          The o in the wordmark is the mark, so the wordmark is the lockup. The
-          mark alone is for product chrome, app icons, and places where the
-          system has already earned recognition.
+          The o in the wordmark is the mark, so the logo is the name alone. The
+          mark alone is for app icons and spots too tight for the name. Never
+          set them side by side.
         </p>
         <p className={proseStrong}>
           When the word has to leave, it folds into the O. The O stays.
         </p>
         <div className='system-b-brand-lockups'>
           <Wordmark height={54} title='Jovie wordmark lockup' />
-          <Mark size={88} title='Jovie mark-only lockup' />
         </div>
       </div>
     </section>
@@ -492,9 +490,8 @@ function TypeSection() {
           ))}
         </div>
         <p className={prose}>
-          Jovie brings public profiles, smart links, presaves, audience capture,
-          payments, release planning, and an AI assistant into one closed-loop
-          workspace.
+          Jovie brings public profiles, smart links, audience capture, payments,
+          release planning, and an AI assistant into one closed-loop workspace.
         </p>
       </div>
     </section>

@@ -5,6 +5,7 @@ import type {
 } from '@/data/artistProfileCopy';
 import { MARKETING_PEN_CONTRACT_IDS } from '@/data/marketing/penContracts';
 import { MarketingPhoneImage } from '../MarketingPhoneImage';
+import { ArtistProfileProductStage } from './ArtistProfileProductStage';
 import { ArtistProfileSectionHeader } from './ArtistProfileSectionHeader';
 import { ArtistProfileSectionShell } from './ArtistProfileSectionShell';
 import './ArtistProfileCaptureSection.css';
@@ -14,6 +15,8 @@ interface ArtistProfileCaptureSectionProps {
   readonly capture:
     | ArtistProfileCaptureVisualCopy
     | ArtistProfileLandingCopy['capture'];
+  /** `stage` sets the words over the sign-up sheet alone. */
+  readonly layout?: 'split' | 'stage';
 }
 
 /**
@@ -46,7 +49,33 @@ function isEditorialCapture(
 export function ArtistProfileCaptureSection({
   id,
   capture,
+  layout = 'split',
 }: Readonly<ArtistProfileCaptureSectionProps>) {
+  if (layout === 'stage') {
+    return (
+      <ArtistProfileSectionShell
+        sectionId='capture'
+        sectionVariant='stacked-demo'
+        sectionOwner='apps/web/components/marketing/artist-profile/ArtistProfileCaptureSection.tsx'
+        sectionOccurrence='fan-capture'
+        id={id}
+        penContractId={MARKETING_PEN_CONTRACT_IDS.section.capture}
+      >
+        <ArtistProfileSectionHeader
+          align='left'
+          headline={capture.headline}
+          body={capture.body}
+        />
+        <ArtistProfileProductStage
+          size='sheet'
+          scenarioId='demo-artist-profile-signup-mobile'
+          alt={CAPTURE_ALT}
+          testId='artist-profile-capture-demo'
+        />
+      </ArtistProfileSectionShell>
+    );
+  }
+
   if (!isEditorialCapture(capture)) {
     return (
       <ArtistProfileSectionShell

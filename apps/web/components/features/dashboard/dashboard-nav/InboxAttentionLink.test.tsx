@@ -15,6 +15,27 @@ vi.mock('next/link', () => ({
 }));
 
 describe('InboxAttentionLink', () => {
+  it('keeps the bell reachable without announcing a count before measurement', () => {
+    render(
+      <InboxAttentionLink label='Home' itemId='home' attention='available' />
+    );
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByRole('link')).not.toHaveAccessibleName(
+      /0 pending|caught up/i
+    );
+  });
+  it('announces a single pending item in the singular', () => {
+    render(
+      <InboxAttentionLink
+        label='Home'
+        itemId='home'
+        attention='available'
+        pendingCount={1}
+      />
+    );
+    expect(screen.getByRole('status')).toHaveAccessibleName('1 pending item');
+  });
+
   it('links to the Inbox without prefetching and caps the pending badge', () => {
     render(
       <InboxAttentionLink

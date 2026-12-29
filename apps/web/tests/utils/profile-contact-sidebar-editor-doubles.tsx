@@ -31,6 +31,9 @@ export function ProfileAboutTab({
       <button type='button' onClick={() => onBioChange?.('Bio C')}>
         Set bio C
       </button>
+      <button type='button' onClick={() => onBioChange?.('')}>
+        Empty bio
+      </button>
       <button type='button' onClick={() => onLocationChange?.('Seattle, WA')}>
         Set location
       </button>

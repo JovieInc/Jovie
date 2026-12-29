@@ -25,8 +25,14 @@ vi.mock('@/lib/env-server', () => ({
   ),
 }));
 
+import { z } from 'zod';
 import { isProviderCreditError } from '@/lib/ai/credit-failover';
-import { gateway, routeCallProvider } from '@/lib/ai/sdk';
+import {
+  gateway,
+  generateObject,
+  routeCallProvider,
+  streamText,
+} from '@/lib/ai/sdk';
 import { STREAM_FIRST_CHUNK_TIMEOUT_MS } from '@/lib/ai/stream-stall-guard';
 
 const gatewayModel = (id: string) => mockGatewayModel(id);
@@ -54,6 +60,83 @@ describe('Workers AI routing in the shared AI layer', () => {
 
     expect(modelOf(routed).provider).toBe('workers-ai.chat');
     expect(options.providerOptions.workersAi.reasoningEffort).toBe('low');
+  });
+
+  it.each(['@cf/deepseek-ai/deepseek-v4.1-flash-1214', undefined])(
+    'records only the Workers response model (%s) for structured background calls',
+    async reportedModel => {
+      const log = vi.spyOn(console, 'info').mockImplementation(() => {});
+      const request = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+        Response.json({
+          model: reportedModel,
+          choices: [
+            {
+              index: 0,
+              finish_reason: 'stop',
+              message: { role: 'assistant', content: '{"ok":true}' },
+            },
+          ],
+        })
+      );
+      try {
+        await generateObject({
+          model: gateway('zai/glm-5.3-flash'),
+          schema: z.object({ ok: z.boolean() }),
+          prompt: 'private input',
+          experimental_telemetry: { functionId: 'jovie-insight-generator' },
+        });
+        expect(JSON.parse(String(request.mock.calls[0]?.[1]?.body)).model).toBe(
+          '@cf/deepseek-ai/deepseek-v4.1-flash-1017'
+        );
+        await vi.waitFor(() =>
+          expect(log).toHaveBeenCalledWith(
+            expect.stringContaining('ai-receipt')
+          )
+        );
+        const line = log.mock.calls.find(([msg]) =>
+          String(msg).includes('ai-receipt')
+        )?.[0];
+        expect(JSON.parse(String(line))).toMatchObject({
+          functionId: 'jovie-insight-generator',
+          provider: 'workers-ai',
+          responseModel: reportedModel ?? null,
+        });
+        expect(line).not.toContain('private input');
+      } finally {
+        request.mockRestore();
+        log.mockRestore();
+      }
+    }
+  );
+
+  it('keeps the streamed response model when the relay appends usage under the requested name', async () => {
+    const log = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const sse = [
+      'data: {"model":"served-version","choices":[{"index":0,"delta":{"content":"hi"},"finish_reason":"stop"}]}',
+      'data: {"model":"requested-name","choices":[],"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":2}}',
+      'data: [DONE]',
+      '',
+    ].join('\n\n');
+    const request = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(
+        new Response(sse, { headers: { 'content-type': 'text/event-stream' } })
+      );
+    try {
+      const result = streamText({
+        model: gateway('zai/glm-5.3-flash'),
+        prompt: 'test',
+      });
+      expect(await result.text).toBe('hi');
+      await vi.waitFor(() =>
+        expect(log).toHaveBeenCalledWith(
+          expect.stringContaining('"responseModel":"served-version"')
+        )
+      );
+    } finally {
+      request.mockRestore();
+      log.mockRestore();
+    }
   });
 
   it('keeps chat on the Gateway (credit failover is in gateway())', () => {

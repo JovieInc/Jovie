@@ -64,6 +64,17 @@ export function usableDuration(value: unknown, factor = 1): number | undefined {
     : undefined;
 }
 
+/** Same band scoreCatalogMatch calls duration_agreement. A missing side is not agreement. */
+export function durationsAgree(
+  expectedMs: number | undefined,
+  observedMs: number | undefined
+): boolean {
+  const expected = usableDuration(expectedMs);
+  const observed = usableDuration(observedMs);
+  if (!expected || !observed) return false;
+  return Math.abs(expected - observed) <= Math.max(2_000, 0.02 * expected);
+}
+
 export function scoreCatalogMatch(
   kind: 'track' | 'album',
   query: MatchIdentity,

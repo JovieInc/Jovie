@@ -68,6 +68,10 @@ describe('PublicPageShell', () => {
       MARKETING_PAGE_CONTRACTS['(home)/page.tsx'].primaryCta.href
     );
     expect(screen.queryByTestId('marketing-footer-cta')).toBeNull();
+    expect(container.querySelector('.homepage-header-logo')).toBeNull();
+    expect(
+      screen.getByTestId('site-logo-link').querySelector('.jovie-wordmark')
+    ).not.toBeNull();
   });
 
   it('renders children inside main#main-content with the header offset by default', () => {
@@ -278,6 +282,20 @@ describe('PublicPageShell', () => {
       PUBLIC_SHELL_MARKETING_CHROME_CLASS
     );
   });
+
+  it.each(['landing', 'homepage', 'minimal'] as const)(
+    'shows the logo as the name alone in the %s header',
+    headerVariant => {
+      const { getByTestId } = render(
+        <PublicPageShell headerVariant={headerVariant}>body</PublicPageShell>
+      );
+      const logo = getByTestId('site-logo-link');
+      expect(
+        logo.querySelectorAll('.jovie-wordmark, [data-wordmark-master]')
+      ).toHaveLength(1);
+      expect(logo.querySelector('[data-brand-mark-size]')).toBeNull();
+    }
+  );
 
   it('gives every canonical page the one footer: expanded, no CTA band', () => {
     // A path that is not on the page-owns-final-CTA list (prod reviewer,

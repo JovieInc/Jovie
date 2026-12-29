@@ -15,6 +15,33 @@
 import type { AccountMetricCohort } from '@/lib/utils/email';
 
 export const SIGNUP_FUNNEL_CONTRACT_VERSION = 'signup-funnel/v2';
+export const FUNNEL_BOTTLENECK_MIN_SAMPLE = 20;
+export interface FunnelAggregateRow {
+  readonly cohort?: AccountMetricCohort | null;
+  readonly funnelId: string | null;
+  readonly step: string | null;
+  readonly outcome: string | null;
+  readonly reason: string | null;
+  readonly count24h: number;
+  readonly count7d: number;
+}
+
+/** 7d time-from-previous-step distribution for one funnel step and cohort. */
+export interface FunnelTimingRow {
+  readonly cohort?: AccountMetricCohort | null;
+  readonly funnelId: string | null;
+  readonly step: string | null;
+  readonly samples: number;
+  readonly p50Ms: number | null;
+  readonly p95Ms: number | null;
+}
+export const FAN_OPEN_KINDS = [
+  'sheet',
+  'automatic',
+  'inline',
+  'release',
+] as const;
+export type FanOpenKind = (typeof FAN_OPEN_KINDS)[number];
 
 export const SIGNUP_FUNNEL_STEPS = {
   /** Fan lands on a public profile and asks for updates from the artist. */
@@ -23,6 +50,7 @@ export const SIGNUP_FUNNEL_STEPS = {
     'cta_click',
     'contact_submitted',
     'subscribed',
+    'confirmed',
   ],
   /** Artist lands, starts the chat onboarding, signs up, and claims. */
   artist_signup: [
@@ -30,14 +58,17 @@ export const SIGNUP_FUNNEL_STEPS = {
     'cta_click',
     'onboarding_started',
     'chat_started',
-    // JOV-9758: the preview rendered the matched artist's real catalog.
     'catalog_preview',
+    'address_shown',
     'chat_completed',
     'qualified',
+    'save_shown',
     'auth_start',
     'auth_success',
     'claim_complete',
+    'page_shown',
     'first_value',
+    'show_asked',
   ],
 } as const;
 
@@ -55,7 +86,7 @@ export const SIGNUP_FUNNEL_ALL_STEPS: readonly string[] = [
 
 /**
  * `reached` counts toward the step. `error` is a failed attempt at the step.
- * `dropped` is an explicit exit at the step (dismissed flow, waitlisted).
+ * `dropped` means leaving the usual path, not necessarily leaving Jovie.
  */
 export const SIGNUP_FUNNEL_OUTCOMES = ['reached', 'error', 'dropped'] as const;
 export type SignupFunnelOutcome = (typeof SIGNUP_FUNNEL_OUTCOMES)[number];
@@ -65,6 +96,7 @@ export const SIGNUP_FUNNEL_SURFACES = [
   'homepage',
   'profile',
   'profile_claim',
+  'release',
   'signup',
   'onboarding',
   'dashboard',
@@ -85,6 +117,8 @@ export interface SignupFunnelStepInput<
   readonly reason?: string;
   /** Server-derived metric cohort. Browser beacons are always unattributed. */
   readonly cohort?: AccountMetricCohort;
+  readonly device?: 'iPhone' | 'Android' | 'other';
+  readonly inAppBrowser?: boolean;
   /** Milliseconds since the previous funnel step in this browser session. */
   readonly stepMs?: number;
   /** Milliseconds since the first funnel step in this browser session. */

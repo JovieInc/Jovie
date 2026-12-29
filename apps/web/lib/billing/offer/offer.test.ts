@@ -35,9 +35,9 @@ describe('canonical offer facts', () => {
 
 describe('registered claims', () => {
   it('renders the current offer', () => {
-    expect(claim('price.pro')).toBe('Artist Presence is $12/month.');
+    expect(claim('price.pro')).toBe('Jovie Pro is $20/month.');
     expect(claim('trial.summary')).toBe(
-      'New profiles start with a 14-day Artist Presence trial.'
+      'New profiles start with a 14-day Jovie Pro trial.'
     );
     expect(claim('billing.upgrade_during_trial')).toBe(
       'If you upgrade during your trial, billing starts today.'
@@ -63,7 +63,7 @@ describe('registered claims', () => {
 describe('closer is tied to the CTA path', () => {
   it('checkout closer says it charges now and never says no card', () => {
     const text = closerLine('checkout_now');
-    expect(text).toContain('$12/month');
+    expect(text).toContain('$20/month');
     expect(text).toContain('charged when you check out');
     expect(text).not.toMatch(/no (credit )?card/i);
     expect(text).not.toMatch(/trial/i);
@@ -80,16 +80,16 @@ describe('closer is tied to the CTA path', () => {
 describe('deliberate red: the original incident sentence is rejected', () => {
   it('flags the trial claim attached to a card checkout', () => {
     const incident =
-      'Artist Presence is $12/mo after a 14-day trial with no card; the free profile stays free. Want to start there?';
+      'Jovie Pro is $20/mo after a 14-day trial with no card; the free profile stays free. Want to start there?';
     const bad = [
       incident,
-      'After your trial you will be charged $12/mo.',
+      'After your trial you will be charged $20/mo.',
       'Start your trial, then automatically billed monthly.',
       'Checkout is quick and needs no card.',
       '30-day money-back guarantee.',
     ];
     expect(
-      forbiddenShapeViolations('After your trial you will be charged $12/mo.')
+      forbiddenShapeViolations('After your trial you will be charged $20/mo.')
     ).toContain('trial.auto_convert');
     expect(
       forbiddenShapeViolations('Checkout is quick and needs no card.')
@@ -104,15 +104,17 @@ describe('deliberate red: the original incident sentence is rejected', () => {
   });
 });
 
-describe('refund policy (Tim, 2026-10-25): no partial refunds', () => {
+describe('refund policy (Tim, 2026-12-27): one full refund per person', () => {
   it('renders the cancel and refund claims', () => {
     expect(claims(['billing.cancel', 'billing.refund'])).toBe(
-      'Cancel anytime and keep Pro to the end of the paid month. No partial refunds.'
+      'Cancel anytime and keep Pro to the end of the paid month. One full refund per person, if you ask within 30 days after your most recent charge.'
     );
   });
 
   it('the checkout closer carries it', () => {
-    expect(closerLine('checkout_now', {})).toContain('No partial refunds.');
+    expect(closerLine('checkout_now', {})).toContain(
+      requireClaim('billing.refund')
+    );
   });
 
   it('DELIBERATE RED: any other refund promise is rejected', () => {
@@ -121,10 +123,34 @@ describe('refund policy (Tim, 2026-10-25): no partial refunds', () => {
       'Get a full refund anytime.',
       'We will refund you if you cancel in the first week.',
       'Prorated refund on cancel.',
+      'One full refund per person, if you ask within 60 days of a charge.',
     ]) {
       expect(forbiddenShapeViolations(bad).length, bad).toBeGreaterThan(0);
     }
-    expect(forbiddenShapeViolations('No partial refunds.')).toEqual([]);
+    for (const id of ['billing.refund', 'billing.cancel_and_refund'] as const) {
+      const registered = requireClaim(id);
+      expect(forbiddenShapeViolations(registered)).toEqual([]);
+      expect(
+        forbiddenShapeViolations(`${registered} We will refund any month.`)
+      ).toContain('refund_promise');
+    }
+  });
+
+  it('checkout and terms name the same deadline, cancel path and limit', () => {
+    const terms = requireClaim('billing.cancel_and_refund');
+    for (const line of [
+      requireClaim('billing.checkout_terms'),
+      requireClaim('billing.checkout_terms_yearly'),
+    ]) {
+      expect(line).toContain(requireClaim('billing.refund'));
+      for (const shared of [
+        'Cancel anytime in Settings > Billing',
+        'if you ask within 30 days after your most recent charge',
+      ]) {
+        expect(line).toContain(shared);
+        expect(terms).toContain(shared);
+      }
+    }
   });
 
   it('removing the policy removes the claim and forbids all refund talk', () => {

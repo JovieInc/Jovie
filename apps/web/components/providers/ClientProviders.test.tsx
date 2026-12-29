@@ -8,6 +8,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
   usePathname: () => '/app/chat',
 }));
+const { serverUserIdMock } = vi.hoisted(() => ({ serverUserIdMock: vi.fn() }));
 vi.mock('@/hooks/useJovieAuth', () => ({
   JovieAuthDefaultsProvider: ({
     children,
@@ -17,6 +18,7 @@ vi.mock('@/hooks/useJovieAuth', () => ({
   JovieAuthValuesProvider: ({
     children,
     initialUser,
+    serverUserId,
   }: {
     readonly children: ReactNode;
     readonly initialUser?: {
@@ -25,14 +27,18 @@ vi.mock('@/hooks/useJovieAuth', () => ({
       name?: string;
       username?: string | null;
     } | null;
-  }) => (
-    <div
-      data-testid='jovie-auth-values'
-      data-initial-user={initialUser ? JSON.stringify(initialUser) : ''}
-    >
-      {children}
-    </div>
-  ),
+    readonly serverUserId?: Promise<string | null>;
+  }) => {
+    serverUserIdMock(serverUserId);
+    return (
+      <div
+        data-testid='jovie-auth-values'
+        data-initial-user={initialUser ? JSON.stringify(initialUser) : ''}
+      >
+        {children}
+      </div>
+    );
+  },
 }));
 vi.mock('./CoreProviders', () => ({
   CoreProviders: ({
@@ -95,6 +101,16 @@ describe('ClientProviders', () => {
     );
     expect(screen.getByRole('main')).toHaveTextContent('Signed-in app shell');
     await expectNoA11yViolations(container);
+  });
+
+  it('forwards the server user id to the auth values provider', () => {
+    const serverUserId = Promise.resolve('user-1');
+    render(
+      <ClientProviders serverUserId={serverUserId}>
+        <main>Signed-in app shell</main>
+      </ClientProviders>
+    );
+    expect(serverUserIdMock).toHaveBeenLastCalledWith(serverUserId);
   });
 
   it('forwards the CSP nonce to the core providers', () => {

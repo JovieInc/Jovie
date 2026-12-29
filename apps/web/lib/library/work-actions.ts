@@ -37,13 +37,19 @@ type WorkActionAsset = Pick<
 export function isIntentionallyPrivateWork(asset: WorkActionAsset): boolean {
   return (
     asset.profileVisibility === 'hidden' ||
-    asset.share?.visibility === 'private'
+    (Boolean(asset.itemKind && asset.itemKind !== 'release') &&
+      asset.share?.visibility === 'private')
   );
 }
 
 export function hasLivePublicPage(asset: WorkActionAsset): boolean {
   if (asset.status !== 'released') return false;
-  if (asset.share?.visibility === 'public' && asset.share.shareUrl) {
+  if (
+    asset.itemKind &&
+    asset.itemKind !== 'release' &&
+    asset.share?.visibility === 'public' &&
+    asset.share.shareUrl
+  ) {
     return true;
   }
   return Boolean(asset.smartLinkPath);
@@ -79,7 +85,7 @@ export function deriveWorkPrimaryAction(input: {
 
   return {
     kind: 'share_privately',
-    label: 'Share Privately',
+    label: 'Share Files',
     blockedReason: null,
   };
 }

@@ -32,7 +32,7 @@ import {
   type PriceVersion,
   resolveLockedPrice,
 } from '@/lib/billing/price-versions';
-import { formatVerifiedUpgradeLabel } from '@/lib/billing/verified-upgrade';
+import { formatVerifiedPriceLabel } from '@/lib/billing/verified-upgrade';
 
 const WEB_ROOT = join(__dirname, '../../..');
 const ROOTS = [
@@ -64,7 +64,7 @@ const ALLOWED: Readonly<Record<string, { max: number; why: string }>> = {
     why: 'list pricing table derived from the owner',
   },
   'lib/entitlements/registry.ts': {
-    max: 5,
+    max: 4,
     why: 'plan matrix marketing metadata, not a quote',
   },
   'constants/plans.ts': { max: 1, why: 're-export of the owner' },
@@ -299,7 +299,7 @@ describe('price lock guard: every person-facing path answers the locked price', 
       amount: 1900,
       currency: 'usd',
       interval: 'month',
-      description: 'Artist Presence',
+      description: 'Jovie Pro',
       plan: 'pro',
     },
   ];
@@ -316,11 +316,9 @@ describe('price lock guard: every person-facing path answers the locked price', 
     ).toMatchObject({ amountCents: 1200, locked: true });
   });
 
-  it('in-app paywall and user menu label', () => {
-    const options = applyPriceLockToOptions(listOptions, view);
-    expect(formatVerifiedUpgradeLabel(options[0])).toBe(
-      'Get Verified — $12/mo'
-    );
+  it('in-app paywall', () => {
+    const [monthly] = applyPriceLockToOptions(listOptions, view);
+    expect(formatVerifiedPriceLabel(monthly)).toBe('$12/mo');
   });
 
   it('checkout and plan change', () => {

@@ -32,6 +32,11 @@ import {
   updateTaskInTransaction,
 } from '@/lib/tasks/mutations.server';
 import { connectNeonCertificationClient } from './neon-certification-client';
+import {
+  checkConcurrentTaskCreation,
+  TASK_FIXTURE_NOW as NOW,
+  taskFixtureColumns,
+} from './task-creation-contention';
 
 // Only request identity and plan access are fixtures; adapters, validation,
 // mutations, database writes and transactional readback remain production code.
@@ -48,7 +53,6 @@ vi.mock('@/lib/entitlements/tasks-gate', () => ({
   requireReleasePlanGenerationAccess: async () => undefined,
 }));
 
-const NOW = '2026-11-26T18:00:00.000Z';
 const ACTOR = '00000000-0000-4000-8000-000000000001';
 const PROFILE = '00000000-0000-4000-8000-000000000002';
 const MOVING = '00000000-0000-4000-8000-000000000003';
@@ -103,29 +107,7 @@ export function registerTaskMutationCertification(
       );
       for (const table of tables) {
         const config = getTableConfig(table);
-        const columns = config.columns.map(column => {
-          const type =
-            table === tasks && column.name === 'status'
-              ? 'pg_temp.release_task_status'
-              : column.getSQLType() === 'uuid'
-                ? 'uuid'
-                : ({
-                    boolean: 'boolean',
-                    number: 'integer',
-                    date: 'timestamp',
-                    json: 'jsonb',
-                    array: 'text[]',
-                  }[column.dataType] ?? 'text');
-          let defaults = '';
-          if (column.name === 'id')
-            defaults = ' PRIMARY KEY DEFAULT gen_random_uuid()';
-          else if (table === tasks && column.name === 'status')
-            defaults = " DEFAULT 'todo'";
-          else if (column.name === 'mutation_version') defaults = ' DEFAULT 1';
-          else if (column.name === 'created_at' || column.name === 'updated_at')
-            defaults = ` DEFAULT '${NOW}'::timestamp`;
-          return `"${column.name}" ${type}${defaults}`;
-        });
+        const columns = taskFixtureColumns(table, true);
         await client.query(
           `CREATE TEMP TABLE "${config.name}" (${columns.join(',')})`
         );
@@ -394,6 +376,22 @@ export function registerTaskMutationCertification(
         [SIBLING, 'high', 5],
       ]);
     });
+
+    it.each(['task', 'release'] as const)(
+      'serializes a simultaneous %s and direct task add',
+      async kind => {
+        const target = getTarget();
+        if (!target)
+          throw new Error('Isolated certification database required');
+        await checkConcurrentTaskCreation(
+          client,
+          target,
+          PROFILE,
+          RELEASE,
+          kind
+        );
+      }
+    );
 
     it('rolls back task-number reservation when creation fails and then creates one task', async () => {
       const before = await snapshot();

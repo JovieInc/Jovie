@@ -293,9 +293,10 @@ describe('JOV-INV-018 screen-certification/v2', () => {
       assert.equal(result.entry.id, id);
       assert.deepEqual(result.entry.viewports, ['desktop', 'mobile']);
     }
+    // JOV-17954: /integrations now 308s to /developers, so it has no capture.
     assert.equal(
       SCREEN_MARKETING_ROUTES['web.marketing-integrations'],
-      '/integrations'
+      undefined
     );
     assert.equal(SCREEN_MARKETING_ROUTES['web.ov-integrations'], undefined);
     assert.equal(SCREEN_PROOF_ROUTES['web.ov-integrations'], undefined);
@@ -433,6 +434,13 @@ describe('JOV-INV-018 screen-certification/v2', () => {
     );
     assert.equal(kindOf('apps/web/app/error.tsx'), 'registered');
     assert.equal(kindOf('apps/web/app/global-error.tsx'), 'registered');
+    for (const source of [
+      'apps/web/app/(dynamic)/start/error.tsx',
+      'apps/web/app/billing/success/error.tsx',
+      'apps/web/app/claim/error.tsx',
+    ]) {
+      assert.equal(kindOf(source), 'registered', source);
+    }
     assert.equal(
       kindOf('apps/web/app/app/(shell)/library/page.tsx'),
       'registered'
@@ -529,6 +537,7 @@ describe('JOV-INV-018 screen-certification/v2', () => {
 
     assert.deepEqual(screen, {
       id: 'web.ov-founder-cockpit',
+      design: 'none',
       platform: 'web',
       owner: 'ovie-founder-cockpit',
       sources,
@@ -557,6 +566,7 @@ describe('JOV-INV-018 screen-certification/v2', () => {
 
     assert.deepEqual(screen, {
       id: 'web.artists',
+      design: 'none',
       platform: 'web',
       owner: 'marketing-artists',
       sources: [source],
@@ -581,6 +591,7 @@ describe('JOV-INV-018 screen-certification/v2', () => {
 
     assert.deepEqual(screen, {
       id: 'web.marketing-support',
+      design: 'none',
       platform: 'web',
       owner: 'marketing-support',
       sources: [source, source.replace('page.tsx', 'loading.tsx')],
@@ -633,6 +644,7 @@ describe('JOV-INV-018 screen-certification/v2', () => {
 
     assert.deepEqual(screen, {
       id: 'web.links',
+      design: 'none',
       platform: 'web',
       owner: 'links',
       sources,
@@ -2931,11 +2943,6 @@ if (p.endsWith('/zip')) {
   it('keeps every JOV-7110 registry-gap screen bound to the manifest route it is already captured at', () => {
     const cases = [
       ['web.voice', '/voice', 'apps/web/app/(marketing)/voice/page.tsx'],
-      [
-        'web.instant-merch',
-        '/instant-merch',
-        'apps/web/app/(marketing)/instant-merch/page.tsx',
-      ],
     ];
     for (const [screenId, route, sourcePath] of cases) {
       const root = mkdtempSync(join(tmpdir(), 'screen-registry-gap-'));
@@ -3682,61 +3689,14 @@ if (p.endsWith('/zip')) {
     );
   });
 
-  it('registers the public developer guide for changed-surface certification', () => {
-    const source = 'apps/web/app/(marketing)/developers/page.tsx';
-    const screen = SCREEN_REGISTRY.find(entry => entry.id === 'web.developers');
-
-    assert.deepEqual(screen, {
-      id: 'web.developers',
-      platform: 'web',
-      owner: 'developer-documentation',
-      sources: [source],
-      viewports: ['desktop', 'mobile'],
-    });
-
-    const result = evaluateChangedScreens({
-      changedFiles: [{ path: source, status: 'A' }],
-      headSha: HEAD,
-    });
-    assert.deepEqual(result.issues, []);
-    assert.deepEqual(result.changedScreens, [
-      { id: 'web.developers', verdict: 'evidence-required', findings: [] },
-    ]);
-  });
-
-  it('registers the public API versioning policy for changed-surface certification', () => {
-    const source = 'apps/web/app/(marketing)/api-versioning/page.tsx';
-    const screen = SCREEN_REGISTRY.find(
-      entry => entry.id === 'web.api-versioning-policy'
-    );
-
-    assert.deepEqual(screen, {
-      id: 'web.api-versioning-policy',
-      platform: 'web',
-      owner: 'api-versioning-policy',
-      sources: [source],
-      viewports: ['desktop', 'mobile'],
-    });
-
-    const result = evaluateChangedScreens({
-      changedFiles: [{ path: source, status: 'A' }],
-      headSha: HEAD,
-    });
-    assert.deepEqual(result.issues, []);
-    assert.deepEqual(result.changedScreens, [
-      {
-        id: 'web.api-versioning-policy',
-        verdict: 'evidence-required',
-        findings: [],
-      },
-    ]);
-  });
-
   it('registers the authenticated account and billing shells for changed-surface certification', () => {
     const shells = [
       ['web.account-shell', 'account-shell', 'apps/web/app/account/layout.tsx'],
       ['web.billing-shell', 'billing-shell', 'apps/web/app/billing/layout.tsx'],
     ];
+    const extraSources = {
+      'web.billing-shell': ['apps/web/app/billing/page.tsx'],
+    };
     for (const [id, owner, source] of shells) {
       assert.deepEqual(
         SCREEN_REGISTRY.find(entry => entry.id === id),
@@ -3744,7 +3704,8 @@ if (p.endsWith('/zip')) {
           id,
           platform: 'web',
           owner,
-          sources: [source],
+          sources: [source, ...(extraSources[id] ?? [])],
+          ...(id === 'web.billing-shell' ? { design: 'none' } : {}),
           viewports: ['desktop', 'mobile'],
         }
       );
@@ -3804,6 +3765,7 @@ if (p.endsWith('/zip')) {
 
     assert.deepEqual(screen, {
       id: 'web.cli-landing',
+      design: 'none',
       platform: 'web',
       owner: 'cli-landing',
       sources: [source],
@@ -3831,6 +3793,7 @@ if (p.endsWith('/zip')) {
 
     assert.deepEqual(screen, {
       id: 'web.engineering-publication',
+      design: 'none',
       platform: 'web',
       owner: 'engineering-publication',
       sources: [
@@ -3872,6 +3835,7 @@ if (p.endsWith('/zip')) {
 
     assert.deepEqual(screen, {
       id: 'web.engineering-preview',
+      design: 'none',
       platform: 'web',
       owner: 'engineering-preview',
       sources: [source],
@@ -3916,6 +3880,7 @@ if (p.endsWith('/zip')) {
 
     assert.deepEqual(screen, {
       id: 'web.marketing-ai',
+      design: 'none',
       platform: 'web',
       owner: 'marketing-ai',
       sources: [source],
@@ -3940,6 +3905,7 @@ if (p.endsWith('/zip')) {
 
     assert.deepEqual(screen, {
       id: 'web.marketing-alternatives',
+      design: 'none',
       platform: 'web',
       owner: 'marketing-alternatives',
       sources: [source],
@@ -3973,6 +3939,7 @@ if (p.endsWith('/zip')) {
 
     assert.deepEqual(screen, {
       id: 'web.marketing-download',
+      design: 'none',
       platform: 'web',
       owner: 'marketing-download',
       sources: [source],
@@ -4001,6 +3968,7 @@ if (p.endsWith('/zip')) {
 
     assert.deepEqual(screen, {
       id: 'web.marketing-card',
+      design: 'none',
       platform: 'web',
       owner: 'marketing-card',
       sources: [source],
@@ -4029,6 +3997,7 @@ if (p.endsWith('/zip')) {
 
     assert.deepEqual(screen, {
       id: 'web.marketing-launch',
+      design: 'none',
       platform: 'web',
       owner: 'marketing-launch',
       sources: [source],
@@ -4057,6 +4026,7 @@ if (p.endsWith('/zip')) {
 
     assert.deepEqual(screen, {
       id: 'web.marketing-product',
+      design: 'none',
       platform: 'web',
       owner: 'marketing-product',
       sources: [source],
@@ -4087,6 +4057,7 @@ if (p.endsWith('/zip')) {
 
     assert.deepEqual(screen, {
       id: 'web.marketing-pricing',
+      design: 'none',
       platform: 'web',
       owner: 'marketing-pricing',
       sources: [source, layoutSource, loadingSource],
@@ -4134,6 +4105,7 @@ if (p.endsWith('/zip')) {
 
     assert.deepEqual(screen, {
       id: 'web.marketing-new',
+      design: 'none',
       platform: 'web',
       owner: 'marketing-new',
       sources: [source],
@@ -4162,6 +4134,7 @@ if (p.endsWith('/zip')) {
 
     assert.deepEqual(screen, {
       id: 'web.marketing-not-found',
+      design: 'none',
       platform: 'web',
       owner: 'marketing-not-found',
       sources: [source],
@@ -4196,6 +4169,7 @@ if (p.endsWith('/zip')) {
       id,
       platform: 'web',
       owner: 'marketing-renders',
+      design: 'none',
       sources: [source, neutralSource, founderFunnelSource, round2Source],
       viewports: ['desktop', 'mobile'],
     });
@@ -4224,6 +4198,7 @@ if (p.endsWith('/zip')) {
     );
     assert.deepEqual(screen, {
       id: 'web.profile-mode-render',
+      design: 'none',
       platform: 'web',
       owner: 'profile-mode-render',
       sources: [source, missSource],
@@ -4258,6 +4233,7 @@ if (p.endsWith('/zip')) {
 
     assert.deepEqual(screen, {
       id: 'web.profile-admission',
+      design: 'none',
       platform: 'web',
       owner: 'profile-admission',
       sources: [source],
@@ -4310,6 +4286,7 @@ if (p.endsWith('/zip')) {
 
     assert.deepEqual(screen, {
       id: 'web.app-loading',
+      design: 'none',
       platform: 'web',
       owner: 'app-shell',
       sources: [source],
@@ -4338,6 +4315,7 @@ if (p.endsWith('/zip')) {
 
     assert.deepEqual(screen, {
       id: 'web.app-not-found',
+      design: 'none',
       platform: 'web',
       owner: 'app-shell-not-found',
       sources: [source],
@@ -4366,6 +4344,7 @@ if (p.endsWith('/zip')) {
 
     assert.deepEqual(screen, {
       id: 'web.exp-library-v1',
+      design: 'none',
       platform: 'web',
       owner: 'exp-library-v1',
       sources: [source],
@@ -4523,7 +4502,7 @@ if (p.endsWith('/zip')) {
 
   it('rejects unregistered visible boundary, desktop renderer, and iOS screen paths', () => {
     const paths = [
-      'apps/web/app/billing/success/error.tsx',
+      'apps/web/app/billing/unregistered/error.tsx',
       'apps/web/app/billing/success/not-found.tsx',
       'apps/desktop/src/renderer/App.tsx',
       'apps/ios/Jovie/Features/New/NewScreen.swift',

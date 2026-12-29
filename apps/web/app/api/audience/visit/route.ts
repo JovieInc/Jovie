@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { NextRequest, NextResponse } from 'next/server';
 import { writeDailyProfileViews } from '@/lib/analytics/daily-profile-views';
 import { shouldExcludeSelfByProfileId } from '@/lib/analytics/self-exclusion';
@@ -11,7 +11,18 @@ import {
   validateTrackingToken,
 } from '@/lib/analytics/tracking-token';
 import { isVisitorBlocked } from '@/lib/audience/block-check';
+import { browserKey, returningFan } from '@/lib/audience/browser-key';
+import {
+  anonymousVisitor,
+  audienceMemberInProfile,
+  visitorKey,
+} from '@/lib/audience/member-scope';
+import {
+  beginProfileArrival,
+  profileVisitWrite,
+} from '@/lib/audience/profile-arrival';
 import { recordAudienceEvent } from '@/lib/audience/record-audience-event';
+import { permitsAudienceTracking } from '@/lib/audience/visit-consent';
 import {
   type DbOrTransaction,
   db,
@@ -48,6 +59,7 @@ import { visitSchema } from '@/lib/validation/schemas';
 import {
   createFingerprint,
   deriveIntentLevel,
+  inferDeviceType,
   mergeAudienceTags,
   trimHistory,
 } from '../lib/audience-utils';
@@ -191,18 +203,6 @@ function isSameOriginReferrer(
   }
 }
 
-function inferDeviceType(
-  userAgent: string | null
-): 'mobile' | 'desktop' | 'tablet' | 'unknown' {
-  if (!userAgent) return 'unknown';
-  const ua = userAgent.toLowerCase();
-  if (ua.includes('ipad') || ua.includes('tablet')) return 'tablet';
-  if (ua.includes('mobi') || ua.includes('iphone') || ua.includes('android')) {
-    return 'mobile';
-  }
-  return 'desktop';
-}
-
 function resolveVisitSourceKind(
   utmParams: { source?: string } | undefined,
   referrer: string | null | undefined
@@ -213,14 +213,7 @@ function resolveVisitSourceKind(
 }
 
 function resolveVisitSourceLabel(
-  utmParams:
-    | {
-        source?: string;
-        medium?: string;
-        campaign?: string;
-        content?: string;
-      }
-    | undefined,
+  utmParams: { source?: string; medium?: string } | undefined,
   referrer: string | null | undefined
 ): string | null {
   if (utmParams?.source) {
@@ -336,6 +329,7 @@ export async function POST(request: NextRequest) {
 
     const {
       profileId,
+      arrivalId,
       ipAddress,
       userAgent,
       referrer,
@@ -365,6 +359,13 @@ export async function POST(request: NextRequest) {
     });
     if (botResult.isBot) {
       recordAnonymousBotMetric(botResult, 'audience_visit');
+      return NextResponse.json(
+        { success: true, filtered: true },
+        { headers: NO_STORE_HEADERS }
+      );
+    }
+
+    if (!permitsAudienceTracking(request)) {
       return NextResponse.json(
         { success: true, filtered: true },
         { headers: NO_STORE_HEADERS }
@@ -538,30 +539,42 @@ export async function POST(request: NextRequest) {
       schemaCompatibility,
       async compatibility => {
         await withSystemIngestionSession(async tx => {
+          // Older clients have no retry key. Never guess one from IP or time.
+          if (arrivalId && !compatibility.canWriteAudienceActions) return;
+          const eventId = arrivalId
+            ? await beginProfileArrival(tx, profileId, arrivalId)
+            : undefined;
+          if (eventId === null) return;
           const viewDate = now.toISOString().slice(0, 10);
 
-          const [existing] = await tx
-            .select({
-              id: audienceMembers.id,
-              visits: audienceMembers.visits,
-              latestActions: audienceMembers.latestActions,
-              referrerHistory: audienceMembers.referrerHistory,
-              engagementScore: audienceMembers.engagementScore,
-              geoCity: audienceMembers.geoCity,
-              geoCountry: audienceMembers.geoCountry,
-              deviceType: audienceMembers.deviceType,
-              utmParams: audienceMembers.utmParams,
-              tags: audienceMembers.tags,
-            })
-            .from(audienceMembers)
-            .where(
-              and(
-                eq(audienceMembers.creatorProfileId, profileId),
-                eq(audienceMembers.fingerprint, fingerprint)
+          const fan = await returningFan(
+            tx,
+            profileId,
+            browserKey(request, profileId)
+          );
+          const findVisitor = () =>
+            tx
+              .select({
+                id: audienceMembers.id,
+                visits: audienceMembers.visits,
+                latestActions: audienceMembers.latestActions,
+                referrerHistory: audienceMembers.referrerHistory,
+                engagementScore: audienceMembers.engagementScore,
+                geoCity: audienceMembers.geoCity,
+                geoCountry: audienceMembers.geoCountry,
+                deviceType: audienceMembers.deviceType,
+                utmParams: audienceMembers.utmParams,
+                tags: audienceMembers.tags,
+              })
+              .from(audienceMembers)
+              .where(
+                fan
+                  ? audienceMemberInProfile(fan, profileId)
+                  : anonymousVisitor(profileId, fingerprint)
               )
-            )
-            .limit(1);
+              .limit(1);
 
+          const [existing] = await findVisitor();
           const actionCount = Array.isArray(existing?.latestActions)
             ? existing.latestActions.length
             : 0;
@@ -640,6 +653,7 @@ export async function POST(request: NextRequest) {
                 timestamp: now,
               },
               {
+                eventId,
                 includeLatestActionLabel:
                   compatibility.hasAudienceMemberLatestActionLabelColumn,
               }
@@ -653,7 +667,7 @@ export async function POST(request: NextRequest) {
             await tx
               .update(audienceMembers)
               .set({
-                visits: updatedVisits,
+                ...profileVisitWrite(isBotAudienceMember, 'update'),
                 lastSeenAt: now,
                 updatedAt: now,
                 engagementScore: updatedScore,
@@ -676,12 +690,12 @@ export async function POST(request: NextRequest) {
               .insert(audienceMembers)
               .values({
                 creatorProfileId: profileId,
-                fingerprint,
+                fingerprint: visitorKey(profileId, fingerprint),
                 type: 'anonymous',
                 displayName: 'Visitor',
                 firstSeenAt: now,
                 lastSeenAt: now,
-                visits: updatedVisits,
+                ...profileVisitWrite(isBotAudienceMember, 'insert'),
                 engagementScore: updatedScore,
                 intentLevel: updatedIntent,
                 geoCity: geoCityValue,
@@ -708,28 +722,7 @@ export async function POST(request: NextRequest) {
               audienceMemberId = inserted.id;
               visitRecorded = !isBotAudienceMember;
             } else {
-              const [racedMember] = await tx
-                .select({
-                  id: audienceMembers.id,
-                  visits: audienceMembers.visits,
-                  latestActions: audienceMembers.latestActions,
-                  referrerHistory: audienceMembers.referrerHistory,
-                  engagementScore: audienceMembers.engagementScore,
-                  geoCity: audienceMembers.geoCity,
-                  geoCountry: audienceMembers.geoCountry,
-                  deviceType: audienceMembers.deviceType,
-                  utmParams: audienceMembers.utmParams,
-                  tags: audienceMembers.tags,
-                })
-                .from(audienceMembers)
-                .where(
-                  and(
-                    eq(audienceMembers.creatorProfileId, profileId),
-                    eq(audienceMembers.fingerprint, fingerprint)
-                  )
-                )
-                .limit(1);
-
+              const [racedMember] = await findVisitor();
               if (racedMember) {
                 const racedTags = mergeAudienceTags(
                   racedMember.tags,
@@ -766,7 +759,7 @@ export async function POST(request: NextRequest) {
                 await tx
                   .update(audienceMembers)
                   .set({
-                    visits: racedVisits,
+                    ...profileVisitWrite(racedIsBot, 'update'),
                     lastSeenAt: now,
                     updatedAt: now,
                     engagementScore: racedScore,

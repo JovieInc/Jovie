@@ -117,6 +117,35 @@ describe('GET /api/hud/shipping-state', () => {
     expect(mockReadCached).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['1', undefined, true],
+    ['1', 'production', false],
+    [undefined, undefined, false],
+  ])(
+    'counts the bypass cookie as a session only where the bypass is enabled (%s, %s)',
+    async (bypass, vercelEnv, expected) => {
+      vi.stubEnv('E2E_USE_TEST_AUTH_BYPASS', bypass);
+      vi.stubEnv('VERCEL_ENV', vercelEnv);
+      try {
+        mockAuthorizeHud.mockResolvedValue({
+          ok: false,
+          reason: 'unauthorized',
+        });
+        const { GET } = await import('@/app/api/hud/shipping-state/route');
+        await GET(
+          new NextRequest('http://localhost/api/hud/shipping-state', {
+            headers: { cookie: '__e2e_test_user_id=user_capture' },
+          })
+        );
+        expect(mockAuthorizeHud).toHaveBeenCalledWith(null, {
+          hasSessionCookie: expected,
+        });
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    }
+  );
+
   it('rejects path and actuation query parameters without reading sources or dispatching', async () => {
     mockAuthorizeHud.mockResolvedValue({ ok: true, mode: 'admin' });
     const { GET } = await import('@/app/api/hud/shipping-state/route');

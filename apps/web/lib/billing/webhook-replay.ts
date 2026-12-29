@@ -27,11 +27,12 @@ import { resolveMerchWebhookAction } from '@/lib/stripe/webhooks/merch-event-rou
 import { processStripeWebhookEvent } from '@/lib/stripe/webhooks/process-event';
 import {
   isStripeReconciliationRequiredError,
-  isTestModeOrphanEvent,
   markStripeEventNeedsReconciliation,
-  markStripeEventTestModeOrphan,
+  markStripeEventSettledOrphan,
+  orphanDisposition,
   reconciledAtOnSuccess,
   reconciledStatusOnSuccess,
+  TEST_MODE_ORPHAN,
 } from '@/lib/stripe/webhooks/reconciliation';
 import { logger } from '@/lib/utils/logger';
 
@@ -106,6 +107,10 @@ export async function replayUnprocessedStripeWebhooks(
         )
       )
       .orderBy(
+        // Real payments first: a test-mode backlog must never delay one.
+        asc(
+          drizzleSql`case when ${stripeWebhookEvents.payload} ->> 'livemode' = 'false' then 1 else 0 end`
+        ),
         asc(
           drizzleSql`coalesce(${stripeWebhookEvents.processingStartedAt}, ${stripeWebhookEvents.createdAt})`
         ),
@@ -146,7 +151,10 @@ async function replayOne(
           claimable(now)
         )
       )
-      .returning({ id: stripeWebhookEvents.id })
+      .returning({
+        id: stripeWebhookEvents.id,
+        reconciliationReason: stripeWebhookEvents.reconciliationReason,
+      })
   );
 
   if (!claimed) return;
@@ -198,39 +206,39 @@ async function replayOne(
       return;
     }
 
-    if (
-      isStripeReconciliationRequiredError(error) &&
-      event &&
-      isTestModeOrphanEvent(event, error)
-    ) {
-      // Never money: close it so it cannot fail every run (JOV-7558).
-      try {
-        await markStripeEventTestModeOrphan({
-          webhookRecordId: candidate.id,
-          stripeEventId: candidate.stripeEventId,
-          eventType: candidate.type,
-          route: '/api/cron/billing-reconciliation',
-          error,
-          leaseStartedAt: now,
-          now,
-        });
-        summary.testModeOrphans.push(issue);
-        return;
-      } catch (markError) {
-        issue.reason = `${reason}; test-mode orphan close failed: ${
-          markError instanceof Error ? markError.message : String(markError)
-        }`;
-        logger.warn('[billing-webhook-replay] stored event failed', issue);
-        summary.failed.push(issue);
-        return;
-      }
-    }
-
     if (isStripeReconciliationRequiredError(error)) {
+      const disposition = event && orphanDisposition(event, error);
+      if (disposition) {
+        try {
+          await markStripeEventSettledOrphan({
+            disposition,
+            webhookRecordId: candidate.id,
+            stripeEventId: candidate.stripeEventId,
+            eventType: candidate.type,
+            route: '/api/cron/billing-reconciliation',
+            error,
+            leaseStartedAt: now,
+            now,
+          });
+          if (disposition === TEST_MODE_ORPHAN)
+            summary.testModeOrphans.push(issue);
+          else summary.processed++;
+          return;
+        } catch (markError) {
+          issue.reason = `${reason}; orphan close failed: ${
+            markError instanceof Error ? markError.message : String(markError)
+          }`;
+          logger.warn('[billing-webhook-replay] stored event failed', issue);
+          summary.failed.push(issue);
+          return;
+        }
+      }
+
       // Keep the lease (see above) and refresh the durable marker. A failed
       // write is reported as a replay failure, never as processed.
       try {
         await markStripeEventNeedsReconciliation({
+          previousReason: claimed.reconciliationReason,
           webhookRecordId: candidate.id,
           stripeEventId: candidate.stripeEventId,
           eventType: candidate.type,

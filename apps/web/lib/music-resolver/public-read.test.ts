@@ -14,6 +14,10 @@ const mbid = '51972833-bb04-46b7-9401-45a5ab449ebd';
 describe('public music resolution input', () => {
   it.each([
     [{ input: 'Tim White' }, { kind: 'artist', name: 'Tim White' }],
+    [
+      { input: 'Title', kind: 'track' },
+      { kind: 'track', text: 'Title', choicesOnly: true },
+    ],
     [{ input: mbid.toUpperCase() }, { kind: 'artist', mbid }],
     [
       { input: 'https://musicbrainz.org/artist/' + mbid },
@@ -49,7 +53,7 @@ describe('public music resolution input', () => {
   );
 
   it.each([
-    { input: 'Title', kind: 'track' },
+    { input: 'isrc:GB-ARL-93-0013X', kind: 'track' },
     { input: 'Title', kind: 'album' },
     { input: 'https://example.com:999/artist' },
     { input: 'https://' },
@@ -201,8 +205,6 @@ describe('shared public resolver boundary', () => {
   });
 
   it.each([
-    { input: 'https://tidal.com/browse/track/42', kind: 'track' },
-    { input: 'https://music.youtube.com/watch?v=dQw4w9WgXcQ', kind: 'track' },
     { input: 'https://soundcloud.com/artist/song', kind: 'track' },
     {
       input: 'https://music.amazon.com/albums/B00XYZ',
@@ -215,6 +217,23 @@ describe('shared public resolver boundary', () => {
         { error: { code: 'UNSUPPORTED_INPUT', retryable: false } }
       );
       expect(resolve).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([
+    'https://music.youtube.com/watch?v=dQw4w9WgXcQ',
+    'https://tidal.com/track/42',
+  ])(
+    'sends a %s track URL to the resolver instead of rejecting it',
+    async input => {
+      resolve.mockResolvedValue({ ...richResult, status: 'no_match' });
+      await resolvePublicMusic(
+        musicResolveSchema.parse({ input, kind: 'track' })
+      );
+      expect(resolve).toHaveBeenCalledWith(
+        { kind: 'track', url: input, territory: undefined },
+        expect.anything()
+      );
     }
   );
 

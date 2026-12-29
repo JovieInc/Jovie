@@ -18,13 +18,13 @@
     "sweep": "tsx scripts/taste-inbox-sweep.ts"
   },
   "dependencies": {
-    "next": "16.4.5",
+    "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
-    "@types/react": "^19.3.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitest/coverage-v8": "5.1.0",
     "tsx": "^4.23.15",

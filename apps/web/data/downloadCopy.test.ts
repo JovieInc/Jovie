@@ -29,12 +29,9 @@ function customerStrings(value: unknown, out: string[] = []): string[] {
 
 const headlines = [
   DOWNLOAD_COPY.headline,
-  DOWNLOAD_COPY.platforms.mac.title,
   DOWNLOAD_COPY.workflowTitle,
   DOWNLOAD_COPY.installTitle,
-  DOWNLOAD_COPY.footerTitle,
   DOWNLOAD_COPY.faqHeading,
-  ...DOWNLOAD_COPY.features.map(feature => feature.title),
 ];
 
 describe('download copy', () => {
@@ -64,7 +61,9 @@ describe('download copy', () => {
   });
 
   it('lists only platforms that can be downloaded', () => {
-    expect(Object.keys(DOWNLOAD_COPY.platforms)).toEqual(['mac']);
+    expect(DOWNLOAD_COPY.heroDownload).toBe('Download for Mac');
+    expect(DOWNLOAD_COPY.footerCta).toBe('Download for Mac');
+    expect(customerStrings(DOWNLOAD_COPY).join('\n')).not.toMatch(/iphone/i);
     expect(customerStrings(DOWNLOAD_COPY).join('\n')).not.toMatch(
       /not a public download|not available/i
     );

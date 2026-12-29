@@ -5,9 +5,13 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { shipIntent } from './lib/auto-ready-provenance.mjs';
-import { capGate, capVia } from './lib/open-pr-cap.mjs';
-import { createAndRecheck } from './lib/pr-open-create.mjs';
+import { hasParkMarker, shipIntent } from './lib/auto-ready-provenance.mjs';
+import { CAP_REPOSITORY, capGate, capVia } from './lib/open-pr-cap.mjs';
+import { retryCap, saveDeferral } from './lib/pr-deferrals.mjs';
+import { appendAgentPrBuilderMetadata } from './lib/pr-open-builder-metadata.mjs';
+import { commonDirectories } from './lib/pr-open-common-directories.mjs';
+import { createAndRecheck, fillCreatedLink } from './lib/pr-open-create.mjs';
+import { markerOnlyBody } from './lib/pr-open-marker-only.mjs';
 import { parsePrOpenArgv as parse } from './lib/pr-open-parse.mjs';
 import {
   confirmStackParent,
@@ -19,6 +23,8 @@ import { scrubPrText } from './lib/pr-prose.mjs';
 import {
   armShipping,
   runGithub as gh,
+  heldByConversion,
+  holdParked,
   keepPublicationDraft,
   publicationPriority,
   publishHead,
@@ -32,35 +38,7 @@ import { requiresWin, winEvidenceLines } from './lib/wins-ledger.mjs';
 import { gate, PR_URL_PLACEHOLDER } from './pr-body-lint.mjs';
 import { isLockedArea, section } from './pr-fleet-rules.mjs';
 
-const REPOSITORY = 'JovieInc/Jovie';
-
-export function commonDirectories(paths) {
-  let dirs = [...new Set(paths.map(p => path.posix.dirname(p)))].sort();
-  while (dirs.length > 3) {
-    const candidates = dirs
-      .flatMap((a, i) =>
-        dirs.slice(i + 1).map(b => {
-          const parts = a.split('/');
-          let n = 0;
-          while (n < parts.length && parts[n] === b.split('/')[n]) n++;
-          return parts.slice(0, n).join('/');
-        })
-      )
-      .filter(Boolean)
-      .sort(
-        (a, b) =>
-          b.split('/').length - a.split('/').length || a.localeCompare(b)
-      );
-    const parent = candidates[0];
-    if (!parent) return ['.'];
-    dirs = [
-      ...new Set(
-        dirs.map(d => (d === parent || d.startsWith(`${parent}/`) ? parent : d))
-      ),
-    ].sort();
-  }
-  return dirs.slice(0, 3);
-}
+export { commonDirectories };
 
 export function redOutput(log) {
   const clean = log.replace(/\x1b\[[0-?]*[ -/]*[@-~]/g, '').trim();
@@ -194,6 +172,7 @@ export function draftBody({
     summary || `${title}\n\nChanges: ${commonDirectories(paths).join(', ')}.`,
   ];
   if (number) out.push(`<!-- pr-open-target: JovieInc/Jovie#${number} -->`);
+  appendAgentPrBuilderMetadata(out);
   out.push(
     customerVisible
       ? `<!-- customer-changelog/v1 ${JSON.stringify({ releaseWorthy: true, availability: customerVisible })} -->`
@@ -364,7 +343,7 @@ const prViewArgs = number => [
   'view',
   ...(number ? [String(number)] : []),
   '--repo',
-  REPOSITORY,
+  CAP_REPOSITORY,
   '--json',
   PR_FIELDS,
 ];
@@ -418,7 +397,7 @@ export async function deriveEvidence(
           'view',
           String(issue.number),
           '--repo',
-          REPOSITORY,
+          CAP_REPOSITORY,
           '--json',
           'body',
         ],
@@ -446,7 +425,7 @@ export async function deriveEvidence(
       cwd,
       [
         'api',
-        `repos/${REPOSITORY}/actions/runs?branch=${encodeURIComponent(pr.headRefName)}&status=failure&per_page=100&exclude_pull_requests=true`,
+        `repos/${CAP_REPOSITORY}/actions/runs?branch=${encodeURIComponent(pr.headRefName)}&status=failure&per_page=100&exclude_pull_requests=true`,
       ],
       github
     );
@@ -472,6 +451,7 @@ export async function refreshBodyChecks(
     github = gh,
     pause = ms => new Promise(resolve => setTimeout(resolve, ms)),
     log = console.log,
+    saved = () => {},
   } = {}
 ) {
   const runs = () =>
@@ -479,7 +459,7 @@ export async function refreshBodyChecks(
       cwd,
       [
         'api',
-        `repos/${REPOSITORY}/actions/runs?head_sha=${pr.headRefOid}&event=pull_request&per_page=100`,
+        `repos/${CAP_REPOSITORY}/actions/runs?head_sha=${pr.headRefOid}&event=pull_request&per_page=100`,
       ],
       github
     ).workflow_runs;
@@ -492,7 +472,7 @@ export async function refreshBodyChecks(
       'api',
       '--method',
       'PATCH',
-      `repos/${REPOSITORY}/pulls/${pr.number}`,
+      `repos/${CAP_REPOSITORY}/pulls/${pr.number}`,
       '--input',
       file,
     ]);
@@ -513,6 +493,7 @@ export async function refreshBodyChecks(
     } else {
       edit(body);
     }
+    saved();
     for (let attempt = 0; attempt < 5; attempt++) {
       const fresh = runs().filter(
         r =>
@@ -548,10 +529,13 @@ export async function main(
     pause = ms => new Promise(resolve => setTimeout(resolve, ms)),
     record = recordPublication,
     cap = capVia(github),
+    saveIntent = undefined,
   } = {}
 ) {
   const a = parse(argv);
-  const capped = subject => capGate(cap, subject, a.repo, { record, log });
+  const admission = a.hostedDraft ? retryCap(cap) : cap;
+  const capped = subject =>
+    capGate(admission, subject, a.repo, { record, log });
   if (a.flagError) {
     log(`FAIL  ${a.flagError}`);
     return 2;
@@ -625,7 +609,7 @@ export async function main(
           'api',
           '--paginate',
           '--slurp',
-          `repos/${REPOSITORY}/pulls/${pr.number}/files?per_page=100`,
+          `repos/${CAP_REPOSITORY}/pulls/${pr.number}/files?per_page=100`,
         ],
         github
       );
@@ -671,8 +655,10 @@ export async function main(
         ...a.labels,
       ]),
     ];
+    const live = markerOnlyBody(a, pr);
+    const keepsBody = Boolean(a.bodyFile || live);
     let derived = {};
-    if (pr && !a.bodyFile) {
+    if (pr && !keepsBody) {
       try {
         derived = await deriveEvidence(
           a.repo,
@@ -713,14 +699,14 @@ export async function main(
           ? `${title}\n\nChanges: ${commonDirectories(files.map(f => f.filename)).join(', ')}.`
           : subjects.join('; ') || undefined),
     };
-    const raw = a.bodyFile
-      ? readFileSync(a.bodyFile, 'utf8')
-      : draftBody(input);
+    const raw = () =>
+      a.bodyFile ? readFileSync(a.bodyFile, 'utf8') : draftBody(input);
     const body = scrubPrText(
-      shipIntent(stackPublicationBody(raw, a, pr), a, pr?.body)
+      live ?? shipIntent(stackPublicationBody(raw(), a, pr), a, pr?.body)
     );
-    const identity = a.number ? targetErrors(body, a.number, true) : [];
-    const needs = a.bodyFile ? [] : missingEvidence(input);
+    const identity =
+      a.number && !live ? targetErrors(body, a.number, true) : [];
+    const needs = keepsBody ? [] : missingEvidence(input);
     if (needs.length)
       diagnose(
         `Please supply the remaining evidence in one pass:\n${needs.map(n => `- ${n}`).join('\n')}`
@@ -758,6 +744,7 @@ export async function main(
     );
     if (a.dryRun || a.cmd === 'check') return 0;
     if (diff.pending.length && a.cmd === 'open') return 75;
+    const subject = { title, body, labels, files: files.map(f => f.filename) };
     if (a.cmd === 'update') {
       const current = githubJson(a.repo, prViewArgs(a.number), github);
       if (
@@ -769,17 +756,16 @@ export async function main(
         throw new Error(
           'target: PR changed during preparation; run update again'
         );
-      await refreshBodyChecks(a.repo, pr, body, title, { github, pause, log });
+      const parked = hasParkMarker(body);
+      const saved = () => parked && holdParked(github, a, log);
+      const io = { github, pause, log, saved };
+      await refreshBodyChecks(a.repo, pr, body, title, io);
+      if (parked) return 0;
       if (pr.baseRefName && pr.baseRefName !== 'main') return 0;
-      const subject = {
-        number: pr.number,
-        title,
-        body,
-        labels,
-        branch: pr.headRefName,
-        files: files.map(f => f.filename),
-      };
-      if (a.ready && current.isDraft !== false && capped(subject)) return 75;
+      const updated = { ...subject, number: pr.number, branch: pr.headRefName };
+      if (a.onGreen && !keepPublicationDraft(updated))
+        a.ready ||= heldByConversion(github, a, log);
+      if (a.ready && current.isDraft !== false && capped(updated)) return 75;
       return armShipping(github, a, String(a.number), log);
     }
     const { automaticPriority, priority: capacityPriority } =
@@ -804,29 +790,25 @@ export async function main(
       body,
       { execute, log, record }
     );
-    if (wip.refused) return wip.deferred ? 75 : 3;
+    const defer = () =>
+      saveDeferral({ a, git, subject, wip, record, log }, saveIntent);
+    if (wip.refused) return wip.deferred ? defer() : 3;
     if (wip.override) labels.push('wip-override');
     const dir = mkdtempSync(path.join(tmpdir(), 'pr-open-create-'));
     try {
       const bodyFile = path.join(dir, 'body.md');
       writeFileSync(bodyFile, withSessionMarker(wip.publishBody));
       const published = publishHead(git, a);
-      if ('status' in published) return published.status;
+      if ('status' in published)
+        return published.status === 75 ? defer() : published.status;
       confirmStackParent(github, a.repo, a);
       const { branch } = published;
       const keepDraft =
         a.base !== 'main' ||
         keepPublicationDraft({ body, branch, title, labels });
       const overLimit =
-        !keepDraft &&
-        capped({
-          title,
-          body,
-          labels,
-          branch,
-          files: files.map(f => f.filename),
-        });
-      if (overLimit && !waitsForLane(a, log)) return 75;
+        (a.hostedDraft || !keepDraft) && capped({ ...subject, branch });
+      if (overLimit && !waitsForLane(a, log)) return defer();
       const { made, recheck } = createAndRecheck(
         a,
         {
@@ -841,6 +823,7 @@ export async function main(
         { execute, github, log, record }
       );
       if (recheck.duplicate) return 3;
+      if (made.status === 75) return defer();
       const url = made.stdout.trim().split('\n').pop();
       const stackStatus = maybeFinalizeStackChild(
         github,
@@ -851,28 +834,19 @@ export async function main(
         bodyFile
       );
       if (stackStatus) return stackStatus;
+      const edit = fillCreatedLink({
+        a,
+        made,
+        body,
+        bodyFile,
+        url,
+        wip,
+        github,
+      });
+      if (edit) return edit;
       if (
         made.status === 0 &&
-        !a.stackOn &&
-        body.includes(PR_URL_PLACEHOLDER)
-      ) {
-        writeFileSync(
-          bodyFile,
-          withSessionMarker(wip.publishBody).replaceAll(PR_URL_PLACEHOLDER, url)
-        );
-        const edited = github(a.repo, [
-          'pr',
-          'edit',
-          pullNumberFromCreatedLink(url),
-          '--repo',
-          REPOSITORY,
-          '--body-file',
-          bodyFile,
-        ]);
-        if (edited.status !== 0) return edited.status ?? 1;
-      }
-      if (
-        made.status === 0 &&
+        !a.hostedDraft &&
         !keepDraft &&
         !overLimit &&
         armShipping(

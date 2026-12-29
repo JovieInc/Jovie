@@ -6,6 +6,10 @@ import {
   getPaidPlanAdditionNames,
   PUBLIC_PRICING_COMPARISON,
 } from '@/lib/billing/public-pricing-features';
+import {
+  PLAN_PRICES,
+  PRO_PLAN_DISPLAY_NAME as PRO_NAME,
+} from '@/lib/config/plan-prices';
 import { PRICING_COMPARISON } from '@/lib/entitlements/registry';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { PricingComparisonChart } from './PricingComparisonChart';
@@ -113,12 +117,8 @@ describe('PricingComparisonChart', () => {
     );
 
     expect(within(desktopTable).getByText('Free')).toBeInTheDocument();
-    expect(
-      within(desktopTable).getByText('Artist Presence')
-    ).toBeInTheDocument();
-    expect(
-      within(mobileTable).getByText('Artist Presence')
-    ).toBeInTheDocument();
+    expect(within(desktopTable).getByText(PRO_NAME)).toBeInTheDocument();
+    expect(within(mobileTable).getByText(PRO_NAME)).toBeInTheDocument();
     const included = (plan: 'free' | 'pro') =>
       PUBLIC_ROWS.filter(feature => feature[plan] === true).length;
     expect(within(desktopTable).getAllByText('Included')).toHaveLength(
@@ -137,7 +137,9 @@ describe('PricingComparisonChart', () => {
       screen.queryByRole('switch', { name: 'Toggle Annual Billing' })
     ).not.toBeInTheDocument();
     expect(screen.queryByText('Save ~20%')).not.toBeInTheDocument();
-    expect(within(desktopTable).getByText('$12')).toBeInTheDocument();
+    expect(
+      within(desktopTable).getByText(`$${PLAN_PRICES.pro.monthly}`)
+    ).toBeInTheDocument();
     expect(within(desktopTable).getByText('/mo')).toBeInTheDocument();
     expect(screen.queryByText('Max')).not.toBeInTheDocument();
     expect(screen.queryByText('$149')).not.toBeInTheDocument();
@@ -167,7 +169,7 @@ describe('PricingComparisonChart', () => {
     );
     expect(options.map(option => option.textContent)).toEqual([
       'Free - $0',
-      'Artist Presence - $12/mo',
+      `${PRO_NAME} - $${PLAN_PRICES.pro.monthly}/mo`,
     ]);
     await user.keyboard('{Escape}');
     expect(selector).toHaveFocus();
@@ -177,18 +179,18 @@ describe('PricingComparisonChart', () => {
     await waitFor(() =>
       expect(screen.getByRole('option', { name: /Free/ })).toHaveFocus()
     );
-    await user.keyboard('a');
+    await user.keyboard(PRO_NAME.charAt(0).toLowerCase());
     await waitFor(() =>
       expect(
-        screen.getByRole('option', { name: /Artist Presence/ })
+        screen.getByRole('option', { name: new RegExp(PRO_NAME) })
       ).toHaveFocus()
     );
     await user.keyboard('{Enter}');
-    expect(selector).toHaveTextContent('Artist Presence');
+    expect(selector).toHaveTextContent(PRO_NAME);
+    expect(within(mobileTable).getByText(PRO_NAME)).toBeInTheDocument();
     expect(
-      within(mobileTable).getByText('Artist Presence')
+      within(mobileTable).getByText(`$${PLAN_PRICES.pro.monthly}`)
     ).toBeInTheDocument();
-    expect(within(mobileTable).getByText('$12')).toBeInTheDocument();
     expect(within(mobileTable).getByText('/mo')).toBeInTheDocument();
     expect(
       within(mobileTable).getAllByText('Unlimited').length

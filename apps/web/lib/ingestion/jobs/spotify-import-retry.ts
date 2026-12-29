@@ -11,10 +11,7 @@ import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { syncReleasesFromSpotify } from '@/lib/discography/spotify-import';
 import { enrichProfileFromDsp } from '@/lib/dsp-enrichment/jobs';
 import { captureError } from '@/lib/error-tracking';
-import {
-  enqueueDspArtistDiscoveryJob,
-  enqueueMusicFetchEnrichmentJob,
-} from '@/lib/ingestion/jobs';
+import { enqueueDspArtistDiscoveryJob } from '@/lib/ingestion/jobs';
 import {
   deriveSpotifyImportStatus,
   SpotifyImportStillFailingError,
@@ -35,10 +32,6 @@ async function runFollowUps(
   const followUps = await Promise.allSettled([
     enrichProfileFromDsp(creatorProfileId, 'spotify'),
     enqueueDspArtistDiscoveryJob({ creatorProfileId, spotifyArtistId }),
-    enqueueMusicFetchEnrichmentJob({
-      creatorProfileId,
-      spotifyUrl: `https://open.spotify.com/artist/${encodeURIComponent(spotifyArtistId)}`,
-    }),
   ]);
   for (const followUp of followUps) {
     if (followUp.status === 'rejected') {
@@ -57,6 +50,31 @@ export async function processSpotifyImportRetryJob(
   const payload = spotifyImportRetryPayloadSchema.parse(rawPayload);
   const { creatorProfileId, spotifyArtistId } = payload;
 
+  if (payload.privateUserId) {
+    const { runOnboardingCatalogImport } = await import(
+      '@/lib/onboarding/catalog-import.server'
+    );
+    try {
+      const { imported } = await runOnboardingCatalogImport({
+        profileId: creatorProfileId,
+        spotifyArtistId,
+        spotifyArtistUrl:
+          'https://open.spotify.com/artist/' +
+          encodeURIComponent(spotifyArtistId),
+        userId: payload.privateUserId,
+        privateMatch: true,
+      });
+      return {
+        creatorProfileId,
+        outcome: imported ? 'imported' : 'skipped',
+        imported,
+      };
+    } catch {
+      throw new SpotifyImportStillFailingError(
+        'Private Spotify import still pending'
+      );
+    }
+  }
   const [profile] = await db
     .select({
       spotifyId: creatorProfiles.spotifyId,

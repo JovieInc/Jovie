@@ -38,7 +38,7 @@ async function assertAction(
 ) {
   await secondary.scrollIntoViewIfNeeded();
   const target = await targetGeometry(secondary);
-  expect(target.faceHeight).toBeGreaterThanOrEqual(grown ? 40 : 28);
+  expect(target.faceHeight).toBeGreaterThanOrEqual(grown ? 40 : 32);
   if (!grown) expect(target.faceHeight).toBeLessThan(29);
   expect(target.height).toBeGreaterThanOrEqual(44);
   expect(target.width).toBeGreaterThanOrEqual(44);
@@ -74,12 +74,6 @@ for (const route of [
     hero: 'marketing-section-hero',
     primary: 'voice-hero-primary-cta',
     href: '/pricing',
-  },
-  {
-    path: '/instant-merch',
-    hero: 'marketing-section-hero',
-    primary: 'instant-merch-primary-cta',
-    href: '#instant-merch-flow',
   },
 ]) {
   test(`${route.path} secondary action preserves destination and growing hit geometry`, async ({

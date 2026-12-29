@@ -124,6 +124,9 @@ describe('MarketingFooter', () => {
     expect(MARKETING_PEN_CONTRACT_IDS.shell.footer).toBe('jhV4a');
     expect(footer.firstElementChild).toHaveClass('public-container');
     expect(footer.firstElementChild).not.toHaveClass('max-w-linear-content');
+    const legal = screen.getByRole('navigation', { name: 'Legal' });
+    expect(legal).toHaveClass('gap-2', 'sm:flex-wrap', 'sm:gap-6');
+    expect(legal).not.toHaveClass('flex-wrap');
     expect(screen.getByTestId('marketing-footer-cta')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Privacy' })).toHaveAttribute(
       'href',
@@ -187,6 +190,9 @@ describe('MarketingFooter', () => {
       'data-footer-variant',
       'expanded'
     );
+    expect(screen.getByTestId('marketing-footer')).toHaveClass('hv3-footer');
+    expect(screen.queryByRole('link', { name: 'Jovie Home' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Pre-save' })).toBeNull();
     expect(footerColumnTitle('Product')).toBeVisible();
     expect(footerColumnTitle('Resources')).toBeVisible();
     expect(screen.getByRole('link', { name: 'Privacy' })).toHaveAttribute(

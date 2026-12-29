@@ -132,6 +132,7 @@ export async function GET(request: Request) {
         avatarLockedByUser: creatorProfiles.avatarLockedByUser,
         onboardingCompletedAt: creatorProfiles.onboardingCompletedAt,
         settings: creatorProfiles.settings,
+        creatorType: creatorProfiles.creatorType,
         username: creatorProfiles.username,
         displayName: creatorProfiles.displayName,
         spotifyUrl: creatorProfiles.spotifyUrl,
@@ -353,6 +354,7 @@ export async function GET(request: Request) {
 
     const starterContext: SuggestionsStarterContext = {
       segment: inferSegment({
+        creatorType: profile.creatorType,
         explicit: explicitSegmentFromSettings(profile.settings),
         hasMusicCatalog: latestRelease.length > 0 || dspMatches.length > 0,
       }).segment,

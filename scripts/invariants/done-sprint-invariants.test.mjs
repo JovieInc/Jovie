@@ -103,7 +103,7 @@ describe('JOV-INV-033 done sprint invariants', () => {
     assert.ok(errors.some(error => error.includes('fail closed')));
   });
 
-  it('accepts pricing HTML locked to self-serve Artist Visibility Pro at $12', async () => {
+  it('accepts pricing HTML locked to self-serve Jovie Pro at $20', async () => {
     const errors = await rescanProduction({
       env: { DONE_INVARIANT_PRODUCTION_BASE_URL: 'https://jov.ie' },
       fetchImpl: async url => {
@@ -113,7 +113,7 @@ describe('JOV-INV-033 done sprint invariants', () => {
           status: 200,
           text: async () =>
             path === '/pricing'
-              ? '<main data-offer-contract="artist-visibility-offer-contract-v1">Artist Visibility Pro is $12/month. <a href="/claim?plan=pro">Claim your profile</a></main>'
+              ? '<main data-offer-contract="artist-visibility-offer-contract-v1">Jovie Pro is $20/month. <a href="/claim?plan=pro">Claim your profile</a></main>'
               : '<html></html>',
         };
       },
@@ -138,7 +138,7 @@ describe('JOV-INV-033 done sprint invariants', () => {
           url,
           text: async () =>
             path === '/pricing'
-              ? '<main data-offer-contract="artist-visibility-offer-contract-v1">Artist Visibility Pro is $12/month. <a href="/claim?plan=pro">Claim your profile</a></main>'
+              ? '<main data-offer-contract="artist-visibility-offer-contract-v1">Jovie Pro is $20/month. <a href="/claim?plan=pro">Claim your profile</a></main>'
               : '<html></html>',
         };
       },
@@ -176,7 +176,7 @@ describe('JOV-INV-033 done sprint invariants', () => {
         error.includes('deployment protection without a bypass secret')
       )
     );
-    assert.ok(!errors.some(error => error.includes('missing $12')));
+    assert.ok(!errors.some(error => error.includes('missing $20')));
   });
 
   it('deliberate red: production pricing that still shows Max $149 is a release blocker', async () => {

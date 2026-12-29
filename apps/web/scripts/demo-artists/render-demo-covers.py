@@ -326,17 +326,6 @@ def night_ferry() -> V3:
     return film(s.render(), 2, exposure=1.3, streak=1.6, tint=(TEAL, 0.14))
 
 
-def slow_weather() -> V3:
-    s = Scene(
-        horizon=vec(0.42, 0.22, 0.30), zenith=vec(0.05, 0.03, 0.06), light=vec(1.0, 0.72, 0.68),
-        sun=(-12.0, 3.5), sun_radius=0, glow=0.8, haze=0.5,
-        clouds={"seed": 41, "cover": 0.38, "sharp": 5.0, "top": 0.9, "scale": 0.5, "sx": 0.5, "sz": 0.16, "lit": 1.6, "lining": 0.12, "opacity": 0.97, "base": vec(0.06, 0.04, 0.06)},
-        water={"seed": 23, "chop": 0.016, "length": 1.6},
-        pitch=8.0,
-    )
-    return film(s.render(), 3, exposure=1.05, streak=0.6)
-
-
 def glass_coast() -> V3:
     s = Scene(
         horizon=vec(0.34, 0.62, 0.58), zenith=vec(0.02, 0.10, 0.16), light=vec(0.85, 1.0, 0.92),
@@ -378,25 +367,15 @@ def first_frost() -> V3:
     return film(s.render(), 6, exposure=0.9, streak=0.3, vignette=0.3)
 
 
-def avatar() -> V3:
-    s = Scene(
-        horizon=vec(0.62, 0.24, 0.10), zenith=vec(0.05, 0.02, 0.07), light=vec(1.0, 0.62, 0.30),
-        sun=(0.0, 1.0), haze=0.3, sun_radius=0.02, sun_power=3.0,
-        clouds={"seed": 11, "cover": 0.52},
-        water={"seed": 7},
-        fov=20, pitch=1.0,
-    )
-    return film(s.render(), 7, exposure=0.85, bloom=0.5, streak=0.6, tint=(EMBER, 0.12))
-
-
+# rainy-window.webp (the Slow Weather cover) and white-building.webp (the
+# demo photo) are supplied photographs (JOV-17951, Tim 2026-12-24), not
+# rendered here.
 COVERS = {
-    "slow-weather": (slow_weather, SIZE),
     "night-ferry": (night_ferry, SIZE),
     "glass-coast": (glass_coast, SIZE),
     "paper-satellites": (paper_satellites, SIZE),
     "low-sun": (low_sun, SIZE),
     "first-frost": (first_frost, SIZE),
-    "avatar": (avatar, 256),
 }
 
 SIDECAR = {

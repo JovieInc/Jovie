@@ -215,7 +215,10 @@ describe('DropdownMenu', () => {
       );
       const item = screen.getByRole('menuitemcheckbox');
       expect(item).toHaveAttribute('data-state', 'checked');
-      expect(item).toHaveClass('data-[state=checked]:bg-surface-hover');
+      expect(item).not.toHaveClass('data-[state=checked]:bg-surface-hover');
+      expect(
+        item.lastElementChild?.querySelector('svg.lucide-check')
+      ).toBeInTheDocument();
     });
   });
 
@@ -264,7 +267,10 @@ describe('DropdownMenu', () => {
       const option2 = screen.getByRole('menuitemradio', { name: 'Option 2' });
       expect(option1).toHaveAttribute('data-state', 'checked');
       expect(option2).toHaveAttribute('data-state', 'unchecked');
-      expect(option1).toHaveClass('data-[state=checked]:bg-surface-hover');
+      expect(option1).not.toHaveClass('data-[state=checked]:bg-surface-hover');
+      expect(
+        option1.lastElementChild?.querySelector('svg.lucide-check')
+      ).toBeInTheDocument();
     });
   });
 
@@ -357,7 +363,7 @@ describe('DropdownMenu', () => {
       const item = screen.getByRole('menuitem');
       expect(item.className).toContain('custom-item');
       expect(item.className).toContain('min-h-8');
-      expect(item.className).toContain('focus-visible:ring-inset');
+      expect(item.className).toContain('focus-visible:bg-surface-hover');
     });
   });
 });
@@ -473,10 +479,10 @@ describe('DropdownMenu accessibility', () => {
         </div>
       );
       const checkbox = screen.getByRole('menuitemcheckbox', { name: 'إظهار' });
-      expect(checkbox).toHaveClass('ps-7', 'pe-2');
+      expect(checkbox).toHaveClass('px-2.5', 'gap-2');
       expect(checkbox).not.toHaveClass('pl-7', 'pr-2');
-      const indicatorSlot = checkbox.querySelector('span.absolute');
-      expect(indicatorSlot).toHaveClass('start-2');
+      const indicatorSlot = checkbox.querySelector('span.ms-auto.size-4');
+      expect(indicatorSlot).toHaveClass('ms-auto');
       expect(indicatorSlot).not.toHaveClass('left-2');
       expect(screen.getByText('⌘C')).toHaveClass('ms-auto');
       const sub = screen.getByRole('menuitem', { name: 'نقل إلى' });

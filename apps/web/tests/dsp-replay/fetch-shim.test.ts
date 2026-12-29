@@ -92,16 +92,21 @@ describe('replay fetch shim', () => {
   });
 
   it('passes the zero-network probe', async () => {
+    // Another test in the same worker may already have loaded the ESM bindings.
+    const dns = await import('node:dns');
+    const lookup = dns.lookup;
     const { clock, replay } = environment();
     try {
       const probe = await probeNetworkGuard(replay);
       expect(probe.failures).toEqual([]);
       expect(probe.ok).toBe(true);
       expect(probe.surfaces.length).toBeGreaterThan(0);
+      expect(dns.lookup).not.toBe(lookup);
     } finally {
       replay.restore();
       clock.restore();
     }
+    expect(dns.lookup).toBe(lookup);
   });
 
   it('simulates an outage from a healthy cassette, never by recording it', async () => {

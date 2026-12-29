@@ -35,10 +35,6 @@
       "required": [],
       "optional": "Rate-limit override; defaults to 6 (lib/rate-limit/config.ts)."
     },
-    "ALBUM_ART_IMAGE_MODEL": {
-      "required": [],
-      "optional": "Model override; the built-in Gateway image model is used when unset (lib/services/album-art/provider-xai.ts)."
-    },
     "ANALYTICS_RETENTION_DAYS": {
       "required": [],
       "optional": "Retention override; defaults to 90 days (lib/analytics/data-retention.ts)."
@@ -103,6 +99,10 @@
       "required": [],
       "optional": "Default-off flag; unset keeps the artist-daily-snapshots cron a no-op."
     },
+    "AUTH_OTP_DELIVERY_ENABLED": {
+      "required": [],
+      "optional": "Only true in production enables sign-in delivery tracking and automatic repair."
+    },
     "AUTH_APPLE_CLIENT_ID": { "required": ["production", "preview"] },
     "AUTH_APPLE_KEY_ID": { "required": ["production", "preview"] },
     "AUTH_APPLE_PRIVATE_KEY": { "required": ["production", "preview"] },
@@ -165,13 +165,25 @@
       "required": [],
       "optional": "Synthetic private-launch fixture guard; the fixture refuses to provision when unset, which is the safe default."
     },
+    "CLAIM_REVIEW_SMS_TO": {
+      "required": [],
+      "optional": "Operator destination for new claim cards. Unset reports a notification failure without blocking review."
+    },
     "CLERK_SECRET_KEY": {
       "required": [],
       "optional": "Legacy Clerk key, only defaulted by the Playwright chat-production config; Better Auth replaced Clerk."
     },
+    "CLOUDFLARE_ACCOUNT_ID": {
+      "required": [],
+      "optional": "Unset with CLOUDFLARE_EMAIL_API_TOKEN keeps every email on Resend (lib/email/gateway/cloudflare-transport.ts)."
+    },
     "CLOUDFLARE_API_TOKEN": {
       "required": [],
       "optional": "Cloudflare zone analytics (AI crawler intelligence) report not configured and are skipped when unset."
+    },
+    "CLOUDFLARE_EMAIL_API_TOKEN": {
+      "required": [],
+      "optional": "Unset keeps every email on Resend (lib/email/gateway/cloudflare-transport.ts)."
     },
     "CLOUDFLARE_ZONE_ID": {
       "required": [],
@@ -310,6 +322,10 @@
     "ELEVENLABS_WEBHOOK_SECRET": {
       "required": [],
       "optional": "Voice-pipeline webhook rejects requests when unset (fail closed); the voice feature is not on a core path."
+    },
+    "EMAIL_PREVIEW_INBOXES": {
+      "required": [],
+      "optional": "Unset blocks every internal-preview email (lib/email/gateway/policy.ts)."
     },
     "ENABLE_IMPERSONATION": {
       "required": [],
@@ -467,6 +483,10 @@
       "required": [],
       "optional": "Falls back to URL_ENCRYPTION_KEY for admin impersonation signing (lib/admin/impersonation.ts)."
     },
+    "INBOX_DELIVERY_DOMAIN": {
+      "required": [],
+      "optional": "Receiving subdomain for leased signup proofs. Defaults to inbound.jov.ie and also accepts notify.jov.ie."
+    },
     "INGESTION_CRON_SECRET": {
       "required": [],
       "optional": "Falls back to CRON_SECRET (required) for the ingestion jobs route."
@@ -514,6 +534,30 @@
     "JOVIE_DEV_MEMORY_MONITOR": {
       "required": [],
       "optional": "Declared in the env schema for local dev tooling; not read by deployed runtime code."
+    },
+    "JOVIE_EMULATE": {
+      "required": [],
+      "optional": "Local test harness only. Deployment startup rejects this key."
+    },
+    "JOVIE_EMULATE_AI_ORIGIN": {
+      "required": [],
+      "optional": "Local test harness only. Deployment startup rejects this key."
+    },
+    "JOVIE_EMULATE_APPLE_ORIGIN": {
+      "required": [],
+      "optional": "Local test harness only. Deployment startup rejects this key."
+    },
+    "JOVIE_EMULATE_GOOGLE_ORIGIN": {
+      "required": [],
+      "optional": "Local test harness only. Deployment startup rejects this key."
+    },
+    "JOVIE_EMULATE_SLACK_ORIGIN": {
+      "required": [],
+      "optional": "Local test harness only. Deployment startup rejects this key."
+    },
+    "JOVIE_EMULATE_STRIPE_ORIGIN": {
+      "required": [],
+      "optional": "Local test harness only. Deployment startup rejects this key."
     },
     "JOVIE_ENABLE_AGNOST": {
       "required": [],
@@ -710,6 +754,10 @@
       "required": [],
       "optional": "CI-only switch that disables client tracking and Sentry; off when unset."
     },
+    "NEXT_PUBLIC_TEST_BUILD": {
+      "required": [],
+      "optional": "next.config.js computes this at build time from CI and VERCEL_ENV. It is never set in Vercel."
+    },
     "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY": {
       "required": [],
       "optional": "Legacy Clerk key, only defaulted by the Playwright chat-production config; Better Auth replaced Clerk."
@@ -847,6 +895,10 @@
       "required": [],
       "optional": "Printful webhook answers 'not configured' (fail closed) when unset; merch fulfillment is not on a core path."
     },
+    "PRIVATE_BLOB_READ_WRITE_TOKEN": {
+      "required": [],
+      "optional": "Private uploads are unavailable when unset."
+    },
     "PRODUCTION_WAITLIST_CANARY_READ_TOKEN": {
       "required": [],
       "optional": "Waitlist canary receipt route answers 503 when unset; canary only."
@@ -884,6 +936,10 @@
       "optional": "Defaults to DEFAULT_DESIGN_PARTNER_CONFIG.creatorUsername."
     },
     "RESEND_API_KEY": { "required": ["production", "preview"] },
+    "RESEND_BASE_URL": {
+      "required": [],
+      "optional": "Local test harness only. Deployment startup rejects this key."
+    },
     "RESEND_FROM_EMAIL": {
       "required": [],
       "optional": "Declared in the env schema; not read by deployed runtime code (senders are set in code)."
@@ -946,10 +1002,6 @@
     "SMS_INTENT_SECRET": {
       "required": [],
       "optional": "SMS intents throw before issuing when unset; SMS subscribe is default-off behind NATIVE_SMS_ENABLED."
-    },
-    "SOUNDCLOUD_CLIENT_ID": {
-      "required": [],
-      "optional": "SoundCloud Pro badge detection is skipped when the client id is empty."
     },
     "SPOTIFY_API_TIMEOUT_MS": {
       "required": [],

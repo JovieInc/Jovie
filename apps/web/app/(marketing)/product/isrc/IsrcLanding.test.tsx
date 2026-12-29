@@ -7,6 +7,7 @@ import {
 } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ISRC_COPY, ISRC_FIXTURE } from '@/data/isrcCopy';
+import { splitSupport } from '../ProductFeatureLanding';
 import { IsrcLanding } from './IsrcLanding';
 
 vi.mock('next/link', () => ({
@@ -42,7 +43,10 @@ describe('IsrcLanding', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
       ISRC_COPY.headline
     );
-    expect(screen.getByText(ISRC_COPY.support)).toBeVisible();
+    // The first sentence leads the hero; the rest follows below it.
+    const support = splitSupport(ISRC_COPY.support);
+    expect(within(hero).getByText(support.lead)).toBeVisible();
+    if (support.rest) expect(screen.getByText(support.rest)).toBeVisible();
 
     const editor = within(hero).getByTestId('isrc-editor');
     expect(editor).toBeVisible();

@@ -6,9 +6,16 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { ReleaseArtworkThumb } from '@/components/atoms/ReleaseArtworkThumb';
+import { ApprovalSlot } from '@/components/jovie/approval/ApprovalSlot';
 import { ContentMetricRow } from '@/components/molecules/ContentMetricRow';
+import { VisitorNotice } from '@/components/molecules/VisitorNotice';
+import {
+  CardFailureBar,
+  useAskBoxCardFailure,
+} from '@/components/organisms/CardFailureProvider';
 import { APP_ROUTES } from '@/constants/routes';
 import { formatReleaseDate } from '@/lib/discography/formatting';
+import styles from './HomeCatalogOverview.module.css';
 import type { HomeCatalog, HomeRow, HomeStat } from './home-catalog';
 
 const numberFormatter = new Intl.NumberFormat();
@@ -88,6 +95,7 @@ function HomeLast30Days({ stats }: { readonly stats: readonly HomeStat[] }) {
 /** The box to ask Jovie: every Home case ends with it, and it starts a chat. */
 export function HomeAskJovie() {
   const router = useRouter();
+  const cardFailed = useAskBoxCardFailure();
   const [message, setMessage] = useState('');
   const trimmed = message.trim();
 
@@ -98,33 +106,41 @@ export function HomeAskJovie() {
   };
 
   return (
-    <form
-      onSubmit={submit}
-      className='sticky bottom-4 mt-auto pt-10'
+    <div
+      className='sticky bottom-4 mt-auto pt-10 before:mask-t-from-0%'
       data-testid='home-ask-jovie'
     >
-      <label htmlFor='home-ask-jovie-input' className='sr-only'>
-        Ask Jovie
-      </label>
-      <Input
-        id='home-ask-jovie-input'
-        inputSize='lg'
-        autoComplete='off'
-        placeholder='Ask Jovie anything'
-        value={message}
-        onChange={event => setMessage(event.target.value)}
-        trailing={
-          <Button
-            type='submit'
-            size='icon-sm'
-            variant='secondary'
-            aria-label='Send To Jovie'
-          >
-            <ArrowUp className='size-4' aria-hidden />
-          </Button>
-        }
-      />
-    </form>
+      {/* An approval waits while something is typed. */}
+      <ApprovalSlot busy={!!trimmed}>
+        {cardFailed ? (
+          <CardFailureBar />
+        ) : (
+          <form onSubmit={submit}>
+            <label htmlFor='home-ask-jovie-input' className='sr-only'>
+              Ask Jovie
+            </label>
+            <Input
+              id='home-ask-jovie-input'
+              inputSize='lg'
+              autoComplete='off'
+              placeholder='Ask Jovie anything'
+              value={message}
+              onChange={event => setMessage(event.target.value)}
+              trailing={
+                <Button
+                  type='submit'
+                  size='icon-sm'
+                  variant='secondary'
+                  aria-label='Send To Jovie'
+                >
+                  <ArrowUp className='size-4' aria-hidden />
+                </Button>
+              }
+            />
+          </form>
+        )}
+      </ApprovalSlot>
+    </div>
   );
 }
 
@@ -147,7 +163,7 @@ export function HomeCatalogOverview({
   return (
     <section
       aria-labelledby='home-lead-heading'
-      className='mx-auto flex w-full max-w-xl flex-1 flex-col gap-10'
+      className={`${styles.catalog} mx-auto flex w-full max-w-xl flex-1 flex-col gap-10`}
       data-testid='opportunity-inbox-empty-state'
       data-home-setup='true'
       data-home-setup-state='complete'
@@ -173,11 +189,15 @@ export function HomeCatalogOverview({
             <Button asChild variant='primary' size='sm'>
               <Link href={chatHref(PLAN_NEXT_PROMPT)}>Plan the Next One</Link>
             </Button>
-            <Button asChild variant='secondary' size='sm'>
-              <a href={lead.smartLinkPath} target='_blank' rel='noreferrer'>
-                Open Page
-              </a>
-            </Button>
+            {lead.visitorBlocker ? (
+              <VisitorNotice blocker={lead.visitorBlocker} />
+            ) : lead.smartLinkPath ? (
+              <Button asChild variant='secondary' size='sm'>
+                <a href={lead.smartLinkPath} target='_blank' rel='noreferrer'>
+                  Open Page
+                </a>
+              </Button>
+            ) : null}
           </div>
         </div>
       </div>

@@ -55,12 +55,10 @@ export const CustomHref: Story = {
   },
 };
 
-/** The Latin wordmark and the icon reveal in a right-to-left Arabic header. */
+/** The Latin wordmark in a right-to-left Arabic header. */
 export const RtlArabicHeader: Story = {
   args: {
-    variant: 'icon',
     logoSize: 'md',
-    reveal: true,
   },
   render: args => (
     <header

@@ -31,6 +31,18 @@ export const WithAfterPanel: Story = {
   },
 };
 
+/** Smart links: content straight on the page, with no card. */
+export const NoFrame: Story = {
+  args: {
+    frame: 'none',
+    children: (
+      <p className='p-6 text-center text-sm text-primary-token'>
+        Content on the page
+      </p>
+    ),
+  },
+};
+
 const TOUR_ROWS = Array.from(
   { length: 24 },
   (_, index) => `Tour date ${index + 1}: The Echoplex, Los Angeles`

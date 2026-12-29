@@ -84,7 +84,7 @@ describe('WaitlistSpotifySearch', () => {
       });
       expect(switchToSearch).toHaveClass(
         'h-auto',
-        'min-h-7',
+        'min-h-8',
         'before:h-full',
         'before:min-h-11',
         'before:min-w-11'
@@ -432,6 +432,8 @@ describe('WaitlistSpotifySearch', () => {
       fireEvent.change(screen.getByRole('combobox'), {
         target: { value: 'neon' },
       });
+      if (state === 'loading')
+        expect(document.querySelectorAll('.skeleton')).toHaveLength(9);
       await expectNoA11yViolations(container);
     }
   );

@@ -9,6 +9,11 @@
  */
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import {
+  PRODUCT_SCREENSHOT_CAPTURE_PAGE_PATHS,
+  PRODUCTION_BLOCKED_PAGE_EXACT,
+  PRODUCTION_BLOCKED_PAGE_PREFIXES,
+} from '../../apps/web/lib/security/production-blocked-routes.ts';
 import { createImportClosureReader } from '../../scripts/lib/component-import-closure.mjs';
 import { renderingRoots } from '../../scripts/lib/rendering-reachability.mjs';
 import { buildAppRouteIndex } from './pr-visual-capture-first-party-status.mjs';
@@ -17,6 +22,8 @@ import {
   statesStoryRoute,
 } from './pr-visual-colocated-story.mjs';
 import { CODE_FLAGS_PATH } from './pr-visual-off-flag-capture.mjs';
+import { capturableSignedInRoute } from './pr-visual-presence-route.mjs';
+import { readMovedPages, servedAddress } from './pr-visual-served-address.mjs';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '../..');
 const HOME_PAGE = 'apps/web/app/(home)/page.tsx';
@@ -31,11 +38,22 @@ const NON_SCREEN_ROOT =
   /(?:^|\/)(?:route|opengraph-image|twitter-image|icon|apple-icon|manifest|sitemap|robots)\.(?:tsx?|jsx?|mjs|json)$/u;
 /** Intercepting routes are not route groups. Dropping them invents `/`. */
 const INTERCEPT = /\/\(\.+/u;
+/** The capture has no database, so the Ovie privacy lock covers these pages. */
+const ADMIN_PAGE = /^\/app\/ov(?:[/?]|$)/u;
 
 /** @type {Map<string, ReturnType<typeof buildIndex>>} */
 const indexes = new Map();
 
-function staticPageUrl(file, serves) {
+/** The capture build is a production build: development-only pages 404 there. */
+function productionBlocked(url) {
+  if (PRODUCT_SCREENSHOT_CAPTURE_PAGE_PATHS.includes(url)) return false;
+  return (
+    PRODUCTION_BLOCKED_PAGE_EXACT.includes(url) ||
+    PRODUCTION_BLOCKED_PAGE_PREFIXES.some(prefix => url.startsWith(prefix))
+  );
+}
+
+function staticPageUrl(file, serves, moved) {
   if (INTERCEPT.test(file) || file.includes('[')) return null;
   const rel = file
     .replace(/^apps\/web\/app\//u, '')
@@ -51,7 +69,8 @@ function staticPageUrl(file, serves) {
       !segment.startsWith('@')
   );
   const url = `/${kept.join('/')}`.replace(/\/$/u, '') || '/';
-  return serves(url) ? url : null;
+  if (!serves(url) || productionBlocked(url)) return null;
+  return servedAddress(url, moved);
 }
 
 function rememberShortest(map, file, url) {
@@ -64,6 +83,7 @@ function rememberShortest(map, file, url) {
 
 function buildIndex(root) {
   const serves = buildAppRouteIndex(root);
+  const moved = readMovedPages(root);
   const read = createImportClosureReader(root);
   const roots = renderingRoots(root);
   const homeFiles = new Set(read([HOME_PAGE]).files);
@@ -73,7 +93,7 @@ function buildIndex(root) {
   for (const file of roots) {
     if (file.endsWith('.stories.tsx')) stories.push(file);
     else if (/\/page\.tsx$/u.test(file)) {
-      const url = staticPageUrl(file, serves);
+      const url = staticPageUrl(file, serves, moved);
       if (url) staticPages.push({ file, url });
     } else if (/\/layout\.tsx$/u.test(file)) layouts.push(file);
   }
@@ -120,6 +140,7 @@ function buildIndex(root) {
   return {
     root,
     serves,
+    moved,
     homeFiles,
     known,
     screenFiles,
@@ -166,7 +187,7 @@ export function applyCapturePlacement(file, routes, missingCoverage) {
     return true;
   }
   const placement = captureRoutesForFile(file);
-  const page = pageRoute(placement);
+  const page = capturableSignedInRoute(pageRoute(placement));
   if (page) {
     routes.add(page);
     return true;
@@ -208,7 +229,8 @@ export function captureRoutesForFile(file, root = REPO_ROOT) {
   if (!index.known.has(file)) return null;
 
   const pages = allowed(index.staticReach.get(file), file, index.homeFiles);
-  if (pages.length) return { routes: pages.slice(0, MAX_SCREENS) };
+  const open = pages.filter(url => !ADMIN_PAGE.test(url));
+  if (open.length) return { routes: open.slice(0, MAX_SCREENS) };
 
   const story = index.storyReach.get(file);
   if (story) return { routes: [story] };
@@ -224,9 +246,10 @@ export function captureRoutesForFile(file, root = REPO_ROOT) {
     );
     if (children.length) return { routes: children.slice(0, MAX_SCREENS) };
   }
+  if (pages.length) return { routes: pages.slice(0, MAX_SCREENS) };
 
   if (CONVENTION.test(file)) {
-    const url = staticPageUrl(file, index.serves);
+    const url = staticPageUrl(file, index.serves, index.moved);
     if (url && (url !== '/' || index.homeFiles.has(file)))
       return { routes: [url] };
   }

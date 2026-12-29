@@ -1346,7 +1346,7 @@ describe('marketing adversarial-review invariants', () => {
   it('F1: variant axis tuples are unique within a section OR have distinct chooseWhen predicates (content variants allowed)', () => {
     // The typed-axis model prevents LAYOUT explosion. Two variants with the same
     // axis tuple are allowed ONLY if they differ semantically (distinct chooseWhen)
-    // — e.g. hero/centered-phone (artist-recipe default) vs hero/centered-handle-claim
+    // — e.g. hero/centered-stage (artist-recipe default) vs hero/centered-handle-claim
     // (Linktree-style claim bar — same layout, different content slot). The
     // chooseWhen predicate is the disambiguator, checked first by the resolver.
     for (const section of MARKETING_SECTIONS) {
@@ -1462,7 +1462,10 @@ describe('current acquisition source inventory (JOV-4065)', () => {
       MARKETING_RECIPES.find(recipe => recipe.id === 'homepage')?.sectionOrder
     );
     expect(new Set(bindings.map(binding => binding.componentPath))).toEqual(
-      new Set(['apps/web/components/homepage/HomepageEditorial.tsx'])
+      new Set([
+        'apps/web/components/homepage/HomepageSpecSections.tsx',
+        'apps/web/components/marketing/MarketingFeatureLayouts.tsx',
+      ])
     );
     // Source inventory is separate from deployed mounted and visual certification.
     expect(entry.bindingEvidence.status).toBe('verified');
@@ -1470,6 +1473,8 @@ describe('current acquisition source inventory (JOV-4065)', () => {
       'left-none',
       'phone-right',
       'release-rail',
+      'product-demo',
+      'tier-cards-recommended',
       'final-single-claim',
     ]);
   });

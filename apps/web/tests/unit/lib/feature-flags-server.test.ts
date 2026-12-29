@@ -426,33 +426,6 @@ describe('Statsig server initialization', () => {
     }
   );
 
-  it('keeps paid welcome email role-invariant for admin users', async () => {
-    mockIsAdmin.mockResolvedValue(true);
-
-    vi.doMock('flags/next', () => ({
-      dedupe: <T extends (...args: never[]) => unknown>(fn: T) => fn,
-    }));
-
-    const run = vi.fn().mockResolvedValue(false);
-    vi.doMock('@/lib/flags/registry', () => ({
-      APP_FLAG_REGISTRY: {
-        PAID_WELCOME_EMAIL: { run },
-      },
-      SUBSCRIBE_CTA_VARIANT_FLAG: {
-        run: vi.fn().mockResolvedValue('two_step'),
-      },
-      PROFILE_ALERT_OPTIN_VARIANT_FLAG: {
-        run: vi.fn().mockResolvedValue('button'),
-      },
-    }));
-
-    const { getAppFlagValue } = await import('@/lib/flags/server');
-    await expect(
-      getAppFlagValue('PAID_WELCOME_EMAIL', { userId: 'admin_123' })
-    ).resolves.toBe(false);
-    expect(run).toHaveBeenCalledTimes(1);
-  });
-
   it('keeps the visibility audit offer role-invariant for admin users', async () => {
     mockIsAdmin.mockResolvedValue(true);
 

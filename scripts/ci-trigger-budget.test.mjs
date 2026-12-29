@@ -176,3 +176,95 @@ test('a quota deferral from the shared client is a notice, not a red budget', t 
     /boom/
   );
 });
+
+const workflow = file =>
+  /** @type {any} */ (
+    yamlLoad(fs.readFileSync(`.github/workflows/${file}.yml`, 'utf8'))
+  );
+
+test('only the original heartbeat events and manual checks can start liveness', () => {
+  const live = workflow('automation-liveness');
+  const guard = workflow('production-continuity');
+  const release = workflow('production-continuity-release');
+  assert.deepEqual(Object.keys(guard.on).sort(), [
+    'repository_dispatch',
+    'schedule',
+    'workflow_call',
+    'workflow_dispatch',
+  ]);
+  assert.deepEqual(guard.on.repository_dispatch.types, [
+    'clock_production_continuity',
+    'production_liveness_page',
+  ]);
+  assert.deepEqual(guard.on.schedule, [{ cron: '*/5 * * * *' }]);
+  assert.deepEqual(release.on, {
+    push: { branches: ['main'] },
+    workflow_run: {
+      workflows: ['Staging Controller', 'Production Controller'],
+      types: ['completed'],
+      branches: ['main'],
+    },
+    deployment_status: null,
+  });
+  assert.equal(
+    release.jobs.continuity.uses,
+    './.github/workflows/production-continuity.yml'
+  );
+  assert.equal(release.jobs.continuity.if, undefined);
+  assert.deepEqual(live.on.workflow_run, {
+    workflows: [guard.name],
+    branches: ['main'],
+    types: ['completed'],
+  });
+  assert.equal(live.on.workflow_dispatch.inputs.file.default, true);
+  assert.equal(live.jobs.gate.if, undefined);
+  assert.deepEqual(
+    workflow('merge-queue-stall-guard').on.workflow_run.workflows,
+    [guard.name, release.name]
+  );
+});
+
+test('the trusted security lane still covers every original open and reopen, including drafts', () => {
+  const caller = workflow('open-pr-cap');
+  const lane = workflow('security-pr-lane');
+  assert.deepEqual(caller.on, {
+    pull_request_target: {
+      branches: ['main'],
+      types: ['opened', 'reopened', 'ready_for_review'],
+    },
+  });
+  assert.deepEqual(Object.keys(lane.on), ['workflow_call']);
+  const call = caller.jobs.security;
+  assert.equal(call.uses, './.github/workflows/security-pr-lane.yml');
+  assert.equal(
+    call.if,
+    "(github.event.action == 'opened' || github.event.action == 'reopened') && github.event.pull_request.head.repo.full_name == github.repository"
+  );
+  assert.equal(call.needs, undefined);
+  assert.equal(caller.concurrency, undefined);
+  assert.deepEqual(call.permissions, lane.jobs.classify.permissions);
+  assert.equal(
+    call.secrets.JOVIE_BOT_PRIVATE_KEY,
+    '${{ secrets.JOVIE_BOT_PRIVATE_KEY }}'
+  );
+  assert.equal(
+    lane.jobs.classify.steps[0].with.ref,
+    '${{ github.event.repository.default_branch }}'
+  );
+  // Pin the full expression including OR grouping. Head names and advisories
+  // can match on any changed path, regardless of draft status or labels.
+  assert.equal(
+    lane.jobs.classify.if.replace(/\s+/g, ' '),
+    [
+      "github.event_name == 'pull_request_target' && github.base_ref == 'main' &&",
+      "(github.event.action == 'opened' || github.event.action == 'reopened') &&",
+      'github.event.pull_request.head.repo.full_name == github.repository &&',
+      "(github.event.pull_request.user.login == 'dependabot[bot]' ||",
+      "startsWith(github.event.pull_request.head.ref, 'codex-security/') ||",
+      "startsWith(github.event.pull_request.title, '[Codex Security]') ||",
+      "startsWith(github.event.pull_request.title, 'fix(security)') ||",
+      "contains(github.event.pull_request.title, 'GHSA-') ||",
+      "contains(github.event.pull_request.body, 'GHSA-'))",
+    ].join(' ')
+  );
+});

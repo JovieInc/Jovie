@@ -304,7 +304,6 @@ function ReleasesListContent({
       // and role queries. The Radix context-menu trigger's global
       // aria-haspopup on the row's implicit listitem is legal aria.
       aria-label='Releases'
-      className='divide-y divide-subtle'
     >
       {visibleReleases.map(r => (
         <TableContextMenu
@@ -484,17 +483,12 @@ export function ShellReleasesView({
   );
 
   const isSmartLinkLocked = useCallback(
-    (releaseId: string) => {
-      if (!unlockedIds) return false;
-      return !unlockedIds.has(releaseId);
-    },
+    (id: string) => unlockedIds !== null && !unlockedIds.has(id),
     [unlockedIds]
   );
 
   const getSmartLinkLockReason = useCallback(
-    (releaseId: string): SmartLinkLockReason | null => {
-      return lockReasons.get(releaseId) ?? null;
-    },
+    (id: string) => lockReasons.get(id) ?? null,
     [lockReasons]
   );
 
@@ -783,6 +777,10 @@ export function ShellReleasesView({
         >
           <TrackSidebar
             track={editingTrack}
+            futureAccessBlocked={
+              !!editingTrack &&
+              getSmartLinkLockReason(editingTrack.releaseId) === 'scheduled'
+            }
             isOpen={isTrackSidebarOpen}
             width={RELEASE_DETAIL_PANEL_WIDTH}
             onClose={closeTrackDrawer}
@@ -932,6 +930,7 @@ export function ShellReleasesView({
     isReleaseSidebarOpen,
     isRescanningIsrc,
     isSaving,
+    getSmartLinkLockReason,
     isTrackSidebarOpen,
     openTrackDrawer,
     providerConfig,

@@ -64,7 +64,7 @@ const {
 // Constants
 // ---------------------------------------------------------------------------
 
-const DEMO_USERNAME = INTERNAL_DJ_DEMO_PERSONA.profile.handle;
+const DEMO_USERNAME = 'ivolindqvist';
 const DEMO_DISPLAY_NAME = INTERNAL_DJ_DEMO_PERSONA.profile.displayName;
 const DEMO_EMAIL = 'demo@jov.ie';
 const DEMO_REFERRED_EMAILS = Array.from(
@@ -221,7 +221,7 @@ const sql = neon(DATABASE_URL);
 const db = drizzle(sql, { schema });
 
 // ---------------------------------------------------------------------------
-// Tour dates sourced from the internal Calvin Harris demo persona.
+// Tour dates sourced from the demo artist persona (Ivo Lindqvist).
 // ---------------------------------------------------------------------------
 
 const TEST_TOUR_DATES: readonly DemoPersonaTourDate[] =
@@ -346,7 +346,7 @@ async function seedDemoProfile(userId: string): Promise<string> {
     isClaimed: DEMO_PROFILE.isClaimedByDefault,
     avatarLockedByUser: true,
     ingestionStatus: 'idle' as const,
-    stripeAccountId: 'acct_demo_calvin',
+    stripeAccountId: 'acct_demo_ivo',
     stripeOnboardingComplete: true,
     stripePayoutsEnabled: true,
     venmoHandle: DEMO_PROFILE.venmoHandle,
@@ -1122,7 +1122,7 @@ async function seedDemoInbox(profileId: string, contactIds: string[]) {
         fromEmail: 'alex.rivera@outsidelands.example.com',
         fromName: 'Alex Rivera',
         bodyText:
-          "Hi Calvin,\n\nHope this message finds you well. I'm Alex Rivera, Talent Buyer at Another Planet Entertainment. We're putting together the 2026 Outside Lands lineup and we'd love to have you on the Sutro stage.\n\nWe're looking at August 7-9 and can offer a $15,000 guarantee for a 45-minute set. The festival typically draws 75,000+ attendees daily and your sound would be a perfect fit for the Sutro crowd.\n\nWould love to discuss details with your team. Are you available for a quick call this week?\n\nBest,\nAlex Rivera\nTalent Buyer, Another Planet Entertainment",
+          "Hi Ivo,\n\nHope this message finds you well. I'm Alex Rivera, Talent Buyer at Another Planet Entertainment. We're putting together the 2026 Outside Lands lineup and we'd love to have you on the Sutro stage.\n\nWe're looking at August 7-9 and can offer a $15,000 guarantee for a 45-minute set. The festival typically draws 75,000+ attendees daily and your sound would be a perfect fit for the Sutro crowd.\n\nWould love to discuss details with your team. Are you available for a quick call this week?\n\nBest,\nAlex Rivera\nTalent Buyer, Another Planet Entertainment",
       },
     },
     {
@@ -1142,11 +1142,11 @@ async function seedDemoInbox(profileId: string, contactIds: string[]) {
         fromEmail: 'jessica.nguyen@pitchfork.example.com',
         fromName: 'Jessica Nguyen',
         bodyText:
-          "Hi Calvin,\n\nI'm Jessica Nguyen, a staff writer at Pitchfork. I'm working on a feature about artists who are redefining the boundary between electronic and acoustic music, and your work keeps coming up in my research.\n\nWould you be open to a 30-minute interview? I'd love to talk about your creative process, particularly how you revisit catalog moments on releases like \"I'm Not Alone Remixes.\"\n\nWe're looking to publish in the April issue. Happy to work around your schedule.\n\nThanks,\nJessica",
+          "Hi Ivo,\n\nI'm Jessica Nguyen, a staff writer at Pitchfork. I'm working on a feature about artists who are redefining the boundary between electronic and acoustic music, and your work keeps coming up in my research.\n\nWould you be open to a 30-minute interview? I'd love to talk about your creative process, particularly how you revisit catalog moments on releases like \"Slow Weather (Acoustic).\"\n\nWe're looking to publish in the April issue. Happy to work around your schedule.\n\nThanks,\nJessica",
       },
     },
     {
-      subject: 'Sennheiser x Calvin Harris — Creator Partnership',
+      subject: 'Sennheiser x Ivo Lindqvist — Creator Partnership',
       category: 'brand_partnership' as const,
       priority: 'high' as const,
       status: 'pending_review' as const,
@@ -1162,7 +1162,7 @@ async function seedDemoInbox(profileId: string, contactIds: string[]) {
         fromEmail: 'partnerships@sennheiser.example.com',
         fromName: 'David Park',
         bodyText:
-          "Hi Calvin,\n\nDavid Park here from Sennheiser's Creator Partnerships team. We've been following your work and think there's a natural fit between your artistry and the Momentum line.\n\nWe're exploring a creator partnership that would include:\n- Product endorsement (Momentum 4 Wireless)\n- 3 social content pieces over 6 months\n- Studio session content featuring the gear\n- Affiliate compensation on sales through your link\n\nWould love to set up a call to discuss terms and creative direction. Are you interested?\n\nBest,\nDavid Park\nCreator Partnerships, Sennheiser",
+          "Hi Ivo,\n\nDavid Park here from Sennheiser's Creator Partnerships team. We've been following your work and think there's a natural fit between your artistry and the Momentum line.\n\nWe're exploring a creator partnership that would include:\n- Product endorsement (Momentum 4 Wireless)\n- 3 social content pieces over 6 months\n- Studio session content featuring the gear\n- Affiliate compensation on sales through your link\n\nWould love to set up a call to discuss terms and creative direction. Are you interested?\n\nBest,\nDavid Park\nCreator Partnerships, Sennheiser",
       },
     },
     {
@@ -1178,7 +1178,7 @@ async function seedDemoInbox(profileId: string, contactIds: string[]) {
         fromEmail: 'sarah.m@gmail.com',
         fromName: 'Sarah M.',
         bodyText:
-          'Dear Calvin,\n\nI know you probably get a lot of messages like this, but I had to write. Your album 96 Months came into my life at exactly the right time. I was going through a divorce and your music was the only thing that made the long nights bearable.\n\n"Miracle" in particular — that drop where everything opens up — it just hits different when you\'re starting over. I\'ve listened to it probably 500 times.\n\nI just wanted to say thank you. Your art matters more than you know.\n\nWith gratitude,\nSarah',
+          'Dear Ivo,\n\nI know you probably get a lot of messages like this, but I had to write. Your album Slow Weather came into my life at exactly the right time. I was going through a divorce and your music was the only thing that made the long nights bearable.\n\n"Night Ferry" in particular — that drop where everything opens up — it just hits different when you\'re starting over. I\'ve listened to it probably 500 times.\n\nI just wanted to say thank you. Your art matters more than you know.\n\nWith gratitude,\nSarah',
       },
     },
     {
@@ -1197,7 +1197,7 @@ async function seedDemoInbox(profileId: string, contactIds: string[]) {
         fromEmail: 'beats@producerx.example.com',
         fromName: 'DJ Lumina',
         bodyText:
-          "Hey Calvin!\n\nBig fan of your work, especially the production on Desire with Sam Smith. I'm DJ Lumina — I produce electronic/ambient stuff and I think our styles would mesh really well.\n\nI've got a beat that I've been sitting on that has your name written all over it. It's got this ethereal synth pad foundation with a driving rhythm section that I think you'd vibe with.\n\nHere's a demo: https://soundcloud.com/djlumina/collab-demo-private\n\nWould love to hear your thoughts. No pressure at all.\n\nPeace,\nLumina",
+          "Hey Ivo!\n\nBig fan of your work, especially the production on Glass Coast. I'm DJ Lumina — I produce electronic/ambient stuff and I think our styles would mesh really well.\n\nI've got a beat that I've been sitting on that has your name written all over it. It's got this ethereal synth pad foundation with a driving rhythm section that I think you'd vibe with.\n\nHere's a demo: https://soundcloud.com/djlumina/collab-demo-private\n\nWould love to hear your thoughts. No pressure at all.\n\nPeace,\nLumina",
       },
     },
     {
@@ -1219,7 +1219,7 @@ async function seedDemoInbox(profileId: string, contactIds: string[]) {
         fromEmail: 'events@thefillmore.example.com',
         fromName: 'The Fillmore Events',
         bodyText:
-          "Hi Calvin,\n\nWe'd love to offer you a headlining slot at The Fillmore in October 2026. Based on your growing Bay Area following and the success of your last run here, we think a proper headline would be electric.\n\nWe're looking at October 15th. The Fillmore capacity is 1,150 and we're confident we can sell it out based on your trajectory.\n\nPlease have your booking team reach out to discuss terms.\n\nBest,\nThe Fillmore Events Team",
+          "Hi Ivo,\n\nWe'd love to offer you a headlining slot at The Fillmore in October 2026. Based on your growing Bay Area following and the success of your last run here, we think a proper headline would be electric.\n\nWe're looking at October 15th. The Fillmore capacity is 1,150 and we're confident we can sell it out based on your trajectory.\n\nPlease have your booking team reach out to discuss terms.\n\nBest,\nThe Fillmore Events Team",
       },
     },
     {
@@ -1253,7 +1253,7 @@ async function seedDemoInbox(profileId: string, contactIds: string[]) {
         fromEmail: 'talent@redlightmgmt.example.com',
         fromName: 'Chris Walsh',
         bodyText:
-          'Hi Calvin,\n\nChris Walsh here from Red Light Management. I\'ve been watching your career with great interest — particularly the organic audience growth and the quality of your fanbase engagement.\n\nRed Light represents artists across electronic, indie, and pop, and I think we could be a great fit for where you\'re headed. We specialize in artist development at your stage — bridging the gap between "emerging" and "established."\n\nWould love to grab a coffee or hop on a call to introduce ourselves properly. No commitment, just a conversation.\n\nBest,\nChris Walsh\nRed Light Management',
+          'Hi Ivo,\n\nChris Walsh here from Red Light Management. I\'ve been watching your career with great interest — particularly the organic audience growth and the quality of your fanbase engagement.\n\nRed Light represents artists across electronic, indie, and pop, and I think we could be a great fit for where you\'re headed. We specialize in artist development at your stage — bridging the gap between "emerging" and "established."\n\nWould love to grab a coffee or hop on a call to introduce ourselves properly. No commitment, just a conversation.\n\nBest,\nChris Walsh\nRed Light Management',
       },
     },
   ];
@@ -1475,7 +1475,7 @@ async function seedDemoChatHistory(userId: string, profileId: string) {
         {
           role: 'assistant' as const,
           content:
-            "Based on your profile views and click data over the last 90 days, here are your top cities:\n\n1. **Los Angeles** — 22% of traffic (growing 34% month-over-month)\n2. **New York** — 18% of traffic\n3. **San Francisco** — 14% of traffic (your home market)\n4. **London** — 9% of traffic\n5. **Nashville** — 7% of traffic (also your highest-tipping city)\n\nNotably, **Seattle and Portland** combined make up 12% but you have no shows there. That's a gap worth filling. Your Columbiahalle show in Berlin sold out, so European demand is real too.\n\nWant me to draft a tour routing suggestion based on this data?",
+            "Based on your profile views and click data over the last 90 days, here are your top cities:\n\n1. **Los Angeles** — 22% of traffic (growing 34% month-over-month)\n2. **New York** — 18% of traffic\n3. **Stockholm** — 14% of traffic (your home market)\n4. **London** — 9% of traffic\n5. **Nashville** — 7% of traffic (also your highest-tipping city)\n\nNotably, **Seattle and Portland** combined make up 12% but you have no shows there. That's a gap worth filling. Your Columbiahalle show in Berlin sold out, so European demand is real too.\n\nWant me to draft a tour routing suggestion based on this data?",
         },
       ],
     },
@@ -1731,7 +1731,7 @@ async function seedDemoDspMatches(profileId: string) {
   const matches = [
     {
       providerId: 'spotify',
-      externalArtistId: DEMO_PROFILE.spotifyArtistId ?? 'calvin-harris',
+      externalArtistId: DEMO_PROFILE.spotifyArtistId ?? 'ivo-lindqvist',
       externalArtistName: DEMO_DISPLAY_NAME,
       externalArtistUrl: DEMO_PROFILE.spotifyUrl ?? 'https://open.spotify.com',
       confidenceScore: '0.9800',
@@ -1740,38 +1740,38 @@ async function seedDemoDspMatches(profileId: string) {
     },
     {
       providerId: 'apple_music',
-      externalArtistId: 'calvin-harris-apple',
+      externalArtistId: 'ivo-lindqvist-apple',
       externalArtistName: DEMO_DISPLAY_NAME,
       externalArtistUrl:
         DEMO_PROFILE.appleMusicUrl ??
-        'https://music.apple.com/us/search?term=Calvin%20Harris',
+        'https://music.apple.com/us/search?term=Ivo%20Lindqvist',
       confidenceScore: '0.9500',
       status: 'confirmed' as const,
       confirmedAt: new Date(),
     },
     {
       providerId: 'youtube_music',
-      externalArtistId: 'UCcalvinharrisofficial',
+      externalArtistId: 'UCivolindqvist',
       externalArtistName: DEMO_DISPLAY_NAME,
-      externalArtistUrl: 'https://music.youtube.com/search?q=Calvin+Harris',
+      externalArtistUrl: 'https://music.youtube.com/search?q=Ivo+Lindqvist',
       confidenceScore: '0.9200',
       status: 'confirmed' as const,
       confirmedAt: new Date(),
     },
     {
       providerId: 'deezer',
-      externalArtistId: 'calvin-harris-deezer',
+      externalArtistId: 'ivo-lindqvist-deezer',
       externalArtistName: DEMO_DISPLAY_NAME,
-      externalArtistUrl: 'https://www.deezer.com/search/Calvin%20Harris',
+      externalArtistUrl: 'https://www.deezer.com/search/Ivo%20Lindqvist',
       confidenceScore: '0.8800',
       status: 'confirmed' as const,
       confirmedAt: new Date(),
     },
     {
       providerId: 'tidal',
-      externalArtistId: 'calvin-harris-tidal',
+      externalArtistId: 'ivo-lindqvist-tidal',
       externalArtistName: DEMO_DISPLAY_NAME,
-      externalArtistUrl: 'https://listen.tidal.com/search?q=Calvin%20Harris',
+      externalArtistUrl: 'https://listen.tidal.com/search?q=Ivo%20Lindqvist',
       confidenceScore: '0.8200',
       status: 'suggested' as const,
       confirmedAt: null,

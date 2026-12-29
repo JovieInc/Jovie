@@ -145,9 +145,13 @@ alias_moved_on() {
 # --- surface ---------------------------------------------------------------
 if wants surface; then
   probed_sha="$(
-    CANARY_BASE_URL="$CANARY_BASE_URL" CANARY_TEST_PRICE="$CANARY_TEST_PRICE" node - <<'NODE'
+    cd "$REPO_ROOT" || exit 1
+    CANARY_BASE_URL="$CANARY_BASE_URL" CANARY_TEST_PRICE="$CANARY_TEST_PRICE" node --input-type=module - <<'NODE'
+import { resolveCurrentProPriceId } from './apps/web/lib/stripe/price-id-mapping.ts';
+import { readOffer } from './scripts/stripe-test-offer-price.mjs';
+
 const host = process.env.CANARY_BASE_URL.replace(/\/$/, '');
-const price = process.env.CANARY_TEST_PRICE;
+const price = resolveCurrentProPriceId(process.env.CANARY_TEST_PRICE);
 if (!price) throw new Error('Stripe test price is missing from Preview – jovie configuration.');
 const get = async (path) => {
   const identity = path === '/api/health/build-info';
@@ -160,11 +164,18 @@ const get = async (path) => {
   return res;
 };
 if (process.env.WALK_EXPECTED_SHA) {
-  const before = await (await get('/api/health/build-info')).json();
   if (!/^[0-9a-f]{40}$/.test(process.env.WALK_EXPECTED_SHA) ||
-      !/^dpl_[A-Za-z0-9]+$/.test(process.env.PROD_CERT_DEPLOYMENT_ID ?? '') ||
-      before.commitSha !== process.env.WALK_EXPECTED_SHA || before.deploymentId !== process.env.PROD_CERT_DEPLOYMENT_ID || before.environment !== 'preview') {
-    throw new Error('Canary surface did not start on the exact preview deployment.');
+      !/^dpl_[A-Za-z0-9]+$/.test(process.env.PROD_CERT_DEPLOYMENT_ID ?? '')) {
+    throw new Error('Canary surface has no exact preview deployment to start on.');
+  }
+  // The staging address moved to this build moments ago, and one Vercel region
+  // can still answer with the build before it. Wait for the exact build, never
+  // for a similar one; a surface that stays on another build still fails.
+  for (let left = 12; ; left -= 1) {
+    const before = await (await get('/api/health/build-info')).json();
+    if (before.commitSha === process.env.WALK_EXPECTED_SHA && before.deploymentId === process.env.PROD_CERT_DEPLOYMENT_ID && before.environment === 'preview') break;
+    if (left <= 0) throw new Error('Canary surface did not start on the exact preview deployment.');
+    await new Promise((resolve) => setTimeout(resolve, Number(process.env.WALK_IDENTITY_WAIT_MS ?? 5_000)));
   }
 }
 const html = await (await get('/')).text();
@@ -186,10 +197,16 @@ if (!mode.has('pk_test') || mode.has('pk_live')) {
   process.exit(1);
 }
 const options = await (await get('/api/stripe/pricing-options')).json();
-const ids = (options.pricingOptions || []).map((o) => o.priceId);
-if (!ids.includes(price)) {
+const { amount } = readOffer();
+const candidates = Array.isArray(options?.pricingOptions)
+  ? options.pricingOptions.filter(option => option?.priceId === price ||
+      (option?.plan === 'pro' && option.interval === 'month'))
+  : [];
+const [offer] = candidates;
+if (candidates.length !== 1 || offer.priceId !== price || offer.plan !== 'pro' ||
+    offer.amount !== amount || offer.currency !== 'usd' || offer.interval !== 'month') {
   console.error(
-    `::error::Canary TEST surface pricing-options missing configured Stripe TEST price; refusing paid walk.`
+    '::error::Canary TEST surface needs exactly one matching monthly Pro TEST price; refusing paid walk.'
   );
   process.exit(1);
 }
@@ -204,7 +221,7 @@ if (typeof sha !== 'string' || !/^[0-9a-f]{40}$/.test(sha)) {
   process.exit(1);
 }
 console.error(
-  `canary_test_surface_ok origin=${host} sha=${sha} env=${bi.environment} price=${price}`
+  `canary_test_surface_ok origin=${host} sha=${sha} env=${bi.environment}`
 );
 process.stdout.write(sha);
 NODE

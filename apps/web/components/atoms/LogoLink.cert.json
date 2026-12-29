@@ -10,7 +10,7 @@
   ],
   "waivers": {
     "empty": "LogoLink always renders the Jovie mark and takes no collection; the detector matched the items-center class.",
-    "partial": "LogoLink takes no data; its optional props (href, sizes, variant, reveal, prefetch, className) are presentation defaults and its mark and accessible name are fixed, so nothing can be partially present.",
+    "partial": "LogoLink takes no data; its optional props (href, sizes, variant, prefetch, className) are presentation defaults and its mark and accessible name are fixed, so nothing can be partially present.",
     "long-content": "LogoLink renders no caller text; its only strings are the fixed 'Jovie' wordmark and aria-label, which the detector matched as label."
   }
 }

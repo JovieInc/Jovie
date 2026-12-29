@@ -8,13 +8,13 @@ const meta = {
   component: BottomTabBar,
   parameters: {
     layout: 'fullscreen',
-    // Internal LiquidGlassLens props, derived from activeTab/isMenuOpen and
+    // Internal TabStripLens props, derived from activeTab/isMenuOpen and
     // the reduced-motion preference; not part of the BottomTabBar API.
     jovie: { uncoveredProps: ['activeIndex', 'columnCount', 'reducedMotion'] },
   },
   decorators: [
     Story => (
-      <div className='flex min-h-svh items-end justify-center bg-surface-0 px-4'>
+      <div className='flex min-h-svh items-start justify-center bg-surface-0 px-4 pt-6'>
         <div className='w-full max-w-sm'>
           <Story />
         </div>
@@ -48,7 +48,7 @@ export const MenuOpen: Story = {
   },
 };
 
-/** Tap between tabs to feel the shared lens spring and the glyph press. */
+/** Tap between tabs to feel the shared lens spring. */
 export const Interactive: Story = {
   render: function InteractiveBottomTabBar(args) {
     const [activeTab, setActiveTab] = useState(args.activeTab);

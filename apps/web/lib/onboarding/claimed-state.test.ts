@@ -5,6 +5,24 @@ import {
   deriveClaimedOnboardingStateFromToolEvents,
 } from './claimed-state';
 
+it('recovers a scratch display name without claiming a provider identity', () => {
+  const state = deriveClaimedOnboardingStateFromToolEvents([
+    event('searchSpotifyArtist', {
+      action: 'spotify_skipped',
+      scratchName: 'Nora Vale',
+    }),
+    event('checkHandle', {
+      action: 'handle_confirmed',
+      handle: 'anotheraddress',
+    }),
+  ]);
+  expect(state).toMatchObject({
+    scratchName: 'Nora Vale',
+    artist: null,
+    handle: 'anotheraddress',
+  });
+});
+
 function event(
   toolName: string,
   output: Record<string, unknown>,
@@ -69,6 +87,25 @@ describe('claimed onboarding state', () => {
     expect(state.interviewSignals).toEqual([
       { audienceBand: 'over_500k', releaseStage: 'ongoing_rollout' },
     ]);
+  });
+
+  it('never claims an artist the visitor turned down (JOV-17962)', () => {
+    const confirmed = event('confirmSpotifyArtist', {
+      action: 'spotify_artist_confirmed',
+      spotifyArtistId: '1Cs0zKBU1kc0i8ypK3B9ai',
+      artist: { id: '1Cs0zKBU1kc0i8ypK3B9ai', name: 'David Guetta' },
+    });
+    const skipped = event('searchSpotifyArtist', {
+      action: 'spotify_skipped',
+      query: null,
+    });
+    const claimed = (events: PersistedToolEvent[]) =>
+      deriveClaimedOnboardingStateFromToolEvents(events).artist?.id ?? null;
+    expect(claimed([confirmed])).toBe('1Cs0zKBU1kc0i8ypK3B9ai');
+    expect(claimed([confirmed, skipped])).toBeNull();
+    expect(claimed([confirmed, skipped, confirmed])).toBe(
+      '1Cs0zKBU1kc0i8ypK3B9ai'
+    );
   });
 
   it('keeps the locked handle when a later check repeats the homepage handle', () => {

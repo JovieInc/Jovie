@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { getProfileUrl } from '@/constants/domains';
 import { recordArtistOfferStage } from '@/lib/acquisition/artist-offer-funnel.server';
 import { getCachedAuth } from '@/lib/auth/cached';
-import { checkoutChatThreadHref } from '@/lib/billing/artist-presence-upgrade';
+import { checkoutChatThreadHref } from '@/lib/billing/upgrade-return';
 import { ownedConversationCondition } from '@/lib/chat/conversation-access';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
@@ -256,10 +256,27 @@ export async function GET(request: NextRequest) {
       (lineItemPriceId
         ? resolvePaidPlan(getPriceMappingDetails(lineItemPriceId)?.plan ?? null)
         : null) ?? resolvePaidPlan(session.metadata?.plan ?? null);
-    const [entitlement, billing] = await Promise.all([
+    // An internal read can fail after Stripe has already acknowledged payment.
+    const settled = NextResponse.json(
+      {
+        status: 'pending',
+        paymentStatus: session.payment_status,
+        plan: null,
+        priceId: lineItemPriceId,
+      },
+      { headers: NO_STORE_HEADERS }
+    );
+    const access = await Promise.all([
       getCurrentUserEntitlements({ session: 'fresh' }),
       getUserBillingInfo(),
-    ]);
+    ]).catch(async error => {
+      await captureError('Checkout access read failed', error, {
+        route: '/api/billing/checkout-session',
+      });
+      return null;
+    });
+    if (!access) return settled;
+    const [entitlement, billing] = access;
     const entitlementPlan = resolvePaidPlan(entitlement.plan);
     const confirmedPlan =
       entitlementPlan === 'trial' && subscription.status === 'trialing'
@@ -283,10 +300,41 @@ export async function GET(request: NextRequest) {
       billingData?.stripeCustomerId === customerId;
 
     if (!currentSubscriptionMatches) {
-      return NextResponse.json(
-        { status: 'pending', plan: null, priceId: lineItemPriceId },
-        { headers: NO_STORE_HEADERS }
-      );
+      // Only repair a paid checkout owned by this account and its linked
+      // Stripe customer. A fresh read must still confirm the resulting access.
+      if (
+        session.payment_status === 'paid' &&
+        billingData?.userId === userId &&
+        billingData.isPro === false &&
+        customerId &&
+        customerId === subscriptionCustomerId &&
+        billingData.stripeCustomerId === customerId &&
+        lineItemPriceId &&
+        subscriptionItemPriceId(subscription) === lineItemPriceId
+      ) {
+        const { pickLiveGrantingSubscription } = await import(
+          '@/lib/stripe/live-subscription'
+        );
+        const grant = pickLiveGrantingSubscription([subscription]);
+        if (grant && grant.priceId === lineItemPriceId && grant.plan === plan) {
+          const { repairFreeAccount } = await import(
+            '@/lib/billing/reconciliation/live-subscription-sweep'
+          );
+          await repairFreeAccount(
+            {
+              id: userId,
+              billingVersion: billingData.billingVersion,
+              stripeCustomerId: customerId,
+            },
+            grant
+          ).catch(error =>
+            captureError('Checkout plan repair failed', error, {
+              route: '/api/billing/checkout-session',
+            })
+          );
+        }
+      }
+      return settled;
     }
 
     const needsProfile = profileState.needsProfile;
@@ -322,6 +370,18 @@ export async function GET(request: NextRequest) {
         status: 'confirmed',
         ...(returnChatThreadId ? { returnChatThreadId } : {}),
         paymentStatus: session.payment_status,
+        ...(session.payment_status === 'paid' &&
+        session.amount_total != null &&
+        session.currency &&
+        !subscription.cancel_at_period_end &&
+        !subscription.cancel_at &&
+        subscription.items.data[0]?.current_period_end
+          ? {
+              total: session.amount_total,
+              currency: session.currency,
+              renewsAt: subscription.items.data[0].current_period_end,
+            }
+          : {}),
         plan: confirmedPlan,
         priceId: lineItemPriceId,
         needsProfile,

@@ -187,11 +187,37 @@ function combinedTree(repoRoot, base) {
     }
   );
   if (result.status !== 0) {
+    const conflicts = [
+      ...new Set(
+        [
+          ...(result.stdout ?? '').matchAll(/^\d{6} [0-9a-f]+ [123]\t(.+)$/gm),
+        ].map(match => match[1])
+      ),
+    ];
     throw new Error(
-      `Cannot construct combined design tree: ${result.error?.message || result.stderr || result.stdout}`
+      conflicts.length > 0
+        ? `Cannot construct combined design tree: this branch conflicts with ${base} in ${conflicts.join(', ')}. Resolve the merge conflict so the ratchet can judge the merged tree.`
+        : `Cannot construct combined design tree: ${result.error?.message || result.stderr || result.stdout}`
     );
   }
   return result.stdout.trim();
+}
+
+/**
+ * Options that judge HEAD merged onto the target when the branch is behind it,
+ * so identities the target removed after the fork are not charged to the
+ * branch. A branch that contains the target (merge queue) or shares no visible
+ * history with it keeps the raw-tree comparison.
+ */
+export function mergedWhenBehind(repoRoot = REPO_ROOT) {
+  const ref = `origin/${process.env.GITHUB_BASE_REF || 'main'}`;
+  const base = git(repoRoot, [
+    'rev-parse',
+    '--verify',
+    `${ref}^{commit}`,
+  ]).trim();
+  const fork = git(repoRoot, ['merge-base', base, 'HEAD'], true).trim();
+  return fork && fork !== base ? { baseRef: base, mergeHead: true } : {};
 }
 
 export function evaluateBaseDesignRatchet(options = {}) {

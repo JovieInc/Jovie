@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { HeaderNav } from '@/components/organisms/HeaderNav';
@@ -50,18 +48,14 @@ describe('MarketingHeader', () => {
     '/blog',
     '/download',
     '/artist-profiles',
-  ])('renders the canonical 28px marketing mark on %s', pathname => {
+  ])('shows the name alone on %s', pathname => {
     mockUsePathname.mockReturnValue(pathname);
     render(<MarketingHeader />);
 
     const logoLink = screen.getByTestId('site-logo-link');
     expect(logoLink).toHaveAttribute('href', '/');
-    expect(logoLink.querySelector('[data-brand-mark-size]')).toHaveAttribute(
-      'data-brand-mark-size',
-      '28'
-    );
-    expect(logoLink.querySelector('svg')).toHaveAttribute('width', '28');
-    expect(logoLink.querySelector('svg')).toHaveAttribute('height', '28');
+    expect(logoLink.querySelector('[data-brand-mark-size]')).toBeNull();
+    expect(logoLink.querySelectorAll('.jovie-wordmark')).toHaveLength(1);
   });
 
   it('keeps the ordinary header mark at its existing 20px size', () => {
@@ -76,17 +70,18 @@ describe('MarketingHeader', () => {
     expect(logoLink.querySelector('svg')).toHaveAttribute('height', '20');
   });
 
-  it.each(['homepage', 'minimal'] as const)(
-    'keeps the 28px mark in the %s marketing presentation',
+  it.each(['landing', 'homepage', 'minimal'] as const)(
+    'never pairs a mark with the name in the %s presentation',
     variant => {
-      render(<MarketingHeader variant={variant} logoVariant='icon' />);
+      render(<MarketingHeader variant={variant} />);
 
-      const mark = screen
-        .getByTestId('site-logo-link')
-        .querySelector('[data-brand-mark-size]');
-      expect(mark).toHaveAttribute('data-brand-mark-size', '28');
-      expect(mark?.querySelector('svg')).toHaveAttribute('width', '28');
-      expect(mark?.querySelector('svg')).toHaveAttribute('height', '28');
+      const logo = screen.getByTestId('site-logo-link');
+      // The landing header's name can fold; the others are the static drawing.
+      expect(
+        logo.querySelectorAll('.jovie-wordmark, [data-wordmark-master]')
+      ).toHaveLength(1);
+      expect(logo.querySelector('[data-brand-mark-size]')).toBeNull();
+      expect(logo).not.toHaveTextContent('Jovie');
     }
   );
 
@@ -175,9 +170,9 @@ describe('MarketingHeader', () => {
     expect(screen.queryByRole('link', { name: 'About' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'For Artists' })).toBeNull();
     // One audience page so far: a plain link, not a caret over a single item.
-    expect(screen.getByRole('link', { name: 'Customers' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Artists' })).toHaveAttribute(
       'href',
-      '/solutions/artists'
+      '/artist-profiles'
     );
     expect(screen.queryByRole('button', { name: /For/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Tools/ })).toBeNull();
@@ -206,16 +201,9 @@ describe('MarketingHeader', () => {
     });
 
     // LogoLink is the home control; do not duplicate "Jovie" in the nav (JOV-14240).
-    expect(navItems).toEqual(['Customers', 'Product', 'Pricing']);
+    expect(navItems).toEqual(['Artists', 'Product', 'Pricing']);
     expect(
-      document.querySelector(
-        '.marketing-glass-header__nav .marketing-glass-header__brand-wordmark'
-      )
-    ).toBeNull();
-    expect(
-      screen
-        .getByTestId('site-logo-link')
-        .querySelector('[data-brand-variant="jovie"]')
+      screen.getByTestId('site-logo-link').querySelector('.jovie-wordmark')
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Tools/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Features/ })).toBeNull();
@@ -226,8 +214,8 @@ describe('MarketingHeader', () => {
     render(<MarketingHeader />);
 
     expect(screen.queryByRole('button', { name: /Customers/ })).toBeNull();
-    const link = screen.getByRole('link', { name: 'Customers' });
-    expect(link).toHaveAttribute('href', '/solutions/artists');
+    const link = screen.getByRole('link', { name: 'Artists' });
+    expect(link).toHaveAttribute('href', '/artist-profiles');
     expect(link.querySelector('svg')).toBeNull();
     expect(
       document.getElementById('marketing-header-flyout-customers')
@@ -355,65 +343,6 @@ describe('MarketingHeader', () => {
     }
   });
 
-  it('pairs with MarketingChrome.css to hide the wordmark once scrolled', () => {
-    const css = readFileSync(
-      resolve(process.cwd(), 'components/site/MarketingChrome.css'),
-      'utf8'
-    );
-    expect(css).toMatch(
-      /header-nav\[data-scrolled="true"\][\s\S]*logo-reveal__wordmark/
-    );
-  });
-
-  it('keeps the logo reveal guard without a duplicate nav wordmark (JOV-14240)', () => {
-    render(<MarketingHeader />);
-
-    // Inner marketing pages use the mark as the only brand control in chrome.
-    expect(screen.getByTestId('header-nav')).not.toHaveAttribute(
-      'data-brand-lockup'
-    );
-    expect(
-      document.querySelector(
-        '.marketing-glass-header__nav .marketing-glass-header__brand-wordmark'
-      )
-    ).toBeNull();
-    expect(screen.getByTestId('site-logo-link')).toHaveAttribute(
-      'data-logo-reveal',
-      'true'
-    );
-  });
-
-  it('goes icon-only when the page hero already names Jovie', () => {
-    mockUsePathname.mockReturnValue('/download');
-
-    render(<MarketingHeader />);
-
-    const header = screen.getByTestId('header-nav');
-    expect(
-      document.querySelector('.marketing-glass-header__brand-wordmark')
-    ).toBeNull();
-    expect(header).not.toHaveAttribute('data-brand-lockup');
-    const logoLink = screen.getByTestId('site-logo-link');
-    expect(logoLink).toHaveClass('logo-reveal');
-    expect(logoLink).toHaveAccessibleName('Jovie');
-    expect(screen.getByTestId('logo-reveal-mark')).toContainElement(
-      logoLink.querySelector('[data-brand-variant="jovie"]') as HTMLElement
-    );
-    const wordmark = screen.getByTestId('logo-reveal-wordmark');
-    expect(wordmark).toHaveTextContent('Jovie');
-    expect(wordmark).toHaveAttribute('aria-hidden', 'true');
-    expect(wordmark).toHaveClass('logo-reveal__wordmark');
-  });
-
-  it('lets a page force the brand presentation explicitly', () => {
-    render(<MarketingHeader brand='icon' />);
-
-    expect(
-      document.querySelector('.marketing-glass-header__brand-wordmark')
-    ).toBeNull();
-    expect(screen.getByTestId('site-logo-link')).toHaveClass('logo-reveal');
-  });
-
   it('renders explicit custom nav links when the shared nav flag is enabled', () => {
     render(
       <MarketingHeader
@@ -434,9 +363,6 @@ describe('MarketingHeader', () => {
       'href',
       '/pricing'
     );
-    expect(
-      document.querySelector('.marketing-glass-header__brand-wordmark')
-    ).toBeNull();
   });
 
   it('accepts a page-owned CTA contract without creating a header variant', () => {
@@ -450,7 +376,7 @@ describe('MarketingHeader', () => {
     );
   });
 
-  it('hides inline glass auth on mobile when a mobile nav is present', () => {
+  it('keeps glass actions in the desktop bar and the open phone menu', () => {
     render(
       <HeaderNav
         authMode='public-static'
@@ -468,6 +394,13 @@ describe('MarketingHeader', () => {
     ).toHaveClass('hidden', 'lg:flex');
 
     fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+    for (const variant of ['ghost', 'primary']) {
+      expect(
+        document.querySelectorAll(
+          `[data-size="marketing-header"][data-variant="${variant}"]`
+        )
+      ).toHaveLength(2);
+    }
     expect(
       screen.getByRole('dialog', { name: 'Mobile Navigation' })
     ).toHaveStyle({

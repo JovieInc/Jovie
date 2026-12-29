@@ -14,6 +14,7 @@ const hoisted = vi.hoisted(() => ({
   cards: new Map<string, FakeCard>(),
   broken: new Set<string>(),
   captureError: vi.fn(),
+  afterResponse: [] as Promise<unknown>[],
   now: Date.parse('2026-12-19T08:00:00.000Z'),
   queue: null as unknown as ApprovalQueue,
   memory: null as unknown as ReturnType<typeof createMemoryApprovalQueueStore>,
@@ -38,6 +39,11 @@ function settle(
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/error-tracking', () => ({ captureError: hoisted.captureError }));
+vi.mock('@/lib/customer-voice/after-response', () => ({
+  runAfterResponse: (work: () => Promise<unknown>) => {
+    hoisted.afterResponse.push(work());
+  },
+}));
 vi.mock('./summer-cards.server', () => ({
   submitSummerCard: vi.fn(async (input: { idempotencyKey: string }) => {
     const id = `sc_${input.idempotencyKey.replace('card-key-', '')}`;
@@ -145,7 +151,7 @@ vi.mock('@/lib/approvals/queue.server', async () => {
 const {
   applySummerCardDefaults,
   decideSummerCard,
-  fileSummerCard,
+  fileSummerCard: fileCard,
   reconcileSummerInboxItems,
   settleSummerCards,
   supersedeSummerCard,
@@ -163,6 +169,13 @@ function input(key: string) {
     body: 'The weekly digest goes out on Mondays.',
     recommendation: 'Keep it',
   });
+}
+
+/** File a card, then let the work after the response finish. */
+async function fileSummerCard(...args: Parameters<typeof fileCard>) {
+  const result = await fileCard(...args);
+  await Promise.all(hoisted.afterResponse.splice(0));
+  return result;
 }
 
 /** What the Inbox shows on its next read: a forced refill, then open items. */
@@ -211,6 +224,16 @@ describe('fileSummerCard', () => {
       expect.any(Error),
       { cardId: 'sc_a' }
     );
+  });
+
+  it('answers a sign-up while the inbox push is still stuck', async () => {
+    vi.spyOn(hoisted.queue, 'refill').mockReturnValueOnce(
+      new Promise(() => {})
+    );
+    await expect(fileCard(input('a'), NOW)).resolves.toMatchObject({
+      outcome: 'created',
+    });
+    expect(hoisted.afterResponse.splice(0)).toHaveLength(1);
   });
 
   it('pushes nothing for a replay', async () => {

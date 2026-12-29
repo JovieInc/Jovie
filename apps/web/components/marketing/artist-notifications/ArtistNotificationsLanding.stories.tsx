@@ -10,7 +10,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Full /artist-notifications landing page composition: hero, trust strip, capture, reactivation, benefits, spec wall, FAQ, and final CTA. The hero opts into the dock inset so its H1 clears the header at 390.',
+          'Full /artist-notifications landing page composition: hero, trust strip, four sections with one real product picture each (audience count and chart, release email, profile, release page), FAQ, and final CTA. The hero opts into the dock inset so its H1 clears the header at 390.',
       },
     },
   },

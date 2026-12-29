@@ -32,7 +32,6 @@ const DAVID_GUETTA_ARTIST = {
   ],
 } as const;
 
-const COMPOSER_TEXTAREA = '[aria-label="Chat Message Input"]';
 const FALLBACK_ARTIST_IMAGE_PNG_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAeElEQVR4nO3PQQ3AIADAQMD+/5w9QnJ4QKZsZu2cJwAAAAAAAAAAAAAAANxq7g7wG7iBHYgb2IG4gR2IG9iBuIEdiBvYgbiBHYgb2IG4gR2IG9iBuIEdiBvYgbiBHYgb2IG4gR2IG9iBuIEdiBvYgbiBHYgb2IG4gR2IG9gB9bYCfQMD+LwAAAAASUVORK5CYII=';
 
@@ -420,9 +419,7 @@ test('records David Guetta Spotify-first onboarding demo', async ({
   await emptyPage.goto('/start', { waitUntil: 'domcontentloaded' });
   await waitForHydration(emptyPage);
   await expect(emptyPage.getByTestId('chat-empty-state-logo')).toHaveCount(0);
-  await expect(
-    emptyPage.getByTestId('chat-empty-state-centered-composer')
-  ).toBeVisible();
+  await expect(emptyPage.getByTestId('onboarding-who-step')).toBeVisible();
   await attachDemoScreenshot(emptyPage, testInfo, 'empty-start');
   await emptyContext.close();
 
@@ -464,80 +461,39 @@ test('records David Guetta Spotify-first onboarding demo', async ({
   });
   await waitForHydration(page);
 
-  await expect(page.getByTestId('onboarding-chat')).toBeVisible();
-  await expect(page.getByText(prompt)).toBeVisible();
-  await attachDemoScreenshot(page, testInfo, 'auto-submitted-prompt');
-
-  const textarea = page.locator(COMPOSER_TEXTAREA);
-  await expect(page.getByText('Verify the Spotify artist first')).toBeVisible();
-  await expect(page.getByTestId('onboarding-artist-picker')).toBeVisible();
-  await expect(
-    page.getByTestId('onboarding-artist-picker').getByText('David Guetta')
-  ).toBeVisible();
-  // Pen R6As7U: the top match is proposed with one confirm.
-  await expect(page.getByText('Is This You?')).toBeVisible();
-  await expect(page.getByTestId('onboarding-artist-confirm')).toBeVisible();
-  const pickerImage = page
-    .getByTestId('onboarding-artist-picker')
-    .locator('img')
-    .first();
-  await expect(pickerImage).toBeVisible();
+  // A starter turn opens the picker; step 1 (JOV-17962) takes it over.
+  const whoStep = page.getByTestId('onboarding-who-step');
+  const match = whoStep.getByRole('option', { name: /David Guetta/ }).first();
+  await expect(match).toBeVisible();
+  const matchImage = match.locator('img').first();
+  await expect(matchImage).toBeVisible();
   await expect
     .poll(() =>
-      pickerImage.evaluate(image => {
+      matchImage.evaluate(image => {
         const img = image as HTMLImageElement;
         return img.complete && img.naturalWidth > 0;
       })
     )
     .toBe(true);
-  await attachDemoScreenshot(page, testInfo, 'spotify-picker');
-  await page.getByTestId('onboarding-artist-confirm').click();
+  await attachDemoScreenshot(page, testInfo, 'who-are-you');
+  await match.click();
 
-  const sideRail = page.getByTestId('onboarding-profile-rail');
-  await expect(sideRail).toBeVisible();
-  await expect(sideRail.getByTestId('onboarding-profile-bento')).toBeVisible();
+  const musicStep = page.getByTestId('onboarding-music-step');
   await expect(
-    sideRail.getByTestId('onboarding-profile-compact-surface')
-  ).toBeVisible();
-  await expect(sideRail.getByTestId('profile-identity-link')).toHaveCount(1);
-  await expect(sideRail.getByTestId('profile-identity-link')).toHaveText(
-    'David Guetta'
-  );
-  await expect(
-    sideRail.getByRole('heading', {
-      name: 'Profile Highlights From David Guetta',
-    })
-  ).toHaveCount(1);
-  await expect(
-    sideRail.getByRole('heading', { name: 'David Guetta', exact: true })
-  ).toHaveCount(1);
-  await expect(
-    sideRail.getByTestId('onboarding-dsp-match-strip')
-  ).toBeVisible();
-  await expect(sideRail.getByTitle('Apple Music').first()).toBeVisible();
-  await expect(
-    sideRail.getByText('28.0M Spotify followers').first()
-  ).toBeVisible();
-  await expect(sideRail.getByTestId('onboarding-phone-preview')).toBeVisible();
-  await expect(
-    sideRail.getByTestId('onboarding-phone-preview').locator('img').first()
+    musicStep.getByText('David Guetta', { exact: true })
   ).toBeVisible();
   await attachDemoScreenshot(page, testInfo, 'selected-artist-photo');
-  await expect(page.getByText('Spotify shows 28M followers')).toBeVisible();
-  const handleCard = page.getByTestId('onboarding-handle-check');
-  await expect(handleCard.getByText('jov.ie/davidguetta')).toBeVisible();
-  await expect(handleCard.getByText('is available')).toBeVisible();
-  // One line, one action (Pen R6As7U); editing stays one tap away.
-  await expect(handleCard.getByLabel('Edit Proposed Handle')).toHaveCount(0);
-  await handleCard.getByTestId('onboarding-edit-handle').click();
-  await expect(handleCard.getByLabel('Edit Proposed Handle')).toBeVisible();
-  await attachDemoScreenshot(page, testInfo, 'editable-handle');
-  await attachDemoScreenshot(page, testInfo, 'profile-bento-preview');
-
-  await textarea.fill(
-    'We need one owned profile ready before the next release.'
+  await musicStep.getByRole('button', { name: 'That’s Me' }).click();
+  const addressStep = page.getByTestId('onboarding-address-step');
+  await expect(addressStep.getByLabel('Your Address')).toHaveValue(
+    'davidguetta'
   );
-  await page.getByRole('button', { name: 'Send message' }).click();
+  await expect(
+    addressStep.getByText('It’s yours if you want it')
+  ).toBeVisible();
+  await attachDemoScreenshot(page, testInfo, 'editable-handle');
+
+  await addressStep.getByRole('button', { name: 'Continue' }).click();
   await expect(
     page.getByText(/Create your account|Add an email to save your profile/)
   ).toBeVisible();

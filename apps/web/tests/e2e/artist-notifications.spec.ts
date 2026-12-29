@@ -39,11 +39,11 @@ test.describe('Artist Notifications Landing', () => {
     const hero = page.getByTestId('artist-notifications-section-hero');
     await expect(
       hero.getByRole('heading', {
-        name: /reach listeners\.\s*on autopilot\./i,
+        name: /turn profile visits into sign-ups\./i,
       })
     ).toBeVisible();
     await expect(
-      hero.getByRole('link', { name: 'Claim your page' })
+      hero.getByRole('link', { name: 'Claim Your Profile' })
     ).toHaveAttribute('href', '/start');
   });
 
@@ -55,27 +55,27 @@ test.describe('Artist Notifications Landing', () => {
       page.getByText('Trusted by artists and teams releasing on')
     ).toHaveCount(0);
     await expect(
-      page.getByRole('heading', { name: /capture every listener\./i })
+      page.getByRole('heading', { name: /your audience, counted\./i })
     ).toBeVisible();
+    await expect(page.locator('.an-email')).toHaveCount(0);
     await expect(
       page.getByRole('heading', {
-        name: /notify listeners for you\./i,
+        name: /sign-up sits beside your music\./i,
       })
     ).toBeVisible();
     await expect(
       page.getByRole('heading', {
-        name: /bring listeners back when it matters\./i,
+        name: /listeners pick their music service\./i,
       })
     ).toBeVisible();
     await expect(
-      page.getByRole('heading', { name: /new music first/i })
-    ).toBeVisible();
-    await expect(
-      page.getByText('How does Jovie bring listeners back?')
+      page.getByText('Does Jovie send my listeners release or show alerts?')
     ).toBeVisible();
     await expect(page.getByTestId('final-cta-headline')).toBeVisible();
     await expect(
-      page.getByRole('heading', { name: /ready to reach your audience\?/i })
+      page.getByRole('heading', {
+        name: /give listeners a place to sign up\./i,
+      })
     ).toBeVisible();
     await expect(page.getByTestId('final-cta-action')).toHaveAttribute(
       'href',
@@ -87,6 +87,25 @@ test.describe('Artist Notifications Landing', () => {
     await expect(page.getByText('Power features')).toHaveCount(0);
   });
 
+  test('loads every picture without a scroll', async ({ page }) => {
+    // Lazy pictures below the first screen are requested once the page idles,
+    // so a full-page capture never shows an empty frame (JOV-17949).
+    await expect
+      .poll(() =>
+        page
+          .locator('.artist-notifications-landing img')
+          .evaluateAll(images =>
+            images.every(
+              image =>
+                image instanceof HTMLImageElement &&
+                image.complete &&
+                image.naturalWidth > 0
+            )
+          )
+      )
+      .toBe(true);
+  });
+
   test('stays intact on mobile without horizontal overflow', async ({
     page,
   }) => {
@@ -94,7 +113,7 @@ test.describe('Artist Notifications Landing', () => {
 
     await expect(
       page.getByRole('heading', {
-        name: /reach listeners\.\s*on autopilot\./i,
+        name: /turn profile visits into sign-ups\./i,
       })
     ).toBeVisible({
       timeout: SMOKE_TIMEOUTS.VISIBILITY,

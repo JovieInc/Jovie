@@ -52,6 +52,22 @@ describe('central Inbox bell', () => {
     expect(link.querySelector('span')).toBeNull();
   });
 
+  it('keeps the dot without announcing an exact total while tasks load', () => {
+    render(
+      <SidebarInboxLink
+        availability={{
+          state: 'available',
+          pendingCount: null,
+          minimumPendingCount: 3,
+        }}
+      />
+    );
+    const link = screen.getByRole('link', {
+      name: 'Home — At least 3 Items Need Attention',
+    });
+    expect(link.querySelector('[data-inbox-unread]')).not.toBeNull();
+  });
+
   it.each([
     [1, 'Home — 1 Item Needs Attention'],
     [2, 'Home — 2 Items Need Attention'],
@@ -271,20 +287,6 @@ describe('central Inbox bell', () => {
   });
 });
 
-it('renders a text Home entry when the titlebar owns the bell glyph', () => {
-  render(
-    <SidebarInboxLink
-      textHome
-      qualified
-      availability={{ state: 'empty', pendingCount: 0 }}
-    />
-  );
-  const home = screen.getByRole('link', { name: 'Home — all caught up' });
-  expect(home).toHaveClass('sidebar-pen-header-home-link');
-  expect(home).toHaveTextContent('Home');
-  expect(home.querySelector('svg')).toBeNull();
-});
-
 it('qualifies the bell alongside Home without marking zero pending items as unread', () => {
   const { container } = render(
     <SidebarInboxLink
@@ -293,7 +295,7 @@ it('qualifies the bell alongside Home without marking zero pending items as unre
     />
   );
   expect(
-    screen.getByRole('link', { name: 'Home: notifications' })
+    screen.getByRole('link', { name: 'Home — notifications' })
   ).toHaveAttribute('href', APP_ROUTES.DASHBOARD);
   expect(container.querySelector('[data-inbox-unread]')).toBeNull();
 });

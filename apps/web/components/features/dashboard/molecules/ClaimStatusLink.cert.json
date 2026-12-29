@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "stage is required and every stage has a label, so the link never draws without content; UnifiedSidebar leaves it out when there is no claim or the public confirmation was dismissed.",
+    "error": "The card has no request of its own. The negative decision is covered by NotConfirmed.",
+    "partial": "Missing profile art uses the initial. ProofNeeded and BeingChecked cover cards without images."
+  }
+}

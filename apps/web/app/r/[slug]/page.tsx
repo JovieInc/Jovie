@@ -16,6 +16,7 @@ import { headers } from 'next/headers';
 import { notFound, permanentRedirect, redirect } from 'next/navigation';
 import { NextRequest } from 'next/server';
 import { cache } from 'react';
+import { creatorToArtist } from '@/app/[username]/[slug]/_lib/creator-to-artist';
 import { BASE_URL, UNKNOWN_ARTIST } from '@/constants/app';
 import { COMPANY_IDENTITY } from '@/data/companyIdentity';
 import { isSmartLinkCrawler } from '@/lib/analytics/smart-link-admission';
@@ -29,6 +30,7 @@ import {
   PROVIDER_CONFIG,
 } from '@/lib/discography/config';
 import type { ProviderKey } from '@/lib/discography/types';
+import { releaseRedirect } from '@/lib/library/release-redirect';
 import { isCreatorRowPubliclyVisible } from '@/lib/profile/public-creator-visibility.server';
 import { getPublicProfileRobots } from '@/lib/profile/public-profile-indexing-policy';
 import { publicReleaseEligibilitySqlPredicate } from '@/lib/profile/public-release-eligibility';
@@ -115,6 +117,8 @@ const getReleaseData = cache(async (releaseSlug: string, profileId: string) => {
         username: creatorProfiles.username,
         usernameNormalized: creatorProfiles.usernameNormalized,
         avatarUrl: creatorProfiles.avatarUrl,
+        userId: creatorProfiles.userId,
+        isClaimed: creatorProfiles.isClaimed,
         isPublic: creatorProfiles.isPublic,
         settings: creatorProfiles.settings,
         ownerEmail: users.email,
@@ -160,6 +164,8 @@ const getReleaseData = cache(async (releaseSlug: string, profileId: string) => {
       username: UNKNOWN_ARTIST,
       usernameNormalized: null,
       avatarUrl: null,
+      userId: null,
+      isClaimed: false,
     },
     creatorHandle: creator?.usernameNormalized ?? null,
   };
@@ -221,6 +227,35 @@ export default async function ReleaseSmartLinkPage({
 
   const { releaseSlug, profileId } = parsed;
 
+  const query = new URLSearchParams();
+  for (const [name, value] of Object.entries(allSearchParams))
+    if (typeof value === 'string') query.set(name, value);
+  const key = query.get('key');
+  if (key && isUuid(profileId)) {
+    const { getPrivateAssetSharePageData } = await import(
+      '@/app/p/[token]/private-asset-share-page-data'
+    );
+    const result = await getPrivateAssetSharePageData(key);
+    if (
+      result.status === 'ready' &&
+      result.view.itemKind === 'release' &&
+      result.view.smartLinkPath ===
+        '/' + result.view.artistHandle + '/' + releaseSlug
+    ) {
+      const [owner] = await db
+        .select({ id: discogReleases.id })
+        .from(discogReleases)
+        .where(
+          and(
+            eq(discogReleases.creatorProfileId, profileId),
+            eq(discogReleases.id, result.view.assetId)
+          )
+        )
+        .limit(1);
+      if (owner)
+        redirect(releaseRedirect(result.view.smartLinkPath, query, key));
+    }
+  }
   // Fetch release data
   const data = await getReleaseData(releaseSlug, profileId);
   if (!data) {
@@ -232,7 +267,7 @@ export default async function ReleaseSmartLinkPage({
   if (data.creatorHandle) {
     // Build new URL with query params preserved
     const newPath = `/${data.creatorHandle}/${data.release.slug}`;
-    const newUrl = dsp ? `${newPath}?dsp=${encodeURIComponent(dsp)}` : newPath;
+    const newUrl = releaseRedirect(newPath, query);
     permanentRedirect(newUrl);
   }
   // If creator not found, fall through to render the page (shouldn't happen)
@@ -311,8 +346,16 @@ export default async function ReleaseSmartLinkPage({
     .filter(p => p.url);
 
   const allProviders = [...providers, ...secondaryProviders];
+  const isUnreleased = Boolean(
+    release.releaseDate && release.releaseDate > new Date()
+  );
   return (
     <ReleaseLandingPage
+      alertsArtist={
+        creator.isClaimed && !isUnreleased
+          ? creatorToArtist({ ...creator, id: profileId })
+          : null
+      }
       release={{
         title: release.title,
         artworkUrl: release.artworkUrl ?? null,

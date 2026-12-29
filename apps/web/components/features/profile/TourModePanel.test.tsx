@@ -4,7 +4,11 @@ import { track } from '@/lib/analytics';
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { PROFILE_STORY_ARTIST } from './profile-story-fixture';
-import { TourEventAlertsAction, TourModePanel } from './TourModePanel';
+import {
+  ProfileEventRows,
+  TourEventAlertsAction,
+  TourModePanel,
+} from './TourModePanel';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: vi.fn() }),
@@ -40,7 +44,7 @@ vi.mock(
       readonly triggerLabel?: string;
       readonly source?: string;
     }) =>
-      triggerLabel === 'Turn on event alerts' ? (
+      triggerLabel === 'Get Alerts' ? (
         <span data-testid='mock-event-alerts-cta' data-source={source}>
           {triggerLabel}
         </span>
@@ -91,7 +95,7 @@ describe('TourModePanel', () => {
     expect(screen.getByText('The Novo')).toBeInTheDocument();
     expect(
       screen.getByRole('link', {
-        name: 'Tickets for The Novo — Los Angeles, CA',
+        name: 'Tickets for The Novo, Los Angeles, CA on Aug 20',
       })
     ).toHaveAttribute('href', 'https://tickets.example.com/the-novo');
     // JOV-INV-019 image-contrast: the group label measured 4.5:1-adjacent
@@ -157,7 +161,7 @@ describe('TourModePanel tickets and states', () => {
 
     fireEvent.click(
       screen.getByRole('link', {
-        name: 'Tickets for The Novo — Los Angeles, CA',
+        name: 'Tickets for The Novo, Los Angeles, CA on Aug 20',
       })
     );
 
@@ -277,9 +281,35 @@ describe('TourEventAlertsAction', () => {
       />
     );
 
-    expect(
-      screen.getByRole('button', { name: 'Turn on event alerts' })
-    ).toBeDisabled();
+    const preview = screen.getByRole('button', {
+      name: 'Get Alerts',
+    });
+    expect(preview).toBeDisabled();
+    expect(preview).toHaveClass('min-h-8', 'before:min-h-11');
     expect(screen.queryByTestId('mock-event-alerts-cta')).toBeNull();
   });
+});
+
+it('orders phone events by date and keeps cancelled shows out of ticket links', () => {
+  render(
+    <ProfileEventRows
+      artist={PROFILE_STORY_ARTIST}
+      tourDates={[
+        makeTourDate({
+          id: 'later',
+          venueName: 'Later show',
+          startDate: '2030-09-12T20:00:00.000Z',
+          ticketStatus: 'cancelled',
+        }),
+        makeTourDate({ startDate: '2030-08-06T20:00:00.000Z' }),
+      ]}
+    />
+  );
+  const rows = screen.getByTestId('profile-event-rows');
+  expect(rows.firstElementChild).toHaveTextContent('The Novo');
+  expect(rows.lastElementChild).toHaveTextContent('Cancelled');
+  expect(screen.getByRole('link')).toHaveAccessibleName(
+    'Tickets for The Novo, Los Angeles, CA on Aug 6'
+  );
+  expect(screen.queryByText('Upcoming')).not.toBeInTheDocument();
 });

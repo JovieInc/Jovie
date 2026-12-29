@@ -3,8 +3,9 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useSidebar } from '@/components/organisms/sidebar';
+import { APP_ROUTES } from '@/constants/routes';
 import { HeaderActionsProvider } from '@/contexts/HeaderActionsContext';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import type { AppShellSection } from '@/types/app-shell';
@@ -14,6 +15,7 @@ import { useOPresence } from './o-presence/OPresenceProvider';
 import { PageComposerHost } from './o-presence/PageComposerHost';
 
 const mocks = vi.hoisted(() => ({
+  pathname: '/',
   headerRenders: 0,
   togglePreviewPanel: () => {},
   audioAction: vi.fn(),
@@ -21,18 +23,24 @@ const mocks = vi.hoisted(() => ({
   isMobile: false,
 }));
 
+vi.mock('@/lib/queries', () => ({
+  useBillingStatusQuery: () => ({ data: { cardFailed: true } }),
+  usePortalMutation: () => ({}),
+}));
+vi.mock('next/navigation', () => ({
+  usePathname: () => mocks.pathname,
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 vi.mock('@/hooks/useBreakpoint', () => ({
   useBreakpointDown: () => mocks.isMobile,
-}));
-vi.mock('@/lib/desktop/electron-runtime', async importOriginal => ({
-  ...(await importOriginal<typeof import('@/lib/desktop/electron-runtime')>()),
-  useIsElectronRuntime: () => false,
 }));
 vi.mock('./AppShellFrame', () => ({
   AppShellFrame: ({
     sidebar,
     header,
     main,
+    mainDock,
     rightPanel,
     mobileBottomNav,
     audioPlayer,
@@ -41,6 +49,7 @@ vi.mock('./AppShellFrame', () => ({
     sidebar: ReactNode;
     header?: ReactNode;
     main: ReactNode;
+    mainDock?: ReactNode;
     rightPanel?: ReactNode;
     mobileBottomNav?: ReactNode;
     audioPlayer?: ReactNode;
@@ -51,7 +60,10 @@ vi.mock('./AppShellFrame', () => ({
       <div data-testid='auth-shell-frame'>
         {sidebar}
         {header}
-        <main>{main}</main>
+        <main>
+          {main}
+          {mainDock}
+        </main>
         {rightPanel}
         {mobileBottomNav}
         {audioPlayer}
@@ -121,15 +133,12 @@ vi.mock('./PersistentAudioBar', () => ({
 vi.mock('@/components/shell/RuntimeUpdateProvider', () => ({
   RuntimeUpdateProvider: ({ children }: { children: ReactNode }) => children,
 }));
-vi.mock('@/contexts/RightPanelContext', () => ({
-  useRightPanel: () => null,
-}));
 vi.mock('./OperatorMobileNavigation', () => ({
   OperatorMobileNavigation: () => (
     <nav aria-label='OV Mobile Navigation'>OV</nav>
   ),
 }));
-vi.mock('@/features/dashboard/organisms/DashboardMobileTabs', () => ({
+vi.mock('@/features/dashboard/dashboard-nav/DashboardMobileTabs', () => ({
   DashboardMobileTabs: () => <nav aria-label='Dashboard Tabs'>Tabs</nav>,
 }));
 vi.mock('@/features/dashboard/organisms/MobileProfileDrawer', () => ({
@@ -173,6 +182,20 @@ function Shell({
 }
 
 describe('AuthShell', () => {
+  it('keeps the failed payment in the plan row on Billing', async () => {
+    mocks.pathname = '/app/library';
+    const view = render(<Shell />);
+    expect(
+      await screen.findByText('Your card didn’t go through')
+    ).toBeVisible();
+    mocks.pathname = APP_ROUTES.SETTINGS_BILLING;
+    view.rerender(<Shell />);
+    expect(screen.queryByText('Update Card')).toBeNull();
+  });
+  afterEach(() => {
+    mocks.pathname = '/';
+  });
+
   it('starts on main and opens and closes each mobile pane by swipe', () => {
     mocks.isMobile = true;
     try {
@@ -282,6 +305,11 @@ describe('AuthShell', () => {
     ).toHaveLength(1);
   });
 
+  it('can reopen hidden navigation in Settings without a dashboard header', () => {
+    render(<Shell section='settings' sidebarDefaultOpen={false} />);
+    expect(screen.getByRole('button', { expanded: false })).toBeVisible();
+  });
+
   it('pins a collapsed sidebar from the header toggle and reports the change', async () => {
     const user = userEvent.setup();
     const onSidebarOpenChange = vi.fn();
@@ -337,14 +365,26 @@ describe('AuthShell', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('keeps phone tabs on Settings pages without the Account back link', () => {
+    mocks.pathname = APP_ROUTES.SETTINGS_USAGE;
+    render(<Shell section='settings' />);
+    expect(
+      screen.getByRole('navigation', { name: 'Dashboard Tabs' })
+    ).toBeInTheDocument();
+  });
+
   it('drops the top header in settings and swaps in operator navigation', async () => {
+    mocks.pathname = APP_ROUTES.SETTINGS_ACCOUNT;
     const { container, rerender } = render(<Shell section='settings' />);
     expect(screen.queryByRole('banner')).toBeNull();
+    expect(
+      screen.queryByRole('navigation', { name: 'Dashboard Tabs' })
+    ).toBeNull();
     await expectNoA11yViolations(container);
 
     rerender(<Shell section='ov' />);
     expect(
-      screen.getByRole('navigation', { name: 'OV Mobile Navigation' })
+      await screen.findByRole('navigation', { name: 'OV Mobile Navigation' })
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('navigation', { name: 'Dashboard Tabs' })

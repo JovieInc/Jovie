@@ -91,4 +91,20 @@ describe('ArtistProfileCaptureSection', () => {
     ).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
+
+  it('sets the capture words over one sign-up sheet, never a working form', async () => {
+    const { container } = render(
+      <ArtistProfileCaptureSection
+        capture={ARTIST_PROFILE_COPY.capture}
+        layout='stage'
+      />
+    );
+    expect(screen.getByTestId('marketing-section-capture')).toHaveAttribute(
+      'data-marketing-variant',
+      'stacked-demo'
+    );
+    expect(screen.getAllByRole('img')).toHaveLength(1);
+    expect(container.querySelector('input, button')).toBeNull();
+    await expectNoA11yViolations(container);
+  });
 });

@@ -1,10 +1,14 @@
+import './frequent-mail.fixture';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { GET } from '@/app/api/cron/frequent/route';
 
 const {
+  mockDetectSpotifyReleases,
   mockDbExecute,
   mockDbSelect,
   mockDbInsert,
   mockProcessCampaigns,
+  mockAuditSubscriptionReceipts,
   mockCleanupExpiredSuppressions,
   mockProcessPendingEvents,
   mockScheduleReleaseNotifications,
@@ -33,10 +37,12 @@ const {
 } = vi.hoisted(() => ({
   mockRunReleaseEmailCanary: vi.fn(),
   mockGetReleaseEmailCanaryStatus: vi.fn(),
+  mockDetectSpotifyReleases: vi.fn(),
   mockDbExecute: vi.fn(),
   mockDbSelect: vi.fn(),
   mockDbInsert: vi.fn(),
   mockProcessCampaigns: vi.fn(),
+  mockAuditSubscriptionReceipts: vi.fn(),
   mockCleanupExpiredSuppressions: vi.fn(),
   mockProcessPendingEvents: vi.fn(),
   mockScheduleReleaseNotifications: vi.fn(),
@@ -61,6 +67,11 @@ const {
   mockApplySummerCardDefaults: vi.fn(),
   mockRefreshProofStats: vi.fn(),
 }));
+
+vi.mock('@/lib/discography/spotify-release-detection', () => ({
+  detectSpotifyReleases: mockDetectSpotifyReleases,
+}));
+
 vi.mock('@/lib/admin/ops-queries', () => ({
   getAuthSignupOnboardingCanaryStatus: mockGetAuthSignupOnboardingCanaryStatus,
   getPublicProfileCanaryStatus: mockGetPublicProfileCanaryStatus,
@@ -81,10 +92,7 @@ vi.mock('@/lib/proof-stats/publish.server', () => ({
 vi.mock('@/lib/ovie/summer-card-filing.server', () => ({
   settleSummerCards: mockApplySummerCardDefaults,
 }));
-vi.mock('@/lib/founder-welcome/server', () => ({
-  founderWelcomeJob: vi.fn(async () => ({ filed: 0 })),
-}));
-
+vi.mock('@/lib/claim/claim-proof-reminder.server');
 vi.mock(
   '@/lib/connectors/workflows/reconcile-orphaned-approved-actions',
   () => ({
@@ -93,6 +101,7 @@ vi.mock(
 );
 
 vi.mock('@/lib/billing/sync-remediation', () => ({
+  runPaidAccessSweep: async () => ({ fixed: 1, errors: [], truncated: false }),
   runBillingSyncRemediation: mockRunBillingSyncRemediation,
 }));
 
@@ -108,19 +117,12 @@ vi.mock('@/lib/db', () => ({
   withRetry: vi.fn((operation: () => Promise<unknown>) => operation()),
 }));
 
-vi.mock('@/lib/db/schema/leads', () => ({
-  discoveryKeywords: 'discoveryKeywords',
-  leadPipelineSettings: {
-    id: 'leadPipelineSettings.id',
-  },
-  leads: {
-    status: 'leads.status',
-    id: 'leads.id',
-  },
-}));
-
 vi.mock('@/lib/email/campaigns/processor', () => ({
   processCampaigns: mockProcessCampaigns,
+}));
+
+vi.mock('@/lib/email/subscription-receipt', () => ({
+  auditSubscriptionReceipts: mockAuditSubscriptionReceipts,
 }));
 
 vi.mock('@/lib/env-server', () => ({
@@ -128,6 +130,7 @@ vi.mock('@/lib/env-server', () => ({
 }));
 
 vi.mock('@/lib/error-tracking', () => ({
+  captureWarning: vi.fn(),
   captureError: mockCaptureError,
 }));
 
@@ -162,10 +165,6 @@ vi.mock('@/lib/leads/discovery', () => ({
   runDiscovery: vi.fn(),
 }));
 
-vi.mock('@/lib/leads/pipeline-logger', () => ({
-  pipelineWarn: vi.fn(),
-}));
-
 vi.mock('@/lib/leads/process-batch', () => ({
   processLeadBatch: vi.fn(async () => ({ total: 0, error: 0 })),
 }));
@@ -191,14 +190,6 @@ vi.mock('@/lib/tracking/forwarding', () => ({
   processPendingEvents: mockProcessPendingEvents,
 }));
 
-vi.mock('@/lib/utils/logger', () => ({
-  logger: {
-    info: vi.fn(),
-    warn: vi.fn(),
-    error: vi.fn(),
-  },
-}));
-
 vi.mock('@/app/api/cron/schedule-release-notifications/route', () => ({
   scheduleReleaseNotifications: mockScheduleReleaseNotifications,
 }));
@@ -207,6 +198,12 @@ vi.mock('@/app/api/cron/send-release-notifications/route', () => ({
   sendPendingNotifications: mockSendPendingNotifications,
 }));
 
+function cronRequest() {
+  return new Request('http://localhost/api/cron/frequent', {
+    headers: { authorization: 'Bearer test-secret' },
+  });
+}
+
 describe('GET /api/cron/frequent', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -214,15 +211,18 @@ describe('GET /api/cron/frequent', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-03-24T10:15:00.000Z'));
 
+    mockAuditSubscriptionReceipts.mockResolvedValue({ reported: 0 });
     mockDbExecute.mockResolvedValue(undefined);
     const settingsLimit = vi
       .fn()
       .mockResolvedValue([{ enabled: true, discoveryEnabled: false }]);
     mockDbSelect.mockReturnValue({
-      from: vi.fn().mockReturnValue({
-        where: vi.fn().mockReturnValue({
+      from: (table: object) => ({
+        where: () => ({
           limit: settingsLimit,
-          orderBy: vi.fn().mockReturnValue({ limit: settingsLimit }),
+          orderBy: () => ({
+            limit: 'message' in table ? async () => [] : settingsLimit,
+          }),
         }),
       }),
     });
@@ -303,18 +303,31 @@ describe('GET /api/cron/frequent', () => {
     vi.unstubAllEnvs();
   });
 
+  it('runs Spotify release detection in the authorized cron', async () => {
+    mockDetectSpotifyReleases.mockResolvedValueOnce({
+      attempted: 1,
+      synced: 1,
+      failed: 0,
+      imported: 1,
+    });
+    const response = await GET(cronRequest());
+    expect((await response.json()).results.spotifyReleaseDetection).toEqual({
+      success: true,
+      data: { attempted: 1, synced: 1, failed: 0, imported: 1 },
+    });
+    expect(mockDetectSpotifyReleases).toHaveBeenCalledBefore(
+      mockScheduleReleaseNotifications
+    );
+    expect(mockScheduleReleaseNotifications).toHaveBeenCalledOnce();
+  });
+
   it('alarms on a deliberately expired canary without blocking sibling jobs', async () => {
     vi.setSystemTime(new Date('2026-03-24T10:00:00.000Z'));
     mockGetAuthSignupOnboardingCanaryStatus.mockResolvedValue({
       runAt: '2026-03-23T08:00:00.000Z',
       pass: true,
     });
-    const { GET } = await import('@/app/api/cron/frequent/route');
-    const response = await GET(
-      new Request('http://localhost/api/cron/frequent', {
-        headers: { authorization: 'Bearer test-secret' },
-      })
-    );
+    const response = await GET(cronRequest());
     const body = await response.json();
     expect(body.success).toBe(false);
     expect(body.results.canaryReceiptFreshness).toMatchObject({
@@ -334,14 +347,7 @@ describe('GET /api/cron/frequent', () => {
   });
 
   it('applies overdue founder-ask defaults every run without blocking siblings', async () => {
-    const { GET } = await import('@/app/api/cron/frequent/route');
-    let body = await (
-      await GET(
-        new Request('http://localhost/api/cron/frequent', {
-          headers: { authorization: 'Bearer test-secret' },
-        })
-      )
-    ).json();
+    let body = await (await GET(cronRequest())).json();
     expect(mockApplySummerCardDefaults).toHaveBeenCalledWith(expect.any(Date));
     expect(body.results.summerCardDefaults).toMatchObject({
       success: true,
@@ -351,13 +357,7 @@ describe('GET /api/cron/frequent', () => {
 
     mockApplySummerCardDefaults.mockRejectedValueOnce(new Error('kv down'));
     const campaignsBefore = mockProcessCampaigns.mock.calls.length;
-    body = await (
-      await GET(
-        new Request('http://localhost/api/cron/frequent', {
-          headers: { authorization: 'Bearer test-secret' },
-        })
-      )
-    ).json();
+    body = await (await GET(cronRequest())).json();
     expect(body.results.summerCardDefaults).toEqual({
       success: false,
       error: 'kv down',
@@ -368,12 +368,7 @@ describe('GET /api/cron/frequent', () => {
   it('alarms on an expired Redis key even when no acquisition runs', async () => {
     vi.setSystemTime(new Date('2026-03-24T10:00:00.000Z'));
     mockGetPublicProfileCanaryStatus.mockResolvedValue(null);
-    const { GET } = await import('@/app/api/cron/frequent/route');
-    const response = await GET(
-      new Request('http://localhost/api/cron/frequent', {
-        headers: { authorization: 'Bearer test-secret' },
-      })
-    );
+    const response = await GET(cronRequest());
     const body = await response.json();
     expect(body.results.canaryReceiptFreshness).toMatchObject({
       success: false,
@@ -387,14 +382,7 @@ describe('GET /api/cron/frequent', () => {
   it('runs the release-email canary hourly and checks its receipt freshness', async () => {
     vi.setSystemTime(new Date('2026-03-24T10:00:00.000Z'));
     mockGetReleaseEmailCanaryStatus.mockResolvedValue(null);
-    const { GET } = await import('@/app/api/cron/frequent/route');
-    const body = await (
-      await GET(
-        new Request('http://localhost/api/cron/frequent', {
-          headers: { authorization: 'Bearer test-secret' },
-        })
-      )
-    ).json();
+    const body = await (await GET(cronRequest())).json();
     expect(mockRunReleaseEmailCanary).toHaveBeenCalledOnce();
     expect(body.results.releaseEmailCanary).toMatchObject({ success: true });
     expect(body.results.canaryReceiptFreshness).toMatchObject({
@@ -404,12 +392,7 @@ describe('GET /api/cron/frequent', () => {
   });
 
   it('keeps hourly freshness reads out of the other frequent invocations', async () => {
-    const { GET } = await import('@/app/api/cron/frequent/route');
-    const response = await GET(
-      new Request('http://localhost/api/cron/frequent', {
-        headers: { authorization: 'Bearer test-secret' },
-      })
-    );
+    const response = await GET(cronRequest());
     expect((await response.json()).results.canaryReceiptFreshness).toEqual({
       success: true,
       skipped: true,
@@ -424,8 +407,6 @@ describe('GET /api/cron/frequent', () => {
   });
 
   it('runs notification scheduling and sending on every 15-minute invocation', async () => {
-    const { GET } = await import('@/app/api/cron/frequent/route');
-
     const response = await GET(
       new Request('http://localhost/api/cron/frequent', {
         headers: { Authorization: 'Bearer test-secret' },
@@ -457,13 +438,32 @@ describe('GET /api/cron/frequent', () => {
         remainingPending: 0,
       },
     });
+    expect(mockAuditSubscriptionReceipts).toHaveBeenCalledOnce();
+    expect(data.results.subscriptionReceipts).toEqual({
+      success: true,
+      data: { reported: 0 },
+    });
     expect(data.results.scheduleNotifications.success).toBe(true);
     expect(data.results.sendNotifications.success).toBe(true);
+    expect(data.results.supportMailReminder).toEqual({
+      success: true,
+      data: { reminded: 0, failed: 0 },
+    });
     expect(data.results.billingSyncRemediation).toEqual({
       success: true,
       data: { findings: 0, filed: [], skipped: false },
     });
     expect(mockRunBillingSyncRemediation).toHaveBeenCalledOnce();
+    expect(data.results.paidAccess).toMatchObject({
+      success: true,
+      data: { count: 1, fixed: 1, failed: 0 },
+    });
+    const { captureWarning } = await import('@/lib/error-tracking');
+    expect(captureWarning).toHaveBeenCalledWith(
+      'Paid subscriptions without plan access',
+      undefined,
+      expect.objectContaining({ count: 1 })
+    );
     expect(data.results.redisOperability).toEqual({
       success: true,
       skipped: true,
@@ -482,7 +482,6 @@ describe('GET /api/cron/frequent', () => {
         nextAction: 'Fix the Golden Path lane.',
       },
     });
-    const { GET } = await import('@/app/api/cron/frequent/route');
 
     const response = await GET(
       new Request('http://localhost/api/cron/frequent', {
@@ -510,7 +509,6 @@ describe('GET /api/cron/frequent', () => {
       verdict: 'ELIGIBLE',
       firstBlocker: null,
     });
-    const { GET } = await import('@/app/api/cron/frequent/route');
 
     await GET(
       new Request('http://localhost/api/cron/frequent', {
@@ -528,7 +526,6 @@ describe('GET /api/cron/frequent', () => {
       written: true,
       events: 2,
     });
-    const { GET } = await import('@/app/api/cron/frequent/route');
     const call = () =>
       GET(
         new Request('http://localhost/api/cron/frequent', {
@@ -557,7 +554,6 @@ describe('GET /api/cron/frequent', () => {
       new RedisOperabilityError('quota_exceeded')
     );
 
-    const { GET } = await import('@/app/api/cron/frequent/route');
     const response = await GET(
       new Request('http://localhost/api/cron/frequent', {
         headers: { Authorization: 'Bearer test-secret' },
@@ -583,7 +579,6 @@ describe('GET /api/cron/frequent', () => {
   it('runs the Redis operability canary during the first quarter-hour', async () => {
     vi.setSystemTime(new Date('2026-03-24T10:00:00.000Z'));
 
-    const { GET } = await import('@/app/api/cron/frequent/route');
     const response = await GET(
       new Request('http://localhost/api/cron/frequent', {
         headers: { Authorization: 'Bearer test-secret' },
@@ -612,8 +607,6 @@ describe('GET /api/cron/frequent', () => {
       new Error('entitlements unavailable')
     );
 
-    const { GET } = await import('@/app/api/cron/frequent/route');
-
     const response = await GET(
       new Request('http://localhost/api/cron/frequent', {
         headers: { Authorization: 'Bearer test-secret' },
@@ -633,8 +626,6 @@ describe('GET /api/cron/frequent', () => {
     mockSendPendingNotifications.mockRejectedValue(
       new Error('send service down')
     );
-
-    const { GET } = await import('@/app/api/cron/frequent/route');
 
     const response = await GET(
       new Request('http://localhost/api/cron/frequent', {

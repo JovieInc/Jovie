@@ -10,6 +10,8 @@
  * `process.getBuiltinModule`, because ESM namespace objects reject assignment.
  */
 
+import { syncBuiltinESMExports } from 'node:module';
+
 export class DspNetworkBlockedError extends Error {
   readonly code = 'DSP_NETWORK_BLOCKED' as const;
   constructor(readonly surface: string) {
@@ -119,6 +121,8 @@ export function installNetworkGuard(): NetworkGuard {
   patch(dns, 'lookup', 'dns.lookup', state);
   patch(dns, 'resolve', 'dns.resolve', state);
   patch(dns?.promises, 'lookup', 'dns.promises.lookup', state);
+  // Keep named imports loaded before the guard in sync with the patched builtins.
+  syncBuiltinESMExports();
 
   return {
     get blocked() {
@@ -129,6 +133,7 @@ export function installNetworkGuard(): NetworkGuard {
     },
     restore() {
       for (const restore of state.restorers.reverse()) restore();
+      syncBuiltinESMExports();
     },
   };
 }

@@ -41,6 +41,10 @@ const hoisted = vi.hoisted(() => {
   };
 });
 
+vi.mock('@/lib/profile/public-release-eligibility', () => ({
+  publicReleaseEligibilitySqlPredicate: () => 'visitor-eligible',
+}));
+
 vi.mock('@/lib/auth/session', () => ({
   getSessionContext: hoisted.getSessionContext,
   isUnauthorizedSessionError: (error: unknown) =>
@@ -76,10 +80,6 @@ vi.mock('@/lib/error-tracking', () => ({
   captureError: hoisted.captureError,
 }));
 
-vi.mock('@/lib/http/headers', () => ({
-  NO_STORE_HEADERS: { 'Cache-Control': 'no-store' },
-}));
-
 vi.mock('@/lib/rate-limit', () => ({
   createRateLimitHeaders: (result: {
     limit: number;
@@ -110,6 +110,7 @@ describe('GET /api/search/header', () => {
         id: 'profile-1',
         displayName: 'Midnight Artist',
         username: 'midnight-artist',
+        isPublic: true,
         usernameNormalized: 'midnight-artist',
       },
     });
@@ -120,6 +121,20 @@ describe('GET /api/search/header', () => {
       reset: new Date('2026-07-23T00:00:00.000Z'),
     });
     hoisted.limit.mockResolvedValue([]);
+  });
+
+  it('returns 404 before searching when the active profile is absent', async () => {
+    hoisted.getSessionContext.mockResolvedValueOnce({
+      user: { id: 'user-1' },
+      profile: null,
+    });
+    const response = await GET(
+      new Request('http://localhost/api/search/header?q=midnight')
+    );
+    expect(response.status).toBe(404);
+    expect(hoisted.getSessionContext).toHaveBeenCalledWith();
+    expect(hoisted.select).not.toHaveBeenCalled();
+    expect(hoisted.captureError).not.toHaveBeenCalled();
   });
 
   it('rejects unauthenticated requests before querying', async () => {
@@ -188,16 +203,14 @@ describe('GET /api/search/header', () => {
     );
 
     expect(hoisted.eq).toHaveBeenCalledWith('creatorProfileId', 'profile-1');
-    expect(hoisted.isNull).toHaveBeenCalledWith('deletedAt');
-    expect(hoisted.ne).toHaveBeenCalledWith('status', 'draft');
+
     expect(hoisted.and).toHaveBeenCalledWith(
       expect.objectContaining({
         left: 'creatorProfileId',
         op: 'eq',
         right: 'profile-1',
       }),
-      expect.objectContaining({ op: 'isNull', value: 'deletedAt' }),
-      expect.objectContaining({ left: 'status', op: 'ne', right: 'draft' })
+      'visitor-eligible'
     );
   });
 

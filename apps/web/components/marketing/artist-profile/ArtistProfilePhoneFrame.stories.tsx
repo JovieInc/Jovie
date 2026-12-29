@@ -43,6 +43,13 @@ export const Medium: Story = {
   },
 };
 
+export const FluidCropped: Story = {
+  args: {
+    size: 'fluid',
+    cropBelowDesktop: true,
+  },
+};
+
 export const Small: Story = {
   args: {
     size: 'sm',

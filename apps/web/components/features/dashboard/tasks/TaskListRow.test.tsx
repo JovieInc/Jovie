@@ -172,4 +172,25 @@ describe('TaskLineRow', () => {
       /^Approve the pitch for First FrostToday$/
     );
   });
+
+  it('keeps only the title in the sidebar index beside the global icons', () => {
+    render(
+      <TaskLineDensityContext.Provider value='index'>
+        <TaskLineRow
+          task={DEMO_PITCH_TASK}
+          variant='yours'
+          onOpen={vi.fn()}
+          now={DEMO_TASKS_NOW}
+        />
+      </TaskLineDensityContext.Provider>
+    );
+
+    const row = screen.getByTestId('task-line-row-yours-pitch');
+    expect(row).toHaveTextContent(/^Approve the pitch for First Frost$/);
+    // Row actions fade in on this row's hover or focus, not the sidebar's.
+    expect(row).toHaveClass('group');
+    // One row pitch with the global icons, so each row sits on an icon's line.
+    expect(row).toHaveClass('h-(--app-shell-sidebar-row-height)');
+    expect(row).not.toHaveClass('h-9');
+  });
 });

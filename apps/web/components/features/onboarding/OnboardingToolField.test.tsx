@@ -275,7 +275,7 @@ describe('OnboardingToolField production sources', () => {
     expect(source).toContain("parameters: { theme: 'light' }");
   });
 
-  it('uses one field owner for the three onboarding tool inputs', () => {
+  it('uses one field owner for the onboarding tool inputs', () => {
     const cards = [
       'OnboardingSpotifyArtistPickerCard.tsx',
       'OnboardingToolStatusCards.tsx',
@@ -284,9 +284,9 @@ describe('OnboardingToolField production sources', () => {
     for (const card of cards) {
       expect(card).toContain("from './OnboardingToolField'");
     }
-    expect(source.match(/<OnboardingToolField\b/g)).toHaveLength(3);
+    expect(source.match(/<OnboardingToolField\b/g)).toHaveLength(2);
     expect(source).toContain("density='picker'");
-    expect(source.match(/density='compact'/g)).toHaveLength(2);
+    expect(source.match(/density='compact'/g)).toHaveLength(1);
   });
 });
 

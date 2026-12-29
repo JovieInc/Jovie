@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect, within } from 'storybook/test';
 import { FOUNDER_DEMO_PERSONA } from '@/lib/demo-personas';
 import type { LibraryAssetSharePublicView } from '@/lib/library/asset-share';
 import { LibraryAssetShareSurface } from './LibraryAssetShareSurface';
@@ -50,4 +51,30 @@ type Story = StoryObj<typeof meta>;
 
 export const Web058PublicRelease: Story = {
   name: 'web-058 /a/timwhite/the-deep-end',
+};
+
+// An active public alias can grant a preview while the storefront is closed.
+// The destination renders the keyed surface without a public release action.
+export const LegacyMerchGrant: Story = {
+  name: 'web-058 /a/[handle]/[slug] — merch preview',
+  args: {
+    view: {
+      ...WEB058_PUBLIC_ASSET_VIEW,
+      assetId: 'merch-11111111-1111-4111-8111-111111111111',
+      itemKind: 'merch',
+      title: 'The Deep End tour shirt',
+      artworkUrl: null,
+      smartLinkPath: null,
+      visibility: 'private',
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByRole('heading', { name: 'The Deep End tour shirt' })
+    ).toBeVisible();
+    await expect(canvas.getByText('Anyone with the link')).toBeVisible();
+    await expect(canvas.queryByText('Public Link')).toBeNull();
+    await expect(canvas.queryByRole('link')).toBeNull();
+  },
 };

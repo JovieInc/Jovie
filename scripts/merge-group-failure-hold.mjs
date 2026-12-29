@@ -3,7 +3,6 @@
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { runGh } from '../packages/api-client/gh.ts';
 import { isTransientAdmissionFailureMessage } from './lib/merge-group-admission.mjs';
 import {
   attributeAgainstAheadRun,
@@ -12,19 +11,36 @@ import {
   STRUCTURAL_FAILURE_STEP,
 } from './lib/merge-group-ahead-attribution.mjs';
 import {
+  blockingJobs,
   ciFastRemainingLog,
+  failureAnnotations,
+  failureSteps,
+  jobLogReader,
   readAheadGroup,
   readStructuralSource,
 } from './lib/merge-group-evidence-read.mjs';
-import { writeFailureDeferral } from './lib/merge-group-hold-receipts.mjs';
+import {
+  holdDequeueReason,
+  notifyUnqueuedHold,
+  readOwnerNotice,
+  recordDequeueReason,
+  recordHoldNotice,
+} from './lib/merge-group-hold-notice.mjs';
+import {
+  actionsRunId,
+  FAILURE_HOLD_CONTEXT,
+  parseTrustedFailureStatus,
+  writeFailureDeferral,
+} from './lib/merge-group-hold-receipts.mjs';
 import {
   DETERMINISTIC_MERGE_GROUP_FAILURE_STEPS,
   MERGE_GROUP_FAILURE_CONCLUSIONS,
   RETRYABLE_PRODUCT_FAILURE_STEPS,
 } from './lib/merge-queue-guard.mjs';
 
+export { FAILURE_HOLD_CONTEXT, parseTrustedFailureStatus, recordDequeueReason };
+
 export const FAILURE_HOLD_SCHEMA = 'jovie-merge-group-failure-hold/v1';
-export const FAILURE_HOLD_CONTEXT = 'jovie-queue-failure-hold/v1';
 export const FAILURE_RETRY_CONTEXT = 'jovie-queue-failure-retry/v1';
 export const ADMISSION_RECOVERY_CONTEXT = 'jovie-queue-admission-recovery/v1';
 export const ADMISSION_RECOVERY_SCHEMA =
@@ -63,10 +79,6 @@ export const FAILURE_CLASSES = Object.freeze([
 ]);
 
 const SHA = /^[0-9a-f]{40}$/;
-const FAILURE_DESCRIPTION =
-  /^class=(deterministic-source|retryable-product|transient-infrastructure|unclassified);n=([1-9][0-9]*);run=([1-9][0-9]*);try=([1-9][0-9]*)$/;
-const BASE_BRANCH_DESCRIPTION =
-  /^class=base-branch;n=([1-9][0-9]*);run=([1-9][0-9]*);try=([1-9][0-9]*);main=([0-9a-f]{40})$/;
 const AGENT_CONTEXT_BUDGET_FILES = new Set([
   'CLAUDE.md',
   'DESIGN.md',
@@ -167,28 +179,6 @@ export function sourceHeadForRun(timeline, runCreatedAt) {
     if (SHA.test(head)) return head;
   }
   fail('queue admission has no preceding exact source revision');
-}
-
-function parseFailureDescription(description) {
-  const base = BASE_BRANCH_DESCRIPTION.exec(description);
-  if (base) {
-    return {
-      classification: 'base-branch',
-      failureNumber: Number(base[1]),
-      runId: Number(base[2]),
-      runAttempt: Number(base[3]),
-      mainSha: base[4],
-    };
-  }
-  const match = FAILURE_DESCRIPTION.exec(description);
-  if (!match) return null;
-  return {
-    classification: match[1],
-    failureNumber: Number(match[2]),
-    runId: Number(match[3]),
-    runAttempt: Number(match[4]),
-    mainSha: null,
-  };
 }
 
 function hasOnlyBudgetErrors(text) {
@@ -345,13 +335,14 @@ export function fetchTimeoutEvidence(run, jobs, readAnnotations) {
   return messages.join('\n');
 }
 
-/** @param {{ conclusion?: string, failedSteps?: string[], annotationText?: string, changedFiles?: string[], admissionText?: string, fetchTimeoutText?: string }} [input] */
+/** @param {{ conclusion?: string, failedSteps?: string[], annotationText?: string, changedFiles?: string[], admissionText?: string, blocker?: string, fetchTimeoutText?: string }} [input] */
 export function classifyMergeGroupFailure({
   conclusion,
   failedSteps = [],
   annotationText = '',
   changedFiles,
   admissionText = '',
+  blocker,
   fetchTimeoutText = '',
 } = {}) {
   if (!MERGE_GROUP_FAILURE_CONCLUSIONS.has(conclusion)) {
@@ -361,6 +352,8 @@ export function classifyMergeGroupFailure({
     ? [...new Set(failedSteps.filter(step => typeof step === 'string'))]
     : [];
   if (conclusion === 'failure' || conclusion === 'action_required') {
+    if (blocker === 'unknown') return 'unclassified';
+    if (blocker === 'transport') return 'transient-infrastructure';
     // The group's own diff made a workflow unloadable; only the source fixes it.
     if (steps.includes(WORKFLOW_LOAD_STEP)) return 'deterministic-source';
     if (
@@ -411,8 +404,8 @@ export function classifyMergeGroupFailure({
       return 'transient-infrastructure';
     }
     if (
-      steps.length > 0 &&
-      !steps.every(step => INFRASTRUCTURE_STEP.test(step))
+      blocker === 'unproven' ||
+      (steps.length > 0 && !steps.every(step => INFRASTRUCTURE_STEP.test(step)))
     ) {
       return 'unclassified';
     }
@@ -424,50 +417,6 @@ function statusCreator(status) {
   return {
     login: status?.creator?.login,
     type: status?.creator?.type ?? status?.creator?.__typename,
-  };
-}
-
-function actionsRunId(targetUrl, repository) {
-  const prefix = `https://github.com/${repository}/actions/runs/`;
-  if (typeof targetUrl !== 'string' || !targetUrl.startsWith(prefix))
-    return null;
-  const suffix = targetUrl.slice(prefix.length);
-  return /^[1-9][0-9]*$/.test(suffix) ? Number(suffix) : null;
-}
-
-export function parseTrustedFailureStatus(status, repository) {
-  if (
-    status?.context !== FAILURE_HOLD_CONTEXT ||
-    String(status?.state ?? '').toLowerCase() !== 'success'
-  ) {
-    return null;
-  }
-  const creator = statusCreator(status);
-  if (
-    creator.type !== 'Bot' ||
-    ![
-      'jovie-bot[bot]',
-      'jovie-ci-lane[bot]',
-      'jovie-symphony-lane[bot]',
-      'jovie-agents-lane[bot]',
-      'jovie-bot',
-      'jovie-ci-lane',
-      'jovie-symphony-lane',
-      'jovie-agents-lane',
-    ].includes(creator.login)
-  ) {
-    return null;
-  }
-  const parsed = parseFailureDescription(String(status.description ?? ''));
-  if (!parsed) return null;
-  const targetRunId = actionsRunId(
-    status.target_url ?? status.targetUrl,
-    repository
-  );
-  if (targetRunId !== parsed.runId) return null;
-  return {
-    ...parsed,
-    targetUrl: status.target_url ?? status.targetUrl,
   };
 }
 
@@ -1004,12 +953,10 @@ export function supersededByLiveEntry(pr, sourceHeadSha, groupHeadSha) {
 // HEADGREEN grouping (live ruleset 10512119, 2026-10-29): only the group head's
 // build gates the merge, so a failed build of an entry that still has entries
 // queued behind it, on the same live synthetic commit, did not eject it and a
-// later head can still land it. Holding it (durable failure status, dequeue,
-// auto-merge off) would turn a one-off intermediate flake into the ejection
-// HEADGREEN exists to avoid. The last queued entry has nothing behind it, so
-// its failure still holds, and so does a deterministic-source failure (a PR
-// that is itself broken must not wait to eject everyone behind it). Missing
-// queue data fails closed to the old behavior.
+// later head can still land it. Holding it would turn a one-off intermediate
+// flake into the ejection HEADGREEN exists to avoid. The last queued entry
+// still holds, and so do a deterministic-source failure and any own failure at
+// position 1 on main (JOV-18041). Missing queue data fails closed to a hold.
 export function coveredByLaterEntry(pr, sourceHeadSha, groupHeadSha) {
   const entry = pr?.mergeQueueEntry;
   const total = entry?.mergeQueue?.entries?.totalCount;
@@ -1053,8 +1000,8 @@ export function aheadEntryUnproven({
 // Dequeue denial is non-fatal: this token cannot call dequeuePullRequest, and
 // GitHub already removes the PR when the merge_group run fails.
 /**
- * @param {{ repository: string, run: object, timeline: object[], failedSteps?: string[], statuses?: object[], annotationText?: string, changedFiles?: string[], mainSha?: string, admissionText?: string, fetchTimeoutText?: string, aheadGroup?: AheadGroup, structuralSource?: { path: string, line: number } | null }} input
- * @param {{ writeStatus: Function, readPullRequest: Function, dequeuePullRequest: Function, disableAutoMerge: Function, recordDequeue?: Function }} io
+ * @param {{ repository: string, run: object, timeline: object[], failedSteps?: string[], statuses?: object[], annotationText?: string, changedFiles?: string[], mainSha?: string, admissionText?: string, blocker?: string, fetchTimeoutText?: string, aheadGroup?: AheadGroup, structuralSource?: { path: string, line: number } | null, ownerNotice?: { job?: string, line?: string } | null }} input
+ * @param {{ writeStatus: Function, readPullRequest: Function, dequeuePullRequest: Function, disableAutoMerge: Function, recordDequeue?: Function, recordHold?: Function }} io
  */
 export async function applyMergeGroupFailure(
   {
@@ -1067,9 +1014,11 @@ export async function applyMergeGroupFailure(
     changedFiles,
     mainSha,
     admissionText = '',
+    blocker,
     fetchTimeoutText = '',
     aheadGroup,
     structuralSource,
+    ownerNotice = null,
   },
   {
     writeStatus,
@@ -1077,6 +1026,7 @@ export async function applyMergeGroupFailure(
     dequeuePullRequest,
     disableAutoMerge,
     recordDequeue,
+    recordHold,
   }
 ) {
   const front = validateRun(run, repository);
@@ -1087,6 +1037,7 @@ export async function applyMergeGroupFailure(
     annotationText,
     changedFiles,
     admissionText,
+    blocker,
     fetchTimeoutText,
   });
   const groupHeadSha = String(run.head_sha).toLowerCase();
@@ -1172,7 +1123,7 @@ export async function applyMergeGroupFailure(
     !failedSteps?.includes?.(WORKFLOW_LOAD_STEP) &&
     classification !== 'deterministic-source' &&
     !(
-      classification === 'retryable-product' &&
+      !NON_ATTRIBUTABLE_CLASSES.has(classification) &&
       current?.mergeQueueEntry?.position === 1 &&
       aheadGroup?.baseOnMain === true
     ) &&
@@ -1244,6 +1195,18 @@ export async function applyMergeGroupFailure(
     });
   }
 
+  // Preserve native merge intent. Enrollment consumes the same bounded
+  // infrastructure receipt without a poison notice or dequeue.
+  if (blocker === 'transport')
+    return {
+      ...receipt,
+      failureNumber,
+      statusWritten: !duplicate,
+      retryDisposition: 'one-queue-authority-retry',
+      dequeued: false,
+      autoMergeDisabled: false,
+      holdNotified: false,
+    };
   let groupEjected = false;
   if (failedSteps?.includes?.(WORKFLOW_LOAD_STEP)) {
     await writeStatus({
@@ -1268,16 +1231,23 @@ export async function applyMergeGroupFailure(
   const queued = () =>
     currentMatches() && current.isInMergeQueue && current.mergeQueueEntry;
   if (queued()) current = await readPullRequest(front.prNumber);
+  let holdNotified = false;
   if (queued()) {
     try {
       await recordDequeue?.({
         number: front.prNumber,
         head: sourceHeadSha,
         code: 'poison',
-        reason: structural
-          ? `merge-group failure hold: run ${run.id} matched ${structuralSource.path}:${structuralSource.line} in PR head ${sourceHeadSha.slice(0, 12)} and group diff against ${front.baseSha.slice(0, 12)}`
-          : `merge-group failure hold: run ${run.id} failed for head ${sourceHeadSha.slice(0, 12)}`,
+        reason: holdDequeueReason(
+          structural,
+          structuralSource,
+          run.id,
+          sourceHeadSha,
+          front.baseSha,
+          ownerNotice
+        ),
       });
+      holdNotified = Boolean(recordDequeue);
     } catch (error) {
       console.error(
         `::warning::merge-group-failure-hold could not record the dequeue reason: ${errorText(error).slice(0, 200)}`
@@ -1322,7 +1292,15 @@ export async function applyMergeGroupFailure(
     }
     if (dequeueOutcome !== 'already-terminal')
       current = await readPullRequest(front.prNumber);
-  }
+  } else
+    holdNotified = await notifyUnqueuedHold(
+      recordHold,
+      currentMatches() && failureNumber === 1,
+      front.prNumber,
+      sourceHeadSha,
+      ownerNotice,
+      run.id
+    );
   if (structural && queued() && dequeueOutcome === 'inaccessible') {
     await writeStatus({
       sha: groupHeadSha,
@@ -1386,6 +1364,7 @@ export async function applyMergeGroupFailure(
     dequeued,
     dequeueOutcome,
     autoMergeDisabled,
+    holdNotified,
     ...(groupEjected ? { groupEjected } : {}),
   };
 }
@@ -1396,35 +1375,6 @@ function gh(args) {
     maxBuffer: 64 * 1024 * 1024,
     stdio: ['ignore', 'pipe', 'pipe'],
   });
-}
-
-export async function recordDequeueReason(
-  { repository, number, code, reason, head },
-  { run = runGh, now = () => new Date().toISOString() } = {}
-) {
-  const record = {
-    code,
-    reason,
-    actor: 'merge-group-failure-hold',
-    at: now(),
-    head,
-    outcome: 'requested',
-  };
-  const result = await run(
-    [
-      'api',
-      '-X',
-      'POST',
-      `repos/${repository}/issues/${number}/comments`,
-      '-f',
-      `body=Dequeue requested (${code}): ${reason}\n<!-- queue-dequeue ${JSON.stringify(record)} -->`,
-    ],
-    { priority: 'repair' }
-  );
-  if (result.code !== 0)
-    throw new Error(
-      result.stderr || `reason recording failed (${result.code})`
-    );
 }
 
 function ghJson(args) {
@@ -1492,44 +1442,17 @@ function readPullRequest(repository, prNumber) {
   return pr;
 }
 
-// Failure annotations of the jobs whose admission step failed. Unreadable
-// evidence returns '' and leaves the failure to the source classes.
-function admissionEvidence(repository, jobs) {
-  const failedJobs = jobs.filter(
-    job =>
-      Array.isArray(job?.steps) &&
-      job.steps.some(
-        step => step?.name === ADMISSION_STEP && step?.conclusion === 'failure'
-      )
-  );
-  const messages = [];
-  for (const job of failedJobs) {
-    const checkRunId = String(job.check_run_url ?? '').match(
-      /\/check-runs\/([1-9][0-9]*)$/
-    )?.[1];
-    if (!checkRunId) return '';
-    try {
-      const notes = restPages(
-        `repos/${repository}/check-runs/${checkRunId}/annotations`
-      ).filter(note => note?.annotation_level === 'failure');
-      if (notes.some(note => typeof note.message !== 'string')) return '';
-      messages.push(...notes.map(note => note.message));
-    } catch {
-      return '';
-    }
-  }
-  return messages.join('\n');
+function jobAnnotations(repository, job) {
+  const id = String(job.check_run_url ?? '').match(
+    /\/check-runs\/([1-9][0-9]*)$/
+  )?.[1];
+  if (!id) throw new Error('check-run identity unavailable');
+  return restPages(`repos/${repository}/check-runs/${id}/annotations`);
 }
 
-function instructionContractEvidence(repository, run, jobs, baseSha) {
-  const failedJobs = jobs.filter(
-    job =>
-      Array.isArray(job?.steps) &&
-      job.steps.some(
-        step =>
-          step?.name === INSTRUCTION_CONTRACT_STEP &&
-          step?.conclusion === 'failure'
-      )
+function instructionContractEvidence(repository, run, jobs, baseSha, readLog) {
+  const failedJobs = jobs.filter(job =>
+    failureSteps([job]).includes(INSTRUCTION_CONTRACT_STEP)
   );
   if (failedJobs.length === 0) return {};
   const messages = [];
@@ -1537,13 +1460,7 @@ function instructionContractEvidence(repository, run, jobs, baseSha) {
     if (!Number.isSafeInteger(job.id) || job.id < 1) return {};
     let errors;
     try {
-      const checkRunId = String(job.check_run_url ?? '').match(
-        /\/check-runs\/([1-9][0-9]*)$/
-      )?.[1];
-      if (!checkRunId) throw new Error('check-run identity unavailable');
-      const notes = restPages(
-        `repos/${repository}/check-runs/${checkRunId}/annotations`
-      );
+      const notes = jobAnnotations(repository, job);
       if (
         notes.some(
           note =>
@@ -1559,18 +1476,7 @@ function instructionContractEvidence(repository, run, jobs, baseSha) {
     }
     if (!errors?.length) {
       try {
-        errors = instructionErrorsFromLog(
-          gh([
-            'run',
-            'view',
-            String(run.id),
-            '--repo',
-            repository,
-            '--job',
-            String(job.id),
-            '--log',
-          ])
-        );
+        errors = instructionErrorsFromLog(readLog(job.id));
       } catch {
         // Missing logs leave the failure unclassified.
       }
@@ -1723,11 +1629,9 @@ function withAheadAttribution(repository, jobs, aheadGroup) {
 }
 
 async function main(argv) {
-  if (argv.length !== 2 || argv[0] !== '--event-path') {
-    fail(
-      'usage: merge-group-failure-hold.mjs --event-path <workflow-run-event>'
-    );
-  }
+  const ownFailureOnly = argv[2] === '--own-failure-only';
+  if (argv.length !== (ownFailureOnly ? 3 : 2) || argv[0] !== '--event-path')
+    fail('usage: --event-path <workflow-run-event> [--own-failure-only]');
   const event = JSON.parse(readFileSync(argv[1], 'utf8'));
   const repository = event?.repository?.full_name;
   const eventRunId = event?.workflow_run?.id;
@@ -1744,16 +1648,21 @@ async function main(argv) {
   }
   const front = validateRun(run, repository);
   const timeline = readTimeline(repository, front.prNumber);
-  const jobs = restPages(
+  const all = restPages(
     `repos/${repository}/actions/runs/${run.id}/jobs?filter=latest`
   );
-  const failedSteps = jobs.flatMap(job =>
-    Array.isArray(job.steps)
-      ? job.steps
-          .filter(step => step?.conclusion === 'failure')
-          .map(step => step.name)
-      : []
-  );
+  const readLog = jobLogReader(repository, run, gh);
+  const selection =
+    run.workflow_id === CI_WORKFLOW_ID &&
+    ['failure', 'action_required'].includes(run.conclusion)
+      ? blockingJobs(all, readLog)
+      : { jobs: all };
+  if (selection.skip)
+    return void process.stdout.write(
+      '{"skipped":true,"reason":"pr-ready-passed"}\n'
+    );
+  const { jobs, blocker } = selection;
+  const failedSteps = failureSteps(jobs);
   if (!isHeldWorkflowFailure(run, failedSteps)) {
     // Other PR Size Guard failures keep their existing handling: no hold.
     process.stdout.write(
@@ -1765,21 +1674,13 @@ async function main(argv) {
     repository,
     run,
     jobs,
-    front.baseSha
+    front.baseSha,
+    readLog
   );
-  const admissionText = failedSteps.includes(ADMISSION_STEP)
-    ? admissionEvidence(repository, jobs)
-    : '';
+  const annotations = job => jobAnnotations(repository, job);
+  const admissionText = failureAnnotations(jobs, ADMISSION_STEP, annotations);
   const fetchTimeoutText = failedSteps.includes(FETCH_STEP)
-    ? fetchTimeoutEvidence(run, jobs, job => {
-        const checkRunId = String(job.check_run_url ?? '').match(
-          /\/check-runs\/([1-9][0-9]*)$/
-        )?.[1];
-        if (!checkRunId) throw new Error('check-run identity unavailable');
-        return restPages(
-          `repos/${repository}/check-runs/${checkRunId}/annotations`
-        );
-      })
+    ? fetchTimeoutEvidence(run, jobs, annotations)
     : '';
   const preview = classifyMergeGroupFailure({
     conclusion: run.conclusion,
@@ -1787,8 +1688,12 @@ async function main(argv) {
     annotationText: evidence.annotationText,
     changedFiles: evidence.changedFiles,
     admissionText,
+    blocker,
     fetchTimeoutText,
   });
+  const notOwn = [...NON_ATTRIBUTABLE_CLASSES, TRANSIENT_ADMISSION_CLASS];
+  if (ownFailureOnly && notOwn.includes(preview))
+    return void process.stdout.write(`{"skipped":true,"class":"${preview}"}\n`);
   const mainSha =
     preview === 'base-branch'
       ? String(
@@ -1823,6 +1728,7 @@ async function main(argv) {
       changedFiles: evidence.changedFiles,
       mainSha,
       admissionText,
+      blocker,
       fetchTimeoutText,
       aheadGroup: withAheadAttribution(
         repository,
@@ -1840,6 +1746,18 @@ async function main(argv) {
             ghJson
           )
         : undefined,
+      ownerNotice:
+        blocker === 'unknown'
+          ? {
+              job: 'unknown',
+              line: 'Could not identify which job blocked PR Ready.',
+            }
+          : readOwnerNotice(
+              selection.causes ?? jobs,
+              failedSteps.includes(INSTRUCTION_CONTRACT_STEP)
+                ? () => evidence.annotationText ?? ''
+                : readLog
+            ),
     },
     {
       writeStatus,
@@ -1855,6 +1773,8 @@ async function main(argv) {
           { id }
         ),
       recordDequeue: data => recordDequeueReason({ repository, ...data }),
+      recordHold: data =>
+        recordHoldNotice({ repository, ...data }, { graphql }),
     }
   );
   const serialized = JSON.stringify(result);

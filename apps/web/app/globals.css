@@ -193,41 +193,36 @@ html[data-desktop-runtime="electron"]
    edge) is gone: it left the panel running to the window's bottom edge and
    the composer hugging it. */
 
-/* JOV-7207: reserve only the window controls' overlap into the header row,
-   measured in the header's own coordinate system. The header already begins
-   inside the shell gap + collapsed icon rail + gap, so adding the full root
-   reservation double-counted that offset and left a dead span before the
-   title. */
-html[data-desktop-runtime="electron"]
-  [data-app-shell-frame="true"]:has([data-electron-collapsed-rail="icon"])
-  [data-top-spacing-owner="shell-header"] {
-  padding-left: calc(
+/* Keep the main surface past the native lights even before the titlebar
+   hydrates. Only the header needs to clear the toggle and history buttons.
+   On narrow windows the body has no gutters. */
+html[data-desktop-runtime="electron"] [data-app-shell-body="true"] {
+  --window-inset: var(--chrome-traffic-lights-reserve);
+  --window-header-inset: calc(
     var(--electron-controls-width) -
-    (2 * var(--app-shell-gap)) -
-    var(--electron-sidebar-collapsed-width)
+    var(--chrome-traffic-lights-reserve)
   );
-}
 
-/* No rail beneath the controls (narrow window / drawer state): the header
-   starts at the content edge, so only the shell padding is already counted. */
-html[data-desktop-runtime="electron"]
-  [data-app-shell-frame="true"]:has(
-    [data-main-header-inset="true"]:not([data-electron-collapsed-rail])
-  )
-  [data-top-spacing-owner="shell-header"] {
-  padding-left: var(--electron-controls-width);
-}
-
-@media (min-width: 1024px) {
-  html[data-desktop-runtime="electron"]
-    [data-app-shell-frame="true"]:has(
-      [data-main-header-inset="true"]:not([data-electron-collapsed-rail])
-    )
-    [data-top-spacing-owner="shell-header"] {
-    padding-left: calc(
-      var(--electron-controls-width) -
-      (2 * var(--app-shell-gap))
+  @media (min-width: 1024px) {
+    --window-inset: calc(
+      var(--chrome-traffic-lights-reserve) -
+      2 *
+      var(--app-shell-gap)
     );
+
+    &:has(> [data-app-shell-sidebar-mount] > [data-rail-pinned="true"]) {
+      --window-inset: 0px;
+      --window-header-inset: 0px;
+    }
+  }
+
+  > [data-app-shell-content-column="true"] {
+    margin-left: var(--window-inset);
+  }
+
+  [data-top-spacing-owner="shell-header"] {
+    padding-left: var(--window-header-inset);
+    transition: padding-left var(--duration-slow) var(--ease-out);
   }
 }
 
@@ -240,11 +235,10 @@ html[data-desktop-runtime="electron"]
   padding-top: var(--electron-titlebar-height);
 }
 
-/* Settings now supplies the shared desktop header inside its route panel. */
-html[data-desktop-runtime="electron"]
-  [data-app-shell-content-inset="true"]:has(
-    [data-testid="settings-shell-content"]
-  ) {
+/* Settings supplies its own shell header on the web and in Electron. */
+[data-app-shell-content-inset="true"]:has(
+  [data-testid="settings-shell-content"]
+) {
   padding-top: 0;
 }
 
@@ -815,17 +809,38 @@ body {
      remains in the DOM and accessibility tree; this is a visual constraint,
      not an alternate or shortened accessible label. The shell fallback stays
      at zero specificity so an explicitly composed heading can override it. */
+  /* The clamp holds only while the viewport is at least 20em wide (320px
+     at default text size). With text at 200% on a phone the viewport is
+     narrower than that in em, so the headline grows past two lines instead
+     of hiding words (WCAG 1.4.4, JOV-17951). The descender allowance and
+     word wrapping apply at every width, so the unclamped headline keeps its
+     ink inside the box and no word runs past the viewport (JOV-18055). */
+  /* A "\n" in a hero title is a preferred break, shown from 360px only. */
+  .marketing-h1-break {
+    display: none;
+  }
+  @media (min-width: 360px) {
+    .marketing-h1-break {
+      display: inline;
+    }
+  }
   .marketing-h1-max-two-lines,
   :where(.home-viewport, .system-b-marketing) :where(h1:not(.sr-only)) {
-    display: -webkit-box;
-    /* 2026-10-20: tight display leading (1.06) puts descenders below the
-       second line box; the em allowance keeps "y", "g", and "p" whole. The
-       line clamp still hides any third line. */
-    max-block-size: calc(2 * 1lh + 0.16em);
     padding-block-end: 0.16em;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+    overflow-wrap: break-word;
+  }
+  @media (min-width: 20em) {
+    .marketing-h1-max-two-lines,
+    :where(.home-viewport, .system-b-marketing) :where(h1:not(.sr-only)) {
+      display: -webkit-box;
+      /* 2026-10-20: tight display leading (1.06) puts descenders below the
+         second line box; the em allowance keeps "y", "g", and "p" whole. The
+         line clamp still hides any third line. */
+      max-block-size: calc(2 * 1lh + 0.16em);
+      overflow: hidden;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+    }
   }
   /* The same ink allowance is needed by clamped section/CTA headings.
      Their tight Satoshi leading can crop descenders even with no hidden line. */
@@ -958,6 +973,12 @@ body {
   .marketing-card {
     @apply relative p-6 rounded-2xl border transition-colors;
     border-color: var(--color-border-subtle);
+  }
+  .marketing-quiet-link {
+    @apply rounded-full text-sm text-secondary-token underline-offset-4 hover:text-primary-token hover:underline;
+  }
+  .marketing-related-link {
+    @apply rounded-full text-tertiary-token underline-offset-4 hover:text-primary-token hover:underline;
   }
   .marketing-cta {
     @apply relative inline-flex items-center justify-center rounded bg-btn-primary text-btn-primary-foreground px-6 py-3 text-sm transition-colors duration-normal;
@@ -1947,6 +1968,12 @@ body {
       var(--tw-ring-color);
     box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow);
   }
+  .composite-field[data-focus-ring="neutral"]:has(
+    :is(input, textarea, select):focus-visible
+  ) {
+    box-shadow: none;
+    outline: 1px solid var(--color-text-primary-token);
+  }
   .composite-field :is(input, textarea, select):is(:focus, :focus-visible) {
     outline: none;
     box-shadow: none;
@@ -2096,18 +2123,32 @@ body {
    SKELETON LOADING COMPONENT
    ============================================ */
 
+/* One soft light crosses every loading block together. Each block moves only its
+   own background, because a value animated on the root restyles the whole page
+   on every frame. useSkeletonClock puts late blocks on the same clock. */
+@keyframes skeleton-light {
+  from {
+    background-position: -40vw 0;
+  }
+  to {
+    background-position: 100vw 0;
+  }
+}
+
 @layer components {
   .skeleton {
     background-color: var(--color-skeleton-base);
     background-image: linear-gradient(
-      90deg,
-      transparent,
+      96deg,
+      transparent 15%,
       var(--color-skeleton-shimmer),
-      transparent
+      transparent 85%
     );
-    background-size: 200% 100%;
-    animation: shimmer 1.5s ease-in-out infinite;
-    /* Reduced motion: show static background instead of shimmer animation */
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    background-size: 40vw 100%;
+    animation: skeleton-light 2s linear infinite;
+    /* Reduced motion: a still block, with no light */
     @media (prefers-reduced-motion: reduce) {
       animation: none;
       background-image: none;
@@ -2115,6 +2156,7 @@ body {
   }
 }
 
+/* Newly added platform pills are a reveal, not a loading placeholder. */
 @keyframes shimmer {
   0% {
     background-position: -200% 0;

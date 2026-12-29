@@ -18,6 +18,12 @@ export const REVENUE_SPINE_STAGES = [
 export const REVENUE_SPINE_FAILURE_CODES = [
   'billing_unavailable',
   'claim_expired',
+  'client_bad_answer',
+  'client_network',
+  'client_recovered',
+  'client_server_error',
+  'client_slow_redirect',
+  'client_timeout',
   'concurrent_update',
   'configuration_missing',
   'dependency_unavailable',
@@ -156,7 +162,21 @@ export function buildRevenueSpineFailure(
  * breadcrumbs, user emails/IPs, extras, and provider identifiers as well.
  */
 export function captureRevenueSpineFailure(
-  input: RevenueSpineFailureInput
+  input: RevenueSpineFailureInput & {
+    /** Boundary that decides this is an actionable failure. Never serialized. */
+    readonly reportingOwner:
+      | 'auth-gate'
+      | 'session-resolution'
+      | 'db-session'
+      | 'entitlement-read'
+      | 'price-lock-reconciliation'
+      | 'billing-update'
+      | 'customer-sync'
+      | 'webhook-route'
+      | 'checkout-route'
+      | 'profile-claim'
+      | 'onboarding-action';
+  }
 ): void {
   try {
     const failure = buildRevenueSpineFailure(input);

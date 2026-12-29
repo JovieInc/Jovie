@@ -99,6 +99,20 @@ describe('GET /api/wallet/apple/profile-pass', () => {
     });
   });
 
+  it('returns 404 without generating a pass for a missing active profile', async () => {
+    hoisted.getSessionContextMock.mockResolvedValueOnce({ profile: null });
+    const { GET } = await routeModulePromise;
+    const response = await GET(
+      new NextRequest('https://jov.ie/api/wallet/apple/profile-pass')
+    );
+    expect(response.status).toBe(404);
+    expect(hoisted.getSessionContextMock).toHaveBeenCalledWith({
+      clerkUserId: 'user_123',
+    });
+    expect(hoisted.ensureAppleWalletProfilePassMock).not.toHaveBeenCalled();
+    expect(hoisted.captureErrorMock).not.toHaveBeenCalled();
+  });
+
   it('generates a pass for an authenticated complete profile without a rollout flag', async () => {
     const { GET } = await routeModulePromise;
     const response = await GET(makeRequest());

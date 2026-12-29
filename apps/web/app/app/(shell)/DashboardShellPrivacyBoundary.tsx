@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { AuthShellWrapper } from '@/components/organisms/AuthShellWrapper';
+import { PageArtist } from '@/components/organisms/PageAccountBoundary';
 import { WorkspaceLockScreenLazy } from '@/lib/app-shell/WorkspaceLockScreenLazy';
 import {
   getWorkspacePrivacyLockState,
@@ -295,6 +296,9 @@ export function DashboardShellPrivacyBoundary({
       value={shellData}
       isPlaceholder={framePlaceholder && !effectiveLock}
     >
+      {framePlaceholder ? null : (
+        <PageArtist artistId={dashboardData?.selectedProfile?.id ?? null} />
+      )}
       {!effectiveLock ? unlockedShellChrome : null}
       <AuthShellWrapper
         mode={mode}

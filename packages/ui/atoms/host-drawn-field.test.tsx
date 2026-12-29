@@ -35,6 +35,13 @@ describe('HostDrawnInput', () => {
     expect(input).toHaveAttribute('data-host-drawn', '');
   });
 
+  it('owns the compact range track and does not expose track as a DOM attribute', () => {
+    render(<HostDrawnInput aria-label='Seek' type='range' track='compact' />);
+    const input = screen.getByRole('slider', { name: 'Seek' });
+    expect(input.className).toBe('h-1.5');
+    expect(input).not.toHaveAttribute('track');
+  });
+
   it('adds no class attribute when the host passes none', () => {
     render(<HostDrawnInput aria-label='Artist' />);
     expect(screen.getByRole('textbox')).not.toHaveAttribute('class');

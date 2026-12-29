@@ -74,10 +74,12 @@ vi.mock('@/lib/stripe/retry', async importOriginal => {
 });
 
 import { POST } from '@/app/api/stripe/checkout/route';
+import { stubCheckoutClaimState } from '@/tests/fixtures/checkout-claim-state';
 
 describe('onboarding checkout return origin', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    stubCheckoutClaimState();
     mockIsMaxPlanEnabled.mockReturnValue(true);
     mockIsMaxPriceId.mockReturnValue(false);
     mockGetActivePriceIds.mockReturnValue(['price_123']);

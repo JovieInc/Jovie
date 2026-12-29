@@ -19,7 +19,6 @@ import {
 import { getAppUserByBetterAuthId } from '@/lib/auth/app-user';
 import { auth } from '@/lib/auth/better-auth';
 import { checkUserStatus } from '@/lib/auth/status-checker';
-import { validateChatMessageParts } from '@/lib/chat/attachment-policy';
 import {
   confirmSelectedArtist,
   decideFallbackTurn,
@@ -35,6 +34,7 @@ import {
   OWNERSHIP_CONFLICT_LINE,
   STREAM_ERROR_LINE,
 } from '@/lib/chat/onboarding-script/script';
+import { turnSkipsSpotify } from '@/lib/chat/onboarding-script/spotify-skip-turn';
 import {
   decisionKindOf,
   recordOnboardingReply,
@@ -52,6 +52,7 @@ import {
   type PersistedToolEvent,
   toolEventToMessagePart,
 } from '@/lib/chat/tool-events';
+import { forgetSpotifyArtist } from '@/lib/chat/tools/forget-spotify-artist';
 import {
   buildOnboardingTools,
   createOnboardingTurnState,
@@ -88,6 +89,11 @@ import {
   createRateLimitHeaders,
   rateLimitDenialStatus,
 } from '@/lib/rate-limit';
+import {
+  type OnboardingStep,
+  onboardingStep,
+} from '@/lib/rate-limit/onboarding-step';
+import { stepLimitReached } from '@/lib/rate-limit/onboarding-step.server';
 import { isLocalDevelopmentAutomationHostname } from '@/lib/security/development-only';
 import { resolveSyntheticPassage } from '@/lib/synthetic/passage.server';
 import { resolveSyntheticPassageToken } from '@/lib/synthetic/passage-token.server';
@@ -106,6 +112,7 @@ import { extractClientIPFromRequest } from '@/lib/utils/ip-extraction';
 import { logger } from '@/lib/utils/logger';
 import { readGoldenPathTurnContext } from '@/lib/waitlist/golden-path-admission.server';
 import { isWaitlistGateEnabled } from '@/lib/waitlist/settings';
+import { validateOnboardingMessages } from './onboarding-message-validation';
 
 /** Existing Statsig kill switch for all `/api/chat` traffic. */
 const CHAT_DISABLED_GATE = 'ai_chat_disabled';
@@ -131,9 +138,6 @@ function shouldRequireTurnstileGate(req: Request): boolean {
 
 /** Maximum onboarding messages we accept in a single request payload. */
 const MAX_ONBOARDING_MESSAGES = 50;
-
-/** Maximum text length per onboarding message. */
-const MAX_ONBOARDING_MESSAGE_LENGTH = 4000;
 
 /**
  * Anonymous onboarding chat handler (JOV-2132).
@@ -545,7 +549,34 @@ export async function tryHandleAnonymousOnboardingChat(
     }
   }
 
-  // --- Rate limits: IP + ASN + session ---
+  // --- Validate and shape the UIMessage payload ---
+  const rawMessages = (parsed.data.messages ?? []) as unknown[];
+  const messagesError = validateOnboardingMessages(rawMessages);
+  if (messagesError) {
+    return NextResponse.json(
+      {
+        error: messagesError,
+        errorCode: 'INVALID_MESSAGES',
+        requestId,
+      },
+      { status: 400, headers: { ...corsHeaders, 'x-request-id': requestId } }
+    );
+  }
+  const clientMessages = rawMessages as UIMessage[];
+  const latestUserMessage = getLatestUserMessage(clientMessages);
+  if (!latestUserMessage) {
+    return NextResponse.json(
+      {
+        error: 'messages array must include a user message',
+        errorCode: 'INVALID_MESSAGES',
+        requestId,
+      },
+      { status: 400, headers: { ...corsHeaders, 'x-request-id': requestId } }
+    );
+  }
+  const step = onboardingStep(clientMessages.at(-1));
+  const anonymousStep = !signedInSession && step !== null;
+
   // E2E exemption (same triple-guard shape as the OTP rule in
   // lib/auth/rate-limit-rules.ts): these limiters are requireRedis and FAIL
   // CLOSED (success:false) when Redis is absent, and their IP key collapses to
@@ -554,7 +585,17 @@ export async function tryHandleAnonymousOnboardingChat(
   // either way, so the guard skips the check entirely. Never on production.
   const skipAnonymousChatRateLimit =
     env.E2E_TEST_MODE === '1' && env.VERCEL_ENV !== 'production';
-  if (!skipAnonymousChatRateLimit) {
+  if (anonymousStep && (await stepLimitReached(sessionId, ip))) {
+    return NextResponse.json(
+      {
+        error: 'We couldn’t save your choice',
+        errorCode: 'ONBOARDING_STEP_LIMITED',
+        requestId,
+      },
+      { status: 429, headers: corsHeaders }
+    );
+  }
+  if (!skipAnonymousChatRateLimit && !anonymousStep) {
     // `!existingSessionId` means this request minted a fresh session: the
     // visitor's first message. It draws on the durable first-touch budget
     // instead of the sustained IP/ASN pools
@@ -604,31 +645,6 @@ export async function tryHandleAnonymousOnboardingChat(
     }
   }
 
-  // --- Validate and shape the UIMessage payload ---
-  const rawMessages = (parsed.data.messages ?? []) as unknown[];
-  const messagesError = validateOnboardingMessages(rawMessages);
-  if (messagesError) {
-    return NextResponse.json(
-      {
-        error: messagesError,
-        errorCode: 'INVALID_MESSAGES',
-        requestId,
-      },
-      { status: 400, headers: { ...corsHeaders, 'x-request-id': requestId } }
-    );
-  }
-  const clientMessages = rawMessages as UIMessage[];
-  const latestUserMessage = getLatestUserMessage(clientMessages);
-  if (!latestUserMessage) {
-    return NextResponse.json(
-      {
-        error: 'messages array must include a user message',
-        errorCode: 'INVALID_MESSAGES',
-        requestId,
-      },
-      { status: 400, headers: { ...corsHeaders, 'x-request-id': requestId } }
-    );
-  }
   const clientTurnCount = clientMessages.filter(m => m.role === 'user').length;
   const accessControlled = await isWaitlistGateEnabled().catch(error => {
     // Fail closed: a settings outage must never grant anonymous instant access.
@@ -659,13 +675,14 @@ export async function tryHandleAnonymousOnboardingChat(
     conversationId = await reserveAnonymousOnboardingConversation({
       sessionId,
       latestUserMessage,
+      step,
       ownedConversationId: ownedConversation?.id,
     });
     // Customer voice: complaints and price pushback in onboarding chat reach
     // Tim by iMessage with a drafted reply (lib/customer-voice). Signed-in
     // visitors get the reply at their account email; anonymous ones are an
     // FYI with nothing to send.
-    if (isFeedbackTurn(latestUserMessage.text)) {
+    if (!step && isFeedbackTurn(latestUserMessage.text)) {
       const text = latestUserMessage.text;
       const email = signedInSession?.user.email ?? null;
       runAfterResponse(async () => {
@@ -710,9 +727,25 @@ export async function tryHandleAnonymousOnboardingChat(
   const serverToolHistory = await loadServerToolHistory(conversationId);
   // A reload or new tab sends only the newest message; the server transcript
   // is the conversation of record, so the turn never restarts at the opener.
+  const persisted = await loadPersistedTranscript(conversationId);
+  // A lost response can leave the finished turn on the server. Restore the
+  // current conversation instead of advancing the script a second time.
+  if (
+    step &&
+    persisted.some(
+      row =>
+        row.role === 'assistant' &&
+        row.clientMessageId === `assistant:${latestUserMessage.clientMessageId}`
+    )
+  ) {
+    return NextResponse.json(
+      { errorCode: 'ONBOARDING_CONTEXT_CHANGED', requestId },
+      { status: 409, headers: corsHeaders }
+    );
+  }
   const uiMessages = resumeOnboardingTranscript({
     clientMessages,
-    persisted: await loadPersistedTranscript(conversationId),
+    persisted,
     latestClientMessageId: latestUserMessage.clientMessageId,
   });
   const turnCount = uiMessages.filter(m => m.role === 'user').length;
@@ -730,6 +763,12 @@ export async function tryHandleAnonymousOnboardingChat(
     messages: serverToolHistory,
   });
 
+  // Starting from scratch after a rejected artist: this turn's skip is not in
+  // the saved history yet, and the ownership check below must not see it.
+  const skipsSpotifyNow = turnSkipsSpotify(
+    uiMessages.findLast(message => message.role === 'user')
+  );
+  if (skipsSpotifyNow) forgetSpotifyArtist(onboardingState);
   onboardingState.signedIn = verifiedAppUserId !== null;
 
   // JOV-7134: confirm real Spotify id from message metadata before streaming.
@@ -869,6 +908,7 @@ export async function tryHandleAnonymousOnboardingChat(
       goldenPathHold: goldenPath.holdReason,
       messages: serverToolHistory,
     });
+    if (skipsSpotifyNow) forgetSpotifyArtist(fallbackState);
     fallbackState.profileDraft = profileDraft;
     fallbackState.publicProfileUrl =
       profileDraft.selectedSource?.url ?? fallbackState.publicProfileUrl;
@@ -951,9 +991,7 @@ export async function tryHandleAnonymousOnboardingChat(
       ? 'injected'
       : null;
 
-  // Check the canonical Spotify identity on every turn, including a new
-  // picker/URL confirmation. Neither client history nor a matching artist
-  // can authorize a claim, handle change, or checkout suggestion.
+  // Recheck every turn. The unclaimed hint grants no ownership.
   if (onboardingState.spotifyArtistId) {
     let identityConflict: SpotifyProfileIdentityConflict | null;
     try {
@@ -975,11 +1013,13 @@ export async function tryHandleAnonymousOnboardingChat(
         { status: 503, headers: responseHeaders }
       );
     }
-    if (identityConflict) {
-      const confirmationPart = serverArtistConfirmation?.historyMessage
-        .parts[0] as
-        | { input: Record<string, unknown>; output: Record<string, unknown> }
-        | undefined;
+    const confirmationPart = serverArtistConfirmation?.historyMessage
+      .parts[0] as
+      | { input: Record<string, unknown>; output: Record<string, unknown> }
+      | undefined;
+    if (identityConflict === 'unclaimed') {
+      if (confirmationPart) confirmationPart.output.unclaimed = true;
+    } else if (identityConflict) {
       const line =
         identityConflict === 'account_has_different_artist'
           ? ACCOUNT_ARTIST_CONFLICT_LINE
@@ -1040,7 +1080,7 @@ export async function tryHandleAnonymousOnboardingChat(
       return await serveScriptedFallback(forcedFallbackReason);
     }
 
-    if (useScript) {
+    if (useScript || anonymousStep) {
       const routed = await routeOnboardingTurn({
         uiMessages,
         state: onboardingState,
@@ -1316,10 +1356,12 @@ async function loadPersistedTranscript(
 async function reserveAnonymousOnboardingConversation({
   sessionId,
   latestUserMessage,
+  step,
   ownedConversationId,
 }: {
   readonly sessionId: string;
   readonly latestUserMessage: LatestUserMessage;
+  readonly step: OnboardingStep | null;
   readonly ownedConversationId?: string;
 }): Promise<string> {
   const now = new Date();
@@ -1363,6 +1405,9 @@ async function reserveAnonymousOnboardingConversation({
       clientMessageId: latestUserMessage.clientMessageId,
       role: 'user',
       content: latestUserMessage.text,
+      // A user row holds only whitelisted button data. Only assistant rows
+      // are ever decoded as server tool calls.
+      ...(step ? { toolCalls: { onboardingStep: step } } : {}),
       createdAt: now,
     })
     .onConflictDoNothing({
@@ -1475,65 +1520,6 @@ function buildSessionCookieHeader(value: string): string {
   ];
   if (isSecureEnv()) parts.push('Secure');
   return parts.join('; ');
-}
-
-/**
- * Lightweight shape check for the UIMessage payload. We deliberately don't
- * pull in the full `validateMessagesArray` from `/api/chat/route.ts` to keep
- * this handler import-light — onboarding mode has stricter caps anyway.
- *
- * Split into shape-and-parts helpers so SonarCloud's cognitive-complexity
- * budget (15) is satisfied at each layer.
- */
-function validateOnboardingMessages(messages: unknown[]): string | null {
-  if (messages.length === 0) {
-    return 'messages array must be non-empty';
-  }
-  for (let i = 0; i < messages.length; i++) {
-    const shapeError = validateMessageShape(messages[i], i);
-    if (shapeError) return shapeError;
-    // shape check guarantees parts is an array
-    const parts = (messages[i] as { parts: unknown[] }).parts;
-    const attachmentError = validateChatMessageParts(parts);
-    if (attachmentError) return attachmentError;
-    const partsError = validateTextPartLengths(parts, i);
-    if (partsError) return partsError;
-  }
-  return null;
-}
-
-function validateMessageShape(msg: unknown, index: number): string | null {
-  if (!msg || typeof msg !== 'object') {
-    return `messages[${index}] must be an object`;
-  }
-  const m = msg as { role?: unknown; parts?: unknown };
-  // JOV-7143: the onboarding client never sends system messages; accepting
-  // them let a caller inject instructions into the model's history.
-  if (m.role !== 'user' && m.role !== 'assistant') {
-    return `messages[${index}].role must be user/assistant`;
-  }
-  if (!Array.isArray(m.parts)) {
-    return `messages[${index}].parts must be an array`;
-  }
-  return null;
-}
-
-function validateTextPartLengths(
-  parts: unknown[],
-  messageIndex: number
-): string | null {
-  for (const part of parts) {
-    if (!part || typeof part !== 'object') continue;
-    if ((part as { type?: unknown }).type !== 'text') continue;
-    const text = (part as { text?: unknown }).text;
-    if (
-      typeof text === 'string' &&
-      text.length > MAX_ONBOARDING_MESSAGE_LENGTH
-    ) {
-      return `messages[${messageIndex}] text part exceeds ${MAX_ONBOARDING_MESSAGE_LENGTH} chars`;
-    }
-  }
-  return null;
 }
 
 function parseCookieHeader(header: string): Map<string, string> {

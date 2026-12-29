@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import {
   getSessionContext,
   isUnauthorizedSessionError,
+  UnauthorizedSessionError,
 } from '@/lib/auth/session';
 import { requireCreatorDocumentAccess } from '@/lib/creator-documents/access';
 import { saveIdeaInputSchema } from '@/lib/creator-documents/domain';
@@ -19,14 +20,14 @@ export const runtime = 'nodejs';
 
 export async function GET(request: Request) {
   try {
-    const { profile, user } = await getSessionContext({ requireProfile: true });
+    const { profile, user } = await getSessionContext();
     if (!profile) {
       return NextResponse.json(
         { error: 'Unauthorized' },
         { status: 401, headers: NO_STORE_HEADERS }
       );
     }
-    await requireCreatorDocumentAccess({
+    const canDelete = await requireCreatorDocumentAccess({
       userId: user.id,
       profileId: profile.id,
     });
@@ -34,7 +35,15 @@ export async function GET(request: Request) {
     const page = cursor
       ? await listCreatorDocuments(profile.id, { cursor })
       : await loadFirstLibraryDocumentPage(profile.id, user.id);
-    return NextResponse.json(page, { headers: NO_STORE_HEADERS });
+    return NextResponse.json(
+      canDelete
+        ? {
+            ...page,
+            documents: page.documents.map(doc => ({ ...doc, canDelete })),
+          }
+        : page,
+      { headers: NO_STORE_HEADERS }
+    );
   } catch (error) {
     if (isUnauthorizedSessionError(error)) {
       return NextResponse.json(
@@ -55,10 +64,11 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const { profile, user } = await getSessionContext({ requireProfile: true });
+    const { profile, user } = await getSessionContext();
+    if (!profile) throw new UnauthorizedSessionError();
     await requireCreatorDocumentAccess({
       userId: user.id,
-      profileId: profile!.id,
+      profileId: profile.id,
     });
     const parsed = saveIdeaInputSchema.safeParse(
       await request.json().catch(() => undefined)
@@ -72,13 +82,13 @@ export async function POST(request: Request) {
     if (parsed.data.catalogSelection) {
       await requireCreatorDocumentAccess({
         userId: user.id,
-        profileId: profile!.id,
+        profileId: profile.id,
         ownerOnly: true,
       });
     }
     const saved = await captureCreatorIdea({
       ...parsed.data,
-      creatorProfileId: profile!.id,
+      creatorProfileId: profile.id,
       userId: user!.id,
     });
     return NextResponse.json(saved, {

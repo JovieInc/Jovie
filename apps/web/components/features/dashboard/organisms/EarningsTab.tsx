@@ -1,6 +1,8 @@
 'use client';
+
 // @coverage-via apps/web/tests/unit/app/surface-elevation-guardrails.test.ts
 
+import { Button } from '@jovie/ui';
 import {
   Check,
   Copy,
@@ -16,15 +18,19 @@ import {
 import Image from 'next/image';
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { useDashboardData } from '@/app/app/(shell)/dashboard/DashboardDataContext';
+import { PageErrorState } from '@/components/features/feedback/PageErrorState';
+import { RECOVERY_COPY } from '@/components/features/feedback/recovery-contract';
 import { ContentMetricCard } from '@/components/molecules/ContentMetricCard';
 import { ContentMetricCardSkeleton } from '@/components/molecules/ContentMetricCardSkeleton';
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
 import { DrawerButton } from '@/components/molecules/drawer';
+import { VisitorNotice } from '@/components/molecules/VisitorNotice';
 import { TableEmptyState, UnifiedTable } from '@/components/organisms/table';
 import { PersonCell } from '@/components/organisms/table/atoms/PersonCell';
 import { BASE_URL } from '@/constants/domains';
 import { useClipboard } from '@/hooks/useClipboard';
 import { useNotifications } from '@/lib/hooks/useNotifications';
+import { profileVisitorBlocker } from '@/lib/profile/visitor-link';
 import { type TipperRow, useEarningsQuery } from '@/lib/queries';
 import { type ColumnDef, createColumnHelper } from '@/lib/tanstack-table';
 import { downloadBlob, downloadString } from '@/lib/utils/download';
@@ -42,6 +48,13 @@ import { Money } from '@/lib/workspace-lock/money-visibility';
 
 const QR_DISPLAY_SIZE = 200;
 const QR_PRINT_SIZE = 1024;
+
+function formatFetchedAt(epochMs: number): string {
+  return new Date(epochMs).toLocaleTimeString('en-US', {
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
 
 function formatTipDate(iso: string): string {
   return new Date(iso).toLocaleDateString('en-US', {
@@ -119,7 +132,7 @@ const QrPreview = memo(function QrPreview({
         style={{ width: QR_DISPLAY_SIZE, height: QR_DISPLAY_SIZE }}
         aria-hidden='true'
       >
-        <div className='h-16 w-16 rounded-md bg-surface-2 animate-pulse motion-reduce:animate-none' />
+        <div className='h-16 w-16 rounded-md skeleton motion-reduce:animate-none' />
       </div>
     );
   }
@@ -143,17 +156,27 @@ const QrPreview = memo(function QrPreview({
 export function EarningsTab() {
   const { selectedProfile } = useDashboardData();
   const notifications = useNotifications();
-  const { data: earnings, isLoading: isEarningsLoading } = useEarningsQuery(
-    Boolean(selectedProfile)
-  );
+  const {
+    data: earnings,
+    isLoading: isEarningsLoading,
+    isError: isEarningsError,
+    isFetching: isEarningsFetching,
+    dataUpdatedAt,
+    refetch: refetchEarnings,
+  } = useEarningsQuery(Boolean(selectedProfile));
+  const retryEarnings = useCallback(() => {
+    void refetchEarnings();
+  }, [refetchEarnings]);
 
   const handle =
     selectedProfile?.usernameNormalized ?? selectedProfile?.username ?? '';
 
+  const blocker = profileVisitorBlocker(selectedProfile);
+  const canShare = !blocker;
   const tipUrl = useMemo(() => {
-    if (!handle) return '';
+    if (!handle || !canShare) return '';
     return `${BASE_URL}/${handle}/pay`;
-  }, [handle]);
+  }, [handle, canShare]);
 
   // ── QR generation state ──────────────────────────
   const [displayDataUrl, setDisplayDataUrl] = useState<string | null>(null);
@@ -260,6 +283,8 @@ export function EarningsTab() {
 
   const stats = earnings?.stats;
   const tippers = earnings?.tippers ?? [];
+  const earningsFailed = isEarningsError && !earnings;
+  const refreshFailed = isEarningsError && Boolean(earnings);
 
   return (
     <div className='flex flex-col gap-4'>
@@ -268,150 +293,201 @@ export function EarningsTab() {
         Revenue
       </p>
 
-      {isEarningsLoading ? (
-        <div className='grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2'>
-          {[1, 2, 3].map(i => (
-            <ContentMetricCardSkeleton
-              key={i}
-              layout='icon-chip'
-              density='compact'
-              showSubtitle={false}
-            />
-          ))}
+      {earningsFailed ? (
+        <div data-testid='earnings-error'>
+          <PageErrorState
+            title='Your earnings didn’t load'
+            message='Nothing is lost. Your tips are safe.'
+            onRetry={retryEarnings}
+            extraContext={{ Context: 'Earnings' }}
+          />
         </div>
       ) : (
-        <div className='grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2'>
-          <ContentMetricCard
-            layout='icon-chip'
-            density='compact'
-            label='Total Revenue'
-            value={<Money>{formatAmount(stats?.totalRevenueCents ?? 0)}</Money>}
-            icon={DollarSign}
-            tone='success'
-          />
-          <ContentMetricCard
-            layout='icon-chip'
-            density='compact'
-            label='Tips Received'
-            value={String(stats?.totalTips ?? 0)}
-            icon={Hash}
-            tone='info'
-          />
-          <ContentMetricCard
-            layout='icon-chip'
-            density='compact'
-            label='Average Tip'
-            value={<Money>{formatAmount(stats?.averageTipCents ?? 0)}</Money>}
-            icon={TrendingUp}
-            tone='accent'
-          />
-        </div>
+        <>
+          {refreshFailed && (
+            <output
+              data-testid='earnings-stale'
+              className='flex flex-wrap items-center gap-x-2 gap-y-1 text-app text-secondary-token'
+            >
+              <span>
+                {`Couldn’t refresh. Showing figures from ${formatFetchedAt(dataUpdatedAt)}.`}
+              </span>
+              <Button
+                variant='link'
+                size='sm'
+                onClick={retryEarnings}
+                disabled={isEarningsFetching}
+              >
+                {RECOVERY_COPY.retryLabel}
+              </Button>
+            </output>
+          )}
+
+          {isEarningsLoading ? (
+            <div className='grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2'>
+              {[1, 2, 3].map(i => (
+                <ContentMetricCardSkeleton
+                  key={i}
+                  layout='icon-chip'
+                  density='compact'
+                  showSubtitle={false}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className='grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2'>
+              <ContentMetricCard
+                layout='icon-chip'
+                density='compact'
+                label='Total Revenue'
+                value={
+                  <Money>{formatAmount(stats?.totalRevenueCents ?? 0)}</Money>
+                }
+                icon={DollarSign}
+                tone='success'
+              />
+              <ContentMetricCard
+                layout='icon-chip'
+                density='compact'
+                label='Tips Received'
+                value={String(stats?.totalTips ?? 0)}
+                icon={Hash}
+                tone='info'
+              />
+              <ContentMetricCard
+                layout='icon-chip'
+                density='compact'
+                label='Average Tip'
+                value={
+                  <Money>{formatAmount(stats?.averageTipCents ?? 0)}</Money>
+                }
+                icon={TrendingUp}
+                tone='accent'
+              />
+            </div>
+          )}
+
+          {/* ── Tippers Table ──────────────────────────── */}
+          <p className='text-app font-caption tracking-normal text-secondary-token'>
+            Recent tippers
+          </p>
+
+          <ContentSurfaceCard className='overflow-hidden'>
+            {!isEarningsLoading && tippers.length === 0 ? (
+              <TableEmptyState
+                testId='tippers-empty'
+                icon={<Users className='h-5 w-5' />}
+                heading='No Tips Yet'
+                description='Fans who tip you through your profile show up here.'
+              />
+            ) : (
+              <UnifiedTable
+                data={tippers}
+                columns={TIPPER_COLUMNS}
+                rowMode='compact'
+                caption='Tips'
+                isLoading={isEarningsLoading}
+                getRowId={row => row.id}
+                enableVirtualization={false}
+              />
+            )}
+          </ContentSurfaceCard>
+        </>
       )}
 
-      {/* ── Tippers Table ──────────────────────────── */}
-      <p className='text-app font-caption tracking-normal text-secondary-token'>
-        Recent tippers
-      </p>
+      {blocker ? (
+        <VisitorNotice blocker={blocker} />
+      ) : (
+        <>
+          <p className='text-app font-caption tracking-normal text-secondary-token'>
+            QR Code
+          </p>
 
-      <ContentSurfaceCard className='overflow-hidden'>
-        <UnifiedTable
-          data={tippers}
-          columns={TIPPER_COLUMNS}
-          rowMode='dense'
-          caption='Tips'
-          isLoading={isEarningsLoading}
-          getRowId={row => row.id}
-          enableVirtualization={false}
-          emptyState={
-            <TableEmptyState
-              icon={<Users className='h-5 w-5' />}
-              heading='No Tips Yet'
-              description='Fans who tip you through your profile show up here.'
-            />
-          }
-        />
-      </ContentSurfaceCard>
-
-      {/* ── QR Code Card ───────────────────────────── */}
-      <p className='text-app font-caption tracking-normal text-secondary-token'>
-        QR Code
-      </p>
-
-      <ContentSurfaceCard>
-        <div className='p-3 sm:p-4'>
-          <div className='flex items-center gap-2 mb-4'>
-            <div
-              className='flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-subtle bg-surface-1'
-              aria-hidden='true'
-            >
-              <QrCode className='h-3.5 w-3.5 text-accent' />
-            </div>
-            <h2 className='text-app font-caption text-primary-token'>
-              Tip QR Code
-            </h2>
-          </div>
-
-          <div className='flex flex-col items-center gap-4 sm:flex-row sm:items-start sm:gap-6'>
-            {/* Preview */}
-            <div className='shrink-0 rounded-lg bg-on-media dark:bg-surface-1 p-2'>
-              <QrPreview dataUrl={displayDataUrl} isLoading={isGenerating} />
-            </div>
-
-            {/* Actions */}
-            <div className='flex flex-1 flex-col gap-4'>
-              <div>
-                <p className='text-app font-caption text-primary-token'>
-                  Share your tip page
-                </p>
-                <p className='mt-1 text-app leading-5 text-secondary-token'>
-                  Download this QR code to print on merch, flyers, or display at
-                  shows. The high-res version is 1024px for crisp output.
-                </p>
-              </div>
-
-              {/* Tip URL display */}
-              <div className='flex items-center gap-2 rounded-md border border-subtle bg-surface-0 px-2.5 py-2'>
-                <Link2 className='h-3.5 w-3.5 shrink-0 text-tertiary-token' />
-                <span className='min-w-0 flex-1 truncate text-app text-secondary-token'>
-                  {tipUrl}
-                </span>
-              </div>
-
-              {/* Action buttons */}
-              <div className='flex flex-wrap gap-2'>
-                <DrawerButton
-                  tone='secondary'
-                  size='sm'
-                  onClick={handleDownloadPng}
-                  disabled={isDownloadingPng}
+          <ContentSurfaceCard>
+            <div className='p-3 sm:p-4'>
+              <div className='flex items-center gap-2 mb-4'>
+                <div
+                  className='flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-subtle bg-surface-1'
+                  aria-hidden='true'
                 >
-                  <FileImage className='h-3.5 w-3.5' />
-                  {isDownloadingPng ? 'Generating...' : 'Download PNG'}
-                </DrawerButton>
+                  <QrCode className='h-3.5 w-3.5 text-accent' />
+                </div>
+                <h2 className='text-balance text-app font-caption text-primary-token'>
+                  Tip QR Code
+                </h2>
+              </div>
 
-                <DrawerButton
-                  tone='secondary'
-                  size='sm'
-                  onClick={handleDownloadSvg}
-                  disabled={isDownloadingSvg}
-                >
-                  <FileCode2 className='h-3.5 w-3.5' />
-                  {isDownloadingSvg ? 'Generating...' : 'Download SVG'}
-                </DrawerButton>
+              <div className='flex flex-col items-center gap-4 sm:flex-row sm:items-start sm:gap-6'>
+                {/* Preview */}
+                <div className='shrink-0 rounded-lg bg-on-media dark:bg-surface-1 p-2'>
+                  <QrPreview
+                    dataUrl={displayDataUrl}
+                    isLoading={isGenerating}
+                  />
+                </div>
 
-                <DrawerButton tone='ghost' size='sm' onClick={handleCopyLink}>
-                  {isCopySuccess ? (
-                    <Check className='h-3.5 w-3.5 text-success' />
-                  ) : (
-                    <Copy className='h-3.5 w-3.5' />
-                  )}
-                  {isCopySuccess ? 'Copied' : 'Copy tip link'}
-                </DrawerButton>
+                {/* Actions */}
+                <div className='flex flex-1 flex-col gap-4'>
+                  <div>
+                    <p className='text-app font-caption text-primary-token'>
+                      Share your tip page
+                    </p>
+                    <p className='mt-1 text-pretty text-app leading-5 text-secondary-token'>
+                      Download this QR code to print on merch, flyers, or
+                      display at shows. The high-res version is 1024px for crisp
+                      output.
+                    </p>
+                  </div>
+
+                  {/* Tip URL display */}
+                  <div className='flex items-center gap-2 rounded-md border border-subtle bg-surface-0 px-2.5 py-2'>
+                    <Link2 className='h-3.5 w-3.5 shrink-0 text-tertiary-token' />
+                    <span className='min-w-0 flex-1 truncate text-app text-secondary-token'>
+                      {tipUrl}
+                    </span>
+                  </div>
+
+                  {/* Action buttons */}
+                  <div className='flex flex-wrap gap-2'>
+                    <DrawerButton
+                      tone='secondary'
+                      size='sm'
+                      onClick={handleDownloadPng}
+                      disabled={isDownloadingPng}
+                    >
+                      <FileImage className='h-3.5 w-3.5' />
+                      {isDownloadingPng ? 'Generating...' : 'Download PNG'}
+                    </DrawerButton>
+
+                    <DrawerButton
+                      tone='secondary'
+                      size='sm'
+                      onClick={handleDownloadSvg}
+                      disabled={isDownloadingSvg}
+                    >
+                      <FileCode2 className='h-3.5 w-3.5' />
+                      {isDownloadingSvg ? 'Generating...' : 'Download SVG'}
+                    </DrawerButton>
+
+                    <DrawerButton
+                      tone='ghost'
+                      size='sm'
+                      onClick={handleCopyLink}
+                    >
+                      {isCopySuccess ? (
+                        <Check className='h-3.5 w-3.5 text-success' />
+                      ) : (
+                        <Copy className='h-3.5 w-3.5' />
+                      )}
+                      {isCopySuccess ? 'Copied' : 'Copy tip link'}
+                    </DrawerButton>
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
-        </div>
-      </ContentSurfaceCard>
+          </ContentSurfaceCard>
+        </>
+      )}
     </div>
   );
 }

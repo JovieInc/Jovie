@@ -5,8 +5,9 @@ import { Icon } from '@/components/atoms/Icon';
 import { useHeaderActions } from '@/contexts/HeaderActionsContext';
 
 /**
- * Top-bar search field. The one shell search surface lives here (the sidebar
- * no longer carries a Search row): it opens the same command palette as ⌘K.
+ * Top-bar search field for screens without the sidebar search row (phones,
+ * Settings). It opens the same command palette as ⌘K; on desktop the sidebar's
+ * first row is the one search and this copy hides (JOV-16959).
  */
 export function HeaderSearchField() {
   const { isCommandPaletteOpen, openCommandPalette } = useHeaderActions();

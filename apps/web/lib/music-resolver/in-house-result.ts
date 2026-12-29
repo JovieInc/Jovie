@@ -2,12 +2,29 @@ import type {
   CatalogTrack,
   InHouseEntityKind,
   InHouseResolution,
+  IsrcUrlRelLookup,
+  MusicSourceDegradation,
   ResolutionCandidate,
   ResolvedArtistMetadata,
   ResolvedDspLink,
 } from './in-house-contracts';
 
 /** Result shaping shared by the in-house track, album, and artist ladders. */
+
+function isResolvedLinkList(
+  value: readonly ResolvedDspLink[] | IsrcUrlRelLookup
+): value is readonly ResolvedDspLink[] {
+  return Array.isArray(value);
+}
+
+export function readIsrcUrlRels(
+  value: readonly ResolvedDspLink[] | IsrcUrlRelLookup
+): IsrcUrlRelLookup {
+  if (isResolvedLinkList(value)) {
+    return { links: value, mbid: null, degraded: [] };
+  }
+  return value;
+}
 
 export function territoryOf(query: { readonly territory?: string }): string {
   return query.territory ?? 'US';
@@ -78,7 +95,8 @@ export function finish(
   },
   links: readonly ResolvedDspLink[],
   candidates: readonly ResolutionCandidate[] = [],
-  entityConfidence?: number
+  entityConfidence?: number,
+  degraded: readonly MusicSourceDegradation[] = []
 ): InHouseResolution {
   const byProvider = new Map<string, ResolvedDspLink>();
   for (const link of dropUnverifiedDeezerRels(links)) {
@@ -114,6 +132,7 @@ export function finish(
       unique.map(link => [link.provider, link.provenance])
     ),
     candidateCount: Math.max(candidates.length, unique.length),
+    ...(degraded.length ? { degraded } : {}),
     ...(entity.artistMetadata ? { artistMetadata: entity.artistMetadata } : {}),
   };
 }

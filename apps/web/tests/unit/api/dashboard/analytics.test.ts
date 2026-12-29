@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { UnauthorizedSessionError } from '@/lib/auth/session-errors';
 
 const hoisted = vi.hoisted(() => ({
   requireAuthMock: vi.fn(),
@@ -50,7 +51,7 @@ describe('GET /api/dashboard/analytics', () => {
   });
 
   it('returns 401 when unauthenticated', async () => {
-    hoisted.requireAuthMock.mockRejectedValue(new Error('Unauthorized'));
+    hoisted.requireAuthMock.mockRejectedValue(new UnauthorizedSessionError());
 
     const { GET } = await import('@/app/api/dashboard/analytics/route');
     const request = new Request('http://localhost/api/dashboard/analytics');

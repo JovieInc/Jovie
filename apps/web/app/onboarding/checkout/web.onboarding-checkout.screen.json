@@ -4,7 +4,11 @@
   "owner": "onboarding-checkout",
   "sources": [
     "apps/web/app/onboarding/checkout/page.tsx",
+    "apps/web/app/onboarding/checkout/OnboardingCheckoutClient.tsx",
+    "apps/web/app/onboarding/checkout/OfferPreview.tsx",
+    "apps/web/app/onboarding/layout.tsx",
     "apps/web/app/onboarding/checkout/loading.tsx"
   ],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

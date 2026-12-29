@@ -277,3 +277,104 @@ describe('metric-owners-guard', () => {
     expect(Object.keys(entries)).toEqual(Object.keys(entries).sort());
   });
 });
+
+describe('creator screen ownership', () => {
+  it.each([
+    [
+      "import { writeDailyProfileViews as write } from './writer'",
+      'counter:profile-view',
+    ],
+    ['db.insert(dailyProfileViews).values(row)', 'counter:daily'],
+    ['db.insert(clickEvents).values(row)', 'counter:clicks'],
+    ['visits: member.visits + 1', 'counter:visits'],
+    [
+      '<Badge count={stats?.activeTodoCount ?? 0} />',
+      'display:activeTodoCount',
+    ],
+    ['const paid = data?.isPro || false', 'display:isPro'],
+    ['const items = data?.tasks ?? []', 'display:tasks'],
+    ['const plan = data ? data.plan : "free"', 'display:plan'],
+  ])('rejects %s', (code, rule) => {
+    const file = 'apps/web/components/Example.tsx';
+    const result = run([], { files: [file], read: () => code });
+    expect(result.code).toBe(1);
+    expect(result.err).toContain(file + ' ' + rule);
+  });
+  it('allows a measured zero, the registered owner and ordinary reads', () => {
+    expect(
+      scanText(
+        'apps/web/app/api/audience/visit/route.ts',
+        'await writeDailyProfileViews(tx);',
+        rules
+      )
+    ).toEqual({});
+    expect(
+      scanText(
+        'apps/web/components/Example.tsx',
+        'return count === 0 ? empty : count',
+        rules
+      )
+    ).toEqual({});
+  });
+});
+
+import {
+  displayReading,
+  measuredValue,
+  SCREEN_PAIRS,
+  screenPair,
+} from '../../../apps/web/lib/analytics/invariants.ts';
+
+const screens = /** @type {Array<keyof typeof SCREEN_PAIRS>} */ (
+  Object.keys(SCREEN_PAIRS)
+);
+describe.each(screens)('%s display pair', name => {
+  it.each(['loading', 'zero', 'partial', 'one', 'many'])(
+    'preserves %s independently of the peer',
+    state => {
+      const n = state === 'zero' ? 0 : state === 'many' ? 7 : 1;
+      const value = displayReading(n, state === 'loading', state === 'partial');
+      const peer = displayReading(n + 1, false);
+      const readings = {
+        visits: value,
+        latestActions: peer,
+        streamingClicks: peer,
+        profile_views: value,
+        unique_users: peer,
+        total_clicks: value,
+        listen_clicks: peer,
+        tip_link_visits: peer,
+        activeTodoCount: value,
+        waitingTaskCount: peer,
+        pendingCount: value,
+        totalClicks: value,
+        last7DaysClicks: peer,
+        plan: displayReading(
+          n ? 'trial' : 'free',
+          state === 'loading',
+          state === 'partial'
+        ),
+        isPro: displayReading(false, false),
+        used: value,
+        limit: peer,
+      };
+      const [left, right] = SCREEN_PAIRS[name];
+      const [first, second] = screenPair(name, readings);
+      expect(first).toEqual(readings[left]);
+      expect(second).toEqual(readings[right]);
+      expect(first.state).toBe(
+        ['loading', 'partial'].includes(state) ? state : 'measured'
+      );
+      expect(measuredValue(value)).toBe(
+        ['loading', 'partial'].includes(state) ? undefined : n
+      );
+      expect(measuredValue(readings.isPro)).toBe(false);
+      expect(
+        screenPair(name, {
+          ...readings,
+          [right]: displayReading(undefined, false),
+        })[1].state
+      ).toBe('unreported');
+    }
+  );
+});

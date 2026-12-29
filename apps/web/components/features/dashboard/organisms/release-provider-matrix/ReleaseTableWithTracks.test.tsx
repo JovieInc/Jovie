@@ -12,6 +12,8 @@ import { createMockRelease } from '@/tests/test-utils/factories';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import type { ProviderConfig } from './ReleaseTable.types';
 
+vi.mock('@/lib/library/artist-copy', () => ({ requestReleaseCopy: vi.fn() }));
+
 const mocks = vi.hoisted(() => ({ isMobile: false }));
 
 vi.mock('@/hooks/useBreakpoint', () => ({
@@ -144,6 +146,7 @@ describe('ReleaseTableWithTracks certificate', () => {
     const { container, props } = renderTable();
 
     const table = await screen.findByRole('table');
+    expect(table.style.getPropertyValue('--table-row-height')).toBe('40px');
     expect(within(table).getByText('2025')).toBeInTheDocument();
     expect(screen.getAllByRole('row')).toHaveLength(3);
     expect(screen.getByTestId('release-row')).toHaveTextContent(
@@ -155,16 +158,24 @@ describe('ReleaseTableWithTracks certificate', () => {
     expect(props.onEdit).toHaveBeenCalledWith(single);
   });
 
-  it('copies a smart link through onCopy from the context menu', async () => {
+  it('copies the resolved artist link from the context menu', async () => {
+    const { requestReleaseCopy } = await import('@/lib/library/artist-copy');
+    const url = 'https://jov.ie/artist/skyline-dreams?key=fixture';
+    vi.mocked(requestReleaseCopy).mockResolvedValueOnce(url);
     const user = userEvent.setup();
     const { props } = renderTable();
 
     await openRowMenu('Skyline Dreams');
     await user.click(screen.getByRole('menuitem', { name: 'Copy Smart Link' }));
-    expect(props.onCopy).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(props.onCopy).mock.calls[0][0]).toContain(
-      '/r/skyline-dreams--release_1'
-    );
+    expect(requestReleaseCopy).toHaveBeenCalledTimes(1);
+    expect(requestReleaseCopy).toHaveBeenCalledWith({
+      profileId: album.profileId,
+      releaseId: album.id,
+      title: album.title,
+      path: '/r/skyline-dreams--release_1',
+    });
+    expect(await navigator.clipboard.readText()).toBe(url);
+    expect(props.onCopy).not.toHaveBeenCalled();
   });
 
   it('withholds the smart link of a locked release', async () => {

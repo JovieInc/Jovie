@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
+import { globSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import test from 'node:test';
+import { SETTINGS_CAPTURE_SECTIONS } from '../../../.github/scripts/pr-visual-capture-shell.mjs';
 import {
   routeChangedFiles,
   SIGNIN_CAPTURE_ROUTE,
@@ -103,4 +106,24 @@ test('Ovie OAuth protocol files use source checks and preserve capture for UI ro
   assert.deepEqual(routeChangedFiles([...backend, ui]).missingCoverage, [
     { file: ui, reason: 'unsupported-surface' },
   ]);
+});
+
+test('a new or renamed Settings page cannot ship without its capture section', () => {
+  const settings = 'apps/web/app/app/(shell)/settings';
+  const found = globSync('**/*.tsx', { cwd: settings })
+    .filter(file => !/\.(test|stories)\.tsx$/.test(file))
+    .flatMap(file => [
+      ...readFileSync(path.join(settings, file), 'utf8').matchAll(
+        /<SettingsSection\s+id='([^']+)'\s+title='([^']+)'/g
+      ),
+    ])
+    // Profile shows this same title while it loads, so it proves nothing.
+    .filter(([, id]) => id !== 'artist-profile')
+    .map(([, id, title]) => `${id}: ${title}`);
+  assert.deepEqual(
+    found.sort(),
+    Object.values(SETTINGS_CAPTURE_SECTIONS)
+      .map(({ id, title }) => `${id}: ${title}`)
+      .sort()
+  );
 });

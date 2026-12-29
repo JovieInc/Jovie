@@ -44,6 +44,15 @@ vi.mock('@/lib/stripe/config', () => ({
 }));
 
 import { POST } from '@/app/api/stripe/checkout/route';
+import {
+  LockedPriceUnavailable,
+  resolveCheckoutPrice,
+} from '@/lib/billing/price-lock-checkout';
+import {
+  buildPriceLockSnapshot,
+  getCurrentPriceVersion,
+} from '@/lib/billing/price-versions';
+import { stubCheckoutClaimState } from '@/tests/fixtures/checkout-claim-state';
 
 const LIST_LOCK = {
   plan: 'pro',
@@ -60,6 +69,7 @@ const LIST_LOCK = {
 describe('POST /api/stripe/checkout price lock', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    stubCheckoutClaimState();
     mockResolveCheckoutPriceForUser.mockImplementation(
       async (_userId: string, priceId: string) => ({
         decision: { kind: 'list', priceId },
@@ -88,6 +98,82 @@ describe('POST /api/stripe/checkout price lock', () => {
     lock: LIST_LOCK,
   });
 
+  it('explains a lock refusal without starting a payment or alerting twice', async () => {
+    mockGetCachedAuth.mockResolvedValue({ userId: crypto.randomUUID() });
+    mockResolveCheckoutPriceForUser.mockRejectedValueOnce(
+      new LockedPriceUnavailable()
+    );
+    const response = await POST(
+      new NextRequest('http://localhost/api/stripe/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          priceId: 'current',
+          source: 'onboarding',
+          humanConfirmed: true,
+        }),
+      })
+    );
+    expect(response.status).toBe(409);
+    expect((await response.json()).error).toMatch(/locked price/);
+    expect(mockCreateCheckoutSession).not.toHaveBeenCalled();
+    const { captureCriticalError } = await import('@/lib/error-tracking');
+    expect(captureCriticalError).not.toHaveBeenCalled();
+  });
+
+  it.each([false, true])(
+    'honors signup on /onboarding/checkout after the list moves (legacy collision %s)',
+    async legacy => {
+      const lock = buildPriceLockSnapshot({
+        source: 'signup',
+        now: new Date('2026-11-01'),
+        currentId: 'pro-2026-10-20-m12',
+        stripePriceIds: { monthly: 'original', yearly: null },
+      });
+      const current = getCurrentPriceVersion();
+      const mapping = {
+        plan: current.plan,
+        interval: 'month' as const,
+        amount: current.monthlyUsd * 100,
+        legacy,
+      };
+      mockGetCachedAuth.mockResolvedValue({ userId: crypto.randomUUID() });
+      mockGetActivePriceIds.mockReturnValue(['current']);
+      mockGetPriceMappingDetails.mockReturnValue(mapping);
+      mockResolveCheckoutPriceForUser.mockImplementation(
+        async (_, requestedPriceId) => ({
+          lock,
+          decision: resolveCheckoutPrice({
+            lock,
+            requestedPriceId,
+            requestedMapping: mapping,
+          }),
+        })
+      );
+      mockCreateCheckoutSession.mockResolvedValue({
+        url: 'https://example.org',
+      });
+      const response = await POST(
+        new NextRequest('http://localhost/api/stripe/checkout', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            priceId: 'current',
+            source: 'onboarding',
+            humanConfirmed: true,
+          }),
+        })
+      );
+      expect(response.status).toBe(200);
+      expect(mockCreateCheckoutSession).toHaveBeenCalledWith(
+        expect.objectContaining({
+          priceId: 'original',
+          lockedPrice: expect.objectContaining({ amountCents: 1200 }),
+        })
+      );
+    }
+  );
+
   it('charges the locked price, not the list price the browser sent', async () => {
     mockGetCachedAuth.mockResolvedValue({ userId: 'user_123' });
     mockResolveCheckoutPriceForUser.mockResolvedValue(lockedDecision(true));
@@ -99,7 +185,7 @@ describe('POST /api/stripe/checkout price lock', () => {
             amount: 1200,
             currency: 'usd',
             interval: 'month',
-            description: 'Artist Presence',
+            description: 'Jovie Pro',
           }
         : null
     );
@@ -165,6 +251,66 @@ describe('POST /api/stripe/checkout price lock', () => {
     );
 
     expect(response.status).toBe(400);
+    expect(mockCreateCheckoutSession).not.toHaveBeenCalled();
+  });
+
+  const buy = (body: Record<string, unknown>) =>
+    POST(
+      new NextRequest('http://localhost/api/stripe/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ priceId: 'price_123', ...body }),
+      })
+    );
+
+  it.each([
+    [{}, '/onboarding/checkout?'],
+    [{ source: 'in_app', returnTo: '/app/chat' }, '/onboarding/checkout?'],
+    [{ source: 'youtube_thumbnails' }, '/billing/youtube-thumbnails'],
+    [{ proofTermsShown: 'true' }, '/onboarding/checkout?'],
+  ])(
+    'shows a waiting artist the claim terms before Stripe: %j',
+    async (body, path) => {
+      mockGetCachedAuth.mockResolvedValue({ userId: 'user_123' });
+      stubCheckoutClaimState('proof_pending');
+
+      const response = await buy(body);
+
+      expect((await response.json()).url).toContain(path);
+      expect(mockCreateCheckoutSession).not.toHaveBeenCalled();
+    }
+  );
+
+  it('lets a waiting artist pay once they saw the terms', async () => {
+    mockGetCachedAuth.mockResolvedValue({ userId: 'user_123' });
+    stubCheckoutClaimState('proof_pending');
+    mockCreateCheckoutSession.mockResolvedValue({
+      id: 'cs_1',
+      url: 'https://checkout.stripe.com/pay/cs_1',
+    });
+
+    const response = await buy({ proofTermsShown: true });
+
+    expect((await response.json()).url).toBe(
+      'https://checkout.stripe.com/pay/cs_1'
+    );
+  });
+
+  it('never sells to an artist we turned down', async () => {
+    mockGetCachedAuth.mockResolvedValue({ userId: 'user_123' });
+    stubCheckoutClaimState('turned_down');
+
+    const response = await buy({ proofTermsShown: true });
+
+    expect((await response.json()).url).toContain('/claim?state=turned_down');
+    expect(mockCreateCheckoutSession).not.toHaveBeenCalled();
+  });
+
+  it('starts no checkout when the claim cannot be read', async () => {
+    mockGetCachedAuth.mockResolvedValue({ userId: 'user_123' });
+    stubCheckoutClaimState().mockRejectedValue(new Error('db down'));
+
+    expect((await buy({})).status).toBe(500);
     expect(mockCreateCheckoutSession).not.toHaveBeenCalled();
   });
 });

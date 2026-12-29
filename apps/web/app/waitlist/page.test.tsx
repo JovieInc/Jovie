@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   gateEnabled: vi.fn(),
   signupClosed: vi.fn(),
   held: vi.fn(),
+  accountEntry: vi.fn(),
 }));
 
 vi.mock('next/navigation', () => ({
@@ -26,7 +27,8 @@ vi.mock('@/lib/waitlist/settings', () => ({
   isWaitlistGateEnabled: mocks.gateEnabled,
 }));
 vi.mock('@/lib/waitlist/held-admission', () => ({
-  isHeldByUnreadyChecks: mocks.held,
+  readReturnOptions: mocks.held,
+  readAccountEntryId: mocks.accountEntry,
 }));
 vi.mock('@/lib/waitlist/public-signup-gate', () => ({
   isPublicSignupClosed: mocks.signupClosed,
@@ -43,6 +45,8 @@ vi.mock('@/components/site/MarketingPageContractMarkers', () => ({
 
 import WaitlistPage from './page';
 
+const noReturn = { recheckAdmission: false, placesOpenAt: null };
+
 describe('waitlist receipt reload', () => {
   beforeEach(() => {
     vi.stubEnv('PUBLIC_NOAUTH_SMOKE', '0');
@@ -58,7 +62,7 @@ describe('waitlist receipt reload', () => {
     mocks.signupClosed.mockReturnValue(true);
     mocks.access.mockResolvedValue({ entryId: null, status: null });
     mocks.reservedHandle.mockResolvedValue(null);
-    mocks.held.mockResolvedValue(false);
+    mocks.held.mockResolvedValue(noReturn);
   });
 
   afterEach(() => vi.unstubAllEnvs());
@@ -67,7 +71,9 @@ describe('waitlist receipt reload', () => {
     mocks.resolve.mockResolvedValue({ state: 'UNAUTHENTICATED', context: {} });
     mocks.signupClosed.mockReturnValue(false);
 
-    await expect(WaitlistPage()).rejects.toThrow('redirect:/claim?plan=pro');
+    await expect(WaitlistPage()).rejects.toThrow(
+      'redirect:/start?plan=pro&interval=month'
+    );
     expect(mocks.access).not.toHaveBeenCalled();
   });
 
@@ -76,7 +82,7 @@ describe('waitlist receipt reload', () => {
 
     const result = await WaitlistPage();
 
-    expect(result.props.children.props.signupClosed).toBe(true);
+    expect(result.props.children.props.children.props.signupClosed).toBe(true);
     expect(mocks.access).not.toHaveBeenCalled();
   });
 
@@ -86,6 +92,28 @@ describe('waitlist receipt reload', () => {
 
     expect(receipt.props.outcome).toBe('receipt_unavailable');
     expect(receipt.props.email).toBe('test@example.com');
+  });
+
+  it('shows the saved address but keeps the reason on the server with the public gate off', async () => {
+    mocks.gateEnabled.mockResolvedValue(false);
+    mocks.resolve.mockResolvedValue({
+      state: 'WAITLIST_PENDING',
+      dbUserId: 'account',
+      context: { email: 'artist@example.com' },
+    });
+    mocks.accountEntry.mockResolvedValue('entry');
+    mocks.reservedHandle.mockResolvedValue('miravale');
+    mocks.held.mockResolvedValue({
+      ...noReturn,
+      hold: 'hold_auto_accept_disabled',
+    });
+    const result = await WaitlistPage();
+    expect(mocks.accountEntry).toHaveBeenCalledWith('account');
+    expect(result.props.children.props).toMatchObject({
+      reservedHandle: 'miravale',
+    });
+    expect(result.props.children.props).not.toHaveProperty('hold');
+    expect(mocks.access).not.toHaveBeenCalled();
   });
 
   it('passes the held handle to the pending receipt so copy can claim it', async () => {
@@ -109,12 +137,13 @@ describe('waitlist receipt reload', () => {
   it.each([
     [
       'our own checks held the artist',
-      () => mocks.held.mockResolvedValue(true),
+      () =>
+        mocks.held.mockResolvedValue({ ...noReturn, recheckAdmission: true }),
       true,
     ],
     [
       'the hold has another cause',
-      () => mocks.held.mockResolvedValue(false),
+      () => mocks.held.mockResolvedValue(noReturn),
       false,
     ],
     [
@@ -133,17 +162,36 @@ describe('waitlist receipt reload', () => {
 
       const result = await WaitlistPage();
 
-      expect(result.props.recheckAdmission).toBe(due);
+      expect(result.props.children.props.recheckAdmission).toBe(due);
       expect(result.props.children.props.email).toBe('test@example.com');
     }
   );
+
+  it('tells the receipt when places open, so an artist held by a full day can come back', async () => {
+    mocks.access.mockResolvedValue({
+      entryId: 'entry_1',
+      status: 'waitlisted',
+    });
+    mocks.held.mockResolvedValue({
+      ...noReturn,
+      placesOpenAt: '2026-12-25T00:00:00.000Z',
+    });
+
+    const result = await WaitlistPage();
+    expect(result.props.children.props.recheckAdmission).toBe(false);
+    expect(result.props.children.props.placesOpenAt).toBe(
+      '2026-12-25T00:00:00.000Z'
+    );
+  });
 
   it('smoke runtime: hands an anonymous visitor to the Pro claim entry with signup open (prod parity)', async () => {
     vi.stubEnv('PUBLIC_NOAUTH_SMOKE', '1');
     mocks.resolve.mockResolvedValue({ state: 'UNAUTHENTICATED', context: {} });
     mocks.signupClosed.mockReturnValue(false);
 
-    await expect(WaitlistPage()).rejects.toThrow('redirect:/claim?plan=pro');
+    await expect(WaitlistPage()).rejects.toThrow(
+      'redirect:/start?plan=pro&interval=month'
+    );
     expect(mocks.access).not.toHaveBeenCalled();
   });
 
@@ -154,7 +202,7 @@ describe('waitlist receipt reload', () => {
 
     const result = await WaitlistPage();
 
-    expect(result.props.children.props.signupClosed).toBe(true);
+    expect(result.props.children.props.children.props.signupClosed).toBe(true);
   });
 
   it('smoke runtime: open signup redirects without auth or a database', async () => {
@@ -162,7 +210,9 @@ describe('waitlist receipt reload', () => {
     mocks.resolve.mockClear();
     mocks.signupClosed.mockReturnValue(false);
 
-    await expect(WaitlistPage()).rejects.toThrow('redirect:/claim?plan=pro');
+    await expect(WaitlistPage()).rejects.toThrow(
+      'redirect:/start?plan=pro&interval=month'
+    );
     expect(mocks.resolve).not.toHaveBeenCalled();
   });
 });

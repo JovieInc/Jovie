@@ -12,10 +12,12 @@
  * they skip that import cost. Every other global below applies to both.
  */
 
+import { AsyncLocalStorage } from 'node:async_hooks';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, expect, vi } from 'vitest';
+import { afterAll, afterEach, expect, vi } from 'vitest';
 import { releaseIdleAuthClient } from './auth-client-test-hooks';
+import { settleDetachedWork } from './settle-detached-work';
 
 const appRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -88,7 +90,41 @@ export function runUnwindSteps(steps: Array<() => void>): void {
   if (errors.length > 0) throw errors[0];
 }
 
-if (isolationOff) {
+if (isolationOff && typeof window === 'undefined') {
+  // Match Next's Node bootstrap before any file can cache next/headers
+  // with its unavailable-storage fallback in the shared CommonJS registry.
+  if (!('AsyncLocalStorage' in globalThis)) {
+    Object.assign(globalThis, { AsyncLocalStorage });
+  }
+  // A cached application module can keep the previous file's mocked imports.
+  // Reset before collection and preserve file-scoped spies until the suite ends.
+  vi.resetModules();
+  // Vitest tracks stubbed values on the original object. Some suites replace
+  // process.env, so restoring its keys alone leaves later stubs disconnected.
+  const originalEnv = process.env;
+  const env = { ...originalEnv };
+  afterAll(async () => {
+    vi.useRealTimers();
+    // Before the mocks go, so the work ends in the file that started it.
+    const [settled] = await Promise.allSettled([settleDetachedWork()]);
+    runUnwindSteps([
+      () => {
+        if (settled.status === 'rejected') throw settled.reason;
+      },
+      () => vi.restoreAllMocks(),
+      () => vi.unstubAllEnvs(),
+      () => vi.unstubAllGlobals(),
+      () => vi.useRealTimers(),
+      () => {
+        if (process.env !== originalEnv) process.env = originalEnv;
+        for (const key of Object.keys(process.env)) {
+          if (!(key in env)) delete process.env[key];
+        }
+        Object.assign(process.env, env);
+      },
+    ]);
+  });
+} else if (isolationOff) {
   afterEach(() => {
     runUnwindSteps([
       // 1-2. Testing Library unmounts, then the auth client is disposed while
@@ -138,6 +174,12 @@ vi.mock('react', async () => {
 
 // `server-only` throws when imported in non-Next runtimes; tests should noop it.
 vi.mock('server-only', () => ({}));
+
+// Publishing a page starts an email nobody awaits. With no request to hold it
+// open, it lands in whichever file this worker runs next and fails that one.
+vi.mock('@/lib/email/first-publication', () => ({
+  firstPublication: vi.fn(),
+}));
 
 // Mock @sentry/nextjs globally to prevent heavy SDK initialization (~50-70KB)
 // from causing test timeouts. Route handlers import @/lib/error-tracking which

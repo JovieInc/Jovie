@@ -12,11 +12,9 @@ import { Suspense } from 'react';
 import { HypotheticalDilutionPreview } from '@/components/features/admin/investors/HypotheticalDilutionPreview';
 import { AdminPage } from '@/components/features/admin/layout/AdminPage';
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
-import { UnifiedTableSkeleton } from '@/components/organisms/table';
 import { PersonCell } from '@/components/organisms/table/atoms/PersonCell';
 import { APP_ROUTES } from '@/constants/routes';
 import { requireCurrentAdminPageAccess } from '@/lib/admin/page-access';
-import type { ColumnDef } from '@/lib/tanstack-table';
 import { cn } from '@/lib/utils';
 import {
   InvestorTable,
@@ -26,6 +24,7 @@ import {
   InvestorTableHeaderCell,
   InvestorTableHeaderRow,
   InvestorTableRow,
+  InvestorTableSkeleton,
 } from './_components/InvestorTablePrimitives';
 import { loadAdminInvestorPipelineData } from './investors-data';
 import { TokenCopyButton } from './TokenCopyButton';
@@ -36,73 +35,6 @@ export const metadata: Metadata = {
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-
-type InvestorPipelineSkeletonRow = {
-  readonly label: string;
-  readonly investor: string;
-  readonly stage: string;
-  readonly score: string;
-  readonly views: string;
-  readonly lastViewed: string;
-  readonly status: string;
-};
-
-const INVESTOR_TABLE_MIN_WIDTH = '760px';
-
-const INVESTOR_TABLE_SKELETON_COLUMNS = [
-  {
-    id: 'label',
-    header: 'Label',
-    size: 200,
-    minSize: 180,
-  },
-  {
-    id: 'investor',
-    header: 'Investor',
-    size: 150,
-    minSize: 140,
-  },
-  {
-    id: 'stage',
-    header: 'Stage',
-    size: 100,
-    minSize: 96,
-  },
-  {
-    id: 'score',
-    header: 'Score',
-    size: 64,
-    minSize: 56,
-  },
-  {
-    id: 'views',
-    header: 'Views',
-    size: 64,
-    minSize: 56,
-  },
-  {
-    id: 'lastViewed',
-    header: 'Last Viewed',
-    size: 110,
-    minSize: 96,
-  },
-  {
-    id: 'status',
-    header: 'Status',
-    size: 72,
-    minSize: 64,
-  },
-] satisfies ColumnDef<InvestorPipelineSkeletonRow, unknown>[];
-
-const INVESTOR_TABLE_SKELETON_COLUMN_CONFIG = [
-  { variant: 'release' as const, width: '100%' },
-  { variant: 'person' as const, width: '100%' },
-  { variant: 'badge' as const, width: '72px' },
-  { variant: 'text' as const, width: '40px' },
-  { variant: 'text' as const, width: '40px' },
-  { variant: 'meta' as const, width: '100%' },
-  { variant: 'badge' as const, width: '72px' },
-];
 
 /**
  * Admin investor pipeline dashboard.
@@ -307,13 +239,7 @@ function TokenDisplay({ token }: { readonly token: string }) {
 function TableSkeleton() {
   return (
     <ContentSurfaceCard className='overflow-hidden p-0'>
-      <UnifiedTableSkeleton<InvestorPipelineSkeletonRow>
-        columns={INVESTOR_TABLE_SKELETON_COLUMNS}
-        skeletonRows={5}
-        skeletonColumnConfig={INVESTOR_TABLE_SKELETON_COLUMN_CONFIG}
-        rowMode='dense'
-        minWidth={INVESTOR_TABLE_MIN_WIDTH}
-      />
+      <InvestorTableSkeleton />
     </ContentSurfaceCard>
   );
 }

@@ -117,13 +117,13 @@ describe('LinksPageClient', () => {
     expect(clicksValue.closest('td')?.className).toContain('text-right');
   });
 
-  it('renders through the shared UnifiedTable with dense shared rows', () => {
+  it('renders through UnifiedTable with canonical shared rows', () => {
     renderLinksWorkspace(
       <LinksPageClient rows={[baseRow, { ...baseRow, id: 'row-2' }]} />
     );
 
     const table = screen.getByRole('table');
-    expect(table).toHaveAttribute('data-table-row-mode', 'dense');
+    expect(table).toHaveAttribute('data-table-row-mode', 'compact');
     const row = screen.getByTestId('links-row-row-1');
     expect(row.className).toContain('system-b-table-row-shell');
     expect(row.className).toContain('system-b-table-row-hover');
@@ -259,29 +259,19 @@ describe('LinksPageClient', () => {
 
     await user.click(screen.getByRole('tab', { name: 'Where To Share' }));
     const shareTab = screen.getByTestId('links-inspector-tab-share');
-    const copyTracked = within(shareTab).getByTestId('links-copy-tracked-link');
-    expect(copyTracked).toHaveAttribute('data-action-id', 'copy-tracked-link');
-    expect(copyTracked).toHaveAccessibleName('Copy Tracked Link');
+    expect(
+      within(shareTab).getByRole('button', { name: 'Copy Link For' })
+    ).toBeVisible();
     expect(shareTab).toHaveTextContent('17 7d clicks');
-
     await user.click(screen.getByRole('button', { name: 'More actions' }));
     expect(
-      await screen.findByRole('menuitem', { name: 'Copy Tracked Link' })
-    ).toBeInTheDocument();
+      await screen.findByRole('menuitem', { name: 'Copy Link For' })
+    ).toBeVisible();
     await user.keyboard('{Escape}');
-
-    await user.click(
-      within(screen.getByTestId('links-inspector-tab-share')).getByTestId(
-        'links-copy-tracked-link'
-      )
-    );
-    expect(copyToClipboardMock).toHaveBeenCalled();
-    expect(
-      await screen.findByRole('button', { name: 'Copied Tracked Link' })
-    ).toBeInTheDocument();
+    await user.click(within(shareTab).getByTestId('links-copy-link'));
+    expect(copyToClipboardMock).toHaveBeenCalledWith(baseRow.jovieUrl);
   });
-
-  it('keeps Copy Tracked Link when the clipboard write fails from the rail', async () => {
+  it('keeps Copy Link when the clipboard write fails from the rail', async () => {
     copyToClipboardMock.mockResolvedValue(false);
     const user = userEvent.setup();
     renderLinksWorkspace(<LinksPageClient rows={[baseRow]} />);
@@ -290,11 +280,11 @@ describe('LinksPageClient', () => {
       screen.getByRole('button', { name: 'jov.ie/tim/midnight-city' })
     );
     await user.click(screen.getByRole('tab', { name: 'Where To Share' }));
-    await user.click(screen.getByRole('button', { name: 'Copy Tracked Link' }));
+    await user.click(screen.getByRole('button', { name: 'Copy Link' }));
 
     expect(copyToClipboardMock).toHaveBeenCalled();
     expect(
-      screen.getByRole('button', { name: 'Copy Tracked Link' })
+      screen.getByRole('button', { name: 'Copy Link' })
     ).toBeInTheDocument();
   });
 

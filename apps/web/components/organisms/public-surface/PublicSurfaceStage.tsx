@@ -6,6 +6,8 @@ export interface PublicSurfaceStageProps {
   readonly children: React.ReactNode;
   readonly className?: string;
   readonly panelClassName?: string;
+  /** `none` drops the desktop card so the content sits straight on the page. */
+  readonly frame?: 'card' | 'none';
   /** Optional content rendered below the stage card (desktop growth footer). */
   readonly afterPanel?: React.ReactNode;
 }
@@ -14,6 +16,7 @@ export function PublicSurfaceStage({
   children,
   className,
   panelClassName,
+  frame = 'card',
   afterPanel,
 }: Readonly<PublicSurfaceStageProps>) {
   return (
@@ -29,11 +32,15 @@ export function PublicSurfaceStage({
         <div
           className={cn(
             // Do not stretch the phone-frame to full viewport height (JOV-3544).
-            'relative flex h-full w-full max-w-(--profile-shell-max-width) flex-col overflow-clip bg-(--profile-content-bg) md:mx-auto md:h-auto md:max-h-[min(920px,calc(100dvh-64px))] md:min-h-0 md:overflow-hidden md:rounded-(--profile-card-radius) md:border md:border-(--profile-panel-border) md:shadow-(--profile-panel-shadow)',
+            'relative flex h-full w-full max-w-(--profile-shell-max-width) flex-col md:mx-auto md:h-auto md:min-h-0',
+            frame === 'card' &&
+              'overflow-clip bg-(--profile-content-bg) md:max-h-[min(920px,calc(100dvh-64px))] md:overflow-hidden md:rounded-(--profile-card-radius) md:border md:border-(--profile-panel-border) md:shadow-(--profile-panel-shadow)',
             panelClassName
           )}
         >
-          <div className='pointer-events-none absolute inset-0 bg-(--profile-panel-gradient)' />
+          {frame === 'card' ? (
+            <div className='pointer-events-none absolute inset-0 bg-(--profile-panel-gradient)' />
+          ) : null}
           {children}
         </div>
         {afterPanel}

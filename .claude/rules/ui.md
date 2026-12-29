@@ -222,9 +222,9 @@ export function MyComponent({ title, children, onAction }: MyComponentProps) {
 
 ### Card intent: no extra carding
 
-A card is any box that sets content apart with its own fill, border or shadow. The default is no card: content sits flat on its surface and is grouped by spacing, type and hairline dividers. A card is allowed only when the box says something true about the object inside it. The five allowed intents:
+A card is any box that sets content apart with its own fill, border or shadow. The default is no card: content sits flat on its surface and is grouped by space and type. A divider appears only when truly needed, and it fades out at both ends ([taste sheet](../../docs/design-system/TASTE.md) rule 13); existing hairlines are the baseline, so add none. A card is allowed only when the box says something true about the object inside it. The five allowed intents:
 
-1. `transient`: it appears and goes away (toast, popover, menu, dialog, hover preview, inline notice the user dismisses).
+1. `transient`: it appears and goes away (toast, popover, menu, dialog, hover preview, inline notice the user dismisses). A row docked in the sidebar is not one of these: it sits there until dealt with, so it stays flat until you point at it. What's new is the one sidebar card, with its picture and no border.
 2. `movable`: the user drags, reorders, pins or dismisses the object (kanban card, sortable row, draggable chip).
 3. `collection`: one of a set of peer objects the user browses or compares (carousel, gallery, grid of releases or artists, pricing tiers, opportunity cards).
 4. `selectable`: the whole box is one target that opens or selects one entity (option card, link card).
@@ -309,30 +309,26 @@ saturated but refined, never primary-colored or cartoonish.
    Accents are small in area. No single accent carries more visual weight than
    its peers: same tint strength and size per item. No accent is a full-bleed
    page or hero fill.
-3. **Light, not paint.** An accent shows up as an edge, ring, dot, underline or
-   glow, or at most a faint soft (.12) tint behind a single peer item. Never a
-   solid fill on a card, section, panel or button. Text and CTAs stay neutral,
+3. **Light, not paint.** An accent shows up as light: an edge, ring, glow or a
+   mark in a chart. Never text, a fill (soft tints included) or an icon tint. Text and CTAs stay neutral,
    except the focus/link ion.
 4. **One accent per section; rotate only to encode.** A section gets one
    accent. Rotate accents across items only when each color encodes a distinct
    series or value: six progress bars for five companies each with a
-   benchmark, metrics where each value has its own color, or a spec grid where
-   only the icons rotate and the rest stays black and white. When one item is
+   benchmark, metrics where each value has its own color, or chart marks where
+   only the marks rotate and the rest stays black and white. When one item is
    highlighted among peers (three pricing cards with one picked), only that
    item gets the one accent; never rotate colors to decorate peers. One item
    never carries two colors (Tim, 2026-12-14).
-5. **Fixed order: ion, ultra, pulse, mint, red.** Orange is not a Jovie
-   accent (Tim, 2026-12-05: 90%+ of every frame grayscale or blue, purple,
-   pink). Blue, purple and
-   pink come first. Green and red come last. A rotation list equals this order
-   or a prefix of it. Two adjacent items never share an accent.
-6. **Green and red mean success and failure.** As a decorative or series color,
-   mint and red need a set of 6 or more peers (`GREEN_RED_MIN_SET`). Sets of 5
-   or fewer rotate only ion, ultra and pulse, wrapping in order so adjacent
-   items never match. In a set of 1 to 4 items, and
-   at 5, never use green or red as decoration; only real success and error
-   status may. Status components are exempt by role (status props, variants),
-   not by path. Use `getRotationAccent(index, setSize)` from
+5. **Fixed order: ion, ultra, pulse.** Accents are blue, purple and pink only
+   (Tim, 2026-12-05: 90%+ of every frame grayscale or blue, purple, pink).
+   Orange, mint and red are never accents. A rotation list equals this order
+   or a prefix of it, wrapping so two adjacent items never share an accent.
+6. **Green, amber and red mean status.** They appear only as real success,
+   warning and error status, beside a word or icon, at any set size; never as
+   decoration or a series color ([taste sheet](../../docs/design-system/TASTE.md)
+   rule 7). The legacy `GREEN_RED_MIN_SET` pool is being removed. Status
+   components are exempt by role (status props, variants), not by path. Use `getRotationAccent(index, setSize)` from
    `apps/web/lib/ui/accent-palette.ts` for dynamic sets.
 7. **No two-tone gradients, anywhere.** A gradient, shader or background uses
    one accent and shades of that hue, peaking at the exact token value. An
@@ -370,7 +366,7 @@ only neutral black falloff. Fades and light reveals in images are strongly asymm
 a lit wedge, and the rest to black. Separator lines and edge lights differ: they
 fade out at both ends (ASR-051). Image-generation prompt templates name
 the single hue and forbid secondary hues. Orange as a scene or cue color, and
-a literal triad, stay forbidden. The orange, red, and green rotation above
+a literal triad, stay forbidden. The item rotation above
 does not apply to these marketing images or section accents. The prose
 frontend skill (summer-config `skills/frontend-skill`) ranks itself below this
 contract and carries none of these accent or imagery rules; this contract wins. Blocking source checks are
@@ -392,11 +388,14 @@ Hard product and marketing rules from `DESIGN.md`. Not aesthetic taste.
 
 ### Locked Marketing Geometry and Review
 
-- Marketing pill controls are visibly 28px high inside a 44px minimum target,
+- Marketing controls are visibly 32px high inside a 44px minimum target,
   except the header CTA pill: 18px on the wordmark x-height band (Tim,
   2026-12-05 05:37Z: "the cta button needs to match it as one continuous bar for
   the most optical weight minus the j"). The 44px target stays.
-- The header wordmark is 24px, the O opening into "Jovie" (Tim, 2026-12-04), and shares the control alignment. The standalone O mark stays 32px. Tokens: `--mk-wordmark-height`, `--mk-header-height` (64px).
+- The logo is the name alone: its o is the mark. The mark alone is for app
+  icons and spots too tight for the name. Never both side by side (Tim,
+  2026-12-23, JOV-17949).
+- The header wordmark is 24px, with no reveal or motion, and shares the control alignment. The standalone O mark stays 32px. Tokens: `--mk-wordmark-height`, `--mk-header-height` (64px).
 - Decorative icons and emoji have no border, ring, circle, or badge container.
 - Reuse one canonical component family; encode supported states as variants and
   consume instances. Do not create route-local masters.
@@ -442,9 +441,9 @@ tertiary, ghost, or `PageToolbarActionButton` treatment.
 
 ### Tables and lists (Linear parity)
 
-Measured against Linear's list (40-44px rows, 13px medium titles, tertiary meta, dot-or-icon status, hairline label pills, no row numbers, no empty columns).
+Measured against Linear's list (40px rows, 13px medium titles, tertiary meta, dot-or-icon status, hairline label pills, no row numbers, no empty columns).
 
-- Row height: user-facing rows are at least 40px (`rowMode='compact'`, single line) and 44px (`list`) or taller for two-line content. `dense` (32px) is for admin/debug tools only. `table-density-contract.test.tsx` ratchets `dense`/`rowHeight={32}` call sites down to 0.
+- Row height: use `rowMode='compact'` for every table, including admin. The shared geometry in `apps/web/lib/constants/layout.ts` sets 40px for loaded rows, skeletons and scroll estimates. Headers stay 32px. Phone lists use 48px rows with two lines of text.
 - Type: primary cell text is `system-b-table-primary-text` (13px) `font-medium text-primary-token`; secondary and meta text is `text-app` (12px) `text-tertiary-token`. Row-mode custom properties own row height; cells set horizontal padding only.
 - Status is quiet: a dot or icon plus text (`StatusCell`), never a filled pill. Pills are for labels and tags only: hairline, no fill, at most 20px tall (`TableBadge`). Keep semantic color on the dot/icon/text.
 - No row-number column on user-facing tables. `rowNumber` is for admin/debug tables only.
@@ -480,6 +479,7 @@ absent.
 - The company line “Be found. Be understood.” is locked. The homepage H1 is “Make your work easy to find.” (Tim, 2026-11-29).
 - The homepage is never an audience route (Tim, 2026-11-29: “repeatedly i have insisted the homepage be icp agnoistic”). Never exempt a homepage file, and never propose music- or segment-specific homepage copy, headline options included.
 - `scripts/invariants/icp-language/check.mjs` is a blocking PR Ready check. Existing hits are a shrink-only baseline. See MKT-D16 in `docs/marketing/DESIGN_INVARIANTS.md`.
+- In-app surfaces apply the same rule per creator type (JOV-9679). Segment-specific advice, features and notifications live in the tagged registry `apps/web/lib/creator/segment-registry.ts`. `scripts/invariants/segment-language/check.mjs` ratchets untagged music words in in-app string literals (shrink-only). An unknown segment gets neutral language.
 
 ### Quiet Surfaces: Hard Bans (founder, 2026-10-28)
 
@@ -490,6 +490,12 @@ absent.
 - **Composite fields (prefix/suffix, search pill, composer) use `CompositeField`**, which owns the radius-following focus ring. Never a raw `outline`/`ring-0` on the inner input (`lint-composite-field.mjs`).
 - Rendered counterpart: `tests/e2e/marketing-noise-budget.spec.ts` (text-layer budget, icon tiles, "Step N") with deliberate-red cases for the vision critic.
 - **Imagery and hero frames pass the taste critic before done** (`scripts/vision/taste-critic.mjs`, any agent: [TASTE_LIBRARY](../../docs/design-system/TASTE_LIBRARY.md#retrieval-critic)). A `kill` or `fix` is fixed at the source, never shipped.
+
+### Email: One Layout, One Button (JOV-17955)
+
+- Every email builder composes `apps/web/lib/email/layout.ts` (`renderEmailLayout` plus its helpers). No builder writes its own HTML chrome, inline styles or colours; `apps/web/lib/email/theme.ts` picks every colour from the canonical design tokens (`apps/web/design/tokens.json`), so no email file holds a hex literal.
+- One sentence-case heading, one pill button (black on light, white on dark), quiet footer. Fan email uses `sender: { kind: 'artist' }`, which adds the single "Powered by Jovie" line.
+- Guard: `apps/web/tests/unit/lib/email/email-layout-guard.test.ts`. A new builder joins the case list in that test with a demo-artist build.
 
 ### Copy Is the Message, Never the Brief
 
@@ -594,7 +600,7 @@ This is the subtraction principle applied specifically to container boundaries. 
 
 - Hover states must not move layout or shift components without a product reason.
 - Do **NOT** use `translate`, `scale`, lift-on-hover, or floating-card motion on buttons, cards, screenshots, auth surfaces, or marketing panels as a default polish move.
-- Every clickable presses through the shared `press` utility (scale `--scale-press` and a slight darken on pointer down, spring release, darken only under reduced motion; disabled, static and busy never press). No ripple, no hardcoded press scale; see `motion.md` Press feedback.
+- Every clickable presses through the shared `press` utility (a slight darken on pointer down and nothing else; disabled, static and busy never press). Never scale on press, no ripple; see `motion.md` Press feedback.
 - Menus, panels, drawers, and sidebars may use intentional `translate`/`scale` motion for open/close because the movement communicates spatial state.
 - Prefer background-color, border-color, text-color, opacity, or shadow changes for hover feedback.
 - If motion is necessary because the UI is directly manipulating something spatial, it must be intentional and clearly tied to that interaction.

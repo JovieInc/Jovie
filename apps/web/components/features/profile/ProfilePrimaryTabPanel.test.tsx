@@ -57,10 +57,6 @@ vi.mock('@/features/profile/AboutSection', () => ({
   ),
 }));
 
-vi.mock('@/features/profile/views/ReleasesView', () => ({
-  ReleasesView: () => <div data-testid='mock-releases-view' />,
-}));
-
 const artist = PROFILE_STORY_ARTIST;
 
 const contentPrefs: Record<NotificationContentType, boolean> =
@@ -168,9 +164,39 @@ describe('ProfilePrimaryTabPanel', () => {
 
     const releases = screen.getByTestId('profile-primary-tab-releases');
     expect(releases).toBeInTheDocument();
-    expect(releases.className).toContain('-mx-(--page-pad)');
-    expect(releases.className).not.toContain('-mx-4');
+    expect(releases.className).not.toContain('-mx-(--page-pad)');
+    expect(screen.getByRole('heading', { name: 'Music' })).toHaveClass(
+      'sr-only'
+    );
     expect(screen.getByRole('heading', { name: 'Music' })).toBeInTheDocument();
+  });
+
+  it('excludes the featured song without transferring Latest to the next song', () => {
+    const song = {
+      id: 'old',
+      slug: 'older',
+      title: 'Older',
+      releaseDate: '2024-01-01',
+      releaseType: 'single',
+      artistNames: [artist.name, 'Harbour Lights'],
+      artworkUrl: null,
+    };
+    renderPanel({
+      featuredSlug: 'newest',
+      releases: [
+        song,
+        {
+          ...song,
+          id: 'new',
+          slug: 'newest',
+          title: 'Newest',
+          releaseDate: '2026-01-01',
+        },
+      ],
+    });
+    expect(screen.getByText('Single with Harbour Lights')).toBeVisible();
+    expect(screen.queryByText('Latest')).toBeNull();
+    expect(screen.queryByText('Newest')).toBeNull();
   });
 
   it('routes selected credits and contacts into the About destination (JOV-6199)', () => {
@@ -266,4 +292,22 @@ describe('ProfilePrimaryTabPanel', () => {
       /\b(?:bg|text|border)-white\b/
     );
   });
+});
+
+it('previews new music alerts without offering other topics', () => {
+  renderPanel({
+    mode: 'subscribe',
+    renderMode: 'preview',
+    isSubscribed: true,
+    previewNotificationsState: {
+      kind: 'status',
+      tone: 'success',
+      label: 'Alerts On',
+    },
+  });
+  expect(screen.getByText('Alerts On')).toBeVisible();
+  expect(
+    screen.getByText('You’ll get a short email when new music is out.')
+  ).toBeVisible();
+  expect(screen.queryByRole('switch')).toBeNull();
 });

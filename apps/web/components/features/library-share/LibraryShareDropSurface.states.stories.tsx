@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect, userEvent, within } from 'storybook/test';
 import type { LibraryShareDropPublicView } from '@/lib/library-share/types';
 import { LibraryShareDropSurface } from './LibraryShareDropSurface';
 import { WEB171_DROP_VIEW } from './LibraryShareDropSurface.stories';
@@ -58,4 +59,30 @@ export const Rtl: Story = {
 /** Expired: the share link has passed its end date. */
 export const Expired: Story = {
   args: { view: { ...WEB171_DROP_VIEW, isExpired: true } },
+};
+
+/** Error: the passphrase screen after too many attempts. */
+export const ErrorTooManyAttempts: Story = {
+  args: {
+    view: { ...WEB171_DROP_VIEW, requiresPassphrase: true, assets: [] },
+    initialUnlocked: false,
+  },
+  beforeEach: () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async (input, init) =>
+      String(input).endsWith('/unlock')
+        ? new Response(null, { status: 429 })
+        : originalFetch(input, init);
+    return () => {
+      globalThis.fetch = originalFetch;
+    };
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(canvas.getByLabelText('Passphrase'), 'guess');
+    await userEvent.click(canvas.getByRole('button', { name: 'Unlock files' }));
+    await expect(await canvas.findByRole('alert')).toHaveTextContent(
+      'Too many attempts. Try again in a few minutes.'
+    );
+  },
 };

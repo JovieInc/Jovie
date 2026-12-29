@@ -36,6 +36,7 @@ export interface SpotifyLookupResult {
 }
 
 export interface DeezerLookupResult {
+  isrc?: string;
   url: string;
   trackId: string;
   albumUrl: string | null;
@@ -45,6 +46,8 @@ export interface DeezerLookupResult {
   /** Deezer's own track title and lead artist, when the payload has them */
   title?: string;
   artistName?: string;
+  /** Track length in milliseconds, from Deezer's duration in seconds. */
+  durationMs?: number;
   /** False when Deezer says the track is not playable in the caller's country */
   readable?: boolean;
 }
@@ -95,10 +98,12 @@ export async function lookupDeezerByIsrcOutcome(
   if (outcome.status !== 'ok') return outcome;
 
   const payload = outcome.value as {
+    isrc?: unknown;
     id?: number;
     link?: string;
     preview?: string;
     title?: unknown;
+    duration?: unknown;
     readable?: unknown;
     artist?: { name?: unknown };
     album?: { id?: number; link?: string };
@@ -109,10 +114,20 @@ export async function lookupDeezerByIsrcOutcome(
   const rawPreview =
     typeof payload.preview === 'string' ? payload.preview.trim() : '';
   const previewUrl = rawPreview?.startsWith('https://') ? rawPreview : null;
+  const durationSeconds = payload.duration;
+  const durationMs =
+    typeof durationSeconds === 'number' &&
+    Number.isFinite(durationSeconds) &&
+    durationSeconds > 0
+      ? Math.round(durationSeconds * 1000)
+      : undefined;
 
   return {
     status: 'ok',
     value: {
+      ...(typeof payload.isrc === 'string'
+        ? { isrc: payload.isrc.trim().toUpperCase() }
+        : {}),
       url: payload.link,
       trackId: String(payload.id),
       albumUrl: payload.album?.link ?? null,
@@ -124,6 +139,7 @@ export async function lookupDeezerByIsrcOutcome(
       ...(typeof payload.artist?.name === 'string' && payload.artist.name.trim()
         ? { artistName: payload.artist.name.trim() }
         : {}),
+      ...(durationMs ? { durationMs } : {}),
       ...(typeof payload.readable === 'boolean'
         ? { readable: payload.readable }
         : {}),

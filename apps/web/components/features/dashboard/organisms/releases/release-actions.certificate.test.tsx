@@ -54,6 +54,20 @@ function ActionList({ items }: { readonly items: ContextMenuItemType[] }) {
   );
 }
 
+const share = vi.hoisted(() =>
+  vi.fn(async () => ({
+    assetId: 'release-1',
+    openToEveryone: true,
+    accessToken: 'unused',
+  }))
+);
+vi.mock('@/lib/library/asset-share/client-mutations', () => ({
+  requestLibraryAssetShareMutation: share,
+}));
+vi.mock('@/components/feedback', () => ({
+  toast: { success: vi.fn(), error: vi.fn() },
+}));
+
 const release: ReleaseViewModel = {
   id: 'release-1',
   profileId: 'profile-1',
@@ -76,7 +90,8 @@ const release: ReleaseViewModel = {
     },
   ],
   spotifyPopularity: null,
-  smartLinkPath: '/r/skyline-dreams',
+  smartLinkPath: '/artist/skyline-dreams',
+  isPublicLink: true,
   previewUrl: null,
   primaryIsrc: 'USABC2600001',
   upc: null,
@@ -114,11 +129,19 @@ describe('release actions certificate', () => {
     expect(onEdit).toHaveBeenCalledWith(release);
 
     await user.click(screen.getByRole('button', { name: 'Copy Smart Link' }));
-    expect(onCopy).toHaveBeenCalledWith(
-      '/r/skyline-dreams',
-      'Skyline Dreams smart link',
-      'smart-link-copy-release-1'
+    expect(share).toHaveBeenCalledWith(
+      '/api/library/asset-share',
+      'POST',
+      expect.objectContaining({
+        assetId: release.id,
+        profileId: release.profileId,
+        smartLinkPath: release.smartLinkPath,
+      })
     );
+    expect(await navigator.clipboard.readText()).toBe(
+      'https://jov.ie/artist/skyline-dreams'
+    );
+    expect(onCopy).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole('button', { name: 'Open in Spotify' }));
     expect(open).toHaveBeenCalledWith(
@@ -130,6 +153,26 @@ describe('release actions certificate', () => {
     expect(screen.queryByTestId('submenu-release-status')).toBeNull();
   });
 
+  it('keeps a private key out of menu items and disables tracked copies', async () => {
+    const user = userEvent.setup();
+    const key = 'invented-test-value';
+    share.mockResolvedValueOnce({
+      assetId: release.id,
+      openToEveryone: false,
+      accessToken: key,
+    });
+    const { container, onCopy } = renderActions({
+      release: { ...release, isPublicLink: false },
+    });
+    expect(screen.queryByTestId('submenu-tracked-share-submenu')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Copy Smart Link' }));
+    expect(await navigator.clipboard.readText()).toBe(
+      'https://jov.ie/artist/skyline-dreams?key=' + key
+    );
+    expect(container.innerHTML).not.toContain(key);
+    expect(onCopy).not.toHaveBeenCalled();
+  });
+
   it('copies a tracked link as a path relative to the app origin', async () => {
     const user = userEvent.setup();
     const { onCopy } = renderActions({ artistName: 'Sasha Waves' });
@@ -138,7 +181,8 @@ describe('release actions certificate', () => {
     await user.click(within(tracked).getAllByRole('button')[0]);
     expect(onCopy).toHaveBeenCalledTimes(1);
     const [path, label, testId] = onCopy.mock.calls[0];
-    expect(path).toMatch(/^\/r\/skyline-dreams\?.*utm_source=/);
+    expect(path).toMatch(/^\/artist\/skyline-dreams\?.*utm_source=/);
+    expect(path).not.toContain('key=');
     expect(label).toEqual(expect.any(String));
     expect(testId).toMatch(/^tracked-share-.+-release-1$/);
   });
@@ -191,7 +235,7 @@ describe('release actions certificate', () => {
       screen.getByRole('button', { name: 'Copy Use Sound Link' })
     );
     expect(onCopy).toHaveBeenLastCalledWith(
-      '/r/skyline-dreams/sounds',
+      '/artist/skyline-dreams/sounds',
       'Skyline Dreams sounds link',
       'sounds-link-copy-release-1'
     );

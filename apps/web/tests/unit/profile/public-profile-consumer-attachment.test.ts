@@ -8,7 +8,7 @@ const ALLOWED_DIRECT_SURFACE_CONSUMERS = [
   'app/(marketing)/renders/[state]/MarketingStateRenderClient.tsx',
   'components/features/demo/DemoTimWhiteProfileSurface.tsx',
   'components/features/home/HomeProfileShowcase.tsx',
-  'components/features/profile/ProfilePreviewBento.tsx',
+  'components/features/profile/ProfileSurfacePreview.tsx',
   'components/features/profile/templates/ProfileCompactTemplate.tsx',
 ] as const;
 
@@ -78,7 +78,16 @@ describe('public-profile consumer attachment', () => {
     expect(template).toContain("from '@/lib/profile/route-config'");
     expect(template).toContain('getPermittedPublicProfileNavigation');
     expect(surface).toContain('resolvePublicProfileActiveDestination');
-    expect(tabBar).toContain('getPermittedPublicProfileNavigation');
+    expect(tabBar).toContain("from './visible-profile-tabs'");
+    expect(
+      readFileSync(
+        join(
+          WEB_ROOT,
+          'components/features/profile/nav/visible-profile-tabs.ts'
+        ),
+        'utf8'
+      )
+    ).toContain('getPermittedPublicProfileNavigation');
     expect(desktop).toContain("from '@/lib/profile/route-config'");
     expect(desktop).toContain('getPermittedPublicProfileNavigation');
     expect(desktop).toContain('resolvePublicProfileActiveDestination');

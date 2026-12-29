@@ -100,7 +100,7 @@ async function main() {
 
   console.log('Added YouTube provider link');
   console.log(
-    `\nTest URL: http://localhost:3000/${profile.username}/demo-miracle-official-music-video`
+    `\nTest URL: http://localhost:3000/${profile.username}/demo-night-ferry-official-video`
   );
   process.exit(0);
 }

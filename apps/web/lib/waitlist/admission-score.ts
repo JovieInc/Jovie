@@ -1,8 +1,8 @@
 /**
  * Admission score: "best leads first" (Tim, 2026-10-25).
  *
- * Pending entrants are ranked by this score and each day's auto-accept budget
- * goes to the top N. Pure and versioned: the score, its components and every
+ * The daily release job works through pending entrants in this order. It never
+ * holds a new artist back while places are left. Pure and versioned: the score, its components and every
  * input are stored on the waitlist entry (`qualification_inputs.admissionScore`)
  * so the ranking is explainable and can be re-tuned from outcomes.
  *
@@ -122,22 +122,4 @@ export function scoreAdmissionCandidate(
     inputs,
     unmeasured,
   };
-}
-
-/**
- * Online top-N rule: with `remaining` slots left today, a candidate is
- * admitted now only if no `remaining` pending entrants outrank them. Fewer
- * pending entrants than slots means everyone fits.
- */
-export function isOutrankedByQueue(input: {
-  readonly candidateScore: number;
-  /** Pending entrants' scores, best first. */
-  readonly pendingScoresDesc: readonly number[];
-  readonly remainingSlots: number;
-}): boolean {
-  if (input.remainingSlots <= 0) return true;
-  if (input.pendingScoresDesc.length < input.remainingSlots) return false;
-  return (
-    input.candidateScore < input.pendingScoresDesc[input.remainingSlots - 1]
-  );
 }

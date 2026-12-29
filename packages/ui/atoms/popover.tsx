@@ -106,12 +106,6 @@ PopoverClose.displayName = PopoverPrimitive.Close.displayName;
 
 interface PopoverContentProps
   extends React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Content> {
-  /**
-   * `bare` removes the default inner padding for self-contained composite
-   * surfaces such as calendars.
-   * @default "default"
-   */
-  readonly size?: 'default' | 'bare';
   readonly showArrow?: boolean;
   readonly portalProps?: React.ComponentPropsWithoutRef<
     typeof PopoverPrimitive.Portal
@@ -131,7 +125,6 @@ const PopoverContent = React.forwardRef<
   (
     {
       className,
-      size = 'default',
       align = 'center',
       sideOffset = OVERLAY_SIDE_OFFSET,
       collisionPadding = OVERLAY_COLLISION_PADDING,
@@ -155,7 +148,6 @@ const PopoverContent = React.forwardRef<
           // Keep rich content inside the collision-safe viewport on narrow
           // screens, including long unbroken values supplied by consumers.
           'max-w-(--radix-popover-content-available-width) max-h-(--radix-popover-content-available-height) overflow-y-auto break-words',
-          size === 'bare' && 'p-0',
           className
         )}
         data-testid={testId}

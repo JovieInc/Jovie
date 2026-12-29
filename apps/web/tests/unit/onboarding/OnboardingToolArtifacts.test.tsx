@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   formatGenreLabel,
   OnboardingArtistConfirmedCard,
-  OnboardingHandleCheckCard,
+  OnboardingHandleConfirmedCard,
   OnboardingSocialLinkCard,
   OnboardingSpotifyArtistPickerCard,
 } from '@/components/features/onboarding/OnboardingToolArtifacts';
@@ -218,7 +218,7 @@ describe('onboarding tool artifacts', () => {
     expect(formatGenreLabel('alt-pop')).toBe('Alt-Pop');
   });
 
-  it('renders picker and handle tools without card chrome', () => {
+  it('renders the picker without card chrome', () => {
     mocks.artistSearch.results = [
       {
         id: 'artist-1',
@@ -231,23 +231,15 @@ describe('onboarding tool artifacts', () => {
     mocks.handleAvailability.data = { available: true };
 
     fastRender(
-      <>
-        <OnboardingSpotifyArtistPickerCard
-          state='output-available'
-          output={{ action: 'open_artist_picker', query: 'Test Artist' }}
-          onSelectArtist={vi.fn()}
-        />
-        <OnboardingHandleCheckCard
-          state='output-available'
-          output={{ action: 'check_handle', handle: 'validartist' }}
-        />
-      </>
+      <OnboardingSpotifyArtistPickerCard
+        state='output-available'
+        output={{ action: 'open_artist_picker', query: 'Test Artist' }}
+        onSelectArtist={vi.fn()}
+      />
     );
 
     const picker = screen.getByTestId('onboarding-artist-picker');
-    const handleCheck = screen.getByTestId('onboarding-handle-check');
     expect(picker).not.toHaveClass('rounded-xl', 'bg-surface-1');
-    expect(handleCheck).not.toHaveClass('rounded-xl', 'bg-surface-1');
   });
 
   it('does not render confirmed artist fallback cards for unsafe links', () => {
@@ -272,68 +264,6 @@ describe('onboarding tool artifacts', () => {
     expect(screen.queryByLabelText('Open Test Artist on Spotify')).toBeNull();
   });
 
-  it('renders editable handle availability without leaking the tool name', () => {
-    mocks.handleAvailability.data = { available: true };
-    const onHandleCandidateChange = vi.fn();
-
-    fastRender(
-      <OnboardingHandleCheckCard
-        state='output-available'
-        output={{ action: 'check_handle', handle: 'validartist' }}
-        onHandleCandidateChange={onHandleCandidateChange}
-      />
-    );
-
-    // Pen R6As7U: one line ("jov.ie/<handle> is available"), the handle shown
-    // once, and the field behind an explicit Change Handle action.
-    expect(screen.getByText('jov.ie/validartist')).toBeDefined();
-    expect(screen.getByText('is available')).toBeDefined();
-    expect(screen.queryByText('@validartist')).toBeNull();
-    expect(screen.getAllByText(/validartist/)).toHaveLength(1);
-    expect(screen.queryByLabelText('Edit Proposed Handle')).toBeNull();
-    expect(screen.queryByText('checkHandle')).toBeNull();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Change Handle' }));
-    expect(screen.getByLabelText('Edit Proposed Handle')).toHaveValue(
-      'validartist'
-    );
-    expect(screen.getByLabelText('Edit Proposed Handle')).toHaveFocus();
-
-    fireEvent.change(screen.getByLabelText('Edit Proposed Handle'), {
-      target: { value: 'test' },
-    });
-
-    expect(onHandleCandidateChange).toHaveBeenLastCalledWith('test');
-
-    fireEvent.change(screen.getByLabelText('Edit Proposed Handle'), {
-      target: { value: '' },
-    });
-
-    expect(onHandleCandidateChange).toHaveBeenLastCalledWith('');
-  });
-
-  it('renders an unavailable handle with the error token, not raw red-* (JOV-6773)', () => {
-    mocks.handleAvailability.data = { available: false };
-
-    fastRender(
-      <OnboardingHandleCheckCard
-        state='output-available'
-        output={{ action: 'check_handle', handle: 'takenartist' }}
-      />
-    );
-
-    expect(screen.getByText('is taken')).toBeDefined();
-    // A taken name offers one way forward, not a disabled confirm.
-    expect(screen.queryByTestId('onboarding-confirm-handle')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Change Handle' })).toBeDefined();
-    const card = screen.getByTestId('onboarding-handle-check');
-    expect(card.className).toContain('text-error');
-    expect(card.className).not.toMatch(/\bred-\d/);
-    const icon = card.querySelector('[aria-hidden="true"]');
-    expect(icon?.className).toContain('text-error');
-    expect(icon?.className).not.toMatch(/\bred-\d/);
-  });
-
   it('renders a failed artist lookup with the error token, not raw red-* (JOV-6773)', () => {
     fastRender(<OnboardingArtistConfirmedCard state='output-error' />);
 
@@ -345,37 +275,13 @@ describe('onboarding tool artifacts', () => {
     expect(alert.className).not.toMatch(/\bred-\d/);
   });
 
-  it('emits Keep widget event when the CTA is pressed', () => {
-    mocks.handleAvailability.data = { available: true };
-    const onConfirmHandle = vi.fn();
-
-    fastRender(
-      <OnboardingHandleCheckCard
-        state='output-available'
-        output={{ action: 'check_handle', handle: 'validartist' }}
-        onConfirmHandle={onConfirmHandle}
-      />
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: 'Keep' }));
-    expect(onConfirmHandle).toHaveBeenCalledWith('validartist');
-    expect(screen.getByRole('button', { name: 'Kept' })).toBeDefined();
-  });
-
   it('collapses a handle_confirmed output to a non-interactive status', () => {
-    fastRender(
-      <OnboardingHandleCheckCard
-        state='output-available'
-        output={{ action: 'handle_confirmed', handle: 'validartist' }}
-        onConfirmHandle={vi.fn()}
-      />
-    );
+    fastRender(<OnboardingHandleConfirmedCard handle='validartist' />);
 
     expect(screen.getByText('Handle confirmed')).toBeDefined();
     expect(screen.getByText('@validartist')).toBeDefined();
-    expect(screen.queryByLabelText('Edit Proposed Handle')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Keep' })).toBeNull();
-    expect(screen.queryByTestId('onboarding-confirm-handle')).toBeNull();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
   it('collapses a social_attached output to a non-interactive status', () => {
@@ -457,7 +363,7 @@ describe('onboarding tool artifacts', () => {
     expect(screen.getByText(/Add the account path/i)).toBeDefined();
   });
 
-  it('routes picker, handle, and social fields through one focus owner', () => {
+  it('routes picker and social fields through one focus owner', () => {
     mocks.handleAvailability.data = { available: true };
 
     fastRender(
@@ -466,10 +372,6 @@ describe('onboarding tool artifacts', () => {
           state='output-available'
           output={{ action: 'open_artist_picker', query: 'Test Artist' }}
           onSelectArtist={vi.fn()}
-        />
-        <OnboardingHandleCheckCard
-          state='output-available'
-          output={{ action: 'check_handle', handle: 'validartist' }}
         />
         <OnboardingSocialLinkCard
           state='output-available'
@@ -480,14 +382,12 @@ describe('onboarding tool artifacts', () => {
         />
       </>
     );
-    // The handle field is behind Change Handle (Pen R6As7U); open it.
-    fireEvent.click(screen.getByRole('button', { name: 'Change Handle' }));
 
     const fields = screen
       .getAllByRole('textbox')
       .map(input => input.closest('[data-slot="onboarding-tool-field"]'))
       .filter((field): field is HTMLElement => field instanceof HTMLElement);
-    expect(fields).toHaveLength(3);
+    expect(fields).toHaveLength(2);
     for (const field of fields) {
       expect(field).toHaveClass('composite-field');
       expect(field).toHaveAttribute('data-component', 'composite-field');
@@ -498,6 +398,5 @@ describe('onboarding tool artifacts', () => {
     }
     expect(fields[0]).toHaveAttribute('data-density', 'picker');
     expect(fields[1]).toHaveAttribute('data-density', 'compact');
-    expect(fields[2]).toHaveAttribute('data-density', 'compact');
   });
 });

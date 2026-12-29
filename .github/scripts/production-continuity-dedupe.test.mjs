@@ -60,6 +60,28 @@ describe('production continuity alert dedupe', () => {
     });
   });
 
+  it('recognizes an acknowledged alert under the release caller', async () => {
+    const result = await decideFounderAlert({
+      ghApi: async endpoint => {
+        if (endpoint.includes('/jobs?'))
+          return jobPayload().replace(
+            'Notify production',
+            'continuity / Notify production'
+          );
+        const release = endpoint.includes('production-continuity-release.yml');
+        return JSON.stringify({
+          workflow_runs: release
+            ? [{ id: 42, created_at: '2026-09-13T17:45:00.000Z' }]
+            : [],
+        });
+      },
+      incidentKey: INCIDENT_KEY,
+      now: NOW,
+      repository: REPOSITORY,
+    });
+    assert.equal(result.shouldNotify, false);
+  });
+
   it('notifies for a different incident or failed delivery', async () => {
     for (const jobs of [
       jobPayload({

@@ -79,7 +79,7 @@ function IdentityEnrichmentPanel({
 
   return (
     <section
-      className='flex flex-col gap-1.5 border-t border-subtle px-1 pt-3'
+      className='flex flex-col gap-1.5 border-t border-subtle pt-3'
       data-testid='identity-enrichment-panel'
     >
       <p className='text-2xs font-medium tracking-wide text-tertiary-token'>
@@ -245,7 +245,7 @@ export function AdminProfileSidebar({
             bodyClassName='pr-9'
             data-testid='admin-creator-entity-header'
           />
-          <div className='px-3'>
+          <div>
             <ShareableLinkRow
               url={`${BASE_URL}/${profile.username}`}
               density='rail'

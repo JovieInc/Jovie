@@ -6,7 +6,6 @@ import { ARTIST_NOTIFICATIONS_COPY } from '@/data/artistNotificationsCopy';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ArtistNotificationsHero } from './ArtistNotificationsHero';
 import meta, {
-  EmptyCardStage,
   LongContentHeadline,
   RtlArabic,
 } from './ArtistNotificationsHero.states.stories';
@@ -15,7 +14,7 @@ type Props = ComponentProps<typeof ArtistNotificationsHero>;
 const props = (story: { args?: Partial<Props> }) =>
   ({ ...meta.args, ...story.args }) as Props;
 
-// Rendered-state, keyboard and axe coverage; prefetch and dock contracts live
+// Rendered-state, keyboard and axe coverage; prefetch and picture contracts live
 // in ArtistNotificationsHero.test.tsx.
 describe('ArtistNotificationsHero states', () => {
   it('reaches the claim action by keyboard and stays axe-clean', async () => {
@@ -29,20 +28,7 @@ describe('ArtistNotificationsHero states', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('renders an empty card stage with the copy and action intact', async () => {
-    const { container } = render(
-      <ArtistNotificationsHero hero={props(EmptyCardStage).hero} />
-    );
-    expect(
-      screen.getByTestId('artist-notifications-card-stage').children
-    ).toHaveLength(0);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-      'Reach listeners.'
-    );
-    await expectNoA11yViolations(container);
-  });
-
-  it('falls back to the single long headline when no lines are given', async () => {
+  it('keeps a long headline whole', async () => {
     const { container } = render(
       <ArtistNotificationsHero hero={props(LongContentHeadline).hero} />
     );
@@ -54,7 +40,7 @@ describe('ArtistNotificationsHero states', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole('link', {
-        name: 'Claim your page and turn on notifications',
+        name: 'Claim Your Profile and share the link',
       })
     ).toBeInTheDocument();
     await expectNoA11yViolations(container);
@@ -66,8 +52,8 @@ describe('ArtistNotificationsHero states', () => {
         <ArtistNotificationsHero hero={props(RtlArabic).hero} />
       </div>
     );
-    expect(screen.getByText('تلقائيًا.')).toHaveClass(
-      'system-b-artist-notifications-hero-title-line'
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      props(RtlArabic).hero.headline
     );
     expect(screen.getByRole('link', { name: 'احجز صفحتك' })).toBeVisible();
     await expectNoA11yViolations(container);

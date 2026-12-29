@@ -590,6 +590,15 @@ export function getDspDisplayName(platform: string): string | null {
   return key ? (_byKey.get(key)?.name ?? null) : null;
 }
 
+/** Registry display name for a known provider. Missing keys are a programming error. */
+export function requireDspDisplayName(platform: string): string {
+  const name = getDspDisplayName(platform);
+  if (!name) {
+    throw new Error(`DSP registry has no display name for ${platform}`);
+  }
+  return name;
+}
+
 /**
  * Keys that are categorized as DSPs for dashboard routing.
  * Excludes regular YouTube (which is shown on listen page but categorized

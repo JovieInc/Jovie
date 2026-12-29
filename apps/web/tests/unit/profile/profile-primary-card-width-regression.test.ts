@@ -10,15 +10,16 @@ const HOME_RAIL = readFileSync(
 describe('public profile primary card width', () => {
   it('lets the home rail own the full canonical content width', () => {
     expect(HOME_RAIL).toContain(
-      "className='flex min-h-0 min-w-0 flex-1 flex-col gap-4 md:mx-auto md:w-full'"
+      "className='flex min-w-0 shrink-0 flex-col gap-6 md:mx-auto md:w-full md:max-w-(--profile-featured-max-width)'"
     );
     expect(HOME_RAIL).not.toMatch(/profile-home-rail[\s\S]{0,220}max-w-80/);
   });
 
-  // JOV-7123: the featured editorial card replaces the highlights carousel —
-  // the home rail must not stack a second card surface under the PAC.
-  it('renders one card surface — the featured PAC, never a carousel', () => {
-    expect(HOME_RAIL).toContain('ProfilePacCard');
+  // JOV-17949: the featured shelf replaces the large card. The rail must
+  // not stack a carousel or the old PAC under Home.
+  it('renders the featured shelf, never a PAC or a carousel', () => {
+    expect(HOME_RAIL).toContain('ProfileFeaturedShelf');
+    expect(HOME_RAIL).not.toContain('ProfilePacCard');
     expect(HOME_RAIL).not.toContain('ReleaseCatalogCarousel');
     expect(HOME_RAIL).not.toContain('EntityCarousel');
     expect(HOME_RAIL).not.toContain('profile-home-carousel');

@@ -4,6 +4,7 @@ import { Button, ConfirmDialog } from '@jovie/ui';
 import { ChevronLeft, FileText, Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FixedChoiceField } from '@/app/app/(shell)/FixedChoiceField';
 import {
   RichTextEditor,
   type RichTextEditorChange,
@@ -20,6 +21,7 @@ import {
 import { CreatorDocumentList } from './CreatorDocumentList';
 import type { CreatorDocumentsWorkspaceProps } from './creator-documents-workspace-props';
 import { DocumentHeaderMetadata } from './DocumentHeaderMetadata';
+import { applyDocumentChange, useDocumentActions } from './document-actions';
 
 const IDEA_DRAFT_KEY_PREFIX = 'jovie:creator-idea-draft:v1:';
 
@@ -412,23 +414,24 @@ function DocumentEditor({
           <h2 className='truncate text-xs font-medium text-secondary-token'>
             Properties
           </h2>
-          <label className='flex items-center justify-between gap-3 text-xs text-secondary-token'>
+          <label
+            htmlFor={`document-type-${document.id}`}
+            className='flex items-center justify-between gap-3 text-xs text-secondary-token'
+          >
             <span>Document Type</span>
-            <select
-              aria-label='Document Type'
+            <FixedChoiceField
+              id={`document-type-${document.id}`}
+              label='Document Type'
               value={kind}
-              onChange={event => {
+              options={['idea', 'research', 'script']}
+              labels={{ idea: 'Idea', research: 'Research', script: 'Script' }}
+              onValueChange={value => {
                 editVersionRef.current += 1;
-                setKind(event.target.value as CreatorDocumentListItem['kind']);
+                setKind(value);
                 setIsDirty(true);
                 setStatus('idle');
               }}
-              className='rounded-md border border-subtle bg-surface-1 px-2 py-1 text-primary-token focus-visible:outline-2 focus-visible:outline-offset-2'
-            >
-              <option value='idea'>Idea</option>
-              <option value='research'>Research</option>
-              <option value='script'>Script</option>
-            </select>
+            />
           </label>
           <DocumentHeaderMetadata
             document={document}
@@ -454,43 +457,43 @@ function DocumentEditor({
                 className='min-h-20 resize-y rounded-md border border-subtle bg-surface-1 p-2 text-base sm:text-sm'
               />
               <div className='grid grid-cols-2 gap-2'>
-                <select
-                  aria-label='Claim Type'
+                <FixedChoiceField
+                  label='Claim Type'
                   value={claimKind}
-                  onChange={event => {
+                  options={['fact', 'inference', 'opinion', 'anecdote']}
+                  labels={{
+                    fact: 'Fact',
+                    inference: 'Inference',
+                    opinion: 'Opinion',
+                    anecdote: 'Anecdote',
+                  }}
+                  onValueChange={value => {
                     claimVersionRef.current += 1;
                     claimIdempotencyKeyRef.current = null;
-                    const nextKind = event.target.value as typeof claimKind;
-                    setClaimKind(nextKind);
-                    if (nextKind === 'fact') setEvidenceState('supported');
+
+                    setClaimKind(value);
+                    if (value === 'fact') setEvidenceState('supported');
                   }}
-                  className='rounded-md border border-subtle bg-surface-1 px-2 py-1 text-base sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2'
-                >
-                  <option value='fact'>Fact</option>
-                  <option value='inference'>Inference</option>
-                  <option value='opinion'>Opinion</option>
-                  <option value='anecdote'>Anecdote</option>
-                </select>
-                <select
-                  aria-label='Evidence State'
+                />
+                <FixedChoiceField
+                  label='Evidence State'
                   value={evidenceState}
-                  onChange={event => {
+                  options={
+                    claimKind === 'fact'
+                      ? ['supported']
+                      : ['supported', 'contested', 'unresolved']
+                  }
+                  labels={{
+                    supported: 'Supported',
+                    contested: 'Contested',
+                    unresolved: 'Unresolved',
+                  }}
+                  onValueChange={value => {
                     claimVersionRef.current += 1;
                     claimIdempotencyKeyRef.current = null;
-                    setEvidenceState(
-                      event.target.value as typeof evidenceState
-                    );
+                    setEvidenceState(value);
                   }}
-                  className='rounded-md border border-subtle bg-surface-1 px-2 py-1 text-base sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2'
-                >
-                  <option value='supported'>Supported</option>
-                  {claimKind === 'fact' ? null : (
-                    <>
-                      <option value='contested'>Contested</option>
-                      <option value='unresolved'>Unresolved</option>
-                    </>
-                  )}
-                </select>
+                />
               </div>
               <input
                 aria-label='Memory Source Record ID'
@@ -722,23 +725,34 @@ export function CreatorDocumentsWorkspace({
     [commitSelection, discardPersistedDrafts, hasUnsavedDraft, selectedId]
   );
 
+  const updateDocument = useCallback(
+    (
+      doc: CreatorDocumentListItem,
+      changes: Partial<CreatorDocumentListItem> | null
+    ) => {
+      setDocuments(current => applyDocumentChange(current, doc.id, changes));
+      if (!changes && doc.id === selectedId) {
+        setHasDocumentDraft(false);
+        commitSelection(null);
+      }
+    },
+    [selectedId, commitSelection]
+  );
+  const { getItems, dialogs } = useDocumentActions(
+    creatorProfileId,
+    updateDocument
+  );
   const updateSelected = useCallback(
     (changes: Partial<CreatorDocumentListItem>) => {
-      if (!selectedId) return;
-      setDocuments(current =>
-        current.map(item =>
-          item.id === selectedId ? { ...item, ...changes } : item
-        )
-      );
+      if (selected) updateDocument(selected, changes);
     },
-    [selectedId]
+    [selected, updateDocument]
   );
-
   const panel = useMemo(
     () =>
       selected ? (
         <DocumentEditor
-          key={selected.id}
+          key={selected.id + '-' + selected.kind}
           document={selected}
           onClose={() => selectDocument(null)}
           onTitleMount={focusTitle}
@@ -938,7 +952,9 @@ export function CreatorDocumentsWorkspace({
                 </div>
               </div>
             ) : null}
+            {dialogs}
             <CreatorDocumentList
+              getItems={getItems}
               documents={documents}
               loadFailed={listStatus === 'error'}
               onSelect={selectDocument}

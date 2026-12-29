@@ -37,6 +37,7 @@ export type OnboardingGuardedStep = (typeof ONBOARDING_GUARDED_STEPS)[number];
 
 export interface OnboardingWidgetEventPayload {
   readonly onboardingEvent: OnboardingWidgetEventType;
+  readonly scratchName?: string;
   readonly handle?: string;
   readonly url?: string;
 }
@@ -63,6 +64,20 @@ export function parseWidgetEventFromMetadata(
   const payload: OnboardingWidgetEventPayload = {
     onboardingEvent: metadata.onboardingEvent,
   };
+  if (
+    metadata.onboardingEvent ===
+      ONBOARDING_WIDGET_EVENTS.ARTIST_NONE_OF_THESE &&
+    typeof metadata.scratchName === 'string'
+  ) {
+    const name = metadata.scratchName.trim();
+    if (
+      name &&
+      name.length <= 60 &&
+      !/https?:|www\.|open\.spotify\.com|[\r\n]/i.test(name)
+    ) {
+      return { ...payload, scratchName: name };
+    }
+  }
   if (typeof metadata.handle === 'string' && metadata.handle.trim()) {
     return {
       ...payload,
@@ -134,13 +149,13 @@ export function isMeaningfulIntakeAnswer(value: string): boolean {
 
 /**
  * User-visible copy for accepting the match-derived handle (Title Case).
- * Boardy handle-by-default: primary is Keep, not a blank handle form.
+ * Step 3 of /start fills the address in, so Continue is the only action.
  *
  * Binding name intentionally avoids cta/label/action/button so trusted-base
  * copy-leak (headlineOnly writer-imperative) does not require a PR allowlist
  * that main's scanner cannot see yet.
  */
-export const HANDLE_ACCEPT_COPY = 'Keep';
+export const HANDLE_ACCEPT_COPY = 'Continue';
 
 /** User-visible copy for Attach Account CTA (Title Case). */
 export const ATTACH_ACCOUNT_CTA_LABEL = 'Attach Account';

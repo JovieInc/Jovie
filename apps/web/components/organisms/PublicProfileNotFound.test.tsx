@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import PublicProfileNotFound from '@/app/[username]/not-found';
 
 const ROUTE_CONTRACTS = [
@@ -54,11 +54,16 @@ const ROUTE_CONTRACTS = [
   },
 ] as const;
 
+// The 404's shell is a split chunk; load it before the first render.
+beforeAll(async () => {
+  await import('@/components/site/PublicPageShell');
+}, 30_000);
+
 describe('public profile missing-state source contract', () => {
-  it('renders the shared public 404 for missing profiles', () => {
+  it('renders the shared public 404 for missing profiles', async () => {
     render(<PublicProfileNotFound />);
 
-    expect(screen.getByTestId('not-found')).toBeVisible();
+    expect(await screen.findByTestId('not-found')).toBeVisible();
     expect(
       screen.getByRole('heading', {
         level: 1,

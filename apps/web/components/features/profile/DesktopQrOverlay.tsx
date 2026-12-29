@@ -172,7 +172,7 @@ export function DesktopQrOverlay({
             <div
               aria-hidden='true'
               data-testid='desktop-qr-placeholder'
-              className='rounded-lg bg-surface-2 animate-pulse motion-reduce:animate-none'
+              className='rounded-lg skeleton motion-reduce:animate-none'
               style={{ width: 120, height: 120 }}
             />
           ) : null}

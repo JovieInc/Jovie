@@ -18,7 +18,7 @@ test.use({ storageState: { cookies: [], origins: [] } });
 const TURN_RESOLVE_TIMEOUT = 45_000;
 
 test.describe('Anonymous onboarding full turn', () => {
-  test('a fresh visitor can send and use the artist picker without a challenge', async ({
+  test('a fresh visitor can pick their artist without a challenge', async ({
     page,
   }, testInfo) => {
     test.setTimeout(120_000);
@@ -34,14 +34,21 @@ test.describe('Anonymous onboarding full turn', () => {
     await waitForHydration(page);
 
     // Interview must be usable before we can answer.
-    const composer = page.getByRole('textbox', {
-      name: /chat message input/i,
-    });
-    await expect(composer, 'composer never became editable').toBeEditable({
+    const nameField = page.getByRole('combobox', { name: 'Who are you?' });
+    await expect(nameField, 'name field never became editable').toBeEditable({
       timeout: SMOKE_TIMEOUTS.VISIBILITY,
     });
 
-    await composer.fill('Tame Impala');
+    await nameField.fill('Tame Impala');
+    await expect(page.getByTestId('onboarding-who-match').first()).toBeVisible({
+      timeout: TURN_RESOLVE_TIMEOUT,
+    });
+    const capture = testInfo.outputPath('onboarding-who-matches.png');
+    await page.screenshot({ path: capture, animations: 'disabled' });
+    await testInfo.attach('onboarding-who-matches', {
+      path: capture,
+      contentType: 'image/png',
+    });
     const [turn] = await Promise.all([
       page.waitForResponse(
         candidate =>
@@ -49,16 +56,13 @@ test.describe('Anonymous onboarding full turn', () => {
           new URL(candidate.url()).pathname === '/api/chat',
         { timeout: TURN_RESOLVE_TIMEOUT }
       ),
-      page.getByRole('button', { name: /send message/i }).click(),
+      nameField.press('Enter'),
     ]);
 
     expect(turn.status()).toBe(200);
     expect(turn.headers()['x-onboarding-engine']).toBe('system1');
     expect(turn.request().postDataJSON()).not.toHaveProperty('turnstileToken');
     await expect(page.getByTestId('chat-message-reply').first()).toBeVisible();
-    await expect(page.getByTestId('onboarding-artist-picker')).toBeVisible({
-      timeout: TURN_RESOLVE_TIMEOUT,
-    });
     await expect(page.getByText('One quick check before we send')).toHaveCount(
       0
     );
@@ -68,17 +72,11 @@ test.describe('Anonymous onboarding full turn', () => {
         () => document.documentElement.scrollWidth <= window.innerWidth
       )
     ).toBe(true);
-    const capture = testInfo.outputPath('onboarding-artist-picker.png');
-    await page.screenshot({ path: capture, animations: 'disabled' });
-    await testInfo.attach('onboarding-artist-picker', {
-      path: capture,
-      contentType: 'image/png',
-    });
 
-    // Composer recovers so the visitor can continue the interview.
+    // The conversation takes over so the visitor can continue.
     await expect(
-      composer,
-      'composer did not recover after the turn'
+      page.getByRole('textbox', { name: /chat message input/i }),
+      'composer did not open after the turn'
     ).toBeEditable({ timeout: SMOKE_TIMEOUTS.VISIBILITY });
   });
 });

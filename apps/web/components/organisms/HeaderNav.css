@@ -16,6 +16,10 @@
  * or design-system.css.
  */
 
+body:has(> [data-auth-modal-shell]) .header-nav--docked {
+  z-index: var(--z-index-banner) !important;
+}
+
 .artist-profiles-home-header[data-presentation="homepage-embedded"] nav {
   --homepage-embedded-gutter: clamp(var(--space-5), 2.2vw, var(--space-8));
   width: min(
@@ -147,20 +151,15 @@
   background: transparent;
 }
 
-/* Temporary typographic wordmark chosen in founder review W775. This is a
- * reversible identity treatment, not a replacement for the bespoke artwork. */
-.marketing-glass-header__brand-wordmark {
-  font-family: var(--marketing-font-display);
-  font-size: 0.86rem;
-  font-weight: 775;
-  letter-spacing: -0.032em;
-  line-height: 0.98;
-}
-
 .marketing-glass-header__text-link {
   padding-inline: 0.64rem;
 }
 
+[data-size="marketing-header"][data-variant="ghost"]:is(
+  :hover,
+  :focus-visible,
+  :active
+),
 .marketing-glass-header__nav-link:hover,
 .marketing-glass-header__nav-link:focus-visible,
 .marketing-glass-header__nav-link--active,
@@ -170,29 +169,15 @@
   background: rgba(255, 255, 255, 0.1);
 }
 
+[data-size="marketing-header"][data-variant="ghost"] {
+  color: var(--marketing-glass-muted);
+}
+
 .marketing-glass-header__cta {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  padding-inline: 0.94rem;
-  border: 1px solid rgba(255, 255, 255, 0.92);
-  border-radius: 999px;
+  border-color: rgba(255, 255, 255, 0.92);
   background: #ffffff;
   color: #050506;
-  font-family: var(--marketing-font-body);
-  font-size: 0.79rem;
-  font-weight: var(--font-weight-medium);
-  letter-spacing: 0;
-  text-decoration: none;
-  white-space: nowrap;
-  box-shadow:
-    var(--tw-ring-offset-shadow, 0 0 transparent),
-    var(--tw-ring-shadow, 0 0 transparent),
-    0 8px 24px rgba(255, 255, 255, 0.1);
-  transition:
-    background-color var(--duration-subtle) var(--ease-subtle),
-    border-color var(--duration-subtle) var(--ease-subtle);
+  box-shadow: none;
 }
 
 .marketing-glass-header__cta:hover,
@@ -486,19 +471,6 @@
   width: var(--space-px);
   height: var(--space-2);
   pointer-events: none;
-}
-
-/* Icon-only rule: the logo reveal runs only while the header shows the mark
-   alone. When the desktop nav already renders the wordmark, the mark stays
-   still and the reveal wordmark is suppressed. */
-@media (min-width: 1024px) {
-  .header-nav[data-brand-lockup="desktop"] .logo-reveal .logo-reveal__mark {
-    rotate: 0deg;
-  }
-
-  .header-nav[data-brand-lockup="desktop"] .logo-reveal .logo-reveal__wordmark {
-    display: none;
-  }
 }
 
 /* The v3 nav geometry (link rhythm, padding, type) is the shared marketing

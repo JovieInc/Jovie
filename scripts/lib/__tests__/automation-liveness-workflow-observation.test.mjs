@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   observeGithubWorkflow,
@@ -7,6 +8,8 @@ import {
   evaluateEntry,
   evaluateLiveness,
   livenessDecisions,
+  livenessFingerprint,
+  loadRegistry,
 } from '../automation-registry.mjs';
 
 const nowMs = Date.parse('2026-11-27T05:30:00Z');
@@ -73,6 +76,51 @@ function fetchFixtures(runs, jobsByRun, total = runs.length) {
 }
 
 describe('automation liveness exact job receipt', () => {
+  it('alarms after two silent days despite manual and skipped checks', async () => {
+    const id = 'lanes-clock:dogfood-truth';
+    const root = fileURLToPath(new URL('../../../', import.meta.url));
+    const truth = loadRegistry(root).entries.find(row => row.id === id);
+    const name = 'Dogfood account truth';
+    expect(truth.receipt).toMatchObject({
+      workflow: 'synthetic-monitoring.yml',
+      branch: 'main',
+      job: name,
+    });
+    const manual = { ...run(3, 2), event: 'workflow_dispatch' };
+    const skipped = { ...run(2, 5), event: 'repository_dispatch' };
+    const observe = async age => {
+      const daily = { ...run(1, age + 1), event: 'repository_dispatch' };
+      const fixture = fetchFixtures(
+        [manual, skipped, daily],
+        new Map([
+          [manual.id, { ...job(manual, 'success', 1), name }],
+          [skipped.id, { ...job(skipped, 'skipped'), name }],
+          [daily.id, { ...job(daily, 'success', age), name }],
+        ])
+      );
+      const proof = await observeGithubWorkflow(truth.receipt, {
+        ...fixture,
+        nowMs,
+      });
+      return evaluateLiveness(
+        { entries: [truth] },
+        new Map([[id, proof]]),
+        nowMs
+      );
+    };
+    const stale = await observe(2881);
+    expect(stale.results[0]).toMatchObject({
+      status: 'stale',
+      budgetMinutes: 2880,
+    });
+    expect(livenessDecisions(stale)).toMatchObject([{ action: 'red', id }]);
+    expect(
+      livenessDecisions(await observe(2879), {
+        [livenessFingerprint(id)]: 'red',
+      })
+    ).toMatchObject([{ action: 'green', id }]);
+  });
+
   it('does not let a green throttled run hide the latest failed heartbeat', async () => {
     const skipped = run(45884945943, 3);
     const failed = run(45883090926, 7, 'failure', 2);
@@ -155,17 +203,46 @@ describe('workflow failure streak freshness', () => {
     streak: 3,
   };
   const tracked = { ...entry, receipt: streakReceipt, maxStalenessMinutes: 30 };
-  const observe = rows =>
+  const observe = (
+    rows,
+    terminal = rows.map(row => [
+      row.id,
+      job(
+        row,
+        row.conclusion,
+        (nowMs - Date.parse(row.run_started_at)) / 60000 - 1
+      ),
+    ])
+  ) =>
     observeWorkflowFailureStreak(streakReceipt, {
-      fetchImpl: async () => response({ workflow_runs: rows }),
+      ...fetchFixtures(rows, new Map(terminal)),
       nowMs,
     });
+
+  it.each(['success', 'failure'])(
+    'credits a long %s only at the exact attempt completion',
+    async conclusion => {
+      const row = { ...run(22, 48, conclusion, 2), updated_at: iso(1) };
+      const rows = [row, run(21, 55)];
+      const proof = job(row, conclusion, 3);
+      const result = await observe(rows, [[22, proof]]);
+      expect(result.lastProofAt).toBe(iso(3));
+      expect(evaluateEntry(tracked, result, nowMs).status).toBe('fresh');
+      for (const invalid of [
+        { ...proof, run_attempt: 1 },
+        { ...proof, completed_at: iso(-1) },
+        { ...proof, conclusion: 'skipped' },
+      ]) {
+        expect((await observe(rows, [[22, invalid]])).ok).toBe(false);
+      }
+    }
+  );
 
   it('keeps stale, empty and inconclusive histories from proving freshness', async () => {
     const old = await observe([
       { ...run(20, 65, 'success'), updated_at: iso(0) },
     ]);
-    expect(old.lastProofAt).toBe(iso(65));
+    expect(old.lastProofAt).toBe(iso(64));
     expect(evaluateEntry(tracked, old, nowMs).status).toBe('stale');
     for (const rows of [[], [run(19, 3, 'skipped')], [run(18, 3, 'failure')]]) {
       const result = await observe(rows);
@@ -181,7 +258,7 @@ describe('workflow failure streak freshness', () => {
       run(3, 6, 'failure'),
       run(2, 9, 'success'),
     ]);
-    expect(interrupted.lastProofAt).toBe(iso(6));
+    expect(interrupted.lastProofAt).toBe(iso(5));
     expect(evaluateEntry(tracked, interrupted, nowMs).status).toBe('fresh');
     const exposed = await observe([
       run(5, 2, 'failure'),

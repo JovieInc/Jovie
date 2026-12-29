@@ -3,6 +3,7 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { hasParkMarker } from './lib/auto-ready-provenance.mjs';
 import {
   buildNativeQueuePolicyReadback,
   isPendingNativeCheckTimeoutCutover,
@@ -1665,6 +1666,10 @@ export async function enrollPullRequest({
       mutationActor,
       state: before,
     };
+  }
+  // After the queued return above: refusing a queued PR makes callers dequeue it.
+  if (hasParkMarker(before.body)) {
+    throw backendError('park_marker', `skip #${parsedNumber}: park-marker`);
   }
   if (hasPendingAutoMergeIntent(before, expectedHead)) {
     return {

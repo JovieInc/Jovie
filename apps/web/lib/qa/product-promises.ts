@@ -35,18 +35,18 @@ export const PRODUCT_PROMISES: readonly ProductPromise[] = [
   {
     id: 'anonymous-signup-onboarding-starts',
     promise:
-      'An anonymous visitor who lands on /start sees an initialized interview, can send a first answer, and gets an AI reply or a clear fallback.',
+      'An anonymous visitor who lands on /start sees the Who are you? step, can send a first answer, and gets an AI reply or a clear fallback.',
     entrypoint: APP_ROUTES.START,
     anonymous: true,
     successSignals: [
       'testid:onboarding-chat',
-      'testid:onboarding-empty-intro',
-      'composer input editable (role=textbox name=/chat message input/i)',
+      'testid:onboarding-who-step',
+      'name field editable (role=combobox name=/who are you/i)',
       'turn resolves to an assistant reply (testid:chat-message-reply) or a known fallback',
     ],
     unacceptableFailures: [
       'onboarding-chat container present but interview never initializes',
-      'composer never becomes editable (stuck loading)',
+      'name field never becomes editable (stuck loading)',
       'POST /api/chat returns 500 / INTERNAL_ERROR on a real turn',
       'indefinite spinner with no reply and no fallback',
     ],

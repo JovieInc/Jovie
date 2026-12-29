@@ -40,6 +40,8 @@ const DEFAULT_DEMO_PROFILE: CreatorProfile = {
   appleMusicUrl: DEFAULT_PERSONA.appleMusicUrl,
   youtubeUrl: DEFAULT_PERSONA.youtubeUrl,
   spotifyId: DEFAULT_PERSONA.spotifyArtistId,
+  spotifyReleaseSyncAttemptedAt: null,
+  spotifyReleaseSyncedAt: null,
   appleMusicId: DEFAULT_PERSONA.appleMusicArtistId,
   youtubeMusicId: DEFAULT_PERSONA.youtubeMusicArtistId,
   deezerId: DEFAULT_PERSONA.deezerArtistId,
@@ -50,7 +52,7 @@ const DEFAULT_DEMO_PROFILE: CreatorProfile = {
   bandsintownApiKey: null,
   isPublic: true,
   ownerPublicationChoice: null,
-  isVerified: true,
+  isVerified: false,
   isFeatured: DEFAULT_PERSONA.isFeaturedByDefault,
   marketingOptOut: false,
   isClaimed: DEFAULT_PERSONA.isClaimedByDefault,
@@ -179,7 +181,7 @@ function demoProfiles(
   return { creatorProfiles: [selectedProfile], selectedProfile };
 }
 
-/** Default dashboard data using the internal Calvin Harris demo persona. */
+/** Default dashboard data using the demo artist, Ivo Lindqvist. */
 export const DEMO_DASHBOARD_DATA: DashboardData = {
   user: { id: 'demo-user-001' },
   ...demoProfiles(DEMO_PROFILE),

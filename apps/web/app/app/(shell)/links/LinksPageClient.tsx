@@ -4,7 +4,6 @@ import { Button } from '@jovie/ui';
 import { ExternalLink, Link2, Share2 } from 'lucide-react';
 import Link from 'next/link';
 import {
-  type MutableRefObject,
   type ReactNode,
   useCallback,
   useEffect,
@@ -25,7 +24,7 @@ import { APP_ROUTES } from '@/constants/routes';
 import { copyToClipboard } from '@/hooks/useClipboard';
 import { useRegisterRightPanel } from '@/hooks/useRegisterRightPanel';
 import { TABLE_MIN_WIDTHS } from '@/lib/constants/layout';
-import { captureError } from '@/lib/error-tracking';
+
 import {
   LINKS_COLUMNS,
   LINKS_ROW_MODE,
@@ -34,17 +33,7 @@ import {
   stripProtocol,
 } from './links-columns';
 import type { LinkRow } from './links-model';
-import {
-  buildLinksStewardshipActions,
-  findLinksCopyTrackedAction,
-  LINKS_COPY_TRACKED_ACTION_ID,
-} from './links-stewardship-actions';
-import {
-  buildOneTapTrackedUrl,
-  isAudienceSourceLinkRow,
-} from './links-tracked';
-
-const COPY_FEEDBACK_MS = 1200;
+import { buildLinksStewardshipActions } from './links-stewardship-actions';
 
 type LinkInspectorTab = 'page' | 'destinations' | 'share';
 
@@ -56,33 +45,6 @@ const LINK_INSPECTOR_TAB_OPTIONS = [
   readonly value: LinkInspectorTab;
   readonly label: string;
 }>;
-
-async function copyOneTapTrackedLink(row: LinkRow): Promise<boolean> {
-  const { url, presetLabel } = buildOneTapTrackedUrl(row);
-  const copied = await copyToClipboard(url);
-
-  if (copied) {
-    toast.success(
-      presetLabel ? `Copied with ${presetLabel} UTM` : 'Copied Tracked Link',
-      {
-        description: isAudienceSourceLinkRow(row)
-          ? 'Short link already includes campaign tracking'
-          : 'Link includes tracking parameters',
-      }
-    );
-    return true;
-  }
-
-  captureError(
-    'Failed to copy tracked link',
-    new Error('Tracked link clipboard copy failed'),
-    { linkId: row.id, linkType: row.type }
-  );
-  toast.error('Could not copy tracked link', {
-    description: 'Please try again or copy manually.',
-  });
-  return false;
-}
 
 async function copyCleanLink(row: LinkRow): Promise<boolean> {
   const copied = await copyToClipboard(row.jovieUrl);
@@ -101,9 +63,6 @@ async function copyCleanLink(row: LinkRow): Promise<boolean> {
 function useLinksStewardshipCallbacks() {
   return useMemo(
     () => ({
-      onCopyTracked: (row: LinkRow) => {
-        void copyOneTapTrackedLink(row);
-      },
       onCopyLink: (row: LinkRow) => {
         void copyCleanLink(row);
       },
@@ -187,36 +146,19 @@ function LinkInspectorDestinationsTab({ row }: { readonly row: LinkRow }) {
 
 function LinkInspectorShareTab({
   row,
-  trackedCopied,
-  copyTrackedEnabled,
   utmMenuItems,
-  onCopyTracked,
+
   onCopyLink,
 }: {
   readonly row: LinkRow;
-  readonly trackedCopied: boolean;
-  readonly copyTrackedEnabled: boolean;
   readonly utmMenuItems: ReturnType<
     typeof commonDropdownItemsToTableActionMenuItems
   >;
-  readonly onCopyTracked: () => void;
+
   readonly onCopyLink: () => void;
 }) {
   return (
     <div className='flex flex-col gap-3'>
-      <Button
-        type='button'
-        variant='secondary'
-        size='sm'
-        className='w-full'
-        data-testid='links-copy-tracked-link'
-        data-action-id={LINKS_COPY_TRACKED_ACTION_ID}
-        disabled={!copyTrackedEnabled}
-        onClick={onCopyTracked}
-      >
-        {trackedCopied ? 'Copied Tracked Link' : 'Copy Tracked Link'}
-      </Button>
-
       <Button
         type='button'
         variant='ghost'
@@ -245,7 +187,7 @@ function LinkInspectorShareTab({
             data-testid='links-copy-with-utm'
           >
             <Share2 className='size-3.5' aria-hidden='true' />
-            Copy With UTM
+            Copy Link For
           </Button>
         </TableActionMenu>
       ) : null}
@@ -268,60 +210,31 @@ function LinkInspector({
   readonly onClose: () => void;
   readonly onUnmount: () => void;
 }) {
-  const [trackedCopied, setTrackedCopied] = useState(false);
   const [activeTab, setActiveTab] = useState<LinkInspectorTab>('page');
-  const trackedResetRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const stewardshipCallbacks = useLinksStewardshipCallbacks();
 
   const stewardshipActions = useMemo(
-    () => buildLinksStewardshipActions(row, stewardshipCallbacks),
+    () => buildLinksStewardshipActions(row, stewardshipCallbacks, 'sidebar'),
     [row, stewardshipCallbacks]
   );
   const overflowMenuItems = useMemo(
     () => convertToCommonDropdownItems(stewardshipActions),
     [stewardshipActions]
   );
-  const copyTrackedAction = findLinksCopyTrackedAction(stewardshipActions);
+
   const utmMenuItems = useMemo(() => {
     const utmOnly = stewardshipActions.filter(
-      item => 'id' in item && item.id === 'utm-share-submenu'
+      item => 'items' in item && item.id === 'utm-share-submenu'
     );
     return commonDropdownItemsToTableActionMenuItems(
-      convertToCommonDropdownItems(utmOnly)
+      convertToCommonDropdownItems(
+        utmOnly.flatMap(item => ('items' in item ? item.items : []))
+      )
     );
   }, [stewardshipActions]);
 
   useEffect(() => onUnmount, [onUnmount]);
-
-  useEffect(() => {
-    setTrackedCopied(false);
-  }, [row.id]);
-
-  useEffect(
-    () => () => {
-      if (trackedResetRef.current !== null) {
-        clearTimeout(trackedResetRef.current);
-      }
-    },
-    []
-  );
-
-  const markTrackedCopied = (
-    resetRef: MutableRefObject<ReturnType<typeof setTimeout> | null>
-  ) => {
-    setTrackedCopied(true);
-    if (resetRef.current !== null) clearTimeout(resetRef.current);
-    resetRef.current = setTimeout(
-      () => setTrackedCopied(false),
-      COPY_FEEDBACK_MS
-    );
-  };
-
-  const handleCopyTracked = async () => {
-    if (await copyOneTapTrackedLink(row)) {
-      markTrackedCopied(trackedResetRef);
-    }
-  };
 
   return (
     <EntitySidebarShell
@@ -335,6 +248,7 @@ function LinkInspector({
         <DrawerHeaderActions
           primaryActions={[]}
           menuItems={overflowMenuItems}
+          includeCloseInMenu={false}
           onClose={onClose}
         />
       }
@@ -351,7 +265,7 @@ function LinkInspector({
       data-testid='links-inspector'
     >
       <div
-        className='flex flex-col gap-4 px-3 pb-3 text-sm'
+        className='flex flex-col gap-4 pb-3 text-sm'
         data-testid={`links-inspector-tab-${activeTab}`}
       >
         {activeTab === 'page' ? <LinkInspectorPageTab row={row} /> : null}
@@ -361,14 +275,12 @@ function LinkInspector({
         {activeTab === 'share' ? (
           <LinkInspectorShareTab
             row={row}
-            trackedCopied={trackedCopied}
-            copyTrackedEnabled={Boolean(copyTrackedAction)}
             utmMenuItems={utmMenuItems}
-            onCopyTracked={() => {
-              void handleCopyTracked();
-            }}
             onCopyLink={() => {
-              void copyCleanLink(row);
+              const copy = stewardshipActions.find(
+                item => 'id' in item && item.id === 'copy-link'
+              );
+              if (copy && 'onClick' in copy) copy.onClick();
             }}
           />
         ) : null}

@@ -1,5 +1,4 @@
-import { spawnSync } from 'node:child_process';
-import path from 'node:path';
+import { runGithub } from './pr-publication.mjs';
 
 export const REPOSITORY = 'JovieInc/Jovie';
 export const STACK_MAX_DEPTH = 4;
@@ -121,21 +120,17 @@ export function walkStackChain(github, cwd, start) {
   return chain;
 }
 
-/** @param {GithubRunner} github @param {string} cwd @param {string} headRef */
+/**
+ * Over REST: the CLI list needs GraphQL, which cloud agent sessions lack.
+ * @param {GithubRunner} github @param {string} cwd @param {string} headRef
+ */
 function fetchPullRequestByHead(github, cwd, headRef) {
+  const [owner] = REPOSITORY.split('/');
   const result = github(cwd, [
-    'pr',
-    'list',
-    '--repo',
-    REPOSITORY,
-    '--state',
-    'open',
-    '--head',
-    headRef,
-    '--json',
-    'number,baseRefName,headRefName,headRefOid,isDraft,body,state,isCrossRepository,createdAt',
-    '--limit',
-    '2',
+    'api',
+    `repos/${REPOSITORY}/pulls?state=open&per_page=2&head=${owner}:${encodeURIComponent(headRef)}`,
+    '--jq',
+    '[.[] | {number, title, body: (.body // ""), state: (.state | ascii_upcase), isDraft: .draft, baseRefName: .base.ref, headRefName: .head.ref, headRefOid: .head.sha, isCrossRepository: (.head.repo.full_name != .base.repo.full_name), createdAt: .created_at, authorLogin: .user.login}]',
   ]);
   if (result.status !== 0) return null;
   const rows = JSON.parse(result.stdout).filter(row => !row.isCrossRepository);
@@ -145,6 +140,24 @@ function fetchPullRequestByHead(github, cwd, headRef) {
 /** @param {ReturnType<typeof walkStackChain>} chain */
 export function stackDepth(chain) {
   return chain.length;
+}
+
+/**
+ * The markers a root still needs, or '' when it carries both. The integrator
+ * is the root's author and the deadline is the latest the policy allows, so
+ * the first layer opens like any other pull request.
+ */
+export function defaultRootMarkers(root) {
+  const body = root.body ?? '';
+  const login = String(root.authorLogin ?? '').replace(/\[bot\]$/, '');
+  const lines = [];
+  if (!STACK_INTEGRATOR_RE.test(body) && login)
+    lines.push(`<!-- stack-integrator: ${login} -->`);
+  if (!STACK_DEADLINE_RE.test(body))
+    lines.push(
+      `<!-- stack-deadline: ${new Date(Date.parse(root.createdAt) + 7 * 86400000).toISOString()} -->`
+    );
+  return lines.join('\n');
 }
 
 export function validStackRoot(root) {
@@ -158,103 +171,6 @@ export function validStackRoot(root) {
     deadline > Date.now() &&
     deadline <= Date.parse(root.createdAt) + 7 * 86400000
   );
-}
-
-/**
- * @param {GithubRunner} github
- * @param {string} cwd
- * @param {number} parentNumber
- * @param {number} childNumber
- */
-export function linkPullRequestToStack(github, cwd, parentNumber, childNumber) {
-  const parent = fetchPullRequest(github, cwd, parentNumber);
-  const child = fetchPullRequest(github, cwd, childNumber);
-  if (parent.state !== 'OPEN') {
-    throw new Error(`stack: parent PR #${parentNumber} must be open`);
-  }
-  if (
-    !child.isDraft ||
-    child.state !== 'OPEN' ||
-    child.isCrossRepository ||
-    parent.isCrossRepository
-  )
-    throw new Error('stack: expected a same-repository open draft child');
-  if (child.baseRefName !== parent.headRefName) {
-    throw new Error(
-      `stack: child #${childNumber} must target parent head ${parent.headRefName}, not ${child.baseRefName}`
-    );
-  }
-  const stackNumber = readStackNumber(github, cwd, parentNumber);
-  if (stackNumber) {
-    appendToStack(github, cwd, stackNumber, [childNumber]);
-    return { stackNumber, action: 'append' };
-  }
-  if (parent.baseRefName === 'main') {
-    const created = createStack(github, cwd, [parentNumber, childNumber]);
-    return { stackNumber: created, action: 'create' };
-  }
-  throw new Error(
-    `stack: parent #${parentNumber} is not on main and has no GitHub stack; link the parent to a root stack first`
-  );
-}
-
-/** @param {GithubRunner} github @param {string} cwd @param {number} prNumber */
-function readStackNumber(github, cwd, prNumber) {
-  const result = github(cwd, [
-    'api',
-    `repos/${REPOSITORY}/pulls/${prNumber}`,
-    '--jq',
-    '.stack.number',
-  ]);
-  if (result.status !== 0)
-    throw new Error('stack: unable to determine parent stack');
-  const value = result.stdout.trim();
-  return value && value !== 'null' ? Number(value) : null;
-}
-
-/** @param {GithubRunner} github @param {string} cwd @param {number[]} pullRequests */
-function createStack(github, cwd, pullRequests) {
-  const payload = JSON.stringify({ pull_requests: pullRequests });
-  const result = github(
-    cwd,
-    ['api', `repos/${REPOSITORY}/stacks`, '--method', 'POST', '--input', '-'],
-    { input: payload, once: true }
-  );
-  if (result.status !== 0) {
-    throw new Error(
-      `stack: create failed: ${(result.stderr || result.stdout).trim()}`
-    );
-  }
-  const stack = JSON.parse(result.stdout);
-  if (!stack?.number) throw new Error('stack: create returned no stack number');
-  return stack.number;
-}
-
-/**
- * @param {GithubRunner} github
- * @param {string} cwd
- * @param {number} stackNumber
- * @param {number[]} pullRequests
- */
-function appendToStack(github, cwd, stackNumber, pullRequests) {
-  const payload = JSON.stringify({ pull_requests: pullRequests });
-  const result = github(
-    cwd,
-    [
-      'api',
-      `repos/${REPOSITORY}/stacks/${stackNumber}/add`,
-      '--method',
-      'POST',
-      '--input',
-      '-',
-    ],
-    { input: payload, once: true }
-  );
-  if (result.status !== 0) {
-    throw new Error(
-      `stack: append failed: ${(result.stderr || result.stdout).trim()}`
-    );
-  }
 }
 
 /**
@@ -361,28 +277,50 @@ export function gitRebaseUpdateRefs(
   return head.stdout.trim();
 }
 
-/**
- * api-budget: github-user-core 20/hr - ten publications with one stack lookup and one write each.
- * api-budget: github-user-graphql 150/hr - ten publications with up to fifteen PR reads and edits each.
- */
-export function defaultGithub(cwd, args, options = {}) {
-  const { input, once, ...opts } = options;
-  /** @type {import('node:child_process').SpawnSyncOptionsWithStringEncoding} */
-  const spawnOpts = { cwd, encoding: 'utf8', ...opts };
-  if (input !== undefined) {
-    spawnOpts.input = input;
-  }
-  return spawnSync(
-    'node',
-    [
-      path.join(cwd, 'packages/api-client/cli.ts'),
-      'gh',
-      '--priority',
-      'default',
-      ...(once ? ['--once'] : []),
-      '--',
-      ...args,
-    ],
-    spawnOpts
-  );
+/** The GitHub stack a pull request belongs to, or null. */
+export function readStackNumber(github, cwd, prNumber) {
+  const result = github(cwd, [
+    'api',
+    `repos/${REPOSITORY}/pulls/${prNumber}`,
+    '--jq',
+    '.stack.number // ""',
+  ]);
+  if (result.status !== 0)
+    throw new Error(`stack: unable to read the stack of #${prNumber}`);
+  return Number(result.stdout.trim()) || null;
 }
+
+/**
+ * Link a chain (bottom first) as one GitHub stack. GitHub then runs every
+ * check for each layer as if it targeted main, so the layers are tested at the
+ * same time instead of one landing apart (JOV-17568).
+ * @param {GithubRunner} github @param {string} cwd @param {number[]} chain
+ */
+export function linkStack(github, cwd, chain) {
+  const child = /** @type {number} */ (chain.at(-1));
+  if (readStackNumber(github, cwd, child)) return;
+  let stackNumber = null;
+  let linked = 0;
+  for (let i = chain.length - 2; i >= 0 && !stackNumber; i -= 1) {
+    stackNumber = readStackNumber(github, cwd, chain[i]);
+    linked = i + 1;
+  }
+  const numbers = stackNumber ? chain.slice(linked) : chain;
+  const result = github(cwd, [
+    'api',
+    '--method',
+    'POST',
+    `repos/${REPOSITORY}/stacks${stackNumber ? `/${stackNumber}/add` : ''}`,
+    ...numbers.flatMap(number => ['-F', `pull_requests[]=${number}`]),
+  ]);
+  if (result.status !== 0)
+    throw new Error(
+      `stack: link failed: ${(result.stderr || result.stdout).trim()}`
+    );
+}
+
+/**
+ * api-budget: github-user-graphql 150/hr - ten publications with up to fifteen PR reads and edits each.
+ * api-budget: github-user-core 60/hr - ten publications with four stack reads, one link and one root edit each.
+ */
+export const defaultGithub = runGithub;

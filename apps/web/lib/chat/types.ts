@@ -18,7 +18,7 @@ export const artistContextSchema = z.object({
   spotifyPopularity: z.number().int().min(0).max(100).nullable(),
   spotifyUrl: z.string().url().nullable().optional(),
   appleMusicUrl: z.string().url().nullable().optional(),
-  profileViews: z.number().int().nonnegative(),
+  profileViews: z.number().int().nonnegative().nullable(),
   hasSocialLinks: z.boolean(),
   hasMusicLinks: z.boolean(),
   tippingStats: z.object({
@@ -34,6 +34,7 @@ export const artistContextSchema = z.object({
  * client-provided context can never carry rules.
  */
 export type ArtistContext = z.infer<typeof artistContextSchema> & {
+  readonly spotifyConnected?: boolean;
   readonly artistRules?: readonly EnforcedArtistRule[];
 };
 

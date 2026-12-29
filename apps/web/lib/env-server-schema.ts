@@ -112,6 +112,8 @@ export const ServerEnvSchema = z.object({
   RESEND_REPLY_TO_EMAIL: z.string().email().optional(),
   // Svix secrets (optionally `whsec_`-prefixed base64). A value that is not
   // canonical base64 decodes short and silently weakens signature checks.
+  INBOX_DELIVERY_DOMAIN: z.enum(['inbound.jov.ie', 'notify.jov.ie']).optional(),
+  AUTH_OTP_DELIVERY_ENABLED: z.enum(['true', 'false']).optional(),
   RESEND_WEBHOOK_SECRET: base64WebhookSecretSchema.optional(),
   RESEND_INBOUND_WEBHOOK_SECRET: base64WebhookSecretSchema.optional(),
   // Read-capable key for received-email bodies (RESEND_API_KEY is send-only).
@@ -264,9 +266,6 @@ export const ServerEnvSchema = z.object({
   APPLE_MUSIC_TEAM_ID: z.string().optional(),
   APPLE_MUSIC_PRIVATE_KEY: z.string().optional(),
 
-  // SoundCloud API v2 (Pro badge detection)
-  SOUNDCLOUD_CLIENT_ID: z.string().optional(),
-
   // MusicFetch.io (cross-platform DSP profiles + social links via ISRC/UPC)
   MUSICFETCH_API_TOKEN: z.string().optional(),
   MUSICFETCH_DAILY_HARD_LIMIT: z.string().optional(),
@@ -418,8 +417,6 @@ export const ServerEnvSchema = z.object({
   // read this; it authenticates through the AI Gateway (OIDC or
   // AI_GATEWAY_API_KEY).
   XAI_API_KEY: z.string().optional(),
-  /** Optional Gateway image-model override (`provider/model`). Bare ids are ignored. */
-  ALBUM_ART_IMAGE_MODEL: z.string().optional(),
   ALBUM_ART_GENERATION_DAILY_LIMIT: z.string().optional(),
   ALBUM_ART_GENERATION_BURST_LIMIT: z.string().optional(),
 
@@ -513,6 +510,7 @@ export const ServerEnvSchema = z.object({
    * Twilio. Inbound STOP/HELP still process regardless (TCPA mandate).
    */
   OUTBOUND_SMS_ENABLED: z.string().optional(),
+  CLAIM_REVIEW_SMS_TO: z.string().optional(),
   /**
    * Live send for the one-time artist first-sale SMS.
    * Unset/false is dry-run: the webhook still claims the milestone and logs,
@@ -568,6 +566,8 @@ export const ENV_KEYS = [
   'RESEND_API_KEY',
   'RESEND_FROM_EMAIL',
   'RESEND_REPLY_TO_EMAIL',
+  'INBOX_DELIVERY_DOMAIN',
+  'AUTH_OTP_DELIVERY_ENABLED',
   'RESEND_WEBHOOK_SECRET',
   'RESEND_INBOUND_WEBHOOK_SECRET',
   'RESEND_RECEIVING_API_KEY',
@@ -597,13 +597,7 @@ export const ENV_KEYS = [
   'JOVIE_IOS_APNS_PRIVATE_KEY',
   'JOVIE_IOS_APNS_TOPIC',
   'BANDSINTOWN_APP_ID',
-  'BLOB_READ_WRITE_TOKEN',
-  'BLOB_STORE_ID',
-  'BLOB_WEBHOOK_PUBLIC_KEY',
-  'TELEPROMPTER_R2_ENDPOINT',
-  'TELEPROMPTER_R2_BUCKET',
-  'TELEPROMPTER_R2_ACCESS_KEY_ID',
-  'TELEPROMPTER_R2_SECRET_ACCESS_KEY',
+  ...storageServerEnvSchema.keyof().options,
   'SUMMER_BOTTLENECK_PRODUCER_SIGNING_PRIVATE_KEY',
   'SUMMER_BOTTLENECK_PRODUCER_SIGNING_KEY_ID',
   'OVIE_SUMMER_FOUNDER_APP_USER_ID',
@@ -666,7 +660,6 @@ export const ENV_KEYS = [
   'APPLE_MUSIC_KEY_ID',
   'APPLE_MUSIC_TEAM_ID',
   'APPLE_MUSIC_PRIVATE_KEY',
-  'SOUNDCLOUD_CLIENT_ID',
   'MUSICFETCH_API_TOKEN',
   'MUSICFETCH_DAILY_HARD_LIMIT',
   'MUSICFETCH_MONTHLY_HARD_LIMIT',
@@ -745,7 +738,6 @@ export const ENV_KEYS = [
   'EVE_CORE_CHAT_URL',
   'EVE_CORE_CHAT_AUTH_TOKEN',
   'XAI_API_KEY',
-  'ALBUM_ART_IMAGE_MODEL',
   'ALBUM_ART_GENERATION_DAILY_LIMIT',
   'ALBUM_ART_GENERATION_BURST_LIMIT',
   'JOVIE_DEV_MEMORY_MONITOR',
@@ -779,6 +771,7 @@ export const ENV_KEYS = [
   'TWILIO_VERIFY_SERVICE_SID',
   'NATIVE_SMS_ENABLED',
   'OUTBOUND_SMS_ENABLED',
+  'CLAIM_REVIEW_SMS_TO',
   'FIRST_SALE_TEXT_LIVE',
   'SMS_DEMO_BYPASS_PRO_GATE',
   'ARTIST_DAILY_SNAPSHOTS',

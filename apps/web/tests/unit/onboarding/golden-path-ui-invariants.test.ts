@@ -38,7 +38,6 @@ const GOLDEN_PATH_UI_SOURCES = [
   'components/features/onboarding/OnboardingToolArtifacts.tsx',
   'components/features/onboarding/OnboardingSpotifyArtistPickerCard.tsx',
   'components/features/onboarding/OnboardingToolStatusCards.tsx',
-  'components/features/onboarding/OnboardingProfileRail.tsx',
   'app/onboarding/checkout/OnboardingCheckoutClient.tsx',
   'app/claim/ClaimArtistSearch.tsx',
   'app/claim/agent/[draftId]/AgentClaimScreen.tsx',
@@ -79,11 +78,14 @@ describe('Golden Path UI & UX closed-loop invariants', () => {
   });
 
   it('keeps release and catalog artwork uncropped with object-contain (DESIGN.md)', () => {
-    const checkoutSource = readWebSource(
-      'app/onboarding/checkout/OnboardingCheckoutClient.tsx'
-    );
-    expect(checkoutSource).toContain('object-contain');
-    expect(checkoutSource).not.toContain('object-cover');
+    // The checkout draws release artwork only through the artist's live page
+    // template (UpgradeProfilePreview); neither source may crop artwork.
+    for (const relPath of [
+      'app/onboarding/checkout/OnboardingCheckoutClient.tsx',
+      'components/organisms/billing/UpgradeProfilePreview.tsx',
+    ]) {
+      expect(readWebSource(relPath)).not.toContain('object-cover');
+    }
 
     const agentClaimSource = readWebSource(
       'app/claim/agent/[draftId]/AgentClaimScreen.tsx'

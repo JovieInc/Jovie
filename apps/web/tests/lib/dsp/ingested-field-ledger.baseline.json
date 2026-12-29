@@ -1,0 +1,709 @@
+{
+  "schema": "jovie.ingested-field-ledger/v1",
+  "plumbing": [
+    "createdAt",
+    "creatorProfileId",
+    "deletedAt",
+    "id",
+    "recordingId",
+    "releaseId",
+    "releaseTrackId",
+    "scanId",
+    "trackId",
+    "updatedAt"
+  ],
+  "sources": [
+    "discogRecordings",
+    "discogReleaseTracks",
+    "discogReleases",
+    "dspArtistMatches",
+    "dspCatalogMismatches",
+    "dspCatalogScans",
+    "providerLinks",
+    "socialLinkSuggestions"
+  ],
+  "excludedTables": [
+    {
+      "table": "discogTracks",
+      "reason": "Legacy discography table. Stop writing. Not an ingest source."
+    },
+    {
+      "table": "fanReleaseNotifications",
+      "reason": "Outbound fan email queue, not an ingest write."
+    }
+  ],
+  "entries": [
+    {
+      "field": "discogRecordings.audioFormat",
+      "status": "used",
+      "use": "apps/web/lib/library/version-stacks-store.server.ts",
+      "proof": "discogRecordings.audioFormat"
+    },
+    {
+      "field": "discogRecordings.audioUrl",
+      "status": "used",
+      "use": "apps/web/app/api/library/audio/confirm/route.ts",
+      "proof": "discogRecordings.audioUrl"
+    },
+    {
+      "field": "discogRecordings.durationMs",
+      "status": "used",
+      "use": "apps/web/app/[username]/[slug]/_lib/data.ts",
+      "proof": "discogRecordings.durationMs"
+    },
+    {
+      "field": "discogRecordings.isExplicit",
+      "status": "unused",
+      "reason": "Import writes recording explicitness. No query selects discogRecordings.isExplicit."
+    },
+    {
+      "field": "discogRecordings.isrc",
+      "status": "used",
+      "use": "apps/web/app/[username]/[slug]/_lib/data.ts",
+      "proof": "discogRecordings.isrc"
+    },
+    {
+      "field": "discogRecordings.lyrics",
+      "status": "used",
+      "use": "apps/web/app/app/(shell)/lyrics/[trackId]/lyrics-data.ts",
+      "proof": "discogRecordings.lyrics"
+    },
+    {
+      "field": "discogRecordings.metadata",
+      "status": "used",
+      "use": "apps/web/app/[username]/[slug]/_lib/data.ts",
+      "proof": "discogRecordings.metadata"
+    },
+    {
+      "field": "discogRecordings.previewUrl",
+      "status": "used",
+      "use": "apps/web/app/[username]/[slug]/_lib/data.ts",
+      "proof": "discogRecordings.previewUrl"
+    },
+    {
+      "field": "discogRecordings.slug",
+      "status": "used",
+      "use": "apps/web/app/[username]/[...slug]/_lib/content-candidate.ts",
+      "proof": "discogRecordings.slug"
+    },
+    {
+      "field": "discogRecordings.sourceType",
+      "status": "unused",
+      "reason": "Import writes recording sourceType. No query selects discogRecordings.sourceType."
+    },
+    {
+      "field": "discogRecordings.title",
+      "status": "used",
+      "use": "apps/web/app/[username]/[slug]/_lib/data.ts",
+      "proof": "discogRecordings.title"
+    },
+    {
+      "field": "discogReleaseTracks.discNumber",
+      "status": "used",
+      "use": "apps/web/app/[username]/[slug]/_lib/data.ts",
+      "proof": "discogReleaseTracks.discNumber"
+    },
+    {
+      "field": "discogReleaseTracks.isExplicit",
+      "status": "used",
+      "use": "apps/web/lib/admin/assets.ts",
+      "proof": "discogReleaseTracks.isExplicit"
+    },
+    {
+      "field": "discogReleaseTracks.metadata",
+      "status": "used",
+      "use": "apps/web/lib/discography/spotify-import.ts",
+      "proof": "discogReleaseTracks.metadata"
+    },
+    {
+      "field": "discogReleaseTracks.slug",
+      "status": "used",
+      "use": "apps/web/app/[username]/[slug]/_lib/data.ts",
+      "proof": "discogReleaseTracks.slug"
+    },
+    {
+      "field": "discogReleaseTracks.sourceType",
+      "status": "used",
+      "use": "apps/web/lib/admin/assets.ts",
+      "proof": "discogReleaseTracks.sourceType"
+    },
+    {
+      "field": "discogReleaseTracks.title",
+      "status": "used",
+      "use": "apps/web/app/[username]/[slug]/_lib/data.ts",
+      "proof": "discogReleaseTracks.title"
+    },
+    {
+      "field": "discogReleaseTracks.trackNumber",
+      "status": "used",
+      "use": "apps/web/app/[username]/[slug]/_lib/data.ts",
+      "proof": "discogReleaseTracks.trackNumber"
+    },
+    {
+      "field": "discogReleases.artworkUrl",
+      "status": "used",
+      "use": "apps/web/app/[username]/[slug]/_lib/data.ts",
+      "proof": "discogReleases.artworkUrl"
+    },
+    {
+      "field": "discogReleases.copyrightLine",
+      "status": "used",
+      "use": "apps/web/lib/discography/queries.ts",
+      "proof": "discogReleases.copyrightLine"
+    },
+    {
+      "field": "discogReleases.distributor",
+      "status": "used",
+      "use": "apps/web/lib/admin/platform-stats.ts",
+      "proof": "discogReleases.distributor"
+    },
+    {
+      "field": "discogReleases.generatedPitches",
+      "status": "used",
+      "use": "apps/web/lib/discography/queries.ts",
+      "proof": "discogReleases.generatedPitches"
+    },
+    {
+      "field": "discogReleases.genres",
+      "status": "used",
+      "use": "apps/web/lib/discography/post-import-profile-sync.ts",
+      "proof": "discogReleases.genres"
+    },
+    {
+      "field": "discogReleases.isExplicit",
+      "status": "used",
+      "use": "apps/web/lib/admin/assets.ts",
+      "proof": "discogReleases.isExplicit"
+    },
+    {
+      "field": "discogReleases.label",
+      "status": "used",
+      "use": "apps/web/lib/admin/assets.ts",
+      "proof": "discogReleases.label"
+    },
+    {
+      "field": "discogReleases.metadata",
+      "status": "used",
+      "use": "apps/web/app/[username]/[slug]/_lib/data.ts",
+      "proof": "discogReleases.metadata"
+    },
+    {
+      "field": "discogReleases.releaseDate",
+      "status": "used",
+      "use": "apps/web/app/[username]/[slug]/_lib/data.ts",
+      "proof": "discogReleases.releaseDate"
+    },
+    {
+      "field": "discogReleases.releaseType",
+      "status": "used",
+      "use": "apps/web/app/[username]/[slug]/_lib/data.ts",
+      "proof": "discogReleases.releaseType"
+    },
+    {
+      "field": "discogReleases.revealDate",
+      "status": "used",
+      "use": "apps/web/app/[username]/[slug]/_lib/data.ts",
+      "proof": "discogReleases.revealDate"
+    },
+    {
+      "field": "discogReleases.slug",
+      "status": "used",
+      "use": "apps/web/app/[username]/[...slug]/_lib/content-candidate.ts",
+      "proof": "discogReleases.slug"
+    },
+    {
+      "field": "discogReleases.sourceType",
+      "status": "used",
+      "use": "apps/web/app/api/cron/schedule-release-notifications/route.ts",
+      "proof": "discogReleases.sourceType"
+    },
+    {
+      "field": "discogReleases.spotifyPopularity",
+      "status": "used",
+      "use": "apps/web/app/api/onboarding/discovery/route.ts",
+      "proof": "discogReleases.spotifyPopularity"
+    },
+    {
+      "field": "discogReleases.status",
+      "status": "used",
+      "use": "apps/web/lib/profile/public-release-eligibility.ts",
+      "proof": "ne(discogReleases.status, 'draft')"
+    },
+    {
+      "field": "discogReleases.targetPlaylists",
+      "status": "used",
+      "use": "apps/web/lib/discography/queries.ts",
+      "proof": "discogReleases.targetPlaylists"
+    },
+    {
+      "field": "discogReleases.title",
+      "status": "used",
+      "use": "apps/web/app/[username]/[slug]/_lib/data.ts",
+      "proof": "discogReleases.title"
+    },
+    {
+      "field": "discogReleases.totalTracks",
+      "status": "used",
+      "use": "apps/web/app/[username]/[slug]/_lib/data.ts",
+      "proof": "discogReleases.totalTracks"
+    },
+    {
+      "field": "discogReleases.upc",
+      "status": "used",
+      "use": "apps/web/app/[username]/[slug]/_lib/data.ts",
+      "proof": "discogReleases.upc"
+    },
+    {
+      "field": "dspArtistMatches.confidenceBreakdown",
+      "status": "used",
+      "use": "apps/web/app/app/(shell)/dashboard/presence/actions.ts",
+      "proof": "dspArtistMatches.confidenceBreakdown"
+    },
+    {
+      "field": "dspArtistMatches.confidenceScore",
+      "status": "used",
+      "use": "apps/web/app/api/onboarding/discovery/route.ts",
+      "proof": "dspArtistMatches.confidenceScore"
+    },
+    {
+      "field": "dspArtistMatches.confirmedAt",
+      "status": "used",
+      "use": "apps/web/app/app/(shell)/dashboard/presence/actions.ts",
+      "proof": "dspArtistMatches.confirmedAt"
+    },
+    {
+      "field": "dspArtistMatches.confirmedBy",
+      "status": "used",
+      "use": "apps/web/lib/dsp-enrichment/jobs/musicfetch-enrichment.ts",
+      "proof": "dspArtistMatches.confirmedBy"
+    },
+    {
+      "field": "dspArtistMatches.externalArtistId",
+      "status": "used",
+      "use": "apps/web/app/api/dsp/matches/[id]/confirm/route.ts",
+      "proof": "dspArtistMatches.externalArtistId"
+    },
+    {
+      "field": "dspArtistMatches.externalArtistImageUrl",
+      "status": "used",
+      "use": "apps/web/app/api/onboarding/discovery/route.ts",
+      "proof": "dspArtistMatches.externalArtistImageUrl"
+    },
+    {
+      "field": "dspArtistMatches.externalArtistName",
+      "status": "used",
+      "use": "apps/web/app/api/onboarding/discovery/route.ts",
+      "proof": "dspArtistMatches.externalArtistName"
+    },
+    {
+      "field": "dspArtistMatches.externalArtistUrl",
+      "status": "used",
+      "use": "apps/web/app/api/onboarding/discovery/route.ts",
+      "proof": "dspArtistMatches.externalArtistUrl"
+    },
+    {
+      "field": "dspArtistMatches.matchSource",
+      "status": "used",
+      "use": "apps/web/app/api/onboarding/discovery/route.ts",
+      "proof": "dspArtistMatches.matchSource"
+    },
+    {
+      "field": "dspArtistMatches.matchingIsrcCount",
+      "status": "used",
+      "use": "apps/web/app/api/dsp/enrichment/status/route.ts",
+      "proof": "dspArtistMatches.matchingIsrcCount"
+    },
+    {
+      "field": "dspArtistMatches.matchingUpcCount",
+      "status": "used",
+      "use": "apps/web/lib/dsp-enrichment/jobs/musicfetch-enrichment.ts",
+      "proof": "dspArtistMatches.matchingUpcCount"
+    },
+    {
+      "field": "dspArtistMatches.providerId",
+      "status": "used",
+      "use": "apps/web/app/api/dsp/enrichment/status/route.ts",
+      "proof": "dspArtistMatches.providerId"
+    },
+    {
+      "field": "dspArtistMatches.rejectedAt",
+      "status": "unused",
+      "reason": "Reject route stores rejectedAt on the match row and never reads it back."
+    },
+    {
+      "field": "dspArtistMatches.rejectionReason",
+      "status": "unused",
+      "reason": "Reject route stores rejectionReason and never reads it back."
+    },
+    {
+      "field": "dspArtistMatches.status",
+      "status": "used",
+      "use": "apps/web/app/api/dsp/enrichment/status/route.ts",
+      "proof": "dspArtistMatches.status"
+    },
+    {
+      "field": "dspArtistMatches.totalTracksChecked",
+      "status": "used",
+      "use": "apps/web/app/api/dsp/enrichment/status/route.ts",
+      "proof": "dspArtistMatches.totalTracksChecked"
+    },
+    {
+      "field": "dspCatalogMismatches.dedupKey",
+      "status": "used",
+      "use": "apps/web/lib/dsp-enrichment/jobs/catalog-scan.ts",
+      "proof": "dspCatalogMismatches.dedupKey"
+    },
+    {
+      "field": "dspCatalogMismatches.dismissedAt",
+      "status": "unused",
+      "reason": "Dismiss route writes dismissedAt. No surface reads it by name."
+    },
+    {
+      "field": "dspCatalogMismatches.dismissedReason",
+      "status": "unused",
+      "reason": "Dismiss route writes dismissedReason. No surface reads it by name."
+    },
+    {
+      "field": "dspCatalogMismatches.externalAlbumId",
+      "status": "unused",
+      "reason": "Catalog scan writes externalAlbumId. No surface reads it by name."
+    },
+    {
+      "field": "dspCatalogMismatches.externalAlbumName",
+      "status": "used",
+      "use": "apps/web/components/features/dashboard/organisms/dsp-presence/MismatchCard.tsx",
+      "proof": "mismatch.externalAlbumName"
+    },
+    {
+      "field": "dspCatalogMismatches.externalArtistNames",
+      "status": "used",
+      "use": "apps/web/components/features/dashboard/organisms/dsp-presence/MismatchCard.tsx",
+      "proof": "mismatch.externalArtistNames"
+    },
+    {
+      "field": "dspCatalogMismatches.externalArtworkUrl",
+      "status": "used",
+      "use": "apps/web/components/features/dashboard/organisms/dsp-presence/MismatchCard.tsx",
+      "proof": "mismatch.externalArtworkUrl"
+    },
+    {
+      "field": "dspCatalogMismatches.externalTrackId",
+      "status": "used",
+      "use": "apps/web/components/features/dashboard/organisms/dsp-presence/MismatchCard.tsx",
+      "proof": "mismatch.externalTrackId"
+    },
+    {
+      "field": "dspCatalogMismatches.externalTrackName",
+      "status": "used",
+      "use": "apps/web/components/features/dashboard/organisms/dsp-presence/MismatchCard.tsx",
+      "proof": "mismatch.externalTrackName"
+    },
+    {
+      "field": "dspCatalogMismatches.isrc",
+      "status": "used",
+      "use": "apps/web/components/features/dashboard/organisms/dsp-presence/MismatchCard.tsx",
+      "proof": "mismatch.isrc"
+    },
+    {
+      "field": "dspCatalogMismatches.mismatchType",
+      "status": "used",
+      "use": "apps/web/app/app/(shell)/dashboard/presence/actions.ts",
+      "proof": "dspCatalogMismatches.mismatchType"
+    },
+    {
+      "field": "dspCatalogMismatches.status",
+      "status": "used",
+      "use": "apps/web/app/api/dsp/catalog-scan/results/route.ts",
+      "proof": "dspCatalogMismatches.status"
+    },
+    {
+      "field": "dspCatalogScans.albumsScanned",
+      "status": "used",
+      "use": "apps/web/app/api/dsp/catalog-scan/status/route.ts",
+      "proof": "dspCatalogScans.albumsScanned"
+    },
+    {
+      "field": "dspCatalogScans.catalogIsrcCount",
+      "status": "used",
+      "use": "apps/web/app/api/dsp/catalog-scan/status/route.ts",
+      "proof": "dspCatalogScans.catalogIsrcCount"
+    },
+    {
+      "field": "dspCatalogScans.completedAt",
+      "status": "used",
+      "use": "apps/web/app/api/dsp/catalog-scan/route.ts",
+      "proof": "dspCatalogScans.completedAt"
+    },
+    {
+      "field": "dspCatalogScans.coveragePct",
+      "status": "used",
+      "use": "apps/web/app/api/dsp/catalog-scan/status/route.ts",
+      "proof": "dspCatalogScans.coveragePct"
+    },
+    {
+      "field": "dspCatalogScans.dspIsrcCount",
+      "status": "used",
+      "use": "apps/web/app/api/dsp/catalog-scan/status/route.ts",
+      "proof": "dspCatalogScans.dspIsrcCount"
+    },
+    {
+      "field": "dspCatalogScans.error",
+      "status": "used",
+      "use": "apps/web/app/api/dsp/catalog-scan/status/route.ts",
+      "proof": "dspCatalogScans.error"
+    },
+    {
+      "field": "dspCatalogScans.externalArtistId",
+      "status": "used",
+      "use": "apps/web/app/api/dsp/catalog-scan/results/route.ts",
+      "proof": "dspCatalogScans.externalArtistId"
+    },
+    {
+      "field": "dspCatalogScans.matchedCount",
+      "status": "used",
+      "use": "apps/web/app/api/dsp/catalog-scan/status/route.ts",
+      "proof": "dspCatalogScans.matchedCount"
+    },
+    {
+      "field": "dspCatalogScans.missingCount",
+      "status": "used",
+      "use": "apps/web/app/api/dsp/catalog-scan/status/route.ts",
+      "proof": "dspCatalogScans.missingCount"
+    },
+    {
+      "field": "dspCatalogScans.providerId",
+      "status": "used",
+      "use": "apps/web/app/api/dsp/catalog-scan/results/route.ts",
+      "proof": "dspCatalogScans.providerId"
+    },
+    {
+      "field": "dspCatalogScans.startedAt",
+      "status": "used",
+      "use": "apps/web/app/api/dsp/catalog-scan/status/route.ts",
+      "proof": "dspCatalogScans.startedAt"
+    },
+    {
+      "field": "dspCatalogScans.status",
+      "status": "used",
+      "use": "apps/web/app/api/dsp/catalog-scan/route.ts",
+      "proof": "dspCatalogScans.status"
+    },
+    {
+      "field": "dspCatalogScans.tracksScanned",
+      "status": "used",
+      "use": "apps/web/app/api/dsp/catalog-scan/status/route.ts",
+      "proof": "dspCatalogScans.tracksScanned"
+    },
+    {
+      "field": "dspCatalogScans.unmatchedCount",
+      "status": "used",
+      "use": "apps/web/app/api/dsp/catalog-scan/status/route.ts",
+      "proof": "dspCatalogScans.unmatchedCount"
+    },
+    {
+      "field": "musicfetch.artist.bio",
+      "status": "used",
+      "use": "apps/web/lib/dsp-enrichment/musicfetch-mapping.ts",
+      "proof": "artistData.bio"
+    },
+    {
+      "field": "musicfetch.artist.image",
+      "status": "used",
+      "use": "apps/web/lib/dsp-enrichment/musicfetch-mapping.ts",
+      "proof": "artistData.image"
+    },
+    {
+      "field": "musicfetch.artist.name",
+      "status": "used",
+      "use": "apps/web/lib/dsp-enrichment/jobs/musicfetch-enrichment.ts",
+      "proof": "artistData.name"
+    },
+    {
+      "field": "musicfetch.artist.services",
+      "status": "used",
+      "use": "apps/web/lib/dsp-enrichment/musicfetch-mapping.ts",
+      "proof": "artistData.services"
+    },
+    {
+      "field": "musicfetch.artist.type",
+      "status": "unused",
+      "reason": "Discriminator on the MusicFetch artist result. No reader checks it."
+    },
+    {
+      "field": "musicfetch.service.id",
+      "status": "used",
+      "use": "apps/web/lib/dsp-enrichment/jobs/musicfetch-enrichment.ts",
+      "proof": "service.id"
+    },
+    {
+      "field": "musicfetch.service.link",
+      "status": "used",
+      "use": "apps/web/lib/dsp-enrichment/providers/musicfetch.ts",
+      "proof": "service?.link"
+    },
+    {
+      "field": "musicfetch.service.name",
+      "status": "unused",
+      "reason": "MusicFetch service name is parsed on the interface and never read."
+    },
+    {
+      "field": "musicfetch.service.url",
+      "status": "used",
+      "use": "apps/web/lib/dsp-enrichment/providers/musicfetch.ts",
+      "proof": "service?.url"
+    },
+    {
+      "field": "providerLinks.country",
+      "status": "unused",
+      "reason": "Public link queries select url, isPrimary, and externalId. None select providerLinks.country."
+    },
+    {
+      "field": "providerLinks.externalId",
+      "status": "used",
+      "use": "apps/web/app/[username]/[slug]/_lib/data.ts",
+      "proof": "providerLinks.externalId"
+    },
+    {
+      "field": "providerLinks.isPrimary",
+      "status": "used",
+      "use": "apps/web/app/[username]/[slug]/_lib/data.ts",
+      "proof": "providerLinks.isPrimary"
+    },
+    {
+      "field": "providerLinks.metadata",
+      "status": "used",
+      "use": "apps/web/app/[username]/[slug]/_lib/data.ts",
+      "proof": "providerLinks.metadata"
+    },
+    {
+      "field": "providerLinks.ownerType",
+      "status": "used",
+      "use": "apps/web/app/[username]/[slug]/_lib/data.ts",
+      "proof": "providerLinks.ownerType"
+    },
+    {
+      "field": "providerLinks.providerId",
+      "status": "used",
+      "use": "apps/web/app/[username]/[slug]/_lib/data.ts",
+      "proof": "providerLinks.providerId"
+    },
+    {
+      "field": "providerLinks.sourceType",
+      "status": "used",
+      "use": "apps/web/app/[username]/[slug]/_lib/data.ts",
+      "proof": "providerLinks.sourceType"
+    },
+    {
+      "field": "providerLinks.url",
+      "status": "used",
+      "use": "apps/web/app/[username]/[slug]/_lib/data.ts",
+      "proof": "providerLinks.url"
+    },
+    {
+      "field": "socialLinkSuggestions.confidenceBreakdown",
+      "status": "unused",
+      "reason": "No route selects socialLinkSuggestions.confidenceBreakdown. Match breakdown is a different table."
+    },
+    {
+      "field": "socialLinkSuggestions.confidenceScore",
+      "status": "used",
+      "use": "apps/web/app/api/onboarding/discovery/route.ts",
+      "proof": "socialLinkSuggestions.confidenceScore"
+    },
+    {
+      "field": "socialLinkSuggestions.dedupKey",
+      "status": "unused",
+      "reason": "The unique index is schema-only. No product file selects socialLinkSuggestions.dedupKey."
+    },
+    {
+      "field": "socialLinkSuggestions.emailSentAt",
+      "status": "unused",
+      "reason": "Suggestion email send time is in the schema and never read or written."
+    },
+    {
+      "field": "socialLinkSuggestions.expiresAt",
+      "status": "unused",
+      "reason": "The expiry index is schema-only. No product file selects socialLinkSuggestions.expiresAt."
+    },
+    {
+      "field": "socialLinkSuggestions.platform",
+      "status": "used",
+      "use": "apps/web/app/api/onboarding/discovery/route.ts",
+      "proof": "socialLinkSuggestions.platform"
+    },
+    {
+      "field": "socialLinkSuggestions.respondedAt",
+      "status": "unused",
+      "reason": "Approve and reject routes stamp respondedAt and never read it back."
+    },
+    {
+      "field": "socialLinkSuggestions.sourceArtistId",
+      "status": "unused",
+      "reason": "Named only on the suggestion type. No route selects or writes sourceArtistId."
+    },
+    {
+      "field": "socialLinkSuggestions.sourceProvider",
+      "status": "used",
+      "use": "apps/web/app/api/onboarding/discovery/route.ts",
+      "proof": "socialLinkSuggestions.sourceProvider"
+    },
+    {
+      "field": "socialLinkSuggestions.status",
+      "status": "used",
+      "use": "apps/web/app/api/onboarding/discovery/route.ts",
+      "proof": "socialLinkSuggestions.status"
+    },
+    {
+      "field": "socialLinkSuggestions.url",
+      "status": "used",
+      "use": "apps/web/app/api/onboarding/discovery/route.ts",
+      "proof": "socialLinkSuggestions.url"
+    },
+    {
+      "field": "socialLinkSuggestions.username",
+      "status": "used",
+      "use": "apps/web/app/api/onboarding/discovery/route.ts",
+      "proof": "socialLinkSuggestions.username"
+    },
+    {
+      "field": "waterfall.artist",
+      "status": "unused",
+      "reason": "Waterfall field artist is copied in the result bag and not read by name outside the resolver."
+    },
+    {
+      "field": "waterfall.artistSlug",
+      "status": "unused",
+      "reason": "Waterfall field artistSlug is copied in the result bag and not read by name outside the resolver."
+    },
+    {
+      "field": "waterfall.id",
+      "status": "unused",
+      "reason": "Waterfall field id is copied in the result bag and not read by name outside the resolver."
+    },
+    {
+      "field": "waterfall.kind",
+      "status": "unused",
+      "reason": "Waterfall field kind is copied in the result bag and not read by name outside the resolver."
+    },
+    {
+      "field": "waterfall.platform",
+      "status": "unused",
+      "reason": "Waterfall field platform is copied in the result bag and not read by name outside the resolver."
+    },
+    {
+      "field": "waterfall.thumbnail",
+      "status": "unused",
+      "reason": "Waterfall field thumbnail is copied in the result bag and not read by name outside the resolver."
+    },
+    {
+      "field": "waterfall.title",
+      "status": "unused",
+      "reason": "Waterfall field title is copied in the result bag and not read by name outside the resolver."
+    },
+    {
+      "field": "waterfall.url",
+      "status": "unused",
+      "reason": "Waterfall field url is copied in the result bag and not read by name outside the resolver."
+    }
+  ]
+}

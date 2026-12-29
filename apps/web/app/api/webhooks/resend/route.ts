@@ -23,6 +23,7 @@ import { and, eq, isNull, lt, or } from 'drizzle-orm';
 import { headers } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 
+import { otpReceipt } from '@/lib/auth/otp-delivery';
 import { db } from '@/lib/db';
 import { webhookEvents } from '@/lib/db/schema/suppression';
 import { env } from '@/lib/env-server';
@@ -121,6 +122,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  let privateEvent = false;
   let eventId: string | null = null;
   let webhookRecordId: string | null = null;
   let leaseStartedAt: Date | null = null;
@@ -169,6 +171,9 @@ export async function POST(request: NextRequest) {
     // Parse the event
     const event = JSON.parse(body) as ResendWebhookPayload;
     eventId = svixId;
+    const receipt = otpReceipt(event);
+    privateEvent = !!receipt;
+    const receivedAt = Date.now();
 
     // Record one durable row for this provider/event identity.
     await db
@@ -177,7 +182,7 @@ export async function POST(request: NextRequest) {
         provider: 'resend',
         eventType: event.type,
         eventId,
-        payload: event as unknown as Record<string, unknown>,
+        payload: receipt ?? (event as unknown as Record<string, unknown>),
         processed: false,
       })
       .onConflictDoNothing({
@@ -270,6 +275,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Only the signed, claimed event may settle the matching request.
+    // Retain normal bounce suppression, without writing recipient audit rows.
+    if (receipt?.requestId) {
+      const { recordOtpReport } = await import(
+        '@/lib/auth/otp-delivery.server'
+      );
+      await recordOtpReport(event.type, receipt, receivedAt);
+    }
+
     // Process based on event type
     switch (event.type) {
       case 'email.bounced':
@@ -278,12 +292,12 @@ export async function POST(request: NextRequest) {
         break;
 
       case 'email.delivered':
-        await processDelivered(event);
+        if (!receipt) await processDelivered(event);
         break;
 
       case 'email.opened':
       case 'email.clicked':
-        await processOpenOrClick(event, eventId);
+        if (!receipt) await processOpenOrClick(event, eventId);
         break;
 
       case 'email.sent':
@@ -327,7 +341,10 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json({ received: true }, { headers: NO_STORE_HEADERS });
-  } catch (error) {
+  } catch (cause) {
+    const error = privateEvent
+      ? new Error('OTP webhook processing failed')
+      : cause;
     if (eventId && webhookRecordId && leaseStartedAt) {
       // Dead letter the failure and release only this worker's lease. If a
       // newer worker reclaimed an expired lease, its ownership is untouched.

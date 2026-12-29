@@ -42,10 +42,20 @@ vi.mock('qrcode', () => ({
 const LABEL = 'Scan To Open This Profile On Your Phone';
 
 function skeleton(container: HTMLElement) {
-  return container.querySelector('.animate-pulse');
+  return container.querySelector('.skeleton');
 }
 
 describe('QRCode: certificate states', () => {
+  it('never encodes a release key', async () => {
+    await getQrCodeDataUrl(
+      'https://jov.ie/finch/song?key=private&utm_source=poster',
+      155
+    );
+    expect(toDataURL).toHaveBeenCalledWith(
+      'https://jov.ie/finch/song?utm_source=poster',
+      { width: 155, margin: 1 }
+    );
+  });
   it('shows a hidden skeleton while the code is generated', async () => {
     // The encoder runs only after `import('qrcode')` resolves. Hold that
     // call open, and wait until it has started, before resolving it.

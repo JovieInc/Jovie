@@ -1,5 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
+import { signedOutResponse } from '@/app/api/dashboard/signed-out-response';
 import { withDbSessionTx } from '@/lib/auth/session';
 import { getPressPhotosByUserId } from '@/lib/db/queries/press-photos';
 import { getUserByClerkId } from '@/lib/db/queries/shared';
@@ -57,6 +58,9 @@ export async function GET(req: Request) {
       return NextResponse.json(pressPhotos, { headers: NO_STORE_HEADERS });
     });
   } catch (error) {
+    const signedOut = signedOutResponse(error);
+    if (signedOut) return signedOut;
+
     logger.error('[press-photos] Failed to load press photos:', error);
     await captureError('Dashboard press photos fetch failed', error, {
       route: '/api/dashboard/press-photos',

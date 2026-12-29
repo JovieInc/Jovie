@@ -1,6 +1,8 @@
 import type { CertificationInboxCard } from '@/lib/agent-os/certification-inbox';
 import type { DesignProposal } from '@/lib/agent-os/design-lab/types';
 import type { VisualQaReviewRun } from '@/lib/agent-os/visual-qa/review';
+import { cardAwaitsProofReview } from '@/lib/claim/artist-proof';
+import { profileIdFromClaimCardKey } from '@/lib/claim/claim-card-key';
 import type { TimActionsResponse } from '@/lib/hud/linear-actions';
 import type {
   OvieCertificationInventory,
@@ -61,6 +63,8 @@ export interface OvieInboxCase extends InteractionCase {
   readonly escalation?: InboxEscalation | null;
   readonly body: string;
   readonly buyerScreenshot?: { readonly href: string; readonly label: string };
+  /** A claim whose artist sent proof; the reviewer can ask for more. */
+  readonly moreProofProfileId?: string;
   /** The 1-3 facts the decision turns on (`jovie.decision-card-copy/v1`). */
   readonly facts?: readonly string[];
   /** One-click answers offered by the asker (Linear `Options:` line). */
@@ -179,6 +183,9 @@ export function projectOvieInbox(
   }
   for (const card of pendingSummerInboxCards(cards, now)) {
     const screenshot = card.buyerScreenshot;
+    const moreProofProfileId = cardAwaitsProofReview(card.body)
+      ? profileIdFromClaimCardKey(card.idempotencyKey)
+      : null;
     cases.push({
       ...pending,
       id: `summer-card:${card.id}`,
@@ -210,6 +217,7 @@ export function projectOvieInbox(
       waitingUntil: card.defaultDecision === 'none' ? null : card.decideBy,
       decisionDefault: summerCardDefault(card),
       escalation: escalationOf(card),
+      ...(moreProofProfileId ? { moreProofProfileId } : {}),
       ...(screenshot
         ? {
             buyerScreenshot: {

@@ -1,6 +1,9 @@
 import type { ProfileSocialLink } from '@/app/app/(shell)/dashboard/actions/social-links';
 import type { EnrichedProfileData } from '@/app/onboarding/actions/enrich-profile';
-import { INTERNAL_DJ_DEMO_PERSONA } from '@/lib/demo-personas';
+import {
+  demoDateFromToday,
+  INTERNAL_DJ_DEMO_PERSONA,
+} from '@/lib/demo-personas';
 import type { EarningsResponse } from '@/lib/queries/useEarningsQuery';
 import type { DashboardAnalyticsResponse } from '@/types/analytics';
 import type { InsightResponse } from '@/types/insights';
@@ -35,18 +38,18 @@ export const DEMO_STATIC_AUDIENCE_ANALYTICS: DashboardAnalyticsResponse = {
   listen_clicks: 3_421,
   tip_link_visits: 624,
   top_cities: createCityCounts([
-    ['Los Angeles', 1_823],
-    ['New York', 1_456],
+    ['Stockholm', 1_823],
+    ['Berlin', 1_456],
     ['London', 987],
-    ['Toronto', 743],
-    ['Berlin', 612],
+    ['Copenhagen', 743],
+    ['New York', 612],
   ]),
   top_countries: createCountryCounts([
-    ['United States', 5_814],
+    ['Sweden', 4_212],
+    ['Germany', 2_604],
     ['United Kingdom', 1_704],
-    ['Canada', 943],
-    ['Germany', 731],
-    ['Australia', 418],
+    ['United States', 1_243],
+    ['Denmark', 931],
   ]),
   top_referrers: createReferrerCounts([
     ['Instagram', 4_521],
@@ -90,30 +93,30 @@ export const DEMO_EARNINGS_RESPONSE: EarningsResponse = {
   tippers: [
     createDemoTipper({
       id: 'tipper-1',
-      tipperName: 'Alex R.',
-      contactEmail: 'listener.one@example.com',
+      tipperName: 'Alex Rivera',
+      contactEmail: null,
       amountCents: 500,
-      createdAt: '2026-04-12T18:30:00.000Z',
+      createdAt: `${demoDateFromToday(-1)}T18:30:00.000Z`,
     }),
     createDemoTipper({
       id: 'tipper-2',
       tipperName: 'Anonymous',
       contactEmail: null,
       amountCents: 1000,
-      createdAt: '2026-04-11T20:15:00.000Z',
+      createdAt: `${demoDateFromToday(-2)}T20:15:00.000Z`,
     }),
     createDemoTipper({
       id: 'tipper-3',
-      tipperName: 'Maya C.',
-      contactEmail: 'listener.two@example.com',
+      tipperName: 'Maya Chen',
+      contactEmail: null,
       amountCents: 300,
-      createdAt: '2026-04-10T12:00:00.000Z',
+      createdAt: `${demoDateFromToday(-3)}T12:00:00.000Z`,
     }),
   ],
 };
 
-const DEMO_INSIGHT_PERIOD_START = '2026-03-16T00:00:00.000Z';
-const DEMO_INSIGHT_PERIOD_END = '2026-04-15T23:59:59.000Z';
+const DEMO_INSIGHT_PERIOD_START = `${demoDateFromToday(-30)}T00:00:00.000Z`;
+const DEMO_INSIGHT_PERIOD_END = `${demoDateFromToday(0)}T23:59:59.000Z`;
 
 type DemoInsightFixture = Omit<
   InsightResponse,
@@ -139,14 +142,14 @@ export const DEMO_INSIGHTS: InsightResponse[] = [
     insightType: 'city_growth',
     category: 'geographic',
     priority: 'medium',
-    title: 'Toronto is heating up',
+    title: 'Copenhagen is heating up',
     description:
       'Audience activity is up 38% over the last 30 days, outpacing every other top market.',
     actionSuggestion:
-      'Prioritize Toronto in your next run of paid traffic and shortlist it for tour routing.',
+      'Copenhagen is already on the route. Point the Pumpehuset show at fans there first.',
     confidence: '0.91',
-    createdAt: '2026-04-15T09:00:00.000Z',
-    expiresAt: '2026-05-15T09:00:00.000Z',
+    createdAt: `${demoDateFromToday(0)}T09:00:00.000Z`,
+    expiresAt: `${demoDateFromToday(30)}T09:00:00.000Z`,
   }),
   createDemoInsight({
     id: 'demo-insight-referrer-surge',
@@ -159,8 +162,8 @@ export const DEMO_INSIGHTS: InsightResponse[] = [
     actionSuggestion:
       'Double down on Reels and story swipe-ups around release week while momentum is compounding.',
     confidence: '0.86',
-    createdAt: '2026-04-15T09:05:00.000Z',
-    expiresAt: '2026-05-15T09:05:00.000Z',
+    createdAt: `${demoDateFromToday(0)}T09:05:00.000Z`,
+    expiresAt: `${demoDateFromToday(30)}T09:05:00.000Z`,
   }),
   createDemoInsight({
     id: 'demo-insight-capture-rate',
@@ -173,8 +176,8 @@ export const DEMO_INSIGHTS: InsightResponse[] = [
     actionSuggestion:
       'Keep the current CTA stack intact and test traffic expansion before redesigning the profile.',
     confidence: '0.78',
-    createdAt: '2026-04-15T09:10:00.000Z',
-    expiresAt: '2026-05-15T09:10:00.000Z',
+    createdAt: `${demoDateFromToday(0)}T09:10:00.000Z`,
+    expiresAt: `${demoDateFromToday(30)}T09:10:00.000Z`,
   }),
 ];
 
@@ -183,7 +186,7 @@ export const DEMO_HANDLE_VALIDATION = {
   checking: false,
   error: null,
   clientValid: true,
-  suggestions: ['calvindemo', 'calvinharrisdemo'],
+  suggestions: [],
 };
 
 export const DEMO_ENRICHED_PROFILE: EnrichedProfileData = {
@@ -210,7 +213,7 @@ export const DEMO_PROFILE_SOCIAL_LINKS: ProfileSocialLink[] =
     evidence: null,
     verificationStatus: 'verified',
     verificationToken: null,
-    verifiedAt: '2026-04-15T12:00:00.000Z',
+    verifiedAt: `${demoDateFromToday(-30)}T12:00:00.000Z`,
     version: 1,
   }));
 

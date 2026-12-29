@@ -261,18 +261,17 @@ export function chunk<T>(arr: T[], size: number): T[][] {
  * video lacks a large thumbnail).
  */
 export const DEMO_VIDEO_RELEASE = {
-  title: 'Miracle (Official Music Video)',
-  slug: 'demo-miracle-official-music-video',
+  title: 'Night Ferry (Official Video)',
+  slug: 'demo-night-ferry-official-video',
   releaseType: 'music_video' as const,
-  releaseDate: new Date('2023-04-14'),
+  releaseDate: new Date('2026-12-12'),
   artworkUrl: '/images/demo/artwork-video.jpg',
   totalTracks: 0,
   metadata: {
-    youtubeVideoId: 'v7GHn2WJCM4',
+    youtubeVideoId: 'demo-night-ferry',
     youtubeThumbnailUrl: '/images/demo/artwork-video.jpg',
-    youtubeChannelId: 'UCIjYyZxkFucP_W-tmXg_ILw',
-    youtubeChannelName: 'Calvin Harris',
-    duration: 219,
+    youtubeChannelName: 'Ivo Lindqvist',
+    duration: 247,
   },
   sourceType: 'manual' as const,
 };

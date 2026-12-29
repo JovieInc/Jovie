@@ -2,6 +2,7 @@ import 'server-only';
 
 import { and, eq, inArray } from 'drizzle-orm';
 import { after } from 'next/server';
+import { readClaimVerification } from '@/lib/claim/claim-verification';
 import { db } from '@/lib/db';
 import { artists } from '@/lib/db/schema/content';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
@@ -19,6 +20,7 @@ import {
   getSpotifyArtistsBatch,
   getSpotifyTracks,
 } from '@/lib/spotify';
+import { verifiedSpotifyArtistIdFromRecord } from '@/lib/works/collaboration-policy';
 import {
   normalizeArtistCredits,
   type SpotifyEntityRef,
@@ -30,6 +32,7 @@ export interface CreditProfile {
   readonly profileId: string;
   readonly handle: string;
   readonly isClaimed: boolean;
+  readonly verified: boolean;
 }
 
 /**
@@ -175,6 +178,7 @@ export async function loadCreditProfiles(
         handle: creatorProfiles.usernameNormalized,
         displayName: creatorProfiles.displayName,
         isClaimed: creatorProfiles.isClaimed,
+        settings: creatorProfiles.settings,
       })
       .from(artists)
       .innerJoin(
@@ -191,6 +195,7 @@ export async function loadCreditProfiles(
         handle: creatorProfiles.usernameNormalized,
         displayName: creatorProfiles.displayName,
         isClaimed: creatorProfiles.isClaimed,
+        settings: creatorProfiles.settings,
       })
       .from(creatorProfiles)
       .where(
@@ -226,6 +231,10 @@ export async function loadCreditProfiles(
       profileId: row.profileId,
       handle: row.handle,
       isClaimed: row.isClaimed === true,
+      verified:
+        verifiedSpotifyArtistIdFromRecord(
+          readClaimVerification(row.settings)
+        ) === row.spotifyId,
     });
   }
   return profiles;

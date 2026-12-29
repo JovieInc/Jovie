@@ -22,7 +22,7 @@ vi.mock('@/lib/queries/useTasksQuery', () => ({
 describe('ConnectedTasksNavCount', () => {
   beforeEach(() => {
     mockUseTaskStatsQuery.mockReset();
-    mockUseTaskStatsQuery.mockReturnValue({ data: { activeTodoCount: 3 } });
+    mockUseTaskStatsQuery.mockReturnValue({ data: { waitingTaskCount: 3 } });
   });
 
   it('does not call the task stats action for plans without Tasks access', () => {
@@ -51,7 +51,7 @@ describe('ConnectedTasksNavCount', () => {
     });
   });
 
-  it('queries and shows the open-task count when Tasks is available', () => {
+  it('queries and shows the waiting count when Tasks is available', () => {
     mockUsePlanGate.mockReturnValue({
       canAccessTasksWorkspace: true,
       isLoading: false,
@@ -62,6 +62,8 @@ describe('ConnectedTasksNavCount', () => {
     expect(mockUseTaskStatsQuery).toHaveBeenCalledWith('profile_1', {
       enabled: true,
     });
-    expect(screen.getByTestId('tasks-nav-count').textContent).toContain('3');
+    expect(screen.getByTestId('tasks-nav-count').textContent).toBe(
+      '3 items waiting'
+    );
   });
 });

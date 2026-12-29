@@ -100,7 +100,7 @@ export function CommandPaletteSurface() {
 
   return (
     <div
-      className='flex max-h-96 flex-col'
+      className='flex h-96 flex-col'
       data-committed-command={committedId ?? ''}
       data-surface='cmdk'
       data-testid='shared-command-palette'

@@ -2,16 +2,14 @@
 
 import { Button, IconButton } from '@jovie/ui';
 import { X } from 'lucide-react';
-import Link from 'next/link';
-import type { ReactNode } from 'react';
-import { APP_ROUTES } from '@/constants/routes';
+import Image from 'next/image';
+import { type ReactNode, useId, useState } from 'react';
+import { CHANGELOG_FALLBACK } from '@/lib/customer-changelog-hero';
 
 /**
  * Sidebar dock cards: the app update, What's new and Install Jovie.
  *
- * The dock shows one card at a time. Each is one line of text and one quiet
- * action on the sidebar's own surface, with no fill, border or image, so the
- * footer never outshouts the page. Dismissals persist in the caller.
+ * Only What's new has artwork. Dismissals and priority live in SidebarDock.
  */
 
 export interface DockUpdateCardProps {
@@ -41,37 +39,89 @@ export function DockUpdateCard({ children, onDismiss }: DockUpdateCardProps) {
 
 export interface DockWhatsNewCardProps {
   readonly title: string;
+  readonly url: string;
+  readonly deck?: string;
+  readonly picture?: string;
   readonly onOpen: () => void;
   readonly onDismiss: () => void;
 }
 
 export function DockWhatsNewCard({
   title,
+  url,
+  deck,
+  picture,
   onOpen,
   onDismiss,
 }: DockWhatsNewCardProps) {
+  const labelId = useId();
+  const [failed, setFailed] = useState<string>();
+  const src = picture && picture !== failed ? picture : CHANGELOG_FALLBACK;
   return (
-    <DockCardFrame
-      kind='whats-new'
-      label="What's New"
-      dismissLabel="Dismiss what's new"
-      onDismiss={onDismiss}
+    <section
+      data-dock-card='whats-new'
+      aria-labelledby={labelId}
+      className='relative isolate flex min-h-40 min-w-0 flex-col items-start justify-between gap-1 overflow-hidden rounded-xl bg-ink-on-media p-3 text-xs text-on-media'
     >
-      <p data-dock-card-text className='min-w-0 flex-1 truncate' title={title}>
-        <span className='sr-only'>What’s new: </span>
-        {title}
-      </p>
-      <Button asChild size='sm' variant='tertiary' static className='shrink-0'>
-        <Link
-          href={APP_ROUTES.CHANGELOG}
-          prefetch={false}
+      <Image
+        fill
+        sizes='320px'
+        alt=''
+        src={src}
+        className={
+          src === CHANGELOG_FALLBACK
+            ? '-z-20 object-cover'
+            : '-z-20 mask-l-from-15% mask-l-to-50% object-cover object-left'
+        }
+        onError={() => setFailed(src)}
+      />
+      <div
+        aria-hidden='true'
+        className='absolute inset-0 -z-10 bg-ink-on-media/50'
+      />
+      <div className='flex w-full items-center justify-between'>
+        <span id={labelId}>What’s new</span>
+        <IconButton
+          type='button'
+          size='sm'
+          ariaLabel="Dismiss what's new"
+          onClick={onDismiss}
+          className='relative z-10'
+          variant='frosted'
+        >
+          <X aria-hidden='true' className='size-3' />
+        </IconButton>
+      </div>
+      <div className='w-full'>
+        <h2
+          data-dock-card-text
+          className='line-clamp-2 wrap-anywhere text-sm font-medium leading-5'
+          title={title}
+        >
+          {title}
+        </h2>
+        <p className='mt-1 truncate text-on-media/85'>
+          {deck || 'Latest product update'}
+        </p>
+      </div>
+      <Button
+        asChild
+        size='sm'
+        variant='secondary'
+        static
+        className='static before:hidden after:absolute after:inset-0'
+      >
+        <a
+          href={url}
+          target='_blank'
+          rel='noopener noreferrer'
           onClick={onOpen}
           aria-label={`Read update: ${title}`}
         >
-          Read
-        </Link>
+          Read update
+        </a>
       </Button>
-    </DockCardFrame>
+    </section>
   );
 }
 
@@ -119,7 +169,7 @@ function DockCardFrame({
   onDismiss,
   children,
 }: Readonly<{
-  kind: 'update' | 'whats-new' | 'install';
+  kind: 'update' | 'install';
   label: string;
   dismissLabel: string;
   onDismiss?: () => void;

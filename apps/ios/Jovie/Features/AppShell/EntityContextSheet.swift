@@ -7,6 +7,15 @@ struct EntityContextItem: Identifiable, Equatable, Hashable, Sendable {
   let kind: MobileChatEntityKind
   let entityID: String
   let label: String
+  /// An address already present on a decoded server payload. Never build one here.
+  let serverAddress: String?
+
+  init(kind: MobileChatEntityKind, entityID: String, label: String, serverAddress: String? = nil) {
+    self.kind = kind
+    self.entityID = entityID
+    self.label = label
+    self.serverAddress = serverAddress
+  }
 
   var id: String { "\(kind.rawValue):\(entityID)" }
 
@@ -32,9 +41,13 @@ struct EntityContextItem: Identifiable, Equatable, Hashable, Sendable {
     }
   }
 
-  var publicURL: String {
-    "https://jov.ie/e/\(kind.rawValue)/\(entityID)"
+  var copyLinkAddress: String? {
+    guard let serverAddress,
+          !serverAddress.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+    return serverAddress
   }
+
+  var offersCopyLink: Bool { copyLinkAddress != nil }
 
   var coverURL: URL? {
     MobileChatEntityThumbnailResolver.thumbnailURL(kind: kind, id: entityID)
@@ -46,27 +59,20 @@ struct EntityContextSheet: View {
   let onEditInChat: (String) -> Void
   let onDismiss: () -> Void
 
-  @State private var isPublic: Bool
   @State private var didCopyLink = false
-
-  init(
-    item: EntityContextItem,
-    isPublicInitially: Bool = true,
-    onEditInChat: @escaping (String) -> Void,
-    onDismiss: @escaping () -> Void
-  ) {
-    self.item = item
-    self.onEditInChat = onEditInChat
-    self.onDismiss = onDismiss
-    _isPublic = State(initialValue: isPublicInitially)
-  }
 
   var body: some View {
     NavigationStack {
       ScrollView {
         VStack(alignment: .leading, spacing: JovieSpacing.xLarge) {
           header
-          visibilityRow
+          if let address = item.copyLinkAddress {
+            Text(address)
+              .font(JovieFont.body(size: 13))
+              .foregroundStyle(JovieColor.textTertiary)
+              .lineLimit(1)
+              .accessibilityIdentifier("entity-sheet-server-address")
+          }
           actions
         }
         .padding(JovieSpacing.xLarge)
@@ -125,28 +131,6 @@ struct EntityContextSheet: View {
       .padding(18)
   }
 
-  private var visibilityRow: some View {
-    HStack {
-      VStack(alignment: .leading, spacing: 4) {
-        Text(isPublic ? "Public" : "Private")
-          .font(JovieFont.body(size: 16, weight: .semibold))
-          .foregroundStyle(JovieColor.textPrimary)
-        Text(isPublic ? item.publicURL : "Only you can see this.")
-          .font(JovieFont.body(size: 13))
-          .foregroundStyle(JovieColor.textTertiary)
-          .lineLimit(1)
-      }
-      Spacer()
-      Toggle("", isOn: $isPublic)
-        .labelsHidden()
-        .tint(JovieColor.accent)
-        .accessibilityIdentifier("entity-sheet-public-toggle")
-        .accessibilityLabel(isPublic ? "Public" : "Private")
-    }
-    .padding(JovieSpacing.medium)
-    .background(JovieColor.surface1, in: RoundedRectangle(cornerRadius: JovieRadius.large, style: .continuous))
-  }
-
   private var actions: some View {
     VStack(spacing: JovieSpacing.medium) {
       Button {
@@ -158,15 +142,17 @@ struct EntityContextSheet: View {
       .buttonStyle(JoviePillButtonStyle(filled: true))
       .accessibilityIdentifier("entity-sheet-edit-in-chat")
 
-      Button {
-        UIPasteboard.general.string = item.publicURL
-        didCopyLink = true
-      } label: {
-        Text(didCopyLink ? "Copied" : "Copy Link")
-          .frame(maxWidth: .infinity)
+      if let address = item.copyLinkAddress {
+        Button {
+          UIPasteboard.general.string = address
+          didCopyLink = true
+        } label: {
+          Text(didCopyLink ? "Copied" : "Copy Link")
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(JoviePillButtonStyle(filled: false))
+        .accessibilityIdentifier("entity-sheet-copy-link")
       }
-      .buttonStyle(JoviePillButtonStyle(filled: false))
-      .accessibilityIdentifier("entity-sheet-copy-link")
     }
   }
 }

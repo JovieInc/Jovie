@@ -20,6 +20,10 @@
  * admission check beyond the exact reserved username.
  */
 import {
+  DEMO_ARTIST_COVERS,
+  INTERNAL_DJ_DEMO_PERSONA,
+} from '@/lib/demo-personas';
+import {
   isRenderFixtureEnabled,
   type RenderFixtureEnv,
 } from '@/lib/render-fixture-policy';
@@ -51,13 +55,17 @@ type FixtureCreator = NonNullable<
 >;
 type FixtureContent = NonNullable<Awaited<ReturnType<typeof getContentBySlug>>>;
 
+/** The shared demo artist (JOV-17950), so captures show a believable release. */
+export const SCREEN_CERT_SMARTLINK_ARTIST_NAME =
+  INTERNAL_DJ_DEMO_PERSONA.profile.displayName;
+
 export const SCREEN_CERT_SMARTLINK_FIXTURE_CREATOR: FixtureCreator = {
   id: 'screen-cert-fixture-creator',
   userId: null,
-  displayName: 'Screen Cert Fixture',
+  displayName: SCREEN_CERT_SMARTLINK_ARTIST_NAME,
   username: SCREEN_CERT_SMARTLINK_USERNAME,
   usernameNormalized: SCREEN_CERT_SMARTLINK_USERNAME,
-  avatarUrl: null,
+  avatarUrl: INTERNAL_DJ_DEMO_PERSONA.profile.avatarSrc,
   settings: null,
   spotifyUrl: null,
   appleMusicUrl: null,
@@ -67,31 +75,53 @@ export const SCREEN_CERT_SMARTLINK_FIXTURE_CREATOR: FixtureCreator = {
   isClaimed: true,
 };
 
-/** Generic, already-shipped placeholder artwork (`DemoReleaseLandingSurface` uses the same asset family). */
-const SCREEN_CERT_SMARTLINK_ARTWORK_URL = '/images/demo/artwork-1.png';
+const SCREEN_CERT_SMARTLINK_ARTWORK_URL = DEMO_ARTIST_COVERS.glassCoast;
+
+function demoSearchUrl(base: string, query: string): string {
+  return `${base}${encodeURIComponent(`${query} ${SCREEN_CERT_SMARTLINK_ARTIST_NAME}`)}`;
+}
 
 export const SCREEN_CERT_SMARTLINK_RELEASE_CONTENT: FixtureContent = {
   type: 'release',
   id: 'screen-cert-fixture-release',
-  title: 'Screen Cert Fixture Release',
+  title: 'Glass Coast',
   slug: SCREEN_CERT_SMARTLINK_RELEASE_SLUG,
   artworkUrl: SCREEN_CERT_SMARTLINK_ARTWORK_URL,
-  releaseDate: new Date('2025-01-01T00:00:00.000Z'),
+  releaseDate: new Date('2026-06-19T00:00:00.000Z'),
   revealDate: null,
   providerLinks: [
     {
       providerId: 'spotify',
-      url: 'https://open.spotify.com/search/Screen%20Cert%20Fixture',
+      url: demoSearchUrl('https://open.spotify.com/search/', 'Glass Coast'),
     },
     {
       providerId: 'apple_music',
-      url: 'https://music.apple.com/us/search?term=Screen%20Cert%20Fixture',
+      url: demoSearchUrl(
+        'https://music.apple.com/us/search?term=',
+        'Glass Coast'
+      ),
+    },
+    {
+      providerId: 'youtube_music',
+      url: demoSearchUrl('https://music.youtube.com/search?q=', 'Glass Coast'),
+    },
+    {
+      providerId: 'amazon_music',
+      url: demoSearchUrl('https://music.amazon.com/search/', 'Glass Coast'),
+    },
+    {
+      providerId: 'tidal',
+      url: demoSearchUrl('https://listen.tidal.com/search?q=', 'Glass Coast'),
+    },
+    {
+      providerId: 'deezer',
+      url: demoSearchUrl('https://www.deezer.com/search/', 'Glass Coast'),
     },
   ],
   artworkSizes: null,
   metadata: null,
-  releaseType: 'single',
-  totalTracks: 1,
+  releaseType: 'ep',
+  totalTracks: 5,
   previewUrl: null,
   previewMetadata: null,
   releaseId: null,
@@ -99,7 +129,7 @@ export const SCREEN_CERT_SMARTLINK_RELEASE_CONTENT: FixtureContent = {
   releaseTitle: null,
   credits: undefined,
   primaryArtists: undefined,
-  durationMs: 210_000,
+  durationMs: 1_206_000,
   isrc: null,
   upc: null,
   trackNumber: null,
@@ -109,10 +139,11 @@ export const SCREEN_CERT_SMARTLINK_TRACK_CONTENT: FixtureContent = {
   ...SCREEN_CERT_SMARTLINK_RELEASE_CONTENT,
   type: 'track',
   id: 'screen-cert-fixture-track',
-  title: 'Screen Cert Fixture Track',
+  title: 'Undertow',
   slug: SCREEN_CERT_SMARTLINK_TRACK_SLUG,
   releaseId: SCREEN_CERT_SMARTLINK_RELEASE_CONTENT.id,
   releaseSlug: SCREEN_CERT_SMARTLINK_RELEASE_CONTENT.slug,
   releaseTitle: SCREEN_CERT_SMARTLINK_RELEASE_CONTENT.title,
-  trackNumber: 1,
+  durationMs: 238_000,
+  trackNumber: 2,
 };

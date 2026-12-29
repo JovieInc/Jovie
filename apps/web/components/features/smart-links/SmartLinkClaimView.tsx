@@ -67,7 +67,7 @@ export function SmartLinkClaimView({
         <Link href={`/l/${code}`} className='hover:text-primary-token'>
           Back to the link
         </Link>
-        <Link href={APP_ROUTES.CLAIM} className='hover:text-primary-token'>
+        <Link href={APP_ROUTES.START} className='hover:text-primary-token'>
           Find your artist
         </Link>
         <Link

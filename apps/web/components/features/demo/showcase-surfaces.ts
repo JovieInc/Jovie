@@ -1,10 +1,12 @@
 export const DEMO_SHOWCASE_SURFACE_IDS = [
   'analytics',
+  'audience',
   'earnings',
   'links',
   'releases',
   'settings',
   'public-profile',
+  'released-catalog',
   'release-landing',
   'release-tracked-links',
   'release-presave',
@@ -17,6 +19,7 @@ export const DEMO_SHOWCASE_SURFACE_IDS = [
   'onboarding-handle',
   'onboarding-dsp',
   'onboarding-profile-review',
+  'smart-links-proofs',
 ] as const;
 
 export type DemoShowcaseSurfaceId = (typeof DEMO_SHOWCASE_SURFACE_IDS)[number];

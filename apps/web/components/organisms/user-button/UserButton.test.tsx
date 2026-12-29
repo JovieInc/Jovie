@@ -421,7 +421,7 @@ describe('UserButton account surface layout', () => {
   it('keeps every menu entry reachable by role and name', async () => {
     const { menu } = await openMenu();
     for (const name of [
-      'Open profile for Adele Adkins',
+      'Open profile for AA Adele Adkins adele@example.com',
       'Help',
       /^Settings/,
       /^Send Feedback/,
@@ -429,7 +429,7 @@ describe('UserButton account surface layout', () => {
       expect(within(menu).getByRole('menuitem', { name })).toBeInTheDocument();
     }
     expect(
-      within(menu).getByRole('button', { name: /Usage Remaining/ })
+      within(menu).getByRole('menuitem', { name: /Usage Remaining/ })
     ).toBeInTheDocument();
     expect(within(menu).getAllByRole('separator').length).toBeGreaterThan(2);
   });
@@ -437,16 +437,14 @@ describe('UserButton account surface layout', () => {
   it('aligns the custom rows to the shared gutter and icon column', async () => {
     const { menu, trigger } = await openMenu(true);
 
-    // Header: no extra row inset; the avatar sits in the icon column and the
-    // name starts on the label edge shared with every other row.
+    // The header avatar and name share the menu grid.
     const profile = within(menu).getByRole('menuitem', {
-      name: 'Open profile for Adele Adkins',
+      name: 'Open profile for AA Adele Adkins adele@example.com',
     });
     expect(profile).toHaveClass('gap-2', 'px-(--space-2-5)');
     const avatarColumn = profile.firstElementChild as HTMLElement;
     expect(avatarColumn).toHaveClass('w-4', 'shrink-0', 'justify-center');
 
-    // Help uses the normal action row, leaving the header for identity.
     const help = within(menu).getByRole('menuitem', { name: 'Help' });
     expect(help).toHaveClass('h-8', 'px-(--space-2-5)');
     expect(help).not.toHaveClass('px-2', 'px-2.5');
@@ -465,8 +463,9 @@ describe('UserButton account surface layout', () => {
       'text-tertiary-token'
     );
 
-    // Usage is a normal row: concentric radius, not a square strip.
-    const usage = within(menu).getByRole('button', { name: /Usage Remaining/ });
+    const usage = within(menu).getByRole('menuitem', {
+      name: /Usage Remaining/,
+    });
     expect(usage).not.toHaveClass('rounded-none');
     expect(usage).toHaveClass('h-8', 'px-(--space-2-5)');
 
@@ -481,7 +480,7 @@ describe('UserButton account surface layout', () => {
   it('keeps arrow-key navigation and Escape focus return', async () => {
     const user = userEvent.setup();
     render(<UserButton showUserInfo footerStatus={{}} />);
-    const trigger = screen.getByRole('button', { name: 'Open user menu' });
+    const trigger = screen.getByRole('button', { name: 'Open user menu · AA' });
     trigger.focus();
     await user.keyboard('{Enter}');
     const menu = await screen.findByRole('menu');
