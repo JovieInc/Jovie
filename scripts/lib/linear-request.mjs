@@ -19,8 +19,9 @@ export async function linearRequest({
   if (!key) return { ok: false, reason: 'missing_linear_api_key' };
   const { recordLinearUsage } = await import('./linear-usage.mjs');
   const q = String(query ?? '');
-  const note = extra =>
-    recordLinearUsage({ key, query: q, caller, env, ...extra });
+  const note = extra => {
+    void recordLinearUsage({ key, query: q, caller, env, ...extra });
+  };
   const cooling = await activeResetAt(key, nowMs, env);
   if (cooling) {
     note({ attempted: false });

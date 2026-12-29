@@ -56,10 +56,6 @@
     },
     "apps/web/lib/utils/url-encryption.server.ts": {
       "scryptSync": 2
-    },
-    "scripts/lib/linear-usage.mjs": {
-      "readFileSync": 1,
-      "writeFileSync": 1
     }
   }
 }
