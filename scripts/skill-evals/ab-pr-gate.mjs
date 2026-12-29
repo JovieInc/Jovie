@@ -65,11 +65,20 @@ export function gateDecision({
   };
 }
 
+function readGitAt(ref, path) {
+  try {
+    return execFileSync('git', ['show', `${ref}:${path}`], {
+      encoding: 'utf8',
+    });
+  } catch {
+    return '';
+  }
+}
+
 function readPair(base, head, path) {
-  const git = (...args) => execFileSync('git', args, { encoding: 'utf8' });
   return {
-    base: git('show', `${base}:${path}`),
-    head: git('show', `${head}:${path}`),
+    base: readGitAt(base, path),
+    head: readGitAt(head, path),
   };
 }
 
