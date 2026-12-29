@@ -11,6 +11,7 @@ export function seedAgentContextSplit(dir) {
     'canon/FLEET.md',
     '.claude/rules/pr-stacking.md',
     '.claude/skills/vercel-ecosystem/SKILL.md',
+    'docs/agents/merge-queue-intake.md',
   ]) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     writeFileSync(join(dir, rel), '# Valid\n');
