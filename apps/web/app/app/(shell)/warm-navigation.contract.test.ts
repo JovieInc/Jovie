@@ -42,9 +42,14 @@ describe('authenticated shell warm navigation contract', () => {
   });
 
   it('retains the layout-owned first authenticated boot fallback', () => {
-    expect(shellLayout).toContain('const shellFallback = (');
-    expect(shellLayout).toContain('<AppShellSkeleton');
+    expect(shellLayout).toContain('renderShellBootSkeleton');
+    expect(shellLayout).toContain(
+      'const shellFallback = renderShellBootSkeleton'
+    );
     expect(shellLayout).toContain('<Suspense fallback={shellFallback}>');
+    expect(
+      readFileSync(join(shellDirectory, 'shell-boot-skeleton.tsx'), 'utf8')
+    ).toContain('<AppShellSkeleton');
   });
 
   it('suspends shell data on an inner boundary so warm navigation keeps the live frame', () => {
