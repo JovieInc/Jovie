@@ -39,8 +39,9 @@ function loadJson() {
 
 /**
  * @param {import('./lib/merge-queue-intake.mjs').MergeQueueIntakeRequest} request
+ * @returns {Promise<{ prUrl?: string, prNumber?: number }>}
  */
-function publishViaPrOpen(request) {
+async function publishViaPrOpen(request) {
   const repoRoot = process.cwd();
   const current = spawnSync('git', ['branch', '--show-current'], {
     cwd: repoRoot,
