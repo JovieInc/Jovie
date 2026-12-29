@@ -294,6 +294,11 @@ export const NOT_LOCAL = Object.freeze([
     reason: 'advisory PR event metric; agent-context tests exercise it locally',
   },
   {
+    match: 'node scripts/agent-pr-review-gate.mjs',
+    reason:
+      'advisory PR review metadata gate; agent-pr-review-gate tests exercise it locally',
+  },
+  {
     match: 'design-frontend-skill-check',
     reason: 'needs the trusted base ref; ships with design changes in CI',
   },

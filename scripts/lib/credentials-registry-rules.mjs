@@ -1,3 +1,8 @@
+import { billingCyclePeriodKey, isBillingCycleClosed } from './spend-guard.mjs';
+
+/** Matches ops/registry/vercel-projects.json budget.cycleStartDay. */
+export const VERCEL_BILLING_CYCLE_START_DAY = 15;
+
 /**
  * Spend-expiry status rules and third-party grant last-used parsing.
  *
@@ -44,6 +49,78 @@ export function lastUsedMonths(text) {
 }
 
 export const GATEWAY_SPEND_ID = 'vercel-ai-gateway-credits';
+
+/** Drop closed-cycle snapshots so cap remediation tracks the active period (JOV-17193). */
+export function capSpendObservation(entry, observed, current, nowMs) {
+  if (entry.cap?.period !== 'billing-cycle') return observed;
+  const now = new Date(nowMs);
+  let capObserved = observed;
+  if (
+    capObserved?.periodKey &&
+    isBillingCycleClosed(capObserved.periodKey, now)
+  ) {
+    capObserved = current;
+  } else if (
+    capObserved &&
+    !current &&
+    capObserved.periodKey &&
+    capObserved.periodKey !==
+      billingCyclePeriodKey(now, VERCEL_BILLING_CYCLE_START_DAY)
+  ) {
+    capObserved = null;
+  }
+  return capObserved;
+}
+
+export function billingCapPeriodKey(entry, capObserved, nowMs) {
+  if (entry.cap?.period === 'billing-cycle') {
+    return billingCyclePeriodKey(
+      new Date(nowMs),
+      VERCEL_BILLING_CYCLE_START_DAY
+    );
+  }
+  return (
+    capObserved?.periodKey ?? entry.cap.periodKey ?? entry.cap.period ?? 'cap'
+  );
+}
+
+/** Cap spend percent for alerting; closed-cycle snapshots are dropped (JOV-17193). */
+export function capSpendMetrics(entry, observed, current, nowMs) {
+  const capObserved = capSpendObservation(entry, observed, current, nowMs);
+  const capUsd = entry.cap?.amountUsd ?? null;
+  const spent = capObserved?.spentUsd ?? null;
+  const percent =
+    Number.isFinite(capUsd) && Number.isFinite(spent)
+      ? (spent / capUsd) * 100
+      : null;
+  return { capObserved, capUsd, spent, percent };
+}
+
+export function capSpendFindingPayloads(
+  entry,
+  metrics,
+  nowMs,
+  thresholds,
+  round
+) {
+  if (metrics.percent === null) return [];
+  const crossed = [...(entry.cap.alertPercents ?? thresholds.capAlertPercents)]
+    .sort((a, b) => b - a)
+    .find(level => metrics.percent >= level);
+  if (crossed === undefined) return [];
+  const capPeriodKey = billingCapPeriodKey(entry, metrics.capObserved, nowMs);
+  return [
+    {
+      fingerprint: `spend-cap:${entry.id}:${capPeriodKey}:${crossed}`,
+      type: 'cap',
+      severity: crossed >= 100 ? 'critical' : crossed >= 80 ? 'high' : 'medium',
+      subject: entry.id,
+      owner: entry.owner ?? null,
+      capPercent: round(metrics.percent, 1),
+      message: `${entry.label ?? entry.id}: $${round(metrics.spent)} of $${metrics.capUsd} ${entry.cap.period ?? ''} cap (${round(metrics.percent, 1)}%) crossed ${crossed}%.`,
+    },
+  ];
+}
 
 /** Live read uses measured slope; snapshot-only uses declared burn (JOV-8768). */
 export function runwayBurn(entry, current, burnRate) {
