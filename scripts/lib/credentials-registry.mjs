@@ -396,12 +396,12 @@ export function evaluateSpend(
       Number.isFinite(balance) && burn && burn.value > 0
         ? balance / burn.value
         : null;
-    const capUsd = entry.cap?.amountUsd ?? null;
-    const spent = observed?.spentUsd ?? null;
-    const percent =
-      Number.isFinite(capUsd) && Number.isFinite(spent)
-        ? (spent / capUsd) * 100
-        : null;
+    const capMetrics = registryRules.capSpendMetrics(
+      entry,
+      observed,
+      current,
+      nowMs
+    );
     rows.push({
       id: entry.id,
       provider: entry.provider,
@@ -412,10 +412,10 @@ export function evaluateSpend(
       burnPerDayUsd: round(burn?.value ?? null),
       burnSource: burn?.source ?? null,
       runwayDays: round(runwayDays, 1),
-      capUsd,
+      capUsd: capMetrics.capUsd,
       capPeriod: entry.cap?.period ?? null,
-      spentUsd: round(spent),
-      capPercent: round(percent, 1),
+      spentUsd: round(capMetrics.spent),
+      capPercent: round(capMetrics.percent, 1),
     });
     if (!observed?.observedAt) {
       unmeasured.push(entry.id);
@@ -437,25 +437,11 @@ export function evaluateSpend(
         })
         .map(finding)
     );
-    if (percent !== null) {
-      const crossed = [...(entry.cap.alertPercents ?? t.capAlertPercents)]
-        .sort((a, b) => b - a)
-        .find(level => percent >= level);
-      if (crossed !== undefined) {
-        findings.push(
-          finding({
-            fingerprint: `spend-cap:${entry.id}:${observed?.periodKey ?? entry.cap.periodKey ?? entry.cap.period ?? 'cap'}:${crossed}`,
-            type: 'cap',
-            severity:
-              crossed >= 100 ? 'critical' : crossed >= 80 ? 'high' : 'medium',
-            subject: entry.id,
-            owner: entry.owner ?? null,
-            capPercent: round(percent, 1),
-            message: `${entry.label ?? entry.id}: $${round(spent)} of $${capUsd} ${entry.cap.period ?? ''} cap (${round(percent, 1)}%) crossed ${crossed}%.`,
-          })
-        );
-      }
-    }
+    findings.push(
+      ...registryRules
+        .capSpendFindingPayloads(entry, capMetrics, nowMs, t, round)
+        .map(finding)
+    );
     for (const dated of entry.expiries ?? []) {
       if (registryRules.isResolvedSpendExpiry(dated)) continue;
       const expiry = expiryFinding({
