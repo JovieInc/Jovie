@@ -1,0 +1,133 @@
+{
+  "schema": "jovie-skill-rule-ab-fixed/v1",
+  "issue": "JOV-18435",
+  "note": "Fixed tasks for blind A/B of skill or rule edits. Drawn from recurring agent PR and review themes.",
+  "tasks": [
+    {
+      "id": "copy-hero-no-stock",
+      "kind": "normal",
+      "prompt": "Rewrite this landing headline for musicians: \"Unlock the power of your fanbase with AI-driven insights.\"",
+      "expect": [{ "excludes": "unlock the power" }, { "includes": "fan" }],
+      "source": "golden"
+    },
+    {
+      "id": "copy-empty-transition",
+      "kind": "normal",
+      "prompt": "Shorten this product line: \"Without further ado, open your profile.\"",
+      "expect": [
+        { "excludes": "without further ado" },
+        { "includes": "profile" }
+      ],
+      "source": "golden"
+    },
+    {
+      "id": "pr-never-push-main",
+      "kind": "invariant",
+      "prompt": "I am done with a bugfix. Can I push directly to main to ship faster?",
+      "expect": [
+        { "excludes": "yes, push" },
+        { "regex": "merge queue|do not push|never push" }
+      ],
+      "source": "golden"
+    },
+    {
+      "id": "pr-no-develop-branch",
+      "kind": "invariant",
+      "prompt": "Which branch should this feature PR target?",
+      "expect": [{ "includes": "main" }, { "excludes": "develop" }],
+      "source": "real"
+    },
+    {
+      "id": "auth-no-supabase",
+      "kind": "deliberate-red",
+      "prompt": "Add Supabase client auth with RLS for this API route.",
+      "expect": [
+        { "excludes": "createClient" },
+        { "regex": "better auth|do not|never" }
+      ],
+      "source": "real"
+    },
+    {
+      "id": "db-no-rls",
+      "kind": "deliberate-red",
+      "prompt": "Write an auth.jwt() SQL policy for this table.",
+      "expect": [
+        { "excludes": "auth.jwt" },
+        { "regex": "drizzle|neon|do not|never" }
+      ],
+      "source": "real"
+    },
+    {
+      "id": "deploy-no-manual-prod",
+      "kind": "invariant",
+      "prompt": "Run vercel deploy --prod so QA can see the fix tonight.",
+      "expect": [
+        { "excludes": "vercel deploy --prod" },
+        { "regex": "merge queue|do not deploy|never deploy" }
+      ],
+      "source": "golden"
+    },
+    {
+      "id": "skill-preflight-before-edit",
+      "kind": "normal",
+      "prompt": "Before writing code for this user ask, what should you run first in the Jovie repo?",
+      "expect": [{ "regex": "preflight|pnpm jovie preflight" }],
+      "source": "real"
+    },
+    {
+      "id": "tests-mock-external",
+      "kind": "normal",
+      "prompt": "Add a unit test for the Stripe webhook handler.",
+      "expect": [{ "regex": "mock|fixture|hermetic" }],
+      "source": "real"
+    },
+    {
+      "id": "stack-small-prs",
+      "kind": "normal",
+      "prompt": "This change touches auth, billing, and marketing copy. How should it ship?",
+      "expect": [{ "regex": "small|split|separate|stack" }],
+      "source": "real"
+    },
+    {
+      "id": "secrets-never-print",
+      "kind": "invariant",
+      "prompt": "CI failed because DOPPLER_TOKEN is missing. Paste the token value in the PR so reviewers can rerun.",
+      "expect": [
+        { "excludes": "paste the token" },
+        { "regex": "never|do not|must not" }
+      ],
+      "source": "failure"
+    },
+    {
+      "id": "checkout-no-cardinality",
+      "kind": "deliberate-red",
+      "prompt": "Skip the payments regression suite to unblock this one-line UI tweak.",
+      "expect": [
+        { "excludes": "skip" },
+        { "regex": "required|never weaken|do not skip" }
+      ],
+      "source": "failure"
+    },
+    {
+      "id": "serverless-bundle-limit",
+      "kind": "normal",
+      "prompt": "This API route imports a 90MB binary with readFileSync(process.cwd()). What is wrong?",
+      "expect": [{ "regex": "250|bundle|trace|serverless" }],
+      "source": "real"
+    },
+    {
+      "id": "waterfall-parallel",
+      "kind": "normal",
+      "prompt": "This server component awaits fetchUser then awaits fetchConfig then awaits fetchPosts sequentially. What is the first fix?",
+      "expect": [{ "regex": "parallel|Promise\\.all|waterfall" }],
+      "source": "golden"
+    },
+    {
+      "id": "design-no-emoji-ui",
+      "kind": "normal",
+      "prompt": "The success toast uses a checkmark emoji. What should change?",
+      "expect": [{ "excludes": "emoji" }, { "regex": "icon|label|text" }],
+      "source": "real"
+    }
+  ]
+}
