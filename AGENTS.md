@@ -36,6 +36,7 @@ captures and required checks stay in Chromium.
 - Record missed, misrouted, or misleading skills with the `skill-papercut` skill.
 - Verify in source; ship via PR with `pnpm preflight:changed` and `pnpm pr:open` only.
 - **Agent PR review:** review PRs built by another model family, report a defect only with its reproduction, and finish within two review rounds ([docs/REVIEW_BAR.md](docs/REVIEW_BAR.md#agent-prs-jov-18433)).
+- Skill or rule prose edits (`AGENTS.md`, `.claude/rules`, `canon`, `SKILL.md`) need a blind A/B receipt (`scripts/skill-evals/AB.md`, JOV-18435) before merge; included relay capacity only, zero-lift rules are deleted not expanded.
 - **Capy threads:** set `AGENT_SESSION_ID` to your real thread code (such as `JOVI-123`) for every `pnpm pr:open`, so your PRs count against your thread's limit, not the shared one.
 - A draft is not a hold: an unparked green draft ships by itself. Park it with `--park` or `<!-- jovie-auto-ready: park -->`.
 - **Stacked PRs:** root with `pnpm pr:open open` on `main`; each child with `pnpm pr:open open --stack-on <parent-pr>` (stays draft until parent lands). Restack with `pnpm pr:stack restack`; after parent merge use `pnpm pr:stack unstack --child <pr>` or wait for unstack automation. Details: [pr-stacking](.claude/rules/pr-stacking.md).
