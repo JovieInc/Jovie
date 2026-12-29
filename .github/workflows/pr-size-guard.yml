@@ -511,7 +511,6 @@ jobs:
         run: node scripts/skill-evals/route.mjs
 
       - name: Report skill or rule blind A/B receipt (JOV-18435)
-        continue-on-error: true
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
           PR_DIFF_BASE: ${{ steps.pr-merge-base.outputs.sha }}
