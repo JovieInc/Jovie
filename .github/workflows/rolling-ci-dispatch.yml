@@ -66,6 +66,7 @@ jobs:
             scripts/lib/changed-test-coverage.mjs
             scripts/lib/blog-content-ci.mjs
             scripts/run-affected-tests.mjs
+            scripts/lib/merge-queue-affected-inputs.mjs
             scripts/lib/control-stage-order.mjs
             scripts/lib/control-coverage-commands.mjs
             scripts/lib/ci-control-prod-pause-tests.mjs
@@ -598,6 +599,7 @@ jobs:
             scripts/lib/changed-test-coverage.mjs
             scripts/lib/blog-content-ci.mjs
             scripts/run-affected-tests.mjs
+            scripts/lib/merge-queue-affected-inputs.mjs
             scripts/lib/control-stage-order.mjs
             scripts/lib/control-coverage-commands.mjs
             scripts/lib/ci-control-prod-pause-tests.mjs
@@ -967,6 +969,7 @@ jobs:
             scripts/design-conformance-paths.mjs
             scripts/lib/blog-content-ci.mjs
             scripts/run-affected-tests.mjs
+            scripts/lib/merge-queue-affected-inputs.mjs
             scripts/lib/control-stage-order.mjs
             scripts/lib/control-coverage-commands.mjs
             scripts/lib/ci-control-prod-pause-tests.mjs
@@ -1090,6 +1093,7 @@ jobs:
             scripts/lib/changed-test-coverage.mjs
             scripts/lib/blog-content-ci.mjs
             scripts/run-affected-tests.mjs
+            scripts/lib/merge-queue-affected-inputs.mjs
             scripts/lib/control-stage-order.mjs
             scripts/lib/control-coverage-commands.mjs
             scripts/lib/ci-control-prod-pause-tests.mjs
