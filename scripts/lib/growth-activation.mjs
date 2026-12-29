@@ -11,8 +11,26 @@ import { join } from 'node:path';
 export const ACTIVATION_SCHEMA = 'jovie.growth-activation/v1';
 export const ACTIVATION_PATH = 'canon/growth-activation.json';
 
-/** @typedef {import('./growth-activation.mjs').GrowthActivation} GrowthActivation */
+/**
+ * @typedef {{
+ *   schema: string,
+ *   id: string,
+ *   definition: string,
+ *   authority: {
+ *     metricsRegistryId?: string,
+ *     sqlOwner?: string,
+ *     funnelStage?: string,
+ *   },
+ *   baseline: {
+ *     measuredAt?: string,
+ *     source?: string,
+ *     allTime?: { successes?: number, trials?: number, rate?: number | null },
+ *   },
+ *   reporting?: { experimentPrimaryMetricField?: string },
+ * }} GrowthActivation
+ */
 
+/** @returns {{ activation: GrowthActivation | null, parseErrors: string[] }} */
 export function loadGrowthActivation(root) {
   const path = join(root, ACTIVATION_PATH);
   if (!existsSync(path)) {
@@ -28,7 +46,7 @@ export function loadGrowthActivation(root) {
   return { activation, parseErrors };
 }
 
-/** @param {{ activation: unknown, parseErrors?: string[] }} registry */
+/** @param {{ activation: GrowthActivation | null, parseErrors?: string[] }} registry */
 export function validateGrowthActivation(registry) {
   const errors = [...(registry?.parseErrors ?? [])];
   const a = registry?.activation;
@@ -66,8 +84,8 @@ export function validateGrowthActivation(registry) {
 }
 
 /**
- * @param {string} primaryMetricField value from growth-experiments.jsonl
- * @param {{ activation: { id: string, reporting?: { experimentPrimaryMetricField?: string } } }} registry
+ * @param {string} primaryMetricValue value from growth-experiments.jsonl
+ * @param {{ activation: GrowthActivation | null }} registry
  */
 export function isCanonicalActivationMetric(primaryMetricValue, registry) {
   const id = registry?.activation?.id;
