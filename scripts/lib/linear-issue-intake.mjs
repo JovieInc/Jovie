@@ -12,6 +12,7 @@ export async function linearGraphql(
     query,
     variables,
     fetchImpl,
+    caller,
   });
   if (result.rateLimited) {
     return {
