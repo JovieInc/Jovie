@@ -12,10 +12,18 @@ export function seedAgentContextSplit(dir) {
     '.claude/rules/pr-stacking.md',
     '.claude/skills/vercel-ecosystem/SKILL.md',
     'docs/agents/merge-queue-intake.md',
+    '.claude/skills/design-principles/SKILL.md',
+    '.claude/skills/project-goals/SKILL.md',
+    '.claude/skills/empirical-research/SKILL.md',
   ]) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     writeFileSync(join(dir, rel), '# Valid\n');
   }
+  mkdirSync(join(dir, 'scripts/anti-slop/prose-ratchet'), { recursive: true });
+  writeFileSync(
+    join(dir, 'scripts/anti-slop/prose-ratchet/conversion-queue.json'),
+    '{}\n'
+  );
   for (const rel of [
     'scripts/agent-context/agents-split-manifest.json',
     'scripts/agent-context/agents-sections.json',

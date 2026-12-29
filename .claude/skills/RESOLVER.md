@@ -20,10 +20,12 @@ Nested `.bak` / `.cursor` / `.factory` / `src` / `test` / `bin` copies are not c
 - **design-canonical**: .claude/skills/design-canonical/SKILL.md | .agents/skills/gstack/design-canonical/SKILL.md
 - **design-consultation**: .agents/skills/gstack/design-consultation/SKILL.md
 - **design-html**: .agents/skills/gstack/design-html/SKILL.md
+- **design-principles**: .claude/skills/design-principles/SKILL.md
 - **design-review**: .agents/skills/gstack/design-review/SKILL.md
 - **design-shotgun**: .agents/skills/gstack/design-shotgun/SKILL.md
 - **design-system**: .claude/skills/design-system/SKILL.md
 - **document-release**: .agents/skills/gstack/document-release/SKILL.md
+- **empirical-research**: .claude/skills/empirical-research/SKILL.md
 - **eve**: .claude/skills/eve/SKILL.md | .agents/skills/eve/SKILL.md
 - **find-skills**: .claude/skills/find-skills/SKILL.md | .agents/skills/find-skills/SKILL.md
 - **freeze**: .agents/skills/gstack/freeze/SKILL.md
@@ -46,6 +48,7 @@ Nested `.bak` / `.cursor` / `.factory` / `src` / `test` / `bin` copies are not c
 - **plan-design-review**: .agents/skills/gstack/plan-design-review/SKILL.md
 - **plan-eng-review**: .agents/skills/gstack/plan-eng-review/SKILL.md
 - **product-design-loop**: .claude/skills/product-design-loop/SKILL.md
+- **project-goals**: .claude/skills/project-goals/SKILL.md
 - **qa**: .claude/skills/qa/SKILL.md | .agents/skills/gstack/qa/SKILL.md
 - **qa-only**: .agents/skills/gstack/qa-only/SKILL.md
 - **qa-swarm**: .claude/skills/qa-swarm/SKILL.md

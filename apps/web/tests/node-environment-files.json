@@ -1674,6 +1674,7 @@
   "tests/unit/e2e/storybook-attachment-names.test.ts",
   "tests/unit/e2e/stripe-helpers-detach.test.ts",
   "tests/unit/enrichment-status-state-machine.test.ts",
+  "tests/unit/entitlements/canonical-plan-ids.test.ts",
   "tests/unit/entity/",
   "tests/unit/events/",
   "tests/unit/extensions/",
