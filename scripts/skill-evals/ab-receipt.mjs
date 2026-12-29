@@ -36,6 +36,10 @@ export function formatAbReceiptMarker(receipt) {
 
 const SHIP_VERDICTS = new Set(['ship-candidate']);
 
+/**
+ * @param {object} receipt
+ * @param {{ head?: string, textA?: string, textB?: string, scope?: string }} ctx
+ */
 export function validateAbReceipt(receipt, { head, textA, textB, scope }) {
   if (receipt?.schema && receipt.schema !== AB_RECEIPT_SCHEMA) {
     return { ok: false, reason: 'wrong receipt schema' };

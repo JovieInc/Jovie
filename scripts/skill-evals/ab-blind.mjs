@@ -164,11 +164,19 @@ export function decideFromResults({ results, tasks }) {
   };
 }
 
+/**
+ * @param {{
+ *   tasks: any[],
+ *   repeats?: number,
+ *   maxRuns?: number,
+ *   taskIds?: string[],
+ * }} options
+ */
 export function planAbRuns({
   tasks,
   repeats = DEFAULT_AB_REPEATS,
   maxRuns = MAX_AB_RUNS,
-  taskIds,
+  taskIds = undefined,
 }) {
   const picked = taskIds
     ? tasks.filter(task => taskIds.includes(task.id))
@@ -338,22 +346,25 @@ async function main(argv) {
   }
   let receipt;
   try {
-    receipt = await evaluateBlindAb({
-      textA,
-      textB,
-      tasks: picked,
-      model,
-      repeats,
-      run,
-      seed,
-      scope,
-    });
-    receipt.head =
+    const headSha =
       at('--head') ??
       execFileSync('git', ['rev-parse', 'HEAD'], {
         encoding: 'utf8',
       }).trim();
-    receipt.runUrl = runUrl() ?? undefined;
+    receipt = {
+      ...(await evaluateBlindAb({
+        textA,
+        textB,
+        tasks: picked,
+        model,
+        repeats,
+        run,
+        seed,
+        scope,
+      })),
+      head: headSha,
+      runUrl: runUrl() ?? undefined,
+    };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (/metered|covered inference|capacity/i.test(message)) {
@@ -371,7 +382,8 @@ async function main(argv) {
     mkdirSync(dirname(resolve(out)), { recursive: true });
     writeFileSync(out, `${JSON.stringify(receipt, null, 2)}\n`);
   }
-  const { verdict, summary } = receipt;
+  const { verdict } = receipt;
+  const summary = 'summary' in receipt ? receipt.summary : undefined;
   const line = `A/B ${scope}: A=${summary?.scoreA ?? 'n/a'} B=${summary?.scoreB ?? 'n/a'} lift=${summary?.lift ?? 'n/a'} → ${verdict}`;
   if (verdict === 'ship-candidate') console.log(`[ab-blind] ${line}`);
   else if (

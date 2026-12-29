@@ -83,7 +83,7 @@ async function main() {
   const tasks = loadFixedTasks().filter(task =>
     ['copy-hero-no-stock', 'copy-empty-transition'].includes(task.id)
   );
-  const receipt = await evaluateBlindAb({
+  const evaluated = await evaluateBlindAb({
     textA: aText,
     textB: bText.includes('Eval reminder')
       ? bText
@@ -93,8 +93,7 @@ async function main() {
     run: mockRelay,
     scope: SKILL,
   });
-  receipt.head = head;
-  receipt.proof = 'hermetic-mock';
+  const receipt = { ...evaluated, head, proof: 'hermetic-mock' };
   const out =
     process.argv[2] ??
     resolve('scripts/skill-evals/demos/jov-18435-copywriting-proof.json');

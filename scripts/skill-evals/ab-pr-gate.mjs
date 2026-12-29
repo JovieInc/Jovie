@@ -19,7 +19,7 @@ export function gateDecision({
   head,
   base,
   body,
-  textByFile,
+  textByFile = {},
   strict = process.env.AB_RECEIPT_STRICT === 'true',
 }) {
   const scoped = listScopedChanges(changed);
