@@ -225,7 +225,7 @@ before you open the PR (source: `.github/ci-harness/manifest.json` `riskRules`):
 ### Native build capacity (JOV-6107)
 
 **Ship now:** immediate groups (`min_entries_to_merge=1`, wait zero) with up
-to ten green entries per merge push (`max_entries_to_merge=10`). Each entry
+to three green entries per merge push (`max_entries_to_merge=3`, JOV-18432). Each entry
 still builds its own synthetic head on the entry ahead, and the changed-path
 classifier selects the Web, Mac, iOS, operations/tooling, and shared-contract
 lanes per member. The checked-in `max_entries_to_build=4` matches live (synced

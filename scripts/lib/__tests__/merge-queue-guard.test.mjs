@@ -2359,7 +2359,7 @@ describe('native merge-queue singleton groups (JOV-8112)', () => {
       liveRulesetCutover: 'applied',
     });
     expect(NATIVE_QUEUE_POLICY.max_entries_to_build).toBe(4);
-    expect(NATIVE_QUEUE_POLICY.max_entries_to_merge).toBe(10);
+    expect(NATIVE_QUEUE_POLICY.max_entries_to_merge).toBe(3);
     expect(NATIVE_QUEUE_POLICY.min_entries_to_merge).toBe(1);
     expect(NATIVE_QUEUE_POLICY.min_entries_to_merge_wait_minutes).toBe(0);
     expect(
@@ -2385,7 +2385,7 @@ describe('native merge-queue singleton groups (JOV-8112)', () => {
             type: 'merge_queue',
             parameters: {
               ...NATIVE_QUEUE_POLICY,
-              max_entries_to_merge: 3,
+              max_entries_to_merge: 10,
             },
           },
         ],
@@ -2394,7 +2394,7 @@ describe('native merge-queue singleton groups (JOV-8112)', () => {
     );
 
     expect(result.errors).toContain(
-      'live native merge_queue max_entries_to_merge must be 10 (observed 3)'
+      'live native merge_queue max_entries_to_merge must be 3 (observed 10)'
     );
   });
 
