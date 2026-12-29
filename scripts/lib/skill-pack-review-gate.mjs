@@ -133,7 +133,7 @@ export function changedSkillPacks(files, manifest, manifestChange = null) {
 function receipts(body) {
   const rows = [];
   const pattern =
-    /^<!-- (skill-pack-review\/v1|skill-pack-agent-review\/v1|jovie-skill-eval-receipt\/v1)\s+(\{[\s\S]*?\})\s*-->[ \t]*$/gm;
+    /^<!-- (skill-pack-review\/v1|skill-pack-agent-review\/v1|jovie-skill-eval-receipt\/v1|jovie-skill-rule-ab-receipt\/v1)\s+(\{[\s\S]*?\})\s*-->[ \t]*$/gm;
   for (const [, kind, json] of (body ?? '').matchAll(pattern)) {
     try {
       const value = JSON.parse(json);
