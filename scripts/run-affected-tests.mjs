@@ -9,6 +9,7 @@ import {
   SCRIPT_CONTRACT_VITEST_TESTS,
   STRUCTURAL_PYTHON_REGRESSION_COMMANDS,
 } from './ci-fast-lanes.mjs';
+import { buildLinearIssueIntakeAffectedPlan } from './lib/affected-lane-linear-issue-intake.mjs';
 import {
   BLOG_CERTIFICATION_PROOFS,
   classifyBlogContentDiff,
@@ -37,11 +38,8 @@ export const PR_CONFLICT_EVENT_COVERAGE_INCLUDE =
   '--coverage.include=lib/pr-conflict-event.mjs';
 
 const REPO_ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
-// Full-suite shards are deliberately independent so one Vitest process cannot
-// retain the entire suite in memory. They still need a finite wall-clock
-// budget: an otherwise silent shard used to leave the pre-push gate running
-// indefinitely. Thirty minutes accommodates the slowest observed shard while
-// failing closed on a genuinely stuck process.
+// Full-suite shards cap wall-clock at 30 minutes so a stuck Vitest shard cannot
+// leave the pre-push gate running indefinitely.
 const DEFAULT_SHARD_TIMEOUT_MS = 30 * 60 * 1000;
 const DEFAULT_PROGRESS_INTERVAL_MS = 60 * 1000;
 const GLOBAL_TEST_INPUTS = new Set([
@@ -1304,8 +1302,6 @@ export function buildAffectedTestPlan(changedFiles, options) {
       'scripts/tests/test_remediation.py',
       'scripts/tests/test_lane_runner.py',
     ].every(isFileAvailable);
-  // Global/full early returns need the same command fields as focused plans.
-  // Retain lane coverage even when an unrelated input requires the full suite.
   return {
     selectedTests: [],
     rootVitestTests: [],
@@ -1382,6 +1378,11 @@ function planAffectedTests(
   } = {}
 ) {
   const files = unique(changedFiles.filter(Boolean)).sort();
+  const linearIntake = buildLinearIssueIntakeAffectedPlan(
+    files,
+    AFFECTED_TEST_SELECTOR_MANIFEST
+  );
+  if (linearIntake) return linearIntake;
   const isExactManifest = manifest =>
     files.length === manifest.size && files.every(file => manifest.has(file));
   const globalTestInput = files.find(file => GLOBAL_TEST_INPUTS.has(file));
