@@ -4,6 +4,8 @@ A clean merge entered the merge queue once and is not a review-escapes origin.
 tokensPerCleanMerge divides receipt tokens by that denominator. GitHub
 timelineItems.totalCount ignores itemTypes, so admission counts use
 AddedToMergeQueueEvent nodes, never totalCount.
+
+api-budget: github-user-graphql 20/hr - one 7d merged-PR GraphQL search, up to 7 pages of 100, per CLI report
 """
 from __future__ import annotations
 
