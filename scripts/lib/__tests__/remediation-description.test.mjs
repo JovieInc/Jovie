@@ -7,6 +7,7 @@ const input = {
   source: '.github/workflows/production-controller-health.yml',
   runUrl: 'https://github.com/JovieInc/Jovie/actions/runs/1',
   detail: 'red',
+  now: '2026-12-30T19:00:00.000Z',
 };
 
 describe('describeRemediation', () => {
@@ -24,11 +25,18 @@ describe('describeRemediation', () => {
     expect(lines.indexOf('## Done means')).toBeGreaterThan(label);
   });
 
-  it('leaves the body before Done means as it was', () => {
+  it('leaves the resolver lines ahead of the factory failure contract', () => {
     expect(describeRemediation(input)).toMatch(
       new RegExp(
-        `^Source-workflow: ${input.source.replaceAll('.', '\\.')}\n\n## Evidence\nred\n\n## Run\n${input.runUrl.replaceAll('.', '\\.')}\n\nLabel: remediation:workflow-automation-liveness\n\n## Done means\n`
+        `^Source-workflow: ${input.source.replaceAll('.', '\\.')}\n\n## Evidence\nred\n\n## Run\n${input.runUrl.replaceAll('.', '\\.')}\n\nLabel: remediation:workflow-automation-liveness\n\n## Factory failure\n<!-- jovie.factory-failure/v1 -->\n`
       )
+    );
+    const lines = describeRemediation(input).split('\n');
+    expect(lines.indexOf('## Factory failure')).toBeGreaterThan(
+      lines.findIndex(line => line.startsWith('Label: '))
+    );
+    expect(lines.indexOf('## Done means')).toBeGreaterThan(
+      lines.indexOf('## Factory failure')
     );
   });
 });

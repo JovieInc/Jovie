@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { stripVTControlCharacters } from 'node:util';
+import { factoryFailureBlock } from './factory-failure.mjs';
 import {
   attachEvidenceToOpenIssue,
   remediationKey,
@@ -58,7 +59,14 @@ export function remediationTitle(fingerprint) {
 const DONE_MEANS =
   '\n## Done means\n- This failure repairs itself next time: an automatic check plus repair, not only a fix for this run.\n- A test induces this failure and shows the repair runs. It fails without the repair and passes with it.\n- If no repair is possible without new spend or credentials, say so in one line here and stop.';
 // A leading newline below stands for the blank line before each section.
-export function describeRemediation({ fingerprint, source, runUrl, detail }) {
+export function describeRemediation({
+  fingerprint,
+  source,
+  runUrl,
+  detail,
+  factoryFailure = undefined,
+  now = undefined,
+}) {
   return [
     `Source-workflow: ${source}`,
     '\n## Evidence',
@@ -66,6 +74,7 @@ export function describeRemediation({ fingerprint, source, runUrl, detail }) {
     '\n## Run',
     runUrl || '(run url unavailable)',
     `\nLabel: ${remediationKey(fingerprint)}`,
+    factoryFailureBlock({ fingerprint, source, runUrl, factoryFailure, now }),
     DONE_MEANS,
   ].join('\n');
 }
@@ -425,6 +434,8 @@ export async function fileRemediationSignal({
   runUrl,
   detail,
   redBinding = '',
+  factoryFailure = undefined,
+  now = undefined,
   apiKey,
   fetchImpl,
 }) {
@@ -460,6 +471,8 @@ export async function fileRemediationSignal({
       runUrl,
       redBinding,
       detail: `First observed by ${fingerprint} (${source}): ${detail?.trim() || 'see run'}`,
+      factoryFailure,
+      now,
       apiKey,
       fetchImpl,
     });
@@ -472,6 +485,8 @@ export async function fileRemediationSignal({
       source,
       runUrl,
       detail: [detail, redBinding].filter(Boolean).join('\n\n'),
+      factoryFailure,
+      now,
     }),
     priority: fingerprint === POSTDEPLOY_QUOTA_FINGERPRINT ? 3 : 1,
     createStateName: 'Todo',

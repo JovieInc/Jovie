@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { mergeFactoryFailureOnUpdate } from './factory-failure.mjs';
 import { linearRequest } from './linear-cooldown.mjs';
 
 export const JOVIE_TEAM_ID = 'bdc09edc-f91c-4a06-b308-74b4fcf093f8';
@@ -609,8 +610,12 @@ export async function upsertLinearIssueByTitleFingerprint({
   if (preserveOpenState && !terminal && !match.state?.id)
     return { ok: false, reason: 'linear_open_state_missing' };
   const existingLabelNodes = match.labels?.nodes;
+  const descriptionForWrite = mergeFactoryFailureOnUpdate(
+    match.description,
+    descriptionBody
+  );
   const input = {
-    description: descriptionBody,
+    description: descriptionForWrite,
     ...(assigneeId === undefined ? {} : { assigneeId }),
     ...(terminal && shouldReopen
       ? { stateId: backlogState.id }

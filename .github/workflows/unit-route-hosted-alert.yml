@@ -41,6 +41,7 @@ jobs:
             .github/actions/report-outcome
             .nvmrc
             packages/api-client
+            scripts/lib/factory-failure.mjs
             scripts/lib/linear-cooldown-transport.mjs
             scripts/lib/linear-cooldown.mjs
             scripts/lib/linear-issue-evidence.mjs
