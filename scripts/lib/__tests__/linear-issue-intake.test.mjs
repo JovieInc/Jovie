@@ -6,6 +6,8 @@ import {
   remediationKey,
   remediationTriggersEnabled,
   reopenLinearIssue,
+  resolveLinearIssueByFingerprint,
+  signupAdmissionRemediationTitle,
   upsertLinearIssueByTitleFingerprint,
 } from '../linear-issue-intake.mjs';
 
@@ -22,6 +24,44 @@ const created = {
     },
   },
 };
+
+describe('resolveLinearIssueByFingerprint', () => {
+  const fingerprint = 'signup-admission-profile-truth';
+  const labelName = remediationKey(fingerprint);
+
+  it('closes the labeled intake issue, not a sentry duplicate title', () => {
+    const intake = {
+      id: 'intake',
+      title: signupAdmissionRemediationTitle(fingerprint),
+      labels: { nodes: [{ name: labelName }] },
+      state: { type: 'backlog' },
+    };
+    const sentryDup = {
+      id: 'sentry',
+      title: '[sentry] Error: signup-admission-profile-truth',
+      labels: { nodes: [] },
+      state: { type: 'started' },
+    };
+    expect(
+      resolveLinearIssueByFingerprint(
+        [sentryDup, intake],
+        fingerprint,
+        fingerprint
+      )
+    ).toBe(intake);
+  });
+
+  it('ignores a human title that only mentions the check in prose', () => {
+    const human = {
+      title: 'Please fix signup-admission-profile-truth soon',
+      labels: { nodes: [] },
+      state: { type: 'started' },
+    };
+    expect(
+      resolveLinearIssueByFingerprint([human], fingerprint, fingerprint)
+    ).toBeNull();
+  });
+});
 
 describe('upsertLinearIssueByTitleFingerprint', () => {
   it('fails closed without a Linear key', async () => {
