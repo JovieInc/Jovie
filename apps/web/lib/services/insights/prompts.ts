@@ -60,11 +60,20 @@ export function buildUserPrompt(
     parts.push(`Genres: ${metrics.profile.genres.join(', ')}`);
   }
 
-  if (metrics.profile.spotifyFollowers) {
-    parts.push(
-      `Spotify followers: ${metrics.profile.spotifyFollowers.toLocaleString()}`
-    );
-  }
+  const {
+    displayName,
+    creatorType,
+    genres,
+    totalAudienceMembers,
+    totalSubscribers,
+  } = metrics.profile;
+  const profile = {
+    displayName,
+    creatorType,
+    genres,
+    totalAudienceMembers,
+    totalSubscribers,
+  };
 
   parts.push(
     `Total audience members: ${metrics.profile.totalAudienceMembers}`,
@@ -72,7 +81,7 @@ export function buildUserPrompt(
     `\nAnalysis period: ${metrics.period.start.toISOString().split('T')[0]} to ${metrics.period.end.toISOString().split('T')[0]}`,
     `Comparison period: ${metrics.comparisonPeriod.start.toISOString().split('T')[0]} to ${metrics.comparisonPeriod.end.toISOString().split('T')[0]}`,
     '\n--- METRICS DATA ---\n',
-    JSON.stringify(metrics, null, 2)
+    JSON.stringify({ ...metrics, profile }, null, 2)
   );
 
   if (existingInsightTypes.length > 0) {

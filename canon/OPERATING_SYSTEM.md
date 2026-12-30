@@ -67,7 +67,7 @@ metrics to drive down. Contract: [`docs/metrics/STAGE_EVENTS.md`](../docs/metric
 
 ### Law 3 — Prefer boring technology
 
-New technology is adopted only if it removes today's bottleneck. Never because it is newer, more elegant, or more interesting.
+For systems that handle customer data or money, adopt new technology only if it removes today's bottleneck. Never because it is newer, more elegant, or more interesting.
 
 Default choices:
 
@@ -79,6 +79,8 @@ Default choices:
 - Stripe
 
 These remain until they become the bottleneck.
+
+Developer tools follow [the tool-trial rules](https://linear.app/jovie/issue/JOV-10090): being new or pre-alpha is a reason to try a tool, not to wait. Trial it alongside today's tool on a real, timed Jovie task. Let measured results decide adoption; keep required checks on today's tool until the candidate matches it, planted faults included.
 
 ### Law 4 — Optimize globally
 

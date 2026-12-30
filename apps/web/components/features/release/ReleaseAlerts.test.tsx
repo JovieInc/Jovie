@@ -7,6 +7,7 @@ import { WEB196_RELEASE_ARGS } from '@/app/r/[slug]/ReleaseLandingPage.stories';
 import { DemoClientProviders } from '@/components/features/demo/DemoClientProviders';
 import { LISTEN_COOKIE } from '@/constants/app';
 import { NOTIFICATION_CONTACTS_KEY } from '@/lib/notifications/alert-memory';
+import { alertsOfferedKey } from '@/lib/notifications/alerts-first';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ReleaseAlerts } from './ReleaseAlerts';
 import { RELEASE_ALERTS_ARTIST as ARTIST } from './ReleaseAlerts.stories';
@@ -203,5 +204,25 @@ describe('ReleaseAlerts', () => {
     returnToPage();
     expect(await pill()).toBeVisible();
     expect(screen.getByText(REASON)).toBeVisible();
+  });
+
+  it('notes the offer only once the button is really on the screen', async () => {
+    let show = (_visible: boolean) => {};
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(report: (entries: { isIntersecting: boolean }[]) => void) {
+          show = isIntersecting => report([{ isIntersecting }]);
+        }
+        observe() {}
+        disconnect() {}
+      }
+    );
+    render(<ReleaseAlerts artist={ARTIST} releaseId='release-1' />);
+    await pill();
+    show(false);
+    expect(localStorage.getItem(alertsOfferedKey(ARTIST.id))).toBeNull();
+    show(true);
+    expect(localStorage.getItem(alertsOfferedKey(ARTIST.id))).toBe('1');
   });
 });

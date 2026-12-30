@@ -535,6 +535,30 @@
       "required": [],
       "optional": "Declared in the env schema for local dev tooling; not read by deployed runtime code."
     },
+    "JOVIE_EMULATE": {
+      "required": [],
+      "optional": "Local test harness only. Deployment startup rejects this key."
+    },
+    "JOVIE_EMULATE_AI_ORIGIN": {
+      "required": [],
+      "optional": "Local test harness only. Deployment startup rejects this key."
+    },
+    "JOVIE_EMULATE_APPLE_ORIGIN": {
+      "required": [],
+      "optional": "Local test harness only. Deployment startup rejects this key."
+    },
+    "JOVIE_EMULATE_GOOGLE_ORIGIN": {
+      "required": [],
+      "optional": "Local test harness only. Deployment startup rejects this key."
+    },
+    "JOVIE_EMULATE_SLACK_ORIGIN": {
+      "required": [],
+      "optional": "Local test harness only. Deployment startup rejects this key."
+    },
+    "JOVIE_EMULATE_STRIPE_ORIGIN": {
+      "required": [],
+      "optional": "Local test harness only. Deployment startup rejects this key."
+    },
     "JOVIE_ENABLE_AGNOST": {
       "required": [],
       "optional": "Local-dev switch only; production exports Agnost traces regardless."
@@ -912,6 +936,10 @@
       "optional": "Defaults to DEFAULT_DESIGN_PARTNER_CONFIG.creatorUsername."
     },
     "RESEND_API_KEY": { "required": ["production", "preview"] },
+    "RESEND_BASE_URL": {
+      "required": [],
+      "optional": "Local test harness only. Deployment startup rejects this key."
+    },
     "RESEND_FROM_EMAIL": {
       "required": [],
       "optional": "Declared in the env schema; not read by deployed runtime code (senders are set in code)."

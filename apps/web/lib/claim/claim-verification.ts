@@ -392,8 +392,18 @@ export function isProofBlockingPublication(settings: unknown): boolean {
   return isRecordBlockingPublication(readClaimVerification(settings));
 }
 
+export function readNameHold(settings: unknown) {
+  const hold = isRecord(settings) ? settings.claimNameHold : null;
+  return isRecord(hold) &&
+    typeof hold.name === 'string' &&
+    typeof hold.requestedAt === 'string'
+    ? { name: hold.name, requestedAt: hold.requestedAt }
+    : null;
+}
+
 // A private page awaiting review has finished setup, even for paid requests.
 export function isPublicationPending(settings: unknown): boolean {
+  if (readNameHold(settings)) return true;
   const record = readClaimVerification(settings);
   return isClaimVerificationOpen(record) || isRecordBlockingPublication(record);
 }
