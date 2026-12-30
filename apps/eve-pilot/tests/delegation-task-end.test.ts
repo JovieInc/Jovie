@@ -335,10 +335,10 @@ describe('eve 1.31.0 multi-turn delegation ending', () => {
       expect(cancelledCall?.data.outcome).toBe('interrupted');
       expect(childAborted).toBe(true);
 
-      await new Promise(resolve => setTimeout(resolve, 250));
+      const afterSettle = await collectEvents(session);
       expect(childCalls).toBe(2);
       expect(
-        afterCancel.filter(
+        afterSettle.filter(
           event => event.type === 'task.ended' && event.data.taskId === taskId
         )
       ).toHaveLength(1);
