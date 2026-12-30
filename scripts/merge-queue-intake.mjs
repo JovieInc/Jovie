@@ -100,9 +100,19 @@ async function publishViaPrOpen(request) {
     /https:\/\/github\.com\/[^\s]+\/pull\/\d+/
   );
   const numMatch = result.stdout.match(/pull\/(\d+)/);
+  const prNumber = numMatch ? Number(numMatch[1]) : undefined;
+  // pr-open arms squash auto-merge. Agent PRs stay held until a cross-family
+  // exact-head APPROVE; intake must not leave that auto-merge armed.
+  if (prNumber) {
+    spawnSync('gh', ['pr', 'merge', String(prNumber), '--disable-auto'], {
+      cwd: repoRoot,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+  }
   return {
     prUrl: urlMatch?.[0],
-    prNumber: numMatch ? Number(numMatch[1]) : undefined,
+    prNumber,
   };
 }
 

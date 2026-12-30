@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import {
   createGithubPrMergeQueueBackend,
@@ -36,6 +37,14 @@ describe('merge-queue intake (JOV-18432)', () => {
     );
     assert.equal(receipt.backend, 'github-pr-merge-queue');
     assert.equal(receipt.prNumber, 99);
+  });
+
+  it('disables auto-merge after publication so the review hold can keep the PR out', () => {
+    const source = readFileSync(
+      new URL('../../merge-queue-intake.mjs', import.meta.url),
+      'utf8'
+    );
+    assert.match(source, /--disable-auto/);
   });
 
   it('documents direct-main switch criteria', () => {

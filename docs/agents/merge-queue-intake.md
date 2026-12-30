@@ -22,7 +22,7 @@ MERGE_QUEUE_INTAKE_JSON='{
 }' pnpm merge-queue:intake
 ```
 
-The CLI prints a JSON receipt. Today's default backend is `github-pr-merge-queue`: it opens the GitHub PR and enrolls the native merge queue. **Agents never call that backend directly.**
+The CLI prints a JSON receipt. Today's default backend is `github-pr-merge-queue`: it opens the GitHub PR, then disables squash auto-merge so an agent PR stays out of `main` until a cross-family exact-head APPROVE. **Agents never call that backend directly.**
 
 ## Do not use from agent lanes
 
