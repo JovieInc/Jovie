@@ -633,7 +633,9 @@
         "apps/web/app/[username]/pay/page.tsx",
         "apps/web/app/[username]/profile-miss/page.tsx",
         "apps/web/app/[username]/shop/page.tsx",
-        "apps/web/app/a/[handle]/[slug]/page.tsx"
+        "apps/web/app/a/[handle]/[slug]/page.tsx",
+        "apps/web/app/chloe/page.tsx",
+        "apps/web/app/jovie/page.tsx"
       ]
     },
     {
@@ -969,6 +971,20 @@
       "to": "holdout",
       "at": "2026-12-27T02:13:00Z",
       "evidence": "JOV-18186 registers the unclaimed profile explanation; source registration only, not rendered certification."
+    },
+    {
+      "source": "apps/web/app/chloe/page.tsx",
+      "from": null,
+      "to": "holdout",
+      "at": "2026-12-28T01:14:00Z",
+      "evidence": "JOV-18349 registers the virtual support profile. Desktop and phone captures are on the issue."
+    },
+    {
+      "source": "apps/web/app/jovie/page.tsx",
+      "from": null,
+      "to": "holdout",
+      "at": "2026-12-28T01:14:00Z",
+      "evidence": "JOV-18349 registers the company profile. Desktop and phone captures are on the issue."
     }
   ]
 }

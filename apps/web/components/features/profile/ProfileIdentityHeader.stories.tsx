@@ -32,19 +32,13 @@ const meta = {
     socialLinks: [
       {
         id: 'instagram',
-        artist_id: 'story-artist',
         platform: 'instagram',
         url: 'https://instagram.com/timwhite',
-        clicks: 0,
-        created_at: '2026-01-01T00:00:00.000Z',
       },
       {
         id: 'tiktok',
-        artist_id: 'story-artist',
         platform: 'tiktok',
         url: 'https://www.tiktok.com/@timwhite',
-        clicks: 0,
-        created_at: '2026-01-01T00:00:00.000Z',
       },
     ],
   },

@@ -184,6 +184,8 @@ export const APP_ROUTES = {
   // Marketing
   HOME: '/',
   ABOUT: '/about',
+  JOVIE: '/jovie',
+  CHLOE: '/chloe',
   VALUES: '/values',
   AI: '/ai',
   ALTERNATIVES: '/alternatives',

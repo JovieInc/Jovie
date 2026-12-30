@@ -301,6 +301,8 @@
       "/waitlist/invite": 338,
       "/account": 337,
       "/billing/remove-branding": 337,
+      "/chloe": 337,
+      "/jovie": 337,
       "/[username]/notifications": 336,
       "/[username]/profile-miss": 336,
       "/error/user-creation-failed": 333,
