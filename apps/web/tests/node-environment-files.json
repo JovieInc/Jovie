@@ -886,6 +886,7 @@
   "lib/smart-link-mvp/store.test.ts",
   "lib/social-icons/icon-data.test.ts",
   "lib/social/shortcut-platforms.test.ts",
+  "lib/song-score.test.ts",
   "lib/spotify.test.ts",
   "lib/spotify/",
   "lib/startup/db-host-guard.test.ts",

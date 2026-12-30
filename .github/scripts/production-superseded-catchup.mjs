@@ -22,6 +22,7 @@ function compareStatus(api, repository, base, head) {
 }
 
 function onMainLineage(api, repository, candidateSha, currentMainSha) {
+  // lineage-semantic: exact-generation
   if (candidateSha === currentMainSha) return true;
   const status = compareStatus(api, repository, candidateSha, currentMainSha);
   return status === 'ahead' || status === 'identical';
@@ -96,6 +97,7 @@ export function findNewestDeployedStagingOnMainLineage({
     if (!onMainLineage(api, repository, completion.sha, currentMainSha))
       continue;
     if (!aheadOfLive(api, repository, liveSha, completion.sha)) continue;
+    // lineage-semantic: exact-generation
     const distanceToMain =
       completion.sha === currentMainSha
         ? 0
