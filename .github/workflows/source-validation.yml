@@ -650,12 +650,13 @@ jobs:
           node --run agent-context:first-attempt
       - name: Connector-first instruction check (advisory)
         if: matrix.lane == 'control-contracts'
-        continue-on-error: ${{ true }}
         env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
           GITHUB_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           RUN_MODE: report
         run: |
           set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           if ! test -f scripts/agent-context/connector-first-check.mjs; then
             echo "connector-first check not present; skipping."
             exit 0
