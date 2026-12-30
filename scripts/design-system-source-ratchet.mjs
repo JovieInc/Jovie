@@ -115,6 +115,7 @@ const IDENTITY_SKIP_DIRS = new Set([
   'dist',
   'coverage',
   '.context',
+  'fixtures',
 ]);
 
 function walkArbitraryFiles(dir, out) {

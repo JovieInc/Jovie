@@ -6,10 +6,7 @@ import {
   BADGE_SHARED_GEOMETRY_CLASS,
   BADGE_SIZE_GEOMETRY,
 } from '../lib/badge-geometry-contract';
-import type {
-  DesignSystemPrimitiveClassName,
-  DesignSystemPrimitiveVariant,
-} from '../lib/design-system-primitive-props';
+import type { DesignSystemPrimitiveVariant } from '../lib/design-system-primitive-props';
 
 const badgeVariants = cva(BADGE_SHARED_GEOMETRY_CLASS, {
   variants: {
@@ -52,7 +49,6 @@ export type BadgeProps<
   TVariant extends string | undefined = BadgeVariant | undefined,
   TSize extends string | undefined = BadgeSize | undefined,
   TTone extends string | undefined = BadgeTone | undefined,
-  TClass extends string | undefined = string | undefined,
 > = Omit<React.HTMLAttributes<HTMLSpanElement>, 'className'> & {
   readonly variant?: DesignSystemPrimitiveVariant<
     TVariant,
@@ -61,14 +57,13 @@ export type BadgeProps<
   >;
   readonly size?: DesignSystemPrimitiveVariant<TSize, BadgeSize, 'Badge size'>;
   readonly tone?: DesignSystemPrimitiveVariant<TTone, BadgeTone, 'Badge tone'>;
-  readonly className?: DesignSystemPrimitiveClassName<TClass>;
+  readonly className?: string;
 };
 
 function BadgeRender<
   const TVariant extends BadgeVariant | undefined = undefined,
   const TSize extends BadgeSize | undefined = undefined,
   const TTone extends BadgeTone | undefined = undefined,
-  const TClass extends string | undefined = undefined,
 >(
   {
     className,
@@ -76,7 +71,7 @@ function BadgeRender<
     size,
     tone,
     ...props
-  }: BadgeProps<TVariant, TSize, TTone, TClass>,
+  }: BadgeProps<TVariant, TSize, TTone>,
   ref: React.ForwardedRef<HTMLSpanElement>
 ) {
   const dataState =
@@ -102,9 +97,8 @@ const Badge = BadgeForward as <
   const TVariant extends BadgeVariant | undefined = undefined,
   const TSize extends BadgeSize | undefined = undefined,
   const TTone extends BadgeTone | undefined = undefined,
-  const TClass extends string | undefined = undefined,
 >(
-  props: BadgeProps<TVariant, TSize, TTone, TClass> &
+  props: BadgeProps<TVariant, TSize, TTone> &
     React.RefAttributes<HTMLSpanElement>
 ) => React.ReactElement | null;
 

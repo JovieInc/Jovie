@@ -7,6 +7,8 @@
   },
   "include": [
     "./scenarios.tsx",
+    "./fixtures/**/*.ts",
+    "./fixtures/**/*.tsx",
     "../../atoms/**/*.ts",
     "../../atoms/**/*.tsx",
     "../../lib/**/*.ts",

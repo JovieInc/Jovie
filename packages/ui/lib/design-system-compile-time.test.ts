@@ -47,6 +47,8 @@ describe('design-system compile-time guards', () => {
   it('accepts approved layout classes on Button className literals', () => {
     type GoodClass = ButtonProps<undefined, undefined, 'w-full'>['className'];
     expectTypeOf<GoodClass>().toEqualTypeOf<'w-full'>();
+    type Multi = ButtonProps<undefined, undefined, 'mt-6 w-full'>['className'];
+    expectTypeOf<Multi>().toEqualTypeOf<'mt-6 w-full'>();
   });
 
   it('accepts canonical Button variants', () => {

@@ -5,7 +5,6 @@ import { Slot } from '@radix-ui/react-slot';
 import { cva } from 'class-variance-authority';
 import * as React from 'react';
 import type {
-  ButtonPrimitiveClassName,
   ButtonPrimitiveSizeProp,
   ButtonPrimitiveVariantProp,
 } from '../lib/design-system-primitive-props';
@@ -150,14 +149,14 @@ function normalizeButtonSize(size?: ButtonSizeInput): ButtonSize {
 export type ButtonProps<
   TVariant extends string | null | undefined = ButtonVariantInput | undefined,
   TSize extends string | null | undefined = ButtonSizeInput | undefined,
-  TClass extends string | undefined = string | undefined,
 > = Omit<
   React.ButtonHTMLAttributes<HTMLButtonElement>,
   'size' | 'className'
 > & {
   readonly variant?: ButtonPrimitiveVariantProp<TVariant>;
   readonly size?: ButtonPrimitiveSizeProp<TSize>;
-  readonly className?: ButtonPrimitiveClassName<TClass>;
+  /** Layout overrides only — off-brand literals are ratcheted in @jovie/web (JOV-18482). */
+  readonly className?: string;
   readonly asChild?: boolean;
   readonly loading?: boolean;
   /** Opt-in state choreography for text pills; Slot/link/icon keep legacy rendering. */
@@ -221,7 +220,6 @@ function ButtonContent({
 function ButtonRender<
   const TVariant extends ButtonVariantInput | undefined = undefined,
   const TSize extends ButtonSizeInput | undefined = undefined,
-  const TClass extends string | undefined = undefined,
 >(
   {
     className,
@@ -240,7 +238,7 @@ function ButtonRender<
     'aria-disabled': ariaDisabled,
     children,
     ...props
-  }: ButtonProps<TVariant, TSize, TClass>,
+  }: ButtonProps<TVariant, TSize>,
   ref: React.ForwardedRef<HTMLButtonElement>
 ) {
   const Comp = asChild ? Slot : 'button';
@@ -394,10 +392,8 @@ ButtonForward.displayName = 'Button';
 const Button = ButtonForward as <
   const TVariant extends ButtonVariantInput | undefined = undefined,
   const TSize extends ButtonSizeInput | undefined = undefined,
-  const TClass extends string | undefined = undefined,
 >(
-  props: ButtonProps<TVariant, TSize, TClass> &
-    React.RefAttributes<HTMLButtonElement>
+  props: ButtonProps<TVariant, TSize> & React.RefAttributes<HTMLButtonElement>
 ) => React.ReactElement | null;
 
 export type { ButtonSize, ButtonVariant };

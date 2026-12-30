@@ -93,12 +93,19 @@ export type DesignSystemClassLiteral<T extends string> =
     ? T
     : DesignSystemOffBrandMessage<T>;
 
+type IsOffBrandClassToken<T extends string> =
+  DesignSystemOffBrandMessage<T> extends never ? false : true;
+
 type EachDesignSystemClassToken<S extends string> =
   S extends `${infer Head} ${infer Tail}`
-    ? DesignSystemClassLiteral<Head> extends never
-      ? DesignSystemClassLiteral<Head>
-      : EachDesignSystemClassToken<Tail>
-    : DesignSystemClassLiteral<S>;
+    ? IsOffBrandClassToken<Head> extends true
+      ? DesignSystemOffBrandMessage<Head>
+      : EachDesignSystemClassToken<Tail> extends Tail
+        ? S
+        : EachDesignSystemClassToken<Tail>
+    : IsOffBrandClassToken<S> extends true
+      ? DesignSystemOffBrandMessage<S>
+      : S;
 
 export type DesignSystemClassInput<T extends string | undefined> =
   T extends string

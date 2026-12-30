@@ -16,20 +16,4 @@ export function ApprovedCompileExamples() {
 
 export const approvedTokenClass = designSystemStyle('text-primary-token');
 
-// @ts-expect-error design-system compile: arbitrary Tailwind
-designSystemStyle('bg-[#ff0000]');
-
-export function RejectArbitrarySpacing() {
-  // @ts-expect-error design-system compile: arbitrary Tailwind
-  return <Button className='p-[13px]' />;
-}
-
-export function RejectUnknownButtonVariant() {
-  // @ts-expect-error Button variant must be canonical
-  return <Button variant='notARealVariant' />;
-}
-
-export function RejectHexBadgeClass() {
-  // @ts-expect-error design-system compile: arbitrary Tailwind
-  return <Badge className='text-[#ffffff]' />;
-}
+export const approvedMultiTokenClass = designSystemStyle('mt-6 w-full');
