@@ -12,7 +12,17 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { LinearTransportError } from '../linear-client.mjs';
 import { reconcileIssues } from '../reconcile.mjs';
-import { assessTriageSweep } from '../triage-event-assess.mjs';
+import { assessTriageSweep as sweepWithRealClient } from '../triage-event-assess.mjs';
+
+/** Partial clients are deliberate test doubles; production uses the full Linear module.
+ * @param {any} client
+ * @param {any} [summer]
+ * @param {any} [options]
+ * @returns {Promise<any>}
+ */
+function assessTriageSweep(client, summer, options) {
+  return sweepWithRealClient(client, summer, options);
+}
 
 const TRIAGE_STATE_ID = '9844cfe6-6cf4-4347-842c-893a68f349b8';
 const BASE_NOW = 1_700_000_000_000;
