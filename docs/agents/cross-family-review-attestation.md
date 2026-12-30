@@ -24,7 +24,7 @@ From org app inventory and live review bots (verify before relying on a new app)
 | `gemini-code-assist` | `google` | Native or attestation **only if that app is installed** (not in the 2026-10 inventory snapshot) |
 | `cursor` | — | **Blocked** (shared writer/reviewer login) |
 
-`jovie-bot`, `coderabbitai`, `sentry`, and `hyperagent-for-github` are installed but are not cross-family reviewer allowlist entries unless product adds them.
+`jovie-bot`, `coderabbitai`, and `sentry` are installed but are not cross-family reviewer allowlist entries unless product adds them.
 
 ## Writer identity
 
