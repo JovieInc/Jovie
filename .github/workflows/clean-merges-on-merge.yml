@@ -1,0 +1,94 @@
+# github-token-budget: 280 calls/run - one comments page and one PR read per merge in the open 72h review window, capped by the 1,500-call reserve
+# accountable-writer: Fleet
+# necessary-trust-boundary: GitHub owns merge SHAs and PR comments; this job only reads those receipts, classifies clean vs unclean vs unverified, and writes a job summary plus artifact. It never merges, deploys, or posts @capy review.
+# removal-trigger: Remove when shipping-slo emits the same per-PR verdicts and 24h/7d clean-merge rates natively.
+name: Clean merges on merge
+
+# Runs on every push to main. Builds on review-escapes, JOV-18433 builder
+# metadata, Capy review receipts, and existing post-merge retrospective
+# comments. Does not add a required check and does not change the ruleset.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: clean-merges-on-merge
+  cancel-in-progress: false
+
+jobs:
+  classify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
+        uses: ./.github/actions/prime-node-toolcache
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v4.4.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Classify clean merges
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          node scripts/clean-merges.mjs report --ref HEAD --write-latest | tee clean-merges.json
+          node --input-type=module -e "
+            import { readFileSync } from 'node:fs';
+            const report = JSON.parse(readFileSync('clean-merges.json', 'utf8'));
+            const lines = [
+              '## Clean merges',
+              '',
+              '| Window | Merges | Merges/hour | Clean | Clean rate | Clean merges/hour | Unverified | Unclean |',
+              '| --- | --- | --- | --- | --- | --- | --- | --- |',
+              '| 24h | ' + report.h24.merges + ' | ' + report.h24.mergesPerHour + ' | ' + report.h24.clean + ' | ' + report.h24.cleanRate + ' | ' + report.h24.cleanMergesPerHour + ' | ' + report.h24.unverified + ' | ' + report.h24.unclean + ' |',
+              '| 7d | ' + report.d7.merges + ' | ' + report.d7.mergesPerHour + ' | ' + report.d7.clean + ' | ' + report.d7.cleanRate + ' | ' + report.d7.cleanMergesPerHour + ' | ' + report.d7.unverified + ' | ' + report.d7.unclean + ' |',
+              '',
+              'Unreviewed merges stay unverified. They do not count as clean.',
+            ];
+            process.stdout.write(lines.join('\n') + '\n');
+          " >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload verdicts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: clean-merges-${{ github.run_id }}
+          path: |
+            clean-merges.json
+            docs/metrics/clean-merges-latest.json
+          retention-days: 14
+          if-no-files-found: error
+
+  # Nothing fails without a repair or a success (JOV-14467): a red main run opens or updates this
+  # workflow's repair issue and the next green resolves it.
+  report-outcome:
+    name: Report outcome
+    needs: [classify]
+    if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name != 'workflow_dispatch' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/report-outcome
+        with:
+          results: ${{ toJSON(needs) }}
+          linear-api-key: ${{ secrets.LINEAR_API_KEY }}
+          intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}

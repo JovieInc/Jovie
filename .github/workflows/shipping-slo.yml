@@ -300,6 +300,14 @@ jobs:
             --shallow-since="35 days ago" origin main
           node scripts/review-escapes.mjs report --days 30 --write-latest
 
+      - name: Measure verified clean merges
+        # Post-merge review verdicts plus 72h fix-forward linkage. Unreviewed
+        # merges stay unverified and do not count as clean.
+        env:
+          GH_TOKEN: ${{ steps.stage-read-token.outputs.token || steps.app-token.outputs.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: node scripts/clean-merges.mjs report --ref HEAD --write-latest
+
       # Sampled hosted queue wait + control-plane spend; exit 2 = p95 > 120s
       # alarm, which is surfaced in the report instead of failing the SLO run.
       - name: Sample hosted runner capacity
@@ -422,6 +430,7 @@ jobs:
           git add docs/metrics/queue-ejection-latest.json docs/metrics/queue-ejection-ledger.ndjson 2>/dev/null || true
           [ ! -f docs/metrics/merge-queue-speed-latest.json ] || git add docs/metrics/merge-queue-speed-latest.json
           git add docs/metrics/review-escapes-latest.json 2>/dev/null || true
+          git add docs/metrics/clean-merges-latest.json 2>/dev/null || true
           git add docs/metrics/merge-to-live-latest.json 2>/dev/null || true
           if git diff --staged --quiet; then
             echo "Snapshot unchanged — nothing to commit."

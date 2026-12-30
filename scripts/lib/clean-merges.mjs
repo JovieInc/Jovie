@@ -1,0 +1,308 @@
+/**
+ * Verified clean merges per hour.
+ *
+ * A merged PR is clean only when:
+ * 1. A post-merge review of its merge commit, by a model family other than
+ *    the builder's, finds no real issue.
+ * 2. It is not reverted, and no fix-forward PR references it within 72 hours.
+ *
+ * Unreviewed merges stay unverified. They never count as clean.
+ * Builds on review-escapes linkage, JOV-18433 builder metadata, Capy review
+ * receipts, and the existing Neon retrospective merge-commit comments.
+ */
+import { modelFamily, parseAgentPrMetadata } from './agent-pr-review.mjs';
+
+export const SCHEMA = 'jovie-clean-merges/v1';
+export const FIX_FORWARD_WINDOW_HOURS = 72;
+export const PR_SUBJECT = /\(#(\d+)\)\s*$/u;
+export const FIX_FORWARD_SUBJECT =
+  /^(fix|revert|hotfix|docs)\b|\bfollow-up\b|\bamendments?\b/iu;
+export const STACK_SLICE = /\b(stack(?:ed)?|slice|parent|child)\b/iu;
+
+const REVIEW_MARKERS = [
+  /Reviewed commit:\s*squash\s+`?([0-9a-f]{7,40})`?/i,
+  /Reviewed commit:\s*`?([0-9a-f]{7,40})`?/i,
+  /cross-family-review\/v1\s+(\{[\s\S]*?\})/i,
+  /Reviewer-family:\s*`?([a-z0-9-]+)`?/i,
+  /Verdict:\s*`?(APPROVE(?:-WITH-FOLLOWUPS)?|REQUEST_CHANGES|needs-changes)`?/i,
+];
+
+/**
+ * @param {string} subject
+ * @returns {number | null}
+ */
+export function prNumberFromSubject(subject) {
+  const match = PR_SUBJECT.exec(String(subject ?? ''));
+  return match ? Number(match[1]) : null;
+}
+
+/**
+ * @param {string} sha
+ * @param {string} prefix
+ */
+export function shaMatches(sha, prefix) {
+  const a = String(sha ?? '').toLowerCase();
+  const b = String(prefix ?? '').toLowerCase();
+  if (!a || !b) return false;
+  return a.startsWith(b) || b.startsWith(a);
+}
+
+/**
+ * @param {string} body
+ */
+export function parseBuilderFamily(body = '') {
+  const meta = parseAgentPrMetadata(body);
+  return meta.builderFamily || modelFamily(meta.builderModel) || '';
+}
+
+/**
+ * Parse a post-merge review comment. Qualifying reviews name a merge commit
+ * or an exact head, a reviewer family, and a verdict.
+ * @param {{ body?: string, createdAt?: string, user?: string }} comment
+ * @param {{ mergeSha?: string, mergedAt?: string }} pr
+ */
+export function parsePostMergeReview(comment, pr = {}) {
+  const body = String(comment.body ?? '');
+  const createdAt = comment.createdAt ?? '';
+  if (pr.mergedAt && createdAt && createdAt < pr.mergedAt) return null;
+
+  const receipt = body.match(/cross-family-review\/v1\s+(\{[\s\S]*?\})/i);
+  let receiptJson = null;
+  if (receipt) {
+    try {
+      receiptJson = JSON.parse(receipt[1]);
+    } catch {
+      receiptJson = null;
+    }
+  }
+
+  const reviewed =
+    body.match(
+      /Reviewed commit:\*{0,2}\s*squash\s+`?([0-9a-f]{7,40})`?/i
+    )?.[1] ||
+    body.match(/Reviewed commit:\*{0,2}\s*`?([0-9a-f]{7,40})`?/i)?.[1] ||
+    receiptJson?.head ||
+    '';
+  const reviewerFamily =
+    body.match(/Reviewer-family:\s*`?([a-z0-9-]+)`?/i)?.[1] ||
+    receiptJson?.family ||
+    (/gemini neon|reviewer-family:\s*`?google/i.test(body) ? 'google' : '') ||
+    (/capy-ai\[bot\]/i.test(comment.user ?? '') ? 'openai' : '');
+  const reviewerModel =
+    body.match(/Reviewer-model:\s*`?([^\s*`]+)`?/i)?.[1] ||
+    receiptJson?.reviewer_model ||
+    '';
+  const verdictRaw =
+    body.match(
+      /Verdict:\*{0,2}\s*`?(APPROVE(?:-WITH-FOLLOWUPS)?|REQUEST_CHANGES|needs-changes)`?/i
+    )?.[1] ||
+    receiptJson?.verdict ||
+    '';
+  if (!verdictRaw && !reviewed) return null;
+
+  const family =
+    modelFamily(reviewerModel) || String(reviewerFamily).toLowerCase();
+  const reviewedMerge = pr.mergeSha
+    ? shaMatches(pr.mergeSha, reviewed)
+    : Boolean(reviewed);
+  return {
+    reviewed,
+    reviewedMerge,
+    reviewerFamily: family,
+    reviewerModel,
+    verdict: String(verdictRaw).toUpperCase(),
+    createdAt,
+    user: comment.user ?? '',
+    realIssue:
+      /REQUEST_CHANGES|NEEDS-CHANGES|APPROVE-WITH-FOLLOWUPS/i.test(
+        verdictRaw
+      ) || /\bP0\b|\bP1\b/.test(body),
+  };
+}
+
+/**
+ * @param {ReturnType<typeof parsePostMergeReview>} review
+ * @param {string} builderFamily
+ */
+export function isQualifyingReview(review, builderFamily = '') {
+  if (!review?.reviewedMerge) return false;
+  if (!review.reviewerFamily) return false;
+  if (review.reviewerFamily === 'xai') return false;
+  if (builderFamily && review.reviewerFamily === builderFamily) return false;
+  return true;
+}
+
+/**
+ * Later PRs that reference an origin within 72h and look like a fix-forward.
+ * Stacked feature slices that only name a parent are not fix-forwards.
+ * @param {Array<{ pr: number, ts: number, subject: string, body?: string }>} merges
+ */
+export function findFixForwards(
+  merges,
+  { windowHours = FIX_FORWARD_WINDOW_HOURS } = {}
+) {
+  const byPr = new Map(merges.map(row => [row.pr, row]));
+  const found = [];
+  for (const later of merges) {
+    const text = `${later.subject}\n${later.body ?? ''}`;
+    const refs = new Set(
+      [...text.matchAll(/#(\d{3,6})\b/gu)].map(match => Number(match[1]))
+    );
+    refs.delete(later.pr);
+    const looksLikeFix =
+      FIX_FORWARD_SUBJECT.test(later.subject) ||
+      /\bfollow-up\b|\bamendments?\b|\bregression\b/iu.test(text);
+    if (!looksLikeFix) continue;
+    if (
+      STACK_SLICE.test(later.subject) &&
+      !/^(fix|revert|hotfix)\b/iu.test(later.subject)
+    )
+      continue;
+    for (const originPr of refs) {
+      const origin = byPr.get(originPr);
+      if (!origin) continue;
+      const hours = (later.ts - origin.ts) / 3600;
+      if (hours <= 0 || hours > windowHours) continue;
+      found.push({
+        originPr,
+        fixPr: later.pr,
+        hours: Number(hours.toFixed(1)),
+        kind: /^revert\b/iu.test(later.subject) ? 'revert' : 'fix-forward',
+      });
+    }
+  }
+  return found;
+}
+
+/**
+ * @param {{
+ *   pr: number,
+ *   mergeSha: string,
+ *   mergedAt: string,
+ *   builderFamily?: string,
+ *   reviews?: Array<ReturnType<typeof parsePostMergeReview>>,
+ *   fixForwards?: Array<{ originPr: number }>,
+ *   reverted?: boolean,
+ * }} input
+ */
+export function classifyMerge(input) {
+  const reviews = (input.reviews ?? []).filter(Boolean);
+  const qualifying = reviews.filter(review =>
+    isQualifyingReview(review, input.builderFamily ?? '')
+  );
+  const issueReview = qualifying.find(review => review.realIssue);
+  const cleanReview = qualifying.find(
+    review => !review.realIssue && review.verdict === 'APPROVE'
+  );
+  const forwarded = (input.fixForwards ?? []).some(
+    row => row.originPr === input.pr
+  );
+  if (input.reverted || forwarded || issueReview) {
+    return {
+      pr: input.pr,
+      verdict: 'unclean',
+      reason: input.reverted
+        ? 'reverted'
+        : forwarded
+          ? 'fix-forward'
+          : 'review-found-issue',
+      review: issueReview ?? cleanReview ?? qualifying[0] ?? null,
+    };
+  }
+  if (!cleanReview) {
+    return {
+      pr: input.pr,
+      verdict: 'unverified',
+      reason: reviews.length
+        ? 'no-qualifying-post-merge-review'
+        : 'missing-post-merge-review',
+      review: null,
+    };
+  }
+  return {
+    pr: input.pr,
+    verdict: 'clean',
+    reason: 'qualifying-approve',
+    review: cleanReview,
+  };
+}
+
+/**
+ * @param {Array<{ verdict: string }>} rows
+ * @param {number} hours
+ */
+export function summarizeWindow(rows, hours) {
+  const merges = rows.length;
+  const clean = rows.filter(row => row.verdict === 'clean').length;
+  const unclean = rows.filter(row => row.verdict === 'unclean').length;
+  const unverified = rows.filter(row => row.verdict === 'unverified').length;
+  return {
+    hours,
+    merges,
+    clean,
+    unclean,
+    unverified,
+    mergesPerHour: hours === 0 ? null : Number((merges / hours).toFixed(3)),
+    cleanMergesPerHour: hours === 0 ? null : Number((clean / hours).toFixed(3)),
+    cleanRate: merges === 0 ? null : Number((clean / merges).toFixed(4)),
+  };
+}
+
+/**
+ * @param {{
+ *   merges: Array<{ pr: number, ts: number, sha: string, subject: string, body?: string, mergedAt: string, builderFamily?: string, comments?: object[] }>,
+ *   nowMs: number,
+ * }} input
+ */
+export function buildReport({ merges, nowMs }) {
+  const classified = merges.map(row => {
+    const reviews = (row.comments ?? [])
+      .map(comment =>
+        parsePostMergeReview(comment, {
+          mergeSha: row.sha,
+          mergedAt: row.mergedAt,
+        })
+      )
+      .filter(Boolean);
+    return {
+      ...row,
+      ...classifyMerge({
+        pr: row.pr,
+        mergeSha: row.sha,
+        mergedAt: row.mergedAt,
+        builderFamily: row.builderFamily ?? parseBuilderFamily(row.body ?? ''),
+        reviews,
+        fixForwards: findFixForwards(merges),
+        reverted: merges.some(
+          later =>
+            later.ts > row.ts &&
+            /^revert\b/iu.test(later.subject) &&
+            new RegExp(`#${row.pr}\\b`).test(
+              `${later.subject}\n${later.body ?? ''}`
+            )
+        ),
+      }),
+    };
+  });
+  const inWindow = hours =>
+    classified.filter(row => nowMs - row.ts * 1000 <= hours * 3600 * 1000);
+  return {
+    schema: SCHEMA,
+    generatedAt: new Date(nowMs).toISOString(),
+    windowHours: { h24: 24, d7: 168 },
+    fixForwardWindowHours: FIX_FORWARD_WINDOW_HOURS,
+    h24: summarizeWindow(inWindow(24), 24),
+    d7: summarizeWindow(inWindow(168), 168),
+    verdicts: classified
+      .filter(row => nowMs - row.ts * 1000 <= 168 * 3600 * 1000)
+      .map(row => ({
+        pr: row.pr,
+        sha: row.sha,
+        mergedAt: row.mergedAt,
+        verdict: row.verdict,
+        reason: row.reason,
+      })),
+  };
+}
+
+export { REVIEW_MARKERS };
