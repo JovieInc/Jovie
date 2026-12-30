@@ -32,7 +32,7 @@
     {
       "id": "atom.button",
       "state": "source-bound",
-      "revision": 19,
+      "revision": 20,
       "platforms": ["web"],
       "source": "packages/ui/atoms/button.tsx",
       "publicExports": {
@@ -49,7 +49,7 @@
         "packages/ui/atoms/button.test.tsx"
       ],
       "penRootId": "g3IC1",
-      "sourceDigest": "4cd5023718feb2c07044809205ae939a8b5ceddef31a779ff05a21f87212ed62"
+      "sourceDigest": "ffbe438b18e3b2409715ef6a6e77f8792b4cd49023d13969a31b47095cf22fd0"
     },
     {
       "id": "atom.input",

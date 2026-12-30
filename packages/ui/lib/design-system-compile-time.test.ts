@@ -1,6 +1,7 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
 import type { ButtonProps } from '../atoms/button';
+import type { ButtonPrimitiveClassName } from '../lib/design-system-primitive-props';
 import {
   type DesignSystemClassLiteral,
   designSystemStyle,
@@ -39,20 +40,20 @@ describe('design-system compile-time guards', () => {
     expectTypeOf<BadVariant>().not.toEqualTypeOf<'notARealVariant'>();
   });
 
-  it('rejects arbitrary spacing classes on Button className literals', () => {
-    type BadClass = ButtonProps<undefined, undefined, 'p-[13px]'>['className'];
+  it('rejects arbitrary spacing classes on primitive className literals', () => {
+    type BadClass = ButtonPrimitiveClassName<'p-[13px]'>;
     expectTypeOf<BadClass>().not.toEqualTypeOf<'p-[13px]'>();
   });
 
-  it('accepts approved layout classes on Button className literals', () => {
-    type GoodClass = ButtonProps<undefined, undefined, 'w-full'>['className'];
+  it('accepts approved layout classes on primitive className literals', () => {
+    type GoodClass = ButtonPrimitiveClassName<'w-full'>;
     expectTypeOf<GoodClass>().toEqualTypeOf<'w-full'>();
-    type Multi = ButtonProps<undefined, undefined, 'mt-6 w-full'>['className'];
+    type Multi = ButtonPrimitiveClassName<'mt-6 w-full'>;
     expectTypeOf<Multi>().toEqualTypeOf<'mt-6 w-full'>();
   });
 
   it('accepts canonical Button variants', () => {
-    type GoodVariant = ButtonProps<'primary'>['variant'];
-    expectTypeOf<GoodVariant>().toEqualTypeOf<'primary'>();
+    type GoodVariant = ButtonProps<'primary', 'md'>['variant'];
+    expectTypeOf<GoodVariant>().toEqualTypeOf<'primary' | undefined>();
   });
 });

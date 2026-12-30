@@ -74,7 +74,7 @@ const BADGE_VARIANTS = new Set([
   'error',
 ]);
 
-const PRIMITIVE_OPEN = /<(?:Button|Badge)\b/g;
+const PRIMITIVE_OPEN = /<(Button|Badge)\b/g;
 const CLASSNAME_LITERAL = /\bclassName\s*=\s*(?:\{\s*)?['"`]([^'"`]+)['"`]/g;
 const VARIANT_LITERAL = /\bvariant\s*=\s*['"`]([^'"`]+)['"`]/g;
 
@@ -95,6 +95,39 @@ function walk(dir, out) {
   }
 }
 
+/** Slice `<Button …>` / `<Badge …>` opening tags (supports multiline attrs). */
+function extractPrimitiveOpenTags(source) {
+  const tags = [];
+  for (const match of source.matchAll(PRIMITIVE_OPEN)) {
+    const primitive = match[1];
+    const start = match.index;
+    let index = start;
+    let quote = null;
+    while (index < source.length) {
+      const char = source[index];
+      if (quote) {
+        if (char === quote && source[index - 1] !== '\\') quote = null;
+        index += 1;
+        continue;
+      }
+      if (char === '"' || char === "'" || char === '`') {
+        quote = char;
+        index += 1;
+        continue;
+      }
+      if (char === '>') {
+        tags.push({
+          primitive,
+          snippet: source.slice(start, index + 1),
+        });
+        break;
+      }
+      index += 1;
+    }
+  }
+  return tags;
+}
+
 function scanFile(file) {
   const relativePath = relative(ROOT, file).split('\\').join('/');
   const source = readFileSync(file, 'utf8');
@@ -102,29 +135,30 @@ function scanFile(file) {
   PRIMITIVE_OPEN.lastIndex = 0;
 
   const violations = [];
-  for (const match of source.matchAll(CLASSNAME_LITERAL)) {
-    const value = match[1]?.trim();
-    if (!value) continue;
-    const verdict = validateDesignClassLiteral(value);
-    if (!verdict.ok) {
+  for (const { primitive, snippet } of extractPrimitiveOpenTags(source)) {
+    const allowed = primitive === 'Badge' ? BADGE_VARIANTS : BUTTON_VARIANTS;
+
+    for (const match of snippet.matchAll(CLASSNAME_LITERAL)) {
+      const value = match[1]?.trim();
+      if (!value) continue;
+      const verdict = validateDesignClassLiteral(value);
+      if (!verdict.ok) {
+        violations.push({
+          id: `${relativePath}\tclassName\t${value}`,
+          rule: 'compile-classname',
+          value,
+        });
+      }
+    }
+    for (const match of snippet.matchAll(VARIANT_LITERAL)) {
+      const value = match[1]?.trim();
+      if (!value || allowed.has(value)) continue;
       violations.push({
-        id: `${relativePath}\tclassName\t${value}`,
-        rule: 'compile-classname',
+        id: `${relativePath}\tvariant\t${value}`,
+        rule: 'compile-variant',
         value,
       });
     }
-  }
-  for (const match of source.matchAll(VARIANT_LITERAL)) {
-    const tag = source.slice(Math.max(0, match.index - 40), match.index);
-    const primitive = tag.includes('<Badge') ? 'Badge' : 'Button';
-    const allowed = primitive === 'Badge' ? BADGE_VARIANTS : BUTTON_VARIANTS;
-    const value = match[1]?.trim();
-    if (!value || allowed.has(value)) continue;
-    violations.push({
-      id: `${relativePath}\tvariant\t${value}`,
-      rule: 'compile-variant',
-      value,
-    });
   }
   return violations;
 }

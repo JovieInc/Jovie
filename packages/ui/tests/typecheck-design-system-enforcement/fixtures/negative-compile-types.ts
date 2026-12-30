@@ -8,22 +8,20 @@ import type {
   ButtonPrimitiveVariantProp,
 } from '../../../lib/design-system-primitive-props';
 
-type MustBeNever<T extends never> = T;
+// @ts-expect-error design-system compile: arbitrary Tailwind
+const _rejectArbitrarySpacing: ButtonPrimitiveClassName<'p-[13px]'> =
+  'p-[13px]';
 
-type _RejectArbitrarySpacing =
-  // @ts-expect-error design-system compile: arbitrary Tailwind
-  MustBeNever<ButtonPrimitiveClassName<'p-[13px]'>>;
+// @ts-expect-error Button variant must be canonical
+const _rejectUnknownButtonVariant: ButtonPrimitiveVariantProp<'notARealVariant'> =
+  'notARealVariant';
 
-type _RejectUnknownButtonVariant =
-  // @ts-expect-error Button variant must be canonical
-  MustBeNever<ButtonPrimitiveVariantProp<'notARealVariant'>>;
+// @ts-expect-error design-system compile: raw hex
+const _rejectHexBadgeClass: DesignSystemClassInput<'text-[#ffffff]'> =
+  'text-[#ffffff]';
 
-type _RejectHexBadgeClass =
-  // @ts-expect-error design-system compile: raw hex
-  MustBeNever<DesignSystemClassInput<'text-[#ffffff]'>>;
-
-type _RejectHexDesignSystemStyle =
-  // @ts-expect-error design-system compile: raw hex
-  MustBeNever<DesignSystemClassInput<'bg-[#ff0000]'>>;
+// @ts-expect-error design-system compile: raw hex
+const _rejectHexDesignSystemStyle: DesignSystemClassInput<'bg-[#ff0000]'> =
+  'bg-[#ff0000]';
 
 export const compileTimeNegativeTypes = true;

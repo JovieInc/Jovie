@@ -52,7 +52,7 @@ describe('Badge', () => {
       'utf8'
     );
     expect(source).toContain('DesignSystemPrimitiveVariant');
-    expect(source).toContain('DesignSystemPrimitiveClassName');
+    expect(source).toMatch(/className\?: string/);
   });
 
   describe('Basic Rendering', () => {

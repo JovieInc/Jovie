@@ -170,7 +170,7 @@ unless linked below.
 | `linear-namespace` | `error` | G + I | Yes | 661 |
 | `shadcn/no-restyle` | `error` | L + G | Yes | 209 files; 2792 messages (grandfathered) |
 | `off-scale-step` | `error` | G + I | Yes | None; vs base |
-| `design-system-compile` | `error` | G + D | Yes | 289 |
+| `design-system-compile` | `error` | G + D | Yes | 2 |
 | `source-identity` | `error` | I | Yes | 1823 |
 | `spacing-scale (conservative)` | `error` | S + G | Yes | 587; armed=true; marketing=46; packages/ui=11; web-other=289; web-shell=241 |
 | `spacing-scale (strict)` | `warn` | S + G | No | 2190; armed=false; marketing=143; packages/ui=60; web-other=1126; web-shell=837 |

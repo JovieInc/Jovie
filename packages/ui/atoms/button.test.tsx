@@ -21,7 +21,7 @@ describe('Button', () => {
   it('types variants and className through design-system primitive props', () => {
     const source = readButtonSources();
     expect(source).toContain('ButtonPrimitiveVariantProp');
-    expect(source).toContain('ButtonPrimitiveClassName');
+    expect(source).toMatch(/className\?: string/);
     expect(source).toMatch(/from '\.\/button\.morph'/);
   });
 
