@@ -248,8 +248,10 @@ RELEASE_EXTRAS = ["scripts/shipping_origin.py", "scripts/hostops/install-lane-ho
                   "scripts/lib/playwright-png.mjs", "scripts/invariants/screen-proof-final-paths.mjs", "scripts/invariants/screen-proof-attempt-checks.mjs", "scripts/invariants/screen-proof-transport.mjs",
                   # Six-hourly credentials/spend check (credentials_spend.py) reads the reviewed registry.
                   "scripts/credentials-spend-check.mjs", "scripts/lib/credentials-live-reads.mjs",
-                  "scripts/lib/credentials-registry.mjs", "scripts/lib/credentials-registry-rules.mjs", "scripts/lib/linear-issue-intake.mjs", "scripts/lib/linear-issue-evidence.mjs",
-                  "scripts/lib/linear-cooldown.mjs", "ops/registry/credentials.json",
+                  "scripts/lib/spend-guard.mjs", "scripts/lib/credentials-registry.mjs", "scripts/lib/credentials-registry-rules.mjs", "scripts/lib/linear-issue-intake.mjs", "scripts/lib/linear-issue-evidence.mjs",
+                  "scripts/lib/linear-cooldown.mjs",
+                  "scripts/lib/linear-cooldown-transport.mjs", "scripts/lib/linear-request.mjs",
+                  "ops/registry/credentials.json",
                   "ops/registry/spend.json", "ops/registry/capacity.json",
                   "scripts/backlog-orchestrator/config/model-registry.json",
                   "scripts/tests/fixtures/capacity-pricing-vectors.json", "scripts/tests/fixtures/pool-feed-idle-stretch-2026-11-08.json",
@@ -4509,10 +4511,9 @@ def red_dispatch_stamps(number: int, sha: str) -> dict | None:
 _CLAIM_OBSERVATIONS: dict = {}  # This worker's existing remote claim reads, never new census calls.
 
 
-def claimed_elsewhere(number: int, sha: str, kind: str, now: float | None = None, *, timeout: float = 600) -> bool:
-    """True when another host recorded a live claim for this exact head and kind on the PR.
-    Local state files are per host; the PR's comments are the truth every host can see."""
-    active = pr_events.claim_active(number, sha, sh, now, kind=kind, exclude_host=HOST, timeout=timeout)
+def claimed_elsewhere(number: int, sha: str, kind: str | tuple, now: float | None = None, *, timeout: float = 600, include_self=False) -> bool:
+    """New reservations yield to any live claim. Continuations exclude their own host."""
+    active = pr_events.claim_active(number, sha, sh, now, kind=kind, exclude_host=None if include_self else HOST, timeout=timeout)
     _CLAIM_OBSERVATIONS[(number, sha, kind)] = {"active": active, "at": time.time()}
     return active
 
@@ -4520,7 +4521,8 @@ def claimed_elsewhere(number: int, sha: str, kind: str, now: float | None = None
 def post_claim(number: int, sha: str, kind: str) -> bool:
     """True only when this host holds the claim: the comment posted and lane_claim_post.settle read
     it back as the earliest live claim on the head. A spent or unreadable budget is False too."""
-    if checkout_claim.host_block() or kind == "fix" and repair_budget.refuse_claim(number, sha, sh, lane_state_dir(), lambda n: pr_events.add_label(n, pr_events.EXHAUSTED, sh)):
+    if checkout_claim.host_block() or repair_budget.refuse_claim(
+            number, sha, sh, lane_state_dir(), lambda n: pr_events.add_label(n, pr_events.EXHAUSTED, sh), kind=kind):
         return False  # JOV-INV-052: the head holds its claim budget (or it is unreadable)
     claim_at, nonce = now_iso(), uuid.uuid4().hex[:12]
     row = None
@@ -6176,7 +6178,9 @@ def claim_escalation_pr(host: Host, name: str, prs: list[dict], *,
             continue
         # Head/custody reads can wait. Refresh both native repair kinds before
         # taking local accounting locks; a gate claim is also active custody.
-        if checkout_claim.stops_pass(host, live["number"], live["headRefOid"]) or checkout_claim.head_unworked(host, live["number"], live["headRefOid"]) or claimed_elsewhere(live["number"], live["headRefOid"], ("fix", "gate"), timeout=30):
+        if checkout_claim.stops_pass(host, live["number"], live["headRefOid"]) \
+                or checkout_claim.head_unworked(host, live["number"], live["headRefOid"]) \
+                or claimed_elsewhere(live["number"], live["headRefOid"], GATE_OWNER_KINDS, timeout=30, include_self=True):
             continue
         now = time.time()
 

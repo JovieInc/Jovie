@@ -123,7 +123,7 @@ export function ShareMenuShowcaseView({
         </span>
       </div>
       <div
-        className={`share-menu-showcase__menus ${SHARE_MENU_WRAPPER_CLASSES}`}
+        className={`share-menu-showcase__menus ${SHARE_MENU_WRAPPER_CLASSES} [&_li>span]:min-w-0 [&_li>span]:flex-1 [&_li>span]:truncate`}
       >
         {columns.map(column => (
           <ul
@@ -137,7 +137,7 @@ export function ShareMenuShowcaseView({
                 data-highlighted={row.highlighted ? '' : undefined}
               >
                 <UseIcon iconId={iconKey(row.icon)} />
-                <span className='min-w-0 flex-1 truncate'>{row.label}</span>
+                <span>{row.label}</span>
                 {row.hasChildren ? (
                   <UseIcon
                     iconId={CHEVRON}

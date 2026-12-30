@@ -24,6 +24,16 @@ NVM_NODE_BIN="${NVM_DIR:-$HOME/.nvm}/versions/node/v${NODE_PIN}/bin"
 if [[ -x "$NVM_NODE_BIN/node" ]]; then
   export PATH="$NVM_NODE_BIN:$PATH"
 fi
+if [[ -f "$SCRIPT_DIR/dev-cloud.sh" ]]; then
+  source "$SCRIPT_DIR/dev-cloud.sh"
+  if jovie_emulate_cloud_dev; then
+    export JOVIE_CODEX_SECRET_FREE=1
+    if [[ "${1:-}" == --run && "${2:-}" == run && "${3:-}" == dev:web:local ]]; then
+      shift 3
+      exec pnpm dev:emulate "$@"
+    fi
+  fi
+fi
 if [[ "${1:-}" == "--run" ]]; then
   shift
   if [[ $# -eq 0 ]]; then echo "--run requires a pnpm command" >&2; exit 2; fi
@@ -58,7 +68,7 @@ if [[ "$CODEX_HOOK" == "1" ]]; then
   if [[ "${JOVIE_CODEX_SECRET_FREE:-0}" == "1" ]]; then
     node "$REPO_ROOT/scripts/codex-cloud-setup.mjs" >&2
     bash "$REPO_ROOT/scripts/hooks/configure-git-hooks.sh" >&2
-    emit_session_start_json "Jovie secret-free dependencies prepared. Authenticated app, database, and native checks still require their own environment."
+    emit_session_start_json "Jovie secret-free dependencies prepared. Run pnpm dev:emulate for local sign-up, email, checkout and chat with Docker."
     exit 0
   fi
   # setup.sh cheap-exits when the worktree is already healthy. GBrain sync
@@ -80,6 +90,7 @@ if [[ "$CODEX_HOOK" == "1" ]]; then
 else
   if [[ "${JOVIE_CODEX_SECRET_FREE:-0}" == "1" ]]; then
     node "$REPO_ROOT/scripts/codex-cloud-setup.mjs"
+    echo "Run pnpm dev:emulate for local sign-up, email, checkout and chat with Docker."
     exec bash "$REPO_ROOT/scripts/hooks/configure-git-hooks.sh"
   fi
   bash "$REPO_ROOT/scripts/setup.sh" "$@"

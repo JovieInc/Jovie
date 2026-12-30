@@ -12,6 +12,7 @@ export async function linearGraphql(
     query,
     variables,
     fetchImpl,
+    caller,
   });
   if (result.rateLimited) {
     return {
@@ -207,6 +208,30 @@ export const ISSUE_FIELDS = `
   labels(first: 50) { nodes { id name } }
 `;
 
+/** Production admission repair titles; must stay in sync with admission-repair.server. */
+export function signupAdmissionRemediationTitle(fingerprint) {
+  return `Signup admission closed (${fingerprint})`;
+}
+
+function issueHasRemediationLabel(node, labelName) {
+  const labels = node?.labels?.nodes;
+  return (
+    Array.isArray(labels) && labels.some(label => label?.name === labelName)
+  );
+}
+
+/** Bot-owned titles name the fingerprint without a substring false positive. */
+export function titleNamesFingerprint(title, fingerprint) {
+  const text = String(title ?? '');
+  if (text === fingerprint) return true;
+  if (text === signupAdmissionRemediationTitle(fingerprint)) return true;
+  if (fingerprint.startsWith('[') && text.startsWith(fingerprint)) return true;
+  if (text.startsWith(`[${fingerprint}]`)) return true;
+  if (text.includes(`(${fingerprint})`)) return true;
+  if (text === `Lesson repair ${fingerprint}`) return true;
+  return false;
+}
+
 export function resolveLinearIssueByFingerprint(
   nodes,
   fingerprint,
@@ -214,18 +239,26 @@ export function resolveLinearIssueByFingerprint(
 ) {
   const labelName = remediationKey(labelFingerprint);
   const terminalTypes = ['completed', 'canceled'];
-  const matches = (nodes ?? []).filter(node => {
-    if (String(node?.title ?? '').includes(fingerprint)) return true;
-    const labels = node?.labels?.nodes;
-    return (
-      Array.isArray(labels) && labels.some(label => label?.name === labelName)
-    );
-  });
-  return (
-    matches.find(node => !terminalTypes.includes(node?.state?.type)) ??
-    matches[0] ??
-    null
+  const isOpen = node => !terminalTypes.includes(node?.state?.type);
+  const list = nodes ?? [];
+
+  const labeled = list.filter(node =>
+    issueHasRemediationLabel(node, labelName)
   );
+  if (labeled.length > 0) {
+    const intakeTitle = signupAdmissionRemediationTitle(fingerprint);
+    return (
+      labeled.find(node => isOpen(node) && node?.title === intakeTitle) ??
+      labeled.find(isOpen) ??
+      labeled[0] ??
+      null
+    );
+  }
+
+  const titleMatches = list.filter(node =>
+    titleNamesFingerprint(node?.title, fingerprint)
+  );
+  return titleMatches.find(isOpen) ?? titleMatches[0] ?? null;
 }
 
 export async function ensureLinearLabel({

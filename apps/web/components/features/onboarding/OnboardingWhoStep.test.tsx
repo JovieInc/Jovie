@@ -10,6 +10,11 @@ import {
   WHO_STEP_SLOW_AFTER_MS,
 } from './OnboardingWhoStep';
 
+const trackSetupOnce = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/analytics/signup-funnel-client', async original => ({
+  ...(await original<typeof import('@/lib/analytics/signup-funnel-client')>()),
+  trackSetupOnce,
+}));
 const search = vi.hoisted(() => ({
   error: null as string | null,
   query: '',
@@ -221,6 +226,32 @@ describe('OnboardingWhoStep', () => {
       'No one by that name on Spotify.'
     );
   });
+
+  it.each(['no_match', 'not_listed', 'lookup_failed', 'lookup_slow'])(
+    'reports %s only on starting a page',
+    reason => {
+      vi.useFakeTimers();
+      try {
+        search.query = 'Ivo';
+        search.loading = reason === 'lookup_slow';
+        if (reason === 'lookup_failed')
+          search.error = 'Service temporarily unavailable';
+        if (reason === 'not_listed') search.results = [IVO];
+        renderStep({ initialQuery: 'Ivo' });
+        act(() => {
+          vi.advanceTimersByTime(WHO_STEP_SLOW_AFTER_MS);
+        });
+        expect(trackSetupOnce).not.toHaveBeenCalled();
+        act(() => screen.getByTestId('onboarding-who-scratch').click());
+        expect(trackSetupOnce).toHaveBeenCalledWith({
+          step: 'onboarding_started',
+          reason,
+        });
+      } finally {
+        vi.useRealTimers();
+      }
+    }
+  );
 
   it('says Spotify is down and offers a retry', async () => {
     const user = userEvent.setup();

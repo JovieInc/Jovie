@@ -161,7 +161,8 @@ describe('sendApprovedCustomerReply', () => {
   });
 
   it('sends a reply signed by the AI as Chloe, never from the founder address', async () => {
-    const text = 'Hi,\n\nFair point.\n\nChloe\nVirtual Support Agent @ Jovie';
+    const text =
+      'Hi,\n\nFair point.\n\nChloe (Virtual)\nSupport Agent @ Jovie, not a person';
     const draftSha256 = createHash('sha256').update(text).digest('hex');
     const approvalKey = customerVoiceReplyApprovalKey(ID, draftSha256);
     state.approval = approval({

@@ -38,7 +38,7 @@ describe('retouch capability resolution', () => {
 
     expect(capability).toEqual({
       availability: 'unavailable',
-      reason: "Photo retouching isn't available yet.",
+      reason: "Jovie can't edit photos.",
       reasonCode: 'TOOL_UNPROVISIONED',
     });
   });
@@ -97,7 +97,7 @@ describe('retouch capability resolution', () => {
     expect(
       buildRetouchUnavailableAssistantMessage({
         availability: 'unavailable',
-        reason: "Photo retouching isn't available yet.",
+        reason: "Jovie can't edit photos.",
         reasonCode: 'TOOL_UNPROVISIONED',
       })
     ).toContain('retouch direction');

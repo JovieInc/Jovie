@@ -13,7 +13,12 @@ import {
   type Kind,
   quiet,
 } from './contract';
-import { accountFor, pending, stuckCandidates } from './data';
+import {
+  accountFor,
+  closedAccountIsInternal,
+  pending,
+  stuckCandidates,
+} from './data';
 import { email, push, text } from './delivery';
 
 /**
@@ -50,11 +55,29 @@ function make({ kind, eventKey, account, facts, occurredAt }: Input): Entry {
     night: heldNight(kind, new Date()),
   };
 }
-async function eligible(entry: Entry) {
+/** Nobody to name must never mean nobody is told: the event still happened. */
+async function unnamed(entry: Entry) {
+  if (entry.kind === 'stuck') return null;
+  const internal =
+    entry.account &&
+    (await closedAccountIsInternal(entry.account).catch(() => false));
+  return internal ? null : copy(entry, { missing: true });
+}
+async function eligible(entry: Entry, attempts: number) {
   if (entry.kind === 'test') return copy(entry);
-  if (!entry.account) throw new Error('Missing account');
-  const user = await accountFor(entry.account);
-  if (!user) throw new Error('Account unavailable');
+  if (!entry.account) return unnamed(entry);
+  let user: Awaited<ReturnType<typeof accountFor>>;
+  try {
+    user = await accountFor(entry.account);
+  } catch (error) {
+    if (attempts < 6) throw error;
+    user = null;
+  }
+  if (!user) {
+    // The first try can beat the save of a new account or its Stripe link.
+    if (attempts < 2) throw new Error('Account unavailable');
+    return unnamed(entry);
+  }
   if (isInternalAccount(user)) return null;
   // Better Auth can adopt an existing app account at first sign-in.
   if (
@@ -70,12 +93,12 @@ async function eligible(entry: Entry) {
   }
   return copy(entry, user);
 }
-async function render(entry: Entry) {
-  if (!entry.members) return eligible(entry);
+async function render(entry: Entry, attempts: number) {
+  if (!entry.members) return eligible(entry, attempts);
   const items = [];
   for (let i = 0; i < entry.members.length; i += 10) {
     const batch = await Promise.all(
-      entry.members.slice(i, i + 10).map(eligible)
+      entry.members.slice(i, i + 10).map(member => eligible(member, attempts))
     );
     for (const item of batch) if (item) items.push(item);
   }
@@ -120,7 +143,7 @@ async function deliver(entry: Entry) {
   let by = '';
   const why: string[] = [];
   try {
-    const alert = await render(entry);
+    const alert = await render(entry, attempts);
     if (!alert) state = 'suppressed';
     else {
       const send = async (name: string, channel: typeof text) => {

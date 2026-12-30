@@ -4,6 +4,7 @@ import {
   buildSystemPromptParts,
 } from '@/lib/chat/system-prompt';
 import { ARTIST_IMAGE_GENERATION_OPEN } from '@/lib/constants/ai-models';
+import { buildPicturesPromptSection } from '@/prompts/system/pictures';
 
 const baseContext = {
   displayName: 'The Artist',
@@ -25,8 +26,10 @@ const baseContext = {
 
 describe('buildSystemPrompt', () => {
   it('routes a direct merch ask to generation with tool defaults', () => {
-    const prompt = buildSystemPrompt(baseContext, []);
-    const merch = prompt.split('## Merch Creation\n')[1]?.split('\n## ')[0];
+    const merch = buildPicturesPromptSection({
+      coverArt: false,
+      merchAndPhotoEdits: true,
+    }).split('## Merch Creation\n')[1];
 
     expect(merch).toMatch(
       /call createMerch immediately.*omit source.*omit itemType/
@@ -340,7 +343,7 @@ describe('buildSystemPrompt', () => {
     expect(prompt).toContain(
       ARTIST_IMAGE_GENERATION_OPEN
         ? '- **Merch Creation:** Available'
-        : '- **Merch Creation:** New designs are unavailable for everyone right now'
+        : '- **Merch Creation:** No new designs on any plan'
     );
     expect(prompt).toContain(
       '- **AI Usage This Week:** 7 used, 63 remaining of 70'

@@ -9,11 +9,9 @@ import {
 } from '@/lib/library/approval-status';
 import type { LibraryAssetShareViewModel } from '@/lib/library/asset-share';
 import type { LibraryMerchProductOption } from '@/lib/library/graph-types';
-import type {
-  LibraryCatalogType,
-  LibraryLifecycleStage,
-} from '@/lib/library/lifecycle-stage';
 import {
+  type LibraryCatalogType,
+  type LibraryLifecycleStage,
   resolveLibraryCatalogType,
   resolveLibraryLifecycleStage,
 } from '@/lib/library/lifecycle-stage';
@@ -87,6 +85,7 @@ export interface LibraryReleaseAsset {
   readonly previewVerification?: PreviewVerification;
   readonly videoUrl: string | null;
   readonly waveformSeed: number;
+  readonly visitorBlocker?: ReleaseViewModel['visitorBlocker'];
   readonly smartLinkPath: string;
   readonly revealDate?: string | null;
   readonly releaseDate: string | null;
@@ -255,6 +254,7 @@ export function buildLibraryReleaseAssets(
       ...(previewVerification ? { previewVerification } : {}),
       videoUrl,
       waveformSeed: hashLibraryWaveformSeed(release.id),
+      visitorBlocker: release.visitorBlocker,
       smartLinkPath: release.smartLinkPath,
       revealDate: release.revealDate ?? null,
       releaseDate: release.releaseDate ?? null,

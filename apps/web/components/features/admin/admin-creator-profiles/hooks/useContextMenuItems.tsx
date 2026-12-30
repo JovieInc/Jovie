@@ -23,7 +23,7 @@ import { useCallback } from 'react';
 import { toast } from '@/components/feedback';
 import type { ContextMenuItemType } from '@/components/organisms/table';
 import { BASE_URL } from '@/constants/domains';
-import { copyToClipboard } from '@/hooks/useClipboard';
+import { copyRichTextToClipboard, copyToClipboard } from '@/hooks/useClipboard';
 import { buildEmailSignature } from '@/lib/email-signature/build-signature';
 import { buildSignatureInputFromProfile } from '@/lib/email-signature/profile-input';
 import type { AdminCreatorProfileRow, IngestRefreshStatus } from '../types';
@@ -174,7 +174,7 @@ export function useContextMenuItems({
         }
       );
 
-      // Email signature — copy HTML directly, or open a preview modal
+      // Email signature — copy it formatted, or open a preview modal
       items.push(
         { type: 'separator' as const },
         {
@@ -191,18 +191,14 @@ export function useContextMenuItems({
                   genres: profile.genres,
                   location: profile.location,
                 },
-                socials: profile.socialLinks?.map(link => ({
-                  label: link.displayText ?? link.platform,
-                  url: link.url,
-                  platform: link.platform,
-                })),
               });
               if (!input) {
                 toast.error('Unable to build signature');
                 return;
               }
-              const { html } = buildEmailSignature(input);
-              const ok = await copyToClipboard(html);
+              const ok = await copyRichTextToClipboard(
+                buildEmailSignature(input)
+              );
               if (ok) {
                 toast.success('Email signature copied');
               } else {

@@ -113,9 +113,7 @@ describe('DashboardAnalytics metric consumer states', () => {
     };
     renderAnalytics();
     expect(screen.getByTestId('stat-profile-views')).toHaveTextContent('100');
-    expect(screen.getByTestId('stat-unique-users')).toHaveTextContent(
-      '50% of views'
-    );
+    expect(screen.getByTestId('stat-unique-users')).toHaveTextContent('50');
     expect(screen.getByTestId('stat-subscribers')).toHaveTextContent('5');
     expect(screen.queryByText('10% conversion')).not.toBeInTheDocument();
     expect(screen.getByRole('tabpanel')).toHaveAttribute(
@@ -138,13 +136,19 @@ describe('DashboardAnalytics metric consumer states', () => {
     expect(screen.getByText('Unknown')).toBeInTheDocument();
   });
 
-  it('hides contradictory values instead of presenting impossible conversion rates', () => {
+  it('keeps independent visitor counts without displaying a spurious conversion', () => {
     state.data = { profile_views: 10, unique_users: 20, subscribers: 2 };
     renderAnalytics();
-    expect(screen.getByTestId('stat-unique-users-suspect')).toHaveTextContent(
+    expect(screen.getByTestId('stat-unique-users')).toHaveTextContent('20');
+    expect(screen.queryByText('200% of views')).not.toBeInTheDocument();
+  });
+
+  it('hides a genuine same-window subset contradiction', () => {
+    state.data = { total_clicks: 2, listen_clicks: 3, identified_users: 1 };
+    renderAnalytics();
+    expect(screen.getByTestId('stat-listen-clicks-suspect')).toHaveTextContent(
       '—'
     );
-    expect(screen.queryByText('200% of views')).not.toBeInTheDocument();
   });
 
   it('renders loading placeholders before any metric is available', () => {

@@ -648,6 +648,37 @@ jobs:
           # The control checkout already fetched the event base. Keep origin/base
           # pinned for the required contract that runs after this advisory step.
           node --run agent-context:first-attempt
+      - name: Connector-first instruction check (advisory)
+        if: matrix.lane == 'control-contracts'
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+          GITHUB_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          RUN_MODE: report
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          if ! test -f scripts/agent-context/connector-first-check.mjs; then
+            echo "connector-first check not present; skipping."
+            exit 0
+          fi
+          mapfile -t CHANGED < <(git diff --name-only "$GITHUB_BASE_SHA" HEAD || true)
+          if [ "${#CHANGED[@]}" -eq 0 ]; then
+            echo "no changed files; skipping connector-first."
+            exit 0
+          fi
+          node scripts/agent-context/connector-first-check.mjs "${CHANGED[@]}"
+      - name: Agent PR review metadata (advisory)
+        if: matrix.lane == 'control-contracts'
+        env:
+          GITHUB_EVENT_PATH: ${{ github.event_path }}
+          RUN_MODE: report
+        run: |
+          set -euo pipefail
+          if ! test -f scripts/agent-pr-review-gate.mjs; then
+            echo "agent-pr-review gate not present; skipping."
+            exit 0
+          fi
+          node --run agent-pr-review:gate
       - name: Verify the UI reference pack
         if: matrix.lane == 'components'
         env:

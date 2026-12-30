@@ -17,8 +17,11 @@ import {
 } from 'lucide-react';
 import Image from 'next/image';
 import { useCallback, useEffect, useState } from 'react';
+
+import { VisitorNotice } from '@/components/molecules/VisitorNotice';
 import { copyToClipboard } from '@/hooks/useClipboard';
 import { useAppFlag } from '@/lib/flags/client';
+import type { VisitorBlocker } from '@/lib/profile/visitor-link';
 import {
   getProfileMonetizationHeading,
   getProfileMonetizationPrimaryActionLabel,
@@ -39,6 +42,7 @@ const QR_DOWNLOAD_SIZE = 1024;
 type TipsSurfaceVariant = 'settings' | 'drawer';
 
 export interface ProfilePaySurfaceProps {
+  readonly blocker?: VisitorBlocker | null;
   readonly summary: ProfileMonetizationSummaryResponse;
   readonly variant?: TipsSurfaceVariant;
   readonly onSetUsername: () => void;
@@ -112,6 +116,7 @@ function ProviderPill({
 
 export function ProfilePaySurface({
   summary,
+  blocker,
   variant = 'settings',
   onSetUsername,
   onSetUpTips,
@@ -121,7 +126,9 @@ export function ProfilePaySurface({
 }: Readonly<ProfilePaySurfaceProps>) {
   const isStripeConnectEnabled = useAppFlag('STRIPE_CONNECT_ENABLED');
   const isDrawer = variant === 'drawer';
+
   const isShareable =
+    !blocker &&
     summary.tipUrl !== null &&
     isProfileMonetizationShareable(summary.paymentState);
   const [qrPreviewUrl, setQrPreviewUrl] = useState<string | null>(null);
@@ -266,19 +273,23 @@ export function ProfilePaySurface({
               isDrawer ? 'flex-col items-start' : 'flex-wrap items-center'
             )}
           >
-            <Button
-              type='button'
-              size='sm'
-              variant='primary'
-              onClick={() => {
-                handlePrimaryAction();
-              }}
-            >
-              {getProfileMonetizationPrimaryActionLabel(
-                summary.paymentState,
-                isStripeConnectEnabled
-              )}
-            </Button>
+            {blocker && isProfileMonetizationShareable(summary.paymentState) ? (
+              <VisitorNotice blocker={blocker} />
+            ) : (
+              <Button
+                type='button'
+                size='sm'
+                variant='primary'
+                onClick={() => {
+                  handlePrimaryAction();
+                }}
+              >
+                {getProfileMonetizationPrimaryActionLabel(
+                  summary.paymentState,
+                  isStripeConnectEnabled
+                )}
+              </Button>
+            )}
 
             {isShareable ? (
               <DropdownMenu>

@@ -71,8 +71,8 @@ describe('connector provider registry', () => {
     ).description;
 
     expect(description).toContain('into Work');
-    expect(description).toContain('thumbnail changes');
-    expect(description).toContain('Comment reply sending is disabled.');
+    expect(description).toContain('change thumbnails after you approve them');
+    expect(description).toContain('Reply to comments on YouTube.');
   });
 
   it('exposes oauth scopes, token handler, sync runner, and webhook key', () => {

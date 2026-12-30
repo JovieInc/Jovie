@@ -29,6 +29,7 @@ const MAC_APPROVAL_VISUAL_TEST =
 
 const AUDIENCE_FILES = [
   'Audience/AudienceHighlightsView.swift',
+  'DesignSystem/JovieBar.swift',
   'DesignSystem/JovieTheme.swift',
   'App/LaunchFixtures.swift',
   'App/RootView.swift',
@@ -47,6 +48,70 @@ const PROFILE_FILES = [
 ];
 const PROFILE_TEST =
   'JovieUITests/testPublicProfileOpensInFullScreenEmbeddedBrowser';
+
+// Offline, didn't load and turned off. Each test shows several states.
+const STATE_FILES = [
+  'App/LaunchFixtures.swift',
+  'DesignSystem/JovieBar.swift',
+  'DesignSystem/JovieEmptyState.swift',
+  'apps/ios/JovieTests/OfflineStateTests.swift',
+  'apps/ios/JovieUITests/StateVisualUITests.swift',
+];
+/** @type {[string, string[], string[]][]} */
+const STATE_SCREENS = [
+  [
+    'testOffline',
+    ['offline-inbox', 'offline-calendar', 'offline-audience', 'offline-chat'],
+    [
+      'App/RootView.swift',
+      'Audience/AudienceHighlightsView.swift',
+      'Calendar/CalendarSurfaceView.swift',
+      'Chat/ChatApprovalBar.swift',
+      'Core/Connectivity.swift',
+      'Core/MobileHomeDataStore.swift',
+      'Inbox/InboxSurfaceView.swift',
+    ],
+  ],
+  [
+    'testDidNotLoad',
+    ['failed-inbox', 'failed-audience', 'failed-page'],
+    [
+      'Audience/AudienceHighlightsView.swift',
+      'Dashboard/PublicProfileBrowserView.swift',
+      'Inbox/InboxSurfaceView.swift',
+    ],
+  ],
+  [
+    'testLock',
+    ['lock-failed', 'lock-no-passcode', 'app-cover'],
+    ['Auth/BiometricLockView.swift'],
+  ],
+  [
+    'testTalkStops',
+    ['talk-nothing', 'talk-cut-off', 'talk-offline', 'speech-off'],
+    ['AppShell/TalkOverlayView.swift'],
+  ],
+  [
+    'testCameraStops',
+    ['camera-off', 'take-not-saved'],
+    [
+      'Teleprompter/TeleprompterCameraPreview.swift',
+      'Teleprompter/TeleprompterOverlayView.swift',
+      'Teleprompter/TeleprompterStops.swift',
+      'Teleprompter/TeleprompterViewModel.swift',
+    ],
+  ],
+  [
+    'testApprovalDidNotSend',
+    ['approval-not-sent'],
+    ['Chat/ApprovalStore.swift', 'Chat/ChatApprovalBar.swift'],
+  ],
+  [
+    'testLargestText',
+    ['talk-cut-off-large-text'],
+    ['AppShell/TalkOverlayView.swift'],
+  ],
+];
 
 // Each entry names the XCTest and attachment that prove this screen rendered.
 export const nativeVisualSurfaces = {
@@ -87,11 +152,23 @@ export const nativeVisualSurfaces = {
     test: 'LoginUITests/testLoginRestingScreenOffersEveryMethod',
     attachment: 'login-rest',
   },
+  'ios-audience-375': {
+    files: AUDIENCE_FILES,
+    testFiles: AUDIENCE_TESTS,
+    test: 'PRVisualUITests/testAudienceNarrow',
+    attachment: 'pr-visual-audience-375',
+  },
   'ios-audience': {
     files: AUDIENCE_FILES,
     testFiles: AUDIENCE_TESTS,
     test: 'PRVisualUITests/testAudienceNumbers',
     attachment: 'pr-visual-audience',
+  },
+  'ios-audience-loading-375': {
+    files: AUDIENCE_FILES,
+    testFiles: AUDIENCE_TESTS,
+    test: 'PRVisualUITests/testAudienceNarrow',
+    attachment: 'pr-visual-audience-loading-375',
   },
   'ios-audience-loading': {
     files: AUDIENCE_FILES,
@@ -110,6 +187,12 @@ export const nativeVisualSurfaces = {
     testFiles: AUDIENCE_TESTS,
     test: 'PRVisualUITests/testAudienceLargeText',
     attachment: 'pr-visual-audience-loading-large-text',
+  },
+  'ios-public-profile-375': {
+    files: PROFILE_FILES,
+    testFiles: ['apps/ios/JovieUITests/PRVisualUITests.swift'],
+    test: 'PRVisualUITests/testProfileNarrow',
+    attachment: 'pr-visual-profile-375',
   },
   'ios-public-profile': {
     files: PROFILE_FILES,
@@ -341,6 +424,18 @@ export const nativeVisualSurfaces = {
     test: 'PRVisualUITests/testShell',
     attachment: 'pr-visual-shell',
   },
+  ...Object.fromEntries(
+    STATE_SCREENS.flatMap(([test, names, files]) =>
+      names.map(name => [
+        `ios-${name}`,
+        {
+          files: [...STATE_FILES, ...files],
+          test: `StateVisualUITests/${test}`,
+          attachment: `pr-visual-${name}`,
+        },
+      ])
+    )
+  ),
   'ios-settings': {
     files: ['Settings/SettingsView.swift'],
     test: 'PRVisualUITests/testSettings',

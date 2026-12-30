@@ -145,6 +145,7 @@ in-flight/legacy daily run (bounded to 11 reads per pass).
 - **Cleanup** - every created branch carries a Neon-enforced TTL (`expires_in_hours`), branch creation runs `.github/actions/neon-branch-cleanup` when the project nears its branch limit, and the manual `neon-scheduled-cleanup.yml` reconciliation pass emits a `jovie-preview-env-cleanup/v1` receipt
 - **Protected branch** - `main` is the production database branch
 - **Restore proof** - run `neon-scheduled-cleanup.yml` with `restore_proof` to copy `main` as it was an hour ago, compare the copy with production over read-only connections, and delete the copy (`scripts/ci/neon-restore-proof.mjs`)
+- **History window** - run `neon-scheduled-cleanup.yml` with `keep_history` to have Neon keep 7 days of history and read the setting back (`scripts/ci/neon-history-window.mjs`)
 
 ## Hosted Previews
 

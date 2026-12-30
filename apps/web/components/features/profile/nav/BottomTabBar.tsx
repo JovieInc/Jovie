@@ -19,8 +19,7 @@
  *   2. Music  (mode: listen), only when there is music — Music2
  *   3. Events (mode: tour), only when the profile has events — Calendar
  *   4. About  (mode: about) — UserRound
- * Get updates is an action, not a destination. Two, three or four tabs all
- * split the row into equal columns.
+ * On public phones the menu action shares the row, outside navigation.
  *
  * The active capsule travels between columns using a CSS transform.
  */
@@ -30,6 +29,7 @@ import {
   Calendar,
   House,
   type LucideIcon,
+  MoreHorizontal,
   Music2,
   UserRound,
 } from 'lucide-react';
@@ -77,9 +77,11 @@ function useStuckToScrollTop(
       ([entry]) => {
         if (!entry) return;
         const rootTop = entry.rootBounds?.top ?? 0;
-        setIsStuck(
-          !entry.isIntersecting && entry.boundingClientRect.top < rootTop
-        );
+        const above =
+          !entry.isIntersecting && entry.boundingClientRect.top < rootTop;
+        const keepDock =
+          root?.closest('[data-public-phone]') && root.scrollTop > 0;
+        setIsStuck(previous => above || (previous && Boolean(keepDock)));
       },
       { root, rootMargin: `${-Math.round(stickyTop)}px 0px 0px 0px` }
     );
@@ -87,8 +89,8 @@ function useStuckToScrollTop(
     return () => observer.disconnect();
   }, [probeRef]);
 
-  // Keep the sticky strip in flow. Only change its presentation on a
-  // direction reversal large enough to rule out touch jitter.
+  // The probe marks the fold on the way down. Only the top of the
+  // scrollport releases the phone dock on the way back.
   useEffect(() => {
     if (!isStuck) return;
     const scroll = probeRef.current?.closest<HTMLElement>(
@@ -96,21 +98,11 @@ function useStuckToScrollTop(
     );
     const phone = scroll?.closest<HTMLElement>('[data-public-phone]');
     if (!scroll || !phone) return;
-    let high = scroll.scrollTop;
-    let low = high;
-    phone.dataset.dock = 'down';
+    phone.dataset.dock = 'true';
     const onScroll = () => {
-      const y = scroll.scrollTop;
-      high = Math.max(high, y);
-      low = Math.min(low, y);
-      if (phone.dataset.dock === 'down' && high - y >= 24) {
-        phone.dataset.dock = 'up';
-        low = y;
-      } else if (phone.dataset.dock === 'up' && y - low >= 24) {
-        phone.dataset.dock = 'down';
-        high = y;
-      }
+      if (scroll.scrollTop <= 0) setIsStuck(false);
     };
+    onScroll();
     scroll.addEventListener('scroll', onScroll, { passive: true });
     return () => {
       scroll.removeEventListener('scroll', onScroll);
@@ -194,9 +186,10 @@ export interface BottomTabBarProps {
   readonly showAlerts?: boolean;
 
   /**
-   * Whether the header menu is currently open.
+   * Whether the profile menu is currently open.
    */
   readonly isMenuOpen?: boolean;
+  readonly onOpenMenu?: () => void;
 
   /** Called when the user taps a primary destination. */
   readonly onTabSelect: (mode: ProfilePrimaryTab) => void;
@@ -242,6 +235,7 @@ export function BottomTabBar({
   hasHome = true,
   showAlerts: _showAlerts = true,
   isMenuOpen = false,
+  onOpenMenu,
   onTabSelect,
   showAlertsTab: _showAlertsTab = true,
   className,
@@ -255,9 +249,10 @@ export function BottomTabBar({
 
   const probeRef = useRef<HTMLSpanElement>(null);
   const isStuck = useStuckToScrollTop(probeRef);
-  const activeIndex = isMenuOpen
-    ? -1
-    : visibleTabs.findIndex(tab => tab.id === activeTab);
+  const activeIndex =
+    isMenuOpen && !onOpenMenu
+      ? -1
+      : visibleTabs.findIndex(tab => tab.id === activeTab);
 
   return (
     <div
@@ -270,46 +265,66 @@ export function BottomTabBar({
         aria-hidden='true'
         className='profile-tab-strip__probe'
       />
-      <nav
-        aria-label='Profile Navigation'
-        data-testid='profile-bottom-nav'
-        className='profile-tab-strip__nav profile-tabs'
-      >
-        <div
-          className='profile-tab-strip__grid relative grid h-12 items-center'
-          style={{
-            gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))`,
-          }}
+      <div className='profile-tab-strip__nav profile-tabs flex'>
+        <nav
+          aria-label='Profile Navigation'
+          data-testid='profile-bottom-nav'
+          className='min-w-0 basis-0'
+          style={{ flexGrow: columnCount }}
         >
-          <span
-            aria-hidden='true'
-            className='profile-tabs-capsule'
-            data-testid='profile-bottom-nav-indicator'
-            data-active-index={activeIndex >= 0 ? activeIndex : undefined}
-            data-visible={activeIndex >= 0 ? 'true' : 'false'}
+          <div
+            className='profile-tab-strip__grid relative grid h-12 items-center'
             style={{
-              width: `${100 / columnCount}%`,
-              transform: `translateX(${Math.max(0, activeIndex) * 100}%)`,
+              gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))`,
             }}
-          />
-          {visibleTabs.map(tab => {
-            const isActive = !isMenuOpen && tab.id === activeTab;
+          >
+            <span
+              aria-hidden='true'
+              className='profile-tabs-capsule'
+              data-testid='profile-bottom-nav-indicator'
+              data-active-index={activeIndex >= 0 ? activeIndex : undefined}
+              data-visible={activeIndex >= 0 ? 'true' : 'false'}
+              style={{
+                width: `${100 / columnCount}%`,
+                transform: `translateX(${Math.max(0, activeIndex) * 100}%)`,
+              }}
+            />
+            {visibleTabs.map(tab => {
+              const isActive = visibleTabs[activeIndex] === tab;
 
-            return (
-              <TabStripItem
-                key={tab.id}
-                icon={TAB_ICONS[tab.id]}
-                label={tab.label}
-                isActive={isActive}
-                onSelect={() => onTabSelect(tab.id)}
-                onKeyDown={event =>
-                  handleArrowKeys(event, visibleTabs, activeIndex, onTabSelect)
-                }
-              />
-            );
-          })}
-        </div>
-      </nav>
+              return (
+                <TabStripItem
+                  key={tab.id}
+                  icon={TAB_ICONS[tab.id]}
+                  label={tab.label}
+                  isActive={isActive}
+                  onSelect={() => onTabSelect(tab.id)}
+                  onKeyDown={event =>
+                    handleArrowKeys(
+                      event,
+                      visibleTabs,
+                      activeIndex,
+                      onTabSelect
+                    )
+                  }
+                />
+              );
+            })}
+          </div>
+        </nav>
+        {onOpenMenu ? (
+          <PlainButton
+            type='button'
+            className='flex h-12 min-w-0 flex-1 touch-manipulation items-center justify-center rounded-full focus-visible:ring-2 focus-visible:ring-focus md:hidden'
+            aria-label='Menu'
+            aria-haspopup='dialog'
+            aria-expanded={isMenuOpen}
+            onClick={onOpenMenu}
+          >
+            <MoreHorizontal aria-hidden='true' className='size-5' />
+          </PlainButton>
+        ) : null}
+      </div>
     </div>
   );
 }

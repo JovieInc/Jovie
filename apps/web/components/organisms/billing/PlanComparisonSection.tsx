@@ -99,7 +99,7 @@ export function PlanComparisonSection({
 }) {
   const billingInterval = 'month' as const;
   const [growthModalOpen, setGrowthModalOpen] = useState(false);
-  const activePlan = currentPlan ?? 'free';
+  const activePlan = currentPlan;
 
   return (
     <motion.div

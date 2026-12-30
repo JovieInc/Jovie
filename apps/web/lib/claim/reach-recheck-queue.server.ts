@@ -14,9 +14,24 @@ import {
 } from '@/lib/onboarding/spotify-import-retry';
 import { CLAIM_REACH_RECHECK_JOB_TYPE } from './reach-hold';
 
+const outageKey = 'claim:spotify:outage';
+
+export async function markClaimSpotifyRecovered() {
+  const { getRedis } = await import('@/lib/redis');
+  await getRedis()?.del(outageKey);
+}
+
+async function firstOutageAlert() {
+  const { getRedis } = await import('@/lib/redis');
+  const redis = getRedis();
+  return (
+    !redis || (await redis.set(outageKey, 1, { nx: true, ex: 604800 })) === 'OK'
+  );
+}
+
 export function enqueueClaimReachRecheck(
   creatorProfileId: string,
-  spotifyArtistId: string
+  spotifyArtistId: string | null
 ) {
   return enqueueOpenRetryJob({
     jobType: CLAIM_REACH_RECHECK_JOB_TYPE,
@@ -31,7 +46,7 @@ export function enqueueClaimReachRecheck(
  */
 export async function queueClaimReachRecheck(
   creatorProfileId: string,
-  spotifyArtistId: string
+  spotifyArtistId: string | null
 ): Promise<void> {
   let jobId: string | null = null;
   try {
@@ -42,6 +57,7 @@ export async function queueClaimReachRecheck(
       spotifyArtistId,
     });
   }
+  if (!(await firstOutageAlert().catch(() => true))) return;
   await reportSafely(
     'Spotify could not confirm reach; claim held until it answers',
     new Error('Claim held: Spotify reach unconfirmed'),

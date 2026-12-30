@@ -1,7 +1,7 @@
 import type { ProductCapabilityId } from '@/data/product-truth/registry';
 import { computeRatePercent } from '@/lib/analytics/metrics';
 import { getEntitlements } from '@/lib/entitlements/registry';
-import { cadencePhrase } from './claims';
+import { cadencePhrase, claims } from './claims';
 
 const pro = getEntitlements('pro');
 const free = getEntitlements('free');
@@ -105,7 +105,7 @@ export const paywall = {
     interval: 'year' | 'month',
     salesTaxMode: 'off' | 'added' | 'included' = 'off'
   ) =>
-    `${price} ${interval === 'year' ? 'yearly' : 'monthly'}${salesTaxMode === 'added' ? ' plus any tax,' : ''} until you cancel. No partial refunds.`,
+    `${price} ${cadencePhrase(interval)}${salesTaxMode === 'added' ? ' plus any tax,' : ''} until you cancel. Cancel anytime in Settings > Billing. ${claims(['billing.refund'])}`,
   privateTerms:
     "Your page goes public once a person confirms it's you. Paying doesn't skip that. If we can't, we cancel and refund your first month.",
   explanation: 'How it works',

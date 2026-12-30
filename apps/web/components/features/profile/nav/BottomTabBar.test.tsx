@@ -1,13 +1,3 @@
-/**
- * Unit tests for BottomTabBar (JOV-2022)
- *  - Active destination is marked with aria-current="page"
- *  - Tab click handler calls onTabSelect with correct mode
- *  - Grid column count matches the shared destination contract
- *  - Get updates is not an equal-weight destination
- *  - Fan-capture flags do not hide Home · Music · Events · About
- *  - One shared glass capsule follows the active tab
- *  - Labels are visible words; Home hides with an empty catalog (JOV-17949)
- */
 import {
   act,
   fireEvent,
@@ -20,9 +10,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { BottomTabBarProps } from './BottomTabBar';
 import { BottomTabBar } from './BottomTabBar';
 
-// ---------------------------------------------------------------------------
 // Helpers
-// ---------------------------------------------------------------------------
 
 function makeProps(overrides?: Partial<BottomTabBarProps>): BottomTabBarProps {
   return {
@@ -34,9 +22,7 @@ function makeProps(overrides?: Partial<BottomTabBarProps>): BottomTabBarProps {
   };
 }
 
-// ---------------------------------------------------------------------------
 // Tab rendering
-// ---------------------------------------------------------------------------
 
 describe('BottomTabBar — tab rendering', () => {
   it('renders the shared Home · Music · Events · About destinations', () => {
@@ -135,9 +121,7 @@ describe('BottomTabBar — tab rendering', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // Active state
-// ---------------------------------------------------------------------------
 
 describe('BottomTabBar — active state', () => {
   it('marks the active tab with aria-current="page"', () => {
@@ -190,6 +174,32 @@ describe('BottomTabBar — active state', () => {
     );
   });
 
+  it('keeps the menu outside navigation and the capsule on the selected tab', () => {
+    const onOpenMenu = vi.fn();
+    const onTabSelect = vi.fn();
+    render(
+      <BottomTabBar
+        {...makeProps({
+          activeTab: 'listen',
+          onOpenMenu,
+          onTabSelect,
+          isMenuOpen: true,
+        })}
+      />
+    );
+    const menu = screen.getByRole('button', { name: 'Menu' });
+    expect(menu.closest('nav')).toBeNull();
+    expect(menu).toHaveAttribute('aria-expanded', 'true');
+    expect(menu).not.toHaveAttribute('aria-current');
+    fireEvent.click(menu);
+    expect(onOpenMenu).toHaveBeenCalledOnce();
+    expect(onTabSelect).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Music' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
+  });
+
   it('does not mark any primary tab active when menu is open (isMenuOpen=true)', () => {
     render(
       <BottomTabBar
@@ -215,9 +225,7 @@ describe('BottomTabBar — active state', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // Interaction handlers
-// ---------------------------------------------------------------------------
 
 describe('BottomTabBar — interaction handlers', () => {
   it('calls onTabSelect with "profile" when Home is clicked', () => {
@@ -264,9 +272,7 @@ describe('BottomTabBar — interaction handlers', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // Grid / layout
-// ---------------------------------------------------------------------------
 
 describe('BottomTabBar — grid layout', () => {
   it('has 4 columns when hasTourDates=true', () => {
@@ -305,9 +311,7 @@ describe('BottomTabBar — grid layout', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // Nav constants integration smoke test
-// ---------------------------------------------------------------------------
 
 type ObserverCallback = (entries: Partial<IntersectionObserverEntry>[]) => void;
 
@@ -360,9 +364,7 @@ describe('BottomTabBar — in-page sticky strip (JOV-17936)', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // Shared lens indicator
-// ---------------------------------------------------------------------------
 
 function stubReducedMotion(matches: boolean) {
   vi.stubGlobal(
@@ -418,7 +420,7 @@ describe('BottomTabBar — shared lens', () => {
     const moved = screen.getByTestId('profile-bottom-nav-indicator');
     expect(moved).toBe(lens);
     expect(moved).toHaveClass('profile-tabs-capsule');
-    expect(screen.getByTestId('profile-bottom-nav')).toHaveClass(
+    expect(screen.getByTestId('profile-bottom-nav').parentElement).toHaveClass(
       'profile-tabs'
     );
     expect(moved.querySelector('hr')).toBeNull();

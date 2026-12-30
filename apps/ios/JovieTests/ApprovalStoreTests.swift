@@ -18,6 +18,7 @@ private final class BarHarness {
   var source = "profile-approval"
   var schema = false
   var next = true
+  var stillOpen = false
   var offlineRefresh = false
   var getCount = 0
   let id = "00000000-0000-4000-8000-000000000001"
@@ -60,7 +61,7 @@ private final class BarHarness {
     } else {
       self.getCount += 1
       if self.offlineRefresh { throw URLError(.notConnectedToInternet) }
-      response = self.envelope(nextOnly: self.getCount > 1 && !self.held)
+      response = self.envelope(nextOnly: self.getCount > 1 && !self.held && !self.stillOpen)
       code = 200
     }
     return (try JSONSerialization.data(withJSONObject: response), code)
@@ -225,6 +226,7 @@ struct ApprovalStoreTests {
     let h = BarHarness()
     h.held = code == 499
     h.status = h.held ? 409 : code
+    h.stillOpen = code == 0 || code == 500
     let store = await h.start()
     store.choose(true)
     await h.advance(4, store)
@@ -232,8 +234,44 @@ struct ApprovalStoreTests {
       #expect(store.item?.title == "Review cover" && h.getCount == 2)
     } else {
       #expect(store.item?.id == h.id)
-      #expect(store.message == (h.held ? "Check the link" : "Didn't send. Try again."))
+      #expect(store.message == (h.held ? "Check the link" : nil))
+      #expect(store.failed == (h.held ? nil : true))
     }
+  }
+
+  @Test func failedAnswerTriesAgainWithTheSameUndo() async {
+    let h = BarHarness()
+    h.status = 0
+    h.stillOpen = true
+    let store = await h.start()
+    store.choose(false)
+    await h.advance(4, store)
+    #expect(store.failed == false && h.requests.count == 1)
+    store.choose(true)
+    #expect(!store.waiting)
+    h.status = 200
+    store.retry()
+    #expect(store.waiting && store.failed == nil)
+    await h.advance(3.9, store)
+    #expect(h.requests.count == 1)
+    await h.advance(0.1, store)
+    #expect(h.requests.count == 2 && store.item?.title == "Review cover")
+  }
+
+  @Test func lostReplyNeverClaimsNothingWentOut() async {
+    let h = BarHarness()
+    h.status = 0
+    let store = await h.start()
+    store.choose(true)
+    await h.advance(4, store)
+    #expect(store.failed == nil && store.item?.title == "Review cover")
+    let offline = BarHarness()
+    offline.status = 0
+    let second = await offline.start()
+    offline.offlineRefresh = true
+    second.choose(true)
+    await offline.advance(4, second)
+    #expect(second.failed == nil && second.needsRefresh)
   }
 
   @Test(arguments: [0, 500])

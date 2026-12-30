@@ -20,6 +20,7 @@ struct AudienceHighlightsView: View {
   let state: AudienceHighlightsLoadState
   @Binding var lastNumbers: AudienceNumbers?
   let isOffline: Bool
+  var savedAt: Date?
   let onRetry: () async -> Void
   let onAskJovie: (String) -> Void
 
@@ -28,8 +29,16 @@ struct AudienceHighlightsView: View {
       content
         .padding(.vertical, 16)
     }
-    .background(JovieColor.backgroundBase.ignoresSafeArea())
     .accessibilityIdentifier("audience-highlights")
+    .safeAreaInset(edge: .bottom, spacing: 0) {
+      if let response = askable {
+        JovieAskBar(label: "Ask Jovie about your audience", id: "audience-highlights-ask-jovie",
+                    notice: offlineNotice) {
+          onAskJovie(response.chatPrompt)
+        }
+      }
+    }
+    .background(JovieColor.backgroundBase.ignoresSafeArea())
   }
 
   @ViewBuilder
@@ -37,23 +46,19 @@ struct AudienceHighlightsView: View {
     switch state {
     case .idle, .loading:
       AudienceLoading()
-    case let .error(message):
-      VStack(spacing: JovieSpacing.large) {
-        Text(message)
-          .font(JovieFont.body(size: 16, weight: .medium))
-          .foregroundStyle(JovieColor.textPrimary)
-          .multilineTextAlignment(.center)
-        Button("Retry") {
+    case .error:
+      JovieEmptyState(
+        artwork: .beams(dimmed: true), title: "Audience didn’t load",
+        detail: "Your fans are safe. Check your connection.",
+        action: .init(label: "Try again", id: "audience-retry") {
           Task { await onRetry() }
         }
-        .buttonStyle(JoviePillButtonStyle(filled: true))
-      }
+      )
       .padding(.horizontal, 20)
-      .frame(maxWidth: .infinity, minHeight: 280)
     case let .loaded(response):
-      if response.heroValue == 0 && response.statTiles.allSatisfy({ $0.value == 0 }) {
+      if isEmpty(response) {
         JovieEmptyState(
-          artwork: .beams, title: "Nobody yet",
+          artwork: .beams(dimmed: false), title: "Nobody yet",
           detail: "Share your card and fans show up here.",
           action: openProfile.map { .init(label: "Open your card", id: "audience-open-card", perform: $0) }
         )
@@ -66,48 +71,22 @@ struct AudienceHighlightsView: View {
 
   private func loadedContent(response: MobileAudienceHighlightsResponse) -> some View {
     let numbers = AudienceNumbers(response)
-    return VStack(spacing: 16) {
-      AudienceReport(numbers: numbers, tiles: response.displayTiles, lastNumbers: $lastNumbers)
-        .id(numbers)
-      askAction(response)
-        .padding(.horizontal, 20)
-    }
+    return AudienceReport(numbers: numbers, tiles: response.displayTiles, lastNumbers: $lastNumbers)
+      .id(numbers)
   }
 
-  private func askAction(_ response: MobileAudienceHighlightsResponse) -> some View {
-    VStack(spacing: 12) {
-      Button {
-        onAskJovie(response.chatPrompt)
-      } label: {
-        HStack(spacing: JovieSpacing.medium) {
-          Image(systemName: "sparkles")
-            .font(.system(size: 16, weight: .semibold))
+  private var offlineNotice: JovieBarState? {
+    isOffline ? .offline(SavedContentAge.fact("These numbers are", from: savedAt)) : nil
+  }
 
-          Text("Ask Jovie about your audience")
-            .font(JovieFont.body(size: 16, weight: .semibold))
-            .multilineTextAlignment(.leading)
+  /// The numbers to ask about. Loading, a failure and an empty week have none.
+  private var askable: MobileAudienceHighlightsResponse? {
+    guard case let .loaded(response) = state, !isEmpty(response) else { return nil }
+    return response
+  }
 
-          Spacer(minLength: 0)
-        }
-        .foregroundStyle(JovieColor.textPrimary)
-        .padding(.horizontal, JovieSpacing.large)
-        .padding(.vertical, 14)
-        .frame(maxWidth: .infinity)
-        .background(JovieColor.surface1, in: RoundedRectangle(cornerRadius: JovieRadius.medium, style: .continuous))
-        .overlay {
-          RoundedRectangle(cornerRadius: JovieRadius.medium, style: .continuous)
-            .stroke(JovieColor.borderDefault, lineWidth: 1)
-        }
-      }
-      .buttonStyle(.plain)
-      .accessibilityIdentifier("audience-highlights-ask-jovie")
-
-      if isOffline {
-        Text("Offline. Showing the last loaded audience highlights.")
-          .font(JovieFont.body(size: 13, weight: .medium))
-          .foregroundStyle(JovieColor.textTertiary)
-      }
-    }
+  private func isEmpty(_ response: MobileAudienceHighlightsResponse) -> Bool {
+    response.heroValue == 0 && response.statTiles.allSatisfy { $0.value == 0 }
   }
 }
 
@@ -283,7 +262,7 @@ private struct AudienceChart: View {
 private struct AudienceLoading: View {
   @ScaledMetric private var heroHeight: CGFloat = 94
   @ScaledMetric private var labelHeight: CGFloat = 20
-  private let rows: [(label: CGFloat, bar: CGFloat)] = [(104, 0.75), (86, 0.69), (122, 0.41), (92, 0.27)]
+  private let labelWidths: [CGFloat] = [104, 86, 122, 92]
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -294,32 +273,23 @@ private struct AudienceLoading: View {
       }
       .padding(.horizontal, 20)
 
-      Canvas { context, size in
-        let shape = AudienceChart.area(
-          under: AudienceChart.curve([18, 21, 19, 37, 40, 62, 100], in: size), in: size)
-        context.fill(shape, with: .linearGradient(
-          Gradient(colors: [JovieColor.imageForeground.opacity(0.11), .clear]),
-          startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)
-        ))
-      }
+      // Preserve the plot height without suggesting a trend before data arrives.
+      LinearGradient(
+        colors: [.clear, JovieColor.imageForeground.opacity(0.07), .clear],
+        startPoint: .top, endPoint: .bottom
+      )
       .frame(height: 200)
 
-      ForEach(rows.indices, id: \.self) { index in
-        let row = rows[index]
+      ForEach(labelWidths.indices, id: \.self) { index in
         VStack(spacing: JovieSpacing.small) {
           HStack {
-            block(row.label, 13)
+            block(labelWidths[index], 13)
             Spacer()
             block(30, 13)
           }
           .frame(height: 20)
           Capsule()
             .fill(JovieColor.imageForeground.opacity(0.06))
-            .overlay {
-              Capsule()
-                .fill(JovieColor.imageForeground.opacity(0.18))
-                .scaleEffect(x: row.bar, y: 1, anchor: .leading)
-            }
             .frame(height: 3)
         }
         .padding(.horizontal, 20)

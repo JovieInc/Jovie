@@ -1,3 +1,4 @@
+import { profileVisitorBlocker } from '@/lib/profile/visitor-link';
 import 'server-only';
 
 import { and, desc, sql as drizzleSql, eq, inArray } from 'drizzle-orm';
@@ -164,6 +165,9 @@ export async function loadProfilesWorkspaceData(input: {
     await Promise.all([
       db
         .select({
+          id: creatorProfiles.id,
+          usernameNormalized: creatorProfiles.usernameNormalized,
+          settings: creatorProfiles.settings,
           username: creatorProfiles.username,
           displayName: creatorProfiles.displayName,
           avatarUrl: creatorProfiles.avatarUrl,
@@ -317,6 +321,7 @@ export async function loadProfilesWorkspaceData(input: {
         inArray(dspArtistMatches.status, ['confirmed', 'auto_confirmed'])
       )
     );
+  const blocker = profileVisitorBlocker(profileRows[0]);
   const surfaceRows: ProfileWorkspaceSurfaceRow[] = surfaces.map(surface => {
     const rank = rankFor(surface.id, latestRun?.id);
     const preference = preferenceBySurface.get(surface.id);
@@ -337,6 +342,7 @@ export async function loadProfilesWorkspaceData(input: {
       dspMatch?.updatedAt?.toISOString() ??
       null;
     const trackedUrl =
+      !blocker &&
       surface.kind === 'social' &&
       socialSourceIds.has(surface.id) &&
       resolveSocialShortcutPlatforms(surface.platform) &&
@@ -359,7 +365,8 @@ export async function loadProfilesWorkspaceData(input: {
           .replaceAll('_', ' ')
           .replaceAll(/\b\w/g, letter => letter.toUpperCase()),
       handle: surface.handle === surface.displayName ? null : surface.handle,
-      url: surface.url,
+      visitorBlocker: surface.kind === 'jovie' ? blocker : null,
+      url: surface.kind === 'jovie' && blocker ? blocker.href : surface.url,
       trackedUrl,
       removalTarget: resolvePresenceRemovalTarget(
         surface,
@@ -412,7 +419,7 @@ export async function loadProfilesWorkspaceData(input: {
         profileRows[0]?.displayName?.trim() || profileRows[0]?.username || '',
       username: profileRows[0]?.username ?? '',
       avatarUrl: profileRows[0]?.avatarUrl ?? null,
-      isPublic: profileRows[0]?.isPublic === true,
+      isPublic: !blocker,
     },
     rows: surfaceRows,
     monitoringLimit,

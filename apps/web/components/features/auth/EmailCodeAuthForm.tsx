@@ -5,7 +5,10 @@ import type { FormEvent } from 'react';
 import { useCallback, useEffect, useState } from 'react';
 import { AuthInput, FormError, OtpInput } from '@/features/auth/atoms';
 import { useAuthSafe } from '@/hooks/useClerkSafe';
-import { trackFunnelStep } from '@/lib/analytics/signup-funnel-client';
+import {
+  trackFunnelStep,
+  trackSetupOnce,
+} from '@/lib/analytics/signup-funnel-client';
 import {
   AUTH_EMAIL_CHANGE_LABEL,
   AUTH_EMAIL_EMPTY_ERROR,
@@ -237,6 +240,8 @@ export function EmailCodeAuthForm({
           setStep('locked');
           setErrorMessage(null);
         } else {
+          if (mode === 'sign-up' && isInvalidOtp(error))
+            trackSetupOnce({ step: 'auth_start', reason: 'wrong_code' });
           if (savePage && isInvalidOtp(error)) {
             setCode('');
             retry(n => n + 1);
@@ -251,7 +256,7 @@ export function EmailCodeAuthForm({
         setIsPending(false);
       }
     },
-    [emailAddress, isPending, redirectUrl, savePage]
+    [emailAddress, isPending, mode, redirectUrl, savePage]
   );
 
   const handleEmailSubmit = useCallback(

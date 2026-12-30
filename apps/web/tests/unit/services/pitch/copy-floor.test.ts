@@ -35,8 +35,6 @@ const INPUT: PitchInput = {
     genres: null,
     location: null,
     activeSinceYear: null,
-    spotifyFollowers: null,
-    spotifyPopularity: null,
     careerHighlights: null,
     targetPlaylists: null,
   },

@@ -47,10 +47,9 @@ export const ADVISORY_CHECK_NAMES = Object.freeze(
     'Open PR',
     'Preview Deploy',
     'Slop Gate (advisory)',
-    // Historical check runs remain attached to existing PR heads after the
-    // duplicate Agent PR Verify workflow is retired. They must not strand
-    // drafts or native queue enrollment forever.
+    // Historical Agent PR Verify runs on old heads must not strand queue enrollment.
     'Verify Draft Agent PR',
+    'Agent PR review metadata (advisory)',
     // Exact model/review checks are steering signals. They stay hosted and a
     // terminal failure cannot override the deterministic safety contract.
     'Classify PR taste',

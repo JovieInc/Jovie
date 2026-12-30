@@ -107,6 +107,8 @@ export const defaultAcquisitionEligibilityDeps: AcquisitionEligibilityDeps = {
   readCommerceDecision: async () => null,
 };
 
+const TRANSIENT_GITHUB_ACTIONS_STATUSES = new Set([429, 502, 503, 504]);
+
 async function readWorkflowRun(workflowSpec: string): Promise<WorkflowRunRead> {
   const owner = env.HUD_GITHUB_OWNER;
   const repo = env.HUD_GITHUB_REPO;
@@ -115,17 +117,31 @@ async function readWorkflowRun(workflowSpec: string): Promise<WorkflowRunRead> {
     return { status: 'unavailable', reason: 'GitHub read is not configured.' };
   }
   const repoUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
-  const request = (path: string) =>
-    serverFetch(repoUrl + '/actions/' + path, {
-      headers: {
-        Accept: 'application/vnd.github+json',
-        Authorization: `Bearer ${token}`,
-        'X-GitHub-Api-Version': '2022-11-28',
-      },
-      cache: 'no-store',
-      context: 'Acquisition eligibility workflow run',
-      timeoutMs: 8000,
-    });
+  const request = async (path: string) => {
+    const maxAttempts = 3;
+    let response: Response | null = null;
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      response = await serverFetch(repoUrl + '/actions/' + path, {
+        headers: {
+          Accept: 'application/vnd.github+json',
+          Authorization: `Bearer ${token}`,
+          'X-GitHub-Api-Version': '2022-11-28',
+        },
+        cache: 'no-store',
+        context: 'Acquisition eligibility workflow run',
+        timeoutMs: 8000,
+      });
+      if (
+        response.ok ||
+        !TRANSIENT_GITHUB_ACTIONS_STATUSES.has(response.status) ||
+        attempt === maxAttempts - 1
+      ) {
+        return response;
+      }
+      await new Promise(resolve => setTimeout(resolve, 250 * (attempt + 1)));
+    }
+    return response as Response;
+  };
   return readConeWorkflow(workflowSpec, request);
 }
 

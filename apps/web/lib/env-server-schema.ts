@@ -417,8 +417,6 @@ export const ServerEnvSchema = z.object({
   // read this; it authenticates through the AI Gateway (OIDC or
   // AI_GATEWAY_API_KEY).
   XAI_API_KEY: z.string().optional(),
-  /** Optional Gateway image-model override (`provider/model`). Bare ids are ignored. */
-  ALBUM_ART_IMAGE_MODEL: z.string().optional(),
   ALBUM_ART_GENERATION_DAILY_LIMIT: z.string().optional(),
   ALBUM_ART_GENERATION_BURST_LIMIT: z.string().optional(),
 
@@ -740,7 +738,6 @@ export const ENV_KEYS = [
   'EVE_CORE_CHAT_URL',
   'EVE_CORE_CHAT_AUTH_TOKEN',
   'XAI_API_KEY',
-  'ALBUM_ART_IMAGE_MODEL',
   'ALBUM_ART_GENERATION_DAILY_LIMIT',
   'ALBUM_ART_GENERATION_BURST_LIMIT',
   'JOVIE_DEV_MEMORY_MONITOR',

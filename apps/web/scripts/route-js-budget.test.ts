@@ -444,6 +444,18 @@ describe('first-load JS budgets', () => {
     expect(grownBudgetNumbers(raised, budgets, NOW)).toEqual([]);
     expect(judge(raised, rows, budgets).ok).toBe(true);
 
+    const signup = structuredClone(budgets);
+    signup.firstLoad.baselines['/start'] = 80;
+    const changed = structuredClone(signup);
+    changed.firstLoad.baselines['/start'] = 81;
+    changed.raises = { 'firstLoad.baselines./start': validRaise() };
+    expect(grownBudgetNumbers(changed, signup, NOW)).toEqual([
+      'firstLoad.baselines./start grew 80 -> 81',
+    ]);
+    expect(grownBudgetNumbers(budgets, signup, NOW)).toContain(
+      'firstLoad.baselines./start must keep its signup budget'
+    );
+
     const added = structuredClone(budgets);
     added.firstLoad.baselines['/extra'] = 200;
     expect(growth(added, budgets)).toMatch(

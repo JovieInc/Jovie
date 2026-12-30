@@ -13,6 +13,8 @@ final class PRVisualUITests: XCTestCase {
     XCTAssertTrue(
       app.staticTexts["audience-highlights-hero-value"].waitForExistence(timeout: 8), app.debugDescription)
     XCTAssertTrue(app.otherElements["audience-chart"].exists, app.debugDescription)
+    XCTAssertTrue(becomesHittable(app.buttons["audience-highlights-ask-jovie"]), app.debugDescription)
+    XCTAssertTrue(app.buttons["Talk"].firstMatch.isHittable, app.debugDescription)
     capture("pr-visual-audience", app: app)
   }
 
@@ -20,7 +22,26 @@ final class PRVisualUITests: XCTestCase {
     let app = launch("-ui-testing-audience", extraArguments: ["-loading-audience"])
     XCTAssertTrue(app.otherElements["audience-loading"].waitForExistence(timeout: 8))
     XCTAssertFalse(app.staticTexts["audience-highlights-hero-value"].exists)
+    XCTAssertFalse(app.buttons["audience-highlights-ask-jovie"].exists)
     capture("pr-visual-audience-loading", app: app)
+  }
+
+  func testAudienceNarrow() {
+    let width = ["-profile-audience-375"]
+    let loading = launch("-ui-testing-audience", extraArguments: width + ["-loading-audience"])
+    let placeholder = loading.otherElements["audience-loading"]
+    XCTAssertTrue(placeholder.waitForExistence(timeout: 8))
+    XCTAssertEqual(placeholder.frame.width, 375, accuracy: 1)
+    XCTAssertFalse(loading.otherElements["audience-chart"].exists)
+    capture("pr-visual-audience-loading-375", app: loading)
+    loading.terminate()
+
+    let app = launch("-ui-testing-audience", extraArguments: width)
+    let chart = app.otherElements["audience-chart"]
+    XCTAssertTrue(chart.waitForExistence(timeout: 8))
+    XCTAssertEqual(chart.frame.width, 375, accuracy: 1)
+    XCTAssertTrue(becomesHittable(app.buttons["audience-highlights-ask-jovie"]))
+    capture("pr-visual-audience-375", app: app)
   }
 
   func testAudienceLargeText() {
@@ -32,13 +53,22 @@ final class PRVisualUITests: XCTestCase {
     let app = launch("-ui-testing-audience", extraArguments: size)
     XCTAssertTrue(
       app.staticTexts["audience-highlights-hero-value"].waitForExistence(timeout: 8), app.debugDescription)
+    XCTAssertTrue(becomesHittable(app.buttons["audience-highlights-ask-jovie"]), app.debugDescription)
     capture("pr-visual-audience-large-text", app: app)
   }
 
   func testProfileLargeText() {
-    let app = launch("-ui-testing-ready", extraArguments: [
+    captureProfile("large-text", arguments: [
       "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
     ])
+  }
+
+  func testProfileNarrow() {
+    captureProfile("375", arguments: ["-profile-audience-375"])
+  }
+
+  private func captureProfile(_ size: String, arguments: [String]) {
+    let app = launch("-ui-testing-ready", extraArguments: arguments)
     let open = app.buttons["Open Public Profile"]
     XCTAssertTrue(open.waitForExistence(timeout: 8))
     // At the largest text the button can sit under the docked bar.
@@ -47,13 +77,16 @@ final class PRVisualUITests: XCTestCase {
     let close = app.buttons["public-profile-browser-close"]
     XCTAssertTrue(close.waitForExistence(timeout: 8), "The page did not open.\n\(app.debugDescription)")
     XCTAssertTrue(
-      app.staticTexts["public-profile-content-ready"].waitForExistence(timeout: 8),
+      app.staticTexts["public-profile-content-ready"].waitForExistence(timeout: 20),
       "The page did not finish loading.\n\(app.debugDescription)"
     )
     XCTAssertTrue(close.isHittable)
     // The page reports ready a moment before it paints.
     _ = app.webViews.staticTexts["Vela Juniper"].waitForExistence(timeout: 3)
-    capture("pr-visual-profile-large-text", app: app)
+    if size == "375" {
+      XCTAssertEqual(app.webViews.firstMatch.frame.width, 375, accuracy: 1)
+    }
+    capture("pr-visual-profile-" + size, app: app)
   }
 
   func testLibraryRecordingDay() {
@@ -246,6 +279,13 @@ final class PRVisualUITests: XCTestCase {
       "Settings did not render the Delete Account row.\n\(app.debugDescription)"
     )
     capture("pr-visual-settings", app: app)
+  }
+
+  /// The numbers exist while the app is still fading in from its launch screen,
+  /// when nothing can be tapped yet.
+  private func becomesHittable(_ element: XCUIElement) -> Bool {
+    let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: element)
+    return XCTWaiter.wait(for: [ready], timeout: 8) == .completed
   }
 
   private func launch(_ argument: String, extraArguments: [String] = []) -> XCUIApplication {

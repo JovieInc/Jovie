@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   observeGithubWorkflow,
@@ -7,6 +8,8 @@ import {
   evaluateEntry,
   evaluateLiveness,
   livenessDecisions,
+  livenessFingerprint,
+  loadRegistry,
 } from '../automation-registry.mjs';
 
 const nowMs = Date.parse('2026-11-27T05:30:00Z');
@@ -73,6 +76,53 @@ function fetchFixtures(runs, jobsByRun, total = runs.length) {
 }
 
 describe('automation liveness exact job receipt', () => {
+  it('alarms after two silent days despite manual and skipped checks', async () => {
+    const id = 'lanes-clock:dogfood-truth';
+    const root = fileURLToPath(new URL('../../../', import.meta.url));
+    const truth = loadRegistry(root).entries.find(row => row.id === id);
+    const name = 'Dogfood account truth';
+    expect(truth.receipt).toMatchObject({
+      workflow: 'synthetic-monitoring.yml',
+      branch: 'main',
+      job: name,
+    });
+    const manual = { ...run(3, 2), event: 'workflow_dispatch' };
+    const skipped = { ...run(2, 5), event: 'repository_dispatch' };
+    const observe = async age => {
+      const daily = { ...run(1, age + 1), event: 'repository_dispatch' };
+      const fixture = fetchFixtures(
+        [manual, skipped, daily],
+        new Map([
+          [manual.id, { ...job(manual, 'success', 1), name }],
+          [skipped.id, { ...job(skipped, 'skipped'), name }],
+          [daily.id, { ...job(daily, 'success', age), name }],
+        ])
+      );
+      const proof = await observeGithubWorkflow(truth.receipt, {
+        ...fixture,
+        nowMs,
+      });
+      return evaluateLiveness(
+        { entries: [truth] },
+        new Map([[id, proof]]),
+        nowMs
+      );
+    };
+    const stale = await observe(2881);
+    expect(stale.results[0]).toMatchObject({
+      status: 'stale',
+      budgetMinutes: 2880,
+    });
+    expect(livenessDecisions(stale)).toMatchObject([
+      { action: 'red', id: 'batch' },
+    ]);
+    expect(
+      livenessDecisions(await observe(2879), {
+        [livenessFingerprint(id)]: 'red',
+      })
+    ).toMatchObject([{ action: 'green', id }]);
+  });
+
   it('does not let a green throttled run hide the latest failed heartbeat', async () => {
     const skipped = run(45884945943, 3);
     const failed = run(45883090926, 7, 'failure', 2);

@@ -71,14 +71,14 @@
   --profile-shell-max-width: 430px;
   /* Featured card column from md up; matches the 400px desktop cover. */
   --profile-featured-max-width: 400px;
-  /* Phone featured shelf (JOV-17949): 148px cover, 20px inset, 40px Listen. */
-  --profile-shelf-cover-size: 148px;
+  /* Phone featured shelf (JOV-17949): responsive cover, 20px inset, 36px Listen. */
+  --profile-shelf-cover-size: 120px;
   --profile-shelf-cover-radius: 12px;
   --profile-shelf-inset: 20px;
   --profile-shelf-title-size: 1.375rem;
-  --profile-shelf-title-long-size: 1.1875rem;
+  --profile-shelf-title-long-size: 1.125rem;
   --profile-shelf-meta-size: 0.875rem;
-  --profile-shelf-listen-height: 40px;
+  --profile-shelf-listen-height: var(--space-9);
   --profile-shelf-listen-bg: #f2f2f3;
   --profile-song-row-min-height: 58px;
   --profile-song-title-size: 1rem;
@@ -537,9 +537,15 @@
   flex-direction: column;
 }
 
+.profile-desktop-name {
+  font-size: 2.75rem;
+}
+
 .profile-desktop-surface {
   /* One content container for chrome, columns and footer (JOV-17937). */
   --profile-desktop-content-max: 1200px;
+  --profile-desktop-lead-size: 176px;
+  --profile-desktop-action-width: 136px;
   height: min(780px, calc(100dvh - 48px));
   min-height: 0;
   flex: 1 1 auto;
@@ -2015,6 +2021,12 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   /* Table/list row states — semantic (shell remaps under Noir Ion D) */
   --color-row-hover: oklch(96.2% 0.003 282);
   --color-row-selected: oklch(94.8% 0.006 282);
+  /* Row text rests a step below page text; the highlighted row takes the top
+     step (Tim, 2026-12-27). Applied once, in system-b-app.css. */
+  --color-row-text: #34373d;
+  --color-row-text-highlight: #101014;
+  --color-row-text-secondary-highlight: #4a505a;
+  --color-row-text-tertiary-highlight: #545a64;
 
   /* Cross-cutting interaction state tokens (state-matrix.md) */
   --color-link-default: var(--color-accent-blue-text);
@@ -2356,6 +2368,11 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   /* Table/list row states — semantic (shell remaps under Noir Ion D) */
   --color-row-hover: rgba(255, 255, 255, 0.022);
   --color-row-selected: rgba(255, 255, 255, 0.048);
+  /* Row text: see the light block. */
+  --color-row-text: #d0d3da;
+  --color-row-text-highlight: #ffffff;
+  --color-row-text-secondary-highlight: #b7bcc6;
+  --color-row-text-tertiary-highlight: #aeb3bd;
 
   /* Cross-cutting interaction state tokens (state-matrix.md)
      Links/focus use Ion blue (Drift T1.2: marketing linear accent retired). */
@@ -3401,8 +3418,8 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   /* Blur — header backdrop (migrated from linear blur token, JOV-5465) */
   --blur-header: 20px;
 
-  /* Canonical press-feedback scale for pressable elements
-     (.claude/rules/ui.md + .claude/rules/motion.md — tactile, interruptible) */
+  /* Web presses never scale (JOV-18359). Only the native projection still
+     reads this, until its own change removes it. */
   --scale-press: 0.98;
 
   /* Pre-composed transition patterns (extracted from Linear)
@@ -3551,38 +3568,6 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   /* Blur values */
   --liquid-glass-blur: 24px;
   --liquid-glass-blur-intense: 40px;
-
-  /* Profile dock press: glyph compression and an underdamped spring release
-     (zeta 0.5, ~16% overshoot of the 7% press depth), played over the
-     cinematic duration so reduced motion zeroes it with every other token. */
-  --profile-dock-press-scale: 0.93;
-  --profile-dock-press-release-easing: linear(
-    0,
-    0.1044,
-    0.3403,
-    0.6105,
-    0.8494,
-    1.0234,
-    1.1244,
-    1.1616,
-    1.1531,
-    1.1184,
-    1.0746,
-    1.0336,
-    1.0023,
-    0.9828,
-    0.9744,
-    0.9742,
-    0.979,
-    0.986,
-    0.9929,
-    0.9985,
-    1.0022,
-    1.004,
-    1.0043,
-    1.0026,
-    1
-  );
 }
 
 :root.dark {
@@ -4450,28 +4435,55 @@ html:not(.dark) .smart-link-powered-by {
   content: attr(data-shortcut-label);
 }
 
-/* Phone featured shelf (JOV-17949). Measurements at 390 wide. */
-.profile-featured-shelf {
-  display: flex;
-  min-width: 0;
-  align-items: stretch;
-  flex-wrap: wrap;
-  gap: min(var(--space-5), 5.8%);
-  row-gap: var(--space-3);
-  padding-inline: max(0px, calc(var(--profile-shelf-inset) - var(--page-pad)));
+@media (max-width: 767px) {
+  /* Portrait and release share the same two columns. At large text sizes
+   the copy wraps as a unit below the picture. */
+  .profile-lead {
+    --profile-action-width: 7.75rem;
+    display: flex;
+    min-width: 0;
+    flex-flow: row wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-5);
+    padding-inline: max(
+      0px,
+      calc(var(--profile-shelf-inset) - var(--page-pad))
+    );
+    container-type: inline-size;
+    text-align: left;
+  }
+
+  .profile-lead-media {
+    width: var(--profile-shelf-cover-size);
+    height: var(--profile-shelf-cover-size);
+    max-width: var(--profile-shelf-cover-size);
+    max-height: var(--profile-shelf-cover-size);
+    flex: none;
+  }
+
+  .profile-lead-copy {
+    flex: 1 1 10rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
 }
 
-.profile-featured-shelf[data-artwork="none"] {
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--space-3);
+/* Leave room for the button and two adjacent targets on narrow phones. */
+@media (360px <= width < 380px) {
+  .profile-lead {
+    --profile-shelf-cover-size: calc(100vw - 260px);
+  }
+}
+
+@media (width < 360px) {
+  .profile-lead {
+    --profile-shelf-cover-size: 96px;
+    column-gap: var(--space-4);
+  }
 }
 
 .profile-featured-shelf-cover {
   display: flex;
-  width: var(--profile-shelf-cover-size);
-  height: var(--profile-shelf-cover-size);
-  flex-shrink: 0;
   align-items: center;
   justify-content: center;
   overflow: hidden;
@@ -4488,12 +4500,28 @@ html:not(.dark) .smart-link-powered-by {
 
 .profile-featured-shelf-copy {
   display: flex;
-  /* Let enlarged text reflow below the cover instead of squeezing the title. */
-  min-width: min(100%, 7rem);
-  flex: 1;
   flex-direction: column;
-  justify-content: space-between;
-  gap: var(--space-2);
+  gap: var(--space-3);
+}
+
+.profile-featured-shelf-title,
+.profile-phone-identity [data-testid="profile-identity-link"] span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+@container (width < 16rem) {
+  .profile-featured-shelf-title,
+  .profile-phone-identity [data-testid="profile-identity-link"] span {
+    display: block;
+    overflow: visible;
+  }
+
+  .profile-phone-identity [data-testid="profile-identity-handle"] {
+    white-space: normal;
+  }
 }
 
 .profile-featured-shelf-title {
@@ -4519,6 +4547,7 @@ html:not(.dark) .smart-link-powered-by {
 
 .profile-featured-shelf-listen {
   display: inline-flex;
+  width: min(100%, var(--profile-action-width));
   min-height: var(--profile-shelf-listen-height);
   align-items: center;
   justify-content: center;
@@ -4530,10 +4559,6 @@ html:not(.dark) .smart-link-powered-by {
   font-weight: 600;
   text-decoration: none;
   position: relative;
-}
-
-.profile-featured-shelf[data-artwork="none"] .profile-featured-shelf-listen {
-  width: 100%;
 }
 
 .profile-featured-shelf-listen::before {
@@ -4598,76 +4623,129 @@ html:not(.dark) .smart-link-powered-by {
   .profile-phone-identity {
     position: relative;
     isolation: isolate;
-    padding-bottom: 44px;
+    padding-top: max(env(safe-area-inset-top), 56px);
+    padding-bottom: var(--space-7);
 
-    &:not(:has(+ .profile-tab-strip)) {
-      padding-bottom: 26px;
+    & .profile-lead-media {
+      align-self: flex-start;
     }
 
-    padding-top: max(env(safe-area-inset-top), 56px);
-
     & [data-testid="profile-identity-link"] {
+      min-height: 0;
+      justify-content: flex-start;
       color: var(--color-on-media);
-      font-size: 1.75rem;
+      font-size: 1.6875rem;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      margin-top: var(--space-1);
+
+      &[data-long="true"] {
+        margin-top: 0;
+        font-size: 1.3125rem;
+        line-height: 1.12;
+      }
     }
 
     & [data-testid="profile-identity-handle"] {
-      color: color-mix(in srgb, var(--color-on-media) 85%, transparent);
+      margin-top: var(--space-0-5);
+      color: color-mix(in srgb, var(--color-on-media) 88%, transparent);
     }
 
     & [data-testid="profile-identity-actions"] {
-      margin-top: var(--space-5);
-      padding-inline: max(
-        0px,
-        calc(var(--profile-shelf-inset) - var(--page-pad))
-      );
-      gap: 10px;
+      margin-top: var(--space-2);
+      gap: 0;
+      flex-wrap: wrap;
+
+      & > .group {
+        flex: 0 1 var(--profile-action-width);
+        min-height: 44px;
+        height: auto;
+      }
+
+      &:empty {
+        display: none;
+      }
     }
 
     & [data-testid="profile-identity-social-row"] {
       flex: none;
-      margin-inline-end: -2px;
+      gap: 0;
+      margin-inline-start: auto;
+      /* Align the 20px glyph inside its 44px target with the page inset. */
+      margin-inline-end: -12px;
+
+      & a {
+        color: var(--color-on-media);
+        width: 44px;
+        height: 44px;
+      }
+
+      & svg {
+        width: 20px;
+        height: 20px;
+      }
+    }
+
+    /* A lone account occupies the first slot beside the action. */
+    @media (width >= 360px) {
+      & .group + [data-testid="profile-identity-social-row"]:has(a:only-child) {
+        margin-inline-start: var(--space-2-5);
+      }
+    }
+
+    &:has([data-long]) [data-testid="profile-identity-actions"] {
+      margin-top: var(--space-1);
+    }
+
+    @media (width < 360px) {
+      & [data-testid="profile-identity-link"] {
+        margin-top: 0;
+      }
+
+      & [data-testid="profile-identity-social-row"] a:not(:first-child) {
+        display: none;
+      }
+
+      & [data-testid="profile-identity-actions"] {
+        margin-block: var(--space-1) -4px;
+      }
+
+      & [data-testid="profile-identity-handle"] {
+        margin-top: 0;
+      }
+    }
+
+    & .profile-glass-pill {
+      gap: var(--space-2);
+      min-height: var(--profile-shelf-listen-height);
       & svg {
         width: var(--space-4);
         height: var(--space-4);
       }
-      gap: var(--space-2);
-    }
-
-    /* Preserve 44px targets. The inset faces leave 12px between circles. */
-    & .profile-glass-pill,
-    & [data-testid="profile-identity-social-row"] a {
+      height: auto;
+      font-size: var(--text-sm);
+      font-weight: 600;
       color: var(--color-on-media);
       border-radius: 9999px;
       background: color-mix(in srgb, var(--color-on-media) 12%, transparent);
       box-shadow: none;
       backdrop-filter: none;
     }
-
-    & .profile-glass-pill {
-      height: 40px;
-    }
-
-    & [data-testid="profile-identity-social-row"] a {
-      border: 2px solid transparent;
-      background-clip: padding-box;
-    }
-  }
-
-  .profile-compact-artist {
-    font-weight: 600;
   }
 
   /* Geometry must be present before matchMedia and hydration. */
   [data-presentation="standalone"][data-render-mode="interactive"]
     [data-testid="profile-home-rail"] {
-    gap: 22px;
+    gap: var(--space-5);
   }
 
-  /* Keep the sticky navigation underneath the independent header controls. */
+  /* Keep the sticky navigation underneath the independent header controls.
+     Containment makes this column, not the viewport, the frame the docked bar
+     is fixed to, so the bar docks under a claim banner and never behind it. */
   [data-presentation="standalone"][data-render-mode="interactive"]
     .profile-content-column {
     z-index: auto;
+    contain: layout;
   }
 
   [data-presentation="standalone"][data-render-mode="interactive"]
@@ -4717,24 +4795,35 @@ html:not(.dark) .smart-link-powered-by {
       opacity: 1;
     }
 
-    & .profile-tab-strip {
-      padding-inline: 0;
+    & .profile-header-back {
+      display: none;
     }
 
+    & .profile-compact-artist > :first-child {
+      transform: translateX(-2px) scale(0.875);
+    }
+
+    /* The strip keeps its original 48px in flow, even above the fold. */
     & .profile-tabs {
-      position: relative;
+      position: fixed;
+      inset: 0 0 auto;
       border-radius: 0;
       box-shadow: none;
       height: calc(56px + env(safe-area-inset-top));
-      padding-inline: min(68px, calc(50% - 88px));
+      padding-inline: 62px 8px;
     }
 
-    & .profile-tab-strip__grid {
+    & .profile-tabs > * {
       transform: translateY(calc(4px + env(safe-area-inset-top)));
     }
 
-    & .profile-tabs::after,
-    &[data-dock="single"] .profile-cover-chrome::after {
+    & .profile-tabs-capsule {
+      top: 6px;
+      height: 36px;
+      clip-path: inset(0 4px round 18px);
+    }
+
+    & .profile-tabs::after {
       content: "";
       position: absolute;
       inset: auto 0 0;
@@ -4744,46 +4833,10 @@ html:not(.dark) .smart-link-powered-by {
     }
   }
 
-  [data-presentation="standalone"][data-render-mode="interactive"]:is(
-      [data-dock="down"],
-      [data-dock="single"]
-    )
-    [data-testid="profile-header-share"] {
-    display: none;
-  }
-
-  [data-presentation="standalone"][data-render-mode="interactive"][data-dock="down"] {
-    & .profile-compact-artist {
-      flex: 0 0 44px;
-      padding-inline: 4px 8px;
-    }
-    & .profile-compact-artist > :first-child {
-      transform: translateX(-2px) scale(0.875);
-    }
-    & .profile-compact-artist > span:last-child {
-      display: none;
-    }
-    & .profile-tabs-capsule {
-      top: 6px;
-      height: 36px;
-      clip-path: inset(0 5.75px round 18px);
-    }
-  }
-
-  [data-presentation="standalone"][data-render-mode="interactive"][data-dock="up"] {
-    & .profile-tabs {
-      height: calc(104px + env(safe-area-inset-top));
-      padding-inline: 31px;
-    }
-
-    & .profile-tab-strip__grid {
-      transform: translateY(calc(52px + env(safe-area-inset-top)));
-    }
-  }
-
   @media (prefers-reduced-motion: no-preference) {
     [data-presentation="standalone"][data-render-mode="interactive"]
-      .profile-tab-strip__grid,
+      .profile-tabs
+      > *,
     [data-presentation="standalone"][data-render-mode="interactive"]
       .profile-tabs-capsule,
     [data-presentation="standalone"][data-render-mode="interactive"]
@@ -4794,17 +4847,11 @@ html:not(.dark) .smart-link-powered-by {
     }
   }
 
-  [data-presentation="standalone"][data-render-mode="interactive"][data-dock="single"]
-    .profile-cover-chrome {
-    background: rgb(20 21 24);
-  }
-
   @supports (backdrop-filter: blur(1px)) or
     (-webkit-backdrop-filter: blur(1px)) {
     :root:not(.high-contrast, [data-reduced-transparency="true"])
       [data-presentation="standalone"][data-render-mode="interactive"] {
-      & .profile-tabs,
-      &[data-dock="single"] .profile-cover-chrome {
+      & .profile-tabs {
         background: rgb(20 21 24 / var(--profile-glass-alpha));
         -webkit-backdrop-filter: var(--profile-glass-filter);
         backdrop-filter: var(--profile-glass-filter);
@@ -4824,26 +4871,15 @@ html:not(.dark) .smart-link-powered-by {
   [data-presentation="standalone"][data-render-mode="interactive"]
     .profile-tab-strip
     + * {
-    padding-top: 22px;
+    padding-top: var(--space-7);
   }
 
-  @media (max-height: 650px) {
-    .profile-phone-identity:has(+ .profile-tab-strip) {
-      padding-bottom: var(--space-2);
-
-      & [data-testid="profile-identity-actions"] {
-        margin-top: var(--space-2);
-      }
-    }
-  }
-
-  .profile-head-shade::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background:
-      url("/assets/profile/header-alpha-gradient.svg") center / 100% 100%
-      no-repeat;
+  .profile-head-shade {
+    /* Portrait alpha at 0, 190, 270 and 390px. Limit luminance below so
+       even white artwork behind the pill passes AA. */
+    mask:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 390' preserveAspectRatio='none'%3E%3ClinearGradient id='fade' x2='0' y2='1'%3E%3Cstop stop-opacity='.54'/%3E%3Cstop offset='48.718%25' stop-opacity='.50'/%3E%3Cstop offset='69.231%25' stop-opacity='.30'/%3E%3Cstop offset='1' stop-opacity='0'/%3E%3C/linearGradient%3E%3Crect width='1' height='390' fill='url(%23fade)'/%3E%3C/svg%3E")
+      center / 100% 100% no-repeat;
   }
 
   /* Keep the name readable even over white artwork. */
@@ -4851,8 +4887,8 @@ html:not(.dark) .smart-link-powered-by {
     pointer-events: none;
     position: absolute;
     inset: 0 calc(-1 * var(--page-pad)) auto;
+    height: 390px;
     transform: translateZ(0);
-    height: 460px;
     z-index: -1;
     overflow: hidden;
     background: var(--profile-stage-bg);
@@ -4862,9 +4898,8 @@ html:not(.dark) .smart-link-powered-by {
     }
 
     & > div {
-      filter: blur(32px);
+      filter: blur(32px) brightness(0.66) saturate(0.8);
       transform: scale(1.4);
-      opacity: 0.62;
     }
   }
 }

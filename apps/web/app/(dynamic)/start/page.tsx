@@ -167,7 +167,7 @@ export default async function StartPage(
   if (authResult.state === CanonicalUserState.ACTIVE && offerHandoff) {
     const destination = resolveAuthenticatedOfferRedirect({
       handoff: offerHandoff,
-      isPaidSubscriber: authResult.context?.isPro ?? false,
+      isPaidSubscriber: authResult.context?.isPro,
     });
     if (destination) redirect(destination);
   }

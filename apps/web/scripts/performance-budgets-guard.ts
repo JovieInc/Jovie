@@ -2529,6 +2529,10 @@ export async function runPerformanceBudgetsGuard(
 }
 
 async function main() {
+  if (process.argv[2] === '--signup') {
+    const { checkSignup } = await import('./performance-signup');
+    return checkSignup(process.argv[3]);
+  }
   const options = parseGuardCliArgs(process.argv.slice(2));
   const summary = await runPerformanceBudgetsGuard(options);
 

@@ -5,12 +5,13 @@ import { Ellipsis, Share } from 'lucide-react';
 import Image from 'next/image';
 import './OnboardingSaveStep.css';
 import NextLink from 'next/link';
-import { lazy, Suspense, useId } from 'react';
+import { lazy, Suspense, useEffect, useId } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { getProfileUrl } from '@/constants/domains';
 import { APP_ROUTES } from '@/constants/routes';
 import { useShareLink } from '@/hooks/useShareLink';
 import { track } from '@/lib/analytics';
+import { trackSetupOnce } from '@/lib/analytics/signup-funnel-client';
 import {
   previewArtistName,
   toPreviewArtistRecord,
@@ -44,6 +45,9 @@ export function OnboardingLiveStep({
   const headingId = useId();
   const { share, copied } = useShareLink();
   useOnboardingCheckoutReturn(APP_ROUTES.START);
+  useEffect(() => {
+    trackSetupOnce({ step: 'page_shown', reason: live ? undefined : 'held' });
+  }, [live]);
   const { username } = preview.artist;
   const name = previewArtistName(preview.artist);
 
@@ -204,7 +208,7 @@ export function OnboardingPagePreview({
           <span>jov.ie/</span>
           {username}
         </span>
-        <span className='onboarding-preview-updates'>Get Updates</span>
+        <span className='onboarding-preview-updates'>Get Alerts</span>
       </div>
     </figure>
   );

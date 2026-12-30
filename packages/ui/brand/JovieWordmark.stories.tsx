@@ -24,3 +24,14 @@ export const CollapsedLoading: Story = {
 export const TextMaster: Story = {
   args: { height: 16 },
 };
+
+/** The name reads left to right in every language; only its box mirrors. */
+export const RtlHeader: Story = {
+  args: { height: 16 },
+  render: args => (
+    <div dir='rtl' className='flex w-80 items-center justify-between'>
+      <JovieWordmark {...args} />
+      <JovieWordmark {...args} collapsed />
+    </div>
+  ),
+};

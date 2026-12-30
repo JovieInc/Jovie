@@ -8,6 +8,7 @@ import {
   resetUnifiedSidebarTestState,
   userButtonPropsMock,
 } from './UnifiedSidebar.test-harness';
+import { dashboardData } from './unified-sidebar-dashboard-data';
 
 vi.mock('next/link', async () =>
   (await import('./UnifiedSidebar.mock-factories')).nextLinkMock()
@@ -92,6 +93,27 @@ describe('UnifiedSidebar library route', () => {
     expect(sidebarToggle?.closest('[inert]')).not.toBeNull();
   });
 
+  it.each([true, false])(
+    'gates the user menu link on public access (%s)',
+    isPublic => {
+      const profile = {
+        ...dashboardData.creatorProfiles[0],
+        displayName: 'Paper Satellites',
+        username: 'paper-satellites',
+        usernameNormalized: 'paper-satellites',
+        isPublic,
+      };
+      renderUnifiedSidebar({
+        data: { selectedProfile: profile, creatorProfiles: [profile] },
+      });
+      expect(userButtonPropsMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          profileHref: isPublic ? '/paper-satellites' : undefined,
+        })
+      );
+    }
+  );
+
   it('keeps the standard dashboard navigation on the library route', () => {
     renderUnifiedSidebar();
 
@@ -111,7 +133,7 @@ describe('UnifiedSidebar library route', () => {
       screen.getByTestId('user-button')
     );
     expect(userButtonPropsMock).toHaveBeenCalledWith(
-      expect.objectContaining({ profileHref: '/timwhite' })
+      expect.objectContaining({ profileHref: undefined })
     );
     expect(screen.queryByText('Public Profile')).not.toBeInTheDocument();
     expect(screen.queryByTestId('sidebar-upgrade-banner')).toBeNull();
