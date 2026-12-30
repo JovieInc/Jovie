@@ -1,8 +1,19 @@
 import { appendFileSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { selectPrHeadingMatrixRoutes } from '../tests/e2e/utils/marketing-heading-matrix-routes';
 
+const visualOut = process.env.PR_VISUAL_OUT!;
+// Capture runs this script from apps/web; PR_VISUAL_OUT is repo-relative.
+const visualRoot =
+  visualOut.startsWith('/') || visualOut.startsWith('\\')
+    ? visualOut
+    : resolve(
+        process.env.GITHUB_WORKSPACE ?? resolve(process.cwd(), '../..'),
+        visualOut
+      );
+
 const routing = JSON.parse(
-  readFileSync(`${process.env.PR_VISUAL_OUT}/routing.json`, 'utf8')
+  readFileSync(`${visualRoot}/routing.json`, 'utf8')
 ) as { routes: string[] };
 const changed = readFileSync(
   `${process.env.RUNNER_TEMP}/changed-files.txt`,
