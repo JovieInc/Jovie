@@ -136,6 +136,8 @@ test('marketing heading deliberate-red', async ({ page }) => {
 });
 
 test('marketing heading matrix', async ({ page }) => {
+  // One page walks every marketing route serially (no parallel tabs — JOV-7772).
+  test.setTimeout(30 * 60_000);
   const routeList = await routes();
   const expected = readBaseline(baselinePath);
   if (process.env.HEADING_BASELINE_BASE) {
