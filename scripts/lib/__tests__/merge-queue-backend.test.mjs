@@ -1503,7 +1503,7 @@ describe('native live preflight', () => {
       expect.arrayContaining([
         'ruleset enforcement must be active',
         'ruleset must contain an active merge_queue rule',
-        'ruleset is missing required checks: Migration Guard, Fork PR Gate, PR Size Guard, check-vercel-function-size, Company guards',
+        'ruleset is missing required checks: Migration Guard, Fork PR Gate, PR Size Guard, check-vercel-function-size, Company guards, Cross-Family Review Gate',
         'ruleset bypass_actors must be empty before native enrollment',
         'repository auto-merge must be enabled',
         'CI workflow must handle merge_group checks_requested',
