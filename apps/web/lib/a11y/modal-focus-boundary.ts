@@ -121,14 +121,16 @@ function resolveOptions(
   };
 }
 
-function resolveReturnFocusTarget(
+function captureReturnFocusTargetAtMount(
   returnFocusRef: RefObject<HTMLElement | null> | undefined
 ): HTMLElement | null {
-  const opener = returnFocusRef?.current ?? null;
-  if (isLiveOpener(opener)) return opener;
-  return document.activeElement instanceof HTMLElement
-    ? document.activeElement
-    : null;
+  const fromRef = returnFocusRef?.current ?? null;
+  if (isLiveOpener(fromRef)) return fromRef;
+  const active =
+    document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
+  return isLiveOpener(active) ? active : null;
 }
 
 function isVisibleModal(element: HTMLElement): boolean {
@@ -153,13 +155,22 @@ function hasVisibleModalDialog(): boolean {
   ).some(isVisibleModal);
 }
 
-function isLiveOpener(element: HTMLElement | null): element is HTMLElement {
+export function isLiveOpener(
+  element: HTMLElement | null
+): element is HTMLElement {
   if (!element?.isConnected) return false;
   if (element === document.body || element === document.documentElement) {
     return false;
   }
   if (element.hasAttribute('inert')) return false;
   return typeof element.focus === 'function';
+}
+
+function readLiveOpenerFromRef(
+  returnFocusRef: RefObject<HTMLElement | null> | undefined
+): HTMLElement | null {
+  const opener = returnFocusRef?.current ?? null;
+  return isLiveOpener(opener) ? opener : null;
 }
 
 function acquireScrollLock(): () => void {
@@ -205,7 +216,8 @@ export function useModalFocusBoundary(
     modalStack.push(modal);
     const releaseScrollLock = lockScroll ? acquireScrollLock() : null;
 
-    const returnFocusTargetAtMount = resolveReturnFocusTarget(returnFocusRef);
+    const returnFocusTargetAtMount =
+      captureReturnFocusTargetAtMount(returnFocusRef);
     const priorInertStates = getModalBackgroundElements(modal).map(element => ({
       element,
       wasInert: element.inert,
@@ -307,9 +319,7 @@ export function useModalFocusBoundary(
         else element.setAttribute('aria-hidden', ariaHidden);
       }
       const focusTarget =
-        returnFocusRef != null
-          ? resolveReturnFocusTarget(returnFocusRef)
-          : returnFocusTargetAtMount;
+        readLiveOpenerFromRef(returnFocusRef) ?? returnFocusTargetAtMount;
       if (
         restoreFocus &&
         isLiveOpener(focusTarget) &&

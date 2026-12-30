@@ -95,13 +95,14 @@ function walk(dir, out) {
 }
 
 /** Slice `<Button …>` / `<Badge …>` opening tags (supports multiline attrs). */
-function extractPrimitiveOpenTags(source) {
+export function extractPrimitiveOpenTags(source) {
   const tags = [];
   for (const match of source.matchAll(PRIMITIVE_OPEN)) {
     const primitive = match[1];
     const start = match.index;
     let index = start;
     let quote = null;
+    let braceDepth = 0;
     while (index < source.length) {
       const char = source[index];
       if (quote) {
@@ -114,7 +115,17 @@ function extractPrimitiveOpenTags(source) {
         index += 1;
         continue;
       }
-      if (char === '>') {
+      if (char === '{') {
+        braceDepth += 1;
+        index += 1;
+        continue;
+      }
+      if (char === '}') {
+        braceDepth = Math.max(0, braceDepth - 1);
+        index += 1;
+        continue;
+      }
+      if (char === '>' && braceDepth === 0) {
         tags.push({
           primitive,
           snippet: source.slice(start, index + 1),
@@ -127,9 +138,7 @@ function extractPrimitiveOpenTags(source) {
   return tags;
 }
 
-function scanFile(file) {
-  const relativePath = relative(ROOT, file).split('\\').join('/');
-  const source = readFileSync(file, 'utf8');
+export function scanSourceViolations(relativePath, source) {
   if (!PRIMITIVE_OPEN.test(source)) return [];
   PRIMITIVE_OPEN.lastIndex = 0;
 
@@ -160,6 +169,11 @@ function scanFile(file) {
     }
   }
   return violations;
+}
+
+function scanFile(file) {
+  const relativePath = relative(ROOT, file).split('\\').join('/');
+  return scanSourceViolations(relativePath, readFileSync(file, 'utf8'));
 }
 
 export function collectCompileTimeViolations() {
