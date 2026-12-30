@@ -227,7 +227,9 @@ export function titleNamesFingerprint(title, fingerprint) {
   if (text === signupAdmissionRemediationTitle(fingerprint)) return true;
   if (fingerprint.startsWith('[') && text.startsWith(fingerprint)) return true;
   if (text.startsWith(`[${fingerprint}]`)) return true;
-  return text.includes(`(${fingerprint})`);
+  if (text.includes(`(${fingerprint})`)) return true;
+  if (text === `Lesson repair ${fingerprint}`) return true;
+  return false;
 }
 
 export function resolveLinearIssueByFingerprint(
