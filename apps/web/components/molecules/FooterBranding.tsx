@@ -132,7 +132,6 @@ export function FooterBranding({
     >
       <Link
         href={logoHref}
-        prefetch={false}
         aria-label={mark === 'brand' ? undefined : 'Powered by Jovie Home'}
         className={logoLinkClass}
       >
@@ -142,7 +141,6 @@ export function FooterBranding({
       {showCTA && (
         <Link
           href={signUpLink}
-          prefetch={false}
           className={cn(
             'text-3xs leading-snug font-semibold tracking-[0.04em]',
             'text-center',

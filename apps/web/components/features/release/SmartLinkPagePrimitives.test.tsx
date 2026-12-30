@@ -49,6 +49,7 @@ describe('SmartLinkArtworkCard', () => {
 
 describe('SmartLinkPoweredByFooter', () => {
   it('links Powered by Jovie to the claim flow with via-Jovie attribution', () => {
+    // via-jovie-footer growth loop (JOV-18453)
     render(<SmartLinkPoweredByFooter />);
     expect(
       screen.getByRole('link', { name: /Powered by Jovie/i })

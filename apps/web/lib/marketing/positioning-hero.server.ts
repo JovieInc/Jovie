@@ -11,6 +11,19 @@ const POSITIONING_PATH = resolveMonorepoPath(
 const SURFACE_KEY = 'artist_profiles.hero';
 const CONTROL_VARIANT_ID = 'v1-artist-profiles';
 
+/** Two-line hero clamp expects an explicit break (marketing-h1-max-two-lines). */
+export function formatArtistProfilesHeroHeadline(oneLiner: string): string {
+  if (oneLiner.includes('\n')) return oneLiner;
+  const split = oneLiner.split(/\s+that\s+/i);
+  if (split.length === 2) {
+    return `${split[0]}\nthat ${split[1]}`;
+  }
+  const words = oneLiner.trim().split(/\s+/);
+  if (words.length <= 4) return oneLiner;
+  const mid = Math.ceil(words.length / 2);
+  return `${words.slice(0, mid).join(' ')}\n${words.slice(mid).join(' ')}`;
+}
+
 /** Live expansion stays off: only the control line ships until growth gates clear. */
 export function resolveArtistProfilesHeroHeadline(): {
   readonly variantId: string;
@@ -27,14 +40,19 @@ export function resolveArtistProfilesHeroHeadline(): {
     const control =
       raw.variants?.find(v => v.id === CONTROL_VARIANT_ID) ??
       raw.variants?.find(v => v.status === 'control');
-    const headline =
+    const oneLiner =
       control?.lines?.one_liner ??
       'Artist profiles that turn each release into fans';
-    return { variantId: control?.id ?? CONTROL_VARIANT_ID, headline };
+    return {
+      variantId: control?.id ?? CONTROL_VARIANT_ID,
+      headline: formatArtistProfilesHeroHeadline(oneLiner),
+    };
   } catch {
     return {
       variantId: CONTROL_VARIANT_ID,
-      headline: 'Artist profiles that turn each release into fans',
+      headline: formatArtistProfilesHeroHeadline(
+        'Artist profiles that turn each release into fans'
+      ),
     };
   }
 }
