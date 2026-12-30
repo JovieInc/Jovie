@@ -21,7 +21,7 @@ describe('public profile brand footer', () => {
     );
   });
 
-  it('keeps the claim footer md+ only and branded with Jovie', () => {
+  it('keeps the claim footer visible on all breakpoints and branded with Jovie', () => {
     const source = readFileSync(CLAIM_FOOTER, 'utf8');
     expect(source).toContain(
       "cn('flex w-full justify-center pt-4', className)"
