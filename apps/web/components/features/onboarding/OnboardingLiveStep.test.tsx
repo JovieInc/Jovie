@@ -15,6 +15,11 @@ const share = vi.hoisted(() => ({
   run: vi.fn(async (_input: unknown) => 'clipboard'),
 }));
 const checkoutReturn = vi.hoisted(() => vi.fn());
+const setup = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/analytics/signup-funnel-client', async original => ({
+  ...(await original<typeof import('@/lib/analytics/signup-funnel-client')>()),
+  trackSetupOnce: setup,
+}));
 
 vi.mock('@/hooks/useShareLink', () => ({
   useShareLink: () => ({ share: share.run, copied: share.copied }),
@@ -141,6 +146,10 @@ describe('OnboardingLiveStep', () => {
 
   it('never says live, or offers to share, while the page is private', () => {
     renderStep({ live: false });
+    expect(setup).toHaveBeenLastCalledWith({
+      step: 'page_shown',
+      reason: 'held',
+    });
     expect(
       screen.getByRole('heading', { level: 1, name: 'Your page is ready' })
     ).toBeInTheDocument();

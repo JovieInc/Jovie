@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ENUM_PROPERTY_VALUES } from '@/lib/server-analytics-allowlist';
 
 const hoisted = vi.hoisted(() => ({
   record: vi.fn(),
@@ -38,6 +39,16 @@ const post = (body: unknown) =>
   );
 
 describe('POST /api/journey/step', () => {
+  it('shares the four additions and rejects unknown names in the storage allowlist', () => {
+    for (const step of [
+      'address_shown',
+      'save_shown',
+      'page_shown',
+      'show_asked',
+    ])
+      expect(ENUM_PROPERTY_VALUES.step.has(step)).toBe(true);
+    expect(ENUM_PROPERTY_VALUES.step.has('unknown_screen')).toBe(false);
+  });
   beforeEach(() => {
     vi.clearAllMocks();
     hoisted.detectBot.mockReturnValue({ isBot: false });
@@ -46,6 +57,16 @@ describe('POST /api/journey/step', () => {
     hoisted.auth.mockResolvedValue({ userId: null });
     hoisted.fanState.mockResolvedValue('counting');
   });
+
+  it.each(['address_shown', 'save_shown', 'page_shown', 'show_asked'])(
+    'accepts %s',
+    async step => {
+      await post({ funnel: 'artist_signup', step });
+      expect(hoisted.record).toHaveBeenCalledWith(
+        expect.objectContaining({ step })
+      );
+    }
+  );
 
   it('records a valid client step', async () => {
     const response = await post({

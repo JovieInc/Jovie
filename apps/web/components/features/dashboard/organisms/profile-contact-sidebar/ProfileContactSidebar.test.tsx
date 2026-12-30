@@ -137,20 +137,19 @@ vi.mock('@/components/organisms/profile-sidebar/ProfileSidebarHeader', () => ({
 
 vi.mock('./ProfileContactSidebarSections', () => ({
   PROFILE_SUMMARY_CLASSNAME: 'profile-summary-inset',
-  ProfileBentoView: ({
-    onEditProfile,
-    onManageConnections,
-  }: {
+  ProfileBentoView: (props: {
+    blocker?: { message: string } | null;
     onEditProfile: () => void;
     onManageConnections: (destination: string) => void;
   }) => (
     <div>
-      <button type='button' onClick={onEditProfile}>
+      {props.blocker?.message}
+      <button type='button' onClick={props.onEditProfile}>
         Edit profile
       </button>
       <button
         type='button'
-        onClick={() => onManageConnections(mockState.destination)}
+        onClick={() => props.onManageConnections(mockState.destination)}
       >
         Manage identity
       </button>
@@ -378,6 +377,7 @@ describe('ProfileContactSidebar a11y', () => {
 
     mockState.previewReady = true;
     const { container } = renderSidebar();
+    expect(container).toHaveTextContent('Profile private.');
     await expectNoA11yViolations(container);
   });
 });
@@ -456,8 +456,7 @@ describe('ProfileContactSidebar optimistic mutation sequencing', () => {
   });
 
   it('pushes the route when pinned and floats only a transient preview', () => {
-    // Founder call (2026-11-08): an open/pinned rail pushes content; only the
-    // hover/focus preview overlays it.
+    // Only hover and focus previews overlay content. Pinned rails push it.
     const view = renderSidebar();
     expect(screen.getByTestId('profile-contact-sidebar')).toHaveAttribute(
       'data-presentation',
@@ -569,6 +568,9 @@ describe('ProfileContactSidebar optimistic mutation sequencing', () => {
     expect(status).toHaveAttribute('data-state', 'saved');
     expect(screen.getByTestId('profile-contact-tabbed-card')).toBe(card);
     expect(screen.getByTestId('profile-rail-mutation-status')).toBe(status);
+    // Emptied saves '', not null, which would bring the song bio back.
+    await user.click(screen.getByRole('button', { name: 'Empty bio' }));
+    expect(mockState.profileCalls[1]?.variables.updates).toEqual({ bio: '' });
   });
 
   it('serializes one request at a time and coalesces queued values to the newest intent', async () => {

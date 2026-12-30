@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -13,6 +13,11 @@ const mocks = vi.hoisted(() => ({
     async () => null
   ),
 }));
+
+const { initWebVitals } = vi.hoisted(() => ({
+  initWebVitals: vi.fn(() => () => {}),
+}));
+vi.mock('@/lib/monitoring/web-vitals', () => ({ initWebVitals }));
 
 vi.mock('@/lib/auth/request-session', () => ({
   getRequestSession: mocks.getRequestSession,
@@ -58,6 +63,26 @@ afterEach(() => {
 });
 
 describe('start route layout', () => {
+  it('starts the shared Web Vitals reporter on signup and checkout without the core provider', async () => {
+    const { default: StartLayout } = await import('./layout');
+    const { default: CheckoutLayout } = await import('../../onboarding/layout');
+    vi.useFakeTimers();
+    try {
+      for (const Layout of [StartLayout, CheckoutLayout]) {
+        initWebVitals.mockClear();
+        const view = render(await Layout({ children: <main /> }));
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(300);
+          await vi.dynamicImportSettled();
+        });
+        expect(initWebVitals).toHaveBeenCalledTimes(1);
+        view.unmount();
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('uses signed-out defaults only for local public no-auth smoke runs', async () => {
     vi.stubEnv('PUBLIC_NOAUTH_SMOKE', '1');
     vi.stubEnv('VERCEL_ENV', '');

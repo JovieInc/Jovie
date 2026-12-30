@@ -22,11 +22,12 @@ export function InboxAttentionLink({
   label,
   itemId,
   attention,
-  pendingCount = 0,
+  pendingCount,
   navigationPending = false,
   onClick,
 }: InboxAttentionLinkProps) {
-  const visibleCount = Math.min(pendingCount, 99);
+  const visibleCount =
+    pendingCount === undefined ? null : Math.min(pendingCount, 99);
   return (
     <div className='relative shrink-0'>
       <Link
@@ -48,7 +49,7 @@ export function InboxAttentionLink({
           aria-hidden='true'
         />
       </Link>
-      {pendingCount > 0 ? (
+      {pendingCount !== undefined && pendingCount > 0 ? (
         <span
           role='status'
           aria-label={pluralize(pendingCount, 'pending item')}

@@ -185,6 +185,7 @@ describe('CustomerRecoveryPanel', () => {
     expect(screen.getByText('Identity')).toBeInTheDocument();
     expect(screen.getByText('phoebe@example.com')).toBeInTheDocument();
     expect(screen.getByText('pro (pro flag)')).toBeInTheDocument();
+    expect(screen.queryByText(/^free$/i)).toBeNull();
     expect(screen.getByText('spotify timeout')).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Re-run Artist Ingestion' })

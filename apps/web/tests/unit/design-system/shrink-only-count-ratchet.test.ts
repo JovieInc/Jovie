@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -139,6 +140,38 @@ describe('shrink-only count ratchet (merge-group safe)', () => {
       });
       expect(verdict.message).toContain('lower the baseline to 1607');
     }
+  });
+
+  it('keeps Actions improvement notices on stderr and JSON on stdout', () => {
+    const run = spawnSync(
+      process.execPath,
+      [
+        '--input-type=module',
+        '-e',
+        `import { evaluateShrinkOnlyCount } from './lib/design/shrink-only-count-ratchet.ts';
+         const verdict = evaluateShrinkOnlyCount({ count: 10, baseline: 11 });
+         process.stdout.write(JSON.stringify(verdict));`,
+      ],
+      {
+        cwd: join(__dirname, '../../..'),
+        encoding: 'utf8',
+        env: {
+          NODE_ENV: 'test',
+          GITHUB_ACTIONS: 'true',
+          GITHUB_EVENT_NAME: 'pull_request',
+        },
+      }
+    );
+
+    expect(run.status, run.stderr).toBe(0);
+    const verdict = JSON.parse(run.stdout);
+    expect(verdict).toMatchObject({
+      ok: true,
+      status: SHRINK_ONLY_COUNT_STATUSES.UNBASELINED_SHRINK,
+    });
+    expect(run.stderr).toContain(
+      `::notice title=ratchet improved::${verdict.message}`
+    );
   });
 
   it('reads GITHUB_EVENT_NAME so merge_group unit shards use the sibling-shrink pass', () => {

@@ -1,13 +1,18 @@
 import { needsPasskeyStepUp } from '@/lib/auth/passkey-step-up-denial';
-import type { inboxDecisionRequest } from './inbox-decision-request';
 
-type InboxDecisionRequest = ReturnType<typeof inboxDecisionRequest>;
+/** Any operator write that a live passkey may gate. */
+interface InboxDecisionRequest {
+  readonly url: string;
+  readonly body: unknown;
+}
 
 function send(request: InboxDecisionRequest): Promise<Response> {
   return fetch(request.url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(request.body),
+    // A refresh right after the press must not drop the answer.
+    keepalive: true,
   });
 }
 

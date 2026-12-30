@@ -183,6 +183,7 @@ describe('InviteCampaignManager', () => {
       screen.getByRole('button', { name: 'Send 0 Invites' })
     ).toBeDisabled();
     expect(screen.queryByText('Total Invites')).not.toBeInTheDocument();
+    expect(screen.queryByText('0.0%')).toBeNull();
     await expectNoA11yViolations(container);
   });
 

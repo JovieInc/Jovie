@@ -16,6 +16,11 @@
 
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import {
+  isCanonicalActivationMetric,
+  loadGrowthActivation,
+  validateGrowthActivation,
+} from './growth-activation.mjs';
 
 export const LOOPS_SCHEMA = 'jovie-growth-loops/v1';
 export const EXPERIMENTS_SCHEMA = 'jovie-growth-experiments/v1';
@@ -82,7 +87,40 @@ function parseJsonl(path) {
 
 export function loadLoops(root) {
   const { header, entries, parseErrors } = parseJsonl(join(root, LOOPS_PATH));
-  return { schema: header?.schema, entries, parseErrors };
+  return {
+    schema: header?.schema,
+    header,
+    activationNumber: header?.activationNumber ?? null,
+    entries,
+    parseErrors,
+  };
+}
+
+export function loadGrowthSpine(root) {
+  const loops = loadLoops(root);
+  const experiments = loadExperiments(root);
+  const activation = loadGrowthActivation(root);
+  return { loops, experiments, activation };
+}
+
+export function validateGrowthSpine(root) {
+  const spine = loadGrowthSpine(root);
+  const errors = [
+    ...validateGrowthActivation(spine.activation),
+    ...validateLoops(spine.loops),
+    ...validateExperiments(spine.experiments, spine.loops, spine.activation),
+  ];
+  const activationId = spine.activation.activation?.id;
+  if (
+    activationId &&
+    spine.loops.activationNumber &&
+    spine.loops.activationNumber !== activationId
+  ) {
+    errors.push(
+      `growth-loops header activationNumber (${spine.loops.activationNumber}) must match ${activationId}`
+    );
+  }
+  return errors;
 }
 
 export function loadExperiments(root) {
@@ -161,11 +199,12 @@ export function validateLoops(registry) {
   return errors;
 }
 
-export function validateExperiments(ledger, loops) {
+export function validateExperiments(ledger, loops, activationRegistry = null) {
   const errors = [...(ledger?.parseErrors ?? [])];
   if (ledger?.schema !== EXPERIMENTS_SCHEMA)
     errors.push(`schema must be ${EXPERIMENTS_SCHEMA}`);
   const loopIds = new Set((loops?.entries ?? []).map(l => l.id));
+  const activationId = activationRegistry?.activation?.id ?? null;
   const seen = new Set();
   for (const [i, e] of (ledger?.entries ?? []).entries()) {
     const at = `experiments[${i}]${e?.id ? ` (${e.id})` : ''}`;
@@ -177,8 +216,20 @@ export function validateExperiments(ledger, loops) {
       errors.push(`${at}: loop ${e?.loop} is not in the loop registry`);
     if (!EXPERIMENT_STATUSES.includes(e?.status))
       errors.push(`${at}: status must be ${EXPERIMENT_STATUSES.join('|')}`);
-    for (const f of ['hypothesis', 'channel', 'primaryMetric']) {
+    for (const f of ['hypothesis', 'channel']) {
       if (!nonEmpty(e?.[f])) errors.push(`${at}: ${f} is required`);
+    }
+    const primaryActivationMetric =
+      e?.primaryActivationMetric ?? e?.primaryMetric;
+    if (!nonEmpty(primaryActivationMetric)) {
+      errors.push(`${at}: primaryActivationMetric is required`);
+    } else if (
+      activationId &&
+      !isCanonicalActivationMetric(primaryActivationMetric, activationRegistry)
+    ) {
+      errors.push(
+        `${at}: primaryActivationMetric must be "${activationId}" (growth-loop activation number); legacy primaryMetric prose is allowed only during migration when it equals the id`
+      );
     }
     if (!EXPERIMENT_DECISIONS.includes(e?.decision))
       errors.push(`${at}: decision must be ${EXPERIMENT_DECISIONS.join('|')}`);

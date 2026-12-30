@@ -10,6 +10,7 @@ import {
   useState,
 } from 'react';
 import type { LibraryReleaseAsset } from '@/app/app/(shell)/library/library-data';
+import { VisitorNotice } from '@/components/molecules/VisitorNotice';
 import { artistCopyUrl } from '@/lib/library/artist-copy';
 import {
   formatLibraryAssetShareDisplayUrl,
@@ -63,6 +64,8 @@ export function LibraryAssetShareUrlCell({
     [shareUrl, canCopy, item]
   );
 
+  if (asset.visitorBlocker)
+    return <VisitorNotice blocker={asset.visitorBlocker} />;
   const label = copied
     ? 'Copied share URL'
     : `Copy share URL for ${asset.title}`;

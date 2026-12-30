@@ -143,3 +143,14 @@ it('says the pitch is being written and holds three lines for it', () => {
   expect(screen.getByRole('status')).toHaveTextContent('Generating Pitch');
   expect(container.querySelectorAll('.skeleton')).toHaveLength(3);
 });
+
+it.each([undefined, 0])(
+  'does not announce exhaustion for a rewrite count of %s',
+  count => {
+    const edits =
+      count === undefined ? undefined : { draft: { ...pitch, count } };
+    render(<ChatPitchCard {...props} edits={edits} />);
+    expect(button('Warmer')).toBeEnabled();
+    expect(screen.queryByText(/rewrites used/i)).toBeNull();
+  }
+);

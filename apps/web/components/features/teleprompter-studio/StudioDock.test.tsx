@@ -31,6 +31,7 @@ function renderDock(overrides: Partial<Parameters<typeof StudioDock>[0]> = {}) {
 describe('StudioDock', () => {
   it('starts a take and toggles the framing tools', () => {
     const props = renderDock();
+    expect(screen.getByRole('button', { name: 'Takes' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByLabelText('Start recording'));
     fireEvent.click(screen.getByText('Grid'));

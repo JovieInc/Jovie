@@ -6,11 +6,16 @@
  * RUN_MODE=enforce: exit 1 when violations are present (local preflight).
  */
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { matchesGlob, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { parseAddedLines } from '../anti-slop/docs-first.mjs';
+import {
+  emitMetric as emitConnectorFirstMetric,
+  isScannableRelativePath,
+  runConnectorFirstScan,
+} from './connector-first-check.mjs';
 
 export const SCHEMA = 'jovie-first-attempt-invariants/v1';
 export const METRIC_LOG_PREFIX = 'first-attempt-invariants-metric/v1';
@@ -252,6 +257,23 @@ export function main(options = {}) {
     );
   }
   emitMetricLine(result);
+  if (result.firstCommit) {
+    const diff = diffForCommit(result.firstCommit, root);
+    const added = parseAddedLines(diff);
+    const paths = [...added.keys()].filter(isScannableRelativePath);
+    if (
+      paths.length &&
+      existsSync(resolve(root, 'canon/agent-service-connectors.jsonl'))
+    ) {
+      const cf = runConnectorFirstScan(root, paths);
+      emitConnectorFirstMetric(cf.findings);
+      for (const line of cf.findings) {
+        process.stderr.write(
+          `connector-first ${line.file}:${line.line} ${line.class} (${line.service})\n`
+        );
+      }
+    }
+  }
   console.log(JSON.stringify(result, null, 2));
 
   const mode = (process.env.RUN_MODE ?? 'report').toLowerCase();

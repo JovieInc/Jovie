@@ -9,7 +9,8 @@
   "docs/agents/project-context.md": ["## Load context on demand"],
   "docs/agents/ci-and-checks.md": [
     "## Finish line",
-    "## Agent PR first-attempt invariants"
+    "## Agent PR first-attempt invariants",
+    "## Agent PR cross-family review (JOV-18433)"
   ],
   "docs/agents/observability-remediation.md": ["## Observability remediation"],
   "docs/agents/smart-links.md": ["## Smart links"]

@@ -1,0 +1,4 @@
+{
+  "maxFindings": 118,
+  "note": "Slice 1 warn-only: ratchetArmed=false in connector-first.config.json until calibration"
+}

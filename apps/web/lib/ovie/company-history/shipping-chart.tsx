@@ -104,7 +104,9 @@ export function Bars({
   readonly summary: WindowSummary;
   readonly format?: (n: number) => string;
 }) {
-  const values = summary.points.map(p => p.count ?? 0);
+  const values = summary.points.flatMap(p =>
+    p.count === null ? [] : [p.count]
+  );
   const max = Math.max(1, ...values);
   const showEveryValue = summary.days <= 14;
   const gap = summary.days <= 14 ? 20 : 6;
@@ -122,7 +124,8 @@ export function Bars({
         const isToday = index === lastIndex;
         const isBest =
           summary.best !== null && point.date === summary.best.date;
-        const height = ((point.count ?? 0) / max) * (PLOT_HEIGHT - 44);
+        const height =
+          point.count === null ? 0 : (point.count / max) * (PLOT_HEIGHT - 44);
         const showValue = showEveryValue || isBest || isToday;
         return (
           <div
@@ -267,8 +270,11 @@ export function ShippingChart({
     (scope): scope is Exclude<MergedPrScope, 'org'> => scope !== 'org'
   )
     .map(scope => ({ label: SCOPE_LABEL[scope], total: windows[scope].total }))
-    .filter(part => part.total !== null && part.total > 0)
-    .map(part => `${part.label} ${int(part.total ?? 0)}`);
+    .flatMap(part =>
+      part.total !== null && part.total > 0
+        ? [`${part.label} ${int(part.total)}`]
+        : []
+    );
   return (
     <div
       style={{

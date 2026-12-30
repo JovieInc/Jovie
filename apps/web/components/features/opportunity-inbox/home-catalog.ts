@@ -5,6 +5,7 @@ export interface HomeLeadRelease {
   readonly title: string;
   readonly artworkUrl?: string;
   readonly releaseDate?: string;
+  readonly visitorBlocker?: ReleaseViewModel['visitorBlocker'];
   readonly smartLinkPath: string;
   /** Non-bot smart-link clicks in the trailing 7 days; absent when none. */
   readonly weeklyClicks?: number;
@@ -50,8 +51,12 @@ export function selectHomeLeadRelease(
   if (released.length === 0) return null;
 
   const mostOpened = released
-    .filter(release => (release.weeklyStreams ?? 0) > 0)
-    .toSorted((a, b) => (b.weeklyStreams ?? 0) - (a.weeklyStreams ?? 0))[0];
+    .flatMap(release =>
+      typeof release.weeklyStreams === 'number' && release.weeklyStreams > 0
+        ? [{ release, clicks: release.weeklyStreams }]
+        : []
+    )
+    .toSorted((a, b) => b.clicks - a.clicks)[0]?.release;
   const lead =
     mostOpened ??
     released.toSorted((a, b) => releaseTime(b) - releaseTime(a))[0];
@@ -62,7 +67,8 @@ export function selectHomeLeadRelease(
     title: lead.title,
     artworkUrl: lead.artworkUrl,
     releaseDate: lead.releaseDate,
-    smartLinkPath: lead.smartLinkPath,
+    visitorBlocker: lead.visitorBlocker,
+    smartLinkPath: lead.isPublicLink ? lead.smartLinkPath : '',
     weeklyClicks:
       lead.weeklyStreams && lead.weeklyStreams > 0
         ? lead.weeklyStreams

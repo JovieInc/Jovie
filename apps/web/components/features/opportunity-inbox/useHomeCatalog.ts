@@ -29,7 +29,8 @@ function toRows(
   now: Date,
   withAgentStatus: boolean
 ): HomeRow[] {
-  return (tasks ?? []).slice(0, HOME_ROW_LIMIT).map(task => ({
+  if (!tasks) return [];
+  return tasks.slice(0, HOME_ROW_LIMIT).map(task => ({
     id: task.id,
     title: task.title,
     detail:
