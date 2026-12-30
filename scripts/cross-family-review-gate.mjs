@@ -18,7 +18,7 @@ import { parseMergeQueueFrontBranch } from './lib/merge-queue-guard.mjs';
 export { CHECK_NAME, METRIC_LOG_PREFIX };
 
 /**
- * @param {Record<string, unknown>} event
+ * @param {any} event
  * @param {{ gh?: typeof runGh, repository?: string }} [deps]
  * @returns {Promise<{ owner: string, repo: string, prNumber: number, headSha: string, pr: object } | null>}
  */
@@ -105,7 +105,9 @@ async function fetchPullRequest(owner, repo, number, gh) {
       `GitHub pulls/${number} failed: ${result.stderr || result.stdout}`
     );
   }
-  return JSON.parse(result.stdout);
+  /** @type {{ number?: number, body?: string, head?: { sha?: string, ref?: string }, user?: { login?: string } }} */
+  const pr = JSON.parse(result.stdout);
+  return pr;
 }
 
 async function fetchHeadCommitMessage(owner, repo, sha, gh) {
@@ -127,7 +129,9 @@ async function fetchPrReviews(owner, repo, number, gh) {
       `GitHub pulls/${number}/reviews failed: ${result.stderr || result.stdout}`
     );
   }
-  return JSON.parse(result.stdout);
+  /** @type {Array<{ state?: string, commit_id?: string, submitted_at?: string, user?: { login?: string }, body?: string }>} */
+  const reviews = JSON.parse(result.stdout);
+  return reviews;
 }
 
 async function fetchIssueComments(owner, repo, number, gh) {
@@ -145,6 +149,7 @@ async function fetchIssueComments(owner, repo, number, gh) {
       `GitHub issues/${number}/comments failed: ${result.stderr || result.stdout}`
     );
   }
+  /** @type {unknown} */
   const parsed = JSON.parse(result.stdout);
   const rows = Array.isArray(parsed?.[0]) ? parsed.flat() : parsed;
   return Array.isArray(rows) ? rows : [];
