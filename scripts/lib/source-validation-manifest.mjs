@@ -294,6 +294,11 @@ export const NOT_LOCAL = Object.freeze([
     reason: 'advisory PR event metric; agent-context tests exercise it locally',
   },
   {
+    match: 'node scripts/agent-context/connector-first-check.mjs',
+    reason:
+      'advisory changed-file instruction scan; connector-first-check tests exercise it locally',
+  },
+  {
     match: 'node scripts/agent-pr-review-gate.mjs',
     reason:
       'advisory PR review metadata gate; agent-pr-review-gate tests exercise it locally',
