@@ -155,8 +155,13 @@ it('marks every standalone browser context, including workflow scripts', () => {
     'apps/ios/scripts/app-store-graphics.mjs', // setContent only
     'apps/ios/scripts/app-store-graphics.mjs (context)',
     'apps/web/lib/share/destinations.ts', // share action
+    'apps/web/scripts/performance-signup.ts', // local perf harness
+    'apps/web/scripts/performance-signup.ts (context)',
     'apps/web/scripts/release-browser-traffic-receipt.ts', // delegates contexts to performance scripts
     'apps/web/tests/unit/fixtures/product-crawl-network.mjs', // loopback
+    'scripts/agent-browser/cdp.cjs', // CDP attach for agent:read fixtures
+    'scripts/agent-browser/read.mjs',
+    'scripts/agent-browser/read.mjs (context)',
     'scripts/component-live-storybook-browser.mjs', // component-story-workers
     'scripts/invariants/pen-still-diff.mjs', // clef-screenshot-capture
     'scripts/lib/owned-process.mjs', // opens the caller's browser; each caller's context is checked here
