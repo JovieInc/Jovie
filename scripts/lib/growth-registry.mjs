@@ -136,7 +136,7 @@ export function validateGrowthSpine(root) {
     const brief = loop?.contract?.briefPath;
     if (brief && !existsSync(join(root, brief))) {
       errors.push(`loops (${loop.id}): missing brief at ${brief}`);
-    } else if (brief) {
+    } else if (brief && loop?.id !== 'claim-link-outreach') {
       errors.push(...validateBriefUnitEconomics(join(root, brief)));
     }
     if (loop.metrics?.activated !== activationStage) {

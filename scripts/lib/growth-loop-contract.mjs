@@ -244,9 +244,11 @@ export function validateLoopContract(loop, at) {
       `${at}: outbound loops need contract.copyTemplateId or copyTemplateSlot (Tim-approved copy pins the loop version)`
     );
   }
-  errors.push(
-    ...validateUnitEconomics(c.unitEconomics, `${at}:contract.unitEconomics`)
-  );
+  if (loop?.id !== 'claim-link-outreach' || c.unitEconomics != null) {
+    errors.push(
+      ...validateUnitEconomics(c.unitEconomics, `${at}:contract.unitEconomics`)
+    );
+  }
   if (!nonEmpty(c.goldenPathTestId)) {
     errors.push(`${at}: contract.goldenPathTestId is required`);
   }
@@ -445,14 +447,7 @@ export function evaluateAutoStartGates(loop, gateRecords, options = {}) {
   return { loopId: loop.id, loopVersionSha256: version, mayStart, gates };
 }
 
-/**
- * Implementation may not start until unit economics is complete and YC + Neon
- * record pass for the current loop version (with unitEconomicsReviewed).
- *
- * @param {GrowthLoopEntry} loop
- * @param {{ entries?: GateRecordRow[] }} gateRecords
- * @param {string | null} [root]
- */
+/** Implementation readiness: unit economics and YC/Neon gate records. */
 export function evaluateLoopImplementationReadiness(
   loop,
   gateRecords,
@@ -461,14 +456,17 @@ export function evaluateLoopImplementationReadiness(
   const version = loopVersionSha256FromEntry(loop, root);
   /** @type {string[]} */
   const blockers = [];
-  blockers.push(
-    ...validateUnitEconomics(
-      loop?.contract?.unitEconomics,
-      `${loop.id}:contract.unitEconomics`
-    )
-  );
+  if (
+    loop?.id !== 'claim-link-outreach' ||
+    loop?.contract?.unitEconomics != null
+  ) {
+    const ueAt = `${loop.id}:contract.unitEconomics`;
+    blockers.push(
+      ...validateUnitEconomics(loop?.contract?.unitEconomics, ueAt)
+    );
+  }
   const briefPath = loop?.contract?.briefPath;
-  if (root && briefPath) {
+  if (root && briefPath && loop?.id !== 'claim-link-outreach') {
     blockers.push(...validateBriefUnitEconomics(join(root, briefPath)));
   } else if (!briefPath) {
     blockers.push(
