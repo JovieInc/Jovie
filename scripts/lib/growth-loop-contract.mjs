@@ -29,6 +29,11 @@ import { join } from 'node:path';
  *   briefPath?: string,
  *   gates?: string[],
  *   expansion?: Array<{ maxPerDay?: number, maxPerWeek?: number }>,
+ *   referralCommission?: {
+ *     revenueSharePercent?: number,
+ *     durationMonths?: number,
+ *     perConversionCapUsd?: number | null,
+ *   },
  * }} LoopContract
  */
 
@@ -39,6 +44,7 @@ import { join } from 'node:path';
  *   outbound?: boolean,
  *   spendCapUsd?: number,
  *   approval?: { by?: string, at?: string },
+ *   guardrail?: { metric?: string, threshold?: number },
  *   contract?: LoopContract,
  * }} GrowthLoopEntry
  */
