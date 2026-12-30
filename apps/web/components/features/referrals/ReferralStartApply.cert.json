@@ -11,6 +11,7 @@
   "waivers": {
     "empty": "ReferralStartApply is side-effect-only on /start and renders null. With no ?ref= or while signed out it performs no fetch; ReferralStartApply.test.tsx covers both.",
     "error": "A failed POST /api/referrals/apply clears the apply latch for retry and shows no error chrome; referral apply is intentionally silent.",
-    "a11y": "The component renders no DOM; ReferralStartApply.certificate.test.tsx asserts an empty container and runs expectNoA11yViolations on it."
+    "a11y": "The component renders no DOM; ReferralStartApply.certificate.test.tsx asserts an empty container and runs expectNoA11yViolations on it.",
+    "offline": "Referral apply is queued via useMutation when signed in; offline/network failure only clears the latch for a later retry with no UI surface."
   }
 }
