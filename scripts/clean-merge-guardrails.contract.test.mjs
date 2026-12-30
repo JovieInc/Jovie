@@ -30,7 +30,7 @@ test('escaped clean-merge classes keep an earliest-layer regression guard', () =
     /resolves the real \/app\/insights redirect stub via helper analysis/
   );
   assert.match(
-    read('scripts/clean-merges.test.mjs'),
+    read('scripts/clean-merges.contract.test.mjs'),
     /unreviewed merges stay unverified and do not count as clean/
   );
 });

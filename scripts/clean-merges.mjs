@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// api-budget: github-actions-token 280/hr - on-merge classify: GraphQL batches plus one comments page per merge in the open 72h window
+// api-budget: github-app-core 280/hr - shipping-slo daily classify uses the same REST reads on the App token
+// api-budget: github-app-graphql 12/hr - one GraphQL batch per 50 PRs in the 72h review window
 /**
  * Record verified clean-merge verdicts and emit merges/hour plus clean
  * merges/hour for 24h and 7d.
