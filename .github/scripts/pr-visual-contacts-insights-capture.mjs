@@ -3,9 +3,6 @@ export const CONTACTS_INSIGHTS_CAPTURE_ROUTE = '/app/contacts?tab=insights';
 
 export const CONTACTS_INSIGHTS_CAPTURE_FILES = new Set([
   'apps/web/app/app/(shell)/insights/page.tsx',
-  'apps/web/components/features/dashboard/insights/InsightActions.tsx',
-  'apps/web/components/features/dashboard/insights/InsightCard.tsx',
-  'apps/web/components/features/dashboard/insights/InsightsPanel.tsx',
   'apps/web/components/features/dashboard/audience/AudienceInsightsView.tsx',
   'apps/web/components/features/dashboard/audience/AudienceInsightsView.stories.tsx',
   'apps/web/components/features/dashboard/dashboard-analytics/DashboardAnalytics.tsx',
