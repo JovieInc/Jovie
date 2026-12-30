@@ -1,4 +1,3 @@
-import { spawnSync } from 'node:child_process';
 import {
   mkdirSync,
   mkdtempSync,
@@ -10,6 +9,15 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
+import {
+  runWriteMarketingSitemapLocationsCacheFromArgv,
+  writeMarketingSitemapLocationsCache,
+} from '../../../scripts/write-marketing-sitemap-locations-cache';
+import {
+  appendPrHeadingMatrixEnv,
+  resolveVisualArtifactsRoot,
+  runWritePrHeadingMatrixEnvFromProcessEnv,
+} from '../../../scripts/write-pr-heading-matrix-env';
 
 const webRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -50,24 +58,48 @@ function fixturePublicDir(): string {
 }
 
 describe('heading matrix CI scripts', () => {
-  it('write-marketing-sitemap-locations-cache.ts snapshots public sitemap paths', () => {
-    const publicDir = fixturePublicDir();
-    const run = spawnSync(
-      'pnpm',
-      [
-        'exec',
-        'tsx',
-        'scripts/write-marketing-sitemap-locations-cache.ts',
-        publicDir,
-      ],
-      { cwd: webRoot, encoding: 'utf8' }
+  it('resolveVisualArtifactsRoot anchors repo-relative PR_VISUAL_OUT', () => {
+    expect(
+      resolveVisualArtifactsRoot('pr-visual-artifacts', '/workspace')
+    ).toBe('/workspace/pr-visual-artifacts');
+    expect(resolveVisualArtifactsRoot('/abs/out', '/workspace')).toBe(
+      '/abs/out'
     );
-    expect(run.status, run.stderr || run.stdout).toBe(0);
+  });
+
+  it('writeMarketingSitemapLocationsCache snapshots public sitemap paths', () => {
+    const publicDir = fixturePublicDir();
+    const paths = writeMarketingSitemapLocationsCache(publicDir, webRoot);
+    expect(paths).toEqual(['/pricing']);
     const cache = JSON.parse(readFileSync(marketingSitemapCacheFile, 'utf8'));
     expect(cache).toEqual(['/pricing']);
   });
 
-  it('write-pr-heading-matrix-env.ts exports PR scope and route list', () => {
+  it('runWriteMarketingSitemapLocationsCacheFromArgv uses argv public dir', () => {
+    const publicDir = fixturePublicDir();
+    expect(
+      runWriteMarketingSitemapLocationsCacheFromArgv([
+        'node',
+        'script',
+        publicDir,
+      ])
+    ).toBe(0);
+    const emptyCwd = mkdtempSync(
+      path.join(os.tmpdir(), 'heading-matrix-empty-')
+    );
+    tempDirs.push(emptyCwd);
+    const cwd = process.cwd();
+    process.chdir(emptyCwd);
+    try {
+      expect(
+        runWriteMarketingSitemapLocationsCacheFromArgv(['node', 'script'])
+      ).toBe(1);
+    } finally {
+      process.chdir(cwd);
+    }
+  });
+
+  it('appendPrHeadingMatrixEnv writes PR scope and route list', () => {
     const workspace = mkdtempSync(path.join(os.tmpdir(), 'pr-heading-env-'));
     tempDirs.push(workspace);
     const visualOut = path.join(workspace, 'pr-visual-artifacts');
@@ -76,31 +108,16 @@ describe('heading matrix CI scripts', () => {
       path.join(visualOut, 'routing.json'),
       JSON.stringify({ routes: ['/about'] })
     );
-    writeFileSync(
-      path.join(workspace, 'changed-files.txt'),
-      'apps/web/app/(marketing)/launch/page.tsx\n'
-    );
+    const changedPath = path.join(workspace, 'changed-files.txt');
+    writeFileSync(changedPath, 'apps/web/app/(marketing)/launch/page.tsx\n');
     const envFile = path.join(workspace, 'github.env');
-    const run = spawnSync(
-      'pnpm',
-      ['exec', 'tsx', 'scripts/write-pr-heading-matrix-env.ts'],
-      {
-        cwd: webRoot,
-        encoding: 'utf8',
-        env: {
-          ...process.env,
-          PR_VISUAL_OUT: visualOut,
-          RUNNER_TEMP: workspace,
-          GITHUB_ENV: envFile,
-        },
-      }
-    );
-    expect(run.status, run.stderr || run.stdout).toBe(0);
+    const routes = appendPrHeadingMatrixEnv({
+      visualRoot: visualOut,
+      changedFilesPath: changedPath,
+      githubEnvPath: envFile,
+    });
     const env = readFileSync(envFile, 'utf8');
     expect(env).toContain('MARKETING_HEADING_MATRIX_SCOPE=pr');
-    const match = env.match(/MARKETING_HEADING_MATRIX_ROUTES=(.+)/);
-    expect(match).toBeTruthy();
-    const routes = JSON.parse(match![1]!) as string[];
     expect(routes).toEqual(
       expect.arrayContaining([
         '/',
@@ -110,5 +127,27 @@ describe('heading matrix CI scripts', () => {
         '/launch',
       ])
     );
+  });
+
+  it('runWritePrHeadingMatrixEnvFromProcessEnv requires CI env vars', () => {
+    expect(runWritePrHeadingMatrixEnvFromProcessEnv({})).toBe(1);
+    const workspace = mkdtempSync(path.join(os.tmpdir(), 'pr-heading-cli-'));
+    tempDirs.push(workspace);
+    const visualOut = path.join(workspace, 'pr-visual-artifacts');
+    mkdirSync(visualOut, { recursive: true });
+    writeFileSync(
+      path.join(visualOut, 'routing.json'),
+      JSON.stringify({ routes: [] })
+    );
+    writeFileSync(path.join(workspace, 'changed-files.txt'), '');
+    const envFile = path.join(workspace, 'github.env');
+    expect(
+      runWritePrHeadingMatrixEnvFromProcessEnv({
+        PR_VISUAL_OUT: 'pr-visual-artifacts',
+        GITHUB_WORKSPACE: workspace,
+        RUNNER_TEMP: workspace,
+        GITHUB_ENV: envFile,
+      })
+    ).toBe(0);
   });
 });

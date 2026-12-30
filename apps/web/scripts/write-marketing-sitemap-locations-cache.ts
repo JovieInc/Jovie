@@ -9,23 +9,34 @@ import {
   resolveMarketingSitemapPublicDir,
 } from '../tests/e2e/utils/prefetch-marketing-sitemap-paths';
 
-const publicDir =
-  process.argv[2] ?? resolveMarketingSitemapPublicDir(process.cwd());
-if (!publicDir) {
-  console.error(
-    'No public/sitemap.xml found; run @jovie/web build before prefetch.'
-  );
-  process.exit(1);
+export function writeMarketingSitemapLocationsCache(
+  publicDir: string,
+  cwd: string = process.cwd()
+): string[] {
+  mkdirSync(path.dirname(MARKETING_SITEMAP_LOCATIONS_CACHE), {
+    recursive: true,
+  });
+  const paths = readMarketingSitemapPathnamesFromPublicDir(publicDir);
+  const sorted = [...new Set(paths)].sort();
+  writeFileSync(MARKETING_SITEMAP_LOCATIONS_CACHE, JSON.stringify(sorted));
+  return sorted;
 }
 
-mkdirSync(path.dirname(MARKETING_SITEMAP_LOCATIONS_CACHE), {
-  recursive: true,
-});
-const paths = readMarketingSitemapPathnamesFromPublicDir(publicDir);
-writeFileSync(
-  MARKETING_SITEMAP_LOCATIONS_CACHE,
-  JSON.stringify([...new Set(paths)].sort())
-);
-console.log(
-  `Wrote ${paths.length} marketing sitemap paths to ${MARKETING_SITEMAP_LOCATIONS_CACHE}`
-);
+export function runWriteMarketingSitemapLocationsCacheFromArgv(
+  argv: string[]
+): 0 | 1 {
+  const publicDir = argv[2] ?? resolveMarketingSitemapPublicDir(process.cwd());
+  if (!publicDir) {
+    return 1;
+  }
+  const paths = writeMarketingSitemapLocationsCache(publicDir);
+  console.log(
+    `Wrote ${paths.length} marketing sitemap paths to ${MARKETING_SITEMAP_LOCATIONS_CACHE}`
+  );
+  return 0;
+}
+
+if (!process.env.VITEST) {
+  const code = runWriteMarketingSitemapLocationsCacheFromArgv(process.argv);
+  if (code !== 0) process.exit(code);
+}

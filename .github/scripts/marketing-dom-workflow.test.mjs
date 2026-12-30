@@ -274,14 +274,24 @@ test('PR visual review lane runs the same exact marketing route spec on PRs, uns
       'source "$GITHUB_WORKSPACE/.github/scripts/pr-visual-run-pair.sh"'
     )
   );
+  const concurrentPair = capture.run.includes(
+    'run_pr_visual_pair certify_marketing_dom capture_marketing_routes'
+  );
+  const serialWithHeadings =
+    capture.run.includes('[ "${CHECK_HEADINGS:-}" = true ]') &&
+    capture.run.includes('certify_marketing_dom') &&
+    capture.run.includes('capture_marketing_routes');
   assert.ok(
-    capture.run.includes(
-      'run_pr_visual_pair certify_marketing_dom capture_marketing_routes'
-    )
+    concurrentPair || serialWithHeadings,
+    'marketing capture must pair or serialize DOM + route suites'
+  );
+  const suiteStart = capture.run.indexOf(
+    concurrentPair
+      ? 'run_pr_visual_pair certify_marketing_dom'
+      : 'certify_marketing_dom'
   );
   assert.ok(
-    capture.run.indexOf('git clean -fd') <
-      capture.run.indexOf('run_pr_visual_pair certify_marketing_dom'),
+    capture.run.indexOf('git clean -fd') < suiteStart,
     'exact-head cleanup must finish before either suite starts'
   );
   const stepNames = lane.steps.map(step => step.name);

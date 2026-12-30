@@ -577,7 +577,13 @@ jobs:
                 --retries=0
           }
           if [ -n "$dom_tests" ] && [ "$run_routes" = true ]; then
-            run_pr_visual_pair certify_marketing_dom capture_marketing_routes
+            # Heading matrix needs a stable server; do not overlap with 4-worker route capture (JOV-7772).
+            if [ "${CHECK_HEADINGS:-}" = true ]; then
+              certify_marketing_dom
+              capture_marketing_routes
+            else
+              run_pr_visual_pair certify_marketing_dom capture_marketing_routes
+            fi
           elif [ -n "$dom_tests" ]; then
             certify_marketing_dom
           else

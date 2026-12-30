@@ -43,8 +43,8 @@ async function allMarketingRoutes() {
   return [...result];
 }
 
-function matrixNavigationWait(scope: HeadingMatrixScope) {
-  return scope === 'pr' ? 'domcontentloaded' : 'load';
+function matrixNavigationWait(_scope: HeadingMatrixScope) {
+  return 'load';
 }
 
 async function checkRoute(
@@ -65,7 +65,13 @@ async function checkRoute(
   });
   expect(response?.status(), route).toBe(200);
   expect(new URL(page.url()).pathname).toBe(route);
-  await page.locator('main').first().waitFor({ state: 'attached' });
+  await page
+    .locator('main')
+    .first()
+    .waitFor({
+      state: 'attached',
+      timeout: scope === 'pr' ? 45_000 : 30_000,
+    });
   await page
     .locator('main h1, main h2, main h3')
     .first()
