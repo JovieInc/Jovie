@@ -23,8 +23,13 @@ import {
 } from './summer-triage-assessment-client.mjs';
 import { parseTriageEvent } from './triage-event-delivery.mjs';
 import { routeTriageIssue, triageOwnershipDecision } from './triage-router.mjs';
+import {
+  deferredTriageSweep,
+  requestBoundedAssessment,
+  triageSweepReceiptForError,
+} from './triage-sweep-resilience.mjs';
 
-export { parseTriageEvent };
+export { parseTriageEvent, triageSweepReceiptForError };
 
 function triageSnapshot(issue) {
   return JSON.stringify([
@@ -231,23 +236,6 @@ const BACKLOG_READ_OPTIONS = Object.freeze({
 
 function validLinearPriority(priority) {
   return Number.isInteger(priority) && priority >= 0 && priority <= 4;
-}
-
-/** One transient 5xx retry; never escalate to a different provider or writer. */
-async function requestBoundedAssessment(
-  delivery,
-  summer,
-  waitForUnavailableRetry = undefined
-) {
-  try {
-    return await summer(delivery);
-  } catch (error) {
-    if (!/^summer-triage-assessment-http-5\d\d$/.test(String(error?.message)))
-      throw error;
-    if (error.message === 'summer-triage-assessment-http-503')
-      await waitForUnavailableRetry?.();
-    return summer(delivery);
-  }
 }
 
 function backlogHold(base, reason, details = {}) {
@@ -626,6 +614,7 @@ export async function assessTriageSweep(
   );
   issues.sort((a, b) => Date.parse(a.updatedAt) - Date.parse(b.updatedAt));
   const results = [];
+  let deferredCooldown = null;
   for (const issue of issues) {
     if (results.length >= maxIssues || now() - started >= timeBudgetMs) break;
     try {
@@ -646,12 +635,18 @@ export async function assessTriageSweep(
           client,
           summer,
           {
+            now,
             waitForUnavailableRetry: () =>
               waitForRetry(SUMMER_UNAVAILABLE_RETRY_DELAY_MS),
           }
         )
       );
     } catch (error) {
+      const cooldown = linear.activeLinearCooldown(error, now());
+      if (cooldown) {
+        deferredCooldown = cooldown;
+        break;
+      }
       results.push({
         issue: issue.identifier,
         disposition: 'assessment-failed',
@@ -664,6 +659,9 @@ export async function assessTriageSweep(
   return {
     schema: 'linear-triage-catch-up/v1',
     observedAt: new Date(now()).toISOString(),
+    ...(deferredCooldown
+      ? { triageSweep: deferredTriageSweep(deferredCooldown, true) }
+      : {}),
     issueCount: issues.length,
     assessed: results.length,
     deferred: issues.length - results.length,
@@ -682,40 +680,15 @@ export async function assessTriageSweep(
   };
 }
 
-/** Convert a failed catch-up sweep into its receipt: an active shared-credential
- * cooldown defers exactly like the remediator path (status deferred, reason
- * RATE_LIMITED, retryAt) instead of failing the whole Fleet Gate Refresh job;
- * every other error — auth, schema, non-rate-limit transport — rethrows and
- * keeps failing the sweep. No budget, threshold, or cooldown is touched. */
-export function triageSweepReceiptForError(error) {
-  const cooldown = linear.activeLinearCooldown(error);
-  if (!cooldown) throw error;
-  return {
-    schema: 'linear-triage-catch-up/v1',
-    observedAt: new Date().toISOString(),
-    triageSweep: {
-      status: 'deferred',
-      reason: 'RATE_LIMITED',
-      resetAt: cooldown.resetAt,
-      retryAt: cooldown.retryAt,
-      inventoryObserved: false,
-    },
-    issueCount: 0,
-    assessed: 0,
-    deferred: 0,
-    failed: 0,
-    blocked: 0,
-    providerBlocked: 0,
-    wakeSymphony: false,
-    results: [],
-  };
-}
-
 export async function assessTriageEvent(
   event,
   client = linear,
   summer = requestSummerAssessment,
-  { admit = admitBacklogEvent, waitForUnavailableRetry = undefined } = {}
+  {
+    admit = admitBacklogEvent,
+    waitForUnavailableRetry = undefined,
+    now = Date.now,
+  } = {}
 ) {
   const delivery = parseTriageEvent(event);
   const base = {
@@ -751,9 +724,9 @@ export async function assessTriageEvent(
     };
   }
 
-  // One bounded retry on a transient Summer 5xx: a 503 between attempts
-  // must not fail a row the next call answers. Only 5xx responses retry
-  // (once); 4xx, timeouts, and network errors fail the row immediately.
+  // One bounded retry on a transient Summer 5xx or client TimeoutError: a
+  // single 503 or 10s cold-start timeout must not fail a row the retry answers.
+  // Caller aborts (AbortError), 4xx, and network errors still fail immediately.
   const summerReceipt = await requestBoundedAssessment(
     delivery,
     summer,
@@ -832,6 +805,8 @@ export async function assessTriageEvent(
     client,
     backlogStateId: BACKLOG_STATE_ID,
     todoStateId: TODO_STATE_ID,
+    rethrowCooldown: true,
+    now,
   });
   if (reconciliation.failed > 0) {
     throw new Error('linear-triage-reconciliation-failed');
