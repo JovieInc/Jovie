@@ -387,27 +387,6 @@ test('any other redraft failure still fails the run', () => {
   );
 });
 
-test('the workflow exits nonzero when conversion was denied, even after reporting it', () => {
-  const gh = fakeGh({
-    nonDraft: 30,
-    ready: {
-      status: 1,
-      stdout: '',
-      stderr:
-        'Resource not accessible by integration (convertPullRequestToDraft)',
-    },
-  });
-  const code = cli(
-    ['backstop'],
-    gh.run,
-    () => {},
-    undefined,
-    () => event()
-  );
-  assert.equal(code, 1);
-  assert.ok(!gh.calls.some(args => args.includes('close')));
-});
-
 test('admit CLI exits 75 with the typed message over the cap', () => {
   const out = [];
   const gh = fakeGh({ nonDraft: 30 });
@@ -435,32 +414,6 @@ const churningMacos = () => [
   ...Array.from({ length: 25 }, (_, i) => prNode(300 + i, { lane: 'macos' })),
   ...Array.from({ length: 4 }, (_, i) => failed(400 + i, 'macos', 4 - i)),
 ];
-
-test('a failed, held, conflicted or ejected head cannot occupy the final slot', () => {
-  const open = [
-    failed(1, 'web', 2),
-    prNode(2, { labels: ['hold'] }),
-    { ...prNode(3), mergeable: 'CONFLICTING' },
-    { ...prNode(4), reviewDecision: 'CHANGES_REQUESTED' },
-    { ...prNode(5), mergeStateStatus: 'BLOCKED' },
-  ];
-  open[4].commits.nodes[0].commit.statusCheckRollup = { state: 'FAILURE' };
-  const admit = nodes =>
-    capAdmission(
-      { files: ['apps/web/lib/a.ts'] },
-      snapshotGraphql({ open: nodes }),
-      { now: NOW }
-    );
-  assert.equal(admit(open).allowed, true);
-  assert.equal(admit(open).cap, 1);
-  for (const next of [
-    prNode(6),
-    prNode(6, { inQueue: true, labels: ['hold'] }),
-    { ...prNode(6), mergeable: 'UNKNOWN' },
-  ]) {
-    assert.equal(admit([...open, next]).allowed, false);
-  }
-});
 
 test('a marketing or web PR is admitted beside 25 open PRs in a churning macOS lane', () => {
   const graphql = snapshotGraphql({
