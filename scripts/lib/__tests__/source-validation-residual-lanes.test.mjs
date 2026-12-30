@@ -90,6 +90,7 @@ test('the exact legacy six-lane baseline retains every command while current req
   const current = structuredClone(workflow);
   for (const stepName of [
     'Agent first-attempt invariants (advisory)',
+    'Connector-first instruction check (advisory)',
     'Agent PR review metadata (advisory)',
   ]) {
     const step = current.jobs.deterministic.steps.find(
