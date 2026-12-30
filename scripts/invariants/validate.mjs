@@ -10,6 +10,7 @@ import {
   validateDesignSurfaces,
 } from './design-surfaces.mjs';
 import { validateDoneSprintInvariants } from './done-sprint-invariants.mjs';
+import { validateFactoryInvariantsFromCheckout } from './factory-invariants.mjs';
 import { auditFeedbackLinkage } from './feedback-linkage.mjs';
 import { validateGateIntegrityPolicy } from './gate-integrity.mjs';
 import {
@@ -48,6 +49,7 @@ import {
 // JOV-INV-039 is composed here so every invariant run checks the overlay
 // layer order and primitive bindings. Its raw z-index ratchet runs in the
 // web lane (pnpm design:overlay-layers:check) because it walks all web source.
+// JOV-INV-053 is composed here so factory invariants fail closed on drift.
 // JOV-INV-040 is composed here as a structural wiring check only: the
 // Design CI judge router itself is TypeScript under apps/web/scripts and
 // runs via `pnpm design-ci:judge-matrix`, not from this plain-node process.
@@ -133,6 +135,7 @@ const doneSprintErrors = await validateDoneSprintInvariants({
   mode: 'source',
 });
 const gateIntegrityErrors = validateGateIntegrityPolicy(registry);
+const factoryInvariantErrors = validateFactoryInvariantsFromCheckout(registry);
 const sharedCiPinErrors = validateSharedCiPinPolicy(registry);
 const assuranceErrors = validateAssuranceMatrixPolicy(registry);
 const deliveryModelErrors = validateDeliveryModelPolicy(registry);
@@ -155,6 +158,7 @@ const errors = [
   ...iosScrollErrors.map(error => `ios-web-no-scroll-jank: ${error}`),
   ...doneSprintErrors.map(error => `done-sprint: ${error}`),
   ...gateIntegrityErrors.map(error => `gate-integrity: ${error}`),
+  ...factoryInvariantErrors.map(error => `factory-invariants: ${error}`),
   ...sharedCiPinErrors.map(error => `shared-ci-pin: ${error}`),
   ...assuranceErrors.map(error => `assurance-matrix: ${error}`),
   ...deliveryModelErrors.map(error => `delivery-model: ${error}`),
