@@ -18,7 +18,7 @@ export function formatArtistProfilesHeroHeadline(oneLiner: string): string {
   if (words.length <= 4) return oneLiner;
   // Keep the first line short so the F-layout column does not wrap it
   // before marketing-h1-max-two-lines can show the second line.
-  const firstLineWords = words.length >= 7 ? 4 : Math.ceil(words.length / 2);
+  const firstLineWords = words.length >= 7 ? 3 : Math.ceil(words.length / 2);
   const secondWords = words.slice(firstLineWords);
   if (secondWords.length >= 2) {
     const tail = secondWords.slice(-2).join('\u00a0');
