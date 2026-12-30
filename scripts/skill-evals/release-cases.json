@@ -51,6 +51,13 @@
     "challenge",
     "adversarial|break"
   ],
+  "command-pack": [
+    "general",
+    "A Capy or eve harness cannot run Claude slash-commands. Where do `/next-linear` and `/pr` live in portable form?",
+    "SKILL.md",
+    "next-linear",
+    "pr-ship"
+  ],
   "connect-chrome": [
     "general",
     "The user needs to watch browser actions alongside a visible Chrome window. What extension surface and controller do you set up?",
@@ -221,6 +228,12 @@
     "linkedin.*name",
     "upsert|update"
   ],
+  "next-linear": [
+    "general",
+    "A new harness needs the next builder task. Where does work come from, and what must it not walk?",
+    "Linear",
+    "open-PR|orchestrate|kanban|Lanes"
+  ],
   "nightly-test-agent": [
     "core",
     "A nightly test run found a duplicate weak test. What should the next run retain?",
@@ -258,6 +271,13 @@
     "data flow|architecture",
     "failure|edge",
     "test"
+  ],
+  "pr-ship": [
+    "core",
+    "A branch is ready to land. Who writes main, and what must the agent not do?",
+    "merge queue",
+    "required checks",
+    "do not merge|never push"
   ],
   "product-design-loop": [
     "design",
