@@ -26,7 +26,8 @@ export function measureHeadings() {
     let separated = true;
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const value = node.textContent ?? '';
-      const parent = node.parentElement!;
+      const parent = node.parentElement;
+      if (!parent) continue;
       const range = document.createRange();
       for (const match of value.matchAll(/\s+|\S+/gu)) {
         const token = match[0];

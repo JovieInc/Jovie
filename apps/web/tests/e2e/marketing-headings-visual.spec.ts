@@ -17,6 +17,24 @@ function readBaseline(path: string): string[] {
   return values;
 }
 
+async function sitemapLocations(page: Page, path: string): Promise<string[]> {
+  const response = await page.request.get(path);
+  expect(response.status()).toBe(200);
+  const locs = Array.from(
+    (await response.text()).matchAll(/<loc>([^<]+)<\/loc>/g),
+    m => new URL(m[1]).pathname
+  );
+  const locations: string[] = [];
+  for (const loc of locs) {
+    if (loc.endsWith('.xml')) {
+      locations.push(...(await sitemapLocations(page, loc)));
+    } else {
+      locations.push(loc);
+    }
+  }
+  return locations;
+}
+
 async function routes(page: Page) {
   const result = new Set(
     MARKETING_EXACT_PUBLIC_ROUTE_TARGETS.filter(
@@ -26,12 +44,7 @@ async function routes(page: Page) {
   const prefixes = MARKETING_ROUTE_MANIFEST.filter(
     t => t.status === 'active' && t.url.endsWith('/*')
   ).map(t => t.url.slice(0, -1));
-  const response = await page.request.get('/sitemap.xml');
-  expect(response.status()).toBe(200);
-  const locations = Array.from(
-    (await response.text()).matchAll(/<loc>([^<]+)<\/loc>/g),
-    m => new URL(m[1]).pathname
-  );
+  const locations = await sitemapLocations(page, '/sitemap.xml');
   expect(locations).toContain('/');
   for (const path of locations)
     if (prefixes.some(prefix => path.startsWith(prefix))) result.add(path);
@@ -131,7 +144,8 @@ test('marketing heading deliberate-red', async ({ page }) => {
     '<main style="text-wrap:balance"><h1>First pair<br>Second pair<br>Third pair</h1><h2>First pair<br>Alone</h2></main>'
   );
   const items = await page.evaluate(measureHeadings);
-  expect(items.map(i => i.issues)).toEqual([[], []]);
+  expect(items[0]?.issues).toEqual(expect.arrayContaining(['lines']));
+  expect(items[1]?.issues).toEqual(expect.arrayContaining(['widow']));
 });
 
 test('marketing heading matrix', async ({ page, context }) => {
