@@ -39,6 +39,7 @@ export const DB_SCHEMA_FILES = [
   'apps/web/lib/db/schema/onboarding-script.ts',
   'apps/web/lib/db/schema/pixels.ts',
   'apps/web/lib/db/schema/playlists.ts',
+  'apps/web/lib/db/schema/playlist-drafts.ts',
   'apps/web/lib/db/schema/product-update-subscribers.ts',
   'apps/web/lib/db/schema/promo-downloads.ts',
   'apps/web/lib/db/schema/release-tasks.ts',
