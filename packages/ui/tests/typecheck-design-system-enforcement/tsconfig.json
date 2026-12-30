@@ -1,0 +1,15 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "composite": false
+  },
+  "include": [
+    "./scenarios.tsx",
+    "../../atoms/**/*.ts",
+    "../../atoms/**/*.tsx",
+    "../../lib/**/*.ts",
+    "../../theme/**/*.ts"
+  ]
+}
