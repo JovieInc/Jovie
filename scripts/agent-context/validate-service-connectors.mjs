@@ -5,7 +5,6 @@ import { RETIRED_MCP_NAMES } from './retired-mcp-guard.mjs';
 import {
   loadServiceConnectorRegistry,
   REGISTRY_REL,
-  SCHEMA,
 } from './service-connectors.mjs';
 
 const CATALOG_REL = 'scripts/agent-context/mcp-catalog-snapshot.json';
@@ -90,7 +89,7 @@ export function validateServiceConnectors(root = process.cwd()) {
     errors.push(`catalog schema mismatch: ${catalog.schema}`);
   }
 
-  return { ok: errors.length === 0, errors, warnings, schema: SCHEMA };
+  return { ok: errors.length === 0, errors, warnings };
 }
 
 if (

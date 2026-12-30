@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 export const REGISTRY_REL = 'canon/agent-service-connectors.jsonl';
 export const SCHEMA = 'jovie-agent-service-connectors/v1';
 
-/** @typedef {{ id: string, status: string, displayName?: string, aliases: string[], connector: { mcpNamespace?: string | null, cli?: string | null }, webHosts?: string[], notes?: string, owner?: string, lastVerifiedAt?: string, verifiedBy?: string }} ServiceRow */
+/** @typedef {{ id: string, status: string, displayName?: string, aliases: string[], connector: { mcpNamespace?: string | null, cli?: string | null }, pinnedTools?: string[], webHosts?: string[], notes?: string, owner?: string, lastVerifiedAt?: string, verifiedBy?: string }} ServiceRow */
 
 /**
  * @param {string} root

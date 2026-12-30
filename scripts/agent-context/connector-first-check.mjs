@@ -87,7 +87,7 @@ export function splitMarkdownSections(text) {
 }
 
 /**
- * @param {string} rowText
+ * @param {string[]} sectionLines
  * @param {number} lineIndex in section lines (0-based)
  */
 function rowSpanForLine(sectionLines, lineIndex) {
