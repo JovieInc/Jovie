@@ -111,7 +111,7 @@ describe('structural command receipts', () => {
       expect(
         receipt.rows.filter(row => row.status === 'unstarted')
       ).toHaveLength(
-        scenario === 'success' ? 0 : scenario === 'failure' ? 88 : 89
+        scenario === 'success' ? 0 : scenario === 'failure' ? 89 : 90
       );
       expect(JSON.stringify(receipt)).not.toContain(sentinel);
       expect(JSON.stringify(receipt)).not.toMatch(/pnpm|python|node /u);
