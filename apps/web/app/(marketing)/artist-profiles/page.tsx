@@ -49,8 +49,8 @@ export const metadata: Metadata = {
   },
 };
 
-export default function ArtistProfilesPage() {
-  const positioningHero = resolveArtistProfilesHeroHeadline();
+export default async function ArtistProfilesPage() {
+  const positioningHero = await resolveArtistProfilesHeroHeadline();
 
   return (
     <>

@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { resolveMonorepoPath } from '@/lib/filesystem-paths';
 
 const POSITIONING_PATH = resolveMonorepoPath(
@@ -25,12 +25,12 @@ export function formatArtistProfilesHeroHeadline(oneLiner: string): string {
 }
 
 /** Live expansion stays off: only the control line ships until growth gates clear. */
-export function resolveArtistProfilesHeroHeadline(): {
+export async function resolveArtistProfilesHeroHeadline(): Promise<{
   readonly variantId: string;
   readonly headline: string;
-} {
+}> {
   try {
-    const raw = JSON.parse(readFileSync(POSITIONING_PATH, 'utf8')) as {
+    const raw = JSON.parse(await readFile(POSITIONING_PATH, 'utf8')) as {
       variants?: Array<{
         id: string;
         status?: string;

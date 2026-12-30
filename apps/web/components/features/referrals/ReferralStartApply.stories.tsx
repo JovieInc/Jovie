@@ -10,4 +10,29 @@ const meta = {
 
 export default meta;
 
-export const SignedIn: StoryObj<typeof ReferralStartApply> = {};
+export const SignedIn: StoryObj<typeof ReferralStartApply> = {
+  parameters: {
+    nextjs: {
+      navigation: {
+        query: { ref: 'artist-code' },
+      },
+    },
+  },
+};
+
+/** No ?ref= — nothing to apply (null render). */
+export const EmptySignedOut: StoryObj<typeof ReferralStartApply> = {
+  args: { isSignedIn: false },
+};
+
+/** Signed in with ref; fetch errors are silent (null render). */
+export const ErrorSilent: StoryObj<typeof ReferralStartApply> = {
+  args: { isSignedIn: true },
+  parameters: {
+    nextjs: {
+      navigation: {
+        query: { ref: 'artist-code' },
+      },
+    },
+  },
+};
