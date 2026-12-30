@@ -263,6 +263,18 @@ export function resolveStagingReleaseSource({
   };
 }
 
+export function formatLagGuardFailure(lagError) {
+  const detail =
+    lagError instanceof Error ? lagError.message : String(lagError);
+  return `production lag guard: ${detail}`;
+}
+
+export function mergeSupersededCatchUp(result, caught) {
+  if (result?.eligible || result?.outcome !== 'superseded' || !caught)
+    return result;
+  return caught;
+}
+
 export function describeReleaseSource(result, trigger) {
   const source = `staging run ${trigger.id} attempt ${trigger.run_attempt}, CI run ${result.ci.id} attempt ${result.ci.run_attempt}`;
   if (result.catchUp) {
@@ -384,7 +396,7 @@ export function runStagingReleaseSource(env = process.env) {
         fetchJson: fetchBuildInfo,
         bindReleaseSource: resolveStagingReleaseSource,
       });
-      if (caught) result = caught;
+      result = mergeSupersededCatchUp(result, caught);
     }
     if (!result.eligible) {
       const maxLagMinutes = Number(
@@ -398,9 +410,7 @@ export function runStagingReleaseSource(env = process.env) {
           maxLagMinutes,
         });
       } catch (lagError) {
-        throw new Error(
-          `production lag guard: ${lagError instanceof Error ? lagError.message : lagError}`
-        );
+        throw new Error(formatLagGuardFailure(lagError));
       }
     }
     appendFileSync(
