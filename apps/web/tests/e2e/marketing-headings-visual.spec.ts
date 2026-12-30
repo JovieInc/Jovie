@@ -131,8 +131,8 @@ test('marketing heading deliberate-red', async ({ page }) => {
   expect(items[1]?.issues).toEqual(expect.arrayContaining(['widow']));
 });
 
-test('marketing heading matrix', async ({ page, context }) => {
-  const pending = await routes();
+test('marketing heading matrix', async ({ page }) => {
+  const routeList = await routes();
   const expected = readBaseline(baselinePath);
   if (process.env.HEADING_BASELINE_BASE) {
     const base = new Set(readBaseline(process.env.HEADING_BASELINE_BASE));
@@ -142,20 +142,9 @@ test('marketing heading matrix', async ({ page, context }) => {
     ).toEqual([]);
   }
   const actual: string[] = [];
-  await Promise.all(
-    Array.from({ length: 4 }, async () => {
-      while (pending.length) {
-        const route = pending.shift();
-        if (!route) return;
-        const tab = await context.newPage();
-        try {
-          actual.push(...(await checkRoute(tab, route)));
-        } finally {
-          await tab.close();
-        }
-      }
-    })
-  );
+  for (const route of routeList) {
+    actual.push(...(await checkRoute(page, route)));
+  }
   expect(actual.sort(), 'Remove stale entries and fix new failures').toEqual(
     expected
   );
