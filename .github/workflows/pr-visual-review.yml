@@ -536,8 +536,10 @@ jobs:
               # GITHUB_ENV applies to later steps only; export for this step's Playwright run.
               while IFS= read -r env_line; do
                 case "$env_line" in
-                  MARKETING_HEADING_MATRIX_*)
-                    export "$env_line"
+                  MARKETING_HEADING_MATRIX_*=*|MARKETING_HEADING_MATRIX_*)
+                    key="${env_line%%=*}"
+                    val="${env_line#*=}"
+                    export "${key?}"="${val}"
                     ;;
                 esac
               done < "$GITHUB_ENV"
