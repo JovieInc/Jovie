@@ -35,7 +35,7 @@ export function appendPrHeadingMatrixEnv(options: {
 }
 
 export function runWritePrHeadingMatrixEnvFromProcessEnv(
-  env: NodeJS.ProcessEnv
+  env: Record<string, string | undefined>
 ): 0 | 1 {
   const visualOut = env.PR_VISUAL_OUT;
   const githubEnv = env.GITHUB_ENV;
