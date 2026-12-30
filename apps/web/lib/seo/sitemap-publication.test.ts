@@ -159,6 +159,43 @@ describe('sitemap publication inventory fixtures (JOV-6263)', () => {
 });
 
 describe('publicationManifest', () => {
+  it.each([
+    [false, 307, '/changelog', true],
+    [false, 307, 'https://preview.example/changelog', true],
+    [false, 307, 'https://other.example/changelog', false],
+    [false, 307, '/product', false],
+    [false, 307, null, false],
+    [false, 308, '/changelog', false],
+    [false, 302, '/changelog', false],
+    [true, 307, '/changelog', false],
+  ] as const)(
+    'certifies engineering published=%s with %s to %s as passed=%s',
+    (published, status, location, passed) => {
+      const target = sweepTargets(publicationManifest(published)).find(
+        t => t.pathname === '/engineering'
+      );
+      if (!target) throw new Error('Missing Engineering sweep target');
+      const [result] = certifySweep({
+        sourceSha: 'a'.repeat(40),
+        runRef: 'publication-test',
+        now: new Date('2026-09-29T12:00:00Z'),
+        llmsTxt: null,
+        pages: [
+          {
+            target,
+            status,
+            location,
+            source: 'https://preview.example/engineering',
+            html: '',
+          },
+        ],
+      });
+      expect(result?.certification.passed).toBe(passed);
+      expect(result?.stageReceipt.passed).toBe(passed);
+      expect(result?.packet.subject.kind).toBe('marketing-route');
+    }
+  );
+
   it.each([false, true])(
     'checks the Engineering index against publication state %s',
     published => {
@@ -190,6 +227,7 @@ describe('publicationManifest', () => {
           errors.includes('indexability') || errors.includes('sitemap')
         ).toBe(published === noindex);
         expect(errors.includes('geo-orphan')).toBe(published);
+        expect(errors.includes('temporary-redirect')).toBe(!published);
       }
     }
   );
