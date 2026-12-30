@@ -11,6 +11,8 @@ Reduce **required** pull-request and merge-queue validation so the critical path
 
 North star from [`docs/PR_FLOW.md`](../PR_FLOW.md): cheap source proof on the PR; combined-head and exhaustive depth on `merge_group` and post-merge schedules — but current Source Validation still mirrors merge-queue heaviness on every PR head.
 
+**Strategic horizon (Tim, 2025-12-29 4:20 PM PT):** at some point **CI stops being the primary gate** and **the model self-verifies** before code exists on the wire. That end state is the **tomorrow** target, not something this document ships today. **Phase 2 cutover** (this program) is still a **one-time hard switch** to a **thin, fast CI backstop** (≤2 min p50 per required PR job). The section [Path from CI-as-gate → agent self-verification](#7-path-from-ci-as-gate--agent-self-verification) describes how the backstop keeps shrinking without breaking [hard constraints](#hard-constraints-non-negotiable).
+
 ---
 
 ## Hard constraints (non-negotiable)
@@ -320,6 +322,105 @@ Merge_group wall remains above 2 min by design (combined-head proof); **per requ
 - MG per-job p50 ≤ 2.0 min for each job in `ci-merge-group-ready` fan-in.
 - SV failure rate ≤ 10% excluding known test reds on active feature branches.
 - No `escaped-defect` CI misses filed.
+
+---
+
+## 7) Path from CI-as-gate → agent self-verification
+
+Tim’s premise: **CI as the main quality gate eventually dies**; agents produce **signed verification receipts** at generation time, and hosted CI becomes a **thin backstop** (sampling, anti-tamper, combined-head safety) — not a full re-execution of every suite on every push. **Target horizon: “tomorrow,” not today.** This section is the **strategic north star**; [§6 Cutover runbook](#6-cutover-runbook) remains the **near-term one-time flip** to sub-2-minute required jobs.
+
+### Phased relationship to JOV-16231
+
+| Phase | When | CI role | Agent role |
+| --- | --- | --- | --- |
+| **Now → cutover** | Phase 2 implementation | Full required gate (slimmed inventories, ≤2 min p50/job) | `pnpm jovie preflight`, `pnpm preflight:changed`, optional local suites |
+| **Post-cutover** | Weeks–months | Backstop + merge_group combined-head + post-merge full-gate parity | Mandatory **writer proof** + affected receipts on every agent PR; `done:check` before Done |
+| **End state** | After receipts are trusted at scale | **Ratchet + audit only**: ruleset aggregates, secret scan, company guards, parity manifest, spot structural samples | **Pre-generation constraints** + **signed receipts** replace most redundant CI re-runs |
+
+The **2 min p50 budget** applies to the **middle row** and shrinks the **third row**: as receipts cover more checks, corresponding jobs leave the required fan-in (never without [full-gate parity](#5-full-gate-parity-definition-and-ratchets) and, when moving off pre-merge, **Tim approval** per [§2](#2-pre-merge-vs-post-merge-split)).
+
+### Checks that move left (pre-generation, not Actions)
+
+These are **positive rules** and **local/agent gates** — enforced before the first line ships and echoed in CI only as **spot audits**, not as the primary proof path.
+
+| Check class | Moves to | Enforcement today / near-term |
+| --- | --- | --- |
+| Admission contract (what must pass where) | [`AGENTS.md`](../../AGENTS.md), [`docs/agents/ci-and-checks.md`](../agents/ci-and-checks.md) | Invariant tests + `agent-context:first-attempt-invariants` |
+| Every-layer fixes, serverless bundle, DB/auth guards | `.claude/rules/*`, `scripts/invariants/*` | `pnpm invariants:check` on tighten / merge_group / schedules |
+| Scope and hygiene | `pnpm jovie preflight`, `pnpm preflight:changed` | Pre-push publication gate |
+| Claim → state proofs (auth, checkout, payments) | Feature maps ([`docs/testing/claim-checkout-feature-map.md`](../testing/claim-checkout-feature-map.md)); Poteto-style **action → resulting state** Playwright specs | Agent runs affected suites; receipt attached to PR |
+| Taste / UI | `pnpm eyes:check` (advisory → required receipt over time) | PR body receipt |
+| Done / activation | `pnpm done:check --pr N` | Linear closure; production controller |
+| Merge wiring / size / fork policy | Unchanged **mechanical** GitHub rules | Ruleset `10512119`; not agent-honor-system |
+
+**Explicitly stay in CI or post-merge** until receipts prove out: diff **secret scan**, **Company guards**, **Migration Guard** on schema paths, **check-vercel-function-size**, **merge_group** unit/structural combine proof, and **hermetic auth/checkout smoke** (see open decisions).
+
+### Local and agent-run verification with signed receipts
+
+**Goal:** A green PR carries **machine-readable proof** that the agent ran the right commands on the **exact head**, so CI only **verifies receipt presence, freshness, and hash consistency** — not re-run entire suites by default.
+
+| Receipt | What it attests | Signed / bound to | Verifier | Storage / audit |
+| --- | --- | --- | --- | --- |
+| `Pre-flight receipt:` | Policy digest for the task (`pnpm jovie preflight`) | Task text + rules shard id | Agent; CI may spot-check | PR body; `preflight` CLI output |
+| `preflight:changed` summary | Changed-path guards passed before push | `git` tree + base | Pre-push hook | Push log; optional PR comment |
+| **Writer proof** | Complete evidence for the PR head (tests run, links, red-before-green) | `head.sha` | Auto-Ready / merge enroll readers | PR body markers; [`docs/PR_FLOW.md`](../PR_FLOW.md) |
+| **Affected test log** | Vitest/Playwright commands + exit 0 on scoped suites | `head.sha` + lockfile proof | Agent attaches hash or CI re-runs **one** sampled shard | PR body fenced log or artifact |
+| `Output-check:` / `eyes:check --pr-note` | User-facing artifact quality | Rendered artifact | `pnpm output:check` | PR body |
+| `done:check` | Live activation matches claim | Deployed build + PR | Summer / closure automation | Linear + controller receipts |
+
+**Signing model (evolutionary):**
+
+1. **Now:** Receipts are **structured prose + deterministic hashes** in the PR body (e.g. `sha256:…` of normalized log tail); tampering fails **writer-proof** completeness checks.
+2. **Next:** Optional **GitHub-attested artifact** on the PR head (Actions workflow_dispatch or trusted runner) that **replays** the agent’s command list and compares exit codes — still cheap (&lt;2 min).
+3. **Later:** Bind receipts to **agent session id** (`AGENT_SESSION_ID`) and thread code in Fleet ledger for audit; CI checks session ↔ PR ownership.
+
+**Who verifies:** The **agent** produces; **enrollment automation** and **merge queue** consume; **humans** audit on escape or `escaped-defect`. **Production controller** verifies `done:check` — CI never substitutes for activation proof.
+
+### Mechanical enforcement: factory, queue, single writer
+
+Hosted CI thins only if **landings are mechanically safe** without per-PR human review:
+
+| Control | Role in self-verify world |
+| --- | --- |
+| **[#30246](https://github.com/JovieInc/Jovie/pull/30246) / [JOV-18432](https://linear.app/jovie/issue/JOV-18432)** — `max_entries_to_merge: 3`, **single-writer** native queue | One combined head at a time; receipts attach to **known PR heads**; reduces “parallel greens that break each other” — merge_group stays the **combination backstop** when agents skip redundant work. |
+| **Zero-PR / factory lanes** — `scripts/ovie-factory/*`, lanes admission by claim key | Work arrives as **claimed issues**, not competing ad-hoc PR floods; caps WIP and makes **receipt-per-claim** auditable. |
+| **Poteto-style verification** — real edge, **action → state** tables ([`claim-checkout-feature-map.md`](../testing/claim-checkout-feature-map.md)) | Agents must assert **resulting state**, not “clicked through UI”; maps become **pre-generation requirements** for touching auth/checkout/payments paths. |
+| **Small PR discipline** — PR Size Guard, sibling PRs off `main` | Receipt surface area stays bounded; large changes cannot hide missing proof. |
+
+### How CI shrinks to a thin backstop (without weakening critical paths)
+
+```mermaid
+flowchart TB
+  subgraph left [Pre-generation]
+    AG[AGENTS.md + invariants]
+    PF[preflight + preflight:changed]
+    RC[Signed receipts on PR head]
+  end
+  subgraph thin [Thin CI backstop]
+    RS[Ruleset aggregates]
+    SS[Secret scan + company guards]
+    SP[Spot replay / sample shards]
+    MG[merge_group combine proof]
+  end
+  subgraph deep [Post-merge depth]
+    FM[Full-gate parity suites]
+  end
+  left --> RC
+  RC --> thin
+  thin --> MG
+  MG --> deep
+```
+
+| Critical path | Weakens? | How proof is preserved when CI shrinks |
+| --- | --- | --- |
+| **Security** (secrets, deps, canon) | No | Secret scan + Company guards stay required; full depth on schedule; receipts cannot skip scan failures |
+| **Payments / Stripe** | No | Hermetic webhook/unit proofs in agent receipt + **merge_group** payment-handler lanes; feature map asserts |
+| **Login / session** | No | Proxy auth gate specs in agent receipt; MG smoke on auth paths |
+| **Checkout** | No | Checkout journey map + existing E2E; MG keeps minimal hermetic smoke until receipts mature |
+
+**Thin backstop inventory (end state target):** `PR Ready` = receipt validation job + classifier + **one** spot structural replay + merge_group unchanged until combination receipts exist. **Duration ratchet** fails if p50 regresses or if parity manifest shows a check with no successor.
+
+Any check removed from pre-merge **before** end state still follows [§2](#2-pre-merge-vs-post-merge-split): **Tim approval** per row, full-gate parity, no guard weakening.
 
 ---
 
