@@ -1,39 +1,64 @@
 /**
  * Node-only sitemap inventory for Playwright (not bundled into test files).
+ * Reads post-build XML from `public/` (next-sitemap output), not the running
+ * server — `next start` with DATABASE_URL=noop serves the index statically but
+ * dynamic /sitemap-0.xml returns 503.
  */
 
-const SITEMAP_CHILD_GAP_MS = 150;
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 
-export async function fetchMarketingSitemapPathnames(
-  baseUrl: string
-): Promise<string[]> {
+function locPathnames(xml: string): string[] {
+  return Array.from(
+    xml.matchAll(/<loc>([^<]+)<\/loc>/g),
+    match => new URL(match[1]).pathname
+  );
+}
+
+function readSitemapXmlFile(filePath: string): string {
+  if (!existsSync(filePath)) {
+    throw new Error(
+      `Missing sitemap file ${filePath} (run @jovie/web build first)`
+    );
+  }
+  return readFileSync(filePath, 'utf8');
+}
+
+function resolveChildSitemapFile(
+  publicDir: string,
+  childPathname: string
+): string {
+  const base = path.basename(childPathname);
+  return path.join(publicDir, base);
+}
+
+/**
+ * Walk sitemap XML under `publicDir`, starting at `sitemap.xml`.
+ */
+export function readMarketingSitemapPathnamesFromPublicDir(
+  publicDir: string
+): string[] {
   const xmlCache = new Map<string, string>();
 
-  async function fetchXml(urlPath: string): Promise<string> {
-    const cached = xmlCache.get(urlPath);
+  function loadXmlForPathname(pathname: string): string {
+    const cached = xmlCache.get(pathname);
     if (cached) return cached;
-    const response = await fetch(new URL(urlPath, baseUrl));
-    if (!response.ok) {
-      throw new Error(
-        `sitemap ${urlPath} returned ${response.status} ${response.statusText}`
-      );
-    }
-    const xml = await response.text();
-    xmlCache.set(urlPath, xml);
+    const filePath =
+      pathname === '/sitemap.xml'
+        ? path.join(publicDir, 'sitemap.xml')
+        : resolveChildSitemapFile(publicDir, pathname);
+    const xml = readSitemapXmlFile(filePath);
+    xmlCache.set(pathname, xml);
     return xml;
   }
 
-  async function locations(urlPath: string): Promise<string[]> {
-    const xml = await fetchXml(urlPath);
-    const locs = Array.from(
-      xml.matchAll(/<loc>([^<]+)<\/loc>/g),
-      match => new URL(match[1]).pathname
-    );
+  function locations(pathname: string): string[] {
+    const xml = loadXmlForPathname(pathname);
+    const locs = locPathnames(xml);
     const paths: string[] = [];
     for (const loc of locs) {
       if (loc.endsWith('.xml')) {
-        await new Promise(resolve => setTimeout(resolve, SITEMAP_CHILD_GAP_MS));
-        paths.push(...(await locations(loc)));
+        paths.push(...locations(loc));
       } else {
         paths.push(loc);
       }

@@ -1,0 +1,43 @@
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { readMarketingSitemapPathnamesFromPublicDir } from '../../e2e/utils/prefetch-marketing-sitemap-paths';
+
+const tempDirs: string[] = [];
+
+afterEach(() => {
+  for (const dir of tempDirs.splice(0)) {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+function fixturePublicDir(indexXml: string, childXml: string): string {
+  const dir = path.join(os.tmpdir(), `sitemap-fixture-${Date.now()}`);
+  tempDirs.push(dir);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(path.join(dir, 'sitemap.xml'), indexXml);
+  writeFileSync(path.join(dir, 'sitemap-0.xml'), childXml);
+  return dir;
+}
+
+describe('readMarketingSitemapPathnamesFromPublicDir', () => {
+  it('walks a sitemap index into url pathnames', () => {
+    const publicDir = fixturePublicDir(
+      `<?xml version="1.0" encoding="UTF-8"?>
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <sitemap><loc>https://jov.ie/sitemap-0.xml</loc></sitemap>
+</sitemapindex>`,
+      `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://jov.ie/</loc></url>
+  <url><loc>https://jov.ie/pricing</loc></url>
+  <url><loc>https://jov.ie/blog/hello</loc></url>
+</urlset>`
+    );
+
+    expect(
+      readMarketingSitemapPathnamesFromPublicDir(publicDir).sort()
+    ).toEqual(['/', '/blog/hello', '/pricing']);
+  });
+});
