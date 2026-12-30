@@ -36,7 +36,8 @@
           { "context": "Fork PR Gate" },
           { "context": "PR Size Guard" },
           { "context": "check-vercel-function-size" },
-          { "context": "Company guards" }
+          { "context": "Company guards" },
+          { "context": "Cross-Family Review Gate" }
         ],
         "strict_required_status_checks_policy": false
       }

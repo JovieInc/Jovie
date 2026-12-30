@@ -142,6 +142,12 @@ rules:
         # reports on queue entries and never starves them.
         - context: 'Company guards'
 
+        # Cross-Family Review Gate: agent PRs need an allowlisted reviewer from a
+        # different model family to post a structured attestation on the exact
+        # head SHA (JOV-18433 / JOV-18479). Fails closed on missing metadata,
+        # same-family review, stale SHA, or unresolved REQUEST_CHANGES.
+        - context: 'Cross-Family Review Gate'
+
   # Match live ruleset deletion protection. This applies to the main ref only.
   - type: 'deletion'
 

@@ -26,6 +26,7 @@ export const JOVIE_REQUIRED_CHECK_CONTEXTS = Object.freeze([
   'PR Size Guard',
   'check-vercel-function-size',
   'Company guards',
+  'Cross-Family Review Gate',
 ]);
 
 /** Check names that belong to other repos and must never gate Jovie merge. */
