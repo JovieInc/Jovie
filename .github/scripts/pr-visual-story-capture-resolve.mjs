@@ -37,6 +37,18 @@ const adminStoryRoutes = new Map([
     'apps/web/components/features/admin/contacts-table/ContactsTableFilters.tsx',
     'features-admin-contactstablefilters--tag-selected',
   ],
+  [
+    'apps/web/app/app/(shell)/admin/playlists/page.tsx',
+    'admin-playlist-drafts--populated',
+  ],
+  [
+    'apps/web/app/app/(shell)/admin/playlists/PlaylistDrafts.tsx',
+    'admin-playlist-drafts--populated',
+  ],
+  [
+    'apps/web/app/app/(shell)/admin/playlists/draft-actions.ts',
+    'admin-playlist-drafts--populated',
+  ],
 ]);
 
 const audienceInsightsStory =
@@ -91,7 +103,12 @@ const artistClaimInputs = new Set([
   'apps/web/lib/synthetic/prodcert-identities.ts',
 ]);
 
+const playlistDraftServerStory =
+  '/iframe.html?id=admin-playlist-drafts--populated&viewMode=story';
+
 export function resolveStoryCaptureRoute(file, changedFiles = []) {
+  if (file === 'apps/web/lib/playlist-drafts/drafts.server.ts')
+    return playlistDraftServerStory;
   if (contentStressInputs.has(file))
     return '/iframe.html?id=design-system-content-stress--matrix&viewMode=story';
   if (file === 'apps/web/app/api/creator/route.ts')

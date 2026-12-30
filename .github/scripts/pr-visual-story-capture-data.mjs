@@ -260,6 +260,39 @@ export const pageStories = [
     'apps/web/lib/notifications/client.ts',
     'pages-fan-notifications--subscribe-confirmation',
   ],
+  // Ovie privacy lock blocks `/app/ov/playlists`; staff draft UI ships in Storybook.
+  [
+    'apps/web/app/app/(shell)/admin/playlists/page.tsx',
+    'admin-playlist-drafts--populated',
+  ],
+  [
+    'apps/web/app/app/(shell)/admin/playlists/PlaylistDrafts.tsx',
+    'admin-playlist-drafts--populated',
+  ],
+  [
+    'apps/web/app/app/(shell)/admin/playlists/draft-actions.ts',
+    'admin-playlist-drafts--populated',
+  ],
+  [
+    'apps/web/lib/playlist-drafts/drafts.server.ts',
+    'admin-playlist-drafts--populated',
+  ],
+  [
+    'apps/web/.storybook/stories/playlist-drafts/staff.stories.tsx',
+    'admin-playlist-drafts--populated',
+  ],
+  [
+    'apps/web/lib/playlist-drafts/document.ts',
+    'playlists-private-draft--populated',
+  ],
+  [
+    'apps/web/.storybook/stories/playlist-drafts/document.stories.tsx',
+    'playlists-private-draft--populated',
+  ],
+  [
+    'apps/web/.storybook/stories/playlist-drafts/drawer.stories.tsx',
+    'playlists-submission-preview--populated',
+  ],
 ];
 
 /**

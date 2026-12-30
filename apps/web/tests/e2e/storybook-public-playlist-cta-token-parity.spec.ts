@@ -24,6 +24,111 @@ const SPOTIFY_PLAYLIST_ID = '37i9dQZF1DXcBWIGoYBM5M';
 const SPOTIFY_URL = `https://open.spotify.com/playlist/${SPOTIFY_PLAYLIST_ID}`;
 const CTA = 'a[href^="https://open.spotify.com/playlist/"]';
 
+for (const [browser, width, height] of [
+  ['Instagram', 390, 844],
+  ['TikTok', 390, 844],
+  ['Desktop', 1440, 900],
+] as const) {
+  test.describe(`Private playlist draft in ${browser}`, () => {
+    test.use({
+      viewport: { width, height },
+      colorScheme: 'dark',
+      userAgent: `Mozilla/5.0 AppleWebKit/605.1.15 ${browser}`,
+    });
+    test('opens and closes the preview without a usable input, storage write or request', async ({
+      page,
+    }) => {
+      await page.addInitScript(() =>
+        localStorage.setItem('jovie-theme-storybook', 'dark')
+      );
+      await page.route('https://open.spotify.com/**', route => route.abort());
+      if (width === 390) {
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+      }
+      await page.goto(
+        '/iframe.html?id=playlists-private-draft--populated&viewMode=story'
+      );
+      const frame = page.frameLocator('iframe[title="Private draft"]');
+      await expect(
+        frame.getByRole('heading', { name: 'After the Last Ferry' })
+      ).toBeVisible();
+      await expect(frame.getByRole('link', { name: 'Listen' })).toBeVisible();
+      await expect(frame.locator('img')).toHaveJSProperty('complete', true);
+      await expect(frame.locator('img')).not.toHaveJSProperty(
+        'naturalWidth',
+        0
+      );
+      const requests: string[] = [];
+      page.on('request', request => {
+        if (request.frame().parentFrame()) requests.push(request.method());
+      });
+      const storage = () =>
+        frame
+          .locator('body')
+          .evaluate(() => JSON.stringify([localStorage, sessionStorage]));
+      const before = await storage();
+      await frame.getByRole('button', { name: 'Submit a Song' }).click();
+      const dialog = frame.getByRole('dialog');
+      await expect(dialog).toBeVisible();
+      await expect(
+        dialog.getByText("Preview. Songs can't be sent yet.")
+      ).toBeVisible();
+      await expect(
+        dialog.getByRole('button', { name: 'Submit a Song' })
+      ).toBeDisabled();
+      await expect(
+        dialog.locator(
+          'form, input:enabled, textarea:enabled, [contenteditable]'
+        )
+      ).toHaveCount(0);
+      await dialog.getByRole('button', { name: 'Close' }).click();
+      await expect(dialog).toBeHidden();
+      expect(await storage()).toBe(before);
+      expect(requests).toEqual([]);
+      await page.goto(
+        '/iframe.html?id=playlists-private-draft--extended-title&viewMode=story'
+      );
+      await expect(
+        frame.getByRole('heading', { name: /Where the ferry turns 🌊/ })
+      ).toBeVisible();
+      expect(
+        await frame
+          .locator('body')
+          .evaluate(body => body.scrollWidth <= window.innerWidth)
+      ).toBe(true);
+    });
+  });
+}
+
+test('staff can create and revoke an invented draft without an email field', async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem('jovie-theme-storybook', 'dark')
+  );
+  await page.goto(
+    '/iframe.html?id=admin-playlist-drafts--populated&viewMode=story'
+  );
+  await expect(page.getByText('After the Last Ferry')).toBeVisible();
+  await expect(page.locator('input')).toHaveCount(3);
+  await page
+    .getByLabel('Playlist link')
+    .fill('https://open.spotify.com/playlist/ExamplePlaylist0000001');
+  await page.getByLabel('Playlist name').fill('New Moon');
+  await page.getByLabel('Curator name').fill('Indigo Vale');
+  await page.getByRole('button', { name: 'Create' }).click();
+  const created = page.getByRole('listitem').filter({ hasText: 'New Moon' });
+  await created.getByRole('button', { name: 'Copy Link' }).click();
+  await expect(
+    page.getByText('This link expired or was switched off.')
+  ).toBeVisible();
+  await created.getByRole('button', { name: 'Switch Off' }).click();
+  await created.getByRole('button', { name: 'Confirm Switch Off' }).click();
+  await expect(created).toHaveCount(0);
+  await expect(page.getByText('After the Last Ferry')).toBeVisible();
+});
+
 /** Measured shipped behaviour: light rests opaque, dark rests at 90% alpha. */
 const REST_ALPHA: Record<'light' | 'dark', number> = {
   light: 255,

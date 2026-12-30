@@ -1,6 +1,6 @@
 {
-  "id": "1b11ef9e-3d24-4a82-952f-e2434a45229a",
-  "prevId": "fad8a6a5-0483-4691-992f-4b05f6aa9bb1",
+  "id": "27b2a389-b330-4608-8a03-cfe15613c599",
+  "prevId": "69afc36e-4154-4cf5-928d-af4535f993b1",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -13989,6 +13989,18 @@
         "spotify_id": {
           "name": "spotify_id",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "spotify_release_sync_attempted_at": {
+          "name": "spotify_release_sync_attempted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "spotify_release_synced_at": {
+          "name": "spotify_release_synced_at",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },
@@ -31548,6 +31560,96 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.playlist_drafts": {
+      "name": "playlist_drafts",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "token_digest": {
+          "name": "token_digest",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "encrypted_token": {
+          "name": "encrypted_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "playlist_id": {
+          "name": "playlist_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "curator": {
+          "name": "curator",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now() + interval '1440 hours'"
+        },
+        "disabled_at": {
+          "name": "disabled_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "playlist_drafts_token_digest_unique": {
+          "name": "playlist_drafts_token_digest_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "token_digest"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "playlist_draft_lifetime": {
+          "name": "playlist_draft_lifetime",
+          "value": "\"playlist_drafts\".\"expires_at\" = \"playlist_drafts\".\"created_at\" + interval '1440 hours'"
+        },
+        "playlist_draft_spotify_id": {
+          "name": "playlist_draft_spotify_id",
+          "value": "\"playlist_drafts\".\"playlist_id\" ~ '^[a-zA-Z0-9]{22}$'"
+        },
+        "playlist_draft_names": {
+          "name": "playlist_draft_names",
+          "value": "char_length(\"playlist_drafts\".\"title\") between 1 and 240 and char_length(\"playlist_drafts\".\"curator\") between 1 and 120 and position('@' in \"playlist_drafts\".\"title\") = 0 and position('@' in \"playlist_drafts\".\"curator\") = 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.pre_save_tokens": {
       "name": "pre_save_tokens",
       "schema": "",
@@ -43785,6 +43887,493 @@
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
+    },
+    "public.creator_video_placement_imports": {
+      "name": "creator_video_placement_imports",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "creator_profile_id": {
+          "name": "creator_profile_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source_format": {
+          "name": "source_format",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "observed_at": {
+          "name": "observed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "row_count": {
+          "name": "row_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "imported_row_count": {
+          "name": "imported_row_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "unmatched_row_count": {
+          "name": "unmatched_row_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rejected_row_count": {
+          "name": "rejected_row_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "imported_by_user_id": {
+          "name": "imported_by_user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "creator_video_placement_imports_profile_idx": {
+          "name": "creator_video_placement_imports_profile_idx",
+          "columns": [
+            {
+              "expression": "creator_profile_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "creator_video_placement_imports_creator_profile_id_creator_profiles_id_fk": {
+          "name": "creator_video_placement_imports_creator_profile_id_creator_profiles_id_fk",
+          "tableFrom": "creator_video_placement_imports",
+          "tableTo": "creator_profiles",
+          "columnsFrom": [
+            "creator_profile_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "creator_video_placement_imports_source_check": {
+          "name": "creator_video_placement_imports_source_check",
+          "value": "\"creator_video_placement_imports\".\"source\" = 'thematic'"
+        },
+        "creator_video_placement_imports_format_check": {
+          "name": "creator_video_placement_imports_format_check",
+          "value": "\"creator_video_placement_imports\".\"source_format\" = 'csv'"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "public.creator_video_placement_snapshots": {
+      "name": "creator_video_placement_snapshots",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "creator_profile_id": {
+          "name": "creator_profile_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "placement_id": {
+          "name": "placement_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "import_id": {
+          "name": "import_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "observed_at": {
+          "name": "observed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "view_count": {
+          "name": "view_count",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "creator_video_placement_snapshots_observation_unique": {
+          "name": "creator_video_placement_snapshots_observation_unique",
+          "columns": [
+            {
+              "expression": "placement_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "source",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "observed_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "creator_video_placement_snapshots_profile_idx": {
+          "name": "creator_video_placement_snapshots_profile_idx",
+          "columns": [
+            {
+              "expression": "creator_profile_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "creator_video_placement_snapshots_creator_profile_id_creator_profiles_id_fk": {
+          "name": "creator_video_placement_snapshots_creator_profile_id_creator_profiles_id_fk",
+          "tableFrom": "creator_video_placement_snapshots",
+          "tableTo": "creator_profiles",
+          "columnsFrom": [
+            "creator_profile_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "creator_video_placement_snapshots_placement_id_creator_video_placements_id_fk": {
+          "name": "creator_video_placement_snapshots_placement_id_creator_video_placements_id_fk",
+          "tableFrom": "creator_video_placement_snapshots",
+          "tableTo": "creator_video_placements",
+          "columnsFrom": [
+            "placement_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "creator_video_placement_snapshots_import_id_creator_video_placement_imports_id_fk": {
+          "name": "creator_video_placement_snapshots_import_id_creator_video_placement_imports_id_fk",
+          "tableFrom": "creator_video_placement_snapshots",
+          "tableTo": "creator_video_placement_imports",
+          "columnsFrom": [
+            "import_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "creator_video_placement_snapshots_view_count_check": {
+          "name": "creator_video_placement_snapshots_view_count_check",
+          "value": "\"creator_video_placement_snapshots\".\"view_count\" IS NULL OR \"creator_video_placement_snapshots\".\"view_count\" >= 0"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "public.creator_video_placements": {
+      "name": "creator_video_placements",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "creator_profile_id": {
+          "name": "creator_profile_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "recording_id": {
+          "name": "recording_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "platform": {
+          "name": "platform",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "platform_video_id": {
+          "name": "platform_video_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "video_url": {
+          "name": "video_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "video_title": {
+          "name": "video_title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "channel_id": {
+          "name": "channel_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "channel_name": {
+          "name": "channel_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "published_at": {
+          "name": "published_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source_song_title": {
+          "name": "source_song_title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "availability": {
+          "name": "availability",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'available'"
+        },
+        "first_observed_at": {
+          "name": "first_observed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "last_observed_at": {
+          "name": "last_observed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "creator_video_placements_identity_unique": {
+          "name": "creator_video_placements_identity_unique",
+          "columns": [
+            {
+              "expression": "creator_profile_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "recording_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "platform",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "platform_video_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "creator_video_placements_recording_idx": {
+          "name": "creator_video_placements_recording_idx",
+          "columns": [
+            {
+              "expression": "creator_profile_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "recording_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "creator_video_placements_creator_profile_id_creator_profiles_id_fk": {
+          "name": "creator_video_placements_creator_profile_id_creator_profiles_id_fk",
+          "tableFrom": "creator_video_placements",
+          "tableTo": "creator_profiles",
+          "columnsFrom": [
+            "creator_profile_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "creator_video_placements_recording_id_discog_recordings_id_fk": {
+          "name": "creator_video_placements_recording_id_discog_recordings_id_fk",
+          "tableFrom": "creator_video_placements",
+          "tableTo": "discog_recordings",
+          "columnsFrom": [
+            "recording_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "creator_video_placements_platform_check": {
+          "name": "creator_video_placements_platform_check",
+          "value": "\"creator_video_placements\".\"platform\" = 'youtube'"
+        },
+        "creator_video_placements_availability_check": {
+          "name": "creator_video_placements_availability_check",
+          "value": "\"creator_video_placements\".\"availability\" IN ('available', 'unavailable')"
+        }
+      },
+      "isRLSEnabled": true
     },
     "public.merch_rights_checks": {
       "name": "merch_rights_checks",
