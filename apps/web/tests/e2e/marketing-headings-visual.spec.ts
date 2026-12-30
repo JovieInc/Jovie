@@ -17,8 +17,24 @@ function readBaseline(path: string): string[] {
   return values;
 }
 
+async function sitemapGet(page: Page, path: string) {
+  const backoffMs = [0, 500, 1000, 2000, 3000];
+  let response = await page.request.get(path);
+  for (let i = 1; i < backoffMs.length; i++) {
+    if (
+      response.status() === 200 ||
+      ![502, 503, 504].includes(response.status())
+    ) {
+      break;
+    }
+    await page.waitForTimeout(backoffMs[i]!);
+    response = await page.request.get(path);
+  }
+  return response;
+}
+
 async function sitemapLocations(page: Page, path: string): Promise<string[]> {
-  const response = await page.request.get(path);
+  const response = await sitemapGet(page, path);
   expect(response.status()).toBe(200);
   const locs = Array.from(
     (await response.text()).matchAll(/<loc>([^<]+)<\/loc>/g),
