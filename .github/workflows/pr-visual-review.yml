@@ -533,6 +533,14 @@ jobs:
             fi
             if [ "${CHECK_HEADINGS:-}" = true ]; then
               pnpm exec tsx scripts/write-pr-heading-matrix-env.ts
+              # GITHUB_ENV applies to later steps only; export for this step's Playwright run.
+              while IFS= read -r env_line; do
+                case "$env_line" in
+                  MARKETING_HEADING_MATRIX_*)
+                    export "$env_line"
+                    ;;
+                esac
+              done < "$GITHUB_ENV"
             fi
             cd "$GITHUB_WORKSPACE"
           fi

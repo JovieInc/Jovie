@@ -331,6 +331,11 @@ test('PR visual review lane runs the same exact marketing route spec on PRs, uns
     /write-pr-heading-matrix-env\.ts/,
     'PR heading matrix must scope routes via write-pr-heading-matrix-env.ts'
   );
+  assert.match(
+    capture.run,
+    /MARKETING_HEADING_MATRIX_\*\)/,
+    'PR heading matrix must export scoped env in-step for Playwright'
+  );
 });
 test('full heading matrix runs post-merge on main and nightly, not merge-queue full scope', () => {
   const workflow = load(

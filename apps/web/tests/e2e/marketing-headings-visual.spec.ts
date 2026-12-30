@@ -157,6 +157,8 @@ async function checkRouteOnFreshPage(
   scope: HeadingMatrixScope
 ) {
   const page = await context.newPage();
+  // screenshots project caps actionTimeout at 30s; matrix waits need more on CI.
+  page.setDefaultTimeout(scope === 'pr' ? 60_000 : 90_000);
   try {
     return await checkRoute(page, route, scope);
   } finally {

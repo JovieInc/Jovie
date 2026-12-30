@@ -83,7 +83,10 @@ export function headingMatrixConcurrency(): number {
     10
   );
   if (Number.isFinite(n) && n >= 1 && n <= 8) return n;
-  return headingMatrixScope() === 'pr' ? 6 : DEFAULT_HEADING_MATRIX_CONCURRENCY;
+  if (headingMatrixScope() === 'pr') {
+    return process.env.CI ? 3 : 6;
+  }
+  return DEFAULT_HEADING_MATRIX_CONCURRENCY;
 }
 
 export async function mapWithConcurrency<T, R>(
