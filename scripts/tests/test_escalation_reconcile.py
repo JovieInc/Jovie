@@ -88,7 +88,7 @@ class ReconcileTest(unittest.TestCase):
             change(data)
             (self.state / "fix-attempts.json").write_text(json.dumps(data))
         receipt = er.reconcile(self.state, [pr(1), pr(2), pr(3), pr(4)], PROVIDERS, update_attempts=update,
-                               remove_label=lambda n: removed.append(n) or True, now=NOW, slots=slots)
+                               remove_label=lambda row: removed.append(row["number"]) or True, now=NOW, slots=slots)
         self.assertEqual(removed, [1])
         self.assertEqual((receipt["orphan"], receipt["stale"], receipt["live"], receipt["surfaced"]), ([1], [2], 0, 1))
         self.assertEqual(receipt["skipped"], [3])
@@ -112,16 +112,16 @@ class ReconcileTest(unittest.TestCase):
         held = {**pr(1), "labels": [{"name": "hold"}]}
         with unittest.mock.patch.dict("os.environ", {"LANES_ESCALATION_SKIP": "1, 99"}):
             receipt = er.reconcile(self.state, [pr(1)], PROVIDERS, update_attempts=lambda c: None,
-                                   remove_label=lambda n: removed.append(n) or True, now=NOW, slots=slots)
+                                   remove_label=lambda row: removed.append(row["number"]) or True, now=NOW, slots=slots)
         self.assertEqual((removed, receipt["skipped"]), ([], [1]))
         for row in (fresh, held):
             receipt = er.reconcile(self.state, [row], PROVIDERS, update_attempts=lambda c: None,
-                                   remove_label=lambda n: removed.append(n) or True, now=NOW, slots=slots)
+                                   remove_label=lambda row: removed.append(row["number"]) or True, now=NOW, slots=slots)
             self.assertEqual((removed, receipt["skipped"]), ([], [1]))
 
     def test_failed_label_removal_is_retried_not_journaled(self):
         receipt = er.reconcile(self.state, [pr(1)], PROVIDERS, update_attempts=lambda c: None,
-                               remove_label=lambda n: False, now=NOW, slots=slots)
+                               remove_label=lambda row: False, now=NOW, slots=slots)
         self.assertEqual(receipt["orphan"], [])
         self.assertEqual(receipt["errors"], ["1:label"])
 
@@ -142,13 +142,51 @@ class ReconcileTest(unittest.TestCase):
 
 
 class CurrentHeadProgressTest(unittest.TestCase):
+    def test_unverified_changed_queued_or_newly_held_head_never_loses_a_label(self):
+        row = {**pr(1), "labels": [er.LABEL, "lane-fix-red"]}
+        live = {"number": 1, "state": "OPEN", "headRefOid": HEAD, "isCrossRepository": False,
+                "isInMergeQueue": False, "labels": {"nodes": [{"name": name} for name in row["labels"]],
+                                                    "pageInfo": {"hasNextPage": False}}}
+        for change in ({"isInMergeQueue": True}, {"headRefOid": OLD_HEAD}, {"state": "CLOSED"},
+                       {"labels": {**live["labels"], "nodes": [{"name": "hold"}]}}, {"labels": None}, {}):
+            payload = json.dumps({"data": {"repository": {"pullRequest": {**live, **change}}}})
+            gh = unittest.mock.Mock(return_value=CompletedProcess([], 0, payload))
+            self.assertEqual(er.remove_label_via(gh)(row), not change)
+            self.assertEqual(gh.call_count, 1 if change else 2)
+            if not change:
+                self.assertEqual(gh.call_args.args[0][-1], "repos/JovieInc/Jovie/issues/1/labels/lane-fix-escalating")
+
+    def test_only_proven_external_replacement_can_leave_a_surfaced_generation(self):
+        row = {**pr(1), "labels": ["lane-fix-red", "lane-fix-exhausted"]}
+        old = {"sha": OLD_HEAD, "count": 3, "escalated": True}
+        for record in ({}, {"escalated": True}, {**old, "sha": HEAD}, {**old, "pushed": True},
+                       {**old, "pushedHead": HEAD}, {**old, "at": NOW - 10}, {**old, "count": 0}):
+            with self.subTest(record=record):
+                self.assertEqual(self.run_reconcile(row, record)[1:], ([], []))
+        receipt, removed, journal = self.run_reconcile(row, old)
+        self.assertEqual((receipt["orphan"], removed, journal[0]["head"]), ([1], [1], HEAD))
+
+    def test_never_release_a_park_fork_or_protected_head(self):
+        for override in ({"isDraft": True, "body": "<!-- jovie-auto-ready: park -->"},
+                         {"labels": ["Do-Not-Ready"]}, {"labels": ["queue-poison"]},
+                         {"isCrossRepository": True}, {"isInMergeQueue": True}):
+            with self.subTest(override=override):
+                self.assertEqual(self.run_reconcile({**pr(1), **override})[1:], ([], []))
+
+    def test_exhausted_handoff_names_the_exact_head_instead_of_promising_a_default(self):
+        import remediation
+        body = remediation.surface_body(pr(1), {"cls": "fixable-by-model"}, "ladder-exhausted")
+        self.assertIn(f"`{HEAD}`", body)
+        self.assertIn("draft", body)
+        self.assertNotIn("a default ships", body)
+
     def run_reconcile(self, row, record=None):
         with tempfile.TemporaryDirectory() as tmp:
             state = Path(tmp)
             (state / "fix-attempts.json").write_text(json.dumps({"1": record or {}}))
             removed = []
             receipt = er.reconcile(state, [row], PROVIDERS, update_attempts=self.fail,
-                                   remove_label=lambda n: removed.append(n) or True, now=NOW, slots=slots)
+                                   remove_label=lambda item: removed.append(item["number"]) or True, now=NOW, slots=slots)
             journal = state / "runs/escalation-reconcile.jsonl"
             return receipt, removed, [json.loads(line) for line in journal.read_text().splitlines()] if journal.exists() else []
 
