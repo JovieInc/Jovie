@@ -227,7 +227,7 @@ RELEASE_EXTRAS = ["scripts/shipping_origin.py", "scripts/hostops/install-lane-ho
                   "scripts/lib/product-lane-classifier.mjs",
                   "scripts/lib/pr-size-guard-policy.mjs", "scripts/lib/repo-hygiene-limits.mjs",
                   "scripts/lib/pre-land-changelog.mjs", "scripts/version-fanout-guard.mjs", "scripts/drain-pr-queue.sh", "scripts/ci-merge-queue-check.mjs",
-                  "scripts/merge-queue-backend.mjs", "scripts/lib/merge-queue-guard.mjs", "scripts/lib/ruleset-drift-report.mjs",
+                  "scripts/merge-queue-backend.mjs", "scripts/lib/merge-queue-guard.mjs", "scripts/lib/required-merge-statuses.mjs", "scripts/lib/ruleset-drift-report.mjs",
                   "scripts/lib/auto-ready-provenance.mjs", "scripts/lib/writer-owned-pr-promotion.mjs",
                   ".nvmrc", "pnpm-lock.yaml", "packages/agent-transport-contracts/work-order.ts",
                   "scripts/backlog-orchestrator/summer-triage-assessment-client.mjs",

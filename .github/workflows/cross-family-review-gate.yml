@@ -8,7 +8,7 @@ name: Cross-Family Review Gate
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, edited]
+    types: [opened, synchronize, reopened, edited]
     branches: [main]
   pull_request_review:
     types: [submitted, dismissed]
@@ -42,11 +42,15 @@ jobs:
       issues: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: github.event_name == 'merge_group'
         with:
-          ref: ${{ github.event.merge_group.head_sha }}
+          ref: ${{ github.event_name == 'merge_group' && github.event.merge_group.head_sha || github.sha }}
           fetch-depth: 1
           persist-credentials: false
+
+      - name: Set up pinned Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
 
       - name: Evaluate cross-family review gate
         # github-token-budget: 3 calls/run - PR metadata, reviews, and issue comments via api-client gh.
