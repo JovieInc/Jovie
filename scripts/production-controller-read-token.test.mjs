@@ -21,6 +21,7 @@ const READ_JOBS = {
   'release-source': 'source',
   'coalesce-production': 'coalesce',
   'authorize-production': 'authorize',
+  'post-merge-required-suites': 'post-merge-suites',
   'production-verified': 'current',
 };
 

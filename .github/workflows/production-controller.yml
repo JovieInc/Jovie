@@ -1,5 +1,7 @@
 name: Production Controller
 # Invariant consumer: JOV-INV-010. JOV-INV-029: merge is not activation.
+# Post-merge required suites (full route matrix, visual review, a11y) must be
+# green on the exact SHA before Production Release. A red suite refuses promote.
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Symphony
 # capability-gap: Event-driven supersession must read live main and the
@@ -886,6 +888,7 @@ jobs:
               echo "authorized=true"
             } >> "$GITHUB_OUTPUT"
             echo "Authorized production from exact CI run $source_run_id attempt $source_run_attempt over deployed range $deployed_sha..$EXPECTED_SHA (Web=$run_web bind=$web_bind_reason)."
+            echo "Post-merge required suites are enforced by post-merge-required-suites before Production Release."
             exit 0
 
       - name: Preserve cumulative production lane evidence
@@ -921,10 +924,48 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  production-release:
-    name: Production Release
+  post-merge-required-suites:
+    name: Require post-merge suites before production
     needs: [authorize-production]
     if: ${{ always() && needs.authorize-production.result == 'success' && needs.authorize-production.outputs.authorized == 'true' && needs.authorize-production.outputs.run_web == 'true' && needs.authorize-production.outputs.release_lane != 'not_applicable' && needs.authorize-production.outputs.release_unattended_allowed == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Mint read-only Jovie Bot token for release reads
+        id: read-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.JOVIE_BOT_APP_ID }}
+          private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
+          permission-actions: read
+          permission-contents: read
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.authorize-production.outputs.expected_sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
+        uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v4.4.0
+        with: {node-version: 24.24.0}
+      - name: Refuse a SHA whose post-merge required suites are red
+        id: post-merge-suites
+        env:
+          GH_TOKEN: ${{ steps.read-token.outputs.token }}
+          EXPECTED_SHA: ${{ needs.authorize-production.outputs.expected_sha }}
+        run: >-
+          node .github/scripts/post-merge-required-suites.mjs
+          --repo "$GITHUB_REPOSITORY" --sha "$EXPECTED_SHA"
+          --boundary authorize --wait-seconds 3300 --mode production
+
+  production-release:
+    name: Production Release
+    needs: [authorize-production, post-merge-required-suites]
+    if: ${{ always() && needs.authorize-production.result == 'success' && needs.post-merge-required-suites.result == 'success' && needs.authorize-production.outputs.authorized == 'true' && needs.authorize-production.outputs.run_web == 'true' && needs.authorize-production.outputs.release_lane != 'not_applicable' && needs.authorize-production.outputs.release_unattended_allowed == 'true' }}
     uses: ./.github/workflows/production-release.yml
     permissions:
       contents: read

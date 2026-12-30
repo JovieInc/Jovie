@@ -89,6 +89,9 @@ clears a receipt on unknown evidence. The report-only state is retained as a
    `authorize-production` revalidates CI, scoped fleet admission, product-lane
    routing, release risk, and staging evidence. Staging proof can be carried
    from an ancestor only through the controller's lineage/range validation.
+   `post-merge-required-suites` then waits on the exact SHA's full route
+   matrix, post-merge visual review, and a11y. A red, cancelled, timed-out, or
+   missing applicable suite refuses Production Release.
 2. The controller holds the non-cancelling `production-mutation` FIFO through
    promotion, centralized rollback, post-deploy probes, and finalization.
    Staging has its own FIFO; production does not redeploy staging. Before work,

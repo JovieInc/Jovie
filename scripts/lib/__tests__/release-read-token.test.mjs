@@ -19,8 +19,11 @@ const release = /** @type {any} */ (
 // Production environment, so its secret contract (JOV-7237) admits JOVIE_BOT_PRIVATE_KEY.
 describe('production release evidence reads', () => {
   it.each([
-    ['migrate-production', ['predecessor-verdict']],
-    ['promote-production', ['journey-gate', 'predecessor-verdict']],
+    ['migrate-production', ['predecessor-verdict', 'post-merge-suites']],
+    [
+      'promote-production',
+      ['journey-gate', 'predecessor-verdict', 'post-merge-suites'],
+    ],
   ])('%s reads with a read-only App token', (jobId, stepIds) => {
     const steps = release[jobId].steps;
     const mintAt = steps.findIndex(s => s.id === 'read-token');

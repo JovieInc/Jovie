@@ -2,8 +2,9 @@ name: Visual & A11y Tests
 
 # Storybook axe lane (JOV-4042). Playwright page-level visual compare lives in
 # visual-regression.yml (self-healing baselines + admin surfaces). This workflow
-# stays Storybook-only to avoid double Neon/build cost. It is deep evidence, so
-# source PRs and main releases never wait on it.
+# stays Storybook-only to avoid double Neon/build cost. Source PRs do not wait
+# on it. Production Controller waits on this workflow for the exact main SHA
+# before promotion; a red run refuses the deploy.
 on:
   # Shared render inputs refresh the existing capture job. The older matrix
   # keeps its eligibility; new inputs do not fan out to sixteen shards.

@@ -4213,7 +4213,7 @@ describe('production promotion exact-artifact contract', () => {
       "if: ${{ steps.final-current.outputs.is_current == 'true' }}"
     );
     expect(promoteStep).toContain(
-      "if: ${{ steps.final-current.outputs.is_current == 'true' && steps.journey-gate.outcome == 'success' }}"
+      "if: ${{ steps.final-current.outputs.is_current == 'true' && steps.journey-gate.outcome == 'success' && steps.post-merge-suites.outcome == 'success' }}"
     );
     expect(promoteJob).toContain(
       'promotion_sha: ${{ steps.promote.outputs.promotion_sha || steps.final-current.outputs.superseded_sha || steps.mutation-head.outputs.superseded_sha }}'

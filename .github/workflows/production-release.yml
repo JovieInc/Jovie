@@ -850,6 +850,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.expected_sha }}
+          fetch-depth: 2
           persist-credentials: false
       # Release reads use the Jovie Bot App's own REST bucket: GITHUB_TOKEN is shared by every
       # workflow and planned past its hourly limit, so a quota deferral here failed releases closed.
@@ -871,6 +872,15 @@ jobs:
           node .github/scripts/production-predecessor-verdict.mjs
           --repo "$GITHUB_REPOSITORY" --predecessor-sha "$PREDECESSOR_SHA"
           --release-sha "$RELEASE_SHA" --boundary migrate
+      - name: Require post-merge suites PASS before migration
+        id: post-merge-suites
+        env:
+          GH_TOKEN: ${{ steps.read-token.outputs.token }}
+          RELEASE_SHA: ${{ inputs.expected_sha }}
+        run: >-
+          node .github/scripts/post-merge-required-suites.mjs
+          --repo "$GITHUB_REPOSITORY" --sha "$RELEASE_SHA"
+          --boundary migrate --wait-seconds 0 --mode production
       - uses: ./.github/actions/setup-node-pnpm
       - uses: ./.github/actions/setup-doppler
       - name: Require production migration credential
@@ -959,6 +969,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.expected_sha }}
+          fetch-depth: 2
           persist-credentials: false
       # The production SBOM (`pnpm licenses list`) reads package index files
       # from the pnpm store. An exact node_modules cache hit restores the tree
@@ -1830,12 +1841,23 @@ jobs:
           --repo "$GITHUB_REPOSITORY" --predecessor-sha "$PREDECESSOR_SHA"
           --release-sha "$RELEASE_SHA" --boundary promote
 
+      - name: Require post-merge suites PASS before promotion
+        id: post-merge-suites
+        if: ${{ steps.final-current.outputs.is_current == 'true' && steps.journey-gate.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ steps.read-token.outputs.token }}
+          RELEASE_SHA: ${{ inputs.expected_sha }}
+        run: >-
+          node .github/scripts/post-merge-required-suites.mjs
+          --repo "$GITHUB_REPOSITORY" --sha "$RELEASE_SHA"
+          --boundary promote --wait-seconds 0 --mode production
+
       - name: Promote staged production deployment
         id: promote
         # JOV-1958 lineage predicate. Quoted, not a second condition: characters
         # outside ${{ }} make a GitHub if always true (actions/runner#1173).
         # if: ${{ steps.final-current.outputs.is_current == 'true' }}
-        if: ${{ steps.final-current.outputs.is_current == 'true' && steps.journey-gate.outcome == 'success' }}
+        if: ${{ steps.final-current.outputs.is_current == 'true' && steps.journey-gate.outcome == 'success' && steps.post-merge-suites.outcome == 'success' }}
         timeout-minutes: 15
         env:
           GH_TOKEN: ${{ github.token }}

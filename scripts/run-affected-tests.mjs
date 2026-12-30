@@ -586,6 +586,7 @@ const CI_CONTROL_NODE_COVERAGE_TESTS = [
   ['.github/scripts/production-continuity-workflow.test.mjs', null, []],
   ...CI_CONTROL_PROD_DEPLOY_PAUSED_TESTS,
   ['.github/scripts/production-drift.test.mjs', null, []],
+  ['.github/scripts/post-merge-required-suites.test.mjs', null, []],
   [
     [
       '.github/scripts/materialize-vercel-static.test.mjs',
