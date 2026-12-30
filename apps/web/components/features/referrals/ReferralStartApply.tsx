@@ -1,4 +1,3 @@
-// @coverage-via apps/web/tests/unit/app/start-page.test.tsx
 'use client';
 
 import { useSearchParams } from 'next/navigation';
