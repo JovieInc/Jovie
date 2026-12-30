@@ -59,3 +59,12 @@ jobs:
             exit 0
           fi
           node scripts/agent-context/connector-first-main-intake.mjs
+
+      - name: Report outcome
+        if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name != 'workflow_dispatch' }}
+        uses: ./.github/actions/report-outcome
+        with:
+          conclusion: ${{ job.status }}
+          setup-node: 'false'
+          linear-api-key: ${{ secrets.LINEAR_API_KEY }}
+          intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
