@@ -1,0 +1,184 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+
+import {
+  collectNewFiles,
+  evaluateViolations,
+  isAuditedPath,
+  main,
+  parseNewFiles,
+  schedulerIdsFromJson,
+} from './owned-orchestration-growth-guard.mjs';
+
+const ids = (...values) => new Set(values);
+
+test('a new file under an audited prefix fails', () => {
+  const errors = evaluateViolations({
+    newFiles: ['scripts/ovie-factory/new-dispatch.mts'],
+    baseSchedulerIds: ids('gem:lanes-tick'),
+    headSchedulerIds: ids('gem:lanes-tick'),
+  });
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /scripts\/ovie-factory\/new-dispatch\.mts/);
+});
+
+test('a new dispatcher, queue, or controller outside those prefixes still fails', () => {
+  for (const file of [
+    'scripts/merge-queue-intake.mjs',
+    '.github/workflows/cross-family-enroll-hold.yml',
+    'workers/new-cron-hub/wrangler.toml',
+    'apps/web/scripts/overnight-qa-controller.ts',
+  ]) {
+    const errors = evaluateViolations({
+      newFiles: [file],
+      baseSchedulerIds: ids(),
+      headSchedulerIds: ids(),
+    });
+    assert.equal(errors.length, 1, file);
+  }
+});
+
+test('editing an existing audited file is not a new file', () => {
+  const errors = evaluateViolations({
+    newFiles: [],
+    baseSchedulerIds: ids('gem:lanes-tick'),
+    headSchedulerIds: ids('gem:lanes-tick'),
+  });
+  assert.equal(errors.length, 0);
+});
+
+test('deleting or shrinking the scheduler registry passes', () => {
+  const errors = evaluateViolations({
+    newFiles: [],
+    baseSchedulerIds: ids('gem:lanes-tick', 'mac:ops-tick'),
+    headSchedulerIds: ids('gem:lanes-tick'),
+  });
+  assert.equal(errors.length, 0);
+});
+
+test('a new scheduler registry id fails', () => {
+  const errors = evaluateViolations({
+    newFiles: [],
+    baseSchedulerIds: ids('gem:lanes-tick'),
+    headSchedulerIds: ids('gem:lanes-tick', 'cloudflare:new-hub'),
+  });
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /cloudflare:new-hub/);
+});
+
+test('product clocks, UI controllers, tests, and this guard stay out of scope', () => {
+  for (const file of [
+    'apps/web/lib/ingestion/scheduler.ts',
+    'apps/web/app/api/cron/queue-tick/route.ts',
+    'scripts/skill-evals/schedule.mjs',
+    'scripts/lanes/lane_runner.test.py',
+    'scripts/owned-orchestration-growth-guard.mjs',
+    'scripts/owned-orchestration-growth-guard.contract.test.mjs',
+    'apps/web/components/QueueController.tsx',
+  ]) {
+    assert.equal(isAuditedPath(file), false, file);
+  }
+});
+
+test('parseNewFiles treats adds and rename destinations as new', () => {
+  assert.deepEqual(
+    parseNewFiles(
+      [
+        'A\tscripts/lanes/new.py',
+        'R100\tscripts/old.py\tscripts/lanes/moved.py',
+        'M\tscripts/lanes/lane_runner.py',
+      ].join('\n')
+    ),
+    ['scripts/lanes/new.py', 'scripts/lanes/moved.py']
+  );
+});
+
+test('schedulerIdsFromJson reads platform and grandfathered ids', () => {
+  const parsed = schedulerIdsFromJson(
+    JSON.stringify({
+      platforms: { gem: { id: 'gem:lanes-tick' } },
+      grandfathered: ['github:jovie:production-continuity'],
+    })
+  );
+  assert.ok(parsed instanceof Set);
+  assert.deepEqual([...parsed].sort(), [
+    'gem:lanes-tick',
+    'github:jovie:production-continuity',
+  ]);
+});
+
+test('the live guard fails a fixture repo that adds a lanes dispatcher', () => {
+  const root = mkdtempSync(join(tmpdir(), 'owned-orch-'));
+  const git = (...args) => {
+    const run = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+    assert.equal(run.status, 0, run.stderr);
+    return run.stdout;
+  };
+  try {
+    git('init');
+    git('config', 'user.email', 'guard@example.test');
+    git('config', 'user.name', 'guard');
+    mkdirSync(join(root, 'canon'));
+    mkdirSync(join(root, 'scripts/lanes'), { recursive: true });
+    writeFileSync(
+      join(root, 'canon/schedulers.json'),
+      JSON.stringify({
+        platforms: { gem: { id: 'gem:lanes-tick' } },
+        grandfathered: [],
+      })
+    );
+    writeFileSync(join(root, 'scripts/lanes/lane_runner.py'), 'print(1)\n');
+    git('add', '.');
+    git('commit', '-m', 'base');
+    const base = git('rev-parse', 'HEAD').trim();
+    writeFileSync(
+      join(root, 'scripts/lanes/cloud_lane_dispatch.py'),
+      'print(2)\n'
+    );
+    git('add', '.');
+    git('commit', '-m', 'add dispatcher');
+    assert.deepEqual(collectNewFiles(root, base), [
+      'scripts/lanes/cloud_lane_dispatch.py',
+    ]);
+    assert.equal(main(root, { TURBO_SCM_BASE: base }), 1);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('the live guard passes a fixture repo that only edits an existing lanes file', () => {
+  const root = mkdtempSync(join(tmpdir(), 'owned-orch-edit-'));
+  const git = (...args) => {
+    const run = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+    assert.equal(run.status, 0, run.stderr);
+    return run.stdout;
+  };
+  try {
+    git('init');
+    git('config', 'user.email', 'guard@example.test');
+    git('config', 'user.name', 'guard');
+    mkdirSync(join(root, 'canon'));
+    mkdirSync(join(root, 'scripts/lanes'), { recursive: true });
+    writeFileSync(
+      join(root, 'canon/schedulers.json'),
+      JSON.stringify({
+        platforms: { gem: { id: 'gem:lanes-tick' } },
+        grandfathered: [],
+      })
+    );
+    writeFileSync(join(root, 'scripts/lanes/lane_runner.py'), 'print(1)\n');
+    git('add', '.');
+    git('commit', '-m', 'base');
+    const base = git('rev-parse', 'HEAD').trim();
+    writeFileSync(join(root, 'scripts/lanes/lane_runner.py'), 'print(2)\n');
+    git('add', '.');
+    git('commit', '-m', 'edit');
+    assert.equal(main(root, { TURBO_SCM_BASE: base }), 0);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

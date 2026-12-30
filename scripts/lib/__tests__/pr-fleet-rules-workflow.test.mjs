@@ -42,3 +42,21 @@ test('PR Fleet Rules checks new schedules and polling against the PR merge base'
     /TURBO_SCM_BASE="\$base" node scripts\/schedule-trigger-guard\.mjs/
   );
 });
+
+test('PR Fleet Rules fails a PR that adds a new owned scheduler, dispatcher, queue, or controller', () => {
+  const guard = workflow.split(
+    '- name: Guard new owned schedulers, dispatchers, queues, and controllers'
+  )[1];
+  assert.ok(guard, 'owned orchestration growth guard step exists');
+  const step = guard.split('- name:')[0];
+  assert.doesNotMatch(step, /^\s+(?:if|continue-on-error):/m);
+  assert.match(step, /git rev-parse --verify 'HEAD\^1\^\{commit\}'/);
+  assert.match(
+    step,
+    /TURBO_SCM_BASE="\$base" node scripts\/owned-orchestration-growth-guard\.mjs/
+  );
+  assert.match(
+    step,
+    /node --test scripts\/owned-orchestration-growth-guard\.contract\.test\.mjs/
+  );
+});
