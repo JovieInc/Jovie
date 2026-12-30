@@ -54,7 +54,7 @@ export const PRODUCT_SOURCE_GUARDS = Object.freeze([
     command:
       'node scripts/feature-map/check.mjs && node --test scripts/feature-map/check.test.mjs scripts/context-pack/generate.test.mjs',
     inputs:
-      /^(?:apps\/web\/(?:app|components|lib|tests)\/|docs\/agent-context\/feature-map|scripts\/feature-map\/)/u,
+      /^(?:apps\/web\/(?:app|components|lib|tests)\/|docs\/agent-context\/(?:feature-map|features\.md)|scripts\/feature-map\/)/u,
     prOnly: false,
   }),
   Object.freeze({
