@@ -137,6 +137,25 @@ test.describe('public profile browser admission', () => {
     const nav = page.getByTestId('profile-bottom-nav');
     await nav.getByRole('button', { name: 'Events', exact: true }).click();
     await assertClaimIntent('tour');
+
+    // The docked bar and the claim banner share the top of a phone. The bar
+    // must dock under the banner, never behind it.
+    await compactSurface
+      .getByTestId('profile-content-scroll')
+      .evaluate(region => region.scrollTo(0, region.scrollHeight));
+    await expect(compactSurface).toHaveAttribute('data-dock', 'true');
+    const bannerBox = await compactShell
+      .getByTestId('profile-shell-banner')
+      .boundingBox();
+    const barBox = await compactSurface
+      .locator('.profile-tab-strip__nav')
+      .boundingBox();
+    expect(bannerBox).not.toBeNull();
+    expect(barBox).not.toBeNull();
+    if (!bannerBox || !barBox) return;
+    expect(intersectionArea(bannerBox, barBox)).toBe(0);
+    expect(barBox.y).toBeCloseTo(bannerBox.y + bannerBox.height, 0);
+
     await nav.getByRole('button', { name: 'Home', exact: true }).click();
     await assertClaimIntent('profile');
     await captureStill(page, testInfo, 'direct-claim-intent-preserved.png');

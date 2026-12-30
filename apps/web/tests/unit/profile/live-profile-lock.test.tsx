@@ -214,16 +214,19 @@ describe('live public profile lock', () => {
     );
     // JOV-14241: empty Events is omitted from the tab strip. JOV-17949: no
     // releases means no shelf, so Home and Music stay hidden.
-    for (const label of ['About', 'Menu']) {
-      expect(compact.getByRole('button', { name: label })).toBeInTheDocument();
-    }
+    expect(compact.getByRole('button', { name: 'About' })).toBeInTheDocument();
+    // CSS shows one menu: the tab bar's on phones, the header's from md up.
+    const phoneMenu = compact
+      .getAllByRole('button', { name: 'Menu' })
+      .find(button => button.closest('.profile-tab-strip')) as HTMLElement;
+    expect(phoneMenu).toBeInTheDocument();
     for (const label of ['Home', 'Events', 'Music']) {
       expect(
         compact.queryByRole('button', { name: label })
       ).not.toBeInTheDocument();
     }
 
-    fireEvent.click(compact.getByRole('button', { name: 'Menu' }));
+    fireEvent.click(phoneMenu);
     const actions = within(
       await screen.findByRole('group', { name: 'Profile Actions' })
     );
