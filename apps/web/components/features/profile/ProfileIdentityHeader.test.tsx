@@ -47,6 +47,7 @@ describe('ProfileIdentityHeader', () => {
     expect(screen.queryByText('Listen')).toBeNull();
     expect(screen.queryByText('Virtual')).toBeNull();
   });
+
   it('reserves the compact slot for native back', () => {
     vi.stubGlobal('jovieProfileBack', true);
     try {

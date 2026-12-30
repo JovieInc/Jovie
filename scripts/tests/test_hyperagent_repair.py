@@ -101,6 +101,10 @@ class FakeWorld:
                 return self.out({"id": self.next_comment - 1})
             if "/comments?" in path:  # claim_active read
                 number = int(path.split("/issues/")[1].split("/")[0])
+                if "tojson" in args[-1]:
+                    rows = [json.dumps({"id": k, "body": c["body"]}) for k, c in self.comments.items()
+                            if c["pr"] == number and c["body"].startswith("🤖 lane claim ")]
+                    return subprocess.CompletedProcess([], 0, "\n".join(rows), "")
                 bodies = [c["body"] for c in self.comments.values() if c["pr"] == number and c["body"].startswith("🤖 lane claim ")]
                 return subprocess.CompletedProcess([], 0, "\n".join(bodies), "")
             if "/commits/" in path:
@@ -277,6 +281,43 @@ class HyperagentRepairTest(unittest.TestCase):
         self.world.add_pr(55)
         self.world.comments[1] = {"pr": 55, "body": f"🤖 lane claim kind=fix sha={sha(55)} host=mac at={iso(NOW - 60)}"}
         self.assertEqual(repair.repair(self.deps())["reasons"], ["claimed-elsewhere"])
+
+    def test_same_host_gate_blocks_remote_repair_and_no_push_preserves_the_hour(self):
+        self.world.add_pr(59)
+        self.world.comments[1] = {"pr": 59, "body": f"🤖 lane claim kind=gate sha={sha(59)} host=gem at={iso(NOW - 60)}"}
+        self.assertEqual(repair.repair(self.deps())["reasons"], ["claimed-elsewhere"])
+        self.world.comments.clear()
+        self.world.remote_errors = 9
+        self.assertEqual(repair.repair(self.deps())["verdict"], "remote-error")
+        self.assertEqual(repair.repair(self.deps())["verdict"], "lease-unavailable")
+        self.assertEqual(len(self.created()), 1)
+
+    def test_gate_winning_the_post_race_prevents_remote_dispatch(self):
+        self.world.add_pr(60)
+        deps = self.deps()
+        def race(args):
+            if "-f" in args and any(arg.endswith("/comments") for arg in args):
+                self.world.comments[1] = {"pr": 60, "body": f"🤖 lane claim kind=gate sha={sha(60)} host=air at={iso(NOW)}"}
+            return self.world.gh(args)
+        deps.gh = race
+        self.assertEqual(repair.repair(deps)["verdict"], "lease-unavailable")
+        self.assertEqual(list(self.world.comments), [1])
+        self.assertEqual(self.created(), [])
+
+    def test_unknown_post_readback_keeps_the_comment_and_releases_local_custody(self):
+        self.world.add_pr(61)
+        deps = self.deps()
+
+        def unavailable(args):
+            if "tojson" in args[-1]:
+                raise subprocess.TimeoutExpired("gh", 30)
+            return self.world.gh(args)
+
+        deps.gh = unavailable
+        self.assertEqual(repair.repair(deps)["reasons"], ["claim-unverified"])
+        self.assertEqual(len(self.world.comments), 1)
+        self.assertEqual(repair.repair(self.deps())["reasons"], ["claimed-elsewhere"])
+        self.assertEqual(self.created(), [])
 
     def test_unknown_remote_outcome_keeps_the_lease_until_its_ttl(self):
         self.world.add_pr(56)
