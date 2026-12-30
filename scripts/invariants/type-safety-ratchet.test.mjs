@@ -67,6 +67,7 @@ test('scope: app/package/worker sources in, tests, declarations, generated and d
     'apps/web/x.test.ts',
     'apps/web/x.test.tsx',
     'apps/web/x.spec.ts',
+    'packages/ui/tests/typecheck-design-system-enforcement/fixtures/negative-compile.tsx',
     'apps/web/x.d.ts',
     'packages/ui/src/__tests__/x.ts',
     'apps/web/styles/generated/x.ts',

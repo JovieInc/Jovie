@@ -47,6 +47,8 @@ const EXCLUDED_PATHS = [
   /(^|\/)__tests__\//u,
   /\.test\.[cm]?[jt]sx?$/u,
   /\.spec\.[cm]?[jt]sx?$/u,
+  // Dedicated `tsc --noEmit` negative fixtures (intentional @ts-expect-error).
+  /(^|\/)tests\/typecheck-[\w-]+\/fixtures\//u,
   /(^|\/)(generated|__generated__)\//u,
   /\.generated\.[cm]?[jt]sx?$/u,
   /(^|\/)drizzle\//u,
