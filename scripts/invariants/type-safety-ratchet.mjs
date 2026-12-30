@@ -15,8 +15,9 @@
  *
  * Test files (*.test.* / *.spec.* / __tests__), declarations (*.d.ts),
  * generated code, drizzle migrations and node_modules are out of scope.
- * Under tests/typecheck-…/fixtures directories, only @ts-expect-error is exempt
- * from the ts-ignore bucket (@ts-ignore, any, as-unknown-as, non-null still count).
+ * Under tests/typecheck-…/fixtures directories, only expect-error suppressions
+ * are exempt from the ts-ignore bucket (ignore directives and any, as-unknown-as,
+ * non-null still count there).
  *
  * Existing escapes live in a shrink-only per-file ledger:
  * scripts/invariants/type-safety-ratchet.baseline.json. Any count that grows,

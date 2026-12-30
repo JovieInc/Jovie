@@ -84,7 +84,7 @@ test('scope: app/package/worker sources in, tests, declarations, generated and d
   );
 });
 
-test('typecheck compile fixtures: @ts-expect-error is exempt; @ts-ignore still counts', () => {
+test('typecheck compile fixtures: expect-error exempt in ts-ignore bucket', () => {
   const fixture =
     'packages/ui/tests/typecheck-design-system-enforcement/fixtures/x.ts';
   assert.ok(isScanned(fixture));
