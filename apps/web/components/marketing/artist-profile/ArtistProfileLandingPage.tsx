@@ -201,18 +201,21 @@ export function ArtistProfileShowcaseSection() {
 interface ArtistProfileLandingPageProps {
   readonly copy: ArtistProfileLandingCopy;
   readonly logoPlacement: LogoPlacement;
+  readonly positioningVariantId?: string | null;
 }
 
 /** Six-section artist LP (JOV-14242). Matches /solutions/artists composition. */
 export function ArtistProfileLandingPage({
   copy,
   logoPlacement,
+  positioningVariantId = null,
 }: Readonly<ArtistProfileLandingPageProps>) {
   return (
     <>
       <ArtistProfileHeroAdaptiveIntro
         hero={copy.hero}
         logoPlacement={logoPlacement}
+        positioningVariantId={positioningVariantId}
       />
       <ArtistProfileOutcomesSection copy={copy} />
       <div data-testid={ARTIST_PROFILE_SECTION_TEST_IDS.capture}>

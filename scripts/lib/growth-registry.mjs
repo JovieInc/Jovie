@@ -27,6 +27,7 @@ import {
   validateGateRecords,
   validateLoopContract,
 } from './growth-loop-contract.mjs';
+import { validateBriefUnitEconomics } from './growth-loop-unit-economics.mjs';
 
 export const LOOPS_SCHEMA = 'jovie-growth-loops/v1';
 export const EXPERIMENTS_SCHEMA = 'jovie-growth-experiments/v1';
@@ -135,6 +136,8 @@ export function validateGrowthSpine(root) {
     const brief = loop?.contract?.briefPath;
     if (brief && !existsSync(join(root, brief))) {
       errors.push(`loops (${loop.id}): missing brief at ${brief}`);
+    } else if (brief && loop?.id !== 'claim-link-outreach') {
+      errors.push(...validateBriefUnitEconomics(join(root, brief)));
     }
     if (loop.metrics?.activated !== activationStage) {
       errors.push(
@@ -294,11 +297,34 @@ export function trackedLink(loop, url, { content } = {}) {
  * (AcquisitionFirstTouch: campaign + source). Returns null when the touch
  * carries no registered loop id; callers bucket those as "unattributed".
  */
+const SEO_GSC_LOOP_ID = 'seo-gsc-pages';
+const SEO_ORGANIC_ROUTE_KINDS = new Set([
+  'blog',
+  'alternatives',
+  'compare',
+  'artists',
+  'artist-profiles',
+  'artist-profile',
+  'seo-landing',
+]);
+
+/** @param {Record<string, unknown>} firstTouch @param {Array<{ id: string }>} loops */
 export function loopIdFromFirstTouch(firstTouch, loops) {
   const campaign = String(firstTouch?.campaign ?? '').toLowerCase();
-  if (!campaign) return null;
-  const match = loops.find(l => l.id === campaign);
-  return match ? match.id : null;
+  if (campaign) {
+    const match = loops.find(l => l.id === campaign);
+    if (match) return match.id;
+  }
+  const source = String(firstTouch?.source ?? '').toLowerCase();
+  const medium = String(firstTouch?.medium ?? '').toLowerCase();
+  if (source === 'google' && medium === 'organic') {
+    return loops.some(l => l.id === SEO_GSC_LOOP_ID) ? SEO_GSC_LOOP_ID : null;
+  }
+  const routeKind = String(firstTouch?.routeKind ?? '').toLowerCase();
+  if (routeKind && SEO_ORGANIC_ROUTE_KINDS.has(routeKind)) {
+    return loops.some(l => l.id === SEO_GSC_LOOP_ID) ? SEO_GSC_LOOP_ID : null;
+  }
+  return null;
 }
 
 /**

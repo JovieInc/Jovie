@@ -60,6 +60,9 @@ describe('growth loop registry', () => {
 
   it('accepts an approved outbound loop', () => {
     const outreach = loops.entries.find(l => l.id === 'claim-link-outreach');
+    const withUnitEconomics = loops.entries.find(
+      l => l.id === 'via-jovie-footer'
+    );
     const errors = validateLoops(
       withEntries([
         {
@@ -68,6 +71,10 @@ describe('growth loop registry', () => {
           utmSource: 'cold_dm',
           status: 'live',
           approval: { by: 'tim', at: '2026-10-26T00:00:00Z' },
+          contract: {
+            ...outreach.contract,
+            unitEconomics: withUnitEconomics.contract.unitEconomics,
+          },
         },
       ])
     );
@@ -120,6 +127,18 @@ describe('attribution helpers', () => {
       loopIdFromFirstTouch({ campaign: 'branding' }, loops.entries)
     ).toBeNull();
     expect(loopIdFromFirstTouch({}, loops.entries)).toBeNull();
+  });
+
+  it('attributes organic Google and SEO landing routeKind to seo-gsc-pages', () => {
+    expect(
+      loopIdFromFirstTouch(
+        { source: 'google', medium: 'organic' },
+        loops.entries
+      )
+    ).toBe('seo-gsc-pages');
+    expect(loopIdFromFirstTouch({ routeKind: 'blog' }, loops.entries)).toBe(
+      'seo-gsc-pages'
+    );
   });
 });
 

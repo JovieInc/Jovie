@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PublicClaimBanner } from '@/app/[username]/_components/PublicClaimBanner';
 import { AboutSection } from '@/components/features/profile/AboutSection';
 import { ProfileDrawerShell } from '@/components/features/profile/ProfileDrawerShell';
-import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
+import { viaJovieHref } from '@/lib/growth/loop-links';
 import type { getCanonicalProfileDSPs } from '@/lib/profile-dsps';
 import {
   DISCORD_PROFILE_LINK,
@@ -952,7 +952,12 @@ describe('ProfileCompactTemplate', () => {
       within(branding).getByRole('link', { name: /Powered by Jovie/i })
     ).toHaveAttribute(
       'href',
-      `${getClaimProfileIntent().href}&utm_source=profile&utm_artist=${mockArtist.handle}`
+      (() => {
+        const tracked = viaJovieHref('footer', '/start');
+        const url = new URL(tracked, 'https://jov.ie');
+        url.searchParams.set('utm_content', mockArtist.handle);
+        return `${url.pathname}${url.search}`;
+      })()
     );
   });
 

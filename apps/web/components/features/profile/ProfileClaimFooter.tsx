@@ -21,8 +21,8 @@ export interface ProfileClaimFooterProps {
 }
 
 /**
- * Desktop spare-space growth footer under the public profile card.
- * Hidden on mobile and for authenticated viewers (JOV-3544).
+ * Growth footer under the public profile card (JOV-3544). Hidden for
+ * authenticated viewers; pairs with in-card Via Jovie branding on desktop.
  */
 export function ProfileClaimFooter({
   href,
@@ -51,7 +51,7 @@ export function ProfileClaimFooter({
 
   return (
     <div
-      className={cn('hidden w-full justify-center pt-4 md:flex', className)}
+      className={cn('flex w-full justify-center pt-4', className)}
       data-testid='profile-claim-footer'
     >
       {proofClaim ? (

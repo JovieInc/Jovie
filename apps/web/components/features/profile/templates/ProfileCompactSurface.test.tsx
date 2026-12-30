@@ -9,7 +9,7 @@ import {
 import type { DynamicOptions } from 'next/dist/shared/lib/app-dynamic';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
+import { viaJovieHref } from '@/lib/growth/loop-links';
 import {
   COMPACT_PROFILE_ARTIST as artist,
   DISCORD_PROFILE_LINK,
@@ -349,10 +349,10 @@ describe('ProfileCompactSurface', () => {
     const link = within(branding).getByRole('link', {
       name: /Powered by Jovie/i,
     });
-    expect(link).toHaveAttribute(
-      'href',
-      `${getClaimProfileIntent().href}&utm_source=profile&utm_artist=${artist.handle}`
-    );
+    const tracked = viaJovieHref('footer', '/start');
+    const url = new URL(tracked, 'https://jov.ie');
+    url.searchParams.set('utm_content', artist.handle);
+    expect(link).toHaveAttribute('href', `${url.pathname}${url.search}`);
   });
 
   it('omits Jovie footer branding when hideJovieBranding is set (JOV-8777)', () => {
