@@ -10,6 +10,7 @@ import {
   createGreenSourceController,
   greenPushReceiptCases,
 } from './fixtures/green-source-controller.mjs';
+import { greenChecks } from './fixtures/green-source-test-helpers.mjs';
 
 const repoRoot = resolve(import.meta.dirname, '../../..');
 const head = 'a'.repeat(40);
@@ -19,19 +20,7 @@ after(() => rmSync(scratch, { recursive: true, force: true }));
 // Linux allows 128 KiB for one argument and macOS 1 MiB for all of them.
 const OVER_ARGUMENT_LIMIT = 'x'.repeat(2 * 1024 * 1024);
 
-const names = [
-  'PR Ready',
-  'Migration Guard',
-  'Fork PR Gate',
-  'PR Size Guard',
-  'check-vercel-function-size',
-  'Company guards',
-];
-const greenChecks = names.map(name => ({
-  name,
-  bucket: 'pass',
-  state: 'SUCCESS',
-}));
+const greenCheckList = greenChecks();
 
 const listed = (overrides = {}) => ({
   number: 21429,
@@ -57,7 +46,7 @@ function busy(name) {
 const pushed = busy('an older commit actually pushed after conversion');
 const notPushed = busy('a later rerun of an older push');
 
-async function sweep(pr, { checks = greenChecks, env = {} } = {}) {
+async function sweep(pr, { checks = greenCheckList, env = {} } = {}) {
   const run = createGreenSourceController({
     repoRoot,
     head,
@@ -89,12 +78,12 @@ test('an oversized draft with no push since conversion stays parked', async () =
 });
 
 test('an oversized check list is still classified', async () => {
-  const red = greenChecks.map((check, i) =>
+  const red = greenCheckList.map((check, i) =>
     i ? check : { ...check, bucket: 'fail', state: 'FAILURE' }
   );
   const pad = checks =>
     checks.map(check => ({ ...check, description: OVER_ARGUMENT_LIMIT }));
-  const green = await sweep(listed(), { checks: pad(greenChecks) });
+  const green = await sweep(listed(), { checks: pad(greenCheckList) });
   assert.match(green.stdout, /would mark #21429 ready/, green.stderr);
   const failed = await sweep(listed(), { checks: pad(red) });
   assert.match(failed.stdout, /skip: green-source checks:PR Ready/);
