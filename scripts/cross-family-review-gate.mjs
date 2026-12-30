@@ -149,10 +149,15 @@ async function fetchIssueComments(owner, repo, number, gh) {
       `GitHub issues/${number}/comments failed: ${result.stderr || result.stdout}`
     );
   }
-  /** @type {unknown} */
   const parsed = JSON.parse(result.stdout);
-  const rows = Array.isArray(parsed?.[0]) ? parsed.flat() : parsed;
-  return Array.isArray(rows) ? rows : [];
+  if (Array.isArray(parsed) && parsed.length > 0 && Array.isArray(parsed[0])) {
+    return /** @type {Array<Array<{ body?: string, user?: { login?: string }, created_at?: string }>>} */ (
+      parsed
+    ).flat();
+  }
+  /** @type {Array<{ body?: string, user?: { login?: string }, created_at?: string }>} */
+  const rows = Array.isArray(parsed) ? parsed : [];
+  return rows;
 }
 
 /**
