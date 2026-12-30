@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
 import {
   evaluateMainMergeQueueWriterGuard,
   MERGE_QUEUE_WRITER_ACTOR,
@@ -6,13 +7,14 @@ import {
 
 describe('main merge queue writer guard (JOV-18432)', () => {
   it('skips non-main push events', () => {
-    expect(
+    assert.equal(
       evaluateMainMergeQueueWriterGuard({
         eventName: 'pull_request',
         ref: 'refs/heads/main',
         pushActor: 'jovie-bot[bot]',
-      }).skipped
-    ).toBe(true);
+      }).skipped,
+      true
+    );
   });
 
   it('accepts merge-queue bot pushes', () => {
@@ -21,8 +23,8 @@ describe('main merge queue writer guard (JOV-18432)', () => {
       ref: 'refs/heads/main',
       pushActor: MERGE_QUEUE_WRITER_ACTOR,
     });
-    expect(result.ok).toBe(true);
-    expect(result.reason).toBe('merge-queue-bot-push');
+    assert.equal(result.ok, true);
+    assert.equal(result.reason, 'merge-queue-bot-push');
   });
 
   it('accepts proven merge-group landings when the actor differs', () => {
@@ -32,8 +34,8 @@ describe('main merge queue writer guard (JOV-18432)', () => {
       pushActor: 'itstimwhite',
       queueProven: true,
     });
-    expect(result.ok).toBe(true);
-    expect(result.reason).toBe('exact-merge-group-proof');
+    assert.equal(result.ok, true);
+    assert.equal(result.reason, 'exact-merge-group-proof');
   });
 
   it('rejects direct main writers without merge-group proof', () => {
@@ -43,7 +45,7 @@ describe('main merge queue writer guard (JOV-18432)', () => {
       pushActor: 'jovie-bot[bot]',
       queueProven: false,
     });
-    expect(result.ok).toBe(false);
-    expect(result.reason).toBe('main-commit-without-merge-queue');
+    assert.equal(result.ok, false);
+    assert.equal(result.reason, 'main-commit-without-merge-queue');
   });
 });

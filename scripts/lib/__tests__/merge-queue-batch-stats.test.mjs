@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
 import {
   groupLandingBatches,
   measureLandingBatchSizes,
@@ -23,7 +24,10 @@ describe('merge-queue batch stats (JOV-18432)', () => {
         message: 'feat: solo (#3)',
       },
     ]);
-    expect(batches.map(batch => batch.length)).toEqual([2, 1]);
+    assert.deepEqual(
+      batches.map(batch => batch.length),
+      [2, 1]
+    );
   });
 
   it('summarizes median, p95, and max batch sizes', () => {
@@ -33,8 +37,8 @@ describe('merge-queue batch stats (JOV-18432)', () => {
       { sha: '3', committedAt: '2026-12-29T01:00:00Z', message: 'c (#3)' },
       { sha: '4', committedAt: '2026-12-28T01:00:00Z', message: 'd (#4)' },
     ]);
-    expect(stats.max).toBe(3);
-    expect(stats.median).toBe(1);
-    expect(stats.p95).toBe(3);
+    assert.equal(stats.max, 3);
+    assert.equal(stats.median, 1);
+    assert.equal(stats.p95, 3);
   });
 });
