@@ -13,10 +13,12 @@ import {
 
 test('slot changes wake the existing sweep and only the installation runs redraft', () => {
   const workflow = name =>
-    load(
-      readFileSync(
-        new URL(`../../../.github/workflows/${name}.yml`, import.meta.url),
-        'utf8'
+    /** @type {{on: {pull_request_target: {types: string[]}}, jobs: Record<string, {if: string, concurrency: Record<string, boolean>, steps: Array<{id: string, with: Record<string, string>, env: Record<string, string>, run: string}>}>}} */ (
+      load(
+        readFileSync(
+          new URL(`../../../.github/workflows/${name}.yml`, import.meta.url),
+          'utf8'
+        )
       )
     );
   const cap = workflow('open-pr-cap');
@@ -29,9 +31,10 @@ test('slot changes wake the existing sweep and only the installation runs redraf
     cap.jobs['lane-room'],
     green.jobs['release-blocked-slot'],
   ]) {
+    assert.equal(job.steps[0].with.ref, 'main');
     assert.match(
-      job.steps[0].with.script,
-      /event_type: 'clock_auto_ready_green_drafts'/
+      job.steps.at(-1).run,
+      /apiclient gh --priority merge .*event_type=clock_auto_ready_green_drafts/
     );
     assert.equal(job.concurrency['cancel-in-progress'], false);
   }

@@ -57,7 +57,7 @@ function exactSha(value) {
     : '';
 }
 
-/** @param {{state?: any, suites?: any, repository?: string, prNumber?: number}} input */
+/** @param {{state?: any, suites?: any, repository?: string, prNumber?: number, capWriter?: string}} input */
 export function withVerifiedDraftPush({
   state,
   suites,

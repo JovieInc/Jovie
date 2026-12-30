@@ -34,13 +34,19 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Wake the green draft sweep when a slot opens
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          script: |
-            await github.rest.repos.createDispatchEvent({
-              ...context.repo, event_type: 'clock_auto_ready_green_drafts'
-            });
+          ref: main
+          persist-credentials: false
+          # sparse-closure: scripts/apiclient packages/api-client/providers.json
+          sparse-checkout: |
+            packages/api-client/providers.json
+            scripts/apiclient
+          sparse-checkout-cone-mode: false
+      - name: Wake the green draft sweep when a slot opens
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: PYTHONPATH=scripts python3 -m apiclient gh --priority merge -- api "repos/$GITHUB_REPOSITORY/dispatches" -f event_type=clock_auto_ready_green_drafts
 
   # A draft is eligible for security classification too. Keep the cap's
   # concurrency separate so ready_for_review cannot replace an open event.
