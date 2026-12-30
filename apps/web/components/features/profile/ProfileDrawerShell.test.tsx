@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import * as modalFocusBoundary from '@/lib/a11y/modal-focus-boundary';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ProfileDrawerShell } from './ProfileDrawerShell';
 
@@ -159,6 +160,31 @@ describe('ProfileDrawerShell', () => {
     );
     await userEvent.click(screen.getByTestId('profile-drawer-close-button'));
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('passes the opener ref to the modal focus boundary for restore', () => {
+    const boundary = vi.spyOn(modalFocusBoundary, 'useModalFocusBoundary');
+    render(
+      <ProfileDrawerShell
+        open
+        onOpenChange={vi.fn()}
+        title='Menu'
+        presentation='embedded'
+      >
+        <p>Share</p>
+      </ProfileDrawerShell>
+    );
+    const [, isOpen, options] = boundary.mock.calls.at(0) ?? [];
+    expect(isOpen).toBe(true);
+    expect(options).toMatchObject({
+      instanceKey: 'embedded',
+      restoreFocus: true,
+      lockScroll: true,
+    });
+    expect(options?.returnFocusRef).toEqual(
+      expect.objectContaining({ current: expect.anything() })
+    );
+    boundary.mockRestore();
   });
 
   it('renders the embedded surface as a role=dialog card (not a native dialog)', () => {
