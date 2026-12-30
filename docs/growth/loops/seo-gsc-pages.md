@@ -1,6 +1,6 @@
 # Growth loop brief: seo-gsc-pages
 
-**Loop id:** seo-gsc-pages  
+**Loop id:** seo-gsc-pages
 **Hand to:** Tim's YC agent and Gemini Neon (review-only)
 
 ## Who

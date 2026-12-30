@@ -1,6 +1,6 @@
 # Growth loop brief: jovie-spotted-drafts
 
-**Loop id:** jovie-spotted-drafts  
+**Loop id:** jovie-spotted-drafts
 **Hand to:** Tim's YC agent and Gemini Neon (review-only)
 
 ## Who

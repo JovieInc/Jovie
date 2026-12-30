@@ -1,6 +1,6 @@
 # Growth loop brief: via-jovie-footer
 
-**Loop id:** via-jovie-footer  
+**Loop id:** via-jovie-footer
 **Hand to:** Tim's YC agent and Gemini Neon (review-only)
 
 ## Who

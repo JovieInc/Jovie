@@ -1,6 +1,6 @@
 # Growth loop brief: positioning-hero
 
-**Loop id:** positioning-hero  
+**Loop id:** positioning-hero
 **Hand to:** Tim's YC agent and Gemini Neon (review-only)
 
 ## Who

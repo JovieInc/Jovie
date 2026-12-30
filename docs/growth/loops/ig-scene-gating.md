@@ -1,6 +1,6 @@
 # Growth loop brief: ig-scene-gating
 
-**Loop id:** ig-scene-gating  
+**Loop id:** ig-scene-gating
 **Hand to:** Tim's YC agent and Gemini Neon (review-only)
 
 ## Who

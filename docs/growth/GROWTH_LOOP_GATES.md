@@ -1,6 +1,6 @@
 # Growth-loop auto-start gates
 
-**Issue:** JOV-18453  
+**Issue:** JOV-18453
 **Activation number:** [`ACTIVATION_NUMBER.md`](ACTIVATION_NUMBER.md) (`activated_creators`)
 
 ## Loop version

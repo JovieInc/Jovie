@@ -1,6 +1,6 @@
 # Growth loop brief: claim-link-outreach
 
-**Loop id:** claim-link-outreach  
+**Loop id:** claim-link-outreach
 **Hand to:** Tim's YC agent and Gemini Neon (review-only)
 
 ## Who

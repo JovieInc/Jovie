@@ -1,6 +1,6 @@
 # Growth loop brief: artist-referral
 
-**Loop id:** artist-referral  
+**Loop id:** artist-referral
 **Hand to:** Tim's YC agent and Gemini Neon (review-only)
 
 ## Who
