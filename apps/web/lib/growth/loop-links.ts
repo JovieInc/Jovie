@@ -49,7 +49,7 @@ export function trackedLink(
 export const CLAIM_LINK_OUTREACH_LOOP = {
   id: 'claim-link-outreach',
   utmSource: 'claim_link',
-  utmMedium: 'dm',
+  utmMedium: 'email',
 } as const;
 
 export const ARTIST_REFERRAL_LOOP = {
