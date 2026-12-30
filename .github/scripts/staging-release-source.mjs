@@ -10,6 +10,8 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { assertProductionLagWithinBound } from './production-lag-guard.mjs';
+import { resolveSupersededCatchUp } from './production-superseded-catchup.mjs';
 
 const STAGING_PATH = '.github/workflows/staging-controller.yml';
 const CI_PATH = '.github/workflows/ci.yml';
@@ -324,7 +326,24 @@ export function command(
   requireEvidence(false, `evidence transport failed: ${args[0]}`);
 }
 
-export async function runStagingReleaseSource(env = process.env) {
+function fetchBuildInfo(url) {
+  return JSON.parse(
+    command([
+      'curl',
+      '--fail',
+      '--silent',
+      '--connect-timeout',
+      '5',
+      '--max-time',
+      '15',
+      '-H',
+      'Cache-Control: no-cache',
+      url,
+    ])
+  );
+}
+
+export function runStagingReleaseSource(env = process.env) {
   const directory = mkdtempSync(
     join(env.RUNNER_TEMP || tmpdir(), 'staging-completion-')
   );
@@ -354,9 +373,6 @@ export async function runStagingReleaseSource(env = process.env) {
       readArtifact,
     });
     if (!result.eligible && result.outcome === 'superseded') {
-      const { resolveSupersededCatchUp } = await import(
-        './production-superseded-catchup.mjs'
-      );
       const caught = resolveSupersededCatchUp({
         repository: env.GITHUB_REPOSITORY,
         completion: {
@@ -365,29 +381,12 @@ export async function runStagingReleaseSource(env = process.env) {
         },
         api,
         readArtifact,
-        fetchJson: url =>
-          JSON.parse(
-            command([
-              'curl',
-              '--fail',
-              '--silent',
-              '--connect-timeout',
-              '5',
-              '--max-time',
-              '15',
-              '-H',
-              'Cache-Control: no-cache',
-              url,
-            ])
-          ),
+        fetchJson: fetchBuildInfo,
         bindReleaseSource: resolveStagingReleaseSource,
       });
       if (caught) result = caught;
     }
     if (!result.eligible) {
-      const { assertProductionLagWithinBound } = await import(
-        './production-lag-guard.mjs'
-      );
       const maxLagMinutes = Number(
         env.MAX_LAG_MINUTES ?? env.PRODUCTION_MAX_LAG_MINUTES ?? '120'
       );
@@ -395,21 +394,7 @@ export async function runStagingReleaseSource(env = process.env) {
         assertProductionLagWithinBound({
           repository: env.GITHUB_REPOSITORY,
           api,
-          fetchJson: url =>
-            JSON.parse(
-              command([
-                'curl',
-                '--fail',
-                '--silent',
-                '--connect-timeout',
-                '5',
-                '--max-time',
-                '15',
-                '-H',
-                'Cache-Control: no-cache',
-                url,
-              ])
-            ),
+          fetchJson: fetchBuildInfo,
           maxLagMinutes,
         });
       } catch (lagError) {
@@ -443,8 +428,10 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
-  runStagingReleaseSource().catch(error => {
+  try {
+    runStagingReleaseSource();
+  } catch (error) {
     console.error(`::error::Staging completion rejected: ${error.message}`);
     process.exitCode = 1;
-  });
+  }
 }

@@ -529,15 +529,12 @@ test('gh retry budget is exponential with ±25% jitter and a hard per-wait cap',
   );
 });
 
-test('real workflow command reads only authenticated data ZIP entries and writes original CI fields', async () => {
+test('real workflow command reads only authenticated data ZIP entries and writes original CI fields', () => {
   const f = transportFixture(),
     previousPath = process.env.PATH;
   process.env.PATH = f.env.PATH;
   try {
-    assert.equal(
-      (await runStagingReleaseSource(f.env)).stagingArtifactId,
-      '102'
-    );
+    assert.equal(runStagingReleaseSource(f.env).stagingArtifactId, '102');
     const output = Object.fromEntries(
       readFileSync(f.output, 'utf8')
         .trim()
@@ -550,7 +547,7 @@ test('real workflow command reads only authenticated data ZIP entries and writes
     assert.equal(JSON.parse(output.ci).run_attempt, 2);
     assert.equal(output.eligible, 'true');
     const summary = join(f.root, 'summary.md');
-    await runStagingReleaseSource({ ...f.env, GITHUB_STEP_SUMMARY: summary });
+    runStagingReleaseSource({ ...f.env, GITHUB_STEP_SUMMARY: summary });
     assert.match(
       readFileSync(summary, 'utf8'),
       /### Staging release source\n\nStaging generation [0-9a-f]{40} finished as deployed \(staging run \d+ attempt \d+, CI run \d+ attempt 2\); production release is eligible\./
