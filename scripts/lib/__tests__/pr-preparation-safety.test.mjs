@@ -39,6 +39,7 @@ const checks = () =>
     'PR Size Guard',
     'check-vercel-function-size',
     'Company guards',
+    'Cross-Family Review Gate',
   ].map(name => ({
     __typename: 'CheckRun',
     name,

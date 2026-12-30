@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 /**
  * Required merge gate: cross-family review attestation on agent PRs (JOV-18479).
+ *
+ * api-budget: github-app-core 120/hr - up to 3 REST reads per evaluation (PR,
+ * reviews, issue comments) on pull_request, review, comment, and merge_group.
  */
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';

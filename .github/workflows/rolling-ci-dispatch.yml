@@ -915,6 +915,7 @@ jobs:
             scripts/lib/changed-test-coverage.mjs
             scripts/lib/ci-repo-lanes.mjs
             scripts/lib/merge-queue-guard.mjs
+            scripts/lib/required-merge-statuses.mjs
             scripts/lib/merge-group-member-policy.mjs
             scripts/lib/skill-pack-review-gate.mjs
             scripts/lib/pr-size-exclusions.mjs
