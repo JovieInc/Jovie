@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/lanes"))
+import capacity_clean_merges as CCM  # noqa: E402
 import capacity_metrics as CM  # noqa: E402
 
 NOW = datetime(2026, 12, 30, 19, 20, tzinfo=timezone.utc).timestamp()
@@ -105,7 +106,7 @@ class ReportWindows(unittest.TestCase):
 
     def test_cli_prints_the_report(self):
         payload = {"schema": "jovie.capacity-clean-merges/v1", "windows": {"24h": {"cleanMerges": 1}, "7d": {"cleanMerges": 2}}}
-        with patch.object(CM, "report_windows", return_value=payload), patch("sys.stdout", new=io.StringIO()) as out:
+        with patch.object(CCM, "report_windows", return_value=payload), patch("sys.stdout", new=io.StringIO()) as out:
             self.assertEqual(CM.main([]), 0)
             printed = json.loads(out.getvalue())
         self.assertEqual(printed["windows"]["7d"]["cleanMerges"], 2)

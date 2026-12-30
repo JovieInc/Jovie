@@ -258,7 +258,7 @@
       "unit": "tokens per PR",
       "window": "trailing 24h and 7d",
       "authority": "GitHub AddedToMergeQueueEvent nodes + scripts/review-escapes.mjs + runs/ledger.jsonl",
-      "owner": "scripts/lanes/capacity_metrics.py",
+      "owner": "scripts/lanes/capacity_clean_merges.py",
       "servedAt": "python3 scripts/lanes/capacity_metrics.py",
       "readers": ["jovie"],
       "signatures": [],
