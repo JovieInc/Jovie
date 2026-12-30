@@ -46,7 +46,7 @@ without blocking merges. Required checks stay unchanged.
 └───────────────────────────────┬─────────────────────────────────┘
                                 │
 ┌───────────────────────────────▼─────────────────────────────────┐
-│ canon/agent-service-connectors.jsonl — service → connector/CLI  │
+│ canon agent-service-connectors registry — service → connector/CLI  │
 │ (Monday Grok Bot audit appends rows; validate in CI)              │
 └───────────────────────────────┬─────────────────────────────────┘
                                 │
@@ -85,8 +85,8 @@ duplicate into every skill; skills link here for escalation only.
 **Connector-first service access:** When a step reads or writes a third-party
 product (mail, chat, issue tracker, forge, calendar, payments, social, etc.),
 use that product's official MCP connector or the repo's documented CLI for the
-operation. Load `canon/agent-service-connectors.jsonl` when the service is
-unclear. Use browser automation, computer-use, WebFetch against signed-in UI,
+operation. Load the canon agent-service-connectors registry (JSONL, slice 1)
+when the service is unclear. Use browser automation, computer-use, WebFetch against signed-in UI,
 paste-in handoffs to Tim, or spawn another agent only when no registered
 connector or CLI covers the step, and say which gap you verified in the PR or
 thread. Signed-out local HTML fixtures and design captures follow
@@ -145,7 +145,7 @@ Only **changed** paths in the PR diff (same `changedFiles` helper as
 | `docs/design/**/*.md` | Agent-facing design (optional: warn-only for `browser` examples) |
 | `apps/eve-pilot/agent/instructions.md` | Eve pilot |
 | `scripts/lanes/**/*.py` (prompt strings only) | Lane routine prompts |
-| `.mcp.json`, `.cursor/mcp.json` | MCP config (miswired servers) |
+| `.mcp.json`, Cursor MCP config (see retired-mcp-guard) | MCP config (miswired servers) |
 
 **Exclude by default:** `**/*.test.*`, `**/__tests__/**`, `CHANGELOG.md`,
 generated `SKILL.md` without a matching `.tmpl` change (same policy as gstack
@@ -204,7 +204,7 @@ Schema `jovie.connector-first-finding/v1` (JSONL per PR):
 
 ### 3.1 Location and format
 
-**Path:** `canon/agent-service-connectors.jsonl`
+**Path:** canon/agent-service-connectors.jsonl (new file, slice 1).
 
 Rationale: canon data with validation alongside `canon/invariants.jsonl` and
 `canon/automation-registry.jsonl`; agents already load canon by policy.
@@ -249,7 +249,7 @@ Line 1: header object. Each following line: one service.
 
 ### 3.2 Validation
 
-`scripts/agent-context/validate-service-connectors.mjs` (thin wrapper):
+validate-service-connectors script under scripts/agent-context/ (thin wrapper, slice 1):
 
 - JSONL parse, unique `id`, non-empty aliases, at least one of MCP or CLI.
 - `mcpNamespace` must not appear in `RETIRED_MCP_NAMES`
@@ -292,7 +292,7 @@ Mirror `scripts/invariants/marketing-critic/run.mjs`:
 1. `::warning title=connector-first/<service>::file:line message` (cap 40 per
    run).
 2. Append Markdown summary to `GITHUB_STEP_SUMMARY`.
-3. Upload `pr-artifacts/connector-first/findings.jsonl` (+ `summary.md`) as a
+3. Upload PR artifacts under connector-first/ (findings JSONL + summary.md) as a
    workflow artifact for calibration.
 4. Optional follow-up: PR comment via existing bot only when
    `findings.length > 0` and not spamming (reuse dedupe file on head SHA).
@@ -345,7 +345,7 @@ packages/agent-service-access/
 ├── README.md
 ├── index.ts                 # getServiceAccess(id), listRegistered()
 ├── types.ts                 # ServiceAccessAdapter interface
-├── registry.ts              # reads canon/agent-service-connectors.jsonl
+├── registry.ts              # reads agent-service-connectors registry
 ├── y-combinator.ts          # one module per active service
 ├── linear.ts
 ├── github.ts
@@ -439,8 +439,8 @@ Ship in one PR series; **slice 1** is deliberately small:
 
 | Deliverable | LOC budget | Notes |
 | --- | --- | --- |
-| `canon/agent-service-connectors.jsonl` | ~40 | Seed: `y-combinator`, `linear`, `github` |
-| `validate-service-connectors.mjs` | ~80 | Called from agent-context check |
+| agent-service-connectors registry | ~40 | Seed: y-combinator, linear, github |
+| validate-service-connectors script | ~80 | Called from agent-context check |
 | `connector-first-patterns.mjs` | ~120 | Patterns + allowlists |
 | `connector-first-warn.mjs` | ~180 | Diff scan, findings, GH warnings |
 | `connector-first-warn.test.mjs` | ~80 | YC positive + agent-browser negative |
