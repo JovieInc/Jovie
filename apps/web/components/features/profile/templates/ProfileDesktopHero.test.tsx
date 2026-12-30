@@ -29,7 +29,7 @@ describe('ProfileDesktopHero', () => {
     expect(screen.queryByTestId('profile-desktop-hero-banner')).toBeNull();
     expect(screen.getByTestId('profile-desktop-cover')).toHaveClass(
       'rounded-full',
-      'size-40'
+      'size-(--profile-desktop-lead-size)'
     );
     expect(screen.getByTestId('profile-header')).toHaveAttribute(
       'href',
@@ -40,7 +40,7 @@ describe('ProfileDesktopHero', () => {
     ).toBeInTheDocument();
   });
 
-  it('shows a wide banner above a smaller circle', () => {
+  it('shows a wide banner above the same circle', () => {
     render(
       <ProfileDesktopHero
         {...BASE}
@@ -57,7 +57,7 @@ describe('ProfileDesktopHero', () => {
     );
     expect(screen.getByTestId('profile-desktop-cover')).toHaveClass(
       'rounded-full',
-      'size-24'
+      'size-(--profile-desktop-lead-size)'
     );
   });
 

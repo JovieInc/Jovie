@@ -113,12 +113,12 @@ describe('ProfileCompactSurface identity header layout', () => {
     );
   });
 
-  it('keeps the verified portrait at 96px on public phones and 80px elsewhere', () => {
+  it('keeps the verified portrait at 120px on public phones and 80px elsewhere', () => {
     const header = readFileSync(PROFILE_IDENTITY_HEADER, 'utf8');
 
     expect(header).toContain('EntityHeaderThumbnail');
     expect(header).toContain("variant='person'");
-    expect(header).toContain('size={publicPhone ? 96 : 80}');
+    expect(header).toContain('size={publicPhone ? 120 : 80}');
     expect(header).toContain('verified={isVerified}');
     expect(header).not.toMatch(/gradient|backdrop-blur|bg-black\//);
   });

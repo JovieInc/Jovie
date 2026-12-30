@@ -78,7 +78,6 @@ export function HouseProfile({
             </nav>
           </div>
           <ProfileIdentityHeader
-            publicPhone
             name={name}
             nameLabel={company ? undefined : <VirtualLabel />}
             handle={handle}
