@@ -81,7 +81,7 @@ describe('structural command receipts', () => {
               }),
               () => scenario === 'external-stop' && started === 2
             );
-      expect(commands).toHaveLength(91);
+      expect(commands).toHaveLength(92);
       const digest = value => createHash('sha256').update(value).digest('hex');
       const catalog = commands.map((command, index) => ({
         index,
