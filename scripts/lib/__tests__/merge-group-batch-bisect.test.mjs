@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
 import { planMergeGroupBatchBisect } from '../../merge-group-batch-bisect.mjs';
 
 describe('merge-group batch bisect CLI (JOV-18432)', () => {
@@ -7,8 +8,8 @@ describe('merge-group batch bisect CLI (JOV-18432)', () => {
     const decision = planMergeGroupBatchBisect([1, 2, 3, 4, 5], subset =>
       subset.every(n => !failing.has(n))
     );
-    expect(decision.culpritPr).toBe(3);
-    expect(decision.requeuePrs).toEqual([1, 2, 4, 5]);
-    expect(decision.batchFailed).toBe(true);
+    assert.equal(decision.culpritPr, 3);
+    assert.deepEqual(decision.requeuePrs, [1, 2, 4, 5]);
+    assert.equal(decision.batchFailed, true);
   });
 });
