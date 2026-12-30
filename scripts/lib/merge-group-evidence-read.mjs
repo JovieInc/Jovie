@@ -176,6 +176,27 @@ const webLane =
   /^(?:Unit Tests \(.+\)|(?:Build \+ Layout|Ovie Build|Ovie Typecheck) \(combined\))$/;
 const nativeLane =
   /^(?:Mac Build \+ Test|iOS Fast Unit \+ Coverage) \(combined\)$/;
+const fastRollup = 'Require every ci-fast lane group to pass';
+const fastPrerequisites = new Set([
+  'Lockfile Specifier Preflight',
+  'Merge-group Dependency Workspace',
+]);
+
+function skippedLaneNotice(all, failed) {
+  const skipped = all.some(
+    input =>
+      input.conclusion === 'skipped' &&
+      (input.name === 'ci-fast (typecheck)' ||
+        /^ci-fast \(remaining shard .+\/3\)$/.test(input.name))
+  );
+  if (!skipped) return;
+  for (const job of failed) {
+    if (!fastPrerequisites.has(job.name)) continue;
+    const [step] = failureSteps([job]);
+    if (step) return { job: job.name, line: `Failing step: ${step}` };
+  }
+}
+
 const REPORTERS = new Map([
   [
     'Join exact lane results',
@@ -195,10 +216,7 @@ const REPORTERS = new Map([
       nativeLane.test(name) ||
       /^Storybook Surface Matrix \(combined\)(?: \(\d+\))?$/.test(name),
   ],
-  [
-    'Require every ci-fast lane group to pass',
-    name => /^ci-fast \(.+\)$/.test(name),
-  ],
+  [fastRollup, name => /^ci-fast \(.+\)$/.test(name)],
   [
     'Require every remaining shard to pass',
     name => /^ci-fast \(remaining shard \d+\/\d+\)$/.test(name),
@@ -291,7 +309,11 @@ export function blockingJobs(all, readLog) {
       const upstream = failed.filter(
         input => input !== job && reads(input.name)
       );
-      if (!upstream.length) return unknown;
+      if (!upstream.length) {
+        if (job.name !== 'ci-fast' || step !== fastRollup) return unknown;
+        const ownerNotice = skippedLaneNotice(all, failed);
+        return ownerNotice ? { ...unknown, ownerNotice } : unknown;
+      }
       pending.push(...upstream);
     }
   }
