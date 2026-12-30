@@ -5,10 +5,14 @@
 .artist-profiles-home-system
   .marketing-feature-hero__copy
   h1.marketing-h1-max-two-lines {
-  font-size: clamp(var(--text-3xl), 8cqi, var(--text-5xl));
+  font-size: clamp(
+    var(--text-3xl),
+    8cqi,
+    calc(var(--text-5xl) + var(--space-2))
+  );
   font-weight: var(--font-weight-bold);
   letter-spacing: var(--ds-marketing-display-tracking);
-  line-height: 0.94;
+  line-height: var(--ds-marketing-title-leading);
   padding-block-end: 0.22em;
   max-block-size: calc(2 * 1lh + 0.22em);
 }
