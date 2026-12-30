@@ -120,6 +120,7 @@ export function ProfileDrawerShell({
     onDismiss: handleDismiss,
     lockScroll: presentation === 'embedded' || presentation === 'modal',
     instanceKey: presentation,
+    returnFocusRef: openerRef,
   });
   const floatingCard = floating || presentation === 'embedded';
   const drawerHeightStyle = {
