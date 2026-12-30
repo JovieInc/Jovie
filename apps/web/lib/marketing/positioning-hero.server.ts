@@ -14,12 +14,9 @@ const CONTROL_VARIANT_ID = 'v1-artist-profiles';
 /** Two-line hero clamp expects an explicit break (marketing-h1-max-two-lines). */
 export function formatArtistProfilesHeroHeadline(oneLiner: string): string {
   if (oneLiner.includes('\n')) return oneLiner;
-  const split = oneLiner.split(/\s+that\s+/i);
-  if (split.length === 2) {
-    return `${split[0]}\nthat ${split[1]}`;
-  }
   const words = oneLiner.trim().split(/\s+/);
   if (words.length <= 4) return oneLiner;
+  // Balance both visual lines so marketing-h1-max-two-lines does not clip ink.
   const mid = Math.ceil(words.length / 2);
   return `${words.slice(0, mid).join(' ')}\n${words.slice(mid).join(' ')}`;
 }

@@ -1861,6 +1861,7 @@
   "tests/unit/lib/jovie-work-feed.test.ts",
   "tests/unit/lib/leads/",
   "tests/unit/lib/lyrics/",
+  "tests/unit/lib/marketing/positioning-hero.server.test.ts",
   "tests/unit/lib/migrations/handleMigrationErrors.test.ts",
   "tests/unit/lib/mobile/",
   "tests/unit/lib/next/settle-detached-work.test.ts",
