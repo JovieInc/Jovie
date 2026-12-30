@@ -24,10 +24,10 @@ import {
 } from './growth-activation.mjs';
 import {
   loadGateRecords,
-  validateBriefUnitEconomics,
   validateGateRecords,
   validateLoopContract,
 } from './growth-loop-contract.mjs';
+import { validateBriefUnitEconomics } from './growth-loop-unit-economics.mjs';
 
 export const LOOPS_SCHEMA = 'jovie-growth-loops/v1';
 export const EXPERIMENTS_SCHEMA = 'jovie-growth-experiments/v1';

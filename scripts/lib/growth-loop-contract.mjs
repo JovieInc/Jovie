@@ -1,9 +1,8 @@
 /**
  * Growth-loop contract and auto-start gate records (JOV-18453).
  *
- * Loop version hash: channel + audience + offer + front door + copy template,
- * unitEconomics (+ referralCommission when set; positioning variants for positioning-hero).
- * Gate records are append-only lines in canon/growth-loop-gate-records.jsonl.
+ * Loop version hash: channel, audience, offer, front door, copy pins, unitEconomics.
+ * Gate records are append-only in canon/growth-loop-gate-records.jsonl.
  */
 
 import { createHash } from 'node:crypto';
@@ -11,14 +10,6 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   unitEconomicsForHash,
-  validateBriefUnitEconomics,
-  validateUnitEconomics,
-} from './growth-loop-unit-economics.mjs';
-
-export {
-  BRIEF_UNIT_ECONOMICS_HEADING,
-  BRIEF_UNIT_ECONOMICS_LABELS,
-  UNIT_ECONOMICS_TODO,
   validateBriefUnitEconomics,
   validateUnitEconomics,
 } from './growth-loop-unit-economics.mjs';

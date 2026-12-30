@@ -7,11 +7,13 @@ import {
   evaluateLoopImplementationReadiness,
   loadGateRecords,
   loopVersionSha256FromEntry,
-  UNIT_ECONOMICS_TODO,
   validateGateRecords,
   validateLoopContract,
-  validateUnitEconomics,
 } from '../growth-loop-contract.mjs';
+import {
+  UNIT_ECONOMICS_TODO,
+  validateUnitEconomics,
+} from '../growth-loop-unit-economics.mjs';
 import { loadLoops } from '../growth-registry.mjs';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
