@@ -1,7 +1,3 @@
-/**
- * Unit tests for BottomTabBar (JOV-2022)
- *  - Get Alerts is not an equal-weight destination
- */
 import {
   act,
   fireEvent,

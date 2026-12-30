@@ -265,11 +265,11 @@ describe('ProfileIdentityHeader', () => {
   });
 
   describe('with fan updates enabled', () => {
-    it('makes Get Updates the only primary action, with no Listen', () => {
+    it('makes Get Alerts the only primary action, with no Listen', () => {
       const onGetUpdatesClick = vi.fn();
       renderHeader({ onGetUpdatesClick });
 
-      const primary = screen.getByRole('button', { name: 'Get Updates' });
+      const primary = screen.getByRole('button', { name: 'Get Alerts' });
       expect(primary).toHaveAttribute('data-slot', 'plain-button');
       expect(primary.parentElement).toHaveClass('h-11', 'flex-1');
       const pillFace = primary.parentElement?.querySelector(
@@ -293,7 +293,7 @@ describe('ProfileIdentityHeader', () => {
       // hover tint.
       renderHeader({ onGetUpdatesClick: vi.fn() });
 
-      const primary = screen.getByRole('button', { name: 'Get Updates' });
+      const primary = screen.getByRole('button', { name: 'Get Alerts' });
       expect(primary.className).not.toMatch(/hover:|active:|transition/);
       expect(primary).toHaveClass('absolute', 'inset-0');
       const pillFace = primary.parentElement?.querySelector(
@@ -302,7 +302,7 @@ describe('ProfileIdentityHeader', () => {
       expect(pillFace?.className).toContain('group-hover:bg-interactive-hover');
     });
 
-    it('reads Updates On when the viewer already gets updates, same geometry', () => {
+    it('reads Alerts On when the viewer already gets updates, same geometry', () => {
       const { rerender } = renderHeader({ onGetUpdatesClick: vi.fn() });
       const before = screen.getByTestId('profile-identity-get-updates');
       const beforeClass = before.className;
@@ -319,18 +319,18 @@ describe('ProfileIdentityHeader', () => {
         />
       );
       const after = screen.getByTestId('profile-identity-get-updates');
-      expect(after).toHaveAccessibleName('Updates On');
+      expect(after).toHaveAccessibleName('Alerts On');
       expect(after).toHaveAttribute('data-subscribed', 'true');
       expect(after.className).toBe(beforeClass);
     });
 
-    it('keeps Get Updates and its row height when there is nowhere to listen', () => {
+    it('keeps Get Alerts and its row height when there is nowhere to listen', () => {
       renderHeader({
         onGetUpdatesClick: vi.fn(),
         hasListenDestination: false,
       });
       expect(
-        screen.getByRole('button', { name: 'Get Updates' })
+        screen.getByRole('button', { name: 'Get Alerts' })
       ).toBeInTheDocument();
       expect(screen.queryByTestId('profile-identity-listen')).toBeNull();
       expect(screen.getByTestId('profile-identity-actions')).toHaveClass(
@@ -385,7 +385,7 @@ describe('ProfileIdentityHeader', () => {
 describe('ProfileIdentityHeader states', () => {
   const instagram = social('instagram', 'https://instagram.com/timwhite');
 
-  it('opens the subscribe flow from the Get Updates pill', async () => {
+  it('opens the subscribe flow from the Get Alerts pill', async () => {
     const user = userEvent.setup();
     const onGetUpdatesClick = vi.fn();
     const { container } = renderHeader({
@@ -393,7 +393,7 @@ describe('ProfileIdentityHeader states', () => {
       socialLinks: [instagram],
     });
 
-    await user.click(screen.getByRole('button', { name: 'Get Updates' }));
+    await user.click(screen.getByRole('button', { name: 'Get Alerts' }));
     expect(onGetUpdatesClick).toHaveBeenCalledTimes(1);
     await expectNoA11yViolations(container);
   });

@@ -99,7 +99,7 @@ export function registerProfileFeaturedShelfCaseTests() {
       'height',
       '36px'
     );
-    await expect(header.getByRole('button', { name: 'Get Updates' })).toHaveCSS(
+    await expect(header.getByRole('button', { name: 'Get Alerts' })).toHaveCSS(
       'height',
       '44px'
     );

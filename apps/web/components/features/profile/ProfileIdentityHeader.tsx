@@ -106,7 +106,7 @@ export interface ProfileIdentityHeaderProps<
   readonly listenHref?: string;
   readonly isListenActive?: boolean;
   readonly onListenClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
-  /** Opens the fan subscribe flow. When set, Get Updates is the primary. */
+  /** Opens the fan subscribe flow. When set, Get Alerts is the primary. */
   readonly onGetUpdatesClick?: () => void;
   /** The viewer already gets updates; the primary reads as a manage state. */
   readonly isSubscribed?: boolean;

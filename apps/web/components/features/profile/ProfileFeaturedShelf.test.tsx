@@ -25,7 +25,7 @@ describe('ProfileFeaturedShelf', () => {
     expect(screen.getByText('Listen').closest('a')).toBeNull();
   });
   it.each([
-    ['tomorrow', '2026-12-26T00:00:00Z', 'Get Updates'],
+    ['tomorrow', '2026-12-26T00:00:00Z', 'Get Alerts'],
     ['today', '2026-12-25T23:59:00Z', 'Listen'],
     ['undated', null, 'Listen'],
   ] as const)('opens the release page for %s', (_, releaseDate, label) => {
