@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// @queue-drift-baseline {"baseline":"apps/web/tests/unit/design-system/design-system-compile.baseline.json","semantic":"unreviewed"}
 /**
  * Compile-time design-system violation inventory (JOV-18482).
  *
