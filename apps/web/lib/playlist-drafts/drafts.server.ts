@@ -63,6 +63,7 @@ export async function createDraft(actorId: string, data: unknown) {
           curator,
           encryptedToken,
           tokenDigest: digest(token),
+          expiresAt: drizzleSql`now() + interval '1440 hours'`,
         })
         .returning(summary),
     staff(actorId)
