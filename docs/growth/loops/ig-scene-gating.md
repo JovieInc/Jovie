@@ -1,6 +1,7 @@
 # Growth loop brief: ig-scene-gating
 
 **Loop id:** ig-scene-gating
+**Status:** removed from registry (JOV-18453 Neon review; archived brief only)
 **Hand to:** Tim's YC agent and Gemini Neon (review-only)
 
 ## Who
