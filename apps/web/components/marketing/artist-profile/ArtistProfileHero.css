@@ -19,7 +19,7 @@
 }
 
 .artist-profiles-home-system:has(.ap-hero__profile) .ap-shell-h2 {
-  font-size: clamp(var(--text-3xl), 3vw, var(--text-4xl));
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
   line-height: 1.12;
   letter-spacing: -0.025em;
 }
@@ -36,7 +36,16 @@
   }
 
   .artist-profiles-home-system:has(.ap-hero__profile) .ap-shell-h2 {
-    font-size: clamp(1.75rem, 4.8vw, var(--text-3xl));
+    font-size: clamp(1.5rem, 4.8vw, 2rem);
+  }
+
+  @media (min-width: 360px) {
+    .artist-profiles-home-system:has(.ap-hero__profile)
+      .marketing-feature-hero__copy
+      h1.marketing-h1-max-two-lines {
+      padding-block-end: 0.42em;
+      max-block-size: calc(2 * 1lh + 0.42em);
+    }
   }
 }
 

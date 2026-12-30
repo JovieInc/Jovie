@@ -17,7 +17,7 @@ Join Jovie through a trusted referral from a peer artist (program terms in-produ
 
 ## Front door
 
-`/signup` with referral code, then `/start` for onboarding.
+`/start?ref=` (referral code in query), then onboarding continues on `/start`.
 
 ## Copy template
 
