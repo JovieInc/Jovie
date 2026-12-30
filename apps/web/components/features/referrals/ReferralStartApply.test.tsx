@@ -1,5 +1,6 @@
-import { render, waitFor } from '@testing-library/react';
+import { waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderWithQueryClient } from '@/tests/utils/test-utils';
 import { ReferralStartApply } from './ReferralStartApply';
 
 const searchParams = new URLSearchParams();
@@ -19,7 +20,7 @@ describe('ReferralStartApply', () => {
 
   it('posts apply once when signed in with ref', async () => {
     searchParams.set('ref', 'artist-code');
-    render(<ReferralStartApply isSignedIn />);
+    renderWithQueryClient(<ReferralStartApply isSignedIn />);
     await waitFor(() =>
       expect(fetch).toHaveBeenCalledWith(
         '/api/referrals/apply',
@@ -33,7 +34,7 @@ describe('ReferralStartApply', () => {
 
   it('does not post when signed out', () => {
     searchParams.set('ref', 'artist-code');
-    render(<ReferralStartApply isSignedIn={false} />);
+    renderWithQueryClient(<ReferralStartApply isSignedIn={false} />);
     expect(fetch).not.toHaveBeenCalled();
   });
 });

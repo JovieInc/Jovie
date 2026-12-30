@@ -43,8 +43,7 @@ export function validateUnitEconomics(ue, at) {
     errors.push(`${at}: unitEconomics object is required`);
     return errors;
   }
-  /** @type {UnitEconomics} */
-  const row = ue;
+  const row = /** @type {UnitEconomics} */ (/** @type {object} */ (ue));
   for (const field of [
     'costPerActivatedCreatorUsd',
     'rewardOrOfferCostUsd',
