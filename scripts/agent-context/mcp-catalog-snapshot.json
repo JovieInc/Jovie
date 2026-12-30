@@ -1,0 +1,27 @@
+{
+  "schema": "jovie-mcp-catalog-snapshot/v1",
+  "updatedAt": "2026-12-30",
+  "namespaces": {
+    "Y-combinator": [
+      "application.paxel_status",
+      "application.read_answers",
+      "application.status",
+      "load_skill",
+      "search.blog",
+      "search.companies",
+      "search.jobs",
+      "search.launches",
+      "search.meetups",
+      "search.startup_library",
+      "waas_candidate.apply",
+      "waas_candidate.search_jobs"
+    ],
+    "Linear": ["CreateIssue", "SearchEntities", "UpdateIssue", "PostComment"],
+    "Github": [
+      "get_me",
+      "list_pull_requests",
+      "get_pull_request",
+      "search_code"
+    ]
+  }
+}
