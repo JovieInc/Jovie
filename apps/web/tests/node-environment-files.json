@@ -1179,6 +1179,7 @@
   "tests/unit/api/connectors/spotify/authorize.test.ts",
   "tests/unit/api/connectors/spotify/callback.test.ts",
   "tests/unit/api/connectors/spotify/disconnect.test.ts",
+  "tests/unit/api/counted-audience.test.ts",
   "tests/unit/api/counted-visitors.test.ts",
   "tests/unit/api/creator/creator.test.ts",
   "tests/unit/api/cron/artist-daily-snapshots.test.ts",

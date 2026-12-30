@@ -33,6 +33,7 @@ import {
   TABLE_NAMES,
 } from '@/lib/db';
 import { cacheQuery } from '@/lib/db/cache';
+import { countedAudience } from '@/lib/db/queries/counted-audience';
 import { apiQuery, dashboardQuery } from '@/lib/db/query-timeout';
 import {
   audienceActions,
@@ -139,7 +140,7 @@ export async function getDashboardAnalyticsForProfile(
               select created_at, link_id, link_type, city, country, referrer, os
               from ${clickEvents}
               where ${clickEvents.creatorProfileId} = ${creatorProfile.id}
-                and ${clickEvents.isBot} = false
+                and ${countedClick()}
             ),
             ranged_events as (
               select link_id, link_type, city, country, referrer, os
@@ -154,7 +155,7 @@ export async function getDashboardAnalyticsForProfile(
             top_cities as (
               select ${audienceMembers.geoCity} as city, count(*) as count
               from ${audienceMembers}
-              where ${audienceMembers.creatorProfileId} = ${creatorProfile.id}
+              where ${audienceMembers.creatorProfileId} = ${creatorProfile.id} and ${countedAudience()}
                 and ${audienceMembers.lastSeenAt} >= ${sqlTimestamp(startDate)}
                 and ${audienceMembers.geoCity} is not null
               group by ${audienceMembers.geoCity}
@@ -164,7 +165,7 @@ export async function getDashboardAnalyticsForProfile(
             top_countries as (
               select ${audienceMembers.geoCountry} as country, count(*) as count
               from ${audienceMembers}
-              where ${audienceMembers.creatorProfileId} = ${creatorProfile.id}
+              where ${audienceMembers.creatorProfileId} = ${creatorProfile.id} and ${countedAudience()}
                 and ${audienceMembers.lastSeenAt} >= ${sqlTimestamp(startDate)}
                 and ${audienceMembers.geoCountry} is not null
               group by ${audienceMembers.geoCountry}
@@ -182,7 +183,7 @@ export async function getDashboardAnalyticsForProfile(
                     else '[]'::jsonb
                   end
                 ) as r
-              where ${audienceMembers.creatorProfileId} = ${creatorProfile.id}
+              where ${audienceMembers.creatorProfileId} = ${creatorProfile.id} and ${countedAudience()}
                 and ${audienceMembers.lastSeenAt} >= ${sqlTimestamp(startDate)}
                 and coalesce(r->>'url', r->>'source') is not null
               group by coalesce(r->>'url', r->>'source')
@@ -225,22 +226,19 @@ export async function getDashboardAnalyticsForProfile(
             audience_recent as (
               select 1
               from ${audienceMembers}
-              where ${audienceMembers.creatorProfileId} = ${creatorProfile.id}
+              where ${audienceMembers.creatorProfileId} = ${creatorProfile.id} and ${countedAudience()}
                 and ${audienceMembers.lastSeenAt} >= ${sqlTimestamp(startDate)}
             ),
             audience_unique_views as (
               select 1
               from ${audienceMembers}
-              where ${audienceMembers.creatorProfileId} = ${creatorProfile.id}
+              where ${audienceMembers.creatorProfileId} = ${creatorProfile.id} and ${countedAudience()}
                 and ${audienceMembers.lastSeenAt} >= ${sqlTimestamp(startDate)}
-                and not (
-                  coalesce(${audienceMembers.tags}, '[]'::jsonb) @> '["bot"]'::jsonb
-                )
             ),
             audience_identified as (
               select 1
               from ${audienceMembers}
-              where ${audienceMembers.creatorProfileId} = ${creatorProfile.id}
+              where ${audienceMembers.creatorProfileId} = ${creatorProfile.id} and ${countedAudience()}
                 and ${audienceMembers.updatedAt} >= ${sqlTimestamp(startDate)}
                 and ${audienceMembers.email} is not null
             )
@@ -378,7 +376,7 @@ export async function getTourDateAnalytics(
               select city, referrer
               from ${clickEvents}
               where ${clickEvents.creatorProfileId} = ${creatorProfileId}
-                and ${clickEvents.isBot} = false
+                and ${countedClick()}
                 and ${clickEvents.metadata}->>'contentType' = 'tour_date'
                 and ${clickEvents.metadata}->>'contentId' = ${tourDateId}
             ),
@@ -467,7 +465,7 @@ export async function getWeeklyReleaseClickSeries(
         count(*) as clicks
       from ${clickEvents}
       where ${clickEvents.creatorProfileId} = ${creatorProfileId}
-        and ${clickEvents.isBot} = false
+        and ${countedClick()}
         and ${clickEvents.createdAt} >= ${startDay}::date
         and ${clickEvents.metadata} ->> 'contentType' = 'release'
         and ${clickEvents.metadata} ->> 'contentId' is not null
@@ -706,7 +704,7 @@ export async function getCanonicalCustomerLinkOutcome(
     .where(
       and(
         drizzleSql`${clickEvents.createdAt} >= now() - make_interval(days => ${windowDays})`,
-        eq(clickEvents.isBot, false),
+        countedClick(),
         eq(creatorProfiles.isPublic, true),
         eq(creatorProfiles.isClaimed, true),
         externalAccountSql()
@@ -745,6 +743,10 @@ export async function hasUnownedAudienceRelationship(
     ))
   `);
   return result.rows[0]?.invalid !== '0';
+}
+
+export function countedClick() {
+  return eq(clickEvents.isBot, false);
 }
 
 // The visit writer buckets totals at UTC midnight. Timestamped visits can

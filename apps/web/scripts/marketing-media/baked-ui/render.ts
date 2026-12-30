@@ -19,6 +19,7 @@ import {
   computeStageTimings,
   parseStageEventFeed,
 } from '../../../../../scripts/lib/stage-events.mjs';
+import { syntheticBrowser } from '../../../../../scripts/lib/synthetic-browser.cjs';
 import { assertNoDevChrome } from '../../product-shots/capture-facts';
 
 const ROUTE = '/demo/founder-video';
@@ -31,14 +32,16 @@ const SCENE = fileURLToPath(new URL('./floating-panel.py', import.meta.url));
 async function capture(baseUrl: string, screenshot: string) {
   const browser = await chromium.launch();
   try {
-    const page = await browser.newPage({
-      viewport: { width: 1440, height: 900 },
-      deviceScaleFactor: DPR,
-      colorScheme: 'dark',
-      reducedMotion: 'no-preference',
-      locale: 'en-US',
-      timezoneId: 'UTC',
-    });
+    const page = await browser.newPage(
+      syntheticBrowser({
+        viewport: { width: 1440, height: 900 },
+        deviceScaleFactor: DPR,
+        colorScheme: 'dark',
+        reducedMotion: 'no-preference',
+        locale: 'en-US',
+        timezoneId: 'UTC',
+      })
+    );
     await page.clock.install({ time: new Date('2026-06-02T12:00:00Z') });
     const response = await page.goto(new URL(ROUTE, baseUrl).href, {
       waitUntil: 'domcontentloaded',

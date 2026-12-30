@@ -1,3 +1,4 @@
+import { syntheticBrowser } from '../../../../scripts/lib/synthetic-browser.cjs';
 /**
  * Linear vs Our Dashboard Comparison Script
  *
@@ -343,12 +344,14 @@ async function runComparison(
 
   // Linear context
   console.log('📸 Capturing Linear...');
-  const linearContext = await browser.newContext({
-    storageState: LINEAR_AUTH,
-    viewport: VIEWPORT,
-    deviceScaleFactor: DEVICE_SCALE_FACTOR,
-    userAgent: USER_AGENT,
-  });
+  const linearContext = await browser.newContext(
+    syntheticBrowser({
+      storageState: LINEAR_AUTH,
+      viewport: VIEWPORT,
+      deviceScaleFactor: DEVICE_SCALE_FACTOR,
+      userAgent: USER_AGENT,
+    })
+  );
   const linearPage = await linearContext.newPage();
   await setColorMode(linearPage, mode);
   await linearPage.goto('https://linear.app', {
@@ -358,7 +361,6 @@ async function runComparison(
   await linearPage.waitForTimeout(3000); // Wait for SPA to render
   await disableAnimations(linearPage);
   await waitForFonts(linearPage);
-
   const linearScreenshot = path.join(
     outputDirectory,
     `linear-${mode}-${timestamp}.png`
@@ -369,23 +371,23 @@ async function runComparison(
   const linearTitle = await linearPage.title();
   const linearUrl = linearPage.url();
   console.log(`   Linear page: ${linearTitle} (${linearUrl})`);
-
   const linearStyles = await captureStyles(
     linearPage,
     LINEAR_SELECTORS,
     'Linear'
   );
-
   await linearContext.close();
 
   // Our context
   console.log('📸 Capturing Ours...');
-  const oursContext = await browser.newContext({
-    storageState: OURS_AUTH,
-    viewport: VIEWPORT,
-    deviceScaleFactor: DEVICE_SCALE_FACTOR,
-    userAgent: USER_AGENT,
-  });
+  const oursContext = await browser.newContext(
+    syntheticBrowser({
+      storageState: OURS_AUTH,
+      viewport: VIEWPORT,
+      deviceScaleFactor: DEVICE_SCALE_FACTOR,
+      userAgent: USER_AGENT,
+    })
+  );
   const oursPage = await oursContext.newPage();
   await setColorMode(oursPage, mode);
   await oursPage.goto(`${DASHBOARD_URL}/app`, {
@@ -400,10 +402,8 @@ async function runComparison(
   // Log current URL to debug any redirects
   const currentUrl = oursPage.url();
   console.log(`   After navigation: ${currentUrl}`);
-
   await disableAnimations(oursPage);
   await waitForFonts(oursPage);
-
   const oursScreenshot = path.join(
     outputDirectory,
     `ours-${mode}-${timestamp}.png`

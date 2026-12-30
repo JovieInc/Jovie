@@ -9,6 +9,7 @@ import {
 } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { syntheticBrowser } from '../lib/synthetic-browser.cjs';
 
 const TEXT_EXT = new Set(['.txt', '.md', '.mdx', '.json', '.csv', '.eml']);
 const HTML_EXT = new Set(['.html', '.htm']);
@@ -69,12 +70,14 @@ async function capturePage(url, outDir, viewports) {
   try {
     for (const name of viewports) {
       const view = VIEWPORTS[name];
-      const page = await browser.newPage({
-        viewport: { width: view.width, height: view.height },
-        isMobile: view.isMobile,
-        deviceScaleFactor: 1,
-        colorScheme: 'dark',
-      });
+      const page = await browser.newPage(
+        syntheticBrowser({
+          viewport: { width: view.width, height: view.height },
+          isMobile: view.isMobile,
+          deviceScaleFactor: 1,
+          colorScheme: 'dark',
+        })
+      );
       try {
         await page.goto(url, { waitUntil: 'networkidle', timeout: 60_000 });
         await page.waitForTimeout(800);

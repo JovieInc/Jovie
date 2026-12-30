@@ -1,3 +1,4 @@
+import { syntheticBrowser } from '../../../../../scripts/lib/synthetic-browser.cjs';
 /**
  * Local and CI runs have no edge geo header, and the consent gate fails closed
  * without one (banner shown, tracking blocked). Default every e2e request to a
@@ -9,8 +10,6 @@ export const E2E_DEFAULT_GEO_HEADERS: Record<string, string> = {
   'x-vercel-ip-country-region': 'TX',
 };
 
-const LOCAL_HOST = /^(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/;
-
 /**
  * Marks a run against a deployed site as ours so its visits never count as
  * fans (JOV-16049). `devices['Desktop Chrome']` sends an ordinary Windows
@@ -20,8 +19,7 @@ const LOCAL_HOST = /^(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/;
 export function syntheticTrafficHeaders(
   baseURL: string | undefined
 ): Record<string, string> {
-  if (!baseURL || LOCAL_HOST.test(new URL(baseURL).hostname)) return {};
-  return { 'x-synthetic-monitoring': 'playwright' };
+  return baseURL ? (syntheticBrowser({ baseURL }).extraHTTPHeaders ?? {}) : {};
 }
 
 export function vercelAutomationHeaders(): {

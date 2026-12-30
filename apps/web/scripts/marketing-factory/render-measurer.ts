@@ -1,3 +1,4 @@
+import { syntheticBrowser } from '../../../../scripts/lib/synthetic-browser.cjs';
 /**
  * Factory render measurer (JOV-7282): loads the candidate route from a
  * production build (`next build` + `next start`, never `next dev`) at 390
@@ -163,14 +164,16 @@ export async function measureRoute(options: {
   mkdirSync(options.outDir, { recursive: true });
   const captures: RenderCapture[] = [];
   for (const viewport of RENDER_VIEWPORTS) {
-    const context = await options.browser.newContext({
-      viewport: { width: viewport.width, height: viewport.height },
-      reducedMotion: 'reduce',
-      locale: 'en-US',
-      timezoneId: 'UTC',
-      colorScheme: 'dark',
-      deviceScaleFactor: 1,
-    });
+    const context = await options.browser.newContext(
+      syntheticBrowser({
+        viewport: { width: viewport.width, height: viewport.height },
+        reducedMotion: 'reduce',
+        locale: 'en-US',
+        timezoneId: 'UTC',
+        colorScheme: 'dark',
+        deviceScaleFactor: 1,
+      })
+    );
     try {
       // tsx (factory:run) compiles with keepNames, so functions handed to
       // page.evaluate reference esbuild's `__name` helper.
