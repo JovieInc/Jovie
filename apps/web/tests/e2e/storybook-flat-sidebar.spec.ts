@@ -28,7 +28,8 @@ for (const story of ['dashboard', 'admin-operator']) {
       );
       await waitForShellStory(page);
       await expect(page.locator('html')).toHaveClass(/\bdark\b/);
-      const home = page.getByRole('link', { name: 'Home', exact: true });
+      const rail = page.locator('[data-pen-sidebar]');
+      const home = rail.getByRole('link', { name: 'Home', exact: true });
       await expect(home).toBeVisible();
       if (width === 390) {
         await expect(
