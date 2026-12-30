@@ -11,6 +11,8 @@ import { STOP_LABELS } from './pr-no-stall-safety.mjs';
 
 export const MAX_GITHUB_READS = 8;
 export const MAX_ROLLUP_READS = 6;
+export const MERGEABLE_PROBE_BATCH_SIZE = 15;
+export const MAX_MERGEABLE_PROBE_READS = 2;
 export const GH_TRANSIENT_MAX_ATTEMPTS = 3;
 export const GH_TRANSIENT_BASE_DELAY_MS = 1500;
 
@@ -19,7 +21,8 @@ const LIST_PAGE_SIZE = 50;
 // `mergeStateStatus`) and `statusCheckRollup`: asking GitHub GraphQL to compute
 // mergeability across 50 PRs in one call blows past the 10s gateway timeout
 // after main advances (runs 52673255245, 52641672737, 52631231840, 52631148380).
-// Candidate PRs hydrate all three fields in their existing per-PR view call.
+// Candidates hydrate mergeability in bounded alias probes when they outnumber
+// the per-PR rollup cap, and hydrate full rollups in their per-PR view call.
 const OPEN_PULLS_QUERY = `query($owner: String!, $repo: String!, $first: Int!, $cursor: String) {
   repository(owner: $owner, name: $repo) {
     pullRequests(states: OPEN, first: $first, after: $cursor, orderBy: { field: CREATED_AT, direction: DESC }) {
@@ -260,7 +263,7 @@ function readOpenPrPages(ghJson, opts) {
       if (prs.length !== expectedCount) {
         throw new IncompleteOpenPrInventoryError('invalid-page', pagesRead);
       }
-      return { prs, pagesRead };
+      return { prs, pagesRead, owner, repo };
     }
     cursors.add(next);
     cursor = next;
@@ -269,12 +272,90 @@ function readOpenPrPages(ghJson, opts) {
 }
 
 /**
+ * Probe `mergeable` for unprobed candidates in small GraphQL alias batches so
+ * conflicting or `UNKNOWN` PRs never starve mergeable candidates out of the
+ * per-PR rollup view budget. Failures stay isolated and fall back to per-PR
+ * view lookups within the remaining read budget.
+ * @param {GhJson} ghJson
+ * @param {{
+ *   owner: string,
+ *   repo: string,
+ *   candidates: any[],
+ *   budgetRemaining: () => number,
+ *   onRead: () => void,
+ * }} opts
+ */
+function probeCandidateMergeability(
+  ghJson,
+  { owner, repo, candidates, budgetRemaining, onRead }
+) {
+  const unprobed = candidates.filter(
+    pr =>
+      pr.mergeable == null && Number.isSafeInteger(pr.number) && pr.number > 0
+  );
+  if (!unprobed.length) return;
+  const initialRollupCap = Math.min(
+    MAX_ROLLUP_READS,
+    Math.max(0, budgetRemaining())
+  );
+  if (candidates.length <= initialRollupCap) return;
+
+  let probes = 0;
+  for (
+    let offset = 0;
+    offset < unprobed.length &&
+    probes < MAX_MERGEABLE_PROBE_READS &&
+    budgetRemaining() >= 2;
+    offset += MERGEABLE_PROBE_BATCH_SIZE
+  ) {
+    const batch = unprobed.slice(offset, offset + MERGEABLE_PROBE_BATCH_SIZE);
+    const aliases = batch
+      .map(
+        pr => `pr_${pr.number}: pullRequest(number: ${pr.number}) { mergeable }`
+      )
+      .join('\n    ');
+    const query = `query($owner: String!, $repo: String!) {\n  repository(owner: $owner, name: $repo) {\n    ${aliases}\n  }\n}`;
+    probes += 1;
+    onRead();
+    try {
+      const result = ghJson([
+        'api',
+        'graphql',
+        '-f',
+        `query=${query}`,
+        '-f',
+        `owner=${owner}`,
+        '-f',
+        `repo=${repo}`,
+      ]);
+      const repository = result?.data?.repository;
+      if (repository && typeof repository === 'object') {
+        for (const pr of batch) {
+          const value = repository[`pr_${pr.number}`]?.mergeable;
+          if (typeof value === 'string' && value) pr.mergeable = value;
+        }
+      }
+    } catch {
+      break;
+    }
+    const confirmedMergeable = candidates.filter(
+      pr => String(pr.mergeable ?? '').toUpperCase() === 'MERGEABLE'
+    ).length;
+    const remainingRollupCap = Math.min(
+      MAX_ROLLUP_READS,
+      Math.max(0, budgetRemaining())
+    );
+    if (confirmedMergeable >= remainingRollupCap) break;
+  }
+}
+
+/**
  * @param {GhJson} ghJson the caller's gh wrapper (pr-no-stall.mjs owns the subprocess)
  * @param {{ idleHours?: number, nowMs?: number, repository?: string, remainingReads?: () => number }} [opts]
  * @returns {{ prs: any[], pagesRead: number, rollupErrors: number, rollupSkipped: number }}
  */
 export function listOpenPrs(ghJson, opts = {}) {
-  const { prs, pagesRead } = readOpenPrPages(ghJson, opts);
+  const { prs, pagesRead, owner, repo } = readOpenPrPages(ghJson, opts);
   // lane-fix-red heads are the deadlock candidates, so they read first, oldest first.
   const red = pr =>
     (pr.labels ?? []).some(l => (l?.name ?? l) === 'lane-fix-red');
@@ -291,10 +372,39 @@ export function listOpenPrs(ghJson, opts = {}) {
         Number(red(b)) - Number(red(a)) ||
         String(a.updatedAt ?? '').localeCompare(String(b.updatedAt ?? ''))
     );
+
+  let probeReads = 0;
+  const budgetRemaining = () =>
+    Math.min(
+      MAX_GITHUB_READS - pagesRead - probeReads,
+      opts.remainingReads?.() ?? MAX_GITHUB_READS
+    );
+  probeCandidateMergeability(ghJson, {
+    owner,
+    repo,
+    candidates,
+    budgetRemaining,
+    onRead: () => {
+      probeReads += 1;
+    },
+  });
+
+  const isMergeable = pr =>
+    String(pr.mergeable ?? '').toUpperCase() === 'MERGEABLE';
+  const rollupCandidates = candidates
+    .filter(pr => String(pr.mergeable ?? '').toUpperCase() !== 'CONFLICTING')
+    .sort(
+      (a, b) =>
+        Number(isMergeable(b)) - Number(isMergeable(a)) ||
+        Number(prodBlockingRed(b)) - Number(prodBlockingRed(a)) ||
+        Number(red(b)) - Number(red(a)) ||
+        String(a.updatedAt ?? '').localeCompare(String(b.updatedAt ?? ''))
+    );
+
   let rollupErrors = 0;
   let rollupReads = 0;
-  const maxRollups = Math.min(MAX_ROLLUP_READS, MAX_GITHUB_READS - pagesRead);
-  for (const pr of candidates.slice(0, maxRollups)) {
+  const maxRollups = Math.min(MAX_ROLLUP_READS, Math.max(0, budgetRemaining()));
+  for (const pr of rollupCandidates.slice(0, maxRollups)) {
     if (opts.remainingReads?.() === 0) break;
     rollupReads += 1;
     try {
@@ -317,7 +427,7 @@ export function listOpenPrs(ghJson, opts = {}) {
     prs,
     pagesRead,
     rollupErrors,
-    rollupSkipped: candidates.length - rollupReads,
+    rollupSkipped: rollupCandidates.length - rollupReads,
   };
 }
 
