@@ -6,12 +6,32 @@ import { describe, expect, it } from 'vitest';
 import {
   evaluateCompileTimeRatchet,
   extractPrimitiveOpenTags,
+  scanSourceViolations,
 } from '../../../../../scripts/design-system-compile-ratchet.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const BASELINE_PATH = join(__dirname, 'design-system-compile.baseline.json');
 
 describe('design-system compile-time ratchet (JOV-18482)', () => {
+  it('counts duplicate violation ids in one file as separate sites', () => {
+    const relativePath = 'apps/web/example/DuplicateCompileButtons.tsx';
+    const violations = scanSourceViolations(
+      relativePath,
+      `import { Button } from '@jovie/ui';
+export function Example() {
+  return (
+    <>
+      <Button className='bg-[#123456]'>One</Button>
+      <Button className='bg-[#123456]'>Two</Button>
+    </>
+  );
+}
+`
+    );
+    expect(violations).toHaveLength(2);
+    expect(violations[0]?.id).toBe(violations[1]?.id);
+  });
+
   it('extractPrimitiveOpenTags ignores > inside JSX expression braces', () => {
     const source = `<Button className={count > 0 ? 'a' : 'b'} variant="primary">`;
     const tags = extractPrimitiveOpenTags(source);

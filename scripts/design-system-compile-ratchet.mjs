@@ -138,9 +138,7 @@ export function extractPrimitiveOpenTags(source) {
   return tags;
 }
 
-function scanFile(file) {
-  const relativePath = relative(ROOT, file).split('\\').join('/');
-  const source = readFileSync(file, 'utf8');
+export function scanSourceViolations(relativePath, source) {
   if (!PRIMITIVE_OPEN.test(source)) return [];
   PRIMITIVE_OPEN.lastIndex = 0;
 
@@ -173,18 +171,17 @@ function scanFile(file) {
   return violations;
 }
 
+function scanFile(file) {
+  const relativePath = relative(ROOT, file).split('\\').join('/');
+  return scanSourceViolations(relativePath, readFileSync(file, 'utf8'));
+}
+
 export function collectCompileTimeViolations() {
   const files = [];
   for (const dir of SCAN_DIRS) walk(dir, files);
   const violations = files.flatMap(scanFile);
-  const seen = new Set();
-  const unique = violations.filter(v => {
-    if (seen.has(v.id)) return false;
-    seen.add(v.id);
-    return true;
-  });
-  unique.sort((left, right) => left.id.localeCompare(right.id));
-  return unique;
+  violations.sort((left, right) => left.id.localeCompare(right.id));
+  return violations;
 }
 
 export function evaluateCompileTimeRatchet(options = {}) {
