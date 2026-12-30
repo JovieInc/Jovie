@@ -300,7 +300,7 @@ jobs:
             scripts/lib/byte-budget-admission.mjs
             scripts/lib/homepage-picture-admission.mjs
             scripts/lib/neon-cross-family-receipt.mjs
-            scripts/lib/neon-cross-family-enroll-guard.mjs
+            scripts/lib/merge-queue-enroll-assertions.mjs
             scripts/lib/agent-pr-review.mjs
             scripts/lib/ci-branching-guard.mjs
             scripts/lib/projected-tree-budget.mjs
@@ -1638,7 +1638,7 @@ jobs:
             .nvmrc
             scripts/merge-queue-backend.mjs
             scripts/lib/neon-cross-family-receipt.mjs
-            scripts/lib/neon-cross-family-enroll-guard.mjs
+            scripts/lib/merge-queue-enroll-assertions.mjs
             scripts/lib/agent-pr-review.mjs
             scripts/lib/ci-branching-guard.mjs
             scripts/lib/auto-ready-provenance.mjs
@@ -1858,6 +1858,7 @@ jobs:
             scripts/lib/byte-budget-admission.mjs
             scripts/lib/homepage-picture-admission.mjs
             scripts/lib/neon-cross-family-receipt.mjs
+            scripts/lib/merge-queue-enroll-assertions.mjs
             scripts/lib/agent-pr-review.mjs
             scripts/lib/ci-branching-guard.mjs
             scripts/lib/byte-budget-rearm.mjs
