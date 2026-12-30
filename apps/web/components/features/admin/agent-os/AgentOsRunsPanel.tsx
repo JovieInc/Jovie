@@ -447,7 +447,7 @@ function ViewModeButton({
       onClick={() => onSelect(mode)}
       aria-pressed={isActive}
       className={cn(
-        'inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-2xs font-[520] transition-colors',
+        'inline-flex h-7 items-center gap-1.5 rounded-md text-2xs font-[520] transition-colors',
         isActive
           ? 'bg-surface-0 text-primary-token'
           : 'text-tertiary-token hover:bg-surface-0 hover:text-secondary-token'

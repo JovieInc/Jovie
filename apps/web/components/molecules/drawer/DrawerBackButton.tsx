@@ -15,11 +15,7 @@ export function DrawerBackButton({
   ...props
 }: DrawerBackButtonProps) {
   return (
-    <DrawerButton
-      tone='ghost'
-      className={className ?? 'h-7 rounded-full px-2.5 text-2xs'}
-      {...props}
-    >
+    <DrawerButton tone='ghost' className={className} {...props}>
       <ArrowLeft className='h-3.5 w-3.5' aria-hidden='true' />
       <span className='max-w-50 truncate'>{label}</span>
     </DrawerButton>

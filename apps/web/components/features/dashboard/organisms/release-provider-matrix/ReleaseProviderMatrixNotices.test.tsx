@@ -1,6 +1,9 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { expectSharedButtonSides } from '@/tests/fixtures/shared-button-sides';
 import { ConnectedReleaseEmptyState } from './ReleaseProviderMatrixNotices';
+
+afterEach(() => expectSharedButtonSides());
 
 describe('ConnectedReleaseEmptyState', () => {
   it('uses the banned-icon-safe Layers glyph for the empty-state icon', () => {

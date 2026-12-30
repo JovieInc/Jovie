@@ -258,7 +258,7 @@ export function LibraryPageClient({
           tabIndex={stage === tab ? 0 : -1}
           onKeyDown={handleTabKeyDown}
           onClick={() => setMode(tab)}
-          className='rounded-md px-3 py-1 text-sm text-secondary-token aria-selected:bg-surface-1 aria-selected:text-primary-token'
+          className='rounded-md py-1 text-sm text-secondary-token aria-selected:bg-surface-1 aria-selected:text-primary-token'
         >
           {LIBRARY_STAGE_LABELS[tab]}
         </Button>

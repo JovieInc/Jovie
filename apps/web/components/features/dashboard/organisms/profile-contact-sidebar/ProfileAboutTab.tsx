@@ -677,7 +677,7 @@ export function ProfileAboutTab({
                       variant='ghost'
                       size='sm'
                       type='button'
-                      className='inline-flex items-center gap-0.5 rounded-full border border-dashed border-subtle px-2.5 py-0.5 text-2xs font-medium text-tertiary-token transition-colors hover:border-secondary-token hover:text-secondary-token'
+                      className='inline-flex items-center gap-0.5 rounded-full border border-dashed border-subtle py-0.5 text-2xs font-medium text-tertiary-token transition-colors hover:border-secondary-token hover:text-secondary-token'
                     >
                       <Plus className='h-3 w-3' />
                       Add

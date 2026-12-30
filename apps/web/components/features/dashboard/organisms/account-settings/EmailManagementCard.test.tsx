@@ -1,9 +1,12 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { expectSharedButtonSides } from '@/tests/fixtures/shared-button-sides';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { EmailManagementCard } from './EmailManagementCard';
 import type { ClerkEmailAddressResource, ClerkUserResource } from './types';
+
+afterEach(() => expectSharedButtonSides());
 
 const hoisted = vi.hoisted(() => ({
   success: vi.fn(),

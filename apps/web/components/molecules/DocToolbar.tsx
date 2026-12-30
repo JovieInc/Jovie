@@ -38,7 +38,7 @@ export function DocToolbar({ pdfTitle }: DocToolbarProps) {
         variant='ghost'
         size='sm'
         onClick={handlePrint}
-        className='rounded-none border-0 px-3 text-primary-token hover:bg-interactive-hover hover:text-primary-token'
+        className='rounded-none border-0 text-primary-token hover:bg-interactive-hover hover:text-primary-token'
       >
         <span className='inline-flex items-center gap-2'>
           <Printer className='h-4 w-4' />
@@ -51,7 +51,7 @@ export function DocToolbar({ pdfTitle }: DocToolbarProps) {
         variant='ghost'
         size='sm'
         onClick={handleDownloadPdf}
-        className='rounded-none border-0 px-3 text-primary-token hover:bg-interactive-hover hover:text-primary-token'
+        className='rounded-none border-0 text-primary-token hover:bg-interactive-hover hover:text-primary-token'
       >
         <span className='inline-flex items-center gap-2'>
           <Download className='h-4 w-4' />

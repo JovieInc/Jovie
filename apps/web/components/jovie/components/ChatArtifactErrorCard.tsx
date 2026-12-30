@@ -39,7 +39,7 @@ export function ChatArtifactErrorCard({
           variant='ghost'
           size='sm'
           onClick={() => submitRetryPrompt(retryPrompt)}
-          className='mt-2 h-7 px-2 text-2xs'
+          className='mt-2 h-7 text-2xs'
         >
           {RECOVERY_COPY.retryLabel}
         </Button>

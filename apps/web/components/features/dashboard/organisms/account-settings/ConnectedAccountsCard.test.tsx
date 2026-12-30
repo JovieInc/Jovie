@@ -1,9 +1,12 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { expectSharedButtonSides } from '@/tests/fixtures/shared-button-sides';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ConnectedAccountsCard } from './ConnectedAccountsCard';
 import type { ClerkExternalAccountResource, ClerkUserResource } from './types';
+
+afterEach(() => expectSharedButtonSides());
 
 const { success, error } = vi.hoisted(() => ({
   success: vi.fn(),

@@ -370,8 +370,8 @@ export function ShippingVelocityChart({
               onClick={() => handleRangeChange(opt.value)}
               className={
                 requestedRange === opt.value
-                  ? 'h-auto rounded-md bg-surface-2 px-2.5 py-1 text-2xs font-semibold text-primary-token'
-                  : 'h-auto rounded-md px-2.5 py-1 text-2xs font-medium text-tertiary-token transition-colors hover:text-secondary-token'
+                  ? 'h-auto rounded-md bg-surface-2 py-1 text-2xs font-semibold text-primary-token'
+                  : 'h-auto rounded-md py-1 text-2xs font-medium text-tertiary-token transition-colors hover:text-secondary-token'
               }
               aria-pressed={requestedRange === opt.value}
             >

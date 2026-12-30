@@ -49,7 +49,7 @@ describe('DrawerSplitButton', () => {
 
     const button = screen.getByRole('button', { name: 'Pin' });
     expect(button).toHaveAttribute('data-testid', 'pin-button');
-    expect(button).toHaveClass('rounded-full', 'px-2.5');
+    expect(button).toHaveClass('rounded-full', 'px-4');
     expect(screen.queryByRole('button', { name: 'More actions' })).toBeNull();
     await user.click(button);
     expect(action.onClick).toHaveBeenCalledTimes(1);

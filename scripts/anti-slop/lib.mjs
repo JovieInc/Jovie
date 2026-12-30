@@ -64,6 +64,40 @@ export function wiringProblem(wire, root) {
     : `${wire.file} has no live line with ${JSON.stringify(wire.token)}`;
 }
 
+const PROOF_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/u;
+const PAINTED_FIXTURES =
+  'apps/web/tests/product-screenshots/fixtures/route-dom-painted-rules-fixtures.ts';
+
+/**
+ * Wired is not proven: a check can run on every PR and never have caught
+ * anything. An enforced rule names the planted break its check must catch:
+ * `test file::text in it`, or `painted:kind` for the rendered page fixtures.
+ */
+export function proofErrors(rule, root = REPO_ROOT) {
+  const { status } = rule.enforcement ?? {};
+  const provenBy = [rule.enforcement?.provenBy ?? []].flat();
+  if (status !== 'enforced') return [];
+  if (!provenBy.length)
+    return [
+      `${rule.id}: enforced rule needs provenBy: a planted break its check catches`,
+    ];
+  return provenBy.flatMap(proof => {
+    const kind = /^painted:([\w-]+)$/u.exec(proof)?.[1];
+    if (kind) {
+      const fixtures = join(root, PAINTED_FIXTURES);
+      const text = existsSync(fixtures) ? readFileSync(fixtures, 'utf8') : '';
+      return new RegExp(`^  '?${kind}'?: \\{`, 'mu').test(text)
+        ? []
+        : [`${rule.id}: not proven: no planted break for ${proof}`];
+    }
+    const [file, token] = proof.split('::');
+    if (!token || !PROOF_FILE.test(file))
+      return [`${rule.id}: provenBy must point at a test: ${proof}`];
+    const problem = wiringProblem({ file, token }, root);
+    return problem ? [`${rule.id}: not proven: ${problem}`] : [];
+  });
+}
+
 export function validateRegistry(reg, root = REPO_ROOT) {
   const errors = [];
   const ids = new Set();
@@ -111,6 +145,7 @@ export function validateRegistry(reg, root = REPO_ROOT) {
       if (!enf.wiredIn?.length)
         errors.push(`${at}: enforced rule needs wiredIn {file, token}`);
     }
+    errors.push(...proofErrors(rule, root));
     for (const path of enf.evidence ?? []) {
       if (!existsSync(join(root, path)))
         errors.push(`${at}: evidence missing: ${path}`);

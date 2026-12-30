@@ -25,6 +25,7 @@ const BIBLE = 'docs/marketing/ART_DIRECTION_BIBLE.md';
 const INTERFACE = 'docs/design-system/interface-rules.md';
 const DIRECTIONS = 'canon/design-refs/directions';
 const CANDIDATES = 'canon/design-rule-candidates.jsonl';
+const PAINTED = 'apps/web/tests/e2e/utils/route-dom-painted-rules.ts';
 export const TIERS = ['deterministic', 'vision-fast', 'taste', 'human'];
 const START = '// rulebook:start';
 const END = '// rulebook:end';
@@ -241,7 +242,54 @@ export function compile({
         throw new Error(`Pen check ${name} cites ${rule.status} rule ${id}`);
       rule.checks.push(`pen-lint:${name}`);
     }
+  attachPainted(byId, config.paintedRules, read(PAINTED));
+  assertChecked(rules, config.uncheckedRules);
   return { rules, penChecks: config.penChecks };
+}
+
+/** Every painted kind proves at least one rule, and no mapping outlives its kind. */
+function attachPainted(byId, painted, source) {
+  const list = /PAINTED_RULE_KINDS = \[([^\]]*)\]/u.exec(source)?.[1] ?? '';
+  const kinds = [...list.matchAll(/'([\w-]+)'/gu)].map(match => match[1]);
+  const mapped = Object.keys(painted);
+  const odd = [
+    ...kinds.filter(kind => !painted[kind]?.length),
+    ...mapped.filter(kind => !kinds.includes(kind)),
+  ];
+  if (!kinds.length || odd.length)
+    throw new Error(
+      `${CONFIG} paintedRules and ${PAINTED} disagree on: ${odd.join(', ')}`
+    );
+  for (const [kind, ids] of Object.entries(painted))
+    for (const id of ids) {
+      const rule = byId.get(id);
+      if (rule?.status !== 'active')
+        throw new Error(
+          `Painted rule ${kind} cites ${id}, which is not active`
+        );
+      rule.checks.push(`painted:${kind}`);
+    }
+}
+
+/**
+ * A rule a script can decide needs a check on the day it is written. Rules that
+ * had none on 2026-12-27 are listed; the list only shrinks (JOV-18371).
+ */
+function assertChecked(rules, listed) {
+  const bare = rules
+    .filter(rule => rule.status === 'active' && rule.tier === 'deterministic')
+    .filter(rule => !rule.checks.length)
+    .map(rule => rule.id);
+  const fresh = bare.filter(id => !listed.includes(id));
+  const stale = listed.filter(id => !bare.includes(id));
+  if (fresh.length)
+    throw new Error(
+      `${fresh.join(', ')}: a deterministic rule needs a check that catches a planted break`
+    );
+  if (stale.length)
+    throw new Error(
+      `${CONFIG} uncheckedRules only shrinks; remove ${stale.join(', ')}`
+    );
 }
 
 export function render({ rules, penChecks }) {

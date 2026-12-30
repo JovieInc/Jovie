@@ -24,6 +24,7 @@ import {
   isExternalBaseUrl,
   primeOriginBoundVercelBypass,
 } from '../helpers/vercel-preview';
+import { registerPaintedRuleFixtures } from './fixtures/route-dom-painted-rules-fixtures';
 import { registerBlankMediaFixtures } from './route-dom-blank-media-fixtures';
 import {
   axisSection,
@@ -42,6 +43,7 @@ import {
   profileStates,
   profileViewports,
   RECEIPT_DEADLINE_MS,
+  registerDeadlineFixture,
   safeName,
   sourceGitSha,
   tasteBaseline,
@@ -58,6 +60,7 @@ import {
 } from './route-dom-marketing-optical-grid';
 import { registerMarketingOpticalGridFixtures } from './route-dom-marketing-optical-grid-fixtures';
 import { registerOverlayOnProofFixtures } from './route-dom-overlay-on-proof-fixtures';
+import * as painted from './route-dom-painted-ratchet';
 
 // Invariant consumer: JOV-INV-019.
 // Canon evidence: certifies marketing routes and public-profile open states against the rendered DOM.
@@ -310,6 +313,7 @@ test.describe('Route DOM detector deliberate-red fixtures', () => {
   registerBlankMediaFixtures();
   registerClassificationFixtures();
   registerOverlayOnProofFixtures();
+  registerPaintedRuleFixtures();
 
   test('placeholder-copy: flags common placeholders in text, alt and aria', async () => {
     for (const html of [
@@ -610,23 +614,7 @@ test.describe('Route DOM detector deliberate-red fixtures', () => {
   });
 });
 
-test('deliberate-red: a wedged receipt fails with its stalled phase instead of hanging', async ({
-  page,
-}) => {
-  await page.setContent('<main><h1>Wedged</h1></main>');
-  const started = Date.now();
-  await expect(
-    withDeadline(
-      '/wedged desktop',
-      1_000,
-      () => 'route DOM inspection',
-      page.evaluate(() => new Promise<never>(() => undefined))
-    )
-  ).rejects.toThrow(
-    '/wedged desktop did not finish within 1s (stalled in route DOM inspection)'
-  );
-  expect(Date.now() - started).toBeLessThan(10_000);
-});
+registerDeadlineFixture();
 
 test('certifies every marketing route and public-profile open state', async ({
   context,
@@ -692,6 +680,13 @@ test('certifies every marketing route and public-profile open state', async ({
               surface: 'marketing',
               routePath: target.url,
             });
+            phase = 'painted rules';
+            const paintedRules = await painted.certifyPaintedRules(
+              page,
+              target.url,
+              viewport,
+              'marketing'
+            );
             phase = 'image contrast';
             const imageContrast = await inspectImageContrast(page);
             phase = 'layout shift';
@@ -720,6 +715,7 @@ test('certifies every marketing route and public-profile open state', async ({
               state: 'default',
               ...snapshot,
               findings,
+              paintedRules,
               imageContrast,
               opticalGrid,
             });
@@ -917,6 +913,7 @@ test('certifies a single-material main plane on composed shell routes', async ({
     await waitForHydration(page);
     await page.waitForTimeout(500);
     const report = await inspectShellMaterial(page);
+    const paintedRules = await painted.certifyPaintedScreen(page, route);
     expect.soft(report.plane, `${route} main plane`).not.toBeNull();
     const snapshotPath = `${safeName(route)}-desktop.json`;
     await writeSnapshot(path.join('shell', snapshotPath), {
@@ -928,6 +925,7 @@ test('certifies a single-material main plane on composed shell routes', async ({
       state: 'default',
       plane: report.plane,
       findings: report.findings,
+      paintedRules,
     });
     receipts.push({
       route,

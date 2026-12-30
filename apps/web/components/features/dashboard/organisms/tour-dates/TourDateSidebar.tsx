@@ -233,7 +233,7 @@ export function TourDateSidebar({
         onClick={handleDeleteClick}
         aria-label='Delete Tour Date'
         disabled={isPending}
-        className='h-8 rounded-full border border-destructive/15 px-2.5 text-destructive hover:bg-destructive/10 hover:text-destructive'
+        className='h-8 rounded-full border border-destructive/15 text-destructive hover:bg-destructive/10 hover:text-destructive'
       >
         <Icon name='Trash2' className='h-4 w-4' />
       </Button>

@@ -106,5 +106,43 @@
       "rules": ["ASR-055"],
       "params": { "text": "Make your work easy to find." }
     }
-  }
+  },
+  "paintedRules": {
+    "control-inset": ["ASR-071", "TASTE-23"],
+    "control-height": ["ASR-071", "INV-019/contextual-control-sizing"],
+    "press-scale": ["ASR-072", "TASTE-23"],
+    "small-text": ["ASR-005", "TASTE-09"],
+    "off-font": ["ASR-001", "INV-019/no-serif-product-source"],
+    "uppercase-label": ["ASR-022", "TASTE-11"],
+    "accent-text": ["ASR-062", "TASTE-05", "TASTE-08"],
+    "accent-fill": ["ASR-054", "TASTE-05"],
+    "two-hue-gradient": ["TASTE-06"],
+    "mixed-accents": ["ASR-062", "TASTE-05"],
+    "hard-divider": ["ASR-051", "TASTE-13"],
+    "bevel": ["TASTE-23"],
+    "cropped-art": ["TASTE-21"],
+    "extra-page-header": ["TASTE-25"],
+    "two-primary-actions": ["TASTE-02"],
+    "text-columns": ["ASR-070", "TASTE-12"],
+    "table-row-height": ["ASR-065", "TASTE-25"]
+  },
+  "uncheckedRules": [
+    "TASTE-16",
+    "TASTE-22",
+    "TASTE-24",
+    "INV-019/logo-visible-bounds-normalization",
+    "INV-019/marketing-o-mark-32",
+    "ASR-024",
+    "ASR-025",
+    "ASR-027",
+    "ASR-028",
+    "ASR-032",
+    "ASR-042",
+    "ASR-043",
+    "ASR-044",
+    "ASR-046",
+    "ASR-064",
+    "ASR-069",
+    "ADB-04"
+  ]
 }

@@ -202,7 +202,7 @@ export function ConnectedReleaseEmptyState({
             tone='primary'
             disabled={isSyncing}
             onClick={onSync}
-            className='h-7 rounded-lg px-2.5 text-2xs inline-flex items-center gap-2'
+            className='h-7 rounded-lg text-2xs inline-flex items-center gap-2'
             data-testid='sync-spotify-empty-state'
           >
             <Icon
@@ -218,7 +218,7 @@ export function ConnectedReleaseEmptyState({
           {canCreateManualReleases ? (
             <DrawerButton
               onClick={onCreateManual}
-              className='h-7 rounded-lg px-2.5 text-2xs inline-flex items-center gap-2'
+              className='h-7 rounded-lg text-2xs inline-flex items-center gap-2'
               data-testid='create-release-empty-state'
             >
               <Icon name='Plus' className='size-4' aria-hidden='true' />

@@ -5,10 +5,13 @@ import {
   CHAT_AI_REFUSED_USER_MESSAGE,
   CHAT_STREAM_FAILED_USER_MESSAGE,
 } from '@/lib/ai/gateway-errors';
+import { expectSharedButtonSides } from '@/tests/fixtures/shared-button-sides';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { fastRender } from '@/tests/utils/fast-render';
 import type { ChatError } from '../types';
 import { ErrorDisplay } from './ErrorDisplay';
+
+afterEach(() => expectSharedButtonSides());
 
 describe('ErrorDisplay', () => {
   it('renders as an inline chat alert with retry and support reference actions', () => {

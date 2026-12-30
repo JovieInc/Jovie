@@ -79,7 +79,7 @@ export function AddProviderUrlPopover({
           aria-label={`Add ${providerLabel} link`}
           tone='ghost'
           size='sm'
-          className='group/add h-6.5 min-w-17 gap-1 rounded-full px-2 text-2xs font-caption text-tertiary-token'
+          className='group/add h-6.5 min-w-17 gap-1 rounded-full text-2xs font-caption text-tertiary-token'
         >
           <Icon name='Plus' className='h-3.5 w-3.5' aria-hidden='true' />
           <span className='line-clamp-1'>Add</span>
@@ -134,7 +134,7 @@ export function AddProviderUrlPopover({
               <DrawerButton
                 type='button'
                 tone='ghost'
-                className='h-7 rounded-full px-2.5 text-2xs'
+                className='h-7 rounded-full text-2xs'
                 onClick={() => {
                   setUrl('');
                   setOpen(false);
@@ -146,7 +146,7 @@ export function AddProviderUrlPopover({
                 type='submit'
                 tone='primary'
                 disabled={!url.trim() || isSaving}
-                className='h-7 min-w-15 rounded-full px-2.5 text-2xs'
+                className='h-7 min-w-15 rounded-full text-2xs'
               >
                 {isSaving ? 'Saving...' : 'Save'}
               </DrawerButton>

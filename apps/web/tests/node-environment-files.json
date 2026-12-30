@@ -1569,6 +1569,7 @@
   "tests/unit/design-system/banned-icons.test.ts",
   "tests/unit/design-system/brand-mark-single-owner.test.ts",
   "tests/unit/design-system/button-canon-ratchet.test.ts",
+  "tests/unit/design-system/button-side-padding.test.ts",
   "tests/unit/design-system/canonical-nav-metric-ratchet.test.ts",
   "tests/unit/design-system/column-heading-line-clamp-1-v1.test.ts",
   "tests/unit/design-system/compact-control-height-css.test.ts",

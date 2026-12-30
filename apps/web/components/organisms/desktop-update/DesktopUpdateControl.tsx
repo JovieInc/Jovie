@@ -193,7 +193,7 @@ export function DesktopUpdateControl({
         stateLabels={{ pending: '' }}
         aria-label={view.actionAriaLabel}
         onClick={act}
-        className='w-20 shrink-0'
+        className='w-24 shrink-0'
       >
         {view.actionLabel}
       </Button>

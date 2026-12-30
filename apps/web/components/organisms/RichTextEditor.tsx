@@ -325,7 +325,7 @@ export const RichTextEditor = forwardRef<
               size='sm'
               variant='ghost'
               onClick={statusAction.onClick}
-              className='h-8 px-2 text-xs'
+              className='h-8 text-xs'
             >
               {statusAction.label}
             </Button>

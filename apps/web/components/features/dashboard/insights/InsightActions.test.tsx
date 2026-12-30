@@ -1,9 +1,12 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { expectSharedButtonSides } from '@/tests/fixtures/shared-button-sides';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { renderWithQueryClient } from '@/tests/utils/test-utils';
 import { InsightActions } from './InsightActions';
+
+afterEach(() => expectSharedButtonSides());
 
 function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {

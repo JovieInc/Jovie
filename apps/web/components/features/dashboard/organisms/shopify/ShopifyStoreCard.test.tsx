@@ -1,8 +1,11 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { expectSharedButtonSides } from '@/tests/fixtures/shared-button-sides';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ShopifyStoreCard, ShopifyStoreCardSkeleton } from './ShopifyStoreCard';
+
+afterEach(() => expectSharedButtonSides());
 
 const dashboard = vi.hoisted(() => ({
   pathname: '/app/dashboard/earnings',

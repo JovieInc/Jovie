@@ -11,7 +11,10 @@ vi.mock('@/components/feedback', () => ({
 }));
 
 import userEvent from '@testing-library/user-event';
+import { expectSharedButtonSides } from '@/tests/fixtures/shared-button-sides';
 import { setupMenuInteractions } from '@/tests/utils/menu-interactions';
+
+afterEach(() => expectSharedButtonSides());
 
 setupMenuInteractions();
 describe('LibraryShareDropCreator', () => {

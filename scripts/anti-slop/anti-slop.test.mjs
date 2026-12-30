@@ -15,6 +15,7 @@ import {
   DASHBOARD_COLOR_RULES,
   LEGACY_PATH,
   loadRegistry,
+  proofErrors,
   REGISTRY_PATH,
   REPO_ROOT,
   TITLE_CASE_HEADING,
@@ -182,6 +183,20 @@ test('deliberate red: an enforced rule whose check is not wired fails', () => {
   put(root, 'lanes.mjs', 'nothing here');
   const { errors } = validateRegistry(base(), root);
   assert.ok(errors.some(e => e.includes('not wired')));
+});
+
+test('deliberate red: an enforced rule with no planted break, or a false one, fails', () => {
+  const [rule] = structuredClone(loadRegistry().rules);
+  assert.deepEqual(proofErrors(rule), []);
+  const withProof = provenBy =>
+    proofErrors({ ...rule, enforcement: { ...rule.enforcement, provenBy } });
+  assert.match(withProof([]).join(), /needs provenBy/);
+  assert.match(withProof(['DESIGN.md::serif']).join(), /must point at a test/);
+  assert.match(
+    withProof(['scripts/design-frontend-skill-check.test.mjs::FS-999']).join(),
+    /not proven/
+  );
+  assert.match(withProof(['painted:glitter']).join(), /no planted break/);
 });
 
 test('deliberate red: missing evidence, duplicate id and bad scope fail', () => {

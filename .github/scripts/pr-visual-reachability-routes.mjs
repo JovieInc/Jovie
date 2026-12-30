@@ -169,6 +169,13 @@ function pageRoute(placement) {
 }
 
 /**
+ * The painted-screen checks themselves. Without a screen of their own the lane
+ * read a change to them as "no UI change" and passed without running them.
+ */
+const SCREEN_CHECK_FILE =
+  /^apps\/web\/tests\/(?:e2e\/utils|product-screenshots(?:\/fixtures)?)\/(?:route-dom-|shell-material-)/;
+
+/**
  * Place `file` from the import graph. A states story still wins over a page.
  * A regular story does not: a page that draws the file, including `/` when
  * the homepage closure contains it, is the photograph. The flag ledger is
@@ -181,6 +188,10 @@ function pageRoute(placement) {
  */
 export function applyCapturePlacement(file, routes, missingCoverage) {
   if (file === CODE_FLAGS_PATH) return false;
+  if (SCREEN_CHECK_FILE.test(file)) {
+    routes.add('/');
+    return true;
+  }
   const statesStory = statesStoryRoute(file);
   if (statesStory) {
     routes.add(statesStory);
@@ -209,6 +220,7 @@ export function applyCapturePlacement(file, routes, missingCoverage) {
 
 /** True when the graph can photograph `file` on a servable screen. */
 export function hasCaptureRoute(file) {
+  if (SCREEN_CHECK_FILE.test(file)) return true;
   const placement = captureRoutesForFile(file);
   return Boolean(placement && 'routes' in placement && placement.routes.length);
 }

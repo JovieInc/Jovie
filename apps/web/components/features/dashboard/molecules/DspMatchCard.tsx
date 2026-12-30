@@ -183,7 +183,7 @@ export function DspMatchCard({
               size='sm'
               onClick={() => onReject(matchId)}
               disabled={isLoading}
-              className='h-7 rounded-lg bg-surface-0 px-2.5 text-2xs font-caption text-secondary-token ring-1 ring-subtle hover:bg-surface-1 hover:text-primary-token'
+              className='h-7 rounded-lg bg-surface-0 text-2xs font-caption text-secondary-token ring-1 ring-subtle hover:bg-surface-1 hover:text-primary-token'
             >
               {isRejecting ? 'Rejecting...' : 'Reject'}
             </Button>
@@ -194,7 +194,7 @@ export function DspMatchCard({
               size='sm'
               onClick={() => onConfirm(matchId)}
               disabled={isLoading}
-              className='h-7 rounded-lg px-2.5 text-2xs font-caption'
+              className='h-7 rounded-lg text-2xs font-caption'
             >
               {isConfirming ? 'Confirming...' : 'Confirm Match'}
             </Button>

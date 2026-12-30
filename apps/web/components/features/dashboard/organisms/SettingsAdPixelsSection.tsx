@@ -250,7 +250,7 @@ function TestEventButton({
         size='sm'
         disabled={status === 'loading'}
         onClick={handleTest}
-        className='h-7 px-2.5 text-2xs'
+        className='h-7 text-2xs'
       >
         {status === 'loading' ? 'Testing...' : 'Test'}
       </Button>

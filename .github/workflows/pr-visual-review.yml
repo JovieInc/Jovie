@@ -472,9 +472,9 @@ jobs:
           set -euo pipefail
           source "$GITHUB_WORKSPACE/.github/scripts/pr-visual-run-pair.sh"
           routes_surface='^(apps/web/(app/\((marketing|home)\)/|components/(marketing|site|homepage)/|data/marketing/|styles/|lib/agent-os/visual-qa/|tests/product-screenshots/(marketing-routes|helpers|source-provenance)|tests/visual-qa/)|packages/ui/|\.github/workflows/pr-visual-review\.yml)'
-          marketing_surface='^(apps/web/(app/\((marketing|home)\)/|components/(marketing|site|homepage)/|data/marketing/|styles/|tests/e2e/utils/route-dom-[a-z-]+\.ts|tests/product-screenshots/route-dom-)|packages/ui/)'
+          marketing_surface='^(apps/web/(app/\((marketing|home)\)/|components/(marketing|site|homepage)/|data/marketing/|styles/|tests/e2e/utils/route-dom-[a-z-]+\.ts|tests/product-screenshots/(fixtures/)?route-dom-)|packages/ui/)'
           # JOV-7710: the composed shell main plane must read as one material.
-          shell_surface='^(apps/web/(app/demo/|components/(organisms|molecules|atoms|features|shell)/|styles/|tests/e2e/utils/shell-material-detector\.ts|tests/product-screenshots/(route-dom-|shell-material-))|packages/ui/)'
+          shell_surface='^(apps/web/(app/demo/|components/(organisms|molecules|atoms|features|shell)/|styles/|tests/e2e/utils/shell-material-detector\.ts|tests/product-screenshots/(fixtures/)?(route-dom-|shell-material-)|tests/e2e/utils/route-dom-painted-)|packages/ui/)'
           dom_tests=
           if grep -Eq "$marketing_surface" "$RUNNER_TEMP/changed-files.txt"; then
             dom_tests='certifies every marketing route'

@@ -12,6 +12,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AudioWaveformEditor } from '@/components/features/release/AudioWaveformEditor';
 import { ReleaseAudioAssetPanel } from '@/components/features/release/ReleaseAudioAssetPanel';
 import { AudioPreviewError } from '@/lib/audio/decode-waveform-peaks';
+import { expectSharedButtonSides } from '@/tests/fixtures/shared-button-sides';
+
+afterEach(() => expectSharedButtonSides());
 
 const blobUploadMock = vi.fn();
 const decodeWaveformPeaksMock = vi.fn();

@@ -215,7 +215,7 @@ export function LibraryShareDropCreator({
               copyShareUrl(createdShare.url).catch(() => {});
             }}
             aria-label='Copy Share Link'
-            className='h-7 shrink-0 gap-1 rounded-lg px-2 text-xs font-medium normal-case'
+            className='h-7 shrink-0 gap-1 rounded-lg text-xs font-medium normal-case'
             data-testid='library-share-copy-button'
           >
             {copied ? (

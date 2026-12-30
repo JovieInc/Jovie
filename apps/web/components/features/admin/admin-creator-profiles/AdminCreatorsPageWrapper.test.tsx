@@ -3,15 +3,18 @@ import { TooltipProvider } from '@jovie/ui';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type ReactNode, useEffect } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   HeaderActionsProvider,
   useHeaderActions,
 } from '@/contexts/HeaderActionsContext';
 import { TableMetaProvider, useTableMeta } from '@/contexts/TableMetaContext';
 import type { AdminCreatorProfileRow } from '@/lib/admin/types';
+import { expectSharedButtonSides } from '@/tests/fixtures/shared-button-sides';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { AdminCreatorsPageWrapper } from './AdminCreatorsPageWrapper';
+
+afterEach(() => expectSharedButtonSides());
 
 const mocks = vi.hoisted(() => ({
   refresh: vi.fn(),

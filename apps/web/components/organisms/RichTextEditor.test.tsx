@@ -8,9 +8,12 @@ import {
 import userEvent from '@testing-library/user-event';
 import type { Editor } from '@tiptap/core';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { expectSharedButtonSides } from '@/tests/fixtures/shared-button-sides';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { RichTextEditor } from './RichTextEditor';
+
+afterEach(() => expectSharedButtonSides());
 
 Object.defineProperty(Range.prototype, 'getClientRects', {
   value: () => [],

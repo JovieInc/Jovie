@@ -1,9 +1,12 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FetchHttpError, FetchNetworkError } from '@/lib/queries/fetch';
+import { expectSharedButtonSides } from '@/tests/fixtures/shared-button-sides';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ChatLinkConfirmationCard } from './ChatLinkConfirmationCard';
+
+afterEach(() => expectSharedButtonSides());
 
 const { confirmMutate, previewState } = vi.hoisted(() => ({
   confirmMutate: vi.fn(),

@@ -64,6 +64,38 @@ test('each rule fires on its deliberate-red line and passes its neighbour', () =
       "style={{ color: 'var(--color-text)' }}",
     ],
     ['FS-008', '<select name="plan">', '<Select name="plan">'],
+    ['FS-005', 'font-size: 0.625rem;', 'font-size: 0.75rem;'],
+    ['FS-011', 'font-family: Poppins, sans-serif;', 'font-family: Inter;'],
+    ['FS-011', 'font-family: "Helvetica";', 'font-family: var(--font-sans);'],
+    ['FS-012', "className='uppercase text-xs'", "className='text-xs'"],
+    ['FS-012', 'text-transform: uppercase;', 'text-transform: none;'],
+    [
+      'FS-013',
+      "className='bg-success h-40 w-full'",
+      "className='bg-success size-2 rounded-full'",
+    ],
+    [
+      'FS-014',
+      "<TableRow className='h-12'>",
+      "<TableRow className='text-app'>",
+    ],
+    ['FS-016', '<li>Private link</li>', '<li>Copy link</li>'],
+    [
+      'FS-017',
+      'box-shadow: inset 0 1px 0 rgb(255 255 255 / 30%);',
+      'box-shadow: 0 8px 24px rgb(0 0 0 / 40%);',
+    ],
+    [
+      'FS-018',
+      '<h2>Your Biggest Fans This Week</h2>',
+      '<h2>Your biggest fans this week</h2>',
+    ],
+    [
+      'FS-019',
+      "<span className='rounded-full border'>Spotify</span>",
+      '<DspChips providers={providers} />',
+    ],
+    ['FS-020', '<p>No releases yet.</p>', '<p>Add your first release.</p>'],
   ];
   for (const [id, red, green] of cases) {
     assert.ok(ids(red).includes(id), `${id} should fire on: ${red}`);
@@ -93,6 +125,19 @@ test('FS-009 requires a marketing radius token and leaves parent clipping to the
   assert.equal(
     hit('border-radius: 0; // frontend-skill-allow FS-009: full-bleed start'),
     false
+  );
+});
+
+test('FS-015 keeps one 404, and FS-020 allows an empty line beside its action', () => {
+  const at = (file, line, nearby = '') =>
+    checkLine(file, 1, line, nearby).map(item => item.id);
+  const page = 'apps/web/app/(dynamic)/playlists/not-found.tsx';
+  assert.ok(at(page, '<h1>Lost?</h1>').includes('FS-015'));
+  assert.deepEqual(at(page, '<NotFoundPageContent />'), []);
+  assert.deepEqual(at(FILE, '<h1>Lost?</h1>'), []);
+  assert.deepEqual(
+    at(FILE, '<p>No releases yet.</p>', '<Button>Add Release</Button>'),
+    []
   );
 });
 

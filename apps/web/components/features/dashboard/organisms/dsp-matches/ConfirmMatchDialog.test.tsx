@@ -1,11 +1,14 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { expectSharedButtonSides } from '@/tests/fixtures/shared-button-sides';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import {
   ConfirmMatchDialog,
   type ConfirmMatchDialogProps,
 } from './ConfirmMatchDialog';
+
+afterEach(() => expectSharedButtonSides());
 
 const matchData: NonNullable<ConfirmMatchDialogProps['matchData']> = {
   matchId: 'match-1',

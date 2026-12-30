@@ -32,6 +32,7 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/design-frontend-skill-check.mjs#FS-001",
+        "provenBy": "scripts/design-frontend-skill-check.test.mjs::'FS-001'",
         "evidence": ["scripts/design-frontend-skill-check.mjs"],
         "wiredIn": [
           {
@@ -59,6 +60,7 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/design-frontend-skill-check.mjs#FS-002",
+        "provenBy": "scripts/design-frontend-skill-check.test.mjs::'FS-002'",
         "evidence": ["scripts/design-frontend-skill-check.mjs"],
         "wiredIn": [
           {
@@ -86,6 +88,7 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/design-frontend-skill-check.mjs#FS-003",
+        "provenBy": "scripts/design-frontend-skill-check.test.mjs::'FS-003'",
         "evidence": ["scripts/design-frontend-skill-check.mjs"],
         "wiredIn": [
           {
@@ -113,6 +116,7 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/design-frontend-skill-check.mjs#FS-004",
+        "provenBy": "scripts/design-frontend-skill-check.test.mjs::'FS-004'",
         "evidence": ["scripts/design-frontend-skill-check.mjs"],
         "wiredIn": [
           {
@@ -140,6 +144,10 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/design-frontend-skill-check.mjs#FS-005",
+        "provenBy": [
+          "scripts/design-frontend-skill-check.test.mjs::'FS-005'",
+          "painted:small-text"
+        ],
         "evidence": [
           "scripts/design-frontend-skill-check.mjs",
           "apps/web/scripts/audit-marketing-css.mjs",
@@ -171,6 +179,7 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/design-frontend-skill-check.mjs#FS-006",
+        "provenBy": "scripts/design-frontend-skill-check.test.mjs::'FS-006'",
         "evidence": ["scripts/design-frontend-skill-check.mjs"],
         "wiredIn": [
           {
@@ -198,6 +207,7 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/design-frontend-skill-check.mjs#FS-007",
+        "provenBy": "scripts/design-frontend-skill-check.test.mjs::'FS-007'",
         "evidence": ["scripts/design-frontend-skill-check.mjs"],
         "wiredIn": [
           {
@@ -225,6 +235,7 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/design-frontend-skill-check.mjs#FS-008",
+        "provenBy": "scripts/design-frontend-skill-check.test.mjs::'FS-008'",
         "evidence": ["scripts/design-frontend-skill-check.mjs"],
         "wiredIn": [
           {
@@ -252,6 +263,7 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/design-frontend-skill-check.mjs#FS-009",
+        "provenBy": "scripts/design-frontend-skill-check.test.mjs::FS-009 requires a marketing radius token",
         "evidence": ["scripts/design-frontend-skill-check.mjs"],
         "wiredIn": [
           {
@@ -299,6 +311,10 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/invariants/art-direction/accent.mjs",
+        "provenBy": [
+          "scripts/invariants/art-direction/art-direction.test.mjs::'multi-accent:apps/web/components/marketing/Both.tsx:ion+ultra'",
+          "painted:mixed-accents"
+        ],
         "evidence": ["scripts/invariants/art-direction/accent.mjs"],
         "wiredIn": [
           {
@@ -331,6 +347,7 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/invariants/art-direction/hue.mjs",
+        "provenBy": "scripts/invariants/art-direction/hue.test.mjs::flags a literal triad in one rule and an orange hex",
         "evidence": ["scripts/invariants/art-direction/hue.mjs"],
         "wiredIn": [
           {
@@ -358,6 +375,7 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/invariants/art-direction/images.mjs",
+        "provenBy": "scripts/invariants/art-direction/images.test.mjs::flags a high-frequency plate",
         "evidence": ["scripts/invariants/art-direction/images.mjs"],
         "wiredIn": [
           {
@@ -385,6 +403,7 @@
         "kind": "static+vision",
         "status": "enforced",
         "check": "images.mjs generated-ui + vision:mockup-quality",
+        "provenBy": "scripts/invariants/art-direction/images.test.mjs::flags orange mass, a second hue, and generated-ui",
         "evidence": ["scripts/invariants/art-direction/images.mjs"],
         "wiredIn": [
           {
@@ -414,6 +433,7 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/invariants/art-direction/hero-scroll.mjs",
+        "provenBy": "scripts/invariants/art-direction/hero-scroll.test.mjs::flags wheel preventDefault",
         "evidence": ["scripts/invariants/art-direction/hero-scroll.mjs"],
         "wiredIn": [
           {
@@ -449,6 +469,7 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/invariants/art-direction/container-width.mjs",
+        "provenBy": "scripts/invariants/art-direction/container-width.test.mjs::flags a rogue page width",
         "evidence": ["scripts/invariants/art-direction/container-width.mjs"],
         "wiredIn": [
           {
@@ -476,6 +497,7 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/invariants/art-direction/surface-media.mjs",
+        "provenBy": "scripts/invariants/art-direction/surface-media.test.mjs::fails a hero scope that drops the fallback",
         "evidence": ["scripts/invariants/art-direction/surface-media.mjs"],
         "wiredIn": [
           {
@@ -503,6 +525,7 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/invariants/copy-leak/check.mjs",
+        "provenBy": "scripts/invariants/copy-leak/copy-leak.test.mjs::deliberate-red CLI proof",
         "evidence": ["scripts/invariants/copy-leak/check.mjs"],
         "wiredIn": [
           {
@@ -530,6 +553,7 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/invariants/icp-language/check.mjs",
+        "provenBy": "scripts/invariants/icp-language/icp-language.test.mjs::baseline writer refuses new violations",
         "evidence": ["scripts/invariants/icp-language/check.mjs"],
         "wiredIn": [
           {
@@ -557,6 +581,7 @@
         "kind": "static",
         "status": "enforced",
         "check": "packages/copy/rules.ts",
+        "provenBy": "packages/copy/lint.test.ts::'Drop your next single today.'",
         "evidence": ["packages/copy/rules.ts", "packages/copy/lint.test.ts"],
         "wiredIn": [
           {
@@ -639,13 +664,27 @@
         "ref": ".claude/rules/ui.md"
       },
       "scope": ["app", "marketing"],
-      "severity": "warn",
-      "tier": "principle",
+      "severity": "block",
+      "tier": "lint",
       "enforcement": {
-        "kind": "human",
-        "status": "planned",
-        "check": "planned static: uppercase + tracking-wide utility on non-canonical components",
-        "evidence": []
+        "kind": "static",
+        "status": "enforced",
+        "check": "scripts/design-frontend-skill-check.mjs#FS-012",
+        "evidence": [
+          "scripts/design-frontend-skill-check.mjs",
+          "scripts/design-frontend-skill-check.test.mjs"
+        ],
+        "wiredIn": [
+          {
+            "file": ".github/workflows/source-validation.yml",
+            "token": "design-frontend-skill-check.mjs"
+          }
+        ],
+        "provenBy": [
+          "scripts/design-frontend-skill-check.test.mjs::'FS-012'",
+          "painted:uppercase-label"
+        ],
+        "coverageNote": "Added lines only. The rendered page check also measures painted capitals. Ratcheted per page and width by route-dom-painted-baseline.json; a new page starts at zero."
       }
     },
     {
@@ -805,6 +844,7 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/invariants/native-spacing-scale.mjs (native); rendered bbox check planned",
+        "provenBy": "scripts/invariants/native-spacing-scale.test.mjs::fails on conservative growth",
         "evidence": ["scripts/invariants/native-spacing-scale.mjs"],
         "wiredIn": [
           {
@@ -832,6 +872,7 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/invariants/pen-token-parity.mjs, pen-still-diff.mjs",
+        "provenBy": "scripts/invariants/pen-token-parity.test.mjs::changed color and numeric values both fail parity",
         "evidence": [
           "scripts/invariants/pen-token-parity.mjs",
           "scripts/invariants/pen-still-diff.mjs"
@@ -903,6 +944,7 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/invariants/art-direction/no-invented-customer.mjs",
+        "provenBy": "scripts/invariants/art-direction/no-invented-customer.test.mjs::rejects the personal name and verified badge",
         "evidence": [
           "scripts/invariants/art-direction/no-invented-customer.mjs",
           "scripts/invariants/art-direction/no-invented-customer.test.mjs"
@@ -987,6 +1029,7 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/invariants/art-direction/surface-media.mjs",
+        "provenBy": "scripts/invariants/art-direction/surface-media.test.mjs::fails an effect whose file drops prefers-reduced-motion",
         "evidence": [
           "scripts/invariants/art-direction/surface-media.mjs",
           "docs/design-system/motion-effects.json"
@@ -1017,6 +1060,7 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/anti-slop/run.mjs validate",
+        "provenBy": "scripts/anti-slop/anti-slop.test.mjs::label ratchet permits legacy only",
         "evidence": [
           "scripts/anti-slop/lib.mjs",
           "scripts/anti-slop/anti-slop.test.mjs"
@@ -1062,6 +1106,7 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/anti-slop/run.mjs validate",
+        "provenBy": "scripts/anti-slop/anti-slop.test.mjs::dashboard color rules catch each misuse",
         "evidence": [
           "scripts/anti-slop/lib.mjs",
           "scripts/anti-slop/anti-slop.test.mjs",
@@ -1109,6 +1154,7 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/anti-slop/brand-name.mjs",
+        "provenBy": "apps/web/tests/unit/marketing/design-rules-guards.test.ts::flags JOVIE, prose jovie",
         "evidence": ["scripts/anti-slop/brand-name.mjs"],
         "wiredIn": [
           {
@@ -1316,6 +1362,7 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/anti-slop/docs-first.mjs (added lines only, trusted base copy) + scripts/anti-slop/docs-first.test.mjs (deliberate-red fixtures)",
+        "provenBy": "scripts/anti-slop/docs-first.test.mjs::seeded PR in a real repo fails",
         "evidence": [
           "scripts/anti-slop/docs-first.mjs",
           "scripts/anti-slop/docs-first.test.mjs",
@@ -1352,6 +1399,7 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/anti-slop/dead-doc-paths.mjs (per-file ratchet) + scripts/anti-slop/dead-doc-paths.test.mjs",
+        "provenBy": "scripts/anti-slop/dead-doc-paths.test.mjs::deliberate red: a doc naming a missing path",
         "evidence": [
           "scripts/anti-slop/dead-doc-paths.mjs",
           "scripts/anti-slop/dead-doc-paths.test.mjs",
@@ -1393,6 +1441,7 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/invariants/art-direction/no-grid-lines.test.mjs",
+        "provenBy": "scripts/invariants/art-direction/no-grid-lines.test.mjs::catches the grids it is meant to catch",
         "evidence": ["scripts/invariants/art-direction/no-grid-lines.test.mjs"],
         "wiredIn": [
           {
@@ -1455,17 +1504,25 @@
         ]
       },
       "scope": ["marketing", "pen"],
-      "severity": "warn",
-      "tier": "lint",
+      "severity": "block",
+      "tier": "invariant",
       "enforcement": {
         "kind": "static",
-        "status": "shadow",
-        "check": "scripts/design-frontend-skill-check.mjs --marketing-css",
+        "status": "enforced",
+        "check": "apps/web/tests/product-screenshots/route-dom-certification.spec.ts (hard-divider)",
         "evidence": [
-          "apps/web/scripts/audit-marketing-css.mjs",
-          "scripts/design-frontend-skill-check.test.mjs"
+          "apps/web/tests/product-screenshots/route-dom-certification.spec.ts",
+          "apps/web/tests/product-screenshots/fixtures/route-dom-painted-rules-fixtures.ts",
+          "apps/web/scripts/audit-marketing-css.mjs"
         ],
-        "coverageNote": "Source-only: hard 1px horizontal borders on the shared footer and baseband selectors and their fade token. Other section lines, Pen and the final rendered falloff remain judgment calls."
+        "wiredIn": [
+          {
+            "file": ".github/workflows/pr-visual-review.yml",
+            "token": "tests/product-screenshots/route-dom-certification.spec.ts"
+          }
+        ],
+        "provenBy": "painted:hard-divider",
+        "coverageNote": "Measures painted lines 240px or longer on public pages and app screens, tables excepted. Ratcheted per page and width by route-dom-painted-baseline.json; a new page starts at zero."
       }
     },
     {
@@ -1506,6 +1563,7 @@
         "kind": "static",
         "status": "enforced",
         "check": "apps/web/tests/unit/marketing/truthful-product-visuals.test.ts",
+        "provenBy": "apps/web/tests/unit/marketing/truthful-product-visuals.test.ts::flags a hand-built mock dashboard",
         "evidence": [
           "apps/web/tests/unit/marketing/truthful-product-visuals.test.ts"
         ],
@@ -1597,6 +1655,10 @@
         "kind": "static",
         "status": "enforced",
         "check": "apps/web/tests/unit/marketing/design-rules-guards.test.ts",
+        "provenBy": [
+          "apps/web/tests/unit/marketing/design-rules-guards.test.ts::flags chromatic fills",
+          "painted:accent-fill"
+        ],
         "evidence": [
           "apps/web/tests/unit/marketing/design-rules-guards.test.ts"
         ],
@@ -1628,6 +1690,7 @@
         "kind": "static",
         "status": "enforced",
         "check": "apps/web/tests/unit/marketing/design-rules-guards.test.ts",
+        "provenBy": "apps/web/tests/unit/marketing/design-rules-guards.test.ts::detects the same closing headline on two pages",
         "evidence": [
           "apps/web/tests/unit/marketing/design-rules-guards.test.ts"
         ],
@@ -1659,6 +1722,7 @@
         "kind": "static",
         "status": "enforced",
         "check": "apps/web/tests/unit/marketing/design-rules-guards.test.ts",
+        "provenBy": "apps/web/tests/unit/marketing/design-rules-guards.test.ts::flags JOVIE, prose jovie",
         "evidence": [
           "apps/web/tests/unit/marketing/design-rules-guards.test.ts"
         ],
@@ -1690,6 +1754,7 @@
         "kind": "static",
         "status": "enforced",
         "check": "apps/web/tests/unit/marketing/design-rules-guards.test.ts",
+        "provenBy": "apps/web/tests/unit/marketing/design-rules-guards.test.ts::flags css, tailwind arbitrary and named aspects",
         "evidence": [
           "apps/web/tests/unit/marketing/design-rules-guards.test.ts"
         ],
@@ -1721,6 +1786,7 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/design-frontend-skill-check.mjs#FS-010",
+        "provenBy": "scripts/design-frontend-skill-check.test.mjs::FS-010 flags colour grades",
         "evidence": [
           "scripts/design-frontend-skill-check.mjs",
           "scripts/design-frontend-skill-check.test.mjs"
@@ -1854,12 +1920,25 @@
         ]
       },
       "scope": ["marketing", "pen", "app"],
-      "severity": "warn",
-      "tier": "lint",
+      "severity": "block",
+      "tier": "invariant",
       "enforcement": {
         "kind": "static+vision",
-        "status": "planned",
-        "check": "planned: computed-style pass on the rendered frame flags any text node whose colour is outside the neutral ramp (entity chips exempt by data-entity), any element carrying two accent treatments (accent border or background plus accent box-shadow or pseudo-element glow), and more than one accented element among siblings of the same component; runs on examples and comps in scratch and Pen exports too"
+        "status": "enforced",
+        "check": "apps/web/tests/product-screenshots/route-dom-certification.spec.ts (accent-text, mixed-accents, accent-fill)",
+        "evidence": [
+          "apps/web/tests/product-screenshots/route-dom-certification.spec.ts",
+          "apps/web/tests/product-screenshots/fixtures/route-dom-painted-rules-fixtures.ts"
+        ],
+        "wiredIn": [
+          {
+            "file": ".github/workflows/pr-visual-review.yml",
+            "token": "tests/product-screenshots/route-dom-certification.spec.ts"
+          }
+        ],
+        "provenBy": ["painted:accent-text", "painted:mixed-accents"],
+        "coverageNote": "Paint is measured; which thing deserves the accent stays a judgment. Two treatments on one element are not measured yet. Ratcheted per page and width by route-dom-painted-baseline.json; a new page starts at zero.",
+        "visionStatus": "shadow"
       }
     },
     {
@@ -1929,6 +2008,10 @@
         "kind": "static",
         "status": "enforced",
         "check": "apps/web/tests/unit/design-system/table-system-ratchet.test.ts",
+        "provenBy": [
+          "scripts/design-frontend-skill-check.test.mjs::'FS-014'",
+          "painted:table-row-height"
+        ],
         "evidence": [
           "apps/web/tests/unit/design-system/table-system-ratchet.test.ts",
           "apps/web/tests/unit/design-system/table-system.baseline.json"
@@ -2042,6 +2125,10 @@
         "kind": "static",
         "status": "enforced",
         "check": "apps/web/tests/unit/marketing/design-rules-guards.test.ts",
+        "provenBy": [
+          "apps/web/tests/unit/marketing/design-rules-guards.test.ts::flags the split shell",
+          "painted:text-columns"
+        ],
         "evidence": [
           "apps/web/tests/unit/marketing/design-rules-guards.test.ts",
           "apps/web/tests/unit/marketing/split-text-layout.baseline.json"
@@ -2054,6 +2141,135 @@
           }
         ],
         "coverageNote": "Flags MarketingHero variant='split' and every split catalog variant without media (two columns of words) everywhere. Split media variants (stamps and routeManifest.ts bindings) fail unless MarketingFeatureHero renders them as the phone or panel kind, and MarketingFeatureHero.css must hold the product at 700px x1.4 (panel) and 430px (phone) at desktop. Existing uses are a shrink-only baseline (split-text-layout.baseline.json); new ones fail. Hand-built two-column grids without a variant stamp are not scanned."
+      }
+    },
+    {
+      "id": "ASR-071",
+      "title": "Buttons have more space beside than above",
+      "statement": "A button face is at most 32px tall, and the space above and below its label is at most 80% of the space at its sides.",
+      "rationale": "A short pill with tight sides reads as padded top and bottom, even at the right height.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-27",
+        "ref": "Tim, call 2026-12-27; JOV-18371",
+        "quote": "this load earlier updates button ... has like an absurd amount of vertical padding, which tells me that like this wasn't measured"
+      },
+      "scope": ["marketing", "app"],
+      "severity": "block",
+      "tier": "invariant",
+      "enforcement": {
+        "kind": "static",
+        "status": "enforced",
+        "check": "apps/web/tests/product-screenshots/route-dom-certification.spec.ts (control-inset, control-height)",
+        "evidence": [
+          "apps/web/tests/product-screenshots/route-dom-certification.spec.ts",
+          "apps/web/tests/product-screenshots/fixtures/route-dom-painted-rules-fixtures.ts"
+        ],
+        "wiredIn": [
+          {
+            "file": ".github/workflows/pr-visual-review.yml",
+            "token": "tests/product-screenshots/route-dom-certification.spec.ts"
+          }
+        ],
+        "provenBy": ["painted:control-inset", "painted:control-height"],
+        "coverageNote": "One-line pills are measured as painted. The shared 32px button is listed under shared until its sides are widened. Ratcheted per page and width by route-dom-painted-baseline.json; a new page starts at zero."
+      }
+    },
+    {
+      "id": "ASR-072",
+      "title": "Presses darken, never scale",
+      "statement": "A pressed control darkens. It never scales, moves or changes size.",
+      "rationale": "Scaling on press reads as cheap.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-27",
+        "ref": "Tim, call 2026-12-27; JOV-18371",
+        "quote": "Shouldn't have scaling on ... button clicks. It's like too extreme and cheap."
+      },
+      "scope": ["marketing", "app"],
+      "severity": "block",
+      "tier": "invariant",
+      "enforcement": {
+        "kind": "static",
+        "status": "enforced",
+        "check": "apps/web/tests/product-screenshots/route-dom-certification.spec.ts (press-scale)",
+        "evidence": [
+          "apps/web/tests/product-screenshots/route-dom-certification.spec.ts",
+          "apps/web/tests/product-screenshots/fixtures/route-dom-painted-rules-fixtures.ts"
+        ],
+        "wiredIn": [
+          {
+            "file": ".github/workflows/pr-visual-review.yml",
+            "token": "tests/product-screenshots/route-dom-certification.spec.ts"
+          }
+        ],
+        "provenBy": "painted:press-scale",
+        "coverageNote": "Read from the live stylesheet, so tokens, utilities and page CSS all count. The shared press utility is listed under shared until it stops scaling. Ratcheted per page and width by route-dom-painted-baseline.json; a new page starts at zero."
+      }
+    },
+    {
+      "id": "ASR-073",
+      "title": "One link; private is a setting",
+      "statement": "A person or release has one link. Private or public is a setting on it. No drawing, menu or panel offers a private link beside a public one.",
+      "rationale": "Two links for one thing make people wonder which to send.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-24",
+        "ref": "Tim, message 2026-12-24; JOV-17787",
+        "quote": "one link. always. private vs public is a setting not a link."
+      },
+      "scope": ["app", "marketing"],
+      "severity": "block",
+      "tier": "lint",
+      "enforcement": {
+        "kind": "static",
+        "status": "enforced",
+        "check": "scripts/design-frontend-skill-check.mjs#FS-016",
+        "evidence": [
+          "scripts/design-frontend-skill-check.mjs",
+          "scripts/design-frontend-skill-check.test.mjs"
+        ],
+        "wiredIn": [
+          {
+            "file": ".github/workflows/source-validation.yml",
+            "token": "design-frontend-skill-check.mjs"
+          }
+        ],
+        "provenBy": "scripts/design-frontend-skill-check.test.mjs::'FS-016'",
+        "coverageNote": "Added lines only: a label that names a private or secret link."
+      }
+    },
+    {
+      "id": "ASR-074",
+      "title": "Services in a row are the stacked chips",
+      "statement": "Music services in a table row or list use the shared stacked service chips, never a pill per service.",
+      "rationale": "One chip language keeps rows even and quiet.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-25",
+        "ref": "Tim, message 2026-12-25; JOV-16679",
+        "quote": "dsps use stackked pills please"
+      },
+      "scope": ["app"],
+      "severity": "block",
+      "tier": "lint",
+      "enforcement": {
+        "kind": "static",
+        "status": "enforced",
+        "check": "scripts/design-frontend-skill-check.mjs#FS-019",
+        "evidence": [
+          "scripts/design-frontend-skill-check.mjs",
+          "scripts/design-frontend-skill-check.test.mjs",
+          "scripts/invariants/dsp-chip-ratchet.mjs"
+        ],
+        "wiredIn": [
+          {
+            "file": ".github/workflows/source-validation.yml",
+            "token": "design-frontend-skill-check.mjs"
+          }
+        ],
+        "provenBy": "scripts/design-frontend-skill-check.test.mjs::'FS-019'",
+        "coverageNote": "Added lines only: a rounded pill whose whole label is a service name. The chip ratchet covers other parallel owners."
       }
     }
   ],

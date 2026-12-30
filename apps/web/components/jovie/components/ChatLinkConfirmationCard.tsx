@@ -258,7 +258,7 @@ function ChatLinkConfirmationTask({
             size='sm'
             onClick={handleAdd}
             aria-disabled={busy || saved || state === 'canceled'}
-            className='w-20 whitespace-nowrap'
+            className='w-24 whitespace-nowrap'
           >
             {busy ? (
               <Loader2
