@@ -650,7 +650,7 @@ jobs:
           node --run agent-context:first-attempt
       - name: Connector-first instruction check (advisory)
         if: matrix.lane == 'control-contracts'
-        continue-on-error: true
+        continue-on-error: ${{ true }}
         env:
           GITHUB_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           RUN_MODE: report
