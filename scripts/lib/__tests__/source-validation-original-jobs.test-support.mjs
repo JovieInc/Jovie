@@ -192,6 +192,7 @@ export function assertOriginalJobsRetained(current, baseline) {
     REFERENCE_PACK_STEP,
     DOCS_FIRST,
     'Agent first-attempt invariants (advisory)',
+    'Connector-first instruction check (advisory)',
     'Agent PR review metadata (advisory)',
     DESKTOP_BUNDLE_BUDGET,
     tokens,
