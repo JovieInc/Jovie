@@ -1,3 +1,13 @@
+/* Canon positioning hero is longer than the legacy two-beat line; keep
+   both lines inside marketing-h1-max-two-lines on the narrow F-layout column. */
+.artist-profiles-home-system
+  .marketing-feature-hero__copy
+  h1.marketing-h1-max-two-lines {
+  font-size: clamp(var(--text-3xl), 7cqi, var(--text-4xl));
+  line-height: 1.06;
+  padding-block-end: 0.2em;
+}
+
 /* The live profile fills the phone; it is a picture here, not a control. */
 .ap-hero__profile,
 .ap-hero__profile-surface {

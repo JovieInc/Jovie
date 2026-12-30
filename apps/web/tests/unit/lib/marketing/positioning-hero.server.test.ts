@@ -7,6 +7,6 @@ describe('formatArtistProfilesHeroHeadline', () => {
       formatArtistProfilesHeroHeadline(
         'Artist profiles that turn each release into fans'
       )
-    ).toBe('Artist profiles that turn\neach release into fans');
+    ).toBe('Artist profiles that\nturn each release into fans');
   });
 });

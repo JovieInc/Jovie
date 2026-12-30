@@ -16,9 +16,12 @@ export function formatArtistProfilesHeroHeadline(oneLiner: string): string {
   if (oneLiner.includes('\n')) return oneLiner;
   const words = oneLiner.trim().split(/\s+/);
   if (words.length <= 4) return oneLiner;
-  // Balance both visual lines so marketing-h1-max-two-lines does not clip ink.
-  const mid = Math.ceil(words.length / 2);
-  return `${words.slice(0, mid).join(' ')}\n${words.slice(mid).join(' ')}`;
+  // Keep the first line short so the F-layout column does not wrap it
+  // before marketing-h1-max-two-lines can show the second line.
+  const firstLineWords = words.length >= 7 ? 3 : Math.ceil(words.length / 2);
+  return `${words.slice(0, firstLineWords).join(' ')}\n${words
+    .slice(firstLineWords)
+    .join(' ')}`;
 }
 
 /** Live expansion stays off: only the control line ships until growth gates clear. */
