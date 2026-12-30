@@ -2,6 +2,8 @@
 
 Registry: `canon/growth-loops.jsonl`. Ledger: `canon/growth-experiments.jsonl`.
 Activation number: `canon/growth-activation.json` ([ACTIVATION_NUMBER.md](ACTIVATION_NUMBER.md)).
+Loop contracts, YC/Neon gate records, and auto-start checks: `scripts/lib/growth-loop-contract.mjs` ([GROWTH_LOOP_GATES.md](GROWTH_LOOP_GATES.md), `canon/growth-loop-gate-records.jsonl`).
+Per-loop one-page briefs: `docs/growth/loops/*.md` (hand to YC agent and Neon as-is).
 Validator and report math: `scripts/lib/growth-registry.mjs`. CI lane: `growth-registry`.
 
 ## Add a channel
