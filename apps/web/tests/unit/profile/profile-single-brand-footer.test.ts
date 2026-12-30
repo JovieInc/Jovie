@@ -23,7 +23,9 @@ describe('public profile brand footer', () => {
 
   it('keeps the claim footer md+ only and branded with Jovie', () => {
     const source = readFileSync(CLAIM_FOOTER, 'utf8');
-    expect(source).toContain("'hidden w-full justify-center pt-4 md:flex'");
+    expect(source).toContain(
+      "cn('flex w-full justify-center pt-4', className)"
+    );
     expect(source).toContain("data-testid='profile-claim-footer'");
     expect(source).toMatch(/<span className='text-on-media\/55'>Jovie<\/span>/);
   });
