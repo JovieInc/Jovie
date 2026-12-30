@@ -305,7 +305,20 @@ export function ProfileIdentityHeader<
         share='jovie-morph'
         default='none'
       >
-        {publicPhone && !imageUrl ? (
+        {primaryLink ? (
+          <EntityHeaderThumbnail
+            variant={portraitVariant}
+            name={name}
+            alt=''
+            src={imageUrl}
+            size={96}
+            priority={imagePriority}
+            sizes='96px'
+            verified={isVerified}
+            className='size-24'
+            data-testid='profile-identity-portrait'
+          />
+        ) : publicPhone && !imageUrl ? (
           <div
             className='profile-lead-media md:size-20 relative flex shrink-0 items-center justify-center rounded-full bg-surface-2 text-tertiary-token'
             data-testid='profile-identity-portrait'
@@ -323,26 +336,22 @@ export function ProfileIdentityHeader<
           </div>
         ) : (
           <EntityHeaderThumbnail
-            variant={portraitVariant}
+            variant='person'
             name={name}
             alt=''
             src={imageUrl}
-            size={primaryLink ? 96 : publicPhone ? 120 : 80}
+            size={publicPhone ? 120 : 80}
             priority={imagePriority}
             sizes={
-              primaryLink
-                ? '96px'
-                : publicPhone
-                  ? '(max-width: 359px) 96px, (max-width: 767px) 120px, (min-width: 1024px) 320px, 80px'
-                  : '(min-width: 1024px) 320px, 80px'
+              publicPhone
+                ? '(max-width: 359px) 96px, (max-width: 767px) 120px, (min-width: 1024px) 320px, 80px'
+                : '(min-width: 1024px) 320px, 80px'
             }
             verified={isVerified}
             className={
-              primaryLink
-                ? 'size-24'
-                : publicPhone
-                  ? 'profile-lead-media md:max-h-20 md:max-w-20'
-                  : 'h-20 w-20'
+              publicPhone
+                ? 'profile-lead-media md:max-h-20 md:max-w-20'
+                : 'h-20 w-20'
             }
             data-testid='profile-identity-portrait'
           />
