@@ -263,6 +263,9 @@ export function resolveStagingReleaseSource({
 
 export function describeReleaseSource(result, trigger) {
   const source = `staging run ${trigger.id} attempt ${trigger.run_attempt}, CI run ${result.ci.id} attempt ${result.ci.run_attempt}`;
+  if (result.catchUp) {
+    return `Staging generation ${result.catchUp.fromSha} finished as superseded (${source}); production rebound to deployed ${result.sha} on staging run ${result.catchUp.stagingRunId} because ${result.catchUp.reason}.`;
+  }
   return result.eligible
     ? `Staging generation ${result.sha} finished as ${result.outcome} (${source}); production release is eligible.`
     : `Staging generation ${result.sha} finished as ${result.outcome} (${source}); production release skipped: a newer staging generation replaces it.`;
@@ -321,33 +324,100 @@ export function command(
   requireEvidence(false, `evidence transport failed: ${args[0]}`);
 }
 
-export function runStagingReleaseSource(env = process.env) {
+export async function runStagingReleaseSource(env = process.env) {
   const directory = mkdtempSync(
     join(env.RUNNER_TEMP || tmpdir(), 'staging-completion-')
   );
   try {
     const event = JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, 'utf8'));
-    const result = resolveStagingReleaseSource({
+    const api = route => JSON.parse(command(['gh', 'api', route]));
+    const readArtifact = (id, name) => {
+      const zip = join(directory, `${id}.zip`);
+      writeFileSync(
+        zip,
+        command(
+          [
+            'gh',
+            'api',
+            `repos/${env.GITHUB_REPOSITORY}/actions/artifacts/${id}/zip`,
+          ],
+          { encoding: 'buffer' }
+        )
+      );
+      // Read the one data entry; never extract executable artifact contents.
+      return JSON.parse(command(['unzip', '-p', zip, name]));
+    };
+    let result = resolveStagingReleaseSource({
       repository: env.GITHUB_REPOSITORY,
       trigger: event.workflow_run,
-      api: route => JSON.parse(command(['gh', 'api', route])),
-      readArtifact: (id, name) => {
-        const zip = join(directory, `${id}.zip`);
-        writeFileSync(
-          zip,
-          command(
-            [
-              'gh',
-              'api',
-              `repos/${env.GITHUB_REPOSITORY}/actions/artifacts/${id}/zip`,
-            ],
-            { encoding: 'buffer' }
-          )
-        );
-        // Read the one data entry; never extract executable artifact contents.
-        return JSON.parse(command(['unzip', '-p', zip, name]));
-      },
+      api,
+      readArtifact,
     });
+    if (!result.eligible && result.outcome === 'superseded') {
+      const { resolveSupersededCatchUp } = await import(
+        './production-superseded-catchup.mjs'
+      );
+      const caught = resolveSupersededCatchUp({
+        repository: env.GITHUB_REPOSITORY,
+        completion: {
+          outcome: result.outcome,
+          sha: result.sha,
+        },
+        api,
+        readArtifact,
+        fetchJson: url =>
+          JSON.parse(
+            command([
+              'curl',
+              '--fail',
+              '--silent',
+              '--connect-timeout',
+              '5',
+              '--max-time',
+              '15',
+              '-H',
+              'Cache-Control: no-cache',
+              url,
+            ])
+          ),
+        bindReleaseSource: resolveStagingReleaseSource,
+      });
+      if (caught) result = caught;
+    }
+    if (!result.eligible) {
+      const { assertProductionLagWithinBound } = await import(
+        './production-lag-guard.mjs'
+      );
+      const maxLagMinutes = Number(
+        env.MAX_LAG_MINUTES ?? env.PRODUCTION_MAX_LAG_MINUTES ?? '120'
+      );
+      try {
+        assertProductionLagWithinBound({
+          repository: env.GITHUB_REPOSITORY,
+          api,
+          fetchJson: url =>
+            JSON.parse(
+              command([
+                'curl',
+                '--fail',
+                '--silent',
+                '--connect-timeout',
+                '5',
+                '--max-time',
+                '15',
+                '-H',
+                'Cache-Control: no-cache',
+                url,
+              ])
+            ),
+          maxLagMinutes,
+        });
+      } catch (lagError) {
+        throw new Error(
+          `production lag guard: ${lagError instanceof Error ? lagError.message : lagError}`
+        );
+      }
+    }
     appendFileSync(
       env.GITHUB_OUTPUT,
       `ci=${JSON.stringify(result.ci)}\neligible=${result.eligible}\nstaging_artifact_id=${result.stagingArtifactId}\n`
@@ -373,10 +443,8 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
-  try {
-    runStagingReleaseSource();
-  } catch (error) {
+  runStagingReleaseSource().catch(error => {
     console.error(`::error::Staging completion rejected: ${error.message}`);
     process.exitCode = 1;
-  }
+  });
 }
