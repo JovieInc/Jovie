@@ -10,10 +10,9 @@ import {
   type Request as PlaywrightRequest,
   type Response as PlaywrightResponse,
 } from '@playwright/test';
-import { syntheticBrowser } from '../../../scripts/lib/synthetic-browser.cjs';
 import { PAC_TAB_BAR_RETURN_VISIT_KEY } from '../lib/profile/pac-tab-bar-experiment';
 import { LEGACY_PROFILE_ALIAS_CONTENT_COOKIE } from '../lib/routing/legacy-profile-alias-recovery';
-import { waitForNetworkIdle } from './performance-network-idle';
+import { perfBrowser } from './performance-network-idle';
 import {
   formatLargestResources,
   formatMetric,
@@ -1293,7 +1292,7 @@ export async function collectBrowserMetrics(
   devMode: boolean,
   requiredMetrics: readonly PerfTimingMetricName[]
 ) {
-  await waitForNetworkIdle(page);
+  await perfBrowser.waitForNetworkIdle(page);
 
   await page.mouse.click(8, 8).catch(() => undefined);
   await page.waitForTimeout(200);
@@ -1500,11 +1499,9 @@ export async function loadPerformanceProtectedOriginCookies(
       'Protected-origin performance bootstrap produced no browser cookie state.'
     );
   }
-  const context = await browser.newContext(
-    syntheticBrowser({
-      storageState: { cookies: [], origins: [] },
-    })
-  );
+  const context = await perfBrowser.newContext(browser, {
+    storageState: { cookies: [], origins: [] },
+  });
   try {
     await context.addCookies([...originBoundCookies]);
     const cookies = await context.cookies(target.origin);
@@ -1580,7 +1577,7 @@ async function createContext(
     authCookies,
     protectedOriginCookies
   );
-  const context = await browser.newContext(syntheticBrowser(options));
+  const context = await perfBrowser.newContext(browser, options);
   return context;
 }
 
@@ -1640,7 +1637,7 @@ async function discardSharedAliasContextWarmup(
     await waitForAnyVisible(page, route.readySelectors.content).catch(
       () => undefined
     );
-    await waitForNetworkIdle(page);
+    await perfBrowser.waitForNetworkIdle(page);
   } finally {
     await page.close();
   }
