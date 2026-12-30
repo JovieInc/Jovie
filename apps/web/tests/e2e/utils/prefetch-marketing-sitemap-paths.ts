@@ -7,6 +7,9 @@
 
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { isRenderFixturePathname } from '@/lib/render-fixture-policy';
+import { isProductionBlockedDebugPath } from '@/lib/security/production-blocked-routes';
+import { getSitemapExcludedPublicPaths } from '@/lib/seo/public-url-policy';
 
 function locPathnames(xml: string): string[] {
   return Array.from(
@@ -35,6 +38,19 @@ function resolveChildSitemapFile(
 /** Chunk files only — sitemap indexes also list feeds like `/feed.xml`. */
 export function isNestedSitemapPathname(pathname: string): boolean {
   return /^sitemap(-\d+)?\.xml$/i.test(path.basename(pathname));
+}
+
+/** Drop paths static next-sitemap emits but app/sitemap.ts never publishes. */
+export function filterMarketingHeadingSitemapPathnames(
+  paths: readonly string[]
+): string[] {
+  const excluded = new Set(getSitemapExcludedPublicPaths());
+  return paths.filter(pathname => {
+    if (excluded.has(pathname)) return false;
+    if (isRenderFixturePathname(pathname)) return false;
+    if (isProductionBlockedDebugPath(pathname)) return false;
+    return true;
+  });
 }
 
 export function resolveMarketingSitemapPublicDir(
@@ -84,5 +100,5 @@ export function readMarketingSitemapPathnamesFromPublicDir(
     return paths;
   }
 
-  return locations('/sitemap.xml');
+  return filterMarketingHeadingSitemapPathnames(locations('/sitemap.xml'));
 }

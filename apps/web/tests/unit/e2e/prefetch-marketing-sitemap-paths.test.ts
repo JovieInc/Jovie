@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  filterMarketingHeadingSitemapPathnames,
   isNestedSitemapPathname,
   readMarketingSitemapPathnamesFromPublicDir,
 } from '../../e2e/utils/prefetch-marketing-sitemap-paths';
@@ -23,6 +24,18 @@ function fixturePublicDir(indexXml: string, childXml: string): string {
   writeFileSync(path.join(dir, 'sitemap-0.xml'), childXml);
   return dir;
 }
+
+describe('filterMarketingHeadingSitemapPathnames', () => {
+  it('drops production-blocked preview routes', () => {
+    expect(
+      filterMarketingHeadingSitemapPathnames([
+        '/pricing',
+        '/engineering/preview',
+        '/engineering/verified-changelog',
+      ])
+    ).toEqual(['/pricing', '/engineering/verified-changelog']);
+  });
+});
 
 describe('isNestedSitemapPathname', () => {
   it('matches sitemap chunk files only', () => {
