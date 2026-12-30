@@ -493,9 +493,12 @@ jobs:
             scripts/lib/ai-key-limits.mjs
             scripts/lib/ai-routing-drift.mjs
             scripts/lib/credentials-live-reads.mjs
+            scripts/lib/linear-cooldown-transport.mjs
             scripts/lib/linear-cooldown.mjs
             scripts/lib/linear-issue-evidence.mjs
             scripts/lib/linear-issue-intake.mjs
+            scripts/lib/linear-request.mjs
+            scripts/lib/linear-usage.mjs
       - name: Prime Node toolcache (no GitHub API manifest call)
         uses: ./.github/actions/prime-node-toolcache
         with:

@@ -40,6 +40,7 @@ import {
   evaluateLiveness,
   isQuotaDeferredRow,
   isTransientDeferredRow,
+  LIVENESS_BATCH_FINGERPRINT,
   livenessDecisions,
   livenessFingerprint,
   loadRegistry,
@@ -872,6 +873,13 @@ export async function main({
         decisionPrevious[fingerprint]
       );
     }
+    const batchDecision = decisions.find(
+      row => row.fingerprint === LIVENESS_BATCH_FINGERPRINT
+    );
+    if (batchDecision?.action === 'green')
+      state[LIVENESS_BATCH_FINGERPRINT] = 'green';
+    else if (batchDecision?.action === 'red')
+      state[LIVENESS_BATCH_FINGERPRINT] = 'red';
     const { applyRemediationDecisionWithRetry } = await import(
       './lib/remediation-signal.mjs'
     );

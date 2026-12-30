@@ -245,13 +245,11 @@ describe('dead-man liveness', () => {
     expect(promotion.status).toBe('stale');
     expect(promotion.ageMinutes).toBe(300);
     expect(report.status).toBe('critical');
-    const decisions = livenessDecisions(report);
-    expect(decisions).toEqual([
-      expect.objectContaining({
-        action: 'red',
-        fingerprint: livenessFingerprint('derived:jovie:production-promotion'),
-      }),
-    ]);
+    expect(livenessDecisions(report)[0]).toMatchObject({
+      action: 'red',
+      fingerprint: 'automation-liveness-critical-red',
+      id: 'batch',
+    });
   });
 
   it('(a) an unreadable production build is silence, not health (the guard fails open)', async () => {
@@ -1095,13 +1093,11 @@ describe('dead-man liveness', () => {
       status: 'stale',
       ageMinutes: 94,
     });
-    const [decision] = livenessDecisions(report);
-    expect(decision).toMatchObject({
+    expect(livenessDecisions(report)[0]).toMatchObject({
       action: 'red',
-      fingerprint: 'automation-liveness-gem-lanes-tick',
+      fingerprint: 'automation-liveness-critical-red',
+      id: 'batch',
     });
-    expect(decision.detail).toMatch(/max silence 30m/);
-    expect(decision.detail).toMatch(/Escalation owner: gem/);
   });
 
   it('(b) an unreachable gist is silence', async () => {
@@ -1232,8 +1228,8 @@ describe('dead-man liveness', () => {
       status: 'stale',
       ageMinutes: 2880,
     });
-    expect(livenessDecisions(report).map(row => row.id)).toEqual([
-      'summer:model-turns',
+    expect(livenessDecisions(report).map(row => row.fingerprint)).toEqual([
+      'automation-liveness-critical-red',
     ]);
   });
 
