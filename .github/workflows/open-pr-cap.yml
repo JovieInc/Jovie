@@ -16,41 +16,12 @@ name: Open PR Cap
 # naming its lane. It is never closed. Policy: scripts/lib/open-pr-cap.mjs.
 on:
   pull_request_target:
-    types: [opened, reopened, ready_for_review, converted_to_draft, closed]
+    types: [opened, reopened, ready_for_review]
     branches: [main]
 
 permissions: {}
 
 jobs:
-  lane-room:
-    if: >-
-      github.event.action == 'converted_to_draft' ||
-      (github.event.action == 'closed' && !github.event.pull_request.merged && !github.event.pull_request.draft)
-    concurrency:
-      group: open-pr-cap-release
-      cancel-in-progress: false
-    runs-on: ubuntu-24.04
-    timeout-minutes: 2
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          ref: main
-          persist-credentials: false
-          # sparse-closure: scripts/apiclient packages/api-client/providers.json
-          sparse-checkout: |
-            packages/api-client/providers.json
-            scripts/apiclient
-          sparse-checkout-cone-mode: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
-        with:
-          python-version: '3.12'
-      - name: Wake the green draft sweep when a slot opens
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: PYTHONPATH=scripts python3 -m apiclient gh --priority merge -- api "repos/$GITHUB_REPOSITORY/dispatches" -f event_type=clock_auto_ready_green_drafts
-
   # A draft is eligible for security classification too. Keep the cap's
   # concurrency separate so ready_for_review cannot replace an open event.
   security:
@@ -70,7 +41,7 @@ jobs:
       group: open-pr-cap-${{ github.event.pull_request.number }}
       cancel-in-progress: false
     name: Enforce open-PR cap
-    if: github.event.pull_request.draft == false && github.event.action != 'closed'
+    if: github.event.pull_request.draft == false
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

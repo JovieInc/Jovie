@@ -23,12 +23,20 @@ test('slot changes wake the existing sweep and only the installation runs redraf
     );
   const cap = workflow('open-pr-cap');
   const green = workflow('merge-queue-green-enroll');
-  for (const action of ['converted_to_draft', 'closed']) {
-    assert.ok(cap.on.pull_request_target.types.includes(action));
-    assert.ok(cap.jobs['lane-room'].if.includes(action));
-  }
+  const release = workflow('summer-pr-no-stall');
+  assert.ok(green.on.pull_request_target.types.includes('converted_to_draft'));
+  assert.match(green.jobs['release-blocked-slot'].if, /converted_to_draft/);
+  assert.deepEqual(release.on.pull_request_target.types, ['closed']);
+  assert.match(
+    release.jobs.reclaim.if,
+    /github.event_name != 'pull_request_target'/
+  );
+  assert.match(
+    release.jobs['lane-room'].if,
+    /!github.event.pull_request.merged && !github.event.pull_request.draft/
+  );
   for (const job of [
-    cap.jobs['lane-room'],
+    release.jobs['lane-room'],
     green.jobs['release-blocked-slot'],
   ]) {
     assert.equal(job.steps[0].with.ref, 'main');

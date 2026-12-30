@@ -103,6 +103,8 @@ concurrency:
 jobs:
   release-blocked-slot:
     if: >-
+      (github.event_name == 'pull_request_target' && github.event.action == 'converted_to_draft' &&
+       github.event.pull_request.base.ref == 'main') ||
       (github.event_name == 'pull_request_target' && github.event.action == 'labeled' &&
        !github.event.pull_request.draft && github.event.pull_request.base.ref == 'main' &&
        contains(fromJSON('["hold","gated","incident","queue-deferred","lane-fix-red","lane-fix-exhausted","queue-poison"]'), github.event.label.name)) ||
