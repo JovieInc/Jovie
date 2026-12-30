@@ -392,6 +392,19 @@
       ]
     },
     {
+      "id": "domain-owners",
+      "title": "Approval domain owners, agents and models",
+      "owner": {
+        "kind": "file",
+        "ref": "canon/domain-owners.json",
+        "note": "Maps each approval domain to an owner agent and model. Roles must exist in canon/ownership.json."
+      },
+      "derived": [
+        "scripts/lib/domain-owners.mjs",
+        "docs/operations/APPROVAL_ESCALATION_LADDER.md"
+      ]
+    },
+    {
       "id": "repo-product-boundaries",
       "title": "Repository and product boundaries",
       "owner": {

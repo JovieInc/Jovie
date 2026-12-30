@@ -1084,6 +1084,45 @@
           "owner": "JOV-16598"
         }
       ]
+    },
+    "approval-escalation": {
+      "entityId": "question key from scripts/lib/approval-escalation.mjs",
+      "description": "Approval escalation ladder (CAMT-89). Hops are domain owner, then frontier, then Tim. Stage-event export waits on the CAMT-87 factory failure store; hop shape is jovie.approval-escalation-hop/v1.",
+      "endToEnd": [["domain-owner", "closed"]],
+      "stages": [
+        {
+          "id": "domain-owner",
+          "meaning": "domain owner agent asked",
+          "producer": "scripts/lib/approval-escalation.mjs",
+          "status": "spec",
+          "source": "approval-escalation-hops",
+          "owner": "summer"
+        },
+        {
+          "id": "frontier",
+          "meaning": "frontier model hop; unimplemented while Astra builders are frozen",
+          "producer": "scripts/lib/approval-escalation.mjs",
+          "status": "spec",
+          "source": "approval-escalation-hops",
+          "owner": "summer"
+        },
+        {
+          "id": "tim",
+          "meaning": "Ovie ask to Tim for unique context, physical presence, spend, or outreach",
+          "producer": "scripts/lib/approval-escalation.mjs",
+          "status": "spec",
+          "source": "approval-escalation-hops",
+          "owner": "summer"
+        },
+        {
+          "id": "closed",
+          "meaning": "question answered or codified after two answers",
+          "producer": "scripts/lib/approval-escalation.mjs",
+          "status": "spec",
+          "source": "approval-escalation-hops",
+          "owner": "summer"
+        }
+      ]
     }
   },
   "sources": {
@@ -1096,6 +1135,11 @@
       "kind": "events",
       "url": null,
       "owner": "apps/web/lib/approvals/queue-store.server.ts (approval_queue_events table); stage-event export not wired (JOV-16598)"
+    },
+    "approval-escalation-hops": {
+      "kind": "events",
+      "url": null,
+      "owner": "scripts/lib/factory-event-store.mjs; CAMT-87 factory failure store seam, no second store"
     },
     "local-review-events": {
       "kind": "events",
