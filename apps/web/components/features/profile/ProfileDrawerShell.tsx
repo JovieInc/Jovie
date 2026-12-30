@@ -109,9 +109,7 @@ export function ProfileDrawerShell({
         openerRef.current = active;
         return;
       }
-      if (isLiveOpener(active)) {
-        openerRef.current = active;
-      }
+      openerRef.current = isLiveOpener(active) ? active : null;
       return;
     }
 

@@ -166,6 +166,13 @@ export function isLiveOpener(
   return typeof element.focus === 'function';
 }
 
+function readLiveOpenerFromRef(
+  returnFocusRef: RefObject<HTMLElement | null> | undefined
+): HTMLElement | null {
+  const opener = returnFocusRef?.current ?? null;
+  return isLiveOpener(opener) ? opener : null;
+}
+
 function acquireScrollLock(): () => void {
   if (scrollLockCount === 0) {
     previousBodyOverflow = document.body.style.overflow;
@@ -311,15 +318,8 @@ export function useModalFocusBoundary(
         if (ariaHidden === null) element.removeAttribute('aria-hidden');
         else element.setAttribute('aria-hidden', ariaHidden);
       }
-      // Read the caller's opener ref at close so presentation swaps can refresh it.
-      let openerFromBinding: HTMLElement | null = null;
-      if (returnFocusRef != null) {
-        // eslint-disable-next-line react-hooks/exhaustive-deps -- caller-owned ref updated while open
-        openerFromBinding = returnFocusRef.current;
-      }
-      const focusTarget = isLiveOpener(openerFromBinding)
-        ? openerFromBinding
-        : returnFocusTargetAtMount;
+      const focusTarget =
+        readLiveOpenerFromRef(returnFocusRef) ?? returnFocusTargetAtMount;
       if (
         restoreFocus &&
         isLiveOpener(focusTarget) &&
