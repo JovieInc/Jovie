@@ -106,6 +106,7 @@ function resolveOptions(
   readonly onDismiss?: () => void;
   readonly lockScroll: boolean;
   readonly instanceKey?: string;
+  readonly returnFocusRef?: RefObject<HTMLElement | null>;
 } {
   if (typeof restoreFocusOrOptions === 'boolean') {
     return { restoreFocus: restoreFocusOrOptions, lockScroll: false };
