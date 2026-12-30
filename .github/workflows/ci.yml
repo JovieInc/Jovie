@@ -7974,6 +7974,56 @@ jobs:
             echo "An \`ordinary_admission\` claim (future) must not authorize that skip."
           } >> "$GITHUB_STEP_SUMMARY"
           echo "Claimed merge suite scope: full_web_units (JOV-10687)"
+
+  ci-merge-group-flake:
+    name: Merge-group flake classification
+    needs: [ci-merge-group-ready]
+    if: ${{ always() && github.event_name == 'merge_group' && !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.merge_group.head_sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Restore flake ledger
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .flake-ledger/ledger.json
+          key: flake-ledger-v1-${{ github.run_id }}
+          restore-keys: flake-ledger-v1-
+      - name: Generate Jovie Bot token
+        id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.JOVIE_BOT_APP_ID }}
+          private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
+      - name: Classify merge-group failure and quarantine unprotected flakes
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p .flake-ledger
+          if [ ! -f .flake-ledger/ledger.json ]; then
+            printf '%s\n' '{"schemaVersion":"jovie-flake-ledger/v1","failures":[],"flips":[],"retries":[]}' > .flake-ledger/ledger.json
+          fi
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          node scripts/merge-group-flake-collect.mjs
+      - name: Save flake ledger
+        if: ${{ !cancelled() }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .flake-ledger/ledger.json
+          key: flake-ledger-v1-${{ github.run_id }}-${{ github.run_attempt }}
+
   # Storybook a11y evidence lives exclusively in the scheduled visual-a11y.yml
   # storybook-a11y lane; the duplicate manual ci-storybook-a11y job was removed
   # (JOV-4326) so the evidence has a single owner.

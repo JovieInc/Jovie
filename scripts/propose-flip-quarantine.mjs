@@ -17,6 +17,7 @@ import { join } from 'node:path';
 import writer from '../.github/scripts/update-quarantine.js';
 import { repeatOffenders } from './lib/flake-ledger.mjs';
 import { upsertLinearIssueByTitleFingerprint } from './lib/linear-issue-intake.mjs';
+import { isProtectedTest } from './lib/merge-group-flake-classify.mjs';
 
 const REPO = 'JovieInc/Jovie';
 const QUARANTINE_LEDGER = 'apps/web/tests/quarantine.json';
@@ -45,6 +46,36 @@ function reproductionCommandFor(mapped) {
  * owner-issue-only rows (they cannot enter the quarantine list, which keys
  * on test paths).
  */
+function offendersForQuarantine(
+  ledger,
+  { now = Date.now(), minFlips = 2 } = {}
+) {
+  if (minFlips >= 2) return repeatOffenders(ledger, { now });
+  const floor = now - 7 * 86400000;
+  const byTest = new Map();
+  for (const row of ledger.flips ?? []) {
+    if (Date.parse(row.at) < floor || (row.kind ?? 'test') !== 'test') continue;
+    const key = row.testFile ?? row.subject;
+    const list = byTest.get(key) ?? [];
+    list.push(row);
+    byTest.set(key, list);
+  }
+  return [...byTest.entries()].map(([test, rows]) => ({
+    test,
+    subject: rows[0].subject,
+    workflowPath: rows[0].workflowPath,
+    flips: rows.length,
+    heads: [...new Set(rows.map(row => row.headSha))],
+    firstAt: rows.map(row => row.at).sort()[0],
+    lastAt: rows
+      .map(row => row.at)
+      .sort()
+      .at(-1),
+    testFiles: rows[0].testFile ? [rows[0].testFile] : [],
+    failedRunIds: [...new Set(rows.flatMap(row => row.failedRunIds ?? []))],
+  }));
+}
+
 export function buildFlipQuarantinePlan({
   offenders,
   quarantine,
@@ -70,6 +101,28 @@ export function buildFlipQuarantinePlan({
   for (const offender of offenders) {
     if (offender.flips < minFlips) continue;
     const testFile = offender.testFiles[0] ?? null;
+    if (isProtectedTest(testFile) || isProtectedTest(offender.subject)) {
+      skipped.push({
+        subject: offender.subject,
+        reason: 'protected-test-fix-instead',
+      });
+      ownerIssues.push({
+        fingerprint: `deflake:fix:${createHash('sha256')
+          .update(String(testFile ?? offender.subject))
+          .digest('hex')
+          .slice(0, 16)}`,
+        title: `Fix protected flake: ${testFile ?? offender.subject}`,
+        description: [
+          `Subject: ${offender.subject}`,
+          `Test file: ${testFile ?? 'unmapped'}`,
+          'Security, payments, login, and checkout tests are never quarantined.',
+          `Flips in rolling 7d: ${offender.flips}`,
+          `Runs: ${runUrls(offender)}`,
+          'Routed to the owning agent for a fix (machine-filed, never Tim).',
+        ].join('\n'),
+      });
+      continue;
+    }
     const mapped = testFile ? writer.mapToLedgerPath(testFile) : null;
     const existing = mapped
       ? quarantine.entries.find(
@@ -165,6 +218,7 @@ export function buildFlipQuarantinePlan({
  *   now?: number,
  *   execute?: (command: string, args: string[], options?: object) => string,
  *   upsert?: (issue: object) => Promise<{ ok?: boolean, url?: string, identifier?: string }>,
+ *   minFlips?: number,
  * }} input
  */
 export async function applyFlipQuarantinePlan({
@@ -174,13 +228,30 @@ export async function applyFlipQuarantinePlan({
   now = Date.now(),
   execute = execFileSync,
   upsert = upsertLinearIssueByTitleFingerprint,
+  minFlips = 2,
 }) {
   const plan = buildFlipQuarantinePlan({
-    offenders: repeatOffenders(ledger, { now }),
+    offenders: offendersForQuarantine(ledger, { now, minFlips }),
     quarantine,
     now,
+    minFlips,
   });
-  fact(plan.entries.length > 0, 'No quarantine proposal to apply');
+  const filed = [];
+  for (const issue of plan.ownerIssues) {
+    const result = await upsert(issue);
+    filed.push({ fingerprint: issue.fingerprint, result });
+  }
+  if (plan.entries.length === 0) {
+    return {
+      url: null,
+      branch: null,
+      sourceHead: null,
+      added: [],
+      escalations: plan.escalations,
+      ownerIssues: filed,
+      skipped: plan.skipped,
+    };
+  }
   for (const row of plan.entries) {
     // A quarantine entry needs a Linear URL before validateLedger accepts it;
     // the intake primitive resolves it (canonical URL or identifier fallback).
@@ -276,4 +347,46 @@ export async function applyFlipQuarantinePlan({
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
+}
+
+export async function main(argv = process.argv.slice(2)) {
+  const mode = argv[0] ?? 'plan';
+  const ledger = JSON.parse(
+    (await import('node:fs')).readFileSync(
+      argv.includes('--ledger')
+        ? argv[argv.indexOf('--ledger') + 1]
+        : '.flake-ledger/ledger.json',
+      'utf8'
+    )
+  );
+  const quarantine = JSON.parse(
+    (await import('node:fs')).readFileSync(QUARANTINE_LEDGER, 'utf8')
+  );
+  const minFlips = argv.includes('--min-flips')
+    ? Number(argv[argv.indexOf('--min-flips') + 1])
+    : 2;
+  if (mode === 'plan') {
+    const plan = buildFlipQuarantinePlan({
+      offenders: offendersForQuarantine(ledger, { minFlips }),
+      quarantine,
+      minFlips,
+    });
+    process.stdout.write(`${JSON.stringify(plan, null, 2)}\n`);
+    return plan;
+  }
+  if (mode === 'apply') {
+    return applyFlipQuarantinePlan({ ledger, quarantine, minFlips });
+  }
+  throw new Error('Usage: plan|apply [--ledger PATH]');
+}
+
+if (
+  process.argv[1] &&
+  (await import('node:url')).pathToFileURL(process.argv[1]).href ===
+    import.meta.url
+) {
+  main().catch(error => {
+    console.error(error.message);
+    process.exitCode = 1;
+  });
 }
