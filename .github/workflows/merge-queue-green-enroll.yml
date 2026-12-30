@@ -299,6 +299,10 @@ jobs:
             scripts/lib/merge-group-budget.mjs
             scripts/lib/byte-budget-admission.mjs
             scripts/lib/homepage-picture-admission.mjs
+            scripts/lib/neon-cross-family-receipt.mjs
+            scripts/lib/neon-cross-family-enroll-guard.mjs
+            scripts/lib/agent-pr-review.mjs
+            scripts/lib/ci-branching-guard.mjs
             scripts/lib/projected-tree-budget.mjs
             scripts/lib/merge-group-member-policy.mjs
             scripts/lib/skill-pack-review-gate.mjs
@@ -400,6 +404,9 @@ jobs:
             ));
             const homepagePolicy = await import(pathToFileURL(
               `${process.env.GITHUB_WORKSPACE}/scripts/lib/homepage-picture-admission.mjs`
+            ));
+            const neonCrossFamilyPolicy = await import(pathToFileURL(
+              `${process.env.GITHUB_WORKSPACE}/scripts/lib/neon-cross-family-receipt.mjs`
             ));
             // The job token carries checks: read; the app token does not. The
             // app token reads a baseline commit's pull request. The API client
@@ -1187,6 +1194,28 @@ jobs:
                 receipt(pr, 'skip', `head-unchanged-since-removal:${removalReason}:${failure.reason}`);
                 continue;
               }
+              const issueComments = await github.paginate(
+                github.rest.issues.listComments,
+                { owner, repo, issue_number: pr.number, per_page: 100 }
+              );
+              const neonAdmission = neonCrossFamilyPolicy.evaluateNeonCrossFamilyLaneAdmission({
+                pr: {
+                  headRefName: pr.headRefName,
+                  body: pr.body ?? '',
+                  authorLogin: pr.author?.login ?? '',
+                },
+                headSha: pr.headRefOid,
+                headCommittedAt: pr.commits?.nodes?.[0]?.commit?.committedDate,
+                comments: issueComments.map(comment => ({
+                  body: comment.body,
+                  createdAt: comment.created_at,
+                })),
+              });
+              if (!neonAdmission.allowed) {
+                core.notice(`HELD #${pr.number}@${pr.headRefOid}: ${neonAdmission.reason}`);
+                receipt(pr, 'held', neonAdmission.reason);
+                continue;
+              }
               // JOV-18042: a head whose own Design Match homepage render differs
               // from the committed picture is ejected by the queue's compare on
               // every attempt. Hold it here; capture errors, cancelled or absent
@@ -1608,6 +1637,10 @@ jobs:
           sparse-checkout: |
             .nvmrc
             scripts/merge-queue-backend.mjs
+            scripts/lib/neon-cross-family-receipt.mjs
+            scripts/lib/neon-cross-family-enroll-guard.mjs
+            scripts/lib/agent-pr-review.mjs
+            scripts/lib/ci-branching-guard.mjs
             scripts/lib/auto-ready-provenance.mjs
             scripts/lib/writer-owned-pr-promotion.mjs
             scripts/lib/merge-queue-guard.mjs
@@ -1824,6 +1857,9 @@ jobs:
             scripts/lib/writer-owned-pr-promotion.mjs
             scripts/lib/byte-budget-admission.mjs
             scripts/lib/homepage-picture-admission.mjs
+            scripts/lib/neon-cross-family-receipt.mjs
+            scripts/lib/agent-pr-review.mjs
+            scripts/lib/ci-branching-guard.mjs
             scripts/lib/byte-budget-rearm.mjs
             scripts/lib/projected-tree-budget.mjs
             scripts/lib/merge-group-member-policy.mjs

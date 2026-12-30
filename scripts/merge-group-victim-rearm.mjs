@@ -25,6 +25,7 @@ import {
   isIntegrationPermissionDenied,
   permissionDeniedRearm,
 } from './lib/merge-group-rearm-failure.mjs';
+import { evaluateNeonCrossFamilyLaneAdmission } from './lib/neon-cross-family-receipt.mjs';
 import {
   headStatusFields,
   rearmHold,
@@ -359,6 +360,13 @@ export async function applyVictimRearms(decisions, io) {
       );
       continue;
     }
+    const neonAdmission = io.neonCrossFamilyAdmission
+      ? await io.neonCrossFamilyAdmission(decision.prNumber, current)
+      : null;
+    if (neonAdmission && !neonAdmission.allowed) {
+      console.log(`skip #${decision.prNumber}: ${neonAdmission.reason}`);
+      continue;
+    }
     // The cap counts successful enqueues only. A denied or failed mutation
     // leaves no receipt, so a later run can try this head again.
     await io.enable(decision.prNumber, current);
@@ -531,7 +539,7 @@ function readArmState(repository, prNumber) {
     'api',
     'graphql',
     '-f',
-    'query=query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){id body headRefOid mergeStateStatus isInMergeQueue autoMergeRequest{enabledAt} labels(first:100){pageInfo{hasNextPage} nodes{name}}}}}',
+    'query=query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){id body headRefName headRefOid mergeStateStatus isInMergeQueue autoMergeRequest{enabledAt} commits(last:1){nodes{commit{committedDate}}} labels(first:100){pageInfo{hasNextPage} nodes{name}}}}}',
     '-F',
     `owner=${owner}`,
     '-F',
@@ -541,7 +549,11 @@ function readArmState(repository, prNumber) {
   ]).data.repository.pullRequest;
   return {
     nodeId: typeof data?.id === 'string' ? data.id : '',
+    body: String(data?.body ?? ''),
+    headRefName: String(data?.headRefName ?? ''),
     headSha: String(data?.headRefOid ?? '').toLowerCase(),
+    headCommittedAt:
+      data?.commits?.nodes?.[0]?.commit?.committedDate ?? undefined,
     mergeStateStatus: data?.mergeStateStatus,
     inQueue: data?.isInMergeQueue === true,
     autoMerge: Boolean(data?.autoMergeRequest),
@@ -621,6 +633,23 @@ function main() {
           ),
         repository,
         headSha: current?.headSha,
+      });
+    },
+    async neonCrossFamilyAdmission(prNumber, current) {
+      const comments = restPages(
+        `repos/${repository}/issues/${prNumber}/comments`
+      ).rows;
+      return evaluateNeonCrossFamilyLaneAdmission({
+        pr: {
+          headRefName: String(current?.headRefName ?? ''),
+          body: String(current?.body ?? ''),
+        },
+        headSha: current?.headSha,
+        headCommittedAt: current?.headCommittedAt,
+        comments: comments.map(row => ({
+          body: row.body,
+          createdAt: row.created_at,
+        })),
       });
     },
     writeStatus({ sha, description, targetUrl: url }) {

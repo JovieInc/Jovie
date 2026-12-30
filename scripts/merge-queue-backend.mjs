@@ -13,6 +13,7 @@ import {
   NATIVE_QUEUE_POLICY,
   REQUIRED_MERGE_STATUSES,
 } from './lib/merge-queue-guard.mjs';
+import { assertNeonCrossFamilyEnrollment } from './lib/neon-cross-family-enroll-guard.mjs';
 
 // The live repository variable and active ruleset both use GitHub native; keep bare
 // read-only/local callers on that canon; mutations need the dedicated native auth below.
@@ -1654,6 +1655,15 @@ export async function enrollPullRequest({
 
   const before = await readPullRequestQueueState(stateOptions);
   assertEnrollCandidate(before, expectedHead);
+  await assertNeonCrossFamilyEnrollment({
+    runner,
+    repository,
+    state: before,
+    expectedHeadOid: expectedHead,
+    runGhJson,
+    parseRepositorySlug,
+    backendError,
+  });
   if (enrollmentPostcondition(before, expectedHead)) {
     await proveCanonicalMembership({
       ...stateOptions,
