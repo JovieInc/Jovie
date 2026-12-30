@@ -5,6 +5,7 @@ import {
   compare,
   countSource,
   isScanned,
+  isTypecheckCompileFixture,
   scan,
   shrink,
 } from './type-safety-ratchet.mjs';
@@ -58,6 +59,7 @@ test('scope: app/package/worker sources in, tests, declarations, generated and d
     'apps/web/components/a/b.tsx',
     'apps/web/components/a/b.stories.tsx',
     'packages/ui/src/c.ts',
+    'packages/ui/tests/typecheck-design-system-enforcement/fixtures/negative-compile.tsx',
     'workers/cron-hub/src/d.tsx',
   ];
   for (const file of scanned) assert.ok(isScanned(file), file);
@@ -67,7 +69,6 @@ test('scope: app/package/worker sources in, tests, declarations, generated and d
     'apps/web/x.test.ts',
     'apps/web/x.test.tsx',
     'apps/web/x.spec.ts',
-    'packages/ui/tests/typecheck-design-system-enforcement/fixtures/negative-compile.tsx',
     'apps/web/x.d.ts',
     'packages/ui/src/__tests__/x.ts',
     'apps/web/styles/generated/x.ts',
@@ -76,6 +77,34 @@ test('scope: app/package/worker sources in, tests, declarations, generated and d
     'apps/web/node_modules/pkg/x.ts',
   ];
   for (const file of outside) assert.ok(!isScanned(file), file);
+  assert.ok(
+    isTypecheckCompileFixture(
+      'packages/ui/tests/typecheck-design-system-enforcement/fixtures/negative-compile.tsx'
+    )
+  );
+});
+
+test('typecheck compile fixtures: @ts-expect-error is exempt; @ts-ignore still counts', () => {
+  const fixture =
+    'packages/ui/tests/typecheck-design-system-enforcement/fixtures/x.ts';
+  assert.ok(isScanned(fixture));
+  const expectOnly = countSource(`// ${TS_EXPECT} compile negative\n`, fixture);
+  assert.equal(expectOnly['ts-ignore'], 0);
+  const ignoreLine = countSource(`// ${TS_IGNORE}\n`, fixture);
+  assert.equal(ignoreLine['ts-ignore'], 1);
+  const appIgnore = countSource(`// ${TS_IGNORE}\n`, 'apps/web/lib/x.ts');
+  assert.equal(appIgnore['ts-ignore'], 1);
+});
+
+test('ts-ignore on a scanned path still fails when baseline allows zero', () => {
+  const ledger = {};
+  const fresh = {
+    'apps/web/lib/new-ignore.ts': { 'ts-ignore': 1 },
+  };
+  const violations = compare(fresh, ledger).violations;
+  assert.equal(violations.length, 1);
+  assert.equal(violations[0].category, 'ts-ignore');
+  assert.equal(violations[0].allowed, 0);
 });
 
 test('ratchet: unchanged passes, increase fails, new file fails, decrease passes with a shrink hint', () => {
