@@ -73,6 +73,18 @@ describe('SmartLinkAudioPreview', () => {
     );
   });
 
+  it('names an Apple Music fallback from the registry and uses the compact seek track', () => {
+    render(
+      <SmartLinkAudioPreview
+        {...baseProps}
+        previewVerification='fallback'
+        previewSource='apple_music'
+      />
+    );
+    expect(screen.getByText('Apple Music preview')).toBeInTheDocument();
+    expect(screen.getByLabelText('Seek Track')).toHaveClass('h-1.5');
+  });
+
   it('starts the track when the play button is pressed, on media tokens', async () => {
     const user = userEvent.setup();
     render(<SmartLinkAudioPreview {...baseProps} />);

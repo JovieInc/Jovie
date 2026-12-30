@@ -101,6 +101,6 @@ describe('AdminRoomPage', () => {
     unmount();
     mocks.canSend.mockReturnValue(true);
     render(await AdminRoomPage());
-    expect(screen.getByTestId('composer-probe')).toBeInTheDocument();
+    expect(await screen.findByTestId('composer-probe')).toBeInTheDocument();
   });
 });

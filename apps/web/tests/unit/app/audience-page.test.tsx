@@ -9,7 +9,18 @@ import AudiencePage, {
   buildAudienceContactsRedirectPath,
 } from '@/app/app/(shell)/audience/page';
 
+import LegacyDashboardAudiencePage from '@/app/app/(shell)/dashboard/audience/page';
+
 describe('legacy audience route', () => {
+  it('keeps the list and filter on legacy dashboard links', async () => {
+    await LegacyDashboardAudiencePage({
+      searchParams: Promise.resolve({ list: 'all', view: 'anonymous' }),
+    });
+    expect(redirectMock).toHaveBeenCalledWith(
+      `${APP_ROUTES.CONTACTS}?tab=audience&list=all&view=anonymous`
+    );
+  });
+
   it('preserves audience state while moving it into Contacts', () => {
     expect(
       buildAudienceContactsRedirectPath({

@@ -40,13 +40,13 @@ export const DEMO_ARTIST_IVO_LINDQVIST: DemoArtist = {
   name: 'Example creator',
   handle: 'example',
   profileDisplay: 'jov.ie/example',
-  avatarSrc: `${IVO}/avatar.webp`,
+  avatarSrc: `${IVO}/white-building.webp`,
   releases: [
     {
       title: 'Slow Weather',
       byline: 'Example creator',
       year: '2026',
-      src: `${IVO}/slow-weather.webp`,
+      src: `${IVO}/rainy-window.webp`,
     },
     {
       title: 'Night Ferry',

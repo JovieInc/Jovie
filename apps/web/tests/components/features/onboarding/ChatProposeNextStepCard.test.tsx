@@ -47,6 +47,21 @@ describe('ChatProposeNextStepCard waitlist truthfulness', () => {
     trackMock.mockClear();
   });
 
+  it('offers sign-in without a waitlist or admission promise while checks are undecided', () => {
+    const value = waitlistPayload;
+    const { container } = render(
+      <ChatProposeNextStepCard
+        payload={{
+          ...value,
+          decision: { ...value.decision, rationale: 'signup_undecided' },
+        }}
+        claimHandle='artist'
+      />
+    );
+    expect(screen.getByTestId('waitlist-signup')).toBeTruthy();
+    expect(container.textContent).not.toMatch(/list|spot|reserve|you.re in/i);
+    expect(trackMock).not.toHaveBeenCalled();
+  });
   it('requires verified signup and never claims the request is saved', () => {
     render(<ChatProposeNextStepCard payload={waitlistPayload} />);
 
@@ -56,10 +71,12 @@ describe('ChatProposeNextStepCard waitlist truthfulness', () => {
       'waitlist'
     );
     expect(
-      screen.getByText(/save this request and reserve your name and profile/i)
+      screen.getByText(/verified email to reserve your name/i)
     ).toBeInTheDocument();
-    expect(screen.getByText(/you are not on the list/i)).toBeInTheDocument();
-    expect(screen.getByText(/save your spot/i)).toBeInTheDocument();
+    expect(
+      screen.queryByText(/you are not on the list/i)
+    ).not.toBeInTheDocument();
+    expect(screen.getByText(/signup checks are on hold/i)).toBeInTheDocument();
     expect(screen.queryByText(/you're on the list/i)).not.toBeInTheDocument();
     expect(
       screen.getByTestId('onboarding-post-keep-enrichment')

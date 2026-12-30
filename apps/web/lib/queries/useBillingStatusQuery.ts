@@ -1,13 +1,18 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
-import { getEffectivePlan } from '@/lib/entitlements/effective-plan';
+import { focusManager, useQuery } from '@tanstack/react-query';
+import { useEffect } from 'react';
+import {
+  type PaidCapabilities,
+  resolveStatusPlan,
+} from '@/lib/entitlements/effective-plan';
 import { FREQUENT_BACKGROUND_CACHE } from './cache-strategies';
 import { createQueryFn } from './fetch';
 import { queryKeys } from './keys';
 import { classifiedRetryDelay, createClassifiedRetry } from './retry-policy';
 
 export interface BillingStatusData {
+  cardFailed?: boolean;
   isPro: boolean;
   plan: string | null;
   hasStripeCustomer: boolean;
@@ -16,16 +21,19 @@ export interface BillingStatusData {
   staleReason: string | null;
   trialStartedAt: string | null;
   trialEndsAt: string | null;
+  paidCapabilities?: PaidCapabilities;
   trialNotificationsSent: number;
 }
 
 interface BillingStatusResponse {
+  cardFailed?: boolean;
   isPro?: boolean;
   plan?: string | null;
   stripeCustomerId?: string | null;
   stripeSubscriptionId?: string | null;
   trialStartedAt?: string | null;
   trialEndsAt?: string | null;
+  paidCapabilities?: PaidCapabilities;
   trialNotificationsSent?: number;
   _stale?: boolean;
   _staleReason?: string;
@@ -44,11 +52,13 @@ async function fetchBillingStatus({
 }): Promise<BillingStatusData> {
   const payload = await fetchBillingStatusRaw({ signal });
 
-  const isPro = Boolean(payload?.isPro);
+  const { plan, isPro } = resolveStatusPlan(payload ?? {});
   return {
     isPro,
+    cardFailed: !isPro && !payload?._stale && payload?.cardFailed === true,
     // Effective plan: also corrects stale cached payloads that carry a raw plan.
-    plan: payload?.plan ? getEffectivePlan(payload.plan, isPro) : null,
+    plan: payload?.plan ? plan : null,
+    paidCapabilities: payload?.paidCapabilities,
     hasStripeCustomer: Boolean(payload?.stripeCustomerId),
     stripeSubscriptionId: payload?.stripeSubscriptionId ?? null,
     stale: Boolean(payload?._stale),
@@ -97,10 +107,36 @@ export const billingStatusQueryOptions = {
 export function useBillingStatusQuery(options?: { enabled?: boolean }) {
   const { enabled = true } = options ?? {};
 
-  return useQuery<BillingStatusData, Error>({
+  const result = useQuery<BillingStatusData, Error>({
     ...billingStatusQueryOptions,
     enabled,
+    refetchOnWindowFocus: query =>
+      query.state.data?.cardFailed ? 'always' : false,
   });
+  // Returning from Stripe can race the grant webhook. Recheck with backoff
+  // while this tab is visible, and stop on recovery or loss of focus.
+  const { refetch, data } = result;
+  useEffect(() => {
+    if (!enabled || !data?.cardFailed) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let delay = 10000;
+    function schedule() {
+      clearTimeout(timer);
+      if (!focusManager.isFocused()) return;
+      timer = setTimeout(() => {
+        void refetch({ cancelRefetch: false });
+        delay = Math.min(delay * 2, 300000);
+        schedule();
+      }, delay);
+    }
+    schedule();
+    const unsubscribe = focusManager.subscribe(schedule);
+    return () => {
+      unsubscribe();
+      clearTimeout(timer);
+    };
+  }, [data?.cardFailed, enabled, refetch]);
+  return result;
 }
 
 /**

@@ -151,13 +151,17 @@ describe('classifier corpus', () => {
   it('classifies every flagged routing module with a positive reason', () => {
     const flagged = unsupported(listSources('apps/web/lib/routing'));
     const { exempt, kept } = classifyNonRendering(ROOT, flagged);
-    // proxy-routing.ts is photographed on /claim. The other three stay gaps.
+    // alias-budget-static-params.ts is reached from profile static params.
+    // The other two stay non-rendering: no screen imports them.
     assert.deepEqual(flagged, [
       'apps/web/lib/routing/alias-budget-static-params.ts',
       'apps/web/lib/routing/legacy-root-path-redirects.ts',
       'apps/web/lib/routing/not-found-context.ts',
     ]);
-    assert.equal(exempt.length, 2);
+    assert.deepEqual(exempt, [
+      'apps/web/lib/routing/legacy-root-path-redirects.ts',
+      'apps/web/lib/routing/not-found-context.ts',
+    ]);
     for (const entry of kept)
       assert.equal(entry.reason, 'reachable-from-a-rendering-root');
   });

@@ -122,6 +122,26 @@ export async function cancelCustomerSubscriptionsNow(
   return billable.map(subscription => subscription.id);
 }
 
+/** A renewal date alone is not a scheduled cancellation. */
+export function confirmedCancellationDate(
+  subscription: Stripe.Subscription
+): string {
+  // Stripe moved period timestamps to subscription items in 2025-03-31.
+  const seconds =
+    subscription.cancel_at ??
+    Reflect.get(subscription, 'current_period_end') ??
+    subscription.items?.data?.[0]?.current_period_end;
+  if (
+    subscription.cancel_at_period_end !== true ||
+    typeof seconds !== 'number' ||
+    !Number.isSafeInteger(seconds) ||
+    seconds <= 0
+  ) {
+    throw new Error('Stripe did not confirm the cancellation date');
+  }
+  return new Date(seconds * 1000).toISOString();
+}
+
 /**
  * The user's cancel: schedule every other subscription of the customer that
  * still renews to end at its period end, like the stored one. A customer can
@@ -140,7 +160,7 @@ export async function scheduleOtherSubscriptionsCancel(
       subscription.cancel_at_period_end !== true
   );
   for (const subscription of others) {
-    await cancelSubscription(subscription.id);
+    confirmedCancellationDate(await cancelSubscription(subscription.id));
   }
   return others.map(subscription => subscription.id);
 }

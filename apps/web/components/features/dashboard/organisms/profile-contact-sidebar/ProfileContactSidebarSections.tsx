@@ -10,8 +10,10 @@ import {
   EntityHeaderThumbnail,
 } from '@/components/molecules/drawer';
 import { DrawerHeaderActions } from '@/components/molecules/drawer-header/DrawerHeaderActions';
+import { VisitorNotice } from '@/components/molecules/VisitorNotice';
 import { useProfileHeaderParts } from '@/components/organisms/profile-sidebar/ProfileSidebarHeader';
 import { PRODUCT_ONTOLOGY } from '@/data/productOntology';
+import { type VisitorBlocker } from '@/lib/profile/visitor-link';
 import { ProfileRailActivity } from './ProfileRailActivity';
 import { ProfileRailDetails } from './ProfileRailDetails';
 import {
@@ -21,7 +23,7 @@ import {
 
 /** One inset for every block of the summary, shared with its skeleton. */
 export const PROFILE_SUMMARY_CLASSNAME =
-  'flex min-h-0 flex-1 flex-col gap-5 overflow-x-hidden overflow-y-auto px-4 pb-4 pt-4';
+  'flex min-h-0 flex-1 flex-col gap-5 overflow-x-hidden overflow-y-auto -mx-3 lg:-mx-4 lg:px-4 px-3 pb-4 pt-4';
 
 /**
  * Read-only profile summary for the explicitly opened chat rail. Profile
@@ -31,11 +33,13 @@ export const PROFILE_SUMMARY_CLASSNAME =
  */
 export function ProfileBentoView({
   previewData,
+  blocker,
   profileUrl,
   onManageConnections,
   onEditProfile: _onEditProfile,
 }: Readonly<{
   previewData: PreviewPanelData;
+  blocker?: VisitorBlocker | null;
   profileUrl: string;
   onManageConnections?: (destination: string) => void;
   /** Legacy callback retained while the editing rail is retired from chat. */
@@ -82,10 +86,14 @@ export function ProfileBentoView({
           className='flex items-center gap-2'
           data-testid='profile-preview-share-row'
         >
-          <ProfileSmartLinkControl
-            profileUrl={profileUrl}
-            className='min-w-0 flex-1'
-          />
+          {blocker ? (
+            <VisitorNotice blocker={blocker} />
+          ) : (
+            <ProfileSmartLinkControl
+              profileUrl={profileUrl}
+              className='min-w-0 flex-1'
+            />
+          )}
           {onManageConnections ? (
             <Button
               type='button'
@@ -116,12 +124,14 @@ export function ProfileBentoView({
 
 export function ProfileSidebarHeaderCard({
   previewData,
+  blocker,
   profileUrl,
   onClose,
   onDone,
   overflowActions,
 }: Readonly<{
   previewData: PreviewPanelData;
+  blocker?: VisitorBlocker | null;
   profileUrl: string;
   onClose: () => void;
   onDone?: () => void;
@@ -190,7 +200,11 @@ export function ProfileSidebarHeaderCard({
           }
           className='[&_h2]:pr-9'
         />
-        <ProfileSmartLinkAnalytics profileUrl={profileUrl} variant='flat' />
+        {blocker ? (
+          <VisitorNotice blocker={blocker} />
+        ) : (
+          <ProfileSmartLinkAnalytics profileUrl={profileUrl} variant='flat' />
+        )}
       </div>
     </DrawerSurfaceCard>
   );

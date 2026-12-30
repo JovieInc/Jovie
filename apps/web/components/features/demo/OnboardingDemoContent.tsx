@@ -6,6 +6,7 @@ import { OnboardingExperienceShell } from '@/components/features/onboarding/Onbo
 import { OnboardingDspStep } from '@/features/dashboard/organisms/onboarding/OnboardingDspStep';
 import { OnboardingHandleStep } from '@/features/dashboard/organisms/onboarding/OnboardingHandleStep';
 import { OnboardingProfileReviewStep } from '@/features/dashboard/organisms/onboarding/OnboardingProfileReviewStep';
+import { INTERNAL_DJ_DEMO_PERSONA } from '@/lib/demo-personas';
 import { cn } from '@/lib/utils';
 import {
   DEMO_ENRICHED_PROFILE,
@@ -79,7 +80,9 @@ export function OnboardingDemoContent({
   onFinish,
 }: Readonly<OnboardingDemoContentProps>) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [handleInput, setHandleInput] = useState('soravale');
+  const [handleInput, setHandleInput] = useState<string>(
+    INTERNAL_DJ_DEMO_PERSONA.profile.handle
+  );
   const currentIndex = DEMO_ONBOARDING_STEPS.indexOf(currentStep);
 
   const footer = useMemo(

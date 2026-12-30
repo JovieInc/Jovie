@@ -74,9 +74,9 @@ describe('DemoReleaseLandingSurface', () => {
     );
     expect(capturedProps?.artist).toMatchObject({
       name: 'Ivo Lindqvist',
-      handle: 'ivolindqvist',
+      handle: 'artist',
     });
-    expect(capturedProps?.soundsUrl).toBe('/ivolindqvist/night-ferry/sounds');
+    expect(capturedProps?.soundsUrl).toBe('/artist/night-ferry/sounds');
 
     const renderedPayload = JSON.stringify(capturedProps);
     expect(renderedPayload).not.toContain('Tim White');

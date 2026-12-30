@@ -13,6 +13,7 @@ import {
 } from 'react';
 import { banner } from '@/components/feedback/banner-store';
 import { useReducedMotion } from '@/lib/hooks/useReducedMotion';
+import { sidebarWhatsNewDeck } from '@/lib/sidebar-whats-new-card';
 import type { WhatsNewEntry } from '@/lib/whats-new';
 
 // Cards load on demand into slots that render at once, for the card FLIP.
@@ -298,6 +299,13 @@ export function SidebarDock({
           <div data-dock-slot='whats-new'>
             <DockWhatsNewCard
               title={release.title}
+              url={release.url}
+              deck={sidebarWhatsNewDeck(release)}
+              picture={
+                release.hero?.src.startsWith('/images/changelog/')
+                  ? release.hero.src
+                  : undefined
+              }
               onOpen={markSeen}
               onDismiss={() => {
                 returnFocus();

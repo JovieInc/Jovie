@@ -47,7 +47,6 @@ function tableGeometry(root: HTMLElement) {
   const table = root.querySelector('table');
   return {
     style: table?.getAttribute('style'),
-    rowMode: table?.getAttribute('data-table-row-mode'),
     className: table?.className,
     headers: [...(table?.querySelectorAll('thead th') ?? [])].map(
       th => `${th.textContent}|${th.getAttribute('style') ?? ''}`
@@ -66,6 +65,7 @@ function tableGeometry(root: HTMLElement) {
 describe('ContactsTableSkeleton', () => {
   it('paints the contacts toolbar and the real column headers over skeleton rows', async () => {
     const { container } = render(<ContactsTableSkeleton />);
+    expect(container.querySelector('.skeleton.w-16')).toBeInTheDocument();
 
     const shell = screen.getByTestId('contacts-table-loading');
     expect(shell).toHaveAttribute('aria-busy', 'true');
@@ -79,13 +79,13 @@ describe('ContactsTableSkeleton', () => {
       ).toBeInTheDocument();
     }
     const table = container.querySelector('table');
-    expect(table).toHaveAttribute('data-table-row-mode', 'list');
-    expect(table?.style.getPropertyValue('--table-row-height')).toBe('44px');
+    expect(table).toHaveAttribute('data-table-row-mode', 'compact');
+    expect(table?.style.getPropertyValue('--table-row-height')).toBe('40px');
     const rows = table?.querySelectorAll('tbody tr') ?? [];
     expect(rows).toHaveLength(20);
     for (const row of rows) {
       expect(row).toHaveClass('system-b-table-row-height');
-      expect(row).toHaveStyle({ height: '44px' });
+      expect(row).toHaveStyle({ height: '40px' });
     }
     await expectNoA11yViolations(container);
   });

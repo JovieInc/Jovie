@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { BrandLogo } from '@/components/atoms/BrandLogo';
+import { Logo } from '@/components/atoms/Logo';
 import {
   claimGesture,
   isEditableFocused,
@@ -76,6 +77,8 @@ export interface SidebarOPlayer {
 export interface SidebarFooterAccountStatus {
   readonly label?: string;
   readonly update?: SidebarOUpdate;
+  /** The brand mark the account button shows in place of the avatar. */
+  readonly mark?: ReactNode;
 }
 
 /** The O as the floating composer's control (S4): it opens and closes it. */
@@ -163,7 +166,7 @@ export function SidebarOPresence({
 
   const buttonClass = cn(
     'relative flex size-7 shrink-0 items-center justify-center rounded-full outline-none',
-    'text-primary-token transition-colors duration-fast ease-interactive',
+    'press text-primary-token',
     'hover:bg-sidebar-accent focus-visible:bg-sidebar-accent',
     revealed && 'ring-1 ring-primary/50'
   );
@@ -173,13 +176,13 @@ export function SidebarOPresence({
   const [drawnPose, setDrawnPose] = useState<OStrokePose>('circle');
   useEffect(() => setDrawnPose(pose), [pose]);
   // Attend: a 6 degree lean, rotate only, for one pointer open of the composer.
-  const attendCount = composer?.attendCount ?? 0;
+  const attendCount = composer?.attendCount;
   const [attending, setAttending] = useState(false);
   const seenAttend = useRef(attendCount);
   useEffect(() => {
     if (attendCount === seenAttend.current) return;
     seenAttend.current = attendCount;
-    setAttending(true);
+    setAttending(attendCount !== undefined && attendCount > 0);
   }, [attendCount]);
   // Settle: a 2 degree counter-turn, once per real update, from the gesture
   // budget; never as a player, inert, under a caret or with reduced motion.
@@ -251,8 +254,21 @@ export function SidebarOPresence({
       >
         <SidebarOPresencePenAccount
           footerRef={footerRef}
-          href={href}
-          glyph={glyph}
+          glyph={
+            variant === 'jovie' ? (
+              <>
+                <Logo
+                  variant='word'
+                  size='xs'
+                  className='sidebar-footer-wordmark'
+                  aria-hidden
+                />
+                {glyph}
+              </>
+            ) : (
+              glyph
+            )
+          }
           visiblePlayer={visiblePlayer}
           collapsed={collapsed}
           inert={inert}

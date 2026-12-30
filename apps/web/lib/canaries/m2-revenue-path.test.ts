@@ -6,6 +6,7 @@ import {
 } from '@/app/billing/success/checkout-success-state';
 import { APP_ROUTES } from '@/constants/routes';
 import { ARTIST_VISIBILITY_OFFER } from '@/lib/config/plan-prices';
+import { M2_CLAIM_FREE_LINK, M2_CLAIM_PRO_LINK } from './m2-claim-links';
 import {
   buildM2RevenuePathRepro,
   evaluateActivationSurface,
@@ -17,9 +18,7 @@ import {
   formatM2RevenuePathSummary,
   isGatedActivationRedirect,
   M2_ACTIVATION_MARKERS,
-  M2_CLAIM_FIRST_COPY,
   M2_CLAIM_PRICE_DISPLAY,
-  M2_CLAIM_PRO_ACCESS_COPY,
   M2_CLAIM_SIGNUP_WAITLIST_EVIDENCE,
   M2_PRO_MONTHLY_AMOUNT_CENTS,
   M2_PRO_MONTHLY_USD,
@@ -35,7 +34,7 @@ import {
 const PRICING_HTML = `
   <html><body>
     ${'x'.repeat(500)}
-    <p>${M2_CLAIM_FIRST_COPY}. ${M2_CLAIM_PRO_ACCESS_COPY} when you want the release system turned on.</p>
+    <a ${M2_CLAIM_FREE_LINK}>Free</a><a ${M2_CLAIM_PRO_LINK}>Pro</a>
     <span>${M2_CLAIM_PRICE_DISPLAY}</span>
   </body></html>
 `;
@@ -47,7 +46,7 @@ const HOME_HTML = `
   </body></html>
 `;
 
-const CLAIM_HTML = `<html><body>${'claim '.repeat(120)}<input data-testid="claim-artist-search" /><p>$12/mo. Cancel anytime.</p></body></html>`;
+const CLAIM_HTML = `<html><body>${'claim '.repeat(120)}<input data-testid="claim-artist-search" /><p>$20/mo. Cancel anytime.</p></body></html>`;
 
 /** Live closed-signup shape (2026-11-07): /signup streams a 200 shell whose
  *  `__next-page-redirect` meta refresh bounces anonymous visitors to the
@@ -81,7 +80,7 @@ function headerValue(headers: Headers | null, name: string): string | null {
 }
 
 describe('M2 revenue-path canary contract', () => {
-  it('is the $12 Artist Presence path, not generic uptime', () => {
+  it('is the $20 Jovie Pro path, not generic uptime', () => {
     expect(M2_REVENUE_PATH_CANARY).toBe('m2-revenue-path');
     expect(M2_REVENUE_PATH_ISSUE).toBe('JOV-6439');
     expect(M2_REVENUE_PATH_DISTINCT_FROM).toBe('generic-uptime');
@@ -91,17 +90,16 @@ describe('M2 revenue-path canary contract', () => {
       'pro_checkout_199',
       'activation',
     ]);
-    expect(M2_PRO_MONTHLY_USD).toBe(12);
-    expect(M2_PRO_MONTHLY_AMOUNT_CENTS).toBe(1200);
+    expect(M2_PRO_MONTHLY_USD).toBe(20);
+    expect(M2_PRO_MONTHLY_AMOUNT_CENTS).toBe(2000);
     expect(M2_PRO_MONTHLY_USD).toBe(ARTIST_VISIBILITY_OFFER.pro.monthlyUsd);
-    expect(M2_CLAIM_PRICE_DISPLAY).toBe('$12');
-    expect(M2_ACTIVATION_MARKERS).toEqual(
-      expect.arrayContaining([
-        ARTIST_VISIBILITY_ACTIVATION_COPY.status,
-        CHECKOUT_RECOVERY_COPY.title,
-        CHECKOUT_PENDING_COPY.title,
-      ])
+    expect(M2_CLAIM_PRICE_DISPLAY).toBe('$20');
+    expect(M2_ACTIVATION_MARKERS).toContain(
+      ARTIST_VISIBILITY_ACTIVATION_COPY.status
     );
+    expect(M2_ACTIVATION_MARKERS).toContain(CHECKOUT_PENDING_COPY.title);
+    expect(M2_ACTIVATION_MARKERS).toContain(CHECKOUT_RECOVERY_COPY.subtitle);
+    expect(M2_ACTIVATION_MARKERS).toContain('Checkout not confirmed');
   });
 
   it('requires a credential-free http(s) target', () => {
@@ -172,8 +170,8 @@ describe('evaluateClaimSurface', () => {
     ).toMatchObject({
       ok: true,
       evidence: expect.arrayContaining([
-        M2_CLAIM_FIRST_COPY,
-        M2_CLAIM_PRO_ACCESS_COPY,
+        M2_CLAIM_FREE_LINK,
+        M2_CLAIM_PRO_LINK,
         M2_CLAIM_PRICE_DISPLAY,
         M2_CLAIM_SIGNUP_WAITLIST_EVIDENCE,
       ]),
@@ -212,7 +210,7 @@ describe('evaluateClaimSurface', () => {
     ).toBe(false);
   });
 
-  it('requires claim-first copy, $12, and the Pro signup handoff', () => {
+  it('requires claim-first copy, $20, and the Pro signup handoff', () => {
     expect(
       evaluateClaimSurface({
         pricingStatus: 200,
@@ -223,8 +221,8 @@ describe('evaluateClaimSurface', () => {
     ).toMatchObject({
       ok: true,
       evidence: expect.arrayContaining([
-        M2_CLAIM_FIRST_COPY,
-        M2_CLAIM_PRO_ACCESS_COPY,
+        M2_CLAIM_FREE_LINK,
+        M2_CLAIM_PRO_LINK,
         M2_CLAIM_PRICE_DISPLAY,
         'signup?plan=pro',
       ]),
@@ -235,16 +233,16 @@ describe('evaluateClaimSurface', () => {
     expect(
       evaluateClaimSurface({
         pricingStatus: 200,
-        pricingBody: PRICING_HTML.replaceAll('$12', '$39'),
+        pricingBody: PRICING_HTML.replaceAll('$20', '$39'),
         signupStatus: 200,
         signupBody: `<html><body>${'signup'.repeat(200)}<div data-auth-shell-ready="true"></div></body></html>`,
       }).detail
-    ).toMatch(/Pro request-access|\$12/);
+    ).toMatch(/Pro request-access|\$20/);
   });
 });
 
 describe('evaluateClaimEntry', () => {
-  it('requires the artist search, $12/mo, and a bare /claim/start bounce', () => {
+  it('requires the artist search, $20/mo, and a bare /claim/start bounce', () => {
     expect(
       evaluateClaimEntry({
         claimStatus: 200,
@@ -255,15 +253,15 @@ describe('evaluateClaimEntry', () => {
     ).toMatchObject({ ok: true });
   });
 
-  it('fails when /claim drops the $12/mo offer', () => {
+  it('fails when /claim drops the $20/mo offer', () => {
     expect(
       evaluateClaimEntry({
         claimStatus: 200,
-        claimBody: CLAIM_HTML.replace('$12/mo', '$39/mo'),
+        claimBody: CLAIM_HTML.replace('$20/mo', '$39/mo'),
         claimStartStatus: 307,
         claimStartLocation: '/claim',
       }).detail
-    ).toMatch(/\$12\/mo/);
+    ).toMatch(/\$20\/mo/);
   });
 
   it('fails when a bare /claim/start does anything but bounce to /claim', () => {
@@ -283,34 +281,34 @@ describe('evaluateProCheckout199', () => {
     pricingOptions: [
       {
         priceId: 'price_visibility_pro',
-        amount: 1200,
+        amount: 2000,
         currency: 'usd',
         interval: 'month',
-        description: 'Artist Presence',
+        description: 'Jovie Pro',
       },
     ],
   });
 
-  it('selects only the live $12 monthly Pro option', () => {
+  it('selects only the live $20 monthly Pro option', () => {
     expect(
       findProMonthlyOption([
         {
           priceId: 'price_legacy',
           amount: 3900,
           interval: 'month',
-          description: 'Artist Presence',
+          description: 'Jovie Pro',
         },
         {
           priceId: 'price_visibility_pro',
-          amount: 1200,
+          amount: 2000,
           interval: 'month',
-          description: 'Artist Presence',
+          description: 'Jovie Pro',
         },
       ])?.priceId
     ).toBe('price_visibility_pro');
   });
 
-  it('passes when unsigned checkout stays gated and $12 is live', () => {
+  it('passes when unsigned checkout stays gated and $20 is live', () => {
     expect(
       evaluateProCheckout199({
         pricingStatus: 200,
@@ -418,7 +416,7 @@ describe('runM2RevenuePathCanary', () => {
             headers: { location: 'https://jov.ie/claim' },
           });
         }
-        if (url.endsWith('/claim')) {
+        if (url.endsWith('/claim?claim=1')) {
           return htmlResponse(200, CLAIM_HTML);
         }
         if (url.endsWith('/') || url.endsWith('jov.ie')) {
@@ -438,10 +436,10 @@ describe('runM2RevenuePathCanary', () => {
             pricingOptions: [
               {
                 priceId: 'price_visibility_pro',
-                amount: 1200,
+                amount: 2000,
                 currency: 'usd',
                 interval: 'month',
-                description: 'Artist Presence',
+                description: 'Jovie Pro',
               },
             ],
           });
@@ -491,7 +489,7 @@ describe('runM2RevenuePathCanary', () => {
             headers: { location: 'https://jov.ie/claim' },
           });
         }
-        if (url.endsWith('/claim')) {
+        if (url.endsWith('/claim?claim=1')) {
           return htmlResponse(200, CLAIM_HTML);
         }
         if (url.endsWith('/') || url.endsWith('jov.ie')) {
@@ -508,10 +506,10 @@ describe('runM2RevenuePathCanary', () => {
             pricingOptions: [
               {
                 priceId: 'price_visibility_pro',
-                amount: 1200,
+                amount: 2000,
                 currency: 'usd',
                 interval: 'month',
-                description: 'Artist Presence',
+                description: 'Jovie Pro',
               },
             ],
           });
@@ -538,7 +536,7 @@ describe('runM2RevenuePathCanary', () => {
     expect(claim?.evidence).toContain(M2_CLAIM_SIGNUP_WAITLIST_EVIDENCE);
   });
 
-  it('stays red when checkout pricing drifts off $12', async () => {
+  it('stays red when checkout pricing drifts off $20', async () => {
     const receipt = await runM2RevenuePathCanary({
       baseUrl: 'https://staging.jov.ie',
       fetchImpl: async (input, init) => {
@@ -551,7 +549,7 @@ describe('runM2RevenuePathCanary', () => {
                 amount: 3900,
                 currency: 'usd',
                 interval: 'month',
-                description: 'Artist Presence',
+                description: 'Jovie Pro',
               },
             ],
           });
@@ -586,7 +584,7 @@ describe('runM2RevenuePathCanary', () => {
       step => step.name === 'pro_checkout_199'
     );
     expect(checkout?.ok).toBe(false);
-    expect(checkout?.detail).toMatch(/1200/);
+    expect(checkout?.detail).toMatch(/2000/);
     expect(formatM2RevenuePathSummary(receipt)).toContain('FAIL');
   });
 });

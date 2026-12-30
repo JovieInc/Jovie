@@ -133,16 +133,16 @@ describe('app render fixture producers', () => {
     const observed = await prepareAppFixtureCapture(pageFixture(), LIBRARY);
     expect(observed).toEqual({
       state: 'library-catalog-row-states',
-      rows: ['Take Me Over', 'Night Drive', 'Summer Lights'],
+      rows: ['Night Ferry', 'Harbour Static', 'Paper Satellites'],
       presentationOnly: true,
     });
     expect(hasLaunchCaptureState(LIBRARY, observed)).toBe(true);
     await expect(
       prepareAppFixtureCapture(
-        pageFixture({ missing: 'Summer Lights' }),
+        pageFixture({ missing: 'Paper Satellites' }),
         LIBRARY
       )
-    ).rejects.toThrow('Missing Summer Lights');
+    ).rejects.toThrow('Missing Paper Satellites');
     await expect(
       prepareAppFixtureCapture(
         pageFixture({ present: ['columnheader'] }),
@@ -155,7 +155,7 @@ describe('app render fixture producers', () => {
     const observed = await prepareAppFixtureCapture(pageFixture(), METADATA);
     expect(observed).toEqual({
       state: 'metadata-agent-prepared-package',
-      releaseTitle: 'Take Me Over',
+      releaseTitle: 'Night Ferry',
       presentationOnly: true,
     });
     expect(hasLaunchCaptureState(METADATA, observed)).toBe(true);
@@ -221,17 +221,17 @@ describe('app render fixture producers', () => {
     expect(observed).toEqual({
       state: 'library-work-files-inspector',
       rows: [
-        'Take Me Over',
-        'Night Drive',
-        'Summer Lights',
-        'Take Me Over Tee',
-        'Night Drive (Official Video)',
+        'Night Ferry',
+        'Harbour Static',
+        'Paper Satellites',
+        'Night Ferry Tee',
+        'Night Ferry (Official Video)',
       ],
-      selectedWork: 'Take Me Over',
+      selectedWork: 'Night Ferry',
       presentationOnly: true,
     });
     expect(clicks).toEqual([
-      'page/library-work-render-fixture/library-surface/Take Me Over',
+      'page/library-work-render-fixture/library-surface/Night Ferry',
       // The drawer is located from the page: below lg it is portaled to <body>.
       'page/library-asset-drawer/tab:Files',
     ]);
@@ -240,7 +240,7 @@ describe('app render fixture producers', () => {
       hasAppFixtureCaptureState(WORK, { ...observed, selectedWork: null })
     ).toBe(false);
     for (const missing of [
-      'Night Drive (Official Video)',
+      'Night Ferry (Official Video)',
       'library-stage-tabs',
       'library-asset-drawer',
       'library-files-panel',
@@ -488,9 +488,11 @@ describe('face approvals visual evidence', () => {
       review_status: 'advisory',
     });
     expect(routeChangedFiles([inspector])).toMatchObject({
-      review_status: 'unavailable',
-      missingCoverage: [
-        { file: inspector, requiredState: 'work-inspector-overview' },
+      review_status: 'advisory',
+      routes: [
+        '/iframe.html?id=library-workinspectoractions--layout-private-hidden&viewMode=story',
+        '/iframe.html?id=library-workinspectoractions--layout-public-visible&viewMode=story',
+        '/renders/surfaces/library-work',
       ],
     });
   });

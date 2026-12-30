@@ -1,5 +1,5 @@
 /**
- * The shell receives this server-derived summary before the sidebar renders.
+ * The shell starts with pending reviews and adds artist tasks from the existing cache.
  * `unknown` deliberately fails open: a transient data failure must never hide
  * a destination a creator may still need.
  *
@@ -13,6 +13,8 @@
 export interface InboxNavigationAvailability {
   readonly state: 'available' | 'empty' | 'unknown';
   readonly pendingCount: number | null;
+  /** Confirmed items while another source is still unmeasured. */
+  readonly minimumPendingCount?: number;
 }
 
 export const UNKNOWN_INBOX_NAVIGATION_AVAILABILITY: InboxNavigationAvailability =
@@ -33,7 +35,17 @@ export function resolveInboxNavigationAvailability(
   pendingSuggestedActionCount: number,
   pendingTourDateCount: number
 ): InboxNavigationAvailability {
-  const pendingCount = pendingSuggestedActionCount + pendingTourDateCount;
+  return resolveWaitingAvailability(
+    pendingSuggestedActionCount + pendingTourDateCount,
+    0
+  );
+}
+
+export function resolveWaitingAvailability(
+  reviewCount: number,
+  waitingTaskCount: number
+): InboxNavigationAvailability {
+  const pendingCount = reviewCount + waitingTaskCount;
 
   return pendingCount > 0
     ? { state: 'available', pendingCount }
@@ -47,9 +59,11 @@ export function shouldShowInboxNavigation(
 }
 
 /** Count-aware pending-work label — a lone item stays singular. */
-export function formatInboxPendingWorkLabel(pendingCount: number): string {
-  const phrase =
-    pendingCount === 1 ? 'Item Needs Attention' : 'Items Need Attention';
-
-  return `${pendingCount} ${phrase}`;
+export function formatInboxPendingWorkLabel(
+  pendingCount: number | { minimum: number }
+): string {
+  const exact = typeof pendingCount === 'number';
+  const count = exact ? pendingCount : pendingCount.minimum;
+  const phrase = count === 1 ? 'Item Needs Attention' : 'Items Need Attention';
+  return `${exact ? '' : 'At least '}${count} ${phrase}`;
 }

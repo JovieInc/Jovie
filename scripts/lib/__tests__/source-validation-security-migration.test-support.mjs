@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
+import { withoutGitReads } from './source-git-read.test-support.mjs';
 /** @typedef {import('./source-validation-migration-constants.test-support.mjs').Workflow} Workflow */
 /** @param {Workflow} current @param {Workflow} baseline */
 export function normalizeSecurityMigration(current, baseline) {
-  current = structuredClone(current);
+  current = withoutGitReads(current);
   const actualHistory = current.jobs.security.steps.find(
     step => step.name === 'Fetch full-blob source ancestry'
   );

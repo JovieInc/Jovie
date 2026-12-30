@@ -77,6 +77,7 @@ vi.mock('@/lib/utils/logger', () => ({
   logger: { warn: hoisted.warnMock },
 }));
 
+import { wordmarkGeometry } from '@/lib/brand/tokens';
 import { contrastRatio } from '@/lib/utils/color';
 import {
   buildAppleWalletPassAssets,
@@ -230,8 +231,12 @@ describe('Apple Wallet profile pass visual contract', () => {
   it('uses the canonical wordmark asset and a clean mark fallback when the portrait is missing', async () => {
     const assets = await buildAppleWalletPassAssets(pass);
 
-    expect(assets['logo.png'].toString()).toContain('viewBox="0 0 374 100"');
-    expect(assets['logo@2x.png'].toString()).toContain('viewBox="0 0 374 100"');
+    // The whole name fits the 160 x 50 pt logo slot: contained, never stretched.
+    const viewBox = `viewBox="${wordmarkGeometry(100).viewBox}"`;
+    for (const name of ['logo.png', 'logo@2x.png']) {
+      expect(assets[name].toString()).toContain(viewBox);
+      expect(assets[name].toString()).toContain('"fit":"contain"');
+    }
     expect(assets['thumbnail.png'].toString()).toContain(
       'viewBox="0 0 360 360"'
     );

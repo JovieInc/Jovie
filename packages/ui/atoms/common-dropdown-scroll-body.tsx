@@ -26,7 +26,7 @@ export function MenuScrollBody({
       data-fade-top={fadeTop}
       data-fade-bottom={fadeBottom}
       onScroll={measure}
-      className='min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-1'
+      className='min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain'
       style={scrollStyle}
     >
       {children}

@@ -32,11 +32,13 @@ export interface BetterAuthEmailOtpOptions {
   readonly entryPath:
     | '/signup'
     | '/signin'
+    | 'current-setup'
     | `/signup?${string}`
     | `/signin?${string}`
     | `/start?${string}`;
   readonly recovery?: {
     readonly initialEmail: string;
+    readonly lockedHandle?: string;
     readonly resendCode?: boolean;
   };
   readonly beforeResponseFulfill?: (betterAuthUserId: string) => Promise<void>;
@@ -58,15 +60,46 @@ export async function prepareBetterAuthEmailOtp(
   options: BetterAuthEmailOtpOptions
 ): Promise<BetterAuthEmailOtpPreparation> {
   const timeout = options.timeout ?? 30_000;
-  await page.goto(options.entryPath, {
-    waitUntil: 'domcontentloaded',
-    timeout: 60_000,
-  });
+  if (options.entryPath === 'current-setup') {
+    await expect(page).toHaveURL(url => url.pathname === '/start');
+    await expect(page.getByTestId('onboarding-step-headline')).toHaveText(
+      'Save your page'
+    );
+  } else {
+    await page.goto(options.entryPath, {
+      waitUntil: 'domcontentloaded',
+      timeout: 60_000,
+    });
+  }
 
+  const reloadStep = async (title: string) => {
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.getByTestId('onboarding-step-headline')).toHaveText(
+      title,
+      { timeout }
+    );
+    await expect(page.getByTestId('onboarding-step-back')).toBeVisible();
+    await expect(page.getByTestId('onboarding-composer-dock')).toHaveCount(0);
+  };
+  const resumeSetup = options.recovery?.lockedHandle;
+  if (resumeSetup) {
+    await reloadStep('Save your page');
+    await expect(
+      page.getByText('jov.ie/' + resumeSetup, { exact: true }).first()
+    ).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: /^(Claim|Reserve) @/ })
+    ).toHaveCount(0);
+  }
   await openAuthEmailStep(page, timeout);
-  const emailInput = page.getByLabel('Email');
+  if (resumeSetup) await reloadStep('What’s your email?');
+  const inSetup =
+    options.entryPath === 'current-setup' ||
+    options.entryPath.startsWith('/start?');
+  const emailInput = page.getByRole('textbox', { name: 'Email', exact: true });
   const emailSubmitButton = page.getByRole('button', {
-    name: 'Send sign-in code',
+    name: inSetup ? 'Send Code' : 'Send sign-in code',
+    exact: true,
   });
   await fillControlledInputUntilEnabled(
     emailInput,
@@ -81,7 +114,11 @@ export async function prepareBetterAuthEmailOtp(
   });
 
   if (options.recovery) {
-    await page.getByRole('button', { name: 'Change email' }).click();
+    if (resumeSetup) await reloadStep('Check your email');
+    const changeEmail = inSetup
+      ? page.getByRole('button', { name: 'Back', exact: true })
+      : page.getByRole('button', { name: 'Change email', exact: true });
+    await changeEmail.click();
     await expect(
       page.locator('[data-auth-email-code-step="email"]')
     ).toBeVisible({ timeout });
@@ -98,10 +135,11 @@ export async function prepareBetterAuthEmailOtp(
     ).toBeVisible({ timeout });
 
     if (options.recovery.resendCode) {
-      const resendButton = page.getByRole('button', {
-        name: 'Resend Verification Code',
-      });
+      const resendButton = inSetup
+        ? page.getByRole('button', { name: /^Send a new code/ })
+        : page.getByRole('button', { name: 'Resend Verification Code' });
       await expect(resendButton).toBeVisible({ timeout: 35_000 });
+      await expect(resendButton).toBeEnabled({ timeout: 35000 });
       const resendResponse = page.waitForResponse(
         response =>
           response.request().method() === 'POST' &&
@@ -183,7 +221,9 @@ export async function prepareBetterAuthEmailOtp(
         );
       }
       if (options.resolveOtp) recordPlaywrightSensitiveValues([otp]);
-      await page.getByLabel('Digit 1 of 6').pressSequentially(otp);
+      await page
+        .getByLabel('Digit 1 of 6', { exact: true })
+        .pressSequentially(otp);
       let preparationTimer: ReturnType<typeof setTimeout> | undefined;
       const preparationError = await Promise.race([
         preparationResult,

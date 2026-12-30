@@ -15,6 +15,10 @@ import {
   resolveSeededPublicTrackPath,
 } from './performance-route-resolvers';
 
+// First and largest paint, layout shift, then response time. The local
+// screen walk uses Element Timing and click-to-ready on in-document steps.
+export { default as SIGNUP_SCREENS } from './performance-signup.json';
+
 export type PerfTimingMetricName =
   | 'first-contentful-paint'
   | 'largest-contentful-paint'
@@ -1372,10 +1376,7 @@ const CREATOR_SHELL_ROUTES = [
     warmupStrategy: 'authenticated-route',
     measureMode: 'page-load',
     readySelectors: {
-      content: [
-        '[data-testid="dashboard-audience-client"]',
-        '[data-testid="dashboard-audience-empty-state"]',
-      ],
+      content: ['[data-testid="audience-overview"]'],
     },
     timings: [
       { metric: 'first-contentful-paint', budget: 1800 },
@@ -1565,10 +1566,7 @@ const CREATOR_SHELL_ROUTES = [
     measureMode: 'warm-navigation',
     readySelectors: {
       shell: ['[data-app-shell-frame="true"]'],
-      content: [
-        '[data-testid="dashboard-audience-client"]',
-        '[data-testid="dashboard-audience-empty-state"]',
-      ],
+      content: ['[data-testid="audience-overview"]'],
       navTrigger: [`a[href="${APP_ROUTES.CONTACTS_AUDIENCE}"]`],
     },
     timings: [
@@ -2095,7 +2093,7 @@ const ONBOARDING_ROUTES = [
     warmupStrategy: 'public-route',
     measureMode: 'page-load',
     readySelectors: {
-      shell: ['[data-app-shell-frame="true"]'],
+      shell: ['[data-testid="onboarding-step-frame"]'],
       content: [
         '[data-testid="onboarding-chat"]',
         '[data-testid="chat-composer-surface"]',
@@ -2141,7 +2139,7 @@ const ONBOARDING_ROUTES = [
     warmupStrategy: 'public-route',
     measureMode: 'page-load',
     readySelectors: {
-      shell: ['[data-app-shell-frame="true"]'],
+      shell: ['[data-testid="onboarding-step-frame"]'],
       content: [
         '[data-testid="onboarding-chat"]',
         '[data-testid="chat-composer-surface"]',
@@ -2168,7 +2166,7 @@ const ONBOARDING_ROUTES = [
     warmupStrategy: 'public-route',
     measureMode: 'page-load',
     readySelectors: {
-      shell: ['[data-app-shell-frame="true"]'],
+      shell: ['[data-testid="onboarding-step-frame"]'],
       content: [
         '[data-testid="onboarding-chat"]',
         '[data-testid="chat-composer-surface"]',
@@ -2195,7 +2193,7 @@ const ONBOARDING_ROUTES = [
     warmupStrategy: 'public-route',
     measureMode: 'page-load',
     readySelectors: {
-      shell: ['[data-app-shell-frame="true"]'],
+      shell: ['[data-testid="onboarding-step-frame"]'],
       content: [
         '[data-testid="onboarding-chat"]',
         '[data-testid="chat-composer-surface"]',
@@ -2222,7 +2220,7 @@ const ONBOARDING_ROUTES = [
     warmupStrategy: 'public-route',
     measureMode: 'page-load',
     readySelectors: {
-      shell: ['[data-app-shell-frame="true"]'],
+      shell: ['[data-testid="onboarding-step-frame"]'],
       content: [
         '[data-testid="onboarding-chat"]',
         '[data-testid="chat-composer-surface"]',
@@ -2249,7 +2247,7 @@ const ONBOARDING_ROUTES = [
     warmupStrategy: 'public-route',
     measureMode: 'page-load',
     readySelectors: {
-      shell: ['[data-app-shell-frame="true"]'],
+      shell: ['[data-testid="onboarding-step-frame"]'],
       content: [
         '[data-testid="onboarding-chat"]',
         '[data-testid="chat-composer-surface"]',
@@ -2276,7 +2274,7 @@ const ONBOARDING_ROUTES = [
     warmupStrategy: 'public-route',
     measureMode: 'page-load',
     readySelectors: {
-      shell: ['[data-app-shell-frame="true"]'],
+      shell: ['[data-testid="onboarding-step-frame"]'],
       content: [
         '[data-testid="onboarding-chat"]',
         '[data-testid="chat-composer-surface"]',
@@ -2303,7 +2301,7 @@ const ONBOARDING_ROUTES = [
     warmupStrategy: 'public-route',
     measureMode: 'page-load',
     readySelectors: {
-      shell: ['[data-app-shell-frame="true"]'],
+      shell: ['[data-testid="onboarding-step-frame"]'],
       content: [
         '[data-testid="onboarding-chat"]',
         '[data-testid="chat-composer-surface"]',
@@ -2330,7 +2328,7 @@ const ONBOARDING_ROUTES = [
     warmupStrategy: 'public-route',
     measureMode: 'page-load',
     readySelectors: {
-      shell: ['[data-app-shell-frame="true"]'],
+      shell: ['[data-testid="onboarding-step-frame"]'],
       content: [
         '[data-testid="onboarding-chat"]',
         '[data-testid="chat-composer-surface"]',
@@ -2357,7 +2355,7 @@ const ONBOARDING_ROUTES = [
     warmupStrategy: 'public-route',
     measureMode: 'page-load',
     readySelectors: {
-      shell: ['[data-app-shell-frame="true"]'],
+      shell: ['[data-testid="onboarding-step-frame"]'],
       content: [
         '[data-testid="onboarding-chat"]',
         '[data-testid="chat-composer-surface"]',

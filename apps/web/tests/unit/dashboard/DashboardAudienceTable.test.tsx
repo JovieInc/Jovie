@@ -368,8 +368,8 @@ describe('DashboardAudienceTable', () => {
       () => {
         expect(capturedColumnVisibility).toEqual({
           alerts: false,
-          engagement: false,
-          state: false,
+          city: false,
+          activity: false,
           last: false,
         });
         expect(capturedMinWidth).toBe('480px');
@@ -378,7 +378,7 @@ describe('DashboardAudienceTable', () => {
     );
   });
 
-  it('keeps engagement and recency visible at medium desktop widths', async () => {
+  it('keeps activity and recency visible at medium desktop widths', async () => {
     mockDesktopTableWidth = 900;
 
     renderWithProviders(
@@ -395,7 +395,7 @@ describe('DashboardAudienceTable', () => {
       () => {
         expect(capturedColumnVisibility).toEqual({
           alerts: false,
-          engagement: false,
+          city: false,
         });
         expect(capturedMinWidth).toBe('640px');
       },
@@ -452,8 +452,8 @@ describe('DashboardAudienceTable', () => {
       () => {
         expect(capturedColumnVisibility).toEqual({
           alerts: false,
-          engagement: false,
-          state: false,
+          city: false,
+          activity: false,
           last: false,
         });
         expect(capturedMinWidth).toBe('480px');

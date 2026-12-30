@@ -118,8 +118,8 @@ export const FACTORY_MEDIA_JOB_BY_SECTION_ID: Readonly<
   ownership: 'abstract',
   'content-prose': 'prose',
   'blog-feed': 'prose',
+  'feature-layout': 'feature',
 };
-
 /** The brief's target audiences plus developer; a test keeps them in sync. */
 export const FACTORY_MEDIA_AUDIENCES = [
   'artist',

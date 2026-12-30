@@ -19,6 +19,11 @@ vi.mock('@/lib/discography/provider-links', () => {
   };
 });
 vi.mock('@/lib/dsp-enrichment/providers/musicbrainz', () => ({
+  lookupMusicBrainzIsrcId: vi.fn(async () => null),
+  lookupMusicBrainzIsrcRecording: vi.fn(async () => ({
+    id: null,
+    relations: [],
+  })),
   lookupMusicBrainzRecordingUrlRels: vi.fn(async () => []),
   lookupMusicBrainzReleaseByBarcode: vi.fn(async () => null),
 }));
@@ -359,7 +364,7 @@ describe('verified track and album URLs', () => {
   it.each(['track', 'album'] as const)(
     'labels an unimplemented %s provider as unsupported, not an outage',
     async kind => {
-      const url = 'https://tidal.com/browse/track/42';
+      const url = 'https://soundcloud.com/artist/song';
       const sources = createDefaultInHouseSources();
       await expect(
         kind === 'track' ? sources.trackByUrl(url) : sources.albumByUrl(url)

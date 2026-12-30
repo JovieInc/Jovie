@@ -113,7 +113,7 @@ const meta = {
   component: SettingsAdPixelsSection,
   parameters: {
     layout: 'padded',
-    // These aren't props of SettingsAdPixelsSection itself (only `isPro` is)
+    // These aren't props of SettingsAdPixelsSection itself (only `canAccessAdPixels` is)
     // — the required-props scanner also picks up the internal, non-exported
     // PlatformSectionProps interface used by a helper in the same file.
     jovie: {
@@ -138,7 +138,7 @@ const meta = {
     },
   },
   args: {
-    isPro: true,
+    canAccessAdPixels: true,
   },
 } satisfies Meta<typeof SettingsAdPixelsSection>;
 
@@ -181,7 +181,7 @@ export const Empty: Story = {
 
 export const FreePlanGated: Story = {
   args: {
-    isPro: false,
+    canAccessAdPixels: false,
   },
   decorators: [
     Story => (

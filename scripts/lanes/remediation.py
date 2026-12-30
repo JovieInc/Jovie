@@ -374,6 +374,8 @@ def _green(pr: dict) -> bool:
     checks = _checks(pr)
     if not checks or _failing(pr) or _pending(pr):
         return False
+    if any(check.get("name") == "PR Ready" and _conclusion(check) == "SKIPPED" for check in checks):
+        return False
     return all(_conclusion(check) in {"SUCCESS", "SKIPPED", "NEUTRAL"} for check in checks)
 
 

@@ -51,10 +51,6 @@ button {
   color: var(--extension-system-b-text-primary);
 }
 
-.top-rail-copy {
-  min-width: 0;
-}
-
 .eyebrow {
   margin: 0;
   color: var(--extension-system-b-text-tertiary);

@@ -20,7 +20,7 @@ vi.mock('@/app/app/(shell)/dashboard/releases/track-tag-actions', () => ({
 
 const track: TrackForDetail = {
   title: 'Summer Lights (Radio Edit)',
-  smartLinkPath: '/smart/track-1',
+  smartLinkPath: '/finch/summer-lights/track-1',
   trackNumber: 2,
   discNumber: 1,
   durationMs: 187_000,
@@ -32,6 +32,28 @@ const track: TrackForDetail = {
 };
 
 describe('TrackDetailPanel', () => {
+  it('offers a next step instead of a private address', () => {
+    const visitorBlocker = {
+      message: 'Profile private. Check your claim.',
+      href: '/claim?state=status',
+    };
+    render(
+      <TrackDetailPanel
+        track={{ ...track, visitorBlocker }}
+        releaseTitle='Night Ferry'
+        onBack={vi.fn()}
+      />
+    );
+    expect(screen.getByText(visitorBlocker.message)).toHaveAttribute(
+      'href',
+      visitorBlocker.href
+    );
+    expect(
+      screen.queryByRole('button', {
+        name: /copy (smart|track|tip|share) link/i,
+      })
+    ).toBeNull();
+  });
   it('renders the back button labelled with the release title', () => {
     render(
       <TrackDetailPanel
@@ -41,6 +63,7 @@ describe('TrackDetailPanel', () => {
       />
     );
 
+    expect(screen.getByText(/finch\/summer-lights\/track-1/)).toBeVisible();
     expect(screen.getByText('Summer Lights')).toBeInTheDocument();
     expect(screen.getByText('Summer Lights (Radio Edit)')).toBeInTheDocument();
   });

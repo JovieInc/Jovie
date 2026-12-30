@@ -47,24 +47,30 @@ describe('MarketingHeader states', () => {
     }
   );
 
-  it('renders the homepage brand lockup on every canonical marketing page', () => {
-    const lockupFor = (path: string) => {
+  it('shows the name alone on every canonical marketing page', () => {
+    const brandFor = (path: string) => {
       pathname.mockReturnValue(path);
       const { unmount } = render(<MarketingHeader canonicalMarketing />);
       const logo = screen.getByTestId('site-logo-link');
+      // One drawing of five letters: no mark, no typed name beside it.
+      expect(logo.querySelectorAll('.jovie-wordmark')).toHaveLength(1);
       expect(
-        within(logo).getByTestId('logo-reveal-wordmark')
-      ).toHaveTextContent('Jovie');
-      const markup = logo.outerHTML;
+        [...logo.querySelectorAll('[data-glyph]')].map(
+          glyph => (glyph as SVGElement).dataset.glyph
+        )
+      ).toEqual(['J', 'v', 'i', 'e', 'o']);
+      expect(logo.querySelector('[data-brand-mark-size]')).toBeNull();
+      expect(logo).not.toHaveTextContent('Jovie');
+      // Each mount draws its own mask ids.
+      const markup = logo.outerHTML.replace(/_r_\w+?_/g, '');
       unmount();
       return markup;
     };
 
-    const homepage = lockupFor('/');
-    // Customers, a lockup page, and an icon-only-config page all render the
-    // exact homepage mark + wordmark; MarketingChrome.css shows the wordmark.
+    const homepage = brandFor('/');
+    // Pages whose headline says "Jovie" get the same name as the rest.
     for (const path of ['/solutions/artists', '/pricing', APP_ROUTES.AI]) {
-      expect(lockupFor(path), path).toBe(homepage);
+      expect(brandFor(path), path).toBe(homepage);
     }
   });
 
@@ -125,9 +131,6 @@ describe('MarketingHeader states', () => {
 
     const nav = document.querySelector('.marketing-glass-header__nav');
     expect(nav?.textContent).not.toMatch(/(?:^|[^a-z])Jovie(?:[^a-z]|$)/i);
-    expect(
-      nav?.querySelector('.marketing-glass-header__brand-wordmark')
-    ).toBeNull();
     expect(screen.getByTestId('site-logo-link')).toBeInTheDocument();
   });
 
@@ -207,13 +210,53 @@ describe('MarketingHeader states', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('documents scrolled wordmark suppression in MarketingChrome.css', () => {
-    const css = readFileSync(
-      resolve(process.cwd(), 'components/site/MarketingChrome.css'),
-      'utf8'
+  // Tim, 2026-12-27: "compact to icon only on scroll". The shared wordmark
+  // folds into its own O, so the header never swaps in or draws another mark.
+  it('folds the name into its O by transform only', () => {
+    const [chrome, header] = ['MarketingChrome.css', 'MarketingHeader.css'].map(
+      file =>
+        readFileSync(
+          resolve(process.cwd(), 'components/site', file),
+          'utf8'
+        ).replace(/\/\*[\s\S]*?\*\//g, '')
     );
-    expect(css).toMatch(
-      /header-nav\[data-scrolled="true"\][\s\S]*logo-reveal__wordmark/
+    expect(chrome).not.toMatch(/logo|wordmark/i);
+    const rules = [
+      ...(header ?? '').matchAll(/\.jovie-wordmark[^{]*\{([^}]*)\}/g),
+    ].map(([, body = '']) =>
+      [...body.matchAll(/^\s*([\w-]+):/gm)].map(([, name]) => name)
     );
+    expect(rules.length).toBeGreaterThan(0);
+    for (const property of rules.flat()) {
+      expect([
+        'transform-origin',
+        'transition',
+        'scale',
+        'translate',
+      ]).toContain(property);
+    }
+  });
+
+  it('puts the claim in the phone bar and leads the phone menu with it', async () => {
+    const user = userEvent.setup();
+    render(<MarketingHeader canonicalMarketing />);
+    // One link in the bar: a short word on a phone, its full name spoken.
+    const claim = screen.getByRole('link', {
+      name: HOME_MARKETING_HEADER_CTA.label,
+    });
+    expect(within(claim).getByText('Claim')).toHaveClass('lg:hidden');
+    const actions = claim.closest('.marketing-header-actions')?.parentElement;
+    expect(actions).toHaveClass('flex');
+
+    await user.click(screen.getByRole('button', { name: 'Open menu' }));
+    const menu = await screen.findByRole('dialog');
+    expect(
+      within(menu)
+        .getAllByRole('link')
+        .map(link => link.textContent)
+        .slice(-2)
+    ).toEqual([HOME_MARKETING_HEADER_CTA.label, 'Log in']);
+    // The open menu repeats the claim, so the bar's own steps back.
+    expect(actions).toHaveClass('hidden', 'lg:flex');
   });
 });

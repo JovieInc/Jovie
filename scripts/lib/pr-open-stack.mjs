@@ -4,8 +4,9 @@ import { pullNumberFromCreatedLink } from './pr-publication.mjs';
 import {
   applyStackContractToChild,
   assertStackPublicationAllowed,
+  defaultRootMarkers,
   fetchPullRequest,
-  linkPullRequestToStack,
+  linkStack,
   STACK_DEADLINE_RE,
   STACK_HEADING,
   STACK_INTEGRATOR_RE,
@@ -36,6 +37,43 @@ export function guardOpenPublication(github, repo, a, headSha) {
   }
 }
 
+/** Give the root its integrator and deadline when nobody typed them. */
+function markStackRoot(github, repo, root) {
+  if (validStackRoot(root)) return;
+  const [author, createdAt] = root.authorLogin
+    ? [root.authorLogin, root.createdAt]
+    : readAuthor(github, repo, root.number);
+  const marked = { ...root, authorLogin: author, createdAt };
+  const markers = defaultRootMarkers(marked);
+  marked.body = `${(root.body ?? '').trimEnd()}\n\n${markers}\n`;
+  if (!markers || !validStackRoot(marked))
+    throw new Error(
+      `stack: root #${root.number} needs a named integrator and a deadline within seven days of its creation`
+    );
+  const edited = github(repo, [
+    'api',
+    '--method',
+    'PATCH',
+    `repos/${REPOSITORY}/pulls/${root.number}`,
+    '-f',
+    `body=${marked.body}`,
+  ]);
+  if (edited.status !== 0)
+    throw new Error(`stack: unable to mark root #${root.number}`);
+}
+
+function readAuthor(github, repo, number) {
+  const result = github(repo, [
+    'api',
+    `repos/${REPOSITORY}/pulls/${number}`,
+    '--jq',
+    '[.user.login, .created_at] | @tsv',
+  ]);
+  if (result.status !== 0)
+    throw new Error(`stack: unable to read root #${number}`);
+  return result.stdout.trim().split('\t');
+}
+
 /** @param {import('./pr-stack.mjs').GithubRunner} github @param {string} repo @param {object} a */
 function prepareStackPublication(github, repo, a) {
   if (
@@ -52,10 +90,8 @@ function prepareStackPublication(github, repo, a) {
     const chain = walkStackChain(github, repo, parent);
     if (chain.length >= STACK_MAX_DEPTH)
       throw new Error('stack: child exceeds four layers');
-    if (!validStackRoot(chain[0]))
-      throw new Error(
-        'stack: root needs a named integrator and valid deadline'
-      );
+    markStackRoot(github, repo, chain[0]);
+    a.stackChain = chain.map(pr => pr.number);
     a.base = parent.headRefName;
     a.stackParentSha = parent.headRefOid;
     a.draft = true;
@@ -134,6 +170,16 @@ export function finalizeStackChildPr(github, repo, a, { body, bodyFile, url }) {
     deadlineIso: a.stackDeadline,
   });
   writeFileSync(bodyFile, withSessionMarker(stackedBody));
+  // Link before the edit below: that edit is the first event GitHub checks as
+  // part of the stack, so it starts this layer's full checks. A failed link
+  // costs only the early checks; the parent-branch base still keeps the order.
+  try {
+    linkStack(github, repo, [...(a.stackChain ?? [a.stackOn]), childNumber]);
+  } catch (error) {
+    console.error(
+      `${error.message}; this layer is checked after its parent lands`
+    );
+  }
   const stackedEdit = github(repo, [
     'pr',
     'edit',
@@ -143,9 +189,7 @@ export function finalizeStackChildPr(github, repo, a, { body, bodyFile, url }) {
     '--body-file',
     bodyFile,
   ]);
-  if (stackedEdit.status !== 0) return stackedEdit.status ?? 1;
-  linkPullRequestToStack(github, repo, a.stackOn, childNumber);
-  return 0;
+  return stackedEdit.status ?? 1;
 }
 
 /** @returns exit code; 0 when stack finalization is not needed */

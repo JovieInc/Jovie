@@ -1,6 +1,9 @@
 import type Stripe from 'stripe';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { runReconciliation as reconcileBilling } from '@/app/api/cron/billing-reconciliation/route';
+
+const reviewRows = vi.hoisted(() => vi.fn(async () => []));
 const mockDbSelect = vi.hoisted(() => vi.fn());
 const mockDbUpdateSet = vi.hoisted(() => vi.fn());
 const mockDbUpdateWhere = vi.hoisted(() => vi.fn());
@@ -31,6 +34,7 @@ vi.mock('@/lib/db', () => ({
 vi.mock('@/lib/ingestion/session', () => ({
   withSystemIngestionSession: vi.fn((operation: (tx: unknown) => unknown) =>
     operation({
+      select: () => ({ from: () => ({ where: reviewRows }) }),
       insert: vi.fn(() => ({ values: mockDbInsertValues })),
     })
   ),
@@ -50,7 +54,8 @@ vi.mock('@/lib/db/schema/auth', () => ({
   },
 }));
 
-vi.mock('@/lib/db/schema/billing', () => ({
+vi.mock('@/lib/db/schema/billing', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/db/schema/billing')>()),
   billingAuditLog: {
     createdAt: 'createdAt',
   },
@@ -73,6 +78,12 @@ vi.mock('@/lib/error-tracking', () => ({
   captureCriticalError: mockCaptureCriticalError,
   captureWarning: mockCaptureWarning,
 }));
+
+function authorizedRequest() {
+  return new Request('http://localhost/api/cron/billing-reconciliation', {
+    headers: { Authorization: 'Bearer test-secret' },
+  });
+}
 
 const selectRows = (rows: unknown[]) => ({
   from: () => ({
@@ -104,6 +115,21 @@ describe('GET /api/cron/billing-reconciliation', () => {
 
   afterEach(() => {
     vi.unstubAllEnvs();
+  });
+
+  it('reports an unavailable duplicate payment queue', async () => {
+    const failure = new Error('Queue unavailable');
+    reviewRows.mockRejectedValueOnce(failure);
+    mockDbSelect
+      .mockReturnValueOnce(selectRows([]))
+      .mockReturnValueOnce(selectRows([]))
+      .mockReturnValueOnce(selectRows([]));
+    const result = await reconcileBilling();
+    expect(result.success).toBe(false);
+    expect(mockCaptureCriticalError).toHaveBeenCalledWith(
+      'Duplicate payment reminders failed',
+      failure
+    );
   });
 
   it('reuses only successfully observed first-pass subscriptions and lists only live subscriptions', async () => {
@@ -185,13 +211,7 @@ describe('GET /api/cron/billing-reconciliation', () => {
       .mockReturnValueOnce(selectRows([]));
 
     const { GET } = await import('@/app/api/cron/billing-reconciliation/route');
-    const prefix = 'Bear' + 'er';
-    const request = new Request(
-      'http://localhost/api/cron/billing-reconciliation',
-      {
-        headers: { Authorization: `${prefix} test-secret` },
-      }
-    );
+    const request = authorizedRequest();
 
     const response = await GET(request);
     const data = await response.json();
@@ -253,12 +273,7 @@ describe('GET /api/cron/billing-reconciliation', () => {
       .mockReturnValueOnce(selectRows([]));
 
     const { GET } = await import('@/app/api/cron/billing-reconciliation/route');
-    const request = new Request(
-      'http://localhost/api/cron/billing-reconciliation',
-      {
-        headers: { Authorization: 'Bearer test-secret' },
-      }
-    );
+    const request = authorizedRequest();
 
     const response = await GET(request);
     const data = await response.json();
@@ -364,12 +379,7 @@ describe('GET /api/cron/billing-reconciliation', () => {
       .mockReturnValueOnce(selectRows([]));
 
     const { GET } = await import('@/app/api/cron/billing-reconciliation/route');
-    const request = new Request(
-      'http://localhost/api/cron/billing-reconciliation',
-      {
-        headers: { Authorization: 'Bearer test-secret' },
-      }
-    );
+    const request = authorizedRequest();
 
     const response = await GET(request);
     const data = await response.json();
@@ -432,12 +442,7 @@ describe('GET /api/cron/billing-reconciliation', () => {
       .mockReturnValueOnce(selectRows([]));
 
     const { GET } = await import('@/app/api/cron/billing-reconciliation/route');
-    const request = new Request(
-      'http://localhost/api/cron/billing-reconciliation',
-      {
-        headers: { Authorization: 'Bearer test-secret' },
-      }
-    );
+    const request = authorizedRequest();
 
     const response = await GET(request);
     const data = await response.json();
@@ -467,13 +472,7 @@ describe('GET /api/cron/billing-reconciliation', () => {
     });
 
     const { GET } = await import('@/app/api/cron/billing-reconciliation/route');
-    const prefix = 'Bear' + 'er';
-    const request = new Request(
-      'http://localhost/api/cron/billing-reconciliation',
-      {
-        headers: { Authorization: `${prefix} test-secret` },
-      }
-    );
+    const request = authorizedRequest();
 
     const response = await GET(request);
     const data = await response.json();

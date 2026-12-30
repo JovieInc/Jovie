@@ -93,6 +93,17 @@ class ClockTest(unittest.TestCase):
         self.assertEqual(self.tick()["status"], "cooldown")
         self.assertEqual(len(self.calls), 3)
 
+    def test_daily_truth_only_counts_clock_dispatches(self):
+        truth = next(c for c in clock.CLOCKS if c.name == "dogfoodTruth")
+        self.assertFalse(truth.github_cron)
+        self.assertEqual(truth.interval_s, 86400)
+        self.rows = [run_row(86400, event="repository_dispatch")]
+        self.tick(clocks=(truth,))
+        self.assertIn("synthetic-monitoring.yml/runs?branch=main&event=repository_dispatch", self.calls[0][-1])
+        self.assertIn("event=repository_dispatch&status=in_progress", self.calls[1][-1])
+        self.assertEqual(self.calls[2][-1], "event_type=clock_dogfood_truth")
+        self.assertEqual(self.tick(clocks=(truth,))["clocks"][truth.name]["status"], "cooldown")
+
     def test_main_red_eject_clock_reads_only_clock_runs_and_dispatches_when_due(self):
         eject = next(entry for entry in clock.CLOCKS if entry.name == "mainRedEject")
         self.assertEqual(eject.interval_s, 300)
@@ -387,7 +398,7 @@ class CadenceClocksTest(unittest.TestCase):
 
     def test_stale_workflows_are_dispatched_once_on_their_own_intervals(self):
         self.age = {"stale-branch-sweep.yml": 8 * 86400, "vs-linktree-claims.yml": 8 * 86400,
-                    "postdeploy-probes.yml": 13 * 3600,
+                    "postdeploy-probes.yml": 13 * 3600, "synthetic-monitoring.yml": 25 * 3600,
                     "nightly-tests.yml": 25 * 3600, "e2e-full-matrix.yml": 25 * 3600,
                     "test-coverage-audit.yml": 25 * 3600, "release-flag-sweep.yml": 25 * 3600}
         result = clock.tick(self.path, "gem", self.api, NOW)

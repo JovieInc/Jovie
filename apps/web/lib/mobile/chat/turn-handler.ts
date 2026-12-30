@@ -25,6 +25,7 @@ import {
   reserveChatTurn,
   TURN_IN_PROGRESS_ERROR_CODE,
 } from '@/lib/chat/turns';
+import { createWeeklyMessageRefund } from '@/lib/chat/weekly-message-refund';
 import { wrapToolSetFailSoft } from '@/lib/chat/wrap-tool-execute';
 import {
   classifyIntent,
@@ -49,31 +50,6 @@ import {
 import { handleMobileOvChatTurn } from '@/lib/mobile/chat/turn-handler-ov';
 import { isOvConversationTitle } from '@/lib/mobile/workspace';
 import { checkAiChatRateLimitForPlan } from '@/lib/rate-limit';
-
-function buildUiMessagesFromHistory(
-  history: readonly { role: string; content: string }[],
-  userText: string
-): UIMessage[] {
-  const prior = history
-    .filter(message => message.role === 'user' || message.role === 'assistant')
-    .slice(-12)
-    .map(
-      (message, index): UIMessage => ({
-        id: `history-${index}`,
-        role: message.role as 'user' | 'assistant',
-        parts: [{ type: 'text', text: message.content }],
-      })
-    );
-
-  return [
-    ...prior,
-    {
-      id: 'mobile-user-turn',
-      role: 'user',
-      parts: [{ type: 'text', text: userText }],
-    },
-  ];
-}
 
 function ndjsonResponse(events: readonly MobileChatNdjsonEvent[]): Response {
   const stream = new ReadableStream<Uint8Array>({
@@ -219,10 +195,9 @@ export async function handleMobileChatTurn(
   }
 
   const accountContext = await resolveChatAccountContext({ userId });
-  const rateLimitResult = await checkAiChatRateLimitForPlan(
-    userId,
-    accountContext.plan
-  );
+  const { plan } = accountContext;
+  const rateLimitResult = await checkAiChatRateLimitForPlan(userId, plan);
+  const refund = createWeeklyMessageRefund(userId, plan, rateLimitResult);
 
   if (!rateLimitResult.success) {
     const rateLimitMessage =
@@ -326,23 +301,15 @@ export async function handleMobileChatTurn(
     ]);
   }
 
-  const conversationDetail = await getMobileConversationDetail({
-    conversationId: reservation.conversationId,
-    userId: session.user.id,
-    creatorProfileId: profileId,
-    audience: 'customer',
-    limit: 12,
-  });
-
-  const history =
-    conversationDetail?.messages
-      .filter(message => message.id !== parsed.clientMessageId)
-      .map(message => ({
-        role: message.role,
-        content: message.content,
-      })) ?? [];
-
-  const uiMessages = buildUiMessagesFromHistory(history, parsed.text);
+  // The app sends one message at a time; the saved chat is its whole history.
+  const uiMessages: UIMessage[] = [
+    ...reservation.earlierTurns,
+    {
+      id: 'mobile-user-turn',
+      role: 'user',
+      parts: [{ type: 'text', text: parsed.text }],
+    },
+  ];
   const releases = await fetchReleasesForChat(profileId);
   const requestId = randomUUID();
 
@@ -379,7 +346,7 @@ export async function handleMobileChatTurn(
     resolvedProfileId: profileId,
     resolvedConversationId: reservation.conversationId,
     userId,
-    userPlan: accountContext.plan,
+    userPlan: plan,
     planLimits: accountContext.planLimits,
     insightsEnabled: false,
     accountContext,
@@ -388,7 +355,8 @@ export async function handleMobileChatTurn(
     tools: wrapToolSetFailSoft(mobileMerchTools),
     signal,
     requestId,
-    onStreamError: async error => {
+    onStreamError: async (error, context) => {
+      await refund(error, context);
       const failure = classifyChatStreamFailure(error);
       await persistTerminalAssistantMessage({
         conversationId: reservation.conversationId,

@@ -9,18 +9,6 @@
  * - Checks SDK initialization state before capturing errors
  * - Includes SDK mode (lite/full) in error tags for dashboard filtering
  * - Provides graceful fallbacks when SDK is not initialized
- *
- * Usage:
- *   import { captureError, captureCriticalError } from '@/lib/error-tracking'
- *
- *   try {
- *     // revenue-critical code
- *   } catch (error) {
- *     captureCriticalError('Stripe webhook failed', error, {
- *       subscriptionId: subscription.id,
- *       userId: userId
- *     })
- *   }
  */
 
 import * as Sentry from '@sentry/nextjs';
@@ -172,13 +160,11 @@ function sendToSentry(params: {
           : String(context.route);
     }
 
-    // Named error classes (e.g. auth_rls_set_config_failed) for Sentry filtering.
-    if (typeof context?.error_class === 'string' && context.error_class) {
-      tags.error_class = context.error_class;
-    }
-
-    if (typeof context?.remediation === 'string' && context.remediation) {
-      tags.remediation = context.remediation;
+    // Sentry rules filter on tags only, so error classes (e.g.
+    // auth_rls_set_config_failed) and alert names must be tags, not extra.
+    for (const key of ['error_class', 'alert', 'remediation']) {
+      const value = context?.[key];
+      if (typeof value === 'string' && value) tags[key] = value;
     }
 
     const quotaFailure = isRedisQuotaFailure(error);
@@ -284,6 +270,15 @@ export async function captureError(
   severity: ErrorSeverity = 'error'
 ): Promise<void> {
   const resolvedError = unwrapCapturedError(error);
+  // Counted at the decision, even if the caller handles the rejection.
+  if (
+    resolvedError instanceof Error &&
+    'code' in resolvedError &&
+    (resolvedError.code === 'TASKS_WORKSPACE_LOCKED' ||
+      resolvedError.code === 'RELEASE_PLAN_LOCKED' ||
+      resolvedError.code === 'MUSICFETCH_DISABLED')
+  )
+    return;
   const resolvedContext = unwrapCapturedContext(error, context);
   const errorData = formatError(resolvedError ?? message);
   const sentryMode = getSentryMode();

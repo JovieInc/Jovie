@@ -48,11 +48,13 @@ import { tryHandleAnonymousOnboardingChat } from '@/app/api/chat/onboarding-hand
 import { buildArtistBioDraft } from '@/lib/ai/artist-bio-writer';
 import { isAiGatewayAvailable } from '@/lib/ai/gateway-availability';
 import {
+  ATTACHMENT_ONLY_MESSAGE_TEXT,
   CHAT_STREAM_FAILED_ERROR_CODE,
   CHAT_STREAM_FAILED_USER_MESSAGE,
   classifyChatStreamFailure,
   classifyGatewayAlert,
-  resolveChatStreamErrorMessage,
+  serializeChatStreamError,
+  toPublicChatFailure,
 } from '@/lib/ai/gateway-errors';
 import { createReleaseTool } from '@/lib/ai/tools/create-release';
 import { createImportBioFromUrlTool } from '@/lib/ai/tools/import-bio-from-url';
@@ -68,13 +70,15 @@ import { getOptionalAuth } from '@/lib/auth/cached';
 import { getSessionContext } from '@/lib/auth/session';
 import { resolveChatAccountContext } from '@/lib/chat/account-context';
 import { createAccountChatTools } from '@/lib/chat/account-tools';
-import {
-  buildAlbumArtUnavailableAssistantMessage,
-  detectAlbumArtGenerationIntent,
-} from '@/lib/chat/album-art-capability';
+import { buildAlbumArtUnavailableAssistantMessage } from '@/lib/chat/album-art-capability';
 import { fetchArtistContext } from '@/lib/chat/artist-context.server';
 import { fetchCatalogTrackTitlesForChat } from '@/lib/chat/catalog-titles';
 import { assertChatToolsRegistered } from '@/lib/chat/chat-tool-inventory';
+import { restoreEarlierTurns } from '@/lib/chat/conversation-history';
+import {
+  coverArtNeedsFixedReply,
+  retouchNeedsFixedReply,
+} from '@/lib/chat/image-ask';
 import {
   buildLockedToolPromptInfo,
   buildLockedToolSet,
@@ -91,10 +95,7 @@ import {
   extractUIMessageText,
   parseChatRequestBody,
 } from '@/lib/chat/request-validation';
-import {
-  buildRetouchUnavailableAssistantMessage,
-  detectRetouchIntent,
-} from '@/lib/chat/retouch-capability';
+import { buildRetouchUnavailableAssistantMessage } from '@/lib/chat/retouch-capability';
 import { executeChatTurn, isClientDisconnect } from '@/lib/chat/run';
 import { isShowTopInsightsTurnRelevant } from '@/lib/chat/show-top-insights-relevance';
 import {
@@ -149,7 +150,9 @@ import {
   type ReleaseContext,
 } from '@/lib/chat/types';
 import { gateAssistantReply } from '@/lib/chat/voice-lint';
+import { createWeeklyMessageRefund } from '@/lib/chat/weekly-message-refund';
 import { wrapToolSetFailSoft } from '@/lib/chat/wrap-tool-execute';
+import { ARTIST_IMAGE_GENERATION_OPEN } from '@/lib/constants/ai-models';
 import { db } from '@/lib/db';
 import { socialLinks } from '@/lib/db/schema/links';
 import { env } from '@/lib/env-server';
@@ -163,7 +166,7 @@ import { createAuthenticatedCorsHeaders } from '@/lib/http/headers';
 import {
   classifyIntent,
   isDeterministicIntent,
-  routeIntent,
+  routeTextIntent,
 } from '@/lib/intent-detection';
 import { formatMerchMoney } from '@/lib/merch/pricing';
 import {
@@ -865,8 +868,6 @@ function createWorldClassBioTool(
         artistName: context.displayName,
         existingBio: context.bio,
         genres: context.genres,
-        spotifyFollowers: context.spotifyFollowers,
-        spotifyPopularity: context.spotifyPopularity,
         spotifyUrl: context.spotifyUrl ?? null,
         appleMusicUrl: context.appleMusicUrl ?? null,
         profileViews: context.profileViews,
@@ -893,7 +894,6 @@ function createWorldClassBioTool(
           title: release.title,
           releaseType: release.releaseType,
           releaseDate: release.releaseDate,
-          spotifyPopularity: release.spotifyPopularity,
         })),
       };
     },
@@ -1037,7 +1037,7 @@ function buildChatTools(
           }),
         }
       : {}),
-    ...(canAccessAiRetouching
+    ...(ARTIST_IMAGE_GENERATION_OPEN && canAccessAiRetouching
       ? {
           retouchImage: createRetouchImageTool({
             profileId: resolvedProfileId,
@@ -1078,11 +1078,8 @@ function buildChatTools(
           ),
         }
       : {}),
-    ...(canAccessMerchCreation
+    ...(ARTIST_IMAGE_GENERATION_OPEN && canAccessMerchCreation
       ? {
-          findMerchSources: createMerchSourceTool({
-            profileId: resolvedProfileId,
-          }),
           createMerch: createMerchGenerateTool({
             requestDeadlineAt,
             profileId: resolvedProfileId,
@@ -1096,6 +1093,13 @@ function buildChatTools(
             clerkUserId,
             conversationId: reservedTurn?.conversationId ?? null,
             turnId: reservedTurn?.turnId ?? null,
+          }),
+        }
+      : {}),
+    ...(canAccessMerchCreation
+      ? {
+          findMerchSources: createMerchSourceTool({
+            profileId: resolvedProfileId,
           }),
           selectMerchDesign: createMerchSelectTool({
             profileId: resolvedProfileId,
@@ -1222,7 +1226,7 @@ async function buildChatErrorResponse(
   conversationId: string | null,
   corsHeaders: Record<string, string>
 ) {
-  const failure = classifyChatStreamFailure(error);
+  const failure = toPublicChatFailure(classifyChatStreamFailure(error));
   const gatewayAlert = classifyGatewayAlert(error);
   await captureError(
     gatewayAlert?.title ?? 'Chat stream failed',
@@ -1277,7 +1281,7 @@ async function tryRouteViaIntent(
   if (!isDeterministicIntent(intent)) return null;
 
   const resolvedProfileId = toNullableString(profileId);
-  const result = await routeIntent(intent, {
+  const result = await routeTextIntent(intent, {
     clerkUserId: userId,
     profileId: resolvedProfileId,
   });
@@ -1426,7 +1430,9 @@ export async function POST(req: Request) {
     return parsedRequest.response;
   }
 
-  const { body, uiMessages } = parsedRequest;
+  const { body, uiMessages: sentMessages } = parsedRequest;
+  // What the model reads. The reservation puts the saved chat in front.
+  let uiMessages = sentMessages;
   const { profileId, conversationId } = body;
 
   // OV chat mode (JOV-4810): only the literal 'ov' is valid, and it is an
@@ -1543,7 +1549,6 @@ export async function POST(req: Request) {
 
     const sessionContext = await getSessionContext({
       clerkUserId: userId,
-      requireProfile: true,
     });
 
     if (
@@ -1567,7 +1572,7 @@ export async function POST(req: Request) {
         clientMessageId,
         source,
         toolIntent,
-        userMessage: userText || '(image attachment)',
+        userMessage: userText || ATTACHMENT_ONLY_MESSAGE_TEXT,
         userId: sessionContext.user.id,
         creatorProfileId: resolvedProfileId,
         audience: 'customer',
@@ -1652,12 +1657,18 @@ export async function POST(req: Request) {
         conversationId: reservation.conversationId,
         turnId: reservation.turn.id,
       };
+      uiMessages = restoreEarlierTurns({
+        saved: reservation.earlierTurns,
+        sent: sentMessages,
+      });
     }
 
     if (
       reservedTurn &&
-      albumArtCapability.availability !== 'available' &&
-      detectAlbumArtGenerationIntent({ text: userText, toolIntent })
+      coverArtNeedsFixedReply(albumArtCapability, {
+        text: userText,
+        toolIntent,
+      })
     ) {
       const replyText =
         buildAlbumArtUnavailableAssistantMessage(albumArtCapability);
@@ -1689,8 +1700,10 @@ export async function POST(req: Request) {
 
     if (
       reservedTurn &&
-      retouchCapability.availability !== 'available' &&
-      detectRetouchIntent({ text: userText, toolIntent })
+      retouchNeedsFixedReply(retouchCapability, {
+        text: userText,
+        toolIntent,
+      })
     ) {
       const replyText =
         buildRetouchUnavailableAssistantMessage(retouchCapability);
@@ -1724,8 +1737,10 @@ export async function POST(req: Request) {
     // without durable turn headers so the client gets a clear stream.
     if (
       !reservedTurn &&
-      albumArtCapability.availability !== 'available' &&
-      detectAlbumArtGenerationIntent({ text: userText, toolIntent })
+      coverArtNeedsFixedReply(albumArtCapability, {
+        text: userText,
+        toolIntent,
+      })
     ) {
       const replyText =
         buildAlbumArtUnavailableAssistantMessage(albumArtCapability);
@@ -1741,8 +1756,10 @@ export async function POST(req: Request) {
 
     if (
       !reservedTurn &&
-      retouchCapability.availability !== 'available' &&
-      detectRetouchIntent({ text: userText, toolIntent })
+      retouchNeedsFixedReply(retouchCapability, {
+        text: userText,
+        toolIntent,
+      })
     ) {
       const replyText =
         buildRetouchUnavailableAssistantMessage(retouchCapability);
@@ -1895,6 +1912,13 @@ export async function POST(req: Request) {
   const rateLimitResult = await checkAiChatRateLimitForPlan(userId, userPlan, {
     skipWeeklyQuota: isWeeklyQuotaExemptCanaryEmail(accountContext.email),
   });
+  const refundWeeklyMessage = createWeeklyMessageRefund(
+    userId,
+    userPlan,
+    isWeeklyQuotaExemptCanaryEmail(accountContext.email)
+      ? null
+      : rateLimitResult
+  );
   if (!rateLimitResult.success) {
     const rateLimitMessage =
       accountContext.billingVerification === 'unavailable'
@@ -2197,7 +2221,10 @@ export async function POST(req: Request) {
       signal: req.signal,
       requestId,
       telemetry,
-      onStreamError: persistStreamFailure,
+      onStreamError: async (error, context) => {
+        await refundWeeklyMessage(error, context);
+        await persistStreamFailure(error);
+      },
       identity: {
         id: eveTurn.pack.id,
         instructions: eveTurn.instructions,
@@ -2331,7 +2358,7 @@ export async function POST(req: Request) {
           });
         }
       },
-      onError: error => resolveChatStreamErrorMessage(error),
+      onError: error => serializeChatStreamError(error, requestId),
     });
   } catch (error) {
     if (isClientDisconnect(error, req.signal)) {
@@ -2354,6 +2381,8 @@ export async function POST(req: Request) {
         }
       );
     }
+
+    await refundWeeklyMessage(error, { replyStarted: false });
 
     if (reservedTurn) {
       const failure = classifyChatStreamFailure(error);

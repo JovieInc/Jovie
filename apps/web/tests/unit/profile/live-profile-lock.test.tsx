@@ -196,21 +196,6 @@ describe('live public profile lock', () => {
           showBackButton={false}
           showPayButton
           allowFanCapture
-          releaseCredits={[
-            {
-              role: 'producer',
-              label: 'Producer',
-              entries: [
-                {
-                  artistId: 'ada',
-                  name: 'Ada Lovelace',
-                  handle: null,
-                  role: 'producer',
-                  position: 0,
-                },
-              ],
-            },
-          ]}
         />
         <CookieBannerSection testOnlyPathname='/timwhite' />
       </>
@@ -227,24 +212,16 @@ describe('live public profile lock', () => {
         .getByTestId('public-profile-layout-shell')
         .querySelector('.public-profile-layout-compact-slot') as HTMLElement
     );
-    // JOV-14241: empty Events is omitted from the dock.
-    for (const label of ['Home', 'Music', 'About', 'Menu']) {
+    // JOV-14241: empty Events is omitted from the tab strip. JOV-17949: no
+    // releases means no shelf, so Home and Music stay hidden.
+    for (const label of ['About', 'Menu']) {
       expect(compact.getByRole('button', { name: label })).toBeInTheDocument();
     }
-    expect(
-      compact.queryByRole('button', { name: 'Events' })
-    ).not.toBeInTheDocument();
-
-    // Credits live in the overflow menu, not as a raw control in the shell.
-    fireEvent.click(compact.getByRole('button', { name: 'Menu' }));
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Release credits' })
-    );
-    expect(
-      await screen.findByRole('heading', { name: 'Credits' })
-    ).toBeInTheDocument();
-    expect(screen.getByText('Ada Lovelace')).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('profile-drawer-overlay'));
+    for (const label of ['Home', 'Events', 'Music']) {
+      expect(
+        compact.queryByRole('button', { name: label })
+      ).not.toBeInTheDocument();
+    }
 
     fireEvent.click(compact.getByRole('button', { name: 'Menu' }));
     const actions = within(
@@ -257,10 +234,13 @@ describe('live public profile lock', () => {
     expect(
       actions.getByRole('button', { name: 'Contact' })
     ).toBeInTheDocument();
+    expect(
+      actions.queryByRole('button', { name: /credits/i })
+    ).not.toBeInTheDocument();
 
     fireEvent.click(actions.getByRole('button', { name: 'Pay' }));
     expect(
-      await screen.findByRole('button', { name: 'Custom Amount' })
+      await screen.findByRole('button', { name: 'Other' })
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
 
@@ -285,21 +265,6 @@ describe('live public profile lock', () => {
         showBackButton={false}
         showPayButton
         allowFanCapture
-        releaseCredits={[
-          {
-            role: 'producer',
-            label: 'Producer',
-            entries: [
-              {
-                artistId: 'ada',
-                name: 'Ada Lovelace',
-                handle: null,
-                role: 'producer',
-                position: 0,
-              },
-            ],
-          },
-        ]}
       />
     );
     await waitFor(() => {
@@ -320,18 +285,12 @@ describe('live public profile lock', () => {
       expect(screen.queryByText('Events')).not.toBeInTheDocument();
       expect(screen.getAllByText('About').length).toBeGreaterThan(0);
     });
-    // Desktop credits open from the Menu popover, once (no duplicate pill).
-    expect(
-      screen.queryByRole('button', { name: 'Release credits' })
-    ).not.toBeInTheDocument();
+    // Credits belong to one release: the artist menu never offers them.
     fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Release credits' })
-    );
+    await screen.findByRole('button', { name: 'Share Profile' });
     expect(
-      await screen.findByRole('heading', { name: 'Credits' })
-    ).toBeInTheDocument();
-    expect(screen.getByText('Ada Lovelace')).toBeInTheDocument();
+      screen.queryByRole('button', { name: /credits/i })
+    ).not.toBeInTheDocument();
 
     const pageSource = readFileSync(
       path.resolve(process.cwd(), 'app/[username]/page.tsx'),

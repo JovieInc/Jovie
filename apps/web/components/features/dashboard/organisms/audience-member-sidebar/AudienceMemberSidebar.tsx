@@ -16,6 +16,7 @@ import {
   EntityTabbedRail,
 } from '@/components/molecules/drawer';
 import { DrawerHeaderActions } from '@/components/molecules/drawer-header/DrawerHeaderActions';
+import { visitSummary } from '@/lib/audience/profile-visits';
 import { AudienceMemberActivityFeed } from './AudienceMemberActivityFeed';
 import { AudienceMemberDetails } from './AudienceMemberDetails';
 import { AudienceMemberReferrers } from './AudienceMemberReferrers';
@@ -49,11 +50,9 @@ export function AudienceMemberSidebar({
       ? (member.email ?? member.phone ?? undefined)
       : undefined;
 
-  const visitsLabel = member
-    ? `${member.visits} visit${member.visits === 1 ? '' : 's'}`
-    : undefined;
+  const visitsLabel = member ? visitSummary(member) : undefined;
   const activityLine =
-    member && (member.locationLabel || member.visits > 0)
+    member && (member.locationLabel || visitsLabel)
       ? [member.locationLabel, visitsLabel].filter(Boolean).join(' · ')
       : undefined;
   const detailsLine = secondaryLabel ?? activityLine;
@@ -89,7 +88,7 @@ export function AudienceMemberSidebar({
             subtitle={detailsLine}
             titleLineClamp={1}
             subtitleLineClamp={1}
-            className='px-3 pt-3'
+            className='pt-3'
             titleClassName='text-base leading-5 tracking-tighter'
             thumbnail={
               <DrawerEntityAvatar

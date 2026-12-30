@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "marketing-not-found",
   "sources": ["apps/web/app/(marketing)/not-found.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

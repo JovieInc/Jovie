@@ -27,7 +27,7 @@ const columnHelper = createColumnHelper<FounderFunnelStageRow>();
 /**
  * The people a funnel stage counted, on the shared table: one PersonCell
  * (name with email as its quiet secondary fact) and the signup date, in the
- * dense 32px row every people table uses.
+ * compact 40px row every people table uses.
  */
 const FOUNDER_FUNNEL_COLUMNS = [
   columnHelper.display({
@@ -82,7 +82,7 @@ function FounderFunnelDrilldownTable({
     <AdminDataTable
       data={rows}
       columns={FOUNDER_FUNNEL_COLUMNS}
-      rowMode='dense'
+      rowMode='compact'
       enableVirtualization={false}
       getRowId={row => row.id}
       minWidth='0'

@@ -3,6 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const hoisted = vi.hoisted(() => ({
   getSessionContextMock: vi.fn(),
   updateReturningMock: vi.fn(),
+  getDetailMock: vi.fn(),
+}));
+
+vi.mock('@/lib/chat/conversation-queries', () => ({
+  getCreatorConversationDetail: hoisted.getDetailMock,
 }));
 
 vi.mock('@/lib/auth/session', () => ({
@@ -52,7 +57,7 @@ vi.mock('../../session-error-response', () => ({
   getSessionErrorResponse: vi.fn().mockReturnValue(null),
 }));
 
-const { PATCH } = await import('./route');
+const { GET, PATCH } = await import('./route');
 
 const url = 'https://jov.ie/api/chat/conversations/conv_1';
 const patch = async (body: unknown) =>
@@ -84,5 +89,42 @@ describe('PATCH /api/chat/conversations/[id]', () => {
     expect(response.status).toBe(400);
     const body = await response.json();
     expect(body.error).toBe('Invalid request body');
+  });
+});
+
+describe('GET /api/chat/conversations/[id]', () => {
+  it.each([
+    ['GATEWAY_BUDGET_EXCEEDED', 'AI_UNAVAILABLE'],
+    ['AI_UNAVAILABLE', 'AI_UNAVAILABLE'],
+    ['CHAT_STREAM_FAILED', undefined],
+    [null, undefined],
+  ])('returns a stored %s turn as %s', async (stored, expected) => {
+    hoisted.getSessionContextMock.mockResolvedValue({
+      user: { id: 'user_123' },
+      profile: { id: 'profile_123' },
+    });
+    hoisted.getDetailMock.mockResolvedValue({
+      conversation: { id: 'conv_1', title: 'Plan' },
+      messages: [
+        {
+          id: 'msg_1',
+          role: 'user',
+          content: 'Plan my release',
+          clientMessageId: null,
+          turnId: 'turn_1',
+          turnStatus: 'failed_model_error',
+          turnErrorCode: stored,
+          createdAt: new Date('2026-12-24T00:00:00Z'),
+          toolCalls: [],
+        },
+      ],
+      hasMore: false,
+    });
+    const response = await GET(new Request(url), {
+      params: Promise.resolve({ id: 'conv_1' }),
+    });
+    const body = await response.json();
+    expect(body.messages[0].turnErrorCode).toBe(expected);
+    expect(JSON.stringify(body)).not.toContain('GATEWAY_BUDGET_EXCEEDED');
   });
 });

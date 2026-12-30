@@ -25,7 +25,7 @@
         "kind": "onboarding",
         "surface": "web",
         "oracle": "Onboarding finds the canary's stand-in artist and shows that artist's real releases, not a placeholder; the handle chosen is the handle kept.",
-        "oraclePattern": "(?=.*\\bEdit Proposed Handle\\b)(?=.*\\bSend message\\b)"
+        "oraclePattern": "(?=.*\\bPick your address\\b)(?=.*\\bContinue\\b)"
       },
       {
         "id": "profile-live",
@@ -38,8 +38,8 @@
         "id": "checkout",
         "kind": "paid-conversion",
         "surface": "web",
-        "oracle": "Upgrade shows the live Artist Presence price and trial, Stripe test-mode checkout completes, and the paid capabilities unlock for the canary.",
-        "oraclePattern": "(?=.*\\bArtist Presence\\b)(?=.*(?:\\$12|\\b12\\b(?:\\s*/\\s*mo|\\s*per month)))"
+        "oracle": "Upgrade shows the live Jovie Pro price and trial, Stripe test-mode checkout completes, and the paid capabilities unlock for the canary.",
+        "oraclePattern": "(?=.*\\bJovie Pro\\b)(?=.*(?:\\$20|\\b20\\b(?:\\s*/\\s*mo|\\s*per month)))"
       }
     ],
     "flows": { "web": "canon/certification/flows/jovie-web.mjs" },
@@ -50,8 +50,8 @@
     }
   },
   "paidOutcome": {
-    "plan": "Artist Presence",
-    "price": 12,
+    "plan": "Jovie Pro",
+    "price": 20,
     "currency": "USD",
     "interval": "month",
     "trialDays": 14,

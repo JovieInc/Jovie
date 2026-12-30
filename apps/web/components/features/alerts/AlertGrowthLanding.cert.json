@@ -9,7 +9,7 @@
     "forced-caps"
   ],
   "waivers": {
-    "empty": "The landing shows a fixed PROOF_POINTS constant and no data-driven collection that could be empty. The detector matched .map( over that constant.",
+    "empty": "The landing renders a form and no data-driven collection that could be empty. The detector matched the word list in the copy Join the list.",
     "permission-denied": "The page is a public fan capture surface with no roles or entitlements. The detector matched the phrase lock it in in the confirmation copy."
   }
 }

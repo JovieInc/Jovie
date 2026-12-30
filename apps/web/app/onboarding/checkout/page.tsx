@@ -17,22 +17,21 @@ import {
   validatePlan,
 } from '@/lib/auth/plan-intent';
 import { isSelfServiceOffer } from '@/lib/billing/offer-truth';
-import {
-  readClaimVerification,
-  requiresClaimVerification,
-} from '@/lib/claim/claim-verification';
+import { resolveCheckoutPriceForUser } from '@/lib/billing/price-lock.server';
+import { DEMO_UPGRADE_PREVIEW } from '@/lib/billing/upgrade-preview';
+import { claimStateHref } from '@/lib/claim/artist-offer-claim';
+import { readCheckoutClaimState } from '@/lib/claim/checkout-claim-state.server';
 import { PRICING } from '@/lib/config/pricing';
-import type { OnboardingCatalogPreview } from '@/lib/onboarding/catalog-preview';
-import { resolveOnboardingCheckoutCatalog } from '@/lib/onboarding/catalog-preview.server';
+import { isVisualCaptureSyntheticAuthEnabled } from '@/lib/e2e/runtime';
+import { loadOnboardingPreview } from '@/lib/onboarding/load-onboarding-preview.server';
 import { normalizeOnboardingReturnTo } from '@/lib/onboarding/return-to';
 import {
+  getUpgradePlanState,
   hasOnboardingUpgradeOfferState,
   recordOnboardingCheckoutShown,
   recordOnboardingUpgradeOfferEvent,
 } from '@/lib/onboarding/upgrade-offer';
-import { loadClaimTimeProof } from '@/lib/proof/claim-time-proof.server';
 import { isRenderFixtureEnabled } from '@/lib/render-fixture-policy';
-import { hasProofPendingProfile } from '@/lib/waitlist/golden-path-admission.server';
 import { OnboardingCheckoutClient } from './OnboardingCheckoutClient';
 
 /**
@@ -63,24 +62,6 @@ function resolvePriceIds(plan: PlanIntentTier): {
   }
 }
 
-function readStoredCatalogPreview(
-  settings: unknown
-): OnboardingCatalogPreview | null {
-  if (!settings || typeof settings !== 'object') return null;
-  const onboarding = (settings as Record<string, unknown>).onboarding;
-  if (!onboarding || typeof onboarding !== 'object') return null;
-  const preview = (onboarding as Record<string, unknown>).catalogPreview;
-  if (!preview || typeof preview !== 'object') return null;
-  const candidate = preview as { total?: unknown; releases?: unknown };
-  if (
-    typeof candidate.total !== 'number' ||
-    !Array.isArray(candidate.releases)
-  ) {
-    return null;
-  }
-  return preview as OnboardingCatalogPreview;
-}
-
 export const dynamic = 'force-dynamic';
 
 export default async function OnboardingCheckoutPage({
@@ -93,7 +74,8 @@ export default async function OnboardingCheckoutPage({
   // registered checkout screen without the noop database. Signed-out
   // requests never reach it: the proxy redirects them to /signin.
   // VERCEL_ENV=production fails closed and keeps the auth gate.
-  if (isRenderFixtureEnabled()) {
+  // Golden Path also sets PUBLIC_NOAUTH_SMOKE, but needs the real claim state.
+  if (isRenderFixtureEnabled() && isVisualCaptureSyntheticAuthEnabled()) {
     const pricing = resolvePriceIds('pro');
     return (
       <OnboardingCheckoutClient
@@ -103,13 +85,10 @@ export default async function OnboardingCheckoutPage({
         annualPriceId={null}
         monthlyAmount={pricing.monthlyAmount}
         annualAmount={null}
-        displayName='Test Artist'
-        username='testartist'
-        avatarUrl={null}
         spotifyFollowers={1200}
         isDefaultUpsell
         profileLive
-        proofFindings={[]}
+        preview={DEMO_UPGRADE_PREVIEW}
       />
     );
   }
@@ -123,25 +102,20 @@ export default async function OnboardingCheckoutPage({
     redirect(APP_ROUTES.SIGNIN);
   }
 
-  // Read plan intent from cookie, falling back to ?plan= query param
+  // Explicit presses override stale intent and cadence cookies.
   const cookieStore = await cookies();
   const cookieHeader = cookieStore
     .getAll()
     .map(c => `${c.name}=${c.value}`)
     .join('; ');
-  let planIntent: PlanIntentTier | null =
-    getPlanIntentFromCookies(cookieHeader);
-
   const params = await searchParams;
-  if (!planIntent) {
-    const planParam = typeof params.plan === 'string' ? params.plan : null;
-    planIntent = validatePlan(planParam);
-  }
-
-  // Determine if this is an organic upsell vs explicit paid intent
-  // source= query param is authoritative (set by navigateAfterOnboarding)
-  const sourceParam = typeof params.source === 'string' ? params.source : null;
-  const isDefaultUpsell = sourceParam !== 'intent';
+  const isDefaultUpsell = params.source !== 'intent';
+  const cookieIntent = isDefaultUpsell
+    ? getPlanIntentFromCookies(cookieHeader)
+    : null;
+  let planIntent =
+    cookieIntent ??
+    validatePlan(typeof params.plan === 'string' ? params.plan : null);
 
   // If no paid intent, temporarily default to pro (may be overridden by recommendPlan below)
   if (!planIntent || !isPaidIntent(planIntent)) {
@@ -150,7 +124,9 @@ export default async function OnboardingCheckoutPage({
 
   const interval =
     params.interval ??
-    cookieStore.get('jovie_billing_interval')?.value ??
+    (isDefaultUpsell
+      ? cookieStore.get('jovie_billing_interval')?.value
+      : undefined) ??
     'month';
   if (
     typeof interval !== 'string' ||
@@ -161,17 +137,23 @@ export default async function OnboardingCheckoutPage({
 
   // Get profile data for the value preview
   let profileData: {
+    settings: unknown;
     id: string | null;
     displayName: string;
     username: string;
     avatarUrl: string | null;
+    bio: string | null;
+    isVerified: boolean;
     spotifyFollowers: number | null;
     spotifyId: string | null;
   } = {
+    settings: null,
     id: null,
     displayName: '',
     username: '',
     avatarUrl: null,
+    bio: null,
+    isVerified: false,
     spotifyFollowers: null,
     spotifyId: null,
   };
@@ -179,33 +161,31 @@ export default async function OnboardingCheckoutPage({
   // JOV-8068: a truthful "your profile is live" upsell requires a claimed,
   // completed, public profile — not just any row selected by the dashboard.
   let profileLive = false;
-  let storedCatalog: OnboardingCatalogPreview | null = null;
-  let heldLowReachSpotifyId: string | null = null;
-
+  let canRequestBadge = false;
   try {
     const dashboardData = await getDashboardData();
     const profile = dashboardData.selectedProfile;
     if (profile) {
-      const settings = (profile as Record<string, unknown>).settings;
-      storedCatalog = readStoredCatalogPreview(settings);
-      const heldVerification = readClaimVerification(settings);
-      if (
-        heldVerification &&
-        !requiresClaimVerification(heldVerification.reach.value)
-      ) {
-        heldLowReachSpotifyId = heldVerification.spotifyArtistId;
-      }
       profileData = {
+        settings: profile.settings,
         id: profile.id ?? null,
         displayName: profile.displayName || '',
         username: profile.username || '',
         avatarUrl: profile.avatarUrl || null,
+        bio: profile.bio ?? null,
+        isVerified: profile.isVerified === true,
         spotifyFollowers:
           ((profile as Record<string, unknown>).spotifyFollowers as
             | number
             | null) ?? null,
         spotifyId: profile.spotifyId ?? null,
       };
+      canRequestBadge = Boolean(
+        profile.id &&
+          authResult.dbUserId &&
+          profile.userId === authResult.dbUserId &&
+          profile.isVerified === false
+      );
       profileLive = Boolean(
         profile.isPublic && profile.isClaimed && profile.onboardingCompletedAt
       );
@@ -216,17 +196,17 @@ export default async function OnboardingCheckoutPage({
 
   // Paying never publishes a page; proof does. A free-admission page that is
   // waiting for proof may still check out, and says so plainly.
-  const proofPending = Boolean(
-    authResult.dbUserId &&
-      (await hasProofPendingProfile(authResult.dbUserId, profileData.id))
-  );
+  // The checkout API applies the same rule to every purchase.
+  const claimState = authResult.dbUserId
+    ? await readCheckoutClaimState(authResult.dbUserId)
+    : 'clear';
+  if (claimState === 'turned_down') redirect(claimStateHref('turned_down'));
+  const proofPending = claimState === 'proof_pending';
 
   // Smart plan recommendation only for organic users with no expressed paid intent.
   // If the user has a paid-intent cookie (e.g., founding), preserve it — don't override
   // with recommendPlan. Also fall back to pro if Max plan is disabled.
-  const hadPaidIntentFromCookie = isPaidIntent(
-    getPlanIntentFromCookies(cookieHeader)
-  );
+  const hadPaidIntentFromCookie = isPaidIntent(cookieIntent);
   if (isDefaultUpsell && !hadPaidIntentFromCookie) {
     let recommended = recommendPlan(profileData.spotifyFollowers);
     if (!isSelfServiceOffer(recommended)) {
@@ -239,6 +219,28 @@ export default async function OnboardingCheckoutPage({
     typeof params.returnTo === 'string' ? params.returnTo : null
   );
 
+  // Already paying: say so instead of selling the plan again, and record no
+  // offer impression.
+  const { alreadyOnPlan, trialDaysRemaining } = await getUpgradePlanState();
+  if (alreadyOnPlan) {
+    return (
+      <OnboardingCheckoutClient
+        plan={planIntent}
+        profileId={profileData.id}
+        monthlyPriceId=''
+        annualPriceId={null}
+        monthlyAmount={0}
+        annualAmount={null}
+        spotifyFollowers={profileData.spotifyFollowers}
+        isDefaultUpsell={isDefaultUpsell}
+        profileLive={profileLive}
+        proofPending={proofPending}
+        alreadyOnPlan
+        preview={await loadOnboardingPreview(profileData).catch(() => null)}
+      />
+    );
+  }
+
   // JOV-8068: the organic upsell may only render once the claimed profile is
   // actually live. A signed-in visitor mid-interview (or a bare claim) is
   // routed by canonical state — /start to finish onboarding, /app when
@@ -249,15 +251,10 @@ export default async function OnboardingCheckoutPage({
     redirect(getRedirectForState(authResult.state) ?? APP_ROUTES.START);
   }
 
-  // JOV-6675: the Artist Presence upgrade offer surfaces at most once per
-  // claimed artist. Any prior seen/accepted/dismissed receipt means the offer
-  // was already presented — skip straight to the post-onboarding destination
-  // instead of nagging. Only the organic upsell is gated; an explicit
-  // paid-intent visit (source=intent) is artist-initiated checkout, not an
-  // offer impression.
+  // Only Not Now suppresses the organic offer. Explicit intent stays available.
   if (isDefaultUpsell && profileData.id) {
-    const alreadyOffered = await hasOnboardingUpgradeOfferState(profileData.id);
-    if (alreadyOffered) {
+    const dismissed = await hasOnboardingUpgradeOfferState(profileData.id);
+    if (dismissed) {
       redirect(returnTo);
     }
   }
@@ -273,8 +270,21 @@ export default async function OnboardingCheckoutPage({
     redirect(stateRedirect ?? APP_ROUTES.DASHBOARD);
   }
 
+  // Resolve the same immutable lock as POST before quoting any amount.
+  const quote = authResult.dbUserId
+    ? await resolveCheckoutPriceForUser(
+        authResult.dbUserId,
+        pricing.monthlyPriceId
+      ).catch(() => null)
+    : null;
+  const quoted = quote?.decision.expectation;
+  const payable =
+    quoted?.interval === 'month' && quoted.currency.toLowerCase() === 'usd';
+  pricing.monthlyPriceId = (payable && quote?.decision.priceId) || '';
+  pricing.monthlyAmount = payable ? quoted.amountCents : 0;
+
   // Durable server-side "offer seen" receipt, recorded only when the offer
-  // will actually render, so the once-per-artist gate above is reliable.
+  // will actually render. This impression is independent of dismissal.
   if (isDefaultUpsell && profileData.id) {
     await recordOnboardingUpgradeOfferEvent(profileData.id, 'seen', planIntent);
   }
@@ -288,17 +298,9 @@ export default async function OnboardingCheckoutPage({
     }).catch(() => undefined);
   }
 
-  // JOV-7794: the paywall carries the visitor's own computed proof.
-  // JOV-9758: and their real catalog, above the price (including stored
-  // <50k unproven claim previews before Spotify identity attaches).
-  const catalogSpotifyId = profileData.spotifyId ?? heldLowReachSpotifyId;
-  const [proofFindings, catalog] = await Promise.all([
-    profileData.id ? loadClaimTimeProof(profileData.id) : Promise.resolve([]),
-    resolveOnboardingCheckoutCatalog({
-      storedCatalog,
-      spotifyArtistId: catalogSpotifyId,
-    }),
-  ]);
+  // JOV-17982: below the price, the artist's own page with its real releases
+  // (JOV-9758: the stored catalog preview stands in until the import lands).
+  const preview = await loadOnboardingPreview(profileData).catch(() => null);
 
   return (
     <OnboardingCheckoutClient
@@ -308,15 +310,14 @@ export default async function OnboardingCheckoutPage({
       annualPriceId={pricing.annualPriceId}
       monthlyAmount={pricing.monthlyAmount}
       annualAmount={pricing.annualAmount}
-      displayName={profileData.displayName}
-      username={profileData.username}
-      avatarUrl={profileData.avatarUrl}
       spotifyFollowers={profileData.spotifyFollowers}
       isDefaultUpsell={isDefaultUpsell}
       profileLive={profileLive}
-      proofFindings={proofFindings}
       proofPending={proofPending}
-      catalog={catalog}
+      canRequestBadge={canRequestBadge}
+      initialNow={Date.now()}
+      trialDaysRemaining={trialDaysRemaining}
+      preview={preview}
     />
   );
 }

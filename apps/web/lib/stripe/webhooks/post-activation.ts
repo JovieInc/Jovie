@@ -2,8 +2,8 @@ import type Stripe from 'stripe';
 
 import { recordArtistOfferStage } from '@/lib/acquisition/artist-offer-funnel.server';
 import { markClaimVerificationsPaid } from '@/lib/claim/claim-verification.server';
-import { enqueuePaidWelcomeAfterEntitlement } from '@/lib/email/paid-welcome';
 import { captureCriticalError } from '@/lib/error-tracking';
+import { subscriptionAlert } from '@/lib/founder-alerts/stripe';
 import { attributeLeadPaidConversionByAppUserId } from '@/lib/leads/funnel-events';
 import { activateReferral, recordCommission } from '@/lib/referrals/service';
 import type { CheckoutCorrelation } from '@/lib/stripe/checkout-correlation';
@@ -121,7 +121,8 @@ export async function runActiveSubscriptionPostEffects(params: {
   readonly correlation?: CheckoutCorrelation;
   readonly acquisitionId?: string | null;
   readonly stripeEventTimestamp: Date;
-  readonly skipWelcomeEmail?: boolean;
+  readonly livemode?: boolean;
+  readonly checkoutTotal?: number | null;
   readonly eventName:
     | 'checkout.session.completed'
     | 'customer.subscription.created'
@@ -132,31 +133,21 @@ export async function runActiveSubscriptionPostEffects(params: {
     appUserId,
     userId,
     subscription,
-    plan,
     correlation,
     stripeEventTimestamp,
-    skipWelcomeEmail = false,
     eventName,
     priorSubscriptionStatus,
   } = params;
   const acquisitionId =
     params.acquisitionId ?? correlation?.acquisitionId ?? null;
 
+  subscriptionAlert(params);
   await admitPaidUser({
     appUserId,
     cacheKeys: [userId],
   });
 
   await tryActivateReferral(appUserId);
-
-  if (!skipWelcomeEmail) {
-    enqueuePaidWelcomeAfterEntitlement({
-      appUserId,
-      clerkUserId: userId,
-      subscription,
-      plan,
-    });
-  }
 
   try {
     await attributeLeadPaidConversionByAppUserId(
@@ -183,24 +174,48 @@ export async function runActiveSubscriptionPostEffects(params: {
   if (
     shouldMarkClaimVerificationsPaid({ eventName, priorSubscriptionStatus })
   ) {
-    try {
-      await markClaimVerificationsPaid({
-        appUserId,
-        paidAt: stripeEventTimestamp,
-        acquisitionId,
-      });
-    } catch (error) {
-      await captureCriticalError(
-        'Claim verification payment transition failed',
-        error,
-        {
-          route: '/api/stripe/webhooks',
-          event: eventName,
-          subscriptionId: subscription.id,
-          userId,
-        }
-      );
-      throw error;
-    }
+    await recordClaimPayment({
+      appUserId,
+      userId,
+      subscriptionId: subscription.id,
+      acquisitionId,
+      stripeEventTimestamp,
+      eventName,
+    });
+  }
+}
+
+/**
+ * Record a payment on the artist's claim and its review card. Also called for
+ * a paid checkout that lost the billing order race: a newer event already set
+ * the plan, but only this one tells the claim it was paid.
+ */
+export async function recordClaimPayment(params: {
+  readonly appUserId: string;
+  readonly userId: string;
+  readonly subscriptionId: string;
+  readonly acquisitionId: string | null | undefined;
+  readonly stripeEventTimestamp: Date;
+  readonly eventName: string;
+}): Promise<void> {
+  try {
+    await markClaimVerificationsPaid({
+      appUserId: params.appUserId,
+      paidAt: params.stripeEventTimestamp,
+      acquisitionId: params.acquisitionId,
+      subscriptionId: params.subscriptionId,
+    });
+  } catch (error) {
+    await captureCriticalError(
+      'Claim verification payment transition failed',
+      error,
+      {
+        route: '/api/stripe/webhooks',
+        event: params.eventName,
+        subscriptionId: params.subscriptionId,
+        userId: params.userId,
+      }
+    );
+    throw error;
   }
 }

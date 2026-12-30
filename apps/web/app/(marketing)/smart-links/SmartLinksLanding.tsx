@@ -1,16 +1,23 @@
 import { Button } from '@jovie/ui';
 import Link from 'next/link';
 import {
-  MarketingCenteredStageHero,
   MarketingContainer,
+  MarketingFeatureHero,
   MarketingPageShell,
 } from '@/components/marketing';
 import { resolveMarketingAuthPrefetch } from '@/data/marketing/authEntryPrefetch';
-import { SMART_LINKS_PAGE_COPY } from '@/data/marketing/smartLinksPageCopy';
+import {
+  LIVE_EXAMPLE_HREF,
+  SMART_LINKS_PAGE_COPY,
+} from '@/data/marketing/smartLinksPageCopy';
 import { getSmartLinkCreateIntent } from '@/data/marketingCtaIntents';
 import { getSmartLinksHeroCopy } from '@/data/smartLinksHeroCopy';
 import { isCodeFlagEnabled } from '@/lib/flags/code-flags';
 import { SmartLinksDemo } from './SmartLinksDemo';
+import {
+  SmartLinksBackdrop,
+  SmartLinksReleaseProvider,
+} from './SmartLinksRelease';
 
 const STEP_BODIES = [
   'Artwork and artist come first. Every available music app lives in one dial.',
@@ -26,28 +33,31 @@ export function SmartLinksLanding() {
 
   return (
     <MarketingPageShell className='bg-base text-primary-token'>
-      <MarketingCenteredStageHero
-        headingId='smart-links-title'
-        owner='apps/web/app/(marketing)/smart-links/SmartLinksLanding.tsx'
-        title={hero.title}
-        support={hero.intro}
-        primaryCta={createSmartLink}
-        quietLink={{
-          href: '/tim/never-say-a-word?noredirect=1',
-          label: SMART_LINKS_PAGE_COPY.liveExampleLabel,
-          prefetch: false,
-        }}
-        stageTestId='smart-links-stage'
-        stageFit='contain'
-      >
-        <SmartLinksDemo />
-      </MarketingCenteredStageHero>
+      <SmartLinksReleaseProvider>
+        <MarketingFeatureHero
+          kind='phone'
+          headingId='smart-links-title'
+          owner='apps/web/app/(marketing)/smart-links/SmartLinksLanding.tsx'
+          title={hero.title}
+          support={hero.intro}
+          primaryCta={createSmartLink}
+          quietLink={{
+            href: LIVE_EXAMPLE_HREF,
+            label: SMART_LINKS_PAGE_COPY.liveExampleLabel,
+            prefetch: false,
+          }}
+          mediaTestId='smart-links-stage'
+          backdrop={<SmartLinksBackdrop />}
+        >
+          <SmartLinksDemo />
+        </MarketingFeatureHero>
+      </SmartLinksReleaseProvider>
 
       <section
         id='how-it-works'
         aria-labelledby='smart-links-how'
         data-accent='ion'
-        className='py-16 text-center sm:py-22'
+        className='py-16 sm:py-22'
         data-testid='marketing-section-how-it-works'
         data-marketing-variant='3-step-strip'
         data-marketing-owner='apps/web/app/(marketing)/smart-links/SmartLinksLanding.tsx'
@@ -74,7 +84,7 @@ export function SmartLinksLanding() {
 
       <section
         aria-labelledby='smart-links-cta'
-        className='py-16 text-center sm:py-22'
+        className='py-16 sm:py-22'
         data-testid='marketing-section-cta'
         data-marketing-variant='included-single'
         data-marketing-owner='apps/web/app/(marketing)/smart-links/SmartLinksLanding.tsx'
@@ -86,7 +96,7 @@ export function SmartLinksLanding() {
           >
             {hero.ctaTitle}
           </h2>
-          <p className='mx-auto mt-4 max-w-xl text-base leading-7 text-secondary-token'>
+          <p className='mt-4 max-w-xl text-base leading-7 text-secondary-token'>
             {hero.ctaBody}
           </p>
           <div className='mt-8'>

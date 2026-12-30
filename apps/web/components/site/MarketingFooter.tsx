@@ -182,7 +182,10 @@ function FooterLegalNav({
   links = MARKETING_LEGAL_LINKS,
 }: Readonly<{ links?: readonly MarketingFooterLink[] }>) {
   return (
-    <nav aria-label='Legal' className='flex flex-wrap items-center gap-6'>
+    <nav
+      aria-label='Legal'
+      className='flex items-center gap-2 sm:flex-wrap sm:gap-6'
+    >
       <Link
         href={PRIVACY_CHOICES_HREF}
         prefetch={false}
@@ -221,13 +224,21 @@ export function MarketingFooter({
     (PAGE_OWNS_FINAL_CTA_PATHS.has(pathname) ||
       isEditorialFooterCtaPath(pathname));
   const shouldShowCta = showCta && !isMinimal && !pageOwnsFinalCta;
-  const footerColumns = columns ?? MARKETING_FOOTER_COLUMNS;
+  const pricingStory = pathname === APP_ROUTES.PRICING && !isMinimal;
+  const publishedColumns = columns ?? MARKETING_FOOTER_COLUMNS;
+  const footerColumns = pricingStory
+    ? publishedColumns.map(column => ({
+        ...column,
+        links: column.links.filter(link => link.href !== '/product/pre-save'),
+      }))
+    : publishedColumns;
 
   return (
     <footer
       data-pen-contract={MARKETING_PEN_CONTRACT_IDS.shell.footer}
       className={cn(
         'marketing-footer-premium',
+        pricingStory && 'hv3 hv3-footer mf-pricing-story',
         isMinimal && 'system-b-mounted-home-footer',
         className
       )}
@@ -251,7 +262,7 @@ export function MarketingFooter({
 
         {isMinimal ? null : (
           <div className='flex flex-col gap-10 md:gap-12'>
-            <FooterBrandMark />
+            {pricingStory ? null : <FooterBrandMark />}
             <FooterColumnsNav columns={footerColumns} hasCta={shouldShowCta} />
           </div>
         )}

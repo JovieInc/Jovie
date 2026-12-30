@@ -39,17 +39,16 @@ export interface UnifiedTableSkeletonProps<TData extends RowData> {
   }>;
 
   /**
-   * Row height in pixels. Must match the loaded table's rowHeight to avoid
-   * layout shift on data arrival.
-   * @default 40
+   * @deprecated Loading and loaded rows always use the canonical height.
    */
   readonly rowHeight?: number;
 
   /**
-   * Row mode. Must match the loaded table's rowMode; it owns row and cell
-   * content height together, which a bare rowHeight cannot.
+   * Row mode label. Legacy labels reserve the same height as the loaded row.
    */
   readonly rowMode?: TableRowMode;
+  /** The caller is rendering its two-line phone list. */
+  readonly phoneList?: boolean;
 
   /**
    * Min width for table (prevents column squishing).
@@ -99,6 +98,7 @@ export function UnifiedTableSkeleton<TData extends RowData>({
   skeletonRows = 20,
   skeletonColumnConfig,
   rowHeight,
+  phoneList = false,
   rowMode,
   minWidth,
   className,
@@ -112,6 +112,7 @@ export function UnifiedTableSkeleton<TData extends RowData>({
       isLoading={true}
       skeletonRows={skeletonRows}
       skeletonColumnConfig={skeletonColumnConfig}
+      phoneList={phoneList}
       rowHeight={rowHeight}
       rowMode={rowMode}
       minWidth={minWidth}

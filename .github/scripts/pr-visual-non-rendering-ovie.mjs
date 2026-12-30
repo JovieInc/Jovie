@@ -125,6 +125,9 @@ export const OVIE_HOME_DATA_FILES = [
   // Acquisition predicate and generated preview-env list: data, no paint.
   'apps/web/lib/acquisition/eligibility.ts',
   'apps/web/lib/ovie/generated/preview-env-exceptions.json',
+  // Generated performance-budget receipt (performance-factory.mjs); scripts
+  // and workflows read it, no app module imports it.
+  'apps/web/lib/ovie/generated/performance-invariants-v1.json',
   'apps/web/lib/ovie/home/company-tiles.ts',
   // Ovie Home story-first adapters and the revenue-blocker JSON route return
   // data for OvieHomeCanvas; unit suites prove copy/joins (SSOO-61). Operator

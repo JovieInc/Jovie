@@ -5,7 +5,7 @@ paths: [".github/**", "scripts/*pr*", "docs/PR_FLOW.md"]
 # PR Stacking & Size
 
 > Part of the canonical [`docs/PR_FLOW.md`](../../docs/PR_FLOW.md). Default: small
-> sibling PRs to `main`; dependent work uses a native GitHub stack; a mechanical sweep ships
+> sibling PRs to `main`; dependent work uses a parent-branch stack; a mechanical sweep ships
 > as one `big-pr` PR — **never** an uncontrolled N-deep base-on-base pile (that collapsed the queue
 > on 2026-06-22, #11689).
 
@@ -43,7 +43,7 @@ one stacked PR per component.
 
 ## Stack, don't pile
 
-- **Dependent work** (B needs A) → a **native GitHub stacked-PR sequence**:
+- **Dependent work** (B needs A) → a **stacked-PR sequence**:
   push each layer normally and open it against its immediate parent. After the
   parent lands, retarget the child to `main`, rebase it onto the new `origin/main`,
   and push with `--force-with-lease` before running fresh checks. Do not introduce
@@ -52,6 +52,18 @@ one stacked PR per component.
   in parallel and don't trigger each other's rebases.
 - **One PR = one logical change.** No drive-by refactors — pull them into their
   own PR, and stack it underneath if the feature depends on it.
+
+## Grouped work is a stack by default
+
+Work that belongs together, such as a set of marketing pages or schema → API →
+UI, opens as one stack of up to four layers, all at once. Do not wait for a layer
+to land before opening the next. A stack costs nothing extra in the limits:
+
+- **Size:** the cap applies to each layer against its parent, so four layers can
+  carry up to four times one PR.
+- **Open PRs:** children are drafts, and drafts do not count toward the cap.
+- **Pictures:** each layer carries the pictures for its own state, compared with
+  its parent.
 
 ## When stacking is "appropriate"
 
@@ -62,17 +74,23 @@ one stacked PR per component.
 
 ## How
 
-Use **`pnpm pr:stack`** and **`pnpm pr:open --stack-on <parent-pr>`** (GitHub
-native stacks + JOV-INV-020 body contract). Do not hand-roll `gh pr create` for
-dependent layers.
+Use **`pnpm pr:stack`** and **`pnpm pr:open --stack-on <parent-pr>`** (parent
+branch as base, draft child, JOV-INV-020 body contract). Do not hand-roll
+`gh pr create` for dependent layers.
+
+**One GitHub stack (JOV-17568).** `--stack-on` links the layers as one GitHub
+stack. GitHub then runs every required check on each layer as if it targeted
+`main`, so all layers are tested at the same time instead of one landing apart.
+The link happens before the body edit that starts the checks; if GitHub refuses
+it, the layer still opens and is tested after its parent lands. When the root is
+green, green enroll drops the link and enqueues the root. A parked root keeps its
+link and stays out. Do not link by hand with `gh stack` or the GitHub UI.
 
 ```bash
 # Layer 1 — root on main (ships by itself once green; add --park to hold it)
 git switch -c feat/x-01 origin/main
 git push -u origin feat/x-01
-pnpm pr:open open --draft --title "feat: layer 1" \
-  --stack-integrator @your-github-login \
-  --stack-deadline 2026-12-16T00:00:00Z
+pnpm pr:open open --title "feat: layer 1"
 
 # Layer 2 — run from the child branch with changes committed above the parent
 pnpm pr:stack create --parent <layer-1-pr> --title "feat: layer 2"
@@ -81,6 +99,10 @@ git switch -c feat/x-02 origin/<parent-branch>
 git push -u origin feat/x-02
 pnpm pr:open open --draft --stack-on <layer-1-pr> --title "feat: layer 2"
 ```
+
+The first `--stack-on` writes the root's integrator (its author) and deadline
+(seven days after it opened). Pass `--stack-integrator` and `--stack-deadline`
+on the root only to choose others.
 
 After the parent merges, **`pnpm pr:stack unstack --child <pr>`** (or wait for
 `Unstack Merged Parent`) retargets to `main`, rebases without parent commits, runs

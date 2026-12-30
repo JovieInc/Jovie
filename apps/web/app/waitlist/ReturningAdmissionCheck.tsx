@@ -1,13 +1,77 @@
 'use client';
 
-import { useOnboardingClaim } from '@/components/features/onboarding/useOnboardingClaim';
+import { Button } from '@jovie/ui';
+import { useEffect, useState } from 'react';
+import {
+  type ClaimStatus,
+  useOnboardingClaim,
+} from '@/components/features/onboarding/useOnboardingClaim';
 
-/**
- * Asks once for a new admission decision when an artist our own checks held
- * opens their receipt again. Renders nothing: an admitted artist moves on to
- * checkout, and everyone else keeps the receipt they already see.
- */
-export function ReturningAdmissionCheck() {
-  useOnboardingClaim();
-  return null;
+function isBusy(status: ClaimStatus) {
+  return (
+    status === 'pending' ||
+    status === 'retry-after-webhook' ||
+    status === 'claimed'
+  );
+}
+
+/** The claim endpoint owns eligibility and the checkout handoff. */
+export function ReturningAdmissionCheck({
+  placesOpenAt,
+  checkOnMount = true,
+}: {
+  readonly checkOnMount?: boolean;
+  readonly placesOpenAt?: string | null;
+}) {
+  const [attempt, setAttempt] = useState(0);
+  const status = useOnboardingClaim(attempt, checkOnMount || attempt > 0);
+  const busy = isBusy(status);
+  useEffect(() => {
+    if (busy || (status === 'idle' && checkOnMount)) return;
+    const untilReset = placesOpenAt ? Date.parse(placesOpenAt) - Date.now() : 0;
+    const delay = Math.min(60000, 5000 * 2 ** Math.min(attempt, 4));
+    const timer = setTimeout(
+      () => setAttempt(n => n + 1),
+      untilReset > 0 ? Math.min(delay, untilReset) : delay
+    );
+    return () => clearTimeout(timer);
+  }, [attempt, busy, checkOnMount, placesOpenAt, status]);
+
+  return (
+    <AdmissionControl status={status} onCheck={() => setAttempt(n => n + 1)} />
+  );
+}
+
+export function AdmissionControl({
+  status,
+  onCheck,
+}: {
+  readonly status: ClaimStatus;
+  readonly onCheck: () => void;
+}) {
+  return (
+    <>
+      <Button
+        type='button'
+        variant='primary'
+        size='lg'
+        disabled={isBusy(status)}
+        onClick={onCheck}
+      >
+        Check Again
+      </Button>
+      <span role='status' className='sr-only'>
+        {isBusy(status)
+          ? 'Checking access…'
+          : status === 'no-op'
+            ? 'Sign-up is still paused.'
+            : ''}
+      </span>
+      {status === 'error' ? (
+        <p role='alert' className='mt-2 text-pretty text-sm'>
+          We couldn’t check just now. We’ll try again.
+        </p>
+      ) : null}
+    </>
+  );
 }

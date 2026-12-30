@@ -7,8 +7,9 @@ const root = path.resolve(__dirname, '../../../../..');
 const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
 
 /**
- * search-centered-top (JOV-16959): one shared top-bar search, dead center in
- * DashboardHeader on every Jovie and Ovie shell route — never left-aligned.
+ * One shell search (JOV-16959). On desktop it is the sidebar's first row
+ * (SidebarSearchRow) and the header shows no second one; where that row is
+ * absent (phones, Settings) the header search stays dead center, never left.
  */
 describe('search-centered-top shell invariant', () => {
   it('centers inline search in DashboardHeader via data-search-centered-top', () => {
@@ -32,5 +33,18 @@ describe('search-centered-top shell invariant', () => {
     const searchSurfaceBlock = shell.match(/searchSurface=\{[\s\S]*?\}/)?.[0];
     expect(searchSurfaceBlock).toBeDefined();
     expect(searchSurfaceBlock).not.toMatch(/section === 'ov'/);
+  });
+
+  it('puts the one desktop search in the sidebar first row and hides the header copy', () => {
+    const sidebar = read('apps/web/components/organisms/UnifiedSidebar.tsx');
+    expect(sidebar).toMatch(
+      /penRail && !isRouteSidebar && !contextualIndex \? \(\s*<SidebarSearchRow \/>/
+    );
+    const index = read('apps/web/components/shell/SidebarContextualIndex.tsx');
+    expect(index).toMatch(/<SidebarSearchRow search=\{search\} \/>/);
+    const css = read('apps/web/components/organisms/UnifiedSidebar.css');
+    expect(css).toMatch(
+      /body:has\(\[data-sidebar-search-row\]\)\s+\[data-testid="header-search-field"\]\s*\{\s*display: none;/
+    );
   });
 });

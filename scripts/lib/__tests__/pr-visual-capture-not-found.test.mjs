@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'vitest';
 import {
@@ -10,7 +11,9 @@ import {
 import {
   assertCaptureResponse,
   assertCaptureSurface,
+  hiddenRegisteredDoorRoutes,
   isExpectedNotFoundConsoleError,
+  isNotFoundCaptureRoute,
   NOT_FOUND_CAPTURE_ROUTE,
   PROFILE_NOT_FOUND_CAPTURE_ROUTE,
   RETIRED_EDITOR_CAPTURE_ROUTE,
@@ -107,6 +110,24 @@ test('a not-found route accepts exactly HTTP 404', () => {
         new RegExp(`^Error: HTTP ${status}; expected HTTP 404$`)
       );
     assert.throws(() => assertCaptureResponse(route, null), /HTTP unknown/);
+  }
+});
+
+test('a checkout without availability data registers no hidden door', () => {
+  const empty = mkdtempSync(join(tmpdir(), 'jovie-hidden-door-'));
+  assert.equal(hiddenRegisteredDoorRoutes(empty).size, 0);
+});
+
+test('the approved claim doors require a successful public response', () => {
+  const hidden = hiddenRegisteredDoorRoutes(repoRoot);
+  for (const route of ['/you', '/u', '/claim']) {
+    assert.equal(hidden.has(route), false);
+    assert.equal(isNotFoundCaptureRoute(route), false);
+    assert.doesNotThrow(() => assertCaptureResponse(route, response(200)));
+    assert.throws(
+      () => assertCaptureResponse(route, response(404)),
+      /^Error: HTTP 404$/
+    );
   }
 });
 
@@ -274,4 +295,13 @@ test('the retired editor accepts a streamed miss but still requires a visible bo
     ),
     /boundary missing/
   );
+});
+
+test('admin pages are captured as an admin at the address that serves them', () => {
+  assert.deepEqual(
+    surfaces.routeChangedFiles(['apps/web/lib/screenshots/types.ts']).routes,
+    ['/app/ov/screenshots']
+  );
+  assert.equal(captureFixturePersona('/app/ov/screenshots'), 'admin');
+  assert.equal(captureFixturePersona('/app/overview'), 'creator-ready');
 });

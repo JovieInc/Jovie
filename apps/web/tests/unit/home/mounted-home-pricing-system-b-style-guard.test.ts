@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { FREE_FOREVER_LEAD } from '@/lib/billing/offer-truth';
 
 const webRoot = path.resolve(__dirname, '../../..');
 const pricingComponentPath =
@@ -105,12 +106,13 @@ describe('mounted homepage pricing System B source contract', () => {
     // is "your Jovie profile," never "artist profile" — guard against
     // regressing the mounted homepage pricing copy back to artist-only
     // wording.
-    expect(source).toContain('Jovie profiles are free forever');
+    expect(source).toContain('FREE_FOREVER_LEAD');
+    expect(FREE_FOREVER_LEAD).toBe('Jovie profiles are free forever.');
     expect(source).not.toContain('Artist profiles are free forever');
 
     // Canonical plan naming (JOV-7809): the mounted homepage names Artist
     // Presence, never the retired Artist Visibility Pro label.
-    expect(source).toContain('Artist Presence');
+    expect(source).toContain('Jovie Pro');
     expect(source).not.toContain('Artist Visibility Pro');
   });
 

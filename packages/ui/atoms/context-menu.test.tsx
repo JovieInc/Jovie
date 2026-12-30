@@ -18,12 +18,8 @@ import {
   ContextMenuTrigger,
 } from './context-menu';
 
-// Helper: right-click on an element
-function rightClick(element: HTMLElement) {
-  fireEvent.contextMenu(element);
-}
+const rightClick = fireEvent.contextMenu;
 
-// Helper component for basic testing
 const TestContextMenu = ({ onItemClick }: { onItemClick?: () => void }) => (
   <ContextMenu>
     <ContextMenuTrigger>
@@ -232,7 +228,8 @@ describe('ContextMenu', () => {
       await waitFor(() => {
         const item = screen.getByRole('menuitemcheckbox');
         expect(item).toHaveAttribute('data-state', 'checked');
-        expect(item).toHaveClass('data-[state=checked]:bg-surface-hover');
+        expect(item).not.toHaveClass('data-[state=checked]:bg-surface-hover');
+        expect(item.querySelector('.ms-auto .lucide-check')).toBeTruthy();
       });
     });
 
@@ -337,7 +334,8 @@ describe('ContextMenu', () => {
         const medium = screen.getByRole('menuitemradio', { name: 'Medium' });
         expect(small).toHaveAttribute('data-state', 'unchecked');
         expect(medium).toHaveAttribute('data-state', 'checked');
-        expect(medium).toHaveClass('data-[state=checked]:bg-surface-hover');
+        expect(medium).not.toHaveClass('data-[state=checked]:bg-surface-hover');
+        expect(medium.querySelector('.ms-auto .lucide-check')).toBeTruthy();
       });
     });
   });
@@ -474,7 +472,7 @@ describe('ContextMenu', () => {
         const item = screen.getByRole('menuitem');
         expect(item.className).toContain('custom-item');
         expect(item.className).toContain('min-h-8');
-        expect(item.className).toContain('focus-visible:ring-inset');
+        expect(item.className).toContain('focus-visible:bg-surface-hover');
       });
     });
 

@@ -316,7 +316,6 @@
 }
 
 body:has(.system-b-launch-page) .marketing-glass-header__cta {
-  min-height: var(--space-8);
   border: 1px solid
     color-mix(in oklab, var(--system-b-text-primary) 16%, transparent);
   border-radius: var(--system-b-radius-pill);
@@ -543,7 +542,7 @@ body:has(.system-b-launch-page) .marketing-glass-header__cta:focus-visible {
   }
 
   :where(.system-b-launch-feature-grid) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   :where(.system-b-launch-deeplink-grid) {
@@ -635,6 +634,10 @@ body:has(.system-b-launch-page) .marketing-glass-header__cta:focus-visible {
 :where(.system-b-launch-mini-feature) {
   background: var(--system-b-bg-surface-0);
   padding: var(--space-5);
+}
+
+:where(.system-b-launch-mini-feature:last-child:nth-child(odd)) {
+  grid-column: 1 / -1;
 }
 
 :where(.system-b-launch-mini-feature strong) {
@@ -1435,7 +1438,6 @@ body:has(.system-b-launch-page) .marketing-glass-header__cta:focus-visible {
 }
 
 body:has(.system-b-pricing-page) .marketing-glass-header__cta {
-  min-height: var(--space-8);
   border: 1px solid
     color-mix(in oklab, var(--system-b-text-primary) 16%, transparent);
   border-radius: var(--system-b-radius-pill);

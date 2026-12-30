@@ -63,6 +63,7 @@ vi.mock('@/lib/utils/logger', () => ({
 }));
 
 const { POST } = await import('@/app/api/px/route');
+const { logger } = await import('@/lib/utils/logger');
 
 function buildRequest(headers: Record<string, string> = {}) {
   return new NextRequest('http://localhost/api/px', {
@@ -169,6 +170,92 @@ describe('POST /api/px', () => {
       expect.objectContaining({
         profileId: '550e8400-e29b-41d4-a716-446655440000',
       })
+    );
+  });
+
+  it('never stores a private code from the page address or referrer', async () => {
+    mockDbSelect.mockReturnValue({
+      from: () => ({
+        where: () => ({
+          limit: async () => [
+            {
+              id: '550e8400-e29b-41d4-a716-446655440000',
+              isPublic: true,
+              username: 'dualipa',
+            },
+          ],
+        }),
+      }),
+    });
+    const mockValues = vi.fn().mockReturnValue({
+      returning: vi.fn().mockResolvedValue([]),
+      onConflictDoNothing: vi.fn().mockResolvedValue(undefined),
+    });
+    mockDbInsert.mockReturnValue({ values: mockValues });
+    const base = await buildRequest().json();
+
+    const response = await POST(
+      new NextRequest('http://localhost/api/px', {
+        method: 'POST',
+        headers: { 'User-Agent': 'Mozilla/5.0' },
+        body: JSON.stringify({
+          ...base,
+          acquisitionId: '7f5bb735-8e88-4d78-ae32-5228cc12a8bb',
+          pageUrl: 'https://jov.ie/dualipa?mode=tour&token=Zx9PrivateCode42',
+          referrer: 'https://jov.ie/drop/Zx9PrivateCode42',
+        }),
+      })
+    );
+
+    expect(response.status).toBe(200);
+    expect(mockValues).toHaveBeenCalledTimes(2);
+    expect(JSON.stringify(mockValues.mock.calls)).not.toContain(
+      'Zx9PrivateCode42'
+    );
+    expect(mockValues).toHaveBeenCalledWith(
+      expect.objectContaining({
+        firstTouch: expect.objectContaining({
+          landingPath: 'https://jov.ie/dualipa?mode=tour',
+          referrer: 'https://jov.ie/',
+        }),
+      })
+    );
+  });
+
+  it('still reads the raw address for the duplicate check and claim link', async () => {
+    const pageUrl = 'https://jov.ie/someone-else/claim?token=Zx9PrivateCode42';
+    mockDbSelect.mockReturnValue({
+      from: () => ({
+        where: () => ({
+          limit: async () => [
+            {
+              id: '550e8400-e29b-41d4-a716-446655440000',
+              isPublic: true,
+              username: 'dualipa',
+            },
+          ],
+        }),
+      }),
+    });
+    mockDbInsert.mockReturnValue({
+      values: () => ({ returning: async () => [{ id: 'event-1' }] }),
+    });
+    const base = await buildRequest().json();
+
+    await POST(
+      new NextRequest('http://localhost/api/px', {
+        method: 'POST',
+        headers: { 'User-Agent': 'Mozilla/5.0' },
+        body: JSON.stringify({ ...base, pageUrl }),
+      })
+    );
+
+    expect(mockClaimTrafficWrite.mock.calls[0]?.[0]).toContain(pageUrl);
+    await vi.waitFor(() =>
+      expect(logger.warn).toHaveBeenCalledWith(
+        '[Pixel] Claim link username mismatch',
+        expect.objectContaining({ got: 'someone-else' })
+      )
     );
   });
 

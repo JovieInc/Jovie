@@ -1015,8 +1015,9 @@ single source of truth): one issue per fingerprint, labeled `remediation`, `agen
 fence in `pr_events.ensure_linear_intake`. A recurrence with new evidence updates the same
 issue with one occurrence comment. No GitHub issue is created; when a context has no Linear
 client (the hosted relay before the workflow half exports `LANES_LINEAR_APP_ENV`) the intake
-defers visibly and the next derivation re-files it — never a GitHub fallback. Legacy GitHub
-intake issues (including ones `main-red-remediate.mjs` still files) convert once via
+defers visibly and the next derivation re-files it — never a GitHub fallback. Main Red Eject
+files its intakes in Linear too (`scripts/lib/main-red-records.mjs`, JOV-16268); its incidents
+are Linear records that carry no lane label. Legacy GitHub intake issues convert once via
 `convert_intake` after the 30-minute claim window and then close. `ws:ci` is the first
 workstream rank, so those issues drain first. The description header is load-bearing for the dedupe fence: a hand-edited
 intake description makes filing defer fail-closed (`intake-destination-binding-mismatch`)

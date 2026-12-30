@@ -5,6 +5,7 @@ import Link from 'next/link';
 import type { MouseEvent } from 'react';
 import { APP_ROUTES } from '@/constants/routes';
 import { cn } from '@/lib/utils';
+import { pluralize } from '@/lib/utils/pluralize';
 
 export interface InboxAttentionLinkProps {
   /** Accessible name. App updates live in the shell's update pill. */
@@ -21,11 +22,12 @@ export function InboxAttentionLink({
   label,
   itemId,
   attention,
-  pendingCount = 0,
+  pendingCount,
   navigationPending = false,
   onClick,
 }: InboxAttentionLinkProps) {
-  const visibleCount = Math.min(pendingCount, 99);
+  const visibleCount =
+    pendingCount === undefined ? null : Math.min(pendingCount, 99);
   return (
     <div className='relative shrink-0'>
       <Link
@@ -47,10 +49,10 @@ export function InboxAttentionLink({
           aria-hidden='true'
         />
       </Link>
-      {pendingCount > 0 ? (
+      {pendingCount !== undefined && pendingCount > 0 ? (
         <span
           role='status'
-          aria-label={`${pendingCount} pending items`}
+          aria-label={pluralize(pendingCount, 'pending item')}
           data-inbox-count
           // A count is not a status: neutral, with a hairline (Pen rail).
           className='pointer-events-none absolute -right-0.5 -top-0.5 flex min-w-3.5 h-3.5 items-center justify-center rounded-full bg-surface-2 ring-1 ring-inset ring-(--color-border-subtle) tabular-nums text-(length:--app-shell-sidebar-badge-font-size) font-medium text-secondary-token'

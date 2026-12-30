@@ -5,8 +5,10 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { type ComponentProps, Suspense } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { setupMenuInteractions } from '@/tests/utils/menu-interactions';
 import { CreatorDocumentsWorkspace as CreatorDocumentsWorkspaceComponent } from './CreatorDocumentsWorkspace';
 import { document } from './creator-document-test-fixture';
 
@@ -80,6 +82,7 @@ vi.mock('@/components/organisms/RichTextEditor', () => ({
   ),
 }));
 
+setupMenuInteractions();
 describe('CreatorDocumentsWorkspace', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -577,7 +580,8 @@ describe('CreatorDocumentsWorkspace', () => {
     expect(reviewButton).toBeDisabled();
   });
 
-  it('does not offer permanently blocking evidence states for factual claims', () => {
+  it('does not offer permanently blocking evidence states for factual claims', async () => {
+    const user = userEvent.setup();
     render(
       <CreatorDocumentsWorkspace
         initialDocuments={[{ ...document, kind: 'script' }]}
@@ -588,17 +592,16 @@ describe('CreatorDocumentsWorkspace', () => {
     expect(screen.queryByRole('option', { name: 'Contested' })).toBeNull();
     expect(screen.queryByRole('option', { name: 'Unresolved' })).toBeNull();
 
-    fireEvent.change(screen.getByLabelText('Claim Type'), {
-      target: { value: 'opinion' },
-    });
-    fireEvent.change(screen.getByLabelText('Evidence State'), {
-      target: { value: 'contested' },
-    });
-    fireEvent.change(screen.getByLabelText('Claim Type'), {
-      target: { value: 'fact' },
-    });
+    await user.click(screen.getByLabelText('Claim Type'));
+    await user.click(screen.getByRole('option', { name: 'Opinion' }));
+    await user.click(screen.getByLabelText('Evidence State'));
+    await user.click(screen.getByRole('option', { name: 'Contested' }));
+    await user.click(screen.getByLabelText('Claim Type'));
+    await user.click(screen.getByRole('option', { name: 'Fact' }));
 
-    expect(screen.getByLabelText('Evidence State')).toHaveValue('supported');
+    expect(screen.getByLabelText('Evidence State')).toHaveTextContent(
+      'Supported'
+    );
     expect(screen.queryByRole('option', { name: 'Contested' })).toBeNull();
   });
 
@@ -692,7 +695,8 @@ describe('CreatorDocumentsWorkspace', () => {
     expect(screen.getByLabelText('Claim Text')).toHaveValue('Newer evidence');
   });
 
-  it('requires a source for every supported claim kind', () => {
+  it('requires a source for every supported claim kind', async () => {
+    const user = userEvent.setup();
     render(
       <CreatorDocumentsWorkspace
         initialDocuments={[{ ...document, kind: 'script' }]}
@@ -700,9 +704,8 @@ describe('CreatorDocumentsWorkspace', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: /A durable idea/ }));
 
-    fireEvent.change(screen.getByLabelText('Claim Type'), {
-      target: { value: 'opinion' },
-    });
+    await user.click(screen.getByLabelText('Claim Type'));
+    await user.click(screen.getByRole('option', { name: 'Opinion' }));
     fireEvent.change(screen.getByLabelText('Claim Text'), {
       target: { value: 'This framing is strongest.' },
     });
@@ -820,4 +823,36 @@ describe('CreatorDocumentsWorkspace', () => {
       '/api/library/documents?cursor=opaque%20cursor'
     );
   });
+});
+
+it('asks before deleting and Cancel leaves the document and network untouched', async () => {
+  const user = userEvent.setup();
+  const request = vi
+    .spyOn(globalThis, 'fetch')
+    .mockResolvedValue(new Response(null, { status: 204 }));
+  render(
+    <CreatorDocumentsWorkspace
+      initialDocuments={[{ ...document, canDelete: true }]}
+    />
+  );
+  async function ask() {
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete…' }));
+    expect(await screen.findByText('Delete Document?')).toBeVisible();
+    expect(request).not.toHaveBeenCalled();
+  }
+  await ask();
+  await user.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(request).not.toHaveBeenCalled();
+  expect(screen.getByText(document.title)).toBeVisible();
+  await ask();
+  await user.click(screen.getByRole('button', { name: 'Delete' }));
+  await waitFor(() =>
+    expect(request).toHaveBeenCalledWith(
+      '/api/library/documents/' + document.id,
+      { method: 'DELETE' }
+    )
+  );
+  await waitFor(() => expect(screen.queryByText(document.title)).toBeNull());
+  request.mockRestore();
 });

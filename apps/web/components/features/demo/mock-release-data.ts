@@ -21,6 +21,7 @@ import {
 import { PROVIDER_CONFIG } from '@/lib/discography/config';
 import type { ProviderKey, ReleaseViewModel } from '@/lib/discography/types';
 import type { AudienceMember } from '@/types';
+import { showcaseArtwork } from './showcase-artwork';
 
 // ── Provider config (matches the shape ReleaseTable expects) ────────────────
 
@@ -89,6 +90,12 @@ function makeReleaseViewModels(
 
 export const DEMO_RELEASE_VIEW_MODELS: ReleaseViewModel[] =
   makeReleaseViewModels(INTERNAL_DJ_DEMO_PERSONA, 'demo-profile');
+
+/** Only what is out: the releases the same artist's public page lists. */
+export const DEMO_RELEASED_VIEW_MODELS: ReleaseViewModel[] =
+  DEMO_RELEASE_VIEW_MODELS.filter(release => release.status === 'released').map(
+    release => ({ ...release, artworkUrl: showcaseArtwork(release.artworkUrl) })
+  );
 
 export const FOUNDER_DEMO_RELEASE_VIEW_MODELS: ReleaseViewModel[] =
   makeReleaseViewModels(FOUNDER_DEMO_PERSONA, 'demo-founder-profile');
@@ -257,19 +264,19 @@ const ACTIONS = [
   'Opened email',
 ];
 
-const NAMES: ReadonlyArray<readonly [name: string, email: string | null]> = [
-  ['Alex Rivera', 'alex.rivera@example.com'],
-  ['Jordan Ellis', null],
-  ['Maya Chen', 'maya.chen@example.com'],
-  ['Sam Okafor', null],
-  ['Olivia Kask', 'olivia.kask@example.com'],
-  ['Nils Berg', null],
-  ['Lena Park', 'lena.park@example.com'],
-  ['Kai Nomura', 'kai.nomura@example.com'],
-  ['Mira Solberg', null],
-  ['Ren Takashi', 'ren.takashi@example.com'],
-  ['Leo Park', 'leo.park@example.com'],
-  ['Nova Ahmed', null],
+const NAMES = [
+  'Alex Rivera',
+  'Jordan Ellis',
+  'Maya Chen',
+  'Sam Okafor',
+  'Olivia Kask',
+  'Nils Berg',
+  'Lena Park',
+  'Kai Nomura',
+  'Mira Solberg',
+  'Ren Takashi',
+  'Leo Park',
+  'Nova Ahmed',
 ];
 
 const INTENT_TAGS: Record<string, string[]> = {
@@ -295,7 +302,7 @@ function getDeterministicTipCount(index: number): number {
 }
 
 function makeAudienceMember(index: number): AudienceMember {
-  const [name, email] = NAMES[index % NAMES.length];
+  const name = NAMES[index % NAMES.length];
   const city = CITIES[index % CITIES.length];
   const [cityName, countryCode] = city.split(', ');
   const source = SOURCES[index % SOURCES.length];
@@ -335,7 +342,8 @@ function makeAudienceMember(index: number): AudienceMember {
       index % 4 === 0
         ? { source: 'ig', medium: 'social', campaign: 'night-ferry' }
         : {},
-    email,
+    // No address: a placeholder one reads as fake in captures.
+    email: null,
     // Fictional demo rows; treated as shared so the demo shows contact details.
     emailVisibleToArtist: true,
     phone: index % 5 === 0 ? `+1555${String(1000 + index).slice(0, 4)}` : null,

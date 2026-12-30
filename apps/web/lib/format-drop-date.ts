@@ -1,3 +1,5 @@
+import { releaseDaysAway } from './discography/release-phase';
+
 /**
  * Tone bucket returned alongside the drop-date label. Consumers map this
  * to a chip color: `past` is muted neutral, `soon` is amber, `future` is
@@ -33,9 +35,9 @@ export function dropDateMeta(
   iso: string,
   now: Date = new Date()
 ): { label: string; tone: DropDateTone } {
-  const ms = new Date(iso).getTime() - now.getTime();
-  if (!Number.isFinite(ms)) return { label: '', tone: 'future' };
-  const days = Math.round(ms / 86400000);
+  const date = new Date(iso);
+  const days = releaseDaysAway(date, now);
+  if (!Number.isFinite(days)) return { label: '', tone: 'future' };
   if (days < -1) {
     const pastDays = Math.abs(days);
     if (pastDays >= 365) {
@@ -52,7 +54,7 @@ export function dropDateMeta(
   if (days <= 7) return { label: `Launches in ${days}d`, tone: 'soon' };
   if (days <= 30) return { label: `Launches in ${days}d`, tone: 'future' };
   return {
-    label: `Launches ${new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`,
+    label: `Launches ${date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' })}`,
     tone: 'future',
   };
 }

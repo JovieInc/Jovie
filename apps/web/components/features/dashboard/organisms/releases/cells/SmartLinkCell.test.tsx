@@ -1,11 +1,18 @@
-import { render, screen } from '@testing-library/react';
+import { TooltipProvider } from '@jovie/ui';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { toast } from '@/components/feedback';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import type { ReleaseViewModel } from '@/lib/discography/types';
+import { requestReleaseCopy } from '@/lib/library/artist-copy';
 import { SmartLinkCell } from './SmartLinkCell';
 
 vi.mock('@/components/feedback', () => ({
-  toast: { success: vi.fn() },
+  toast: { success: vi.fn(), error: vi.fn() },
 }));
+
+vi.mock('@/lib/library/artist-copy', () => ({ requestReleaseCopy: vi.fn() }));
 
 const baseRelease: ReleaseViewModel = {
   profileId: 'profile-1',
@@ -22,16 +29,32 @@ const baseRelease: ReleaseViewModel = {
 };
 
 describe('SmartLinkCell', () => {
-  it('names the canonical Artist Presence plan on the locked upsell', () => {
+  it('offers a next step instead of a private address', () => {
+    const visitorBlocker = {
+      message: 'Profile private. Check your claim.',
+      href: '/claim?state=status',
+    };
+    render(<SmartLinkCell release={{ ...baseRelease, visitorBlocker }} />);
+    expect(screen.getByText(visitorBlocker.message)).toHaveAttribute(
+      'href',
+      visitorBlocker.href
+    );
+    expect(
+      screen.queryByRole('button', {
+        name: /copy (smart|track|tip|share) link/i,
+      })
+    ).toBeNull();
+  });
+  it('names the canonical paid plan on the locked upsell', () => {
     render(<SmartLinkCell release={baseRelease} locked />);
 
     expect(screen.getByTestId('smart-link-locked-release-1')).toHaveAttribute(
       'title',
-      'Upgrade to Artist Presence to unlock this smart link'
+      `Upgrade to ${PRO_NAME} to unlock this smart link`
     );
   });
 
-  it('names the canonical Artist Presence plan on the scheduled upsell', () => {
+  it('explains when music links appear without selling countdowns', () => {
     render(
       <SmartLinkCell
         release={{ ...baseRelease, status: 'scheduled' }}
@@ -42,7 +65,25 @@ describe('SmartLinkCell', () => {
 
     expect(screen.getByTestId('smart-link-locked-release-1')).toHaveAttribute(
       'title',
-      'Smart link goes live on release day. Upgrade to Artist Presence for pre-release pages.'
+      'Listening links appear on release day.'
     );
+  });
+
+  it('leaves the clipboard alone when the artist link cannot be resolved', async () => {
+    const user = userEvent.setup();
+    await navigator.clipboard.writeText('previous');
+    vi.mocked(requestReleaseCopy).mockRejectedValueOnce(
+      new Error('unavailable')
+    );
+    render(
+      <TooltipProvider>
+        <SmartLinkCell release={baseRelease} />
+      </TooltipProvider>
+    );
+    await user.click(screen.getByRole('button', { name: /Copy smart link/i }));
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith('Unable to copy link')
+    );
+    expect(await navigator.clipboard.readText()).toBe('previous');
   });
 });

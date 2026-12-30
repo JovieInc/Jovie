@@ -11,7 +11,10 @@
         ]
       },
       "settings": {
-        "disableStorageReset": true
+        "disableStorageReset": true,
+        "extraHeaders": {
+          "x-synthetic-monitoring": "lighthouse"
+        }
       }
     },
     "assert": {

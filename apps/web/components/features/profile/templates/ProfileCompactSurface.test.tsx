@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import {
   act,
   fireEvent,
@@ -18,6 +16,7 @@ import {
   SPOTIFY_PROFILE_DSP,
   TIKTOK_PROFILE_LINK as tiktokLink,
 } from '@/tests/fixtures/profile-destinations';
+import { mockReleases } from '@/tests/unit/profile/fixtures/profile-compact-template';
 import { ProfileCompactSurface } from './ProfileCompactSurface';
 import { PublicProfileLayoutShell } from './PublicProfileLayoutShell';
 
@@ -32,7 +31,6 @@ vi.mock('next/link', () => ({
     readonly [key: string]: unknown;
   }) => React.createElement('a', { href, ...props }, children),
 }));
-
 const lazyOverlays = vi.hoisted(() => ({
   pending: new Map<
     string,
@@ -104,16 +102,17 @@ vi.mock(
 );
 
 vi.mock('@/features/profile/ProfileHomeRail', () => ({
-  ProfileHomeRail: ({
-    featuredAccent,
-  }: {
+  ProfileHomeRail: (props: {
     readonly featuredAccent?: { accent: string; strength: string };
+    readonly renderTrailing?: (slug: string | null) => React.ReactNode;
   }) => (
     <div
       data-testid='mock-profile-home-rail'
-      data-featured-accent={featuredAccent?.accent}
-      data-featured-strength={featuredAccent?.strength}
-    />
+      data-featured-accent={props.featuredAccent?.accent}
+      data-featured-strength={props.featuredAccent?.strength}
+    >
+      {props.renderTrailing?.(null)}
+    </div>
   ),
 }));
 
@@ -158,9 +157,8 @@ vi.mock('@/features/profile/ProfilePrimaryTabPanel', () => ({
 }));
 
 vi.mock('@/features/profile/nav/BottomTabBar', () => ({
-  BottomTabBar: ({ aboveNav }: { readonly aboveNav?: React.ReactNode }) => (
+  BottomTabBar: () => (
     <div data-testid='profile-tab-bar'>
-      {aboveNav}
       <nav data-testid='profile-bottom-nav' aria-label='Profile Navigation' />
     </div>
   ),
@@ -184,7 +182,6 @@ const mockUseIsAuthenticated = vi.hoisted(() => vi.fn(() => false));
 vi.mock('@/hooks/useIsAuthenticated', () => ({
   useIsAuthenticated: () => mockUseIsAuthenticated(),
 }));
-
 function renderSurface(
   overrides: Partial<React.ComponentProps<typeof ProfileCompactSurface>> = {}
 ) {
@@ -204,6 +201,7 @@ function renderSurface(
       onShare={vi.fn()}
       profileHref='/timwhite'
       renderInteractiveOverlays={false}
+      releases={mockReleases}
       {...overrides}
     />
   );
@@ -232,7 +230,6 @@ describe('ProfileCompactSurface', () => {
             heroImageError={false}
             isDesktopLayout={false}
             shouldRenderHeading={false}
-            profileAccentStyle={{}}
             compactSurface={
               <ProfileCompactSurface
                 artist={artist}
@@ -287,7 +284,7 @@ describe('ProfileCompactSurface', () => {
     }
   );
 
-  it('renders the floating bottom tab bar on the interactive profile', () => {
+  it('renders the tab strip on the interactive profile', () => {
     renderSurface();
 
     expect(screen.getByTestId('profile-bottom-nav')).toBeTruthy();
@@ -300,16 +297,21 @@ describe('ProfileCompactSurface', () => {
 
       const bar = screen.getByTestId('profile-proof-claim-bar');
       const cta = screen.getByTestId('profile-proof-claim-bar-cta');
-      expect(bar).toHaveClass('md:hidden', 'mb-3'); // 12px gap + 44px bar = 56px
       expect(cta).toHaveAttribute('href', '/start');
-      expect(cta).toHaveClass('text-on-media/88', 'hover:text-on-media');
+      expect(cta).toHaveClass(
+        'h-11',
+        'text-on-media/62',
+        'hover:text-on-media'
+      );
       // WCAG 2.5.3 label-content-name-mismatch: name starts with jov.ie/you.
       expect(cta.getAttribute('aria-label')).toBe(`jov.ie/you ${label}`);
       expect(cta.textContent).toBe(`jov.ie/you ${label}`);
-      // Rides inside the dock, directly above the nav, so it moves with it.
-      expect(bar.nextElementSibling).toBe(
-        screen.getByTestId('profile-bottom-nav')
-      );
+      // JOV-17925: one quiet credit line at the foot of the page, no dock.
+      const scroll = screen.getByTestId('profile-content-scroll');
+      expect(bar.parentElement).toBe(scroll);
+      expect(bar.nextElementSibling).toBeNull();
+      expect(screen.queryByTestId('profile-jovie-branding')).toBeNull();
+      expect(screen.getByTestId('profile-tab-bar').contains(bar)).toBe(false);
     }
   );
 
@@ -359,26 +361,21 @@ describe('ProfileCompactSurface', () => {
     expect(screen.queryByTestId('profile-jovie-branding')).toBeNull();
   });
 
-  it('hides the bottom tab bar in static previews so it cannot cover clipped content (JOV-7192)', () => {
-    renderSurface({ renderMode: 'preview', presentation: 'embedded' });
-
-    expect(screen.queryByTestId('profile-bottom-nav')).toBeNull();
-    expect(screen.getByTestId('profile-compact-surface')).toHaveAttribute(
-      'data-render-mode',
-      'preview'
-    );
-  });
-
-  it('exposes the interactive render mode so md+ embedded chrome still reserves the dock', () => {
-    // From md up the live profile passes presentation="embedded" and still
-    // renders the dock; the dock-reservation CSS keys off data-render-mode.
-    renderSurface({ presentation: 'embedded' });
-
-    const surface = screen.getByTestId('profile-compact-surface');
-    expect(surface).toHaveAttribute('data-presentation', 'embedded');
-    expect(surface).toHaveAttribute('data-render-mode', 'interactive');
-    expect(screen.getByTestId('profile-bottom-nav')).toBeTruthy();
-  });
+  it.each(['interactive', 'preview'] as const)(
+    'keeps the embedded %s header and shows the dock only for interactive profiles',
+    renderMode => {
+      renderSurface({ renderMode, presentation: 'embedded' });
+      const surface = screen.getByTestId('profile-compact-surface');
+      expect(surface).toHaveAttribute('data-presentation', 'embedded');
+      expect(surface).toHaveAttribute('data-render-mode', renderMode);
+      expect(screen.getByTestId('profile-identity-header')).not.toHaveClass(
+        'profile-phone-identity'
+      );
+      expect(screen.queryByTestId('profile-compact-artist')).toBeNull();
+      const dock = screen.queryByTestId('profile-bottom-nav');
+      expect(Boolean(dock)).toBe(renderMode === 'interactive');
+    }
+  );
 
   it('uses pearlQuiet top chrome without IconButton restyle classes', () => {
     mockUseIsAuthenticated.mockReturnValue(true);
@@ -619,13 +616,14 @@ describe('ProfileCompactSurface', () => {
     expect(container.querySelector('[data-mode=tour]')).toBeNull();
   });
 
-  it('reserves dock clearance from the content column on every compact mode', () => {
+  it('puts the tab strip in the page under the identity header on every compact mode (JOV-17936)', () => {
     const modes = ['profile', 'listen', 'about', 'subscribe'] as const;
 
     for (const activeMode of modes) {
       const view = renderSurface({ activeMode });
       const surface = screen.getByTestId('profile-compact-surface');
-      const column = screen.getByTestId('profile-content-scroll').parentElement;
+      const scroll = screen.getByTestId('profile-content-scroll');
+      const column = scroll.parentElement;
       const tabBar = screen.getByTestId('profile-tab-bar');
 
       if (!(column instanceof HTMLElement)) {
@@ -635,10 +633,13 @@ describe('ProfileCompactSurface', () => {
       expect(surface).toHaveAttribute('data-presentation', 'standalone');
       expect(column.parentElement).toBe(surface);
       expect(column).toHaveClass('profile-content-column');
-      expect(tabBar.parentElement).toBe(surface);
-      expect(screen.getByTestId('profile-content-scroll')).toHaveClass(
-        'profile-content-scroll-region'
+      expect(tabBar.parentElement).toBe(scroll);
+      expect(tabBar.previousElementSibling).toHaveAttribute(
+        'data-testid',
+        'profile-identity-header'
       );
+      expect(scroll).toHaveClass('profile-content-scroll-region');
+      expect(scroll.className).not.toContain('mask-');
       if (activeMode === 'profile') {
         expect(column).toHaveClass('profile-home-content-column');
       } else {
@@ -705,14 +706,5 @@ describe('ProfileCompactSurface', () => {
     // No release art and no photo: each card keeps its fixed brand hue.
     expect(panel).toHaveAttribute('data-accents', 'pulse,ion,ion,ultra');
     expect(screen.queryByTestId('profile-payments-card')).toBeNull();
-  });
-
-  it('forwards the release credits opener to the overflow menu drawer', () => {
-    const source = readFileSync(
-      resolve(__dirname, './ProfileCompactSurface.tsx'),
-      'utf8'
-    );
-    expect(source).toContain('onOpenReleaseCredits={onOpenReleaseCredits}');
-    expect(source.includes('IconButton')).toBe(true); // T2.1
   });
 });

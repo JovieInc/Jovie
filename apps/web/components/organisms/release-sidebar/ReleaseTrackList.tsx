@@ -29,6 +29,7 @@ function buildTrackSidebarData(
     id: track.id,
     title: track.title,
     slug: track.slug,
+    visitorBlocker: release.visitorBlocker,
     smartLinkPath: track.smartLinkPath,
     trackNumber: track.trackNumber,
     discNumber: track.discNumber,
@@ -46,6 +47,7 @@ function buildTrackSidebarData(
     releaseTitle: release.title,
     releaseArtworkUrl: release.artworkUrl,
     releaseId: release.id,
+    profileId: release.profileId,
   };
 }
 

@@ -163,7 +163,11 @@ export function buildMailRules(registry) {
       id: 'mail-host',
       applies: path =>
         CODE.test(path) || PY.test(path) || SHELL.test(path) || YAML.test(path),
-      pattern: new RegExp(`(?:https?://|['"\`])(?:${hosts})`, 'g'),
+      // Cloudflare's mail API shares a host with its other APIs: match the path.
+      pattern: new RegExp(
+        `(?:https?://|['"\`])(?:${hosts})|/email/sending/send(?:_raw)?\\b`,
+        'g'
+      ),
       fix: 'mail provider APIs are called only by the send gateway transport',
     },
     {
@@ -276,7 +280,7 @@ export function checkRegistry(registry) {
       );
     const lists = ['List-Unsubscribe', 'List-Unsubscribe-Post'];
     if (
-      ['lifecycle', 'broadcast', 'cold'].includes(name) &&
+      ['lifecycle', 'fan-alerts', 'broadcast', 'cold'].includes(name) &&
       (!lists.every(h => (stream.requiredHeaders ?? []).includes(h)) ||
         stream.requirePostalAddress !== true)
     )

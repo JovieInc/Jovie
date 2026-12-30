@@ -101,8 +101,8 @@ const merchModel: EntityCardModel = {
 
 const pacArtist = {
   id: 'artist-1',
-  handle: 'tim',
-  name: 'Tim White',
+  handle: 'ivo',
+  name: 'Ivo',
   image_url: '/artist.jpg',
 } as Artist;
 
@@ -631,7 +631,7 @@ describe('ProfilePacCard landscape states', () => {
     await waitFor(() => expect(card).toHaveAttribute('data-state', 'prompt'));
 
     const email = screen.getByRole('textbox', { name: /email address/i });
-    const submit = screen.getByRole('button', { name: 'Get Updates' });
+    const submit = screen.getByRole('button', { name: 'Get Alerts' });
     const dismiss = screen.getByRole('button', { name: 'Not now' });
     expect(email).toBeVisible();
     expect(email).toHaveClass('h-11');
@@ -731,12 +731,12 @@ describe('ProfilePacCard landscape states', () => {
     fireEvent.change(screen.getByRole('textbox', { name: /email address/i }), {
       target: { value: 'fan@example.com' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Get Updates' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Get Alerts' }));
 
     await waitFor(() => expect(card).toHaveAttribute('data-state', 'success'));
     expect(screen.getByText("You're in")).toBeInTheDocument();
     expect(
-      screen.getByText('Watch your inbox for Tim White updates.')
+      screen.getByText('Watch your inbox for Ivo alerts.')
     ).toBeInTheDocument();
     expect(screen.queryByText(/didn't go through/i)).toBeNull();
     expect(
@@ -778,7 +778,7 @@ describe('ProfilePacCard landscape states', () => {
       const img = art.querySelector('img');
       expect(img).toHaveAttribute(
         'data-sizes',
-        '(min-width: 1024px) 400px, 104px'
+        '(min-width: 1024px) 400px, (min-width: 768px) 360px, 92vw'
       );
       expect(img).toHaveAttribute('data-priority', 'false');
       if (renderMode === 'interactive') {
@@ -825,18 +825,20 @@ describe('ProfilePacCard landscape states', () => {
     const modeCard = card.querySelector('.profile-mode-card');
     expect(modeCard).toHaveAttribute('data-accent', 'ultra');
     expect(modeCard).toHaveAttribute('data-accent-strength', 'art');
-    expect(modeCard).toHaveClass('min-h-80');
+    // JOV-17936: the cover-led card sizes to its content.
+    expect(modeCard).toHaveAttribute('data-layout', 'lead');
+    expect(modeCard).toHaveClass('min-h-0');
     expect(card).toHaveTextContent('Featured');
     expect(
       screen.getByRole('heading', { name: 'Never Say A Word' })
     ).toBeInTheDocument();
     // Featured meta is the artist, not the release type/year.
-    expect(screen.getByText('Tim White')).toBeInTheDocument();
+    expect(screen.getByText('Ivo')).toBeInTheDocument();
     const listen = screen.getByRole('link', { name: 'Listen now' });
-    expect(listen).toHaveAttribute('href', '/tim/never-say-a-word');
+    expect(listen).toHaveAttribute('href', '/ivo/never-say-a-word');
     expect(listen).toHaveClass('h-11', 'w-full');
     // Neutral CTA face, not the glass slot.
-    expect(listen.firstElementChild).toHaveClass('h-7', 'rounded-full');
+    expect(listen.firstElementChild).toHaveClass('min-h-8', 'rounded-full');
     expect(listen.className).not.toContain('profile-glass-pill');
   });
 
@@ -852,16 +854,14 @@ describe('ProfilePacCard landscape states', () => {
       />
     );
 
-    expect(
-      screen.getByRole('heading', { name: 'Tim White' })
-    ).toBeInTheDocument();
-    expect(screen.getAllByText('Tim White')).toHaveLength(1);
-    expect(screen.queryByText('Tim White / Tim White')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Ivo' })).toBeInTheDocument();
+    expect(screen.getAllByText('Ivo')).toHaveLength(1);
+    expect(screen.queryByText('Ivo / Ivo')).toBeNull();
   });
 
   it.each([
-    ['default', 'Get Tim White updates', 'New music, shows, and merch.'],
-    ['alternate', 'The next launch, in your inbox', 'One email when Tim White'],
+    ['default', 'Get Ivo alerts', 'A short email when new music is out.'],
+    ['alternate', 'The next launch, in your inbox', 'One email when Ivo'],
   ] as const)(
     'keeps the %s featured capture form stacked and hides the art while prompting',
     async (copyArm, title, body) => {
@@ -883,7 +883,7 @@ describe('ProfilePacCard landscape states', () => {
       expect(card).not.toHaveTextContent(/\bdrops?\b/i);
       const email = screen.getByRole('textbox', { name: /email address/i });
       expect(email.closest('form')).toHaveClass('flex-col');
-      expect(screen.getByRole('button', { name: 'Get Updates' })).toHaveClass(
+      expect(screen.getByRole('button', { name: 'Get Alerts' })).toHaveClass(
         'h-11',
         'w-full'
       );

@@ -1,6 +1,10 @@
 'use client';
 
-import { INSET_PANEL_ICON_COLUMN, INSET_PANEL_ROW_LAYOUT } from '@jovie/ui';
+import {
+  getInitials,
+  INSET_PANEL_ICON_COLUMN,
+  INSET_PANEL_ROW_LAYOUT,
+} from '@jovie/ui';
 import { BrandLogo } from '@/components/atoms/BrandLogo';
 import {
   SHELL_RAIL_ICON_BOX,
@@ -150,17 +154,26 @@ export function getFooterAccountTriggerProps({
   dockStatus: UserButtonProps['dockStatus'];
 }>) {
   return {
-    'aria-label': [footerStatus.label, 'Open user menu', dockStatus?.label]
+    'aria-label': [
+      footerStatus.label,
+      'Open user menu',
+      !footerStatus.mark && getInitials(displayName),
+      dockStatus?.label,
+    ]
       .filter(Boolean)
       .join(' · '),
     'data-sidebar-footer-trigger': '',
     'data-sidebar-account': '',
     'data-communicating': Boolean(footerStatus.label) || undefined,
+    'data-sidebar-footer-logo': footerStatus.mark ? '' : undefined,
     className: cn('sidebar-footer-account', SIDEBAR_ENTRY_ROW_CLASS, 'grid'),
     children: (
       <>
         <span
-          className={cn(SIDEBAR_ENTRY_ICON_SLOT_CLASS, 'col-start-1')}
+          className={cn(
+            SIDEBAR_ENTRY_ICON_SLOT_CLASS,
+            'sidebar-footer-mark-slot col-start-1'
+          )}
           aria-hidden='true'
         >
           <span
@@ -168,7 +181,9 @@ export function getFooterAccountTriggerProps({
             data-seam=''
             aria-hidden='true'
           >
-            <Avatar src={userImageUrl} alt='' name={displayName} size='xs' />
+            {footerStatus.mark ?? (
+              <Avatar src={userImageUrl} alt='' name={displayName} size='xs' />
+            )}
           </span>
         </span>
         {dockStatus?.badges}

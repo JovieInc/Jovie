@@ -1,0 +1,30 @@
+{
+  "schema": "dsp-cassette/1",
+  "key": "v1:musicbrainz:sha256:225fc06c3726e37cd2221518c607fefdf4193ba44c7f3f5aa28ec565e79bbf94",
+  "request": {
+    "method": "GET",
+    "url": "https://musicbrainz.org/ws/2/isrc/USRC17607840?inc=url-rels&fmt=json"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body_encoding": "json",
+    "body": {
+      "recordings": [
+        {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "relations": []
+        }
+      ]
+    }
+  },
+  "meta": {
+    "recorded_at": "2026-12-08T00:00:00Z",
+    "probe_source": "synthetic",
+    "provider": "musicbrainz",
+    "schema_version": "phase2a-seed",
+    "notes": "Synthetic seed cassette derived from the existing ISRC recording. No live provider call."
+  }
+}

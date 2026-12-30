@@ -1,6 +1,6 @@
+import type { ProductShotFrame, ProductShotSpec } from './product-shot-spec';
 import productShotManifest from './product-shots.manifest.json';
 import { DESKTOP_PROFILE_READY_SELECTOR } from './profile-ready';
-import type { ScreenshotTheme, ScreenshotViewport } from './types';
 
 /**
  * Product shots: composed marketing imagery rendered from real components.
@@ -25,66 +25,11 @@ import type { ScreenshotTheme, ScreenshotViewport } from './types';
  * - Dark first; a light variant is a separate shot id when a page needs it.
  */
 
-export type ProductShotFrame = 'bare' | 'window' | 'phone';
-
-export interface ProductShotSpec {
-  readonly id: string;
-  readonly title: string;
-  /** Visible description for assistive tech. Describe the moment, not the image. */
-  readonly alt: string;
-  readonly route: string;
-  readonly viewport: ScreenshotViewport;
-  readonly theme: ScreenshotTheme;
-  readonly waitFor: string;
-  /**
-   * Elements that make up the moment. The crop is the union of their
-   * bounding boxes plus `padding`, so a shot can frame a heading and its
-   * control without wrapping product markup in a capture-only element.
-   */
-  readonly crop: readonly string[];
-  /**
-   * CSS px of surrounding UI kept around the element (default 0). Per-side
-   * values let a crop compensate for a heading's line-box leading so the
-   * visible margins balance optically.
-   */
-  readonly padding?:
-    | number
-    | {
-        readonly top: number;
-        readonly right: number;
-        readonly bottom: number;
-        readonly left: number;
-      };
-  /** Clip the crop height in CSS px (keeps tall lists to one moment). */
-  readonly maxHeight?: number;
-  readonly frame: ProductShotFrame;
-  /** Largest CSS width the shot renders at on a marketing page. */
-  readonly displayWidth: number;
-  /**
-   * Capture device scale factor. Default 2 (the minimum); `home-hero-*`
-   * shots default to 3. The image is published at exactly crop x dpr.
-   */
-  readonly dpr?: number;
-  /** Repo-relative files whose change makes this shot stale. */
-  readonly sources: readonly string[];
-  /** Marketing routes that show this shot. */
-  readonly placements: readonly string[];
-  readonly fixedNow?: string;
-  /**
-   * Narrow-screen art direction: the same moment captured from the real
-   * component at the mobile viewport, served below 48rem by `<ProductShot>`.
-   * Use it when the desktop crop would shrink type below legibility on a
-   * phone (manifest id `<id>--mobile`).
-   */
-  readonly mobile?: ProductShotVariantSpec;
-}
-
-export interface ProductShotVariantSpec {
-  readonly route?: string;
-  readonly crop: readonly string[];
-  readonly padding?: ProductShotSpec['padding'];
-  readonly displayWidth: number;
-}
+export type {
+  ProductShotFrame,
+  ProductShotSpec,
+  ProductShotVariantSpec,
+} from './product-shot-spec';
 
 export const PRODUCT_SHOT_MOBILE_SUFFIX = '--mobile';
 
@@ -97,7 +42,58 @@ const ONBOARDING =
 const PROFILE = 'apps/web/components/features/profile';
 const ONBOARDING_COPY =
   'apps/web/components/features/dashboard/organisms/onboarding-v2/shared/types.ts';
+const AUDIENCE = 'apps/web/components/features/dashboard/audience';
+const DEMO_ARTIST = 'apps/web/lib/demo-artist.ts';
+const DEMO_RELEASES = 'apps/web/lib/demo-artist-releases.ts';
+const RELEASE_LANDING = 'apps/web/app/r/[slug]/ReleaseLandingPage.tsx';
+const PAY_QR = 'img.rounded-lg';
+const AUDIENCE_CHART = '[data-testid="audience-overview-growth"]';
+const SMART_LINKS = 'apps/web/app/(marketing)/smart-links';
 const STAGE = '[data-testid="onboarding-stage-framed"]';
+
+const PROFILE_PHONE_CROP = [
+  '[data-testid="profile-compact-surface"] [data-testid="profile-identity-portrait"]',
+  '[data-testid="profile-compact-surface"] [data-testid="profile-featured-shelf-cover"]',
+] as const;
+
+/**
+ * Cropping to the whole card would scroll the portrait under the preview bar,
+ * so reach past the cover to the title and Listen now, and stop above the
+ * card's rounded bottom corners.
+ */
+const PROFILE_PHONE_PADDING = { top: 12, right: 32, bottom: 160, left: 32 };
+
+/** A /smart-links section proof (SmartLinksProofs), desktop and phone. */
+function smartLinksProofShot<const Id extends string>(shot: {
+  id: Id;
+  title: string;
+  alt: string;
+  displayWidth: number;
+  /** The wide proofs only; a phone already fits a phone. */
+  mobile?: { displayWidth: number };
+}) {
+  const crop = [`[data-testid="${shot.id}"]`];
+  const { mobile, ...rest } = shot;
+  return {
+    ...rest,
+    route: '/demo/showcase/smart-links-proofs',
+    viewport: 'desktop',
+    theme: 'dark',
+    waitFor: `${crop[0]} img`,
+    crop,
+    padding: 24,
+    frame: 'bare',
+    ...(mobile ? { mobile: { crop, padding: 16, ...mobile } } : {}),
+    sources: [
+      `${SMART_LINKS}/SmartLinksProofs.tsx`,
+      `${SMART_LINKS}/SmartLinksReleaseScreen.tsx`,
+      `${SMART_LINKS}/smartLinksDemoReleases.ts`,
+      DEMO_RELEASES,
+      'apps/web/data/marketing/smartLinksPageCopy.ts',
+    ],
+    placements: ['/smart-links'],
+  } as const satisfies ProductShotSpec;
+}
 
 export const PRODUCT_SHOTS = [
   {
@@ -150,12 +146,14 @@ export const PRODUCT_SHOTS = [
   {
     id: 'setup-share-profile',
     title: 'Share your profile',
-    alt: "The share sheet on Tim White's Jovie profile: Copy Link, Instagram Story, X, Threads and Email.",
+    alt: "The share sheet on Tim White's Jovie profile: Copy Link, Instagram Story, X and Threads.",
     route: '/demo/showcase/tim-white-profile?state=share',
     viewport: 'desktop',
     theme: 'dark',
     waitFor: '[data-testid="profile-menu-drawer"]',
     crop: ['[data-testid="profile-menu-drawer"]'],
+    // End below Threads: Email and the rounded corners sit right under it.
+    padding: { top: 0, right: 0, bottom: -44, left: 0 },
     frame: 'bare',
     displayWidth: 382,
     sources: [
@@ -194,6 +192,212 @@ export const PRODUCT_SHOTS = [
     ],
     placements: ['/artist-profiles', '/solutions/artists'],
   },
+  {
+    id: 'notifications-signup',
+    title: 'Notifications, sign-up open on the profile',
+    alt: "Ivo Lindqvist's Jovie profile with Get updates open: an email field and Submit.",
+    route: '/demo/showcase/public-profile?mode=subscribe',
+    // Desktop viewport: the compact profile renders at its 428px phone width
+    // there, which is the size the marketing phone shows it at.
+    viewport: 'desktop',
+    theme: 'dark',
+    waitFor: '[data-testid="mobile-email-input"]',
+    crop: ['[data-testid="profile-compact-surface"]'],
+    frame: 'phone',
+    displayWidth: 430,
+    sources: [
+      DEMO_ARTIST,
+      DEMO_RELEASES,
+      `${DEMO}/DemoPublicProfileSurface.tsx`,
+      `${PROFILE}/templates/ProfileCompactTemplate.tsx`,
+      `${PROFILE}/artist-notifications-cta/ProfileInlineNotificationsCTA.tsx`,
+    ],
+    placements: ['/artist-notifications'],
+  },
+  {
+    id: 'notifications-audience',
+    title: 'Notifications, the audience',
+    alt: 'The Audience screen in Jovie: 1,204 people, 86 of them joined in the last 30 days, above a chart of steady growth.',
+    route: '/demo/showcase/audience',
+    viewport: 'desktop',
+    theme: 'dark',
+    waitFor: '[data-testid="audience-overview-growth"]',
+    // The count and the chart; the list of people stays out.
+    crop: ['section[aria-labelledby="audience-overview-count"]'],
+    // The screen's own margins, so the picture sits on its real surface.
+    padding: { top: 20, right: 22, bottom: 24, left: 22 },
+    frame: 'bare',
+    displayWidth: 1168,
+    mobile: {
+      crop: ['section[aria-labelledby="audience-overview-count"]'],
+      padding: { top: 20, right: 14, bottom: 24, left: 14 },
+      displayWidth: 386,
+    },
+    sources: [
+      `${DEMO}/DemoShowcaseSurface.tsx`,
+      `${AUDIENCE}/AudienceOverview.tsx`,
+      `${AUDIENCE}/AudienceOverview.fixtures.ts`,
+      'apps/web/lib/audience/overview.ts',
+    ],
+    placements: ['/artist-notifications'],
+  },
+  {
+    id: 'notifications-release-page',
+    title: 'Notifications, one tap to listen',
+    alt: 'The Jovie release page for Night Ferry by Ivo Lindqvist: Listen on Spotify is ready to tap, with Bandcamp and Apple Music either side.',
+    route: '/demo/showcase/release-landing',
+    viewport: 'desktop',
+    theme: 'dark',
+    waitFor: '[data-testid="smart-link-artwork"]',
+    // The title down to the service dial, wide enough for the page's own
+    // cover light to fall off before the edge.
+    crop: [
+      '[data-testid="smart-link-artist-byline"]',
+      '[data-testid="action-dial-listbox"]',
+    ],
+    padding: { top: 46, right: 82, bottom: 0, left: 82 },
+    frame: 'bare',
+    displayWidth: 554,
+    sources: [
+      DEMO_ARTIST,
+      DEMO_RELEASES,
+      `${DEMO}/DemoReleaseLandingSurface.tsx`,
+      `${DEMO}/mock-release-data.ts`,
+      RELEASE_LANDING,
+    ],
+    placements: ['/artist-notifications'],
+  },
+  {
+    id: 'notifications-profile-home',
+    title: 'Notifications, the profile they come back to',
+    alt: "Ivo Lindqvist's Jovie profile: Get Updates, then the cover of the new release, Night Ferry.",
+    route: '/demo/showcase/public-profile',
+    viewport: 'mobile',
+    theme: 'dark',
+    waitFor: '[data-testid="profile-featured-shelf-cover"]',
+    // The mobile layout shows the whole card; the desktop phone card scrolls
+    // and cut the release title's second line.
+    crop: PROFILE_PHONE_CROP,
+    padding: PROFILE_PHONE_PADDING,
+    frame: 'phone',
+    displayWidth: 430,
+    sources: [
+      DEMO_ARTIST,
+      DEMO_RELEASES,
+      `${DEMO}/DemoPublicProfileSurface.tsx`,
+      `${PROFILE}/templates/ProfileCompactTemplate.tsx`,
+      `${PROFILE}/pac/ProfilePacCard.tsx`,
+    ],
+    placements: ['/artist-notifications'],
+  },
+  {
+    id: 'pay-profile-phone',
+    title: 'The profile a payer lands on',
+    alt: "Ivo Lindqvist's Jovie profile with Get Updates and his latest single, Night Ferry.",
+    route: '/demo/showcase/public-profile',
+    viewport: 'mobile',
+    theme: 'dark',
+    waitFor: '[data-testid="profile-featured-shelf-cover"]',
+    crop: PROFILE_PHONE_CROP,
+    padding: PROFILE_PHONE_PADDING,
+    frame: 'phone',
+    displayWidth: 430,
+    sources: [
+      'apps/web/lib/demo-artist.ts',
+      'apps/web/lib/demo-artist-releases.ts',
+      `${DEMO}/DemoPublicProfileSurface.tsx`,
+      `${PROFILE}/templates/ProfileCompactTemplate.tsx`,
+      `${PROFILE}/pac/ProfilePacCard.tsx`,
+    ],
+    placements: ['/pay'],
+  },
+  {
+    id: 'pay-qr-code',
+    title: 'The pay QR code',
+    alt: "The QR code for the artist's Jovie pay page, ready to download and print.",
+    // The QR card alone: Pay shows it once an account is connected, and the
+    // demo artist has none.
+    route: '/demo/showcase/earnings?view=qr',
+    viewport: 'mobile',
+    theme: 'dark',
+    waitFor: PAY_QR,
+    crop: [PAY_QR, 'p:has-text("Share your tip page") + p'],
+    padding: { top: 20, right: 12, bottom: 8, left: 12 },
+    frame: 'bare',
+    displayWidth: 430,
+    sources: [
+      'apps/web/lib/demo-artist.ts',
+      `${DEMO}/DemoShowcaseSurface.tsx`,
+      'apps/web/components/features/dashboard/organisms/EarningsTab.tsx',
+    ],
+    placements: ['/pay'],
+  },
+  {
+    id: 'pay-audience',
+    title: 'Audience count and growth',
+    alt: 'The Jovie Audience screen: 1,204 people, 86 joined in the last 30 days, and a chart of the audience growing.',
+    route: '/demo/showcase/audience',
+    viewport: 'desktop',
+    theme: 'dark',
+    waitFor: AUDIENCE_CHART,
+    // Stops above the people list, which draws initials.
+    crop: ['#audience-overview-count', AUDIENCE_CHART],
+    padding: 20,
+    frame: 'bare',
+    displayWidth: 1200,
+    sources: [
+      `${DEMO}/DemoShowcaseSurface.tsx`,
+      'apps/web/components/features/dashboard/audience/AudienceOverview.tsx',
+      'apps/web/components/features/dashboard/audience/AudienceOverview.fixtures.ts',
+    ],
+    placements: ['/pay'],
+  },
+  {
+    id: 'pay-audience-narrow',
+    title: 'Audience count and growth, narrow',
+    alt: 'The Jovie Audience screen: 1,204 people, 86 joined in the last 30 days, and a chart of the audience growing.',
+    route: '/demo/showcase/audience',
+    viewport: 'mobile',
+    theme: 'dark',
+    waitFor: AUDIENCE_CHART,
+    // Stops above the people list, which draws initials.
+    crop: ['#audience-overview-count', AUDIENCE_CHART],
+    padding: 14,
+    frame: 'bare',
+    displayWidth: 390,
+    sources: [
+      `${DEMO}/DemoShowcaseSurface.tsx`,
+      'apps/web/components/features/dashboard/audience/AudienceOverview.tsx',
+      'apps/web/components/features/dashboard/audience/AudienceOverview.fixtures.ts',
+    ],
+    placements: ['/pay'],
+  },
+  smartLinksProofShot({
+    id: 'smart-links-cover-shown',
+    title: 'Release day: cover shown',
+    alt: 'The Paper Satellites release page before it is out: the cover, and a countdown of days, hours and minutes under it.',
+    displayWidth: 328,
+  }),
+  smartLinksProofShot({
+    id: 'smart-links-out',
+    title: 'Release day: out',
+    alt: 'The same release page once it is out: Listen in Spotify, with Apple Music under it.',
+    displayWidth: 328,
+  }),
+  smartLinksProofShot({
+    id: 'smart-links-remembers',
+    title: 'The link remembers their app',
+    alt: 'The first link opens a release page and then Apple Music; a later link goes straight to Apple Music.',
+    displayWidth: 1346,
+    mobile: { displayWidth: 390 },
+  }),
+  smartLinksProofShot({
+    id: 'smart-links-every-release',
+    title: 'Every release gets its own link',
+    alt: 'Releases found from a connected Spotify account, each with Spotify, Apple Music and Deezer and its own jov.ie link.',
+    displayWidth: 1346,
+    mobile: { displayWidth: 390 },
+  }),
 ] as const satisfies readonly ProductShotSpec[];
 
 export type ProductShotId = (typeof PRODUCT_SHOTS)[number]['id'];

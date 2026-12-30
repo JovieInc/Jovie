@@ -62,6 +62,7 @@ vi.mock('@/lib/server-analytics', () => ({
 
 vi.spyOn(errorTracking, 'captureCriticalError').mockResolvedValue(undefined);
 
+import { stubCheckoutClaimState } from '@/tests/fixtures/checkout-claim-state';
 import { GET, POST } from './route';
 
 const LIST_LOCK = {
@@ -99,6 +100,7 @@ describe('checkout route survivor kills', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    stubCheckoutClaimState();
     mockGetCachedAuth.mockResolvedValue({ userId: 'user_123' });
     mockIsMaxPlanEnabled.mockReturnValue(true);
     mockIsMaxPriceId.mockReturnValue(false);
@@ -321,7 +323,9 @@ describe('checkout route survivor kills', () => {
     expect(cookieOnly.status).toBe(200);
     const [cookieCall] = mockCreateCheckoutSession.mock.calls.at(-1) ?? [];
     expect(cookieCall.idempotencyKey).not.toContain(':claim:');
-    expect(cookieCall.cancelUrl).toMatch(/\/billing\/cancel$/);
+    expect(cookieCall.cancelUrl).toMatch(
+      /\/billing\/cancel\?attempt=[a-f0-9]{32}$/
+    );
   });
 
   it('buckets idempotency with Date.now() / (5 * 60 * 1000)', async () => {
@@ -381,12 +385,14 @@ describe('checkout route survivor kills', () => {
         await post({
           priceId: 'price_123',
           source: 'onboarding',
-          returnTo: '/chat?from=onboarding',
+          returnTo: '/app/chat?from=onboarding',
         })
       ).status
     ).toBe(200);
     const [onboardingCall] = mockCreateCheckoutSession.mock.calls.at(-1) ?? [];
-    expect(onboardingCall.successUrl).toContain('/chat?from=onboarding');
-    expect(onboardingCall.successUrl).toContain('upgrade=success');
+    expect(onboardingCall.cancelUrl).toContain('/chat?from=onboarding');
+    expect(onboardingCall.successUrl).toContain(
+      '/billing/success?session_id={CHECKOUT_SESSION_ID}'
+    );
   });
 });

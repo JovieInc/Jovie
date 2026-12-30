@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "No loading state: ProfileTabPanes only lays out panes its parent already rendered; it never fetches.",
+    "error": "No error UI: the panes make no requests and render whatever ProfileCompactSurface passes, whose own panels carry their error states.",
+    "offline": "No offline UI: there is no network access in the panes; an offline visitor still swipes between the already-rendered tabs."
+  }
+}

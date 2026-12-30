@@ -63,7 +63,7 @@ describe('SupportPage', () => {
     expect(emailLink).toHaveAccessibleName('support@jov.ie');
   });
 
-  it('renders the email CTA on the canonical 28px marketing Button atom', () => {
+  it('renders the email CTA on the canonical 32px marketing Button atom', () => {
     render(<SupportPage />);
 
     const emailButton = screen.getByRole('link', { name: 'support@jov.ie' });
@@ -71,7 +71,7 @@ describe('SupportPage', () => {
     expect(emailButton).toHaveAttribute('data-size', 'marketing');
     expect(emailButton).toHaveClass(
       'h-auto',
-      'min-h-7',
+      'min-h-8',
       'before:h-full',
       'before:min-h-11',
       'before:min-w-11',
@@ -169,7 +169,7 @@ describe('SupportPage', () => {
       expect(action).toHaveAttribute('data-size', 'marketing');
       expect(action).toHaveClass(
         'h-auto',
-        'min-h-7',
+        'min-h-8',
         'before:h-full',
         'before:min-h-11',
         'before:min-w-11',

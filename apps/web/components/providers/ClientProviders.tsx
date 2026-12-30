@@ -24,6 +24,7 @@ interface ClientProvidersProps {
   readonly children: React.ReactNode;
   readonly authBootstrap?: ClientAuthBootstrap | null;
   readonly forceSignedOutDefaults?: boolean;
+  readonly serverUserId?: Promise<string | null>;
   readonly initialThemeMode?: ThemeMode;
   readonly themeNonce?: string;
   readonly skipCoreProviders?: boolean;
@@ -68,6 +69,7 @@ export function ClientProviders({
   children,
   authBootstrap = null,
   forceSignedOutDefaults = false,
+  serverUserId,
   initialThemeMode = 'dark',
   themeNonce,
   skipCoreProviders = false,
@@ -102,7 +104,10 @@ export function ClientProviders({
   }
 
   return (
-    <JovieAuthValuesProvider initialUser={initialUser}>
+    <JovieAuthValuesProvider
+      initialUser={initialUser}
+      serverUserId={serverUserId}
+    >
       <DesktopAppBootSignal />
       <DesktopNavigationBridge />
       {wrappedChildren}

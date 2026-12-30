@@ -56,7 +56,7 @@ describe('WhatShipped', () => {
     fetchMock.mockImplementation(() => new Promise<Response>(() => {}));
     const { container } = renderCard();
 
-    expect(container.querySelectorAll('.animate-pulse')).toHaveLength(2);
+    expect(container.querySelectorAll('.skeleton')).toHaveLength(2);
     expect(screen.queryByTestId('what-shipped-observation')).toBeNull();
     await expectNoA11yViolations(container);
   });
@@ -110,6 +110,9 @@ describe('WhatShipped', () => {
     expect(
       await screen.findByText('What shipped is unavailable.')
     ).toBeInTheDocument();
+    expect(
+      screen.queryByText('Nothing shipped in the last few hours.')
+    ).toBeNull();
     await expectNoA11yViolations(container);
 
     await user.click(screen.getByRole('button', { name: 'Retry' }));

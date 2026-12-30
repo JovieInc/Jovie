@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "marketing-command-palette",
   "sources": ["apps/web/app/(marketing)/product/command-palette/page.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "marketing"
 }

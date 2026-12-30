@@ -440,25 +440,5 @@
     { "provider": "youtube_shorts", "layer": "listen_page", "status": "ok" },
     { "provider": "youtube_shorts", "layer": "search_url", "status": "ok" }
   ],
-  "mapFiles": [
-    "apps/web/components/features/dashboard/organisms/dsp-presence/AddPlatformDialog.tsx",
-    "apps/web/components/features/dashboard/organisms/listen-now-form/listen-now-placeholders.ts",
-    "apps/web/components/features/dashboard/organisms/releases/release-actions.tsx",
-    "apps/web/components/features/release/SmartLinkAudioPreview.tsx",
-    "apps/web/components/jovie/components/suggested-profiles-copy.ts",
-    "apps/web/components/organisms/artist-search-palette/ArtistSearchCommandPalette.tsx",
-    "apps/web/constants/app.ts",
-    "apps/web/lib/agent-acquisition/draft-store.ts",
-    "apps/web/lib/connectors/profile-writes/destinations.ts",
-    "apps/web/lib/creator/segments.ts",
-    "apps/web/lib/deep-links.ts",
-    "apps/web/lib/discography/release-duplicate-report.ts",
-    "apps/web/lib/dsp-enrichment/types.ts",
-    "apps/web/lib/music-resolver/provider-read.ts",
-    "apps/web/lib/proof/link-drift.server.ts",
-    "apps/web/lib/share/tracked-sources.ts",
-    "apps/web/lib/social-icons/icon-data.ts",
-    "apps/web/lib/utm/share-menu-items.ts",
-    "apps/web/tests/product-screenshots/seed.ts"
-  ]
+  "mapFiles": ["apps/web/lib/deep-links.ts"]
 }

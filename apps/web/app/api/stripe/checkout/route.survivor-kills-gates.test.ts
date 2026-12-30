@@ -72,6 +72,7 @@ const sentryBreadcrumb = vi
   .spyOn(Sentry, 'addBreadcrumb')
   .mockImplementation(() => 0);
 
+import { stubCheckoutClaimState } from '@/tests/fixtures/checkout-claim-state';
 import { POST } from './route';
 
 const LIST_LOCK = {
@@ -130,6 +131,7 @@ describe('checkout route survivor kills (gates)', () => {
     vi.useFakeTimers();
     vi.setSystemTime(FIXED_NOW);
     vi.clearAllMocks();
+    stubCheckoutClaimState();
     mockGetCachedAuth.mockResolvedValue({ userId: 'user_123' });
     mockIsMaxPlanEnabled.mockReturnValue(true);
     mockIsMaxPriceId.mockReturnValue(false);
@@ -212,6 +214,7 @@ describe('checkout route survivor kills (gates)', () => {
     });
     expect(mockCaptureRevenueSpineFailure).toHaveBeenCalledWith(
       expect.objectContaining({
+        reportingOwner: 'checkout-route',
         stage: 'checkout',
         failureCode: 'configuration_missing',
         severity: 'blocked',
@@ -425,6 +428,7 @@ describe('checkout route survivor kills (gates)', () => {
     );
     expect(mockCaptureRevenueSpineFailure).toHaveBeenCalledWith(
       expect.objectContaining({
+        reportingOwner: 'checkout-route',
         stage: 'checkout',
         severity: 'blocked',
         userId: 'user_123',

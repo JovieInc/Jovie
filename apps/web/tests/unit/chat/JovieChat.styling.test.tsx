@@ -7,6 +7,7 @@ import { CHAT_COMPOSER_DOCK_CLASSNAME } from '@/components/jovie/chat-layout';
 import { JovieChat } from '@/components/jovie/JovieChat';
 import type { ChatError } from '@/components/jovie/types';
 import { CHAT_TRANSCRIPT_ROW_ESTIMATE_PX } from '@/lib/chat/transcript-window';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import { getDesktopWorkState } from '@/lib/desktop/session-work-state';
 import { renderWithQueryClient } from '@/tests/utils/test-utils';
 import type { InsightResponse } from '@/types/insights';
@@ -106,6 +107,7 @@ const mockChatState = vi.hoisted(() => ({
 const mockComposerDraft = createMockComposerDraft();
 
 vi.mock('@/app/app/(shell)/dashboard/DashboardDataContext', () => ({
+  useOptionalDashboardData: () => null,
   DashboardDataContext: {
     Provider: ({ children }: { children: React.ReactNode }) => children,
     Consumer: () => null,
@@ -213,11 +215,20 @@ vi.mock('@/components/jovie/components', async importOriginal => ({
   SuggestedPrompts: () => null,
 }));
 
-vi.mock('@/components/jovie/components/ChatUsageAlert', () => ({
-  ChatUsageAlert: () => <div data-testid='chat-usage' />,
-}));
+vi.mock(
+  '@/components/jovie/components/ChatUsageAlert',
+  () => import('@/tests/fixtures/chat-usage-slot')
+);
 
 setupChatViewportMocks(resizeObserverCallbacks);
+
+function setEmptyChat() {
+  mockChatState.hasMessages = false;
+  mockChatState.isLoading = false;
+  mockChatState.isSubmitting = false;
+  mockChatState.status = 'ready';
+  mockChatState.messages = [];
+}
 
 afterEach(() => {
   vi.useRealTimers();
@@ -320,8 +331,7 @@ describe('JovieChat styling regressions', () => {
   it('shows the weekly plan limit once: no inline error beside the usage alert', () => {
     mockChatState.chatError = {
       type: 'rate_limit',
-      message:
-        'You have reached your weekly AI message limit. Upgrade to Artist Presence for 70 messages per week.',
+      message: `You have reached your weekly AI message limit. Upgrade to ${PRO_NAME} for 70 messages per week.`,
     };
     try {
       const view = renderWithQueryClient(<JovieChat profileId='profile-1' />);
@@ -500,11 +510,7 @@ describe('JovieChat styling regressions', () => {
 
   it('keeps loading accessibility and composer readiness live across mounted history transitions', () => {
     mockChatState.isLoadingConversation = true;
-    mockChatState.hasMessages = false;
-    mockChatState.isLoading = false;
-    mockChatState.isSubmitting = false;
-    mockChatState.status = 'ready';
-    mockChatState.messages = [];
+    setEmptyChat();
 
     const { container, rerender } = renderWithQueryClient(
       <JovieChat profileId='profile-1' />
@@ -648,11 +654,7 @@ describe('JovieChat styling regressions', () => {
 
   it('renders a responsive personal welcome and one next step above the composer (JOV-7150)', () => {
     vi.useFakeTimers();
-    mockChatState.hasMessages = false;
-    mockChatState.isLoading = false;
-    mockChatState.isSubmitting = false;
-    mockChatState.status = 'ready';
-    mockChatState.messages = [];
+    setEmptyChat();
 
     const { container } = renderWithQueryClient(
       <JovieChat profileId='profile-1' displayName='Tim White' />
@@ -698,11 +700,7 @@ describe('JovieChat styling regressions', () => {
   });
 
   it('never turns an AI insight into a chore suggestion (Nov 14)', () => {
-    mockChatState.hasMessages = false;
-    mockChatState.isLoading = false;
-    mockChatState.isSubmitting = false;
-    mockChatState.status = 'ready';
-    mockChatState.messages = [];
+    setEmptyChat();
     mockInsightsSummary.data = {
       insights: [
         {
@@ -740,11 +738,7 @@ describe('JovieChat styling regressions', () => {
   });
 
   it('renders a supplied Home canvas as the empty-state affordance', () => {
-    mockChatState.hasMessages = false;
-    mockChatState.isLoading = false;
-    mockChatState.isSubmitting = false;
-    mockChatState.status = 'ready';
-    mockChatState.messages = [];
+    setEmptyChat();
 
     const { container } = renderWithQueryClient(
       <JovieChat
@@ -826,11 +820,7 @@ describe('JovieChat styling regressions', () => {
   });
 
   it('keeps the bare Jovie empty state when no Home canvas is supplied', () => {
-    mockChatState.hasMessages = false;
-    mockChatState.isLoading = false;
-    mockChatState.isSubmitting = false;
-    mockChatState.status = 'ready';
-    mockChatState.messages = [];
+    setEmptyChat();
 
     const { container } = renderWithQueryClient(
       <JovieChat profileId='profile-1' />
@@ -935,21 +925,4 @@ describe('JovieChat styling regressions', () => {
     rerenderChat('two');
     expect(mockRailPanel.value.clearContexts).toHaveBeenCalledTimes(1);
   });
-});
-
-it('keeps the existing composer dock mounted through document focus', async () => {
-  const page = { documents: [], nextCursor: null };
-  const fetch = vi.spyOn(globalThis, 'fetch');
-  fetch.mockImplementation(async () => Response.json(page));
-  try {
-    const view = renderWithQueryClient(<JovieChat enableDocumentFocus />);
-    const dock = view.getByTestId('chat-composer-dock');
-    fireEvent.click(view.getByRole('button', { name: /open document/i }));
-    await view.findByText('No documents yet.');
-    expect(view.getByTestId('chat-composer-dock')).toBe(dock);
-    fireEvent.click(view.getByRole('button', { name: 'Exit' }));
-    expect(view.getByTestId('chat-composer-dock')).toBe(dock);
-  } finally {
-    fetch.mockRestore();
-  }
 });

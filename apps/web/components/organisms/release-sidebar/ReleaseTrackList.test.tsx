@@ -31,10 +31,14 @@ describe('ReleaseTrackList certification', () => {
   });
   it('plays and opens a track with the correct identity', async () => {
     const user = userEvent.setup();
+    const visitorBlocker = {
+      message: 'Page private. Add a cover',
+      href: '/app/library',
+    };
     const onTrackClick = vi.fn();
     const { container } = render(
       <ReleaseTrackList
-        release={release}
+        release={{ ...release, visitorBlocker }}
         tracksOverride={[track]}
         onTrackClick={onTrackClick}
       />
@@ -49,7 +53,14 @@ describe('ReleaseTrackList certification', () => {
       })
     );
     expect(onTrackClick).toHaveBeenCalledWith(
-      expect.objectContaining({ id: track.id, title: track.title })
+      expect.objectContaining({
+        id: track.id,
+        title: track.title,
+        visitorBlocker,
+        profileId: release.profileId,
+        releaseId: release.id,
+        smartLinkPath: track.smartLinkPath,
+      })
     );
     await expectNoA11yViolations(container);
   });

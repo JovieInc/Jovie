@@ -4,8 +4,11 @@ import { ONBOARDING_CHECKOUT_CAPTURE_ROUTE } from './pr-visual-capture-onboardin
 const COMPONENT_CHECKER_PREFIX = '/exp/component-checker?id=';
 export const COMPONENT_CHECKER_CAPTURE_ROUTE = `${COMPONENT_CHECKER_PREFIX}marketing-hero`;
 
+const OPERATOR_PAGE = /^\/app\/ov(?:[/?]|$)/u;
+
 export function captureFixturePersona(route) {
-  if (route.startsWith(COMPONENT_CHECKER_PREFIX)) return 'admin';
+  if (route.startsWith(COMPONENT_CHECKER_PREFIX) || OPERATOR_PAGE.test(route))
+    return 'admin';
   return route.startsWith('/app/') ||
     route === BILLING_SUCCESS_CAPTURE_ROUTE ||
     route === ONBOARDING_CHECKOUT_CAPTURE_ROUTE

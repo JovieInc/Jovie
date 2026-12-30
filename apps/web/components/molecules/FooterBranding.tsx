@@ -3,7 +3,6 @@ import type { CSSProperties, ReactNode } from 'react';
 import { BrandLogo } from '@/components/atoms/BrandLogo';
 import { Logo } from '@/components/atoms/Logo';
 import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
-import { Mark } from '@/lib/brand/primitives';
 import { cn } from '@/lib/utils';
 
 interface FooterBrandingProps {
@@ -38,12 +37,7 @@ function renderLogoMark(
   }
 
   if (mark === 'brand') {
-    return (
-      <>
-        <Mark size={16} className='h-4 w-4' />
-        <span>Powered by Jovie</span>
-      </>
-    );
+    return <span>Powered by Jovie</span>;
   }
 
   if (mark === 'text') {

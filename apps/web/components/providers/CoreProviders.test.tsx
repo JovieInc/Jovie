@@ -17,7 +17,6 @@ describe('getCoreProviderVariant', () => {
   it('returns full for authenticated app route groups', () => {
     expect(getCoreProviderVariant('/app/dashboard')).toBe('full');
     expect(getCoreProviderVariant('/account')).toBe('full');
-    expect(getCoreProviderVariant('/artist-selection')).toBe('full');
     expect(getCoreProviderVariant('/billing')).toBe('full');
     expect(getCoreProviderVariant('/sso-callback')).toBe('full');
     expect(getCoreProviderVariant('/onboarding')).toBe('full');
@@ -126,6 +125,14 @@ vi.mock('@jovie/ui', () => ({
     </div>
   ),
 }));
+it('puts every loading block on one clock', () => {
+  const light = { animationName: 'skeleton-light', startTime: 840 };
+  Object.assign(document, { getAnimations: () => [light] });
+  render(<CoreProviders>App</CoreProviders>);
+  expect(light.startTime).toBe(0);
+  Reflect.deleteProperty(document, 'getAnimations');
+});
+
 it('gives the theme bootstrap the CSP nonce', () => {
   render(
     <CoreProviders themeNonce='fixture-nonce'>

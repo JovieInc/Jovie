@@ -290,6 +290,12 @@ function deezerAlbumFrom(
   const artists = contributors.length > 0 ? contributors : [lead];
   return {
     provider: 'deezer',
+    ...(typeof item.nb_tracks === 'number'
+      ? { trackCount: item.nb_tracks }
+      : {}),
+    ...(item.record_type === 'compile' || item.record_type === 'compilation'
+      ? { isCompilation: true }
+      : {}),
     title,
     artist: artists.join(', '),
     artists,
@@ -313,6 +319,7 @@ export async function deezerAlbumsByUpc(
         health
       )
     );
+    if (health?.statuses().deezer === 'rate_limited') break;
     const row = record(item);
     if (!row || row.type !== 'album') continue;
     const reported = text(row.upc);

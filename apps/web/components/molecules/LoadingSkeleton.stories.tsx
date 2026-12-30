@@ -118,7 +118,7 @@ export const ReducedMotion: Story = {
           How it works:
         </p>
         <ul className='list-disc space-y-1 pl-5 text-sm text-secondary-token'>
-          <li>Animated shimmer effect for most users</li>
+          <li>One light crosses all loading shapes together</li>
           <li>
             Canonical base fill when prefers-reduced-motion is enabled (no
             animation)

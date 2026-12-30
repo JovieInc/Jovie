@@ -122,6 +122,24 @@ export function buildTaskSections(
 }
 
 /** The order rows appear on screen, for keyboard next/previous. */
+/**
+ * Tasks whose title or release contains every word of `query`, case- and
+ * accent-insensitive. An empty query keeps every task.
+ */
+export function filterTasksByQuery(
+  tasks: ReadonlyArray<TaskView>,
+  query: string
+): TaskView[] {
+  const fold = (value: string) =>
+    value.normalize('NFKD').replace(/\p{M}/gu, '').toLocaleLowerCase();
+  const words = fold(query).split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [...tasks];
+  return tasks.filter(task => {
+    const haystack = fold(`${task.title} ${task.releaseTitle ?? ''}`);
+    return words.every(word => haystack.includes(word));
+  });
+}
+
 export function flattenTaskSections(
   sections: TaskSections,
   options: Readonly<{

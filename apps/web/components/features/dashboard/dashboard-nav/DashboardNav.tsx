@@ -371,16 +371,15 @@ export function DashboardNav({
             // with the Home nav row (exact name "Home").
             label={homeAttentionLabel(
               inboxNavigation?.state,
-              inboxNavigation?.state === 'available'
-                ? (inboxNavigation.pendingCount ?? 0)
-                : 0
+              inboxNavigation?.pendingCount,
+              inboxNavigation?.minimumPendingCount
             )}
             itemId={homeNavItem.id}
             attention={inboxNavigation?.state ?? 'unknown'}
             pendingCount={
               inboxNavigation?.state === 'available'
-                ? (inboxNavigation.pendingCount ?? 0)
-                : 0
+                ? (inboxNavigation.pendingCount ?? undefined)
+                : undefined
             }
             navigationPending={pendingNavigation?.itemId === homeNavItem.id}
             onClick={event => handleCommandClick(event, homeNavItem)}
@@ -474,14 +473,14 @@ export function DashboardNav({
                     searchParams.get('panel') !== 'profile'
                   }
                   recentChats={threadsVisible ? recentChats : null}
-                  pending={pendingNavigation?.itemId === chatNavItem.id}
+                  pendingItemId={pendingNavigation?.itemId}
                   onActivate={event => handleCommandClick(event, chatNavItem)}
                 />
               ) : !headerOwnsInbox || (isDemo && searchSurface) ? (
                 commandSlot
               ) : null}
               <SidebarGroupContent
-                className={penRail ? 'pt-2' : 'pb-2 pt-5 lg:pt-px'}
+                className={penRail ? 'pt-0' : 'pb-2 pt-5 lg:pt-px'}
               >
                 {navSections.map(section => (
                   <div key={section.key} data-nav-section={section.key}>

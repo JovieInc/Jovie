@@ -1,5 +1,10 @@
 import { z } from 'zod';
 
+import {
+  MUSIC_DEGRADED_REASONS,
+  MUSIC_DEGRADED_SOURCES,
+} from './degraded-contract';
+
 export const musicResolveSchema = z
   .object({
     kind: z.enum(['artist', 'track', 'album']).default('artist'),
@@ -38,6 +43,16 @@ export const musicResolveOutputSchema = z
     isrc: nullableText,
     upc: nullableText,
     mbid: nullableText,
+    degraded: z
+      .array(
+        z
+          .object({
+            source: z.enum(MUSIC_DEGRADED_SOURCES),
+            reason: z.enum(MUSIC_DEGRADED_REASONS),
+          })
+          .strict()
+      )
+      .optional(),
     links: z.array(
       z
         .object({

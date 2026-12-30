@@ -94,7 +94,7 @@ export async function claimNotification(
 export async function updateNotificationStatus(
   notificationId: string,
   now: Date,
-  status: 'sent' | 'failed' | 'cancelled',
+  status: 'pending' | 'sent' | 'failed' | 'cancelled',
   error: string | null | undefined,
   guard: StatusWriteGuard
 ): Promise<boolean> {
@@ -102,6 +102,9 @@ export async function updateNotificationStatus(
     .update(fanReleaseNotifications)
     .set({
       status,
+      ...(status === 'pending' && {
+        scheduledFor: new Date(now.getTime() + 15 * 60_000),
+      }),
       sentAt: status === 'sent' ? now : null,
       error: error ?? null,
       updatedAt: now,

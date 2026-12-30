@@ -1,5 +1,5 @@
 import { screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ChatStepLimitAffordance } from '@/components/jovie/components/ChatStepLimitAffordance';
 import {
   createInitialChatTimelineState,
@@ -59,11 +59,12 @@ describe('chat terminal states', () => {
     });
   });
 
-  describe('failed artifact cards', () => {
-    it('renders a failed album-art artifact card with retry', () => {
+  describe('failed steps', () => {
+    it('renders a failed album-art step with retry', () => {
       fastRender(
         <ToolPartsRenderer
           variant='chat'
+          onRetry={vi.fn()}
           profileId='profile_1'
           parts={[
             {
@@ -83,21 +84,22 @@ describe('chat terminal states', () => {
       );
 
       expect(
-        screen.getByTestId('chat-artifact-error-card')
-      ).toBeInTheDocument();
-      expect(screen.getByText('Album Art Failed')).toBeInTheDocument();
-      expect(
-        screen.getByText('Image provider unavailable.')
+        screen.getByRole('button', { expanded: true })
       ).toBeInTheDocument();
       expect(
-        screen.getByRole('button', { name: 'Try again' })
+        screen.getByText("Couldn't create your album art")
+      ).toBeInTheDocument();
+      expect(screen.getByText(/temporarily unavailable/i)).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Try Again' })
       ).toBeInTheDocument();
     });
 
-    it('renders a failed pitch artifact card with retry', () => {
+    it('omits retry for a pitch failure without retry permission', () => {
       fastRender(
         <ToolPartsRenderer
           variant='chat'
+          onRetry={vi.fn()}
           parts={[
             {
               type: 'dynamic-tool',
@@ -111,13 +113,15 @@ describe('chat terminal states', () => {
       );
 
       expect(
-        screen.getByTestId('chat-artifact-error-card')
+        screen.getByRole('button', { expanded: true })
       ).toBeInTheDocument();
-      expect(screen.getByText('Pitch Generation Failed')).toBeInTheDocument();
-      expect(screen.getByText('Pitch model timed out.')).toBeInTheDocument();
+      expect(screen.getByText("Couldn't write your pitch")).toBeInTheDocument();
       expect(
-        screen.getByRole('button', { name: 'Try again' })
+        screen.getByText('Jovie could not finish this action.')
       ).toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: 'Try Again' })
+      ).not.toBeInTheDocument();
     });
   });
 

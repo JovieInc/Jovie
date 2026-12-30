@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
@@ -24,6 +24,31 @@ describe('ProfileDrawerShell', () => {
       );
       expect(screen.getByTestId('profile-drawer')).toBeInTheDocument();
       await expectNoA11yViolations(container);
+    }
+  );
+
+  // JOV-18016: 10px subtitles fail the 11px product-shot text minimum.
+  it.each([
+    { header: 'root', props: {} },
+    { header: 'direct', props: { navigationLevel: 'direct' as const } },
+    { header: 'secondary', props: { navigationLevel: 'secondary' as const } },
+  ])(
+    'keeps the $header subtitle as a screen reader description',
+    ({ props }) => {
+      render(
+        <ProfileDrawerShell
+          open
+          onOpenChange={vi.fn()}
+          title='Share Profile'
+          subtitle='Copy the link or post it anywhere.'
+          {...props}
+        >
+          <p>Copy Link</p>
+        </ProfileDrawerShell>
+      );
+      expect(
+        screen.getByText('Copy the link or post it anywhere.')
+      ).toHaveClass('sr-only');
     }
   );
 
@@ -153,5 +178,38 @@ describe('ProfileDrawerShell', () => {
       'dialog'
     );
     expect(container.querySelector('dialog')).toBeNull();
+  });
+
+  it('keeps focus in a fast reopen when the last close hands focus back late', () => {
+    vi.useFakeTimers();
+    const trigger = document.createElement('button');
+    document.body.appendChild(trigger);
+    const shell = (open: boolean) => (
+      <ProfileDrawerShell
+        open={open}
+        onOpenChange={vi.fn()}
+        title='Menu'
+        anchorRef={{ current: trigger }}
+      >
+        <button type='button'>Share</button>
+      </ProfileDrawerShell>
+    );
+    try {
+      const view = render(shell(true));
+      expect(document.querySelector('.profile-drawer-shell-handle')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+
+      view.rerender(shell(false));
+      view.rerender(shell(true));
+      expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+
+      act(() => {
+        vi.runAllTimers();
+      });
+      expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+    } finally {
+      vi.useRealTimers();
+      trigger.remove();
+    }
   });
 });

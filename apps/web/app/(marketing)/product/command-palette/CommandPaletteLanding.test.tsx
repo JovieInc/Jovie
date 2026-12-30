@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -25,6 +25,7 @@ vi.mock('next/image', () => ({
 }));
 
 import { COMMAND_PALETTE_COPY } from '@/data/commandPaletteCopy';
+import { splitSupport } from '../ProductFeatureLanding';
 import { CommandPaletteLanding } from './CommandPaletteLanding';
 
 describe('CommandPaletteLanding', () => {
@@ -34,7 +35,10 @@ describe('CommandPaletteLanding', () => {
 
     const hero = screen.getByTestId('marketing-section-hero');
     expect(hero.tagName).toBe('SECTION');
-    expect(hero).toHaveAttribute('data-marketing-variant', 'centered-stage');
+    expect(hero).toHaveAttribute(
+      'data-marketing-variant',
+      'split-screenshot-right'
+    );
     expect(hero).toHaveAttribute(
       'data-marketing-owner',
       'apps/web/app/(marketing)/product/command-palette/CommandPaletteLanding.tsx'
@@ -46,7 +50,10 @@ describe('CommandPaletteLanding', () => {
     expect(heading).toHaveAttribute('data-wrap', 'editorial-title');
     expect(heading).toHaveClass('text-balance');
     expect(heading.className).not.toMatch(/line-clamp/);
-    expect(screen.getByText(COMMAND_PALETTE_COPY.support)).toBeVisible();
+    // The first sentence leads the hero; the rest follows below it.
+    const support = splitSupport(COMMAND_PALETTE_COPY.support);
+    expect(within(hero).getByText(support.lead)).toBeVisible();
+    if (support.rest) expect(screen.getByText(support.rest)).toBeVisible();
 
     const palette = screen.getByTestId('shared-command-palette');
     expect(palette).toBeVisible();

@@ -103,7 +103,10 @@ describe('WaitlistPage', () => {
     const result = await WaitlistPage();
 
     expect(result.type.name).toBe('WaitlistRouteWithContract');
-    expect(result.props.children.type).toBe(WaitlistPublicLanding);
+    expect(result.props.children.type).toBe('main');
+    expect(result.props.children.props.children.type).toBe(
+      WaitlistPublicLanding
+    );
     expect(mockRedirect).not.toHaveBeenCalled();
     expect(mockNotFound).not.toHaveBeenCalled();
     expect(mockResolveUserState).toHaveBeenCalledWith({
@@ -118,7 +121,9 @@ describe('WaitlistPage', () => {
 
     await expect(WaitlistPage()).rejects.toThrow('NEXT_REDIRECT');
     expect(mockResolveUserState).not.toHaveBeenCalled();
-    expect(mockRedirect).toHaveBeenCalledExactlyOnceWith('/claim?plan=pro');
+    expect(mockRedirect).toHaveBeenCalledExactlyOnceWith(
+      '/start?plan=pro&interval=month'
+    );
   });
 
   test('renders the waitlist receipt without reading waitlist when the gate is off (JOV-6449)', async () => {

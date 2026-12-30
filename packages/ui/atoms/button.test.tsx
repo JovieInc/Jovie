@@ -157,7 +157,7 @@ describe('Button', () => {
     const btn = screen.getByRole('button');
     expect(btn).toHaveAttribute('data-variant', 'primary');
     expect(btn).toHaveAttribute('data-size', 'md');
-    expect(btn.className).toContain('min-h-7');
+    expect(btn.className).toContain('min-h-8');
     expect(btn.className).toContain('text-xs');
     expect(btn.className).toContain('bg-btn-primary');
   });
@@ -170,11 +170,11 @@ describe('Button', () => {
     );
     const btn = screen.getByRole('button');
     expect(btn.className).toContain('bg-btn-secondary');
-    expect(btn.className).toContain('min-h-7');
+    expect(btn.className).toContain('min-h-8');
   });
 
   it('locks the ActionButton contract while allowing native text growth', () => {
-    expect(ACTION_BUTTON_VISIBLE_HEIGHT_PX).toBe(28);
+    expect(ACTION_BUTTON_VISIBLE_HEIGHT_PX).toBe(32);
     expect(ACTION_BUTTON_MOBILE_HIT_TARGET_PX).toBe(44);
     expect(ACTION_BUTTON_LABEL_WEIGHT).toBe(510);
     expect(ACTION_BUTTON_RADIUS_PX).toBe(999);
@@ -184,35 +184,14 @@ describe('Button', () => {
       '[font-weight:var(--font-weight-medium)]',
       'rounded-full',
       'h-auto',
-      'min-h-7',
+      'min-h-8',
       'before:h-full',
       'before:min-h-11',
       'before:min-w-11'
     );
-    for (const fixedHeight of ['h-8', 'min-h-8']) {
+    for (const fixedHeight of ['h-8', 'min-h-7']) {
       expect(control).not.toHaveClass(fixedHeight);
     }
-  });
-
-  it('keeps the marketing text contract at 28px visible inside a 44px target', () => {
-    render(
-      <Button variant='primary' size='marketing'>
-        Join the waitlist
-      </Button>
-    );
-
-    const btn = screen.getByRole('button', { name: 'Join the waitlist' });
-    expect(btn).toHaveAttribute('data-size', 'marketing');
-    expect(btn.className.split(' ')).toContain('h-auto');
-    expect(btn.className.split(' ')).not.toContain('h-7');
-    expect(btn.className).toContain('before:h-full');
-    expect(btn.className).toContain('min-h-7');
-    expect(btn.className).toContain('before:min-h-11');
-    expect(btn.className).toContain('before:min-w-11');
-    expect(btn.className).toContain('before:w-full');
-    expect(btn.className).toContain('rounded-full');
-    expect(btn.className).not.toMatch(/(?:^|\s)h-11(?:\s|$)/);
-    expect(btn.className).not.toMatch(/(?:^|\s)h-8(?:\s|$)/);
   });
 
   it('makes every text size an equivalent control for primary and secondary', () => {
@@ -227,7 +206,7 @@ describe('Button', () => {
       const controls = screen.getAllByRole('button');
       expect(new Set(controls.map(control => control.className)).size).toBe(1);
       for (const control of controls) {
-        expect(control.className).toContain('min-h-7');
+        expect(control.className).toContain('min-h-8');
         expect(control.className).toContain('px-2.5');
         expect(control.className).toContain('text-xs');
         expect(control.className).toContain('before:min-h-11');
@@ -247,7 +226,7 @@ describe('Button', () => {
     }
   });
 
-  it('keeps text-link actions at the canonical 28px visible / 44px hit geometry', () => {
+  it('keeps text-link actions at the canonical 32px visible / 44px hit geometry', () => {
     for (const size of ['sm', 'marketing', 'md', 'lg'] as const) {
       const { unmount } = render(
         <Button variant='link' size={size}>
@@ -256,7 +235,7 @@ describe('Button', () => {
       );
       const linkAction = screen.getByRole('button', { name: 'Open Library' });
 
-      expect(linkAction).toHaveClass('h-auto', 'min-h-7');
+      expect(linkAction).toHaveClass('h-auto', 'min-h-8');
       expect(linkAction.className).toContain('before:h-full');
       expect(linkAction.className).toContain('before:min-h-11');
       expect(linkAction.className).toContain('before:min-w-11');
@@ -487,6 +466,7 @@ describe('Button', () => {
       </Button>
     );
     expect(screen.getByRole('link')).toBeInTheDocument();
+    expect(screen.getByRole('link')).toHaveClass('gap-1.5');
   });
 
   it.each(['disabled', 'loading'] as const)(

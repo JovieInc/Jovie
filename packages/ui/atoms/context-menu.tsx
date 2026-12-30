@@ -1,14 +1,14 @@
 'use client';
 
 import * as ContextMenuPrimitive from '@radix-ui/react-context-menu';
-import { Check, ChevronRight, Circle } from 'lucide-react';
+import { Check, ChevronRight } from 'lucide-react';
 import * as React from 'react';
 
 import {
-  CHECKBOX_RADIO_ITEM_BASE,
   CONTEXT_MENU_PLACEMENT,
   CONTEXT_TRANSFORM_ORIGIN,
   contextMenuContentClasses,
+  MENU_CHECK_SLOT,
   MENU_ITEM_BASE,
   MENU_ITEM_DESTRUCTIVE,
   MENU_LABEL_BASE,
@@ -167,16 +167,16 @@ const ContextMenuCheckboxItem = React.forwardRef<
 >(({ className, children, checked, ...props }, ref) => (
   <ContextMenuPrimitive.CheckboxItem
     ref={ref}
-    className={cn(CHECKBOX_RADIO_ITEM_BASE, className)}
+    className={cn(MENU_ITEM_BASE, className)}
     checked={checked}
     {...props}
   >
-    <span className='absolute start-2 flex h-3 w-3 items-center justify-center'>
+    {children}
+    <span className={MENU_CHECK_SLOT}>
       <ContextMenuPrimitive.ItemIndicator>
-        <Check className='h-3.5 w-3.5' />
+        <Check aria-hidden='true' />
       </ContextMenuPrimitive.ItemIndicator>
     </span>
-    {children}
   </ContextMenuPrimitive.CheckboxItem>
 ));
 ContextMenuCheckboxItem.displayName =
@@ -188,15 +188,15 @@ const ContextMenuRadioItem = React.forwardRef<
 >(({ className, children, ...props }, ref) => (
   <ContextMenuPrimitive.RadioItem
     ref={ref}
-    className={cn(CHECKBOX_RADIO_ITEM_BASE, className)}
+    className={cn(MENU_ITEM_BASE, className)}
     {...props}
   >
-    <span className='absolute start-2 flex h-3 w-3 items-center justify-center'>
+    {children}
+    <span className={MENU_CHECK_SLOT}>
       <ContextMenuPrimitive.ItemIndicator>
-        <Circle className='h-1.5 w-1.5 fill-current' />
+        <Check aria-hidden='true' />
       </ContextMenuPrimitive.ItemIndicator>
     </span>
-    {children}
   </ContextMenuPrimitive.RadioItem>
 ));
 ContextMenuRadioItem.displayName = ContextMenuPrimitive.RadioItem.displayName;

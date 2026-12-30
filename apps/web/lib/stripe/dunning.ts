@@ -1,15 +1,6 @@
-/**
- * Dunning and Recovery Service
- *
- * Handles payment failure notifications and recovery emails.
- * Integrates with the Stripe webhook handler to send appropriate emails.
- *
- * Dunning Flow:
- * 1. First payment failure: Send initial notice
- * 2. Second failure: Send follow-up with increased urgency
- * 3. Third+ failure: Send final notice before cancellation
- * 4. Payment recovery: Send confirmation that access is restored
- */
+/** Payment failures use the portal. Recovery is handled by the invoice receipt. */
+import { BASE_URL } from '@/constants/domains';
+import { APP_ROUTES } from '@/constants/routes';
 
 import 'server-only';
 import { eq, or } from 'drizzle-orm';
@@ -119,20 +110,6 @@ function getPlanName(priceId?: string): string {
 }
 
 /**
- * Calculate days remaining based on Stripe's dunning schedule
- * Stripe typically retries for 3-4 weeks before cancelling
- */
-function calculateDaysRemaining(attemptCount: number): number {
-  // Stripe's default schedule: retries at day 1, 3, 5, 7
-  // After ~7 days, subscription is cancelled if still unpaid
-  // Adjust this based on your Stripe dunning settings
-  const maxDays = 7;
-  const daysPerAttempt = 2;
-  const daysUsed = Math.min(attemptCount * daysPerAttempt, maxDays);
-  return Math.max(1, maxDays - daysUsed);
-}
-
-/**
  * Send a payment failed notification email
  */
 export async function sendPaymentFailedEmail(
@@ -154,7 +131,7 @@ export async function sendPaymentFailedEmail(
       try {
         const portalSession = await createBillingPortalSession({
           customerId: info.customerId,
-          returnUrl: `${process.env.NEXT_PUBLIC_APP_URL}/app/billing`,
+          returnUrl: BASE_URL + APP_ROUTES.SETTINGS_BILLING,
         });
         portalUrl = portalSession.url ?? undefined;
       } catch {
@@ -170,7 +147,6 @@ export async function sendPaymentFailedEmail(
       planName: getPlanName(info.priceId),
       invoiceId: info.invoiceId,
       portalUrl,
-      daysRemaining: calculateDaysRemaining(info.attemptCount),
     };
 
     const provider = getEmailProvider();

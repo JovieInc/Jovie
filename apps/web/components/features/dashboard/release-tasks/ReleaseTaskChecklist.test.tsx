@@ -95,13 +95,31 @@ describe('ReleaseTaskChecklist', () => {
     vi.clearAllMocks();
   });
 
+  it('keeps a permission-denied read distinct from an empty checklist', async () => {
+    const refetch = vi.fn();
+    mocks.tasksQuery.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      refetch,
+      error: { status: 403 },
+    });
+    render(wrap(<ReleaseTaskChecklist releaseId='release-1' variant='full' />));
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Could not load tasks'
+    );
+    expect(screen.queryByRole('button', { name: /generate/i })).toBeNull();
+    await userEvent
+      .setup()
+      .click(screen.getByRole('button', { name: 'Retry' }));
+    expect(refetch).toHaveBeenCalledOnce();
+  });
   it('shows a skeleton while tasks load', async () => {
     withTasks(undefined, true);
     const { container } = render(
       wrap(<ReleaseTaskChecklist releaseId='release-1' variant='full' />)
     );
 
-    expect(container.querySelectorAll('.animate-pulse')).toHaveLength(6);
+    expect(container.querySelectorAll('.skeleton')).toHaveLength(6);
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
@@ -127,9 +145,9 @@ describe('ReleaseTaskChecklist', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('shows the past-release state when the query failed for a released record', async () => {
+  it('offers generation for a confirmed empty past release', async () => {
     const user = userEvent.setup();
-    withTasks(undefined);
+    withTasks([]);
     const { container } = render(
       wrap(
         <ReleaseTaskChecklist

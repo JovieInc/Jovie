@@ -1,7 +1,11 @@
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { evaluateDraftStackPolicy } from '../../invariants/draft-stack-policy.mjs';
 import {
   confirmStackParent,
+  finalizeStackChildPr,
   guardOpenPublication,
   stackPublicationBody,
 } from '../pr-open-stack.mjs';
@@ -9,7 +13,6 @@ import {
   assertStackPublicationAllowed,
   gitRebaseUpdateRefs,
   hasNativeStackContract,
-  linkPullRequestToStack,
   renderNativeStackBlock,
   STACK_HEADING,
   STACK_MAX_DEPTH,
@@ -96,28 +99,6 @@ it.each(['CLOSED', 'MERGED', 'moved', 'OPEN'])(
   }
 );
 
-it.each([null, 42])('links a native child with parent stack %s', stack => {
-  const calls = [];
-  const github = (_, args, opts) => {
-    if (args[0] === 'pr')
-      return {
-        status: 0,
-        stderr: '',
-        stdout: JSON.stringify(args[2] === '1' ? root : child),
-      };
-    if (!opts) return { status: 0, stderr: '', stdout: JSON.stringify(stack) };
-    calls.push([args[1], JSON.parse(opts.input).pull_requests]);
-    return { status: 0, stderr: '', stdout: '{"number":42}' };
-  };
-  linkPullRequestToStack(github, '.', 1, 2);
-  expect(calls).toEqual([
-    [
-      `repos/JovieInc/Jovie/stacks${stack ? '/42/add' : ''}`,
-      stack ? [2] : [1, 2],
-    ],
-  ]);
-});
-
 it('restacks with update-refs and an explicit lease', () => {
   const calls = [];
   const sha = 'a'.repeat(40);
@@ -143,6 +124,142 @@ it('restacks with update-refs and an explicit lease', () => {
     'child',
   ]);
   expect(calls[1]).toContain(`--force-with-lease=refs/heads/child:${sha}`);
+});
+
+/** Just enough of GitHub for one stack: pulls by number or head, stacks, edits. */
+function fakeGithub(pulls, { stacks = [], linkStatus = 0 } = {}) {
+  const writes = [];
+  const ok = value => ({
+    status: 0,
+    stderr: '',
+    stdout: typeof value === 'string' ? value : JSON.stringify(value),
+  });
+  const github = (_cwd, args) => {
+    const route = args.find(arg => arg.startsWith('repos/')) ?? '';
+    if (args[0] === 'pr' && args[1] === 'view')
+      return ok(pulls.find(pr => String(pr.number) === args[2]));
+    if (args[0] === 'pr' && args[1] === 'edit') {
+      writes.push('edit');
+      return ok('');
+    }
+    const head = /head=JovieInc:(.+)$/.exec(route)?.[1];
+    if (head)
+      return ok(
+        pulls.filter(pr => pr.headRefName === decodeURIComponent(head))
+      );
+    if (args.includes('PATCH')) {
+      const body = args.at(-1).replace(/^body=/, '');
+      writes.push({ patch: route, body });
+      return ok('{}');
+    }
+    if (/\/stacks/.test(route)) {
+      writes.push({
+        link: route.split('/Jovie/')[1],
+        prs: args
+          .filter(arg => arg.startsWith('pull_requests[]='))
+          .map(arg => Number(arg.split('=')[1])),
+      });
+      return { ...ok('{}'), status: linkStatus, stderr: 'HTTP 422' };
+    }
+    const number = Number(route.split('/').at(-1));
+    if (args.at(-1).includes('.stack.number'))
+      return ok(
+        String(stacks.find(stack => stack.prs.includes(number))?.number ?? '')
+      );
+    const pr = pulls.find(item => item.number === number);
+    return ok(`${pr.authorLogin}\t${pr.createdAt}`);
+  };
+  return { github, writes };
+}
+
+const sha = 'a'.repeat(40);
+const layer = (number, parent) => ({
+  number,
+  title: `layer ${number}`,
+  body: 'work',
+  state: 'OPEN',
+  isDraft: parent !== undefined,
+  baseRefName: parent ? `feat/${parent}` : 'main',
+  headRefName: `feat/${number}`,
+  headRefOid: sha,
+  createdAt: new Date().toISOString(),
+  authorLogin: 'claude[bot]',
+});
+
+describe('opening a stack', () => {
+  it('names the root integrator and deadline itself', () => {
+    const { github, writes } = fakeGithub([layer(1)]);
+    const args = { cmd: 'open', base: 'main', stackOn: 1 };
+    guardOpenPublication(github, '.', args, 'head');
+    expect(args).toMatchObject({ base: 'feat/1', draft: true });
+    expect(writes).toHaveLength(1);
+    expect(writes[0].body).toContain('<!-- stack-integrator: claude -->');
+    expect(writes[0].body).toContain(
+      '<!-- stack-deadline: 2026-12-20T00:00:00.000Z -->'
+    );
+  });
+
+  it('refuses a root older than the seven-day deadline', () => {
+    const old = { ...layer(1), createdAt: '2026-12-01T00:00:00Z' };
+    const { github, writes } = fakeGithub([old]);
+    expect(() =>
+      guardOpenPublication(
+        github,
+        '.',
+        { cmd: 'open', base: 'main', stackOn: 1 },
+        'head'
+      )
+    ).toThrow(/within seven days/);
+    expect(writes).toEqual([]);
+  });
+
+  const finalize = (pulls, stackChain, options) => {
+    const { github, writes } = fakeGithub(pulls, options);
+    const dir = mkdtempSync(path.join(tmpdir(), 'pr-stack-'));
+    const child = pulls.at(-1).number;
+    const bodyFile = path.join(dir, 'body.md');
+    try {
+      const status = finalizeStackChildPr(
+        github,
+        '.',
+        { stackOn: stackChain.at(-1), stackChain },
+        {
+          body: 'work',
+          bodyFile,
+          url: `https://github.com/JovieInc/Jovie/pull/${child}`,
+        }
+      );
+      expect(readFileSync(bodyFile, 'utf8')).toContain(STACK_HEADING);
+      return { status, writes };
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+
+  it('links the second layer before the edit that starts its checks', () => {
+    const { status, writes } = finalize([layer(1), layer(2, 1)], [1]);
+    expect(status).toBe(0);
+    expect(writes).toEqual([{ link: 'stacks', prs: [1, 2] }, 'edit']);
+  });
+
+  it('adds a later layer to the stack its parents are in', () => {
+    const pulls = [layer(1), layer(2, 1), layer(3, 2)];
+    const { writes } = finalize(pulls, [1, 2], {
+      stacks: [{ number: 9, prs: [1, 2] }],
+    });
+    expect(writes[0]).toEqual({ link: 'stacks/9/add', prs: [3] });
+  });
+
+  it('still opens the layer when GitHub refuses the link', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { status, writes } = finalize([layer(1), layer(2, 1)], [1], {
+      linkStatus: 1,
+    });
+    expect(status).toBe(0);
+    expect(writes.at(-1)).toBe('edit');
+    expect(error.mock.calls[0][0]).toMatch(/checked after its parent lands/);
+    error.mockRestore();
+  });
 });
 
 describe('pr-stack contract', () => {

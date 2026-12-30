@@ -85,10 +85,12 @@ vi.mock('@/lib/stripe/retry', async importOriginal => {
 });
 
 import { POST } from '@/app/api/stripe/checkout/route';
+import { stubCheckoutClaimState } from '@/tests/fixtures/checkout-claim-state';
 
 describe('POST /api/stripe/checkout', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    stubCheckoutClaimState();
     mockIsMaxPlanEnabled.mockReturnValue(true);
     mockIsMaxPriceId.mockReturnValue(false);
     mockGetActivePriceIds.mockReturnValue(['price_123']);
@@ -482,8 +484,12 @@ describe('POST /api/stripe/checkout', () => {
       })
     );
     const legacyCall = mockCreateCheckoutSession.mock.calls[0][0] as {
+      cancelUrl: string;
       idempotencyKey: string;
     };
+    expect(new URL(legacyCall.cancelUrl).searchParams.get('attempt')).toMatch(
+      /^[a-f0-9]{32}$/
+    );
     expect(legacyCall.idempotencyKey).toMatch(
       /^checkout:user_123:price_123:default:\d+$/
     );
@@ -658,6 +664,7 @@ describe('POST /api/stripe/checkout', () => {
     expect(response.headers.get('Retry-After')).toBe('5');
     expect(payload.error).toContain('temporarily unavailable');
     expect(mockRevenueFailure).toHaveBeenCalledExactlyOnceWith({
+      reportingOwner: 'checkout-route',
       stage: 'checkout',
       severity: 'blocked',
       userId: 'user_123',

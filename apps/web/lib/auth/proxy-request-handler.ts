@@ -35,12 +35,11 @@ import {
 import { isProductionBlockedDebugPath } from '@/lib/security/production-blocked-routes';
 import { ensureSentry } from '@/lib/sentry/ensure';
 import { resolvePublicUrlGone } from '@/lib/seo/public-url-policy';
-import { createBotResponse } from '@/lib/utils/bot-detection';
+import {
+  createBotResponse,
+  isMetaCrawlerUserAgent,
+} from '@/lib/utils/bot-detection';
 import { isReservedUsername } from '@/lib/validation/username-core';
-
-// Pre-compiled regex for bot detection (O(1) vs O(n) array iteration)
-const META_BOT_REGEX =
-  /facebookexternalhit|facebot|facebook|instagram|whatsapp/i;
 
 // The public profile HTML is cached at the edge, but the Node proxy runs
 // first. Keeping the audience lookup alive with waitUntil (or an unaborted
@@ -70,13 +69,6 @@ async function resolveAudienceBlockWithinResponseBudget(
   } finally {
     if (timeoutId) clearTimeout(timeoutId);
   }
-}
-
-/**
- * Fast bot detection using pre-compiled regex
- */
-function detectMetaBot(userAgent: string): boolean {
-  return META_BOT_REGEX.test(userAgent);
 }
 
 function shouldAllowProductScreenshotCaptureRoutes(req: NextRequest): boolean {
@@ -182,10 +174,10 @@ export async function handleProxyRequest(
       return NextResponse.next();
     }
 
-    // Fast bot blocking using pre-compiled regex (no array iteration)
+    // Refuse Meta's crawlers here; fans inside Instagram or WhatsApp pass
     if (pathInfo.isSensitiveAPI) {
       const userAgent = req.headers.get('user-agent') || '';
-      if (detectMetaBot(userAgent)) {
+      if (isMetaCrawlerUserAgent(userAgent)) {
         return createBotResponse(204);
       }
     }

@@ -10,12 +10,6 @@ test.use({ storageState: { cookies: [], origins: [] } });
  */
 const OG_CARD_ROUTES = [
   { path: '/about', image: '/og/about.png' },
-  { path: '/alternatives', image: '/og/alternatives.png' },
-  {
-    path: '/alternatives/link-in-bio',
-    image: '/og/alternatives-link-in-bio.png',
-  },
-  { path: '/alternatives/linktree', image: '/og/alternatives-linktree.png' },
   { path: '/api-versioning', image: '/og/api-versioning.png' },
   { path: '/cli', image: '/og/cli.png' },
   { path: '/compare', image: '/og/compare.png' },

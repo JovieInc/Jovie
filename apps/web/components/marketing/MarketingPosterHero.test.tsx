@@ -72,7 +72,7 @@ describe('MarketingPosterHero', () => {
         level: 1,
         name: 'Your music. Still moving.',
       })
-    ).toHaveClass('line-clamp-2');
+    ).toHaveClass('marketing-h1-max-two-lines');
     expect(
       screen.getByText(
         'Keep your profile, links, and audience signals working together.'
@@ -168,7 +168,7 @@ describe('MarketingPosterHero', () => {
         level: 1,
         name: args(LongContentCopy).headline,
       })
-    ).toHaveClass('marketing-h1-max-two-lines', 'line-clamp-2');
+    ).toHaveClass('marketing-h1-max-two-lines');
     expect(
       screen.getByRole('link', {
         name: 'See every artist profile we have shipped',

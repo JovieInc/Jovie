@@ -1,12 +1,12 @@
+import {
+  mockRecordTrialConversion,
+  mockReceipt as receipt,
+} from './payment-effect-fakes';
+
 /**
  * Closed-loop: out-of-order invoice.payment_succeeded with stale_event still
  * records invoice-keyed referral commission; analytics stay gated.
  */
-const mockRecordTrialConversion = vi.hoisted(() => vi.fn(async () => {}));
-
-vi.mock('@/lib/billing/subscription-conversion.server', () => ({
-  recordTrialConversion: mockRecordTrialConversion,
-}));
 
 const mockTrackServerEvent = vi.hoisted(() =>
   vi.fn(async () => ({
@@ -144,7 +144,9 @@ describe('PaymentHandler stale invoice commission', () => {
       appUserId: 'app_user_stale_pay',
     });
 
+    receipt.mockRejectedValueOnce(new Error('provider down'));
     const result = await handler.handle(paidInvoiceContext());
+    expect(receipt).toHaveBeenCalledOnce();
 
     expect(result).toMatchObject({
       success: true,

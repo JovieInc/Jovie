@@ -157,6 +157,8 @@ describe('OpportunityInboxPageClient', () => {
         profileId='profile-1'
       />
     );
+    expect(screen.getByTestId('opportunity-card-stack')).toBeInTheDocument();
+    expect(screen.queryByTestId('opportunity-inbox-empty-state')).toBeNull();
     expect(screen.queryByTestId('home-catalog-loading')).toBeNull();
   });
 
@@ -174,7 +176,7 @@ describe('OpportunityInboxPageClient', () => {
     const survey = screen.getByRole('button', { name: 'Send answer' });
     expect(scroll).toContainElement(content);
     expect(scroll).toContainElement(screen.getByText('Admin notice'));
-    expect(scroll).toContainElement(survey);
+    expect(content).toContainElement(survey);
     expect(chat.compareDocumentPosition(survey)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING
     );

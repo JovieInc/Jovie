@@ -16,7 +16,12 @@
   --marketing-glass-height: 2.75rem;
   --marketing-glass-gutter: var(--ds-public-gutter);
   --marketing-glass-text: var(--noir-ion-text-primary);
-  --marketing-glass-muted: var(--noir-ion-text-muted);
+  /* Links rest a step below white; the current page is white. */
+  --marketing-glass-muted: color-mix(
+    in oklab,
+    var(--noir-ion-text-primary) 72%,
+    transparent
+  );
   /* The reserved main offset is the header border box, including the 1px
      rim. A shorter optical row left a 7px gap under legal pages. It is a
      floor, not a cap: enlarged text (WCAG 1.4.4) wraps the nav and the bar
@@ -114,17 +119,6 @@
 }
 
 .marketing-glass-header[data-presentation="marketing-glass"]
-  .marketing-glass-header__cta {
-  position: relative;
-  min-height: 1.75rem;
-  padding-inline: 0.625rem;
-  font-size: 0.75rem;
-  font-weight: var(--font-weight-medium);
-}
-
-/* The shared Button owns the CTA target. A second transform here would
-   combine with Tailwind's translate and displace the clickable region. */
-.marketing-glass-header[data-presentation="marketing-glass"]
   .marketing-glass-header__shell
   > div {
   height: auto !important;
@@ -159,8 +153,10 @@
   pointer-events: auto;
 }
 
-/* Keep navigation centered at normal size, but reserve space for account
-   actions and wrap navigation instead of overlapping them at larger text sizes. */
+/* Balanced on the page's own axis: the name, the pages in the exact middle,
+   the account actions. Equal side columns keep the links centred whatever
+   the actions measure; the nav wraps instead of overlapping at larger text
+   sizes. */
 @media (min-width: 1024px) {
   .marketing-glass-header[data-presentation="marketing-glass"]
     .marketing-glass-header__shell
@@ -170,6 +166,7 @@
         max-content,
         1fr
       );
+    column-gap: 1.5rem;
   }
 
   .marketing-glass-header[data-presentation="marketing-glass"]
@@ -192,6 +189,55 @@
     .marketing-glass-header__nav
     + div {
     justify-self: end;
+  }
+}
+
+/* The name is one size with the words beside it (Tim, 2026-12-27: way
+   smaller), then folds into its O once the page scrolls ("compact to icon
+   only on scroll"). The O grows from the left edge on the row's centre line,
+   by transform only, so the links and buttons never move. */
+.marketing-glass-header .jovie-wordmark {
+  transform-origin: 0 50%;
+  transition:
+    scale var(--duration-slower) var(--ease-in-out),
+    translate var(--duration-slower) var(--ease-in-out);
+}
+
+.marketing-glass-header .jovie-wordmark[data-collapsed] {
+  scale: 1.84;
+  translate: 0 -3.7px;
+}
+
+@media (min-width: 1024px) {
+  .marketing-glass-header .jovie-wordmark {
+    scale: 0.875;
+  }
+
+  .marketing-glass-header .jovie-wordmark[data-collapsed] {
+    scale: 1.67;
+    translate: 0 -3.4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marketing-glass-header .jovie-wordmark {
+    transition: none;
+  }
+}
+
+/* The menu icon's right edge sits on the page gutter, like the name's left. */
+@media (max-width: 1023px) {
+  .marketing-glass-header[data-presentation="marketing-glass"]
+    .marketing-glass-header__shell
+    > div
+    > div:last-child:has(> button) {
+    margin-inline-end: -0.75rem;
+  }
+  .marketing-glass-header[data-presentation="marketing-glass"]
+    .marketing-glass-header__shell
+    > div
+    > div:has(> .marketing-header-actions):not(:last-child) {
+    margin-inline-end: -0.375rem;
   }
 }
 
@@ -277,72 +323,87 @@
 
 /* Shared marketing chrome nav (the homepage v3 geometry on every canonical
    marketing page; PublicPageShell mounts .marketing-chrome, see
-   MarketingChrome.css): plain links on a 2.5rem rhythm, no inline padding. */
+   MarketingChrome.css): plain links on a 2rem rhythm, no inline padding. */
 .marketing-chrome .marketing-glass-header__nav {
-  column-gap: 2.5rem;
+  column-gap: 2rem;
 }
 
 .marketing-chrome .marketing-glass-header .marketing-glass-header__nav-link,
 .marketing-chrome .marketing-glass-header .marketing-glass-header__text-link {
   padding-inline: 0;
   font-size: 0.875rem;
-  font-weight: 400;
+  font-weight: 450;
 }
 
-/* Current page, open flyout, hover and focus: the pill is drawn outside the
-   link box, so marking the current page never moves the nav group. */
-.marketing-chrome
-  .marketing-glass-header[data-presentation="marketing-glass"]
-  .marketing-glass-header__nav-link {
-  isolation: isolate;
+/* Log in reads as one of the links; the one white button carries the weight
+   opposite the name. */
+.marketing-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.25rem;
+  min-height: 2rem;
+  white-space: nowrap;
 }
 
-.marketing-chrome
-  .marketing-glass-header[data-presentation="marketing-glass"]
-  .marketing-glass-header__nav-link::after {
-  position: absolute;
-  z-index: -1;
-  inset-block: 0;
-  inset-inline: -0.625rem;
-  border-radius: 999px;
-  content: "";
+.marketing-header-actions [data-size="marketing-header"] {
+  min-height: 2rem;
+  padding-inline: 0.875rem;
+  font-size: 0.875rem;
+}
+
+.marketing-header-actions [data-size="marketing-header"][data-variant="ghost"] {
+  padding-inline: 0;
+  color: color-mix(in oklab, var(--noir-ion-text-primary) 72%, transparent);
+  font-weight: 450;
+}
+
+.marketing-header-actions
+  [data-size="marketing-header"][data-variant="ghost"]:is(
+    :hover,
+    :focus-visible
+  ) {
+  color: var(--noir-ion-text-primary);
   background: transparent;
-  pointer-events: none;
-  transition: background-color var(--duration-subtle) var(--ease-subtle);
 }
 
+/* In the phone menu both actions are full width, full size touch targets. */
+.marketing-header-actions--sheet {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.25rem;
+}
+
+.marketing-header-actions--sheet [data-size="marketing-header"] {
+  min-height: 3rem;
+  font-size: 1rem;
+}
+
+/* Current page, hover and focus: the word turns white and nothing moves. */
 .marketing-chrome
   .marketing-glass-header[data-presentation="marketing-glass"]
-  .marketing-glass-header__nav-link:is(
+  :is(.marketing-glass-header__nav-link, .marketing-glass-header__text-link):is(
     :hover,
     :focus-visible,
     .marketing-glass-header__nav-link--active,
     [aria-current="page"]
   ) {
+  color: var(--marketing-glass-text);
   background: transparent;
 }
 
+/* Where you are is a shape as well as a brighter word. */
 .marketing-chrome
   .marketing-glass-header[data-presentation="marketing-glass"]
-  .marketing-glass-header__nav-link:is(
-    :hover,
-    :focus-visible,
-    .marketing-glass-header__nav-link--active,
-    [aria-current="page"]
-  )::after {
-  background: color-mix(
-    in oklab,
-    var(--noir-ion-text-primary) 10%,
-    transparent
-  );
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .marketing-chrome
-    .marketing-glass-header[data-presentation="marketing-glass"]
-    .marketing-glass-header__nav-link::after {
-    transition: none;
-  }
+  .marketing-glass-header__nav-link[aria-current="page"]::after {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0.0625rem;
+  height: 1px;
+  content: "";
+  background: currentColor;
+  opacity: 0.5;
+  pointer-events: none;
 }
 
 @media (forced-colors: active) {

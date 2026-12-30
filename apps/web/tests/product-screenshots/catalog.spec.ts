@@ -5,12 +5,18 @@ import {
   APP_FLAG_OVERRIDES_COOKIE,
   FF_OVERRIDES_KEY,
 } from '@/lib/flags/overrides';
+import {
+  CAPTURE_UNTIL_SELECTORS,
+  CLEAR_FOCUS_SCENARIO_IDS,
+} from '@/lib/screenshots/artist-profiles-page-scenarios';
+import { CAPTURE_PADDING } from '@/lib/screenshots/dashboard-scenarios';
 import { parseWhatsNewFeed, WHATS_NEW_PATH } from '@/lib/whats-new';
 import {
   getScreenshotScenario,
   SCREENSHOT_MOBILE_SAFE_AREA,
   SCREENSHOT_SCENARIOS,
   SCREENSHOT_VIEWPORTS,
+  type ScreenshotImageSize,
 } from '../../lib/screenshots/registry';
 import {
   isScreenshotManifestEntry,
@@ -18,13 +24,16 @@ import {
 } from '../../lib/screenshots/types';
 import { formatScreenshotCatalogManifest } from '../../scripts/format-screenshot-catalog-manifest';
 import { pruneFixedOwnedOutputFiles } from '../../scripts/owned-output-path';
-import { optimizePngLosslessly } from '../../scripts/png-optimization';
+import { optimizePngLosslessly, pngSize } from '../../scripts/png-optimization';
 import { syncScreenshotPublicExport } from '../../scripts/sync-screenshot-public-export';
 import { replaceWithAtomicSibling } from './atomic-output';
+import { assertCaptureContent, resolveCaptureClip } from './capture-clip';
+import type { CaptureBox } from './capture-content';
 import {
   assertImagesReadyForCapture,
   assertNoDevOverlays,
   CATALOG_OUTPUT_DIR,
+  captureLocator,
   hideTransientUI,
   PUBLIC_EXPORT_DIR,
   prepareImagesForScreenshot,
@@ -34,11 +43,13 @@ import {
 } from './helpers';
 import { captureOnlyWhenImagesReady } from './image-prep-policy';
 import {
+  readScreenshotRunSource,
   resolveScreenshotEvidence,
-  resolveScreenshotSourceGitSha,
 } from './source-provenance';
 
 const SCREENSHOT_FLAG_OVERRIDES = JSON.stringify({});
+
+type CatalogManifestEntry = ScreenshotManifestEntry & ScreenshotImageSize;
 
 const MANIFEST_PATH = join(CATALOG_OUTPUT_DIR, 'manifest.json');
 
@@ -68,22 +79,24 @@ async function readManifestEntries() {
   );
 
   if (!existingManifest) {
-    return new Map<string, ScreenshotManifestEntry>();
+    return new Map<string, CatalogManifestEntry>();
   }
 
   try {
     const parsed = JSON.parse(existingManifest);
     if (!Array.isArray(parsed)) {
-      return new Map<string, ScreenshotManifestEntry>();
+      return new Map<string, CatalogManifestEntry>();
     }
 
     return new Map(
       parsed
-        .filter(isScreenshotManifestEntry)
+        .filter((entry): entry is CatalogManifestEntry =>
+          isScreenshotManifestEntry(entry)
+        )
         .map(entry => [entry.id, entry] as const)
     );
   } catch {
-    return new Map<string, ScreenshotManifestEntry>();
+    return new Map<string, CatalogManifestEntry>();
   }
 }
 
@@ -92,10 +105,12 @@ function sameValueArray(a: readonly string[], b: readonly string[]) {
 }
 
 function hasSameStableManifestFields(
-  previousEntry: ScreenshotManifestEntry,
-  nextEntry: ScreenshotManifestEntry
+  previousEntry: CatalogManifestEntry,
+  nextEntry: CatalogManifestEntry
 ) {
   return (
+    previousEntry.width === nextEntry.width &&
+    previousEntry.height === nextEntry.height &&
     previousEntry.id === nextEntry.id &&
     previousEntry.title === nextEntry.title &&
     previousEntry.group === nextEntry.group &&
@@ -114,7 +129,7 @@ function hasSameStableManifestFields(
 }
 
 async function writeManifest(
-  manifestEntriesById: ReadonlyMap<string, ScreenshotManifestEntry>
+  manifestEntriesById: ReadonlyMap<string, CatalogManifestEntry>
 ) {
   const orderedEntries = SCREENSHOT_SCENARIOS.flatMap(scenario => {
     const entry = manifestEntriesById.get(scenario.id);
@@ -147,14 +162,22 @@ async function writeManifest(
 async function captureCatalogImage(
   page: import('@playwright/test').Page,
   scenario: (typeof SCREENSHOT_SCENARIOS)[number],
-  catalogPath: string
+  catalogPath: string,
+  clip: CaptureBox
 ) {
   return replaceWithAtomicSibling(catalogPath, async nextPath => {
-    if (scenario.captureTarget === 'locator' && scenario.captureSelector) {
-      await page.locator(scenario.captureSelector).first().screenshot({
-        path: nextPath,
-        type: 'png',
-      });
+    if (scenario.cropAboveSelector || CAPTURE_UNTIL_SELECTORS[scenario.id]) {
+      await page.screenshot({ path: nextPath, type: 'png', clip });
+    } else if (
+      scenario.captureTarget === 'locator' &&
+      scenario.captureSelector
+    ) {
+      await captureLocator(
+        page,
+        scenario.captureSelector,
+        nextPath,
+        CAPTURE_PADDING[scenario.id]
+      );
     } else {
       await page.screenshot({
         path: nextPath,
@@ -211,6 +234,8 @@ async function prepareScenario(
   if (captureShellPlayer) {
     route.searchParams.set('capturePlayer', '1');
     route.searchParams.set('playerTimestamp', scenario.playerTimestamp!);
+  }
+  if (scenario.group === 'dashboard' && scenario.captureTarget !== 'locator') {
     // The capture starts with the current notice already read, just as a
     // returning signed-in creator. No product chrome is painted over/hidden.
     const response = await page.request.get(WHATS_NEW_PATH);
@@ -227,9 +252,7 @@ async function prepareScenario(
     timeout: TIMEOUTS.NAVIGATION,
   });
 
-  const isOpenFirstRelease =
-    scenario.interaction === 'open-first-release' ||
-    scenario.interaction === 'open-first-release-dsps';
+  const isOpenFirstRelease = scenario.interaction === 'open-first-release';
   const initialWaitSelector = isOpenFirstRelease
     ? '[data-testid="releases-matrix"]'
     : scenario.waitFor;
@@ -239,17 +262,20 @@ async function prepareScenario(
   if (isOpenFirstRelease) {
     await prepareImagesForScreenshot(page);
     await waitForSettle(page, 2000);
-    await page.locator('[data-shell-release-row]').first().click();
+    // Only a release that is out has the live links these captures show.
+    await page
+      .locator('[data-shell-release-row]')
+      .filter({ hasNotText: /Scheduled|Draft/ })
+      .first()
+      .click();
     await expect(page.locator(scenario.waitFor).first()).toBeVisible({
       timeout: TIMEOUTS.SIDEBAR_VISIBLE,
     });
-
-    if (scenario.interaction === 'open-first-release-dsps') {
-      const dspsTab = page.getByTestId('drawer-tab-dsps');
-      await dspsTab.click();
-      await waitForSettle(page);
-      await expect(dspsTab).toHaveAttribute('aria-selected', 'true');
-    }
+    await expect(
+      page.getByTestId('release-live-card').getByText('Spotify', {
+        exact: true,
+      })
+    ).toBeVisible();
   }
 
   if (scenario.id === 'release-presave-mobile') {
@@ -300,7 +326,7 @@ async function prepareScenario(
       await expect(page.getByText('376', { exact: true })).toBeVisible();
       await expect(page.getByText('624', { exact: true })).toBeVisible();
     }
-    await expect(page.locator('[data-user-button-display-name]')).toHaveText(
+    await expect(page.locator('[data-sidebar-brand-row]')).toContainText(
       'Tim White'
     );
     const searchLabel = page.locator('[data-app-search-trigger] span').first();
@@ -313,13 +339,19 @@ async function prepareScenario(
   }
   await waitForSettle(page);
   await hideTransientUI(page);
+  if (CLEAR_FOCUS_SCENARIO_IDS.includes(scenario.id)) {
+    await page.evaluate(() => {
+      if (document.activeElement instanceof HTMLElement)
+        document.activeElement.blur();
+    });
+  }
   await assertNoDevOverlays(page);
 
   return scenario;
 }
 
-let manifestEntriesById = new Map<string, ScreenshotManifestEntry>();
-const gitSha = resolveScreenshotSourceGitSha();
+let manifestEntriesById = new Map<string, CatalogManifestEntry>();
+const gitSha = readScreenshotRunSource();
 
 test.describe('Screenshot Catalog', () => {
   // One worker still runs these in order (playwright.config.screenshots.ts),
@@ -370,8 +402,14 @@ test.describe('Screenshot Catalog', () => {
       const imageChanged = await captureOnlyWhenImagesReady(
         () => prepareImagesForScreenshot(page),
         () => assertImagesReadyForCapture(page),
-        () => captureCatalogImage(page, preparedScenario, catalogPath)
+        async () => {
+          const clip = await resolveCaptureClip(page, preparedScenario);
+          await assertCaptureContent(page, preparedScenario, clip);
+          return captureCatalogImage(page, preparedScenario, catalogPath, clip);
+        }
       );
+      const size = pngSize(await readFile(catalogPath));
+      if (!size) throw new Error(`${scenario.id}: capture is not a PNG`);
 
       if (preparedScenario.publicExportPath) {
         await syncScreenshotPublicExport({
@@ -389,8 +427,9 @@ test.describe('Screenshot Catalog', () => {
         sourceGitSha: gitSha,
       });
 
-      const nextManifestEntry: ScreenshotManifestEntry = {
+      const nextManifestEntry: CatalogManifestEntry = {
         id: preparedScenario.id,
+        ...size,
         title: preparedScenario.title,
         group: preparedScenario.group,
         groupLabel: preparedScenario.groupLabel,

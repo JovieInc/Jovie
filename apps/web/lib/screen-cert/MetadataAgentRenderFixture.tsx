@@ -49,7 +49,7 @@ export function MetadataAgentRenderFixture() {
       <MetadataAgentPanel
         profileId='fixture-profile'
         releaseId='fixture-release'
-        releaseTitle='Take Me Over'
+        releaseTitle='Night Ferry'
         initialData={METADATA_AGENT_FIXTURE_DATA}
       />
     </div>

@@ -155,7 +155,7 @@ describe('MarketingHero states', () => {
 
     expect(
       screen.getByRole('heading', { level: 1, name: headline })
-    ).toHaveClass('line-clamp-2');
+    ).toHaveClass('marketing-h1-max-two-lines');
     await expectNoA11yViolations(container);
   });
 

@@ -1,6 +1,4 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ARTIST_PROFILE_COPY } from '@/data/artistProfileCopy';
 
@@ -27,20 +25,17 @@ vi.mock('next/image', () => ({
 
 import { ArtistProfileHero } from './ArtistProfileHero';
 import storyMeta from './ArtistProfileHero.stories';
+// The hero loads the profile on demand; have it ready before the first render.
+import './ArtistProfileHeroScreen';
 
 describe('ArtistProfileHero', () => {
-  it('renders the left-aligned hero with homepage CTA and one mode-morphing mock', () => {
-    render(
-      <ArtistProfileHero
-        hero={ARTIST_PROFILE_COPY.hero}
-        adaptive={ARTIST_PROFILE_COPY.adaptive}
-      />
-    );
+  it('renders the shared phone hero with one claim action and the live profile', async () => {
+    render(<ArtistProfileHero hero={ARTIST_PROFILE_COPY.hero} />);
 
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: ARTIST_PROFILE_COPY.hero.headline,
+        name: ARTIST_PROFILE_COPY.hero.headline.replace('\n', ' '),
       })
     ).toBeInTheDocument();
     expect(
@@ -55,42 +50,34 @@ describe('ArtistProfileHero', () => {
       })
     ).toHaveTextContent('See how it adapts');
 
-    const productStage = screen.getByTestId('artist-profile-hero-product');
-    expect(screen.getByTestId('marketing-section-hero')).toHaveAttribute(
+    const hero = screen.getByTestId('marketing-section-hero');
+    expect(hero).toHaveAttribute(
       'data-marketing-variant',
-      'left-phone'
+      'split-screenshot-right'
     );
-    expect(screen.getByTestId('marketing-section-hero')).toHaveAttribute(
+    expect(hero).toHaveAttribute(
       'data-marketing-owner',
-      'apps/web/components/marketing/MarketingPosterHero.tsx'
+      'apps/web/components/marketing/artist-profile/ArtistProfileHero.tsx'
     );
-    expect(productStage).toHaveClass('ap-hero__product-stage');
+    const profile = within(
+      screen.getByTestId('artist-profile-hero-product')
+    ).getByRole('img', { name: /Ivo Lindqvist’s Jovie Profile/ });
+    await waitFor(() => expect(profile).toHaveTextContent('Night Ferry'));
+    expect(profile.firstElementChild).toHaveAttribute('inert');
+    const backdrop = hero.parentElement?.querySelector(
+      '.marketing-feature-hero__backdrop'
+    );
+    expect(backdrop).toHaveAttribute('aria-hidden', 'true');
+    expect(backdrop?.querySelector('img')?.getAttribute('src')).toContain(
+      'white-building'
+    );
     expect(
-      screen.getByTestId('artist-profile-section-adaptive')
-    ).toBeInTheDocument();
-    expect(productStage.querySelector('img')).toBeInTheDocument();
-    expect(
-      screen.getByRole('tablist', { name: 'Profile Modes' })
-    ).toBeVisible();
+      hero.querySelector('.marketing-feature-hero__light')
+    ).not.toBeInTheDocument();
   });
 
   it('keeps the adjacent Storybook receipt bound to the production fixture', () => {
     expect(storyMeta.component).toBe(ArtistProfileHero);
     expect(storyMeta.args?.hero).toBe(ARTIST_PROFILE_COPY.hero);
-    expect(storyMeta.args?.adaptive).toBe(ARTIST_PROFILE_COPY.adaptive);
-  });
-
-  it('composes MarketingPosterHero directly instead of the deprecated re-export', () => {
-    const source = readFileSync(
-      join(
-        process.cwd(),
-        'components/marketing/artist-profile/ArtistProfileHero.tsx'
-      ),
-      'utf8'
-    );
-    expect(source).toContain('MarketingPosterHero');
-    expect(source).not.toMatch(
-      /from\s+['"]@\/components\/homepage\/HomepagePosterHero['"]/
-    );
   });
 });

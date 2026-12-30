@@ -350,10 +350,7 @@ export function evaluateInventory(registry, nowMs, thresholds = {}) {
   return { findings, secretNames, unclaimed: unclaimed.length };
 }
 
-/**
- * Burn per day. Prefer the measured slope between the committed baseline and a
- * live read of the same cumulative counter; fall back to the declared value.
- */
+/** Prefer measured daily burn when the same cumulative counter is available. */
 export function burnRate(entry, live) {
   const base = entry.snapshot;
   if (
@@ -378,7 +375,13 @@ export function burnRate(entry, live) {
   return null;
 }
 
-export function evaluateSpend(ledger, nowMs, live = {}, thresholds = {}) {
+export function evaluateSpend(
+  ledger,
+  nowMs,
+  live = {},
+  thresholds = {},
+  readStatus = undefined
+) {
   const t = { ...DEFAULT_THRESHOLDS, ...ledger?.thresholds, ...thresholds };
   const findings = [];
   const rows = [];
@@ -386,18 +389,19 @@ export function evaluateSpend(ledger, nowMs, live = {}, thresholds = {}) {
   for (const entry of ledger?.providers ?? []) {
     const current = live[entry.id] ?? null;
     const observed = current ?? entry.snapshot ?? null;
-    const balance = observed?.balanceUsd ?? null;
-    const burn = burnRate(entry, current);
+    const unknown = registryRules.staleGatewayBalance(entry, observed, nowMs);
+    const balance = unknown ? null : (observed?.balanceUsd ?? null);
+    const burn = registryRules.runwayBurn(entry, current, burnRate);
     const runwayDays =
       Number.isFinite(balance) && burn && burn.value > 0
         ? balance / burn.value
         : null;
-    const capUsd = entry.cap?.amountUsd ?? null;
-    const spent = observed?.spentUsd ?? null;
-    const percent =
-      Number.isFinite(capUsd) && Number.isFinite(spent)
-        ? (spent / capUsd) * 100
-        : null;
+    const capMetrics = registryRules.capSpendMetrics(
+      entry,
+      observed,
+      current,
+      nowMs
+    );
     rows.push({
       id: entry.id,
       provider: entry.provider,
@@ -408,10 +412,10 @@ export function evaluateSpend(ledger, nowMs, live = {}, thresholds = {}) {
       burnPerDayUsd: round(burn?.value ?? null),
       burnSource: burn?.source ?? null,
       runwayDays: round(runwayDays, 1),
-      capUsd,
+      capUsd: capMetrics.capUsd,
       capPeriod: entry.cap?.period ?? null,
-      spentUsd: round(spent),
-      capPercent: round(percent, 1),
+      spentUsd: round(capMetrics.spent),
+      capPercent: round(capMetrics.percent, 1),
     });
     if (!observed?.observedAt) {
       unmeasured.push(entry.id);
@@ -419,51 +423,25 @@ export function evaluateSpend(ledger, nowMs, live = {}, thresholds = {}) {
       const age = -daysUntil(observed.observedAt, nowMs);
       if (age > t.observationMaxAgeDays) unmeasured.push(entry.id);
     }
-    if (runwayDays !== null && runwayDays < t.runwayAlertDays) {
-      findings.push(
-        finding({
-          fingerprint: `spend-runway:${entry.id}`,
-          type: 'runway',
-          severity: runwayDays < t.expiryWarnDays ? 'critical' : 'high',
-          subject: entry.id,
-          owner: entry.owner ?? null,
-          runwayDays: round(runwayDays, 1),
-          message: `${entry.label ?? entry.id}: $${round(balance)} left at $${round(burn.value)}/day (${burn.source}) is ${round(runwayDays, 1)} days of runway, under ${t.runwayAlertDays}.`,
+    findings.push(
+      ...registryRules
+        .runwayFindings({
+          entry,
+          runwayDays,
+          balance,
+          burn,
+          t,
+          unknown,
+          readStatus,
+          round,
         })
-      );
-    }
-    if (runwayDays !== null && runwayDays < t.runwayPageDays) {
-      findings.push(
-        finding({
-          fingerprint: `spend-runway-page:${entry.id}`,
-          type: 'runway-page',
-          severity: 'critical',
-          subject: entry.id,
-          owner: entry.owner ?? null,
-          runwayDays: round(runwayDays, 1),
-          message: `PAGE: ${entry.label ?? entry.id} has ${round(runwayDays, 1)} days of runway, under ${t.runwayPageDays}. Confirm model failover to the other provider is live before it hits zero.`,
-        })
-      );
-    }
-    if (percent !== null) {
-      const crossed = [...(entry.cap.alertPercents ?? t.capAlertPercents)]
-        .sort((a, b) => b - a)
-        .find(level => percent >= level);
-      if (crossed !== undefined) {
-        findings.push(
-          finding({
-            fingerprint: `spend-cap:${entry.id}:${observed?.periodKey ?? entry.cap.periodKey ?? entry.cap.period ?? 'cap'}:${crossed}`,
-            type: 'cap',
-            severity:
-              crossed >= 100 ? 'critical' : crossed >= 80 ? 'high' : 'medium',
-            subject: entry.id,
-            owner: entry.owner ?? null,
-            capPercent: round(percent, 1),
-            message: `${entry.label ?? entry.id}: $${round(spent)} of $${capUsd} ${entry.cap.period ?? ''} cap (${round(percent, 1)}%) crossed ${crossed}%.`,
-          })
-        );
-      }
-    }
+        .map(finding)
+    );
+    findings.push(
+      ...registryRules
+        .capSpendFindingPayloads(entry, capMetrics, nowMs, t, round)
+        .map(finding)
+    );
     for (const dated of entry.expiries ?? []) {
       if (registryRules.isResolvedSpendExpiry(dated)) continue;
       const expiry = expiryFinding({
@@ -514,7 +492,7 @@ export function evaluateRegistry({
   thirdPartyGrants = [],
   privateDataIssues = [],
   nowMs = Date.now(),
-  live = /** @type {{ credentials?: object[], spend?: Record<string, object> }} */ ({}),
+  live = /** @type {{ credentials?: object[], spend?: Record<string, object>, gatewayCredits?: string }} */ ({}),
   thresholds = {},
 }) {
   const errors = [
@@ -530,7 +508,13 @@ export function evaluateRegistry({
     ),
   };
   const inventory = evaluateInventory(merged, nowMs, thresholds);
-  const spendResult = evaluateSpend(spend, nowMs, live.spend ?? {}, thresholds);
+  const spendResult = evaluateSpend(
+    spend,
+    nowMs,
+    live.spend ?? {},
+    thresholds,
+    live.gatewayCredits
+  );
   const findings = sortFindings([
     ...evaluateCredentials(merged, nowMs, thresholds),
     ...inventory.findings,

@@ -11,7 +11,7 @@ import { UTM_PRESET_CATEGORIES } from '../../../apps/web/lib/utm/presets.ts';
 
 const WORK = '/renders/surfaces/library-work';
 const SHARE = `${WORK}?capture=share`;
-const RELEASE = 'Take Me Over';
+const RELEASE = 'Night Ferry';
 const OPENED = {
   state: 'library-work-share-menu',
   selectedWork: RELEASE,

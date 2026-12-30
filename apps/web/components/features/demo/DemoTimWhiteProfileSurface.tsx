@@ -36,13 +36,15 @@ import {
 import { ProfileCompactSurface } from '@/features/profile/templates/ProfileCompactSurface';
 import type { UserLocation } from '@/hooks/useUserLocation';
 import type { ConfirmedFeaturedPlaylistFallback } from '@/lib/profile/featured-playlist-fallback';
-import {
-  buildProfileAccentCssVars,
-  readProfileAccentTheme,
-} from '@/lib/profile/profile-theme';
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
 import { DemoClientProviders } from './DemoClientProviders';
+import { getIvoProfileFixture } from './demo-ivo-profile-fixture';
 import { isProfileShowcaseStateId } from './demo-profile-showcase-states';
+import {
+  type DemoRelease,
+  type DemoReleaseVariant,
+  makeDemoRelease,
+} from './demo-release-record';
 
 const DEMO_PRESS_PHOTOS = [
   {
@@ -83,18 +85,7 @@ const DEMO_PRESS_PHOTOS = [
   },
 ] as const;
 
-type DemoRelease = NonNullable<StaticArtistPageProps['latestRelease']>;
 type ReleaseVariant = 'presave' | 'live' | 'video';
-type DemoReleaseVariant = {
-  readonly title: string;
-  readonly slug: string;
-  readonly artworkUrl: string;
-  readonly releaseDate: string;
-  readonly revealDate?: string;
-  readonly releaseType: string;
-};
-
-const TIMESTAMP = new Date('2026-01-01T00:00:00.000Z');
 const RELEASE_VARIANT_KEYS = ['presave', 'live', 'video'] as const;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const SHOWCASE_VIEWER_LOCATION = {
@@ -108,6 +99,7 @@ const DEMO_PROFILE_ARCHETYPE_KEYS = [
   'mainstream',
   'sparse',
   'template',
+  'ivo',
 ] as const;
 const SUBSCRIBE_SHOWCASE_STATE_IDS = [
   'fans-opt-in',
@@ -163,36 +155,6 @@ function getReleaseVariants(
   };
 }
 
-function makeDemoRelease(base: DemoReleaseVariant): DemoRelease {
-  return {
-    id: `demo-${base.slug}`,
-    creatorProfileId: 'demo-tim-white-profile',
-    title: base.title,
-    slug: base.slug,
-    releaseType: base.releaseType,
-    releaseDate: new Date(base.releaseDate),
-    status: 'released',
-    revealDate:
-      'revealDate' in base ? new Date(base.revealDate as string) : null,
-    deletedAt: null,
-    label: null,
-    upc: null,
-    totalTracks: 1,
-    isExplicit: false,
-    genres: HOMEPAGE_PROFILE_PREVIEW_ARTIST.genres ?? null,
-    targetPlaylists: null,
-    copyrightLine: null,
-    distributor: null,
-    artworkUrl: base.artworkUrl,
-    spotifyPopularity: null,
-    sourceType: 'manual',
-    metadata: {},
-    generatedPitches: null,
-    createdAt: TIMESTAMP,
-    updatedAt: TIMESTAMP,
-  } as DemoRelease;
-}
-
 function remapDemoSocialLinks(
   artistId: string,
   links: readonly (typeof HOMEPAGE_PROFILE_PREVIEW_SOCIAL_LINKS)[number][],
@@ -235,6 +197,10 @@ function getDemoProfileFixture(params: {
       showPayButton: false,
       showTourButton: false,
     };
+  }
+
+  if (archetype === 'ivo') {
+    return getIvoProfileFixture(releaseKey === 'presave');
   }
 
   if (archetype === 'mainstream') {
@@ -616,9 +582,6 @@ function DrawerPhonePreview({
   stateId,
 }: Readonly<{ stateId: 'more-menu' | 'share' }>) {
   const state = HOMEPAGE_PROFILE_SHOWCASE_STATES[stateId];
-  const profileAccentStyle = buildProfileAccentCssVars(
-    readProfileAccentTheme(HOMEPAGE_PROFILE_PREVIEW_ARTIST.theme)
-  );
 
   return (
     <DemoClientProviders>
@@ -629,10 +592,7 @@ function DrawerPhonePreview({
       >
         <div className='flex items-center justify-center'>
           <HomePhoneFrame className='homepage-showcase-phone-frame [--homepage-phone-frame-width:24rem]'>
-            <div
-              className='homepage-showcase-surface relative h-full w-full bg-black/96'
-              style={profileAccentStyle}
-            >
+            <div className='homepage-showcase-surface relative h-full w-full bg-black/96'>
               <ProfileCompactSurface
                 dataTestId='homepage-profile-preview'
                 renderMode='interactive'
@@ -792,23 +752,9 @@ export function DemoTimWhiteProfileSurface() {
     );
   }
 
-  // Homepage hero crop: the top of the template profile (identity, links,
-  // and the featured release) without the empty run above the tab bar.
-  const heroCrop = archetype === 'template' && captureMode === 'hero';
-
   return (
     <DemoClientProviders>
-      <div
-        data-testid='demo-showcase-tim-white-profile'
-        className={heroCrop ? 'relative' : undefined}
-      >
-        {heroCrop ? (
-          <div
-            aria-hidden='true'
-            data-testid='demo-template-hero-capture'
-            className='pointer-events-none absolute inset-x-0 top-0 z-30 h-158'
-          />
-        ) : null}
+      <div data-testid='demo-showcase-tim-white-profile'>
         <StaticArtistPage
           presentation={
             searchParams.get('presentation') === 'compact-preview'

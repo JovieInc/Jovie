@@ -13,6 +13,7 @@ import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/atoms/Icon';
 import { SocialIcon } from '@/components/atoms/SocialIcon';
+import { requireDspDisplayName } from '@/lib/dsp-registry';
 import {
   type AppleMusicArtistResult,
   type SpotifyArtistResult,
@@ -25,24 +26,27 @@ import { getInitials } from '@/lib/utils/initials';
 type DspProvider = 'spotify' | 'apple_music';
 type ArtistResult = SpotifyArtistResult | AppleMusicArtistResult;
 
-const PROVIDER_CONFIG = {
-  spotify: {
-    accent: 'var(--color-brand-spotify)',
-    label: 'Spotify',
-    platform: 'spotify' as const,
-    placeholder: 'Search Spotify artists...',
-    manualPlaceholder: 'https://open.spotify.com/artist/...',
-    urlPattern: /(?:open\.)?spotify\.com\/artist\/([a-zA-Z0-9]{22})/,
-  },
-  apple_music: {
+function providerSearchConfig(provider: DspProvider) {
+  const label = requireDspDisplayName(provider);
+  if (provider === 'spotify') {
+    return {
+      accent: 'var(--color-brand-spotify)',
+      label,
+      platform: 'spotify' as const,
+      placeholder: `Search ${label} artists...`,
+      manualPlaceholder: 'https://open.spotify.com/artist/...',
+      urlPattern: /(?:open\.)?spotify\.com\/artist\/([a-zA-Z0-9]{22})/,
+    };
+  }
+  return {
     accent: 'var(--color-brand-apple)',
-    label: 'Apple Music',
+    label,
     platform: 'applemusic' as const,
-    placeholder: 'Search Apple Music artists...',
+    placeholder: `Search ${label} artists...`,
     manualPlaceholder: 'https://music.apple.com/artist/...',
     urlPattern: /music\.apple\.com\/[a-z]{2}\/artist\/[^/]+\/(\d+)/,
-  },
-} as const;
+  };
+}
 
 const SKELETON_KEYS = ['skeleton-1', 'skeleton-2', 'skeleton-3'] as const;
 
@@ -169,7 +173,7 @@ export function ArtistSearchCommandPalette({
   title,
   description,
 }: ArtistSearchCommandPaletteProps) {
-  const config = PROVIDER_CONFIG[provider];
+  const config = providerSearchConfig(provider);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -203,7 +207,7 @@ function ArtistSearchDialogBody({
   ArtistSearchCommandPaletteProps,
   'provider' | 'onArtistSelect' | 'onOpenChange'
 >) {
-  const config = PROVIDER_CONFIG[provider];
+  const config = providerSearchConfig(provider);
   const [manualUrl, setManualUrl] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -301,37 +305,38 @@ function ArtistSearchDialogBody({
       </div>
 
       {/* Results */}
-      <Command.List className='max-h-75 overflow-y-auto px-2 py-2'>
-        {search.state === 'loading' && search.results.length === 0 && (
-          <output
-            className='block p-3 space-y-2'
-            aria-label='Loading Search Results'
-          >
-            {SKELETON_KEYS.map((key, index) => (
-              <div
-                key={key}
-                className='flex items-center gap-3 rounded-xl border border-(--app-shell-frame-seam) bg-surface-1 px-4 py-2.5'
-              >
-                <div className='w-10 h-10 rounded-full skeleton shrink-0' />
-                <div className='flex-1 space-y-1.5'>
-                  <div
-                    className={cn(
-                      'h-4 rounded skeleton',
-                      SKELETON_NAME_WIDTHS[index]
-                    )}
-                  />
-                  <div
-                    className={cn(
-                      'h-3 rounded skeleton',
-                      SKELETON_META_WIDTHS[index]
-                    )}
-                  />
-                </div>
-              </div>
-            ))}
-          </output>
-        )}
 
+      {search.state === 'loading' && search.results.length === 0 && (
+        <output
+          className='block p-3 space-y-2'
+          aria-label='Loading Search Results'
+        >
+          {SKELETON_KEYS.map((key, index) => (
+            <div
+              key={key}
+              className='flex items-center gap-3 rounded-xl border border-(--app-shell-frame-seam) bg-surface-1 px-4 py-2.5'
+            >
+              <div className='w-10 h-10 rounded-full skeleton shrink-0' />
+              <div className='flex-1 space-y-1.5'>
+                <div
+                  className={cn(
+                    'h-4 rounded skeleton',
+                    SKELETON_NAME_WIDTHS[index]
+                  )}
+                />
+                <div
+                  className={cn(
+                    'h-3 rounded skeleton',
+                    SKELETON_META_WIDTHS[index]
+                  )}
+                />
+              </div>
+            </div>
+          ))}
+        </output>
+      )}
+
+      <Command.List className='max-h-75 overflow-y-auto px-2 py-2'>
         <Command.Empty className='py-8 text-center'>
           {search.state === 'error' && (
             <p className='text-sm text-error'>

@@ -4,6 +4,7 @@ import { renderLine, type ScriptLine, type ScriptStepId } from './script';
 import {
   ONBOARDING_WIDGET_EVENTS,
   type OnboardingGuardedStep,
+  parseWidgetEventFromMetadata,
   WIDGET_COMPLETION_ACTIONS,
 } from './widget-events';
 
@@ -51,6 +52,7 @@ export function buildSpotifySkipTurn(input: {
   readonly pick: PickLine;
   readonly handle: string;
   readonly queryHint: string;
+  readonly scratchName?: string;
 }): SpotifySkipTurn {
   const { pick, handle, queryHint } = input;
   const line = pick('handle');
@@ -63,6 +65,7 @@ export function buildSpotifySkipTurn(input: {
         input: { query: queryHint || null },
         output: {
           action: WIDGET_COMPLETION_ACTIONS.SPOTIFY_SKIPPED,
+          ...(input.scratchName ? { scratchName: input.scratchName } : {}),
           query: queryHint || null,
           summary: 'Skipped Spotify match.',
         },
@@ -86,5 +89,16 @@ export function isNoneOfTheseEvent(
 ): boolean {
   return (
     event?.onboardingEvent === ONBOARDING_WIDGET_EVENTS.ARTIST_NONE_OF_THESE
+  );
+}
+
+/**
+ * Step 1's "Start from scratch" (JOV-17962) can be the very first turn, before
+ * any role is known. It goes to the no-Spotify path, never back to the role
+ * question.
+ */
+export function turnSkipsSpotify(turn: UIMessage | null | undefined): boolean {
+  return Boolean(
+    turn && isNoneOfTheseEvent(parseWidgetEventFromMetadata(turn.metadata))
   );
 }

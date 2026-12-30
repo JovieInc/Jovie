@@ -12,6 +12,7 @@ export async function linearGraphql(
     query,
     variables,
     fetchImpl,
+    caller,
   });
   if (result.rateLimited) {
     return {
@@ -120,6 +121,22 @@ export async function listLinearIssueComments({
   );
   return readLinearEvidenceComments(
     { issueId, apiKey, fetchImpl },
+    linearGraphql
+  );
+}
+
+/** True when a comment on the issue contains `marker` (server-side filter). */
+export async function hasLinearIssueCommentMarker({
+  issueId,
+  marker,
+  apiKey = process.env.LINEAR_API_KEY,
+  fetchImpl = fetch,
+}) {
+  const { hasLinearCommentWithMarker } = await import(
+    './linear-issue-evidence.mjs'
+  );
+  return hasLinearCommentWithMarker(
+    { issueId, marker, apiKey, fetchImpl },
     linearGraphql
   );
 }
@@ -343,7 +360,7 @@ export async function upsertLinearIssueByTitleFingerprint({
   // labelKey reopens unless the caller opts out.
   reopenTerminal = undefined,
   preserveOpenState = false,
-  labelKey = null,
+  labelKey = /** @type {string | null} */ (null),
   apiKey = process.env.LINEAR_API_KEY,
   fetchImpl = fetch,
 }) {
@@ -459,7 +476,7 @@ export async function upsertLinearIssueByTitleFingerprint({
       descriptionBody,
       apiKey,
       fetchImpl,
-      listComments: listLinearIssueComments,
+      hasComment: hasLinearIssueCommentMarker,
       addComment: addLinearIssueComment,
     });
   }
@@ -621,7 +638,7 @@ export async function closeLinearIssueByFingerprint({
   fingerprint,
   comment = 'Condition cleared.',
   runId,
-  labelKey = null,
+  labelKey = /** @type {string | null} */ (null),
   apiKey = process.env.LINEAR_API_KEY,
   fetchImpl = fetch,
 }) {
@@ -717,13 +734,14 @@ export async function closeLinearIssueByFingerprint({
   }
 
   const marker = `recovered-run:${runId ?? 'unknown'}`;
-  const listed = await listLinearIssueComments({
+  const probed = await hasLinearIssueCommentMarker({
     issueId: match.id,
+    marker,
     apiKey,
     fetchImpl,
   });
-  if (!listed.ok) return listed;
-  const already = listed.comments.some(entry => entry.body.includes(marker));
+  if (!probed.ok) return probed;
+  const already = probed.found;
   if (!already) {
     const posted = await addLinearIssueComment({
       issueId: match.id,
@@ -818,13 +836,14 @@ export async function attachEvidenceToOpenIssue({
   if (!match || ['completed', 'canceled'].includes(match.state?.type)) {
     return { ok: true, action: 'none' };
   }
-  const listed = await listLinearIssueComments({
+  const probed = await hasLinearIssueCommentMarker({
     issueId: match.id,
+    marker: evidenceMarker,
     apiKey,
     fetchImpl,
   });
-  if (!listed.ok) return listed;
-  if (listed.comments.some(c => c.body.includes(evidenceMarker))) {
+  if (!probed.ok) return probed;
+  if (probed.found) {
     return { ok: true, action: 'unchanged', id: match.id };
   }
   const posted = await addLinearIssueComment({

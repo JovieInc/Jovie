@@ -282,7 +282,7 @@ test.describe('Content Gate — Public Pages', () => {
         path: APP_ROUTES.ARTIST_NOTIFICATIONS,
         name: 'Artist notifications',
         expectedUrl: /\/artist-notifications$/,
-        readyText: /capture every listener\.|reach listeners\./i,
+        readyText: /turn profile visits into sign-ups\./i,
         minLength: 150,
       },
       {

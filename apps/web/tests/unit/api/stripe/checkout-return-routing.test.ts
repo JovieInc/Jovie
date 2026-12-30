@@ -74,11 +74,13 @@ vi.mock('@/lib/stripe/config', () => ({
 }));
 
 import { POST } from '@/app/api/stripe/checkout/route';
+import { stubCheckoutClaimState } from '@/tests/fixtures/checkout-claim-state';
 
 describe('In-app checkout return routing', () => {
   afterEach(() => vi.unstubAllEnvs());
   beforeEach(() => {
     vi.clearAllMocks();
+    stubCheckoutClaimState();
     mockIsMaxPlanEnabled.mockReturnValue(true);
     mockIsMaxPriceId.mockReturnValue(false);
     mockGetActivePriceIds.mockReturnValue(['price_123']);
@@ -183,6 +185,7 @@ describe('In-app checkout return routing', () => {
     expect((await POST(request)).status).toBe(200);
     const [checkout] = mockCreateCheckoutSession.mock.calls[0];
     expect(checkout.returnChatThreadId).toBe(threadId);
+    expect(new URL(checkout.successUrl).searchParams.has('source')).toBe(false);
     expect(checkout.successUrl).toContain(
       '/billing/success?session_id={CHECKOUT_SESSION_ID}'
     );
@@ -209,6 +212,11 @@ describe('In-app checkout return routing', () => {
     });
 
     expect((await POST(request)).status).toBe(200);
+    const [receipt] = mockCreateCheckoutSession.mock.calls[0];
+    expect(new URL(receipt.successUrl).searchParams.get('source')).toBe(
+      'onboarding'
+    );
+    expect(receipt.returnChatThreadId).toBeUndefined();
     expect(mockCreateCheckoutSession).toHaveBeenCalledWith(
       expect.objectContaining({
         successUrl: expect.stringContaining(

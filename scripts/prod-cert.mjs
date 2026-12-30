@@ -19,8 +19,14 @@
  * step gets a carried receipt for the served SHA naming the run it came from.
  * --surfaces narrows the steps that run further.
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import {
+  formatScreensMarkdown,
+  goldenPathScreens,
+} from './design/looks-right-lib.mjs';
+import { loadBindings, REPO_ROOT } from './design/pen-bindings-lib.mjs';
 import {
   fileBottleneckIssue,
   paidPathOrder,
@@ -356,6 +362,7 @@ async function main() {
       };
     }
   }
+  const screens = screenVerdicts(receipts);
   writeFileSync(
     values.out,
     `${JSON.stringify(
@@ -364,6 +371,7 @@ async function main() {
         certificate: verdict,
         coneScoreboard,
         receipts,
+        screens,
         ledgerReadback,
       },
       null,
@@ -391,6 +399,15 @@ async function main() {
       : `not certified on ${served.sha}: ${verdict.notGreen.map(n => `${n.surface} (${n.why})`).join(', ')}`
   );
   console.log(splitLine(verdictSplit(judged, SURFACE_IDS)));
+  for (const s of screens)
+    console.log(
+      `screen  ${s.screen.padEnd(28)} works ${s.works.padEnd(8)} looks right ${s.looksRight} (${s.reason})`
+    );
+  if (process.env.GITHUB_STEP_SUMMARY && screens.length)
+    appendFileSync(
+      process.env.GITHUB_STEP_SUMMARY,
+      formatScreensMarkdown(screens)
+    );
   if (values['file-issues'] && remediationTriggersEnabled()) {
     console.log(JSON.stringify(await fileSurfaceIssues(receipts, { runUrl })));
     console.log(
@@ -418,6 +435,38 @@ async function main() {
   }
   if (persistenceError) throw persistenceError;
   process.exitCode = certificationExitCode(verdict);
+}
+
+/**
+ * Both verdicts for every Golden Path screen (JOV-17939): works from the
+ * surface receipt, looks right from pen-bindings.json and the live Pen
+ * receipt. Evidence only: looks right never changes the exit code.
+ * @param {any[]} receipts
+ */
+export function screenVerdicts(receipts, env = process.env) {
+  const read = path => {
+    try {
+      return path
+        ? JSON.parse(readFileSync(resolve(REPO_ROOT, path), 'utf8'))
+        : null;
+    } catch {
+      return null;
+    }
+  };
+  let bindings = null;
+  try {
+    bindings = loadBindings();
+  } catch {
+    bindings = null;
+  }
+  return goldenPathScreens({
+    manifest: read(
+      env.PROD_CERT_PEN_MANIFEST || 'docs/pen-stills/golden-path/manifest.json'
+    ),
+    bindings,
+    penReceipt: read(env.PROD_CERT_PEN_DIFF_RECEIPT),
+    certReceipts: receipts,
+  });
 }
 
 /** Missing, blocked and uncovered proof can never yield a green job. */

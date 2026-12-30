@@ -29,7 +29,7 @@ vi.mock('@/lib/ovie/summer-card-filing.server', () => ({
   fileSummerCard: state.submit,
   getSummerCardApprovalEvidence: vi.fn(async () => state.approval),
 }));
-vi.mock('./capture.server', () => ({
+vi.mock('./record.server', () => ({
   recordCustomerVoiceStage: vi.fn(async (_id: string, stage: string) => {
     state.stages.push(stage);
   }),
@@ -158,6 +158,52 @@ describe('sendApprovedCustomerReply', () => {
       headers: { 'In-Reply-To': '<m1@mail>' },
     });
     expect(state.stages).toEqual(['approved', 'sent']);
+  });
+
+  it('sends a reply signed by the AI as Chloe, never from the founder address', async () => {
+    const text =
+      'Hi,\n\nFair point.\n\nChloe (Virtual)\nSupport Agent @ Jovie, not a person';
+    const draftSha256 = createHash('sha256').update(text).digest('hex');
+    const approvalKey = customerVoiceReplyApprovalKey(ID, draftSha256);
+    state.approval = approval({
+      id: cardId(approvalKey),
+      idempotencyKey: approvalKey,
+      body: text,
+    });
+    const result = await sendApprovedCustomerReply(
+      ID,
+      input({ text, draftSha256, approvalKey }),
+      NOW
+    );
+    expect(result.status).toBe('sent');
+    const request = state.send.mock.calls[0]![0];
+    expect(request).toMatchObject({
+      stream: 'transactional',
+      fromName: 'Chloe at Jovie',
+      consent: { basis: 'inbound-reply' },
+      text,
+    });
+
+    // The real gateway accepts it, and Tim's name is nowhere in the sender.
+    const { prepareStreamEmail } = await vi.importActual<
+      typeof import('@/lib/email/gateway/policy')
+    >('@/lib/email/gateway/policy');
+    const { canDeliverToFan } = await vi.importActual<
+      typeof import('@/lib/email/gateway/fan-consent')
+    >('@/lib/email/gateway/fan-consent');
+    const decision = prepareStreamEmail(
+      request,
+      {},
+      { mailingAddress: null, entityName: 'Jovie' }
+    );
+    expect(decision).toMatchObject({
+      ok: true,
+      email: {
+        from: 'Chloe at Jovie <notifications@send.jov.ie>',
+        replyTo: 'tim@jov.ie',
+      },
+    });
+    await expect(canDeliverToFan(request, undefined)).resolves.toBe(true);
   });
 
   it('refuses text that differs from the approved draft', async () => {

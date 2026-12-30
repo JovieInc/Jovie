@@ -4,7 +4,11 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import type { LegacySocialLink } from '@/types/db';
-import { ProfileIdentityHeader } from './ProfileIdentityHeader';
+import {
+  CompactArtistIdentity,
+  ProfileIdentityHeader,
+} from './ProfileIdentityHeader';
+import { ProfileIllustration } from './ProfileIllustration';
 
 function social(platform: string, url: string): LegacySocialLink {
   return {
@@ -34,6 +38,51 @@ function renderHeader(
 }
 
 describe('ProfileIdentityHeader', () => {
+  it.each(['down', 'up', 'single'])(
+    'reserves the compact slot for native back when docked %s',
+    dock => {
+      vi.stubGlobal('jovieProfileBack', true);
+      try {
+        render(
+          <div data-public-phone data-dock={dock}>
+            <header>
+              <CompactArtistIdentity name='Mint Orbit' imageUrl={null} />
+            </header>
+          </div>
+        );
+        const slot = screen.getByTestId('profile-compact-artist');
+        expect(slot).toHaveAttribute('inert');
+        expect(slot).toHaveClass('min-w-11', 'invisible');
+        expect(slot.querySelector('img')).toBeNull();
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    }
+  );
+
+  it('shows an illustrated artist name without a profile link', () => {
+    render(
+      <ProfileIllustration value>
+        <ProfileIdentityHeader
+          name='Example'
+          handle='artist'
+          imageUrl={null}
+          profileHref='/artist'
+          listenHref='/artist/listen'
+        />
+      </ProfileIllustration>
+    );
+    expect(screen.getByText('Example').closest('a')).toBeNull();
+  });
+  it('names the return to top control even when the compact name is hidden', () => {
+    render(<CompactArtistIdentity name='Ivo Lindqvist' imageUrl={null} />);
+    const compact = screen.getByTestId('profile-compact-artist');
+    expect(compact).not.toHaveAttribute('inert');
+    expect(compact).toHaveTextContent('Ivo Lindqvist');
+    expect(compact).toHaveAccessibleName('Back to top, Ivo Lindqvist');
+    expect(compact.querySelector('a,button')).toBeNull();
+  });
+
   it('renders the portrait, name heading, and jov.ie handle', () => {
     renderHeader();
 
@@ -54,7 +103,31 @@ describe('ProfileIdentityHeader', () => {
     expect(screen.getByTestId('profile-identity-portrait')).toBeInTheDocument();
   });
 
-  it('asks for a 2x source for the 160px desktop portrait while phones keep 80px', () => {
+  it('reuses the portrait for a decorative phone backdrop only while a photo exists', () => {
+    const { unmount } = renderHeader({
+      publicPhone: true,
+      imageUrl: '/avatar.jpg',
+    });
+    const backdrop = screen
+      .getByTestId('profile-identity-header')
+      .querySelector('.profile-phone-backdrop');
+    expect(screen.getByTestId('profile-identity-portrait')).toHaveStyle({
+      width: '96px',
+      height: '96px',
+    });
+    expect(backdrop).toHaveAttribute('aria-hidden', 'true');
+    expect(backdrop).toHaveClass('profile-head-shade');
+    expect(backdrop?.querySelector('img')).toHaveAttribute('alt', '');
+    unmount();
+    renderHeader({ publicPhone: true, imageUrl: null });
+    expect(
+      screen
+        .getByTestId('profile-identity-header')
+        .querySelector('.profile-phone-backdrop')
+    ).toBeNull();
+  });
+
+  it('asks for a 2x source for the 160px desktop portrait and keeps the default 80px thumbnail', () => {
     renderHeader();
     const portrait = screen
       .getByTestId('profile-identity-header')

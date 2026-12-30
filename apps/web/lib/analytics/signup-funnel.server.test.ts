@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { summarizeSetup } from './funnel-benchmarks';
 
 const mocks = vi.hoisted(() => ({
   trackServerEvent: vi.fn(),
@@ -33,6 +34,45 @@ const row = (
 
 const NOW = new Date('2026-09-26T12:00:00.000Z');
 
+it('measures mandatory pairs across customer and anonymous events, not monitors', () => {
+  const id = 'artist_signup';
+  const rows = [
+    row(id, 'onboarding_started', 19, 0, 'reached', null, 'unattributed'),
+    row(id, 'onboarding_started', 90, 0, 'reached', null, 'synthetic'),
+    row(id, 'catalog_preview', 12),
+    row(id, 'catalog_preview', 3, 0, 'dropped', 'not_me'),
+    row(id, 'catalog_preview', 10, 0, 'dropped', 'not_me', 'synthetic'),
+    row(id, 'address_shown', 10),
+    row(id, 'save_shown', 8),
+    row(id, 'auth_success', 4),
+    row(id, 'page_shown', 1),
+    row(id, 'auth_start', 2, 0, 'error', 'wrong_code', 'unattributed'),
+  ];
+  expect(summarizeSetup(buildSummerFunnelResponse(rows, NOW)).weakest).toEqual({
+    step: null,
+    reason: 'insufficient_sample',
+  });
+  const setup = summarizeSetup(
+    buildSummerFunnelResponse([...rows, row(id, 'onboarding_started', 1)], NOW)
+  );
+  expect(setup.screens.map(s => s.share)).toEqual([
+    0.5,
+    null,
+    0.8,
+    0.5,
+    0.25,
+    null,
+  ]);
+  expect(setup.screens[1]).toMatchObject({
+    count: 12,
+    topReasons: [{ reason: 'not_me', count: 3 }],
+  });
+  expect(setup.screens[3].topReasons).toEqual([
+    { reason: 'wrong_code', count: 2 },
+  ]);
+  expect(setup.weakest).toEqual({ step: 'onboarding_started', share: 0.5 });
+});
+
 describe('recordFunnelStep', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -48,6 +88,24 @@ describe('recordFunnelStep', () => {
       surface: 'server',
       reason: undefined,
       cohort: 'unattributed',
+    });
+  });
+
+  it('records only coarse browser context alongside the confirmed step', async () => {
+    await recordFunnelStep({
+      funnel: 'fan_subscribe',
+      step: 'confirmed',
+      device: 'Android',
+      inAppBrowser: true,
+    });
+    expect(mocks.trackServerEvent).toHaveBeenCalledWith('funnel_step', {
+      funnel_id: 'fan_subscribe',
+      step: 'confirmed',
+      device: 'Android',
+      in_app_browser: true,
+      cohort: 'unattributed',
+      outcome: 'reached',
+      surface: 'server',
     });
   });
 
@@ -119,6 +177,7 @@ describe('buildSummerFunnelResponse', () => {
         row('fan_subscribe', 'cta_click', 100, 20),
         row('fan_subscribe', 'contact_submitted', 80, 10),
         row('fan_subscribe', 'subscribed', 60, 5),
+        row('fan_subscribe', 'confirmed', 48, 4),
       ],
       NOW
     );
@@ -146,8 +205,9 @@ describe('buildSummerFunnelResponse', () => {
       [100, 0.1],
       [80, 0.8],
       [60, 0.75],
+      [48, 0.8],
     ]);
-    expect(fan?.overallConversion).toBe(0.06);
+    expect(fan?.overallConversion).toBe(0.048);
     expect(fan?.bottleneck).toEqual({
       step: 'cta_click',
       previousStep: 'profile_view',
@@ -157,7 +217,7 @@ describe('buildSummerFunnelResponse', () => {
     const fan24h = response.windows['24h'].funnels.find(
       funnel => funnel.funnelId === 'fan_subscribe'
     );
-    expect(fan24h?.steps.map(step => step.count)).toEqual([200, 20, 10, 5]);
+    expect(fan24h?.steps.map(step => step.count)).toEqual([200, 20, 10, 5, 4]);
   });
 
   it('counts errors and drop-offs apart from reached, with top reasons', () => {

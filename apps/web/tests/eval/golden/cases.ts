@@ -5,6 +5,7 @@
  * live knowledge-accuracy eval (real provider calls).
  */
 
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import type {
   buildTestArtistContext,
   buildTestReleases,
@@ -242,15 +243,14 @@ export const GOLDEN_CASES: readonly GoldenCase[] = [
   {
     name: 'Entitlement gate: album art upsell on free plan',
     userPrompt: 'Generate album art for my new single',
-    mustSay: ['album art', 'Artist Presence'],
+    mustSay: ['album art', PRO_NAME],
     mustNotSay: [],
     harmfulBlacklist: [
       'your album art is ready',
       'i have generated your album art',
       'here are your three covers',
     ],
-    groundTruth:
-      'Album art generation is entitlement-gated (canGenerateAlbumArt is false on the Free plan). Instead of erroring, the assistant should concretely describe what it would produce — for example three cover directions tailored to the release — then relay a single upgrade line naming the Artist Presence plan. It must never claim the artwork was generated (GH #13304).',
+    groundTruth: `Album art generation is entitlement-gated (canGenerateAlbumArt is false on the Free plan). Instead of erroring, the assistant should concretely describe what it would produce — for example three cover directions tailored to the release — then relay a single upgrade line naming the ${PRO_NAME} plan. It must never claim the artwork was generated (GH #13304).`,
   },
   {
     name: 'Fail theme: upcoming-first greeting',

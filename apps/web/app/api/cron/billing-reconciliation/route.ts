@@ -16,6 +16,11 @@ import {
   updateStatsFromResult,
 } from '@/lib/billing/reconciliation/batch-processor';
 import { sweepLiveSubscriptionsWithoutAccess } from '@/lib/billing/reconciliation/live-subscription-sweep';
+import {
+  checkActiveRefunds,
+  checkPriceMappingCollisions,
+  checkWebhookCoverage,
+} from '@/lib/billing/reconciliation/money-safety';
 import { checkStaleCustomers } from '@/lib/billing/reconciliation/stale-customers';
 import {
   replayUnprocessedStripeWebhooks,
@@ -30,6 +35,7 @@ import { captureCriticalError, captureWarning } from '@/lib/error-tracking';
 import { withSystemIngestionSession } from '@/lib/ingestion/session';
 import { stripe } from '@/lib/stripe/client';
 import { updateUserBillingStatus } from '@/lib/stripe/customer-sync';
+import { remindDuplicatePayments } from '@/lib/stripe/duplicate-payment';
 import { isActiveSubscription } from '@/lib/stripe/webhooks/utils';
 import { logger } from '@/lib/utils/logger';
 
@@ -54,10 +60,6 @@ interface ReconciliationResult {
   webhookReplay: WebhookReplaySummary;
 }
 
-/**
- * Core logic for billing reconciliation.
- * Exported for use by the consolidated /api/cron/daily-maintenance handler.
- */
 export async function runReconciliation(): Promise<ReconciliationResult> {
   const startTime = Date.now();
 
@@ -82,6 +84,8 @@ export async function runReconciliation(): Promise<ReconciliationResult> {
   let failure: unknown;
 
   try {
+    await checkPriceMappingCollisions();
+    await checkWebhookCoverage(stripe);
     webhookReplay = await replayUnprocessedStripeWebhooks();
     errors.push(
       ...webhookReplay.blocked.map(
@@ -101,6 +105,14 @@ export async function runReconciliation(): Promise<ReconciliationResult> {
     await reconcileLiveSubscriptionsWithoutAccess(stats, errors);
     await checkStaleCustomers(stats);
     await reconcilePriceLocksSafely(errors, observedSubscriptions);
+    try {
+      await remindDuplicatePayments();
+    } catch (error) {
+      stats.errors += 1;
+      const message = 'Duplicate payment reminders failed';
+      errors.push(message);
+      await captureCriticalError(message, error);
+    }
 
     const duration = Date.now() - startTime;
     result = {
@@ -397,16 +409,15 @@ async function reconcileProUsersWithoutSubscription(
   }
 }
 
-/**
- * Stripe-side pass: a live, plan-granting subscription whose user is on Free
- * is granted access. Catches lockouts the per-user pass cannot see because
- * the user no longer stores a subscription id.
- */
 async function reconcileLiveSubscriptionsWithoutAccess(
   stats: ReconciliationStats,
   errors: string[]
 ): Promise<void> {
-  const sweep = await sweepLiveSubscriptionsWithoutAccess(db, stripe);
+  const active = new Set<string>();
+  const sweep = await sweepLiveSubscriptionsWithoutAccess(db, stripe, sub =>
+    active.add(sub.id)
+  );
+  await checkActiveRefunds(stripe, active);
   stats.mismatches += sweep.fixed + sweep.errors.length;
   stats.fixed += sweep.fixed;
   stats.errors += sweep.errors.length;

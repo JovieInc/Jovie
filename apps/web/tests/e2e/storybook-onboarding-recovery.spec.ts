@@ -1,5 +1,52 @@
 import { expect, test } from '@playwright/test';
 
+test('one mobile tab sends only ordered screen beacons across the signup fixtures', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  const events: Record<string, unknown>[] = [];
+  await page.route('**/api/journey/step', async route => {
+    const body = route.request().postDataJSON();
+    if (body.funnel === 'artist_signup') events.push(body);
+    await route.fulfill({ status: 204 });
+  });
+  const visit = async (step: string, expected: string) => {
+    await page.goto(
+      `/iframe.html?id=features-onboarding-onboarding${step}step--default&viewMode=story`
+    );
+    await expect.poll(() => events.at(-1)?.step).toBe(expected);
+  };
+  await visit('who', 'onboarding_started');
+  const name = 'Juniper Moonrise';
+  await page.getByRole('combobox').fill(name);
+  await visit('music', 'catalog_preview');
+  await page.getByTestId('onboarding-music-confirm').click();
+  await visit('address', 'address_shown');
+  await page.getByTestId('onboarding-confirm-handle').click();
+  await visit('save', 'save_shown');
+  await page.reload();
+  await expect(
+    page.getByRole('heading', { name: 'Save your page' })
+  ).toBeVisible();
+  await visit('live', 'page_shown');
+  expect(events.map(event => event.step)).toEqual([
+    'onboarding_started',
+    'catalog_preview',
+    'address_shown',
+    'save_shown',
+    'page_shown',
+  ]);
+  for (const { stepMs, entryMs, ...event } of events) {
+    expect(event).toEqual({
+      funnel: 'artist_signup',
+      step: expect.any(String),
+      surface: event.step === 'page_shown' ? 'dashboard' : 'onboarding',
+    });
+  }
+  expect(JSON.stringify(events)).not.toContain(name);
+});
+
 // Component interaction proof, without auth, DB, music enrichment, or model calls.
 // The unchanged real-auth Golden Path remains JOV-7192's acceptance gate.
 const cases = [
@@ -73,7 +120,7 @@ for (const scenario of cases) {
     await expect(input).toHaveValue('My unfinished reply');
   });
 
-  test(`artist confirmation keeps the handle turn reachable: ${scenario.name}`, async ({
+  test(`artist confirmation keeps the address step reachable: ${scenario.name}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: scenario.width, height: 720 });
@@ -81,41 +128,34 @@ for (const scenario of cases) {
     await page.goto(
       '/iframe.html?id=features-onboarding-chatrecovery--second-turn&viewMode=story'
     );
-    const input = page.getByRole('textbox', { name: 'Chat Message Input' });
-    const send = page.getByRole('button', {
-      name: 'Send message',
-      exact: true,
-    });
-    await input.waitFor();
+    // A blank /start opens the Who are you? step (JOV-17962).
+    const nameField = page.getByRole('combobox', { name: 'Who are you?' });
+    await nameField.waitFor();
     await page.evaluate(theme => {
       document.documentElement.classList.toggle('dark', theme === 'dark');
       document.documentElement.dataset.theme = theme;
     }, scenario.theme);
 
-    await input.fill('https://open.spotify.com/artist/1ZlSI1juLMMN1HU8X7RViN');
-    await send.click();
-    await expect(page.getByTestId('submitted-turn-count')).toHaveText('1');
-    // The confirm-artist turn ships the handle card in the same turn
-    // (JOV-10168), so the handle turn is reachable without typing a reply.
-    await expect(page.getByTestId('onboarding-edit-handle')).toBeVisible();
-    // The preview renders the confirmed artist with the real proposed
-    // handle, never the fabricated jov.ie/your-handle identity (JOV-10169).
-    // JOV-14243: lg+ keeps the side rail; below lg the peek strip replaces
-    // the old inline phone preview so the composer is never pushed.
-    const rail = page.getByTestId(
-      scenario.width >= 1024
-        ? 'onboarding-profile-rail'
-        : 'onboarding-profile-peek-strip'
+    await nameField.fill(
+      'https://open.spotify.com/artist/1ZlSI1juLMMN1HU8X7RViN'
     );
-    await expect(rail).toBeVisible();
-    await expect(rail).not.toContainText('your-handle');
-    await input.fill('Set my profile handle');
-    await expect(send).toBeEnabled();
-    await send.scrollIntoViewIfNeeded();
+    await page.getByTestId('onboarding-who-use-link').click();
+    await expect(page.getByTestId('submitted-turn-count')).toHaveText('1');
+    await page.getByRole('button', { name: 'That’s Me' }).click();
+    // The confirm-artist turn ships the proposed handle (JOV-10168), so the
+    // address step opens without another request.
+    const address = page.getByRole('textbox', { name: 'Your Address' });
+    await expect(address).toHaveValue('unmarked');
+    // Never the fabricated jov.ie/your-handle identity (JOV-10169).
+    await expect(page.locator('body')).not.toContainText('your-handle');
+    await address.fill('unmarkedlive');
+    const next = page.getByRole('button', { name: 'Continue', exact: true });
+    await expect(next).toBeEnabled();
+    await next.scrollIntoViewIfNeeded();
 
-    // A synthetic DOM click misses the regression: the preview intercepted
-    // the physical pointer even though the Send control was enabled.
-    const receivesPointer = await send.evaluate(button => {
+    // A synthetic DOM click misses the regression: the preview once
+    // intercepted the physical pointer over the primary action.
+    const receivesPointer = await next.evaluate(button => {
       const rect = button.getBoundingClientRect();
       return button.contains(
         document.elementFromPoint(
@@ -125,16 +165,7 @@ for (const scenario of cases) {
       );
     });
     expect(receivesPointer).toBe(true);
-    await send.click();
-    await expect(page.getByTestId('submitted-turn-count')).toHaveText('2');
-    // Pen R6As7U: the handle field sits behind an explicit Change Handle.
-    const handleCards = page.getByTestId('onboarding-edit-handle');
-    await expect(handleCards).toHaveCount(2);
-    await handleCards.last().click();
-    await expect(
-      page.getByRole('textbox', { name: 'Proposed handle' })
-    ).toBeVisible();
-    await expect(input).toHaveValue('');
+    await expect(page.getByTestId('submitted-turn-count')).toHaveText('1');
     const options = page.getByRole('button', { name: 'Onboarding options' });
     await options.click();
     const signIn = page.getByRole('menuitem', { name: 'Sign in', exact: true });
@@ -146,7 +177,7 @@ for (const scenario of cases) {
     await page.keyboard.press('Escape');
     await expect(page.getByRole('menu')).toBeHidden();
     await expect(options).toBeFocused();
-    await expect(input).toHaveValue('');
+    await expect(address).toHaveValue('unmarkedlive');
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth
@@ -251,5 +282,34 @@ for (const scenario of cases) {
         () => document.documentElement.scrollWidth <= innerWidth
       )
     ).toBe(true);
+  });
+}
+
+// Steps 1 to 3 are walked for real in start-onboarding-chat.spec.ts. Step 4
+// sits behind sign-up, so its headline is measured against their stories.
+for (const { width, height } of [
+  { width: 1440, height: 900 },
+  { width: 390, height: 844 },
+]) {
+  test(`step 4 keeps the headline where steps 1 to 3 put it at ${width}x${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    const tops: Record<string, number | undefined> = {};
+    for (const step of ['who', 'music', 'address', 'live']) {
+      await page.goto(
+        `/iframe.html?id=features-onboarding-onboarding${step}step--default&viewMode=story`
+      );
+      const headline = page.getByTestId('onboarding-step-headline');
+      await headline.waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      tops[step] = (await headline.boundingBox())?.y;
+    }
+    expect(tops).toEqual({
+      who: tops.live,
+      music: tops.live,
+      address: tops.live,
+      live: expect.any(Number),
+    });
   });
 }

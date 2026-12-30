@@ -128,7 +128,6 @@ export function ImageAttachmentChip({
         </PlainButton>
       </PopoverTrigger>
       <PopoverContent
-        size='bare'
         sideOffset={6}
         align='start'
         testId='image-attachment-popover-content'

@@ -1,4 +1,5 @@
 import Darwin
+import JovieKit
 import SwiftUI
 
 // UI-testing-only harness types. Kept out of RootView.swift so production
@@ -85,6 +86,51 @@ enum LiveAuthCallbackLaunchInput {
     let value = arguments[valueIndex].trimmingCharacters(in: .whitespacesAndNewlines)
     return value.isEmpty ? nil : value
   }
+}
+
+/// Shows the shared login before it is the live screen. The photo is a drawn
+/// test pattern, so no picture ships with it.
+struct UITestingLoginRoot: View {
+  static var isRequested: Bool { hasArgument("-ui-testing-login") }
+
+  @State private var lastRequest = "none"
+
+  var body: some View {
+    PhotoLoginScreen(
+      brand: JovieLogin.brand(photo: Self.testPattern),
+      status: JovieLogin.status(
+        isSignInUnavailable: Self.hasArgument("-ui-testing-login-unavailable"),
+        isOpening: Self.hasArgument("-ui-testing-login-opening"),
+        errorMessage: Self.hasArgument("-ui-testing-login-error") ? MobileAuthCopy.failure : nil
+      )
+    ) { request in
+      lastRequest = String(describing: request)
+    }
+    .overlay(alignment: .topTrailing) {
+      Text(lastRequest)
+        .font(.system(size: 1))
+        .foregroundStyle(.clear)
+        .accessibilityIdentifier("login-last-request")
+    }
+  }
+
+  private static func hasArgument(_ argument: String) -> Bool {
+    ProcessInfo.processInfo.arguments.contains(argument)
+  }
+
+  private static let testPattern: Image = {
+    let size = CGSize(width: 780, height: 1136)
+    let image = UIGraphicsImageRenderer(size: size).image { context in
+      for row in 0..<8 {
+        for column in 0..<6 {
+          UIColor(hue: 0.58, saturation: 0.5, brightness: (row + column).isMultiple(of: 2) ? 0.9 : 0.5, alpha: 1)
+            .setFill()
+          context.fill(CGRect(x: column * 130, y: row * 142, width: 130, height: 142))
+        }
+      }
+    }
+    return Image(uiImage: image)
+  }()
 }
 
 struct UITestExitButton: View {

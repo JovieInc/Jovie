@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { CHECKOUT_PROOF_TERMS } from '@/lib/billing/offer/paywall';
 import { PROOF_PENDING_TERMS } from '@/lib/claim/proof-terms';
 
 const mocks = vi.hoisted(() => ({
@@ -36,11 +37,28 @@ vi.mock('@/lib/analytics', () => ({
 vi.mock('@/lib/queries', () => ({
   useBillingStatusQuery: mocks.billing,
 }));
+vi.mock('@/components/organisms/billing/UpgradeProfilePreview', () => ({
+  UpgradeProfilePreview: ({
+    preview,
+  }: {
+    readonly preview: {
+      readonly artist: { readonly displayName: string };
+      readonly releases: readonly { readonly title: string }[];
+    };
+  }) => (
+    <figure data-testid='upgrade-profile-preview'>
+      <p>{preview.artist.displayName}</p>
+      {preview.releases.map(release => (
+        <p key={release.title}>{release.title}</p>
+      ))}
+    </figure>
+  ),
+}));
 vi.mock('@/app/onboarding/actions/upgrade-offer', () => ({
   recordOnboardingUpgradeOfferDecision: vi.fn().mockResolvedValue(undefined),
 }));
 
-import CheckoutSuccessPage from '@/app/billing/success/page';
+import { CheckoutSuccessClient as CheckoutSuccessPage } from '@/app/billing/success/CheckoutSuccessClient';
 import { OnboardingCheckoutClient } from '@/app/onboarding/checkout/OnboardingCheckoutClient';
 
 describe('Item 1 & Item 5 — private proof-pending checkout & open-session recovery', () => {
@@ -51,7 +69,7 @@ describe('Item 1 & Item 5 — private proof-pending checkout & open-session reco
     mocks.searchParams.mockReturnValue(new URLSearchParams());
   });
 
-  it('retains <50k unproven artist displayName, catalog preview, and proof-pending terms without claiming live', () => {
+  it('retains <50k unproven artist displayName, catalog preview, and proof-pending terms without claiming live', async () => {
     const { container } = render(
       <OnboardingCheckoutClient
         plan='pro'
@@ -60,36 +78,38 @@ describe('Item 1 & Item 5 — private proof-pending checkout & open-session reco
         annualPriceId={null}
         monthlyAmount={1200}
         annualAmount={null}
-        displayName='Small Indie Artist'
-        username='smallindie'
-        avatarUrl={null}
         spotifyFollowers={620}
         isDefaultUpsell
         profileLive={false}
         proofPending
-        catalog={{
-          total: 2,
+        preview={{
+          artist: {
+            id: 'profile-low-reach',
+            username: 'smallindie',
+            displayName: 'Small Indie Artist',
+            avatarUrl: null,
+            bio: null,
+            isVerified: false,
+          },
           releases: [
             {
-              id: 'rel-1',
+              id: 'onboarding-release-rel-1',
               title: 'First Light',
+              slug: 'rel-1',
               releaseType: 'album',
               releaseDate: '2025-10-01',
               artworkUrl: null,
-              spotifyUrl: 'https://open.spotify.com/album/rel1',
+              artistNames: ['Small Indie Artist'],
             },
           ],
         }}
       />
     );
 
-    expect(screen.getByText('Small Indie Artist')).toBeInTheDocument();
-    expect(screen.getByTestId('checkout-catalog-preview')).toHaveTextContent(
-      '2 releases ready for your page'
-    );
+    expect(await screen.findByText('Small Indie Artist')).toBeInTheDocument();
     expect(screen.getByText('First Light')).toBeInTheDocument();
     expect(screen.getByTestId('checkout-go-live-terms')).toHaveTextContent(
-      PROOF_PENDING_TERMS
+      CHECKOUT_PROOF_TERMS
     );
     expect(container.textContent?.toLowerCase()).not.toMatch(
       /\b(?:is|are|stays)\s+live\b/
@@ -122,9 +142,7 @@ describe('Item 1 & Item 5 — private proof-pending checkout & open-session reco
       await screen.findByTestId('checkout-success-recovery')
     ).toBeInTheDocument();
     expect(
-      screen.getByText(
-        /your checkout session is still open\. complete payment to activate your plan\./i
-      )
+      screen.getByText(/nothing was charged\. your checkout is still open/i)
     ).toBeInTheDocument();
     expect(screen.getByTestId('checkout-resume-open-session')).toHaveAttribute(
       'href',
@@ -163,12 +181,14 @@ describe('Item 1 & Item 5 — private proof-pending checkout & open-session reco
 
     expect(await screen.findByText(PROOF_PENDING_TERMS)).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: 'Your plan is active' })
+      screen.getByRole('heading', { name: "You're on Jovie Pro" })
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('heading', { name: /live/i })
     ).not.toBeInTheDocument();
-    expect(screen.queryByTestId('paid-share-prompt')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Open Page' })
+    ).not.toBeInTheDocument();
   });
 
   it('does not declare paid success on direct navigation even when billing is already pro', () => {
@@ -186,7 +206,7 @@ describe('Item 1 & Item 5 — private proof-pending checkout & open-session reco
 
     expect(screen.getByTestId('checkout-success-recovery')).toBeInTheDocument();
     expect(
-      screen.queryByRole('heading', { name: 'Your plan is active' })
+      screen.queryByRole('heading', { name: /you're on/i })
     ).not.toBeInTheDocument();
     expect(screen.queryByText(PROOF_PENDING_TERMS)).not.toBeInTheDocument();
   });

@@ -18,6 +18,20 @@ export function sameCatalogName(left: string, right: string): boolean {
 }
 
 /**
+ * A catalog artist matches a MusicBrainz credit only when the whole name is
+ * the same, or it is exactly one published name alias. A shorter or nearby
+ * spelling is a different artist.
+ */
+export function sameCatalogArtist(
+  confirmed: string,
+  credited: string,
+  aliases: readonly string[] = []
+): boolean {
+  if (sameCatalogName(confirmed, credited)) return true;
+  return aliases.some(alias => sameCatalogName(confirmed, alias));
+}
+
+/**
  * Collaborator separators: "A & B", "A and B", "A x B", "A with B",
  * "A feat. B", "A ft. B", "A featuring B", "A vs B", "A + B", "A, B", "A / B".
  * Word separators need surrounding whitespace so names like "Rex" survive.

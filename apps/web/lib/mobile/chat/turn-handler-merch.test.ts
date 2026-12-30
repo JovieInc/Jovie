@@ -236,6 +236,7 @@ describe('handleMobileChatTurn merch honesty (PR-5)', () => {
     });
     hoisted.reserveChatTurn.mockResolvedValue({
       outcome: 'reserved',
+      earlierTurns: [{ id: 's', role: 'assistant', parts: [] }],
       conversationId: 'conv_1',
       turn: { id: 'turn_1' },
     });
@@ -243,9 +244,6 @@ describe('handleMobileChatTurn merch honesty (PR-5)', () => {
     hoisted.checkAiChatRateLimitForPlan.mockResolvedValue({ success: true });
     hoisted.classifyIntent.mockReturnValue({ category: 'unknown' });
     hoisted.isDeterministicIntent.mockReturnValue(false);
-    hoisted.getMobileConversationDetail.mockResolvedValue({
-      messages: [],
-    });
     hoisted.fetchReleasesForChat.mockResolvedValue([]);
     streamMerch('Here are designs.', []);
   });
@@ -375,5 +373,28 @@ describe('handleMobileChatTurn merch honesty (PR-5)', () => {
         url: '/app/chat/conv_1',
       }),
     ]);
+  });
+
+  it('gives back the weekly message only when the AI refuses before a reply', async () => {
+    const { aiChatWeeklyPlanAwareLimiter } = await import(
+      '@/lib/rate-limit/limiters'
+    );
+    const refundWeekly = vi
+      .spyOn(aiChatWeeklyPlanAwareLimiter, 'refund')
+      .mockResolvedValue(true);
+    const charge = { success: true, backend: 'redis' };
+    hoisted.checkAiChatRateLimitForPlan.mockResolvedValue(charge);
+    const refusal = Object.assign(new Error('Project budget exceeded.'), {
+      name: 'GatewayBudgetExceededError',
+    });
+    for (const replyStarted of [true, false]) {
+      streamMerch('ok', []);
+      await readEvents(await runMerch());
+      await hoisted.executeChatTurn.mock.lastCall?.[0].onStreamError(refusal, {
+        replyStarted,
+      });
+      expect(refundWeekly).toHaveBeenCalledTimes(replyStarted ? 0 : 1);
+    }
+    expect(refundWeekly).toHaveBeenCalledWith(USER_ID, 'pro', charge);
   });
 });

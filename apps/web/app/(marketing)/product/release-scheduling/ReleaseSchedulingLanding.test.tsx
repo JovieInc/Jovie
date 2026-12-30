@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -31,7 +31,11 @@ vi.mock('@/components/atoms/Calendar', () => ({
 }));
 
 import { formatDatePickerValue } from '@/components/molecules/DatePicker';
-import { RELEASE_SCHEDULING_COPY } from '@/data/releaseSchedulingCopy';
+import {
+  getReleaseSchedulingFixture,
+  RELEASE_SCHEDULING_COPY,
+} from '@/data/releaseSchedulingCopy';
+import { splitSupport } from '../ProductFeatureLanding';
 import { ReleaseSchedulingLanding } from './ReleaseSchedulingLanding';
 
 describe('ReleaseSchedulingLanding', () => {
@@ -41,7 +45,10 @@ describe('ReleaseSchedulingLanding', () => {
 
     const hero = screen.getByTestId('marketing-section-hero');
     expect(hero.tagName).toBe('SECTION');
-    expect(hero).toHaveAttribute('data-marketing-variant', 'centered-stage');
+    expect(hero).toHaveAttribute(
+      'data-marketing-variant',
+      'split-screenshot-right'
+    );
     expect(hero).toHaveAttribute(
       'data-marketing-owner',
       'apps/web/app/(marketing)/product/release-scheduling/ReleaseSchedulingLanding.tsx'
@@ -53,7 +60,10 @@ describe('ReleaseSchedulingLanding', () => {
     expect(heading).toHaveAttribute('data-wrap', 'editorial-title');
     expect(heading).toHaveClass('text-balance');
     expect(heading.className).not.toMatch(/line-clamp/);
-    expect(screen.getByText(RELEASE_SCHEDULING_COPY.support)).toBeVisible();
+    // The first sentence leads the hero; the rest follows below it.
+    const support = splitSupport(RELEASE_SCHEDULING_COPY.support);
+    expect(within(hero).getByText(support.lead)).toBeVisible();
+    if (support.rest) expect(screen.getByText(support.rest)).toBeVisible();
 
     const fields = screen.getByTestId('release-schedule-fields');
     expect(fields).toBeVisible();
@@ -62,7 +72,7 @@ describe('ReleaseSchedulingLanding', () => {
     expect(panel).toContainElement(fields);
 
     const releaseDate = formatDatePickerValue(
-      RELEASE_SCHEDULING_COPY.fixture.releaseDate
+      getReleaseSchedulingFixture().releaseDate
     );
     const releaseTrigger = screen.getByRole('button', {
       name: RELEASE_SCHEDULING_COPY.fields.releaseDate,

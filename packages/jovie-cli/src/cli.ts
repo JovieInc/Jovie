@@ -18,6 +18,7 @@ import {
 import { closedPipeListener, isClosedPipeError } from './closed-pipe.js';
 import { COMMANDS, findCommand } from './commands.js';
 import { CliOutcome, LinkRequestError, linkAlias } from './link.js';
+import { LookupTimeout, lookupDeadline, timeoutFromEnv } from './lookup.js';
 import type { MeshDependencies } from './mesh.js';
 import { MESH_BOOLEAN_FLAG_NAMES, MESH_FLAG_NAMES } from './mesh-usage.js';
 import { applyProxyFromEnv, hasProxyConfiguration } from './proxy-env.js';
@@ -29,7 +30,7 @@ import {
   writeJson,
 } from './writing-contract.js';
 
-export { applyProxyFromEnv };
+export { applyProxyFromEnv, timeoutFromEnv };
 
 export const CLI_VERSION_FALLBACK = '0.0.0-private';
 
@@ -97,21 +98,6 @@ type CliValues = {
   readonly json?: boolean;
   readonly version?: boolean;
 };
-
-/** `JOVIE_TIMEOUT_MS` bounds every request (1s-120s); CI shortens it. */
-export function timeoutFromEnv(
-  value = process.env.JOVIE_TIMEOUT_MS
-): number | undefined {
-  if (value === undefined || value === '') return undefined;
-  const ms = Number(value);
-  if (!Number.isInteger(ms) || ms < 1_000 || ms > 120_000) {
-    throw new UsageError(
-      'Invalid JOVIE_TIMEOUT_MS',
-      'Set it to a whole number from 1000 to 120000'
-    );
-  }
-  return ms;
-}
 
 async function withProcessAbortSignal<T>(
   run: (signal: AbortSignal) => Promise<T>
@@ -454,15 +440,18 @@ async function execute(
     throw new UsageError(
       '--concurrency is only supported with --batch or --input.'
     );
-  return command.run(
-    {
-      arg: positionals[2],
-      full: values.full === true,
-      json: values.json === true,
-      flags: values.flags,
-      meta: { channel: 'cli', version: CLI_VERSION },
-    },
-    resourceOptions(dependencies, baseUrl)
+  const options = resourceOptions(dependencies, baseUrl);
+  return lookupDeadline(command.path[0], options, () =>
+    command.run(
+      {
+        arg: positionals[2],
+        full: values.full === true,
+        json: values.json === true,
+        flags: values.flags,
+        meta: { channel: 'cli', version: CLI_VERSION },
+      },
+      options
+    )
   );
 }
 
@@ -590,6 +579,7 @@ export async function runCli(
     writeError(error, requestedJson, stdout, stderr);
     if (values.debug) writeLine(stderr, debugDetail(error));
     if (internalInvocation) return 3;
+    if (error instanceof LookupTimeout) return 17;
     if (error instanceof LinkRequestError) return error.exitCode;
     return error instanceof UsageError || error instanceof JovieInputError
       ? 2
@@ -700,6 +690,7 @@ if (isEntrypoint(import.meta.url, process.argv[1])) {
       }
       runCli(argv, { stdout: process.stdout }).then(code => {
         process.exitCode = code;
+        if (code === 17) setTimeout(() => process.exit(code), 50).unref();
       }, fatal);
     } catch {
       // Proxy parser errors can include the URL, including its credentials.

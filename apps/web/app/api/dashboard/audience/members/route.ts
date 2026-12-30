@@ -12,6 +12,8 @@ import {
 import { revalidateTag } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { signedOutResponse } from '@/app/api/dashboard/signed-out-response';
+import { minimumVisits } from '@/lib/audience/profile-visits';
 import { applyShareGate } from '@/lib/audience/share-gate';
 import { loadSharedContactKeys } from '@/lib/audience/share-gate.server';
 import { withDbSessionTx } from '@/lib/auth/session';
@@ -21,6 +23,7 @@ import {
   decodeCursor,
   encodeCursor,
 } from '@/lib/db/queries/audience-cursor';
+import { buildViewCondition } from '@/lib/db/queries/audience-view';
 import { verifyProfileOwnership } from '@/lib/db/queries/shared';
 import { audienceMembers, clickEvents } from '@/lib/db/schema/analytics';
 import { tipAudience } from '@/lib/db/schema/tip-audience';
@@ -46,9 +49,9 @@ const segmentToCondition = (segment: AudienceSegment) => {
     case 'highIntent':
       return eq(audienceMembers.intentLevel, 'high');
     case 'returning':
-      return gt(audienceMembers.visits, 1);
+      return gte(audienceMembers.visits, minimumVisits.returning);
     case 'frequent':
-      return gte(audienceMembers.visits, 3);
+      return gte(audienceMembers.visits, minimumVisits.frequent);
     case 'recent24h':
       return gt(
         audienceMembers.lastSeenAt,
@@ -82,23 +85,6 @@ const MEMBER_SORT_COLUMNS = {
   engagement: audienceMembers.engagementScore,
   createdAt: audienceMembers.firstSeenAt,
 } as const;
-
-function buildViewCondition(
-  view: 'all' | 'identified' | 'anonymous'
-): SQL<boolean> {
-  if (view === 'anonymous') {
-    return eq(audienceMembers.type, 'anonymous') as SQL<boolean>;
-  }
-  if (view === 'identified') {
-    return or(
-      eq(audienceMembers.type, 'email'),
-      eq(audienceMembers.type, 'sms'),
-      eq(audienceMembers.type, 'spotify'),
-      eq(audienceMembers.type, 'customer')
-    ) as SQL<boolean>;
-  }
-  return drizzleSql<boolean>`true`;
-}
 
 type LtvMap = Map<string, { streamingClicks: number; tipValue: number }>;
 
@@ -188,7 +174,9 @@ export async function GET(request: NextRequest) {
         parsed.data;
       const viewParam = searchParams.get('view');
       const view =
-        viewParam === 'identified' || viewParam === 'anonymous'
+        viewParam === 'identified' ||
+        viewParam === 'anonymous' ||
+        viewParam === 'contacts'
           ? viewParam
           : 'all';
 
@@ -349,22 +337,17 @@ export async function GET(request: NextRequest) {
       );
     });
   } catch (error) {
+    const signedOut = signedOutResponse(error);
+    if (signedOut) return signedOut;
+
     logger.error('[Dashboard Audience] Failed to load members', error);
-    const isUnauthorized =
-      error instanceof Error && error.message === 'Unauthorized';
-    if (!isUnauthorized) {
-      await captureError('Audience members fetch failed', error, {
-        route: '/api/dashboard/audience/members',
-        method: 'GET',
-      });
-    }
+    await captureError('Audience members fetch failed', error, {
+      route: '/api/dashboard/audience/members',
+      method: 'GET',
+    });
     return NextResponse.json(
-      {
-        error: isUnauthorized
-          ? 'Unauthorized'
-          : 'Unable to load audience members',
-      },
-      { status: isUnauthorized ? 401 : 500, headers: NO_STORE_HEADERS }
+      { error: 'Unable to load audience members' },
+      { status: 500, headers: NO_STORE_HEADERS }
     );
   }
 }

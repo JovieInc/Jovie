@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import { ProfileWebVitalsReporter as WebVitalsReporter } from '@/components/features/profile/ProfileWebVitalsReporter';
 import '../../styles/system-b-app.css';
 
 export const dynamic = 'force-dynamic';
@@ -15,5 +16,10 @@ export default function OnboardingLayout({
 }: Readonly<{
   children: ReactNode;
 }>) {
-  return children;
+  return (
+    <>
+      <WebVitalsReporter />
+      {children}
+    </>
+  );
 }

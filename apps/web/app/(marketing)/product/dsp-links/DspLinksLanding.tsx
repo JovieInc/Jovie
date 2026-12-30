@@ -6,6 +6,8 @@ export function DspLinksLanding() {
   return (
     <ProductFeatureLanding
       slug='dsp-links'
+      kind='panel'
+      showRelease
       owner='apps/web/app/(marketing)/product/dsp-links/DspLinksLanding.tsx'
       copy={DSP_LINKS_COPY}
     >

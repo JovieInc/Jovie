@@ -17,6 +17,7 @@ describe('DisplayMenuDropdown', () => {
     expect(screen.queryByText('Display properties')).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /display/i }));
+    expect(screen.getByTestId('popover-content')).toHaveClass('p-1');
 
     expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
   });

@@ -1,3 +1,4 @@
+import type { DisplayReading } from './invariants';
 /**
  * Canonical metrics layer — the single source of truth for every analytics
  * formula in Jovie.
@@ -24,6 +25,14 @@
  * model-experiments, audience events, YouTube packaging experiments, and
  * release-to-revenue attribution. Do not add a parallel analytics stack.
  */
+
+export function firstWeekOpenSql(drizzleSql: typeof import('drizzle-orm').sql) {
+  return drizzleSql`EXISTS (
+  SELECT 1 FROM daily_profile_views v WHERE v.creator_profile_id = c.id
+    AND v.view_date BETWEEN c.claimed_at::date AND c.deadline::date
+    AND v.updated_at > c.claimed_at
+)`;
+}
 
 /** How a metric's value is produced. */
 export type MetricValueType = 'count' | 'rate';
@@ -295,4 +304,38 @@ export function computeUniqueVisitorShare(
   decimals = 0
 ): number {
   return computeRatePercent(uniqueUsers, profileViews, decimals);
+}
+
+// Only pairs from the same click query are declared subsets. In particular,
+// a visitor can take multiple actions and a subscriber can enter directly.
+export const SCREEN_PAIRS = {
+  audience: ['visits', 'latestActions'],
+  visitor: ['visits', 'streamingClicks'],
+  profile: ['profile_views', 'unique_users'],
+  listen: ['total_clicks', 'listen_clicks'],
+  tips: ['total_clicks', 'tip_link_visits'],
+  tasks: ['activeTodoCount', 'waitingTaskCount'],
+  home: ['pendingCount', 'waitingTaskCount'],
+  library: ['totalClicks', 'last7DaysClicks'],
+  billing: ['plan', 'isPro'],
+  usage: ['used', 'limit'],
+} as const;
+
+type ScreenValues = {
+  [K in (typeof SCREEN_PAIRS)[keyof typeof SCREEN_PAIRS][number]]: K extends 'plan'
+    ? string
+    : K extends 'isPro'
+      ? boolean
+      : number;
+};
+
+export function screenPair<K extends keyof typeof SCREEN_PAIRS>(
+  screen: K,
+  readings: {
+    [F in (typeof SCREEN_PAIRS)[K][number]]: DisplayReading<ScreenValues[F]>;
+  }
+) {
+  const fields: readonly (typeof SCREEN_PAIRS)[K][number][] =
+    SCREEN_PAIRS[screen];
+  return fields.map(field => readings[field]);
 }

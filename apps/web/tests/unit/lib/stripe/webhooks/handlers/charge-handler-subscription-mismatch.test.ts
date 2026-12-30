@@ -43,6 +43,10 @@ vi.mock('@/lib/stripe/webhooks/utils', async () => {
   >('@/lib/stripe/webhooks/utils');
   return { ...actual, invalidateBillingCache: mockInvalidateBillingCache };
 });
+const markClaimPaymentsReversed = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/claim/claim-verification.server', () => ({
+  markClaimPaymentsReversed,
+}));
 vi.mock('@/lib/stripe/customer-sync', () => ({
   updateUserBillingStatus: mockUpdateUserBillingStatus,
 }));

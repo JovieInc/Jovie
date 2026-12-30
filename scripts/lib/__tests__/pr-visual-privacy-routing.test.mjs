@@ -79,6 +79,6 @@ test('a real UI page next to a privacy path still requires capture', () => {
     page,
   ]);
   assert.equal(mixed.shouldReview, true);
-  assert.deepEqual(mixed.routes, ['/app/settings']);
+  assert.deepEqual(mixed.routes, ['/app/settings/account']);
   assert.equal(mixed.missingCoverage, undefined);
 });

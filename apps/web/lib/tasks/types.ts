@@ -114,6 +114,7 @@ export interface TaskStats {
   readonly inProgress: number;
   readonly done: number;
   readonly cancelled: number;
+  readonly waitingTaskCount: number;
   readonly activeTodoCount: number;
   readonly newActiveTodoCount: number;
 }

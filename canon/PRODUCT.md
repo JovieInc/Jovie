@@ -375,3 +375,28 @@ Do not optimize for:
 | 2026-09-26 | "Opinions: outcomes over knobs" rules and capability classification (table-stakes / outcome-deepening / configurability held / taste). | Tim White |
 | 2026-08-28 | Continuous-optimization doctrine, learning hierarchy, safe transfer, and objective hierarchy. | Tim White / JOV-4045 |
 | 2026-07-17 | Created as domain canon under `/canon`. | Tim White |
+
+## Item addresses
+
+JOV-16992 establishes one address per item. Private and Public are settings.
+Changing access leaves the address intact. A rename keeps the old address
+working. Public access still requires the page's full publication check.
+The web resolver lives in `apps/web/lib/library/item-link.ts`.
+
+| Item | Address |
+| --- | --- |
+| Artist | `/{artist}` |
+| Release | `/{artist}/{release}` |
+| Track | `/{artist}/{release}/{track}`, with its release's access |
+| Merch | `/{artist}/merch/{id}` |
+| Set of files | `/drop/{token}`, with its own expiry |
+| Recording without an artist page | `/l/{code}` until claim |
+| Work media without a page | No Jovie address. Label any external destination. |
+
+Artist Copy adds `?key=` while a release is closed. Reset Access invalidates
+the previous key immediately. Campaigns use UTM parameters. Campaign links,
+visitor shares, QR codes and streaming destinations never carry a key.
+Existing aliases continue to resolve subject to revocation, including printed
+`/s/` codes. Outbound hops are never item addresses. Attribute visits and taps
+to the item without counting bots, previews or tests as fans. When matching
+recordings across releases, use the recording code and prefer the claimed page.

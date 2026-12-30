@@ -20,9 +20,7 @@ const access: AccessPolicy<{ profileId: string }> = {
   name: 'creator-document-access',
   async authorize() {
     try {
-      const { profile, user } = await getSessionContext({
-        requireProfile: true,
-      });
+      const { profile, user } = await getSessionContext();
       if (!profile) {
         return { ok: false, status: 401, body: { error: 'Unauthorized' } };
       }

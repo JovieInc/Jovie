@@ -6,7 +6,7 @@ import { ReleaseSidebar } from './ReleaseSidebar';
 import type { Release } from './types';
 
 const mockRelease: Release = {
-  profileId: 'profile-calvin',
+  profileId: 'profile-ivo',
   id: 'release-midnight-echo',
   title: 'Midnight Echo',
   artistNames: ['Example Artist'],
@@ -94,7 +94,9 @@ export const ErrorLoadingAnalytics: Story = {
   beforeEach: stubFetch(async () => new Response('{}', { status: 500 })),
   play: async ({ canvasElement }) => {
     await expect(
-      await within(canvasElement).findByText('Analytics unavailable')
+      await within(canvasElement.ownerDocument.body).findByText(
+        'Analytics unavailable'
+      )
     ).toBeVisible();
   },
 };
@@ -106,7 +108,9 @@ export const OfflineAnalytics: Story = {
   }),
   play: async ({ canvasElement }) => {
     await expect(
-      await within(canvasElement).findByText('Analytics unavailable')
+      await within(canvasElement.ownerDocument.body).findByText(
+        'Analytics unavailable'
+      )
     ).toBeVisible();
   },
 };

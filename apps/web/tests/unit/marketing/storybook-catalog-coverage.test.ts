@@ -214,9 +214,9 @@ describe('marketing Storybook catalog coverage (JOV-4420)', () => {
     expect(stubs.length).toBeGreaterThan(0);
   });
 
-  it('section id list includes the 18 registered sections', () => {
-    expect(MARKETING_SECTION_IDS).toHaveLength(18);
+  it('section id list includes the 19 registered sections', () => {
+    expect(MARKETING_SECTION_IDS).toHaveLength(19);
     const unique = new Set<MarketingSectionId>(MARKETING_SECTION_IDS);
-    expect(unique.size).toBe(18);
+    expect(unique.size).toBe(19);
   });
 });

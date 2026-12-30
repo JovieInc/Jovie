@@ -1,8 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { admit, command, review } from './initiative-gate.mts';
+import limits from './initiative-gate.json' with { type: 'json' };
+import { admit, command, prove, review } from './initiative-gate.mts';
 
 const now = '2026-12-23T21:00:00Z';
+const tight = {
+  ...limits,
+  tier: 1,
+  maxRunning: 1,
+  maxStartsPerDay: 1,
+  maxDays: 1,
+};
 const body = (over = {}) =>
   Object.entries({
     Outcome: 'The picture check photographs the right screen.',
@@ -63,7 +71,7 @@ test('each way an initiative can be unready is refused with its reason', () => {
     [{ proofs: [proof(127, now)] }, 'Check is broken (exit 127)'],
   ];
   for (const [over, reason] of cases) {
-    const verdict = admit(it(over), [], now);
+    const verdict = admit(it(over), [], now, tight);
     assert.equal(verdict.action, 'refuse', reason);
     assert.ok(
       verdict.reasons.includes(reason),
@@ -73,16 +81,8 @@ test('each way an initiative can be unready is refused with its reason', () => {
 });
 
 test('caps and shared paths make it wait, never start', () => {
-  assert.equal(admit(it(), [other], now).action, 'wait');
-  const roomy = {
-    tier: 2,
-    maxRunning: 5,
-    maxStartsPerDay: 1,
-    maxDays: 1,
-    stallHours: 3,
-    maxFailedAttempts: 3,
-    proofGapMinutes: 60,
-  };
+  assert.equal(admit(it(), [other], now, tight).action, 'wait');
+  const roomy = { ...tight, maxRunning: 5 };
   assert.equal(admit(it(), [other], now, roomy).action, 'start');
   assert.deepEqual(
     admit(it(), [{ ...other, owns: ['.github/scripts/'] }], now, roomy).reasons,
@@ -98,7 +98,7 @@ test('caps and shared paths make it wait, never start', () => {
   );
 });
 
-test('5,000 new initiatives at once start one captain', () => {
+test('5,000 new initiatives at once start only the cap', () => {
   const running = [];
   for (let n = 0; n < 5000; n++) {
     const next = it({
@@ -108,7 +108,7 @@ test('5,000 new initiatives at once start one captain', () => {
     if (admit(next, running, now).action === 'start')
       running.push({ id: next.id, owns: [`area-${n}/`], startedAt: now });
   }
-  assert.equal(running.length, 1);
+  assert.equal(running.length, limits.maxRunning);
 });
 
 const captain = (over = {}) => ({
@@ -145,7 +145,7 @@ test('closes only on two green checks, an hour apart, by another model family', 
   assert.equal(act(green, { startedAt: '2026-12-23T22:30:00Z' }), 'continue');
   assert.equal(
     act([red, ...green.slice(1).map(p => ({ ...p, check: 'edited' }))]),
-    'continue'
+    'return'
   );
 });
 
@@ -167,4 +167,14 @@ test('every bad ending returns the initiative with a reason', () => {
 test('reads one command from a fence or inline code', () => {
   assert.equal(command('Run `node a.mjs --x`.'), 'node a.mjs --x');
   assert.equal(command('```\na\nb\n```'), null);
+});
+
+test('prove runs the Check, records the version that ran, and refuses a loose one', () => {
+  const root = new URL('../..', import.meta.url).pathname;
+  const run = check =>
+    prove(it({ content: body({ Check: `\`${check}\`` }) }), 'm', root);
+  const got = run('node --check scripts/ovie-factory/initiative-gate.mts');
+  assert.equal(got.exit, 0);
+  assert.match(got.check, /^[0-9a-f]{40}$/);
+  assert.throws(() => run('node -e 1'), /names no file/);
 });

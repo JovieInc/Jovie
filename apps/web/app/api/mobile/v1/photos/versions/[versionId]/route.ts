@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { defineRoute } from '@/lib/api/route-pipeline';
 import { getBlobWithRetry } from '@/lib/blob/get-with-retry';
+import { privateBlobOptions } from '@/lib/blob/private-store';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
 import {
   signedPhotoLink,
@@ -50,7 +51,7 @@ export const GET = defineRoute(
       const blob = await getBlobWithRetry(
         version.storageKey,
         {
-          access: 'private',
+          ...(await privateBlobOptions()),
           useCache: false,
           abortSignal: request.signal,
         },

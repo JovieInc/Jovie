@@ -1,5 +1,4 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { type ComponentPropsWithoutRef, forwardRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { banner } from '@/components/feedback/banner-store';
 import { DesktopUpdateControl } from '@/components/organisms/desktop-update/DesktopUpdateControl';
@@ -10,23 +9,14 @@ import {
   type SidebarDockUpdateControl,
   sidebarDockSeenKey,
 } from './SidebarDock';
-
-// Expose the Next Link contract without starting a router in jsdom.
-vi.mock('next/link', () => ({
-  default: forwardRef<
-    HTMLAnchorElement,
-    ComponentPropsWithoutRef<'a'> & { readonly prefetch?: boolean }
-  >(function TestLink({ prefetch, ...props }, ref) {
-    return <a {...props} data-prefetch={String(prefetch)} ref={ref} />;
-  }),
-}));
+import { DockWhatsNewCard } from './SidebarDockCards';
 
 const release = {
   id: '2026-10-15',
   title: 'Your latest releases',
   date: '2026-10-15',
-  summary: '',
-  url: '/changelog',
+  summary: 'See what changed.',
+  url: 'https://jov.ie/changelog/2026-10-15',
   highlights: [],
   dogfood: [],
 };
@@ -59,7 +49,7 @@ afterEach(() => {
 });
 
 describe('SidebarDock cards on the sidebar surface', () => {
-  it('shows What’s new as one quiet line with one action and a dismiss', async () => {
+  it('shows fallback art, a complete deck, one action and a dismiss', async () => {
     const { container } = render(
       <SidebarDock userId='one' release={release} />
     );
@@ -69,25 +59,25 @@ describe('SidebarDock cards on the sidebar surface', () => {
       'px-3',
       'pb-(--space-2-5)'
     );
-    const card = await screen.findByRole('region', { name: "What's New" });
+    const card = await screen.findByRole('region', { name: 'What’s new' });
     expect(card.tagName).toBe('SECTION');
     expect(card).toHaveAttribute('data-dock-card', 'whats-new');
-    // No fill, border, gradient or image: the sidebar's own surface.
-    expect(card).toHaveClass('h-8', 'text-xs', 'text-secondary-token');
-    expect(card.className).not.toMatch(/\b(bg-|border|from-|shadow)/);
-
-    // One line of text, truncated rather than wrapped.
-    const text = card.querySelector('[data-dock-card-text]');
-    expect(text).toHaveClass('truncate');
-    expect(text).toHaveTextContent('Your latest releases');
-
+    expect(card.querySelector('img')).toHaveAttribute(
+      'src',
+      expect.stringContaining(
+        encodeURIComponent('/images/changelog/sidebar-announcement.webp')
+      )
+    );
+    expect(within(card).getByRole('heading')).toHaveTextContent(release.title);
+    expect(within(card).getByText(release.summary)).toBeVisible();
     // One quiet action carries the changelog destination.
     const link = within(card).getByRole('link', {
       name: 'Read update: Your latest releases',
     });
-    expect(link).toHaveTextContent('Read');
-    expect(link).toHaveAttribute('href', '/changelog');
-    expect(link).toHaveAttribute('data-prefetch', 'false');
+    expect(link).toHaveTextContent('Read update');
+    expect(link).toHaveAttribute('href', release.url);
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     expect(link).not.toHaveClass('bg-btn-primary');
     expect(within(card).getAllByRole('button')).toHaveLength(1);
     await expectNoA11yViolations(container);
@@ -95,8 +85,57 @@ describe('SidebarDock cards on the sidebar surface', () => {
     fireEvent.click(
       within(card).getByRole('button', { name: "Dismiss what's new" })
     );
-    expect(screen.queryByRole('region', { name: "What's New" })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'What’s new' })).toBeNull();
     expect(localStorage.getItem(sidebarDockSeenKey('one'))).toBe(release.id);
+  });
+
+  it('keeps the release readable if the product shot fails', async () => {
+    const title = 'Keep your Spotify link during setup';
+    const src = '/images/changelog/setup.webp';
+    render(
+      <DockWhatsNewCard
+        url={release.url}
+        title={title}
+        deck='October 15, 2026'
+        picture={src}
+        onOpen={vi.fn()}
+        onDismiss={vi.fn()}
+      />
+    );
+    const card = await screen.findByRole('region', { name: 'What’s new' });
+    expect(within(card).getByRole('heading')).toHaveTextContent(title);
+    expect(within(card).getByText('October 15, 2026')).toBeVisible();
+    const image = card.querySelector('img');
+    expect(image).toHaveAttribute(
+      'src',
+      expect.stringContaining(encodeURIComponent(src))
+    );
+    expect(image).toHaveClass('object-left');
+    if (image) fireEvent.error(image);
+    expect(card.querySelector('img')).not.toHaveClass('object-left');
+    expect(card.querySelector('img')).toHaveAttribute(
+      'src',
+      expect.stringContaining(
+        encodeURIComponent('/images/changelog/sidebar-announcement.webp')
+      )
+    );
+  });
+
+  it('asks for a picture sized to the card, not the original file', () => {
+    render(
+      <DockWhatsNewCard
+        url={release.url}
+        title={release.title}
+        picture='/images/changelog/setup.webp'
+        onOpen={vi.fn()}
+        onDismiss={vi.fn()}
+      />
+    );
+    const image = screen.getByRole('region').querySelector('img');
+    expect(image).toHaveAttribute('sizes', '320px');
+    expect(image?.getAttribute('srcset')).toContain(
+      '/_next/image?url=%2Fimages%2Fchangelog%2Fsetup.webp&w=640'
+    );
   });
 
   it('marks the release seen when the link is followed', async () => {

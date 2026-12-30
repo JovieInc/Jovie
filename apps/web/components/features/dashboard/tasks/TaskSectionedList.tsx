@@ -1,7 +1,7 @@
 'use client';
 
 import { Button } from '@jovie/ui';
-import { type ReactNode, useId } from 'react';
+import { type ReactNode, useContext, useId } from 'react';
 import { ReleaseArtworkThumb } from '@/components/atoms/ReleaseArtworkThumb';
 import { ShellListRowButton } from '@/components/organisms/table';
 import {
@@ -12,7 +12,12 @@ import {
 } from '@/lib/tasks/task-sections';
 import type { TaskView } from '@/lib/tasks/types';
 import { cn } from '@/lib/utils';
-import { TaskLineRow, type TaskLineRowVariant } from './TaskListRow';
+import {
+  TaskLineDensityContext,
+  TaskLineRow,
+  type TaskLineRowVariant,
+  taskLineHeightClass,
+} from './TaskListRow';
 
 export interface TaskSectionedListProps {
   readonly sections: TaskSections;
@@ -31,7 +36,7 @@ export interface TaskSectionedListProps {
 }
 
 const SECTION_HEADING_CLASSNAME =
-  'sticky top-0 z-10 bg-(--app-shell-content-surface) px-2 py-1.5 text-xs text-tertiary-token';
+  'sticky top-0 z-10 flex items-center bg-(--app-shell-content-surface) px-2 text-xs text-tertiary-token';
 
 function variantForTask(task: TaskView): TaskLineRowVariant {
   if (task.status === 'done' || task.status === 'cancelled') return 'done';
@@ -77,9 +82,16 @@ function TaskSection({
   testId,
 }: Readonly<{ title: string; children: ReactNode; testId: string }>) {
   const headingId = useId();
+  const density = useContext(TaskLineDensityContext);
   return (
     <section aria-labelledby={headingId} data-testid={testId}>
-      <h2 id={headingId} className={SECTION_HEADING_CLASSNAME}>
+      <h2
+        id={headingId}
+        className={cn(
+          SECTION_HEADING_CLASSNAME,
+          density === 'index' ? taskLineHeightClass(density) : 'py-1.5'
+        )}
+      >
         {title}
       </h2>
       {children}
@@ -105,7 +117,9 @@ function OlderReleaseLine({
   now?: Date;
 }>) {
   const panelId = useId();
-  const releaseDay = formatReleaseDay(group.releaseDate);
+  const density = useContext(TaskLineDensityContext);
+  const isNarrow = density !== 'full';
+  const releaseDay = isNarrow ? null : formatReleaseDay(group.releaseDate);
 
   return (
     <li>
@@ -114,7 +128,10 @@ function OlderReleaseLine({
         aria-expanded={isOpen}
         aria-controls={panelId}
         data-testid={`task-older-release-${group.releaseId}`}
-        className='flex h-9 w-full items-center gap-3 px-2 text-left text-app'
+        className={cn(
+          'flex w-full items-center gap-3 px-2 text-left text-app',
+          taskLineHeightClass(density)
+        )}
       >
         <ReleaseArtworkThumb
           src={group.releaseArtworkUrl}
@@ -135,7 +152,7 @@ function OlderReleaseLine({
         <span className='shrink-0 tabular-nums text-secondary-token'>
           {group.tasks.length} left
         </span>
-        <span aria-hidden='true' className='w-6 shrink-0' />
+        {isNarrow ? null : <span aria-hidden='true' className='w-6 shrink-0' />}
       </ShellListRowButton>
       {isOpen ? (
         <div id={panelId} className='pl-6'>
@@ -176,10 +193,15 @@ export function TaskSectionedList({
     : sections.yours.slice(0, YOURS_VISIBLE_LIMIT);
   const hiddenYoursCount = sections.yours.length - visibleYours.length;
   const rowProps = { selectedTaskId, onOpenTask, renderActions, now };
+  const density = useContext(TaskLineDensityContext);
 
   return (
     <div
-      className={cn('flex flex-col gap-6', className)}
+      className={cn(
+        'flex flex-col',
+        density === 'index' ? 'gap-(--app-shell-sidebar-row-height)' : 'gap-6',
+        className
+      )}
       data-testid='task-sectioned-list'
     >
       {sections.yours.length > 0 ? (
@@ -248,6 +270,43 @@ export function TaskSectionedList({
           ) : null}
         </div>
       ) : null}
+    </div>
+  );
+}
+
+/**
+ * The same list inside the shell sidebar beside the global icons (JOV-17988):
+ * title-only rows, and one quiet line when there is nothing to list or the
+ * filter matches nothing.
+ */
+export function TaskSidebarIndexList({
+  query,
+  isLoading = false,
+  ...listProps
+}: Readonly<TaskSectionedListProps & { query: string; isLoading?: boolean }>) {
+  const { sections } = listProps;
+  const isEmpty =
+    sections.yours.length +
+      sections.jovie.length +
+      sections.olderReleases.length +
+      sections.done.length ===
+    0;
+  return (
+    <div data-testid='tasks-contextual-index' className='pb-24'>
+      <TaskLineDensityContext.Provider value='index'>
+        {isLoading ? null : isEmpty ? (
+          <p
+            className='flex h-(--app-shell-sidebar-row-height) items-center truncate px-2 text-xs text-tertiary-token'
+            role='status'
+          >
+            {query.trim()
+              ? `No tasks match “${query.trim()}”`
+              : 'No open tasks'}
+          </p>
+        ) : (
+          <TaskSectionedList {...listProps} />
+        )}
+      </TaskLineDensityContext.Provider>
     </div>
   );
 }

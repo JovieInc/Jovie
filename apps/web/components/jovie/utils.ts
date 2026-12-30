@@ -1,8 +1,10 @@
 import type { UIMessage } from 'ai';
 
 import {
+  CHAT_AI_REFUSED_USER_MESSAGE,
   GATEWAY_BUDGET_EXCEEDED_USER_MESSAGE,
   GATEWAY_INSUFFICIENT_FUNDS_USER_MESSAGE,
+  isAiRefusalErrorCode,
   isGatewayBudgetExceededError,
   isGatewayInsufficientFundsError,
 } from '@/lib/ai/gateway-errors';
@@ -354,6 +356,10 @@ export function getPreferredErrorMessage(
   type: ChatErrorType,
   metadata: ErrorMetadata
 ): string {
+  if (isAiRefusalErrorCode(metadata.errorCode)) {
+    return CHAT_AI_REFUSED_USER_MESSAGE;
+  }
+
   if (isGatewayInsufficientFundsError(error)) {
     return GATEWAY_INSUFFICIENT_FUNDS_USER_MESSAGE;
   }
@@ -406,4 +412,22 @@ export function quoteDocumentSelection(
     .map(line => `> ${line}`)
     .join('\n');
   return `From “${title}”:\n${quote}\n\n${draft}`;
+}
+
+/** A retry belongs to the user prompt preceding this reply, even in history. */
+export function promptForTurn(
+  messages: readonly {
+    readonly role: string;
+    readonly parts: readonly MessagePart[];
+  }[],
+  index: number
+) {
+  if (messages[index]?.role !== 'assistant') return undefined;
+  for (let i = index - 1; i >= 0; i--) {
+    const message = messages[i];
+    if (message?.role !== 'user') continue;
+    const prompt = getMessageText(message.parts);
+    return prompt.trim() ? prompt : undefined;
+  }
+  return undefined;
 }

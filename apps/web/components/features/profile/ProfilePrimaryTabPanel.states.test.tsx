@@ -35,8 +35,8 @@ vi.mock('@/features/profile/AboutSection', () => ({
   AboutSection: () => <p data-testid='mock-about-section'>About copy</p>,
 }));
 
-vi.mock('@/features/profile/views/ReleasesView', () => ({
-  ReleasesView: () => <div data-testid='mock-releases-view' />,
+vi.mock('@/features/profile/views/ProfileSongRows', () => ({
+  ProfileSongRows: () => <div data-testid='mock-releases-view' />,
 }));
 
 const originalLocation = globalThis.location;
@@ -96,17 +96,13 @@ describe('ProfilePrimaryTabPanel states', () => {
     expect(
       screen.getByTestId('profile-primary-tab-music-empty')
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: 'Turn On Music Alerts' })
-    ).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Get Alerts' })).toBeEnabled();
   });
 
   it('disables the music alerts action in a preview', () => {
     renderPanel({ renderMode: 'preview' });
 
-    expect(
-      screen.getByRole('button', { name: 'Turn On Music Alerts' })
-    ).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Get Alerts' })).toBeDisabled();
   });
 
   it('has no accessibility violations empty, in error, on About and on Events', async () => {

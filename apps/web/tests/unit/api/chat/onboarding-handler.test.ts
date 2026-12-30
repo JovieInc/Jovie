@@ -1,4 +1,14 @@
+// Initialize the real in-memory step counters before bot tests simulate production.
+import '@/lib/rate-limit/onboarding-step.server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  carrierScenario,
+  installDefaultDbMocks,
+  makeRequest,
+  mockCompletedStep,
+  stubRuntimeEnv,
+  userMessage,
+} from './onboarding-handler.fixtures';
 
 const hoisted = vi.hoisted(() => ({
   checkGateForUserMock: vi.fn(),
@@ -142,56 +152,6 @@ vi.mock('@sentry/nextjs', () => ({
   addBreadcrumb: hoisted.addBreadcrumbMock,
 }));
 
-function makeRequest(
-  body: unknown,
-  cookieHeader = '',
-  headers: Record<string, string> = {}
-): Request {
-  return new Request('http://localhost/api/chat', {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      cookie: cookieHeader,
-      ...headers,
-    },
-    body: JSON.stringify(body),
-  });
-}
-
-function userMessage(text: string) {
-  return {
-    id: crypto.randomUUID(),
-    role: 'user' as const,
-    parts: [{ type: 'text', text }],
-  };
-}
-
-function installDefaultDbMocks() {
-  hoisted.dbSelectRowsMock.mockResolvedValue([]);
-  hoisted.dbSelectMock.mockImplementation(() => ({
-    from: () => ({
-      where: () => ({
-        orderBy: () => ({
-          limit: hoisted.dbSelectRowsMock,
-        }),
-      }),
-    }),
-  }));
-  hoisted.dbInsertMock.mockImplementation(() => ({
-    values: () => ({
-      returning: vi.fn().mockResolvedValue([{ id: 'conv_anonymous' }]),
-      onConflictDoNothing: vi.fn().mockResolvedValue(undefined),
-      onConflictDoUpdate:
-        hoisted.dbOnConflictDoUpdateMock.mockResolvedValue(undefined),
-    }),
-  }));
-  hoisted.dbUpdateMock.mockImplementation(() => ({
-    set: () => ({
-      where: vi.fn().mockResolvedValue(undefined),
-    }),
-  }));
-}
-
 function mockSuccessfulModelReply() {
   hoisted.executeChatTurnMock.mockResolvedValue({
     streamResult: {
@@ -203,28 +163,6 @@ function mockSuccessfulModelReply() {
     toolNames: [],
     modelMessages: [],
   });
-}
-
-function stubRuntimeEnv({
-  nodeEnv = 'development',
-  vercelEnv,
-  gatewayKey = 'test-gateway-key',
-}: {
-  readonly nodeEnv?: string;
-  readonly vercelEnv?: string;
-  readonly gatewayKey?: string;
-} = {}) {
-  vi.stubEnv('NODE_ENV', nodeEnv);
-  vi.stubEnv('AI_GATEWAY_API_KEY', gatewayKey);
-  vi.stubEnv('VERCEL', '');
-  // These cases pin the LLM dispatch plumbing; the system-1 engine has its own
-  // describe block below (JOV-9627).
-  vi.stubEnv('ONBOARDING_SYSTEM1_ENGINE', 'off');
-  if (vercelEnv) {
-    vi.stubEnv('VERCEL_ENV', vercelEnv);
-  } else {
-    vi.stubEnv('VERCEL_ENV', '');
-  }
 }
 
 describe('tryHandleAnonymousOnboardingChat', () => {
@@ -249,7 +187,7 @@ describe('tryHandleAnonymousOnboardingChat', () => {
     hoisted.appUserMock.mockResolvedValue(null);
     hoisted.findConversationMock.mockResolvedValue(null);
     botCheck.admit.mockResolvedValue({ admitted: false, reason: 'ip_budget' });
-    installDefaultDbMocks();
+    installDefaultDbMocks(hoisted);
   });
 
   describe('fail-open bot check', () => {
@@ -1704,6 +1642,36 @@ describe('tryHandleAnonymousOnboardingChat', () => {
       );
     });
 
+    it('starts from scratch after a turned-down artist without checking it (JOV-17962)', async () => {
+      hoisted.checkGateForUserMock.mockResolvedValue(true);
+      hoisted.identityConflictMock.mockResolvedValue(
+        'artist_already_has_profile'
+      );
+      restoreArtist();
+      const { tryHandleAnonymousOnboardingChat } = await import(
+        '@/app/api/chat/onboarding-handler'
+      );
+      const response = await tryHandleAnonymousOnboardingChat(
+        makeRequest({
+          mode: 'onboarding',
+          messages: [
+            {
+              ...userMessage('Continue Without Spotify'),
+              metadata: { onboardingEvent: 'artist_none_of_these' },
+            },
+          ],
+        }),
+        'rejected-artist'
+      );
+      expect(response?.status).toBe(200);
+      expect(response?.headers.get('x-onboarding-error-code')).toBeNull();
+      expect(response?.headers.get('x-onboarding-fallback')).toMatch(
+        /^handle:/
+      );
+      expect(await response!.text()).not.toContain(artistId);
+      expect(hoisted.identityConflictMock).not.toHaveBeenCalled();
+    });
+
     it('tells a signed-in creator how to recover when their account has a different artist', async () => {
       hoisted.getBetterAuthSessionMock.mockResolvedValue({
         user: { id: 'auth-owner' },
@@ -1838,7 +1806,7 @@ describe('tryHandleAnonymousOnboardingChat', () => {
     stubRuntimeEnv();
     hoisted.appUserMock.mockResolvedValue(null);
     hoisted.findConversationMock.mockResolvedValue(null);
-    installDefaultDbMocks();
+    installDefaultDbMocks(hoisted);
     hoisted.dbSelectRowsMock.mockRejectedValueOnce(new Error('db unavailable'));
 
     const { tryHandleAnonymousOnboardingChat } = await import(
@@ -1887,9 +1855,61 @@ describe('tryHandleAnonymousOnboardingChat', () => {
       });
     }
 
-    function mockChatTurnOk() {
-      mockSuccessfulModelReply();
-    }
+    it('keeps scripted choices usable on an exhausted carrier without exempting typed text', async () => {
+      vi.stubEnv('E2E_TEST_MODE', '');
+      vi.stubEnv('ONBOARDING_SYSTEM1_ENGINE', '');
+      mockRateLimitExceeded();
+      const { tryHandleAnonymousOnboardingChat } = await import(
+        '@/app/api/chat/onboarding-handler'
+      );
+      const { messages, send } = carrierScenario(
+        tryHandleAnonymousOnboardingChat
+      );
+      for (const message of messages) {
+        const result = await send(message);
+        expect(result?.status).toBe(200);
+        await result?.text();
+      }
+      expect(hoisted.checkAnonymousChatRateLimitMock).not.toHaveBeenCalled();
+      expect(hoisted.executeChatTurnMock).not.toHaveBeenCalled();
+      // A retry after a lost reply reads the saved result without another
+      // script dispatch or overwriting the existing tool output.
+      const writes = hoisted.dbOnConflictDoUpdateMock.mock.calls.length;
+      mockCompletedStep(hoisted.dbSelectRowsMock, messages[1].id);
+      const duplicate = await send(messages[1]);
+      expect(duplicate?.status).toBe(409);
+      expect(await duplicate?.json()).toMatchObject({
+        errorCode: 'ONBOARDING_CONTEXT_CHANGED',
+      });
+      expect(hoisted.dbOnConflictDoUpdateMock).toHaveBeenCalledTimes(writes);
+      // Three buttons and one replay have used four of the sixty slots.
+      for (let count = 4; count < 60; count++) {
+        const accepted = await send({
+          ...messages[0],
+          id: crypto.randomUUID(),
+        });
+        expect(accepted?.status).toBe(200);
+        await accepted?.text();
+      }
+      const blocked = await send({ ...messages[0], id: crypto.randomUUID() });
+      expect(blocked?.status).toBe(429);
+      expect(await blocked?.json()).toMatchObject({
+        errorCode: 'ONBOARDING_STEP_LIMITED',
+      });
+      for (const message of messages) {
+        expect(
+          (
+            await send({
+              ...userMessage('What is the price?'),
+              metadata: message.metadata,
+            })
+          )?.status
+        ).toBe(429);
+      }
+      expect(
+        (await send(userMessage('Continue Without Spotify')))?.status
+      ).toBe(429);
+    });
 
     it('still 429s when the limiter trips and the E2E guard is off', async () => {
       stubRuntimeEnv();
@@ -1916,7 +1936,7 @@ describe('tryHandleAnonymousOnboardingChat', () => {
       vi.stubEnv('E2E_TEST_MODE', '1');
       // Would 429 if it were consulted — the guard must not call it at all.
       mockRateLimitExceeded();
-      mockChatTurnOk();
+      mockSuccessfulModelReply();
       const { tryHandleAnonymousOnboardingChat } = await import(
         '@/app/api/chat/onboarding-handler'
       );
@@ -1957,13 +1977,9 @@ describe('tryHandleAnonymousOnboardingChat', () => {
   });
 
   describe('first-touch budget (JOV-6114)', () => {
-    function mockChatTurnOk() {
-      mockSuccessfulModelReply();
-    }
-
     it('marks a request with no session cookie as first touch', async () => {
       stubRuntimeEnv();
-      mockChatTurnOk();
+      mockSuccessfulModelReply();
       const { tryHandleAnonymousOnboardingChat } = await import(
         '@/app/api/chat/onboarding-handler'
       );
@@ -1980,7 +1996,7 @@ describe('tryHandleAnonymousOnboardingChat', () => {
 
     it('marks a request with a valid session cookie as an established session', async () => {
       stubRuntimeEnv();
-      mockChatTurnOk();
+      mockSuccessfulModelReply();
       const { tryHandleAnonymousOnboardingChat } = await import(
         '@/app/api/chat/onboarding-handler'
       );

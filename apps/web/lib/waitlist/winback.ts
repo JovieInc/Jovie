@@ -13,6 +13,12 @@
  */
 
 import { z } from 'zod';
+import {
+  emailLink,
+  emailParagraph,
+  renderEmailLayout,
+} from '@/lib/email/layout';
+import { escapeHtml } from '@/lib/email/utils';
 import type {
   NotificationMessage,
   NotificationTarget,
@@ -250,14 +256,23 @@ export function buildWinbackEmail(params: {
   const name = (params.fullName ?? '').trim();
   const greeting = name ? `Hi ${name},` : 'Hi,';
   const wantList = formatWantList(params.wants);
-  const lead =
+  const pitch =
     `You reached out wanting to ${wantList}. We weren't ready then. ` +
     `We just shipped ${params.capabilityLabel}, and we'd love for you to be ` +
     `the first to try it. Your handle jov.ie/${params.handle} is still ` +
-    `yours: ${params.resumeUrl}`;
+    `yours: `;
+  const lead = `${pitch}${params.resumeUrl}`;
   const subject = `We just shipped ${params.capabilityLabel}`;
   const text = `${greeting}\n\n${lead}\n`;
-  const html = `<p>${greeting}</p><p>${lead}</p>`;
+  const html = renderEmailLayout({
+    title: subject,
+    bodyHtml: [
+      emailParagraph(escapeHtml(greeting)),
+      emailParagraph(
+        `${escapeHtml(pitch)}${emailLink(params.resumeUrl, params.resumeUrl)}`
+      ),
+    ].join(''),
+  });
 
   return {
     target: { email: params.email },

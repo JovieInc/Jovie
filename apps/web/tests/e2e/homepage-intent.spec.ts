@@ -68,37 +68,29 @@ test.describe('Homepage chat intake — ID-keyed intent store + /start handoff',
     expect(stored.expiresAt).toBeGreaterThan(Date.now());
   });
 
-  test('no-intent /start renders the default walkthrough and a pill starts the chat', async ({
+  test('no-intent /start opens the Who are you? step and its way out starts the chat', async ({
     page,
   }) => {
     // Fix B (signup-intent A/B fallback): a visitor whose signup carried no
-    // intent — no intent_id, nothing stored, no starter_prompt — must land
-    // in the full less-personalized onboarding: the default walkthrough
-    // pills, never an empty chat or a bare composer. No seeding, no
-    // injection: the walkthrough is the production blank-entry state.
+    // intent (no intent_id, nothing stored, no starter_prompt) must land on
+    // step 1 (JOV-17962), never an empty chat or a bare composer. No seeding,
+    // no injection: this is the production blank-entry state.
     await page.goto('/start');
 
-    const walkthrough = page.getByTestId('onboarding-starter-walkthrough');
-    await expect(walkthrough).toBeVisible();
-    const pills = page.getByTestId('onboarding-starter-suggestion');
-    await expect(pills).toHaveCount(4);
-    await expect(pills.first()).toHaveText('Find My Spotify Artist');
+    await expect(page.getByTestId('onboarding-who-step')).toBeVisible();
+    await expect(
+      page.getByRole('combobox', { name: 'Who are you?' })
+    ).toBeEditable();
 
-    await pills.first().click();
+    const scratch = page.getByTestId('onboarding-who-scratch');
+    await expect(scratch).toBeEnabled();
+    await scratch.click();
 
-    // The pill sends its canonical prompt through the real submit path:
-    // the chat is non-empty with the visitor's first turn.
-    const prompt = "I'm an artist — help me find my Spotify profile.";
-    const userBubble = page.getByTestId('chat-user-bubble');
-    await expect
-      .poll(async () => {
-        if ((await userBubble.count()) > 0) {
-          const bubbleText = await userBubble.first().innerText();
-          if (bubbleText.includes(prompt)) return 'text';
-        }
-        return 'pending';
-      })
-      .toBe('text');
+    // The way out goes through the real submit path: the chat holds the
+    // visitor's first turn.
+    await expect(page.getByTestId('chat-user-bubble').first()).toContainText(
+      'Continue Without Spotify'
+    );
   });
 
   test('free-form submit stores intent with pillId=null', async ({ page }) => {
@@ -199,11 +191,13 @@ test.describe('Homepage chat intake — ID-keyed intent store + /start handoff',
 
     // E2E mode auto-submits the restored starter prompt and clears the
     // composer on the next frame. Require the literal string to settle as
-    // text: the user bubble after that send, or the composer when the send
-    // is held. A one-frame composer value is not the proof. It must never
+    // text: the user bubble after that send, or the composer or step 1 field
+    // when the send is held or answered with an artist search. A one-frame composer value is not the proof. It must never
     // become a script node.
     const htmlPrompt = '<script>alert("xss")</script>';
-    const composer = page.getByLabel('Chat Message Input');
+    const composer = page
+      .getByLabel('Chat Message Input')
+      .or(page.getByRole('combobox', { name: 'Who are you?' }));
     const userBubble = page.getByTestId('chat-user-bubble');
     let composerHeld = false;
     await expect

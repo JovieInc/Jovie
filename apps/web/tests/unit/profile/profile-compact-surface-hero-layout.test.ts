@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * JOV-INV-012 exception: the Pen identity header composition (80px portrait,
+ * JOV-INV-012 exception: the Pen identity header composition (96px public phone portrait,
  * name, handle, Listen action and socials above one mode card) is a founder
  * design invariant (identity/brand permanence, Tim 2026-09-26), not an
  * experiment arm. It supersedes the 34svh cover-photo hero control.
@@ -15,7 +15,7 @@ export const PUBLIC_MOBILE_HERO_LAYOUT_OPTIMIZATION_EXCEPTION = {
   kind: 'non-optimizable',
   invariant: 'JOV-INV-012',
   justification:
-    'The Pen identity header (80px portrait, name, handle, Listen action, socials) is the founder-approved public-mobile identity composition. It replaces the 34svh cover-photo hero as the control; it does not introduce a variant.',
+    'The approved public phone layout uses a 96px portrait. Embedded previews retain 80px. Both use the same identity header and exposure.',
   variantIdentity:
     'public-profile-compact-hero:identity-header-80px:control-v2',
   exposure:
@@ -113,17 +113,17 @@ describe('ProfileCompactSurface identity header layout', () => {
     );
   });
 
-  it('keeps the portrait art untouched: 80px circle, no overlay but the verified glyph', () => {
+  it('keeps the verified portrait at 96px on public phones and 80px elsewhere', () => {
     const header = readFileSync(PROFILE_IDENTITY_HEADER, 'utf8');
 
     expect(header).toContain('EntityHeaderThumbnail');
     expect(header).toContain("variant='person'");
-    expect(header).toContain('size={80}');
+    expect(header).toContain('size={publicPhone ? 96 : 80}');
     expect(header).toContain('verified={isVerified}');
     expect(header).not.toMatch(/gradient|backdrop-blur|bg-black\//);
   });
 
-  it('keeps every identity control on a 44px hit area with a 28px Listen face', () => {
+  it('keeps 44px hit areas and the default 28px action outside the public phone layout', () => {
     const header = readFileSync(PROFILE_IDENTITY_HEADER, 'utf8');
 
     expect(header).toContain(
@@ -172,7 +172,11 @@ describe('ProfileCompactSurface identity header layout', () => {
       "data-profile-home-mode={isHomeMode ? 'true' : undefined}"
     );
     expect(overflowSourceContents).toContain(
-      'setOverflowMode(surface.scrollHeight > surface.clientHeight + 1)'
+      'if (surface.scrollHeight > surface.clientHeight + 1) return true;'
+    );
+    // JOV-18075: an identity and tab strip that fill the region also count.
+    expect(overflowSourceContents).toContain(
+      'setOverflowMode(contentOverflows(surface))'
     );
     expect(overflowSourceContents).toContain('overflowProbeFrameRef');
     expect(contents).toMatch(
@@ -184,43 +188,37 @@ describe('ProfileCompactSurface identity header layout', () => {
     expect(contents).toMatch(
       /\.profile-home-content-scroll\s*\{[\s\S]*?overflow:\s*visible;[\s\S]*?padding-bottom:\s*var\(--profile-bottom-nav-height\);/
     );
-    expect(contents).toMatch(
-      /\.profile-viewport:not\(\.profile-viewport--embedded\):has\([\s\S]*?data-profile-overflow-mode="scroll"[\s\S]*?\)\s+\.profile-floating-tab-bar\s*\{\s*position:\s*fixed;/
-    );
+    // JOV-17936: the tabs live in the page, so the overflow mode has no
+    // fixed dock to re-pin.
+    expect(contents).not.toContain('.profile-floating-tab-bar');
 
     expect(readFileSync(PROFILE_COMPACT_SURFACE, 'utf8')).toContain(
       'data-profile-overflow-mode'
     );
   });
 
-  it('reserves the floating dock outside the scroll box at every viewport (JOV-7192)', () => {
+  it('keeps no dock reservation once the tabs live in the page (JOV-17936)', () => {
     const contents = readFileSync(DESIGN_SYSTEM, 'utf8');
+    const surface = readFileSync(PROFILE_COMPACT_SURFACE, 'utf8');
 
-    // The reservation must live at top level, not inside the max-width media
-    // block: on the fixed-height desktop shell the dock otherwise covers the
-    // last card at rest even though it can technically scroll into view.
-    const declaration = 'margin-bottom: var(--profile-bottom-nav-height);';
-    const declarationIndex = contents.indexOf(declaration);
-    expect(declarationIndex).toBeGreaterThan(-1);
-    const lastMedia = contents.lastIndexOf('@media', declarationIndex);
-    const lastTopLevelClose = contents.lastIndexOf('\n}', declarationIndex);
-    expect(lastMedia).toBeLessThan(lastTopLevelClose);
-    // Previews render no dock, so they keep the in-box padding. The live
-    // md+ profile uses presentation="embedded" yet renders the dock, so the
-    // exclusion must key off the render mode, never data-presentation.
-    const ruleStart = contents.lastIndexOf(':where(', declarationIndex);
-    expect(contents.slice(ruleStart, declarationIndex)).toContain(
-      'data-render-mode="preview"'
+    // The floating dock (JOV-7192) is gone, so neither the column nor the
+    // scroll box subtracts a dock height; the bottom inset is safe area only.
+    expect(contents).not.toContain(
+      'margin-bottom: var(--profile-bottom-nav-height);'
     );
-    expect(contents).not.toMatch(
-      /profile-compact-surface"\]:not\(\s*\[data-presentation="embedded"\]/
-    );
-    expect(readFileSync(PROFILE_COMPACT_SURFACE, 'utf8')).toContain(
-      'data-render-mode={renderMode}'
-    );
-    expect(contents).toContain(
+    expect(contents).not.toContain(
       'height: calc(100% - var(--profile-bottom-nav-height));'
     );
+    expect(contents).toMatch(
+      /--profile-bottom-nav-height:\s*calc\(\s*max\(var\(--space-4\), env\(safe-area-inset-bottom\)\) \+\s*var\(--space-2\)\s*\);/
+    );
+    expect(contents).toMatch(
+      /:where\(\.profile-tab-strip\) \{[^}]*position:\s*sticky;/
+    );
+    expect(surface).toMatch(
+      /<ProfileIdentityHeader[\s\S]{0,1600}\/>\s*\{usesPanes \? \(\s*<ProfileTabPanes[\s\S]{0,200}renderTabBar=\{renderTabBar\}/
+    );
+    expect(surface).toContain('data-render-mode={renderMode}');
   });
 
   it('preserves the landscape track minimum when identity text consumes the viewport', () => {
@@ -253,10 +251,14 @@ describe('ProfileCompactSurface identity header layout', () => {
     );
 
     expect(desktop).toMatch(
-      /\.public-profile-compact-shell\s+\.profile-content-scroll-region\s*\{\s*display:\s*grid;[\s\S]*?grid-template-rows:\s*auto 1fr;/
+      /\.public-profile-compact-shell\s+\.profile-content-scroll-region\s*\{\s*display:\s*grid;[\s\S]*?grid-template-rows:\s*auto auto 1fr;/
     );
     expect(desktop).toMatch(
-      /\.public-profile-compact-shell\s+\.profile-content-scroll-region\s*>\s*\[data-testid="profile-identity-header"\]\s*\{\s*grid-column:\s*1;\s*grid-row:\s*1;/
+      /\.public-profile-compact-shell\s+\.profile-content-scroll-region\s*>\s*\[data-testid="profile-identity-header"\]\s*\{\s*grid-column:\s*1;\s*grid-row:\s*2;/
+    );
+    // The tab strip spans both columns above them (JOV-17936).
+    expect(desktop).toMatch(
+      /\.profile-content-scroll-region\s*>\s*\.profile-tab-strip\s*\{[^}]*grid-column:\s*1 \/ -1;\s*grid-row:\s*1;/
     );
     expect(desktop).toMatch(
       /\.public-profile-compact-shell\s+\.profile-content-scroll-region\s*\[data-testid="profile-identity-actions"\]\s*\{\s*flex-direction:\s*column;/
@@ -275,7 +277,7 @@ describe('ProfileCompactSurface identity header layout', () => {
       contents.indexOf('Desktop artist profile (Tim, 2026-10-25)')
     );
     expect(desktop).toMatch(
-      /\[data-testid="profile-jovie-branding"\]\s*\)\s*\{\s*grid-column:\s*2;[^}]*margin-inline:\s*0;/
+      /\[data-testid="profile-proof-claim-bar"\]\)\:not\(\.profile-tab-strip\)\s*\{\s*grid-column:\s*2;[^}]*margin-inline:\s*0;/
     );
     expect(
       readFileSync(

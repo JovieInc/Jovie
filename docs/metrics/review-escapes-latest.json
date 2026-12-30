@@ -1,19 +1,67 @@
 {
   "schema": "jovie-review-escapes/v1",
   "windowDays": 30,
-  "mergedPrs": 794,
-  "escapedPrs": 9,
-  "escapeRate": 0.0113,
+  "mergedPrs": 898,
+  "escapedPrs": 10,
+  "escapeRate": 0.0111,
   "byLayer": {
     "preflight": 0,
-    "unit_test": 2,
-    "ci_guard": 5,
-    "risk_tier_review": 4,
+    "unit_test": 0,
+    "ci_guard": 8,
+    "risk_tier_review": 2,
     "production_cert": 0
   },
   "guardRate": 1,
   "unguarded": [],
   "escapes": [
+    {
+      "originPr": 30012,
+      "fixPr": 30017,
+      "kind": "fix",
+      "hours": 0.4,
+      "layer": "risk_tier_review",
+      "guardAdded": true
+    },
+    {
+      "originPr": 30014,
+      "fixPr": 30021,
+      "kind": "fix",
+      "hours": 4.8,
+      "layer": "ci_guard",
+      "guardAdded": true
+    },
+    {
+      "originPr": 29973,
+      "fixPr": 30021,
+      "kind": "fix",
+      "hours": 3.7,
+      "layer": "ci_guard",
+      "guardAdded": true
+    },
+    {
+      "originPr": 29741,
+      "fixPr": 29814,
+      "kind": "fix",
+      "hours": 13.5,
+      "layer": "ci_guard",
+      "guardAdded": true
+    },
+    {
+      "originPr": 29730,
+      "fixPr": 29721,
+      "kind": "fix",
+      "hours": 1.2,
+      "layer": "ci_guard",
+      "guardAdded": true
+    },
+    {
+      "originPr": 29537,
+      "fixPr": 29651,
+      "kind": "fix",
+      "hours": 1.7,
+      "layer": "ci_guard",
+      "guardAdded": true
+    },
     {
       "originPr": 29315,
       "fixPr": 29333,
@@ -45,63 +93,7 @@
       "hours": 2.1,
       "layer": "ci_guard",
       "guardAdded": true
-    },
-    {
-      "originPr": 27154,
-      "fixPr": 27159,
-      "kind": "fix",
-      "hours": 1.4,
-      "layer": "ci_guard",
-      "guardAdded": true
-    },
-    {
-      "originPr": 27154,
-      "fixPr": 27172,
-      "kind": "fix",
-      "hours": 1.4,
-      "layer": "risk_tier_review",
-      "guardAdded": true
-    },
-    {
-      "originPr": 27154,
-      "fixPr": 27168,
-      "kind": "fix",
-      "hours": 0.6,
-      "layer": "risk_tier_review",
-      "guardAdded": true
-    },
-    {
-      "originPr": 27106,
-      "fixPr": 27145,
-      "kind": "fix",
-      "hours": 2.6,
-      "layer": "ci_guard",
-      "guardAdded": true
-    },
-    {
-      "originPr": 26888,
-      "fixPr": 26885,
-      "kind": "fix",
-      "hours": 7.1,
-      "layer": "unit_test",
-      "guardAdded": true
-    },
-    {
-      "originPr": 26754,
-      "fixPr": 26912,
-      "kind": "fix",
-      "hours": 15,
-      "layer": "unit_test",
-      "guardAdded": true
-    },
-    {
-      "originPr": 26626,
-      "fixPr": 26896,
-      "kind": "fix",
-      "hours": 3.6,
-      "layer": "risk_tier_review",
-      "guardAdded": true
     }
   ],
-  "generatedAt": "2026-12-23T15:00:45.288Z"
+  "generatedAt": "2026-12-29T15:56:44.070Z"
 }

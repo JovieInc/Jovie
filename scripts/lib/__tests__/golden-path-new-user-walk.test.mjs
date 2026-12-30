@@ -1,6 +1,9 @@
 import { EventEmitter } from 'node:events';
 import { describe, expect, it, vi } from 'vitest';
-import flow from '../../golden-path-walk/flow-new-user.mjs';
+import flow, {
+  isTestCheckout,
+  verifyStagingProfile,
+} from '../../golden-path-walk/flow-new-user.mjs';
 
 const ORIGIN = 'https://jovie.example';
 const ARTIST = 'Canary Artist';
@@ -49,7 +52,7 @@ function fixture({
     getByTestId: id => element(id),
     getByLabel: label => element(label),
     getByText: () => element(),
-    locator: () => element(),
+    locator: vi.fn(() => element()),
   });
   function element(id = '') {
     const locator = {
@@ -62,7 +65,7 @@ function fixture({
       isVisible: async () => false,
       click: async () => {},
       fill: async value => {
-        if (id === 'Edit Proposed Handle') handle = value;
+        if (id === 'Your Address') handle = value;
         if (id === 'otp-autofill-input' && waitlist) {
           page.emit('request', {
             isNavigationRequest: () => true,
@@ -110,6 +113,20 @@ describe('registered new-visitor walk', () => {
     });
   });
 
+  it('picks email on the save step on every origin, not only staging', async () => {
+    const { ctx, page } = fixture();
+    await flow(ctx);
+    expect(page.getByRole).toHaveBeenCalledWith('heading', {
+      name: 'Save your page',
+      exact: true,
+    });
+    expect(page.locator).toHaveBeenCalledWith('[data-auth-email-method]');
+    expect(page.getByRole).toHaveBeenCalledWith('button', {
+      name: 'Send Code',
+      exact: true,
+    });
+  });
+
   it('fails if a waitlist navigation starts, even if the claim later succeeds', async () => {
     const { ctx, snap } = fixture({ waitlist: true });
     await expect(flow(ctx)).rejects.toThrow('Walk visited /waitlist');
@@ -129,4 +146,52 @@ describe('registered new-visitor walk', () => {
     await expect(flow(ctx)).rejects.toThrow('requires operator proof');
     expect(page.goto).toHaveBeenCalledTimes(1);
   });
+});
+
+describe('staging checkout boundary', () => {
+  it.each(['c', 'g'])('accepts hosted TEST sessions at /%s/pay only', route => {
+    const path = '/' + route + '/pay/cs_test_ABC123';
+    expect(isTestCheckout(new URL(path, 'https://checkout.stripe.com'))).toBe(
+      true
+    );
+    expect(
+      isTestCheckout(
+        new URL(path.replace('test_', 'live_'), 'https://checkout.stripe.com')
+      )
+    ).toBe(false);
+    expect(isTestCheckout(new URL(path, 'https://example.com'))).toBe(false);
+    expect(isTestCheckout(new URL(path, 'http://checkout.stripe.com'))).toBe(
+      false
+    );
+  });
+});
+
+describe('staging profile as a signed-out visitor', () => {
+  it.each([
+    [{ proofPending: true }, 404, '', true],
+    [{ proofPending: true }, 200, ARTIST, false],
+    [{ proofPending: true }, 500, '', false],
+    [{}, 200, ARTIST, true],
+    [{}, 404, '', false],
+    [{}, 200, 'Wrong artist', false],
+    [{ proofPending: false }, 200, ARTIST, false],
+  ])(
+    'checks %o against HTTP %i and %s',
+    async (claim, status, name, passes) => {
+      const label = {
+        filter: () => label,
+        first: () => label,
+        waitFor: async () => {},
+        innerText: async () => name,
+      };
+      const guest = {
+        goto: async () => ({ status: () => status }),
+        url: () => 'https://staging.jov.ie/artist',
+        getByTestId: () => label,
+      };
+      const check = verifyStagingProfile(guest, 'artist', ARTIST, claim);
+      if (passes) await expect(check).resolves.toBeUndefined();
+      else await expect(check).rejects.toThrow();
+    }
+  );
 });

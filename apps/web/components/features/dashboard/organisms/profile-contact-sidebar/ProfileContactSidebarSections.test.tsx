@@ -48,6 +48,24 @@ const previewData: PreviewPanelData = {
 };
 
 describe('ProfileBentoView', () => {
+  it('keeps the preview but offers neither copy nor open while private', () => {
+    render(
+      <ProfileBentoView
+        previewData={previewData}
+        profileUrl='https://jov.ie/paper-satellites'
+        blocker={{
+          message: 'Profile private. Check your claim.',
+          href: '/claim?state=status',
+        }}
+      />
+    );
+    expect(screen.getByTestId('profile-preview-entity-header')).toBeVisible();
+    expect(screen.queryByTestId('profile-smart-link-control')).toBeNull();
+    expect(
+      screen.getByRole('link', { name: /Check your claim/ })
+    ).toHaveAttribute('href', '/claim?state=status');
+  });
+
   it('renders the canonical EntityHeader with profile identity', () => {
     render(
       <ProfileBentoView
@@ -244,7 +262,7 @@ describe('ProfileBentoView layout', () => {
     );
     const summary = screen.getByTestId('profile-preview-summary');
     expect(summary.className).toBe(PROFILE_SUMMARY_CLASSNAME);
-    expect(summary).toHaveClass('px-4');
+    expect(summary).toHaveClass('-mx-3', 'px-3', 'lg:-mx-4', 'lg:px-4');
     expect(summary.className).not.toMatch(/\blg:px-0\b/);
     const action = screen.getByRole('link', { name: 'Manage In Profile' });
     expect(summary).toContainElement(action);

@@ -1,56 +1,5 @@
 import { expect, type Page } from '@playwright/test';
 
-// JOV-8017: exercise the actual shared composition, including CSS and footer.
-export async function holdSidebarTransition(
-  page: Page,
-  action: 'Collapse sidebar' | 'Expand sidebar',
-  keyboard = false
-) {
-  const rail = page.locator('#shell-left-rail');
-  await rail.evaluate(element => {
-    const observer = new MutationObserver(() => {
-      observer.disconnect();
-      for (const animation of element.getAnimations({ subtree: true })) {
-        if (
-          !(animation instanceof CSSTransition) ||
-          animation.transitionProperty !== 'width'
-        )
-          continue;
-        animation.pause();
-        animation.currentTime =
-          Number(animation.effect?.getComputedTiming().duration) / 2;
-      }
-    });
-    observer.observe(element, {
-      attributes: true,
-      attributeFilter: ['data-rail-pinned'],
-    });
-  });
-  const toggle = page.getByRole('button', { name: action, exact: true });
-  if (keyboard) await toggle.press('Enter');
-  else await toggle.click();
-  await expect(rail).toHaveAttribute(
-    'data-rail-pinned',
-    action === 'Collapse sidebar' ? 'false' : 'true'
-  );
-  const snapshot = await readSidebarAnchors(page);
-  if (!keyboard) await resumeSidebarTransition(page);
-  return snapshot;
-}
-
-export async function resumeSidebarTransition(page: Page) {
-  await page.locator('#shell-left-rail').evaluate(element => {
-    for (const animation of element.getAnimations({ subtree: true })) {
-      if (
-        animation instanceof CSSTransition &&
-        animation.transitionProperty === 'width' &&
-        animation.playState === 'paused'
-      )
-        animation.play();
-    }
-  });
-}
-
 export async function readSidebarAnchors(page: Page) {
   return page.evaluate(() => {
     const rail = document.querySelector('[data-shell-rail-motion="left"]');

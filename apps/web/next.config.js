@@ -23,6 +23,7 @@ const {
 const {
   legacyReleaseRedirects,
 } = require('./lib/routing/legacy-release-redirects');
+const retiredMarketingRedirects = require('./lib/routing/retired-marketing-redirects.json');
 const {
   writeBuildDeployedAt,
 } = require('./scripts/write-build-deployed-at.cjs');
@@ -453,12 +454,12 @@ const nextConfig = {
       { source: '/account', destination: '/app/settings/account' },
       { source: '/app/dashboard', destination: '/app' },
       { source: '/app/dashboard/overview', destination: '/app' },
+      {
+        source: '/app/dashboard/audience',
+        destination: '/app/contacts?tab=audience',
+      },
       ...legacyReleaseRedirects,
-      // NOTE: shell-owned aliases such as /app/profile, /app/tipping,
-      // /app/earnings, /app/contacts, /app/tour-dates, and dashboard profile
-      // aliases are intentionally omitted here. App Router pages handle their
-      // final destination so middleware can preserve the requested deep link
-      // for unauthenticated users.
+      // Leave other shell aliases to App Router to preserve sign-in deep links.
       { source: '/app/dashboard/chat', destination: '/app/chat' },
       { source: '/app/settings', destination: '/app/settings/account' },
       {
@@ -581,8 +582,7 @@ const nextConfig = {
       // before the Node proxy. The catch-all resolver remains for collisions
       // via `?alias-content=1` or the `jovie_alias_content` hold cookie.
       ...legacyProfileAliasRedirects(),
-      { source: '/tips', destination: '/pay', permanent: true },
-      { source: '/directory', destination: '/artists', permanent: true },
+      ...require('./lib/routing/guessed-address-redirects.json'),
       // JOV-16765: the demo video never shipped, so these always went to /product.
       { source: '/demo/video', destination: '/product', permanent: false },
       { source: '/demovideo', destination: '/product', permanent: false },
@@ -593,14 +593,7 @@ const nextConfig = {
         destination: '/artist-profiles',
         statusCode: 301,
       },
-      // No /solutions index page exists; send it to the shipped solutions
-      // route instead of falling through to profile resolution ("Profile
-      // not found").
-      {
-        source: '/solutions',
-        destination: '/solutions/artists',
-        permanent: true,
-      },
+      ...retiredMarketingRedirects.map(r => ({ ...r, permanent: true })),
       {
         source: '/engagement-engine',
         destination: '/artist-notifications',
@@ -626,8 +619,8 @@ const nextConfig = {
         destination: '/brand#downloads',
         permanent: false,
       },
-      // VIP username redirects
       ...vipUsernameRedirects,
+      { source: '/artist-selection', destination: '/start', permanent: true },
     ];
   },
   async rewrites() {
@@ -716,6 +709,7 @@ const nextConfig = {
       afterFiles: [
         ...profileModeAliasRewrites,
         ...socialShortcutAliasRewrites,
+        { source: '/claim/status', destination: '/claim?state=status' },
         {
           source: '/:username',
           has: [
@@ -749,6 +743,11 @@ const nextConfig = {
     NEXT_PUBLIC_SENTRY_RELEASE: sentryRelease || '',
     // Distinct from NODE_ENV. Release gates filter environment:vercel-production.
     NEXT_PUBLIC_SENTRY_ENVIRONMENT: sentryEnvironment,
+    // Actions builds production too. Keep browser reporting unchanged for JOV-8690.
+    NEXT_PUBLIC_TEST_BUILD:
+      process.env.CI === 'true' && process.env.VERCEL_ENV !== 'production'
+        ? 'true'
+        : 'false',
     NEXT_PUBLIC_CI: process.env.CI === 'true' ? 'true' : 'false',
   },
   // Keep @statsig/statsig-node-core external so Next.js does not webpack-bundle
@@ -812,6 +811,8 @@ const nextConfig = {
       '@tanstack/react-table',
       '@tanstack/react-virtual',
     ],
+    // Each client file is a metered request: 60 to 39 on a profile (JOV-7815).
+    turbopackChunking: { minChunkSize: 35_000 },
     // Web vitals attribution with valid metric names only
     webVitalsAttribution: ['CLS', 'FCP', 'INP', 'LCP', 'TTFB'],
   },

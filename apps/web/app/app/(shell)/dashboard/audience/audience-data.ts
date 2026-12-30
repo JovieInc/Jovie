@@ -6,23 +6,24 @@ import {
   eq,
   gt,
   gte,
-  ne,
   or,
   type SQL,
+  type SQLWrapper,
 } from 'drizzle-orm';
 import { unstable_cache } from 'next/cache';
 import { z } from 'zod';
+import { minimumVisits } from '@/lib/audience/profile-visits';
 import { applyShareGate } from '@/lib/audience/share-gate';
 import { loadSharedContactKeys } from '@/lib/audience/share-gate.server';
 import { appUserIdFilter } from '@/lib/auth/app-user-id';
 import { withDbSessionTx } from '@/lib/auth/session';
 import { CACHE_TAGS, CACHE_TTL, createAudienceDataTag } from '@/lib/cache/tags';
-import { doesColumnExist } from '@/lib/db';
 import {
   buildCursorCondition,
   decodeCursor,
   encodeCursor,
 } from '@/lib/db/queries/audience-cursor';
+import { buildViewCondition } from '@/lib/db/queries/audience-view';
 import { audienceMembers, clickEvents } from '@/lib/db/schema/analytics';
 import { users } from '@/lib/db/schema/auth';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
@@ -44,10 +45,13 @@ import type {
   AudienceReferrer,
   AudienceUtmParams,
 } from '@/types';
+import { readWithAudienceColumns } from './audience-columns';
+
+import { buildMemberSelectFields } from './audience-member-fields';
 
 export type AudienceMode = 'members' | 'subscribers';
 
-export type AudienceView = 'all' | 'identified' | 'anonymous';
+export type AudienceView = 'all' | 'identified' | 'anonymous' | 'contacts';
 
 export type AudienceServerRow = AudienceMember;
 
@@ -109,12 +113,12 @@ const subscriberQuerySchema = z.object({
 });
 
 const MEMBER_SORT_COLUMNS = {
-  lastSeen: audienceMembers.lastSeenAt,
-  visits: audienceMembers.visits,
-  intent: audienceMembers.intentLevel,
-  type: audienceMembers.type,
-  engagement: audienceMembers.engagementScore,
-  createdAt: audienceMembers.firstSeenAt,
+  lastSeen: 'lastSeenAt',
+  visits: 'visits',
+  intent: 'intentLevel',
+  type: 'type',
+  engagement: 'engagementScore',
+  createdAt: 'firstSeenAt',
 } as const;
 
 export interface AudienceMemberColumnAvailability {
@@ -129,21 +133,6 @@ const FALLBACK_AUDIENCE_MEMBER_COLUMN_AVAILABILITY: AudienceMemberColumnAvailabi
     activeAlertChannels: false,
     lastAlertConfirmedAt: false,
   };
-
-async function getAudienceMemberColumnAvailability(): Promise<AudienceMemberColumnAvailability> {
-  const [hasActiveAlerts, activeAlertChannels, lastAlertConfirmedAt] =
-    await Promise.all([
-      doesColumnExist('audience_members', 'has_active_alerts'),
-      doesColumnExist('audience_members', 'active_alert_channels'),
-      doesColumnExist('audience_members', 'last_alert_confirmed_at'),
-    ]);
-
-  return {
-    hasActiveAlerts,
-    activeAlertChannels,
-    lastAlertConfirmedAt,
-  };
-}
 
 /**
  * Build ownership filter based on the authenticated app user ID.
@@ -188,6 +177,7 @@ function transformMemberRow(member: {
   ltvMerchSalesCents: number | null;
   ltvTicketSalesCents: number | null;
   tags: string[] | null;
+  firstSeenAt?: Date;
   lastSeenAt: Date;
   hasActiveAlerts: boolean | null;
   activeAlertChannels: unknown;
@@ -220,6 +210,7 @@ function transformMemberRow(member: {
     ltvTicketSalesCents: member.ltvTicketSalesCents ?? 0,
     tags: Array.isArray(member.tags) ? member.tags : [],
     deviceType: member.deviceType,
+    createdAt: toISOStringOrNull(member.firstSeenAt ?? null),
     lastSeenAt: toISOStringOrNull(member.lastSeenAt),
     hasActiveAlerts: Boolean(member.hasActiveAlerts),
     activeAlertChannels: normalizeAlertChannels(member.activeAlertChannels),
@@ -260,6 +251,18 @@ function normalizeLatestActions(value: unknown): AudienceAction[] {
   if (!Array.isArray(value)) return [];
   return value.filter(isAudienceAction).map(action => ({
     label: action.label,
+    objectType:
+      typeof action.objectType === 'string' ? action.objectType : undefined,
+    properties:
+      typeof action.properties?.contentType === 'string'
+        ? { contentType: action.properties.contentType }
+        : undefined,
+    eventType:
+      typeof action.eventType === 'string' ? action.eventType : undefined,
+    objectLabel:
+      typeof action.objectLabel === 'string' ? action.objectLabel : undefined,
+    sourceLabel:
+      typeof action.sourceLabel === 'string' ? action.sourceLabel : undefined,
     emoji: typeof action.emoji === 'string' ? action.emoji : undefined,
     platform: typeof action.platform === 'string' ? action.platform : undefined,
     timestamp:
@@ -319,18 +322,13 @@ function parseMemberQueryParams(searchParams: SearchParams) {
   return parsed.success ? parsed.data : DEFAULT_MEMBER_PARAMS;
 }
 
-/**
- * Build the click-events aggregation subquery.
- *
- * Pre-aggregates streaming clicks and tip click values per audience member
- * in a single pass, replacing per-row correlated subqueries that previously
- * executed N times (once per result row). Scoped to a single creator profile
- * to avoid full-table aggregation.
- */
-function buildClickAggSubquery(tx: DbSessionTx, profileId: string) {
+function buildClickAggSubquery(
+  tx: DbSessionTx,
+  profileId: string,
+  memberId: SQLWrapper
+) {
   return tx
     .select({
-      audienceMemberId: clickEvents.audienceMemberId,
       streamingClicks:
         drizzleSql<number>`COALESCE(COUNT(*) FILTER (WHERE ${clickEvents.linkType} = 'listen' AND ${clickEvents.isBot} = false), 0)`.as(
           'streaming_clicks'
@@ -341,69 +339,13 @@ function buildClickAggSubquery(tx: DbSessionTx, profileId: string) {
         ),
     })
     .from(clickEvents)
-    .where(eq(clickEvents.creatorProfileId, profileId))
-    .groupBy(clickEvents.audienceMemberId)
+    .where(
+      and(
+        eq(clickEvents.creatorProfileId, profileId),
+        eq(clickEvents.audienceMemberId, memberId)
+      )
+    )
     .as('click_agg');
-}
-
-/**
- * Build select fields for member query
- */
-function buildMemberSelectFields(
-  includeDetails: boolean,
-  clickAgg: ReturnType<typeof buildClickAggSubquery>,
-  columns: AudienceMemberColumnAvailability = FALLBACK_AUDIENCE_MEMBER_COLUMN_AVAILABILITY
-) {
-  return {
-    id: audienceMembers.id,
-    type: audienceMembers.type,
-    displayName: audienceMembers.displayName,
-    visits: audienceMembers.visits,
-    engagementScore: audienceMembers.engagementScore,
-    intentLevel: audienceMembers.intentLevel,
-    geoCity: audienceMembers.geoCity,
-    geoCountry: audienceMembers.geoCountry,
-    deviceType: audienceMembers.deviceType,
-    latestActions: includeDetails
-      ? audienceMembers.latestActions
-      : drizzleSql<unknown[]>`ARRAY[]::jsonb[]`,
-    referrerHistory: includeDetails
-      ? audienceMembers.referrerHistory
-      : drizzleSql<unknown[]>`ARRAY[]::jsonb[]`,
-    utmParams: audienceMembers.utmParams,
-    email: audienceMembers.email,
-    phone: audienceMembers.phone,
-    spotifyConnected: audienceMembers.spotifyConnected,
-    purchaseCount: audienceMembers.purchaseCount,
-    tipAmountTotalCents:
-      drizzleSql<number>`COALESCE(${tipAudience.tipAmountTotalCents}, 0)`.as(
-        'tip_amount_total_cents'
-      ),
-    tipCount: drizzleSql<number>`COALESCE(${tipAudience.tipCount}, 0)`.as(
-      'tip_count'
-    ),
-    ltvStreamingClicks:
-      drizzleSql<number>`COALESCE(${clickAgg.streamingClicks}, 0)`.as(
-        'ltv_streaming_clicks'
-      ),
-    ltvTipClickValueCents:
-      drizzleSql<number>`COALESCE(${clickAgg.tipClickValueCents}, 0)`.as(
-        'ltv_tip_click_value_cents'
-      ),
-    ltvMerchSalesCents: drizzleSql<number>`0`.as('ltv_merch_sales_cents'),
-    ltvTicketSalesCents: drizzleSql<number>`0`.as('ltv_ticket_sales_cents'),
-    tags: audienceMembers.tags,
-    lastSeenAt: audienceMembers.lastSeenAt,
-    hasActiveAlerts: columns.hasActiveAlerts
-      ? audienceMembers.hasActiveAlerts
-      : drizzleSql<boolean>`false`.as('has_active_alerts'),
-    activeAlertChannels: columns.activeAlertChannels
-      ? audienceMembers.activeAlertChannels
-      : drizzleSql<unknown[]>`'[]'::jsonb`.as('active_alert_channels'),
-    lastAlertConfirmedAt: columns.lastAlertConfirmedAt
-      ? audienceMembers.lastAlertConfirmedAt
-      : drizzleSql<Date | null>`NULL::timestamp`.as('last_alert_confirmed_at'),
-  };
 }
 
 /**
@@ -417,9 +359,9 @@ function segmentToCondition(
     case 'highIntent':
       return eq(audienceMembers.intentLevel, 'high');
     case 'returning':
-      return gt(audienceMembers.visits, 1);
+      return gte(audienceMembers.visits, minimumVisits.returning);
     case 'frequent':
-      return gte(audienceMembers.visits, 3);
+      return gte(audienceMembers.visits, minimumVisits.frequent);
     case 'recent24h':
       return gt(
         audienceMembers.lastSeenAt,
@@ -437,6 +379,7 @@ function segmentToCondition(
 
 export const __testing = {
   buildMemberSelectFields,
+  buildMemberQuery,
   segmentToCondition,
 };
 
@@ -446,7 +389,7 @@ export const __testing = {
  * (union): selecting multiple segments shows members matching ANY of the
  * selected segments, matching the behavior in the API route.
  */
-function buildSegmentFilter(
+export function buildSegmentFilter(
   segments: string[] | undefined,
   columns: AudienceMemberColumnAvailability
 ) {
@@ -461,40 +404,30 @@ function buildSegmentFilter(
   return or(...conditions)!;
 }
 
-/**
- * Fetch audience members data
- */
-async function fetchMembersData(
+interface MemberOptions {
+  includeDetails: boolean;
+  memberId: string | undefined;
+  viewFilter: AudienceView;
+  segmentFilter?: string[];
+  columns: AudienceMemberColumnAvailability;
+}
+
+function buildMemberQuery(
   tx: DbSessionTx,
   appUserId: string | null,
   selectedProfileId: string,
-  searchParams: SearchParams,
-  options: {
-    includeDetails: boolean;
-    memberId: string | undefined;
-    viewFilter: AudienceView;
-    segmentFilter?: string[];
-    columns: AudienceMemberColumnAvailability;
-  }
-): Promise<
-  Omit<AudienceServerData, 'view' | 'subscriberCount' | 'totalAudienceCount'>
-> {
+  safe: ReturnType<typeof parseMemberQueryParams>,
+  options: MemberOptions
+) {
   const { includeDetails, memberId, viewFilter, segmentFilter, columns } =
     options;
-  const safe = parseMemberQueryParams(searchParams);
-  const sortColumn = MEMBER_SORT_COLUMNS[safe.sort];
+  const sortKey = MEMBER_SORT_COLUMNS[safe.sort];
+  const sortColumn = audienceMembers[sortKey];
   const orderFn = safe.direction === 'asc' ? asc : desc;
 
   const ownershipFilter = buildOwnershipFilter(appUserId);
   const memberIdFilter = buildMemberIdFilter(memberId);
-  let typeCondition: SQL<boolean>;
-  if (viewFilter === 'anonymous') {
-    typeCondition = eq(audienceMembers.type, 'anonymous') as SQL<boolean>;
-  } else if (viewFilter === 'identified') {
-    typeCondition = ne(audienceMembers.type, 'anonymous') as SQL<boolean>;
-  } else {
-    typeCondition = drizzleSql<boolean>`true`;
-  }
+  const typeCondition = buildViewCondition(viewFilter);
   const segmentCondition = buildSegmentFilter(segmentFilter, columns);
 
   // Keyset cursor WHERE clause — avoids full-table OFFSET scan (JOV-1254).
@@ -522,32 +455,80 @@ async function fetchMembersData(
     cursorCondition
   );
 
-  // Pre-aggregate click events per audience member in a single pass,
-  // avoiding per-row correlated subqueries (O(N) → O(1) subquery).
-  const clickAgg = buildClickAggSubquery(tx, selectedProfileId);
-
-  const baseQuery = tx
-    .select(buildMemberSelectFields(includeDetails, clickAgg, columns))
+  // Bound the work before joining. A lateral aggregate alone runs for every
+  // matching fan when Postgres must sort (for example, by visits).
+  const page = tx
+    .select({
+      ...buildMemberSelectFields(includeDetails, columns),
+      // Keep contact reads with the per-request share gate in this module.
+      email: audienceMembers.email,
+      phone: audienceMembers.phone,
+      firstSeenAt: audienceMembers.firstSeenAt,
+    })
     .from(audienceMembers)
     .innerJoin(
       creatorProfiles,
       eq(audienceMembers.creatorProfileId, creatorProfiles.id)
     )
     .innerJoin(users, eq(creatorProfiles.userId, users.id))
+    .where(whereClause)
+    .orderBy(orderFn(sortColumn), orderFn(audienceMembers.id))
+    .limit(safe.pageSize + 1)
+    .as('member_page');
+
+  const clickAgg = buildClickAggSubquery(tx, selectedProfileId, page.id);
+  const member = page._.selectedFields;
+  return tx
+    .select({
+      ...member,
+      tipAmountTotalCents:
+        drizzleSql<number>`COALESCE(${tipAudience.tipAmountTotalCents}, 0)`.as(
+          'tip_amount_total_cents'
+        ),
+      tipCount: drizzleSql<number>`COALESCE(${tipAudience.tipCount}, 0)`.as(
+        'tip_count'
+      ),
+      ltvStreamingClicks:
+        drizzleSql<number>`COALESCE(${clickAgg.streamingClicks}, 0)`.as(
+          'ltv_streaming_clicks'
+        ),
+      ltvTipClickValueCents:
+        drizzleSql<number>`COALESCE(${clickAgg.tipClickValueCents}, 0)`.as(
+          'ltv_tip_click_value_cents'
+        ),
+    })
+    .from(page)
     .leftJoin(
       tipAudience,
       and(
-        eq(tipAudience.profileId, audienceMembers.creatorProfileId),
-        eq(tipAudience.email, audienceMembers.email)
+        eq(tipAudience.profileId, selectedProfileId),
+        eq(tipAudience.email, page.email)
       )
     )
-    .leftJoin(clickAgg, eq(clickAgg.audienceMemberId, audienceMembers.id))
-    .where(whereClause);
+    .leftJoinLateral(clickAgg, drizzleSql`true`)
+    .orderBy(orderFn(page[sortKey]), orderFn(page.id));
+}
 
-  // Fetch pageSize+1 to detect hasMore without COUNT(*) (JOV-1260).
-  const rawRows = await baseQuery
-    .orderBy(orderFn(sortColumn), orderFn(audienceMembers.id))
-    .limit(safe.pageSize + 1);
+/**
+ * Fetch audience members data
+ */
+async function fetchMembersData(
+  tx: DbSessionTx,
+  appUserId: string | null,
+  selectedProfileId: string,
+  searchParams: SearchParams,
+  options: MemberOptions
+): Promise<
+  Omit<AudienceServerData, 'view' | 'subscriberCount' | 'totalAudienceCount'>
+> {
+  const safe = parseMemberQueryParams(searchParams);
+  const rawRows = await buildMemberQuery(
+    tx,
+    appUserId,
+    selectedProfileId,
+    safe,
+    options
+  );
 
   const hasMore = rawRows.length > safe.pageSize;
   const rows = hasMore ? rawRows.slice(0, safe.pageSize) : rawRows;
@@ -837,31 +818,32 @@ async function fetchAudienceData(
   view: AudienceView,
   segments: string[] | undefined
 ): Promise<AudienceServerData> {
-  const columns = await getAudienceMemberColumnAvailability();
+  const read = (columns: AudienceMemberColumnAvailability) =>
+    withDbSessionTx(
+      async (tx, appUserId) => {
+        const data = await buildDataPromise(
+          tx,
+          appUserId,
+          selectedProfileId,
+          view,
+          searchParams,
+          { includeDetails, memberId, segments, columns }
+        );
 
-  return await withDbSessionTx(
-    async (tx, appUserId) => {
-      const data = await buildDataPromise(
-        tx,
-        appUserId,
-        selectedProfileId,
-        view,
-        searchParams,
-        { includeDetails, memberId, segments, columns }
-      );
+        // Exact subscriber/audience counts are omitted per JOV-1262 —
+        // running COUNT(*) on every page load adds avoidable DB overhead.
+        // Clients use hasMore/nextCursor for pagination state instead.
+        return {
+          ...data,
+          view,
+          subscriberCount: null,
+          totalAudienceCount: null,
+        };
+      },
+      { clerkUserId: userId }
+    );
 
-      // Exact subscriber/audience counts are omitted per JOV-1262 —
-      // running COUNT(*) on every page load adds avoidable DB overhead.
-      // Clients use hasMore/nextCursor for pagination state instead.
-      return {
-        ...data,
-        view,
-        subscriberCount: null,
-        totalAudienceCount: null,
-      };
-    },
-    { clerkUserId: userId }
-  );
+  return readWithAudienceColumns(read);
 }
 
 export async function getAudienceServerData(params: {
@@ -883,15 +865,8 @@ export async function getAudienceServerData(params: {
     segments,
   } = params;
 
-  // Map view to internal mode
-  const mode: AudienceMode = 'members';
+  if (!selectedProfileId) return buildEmptyAudienceData('members', view);
 
-  if (!selectedProfileId) {
-    return buildEmptyAudienceData(mode, view);
-  }
-
-  // Build a stable cache key from all query parameters.
-  // Segments are sorted to ensure consistent key regardless of URL order.
   const segmentsKey = segments
     ? [...segments].sort((a, b) => a.localeCompare(b)).join(',')
     : '';
@@ -914,31 +889,35 @@ export async function getAudienceServerData(params: {
     segmentsKey,
   ];
 
-  // Bounded waits (JOV-8791 / resilience.spec.ts): a wedged read must reject
-  // so the route renders its error state, never park the document on the
-  // loading skeleton forever (matrix run 41165879189 — chromium shard 4 sat
-  // on AppShellSkeleton past the observation window).
+  // A new visit moves a member to the front and can replace its campaign.
+  // Read that page on demand instead of flushing every view on public traffic.
+  const query = parseMemberQueryParams(searchParams);
+  const newest =
+    query.sort === 'lastSeen' &&
+    query.direction === 'desc' &&
+    query.page === 1 &&
+    !query.cursor &&
+    !memberId;
+  const read = () =>
+    fetchAudienceData(
+      userId,
+      selectedProfileId,
+      searchParams,
+      includeDetails,
+      memberId,
+      view,
+      segments
+    );
   const cached = await withTimeout(
-    unstable_cache(
-      () =>
-        fetchAudienceData(
-          userId,
-          selectedProfileId,
-          searchParams,
-          includeDetails,
-          memberId,
-          view,
-          segments
-        ),
-      cacheKeyParts,
-      {
-        revalidate: CACHE_TTL.MEDIUM, // 300 seconds (5 minutes)
-        tags: [
-          CACHE_TAGS.AUDIENCE_DATA,
-          createAudienceDataTag(selectedProfileId),
-        ],
-      }
-    )(),
+    newest
+      ? read()
+      : unstable_cache(read, cacheKeyParts, {
+          revalidate: CACHE_TTL.MEDIUM,
+          tags: [
+            CACHE_TAGS.AUDIENCE_DATA,
+            createAudienceDataTag(selectedProfileId),
+          ],
+        })(),
     { timeoutMs: 10_000, context: 'Audience data read' }
   );
 

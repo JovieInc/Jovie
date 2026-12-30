@@ -2,7 +2,7 @@
 import {
   ACTION_BUTTON_FACE_CLASSNAME,
   ACTION_BUTTON_PRESET,
-  ACTION_BUTTON_VISIBLE_HEIGHT_PX,
+  HEADER_BUTTON_VISIBLE_HEIGHT_PX,
 } from '@jovie/ui/atoms/button-contract';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
@@ -19,7 +19,7 @@ const icon = <svg data-testid='action-icon' />;
 // JOV-17016: header action tooltips are label-only.
 describe('DashboardHeaderActionButton', () => {
   it('locks the text button to the shared ActionButton 28px face', () => {
-    expect(ACTION_BUTTON_VISIBLE_HEIGHT_PX).toBe(28);
+    expect(HEADER_BUTTON_VISIBLE_HEIGHT_PX).toBe(28);
     expect(ACTION_BUTTON_FACE_CLASSNAME).toBe('h-7');
     expect(DASHBOARD_HEADER_ACTION_TEXT_BUTTON_CLASS).toContain(
       ACTION_BUTTON_FACE_CLASSNAME

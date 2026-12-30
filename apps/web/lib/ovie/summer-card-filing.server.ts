@@ -3,6 +3,7 @@ import 'server-only';
 import type { ApprovalClose } from '@/lib/approvals/queue';
 import { approvalQueue } from '@/lib/approvals/queue.server';
 import { OVIE_FOUNDER_QUEUE } from '@/lib/approvals/queue-types';
+import { runAfterResponse } from '@/lib/customer-voice/after-response';
 import { captureError } from '@/lib/error-tracking';
 import type { SummerCard } from './summer-cards';
 import {
@@ -89,21 +90,26 @@ async function syncSummerItem(cardId: string, card?: SummerCard | null) {
  * reads. Every producer files through here (a source guard enforces it) and
  * reads its cards back through the re-exports above, so producers keep one
  * operator edge; the card store stays below the queue, whose Summer producer
- * reads it. A failed push leaves the card filed and the read-time refill as
+ * reads it. The push runs after the response: it reads Linear, and a new
+ * artist's sign-up files a card, so an outage there must not hold them
+ * (JOV-17307). A failed push leaves the card filed and the read-time refill as
  * the backstop.
  */
 export async function fileSummerCard(
   ...args: Parameters<typeof submitSummerCard>
 ): Promise<SummerCardSubmission> {
   const result = await submitSummerCard(...args);
-  if (result.outcome !== 'created') return result;
-  try {
-    await approvalQueue.refill(OVIE_FOUNDER_QUEUE, { force: true });
-  } catch (error) {
-    await captureError('Summer card inbox sync failed', error, {
-      cardId: result.card.id,
-    });
+  if (result.outcome !== 'created' && result.outcome !== 'revised') {
+    return result;
   }
+  const cardId = result.card.id;
+  runAfterResponse(async () => {
+    try {
+      await approvalQueue.refill(OVIE_FOUNDER_QUEUE, { force: true });
+    } catch (error) {
+      await captureError('Summer card inbox sync failed', error, { cardId });
+    }
+  });
   return result;
 }
 

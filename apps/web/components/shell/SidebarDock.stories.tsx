@@ -18,7 +18,7 @@ const release = {
   title: 'Your latest releases',
   date: '2026-10-15',
   summary: '',
-  url: '/changelog',
+  url: 'https://jov.ie/changelog/2026-10-15',
   highlights: [],
   dogfood: [],
 };

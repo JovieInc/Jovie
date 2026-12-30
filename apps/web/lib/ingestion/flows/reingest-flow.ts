@@ -16,6 +16,7 @@ import { captureError } from '@/lib/error-tracking';
 import { withSystemIngestionSession } from '@/lib/ingestion/session';
 import { withLeadBuildHold } from '@/lib/leads/lead-build-hold';
 import { buildThemeWithProfileAccent } from '@/lib/profile/profile-theme.server';
+import { profilePublication } from '@/lib/profile/publication';
 import { generateClaimTokenPair } from '@/lib/security/claim-token';
 import { holdLeadBuiltProfileInTx } from '@/lib/services/profile/mutations';
 import { logger } from '@/lib/utils/logger';
@@ -81,10 +82,15 @@ export async function handleReingestProfile({
         avatarUrl: extraction.avatarUrl ?? existing.avatarUrl,
         linkCount: extraction.links.length,
       });
-      if (qualityResult.isPublic) {
+      const publication = await profilePublication({
+        current: existing,
+        eligible: qualityResult.isPublic,
+        tx,
+      });
+      if (publication.isPublic) {
         await tx
           .update(creatorProfiles)
-          .set({ isPublic: true, updatedAt: new Date() })
+          .set({ ...publication, updatedAt: new Date() })
           .where(eq(creatorProfiles.id, existing.id));
         await invalidateProfileCache(existing.usernameNormalized);
         promoted = true;
@@ -194,7 +200,10 @@ export async function handleNewProfileIngest({
         usernameNormalized: canonicalHandle,
         displayName,
         avatarUrl: hostedAvatarUrl,
-        isPublic: leadHold ? false : qualityResult.isPublic,
+        ...(await profilePublication({
+          current: null,
+          eligible: !leadHold && qualityResult.isPublic,
+        })),
         isVerified: false,
         isFeatured: false,
         marketingOptOut: false,

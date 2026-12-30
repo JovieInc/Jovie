@@ -1,3 +1,4 @@
+import { revalidateTag } from 'next/cache';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireAuth } from '@/lib/auth/require-auth';
@@ -53,7 +54,12 @@ export async function PATCH(request: Request) {
       itemKind,
       profileVisibility,
     });
-    await invalidateProfileCache(profile.usernameNormalized);
+    if (itemKind === 'release') {
+      revalidateTag(`smartlink-content:${profileId}`, { expire: 0 });
+      await invalidateProfileCache(profile.usernameNormalized, undefined, {
+        privacyChanged: true,
+      });
+    } else await invalidateProfileCache(profile.usernameNormalized);
 
     return NextResponse.json(
       {

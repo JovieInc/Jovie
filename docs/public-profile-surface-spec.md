@@ -88,7 +88,7 @@ Routes that represent loading, empty, error, or unavailable states, not product 
 
 ---
 
-## 2. Bottom Tab Bar Contract
+## 2. Tab Strip Contract
 
 ### 2.1 Canonical Destinations (JOV-6198)
 
@@ -98,10 +98,10 @@ Devices may arrange; they must not independently decide what exists.
 
 | Position | Mode | Label | Compact | Wide |
 |---|---|---|---|---|
-| 1 | `profile` | Home | bottom bar | top nav |
-| 2 | `listen` | Music | bottom bar | top nav |
-| 3 | `tour` | Events | bottom bar | top nav |
-| 4 | `about` | About | bottom bar | top nav |
+| 1 | `profile` | Home | tab strip | top nav |
+| 2 | `listen` | Music | tab strip | top nav |
+| 3 | `tour` | Events | tab strip | top nav |
+| 4 | `about` | About | tab strip | top nav |
 
 Get updates (`subscribe`) is an action, not a destination. Claimed-only
 fan-capture still gates the action. More remains a menu trigger, not a tab.
@@ -120,9 +120,9 @@ Implementation note: `showBottomNav` is currently hardcoded to `true` in `Profil
 
 ### 2.3 Events availability
 
-Events is always a destination. Compact and wide must not hide it when there
-are no upcoming dates. Wave 1 (JOV-6197) owns empty-surface vs no-upcoming
-copy and notify. Do not invent a second empty-state or Alerts story here.
+Events shows only when the profile has events (JOV-14241). A `?mode=tour`
+request on a profile with no events renders Home. Wave 1 (JOV-6197) owns the
+empty-surface vs no-upcoming copy and notify.
 
 ### 2.4 Active State Determination
 
@@ -160,21 +160,39 @@ canonical profile navigation check certifies this as
 | Browser back from `/{username}/alerts` | Returns to the referring page (external or profile root); does not return to the tab bar |
 | Deep link to `/{username}/listen` | Server redirect to `/{username}?mode=listen`; browser loads profile with Music tab active |
 
-### 2.6 Content Padding for Tab Bar Height and Safe Area
+### 2.6 Tab Strip Placement and Bottom Safe Area
 
-All content rendered inside Category 1 routes MUST apply bottom padding equal to the tab bar height plus the device safe area inset. The tab bar height is `3.5rem` (56px). Safe area inset is applied via `env(safe-area-inset-bottom)`.
+Compact profiles render the tab strip in the page, under the identity header
+(photo, name, one action row) and above the first card (Pen `D9kdx`; Tim,
+Dec 22, JOV-17936). The order is photo and name, buttons, tabs, content.
 
-Canonical padding class: `pb-[calc(3.5rem+env(safe-area-inset-bottom))]`
+Each tab is an icon from the app's Lucide set, about 20px at one line weight:
+house (Home), music note (Music), calendar (Events) and person (About). The
+word stays the accessible name (`aria-label`), so keyboard and screen reader
+use is unchanged (Tim, Dec 23, 8:26 PM PT: "Icons"). The tabs split the row
+into equal columns, each at least 44px tall, and two, three or four tabs all
+fill the row. The selected icon is near white with a short 2px line under it;
+the others are grey. No pill, no box, no divider line. The row leaves 16px
+before the first cover or row.
 
-Content that does not apply this padding will be obscured by the tab bar on devices with a home indicator (iOS) or gesture navigation bar (Android).
+A tab with nothing in it is not drawn: no Events without events (§2.3), and
+no Music when the profile has no releases and no streaming links.
+
+The strip sticks under the floating top chrome while the page scrolls and
+takes a flat scrim only while stuck. There is no bottom bar.
+
+Content inside Category 1 routes applies only the bottom safe-area inset,
+`CONTENT_SAFE_AREA_BOTTOM_PADDING` (`pb-[var(--profile-bottom-nav-height)]`),
+where `--profile-bottom-nav-height` is
+`max(var(--space-4), env(safe-area-inset-bottom)) + var(--space-2)`.
 
 ### 2.7 Desktop and Tablet Behavior
 
 | Viewport | Tab Bar Behavior |
 |---|---|
-| < 768px (mobile) | Tab bar renders at the bottom of the viewport-locked surface |
-| 768–1179px (tablet / compact mode) | Tab bar renders; profile card is inset inside the page; safe area padding still applies |
-| ≥ 1180px (desktop) | `ProfileDesktopSurface` is loaded via `dynamic()`. Desktop layout uses its own navigation and panel composition instead of a bottom drawer. The compact surface and bottom tab bar do not render. Desktop arranges the same four destinations in top chrome. It must not invent Alerts-only destinations or hide Events when empty. |
+| < 768px (mobile) | Tab strip renders in the page under the identity header and sticks under the top chrome |
+| 768–1179px (tablet / compact mode) | Same tab strip inside the inset profile card |
+| ≥ 1180px (desktop) | `ProfileDesktopSurface` is loaded via `dynamic()`. Desktop layout uses its own navigation and panel composition instead of a bottom drawer. The compact surface and its tab strip do not render. Desktop arranges the same four destinations in top chrome. It must not invent Alerts-only destinations or hide Events when empty. |
 | ≥ 1180px (explicit embedded preview) | The compact surface may render only inside a labeled preview frame with a keyboard-operable exit to the full profile. |
 
 Optimization contract: `apps/web/data/publicProfileDesktopOptimization.ts` (JOV-INV-012). Exposure and outcome reuse existing `profile_claim_banner_impression` / `profile_claim_banner_click` analytics; do not add a parallel stack.
@@ -184,7 +202,7 @@ Desktop and compact share one destination/action contract (JOV-6198).
 ### 2.8 Maximum Destinations Before Overflow
 
 The shared contract has exactly **four destinations**. Compact uses a 4-column
-bottom bar. Wide uses top-nav chips. More is not a destination. Get updates
+tab strip. Wide uses top-nav chips. More is not a destination. Get updates
 must not be added as a fifth equal-weight slot.
 
 ---
@@ -279,11 +297,27 @@ Until JOV-2027 ships, `/notifications` continues to serve its current behavior. 
 
 `/{username}/alerts` is the single canonical full-page subscribe UI. `AlertGrowthLanding` is the canonical component for this surface. No new full-page subscribe surfaces may be created without deprecating an existing one.
 
-### 4.6 Success State
+### 4.6 Fan email confirmation
 
-After successful subscription, the subscribe form shows a confirmation state within the same surface. The user is not redirected. The confirmation copy is: **"You're all set"** (heading) + the artist name acknowledgment below. The flow exits back to the inline form in the collapsed/confirmed state.
+On all devices a new email submission counts as a fan. Only the verification
+email may reach a pending fan. The original profile and the alerts landing
+page display the same receipt. Refresh its status on reload and on return
+using only a signed read-only receipt.
 
-Full-page (`/{username}/alerts`): the form shows a success confirmation inline within `AlertGrowthLanding`. The URL does not change.
+The following 390 px references define the states and actions for JOV-17787.
+
+| State | Behavior |
+|---|---|
+| [Pending](screenshots/jov-17787/pending.jpg) | Show “You’re on the list” and ask the fan to check their email. |
+| [Verification email](screenshots/jov-17787/email.jpg) | One button opens the artist profile. The link expires after 24 hours. |
+| [Confirm](screenshots/jov-17787/confirm.jpg) | Show the action even in a fresh browser. Opening the page leaves consent unchanged. |
+| [Saving](screenshots/jov-17787/saving.jpg) | Submit once on tap. Hide the action while saving. |
+| [Confirmed](screenshots/jov-17787/confirmed.jpg) | Keep the message until dismissed. Leave the artist’s music available on the same page. |
+| [Resend](screenshots/jov-17787/resend.jpg) | Offer another link after 30 seconds in the submitting tab. |
+| [Sending](screenshots/jov-17787/sending.jpg) | Prevent another request while sending. |
+| [Delivery failed](screenshots/jov-17787/failed.jpg) | Keep the signup and offer another attempt after the cooldown. |
+| [Retry](screenshots/jov-17787/retry.jpg) | Let the fan retry a failed confirmation without opening the email again. |
+| [Invalid or expired](screenshots/jov-17787/invalid.jpg) | Explain how to request a fresh link. |
 
 ### 4.7 Error State
 
@@ -291,7 +325,7 @@ Subscribe errors are shown inline within the form. The error message is not a to
 
 Generic error copy: **"Something went wrong. Try again."**  
 Email format error: **"Enter a valid email address."**  
-OTP error: **"Incorrect code. Try again."**
+Invalid email link: **"This link is no longer valid"**
 
 ### 4.8 Canonical Analytics Event Set
 
@@ -302,10 +336,9 @@ The following events are the canonical set for the alert/subscribe flow. Impleme
 | `subscribe_step_reveal` | Subscribe form opens / step advances |
 | `subscribe_click` | User clicks the primary subscribe button |
 | `notifications_subscribe_attempt` | Subscribe API call initiated |
-| `notifications_subscribe_success` | Subscription confirmed (email or SMS) |
+| `notifications_subscribe_success` | Signup accepted, including pending email |
 | `notifications_subscribe_error` | Subscribe API call failed |
-| `otp_resend_attempt` | User requests OTP resend |
-| `otp_resend_success` | OTP resend confirmed |
+| `funnel_step` | `fan_subscribe` records `subscribed` on submit and `confirmed` on the first successful email confirmation |
 | `sms_intent_create_attempt` | SMS intent initiated |
 | `sms_intent_create_success` | SMS intent created |
 | `sms_intent_create_error` | SMS intent failed |
@@ -316,7 +349,7 @@ The following events are the canonical set for the alert/subscribe flow. Impleme
 | `name_capture_submitted` | Name captured |
 | `name_capture_skipped` | Name capture skipped |
 
-All events include `{ artist_id, handle }` as base properties. Additional properties per event are in `useSubscriptionForm.ts`.
+The anonymous funnel carries only coarse device and in-app browser context alongside the standard funnel fields. Other profile events include `{ artist_id, handle }` as base properties. Additional properties per event are in `useSubscriptionForm.ts`.
 
 ### 4.9 No Duplicate Drawer / Embed Variants
 
@@ -346,8 +379,8 @@ These labels are not translated in the initial implementation. Internationalizat
 | Primary subscribe button (full-page) | Get alerts |
 | Primary subscribe button (inline) | Get alerts |
 | SMS subscribe button | Get alerts via text |
-| OTP verify button | Verify |
-| OTP resend link | Resend code |
+| Email confirmation button | Confirm |
+| Email resend action | Resend |
 | Name capture continue | Continue |
 | Name capture skip | Skip |
 | Birthday capture continue | Continue |
@@ -364,7 +397,7 @@ These labels are not translated in the initial implementation. Internationalizat
 |---|---|
 | Subscribe email step | Enter your email to get alerts from {artistName} |
 | Subscribe email placeholder | Email address |
-| Subscribe OTP step | We sent a code to {email} |
+| Pending email | Check your email to confirm updates. |
 | Subscribe name step | What's your name? (optional) |
 | Subscribe birthday step | When's your birthday? (optional) |
 | Subscribe success heading | You're all set |
@@ -379,8 +412,8 @@ These labels are not translated in the initial implementation. Internationalizat
 |---|---|
 | Email missing | Enter your email |
 | Email format invalid | Enter a valid email address |
-| OTP incorrect | Incorrect code. Try again |
-| OTP expired | Code expired. Request a new one |
+| Invalid link | This link is no longer valid |
+| Expired link | Sign up again for a new link. |
 | Server error (generic) | Something went wrong. Try again |
 | Rate limit | Too many attempts. Try again later |
 
@@ -433,8 +466,8 @@ tab.alerts                       | Alerts
 tab.more                         | More
 cta.get_alerts                   | Get alerts
 cta.get_alerts_via_text          | Get alerts via text
-cta.verify                       | Verify
-cta.resend_code                  | Resend code
+cta.confirm                      | Confirm
+cta.resend                       | Resend
 cta.continue                     | Continue
 cta.skip                         | Skip
 cta.done                         | Done
@@ -444,7 +477,7 @@ cta.view_contacts                | View contacts
 cta.listen                       | Listen
 helper.subscribe_email           | Enter your email to get alerts from {artistName}
 placeholder.email                | Email address
-helper.subscribe_otp             | We sent a code to {email}
+helper.check_email               | Check your email to confirm updates.
 helper.subscribe_name            | What's your name? (optional)
 helper.subscribe_birthday        | When's your birthday? (optional)
 success.heading                  | You're all set
@@ -454,8 +487,8 @@ empty.music                      | No releases yet
 empty.alerts                     | Get alerts from {artistName}
 error.email_missing              | Enter your email
 error.email_invalid              | Enter a valid email address
-error.otp_incorrect              | Incorrect code. Try again
-error.otp_expired                | Code expired. Request a new one
+error.invalid_link               | This link is no longer valid
+helper.expired_link              | Sign up again for a new link.
 error.generic                    | Something went wrong. Try again
 error.rate_limit                 | Too many attempts. Try again later
 fallback.display_name            | @{username}

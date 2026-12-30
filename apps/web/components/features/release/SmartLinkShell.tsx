@@ -31,13 +31,12 @@ import {
 } from '@/components/organisms/public-surface';
 import { readCoverHue } from '@/lib/artwork/cover-hue';
 import { Mark } from '@/lib/brand/primitives';
+import { withoutReleaseKey } from '@/lib/share/without-release-key';
 import { cn } from '@/lib/utils';
 import './SmartLinkShell.surface.css';
 
 /** Shared menu item styling for smart link and profile drawers */
-export const SMART_LINK_MENU_ITEM_CLASS =
-  'flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-[470] text-on-media/88 transition-colors duration-subtle active:bg-on-media/[0.06]';
-export const SMART_LINK_MENU_ICON_CLASS = 'h-4 w-4 text-on-media/40';
+export const SMART_LINK_MENU_ICON_CLASS = 'size-5 text-secondary-token';
 // Title and artist render below clean square art, never over it ("no text on
 // text", docs/design-system/DETAILS.md). 24/32 title, 14/20 artist, 4px between.
 export const SMART_LINK_HERO_TITLE_CLASS =
@@ -53,7 +52,7 @@ export function useSmartLinkShare(
 ) {
   return useCallback(async () => {
     onClose?.();
-    const url = globalThis.location.href;
+    const url = withoutReleaseKey(globalThis.location.href);
     try {
       if (typeof navigator.share === 'function') {
         await navigator.share({ title: `${title} — ${artistName}`, url });
@@ -84,6 +83,11 @@ type SmartLinkShellBaseProps = {
    * narrower width so the hero keeps the square layout's height.
    */
   readonly artworkShape?: 'square' | 'book';
+  /**
+   * Under 760px of height (in-app browsers), use a 192px cover and a tighter
+   * title so the actions below stay in view. Taller screens are unchanged.
+   */
+  readonly compactWhenShort?: boolean;
 };
 
 type SmartLinkShellProps =
@@ -166,6 +170,7 @@ export function SmartLinkShell({
   artworkWrapper,
   artworkViewTransitionName,
   artworkShape = 'square',
+  compactWhenShort = false,
 }: SmartLinkShellProps) {
   const isBook = artworkShape === 'book';
   const [coverLight, setCoverLight] = useState<CoverLight | null>(null);
@@ -211,7 +216,10 @@ export function SmartLinkShell({
   ) : (
     <ArtworkFrame
       size='hero'
-      className='mx-auto aspect-square w-full max-w-72 md:max-w-80'
+      className={cn(
+        'mx-auto aspect-square w-full max-w-72 md:max-w-80',
+        compactWhenShort && '[@media(max-height:759px)]:max-w-48'
+      )}
       data-testid='smart-link-artwork'
     >
       {artworkContent}
@@ -278,7 +286,12 @@ export function SmartLinkShell({
           </div>
 
           {heroMeta ? (
-            <div className='relative z-10 px-5 pt-6 text-center'>
+            <div
+              className={cn(
+                'relative z-10 px-5 pt-6 text-center',
+                compactWhenShort && '[@media(max-height:759px)]:pt-4'
+              )}
+            >
               {heroMeta}
             </div>
           ) : null}

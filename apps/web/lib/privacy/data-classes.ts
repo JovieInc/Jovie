@@ -242,8 +242,9 @@ export const DATA_CLASSES: DataClass[] = [
       'ios_push_devices',
     ],
     retention:
-      'notification_subscriptions rows are deleted after the analytics ' +
-      'retention window; SMS intents are cleaned by the sms-intents cron; ' +
+      'Only expired unanswered email challenges and stale unsubscribes in notification_subscriptions ' +
+      'age out after the analytics window since last activity. Keep consent records and revocations ' +
+      'that block duplicate exports. SMS intents are cleaned by the sms-intents cron; ' +
       'iOS registrations are removed on sign-out, account deletion, or invalid-token response.',
     deletion: [
       'account-delete-route',
@@ -570,8 +571,8 @@ export const DATA_CLASSES: DataClass[] = [
     export: ['none'],
     vendors: ['Vercel Blob (recordings)'],
     notes:
-      'Founder-review blobs are deleted from Vercel Blob by the delete route, ' +
-      'including a post-delete sweep for racing upload callbacks.',
+      'The delete route removes founder-review blobs, with a sweep for racing ' +
+      'uploads, and the GBrain copy of support mail (forget.server.ts).',
   },
   {
     id: 'metadata-submissions',

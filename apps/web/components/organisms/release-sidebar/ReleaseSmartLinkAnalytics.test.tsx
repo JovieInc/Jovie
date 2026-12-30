@@ -7,13 +7,14 @@ import { ReleaseSmartLinkAnalytics } from './ReleaseSmartLinkAnalytics';
 import type { Release } from './types';
 
 const mockRelease: Release = {
-  profileId: 'profile-calvin',
-  id: 'release-im-not-alone-remixes',
-  title: "I'm Not Alone Remixes",
-  artistNames: ['Calvin Harris'],
+  profileId: 'profile-ivo',
+  isPublicLink: true,
+  id: 'release-night-ferry',
+  title: 'Night Ferry',
+  artistNames: ['Ivo Lindqvist'],
   status: 'released',
-  slug: 'im-not-alone-remixes',
-  smartLinkPath: '/calvinharris/im-not-alone-remixes',
+  slug: 'night-ferry',
+  smartLinkPath: '/artist/night-ferry',
   providers: [],
   releaseType: 'ep',
   isExplicit: false,
@@ -25,13 +26,66 @@ const mockRelease: Release = {
 const RELATIVE_TEXT = /(?:just now)|(?:\d+\s?(?:m|h|d|w|mo|y)\s?ago)/u;
 
 describe('ReleaseSmartLinkAnalytics', () => {
+  it('offers a next step instead of a private address', () => {
+    const visitorBlocker = {
+      message: 'Profile private. Check your claim.',
+      href: '/claim?state=status',
+    };
+    render(
+      <ReleaseSmartLinkAnalytics
+        release={{ ...mockRelease, visitorBlocker, isPublicLink: false }}
+        analyticsOverride={{
+          totalClicks: 0,
+          last7DaysClicks: 0,
+          lastClickAt: null,
+          providerClicks: [],
+        }}
+      />
+    );
+    expect(screen.getByText(visitorBlocker.message)).toHaveAttribute(
+      'href',
+      visitorBlocker.href
+    );
+    expect(
+      screen.queryByRole('button', {
+        name: /copy (smart|track|tip|share) link/i,
+      })
+    ).toBeNull();
+  });
+
+  it('shows the public host in example text and its tooltip', () => {
+    render(<ReleaseSmartLinkAnalytics release={mockRelease} isExample />);
+    expect(screen.getByText('jov.ie/artist/night-ferry')).toHaveAttribute(
+      'title',
+      'https://jov.ie/artist/night-ferry'
+    );
+  });
+
+  it('withholds weekly clicks above the all-time total', () => {
+    render(
+      <ReleaseSmartLinkAnalytics
+        release={mockRelease}
+        artistName='Elko Vale'
+        analyticsOverride={{
+          totalClicks: 1,
+          last7DaysClicks: 2,
+          lastClickAt: null,
+          providerClicks: [],
+        }}
+      />
+    );
+    expect(screen.getByText('Analytics unavailable')).toBeInTheDocument();
+    expect(
+      screen.queryByTestId('drawer-analytics-metric-value-week-clicks')
+    ).toBeNull();
+  });
   it('renders the production profile host in the smart link, never a loopback URL', () => {
     const profileHost = new URL(BASE_URL).host;
 
     render(
       <ReleaseSmartLinkAnalytics
         release={mockRelease}
-        artistName='Calvin Harris'
+        artistName='Ivo Lindqvist'
         analyticsOverride={{
           totalClicks: 12,
           last7DaysClicks: 3,
@@ -42,8 +96,12 @@ describe('ReleaseSmartLinkAnalytics', () => {
     );
 
     const control = screen.getByTestId('release-smart-link-control');
+    const link = control.querySelector('span[title]');
+    expect(link).toHaveClass('font-sans');
+    expect(link).not.toHaveClass('font-mono');
+    expect(link?.parentElement).toHaveClass('border-0', 'px-0');
     expect(control).toHaveTextContent(profileHost);
-    expect(control).toHaveTextContent('calvinharris/im-not-alone-remixes');
+    expect(control).toHaveTextContent('artist/night-ferry');
     expect(control.textContent ?? '').not.toMatch(/localhost|127\.0\.0\.1/u);
   });
 
@@ -74,7 +132,7 @@ describe('ReleaseSmartLinkAnalytics', () => {
     render(
       <ReleaseSmartLinkAnalytics
         release={mockRelease}
-        artistName='Calvin Harris'
+        artistName='Ivo Lindqvist'
       />
     );
 
@@ -88,7 +146,7 @@ describe('ReleaseSmartLinkAnalytics', () => {
     const html = renderToString(
       <ReleaseSmartLinkAnalytics
         release={mockRelease}
-        artistName='Calvin Harris'
+        artistName='Ivo Lindqvist'
         analyticsOverride={{
           totalClicks: 12,
           last7DaysClicks: 3,
@@ -106,7 +164,7 @@ describe('ReleaseSmartLinkAnalytics', () => {
     render(
       <ReleaseSmartLinkAnalytics
         release={mockRelease}
-        artistName='Calvin Harris'
+        artistName='Ivo Lindqvist'
         analyticsOverride={{
           totalClicks: 12,
           last7DaysClicks: 3,
@@ -125,7 +183,7 @@ describe('ReleaseSmartLinkAnalytics', () => {
     render(
       <ReleaseSmartLinkAnalytics
         release={mockRelease}
-        artistName='Calvin Harris'
+        artistName='Ivo Lindqvist'
       />
     );
 
@@ -150,6 +208,7 @@ describe('ReleaseSmartLinkAnalytics scale tokens', () => {
       join(import.meta.dirname, 'ReleaseSmartLinkAnalytics.tsx'),
       'utf8'
     );
+    expect(source).not.toMatch(/<CommonDropdown\b[^>{]*\bsize=/);
 
     expect(source).not.toMatch(/leading-\[14px\]/);
     expect(source).toContain('leading-3.5');

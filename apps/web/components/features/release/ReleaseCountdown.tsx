@@ -10,6 +10,9 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { CompactCountdown } from './CompactCountdown';
+
+export { getCompactCountdownSegments } from './CompactCountdown';
 
 interface TimeLeft {
   days: number;
@@ -17,11 +20,6 @@ interface TimeLeft {
   minutes: number;
   total: number;
 }
-
-type CompactCountdownSegment = {
-  readonly value: number;
-  readonly label: 'YR' | 'YRS' | 'D' | 'H' | 'M';
-};
 
 /**
  * Calculate time remaining until target date.
@@ -57,29 +55,6 @@ interface ReleaseCountdownProps {
 }
 
 const UPDATE_INTERVAL_MS = 60_000;
-const DAYS_PER_YEAR = 365;
-
-export function getCompactCountdownSegments(
-  timeLeft: Pick<TimeLeft, 'days' | 'hours' | 'minutes'>
-): readonly CompactCountdownSegment[] {
-  if (timeLeft.days >= DAYS_PER_YEAR) {
-    const years = Math.max(1, Math.floor(timeLeft.days / DAYS_PER_YEAR));
-    return [
-      {
-        value: years,
-        label: years === 1 ? 'YR' : 'YRS',
-      },
-    ];
-  }
-
-  return [
-    ...(timeLeft.days > 0
-      ? [{ value: timeLeft.days, label: 'D' as const }]
-      : []),
-    { value: timeLeft.hours, label: 'H' },
-    { value: timeLeft.minutes, label: 'M' },
-  ];
-}
 
 export function ReleaseCountdown({
   releaseDate,
@@ -136,20 +111,20 @@ export function ReleaseCountdown({
   }
 
   if (compact) {
-    const segments = getCompactCountdownSegments(timeLeft);
-
     return (
-      <div className='flex items-baseline gap-2.5 tabular-nums'>
-        {segments.map(segment => (
-          <span key={segment.label}>
-            <span className='text-xl font-bold tracking-tight text-(--color-text-tooltip)'>
-              {segment.value}
-            </span>
-            <span className='ml-0.5 text-3xs font-semibold tracking-widest text-secondary-token'>
-              {segment.label}
-            </span>
-          </span>
-        ))}
+      <div className='flex flex-col items-center gap-1'>
+        <time
+          dateTime={releaseDate.toISOString().slice(0, 10)}
+          className='text-xs text-secondary-token'
+        >
+          {releaseDate.toLocaleDateString('en-US', {
+            month: 'long',
+            day: 'numeric',
+            year: 'numeric',
+            timeZone: 'UTC',
+          })}
+        </time>
+        <CompactCountdown timeLeft={timeLeft} />
       </div>
     );
   }

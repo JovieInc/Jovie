@@ -7,6 +7,7 @@ import { Check } from 'lucide-react';
 import * as React from 'react';
 
 import {
+  ACTION_BUTTON_MIN_HEIGHT_CLASSNAME,
   ACTION_BUTTON_MOBILE_HIT_TARGET_PX,
   ACTION_BUTTON_VISIBLE_HEIGHT_PX,
   BUTTON_SIZE_NAMES,
@@ -48,15 +49,18 @@ const BUTTON_VARIANT_CLASSES: Record<ButtonVariant, string> = {
 const ICON_HIT_TARGET_44 =
   'before:absolute before:left-1/2 before:top-1/2 before:h-11 before:w-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-[""]';
 
-// Every text size name is a compatibility alias for the founder-selected
-// 28px minimum face, with one typography/padding contract and a 44px minimum
+// Each legacy text size name is a compatibility alias for the founder-selected
+// 32px minimum face, with one typography/padding contract and a 44px minimum
 // hit target. Auto height preserves native text growth; the target grows with it.
-const TEXT_BUTTON_CLASSES =
-  'h-auto min-h-7 px-2.5 text-xs before:absolute before:left-1/2 before:top-1/2 before:h-full before:min-h-11 before:min-w-11 before:w-full before:-translate-x-1/2 before:-translate-y-1/2 before:content-[""]';
+const TEXT_HIT_TARGET = `before:absolute before:left-1/2 before:top-1/2 before:h-full before:min-h-11 before:min-w-11 before:w-full before:-translate-x-1/2 before:-translate-y-1/2 before:content-[""]`;
+
+const TEXT_BUTTON_CLASSES = `h-auto ${ACTION_BUTTON_MIN_HEIGHT_CLASSNAME} px-2.5 text-xs ${TEXT_HIT_TARGET}`;
+const MARKETING_TEXT = `text-marketing-button leading-tight ${TEXT_HIT_TARGET}`;
 
 const BUTTON_SIZE_CLASSES: Record<ButtonSize, string> = {
   sm: TEXT_BUTTON_CLASSES,
   marketing: TEXT_BUTTON_CLASSES,
+  'marketing-header': `h-auto min-h-7 px-3 ${MARKETING_TEXT}`,
   md: TEXT_BUTTON_CLASSES,
   lg: TEXT_BUTTON_CLASSES,
   icon: `h-9 w-9 px-0 ${ICON_HIT_TARGET_44}`,
@@ -69,7 +73,7 @@ const BUTTON_SIZE_CLASSES: Record<ButtonSize, string> = {
 };
 
 const buttonVariants = cva(
-  'relative inline-flex items-center justify-center rounded-full text-app [font-weight:var(--font-weight-medium)] tracking-normal press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page aria-disabled:pointer-events-none aria-disabled:opacity-[var(--state-disabled-opacity)] aria-disabled:text-(--color-text-disabled-token)',
+  'relative inline-flex items-center justify-center gap-1.5 rounded-full text-app [font-weight:var(--font-weight-medium)] tracking-normal press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page aria-disabled:pointer-events-none aria-disabled:opacity-[var(--state-disabled-opacity)] aria-disabled:text-(--color-text-disabled-token)',
   {
     variants: {
       variant: {
@@ -158,7 +162,6 @@ export interface ButtonProps
   readonly destructive?: boolean;
 }
 
-// Helper to compute data-state attribute
 function getDataState(loading: boolean, isDisabled: boolean): string {
   if (loading) return 'loading';
   if (isDisabled) return 'disabled';
@@ -186,7 +189,6 @@ function ButtonLoadingSpinner({
   );
 }
 
-// Button content wrapper
 function ButtonContent({
   loading,
   children,
@@ -196,8 +198,9 @@ function ButtonContent({
 }) {
   return (
     <span
+      style={{ gap: 'inherit' }}
       className={cn(
-        'inline-flex items-center justify-center gap-1.5',
+        'inline-flex items-center justify-center',
         loading ? 'opacity-0' : 'opacity-100'
       )}
     >
@@ -237,9 +240,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       destructive,
     });
     const normalizedSize = normalizeButtonSize(size);
-    // Fail closed: only selections with a source-backed Pen master carry the
-    // canonical Pen identity. Unmapped combinations render without the
-    // attribute rather than claiming another master's root.
+    // Only exact, source-backed selections carry a Pen identity.
     const penMaster = resolveButtonPenMaster({
       variant: normalizedVariant.variant,
       size: normalizedSize,
@@ -286,12 +287,21 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const sharedProps = {
       ref,
       className: cn(
-        buttonVariants({
-          variant: normalizedVariant.variant,
-          size: normalizedSize,
-        }),
+        normalizedSize === 'marketing-header' &&
+          !normalizedVariant.destructive &&
+          (normalizedVariant.variant === 'primary' ||
+            normalizedVariant.variant === 'ghost')
+          ? `ui-marketing-action press rounded-full ${BUTTON_SIZE_CLASSES[normalizedSize]}`
+          : buttonVariants({
+              variant: normalizedVariant.variant,
+              size: normalizedSize,
+            }),
         normalizedVariant.destructive &&
           DESTRUCTIVE_CLASSES[normalizedVariant.variant],
+        'data-page-toolbar-primary' in props && 'min-h-7',
+        normalizedSize === 'sm' &&
+          props['aria-haspopup'] === 'menu' &&
+          'min-h-7 [&:not(:is(header,th,[role=columnheader])_*)]:min-h-8',
         className,
         isDisabled && 'pointer-events-none'
       ),
@@ -604,15 +614,16 @@ const ButtonMorph = React.forwardRef<HTMLButtonElement, ButtonMorphProps>(
             className='pointer-events-none absolute inset-0 flex min-w-0 items-center justify-center transition-opacity duration-fast ease-subtle motion-reduce:transition-none'
             style={{
               paddingInline: 'inherit',
+              gap: 'inherit',
               opacity: compact ? 0 : 1,
               ...noTravel,
             }}
           >
-            <span className='grid w-full min-w-0'>
+            <span className='grid w-full min-w-0' style={{ gap: 'inherit' }}>
               <span
-                className='col-start-1 row-start-1 inline-flex min-w-0 items-center justify-center gap-1.5 truncate'
+                className='col-start-1 row-start-1 inline-flex min-w-0 items-center justify-center truncate'
                 title={typeof children === 'string' ? children : undefined}
-                style={{ opacity: state === 'error' ? 0 : 1 }}
+                style={{ gap: 'inherit', opacity: state === 'error' ? 0 : 1 }}
               >
                 {children}
               </span>

@@ -4,21 +4,27 @@ import { sql as drizzleSql } from 'drizzle-orm';
 /**
  * Synthetic probe traffic (Lighthouse, Playwright monitors, crawlers) must not
  * count as a visit in any funnel. Prod had ~22k probe journeys against ~100-240
- * real visits a day. Probes are tagged at source: the synthetic Playwright
- * config sends SYNTHETIC_TRAFFIC_HEADER, and automation user agents are
- * recognised. The journey's first_touch gets `synthetic: true`, and funnel
- * queries filter on it.
+ * real visits a day. Probes are tagged at source: every Playwright and
+ * Lighthouse run against a deployed site sends SYNTHETIC_TRAFFIC_HEADER, and
+ * automation user agents are recognised. `detectBot` applies the same check.
+ * It only decides what is counted, never what a visitor may do. The journey's
+ * first_touch gets `synthetic: true`, and funnel queries filter on it.
  */
 export const SYNTHETIC_TRAFFIC_HEADER = 'x-synthetic-monitoring';
 
+// Cubot is an Android phone brand whose model name appears in the user agent.
 const AUTOMATION_UA =
-  /SyntheticMonitoring|HeadlessChrome|Lighthouse|Playwright|Puppeteer|PhantomJS|Pingdom|UptimeRobot|vercel-screenshot|bot|crawler|spider/i;
+  /SyntheticMonitoring|Headless|Lighthouse|Playwright|Puppeteer|PhantomJS|Pingdom|UptimeRobot|vercel-screenshot|(?<!cu)bot|crawler|spider/i;
+
+export function isAutomationUserAgent(userAgent: string): boolean {
+  return AUTOMATION_UA.test(userAgent);
+}
 
 export function isSyntheticTraffic(headers: {
   get(name: string): string | null;
 }): boolean {
   if (headers.get(SYNTHETIC_TRAFFIC_HEADER)) return true;
-  return AUTOMATION_UA.test(headers.get('user-agent') ?? '');
+  return isAutomationUserAgent(headers.get('user-agent') ?? '');
 }
 
 /**

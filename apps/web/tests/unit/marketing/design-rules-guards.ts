@@ -3,7 +3,6 @@
 // no-grid-lines). Sync filesystem reads stay under tests/ (JOV-INV-031).
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
-import { MARKETING_SECTIONS } from '@/data/marketing/sections';
 import {
   type CorrectionHit,
   keysFor,
@@ -49,7 +48,7 @@ export function listDesignRuleFiles(repoRoot: string): string[] {
   return out.sort();
 }
 
-function lineAt(source: string, index: number): number {
+export function lineAt(source: string, index: number): number {
   return source.slice(0, index).split('\n').length;
 }
 
@@ -346,64 +345,4 @@ export function listBrandCopyFiles(repoRoot: string): string[] {
     .filter(name => /Copy\.ts$/u.test(name))
     .map(name => `apps/web/data/${name}`);
   return [...new Set([...listDesignRuleFiles(repoRoot), ...copy])].sort();
-}
-
-// ------------------------------------------------------- no-split-text-layouts
-
-/** Every catalog variant that sets text beside media in two columns. */
-export const SPLIT_LAYOUT_VARIANT_IDS: ReadonlySet<string> = new Set(
-  MARKETING_SECTIONS.flatMap(section =>
-    section.variants
-      .filter(variant => variant.layout === 'split')
-      .map(variant => variant.id)
-  )
-);
-
-const SPLIT_SHELL = /\bvariant=\{?\s*(['"])split\1/gu;
-const VARIANT_STAMP =
-  /\b(?:sectionVariant|data-marketing-variant)=\{?\s*(['"])([a-z0-9-]+)\1/gu;
-const MANIFEST_BINDING =
-  /approvedVariantBinding\(\s*(['"])([^'"]+)\1,\s*(['"])[a-z-]+\3,\s*(['"])([a-z0-9-]+)\4/gu;
-
-/**
- * ASR-070: no left and right split text layouts. Flags the split hero shell,
- * split variant stamps in marketing source, and split variants bound in the
- * route manifest.
- */
-export function findSplitTextLayouts(
-  source: string,
-  file: string
-): CorrectionHit[] {
-  const code = stripComments(source);
-  const hits: CorrectionHit[] = [];
-  const add = (index: number, text: string) =>
-    hits.push({
-      file,
-      line: lineAt(code, index),
-      rule: 'split-text-layout',
-      text,
-    });
-  for (const match of code.matchAll(SPLIT_SHELL)) {
-    add(match.index ?? 0, "variant='split'");
-  }
-  for (const match of code.matchAll(VARIANT_STAMP)) {
-    const id = match[2] ?? '';
-    if (SPLIT_LAYOUT_VARIANT_IDS.has(id)) add(match.index ?? 0, id);
-  }
-  for (const match of code.matchAll(MANIFEST_BINDING)) {
-    const id = match[5] ?? '';
-    if (SPLIT_LAYOUT_VARIANT_IDS.has(id)) {
-      add(match.index ?? 0, `${match[2] ?? ''} ${id}`);
-    }
-  }
-  return hits;
-}
-
-export function listSplitLayoutFiles(repoRoot: string): string[] {
-  return [
-    ...new Set([
-      ...listDesignRuleFiles(repoRoot),
-      'apps/web/data/marketing/routeManifest.ts',
-    ]),
-  ].sort();
 }

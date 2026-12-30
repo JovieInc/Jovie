@@ -6,57 +6,6 @@ import SwiftUI
 /// `Color.black.opacity(0.58)` literals with one source of truth.
 private let teleprompterControlScrim = Color.black.opacity(0.58)
 
-/// Camera preview bridge for the teleprompter overlay. The preview layer is
-/// owned by the controller's session; the view only re-points it.
-private struct TeleprompterCameraPreview: UIViewRepresentable {
-  let session: AVCaptureSession
-
-  func makeUIView(context: Context) -> TeleprompterPreviewUIView {
-    let view = TeleprompterPreviewUIView()
-    view.previewLayer.session = session
-    view.previewLayer.videoGravity = .resizeAspectFill
-    return view
-  }
-
-  func updateUIView(_ uiView: TeleprompterPreviewUIView, context: Context) {
-    if uiView.previewLayer.session !== session {
-      uiView.previewLayer.session = session
-    }
-    uiView.applyCurrentOrientation()
-  }
-}
-
-private final class TeleprompterPreviewUIView: UIView {
-  override class var layerClass: AnyClass {
-    AVCaptureVideoPreviewLayer.self
-  }
-
-  var previewLayer: AVCaptureVideoPreviewLayer {
-    // Safe: `layerClass` pins the backing layer type.
-    layer as! AVCaptureVideoPreviewLayer // swiftlint:disable:this force_cast
-  }
-
-  override func didMoveToWindow() {
-    super.didMoveToWindow()
-    applyCurrentOrientation()
-  }
-
-  override func layoutSubviews() {
-    super.layoutSubviews()
-    applyCurrentOrientation()
-  }
-
-  func applyCurrentOrientation() {
-    guard let connection = previewLayer.connection else { return }
-    TeleprompterCaptureOrientation.apply(
-      to: connection,
-      orientation: TeleprompterCaptureOrientation.resolvedDeviceOrientation(
-        UIDevice.current.orientation
-      )
-    )
-  }
-}
-
 private struct TeleprompterFramingGridView: View {
   var body: some View {
     GeometryReader { proxy in
@@ -251,6 +200,39 @@ struct TeleprompterOverlayView: View {
 
   var body: some View {
     ZStack {
+      if viewModel.isCameraOff {
+        TeleprompterCameraOff(onClose: handleClose)
+      } else if let problem = viewModel.takeProblem {
+        TeleprompterCameraPreview(session: viewModel.captureController.captureSession).ignoresSafeArea()
+        TeleprompterTakeStopped(problem: problem, onClose: handleClose) {
+          Task { await viewModel.retryTake() }
+        }
+      } else {
+        capture
+      }
+    }
+    // On the outside, so swapping what's shown never counts as closing: closing
+    // throws away a take that isn't saved.
+    .task {
+      UIDevice.current.beginGeneratingDeviceOrientationNotifications()
+      await viewModel.startPreview()
+    }
+    .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in
+      let orientation = UIDevice.current.orientation
+      viewModel.captureController.applyDeviceOrientation(orientation)
+    }
+    .onChange(of: viewModel.speechRevision) {
+      guard viewModel.isRecording else { return }
+      userScrollLocked = false
+    }
+    .onDisappear {
+      UIDevice.current.endGeneratingDeviceOrientationNotifications()
+      Task { await viewModel.cancelRecording() }
+    }
+  }
+
+  private var capture: some View {
+    ZStack {
       TeleprompterCameraPreview(session: viewModel.captureController.captureSession)
         .ignoresSafeArea()
 
@@ -331,22 +313,6 @@ struct TeleprompterOverlayView: View {
         }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-    .task {
-      UIDevice.current.beginGeneratingDeviceOrientationNotifications()
-      await viewModel.startPreview()
-    }
-    .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in
-      let orientation = UIDevice.current.orientation
-      viewModel.captureController.applyDeviceOrientation(orientation)
-    }
-    .onChange(of: viewModel.speechRevision) {
-      guard viewModel.isRecording else { return }
-      userScrollLocked = false
-    }
-    .onDisappear {
-      UIDevice.current.endGeneratingDeviceOrientationNotifications()
-      Task { await viewModel.cancelRecording() }
     }
   }
 

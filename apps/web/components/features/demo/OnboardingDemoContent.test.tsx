@@ -35,7 +35,7 @@ describe('OnboardingDemoContent', () => {
     expect(
       screen.getByRole('heading', { name: 'Claim your link' })
     ).toBeInTheDocument();
-    expect(screen.getByRole('textbox')).toHaveValue('soravale');
+    expect(screen.getByRole('textbox')).toHaveValue('artist');
     await expectNoA11yViolations(container);
   });
 

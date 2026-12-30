@@ -184,24 +184,30 @@ describe('tool failure chat pause suppression', () => {
 
 describe('insufficient-funds presentation', () => {
   it.each([
-    Object.assign(
-      new Error('A positive credit balance is required to use AI Gateway.'),
-      { name: 'GatewayInternalServerError', statusCode: 402 }
-    ),
-    new Error(
-      JSON.stringify({
-        errorCode: 'AI_UNAVAILABLE',
-        error: 'A positive credit balance is required to use AI Gateway.',
-      })
-    ),
+    [
+      Object.assign(
+        new Error('A positive credit balance is required to use AI Gateway.'),
+        { name: 'GatewayInternalServerError', statusCode: 402 }
+      ),
+      'Jovie AI is currently unavailable. Please try again later.',
+    ],
+    [
+      new Error(
+        JSON.stringify({
+          errorCode: 'AI_UNAVAILABLE',
+          error: 'A positive credit balance is required to use AI Gateway.',
+        })
+      ),
+      "Jovie can't reply right now. This isn't something you did. Your message is still here, so you can send it again later.",
+    ],
   ])(
     'presents a server failure without leaking provider finance details',
-    error => {
+    (error, expected) => {
       const type = getErrorType(error);
       expect(type).toBe('server');
       expect(
         getPreferredErrorMessage(error, type, extractErrorMetadata(error))
-      ).toBe('Jovie AI is currently unavailable. Please try again later.');
+      ).toBe(expected);
     }
   );
 });

@@ -24,7 +24,7 @@ describe('Plan Configuration (Entitlement Registry)', () => {
         profileMonitoringLimit: 5,
       });
       expect(free.booleans).toEqual({
-        canExportContacts: false,
+        canExportContacts: true,
         canAccessAdvancedAnalytics: false,
         canFilterSelfFromAnalytics: true,
         canAccessAdPixels: false,
@@ -221,7 +221,7 @@ describe('Plan Configuration (Entitlement Registry)', () => {
 
     it('returns correct display names', () => {
       expect(getPlanDisplayName('free')).toBe('Free');
-      expect(getPlanDisplayName('pro')).toBe('Artist Presence');
+      expect(getPlanDisplayName('pro')).toBe('Jovie Pro');
       expect(getPlanDisplayName('max')).toBe('Max');
     });
 
@@ -300,13 +300,13 @@ describe('Plan Configuration (Entitlement Registry)', () => {
     it('free plan has expected boolean feature mix', () => {
       const booleans = ENTITLEMENT_REGISTRY.free.booleans;
       // Pro-only features stay false
-      expect(booleans.canExportContacts).toBe(false);
       expect(booleans.canAccessAdvancedAnalytics).toBe(false);
       expect(booleans.canFilterSelfFromAnalytics).toBe(true);
       expect(booleans.canAccessAdPixels).toBe(false);
       expect(booleans.canBeVerified).toBe(false);
       expect(booleans.canAccessFutureReleases).toBe(false);
       // Unlocked for free
+      expect(booleans.canExportContacts).toBe(true);
       expect(booleans.aiCanUseTools).toBe(true);
       expect(booleans.canCreateManualReleases).toBe(true);
       expect(booleans.canSendNotifications).toBe(false);

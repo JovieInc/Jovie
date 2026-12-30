@@ -1,67 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => {
-  const state = { rows: [] as unknown[], updates: [] as unknown[] };
-  const limit = vi.fn(async () => state.rows);
-  const chain = {
-    from: vi.fn(),
-    leftJoin: vi.fn(),
-    where: vi.fn(),
-    for: vi.fn(),
-    limit,
-  };
-  chain.from.mockReturnValue(chain);
-  chain.leftJoin.mockReturnValue(chain);
-  chain.where.mockReturnValue(chain);
-  chain.for.mockReturnValue(chain);
-  const update = vi.fn(() => ({
-    set: vi.fn((values: unknown) => {
-      state.updates.push(values);
-      return { where: vi.fn().mockResolvedValue(undefined) };
-    }),
-  }));
-  return {
-    state,
-    limit,
-    select: vi.fn(() => chain),
-    update,
-    lookupReach: vi.fn(),
-    fileCard: vi.fn().mockResolvedValue(undefined),
-    assertIdentity: vi.fn().mockResolvedValue(undefined),
-    lockIdentity: vi.fn().mockResolvedValue(undefined),
-    recordCreated: vi.fn().mockResolvedValue(undefined),
-    scheduleReview: vi.fn(),
-    enqueueImport: vi.fn().mockResolvedValue('import-job'),
-    markImportFailed: vi.fn().mockResolvedValue(undefined),
-    enqueueOpenRetryJob: vi.fn().mockResolvedValue('recheck-job'),
-    report: vi.fn().mockResolvedValue(undefined),
-    slack: vi.fn().mockResolvedValue(undefined),
-  };
-});
+import { mocks } from './recheck-store.fixture';
 
-vi.mock('@/lib/db', () => ({
-  db: { select: mocks.select, update: mocks.update },
+vi.mock('@/lib/redis', () => ({
+  getRedis: () => ({ set: mocks.alertSet, del: mocks.alertDel }),
 }));
-vi.mock('@/lib/db/legacy-transaction', () => ({
-  runAtomicDbOperation: (op: (tx: unknown) => Promise<unknown>) =>
-    op({ select: mocks.select, update: mocks.update }),
+vi.mock('@/lib/spotify', () => ({
+  spotifyClient: { searchArtists: mocks.searchArtists },
 }));
-vi.mock('@/lib/ingestion/jobs/open-retry-job', () => ({
-  enqueueOpenRetryJob: mocks.enqueueOpenRetryJob,
-  IngestionRetryLaterError: class extends Error {},
-  noOpenRetryJob: vi.fn(() => 'no-open-job'),
-  RETRY_SWEEP_BATCH: 25,
-  RETRY_SWEEP_WINDOW_MS: 1000,
-}));
-vi.mock('@/lib/onboarding/spotify-import-retry', () => ({
-  enqueueSpotifyImportRetry: mocks.enqueueImport,
-  markSpotifyImportFailed: mocks.markImportFailed,
-  reportSafely: mocks.report,
-  sendSpotifyOutageSlackAlert: mocks.slack,
-}));
-vi.mock('@/lib/claim/claim-verification.server', () => ({
+vi.mock('@/lib/claim/artist-reach.server', () => ({
   lookupArtistReach: mocks.lookupReach,
 }));
+vi.mock('@/lib/cache/profile', () => ({ invalidateProfileCache: vi.fn() }));
+vi.mock('@/lib/email/first-publication', () => ({ firstPublication: vi.fn() }));
+
 vi.mock('@/lib/claim/claim-verification-review.server', () => ({
   fileClaimVerificationCard: mocks.fileCard,
 }));
@@ -101,7 +53,6 @@ import {
   requeueHeldClaimReach,
 } from '@/lib/claim/reach-recheck.server';
 import { queueClaimReachRecheck } from '@/lib/claim/reach-recheck-queue.server';
-import { SpotifyProfileIdentityConflictError } from '@/lib/profile/spotify-profile-identity';
 
 const SWEEP_NOW = new Date('2026-11-29T04:00:00.000Z');
 const payload = { creatorProfileId: 'p1', spotifyArtistId: 'artist-1' };
@@ -171,78 +122,27 @@ describe('processClaimReachRecheckJob', () => {
     expect(mocks.assertIdentity).not.toHaveBeenCalled();
   });
 
-  it('links a smaller artist the self-serve way and queues the catalog import', async () => {
-    mocks.lookupReach.mockResolvedValue({ followers: 900, name: 'Indie' });
-
-    await expect(processClaimReachRecheckJob(payload)).resolves.toEqual({
-      creatorProfileId: 'p1',
-      outcome: 'linked',
-    });
-    expect(mocks.assertIdentity).toHaveBeenCalledWith(
-      expect.anything(),
-      'artist-1',
-      'p1'
-    );
-    const [linked] = mocks.state.updates as Array<
-      StoredSettings & { spotifyId: string }
-    >;
-    expect(linked.spotifyId).toBe('artist-1');
-    expect(linked.settings).toMatchObject({
-      keep: true,
-      spotifyImportStatus: 'importing',
-      claimVerification: { status: 'pending_verification', proofOnly: true },
-    });
-    expect(linked.settings.claimVerification).not.toHaveProperty(
-      'reachUnknown'
-    );
-    expect(mocks.recordCreated).toHaveBeenCalled();
-    expect(mocks.scheduleReview).toHaveBeenCalled();
-    expect(mocks.enqueueImport).toHaveBeenCalledWith({
-      creatorProfileId: 'p1',
-      spotifyArtistId: 'artist-1',
-    });
-  });
-
-  it('marks the import failed for the sweep when queuing it fails after the link', async () => {
-    mocks.lookupReach.mockResolvedValue({ followers: 900, name: 'Indie' });
-    mocks.enqueueImport.mockRejectedValueOnce(new Error('db down'));
-
-    await expect(processClaimReachRecheckJob(payload)).resolves.toMatchObject({
-      outcome: 'linked',
-    });
-    expect(mocks.markImportFailed).toHaveBeenCalledWith('p1');
-  });
-
-  it('hands the claim to an operator when another profile took the identity meanwhile', async () => {
-    mocks.lookupReach.mockResolvedValue({ followers: 900, name: 'Indie' });
-    mocks.assertIdentity.mockRejectedValueOnce(
-      new SpotifyProfileIdentityConflictError()
-    );
-
-    await expect(processClaimReachRecheckJob(payload)).resolves.toMatchObject({
-      outcome: 'review',
-    });
-    const [stored] = mocks.state.updates as StoredSettings[];
-    expect(stored).not.toHaveProperty('spotifyId');
-    expect(stored.settings.claimVerification).toMatchObject({
-      status: 'pending_verification',
-      reach: { value: 900 },
-    });
-    expect(mocks.fileCard).toHaveBeenCalledWith(
-      expect.objectContaining({ profileId: 'p1', handle: 'held' })
-    );
-  });
-
-  it('never links an unclaimed profile: an operator decides', async () => {
-    mocks.state.rows = [heldProfile({ isClaimed: false, userId: null })];
-    mocks.lookupReach.mockResolvedValue({ followers: 900, name: 'Indie' });
-
-    await expect(processClaimReachRecheckJob(payload)).resolves.toMatchObject({
-      outcome: 'review',
-    });
-    expect(mocks.assertIdentity).not.toHaveBeenCalled();
-    expect(mocks.fileCard).toHaveBeenCalled();
-  });
+  it.each([true, false])(
+    'does not bind or silently publish a pre-policy hold (claimed %s)',
+    async isClaimed => {
+      mocks.state.rows = [
+        heldProfile({ isClaimed, userId: isClaimed ? 'u1' : null }),
+      ];
+      mocks.lookupReach.mockResolvedValue({ followers: 900, name: 'Indie' });
+      expect(await processClaimReachRecheckJob(payload)).toMatchObject({
+        outcome: 'resolved',
+      });
+      const [stored] = mocks.state.updates as StoredSettings[];
+      expect(stored).not.toHaveProperty('spotifyId');
+      expect(stored).not.toHaveProperty('isPublic');
+      expect(stored.settings.claimVerification).toMatchObject({
+        reach: { value: 900 },
+      });
+      expect(mocks.fileCard).not.toHaveBeenCalled();
+      expect(mocks.assertIdentity).not.toHaveBeenCalled();
+      expect(mocks.enqueueImport).not.toHaveBeenCalled();
+    }
+  );
 
   it('skips a claim that is no longer held for this artist', async () => {
     mocks.state.rows = [heldProfile({ settings: { keep: true } })];
@@ -335,7 +235,7 @@ describe('processClaimReachRecheckJob', () => {
       });
       await expect(processClaimReachRecheckJob(payload)).resolves.toMatchObject(
         {
-          outcome: followers < 50_000 ? 'linked' : 'verification',
+          outcome: followers < 50_000 ? 'resolved' : 'verification',
         }
       );
       const [stored] = mocks.state.updates as StoredSettings[];
@@ -357,6 +257,89 @@ describe('processClaimReachRecheckJob', () => {
     }
   );
 
+  describe('typed name hold', () => {
+    const job = { creatorProfileId: 'p1', spotifyArtistId: null };
+    const name = 'Invented Finch';
+    const row = heldProfile({
+      displayName: name,
+      isPublic: false,
+      settings: {
+        claimNameHold: { name, requestedAt: SWEEP_NOW.toISOString() },
+        keep: true,
+      },
+    });
+    beforeEach(() => {
+      mocks.state.rows = [row];
+      mocks.searchArtists.mockResolvedValue([]);
+    });
+    it('publishes once after recovery', async () => {
+      expect(await processClaimReachRecheckJob(job)).toMatchObject({
+        outcome: 'resolved',
+      });
+      expect(mocks.state.updates[0]).toMatchObject({
+        isPublic: true,
+        settings: { keep: true },
+      });
+      mocks.state.rows = [
+        { ...row, ...(mocks.state.updates[0] as StoredSettings) },
+      ];
+      expect(await processClaimReachRecheckJob(job)).toMatchObject({
+        outcome: 'skipped',
+      });
+      expect(mocks.searchArtists).toHaveBeenCalledOnce();
+      expect(mocks.update).toHaveBeenCalledOnce();
+    });
+    it('respects an owner opt-out', async () => {
+      mocks.state.rows = [{ ...row, ownerPublicationChoice: false }];
+      await processClaimReachRecheckJob(job);
+      expect(mocks.state.updates[0]).not.toHaveProperty('isPublic', true);
+    });
+    it('retains custody on a second outage', async () => {
+      mocks.searchArtists.mockRejectedValueOnce(new Error('down'));
+      await expect(processClaimReachRecheckJob(job)).rejects.toThrow(
+        /unavailable/
+      );
+      expect(mocks.update).not.toHaveBeenCalled();
+    });
+    it('discards an answer racing a rename and checks the new name', async () => {
+      mocks.searchArtists.mockImplementationOnce(async () => {
+        mocks.state.rows = [{ ...row, displayName: 'Invented Sparrow' }];
+        return [];
+      });
+      await expect(processClaimReachRecheckJob(job)).rejects.toThrow(/changed/);
+      expect(mocks.update).not.toHaveBeenCalled();
+      await processClaimReachRecheckJob(job);
+      expect(mocks.searchArtists.mock.calls[1][0]).toBe('invented sparrow');
+    });
+    it.each([0, 60000])(
+      'hands known names to the existing verification flow (%i)',
+      async followerCount => {
+        mocks.searchArtists.mockResolvedValue([
+          { name, spotifyId: 'artist-1', followerCount },
+        ]);
+        mocks.lookupReach.mockResolvedValue({ followers: null });
+        await processClaimReachRecheckJob(job);
+        expect(mocks.state.updates[0]).toMatchObject({
+          isPublic: false,
+          settings: {
+            claimVerification: {
+              proofOnly: true,
+              status: 'pending_verification',
+              spotifyArtistId: 'artist-1',
+            },
+          },
+        });
+        expect(mocks.state.updates[0]).not.toHaveProperty(
+          'settings.claimNameHold'
+        );
+        expect(mocks.fileCard).toHaveBeenCalledTimes(followerCount ? 1 : 0);
+        expect(mocks.enqueueOpenRetryJob).toHaveBeenCalledTimes(
+          followerCount ? 0 : 1
+        );
+      }
+    );
+  });
+
   it('rejects a malformed payload', async () => {
     await expect(processClaimReachRecheckJob({})).rejects.toThrow();
   });
@@ -364,6 +347,18 @@ describe('processClaimReachRecheckJob', () => {
 
 describe('queueClaimReachRecheck', () => {
   beforeEach(() => vi.clearAllMocks());
+
+  it('queues every profile but shares one anonymous outage alert', async () => {
+    mocks.alertSet.mockResolvedValueOnce('OK').mockResolvedValueOnce(null);
+    await queueClaimReachRecheck('p1', null);
+    await queueClaimReachRecheck('p2', 'artist-1');
+    expect(mocks.enqueueOpenRetryJob).toHaveBeenCalledTimes(2);
+    expect(mocks.slack).toHaveBeenCalledOnce();
+    expect(mocks.slack).toHaveBeenCalledWith(
+      'Spotify could not confirm an artist at sign-up. The claim is held and finishes automatically once Spotify answers.'
+    );
+    expect(mocks.report).toHaveBeenCalledOnce();
+  });
 
   it('queues the recheck and alerts at critical with Slack', async () => {
     await queueClaimReachRecheck('p1', 'artist-1');
@@ -399,6 +394,16 @@ describe('queueClaimReachRecheck', () => {
 
 describe('requeueHeldClaimReach', () => {
   beforeEach(() => vi.clearAllMocks());
+
+  it('recovers missed name jobs without a Spotify id', async () => {
+    mocks.state.rows = [{ id: 'p1', spotifyArtistId: null, nameHeld: true }];
+    expect(await requeueHeldClaimReach()).toBe(1);
+    expect(mocks.enqueueOpenRetryJob).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payload: { creatorProfileId: 'p1', spotifyArtistId: null },
+      })
+    );
+  });
 
   it('re-queues held claims that have no recent recheck', async () => {
     mocks.state.rows = [

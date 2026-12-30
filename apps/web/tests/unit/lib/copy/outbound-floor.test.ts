@@ -5,6 +5,7 @@ import {
   CopyFloorViolationError,
   customerVoiceFloorViolations,
   isArtistRuleViolation,
+  withoutDashes,
 } from '@/lib/copy/outbound-floor';
 
 describe('customerVoiceFloorViolations', () => {
@@ -26,6 +27,32 @@ describe('customerVoiceFloorViolations', () => {
 
   it('treats blank text as clean', () => {
     expect(customerVoiceFloorViolations('   ')).toEqual([]);
+  });
+});
+
+describe('withoutDashes', () => {
+  it.each([
+    ['Hands Up — a heavier remix', 'Hands Up, a heavier remix'],
+    ['Hands Up—a heavier remix', 'Hands Up, a heavier remix'],
+    ['Hands Up – hard remix', 'Hands Up, hard remix'],
+    ['Hands Up -- hard remix', 'Hands Up, hard remix'],
+    ['Out now. — Listen', 'Out now. Listen'],
+    ['Active 2019–2024', 'Active 2019-2024'],
+    ['Thanks,\n— Deorro', 'Thanks,\nDeorro'],
+    ['One more thing —', 'One more thing'],
+    ['Lo-fi, late-night', 'Lo-fi, late-night'],
+    ['Line one —\nLine two', 'Line one\nLine two'],
+  ])('turns %j into %j', (written, clean) => {
+    expect(withoutDashes(written)).toBe(clean);
+    expect(customerVoiceFloorViolations(clean)).toEqual([]);
+  });
+
+  it('never hides a claim the floor blocks', () => {
+    expect(
+      customerVoiceFloorViolations(
+        withoutDashes('Out now — guaranteed streams on every playlist.')
+      )
+    ).toContain('guaranteed-results');
   });
 });
 

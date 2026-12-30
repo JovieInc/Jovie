@@ -6,5 +6,6 @@
     "apps/web/app/app/(shell)/chat/page.tsx",
     "apps/web/app/app/(shell)/chat/error.tsx"
   ],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
 }

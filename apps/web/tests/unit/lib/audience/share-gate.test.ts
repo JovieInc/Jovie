@@ -18,12 +18,40 @@ const sub = (
 ) => ({
   email,
   phone: extra.phone ?? null,
+  confirmedAt: d('2025-01-01'),
   optInAt: optInAt ? d(optInAt) : null,
   optOutAt: extra.optOutAt ? d(extra.optOutAt) : null,
   unsubscribedAt: extra.unsubscribedAt ? d(extra.unsubscribedAt) : null,
 });
 
 describe('share-with-artist gate', () => {
+  it('shows a pending fan without sharing or exporting them, even with a shared phone', () => {
+    const email = 'fan@example.com';
+    const phone = '+15555550100';
+    const subscription = { ...sub(email, '2026-01-01'), confirmedAt: null };
+    const rows = [{ email, phone, id: 'fan' }] as AudienceMember[];
+    const pending = applyShareGate(
+      rows,
+      resolveShareKeys([subscription, sub(null, '2026-01-01', { phone })])
+    );
+    expect(pending).toMatchObject([
+      {
+        emailPending: true,
+        email: null,
+        phone: null,
+        emailVisibleToArtist: false,
+      },
+    ]);
+    expect(getAudienceForExport(pending)).toEqual([]);
+    expect(getAudienceForExport(pending, new Set(['fan']))).toEqual([]);
+    const confirmed = applyShareGate(
+      rows,
+      resolveShareKeys([{ ...subscription, confirmedAt: d('2026-01-02') }])
+    );
+    expect(confirmed[0].emailPending).not.toBe(true);
+    expect(getAudienceForExport(confirmed)[0].email).toBe(email);
+  });
+
   it('single-row consent: opt-in must be later than any revocation', () => {
     expect(isSharedWithArtist(null, null)).toBe(false);
     expect(isSharedWithArtist(d('2026-01-01'), null)).toBe(true);

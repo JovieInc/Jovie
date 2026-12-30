@@ -41,6 +41,7 @@ import {
   selectMissingAppleAlbums,
   upcKey,
 } from './apple-music-catalog';
+import { importAppleAlbumTracks } from './apple-music-tracks';
 import {
   fillMissingReleaseFields,
   upsertProviderLink,
@@ -65,6 +66,8 @@ export interface AppleImportResult {
   imported: string[];
   /** Stub Library rows filled in from Apple and published. */
   completed: string[];
+  /** Songs added to Apple-linked releases that had no tracks. */
+  tracksAdded: number;
   error?: string;
 }
 
@@ -234,6 +237,7 @@ async function insertAppleRelease(
     releaseId: release.id,
     identities,
   });
+  await importAppleAlbumTracks(dbConn, creatorProfileId, release.id, album.id);
   // Same default as Spotify import: a provider-authoritative release is
   // published on first import. Without the row the public profile filters it
   // out, so Apple-only releases reached the Library but never the profile.
@@ -286,6 +290,7 @@ export async function importMissingAppleMusicReleases(
     albumsScanned: 0,
     imported: [] as string[],
     completed: [] as string[],
+    tracksAdded: 0,
   };
   if (!isAppleMusicAvailable()) return { ...base, status: 'unavailable' };
 
@@ -354,8 +359,15 @@ export async function importMissingAppleMusicReleases(
         releaseId,
         identities,
       });
+      base.tracksAdded += await importAppleAlbumTracks(
+        dbConn,
+        creatorProfileId,
+        releaseId,
+        album.id
+      );
     }
-    const changed = base.imported.length + base.completed.length;
+    const changed =
+      base.imported.length + base.completed.length + base.tracksAdded;
     result = {
       ...base,
       albumsScanned: albums.length,

@@ -1,4 +1,5 @@
 import Foundation
+import JovieKit
 
 enum MobileBrowserAuthURLBuilder {
   static func signInURL(
@@ -6,6 +7,7 @@ enum MobileBrowserAuthURLBuilder {
     returnRoute: String = "/app",
     codeChallenge: String,
     nativeAttempt: String? = nil,
+    loginRequest: LoginRequest? = nil,
     processInfo: ProcessInfo = .processInfo
   ) -> URL? {
     let safeReturnRoute = sanitizeReturnRoute(returnRoute) ?? "/app"
@@ -77,12 +79,32 @@ enum MobileBrowserAuthURLBuilder {
 
     #endif
 
+    // The provider is a fixed value the server checks. The email address stays in
+    // the fragment, which browsers never send, so it can't reach a server log.
+    switch loginRequest {
+    case .google:
+      components.queryItems?.append(URLQueryItem(name: "provider", value: "google"))
+    case .apple:
+      components.queryItems?.append(URLQueryItem(name: "provider", value: "apple"))
+    case let .email(address):
+      guard let encoded = address.addingPercentEncoding(withAllowedCharacters: unreserved) else {
+        return nil
+      }
+      components.percentEncodedFragment = "email=\(encoded)"
+    case nil:
+      break
+    }
+
     guard let url = components.url, isSupportedBrowserAuthURL(url) else {
       return nil
     }
 
     return url
   }
+
+  private static let unreserved = CharacterSet(
+    charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"
+  )
 
   static func isSupportedBrowserAuthURL(_ url: URL) -> Bool {
     guard let scheme = url.scheme?.lowercased(),

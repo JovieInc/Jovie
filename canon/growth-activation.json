@@ -1,0 +1,55 @@
+{
+  "schema": "jovie.growth-activation/v1",
+  "id": "activated_creators",
+  "title": "Activated creators (growth-loop activation number)",
+  "definition": "External user who owns a creator profile with onboarding_completed_at set (onboarding finished). Same predicate as canon/metrics.json activated_creators and the founder funnel onboarding_complete stage.",
+  "unit": "users",
+  "authority": {
+    "metricsRegistryId": "activated_creators",
+    "sqlOwner": "apps/web/lib/activation/admitted-activation.ts#activatedUserSql",
+    "funnelStage": "onboarding_complete",
+    "clientEvent": "onboarding_completed",
+    "pilotOutcomeEvent": "activated",
+    "scoreboardRows": ["activation.activated_7d", "activation.activated_28d"],
+    "ratchetBaseline": "docs/metrics/activation-rate-baseline.json"
+  },
+  "evidence": {
+    "summary": "Onboarding-complete activation is the company-wide activation definition already used by the activation pilot (JOV-6468), golden-path activation ratchets (JOV-17307), and Summer funnel reads. It is downstream of claim and start-chat milestones and upstream of paid conversion; pilots treat paid_converted and retained_30d as separate downstream outcomes rather than competing activation definitions.",
+    "alternatives": [
+      {
+        "id": "claimed_profile",
+        "whyNotPrimary": "Claim records intent before first value; pilot bottleneck is profiles that never activate within 72h after claim."
+      },
+      {
+        "id": "start_chat_first_reply",
+        "whyNotPrimary": "Measures front-door engagement only; many chats do not yield a finished onboarding profile."
+      },
+      {
+        "id": "paid_users",
+        "whyNotPrimary": "Too sparse for loop iteration at current volume; remains the downstream revenue outcome, not the loop score."
+      }
+    ],
+    "revenueLinkage": "ACTIVATION_PILOT_SPEC lists paid_converted and retained_30d as downstreamOutcomes; docs/product/revenue-lift-metrics-system.md treats activation as the signup→monetization bridge. Optimizing onboarding-complete activation maximizes the funnel surface that paid conversion conditions on."
+  },
+  "baseline": {
+    "measuredAt": "2026-12-19T17:16:58.541Z",
+    "source": "docs/metrics/activation-rate-baseline.json reading.rates (external signups population, production Neon read-only)",
+    "allTime": {
+      "successes": 3,
+      "trials": 13,
+      "rate": 0.230769
+    },
+    "trailing28d": {
+      "successes": 0,
+      "trials": 0,
+      "rate": null
+    },
+    "sprintScoreboardAsOf": "2026-12-29T15:45:09.148Z",
+    "sprintScoreboardSource": "docs/metrics/sprint-scoreboard-latest.json"
+  },
+  "reporting": {
+    "rule": "Every growth loop and growth experiment scores variants on this id only. Per-loop funnel stages (metrics.signups etc.) remain diagnostic; they do not replace the activation number for RSI or auto-start decisions.",
+    "experimentPrimaryMetricField": "primaryActivationMetric",
+    "loopReportField": "activationNumber"
+  }
+}

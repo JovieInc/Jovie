@@ -1,0 +1,16 @@
+{
+  "id": "web.existing-email-and-html",
+  "platform": "web",
+  "owner": "web-platform",
+  "sources": [
+    "apps/web/app/api/audience/opt-in/route.ts",
+    "apps/web/app/api/audience/unsubscribe/route.ts",
+    "apps/web/app/api/changelog/unsubscribe/route.ts",
+    "apps/web/app/api/changelog/verify/route.ts",
+    "apps/web/app/api/rider/[username]/route.ts",
+    "apps/web/app/api/unsubscribe/claim-invites/route.ts",
+    "apps/web/app/api/unsubscribe/recovery/route.ts"
+  ],
+  "viewports": ["desktop", "mobile"],
+  "design": "none"
+}

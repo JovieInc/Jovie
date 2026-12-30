@@ -6,34 +6,31 @@ import {
 } from './source-validation-anti-slop-steps.test-support.mjs';
 import { normalizeFirstAttemptEventBase } from './source-validation-control-lean.test-support.mjs';
 import { withRouteJsAttribution } from './source-validation-coverage-migration.test-support.mjs';
+import {
+  assertDesktopBundleBudget,
+  DESKTOP_BUNDLE_BUDGET,
+  normalizeDesktopBundleSelection,
+} from './source-validation-desktop-bundle.test-support.mjs';
 import { normalizeFleetEvidenceLookupFailure } from './source-validation-fleet-evidence-lookup.test-support.mjs';
 import { withLockfileSourceProof } from './source-validation-lockfile-proof.test-support.mjs';
 import {
   BASE_PROOF,
-  CHECKOUT_UNIT,
   DISK_READ_GUARD,
-  FETCH_HEAD,
   MQ_PARITY_SCOPE,
   MQ_PARITY_TOOLS,
-  PREPARE_MERGED,
-  PRESERVE_MERGED,
   PRODUCT_SCREENSHOTS,
   QUEUE_TWIN_STEPS,
   REMAINING_TWIN,
   SCRIPTS_TYPECHECK_TWIN,
-  SETUP_MERGED_BROWSERS,
-  SETUP_MERGED_DEPS,
   SETUP_NODE,
   SETUP_PLAYWRIGHT,
   SETUP_PLAYWRIGHT_AFTER_UNITS,
   SETUP_PLAYWRIGHT_BEFORE_CONTRACTS,
+  STORYBOOK_PR_STEPS,
   TWIN_TSC_HOUR,
   TWIN_TSC_RESTORE,
   TYPECHECK_TWIN,
   UNIT_FLAKY_UPLOAD,
-  UNIT_QUARANTINE,
-  UNIT_WEB,
-  WEB_RUNNER_GATE,
 } from './source-validation-migration-constants.test-support.mjs';
 import { normalizeParallelMigration } from './source-validation-parallel-migration.test-support.mjs';
 import { normalizeReadyWidening } from './source-validation-ready-widening.test-support.mjs';
@@ -42,7 +39,6 @@ import {
   REFERENCE_PACK_STEP,
 } from './source-validation-reference-pack.test-support.mjs';
 import {
-  assertScriptsTypecheckTwinRemoved,
   isScriptsTypecheckTwinRemoval,
   normalizeAffLeanSetupNodeWith,
   normalizeControlLeanSetupNodeWith,
@@ -51,17 +47,22 @@ import {
   rewriteUnitSetupReuseGate,
 } from './source-validation-scripts-web-scope.test-support.mjs';
 import { normalizeSecurityMigration } from './source-validation-security-migration.test-support.mjs';
+import { requireSignupProof } from './source-validation-signup.test-support.mjs';
 import {
-  assertSourceGenerationPreserve,
   normalizeSourceGenerationStep,
   PRESERVE_SOURCE_GENERATION,
   RESTORE_SOURCE_GENERATION,
 } from './source-validation-source-generation.test-support.mjs';
 import {
-  ensureMergedReuseGate,
+  assertUnitLaneSteps,
+  storybookSelectorRetained,
+} from './source-validation-step-checks.test-support.mjs';
+import { storybookSetupJobs } from './source-validation-storybook-setup.test-support.mjs';
+import {
   isPlaywrightWarmMovedToContracts,
   normalizeDiskReadStep,
   normalizeReuseStep,
+  normalizeUnit4x4ReuseGate,
   normalizeWebPartition,
   withVitestBudget,
 } from './source-validation-unit-step-normalize.test-support.mjs';
@@ -100,44 +101,6 @@ function normalizeSetupNodeStep(step, opts = {}) {
   }
   return next;
 }
-/**
- * CI-28: drop the unit 4/4 exception that kept checkout/fetch/guards live on
- * metadata reuse. Transform baseline forms to the gated shape for deepEqual.
- * @param {Step} step
- * @param {{ requireCi28?: boolean }} [opts]
- */
-function normalizeUnit4x4ReuseGate(step, opts = {}) {
-  const name = step?.name;
-  let ifExpr = String(step.if ?? '');
-  if (name === CHECKOUT_UNIT || name === FETCH_HEAD) {
-    if (!ifExpr.includes("matrix.shard == '4/4'") && !opts.requireCi28) {
-      return step;
-    }
-    ifExpr = ifExpr
-      .replace(/\s*\|\|\s*matrix\.shard == '4\/4'/, '')
-      .replace(/matrix\.shard == '4\/4'\s*\|\|\s*/, '');
-    if (opts.requireCi28) {
-      assert.equal(ifExpr, "steps.reuse.outputs.reuse != 'true'");
-    }
-    return { ...step, if: ifExpr };
-  }
-  if (
-    name === PREPARE_MERGED ||
-    name === PRESERVE_MERGED ||
-    name === SETUP_MERGED_DEPS ||
-    name === SETUP_MERGED_BROWSERS ||
-    name === DISK_READ_GUARD
-  ) {
-    ifExpr = ensureMergedReuseGate(ifExpr);
-    if (opts.requireCi28) {
-      assert.match(ifExpr, /matrix\.shard == '4\/4'/);
-      assert.match(ifExpr, /steps\.reuse\.outputs\.reuse != 'true'/);
-    }
-    return { ...step, if: ifExpr };
-  }
-  return step;
-}
-
 /** @param {Job} job @param {{ requireTypecheck?: boolean, requireRemaining?: boolean, requireCi28?: boolean, requireScriptsWebCut?: boolean }} [opts] */
 function normalizeUnitJob(job, opts = {}) {
   return {
@@ -163,13 +126,13 @@ function normalizeUnitJob(job, opts = {}) {
       }),
   };
 }
-
-/** @param {Job} job @param {{ requireCi28?: boolean, requireControlLeanSetup?: boolean }} [opts] */
 function normalizeSourceJob(job, opts = {}) {
   return {
     ...job,
     steps: job.steps?.map(step =>
-      normalizeControlLeanSetupNodeWith(normalizeReuseStep(step, opts), opts)
+      normalizeDesktopBundleSelection(
+        normalizeControlLeanSetupNodeWith(normalizeReuseStep(step, opts), opts)
+      )
     ),
   };
 }
@@ -189,9 +152,36 @@ export function assertOriginalJobsRetained(current, baseline) {
   });
   baseline = normalizeParallelMigration(withRouteJsAttribution(baseline));
   withLockfileSourceProof(baseline.jobs.deterministic.steps);
+  // Keep the pending-artist walk when updating the browser proof.
+  const baselineSteps = baseline.jobs.deterministic.steps;
+  const dashboard = 'Verify pending artist dashboard in Chromium';
+  if (!baselineSteps.some(step => step.name === dashboard)) {
+    const recovery = baselineSteps.findIndex(
+      step => step.name === 'Verify onboarding recovery browser behavior'
+    );
+    assert.ok(recovery > 0);
+    const pendingArtistStep = {
+      name: dashboard,
+      if: "(matrix.lane == 'components') && (steps.reuse.outputs.reuse != 'true')",
+      'timeout-minutes': 5,
+      shell: 'bash',
+      env: { BASE_BRANCH: '${{ github.base_ref }}' },
+      run: [
+        'set -euo pipefail',
+        'changed_files="$(git diff --no-renames --name-only "origin/$BASE_BRANCH...HEAD")"',
+        'if grep -qE \'^apps/web/(lib/auth/|app/app/\\(shell\\)/|lib/onboarding/|scripts/pending-dashboard\\.|tests/e2e/helpers/golden-path-pending-dashboard\\.|lib/e2e/test-artist-visibility\\.)\' <<< "$changed_files"; then',
+        '  env -i HOME="$HOME" PATH="$PATH" CI=true PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-}" bash apps/web/scripts/pending-dashboard.sh',
+        'fi',
+        '',
+      ].join('\n'),
+    };
+    baselineSteps.splice(recovery, 0, pendingArtistStep);
+  }
+  requireSignupProof(baselineSteps);
   const linear = 'Require a Linear issue reference from trusted base';
   const extension = 'Verify changed Chrome extension';
   const hermeticity = 'Guard script tests against ambient GitHub inputs';
+  const tokens = 'Check desktop System B tokens';
   const deterministicSteps = new Set([
     linear,
     extension,
@@ -202,6 +192,9 @@ export function assertOriginalJobsRetained(current, baseline) {
     REFERENCE_PACK_STEP,
     DOCS_FIRST,
     'Agent first-attempt invariants (advisory)',
+    'Agent PR review metadata (advisory)',
+    DESKTOP_BUNDLE_BUDGET,
+    tokens,
   ]);
   assertReferencePackStep(current.jobs.deterministic);
   const hermeticityStep = current.jobs.deterministic.steps?.find(
@@ -220,6 +213,17 @@ export function assertOriginalJobsRetained(current, baseline) {
     hermeticityStep?.run ?? '',
     /node scripts\/ci-test-hermeticity\.mjs --base "\$SOURCE_EVENT_BASE"/
   );
+  assertDesktopBundleBudget(current.jobs.deterministic);
+  assert.deepEqual(
+    current.jobs.deterministic.steps.filter(step => step.name === tokens),
+    [
+      {
+        name: tokens,
+        if: "matrix.lane == 'types' && steps.product-lanes.outputs.run_macos == 'true'",
+        run: 'pnpm --filter @jovie/desktop run test:system-b-tokens',
+      },
+    ]
+  );
   const owned = new Set([
     ...deterministicSteps,
     MQ_PARITY_TOOLS,
@@ -236,20 +240,20 @@ export function assertOriginalJobsRetained(current, baseline) {
     SETUP_PLAYWRIGHT_BEFORE_CONTRACTS,
     PRESERVE_SOURCE_GENERATION,
     RESTORE_SOURCE_GENERATION,
+    ...STORYBOOK_PR_STEPS,
   ]);
   const strip = job => ({
     ...job,
     steps: job.steps?.filter(step => !owned.has(step.name)),
   });
-  // A called lane PR Ready needs (visual, 2026-11-29) may join the jobs.
+  // Called lanes may join; they have no baseline steps (visual, 2026-11-29).
   const added = new Set(['cancel-superseded', 'visual']);
   const keep = id => !added.has(id) || id in baseline.jobs;
   assert.deepEqual(
     Object.keys(current.jobs).filter(keep),
     Object.keys(baseline.jobs).filter(keep)
   );
-  for (const [id, job] of Object.entries(baseline.jobs)) {
-    // Added called lanes (e.g. visual) have no baseline steps to compare.
+  for (const [id, job] of storybookSetupJobs(baseline, current)) {
     if (added.has(id)) continue;
     const actual =
       id === 'ready'
@@ -290,7 +294,8 @@ export function assertOriginalJobsRetained(current, baseline) {
               name === SETUP_PLAYWRIGHT_BEFORE_CONTRACTS ||
               name === PRESERVE_SOURCE_GENERATION ||
               name === RESTORE_SOURCE_GENERATION)) ||
-          (id === 'coverage' && name === PRODUCT_SCREENSHOTS)) &&
+          (id === 'coverage' && name === PRODUCT_SCREENSHOTS) ||
+          (id === 'a11y' && STORYBOOK_PR_STEPS.includes(name))) &&
         !kept.length &&
         added.length === 1;
       const intentionalRemoval = isScriptsTypecheckTwinRemoval(
@@ -338,11 +343,14 @@ export function assertOriginalJobsRetained(current, baseline) {
         assert.deepEqual({ ...added[0], env }, { ...kept[0], env: original });
         continue;
       }
+      if (storybookSelectorRetained(id, name, added[0], kept[0])) continue;
       // Late PW warm gains web=true; compare after normalizing if.
       if (name === SETUP_PLAYWRIGHT_AFTER_UNITS && id === 'unit') {
         assert.deepEqual(
           added.map(step =>
-            normalizeLatePlaywrightWebGate(step, { requireScriptsWebCut: true })
+            normalizeLatePlaywrightWebGate(step, {
+              requireScriptsWebCut: true,
+            })
           ),
           kept.map(step => normalizeLatePlaywrightWebGate(step)),
           `${id}: ${name}`
@@ -360,86 +368,7 @@ export function assertOriginalJobsRetained(current, baseline) {
     }
   }
 
-  const unitSteps = current.jobs.unit.steps;
-  assertSourceGenerationPreserve(unitSteps);
-  const web = unitSteps.find(step => step.name === UNIT_WEB);
-  assert.ok(web?.if?.includes(WEB_RUNNER_GATE));
-  assert.equal(
-    unitSteps.find(step => step.name === UNIT_QUARANTINE)?.if,
-    web?.if
-  );
-  assert.equal(web?.env?.UNIT_RUNNER, '${{ matrix.shard }}');
-  assert.ok(web?.run?.includes('--shard="${UNIT_RUNNER%/*}/3"'));
-  const receipt = unitSteps.find(step => step.name === BASE_PROOF);
-  assert.ok(receipt);
-  assert.ok(
-    unitSteps.indexOf(receipt) >
-      unitSteps.findIndex(step => step.id === 'source_guard_proof')
-  );
-  assert.equal(
-    receipt.if,
-    "matrix.shard == '4/4' && (steps.reuse.outputs.reuse == 'true' || (steps.source_guard_merge.outputs.prepared == 'true' && steps.source_guard_merge.outputs.trusted_ref == github.event.pull_request.base.sha))"
-  );
-  assert.deepEqual(receipt.env, {
-    TRUSTED_BASE: '${{ github.event.pull_request.base.sha }}',
-  });
-  assert.ok(receipt.run?.includes('[[ "$TRUSTED_BASE" =~ ^[0-9a-f]{40}$ ]]'));
-
-  const tools = unitSteps.find(step => step.name === MQ_PARITY_TOOLS);
-  assert.equal(tools?.id, 'mq-parity-tools');
-  assert.equal(tools?.if, "steps.reuse.outputs.reuse != 'true'");
-  assert.match(String(tools?.run), /mq-parity-scope\.mjs/);
-  const scope = unitSteps.find(step => step.name === MQ_PARITY_SCOPE);
-  assert.equal(scope?.id, 'mq-parity');
-  assert.equal(scope?.if, "steps.reuse.outputs.reuse != 'true'");
-  assert.match(String(scope?.run), /mq-parity-scope\.mjs/);
-  const twin = unitSteps.find(step => step.name === TYPECHECK_TWIN);
-  assert.equal(twin?.run, 'node scripts/ci-fast-lanes.mjs');
-  assert.equal(twin?.env?.CI_FAST_LANE_GROUP, 'typecheck');
-  assert.match(
-    String(twin?.if),
-    /steps\.mq-parity\.outputs\.typecheck == 'true'/
-  );
-  assert.match(String(twin?.if), /matrix\.shard == '2\/4'/);
-  const remaining = unitSteps.find(step => step.name === REMAINING_TWIN);
-  assert.equal(remaining?.run, 'node scripts/ci-fast-lanes.mjs');
-  assert.equal(remaining?.env?.CI_FAST_LANE_GROUP, 'remaining');
-  assert.equal(remaining?.env?.CI_FAST_SKIP_STRUCTURAL, 'true');
-  assert.equal(remaining?.env?.CI_FAST_SKIP_LANE_IDS, 'source-guards');
-  assert.match(
-    String(remaining?.if),
-    /steps\.mq-parity\.outputs\.remaining == 'true'/
-  );
-  assert.match(String(remaining?.if), /matrix\.shard == '1\/4'/);
-  assertScriptsTypecheckTwinRemoved(unitSteps);
-  // Twin tsc warm: read-only restore of main-scoped buildinfo, before twin.
-  const restore = unitSteps.find(step => step.name === TWIN_TSC_RESTORE);
-  if (restore) {
-    const hour = unitSteps.find(step => step.name === TWIN_TSC_HOUR);
-    assert.equal(hour?.id, 'parity-tsc-cache-hour');
-    assert.equal(hour?.if, twin?.if);
-    assert.equal(restore.if, twin?.if);
-    assert.match(String(restore.uses), /^actions\/cache\/restore@[a-f0-9]{40}/);
-    assert.equal(restore.with?.path, 'apps/web/.cache/tsbuildinfo*');
-    assert.match(String(restore.with?.key), /^jovie-web-tsbuildinfo-v2-/);
-    assert.equal(restore['continue-on-error'], undefined);
-    assert.ok(
-      unitSteps.indexOf(hour) < unitSteps.indexOf(restore) &&
-        unitSteps.indexOf(restore) < unitSteps.indexOf(twin),
-      'parity tsc restore must run before the typecheck twin'
-    );
-  }
-  // Observability-only flaky upload (JOV-12621): never blocks Ready.
-  const flaky = unitSteps.find(step => step.name === UNIT_FLAKY_UPLOAD);
-  if (flaky) {
-    assert.match(String(flaky.uses), /^actions\/upload-artifact@[a-f0-9]{40}/);
-    assert.equal(flaky.with?.path, 'apps/web/test-report.*.flaky.json');
-    assert.equal(flaky.with?.['if-no-files-found'], 'ignore');
-    assert.match(String(flaky.with?.name), /^unit-flaky-/);
-    assert.equal(flaky['continue-on-error'], undefined);
-    assert.ok(flaky.if?.includes(WEB_RUNNER_GATE));
-    assert.match(String(flaky.if), /steps\.reuse\.outputs\.reuse != 'true'/);
-  }
+  assertUnitLaneSteps(current.jobs.unit.steps);
 
   const coverageSteps = current.jobs.coverage.steps;
   const pull = coverageSteps.findIndex(s => s.name === PRODUCT_SCREENSHOTS);

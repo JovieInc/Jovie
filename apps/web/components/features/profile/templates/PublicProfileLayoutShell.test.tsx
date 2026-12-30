@@ -23,7 +23,6 @@ const commonProps = {
   heroImageUrl: null,
   heroImageError: false,
   shouldRenderHeading: true,
-  profileAccentStyle: {},
   compactSurface: <div data-testid='compact-content'>Compact</div>,
   desktopSurface: <div data-testid='desktop-content'>Desktop</div>,
 };
@@ -107,6 +106,21 @@ describe('PublicProfileLayoutShell', () => {
       'href',
       '/unfazed'
     );
+  });
+
+  it('drops the preview label and exit when the preview is only a picture', () => {
+    render(
+      <PublicProfileLayoutShell
+        {...commonProps}
+        isDesktopLayout={false}
+        embedded
+        showPreviewLabel={false}
+        previewExitHref='/unfazed'
+      />
+    );
+
+    expect(screen.queryByTestId('profile-preview-label')).toBeNull();
+    expect(screen.queryByTestId('profile-preview-exit')).toBeNull();
   });
 
   it('forwards the proof-to-claim footer without calling the profile unclaimed', () => {

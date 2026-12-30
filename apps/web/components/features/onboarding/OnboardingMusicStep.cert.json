@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "The only refusal step 2 can show is an artist somebody else already owns, covered by the ErrorAlreadyClaimed story."
+  }
+}

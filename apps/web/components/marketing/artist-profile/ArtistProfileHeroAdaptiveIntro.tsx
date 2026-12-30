@@ -11,18 +11,16 @@ import './ArtistProfileHeroAdaptiveIntro.css';
 
 interface ArtistProfileHeroAdaptiveIntroProps {
   readonly hero: ArtistProfileLandingCopy['hero'];
-  readonly adaptive: ArtistProfileLandingCopy['adaptive'];
   /** Route this intro renders on; logos render only with a permission. */
   readonly logoPlacement: LogoPlacement;
 }
 
 /**
- * Section 1 of the six-section artist LP: left-aligned homepage-system hero
- * with one mode-morphing profile mock (no duplicate phones below).
+ * Section 1 of the six-section artist LP: the shared phone hero with the live
+ * profile.
  */
 export function ArtistProfileHeroAdaptiveIntro({
   hero,
-  adaptive,
   logoPlacement,
 }: Readonly<ArtistProfileHeroAdaptiveIntroProps>) {
   const showLogos = permittedLogoAssetIds(logoPlacement).length > 0;
@@ -30,7 +28,7 @@ export function ArtistProfileHeroAdaptiveIntro({
   return (
     <div className='ap-hero-intro relative overflow-x-clip'>
       <div data-testid={ARTIST_PROFILE_SECTION_TEST_IDS.hero}>
-        <ArtistProfileHero hero={hero} adaptive={adaptive} />
+        <ArtistProfileHero hero={hero} />
       </div>
 
       {showLogos ? (

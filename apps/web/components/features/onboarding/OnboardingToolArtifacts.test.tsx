@@ -5,7 +5,6 @@ import { formatArtistSelectionMessage } from '@/lib/onboarding/tool-artifact-for
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import {
   OnboardingArtistConfirmedCard,
-  OnboardingHandleCheckCard,
   OnboardingSocialLinkCard,
   OnboardingSpotifyArtistPickerCard,
 } from './OnboardingToolArtifacts';
@@ -77,26 +76,6 @@ describe('OnboardingToolArtifacts', () => {
       screen.getByText(/No exact match yet/, { exact: false })
     ).toBeInTheDocument();
     expect(onSelectArtist).not.toHaveBeenCalled();
-    await expectNoA11yViolations(container);
-  });
-
-  it('keeps the edited handle and confirms it with the visible button', async () => {
-    const user = userEvent.setup();
-    const onConfirmHandle = vi.fn();
-    const { container } = render(
-      <OnboardingHandleCheckCard
-        state='output-available'
-        output={{ action: 'check_handle', handle: 'alexexample' }}
-        onConfirmHandle={onConfirmHandle}
-      />
-    );
-
-    await user.click(screen.getByRole('button', { name: 'Change Handle' }));
-    const input = screen.getByRole('textbox', { name: 'Edit Proposed Handle' });
-    expect(input).toHaveAttribute('data-host-drawn');
-    await user.clear(input);
-    await user.type(input, 'alex.example');
-    expect(input).toHaveValue('alex.example');
     await expectNoA11yViolations(container);
   });
 

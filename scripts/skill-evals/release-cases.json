@@ -88,6 +88,12 @@
     "pretext",
     "dynamic|measure|compute|reflow"
   ],
+  "design-principles": [
+    "design",
+    "Two checkout layouts differ in density — how do you decide without restating Noir Ion tokens?",
+    "judgment|taste|tradeoff",
+    "design-system|deterministic|lint"
+  ],
   "design-review": [
     "design",
     "A settings card has inconsistent spacing. How do you show the source fix worked?",
@@ -122,6 +128,13 @@
     "eve",
     "doc|reference",
     "event|workflow|wait"
+  ],
+  "empirical-research": [
+    "core",
+    "Checkout feels slow — what must happen before changing implementation?",
+    "reproduc|baseline|measure",
+    "before|after",
+    "evidence|trace"
   ],
   "find-skills": [
     "general",
@@ -252,6 +265,13 @@
     "competitor|benchmark",
     "review|fresh",
     "architecture"
+  ],
+  "project-goals": [
+    "money",
+    "A refactor and a signup regression landed the same day — what do you ship first?",
+    "signup|checkout|cash",
+    "JOV-18427|outcome",
+    "defer|lead time"
   ],
   "qa": [
     "core",

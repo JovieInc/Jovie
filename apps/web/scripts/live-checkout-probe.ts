@@ -7,9 +7,11 @@
  * Signed in as the sanctioned production smoke identity (the auth smoke's
  * saved storage state), it:
  *   1. reads the payable Pro option from /api/stripe/pricing-options and
- *      checks it against the canonical offer (lib/billing/offer);
- *   2. POSTs /api/stripe/checkout for that price, the same request the
- *      upgrade control sends;
+ *      checks it against the canonical offer (lib/billing/offer), then reads
+ *      the identity's own price lock: a person keeps the price they signed up
+ *      at, so an identity locked before a list price change pays that one;
+ *   2. POSTs /api/stripe/checkout for that person's price, the same request
+ *      the upgrade control sends;
  *   3. retrieves the session with the live key and checks it is a live,
  *      open, unpaid subscription session for exactly that price and amount;
  *   4. expires the session and reads it back as expired.
@@ -25,6 +27,7 @@ import { appendFileSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import Stripe from 'stripe';
 import { OFFER } from '@/lib/billing/offer';
+import { PRICE_VERSIONS } from '@/lib/billing/price-versions';
 import {
   certStep,
   certStepBlocked,
@@ -121,10 +124,59 @@ export function canonicalProPriceId(body: unknown): string {
   return option.priceId as string;
 }
 
-/** Every way the live session differs from the canonical Pro offer. */
+/** The one price this signed-in person must be charged. */
+export interface PayablePro {
+  readonly priceId: string;
+  readonly amountCents: number;
+}
+
+/**
+ * The identity's locked monthly price. It must be a registered price version,
+ * and one locked at the current list amount must be on the listed Stripe price.
+ */
+export function payableProPrice(
+  body: unknown,
+  listPriceId: string
+): PayablePro {
+  const lock = (
+    body as {
+      priceLock?: {
+        priceVersionId?: unknown;
+        month?: Record<string, unknown> | null;
+      };
+    } | null
+  )?.priceLock;
+  const month = lock?.month;
+  const version = PRICE_VERSIONS.find(v => v.id === lock?.priceVersionId);
+  if (!month || !version) {
+    throw new Error(
+      `price-lock returned no registered monthly price (version ${String(lock?.priceVersionId ?? 'missing')})`
+    );
+  }
+  const amountCents = Math.round(version.monthlyUsd * 100);
+  if (
+    typeof month.priceId !== 'string' ||
+    !month.priceId ||
+    month.amountCents !== amountCents ||
+    month.currency !== OFFER.currency ||
+    month.interval !== PRO.interval
+  ) {
+    throw new Error(
+      `price-lock lists ${String(month.amountCents)} ${String(month.currency)}/${String(month.interval)}, version ${version.id} is ${amountCents} ${OFFER.currency}/${PRO.interval}`
+    );
+  }
+  if (amountCents === PRO.amountCents && month.priceId !== listPriceId) {
+    throw new Error(
+      `price-lock is on ${month.priceId}, the listed ${PRO.displayName} price is ${listPriceId}`
+    );
+  }
+  return { priceId: month.priceId, amountCents };
+}
+
+/** Every way the live session differs from the price this person is owed. */
 export function liveSessionProblems(
   session: LiveCheckoutSession,
-  priceId: string
+  { priceId, amountCents }: PayablePro
 ): string[] {
   const problems: string[] = [];
   if (session.livemode !== true) problems.push('session is not live mode');
@@ -153,9 +205,9 @@ export function liveSessionProblems(
       problems.push(
         `line item price ${price?.id ?? 'missing'} is not ${priceId}`
       );
-    if (price?.unit_amount !== PRO.amountCents)
+    if (price?.unit_amount !== amountCents)
       problems.push(
-        `unit amount ${price?.unit_amount ?? 'missing'} is not ${PRO.amountCents}`
+        `unit amount ${price?.unit_amount ?? 'missing'} is not ${amountCents}`
       );
     if (price?.currency !== OFFER.currency)
       problems.push(
@@ -169,9 +221,9 @@ export function liveSessionProblems(
         `recurrence is ${price?.recurring?.interval_count ?? '?'} ${price?.recurring?.interval ?? 'none'}, not ${PRO.intervalCount} ${PRO.interval}`
       );
   }
-  if (session.amount_subtotal !== PRO.amountCents)
+  if (session.amount_subtotal !== amountCents)
     problems.push(
-      `subtotal ${session.amount_subtotal ?? 'missing'} is not ${PRO.amountCents}`
+      `subtotal ${session.amount_subtotal ?? 'missing'} is not ${amountCents}`
     );
   if ((session.total_details?.amount_discount ?? 0) !== 0)
     problems.push('session applies a discount the offer does not');
@@ -200,7 +252,16 @@ export async function runLiveCheckoutProbe(options: {
   });
   if (pricing.status !== 200)
     throw new Error(`pricing-options HTTP ${pricing.status}`);
-  const priceId = canonicalProPriceId(await pricing.json());
+  const listPriceId = canonicalProPriceId(await pricing.json());
+
+  const lockUrl = new URL('/api/billing/price-lock', origin);
+  const lock = await fetchImpl(lockUrl, {
+    headers: headers(lockUrl),
+    signal: AbortSignal.timeout(20_000),
+  });
+  if (lock.status !== 200) throw new Error(`price-lock HTTP ${lock.status}`);
+  const payable = payableProPrice(await lock.json(), listPriceId);
+  const { priceId } = payable;
 
   const checkoutUrl = new URL('/api/stripe/checkout', origin);
   const created = await fetchImpl(checkoutUrl, {
@@ -250,7 +311,7 @@ export async function runLiveCheckoutProbe(options: {
     const opened = await stripe.retrieve(sessionId);
     if (opened.id !== sessionId)
       throw new Error(`Stripe returned session ${opened.id} for ${short}`);
-    problems.push(...liveSessionProblems(opened, priceId));
+    problems.push(...liveSessionProblems(opened, payable));
   } finally {
     const current = await stripe.retrieve(sessionId);
     if (current.status === 'open') await stripe.expire(sessionId);
@@ -262,7 +323,7 @@ export async function runLiveCheckoutProbe(options: {
   if (problems.length > 0) {
     throw new Error(`live session ${short}: ${problems.join('; ')}`);
   }
-  return `live session ${short} opened on ${priceId} at ${PRO.amountCents} ${OFFER.currency}/${PRO.interval}, then expired unpaid; nothing charged`;
+  return `live session ${short} opened on ${priceId} at ${payable.amountCents} ${OFFER.currency}/${PRO.interval} (list ${PRO.amountCents}), then expired unpaid; nothing charged`;
 }
 
 export function liveStripe(key: string | undefined): LiveCheckoutStripe {

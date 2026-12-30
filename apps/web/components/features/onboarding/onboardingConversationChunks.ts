@@ -66,10 +66,10 @@ export const OnboardingArtistConfirmedCard = dynamic(
     ),
   { loading: () => null }
 );
-export const OnboardingHandleCheckCard = dynamic(
+export const OnboardingHandleConfirmedCard = dynamic(
   () =>
     import('./OnboardingToolArtifacts').then(
-      mod => mod.OnboardingHandleCheckCard
+      mod => mod.OnboardingHandleConfirmedCard
     ),
   { loading: () => reserveChatSlot('min-h-24') }
 );

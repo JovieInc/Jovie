@@ -4,6 +4,8 @@ import * as React from 'react';
 
 import { cn } from '../lib/utils';
 
+export type HostDrawnTrack = 'compact';
+
 export interface HostDrawnInputProps
   extends React.ComponentPropsWithoutRef<'input'> {
   /**
@@ -12,6 +14,12 @@ export interface HostDrawnInputProps
    * such as the label of a choice chip.
    */
   readonly visuallyHidden?: boolean;
+  /**
+   * Compact range track. Height lives on this control because callers must
+   * not restyle it with `h-*`. Not the native `size` attribute, which is a
+   * character width.
+   */
+  readonly track?: HostDrawnTrack;
 }
 
 export interface HostDrawnSelectProps
@@ -39,15 +47,18 @@ export const HostDrawnInput = React.forwardRef<
   HTMLInputElement,
   HostDrawnInputProps
 >(function HostDrawnInput(
-  { visuallyHidden = false, className, ...props },
+  { visuallyHidden = false, track, className, ...props },
   ref
 ) {
+  const trackClass = track === 'compact' ? 'h-1.5' : undefined;
   return (
     <input
       ref={ref}
       data-host-drawn=''
       className={
-        visuallyHidden ? cn('sr-only', className) : className || undefined
+        visuallyHidden || track
+          ? cn(trackClass, visuallyHidden && 'sr-only', className)
+          : className || undefined
       }
       {...props}
     />

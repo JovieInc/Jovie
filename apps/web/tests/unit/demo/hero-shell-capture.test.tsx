@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   render,
   screen,
@@ -309,6 +310,40 @@ describe('hero shell capture (/dev/hero-shell)', () => {
       await waitFor(() =>
         expect(screen.queryByText('jov.ie/timwhite/doge-to-mars')).toBeNull()
       );
+    },
+    HERO_TIMEOUT_MS
+  );
+
+  it(
+    'keeps the hovered release when the seed check runs after the hover',
+    async () => {
+      const seedChecks: Array<() => void> = [];
+      const realSetInterval = window.setInterval.bind(window);
+      const spy = vi.spyOn(window, 'setInterval').mockImplementation(((
+        handler: () => void,
+        ms?: number
+      ) => {
+        if (ms !== 150) return realSetInterval(handler, ms);
+        seedChecks.push(handler);
+        return 0;
+      }) as typeof window.setInterval);
+      try {
+        const user = userEvent.setup();
+        renderHero();
+        await screen.findByTestId('releases-matrix');
+        expect(seedChecks).toHaveLength(1);
+        act(() => seedChecks[0]());
+        await railLink('the-deep-end');
+
+        await user.hover(rowFor('tim-doge-to-mars'));
+        await railLink('doge-to-mars');
+        act(() => seedChecks[0]());
+
+        expect(screen.getByText('jov.ie/timwhite/doge-to-mars')).toBeTruthy();
+        expect(screen.queryByText('jov.ie/timwhite/the-deep-end')).toBeNull();
+      } finally {
+        spy.mockRestore();
+      }
     },
     HERO_TIMEOUT_MS
   );

@@ -86,6 +86,39 @@ describe('summer canary', () => {
     }
   );
 
+  it.each([
+    ['provider-gateway-funding-paused', 'provider-gateway-funding-paused'],
+    ['client-aborted', 'client-aborted'],
+    [
+      'provider-token-pass-window-unavailable',
+      'provider-token-pass-window-unavailable',
+    ],
+    ['chat-unavailable', 'chat-unavailable'],
+    ['planner-daily-ceiling-reached', 'planner-daily-ceiling-reached'],
+    ['planner-empty-output', 'planner-empty-output'],
+    ['planner-unavailable', 'planner-unavailable'],
+    ['private-provider-detail', 'stream_error'],
+    ['chat-unavailable: secret', 'stream_error'],
+    [{ code: 'chat-unavailable' }, 'stream_error'],
+    [undefined, 'stream_error'],
+  ] as const)(
+    'only reports allowed error codes (%j)',
+    async (code, expected) => {
+      const data = JSON.stringify({
+        code,
+        message: 'private',
+        requestId: 'id',
+      });
+      const result = await run(
+        async () =>
+          new Response(
+            `event: delta\ndata: {"text":"pong"}\n\nevent: error\ndata: ${data}\n\nevent: done\ndata: {}\n\n`
+          )
+      );
+      expect(result).toEqual({ ok: false, code: expected });
+    }
+  );
+
   it('requires text before the terminal frame', async () => {
     expect(await run(async () => sse('done', 'delta'))).toEqual({
       ok: false,

@@ -1,4 +1,5 @@
 import type { Locator } from '@playwright/test';
+import { PRO_NAME } from './helpers/pro-offer';
 import { expect, test } from './setup';
 import { waitForHydration } from './utils/smoke-test-utils';
 
@@ -51,60 +52,22 @@ async function expectHeaderTextContrast(text: Locator) {
   ).toBeGreaterThanOrEqual(4.5);
 }
 
-test('opens the mobile comparison picker and preserves AA plan labels in dark mode', async ({
+test('preserves mobile plan contrast and 44px targets for both signup paths', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/pricing', { waitUntil: 'domcontentloaded' });
   await waitForHydration(page);
   await expect(page.locator('html')).toHaveClass(/\bdark\b/);
-  const picker = page.getByRole('combobox', { name: 'Select Plan To Compare' });
-  await expect(picker).toHaveAttribute('aria-expanded', 'false');
-  await expect(picker.locator('svg')).toBeVisible();
-  await picker.scrollIntoViewIfNeeded();
-  const fullTouchTarget = await picker.evaluate(trigger => {
-    const bounds = trigger.getBoundingClientRect();
-    const x = bounds.left + bounds.width / 2;
-    const y = bounds.top + bounds.height / 2;
-    return [-21.5, 21.5].every(dx =>
-      [-21.5, 21.5].every(dy =>
-        trigger.contains(document.elementFromPoint(x + dx, y + dy))
-      )
-    );
-  });
-  expect(fullTouchTarget, 'the picker has a 44×44 CSS px hit target').toBe(
-    true
-  );
-
-  const comparison = page.getByRole('region', { name: 'Compare all features' });
-  const selectedHeader = comparison.getByRole('columnheader', {
-    name: /Artist Presence/,
-  });
-  await expectHeaderTextContrast(selectedHeader.getByText('Artist Presence'));
-  await expectHeaderTextContrast(selectedHeader.getByText('/mo'));
-
-  await picker.press('Enter');
-  const menu = page.getByRole('listbox');
-  const freeOption = menu.getByRole('option', { name: 'Free - $0' });
-  await freeOption.click({ trial: true });
-  await page.keyboard.press('Escape');
-  await expect(menu).toBeHidden();
-  await expect(picker).toBeFocused();
-  await expect(selectedHeader).toBeVisible();
-
-  await picker.press('Enter');
-  await expect(menu.getByRole('option', { selected: true })).toBeFocused();
-  await page.keyboard.press('Home');
-  await expect(freeOption).toBeFocused();
-  await freeOption.press('Enter');
-  await expect(picker).toBeFocused();
-  const freeHeader = comparison.getByRole('columnheader', { name: /Free/ });
-  await expectHeaderTextContrast(freeHeader.getByText('Free'));
-
-  for (const width of [1440, 3440]) {
-    await page.setViewportSize({ width, height: 900 });
-    await expect(picker).toHaveCount(0);
-    await expectHeaderTextContrast(selectedHeader.getByText('Artist Presence'));
-    await expectHeaderTextContrast(selectedHeader.getByText('/mo'));
+  const offer = page.getByTestId('marketing-pricing-plan-pro');
+  await expectHeaderTextContrast(offer.getByText(PRO_NAME, { exact: true }));
+  await expectHeaderTextContrast(offer.getByText('a month', { exact: true }));
+  for (const name of ['Start Free', 'Get Pro today']) {
+    const link = offer.getByRole('link', { name });
+    await link.focus();
+    await expect(link).toBeFocused();
+    const box = await link.boundingBox();
+    expect(box?.height).toBeGreaterThanOrEqual(44);
+    expect(box?.width).toBeGreaterThanOrEqual(44);
   }
 });

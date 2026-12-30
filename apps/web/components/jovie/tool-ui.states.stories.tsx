@@ -1,7 +1,7 @@
 import '@/styles/system-b-app.css';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { expect, within } from 'storybook/test';
+import { expect, fn, userEvent, within } from 'storybook/test';
 import { ARTIST_VISIBILITY_OFFER, toCents } from '@/lib/config/plan-prices';
 import { queryKeys } from '@/lib/queries/keys';
 import { TOOL_STATE_PARTS } from './fixtures/tool-states';
@@ -18,6 +18,7 @@ const meta = {
   },
   args: {
     variant: 'chat',
+    onRetry: fn(),
     parts: TOOL_STATE_PARTS.loading,
     isStreaming: true,
   },
@@ -56,7 +57,7 @@ const seededPricingOptions: NonNullable<Story['decorators']> = [
           amount: toCents(ARTIST_VISIBILITY_OFFER.pro.monthlyUsd),
           currency: ARTIST_VISIBILITY_OFFER.pro.currency,
           interval: ARTIST_VISIBILITY_OFFER.pro.interval,
-          description: 'Storybook artist presence monthly offer',
+          description: `Storybook ${ARTIST_VISIBILITY_OFFER.pro.displayName.toLowerCase()} monthly offer`,
         },
       ],
     });
@@ -87,12 +88,12 @@ export const EmptyNoToolParts: Story = {
   },
 };
 
-/** Error: a failed status tool is an alert row with its failure body. */
+/** Error: a failed status tool opens with a plain explanation. */
 export const ErrorStatusRow: Story = {
   args: { parts: TOOL_STATE_PARTS.error, isStreaming: false },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByRole('alert')).toHaveTextContent(
-      'Press source could not be loaded.'
+    await expect(within(canvasElement).getByRole('status')).toHaveTextContent(
+      "Couldn't inspect that source"
     );
   },
 };
@@ -102,9 +103,17 @@ export const PartialMixedOutcomes: Story = {
   args: { parts: TOOL_STATE_PARTS.partial, isStreaming: false },
 };
 
-/** Long content: four rows with long summaries truncate to one line each. */
+/** Long content: four saved steps open from a single line. */
 export const LongContentActivityFeed: Story = {
   args: { parts: TOOL_STATE_PARTS.longContent, isStreaming: false },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const disclosure = canvas.getByRole('button', { expanded: false });
+    await expect(disclosure).toHaveTextContent('4 steps');
+    disclosure.focus();
+    await userEvent.keyboard('{Enter}');
+    await expect(canvas.getAllByTestId('tool-status-row')).toHaveLength(4);
+  },
 };
 
 /**
@@ -114,9 +123,9 @@ export const LongContentActivityFeed: Story = {
 export const OfflineServiceUnreachable: Story = {
   args: { parts: TOOL_STATE_PARTS.offline, isStreaming: false },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByRole('alert')).toHaveTextContent(
-      'Retry in a few minutes'
-    );
+    await expect(
+      within(canvasElement).getByTestId('tool-status-row')
+    ).toHaveTextContent('Retry in a few minutes');
   },
 };
 
@@ -142,3 +151,5 @@ export const RtlArabicStatusRow: Story = {
     ),
   ],
 };
+
+export const Thinking: Story = { args: { parts: [], isThinking: true } };

@@ -5,16 +5,14 @@ import {
 } from './utils/shell-navigation';
 import {
   expectStableSidebar,
-  holdSidebarTransition,
   readSidebarAnchors,
-  resumeSidebarTransition,
 } from './utils/sidebar-anchors';
 
 configureShellNavigation('no-preference');
 
 test.use({ viewport: { width: 1126, height: 798 } });
 
-test('collapsed demo keeps its command allocation and stages secondary controls', async ({
+test('demo restores its command allocation after fully hiding navigation', async ({
   page,
 }) => {
   await page.goto(
@@ -22,13 +20,12 @@ test('collapsed demo keeps its command allocation and stages secondary controls'
   );
   const nav = page.getByRole('navigation', { name: 'Dashboard Navigation' });
   await expect(nav).toBeVisible({ timeout: 60_000 });
-  const create = page.getByRole('button', {
-    name: 'Open Composer',
-    exact: true,
-  });
-  await expect(create).toBeVisible();
+  const command = page
+    .locator('[data-sidebar-search-row="global"]')
+    .getByRole('button', { name: /Search Jovie$/ });
+  await expect(command).toBeVisible();
   await waitForShellLayout(page);
-  const before = await create.boundingBox();
+  const before = await command.boundingBox();
   await page
     .getByRole('button', { name: 'Collapse sidebar', exact: true })
     .click();
@@ -37,7 +34,15 @@ test('collapsed demo keeps its command allocation and stages secondary controls'
     'closed'
   );
   await waitForShellLayout(page);
-  const after = await create.boundingBox();
+  await expect(command).toBeHidden();
+  await expect(nav).toBeHidden();
+  await expect(page.locator('#shell-left-rail')).toHaveAttribute('inert', '');
+  await page
+    .getByRole('button', { name: 'Expand sidebar', exact: true })
+    .click();
+  await expect(command).toBeVisible();
+  await waitForShellLayout(page);
+  const after = await command.boundingBox();
   expect(after!.y).toBe(before!.y);
   expect(after!.height).toBe(before!.height);
   const rail = await page
@@ -45,8 +50,9 @@ test('collapsed demo keeps its command allocation and stages secondary controls'
     .boundingBox();
   expect(after!.x).toBeGreaterThanOrEqual(rail!.x);
   expect(after!.x + after!.width).toBeLessThanOrEqual(rail!.x + rail!.width);
-  const secondary = page.locator('[data-sidebar-search-slot] > [inert]');
-  await expect(secondary).toHaveAttribute('aria-hidden', 'true');
+  await expect(
+    page.locator('[data-sidebar-search-slot] > [inert]')
+  ).toHaveCount(0);
   await expect(
     nav.getByRole('link', { name: 'Home', exact: true })
   ).toHaveCount(1);
@@ -159,18 +165,24 @@ for (const product of [
       }
       const captures = [expanded];
       for (let cycle = 0; cycle < 10; cycle++) {
-        const closing = await holdSidebarTransition(page, 'Collapse sidebar');
-        await expect(
-          page.getByRole('button', { name: 'Expand sidebar', exact: true })
-        ).toBeVisible();
-        captures.push(closing);
-        expectStableSidebar(expanded, closing);
-        expect(closing.railWidth).toBeGreaterThan(52);
-        expect(closing.railWidth).toBeLessThan(expanded.railWidth);
+        const rail = page.locator('#shell-left-rail');
+        await page
+          .getByRole('button', { name: 'Collapse sidebar', exact: true })
+          .click();
+        await expect(rail).toHaveCSS('width', '0px');
+        await expect(rail).toHaveAttribute('inert', '');
         await waitForShellLayout(page);
-        const collapsed = await readSidebarAnchors(page);
-        captures.push(collapsed);
-        expectStableSidebar(expanded, collapsed);
+        await expect(nav).toBeHidden();
+        await page
+          .getByRole('button', { name: 'Expand sidebar', exact: true })
+          .click();
+        // The sidebar slides in as one piece; read it where it comes to rest.
+        await expect(rail).toHaveAttribute('data-rail-phase', 'open');
+        await waitForShellLayout(page);
+        const opening = await readSidebarAnchors(page);
+        expect(opening.railWidth).toBe(expanded.railWidth);
+        captures.push(opening);
+        expectStableSidebar(expanded, opening);
         if (cycle === 0 && product.endsWith('operator')) {
           const groups = page.getByTestId('operator-lists-nav');
           for (const name of ['Collab list', 'Press', 'Favorites']) {
@@ -226,34 +238,24 @@ for (const product of [
             page.getByRole('tooltip').and(page.locator('[data-state$="-open"]'))
           ).toContainText('Favorites');
           await expect(
-            page.getByRole('button', { name: 'Expand sidebar', exact: true })
-          ).toHaveAttribute('aria-expanded', 'false');
+            page.getByRole('button', { name: 'Collapse sidebar', exact: true })
+          ).toHaveAttribute('aria-expanded', 'true');
           // Tooltip intent scrolls the lower group into view. Restore the
           // captured viewport before comparing the original motion anchors.
           await nav.evaluate((element, scrollTop) => {
             element.parentElement!.scrollTop = scrollTop;
           }, navigationScrollTop);
         }
-        const opening = await holdSidebarTransition(page, 'Expand sidebar');
-        captures.push(opening);
-        expectStableSidebar(expanded, opening);
-        expect(opening.railWidth).toBeGreaterThan(52);
-        expect(opening.railWidth).toBeLessThan(expanded.railWidth);
         await waitForShellLayout(page);
         expectStableSidebar(expanded, await readSidebarAnchors(page));
       }
-      const reversing = await holdSidebarTransition(
-        page,
-        'Collapse sidebar',
-        true
-      );
-      expect(reversing.railWidth).toBeGreaterThan(52);
-      expect(reversing.railWidth).toBeLessThan(expanded.railWidth);
-      expectStableSidebar(expanded, reversing);
+      await page
+        .getByRole('button', { name: 'Collapse sidebar', exact: true })
+        .press('Enter');
+      await expect(nav).toBeHidden();
       await page
         .getByRole('button', { name: 'Expand sidebar', exact: true })
         .press('Enter');
-      await resumeSidebarTransition(page);
       await expect(page.locator('#shell-left-rail')).toHaveAttribute(
         'data-rail-pinned',
         'true'
@@ -264,7 +266,7 @@ for (const product of [
       await page
         .getByRole('button', { name: 'Collapse sidebar', exact: true })
         .click();
-      expectStableSidebar(expanded, await readSidebarAnchors(page));
+      await expect(nav).toBeHidden();
       await page
         .getByRole('button', { name: 'Expand sidebar', exact: true })
         .click();
@@ -273,7 +275,14 @@ for (const product of [
       await page
         .getByRole('button', { name: 'Collapse sidebar', exact: true })
         .click();
+      await expect(nav).toBeHidden();
+      await page
+        .getByRole('button', { name: 'Expand sidebar', exact: true })
+        .click();
       expectStableSidebar(short, await readSidebarAnchors(page));
+      await page
+        .getByRole('button', { name: 'Collapse sidebar', exact: true })
+        .click();
       await testInfo.attach('sidebar-anchors.json', {
         body: JSON.stringify(captures),
         contentType: 'application/json',
@@ -361,9 +370,8 @@ for (const history of ['composed-history', 'composed-empty-history']) {
         await page
           .getByRole('button', { name: 'Collapse sidebar', exact: true })
           .click();
-        await expect(create).toHaveCount(1);
-        await expect(headingAction).toHaveCount(1);
-        expectStableSidebar(expanded, await readSidebarAnchors(page));
+        await expect(create).toBeHidden();
+        await expect(nav).toBeHidden();
         if (cycle === 0)
           await page.screenshot({
             path: testInfo.outputPath(`${history}-${theme}-compact.png`),
@@ -388,13 +396,13 @@ for (const history of ['composed-history', 'composed-empty-history']) {
         .getByRole('button', { name: 'Expand sidebar', exact: true })
         .hover();
       const pin = page.getByRole('button', {
-        name: 'Pin sidebar',
+        name: 'Expand sidebar',
         exact: true,
       });
       await expect(pin).toHaveAttribute('aria-pressed', 'false');
       await expect.poll(() => content.boundingBox()).toEqual(closedBounds);
-      await expect(create).toHaveCount(1);
-      await expect(headingAction).toHaveCount(1);
+      await expect(create).toBeHidden();
+      await expect(nav).toBeHidden();
       await pin.click();
       await expect(
         page.getByRole('button', { name: 'Collapse sidebar', exact: true })
@@ -411,7 +419,7 @@ for (const history of ['composed-history', 'composed-empty-history']) {
       await expect(
         page.getByRole('button', { name: 'Expand sidebar', exact: true })
       ).toBeVisible();
-      await expect(headingAction).toHaveCount(1);
+      await expect(headingAction).toBeHidden();
       await expect(draft).toHaveValue('Preserve this campaign draft');
     });
   }
@@ -480,6 +488,10 @@ test.describe('touch sidebar controls', () => {
     await open.tap();
     await expect(close).toHaveAttribute('aria-pressed', 'true');
     await close.tap();
+    await expect(
+      page.getByRole('button', { name: 'New List', exact: true })
+    ).toBeHidden();
+    await open.tap();
     await page.getByRole('button', { name: 'New List', exact: true }).tap();
     await expect(close).toHaveAttribute('aria-pressed', 'true');
     const name = page.getByRole('textbox', { name: 'New List Name' });

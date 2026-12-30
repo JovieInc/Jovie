@@ -203,8 +203,9 @@ live Stripe account opens the right price. After the production auth smoke
 signs in, `apps/web/scripts/live-checkout-probe.ts` reuses that session, POSTs
 `/api/stripe/checkout` for the payable Pro price, and reads the live session
 back with `STRIPE_SECRET_KEY` from Doppler `jovie-web/prd`. It requires an open,
-unpaid, live subscription session for exactly the canonical Pro price and
-amount in `lib/billing/offer`, then expires the session and reads it back as
+unpaid, live subscription session for exactly the price that identity is locked
+at (`/api/billing/price-lock`; a person keeps the price they signed up at), checks
+the listed price against `lib/billing/offer`, then expires the session and reads it back as
 expired. No card is entered, so nothing is charged. The live key is scoped to
 that one step and never reaches Playwright.
 

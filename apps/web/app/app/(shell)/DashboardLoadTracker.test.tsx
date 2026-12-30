@@ -4,6 +4,7 @@ import { expectNoA11yViolations } from '@/tests/utils/a11y';
 
 const mocks = vi.hoisted(() => ({
   track: vi.fn(),
+  trackSetupOnce: vi.fn(),
   consumeSignupFirstValue: vi.fn(),
   peekSignupFirstValuePending: vi.fn(() => false),
   watchFirstDashboardReady: vi.fn(() => () => {}),
@@ -12,6 +13,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/lib/analytics', () => ({ track: mocks.track }));
 vi.mock('@/lib/analytics/signup-funnel-client', () => ({
   consumeSignupFirstValue: mocks.consumeSignupFirstValue,
+  trackSetupOnce: mocks.trackSetupOnce,
   peekSignupFirstValuePending: mocks.peekSignupFirstValuePending,
 }));
 vi.mock('@/lib/monitoring/first-dashboard-ready', async importOriginal => ({
@@ -32,6 +34,7 @@ describe('DashboardLoadTracker', () => {
   beforeEach(() => {
     sessionStorage.clear();
     mocks.track.mockClear();
+    mocks.trackSetupOnce.mockClear();
     mocks.consumeSignupFirstValue.mockClear();
     mocks.peekSignupFirstValuePending.mockReset().mockReturnValue(false);
     mocks.watchFirstDashboardReady.mockClear();
@@ -98,6 +101,15 @@ describe('DashboardLoadTracker', () => {
     expect(mocks.track).toHaveBeenCalledTimes(1);
     expect(container).toBeEmptyDOMElement();
     await expectNoA11yViolations(container);
+  });
+
+  it('records a private first dashboard as held', () => {
+    mocks.peekSignupFirstValuePending.mockReturnValue(true);
+    render(<DashboardLoadTracker pathname='/app' userId='user-1' held />);
+    expect(mocks.trackSetupOnce).toHaveBeenCalledWith({
+      step: 'page_shown',
+      reason: 'held',
+    });
   });
 
   it('starts the first-dashboard probe once per hard load', async () => {

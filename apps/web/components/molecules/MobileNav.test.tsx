@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import Link from 'next/link';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { MobileNav } from './MobileNav';
@@ -236,6 +237,24 @@ describe('MobileNav states', () => {
     await expectNoA11yViolations(document.body);
   });
 
+  it('gives the caller’s own actions the full width of the sheet', () => {
+    render(
+      <MobileNav
+        navLinks={LINKS}
+        publicActions={close => (
+          <button type='button' onClick={close}>
+            Claim
+          </button>
+        )}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+    const action = screen.getByRole('button', { name: 'Claim' });
+    expect(action.parentElement).not.toHaveClass('flex');
+    fireEvent.click(action);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('drops Log in when the caller turns it off', () => {
     render(<MobileNav navLinks={LINKS} includePublicLogin={false} />);
 
@@ -297,4 +316,20 @@ describe('prerendered homepage pathname', () => {
     expect(source).toContain('usePublicPathname');
     expect(source).not.toMatch(/\busePathname\b/);
   });
+});
+
+it('lets the shared public actions close the sheet without duplicating login', async () => {
+  const user = userEvent.setup();
+  render(
+    <MobileNav
+      publicActions={close => (
+        <Link href='/signin' onClick={close}>
+          Log in
+        </Link>
+      )}
+    />
+  );
+  await user.click(screen.getByRole('button', { name: 'Open menu' }));
+  await user.click(screen.getByRole('link', { name: 'Log in' }));
+  expect(screen.queryByRole('dialog')).toBeNull();
 });

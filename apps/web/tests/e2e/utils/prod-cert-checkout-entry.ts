@@ -1,7 +1,10 @@
 import { expect, type Page } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
+import { cadencePhrase } from '@/lib/billing/offer/claims';
+import { paywall } from '@/lib/billing/offer/paywall';
 import { getPlanDisplayName } from '@/lib/entitlements/registry';
 import { assertExactNavigationUrl } from '../../helpers/vercel-preview';
+import { proAmountForSignupDay, readPriceDay } from '../helpers/signup-price';
 import { SMOKE_TIMEOUTS, waitForHydration } from './smoke-test-utils';
 
 /**
@@ -12,12 +15,19 @@ import { SMOKE_TIMEOUTS, waitForHydration } from './smoke-test-utils';
  * Uses `source=intent&plan=pro&interval=month` so organic-offer once-per-artist
  * and live-profile gates do not redirect away, asserts landing on the exact
  * registered `/onboarding/checkout` screen, verifies the registry-derived plan
- * display name and monthly price render without error copy, and stops before
- * creating a Stripe Checkout session.
+ * name, the monthly price with its monthly wording, and an enabled start
+ * button with checkout's own label, all from the values the page renders with
+ * (OnboardingCheckoutClient's unit test checks the same), without error copy,
+ * and stops before creating a Stripe Checkout session.
+ *
+ * Artists keep the price of the day they signed up, so the expected amount
+ * comes from `accountEmail`'s own record: the returning creator joined before
+ * Pro cost $20, a fresh user pays today's price.
  */
 export async function assertProdCertCheckoutEntry(
   page: Page,
-  expectedOrigin: string
+  expectedOrigin: string,
+  accountEmail: string
 ): Promise<void> {
   await page.goto(
     `${expectedOrigin}/onboarding/checkout?source=intent&plan=pro&interval=month`,
@@ -36,23 +46,36 @@ export async function assertProdCertCheckoutEntry(
     'the checkout cert must land on the registered /onboarding/checkout screen'
   ).toBe(APP_ROUTES.ONBOARDING_CHECKOUT);
   await waitForHydration(page);
-  await expect(
-    page.getByRole('heading', { name: /upgrade to/i }).first()
-  ).toBeVisible({ timeout: SMOKE_TIMEOUTS.VISIBILITY });
 
   const planDisplayName = getPlanDisplayName('pro');
-  const upgradeButton = page.getByRole('button', {
-    name: `Upgrade to ${planDisplayName}`,
-  });
-  await expect(upgradeButton).toBeVisible({
+  const priceDay = await readPriceDay(accountEmail.trim().toLowerCase());
+  const amount = proAmountForSignupDay(priceDay);
+  console.log(`[signup-price] keeps the price of ${priceDay}, ${amount}`);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible({
     timeout: SMOKE_TIMEOUTS.VISIBILITY,
   });
-  await expect(upgradeButton).toBeEnabled();
+  await expect(
+    page.getByRole('heading', { level: 2, name: planDisplayName, exact: true })
+  ).toBeVisible({ timeout: SMOKE_TIMEOUTS.VISIBILITY });
+
+  const price = page.getByTestId('onboarding-checkout-price');
+  await expect(price).toHaveText(amount);
+  await expect(price).toHaveText(/^\$\d[\d,]*(\.\d{2})?$/, {
+    timeout: SMOKE_TIMEOUTS.VISIBILITY,
+  });
+  await expect(page.getByTestId('onboarding-checkout-cadence')).toHaveText(
+    cadencePhrase('month')
+  );
+
+  const startButton = page.getByTestId('onboarding-checkout-start');
+  await expect(startButton).toBeVisible({
+    timeout: SMOKE_TIMEOUTS.VISIBILITY,
+  });
+  await expect(startButton).toBeEnabled();
+  await expect(startButton).toHaveAccessibleName(paywall.button);
 
   const checkoutText = (
     await page.locator('main').first().innerText()
   ).toLowerCase();
   expect(checkoutText).not.toMatch(/application error|something went wrong/);
-  expect(checkoutText).toContain(planDisplayName.toLowerCase());
-  expect(checkoutText).toMatch(/\/mo/);
 }

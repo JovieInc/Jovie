@@ -6,6 +6,7 @@ import {
   openFirstTouchEnvelope,
   sealFirstTouchEnvelope,
 } from '@/lib/acquisition/first-touch-envelope';
+import { STATIC_TOP_LEVEL_ROUTE_SEGMENTS } from '@/lib/routing/static-top-level-route-segments';
 
 const SECRET = 'a'.repeat(32);
 
@@ -103,6 +104,43 @@ describe('first-touch envelope', () => {
         kind: 'profile',
         slug: 'someartist',
       });
+    });
+
+    it('never classifies one of our own routes as an artist profile', () => {
+      const misread = [...STATIC_TOP_LEVEL_ROUTE_SEGMENTS].filter(
+        segment =>
+          buildFirstTouch({ url: url(`/${segment}`) }).route?.kind !== segment
+      );
+      expect(misread).toEqual([]);
+    });
+
+    it.each(['someartist', 'youngartist', 'downloads', 'x'])(
+      'still classifies /%s as an artist profile',
+      slug => {
+        expect(buildFirstTouch({ url: url(`/${slug}`) }).route).toEqual({
+          kind: 'profile',
+          slug,
+        });
+      }
+    );
+
+    it.each(['/you', '/u', '/YOU', '/U'])(
+      'classifies claim alias %s as its own page, not a profile',
+      path => {
+        expect(buildFirstTouch({ url: url(path) }).route).toEqual({
+          kind: path.slice(1).toLowerCase(),
+        });
+      }
+    );
+
+    it.each([
+      ['/claim/private-token', 'claim'],
+      ['/l/private-code', 'l'],
+      ['/drop/private-token', 'drop'],
+    ])('keeps only the first segment of %s', (path, kind) => {
+      const touch = buildFirstTouch({ url: url(path) });
+      expect(touch.route).toEqual({ kind });
+      expect(JSON.stringify(touch)).not.toContain('private');
     });
 
     it('never stores query strings or fragments in the landing route', () => {

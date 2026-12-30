@@ -1,10 +1,18 @@
 'use client';
 
-import { lazy, memo, Suspense, useEffect, useMemo, useRef } from 'react';
+import {
+  lazy,
+  type ReactNode,
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+} from 'react';
 import {
   type ChatToken,
   type EntityKind,
   parseTokens,
+  type TextToken,
 } from '@/lib/chat/tokens';
 import { skillById } from '@/lib/commands/registry';
 import { EntityChipPopover } from './EntityChipPopover';
@@ -63,38 +71,11 @@ if (typeof window !== 'undefined') {
   else window.setTimeout(warm, 2000);
 }
 
-const ChatMarkdown = memo(function ChatMarkdown(props: {
-  readonly content: string;
-  readonly isStreaming?: boolean;
-  readonly inline?: boolean;
-}) {
-  return (
-    <Suspense
-      fallback={<span className='whitespace-pre-wrap'>{props.content}</span>}
-    >
-      <LazyChatMarkdown {...props} />
-    </Suspense>
-  );
-});
-
-function tokenKey(token: ChatToken, index: number): string {
-  if (token.type === 'text') return `t:${index}:${token.value.length}`;
+function tokenKey(token: Exclude<ChatToken, TextToken>, index: number) {
   if (token.type === 'entity') {
     return `${token.kind}:${token.id}:${index}`;
   }
   return `skill:${token.id}:${index}`;
-}
-
-/**
- * Preserve Streamdown's block rendering for structured markdown. Plain prose
- * adjacent to an entity token is safe to render inline, which keeps the whole
- * sentence on one text flow instead of creating detached paragraph blocks.
- */
-function isInlineMarkdownFragment(content: string): boolean {
-  return (
-    !/[\r\n]/.test(content) &&
-    !/^\s*(?:[-*+] |\d+[.)] |#{1,6}\s|>|```)/.test(content)
-  );
 }
 
 interface AssistantMessageTextProps {
@@ -141,39 +122,49 @@ function PlainAssistantMessageText({
   content,
   isStreaming,
 }: AssistantMessageTextProps) {
-  const tokens = useMemo(() => parseTokens(content), [content]);
+  // The whole reply is one markdown text. Each mention holds its place as a
+  // link that ChatMarkdown swaps for the chip, so a sentence, a list item or a
+  // bold phrase that names a release stays in one piece.
+  const { markdown, words, mentions } = useMemo(() => {
+    const mentions: ReactNode[] = [];
+    const words: ReactNode[] = [];
+    let markdown = '';
+    for (const [index, token] of parseTokens(content).entries()) {
+      if (token.type === 'text') {
+        markdown += token.value;
+        words.push(token.value);
+        continue;
+      }
+      const key = tokenKey(token, index);
+      const mention =
+        token.type === 'entity' ? (
+          <AssistantEntityMention
+            key={key}
+            kind={token.kind}
+            id={token.id}
+            label={token.label}
+          />
+        ) : (
+          <AssistantSkillMention key={key} id={token.id} />
+        );
+      // `![` would start an image.
+      markdown = markdown.replace(/!$/, '\\!');
+      markdown += `[mention](#mention-${mentions.length})`;
+      mentions.push(mention);
+      words.push(mention);
+    }
+    return { markdown, words, mentions };
+  }, [content]);
 
-  if (tokens.length === 1 && tokens[0]?.type === 'text') {
-    return <ChatMarkdown content={content} isStreaming={isStreaming} />;
-  }
-
+  if (!markdown) return null;
   return (
-    <>
-      {tokens.map((token, index) => {
-        const key = tokenKey(token, index);
-        if (token.type === 'text') {
-          return (
-            <ChatMarkdown
-              key={key}
-              content={token.value}
-              isStreaming={isStreaming}
-              inline={isInlineMarkdownFragment(token.value)}
-            />
-          );
-        }
-        if (token.type === 'entity') {
-          return (
-            <AssistantEntityMention
-              key={key}
-              kind={token.kind}
-              id={token.id}
-              label={token.label}
-            />
-          );
-        }
-        return <AssistantSkillMention key={key} id={token.id} />;
-      })}
-    </>
+    <Suspense fallback={<span className='whitespace-pre-wrap'>{words}</span>}>
+      <LazyChatMarkdown
+        content={markdown}
+        isStreaming={isStreaming}
+        mentions={mentions}
+      />
+    </Suspense>
   );
 }
 

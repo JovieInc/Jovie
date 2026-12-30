@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -163,4 +163,54 @@ export function runProgram({
       resolve(result);
     });
   });
+}
+
+function bashAccepts(chunk) {
+  return (
+    spawnSync('bash', ['-n'], { input: chunk, encoding: 'utf8' }).status === 0
+  );
+}
+
+const onlyComments = chunk =>
+  chunk
+    .split('\n')
+    .every(line => line.trim() === '' || line.trim().startsWith('#'));
+
+/** Split a shell script into syntactically complete statements via `bash -n`. */
+export function splitStatements(script) {
+  const lines = script.replace(/\s+$/, '').split('\n');
+  const statements = [];
+  let chunk = '';
+  for (const line of lines) {
+    chunk = chunk ? `${chunk}\n${line}` : line;
+    if (onlyComments(chunk)) {
+      chunk = '';
+      continue;
+    }
+    if (/\\\s*$/.test(chunk) || !bashAccepts(chunk)) continue;
+    statements.push(chunk);
+    chunk = '';
+  }
+  if (chunk.trim()) statements.push(chunk);
+  return statements;
+}
+
+/** Where GitHub runs a step: its own directory, its job's default, the root. */
+export function stepDirectory(step, job) {
+  return (
+    step['working-directory'] ??
+    job?.defaults?.run?.['working-directory'] ??
+    '.'
+  );
+}
+
+/**
+ * Hosted git reads carry the job token through the workflow's GIT_READ helper.
+ * A local checkout uses its own access, so preflight replays the plain command.
+ * @param {{ run?: unknown, env?: Record<string, unknown> }} step
+ */
+export function localGitRead(step) {
+  const { GIT_READ_TOKEN: _token, ...env } = step.env ?? {};
+  const run = typeof step.run === 'string' ? step.run : '';
+  return { run: run.replaceAll('bash -c "$GIT_READ" git ', 'git '), env };
 }

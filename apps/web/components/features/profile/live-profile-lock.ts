@@ -15,7 +15,6 @@ export const LIVE_PROFILE_JOURNEYS = [
   'custom-amount',
   'contact',
   'menu',
-  'credits',
   'cookie-consent',
   'cookie-preferences',
 ] as const;

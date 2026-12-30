@@ -698,7 +698,7 @@ canonical semantic or hit-target treatment; the icon itself is not decorated.
 | Inner cards | 10px |
 | Nested cards | 8px |
 | App item | 8px |
-| App menu | 8px |
+| App menu | 16px surface, 4px inset, 12px rows |
 | App shell frame | 12px |
 | App control | 9999px (pill) |
 
@@ -765,20 +765,13 @@ These are surface-side aliases of `--ds-motion-*` tokens (DS_FOUNDATION_V1).
   and encode it in the surface's executable interaction contract or focused
   behavior test. Editing after voice capture is a recovery path; successful
   capture submits on its finishing activation.
-- Press feedback uses the shared `--scale-press` token. The canonical value is
-  `0.98`: enough tactile response to register without visible shrink or jump.
-  **SoT lock (Drift W1 / T0.5):** web `design-system.css` owns `--scale-press:
-  0.98`; iOS/macOS must project the same value (native implementation track
-  T4.1). `0.96` and hardcoded active scales are forbidden forks.
-- Press compression is opt-in. Use it only when an action has no immediate
-  visible response; dropdowns, accordions, tabs, toggles, and rail controls
-  already communicate their state change and must stay geometrically static.
-- Shared interactive primitives apply the token once when opted in. Feature
-  code must not add its own `whileTap` scale or hardcoded active scale.
+- A press never scales (Tim 2026-12-27, JOV-18359). Every clickable darkens a
+  touch through the shared `press` utility and keeps its size and place. Feature
+  code must not add a `whileTap` or active scale, through a token or not.
 - Hover and focus feedback do not scale controls. Use semantic surface, text,
   border, opacity, or shadow changes that preserve geometry.
-- `prefers-reduced-motion: reduce` disables press transforms. Components that
-  intentionally opt out use the shared Button `static` contract.
+- `prefers-reduced-motion: reduce` drops the press fade and keeps the darken.
+  Components that intentionally opt out use the shared Button `static` contract.
 
 **Rule of thumb:** if the user's eye has to track the move (panel sliding in,
 surface growing), it's cinematic. If the user notices it only as feedback
@@ -961,8 +954,10 @@ The December 1 sizing decision ([JOV-6220](https://linear.app/jovie/issue/JOV-62
 supersedes the earlier blanket 28px CTA rule. Measure the visible box, the
 44px minimum mobile hit target, and the focus ring independently. CTA labels
 use medium (`--font-weight-medium` / 510) and the pill radius remains 999.
-JOV-12567 and JOV-12664 own implementation of the shared control and logo
-contracts, respectively.
+All text size aliases share the 32px minimum, including the passkey action on
+`/ovie/connect`. Allow enlarged labels to grow. Use the header preset only for
+controls in a header slot, with 2px above and below. The slot does not set
+the title bar height. A 32px action fits a 40px row with 4px on each side.
 
 #### Focused task-action hierarchy
 
@@ -1045,7 +1040,7 @@ playback footer whose 44px row puts the account mark and 28px artwork at x32.
 | Hover | `oklch(96.2% 0.003 260)` | `rgba(255,255,255,0.022)` |
 | Selected | `oklch(94.8% 0.006 260)` | `rgba(255,255,255,0.048)` |
 
-**Geometry (Drift DRI-21 / taste #7, 2026-11-21):** one table row height and one header treatment. Rows use `VirtualizedTableRow` / `presets.tableRow` at **`rowMode='dense'` (32px row / 24px cell content)**. Headers use `UnifiedTableHeader` / `TableHeaderRow` at **`presets.tableHeaderRow` (`h-8` / 32px)** with `presets.tableHeaderCell`. Do not add parallel densities, pixel `rowHeight={N}` callsites, or one-off header row height classes. Owner: `apps/web/components/organisms/table` (not `@jovie/ui`).
+**Geometry (Drift DRI-21 / taste #7, 2026-11-21):** one table row height and one header treatment. Rows use `VirtualizedTableRow` / `presets.tableRow` at **`rowMode='compact'` (40px row / 32px cell content)** across the app and admin. Loading rows and scroll estimates share the dimensions in `lib/constants/layout.ts`. Phone lists use 48px rows with two lines of text. Headers use `UnifiedTableHeader` / `TableHeaderRow` at **`presets.tableHeaderRow` (`h-8` / 32px)** with `presets.tableHeaderCell`. Do not add parallel densities, pixel `rowHeight={N}` callsites, or one-off header row height classes. Owner: `apps/web/components/organisms/table` (not `@jovie/ui`).
 
 ### Chat Agent Activity (Tool-Call Rows)
 
@@ -1053,14 +1048,14 @@ Quiet tool-call / streaming activity in the chat transcript is a first-class Sys
 
 | Property | Token / class | Notes |
 |----------|---------------|-------|
-| Indent | `--system-b-chat-activity-indent` (`space-4`) | One rhythm step in from prose left edge |
+| Line | One working line per turn | The turning O, the running step's name and whole seconds; settles to "3 steps, 8s" with the steps behind it |
 | Size | `--system-b-chat-activity-size` (`text-xs`) | One step below chat body (`text-app`) |
 | Weight | `--system-b-chat-activity-weight` (`font-weight-book` / 450) | Lighter than prose |
 | Color | `--system-b-chat-activity-color` (secondary text) | Meta uses tertiary |
 | Surface | `.system-b-chat-activity-feed` + `.system-b-chat-activity-row` | No borders, no nested cards |
 | Motion | spin token + `prefers-reduced-motion` | Running icon only; duration tokens |
 
-**Do:** group consecutive tool steps into one indented activity run; reserve row min-height so body/next-step text does not shift layout.
+**Do:** group consecutive tool steps into one working line, with a failed step opening itself; reserve row min-height so body/next-step text does not shift layout.
 
 **Don't:** give activity rows `font-semibold`, primary text color, or full-width card chrome. Interactive empty-state CTAs stay on `.system-b-chat-action-card` (elevated). Artifact / confirm result cards use `.system-b-chat-tool-surface*`.
 
@@ -1323,7 +1318,7 @@ for the canonical CSS + Tailwind references.
 | `apps/web/design/tokens.json` | **Machine-readable base-token source** — compiler-owned brand, gray, and radius values plus explicit migration divergences; accent hexes project ZiaWI |
 | `design.tokens.json` (repo root) | **Phase 2 write-SoT target** — today a generated export (`pnpm design:tokens:export`); Tim owns flip timing; never hand-edit |
 | `apps/web/styles/generated/design-tokens.css` | **Generated base-token emitter** — CSS projection of `design/tokens.json`; never hand-edit |
-| `apps/web/styles/design-system.css` | **Live semantic emitter** — imports generated base tokens and projects unmigrated semantic/color properties; color hex must match ZiaWI; owns `--scale-press: 0.98` |
+| `apps/web/styles/design-system.css` | **Live semantic emitter** — imports generated base tokens and projects unmigrated semantic/color properties; color hex must match ZiaWI |
 | `apps/web/styles/linear-tokens.css` | Deprecated `--linear-*` marketing extract — shrink-only; no new tokens |
 | `apps/web/styles/theme.css` | Feature accents & animations only |
 | `apps/web/app/globals.css` | Tailwind registration + shared utilities |

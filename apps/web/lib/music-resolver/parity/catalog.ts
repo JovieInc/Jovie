@@ -6,6 +6,7 @@ import {
   CHARTMETRIC_SCORE_BLOCKER,
   FRESHNESS_BLOCKER,
   METERING_BLOCKER,
+  MUSICBRAINZ_DATA_LICENSE_URL,
   MUSICFETCH_AGGREGATOR_BLOCKER,
   MUSICFETCH_DOCS_URL,
   MUSICFETCH_DOCUMENTED_SERVICES,
@@ -18,6 +19,10 @@ import {
   SOCIALBLADE_OPAQUE_BLOCKER,
   SOCIALBLADE_RIGHTS_BLOCKER,
   STORY_ENGINE_BLOCKER,
+  TIDAL_DEVELOPER_TERMS_URL,
+  TIDAL_OEMBED_IDENTITY_BLOCKER,
+  YOUTUBE_OEMBED_IDENTITY_BLOCKER,
+  YOUTUBE_OEMBED_TERMS_URL,
 } from './permissions';
 import { SOCIALBLADE_DOC_URL, SOCIALBLADE_ROWS } from './socialblade-rows';
 import type {
@@ -40,6 +45,7 @@ export const REQUIRED_LOCAL_PASS_IDS = [
   'jovie:upstream-error-not-success',
   'jovie:ambiguous-remix-not-success',
   'jovie:musicfetch-dormant-not-renewal',
+  'jovie:musicbrainz-cc0-isrc-cache',
 ] as const;
 
 function probeEntry(
@@ -171,6 +177,13 @@ export function buildCatalog(): readonly CatalogEntry[] {
       'ambiguous-remix-not-success'
     ),
     probeEntry(
+      'jovie:musicbrainz-cc0-isrc-cache',
+      'jovie',
+      'MusicBrainz ISRC recording cache is a CC0 core-data copy',
+      MUSICBRAINZ_DATA_LICENSE_URL,
+      'musicbrainz-cc0-isrc-cache'
+    ),
+    probeEntry(
       'jovie:musicfetch-dormant-not-renewal',
       'jovie',
       'Missing MusicFetch token does not open a renewal',
@@ -232,6 +245,22 @@ export function buildCatalog(): readonly CatalogEntry[] {
       MUSICFETCH_DOCS_URL,
       'access-blocked',
       PRODUCTION_CERTIFICATION_BLOCKER
+    ),
+    blockedEntry(
+      'jovie:youtube-oembed-identity',
+      'jovie',
+      'YouTube oEmbed identity acquisition',
+      YOUTUBE_OEMBED_TERMS_URL,
+      'rights-blocked',
+      YOUTUBE_OEMBED_IDENTITY_BLOCKER
+    ),
+    blockedEntry(
+      'jovie:tidal-oembed-identity',
+      'jovie',
+      'Tidal oEmbed identity acquisition',
+      TIDAL_DEVELOPER_TERMS_URL,
+      'rights-blocked',
+      TIDAL_OEMBED_IDENTITY_BLOCKER
     ),
   ];
 

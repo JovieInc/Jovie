@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuthSafe } from '@/hooks/useJovieAuth';
+import { isAiRefusalErrorCode } from '@/lib/ai/gateway-errors';
 import { validateAudioUpload } from '@/lib/audio/constants';
 import type { AudioEntityInference } from '@/lib/chat/infer-audio-entity';
 import {
@@ -18,7 +19,7 @@ import {
   isMediaLifecycleState,
   type MediaLifecycleState,
 } from '@/lib/media/lifecycle';
-import type { FileUIPart } from '../types';
+import type { ChatError, FileUIPart } from '../types';
 import {
   type AudioUploadResult,
   type FileConfirmationRetry,
@@ -75,6 +76,8 @@ export interface PendingFile {
 interface UseChatFileAttachmentsOptions {
   /** Max files per batch from the user's plan. Null = unlimited. */
   readonly fileUploadLimit?: number | null;
+  /** A turn the AI refused puts its uploaded files back in the composer. */
+  readonly chatError?: ChatError | null;
   readonly onError: (message: string) => void;
   readonly onAudioUploaded?: (result: AudioUploadResult) => void;
   readonly disabled?: boolean;
@@ -359,6 +362,7 @@ function markCandidatesForPlanQuota(
 
 export function useChatFileAttachments({
   fileUploadLimit = null,
+  chatError = null,
   onError,
   onAudioUploaded,
   disabled = false,
@@ -374,6 +378,7 @@ export function useChatFileAttachments({
 
   const addFilesRef = useRef<(files: FileList | File[]) => void>(() => {});
   const pendingFilesRef = useRef(pendingFiles);
+  const removedUploadsRef = useRef(new Map<string, PendingFile>());
   const generationRef = useRef(0);
   const uploadControllersRef = useRef(new Map<string, AbortController>());
 
@@ -627,11 +632,29 @@ export function useChatFileAttachments({
     const file = pendingFilesRef.current.find(pending => pending.id === id);
     if (file?.previewUrl?.startsWith('blob:'))
       URL.revokeObjectURL(file.previewUrl);
+    // The local preview is gone now; the uploaded copy still works.
+    if (file?.blobUrl)
+      removedUploadsRef.current.set(file.blobUrl, {
+        ...file,
+        previewUrl: file.blobUrl,
+      });
     pendingFilesRef.current = pendingFilesRef.current.filter(
       file => file.id !== id
     );
     setPendingFiles(pendingFilesRef.current);
   }, []);
+
+  useEffect(() => {
+    if (!isAiRefusalErrorCode(chatError?.errorCode)) return;
+    const restored = (chatError?.failedFiles ?? []).flatMap(({ url }) => {
+      const file = removedUploadsRef.current.get(url);
+      removedUploadsRef.current.delete(url);
+      return file ? [file] : [];
+    });
+    if (restored.length === 0) return;
+    pendingFilesRef.current = [...restored, ...pendingFilesRef.current];
+    setPendingFiles(pendingFilesRef.current);
+  }, [chatError]);
 
   const clearFiles = useCallback(() => {
     generationRef.current += 1;
@@ -644,6 +667,7 @@ export function useChatFileAttachments({
         URL.revokeObjectURL(file.previewUrl);
     }
     pendingFilesRef.current = [];
+    removedUploadsRef.current.clear();
     setPendingFiles([]);
   }, []);
 

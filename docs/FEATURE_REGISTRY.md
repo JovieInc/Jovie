@@ -65,7 +65,7 @@ create rollout flags, billing entitlements, or admin certification items.
 | Smart Links | Vanity URLs / content slugs | Shipped | Free+ | None | Custom slug support |
 | Smart Links | Auto DSP detection & linking | Shipped | Free+ | None | MusicFetch integration |
 | Smart Links | "Use This Sound" pages | Shipped | Free+ | None | /{username}/{slug}/sounds — TikTok, Reels, Shorts |
-| Smart Links | Spotify pre-save campaigns | Shipped (internal v1 default-on) | Free+ | Former key: `smartlink_pre_save_campaigns` | Product rollout flag defaults on |
+| Smart Links | Native Spotify pre-save | Not offered (decision, Dec 26, 2026) | None | Former key: `smartlink_pre_save_campaigns` | No button calls it; the callback, daily job and stored tokens remain until removal is ordered |
 | Release Workflows | Auto-sync from Spotify | Shipped | Free+ | None | Base ingestion flow |
 | Release Workflows | Manual release creation | Shipped | Free+ | None | Entitlement-backed (`canCreateManualReleases`) |
 | Release Workflows | Pre-release and countdown pages | Shipped | Pro+ | None | Entitlement-backed (`canAccessFutureReleases`) |
@@ -90,7 +90,7 @@ create rollout flags, billing entitlements, or admin certification items.
 | Monetization (Planned) | Machine-access revenue share (Pay Per Crawl) | Planned | Pro+ | None | Gated on Cloudflare Pay Per Crawl beta — attribution ledger + Stripe Connect payouts (#12749). Consent/tax/payout decision package: [machine-access-revenue-share-compliance.md](product/machine-access-revenue-share-compliance.md) (JOV-3831); policy constants `apps/web/lib/monetization/machine-access-payout-policy.ts` |
 | Monetization (Planned) | x402-paid artist datasets / MCP tools | Planned | Pro+ | None | Gated on Cloudflare Monetization Gateway access — spike #12750 |
 | Growth | Contact / subscriber capture | Shipped | Free+ | None | Contact limit varies by plan (100 / unlimited) |
-| Growth | Contact export | Shipped | Pro+ | None | Entitlement-backed (`canExportContacts`) |
+| Growth | Contact export | Shipped | Every plan | None | Entitlement-backed (`canExportContacts`), on for every plan |
 | Growth | Fan CRM | Shipped | Pro+ | None | Contact management dashboard |
 | Growth | Release notifications | Shipped | Free+ | None | Entitlement-backed (`canSendNotifications`) |
 | Monetization | Tips & payments (Venmo) | Shipped | Pro+ | None | Venmo today, Stripe Connect coming |
@@ -152,7 +152,6 @@ The source defaults below are preserved in this slice.
 | `JOVIE_WORK_NAV` | `false` | Remove discoverability gate in favor of supported Work destination; preserve execution admission. |
 | `MERCH_MVP` | `true` | Remove product rollout gate; retain commerce/fulfillment incident stops and paid entitlements. |
 | `ONBOARDING_WOW_TASK_QUEUE` | `true` | Keep onboarding task-queue incident stop (JOV-3988). |
-| `PAID_WELCOME_EMAIL` | `false` | Keep founder first-send/transactional-delivery stop (JOV-6445). |
 | `PLAYLIST_ENGINE` | `true` | Keep scheduled playlist-generation provider-work stop; cron auth/budgets remain. |
 | `PROFILE_SEARCH_MONITORING` | `false` | Keep provider runner enable/stop; preserve scheduler, provider-health and budget controls. Do not flip its default or delete its live enable override. |
 | `RELEASE_PLAN_DEMO` | `false` | Delete mock demo route or replace only with real accepted behavior; never enable the mock in production. |

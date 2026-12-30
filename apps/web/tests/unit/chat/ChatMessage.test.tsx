@@ -195,7 +195,7 @@ describe('ChatMessage', () => {
     expect(screen.queryByTestId('chat-user-bubble')).toBeNull();
   });
 
-  it('renders thinking as a compact live typing bubble', () => {
+  it('renders thinking as a compact live working line', () => {
     const messageProps = {
       id: 'assistant-thinking',
       role: 'assistant' as const,
@@ -207,15 +207,15 @@ describe('ChatMessage', () => {
 
     const loading = screen.getByTestId('chat-loading-indicator');
     expect(loading).toHaveClass('system-b-chat-loading-indicator');
-    expect(screen.getByTestId('chat-typing-bubble')).toHaveClass(
-      'system-b-chat-typing-bubble'
+    expect(loading).toHaveTextContent('Thinking');
+    expect(loading.querySelector('[data-jo-state="thinking"]')).toHaveAttribute(
+      'height',
+      '16'
     );
-    expect(loading.querySelectorAll('.system-b-chat-typing-dot')).toHaveLength(
-      3
-    );
+    expect(screen.getByRole('status')).toHaveAttribute('aria-live', 'polite');
   });
 
-  it('keeps the typing bubble while streaming before any renderable content arrives (#11921)', () => {
+  it('keeps the working line while streaming before any renderable content arrives (#11921)', () => {
     // pending→streaming flips isThinking off before the first token lands;
     // the reply row must keep the live bubble instead of collapsing to blank.
     const messageProps = {
@@ -229,10 +229,10 @@ describe('ChatMessage', () => {
     fastRender(<ChatMessage {...messageProps} />);
 
     expect(screen.getByTestId('chat-loading-indicator')).toBeInTheDocument();
-    expect(screen.getByTestId('chat-typing-bubble')).toBeInTheDocument();
+    expect(screen.getByText('Thinking')).toBeInTheDocument();
   });
 
-  it('replaces the typing bubble with the reply once streamed content arrives', () => {
+  it('replaces the working line with the reply once streamed content arrives', () => {
     const messageProps = {
       id: 'assistant-streaming-content',
       role: 'assistant' as const,
@@ -285,7 +285,7 @@ describe('ChatMessage', () => {
     expect(copyButton.querySelector('.system-b-chat-copy-icon')).toBeTruthy();
   });
 
-  it('renders one generic tool as an indented subordinate activity row without card chrome', () => {
+  it('renders one generic tool as an activity line without card chrome', () => {
     // Unconfirmed tool rows are hidden by default; layout is checked in verbose mode.
     window.localStorage.setItem('jovie:chat-verbose', '1');
     const messageProps = {
@@ -308,7 +308,7 @@ describe('ChatMessage', () => {
     const statusRow = screen.getByTestId('tool-status-row');
     expect(feed).toHaveClass('system-b-chat-activity-feed');
     expect(feed).toHaveAttribute('data-tool-count', '1');
-    expect(statusRow).toHaveClass('system-b-chat-activity-row');
+    expect(statusRow).toHaveClass('system-b-chat-working-label');
     expect(statusRow.className).not.toContain('rounded-xl');
     expect(statusRow.className).not.toContain('border');
     expect(
@@ -317,7 +317,7 @@ describe('ChatMessage', () => {
     expect(screen.queryByTestId('tool-activity-timeline-line')).toBeNull();
   });
 
-  it('connects multiple generic tools with timeline lines in one quiet activity run', () => {
+  it('opens the step list when a call fails', () => {
     // Unconfirmed tool rows are hidden by default; layout is checked in verbose mode.
     window.localStorage.setItem('jovie:chat-verbose', '1');
     const messageProps = {
@@ -347,13 +347,7 @@ describe('ChatMessage', () => {
     expect(feed).toHaveClass('system-b-chat-activity-feed');
     expect(feed).toHaveAttribute('data-tool-count', '2');
     expect(screen.getAllByTestId('tool-status-row')).toHaveLength(2);
-    const timelineLines = screen.getAllByTestId('tool-activity-timeline-line');
-    expect(timelineLines).toHaveLength(2);
-    expect(timelineLines[0]).toHaveAttribute('data-edge', 'first');
-    expect(timelineLines[1]).toHaveAttribute('data-edge', 'last');
-    expect(timelineLines[0]).toHaveClass('system-b-chat-activity-timeline');
-    expect(screen.getByText("Couldn't send your feedback")).toBeInTheDocument();
-    expect(screen.getByText('Feedback failed.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { expanded: true })).toBeInTheDocument();
   });
 
   it('renders merch option artifacts with selectable option cards', () => {

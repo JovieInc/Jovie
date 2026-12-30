@@ -71,11 +71,28 @@
 .identityContainer {
   container-type: inline-size;
 }
+/* Center the badge inside the fixed cell. */
+.identityContainer .table [data-table-cell-content="stable"] {
+  display: flex;
+  align-items: center;
+}
+
+/* The sort button adds its own inset inside the padded header cell. */
+.identityContainer th.identityNameColumn button {
+  margin-inline-start: -1px;
+  padding-inline-start: 0;
+}
+
+/* Match the badge's 14px icon and 6px gap, including the sort button border. */
+.identityContainer th.statusColumn button {
+  padding-inline-start: calc(1.25rem - 1px);
+}
+
 @container (max-width: 639px) {
   .identityContainer .table {
-    /* Match the 44px person row and its two-line cell budget. */
-    --table-row-height: 2.75rem !important;
-    --table-cell-content-height: 2.25rem !important;
+    /* Match the 48px phone row and its two-line cell budget. */
+    --table-row-height: var(--phone-list-row-height) !important;
+    --table-cell-content-height: 2.5rem !important;
     table-layout: auto;
   }
   .identityContainer .table :global(.system-b-table-row-height) {
@@ -98,11 +115,12 @@
   }
   .identityContainer .identityLabel {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) fit-content(60%);
     grid-template-rows: 1rem 1rem;
     width: 100%;
   }
-  .identityContainer .identityLabel > :first-child {
+  .identityContainer .identityLabel > :first-child,
+  .identityContainer .identityLabel > :first-child > :first-child {
     width: auto;
     font-size: var(--text-app);
     line-height: 1rem;
@@ -112,7 +130,6 @@
     padding-inline: 0.75rem;
   }
   .identityContainer .identityLabel > [data-testid="presence-page-identity"] {
-    max-width: 5rem;
     line-height: 1rem;
   }
   .identityContainer .mobileStatus {
@@ -122,6 +139,8 @@
   }
   .identityContainer .mobileStatus > span {
     min-height: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     line-height: 1rem;
     white-space: nowrap;
   }
@@ -130,8 +149,5 @@
 @container (max-width: 360px) {
   .identityContainer .profilePhoto {
     display: none;
-  }
-  .identityContainer .identityLabel > [data-testid="presence-page-identity"] {
-    max-width: 3rem;
   }
 }

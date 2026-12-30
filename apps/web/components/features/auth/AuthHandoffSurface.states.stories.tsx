@@ -82,6 +82,8 @@ export const RtlOverflow: Story = {
     ),
   },
   play: async () => {
-    await expect(screen.getByText('العودة إلى Jovie')).toBeVisible();
+    await expect(
+      screen.getByRole('button', { name: 'العودة إلى Jovie' })
+    ).toBeVisible();
   },
 };

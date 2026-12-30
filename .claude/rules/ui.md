@@ -224,7 +224,7 @@ export function MyComponent({ title, children, onAction }: MyComponentProps) {
 
 A card is any box that sets content apart with its own fill, border or shadow. The default is no card: content sits flat on its surface and is grouped by space and type. A divider appears only when truly needed, and it fades out at both ends ([taste sheet](../../docs/design-system/TASTE.md) rule 13); existing hairlines are the baseline, so add none. A card is allowed only when the box says something true about the object inside it. The five allowed intents:
 
-1. `transient`: it appears and goes away (toast, popover, menu, dialog, hover preview, inline notice the user dismisses).
+1. `transient`: it appears and goes away (toast, popover, menu, dialog, hover preview, inline notice the user dismisses). A row docked in the sidebar is not one of these: it sits there until dealt with, so it stays flat until you point at it. What's new is the one sidebar card, with its picture and no border.
 2. `movable`: the user drags, reorders, pins or dismisses the object (kanban card, sortable row, draggable chip).
 3. `collection`: one of a set of peer objects the user browses or compares (carousel, gallery, grid of releases or artists, pricing tiers, opportunity cards).
 4. `selectable`: the whole box is one target that opens or selects one entity (option card, link card).
@@ -392,7 +392,10 @@ Hard product and marketing rules from `DESIGN.md`. Not aesthetic taste.
   except the header CTA pill: 18px on the wordmark x-height band (Tim,
   2026-12-05 05:37Z: "the cta button needs to match it as one continuous bar for
   the most optical weight minus the j"). The 44px target stays.
-- The header wordmark is 24px, the O opening into "Jovie" (Tim, 2026-12-04), and shares the control alignment. The standalone O mark stays 32px. Tokens: `--mk-wordmark-height`, `--mk-header-height` (64px).
+- The logo is the name alone: its o is the mark. The mark alone is for app
+  icons and spots too tight for the name. Never both side by side (Tim,
+  2026-12-23, JOV-17949).
+- The header wordmark is 24px, with no reveal or motion, and shares the control alignment. The standalone O mark stays 32px. Tokens: `--mk-wordmark-height`, `--mk-header-height` (64px).
 - Decorative icons and emoji have no border, ring, circle, or badge container.
 - Reuse one canonical component family; encode supported states as variants and
   consume instances. Do not create route-local masters.
@@ -438,9 +441,9 @@ tertiary, ghost, or `PageToolbarActionButton` treatment.
 
 ### Tables and lists (Linear parity)
 
-Measured against Linear's list (40-44px rows, 13px medium titles, tertiary meta, dot-or-icon status, hairline label pills, no row numbers, no empty columns).
+Measured against Linear's list (40px rows, 13px medium titles, tertiary meta, dot-or-icon status, hairline label pills, no row numbers, no empty columns).
 
-- Row height: user-facing rows are at least 40px (`rowMode='compact'`, single line) and 44px (`list`) or taller for two-line content. `dense` (32px) is for admin/debug tools only. `table-density-contract.test.tsx` ratchets `dense`/`rowHeight={32}` call sites down to 0.
+- Row height: use `rowMode='compact'` for every table, including admin. The shared geometry in `apps/web/lib/constants/layout.ts` sets 40px for loaded rows, skeletons and scroll estimates. Headers stay 32px. Phone lists use 48px rows with two lines of text.
 - Type: primary cell text is `system-b-table-primary-text` (13px) `font-medium text-primary-token`; secondary and meta text is `text-app` (12px) `text-tertiary-token`. Row-mode custom properties own row height; cells set horizontal padding only.
 - Status is quiet: a dot or icon plus text (`StatusCell`), never a filled pill. Pills are for labels and tags only: hairline, no fill, at most 20px tall (`TableBadge`). Keep semantic color on the dot/icon/text.
 - No row-number column on user-facing tables. `rowNumber` is for admin/debug tables only.
@@ -487,6 +490,12 @@ absent.
 - **Composite fields (prefix/suffix, search pill, composer) use `CompositeField`**, which owns the radius-following focus ring. Never a raw `outline`/`ring-0` on the inner input (`lint-composite-field.mjs`).
 - Rendered counterpart: `tests/e2e/marketing-noise-budget.spec.ts` (text-layer budget, icon tiles, "Step N") with deliberate-red cases for the vision critic.
 - **Imagery and hero frames pass the taste critic before done** (`scripts/vision/taste-critic.mjs`, any agent: [TASTE_LIBRARY](../../docs/design-system/TASTE_LIBRARY.md#retrieval-critic)). A `kill` or `fix` is fixed at the source, never shipped.
+
+### Email: One Layout, One Button (JOV-17955)
+
+- Every email builder composes `apps/web/lib/email/layout.ts` (`renderEmailLayout` plus its helpers). No builder writes its own HTML chrome, inline styles or colours; `apps/web/lib/email/theme.ts` picks every colour from the canonical design tokens (`apps/web/design/tokens.json`), so no email file holds a hex literal.
+- One sentence-case heading, one pill button (black on light, white on dark), quiet footer. Fan email uses `sender: { kind: 'artist' }`, which adds the single "Powered by Jovie" line.
+- Guard: `apps/web/tests/unit/lib/email/email-layout-guard.test.ts`. A new builder joins the case list in that test with a demo-artist build.
 
 ### Copy Is the Message, Never the Brief
 
@@ -591,7 +600,7 @@ This is the subtraction principle applied specifically to container boundaries. 
 
 - Hover states must not move layout or shift components without a product reason.
 - Do **NOT** use `translate`, `scale`, lift-on-hover, or floating-card motion on buttons, cards, screenshots, auth surfaces, or marketing panels as a default polish move.
-- Every clickable presses through the shared `press` utility (scale `--scale-press` and a slight darken on pointer down, spring release, darken only under reduced motion; disabled, static and busy never press). No ripple, no hardcoded press scale; see `motion.md` Press feedback.
+- Every clickable presses through the shared `press` utility (a slight darken on pointer down and nothing else; disabled, static and busy never press). Never scale on press, no ripple; see `motion.md` Press feedback.
 - Menus, panels, drawers, and sidebars may use intentional `translate`/`scale` motion for open/close because the movement communicates spatial state.
 - Prefer background-color, border-color, text-color, opacity, or shadow changes for hover feedback.
 - If motion is necessary because the UI is directly manipulating something spatial, it must be intentional and clearly tied to that interaction.

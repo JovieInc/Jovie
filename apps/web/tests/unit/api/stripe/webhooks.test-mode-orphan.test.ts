@@ -81,6 +81,53 @@ describe('/api/stripe/webhooks - owner not found', () => {
     expect(mockCaptureCriticalError).not.toHaveBeenCalled();
   });
 
+  it('records a live refund with no remaining exposure under the lease', async () => {
+    const request = await ownerMissingRequest(true);
+    const { ownerNotFoundError } = await reconciliation();
+    mockConstructEvent.mockReturnValue({
+      id: 'evt_settled',
+      type: 'charge.refunded',
+      livemode: true,
+      created: Math.floor(Date.now() / 1000),
+      data: { object: { id: 'ch_settled', refunded: true } },
+    });
+    mockHandlerHandle.mockRejectedValue(
+      ownerNotFoundError('User not found', {
+        userId: 'user_deleted',
+        refundSettled: true,
+      })
+    );
+    const response = await (await getPost())(request);
+    expect(response.status).toBe(200);
+    expect(mockDbUpdateSet).toHaveBeenCalledWith(
+      expect.objectContaining({
+        processedAt: expect.any(Date),
+        reconciliationReason: 'settled_live_orphan',
+        reconciliationContext: expect.objectContaining({
+          livemode: true,
+          cause: 'owner_not_found',
+        }),
+      })
+    );
+    expect(mockCaptureCriticalError).not.toHaveBeenCalled();
+  });
+
+  it('keeps a previously flagged live orphan on the repair list without paging twice', async () => {
+    mockDbUpdateSet.mockImplementationOnce(() => ({
+      where: vi.fn(() => ({
+        returning: vi.fn(async () => [
+          { id: 'webhook-1', reconciliationReason: 'owner_not_found' },
+        ]),
+      })),
+    }));
+    const response = await (await getPost())(await ownerMissingRequest(true));
+    expect(response.status).toBe(200);
+    expect(mockDbUpdateSet).toHaveBeenCalledWith(
+      expect.objectContaining({ reconciliationStatus: 'needs_reconciliation' })
+    );
+    expect(mockCaptureCriticalError).not.toHaveBeenCalled();
+  });
+
   it('flags a livemode event for reconciliation and alerts, without marking it processed', async () => {
     const response = await (await getPost())(await ownerMissingRequest(true));
 
@@ -98,7 +145,7 @@ describe('/api/stripe/webhooks - owner not found', () => {
     expect(mockDbUpdateSet).not.toHaveBeenCalledWith(
       expect.objectContaining({ processedAt: expect.any(Date) })
     );
-    expect(mockCaptureCriticalError).toHaveBeenCalledWith(
+    expect(mockCaptureCriticalError).toHaveBeenCalledExactlyOnceWith(
       'Stripe event needs reconciliation',
       expect.objectContaining({ reason: 'owner_not_found' }),
       expect.objectContaining({ stripeEventId: 'evt_owner_missing_true' })

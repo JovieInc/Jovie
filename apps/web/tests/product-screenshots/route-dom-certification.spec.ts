@@ -27,7 +27,6 @@ import {
 import { registerBlankMediaFixtures } from './route-dom-blank-media-fixtures';
 import {
   axisSection,
-  busyImg,
   certificationScope,
   deploymentId,
   exactBaseUrl,
@@ -58,6 +57,7 @@ import {
   type OpticalViewport,
 } from './route-dom-marketing-optical-grid';
 import { registerMarketingOpticalGridFixtures } from './route-dom-marketing-optical-grid-fixtures';
+import { registerOverlayOnProofFixtures } from './route-dom-overlay-on-proof-fixtures';
 
 // Invariant consumer: JOV-INV-019.
 // Canon evidence: certifies marketing routes and public-profile open states against the rendered DOM.
@@ -309,6 +309,7 @@ test.describe('Route DOM detector deliberate-red fixtures', () => {
 
   registerBlankMediaFixtures();
   registerClassificationFixtures();
+  registerOverlayOnProofFixtures();
 
   test('placeholder-copy: flags common placeholders in text, alt and aria', async () => {
     for (const html of [
@@ -374,21 +375,6 @@ test.describe('Route DOM detector deliberate-red fixtures', () => {
         `<main>${axisSection('center', 'data-axis="center"')}${axisSection('left')}${axisSection('center', 'data-axis="center"')}${axisSection('left')}</main>`
       )
     ).not.toContain('axis-mixing');
-  });
-
-  test('overlay-on-proof: flags a consent banner over section media, not one clear of it', async () => {
-    const media = `<section data-pen-section="proof"><h2>Proof</h2><img src="${busyImg}" width="600" height="400" alt="Product" style="display:block"></section>`;
-    const banner = (pos: string) =>
-      `<aside style="position:fixed;${pos};width:500px;height:220px;background:#222">Cookies</aside>`;
-    await page_ref.setViewportSize({ width: 1000, height: 600 });
-    expect(
-      await kindsOf(`<main>${media}</main>${banner('left:0;bottom:0')}`)
-    ).toContain('overlay-on-proof');
-    expect(
-      await kindsOf(
-        `<main>${media}</main>${banner('left:0;bottom:0').replace('bottom:0', 'top:2000px')}`
-      )
-    ).not.toContain('overlay-on-proof');
   });
 
   test('rejects a one-word last line in a headline', async ({ page }) => {

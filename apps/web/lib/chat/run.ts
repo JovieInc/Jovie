@@ -1,5 +1,4 @@
 import {
-  convertToModelMessages,
   type LanguageModel,
   type ModelMessage,
   pruneMessages,
@@ -52,6 +51,8 @@ import {
 } from '@/lib/chat/prompt-disclosure-guard';
 import { ONBOARDING_SYSTEM_PROMPT } from '@/lib/chat/prompts/onboarding';
 import { resolveChatPromptRegistryEntry } from '@/lib/chat/prompts/registry';
+import { isReplyChunk, type StreamErrorInfo } from '@/lib/chat/reply-started';
+import { modelHistory } from '@/lib/chat/spotify-model-boundary';
 import {
   joinSystemPromptParts,
   type SystemPromptParts,
@@ -256,7 +257,10 @@ export interface ExecuteChatTurnInput {
   /** Telemetry hooks (Sentry in prod, no-op in eval/tests). */
   telemetry?: ChatTelemetry;
   /** Optional durable persistence hook for model stream failures. */
-  onStreamError?: (error: unknown) => PromiseLike<void> | void;
+  onStreamError?: (
+    error: unknown,
+    context: StreamErrorInfo
+  ) => PromiseLike<void> | void;
   /** Optional knowledge retrieval seam for deterministic tests and evals. */
   knowledgeRetriever?: typeof retrieveKnowledgeContext;
   /**
@@ -427,7 +431,7 @@ export async function executeChatTurn(
   // Approved context is sufficient for the pilot; never replay tools or approvals.
   const modelMessages: ModelMessage[] = writingPilot
     ? [{ role: 'user', content: 'Write the approved response.' }]
-    : pruneStaleToolHistory(await convertToModelMessages(uiMessages));
+    : pruneStaleToolHistory(await modelHistory(uiMessages));
 
   // `forceLightModel` is the runtime lever (Statsig `ai_chat_force_light`)
   // that degrades the entire chat surface to the light model during a
@@ -603,6 +607,7 @@ export async function executeChatTurn(
     blockedForDisclosure,
   });
 
+  let replyStarted = false;
   const rawStreamResult = streamText({
     model: blockedForDisclosure
       ? (createStaticTextLanguageModel(
@@ -671,6 +676,9 @@ export async function executeChatTurn(
         chatToolStepLimit: toolStepLimit,
       },
     }),
+    onChunk: ({ chunk }) => {
+      replyStarted ||= isReplyChunk(chunk);
+    },
     onFinish: async ({ steps, text, finishReason }) => {
       // ASS-95: blank artist-facing text soft-recovers at the persist gate
       // (EMPTY_ASSISTANT_REPLY_FALLBACK). Do not abort; log after tool-step-cap
@@ -827,7 +835,7 @@ export async function executeChatTurn(
           },
         });
       }
-      await onStreamError?.(error);
+      await onStreamError?.(error, { replyStarted });
     },
   });
 

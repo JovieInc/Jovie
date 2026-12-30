@@ -1,4 +1,11 @@
-import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -56,6 +63,8 @@ async function createFixture(): Promise<ScreenshotCatalogPaths> {
           imagePath: 'homepage-desktop.png',
           capturedAt: '2026-07-13T00:00:00.000Z',
           gitSha: null,
+          width: 780,
+          height: 1688,
         },
       ],
       null,
@@ -79,6 +88,36 @@ describe('checkScreenshotCatalog', () => {
         publicExportFiles: 1,
       }
     );
+  });
+
+  it('rejects a picture whose real size differs from the manifest', async () => {
+    const paths = await createFixture();
+    const png = Buffer.alloc(24);
+    png.write('\x89PNG\r\n\x1a\n', 'latin1');
+    png.writeUInt32BE(652, 16);
+    png.writeUInt32BE(612, 20);
+    await writeFile(join(paths.catalogDirectory, 'homepage-desktop.png'), png);
+
+    await expect(
+      checkScreenshotCatalog({ paths, scenarios })
+    ).rejects.toMatchObject({
+      violations: [
+        'homepage-desktop: image is 652x612, manifest says 780x1688',
+      ],
+    } satisfies Pick<ScreenshotCatalogIntegrityError, 'violations'>);
+  });
+
+  it('rejects a manifest without sizes, even over LFS pointers', async () => {
+    const paths = await createFixture();
+    const [entry] = JSON.parse(await readFile(paths.manifestPath, 'utf8'));
+    delete entry.width;
+    await writeFile(paths.manifestPath, JSON.stringify([entry]));
+
+    await expect(
+      checkScreenshotCatalog({ paths, scenarios })
+    ).rejects.toMatchObject({
+      violations: ['homepage-desktop: manifest records no image size'],
+    } satisfies Pick<ScreenshotCatalogIntegrityError, 'violations'>);
   });
 
   it('rejects a regular-file public export that copies the catalog bytes', async () => {
@@ -219,6 +258,8 @@ describe('checkScreenshotCatalog', () => {
               : 'homepage-desktop-twin.png',
           capturedAt: '2026-07-13T00:00:00.000Z',
           gitSha: null,
+          width: 780,
+          height: 1688,
         })),
         null,
         2

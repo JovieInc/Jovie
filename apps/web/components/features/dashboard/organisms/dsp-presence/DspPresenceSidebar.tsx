@@ -76,7 +76,7 @@ function SidebarEntityHeader({
   return (
     <EntityHeader
       layout='grid'
-      className='px-3 pb-2 pt-3'
+      className='pb-2 pt-3'
       thumbnail={
         <EntityHeaderThumbnail
           variant='person'
@@ -135,7 +135,7 @@ function SidebarContent({ item }: { readonly item: DspPresenceItem }) {
   const label = PROVIDER_LABELS[item.providerId];
 
   return (
-    <div className='space-y-3 px-3 pb-3'>
+    <div className='space-y-3 pb-3'>
       {item.externalArtistUrl ? (
         <DrawerSection sectionKind='links'>
           <DspQuietRow

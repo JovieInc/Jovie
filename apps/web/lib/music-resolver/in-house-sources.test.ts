@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   lookupSpotifyByIsrc: vi.fn(),
   matchMusicBrainzArtistByName: vi.fn(),
   lookupMusicBrainzArtistsByUrl: vi.fn(),
+  lookupMusicBrainzRecordingsByUrl: vi.fn(),
   spotifyRequestJson: vi.fn(),
 }));
 
@@ -34,6 +35,10 @@ vi.mock('@/lib/discography/provider-links', () => {
       asOutcome(mocks.lookupSpotifyByIsrc(isrc, options)),
   };
 });
+
+vi.mock('@/lib/dsp-enrichment/providers/musicbrainz-recording-url', () => ({
+  lookupMusicBrainzRecordingsByUrl: mocks.lookupMusicBrainzRecordingsByUrl,
+}));
 
 vi.mock('@/lib/spotify/client', () => ({
   isSpotifyAvailable: mocks.isSpotifyAvailable,
@@ -87,6 +92,7 @@ describe('createDefaultInHouseSources', () => {
     mocks.lookupDeezerByIsrc.mockResolvedValue(null);
     mocks.lookupSpotifyByIsrc.mockResolvedValue(null);
     mocks.lookupMusicBrainzReleaseByBarcode.mockResolvedValue(null);
+    mocks.lookupMusicBrainzRecordingsByUrl.mockResolvedValue([]);
     mocks.matchMusicBrainzArtistByName.mockResolvedValue({ status: 'none' });
     mocks.getMusicBrainzArtist.mockResolvedValue(null);
     mocks.lookupMusicBrainzArtistsByUrl.mockResolvedValue([]);
@@ -179,6 +185,28 @@ describe('createDefaultInHouseSources', () => {
         `https://open.spotify.com/track/${SPOTIFY_ID}`
       )
     ).rejects.toThrow('Spotify catalog source unavailable');
+    expect(mocks.spotifyRequestJson).not.toHaveBeenCalled();
+  });
+
+  it('keeps a Spotify URL working from the indexed recording when Spotify is down', async () => {
+    mocks.isSpotifyAvailable.mockReturnValue(false);
+    mocks.lookupMusicBrainzRecordingsByUrl.mockResolvedValue([
+      {
+        id: MBID,
+        title: 'Shape of You',
+        artist: 'Ed Sheeran',
+        isrcs: ['GBAHS1600463'],
+      },
+    ]);
+    const track = await createDefaultInHouseSources().trackByUrl(
+      `https://open.spotify.com/track/${SPOTIFY_ID}`
+    );
+    expect(track).toMatchObject({
+      title: 'Shape of You',
+      artist: 'Ed Sheeran',
+      isrc: null,
+      provenance: 'musicbrainz_url_rel',
+    });
     expect(mocks.spotifyRequestJson).not.toHaveBeenCalled();
   });
 
@@ -383,7 +411,7 @@ describe('createDefaultInHouseSources', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('resolves artist URLs, MBIDs, and recording url-rels', async () => {
+  it('resolves artist URLs and MBIDs', async () => {
     fetchMock.mockResolvedValue(
       json({
         results: [
@@ -422,12 +450,6 @@ describe('createDefaultInHouseSources', () => {
         links: [expect.objectContaining({ provider: 'spotify' })],
       })
     );
-    await expect(sources.urlRelsForIsrc('US-REL-12-34567')).resolves.toEqual([
-      expect.objectContaining({
-        provider: 'spotify',
-        provenance: 'musicbrainz_url_rel',
-      }),
-    ]);
   });
 
   it('returns null or empty results for invalid URLs and upstream failures', async () => {
@@ -444,9 +466,6 @@ describe('createDefaultInHouseSources', () => {
     ).resolves.toBeNull();
     await expect(sources.searchAlbums('Artist', 'Album')).resolves.toEqual([]);
     await expect(sources.artistByMbid(MBID)).rejects.toThrow('offline');
-    await expect(sources.urlRelsForIsrc('US-FAIL-12-34567')).resolves.toEqual(
-      []
-    );
   });
   it('retains storefronts for URL reads and honors explicit territories for searches', async () => {
     const sources = createDefaultInHouseSources();

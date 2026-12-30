@@ -8,14 +8,12 @@ import { waitForHydration } from './utils/smoke-test-utils';
  * Every /api/chat request in this spec carries `x-jovie-e2e-llm-failure: 1`,
  * which the server honors only because the smoke web server runs with
  * `CHAT_LLM_FAILURE_INJECTION=1` (see playwright.config.smoke.ts). The LLM
- * path is skipped entirely; the deterministic script must carry the
- * conversation: greet → artist picker → confirm, with real tool cards and
- * no error UI.
+ * path is skipped entirely; the deterministic script must carry the visitor
+ * from the Who are you? step (JOV-17962) through the no-Spotify path to the
+ * handle card, with real tool cards and no error UI.
  */
 
 test.use({ storageState: { cookies: [], origins: [] } });
-
-const COMPOSER_TEXTAREA = '[aria-label="Chat message input" i]';
 
 async function injectLlmFailureHeader(page: Page) {
   await page.route('**/api/chat', async route => {
@@ -28,13 +26,6 @@ async function injectLlmFailureHeader(page: Page) {
   });
 }
 
-async function sendComposerMessage(page: Page, text: string) {
-  await page.locator(COMPOSER_TEXTAREA).fill(text);
-  const sendButton = page.getByRole('button', { name: 'Send message' });
-  await expect(sendButton).toBeEnabled();
-  await sendButton.click();
-}
-
 test.describe('onboarding chat with the LLM down', () => {
   test.setTimeout(240_000);
 
@@ -43,39 +34,32 @@ test.describe('onboarding chat with the LLM down', () => {
     await injectLlmFailureHeader(page);
   });
 
-  test('deterministic script carries the visitor to the artist picker', async ({
+  test('deterministic script carries the visitor past step 1 to the handle', async ({
     page,
   }) => {
     await page.goto('/start', { waitUntil: 'domcontentloaded' });
     await waitForHydration(page);
 
-    // Turn 1: scripted greeting streams back instead of a 500.
+    const step = page.getByTestId('onboarding-who-step');
+    await expect(step).toBeVisible();
+    await expect(
+      page.getByRole('combobox', { name: 'Who are you?' })
+    ).toBeEditable();
+
+    // The quiet way out goes to the scripted no-Spotify path, not a 500.
     const firstResponse = page.waitForResponse('**/api/chat');
-    await sendComposerMessage(page, 'hey, I want in');
+    await step
+      .getByRole('button', { name: 'Not listed? Start from scratch' })
+      .click();
     const first = await firstResponse;
     expect(first.status()).toBe(200);
     expect(first.headers()['x-fallback-reason']).toBe('injected');
-    expect(first.headers()['x-onboarding-fallback']).toMatch(/^greet:/);
-    await expect(page.getByText(/I'm Jovie/).first()).toBeVisible();
+    expect(first.headers()['x-onboarding-fallback']).toMatch(/^handle:/);
+    await expect(page.getByTestId('onboarding-address-step')).toBeVisible();
 
     // No error UI anywhere.
     await expect(
       page.getByRole('alert').filter({ hasText: 'Message paused' })
     ).toHaveCount(0);
-
-    // Turn 2: the script opens the real artist picker card.
-    const secondResponse = page.waitForResponse('**/api/chat');
-    await sendComposerMessage(page, 'I am Test Artist');
-    const second = await secondResponse;
-    expect(second.status()).toBe(200);
-    expect(second.headers()['x-onboarding-fallback']).toMatch(/^get_artist:/);
-    await expect(page.getByTestId('onboarding-artist-picker')).toBeVisible();
-
-    await expect(
-      page.getByRole('alert').filter({ hasText: 'Message paused' })
-    ).toHaveCount(0);
-
-    // The scripted rail keeps the composer usable for the next turn.
-    await expect(page.locator(COMPOSER_TEXTAREA)).toBeEditable();
   });
 });

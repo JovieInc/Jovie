@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+import { and, sql as drizzleSql, eq } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getCachedAuth } from '@/lib/auth/cached';
@@ -6,6 +6,7 @@ import { getExactProfileAccess } from '@/lib/auth/profile-access';
 import { asConnectorStatusSql } from '@/lib/connectors/db-expressions';
 import { CONNECTOR_PROVIDERS } from '@/lib/connectors/registry';
 import { db } from '@/lib/db';
+import { removeYouTubeData } from '@/lib/db/remove-youtube-data';
 import { connectorAccounts } from '@/lib/db/schema/connectors';
 
 export const runtime = 'nodejs';
@@ -28,6 +29,21 @@ export async function POST(request: Request) {
   if (!access.ok)
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
+  const profileId = parsed.data.creatorProfileId;
+  const scope = and(
+    eq(connectorAccounts.userId, userId),
+    eq(connectorAccounts.creatorProfileId, profileId),
+    eq(connectorAccounts.provider, CONNECTOR_PROVIDERS.youtube)
+  );
+  const [accounts] = await db
+    .select({
+      ids: drizzleSql<
+        string[] | null
+      >`json_agg(${connectorAccounts.providerAccountId})`,
+    })
+    .from(connectorAccounts)
+    .where(scope)
+    .limit(1);
   await db
     .update(connectorAccounts)
     .set({
@@ -37,12 +53,9 @@ export async function POST(request: Request) {
       tokenExpiresAt: null,
       updatedAt: new Date(),
     })
-    .where(
-      and(
-        eq(connectorAccounts.userId, userId),
-        eq(connectorAccounts.creatorProfileId, parsed.data.creatorProfileId),
-        eq(connectorAccounts.provider, CONNECTOR_PROVIDERS.youtube)
-      )
-    );
+    .where(scope);
+  if (accounts?.ids?.length) {
+    await removeYouTubeData(db, profileId, accounts.ids);
+  }
   return NextResponse.json({ ok: true });
 }

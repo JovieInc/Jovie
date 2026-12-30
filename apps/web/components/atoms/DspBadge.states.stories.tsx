@@ -77,3 +77,7 @@ export const Rtl: Story = {
     },
   ],
 };
+
+export const Offline: Story = {
+  args: { entries: [failed, pending] },
+};

@@ -4,12 +4,14 @@ import { type ReactNode, useLayoutEffect, useState } from 'react';
 import { RenderedSidebarFamily } from '@/.storybook/rendered-family';
 import type { DashboardData } from '@/app/app/(shell)/dashboard/actions/dashboard-data';
 import { DashboardDataProvider } from '@/app/app/(shell)/dashboard/DashboardDataContext';
+import { DesktopUpdateControl } from '@/components/organisms/desktop-update/DesktopUpdateControl';
 import {
   Sidebar,
   SidebarContent,
   SidebarProvider,
 } from '@/components/organisms/sidebar';
 import { RuntimeUpdateProvider } from '@/components/shell/RuntimeUpdateProvider';
+import { useDesktopUpdateState } from '@/lib/desktop/useDesktopUpdateState';
 import { AppFlagProvider } from '@/lib/flags/client';
 import { APP_FLAG_DEFAULTS } from '@/lib/flags/contracts';
 import { queryKeys } from '@/lib/queries/keys';
@@ -90,10 +92,23 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
+function UpdateRow() {
+  const control = useDesktopUpdateState();
+  return (
+    <DesktopUpdateControl
+      state={control.state}
+      onDownload={control.download}
+      onRestart={control.restart}
+      onRetry={control.retry}
+    />
+  );
+}
+
 export const RuntimeUpdate: Story = {
   render: () => (
     <RuntimeUpdateProvider>
       <DashboardNav />
+      <UpdateRow />
     </RuntimeUpdateProvider>
   ),
 };

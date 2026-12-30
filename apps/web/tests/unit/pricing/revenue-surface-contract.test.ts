@@ -1,9 +1,9 @@
 /**
  * Revenue-surface contract guard (JOV-7809).
  *
- * The $199 Artist Presence upgrade screen shipped to founder dogfood as a
+ * The $199 Jovie Pro upgrade screen shipped to founder dogfood as a
  * generic SaaS paywall: placeholder preview chrome, divergent plan naming
- * ("Artist Presence" vs "Pro"), contradictory lifecycle copy
+ * ("Jovie Pro" vs "Pro"), contradictory lifecycle copy
  * ("Start free, upgrade anytime" on an already-live free profile), and
  * feature-noun copy instead of outcomes. Nothing failed because no gate
  * covered these invariants.
@@ -20,11 +20,16 @@
  * (sorted by path) so it inherits these checks.
  */
 
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { paywall, paywallFor } from '@/lib/billing/offer/paywall';
 import { ARTIST_VISIBILITY_OFFER, PLAN_PRICES } from '@/lib/config/plan-prices';
-import { ENTITLEMENT_REGISTRY } from '@/lib/entitlements/registry';
+import {
+  ENTITLEMENT_REGISTRY,
+  getEntitlements,
+  PRICING_COMPARISON,
+} from '@/lib/entitlements/registry';
 
 const appRoot = resolve(__dirname, '../../..');
 
@@ -69,9 +74,9 @@ const REVENUE_SURFACE_CONTRACTS: readonly RevenueSurfaceContract[] = [
 
 /** Plan-name literals that must come from canonical truth, not JSX/copy. */
 const HARDCODED_PLAN_NAME_PATTERNS = [
-  /'Artist Presence'/,
-  /"Artist Presence"/,
-  />Artist Presence</,
+  /'Jovie Pro'/,
+  /"Jovie Pro"/,
+  />Jovie Pro</,
   /'Pro'/,
   /"Pro"/,
   />Pro</,
@@ -101,7 +106,7 @@ function readSurface(contract: RevenueSurfaceContract): string {
 
 describe('revenue-surface contract (JOV-7809)', () => {
   it('keeps one canonical plan name across offer truth and the entitlement registry', () => {
-    expect(ARTIST_VISIBILITY_OFFER.pro.displayName).toBe('Artist Presence');
+    expect(ARTIST_VISIBILITY_OFFER.pro.displayName).toBe('Jovie Pro');
     expect(ENTITLEMENT_REGISTRY.pro.marketing.displayName).toBe(
       ARTIST_VISIBILITY_OFFER.pro.displayName
     );
@@ -138,7 +143,7 @@ describe('revenue-surface contract (JOV-7809)', () => {
           ).not.toMatch(pattern);
         }
         expect(source).toMatch(
-          /entitlements\/registry|billing\/offer-truth|config\/plan-prices/
+          /entitlements\/registry|billing\/offer-truth|billing\/offer\/paywall|config\/plan-prices/
         );
       });
 
@@ -164,15 +169,31 @@ describe('revenue-surface contract (JOV-7809)', () => {
 
       if (contract.hasUpgradeCta) {
         it('renders a primary upgrade CTA bound to a checkout/upgrade handler', () => {
-          expect(source).toMatch(/Upgrade to \$/);
+          if (source.includes('paywall.button')) {
+            expect(source).toContain('onClick={handleCheckout}');
+            expect(source).toContain('paywall.terms(price, interval)');
+          } else {
+            expect(source).toMatch(/(?:Upgrade to|Start for) \$/);
+          }
         });
       }
 
       if (contract.hasProfilePreview) {
         it('renders real profile identity, never a fake handle', () => {
-          // The preview must be fed by the actual profile props.
-          expect(source).toMatch(/displayName/);
-          expect(source).toMatch(/avatarUrl/);
+          // The preview must be fed by the actual profile: either the
+          // profile props themselves or the shared artist-page preview,
+          // which renders the live page template from the loaded profile.
+          if (/OfferPreview/.test(source)) {
+            const preview = readFileSync(
+              resolve(appRoot, 'app/onboarding/checkout/OfferPreview.tsx'),
+              'utf8'
+            );
+            expect(preview).toMatch(/previewArtistName\(artist\)/);
+            expect(preview).toMatch(/artist.avatarUrl/);
+          } else if (!/UpgradeProfilePreview/.test(source)) {
+            expect(source).toMatch(/displayName/);
+            expect(source).toMatch(/avatarUrl/);
+          }
           expect(source).not.toMatch(/@\{?['"`]?\s*\}/);
         });
       }
@@ -184,7 +205,7 @@ describe('revenue-surface contract (JOV-7809)', () => {
       resolve(appRoot, 'app/onboarding/checkout/OnboardingCheckoutClient.tsx'),
       'utf8'
     );
-    expect(source).toContain('formatAmount(currentAmount)');
+    expect(source).toContain('formatAmountNoCents(currentAmount)');
     expect(source).not.toMatch(/\$\d+\/mo|\$199/);
   });
 
@@ -193,9 +214,73 @@ describe('revenue-surface contract (JOV-7809)', () => {
       resolve(appRoot, 'app/onboarding/checkout/OnboardingCheckoutClient.tsx'),
       'utf8'
     );
-    // No divergent name branches: both upsell and paid-intent paths must read
-    // the same canonical display name.
-    const nameReads = source.match(/planMarketing\.displayName/g) ?? [];
-    expect(nameReads.length).toBeGreaterThanOrEqual(3);
+    expect(source).toContain('paywall.name');
+    expect(source).toContain('paywall.button');
+    expect(paywall.name).toBe(ENTITLEMENT_REGISTRY.pro.marketing.displayName);
+    expect(paywall.button).toContain(paywall.name);
+    expect(paywall.onPlan).toContain(paywall.name);
+  });
+});
+
+const checkoutClientSourcePath =
+  'app/onboarding/checkout/OnboardingCheckoutClient.tsx';
+
+describe('onboarding upgrade offer', () => {
+  it('keeps the checkout button on neutral primary styling, with no boxes or accent', () => {
+    const source = readFileSync(
+      resolve(appRoot, checkoutClientSourcePath),
+      'utf8'
+    );
+    const checkoutCtaSource = source.match(
+      /<Button\s+[\s\S]*?onClick=\{handleCheckout\}[\s\S]*?<\/Button>/
+    )?.[0];
+    expect(checkoutCtaSource).toBeDefined();
+    expect(checkoutCtaSource).toContain("variant='primary'");
+    expect(checkoutCtaSource).not.toMatch(/bg-accent|variant='accent'/);
+    expect(source).not.toMatch(
+      /ContentSurfaceCard|AppShellFrame|linear-accent/
+    );
+  });
+
+  it('reads prices, plan names and limits from their owners', () => {
+    const source = readFileSync(
+      resolve(appRoot, checkoutClientSourcePath),
+      'utf8'
+    );
+    expect(source).not.toMatch(/Jovie Pro|\$\d|\b(?:180|90|70|30|15)\b/);
+  });
+
+  it('sells only differences from Free that the artist can use', () => {
+    const pro = getEntitlements('pro').limits;
+    const free = getEntitlements('free').limits;
+    const badge = PRICING_COMPARISON.flatMap(group => group.features).find(
+      row => row.name === 'Verified badge'
+    );
+    expect(badge).toMatchObject({ free: false, pro: true });
+    expect(pro.analyticsRetentionDays).toBeGreaterThan(
+      free.analyticsRetentionDays!
+    );
+    expect(pro.aiWeeklyMessageLimit).toBeGreaterThan(
+      free.aiWeeklyMessageLimit!
+    );
+    const { lines } = paywallFor({ canRequestBadge: true });
+    expect(lines).toContainEqual({
+      id: 'messages',
+      title: `${pro.aiWeeklyMessageLimit} AI chat messages a week`,
+      detail: `Free gets ${free.aiWeeklyMessageLimit}`,
+    });
+  });
+
+  it('has the purchase walks press the button the page renders', () => {
+    // A typed-out label breaks only the walk that runs on staging after merge.
+    const walks = resolve(appRoot, 'tests/e2e');
+    const typedOut = readdirSync(walks, {
+      recursive: true,
+      withFileTypes: true,
+    })
+      .filter(entry => entry.isFile() && entry.name.endsWith('.ts'))
+      .map(entry => resolve(entry.parentPath, entry.name))
+      .filter(path => /name: '[^'\n]*\$\d/.test(readFileSync(path, 'utf8')));
+    expect(typedOut).toEqual([]);
   });
 });

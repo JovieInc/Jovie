@@ -40,7 +40,7 @@ export const solutionsArtistsPage = definePage({
       { renderer: 'artist-final-cta', sectionId: 'cta' },
     ],
   },
-  heroVariant: 'split-link-claim',
+  heroVariant: 'f-layout-desktop-screenshot',
   proof: ['product-profile-subscribe-capture'],
   seo: {
     title: 'Music links and listener updates for artists',

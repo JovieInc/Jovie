@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import type { Locator, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { expect, test } from './setup';
 import { waitForHydration } from './utils/smoke-test-utils';
 
@@ -8,7 +8,6 @@ test.use({ storageState: { cookies: [], origins: [] } });
 type StreamChunk = Record<string, unknown>;
 
 const CHAT_PANEL = '[data-testid="onboarding-chat"]';
-const COMPOSER_SURFACE = '[data-testid="chat-composer-surface"]';
 const COMPOSER_TEXTAREA = '[aria-label="Chat message input" i]';
 const TEST_AVATAR_PNG_PATH = join(
   __dirname,
@@ -66,50 +65,23 @@ function collectConsoleFailures(page: Page) {
   return failures;
 }
 
-async function sendComposerMessage(page: Page, text: string) {
-  await page.locator(COMPOSER_TEXTAREA).fill(text);
-  const sendButton = page.getByRole('button', { name: 'Send message' });
-  await expect(sendButton).toBeEnabled();
-  await sendButton.click();
+async function pickOnStepOne(page: Page, name: string) {
+  const who = page.getByRole('combobox', { name: 'Who are you?' });
+  await expect(who).toBeEditable();
+  await who.fill(name);
+  const match = page
+    .getByTestId('onboarding-who-matches')
+    .getByRole('option', { name: new RegExp(name) });
+  await expect(match).toBeVisible();
+  const response = page.waitForResponse('**/api/chat');
+  await who.press('Enter');
+  await response;
 }
 
 function relevantConsoleFailures(failures: readonly string[]) {
   return failures.filter(
     failure => !IGNORABLE_CONSOLE_ERRORS.some(pattern => pattern.test(failure))
   );
-}
-
-async function expectElementScreenshotWithMinimumHeight({
-  minimumHeight,
-  locator,
-  maxDiffPixelRatio,
-  name,
-  page,
-  width,
-}: {
-  readonly minimumHeight: number;
-  readonly locator: Locator;
-  readonly maxDiffPixelRatio: number;
-  readonly name: string;
-  readonly page: Page;
-  readonly width: number;
-}) {
-  await expect(locator).toBeVisible();
-  const box = await locator.boundingBox();
-  expect(box).not.toBeNull();
-  if (!box) return;
-
-  expect(Math.abs(box.width - width)).toBeLessThanOrEqual(1);
-  expect(box.height).toBeGreaterThanOrEqual(minimumHeight);
-  await expect(page).toHaveScreenshot(name, {
-    clip: {
-      x: box.x,
-      y: box.y,
-      width,
-      height: minimumHeight,
-    },
-    maxDiffPixelRatio,
-  });
 }
 
 function uiStreamBody(chunks: readonly StreamChunk[]) {
@@ -123,6 +95,7 @@ function textAndToolStream({
   toolCallId,
   input,
   output,
+  suggestedHandle,
 }: {
   readonly messageId: string;
   readonly text: string;
@@ -130,6 +103,8 @@ function textAndToolStream({
   readonly toolCallId: string;
   readonly input: Record<string, unknown>;
   readonly output: Record<string, unknown>;
+  /** The address the server proposes in the same turn. */
+  readonly suggestedHandle?: string;
 }) {
   return uiStreamBody([
     { type: 'start', messageId },
@@ -148,6 +123,21 @@ function textAndToolStream({
       toolCallId,
       output,
     },
+    ...(suggestedHandle
+      ? [
+          {
+            type: 'tool-input-available',
+            toolName: 'checkHandle',
+            toolCallId: 'tool-handle',
+            input: { handle: suggestedHandle },
+          },
+          {
+            type: 'tool-output-available',
+            toolCallId: 'tool-handle',
+            output: { action: 'check_handle', handle: suggestedHandle },
+          },
+        ]
+      : []),
     { type: 'finish-step' },
     { type: 'finish', finishReason: 'stop' },
   ]);
@@ -167,7 +157,13 @@ function textStream({ messageId, text }: { messageId: string; text: string }) {
 
 async function mockOnboardingChat(
   page: import('@playwright/test').Page,
-  { keepPickerOpen = false }: { readonly keepPickerOpen?: boolean } = {}
+  {
+    keepPickerOpen = false,
+    suggestedHandle,
+  }: {
+    readonly keepPickerOpen?: boolean;
+    readonly suggestedHandle?: string;
+  } = {}
 ) {
   let chatRequestCount = 0;
 
@@ -232,13 +228,16 @@ async function mockOnboardingChat(
     chatRequestCount += 1;
     const body = route.request().postDataJSON() as {
       readonly mode?: string;
-      readonly messages?: unknown[];
+      readonly messages?: Array<{ metadata?: { spotifyArtistId?: unknown } }>;
     };
     expect(body.mode).toBe('onboarding');
     expect(Array.isArray(body.messages)).toBe(true);
+    // A step-1 pick (JOV-17962) carries the Spotify id and is confirmed.
+    const picked =
+      typeof body.messages?.at(-1)?.metadata?.spotifyArtistId === 'string';
 
     const stream =
-      chatRequestCount === 1
+      chatRequestCount === 1 && !picked
         ? textAndToolStream({
             messageId: 'assistant-search',
             text: "Awesome, let's do it. Pick the exact Spotify artist.",
@@ -279,6 +278,7 @@ async function mockOnboardingChat(
               },
               summary: 'Test Artist matched on Spotify.',
             },
+            suggestedHandle,
           });
     const responseBody =
       keepPickerOpen && chatRequestCount > 1
@@ -342,109 +342,81 @@ test.describe('canonical /start onboarding chat', () => {
     await expect(page.locator('#auth-form')).toBeVisible();
   });
 
-  test('first screen and root picker are visually stable', async ({ page }) => {
+  test('first screen is the quiet Who are you? step and stays still', async ({
+    page,
+  }) => {
     const consoleFailures = collectConsoleFailures(page);
     await page.setViewportSize({ width: 1280, height: 820 });
     await installLayoutShiftObserver(page);
     await page.goto('/start', { waitUntil: 'domcontentloaded' });
     await waitForHydration(page);
-    await expect(page.locator('[data-app-shell-frame="true"]')).toBeVisible();
-    await expect(page.locator(CHAT_PANEL)).toBeVisible();
-    // The resolved empty state renders only its title and compact composer.
-    await expect(
-      page.getByTestId('chat-empty-state-centered-composer')
-    ).toBeVisible();
-    await expect(page.getByTestId('onboarding-empty-intro')).toBeVisible();
-    await expect(
-      page.getByTestId('onboarding-starter-suggestions')
-    ).toHaveCount(0);
-    await expect(page.getByTestId('onboarding-sign-in-skip')).toHaveCount(0);
-    await expect(
-      page.getByText(/remember this chat so we can pick up where we left off/i)
-    ).toHaveCount(0);
+    // JOV-17962: no app shell, no chat, no numbered rail. One thing.
+    await expect(page.getByTestId('onboarding-step-frame')).toBeVisible();
+    await expect(page.locator('[data-app-shell-frame="true"]')).toHaveCount(0);
+    await expect(page.getByTestId('onboarding-who-step')).toBeVisible();
+    await expect(page.locator(COMPOSER_TEXTAREA)).toHaveCount(0);
+    await expect(page.getByTestId('onboarding-start-step-rail')).toHaveCount(0);
     await page.getByRole('button', { name: 'Onboarding options' }).click();
     const signIn = page.getByRole('menuitem', { name: 'Sign in' });
-    await expect(signIn).toHaveAttribute('href', '/signin');
+    await expect(signIn).toHaveAttribute('href', /\/signin/);
     await page.keyboard.press('Escape');
-    const emptyComposer = page.locator(COMPOSER_TEXTAREA);
-    await expect(emptyComposer).toHaveAttribute(
-      'aria-label',
-      'Chat Message Input'
-    );
-    await emptyComposer.fill('Plan my next release');
-    await expect(emptyComposer).toHaveValue('Plan my next release');
-    await emptyComposer.fill('');
-    const mainBox = await page.locator('#main-content').boundingBox();
-    const chatBox = await page.locator(CHAT_PANEL).boundingBox();
-    expect(mainBox).not.toBeNull();
-    expect(chatBox).not.toBeNull();
-    if (mainBox && chatBox) {
-      expect(chatBox.width).toBeGreaterThan(1100);
-      expect(Math.abs(chatBox.width - mainBox.width)).toBeLessThanOrEqual(2);
-    }
-    await expect(page).toHaveScreenshot('start-app-shell-initial.png', {
-      maxDiffPixelRatio: 0.04,
-    });
+    const who = page.getByRole('combobox', { name: 'Who are you?' });
+    await who.fill('Plan my next release');
+    await expect(who).toHaveValue('Plan my next release');
+    await who.fill('');
     expect(await readLayoutShift(page)).toBeLessThanOrEqual(0.02);
-
-    const surface = page.locator(COMPOSER_SURFACE);
-    const before = await surface.boundingBox();
-    const layoutShiftBeforePicker = await readLayoutShift(page);
-    const textarea = page.locator(COMPOSER_TEXTAREA);
-    await textarea.fill('/');
-    await expect(surface).toHaveAttribute('data-surface-mode', 'root');
-    await expect(
-      page.locator('[data-testid="slash-command-menu"]')
-    ).toBeVisible();
-    await expect(
-      page.getByRole('option', { name: /send feedback/i })
-    ).toBeVisible();
-    const after = await surface.boundingBox();
-    expect(before).not.toBeNull();
-    expect(after).not.toBeNull();
-    if (before && after) {
-      expect(Math.abs(after.y - before.y)).toBeLessThanOrEqual(1);
-    }
-    expect(await readLayoutShift(page)).toBeLessThanOrEqual(
-      layoutShiftBeforePicker + 0.001
-    );
     expect(
       relevantConsoleFailures(consoleFailures),
       `Unexpected /start console failures: ${consoleFailures.join('\n')}`
     ).toEqual([]);
   });
 
-  test('narrow screen keeps the empty chat and feedback slash command usable', async ({
-    page,
-  }) => {
+  for (const { width, height, middle } of [
+    { width: 1440, height: 900, middle: 232 },
+    { width: 390, height: 844, middle: 172 },
+  ]) {
+    test(`headline holds one height at ${width}x${height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await page.route('**/api/spotify/search**', route =>
+        route.fulfill({ json: [] })
+      );
+      await page.goto('/start', { waitUntil: 'domcontentloaded' });
+      await waitForHydration(page);
+
+      const headline = page.getByTestId('onboarding-step-headline');
+      const readMiddle = async () => {
+        const box = await headline.boundingBox();
+        if (!box) throw new Error('Setup headline is not visible');
+        return box.y + box.height / 2;
+      };
+      await expect(headline).toBeVisible();
+      expect(Math.abs((await readMiddle()) - middle)).toBeLessThanOrEqual(1);
+
+      await page.locator('[data-onboarding-who-input]').fill('zzqxv');
+      await expect(page.getByTestId('onboarding-who-step')).toHaveAttribute(
+        'data-search-state',
+        'empty'
+      );
+      expect(Math.abs((await readMiddle()) - middle)).toBeLessThanOrEqual(1);
+    });
+  }
+
+  test('narrow screen keeps the whole step 1 usable', async ({ page }) => {
     await page.setViewportSize({ width: 615, height: 407 });
     await page.goto('/start', { waitUntil: 'domcontentloaded' });
     await waitForHydration(page);
-    // The resolved empty state renders the intro + centered composer (no logo).
-    await expect(
-      page.getByTestId('chat-empty-state-centered-composer')
-    ).toBeVisible();
-
-    const textarea = page.locator(COMPOSER_TEXTAREA);
-    await textarea.fill('/feed');
-    await expect(
-      page.locator('[data-testid="slash-command-menu"]')
-    ).toBeVisible();
-    await expect(
-      page.getByRole('option', { name: /send feedback/i })
-    ).toBeVisible();
-
-    await expect(page).toHaveScreenshot('start-empty-picker-narrow.png', {
-      maxDiffPixelRatio: 0.04,
-    });
-
-    await page.getByRole('option', { name: /send feedback/i }).click();
-    await expect(page.getByTestId('chat-input-chip-tray')).toContainText(
-      'Send feedback'
+    const who = page.getByRole('combobox', { name: 'Who are you?' });
+    await expect(who).toBeInViewport();
+    await who.fill('Test Artist');
+    await expect(page.getByTestId('onboarding-who-scratch')).toBeVisible();
+    const overflow = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth
     );
-    await expect(
-      page.getByRole('button', { name: 'Send message' })
-    ).toBeEnabled();
+    expect(overflow).toBeLessThanOrEqual(0);
   });
 
   test('homepage starter prompt auto-submits into a conversation', async ({
@@ -458,186 +430,122 @@ test.describe('canonical /start onboarding chat', () => {
     });
     await waitForHydration(page);
 
-    await expect(page.getByText(prompt)).toBeVisible();
+    // The reply opens the picker, so step 1 takes over with its query.
+    await expect(page.getByTestId('onboarding-who-step')).toBeVisible();
     await expect(
-      page.getByText('Pick the exact Spotify artist').first()
-    ).toBeVisible();
-    await expect(page.getByTestId('onboarding-artist-picker')).toBeVisible();
-    await expect(page.locator(COMPOSER_TEXTAREA)).toHaveValue('');
+      page.getByRole('combobox', { name: 'Who are you?' })
+    ).toHaveValue('Test Artist');
     expect(getChatRequestCount()).toBe(1);
   });
 
-  test('submitted user turn stays compact and clear of the composer on mobile', async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await mockOnboardingChat(page);
-    await page.goto('/start', { waitUntil: 'domcontentloaded' });
-    await waitForHydration(page);
+  for (const [width, height] of [
+    [1440, 900],
+    [390, 844],
+  ] as const) {
+    test(`steps 1 to 3 keep one headline height at ${width}x${height}`, async ({
+      page,
+    }, testInfo) => {
+      await page.setViewportSize({ width, height });
+      await mockOnboardingChat(page, { suggestedHandle: 'ivolindqvist' });
+      await page.route('**/api/handle/check?*', route => {
+        const taken = route.request().url().endsWith('handle=taken');
+        return route.fulfill({
+          json: taken
+            ? {
+                available: false,
+                reason: 'taken',
+                suggestedAlternatives: ['taken1', 'taken2', 'taken3'],
+              }
+            : { available: true, reason: 'available' },
+        });
+      });
+      await page.goto('/start', { waitUntil: 'domcontentloaded' });
+      await waitForHydration(page);
+      const headline = page.getByTestId('onboarding-step-headline');
+      const before = await headline.boundingBox();
+      await pickOnStepOne(page, 'Test Artist');
 
-    await sendComposerMessage(page, 'yes music artist and writer');
+      const step = page.getByTestId('onboarding-music-step');
+      await expect(step).toHaveAttribute('data-music-state', 'ready');
+      await expect(headline).toHaveText('Is this you?');
+      expect((await headline.boundingBox())?.y).toBe(before?.y);
+      await expect(
+        step.getByRole('button', { name: 'That’s Me' })
+      ).toBeInViewport({ ratio: 1 });
+      expect(
+        await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth
+        )
+      ).toBeLessThanOrEqual(0);
+      await testInfo.attach(`music-step-${width}`, {
+        body: await page.screenshot(),
+        contentType: 'image/png',
+      });
 
-    const bubble = page.getByTestId('chat-user-bubble').first();
-    await expect(bubble).toBeVisible();
-    // Pen R6As7U (T68xUV): the onboarding transcript reads at 16px body in a
-    // dark surface-2 bubble padded 16/20 (was the app chat's 12px pill).
-    await expect(bubble.locator('.system-b-chat-user-text')).toHaveCSS(
-      'font-size',
-      '16px'
-    );
-    await expect(bubble).toHaveCSS('padding-top', '16px');
-    await expect(bubble).toHaveCSS('padding-right', '20px');
-    await expect(bubble).toHaveCSS('padding-bottom', '16px');
-    await expect(bubble).toHaveCSS('padding-left', '20px');
+      const answer = step.getByRole('button', { name: 'That’s Me' });
+      const answerTop = (await answer.boundingBox())?.y;
+      await answer.click();
+      const addressStep = page.getByTestId('onboarding-address-step');
+      const next = addressStep.getByRole('button', { name: 'Continue' });
+      const address = addressStep.getByLabel('Your Address');
+      await expect(headline).toHaveText('Pick your address');
+      await expect(address).toBeFocused();
+      await expect(address).toHaveValue('ivolindqvist');
+      await expect(next).toBeEnabled();
+      expect((await headline.boundingBox())?.y).toBe(before?.y);
+      expect((await next.boundingBox())?.y).toBe(answerTop);
+      await testInfo.attach(`address-step-${width}`, {
+        body: await page.screenshot(),
+        contentType: 'image/png',
+      });
 
-    const bubbleBox = await bubble.boundingBox();
-    const composerBox = await page.locator(COMPOSER_SURFACE).boundingBox();
-    expect(bubbleBox).not.toBeNull();
-    expect(composerBox).not.toBeNull();
-    if (bubbleBox && composerBox) {
-      // One 16px line at 1.45 plus 32px vertical padding.
-      expect(bubbleBox.height).toBeLessThanOrEqual(60);
-      expect(bubbleBox.y + bubbleBox.height).toBeLessThan(composerBox.y);
-    }
+      await address.fill('taken');
+      await expect(addressStep).toHaveAttribute('data-address-state', 'taken');
+      await next.click();
+      await expect(headline).toHaveText('Pick your address');
+      // The press animation settles back to the same place.
+      await expect
+        .poll(async () => (await next.boundingBox())?.y)
+        .toBe(answerTop);
+      await addressStep.getByRole('button', { name: 'taken2' }).click();
+      await expect(address).toHaveValue('taken2');
+      await expect(next).toBeEnabled();
 
-    const overflow = await page.evaluate(
-      () =>
-        document.documentElement.scrollWidth -
-        document.documentElement.clientWidth
-    );
-    expect(overflow).toBeLessThanOrEqual(0);
-    await expect(page.getByTestId('onboarding-profile-rail')).toBeHidden();
-    await expect(
-      page.getByTestId('onboarding-profile-rail-inline')
-    ).toHaveCount(0);
-  });
-
-  test('selected artist preview peeks above the keyboard on mobile without pushing inputs', async ({
-    page,
-  }, testInfo) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await mockOnboardingChat(page);
-    await page.goto('/start', { waitUntil: 'domcontentloaded' });
-    await waitForHydration(page);
-    await sendComposerMessage(page, 'I am Test Artist');
-    await expect(page.getByTestId('onboarding-artist-picker')).toBeVisible();
-    await page.getByTestId('onboarding-artist-confirm').click();
-
-    await expect(page.getByTestId('onboarding-profile-rail')).toBeHidden();
-    await expect(
-      page.getByTestId('onboarding-profile-rail-inline')
-    ).toHaveCount(0);
-    const peekStrip = page.getByTestId('onboarding-profile-peek-strip');
-    await expect(peekStrip).toBeVisible();
-    await expect(peekStrip.getByText('Preview')).toBeVisible();
-    const peekBox = await peekStrip.boundingBox();
-    const composerBox = await page.locator(COMPOSER_SURFACE).boundingBox();
-    expect(peekBox && composerBox).toBeTruthy();
-    expect(peekBox!.height).toBeLessThanOrEqual(56);
-    expect(peekBox!.y + peekBox!.height).toBeLessThanOrEqual(
-      composerBox!.y + 1
-    );
-    expect(
-      await page.evaluate(
-        () =>
-          document.documentElement.scrollWidth -
-          document.documentElement.clientWidth
-      )
-    ).toBeLessThanOrEqual(0);
-    await expect(peekStrip).toHaveScreenshot(
-      'start-onboarding-profile-mobile.png',
-      { animations: 'disabled', maxDiffPixelRatio: 0.01 }
-    );
-    await testInfo.attach('onboarding-demo-mobile-rail-layout', {
-      body: await page.screenshot({ fullPage: true }),
-      contentType: 'image/png',
+      await page.getByTestId('onboarding-step-back').click();
+      await expect(headline).toHaveText('Is this you?');
+      await page.getByTestId('onboarding-step-back').click();
+      await expect(
+        page.getByRole('combobox', { name: 'Who are you?' })
+      ).toHaveValue('Test Artist');
     });
-  });
+  }
 
-  test('selected artist preview uses the canonical profile treatment on desktop', async ({
-    page,
-  }, testInfo) => {
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await mockOnboardingChat(page);
-    await page.goto('/start', { waitUntil: 'domcontentloaded' });
-    await waitForHydration(page);
-
-    await sendComposerMessage(page, 'I am Test Artist');
-    await expect(page.getByTestId('onboarding-artist-picker')).toBeVisible();
-    await page.getByTestId('onboarding-artist-confirm').click();
-
-    const sideRail = page.getByTestId('onboarding-profile-rail');
-    await expect(sideRail).toBeVisible();
-    await expect(
-      sideRail.getByTestId('onboarding-profile-bento')
-    ).toBeVisible();
-    await expect(
-      sideRail.getByTestId('onboarding-profile-compact-surface')
-    ).toBeVisible();
-    await expect(sideRail.getByText('Manage')).toHaveCount(0);
-
-    const overflow = await page.evaluate(
-      () =>
-        document.documentElement.scrollWidth -
-        document.documentElement.clientWidth
-    );
-    expect(overflow).toBeLessThanOrEqual(0);
-
-    await expect(sideRail).toHaveScreenshot(
-      'start-onboarding-profile-desktop.png',
-      {
-        animations: 'disabled',
-        maxDiffPixelRatio: 0.01,
-      }
-    );
-    await testInfo.attach('onboarding-demo-desktop-profile-fidelity', {
-      body: await page.screenshot({ fullPage: true }),
-      contentType: 'image/png',
-    });
-  });
-
-  test('auth error and slash picker do not collide at narrow desktop size', async ({
+  test('a failed first pick pauses on step 1 without leaking the server error', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 615, height: 407 });
+    await mockOnboardingChat(page);
+    await page.unroute('**/api/chat');
     await mockOnboardingChatFailure(page);
     await page.goto('/start', { waitUntil: 'domcontentloaded' });
     await waitForHydration(page);
 
-    const textarea = page.locator(COMPOSER_TEXTAREA);
-    await sendComposerMessage(page, 'Test Artist');
+    await pickOnStepOne(page, 'Test Artist');
 
+    await expect(page.getByTestId('onboarding-who-step')).toBeVisible();
     const alert = page.getByRole('alert').filter({ hasText: 'Message paused' });
     await expect(alert).toBeVisible();
     await expect(alert).not.toContainText(
       'Authentication service is initializing'
     );
-
-    await textarea.fill('/');
-    const slashMenu = page.locator('[data-testid="slash-command-menu"]');
-    await expect(slashMenu).toBeVisible();
-    await expect(alert).toBeVisible();
-
-    await expect
-      .poll(async () => {
-        const alertBox = await alert.boundingBox();
-        const slashMenuBox = await slashMenu.boundingBox();
-        if (!(alertBox && slashMenuBox)) return true;
-        return (
-          alertBox.x < slashMenuBox.x + slashMenuBox.width &&
-          alertBox.x + alertBox.width > slashMenuBox.x &&
-          alertBox.y < slashMenuBox.y + slashMenuBox.height &&
-          alertBox.y + alertBox.height > slashMenuBox.y
-        );
-      })
-      .toBe(false);
-
-    await expect(page).toHaveScreenshot('start-error-picker.png', {
-      maxDiffPixelRatio: 0.04,
-    });
+    await expect(
+      page.getByRole('button', { name: 'Retry message' })
+    ).toBeVisible();
   });
 
-  test('artist picker flow preserves message continuity and hides tool internals', async ({
+  test('a step 1 pick confirms the artist and hides tool internals', async ({
     page,
   }) => {
     const consoleFailures = collectConsoleFailures(page);
@@ -645,65 +553,15 @@ test.describe('canonical /start onboarding chat', () => {
 
     await page.goto('/start', { waitUntil: 'domcontentloaded' });
     await waitForHydration(page);
-    const textarea = page.locator(COMPOSER_TEXTAREA);
-    await expect(textarea).toBeVisible();
-    await textarea.fill('I am Test Artist');
-    await expect(
-      page.getByRole('button', { name: 'Send message' })
-    ).toBeEnabled();
-
-    const firstChatResponse = page.waitForResponse('**/api/chat');
-    const yBefore =
-      (await page.locator(COMPOSER_SURFACE).boundingBox())?.y ?? 0;
-    await page.getByRole('button', { name: 'Send message' }).click();
-    await firstChatResponse;
-    const yAfter = (await page.locator(COMPOSER_SURFACE).boundingBox())?.y ?? 0;
-    expect(Math.abs(yAfter - yBefore)).toBeLessThanOrEqual(5); // Addresses journey jank audit 20260519 + testing.md explicit CLS requirement for conditional UI (composer morph, row replace, cinematic fallback)
-
-    await expect(
-      page.getByText('Pick the exact Spotify artist').first()
-    ).toBeVisible();
-    await expectElementScreenshotWithMinimumHeight({
-      minimumHeight: 168,
-      locator: page.getByTestId('onboarding-artist-picker'),
-      maxDiffPixelRatio: 0.05,
-      name: 'start-artist-picker.png',
-      page,
-      width: 440,
-    });
-
-    await page.getByTestId('onboarding-artist-confirm').click();
+    await pickOnStepOne(page, 'Test Artist');
 
     await expect(page.getByTestId('onboarding-artist-confirmed')).toHaveCount(
       0
     );
-    const sideRail = page.getByTestId('onboarding-profile-rail');
-    await expect(sideRail).toBeVisible();
-    await expect(
-      sideRail.getByTestId('onboarding-profile-bento')
-    ).toBeVisible();
-    await expect(
-      sideRail.getByTestId('onboarding-profile-compact-surface')
-    ).toBeVisible();
-    await expect(
-      sideRail.getByTestId('onboarding-phone-preview')
-    ).toBeVisible();
-    await expect(sideRail.getByTestId('profile-identity-link')).toHaveCount(1);
-    await expect(sideRail.getByTestId('profile-identity-link')).toHaveText(
-      'Test Artist'
-    );
-    await expect(
-      sideRail.getByRole('heading', {
-        name: 'Profile Highlights From Test Artist',
-      })
-    ).toHaveCount(1);
-    await expect(
-      sideRail.getByRole('heading', { name: 'Test Artist', exact: true })
-    ).toHaveCount(1);
-    await expect(sideRail.getByTitle('Apple Music').first()).toBeVisible();
-    await expect(
-      sideRail.getByText('12.3K Spotify followers').first()
-    ).toBeVisible();
+    const step = page.getByTestId('onboarding-music-step');
+    await expect(step.getByText('Test Artist', { exact: true })).toBeVisible();
+    await step.getByRole('button', { name: 'That’s Me' }).click();
+    await expect(step).toHaveCount(0);
     await expect(
       page.getByText('Pulled you up. 12.3K Spotify followers')
     ).toBeVisible();
@@ -713,7 +571,7 @@ test.describe('canonical /start onboarding chat', () => {
     expect(bodyText).not.toContain('confirmSpotifyArtist');
     expect(bodyText).not.toContain('recordInterviewSignal');
     expect(bodyText).not.toContain('open.spotify.com');
-    expect(getChatRequestCount()).toBe(2);
+    expect(getChatRequestCount()).toBe(1);
 
     const cookies = await page.context().cookies();
     expect(
@@ -723,42 +581,5 @@ test.describe('canonical /start onboarding chat', () => {
       relevantConsoleFailures(consoleFailures),
       `Unexpected /start console failures: ${consoleFailures.join('\n')}`
     ).toEqual([]);
-  });
-
-  test('artist search results reserve space before later chat messages', async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await mockOnboardingChat(page, { keepPickerOpen: true });
-    await page.goto('/start', { waitUntil: 'domcontentloaded' });
-    await waitForHydration(page);
-
-    await sendComposerMessage(page, 'help me find my spotify artist profile');
-    const picker = page.getByTestId('onboarding-artist-picker');
-    await expect(picker).toBeVisible();
-
-    await sendComposerMessage(page, 'keep going');
-    const laterMessage = page.getByText(
-      'Here is the next step while we keep the artist picker open.'
-    );
-    await expect(laterMessage).toBeVisible();
-
-    // Pen R6As7U: search sits behind Not Me on the proposed match.
-    await picker.getByTestId('onboarding-artist-not-me').click();
-    await picker
-      .getByRole('textbox', { name: 'Search Spotify artists' })
-      .fill('muse');
-    await expect(page.getByText('Muse Petal')).toBeVisible();
-    await expect(page.getByText('Bloc Party')).toBeVisible();
-
-    const pickerBox = await picker.boundingBox();
-    const laterMessageBox = await laterMessage.boundingBox();
-    expect(pickerBox).not.toBeNull();
-    expect(laterMessageBox).not.toBeNull();
-    if (pickerBox && laterMessageBox) {
-      expect(laterMessageBox.y).toBeGreaterThanOrEqual(
-        pickerBox.y + pickerBox.height - 1
-      );
-    }
   });
 });

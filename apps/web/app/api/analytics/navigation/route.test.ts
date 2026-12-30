@@ -18,6 +18,8 @@ const {
   mockCreateRateLimitHeaders: vi.fn(),
 }));
 
+const speed = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/server-analytics', () => ({ trackServerEvent: speed }));
 vi.mock('@/lib/auth/cached', () => ({ getCachedAuth: mockGetCachedAuth }));
 vi.mock('@/lib/admin', () => ({ requireAdmin: mockRequireAdmin }));
 vi.mock('@/lib/error-tracking', () => ({ captureError: mockCaptureError }));
@@ -78,6 +80,35 @@ describe('/api/analytics/navigation', () => {
       'X-RateLimit-Limit': '100',
       'X-RateLimit-Remaining': '0',
     });
+  });
+
+  it('accepts only the closed turn metrics and never forwards identifiers', async () => {
+    mockGetCachedAuth.mockResolvedValue({ userId: 'app-user-id' });
+    speed
+      .mockResolvedValueOnce({ ok: true })
+      .mockResolvedValueOnce({ ok: false });
+    const sample = {
+      chat_surface: 'mac',
+      first_word_ms: 150,
+      finished_ms: 940,
+      layout_shift: 0,
+      longest_frame_ms: 22,
+    };
+    for (const extra of [
+      { name: 'name' },
+      { text: 'message' },
+      { first_word_ms: -1 },
+      { chat_surface: 'other' },
+    ]) {
+      expect((await POST(post({ ...sample, ...extra }))).status).toBe(400);
+    }
+    expect((await POST(post(sample))).status).toBe(204);
+    expect(speed).toHaveBeenCalledExactlyOnceWith('chat_speed', sample);
+    expect(
+      (await POST(post({ ...sample, chat_surface: 'web', layout_shift: null })))
+        .status
+    ).toBe(503);
+    expect(mockRecord).not.toHaveBeenCalled();
   });
 
   it('rejects unauthenticated writes before parsing', async () => {

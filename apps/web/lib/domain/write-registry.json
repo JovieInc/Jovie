@@ -86,6 +86,7 @@
       "entity": "release",
       "module": "apps/web/lib/chat/release-writes.ts",
       "exports": [
+        "markOwnedReleaseChecked",
         "updateOwnedReleaseMetadata",
         "updateOwnedReleaseGeneratedPitches",
         "mergeOwnedArtworkMetadata"
@@ -119,6 +120,20 @@
       "tables": ["creatorProfiles"]
     },
     {
+      "id": "profile.private-catalog",
+      "entity": "private artist match",
+      "module": "apps/web/lib/onboarding/catalog-import.server.ts",
+      "exports": ["resumePrivateCatalog", "runOnboardingCatalogImport"],
+      "tables": ["creatorProfiles"]
+    },
+    {
+      "id": "release.private-catalog",
+      "entity": "private matched releases and links",
+      "module": "apps/web/lib/onboarding/catalog-preview.server.ts",
+      "exports": ["savePrivateCatalog", "removePrivateCatalog"],
+      "tables": ["discogReleases", "discogRecordings", "socialLinks"]
+    },
+    {
       "id": "profile.spotify-import-status",
       "entity": "profile",
       "module": "apps/web/lib/onboarding/spotify-import-retry.ts",
@@ -133,6 +148,13 @@
         "syncProfileGenresFromReleases",
         "syncProfileAfterCatalogImport"
       ],
+      "tables": ["creatorProfiles"]
+    },
+    {
+      "id": "profile.spotify-release-detection",
+      "entity": "profile",
+      "module": "apps/web/lib/discography/spotify-release-detection.ts",
+      "exports": ["detectSpotifyReleases"],
       "tables": ["creatorProfiles"]
     },
     {
@@ -179,6 +201,20 @@
       "module": "apps/web/lib/events/insert.ts",
       "exports": ["insertEvent", "bulkInsertSyncedEvents"],
       "tables": ["tourDates"]
+    },
+    {
+      "id": "tour-dates.review",
+      "entity": "tour date decision",
+      "module": "apps/web/lib/tour-dates/event-review.server.ts",
+      "exports": ["reviewEvent"],
+      "tables": ["tourDates"]
+    },
+    {
+      "id": "audience.signup",
+      "entity": "audience member",
+      "module": "apps/web/lib/audience/fan-identity.ts",
+      "exports": ["fanSignupQuery", "fanNameQuery"],
+      "tables": ["audienceMembers"]
     },
     {
       "id": "subscriptions",
@@ -267,6 +303,34 @@
         "withdrawExpiredOrdinaryRunProfiles",
         "completeOrdinaryRunInvalidation"
       ],
+      "tables": ["creatorProfiles"]
+    },
+    {
+      "id": "accounts.inbox-lease-pool",
+      "entity": "canary inbox account leftovers",
+      "module": "apps/web/lib/accounts/inbox-lease-pool.ts",
+      "exports": [
+        "forgetHalfCreatedInboxIdentities",
+        "forgetInboxWaitlistEntries"
+      ],
+      "tables": ["baUsers", "waitlistEntries"]
+    },
+    {
+      "id": "claim.decision-lease",
+      "entity": "claim decision lease",
+      "module": "apps/web/lib/claim/claim-decision-lease.server.ts",
+      "exports": [
+        "reserveClaimDecision",
+        "releaseClaimDecision",
+        "recordRejection"
+      ],
+      "tables": ["creatorProfiles"]
+    },
+    {
+      "id": "claim.record",
+      "entity": "claim record",
+      "module": "apps/web/lib/claim/claim-record-store.server.ts",
+      "exports": ["persistClaimChange"],
       "tables": ["creatorProfiles"]
     },
     {

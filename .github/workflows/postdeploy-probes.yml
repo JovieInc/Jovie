@@ -1523,9 +1523,27 @@ jobs:
           PROD_REVIEW_SHA: ${{ needs.resolve-target.outputs.commit_sha }}
         run: node scripts/prod-review/intake.mjs
 
+  musicbrainz-resolve-canary:
+    name: MusicBrainz resolve canary
+    needs: [prod-pause, resolve-target]
+    if: ${{ always() && needs.resolve-target.result == 'success' && needs.resolve-target.outputs.should_probe == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: '.nvmrc'
+      - name: Fail if a known ISRC loses MusicBrainz without saying so
+        run: node scripts/musicbrainz-resolve-canary.mjs --origin https://jov.ie
+
   remediation:
     name: File post-deploy probe remediation
-    needs: [resolve-target, smoke, auth-smoke, lighthouse]
+    needs: [resolve-target, smoke, auth-smoke, lighthouse, musicbrainz-resolve-canary]
     if: ${{ always() && (needs.resolve-target.result == 'failure' || (needs.resolve-target.result == 'success' && (needs.resolve-target.outputs.should_probe == 'true' || needs.resolve-target.outputs.quota_deferred == 'true'))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 3
@@ -1577,15 +1595,15 @@ jobs:
           REMEDIATION_MODE: monitor
           REMEDIATION_FINGERPRINT: production-monitor-postdeploy-probes
           REMEDIATION_SOURCE: postdeploy-probes.yml
-          REMEDIATION_CONCLUSION: ${{ (needs.resolve-target.outputs.quota_deferred == 'true' || steps.probe-outcome.outputs.quota_deferred == 'true') && 'quota-deferred' || (steps.probe-outcome.outputs.outcome == 'passed' && 'success' || (needs.resolve-target.result == 'failure' || steps.probe-outcome.outputs.outcome == 'failed') && 'failure' || 'unknown') }}
-          REMEDIATION_DETAIL: quota-deferred=${{ needs.resolve-target.outputs.quota_deferred }} resolve=${{ needs.resolve-target.result }} sha=${{ needs.resolve-target.outputs.commit_sha }} deployment=${{ needs.resolve-target.outputs.deployment_id }} smoke=${{ needs.smoke.result }} auth-smoke=${{ needs.auth-smoke.result }} lighthouse=${{ needs.lighthouse.result }}; landed-build evidence only, never release or freeze recovery proof (JOV-7195)
+          REMEDIATION_CONCLUSION: ${{ (needs.resolve-target.outputs.quota_deferred == 'true' || steps.probe-outcome.outputs.quota_deferred == 'true') && 'quota-deferred' || (steps.probe-outcome.outputs.outcome == 'passed' && (needs.resolve-target.outputs.should_probe != 'true' || needs.musicbrainz-resolve-canary.result == 'success') && 'success' || (needs.resolve-target.result == 'failure' || steps.probe-outcome.outputs.outcome == 'failed' || (needs.resolve-target.outputs.should_probe == 'true' && needs.musicbrainz-resolve-canary.result != 'success')) && 'failure' || 'unknown') }}
+          REMEDIATION_DETAIL: quota-deferred=${{ needs.resolve-target.outputs.quota_deferred }} resolve=${{ needs.resolve-target.result }} sha=${{ needs.resolve-target.outputs.commit_sha }} deployment=${{ needs.resolve-target.outputs.deployment_id }} smoke=${{ needs.smoke.result }} auth-smoke=${{ needs.auth-smoke.result }} lighthouse=${{ needs.lighthouse.result }} musicbrainz=${{ needs.musicbrainz-resolve-canary.result }}; landed-build evidence only, never release or freeze recovery proof (JOV-7195)
           REMEDIATION_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: node scripts/remediation-signal-intake.mjs
 
   notify-failure:
     name: Alert on post-deploy probe failure
-    needs: [resolve-target, smoke, auth-smoke, lighthouse]
-    if: ${{ always() && (needs.resolve-target.result == 'failure' || (needs.resolve-target.result == 'success' && needs.resolve-target.outputs.should_probe == 'true' && needs.resolve-target.outputs.probe_notify_allowed == 'true' && (needs.smoke.result != 'success' || needs.lighthouse.result != 'success' || needs.auth-smoke.result != 'success'))) }}
+    needs: [resolve-target, smoke, auth-smoke, lighthouse, musicbrainz-resolve-canary]
+    if: ${{ always() && (needs.resolve-target.result == 'failure' || (needs.resolve-target.result == 'success' && needs.resolve-target.outputs.should_probe == 'true' && needs.resolve-target.outputs.probe_notify_allowed == 'true' && (needs.smoke.result != 'success' || needs.lighthouse.result != 'success' || needs.auth-smoke.result != 'success' || needs.musicbrainz-resolve-canary.result != 'success'))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -1625,6 +1643,11 @@ jobs:
                     {
                       "title": "Lighthouse",
                       "value": "${{ needs.lighthouse.result }}",
+                      "short": true
+                    },
+                    {
+                      "title": "MusicBrainz resolve",
+                      "value": "${{ needs.musicbrainz-resolve-canary.result }}",
                       "short": true
                     },
                     {

@@ -5,10 +5,10 @@ import {
   PublicSurfaceShell,
   PublicSurfaceStage,
 } from '@/components/organisms/public-surface';
+import { PROFILE_DRAWER_MENU_ITEM_CLASS } from '@/features/profile/profile-drawer-classes';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import {
   SMART_LINK_MENU_ICON_CLASS,
-  SMART_LINK_MENU_ITEM_CLASS,
   SmartLinkShell,
   useSmartLinkShare,
 } from './SmartLinkShell';
@@ -55,6 +55,22 @@ describe('SmartLinkShell', () => {
     const square = screen.getByTestId('smart-link-artwork');
     expect(square).not.toHaveAttribute('data-artwork-shape');
     expect(square).toHaveClass('aspect-square');
+  });
+
+  it('shrinks the cover on short screens only for pages that ask', () => {
+    const compact = '[@media(max-height:759px)]:max-w-48';
+    const { rerender } = render(
+      <SmartLinkShell artworkUrl={null} showMenuButton={false} compactWhenShort>
+        Listen
+      </SmartLinkShell>
+    );
+    expect(screen.getByTestId('smart-link-artwork')).toHaveClass(compact);
+    rerender(
+      <SmartLinkShell artworkUrl={null} showMenuButton={false}>
+        Listen
+      </SmartLinkShell>
+    );
+    expect(screen.getByTestId('smart-link-artwork')).not.toHaveClass(compact);
   });
 
   it('centers the smart-link panel at every breakpoint and scopes full-card scrolling to smart links', () => {
@@ -229,10 +245,13 @@ describe('SmartLinkShell', () => {
     expect(container.querySelector('svg.lucide-disc-3')).toBeNull();
   });
 
-  it('keeps the menu and brand mark on the fixed on-media white over the noir stage', () => {
-    expect(SMART_LINK_MENU_ITEM_CLASS).toContain('text-on-media/88');
-    expect(SMART_LINK_MENU_ITEM_CLASS).toContain('active:bg-on-media/[0.06]');
-    expect(SMART_LINK_MENU_ICON_CLASS).toContain('text-on-media/40');
+  it('uses the shared menu tokens and keeps the brand mark white over the noir stage', () => {
+    expect(PROFILE_DRAWER_MENU_ITEM_CLASS).toContain('text-primary-token');
+    expect(PROFILE_DRAWER_MENU_ITEM_CLASS).toContain(
+      'active:bg-interactive-active'
+    );
+    expect(SMART_LINK_MENU_ICON_CLASS).toContain('text-secondary-token');
+    expect(SMART_LINK_MENU_ICON_CLASS).toContain('size-5');
     render(
       <SmartLinkShell artworkUrl={null} showMenuButton={false}>
         Listen
@@ -326,6 +345,25 @@ describe('useSmartLinkShare', () => {
     });
   });
 
+  it('omits the key from visitor shares', async () => {
+    const original = location.href;
+    const share = vi.fn();
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: share,
+    });
+    try {
+      history.replaceState(null, '', '/finch/song?key=private&utm_source=post');
+      const { result } = renderHook(() => useSmartLinkShare('Song', 'Finch'));
+      await result.current();
+      expect(share).toHaveBeenCalledWith({
+        title: 'Song — Finch',
+        url: location.origin + '/finch/song?utm_source=post',
+      });
+    } finally {
+      history.replaceState(null, '', original);
+    }
+  });
   it('closes the menu and uses the native share sheet when available', async () => {
     const share = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'share', {

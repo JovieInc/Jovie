@@ -513,7 +513,7 @@ function TaskBoardSkeleton({
             {[0, 1, 2].map(card => (
               <div
                 key={card}
-                className='h-[7.25rem] animate-pulse rounded-xl border border-subtle bg-surface-1 p-3'
+                className='h-[7.25rem] skeleton rounded-xl border border-subtle p-3'
               >
                 <div className='h-2.5 w-14 rounded bg-surface-2' />
                 <div className='mt-3 h-3 w-11/12 rounded bg-surface-2' />

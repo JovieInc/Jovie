@@ -2,12 +2,14 @@ import { NextResponse } from 'next/server';
 
 import { requireAdmin } from '@/lib/admin';
 import { verifyCronRequest } from '@/lib/cron/auth';
+import { env } from '@/lib/env-server';
 import { captureWarning } from '@/lib/error-tracking';
 import { RETRY_AFTER_HEALTH } from '@/lib/http/headers';
 import {
   probeRedisOperability,
   RedisOperabilityError,
 } from '@/lib/redis-operability';
+import { usesPreviewLedger } from '@/lib/redis-store';
 
 /**
  * GET /api/health/redis
@@ -15,7 +17,8 @@ import {
  *
  * Returns:
  * - 401/403: Caller is neither an authenticated admin nor trusted automation
- * - 200: Redis is healthy and responding
+ * - 200: Redis is healthy and responding. On staging, the shared ledger that
+ *   stands in for it (JOV-18213)
  * - 503: Redis is unavailable or not configured
  */
 export async function GET(request: Request) {
@@ -28,7 +31,9 @@ export async function GET(request: Request) {
   }
 
   try {
-    const result = await probeRedisOperability();
+    const result = usesPreviewLedger(env)
+      ? await (await import('@/lib/preview-ledger.server')).probePreviewLedger()
+      : await probeRedisOperability();
 
     return NextResponse.json({
       ...result,

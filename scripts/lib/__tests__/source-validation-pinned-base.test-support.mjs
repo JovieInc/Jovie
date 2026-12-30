@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { load } from 'js-yaml';
 import {
   BASE_PROOF,
   DISK_READ_GUARD,
@@ -55,6 +56,107 @@ printf 'sha=%s\n' "$base_sha" >> "$GITHUB_OUTPUT"
 echo "Resolved source validation base $base_sha for exact head $SOURCE_HEAD_SHA."
 `;
 
+export const READY_GATE = `set -euo pipefail
+[[ "$SOURCE_BASE_SHA" =~ ^[0-9a-f]{40}$ && "$SOURCE_BASE_SHA" != 0000000000000000000000000000000000000000 ]] || exit 1
+if [[ "\${VERDICT:-}" == success || "\${VERDICT:-}" == failure ]]; then
+  test "$RESOLVED" = success
+  test "$VERDICT" = success
+  test "\${RESULTS/success/skipped}" = 'skipped,skipped,skipped,skipped,skipped,skipped,skipped,skipped'
+  exit 0
+fi
+test "$RESULTS" = 'success,success,success,success,success,success,success,success'
+`;
+
+// Compare the full worker contracts across the rollout. Only the exact
+// trusted lookup and fail-closed fan-out condition may differ from main.
+/** @param {Workflow} workflow */
+function normalizeMetadata(workflow) {
+  const source = workflow.jobs['source-base'];
+  if (!source.outputs?.verdict) return;
+  assert.equal(source.permissions?.actions, 'read');
+  delete source.permissions.actions;
+  assert.equal(source.outputs.verdict, '${{ steps.metadata.outputs.verdict }}');
+  assert.equal(source.outputs.inputs, '${{ steps.metadata.outputs.inputs }}');
+  delete source.outputs.verdict;
+  delete source.outputs.inputs;
+  assert.deepEqual(
+    source.steps.splice(1),
+    load(`      - name: Load trusted metadata policy
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: \${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          # sparse-closure: .nvmrc packages/api-client
+          sparse-checkout: |
+            .github/actions/prime-node-toolcache
+            .nvmrc
+            packages/api-client
+            scripts/ci/source-validation-metadata-reuse.mjs
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Check prior PR Ready verdict
+        id: metadata
+        if: hashFiles('scripts/ci/source-validation-metadata-reuse.mjs') != ''
+        env:
+          LIVE_BASE: \${{ steps.resolve.outputs.sha }}
+          GH_TOKEN: \${{ github.token }}
+        run: node scripts/ci/source-validation-metadata-reuse.mjs
+`)
+  );
+  const ready = workflow.jobs.ready;
+  const proof = ready.steps[0];
+  assert.equal(proof.env.VERDICT, '${{ needs.source-base.outputs.verdict }}');
+  assert.equal(proof.env.RESOLVED, '${{ needs.source-base.result }}');
+  delete proof.env.VERDICT;
+  delete proof.env.RESOLVED;
+  assert.equal(proof.run, READY_GATE);
+  proof.run = String.raw`set -euo pipefail
+test "$RESULTS" = 'success,success,success,success,success,success,success,success'
+[[ "$SOURCE_BASE_SHA" =~ ^[0-9a-f]{40}$ && "$SOURCE_BASE_SHA" != 0000000000000000000000000000000000000000 ]] || exit 1
+`;
+  assert.deepEqual(
+    ready.steps.splice(1, 1),
+    load(`      - name: Source inputs \${{ needs.source-base.outputs.inputs }}
+        if: always()
+        run: echo "Recorded source validation inputs"
+`)
+  );
+  for (const id of [
+    'deterministic',
+    'security',
+    'coverage',
+    'migration',
+    'unit',
+    'a11y',
+    'visual',
+  ]) {
+    const job = workflow.jobs[id];
+    assert.equal(job.needs, 'source-base');
+    if (id !== 'unit') delete job.needs;
+    assert.equal(
+      job.if,
+      "needs.source-base.outputs.verdict != 'success' && needs.source-base.outputs.verdict != 'failure'"
+    );
+    delete job.if;
+    // Restore the previous label+edit predicate for the baseline comparison.
+    for (const step of job.steps?.slice(0, 4) ?? []) {
+      if (
+        step.if?.includes("github.event.action == 'edited'") ||
+        !step.if?.includes("github.event.action == 'labeled'")
+      )
+        continue;
+      step.if = step.if.replace(
+        "github.event.action == 'labeled'",
+        "(github.event.action == 'edited' && !github.event.changes.base) || github.event.action == 'labeled'"
+      );
+    }
+  }
+}
+
 /** One immutable live base is an owned migration; require its full resolver
  * and every binding before comparing the old job objects below.
  * @param {Workflow} workflow
@@ -63,6 +165,21 @@ echo "Resolved source validation base $base_sha for exact head $SOURCE_HEAD_SHA.
 export function normalizePinnedBase(workflow, options = {}) {
   const source = workflow.jobs['source-base'];
   if (!source) return;
+  // Compare against the pre-guard workflow only after proving the exact
+  // state predicate and preserving always() for failed open-PR dependencies.
+  if (source.if !== undefined) {
+    assert.equal(
+      source.if,
+      "${{ github.event.pull_request.state != 'closed' && github.event.pull_request.merged != true }}"
+    );
+    assert.equal(
+      workflow.jobs.ready.if,
+      "${{ always() && github.event.pull_request.state != 'closed' && github.event.pull_request.merged != true }}"
+    );
+    delete source.if;
+    workflow.jobs.ready.if = '${{ always() }}';
+  }
+  normalizeMetadata(workflow);
   const retries =
     options.requireHeadRefRetry === true ||
     source.steps[0].run !== READ_ONCE_RESOLVE_BASE;

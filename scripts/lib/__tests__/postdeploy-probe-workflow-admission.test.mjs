@@ -39,10 +39,22 @@ function evaluate(expression, results) {
   );
   const outcome = results.outcome ?? (allPassed ? 'passed' : 'failed');
   const needs = Object.fromEntries(
-    ['resolve-target', 'smoke', 'auth-smoke', 'lighthouse'].map(job => [
+    [
+      'resolve-target',
+      'smoke',
+      'auth-smoke',
+      'lighthouse',
+      'musicbrainz-resolve-canary',
+    ].map(job => [
       job,
       {
-        result: results[job] ?? '',
+        result:
+          results[job] ??
+          (job === 'musicbrainz-resolve-canary'
+            ? results.shouldProbe === 'true'
+              ? 'success'
+              : 'skipped'
+            : ''),
         outputs: {
           should_probe: results.shouldProbe ?? '',
           quota_deferred: results.quotaDeferred ?? '',
@@ -103,6 +115,25 @@ describe('probe darkness is never healthy release evidence (JOV-7195)', () => {
       );
     }
   );
+
+  it('treats a MusicBrainz canary miss as a failed probe, not a healthy resolve', () => {
+    const results = {
+      'resolve-target': 'success',
+      shouldProbe: 'true',
+      smoke: 'success',
+      'auth-smoke': 'success',
+      lighthouse: 'success',
+      outcome: 'passed',
+      'musicbrainz-resolve-canary': 'failure',
+    };
+    const intake = workflow.jobs.remediation.steps.find(
+      step => step.env?.REMEDIATION_CONCLUSION
+    );
+    expect(evaluate(workflow.jobs['notify-failure'].if, results)).toBe(true);
+    expect(evaluate(intake.env.REMEDIATION_CONCLUSION, results)).toBe(
+      'failure'
+    );
+  });
 
   it('does not dispatch probes or page when the trigger read is rate limited', () => {
     const expression = workflow.jobs['resolve-target'].outputs.should_probe;

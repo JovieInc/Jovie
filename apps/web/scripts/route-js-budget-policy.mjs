@@ -311,14 +311,28 @@ export function grownBudgetNumbers(budgets, ancestor, now = new Date()) {
     }
     return undefined;
   };
-  return budgetNumbers(budgets).flatMap(([key, next]) => {
-    const prev = ceilingFor(key);
-    return prev !== undefined &&
-      next > prev &&
-      !gateWeakeningOverrideApplies(budgets.raises?.[key], now)
-      ? [`${key} grew ${prev} -> ${next}`]
-      : [];
-  });
+  // Screens in the same document share the same initial JS. Preserve the
+  // route baseline even if a time-limited override is present.
+  const signup = new Set(
+    ['/start', '/waitlist', '/onboarding/checkout', '/billing/success'].map(
+      path => 'firstLoad.baselines.' + path
+    )
+  );
+  const current = new Map(budgetNumbers(budgets));
+  const missing = Array.from(signup)
+    .filter(key => previous.has(key) && !current.has(key))
+    .map(key => key + ' must keep its signup budget');
+  return missing.concat(
+    budgetNumbers(budgets).flatMap(([key, next]) => {
+      const prev = ceilingFor(key);
+      return prev !== undefined &&
+        next > prev &&
+        (signup.has(key) ||
+          !gateWeakeningOverrideApplies(budgets.raises?.[key], now))
+        ? [`${key} grew ${prev} -> ${next}`]
+        : [];
+    })
+  );
 }
 
 /**
@@ -356,4 +370,31 @@ export function validateGroupBudgetShape(budgets, routeGroups) {
     );
   }
   return errors;
+}
+
+/**
+ * Most initial JS files a fan's first visit may fetch. Each file is a metered
+ * request, so this count grows with traffic even when the size does not
+ * (JOV-7815). Measured 36 and 32 with `turbopackChunking.minChunkSize` 35000,
+ * down from 61 and 54. Lower these; never raise them to pass.
+ */
+export const FAN_PAGE_MAX_JS_FILES = Object.freeze({
+  '/[username]': 39,
+  '/[username]/[slug]': 35,
+});
+
+/** @param {{ route: string, chunks: number }[]} rows */
+export function fanPageFileErrors(rows) {
+  return rows.flatMap(({ route, chunks }) => {
+    const max = Object.hasOwn(FAN_PAGE_MAX_JS_FILES, route)
+      ? FAN_PAGE_MAX_JS_FILES[
+          /** @type {keyof typeof FAN_PAGE_MAX_JS_FILES} */ (route)
+        ]
+      : Infinity;
+    return chunks > max
+      ? [
+          `${route} fetches ${chunks} initial JS files; the limit is ${max}. Check turbopackChunking in next.config.js, then lazy-load or merge client code.`,
+        ]
+      : [];
+  });
 }

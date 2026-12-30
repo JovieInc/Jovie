@@ -533,59 +533,13 @@ export function evaluateLiveness(registry, observations, nowMs) {
   };
 }
 
-export function livenessFingerprint(id) {
-  return `automation-liveness-${String(id)
-    .replace(/[^a-z0-9]+/gi, '-')
-    .replace(/^-|-$/g, '')
-    .toLowerCase()}`;
-}
-
-/** A quota-deferred read (lib/github-json-read.mjs, JOV-9993): not a
- * silence verdict, so it files no red and flips no alert state. */
-export function isQuotaDeferredRow(row) {
-  return row?.status === 'unknown' && row?.reason === 'github-quota-deferred';
-}
-
-/** Transient main-ref reads during promotion probes must not file false reds (JOV-9997). */
-export function isTransientDeferredRow(row) {
-  return row?.status === 'unknown' && row?.reason === 'main-ref-transient';
-}
-
-/**
- * Alert decisions for the existing remediation-signal intake: one fingerprint
- * per critical loop, red while silent, green once its heartbeat returns.
- * `previous` maps fingerprint -> 'red'|'green' from the last run; a steady
- * green makes no Linear call.
- */
-export function livenessDecisions(report, previous = {}) {
-  const decisions = [];
-  for (const row of report.results) {
-    if (!row.critical) continue;
-    const fingerprint = livenessFingerprint(row.id);
-    if (row.status === 'fresh' || row.status === 'deferred') {
-      if (row.status === 'fresh' && previous[fingerprint] === 'red')
-        decisions.push({ action: 'green', fingerprint, id: row.id });
-      continue;
-    }
-    // A quota-deferred read is not a silence verdict: no red filing, and the
-    // persisted alert state keeps its prior color until a readable run files
-    // the true transition (JOV-9993).
-    if (isQuotaDeferredRow(row)) continue;
-    if (isTransientDeferredRow(row)) continue;
-    decisions.push({
-      action: 'red',
-      fingerprint,
-      id: row.id,
-      detail: [
-        `Automation \`${row.id}\` is ${row.status}: ${row.reason}.`,
-        `Last heartbeat: ${row.lastProofAt ?? 'none'}; max silence ${row.budgetMinutes}m.`,
-        `Escalation owner: ${row.escalationOwner}. Receipt: ${row.url ?? 'unknown'}.`,
-        `Registry: ${REGISTRY_PATH}.`,
-      ].join('\n'),
-    });
-  }
-  return decisions;
-}
+export {
+  isQuotaDeferredRow,
+  isTransientDeferredRow,
+  LIVENESS_BATCH_FINGERPRINT,
+  livenessDecisions,
+  livenessFingerprint,
+} from './automation-liveness-decisions.mjs';
 
 /** Read a dotted path (`a.b.c`) from parsed JSON. */
 export function readPath(value, path) {

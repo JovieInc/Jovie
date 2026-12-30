@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import {
   evaluateBaseDesignRatchet,
+  mergedWhenBehind,
   OFF_SCALE_HINT,
   ON_SCALE_STEPS,
 } from '../../../../../scripts/design-system-base-ratchet.mjs';
@@ -199,11 +200,14 @@ describe('off-scale numeric step ratchet', () => {
   it('adds no off-scale numeric steps beyond trusted base source', () => {
     for (const step of CANONICAL_SPACING_STEPS)
       if (step !== 'px') expect(ON_SCALE_STEPS.has(step), step).toBe(true);
-    const added = evaluateBaseDesignRatchet().newIdentities.filter(key =>
-      key.includes('\toff-scale-step\t')
-    );
+    const added = evaluateBaseDesignRatchet(
+      mergedWhenBehind()
+    ).newIdentities.filter(key => key.includes('\toff-scale-step\t'));
     expect(added, `${OFF_SCALE_HINT}\n${added.join('\n')}`).toEqual([]);
-  });
+    // The scan merges the branch onto main and reads the component tree.
+    // Under the full pre-push suite that git work can outlast the local 5s
+    // default; the sibling arbitrary-value scan in this file already uses 30s.
+  }, 60_000);
 });
 
 describe('arbitrary-value source prefilter', () => {

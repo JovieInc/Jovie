@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { checkParity } from './check-unit-shard-parity.mjs';
 import DurationShardSequencer, {
   loadDurations,
   normalizeDurations,
@@ -136,6 +137,28 @@ describe('DurationShardSequencer', () => {
     expect(perShard.find(list => list.includes('t/huge.test.ts'))).toEqual([
       't/huge.test.ts',
     ]);
+
+    // Exercise the production 14-way layout and the observed-log comparison.
+    const dir = mkdtempSync(path.join(tmpdir(), 'shard-logs-'));
+    const writeShard = (index, count) =>
+      writeFileSync(
+        path.join(dir, index + '.log'),
+        `Complete job name: Unit Tests (${index}/14)
+      ✓  happy-dom  t/${index}.test.ts (${count} tests | 1 skipped) 22ms
+      Test Files  1 passed (1)
+      Tests  ${count - 1} passed | 1 skipped (${count})`
+      );
+    try {
+      for (let i = 1; i <= 14; i++) writeShard(i, 3);
+      expect(await checkParity(dir)).toEqual({ files: 14, executed: 28 });
+      expect(await checkParity(dir, dir)).toEqual({ files: 14, executed: 28 });
+      writeShard(3, 4);
+      await expect(checkParity(dir)).resolves.toMatchObject({ executed: 29 });
+      rmSync(path.join(dir, '4.log'));
+      await expect(checkParity(dir)).rejects.toThrow();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it('places a file shared by two projects once per project', async () => {
