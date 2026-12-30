@@ -21,6 +21,7 @@ import re
 import subprocess
 import sys
 import time
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -28,11 +29,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lanes"))
 import fix_red_classes as classes, model_pool_calls  # noqa: E401,E402  (model_pool_calls: no Anthropic model on the gateway)
 from apiclient.gh import run_gh  # noqa: E402
+import repair_budget  # noqa: E402
 
 SCHEMA = "jovie-remediation-swarm/v1"
 HOST = "gha-swarm"
 REPO = os.environ.get("GITHUB_REPOSITORY", "JovieInc/Jovie")
-CLAIM_TTL_S = 60 * 60  # same TTL as scripts/lanes/pr_events.py CLAIM_TTL_S
 RECENT_PUSH_S = 20 * 60
 LABEL = "lane-fix-red"
 CONFLICT_LABEL = "lane-fix-conflict"
@@ -253,20 +254,7 @@ def plan_matrix(modes: dict[int, str], *, limit: int, by_quota: int, spent_cents
 # ---------------------------------------------------------------- prepare
 
 def claim_live(number: int, sha: str) -> bool:
-    since = iso(now() - CLAIM_TTL_S)
-    rows = gh_json(["api", f"repos/{REPO}/issues/{number}/comments?per_page=100&since={since}"])
-    for row in rows:
-        body = row.get("body") or ""
-        if not body.startswith("🤖 lane claim "):
-            continue
-        f = dict(p.split("=", 1) for p in body.splitlines()[0].split()[3:] if "=" in p)
-        try:
-            age = now() - datetime.fromisoformat(f.get("at", "").replace("Z", "+00:00")).timestamp()
-        except ValueError:
-            continue
-        if f.get("sha") == sha and f.get("kind") in {"fix", "gate"} and age < CLAIM_TTL_S:
-            return True
-    return False
+    return repair_budget.claim_blocked(number, sha, gh, now(), repo=REPO)
 
 
 def latest_failures(sha: str) -> tuple[list[dict], bool]:
@@ -370,11 +358,11 @@ def cmd_prepare(a) -> int:
             return finish_plan(plan, a)
         if a.mode == "red":
             return prepare_red(a, plan, pr)
-        take_claim(plan, n)
         if a.mode == "behind":
             if pr.get("mergeable_state") != "behind" or pr.get("draft"):
                 plan.update(outcome="skipped", reason="not-behind", action="none")
                 return finish_plan(plan, a)
+            take_claim(plan, n)
             # server-side merge of main into the branch, only if the head is still the one we read
             res = gh(["api", "-X", "PUT", f"repos/{REPO}/pulls/{n}/update-branch", "-f", f"expected_head_sha={plan['sha']}"])
             if res.returncode == 0:
@@ -386,16 +374,22 @@ def cmd_prepare(a) -> int:
             if pr.get("mergeable_state") != "dirty":
                 plan.update(outcome="skipped", reason="not-conflicting", action="none")
             else:
+                take_claim(plan, n)
                 plan.update(cls="conflict", action="sync-main", fp="conflict")
             return finish_plan(plan, a)
-    except Exception as exc:  # never raise past the claim: finalize must release it
+    except Exception as exc:
         plan.update(outcome="error", reason=str(exc)[:200], action="none")
     return finish_plan(plan, a)
 
 
 def take_claim(plan: dict, n: int) -> None:
-    body = f"🤖 lane claim kind=fix sha={plan['sha']} host={HOST} at={iso()} run={os.environ.get('GITHUB_RUN_ID', '')}"
-    plan["claimId"] = gh_json(["api", f"repos/{REPO}/issues/{n}/comments", "-f", f"body={body}"])["id"]
+    run_id = f"{os.environ.get('GITHUB_RUN_ID', '')}-{uuid.uuid4().hex}"
+    if claim_live(n, plan["sha"]):
+        raise RuntimeError("claim-unavailable")
+    comment = repair_budget.post_lease(n, plan["sha"], gh, HOST, run_id, iso(), now, provider="swarm", repo=REPO)
+    if comment is None:
+        raise RuntimeError("claim-unverified")
+    plan["claimId"] = comment
 
 
 # Deterministic regenerations: the command comes from this table, never from a log.
@@ -589,15 +583,14 @@ def cmd_finalize(a) -> int:
             plan.update(outcome="gave-up", reason=plan.get("reason") or ("repro-failed" if a.repro == "fail" else "guard-or-push"))
     plan["finishedAt"] = iso()
     plan["seconds"] = int(now() - datetime.fromisoformat(plan["startedAt"].replace("Z", "+00:00")).timestamp())
-    plan["calls"] = plan.get("calls", 0) + calls + (2 if plan.get("claimId") else 0)
+    send_receipt = plan.get("claimId") and plan["outcome"] not in {"skipped", "blocked-credits"}
+    plan["calls"] = plan.get("calls", 0) + calls + int(bool(send_receipt))
     if str(plan.get("reason", "")).startswith("rebase-conflict") and plan["outcome"] == "gave-up":
         # a real textual conflict belongs to the conflict lane: label it, never drop it
         gh(["api", "-X", "POST", f"repos/{REPO}/issues/{plan['pr']}/labels", "-f", f"labels[]={CONFLICT_LABEL}"])
         plan["calls"] = plan.get("calls", 0) + 1
-    if plan.get("claimId"):
-        release_claim(plan)
-        if plan["outcome"] not in {"skipped", "blocked-credits"}:
-            receipt(plan)
+    if send_receipt:
+        receipt(plan)
     Path(a.plan).write_text(json.dumps(plan))
     with open(a.metrics, "a") as fh:
         fh.write(json.dumps(plan, sort_keys=True) + "\n")
@@ -626,11 +619,6 @@ def push_commit(a, plan: dict) -> bool:
         return False
     plan["newSha"] = sh(["git", "rev-parse", "HEAD"], cwd).stdout.strip()
     return True
-
-
-def release_claim(plan: dict) -> None:
-    body = f"🤖 lane released kind=fix sha={plan['sha']} host={HOST} at={iso()}"
-    gh(["api", "-X", "PATCH", f"repos/{REPO}/issues/comments/{plan['claimId']}", "-f", f"body={body}"])
 
 
 def receipt(plan: dict) -> None:

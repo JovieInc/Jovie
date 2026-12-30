@@ -14,7 +14,7 @@ import {
   shelfReleaseDay,
 } from './profile-featured-shelf-copy';
 
-export const PROFILE_SHELF_COVER_PX = 148;
+export const PROFILE_SHELF_COVER_PX = 120;
 
 export interface ProfileFeaturedShelfRelease {
   readonly title: string;
@@ -32,10 +32,9 @@ interface ProfileFeaturedShelfProps {
 }
 
 /**
- * Phone Home lead (JOV-17949): a 148px cover, title, date and release link.
+ * Phone Home lead (JOV-17949): a responsive cover, title, date and release link.
  * Replaces the large featured card. Cover art is never cropped, tinted or
- * covered. A missing picture drops the square; the words and a full-width
- * link take the space.
+ * covered. A missing picture drops the square; the copy takes the full width.
  */
 export function ProfileFeaturedShelf({
   artistHandle,
@@ -71,18 +70,18 @@ export function ProfileFeaturedShelf({
 
   return (
     <section
-      className='profile-featured-shelf'
+      className='profile-featured-shelf profile-lead'
       data-testid='profile-featured-shelf'
       data-artwork={showArt ? 'present' : 'none'}
       aria-label={release.title}
     >
       {showArt ? (
         <div
-          className='profile-featured-shelf-cover'
+          className='profile-featured-shelf-cover profile-lead-media'
           data-testid='profile-featured-shelf-cover'
         >
           {/* unoptimized keeps a small file at its own pixel size. CSS then
-              caps the painted cover at 148px or the file's own size. */}
+              caps the painted cover at 120px or the file's own size. */}
           <Image
             ref={artRef}
             src={artworkUrl ?? ''}
@@ -96,7 +95,7 @@ export function ProfileFeaturedShelf({
           />
         </div>
       ) : null}
-      <div className='profile-featured-shelf-copy'>
+      <div className='profile-featured-shelf-copy profile-lead-copy'>
         <div className='min-w-0'>
           <h2
             className='profile-featured-shelf-title text-balance'
@@ -126,7 +125,7 @@ export function ProfileFeaturedShelf({
           className='profile-featured-shelf-listen'
           data-testid='profile-featured-shelf-listen'
         >
-          {upcoming ? 'Get Updates' : 'Listen'}
+          {upcoming ? 'Get Alerts' : 'Listen'}
         </ProfileExampleLink>
       </div>
     </section>

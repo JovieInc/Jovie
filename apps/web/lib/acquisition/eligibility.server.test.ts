@@ -541,13 +541,36 @@ describe('Golden Path workflow evidence', () => {
     expect(String(fetchMock.mock.calls[0]?.[0])).not.toContain('event=');
   });
 
+  it('retries transient GitHub errors before accepting workflow evidence', async () => {
+    fetchMock
+      .mockResolvedValueOnce(json({}, 502))
+      .mockResolvedValueOnce(json({}, 503))
+      .mockResolvedValueOnce(
+        json({
+          workflow_runs: [
+            { conclusion: 'success', event: 'schedule', created_at: RECENT },
+          ],
+        })
+      );
+    expect(
+      await defaultAcquisitionEligibilityDeps.readWorkflowRun(
+        CONE_WORKFLOWS.revenuePath
+      )
+    ).toMatchObject({ run: { conclusion: 'success' } });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
   it('reports an unreadable run or job list as unavailable', async () => {
-    fetchMock.mockResolvedValueOnce(json({}, 502));
+    fetchMock
+      .mockResolvedValueOnce(json({}, 502))
+      .mockResolvedValueOnce(json({}, 502))
+      .mockResolvedValueOnce(json({}, 502));
     expect(
       await defaultAcquisitionEligibilityDeps.readWorkflowRun(
         CONE_WORKFLOWS.goldenPath
       )
     ).toEqual({ reason: 'GitHub API error (502).', status: 'unavailable' });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
 
     fetchMock
       .mockResolvedValueOnce(

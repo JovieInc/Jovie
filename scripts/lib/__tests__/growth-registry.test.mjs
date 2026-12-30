@@ -35,7 +35,6 @@ describe('growth loop registry', () => {
     expect(loops.entries.map(l => l.id).sort()).toEqual([
       'artist-referral',
       'claim-link-outreach',
-      'ig-scene-gating',
       'jovie-spotted-drafts',
       'positioning-hero',
       'seo-gsc-pages',
@@ -44,23 +43,32 @@ describe('growth loop registry', () => {
   });
 
   it('rejects an outbound loop going live without Tim approval', () => {
+    const outreach = loops.entries.find(l => l.id === 'claim-link-outreach');
     const errors = validateLoops(
       withEntries([
-        good({ id: 'cold-dm', utmSource: 'cold_dm', outbound: true }),
+        {
+          ...outreach,
+          id: 'cold-dm',
+          utmSource: 'cold_dm',
+          status: 'live',
+          approval: undefined,
+        },
       ])
     );
     expect(errors.join('\n')).toMatch(/need approval/);
   });
 
   it('accepts an approved outbound loop', () => {
+    const outreach = loops.entries.find(l => l.id === 'claim-link-outreach');
     const errors = validateLoops(
       withEntries([
-        good({
+        {
+          ...outreach,
           id: 'cold-dm',
           utmSource: 'cold_dm',
-          outbound: true,
+          status: 'live',
           approval: { by: 'tim', at: '2026-10-26T00:00:00Z' },
-        }),
+        },
       ])
     );
     expect(errors).toEqual([]);
@@ -159,5 +167,35 @@ describe('loop funnel report', () => {
     });
     expect(report.x.latency.admitted.p50Min).toBe(60);
     expect(report.unattributed.counts.paid).toBe(0);
+  });
+
+  it('scores activation from each loop metrics.activated stage', () => {
+    const t = m =>
+      new Date(Date.parse('2026-10-26T00:00:00Z') + m * 60_000).toISOString();
+    const seo = loops.entries.find(l => l.id === 'seo-gsc-pages');
+    const report = loopFunnelReport(
+      [
+        {
+          loop: seo.id,
+          at: {
+            visit: t(0),
+            'waitlist-join': t(5),
+            onboarding_complete: t(40),
+          },
+        },
+        {
+          loop: seo.id,
+          at: { visit: t(0), 'waitlist-join': t(10) },
+        },
+      ],
+      { loops: loops.entries }
+    );
+    expect(report[seo.id].activation).toEqual({
+      stage: 'onboarding_complete',
+      count: 1,
+      signupStage: 'visit',
+      signupCount: 2,
+      rate: 0.5,
+    });
   });
 });

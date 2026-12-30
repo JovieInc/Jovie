@@ -31,12 +31,15 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+import pr_events
+import session_wip
+
 LABEL = "lane-fix-escalating"
 STALE_S = int(os.environ.get("LANES_ESCALATION_STALE_S", str(6 * 3600)))
 RECONCILE_S = int(os.environ.get("LANES_ESCALATION_RECONCILE_S", "1800"))
 SCHEMA = "jovie.escalation-reconcile/v1"
 # PRs another agent owns right now (e.g. 2026-11-02 #23301, the chat-first Home): never reconciled.
-HOLD_LABELS = frozenset({"hold", "gated", "incident", "queue-deferred", "agent-owned"})
+HOLD_LABELS = pr_events.HOLD_LABELS | {"agent-owned", "do-not-ready", "do-not-merge", "queue-poison"}
 
 
 def skipped() -> set[int]:
@@ -97,7 +100,12 @@ def lane_can_repair(providers: dict, lane: str | None, slots=None) -> bool:
 def disposition(pr: dict, record: dict | None, providers: dict, now: float, slots=None) -> str:
     record = record if isinstance(record, dict) else {}
     head = pr.get("headRefOid") or ""
-    if record.get("escalated"):
+    labels = {label.lower() for label in pr_events.label_names(pr)}
+    if record.get("escalated") or pr_events.PREFIX + pr_events.EXHAUSTED in labels:
+        count = record.get("count")
+        if type(count) is not int or count <= 0 or pr_events.same_generation(record, head):
+            return "surfaced"
+    if record.get("budgetSpentHead") == head:
         return "surfaced"
     pending = _pending_for_head(record, head)
     if pending is not None:
@@ -140,7 +148,7 @@ def product_rank(pr: dict) -> tuple:
 def reconcile(state: Path, prs: list[dict], providers: dict, *, update_attempts, remove_label, now: float | None = None,
               slots=None) -> dict:
     """Apply dispositions. `update_attempts(change)` mutates fix-attempts.json under the lanes' own writer;
-    `remove_label(number)` drops the label. Returns the tick receipt."""
+    `remove_label(pr)` verifies the exact head before dropping the label. Returns the tick receipt."""
     now = time.time() if now is None else now
     path = state / "fix-attempts.json"
     try:
@@ -163,13 +171,19 @@ def reconcile(state: Path, prs: list[dict], providers: dict, *, update_attempts,
 
     for pr in sorted(prs, key=product_rank):
         number = pr.get("number")
-        labels = {(l.get("name") if isinstance(l, dict) else str(l)) for l in pr.get("labels") or []}
-        if number in skip or labels & HOLD_LABELS:
+        labels = {label.lower() for label in pr_events.label_names(pr)}
+        if (number in skip or labels & HOLD_LABELS or session_wip.parked(pr)
+                or pr.get("isInMergeQueue") or pr.get("isCrossRepository")):
             receipt["skipped"].append(number)
             continue
         record = attempts.get(str(number), {})
         if not isinstance(record, dict):
             receipt["errors"].append(f"{number}:attempt-unreadable")
+            continue
+        if record.get("at") and not record.get("endedAt") and (
+                type(record["at"]) not in (float, int) or not math.isfinite(record["at"])
+                or pr_events.in_flight(record, {"headRefOid": record.get("sha")}, now)):
+            receipt["skipped"].append(number)
             continue
         age, source = progress_s(pr, record, now)
         if age is None:
@@ -188,7 +202,7 @@ def reconcile(state: Path, prs: list[dict], providers: dict, *, update_attempts,
         try:
             if kind == "stale":
                 expire[str(number)] = (record, row)
-            elif remove_label(number) is False:
+            elif remove_label(pr) is False:
                 receipt["errors"].append(f"{number}:label")
             else:
                 record_action(row)
@@ -239,7 +253,7 @@ def fetch_labeled(gh=None) -> list[dict] | None:
     if gh is None:
         from gh_budget import gh_call as gh
     result = gh(["pr", "list", "--repo", "JovieInc/Jovie", "--label", LABEL, "--state", "open", "--limit", "300",
-                 "--json", "number,title,headRefOid,updatedAt,files,labels,commits"], priority="repair")
+                 "--json", "number,title,headRefOid,updatedAt,files,labels,commits,isDraft,body,isCrossRepository"], priority="repair")
     if result.returncode != 0:
         return None
     try:
@@ -253,7 +267,21 @@ def remove_label_via(gh=None):
     if gh is None:
         from gh_budget import gh_call as gh
 
-    def remove(number: int) -> bool:
+    def remove(pr: dict) -> bool:
+        number = pr["number"]
+        read = gh(["api", "graphql", "-f", f"query={pr_events.RETIREMENT_QUERY}",
+                   "-F", "owner=JovieInc", "-F", "name=Jovie", "-F", f"number={number}"], priority="repair")
+        try:
+            data = json.loads(read.stdout) if read.returncode == 0 else {}
+            live = data["data"]["repository"]["pullRequest"]
+            labels = {item["name"].lower() for item in live["labels"]["nodes"]}
+            if (data.get("errors") or live["labels"]["pageInfo"]["hasNextPage"] is not False
+                    or live["number"] != number or live["state"] != "OPEN" or live["headRefOid"] != pr["headRefOid"]
+                    or live["isCrossRepository"] is not False or live["isInMergeQueue"] is not False
+                    or labels & HOLD_LABELS or labels != {label.lower() for label in pr_events.label_names(pr)}):
+                return False
+        except (ValueError, TypeError, KeyError, AttributeError):
+            return False
         return gh(["api", "-X", "DELETE", f"repos/JovieInc/Jovie/issues/{number}/labels/{LABEL}"],
                   priority="repair").returncode == 0
     return remove

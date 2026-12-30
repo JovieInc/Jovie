@@ -55,7 +55,10 @@ jobs:
           # sparse-closure: .nvmrc
           sparse-checkout: |
             .github/actions/prime-node-toolcache
+            .github/scripts/production-lag-guard.mjs
+            .github/scripts/production-superseded-catchup.mjs
             .github/scripts/staging-release-source.mjs
+            .github/scripts/staging-supersession-policy.mjs
             .nvmrc
       - uses: ./.github/actions/prime-node-toolcache
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
