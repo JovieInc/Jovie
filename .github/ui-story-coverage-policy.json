@@ -526,14 +526,6 @@
       "linearIssue": "JOV-8847"
     },
     {
-      "path": "packages/ui/atoms/button.morph.tsx",
-      "linearIssue": "JOV-18482"
-    },
-    {
-      "path": "packages/ui/tests/typecheck-design-system-enforcement/fixtures/negative-compile.tsx",
-      "linearIssue": "JOV-18482"
-    },
-    {
       "path": "packages/ui/atoms/fixtures/badge-geometry-drift-fixtures.tsx",
       "linearIssue": "JOV-8847"
     },
