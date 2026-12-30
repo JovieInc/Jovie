@@ -50,6 +50,19 @@ test('slot changes wake the existing sweep and only the installation runs redraf
   const token = steps.find(step => step.id === 'app-token');
   assert.equal(token.with['permission-pull-requests'], 'write');
   assert.equal(token.with['app-id'], '${{ vars.CI_APP_ID }}');
+  assert.deepEqual(
+    Object.fromEntries(
+      Object.entries(token.with).filter(([key]) =>
+        key.startsWith('permission-')
+      )
+    ),
+    {
+      'permission-contents': 'read',
+      'permission-checks': 'read',
+      'permission-statuses': 'read',
+      'permission-pull-requests': 'write',
+    }
+  );
   assert.equal(
     steps.at(-1).env.GH_TOKEN,
     '${{ steps.app-token.outputs.token }}'

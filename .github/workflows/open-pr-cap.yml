@@ -46,7 +46,6 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
-      issues: write
       pull-requests: write
     steps:
       - name: Checkout trusted cap policy
@@ -99,7 +98,6 @@ jobs:
           permission-contents: read
           permission-checks: read
           permission-statuses: read
-          permission-issues: write
           permission-pull-requests: write
 
       - name: Return an over-cap PR to draft
