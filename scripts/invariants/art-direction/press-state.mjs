@@ -47,6 +47,7 @@ const SKIP_FILE = /\.(?:test|spec|stories)\.[cm]?[jt]sx?$/;
 /** Primitive implementations. Each renders `press` itself (unit-tested). */
 const PRIMITIVE_FILES = new Set([
   'packages/ui/atoms/button.tsx',
+  'packages/ui/atoms/button.morph.tsx',
   'packages/ui/atoms/plain-button.tsx',
   'packages/ui/atoms/title-menu-trigger.tsx',
 ]);

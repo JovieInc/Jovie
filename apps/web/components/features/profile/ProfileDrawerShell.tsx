@@ -16,6 +16,10 @@ import {
 import { Drawer } from 'vaul';
 import type { ProfileSurfacePresentation } from '@/features/profile/contracts';
 import { useModalFocusBoundary } from '@/lib/a11y/modal-focus-boundary';
+import {
+  isProfileMenuOpener,
+  resolveProfileMenuOpener,
+} from '@/lib/a11y/profile-menu-opener';
 import { PROFILE_Z } from '@/lib/profile/z-index-constants';
 import { cn } from '@/lib/utils';
 import './ProfileDrawerShell.surface.css';
@@ -81,16 +85,31 @@ export function ProfileDrawerShell({
   const openRef = useRef(open);
   useLayoutEffect(() => {
     openRef.current = open;
-    if (open) {
-      openerRef.current =
-        document.activeElement instanceof HTMLElement
-          ? document.activeElement
-          : null;
+    if (!open) return;
+    const active =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    if (isProfileMenuOpener(active)) {
+      openerRef.current = active;
+      return;
     }
-  }, [open]);
+    const stored = openerRef.current;
+    if (stored && !stored.isConnected) {
+      openerRef.current = resolveProfileMenuOpener(stored) ?? active ?? stored;
+      return;
+    }
+    if (active) openerRef.current = active;
+  }, [open, presentation]);
   const restoreOpenerFocus = useCallback(() => {
-    const opener = openerRef.current;
-    if (opener?.isConnected && !opener.closest('[inert]')) {
+    const stored = openerRef.current;
+    if (!stored) return;
+    const opener =
+      stored.isConnected && !isProfileMenuOpener(stored)
+        ? stored
+        : (resolveProfileMenuOpener(stored) ?? stored);
+    if (opener.isConnected && !opener.closest('[inert]')) {
+      openerRef.current = opener;
       opener.focus({ preventScroll: true });
     }
   }, []);
@@ -120,6 +139,7 @@ export function ProfileDrawerShell({
     onDismiss: handleDismiss,
     lockScroll: presentation === 'embedded' || presentation === 'modal',
     instanceKey: presentation,
+    returnFocusRef: openerRef,
   });
   const floatingCard = floating || presentation === 'embedded';
   const drawerHeightStyle = {

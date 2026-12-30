@@ -78,12 +78,10 @@ const EXCLUDE_BASENAME_SUFFIXES = [
   '.config',
   '.server',
   '.client',
+  '.morph',
 ];
 
-const EXCLUDE_BASENAME_PATTERNS = [
-  /^use[A-Z]/, // hooks colocated as .tsx are rare; still exclude use*
-  /Lazy$/, // dynamic import wrappers, not product compositions
-];
+const EXCLUDE_BASENAME_PATTERNS = [/^use[A-Z]/, /Lazy$/];
 
 export function normalizeRepoPath(filePath) {
   return filePath.replaceAll('\\', '/').replace(/^\.\//, '');

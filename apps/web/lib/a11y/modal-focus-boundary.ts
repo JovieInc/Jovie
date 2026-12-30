@@ -44,6 +44,11 @@ export type ModalFocusBoundaryOptions = {
   readonly lockScroll?: boolean;
   /** Rebind when the modal node is swapped (breakpoint/presentation change). */
   readonly instanceKey?: string;
+  /**
+   * When set, focus returns here on close instead of the element that was
+   * active when this instance mounted (profile menu across breakpoints).
+   */
+  readonly returnFocusRef?: RefObject<HTMLElement | null>;
 };
 
 export function getFocusableElements(container: HTMLElement): HTMLElement[] {
@@ -101,6 +106,7 @@ function resolveOptions(
   readonly onDismiss?: () => void;
   readonly lockScroll: boolean;
   readonly instanceKey?: string;
+  readonly returnFocusRef?: RefObject<HTMLElement | null>;
 } {
   if (typeof restoreFocusOrOptions === 'boolean') {
     return { restoreFocus: restoreFocusOrOptions, lockScroll: false };
@@ -111,7 +117,18 @@ function resolveOptions(
     onDismiss: restoreFocusOrOptions.onDismiss,
     lockScroll: restoreFocusOrOptions.lockScroll ?? false,
     instanceKey: restoreFocusOrOptions.instanceKey,
+    returnFocusRef: restoreFocusOrOptions.returnFocusRef,
   };
+}
+
+function resolveReturnFocusTarget(
+  returnFocusRef: RefObject<HTMLElement | null> | undefined
+): HTMLElement | null {
+  const opener = returnFocusRef?.current ?? null;
+  if (isLiveOpener(opener)) return opener;
+  return document.activeElement instanceof HTMLElement
+    ? document.activeElement
+    : null;
 }
 
 function isVisibleModal(element: HTMLElement): boolean {
@@ -178,7 +195,8 @@ export function useModalFocusBoundary(
   restoreFocusOrOptions: boolean | ModalFocusBoundaryOptions = true
 ): void {
   const options = resolveOptions(restoreFocusOrOptions);
-  const { restoreFocus, lockScroll, instanceKey, onDismiss } = options;
+  const { restoreFocus, lockScroll, instanceKey, onDismiss, returnFocusRef } =
+    options;
 
   useEffect(() => {
     const modal = modalRef.current;
@@ -187,10 +205,7 @@ export function useModalFocusBoundary(
     modalStack.push(modal);
     const releaseScrollLock = lockScroll ? acquireScrollLock() : null;
 
-    const returnFocusTarget =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
+    const returnFocusTargetAtMount = resolveReturnFocusTarget(returnFocusRef);
     const priorInertStates = getModalBackgroundElements(modal).map(element => ({
       element,
       wasInert: element.inert,
@@ -291,14 +306,26 @@ export function useModalFocusBoundary(
         if (ariaHidden === null) element.removeAttribute('aria-hidden');
         else element.setAttribute('aria-hidden', ariaHidden);
       }
+      const focusTarget =
+        returnFocusRef != null
+          ? resolveReturnFocusTarget(returnFocusRef)
+          : returnFocusTargetAtMount;
       if (
         restoreFocus &&
-        isLiveOpener(returnFocusTarget) &&
+        isLiveOpener(focusTarget) &&
         !hasVisibleModalDialog()
       ) {
-        returnFocusTarget.focus({ preventScroll: true });
+        focusTarget.focus({ preventScroll: true });
       }
       restoreLeakedOverlayLocks();
     };
-  }, [instanceKey, isOpen, lockScroll, modalRef, onDismiss, restoreFocus]);
+  }, [
+    instanceKey,
+    isOpen,
+    lockScroll,
+    modalRef,
+    onDismiss,
+    restoreFocus,
+    returnFocusRef,
+  ]);
 }

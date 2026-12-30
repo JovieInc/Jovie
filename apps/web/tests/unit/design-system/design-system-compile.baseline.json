@@ -1,0 +1,9 @@
+{
+  "schema": "jovie.design-system-compile/v1",
+  "generatedBy": "scripts/design-system-compile-ratchet.mjs --write-baseline",
+  "count": 2,
+  "ids": [
+    "apps/web/app/app/(shell)/admin/investors/TokenCopyButton.tsx\tclassName\tinline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm text-tertiary-token transition-[color,opacity] hover:text-secondary-token focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-(--linear-border-focus)",
+    "apps/web/components/shell/SidebarThreadsSection.tsx\tclassName\tgrid h-5 w-5 shrink-0 place-items-center rounded text-quaternary-token transition-[background-color] duration-subtle ease-subtle hover:bg-sidebar-accent/55 hover:text-primary-token"
+  ]
+}
