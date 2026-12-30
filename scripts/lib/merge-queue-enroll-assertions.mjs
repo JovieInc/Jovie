@@ -1,7 +1,7 @@
 /**
  * Enrollment assertions for merge-queue-backend (JOV-18479).
  */
-import { assertNeonCrossFamilyEnrollment } from './neon-cross-family-receipt.mjs';
+import { evaluateCrossFamilyLaneAdmission } from './cross-family-lane-admission.mjs';
 
 /**
  * @param {object} state
@@ -41,6 +41,42 @@ export function assertEnrollCandidate(state, expectedHeadOid, deps) {
   }
 }
 
+async function fetchIssueComments(deps, number) {
+  const { owner, name } = deps.parseRepositorySlug(deps.repository);
+  const payload = await deps.runGhJson(
+    deps.runner,
+    [
+      'api',
+      `repos/${owner}/${name}/issues/${number}/comments`,
+      '--paginate',
+      '--slurp',
+    ],
+    `reading issue comments for PR #${number}`
+  );
+  const rows = Array.isArray(payload) ? payload.flat() : [];
+  return rows.map(comment => ({
+    body: String(comment?.body ?? ''),
+    authorLogin: String(comment?.user?.login ?? ''),
+    createdAt: String(comment?.created_at ?? ''),
+    updatedAt: String(comment?.updated_at ?? ''),
+  }));
+}
+
+async function fetchPullReviews(deps, number) {
+  const { owner, name } = deps.parseRepositorySlug(deps.repository);
+  const payload = await deps.runGhJson(
+    deps.runner,
+    [
+      'api',
+      `repos/${owner}/${name}/pulls/${number}/reviews`,
+      '--paginate',
+      '--slurp',
+    ],
+    `reading pull request reviews for PR #${number}`
+  );
+  return Array.isArray(payload) ? payload.flat() : [];
+}
+
 /**
  * @param {object} state
  * @param {string} expectedHeadOid
@@ -59,13 +95,24 @@ export async function assertEnrollCandidateForEnqueue(
   deps
 ) {
   assertEnrollCandidate(state, expectedHeadOid, deps);
-  await assertNeonCrossFamilyEnrollment({
-    runner: deps.runner,
-    repository: deps.repository,
-    state,
-    expectedHeadOid,
-    runGhJson: deps.runGhJson,
-    parseRepositorySlug: deps.parseRepositorySlug,
-    backendError: deps.backendError,
+  const [comments, reviews] = await Promise.all([
+    fetchIssueComments(deps, state.number),
+    fetchPullReviews(deps, state.number),
+  ]);
+  const admission = evaluateCrossFamilyLaneAdmission({
+    pr: {
+      headRefName: String(state.headRefName ?? ''),
+      body: String(state.body ?? ''),
+      authorLogin: String(state.authorLogin ?? ''),
+    },
+    headSha: expectedHeadOid,
+    comments,
+    reviews,
   });
+  if (admission.allowed) return admission;
+  throw deps.backendError(
+    'cross_family_hold',
+    `skip #${state.number}: ${admission.reason}`,
+    { admission }
+  );
 }

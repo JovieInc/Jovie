@@ -89,7 +89,6 @@ export const current = number => ({
   commits: { nodes: [{ commit: { committedDate: '2026-10-02T12:00:00Z' } }] },
   timelineItems: { nodes: [] },
 });
-
 export const blockedGreen = (extra = {}) => ({
   1: { mergeStateStatus: 'BLOCKED', ...extra },
 });
@@ -120,7 +119,6 @@ export async function withFetch(run) {
     globalThis.fetch = previous;
   }
 }
-
 export const [paginatedReady, ...paginatedOtherRequired] = greenSourceChecks;
 export const fullFirstPage = [
   ...greenSourceChecks,
@@ -136,7 +134,6 @@ export const laterReady = {
   startedAt: '2026-11-14T03:49:00Z',
   completedAt: '2026-11-14T03:50:00Z',
 };
-
 /** @param {{ totalCount?: number, endCursor?: string | null, pageInfo?: null }} options */
 export function sourcePage(nodes, options = {}) {
   const { totalCount = 101, endCursor = null, ...overrides } = options;
@@ -152,7 +149,6 @@ export function sourcePage(nodes, options = {}) {
     },
   };
 }
-
 export async function paginatedBlockedWake(readPage, options = {}) {
   const cursors = [];
   const { result, calls } = await withFetch(() =>
@@ -177,7 +173,6 @@ export function healthyAdmissionResources() {
   };
   return JSON.stringify({ core: bucket, graphql: bucket });
 }
-
 export async function fixture(
   /** @type {any} */ {
     roster = [candidate(1)],
@@ -212,6 +207,8 @@ export async function fixture(
     queuePages,
     laneSnapshot = { open: [], closed: [] },
     files = [{ filename: 'apps/web/page.tsx' }],
+    issueComments = [],
+    pullReviews = [],
     requiredRules = sourceRules,
     readSourceEvidence = () => ({
       oid: sha,
@@ -275,6 +272,7 @@ export async function fixture(
       pulls: {
         list: Symbol('pulls.list'),
         listFiles: Symbol('pulls.listFiles'),
+        listReviews: Symbol('pulls.listReviews'),
         get: async params => {
           gets.push(params.pull_number);
           return {
@@ -287,6 +285,7 @@ export async function fixture(
         },
       },
       issues: {
+        listComments: Symbol('issues.listComments'),
         removeLabel: async params => {
           labelRemovals.push(params);
           if (labelRemovalError) throw labelRemovalError;
@@ -322,6 +321,8 @@ export async function fixture(
         return requiredRules;
       }
       if (endpoint === github.rest.pulls.listFiles) return files;
+      if (endpoint === github.rest.issues.listComments) return issueComments;
+      if (endpoint === github.rest.pulls.listReviews) return pullReviews;
       if (endpoint === github.rest.repos.listCommitStatusesForRef) {
         if (beforeStatusResponse) await beforeStatusResponse();
         const base = statusesByRef
@@ -335,7 +336,6 @@ export async function fixture(
           );
         return [...written, ...base];
       }
-
       inventories.push(endpoint);
       if (endpoint === github.rest.repos.listPullRequestsAssociatedWithCommit) {
         assert.deepEqual(params, {

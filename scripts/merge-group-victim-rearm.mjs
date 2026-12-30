@@ -10,6 +10,7 @@ import {
   rearmBudgetIo,
   suppressByteBudgetRearms,
 } from './lib/byte-budget-rearm.mjs';
+import { evaluateCrossFamilyLaneAdmission } from './lib/cross-family-lane-admission.mjs';
 import {
   readHomepagePictureVerdict,
   refusalMessage,
@@ -25,7 +26,6 @@ import {
   isIntegrationPermissionDenied,
   permissionDeniedRearm,
 } from './lib/merge-group-rearm-failure.mjs';
-import { evaluateNeonCrossFamilyLaneAdmission } from './lib/neon-cross-family-receipt.mjs';
 import {
   headStatusFields,
   rearmHold,
@@ -639,17 +639,22 @@ function main() {
       const comments = restPages(
         `repos/${repository}/issues/${prNumber}/comments`
       ).rows;
-      return evaluateNeonCrossFamilyLaneAdmission({
+      const reviews = restPages(
+        `repos/${repository}/pulls/${prNumber}/reviews`
+      ).rows;
+      return evaluateCrossFamilyLaneAdmission({
         pr: {
           headRefName: String(current?.headRefName ?? ''),
           body: String(current?.body ?? ''),
         },
         headSha: current?.headSha,
-        headCommittedAt: current?.headCommittedAt,
         comments: comments.map(row => ({
           body: row.body,
+          authorLogin: row.user?.login ?? '',
           createdAt: row.created_at,
+          updatedAt: row.updated_at,
         })),
+        reviews,
       });
     },
     writeStatus({ sha, description, targetUrl: url }) {
