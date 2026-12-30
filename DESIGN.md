@@ -170,6 +170,7 @@ unless linked below.
 | `linear-namespace` | `error` | G + I | Yes | 661 |
 | `shadcn/no-restyle` | `error` | L + G | Yes | 209 files; 2792 messages (grandfathered) |
 | `off-scale-step` | `error` | G + I | Yes | None; vs base |
+| `design-system-compile` | `error` | G + D | Yes | 289 |
 | `source-identity` | `error` | I | Yes | 1823 |
 | `spacing-scale (conservative)` | `error` | S + G | Yes | 587; armed=true; marketing=46; packages/ui=11; web-other=289; web-shell=241 |
 | `spacing-scale (strict)` | `warn` | S + G | No | 2190; armed=false; marketing=143; packages/ui=60; web-other=1126; web-shell=837 |
@@ -179,8 +180,7 @@ unless linked below.
 The [raw-color baseline](apps/web/contrast-ratchet.baseline.json) and
 [computed pair config](apps/web/contrast-pairs.config.json) cover separate
 checks. Computed contrast blocks failing resolvable pairs; unresolved pairs
-warn and skip unless `--strict` is supplied. A zero static baseline is not proof
-of rendered contrast on every screen.
+warn and skip unless `--strict` is supplied.
 
 The radius detector is active in `concentric-radius-contract.test.ts`.
 Component-family has `WARN_ONLY = false` and also enforces the explicit
