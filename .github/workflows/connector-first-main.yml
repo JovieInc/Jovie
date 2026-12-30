@@ -28,6 +28,8 @@ jobs:
   scan:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    env:
+      REMEDIATION_TRIGGERS_DISABLED: ${{ vars.REMEDIATION_TRIGGERS_DISABLED }}
     permissions:
       contents: read
     steps:
