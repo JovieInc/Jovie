@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// api-budget: github-user-core 10/hr - one disable-auto after each on-demand intake publication so agent PRs stay held
 /**
  * Agent-facing CLI: submit a pushed branch to the merge-queue writer (JOV-18432).
  * Reads JSON from MERGE_QUEUE_INTAKE_JSON or the first argument path.
@@ -6,6 +7,7 @@
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { runGh } from '../packages/api-client/gh.ts';
 import { spawnSync } from './lib/child-process.mjs';
 import {
   createGithubPrMergeQueueBackend,
@@ -104,10 +106,8 @@ async function publishViaPrOpen(request) {
   // pr-open arms squash auto-merge. Agent PRs stay held until a cross-family
   // exact-head APPROVE; intake must not leave that auto-merge armed.
   if (prNumber) {
-    spawnSync('gh', ['pr', 'merge', String(prNumber), '--disable-auto'], {
-      cwd: repoRoot,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
+    await runGh(['pr', 'merge', String(prNumber), '--disable-auto'], {
+      priority: 'merge',
     });
   }
   return {

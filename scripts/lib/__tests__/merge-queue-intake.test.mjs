@@ -45,6 +45,8 @@ describe('merge-queue intake (JOV-18432)', () => {
       'utf8'
     );
     assert.match(source, /--disable-auto/);
+    assert.match(source, /runGh\(/);
+    assert.doesNotMatch(source, /spawnSync\('gh'/);
   });
 
   it('documents direct-main switch criteria', () => {
