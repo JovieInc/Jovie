@@ -26,8 +26,8 @@ describe('applyReferralCode', () => {
       'fetch',
       vi.fn().mockResolvedValue({ ok: false, status: 500 })
     );
-    await expect(applyReferralCode('x')).rejects.toThrow(
-      /referral apply failed/
+    await expect(applyReferralCode('x')).rejects.toEqual(
+      expect.objectContaining({ name: 'ReferralApplyError', status: 500 })
     );
   });
 });
