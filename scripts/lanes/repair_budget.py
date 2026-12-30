@@ -7,19 +7,24 @@ REPAIR_CLAIMS_PER_HEAD a head is not claimed again. It escalates once to its own
 class (a surface comment, the exhausted label and an escalated attempt record). Only a new head
 opens a new budget.
 
-api-budget: github-user-core 30/hr - one paginated claim-comment read per fix claim, plus one comment per escalated head
+api-budget: github-user-core 50/hr - one paginated read per candidate claim, plus one comment per escalated head
 """
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
+import time
+from datetime import datetime, timezone
 from pathlib import Path
+
+import claim_order
 
 HERE = Path(__file__).resolve().parent
 REPAIR_CLAIMS_PER_HEAD = 3
 REPAIR_BUDGET_SPENT = "repair-budget-spent"
 REPO = "JovieInc/Jovie"
-CLAIM_PREFIX = "🤖 lane claim "
+CLAIM_PREFIX = claim_order.CLAIM_PREFIX
 
 
 def _code(result) -> int:
@@ -42,22 +47,48 @@ def budgeted(sh):
     return lambda args: run_gh(list(args), priority="repair", run=execute, max_attempts=1, max_wait_ms=0)
 
 
-def head_repair_claims(number: int, sha: str | None, gh) -> int | None:
-    """Fix claims any host posted on this exact head; None when the comments are unreadable."""
+def _request(gh, args):
+    try:
+        return gh(args)
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def _head_claims(number: int, sha: str | None, gh, *, since=None, repo=REPO) -> list[str] | None:
     if not isinstance(sha, str) or not sha.strip():
         return None
-    listed = gh(["api", "--paginate", f"repos/{REPO}/issues/{number}/comments?per_page=100",
-                 "--jq", f'.[] | select(.body | startswith("{CLAIM_PREFIX}")) | .body'])
-    if _code(listed) != 0:
+    path = f"repos/{repo}/issues/{number}/comments?per_page=100"
+    if since is not None:
+        path += datetime.fromtimestamp(since, timezone.utc).strftime("&since=%Y-%m-%dT%H:%M:%SZ")
+    listed = _request(gh, ["api", "--paginate", path,
+                           "--jq", f'.[] | select(.body | startswith("{CLAIM_PREFIX}")) | .body | split("\\n")[0]'])
+    stdout = listed.get("stdout") if isinstance(listed, dict) else getattr(listed, "stdout", None)
+    if _code(listed) != 0 or not isinstance(stdout, str):
         return None
-    count = 0
-    for line in _stdout(listed).split("\n"):
-        if not line.startswith(CLAIM_PREFIX):
-            continue
-        fields = dict(part.split("=", 1) for part in line.split()[3:] if "=" in part)
-        if fields.get("kind") == "fix" and fields.get("sha") == sha:
-            count += 1
-    return count
+    lines = stdout.splitlines()
+    if any(not line.startswith(CLAIM_PREFIX) for line in lines):
+        return None
+    return [line for line in lines if claim_order.claim_fields(line).get("sha") == sha]
+
+
+def _fix_count(lines: list[str]) -> int:
+    return sum(claim_order.claim_fields(line).get("kind") == "fix" for line in lines)
+
+
+def _recent(lines: list[str], sha: str, now: float) -> bool:
+    return claim_order.live_claim(lines, sha, claim_order.CLAIM_KINDS, None, now, claim_order.CLAIM_TTL_S)
+
+
+def claim_blocked(number: int, sha: str, gh, now: float, *, repo=REPO) -> bool:
+    """A new reservation (unlike continuation) must also yield to this host's claim."""
+    lines = _head_claims(number, sha, gh, since=now - claim_order.CLAIM_TTL_S, repo=repo)
+    return lines is None or _recent(lines, sha, now)
+
+
+def head_repair_claims(number: int, sha: str | None, gh) -> int | None:
+    """Fix claims any host posted on this exact head; None when the comments are unreadable."""
+    lines = _head_claims(number, sha, gh)
+    return None if lines is None else _fix_count(lines)
 
 
 def spent_budget(record: dict, sha: str | None) -> bool:
@@ -114,27 +145,57 @@ def escalate(state: Path | None, number: int, head: str, gh, label) -> None:
         "budgetClass": classified.get("cls")}}))
 
 
-def refuse_claim(number: int, sha: str, sh, state: Path | None, label) -> bool:
+def refuse_claim(number: int, sha: str, sh, state: Path | None, label, *, kind="fix") -> bool:
     """For post_claim: True when this head may not take another fix claim. A spent budget
     escalates; an unreadable count refuses without escalating (an earlier successful
     claim_active read proves nothing about this one: counting it as 0 admitted past the cap)."""
     gh = budgeted(sh)
+    now = time.time()
+    if kind == "gate":
+        return claim_blocked(number, sha, gh, now)
     record = (_read(Path(state) / "fix-attempts.json") if state else {}).get(str(number)) or {}
     if not spent_budget(record, sha):
-        claims = head_repair_claims(number, sha, gh)
-        if claims is None:
+        lines = _head_claims(number, sha, gh)
+        if lines is None:
             return True
-        if claims < REPAIR_CLAIMS_PER_HEAD:
-            return False
+        if _fix_count(lines) < REPAIR_CLAIMS_PER_HEAD:
+            return _recent(lines, sha, now)
     escalate(state, number, sha, gh, label)
     return True
 
 
 def lease_refusal(number: int, sha: str, deps, attempts: dict) -> str | None:
-    """Hyperagent lease: another host's live claim, or this head's spent budget."""
-    import pr_events  # noqa: PLC0415
-    def gh(args, **_):
-        return deps.gh(args[1:] if args[:1] == ["gh"] else args)
-    if pr_events.claim_active(number, sha, gh, deps.clock(), kind="fix", exclude_host=deps.host):
+    """Hyperagent lease: no second claim on a live head, even from this host."""
+    lines = _head_claims(number, sha, deps.gh)
+    if lines is None or _recent(lines, sha, deps.clock()):
         return "claimed-elsewhere"
-    return "repair-budget" if repair_budget_reason(number, sha, gh, attempts.get(str(number), {})) else None
+    if spent_budget(attempts.get(str(number), {}), sha) or _fix_count(lines) >= REPAIR_CLAIMS_PER_HEAD:
+        return "repair-budget"
+    return None
+
+
+def post_lease(number, sha, gh, host, run_id, stamp, clock, *, provider="hyperagent", repo=REPO):
+    """Settle in GitHub's oldest-first order before a remote provider can start."""
+    body = f"{CLAIM_PREFIX}kind=fix sha={sha} host={host} at={stamp} provider={provider} run={run_id} nonce={run_id}"
+    posted = _request(gh, ["api", f"repos/{repo}/issues/{number}/comments", "-f", f"body={body}", "--jq", "{id: .id}"])
+    if _code(posted) != 0:
+        return None
+    try:
+        comment = json.loads(_stdout(posted))["id"]
+    except (ValueError, KeyError, TypeError):
+        return None
+    if type(comment) is not int or comment < 1:
+        return None
+    listed = _request(gh, ["api", "--paginate", f"repos/{repo}/issues/{number}/comments?per_page=100",
+                           "--jq", f'.[] | select(.body | startswith("{CLAIM_PREFIX}")) | {{id, body}} | tojson'])
+    rows = claim_order.comment_rows(_stdout(listed)) if _code(listed) == 0 else None
+    if not rows:
+        return None
+    won, _, mine = claim_order.standing(rows, sha, run_id, ("fix",), host=host,
+                                       cap=REPAIR_CLAIMS_PER_HEAD, now=clock(), ttl_s=claim_order.CLAIM_TTL_S)
+    if mine != comment:
+        return None
+    if won:
+        return comment
+    _request(gh, ["api", "-X", "DELETE", f"repos/{repo}/issues/comments/{comment}"])
+    return None
