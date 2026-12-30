@@ -1,10 +1,15 @@
 import { cn } from '@jovie/ui/lib/utils';
-import { cva, type VariantProps } from 'class-variance-authority';
+import { cva } from 'class-variance-authority';
 import * as React from 'react';
+import type { BadgeSize, BadgeTone, BadgeVariant } from '../lib/badge-contract';
 import {
   BADGE_SHARED_GEOMETRY_CLASS,
   BADGE_SIZE_GEOMETRY,
 } from '../lib/badge-geometry-contract';
+import type {
+  DesignSystemPrimitiveClassName,
+  DesignSystemPrimitiveVariant,
+} from '../lib/design-system-primitive-props';
 
 const badgeVariants = cva(BADGE_SHARED_GEOMETRY_CLASS, {
   variants: {
@@ -43,28 +48,65 @@ const badgeVariants = cva(BADGE_SHARED_GEOMETRY_CLASS, {
   },
 });
 
-export interface BadgeProps
-  extends React.HTMLAttributes<HTMLSpanElement>,
-    VariantProps<typeof badgeVariants> {}
+export type BadgeProps<
+  TVariant extends string | undefined = BadgeVariant | undefined,
+  TSize extends string | undefined = BadgeSize | undefined,
+  TTone extends string | undefined = BadgeTone | undefined,
+  TClass extends string | undefined = string | undefined,
+> = Omit<React.HTMLAttributes<HTMLSpanElement>, 'className'> & {
+  readonly variant?: DesignSystemPrimitiveVariant<
+    TVariant,
+    BadgeVariant,
+    'Badge variant'
+  >;
+  readonly size?: DesignSystemPrimitiveVariant<TSize, BadgeSize, 'Badge size'>;
+  readonly tone?: DesignSystemPrimitiveVariant<TTone, BadgeTone, 'Badge tone'>;
+  readonly className?: DesignSystemPrimitiveClassName<TClass>;
+};
 
-const Badge = React.forwardRef<HTMLSpanElement, BadgeProps>(
-  ({ className, variant, size, tone, ...props }, ref) => {
-    const dataState =
-      variant === 'permission-restricted' ? 'permission-restricted' : undefined;
+function BadgeRender<
+  const TVariant extends BadgeVariant | undefined = undefined,
+  const TSize extends BadgeSize | undefined = undefined,
+  const TTone extends BadgeTone | undefined = undefined,
+  const TClass extends string | undefined = undefined,
+>(
+  {
+    className,
+    variant,
+    size,
+    tone,
+    ...props
+  }: BadgeProps<TVariant, TSize, TTone, TClass>,
+  ref: React.ForwardedRef<HTMLSpanElement>
+) {
+  const dataState =
+    variant === 'permission-restricted' ? 'permission-restricted' : undefined;
 
-    return (
-      <span
-        ref={ref}
-        data-size={size ?? 'md'}
-        data-state={dataState}
-        data-tone={tone ?? undefined}
-        data-variant={variant ?? 'default'}
-        className={cn(badgeVariants({ variant, size, tone }), className)}
-        {...props}
-      />
-    );
-  }
-);
-Badge.displayName = 'Badge';
+  return (
+    <span
+      ref={ref}
+      data-size={size ?? 'md'}
+      data-state={dataState}
+      data-tone={tone ?? undefined}
+      data-variant={variant ?? 'default'}
+      className={cn(badgeVariants({ variant, size, tone }), className)}
+      {...props}
+    />
+  );
+}
 
+const BadgeForward = React.forwardRef(BadgeRender);
+BadgeForward.displayName = 'Badge';
+
+const Badge = BadgeForward as <
+  const TVariant extends BadgeVariant | undefined = undefined,
+  const TSize extends BadgeSize | undefined = undefined,
+  const TTone extends BadgeTone | undefined = undefined,
+  const TClass extends string | undefined = undefined,
+>(
+  props: BadgeProps<TVariant, TSize, TTone, TClass> &
+    React.RefAttributes<HTMLSpanElement>
+) => React.ReactElement | null;
+
+export type { BadgeSize, BadgeTone, BadgeVariant };
 export { Badge, badgeVariants };
