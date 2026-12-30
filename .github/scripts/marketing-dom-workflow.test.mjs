@@ -123,6 +123,7 @@ test('split lane builds selected marketing inputs once and certifies them with e
   assert.equal(cert.continueOnError ?? cert['continue-on-error'], undefined);
   assert.equal(cert.env.EXPECTED_COMMIT_SHA, '${{ github.sha }}');
   assert.equal(cert.env.ROUTE_DOM_CERTIFICATION_SCOPE, 'marketing');
+  assert.equal(cert.env.MARKETING_HEADING_MATRIX_SCOPE, 'full');
   assert.match(cert.run, /--retries=0/);
   assert.match(cert.run, /--workers=1/);
   assert.match(cert.run, /guard-playwright-artifacts\.mjs"? --run/);
@@ -314,5 +315,10 @@ test('PR visual review lane runs the same exact marketing route spec on PRs, uns
   assert.match(
     routeSuite,
     /guard-playwright-artifacts\.mjs" --run --\s*\\?\s+pnpm exec playwright test/
+  );
+  assert.match(
+    capture.run,
+    /write-pr-heading-matrix-env\.ts/,
+    'PR heading matrix must scope routes via write-pr-heading-matrix-env.ts'
   );
 });

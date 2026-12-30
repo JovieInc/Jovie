@@ -1,11 +1,19 @@
 // @queue-drift-baseline {"baseline":"apps/web/tests/e2e/marketing-headings.baseline.json","semantic":"exact-match","reason":"Not migrated: JOV-7772 requires stale entries to fail as well as forbidding growth relative to the base."}
 import { readFileSync } from 'node:fs';
-import { expect, type Page, test } from '@playwright/test';
+import { type BrowserContext, expect, type Page, test } from '@playwright/test';
 import {
   MARKETING_EXACT_PUBLIC_ROUTE_TARGETS,
   MARKETING_ROUTE_MANIFEST,
 } from '@/data/marketing/routeManifest';
 import { measureHeadings } from './utils/heading-line-limits';
+import {
+  filterBaselineToRoutes,
+  headingMatrixConcurrency,
+  headingMatrixScope,
+  headingMatrixTestTimeoutMs,
+  mapWithConcurrency,
+  resolveHeadingMatrixRoutes,
+} from './utils/marketing-heading-matrix-routes';
 import { marketingSitemapLocations } from './utils/marketing-sitemap-locations';
 import { inspectRouteDom } from './utils/route-dom-detector';
 
@@ -18,7 +26,7 @@ function readBaseline(path: string): string[] {
   return values;
 }
 
-async function routes() {
+async function allMarketingRoutes() {
   const result = new Set(
     MARKETING_EXACT_PUBLIC_ROUTE_TARGETS.filter(
       t => t.expectedPath === t.fixturePath
@@ -43,7 +51,7 @@ async function checkRoute(page: Page, route: string) {
   if (route === '/download') sizes.push(1024);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 320, height: 740 });
-  const response = await page.goto(route, { waitUntil: 'domcontentloaded' });
+  const response = await page.goto(route, { waitUntil: 'load' });
   expect(response?.status(), route).toBe(200);
   expect(new URL(page.url()).pathname).toBe(route);
   await page.locator('main').first().waitFor({ state: 'attached' });
@@ -126,6 +134,15 @@ async function checkRoute(page: Page, route: string) {
   return findings;
 }
 
+async function checkRouteOnFreshPage(context: BrowserContext, route: string) {
+  const page = await context.newPage();
+  try {
+    return await checkRoute(page, route);
+  } finally {
+    await page.close();
+  }
+}
+
 test('marketing heading deliberate-red', async ({ page }) => {
   await page.setContent(
     '<main style="text-wrap:balance"><h1>First pair<br>Second pair<br>Third pair</h1><h2>First pair<br>Alone</h2></main>'
@@ -135,23 +152,42 @@ test('marketing heading deliberate-red', async ({ page }) => {
   expect(items[1]?.issues).toEqual(expect.arrayContaining(['widow']));
 });
 
-test('marketing heading matrix', async ({ page }) => {
-  // One page walks every marketing route serially (no parallel tabs — JOV-7772).
-  test.setTimeout(30 * 60_000);
-  const routeList = await routes();
-  const expected = readBaseline(baselinePath);
+test('marketing heading matrix', async ({ context }) => {
+  const scope = headingMatrixScope();
+  const started = Date.now();
+  const allRoutes = await allMarketingRoutes();
+  const routeList = resolveHeadingMatrixRoutes(allRoutes);
+  const concurrency = headingMatrixConcurrency();
+  test.setTimeout(headingMatrixTestTimeoutMs(routeList.length, scope));
+
+  const expectedAll = readBaseline(baselinePath);
+  const expected = filterBaselineToRoutes(expectedAll, routeList);
+
   if (process.env.HEADING_BASELINE_BASE) {
-    const base = new Set(readBaseline(process.env.HEADING_BASELINE_BASE));
+    const baseAll = readBaseline(process.env.HEADING_BASELINE_BASE);
+    const base = new Set(filterBaselineToRoutes(baseAll, routeList));
     expect(
       expected.filter(x => !base.has(x)),
       'Baseline additions'
     ).toEqual([]);
   }
-  const actual: string[] = [];
-  for (const route of routeList) {
-    actual.push(...(await checkRoute(page, route)));
-  }
+
+  const chunks = await mapWithConcurrency(routeList, concurrency, route =>
+    checkRouteOnFreshPage(context, route)
+  );
+  const actual = chunks.flat();
+
   expect(actual.sort(), 'Remove stale entries and fix new failures').toEqual(
-    expected
+    expected.sort()
+  );
+
+  console.log(
+    JSON.stringify({
+      kind: 'marketing-heading-matrix',
+      scope,
+      routes: routeList.length,
+      concurrency,
+      elapsedMs: Date.now() - started,
+    })
   );
 });

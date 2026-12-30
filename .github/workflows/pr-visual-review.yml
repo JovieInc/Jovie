@@ -531,6 +531,9 @@ jobs:
             if [ -f public/sitemap.xml ]; then
               pnpm exec tsx scripts/write-marketing-sitemap-locations-cache.ts
             fi
+            if [ "${CHECK_HEADINGS:-}" = true ]; then
+              pnpm exec tsx scripts/write-pr-heading-matrix-env.ts
+            fi
             cd "$GITHUB_WORKSPACE"
           fi
           if [ "$run_routes" = true ]; then
