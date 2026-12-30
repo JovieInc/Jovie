@@ -6,6 +6,7 @@ import {
   evaluateRetiredMcpGuard,
   formatRetiredMcpErrors,
 } from './retired-mcp-guard.mjs';
+import { validateServiceConnectors } from './validate-service-connectors.mjs';
 
 export const budgets = {
   'CLAUDE.md': 6000,
@@ -118,6 +119,13 @@ export function evaluate(root) {
   }
   const retiredMcp = evaluateRetiredMcpGuard(root);
   if (!retiredMcp.ok) errors.push(...formatRetiredMcpErrors(retiredMcp.hits));
+  if (existsSync(resolve(root, 'canon/agent-service-connectors.jsonl'))) {
+    const registry = validateServiceConnectors(root);
+    if (!registry.ok) errors.push(...registry.errors);
+    for (const warning of registry.warnings) {
+      warnings.push(warning);
+    }
+  }
   return {
     ok: errors.length === 0,
     sizes,
