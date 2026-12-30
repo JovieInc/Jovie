@@ -43,15 +43,9 @@ Profile footer and email signature links carry `utm_campaign=via-jovie-footer`.
 ## jovie-spotted-drafts
 Drafts land in Ovie, Tim approves, then posts. No automated replies, mentions or DMs.
 
-## ig-scene-gating
-Private local or scene Instagram accounts (per city or genre). Artists request to follow;
-a request is the demand signal. Each account opens publicly on its launch day.
-
-Capture (Instagram has no API for follow requests): an operator or Lola reads the pending
-requests list, and for each handle creates a waitlist entry with `source = ig_scene`,
-`heardAbout = "<scene account>"` and a journey touch `utm_source=ig_scene&utm_campaign=ig-scene-gating&utm_content=<scene id>`.
-Approving the follow request is the invite; the entry is the receipt. No outbound message is
-sent by the system; Tim approves each scene account and its launch day.
+## ig-scene-gating (removed)
+Pulled from `canon/growth-loops.jsonl` per Neon review on JOV-18453. Archived brief:
+`docs/growth/loops/ig-scene-gating.md` (not a registered loop).
 
 ## seo-gsc-pages / artist-referral
 Existing loops registered for attribution and dead-man coverage.

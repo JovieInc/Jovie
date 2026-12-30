@@ -35,7 +35,6 @@ describe('growth loop registry', () => {
     expect(loops.entries.map(l => l.id).sort()).toEqual([
       'artist-referral',
       'claim-link-outreach',
-      'ig-scene-gating',
       'jovie-spotted-drafts',
       'positioning-hero',
       'seo-gsc-pages',
