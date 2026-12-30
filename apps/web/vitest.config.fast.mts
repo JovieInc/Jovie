@@ -286,6 +286,7 @@ export default defineConfig({
       // repository's Node test lane, not Vitest's browser-oriented pipeline.
       'scripts/atomic-issue-output.test.mjs',
       'scripts/design-verify-output.test.mjs',
+      'scripts/verify-synthetic-beacon.test.mjs',
       'tests/e2e/**',
       'tests/eval/**',
       'tests/audit/**',

@@ -75,7 +75,18 @@ beforeAll(() => {
   );
   runSql(`
     create table tips (id uuid primary key, creator_profile_id uuid, contact_email text, amount_cents int, created_at timestamp);
-    create table audience_members (id uuid primary key, creator_profile_id uuid, email text);
+    create table audience_members (
+      id uuid primary key,
+      creator_profile_id uuid,
+      email text,
+      tags jsonb default '[]'::jsonb,
+      type text default 'email',
+      visits int default 1,
+      intent_level text default 'low',
+      latest_actions jsonb default '[]'::jsonb,
+      first_seen_at timestamp default timestamp '2020-01-01',
+      last_seen_at timestamp default timestamp '2020-01-02'
+    );
     create table click_events (creator_profile_id uuid, audience_member_id uuid, city text, country text);
     create index on click_events (audience_member_id);
   `);
