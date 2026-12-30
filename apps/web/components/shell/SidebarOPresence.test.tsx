@@ -72,7 +72,6 @@ describe('SidebarOPresence as the mini player', () => {
     const pause = screen.getByRole('button', {
       name: 'Pause Never Say A Word',
     });
-    expect(pause).toHaveAttribute('data-press-scale', 'none');
     fireEvent.click(pause);
     expect(player.onToggle).toHaveBeenCalledOnce();
     expect(screen.queryByRole('link', { name: 'Open Chat' })).toBeNull();
@@ -95,6 +94,7 @@ describe('SidebarOPresence as the mini player', () => {
 
   it('draws one glyph and keeps the row and slot boxes the same as idle', () => {
     const idle = render(<SidebarOPresence />);
+    expect(idle.container.querySelector('[data-attending]')).toBeNull();
     const idleRow = layoutClasses(
       screen.getByTestId(SIDEBAR_O_PRESENCE_TEST_ID)
     );

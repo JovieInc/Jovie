@@ -1,4 +1,5 @@
-import { render, screen, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render as mount, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
@@ -8,6 +9,21 @@ import {
   HOME_CATALOG_LEAD_ONLY_FIXTURE,
 } from './home-catalog.fixtures';
 
+const { cardFailed } = vi.hoisted(() => ({ cardFailed: vi.fn(() => false) }));
+vi.mock('@/components/organisms/CardFailureProvider', () => ({
+  CardFailureBar: () => <div role='alert'>Your card didn’t go through</div>,
+  useAskBoxCardFailure: cardFailed,
+}));
+
+function render(element: React.ReactElement) {
+  const client = new QueryClient();
+  return mount(element, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  });
+}
+
 const pushMock = vi.fn();
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: pushMock }),
@@ -15,6 +31,28 @@ vi.mock('next/navigation', () => ({
 
 describe('HomeCatalogOverview', () => {
   beforeEach(() => pushMock.mockReset());
+
+  it('explains a private release instead of opening its address', () => {
+    render(
+      <HomeCatalogOverview
+        catalog={{
+          ...HOME_CATALOG_FIXTURE,
+          lead: {
+            ...HOME_CATALOG_FIXTURE.lead,
+            visitorBlocker: {
+              message: 'Page private. Add a cover',
+              href: '/app/library',
+            },
+          },
+        }}
+      />
+    );
+    expect(screen.queryByText('Open Page')).toBeNull();
+    expect(screen.getByRole('link', { name: /Add a cover/ })).toHaveAttribute(
+      'href',
+      '/app/library'
+    );
+  });
 
   it('leads with the artist’s own release and its real numbers', async () => {
     const { container } = render(
@@ -43,13 +81,28 @@ describe('HomeCatalogOverview', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('gives the Ask Jovie box to a failed card, then gives it back', () => {
+    cardFailed.mockReturnValue(true);
+    const { rerender } = render(
+      <HomeCatalogOverview catalog={HOME_CATALOG_FIXTURE} />
+    );
+    expect(screen.getByRole('alert')).toBeVisible();
+    expect(screen.queryByLabelText('Ask Jovie')).toBeNull();
+    cardFailed.mockReturnValue(false);
+    rerender(<HomeCatalogOverview catalog={{ ...HOME_CATALOG_FIXTURE }} />);
+    expect(screen.getByLabelText('Ask Jovie')).toBeVisible();
+  });
+
   it('keeps the sticky question field after all metrics inside the catalog scroll area', () => {
     render(<HomeCatalogOverview catalog={HOME_CATALOG_FIXTURE} />);
-    const form = screen.getByLabelText('Ask Jovie').closest('form');
+    const dock = screen.getByTestId('home-ask-jovie');
+    expect(dock).toContainElement(
+      screen.getByLabelText('Ask Jovie').closest('form')
+    );
     const catalog = screen.getByTestId('opportunity-inbox-empty-state');
-    expect(catalog.lastElementChild).toBe(form);
-    expect(form).toHaveClass('sticky');
-    expect(form?.previousElementSibling).toContainElement(
+    expect(catalog.lastElementChild).toBe(dock);
+    expect(dock).toHaveClass('sticky');
+    expect(dock?.previousElementSibling).toContainElement(
       screen.getByText('Link Clicks')
     );
   });

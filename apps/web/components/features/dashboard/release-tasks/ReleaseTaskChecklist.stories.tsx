@@ -85,6 +85,14 @@ function createStoryQueryClient() {
   );
   client.setQueryData(['release-catalog', 'v1'], []);
   client.setQueryData(['release-skill-clusters', 'v1'], []);
+  const queryKey = queryKeys.releaseTasks.byRelease('restricted-release');
+  client.setQueryDefaults(queryKey, { retryOnMount: false });
+  const denied = client.getQueryCache().build(client, { queryKey });
+  denied.setState({
+    status: 'error',
+    error: Object.assign(new Error('Permission denied'), { status: 403 }),
+    fetchStatus: 'idle',
+  });
   return client;
 }
 
@@ -128,4 +136,8 @@ export const OldRelease: Story = {
     releaseId: oldReleaseId,
     releaseDate: '2014-05-12',
   },
+};
+
+export const PermissionDenied: Story = {
+  args: { releaseId: 'restricted-release' },
 };

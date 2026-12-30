@@ -13,6 +13,10 @@
  */
 
 import { tool } from 'ai';
+import {
+  ALBUM_ART_GENERATION_OPEN,
+  ARTIST_IMAGE_GENERATION_OPEN,
+} from '@/lib/constants/ai-models';
 import { logEntitlementDenial } from '@/lib/entitlements/demand-signal';
 import {
   type BooleanEntitlement,
@@ -40,6 +44,25 @@ export const LOCKABLE_CHAT_TOOL_GATES = {
 } as const satisfies Partial<
   Record<keyof typeof TOOL_SCHEMAS, BooleanEntitlement>
 >;
+
+/** Which kinds of picture Jovie can draw today, on any plan. */
+export interface ImageToolsOpen {
+  readonly albumArt: boolean;
+  readonly merchAndRetouch: boolean;
+}
+
+const IMAGE_TOOLS_OPEN: ImageToolsOpen = {
+  albumArt: ALBUM_ART_GENERATION_OPEN,
+  merchAndRetouch: ARTIST_IMAGE_GENERATION_OPEN,
+};
+
+/** Tools that draw an image, by the switch that opens them. */
+const IMAGE_TOOLS: Partial<Record<string, keyof ImageToolsOpen>> = {
+  generateAlbumArt: 'albumArt',
+  retouchImage: 'merchAndRetouch',
+  createMerch: 'merchAndRetouch',
+  previewMerchOptions: 'merchAndRetouch',
+};
 
 export type LockableChatToolName = keyof typeof LOCKABLE_CHAT_TOOL_GATES;
 
@@ -185,17 +208,22 @@ export function createLockedToolStub(toolName: LockableChatToolName) {
 /**
  * Names of lockable tools the given plan booleans deny. Boolean-driven so a
  * paid plan (or a billing-verification outage that preserves real plan
- * booleans) never sees a false "upgrade" lock.
+ * booleans) never sees a false "upgrade" lock. An image tool no plan can run is
+ * left out too: pitching a plan for it would sell something that then fails.
  */
 export function resolveLockedChatTools(
-  booleans: Record<BooleanEntitlement, boolean>
+  booleans: Record<BooleanEntitlement, boolean>,
+  imageToolsOpen = IMAGE_TOOLS_OPEN
 ): LockableChatToolName[] {
   return (
     Object.entries(LOCKABLE_CHAT_TOOL_GATES) as ReadonlyArray<
       [LockableChatToolName, BooleanEntitlement]
     >
   )
-    .filter(([, gate]) => !booleans[gate])
+    .filter(([name, gate]) => {
+      const imageSwitch = IMAGE_TOOLS[name];
+      return !booleans[gate] && (!imageSwitch || imageToolsOpen[imageSwitch]);
+    })
     .map(([name]) => name);
 }
 

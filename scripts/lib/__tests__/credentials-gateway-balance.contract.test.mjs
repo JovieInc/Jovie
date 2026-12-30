@@ -43,23 +43,22 @@ describe('Gateway runway alerts', () => {
         balanceUsd: null,
         runwayDays: null,
       });
-      for (const type of ['runway', 'runway-page']) {
-        const finding = report.findings.find(
-          row => row.fingerprint === 'spend-' + type + ':' + id
-        );
-        expect(finding).toMatchObject({
-          severity: 'critical',
-          runwayDays: null,
-        });
-        expect(finding.message).toMatch(
-          /balance.*unknown.*read-gateway-credits.*no-gateway-token/i
-        );
-        expect(finding.message).not.toMatch(/\$|0 days/);
-        expect(
-          report.plans.find(plan => plan.fingerprint === finding.fingerprint)
-            ?.title
-        ).toMatch(/unknown.*read-gateway-credits/i);
-      }
+      const finding = report.findings.find(
+        row => row.fingerprint === `spend-runway:${id}`
+      );
+      expect(finding).toMatchObject({
+        type: 'runway',
+        severity: 'critical',
+        runwayDays: null,
+      });
+      expect(finding.message).toMatch(
+        /balance.*unknown.*read-gateway-credits.*no-gateway-token/i
+      );
+      expect(finding.message).not.toMatch(/\$|0 days/);
+      expect(
+        report.plans.find(plan => plan.fingerprint === finding.fingerprint)
+          ?.title
+      ).toMatch(/unknown.*read-gateway-credits/i);
     }
   );
   it('keeps a recent snapshot and a real live zero actionable', async () => {

@@ -1,10 +1,10 @@
 // @coverage-via apps/web/tests/unit/marketing/cli-landing.test.tsx
 import {
   FaqSection,
-  MarketingContainer,
   MarketingHero,
   MarketingPageShell,
 } from '@/components/marketing';
+import { MarketingDocColumn } from '@/components/marketing/MarketingDocHeading';
 import { MarketingFooterCta } from '@/components/site/MarketingFooterCta';
 import { APP_ROUTES } from '@/constants/routes';
 import {
@@ -71,7 +71,7 @@ export function CliLandingPage() {
         sectionVariant='split-screenshot-right'
         sectionOwner='apps/web/components/marketing/CliLandingPage.tsx'
       />
-      <MarketingContainer width='page' className='pb-4'>
+      <MarketingDocColumn width='page' className='pb-12'>
         <div className='flex max-w-3xl flex-col gap-3 sm:flex-row sm:items-center'>
           <section
             className='min-w-0 flex-1 rounded-xl border border-subtle bg-surface-0 p-4 text-sm leading-relaxed text-primary-token'
@@ -84,14 +84,14 @@ export function CliLandingPage() {
           </section>
           <CliCopyCommandButton command={CLI_LINK_COMMAND} />
         </div>
-      </MarketingContainer>
+      </MarketingDocColumn>
 
       <section
         data-testid='marketing-section-content-prose'
         data-marketing-variant='article-body'
         data-marketing-owner='apps/web/components/marketing/CliLandingPage.tsx'
       >
-        <MarketingContainer width='prose' className='pb-20 sm:pb-28'>
+        <MarketingDocColumn width='prose' className='pb-20 sm:pb-28'>
           <div className='space-y-16'>
             <section
               id='install'
@@ -217,16 +217,19 @@ export function CliLandingPage() {
               </p>
             </section>
           </div>
-        </MarketingContainer>
+        </MarketingDocColumn>
       </section>
 
-      <FaqSection
-        sectionVariant='structured-data-list'
-        items={[...CLI_FAQ_ITEMS]}
-        heading='Questions'
-        analyticsEventName='cli_faq_opened'
-        analyticsProperties={{ source: 'cli' }}
-      />
+      <MarketingDocColumn width='prose'>
+        <FaqSection
+          className='pb-24'
+          sectionVariant='structured-data-list'
+          items={[...CLI_FAQ_ITEMS]}
+          heading='Questions'
+          analyticsEventName='cli_faq_opened'
+          analyticsProperties={{ source: 'cli' }}
+        />
+      </MarketingDocColumn>
 
       <MarketingFooterCta
         sectionVariant='final-single-claim'

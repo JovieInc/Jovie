@@ -1,0 +1,8 @@
+{
+  "id": "web.alert-unsubscribe",
+  "platform": "web",
+  "owner": "web-platform",
+  "sources": ["apps/web/app/api/notifications/unsubscribe/one-click/route.ts"],
+  "viewports": ["desktop", "mobile"],
+  "design": "message"
+}

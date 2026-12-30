@@ -90,7 +90,6 @@ test('the footer update action sits in one fixed 32px slot', async ({
 }) => {
   await openStory(page, 'shell-sidebardock--update-and-whats-new', 'dark');
   const card = page.locator('[data-dock-card="update"]');
-  await expect(card).toHaveAttribute('data-slot', 'inset-panel');
   const slot = card.locator('[data-dock-update-slot]');
   await expect(slot).toBeVisible();
   expect((await slot.boundingBox())?.height).toBe(32);
@@ -256,7 +255,7 @@ for (const [viewportName, viewport] of VIEWPORTS) {
         await expect(
           menu.getByTestId('electron-release-identity')
         ).toBeVisible();
-        const usage = menu.getByRole('button', { name: /Usage Remaining/ });
+        const usage = menu.getByRole('menuitem', { name: /Usage Remaining/ });
         const usageArrow = await usage.locator('svg').last().boundingBox();
         const supportArrow = await menu
           .getByRole('menuitem', { name: 'Learn More' })

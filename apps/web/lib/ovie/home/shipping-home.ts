@@ -29,6 +29,7 @@ import type {
   OvieInbox,
   OvieInboxCase,
 } from '@/lib/ovie/inbox';
+import { summarizeLinearAskBody } from '@/lib/ovie/linear-ask';
 import type { ShippingCockpitProjection } from '@/lib/ovie/shipping-state/client';
 import type {
   CountMeasurement,
@@ -673,7 +674,10 @@ function askFromCase(item: OvieInboxCase): OvieAsk {
     id: item.id,
     title: item.title,
     recommendation: item.recommendation,
-    why: item.body,
+    why:
+      item.source.system === 'linear'
+        ? summarizeLinearAskBody(item.body)
+        : item.body,
     decidable: item.decisionTarget !== null,
     actionLabel: ovieAskAction(item.decisionTarget?.kind).actionLabel,
     ...(item.answers?.length ? { options: item.answers } : {}),

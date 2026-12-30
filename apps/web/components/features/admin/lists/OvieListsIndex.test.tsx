@@ -37,6 +37,8 @@ describe('OvieListsIndex', () => {
 
     const rows = screen.getAllByRole('link');
     expect(rows).toHaveLength(3);
+    // The shared row dims its text and brightens it on hover (JOV-18374).
+    for (const row of rows) expect(row).toHaveClass('system-b-table-row-base');
     expect(screen.getByText('12 · 3 suggested')).toBeInTheDocument();
     expect(screen.getByText('5')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Favorites/ })).toBeInTheDocument();

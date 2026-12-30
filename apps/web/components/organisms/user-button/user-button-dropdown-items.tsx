@@ -49,7 +49,7 @@ import { buildDesktopUpdateMenuItem } from './user-button-desktop-update-menu';
 export interface BuildDropdownItemsParams {
   billingStatus: {
     loading: boolean;
-    isPro: boolean;
+    isPro: boolean | undefined;
   };
   loading: {
     manageBilling: boolean;
@@ -149,7 +149,7 @@ export function buildDropdownItems({
           userImageUrl={userImageUrl}
           formattedUsername={formattedUsername}
           contactEmail={contactEmail}
-          isPro={billingStatus.isPro}
+          isPro={billingStatus.isPro === true}
         />
       ),
     },
@@ -174,7 +174,7 @@ export function buildDropdownItems({
         <UsageMenuItem
           role='menuitem'
           usageStatsUrl={usageStatsUrl}
-          onUpgrade={handleUpgrade}
+          onUpgrade={billingStatus.isPro === false ? handleUpgrade : undefined}
           upgradeLabel={upgradeLabel}
           isUpgradeLoading={loading.upgrade}
         />
@@ -308,7 +308,7 @@ export function buildDropdownItems({
         'disabled:cursor-not-allowed disabled:opacity-70'
       ),
     });
-  } else {
+  } else if (billingStatus.isPro === false) {
     items.push({
       type: 'action',
       id: 'upgrade',

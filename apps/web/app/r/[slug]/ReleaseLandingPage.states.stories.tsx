@@ -1,7 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { PreferredDspRedirect } from '@/app/[username]/[slug]/PreferredDspRedirect';
 import { ReleaseLandingPage } from '@/app/r/[slug]/ReleaseLandingPage';
 import { DemoClientProviders } from '@/components/features/demo/DemoClientProviders';
 import { DEMO_PROVIDER_CONFIG } from '@/components/features/demo/mock-release-data';
+import { LISTEN_COOKIE } from '@/constants/app';
+import { RELEASE_ALERTS_ARTIST } from '@/features/release/ReleaseAlerts.stories';
+import { alertsOfferedKey } from '@/lib/notifications/alerts-first';
 import { WEB196_RELEASE_ARGS } from './ReleaseLandingPage.stories';
 
 const meta = {
@@ -208,4 +212,41 @@ export const ClaimedTrackOnAlbum: Story = {
     },
     claimBanner: null,
   },
+};
+
+/** A claimed artist's released music offers Get Alerts under the wheel. */
+export const GetAlerts: Story = {
+  args: { ...WEB196_RELEASE_ARGS, alertsArtist: RELEASE_ALERTS_ARTIST },
+};
+
+/**
+ * A returning fan with a remembered service, never offered alerts by this
+ * artist: the page stays, their service is picked, and Listen is one tap.
+ */
+export const ReturningFanSeesAlertsOnce: Story = {
+  args: { ...WEB196_RELEASE_ARGS, alertsArtist: RELEASE_ALERTS_ARTIST },
+  beforeEach: () => {
+    const forget = () => {
+      sessionStorage.clear();
+      localStorage.removeItem(alertsOfferedKey(RELEASE_ALERTS_ARTIST.id));
+      document.cookie = `${LISTEN_COOKIE}=; path=/; max-age=0`;
+    };
+    forget();
+    document.cookie = `${LISTEN_COOKIE}=apple_music; path=/`;
+    return forget;
+  },
+  render: args => (
+    <>
+      <PreferredDspRedirect
+        providerLinks={args.providers.map(({ key, url }) => ({
+          providerId: key,
+          url: url ?? '',
+        }))}
+        artistHandle={args.artist.handle}
+        tracking={args.tracking}
+        alertsArtistId={RELEASE_ALERTS_ARTIST.id}
+      />
+      <ReleaseLandingPage {...args} />
+    </>
+  ),
 };

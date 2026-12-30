@@ -170,7 +170,7 @@ describe('LibraryPage private document boundary', () => {
         },
       },
     });
-    mocks.requireCreatorDocumentAccess.mockResolvedValue(undefined);
+    mocks.requireCreatorDocumentAccess.mockResolvedValue(false);
     mocks.loadLibraryDocuments.mockResolvedValue({
       documents: [privateDocument],
       nextCursor: 'older-documents',
@@ -203,6 +203,16 @@ describe('LibraryPage private document boundary', () => {
     expect(
       mocks.requireCreatorDocumentAccess.mock.invocationCallOrder[0]
     ).toBeLessThan(mocks.loadLibraryDocuments.mock.invocationCallOrder[0] ?? 0);
+  });
+
+  it('offers document deletion only to the owner of the selected profile', async () => {
+    mocks.requireCreatorDocumentAccess.mockResolvedValueOnce(true);
+    expect(getClientProps(await renderLibraryPage())).toMatchObject({
+      creatorDocuments: [{ ...privateDocument, canDelete: true }],
+    });
+    expect(getClientProps(await renderLibraryPage()).creatorDocuments).toEqual([
+      privateDocument,
+    ]);
   });
 
   it('loads private documents and asset data for the unified Library', async () => {

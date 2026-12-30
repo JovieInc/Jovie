@@ -310,7 +310,13 @@ it('keeps legacy sparse upserts working but rejects missing evidence operations'
   const root = mkdtempSync(join(tmpdir(), 'linear-evidence-old-sparse-'));
   try {
     mkdirSync(join(root, 'scripts/lib'), { recursive: true });
-    for (const file of ['linear-issue-intake.mjs', 'linear-cooldown.mjs'])
+    for (const file of [
+      'linear-issue-intake.mjs',
+      'linear-usage.mjs',
+      'linear-request.mjs',
+      'linear-cooldown-transport.mjs',
+      'linear-cooldown.mjs',
+    ])
       copyFileSync(
         resolve(import.meta.dirname, '..', file),
         join(root, 'scripts/lib', file)

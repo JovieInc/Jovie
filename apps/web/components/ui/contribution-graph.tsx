@@ -14,7 +14,8 @@ export interface ContributionGraphProps {
   readonly reducedMotion?: boolean;
 }
 
-interface CalendarCell extends ContributionData {
+interface CalendarCell extends Omit<ContributionData, 'count'> {
+  readonly count: number | undefined;
   readonly inYear: boolean;
   readonly dayIndex: number;
 }
@@ -73,7 +74,11 @@ function formatDateLabel(dateKey: string): string {
   }).format(new Date(`${dateKey}T00:00:00.000Z`));
 }
 
-function getContributionText(count: number, label?: string): string {
+function getContributionText(
+  count: number | undefined,
+  label?: string
+): string {
+  if (count === undefined) return 'Not measured';
   if (count === 0) return 'No rhythm signal';
   if (label) return label;
   if (count === 1) return '1 active Friday';
@@ -81,7 +86,7 @@ function getContributionText(count: number, label?: string): string {
 }
 
 function getActiveCellStyle(day: CalendarCell): CSSProperties | undefined {
-  if (day.count === 0 || !day.accentColor) {
+  if (day.count === undefined || day.count === 0 || !day.accentColor) {
     return undefined;
   }
 
@@ -177,7 +182,7 @@ export function ContributionGraph({
           {cells.map((day, index) => {
             const weekIndex = Math.floor(index / DAY_COUNT);
             const isFriday = day.dayIndex === 5;
-            const isActive = day.count > 0;
+            const isActive = day.count !== undefined && day.count > 0;
             const isWeekend = !isWorkday(day.dayIndex);
             const activeCellStyle = getActiveCellStyle(day);
             const opacity = getCellOpacity({
@@ -303,7 +308,7 @@ function getCalendarCells(
 
       cells.push({
         date,
-        count: contribution?.count ?? 0,
+        count: contribution?.count,
         level: contribution?.level ?? 0,
         accentColor: contribution?.accentColor,
         accentMuted: contribution?.accentMuted,

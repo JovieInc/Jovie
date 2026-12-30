@@ -46,6 +46,7 @@ function reportRlsSetConfigFailure(
   metadata?: { readonly userId?: string }
 ): void {
   captureRevenueSpineFailure({
+    reportingOwner: 'db-session',
     stage: 'rls_setup',
     severity:
       context === 'applyRlsSessionUser_set_config_failed'

@@ -140,6 +140,7 @@ describe('FounderFunnelBand', () => {
         <FounderFunnelBand initialFunnel={funnel} />
       </QueryClientProvider>
     );
+    expect(document.querySelector('.skeleton')).toBeNull();
 
     const link = screen.getByRole('link', {
       name: 'Accounts created 40 Account cohort starts here',

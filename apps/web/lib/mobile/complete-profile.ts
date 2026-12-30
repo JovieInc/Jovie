@@ -1,3 +1,4 @@
+import { firstPublication } from '@/lib/email/first-publication';
 import { publicationForEdit } from '@/lib/profile/publication-for-edit';
 import 'server-only';
 
@@ -180,6 +181,7 @@ export async function completeMobileProfile(
           throw new Error('Failed to create mobile creator profile');
         }
         profileId = created.id;
+        if (publication.isPublic) firstPublication(profileId, user.id);
       }
 
       await tx

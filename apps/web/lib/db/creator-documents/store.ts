@@ -440,3 +440,27 @@ export async function addCreatorRevisionClaim(input: {
   }
   throw new CreatorDocumentConflictError('claim_ineligible');
 }
+
+// Handoffs and approvals restrict revision deletion. Remove dependents in
+// order, under the same profile-scoped lock as the final cascading delete.
+export async function deleteCreatorDocument(
+  creatorProfileId: string,
+  documentId: string
+) {
+  const result = await db.execute<{ id: string }>(drizzleSql`
+ WITH target AS (
+ SELECT id FROM creator_documents
+ WHERE id=${documentId} AND creator_profile_id=${creatorProfileId}
+ AND capture_idempotency_key IS DISTINCT FROM ${VOICE_AND_BRAND_KEY}
+ FOR UPDATE
+ ), handoffs AS (
+ DELETE FROM creator_capture_handoffs WHERE document_id IN (SELECT id FROM target) RETURNING id
+ ), approvals AS (
+ DELETE FROM creator_revision_approvals WHERE document_id IN (SELECT id FROM target)
+ AND (SELECT count(*) FROM handoffs)>=0 RETURNING id
+ )
+ DELETE FROM creator_documents WHERE id IN (SELECT id FROM target)
+ AND (SELECT count(*) FROM approvals)>=0 RETURNING id
+ `);
+  return result.rows.length === 1;
+}

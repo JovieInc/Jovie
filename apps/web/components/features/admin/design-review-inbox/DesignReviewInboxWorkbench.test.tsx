@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DESIGN_REVIEW_INBOX_CATALOG } from '@/lib/ovie/design-review-inbox/catalog';
 import { DesignReviewInboxWorkbench } from './DesignReviewInboxWorkbench';
@@ -40,5 +40,17 @@ describe('DesignReviewInboxWorkbench', () => {
     expect(
       screen.getByRole('button', { name: 'Send to Linear & PR' })
     ).toHaveProperty('type', 'button');
+  });
+
+  it('offers Retry when it cannot load, and loads then (JOV-18373)', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(
+      Response.json({ error: 'nope' }, { status: 500 })
+    );
+    render(<DesignReviewInboxWorkbench />, { wrapper: Wrapper });
+    await screen.findByRole('alert');
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(
+      await screen.findByTestId('design-review-inbox-workbench')
+    ).toBeInTheDocument();
   });
 });

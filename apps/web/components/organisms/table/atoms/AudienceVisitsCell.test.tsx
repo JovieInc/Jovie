@@ -21,11 +21,12 @@ describe('AudienceVisitsCell', () => {
     }
   );
 
-  it('shows a zero count and a long count', async () => {
+  it('omits an unmeasured count and preserves a long count', async () => {
     const { container, rerender } = render(
       <AudienceVisitsCell visits={0} intentLevel='low' className='custom' />
     );
-    expect(screen.getByText('0')).toBeInTheDocument();
+    expect(screen.queryByText('0')).toBeNull();
+    expect(screen.getByText('Low')).toBeInTheDocument();
     expect(container.firstElementChild).toHaveClass('custom');
 
     rerender(<AudienceVisitsCell visits={1284903} intentLevel='high' />);

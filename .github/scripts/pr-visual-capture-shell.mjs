@@ -8,24 +8,40 @@ import {
 const AUTHENTICATED_SHELL_WAIT_MS = 30_000;
 const NEW_CHAT_EMPTY_WAIT_MS = 15_000;
 const HYDRATION_POLL_MS = 50;
+/**
+ * Settings pages have no dashboard header. Each one is ready only when its own
+ * section and title are on screen, so list every page here: a missing one waits
+ * for a header that never comes.
+ */
+export const SETTINGS_CAPTURE_SECTIONS = {
+  [ACCOUNT_CAPTURE_ROUTE]: { id: 'account', title: 'Account' },
+  '/app/settings/analytics': { id: 'analytics', title: 'Analytics' },
+  '/app/settings/audience': {
+    id: 'audience-tracking',
+    title: 'Audience & tracking',
+  },
+  '/app/settings/billing': { id: 'billing', title: 'Billing' },
+  '/app/settings/connectors': { id: 'connectors', title: 'Connections' },
+  '/app/settings/contacts': { id: 'contacts', title: 'Contacts' },
+  '/app/settings/data-privacy': { id: 'data-privacy', title: 'Data & privacy' },
+  '/app/settings/payments': { id: 'payments', title: 'Payments' },
+  '/app/settings/referral': { id: 'referral', title: 'Referral' },
+  '/app/settings/touring': { id: 'touring', title: 'Touring' },
+  '/app/settings/usage': { id: 'usage', title: 'Usage stats' },
+};
 const visible = locator => locator.filter({ visible: true });
 
 function authenticatedShell(page, route) {
-  // Settings has no dashboard header. Require the exact loaded section
-  // for each supported route, never the generic Settings placeholder.
-  const settings = page.getByTestId('settings-shell-content');
-  let header = page.locator('[data-testid="dashboard-header"]');
-  if (route === ACCOUNT_CAPTURE_ROUTE) {
-    header = settings
-      .locator('section[id="account"]')
-      .locator('h1')
-      .filter({ hasText: /^Account$/ });
-  } else if (route === '/app/settings/usage') {
-    header = settings
-      .locator('section[id="usage"]')
-      .locator('h1')
-      .filter({ hasText: /^Usage stats$/ });
-  }
+  // Require the exact loaded section for each Settings page, never the
+  // generic Settings placeholder.
+  const section = SETTINGS_CAPTURE_SECTIONS[route];
+  const header = section
+    ? page
+        .getByTestId('settings-shell-content')
+        .locator(`section[id="${section.id}"]`)
+        .locator('h1')
+        .filter({ hasText: new RegExp(`^${section.title}$`) })
+    : page.locator('[data-testid="dashboard-header"]');
   // AppShellFrame deliberately omits this marker from streamed placeholders.
   // Scope the header and navigation to the same visible, live frame.
   const frame = visible(page.locator('[data-app-shell-frame="true"]')).filter({

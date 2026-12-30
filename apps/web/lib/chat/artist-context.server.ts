@@ -35,8 +35,7 @@ export async function fetchArtistContext(
       username: creatorProfiles.username,
       bio: creatorProfiles.bio,
       genres: creatorProfiles.genres,
-      spotifyFollowers: creatorProfiles.spotifyFollowers,
-      spotifyPopularity: creatorProfiles.spotifyPopularity,
+      spotifyId: creatorProfiles.spotifyId,
       spotifyUrl: creatorProfiles.spotifyUrl,
       appleMusicUrl: creatorProfiles.appleMusicUrl,
     })
@@ -73,7 +72,7 @@ export async function fetchArtistContext(
           profileId,
           error,
         });
-        return 0;
+        return null;
       }),
       listEnforcedArtistRules(profileId).catch(error => {
         logger.warn('Artist rules unavailable for chat context', {
@@ -89,8 +88,9 @@ export async function fetchArtistContext(
     username: result.username,
     bio: result.bio,
     genres: result.genres ?? [],
-    spotifyFollowers: result.spotifyFollowers,
-    spotifyPopularity: result.spotifyPopularity,
+    spotifyFollowers: null,
+    spotifyPopularity: null,
+    spotifyConnected: Boolean(result.spotifyId),
     spotifyUrl: result.spotifyUrl,
     appleMusicUrl: result.appleMusicUrl,
     profileViews,

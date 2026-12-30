@@ -64,6 +64,7 @@ describe('BillingDashboard certificate', () => {
     const { container } = renderDashboard();
 
     expect(screen.queryByTestId('billing-error-state')).not.toBeInTheDocument();
+    expect(screen.queryByText(/current plan/i)).toBeNull();
     await expectNoA11yViolations(container);
   });
 
@@ -96,6 +97,27 @@ describe('BillingDashboard certificate', () => {
       await screen.findByTestId('billing-error-state')
     ).toBeInTheDocument();
     await expectNoA11yViolations(container);
+  });
+
+  it('recovers a cached trial without showing paid billing actions', async () => {
+    fetchMock.mockImplementation((url: string) => {
+      if (String(url).includes('/api/billing/status')) {
+        return json({
+          plan: 'free',
+          isPro: false,
+          trialEndsAt: '2099-01-09T12:00:00Z',
+          _stale: true,
+        });
+      }
+      return json({ options: [], entries: [], priceLock: null });
+    });
+    renderDashboard();
+    expect(
+      await screen.findByText(/Your trial ends Jan 9/)
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /cancel subscription/i })
+    ).not.toBeInTheDocument();
   });
 
   it('shows the stale notice for a free account with no history', async () => {

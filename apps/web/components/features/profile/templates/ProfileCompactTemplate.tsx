@@ -9,7 +9,6 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { SmartLinkCreditGroup } from '@/app/[username]/[slug]/_lib/data';
 import { AnonCookieBootstrap } from '@/components/features/profile/AnonCookieBootstrap';
 import {
   ProfileNotificationsContext,
@@ -38,7 +37,6 @@ import {
 import type { PublicRelease } from '@/features/profile/releases/types';
 import { SubscriptionConfirmedBanner } from '@/features/profile/SubscriptionConfirmedBanner';
 import { resolveTabBackAction } from '@/features/profile/sibling-tabs';
-import { ReleaseCreditsDrawer } from '@/features/release/ReleaseCreditsDrawer';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 import { sortDSPsByGeoPopularity } from '@/lib/dsp';
 import type { ProfileAlertOptInVariant } from '@/lib/flags/contracts';
@@ -120,8 +118,6 @@ interface ProfileCompactTemplateProps {
   readonly claimFooterHref?: string | null;
   readonly claimFooterLabel?: string;
   readonly proofClaim?: boolean;
-  /** Credits for the profile's latest release. Opens the shared credits drawer. */
-  readonly releaseCredits?: readonly SmartLinkCreditGroup[];
   /** True when this template is embedded in another page (marketing/demo
    *  preview) rather than serving as the outer profile document. Forwarded
    *  to the layout shell so the global viewport scroll lock skips embedded
@@ -285,19 +281,14 @@ export function ProfileCompactTemplate({
   claimFooterHref = null,
   claimFooterLabel,
   proofClaim = false,
-  releaseCredits,
   embeddedPreview = false,
   showPreviewLabel = true,
 }: ProfileCompactTemplateProps) {
   const previousLocationModeRef = useRef<ProfileMode | undefined>(undefined);
-  const visibleReleaseCredits = (releaseCredits ?? []).filter(
-    group => group.entries.length > 0
-  );
-  const [creditsOpen, setCreditsOpen] = useState(false);
   const hasContacts = contacts.some(contact => contact.channels.length > 0);
   const hasTip =
     showPayButton && socialLinks.some(link => link.platform === 'venmo');
-  const hasReleases = (releases?.length ?? 0) >= 2;
+  const hasReleases = releases !== undefined && releases.length >= 2;
   const publicProfileNavIds = getPermittedPublicProfileNavigation()
     .map(destination => destination.id)
     .join(',');
@@ -358,10 +349,7 @@ export function ProfileCompactTemplate({
   const hideEmptyCatalogTabs = shouldHideEmptyCatalogTabs({
     isDesktopLayout,
     catalogLoadFailed,
-    hasCatalogReleases: hasCompactCatalogReleases(
-      releases ?? [],
-      latestRelease
-    ),
+    hasCatalogReleases: hasCompactCatalogReleases(releases, latestRelease),
   });
   useCanonicalProfileMode(
     requestedMode,
@@ -371,7 +359,6 @@ export function ProfileCompactTemplate({
   );
   // Strip detector wake for the history effect below (see the effect).
   const [historyWakeTick, setHistoryWakeTick] = useState(0);
-  const desktopMenuButtonRef = useRef<HTMLButtonElement | null>(null);
   const revealNotificationsRef = useRef<(() => void) | null>(null);
   const closeResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const drawerOpenRef = useRef(initialDrawerView !== null);
@@ -1108,7 +1095,11 @@ export function ProfileCompactTemplate({
   const surface = (
     <ProfileNotificationsContext.Provider value={notificationsContextValue}>
       {allowFanCapture && showSubscriptionConfirmedBanner ? (
-        <SubscriptionConfirmedBanner artistId={artist.id} />
+        <SubscriptionConfirmedBanner
+          artistId={artist.id}
+          artistName={artist.name}
+          key={artist.id}
+        />
       ) : null}
       {/* Resolves the per-user jv_aid variant client-side after ISR hydration.
           Renders null; updates resolvedAlertOptInVariant state on mount. */}
@@ -1143,12 +1134,6 @@ export function ProfileCompactTemplate({
             }
             data-public-profile-nav={publicProfileNavIds}
           >
-            <ReleaseCreditsDrawer
-              open={creditsOpen && !isDesktopLayout}
-              onOpenChange={setCreditsOpen}
-              credits={visibleReleaseCredits}
-              presentation={drawerPresentation}
-            />
             {profileBanner && !isDesktopLayout ? (
               <div
                 className='relative z-20 w-full shrink-0'
@@ -1169,11 +1154,6 @@ export function ProfileCompactTemplate({
                 }
                 renderMode='interactive'
                 presentation={drawerPresentation}
-                onOpenReleaseCredits={
-                  visibleReleaseCredits.length > 0
-                    ? () => setCreditsOpen(true)
-                    : undefined
-                }
                 artist={artist}
                 socialLinks={socialLinks}
                 contacts={contacts}
@@ -1239,7 +1219,6 @@ export function ProfileCompactTemplate({
             <ProfileDesktopSurface
               presentation='embedded'
               overlaysEnabled={isDesktopLayout}
-              menuButtonRef={desktopMenuButtonRef}
               onReady={handleDesktopSurfaceReady}
               artist={artist}
               socialLinks={socialLinks}
@@ -1282,18 +1261,6 @@ export function ProfileCompactTemplate({
               onTogglePref={handleTogglePref}
               onUnsubscribe={handleUnsubscribe}
               isUnsubscribing={unsubMutation.isPending}
-              onOpenReleaseCredits={
-                visibleReleaseCredits.length > 0
-                  ? () => setCreditsOpen(true)
-                  : undefined
-              }
-            />
-            <ReleaseCreditsDrawer
-              open={creditsOpen && isDesktopLayout}
-              onOpenChange={setCreditsOpen}
-              credits={visibleReleaseCredits}
-              presentation='embedded'
-              anchorRef={desktopMenuButtonRef}
             />
           </div>
         }

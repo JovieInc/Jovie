@@ -231,6 +231,7 @@ export function DashboardAnalytics() {
     loading,
     refresh,
     rangeLabel,
+    runtimeContradictedKeys,
   } = useDashboardAnalyticsState();
 
   const { analyticsRetentionDays } = usePlanGate();
@@ -253,17 +254,13 @@ export function DashboardAnalytics() {
     capture_rate: observedMetric(data, 'capture_rate'),
     tip_link_visits: observedMetric(data, 'tip_link_visits'),
   };
-  const showTipLinkVisits = (metrics.tip_link_visits ?? 0) > 0;
+  const showTipLinkVisits =
+    metrics.tip_link_visits !== undefined && metrics.tip_link_visits > 0;
   const { profile_views: views, unique_users: visitors } = metrics;
-  const contradictory = getContradictoryMetrics({
-    ...metrics,
-    unique_users: views === undefined ? undefined : visitors,
-    subscribers: visitors === undefined ? undefined : metrics.subscribers,
-    identified_users:
-      visitors === undefined ? undefined : metrics.identified_users,
-    listen_clicks:
-      metrics.total_clicks === undefined ? undefined : metrics.listen_clicks,
-  });
+  const contradictory = new Set([
+    ...getContradictoryMetrics(metrics),
+    ...(runtimeContradictedKeys ?? []),
+  ]);
   const outcome = error
     ? 'failed'
     : loading
@@ -281,7 +278,7 @@ export function DashboardAnalytics() {
 
   function displayValue(key: DashboardMetricKey): string {
     const value = metrics[key];
-    if (error) return '—';
+    if (error || contradictory.has(key)) return '—';
     if (value === undefined) return 'Not measured';
     if (key === 'capture_rate') return `${fmt.format(value)}%`;
     if (isMetricEmpty(key, metrics)) return METRIC_EMPTY_LABELS[key];
@@ -337,14 +334,6 @@ export function DashboardAnalytics() {
             label={METRIC_DEFINITIONS.unique_users.label}
             definition={METRIC_DEFINITIONS.unique_users.definition}
             value={displayValue('unique_users')}
-            meta={
-              views !== undefined &&
-              views > 0 &&
-              visitors !== undefined &&
-              !contradictory.has('unique_users')
-                ? `${Math.round((visitors / views) * 100)}% of views`
-                : undefined
-            }
             loading={loading}
             suspect={contradictory.has('unique_users')}
             data-testid='stat-unique-users'

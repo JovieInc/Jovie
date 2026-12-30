@@ -99,6 +99,9 @@ jobs:
             scripts/lib/deprecation-observation.mjs
             scripts/lib/linear-issue-intake.mjs
             scripts/lib/linear-issue-evidence.mjs
+            scripts/lib/linear-usage.mjs
+            scripts/lib/linear-request.mjs
+            scripts/lib/linear-cooldown-transport.mjs
             scripts/lib/linear-cooldown.mjs
             scripts/invariants/assurance-matrix.mjs
             scripts/invariants/assurance-matrix.json
@@ -106,6 +109,7 @@ jobs:
             scripts/invariants/screen-audit.mjs
             scripts/invariants/screen-certification.mjs
             scripts/invariants/screen-registry.mjs
+            scripts/invariants/state-design.mjs
             /apps/**/*.screen.json
             scripts/invariants/screen-decision-routing.mjs
             scripts/invariants/browser-owned-input.mjs

@@ -54,18 +54,17 @@ describe('UpgradeConfirmation', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
-  it('leads a paid buyer to the next step, with the page second and the payment record', async () => {
+  it('opens Jovie with the badge request and payment record', async () => {
     const onRequest = vi.fn();
     const { container } = render(
       <UpgradeConfirmation
         kind='success'
         title={`You're on ${PRO_NAME}`}
-        subtitle='Countdown pages and full numbers are on.'
-        primary={{ label: 'Open Countdown Page', href: '/ivo/next' }}
-        secondary={{ label: 'Open Page', href: '/ivo' }}
+        subtitle='Get your badge next.'
+        primary={{ label: 'Open Jovie', href: '/app' }}
         status='Payment confirmed.'
         verification={{
-          label: 'Request Verified Badge',
+          label: 'Request Badge',
           disabled: false,
           onRequest,
         }}
@@ -74,33 +73,26 @@ describe('UpgradeConfirmation', () => {
     );
 
     expect(screen.getByTestId('checkout-success-paid')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open Jovie' })).toHaveAttribute(
+      'href',
+      '/app'
+    );
     expect(
       screen.getByRole('heading', { name: `You're on ${PRO_NAME}` })
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole('link', { name: 'Open Countdown Page' })
-    ).toHaveAttribute('href', '/ivo/next');
-    expect(screen.getByRole('link', { name: 'Open Page' })).toHaveAttribute(
-      'href',
-      '/ivo'
-    );
-    expect(screen.getByRole('link', { name: 'Open Page' })).toHaveAttribute(
-      'data-prefetch',
-      'false'
-    );
     expect(screen.getByTestId('checkout-success-status')).toHaveTextContent(
       'Payment confirmed.'
     );
     expect(screen.getByTestId('preview')).toBeInTheDocument();
     await userEvent.click(
-      screen.getByRole('button', { name: 'Request Verified Badge' })
+      screen.getByRole('button', { name: 'Request Badge' })
     );
     expect(onRequest).toHaveBeenCalledOnce();
     await expectNoA11yViolations(container);
   });
 
   it('shows a busy spinner while confirming and keeps the page in place', () => {
-    render(
+    const { rerender } = render(
       <UpgradeConfirmation
         kind='pending'
         title='Confirming checkout'
@@ -114,6 +106,28 @@ describe('UpgradeConfirmation', () => {
     );
     expect(screen.getByTestId('preview')).toBeInTheDocument();
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
+
+    const announcement = screen
+      .getByRole('heading')
+      .closest('[aria-live="polite"]');
+    expect(announcement).toHaveAttribute('aria-atomic', 'true');
+    rerender(
+      <UpgradeConfirmation
+        kind='success'
+        title='Payment confirmed'
+        subtitle='Your page is ready.'
+        preview={PREVIEW}
+      />
+    );
+    expect(announcement).toContainElement(
+      screen.getByRole('heading', { name: 'Payment confirmed' })
+    );
+    expect(announcement).toContainElement(
+      screen.getByText('Your page is ready.')
+    );
+    expect(
+      screen.queryByText('Checking your payment.')
+    ).not.toBeInTheDocument();
   });
 
   it('offers a way back into an open checkout and drops the page while recovering', () => {

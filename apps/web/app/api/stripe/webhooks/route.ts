@@ -49,12 +49,11 @@ import {
 import { processStripeWebhookEvent } from '@/lib/stripe/webhooks/process-event';
 import {
   isStripeReconciliationRequiredError,
-  isTestModeOrphanEvent,
   markStripeEventNeedsReconciliation,
-  markStripeEventTestModeOrphan,
+  markStripeEventSettledOrphan,
+  orphanDisposition,
   reconciledAtOnSuccess,
   reconciledStatusOnSuccess,
-  TEST_MODE_ORPHAN,
 } from '@/lib/stripe/webhooks/reconciliation';
 import { buildSignatureFailureContext } from '@/lib/stripe/webhooks/signature-failure';
 import { logger } from '@/lib/utils/logger';
@@ -124,6 +123,7 @@ export async function POST(request: NextRequest) {
   const webhookSecret = env.STRIPE_WEBHOOK_SECRET?.trim();
   if (!webhookSecret) {
     captureRevenueSpineFailure({
+      reportingOwner: 'webhook-route',
       stage: 'webhook',
       failureCode: 'configuration_missing',
       severity: 'blocked',
@@ -167,6 +167,7 @@ export async function POST(request: NextRequest) {
       event = constructVerifiedEvent(body, signature, webhookSecret);
     } catch (error) {
       captureRevenueSpineFailure({
+        reportingOwner: 'webhook-route',
         stage: 'webhook',
         failureCode: 'invalid_signature',
         severity: 'unknown',
@@ -208,6 +209,7 @@ export async function POST(request: NextRequest) {
     // 5. Mark as processed
     // If the claim fails, the unprocessed record remains and Stripe's retry
     // will re-attempt without requiring a transaction.
+    let previousReason: string | null = null;
     let leaseClaimed = false;
     let leaseStartedAt: Date | null = null;
     let webhookRecordId: string | null = null;
@@ -245,7 +247,10 @@ export async function POST(request: NextRequest) {
               )
             )
           )
-          .returning({ id: stripeWebhookEvents.id })
+          .returning({
+            id: stripeWebhookEvents.id,
+            reconciliationReason: stripeWebhookEvents.reconciliationReason,
+          })
       );
 
       if (!claimedRecord) {
@@ -260,6 +265,7 @@ export async function POST(request: NextRequest) {
           }
         );
       }
+      previousReason = claimedRecord.reconciliationReason;
       leaseClaimed = true;
 
       // Process the event (handlers throw on failure)
@@ -308,12 +314,10 @@ export async function POST(request: NextRequest) {
         webhookRecordId
       ) {
         try {
-          // A test-mode event whose owner does not exist here (canary, CI or
-          // staging checkout on the shared test account) can never apply.
-          // Close it as processed with its reason instead of 500ing until
-          // Stripe gives up and the row is stranded (JOV-14727).
-          if (isTestModeOrphanEvent(event, processingError)) {
-            await markStripeEventTestModeOrphan({
+          const disposition = orphanDisposition(event, processingError);
+          if (disposition) {
+            await markStripeEventSettledOrphan({
+              disposition,
               webhookRecordId,
               stripeEventId: event.id,
               eventType: event.type,
@@ -322,11 +326,12 @@ export async function POST(request: NextRequest) {
               leaseStartedAt,
             });
             return NextResponse.json(
-              { received: true, disposition: TEST_MODE_ORPHAN },
+              { received: true, disposition },
               { headers: NO_STORE_HEADERS }
             );
           }
           await markStripeEventNeedsReconciliation({
+            previousReason,
             webhookRecordId,
             stripeEventId: event.id,
             eventType: event.type,
@@ -346,6 +351,7 @@ export async function POST(request: NextRequest) {
         }
       }
       captureRevenueSpineFailure({
+        reportingOwner: 'webhook-route',
         stage: 'webhook',
         severity: 'blocked',
         error: processingError,
@@ -403,6 +409,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ received: true }, { headers: NO_STORE_HEADERS });
   } catch (error) {
     captureRevenueSpineFailure({
+      reportingOwner: 'webhook-route',
       stage: 'webhook',
       severity: 'blocked',
       error,

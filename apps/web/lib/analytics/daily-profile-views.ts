@@ -55,38 +55,36 @@ export async function incrementDailyProfileViews(
     );
   }
 
-  const [updatedExisting] = await tx
-    .update(dailyProfileViews)
-    .set({
-      viewCount: drizzleSql`${dailyProfileViews.viewCount} + 1`,
-      updatedAt: now,
-    })
-    .where(
-      and(
-        eq(dailyProfileViews.creatorProfileId, profileId),
-        eq(dailyProfileViews.viewDate, viewDate)
+  const incrementExisting = () =>
+    tx
+      .update(dailyProfileViews)
+      .set({
+        viewCount: drizzleSql`${dailyProfileViews.viewCount} + 1`,
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(dailyProfileViews.creatorProfileId, profileId),
+          eq(dailyProfileViews.viewDate, viewDate)
+        )
       )
-    )
-    .returning({ id: dailyProfileViews.id });
+      .returning({ id: dailyProfileViews.id });
 
+  const [updatedExisting] = await incrementExisting();
   if (updatedExisting) {
     return;
   }
 
-  await tx.insert(dailyProfileViews).values(values).onConflictDoNothing();
+  // The initial insert already represents this visit. Only increment if
+  // another writer won the race and the insert did nothing.
+  const [inserted] = await tx
+    .insert(dailyProfileViews)
+    .values(values)
+    .onConflictDoNothing()
+    .returning({ id: dailyProfileViews.id });
+  if (inserted) return;
 
-  await tx
-    .update(dailyProfileViews)
-    .set({
-      viewCount: drizzleSql`${dailyProfileViews.viewCount} + 1`,
-      updatedAt: now,
-    })
-    .where(
-      and(
-        eq(dailyProfileViews.creatorProfileId, profileId),
-        eq(dailyProfileViews.viewDate, viewDate)
-      )
-    );
+  await incrementExisting();
 }
 
 export async function writeDailyProfileViews(

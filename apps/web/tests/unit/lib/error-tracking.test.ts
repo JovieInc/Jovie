@@ -31,6 +31,24 @@ describe('error-tracking capture suppression', () => {
     vi.restoreAllMocks();
   });
 
+  it.each([
+    'TASKS_WORKSPACE_LOCKED',
+    'RELEASE_PLAN_LOCKED',
+    'MUSICFETCH_DISABLED',
+  ])('does not forward expected %s as an exception', async code => {
+    await captureWarning(
+      'operation denied',
+      Object.assign(new Error('denied'), { code })
+    );
+    expect(hoisted.captureException).not.toHaveBeenCalled();
+    expect(hoisted.trackEvent).not.toHaveBeenCalled();
+  });
+
+  it('reports a real MusicFetch failure', async () => {
+    await captureWarning('MusicFetch lookup', new Error('vendor timed out'));
+    expect(hoisted.captureException).toHaveBeenCalledOnce();
+  });
+
   it('does not file Sentry for the expected owner verified-merge guard receipt (JOV-10124 / Sentry 7822218012)', async () => {
     await captureWarning(
       'Owner identity requires an explicit verified profile merge',

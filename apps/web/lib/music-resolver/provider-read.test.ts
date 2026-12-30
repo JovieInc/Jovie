@@ -2,8 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
-import { createProviderHealth } from './provider-outcome';
+import { classifyDeezerError, createProviderHealth } from './provider-outcome';
 import {
+  createProviderReader,
   readGuardedProviderJson,
   resetProviderCachesForTests,
 } from './provider-read';
@@ -74,6 +75,91 @@ describe('readGuardedProviderJson', () => {
     });
     controller.abort();
     await expect(pending).resolves.toEqual({ status: 'aborted' });
+  });
+
+  it('names the Deezer client and reports a quota body as degraded', async () => {
+    fetchMock.mockResolvedValue(
+      json({
+        error: {
+          type: 'Exception',
+          message: 'Quota limit exceeded',
+          code: 4,
+        },
+      })
+    );
+    const health = createProviderHealth();
+    const outcome = await readGuardedProviderJson({
+      provider: 'deezer',
+      url: 'https://api.deezer.com/search?q=Hello&limit=8',
+      limiter: null,
+      cacheKey: null,
+      health,
+      classify: classifyDeezerError,
+    });
+    expect(outcome).toEqual({ status: 'rate_limited', retryAfterMs: null });
+    expect(health.degradedProviders()).toEqual(['deezer']);
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({
+      headers: {
+        accept: 'application/json',
+        'user-agent': 'Jovie/1.0.0 (https://jov.ie)',
+      },
+    });
+  });
+
+  it('reports a Deezer 403 quota body as rate limited, and an HTML 403 as degraded', async () => {
+    const health = createProviderHealth();
+    fetchMock.mockResolvedValueOnce(
+      json(
+        {
+          error: {
+            type: 'Exception',
+            message: 'Quota limit exceeded',
+            code: 4,
+          },
+        },
+        403
+      )
+    );
+    await expect(
+      readGuardedProviderJson({
+        provider: 'deezer',
+        url: 'https://api.deezer.com/search?q=Hello&limit=8',
+        limiter: null,
+        cacheKey: null,
+        health,
+      })
+    ).resolves.toEqual({ status: 'rate_limited', retryAfterMs: null });
+
+    fetchMock.mockResolvedValueOnce(
+      new Response('<html>Access Denied</html>', {
+        status: 403,
+        headers: { 'content-type': 'text/html' },
+      })
+    );
+    await expect(
+      readGuardedProviderJson({
+        provider: 'deezer',
+        url: 'https://api.deezer.com/search?q=Hello&limit=8',
+        limiter: null,
+        cacheKey: null,
+        health,
+      })
+    ).resolves.toEqual({ status: 'upstream_error', httpStatus: 403 });
+    expect(health.degraded()).toBe(true);
+  });
+
+  it('classifies a Deezer search quota without a caller-supplied classifier', async () => {
+    fetchMock.mockResolvedValue(
+      json({
+        error: { type: 'Exception', message: 'Quota limit exceeded', code: 4 },
+      })
+    );
+    const health = createProviderHealth();
+    const read = createProviderReader({ health });
+    await expect(
+      read('https://api.deezer.com/search?q=Hello&limit=8')
+    ).resolves.toEqual({ status: 'rate_limited', retryAfterMs: null });
+    expect(health.statuses().deezer).toBe('rate_limited');
   });
 
   it('surfaces Retry-After on a 429', async () => {

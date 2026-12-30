@@ -133,6 +133,10 @@ final class TeleprompterViewModel {
   private(set) var isFinishing = false
   private(set) var elapsedSeconds: TimeInterval = 0
   private(set) var errorMessage: String?
+  /// The camera is off for Jovie, and only Settings can change that.
+  private(set) var isCameraOff = false
+  private(set) var takeProblem: TeleprompterTakeProblem?
+  private var isFixture = false
 
   let captureController: any TeleprompterCaptureControlling
   private let store: VlogSessionStore
@@ -237,11 +241,20 @@ final class TeleprompterViewModel {
     }
   }
 
+  func showFixture(_ fixture: LaunchFixtures.Overlay) {
+    isFixture = true
+    isCameraOff = fixture == .camera
+    if fixture == .takeNotSaved { takeProblem = .notSaved }
+  }
+
   func startPreview() async {
+    guard !isFixture else { return }
     errorMessage = nil
     do {
       try await captureController.startPreview()
+      isCameraOff = false
     } catch {
+      isCameraOff = (error as? TeleprompterCaptureError) == .cameraDenied
       errorMessage = (error as? LocalizedError)?.errorDescription
         ?? "Couldn't start the camera preview."
     }
@@ -322,6 +335,7 @@ final class TeleprompterViewModel {
         await captureController.cancel()
         return
       }
+      isCameraOff = (error as? TeleprompterCaptureError) == .cameraDenied
       errorMessage = (error as? LocalizedError)?.errorDescription
         ?? "Couldn't start the recording."
       markActiveRecordFailed()
@@ -344,15 +358,37 @@ final class TeleprompterViewModel {
       record.endedAt = Date()
       record.transcript = result.transcript
       record.segments = result.segments
-      try store.save(record)
-      activeRecord = nil
-      onSaved?(record)
+      save(record)
     } catch {
       isRecording = false
-      errorMessage = (error as? LocalizedError)?.errorDescription
-        ?? "The recording couldn't be saved."
+      takeProblem = .notRecorded
       markActiveRecordFailed()
       await captureController.cancel()
+    }
+  }
+
+  /// The video is already on this iPhone. If its entry can't be written, keep
+  /// both and let the person try again instead of losing the take.
+  private func save(_ record: VlogSessionRecord) {
+    do {
+      try store.save(record)
+      activeRecord = nil
+      takeProblem = nil
+      onSaved?(record)
+    } catch {
+      activeRecord = record
+      takeProblem = .notSaved
+    }
+  }
+
+  func retryTake() async {
+    switch takeProblem {
+    case .notSaved:
+      if let activeRecord { save(activeRecord) }
+    case .notRecorded:
+      takeProblem = nil
+      await startPreview()
+    case nil: break
     }
   }
 

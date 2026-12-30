@@ -29,6 +29,11 @@ describe('CliLandingPage certificate', () => {
       screen.getAllByRole('link', { name: CLI_PRIMARY_CTA_LABEL })[0]
     ).toHaveAttribute('href', '#install');
     expect(screen.getAllByText(CLI_LINK_COMMAND).length).toBeGreaterThan(0);
+    expect(
+      screen
+        .getByRole('heading', { name: 'Install' })
+        .closest('.public-container')
+    ).not.toBeNull();
     expect(screen.getByTestId('cli-link-demo-player')).toBeInTheDocument();
     expect(screen.getByTestId('cli-copy-link-command')).toBeInTheDocument();
     expect(

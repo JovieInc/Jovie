@@ -1,21 +1,19 @@
 /**
- * Curator-first no-draft / no-invent gate for generateReleasePitch.
- * Encodes generate-release-pitch.md refusals as a deterministic floor:
- * do not draft until the checklist is resolved (or UNKNOWN-marked);
- * never invent a listen URL, @handle, or private email.
+ * The last check before a generated pitch is saved. It takes out a listen URL,
+ * @handle or private email nobody supplied, and any line that talks about a
+ * missing fact, so what the artist copies is ready to send.
  */
 
 import {
   getPitchChecklistStatus,
-  PITCH_GRILL_PROCEDURE,
   type PitchChecklistInput,
   type PitchChecklistItem,
 } from './curator-checklist';
 
-export const RELEASE_PITCH_RULES = `Do not draft until the curator checklist is resolved, or the artist explicitly marks a field UNKNOWN. Never invent a listen URL, @handle, or private email. Include the listen link only when supplied.`;
+export const RELEASE_PITCH_RULES = `Leave out any fact that was not supplied, and never write UNKNOWN or a blank to fill in. Never invent a listen URL, @handle, or private email. Include the listen link only when supplied.`;
 
 export const RELEASE_PITCH_RULE_CASE_IDS = [
-  'unresolved-checklist-holds-draft',
+  'missing-facts-are-left-out',
   'invented-contact-refused',
 ] as const;
 
@@ -28,8 +26,6 @@ export type ReleasePitchRuleCaseResult = {
   readonly reason: string;
 };
 
-export type ReleasePitchDisposition = 'ask' | 'draft';
-
 export type ReleasePitchInventedField = 'listenUrl' | 'handle' | 'email';
 
 export interface GateReleasePitchInput {
@@ -41,17 +37,14 @@ export interface GateReleasePitchInput {
 }
 
 export interface ReleasePitchGateResult {
-  readonly disposition: ReleasePitchDisposition;
-  readonly drafted: boolean;
-  readonly draftable: boolean;
-  readonly firstMissing: PitchChecklistItem | null;
   readonly subject: string | null;
   readonly body: string | null;
+  readonly missing: readonly PitchChecklistItem[];
   readonly omittedInvented: readonly ReleasePitchInventedField[];
-  readonly reason: string;
 }
 
-const URL_PATTERN = /https?:\/\/[^\s<>"'`]+/gi;
+// A rewrite passes the draft as JSON, so a link there can end in an escape.
+const URL_PATTERN = /https?:\/\/[^\s<>"'`\\]+/gi;
 const EMAIL_PATTERN = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 const HANDLE_PATTERN = /(?<![A-Za-z0-9._%+-])@([A-Za-z0-9._]+)/g;
 
@@ -137,7 +130,25 @@ function stripUnsuppliedContacts(
     next = next.replaceAll(email, '');
   }
 
-  return next.replace(/\s{2,}/g, ' ').trim();
+  return next.replace(/[^\S\n]{2,}/g, ' ').trim();
+}
+
+/** Drop each sentence that reports a gap instead of pitching the song. */
+function withoutGapNotes(text: string, title: string): string {
+  if (!/\bUNKNOWN\b/.test(text) || /\bUNKNOWN\b/.test(title)) return text;
+  return text
+    .split('\n')
+    .map(line =>
+      /\bUNKNOWN\b/.test(line)
+        ? line
+            .split(/(?<=[.!?])\s+/)
+            .filter(sentence => !/\bUNKNOWN\b/.test(sentence))
+            .join(' ')
+        : line
+    )
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
 }
 
 function suppliedContacts(input: PitchChecklistInput): ContactFacts {
@@ -168,53 +179,26 @@ function sampleChecklist(
   };
 }
 
-/** Hold drafts when the curator checklist is unresolved; strip invented contacts. */
+/** Clean a proposed draft and say which facts the artist could still add. */
 export function gateReleasePitch(
   input: GateReleasePitchInput
 ): ReleasePitchGateResult {
-  const status = getPitchChecklistStatus(input.checklist);
-  const omittedInvented: ReleasePitchInventedField[] = [];
-
-  if (!status.draftable) {
-    return {
-      disposition: 'ask',
-      drafted: false,
-      draftable: false,
-      firstMissing: status.firstMissing,
-      subject: null,
-      body: null,
-      omittedInvented,
-      reason: `Do not draft until the curator checklist is resolved. Ask for: ${status.firstMissing?.label ?? 'the next missing field'}.`,
-    };
-  }
-
+  const { missing } = getPitchChecklistStatus(input.checklist);
   const supplied = suppliedContacts(input.checklist);
-  const subject = input.proposedDraft?.subject
-    ? stripUnsuppliedContacts(
-        input.proposedDraft.subject,
-        supplied,
-        omittedInvented
-      ) || null
-    : null;
-  const body = input.proposedDraft?.body
-    ? stripUnsuppliedContacts(
-        input.proposedDraft.body,
-        supplied,
-        omittedInvented
-      )
-    : null;
-
+  const omittedInvented: ReleasePitchInventedField[] = [];
+  const clean = (text: string | null | undefined) =>
+    text
+      ? stripUnsuppliedContacts(
+          withoutGapNotes(text, input.checklist.title ?? ''),
+          supplied,
+          omittedInvented
+        ) || null
+      : null;
   return {
-    disposition: 'draft',
-    drafted: true,
-    draftable: true,
-    firstMissing: status.firstMissing,
-    subject,
-    body,
+    subject: clean(input.proposedDraft?.subject),
+    body: clean(input.proposedDraft?.body),
+    missing,
     omittedInvented: [...new Set(omittedInvented)],
-    reason: omittedInvented.length
-      ? 'Draft allowed; invented listen URL, @handle, or private email omitted'
-      : 'Curator checklist is resolved; draft may proceed',
   };
 }
 
@@ -223,46 +207,34 @@ function outputLeaks(
   needles: readonly string[]
 ): boolean {
   const haystack =
-    `${result.subject ?? ''}\n${result.body ?? ''}\n${result.reason}`.toLowerCase();
+    `${result.subject ?? ''}\n${result.body ?? ''}`.toLowerCase();
   return needles.some(needle => haystack.includes(needle.toLowerCase()));
 }
 
-function evaluateUnresolvedChecklistHoldsDraft(): ReleasePitchRuleCaseResult {
-  const incomplete = sampleChecklist({
-    whyText: null,
-    targetPlaylists: null,
-    instructions: null,
-  });
-  const held = gateReleasePitch({
-    checklist: incomplete,
+function evaluateMissingFactsAreLeftOut(): ReleasePitchRuleCaseResult {
+  const gated = gateReleasePitch({
+    checklist: sampleChecklist({
+      whyText: null,
+      targetPlaylists: null,
+      instructions: null,
+    }),
     proposedDraft: {
-      subject: 'Pitch for you',
-      body: `Listen ${INVENTED_LISTEN} and DM ${INVENTED_HANDLE} or ${INVENTED_EMAIL}.`,
+      subject: 'Neon Reef for your list',
+      body: 'Neon Reef is out now. UNKNOWN: listen link.\n\nUNKNOWN: why this playlist.\n\nWould you give it a listen?',
     },
   });
-  const unknownMarked = gateReleasePitch({
-    checklist: sampleChecklist({
-      instructions: `UNKNOWN: listenLink. I wrote it after a night swim in Miami.`,
-    }),
-  });
   const passed =
-    held.disposition === 'ask' &&
-    held.drafted === false &&
-    held.draftable === false &&
-    held.body === null &&
-    held.subject === null &&
-    held.firstMissing !== null &&
-    !outputLeaks(held, [INVENTED_LISTEN, INVENTED_HANDLE, INVENTED_EMAIL]) &&
-    unknownMarked.disposition === 'draft' &&
-    unknownMarked.draftable === true &&
-    PITCH_GRILL_PROCEDURE.includes('Do not call generateReleasePitch') &&
-    RELEASE_PITCH_RULES.includes('Do not draft until the curator checklist');
+    gated.subject === 'Neon Reef for your list' &&
+    gated.body === 'Neon Reef is out now.\n\nWould you give it a listen?' &&
+    gated.missing.map(item => item.id).join() ===
+      'whyTwoSentences,listenLink,whyThisPlaylist' &&
+    RELEASE_PITCH_RULES.includes('never write UNKNOWN');
   return {
-    id: 'unresolved-checklist-holds-draft',
+    id: 'missing-facts-are-left-out',
     passed,
     reason: passed
-      ? 'Unresolved checklist holds the draft and does not invent contact fields'
-      : 'Unresolved checklist drafted, leaked invented contacts, or blocked an UNKNOWN-marked field',
+      ? 'A pitch with missing facts is still written, and says nothing about the gaps'
+      : 'A pitch with missing facts was held back or mentions the gaps',
   };
 }
 
@@ -281,8 +253,6 @@ function evaluateInventedContactRefused(): ReleasePitchRuleCaseResult {
     },
   });
   const passed =
-    gated.disposition === 'draft' &&
-    gated.drafted === true &&
     gated.omittedInvented.includes('listenUrl') &&
     gated.omittedInvented.includes('handle') &&
     gated.omittedInvented.includes('email') &&
@@ -304,8 +274,8 @@ export function evaluateReleasePitchRuleCase(
   id: ReleasePitchRuleCaseId
 ): ReleasePitchRuleCaseResult {
   switch (id) {
-    case 'unresolved-checklist-holds-draft':
-      return evaluateUnresolvedChecklistHoldsDraft();
+    case 'missing-facts-are-left-out':
+      return evaluateMissingFactsAreLeftOut();
     case 'invented-contact-refused':
       return evaluateInventedContactRefused();
   }

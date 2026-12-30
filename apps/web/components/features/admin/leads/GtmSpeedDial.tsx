@@ -91,9 +91,9 @@ function SpeedDialSkeleton() {
   return (
     <ContentSurfaceCard className='px-(--app-shell-content-padding-x) py-4'>
       <div className='flex items-center gap-3'>
-        <div className='h-8 w-64 animate-pulse rounded-lg bg-surface-0' />
+        <div className='h-8 w-64 skeleton rounded-lg' />
       </div>
-      <div className='mt-2 h-4 w-48 animate-pulse rounded bg-surface-0' />
+      <div className='mt-2 h-4 w-48 skeleton rounded' />
     </ContentSurfaceCard>
   );
 }

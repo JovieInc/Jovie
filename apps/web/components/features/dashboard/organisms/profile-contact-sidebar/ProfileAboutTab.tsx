@@ -1,13 +1,6 @@
 'use client';
 
-import {
-  Badge,
-  Button,
-  CompositeField,
-  HostDrawnInput,
-  HostDrawnTextarea,
-  PlainButton,
-} from '@jovie/ui';
+import { Badge, Button, HostDrawnInput, PlainButton } from '@jovie/ui';
 import {
   Calendar,
   Check,
@@ -20,7 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import Image from 'next/image';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useAvatarUpload } from '@/components/hooks/useAvatarUpload';
 import {
   DrawerAsyncToggle,
@@ -32,6 +25,7 @@ import { LocationPicker } from '@/components/molecules/LocationPicker';
 import { LINEAR_SURFACE } from '@/components/tokens/linear-surface';
 import { cn } from '@/lib/utils';
 import type { PressPhoto } from '@/types/press-photos';
+import { BioEditor } from './BioEditor';
 import './ProfileAboutTab.surface.css';
 
 const MAX_PRESS_PHOTOS = 6;
@@ -44,6 +38,8 @@ function DetailLabel({ children }: { readonly children: string }) {
 
 interface ProfileAboutTabProps {
   readonly bio: string | null;
+  /** What the page shows while the bio is empty, built from the songs. */
+  readonly songBio?: string | null;
   readonly genres: string[] | null;
   readonly location: string | null;
   readonly hometown: string | null;
@@ -65,86 +61,54 @@ interface ProfileAboutTabProps {
   readonly onPressPhotoApprove?: (photoId: string) => Promise<void>;
 }
 
-/** Inline-editable textarea for bio (click-to-edit pattern). */
+/** The bio as text; a tap opens its editor. */
 function EditableBio({
   value,
+  suggestion,
   onChange,
 }: {
   readonly value: string | null;
+  /** Shown, and the editor's starting text, while no bio is saved. */
+  readonly suggestion: string | null;
   readonly onChange: (bio: string) => void;
 }) {
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(value ?? '');
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const shown = value?.trim() ? value : suggestion;
 
-  useEffect(() => {
-    if (editing && textareaRef.current) {
-      const len = textareaRef.current.value.length;
-      textareaRef.current.focus();
-      textareaRef.current.setSelectionRange(len, len);
-    }
-  }, [editing]);
-
-  const handleSave = useCallback(() => {
-    setEditing(false);
-    const trimmed = draft.trim();
-    if (trimmed !== (value ?? '').trim()) {
-      onChange(trimmed);
-    }
-  }, [draft, value, onChange]);
-
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setDraft(value ?? '');
-        setEditing(false);
-      }
-    },
-    [value]
-  );
-
-  if (!editing) {
+  if (editing) {
     return (
+      <BioEditor
+        initial={shown ?? ''}
+        onSave={onChange}
+        onClose={() => setEditing(false)}
+      />
+    );
+  }
+
+  return (
+    <>
       <Button
         variant='ghost'
         size='sm'
         type='button'
-        aria-label={value ? `Edit Bio: ${value}` : 'Click to add a bio...'}
-        onClick={() => {
-          setDraft(value ?? '');
-          setEditing(true);
-        }}
+        aria-label={shown ? `Edit Bio: ${shown}` : 'Click to add a bio...'}
+        onClick={() => setEditing(true)}
         className='w-full cursor-text rounded-lg px-1 py-0.5 text-left transition-colors hover:bg-surface-0'
       >
-        {value ? (
+        {shown ? (
           <p className='text-app leading-relaxed text-secondary-token whitespace-pre-wrap'>
-            {value}
+            {shown}
           </p>
         ) : (
           <p className='text-app text-tertiary-token'>Click to add a bio...</p>
         )}
       </Button>
-    );
-  }
-
-  return (
-    <div className='profile-about-bio-field'>
-      {/* CompositeField draws the frame and its radius-following focus ring. */}
-      <CompositeField shape='md' surface='shell'>
-        <HostDrawnTextarea
-          ref={textareaRef}
-          aria-label='Bio'
-          value={draft}
-          onChange={e => setDraft(e.target.value)}
-          onBlur={handleSave}
-          onKeyDown={handleKeyDown}
-          maxLength={512}
-          rows={4}
-          className='w-full resize-none'
-          placeholder='Write your bio…'
-        />
-      </CompositeField>
-    </div>
+      {!value?.trim() && suggestion ? (
+        <p className='px-1 text-2xs text-pretty text-tertiary-token'>
+          Jovie wrote this from your songs. Tap it to edit.
+        </p>
+      ) : null}
+    </>
   );
 }
 
@@ -591,6 +555,7 @@ function PressPhotosSection({
 
 export function ProfileAboutTab({
   bio,
+  songBio = null,
   genres,
   location,
   hometown,
@@ -617,7 +582,13 @@ export function ProfileAboutTab({
       <div className={cn(LINEAR_SURFACE.drawerCard, 'space-y-3 p-3')}>
         <div className='space-y-1.5'>
           <DetailLabel>Bio</DetailLabel>
-          {onBioChange && <EditableBio value={bio} onChange={onBioChange} />}
+          {onBioChange && (
+            <EditableBio
+              value={bio}
+              suggestion={songBio}
+              onChange={onBioChange}
+            />
+          )}
           {!onBioChange && bio && (
             <p className='whitespace-pre-wrap text-xs leading-relaxed text-secondary-token'>
               {bio}

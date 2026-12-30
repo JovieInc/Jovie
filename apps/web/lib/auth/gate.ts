@@ -24,6 +24,7 @@ import { isVisualCaptureSyntheticAuthEnabled } from '@/lib/e2e/runtime';
 import { captureCriticalError, captureError } from '@/lib/error-tracking';
 import { captureRevenueSpineFailure } from '@/lib/observability/revenue-spine';
 import { isWaitlistGateEnabled } from '@/lib/waitlist/settings';
+import { readSubmittedEntryId } from '@/lib/waitlist/signup-entry';
 import {
   isWaitlistApprovedStatus,
   isWaitlistPendingStatus,
@@ -740,6 +741,7 @@ async function resolveUserStateInternal(
     loadAuthGateRecord(clerkUserId, email),
   ]).catch(error => {
     captureRevenueSpineFailure({
+      reportingOwner: 'auth-gate',
       stage: 'returning_access',
       severity: 'blocked',
       userId: knownClerkUserId,
@@ -751,8 +753,7 @@ async function resolveUserStateInternal(
     return lookupResult;
   }
 
-  const dbResult = lookupResult;
-  const dbUser = toAuthGateDbUser(dbResult);
+  const dbUser = toAuthGateDbUser(lookupResult);
   const resolvedEmail = email ?? dbUser?.email ?? null;
 
   const baseContext = {
@@ -793,7 +794,7 @@ async function resolveUserStateInternal(
     return createE2ETestAuthGateResult(clerkUserId, resolvedEmail);
   }
 
-  let profile = toAuthGateProfile(dbResult);
+  let profile = toAuthGateProfile(lookupResult);
 
   if (!dbUserId) {
     const creationResult = await handleMissingDbUser(
@@ -831,7 +832,10 @@ async function resolveUserStateInternal(
     isAuthenticated: true,
     hasDbUser: Boolean(dbUserId),
     userStatus: currentUserStatus,
-    waitlistEntryId: currentWaitlistEntryId,
+    waitlistEntryId: await readSubmittedEntryId(
+      currentUserStatus,
+      currentWaitlistEntryId
+    ),
     deletedAt: currentDeletedAt,
     waitlistGateEnabled,
     profile,

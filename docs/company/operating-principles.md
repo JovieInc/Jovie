@@ -23,8 +23,8 @@ This principle is the operating mode for [`.claude/rules/release.md`](../../.cla
 
 When a product decision has no data and the cost of testing is cheap, **test it**. Saying "A is better than B" with zero data is BSing.
 
-- **Domain knowledge is a valid input, not a verdict.** If Tim or a teammate has user-interview signal or lived experience that points to A, name that explicitly. It informs the prior. It does not override an experiment with real users.
-- **Hard ceiling on test volume:** at most 1 concurrent test per landing-page surface. At most 3 concurrent tests across the whole product. High signal, low noise — never 500 tests blanketing one page.
+- **Domain knowledge is a valid input, not a verdict.** If Tim or a teammate has user-interview signal or lived experience that points to A, name that explicitly. It informs the prior. It does not override an experiment with real users. It is enough to build: [if the founder would use it, build it](../../canon/OPERATING_SYSTEM.md#if-the-founder-would-use-it-build-it-event-2026-12-27-tim), without interviews or surveys first.
+- **Many ideas at once, one live test per surface.** Build ideas and run them past simulated people in parallel, with no ceiling. With real visitors, run one test at a time on a landing-page surface, so its result can be read.
 - **Every experiment requires five things before launch:** hypothesis, primary metric, minimum detectable effect, sample size, kill-date. If any one is missing, do not ship the test.
 - **Reversibility check first.** If the test is reversible within a week, ship it. If it isn't, shrink the change until it is reversible.
 - **Statsig is the source of truth.** Document each test in the experiment registry before launch. Reference: [`docs/STATSIG_FEATURE_GATES.md`](../STATSIG_FEATURE_GATES.md).

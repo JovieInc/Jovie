@@ -32,10 +32,14 @@ vi.mock('@/lib/db/schema/auth', () => ({
 vi.mock('@/lib/auth/cached', () => ({
   getCachedAuth: mockGetCachedAuth,
 }));
-vi.mock('@/lib/error-tracking', () => ({
-  captureCriticalError: vi.fn(),
-  captureWarning: mockCaptureWarning,
-}));
+// Loaded here, not from the import above: the module can be asked for first.
+vi.mock('@/lib/error-tracking', async () => {
+  const { mockCaptureWarning } = await import('./customer-sync.test-utils');
+  return {
+    captureCriticalError: vi.fn(),
+    captureWarning: mockCaptureWarning,
+  };
+});
 vi.mock('server-only', () => ({}));
 vi.mock('drizzle-orm', () => ({
   eq: vi.fn((a: unknown, b: unknown) => ({ type: 'eq', left: a, right: b })),

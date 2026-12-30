@@ -214,6 +214,7 @@ describe('checkout route survivor kills (gates)', () => {
     });
     expect(mockCaptureRevenueSpineFailure).toHaveBeenCalledWith(
       expect.objectContaining({
+        reportingOwner: 'checkout-route',
         stage: 'checkout',
         failureCode: 'configuration_missing',
         severity: 'blocked',
@@ -427,6 +428,7 @@ describe('checkout route survivor kills (gates)', () => {
     );
     expect(mockCaptureRevenueSpineFailure).toHaveBeenCalledWith(
       expect.objectContaining({
+        reportingOwner: 'checkout-route',
         stage: 'checkout',
         severity: 'blocked',
         userId: 'user_123',

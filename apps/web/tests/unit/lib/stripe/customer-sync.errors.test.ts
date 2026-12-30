@@ -27,10 +27,14 @@ vi.mock('@/lib/db/schema/auth', () => ({
   users: mockUsersTable,
   billingAuditLog: mockBillingAuditLog,
 }));
-vi.mock('@/lib/error-tracking', () => ({
-  captureCriticalError: vi.fn(),
-  captureWarning: mockCaptureWarning,
-}));
+// Loaded here, not from the import above: the module can be asked for first.
+vi.mock('@/lib/error-tracking', async () => {
+  const { mockCaptureWarning } = await import('./customer-sync.test-utils');
+  return {
+    captureCriticalError: vi.fn(),
+    captureWarning: mockCaptureWarning,
+  };
+});
 vi.mock('server-only', () => ({}));
 vi.mock('@clerk/nextjs/server', () => ({ auth: vi.fn() }));
 vi.mock('@/lib/auth/cached', () => ({ getCachedAuth: vi.fn() }));

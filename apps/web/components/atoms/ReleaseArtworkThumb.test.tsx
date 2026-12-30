@@ -16,6 +16,15 @@ describe('ReleaseArtworkThumb', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('fills its column when fluid, with no fixed size of its own', () => {
+    const { container } = render(
+      <ReleaseArtworkThumb src={null} alt='Midnight Drive' size={160} fluid />
+    );
+    const frame = container.querySelector('[data-artwork-frame]');
+    expect(frame).toHaveClass('aspect-square', 'w-full');
+    expect(frame).not.toHaveAttribute('style');
+  });
+
   it('falls back to the banned-icon-safe AudioLines glyph without a src', async () => {
     const { container } = render(
       <ReleaseArtworkThumb src={null} alt='Midnight Drive' />

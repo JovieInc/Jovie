@@ -7,6 +7,7 @@ import { renderWithQueryClient } from '@/tests/utils/test-utils';
 import {
   OnboardingLiveStep,
   type OnboardingLiveStepProps,
+  OnboardingPagePreview,
 } from './OnboardingLiveStep';
 
 const share = vi.hoisted(() => ({
@@ -14,6 +15,11 @@ const share = vi.hoisted(() => ({
   run: vi.fn(async (_input: unknown) => 'clipboard'),
 }));
 const checkoutReturn = vi.hoisted(() => vi.fn());
+const setup = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/analytics/signup-funnel-client', async original => ({
+  ...(await original<typeof import('@/lib/analytics/signup-funnel-client')>()),
+  trackSetupOnce: setup,
+}));
 
 vi.mock('@/hooks/useShareLink', () => ({
   useShareLink: () => ({ share: share.run, copied: share.copied }),
@@ -65,6 +71,7 @@ describe('OnboardingLiveStep', () => {
     expect(screen.getByTestId('onboarding-live-page')).toHaveTextContent(
       displayName
     );
+    expect(screen.getByTitle(displayName)).toBeInTheDocument();
     await expectNoA11yViolations(container);
 
     await userEvent.click(screen.getByRole('button', { name: 'Share It' }));
@@ -87,6 +94,23 @@ describe('OnboardingLiveStep', () => {
     expect(page).toHaveTextContent('Get Updates');
   });
 
+  it('wraps a long artist name instead of cutting it off', () => {
+    const longName =
+      'Nora Vale and the Midnight Orchestra of the Coastal Shore';
+    renderStep({
+      preview: {
+        ...STORY_PREVIEW,
+        releases: [],
+        artist: { ...STORY_PREVIEW.artist, displayName: longName },
+      },
+    });
+    expect(screen.getByText(longName)).toHaveClass(
+      'text-balance',
+      'wrap-anywhere'
+    );
+    expect(screen.getByText(longName)).not.toHaveClass('truncate');
+  });
+
   it('shows a released song even before the artist adds a photo', async () => {
     const song = {
       ...STORY_PREVIEW.releases[0]!,
@@ -102,6 +126,8 @@ describe('OnboardingLiveStep', () => {
     });
     const page = await screen.findByTestId('onboarding-live-page');
     expect(page).toHaveTextContent(song.title);
+    expect(page.closest('figure')).toHaveAttribute('data-catalog');
+    expect(screen.queryByTestId('upgrade-profile-preview')).toBeNull();
     expect(page).toHaveTextContent('Get Updates');
     expect(
       page.querySelector('[data-testid="profile-identity-portrait"] img')
@@ -120,6 +146,10 @@ describe('OnboardingLiveStep', () => {
 
   it('never says live, or offers to share, while the page is private', () => {
     renderStep({ live: false });
+    expect(setup).toHaveBeenLastCalledWith({
+      step: 'page_shown',
+      reason: 'held',
+    });
     expect(
       screen.getByRole('heading', { level: 1, name: 'Your page is ready' })
     ).toBeInTheDocument();
@@ -137,6 +167,13 @@ describe('OnboardingLiveStep', () => {
     renderStep();
     const page = await screen.findByTestId('onboarding-live-page');
     expect(page.closest('[inert]')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('keeps a cut address readable in full', () => {
+    renderWithQueryClient(<OnboardingPagePreview preview={STORY_PREVIEW} />);
+    expect(screen.getByTitle(`jov.ie/${username}`)).toHaveTextContent(
+      `jov.ie/${username}`
+    );
   });
 
   it('acknowledges a return from Stripe', () => {

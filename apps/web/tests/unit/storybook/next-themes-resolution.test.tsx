@@ -71,6 +71,10 @@ describe('Storybook next-themes resolution', () => {
       },
       {
         directory: '../app/app',
+        files: '[(]shell[)]/DashboardLoadTracker.stories.tsx',
+      },
+      {
+        directory: '../app/app',
         files: '[(]shell[)]/admin/investors/page.states.stories.tsx',
       },
       {
@@ -151,6 +155,8 @@ describe('Storybook next-themes resolution', () => {
         'LinkWithoutProfile',
         'FanClaimMenu',
         'ClaimedTrackOnAlbum',
+        'GetAlerts',
+        'ReturningFanSeesAlertsOnce',
       ],
     };
     for (const [file, exports] of Object.entries(releaseStoryExports)) {

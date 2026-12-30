@@ -43,6 +43,20 @@ export const GATEWAY_ALLOWED_IMAGE_MODELS: readonly string[] = [
 ];
 
 /**
+ * Whether the live Gateway draws merch and photo edits for artists. Merch
+ * needs a model with a transparent background, and photo edits need private
+ * storage first (JOV-16549). Until then no plan offers them.
+ */
+export const ARTIST_IMAGE_GENERATION_OPEN: boolean = false;
+
+/**
+ * Whether Jovie draws cover art. Separate from the switch above because the
+ * one image model the founder allowed on 2026-12-27 can draw covers but not
+ * merch. Flip it in the change that ships a cover the founder has seen.
+ */
+export const ALBUM_ART_GENERATION_OPEN: boolean = false;
+
+/**
  * Providers banned on the Vercel AI Gateway (Tim directive 2026-09-28,
  * JOV-7119): per-token API billing for OpenAI or Anthropic is not allowed under
  * any path. GPT-6-class usage is permitted only on founder-owned subscriptions
@@ -132,7 +146,7 @@ export const KIT_SHOT_MODEL_PINS: Readonly<
     size: '2000x2000',
     estimatedUsdPerImage: 0.01,
     checkModelId: CHAT_MODEL_LIGHT,
-    estimatedUsdPerCheck: 0.005,
+    estimatedUsdPerCheck: 0.015,
   },
 };
 
@@ -199,9 +213,9 @@ export const DESIGN_TASTE_SWEEP_MODEL = 'zai/glm-5.3';
 /**
  * Album-art background model for AI SDK `generateImage` via the Gateway.
  *
- * Same Grok Imagine model the feature already used. Gateway catalog price on
- * 2026-09-25: $0.02 per image. A generation requests three images.
- * Swap this constant to change the model. Keep it on a cheap image tier —
- * OpenAI image models and other expensive Gateway tiers are out of policy.
+ * The one image model the founder allowed for artists (2026-12-27): about one
+ * cent an image, from a provider that keeps no data. A generation requests
+ * three images. Another model needs a new founder yes, so there is no
+ * environment override.
  */
-export const ALBUM_ART_GATEWAY_IMAGE_MODEL = 'spacexai/grok-imagine-image';
+export const ALBUM_ART_GATEWAY_IMAGE_MODEL = 'meta/muse-image-2.0';

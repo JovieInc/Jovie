@@ -3,10 +3,12 @@
 import { Button } from '@jovie/ui';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback } from 'react';
+
 import { usePreviewPanelState } from '@/app/app/(shell)/dashboard/PreviewPanelContext';
 import { SettingsPanel } from '@/components/molecules/settings/SettingsPanel';
 import { APP_ROUTES } from '@/constants/routes';
 import { ProfilePaySurface } from '@/features/dashboard/molecules/ProfilePaySurface';
+import type { VisitorBlocker } from '@/lib/profile/visitor-link';
 import { useProfileMonetizationSummary } from '@/lib/queries';
 
 // Mirrors ProfilePaySurface's settings layout without new arbitrary values:
@@ -81,7 +83,11 @@ function ErrorState({
   );
 }
 
-export function SettingsPaySection() {
+export function SettingsPaySection({
+  blocker,
+}: {
+  readonly blocker?: VisitorBlocker | null;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -154,6 +160,7 @@ export function SettingsPaySection() {
         {!isError && (isLoading || !summary) && <LoadingState />}
         {!isError && !isLoading && summary && (
           <ProfilePaySurface
+            blocker={blocker}
             summary={summary}
             variant='settings'
             onSetUsername={handleSetUsername}

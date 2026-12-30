@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
 import { OpportunityInboxRouteSkeleton } from '@/components/features/opportunity-inbox/OpportunityInboxRouteSkeleton';
+import { AppShellSkeleton } from '@/components/organisms/AppShellSkeleton';
 import { LyricsRouteSkeleton } from '@/components/shell/LyricsRouteSkeleton';
 import { TasksRouteSkeleton } from '@/components/shell/TasksRouteSkeleton';
+import type { BrandVariant } from '@/lib/brand/tokens';
 import { CalendarRouteSkeleton } from './calendar/CalendarRouteSkeleton';
 import ChatLoading from './chat/ChatLoadingState';
 import { LinksRouteSkeleton } from './links/LinksRouteSkeleton';
@@ -58,4 +60,26 @@ export function resolveShellRouteSkeleton(
     return <SettingsRouteSkeleton />;
   }
   return undefined;
+}
+
+/** Shared cold-boot frame for `app/app/loading.tsx` and the layout Suspense fallback. */
+export function renderShellBootSkeleton({
+  pathname,
+  sidebarStateCookie,
+  brandVariant,
+  audioPlayer,
+}: {
+  pathname: string | null;
+  sidebarStateCookie: string | undefined;
+  brandVariant: BrandVariant;
+  audioPlayer?: ReactNode;
+}) {
+  return (
+    <AppShellSkeleton
+      main={resolveShellRouteSkeleton(pathname)}
+      sidebarCollapsed={sidebarStateCookie === 'false'}
+      brandVariant={brandVariant}
+      audioPlayer={audioPlayer}
+    />
+  );
 }

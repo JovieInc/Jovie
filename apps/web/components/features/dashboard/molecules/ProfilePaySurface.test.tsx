@@ -65,6 +65,22 @@ beforeEach(() => {
 });
 
 describe('ProfilePaySurface', () => {
+  it('offers a next step instead of a private address', () => {
+    const visitorBlocker = {
+      message: 'Profile private. Check your claim.',
+      href: '/claim?state=status',
+    };
+    renderSurface(active, { blocker: visitorBlocker });
+    expect(screen.getByText(visitorBlocker.message)).toHaveAttribute(
+      'href',
+      visitorBlocker.href
+    );
+    expect(
+      screen.queryByRole('button', {
+        name: /copy (smart|track|tip|share) link/i,
+      })
+    ).toBeNull();
+  });
   it('copies the pay link from an active surface and reports it', async () => {
     const user = userEvent.setup();
     mocks.copyToClipboard.mockResolvedValue(true);

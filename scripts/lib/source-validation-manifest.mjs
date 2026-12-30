@@ -201,6 +201,31 @@ export const SOURCE_VALIDATION_GUARDS = Object.freeze([
     covers: ['scripts/layout-guard-pen-contracts.mjs'],
   },
   {
+    id: 'signup-ratchet',
+    name: 'signup known failures only shrink',
+    command:
+      'node apps/web/tests/e2e/signup/ratchet.mjs "$(git merge-base origin/{base} HEAD)"',
+    when: /^(?:apps\/web|packages|scripts)\/.*(?:sign-?up|sign-?in|onboarding|homepage|auth|billing|checkout|stripe|payment|claim|waitlist|golden-path|spotify-profile-identity|\/start\/)/i,
+    covers: ['apps/web/tests/e2e/signup/ratchet.mjs'],
+  },
+  {
+    id: 'signup-machine',
+    name: 'signup step machine',
+    command:
+      'pnpm --filter @jovie/web exec vitest run --config tests/e2e/signup/vitest.config.mts',
+    when: /^(?:apps\/web|packages|scripts)\/.*(?:sign-?up|sign-?in|onboarding|homepage|auth|billing|checkout|stripe|payment|claim|waitlist|golden-path|spotify-profile-identity|\/start\/)/i,
+    covers: ['tests/e2e/signup/vitest.config.mts'],
+  },
+  {
+    id: 'signup-browser',
+    name: 'signup browser walk and artifact guard',
+    command:
+      'export GITHUB_WORKSPACE="$PWD" && cd apps/web && RUNNER_TEMP="$(mktemp -d)" node ../../.github/scripts/guard-playwright-artifacts.mjs --run -- timeout 120s pnpm exec playwright test --config tests/e2e/signup/playwright.config.ts',
+    when: /^(?:apps\/web|packages|scripts)\/.*(?:sign-?up|sign-?in|onboarding|homepage|auth|billing|checkout|stripe|payment|claim|waitlist|golden-path|spotify-profile-identity|\/start\/)/i,
+    covers: ['tests/e2e/signup/playwright.config.ts'],
+    heavy: true,
+  },
+  {
     id: 'onboarding-browser',
     name: 'onboarding recovery browser proof',
     command:
@@ -267,6 +292,11 @@ export const NOT_LOCAL = Object.freeze([
   {
     match: 'node scripts/agent-context/first-attempt-invariants.mjs',
     reason: 'advisory PR event metric; agent-context tests exercise it locally',
+  },
+  {
+    match: 'node scripts/agent-pr-review-gate.mjs',
+    reason:
+      'advisory PR review metadata gate; agent-pr-review-gate tests exercise it locally',
   },
   {
     match: 'design-frontend-skill-check',

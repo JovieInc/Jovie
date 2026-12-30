@@ -190,10 +190,9 @@ function actionFailureMessage(
   return 'That event could not be updated. Refresh and try again.';
 }
 
-function fallbackActionFailureMessage(): string {
-  return 'Could not update events. Please try again.';
-}
+const ACTION_FAILURE = 'Could not update events. Please try again.';
 
+const NO_RELEASES: readonly never[] = [];
 export function CalendarPageClient() {
   const [cursor, setCursor] = useState<Date>(() => startOfMonth(new Date()));
   const todayMs = useClientTodayMs();
@@ -327,7 +326,7 @@ export function CalendarPageClient() {
           }
           invalidateEvents();
         } catch {
-          setActionError(fallbackActionFailureMessage());
+          setActionError(ACTION_FAILURE);
         }
       });
     },
@@ -371,7 +370,7 @@ export function CalendarPageClient() {
           setSelectedPendingIds(new Set());
           invalidateEvents();
         } catch {
-          setActionError(fallbackActionFailureMessage());
+          setActionError(ACTION_FAILURE);
         }
       });
     },
@@ -419,7 +418,6 @@ export function CalendarPageClient() {
     });
   }, [pendingSelectedEvents, profileId, selectedDay, showRejected]);
 
-  // Filter chip predicates applied at the cell-render layer.
   const cellShowsRelease = filter === 'all' || filter === 'releases';
   const cellShowsEvent = (e: EventRecord): boolean => {
     if (filter === 'releases') return false;
@@ -525,7 +523,9 @@ export function CalendarPageClient() {
               >
                 {grid.map(cell => {
                   const key = localDateKey(cell.date);
-                  const visibleReleases = cellShowsRelease ? cell.releases : [];
+                  const visibleReleases = cellShowsRelease
+                    ? cell.releases
+                    : NO_RELEASES;
                   const visibleEvents = cell.events.filter(cellShowsEvent);
                   const hasContent =
                     visibleReleases.length > 0 || visibleEvents.length > 0;
