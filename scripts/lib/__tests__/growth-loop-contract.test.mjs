@@ -21,6 +21,20 @@ describe('growth loop contract and review gates', () => {
     expect(gateRecords.entries).toEqual([]);
   });
 
+  it('artist-referral records Tim commission terms and abuse guardrail', () => {
+    const loop = loops.entries.find(l => l.id === 'artist-referral');
+    expect(loop.contract.referralCommission).toEqual({
+      revenueSharePercent: 50,
+      durationMonths: 24,
+      perConversionCapUsd: null,
+    });
+    expect(loop.guardrail).toEqual({
+      metric: 'self-referral or duplicate referral abuse rate',
+      threshold: 0.02,
+    });
+    expect(validateLoopContract(loop, 'artist-referral')).toEqual([]);
+  });
+
   it('every loop has yc_validation and neon_review plus a brief on disk', () => {
     for (const loop of loops.entries) {
       expect(validateLoopContract(loop, loop.id)).toEqual([]);

@@ -27,6 +27,14 @@ None (referral UX is in-app).
 
 **Activated creators** — referred signups must finish onboarding to count. Paid conversion is downstream, not the loop optimization target.
 
+## Commission (Tim, 2026-12-29)
+
+Admitted referrers earn **50% of subscription revenue** from referred paying artists for **24 months** after conversion. **No per-conversion USD cap** (supersedes the retired $12/registry guardrail). Payout wiring is not live yet; terms are recorded on the loop contract.
+
+## Guardrail
+
+Monitor **self-referral and duplicate referral abuse** (threshold 0.02). Not a commission spend cap.
+
 ## Notes
 
-Pilot; commission guardrail applies separately. YC and Neon review the loop contract version before ramping volume.
+Pilot. **YC agent pressure test of unit economics is still pending** before ramping volume. YC validation and Neon review gate records remain required; do not auto-start outreach.

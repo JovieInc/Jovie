@@ -209,6 +209,24 @@ export function validateLoopContract(loop, at) {
         errors.push(`${at}: expansion[${j}].maxPerWeek must be >= 0`);
     }
   }
+  if (loop.id === 'artist-referral') {
+    const rc = c.referralCommission;
+    if (
+      rc?.revenueSharePercent !== 50 ||
+      rc?.durationMonths !== 24 ||
+      rc?.perConversionCapUsd !== null
+    ) {
+      errors.push(
+        `${at}: contract.referralCommission must be 50% for 24 months with no per-conversion USD cap`
+      );
+    }
+    const metric = String(loop?.guardrail?.metric ?? '');
+    if (!metric.includes('abuse') || loop?.guardrail?.threshold !== 0.02) {
+      errors.push(
+        `${at}: guardrail must be self-referral or duplicate referral abuse rate (0.02), not legacy USD commission cap`
+      );
+    }
+  }
   return errors;
 }
 
