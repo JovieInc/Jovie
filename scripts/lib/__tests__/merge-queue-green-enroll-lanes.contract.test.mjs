@@ -70,7 +70,8 @@ test('another lane is enqueued while ios churns', async () => {
   assert.deepEqual(result.mutations, [{ id: 'PR_1', oid: sha }]);
 });
 
-test('a ready head cannot bypass the budget while the older occupant can still land', async () => {
+test('a ready head cannot bypass the budget while the older occupant can still land', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 11, 29) });
   const file = 'apps/web/page.tsx';
   const open = [
     laneEjected(501, file, 3),
