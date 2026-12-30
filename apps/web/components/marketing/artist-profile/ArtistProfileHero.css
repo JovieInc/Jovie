@@ -24,6 +24,22 @@
   letter-spacing: -0.025em;
 }
 
+@media (max-width: 767.98px) {
+  .artist-profiles-home-system:has(.ap-hero__profile)
+    .marketing-feature-hero__copy
+    h1.marketing-h1-max-two-lines {
+    /* Title-size's vw floor is 36px on phones; size to the column so the
+       canon headline does not wrap a hidden third line inside the clamp. */
+    font-size: clamp(1.75rem, 7.5cqi, var(--text-4xl));
+    max-block-size: calc(2 * 1lh + 0.35em);
+    padding-block-end: 0.35em;
+  }
+
+  .artist-profiles-home-system:has(.ap-hero__profile) .ap-shell-h2 {
+    font-size: clamp(1.75rem, 4.8vw, var(--text-3xl));
+  }
+}
+
 /* The live profile fills the phone; it is a picture here, not a control. */
 .ap-hero__profile,
 .ap-hero__profile-surface {
