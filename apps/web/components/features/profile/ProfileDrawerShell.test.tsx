@@ -180,10 +180,8 @@ describe('ProfileDrawerShell', () => {
       instanceKey: 'embedded',
       restoreFocus: true,
       lockScroll: true,
+      returnFocusRef: expect.objectContaining({ current: expect.anything() }),
     });
-    expect(options?.returnFocusRef).toEqual(
-      expect.objectContaining({ current: expect.anything() })
-    );
     boundary.mockRestore();
   });
 
