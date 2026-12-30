@@ -150,12 +150,14 @@ test('formal CHANGES_REQUESTED on the current head holds', () => {
     headSha: HEAD,
     comments: [],
     reviews: [
-      codexApprove(),
+      capyApprove(
+        'Advisory review by Claude Opus 5.6, a Capy agent, posted as `capy-ai[bot]`.'
+      ),
       {
         state: 'CHANGES_REQUESTED',
         commit_id: HEAD,
         submitted_at: '2026-12-30T16:10:00.000Z',
-        user: { login: 'chatgpt-codex-connector[bot]' },
+        user: { login: 'capy-ai[bot]' },
         body: 'blocker',
       },
     ],
@@ -262,15 +264,15 @@ test('Codex completed summary is not an APPROVE the lane can parse', () => {
   assert.equal(result.reason, 'no-valid-cross-family-review');
 });
 
-test('exact-head native APPROVE from Codex admits a different writer family', () => {
+test('exact-head native APPROVE from Codex holds; Codex is not a fallback', () => {
   const result = evaluateCrossFamilyLaneAdmission({
     pr: agentPr,
     headSha: HEAD,
     comments: [],
     reviews: [codexApprove()],
   });
-  assert.equal(result.allowed, true);
-  assert.equal(result.reason, 'cross-family-native-review');
+  assert.equal(result.allowed, false);
+  assert.equal(result.reason, 'no-valid-cross-family-review');
 });
 
 test('same-family Codex APPROVE holds', () => {
@@ -287,7 +289,7 @@ test('same-family Codex APPROVE holds', () => {
   assert.equal(result.allowed, false);
 });
 
-test('allowlisted attestation comment on the exact head admits', () => {
+test('Codex attestation on the exact head holds; Codex is not accepted', () => {
   const result = evaluateCrossFamilyLaneAdmission({
     pr: agentPr,
     headSha: HEAD,
@@ -306,8 +308,8 @@ test('allowlisted attestation comment on the exact head admits', () => {
     ],
     reviews: [],
   });
-  assert.equal(result.allowed, true);
-  assert.equal(result.reason, 'cross-family-attestation');
+  assert.equal(result.allowed, false);
+  assert.equal(result.reason, 'no-valid-cross-family-review');
 });
 
 test('non-agent PR auto-passes', () => {
@@ -319,4 +321,177 @@ test('non-agent PR auto-passes', () => {
   });
   assert.equal(result.allowed, true);
   assert.equal(result.reason, 'non-agent-pr');
+});
+
+function capyApprove(body, headSha = HEAD) {
+  return {
+    state: 'APPROVED',
+    commit_id: headSha,
+    submitted_at: '2026-12-30T16:00:00.000Z',
+    user: { login: 'capy-ai[bot]' },
+    body,
+  };
+}
+
+test('exact-head Capy APPROVE on a non-Grok model admits', () => {
+  const result = evaluateCrossFamilyLaneAdmission({
+    pr: agentPr,
+    headSha: HEAD,
+    comments: [],
+    reviews: [
+      capyApprove(
+        'Advisory review by Claude Opus 5.6, a Capy agent, posted as `capy-ai[bot]`.'
+      ),
+    ],
+  });
+  assert.equal(result.allowed, true);
+  assert.equal(result.reason, 'cross-family-capy-native-review');
+});
+
+test('exact-head Capy APPROVE with Reviewer-model Claude admits', () => {
+  const result = evaluateCrossFamilyLaneAdmission({
+    pr: agentPr,
+    headSha: HEAD,
+    comments: [],
+    reviews: [capyApprove('Reviewer-model: Claude Opus 5.6\nVerdict: approve')],
+  });
+  assert.equal(result.allowed, true);
+  assert.equal(result.reason, 'cross-family-capy-native-review');
+});
+
+test('Capy APPROVE on a Grok model holds', () => {
+  const result = evaluateCrossFamilyLaneAdmission({
+    pr: agentPr,
+    headSha: HEAD,
+    comments: [],
+    reviews: [
+      capyApprove(
+        'Advisory review by Grok 4.7, a Capy agent, posted as `capy-ai[bot]`.'
+      ),
+    ],
+  });
+  assert.equal(result.allowed, false);
+  assert.equal(result.reason, 'capy-review-grok-model');
+});
+
+test('Capy APPROVE with no review model holds', () => {
+  const result = evaluateCrossFamilyLaneAdmission({
+    pr: agentPr,
+    headSha: HEAD,
+    comments: [],
+    reviews: [capyApprove('Capy found no issues.')],
+  });
+  assert.equal(result.allowed, false);
+  assert.equal(result.reason, 'capy-review-model-missing');
+});
+
+test('Capy COMMENTED found-no-issues is not an APPROVE the lane can parse', () => {
+  const result = evaluateCrossFamilyLaneAdmission({
+    pr: agentPr,
+    headSha: HEAD,
+    comments: [],
+    reviews: [
+      {
+        state: 'COMMENTED',
+        commit_id: HEAD,
+        submitted_at: '2026-12-30T16:00:00.000Z',
+        user: { login: 'capy-ai[bot]' },
+        body: 'Capy found no issues. It also left 1 note, which you can read in Capy.',
+      },
+    ],
+  });
+  assert.equal(result.allowed, false);
+  assert.equal(result.reason, 'no-valid-cross-family-review');
+});
+
+test('stale Capy APPROVE on an older head holds', () => {
+  const result = evaluateCrossFamilyLaneAdmission({
+    pr: agentPr,
+    headSha: HEAD,
+    comments: [],
+    reviews: [
+      capyApprove(
+        'Advisory review by Claude Opus 5.6, a Capy agent, posted as `capy-ai[bot]`.',
+        'd'.repeat(40)
+      ),
+    ],
+  });
+  assert.equal(result.allowed, false);
+});
+
+test('@capy review trigger without a finished Capy review holds', () => {
+  const result = evaluateCrossFamilyLaneAdmission({
+    pr: agentPr,
+    headSha: HEAD,
+    comments: [
+      {
+        body: '@capy review',
+        authorLogin: 'jovie-bot[bot]',
+        createdAt: '2026-12-30T17:40:00.000Z',
+      },
+    ],
+    reviews: [],
+  });
+  assert.equal(result.allowed, false);
+  assert.equal(result.reason, 'cross-family-review-in-flight');
+});
+
+test('Capy REQUEST_CHANGES on the current head holds', () => {
+  const result = evaluateCrossFamilyLaneAdmission({
+    pr: agentPr,
+    headSha: HEAD,
+    comments: [],
+    reviews: [
+      capyApprove(
+        'Advisory review by Claude Opus 5.6, a Capy agent, posted as `capy-ai[bot]`.'
+      ),
+      {
+        state: 'CHANGES_REQUESTED',
+        commit_id: HEAD,
+        submitted_at: '2026-12-30T16:10:00.000Z',
+        user: { login: 'capy-ai[bot]' },
+        body: 'Advisory review by Claude Opus 5.6, a Capy agent.',
+      },
+    ],
+  });
+  assert.equal(result.allowed, false);
+  assert.equal(result.reason, 'request-changes-newer-than-approval');
+});
+
+test('lane admission has no warn-only mode and no override flag', () => {
+  const source = readFileSync(
+    fileURLToPath(
+      new URL('../cross-family-lane-admission.mjs', import.meta.url)
+    ),
+    'utf8'
+  );
+  assert.equal(source.includes('process.env'), false);
+  assert.match(source, /no warn-only mode and no override flag/);
+  const enroll = readFileSync(
+    fileURLToPath(
+      new URL(
+        '../../../.github/workflows/merge-queue-green-enroll.yml',
+        import.meta.url
+      )
+    ),
+    'utf8'
+  );
+  assert.match(
+    enroll,
+    /if \(!crossFamilyAdmission\.allowed\) \{\s*core\.notice\(`HELD #\$\{pr\.number\}@\$\{pr\.headRefOid\}: \$\{crossFamilyAdmission\.reason\}`\);\s*receipt\(pr, 'held', crossFamilyAdmission\.reason\);\s*continue;/
+  );
+  const backend = readFileSync(
+    fileURLToPath(
+      new URL('../merge-queue-enroll-assertions.mjs', import.meta.url)
+    ),
+    'utf8'
+  );
+  assert.match(backend, /cross_family_hold/);
+  const rearm = readFileSync(
+    fileURLToPath(
+      new URL('../../merge-group-victim-rearm.mjs', import.meta.url)
+    ),
+    'utf8'
+  );
+  assert.match(rearm, /if \(neonAdmission && !neonAdmission\.allowed\)/);
 });

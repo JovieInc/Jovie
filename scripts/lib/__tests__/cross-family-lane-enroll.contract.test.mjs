@@ -47,7 +47,44 @@ test('green enroll holds an agent PR while Codex review is in flight', async () 
   );
 });
 
-test('green enroll admits an agent PR with exact-head Codex APPROVE', async () => {
+test('green enroll admits an agent PR with exact-head Capy APPROVE on Claude', async () => {
+  const result = await fixture({
+    ...requiredGreenWake,
+    overrides: { 1: agentHead },
+    pullReviews: [
+      {
+        state: 'APPROVED',
+        commit_id: sha,
+        submitted_at: '2026-12-30T16:00:00.000Z',
+        user: { login: 'capy-ai[bot]' },
+        body: 'Advisory review by Claude Opus 5.6, a Capy agent, posted as `capy-ai[bot]`.',
+      },
+    ],
+  });
+  assert.deepEqual(result.mutations, [{ id: 'PR_1', oid: sha }]);
+});
+
+test('green enroll holds an agent PR when Capy APPROVE ran on Grok', async () => {
+  const result = await fixture({
+    ...requiredGreenWake,
+    overrides: { 1: agentHead },
+    pullReviews: [
+      {
+        state: 'APPROVED',
+        commit_id: sha,
+        submitted_at: '2026-12-30T16:00:00.000Z',
+        user: { login: 'capy-ai[bot]' },
+        body: 'Advisory review by Grok 4.7, a Capy agent, posted as `capy-ai[bot]`.',
+      },
+    ],
+  });
+  assert.deepEqual(result.mutations, []);
+  assert.ok(
+    result.notices.some(message => message.includes('capy-review-grok-model'))
+  );
+});
+
+test('green enroll holds an agent PR with exact-head Codex APPROVE', async () => {
   const result = await fixture({
     ...requiredGreenWake,
     overrides: { 1: agentHead },
@@ -61,5 +98,10 @@ test('green enroll admits an agent PR with exact-head Codex APPROVE', async () =
       },
     ],
   });
-  assert.deepEqual(result.mutations, [{ id: 'PR_1', oid: sha }]);
+  assert.deepEqual(result.mutations, []);
+  assert.ok(
+    result.notices.some(message =>
+      message.includes('no-valid-cross-family-review')
+    )
+  );
 });

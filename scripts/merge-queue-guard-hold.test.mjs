@@ -119,6 +119,7 @@ function repository({
         }),
         list: Symbol('pulls.list'),
         listFiles: Symbol('pulls.listFiles'),
+        listReviews: Symbol('pulls.listReviews'),
       },
       git: {
         getRef: async () => ({ data: { object: { sha: BASE } } }),
@@ -172,6 +173,7 @@ function repository({
         return [...(state.statuses.get(params.ref) ?? [])];
       if (endpoint === github.rest.issues.listComments)
         return [...state.comments];
+      if (endpoint === github.rest.pulls.listReviews) return [];
       if (endpoint === github.rest.pulls.listFiles)
         return [{ filename: 'apps/web/page.tsx' }];
       throw new Error(`unexpected paginate ${String(endpoint)}`);
