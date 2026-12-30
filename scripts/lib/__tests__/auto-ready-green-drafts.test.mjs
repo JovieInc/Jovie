@@ -10,6 +10,7 @@ import {
   hasGreenSourceHold,
   isProtectedGreenSourcePr,
   selectMissedCohort,
+  withVerifiedDraftPush,
 } from '../auto-ready-green-drafts.mjs';
 import {
   createGreenSourceController,
@@ -40,6 +41,35 @@ const workflow = readFileSync(
 );
 
 describe('green-source draft classifier', () => {
+  it('recognizes only a matching installation conversion and fresh cap label', () => {
+    const actor = { __typename: 'Bot', login: 'ci-app' };
+    const state = {
+      parkedDraft: true,
+      head,
+      branch: 'topic',
+      labels: ['open-pr-cap'],
+      parkedAt: '2026-12-28T04:30:00Z',
+      parkedBy: actor,
+      capEvent: { actor, createdAt: '2026-12-28T04:30:02Z' },
+    };
+    const verify = overrides =>
+      withVerifiedDraftPush({
+        state: { ...state, ...overrides },
+        capWriter: actor.login,
+      }).parkedDraft;
+    expect(verify({})).toBe(false);
+    for (const overrides of [
+      { labels: [] },
+      { parkedBy: { ...actor, __typename: 'User' } },
+      { parkedBy: { ...actor, login: 'other-app' } },
+      { parkedAt: '2026-12-28T04:31:00Z' },
+      { parkedAt: '2026-12-28T04:00:00Z' },
+      { capEvent: null },
+      { capEvent: { ...state.capEvent, actor: null } },
+    ])
+      expect(verify(overrides)).toBe(true);
+  });
+
   it.each([
     // Trusted writers ship on green by default; any other author needs proof.
     ['writer-proof-proof-missing', { body: 'Author still working.' }],

@@ -12,21 +12,16 @@
  *
  *   budget = max(1, round((landed + open + 1) * passRate / PASS_RATE_TARGET) - repairBacklog)
  *
- * landed is the lane's merges in the window and open its non-draft PRs now,
- * so a lane at or above the pass-rate target always has room for one more and
- * widens as it lands (a quiet lane that suddenly has fifty green CSS PRs is
- * not held for having landed none yesterday). passRate is smoothed toward the
- * target so a lane with no outcomes starts healthy. Below the target the
- * product drops under the lane's own open count and the lane narrows. Every
- * PR waiting on repair takes a slot. The lane's commit-to-queue wait is
- * reported, not budgeted: its only baseline is other lanes' waits, and a
- * budget that read them would let one lane narrow another.
- *
  * Queue isolation: GitHub has one queue per branch, so a churning lane (its
  * last CHURN_STREAK outcomes failed) keeps at most one probe in the queue, and
  * a repeat offender (REPEAT_OFFENDER_FAILURES own failures in the window on
  * an unchanged head) goes to its repair lane instead of back into the queue.
  */
+import {
+  blockedHead,
+  compareReadySlots,
+  recordReadySlot,
+} from './lane-ready-slots.mjs';
 import { classifyPrLane } from './pr-lanes.mjs';
 
 export const LANE_WINDOW_MS = 24 * 3_600_000;
@@ -93,6 +88,7 @@ export function normalizePr(node, observedAt = Date.now()) {
     open: lower(node.state ?? 'open') === 'open',
     isDraft: node.isDraft === true,
     isInMergeQueue: node.isInMergeQueue === true,
+    blocked: blockedHead(node),
     mergedAt: time(node.mergedAt),
     labels: (node?.labels?.nodes ?? node?.labels ?? []).map(label =>
       lower(typeof label === 'string' ? label : label?.name)
@@ -198,28 +194,20 @@ export function laneHealth(
 ) {
   const from = now - windowMs;
   const lanes = {};
-  const lane = name =>
-    (lanes[name] ??= {
-      lane: name,
-      pass: 0,
-      fail: 0,
-      landed: 0,
-      streak: 0,
-      repairBacklog: 0,
-      open: [],
-      queued: [],
-      waits: [],
-      outcomes: [],
-    });
+  const lane = name => (lanes[name] ??= { ...emptyLane(name), waits: [] });
   for (const pr of prs) {
     const stats = lane(pr.lane);
     const outcomes = ownOutcomes(pr, { from, to: now });
     stats.outcomes.push(...outcomes);
     if (pr.mergedAt !== null && pr.mergedAt >= from && pr.mergedAt <= now)
       stats.landed += 1;
-    if (isOpenAt(pr, now) && !isDraftAt(pr, now)) stats.open.push(pr.number);
-    if (isOpenAt(pr, now) && inQueueAt(pr, now)) stats.queued.push(pr.number);
-    if (inRepair(pr, now)) stats.repairBacklog += 1;
+    const queued = inQueueAt(pr, now);
+    const repair = inRepair(pr, now);
+    if (isOpenAt(pr, now) && !isDraftAt(pr, now)) {
+      recordReadySlot(stats, pr, now, queued, repair);
+    }
+    if (isOpenAt(pr, now) && queued) stats.queued.push(pr.number);
+    if (repair) stats.repairBacklog += 1;
     const wait = readyToQueueMinutes(pr, from, now);
     if (wait !== null) stats.waits.push(wait);
   }
@@ -244,7 +232,8 @@ export function laneHealth(
       : null;
     stats.churning = streak >= CHURN_STREAK;
     stats.waitMinutes = median(stats.waits);
-    stats.budget = laneBudget(stats);
+    stats.slots.sort(compareReadySlots);
+    stats.budget = laneBudget({ ...stats, open: stats.slots });
     delete stats.waits;
   }
   return { at: now, windowMs, repoWaitMinutes, lanes };
@@ -258,6 +247,7 @@ const emptyLane = name => ({
   streak: 0,
   repairBacklog: 0,
   open: [],
+  slots: [],
   queued: [],
   outcomes: [],
   passRate: PRIOR_PASS / (PRIOR_PASS + PRIOR_FAIL),
@@ -282,14 +272,15 @@ export function laneStats(health, name) {
  */
 export function openLaneAdmission(subject, health) {
   const stats = laneStats(health, subject.lane);
-  const count = stats.open.filter(n => n !== Number(subject.number)).length;
+  const other = n => n !== Number(subject.number);
+  const count = stats.slots.filter(s => other(s.number)).length;
   const base = { lane: subject.lane, count, cap: stats.budget };
   if (count < stats.budget) return { allowed: true, ...base };
   return {
     allowed: false,
     reason: 'lane-budget',
     ...base,
-    message: `lane-budget: ${count} non-draft open PRs in the ${subject.lane} lane (budget ${stats.budget} from its last 24h: ${stats.landed} landed, pass rate ${Math.round(stats.passRate * 100)}%, ${stats.repairBacklog} in repair). Land or repair ${subject.lane} PRs first; other lanes are not affected.`,
+    message: `lane-budget: ${stats.open.filter(other).length} non-draft open PRs in the ${subject.lane} lane (${count} slots occupied, budget ${stats.budget} from its last 24h: ${stats.landed} landed, pass rate ${Math.round(stats.passRate * 100)}%, ${stats.repairBacklog} in repair). Land or repair ${subject.lane} PRs first; other lanes are not affected.`,
   };
 }
 
@@ -371,7 +362,7 @@ export const OPEN_PAGE_LIMIT = 3;
 /** Closed-PR pages: 160 PRs closed in a day covers a heavy landing day. */
 export const CLOSED_PAGE_LIMIT = 4;
 
-export const LANE_OPEN_QUERY = `query($owner:String!,$name:String!,$after:String){repository(owner:$owner,name:$name){pullRequests(states:OPEN,first:${SNAPSHOT_PAGE_SIZE},after:$after){pageInfo{hasNextPage endCursor} nodes{${PR_FIELDS}}}}}`;
+export const LANE_OPEN_QUERY = `query($owner:String!,$name:String!,$after:String){repository(owner:$owner,name:$name){pullRequests(states:OPEN,first:${SNAPSHOT_PAGE_SIZE},after:$after){pageInfo{hasNextPage endCursor} nodes{${PR_FIELDS} mergeable mergeStateStatus reviewDecision commits(last:1){nodes{commit{statusCheckRollup{state}}}}}}}}`;
 export const LANE_CLOSED_QUERY = `query($q:String!,$after:String){search(query:$q,type:ISSUE,first:${SNAPSHOT_PAGE_SIZE},after:$after){pageInfo{hasNextPage endCursor} nodes{... on PullRequest{${PR_FIELDS}}}}}`;
 
 const hasLaneFields = node =>
