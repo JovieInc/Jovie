@@ -17,8 +17,10 @@ function readBaseline(path: string): string[] {
   return values;
 }
 
+const sitemapXmlCache = new Map<string, string>();
+
 async function sitemapGet(page: Page, path: string) {
-  const backoffMs = [0, 500, 1000, 2000, 3000];
+  const backoffMs = [0, 500, 1000, 2000, 4000, 6000, 8000, 10_000];
   let response = await page.request.get(path);
   for (let i = 1; i < backoffMs.length; i++) {
     if (
@@ -34,15 +36,21 @@ async function sitemapGet(page: Page, path: string) {
 }
 
 async function sitemapLocations(page: Page, path: string): Promise<string[]> {
-  const response = await sitemapGet(page, path);
-  expect(response.status()).toBe(200);
+  let xml = sitemapXmlCache.get(path);
+  if (!xml) {
+    const response = await sitemapGet(page, path);
+    expect(response.status(), `sitemap ${path}`).toBe(200);
+    xml = await response.text();
+    sitemapXmlCache.set(path, xml);
+  }
   const locs = Array.from(
-    (await response.text()).matchAll(/<loc>([^<]+)<\/loc>/g),
+    xml.matchAll(/<loc>([^<]+)<\/loc>/g),
     m => new URL(m[1]).pathname
   );
   const locations: string[] = [];
   for (const loc of locs) {
     if (loc.endsWith('.xml')) {
+      await page.waitForTimeout(150);
       locations.push(...(await sitemapLocations(page, loc)));
     } else {
       locations.push(loc);
