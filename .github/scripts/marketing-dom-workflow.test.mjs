@@ -123,7 +123,7 @@ test('split lane builds selected marketing inputs once and certifies them with e
   assert.equal(cert.continueOnError ?? cert['continue-on-error'], undefined);
   assert.equal(cert.env.EXPECTED_COMMIT_SHA, '${{ github.sha }}');
   assert.equal(cert.env.ROUTE_DOM_CERTIFICATION_SCOPE, 'marketing');
-  assert.equal(cert.env.MARKETING_HEADING_MATRIX_SCOPE, 'full');
+  assert.equal(cert.env.MARKETING_HEADING_MATRIX_SCOPE, 'pr');
   assert.match(cert.run, /--retries=0/);
   assert.match(cert.run, /--workers=1/);
   assert.match(cert.run, /guard-playwright-artifacts\.mjs"? --run/);
@@ -321,4 +321,29 @@ test('PR visual review lane runs the same exact marketing route spec on PRs, uns
     /write-pr-heading-matrix-env\.ts/,
     'PR heading matrix must scope routes via write-pr-heading-matrix-env.ts'
   );
+});
+test('full heading matrix runs post-merge on main and nightly, not merge-queue full scope', () => {
+  const workflow = load(
+    readFileSync(
+      new URL(
+        '../workflows/marketing-heading-matrix-full.yml',
+        import.meta.url
+      ),
+      'utf8'
+    )
+  );
+  const job = workflow.jobs['full-matrix'];
+  assert.ok(job);
+  assert.equal(job.env?.MARKETING_HEADING_MATRIX_SCOPE, undefined);
+  const run = job.steps.find(
+    s => s.name === 'Run full marketing heading matrix'
+  );
+  assert.ok(run);
+  assert.equal(run.env.MARKETING_HEADING_MATRIX_SCOPE, 'full');
+  assert.match(run.run, /-g 'marketing heading'/);
+  const ci = load(source);
+  const cert = ci.jobs['ci-visual-marketing-dom'].steps.find(
+    s => s.name === 'Certify marketing route DOM invariants'
+  );
+  assert.equal(cert.env.MARKETING_HEADING_MATRIX_SCOPE, 'pr');
 });

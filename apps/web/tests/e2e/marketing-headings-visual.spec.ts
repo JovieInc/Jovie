@@ -8,6 +8,7 @@ import {
 import { measureHeadings } from './utils/heading-line-limits';
 import {
   filterBaselineToRoutes,
+  type HeadingMatrixScope,
   headingMatrixConcurrency,
   headingMatrixScope,
   headingMatrixTestTimeoutMs,
@@ -42,7 +43,15 @@ async function allMarketingRoutes() {
   return [...result];
 }
 
-async function checkRoute(page: Page, route: string) {
+function matrixNavigationWait(scope: HeadingMatrixScope) {
+  return scope === 'pr' ? 'domcontentloaded' : 'load';
+}
+
+async function checkRoute(
+  page: Page,
+  route: string,
+  scope: HeadingMatrixScope
+) {
   const findings: string[] = [];
   const legacy = route === '/' || route === '/artist-profiles';
   const sizes = [...widths];
@@ -51,14 +60,16 @@ async function checkRoute(page: Page, route: string) {
   if (route === '/download') sizes.push(1024);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 320, height: 740 });
-  const response = await page.goto(route, { waitUntil: 'load' });
+  const response = await page.goto(route, {
+    waitUntil: matrixNavigationWait(scope),
+  });
   expect(response?.status(), route).toBe(200);
   expect(new URL(page.url()).pathname).toBe(route);
   await page.locator('main').first().waitFor({ state: 'attached' });
   await page
     .locator('main h1, main h2, main h3')
     .first()
-    .waitFor({ state: 'visible', timeout: 20_000 });
+    .waitFor({ state: 'visible', timeout: scope === 'pr' ? 12_000 : 20_000 });
   for (const width of sizes) {
     const height =
       ({ 320: 740, 390: 844, 720: 450, 1126: 749 } as Record<number, number>)[
@@ -134,10 +145,14 @@ async function checkRoute(page: Page, route: string) {
   return findings;
 }
 
-async function checkRouteOnFreshPage(context: BrowserContext, route: string) {
+async function checkRouteOnFreshPage(
+  context: BrowserContext,
+  route: string,
+  scope: HeadingMatrixScope
+) {
   const page = await context.newPage();
   try {
-    return await checkRoute(page, route);
+    return await checkRoute(page, route, scope);
   } finally {
     await page.close();
   }
@@ -173,7 +188,7 @@ test('marketing heading matrix', async ({ context }) => {
   }
 
   const chunks = await mapWithConcurrency(routeList, concurrency, route =>
-    checkRouteOnFreshPage(context, route)
+    checkRouteOnFreshPage(context, route, scope)
   );
   const actual = chunks.flat();
 

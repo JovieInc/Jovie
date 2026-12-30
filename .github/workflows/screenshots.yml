@@ -246,7 +246,7 @@ jobs:
       - name: Certify route DOM invariants
         id: certify-route-dom-invariants
         if: ${{ !cancelled() && steps.source-ready.outcome == 'success' }}
-        timeout-minutes: 30
+        timeout-minutes: 45
         run: |
           pnpm exec playwright test \
             tests/product-screenshots/route-dom-certification.spec.ts \
@@ -256,6 +256,7 @@ jobs:
         env:
           BASE_URL: http://localhost:3000
           EXPECTED_COMMIT_SHA: ${{ github.sha }}
+          MARKETING_HEADING_MATRIX_SCOPE: full
           ROUTE_DOM_CERTIFICATION_OUTPUT_DIR: test-results/route-dom-certification
 
       - name: Upload route DOM certification

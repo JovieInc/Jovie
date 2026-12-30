@@ -1672,7 +1672,9 @@ jobs:
           EXPECTED_COMMIT_SHA: ${{ github.sha }}
           ROUTE_DOM_CERTIFICATION_SCOPE: marketing
           ROUTE_DOM_CERTIFICATION_OUTPUT_DIR: test-results/route-dom-certification
-          MARKETING_HEADING_MATRIX_SCOPE: full
+          # Merge queue: smoke/PR-scoped heading matrix only (full sitemap is
+          # marketing-heading-matrix-full.yml on main + nightly clock).
+          MARKETING_HEADING_MATRIX_SCOPE: pr
           DATABASE_URL: postgresql://localhost/noop
           NEXT_PUBLIC_APP_URL: http://localhost:3230
           NEXT_PUBLIC_BETTER_AUTH_URL: http://localhost:3230

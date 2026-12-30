@@ -1,0 +1,117 @@
+# Full marketing sitemap heading matrix — post-merge on main and nightly.
+# Not merge-queue: ~18m at full scope would stall the single-writer queue.
+name: Marketing heading matrix (full)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/marketing-heading-matrix-full.yml'
+      - 'apps/web/tests/e2e/marketing-headings*'
+      - 'apps/web/tests/e2e/utils/marketing-heading-matrix-routes.ts'
+      - 'apps/web/tests/e2e/utils/marketing-sitemap-locations.ts'
+      - 'apps/web/tests/e2e/utils/prefetch-marketing-sitemap-paths.ts'
+      - 'apps/web/tests/e2e/utils/heading-line-limits.ts'
+      - 'apps/web/scripts/write-marketing-sitemap-locations-cache.ts'
+      - 'apps/web/data/marketing/**'
+      - 'apps/web/app/(marketing)/**'
+      - 'apps/web/app/(home)/**'
+      - 'apps/web/app/sitemap.ts'
+      - 'apps/web/components/marketing/**'
+      - 'apps/web/styles/**'
+      - 'packages/copy/**'
+      - 'packages/fonts/**'
+  repository_dispatch:
+    types: [clock_nightly_tests]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: marketing-heading-matrix-full-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  full-matrix:
+    name: Full sitemap heading matrix
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE: 'true'
+      PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN: 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-node-pnpm
+      - uses: ./.github/actions/setup-playwright
+
+      - name: Build marketing web standalone
+        run: pnpm turbo build --filter=@jovie/web
+        env:
+          DATABASE_URL: postgresql://localhost/noop
+          NEXT_PUBLIC_APP_URL: http://localhost:3230
+          NEXT_PUBLIC_BETTER_AUTH_URL: http://localhost:3230
+          NEXT_PUBLIC_AUTH_MOCK: '1'
+          NEXT_PUBLIC_AUTH_PROXY_DISABLED: '1'
+          NEXT_PUBLIC_E2E_MODE: '1'
+          NEXT_IGNORE_ESLINT: '1'
+          NEXT_IGNORE_TYPECHECK: '1'
+          NEXT_PRIVATE_SKIP_SIZE_CHECK: 'true'
+
+      - name: Cache marketing sitemap paths for heading matrix
+        working-directory: apps/web
+        run: |
+          if [ -f public/sitemap.xml ]; then
+            pnpm exec tsx scripts/write-marketing-sitemap-locations-cache.ts
+          else
+            echo "::error::Built sitemap missing; full heading matrix cannot enumerate routes."
+            exit 1
+          fi
+
+      - name: Run full marketing heading matrix
+        run: |
+          set -euo pipefail
+          cd apps/web
+          cleanup() {
+            kill "$SERVER_PID" 2>/dev/null || true
+            wait "$SERVER_PID" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          rm -rf .next/standalone/apps/web/.next/static .next/standalone/apps/web/public
+          mkdir -p .next/standalone/apps/web/.next
+          cp -r .next/static .next/standalone/apps/web/.next/static
+          cp -r public .next/standalone/apps/web/public
+          export HOSTNAME=localhost
+          PORT=3230 node .next/standalone/apps/web/server.js > "$RUNNER_TEMP/heading-matrix-server.log" 2>&1 &
+          SERVER_PID=$!
+          for _attempt in $(seq 1 30); do
+            curl -sf http://localhost:3230 > /dev/null 2>&1 && break
+            sleep 1
+          done
+          curl -sf http://localhost:3230 > /dev/null || { cat "$RUNNER_TEMP/heading-matrix-server.log"; exit 1; }
+          node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
+            pnpm exec playwright test \
+              tests/product-screenshots/route-dom-certification.spec.ts \
+              --config=playwright.config.screenshots.ts \
+              --project=screenshots \
+              --workers=1 \
+              --retries=0 \
+              --reporter=line \
+              -g 'marketing heading'
+        env:
+          BASE_URL: http://localhost:3230
+          CI: 'true'
+          EXPECTED_COMMIT_SHA: ${{ github.sha }}
+          MARKETING_HEADING_MATRIX_SCOPE: full
+          DATABASE_URL: postgresql://localhost/noop
+          NEXT_PUBLIC_APP_URL: http://localhost:3230
+          NEXT_PUBLIC_BETTER_AUTH_URL: http://localhost:3230
+          NEXT_DISABLE_TOOLBAR: '1'
+          NEXT_PUBLIC_AUTH_PROXY_DISABLED: '1'
+          NEXT_PUBLIC_AUTH_MOCK: '1'
+          NEXT_PUBLIC_E2E_MODE: '1'
+          E2E_USE_TEST_AUTH_BYPASS: '1'
