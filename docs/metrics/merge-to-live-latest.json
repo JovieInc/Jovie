@@ -1,99 +1,106 @@
 {
   "schema": "jovie-merge-to-live/v1",
-  "generatedAt": "2026-12-29T16:25:09.610Z",
+  "generatedAt": "2026-12-30T15:39:07.295Z",
   "unit": "seconds",
-  "promotions": 9,
+  "promotions": 10,
   "leadSeconds": {
-    "n": 9,
-    "p50": 3304,
-    "p95": 7110
+    "n": 10,
+    "p50": 2897,
+    "p95": 4436
   },
   "stages": {
     "ci_staging": {
-      "n": 9,
-      "p50": 1194,
-      "p95": 2976
+      "n": 10,
+      "p50": 969,
+      "p95": 1729
     },
     "prod_queue": {
-      "n": 9,
-      "p50": 379,
-      "p95": 2210
+      "n": 10,
+      "p50": 19,
+      "p95": 1446
     },
     "pre_promote": {
-      "n": 9,
-      "p50": 259,
-      "p95": 548
+      "n": 10,
+      "p50": 230,
+      "p95": 780
     },
     "promote": {
-      "n": 9,
-      "p50": 1376,
-      "p95": 1415
+      "n": 10,
+      "p50": 1362,
+      "p95": 1408
     }
   },
   "slowestStage": "promote",
   "latest": [
     {
-      "sha": "ab0c461",
-      "mergedAt": "2026-12-28T18:05:23Z",
-      "liveAt": "2026-12-28T18:48:00Z",
-      "leadSeconds": 2557,
-      "receipt": "https://github.com/JovieInc/Jovie/actions/runs/52356932093"
+      "sha": "f5a7751",
+      "mergedAt": "2026-12-30T11:44:31Z",
+      "liveAt": "2026-12-30T12:26:07Z",
+      "leadSeconds": 2496,
+      "receipt": "https://github.com/JovieInc/Jovie/actions/runs/52745324832"
     },
     {
-      "sha": "8250169",
-      "mergedAt": "2026-12-28T14:38:33Z",
-      "liveAt": "2026-12-28T15:26:25Z",
-      "leadSeconds": 2872,
-      "receipt": "https://github.com/JovieInc/Jovie/actions/runs/52320638650"
+      "sha": "338b986",
+      "mergedAt": "2026-12-30T08:16:25Z",
+      "liveAt": "2026-12-30T09:30:21Z",
+      "leadSeconds": 4436,
+      "receipt": "https://github.com/JovieInc/Jovie/actions/runs/52714529286"
     },
     {
-      "sha": "1d748a8",
-      "mergedAt": "2026-12-28T07:14:09Z",
-      "liveAt": "2026-12-28T08:31:26Z",
-      "leadSeconds": 4637,
-      "receipt": "https://github.com/JovieInc/Jovie/actions/runs/52249278326"
+      "sha": "fac83e1",
+      "mergedAt": "2026-12-30T08:02:01Z",
+      "liveAt": "2026-12-30T08:49:12Z",
+      "leadSeconds": 2831,
+      "receipt": "https://github.com/JovieInc/Jovie/actions/runs/52710282553"
     },
     {
-      "sha": "ecb9451",
-      "mergedAt": "2026-12-28T07:09:37Z",
-      "liveAt": "2026-12-28T07:50:28Z",
-      "leadSeconds": 2451,
-      "receipt": "https://github.com/JovieInc/Jovie/actions/runs/52247312087"
+      "sha": "a50f849",
+      "mergedAt": "2026-12-30T07:19:33Z",
+      "liveAt": "2026-12-30T08:09:11Z",
+      "leadSeconds": 2978,
+      "receipt": "https://github.com/JovieInc/Jovie/actions/runs/52705125164"
     },
     {
-      "sha": "f5a852e",
-      "mergedAt": "2026-12-28T06:11:52Z",
-      "liveAt": "2026-12-28T07:00:55Z",
-      "leadSeconds": 2943,
-      "receipt": "https://github.com/JovieInc/Jovie/actions/runs/52239323785"
+      "sha": "f5c07af",
+      "mergedAt": "2026-12-30T06:29:24Z",
+      "liveAt": "2026-12-30T07:22:19Z",
+      "leadSeconds": 3175,
+      "receipt": "https://github.com/JovieInc/Jovie/actions/runs/52697238857"
     },
     {
-      "sha": "c8590fe",
-      "mergedAt": "2026-12-28T05:37:38Z",
-      "liveAt": "2026-12-28T06:32:42Z",
-      "leadSeconds": 3304,
-      "receipt": "https://github.com/JovieInc/Jovie/actions/runs/52235542466"
+      "sha": "684dc45",
+      "mergedAt": "2026-12-30T06:01:07Z",
+      "liveAt": "2026-12-30T06:54:37Z",
+      "leadSeconds": 3210,
+      "receipt": "https://github.com/JovieInc/Jovie/actions/runs/52693481974"
     },
     {
-      "sha": "47cbf6d",
-      "mergedAt": "2026-12-28T04:33:32Z",
-      "liveAt": "2026-12-28T05:46:18Z",
-      "leadSeconds": 4366,
-      "receipt": "https://github.com/JovieInc/Jovie/actions/runs/52229518029"
+      "sha": "4e250ae",
+      "mergedAt": "2026-12-30T04:50:36Z",
+      "liveAt": "2026-12-30T05:45:06Z",
+      "leadSeconds": 3270,
+      "receipt": "https://github.com/JovieInc/Jovie/actions/runs/52685130224"
     },
     {
-      "sha": "d389091",
-      "mergedAt": "2026-12-28T02:55:49Z",
-      "liveAt": "2026-12-28T04:54:19Z",
-      "leadSeconds": 7110,
-      "receipt": "https://github.com/JovieInc/Jovie/actions/runs/52219181598"
+      "sha": "17990d9",
+      "mergedAt": "2026-12-30T01:14:09Z",
+      "liveAt": "2026-12-30T01:53:00Z",
+      "leadSeconds": 2331,
+      "receipt": "https://github.com/JovieInc/Jovie/actions/runs/52655799262"
     },
     {
-      "sha": "7125ef9",
-      "mergedAt": "2026-12-28T01:01:04Z",
-      "liveAt": "2026-12-28T02:25:30Z",
-      "leadSeconds": 5066,
-      "receipt": "https://github.com/JovieInc/Jovie/actions/runs/52204775591"
+      "sha": "c77ebed",
+      "mergedAt": "2026-12-30T00:40:29Z",
+      "liveAt": "2026-12-30T01:28:46Z",
+      "leadSeconds": 2897,
+      "receipt": "https://github.com/JovieInc/Jovie/actions/runs/52649942261"
+    },
+    {
+      "sha": "60cbf07",
+      "mergedAt": "2026-12-30T00:16:10Z",
+      "liveAt": "2026-12-30T00:57:25Z",
+      "leadSeconds": 2475,
+      "receipt": "https://github.com/JovieInc/Jovie/actions/runs/52646185461"
     }
   ]
 }
