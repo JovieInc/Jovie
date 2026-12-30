@@ -2,7 +2,10 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { readMarketingSitemapPathnamesFromPublicDir } from '../../e2e/utils/prefetch-marketing-sitemap-paths';
+import {
+  isNestedSitemapPathname,
+  readMarketingSitemapPathnamesFromPublicDir,
+} from '../../e2e/utils/prefetch-marketing-sitemap-paths';
 
 const tempDirs: string[] = [];
 
@@ -21,7 +24,31 @@ function fixturePublicDir(indexXml: string, childXml: string): string {
   return dir;
 }
 
+describe('isNestedSitemapPathname', () => {
+  it('matches sitemap chunk files only', () => {
+    expect(isNestedSitemapPathname('/sitemap-0.xml')).toBe(true);
+    expect(isNestedSitemapPathname('/feed.xml')).toBe(false);
+  });
+});
+
 describe('readMarketingSitemapPathnamesFromPublicDir', () => {
+  it('ignores non-sitemap xml entries in the index', () => {
+    const publicDir = fixturePublicDir(
+      `<?xml version="1.0" encoding="UTF-8"?>
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <sitemap><loc>https://jov.ie/sitemap-0.xml</loc></sitemap>
+  <sitemap><loc>https://jov.ie/feed.xml</loc></sitemap>
+</sitemapindex>`,
+      `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://jov.ie/pricing</loc></url>
+</urlset>`
+    );
+    expect(readMarketingSitemapPathnamesFromPublicDir(publicDir)).toEqual([
+      '/pricing',
+    ]);
+  });
+
   it('walks a sitemap index into url pathnames', () => {
     const publicDir = fixturePublicDir(
       `<?xml version="1.0" encoding="UTF-8"?>

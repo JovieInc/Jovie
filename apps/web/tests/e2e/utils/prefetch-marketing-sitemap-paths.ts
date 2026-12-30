@@ -32,6 +32,24 @@ function resolveChildSitemapFile(
   return path.join(publicDir, base);
 }
 
+/** Chunk files only — sitemap indexes also list feeds like `/feed.xml`. */
+export function isNestedSitemapPathname(pathname: string): boolean {
+  return /^sitemap(-\d+)?\.xml$/i.test(path.basename(pathname));
+}
+
+export function resolveMarketingSitemapPublicDir(
+  cwd = process.cwd()
+): string | null {
+  for (const relative of [
+    'public',
+    '.next/standalone/apps/web/public',
+  ] as const) {
+    const dir = path.join(cwd, relative);
+    if (existsSync(path.join(dir, 'sitemap.xml'))) return dir;
+  }
+  return null;
+}
+
 /**
  * Walk sitemap XML under `publicDir`, starting at `sitemap.xml`.
  */
@@ -57,9 +75,9 @@ export function readMarketingSitemapPathnamesFromPublicDir(
     const locs = locPathnames(xml);
     const paths: string[] = [];
     for (const loc of locs) {
-      if (loc.endsWith('.xml')) {
+      if (isNestedSitemapPathname(loc)) {
         paths.push(...locations(loc));
-      } else {
+      } else if (!loc.endsWith('.xml')) {
         paths.push(loc);
       }
     }

@@ -524,6 +524,15 @@ jobs:
           if [ -z "$dom_tests" ] && [ "$run_routes" != true ]; then
             exit 0
           fi
+          if [ -n "$dom_tests" ] || [ "$run_routes" = true ]; then
+            # Heading matrix reads build sitemap XML from disk. Snapshot before
+            # exact-head git clean drops untracked public/ artifacts.
+            cd "$GITHUB_WORKSPACE/apps/web"
+            if [ -f public/sitemap.xml ]; then
+              pnpm exec tsx scripts/write-marketing-sitemap-locations-cache.ts
+            fi
+            cd "$GITHUB_WORKSPACE"
+          fi
           if [ "$run_routes" = true ]; then
             # Exact-head provenance refuses a dirty tree and the build can dirty
             # tracked files. Restore cleanliness, keeping this lane's own
