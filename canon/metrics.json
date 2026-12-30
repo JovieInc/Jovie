@@ -252,6 +252,19 @@
       "contested": "Five formulas. The audit names capacity_metrics.py; waste.py and agent_waste.py read it. ci agent-budget's per-loop costPerOutcome is its own metric (agent_budget)."
     },
     {
+      "id": "tokens_per_clean_merge",
+      "title": "Tokens per clean merge",
+      "definition": "Lane-receipt tokens in the window / clean merges. A clean merge is a PR merged on the first merge-queue attempt (exactly one AddedToMergeQueueEvent) whose number is not a review-escapes origin. Unknown admission or missing receipt tokens leave the ratio null.",
+      "unit": "tokens per PR",
+      "window": "trailing 24h and 7d",
+      "authority": "GitHub AddedToMergeQueueEvent nodes + scripts/review-escapes.mjs + runs/ledger.jsonl",
+      "owner": "scripts/lanes/capacity_metrics.py",
+      "servedAt": "python3 scripts/lanes/capacity_metrics.py",
+      "readers": ["jovie"],
+      "signatures": [],
+      "outputs": ["cleanMerges", "tokensPerCleanMerge"]
+    },
+    {
       "id": "merge_to_production_lag",
       "title": "Merge to production lag",
       "definition": "Seconds from a PR's mergedAt to the first successful production verification at or after it; p50 and p95 over the window with the canonical percentile.",
