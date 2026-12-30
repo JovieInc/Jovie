@@ -7,6 +7,8 @@
 - audit: rows of factory-audit/SYNTHESIS.md the active workers do not already own; the acceptance
   criteria and metric are curated per row (a table row cannot carry them), a row without a curated
   entry is reported, never filed.
+- foundations-batch: 10 or more open PRs in one domain with no linked foundation decision
+  (`foundations_batch.py` over `state/open-prs.json`).
 
 `write` is idempotent (one file per fingerprint) and prints what it wrote or skipped.
 """
@@ -24,6 +26,7 @@ import pathlib as _pl, sys as _sys  # noqa: E402
 _sys.path[:0] = [p for p in [str(_pl.Path(__file__).resolve().parent)] if p not in _sys.path]  # sibling module of the release
 from atomic_state import atomic_write_text  # noqa: E402
 import factory_intake  # noqa: E402  (shared receipt identity and legacy episode formatting)
+import foundations_batch  # noqa: E402  (10+ unlinked PRs in one domain)
 
 SCHEMA = "jovie-factory-signal/v1"
 RECUR_DAYS = 3
@@ -177,6 +180,14 @@ def audit_signals(synthesis: Path, owned=AUDIT_OWNED, curated=AUDIT_CURATED) -> 
     return out, uncurated
 
 
+def foundations_batch_signals(state: Path) -> list[dict]:
+    """Read the open-PR snapshot the doctor or an operator wrote; missing snapshot files nothing."""
+    prs = foundations_batch.read_snapshot(state / "open-prs.json")
+    if not prs:
+        return []
+    return foundations_batch.signals_from_report(foundations_batch.scan(prs))
+
+
 def write(state: Path, signals: list[dict]) -> dict:
     directory = state / "factory-signals"
     directory.mkdir(parents=True, exist_ok=True)
@@ -217,6 +228,7 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     state = Path(args.state)
     signals = sentinel_signals(state)
+    signals += foundations_batch_signals(state)
     skipped: dict = {}
     if args.cheap_fixer:
         signals += cheap_fixer_signals(Path(args.cheap_fixer))

@@ -2651,7 +2651,7 @@ def run(host, lane, codex, tracker: Tracker | None = None) -> dict:
         pass
     if getattr(tracker, "linear", None) is not None:
         try:
-            factory_signals.write(host.state, factory_signals.sentinel_signals(host.state))
+            factory_signals.write(host.state, [*factory_signals.sentinel_signals(host.state), *factory_signals.foundations_batch_signals(host.state)])
         except Exception:  # an adapter fault never fails the doctor
             pass
     if getattr(tracker, "linear", None) is not None:
