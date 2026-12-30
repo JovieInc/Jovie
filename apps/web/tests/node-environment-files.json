@@ -1579,6 +1579,7 @@
   "tests/unit/design-system/count-filter-authority-policy.test.ts",
   "tests/unit/design-system/cta-label-weight.test.ts",
   "tests/unit/design-system/deprecated-button-alias-ratchet.test.ts",
+  "tests/unit/design-system/design-system-compile-ratchet.test.ts",
   "tests/unit/design-system/design-tokens-source.test.ts",
   "tests/unit/design-system/destructive-confirm-dialog-audit.test.ts",
   "tests/unit/design-system/destructive-red-drift-ratchet.test.ts",
