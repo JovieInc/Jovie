@@ -94,13 +94,21 @@ export function ProfileDrawerShell({
       openerRef.current = active;
       return;
     }
-    const liveOpener = resolveProfileMenuOpener(openerRef.current);
-    if (liveOpener) openerRef.current = liveOpener;
-    else if (active) openerRef.current = active;
+    const stored = openerRef.current;
+    if (stored && !stored.isConnected) {
+      openerRef.current = resolveProfileMenuOpener(stored) ?? active ?? stored;
+      return;
+    }
+    if (active) openerRef.current = active;
   }, [open, presentation]);
   const restoreOpenerFocus = useCallback(() => {
-    const opener = resolveProfileMenuOpener(openerRef.current);
-    if (opener && !opener.closest('[inert]')) {
+    const stored = openerRef.current;
+    if (!stored) return;
+    const opener =
+      stored.isConnected && !isProfileMenuOpener(stored)
+        ? stored
+        : (resolveProfileMenuOpener(stored) ?? stored);
+    if (opener.isConnected && !opener.closest('[inert]')) {
       openerRef.current = opener;
       opener.focus({ preventScroll: true });
     }
