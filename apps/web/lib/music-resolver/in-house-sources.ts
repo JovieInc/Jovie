@@ -28,6 +28,7 @@ import {
   providerForExternalUrl,
   providerForListenUrl,
 } from './listen-url';
+import { createArtistReader } from './musicbrainz-artist-read';
 import { createProviderHealth, providerValue } from './provider-outcome';
 import { createProviderReader } from './provider-read';
 import { searchTrackEvidence } from './track-name-match';
@@ -203,6 +204,7 @@ function rows(payload: unknown): Record<string, unknown>[] {
 export function createDefaultInHouseSources(
   signal?: AbortSignal
 ): InHouseSources {
+  const artists = createArtistReader(artistFromMusicBrainz, signal);
   const health = createProviderHealth();
   const readJson = createProviderReader({
     health,
@@ -414,25 +416,12 @@ export function createDefaultInHouseSources(
       });
       return [...apple, ...spotify, ...deezer];
     },
+    get artistDegradation() {
+      return artists.degradation;
+    },
     async artistCandidates(name) {
-      const { matchMusicBrainzArtistByName } = await import(
-        '@/lib/dsp-enrichment/providers/musicbrainz'
-      );
-      const matched = await matchMusicBrainzArtistByName(
-        name,
-        musicBrainzBudget(signal)
-      );
-      if (matched?.status === 'ambiguous') {
-        return matched.artists.map(artist => ({
-          name: artist.name,
-          url: `https://musicbrainz.org/artist/${artist.id}`,
-          mbid: artist.id,
-          links: [],
-        }));
-      }
-      const candidates: ArtistCandidate[] = [];
-      if (matched?.status === 'found')
-        candidates.push(artistFromMusicBrainz(matched.artist));
+      const candidates = await artists.read('name', name);
+      if (candidates.length > 1 || artists.degradation) return candidates;
       const applePayload = await readJson(
         `https://itunes.apple.com/search?term=${encodeURIComponent(name)}&entity=musicArtist&limit=5&country=us`
       );
@@ -459,8 +448,6 @@ export function createDefaultInHouseSources(
     async artistByUrl(url) {
       const href = httpsUrl(url);
       if (!href) return [];
-      const { getMusicBrainzArtist, lookupMusicBrainzArtistsByUrl } =
-        await import('@/lib/dsp-enrichment/providers/musicbrainz');
       const parsed = new URL(href);
       const mbid =
         parsed.hostname === 'musicbrainz.org'
@@ -468,11 +455,7 @@ export function createDefaultInHouseSources(
           : null;
       if (parsed.hostname === 'musicbrainz.org') {
         if (!mbid) return [];
-        const artist = await getMusicBrainzArtist(mbid, {
-          includeReleaseGroups: true,
-          signal: musicBrainzBudget(signal),
-        });
-        return artist ? [artistFromMusicBrainz(artist)] : [];
+        return artists.read('mbid', mbid);
       }
       const provider = providerForListenUrl(href);
       // A track or album on a known DSP must not become an artist identity.
@@ -482,26 +465,14 @@ export function createDefaultInHouseSources(
         !isArtistUrl(href, provider)
       )
         return [];
-      const matches = await lookupMusicBrainzArtistsByUrl(
-        href,
-        musicBrainzBudget(signal)
-      );
-      if (matches.length > 1)
-        return matches.map(artist => ({
-          name: artist.name,
-          mbid: artist.id,
-          url: `https://musicbrainz.org/artist/${artist.id}`,
-          links: [],
-        }));
-      const only = matches[0];
-      if (only) {
-        const artist = await getMusicBrainzArtist(only.id, {
-          includeReleaseGroups: true,
-          waitForQuota: true,
-          signal: musicBrainzBudget(signal),
-        });
-        if (!artist) return [];
-        const candidate = artistFromMusicBrainz(artist);
+      const matches = await artists.read('url', href);
+      if (
+        matches.length > 1 ||
+        (artists.degradation?.reason && artists.degradation.reason !== 'stale')
+      )
+        return matches;
+      const candidate = matches[0];
+      if (candidate) {
         return [
           {
             ...candidate,
@@ -526,15 +497,7 @@ export function createDefaultInHouseSources(
       return verified ? [verified] : [];
     },
     async artistByMbid(mbid) {
-      const { getMusicBrainzArtist } = await import(
-        '@/lib/dsp-enrichment/providers/musicbrainz'
-      );
-      const artist = await getMusicBrainzArtist(mbid, {
-        includeReleaseGroups: true,
-        signal: musicBrainzBudget(signal),
-      });
-      if (!artist) return null;
-      return artistFromMusicBrainz(artist);
+      return (await artists.read('mbid', mbid))[0] ?? null;
     },
     async urlRelsForIsrc(isrc) {
       return lookupIsrcUrlRels({
