@@ -1838,6 +1838,7 @@
   "tests/unit/lib/geo.test.ts",
   "tests/unit/lib/github/hud-token.server.test.ts",
   "tests/unit/lib/growth/attribution-chain.test.ts",
+  "tests/unit/lib/growth/loop-attribution.test.ts",
   "tests/unit/lib/html/standalone-page.test.ts",
   "tests/unit/lib/hud/cockpit.test.ts",
   "tests/unit/lib/hud/compose-hud-bands.test.ts",
