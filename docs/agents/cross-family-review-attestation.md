@@ -1,67 +1,69 @@
 # Cross-family review attestation (JOV-18433 / JOV-18479)
 
-The required check **Cross-Family Review Gate** blocks agent pull requests until an allowlisted reviewer from a **different model family** than the builder posts a structured attestation on the **exact head SHA**. PR body prose is never trusted for approval.
+The required check **Cross-Family Review Gate** blocks agent pull requests until an allowlisted reviewer from a **different model family** than the builder posts a structured attestation on the **exact head SHA**. PR body prose is never trusted for approval. Self-declared `reviewerFamily` in JSON is not trusted without a verifiable model or dedicated reviewer login.
 
 ## Who can attest
 
-GitHub logins (with or without `[bot]`):
+Post as one of these GitHub logins (with or without `[bot]`):
 
-- `gemini-code-assist` (Gemini Neon / Google family)
-- `chatgpt-codex-connector` (OpenAI family)
-- `copilot-pull-request-reviewer` (Microsoft/OpenAI review surface)
-- `greptile-apps`
-- `cursor` (only when the builder family is not `cursor`)
+- **`gemini-code-assist`** (preferred — Gemini Neon reviews; Google family)
+- `chatgpt-codex-connector` (OpenAI)
+- `copilot-pull-request-reviewer` (OpenAI review surface)
+- `greptile-apps` (must include `reviewerModel` so family is derivable)
 
-Post the attestation as a **PR comment** or in a **pull request review** body. Do not rely on the PR description.
+**Not allowed:** `cursor[bot]` and other shared writer/reviewer identities. Composer writers and Neon reviewers must not share one login for attestation. Neon should post through **`gemini-code-assist`**, not the Cursor bot user.
 
-## Writer family
+Attestation goes in a **PR comment** or **pull request review** body, not the PR description.
 
-The gate reads builder family from, in order:
+## Writer identity
 
-1. `Builder-family:` / `Builder-model:` trailers on the head commit message
-2. `Builder-family:` / `Builder-model:` lines or `<!-- agent-pr-builder/v1 … -->` on the PR (metadata only — not approval text)
+**Family** — from, in order:
 
-Missing writer family fails closed.
+1. `Builder-family:` / `Builder-model:` trailers on the head commit
+2. Builder metadata on the PR (`Builder-model` / `Builder-family` / `<!-- agent-pr-builder/v1 … -->`)
+
+**Agent id** — `Builder-session: bc-…` on the PR or commit (Cursor cloud agent id). Required on agent PRs; the reviewer’s `reviewerAgentId` must differ from this writer id.
 
 ## Attestation format
 
-Include one HTML comment with JSON (schema `cross-family-review/v1`):
+One HTML comment with JSON (`cross-family-review/v1`):
 
 ```html
-<!-- cross-family-review/v1 {"verdict":"APPROVE","headSha":"<40-char-head-sha>","writerFamily":"cursor","reviewerFamily":"google","reviewerModel":"gemini-3-pro","prNumber":12345,"reviewedAt":"2026-12-30T06:00:00.000Z"} -->
+<!-- cross-family-review/v1 {"verdict":"APPROVE","headSha":"<40-char-head-sha>","writerFamily":"cursor","writerAgentId":"bc-writer-…","reviewerAgentId":"bc-reviewer-…","reviewerFamily":"google","reviewerModel":"gemini-3-pro","prNumber":12345,"reviewedAt":"2026-12-30T06:00:00.000Z"} -->
 ```
-
-Fields:
 
 | Field | Required | Notes |
 | --- | --- | --- |
-| `verdict` | yes | Must be `APPROVE` |
-| `headSha` | yes | Exact PR head the review covers |
-| `writerFamily` | yes | Must match resolved builder family |
-| `reviewerFamily` | yes | Must differ from `writerFamily` |
-| `reviewerModel` | no | Used to derive family when omitted |
-| `prNumber` | no | Audit only |
-| `reviewedAt` | recommended | ISO-8601; used vs `REQUEST_CHANGES` on the same SHA |
+| `verdict` | yes | `APPROVE` |
+| `headSha` | yes | Exact PR head |
+| `writerFamily` | yes | Matches resolved builder family |
+| `writerAgentId` | yes | Matches `Builder-session` on the PR |
+| `reviewerAgentId` | yes | Reviewer’s `bc-…` id; must ≠ `writerAgentId` |
+| `reviewerModel` | yes for `greptile-apps`; recommended for Neon | Family is taken from the model, not from JSON alone |
+| `reviewerFamily` | optional | Must match trusted derivation if present |
+| `prNumber` | no | Audit |
+| `reviewedAt` | recommended | Compared to `REQUEST_CHANGES` on the same SHA |
 
-Helper (local):
+Helper:
 
 ```bash
-node -e "import { formatCrossFamilyAttestation } from './scripts/lib/cross-family-review.mjs'; console.log(formatCrossFamilyAttestation({ headSha: process.argv[1], writerFamily: 'cursor', reviewerFamily: 'google', prNumber: Number(process.argv[2]) }));" "$HEAD_SHA" "$PR_NUMBER"
+node -e "import { formatCrossFamilyAttestation } from './scripts/lib/cross-family-review.mjs'; console.log(formatCrossFamilyAttestation({ headSha: process.argv[1], writerFamily: 'cursor', reviewerFamily: 'google', writerAgentId: process.argv[2], reviewerAgentId: process.argv[3], reviewerModel: 'gemini-3-pro', prNumber: Number(process.argv[4]) }));" "$HEAD_SHA" "$WRITER_BC_ID" "$REVIEWER_BC_ID" "$PR_NUMBER"
 ```
 
 ## Blocking rules
 
-- No valid attestation on the head → fail (incident class: body-only claim, #30268).
-- `REQUEST_CHANGES` on the same `headSha` at or after the attestation timestamp → fail until a newer attestation (#30266).
-- Same-family attestation → fail.
-- Stale `headSha` in the JSON → fail.
+- Missing attestation / invalid agent ids → fail (#30268 class).
+- `REQUEST_CHANGES` on the same SHA after attestation → fail until newer attestation (#30266).
+- Same `reviewerAgentId` as writer → fail.
+- Same model family → fail.
+- Shared login (e.g. cursor) or family only in JSON without trusted model/login → fail.
 
-Non-agent PRs (human branches) auto-pass.
+Non-agent PRs auto-pass.
 
 ## Reviewer prompt (Gemini Neon)
 
-> You are the cross-family reviewer for this agent PR. Read GitHub reviews and diffs only. If you approve the exact head SHA, post a PR comment whose body includes the `cross-family-review/v1` attestation with `verdict: APPROVE`, matching `headSha`, `writerFamily` from builder metadata, and your `reviewerFamily` (not the builder's). If you request changes, submit a GitHub review with `REQUEST_CHANGES` on this head; do not use PR body text as approval.
+> Cross-family reviewer for this agent PR. Use the **gemini-code-assist** identity. Read diffs and GitHub reviews only. If you approve the exact head SHA, post a PR comment containing `cross-family-review/v1` with `verdict: APPROVE`, matching `headSha` and builder `writerFamily` / `writerAgentId` from PR metadata, your own `reviewerAgentId` (bc-…), and `reviewerModel` (e.g. gemini-3-pro) so family is verifiable. Do not claim `google` in JSON without a Gemini model. For changes, submit `REQUEST_CHANGES` on this head.
 
 ## Live ruleset
 
-`.github/rulesets/branch-protection.yml` lists this context. The live GitHub ruleset `10512119` is updated only after the gate merges and reports green on real `pull_request` and `merge_group` runs, via the repo's sanctioned ruleset path and `merge-queue-ruleset-verify.yml`.
+`.github/rulesets/branch-protection.yml` lists this context. Live ruleset **10512119** is updated only after the gate merges and reports green on real `pull_request` and `merge_group` runs (`merge-queue-ruleset-verify.yml`).

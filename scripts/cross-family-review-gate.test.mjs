@@ -12,10 +12,12 @@ const HEAD = 'a'.repeat(40);
 const HEAD2 = 'b'.repeat(40);
 const WRITER = 'cursor';
 const REVIEWER = 'google';
+const WRITER_AGENT_ID = 'bc-a65f89a0-a996-5462-b259-0afc9211b140';
+const REVIEWER_AGENT_ID = 'bc-b1111111-a111-4111-8111-111111111111';
 
 const agentPr = {
   headRefName: 'cursor/cross-family-review-gate-b140',
-  body: 'Builder-model: composer-2.5\nBuilder-family: cursor\n',
+  body: `Builder-model: composer-2.5\nBuilder-family: cursor\nBuilder-session: ${WRITER_AGENT_ID}\n`,
   authorLogin: 'cursor[bot]',
   number: 30268,
 };
@@ -26,13 +28,18 @@ function attestationComment({
   reviewerFamily = REVIEWER,
   authorLogin = 'gemini-code-assist[bot]',
   reviewedAt = '2026-12-30T02:00:00.000Z',
+  writerAgentId = WRITER_AGENT_ID,
+  reviewerAgentId = REVIEWER_AGENT_ID,
+  reviewerModel = 'gemini-3-pro',
 } = {}) {
   return {
     body: formatCrossFamilyAttestation({
       headSha,
       writerFamily,
       reviewerFamily,
-      reviewerModel: 'gemini-3-pro',
+      writerAgentId,
+      reviewerAgentId,
+      reviewerModel,
       prNumber: 30268,
       reviewedAt,
     }),
@@ -45,7 +52,7 @@ test('no review fails (#30268)', () => {
   const result = evaluateCrossFamilyReviewGate({
     pr: agentPr,
     headSha: HEAD,
-    commitMessage: 'Builder-family: cursor\n',
+    commitMessage: `Builder-family: cursor\nBuilder-session: ${WRITER_AGENT_ID}\n`,
     commentBodies: [],
     reviews: [],
   });
@@ -57,7 +64,7 @@ test('REQUEST_CHANGES without later approval fails (#30266)', () => {
   const result = evaluateCrossFamilyReviewGate({
     pr: agentPr,
     headSha: HEAD,
-    commitMessage: 'Builder-family: cursor\n',
+    commitMessage: `Builder-family: cursor\nBuilder-session: ${WRITER_AGENT_ID}\n`,
     commentBodies: [
       attestationComment({
         reviewedAt: '2026-12-30T01:00:00.000Z',
@@ -81,8 +88,13 @@ test('same-family attestation fails', () => {
   const result = evaluateCrossFamilyReviewGate({
     pr: agentPr,
     headSha: HEAD,
-    commitMessage: 'Builder-family: cursor\n',
-    commentBodies: [attestationComment({ reviewerFamily: 'cursor' })],
+    commitMessage: `Builder-family: cursor\nBuilder-session: ${WRITER_AGENT_ID}\n`,
+    commentBodies: [
+      attestationComment({
+        reviewerFamily: 'cursor',
+        reviewerModel: 'composer-2.5',
+      }),
+    ],
     reviews: [],
   });
   assert.equal(result.ok, false);
@@ -92,7 +104,7 @@ test('stale SHA fails', () => {
   const result = evaluateCrossFamilyReviewGate({
     pr: agentPr,
     headSha: HEAD2,
-    commitMessage: 'Builder-family: cursor\n',
+    commitMessage: `Builder-family: cursor\nBuilder-session: ${WRITER_AGENT_ID}\n`,
     commentBodies: [attestationComment({ headSha: HEAD })],
     reviews: [],
   });
@@ -105,12 +117,14 @@ test('body-only or non-allowlisted login fails', () => {
     headSha: HEAD,
     writerFamily: WRITER,
     reviewerFamily: REVIEWER,
+    writerAgentId: WRITER_AGENT_ID,
+    reviewerAgentId: REVIEWER_AGENT_ID,
     prNumber: 30268,
   });
   const prBodyOnly = evaluateCrossFamilyReviewGate({
     pr: { ...agentPr, body: `${agentPr.body}\n${bodyOnly}` },
     headSha: HEAD,
-    commitMessage: 'Builder-family: cursor\n',
+    commitMessage: `Builder-family: cursor\nBuilder-session: ${WRITER_AGENT_ID}\n`,
     commentBodies: [],
     reviews: [],
   });
@@ -119,7 +133,7 @@ test('body-only or non-allowlisted login fails', () => {
   const wrongLogin = evaluateCrossFamilyReviewGate({
     pr: agentPr,
     headSha: HEAD,
-    commitMessage: 'Builder-family: cursor\n',
+    commitMessage: `Builder-family: cursor\nBuilder-session: ${WRITER_AGENT_ID}\n`,
     commentBodies: [attestationComment({ authorLogin: 'random-contributor' })],
     reviews: [],
   });
@@ -131,7 +145,7 @@ test('valid cross-family approval on exact SHA passes', () => {
   const result = evaluateCrossFamilyReviewGate({
     pr: agentPr,
     headSha: HEAD,
-    commitMessage: 'Builder-family: cursor\n',
+    commitMessage: `Builder-family: cursor\nBuilder-session: ${WRITER_AGENT_ID}\n`,
     commentBodies: [attestationComment({ reviewedAt })],
     reviews: [
       {
@@ -153,6 +167,61 @@ test('valid cross-family approval on exact SHA passes', () => {
   assert.equal(result.mode, 'approved');
 });
 
+test('self-attestation from the same agent id fails', () => {
+  const result = evaluateCrossFamilyReviewGate({
+    pr: agentPr,
+    headSha: HEAD,
+    commitMessage: `Builder-family: cursor\nBuilder-session: ${WRITER_AGENT_ID}\n`,
+    commentBodies: [attestationComment({ reviewerAgentId: WRITER_AGENT_ID })],
+    reviews: [],
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.mode, 'missing-attestation');
+});
+
+test('shared-identity attestation with unverifiable family fails', () => {
+  const lied = formatCrossFamilyAttestation({
+    headSha: HEAD,
+    writerFamily: WRITER,
+    reviewerFamily: 'google',
+    writerAgentId: WRITER_AGENT_ID,
+    reviewerAgentId: REVIEWER_AGENT_ID,
+    prNumber: 30268,
+  });
+  const result = evaluateCrossFamilyReviewGate({
+    pr: agentPr,
+    headSha: HEAD,
+    commitMessage: `Builder-family: cursor\nBuilder-session: ${WRITER_AGENT_ID}\n`,
+    commentBodies: [
+      {
+        body: lied,
+        authorLogin: 'cursor[bot]',
+        createdAt: '2026-12-30T03:00:00Z',
+      },
+    ],
+    reviews: [],
+    allowReviewerLogins: [...CROSS_FAMILY_REVIEWER_LOGINS, 'cursor'],
+  });
+  assert.equal(result.ok, false);
+});
+
+test('verified cross-family attestation with trusted model passes', () => {
+  const result = evaluateCrossFamilyReviewGate({
+    pr: agentPr,
+    headSha: HEAD,
+    commitMessage: `Builder-family: cursor\nBuilder-session: ${WRITER_AGENT_ID}\n`,
+    commentBodies: [
+      attestationComment({
+        reviewerFamily: 'google',
+        reviewerModel: 'gemini-3-pro-preview',
+      }),
+    ],
+    reviews: [],
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.approval?.validation?.reviewerFamily, 'google');
+});
+
 test('merge_group resolves PR from queue branch and verifies head sha', async () => {
   const headSha = HEAD;
   const prNumber = 99;
@@ -168,7 +237,7 @@ test('merge_group resolves PR from queue branch and verifies head sha', async ()
         code: 0,
         stdout: JSON.stringify({
           number: prNumber,
-          body: 'Builder-family: cursor\n',
+          body: `Builder-family: cursor\nBuilder-session: ${WRITER_AGENT_ID}\n`,
           head: { ref: 'cursor/foo-b140', sha: headSha },
           user: { login: 'cursor[bot]' },
         }),
@@ -186,10 +255,15 @@ test('merge_group resolves PR from queue branch and verifies head sha', async ()
   assert.equal(ctx?.headSha, headSha);
 });
 
-test('allowlist includes gemini-code-assist', () => {
+test('allowlist includes gemini-code-assist and excludes cursor', () => {
   assert.ok(
     CROSS_FAMILY_REVIEWER_LOGINS.includes(
       normalizeReviewerLogin('gemini-code-assist[bot]')
+    )
+  );
+  assert.ok(
+    !CROSS_FAMILY_REVIEWER_LOGINS.includes(
+      normalizeReviewerLogin('cursor[bot]')
     )
   );
 });

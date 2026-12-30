@@ -15,14 +15,33 @@ export const METRIC_LOG_PREFIX = 'cross-family-review-gate-metric/v1';
 export const ATTESTATION_RE =
   /<!--\s*cross-family-review\/v1\s+(\{[\s\S]*?\})\s*-->/gi;
 
-/** Bots that may post a cross-family APPROVE attestation (login without [bot]). */
+/**
+ * GitHub logins that may post an attestation. Excludes shared identities (e.g.
+ * cursor[bot]) that both writers and reviewers use — those cannot prove family.
+ */
 export const CROSS_FAMILY_REVIEWER_LOGINS = Object.freeze([
   'gemini-code-assist',
   'chatgpt-codex-connector',
   'copilot-pull-request-reviewer',
   'greptile-apps',
-  'cursor',
 ]);
+
+/** Logins that must never attest (shared writer/reviewer surface). */
+export const SHARED_REVIEWER_LOGINS = Object.freeze(['cursor']);
+
+/**
+ * Families we trust for a login when `reviewerModel` is absent (not self-declared JSON).
+ * @type {Readonly<Record<string, string>>}
+ */
+export const TRUSTED_REVIEWER_LOGIN_FAMILY = Object.freeze({
+  'gemini-code-assist': 'google',
+  'chatgpt-codex-connector': 'openai',
+  'copilot-pull-request-reviewer': 'openai',
+});
+
+const BUILDER_SESSION_TRAILER = /^Builder-session:\s*(.+)\s*$/im;
+const REVIEWER_AGENT_ID_RE =
+  /^bc-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const BUILDER_FAMILY_TRAILER = /^Builder-family:\s*(.+)\s*$/im;
 const BUILDER_MODEL_TRAILER = /^Builder-model:\s*(.+)\s*$/im;
@@ -39,6 +58,56 @@ export function normalizeReviewerLogin(login) {
 /** @param {string} login */
 export function isAllowlistedCrossFamilyReviewer(login) {
   return CROSS_FAMILY_REVIEWER_LOGINS.includes(normalizeReviewerLogin(login));
+}
+
+/** @param {string} login */
+export function isSharedReviewerLogin(login) {
+  return SHARED_REVIEWER_LOGINS.includes(normalizeReviewerLogin(login));
+}
+
+/**
+ * @param {{ body?: string, commitMessage?: string }} input
+ */
+export function resolveWriterAgentId(input = {}) {
+  const msg = String(input.commitMessage ?? '');
+  const trailer = msg.match(BUILDER_SESSION_TRAILER)?.[1]?.trim();
+  if (trailer && REVIEWER_AGENT_ID_RE.test(trailer))
+    return trailer.toLowerCase();
+  const meta = parseAgentPrMetadata(input.body ?? '');
+  const session = String(meta.builderSession ?? '').trim();
+  if (session && REVIEWER_AGENT_ID_RE.test(session))
+    return session.toLowerCase();
+  return '';
+}
+
+/**
+ * Derive reviewer family from trusted model or login — never from JSON alone.
+ * @param {{ authorLogin?: string, reviewerModel?: string, declaredFamily?: string }} input
+ */
+export function resolveTrustedReviewerFamily(input = {}) {
+  const login = normalizeReviewerLogin(input.authorLogin);
+  if (isSharedReviewerLogin(login)) {
+    return { ok: false, reason: 'shared-reviewer-login' };
+  }
+  const fromModel = input.reviewerModel
+    ? modelFamily(String(input.reviewerModel))
+    : '';
+  const fromLogin = TRUSTED_REVIEWER_LOGIN_FAMILY[login] ?? '';
+  const declared = String(input.declaredFamily ?? '').toLowerCase();
+
+  if (fromModel) {
+    if (declared && declared !== fromModel) {
+      return { ok: false, reason: 'reviewer-family-model-mismatch' };
+    }
+    return { ok: true, family: fromModel, source: 'reviewer-model' };
+  }
+  if (fromLogin) {
+    if (declared && declared !== fromLogin) {
+      return { ok: false, reason: 'reviewer-family-login-mismatch' };
+    }
+    return { ok: true, family: fromLogin, source: 'reviewer-login' };
+  }
+  return { ok: false, reason: 'unverifiable-reviewer-family' };
 }
 
 /**
@@ -110,8 +179,9 @@ export function resolveWriterFamily(input = {}) {
 /**
  * @param {object} raw
  * @param {string} headSha
+ * @param {{ authorLogin?: string, writerAgentId?: string }} context
  */
-export function validateAttestationPayload(raw, headSha) {
+export function validateAttestationPayload(raw, headSha, context = {}) {
   if (!raw || typeof raw !== 'object')
     return { ok: false, reason: 'not-object' };
   const verdict = String(raw.verdict ?? '').toUpperCase();
@@ -121,12 +191,43 @@ export function validateAttestationPayload(raw, headSha) {
   if (!SHA40.test(attestedHead) || attestedHead !== headSha.toLowerCase()) {
     return { ok: false, reason: 'head-sha-mismatch' };
   }
-  const reviewerFamily = String(
-    raw.reviewerFamily ?? modelFamily(String(raw.reviewerModel ?? ''))
-  ).toLowerCase();
   const writerFamily = String(raw.writerFamily ?? '').toLowerCase();
-  if (!reviewerFamily) return { ok: false, reason: 'missing-reviewer-family' };
   if (!writerFamily) return { ok: false, reason: 'missing-writer-family' };
+
+  const reviewerAgentId = String(raw.reviewerAgentId ?? '').toLowerCase();
+  if (!REVIEWER_AGENT_ID_RE.test(reviewerAgentId)) {
+    return { ok: false, reason: 'missing-or-invalid-reviewer-agent-id' };
+  }
+  const writerAgentId = String(
+    raw.writerAgentId ?? context.writerAgentId ?? ''
+  ).toLowerCase();
+  if (writerAgentId && !REVIEWER_AGENT_ID_RE.test(writerAgentId)) {
+    return { ok: false, reason: 'invalid-writer-agent-id' };
+  }
+  const resolvedWriterAgentId = String(
+    context.writerAgentId ?? ''
+  ).toLowerCase();
+  if (
+    resolvedWriterAgentId &&
+    writerAgentId &&
+    writerAgentId !== resolvedWriterAgentId
+  ) {
+    return { ok: false, reason: 'writer-agent-id-mismatch' };
+  }
+  const effectiveWriterAgentId = resolvedWriterAgentId || writerAgentId;
+  if (effectiveWriterAgentId && reviewerAgentId === effectiveWriterAgentId) {
+    return { ok: false, reason: 'same-agent-id' };
+  }
+
+  const trusted = resolveTrustedReviewerFamily({
+    authorLogin: context.authorLogin,
+    reviewerModel: String(raw.reviewerModel ?? ''),
+    declaredFamily: String(raw.reviewerFamily ?? ''),
+  });
+  if (!trusted.ok) {
+    return { ok: false, reason: trusted.reason };
+  }
+  const reviewerFamily = trusted.family;
   if (reviewerFamily === writerFamily) {
     return { ok: false, reason: 'same-family' };
   }
@@ -135,7 +236,10 @@ export function validateAttestationPayload(raw, headSha) {
     reviewerFamily,
     writerFamily,
     reviewerModel: String(raw.reviewerModel ?? ''),
+    reviewerAgentId,
+    writerAgentId: effectiveWriterAgentId,
     reviewedAt: String(raw.reviewedAt ?? ''),
+    reviewerFamilySource: trusted.source,
   };
 }
 
@@ -202,6 +306,19 @@ export function evaluateCrossFamilyReviewGate(input) {
     };
   }
 
+  const writerAgentId = resolveWriterAgentId({
+    body: pr.body,
+    commitMessage: input.commitMessage,
+  });
+  if (!writerAgentId) {
+    return {
+      ok: false,
+      mode: 'missing-writer-agent-id',
+      reason: 'agent-pr-missing-builder-session-id',
+      writer,
+    };
+  }
+
   const reviewBodies = (input.reviews ?? []).map(r => ({
     body: r.body ?? '',
     authorLogin: r.user?.login ?? '',
@@ -215,8 +332,12 @@ export function evaluateCrossFamilyReviewGate(input) {
   /** @type {Array<{ authorLogin: string, submittedAt: string, validation: ReturnType<typeof validateAttestationPayload> }>} */
   const valid = [];
   for (const att of attestations) {
+    if (isSharedReviewerLogin(att.authorLogin)) continue;
     if (!allow.has(normalizeReviewerLogin(att.authorLogin))) continue;
-    const validation = validateAttestationPayload(att.raw, headSha);
+    const validation = validateAttestationPayload(att.raw, headSha, {
+      authorLogin: att.authorLogin,
+      writerAgentId,
+    });
     if (!validation.ok) continue;
     if (validation.writerFamily !== writer.family) continue;
     if (validation.reviewerFamily === writer.family) continue;
@@ -270,12 +391,14 @@ export function evaluateCrossFamilyReviewGate(input) {
 
 /**
  * Example block reviewers paste into a PR comment or review body.
- * @param {{ headSha: string, writerFamily: string, reviewerFamily: string, reviewerModel?: string, prNumber?: number, reviewedAt?: string }} input
+ * @param {{ headSha: string, writerFamily: string, reviewerFamily: string, writerAgentId: string, reviewerAgentId: string, reviewerModel?: string, prNumber?: number, reviewedAt?: string }} input
  */
 export function formatCrossFamilyAttestation({
   headSha,
   writerFamily,
   reviewerFamily,
+  writerAgentId,
+  reviewerAgentId,
   reviewerModel = '',
   prNumber,
   reviewedAt = new Date().toISOString(),
@@ -285,6 +408,8 @@ export function formatCrossFamilyAttestation({
     headSha,
     writerFamily,
     reviewerFamily,
+    writerAgentId,
+    reviewerAgentId,
     ...(reviewerModel ? { reviewerModel } : {}),
     ...(prNumber != null ? { prNumber } : {}),
     reviewedAt,
