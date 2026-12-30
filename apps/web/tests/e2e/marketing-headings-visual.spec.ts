@@ -47,6 +47,10 @@ async function checkRoute(page: Page, route: string) {
   expect(response?.status(), route).toBe(200);
   expect(new URL(page.url()).pathname).toBe(route);
   await page.locator('main').first().waitFor({ state: 'attached' });
+  await page
+    .locator('main h1, main h2, main h3')
+    .first()
+    .waitFor({ state: 'visible', timeout: 20_000 });
   for (const width of sizes) {
     const height =
       ({ 320: 740, 390: 844, 720: 450, 1126: 749 } as Record<number, number>)[
