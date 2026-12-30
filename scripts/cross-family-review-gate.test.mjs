@@ -205,6 +205,87 @@ test('shared-identity attestation with unverifiable family fails', () => {
   assert.equal(result.ok, false);
 });
 
+test('native APPROVE from trusted cross-family login passes without JSON attestation', () => {
+  const reviewedAt = '2026-12-30T04:00:00.000Z';
+  const result = evaluateCrossFamilyReviewGate({
+    pr: agentPr,
+    headSha: HEAD,
+    commitMessage: `Builder-family: cursor\nBuilder-session: ${WRITER_AGENT_ID}\n`,
+    commentBodies: [],
+    reviews: [
+      {
+        state: 'APPROVED',
+        commit_id: HEAD,
+        submitted_at: reviewedAt,
+        user: { login: 'chatgpt-codex-connector[bot]' },
+        body: 'LGTM — cross-family review via Codex.',
+      },
+    ],
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.reason, 'cross-family-native-review');
+  assert.equal(result.approval?.validation?.reviewerFamily, 'openai');
+});
+
+test('native APPROVE on stale head fails', () => {
+  const result = evaluateCrossFamilyReviewGate({
+    pr: agentPr,
+    headSha: HEAD2,
+    commitMessage: `Builder-family: cursor\nBuilder-session: ${WRITER_AGENT_ID}\n`,
+    commentBodies: [],
+    reviews: [
+      {
+        state: 'APPROVED',
+        commit_id: HEAD,
+        submitted_at: '2026-12-30T04:00:00.000Z',
+        user: { login: 'chatgpt-codex-connector[bot]' },
+      },
+    ],
+  });
+  assert.equal(result.ok, false);
+});
+
+test('native APPROVE from same model family fails', () => {
+  const openAiWriter = {
+    ...agentPr,
+    body: `Builder-model: gpt-5\nBuilder-family: openai\nBuilder-session: ${WRITER_AGENT_ID}\n`,
+  };
+  const result = evaluateCrossFamilyReviewGate({
+    pr: openAiWriter,
+    headSha: HEAD,
+    commitMessage: `Builder-family: openai\nBuilder-session: ${WRITER_AGENT_ID}\n`,
+    commentBodies: [],
+    reviews: [
+      {
+        state: 'APPROVED',
+        commit_id: HEAD,
+        submitted_at: '2026-12-30T04:00:00.000Z',
+        user: { login: 'chatgpt-codex-connector[bot]' },
+      },
+    ],
+  });
+  assert.equal(result.ok, false);
+});
+
+test('native APPROVE from shared cursor login fails', () => {
+  const result = evaluateCrossFamilyReviewGate({
+    pr: agentPr,
+    headSha: HEAD,
+    commitMessage: `Builder-family: cursor\nBuilder-session: ${WRITER_AGENT_ID}\n`,
+    commentBodies: [],
+    reviews: [
+      {
+        state: 'APPROVED',
+        commit_id: HEAD,
+        submitted_at: '2026-12-30T04:00:00.000Z',
+        user: { login: 'cursor[bot]' },
+      },
+    ],
+    allowReviewerLogins: [...CROSS_FAMILY_REVIEWER_LOGINS, 'cursor'],
+  });
+  assert.equal(result.ok, false);
+});
+
 test('verified cross-family attestation with trusted model passes', () => {
   const result = evaluateCrossFamilyReviewGate({
     pr: agentPr,

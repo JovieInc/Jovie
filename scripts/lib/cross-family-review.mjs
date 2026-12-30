@@ -244,6 +244,46 @@ export function validateAttestationPayload(raw, headSha, context = {}) {
 }
 
 /**
+ * GitHub formal APPROVE reviews from allowlisted non-shared logins (no JSON attestation).
+ * @param {Array<{ state?: string, commit_id?: string, submitted_at?: string, user?: { login?: string }, body?: string }>} reviews
+ * @param {string} headSha
+ * @param {string} writerFamily
+ * @param {ReadonlySet<string>} allow
+ */
+export function extractValidNativeApprovals(
+  reviews,
+  headSha,
+  writerFamily,
+  allow
+) {
+  const head = headSha.toLowerCase();
+  /** @type {Array<{ authorLogin: string, submittedAt: string, reviewerFamily: string, reviewerFamilySource: string }>} */
+  const out = [];
+  for (const review of reviews ?? []) {
+    if (String(review.state ?? '').toUpperCase() !== 'APPROVED') continue;
+    if (String(review.commit_id ?? '').toLowerCase() !== head) continue;
+    const authorLogin = review.user?.login ?? '';
+    if (isSharedReviewerLogin(authorLogin)) continue;
+    const login = normalizeReviewerLogin(authorLogin);
+    if (!allow.has(login)) continue;
+    const trusted = resolveTrustedReviewerFamily({
+      authorLogin,
+      reviewerModel: '',
+      declaredFamily: '',
+    });
+    if (!trusted.ok) continue;
+    if (trusted.family === writerFamily) continue;
+    out.push({
+      authorLogin,
+      submittedAt: review.submitted_at ?? '',
+      reviewerFamily: trusted.family,
+      reviewerFamilySource: trusted.source ?? 'reviewer-login',
+    });
+  }
+  return out;
+}
+
+/**
  * @param {Array<{ state?: string, commit_id?: string, submitted_at?: string, user?: { login?: string } }>} reviews
  * @param {string} headSha
  */
@@ -349,17 +389,39 @@ export function evaluateCrossFamilyReviewGate(input) {
     });
   }
 
-  valid.sort(
+  const nativeValid = extractValidNativeApprovals(
+    input.reviews,
+    headSha,
+    writer.family,
+    allow
+  ).map(row => ({
+    authorLogin: row.authorLogin,
+    submittedAt: row.submittedAt,
+    kind: /** @type {'native-review'} */ ('native-review'),
+    validation: {
+      ok: true,
+      reviewerFamily: row.reviewerFamily,
+      writerFamily: writer.family,
+      reviewerFamilySource: row.reviewerFamilySource,
+    },
+  }));
+
+  const attestationApprovals = valid.map(row => ({
+    ...row,
+    kind: /** @type {'attestation'} */ ('attestation'),
+  }));
+
+  const allApprovals = [...attestationApprovals, ...nativeValid].sort(
     (a, b) =>
       (Date.parse(a.submittedAt || '') || 0) -
       (Date.parse(b.submittedAt || '') || 0)
   );
-  const latestApproval = valid.at(-1);
+  const latestApproval = allApprovals.at(-1);
   if (!latestApproval) {
     return {
       ok: false,
       mode: 'missing-attestation',
-      reason: 'no-valid-cross-family-attestation',
+      reason: 'no-valid-cross-family-review',
       writer,
     };
   }
@@ -383,7 +445,10 @@ export function evaluateCrossFamilyReviewGate(input) {
   return {
     ok: true,
     mode: 'approved',
-    reason: 'cross-family-attestation',
+    reason:
+      latestApproval.kind === 'native-review'
+        ? 'cross-family-native-review'
+        : 'cross-family-attestation',
     writer,
     approval: latestApproval,
   };
