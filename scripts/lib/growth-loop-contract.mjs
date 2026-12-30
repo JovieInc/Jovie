@@ -42,6 +42,7 @@ import { join } from 'node:path';
 /**
  * @typedef {{
  *   id: string,
+ *   status?: string,
  *   channel: string,
  *   outbound?: boolean,
  *   spendCapUsd?: number,
