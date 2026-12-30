@@ -109,7 +109,7 @@ If there is no direct comment tool available, use the Linear research/natural-la
 
 ## Context Packet
 
-Build a context packet before choosing the G-Stack route. Include:
+Run `pnpm context-pack -- --issue <JOV-ID> --title "<title>"` first and use that pack (feature-map entries, files, invariants, recent related PRs, GBrain cards) instead of rereading the repo. Then build a context packet before choosing the G-Stack route. Include:
 
 - Issue ID, title, URL, priority, status, labels, assignee, project, and cycle.
 - Linear `gitBranchName`.

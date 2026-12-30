@@ -1416,14 +1416,14 @@ def render_prompt(issue: Issue, branch: str, context_pack: str, provider: str | 
 
 
 def context_pack(issue: Issue, run=lifecycle.run) -> str:
-    """Bounded, best-effort GBrain recall. A miss is reported, never invented."""
-    try:
-        result = run(["gbrain", "search", issue.title[:200]], capture_output=True, text=True, timeout=20)
-    except (OSError, subprocess.SubprocessError):
-        return ""
+    """Feature-map task pack, then bounded GBrain recall."""
+    try: packed = run(["node", "scripts/context-pack/generate.mjs", "--issue", issue.identifier, "--title", issue.title[:200]], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError): packed = None
+    if packed and packed.returncode == 0 and (packed.stdout or "").strip().startswith("# Context pack"): return packed.stdout.strip()[:12000]
+    try: result = run(["gbrain", "search", issue.title[:200]], capture_output=True, text=True, timeout=20)
+    except (OSError, subprocess.SubprocessError): return ""
     text = (result.stdout or "").strip()
-    if result.returncode != 0 or not text or "0 results" in text:
-        return ""
+    if result.returncode != 0 or not text or "0 results" in text: return ""
     return text[:GBRAIN_CONTEXT_CHARS]
 
 

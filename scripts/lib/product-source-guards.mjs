@@ -50,6 +50,14 @@ export const PRODUCT_SOURCE_GUARDS = Object.freeze([
     prOnly: true,
   }),
   Object.freeze({
+    id: 'feature-map',
+    command:
+      'node scripts/feature-map/check.mjs && node --test scripts/feature-map/check.test.mjs scripts/context-pack/generate.test.mjs',
+    inputs:
+      /^(?:apps\/web\/(?:app|components|lib|tests)\/|docs\/agent-context\/feature-map|scripts\/feature-map\/)/u,
+    prOnly: false,
+  }),
+  Object.freeze({
     id: 'launch-core-flag-ratchet',
     command: 'node scripts/company-guards/launch-core-flag-check.mjs --ratchet',
     inputs:
