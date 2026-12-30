@@ -48,10 +48,13 @@ jobs:
             packages/api-client/providers.json
             packages/api-client/store.ts
             packages/api-client/types.ts
+            scripts/lib/linear-cooldown-transport.mjs
             scripts/lib/linear-cooldown.mjs
             scripts/lib/linear-issue-evidence.mjs
             scripts/lib/linear-issue-intake.mjs
+            scripts/lib/linear-request.mjs
             scripts/lib/linear-retry.mjs
+            scripts/lib/linear-usage.mjs
             scripts/lib/queue-critical-repairs.mjs
             scripts/lib/remediation-incident-groups.mjs
             scripts/lib/remediation-recurrence.mjs
