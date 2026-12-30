@@ -6,39 +6,11 @@
  * (b) runtime guards that flag a contradiction even when every value is
  *     non-zero (bad-but-plausible data), degrading the UI to a safe state.
  *
- * Governing rules (corrected 2026-09-24, superseding the earlier universal
- * "profile views >= total clicks" rule):
- *
- * - Total click events may exceed profile views. Repeated clicks,
- *   direct-link entry and incomplete view ingestion are valid. No invariant
- *   may fabricate or clamp a source fact to satisfy an invalid inequality.
- * - Unique counts are bounded by their corresponding total only when both
- *   are measured from the same event population. Lifetime/rolling and
- *   ranged visitor, subscriber and capture counts are not ordered against
- *   each other.
- * - Channel counts are bounded by their parent count only for the same
- *   filters and window; summing channels requires an explicit partition
- *   declaration.
- * - Count metrics are finite and nonnegative. Financial adjustments may be
- *   negative. Known zero, unknown, partial and unavailable are distinct
- *   typed states — missing data must never become zero.
- * - Range monotonicity applies only to additive counts from the same
- *   snapshot, filters and nested windows. Rates, refunds, rolling values
- *   and distinct counts from incompatible identities are not compared.
- * - Duplicate deliveries are idempotent upstream; attribution allocation
- *   cannot overcredit a shared source event. Model-derived proxy money and
- *   observational attribution are not verified receipts or causal lift —
- *   the engine never treats them as either.
- *
- * Every invariant names its metric definitions, grain, preconditions and
- * applicable population through the declarations the caller passes in; a
- * comparison the caller has not declared comparable produces a
- * non-comparable finding, never a violation and never a coerced value.
- *
- * This module is intentionally free of raw analytics-table references and
- * ad-hoc rate derivations (see the canonical metrics layer guard) — it
- * reasons over readings and grains only.
+ * Compare only declared populations with matching coverage and windows.
+ * Clicks may exceed views. Missing readings never imply zero.
  */
+
+export { SCREEN_PAIRS, screenPair } from './metrics';
 
 /** Typed value states. Missing data never becomes zero. */
 export type MetricReading =
@@ -56,6 +28,27 @@ export type MetricReading =
     }
   | { readonly state: 'unavailable' }
   | { readonly state: 'unreported' };
+
+/** A screen must narrow a reading before using its value, including false or zero. */
+export type DisplayReading<T> =
+  | { readonly state: 'loading' }
+  | Extract<MetricReading, { state: 'unavailable' | 'unreported' }>
+  | { readonly state: 'measured'; readonly value: T }
+  | { readonly state: 'partial'; readonly value: T };
+
+export function displayReading<T>(
+  value: T | null | undefined,
+  loading: boolean,
+  partial = false
+): DisplayReading<T> {
+  if (loading) return { state: 'loading' };
+  if (value == null) return { state: 'unreported' };
+  return { state: partial ? 'partial' : 'measured', value };
+}
+
+export function measuredValue<T>(reading: DisplayReading<T>): T | undefined {
+  return reading.state === 'measured' ? reading.value : undefined;
+}
 
 /** Which source population a metric is measured over. */
 export type MetricPopulation =

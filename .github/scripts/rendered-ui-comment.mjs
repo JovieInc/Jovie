@@ -42,7 +42,7 @@ export const NATIVE_FILE = /^((?:ios|mac)-[a-z0-9]+(?:-[a-z0-9]+)*)\.png$/;
 export const NATIVE_MANIFEST = 'native-manifest.json';
 export const MAX_NATIVE = 8;
 export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
-export const MAX_KEPT_FILES = 40;
+export const MAX_KEPT_IMAGES = 120;
 const PNG_SIGNATURE = Buffer.from([
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
 ]);
@@ -61,10 +61,12 @@ function startsWithPng(path) {
 function takeFlat({ from, dir, image, manifestAs }) {
   mkdirSync(dir, { recursive: true });
   const kept = [];
+  let images = 0;
   for (const name of readdirSync(from).sort()) {
-    if (kept.length >= MAX_KEPT_FILES) break;
     const isManifest = name === 'manifest.json';
     if (!isManifest && !image.test(name)) continue;
+    // The manifest names the images, so the cap never counts or drops it.
+    if (!isManifest && images >= MAX_KEPT_IMAGES) continue;
     const path = join(from, name);
     const info = lstatSync(path);
     if (!info.isFile()) continue;
@@ -74,6 +76,7 @@ function takeFlat({ from, dir, image, manifestAs }) {
     const target = isManifest ? manifestAs : name;
     copyFileSync(path, join(dir, target));
     kept.push(target);
+    if (!isManifest) images += 1;
   }
   return kept;
 }

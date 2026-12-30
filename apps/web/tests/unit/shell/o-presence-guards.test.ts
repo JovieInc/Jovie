@@ -99,8 +99,11 @@ describe('O guard: one O at rest in the shell', () => {
 
   it('lets only the known mark owners import the O engines', () => {
     // A new file that draws JovieO or OStroke must be added here on purpose.
+    // HeaderNav draws the public header's name, which folds into its own O on
+    // scroll. It never mounts in the shell, so the shell still rests on one O.
     expect(filesWith(/from '@jovie\/ui\/brand(\/OStroke)?'/)).toEqual([
       'components/atoms/LogoLoader.tsx',
+      'components/organisms/HeaderNav.tsx',
       'components/organisms/SkeletonLoaderO.tsx',
       'components/shell/SidebarONowPlayingMark.tsx',
       'components/shell/SidebarOPresence.tsx',

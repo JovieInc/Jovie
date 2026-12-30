@@ -70,14 +70,15 @@ import { getOptionalAuth } from '@/lib/auth/cached';
 import { getSessionContext } from '@/lib/auth/session';
 import { resolveChatAccountContext } from '@/lib/chat/account-context';
 import { createAccountChatTools } from '@/lib/chat/account-tools';
-import {
-  buildAlbumArtUnavailableAssistantMessage,
-  detectAlbumArtGenerationIntent,
-} from '@/lib/chat/album-art-capability';
+import { buildAlbumArtUnavailableAssistantMessage } from '@/lib/chat/album-art-capability';
 import { fetchArtistContext } from '@/lib/chat/artist-context.server';
 import { fetchCatalogTrackTitlesForChat } from '@/lib/chat/catalog-titles';
 import { assertChatToolsRegistered } from '@/lib/chat/chat-tool-inventory';
 import { restoreEarlierTurns } from '@/lib/chat/conversation-history';
+import {
+  coverArtNeedsFixedReply,
+  retouchNeedsFixedReply,
+} from '@/lib/chat/image-ask';
 import {
   buildLockedToolPromptInfo,
   buildLockedToolSet,
@@ -94,10 +95,7 @@ import {
   extractUIMessageText,
   parseChatRequestBody,
 } from '@/lib/chat/request-validation';
-import {
-  buildRetouchUnavailableAssistantMessage,
-  detectRetouchIntent,
-} from '@/lib/chat/retouch-capability';
+import { buildRetouchUnavailableAssistantMessage } from '@/lib/chat/retouch-capability';
 import { executeChatTurn, isClientDisconnect } from '@/lib/chat/run';
 import { isShowTopInsightsTurnRelevant } from '@/lib/chat/show-top-insights-relevance';
 import {
@@ -154,6 +152,7 @@ import {
 import { gateAssistantReply } from '@/lib/chat/voice-lint';
 import { createWeeklyMessageRefund } from '@/lib/chat/weekly-message-refund';
 import { wrapToolSetFailSoft } from '@/lib/chat/wrap-tool-execute';
+import { ARTIST_IMAGE_GENERATION_OPEN } from '@/lib/constants/ai-models';
 import { db } from '@/lib/db';
 import { socialLinks } from '@/lib/db/schema/links';
 import { env } from '@/lib/env-server';
@@ -869,8 +868,6 @@ function createWorldClassBioTool(
         artistName: context.displayName,
         existingBio: context.bio,
         genres: context.genres,
-        spotifyFollowers: context.spotifyFollowers,
-        spotifyPopularity: context.spotifyPopularity,
         spotifyUrl: context.spotifyUrl ?? null,
         appleMusicUrl: context.appleMusicUrl ?? null,
         profileViews: context.profileViews,
@@ -897,7 +894,6 @@ function createWorldClassBioTool(
           title: release.title,
           releaseType: release.releaseType,
           releaseDate: release.releaseDate,
-          spotifyPopularity: release.spotifyPopularity,
         })),
       };
     },
@@ -1041,7 +1037,7 @@ function buildChatTools(
           }),
         }
       : {}),
-    ...(canAccessAiRetouching
+    ...(ARTIST_IMAGE_GENERATION_OPEN && canAccessAiRetouching
       ? {
           retouchImage: createRetouchImageTool({
             profileId: resolvedProfileId,
@@ -1082,11 +1078,8 @@ function buildChatTools(
           ),
         }
       : {}),
-    ...(canAccessMerchCreation
+    ...(ARTIST_IMAGE_GENERATION_OPEN && canAccessMerchCreation
       ? {
-          findMerchSources: createMerchSourceTool({
-            profileId: resolvedProfileId,
-          }),
           createMerch: createMerchGenerateTool({
             requestDeadlineAt,
             profileId: resolvedProfileId,
@@ -1100,6 +1093,13 @@ function buildChatTools(
             clerkUserId,
             conversationId: reservedTurn?.conversationId ?? null,
             turnId: reservedTurn?.turnId ?? null,
+          }),
+        }
+      : {}),
+    ...(canAccessMerchCreation
+      ? {
+          findMerchSources: createMerchSourceTool({
+            profileId: resolvedProfileId,
           }),
           selectMerchDesign: createMerchSelectTool({
             profileId: resolvedProfileId,
@@ -1665,8 +1665,10 @@ export async function POST(req: Request) {
 
     if (
       reservedTurn &&
-      albumArtCapability.availability !== 'available' &&
-      detectAlbumArtGenerationIntent({ text: userText, toolIntent })
+      coverArtNeedsFixedReply(albumArtCapability, {
+        text: userText,
+        toolIntent,
+      })
     ) {
       const replyText =
         buildAlbumArtUnavailableAssistantMessage(albumArtCapability);
@@ -1698,8 +1700,10 @@ export async function POST(req: Request) {
 
     if (
       reservedTurn &&
-      retouchCapability.availability !== 'available' &&
-      detectRetouchIntent({ text: userText, toolIntent })
+      retouchNeedsFixedReply(retouchCapability, {
+        text: userText,
+        toolIntent,
+      })
     ) {
       const replyText =
         buildRetouchUnavailableAssistantMessage(retouchCapability);
@@ -1733,8 +1737,10 @@ export async function POST(req: Request) {
     // without durable turn headers so the client gets a clear stream.
     if (
       !reservedTurn &&
-      albumArtCapability.availability !== 'available' &&
-      detectAlbumArtGenerationIntent({ text: userText, toolIntent })
+      coverArtNeedsFixedReply(albumArtCapability, {
+        text: userText,
+        toolIntent,
+      })
     ) {
       const replyText =
         buildAlbumArtUnavailableAssistantMessage(albumArtCapability);
@@ -1750,8 +1756,10 @@ export async function POST(req: Request) {
 
     if (
       !reservedTurn &&
-      retouchCapability.availability !== 'available' &&
-      detectRetouchIntent({ text: userText, toolIntent })
+      retouchNeedsFixedReply(retouchCapability, {
+        text: userText,
+        toolIntent,
+      })
     ) {
       const replyText =
         buildRetouchUnavailableAssistantMessage(retouchCapability);

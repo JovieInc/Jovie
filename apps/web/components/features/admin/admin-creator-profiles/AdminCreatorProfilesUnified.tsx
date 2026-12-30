@@ -130,11 +130,6 @@ export function AdminCreatorProfilesUnified({
               genres: signatureProfile.genres,
               location: signatureProfile.location,
             },
-            socials: signatureProfile.socialLinks?.map(link => ({
-              label: link.displayText ?? link.platform,
-              url: link.url,
-              platform: link.platform,
-            })),
           })
         : null,
     [signatureProfile]

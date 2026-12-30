@@ -455,7 +455,9 @@ export async function persistUnclaimedDestinations(
   creatorProfileId: string,
   discovery: Partial<UnclaimedIdentityDiscovery> &
     Pick<UnclaimedIdentityDiscovery, 'destinations'>,
-  sourcePrefix = 'unclaimed_identity'
+  sourcePrefix = 'unclaimed_identity',
+  // Unproven sign-ups only: lets a rejected claim find and remove its links.
+  privateArtistId?: string
 ): Promise<number> {
   let inserted = 0;
   for (const [index, destination] of discovery.destinations.entries()) {
@@ -473,12 +475,13 @@ export async function persistUnclaimedDestinations(
         isActive: true,
         state: 'active',
         confidence: destination.confidence.toFixed(2),
-        sourcePlatform: destination.sources[0],
+        sourcePlatform: privateArtistId ? 'onboarding' : destination.sources[0],
         sourceType: 'ingested',
         evidence: {
-          sources: destination.sources.map(
-            source => `${sourcePrefix}_${source}`
-          ),
+          sources: [
+            ...(privateArtistId ? [privateArtistId] : []),
+            ...destination.sources.map(source => `${sourcePrefix}_${source}`),
+          ],
           signals: [destination.identity],
         },
         verificationStatus: destination.verified ? 'verified' : 'unverified',

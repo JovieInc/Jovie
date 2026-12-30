@@ -3,6 +3,7 @@ export const NATIVE_UI_FILE =
 
 // These files compose or feed the two Mac approval views.
 const MAC_APPROVAL_FILES = [
+  'apps/ios/Packages/JovieKit/Sources/JovieKit/ApprovalEnvelope.swift',
   'apps/ios/Jovie/App/AppState+FirstValueLanding.swift',
   'apps/ios/Jovie/App/AppState.swift',
   'apps/ios/Jovie/App/Configuration.swift',
@@ -28,6 +29,7 @@ const MAC_APPROVAL_VISUAL_TEST =
 
 const AUDIENCE_FILES = [
   'Audience/AudienceHighlightsView.swift',
+  'DesignSystem/JovieBar.swift',
   'DesignSystem/JovieTheme.swift',
   'App/LaunchFixtures.swift',
   'App/RootView.swift',
@@ -46,6 +48,70 @@ const PROFILE_FILES = [
 ];
 const PROFILE_TEST =
   'JovieUITests/testPublicProfileOpensInFullScreenEmbeddedBrowser';
+
+// Offline, didn't load and turned off. Each test shows several states.
+const STATE_FILES = [
+  'App/LaunchFixtures.swift',
+  'DesignSystem/JovieBar.swift',
+  'DesignSystem/JovieEmptyState.swift',
+  'apps/ios/JovieTests/OfflineStateTests.swift',
+  'apps/ios/JovieUITests/StateVisualUITests.swift',
+];
+/** @type {[string, string[], string[]][]} */
+const STATE_SCREENS = [
+  [
+    'testOffline',
+    ['offline-inbox', 'offline-calendar', 'offline-audience', 'offline-chat'],
+    [
+      'App/RootView.swift',
+      'Audience/AudienceHighlightsView.swift',
+      'Calendar/CalendarSurfaceView.swift',
+      'Chat/ChatApprovalBar.swift',
+      'Core/Connectivity.swift',
+      'Core/MobileHomeDataStore.swift',
+      'Inbox/InboxSurfaceView.swift',
+    ],
+  ],
+  [
+    'testDidNotLoad',
+    ['failed-inbox', 'failed-audience', 'failed-page'],
+    [
+      'Audience/AudienceHighlightsView.swift',
+      'Dashboard/PublicProfileBrowserView.swift',
+      'Inbox/InboxSurfaceView.swift',
+    ],
+  ],
+  [
+    'testLock',
+    ['lock-failed', 'lock-no-passcode', 'app-cover'],
+    ['Auth/BiometricLockView.swift'],
+  ],
+  [
+    'testTalkStops',
+    ['talk-nothing', 'talk-cut-off', 'talk-offline', 'speech-off'],
+    ['AppShell/TalkOverlayView.swift'],
+  ],
+  [
+    'testCameraStops',
+    ['camera-off', 'take-not-saved'],
+    [
+      'Teleprompter/TeleprompterCameraPreview.swift',
+      'Teleprompter/TeleprompterOverlayView.swift',
+      'Teleprompter/TeleprompterStops.swift',
+      'Teleprompter/TeleprompterViewModel.swift',
+    ],
+  ],
+  [
+    'testApprovalDidNotSend',
+    ['approval-not-sent'],
+    ['Chat/ApprovalStore.swift', 'Chat/ChatApprovalBar.swift'],
+  ],
+  [
+    'testLargestText',
+    ['talk-cut-off-large-text'],
+    ['AppShell/TalkOverlayView.swift'],
+  ],
+];
 
 // Each entry names the XCTest and attachment that prove this screen rendered.
 export const nativeVisualSurfaces = {
@@ -263,6 +329,22 @@ export const nativeVisualSurfaces = {
           ])
     )
   ),
+  'ios-approval-flow': {
+    files: [
+      'App/RootView.swift',
+      'App/LaunchFixtures.swift',
+      'AppShell/ApprovalShell.swift',
+      'Chat/ApprovalStore.swift',
+      'Chat/PhoneApprovalClient.swift',
+      'Chat/ChatApprovalBar.swift',
+      'Chat/MobileChatView.swift',
+      'apps/ios/JovieTests/ApprovalStoreTests.swift',
+      'apps/ios/JovieUITests/SharedBarUITests.swift',
+      'apps/ios/Packages/JovieKit/Sources/JovieKit/ApprovalEnvelope.swift',
+    ],
+    test: 'SharedBarUITests/testApproveUndoSwipeNextAndEmpty',
+    attachment: 'shared-bar-empty',
+  },
   'ios-shared-bar': {
     files: [
       'App/LaunchFixtures.swift',
@@ -324,6 +406,18 @@ export const nativeVisualSurfaces = {
     test: 'PRVisualUITests/testShell',
     attachment: 'pr-visual-shell',
   },
+  ...Object.fromEntries(
+    STATE_SCREENS.flatMap(([test, names, files]) =>
+      names.map(name => [
+        `ios-${name}`,
+        {
+          files: [...STATE_FILES, ...files],
+          test: `StateVisualUITests/${test}`,
+          attachment: `pr-visual-${name}`,
+        },
+      ])
+    )
+  ),
   'ios-settings': {
     files: ['Settings/SettingsView.swift'],
     test: 'PRVisualUITests/testSettings',

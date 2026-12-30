@@ -3,9 +3,9 @@ import { type ToolSet, tool, type UIMessage } from 'ai';
 import { cookies } from 'next/headers';
 import { z } from 'zod';
 import { recordArtistOfferStage } from '@/lib/acquisition/artist-offer-funnel.server';
-import { recordFunnelStep } from '@/lib/analytics/signup-funnel.server';
 import { getPublicPriceClaim } from '@/lib/billing/offer-truth';
 import { WIDGET_COMPLETION_ACTIONS } from '@/lib/chat/onboarding-script/widget-events';
+import { artistSelectionModelOutput } from '@/lib/chat/spotify-model-boundary';
 import { TOOL_SCHEMAS } from '@/lib/chat/tool-schemas';
 import { forgetSpotifyArtist } from '@/lib/chat/tools/forget-spotify-artist';
 import {
@@ -434,15 +434,10 @@ export async function buildConfirmSpotifyArtistOutput(
 
 /**
  * JOV-9758 measurement: the preview now carries the artist's real catalog.
- * Anonymous funnel count plus the consented journey stage (p50/p95 timing).
+ * Only the consented journey timing; the screen records the anonymous count.
  * Never throws and never blocks the turn.
  */
 async function recordCatalogPreviewShown(): Promise<void> {
-  await recordFunnelStep({
-    funnel: 'artist_signup',
-    step: 'catalog_preview',
-    surface: 'onboarding',
-  });
   try {
     const cookieStore = await cookies();
     await recordArtistOfferStage(
@@ -542,6 +537,7 @@ export function buildOnboardingTools(state: OnboardingTurnState): ToolSet {
       // its real id (metadata the model never sees). The model can only echo
       // that confirmation; it can never swap in or invent an artist id.
       execute: async () => echoConfirmedArtist(state),
+      toModelOutput: artistSelectionModelOutput,
     }),
 
     checkHandle: tool({

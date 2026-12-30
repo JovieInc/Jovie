@@ -72,6 +72,7 @@ import { schedulePublicCollaboratorProfileReconciliation } from '@/lib/profile/p
 import { isYoungAudienceProfile } from '@/lib/profile/public-profile-access';
 import { toPublicArtist } from '@/lib/profile/public-profile-settings';
 import { isShopEnabled } from '@/lib/profile/shop-settings';
+import { withSongBio } from '@/lib/profile/song-bio';
 import { isUnclaimedStructuredCreditProfile } from '@/lib/profile/unclaimed-artist-profile';
 import { resolveProfileMetaPixelIds } from '@/lib/profile-meta-pixel';
 import { getCachedPublicReleasesForProfile } from '@/lib/releases/public-release-loader';
@@ -436,6 +437,12 @@ async function ArtistPageContent({
     previewUrl: r.primaryPreviewUrl ?? null,
   }));
 
+  const artistWithBio = withSongBio(artist, {
+    isClaimed,
+    savedBio: profile.bio,
+    releases,
+  });
+
   // Entity-linked bio/AEO context: own releases (→ /{handle}/{slug}) and
   // credited artists with public Jovie profiles (→ /{handle}).
   const entityMentionContext: EntityMentionContext = {
@@ -509,7 +516,7 @@ async function ArtistPageContent({
       )}
       <StaticArtistPage
         mode={initialMode}
-        artist={artist}
+        artist={artistWithBio}
         socialLinks={links}
         contacts={publicContacts}
         subtitle={subtitle}

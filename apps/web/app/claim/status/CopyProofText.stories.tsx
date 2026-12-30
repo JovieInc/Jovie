@@ -10,7 +10,7 @@ const meta = {
   title: 'Claim/CopyProofText',
   component: CopyProofText,
   parameters: { layout: 'padded' },
-  args: { text: proofPasteText('neonharbor', CODE) },
+  args: { text: proofPasteText('neonharbor', CODE, 'spotify_bio') },
 } satisfies Meta<typeof CopyProofText>;
 
 export default meta;
@@ -43,7 +43,9 @@ export const ErrorClipboardRefused: Story = {
 };
 
 export const LongContentHandle: Story = {
-  args: { text: proofPasteText('n'.repeat(USERNAME_MAX_LENGTH), CODE) },
+  args: {
+    text: proofPasteText('n'.repeat(USERNAME_MAX_LENGTH), CODE, 'spotify_bio'),
+  },
 };
 
 export const Rtl: Story = {

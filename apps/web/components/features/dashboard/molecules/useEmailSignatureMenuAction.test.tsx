@@ -10,8 +10,6 @@ const input: EmailSignatureInput = {
   handle: 'sashawaves',
   tagline: 'Independent artist',
   avatarUrl: null,
-  socials: [{ label: 'Instagram', url: 'https://instagram.com/sashawaves' }],
-  latestRelease: null,
 };
 
 function Harness({

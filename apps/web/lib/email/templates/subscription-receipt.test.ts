@@ -35,6 +35,8 @@ describe('invoice copy', () => {
       'DEMO-01',
       facts.url,
       CLAIM_STATUS_HREF,
+      'Cancel any time in ',
+      'One full refund per person, if you ask within 30 days after your most recent charge.',
     ]) {
       expect(text).toContain(value);
       expect(html).toContain(value);
@@ -52,7 +54,7 @@ describe('invoice copy', () => {
     expect(text).toContain('Ends');
     expect(text).toContain('Thanks. Your payment went through.');
     expect(text).not.toMatch(
-      /Paid with|Tax|Next payment|undefined|null|View invoice/
+      /Paid with|Tax|Next payment|undefined|null|View invoice|refund/
     );
   });
   it('uses zero-decimal yen and renewal copy', () => {

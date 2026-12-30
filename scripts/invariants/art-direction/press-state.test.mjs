@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   checkPress,
-  hardcodedPress,
+  pressScale,
   rawClickables,
   scanPress,
 } from './press-state.mjs';
@@ -10,28 +10,36 @@ import {
 const FILE = 'apps/web/components/Example.tsx';
 
 describe('press state', () => {
-  it('flags hardcoded press scales but not the token', () => {
+  it('flags every press scale, a token included', () => {
     const bad = [
       "<div className='active:scale-95' />",
       "<div className='hover:bg-x active:scale-[0.97]' />",
       '<m.div whileTap={{ scale: 0.9 }} />',
+      '<m.div whileTap={{ scale: PRESS }} />',
+      "<div className='active:scale-[var(--scale-press)]' />",
     ].join('\n');
-    assert.equal(hardcodedPress(bad, FILE).length, 3);
+    assert.equal(pressScale(bad, FILE).length, 5);
     assert.deepEqual(
-      hardcodedPress(
-        "<div className='press active:scale-press active:scale-[var(--scale-press)]' />",
+      pressScale(
+        "<div className='press scale-95 data-[state=open]:scale-100' />",
         FILE
       ),
       []
     );
   });
 
-  it('flags a literal scale inside a :active rule in css', () => {
-    const css = '.chip:active { transform: scale(0.9); }';
-    assert.equal(hardcodedPress(css, 'apps/web/app/x.css').length, 1);
+  it('flags a scale inside a pressed css rule, nested or not', () => {
+    const red = [
+      '.chip:active { transform: scale(0.9); }',
+      '.chip:active { scale: var(--scale-press); }',
+      '@utility press { &:active:not(:disabled) { filter: none; scale: 0.98; } }',
+    ];
+    for (const css of red) {
+      assert.equal(pressScale(css, 'apps/web/app/x.css').length, 1, css);
+    }
     assert.deepEqual(
-      hardcodedPress(
-        '.chip:active { scale: var(--scale-press); }\n.chip { transform: scale(0.9); }',
+      pressScale(
+        '.chip { transform: scale(0.9); &:not(:active) { transition-property: scale; } }\n.chip:active { scale: none; filter: brightness(0.9); }',
         'apps/web/app/x.css'
       ),
       []

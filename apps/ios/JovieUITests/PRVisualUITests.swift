@@ -13,6 +13,8 @@ final class PRVisualUITests: XCTestCase {
     XCTAssertTrue(
       app.staticTexts["audience-highlights-hero-value"].waitForExistence(timeout: 8), app.debugDescription)
     XCTAssertTrue(app.otherElements["audience-chart"].exists, app.debugDescription)
+    XCTAssertTrue(becomesHittable(app.buttons["audience-highlights-ask-jovie"]), app.debugDescription)
+    XCTAssertTrue(app.buttons["Talk"].firstMatch.isHittable, app.debugDescription)
     capture("pr-visual-audience", app: app)
   }
 
@@ -20,6 +22,7 @@ final class PRVisualUITests: XCTestCase {
     let app = launch("-ui-testing-audience", extraArguments: ["-loading-audience"])
     XCTAssertTrue(app.otherElements["audience-loading"].waitForExistence(timeout: 8))
     XCTAssertFalse(app.staticTexts["audience-highlights-hero-value"].exists)
+    XCTAssertFalse(app.buttons["audience-highlights-ask-jovie"].exists)
     capture("pr-visual-audience-loading", app: app)
   }
 
@@ -32,6 +35,7 @@ final class PRVisualUITests: XCTestCase {
     let app = launch("-ui-testing-audience", extraArguments: size)
     XCTAssertTrue(
       app.staticTexts["audience-highlights-hero-value"].waitForExistence(timeout: 8), app.debugDescription)
+    XCTAssertTrue(becomesHittable(app.buttons["audience-highlights-ask-jovie"]), app.debugDescription)
     capture("pr-visual-audience-large-text", app: app)
   }
 
@@ -47,7 +51,7 @@ final class PRVisualUITests: XCTestCase {
     let close = app.buttons["public-profile-browser-close"]
     XCTAssertTrue(close.waitForExistence(timeout: 8), "The page did not open.\n\(app.debugDescription)")
     XCTAssertTrue(
-      app.staticTexts["public-profile-content-ready"].waitForExistence(timeout: 8),
+      app.staticTexts["public-profile-content-ready"].waitForExistence(timeout: 20),
       "The page did not finish loading.\n\(app.debugDescription)"
     )
     XCTAssertTrue(close.isHittable)
@@ -246,6 +250,13 @@ final class PRVisualUITests: XCTestCase {
       "Settings did not render the Delete Account row.\n\(app.debugDescription)"
     )
     capture("pr-visual-settings", app: app)
+  }
+
+  /// The numbers exist while the app is still fading in from its launch screen,
+  /// when nothing can be tapped yet.
+  private func becomesHittable(_ element: XCUIElement) -> Bool {
+    let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: element)
+    return XCTWaiter.wait(for: [ready], timeout: 8) == .completed
   }
 
   private func launch(_ argument: String, extraArguments: [String] = []) -> XCUIApplication {

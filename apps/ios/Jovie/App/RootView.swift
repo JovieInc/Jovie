@@ -18,6 +18,7 @@ private struct AppContentView: View {
   @State private var chatDraft = ""
   @State private var lastAudienceNumbers: AudienceNumbers?
   @State private var homeData: MobileHomeDataStore
+  private let connectivity = Connectivity.shared
   @State private var workspaceMode: MobileWorkspaceMode = .jovie
   @State private var showWhatsNew = false
   @State private var changelogWhatsNew: WhatsNewUnseen?
@@ -193,7 +194,8 @@ private struct AppContentView: View {
           AudienceHighlightsView(
             state: homeData.audienceState,
             lastNumbers: $lastAudienceNumbers,
-            isOffline: appState.isOffline,
+            isOffline: connectivity.isOffline,
+            savedAt: homeData.savedAt[.audience],
             onRetry: { await reloadHomeData(for: appState.activeUserID) },
             onAskJovie: askJovie
           )
@@ -207,7 +209,8 @@ private struct AppContentView: View {
           CalendarSurfaceView(
             response: homeData.calendar ?? LaunchFixtures.calendar(for: appState.launchMode),
             isLoading: homeData.isLoadingCalendar && homeData.calendar == nil,
-            isOffline: appState.isOffline,
+            isOffline: connectivity.isOffline,
+            savedAt: homeData.savedAt[.calendar],
             onRetry: { await reloadHomeData(for: appState.activeUserID) },
             onAskJovie: askJovie
           )
@@ -215,7 +218,8 @@ private struct AppContentView: View {
           InboxSurfaceView(
             response: homeData.inbox ?? (workspaceMode == .jovie ? LaunchFixtures.inbox(for: appState.launchMode) : nil),
             isLoading: homeData.isLoadingInbox && homeData.inbox == nil,
-            isOffline: appState.isOffline,
+            isOffline: connectivity.isOffline,
+            savedAt: homeData.savedAt[.inbox],
             workspaceMode: workspaceMode,
             onRetry: { await reloadHomeData(for: appState.activeUserID) },
             onAskJovie: askJovie,
@@ -235,6 +239,8 @@ private struct AppContentView: View {
             MobileChatPlaceholderView(isOffline: appState.isOffline, draft: draft)
           }
         }
+        .modifier(ApprovalShell(identity: chatIdentity, base: appState.configuration.apiBaseURL,
+                                mode: appState.launchMode))
         .transition(.opacity)
       }
     }
@@ -257,6 +263,14 @@ private struct AppContentView: View {
     }
     .onChange(of: appState.activeUserID) {
       homeData.setContext(userID: appState.activeUserID, workspace: workspaceMode)
+    }
+    // The connection is back, so everything saved can be fresh again by itself.
+    .onChange(of: connectivity.isOffline) { _, offline in
+      guard !offline, appState.route == .ready else { return }
+      Task {
+        if appState.isOffline { await appState.retry() }
+        await reloadHomeData(for: appState.activeUserID)
+      }
     }
     .onChange(of: appState.route) {
       if appState.route != .ready {
@@ -303,7 +317,8 @@ private struct AppContentView: View {
         chatRepository = repository
 
         if let fixtureTimeline = appState.launchMode.chatEntityFixture
-          ?? (LaunchFixtures.signsInChat(for: appState.launchMode) ? [] : nil) {
+          ?? (LaunchFixtures.signsInChat(for: appState.launchMode)
+            ? LaunchFixtures.conversation(for: appState.launchMode) : nil) {
           // Deterministic UI-testing fixture: bypasses the network client and
           // cache so parse→render can be asserted without a mocked backend.
           if appState.launchMode == .uiTestingStorefrontChat {
@@ -431,7 +446,8 @@ private struct AppContentView: View {
       homeData.showFixture(
         audience: LaunchFixtures.audience(for: appState.launchMode),
         calendar: LaunchFixtures.calendar(for: appState.launchMode),
-        inbox: LaunchFixtures.inbox(for: appState.launchMode)
+        inbox: LaunchFixtures.inbox(for: appState.launchMode),
+        savedAt: LaunchFixtures.savedAt(for: appState.launchMode)
       )
       return
     }
@@ -549,7 +565,7 @@ func shouldApplyAuthenticatedUserIDChange(
 
 
 struct RootView: View {
-  @State private var showsLockFixture = LaunchFixtures.overlay == .locked
+  @State private var showsLockFixture = LaunchFixtures.lock != nil
 
   @Bindable var appState: AppState
   let isAuthAvailable: Bool
@@ -571,6 +587,7 @@ struct RootView: View {
       )
 
 #if DEBUG
+      if LaunchFixtures.overlay == .cover { BiometricPrivacyShieldView() }
       if ProcessInfo.processInfo.arguments.contains("-ui-testing-allow-exit") {
         UITestExitButton()
       }
@@ -578,7 +595,7 @@ struct RootView: View {
     }
       .fullScreenCover(isPresented: $showsLockFixture) {
         BiometricLockView(
-          state: .locked(message: nil),
+          state: LaunchFixtures.lock ?? .locked(nil),
           onAuthenticate: { showsLockFixture = false },
           onLogout: { showsLockFixture = false }
         )

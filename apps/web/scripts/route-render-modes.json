@@ -82,6 +82,14 @@
       "evidence": "https://github.com/JovieInc/Jovie/actions/runs/48396401094/job/148633881229 measured /developers prerender HTML at 80704 bytes versus the recorded 73800 on main.",
       "expiresOn": "2026-12-31"
     },
+    "/smart-links": {
+      "owner": "JOVI-694",
+      "reason": "Six-section /smart-links page approved by Tim (JOV-17951, 2026-12-27 02:01 UTC): the route opening with the live dial, Over time, Remembers and Every release (each proof one product shot), and the closing cover on the shared feature layouts. The old two-section page was recorded at 71130 bytes.",
+      "issue": "JOV-17951",
+      "removalCondition": "Remove, and re-record /smart-links with --write, once RSC flight dedupe or lighter section images bring the page back under 75226 bytes (71130 plus the standard tolerance), or when the page is redesigned.",
+      "evidence": "Local CI mock-env build (CI=true) of the JOV-17951 stack (capy/jov-17951-smart-links-page on origin/main 43d0811c2d) measured 82899 bytes: HTML body 36396 + inline RSC flight 46494. Body by part: head 15433 (incl. the four-icon DSP sprite, 4705), route hero 10121, Over time 1958, Remembers 1220, Every release 1265, closing cover 1995, footer 4404. origin/main measured 74600 with the old page; the proofs PR alone moves the old page to about 75880 through extra CSS chunk links.",
+      "expiresOn": "2027-03-27"
+    },
     "/you": {
       "owner": "@itstimwhite",
       "reason": "The claim page grew from one search box into the approved story: a profile, three release pages and the audience, each a real app picture, with a second search at the end. It stays static.",
@@ -371,7 +379,7 @@
     "/sentry-example-page": "static html=21171",
     "/signin": "dynamic",
     "/signup": "dynamic",
-    "/smart-links": "static html=71130",
+    "/smart-links": "static html=83000",
     "/solutions/[audience]": "param-prerender",
     "/spinner-test": "static html=21326",
     "/start": "dynamic",

@@ -1,0 +1,122 @@
+import XCTest
+
+/// Offline, didn't load and turned off: every state is made up by the launch
+/// arguments. Nothing here uses the network.
+final class StateVisualUITests: XCTestCase {
+  override func setUpWithError() throws {
+    continueAfterFailure = false
+  }
+
+  func testOffline() {
+    let inbox = show("offline-inbox", ["-ui-testing-inbox-offline"], "You’re offline")
+    XCTAssertTrue(says(inbox, "This is from "))
+    XCTAssertFalse(inbox.buttons["inbox-ask-jovie"].exists)
+    XCTAssertTrue(says(show("offline-calendar", ["-ui-testing-calendar-offline"], "You’re offline"), "This is from "))
+    XCTAssertTrue(says(
+      show("offline-audience", ["-ui-testing-audience", "-offline"], "You’re offline"), "These numbers are from "))
+    let chat = show("offline-chat", ["-ui-testing-chat", "-short-chat", "-offline"], "You’re offline")
+    XCTAssertTrue(says(chat, "You can still read your chats"))
+    XCTAssertFalse(chat.textFields["chat-composer-input"].exists)
+  }
+
+  func testDidNotLoad() {
+    let inbox = show("failed-inbox", ["-ui-testing-inbox", "-failed-inbox"], "Inbox didn’t load")
+    XCTAssertTrue(inbox.buttons["inbox-retry"].isHittable)
+    let audience = show("failed-audience", ["-ui-testing-audience", "-failed-audience"], "Audience didn’t load")
+    XCTAssertTrue(audience.buttons["audience-retry"].isHittable)
+    let page = launch(["-ui-testing-ready", "-ui-testing-public-profile-error"])
+    let open = page.buttons["Open Public Profile"]
+    XCTAssertTrue(open.waitForExistence(timeout: 8))
+    open.tap()
+    XCTAssertTrue(page.buttons["public-profile-retry"].waitForExistence(timeout: 8))
+    capture("failed-page", page)
+  }
+
+  func testLock() {
+    let failed = show("lock-failed", ["-ui-testing-chat", "-lock-failed"], "That didn’t work")
+    XCTAssertEqual(failed.buttons["biometric-unlock"].label, "Try again")
+    XCTAssertTrue(failed.buttons["biometric-logout"].isHittable)
+    _ = show("lock-no-passcode", ["-ui-testing-chat", "-lock-no-passcode"], "Set a passcode first")
+    let cover = launch(["-ui-testing-chat", "-app-cover"])
+    XCTAssertTrue(cover.descendants(matching: .any)["biometric-privacy-shield"].firstMatch.waitForExistence(timeout: 8))
+    capture("app-cover", cover)
+  }
+
+  func testTalkStops() {
+    let nothing = show("talk-nothing", ["-ui-testing-chat", "-talk-nothing"], "Nothing came through")
+    XCTAssertTrue(nothing.buttons["Try again"].isHittable)
+    let cut = show("talk-cut-off", ["-ui-testing-chat", "-talk-cut-off"], "That got cut off")
+    XCTAssertTrue(cut.buttons["Send"].isHittable && cut.buttons["Start over"].isHittable)
+    let offline = show("talk-offline", ["-ui-testing-chat", "-talk-offline"], "Jovie can’t hear you yet")
+    XCTAssertFalse(offline.buttons["Try again"].exists)
+    offline.buttons["Close"].firstMatch.tap()
+    XCTAssertTrue(offline.staticTexts["Jovie can’t hear you yet"].waitForNonExistence(timeout: 5))
+    let speech = show("speech-off", ["-ui-testing-chat", "-speech-off"], "Jovie can’t write this down")
+    XCTAssertTrue(speech.buttons["open-settings"].isHittable)
+  }
+
+  func testCameraStops() {
+    let off = show("camera-off", ["-ui-testing-chat", "-camera-off"], "Jovie can’t see you")
+    XCTAssertTrue(off.buttons["open-settings"].isHittable)
+    XCTAssertTrue(off.buttons["capture-stop-close"].isHittable)
+    let take = show("take-not-saved", ["-ui-testing-chat", "-take-not-saved"], "That take didn’t save")
+    XCTAssertTrue(take.buttons["Try again"].isHittable)
+  }
+
+  func testApprovalDidNotSend() {
+    let app = launch(["-ui-testing-chat", "-ui-testing-approval-queue", "-approval-fails"])
+    let bar = app.descendants(matching: .any)["shared-bar-approval"].firstMatch
+    XCTAssertTrue(bar.waitForExistence(timeout: 8))
+    let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Ready"), object: bar)
+    XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 5), .completed)
+    bar.coordinate(withNormalizedOffset: CGVector(dx: 0.84, dy: 0.5)).tap()
+    let retry = app.buttons["Try again"].firstMatch
+    XCTAssertTrue(retry.waitForExistence(timeout: 12), app.debugDescription)
+    XCTAssertTrue(says(app, "Playlist pitch didn’t send"))
+    settle()
+    capture("approval-not-sent", app)
+    // The words lead back to the approval itself.
+    app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "didn’t send")).firstMatch.tap()
+    XCTAssertTrue(bar.waitForExistence(timeout: 5))
+  }
+
+  func testLargestText() {
+    let size = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+    let cut = show("talk-cut-off-large-text", ["-ui-testing-chat", "-talk-cut-off"] + size, "That got cut off")
+    XCTAssertTrue(cut.buttons["Send"].isHittable)
+  }
+
+  private func show(_ name: String, _ arguments: [String], _ words: String) -> XCUIApplication {
+    let app = launch(arguments)
+    XCTAssertTrue(says(app, words, wait: 10), "\(name)\n\(app.debugDescription)")
+    settle()
+    capture(name, app)
+    return app
+  }
+
+  private func says(_ app: XCUIApplication, _ words: String, wait: TimeInterval = 3) -> Bool {
+    let match = app.descendants(matching: .any)
+      .matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
+    return wait > 0 ? match.waitForExistence(timeout: wait) : match.exists
+  }
+
+  /// The launch screen fades and the numbers count up for about a second.
+  private func settle() {
+    _ = XCTWaiter.wait(for: [XCTestExpectation(description: "Settled")], timeout: 1.5)
+  }
+
+  private func launch(_ arguments: [String]) -> XCUIApplication {
+    let app = XCUIApplication()
+    app.terminate()
+    app.launchArguments = arguments
+    app.launch()
+    return app
+  }
+
+  private func capture(_ name: String, _ app: XCUIApplication) {
+    let shot = XCTAttachment(screenshot: app.screenshot())
+    shot.name = "iOS pr-visual-" + name
+    shot.lifetime = .keepAlways
+    add(shot)
+  }
+}

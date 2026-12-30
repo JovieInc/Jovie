@@ -95,7 +95,7 @@ for (const method of ['email', 'social']) {
       page.getByText(/payment received|you.re on jovie pro/i)
     ).toBeVisible();
     await expect(page).toHaveURL(
-      /\/billing\/success\?session_id=cs_test_signup$/
+      /\/billing\/success\?session_id=cs_test_signup&plan_id=pro&source=onboarding$/
     );
     expect(errors).toEqual([]);
     expect(visits.slice(0, method === 'email' ? 3 : 4)).toEqual(

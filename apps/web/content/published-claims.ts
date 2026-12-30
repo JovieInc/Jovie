@@ -469,5 +469,5 @@ export const SCOPED_CLAIM_SURFACE_HASHES = {
   '/llms.txt':
     '7448b148f2b36f4e38c6d8da4deda68ee5f0de89f0deb8b37580861c60ef44a0',
   '/llms-full.txt':
-    '0791d3733a4f0c6c2acb00a7c67b12882dae5451e22879b9b0aa23a96a450b3d',
+    'b5b8b0effbb135037467e747efaefa94fe1c1cf0769f5d6993c277c8ef86ab23',
 } as const;

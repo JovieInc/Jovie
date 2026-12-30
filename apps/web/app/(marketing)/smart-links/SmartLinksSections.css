@@ -1,0 +1,311 @@
+/* /smart-links section proofs (JOV-17951). Layout comes from the shared
+   feature-section parts; this file sizes the page's own product shots. */
+
+/* A release page, cropped under its main action and fading out. */
+.smart-links-phone-window {
+  --smart-links-phone-width: 15rem;
+  width: var(--smart-links-phone-width);
+  max-width: 100%;
+  height: calc(var(--smart-links-phone-width) * 1.55);
+  overflow: hidden;
+  mask-image: linear-gradient(
+    to bottom,
+    var(--color-accent-blue) 82%,
+    transparent
+  );
+}
+
+.smart-links-remembers__phone .smart-links-phone-window {
+  --smart-links-phone-width: 12rem;
+}
+
+.smart-links-screen {
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Laid out at the phone's own width, then scaled as one piece. */
+.smart-links-screen__page {
+  width: 25.125rem;
+  padding: var(--space-8) var(--space-6) 0;
+  zoom: min(1, tan(atan2(100cqi, 25.125rem)));
+}
+
+.smart-links-screen__cover {
+  width: 17rem;
+  height: 17rem;
+  margin-inline: auto;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background: var(--color-bg-surface-1);
+}
+
+/* The release page's own type and actions, as SmartLinkProviderButton and
+   ScheduledReleasePage draw them, written once here so each picture adds
+   no long class lists to the page. */
+.smart-links-screen__title {
+  margin-top: var(--space-4);
+  color: var(--color-text-primary-token);
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-semibold);
+  text-align: center;
+}
+
+.smart-links-screen__byline {
+  color: var(--color-text-secondary-token);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.smart-links-screen__countdown {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid color-mix(in oklab, var(--color-on-media) 8%, transparent);
+  border-radius: var(--radius-xl);
+  background: color-mix(in oklab, var(--color-on-media) 5%, transparent);
+}
+
+/* The shot shows the phone at 328px, smaller than the live page, so the
+   countdown's unit letters step up to stay readable at that size. */
+.smart-links-screen__countdown .text-3xs {
+  font-size: var(--text-2xs);
+}
+
+.smart-links-screen__actions {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}
+
+.smart-links-screen__listen,
+.smart-links-screen__service {
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius-full);
+  font-size: var(--text-sm);
+}
+
+.smart-links-screen__listen {
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: calc(var(--space-12) + var(--space-1));
+  border: 1px solid var(--color-btn-primary);
+  background: var(--color-btn-primary);
+  box-shadow: var(--shadow-button-inset);
+  color: var(--color-btn-primary-foreground);
+  font-weight: var(--font-weight-medium);
+}
+
+.smart-links-screen__service {
+  gap: calc(var(--space-3) + var(--space-0-5));
+  min-height: var(--space-11);
+  padding-inline: var(--space-4);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in oklab, var(--color-on-media) 8%, transparent);
+  color: var(--color-text-secondary-token);
+}
+
+.smart-links-screen__cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.smart-links-remembers {
+  display: grid;
+  gap: var(--space-16);
+  /* container-width-allow: product-shot proof composition inside the page column, not a page width */
+  max-width: 60rem;
+  margin-inline: auto;
+}
+
+.smart-links-remembers__row {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.smart-links-remembers__label {
+  font-size: var(--text-xs);
+  text-align: center;
+}
+
+.smart-links-opened {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.smart-links-opened__cover {
+  flex: none;
+  width: calc(var(--space-12) + var(--space-2));
+  height: calc(var(--space-12) + var(--space-2));
+}
+
+.smart-links-opened__cover img {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-lg);
+  object-fit: contain;
+}
+
+.smart-links-opened__app {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  color: var(--color-text-secondary-token);
+  font-size: var(--text-xs);
+}
+
+.smart-links-catalog {
+  /* container-width-allow: product-shot proof composition inside the page column, not a page width */
+  max-width: 56rem;
+  margin-inline: auto;
+}
+
+.smart-links-catalog.smart-links-route-path {
+  flex-direction: column;
+}
+
+.smart-links-route-rows {
+  display: grid;
+  gap: var(--space-3);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Proof routes: an address chip and thin lines between the parts, on the
+   shared feature-layout line (MarketingFeatureLayout.css). */
+.smart-links-route-path {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+
+.smart-links-route-line {
+  flex: none;
+  width: var(--mfl-line);
+  height: var(--space-6);
+  background: var(--mfl-line-quiet);
+}
+
+.smart-links-route-line[data-active="true"] {
+  background: var(--mfl-line-accent);
+}
+
+.smart-links-route-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-full);
+  background: var(--color-bg-surface-1);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.smart-links-route-chip[data-icon="link"]::before {
+  content: "";
+  flex: none;
+  width: var(--space-3-5);
+  height: var(--space-3-5);
+  background: currentColor;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 17H7A5 5 0 0 1 7 7h2'/%3E%3Cpath d='M15 7h2a5 5 0 1 1 0 10h-2'/%3E%3Cpath d='M8 12h8'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+.smart-links-proof:has(> .smart-links-phone-window) {
+  width: fit-content;
+  margin-inline: auto;
+}
+
+.smart-links-catalog-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 3.5rem;
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-xl);
+  background: var(--color-bg-surface-1);
+}
+
+.smart-links-catalog-row__cover {
+  flex: none;
+  width: var(--space-10);
+  height: var(--space-10);
+  overflow: hidden;
+  border-radius: var(--radius-md);
+}
+
+.smart-links-catalog-row__cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.smart-links-catalog-row__services {
+  display: none;
+  gap: var(--space-2);
+}
+
+.smart-links-catalog-row__address {
+  flex: none;
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+@media (min-width: 640px) {
+  .smart-links-catalog-row__services {
+    display: flex;
+  }
+}
+
+@media (min-width: 1024px) {
+  .smart-links-remembers__label {
+    text-align: left;
+  }
+
+  .smart-links-phone-window {
+    --smart-links-phone-width: 17.5rem;
+  }
+
+  .smart-links-remembers__phone .smart-links-phone-window {
+    --smart-links-phone-width: 11rem;
+  }
+
+  .smart-links-route-path {
+    flex-direction: row;
+  }
+
+  .smart-links-route-path > .smart-links-route-line {
+    flex: 1 1 var(--space-8);
+    min-width: var(--space-8);
+    width: auto;
+    height: var(--mfl-line);
+  }
+
+  .smart-links-catalog.smart-links-route-path > .smart-links-route-line {
+    flex: none;
+    width: var(--mfl-line);
+    min-width: 0;
+    height: var(--space-6);
+  }
+}
+
+/* The Over time shots keep 24 capture px (about 20 CSS px on the page)
+   round each phone, so the join reaches past that margin to the phone. */
+.marketing-feature-over-time__states:has(
+  [data-testid="smart-links-cover-shown"]
+) {
+  --mfl-state-inset: var(--space-5);
+}

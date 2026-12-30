@@ -10,38 +10,37 @@ Album art backgrounds are generated in `apps/web/lib/services/album-art/provider
 const result = await generateImage({
   model: gateway.image(modelId),
   prompt,
-  aspectRatio: '1:1',
+  size: '2000x2000',
   n: 3,
+  maxImagesPerCall: 1,
+  maxRetries: 1,
 });
 ```
 
-Generation is off while `ARTIST_IMAGE_GENERATION_OPEN` (`lib/constants/ai-models.ts`) is `false`: the live Gateway denies every image model, so chat says the feature isn't available instead of calling one (JOV-16549).
+Generation is off while `ALBUM_ART_GENERATION_OPEN` (`lib/constants/ai-models.ts`) is `false`: chat says the feature isn't available instead of calling a model. Merch designs and photo edits have their own switch, `ARTIST_IMAGE_GENERATION_OPEN` (JOV-16549).
 
-The model id lives in `ALBUM_ART_GATEWAY_IMAGE_MODEL` (`spacexai/grok-imagine-image`). Gateway catalog price on 2026-09-25 is $0.02 per image. Each generation requests three images.
+The model id lives in `ALBUM_ART_GATEWAY_IMAGE_MODEL` (`meta/muse-image-2.0`), the one image model the founder allowed for artists on 2026-12-27. It cost about $0.01 per image in December 2026. Each generation requests three images. There is no environment override: another model needs a new founder yes.
 
 Runtime configuration:
 
 ```txt
 AI_GATEWAY_API_KEY          # local/CI only; Vercel production uses OIDC
-ALBUM_ART_IMAGE_MODEL       # optional provider/model override
 ALBUM_ART_GENERATION_DAILY_LIMIT=6
 ALBUM_ART_GENERATION_BURST_LIMIT=2
 ```
 
-If `ALBUM_ART_IMAGE_MODEL` is unset, or set to a legacy bare id such as `grok-imagine-image`, Jovie uses `spacexai/grok-imagine-image`. An override is used only when it contains a provider prefix (`provider/model`).
-
 ## Backgrounds Only
 
-Grok generates only the text-free background. Provider prompts explicitly forbid words, letters, typography, logos, stickers, label names, advisory marks, and text-like symbols. Jovie owns every visible text element because model-rendered typography is unreliable and hard to audit.
+The model generates only the text-free background. Provider prompts explicitly forbid words, letters, typography, logos, stickers, label names, advisory marks, and text-like symbols. Jovie owns every visible text element because model-rendered typography is unreliable and hard to audit.
 
 ## Locked Text Rendering
 
-`apps/web/lib/services/album-art/render.ts` uses Sharp to produce deterministic 3000x3000 covers. It overlays an escaped SVG containing only:
+`apps/web/lib/services/album-art/render.ts` uses Sharp to produce deterministic 3000x3000 covers. The words are drawn with the font file in the repo (`public/fonts/Satoshi-Bold.ttf`), never a system font: the deployed server has none, and a missing font comes out as dashes. It draws only:
 
 - Release title
 - Artist display name
 
-The renderer wraps long titles, reduces font size inside style-specific bounds, and visually truncates only the overlay if text still cannot fit. Full release metadata remains unchanged.
+The renderer wraps long titles, reduces font size inside style-specific bounds, and visually truncates only the overlay if text still cannot fit. Words the font has no letters for (other scripts, emoji) are left off, so the picture stays clean. Full release metadata remains unchanged.
 
 ## Style Presets
 
@@ -98,6 +97,7 @@ Rate limits are dedicated to this skill because one chat tool call generates thr
 
 - Daily: `ALBUM_ART_GENERATION_DAILY_LIMIT`, default 6 per user
 - Burst: `ALBUM_ART_GENERATION_BURST_LIMIT`, default 2 per minute per user
+- All artists together: 66 requests a day (`albumArtGenerationGlobal`), about $2 of images. A refusal sends a Sentry warning, and chat asks the artist to try again tomorrow
 
 429s return retryable chat-card errors and do not write release rows.
 

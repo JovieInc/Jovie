@@ -92,16 +92,9 @@ enum MobileChatTranscriptMotion {
 
 }
 
-private struct ChatSurfaceVisibleKey: EnvironmentKey {
-  static let defaultValue = false
-}
-
 extension EnvironmentValues {
   /// True only when the chat tab is the selected shell surface (not underlay).
-  var chatSurfaceVisible: Bool {
-    get { self[ChatSurfaceVisibleKey.self] }
-    set { self[ChatSurfaceVisibleKey.self] = newValue }
-  }
+  @Entry var chatSurfaceVisible = false
 }
 
 struct MobileChatView: View {
@@ -114,9 +107,10 @@ struct MobileChatView: View {
 
   @FocusState private var isComposerFocused: Bool
   @State private var scrollingByHand = false
+  @Environment(ApprovalStore.self) private var approvals: ApprovalStore?
   @State private var compactAsk = false
   @Environment(\.dynamicTypeSize) private var barTextSize
-  private let barFixture = LaunchFixtures.bar()
+  @State private var barFixture = LaunchFixtures.bar()
   @State private var isAtBottom = true
   @State private var userEditedSinceSend = false
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -155,6 +149,7 @@ struct MobileChatView: View {
       .safeAreaInset(edge: .bottom, spacing: 0) {
         composerChrome
       }
+      BarFixtureStepper(bar: $barFixture)
     }
     .accessibilityElement(children: .contain)
     .contentShape(Rectangle())
@@ -374,15 +369,22 @@ struct MobileChatView: View {
     .transition(.opacity)
   }
 
+  /// One quiet line over the ask box. Being offline is the bar's to say.
+  private var lineAboveBar: String? {
+    guard repository.isOffline, !Connectivity.shared.isOffline else { return nil }
+    return repository.lastErrorMessage
+  }
+
   private var composerChrome: some View {
     VStack(spacing: 0) {
-      if let errorMessage = repository.lastErrorMessage, repository.isOffline {
-        Text(errorMessage)
+      if let line = lineAboveBar {
+        Text(line)
           .font(JovieFont.body(size: 13))
-          .foregroundStyle(JovieColor.textTertiary)
-          .multilineTextAlignment(.center)
-          .padding(.horizontal, JovieSpacing.large)
+          .foregroundStyle(JovieColor.textSecondary)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .padding(.horizontal, 20)
           .padding(.bottom, JovieSpacing.small)
+          .accessibilityIdentifier("chat-line-above-bar")
       }
 
       if repository.workspace == .ovie {
@@ -391,14 +393,19 @@ struct MobileChatView: View {
           .padding(.bottom, JovieSpacing.medium)
           .background(JovieColor.backgroundBase)
       } else {
-        let small = compactAsk && draft.isEmpty && !isComposerFocused
-        let mode = barFixture?.state ?? (small ? JovieBarState.small : .ask)
-        JovieBar(state: mode, restore: { compactAsk = false }) { composerInput }
+        ChatApprovalBar(compact: $compactAsk, resting: draft.isEmpty && !isComposerFocused,
+                        fixture: barFixture?.state) {
+          composerInput.onAppear {
+            if approvals?.asking == true {
+              isComposerFocused = true
+            }
+          }
+        }
           .frame(width: barFixture?.width)
           .environment(\.dynamicTypeSize, barFixture?.largest == true ? .accessibility5 : barTextSize)
-          .accessibilityElement(children: .contain)
-          .accessibilityIdentifier("shared-bar-" + mode.name)
-          .onChange(of: isComposerFocused) { if isComposerFocused { compactAsk = false } }
+          .onChange(of: isComposerFocused) {
+            if isComposerFocused { compactAsk = false } else { approvals?.finishAsking() }
+          }
       }
     }
   }
@@ -415,7 +422,9 @@ struct MobileChatView: View {
         repository.preparePresentationMeasurement()
         presentationMonitor?.begin()
         #endif
-        let text = draft
+        let subject = repository.workspace == .jovie && approvals?.asking == true ? approvals?.item?.title : nil
+        let text = subject.map { "About " + $0 + ": " + draft } ?? draft
+        if repository.workspace == .jovie { approvals?.finishAsking() }
         draft = ""
         userEditedSinceSend = false
         isComposerFocused = false
@@ -483,5 +492,4 @@ struct MobileChatView: View {
       isComposerFocused = false
     }
   }
-
 }

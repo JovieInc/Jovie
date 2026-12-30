@@ -58,7 +58,7 @@ export function OvieComposerDock() {
   const now = useNowMinute();
   const [collapsed, setCollapsed] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const { query, failure, decideNow } = useOvieInboxDecisions({
+  const { query, error, failure, decideNow } = useOvieInboxDecisions({
     includeOperatorAsks: true,
   });
   const pending = query.data?.cases ?? [];
@@ -176,6 +176,11 @@ export function OvieComposerDock() {
           )}
         </Button>
       </div>
+      {error ? (
+        <p role='alert' className='text-pretty text-xs text-error'>
+          {error}
+        </p>
+      ) : null}
       {collapsed ? null : (
         <div className='flex items-start gap-3' key={item.id}>
           {thumbnail ? <Thumbnail key={thumbnail} src={thumbnail} /> : null}
@@ -287,7 +292,11 @@ export function OvieComposerDock() {
               variant='primary'
               size='sm'
               onClick={() =>
-                void decideNow(item, failed ? failed.decision : 'approve')
+                void decideNow(
+                  item,
+                  failed ? failed.decision : 'approve',
+                  failed?.notes
+                )
               }
               data-testid='ovie-composer-dock-approve'
             >

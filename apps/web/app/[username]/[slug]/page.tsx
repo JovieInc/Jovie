@@ -31,6 +31,7 @@ import {
   UnreleasedReleaseHero,
   VideoReleasePage,
 } from '@/features/release';
+import { getReturningFanState } from '@/lib/analytics/returning-fan.server';
 import { getProviderConfidence } from '@/lib/discography/audio-qa';
 import {
   PRIMARY_PROVIDER_KEYS,
@@ -302,6 +303,16 @@ export default async function ContentSmartLinkPage({
       creatorEntitlements.entitlements.booleans.canAccessFutureReleases;
   }
 
+  // Whether a returning fan sees Get Alerts once before skipping. Music videos
+  // render a page without it.
+  const returningFan =
+    creator.isClaimed &&
+    !isFixtureRequest &&
+    !isUnreleased &&
+    content.releaseType !== 'music_video'
+      ? await getReturningFanState()
+      : 'ended';
+
   // Check for promo downloads (released content only, not tracks or unreleased releases)
   const downloadUrl =
     !isFixtureRequest &&
@@ -339,6 +350,8 @@ export default async function ContentSmartLinkPage({
             contentId: content.id,
             smartLinkSlug: content.slug,
           }}
+          alertsArtistId={returningFan === 'ended' ? null : creator.id}
+          countVisit={returningFan === 'counting'}
         />
       )}
 

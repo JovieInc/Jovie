@@ -298,7 +298,6 @@ export function SidebarOPresence({
           variant='ghost'
           size='icon-sm'
           aria-label={`${player.isPlaying ? 'Pause' : 'Play'} ${player.title}`}
-          data-press-scale='none'
           data-sidebar-o-button=''
           data-o-handoff-anchor='mini'
           onClick={player.onToggle}
@@ -336,7 +335,6 @@ export function SidebarOPresence({
           aria-label={composer.open ? 'Close Composer' : 'Open Composer'}
           aria-expanded={composer.open}
           aria-controls={composer.controlsId}
-          data-press-scale='none'
           data-sidebar-o-button=''
           onClick={event =>
             composer.onToggle(event.detail > 0 ? 'pointer' : 'keyboard')
@@ -354,7 +352,6 @@ export function SidebarOPresence({
           href={href}
           prefetch={false}
           aria-label='Open Chat'
-          data-press-scale='none'
           data-sidebar-o-button=''
           className={buttonClass}
         >

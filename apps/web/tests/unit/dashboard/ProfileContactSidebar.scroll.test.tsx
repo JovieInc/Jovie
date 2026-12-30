@@ -83,6 +83,8 @@ vi.mock('@/components/organisms/profile-sidebar/ProfileSidebarHeader', () => ({
   }),
 }));
 
+vi.mock('@/lib/queries/useSongBio', () => ({ useSongBio: () => null }));
+
 vi.mock('@/lib/queries', () => ({
   useDeletePressPhotoMutation: () => ({
     mutateAsync: vi.fn(),

@@ -1,14 +1,15 @@
 // @queue-drift-baseline {"baseline":"scripts/invariants/art-direction/press-state.baseline.json","semantic":"exact-match","reason":"Not migrated: id-set ratchet (art-direction/ratchet.mjs); resolved ids must be deleted in the same tree. Can fail a combined head."}
 /**
- * Every clickable presses through one shared utility (JOV-14459).
+ * Every clickable presses through one shared utility, and a press never scales
+ * (Tim 2026-12-27, JOV-18359).
  *
- * The press is felt, not seen: `press` in tailwind-foundation.css scales to
- * --scale-press and darkens to --press-brightness on pointer down, then
- * springs back. This check keeps anything from escaping it.
+ * `press` in tailwind-foundation.css darkens to --press-brightness on pointer
+ * down and does nothing else. This check keeps anything from escaping it.
  *
- *  (a) hardcoded-press: a literal press scale (`active:scale-95`,
- *      `active:scale-[0.97]`, `:active { transform: scale(0.9) }`,
- *      `whileTap={{ scale: 0.9 }}`) outside the token.
+ *  (a) press-scale: any scale on press (`active:scale-95`,
+ *      `active:scale-[var(--x)]`, `:active { scale: var(--x) }`,
+ *      `:active { transform: scale(0.9) }`, `whileTap={{ scale: 0.9 }}`),
+ *      through a token or not, the shared utility included.
  *  (b) raw-clickable: a raw `<button>` or `role="button"` element in
  *      apps/web/components or packages/ui that carries neither the `press`
  *      utility nor a shared primitive (Button, IconButton, PlainButton, ...).
@@ -43,11 +44,6 @@ const SKIP_DIRS = new Set([
   'fixtures',
 ]);
 const SKIP_FILE = /\.(?:test|spec|stories)\.[cm]?[jt]sx?$/;
-/** The files that define the press. They own the utility by definition. */
-const OWNERS = new Set([
-  'apps/web/styles/design-system.css',
-  'apps/web/styles/tailwind-foundation.css',
-]);
 /** Primitive implementations. Each renders `press` itself (unit-tested). */
 const PRIMITIVE_FILES = new Set([
   'packages/ui/atoms/button.tsx',
@@ -56,12 +52,13 @@ const PRIMITIVE_FILES = new Set([
 ]);
 
 const SCALE_UTILITY =
-  /(?<![\w-])(?:[\w-]+:)*(?:group-|peer-)?active:scale-(?!press\b|\[var\(--scale-press\)\])(?:\[[^\]\s]+\]|[\w./-]+)/g;
+  /(?<![\w-])(?:[\w-]+:)*(?:group-|peer-)?active:scale-(?:\[[^\]\s]+\]|[\w./-]+)/g;
 const TAILWIND_ARBITRARY = /(?<![\w-])active:\[scale:[^\]\s]+\]/g;
-const WHILE_TAP = /whileTap\s*=\s*\{\{[^}]*scale\s*:\s*[\d.]+/g;
-const CSS_ACTIVE_RULE = /([^{}]*:active[^{}]*)\{([^{}]*)\}/g;
-const CSS_LITERAL_SCALE =
-  /(?:(?:^|[;\s])scale\s*:\s*[\d.]+|transform\s*:[^;]*\bscale(?:3d)?\(\s*[\d.]+)/;
+const WHILE_TAP = /whileTap\s*=\s*\{\{[^}]*\bscale\s*:\s*[^,}\s]+/g;
+/** Declarations right inside a rule whose selector is pressed, nested or not. */
+const CSS_ACTIVE_RULE = /([^{};]*:active[^{};]*)\{([^{}]*)/g;
+const CSS_SCALE =
+  /(?:(?:^|[;\s])scale\s*:(?!\s*(?:none\b|1\s*(?:;|$)))[^;]+|transform\s*:[^;]*\bscale(?:3d|[XY])?\([^;]+)/;
 
 function stripComments(source) {
   return source.replace(/\/\*[\s\S]*?\*\//g, block =>
@@ -69,20 +66,23 @@ function stripComments(source) {
   );
 }
 
-export function hardcodedPress(source, file) {
+export function pressScale(source, file) {
   const ids = new Set();
   const text = file.endsWith('.css') ? stripComments(source) : source;
   for (const pattern of [SCALE_UTILITY, TAILWIND_ARBITRARY, WHILE_TAP]) {
     for (const match of text.matchAll(pattern)) {
-      ids.add(`hardcoded-press:${file}:${match[0].replace(/\s+/g, ' ')}`);
+      ids.add(`press-scale:${file}:${match[0].replace(/\s+/g, ' ')}`);
     }
   }
   if (file.endsWith('.css')) {
     for (const rule of text.matchAll(CSS_ACTIVE_RULE)) {
-      const found = CSS_LITERAL_SCALE.exec(rule[2]);
+      // `:not(:active)` styles the release, not the press.
+      if (!rule[1].replaceAll(':not(:active)', '').includes(':active'))
+        continue;
+      const found = CSS_SCALE.exec(rule[2]);
       if (found) {
         const selector = rule[1].trim().split('\n').pop().trim();
-        ids.add(`hardcoded-press:${file}:${selector} ${found[0].trim()}`);
+        ids.add(`press-scale:${file}:${selector} ${found[0].trim()}`);
       }
     }
   }
@@ -158,10 +158,10 @@ export function scanPress(repoRoot = REPO_ROOT) {
   const ids = [];
   for (const absolute of walk(repoRoot)) {
     const rel = relative(repoRoot, absolute).split('\\').join('/');
-    if (SKIP_FILE.test(rel) || OWNERS.has(rel)) continue;
+    if (SKIP_FILE.test(rel)) continue;
     if (!/\.(?:css|ts|tsx)$/.test(rel) || rel.endsWith('.d.ts')) continue;
     const source = readFileSync(absolute, 'utf8');
-    ids.push(...hardcodedPress(source, rel));
+    ids.push(...pressScale(source, rel));
     if (rel.endsWith('.tsx') && CLICKABLE_ROOTS.some(r => rel.startsWith(r))) {
       ids.push(...rawClickables(source, rel));
     }
