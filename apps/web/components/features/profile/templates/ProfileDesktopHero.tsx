@@ -2,7 +2,6 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { SocialIcon } from '@/components/atoms/SocialIcon';
 import { VerifiedBadge } from '@/components/atoms/VerifiedBadge';
-import { cn } from '@/lib/utils';
 import {
   publicLinkAriaLabel,
   publicPlatformDisplayName,
@@ -49,7 +48,7 @@ export function ProfileDesktopHero({
     >
       {banner ? (
         <div
-          className='relative h-56 w-full min-w-0 overflow-hidden rounded-3xl bg-surface-2'
+          className='relative h-48 w-full min-w-0 overflow-hidden rounded-3xl bg-surface-2'
           data-testid='profile-desktop-hero-banner'
           aria-hidden='true'
         >
@@ -64,12 +63,9 @@ export function ProfileDesktopHero({
         </div>
       ) : null}
 
-      <div className='flex min-w-0 items-center gap-6'>
+      <div className='flex min-w-0 items-center gap-8'>
         <div
-          className={cn(
-            'relative shrink-0 overflow-hidden rounded-full bg-surface-2',
-            banner ? 'size-24' : 'size-40'
-          )}
+          className='relative size-(--profile-desktop-lead-size) shrink-0 overflow-hidden rounded-full bg-surface-2'
           data-testid='profile-desktop-cover'
           data-shape='circle'
           aria-hidden='true'
@@ -77,7 +73,7 @@ export function ProfileDesktopHero({
           <DesktopSurfaceImage
             src={portraitUrl}
             alt=''
-            sizes={banner ? '96px' : '160px'}
+            sizes='176px'
             className='rounded-full object-cover object-center'
             fallbackVariant='avatar'
             fallbackClassName='rounded-full bg-surface-2'
@@ -93,7 +89,7 @@ export function ProfileDesktopHero({
               <Link
                 href={profileHref}
                 data-testid='profile-header'
-                className='inline-flex min-w-0 max-w-full rounded-md text-4xl font-semibold leading-tight tracking-tight text-primary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-transparent'
+                className='inline-flex min-w-0 max-w-full rounded-md profile-desktop-name font-normal leading-tight tracking-tight text-primary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-transparent'
               >
                 <span className='min-w-0 line-clamp-2 wrap-anywhere'>
                   {artistName}
@@ -103,13 +99,11 @@ export function ProfileDesktopHero({
                 <VerifiedBadge size='lg' className='mt-2.5 shrink-0' />
               ) : null}
             </div>
-            <p className='line-clamp-2 wrap-anywhere text-base text-secondary-token'>
-              {subtitle}
-            </p>
+            <p className='truncate text-base text-on-media/88'>{subtitle}</p>
           </div>
 
           <div
-            className='flex min-w-0 flex-nowrap items-center gap-1 overflow-hidden'
+            className='flex min-w-0 flex-nowrap items-center'
             data-testid='profile-desktop-action-row'
           >
             {primaryAction ? (
@@ -130,7 +124,7 @@ export function ProfileDesktopHero({
                   href={href}
                   target='_blank'
                   rel='noopener noreferrer'
-                  className='inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-secondary-token transition-colors duration-subtle hover:text-primary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-transparent'
+                  className='inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-on-media/90 transition-colors duration-subtle hover:text-primary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-transparent'
                   aria-label={label}
                   title={label}
                 >
