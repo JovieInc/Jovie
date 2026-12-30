@@ -1,7 +1,7 @@
 {
   "schema": "jovie.spend-ledger/v1",
   "description": "Per-provider balance, burn, runway and caps. Metadata only. Snapshots are dated readings; the live check overlays fresh reads where a read path exists.",
-  "updatedAt": "2026-11-07T21:05:00Z",
+  "updatedAt": "2026-12-24T03:34:56Z",
   "thresholds": {
     "runwayAlertDays": 14,
     "runwayPageDays": 3,
@@ -106,20 +106,51 @@
       "owner": "jovie-web",
       "kind": "capped-spend",
       "cap": {
-        "amountUsd": 20,
+        "amountUsd": 60,
         "period": "month",
         "enforcement": "provider-hard",
-        "periodKey": "2026-10"
+        "periodKey": "2026-12"
       },
       "snapshot": {
-        "observedAt": "2026-10-20T19:50:00Z",
-        "spentUsd": 6.21,
-        "source": "vercel ai-gateway budgets ls --scope jovie"
+        "observedAt": "2026-12-24T03:34:56Z",
+        "spentUsd": 2.88,
+        "source": "Gateway spend report by key, month to date from 2026-12-01 UTC (scripts/ai-gateway-report.mjs)"
       },
       "readPath": {
         "method": "vercel ai-gateway budgets ls --scope jovie",
         "live": null
       }
+    },
+    {
+      "id": "gateway-key-rae-token-pass",
+      "label": "AI Gateway key budget: rae-token-pass",
+      "gatewayKeyName": "rae-token-pass",
+      "provider": "vercel",
+      "owner": "rae",
+      "kind": "capped-spend",
+      "cap": {
+        "amountUsd": 100,
+        "period": "month",
+        "enforcement": "provider-hard",
+        "periodKey": "2026-12"
+      },
+      "snapshot": {
+        "observedAt": "2026-12-24T03:34:56Z",
+        "spentUsd": 53.13,
+        "source": "Gateway spend report by key, month to date from 2026-12-01 UTC (scripts/ai-gateway-report.mjs)"
+      },
+      "readPath": {
+        "method": "vercel ai-gateway budgets ls --scope jovie",
+        "live": null
+      },
+      "expiries": [
+        {
+          "id": "limit-drops-to-40",
+          "label": "$100 monthly limit (drops to $40 from Jan 1, 2027, JOV-17973)",
+          "expiresAt": "2027-01-01T00:00:00Z"
+        }
+      ],
+      "notes": "From 2027-01-01, once Tim has set the live limit to $40: set cap.amountUsd to 40 and periodKey to 2027-01, take a January snapshot, and set status superseded on limit-drops-to-40."
     },
     {
       "id": "gateway-key-golden-path-review",
