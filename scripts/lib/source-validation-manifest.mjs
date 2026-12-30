@@ -152,6 +152,13 @@ export const SOURCE_VALIDATION_GUARDS = Object.freeze([
     covers: ['scripts/invariants/duplicate-literals.mjs'],
   },
   {
+    id: 'approval-escalation',
+    name: 'approval escalation ladder',
+    command: 'node scripts/approval-escalation-check.mjs',
+    when: /^(?:canon\/(?:domain-owners|approval-escalation-ledger)\.json|scripts\/(?:approval-escalation|lib\/(?:approval-escalation|domain-owners|factory-event-store))|docs\/operations\/APPROVAL_ESCALATION_LADDER\.md|package\.json$)/,
+    covers: ['scripts/approval-escalation-check.mjs'],
+  },
+  {
     id: 'lockfile',
     name: 'lockfile specifiers',
     command: 'node scripts/lockfile-specifier-preflight.mjs',

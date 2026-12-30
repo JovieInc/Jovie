@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @queue-drift-baseline {"baseline":"scripts/approval-escalation-count-baseline.json","semantic":"shrink-only","id":"approval-escalation-count","check":"node scripts/approval-escalation-check.mjs"}
 /**
  * Factory check for the approval escalation ladder.
  *
@@ -26,6 +27,7 @@ import {
 } from './lib/domain-owners.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const COUNT_BASELINE = 'scripts/approval-escalation-count-baseline.json';
 
 /**
  * @param {string} root
@@ -82,6 +84,9 @@ export function addedLinesFromDiff(root = ROOT) {
 export function runApprovalEscalationCheck(options = {}) {
   const root = options.root ?? ROOT;
   const problems = [];
+  if (!existsSync(resolve(root, COUNT_BASELINE))) {
+    problems.push(`${COUNT_BASELINE}: missing`);
+  }
   problems.push(
     ...validateDomainOwners(loadDomainOwners(root), loadOwnershipRoles(root))
   );

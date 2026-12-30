@@ -184,7 +184,14 @@ export async function escalate(question, domain, context = {}) {
       link: typeof context.link === 'string' ? context.link : null,
     });
     const written = await appendFactoryEvent(event, {
-      store: /** @type {{ append: Function } | undefined} */ (context.store),
+      store:
+        context.store &&
+        typeof context.store === 'object' &&
+        'append' in context.store
+          ? /** @type {{ append: (event: import('./factory-event-store.mjs').ApprovalEscalationHopEvent) => unknown }} */ (
+              context.store
+            )
+          : undefined,
       root,
     });
     events.push(written);
@@ -307,7 +314,7 @@ export function scanDirectTimPings(input) {
 }
 
 /**
- * @param {string} ledger
+ * @param {string} root
  * @param {ReturnType<typeof loadLedger>} value
  */
 export function writeLedger(root, value) {
