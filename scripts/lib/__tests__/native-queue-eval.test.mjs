@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { digest, evaluate, SCHEMA } from '../native-queue-eval.mjs';
+import { requiredNames } from '../native-queue-policy-evidence.mjs';
 
 const head = 'a'.repeat(40),
   base = 'b'.repeat(40);
@@ -7,13 +8,7 @@ const at = '2026-09-09T02:00:00.000Z';
 const later = seconds =>
   new Date(Date.parse(at) + seconds * 1000).toISOString();
 const evaluationTime = Date.parse(at) + 60_000;
-const required = [
-  'PR Ready',
-  'Migration Guard',
-  'Fork PR Gate',
-  'PR Size Guard',
-  'Company guards',
-].map(context => ({ context }));
+const required = requiredNames.map(context => ({ context }));
 const policy = {
   required,
   review: { required_approving_review_count: 0 },
