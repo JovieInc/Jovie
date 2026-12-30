@@ -105,6 +105,7 @@ test('body-only or non-allowlisted login fails', () => {
     headSha: HEAD,
     writerFamily: WRITER,
     reviewerFamily: REVIEWER,
+    prNumber: 30268,
   });
   const prBodyOnly = evaluateCrossFamilyReviewGate({
     pr: { ...agentPr, body: `${agentPr.body}\n${bodyOnly}` },
@@ -172,9 +173,10 @@ test('merge_group resolves PR from queue branch and verifies head sha', async ()
           user: { login: 'cursor[bot]' },
         }),
         stderr: '',
+        deferred: false,
       };
     }
-    return { code: 1, stdout: '', stderr: 'unexpected' };
+    return { code: 1, stdout: '', stderr: 'unexpected', deferred: false };
   };
   const ctx = await resolvePrContextFromEvent(event, {
     gh: fakeGh,

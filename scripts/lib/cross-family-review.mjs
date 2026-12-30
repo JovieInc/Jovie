@@ -42,7 +42,7 @@ export function isAllowlistedCrossFamilyReviewer(login) {
 }
 
 /**
- * @param {string} body
+ * @param {Array<{ body?: string, authorLogin?: string, submittedAt?: string, createdAt?: string }>} entries
  * @returns {Array<{ raw: object, authorLogin?: string, submittedAt?: string }>}
  */
 export function extractAttestationsFromBodies(entries) {
@@ -246,7 +246,7 @@ export function evaluateCrossFamilyReviewGate(input) {
   const changeRequest = latestChangesRequestedOnHead(input.reviews, headSha);
   if (changeRequest) {
     const crAt = Date.parse(changeRequest.submitted_at ?? '');
-    const appAt = Date.parse(latestApproval.submittedAt || 0);
+    const appAt = Date.parse(String(latestApproval.submittedAt ?? ''));
     if (!Number.isFinite(appAt) || crAt >= appAt) {
       return {
         ok: false,
@@ -268,7 +268,10 @@ export function evaluateCrossFamilyReviewGate(input) {
   };
 }
 
-/** Example block reviewers paste into a PR comment or review body. */
+/**
+ * Example block reviewers paste into a PR comment or review body.
+ * @param {{ headSha: string, writerFamily: string, reviewerFamily: string, reviewerModel?: string, prNumber?: number, reviewedAt?: string }} input
+ */
 export function formatCrossFamilyAttestation({
   headSha,
   writerFamily,

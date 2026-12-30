@@ -18,12 +18,12 @@ import { parseMergeQueueFrontBranch } from './lib/merge-queue-guard.mjs';
 export { CHECK_NAME, METRIC_LOG_PREFIX };
 
 /**
+ * @param {Record<string, unknown>} event
+ * @param {{ gh?: typeof runGh, repository?: string }} [deps]
  * @returns {Promise<{ owner: string, repo: string, prNumber: number, headSha: string, pr: object } | null>}
  */
-export async function resolvePrContextFromEvent(
-  event,
-  { gh = runGh, repository } = {}
-) {
+export async function resolvePrContextFromEvent(event, deps = {}) {
+  const { gh = runGh, repository } = deps;
   const repoFull = repository ?? process.env.GITHUB_REPOSITORY;
   if (!repoFull?.includes('/')) {
     throw new Error('GITHUB_REPOSITORY is required');

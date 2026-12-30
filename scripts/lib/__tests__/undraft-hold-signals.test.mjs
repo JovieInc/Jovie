@@ -32,6 +32,7 @@ function greenChecks() {
     { name: 'PR Size Guard', bucket: 'pass', state: 'SUCCESS' },
     { name: 'check-vercel-function-size', bucket: 'pass', state: 'SUCCESS' },
     { name: 'Company guards', bucket: 'pass', state: 'SUCCESS' },
+    { name: 'Cross-Family Review Gate', bucket: 'pass', state: 'SUCCESS' },
   ];
 }
 
