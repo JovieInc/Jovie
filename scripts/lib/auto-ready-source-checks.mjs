@@ -1,3 +1,4 @@
+// api-budget: github-app-core 240/hr - 60 duplicate-skip candidates x 2 pages x 2 eligibility reads at merge priority
 import { readFileSync } from 'node:fs';
 import { runGh } from '../../packages/api-client/gh.ts';
 
