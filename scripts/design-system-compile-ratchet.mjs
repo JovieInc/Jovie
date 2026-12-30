@@ -95,13 +95,14 @@ function walk(dir, out) {
 }
 
 /** Slice `<Button …>` / `<Badge …>` opening tags (supports multiline attrs). */
-function extractPrimitiveOpenTags(source) {
+export function extractPrimitiveOpenTags(source) {
   const tags = [];
   for (const match of source.matchAll(PRIMITIVE_OPEN)) {
     const primitive = match[1];
     const start = match.index;
     let index = start;
     let quote = null;
+    let braceDepth = 0;
     while (index < source.length) {
       const char = source[index];
       if (quote) {
@@ -114,7 +115,17 @@ function extractPrimitiveOpenTags(source) {
         index += 1;
         continue;
       }
-      if (char === '>') {
+      if (char === '{') {
+        braceDepth += 1;
+        index += 1;
+        continue;
+      }
+      if (char === '}') {
+        braceDepth = Math.max(0, braceDepth - 1);
+        index += 1;
+        continue;
+      }
+      if (char === '>' && braceDepth === 0) {
         tags.push({
           primitive,
           snippet: source.slice(start, index + 1),
@@ -166,8 +177,14 @@ export function collectCompileTimeViolations() {
   const files = [];
   for (const dir of SCAN_DIRS) walk(dir, files);
   const violations = files.flatMap(scanFile);
-  violations.sort((left, right) => left.id.localeCompare(right.id));
-  return violations;
+  const seen = new Set();
+  const unique = violations.filter(v => {
+    if (seen.has(v.id)) return false;
+    seen.add(v.id);
+    return true;
+  });
+  unique.sort((left, right) => left.id.localeCompare(right.id));
+  return unique;
 }
 
 export function evaluateCompileTimeRatchet(options = {}) {
