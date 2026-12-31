@@ -1,5 +1,6 @@
 // @vitest-environment node
 
+import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CopyFloorViolationError } from '@/lib/copy/outbound-floor';
 
@@ -34,7 +35,7 @@ const admin = {
 
 function call(body: unknown, id = CARD_ID) {
   return POST(
-    new Request(`https://jov.ie/api/ovie/summer-cards/${id}/revise-body`, {
+    new NextRequest(`https://jov.ie/api/ovie/summer-cards/${id}/revise-body`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
