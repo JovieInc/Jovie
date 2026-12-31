@@ -152,18 +152,32 @@ export async function verifyAudienceConsent(
           timeout: 12000,
         });
         assertExactNavigationUrl(audience.url(), origin);
-        const table = audience.getByTestId('dashboard-audience-table');
+        // The loading shell is a different test id. Wait until it is gone so
+        // the click runs on the painted Audience page.
+        await expect(
+          audience.getByTestId('dashboard-audience-loading')
+        ).toHaveCount(0, { timeout: 15000 });
+        // Count only the painted table. A hidden shell copy keeps the same
+        // test id, and Playwright strict mode treats that as two matches.
+        const table = audience
+          .getByTestId('dashboard-audience-table')
+          .filter({ visible: true });
+        await expect(table).toHaveCount(1, { timeout: 15000 });
         await expect(table).toBeVisible({ timeout: 5000 });
+        // Header actions register after the table mounts. Wait for that
+        // control so the row click runs on the mounted table.
+        await expect(
+          audience.getByRole('button', { name: 'Open contact details' })
+        ).toBeVisible({ timeout: 15000 });
         const row = table.locator('tbody tr[data-index]').first();
-        if (await row.count()) {
-          await row.click({ timeout: 5000 });
-          const details = audience.getByTestId('audience-details-card');
-          // A panel still opening is "not there yet", as on slow deploys.
-          await expect(details).toBeVisible({ timeout: 15000 });
-          await expect(
-            details.getByText(campaign, { exact: true })
-          ).toHaveCount(0);
-        }
+        await expect(row).toBeVisible({ timeout: 15000 });
+        await row.click({ timeout: 5000 });
+        const details = audience.getByTestId('audience-details-card');
+        // A panel still opening is "not there yet", as on slow deploys.
+        await expect(details).toBeVisible({ timeout: 15000 });
+        await expect(details.getByText(campaign, { exact: true })).toHaveCount(
+          0
+        );
       };
       try {
         await visitAsGuest(owner, origin, profileId, campaign, true);
