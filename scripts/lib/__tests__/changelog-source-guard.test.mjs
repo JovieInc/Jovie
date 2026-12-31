@@ -188,47 +188,61 @@ const current = () => ({
   },
 });
 
+/** PR metadata reads only; gh may probe rate_limit between retries. */
+function pullMetadataRequests(requests) {
+  return requests.filter(request =>
+    request.includes('repos/JovieInc/Jovie/pulls/20031')
+  );
+}
+
 describe('trusted changelog metadata read with real gh', () => {
   it.each([502, 503, 504])(
     'recovers HTTP %i and evaluates current metadata at the exact head',
     async status => {
-      const result = await run([
-        { status, body: { message: 'temporarily unavailable' } },
-        current(),
-      ]);
+      const result = await run(
+        [{ status, body: { message: 'temporarily unavailable' } }, current()],
+        { GITHUB_RUN_ATTEMPT: '2' }
+      );
       expect(result.code).toBe(0);
-      expect(result.requests).toHaveLength(2);
+      expect(pullMetadataRequests(result.requests)).toHaveLength(2);
       expect(JSON.parse(result.stdout)).toMatchObject({ passed: true });
     }
   );
   it('stops after three transient failures without accepting a missing decision', async () => {
-    const result = await run([
-      { status: 503, body: { message: 'temporarily unavailable' } },
-    ]);
+    const result = await run(
+      [{ status: 503, body: { message: 'temporarily unavailable' } }],
+      { GITHUB_RUN_ATTEMPT: '2' }
+    );
     expect(result.code).not.toBe(0);
-    expect(result.requests).toHaveLength(3);
+    expect(pullMetadataRequests(result.requests)).toHaveLength(3);
     expect(result.stderr).toContain('HTTP 503');
   });
   it.each([401, 403, 404])('fails HTTP %i immediately', async status => {
-    const result = await run([
-      { status, body: { message: 'permanent failure' } },
-    ]);
+    const result = await run(
+      [{ status, body: { message: 'permanent failure' } }],
+      { GITHUB_RUN_ATTEMPT: '2' }
+    );
     expect(result.code).not.toBe(0);
-    expect(result.requests).toHaveLength(1);
+    expect(pullMetadataRequests(result.requests)).toHaveLength(1);
   });
   it('rejects an advanced head after transient recovery', async () => {
-    const result = await run([
-      { status: 503, body: {} },
-      { body: { ...current().body, head: { sha: 'f'.repeat(40) } } },
-    ]);
+    const result = await run(
+      [
+        { status: 503, body: {} },
+        { body: { ...current().body, head: { sha: 'f'.repeat(40) } } },
+      ],
+      { GITHUB_RUN_ATTEMPT: '2' }
+    );
     expect(result.code).not.toBe(0);
-    expect(result.requests).toHaveLength(2);
+    expect(pullMetadataRequests(result.requests)).toHaveLength(2);
     expect(result.stderr).toContain('PR head advanced');
   });
   it('does not retry malformed successful metadata', async () => {
-    const result = await run([{ body: '{invalid JSON' }]);
+    const result = await run([{ body: '{invalid JSON' }], {
+      GITHUB_RUN_ATTEMPT: '2',
+    });
     expect(result.code).not.toBe(0);
-    expect(result.requests).toHaveLength(1);
+    expect(pullMetadataRequests(result.requests)).toHaveLength(1);
   });
 });
 
