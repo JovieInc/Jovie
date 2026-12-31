@@ -102,9 +102,9 @@ test('pre-land checkout without map artifacts passes closed skip', () => {
   const root = mkdtempSync(join(tmpdir(), 'feature-map-preland-'));
   mkdirSync(join(root, 'apps/web/app/claim'), { recursive: true });
   writeFileSync(join(root, 'apps/web/app/claim/page.tsx'), 'export {};\n');
-  const result = runCheck({ root, base: 'HEAD' });
+  const result = runCheck({ root });
   assert.equal(result.ok, true);
-  assert.equal(result.skipped, 'feature-map-not-landed');
+  assert.equal(result.skipped, 'feature-map-not-on-base');
 });
 
 test('new unmapped product files grow the shrink-only baseline and fail', () => {

@@ -21,40 +21,75 @@ import {
 } from './lib.mjs';
 
 /**
- * @param {{ root?: string, base?: string, tighten?: boolean }} [options]
+ * Skip or fail before reading map files. Map not on base yet: pass when HEAD
+ * lacks the map (bootstrap/main-only checkout). Partial HEAD (baseline without
+ * map) is treated like missing map.
+ *
+ * @param {string} root
+ * @param {string | null} base
+ * @returns {(ReturnType<typeof evaluateFeatureMap> & {
+ *   base?: string | null,
+ *   bootstrap?: boolean,
+ *   skipped?: string
+ * }) | null}
  */
-/** @returns {ReturnType<typeof evaluateFeatureMap> & { base?: string | null, bootstrap?: boolean, skipped?: string } | null} */
 function preLandSkip(root, base) {
+  const baseMap = base ? readBaseJson(root, base, MAP_PATH) : null;
   const headMap = existsSync(join(root, MAP_PATH));
   const headBaseline = existsSync(join(root, BASELINE_PATH));
-  if (headMap && headBaseline) return null;
-  const baseMap = base ? readBaseJson(root, base, MAP_PATH) : null;
-  const baseBaseline = base ? readBaseJson(root, base, BASELINE_PATH) : null;
-  if (!baseMap && !baseBaseline && !headMap && !headBaseline) {
+
+  if (!baseMap) {
+    if (!headMap) {
+      return {
+        ok: true,
+        errors: [],
+        gaps: {},
+        growth: [],
+        shrink: [],
+        bootstrap: true,
+        base,
+        skipped: 'feature-map-not-on-base',
+      };
+    }
+    if (!headBaseline) {
+      return {
+        ok: false,
+        errors: [`${BASELINE_PATH} missing on HEAD`],
+        gaps: {},
+        growth: [],
+        shrink: [],
+        bootstrap: false,
+        base,
+      };
+    }
+    return null;
+  }
+
+  if (!headMap || !headBaseline) {
     return {
-      ok: true,
-      errors: [],
+      ok: false,
+      errors: [
+        `feature map artifacts missing on HEAD (${MAP_PATH}, ${BASELINE_PATH})`,
+      ],
       gaps: {},
       growth: [],
       shrink: [],
-      bootstrap: true,
+      bootstrap: false,
       base,
-      skipped: 'feature-map-not-landed',
     };
   }
-  return {
-    ok: false,
-    errors: [
-      `feature map artifacts must exist on HEAD once landed (${MAP_PATH}, ${BASELINE_PATH})`,
-    ],
-    gaps: {},
-    growth: [],
-    shrink: [],
-    bootstrap: false,
-    base,
-  };
+  return null;
 }
 
+/**
+ * @param {{ root?: string, base?: string, tighten?: boolean }} [options]
+ * @returns {ReturnType<typeof evaluateFeatureMap> & {
+ *   base?: string | null,
+ *   bootstrap?: boolean,
+ *   skipped?: string,
+ *   tightened?: unknown
+ * }}
+ */
 export function runCheck({
   root = process.cwd(),
   base: requestedBase,
@@ -115,6 +150,7 @@ if (
           bootstrap: result.bootstrap,
           base: result.base,
           gaps: Object.keys(result.gaps).length,
+          ...(result.skipped ? { skipped: result.skipped } : {}),
         })
       );
     }
