@@ -1,0 +1,10 @@
+{
+	"root": false,
+	"overrides": [
+		{
+			"includes": ["factory-*.json"],
+			"formatter": { "enabled": false },
+			"linter": { "enabled": false }
+		}
+	]
+}
