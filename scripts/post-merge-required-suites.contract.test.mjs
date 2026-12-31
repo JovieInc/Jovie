@@ -16,6 +16,16 @@ const OTHER = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 
 const suite = id => REQUIRED_SUITES.find(entry => entry.id === id);
 
+/**
+ * @param {{
+ *   id?: number,
+ *   conclusion?: string | null,
+ *   status?: string,
+ *   event?: string,
+ *   head_branch?: string,
+ *   head_sha?: string,
+ * }} [overrides]
+ */
 function run({
   id,
   conclusion,
@@ -60,9 +70,8 @@ test('#30029: red full route matrix refuses production even when CI authorized',
   assert.match(decision.reason, /full-route-matrix_failure/);
   assert.match(decision.reason, /post-merge-visual-review_failure/);
   const authorizedFromMainCi = true;
-  const controllerWouldPromote =
-    authorizedFromMainCi && decision.verdict === 'PASS';
-  assert.equal(controllerWouldPromote, false);
+  assert.equal(authorizedFromMainCi, true);
+  assert.notEqual(decision.verdict, 'PASS');
 });
 
 test('red a11y refuses production', () => {
