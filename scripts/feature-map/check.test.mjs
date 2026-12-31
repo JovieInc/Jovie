@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { runCheck } from './check.mjs';
 import {
   evaluateFeatureMap,
   featureMatches,
@@ -95,6 +96,15 @@ test('changing a mapped file without updating the entry fails', () => {
     baseMap: map,
   });
   assert.equal(pass.ok, true);
+});
+
+test('pre-land checkout without map artifacts passes closed skip', () => {
+  const root = mkdtempSync(join(tmpdir(), 'feature-map-preland-'));
+  mkdirSync(join(root, 'apps/web/app/claim'), { recursive: true });
+  writeFileSync(join(root, 'apps/web/app/claim/page.tsx'), 'export {};\n');
+  const result = runCheck({ root, base: 'HEAD' });
+  assert.equal(result.ok, true);
+  assert.equal(result.skipped, 'feature-map-not-landed');
 });
 
 test('new unmapped product files grow the shrink-only baseline and fail', () => {

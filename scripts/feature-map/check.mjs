@@ -2,7 +2,7 @@
 // Fail a PR that changes a mapped feature without updating its entry.
 // Unmapped product files live on a shrink-only gap baseline.
 
-import { writeFileSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
@@ -23,15 +23,53 @@ import {
 /**
  * @param {{ root?: string, base?: string, tighten?: boolean }} [options]
  */
+/** @returns {ReturnType<typeof evaluateFeatureMap> & { base?: string | null, bootstrap?: boolean, skipped?: string } | null} */
+function preLandSkip(root, base) {
+  const headMap = existsSync(join(root, MAP_PATH));
+  const headBaseline = existsSync(join(root, BASELINE_PATH));
+  if (headMap && headBaseline) return null;
+  const baseMap = base ? readBaseJson(root, base, MAP_PATH) : null;
+  const baseBaseline = base ? readBaseJson(root, base, BASELINE_PATH) : null;
+  if (!baseMap && !baseBaseline && !headMap && !headBaseline) {
+    return {
+      ok: true,
+      errors: [],
+      gaps: {},
+      growth: [],
+      shrink: [],
+      bootstrap: true,
+      base,
+      skipped: 'feature-map-not-landed',
+    };
+  }
+  return {
+    ok: false,
+    errors: [
+      `feature map artifacts must exist on HEAD once landed (${MAP_PATH}, ${BASELINE_PATH})`,
+    ],
+    gaps: {},
+    growth: [],
+    shrink: [],
+    bootstrap: false,
+    base,
+  };
+}
+
 export function runCheck({
   root = process.cwd(),
   base: requestedBase,
   tighten = false,
 } = {}) {
+  const base = resolveBase(root, requestedBase);
+  const skipped = preLandSkip(root, base);
+  if (skipped) {
+    if (skipped.ok) announceShrink('feature-map-gaps', skipped.shrink);
+    return skipped;
+  }
+
   const map = readJson(join(root, MAP_PATH));
   const baseline = readJson(join(root, BASELINE_PATH));
   const files = walkProductFiles(root);
-  const base = resolveBase(root, requestedBase);
   const baseMap = base ? readBaseJson(root, base, MAP_PATH) : null;
   const bootstrap = !baseMap;
   const changed = base ? changedFiles(root, base) : [];
