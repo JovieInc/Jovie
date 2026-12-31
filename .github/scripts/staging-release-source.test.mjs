@@ -22,11 +22,14 @@ import {
   stageId,
 } from './staging-release-source.fixture.mjs';
 import {
+  BIND_JOB_TIMEOUT_MS,
   command,
   describeReleaseSource,
+  GH_CALL_TIMEOUT_MS,
   GH_RETRY,
   resolveStagingReleaseSource,
   runStagingReleaseSource,
+  worstCaseBindTransportMs,
 } from './staging-release-source.mjs';
 
 const roots = [];
@@ -390,7 +393,7 @@ test('gh retry budget is exponential with ±25% jitter and a hard per-wait cap',
     /evidence transport failed: gh/
   );
   assert.equal(upper.length, GH_RETRY.attempts - 1);
-  assert.deepEqual(upper, [12_500, 25_000, 50_000, 60_000, 60_000, 60_000]);
+  assert.deepEqual(upper, [12_500, 25_000, 40_000, 40_000, 40_000, 40_000]);
 
   // Lower jitter edge (random() => 0) and a base delay past the cap: the cap
   // must clamp the final delay, never let jitter exceed the budget.
@@ -409,11 +412,114 @@ test('gh retry budget is exponential with ±25% jitter and a hard per-wait cap',
       ),
     /evidence transport failed: gh/
   );
-  assert.deepEqual(capped, [60_000, 60_000, 60_000, 60_000, 60_000, 60_000]);
+  assert.deepEqual(capped, [40_000, 40_000, 40_000, 40_000, 40_000, 40_000]);
   assert.ok(
     capped.every(ms => ms <= GH_RETRY.maxDelayMs),
     'every wait must stay within the bounded budget'
   );
+});
+
+test('gh retry and per-call timeouts fit inside the 5-minute bind job', () => {
+  assert.equal(GH_CALL_TIMEOUT_MS, 15_000);
+  assert.equal(GH_RETRY.maxDelayMs, 40_000);
+  assert.equal(worstCaseBindTransportMs(), 293_750);
+  assert.ok(worstCaseBindTransportMs() <= BIND_JOB_TIMEOUT_MS);
+});
+
+test('a normal gh call keeps its stdout and logs only the route', () => {
+  const logs = [];
+  const original = console.log;
+  console.log = line => logs.push(String(line));
+  try {
+    const stdout = command(
+      ['gh', 'api', 'repos/JovieInc/Jovie/actions/runs/1'],
+      {},
+      {
+        spawn: (file, args, options) => {
+          assert.equal(file, 'gh');
+          assert.equal(options.timeout, GH_CALL_TIMEOUT_MS);
+          assert.equal(options.killSignal, 'SIGKILL');
+          assert.equal(args[1], 'repos/JovieInc/Jovie/actions/runs/1');
+          return { status: 0, stdout: '{"ok":true}', stderr: '' };
+        },
+      }
+    );
+    assert.equal(stdout, '{"ok":true}');
+    assert.deepEqual(logs, ['gh api repos/JovieInc/Jovie/actions/runs/1']);
+    assert.equal(
+      logs.some(line => /token|secret/i.test(line)),
+      false
+    );
+    command(
+      ['gh', 'version'],
+      {},
+      {
+        spawn: () => ({ status: 0, stdout: 'gh version', stderr: '' }),
+      }
+    );
+    assert.equal(logs.at(-1), 'gh version');
+  } finally {
+    console.log = original;
+  }
+});
+
+test('a hung gh is killed and retried, and repeated hangs exit with the named transport error', () => {
+  const root = mkdtempSync(join(tmpdir(), 'bind-gh-hang-'));
+  const calls = join(root, 'calls');
+  const gh = join(root, 'gh');
+  writeFileSync(
+    gh,
+    `#!/usr/bin/env node
+const fs = require('node:fs');
+const calls = ${JSON.stringify(calls)};
+const n = fs.existsSync(calls) ? Number(fs.readFileSync(calls, 'utf8')) : 0;
+fs.writeFileSync(calls, String(n + 1));
+if (process.env.HANG_GH === 'once' && n === 0) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 30_000);
+}
+if (process.env.HANG_GH === 'always') {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 30_000);
+}
+process.stdout.write('{"ok":true}');
+`
+  );
+  chmodSync(gh, 0o755);
+  const previousPath = process.env.PATH;
+  const previousHang = process.env.HANG_GH;
+  process.env.PATH = `${root}${delimiter}${previousPath}`;
+  const started = Date.now();
+  try {
+    process.env.HANG_GH = 'once';
+    const recovered = command(
+      ['gh', 'api', 'repos/JovieInc/Jovie/actions/runs/1'],
+      {},
+      { callTimeoutMs: 200, retryDelayMs: 0, sleep: () => {} }
+    );
+    assert.equal(recovered, '{"ok":true}');
+    assert.equal(readFileSync(calls, 'utf8'), '2');
+
+    writeFileSync(calls, '0');
+    process.env.HANG_GH = 'always';
+    assert.throws(
+      () =>
+        command(
+          ['gh', 'api', 'repos/JovieInc/Jovie/actions/runs/1'],
+          {},
+          { callTimeoutMs: 200, retryDelayMs: 0, sleep: () => {} }
+        ),
+      /evidence transport failed: gh/
+    );
+    assert.equal(readFileSync(calls, 'utf8'), String(GH_RETRY.attempts));
+    assert.ok(
+      Date.now() - started < BIND_JOB_TIMEOUT_MS,
+      'repeated hangs must exit inside the bind job budget'
+    );
+  } finally {
+    process.env.PATH = previousPath;
+    if (previousHang === undefined) delete process.env.HANG_GH;
+    else process.env.HANG_GH = previousHang;
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test('real workflow command reads only authenticated data ZIP entries and writes original CI fields', () => {

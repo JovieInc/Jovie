@@ -19,18 +19,46 @@ const SHA = /^[a-f0-9]{40}$/;
 const ID = /^[1-9][0-9]*$/;
 // One bounded, configurable retry budget for gh transport reads. 2026-10-30:
 // Production Controller runs 41110078504 and 41108684462 lost their staging
-// bind to transient GitHub 5xx after only ~15s of retries. Nominal worst-case
-// window is now 7 attempts with waits 5+10+20+40+60+60s = 195s (~3.3 min);
-// +25% jitter can never push a single wait past maxDelayMs, so the budget
-// stays <= 6 * maxDelayMs. 4xx and evidence mismatches still fail closed on
-// the first response.
+// bind to transient GitHub 5xx after only ~15s of retries. 2026-12-31: run
+// 52883996174's bind job sat silent until the 5-minute job timeout because a
+// gh spawnSync had no per-call timeout. Each gh call is now killed after
+// GH_CALL_TIMEOUT_MS and retried on the existing transient path.
+// The release-source job stays at 5 minutes. Worst case, with +25% jitter
+// capped at maxDelayMs, is setup reserve 25s + 7 * 15s calls + waits
+// 6.25+12.5+25+40+40+40s = 293.75s, inside the 300s job. Nominal waits are
+// 5+10+20+40+40+40s = 155s. The previous 60s cap made waits alone 195s
+// nominal and 213.75s with jitter, which cannot also fit seven timed calls.
+// 4xx and evidence mismatches still fail closed on the first response.
 const GH_RETRY = Object.freeze({
   attempts: 7,
   baseDelayMs: 5_000,
-  maxDelayMs: 60_000,
+  maxDelayMs: 40_000,
 });
+const GH_CALL_TIMEOUT_MS = 15_000;
+const BIND_JOB_TIMEOUT_MS = 300_000;
+const BIND_SETUP_RESERVE_MS = 25_000;
 
-export { GH_RETRY };
+export {
+  BIND_JOB_TIMEOUT_MS,
+  BIND_SETUP_RESERVE_MS,
+  GH_CALL_TIMEOUT_MS,
+  GH_RETRY,
+};
+
+export function worstCaseBindTransportMs({
+  attempts = GH_RETRY.attempts,
+  baseDelayMs = GH_RETRY.baseDelayMs,
+  maxDelayMs = GH_RETRY.maxDelayMs,
+  callTimeoutMs = GH_CALL_TIMEOUT_MS,
+  setupReserveMs = BIND_SETUP_RESERVE_MS,
+} = {}) {
+  let waits = 0;
+  for (let attempt = 1; attempt < attempts; attempt++) {
+    const backoffMs = Math.min(maxDelayMs, baseDelayMs * 2 ** (attempt - 1));
+    waits += Math.min(maxDelayMs, Math.round(backoffMs * 1.25));
+  }
+  return setupReserveMs + attempts * callTimeoutMs + waits;
+}
 
 const TRANSIENT_GH_ERROR =
   /HTTP 5\d\d|rate limit|error connecting|connection (?:reset|refused|timed? ?out)|i\/o timeout|TLS handshake timeout|temporarily unavailable|EOF|Bad Gateway/i;
@@ -293,12 +321,24 @@ function transportError(result) {
   return `${result.stderr ?? ''}\n${result.stdout ?? ''}\n${result.error?.message ?? ''}`;
 }
 
+function ghTimedOut(result) {
+  return result.error?.code === 'ETIMEDOUT' || result.signal === 'SIGKILL';
+}
+
+function ghRoute(args) {
+  // Routes are GitHub API paths. Never log argv beyond the route, and never
+  // log the environment: GH_TOKEN and GITHUB_TOKEN live there.
+  if (args[1] === 'api' && typeof args[2] === 'string') return args[2];
+  return '';
+}
+
 export function command(
   args,
   options = {},
   {
     retryDelayMs = GH_RETRY.baseDelayMs,
     retryMaxDelayMs = GH_RETRY.maxDelayMs,
+    callTimeoutMs = GH_CALL_TIMEOUT_MS,
     random = Math.random,
     spawn = spawnSync,
     sleep = defaultSleep,
@@ -307,15 +347,22 @@ export function command(
   const attempts = args[0] === 'gh' ? GH_RETRY.attempts : 1;
   let result;
   for (let attempt = 1; attempt <= attempts; attempt++) {
+    if (args[0] === 'gh') {
+      const route = ghRoute(args);
+      console.log(route ? `gh api ${route}` : `gh ${args[1] ?? ''}`.trim());
+    }
     result = spawn(args[0], args.slice(1), {
       ...options,
       encoding: options.encoding ?? 'utf8',
+      ...(args[0] === 'gh'
+        ? { timeout: callTimeoutMs, killSignal: 'SIGKILL' }
+        : {}),
     });
     if (result.status === 0) return result.stdout;
     if (
       attempt === attempts ||
       args[0] !== 'gh' ||
-      !TRANSIENT_GH_ERROR.test(transportError(result))
+      !(ghTimedOut(result) || TRANSIENT_GH_ERROR.test(transportError(result)))
     ) {
       break;
     }
