@@ -57,7 +57,6 @@ export function OvieInboxQueueList({
           <li key={entry.id}>
             <ShellListRowButton
               isSelected={selected}
-              aria-label={entry.title}
               aria-current={selected ? 'true' : undefined}
               className='flex w-full flex-col gap-0.5 px-3 py-2 text-left'
               onKeyDown={onKeyDown}

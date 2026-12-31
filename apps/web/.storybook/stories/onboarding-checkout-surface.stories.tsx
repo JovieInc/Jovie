@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, within } from 'storybook/test';
 import { OnboardingCheckoutClient } from '@/app/onboarding/checkout/OnboardingCheckoutClient';
+import { paywall } from '@/lib/billing/offer/paywall';
 import type { UpgradePreview } from '@/lib/billing/upgrade-preview';
+import { previewArtistName } from '@/lib/billing/upgrade-preview';
 import {
   type OnboardingCatalogPreview,
   toPreviewPublicReleases,
@@ -82,15 +84,19 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const LiveProfileWithCatalog: Story = {
-  play: async ({ canvasElement }) => {
+  play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
+    const preview = args.preview ?? previewFixture;
+    const name = previewArtistName(preview.artist);
     await expect(
-      await canvas.findByTestId(
-        'upgrade-profile-preview',
-        {},
+      await canvas.findByRole(
+        'figure',
+        {
+          name: paywall.previewLabel(name, preview.artist.username),
+        },
         { timeout: 15_000 }
       )
-    ).toHaveTextContent("Signal Artist's page at jov.ie/signalartist");
+    ).toBeVisible();
   },
 };
 

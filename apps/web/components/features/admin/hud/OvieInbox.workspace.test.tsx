@@ -126,6 +126,7 @@ it('shows each case with its source, first words and age', () => {
     />
   );
   const row = screen.getByRole('button', { name: cases[0]?.title });
+  expect(row).not.toHaveAttribute('aria-label');
   expect(row).toHaveAttribute('aria-current', 'true');
   expect(row).toHaveTextContent('Linear · The homepage draft is ready.');
   expect(row).toHaveTextContent('5h');
