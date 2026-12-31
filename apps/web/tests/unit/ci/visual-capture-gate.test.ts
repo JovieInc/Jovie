@@ -123,7 +123,13 @@ describe('visual capture gate', () => {
       'utf8'
     );
     expect(source).toContain("'**/api/ovie/home/blocker'");
-    expect(source).toContain("'**/api/hud/shipping-state**'");
+    expect(source).toContain('stubShippingReads');
+    const fixture = readFileSync(
+      resolve(e2eDirectory, 'utils/admin-visual-shipping-fixture.ts'),
+      'utf8'
+    );
+    expect(fixture).toContain("'**/api/hud/shipping-state**'");
+    expect(fixture).toContain("'**/api/hud/shipping-registry**'");
   });
 
   it('answers the shipping read with a projection Home renders as ready', () => {

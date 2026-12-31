@@ -7,6 +7,7 @@ import { requireCurrentAdminPageAccess } from '@/lib/admin/page-access';
 import { NOINDEX_ROBOTS } from '@/lib/seo/noindex-metadata';
 import { ShippingLinearIssues } from './ShippingLinearIssues';
 import { ShippingMatrix } from './ShippingMatrix';
+import { ShippingRegistry } from './ShippingRegistry';
 import { ShippingStatistics } from './ShippingStatistics';
 
 export const metadata: Metadata = {
@@ -25,6 +26,7 @@ export default async function ShippingPage() {
       testId='ovie-shipping-page'
     >
       <OvieShippingStateCard />
+      <ShippingRegistry />
       <section
         id={OVIE_METRIC_ANCHORS.shippingVelocity}
         className='scroll-mt-4 border-y border-subtle'

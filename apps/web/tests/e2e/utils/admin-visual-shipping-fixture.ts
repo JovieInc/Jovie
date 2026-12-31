@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { unknownProjection } from '@/lib/ovie/shipping-state';
 
 /**
@@ -16,6 +17,16 @@ const measured = (value: number) =>
  * empty projection, so every source the strict parser needs is present, then
  * marks it fresh with fixed delivery numbers.
  */
+export function freshShippingRegistry() {
+  return {
+    schema: 'jovie.shipping-registry/v1',
+    fetchedAt: '2099-01-01T12:00:00.000Z',
+    registryPath: '.github/factory/ratchets.json',
+    registryEmittedAt: '2099-01-01T12:00:00.000Z',
+    sections: [],
+  };
+}
+
 export function freshShippingProjection() {
   const now = Date.now();
   const at = (offsetMs: number) => new Date(now - offsetMs).toISOString();
@@ -102,4 +113,20 @@ export function freshShippingProjection() {
       exactLiveBuild: { state: 'measured', value: true },
     },
   };
+}
+
+export async function stubShippingReads(
+  page: Page,
+  jsonResponse: (body: unknown) => {
+    status: number;
+    contentType: string;
+    body: string;
+  }
+) {
+  await page.route('**/api/hud/shipping-state**', route =>
+    route.fulfill(jsonResponse(freshShippingProjection()))
+  );
+  await page.route('**/api/hud/shipping-registry**', route =>
+    route.fulfill(jsonResponse(freshShippingRegistry()))
+  );
 }
