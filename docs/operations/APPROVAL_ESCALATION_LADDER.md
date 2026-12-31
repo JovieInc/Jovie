@@ -6,7 +6,8 @@ One path for approval questions: `escalate(question, domain, context)` in
 ## Order
 
 1. Domain owner agent from `canon/domain-owners.json`.
-2. Frontier model through Capy. Answer-only GPT on Tim's ChatGPT seats
+2. Frontier model through Capy (off until a key exists). When
+   `CAPY_API_KEY` is wired, answer-only GPT on Tim's ChatGPT seats
    (`openai:sol` from `ops/registry/capacity.json`). Opus is secondary only
    when the Capy catalog shows an included subscription seat. The hop does
    not write code, check out a repo, or use `chatgpt-codex-connector`.
@@ -17,10 +18,11 @@ Foundations-first and taste questions use the same path. The domain owner
 answers where a recorded answer exists. The frontier hop runs next. Only a
 true taste call (`trueTaste`) reaches Tim, as unique context.
 
-A live Capy trigger needs `CAPY_API_KEY` from Capy Settings → API. `@capy
-review` is a pull-request review, not this hop. If the key is missing, the
-hop records `unreachable` with the exact gaps and the rest of the ladder
-continues.
+Until a `CAPY_API_KEY` exists in the environment, the Capy step stays off:
+`escalate` skips the hop and the ladder continues after the domain owner.
+When the key is present, one answer-only thread uses the API (not `@capy
+review`, which is pull-request review only). A missing key at runtime
+records `unreachable` for operators; that is not a founder action item.
 
 ## Logging
 
