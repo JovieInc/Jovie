@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { NOW, prNode } from './__tests__/fixtures/lane-admission-nodes.mjs';
 import { automatedCiPr } from './ci-pr-class.mjs';
 import { laneHealth, normalizePr } from './lane-admission.mjs';
-import { capAdmission, OPEN_PR_CAP } from './open-pr-cap.mjs';
+import { CAP_EXIT, capAdmission, cli, OPEN_PR_CAP } from './open-pr-cap.mjs';
 
 const HEARTBEAT = [
   '.github/factory/ratchets.json',
@@ -124,4 +124,20 @@ test('classifier CLI batch matches the module', () => {
   );
   assert.equal(result.status, 0);
   assert.deepEqual(JSON.parse(result.stdout), [true, false]);
+});
+
+test('admit CLI denies with open-pr-cap-unknown when the file re-read throws', () => {
+  const out = [];
+  const code = cli(
+    ['admit', '--pr', '9', '--subject-stdin'],
+    args => {
+      if (args[0] === 'pr' && args[1] === 'view')
+        return { status: 1, stdout: '', stderr: 'pr view failed' };
+      return { status: 0, stdout: '', stderr: '' };
+    },
+    m => out.push(m),
+    () => JSON.stringify({ title: 'feat(web): x', labels: [] })
+  );
+  assert.equal(code, CAP_EXIT);
+  assert.match(out.join('\n'), /^open-pr-cap-unknown:/);
 });

@@ -476,10 +476,10 @@ export function cli(
         ? { ...JSON.parse(stdin()), number: Number(number) }
         : readPr(number, runGh);
       if (!subject.files?.length)
-        try {
-          ({ files: subject.files, changedFiles: subject.changedFiles } =
-            readPr(number, runGh));
-        } catch {}
+        ({ files: subject.files, changedFiles: subject.changedFiles } = readPr(
+          number,
+          runGh
+        ));
       verdict = capAdmission(subject, graphqlVia(runGh), {
         restOpen: () => restOpenPrs(runGh),
       });
