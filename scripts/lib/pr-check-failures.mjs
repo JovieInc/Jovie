@@ -159,15 +159,12 @@ export function isAdvisoryCheck(check) {
   );
 }
 
-/**
- * Terminal failures only — mirrors scripts/drain-pr-queue.sh check_failures_for_pr.
- * Pending/queued/cancelled runs are not failures.
- */
+/** Terminal failures — mirrors drain-pr-queue.sh. `cancelled`/`timed_out` fail closed. */
 export function isTerminalFailure(check) {
   const bucket = String(check?.bucket ?? '').toLowerCase();
   const state = String(check?.state ?? '').toUpperCase();
   if (bucket === 'fail') return true;
-  return /^(FAILURE|ERROR|TIMED_OUT|ACTION_REQUIRED|STARTUP_FAILURE)$/.test(
+  return /^(FAILURE|ERROR|TIMED_OUT|CANCELLED|ACTION_REQUIRED|STARTUP_FAILURE)$/.test(
     state
   );
 }
