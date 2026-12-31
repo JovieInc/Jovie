@@ -29,10 +29,12 @@
  *     non-zero stops starting structural commands (fail-fast)
  */
 import {
+  assembleScriptContractVitest,
   LANES_COVERAGE_FLOORS,
   LANES_PYTEST_SHARDS,
   lanesCoverageGroupCommands,
   lanesCoverageRun,
+  scriptContractNodePool,
   selectStructuralShard,
 } from './lib/ci-structural-shards.mjs';
 import { laneNote, runLaneProcess } from './lib/ci-typecheck-lane-process.mjs';
@@ -1563,11 +1565,12 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/structural-asserted-docs.test.mjs',
   'scripts/lib/__tests__/ci-copy-gate-base.test.mjs',
 ]);
-export const SCRIPT_CONTRACT_VITEST_COMMAND = `pnpm exec vitest --root scripts --config vitest.config.mts run ${SCRIPT_CONTRACT_VITEST_TESTS.map(
-  test => test.replace(/(^| )scripts\//gu, '$1')
-).join(
-  ' '
-)} && pnpm exec vitest --root scripts --config vitest.config.mts run lib/__tests__/doc-freshness.test.mjs --coverage --coverage.include=lib/doc-review.mjs --coverage.include=lib/doc-freshness.mjs --coverage.reporter=text --coverage.reporter=json --coverage.reportsDirectory="\${RUNNER_TEMP:-/tmp}/jovie-document-review-coverage" --coverage.thresholds.perFile=true --coverage.thresholds.lines=90 --coverage.thresholds.branches=80 --coverage.thresholds.functions=90 && pnpm exec vitest --root scripts --config vitest.config.mts run lib/__tests__/daily-changelog.test.mjs lib/__tests__/daily-changelog-publication.test.mjs lib/__tests__/daily-changelog-receipts.test.mjs --coverage --coverage.include=lib/daily-changelog.mjs --coverage.include=lib/daily-changelog-publication.mjs --coverage.include=lib/daily-changelog-receipts.mjs --coverage.include=lib/daily-changelog-collector.mjs --coverage.reporter=text --coverage.reporter=json --coverage.reportsDirectory="\${RUNNER_TEMP:-/tmp}/jovie-changelog-coverage" --coverage.thresholds.perFile=true --coverage.thresholds.lines=85 --coverage.thresholds.branches=75 --coverage.thresholds.functions=82`;
+export const {
+  command: SCRIPT_CONTRACT_VITEST_COMMAND,
+  files: SCRIPT_CONTRACT_VITEST_FILES,
+  shardCommands: SCRIPT_CONTRACT_VITEST_SHARD_COMMANDS,
+  pool: SCRIPT_CONTRACT_VITEST_POOL_COMMANDS,
+} = assembleScriptContractVitest(SCRIPT_CONTRACT_VITEST_TESTS);
 
 const REPO_ROOT = process.cwd();
 const selectedProductLanes = () =>
@@ -2611,23 +2614,17 @@ export function structuralConcurrency(value) {
     : STRUCTURAL_DEFAULT_CONCURRENCY;
 }
 
-/**
- * Measured long poles (2026-09-25 local 4 vCPU: 224s, 170s, 126s of a 913s
- * serial sum). Starting them first keeps the tail from waiting on one late
- * command. A stale entry only loses the head start; output order is unchanged.
- */
 const STRUCTURAL_LONG_POLES = Object.freeze([
   'python3 -m pytest ',
   'pnpm invariants:check',
-  // 2026-09-26 merge groups: 42s and 38s, the slowest web commands. List
-  // order started the 42s one 16th of 22, so it set the web-only wall.
   'lib/__tests__/component-live-storybook-certification.test.mjs',
   'YoutubeThumbnailsLanding.test.tsx',
-  // 2026-10-12 merge group 38247843089 (ci-fast remaining, wall 260s): the
-  // lanes coverage pytest (174.5s) and the script-contract Vitest run (74.6s)
-  // were the slowest commands, yet list order started the pytest last.
   'scripts/tests/test_lane_runner.py',
   'lib/__tests__/merge-group-failure-hold.test.mjs',
+  'scripts/pr-open.mjs --test-coverage-lines=90',
+  ...SCRIPT_CONTRACT_VITEST_FILES.slice(0, 3).map(f =>
+    f.replace(/^scripts\//u, '')
+  ),
 ]);
 
 const PACKAGE_DIRS = Object.freeze({ '@jovie/web': 'apps/web' });
@@ -2944,8 +2941,11 @@ export async function runStructural(opts = {}) {
     'node --test .github/scripts/marketing-dom-workflow.test.mjs .github/scripts/pr-visual-run-pair.test.mjs .github/scripts/rendered-ui-comment.test.mjs .github/scripts/pr-visual-router-coverage.test.mjs',
     'node --test .github/scripts/update-quarantine.test.js scripts/linear-team-drift.test.mjs scripts/lib/__tests__/flake-ledger.test.mjs scripts/lib/__tests__/guard-test-network-guard.test.mjs scripts/propose-flip-quarantine.test.mjs',
     // Orphan sweep: script contracts no other CI command ran.
-    SCRIPT_CONTRACT_NODE_COMMAND,
-    SCRIPT_CONTRACT_VITEST_COMMAND,
+    ...scriptContractNodePool(
+      PR_OPEN_COVERAGE_COMMAND,
+      SCRIPT_CONTRACT_NODE_COMMAND
+    ),
+    ...SCRIPT_CONTRACT_VITEST_POOL_COMMANDS,
     VALIDATION_LIFECYCLE_COVERAGE_COMMAND,
     MESH_HOST_ACK_COVERAGE_COMMAND,
     MESH_NATIVE_TERMINAL_COVERAGE_COMMAND,
@@ -3071,7 +3071,7 @@ export async function runStructural(opts = {}) {
     // wall-clock ratchet, copy inventory, ...) is otherwise operations-only.
     // Reuse the same command operations runs; operations still runs it once.
     ...(fullScriptContracts && !selected.has('operations')
-      ? [SCRIPT_CONTRACT_VITEST_COMMAND]
+      ? [...SCRIPT_CONTRACT_VITEST_POOL_COMMANDS]
       : []),
     ...(selected.has('operations') ? operationsParts : []),
     ...(selected.has('web') ? webParts : []),

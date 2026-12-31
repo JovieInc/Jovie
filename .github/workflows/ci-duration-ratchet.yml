@@ -4,7 +4,7 @@ name: CI Duration Ratchet
 # accountable-writer: TimWhite
 # necessary-trust-boundary: The existing hosted clock checks the read-only Shipping SLO receipt and fleet fan-out budgets, and attributes unattended failures to their original probe for remediation. It never modifies CI admission or release authority.
 # removal-trigger: Remove this clock when the Shipping SLO publisher and native workflow health evidence enforce receipt freshness, dev-loop and fan-out checks and publish probe-specific outcomes.
-# github-token-budget: 201 calls/run - one unchanged-SHA read, plus at most ~200 total_count and skipped-run reads by the fan-out budget job (scripts/ci-trigger-budget.mjs) once a night
+# github-token-budget: 225 calls/run - one unchanged-SHA read, plus at most ~200 total_count and skipped-run reads by the fan-out budget job (scripts/ci-trigger-budget.mjs), plus at most 24 workflow-run and jobs reads by check-steps, once a night
 
 # Nightly freshness and p95 guard over Shipping SLO's canonical gate evidence.
 # Dev-loop latency and workflow fan-out are independently measured here.
@@ -99,6 +99,14 @@ jobs:
         run: |
           set -euo pipefail
           node scripts/ci-duration-ratchet.mjs check-snapshot | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Check install, build, cold-start, and structural step series
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          node scripts/ci-duration-ratchet.mjs check-steps | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Promotion-loss metrics (JOV-6836)
         if: always()

@@ -364,3 +364,44 @@ export const LANES_PYTEST_SHARDS = Object.freeze([
     ),
   },
 ]);
+
+/** JOV-18502: split script-contract Vitest for structural remaining shards. */
+export const SCRIPT_CONTRACT_VITEST_SHARD_COUNT = 3;
+export const SCRIPT_CONTRACT_DOC_FRESHNESS_COVERAGE_COMMAND =
+  'pnpm exec vitest --root scripts --config vitest.config.mts run lib/__tests__/doc-freshness.test.mjs --coverage --coverage.include=lib/doc-review.mjs --coverage.include=lib/doc-freshness.mjs --coverage.reporter=text --coverage.reporter=json --coverage.reportsDirectory="${RUNNER_TEMP:-/tmp}/jovie-document-review-coverage" --coverage.thresholds.perFile=true --coverage.thresholds.lines=90 --coverage.thresholds.branches=80 --coverage.thresholds.functions=90';
+export const SCRIPT_CONTRACT_CHANGELOG_COVERAGE_COMMAND =
+  'pnpm exec vitest --root scripts --config vitest.config.mts run lib/__tests__/daily-changelog.test.mjs lib/__tests__/daily-changelog-publication.test.mjs lib/__tests__/daily-changelog-receipts.test.mjs --coverage --coverage.include=lib/daily-changelog.mjs --coverage.include=lib/daily-changelog-publication.mjs --coverage.include=lib/daily-changelog-receipts.mjs --coverage.include=lib/daily-changelog-collector.mjs --coverage.reporter=text --coverage.reporter=json --coverage.reportsDirectory="${RUNNER_TEMP:-/tmp}/jovie-changelog-coverage" --coverage.thresholds.perFile=true --coverage.thresholds.lines=85 --coverage.thresholds.branches=75 --coverage.thresholds.functions=82';
+const stripScriptsPrefix = test => test.replace(/(^| )scripts\//gu, '$1');
+export function uniqueScriptContractVitestFiles(tests) {
+  return [...new Set(tests.flatMap(entry => entry.split(' ').filter(Boolean)))];
+}
+export function scriptContractVitestRun(tests) {
+  return `pnpm exec vitest --root scripts --config vitest.config.mts run ${tests
+    .map(stripScriptsPrefix)
+    .join(' ')}`;
+}
+export function scriptContractVitestShardCommands(
+  files,
+  count = SCRIPT_CONTRACT_VITEST_SHARD_COUNT
+) {
+  return Array.from({ length: count }, (_, shard) =>
+    scriptContractVitestRun(files.filter((_, index) => index % count === shard))
+  );
+}
+export function scriptContractNodePool(prOpen, fullNodeCommand) {
+  return Object.freeze([prOpen, fullNodeCommand.slice(prOpen.length + 4)]);
+}
+export function assembleScriptContractVitest(tests) {
+  const files = uniqueScriptContractVitestFiles(tests);
+  const shardCommands = scriptContractVitestShardCommands(files);
+  return {
+    files: Object.freeze(files),
+    shardCommands: Object.freeze(shardCommands),
+    command: `${scriptContractVitestRun(tests)} && ${SCRIPT_CONTRACT_DOC_FRESHNESS_COVERAGE_COMMAND} && ${SCRIPT_CONTRACT_CHANGELOG_COVERAGE_COMMAND}`,
+    pool: Object.freeze([
+      ...shardCommands,
+      SCRIPT_CONTRACT_DOC_FRESHNESS_COVERAGE_COMMAND,
+      SCRIPT_CONTRACT_CHANGELOG_COVERAGE_COMMAND,
+    ]),
+  };
+}
