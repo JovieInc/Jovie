@@ -33,11 +33,10 @@ jobs:
           ref: main
           fetch-depth: 1
           persist-credentials: false
-          # sparse-closure: .nvmrc canon/owned-orchestration-growth-exceptions.json canon/schedulers.json scripts/lanes/build_cache_metric.py scripts/lanes/cloud_lane_dispatch.py
+          # sparse-closure: .nvmrc canon/schedulers.json scripts/lanes/build_cache_metric.py scripts/lanes/cloud_lane_dispatch.py
           sparse-checkout: |
             .github/actions/prime-node-toolcache
             .nvmrc
-            canon/owned-orchestration-growth-exceptions.json
             canon/schedulers.json
             scripts/lanes/atomic_state.py
             scripts/lanes/build_cache_metric.py
