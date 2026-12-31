@@ -5,7 +5,7 @@ import { CAPTURE_CONSENT_COPY } from './notifications-flow-copy';
  * Audience permission model: Jovie sends verified events. Sharing with the
  * artist is a separate opt-in, never bundled into the subscribe consent.
  */
-describe('Get Updates consent wording', () => {
+describe('Get Alerts consent wording', () => {
   for (const channel of ['email', 'sms'] as const) {
     it(`${channel}: Jovie is the only sender named, no artist sender or bundled artist consent`, () => {
       const copy = CAPTURE_CONSENT_COPY[channel];
