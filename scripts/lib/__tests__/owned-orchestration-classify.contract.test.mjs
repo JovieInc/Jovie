@@ -62,6 +62,44 @@ test('build cache metric readout is report-only', () => {
   );
 });
 
+test('generic workflow filenames are classified by content', () => {
+  const scheduled = `name: Hygiene
+on:
+  schedule:
+    - cron: '0 12 * * 1'
+jobs:
+  noop:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo ok
+`;
+  assert.equal(
+    shouldBlockNewOwnedOrchestrationFile(
+      '.github/workflows/weekly-hygiene.yml',
+      scheduled,
+      new Set()
+    ),
+    true
+  );
+  const readOnly = `name: Docs
+on:
+  workflow_dispatch:
+jobs:
+  noop:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo metrics only
+`;
+  assert.equal(
+    shouldBlockNewOwnedOrchestrationFile(
+      '.github/workflows/weekly-hygiene.yml',
+      readOnly,
+      new Set()
+    ),
+    false
+  );
+});
+
 test('exceptions list overrides semantic block', () => {
   const path = 'scripts/lanes/custom.py';
   const body = 'while True:\n  lane_runner.loop()\n';

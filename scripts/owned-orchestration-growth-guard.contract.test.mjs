@@ -11,6 +11,7 @@ import {
   isCandidatePath,
   main,
   parseNewFiles,
+  resolveOwnedOrchDiffBase,
   schedulerIdsFromJson,
 } from './owned-orchestration-growth-guard.mjs';
 
@@ -39,6 +40,77 @@ test('a new resilience helper under backlog-orchestrator passes', () => {
     headSchedulerIds: ids('gem:lanes-tick'),
   });
   assert.equal(errors.length, 0);
+});
+
+test('generic new workflow paths are candidates for semantic classification', () => {
+  assert.equal(isCandidatePath('.github/workflows/weekly-hygiene.yml'), true);
+  assert.equal(
+    isCandidatePath(
+      '.github/workflows/owned-orchestration-growth-evidence.yml'
+    ),
+    false
+  );
+});
+
+test('a new generic workflow fails when content schedules', () => {
+  const root = mkdtempSync(join(tmpdir(), 'owned-orch-wf-'));
+  const git = (...args) => {
+    const run = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+    assert.equal(run.status, 0, run.stderr);
+    return run.stdout;
+  };
+  try {
+    git('init');
+    git('config', 'user.email', 'guard@example.test');
+    git('config', 'user.name', 'guard');
+    mkdirSync(join(root, 'canon'));
+    writeFileSync(
+      join(root, 'canon/schedulers.json'),
+      JSON.stringify({ platforms: {}, grandfathered: [] })
+    );
+    git('add', '.');
+    git('commit', '-m', 'base');
+    const base = git('rev-parse', 'HEAD').trim();
+    mkdirSync(join(root, '.github/workflows'), { recursive: true });
+    writeFileSync(
+      join(root, '.github/workflows/weekly-hygiene.yml'),
+      `name: Hygiene
+on:
+  schedule:
+    - cron: '0 12 * * 1'
+jobs:
+  noop:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo ok
+`
+    );
+    git('add', '.');
+    git('commit', '-m', 'add scheduled workflow');
+    const head = git('rev-parse', 'HEAD').trim();
+    const errors = evaluateViolations({
+      root,
+      newFiles: ['.github/workflows/weekly-hygiene.yml'],
+      headRef: head,
+      exceptionPaths: new Set(),
+      baseSchedulerIds: ids(),
+      headSchedulerIds: ids(),
+    });
+    assert.equal(errors.length, 1);
+    assert.match(errors[0], /weekly-hygiene\.yml/);
+    const resolved = resolveOwnedOrchDiffBase(root, {
+      TURBO_SCM_BASE: head,
+      OWNED_ORCH_HEAD_REF: head,
+    });
+    assert.equal(resolved.base, head);
+    const behindMain = resolveOwnedOrchDiffBase(root, {
+      TURBO_SCM_BASE: head,
+      OWNED_ORCH_HEAD_REF: base,
+    });
+    assert.equal(behindMain.base, base);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test('a new dispatcher, queue, or controller outside those prefixes still fails', () => {

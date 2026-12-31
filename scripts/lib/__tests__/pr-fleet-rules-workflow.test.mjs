@@ -54,4 +54,6 @@ test('owned orchestration growth guard is not in PR Fleet Rules (separate eviden
   );
   assert.match(owned, /owned-orchestration-growth-guard\.mjs/);
   assert.match(owned, /OWNED_ORCH_HEAD_REF/);
+  assert.match(owned, /git fetch --no-tags --depth=250/);
+  assert.match(owned, /scripts\/lanes\/cloud_lane_dispatch\.py/);
 });
