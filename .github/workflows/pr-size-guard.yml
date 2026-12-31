@@ -221,18 +221,7 @@ jobs:
             echo "need_receipt=0" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
-          trap 'unset AUTH_HEADER GH_TOKEN' EXIT
-          export GIT_CONFIG_COUNT=2 \
-            GIT_CONFIG_KEY_0=http.https://github.com/.extraheader \
-            GIT_CONFIG_VALUE_0="$AUTH_HEADER" \
-            GIT_CONFIG_KEY_1=core.hooksPath \
-            GIT_CONFIG_VALUE_1=/dev/null \
-            GIT_TERMINAL_PROMPT=0 \
-            GCM_INTERACTIVE=never \
-            GIT_LFS_SKIP_SMUDGE=1
-          timeout --kill-after=5s 70s \
-            git fetch --refetch --filter=blob:none --no-tags --depth=2 origin "$GROUP_HEAD" || true
+          # GROUP_HEAD was already fetched in member-policy above (same job).
           set +e
           node "$policy_root/scripts/skill-evals/ab-pr-gate-merge-group.mjs" \
             --base "$GROUP_BASE" \

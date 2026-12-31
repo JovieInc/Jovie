@@ -261,7 +261,7 @@
   },
   "pr-size-guard.yml#merge-group-size": {
     "checkout": 1,
-    "fetch": 3
+    "fetch": 2
   },
   "pr-size-guard.yml#size": {
     "checkout": 1,
