@@ -123,6 +123,11 @@ export function selectFeatures(map, input) {
     .map(row => row.feature);
 }
 
+/**
+ * @param {string} root
+ * @param {Record<string, any>} feature
+ * @param {(command: string, args?: readonly string[], options?: object) => { status: number | null, stdout?: string, error?: Error }} [run]
+ */
 function recentPrs(root, feature, run = spawnSync) {
   const paths = [...(feature.prefixes ?? []), ...(feature.tests ?? [])].slice(
     0,
@@ -145,6 +150,10 @@ function recentPrs(root, feature, run = spawnSync) {
     .slice(0, 5);
 }
 
+/**
+ * @param {string} query
+ * @param {(command: string, args?: readonly string[], options?: object) => { status: number | null, stdout?: string, error?: Error }} [run]
+ */
 function gbrainCards(query, run = spawnSync) {
   const result = run('gbrain', ['search', query.slice(0, 200)], {
     encoding: 'utf8',
@@ -162,9 +171,18 @@ function gbrainCards(query, run = spawnSync) {
   return { status: 'ok', cards: text.split('\n').filter(Boolean).slice(0, 8) };
 }
 
+/**
+ * @param {{
+ *   root?: string,
+ *   input?: { issue?: string, title?: string, body?: string, files?: string[] },
+ *   map?: { features?: Array<Record<string, unknown>> },
+ *   run?: (command: string, args?: readonly string[], options?: object) => { status: number | null, stdout?: string, error?: Error },
+ *   now?: () => number,
+ * }} [options]
+ */
 export function buildPack({
   root = process.cwd(),
-  input,
+  input = { issue: '', title: '', body: '', files: [] },
   map = existsSync(join(root, MAP_PATH))
     ? readJson(join(root, MAP_PATH))
     : { features: [] },

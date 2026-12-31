@@ -20,6 +20,9 @@ import {
   walkProductFiles,
 } from './lib.mjs';
 
+/**
+ * @param {{ root?: string, base?: string, tighten?: boolean }} [options]
+ */
 export function runCheck({
   root = process.cwd(),
   base: requestedBase,

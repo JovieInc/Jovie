@@ -88,7 +88,7 @@ test('builds a bounded pack with metrics and no network', () => {
       clock += 5;
       return clock;
     },
-    run: (cmd, args) => {
+    run: cmd => {
       if (cmd === 'git') return { status: 0, stdout: 'abc1234 fix claim\n' };
       if (cmd === 'gbrain')
         return { status: 1, stdout: '', error: new Error('offline') };

@@ -45,6 +45,10 @@ export function featuresForPath(map, path) {
   return (map.features ?? []).filter(feature => featureMatches(feature, path));
 }
 
+/**
+ * @param {{ schema?: string, features?: Array<Record<string, any>> } | null | undefined} map
+ * @param {{ root?: string, exists?: (path: string) => boolean }} [options]
+ */
 export function validateMap(map, { root, exists = existsSync } = {}) {
   const errors = [];
   if (!map || typeof map !== 'object') return ['feature map must be an object'];
