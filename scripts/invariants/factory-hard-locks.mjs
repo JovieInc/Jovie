@@ -85,6 +85,10 @@ export function readInstructionAllowlist(root = ROOT) {
   return JSON.parse(read(root, INSTRUCTION_ALLOWLIST_PATH));
 }
 
+/**
+ * @param {{ source?: string, login?: string }} [input]
+ * @param {{ trustedSources?: string[], githubLogins?: string[] }} [allowlist]
+ */
 export function isAllowlistedInstructionAuthor(
   { source, login } = {},
   allowlist = readInstructionAllowlist()
@@ -121,6 +125,21 @@ export function listUnguardedInstructionWorkflows(root = ROOT) {
   return unguarded;
 }
 
+/**
+ * @param {{
+ *   root?: string,
+ *   baseline: { unguardedInstructionWorkflows: readonly string[] },
+ *   allowlist?: object,
+ *   unguardedInstructionWorkflows?: string[],
+ *   laneEventsSource?: string,
+ *   instructionAuthorSource?: string,
+ *   agentPr?: boolean,
+ *   changedPaths?: string[],
+ *   deletedPaths?: string[],
+ *   existingProtectedPaths?: Set<string>,
+ *   reviews?: object[],
+ * }} options
+ */
 export function collectHardLockErrors({
   root = ROOT,
   baseline,
@@ -133,7 +152,7 @@ export function collectHardLockErrors({
   deletedPaths = [],
   existingProtectedPaths,
   reviews,
-} = {}) {
+}) {
   const errors = [];
   const instructionAllowlist = allowlist ?? readInstructionAllowlist(root);
   const laneEvents =
