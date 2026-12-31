@@ -232,6 +232,24 @@ test('fixture classification cannot suppress the actual public profile renderer'
   assert.equal(result.missingCoverage, undefined);
 });
 
+test('MeetingNotes SPM library is non-rendering; macOS app Swift stays gated', () => {
+  const library = [
+    'apps/macos/MeetingNotes/Package.swift',
+    'apps/macos/MeetingNotes/Sources/MeetingNotesCore/DualChannelMixer.swift',
+    'apps/macos/MeetingNotes/Tests/MeetingNotesCoreTests/DualChannelMixerTests.swift',
+  ];
+  assert.deepEqual(routeChangedFiles(library), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+  const neighbor = 'apps/macos/JovieMac/RootView.swift';
+  assert.deepEqual(routeChangedFiles([...library, neighbor]).missingCoverage, [
+    { file: neighbor, reason: 'unsupported-surface' },
+  ]);
+});
+
 test('native test-target sources render nothing, app Swift stays gated', () => {
   const tests = [
     'apps/ios/JovieTests/ObservabilityTests.swift',
