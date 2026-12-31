@@ -39,6 +39,19 @@ describe('factory cost ratchets', () => {
     expect(ci?.budget).toBe(392973);
     expect(model?.budget).toBe(100);
     expect(model?.current).toBe(163.19);
+    const cdn = costs.find(entry => entry.id === 'cost-prod-cdn-requests');
+    const blob = costs.find(entry => entry.id === 'cost-summer-blob-ops');
+    const dailyUsd = costs.find(
+      entry => entry.id === 'cost-cdn-observability-usd'
+    );
+    expect(cdn?.current).toBe(498579);
+    expect(cdn?.lockRule).toBe('shrink-only');
+    expect(cdn?.lockedCeiling).toBe(498579);
+    expect(cdn?.forecast.projected).toBe(658110);
+    expect(blob?.current).toBe(358363);
+    expect(blob?.forecast.projected).toBe(1064850);
+    expect(dailyUsd?.current).toBe(3.37);
+    expect(dailyUsd?.forecast.projected).toBe(5.47);
     expect(checkRegistry(repoRoot)).toEqual([]);
   });
 
