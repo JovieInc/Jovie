@@ -30,10 +30,23 @@ vi.mock('@/lib/ovie/mcp/postgres-backend', () => ({
 vi.mock('@/lib/ovie/summer-card-filing.server', () => ({
   fileSummerCard: state.submit,
   getSummerCardApprovalEvidence: vi.fn(async () => state.approval),
-}));
-vi.mock('@/lib/ovie/summer-cards.server', () => ({
-  listSummerCards: vi.fn(async () => state.pendingCards),
-  getSummerCard: vi.fn(async (id: string) => state.cardsById[id] ?? null),
+  findPendingCustomerVoiceReplyCard: vi.fn(
+    async () => state.pendingCards[0] ?? null
+  ),
+  reviseCustomerVoiceReplySummerCard: vi.fn(async (_cardId, text, now) => {
+    const pending = state.pendingCards[0] as
+      | { idempotencyKey?: string }
+      | undefined;
+    await state.submit(
+      expect.objectContaining({
+        body: text,
+        idempotencyKey: pending?.idempotencyKey,
+      }),
+      now,
+      { revisePending: true }
+    );
+    return { status: 'revised', httpStatus: 200 };
+  }),
 }));
 vi.mock('./record.server', () => ({
   recordCustomerVoiceStage: vi.fn(async (_id: string, stage: string) => {

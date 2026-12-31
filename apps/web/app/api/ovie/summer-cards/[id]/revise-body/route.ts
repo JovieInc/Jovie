@@ -3,8 +3,8 @@ import { z } from 'zod';
 import { ovieFounderAccess } from '@/lib/api/ovie-founder-access';
 import { defineRoute } from '@/lib/api/route-pipeline';
 import { CopyFloorViolationError } from '@/lib/copy/outbound-floor';
-import { reviseCustomerVoiceReplySummerCard } from '@/lib/customer-voice/reply.server';
 import { captureError } from '@/lib/error-tracking';
+import { reviseCustomerVoiceReplySummerCard } from '@/lib/ovie/summer-card-filing.server';
 import { SUMMER_CARD_ID_PATTERN } from '@/lib/ovie/summer-cards';
 
 export const runtime = 'nodejs';

@@ -1,15 +1,26 @@
 import 'server-only';
 
+import { eq } from 'drizzle-orm';
 import type { ApprovalClose } from '@/lib/approvals/queue';
 import { approvalQueue } from '@/lib/approvals/queue.server';
 import { OVIE_FOUNDER_QUEUE } from '@/lib/approvals/queue-types';
+import { assertCustomerVoiceFloor } from '@/lib/copy/outbound-floor';
 import { runAfterResponse } from '@/lib/customer-voice/after-response';
+import {
+  feedbackIdFromCustomerVoiceReplyKey,
+  isCustomerVoiceReplyApprovalKey,
+} from '@/lib/customer-voice/approval-key';
+import type { CustomerVoiceContext } from '@/lib/customer-voice/record.server';
+import { db } from '@/lib/db';
+import { feedbackItems } from '@/lib/db/schema/feedback';
 import { captureError } from '@/lib/error-tracking';
 import type { SummerCard } from './summer-cards';
+import { summerCardInputSchema } from './summer-cards';
 import {
   applySummerCardDefaults as applyCardDefaults,
   decideSummerCard as decideCard,
   getSummerCard,
+  listSummerCards,
   type SummerCardSubmission,
   submitSummerCard,
   supersedeSummerCard as supersedeCard,
@@ -197,4 +208,106 @@ export async function settleSummerCards(now: Date) {
   const inbox = await reconcileSummerInboxItems();
   if (failure !== null || defaults === null) throw failure;
   return { ...defaults, inbox };
+}
+
+function readCustomerVoiceContext(raw: unknown): CustomerVoiceContext | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const value = (raw as { customerVoice?: unknown }).customerVoice;
+  if (!value || typeof value !== 'object') return null;
+  return value as CustomerVoiceContext;
+}
+
+async function readCustomerVoiceFeedbackItem(id: string) {
+  const [item] = await db
+    .select({ id: feedbackItems.id, context: feedbackItems.context })
+    .from(feedbackItems)
+    .where(eq(feedbackItems.id, id))
+    .limit(1);
+  return item;
+}
+
+function customerReplySummerCardInput(
+  idempotencyKey: string,
+  text: string,
+  recipient: string
+) {
+  return summerCardInputSchema.parse({
+    idempotencyKey,
+    kind: 'outbound',
+    product: 'jov',
+    title: 'Send this reply to the customer?',
+    body: text,
+    recommendation: 'Send this exact reply to the original sender.',
+    defaultIfSilent: 'Keep the draft unsent.',
+    recipient,
+  });
+}
+
+export async function findPendingCustomerVoiceReplyCard(
+  feedbackItemId: string
+) {
+  const cards = await listSummerCards({ status: 'pending', limit: 100 });
+  return (
+    cards.find(card => {
+      if (card.kind !== 'outbound' || card.product !== 'jov') return false;
+      if (!isCustomerVoiceReplyApprovalKey(card.idempotencyKey)) return false;
+      return (
+        feedbackIdFromCustomerVoiceReplyKey(card.idempotencyKey) ===
+        feedbackItemId
+      );
+    }) ?? null
+  );
+}
+
+export type ReviseCustomerVoiceReplyResult =
+  | { status: 'revised'; httpStatus: 200 }
+  | { status: 'refused'; code: string; httpStatus: number };
+
+/** Rewrite the draft body on a still-pending customer-voice-reply outbound card. */
+export async function reviseCustomerVoiceReplySummerCard(
+  cardId: string,
+  text: string,
+  now = new Date()
+): Promise<ReviseCustomerVoiceReplyResult> {
+  const trimmed = text.trim();
+  if (trimmed.length < 2) {
+    return { status: 'refused', code: 'invalid_body', httpStatus: 422 };
+  }
+  assertCustomerVoiceFloor(trimmed, `customer-voice-reply:${cardId}`);
+  const card = await getSummerCard(cardId);
+  if (!card) return { status: 'refused', code: 'not_found', httpStatus: 404 };
+  if (
+    card.status !== 'pending' ||
+    card.kind !== 'outbound' ||
+    !isCustomerVoiceReplyApprovalKey(card.idempotencyKey) ||
+    !card.recipient
+  ) {
+    return { status: 'refused', code: 'not_editable', httpStatus: 409 };
+  }
+  const feedbackId = feedbackIdFromCustomerVoiceReplyKey(card.idempotencyKey);
+  if (!feedbackId) {
+    return { status: 'refused', code: 'not_editable', httpStatus: 409 };
+  }
+  const item = await readCustomerVoiceFeedbackItem(feedbackId);
+  if (!item) return { status: 'refused', code: 'not_found', httpStatus: 404 };
+  const context = readCustomerVoiceContext(item.context);
+  if (!context?.replyTo || context.replyTo !== card.recipient) {
+    return { status: 'refused', code: 'approval_invalid', httpStatus: 403 };
+  }
+  if (context.stages?.sent) {
+    return { status: 'refused', code: 'already_sent', httpStatus: 409 };
+  }
+  if (card.body === trimmed) {
+    return { status: 'revised', httpStatus: 200 };
+  }
+  const input = customerReplySummerCardInput(
+    card.idempotencyKey,
+    trimmed,
+    card.recipient
+  );
+  const result = await fileSummerCard(input, now, { revisePending: true });
+  if (result.outcome === 'revised' || result.outcome === 'replayed') {
+    return { status: 'revised', httpStatus: 200 };
+  }
+  return { status: 'refused', code: 'busy_retry', httpStatus: 409 };
 }
