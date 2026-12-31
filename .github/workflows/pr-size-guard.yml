@@ -590,13 +590,13 @@ jobs:
         id: ab-gate-policy
         env:
           PR_BASE_SHA: ${{ steps.pr-merge-base.outputs.base_tip }}
+          AB_GATE_POLICY_DIR: ${{ runner.temp }}/ab-gate-policy
+          AB_GATE_POLICY_SHA: ${{ steps.pr-merge-base.outputs.base_tip }}
         run: |
           set -euo pipefail
           [[ "$PR_BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
-          policy_root="$RUNNER_TEMP/ab-gate-policy"
-          rm -rf "$policy_root"
-          mkdir -p "$policy_root"
-          git archive "$PR_BASE_SHA" scripts/skill-evals scripts/output-quality packages/api-client apps/web/lib/ai/routing.json | tar -x -C "$policy_root"
+          policy_root="$AB_GATE_POLICY_DIR"
+          node scripts/skill-evals/ab-pr-gate-policy.mjs >/dev/null
           if [[ ! -f "$policy_root/scripts/skill-evals/ab-pr-gate-ci.mjs" ]]; then
             policy_root="$GITHUB_WORKSPACE"
           fi

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
+import { sparseImportGaps } from '../lib/sparse-checkout-closure.mjs';
 import {
   abTasksDigest,
   digestAbResults,
@@ -12,6 +13,7 @@ import {
   loadFixedTasks,
 } from './ab-blind.mjs';
 import { gateDecision } from './ab-pr-gate.mjs';
+import { AB_GATE_ARCHIVE_PATHS } from './ab-pr-gate-policy.mjs';
 import { validateTrustedAbReceipt } from './ab-receipt.mjs';
 
 test('strict gate fails pasted #30292 mock markers', () => {
@@ -293,4 +295,21 @@ test('strict gate rejects hermetic fixture receipt in CI artifact slot', async (
   });
   assert.equal(decision.action, 'fail');
   assert.ok(decision.invalidCi?.length >= 1);
+});
+
+test('trusted policy archive paths close imports for blind A/B runners', () => {
+  const root = resolve(import.meta.dirname, '../..');
+  for (const entry of [
+    'scripts/skill-evals/ab-pr-gate.mjs',
+    'scripts/skill-evals/ab-pr-gate-ci.mjs',
+    'scripts/skill-evals/ab-pr-gate-merge-group.mjs',
+  ]) {
+    const gaps = sparseImportGaps(
+      root,
+      AB_GATE_ARCHIVE_PATHS,
+      'ab-gate-archive',
+      [entry]
+    );
+    assert.deepEqual(gaps, [], `${entry}: ${gaps.join('; ')}`);
+  }
 });

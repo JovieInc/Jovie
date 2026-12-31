@@ -11,6 +11,9 @@ const API_CLIENT_ARCHIVE = ['packages', 'api-client'].join('/');
 export const AB_GATE_ARCHIVE_PATHS = [
   'scripts/skill-evals',
   'scripts/output-quality',
+  'scripts/skill-catalog.mjs',
+  'scripts/skill-lint.mjs',
+  'scripts/lib/child-process.mjs',
   API_CLIENT_ARCHIVE,
   'apps/web/lib/ai/routing.json',
 ];
