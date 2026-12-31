@@ -710,7 +710,7 @@ jobs:
                           isResolved
                           isOutdated
                           comments(first: 1) {
-                            nodes { author { login } originalCommit { oid } }
+                            nodes { body author { login } originalCommit { oid } }
                           }
                         }
                       }
