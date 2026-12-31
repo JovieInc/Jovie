@@ -66,7 +66,8 @@ const EXTRA_RATCHET_PATHS = Object.freeze([
 export function isRatchetPath(path) {
   if (typeof path !== 'string' || path === '' || SKIP_PATH.test(path))
     return false;
-  if (path === REGISTRY_PATH || path === EMIT_PATH) return false;
+  if (path === REGISTRY_PATH || path === EMIT_PATH || path === CANDIDATES_PATH)
+    return false;
   const base = path.split('/').pop() ?? '';
   if (path.endsWith('.json') && /ratchet/iu.test(base)) return true;
   if (
