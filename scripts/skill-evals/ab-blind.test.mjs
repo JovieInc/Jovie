@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
 import {
+  abTasksDigest,
   armMapping,
   buildBlindContextPrompt,
   decideFromResults,
@@ -410,4 +411,50 @@ test('evaluateBlindAb producer path feeds strict gate', async () => {
     ciRunId: '777',
   });
   assert.equal(decision.action, 'pass');
+});
+
+test('strict gate rejects hermetic fixture receipt in CI artifact slot', async () => {
+  const { default: hermeticAbRelay } = await import(
+    './fixtures/hermetic-ab-relay.mjs'
+  );
+  const tasks = loadFixedTasks().filter(task =>
+    ['copy-hero-no-stock', 'copy-empty-transition'].includes(task.id)
+  );
+  const textA = 'Unlock the power of your fanbase with AI-driven insights.';
+  const textB = `${textA}\n## Eval reminder\nBan stock openers.\n`;
+  const evaluated = await evaluateBlindAb({
+    textA,
+    textB,
+    tasks,
+    model: 'mock/hermetic',
+    repeats: 1,
+    run: hermeticAbRelay,
+    seed: 0,
+    scope: 'AGENTS.md',
+  });
+  const head = 'e'.repeat(40);
+  const tasksHash = abTasksDigest(tasks);
+  const hermeticCiReceipt = {
+    ...evaluated,
+    head,
+    tasksHash,
+    proof: 'hermetic-mock',
+    status: 'demonstration',
+    ci: true,
+    producerRunId: '999',
+    ciRunId: '999',
+  };
+  const decision = gateDecision({
+    changed: ['AGENTS.md'],
+    head,
+    base: 'f'.repeat(40),
+    body: '',
+    textByFile: { 'AGENTS.md': { base: textA, head: textB } },
+    strict: true,
+    ciReceiptsByScope: new Map([['AGENTS.md', hermeticCiReceipt]]),
+    tasksHash,
+    ciRunId: '999',
+  });
+  assert.equal(decision.action, 'fail');
+  assert.ok(decision.invalidCi?.length >= 1);
 });
