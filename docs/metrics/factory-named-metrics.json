@@ -3,7 +3,6 @@
   "at": "2026-12-30T19:26:53.000Z",
   "comment": "Named factory metrics from the 11:26 AM PT Dec 30 measurement. Required-gate decided-red excludes cancels. Advisory Storybook is not a required-gate failure. Live SLA is 7 days.",
   "mergesPerHour24h": 1.875,
-  "mergesPerHour24hTarget": 3.5,
   "mergesPerHour7d": 3.911,
   "cleanMergesPerHour24h": 0.042,
   "cleanMergeRate24h": 0.022,
