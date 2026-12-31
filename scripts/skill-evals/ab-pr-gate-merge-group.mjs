@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { runGh } from '../../packages/api-client/gh.ts';
-import { gateDecision } from './ab-pr-gate.mjs';
+import { gateDecision, resolveCiTasksHash } from './ab-pr-gate.mjs';
 import { loadCiManifest, loadCiReceipts } from './ab-receipt.mjs';
 import { gitChangedFiles, listScopedChanges } from './ab-scope.mjs';
 
@@ -109,6 +109,7 @@ async function main(argv) {
       );
     }
   }
+  const tasksHash = resolveCiTasksHash(ciDir, ciReceiptsByScope);
   const decision = gateDecision({
     changed,
     head,
@@ -116,6 +117,7 @@ async function main(argv) {
     body,
     textByFile,
     ciReceiptsByScope,
+    tasksHash,
     ciRunId: producerRunId,
   });
   if (decision.action === 'skip' || decision.action === 'pass') {

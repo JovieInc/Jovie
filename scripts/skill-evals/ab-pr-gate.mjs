@@ -10,12 +10,25 @@ import { digestText, fixedTasksDigest } from './ab-blind.mjs';
 import {
   formatAbReceiptMarker,
   isScopedRevertOnly,
+  loadCiManifest,
   loadCiReceipts,
   parseAbReceipts,
   validateAbReceipt,
   validateTrustedAbReceipt,
 } from './ab-receipt.mjs';
 import { gitChangedFiles, listScopedChanges } from './ab-scope.mjs';
+
+/** tasksHash on CI receipts (capped task subset), not the full fixed-task digest. */
+export function resolveCiTasksHash(ciDir, ciReceiptsByScope) {
+  if (ciDir) {
+    const fromManifest = loadCiManifest(ciDir)?.tasksHash;
+    if (fromManifest) return fromManifest;
+  }
+  for (const receipt of ciReceiptsByScope.values()) {
+    if (receipt.tasksHash) return receipt.tasksHash;
+  }
+  return fixedTasksDigest();
+}
 
 export function isStrictAbGate(env = process.env) {
   if (env.AB_RECEIPT_STRICT === 'false') return false;
@@ -198,6 +211,7 @@ function main(argv) {
     scoped.map(path => [path, readPair(base, head, path)])
   );
   const ciReceiptsByScope = ciDir ? loadCiReceipts(ciDir) : new Map();
+  const tasksHash = resolveCiTasksHash(ciDir, ciReceiptsByScope);
   const decision = gateDecision({
     changed,
     head,
@@ -205,6 +219,7 @@ function main(argv) {
     body,
     textByFile,
     ciReceiptsByScope,
+    tasksHash,
     ciRunId: process.env.GITHUB_RUN_ID,
   });
   if (decision.action === 'skip') {
