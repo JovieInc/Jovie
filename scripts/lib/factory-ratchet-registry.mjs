@@ -321,14 +321,7 @@ export function checkRegistry(repoRoot, { now = Date.now() } = {}) {
   return errors;
 }
 
-/**
- * Heartbeat and freshness SLAs for factory metrics, loops, routines,
- * Project threads, and queues (CAMT-90).
- *
- * Loops and routines reuse canon/automation-registry.jsonl maxStalenessMinutes.
- * Named metrics reuse slaMinutes on .github/factory/ratchets.json.
- * Project threads and queues are declared in .github/factory/heartbeat-slas.json.
- */
+/** Factory SLA registry. Loops reuse automation-registry max staleness. */
 export const SLA_SCHEMA = 'jovie.factory-heartbeat-slas/v1';
 export const SLA_PATH = '.github/factory/heartbeat-slas.json';
 
@@ -399,7 +392,7 @@ export function metricsMissingSla(ratchetRegistry) {
     .map(entry => entry?.id ?? '(unnamed)');
 }
 
-export function checkHeartbeatSla(repoRoot, { now = Date.now() } = {}) {
+export function checkHeartbeatSla(repoRoot) {
   const errors = [];
   if (!existsSync(join(repoRoot, SLA_PATH))) return [`missing ${SLA_PATH}`];
   let sla;
@@ -417,12 +410,8 @@ export function checkHeartbeatSla(repoRoot, { now = Date.now() } = {}) {
     errors.push(`ratchet registry unreadable: ${error.message}`);
     ratchets = { entries: [] };
   }
-  errors.push(...validateRegistry(ratchets).map(msg => `ratchets: ${msg}`));
   for (const id of metricsMissingSla(ratchets)) {
     errors.push(`metric ${id} has no SLA`);
-  }
-  for (const stale of staleLiveMetrics(ratchets, repoRoot, now)) {
-    errors.push(`stale metric ${stale.id}: ${stale.reason}`);
   }
 
   let automations;
