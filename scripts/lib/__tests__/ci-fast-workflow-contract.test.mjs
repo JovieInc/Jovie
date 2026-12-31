@@ -1906,7 +1906,8 @@ describe('ci-fast bounded parallel workflow', () => {
         ' && ' +
         DESKTOP_RELEASE_COVERAGE_COMMAND +
         ' && ' +
-        OFFLINE_FAILURE_COVERAGE_COMMAND,
+        OFFLINE_FAILURE_COVERAGE_COMMAND +
+        ' && node scripts/factory-ratchet-registry-check.mjs --check && node scripts/factory-heartbeat-sla-check.mjs --check',
     });
     expect(CI_FAST_SOURCE).toContain(
       "'pnpm design:shared-ui-visual-arbitrary:check'"

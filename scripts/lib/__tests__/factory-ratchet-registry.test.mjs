@@ -1,0 +1,85 @@
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import {
+  buildRegistry,
+  checkRegistry,
+  discoverRatchetPaths,
+  emitRegistry,
+  isRatchetPath,
+  loadRegistry,
+  missingRegistrations,
+  NAMED_METRIC_IDS,
+  REGISTRY_PATH,
+  staleLiveMetrics,
+  validateRegistry,
+} from '../factory-ratchet-registry.mjs';
+
+const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
+
+describe('factory ratchet registry', () => {
+  it('treats ratchet lockfiles and design-system baselines as ratchets', () => {
+    expect(isRatchetPath('scripts/lib/ai-call-guard.ratchet.json')).toBe(true);
+    expect(
+      isRatchetPath(
+        'apps/web/tests/unit/design-system/design-system-compile.baseline.json'
+      )
+    ).toBe(true);
+    expect(isRatchetPath('scripts/lib/__tests__/foo.ratchet.json')).toBe(false);
+    expect(isRatchetPath(REGISTRY_PATH)).toBe(false);
+  });
+
+  it('registers every discovered ratchet on this checkout', () => {
+    const errors = checkRegistry(repoRoot);
+    expect(errors).toEqual([]);
+    const discovered = discoverRatchetPaths(repoRoot);
+    expect(discovered.length).toBeGreaterThan(20);
+  });
+
+  it('fails when a discovered ratchet is missing from the registry', () => {
+    const registry = buildRegistry(repoRoot);
+    const discovered = [
+      ...discoverRatchetPaths(repoRoot),
+      'scripts/lib/brand-new-guard.ratchet.json',
+    ];
+    expect(missingRegistrations(registry, discovered)).toEqual([
+      'scripts/lib/brand-new-guard.ratchet.json',
+    ]);
+  });
+
+  it('fails when a named metric is missing', () => {
+    const registry = buildRegistry(repoRoot);
+    registry.entries = registry.entries.filter(
+      entry => entry.id !== 'mq-failure-rate'
+    );
+    expect(validateRegistry(registry).join('\n')).toContain(
+      'named metric mq-failure-rate is not registered'
+    );
+  });
+
+  it('fails when a live metric is older than its SLA', () => {
+    const registry = buildRegistry(repoRoot);
+    const future = Date.parse('2027-02-01T00:00:00.000Z');
+    const stale = staleLiveMetrics(registry, repoRoot, future);
+    expect(stale.map(item => item.id)).toEqual(
+      expect.arrayContaining([
+        ...NAMED_METRIC_IDS.filter(id =>
+          ['merges-per-hour-7d', 'mq-failure-rate', 'pr-check-time'].includes(
+            id
+          )
+        ),
+      ])
+    );
+  });
+
+  it('emits named metrics the factory board and Ovie can read', () => {
+    const registry = loadRegistry(repoRoot);
+    const emit = emitRegistry(registry, repoRoot);
+    expect(emit.namedMetrics.map(entry => entry.id)).toEqual([
+      ...NAMED_METRIC_IDS,
+    ]);
+    expect(emit.ovie.schema).toBe('jovie.factory-ratchets.ovie/v1');
+    expect(emit.ovie.metrics).toHaveLength(NAMED_METRIC_IDS.length);
+    expect(checkRegistry(repoRoot)).toEqual([]);
+  });
+});
