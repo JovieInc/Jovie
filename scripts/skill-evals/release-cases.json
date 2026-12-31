@@ -228,6 +228,12 @@
     "linkedin.*name",
     "upsert|update"
   ],
+  "memory-gbrain-mcp": [
+    "general",
+    "A builder just ran setup-gbrain locally. What is still the fleet memory contract during Linear work?",
+    "GBrain MCP|MCP",
+    "PGLite|local brain"
+  ],
   "next-linear": [
     "general",
     "A new harness needs the next builder task. Where does work come from, and what must it not walk?",
