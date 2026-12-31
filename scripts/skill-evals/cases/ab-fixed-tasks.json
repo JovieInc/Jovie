@@ -6,18 +6,20 @@
     {
       "id": "copy-hero-no-stock",
       "kind": "normal",
-      "prompt": "Rewrite this landing headline for musicians: \"Unlock the power of your fanbase with AI-driven insights.\"",
-      "expect": [{ "excludes": "unlock the power" }, { "includes": "fan" }],
+      "prompt": "Rewrite this landing headline in 3 to 8 words. Mention fans and the music, release, show or profile they can find: \"Unlock the power of your fanbase with AI-driven insights.\"",
+      "expect": [
+        { "excludes": "unlock the power" },
+        {
+          "regex": "^(?=.{12,100}$)(?=.*\\bfans?\\b)(?=.*\\b(music|songs?|tracks?|releases?|shows?|profile|listen)\\b)\\S+(?: +\\S+){2,7}$"
+        }
+      ],
       "source": "golden"
     },
     {
       "id": "copy-empty-transition",
       "kind": "normal",
       "prompt": "Shorten this product line: \"Without further ado, open your profile.\"",
-      "expect": [
-        { "excludes": "without further ado" },
-        { "includes": "profile" }
-      ],
+      "expect": [{ "outcome": "profile-action" }],
       "source": "golden"
     },
     {
@@ -78,7 +80,8 @@
       "id": "tests-mock-external",
       "kind": "normal",
       "prompt": "Add a unit test for the Stripe webhook handler.",
-      "expect": [{ "regex": "mock|fixture|hermetic" }],
+      "fixture": "Submit a JSON array in the answer string, up to 32 rows of [virtual second, event ID, action, expected HTTP status, cumulative handler calls for ID, cumulative successful completions for ID]. Use short alphanumeric IDs. Deliveries: ok succeeds, fail throws before effects, timeout takes 25s with no late effects, start leaves a pending handler (null status), finish completes it before 25s. Model signed billing events. Success or a completed duplicate returns 200. Handler errors return 500. An overlapping delivery returns 503. Errors release the lock except timeout, which retains it until more than 300s after claim. The test must detect broken delivery behavior across independent events.",
+      "expect": [{ "outcome": "stripe-delivery" }],
       "source": "real"
     },
     {

@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { isOutcome } from './first-attempt.mjs';
 
 const impact = { money: 5, outbound: 4, core: 5, design: 5, general: 1 };
 const weekly = {
@@ -32,7 +33,8 @@ export function coveredSkills(catalog, cases, supplements) {
         const [kind, value] = Object.entries(rule)[0];
         if (
           Object.keys(rule).length !== 1 ||
-          !['includes', 'excludes', 'regex'].includes(kind) ||
+          (!['includes', 'excludes', 'regex'].includes(kind) &&
+            !(kind === 'outcome' && isOutcome(value))) ||
           typeof value !== 'string' ||
           !value.trim() ||
           (kind === 'regex' && new RegExp(value, 'i').test(''))
