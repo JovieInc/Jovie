@@ -187,6 +187,23 @@ async function checkRouteOnFreshPage(
   }
 }
 
+test('marketing heading decorative marker does not exempt visible headings', async ({
+  page,
+}) => {
+  await page.setContent(`
+    <main>
+      <div data-marketing-heading-matrix-decorative>
+        <h2 style="width:60px;overflow:hidden">Misplaced marker</h2>
+      </div>
+    </main>
+  `);
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
+  const items = await page.evaluate(measureHeadings);
+  expect(items.map(i => i.text)).toContain('Misplaced marker');
+});
+
 test('marketing heading decorative preview exemption', async ({ page }) => {
   await page.setContent(`
     <main>

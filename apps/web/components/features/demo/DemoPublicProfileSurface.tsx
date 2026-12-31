@@ -128,6 +128,7 @@ export function DemoPublicProfileSurface() {
     <DemoClientProviders>
       <div
         data-testid='demo-showcase-public-profile'
+        inert
         data-marketing-heading-matrix-decorative
       >
         <StaticArtistPage

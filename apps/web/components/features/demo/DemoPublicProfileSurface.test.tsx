@@ -11,9 +11,9 @@ import {
 describe('DemoPublicProfileSurface', () => {
   it('marks the demo profile shell for marketing heading matrix exemption', () => {
     render(<DemoPublicProfileSurface />);
-    expect(screen.getByTestId('demo-showcase-public-profile')).toHaveAttribute(
-      'data-marketing-heading-matrix-decorative'
-    );
+    const shell = screen.getByTestId('demo-showcase-public-profile');
+    expect(shell).toHaveAttribute('data-marketing-heading-matrix-decorative');
+    expect(shell).toHaveAttribute('inert');
   });
 
   it('renders one featured shelf from the registered artist catalog', () => {
