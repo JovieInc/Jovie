@@ -1,4 +1,4 @@
-/** Cost ratchets (CAMT-90). Never changes billing. */
+/** Cost ratchets (CAMT-90). */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -204,7 +204,7 @@ export function costMetricSeeds(repoRoot, nowIso, registry = null) {
     baseEntry({
       id: 'cost-vercel-team',
       name: 'Vercel team spend',
-      measures: 'Vercel team billed cycle spend',
+      measures: 'Vercel team billed spend',
       current: vercel.billedUsd ?? null,
       target: vercel.budgetUsd ?? null,
       budget: vercel.budgetUsd ?? null,
@@ -238,7 +238,7 @@ export function costMetricSeeds(repoRoot, nowIso, registry = null) {
     baseEntry({
       id: 'cost-ci-minutes',
       name: 'CI minutes',
-      measures: 'GitHub Actions Linux and macOS minutes',
+      measures: 'GHA Linux+macOS minutes',
       current: ciCurrent,
       target: ciBudget,
       budget: ciBudget,
@@ -283,7 +283,7 @@ function dailyCostSeeds(snap, at, registry) {
     ['cost-summer-blob-ops', 'Summer Blob ops', 'operations', 'summerBlobOps'],
     [
       'cost-cdn-observability-usd',
-      'CDN plus observability $/day',
+      'CDN+obs $/day',
       'usd',
       'cdnObservabilityUsd',
     ],
