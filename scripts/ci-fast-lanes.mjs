@@ -491,7 +491,7 @@ export const SOURCE_GUARDS = Object.freeze([
     // entries, outbound/paid loops without Tim approval, duplicate sources and bad tactics fail.
     id: 'growth-registry',
     command:
-      'pnpm exec vitest --root scripts --config vitest.config.mts run lib/__tests__/growth-registry.test.mjs lib/__tests__/growth-tactics.test.mjs',
+      'pnpm exec vitest --root scripts --config vitest.config.mts run lib/__tests__/growth-activation.test.mjs lib/__tests__/growth-loop-contract.test.mjs lib/__tests__/growth-registry.test.mjs lib/__tests__/growth-tactics.test.mjs',
     inputs:
       /^(?:canon\/growth-(?:loops|experiments|tactics)\.jsonl|canon\/growth-tactic-sources\.json|docs\/growth\/TACTICS\.md|scripts\/growth-tactics\.mjs|scripts\/lib\/(?:growth-(?:registry|tactics)\.mjs|__tests__\/growth-(?:registry|tactics)\.test\.mjs))$/u,
     prOnly: false,
@@ -589,7 +589,7 @@ export const SOURCE_GUARDS = Object.freeze([
   Object.freeze({
     // Registry, prose drift, spelling; policy: docs/design-system/anti-slop-rules.json.
     id: 'anti-slop',
-    command: `node scripts/anti-slop/run.mjs validate && node scripts/anti-slop/brand-name.mjs && node scripts/anti-slop/attribution-copy.mjs && node scripts/anti-slop/dead-doc-paths.mjs && node scripts/anti-slop/design-rule-homes.mjs && node scripts/anti-slop/rulebook.mjs && node --test --test-concurrency=1 --test-isolation=none scripts/anti-slop/anti-slop.test.mjs scripts/anti-slop/rsi-prevention/contract.test.mjs scripts/anti-slop/docs-first.test.mjs scripts/anti-slop/dead-doc-paths.test.mjs scripts/anti-slop/design-rule-homes.test.mjs scripts/anti-slop/surface-literals.test.mjs scripts/anti-slop/founder-feedback.test.mjs scripts/anti-slop/attribution-copy.test.mjs scripts/anti-slop/rulebook.test.mjs scripts/design/pen-draft-lint.test.mjs`,
+    command: `node scripts/anti-slop/run.mjs validate && node scripts/anti-slop/brand-name.mjs && node scripts/anti-slop/attribution-copy.mjs && node scripts/anti-slop/dead-doc-paths.mjs && node scripts/anti-slop/prose-ratchet.mjs && node scripts/anti-slop/design-rule-homes.mjs && node scripts/anti-slop/rulebook.mjs && node --test --test-concurrency=1 --test-isolation=none scripts/anti-slop/anti-slop.test.mjs scripts/anti-slop/rsi-prevention/contract.test.mjs scripts/anti-slop/docs-first.test.mjs scripts/anti-slop/dead-doc-paths.test.mjs scripts/anti-slop/prose-ratchet.test.mjs scripts/anti-slop/design-rule-homes.test.mjs scripts/anti-slop/surface-literals.test.mjs scripts/anti-slop/founder-feedback.test.mjs scripts/anti-slop/attribution-copy.test.mjs scripts/anti-slop/rulebook.test.mjs scripts/design/pen-draft-lint.test.mjs`,
     inputs: /./u,
     prOnly: false,
   }),
@@ -1068,7 +1068,7 @@ export const DERIVED_SCRIPT_CONTRACTS = discoverScriptContracts(
 export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   ...DERIVED_SCRIPT_CONTRACTS.node,
   'scripts/agent-identity-parity.test.mjs',
-  'scripts/skill-evals/receipt.test.mjs scripts/skill-evals/live-outcome.test.mjs scripts/skill-evals/release.test.mjs',
+  'scripts/skill-evals/receipt.test.mjs scripts/skill-evals/live-outcome.test.mjs scripts/skill-evals/release.test.mjs scripts/skill-evals/ab-blind.test.mjs',
   'scripts/actions-runway/report.test.mjs',
   'scripts/skill-packs/catalog.test.mjs scripts/skill-packs/contract.test.mjs scripts/skill-packs/pins.test.mjs scripts/skill-packs/removal.test.mjs scripts/skill-packs/risk.test.mjs',
   'scripts/lib/__tests__/vitest-source-shard.test.mjs scripts/lib/__tests__/vitest-source-shard-integration.test.mjs',
@@ -1109,7 +1109,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/lib/__tests__/wins-measure.test.mjs',
   'scripts/lib/__tests__/wins-store.test.mjs scripts/lib/__tests__/wins-merge-event.test.mjs scripts/lib/__tests__/wins-summer-loop.test.mjs',
   'scripts/pr-open.test.mjs scripts/pr-open-evidence.test.mjs scripts/pr-open-priority.test.mjs',
-  'scripts/pr-open-win.test.mjs scripts/pr-body-lint.test.mjs',
+  'scripts/pr-open-win.test.mjs scripts/pr-body-lint.test.mjs scripts/agent-pr-review-gate.test.mjs',
   'scripts/done-check.test.mjs',
   'scripts/lib/__tests__/sources-of-truth.test.mjs',
   'scripts/invariants/duplicate-literals.test.mjs',
@@ -1148,7 +1148,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   ...TEST_PLANNER_CONTRACT_TESTS,
   '.claude/hooks/post-task-validate.test.mjs',
   '.claude/hooks/prod-db-session-guard.test.mjs .claude/hooks/session-budget.test.mjs .claude/hooks/pretool-guards.test.mjs ops/agent-policy/portable-hooks.test.mjs ops/agent-policy/portable-hooks-failures.test.mjs scripts/agent/codex-context-event.test.mjs',
-  'scripts/agent-context/agents-split-gate.test.mjs scripts/agent-context/check.test.mjs scripts/agent-context/retired-mcp-guard.test.mjs scripts/agent-context/first-attempt-invariants.test.mjs',
+  'scripts/agent-context/agents-split-gate.test.mjs scripts/agent-context/check.test.mjs scripts/agent-context/retired-mcp-guard.test.mjs scripts/agent-context/connector-first-check.test.mjs scripts/agent-context/first-attempt-invariants.test.mjs',
   'scripts/agent-context/memory.test.mjs scripts/agent/fix-claim.test.mjs',
   'scripts/agent/pen-native-semantic-manifest-contract.test.mjs',
   'scripts/agent/pen-registry-audit.test.mjs scripts/agent/pen-workspace-profiles.test.mjs scripts/agent/pen-workspace-authority-alignment.test.mjs',
@@ -1176,7 +1176,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/company-assets/company-assets.test.mjs',
   'scripts/deprecation-clearance.test.mjs',
   'scripts/security-advisory-intake.test.mjs scripts/security-advisory-intake.renewal.test.mjs',
-  'scripts/security-advisory-intake.close-scan.test.mjs',
+  'scripts/security-advisory-intake.close-scan.test.mjs scripts/security-advisory-canceled.test.mjs',
   'scripts/sonar-token-validation.test.mjs',
   'scripts/design-authority-guard.test.mjs',
   'scripts/evals/artist-identity.test.mjs',
@@ -1272,7 +1272,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/lib/__tests__/canonical-json.test.mjs',
   'scripts/lib/__tests__/format-biome-json.test.mjs',
   'scripts/lib/__tests__/flake-ledger-workflow.test.mjs scripts/lib/__tests__/stripe-staging-webhook.test.mjs',
-  'scripts/lib/__tests__/linear-cooldown.test.mjs',
+  'scripts/lib/__tests__/linear-cooldown.test.mjs scripts/lib/__tests__/linear-usage.test.mjs',
   'scripts/lib/__tests__/policy-gate-liveness.test.mjs',
   'scripts/lib/observability-fingerprint.test.mjs',
   'scripts/logo-asset-normalization.test.mjs',
@@ -1318,7 +1318,7 @@ export const DEPRECATION_COVERAGE_COMMAND =
 export const ASSURANCE_MATRIX_COVERAGE_COMMAND =
   'node --test --experimental-test-coverage --test-coverage-include=scripts/invariants/assurance-matrix.mjs --test-coverage-lines=90 --test-coverage-branches=55 --test-coverage-functions=100 scripts/invariants/assurance-matrix.test.mjs';
 export const PR_OPEN_COVERAGE_COMMAND =
-  'node --test --experimental-test-coverage --test-coverage-include=scripts/pr-open.mjs --test-coverage-lines=90 --test-coverage-branches=75 --test-coverage-functions=90 scripts/pr-open.test.mjs scripts/pr-open-evidence.test.mjs scripts/pr-open-win.test.mjs scripts/pr-open-priority.test.mjs scripts/pr-body-lint.test.mjs';
+  'node --test --experimental-test-coverage --test-coverage-include=scripts/pr-open.mjs --test-coverage-lines=90 --test-coverage-branches=75 --test-coverage-functions=90 scripts/pr-open.test.mjs scripts/pr-open-evidence.test.mjs scripts/pr-open-win.test.mjs scripts/pr-open-priority.test.mjs scripts/pr-body-lint.test.mjs scripts/agent-pr-review-gate.test.mjs';
 
 export const SCRIPT_CONTRACT_NODE_COMMAND = `${PR_OPEN_COVERAGE_COMMAND} && ${DEPRECATION_COVERAGE_COMMAND} && ${CODEX_BOOTSTRAP_COVERAGE_COMMAND} && ${ASSURANCE_MATRIX_COVERAGE_COMMAND} && node --import tsx --test --test-isolation=none scripts/content-os/project.test.mts scripts/lib/__tests__/lesson-analysis.test.mjs && pnpm --filter @jovie/copy exec vitest run --config vitest.config.mts transport.test.ts judge.test.ts && ${scriptContractNodeArgs(
   SCRIPT_CONTRACT_NODE_TESTS.filter(
@@ -1471,7 +1471,7 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/ratchet-core.test.mjs',
   'scripts/lib/__tests__/domain-expiry.test.mjs',
   'scripts/lib/__tests__/ai-routing-drift.test.mjs',
-  'scripts/lib/__tests__/credentials-registry.test.mjs',
+  'scripts/lib/__tests__/credentials-registry.test.mjs scripts/lib/__tests__/credentials-registry-runway8768.test.mjs',
   'scripts/lib/__tests__/credentials-spend-check.test.mjs',
   'scripts/lib/__tests__/lanes-linear-status.test.mjs',
   'scripts/lib/__tests__/spend-expiry-status.test.mjs',
@@ -2926,7 +2926,8 @@ export async function runStructural(opts = {}) {
     'node --test --experimental-test-coverage --test-coverage-include=.github/scripts/vercel-on-demand-ledger.mjs --test-coverage-lines=90 --test-coverage-branches=80 --test-coverage-functions=90 .github/scripts/vercel-on-demand-ledger.test.mjs',
     'node --test --experimental-test-coverage --test-coverage-include=.github/scripts/controller-quota-replay.mjs --test-coverage-lines=90 --test-coverage-branches=80 --test-coverage-functions=80 .github/scripts/controller-quota-replay.test.mjs',
     'node --test --experimental-test-coverage --test-coverage-include=.github/scripts/vercel-build-queue.mjs --test-coverage-lines=95 --test-coverage-branches=85 --test-coverage-functions=100 .github/scripts/vercel-build-queue.test.mjs',
-    'node --test --experimental-test-coverage --test-coverage-include=.github/scripts/staging-release-source.mjs --test-coverage-lines=100 --test-coverage-branches=95 --test-coverage-functions=100 .github/scripts/staging-release-source.test.mjs .github/scripts/staging-golden-path-terminal.test.mjs',
+    'node --test --experimental-test-coverage --test-coverage-include=.github/scripts/staging-release-source.mjs --test-coverage-lines=100 --test-coverage-branches=95 --test-coverage-functions=100 .github/scripts/staging-release-source.test.mjs .github/scripts/staging-release-source-superseded.test.mjs .github/scripts/staging-golden-path-terminal.test.mjs',
+    'node --test --experimental-test-coverage --test-coverage-include=.github/scripts/production-superseded-catchup.mjs --test-coverage-include=.github/scripts/production-lag-guard.mjs --test-coverage-lines=90 --test-coverage-branches=80 --test-coverage-functions=90 .github/scripts/production-superseded-catchup.test.mjs .github/scripts/production-lag-guard.test.mjs',
     'node --test --experimental-test-coverage --test-coverage-include=.github/scripts/staging-supersession-policy.mjs --test-coverage-lines=95 --test-coverage-branches=80 --test-coverage-functions=90 .github/scripts/staging-supersession-policy.test.mjs',
     DELIVERY_CONTROLLER_COVERAGE_COMMAND,
     OFFLINE_FAILURE_COVERAGE_COMMAND,
@@ -2964,7 +2965,7 @@ export async function runStructural(opts = {}) {
     'node .github/scripts/quarantine-ledger.mjs validate',
     'python3 .github/scripts/test-security-suppression-audit.py',
     'COVERAGE_FILE="${RUNNER_TEMP:-/tmp}/jovie-closure-health.coverage" python3 -m coverage run --branch scripts/fleet-gate/tests/closure-health.test.py && COVERAGE_FILE="${RUNNER_TEMP:-/tmp}/jovie-closure-health.coverage" python3 -m coverage report --include="*/scripts/fleet-gate/closure_health.py" --show-missing --precision=2 --fail-under=85',
-    'COVERAGE_FILE="${RUNNER_TEMP:-/tmp}/jovie-gem-priority-gate.coverage" python3 -m coverage run --branch scripts/fleet-gate/tests/gem-priority-gate.test.py && COVERAGE_FILE="${RUNNER_TEMP:-/tmp}/jovie-gem-priority-gate.coverage" python3 -m coverage report --include="*/scripts/fleet-gate/gem-priority-gate.py" --show-missing --precision=2 --fail-under=84',
+    'COVERAGE_FILE="${RUNNER_TEMP:-/tmp}/jovie-gem-priority-gate.coverage" python3 -m coverage run --branch scripts/fleet-gate/tests/gem-priority-gate.test.py && python3 scripts/fleet-gate/tests/observe-main-pagination.test.py && COVERAGE_FILE="${RUNNER_TEMP:-/tmp}/jovie-gem-priority-gate.coverage" python3 -m coverage report --include="*/scripts/fleet-gate/gem-priority-gate.py" --show-missing --precision=2 --fail-under=84',
     'COVERAGE_FILE="${RUNNER_TEMP:-/tmp}/jovie-fleet-admission.coverage" python3 -m coverage run --branch scripts/fleet-gate/tests/test_fleet_admission_receipt.py && COVERAGE_FILE="${RUNNER_TEMP:-/tmp}/jovie-fleet-admission.coverage" python3 -m coverage report --include="*/scripts/fleet-gate/fleet_admission_receipt.py" --show-missing --precision=2 --fail-under=74',
     'node --test --experimental-test-coverage --test-coverage-include=scripts/backlog-orchestrator/shipping-lead-gate.mjs --test-coverage-lines=95 --test-coverage-branches=80 --test-coverage-functions=95 scripts/backlog-orchestrator/__tests__/shipping-lead-gate.test.mjs',
     'node --test --experimental-test-coverage --test-coverage-include=scripts/backlog-orchestrator/summer-shipping-lead-contract.mjs --test-coverage-lines=95 --test-coverage-branches=80 --test-coverage-functions=95 scripts/backlog-orchestrator/__tests__/summer-shipping-lead-contract.test.mjs',

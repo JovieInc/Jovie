@@ -2992,13 +2992,15 @@ class TerminalPreservationTest(unittest.TestCase):
         self.assertEqual(shell.calls, [])
         self.assertEqual(lane.posted, [])
 
-    def test_atomic_reentry_preserves_other_rows_and_rejects_changed_target(self):
+    @patch.object(runner, "sh", new_callable=Shell)
+    def test_atomic_reentry_preserves_other_rows_and_rejects_changed_target(self, shell):
         target = pr(sha='h1', merge='DIRTY', kinds=['conflict'], labels=['lane-fix-exhausted'])
         old = {'sha': 'h0', 'count': 2, 'endedAt': NOW - 1}
         other = {'sha': 'other', 'count': 1, 'at': NOW}
         path = self.host.state / 'fix-attempts.json'
         self.state('fix-attempts.json', {'5': old, '9': other})
         self.assertTrue(events.charge_reentry(runner, path, target, old, 'devin', NOW))
+        self.assertTrue(shell.made("gh", "api"))
         saved = json.loads(path.read_text())
         self.assertEqual(saved['9'], other)
         self.assertEqual(saved['5']['reentry']['fromGeneration']['head'], 'h0')

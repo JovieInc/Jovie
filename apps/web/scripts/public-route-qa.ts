@@ -12,6 +12,7 @@ import {
   type ResolvedPublicSurfaceSpec,
   resolvePublicSurfaceManifest,
 } from '@/tests/e2e/utils/public-surface-manifest';
+import { syntheticBrowser } from '../../../scripts/lib/synthetic-browser.cjs';
 import { resetPublicRouteQaOutput } from './public-route-qa-output';
 
 type PublicQaStatus = 'pass' | 'fail';
@@ -245,10 +246,12 @@ async function main() {
   let context: Awaited<ReturnType<typeof browser.newContext>> | undefined;
 
   try {
-    context = await browser.newContext({
-      baseURL: BASE_URL,
-      storageState: { cookies: [], origins: [] },
-    });
+    context = await browser.newContext(
+      syntheticBrowser({
+        baseURL: BASE_URL,
+        storageState: { cookies: [], origins: [] },
+      })
+    );
 
     const filterTerms = FILTER.split(',')
       .map(term => term.trim())

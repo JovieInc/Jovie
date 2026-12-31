@@ -1091,8 +1091,8 @@ describe('performance budgets guard', () => {
         { bootstrapOrigin }
       )
     ).resolves.toEqual([cookie]);
-
     expect(fixture.newContext).toHaveBeenCalledWith({
+      extraHTTPHeaders: { 'x-synthetic-monitoring': 'playwright' },
       storageState: { cookies: [], origins: [] },
     });
     expect(bootstrapOrigin).toHaveBeenCalledWith(PROTECTED_DEPLOYMENT_URL);

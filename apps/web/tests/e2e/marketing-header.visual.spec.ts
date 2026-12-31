@@ -27,16 +27,8 @@ test('marketing routes share the approved header and full footer @smoke', async 
         'marketing-glass'
       );
       const logo = header.getByTestId('site-logo-link');
-      await expect(logo.locator('svg')).toHaveCount(1);
-      // Temporary (JOV-17949): the homepage keeps its mark until its saved
-      // pictures can be redrawn.
-      const showsMark = path === '/';
-      await expect(logo.locator('[data-wordmark-master]')).toHaveCount(
-        showsMark ? 0 : 1
-      );
-      await expect(logo.locator('[data-brand-mark-size]')).toHaveCount(
-        showsMark ? 1 : 0
-      );
+      await expect(logo.locator('.jovie-wordmark')).toHaveCount(1);
+      await expect(logo.locator('[data-brand-mark-size]')).toHaveCount(0);
 
       const primaryNavigation = page.getByRole('navigation', {
         name: 'Primary Navigation',
@@ -58,8 +50,11 @@ test('marketing routes share the approved header and full footer @smoke', async 
         expect(sheet?.width).toBe(width);
         expect(sheet?.y).toBeGreaterThanOrEqual(0);
       }
-      const customers = navigation.getByRole('link', { name: 'Customers' });
-      await expect(customers).toHaveAttribute('href', '/solutions/artists');
+      const customers = navigation.getByRole('link', {
+        name: 'Artists',
+        exact: true,
+      });
+      await expect(customers).toHaveAttribute('href', '/artist-profiles');
       if (width !== 390) {
         await logo.focus();
         await page.keyboard.press('Tab');
@@ -72,7 +67,7 @@ test('marketing routes share the approved header and full footer @smoke', async 
       await expect(pricing).toBeVisible();
       if (path === '/pricing')
         await expect(pricing).toHaveAttribute('aria-current', 'page');
-      if (path === '/solutions/artists')
+      if (path === '/artist-profiles')
         await expect(customers).toHaveAttribute('aria-current', 'page');
       await expect(
         navigation.getByRole('link', { name: claim.label })

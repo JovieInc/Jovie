@@ -132,14 +132,14 @@ export function registerProfileTabAdmissionTests() {
       await swipe(page, -200, { y: (box?.y ?? 0) + (box?.height ?? 0) / 2 });
       await expectPane(page, 'tour');
       expect(new URL(page.url()).searchParams.get('mode')).toBe('tour');
-      // The next pane rests below the 22px gap under the folded tabs.
+      // The next pane rests below the 28px gap under the folded tabs.
       const strip = await page
         .locator('.profile-tab-strip')
         .evaluate(element => element.getBoundingClientRect().bottom);
       const paneTop = await page
         .getByTestId('profile-tab-pane-tour')
         .evaluate(element => element.getBoundingClientRect().top);
-      expect(Math.abs(paneTop - strip - 22)).toBeLessThanOrEqual(2);
+      expect(Math.abs(paneTop - strip - 28)).toBeLessThanOrEqual(2);
 
       await swipe(page, 200);
       await expectPane(page, 'listen');

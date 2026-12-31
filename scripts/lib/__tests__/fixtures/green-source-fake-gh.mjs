@@ -79,6 +79,14 @@ if (head === 'pr checks') {
   process.exit(0);
 }
 
+if (head.startsWith('api repos/JovieInc/Jovie/') && process.env.SOURCE_PROOF) {
+  const proof = JSON.parse(process.env.SOURCE_PROOF);
+  const page = proof[args[1]];
+  if (!page) process.exit(1);
+  emitJson(page);
+  process.exit(0);
+}
+
 if (head === 'api graphql') {
   if (query.includes('pullRequests(states:OPEN')) {
     const nonDraft = Number(process.env.FAKE_NON_DRAFT_OPEN || '0');

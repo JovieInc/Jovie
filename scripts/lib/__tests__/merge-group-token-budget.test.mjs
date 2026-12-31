@@ -110,6 +110,12 @@ const LEDGER = {
     kind: 'git-auth',
     greenGroupCalls: 0,
   },
+  // Up to two Contents API reads when the marketing DOM lane is selected.
+  'ci-visual-marketing-dom/Read heading allowances from the immutable comparison base':
+    {
+      kind: 'marketing-visual-gated',
+      greenGroupCalls: 0,
+    },
   'ci-merge-group-admission/Require live queue membership and external admission checks':
     // scripts/lib/merge-group-admission.mjs (machinery) owns this budget.
     { kind: 'owned', greenGroupCalls: 0 },

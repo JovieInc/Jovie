@@ -31,6 +31,7 @@ export async function captureFirstTouchEnvelope(
   try {
     if (req.method !== 'GET' && req.method !== 'HEAD') return;
     if (req.nextUrl.pathname.startsWith('/api/')) return;
+    if (req.nextUrl.pathname.startsWith('/playlists/draft/')) return;
 
     const existing = req.cookies.get(FIRST_TOUCH_COOKIE)?.value;
     if (await openFirstTouchEnvelope(existing)) return;

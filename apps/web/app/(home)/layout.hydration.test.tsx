@@ -41,7 +41,8 @@ describe('(home) layout hydration', () => {
     pathnameRef.current = pathname;
     const ui = await HomeLayout({ children: <p>hero</p> });
     const { container, unmount } = render(ui);
-    const html = container.innerHTML;
+    // Generated ids count up per mount here; hydration matches them itself.
+    const html = container.innerHTML.replace(/_r_\w+?_/g, '');
     unmount();
     return html;
   }
@@ -78,7 +79,8 @@ describe('(home) layout hydration', () => {
       const { container, unmount } = render(
         await FreshLayout({ children: <p>hero</p> })
       );
-      const html = container.innerHTML;
+      // Generated ids count up per mount here; hydration matches them itself.
+      const html = container.innerHTML.replace(/_r_\w+?_/g, '');
       unmount();
       return html;
     }

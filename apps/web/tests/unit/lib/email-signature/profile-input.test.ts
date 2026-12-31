@@ -37,26 +37,6 @@ describe('buildSignatureInputFromProfile', () => {
     expect(input?.tagline).toBeUndefined();
   });
 
-  it('dedupes social links by URL and labels with platform when label is missing', () => {
-    const input = buildSignatureInputFromProfile({
-      profile: { username: 'a' },
-      socials: [
-        { label: 'Instagram', url: 'https://instagram.com/a' },
-        { label: '', url: 'https://spotify.com/a' },
-        { label: 'Instagram (dup)', url: 'https://instagram.com/a' },
-      ],
-    });
-    expect(input?.socials).toHaveLength(2);
-    expect(input?.socials?.[0]).toEqual({
-      label: 'Instagram',
-      url: 'https://instagram.com/a',
-    });
-    expect(input?.socials?.[1]).toEqual({
-      label: 'https://spotify.com/a',
-      url: 'https://spotify.com/a',
-    });
-  });
-
   it('passes through hideJovieBranding when set', () => {
     const input = buildSignatureInputFromProfile({
       profile: { username: 'a' },

@@ -176,6 +176,27 @@ const webLane =
   /^(?:Unit Tests \(.+\)|(?:Build \+ Layout|Ovie Build|Ovie Typecheck) \(combined\))$/;
 const nativeLane =
   /^(?:Mac Build \+ Test|iOS Fast Unit \+ Coverage) \(combined\)$/;
+const fastRollup = 'Require every ci-fast lane group to pass';
+const fastPrerequisites = new Set([
+  'Lockfile Specifier Preflight',
+  'Merge-group Dependency Workspace',
+]);
+
+function skippedLaneNotice(all, failed) {
+  const skipped = all.some(
+    input =>
+      input.conclusion === 'skipped' &&
+      (input.name === 'ci-fast (typecheck)' ||
+        /^ci-fast \(remaining shard .+\/3\)$/.test(input.name))
+  );
+  if (!skipped) return;
+  for (const job of failed) {
+    if (!fastPrerequisites.has(job.name)) continue;
+    const [step] = failureSteps([job]);
+    if (step) return { job: job.name, line: `Failing step: ${step}` };
+  }
+}
+
 const REPORTERS = new Map([
   [
     'Join exact lane results',
@@ -195,10 +216,7 @@ const REPORTERS = new Map([
       nativeLane.test(name) ||
       /^Storybook Surface Matrix \(combined\)(?: \(\d+\))?$/.test(name),
   ],
-  [
-    'Require every ci-fast lane group to pass',
-    name => /^ci-fast \(.+\)$/.test(name),
-  ],
+  [fastRollup, name => /^ci-fast \(.+\)$/.test(name)],
   [
     'Require every remaining shard to pass',
     name => /^ci-fast \(remaining shard \d+\/\d+\)$/.test(name),
@@ -228,7 +246,11 @@ const denial =
 const retryError =
   /^\[queue-checkout\] .+ failed after \d+ attempt\(s\)(?:; refusing to validate incomplete inputs\.)?$|^Process completed with exit code 75\.$/;
 const transport =
-  /^(?:fatal:|error:|git-retry).*(?:early EOF|connection (?:reset|timed out)|could not resolve host|RPC failed|HTTP (?:500|502|503|504)|returned error: 5\d\d|remote end hung up unexpectedly|unexpected disconnect|index-pack failed)/i;
+  /^(?:fatal:|error:|git-retry).*(?:early EOF|connection (?:reset|timed out)|could not resolve host|failed to connect to \S+ port \d+|RPC failed|HTTP (?:500|502|503|504)|returned error: 5\d\d|remote end hung up unexpectedly|unexpected disconnect|index-pack failed)/i;
+
+// actions/checkout ends a failed fetch with the git process line, not a code.
+const exitSummary =
+  /^(?:Process completed with exit code (?:1|124|128)\.|The process '\S*\/git' failed with exit code 128)$/;
 
 export function checkoutTransportOnly(log) {
   if (!log) return false;
@@ -247,7 +269,7 @@ export function checkoutTransportOnly(log) {
     if (retryError.test(error) || transport.test(error)) retry = true;
     else if (
       (body !== error || /^(?:error|fatal):/i.test(body)) &&
-      !/^Process completed with exit code (?:1|124|128)\.$/.test(error)
+      !exitSummary.test(error)
     )
       return false;
   }
@@ -287,7 +309,11 @@ export function blockingJobs(all, readLog) {
       const upstream = failed.filter(
         input => input !== job && reads(input.name)
       );
-      if (!upstream.length) return unknown;
+      if (!upstream.length) {
+        if (job.name !== 'ci-fast' || step !== fastRollup) return unknown;
+        const ownerNotice = skippedLaneNotice(all, failed);
+        return ownerNotice ? { ...unknown, ownerNotice } : unknown;
+      }
       pending.push(...upstream);
     }
   }

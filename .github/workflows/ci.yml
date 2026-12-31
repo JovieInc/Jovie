@@ -1622,6 +1622,23 @@ jobs:
       # module-level certification state (output root, taste baseline) that
       # stays sequential for deterministic DOM evidence. Job-level parallelism
       # against the homepage and marketing-routes siblings is the speedup.
+      - name: Read heading allowances from the immutable comparison base
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || needs.ci-path-changes.outputs.path_diff_base_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          root="repos/$GITHUB_REPOSITORY/contents/apps/web/tests/e2e"
+          names=$(node packages/api-client/cli.ts gh --priority default -- api "$root?ref=$BASE_SHA" --jq '.[].name')
+          file=marketing-headings.baseline.json
+          if grep -Fxq "$file" <<< "$names"; then
+            node packages/api-client/cli.ts gh --priority default -- api -H 'Accept: application/vnd.github.raw+json' "$root/$file?ref=$BASE_SHA" > "$RUNNER_TEMP/$file"
+            echo "HEADING_BASELINE_BASE=$RUNNER_TEMP/$file" >> "$GITHUB_ENV"
+          else
+            # Only the migration from the retired two-route check can seed debt.
+            grep -Fxq marketing-heading-layout.spec.ts <<< "$names"
+          fi
       - name: Certify marketing route DOM invariants
         if: needs.ci-path-changes.outputs.run_marketing_dom == 'true'
         run: |
@@ -1648,13 +1665,16 @@ jobs:
             pnpm exec playwright test tests/product-screenshots/route-dom-certification.spec.ts \
               --config=playwright.config.screenshots.ts --project=screenshots \
               --workers=1 --retries=0 --reporter=line \
-              -g 'deliberate-red|certifies every marketing route'
+              -g 'deliberate-red|certifies every marketing route|marketing heading matrix'
         env:
           BASE_URL: http://localhost:3230
           CI: 'true'
           EXPECTED_COMMIT_SHA: ${{ github.sha }}
           ROUTE_DOM_CERTIFICATION_SCOPE: marketing
           ROUTE_DOM_CERTIFICATION_OUTPUT_DIR: test-results/route-dom-certification
+          # Merge queue: smoke/PR-scoped heading matrix only (full sitemap is
+          # marketing-heading-matrix-full.yml on main + nightly clock).
+          MARKETING_HEADING_MATRIX_SCOPE: pr
           DATABASE_URL: postgresql://localhost/noop
           NEXT_PUBLIC_APP_URL: http://localhost:3230
           NEXT_PUBLIC_BETTER_AUTH_URL: http://localhost:3230
@@ -2334,6 +2354,17 @@ jobs:
         if: github.event_name == 'merge_group' && matrix.shard == 3
         working-directory: apps/web
         run: node ../../.github/scripts/guard-playwright-artifacts.mjs --run -- timeout 120s pnpm exec playwright test --config tests/e2e/signup/playwright.config.ts
+      - name: Compare signup screen medians with the committed ceilings
+        if: github.event_name == 'merge_group' && matrix.shard == 3
+        working-directory: apps/web
+        env:
+          BASE_SHA: ${{ github.event.merge_group.base_sha }}
+        run: |
+          set -euo pipefail
+          changed="$(git diff --no-renames --name-only "$BASE_SHA" HEAD -- . ../../packages)"
+          if grep -qiE 'signup|sign-up|onboarding|homepage|/start/|auth|billing|checkout|payment|stripe|claim|waitlist|performance-(route-manifest|budgets-guard)' <<< "$changed"; then
+            pnpm exec tsx scripts/performance-budgets-guard.ts --signup "$BASE_SHA"
+          fi
       # Runs while the background cheap lanes finish instead of after them
       # (~55-105s of idle await in merge groups). Fail-fast is kept: a non-zero
       # cheap-lane status stops new structural commands (web reads its own web

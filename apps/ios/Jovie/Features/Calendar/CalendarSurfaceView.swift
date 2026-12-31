@@ -6,6 +6,7 @@ struct CalendarSurfaceView: View {
   let response: MobileActionLoopCalendarResponse?
   let isLoading: Bool
   let isOffline: Bool
+  var savedAt: Date?
   let onRetry: () async -> Void
   let onAskJovie: (String) -> Void
 
@@ -19,7 +20,9 @@ struct CalendarSurfaceView: View {
     }
     .accessibilityIdentifier("calendar-surface")
     .safeAreaInset(edge: .bottom, spacing: 0) {
-      if !isEmpty && !showsRetry {
+      if isOffline, response != nil {
+        JovieBar(state: .offline(SavedContentAge.fact("This is", from: savedAt)), ask: { EmptyView() })
+      } else if !isEmpty && !showsRetry {
         Button("Ask Jovie") {
           if let response { onAskJovie(response.chatPrompt) }
         }
@@ -41,8 +44,8 @@ struct CalendarSurfaceView: View {
         .foregroundStyle(JovieColor.textPrimary)
 
       Text(headerSubtitle)
-        .font(JovieFont.body(size: 13, weight: isOffline ? .regular : .medium))
-        .foregroundStyle(isOffline ? JovieColor.textTertiary : JovieColor.textSecondary)
+        .font(JovieFont.body(size: 13, weight: .medium))
+        .foregroundStyle(JovieColor.textSecondary)
         .frame(maxWidth: .infinity, minHeight: 18, alignment: .leading)
         .opacity(headerSubtitle.trimmingCharacters(in: .whitespaces).isEmpty ? 0 : 1)
         .accessibilityHidden(headerSubtitle.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -50,9 +53,6 @@ struct CalendarSurfaceView: View {
   }
 
   private var headerSubtitle: String {
-    if isOffline {
-      return "Offline — showing cached calendar when available."
-    }
     if let pending = response?.pendingReviewCount, pending > 0 {
       return "\(pending) pending review"
     }

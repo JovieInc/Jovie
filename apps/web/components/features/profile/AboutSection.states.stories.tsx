@@ -57,6 +57,18 @@ const longContact: PublicContact = {
   channels: [{ type: 'email', encoded: 'bW9va0BleGFtcGxlLmNvbQ==' }],
 };
 
+/** No bio yet: one sentence built from the songs on the page. */
+export const BioFromSongs: Story = {
+  args: {
+    artist: {
+      ...PROFILE_STORY_ARTIST,
+      tagline: undefined,
+      song_bio:
+        'Tim White’s singles include Seaside Heights, Tomorrow Sounds and Never Say A Word.',
+    },
+  },
+};
+
 /** Long content: a multi-paragraph bio, long metadata and a long contact. */
 export const LongContentBio: Story = {
   args: {

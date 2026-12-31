@@ -230,6 +230,35 @@ export function capAdmission(
   return { ...verdict, exemption: null, mode: 'lane' };
 }
 
+export function readySlot(pr, health, self, open) {
+  if (
+    capExemption({
+      ...pr,
+      author: pr.author?.login,
+      branch: pr.headRefName,
+      labels: pr.labels.nodes,
+    })
+  )
+    return null;
+  if (!health || !self) {
+    if (!labelNames(pr.labels.nodes).includes(CAP_LABEL))
+      return flatAdmission(pr, open, OPEN_PR_CAP);
+  }
+  if (!self || !self.open || self.isDraft) {
+    return {
+      allowed: false,
+      reason: 'lane-unknown',
+      lane: 'unknown',
+      message: 'No live ready admission record',
+    };
+  }
+  const stats = health.lanes[self.lane];
+  const seat = stats.slots.findIndex(slot => slot.number === self.number);
+  if (seat >= 0 && seat < stats.budget) return null;
+  const verdict = openLaneAdmission(self, health);
+  return verdict.allowed ? null : verdict;
+}
+
 /** GraphQL through any gh-compatible runner. @param {RunGh} runGh */
 export function graphqlVia(runGh) {
   return (query, variables) => {
@@ -337,6 +366,21 @@ export function backstop(event, runGh, log = console.log) {
     restOpen: () => restOpenPrs(runGh),
   });
   if (verdict.allowed || !REDRAFT_REASONS.includes(verdict.reason)) {
+    if (verdict.allowed && labelNames(live.labels).includes(CAP_LABEL)) {
+      const cleared = runGh([
+        'pr',
+        'edit',
+        String(number),
+        '--remove-label',
+        CAP_LABEL,
+        '--repo',
+        CAP_REPOSITORY,
+      ]);
+      if (cleared.status !== 0)
+        throw new Error(
+          `open-pr-cap: could not clear admission label on #${number}`
+        );
+    }
     log(
       verdict.allowed
         ? `open-pr-cap: #${number} admitted (${verdict.exemption ?? `${verdict.lane ? `${verdict.lane} ` : ''}${verdict.count}/${verdict.cap}`})`
@@ -352,7 +396,9 @@ export function backstop(event, runGh, log = console.log) {
     throw new Error(
       `open-pr-cap: could not redraft #${n}: ${(undo.stderr || '').trim()}`
     );
-  runGh(['pr', 'edit', n, '--add-label', CAP_LABEL, ...repo]);
+  const marked = runGh(['pr', 'edit', n, '--add-label', CAP_LABEL, ...repo]);
+  if (marked.status !== 0)
+    throw new Error(`open-pr-cap: could not record admission on #${n}`);
   const comments = runGh([
     'api',
     `repos/${CAP_REPOSITORY}/issues/${n}/comments?per_page=100`,
@@ -410,15 +456,14 @@ export function cli(
   argv = process.argv.slice(2),
   runGh = runGhCli,
   log = console.log,
-  stdin = () => readFileSync(0, 'utf8')
+  stdin = () => readFileSync(0, 'utf8'),
+  readEvent = () =>
+    JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'))
 ) {
   const [cmd, ...rest] = argv;
   if (cmd === 'backstop') {
-    const event = JSON.parse(
-      readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8')
-    );
-    backstop(event, runGh, log);
-    return 0;
+    const result = backstop(readEvent(), runGh, log);
+    return result.action === 'flag' ? 1 : 0;
   }
   if (cmd === 'admit') {
     const number = rest[rest.indexOf('--pr') + 1];

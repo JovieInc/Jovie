@@ -22,9 +22,9 @@
   "dependencies": {
     "@opentelemetry/api": "1.10.0",
     "@vercel/blob": "2.9.0",
-    "ai": "7.0.173",
+    "ai": "7.1.20",
     "braintrust": "3.44.0",
-    "eve": "1.6.0",
+    "eve": "1.31.0",
     "just-bash": "3.6.0",
     "microsandbox": "0.7.15",
     "zod": "4.6.7"

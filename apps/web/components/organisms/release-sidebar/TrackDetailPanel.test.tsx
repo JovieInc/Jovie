@@ -32,6 +32,28 @@ const track: TrackForDetail = {
 };
 
 describe('TrackDetailPanel', () => {
+  it('offers a next step instead of a private address', () => {
+    const visitorBlocker = {
+      message: 'Profile private. Check your claim.',
+      href: '/claim?state=status',
+    };
+    render(
+      <TrackDetailPanel
+        track={{ ...track, visitorBlocker }}
+        releaseTitle='Night Ferry'
+        onBack={vi.fn()}
+      />
+    );
+    expect(screen.getByText(visitorBlocker.message)).toHaveAttribute(
+      'href',
+      visitorBlocker.href
+    );
+    expect(
+      screen.queryByRole('button', {
+        name: /copy (smart|track|tip|share) link/i,
+      })
+    ).toBeNull();
+  });
   it('renders the back button labelled with the release title', () => {
     render(
       <TrackDetailPanel

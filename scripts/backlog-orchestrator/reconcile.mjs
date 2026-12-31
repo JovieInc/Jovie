@@ -3,6 +3,7 @@
  */
 
 import * as classifier from './classifier.mjs';
+import { activeLinearCooldown } from './linear-client.mjs';
 import { routeTriageIssue, triageOwnershipDecision } from './triage-router.mjs';
 
 export function buildReconcileReceipt({ issues, isDryRun, results }) {
@@ -62,6 +63,8 @@ export async function reconcileIssues({
   isDryRun = false,
   backlogStateId = null,
   todoStateId = null,
+  rethrowCooldown = false,
+  now = Date.now,
 }) {
   const results = [];
   for (const snapshot of issues) {
@@ -157,6 +160,7 @@ export async function reconcileIssues({
         result.mutated = true;
       }
     } catch (error) {
+      if (rethrowCooldown && activeLinearCooldown(error, now())) throw error;
       result.errors.push(error.message);
       result.reason = error.message;
     }

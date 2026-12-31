@@ -131,8 +131,19 @@ can approve the current head in GitHub, or attest the same receipt in a
 commented GitHub review and in the PR body. Use
 `<!-- skill-pack-review/v1 {"reviewer":"<login or model>","head":"<sha>","verdict":"approve"} -->`
 for a review, or `<!-- jovie-skill-eval-receipt/v1 {"skill":"<pack>","head":"<sha>","verdict":"earns-its-place"} -->`
-for each evaluated pack. Independent review is required for manifest changes
+for each evaluated pack. A second agent may review a version update instead of a
+person (Tim, Dec 27 2026): the PR is jovie-bot's, every touched pack keeps its
+source and only moves to a newer `ref`, and Capy's app reviews the exact head
+with `<!-- skill-pack-agent-review/v1 {"reviewer":"<model>","author":"<model or script that wrote it>","head":"<sha>","packs":["<pack>"],"verdict":"approve"} -->`.
+The reviewer first compares the changed pack files with that upstream revision and
+refuses on any edit the PR does not explain. New sources, new paths and our own
+edits to a pack still need a person.
+Independent review is required for manifest changes
 that alter pack definitions or update pins without changing their vendored content.
+
+Jovie-owned skill and rule prose uses the blind A/B harness in
+`scripts/skill-evals/ab-blind.mjs` (JOV-18435). Ship only when B beats A on the fixed
+task set without red-case regression; attach `jovie-skill-rule-ab-receipt/v1` on the PR.
 
 Engineering agents may install third-party Agent Skills via the [`vercel-labs/skills`](https://github.com/vercel-labs/skills) CLI (`npx skills add | find | update`). The Jovie-owned discovery fork at `.claude/skills/find-skills/SKILL.md` is the canonical entry point for "find me a skill that does X" workflows. It is intentionally not lock-managed, so `skills update` cannot replace Jovie's safety policy with the upstream global-install workflow. External skills remain pinned in `skills-lock.json` at the repo root.
 

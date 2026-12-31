@@ -311,14 +311,28 @@ export function grownBudgetNumbers(budgets, ancestor, now = new Date()) {
     }
     return undefined;
   };
-  return budgetNumbers(budgets).flatMap(([key, next]) => {
-    const prev = ceilingFor(key);
-    return prev !== undefined &&
-      next > prev &&
-      !gateWeakeningOverrideApplies(budgets.raises?.[key], now)
-      ? [`${key} grew ${prev} -> ${next}`]
-      : [];
-  });
+  // Screens in the same document share the same initial JS. Preserve the
+  // route baseline even if a time-limited override is present.
+  const signup = new Set(
+    ['/start', '/waitlist', '/onboarding/checkout', '/billing/success'].map(
+      path => 'firstLoad.baselines.' + path
+    )
+  );
+  const current = new Map(budgetNumbers(budgets));
+  const missing = Array.from(signup)
+    .filter(key => previous.has(key) && !current.has(key))
+    .map(key => key + ' must keep its signup budget');
+  return missing.concat(
+    budgetNumbers(budgets).flatMap(([key, next]) => {
+      const prev = ceilingFor(key);
+      return prev !== undefined &&
+        next > prev &&
+        (signup.has(key) ||
+          !gateWeakeningOverrideApplies(budgets.raises?.[key], now))
+        ? [`${key} grew ${prev} -> ${next}`]
+        : [];
+    })
+  );
 }
 
 /**

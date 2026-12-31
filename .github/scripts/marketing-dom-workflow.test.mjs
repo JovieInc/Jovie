@@ -123,6 +123,7 @@ test('split lane builds selected marketing inputs once and certifies them with e
   assert.equal(cert.continueOnError ?? cert['continue-on-error'], undefined);
   assert.equal(cert.env.EXPECTED_COMMIT_SHA, '${{ github.sha }}');
   assert.equal(cert.env.ROUTE_DOM_CERTIFICATION_SCOPE, 'marketing');
+  assert.equal(cert.env.MARKETING_HEADING_MATRIX_SCOPE, 'pr');
   assert.match(cert.run, /--retries=0/);
   assert.match(cert.run, /--workers=1/);
   assert.match(cert.run, /guard-playwright-artifacts\.mjs"? --run/);
@@ -273,14 +274,24 @@ test('PR visual review lane runs the same exact marketing route spec on PRs, uns
       'source "$GITHUB_WORKSPACE/.github/scripts/pr-visual-run-pair.sh"'
     )
   );
+  const concurrentPair = capture.run.includes(
+    'run_pr_visual_pair certify_marketing_dom capture_marketing_routes'
+  );
+  const serialWithHeadings =
+    capture.run.includes('[ "${CHECK_HEADINGS:-}" = true ]') &&
+    capture.run.includes('certify_marketing_dom') &&
+    capture.run.includes('capture_marketing_routes');
   assert.ok(
-    capture.run.includes(
-      'run_pr_visual_pair certify_marketing_dom capture_marketing_routes'
-    )
+    concurrentPair || serialWithHeadings,
+    'marketing capture must pair or serialize DOM + route suites'
+  );
+  const suiteStart = capture.run.indexOf(
+    concurrentPair
+      ? 'run_pr_visual_pair certify_marketing_dom'
+      : 'certify_marketing_dom'
   );
   assert.ok(
-    capture.run.indexOf('git clean -fd') <
-      capture.run.indexOf('run_pr_visual_pair certify_marketing_dom'),
+    capture.run.indexOf('git clean -fd') < suiteStart,
     'exact-head cleanup must finish before either suite starts'
   );
   const stepNames = lane.steps.map(step => step.name);
@@ -315,4 +326,39 @@ test('PR visual review lane runs the same exact marketing route spec on PRs, uns
     routeSuite,
     /guard-playwright-artifacts\.mjs" --run --\s*\\?\s+pnpm exec playwright test/
   );
+  assert.match(
+    capture.run,
+    /write-pr-heading-matrix-env\.ts/,
+    'PR heading matrix must scope routes via write-pr-heading-matrix-env.ts'
+  );
+  assert.match(
+    capture.run,
+    /MARKETING_HEADING_MATRIX_\*\)/,
+    'PR heading matrix must export scoped env in-step for Playwright'
+  );
+});
+test('full heading matrix runs post-merge on main and nightly, not merge-queue full scope', () => {
+  const workflow = load(
+    readFileSync(
+      new URL(
+        '../workflows/marketing-heading-matrix-full.yml',
+        import.meta.url
+      ),
+      'utf8'
+    )
+  );
+  const job = workflow.jobs['full-matrix'];
+  assert.ok(job);
+  assert.equal(job.env?.MARKETING_HEADING_MATRIX_SCOPE, undefined);
+  const run = job.steps.find(
+    s => s.name === 'Run full marketing heading matrix'
+  );
+  assert.ok(run);
+  assert.equal(run.env.MARKETING_HEADING_MATRIX_SCOPE, 'full');
+  assert.match(run.run, /-g 'marketing heading'/);
+  const ci = load(source);
+  const cert = ci.jobs['ci-visual-marketing-dom'].steps.find(
+    s => s.name === 'Certify marketing route DOM invariants'
+  );
+  assert.equal(cert.env.MARKETING_HEADING_MATRIX_SCOPE, 'pr');
 });

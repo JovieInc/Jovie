@@ -32,6 +32,28 @@ vi.mock('next/navigation', () => ({
 describe('HomeCatalogOverview', () => {
   beforeEach(() => pushMock.mockReset());
 
+  it('explains a private release instead of opening its address', () => {
+    render(
+      <HomeCatalogOverview
+        catalog={{
+          ...HOME_CATALOG_FIXTURE,
+          lead: {
+            ...HOME_CATALOG_FIXTURE.lead,
+            visitorBlocker: {
+              message: 'Page private. Add a cover',
+              href: '/app/library',
+            },
+          },
+        }}
+      />
+    );
+    expect(screen.queryByText('Open Page')).toBeNull();
+    expect(screen.getByRole('link', { name: /Add a cover/ })).toHaveAttribute(
+      'href',
+      '/app/library'
+    );
+  });
+
   it('leads with the artist’s own release and its real numbers', async () => {
     const { container } = render(
       <HomeCatalogOverview catalog={HOME_CATALOG_FIXTURE} />

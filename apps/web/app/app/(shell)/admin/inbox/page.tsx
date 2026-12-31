@@ -1,10 +1,8 @@
-import { Button } from '@jovie/ui';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { OvieInbox } from '@/components/features/admin/hud/OvieInbox';
+import { InboxViews } from '@/components/features/admin/inbox-views/InboxViews';
 import { AdminPage } from '@/components/features/admin/layout/AdminPage';
 import { ReviewInboxPilotWorkbench } from '@/components/features/admin/review-inbox/ReviewInboxPilotWorkbench';
-import { APP_ROUTES } from '@/constants/routes';
 import { requireCurrentAdminPageAccess } from '@/lib/admin/page-access';
 import { REVIEW_INBOX_PILOT_TENANT } from '@/lib/ovie/review-inbox/contract';
 
@@ -32,11 +30,7 @@ export default async function InboxPage({
       title='Operator Inbox'
       testId='founder-inbox-page'
       layout={pilotEnabled ? 'document' : 'workspace'}
-      actions={
-        <Button asChild variant='ghost' size='sm'>
-          <Link href={APP_ROUTES.ADMIN_DESIGN_REVIEW}>Design Review</Link>
-        </Button>
-      }
+      actions={<InboxViews value='decisions' />}
     >
       {pilotEnabled ? <ReviewInboxPilotWorkbench /> : null}
       {reviewItem ? null : (

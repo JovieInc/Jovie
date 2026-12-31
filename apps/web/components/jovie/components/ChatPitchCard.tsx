@@ -47,7 +47,7 @@ function PitchEditor({
     limit,
   } = option;
   const [draft, setDraft] = useState<DraftText>(edit ?? original);
-  const [count, setCount] = useState(edit?.count ?? 0);
+  const [count, setCount] = useState(edit?.count);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<Action | 'copy' | null>(null);
   const [folded, setFolded] = useState(false);
@@ -81,7 +81,7 @@ function PitchEditor({
     draft.subjectLine !== original.subjectLine || draft.body !== original.body;
   const tooLong =
     draft.body.length > 2000 || (draft.subjectLine?.length ?? 0) > 120;
-  const exhausted = count >= REWRITE_LIMIT;
+  const exhausted = count !== undefined && count >= REWRITE_LIMIT;
   const service = provider ? getDspLabel(provider) : label;
 
   function persist(next: DraftText, action?: Action) {

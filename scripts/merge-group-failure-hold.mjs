@@ -1748,10 +1748,10 @@ async function main(argv) {
         : undefined,
       ownerNotice:
         blocker === 'unknown'
-          ? {
+          ? (selection.ownerNotice ?? {
               job: 'unknown',
               line: 'Could not identify which job blocked PR Ready.',
-            }
+            })
           : readOwnerNotice(
               selection.causes ?? jobs,
               failedSteps.includes(INSTRUCTION_CONTRACT_STEP)

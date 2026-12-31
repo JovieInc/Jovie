@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
+import { syntheticBrowser } from '../../scripts/lib/synthetic-browser.cjs';
 import {
   assertAuthCapture,
   captureFixturePersona,
@@ -32,6 +33,7 @@ import { watchDeadInternalRoutes } from './pr-visual-capture-first-party-status.
 import { runFooterInteractionProof } from './pr-visual-capture-footer.mjs';
 import { enforceShellGeometryRatchet } from './pr-visual-capture-geometry-ratchet.mjs';
 import { prepareLaunchCapture } from './pr-visual-capture-launch.mjs';
+import { dropLockedFrameNoise } from './pr-visual-capture-locked-frames.mjs';
 import {
   assertCaptureResponse,
   assertCaptureSurface,
@@ -182,7 +184,6 @@ try {
       evidence: { screenshot: artifactPath, trace: null },
     };
     Object.assign(handle, { result, actions });
-
     if (!eyes && failureCount >= CIRCUIT_BREAKER_FAILURES) {
       result.error = `Circuit breaker opened after ${failureCount} scripted capture failures.`;
       return result;
@@ -193,12 +194,14 @@ try {
     let tracingStarted = false;
     let failureRecorded = false;
     try {
-      context = await browser.newContext({
-        viewport,
-        colorScheme: 'dark',
-        deviceScaleFactor: 1,
-        serviceWorkers: 'block',
-      });
+      context = await browser.newContext(
+        syntheticBrowser({
+          viewport,
+          colorScheme: 'dark',
+          deviceScaleFactor: 1,
+          serviceWorkers: 'block',
+        })
+      );
       handle.context = context;
       actions.push('create-isolated-browser-context');
       if (eyes) {
@@ -392,10 +395,10 @@ try {
         /Welcome back|Continue with Google/.test(pageText)
       )
         throw new Error('Captured app route rendered sign-in shell');
-      const blockingFailures = blockingCaptureRuntimeFailures(runtimeFailures, {
-        route,
-        baseUrl,
-      });
+      const blockingFailures = await dropLockedFrameNoise(
+        page,
+        blockingCaptureRuntimeFailures(runtimeFailures, { route, baseUrl })
+      );
       if (blockingFailures.length > 0)
         throw new Error(
           `Captured route emitted runtime failures: ${JSON.stringify(sanitizeRuntimeFailures(blockingFailures))}`
@@ -490,9 +493,7 @@ if (validationFailures.length > 0) {
     JSON.stringify({ ok: false, failures: validationFailures }, null, 2)
   );
   console.error('Visual capture validation failed:');
-  for (const failure of validationFailures) {
-    console.error(`- ${failure}`);
-  }
+  for (const failure of validationFailures) console.error(`- ${failure}`);
   process.exitCode = 1;
 }
 

@@ -61,6 +61,8 @@ import {
   deriveIntentLevel,
   inferDeviceType,
   mergeAudienceTags,
+  resolveAudienceIntent,
+  trafficTags,
   trimHistory,
 } from '../lib/audience-utils';
 
@@ -583,8 +585,7 @@ export async function POST(request: NextRequest) {
             memberVisits: existing?.visits ?? 0,
             memberConversions: actionCount,
           });
-          const effectiveAudienceTags =
-            botResult.isBot || velocityBotResult.isBot ? ['bot'] : [];
+          const effectiveAudienceTags = trafficTags(velocityBotResult);
           const mergedTags = mergeAudienceTags(
             existing?.tags,
             effectiveAudienceTags
@@ -671,7 +672,7 @@ export async function POST(request: NextRequest) {
                 lastSeenAt: now,
                 updatedAt: now,
                 engagementScore: updatedScore,
-                intentLevel: updatedIntent,
+                intentLevel: resolveAudienceIntent(updatedIntent, mergedTags),
                 geoCity: geoCityValue,
                 geoCountry: geoCountryValue,
                 deviceType: normalizedDevice,
@@ -697,7 +698,7 @@ export async function POST(request: NextRequest) {
                 lastSeenAt: now,
                 ...profileVisitWrite(isBotAudienceMember, 'insert'),
                 engagementScore: updatedScore,
-                intentLevel: updatedIntent,
+                intentLevel: resolveAudienceIntent(updatedIntent, mergedTags),
                 geoCity: geoCityValue,
                 geoCountry: geoCountryValue,
                 deviceType: normalizedDevice,
@@ -763,7 +764,7 @@ export async function POST(request: NextRequest) {
                     lastSeenAt: now,
                     updatedAt: now,
                     engagementScore: racedScore,
-                    intentLevel: racedIntent,
+                    intentLevel: resolveAudienceIntent(racedIntent, racedTags),
                     geoCity: resolvedGeoCity ?? racedMember.geoCity ?? null,
                     geoCountry:
                       resolvedGeoCountry ?? racedMember.geoCountry ?? null,

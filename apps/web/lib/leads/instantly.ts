@@ -13,6 +13,8 @@ interface PushLeadParams {
    * Review metadata only. Approval never grants delivery permission.
    */
   approvedCopy: OutboundCopy & { readonly revision: string };
+  /** When true, the claim URL carries loop UTMs for growth attribution. */
+  readonly tracked?: boolean;
 }
 
 /** Terminal policy refusal; contains no recipient, copy or credentials. */

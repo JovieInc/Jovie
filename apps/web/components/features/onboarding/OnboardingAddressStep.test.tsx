@@ -77,6 +77,8 @@ describe('OnboardingAddressStep', () => {
   });
 
   it('says a taken address is taken and offers two free ones', async () => {
+    const analytics = await import('@/lib/analytics/signup-funnel-client');
+    const setup = vi.spyOn(analytics, 'trackSetupOnce');
     check.answers.mira = {
       data: {
         available: false,
@@ -87,11 +89,19 @@ describe('OnboardingAddressStep', () => {
     const { container } = render(<Step handle='mira' onConfirm={onConfirm} />);
     expect(status()).toHaveTextContent('Somebody has that one. These are free');
     expect(field()).toBeInvalid();
+    expect(setup).not.toHaveBeenCalledWith(
+      expect.objectContaining({ reason: 'address_taken' })
+    );
     expect(screen.getAllByTestId('onboarding-address-offer')).toHaveLength(2);
     await expectNoA11yViolations(container);
     await userEvent.keyboard('{Enter}');
     await userEvent.click(next());
     expect(onConfirm).not.toHaveBeenCalled();
+    expect(setup).toHaveBeenCalledWith({
+      step: 'address_shown',
+      reason: 'address_taken',
+    });
+    setup.mockRestore();
     expect(field()).toHaveFocus();
 
     await userEvent.click(screen.getByRole('button', { name: 'mira2' }));

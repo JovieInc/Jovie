@@ -148,9 +148,8 @@ describe('GET /api/billing/status', () => {
     expect(data.plan).toBe('pro');
     expect(data.stripeCustomerId).toBe('cus_123');
     expect(data.stripeSubscriptionId).toBe('sub_123');
-    expect(response.headers.get('Cache-Control')).toBe(
-      'private, max-age=60, stale-while-revalidate=300'
-    );
+    // A browser copy would keep saying Free, and offer Pro, right after paying.
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
   });
 
   it('returns 503 when billing lookup fails (not silent downgrade)', async () => {

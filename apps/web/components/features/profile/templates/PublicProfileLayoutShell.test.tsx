@@ -28,6 +28,16 @@ const commonProps = {
 };
 
 describe('PublicProfileLayoutShell', () => {
+  it('omits the accent on a plain backdrop', () => {
+    render(
+      <PublicProfileLayoutShell
+        {...commonProps}
+        isDesktopLayout={false}
+        showCoverAccent={false}
+      />
+    );
+    expect(screen.queryByTestId('profile-cover-accent-line')).toBeNull();
+  });
   it('paints one cover-lit accent line on the stage (JOV-14241)', () => {
     render(
       <PublicProfileLayoutShell {...commonProps} isDesktopLayout={false} />

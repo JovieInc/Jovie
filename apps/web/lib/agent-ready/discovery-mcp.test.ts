@@ -77,8 +77,15 @@ describe('agent discovery matches the real music MCP contract', () => {
           CallToolResultSchema
         );
         expect(result.isError).toBe(true);
-        expect(result.structuredContent).toEqual({
-          error: { code: 'INVALID_INPUT', retryable: false },
+        expect(result.structuredContent).toMatchObject({
+          error: {
+            code: 'INVALID_INPUT',
+            retryable: false,
+            message: expect.stringMatching(/listed fields/i),
+            fields: expect.arrayContaining([
+              expect.objectContaining({ path: 'id' }),
+            ]),
+          },
         });
       }
       for (const read of Object.values(reads)) {

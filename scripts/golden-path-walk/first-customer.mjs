@@ -3,6 +3,7 @@ import { appendFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { tsImport } from 'tsx/esm/api';
+import { syntheticBrowser } from '../lib/synthetic-browser.cjs';
 import { kinds, stages } from './customer-stops.mjs';
 
 const web = createRequire(
@@ -424,11 +425,13 @@ export async function checkGuestPage(guest, snap, handle, artist, publicPage) {
 async function guestProfile(viewport, snap, handle, artist, publicPage) {
   const browser = await web('playwright').chromium.launch();
   try {
-    const guest = await browser.newPage({
-      viewport,
-      serviceWorkers: 'block',
-      extraHTTPHeaders: { 'x-synthetic-monitoring': 'prod-cert' },
-    });
+    const guest = await browser.newPage(
+      syntheticBrowser({
+        viewport,
+        serviceWorkers: 'block',
+        extraHTTPHeaders: { 'x-synthetic-monitoring': 'prod-cert' },
+      })
+    );
     await guardCustomer(guest, live);
     await guest.route('**/*', route =>
       ['GET', 'HEAD'].includes(route.request().method())

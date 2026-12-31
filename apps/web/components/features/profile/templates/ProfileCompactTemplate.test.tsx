@@ -221,6 +221,7 @@ describe('ProfileCompactTemplate states', () => {
 
     const surface = await screen.findByTestId('profile-compact-surface');
     expect(surface).toBeInTheDocument();
+    expect(within(surface).queryByText(/0 releases/i)).toBeNull();
     expect(screen.queryByText('Never Say A Word')).toBeNull();
     expect(within(surface).queryByTestId('profile-featured-shelf')).toBeNull();
     expect(within(surface).queryByRole('button', { name: 'Home' })).toBeNull();
@@ -311,8 +312,12 @@ describe('ProfileCompactTemplate states', () => {
     renderTemplate({});
 
     const surface = await screen.findByTestId('profile-compact-surface');
+    // CSS shows one of the two: the tab bar's menu on phones, the header's
+    // from md up. jsdom keeps both, so open the phone one.
     await userEvent.click(
-      within(surface).getByRole('button', { name: 'Menu' })
+      within(
+        surface.querySelector('.profile-tab-strip') as HTMLElement
+      ).getByRole('button', { name: 'Menu' })
     );
     await screen.findByRole('button', { name: 'Share Profile' });
     expect(screen.queryByRole('button', { name: /credits/i })).toBeNull();

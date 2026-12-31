@@ -6,6 +6,7 @@ struct InboxSurfaceView: View {
   let response: MobileActionLoopInboxResponse?
   let isLoading: Bool
   let isOffline: Bool
+  var savedAt: Date?
   var workspaceMode: MobileWorkspaceMode = .jovie
   let onRetry: () async -> Void
   let onAskJovie: (String) -> Void
@@ -32,6 +33,11 @@ struct InboxSurfaceView: View {
         }
         .padding(JovieSpacing.large)
       }
+      .safeAreaInset(edge: .bottom, spacing: 0) {
+        if isOffline, response != nil {
+          JovieBar(state: .offline(SavedContentAge.fact("This is", from: savedAt)), ask: { EmptyView() })
+        }
+      }
     }
     .accessibilityIdentifier("inbox-surface")
     .sheet(item: $openedCard) { card in
@@ -57,8 +63,8 @@ struct InboxSurfaceView: View {
         .foregroundStyle(JovieColor.textPrimary)
 
       Text(headerSubtitle)
-        .font(JovieFont.body(size: 13, weight: isOffline ? .regular : .medium))
-        .foregroundStyle(isOffline ? JovieColor.textTertiary : JovieColor.textSecondary)
+        .font(JovieFont.body(size: 13, weight: .medium))
+        .foregroundStyle(JovieColor.textSecondary)
         .frame(maxWidth: .infinity, minHeight: 18, alignment: .leading)
         .opacity(headerSubtitle.trimmingCharacters(in: .whitespaces).isEmpty ? 0 : 1)
         .accessibilityHidden(headerSubtitle.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -66,9 +72,6 @@ struct InboxSurfaceView: View {
   }
 
   private var headerSubtitle: String {
-    if isOffline {
-      return "Offline — showing cached actions when available."
-    }
     if let count = response?.pendingCount {
       if workspaceMode == .ovie {
         return count == 1 ? "1 pending approval" : "\(count) pending approvals"
@@ -85,7 +88,7 @@ struct InboxSurfaceView: View {
 
       if visibleItems.isEmpty {
         JovieEmptyState(
-          artwork: .zero, title: "That’s everything",
+          artwork: .zero(dimmed: false), title: "That’s everything",
           detail: "Jovie puts new things here as they come up."
         )
       } else {
@@ -119,31 +122,30 @@ struct InboxSurfaceView: View {
           }
         }
 
-        Button {
-          onAskJovie(response.chatPrompt)
-        } label: {
-          Text(workspaceMode.askChatLabel)
-            .frame(maxWidth: .infinity)
+        // Asking needs a connection, and the bar already says there is none.
+        if !isOffline {
+          Button {
+            onAskJovie(response.chatPrompt)
+          } label: {
+            Text(workspaceMode.askChatLabel)
+              .frame(maxWidth: .infinity)
+          }
+          .buttonStyle(JoviePillButtonStyle(filled: false))
+          .accessibilityIdentifier(
+            workspaceMode == .ovie ? "inbox-ask-summer" : "inbox-ask-jovie"
+          )
         }
-        .buttonStyle(JoviePillButtonStyle(filled: false))
-        .accessibilityIdentifier(
-          workspaceMode == .ovie ? "inbox-ask-summer" : "inbox-ask-jovie"
-        )
       }
     } else if isLoading {
       skeleton
     } else {
-      VStack(spacing: JovieSpacing.large) {
-        Text("Could not load inbox.")
-          .font(JovieFont.body(size: 16, weight: .medium))
-          .foregroundStyle(JovieColor.textPrimary)
-        Button("Retry") {
+      JovieEmptyState(
+        artwork: .zero(dimmed: true), title: "Inbox didn’t load",
+        detail: "Nothing is lost. Check your connection.",
+        action: .init(label: "Try again", id: "inbox-retry") {
           Task { await onRetry() }
         }
-        .buttonStyle(JoviePillButtonStyle(filled: true))
-        .accessibilityIdentifier("inbox-retry")
-      }
-      .frame(maxWidth: .infinity, minHeight: 220)
+      )
     }
   }
 

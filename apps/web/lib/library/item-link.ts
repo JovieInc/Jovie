@@ -4,7 +4,13 @@ import { publicReleaseBlocker } from '@/lib/profile/public-release-eligibility.s
 
 type ReleaseItem = Pick<
   LibraryReleaseAsset,
-  'id' | 'smartLinkPath' | 'share' | 'status' | 'profileVisibility' | 'itemKind'
+  | 'visitorBlocker'
+  | 'id'
+  | 'smartLinkPath'
+  | 'share'
+  | 'status'
+  | 'profileVisibility'
+  | 'itemKind'
 > &
   Partial<
     Pick<
@@ -62,6 +68,7 @@ export function releaseLinkBlocker(asset: ReleaseItem) {
 }
 
 export function releaseItemLink(asset: ReleaseItem) {
+  if (asset.visitorBlocker) return null;
   if (asset.itemKind && asset.itemKind !== 'release') return null;
   const blocker = releaseLinkBlocker(asset);
   const share = asset.share;

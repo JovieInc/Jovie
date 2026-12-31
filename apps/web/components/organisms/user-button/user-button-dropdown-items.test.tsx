@@ -74,6 +74,10 @@ function renderMenu(params: Partial<BuildDropdownItemsParams> = {}) {
 }
 
 describe('buildDropdownItems menu', () => {
+  it('offers no upgrade for an unresolved plan', () => {
+    renderMenu({ billingStatus: { loading: false, isPro: undefined } });
+    expect(screen.queryByText('Upgrade')).toBeNull();
+  });
   it('names the profile action with the visible account text', () => {
     renderMenu();
     expect(

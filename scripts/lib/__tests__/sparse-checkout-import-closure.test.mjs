@@ -188,7 +188,12 @@ describe('sparse-checkout import closure', () => {
     expect(
       sparseImportGaps(
         REPO_ROOT,
-        ['.github/scripts/staging-release-source.mjs'],
+        [
+          '.github/scripts/staging-release-source.mjs',
+          '.github/scripts/production-superseded-catchup.mjs',
+          '.github/scripts/production-lag-guard.mjs',
+          '.github/scripts/staging-supersession-policy.mjs',
+        ],
         'production release-source'
       )
     ).toEqual([]);

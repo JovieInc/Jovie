@@ -3,6 +3,7 @@
 
 import './HeaderNav.css';
 import { Button, PlainButton } from '@jovie/ui';
+import { JovieWordmark } from '@jovie/ui/brand';
 import { ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import {
@@ -111,6 +112,8 @@ function useDockScrolled(enabled: boolean) {
 export interface HeaderNavCta {
   readonly href: string;
   readonly label: string;
+  /** Puts the action in the phone bar too, beside the menu button. */
+  readonly shortLabel?: string;
 }
 
 export interface HeaderNavLinkItem {
@@ -173,12 +176,14 @@ function PublicAuthActions({
 function HeaderPrimaryAuthLink({
   href,
   label,
+  shortLabel,
   close,
   size = 'marketing',
   className,
 }: Readonly<{
   href: string;
   label: string;
+  shortLabel?: string;
   close?: () => void;
   size?: 'md' | 'marketing' | 'marketing-header';
   className?: string;
@@ -194,8 +199,16 @@ function HeaderPrimaryAuthLink({
         href={href}
         onClick={close}
         prefetch={resolveMarketingAuthPrefetch(href)}
+        aria-label={shortLabel ? label : undefined}
       >
-        {label}
+        {shortLabel ? (
+          <>
+            <span className='lg:hidden'>{shortLabel}</span>
+            <span className='max-lg:hidden'>{label}</span>
+          </>
+        ) : (
+          label
+        )}
       </Link>
     </Button>
   );
@@ -206,14 +219,51 @@ function GlassAuthActions({
   showContactLink = true,
   close,
   hidePublicCta = false,
+  inPhoneBar = false,
 }: Readonly<{
   close?: () => void;
+  /** Beside the phone menu button: the claim alone, by its short label. */
+  inPhoneBar?: boolean;
   publicCta?: HeaderNavCta;
   showContactLink?: boolean;
   hidePublicCta?: boolean;
 }>) {
+  const logIn = (
+    <Button
+      asChild
+      size='marketing-header'
+      variant='ghost'
+      className={cn(inPhoneBar && 'max-lg:hidden')}
+    >
+      <Link href={APP_ROUTES.SIGNIN} prefetch={false} onClick={close}>
+        Log in
+      </Link>
+    </Button>
+  );
+  const primaryAction = hidePublicCta ? null : (
+    <HeaderPrimaryAuthLink
+      href={publicCta.href}
+      label={publicCta.label}
+      size='marketing-header'
+      close={close}
+      className='marketing-glass-header__cta'
+      shortLabel={inPhoneBar ? publicCta.shortLabel : undefined}
+    />
+  );
+
+  // The phone menu closes when an action is pressed. There the main action
+  // leads at full width and Log in sits under it.
+  if (close) {
+    return (
+      <div className='marketing-header-actions marketing-header-actions--sheet'>
+        {primaryAction}
+        {logIn}
+      </div>
+    );
+  }
+
   return (
-    <div className='inline-flex min-h-8 items-center justify-center gap-2 whitespace-nowrap'>
+    <div className='marketing-header-actions'>
       {showContactLink ? (
         <Link
           href={APP_ROUTES.SUPPORT}
@@ -222,20 +272,8 @@ function GlassAuthActions({
           Contact
         </Link>
       ) : null}
-      <Button asChild size='marketing-header' variant='ghost'>
-        <Link href={APP_ROUTES.SIGNIN} prefetch={false} onClick={close}>
-          Log in
-        </Link>
-      </Button>
-      {hidePublicCta ? null : (
-        <HeaderPrimaryAuthLink
-          href={publicCta.href}
-          label={publicCta.label}
-          size='marketing-header'
-          close={close}
-          className='marketing-glass-header__cta'
-        />
-      )}
+      {logIn}
+      {primaryAction}
     </div>
   );
 }
@@ -583,7 +621,19 @@ export function HeaderNav({
                     logoSize={logoSize}
                     logoMarkSize={logoMarkSize}
                     variant={logoVariant}
-                    className='rounded-md'
+                    mark={
+                      isMarketingGlass && logoVariant !== 'icon' ? (
+                        // 16px on a phone; MarketingHeader.css draws it at
+                        // 14px beside the links.
+                        <JovieWordmark height={16} collapsed={isScrolled} />
+                      ) : undefined
+                    }
+                    className={cn(
+                      'rounded-md',
+                      // The small name still answers over a full 44px.
+                      isMarketingGlass &&
+                        'relative before:absolute before:-inset-x-2 before:-inset-y-4'
+                    )}
                   />
                 )}
               </div>
@@ -609,9 +659,14 @@ export function HeaderNav({
               {/* Auth actions */}
               <div
                 className={cn(
-                  isMarketingGlass && hasMobileNavLinks
-                    ? 'hidden items-center gap-1 lg:flex'
-                    : 'flex items-center gap-1',
+                  'items-center gap-1',
+                  // On a phone the bar keeps only a short claim, and only
+                  // while the menu that repeats it is closed.
+                  isMarketingGlass &&
+                    hasMobileNavLinks &&
+                    (!publicCta?.shortLabel || mobileMenuOpen)
+                    ? 'hidden lg:flex'
+                    : 'flex',
                   isHomepagePresentation && 'homepage-header-auth'
                 )}
               >
@@ -619,6 +674,7 @@ export function HeaderNav({
                   <GlassAuthActions
                     hidePublicCta={hidePublicCta}
                     publicCta={publicCta}
+                    inPhoneBar={hasMobileNavLinks && !!publicCta?.shortLabel}
                     showContactLink={showContactLink}
                   />
                 ) : authMode === 'public-static' ? (
