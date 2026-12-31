@@ -706,10 +706,7 @@ function parseArgs(argv) {
   for (let index = 0; index < argv.length; index += 1) {
     const flag = argv[index];
     if (flag === '--file') args.file = true;
-    else if (flag === '--receipt' && argv[index + 1]) {
-      args.receipt = argv[index + 1];
-      index += 1;
-    } else if (
+    else if (
       [
         '--output',
         '--events',
@@ -960,42 +957,43 @@ async function runReceiptDeadman(id, env = process.env) {
   return result.ok ? 0 : 1;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const argv = process.argv.slice(2);
-  if (argv[0] === '--receipt') {
-    process.exitCode = await runReceiptDeadman(argv[1]);
-  } else
-    main()
-      .then(full => {
-        if (!('results' in full) || !Array.isArray(full.results)) return;
-        const criticalStale = full.results.filter(
-          row =>
-            row.critical && row.status === 'stale' && !isQuotaDeferredRow(row)
-        );
-        if (criticalStale.length) {
-          for (const row of criticalStale) {
-            process.stderr.write(
-              `::error title=Critical automation stale::${row.id} (${row.reason})\n`
-            );
-          }
-          process.exitCode = 1;
+if (
+  import.meta.url === pathToFileURL(process.argv[1] ?? '').href &&
+  process.argv[2] === '--receipt'
+) {
+  process.exitCode = await runReceiptDeadman(process.argv[3]);
+} else if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  main()
+    .then(full => {
+      if (!('results' in full) || !Array.isArray(full.results)) return;
+      const criticalStale = full.results.filter(
+        row =>
+          row.critical && row.status === 'stale' && !isQuotaDeferredRow(row)
+      );
+      if (criticalStale.length) {
+        for (const row of criticalStale) {
+          process.stderr.write(
+            `::error title=Critical automation stale::${row.id} (${row.reason})\n`
+          );
         }
-        if (redGate.enforcedRed(full))
-          process.exitCode = 1; // enforcing gate
-        // A quota-deferred run is infrastructure, not a verdict (JOV-9993):
-        // exit 75 like every other github-quota-deferred lane, so a blind
-        // bucket stays visible instead of silently green.
-        else if (
-          process.exitCode !== 1 &&
-          'quotaDeferred' in full &&
-          full.quotaDeferred?.length
-        )
-          process.exitCode = EX_TEMPFAIL;
-      })
-      .catch(error => {
-        process.stderr.write(
-          `automation-liveness: ${error instanceof Error ? error.message : String(error)}\n`
-        );
         process.exitCode = 1;
-      });
+      }
+      if (redGate.enforcedRed(full))
+        process.exitCode = 1; // enforcing gate
+      // A quota-deferred run is infrastructure, not a verdict (JOV-9993):
+      // exit 75 like every other github-quota-deferred lane, so a blind
+      // bucket stays visible instead of silently green.
+      else if (
+        process.exitCode !== 1 &&
+        'quotaDeferred' in full &&
+        full.quotaDeferred?.length
+      )
+        process.exitCode = EX_TEMPFAIL;
+    })
+    .catch(error => {
+      process.stderr.write(
+        `automation-liveness: ${error instanceof Error ? error.message : String(error)}\n`
+      );
+      process.exitCode = 1;
+    });
 }

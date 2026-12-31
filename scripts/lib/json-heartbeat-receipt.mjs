@@ -27,16 +27,7 @@ export function projectJsonHeartbeat(receipt, read) {
   return { ok: true, lastProofAt: value, url: receipt.url };
 }
 
-/**
- * External dead-man for the factory heartbeat.
- *
- * GitHub-hosted Automation Liveness reads the public lanes status gist. Gem
- * cannot hide its own silence: a missing, unreadable, or stale `at` fails
- * closed. No GitHub API call and no new clock.
- *
- * The doctor unavailable view still carries `at` (JOV-9006), so both published
- * schemas count as a readable heartbeat.
- */
+/** Hosted dead-man for the public lanes gist. Unavailable view still carries `at`. */
 
 export const FACTORY_HEARTBEAT_URL =
   'https://gist.githubusercontent.com/itstimwhite/07ec460956451da7632fe852934f21c5/raw/lanes-status.json';
