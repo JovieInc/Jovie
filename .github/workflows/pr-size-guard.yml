@@ -614,10 +614,15 @@ jobs:
 
       - name: Write skill or rule blind A/B CI receipts
         if: steps.ab-gate-policy.outputs.trusted_writer == '1'
+        # Full eval is capped relay calls per scoped file; fail here with a clear
+        # error instead of burning the whole size job timeout (10m).
+        timeout-minutes: 8
         env:
           PR_DIFF_BASE: ${{ steps.pr-merge-base.outputs.sha }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           AB_CI_RECEIPTS_DIR: ${{ runner.temp }}/ab-ci-receipts
+          AB_CI_BUDGET_MS: '420000'
+          AB_CI_RELAY_TIMEOUT_MS: '90000'
           WORKERS_AI_TOKEN: ${{ secrets.GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN }}
           GITHUB_RUN_ID: ${{ github.run_id }}
         run: |

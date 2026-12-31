@@ -15,6 +15,11 @@ import {
   loadFixedTasks,
   planAbRuns,
 } from './ab-blind.mjs';
+import {
+  AbCiBudgetError,
+  assertAbCiBudget,
+  ciAbBudgetDeadlineAt,
+} from './ab-ci-budget.mjs';
 import { createCoveredAbRun } from './ab-covered-run.mjs';
 import { isScopedRevertOnly } from './ab-receipt.mjs';
 import { gitChangedFiles, listScopedChanges } from './ab-scope.mjs';
@@ -57,8 +62,10 @@ export async function writeCiReceipts({
   mkdirSync(outDir, { recursive: true });
   const tasksHash = abTasksDigest(tasks);
   const model = pickModel();
+  const deadlineAt = ciAbBudgetDeadlineAt();
   const written = [];
   for (const path of scoped) {
+    assertAbCiBudget(deadlineAt);
     const { base: textA, head: textB } = textByFile[path];
     let receipt;
     try {
@@ -71,6 +78,7 @@ export async function writeCiReceipts({
           run,
           repeats,
           scope: path,
+          deadlineAt,
         })),
         head,
         tasksHash,
@@ -80,6 +88,14 @@ export async function writeCiReceipts({
         ciRunId: process.env.GITHUB_RUN_ID,
       };
     } catch (error) {
+      if (error instanceof AbCiBudgetError) {
+        error.detail = {
+          ...error.detail,
+          scoped: scoped.length,
+          completed: written.length,
+        };
+        throw error;
+      }
       const message = error instanceof Error ? error.message : String(error);
       if (/metered|covered inference|capacity/i.test(message)) {
         receipt = {
@@ -160,7 +176,18 @@ if (
   import.meta.url === pathToFileURL(resolve(process.argv[1])).href
 ) {
   main(process.argv.slice(2)).catch(error => {
-    console.log(`::error title=skill-rule-ab-ci::${error.message}`);
+    if (error instanceof AbCiBudgetError) {
+      const { budgetMs, completed, scoped: scopeCount } = error.detail ?? {};
+      const detail =
+        scopeCount != null
+          ? ` (${completed ?? 0}/${scopeCount} scoped files)`
+          : '';
+      console.log(
+        `::error title=skill-rule-ab-ci::blind A/B CI budget exceeded${detail}; set AB_CI_BUDGET_MS or reduce scoped files. budgetMs=${budgetMs ?? 'unknown'}`
+      );
+    } else {
+      console.log(`::error title=skill-rule-ab-ci::${error.message}`);
+    }
     process.exitCode = 1;
   });
 }
