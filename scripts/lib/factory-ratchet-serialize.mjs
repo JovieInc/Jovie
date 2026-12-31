@@ -10,6 +10,8 @@ export function serializeRegistry(registry) {
   "schema": ${JSON.stringify(registry.schema)},
   "updatedAt": ${JSON.stringify(registry.updatedAt)},
   "comment": ${JSON.stringify(registry.comment ?? '')},
+  "selfEdit": ${JSON.stringify(registry.selfEdit ?? 'forbidden')},
+  "swarm": ${JSON.stringify(registry.swarm ?? 'held')},
   "missOptions": ${JSON.stringify(registry.missOptions ?? [])},
   "redFlagThreshold": ${JSON.stringify(registry.redFlagThreshold ?? null)},
   "entries": [
@@ -32,6 +34,9 @@ ${lines(emit.namedMetrics, '    ')}
   ],
   "costMetrics": [
 ${lines(emit.costMetrics, '    ')}
+  ],
+  "board": [
+${lines(emit.board, '    ')}
   ],
   "ratchetCount": ${JSON.stringify(emit.ratchetCount)},
   "ratchetForecasts": [

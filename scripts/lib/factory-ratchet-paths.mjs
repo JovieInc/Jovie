@@ -8,6 +8,7 @@ export const REGISTRY_PATH = '.github/factory/ratchets.json';
 export const EMIT_PATH = 'docs/metrics/factory-ratchets-latest.json';
 export const NAMED_METRICS_PATH = 'docs/metrics/factory-named-metrics.json';
 export const COST_METRICS_PATH = 'docs/metrics/factory-cost-metrics.json';
+export const CANDIDATES_PATH = '.github/factory/ratchet-candidates.json';
 export const SHIPPING_SLO_LATEST_PATH = 'docs/metrics/shipping-slo-latest.json';
 export const SHIPPING_SLO_BASELINE_PATH =
   'docs/metrics/shipping-slo-baseline.json';
@@ -28,6 +29,7 @@ export const REQUIRED_FIELDS = Object.freeze([
   'lastUpdated',
   'slaMinutes',
   'kind',
+  'lockRule',
 ]);
 
 export const NAMED_METRIC_IDS = Object.freeze([
