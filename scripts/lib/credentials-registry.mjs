@@ -152,6 +152,7 @@ export function validateSpendLedger(ledger) {
     if (entry.cap && !(entry.cap.amountUsd > 0))
       errors.push(`${entry.id}: cap.amountUsd must be positive`);
     errors.push(...registryRules.spendExpiryStatusErrors(entry));
+    errors.push(...registryRules.billingCycleSnapshotErrors(entry));
   }
   // funding says who pays: `cash`, or `credits` drawn from another entry (the credit pool).
   // Summer reads it to report net cash spend; an entry without it is reported as unknown.
