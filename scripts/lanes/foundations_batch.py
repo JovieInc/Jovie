@@ -193,8 +193,8 @@ def signals_from_report(report: dict) -> list[dict]:
                 + f" PR numbers: {', '.join(str(n) for n in flag.get('numbers') or [])}.",
                 "acceptance": [
                     f"Every open {domain} PR cites a recorded foundation decision, or the batch stays parked",
-                    "No new implementation PRs open in this domain until the foundation is linked",
-                    "A hermetic test fails when 10 unlinked PRs share a domain",
+                    "Doctor writes a factory-signal when the open-PR snapshot shows at least {flag['batchMin']} unlinked PRs in this domain",
+                    "scripts/tests/test_foundations_batch.py encodes the threshold and foundation-link rules (no GitHub required check yet)",
                 ],
                 "metric": {
                     "name": f"unlinked open {domain} PRs",
