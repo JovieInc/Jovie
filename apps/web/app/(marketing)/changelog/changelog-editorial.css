@@ -295,11 +295,25 @@
 .changelog-version-identity {
   /* pen iekBP: Fira Code 80px w650 lh 1.05 ls -2.4 → 48px narrow.
      650 has no registered step; bold (680) is the closest. Mono family
-     resolves to the repo --font-mono stack (Fira Code is not bundled). */
-  font-size: clamp(var(--text-5xl), 5.6vw, 5rem); /* 48px → 80px @1440 */
+     resolves to the repo --font-mono stack (Fira Code is not bundled).
+     Scale against the hero column so long customer titles stay inside the
+     marketing two-line h1 cap at 320px without clipping (changelog matrix). */
+  container-type: inline-size;
+  font-size: clamp(var(--text-2xl), 9cqi, 5rem);
   font-weight: var(--font-weight-bold);
   letter-spacing: -0.03em;
   line-height: 1.05;
+  max-inline-size: 100%;
+  padding-block-end: 0.35em;
+  max-block-size: calc(2 * 1lh + 0.35em);
+}
+
+@media (min-width: 48rem) {
+  .changelog-version-identity {
+    font-size: clamp(var(--text-4xl), 5.6vw, 5rem);
+    padding-block-end: 0.16em;
+    max-block-size: calc(2 * 1lh + 0.16em);
+  }
 }
 
 .changelog-release-title {

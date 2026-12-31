@@ -8,6 +8,22 @@ export function isHtmlDocumentContentType(
   return media === 'text/html' || media === 'application/xhtml+xml';
 }
 
+/** Machine-readable feeds and index files are not painted as HTML documents. */
+export function isNonHtmlDocumentFeedContentType(
+  contentType: string | null | undefined
+): boolean {
+  if (!contentType?.trim()) return false;
+  const media = contentType.split(';', 1)[0]?.trim().toLowerCase() ?? '';
+  return (
+    media === 'application/json' ||
+    media === 'application/feed+json' ||
+    media === 'application/atom+xml' ||
+    media === 'application/rss+xml' ||
+    media === 'application/xml' ||
+    media === 'text/xml'
+  );
+}
+
 export type MarketingHeadingRouteContentTypeProbe = (
   pathname: string
 ) => Promise<string | null>;
@@ -26,7 +42,11 @@ export async function defaultMarketingHeadingContentTypeProbe(
       headers: { Range: 'bytes=0-0' },
     });
   }
-  if (!response.ok) return null;
+  if (!response.ok) {
+    throw new Error(
+      `marketing heading matrix route ${pathname}: HTTP ${response.status} on content-type probe`
+    );
+  }
   return response.headers.get('content-type');
 }
 
@@ -41,7 +61,16 @@ export async function filterMarketingHeadingRoutesByResponseContentType(
 ): Promise<string[]> {
   const results = await mapWithConcurrency(routes, concurrency, async route => {
     const contentType = await probe(route);
-    return isHtmlDocumentContentType(contentType) ? route : null;
+    if (contentType == null) {
+      throw new Error(
+        `marketing heading matrix route ${route}: missing Content-Type on HTML probe`
+      );
+    }
+    if (isHtmlDocumentContentType(contentType)) return route;
+    if (isNonHtmlDocumentFeedContentType(contentType)) return null;
+    throw new Error(
+      `marketing heading matrix route ${route}: expected text/html, got ${contentType}`
+    );
   });
   return results.filter((route): route is string => route != null).sort();
 }

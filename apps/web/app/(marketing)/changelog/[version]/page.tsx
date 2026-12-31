@@ -266,7 +266,7 @@ export default async function ChangelogReleasePage({
           </nav>
 
           <div className='mt-8 flex flex-wrap items-center gap-5'>
-            <h1 className='changelog-version-identity line-clamp-2 font-mono text-primary-token'>
+            <h1 className='changelog-version-identity font-mono text-primary-token text-balance'>
               {title}
             </h1>
             <div className='flex flex-col items-start gap-2'>

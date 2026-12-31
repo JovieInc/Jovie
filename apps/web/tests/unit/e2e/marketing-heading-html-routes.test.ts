@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   filterMarketingHeadingRoutesByResponseContentType,
   isHtmlDocumentContentType,
+  isNonHtmlDocumentFeedContentType,
 } from '../../e2e/utils/marketing-heading-html-routes';
 
 describe('isHtmlDocumentContentType', () => {
@@ -11,6 +12,16 @@ describe('isHtmlDocumentContentType', () => {
     expect(isHtmlDocumentContentType('application/json')).toBe(false);
     expect(isHtmlDocumentContentType('application/feed+json')).toBe(false);
     expect(isHtmlDocumentContentType(null)).toBe(false);
+  });
+});
+
+describe('isNonHtmlDocumentFeedContentType', () => {
+  it('recognizes JSON and XML feed media types', () => {
+    expect(isNonHtmlDocumentFeedContentType('application/feed+json')).toBe(
+      true
+    );
+    expect(isNonHtmlDocumentFeedContentType('application/json')).toBe(true);
+    expect(isNonHtmlDocumentFeedContentType('text/html')).toBe(false);
   });
 });
 
@@ -48,5 +59,23 @@ describe('filterMarketingHeadingRoutesByResponseContentType', () => {
       isHtmlDocumentContentType(types[r] ?? null)
     );
     expect(filtered).toEqual(htmlRoutes.sort());
+  });
+
+  it('throws when a marketing HTML route returns a non-feed content type', async () => {
+    await expect(
+      filterMarketingHeadingRoutesByResponseContentType(
+        ['/pricing'],
+        async () => 'application/pdf'
+      )
+    ).rejects.toThrow(/expected text\/html/);
+  });
+
+  it('throws when the probe omits Content-Type', async () => {
+    await expect(
+      filterMarketingHeadingRoutesByResponseContentType(
+        ['/pricing'],
+        async () => null
+      )
+    ).rejects.toThrow(/missing Content-Type/);
   });
 });

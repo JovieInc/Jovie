@@ -9,6 +9,7 @@ export function measureHeadings() {
   for (const element of scope.querySelectorAll<HTMLElement>(
     `h1,h2,h3,${eyebrow}`
   )) {
+    if (element.closest('[inert], [aria-hidden="true"]')) continue;
     const box = element.getBoundingClientRect();
     if (!element.getClientRects().length || (box.width <= 1 && box.height <= 1))
       continue;
