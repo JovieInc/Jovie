@@ -22,9 +22,10 @@ import { pickModel } from './live.mjs';
 
 export const AB_CI_MANIFEST_SCHEMA = 'jovie-ab-ci-manifest/v1';
 
-function readGitAt(ref, path) {
+function readGitAt(ref, path, { cwd = process.cwd() } = {}) {
   try {
     return execFileSync('git', ['show', `${ref}:${path}`], {
+      cwd,
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'ignore'],
     });
@@ -88,22 +89,26 @@ async function buildScopeReceipt({
   }
 }
 
-function readPair(base, head, path) {
-  return { base: readGitAt(base, path), head: readGitAt(head, path) };
+function readPair(base, head, path, { cwd = process.cwd() } = {}) {
+  return {
+    base: readGitAt(base, path, { cwd }),
+    head: readGitAt(head, path, { cwd }),
+  };
 }
 
 export async function writeCiReceipts({
   base,
   head,
   outDir,
+  cwd = process.cwd(),
   tasks = loadCiAbTasks(loadFixedTasks()),
   repeats = 1,
   run = createCoveredAbRun(),
 }) {
-  const changed = gitChangedFiles(base, head);
+  const changed = gitChangedFiles(base, head, { cwd });
   const scoped = listScopedChanges(changed);
   const textByFile = Object.fromEntries(
-    scoped.map(path => [path, readPair(base, head, path)])
+    scoped.map(path => [path, readPair(base, head, path, { cwd })])
   );
   if (scoped.length === 0) return { action: 'skip', scoped };
   if (isScopedRevertOnly(scoped, textByFile, { base, head })) {
