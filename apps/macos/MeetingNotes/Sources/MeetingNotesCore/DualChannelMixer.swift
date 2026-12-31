@@ -31,11 +31,12 @@ public struct DualChannelMixer: Sendable {
     }
 
     func pad(_ samples: [Float], gain: Float) -> [Float] {
-      guard samples.count < frames else {
-        return samples.map { $0 * gain }
+      var out = [Float]()
+      out.reserveCapacity(frames)
+      for index in 0 ..< frames {
+        let value = index < samples.count ? samples[index] * gain : 0
+        out.append(value)
       }
-      var out = samples.map { $0 * gain }
-      out.append(contentsOf: repeatElement(0, count: frames - samples.count))
       return out
     }
 

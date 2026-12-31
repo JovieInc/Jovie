@@ -1,7 +1,7 @@
 import Foundation
 
 /// Deterministic on-device summary placeholder until Apple Foundation Models / mlx-swift-lm wiring lands.
-public struct LocalSummarizer: Sendable {
+public struct LocalSummarizer: MeetingSummarizer, Sendable {
   public init() {}
 
   public func summarize(

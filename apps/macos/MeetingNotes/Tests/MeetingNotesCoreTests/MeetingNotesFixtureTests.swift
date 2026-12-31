@@ -14,9 +14,9 @@ final class MeetingNotesFixtureTests: XCTestCase {
     defer { try? FileManager.default.removeItem(at: tempDB) }
     let store = try MeetingNotesSQLiteStore(databaseURL: tempDB)
 
-    let started = CFAbsoluteTimeGetCurrent()
+    let started = Date()
     let result = try pipeline.run(title: "Fixture call", audio: audio, store: store)
-    let elapsed = CFAbsoluteTimeGetCurrent() - started
+    let elapsed = Date().timeIntervalSince(started)
     XCTAssertLessThan(elapsed, 6, "Expected ≥10× realtime (<6s for 60s audio), got \(elapsed)s")
 
     XCTAssertTrue(result.segments.contains { $0.speaker == .me })
