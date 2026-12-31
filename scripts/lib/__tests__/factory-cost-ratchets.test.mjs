@@ -99,7 +99,7 @@ describe('factory cost ratchets', () => {
     expect(
       emit.namedMetrics.find(entry => entry.id === 'merges-per-hour-24h')
         ?.target
-    ).toBe(3.5);
+    ).toBe('raise without clean-rate fall');
     const vercel = emit.costMetrics.find(
       entry => entry.id === 'cost-vercel-team'
     );

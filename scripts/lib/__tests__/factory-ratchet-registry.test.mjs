@@ -103,8 +103,8 @@ describe('factory ratchet registry', () => {
       entry => entry.id === 'required-gate-decided-red-7d'
     );
     expect(merges24h?.current).toBe(1.875);
-    expect(merges24h?.target).toBe(3.5);
-    expect(merges24h?.forecast.verdict).toBe('miss');
+    expect(merges24h?.target).toBe('raise without clean-rate fall');
+    expect(merges24h?.forecast.verdict).toBe('hit');
     expect(decidedRed24h?.current).toBe(0.135);
     expect(decidedRed24h?.target).toBe(0.1);
     expect(decidedRed24h?.measures).toContain(

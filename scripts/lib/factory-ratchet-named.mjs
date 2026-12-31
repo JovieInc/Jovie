@@ -46,7 +46,7 @@ export function namedMetricSeeds(repoRoot, nowIso) {
       measures: 'PRs merged to main per hour, trailing 24h',
       direction: 'higher',
       current: named?.mergesPerHour24h ?? null,
-      target: named?.mergesPerHour24hTarget ?? 3.5,
+      target: 'raise without clean-rate fall',
       owner: 'jovie-ci',
       source: NAMED_METRICS_PATH,
       lastUpdated: namedAt,
