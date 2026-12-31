@@ -3,7 +3,11 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { scanFileText } from './connector-first-check.mjs';
+import {
+  cliScanPathArguments,
+  resolveScanPathList,
+  scanFileText,
+} from './connector-first-check.mjs';
 import { loadServiceConnectorRegistry } from './service-connectors.mjs';
 import { validateServiceConnectors } from './validate-service-connectors.mjs';
 
@@ -55,6 +59,29 @@ test('fleet CreateAgent vendor relay is flagged', () => {
     hits.some(h => h.class === 'agent-relay' && h.service === 'linear'),
     hits.map(h => `${h.class}/${h.service}`).join(', ')
   );
+});
+
+test('CLI scan paths include root instruction files', () => {
+  assert.deepEqual(cliScanPathArguments(['AGENTS.md', 'scripts/x.mjs']), [
+    'AGENTS.md',
+    'scripts/x.mjs',
+  ]);
+});
+
+test('CLI scan paths ignore --out and non-scannable files', () => {
+  assert.deepEqual(
+    cliScanPathArguments([
+      'package.json',
+      '--out',
+      'var/out.jsonl',
+      'docs/agents/workflow.md',
+    ]),
+    ['docs/agents/workflow.md']
+  );
+});
+
+test('resolveScanPathList returns empty array when only non-scannable paths given', () => {
+  assert.deepEqual(resolveScanPathList(['package.json'], false), []);
 });
 
 test('official MCP path in same section suppresses browser bypass', () => {
