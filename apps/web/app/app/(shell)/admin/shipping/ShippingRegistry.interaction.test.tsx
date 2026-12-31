@@ -1,34 +1,9 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { shippingRegistryStoryView } from './fixtures/registry-story-view';
 import { ShippingRegistry } from './ShippingRegistry';
 
-const view = {
-  schema: 'jovie.shipping-registry/v1',
-  fetchedAt: '2026-12-31T02:20:00.000Z',
-  registryPath: '.github/factory/ratchets.json',
-  registryEmittedAt: '2026-12-31T01:08:06.181Z',
-  sections: [
-    {
-      id: 'merges',
-      title: 'Merges',
-      source: 'lanes gist',
-      sourceAt: '2026-12-31T02:13:11.000Z',
-      state: 'measured',
-      fields: [
-        {
-          id: 'merges-per-hour-1h',
-          label: 'Merges/h, last hour',
-          value: '6',
-          state: 'measured',
-          source: 'lanes gist mergeThroughput.mergedPerHour',
-          sourceAt: '2026-12-31T02:12:17.000Z',
-          window: 'trailing 1 hour',
-          reason: null,
-        },
-      ],
-    },
-  ],
-};
+const view = shippingRegistryStoryView;
 
 describe('ShippingRegistry', () => {
   afterEach(() => {

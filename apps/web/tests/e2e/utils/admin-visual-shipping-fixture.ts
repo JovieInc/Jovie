@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { shippingRegistryStoryView } from '@/app/app/(shell)/admin/shipping/fixtures/registry-story-view';
 import { unknownProjection } from '@/lib/ovie/shipping-state';
 
 /**
@@ -18,13 +19,7 @@ const measured = (value: number) =>
  * marks it fresh with fixed delivery numbers.
  */
 export function freshShippingRegistry() {
-  return {
-    schema: 'jovie.shipping-registry/v1',
-    fetchedAt: '2099-01-01T12:00:00.000Z',
-    registryPath: '.github/factory/ratchets.json',
-    registryEmittedAt: '2099-01-01T12:00:00.000Z',
-    sections: [],
-  };
+  return shippingRegistryStoryView;
 }
 
 export function freshShippingProjection() {

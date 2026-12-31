@@ -38,6 +38,14 @@ const adminStoryRoutes = new Map([
     'features-admin-contactstablefilters--tag-selected',
   ],
   [
+    'apps/web/app/app/(shell)/admin/shipping/page.tsx',
+    'admin-shipping-shippingregistry--populated',
+  ],
+  [
+    'apps/web/app/app/(shell)/admin/shipping/ShippingRegistry.tsx',
+    'admin-shipping-shippingregistry--populated',
+  ],
+  [
     'apps/web/app/app/(shell)/admin/playlists/page.tsx',
     'admin-playlist-drafts--populated',
   ],

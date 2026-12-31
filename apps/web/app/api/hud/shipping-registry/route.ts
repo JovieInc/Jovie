@@ -6,9 +6,7 @@ import { hasTestAuthSession } from '@/lib/auth/auth-session-cookies';
 import { authorizeHud } from '@/lib/auth/hud';
 import { isTestAuthBypassEnabled } from '@/lib/auth/test-mode';
 import { readShippingRegistry } from '@/lib/ovie/shipping-registry/read.server';
-
 export const runtime = 'nodejs';
-
 function hasSessionCookie(request: NextRequest): boolean {
   try {
     return (
@@ -20,7 +18,6 @@ function hasSessionCookie(request: NextRequest): boolean {
     return true;
   }
 }
-
 export const GET = defineRoute(
   {
     route: '/api/hud/shipping-registry',
@@ -31,13 +28,12 @@ export const GET = defineRoute(
         const auth = await authorizeHud(kioskToken, {
           hasSessionCookie: hasSessionCookie(request),
         });
-        if (!auth.ok) {
+        if (!auth.ok)
           return {
             ok: false,
             status: 401,
             body: { error: 'Unauthorized', state: 'unauthorized' },
           };
-        }
         return { ok: true, auth };
       },
     },

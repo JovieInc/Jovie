@@ -260,6 +260,14 @@ export const pageStories = [
     'apps/web/lib/notifications/client.ts',
     'pages-fan-notifications--subscribe-confirmation',
   ],
+  [
+    'apps/web/.storybook/stories/shipping/ShippingRegistry.stories.tsx',
+    'admin-shipping-shippingregistry--populated',
+  ],
+  [
+    'apps/web/lib/ovie/shipping-registry/refresh-schedule.ts',
+    'admin-shipping-shippingregistry--populated',
+  ],
   // Ovie privacy lock blocks `/app/ov/playlists`; staff draft UI ships in Storybook.
   [
     'apps/web/app/app/(shell)/admin/playlists/page.tsx',
