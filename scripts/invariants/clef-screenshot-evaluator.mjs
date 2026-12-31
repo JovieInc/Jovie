@@ -1,12 +1,8 @@
 #!/usr/bin/env node
+import { syntheticBrowser } from '../lib/synthetic-browser.cjs';
 /**
- * System-1 screenshot evaluator: scores rendered screenshots against the
- * visually checkable DESIGN.md rules with Cloudflare's Clef decision model on
- * Workers AI (image input; Jev is text-only). Advisory: it returns per-rule
- * violation probabilities and pass/fail at fixed thresholds, and a bounded
- * revision loop (at most two revisions, then ship with notes). It never
- * certifies a design; founder taste review is unchanged.
- *
+ * Clef on Workers AI scores visible DESIGN.md violations. Results are advisory.
+ * Allow at most two revisions. Founder review remains unchanged.
  * Usage: see docs/evaluations/clef-screenshot-evaluator.md.
  */
 
@@ -579,12 +575,14 @@ export async function captureViews({
     if (url) {
       for (const vp of viewports) {
         const target = resolveCaptureViewport(vp);
-        const page = await browser.newPage({
-          viewport: { width: target.width, height: target.height },
-          deviceScaleFactor: target.deviceScaleFactor,
-          isMobile: target.isMobile,
-          colorScheme: resolveCaptureColorScheme(colorScheme),
-        });
+        const page = await browser.newPage(
+          syntheticBrowser({
+            viewport: { width: target.width, height: target.height },
+            deviceScaleFactor: target.deviceScaleFactor,
+            isMobile: target.isMobile,
+            colorScheme: resolveCaptureColorScheme(colorScheme),
+          })
+        );
         await page.goto(url, { waitUntil: 'networkidle', timeout: 60_000 });
         if (click) await page.click(click, { timeout: 5_000 }).catch(() => {});
         await page.waitForTimeout(wait);
@@ -603,7 +601,9 @@ export async function captureViews({
 }
 
 async function tileImage(browser, png) {
-  const page = await browser.newPage({ viewport: { width: 64, height: 64 } });
+  const page = await browser.newPage(
+    syntheticBrowser({ viewport: { width: 64, height: 64 } })
+  );
   try {
     await page.setContent(
       `<body style="margin:0;background:#000"><img id="i" src="${toDataUri(png)}"></body>`

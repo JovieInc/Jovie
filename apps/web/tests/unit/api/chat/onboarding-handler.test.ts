@@ -138,8 +138,8 @@ vi.mock('@/lib/onboarding/session', () => ({
       : null,
   encodeSessionCookie: hoisted.encodeSessionCookieMock,
 }));
-
 vi.mock('@/lib/utils/ip-extraction', () => ({
+  extractClientIP: () => '203.0.113.5',
   extractClientIPFromRequest: () => '203.0.113.5',
 }));
 

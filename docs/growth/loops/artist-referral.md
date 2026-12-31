@@ -17,7 +17,7 @@ Join Jovie through a trusted referral from a peer artist (program terms in-produ
 
 ## Front door
 
-`/signup` with referral code, then `/start` for onboarding.
+`/start?ref=` (referral code in query), then onboarding continues on `/start`.
 
 ## Copy template
 
@@ -34,6 +34,16 @@ Admitted referrers earn **50% of subscription revenue** from referred paying art
 ## Guardrail
 
 Monitor **self-referral and duplicate referral abuse** (threshold 0.02). Not a commission spend cap.
+
+## Unit economics
+
+Design-time economics: **Tim's YC agent pressure test is still pending** (`unitEconomicsReviewed` on the contract). Registry mirror: `contract.unitEconomics`.
+
+- **Cost per activated creator (USD):** TODO
+- **Reward or offer cost (USD):** TODO (50% revenue share for 24 months per referred paid sub; uncapped; payouts not wired)
+- **Payback assumptions:** TODO: model referral-driven activated creators vs 50%/24mo commission liability at plan price; YC pressure test pending.
+- **Fraud or abuse cap logic:** Registry guardrail — self-referral or duplicate referral abuse rate ≤ 0.02 (not a per-conversion USD cap).
+- **Plan price used (USD):** TODO
 
 ## Notes
 

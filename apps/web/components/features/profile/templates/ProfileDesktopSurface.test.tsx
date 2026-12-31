@@ -4,7 +4,7 @@ import React from 'react';
 import { renderToString } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { HOMEPAGE_PROFILE_PREVIEW_DRAWER_RELEASES } from '@/components/features/home/homepage-profile-preview-fixture';
-import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
+import { viaJovieHref } from '@/lib/growth/loop-links';
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
 import {
   DISCORD_PROFILE_LINK,
@@ -1142,7 +1142,12 @@ describe('ProfileDesktopSurface', () => {
       within(branding).getByRole('link', { name: /Powered by Jovie/i })
     ).toHaveAttribute(
       'href',
-      `${getClaimProfileIntent().href}&utm_source=profile&utm_artist=${artist.handle}`
+      (() => {
+        const tracked = viaJovieHref('footer', '/start');
+        const url = new URL(tracked, 'https://jov.ie');
+        url.searchParams.set('utm_content', artist.handle);
+        return `${url.pathname}${url.search}`;
+      })()
     );
     // Follows the content instead of pinning to the fold, so short tabs
     // like About leave no empty band above it (viewport sweep).

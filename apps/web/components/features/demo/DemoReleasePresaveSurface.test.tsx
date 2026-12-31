@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
+import { viaJovieHref } from '@/lib/growth/loop-links';
 
 vi.mock('next/image', () => ({
   default: (props: { readonly alt: string; readonly className?: string }) => (
@@ -57,10 +57,7 @@ describe('DemoReleasePresaveSurface', () => {
     expect(badge.className).not.toContain('uppercase');
     expect(
       screen.getByRole('link', { name: /Powered by Jovie/i })
-    ).toHaveAttribute(
-      'href',
-      `${getClaimProfileIntent().href}&utm_source=via_jovie&utm_medium=footer&utm_campaign=via-jovie-footer`
-    );
+    ).toHaveAttribute('href', viaJovieHref('footer', '/start'));
   });
 
   it('uses the shared row for Share in the closed menu', () => {

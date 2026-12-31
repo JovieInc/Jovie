@@ -1,5 +1,6 @@
 import { getCachedAuth } from '@/lib/auth/cached';
 import { publicEnv } from '@/lib/env-public';
+import { referralStartHref } from '@/lib/growth/loop-links';
 import { getOrCreateReferralCode } from '@/lib/referrals/service';
 import { logger } from '@/lib/utils/logger';
 import { ReferralLinkRowView } from './ReferralLinkRowView';
@@ -23,7 +24,7 @@ async function loadReferralCode(): Promise<string | null> {
 export async function ReferralLinkRow() {
   const code = await loadReferralCode();
   const shareUrl = code
-    ? `${publicEnv.NEXT_PUBLIC_APP_URL}/signup?ref=${encodeURIComponent(code)}`
+    ? referralStartHref(publicEnv.NEXT_PUBLIC_APP_URL, code)
     : null;
 
   return <ReferralLinkRowView shareUrl={shareUrl} />;

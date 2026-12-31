@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { syntheticBrowser } from '../../../../scripts/lib/synthetic-browser.cjs';
 import { expect, test } from './setup';
 
 // Anonymous public header: no authenticated session or provider fixture needed.
@@ -247,7 +248,7 @@ test('marketing header contains growing controls without overlapping targets', a
     args: ['--blink-settings=minimumFontSize=40'],
   });
   try {
-    const page = await enlargedBrowser.newPage({ baseURL });
+    const page = await enlargedBrowser.newPage(syntheticBrowser({ baseURL }));
     for (const width of [1440, 1024]) {
       await openHeader(page, width);
       expect(

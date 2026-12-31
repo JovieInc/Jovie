@@ -2504,8 +2504,8 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
 /* One brand footer per profile (walk 2026-11-09): from md up, where the
    "Jovie · Claim yours" footer renders under the card, it already carries the
    Jovie mark, so the in-card "Powered by Jovie" line steps aside instead of
-   stacking a second brand footer above it. Phones keep "Powered by Jovie"
-   (the claim footer is md+ only). */
+   stacking a second brand footer above it. Phones show both the in-card Via
+   Jovie badge and the claim footer when enabled. */
 @media (min-width: 768px) {
   .profile-viewport:has([data-testid="profile-claim-footer"])
     [data-testid="profile-jovie-branding"] {

@@ -67,6 +67,19 @@ const PEOPLE: readonly (readonly [string, string])[] = [
 
 const AUTOMATED: readonly (readonly [string, Record<string, string>])[] = [
   [
+    'Cloud Desktop Chrome',
+    {
+      'x-vercel-forwarded-for': '20.42.1.25',
+      'user-agent': DESKTOP_CHROME.replace('143.0.0.0', '148.0.7778.96'),
+    },
+  ],
+  [
+    'Cloud Lighthouse',
+    { 'x-real-ip': '3.5.140.12', 'user-agent': LIGHTHOUSE_PHONE },
+  ],
+  ['Agent', { 'user-agent': 'Claude-Agent/1.0' }],
+  ['Opt-out', { 'user-agent': DESKTOP_CHROME, cookie: 'jovie_synthetic=1' }],
+  [
     'headless Chrome',
     {
       'user-agent':
@@ -137,6 +150,17 @@ describe('who counts as a fan (JOV-16049)', () => {
   });
   afterEach(() => vi.unstubAllEnvs());
 
+  it.each(['20.42.1.25', '3.5.140.12', '192.0.2.8'])(
+    'counts an ordinary browser even in a data-center city (%s)',
+    async ip => {
+      await send({
+        'x-real-ip': ip,
+        'x-vercel-ip-city': 'Ashburn',
+        'user-agent': DESKTOP_CHROME,
+      });
+      expectCounted();
+    }
+  );
   it.each(PEOPLE)('counts %s', async (_label, userAgent) => {
     await send({ 'user-agent': userAgent });
     expectCounted();
@@ -160,4 +184,20 @@ describe('who counts as a fan (JOV-16049)', () => {
       expectNothingCounted();
     }
   );
+});
+
+it('sets a host-only session cookie that excludes subsequent agent visits', async () => {
+  const { GET } = await import('@/app/api/synthetic/opt-out/route');
+  const response = await GET(
+    new NextRequest('https://jov.ie/api/synthetic/opt-out')
+  );
+  expect(response.headers.get('cache-control')).toContain('no-store');
+  const cookie = response.headers.get('set-cookie') ?? '';
+  expect(cookie).toMatch(
+    /jovie_synthetic=1; Path=\/; Secure; HttpOnly; SameSite=lax/i
+  );
+  expect(cookie).not.toMatch(/Domain=|Expires=|Max-Age=/i);
+  vi.clearAllMocks();
+  await send({ 'user-agent': DESKTOP_CHROME, cookie: cookie.split(';')[0] });
+  expectNothingCounted();
 });

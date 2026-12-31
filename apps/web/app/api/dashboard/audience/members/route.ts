@@ -24,6 +24,11 @@ import {
   encodeCursor,
 } from '@/lib/db/queries/audience-cursor';
 import { buildViewCondition } from '@/lib/db/queries/audience-view';
+import {
+  audienceIntent,
+  audienceTags,
+  countedAudience,
+} from '@/lib/db/queries/counted-audience';
 import { verifyProfileOwnership } from '@/lib/db/queries/shared';
 import { audienceMembers, clickEvents } from '@/lib/db/schema/analytics';
 import { tipAudience } from '@/lib/db/schema/tip-audience';
@@ -47,7 +52,7 @@ type AudienceSegment = MembersQueryParams['segments'][number];
 const segmentToCondition = (segment: AudienceSegment) => {
   switch (segment) {
     case 'highIntent':
-      return eq(audienceMembers.intentLevel, 'high');
+      return eq(audienceIntent(), 'high');
     case 'returning':
       return gte(audienceMembers.visits, minimumVisits.returning);
     case 'frequent':
@@ -189,7 +194,8 @@ export async function GET(request: NextRequest) {
         );
       }
 
-      const sortColumn = MEMBER_SORT_COLUMNS[sort];
+      const sortColumn =
+        sort === 'intent' ? audienceIntent() : MEMBER_SORT_COLUMNS[sort];
       const orderFn = direction === 'asc' ? asc : desc;
       const segmentCondition = buildSegmentCondition(segments);
       const viewCondition = buildViewCondition(view);
@@ -217,7 +223,7 @@ export async function GET(request: NextRequest) {
           displayName: audienceMembers.displayName,
           visits: audienceMembers.visits,
           engagementScore: audienceMembers.engagementScore,
-          intentLevel: audienceMembers.intentLevel,
+          intentLevel: audienceIntent().as('intent_level'),
           geoCity: audienceMembers.geoCity,
           geoCountry: audienceMembers.geoCountry,
           deviceType: audienceMembers.deviceType,
@@ -244,7 +250,7 @@ export async function GET(request: NextRequest) {
           ltvTicketSalesCents: drizzleSql<number>`0`.as(
             'ltv_ticket_sales_cents'
           ),
-          tags: audienceMembers.tags,
+          tags: audienceTags().as('tags'),
           lastSeenAt: audienceMembers.lastSeenAt,
           createdAt: audienceMembers.firstSeenAt,
           hasActiveAlerts: audienceMembers.hasActiveAlerts,
@@ -262,6 +268,7 @@ export async function GET(request: NextRequest) {
         .where(
           and(
             eq(audienceMembers.creatorProfileId, profileId),
+            countedAudience(),
             segmentCondition,
             viewCondition,
             cursorCondition

@@ -3,6 +3,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { chromium, type Page } from 'playwright';
 import sharp from 'sharp';
+import { syntheticBrowser } from '../../../scripts/lib/synthetic-browser.cjs';
 import {
   PROFILE_MOCK_HOME_APPROVAL_CAPTURES,
   type ProfileMockCropRect,
@@ -255,10 +256,12 @@ async function main() {
   }
 
   const browser = await chromium.launch({ headless: true });
-  const page = await browser.newPage({
-    viewport: SCREENSHOT_VIEWPORT,
-    deviceScaleFactor: 1,
-  });
+  const page = await browser.newPage(
+    syntheticBrowser({
+      viewport: SCREENSHOT_VIEWPORT,
+      deviceScaleFactor: 1,
+    })
+  );
 
   await page.route('**/api/px', route =>
     route.fulfill({ status: 204, body: '' })

@@ -85,6 +85,7 @@ describe('GET /api/billing/history', () => {
     const response = await GET();
     const data = await response.json();
 
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
     expect(response.status).toBe(200);
     expect(data.entries).toHaveLength(1);
     expect(data.entries[0]).toEqual({

@@ -20,7 +20,7 @@ import {
   readOpenPrInventory,
   reportIncompleteOpenPrInventory,
 } from './pr-no-stall-list.mjs';
-import { isSafeBranchName } from './pr-no-stall-safety.mjs';
+import { isSafeBranchName, STOP_LABELS } from './pr-no-stall-safety.mjs';
 
 export {
   APPLY_CLASSES,
@@ -38,17 +38,11 @@ export const DEFAULT_APPLY_LIMIT = 5;
 export const AGENT_BRANCH_RE =
   /^(cursor|codex|claude|linear|codegen-bot|glm|ha|evr|flash|hyperagent|grok|chloe|lola)\//i;
 
-export { isSafeBranchName, SAFE_BRANCH_RE } from './pr-no-stall-safety.mjs';
-
-export const STOP_LABELS = new Set([
-  'hold',
-  'gated',
-  'incident',
-  'needs-outside-review',
-  'big-pr',
-  'queue-poison',
-  'queue-deferred',
-]);
+export {
+  isSafeBranchName,
+  SAFE_BRANCH_RE,
+  STOP_LABELS,
+} from './pr-no-stall-safety.mjs';
 
 /** Green-enroll admits these; BLOCKED is not green (may be failing required checks). */
 export const GREENISH_MERGE_STATES = new Set([
