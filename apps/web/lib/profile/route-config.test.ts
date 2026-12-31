@@ -186,11 +186,11 @@ describe('getRouteConfigForMode', () => {
     expect(config.showBottomTabBar).toBe(true);
   });
 
-  it('"subscribe" → mode-subscribe with Home fallback (Get updates is an action)', () => {
+  it('"subscribe" → mode-subscribe with Home fallback (Get Alerts is an action)', () => {
     const config = getRouteConfigForMode('subscribe');
     expect(config.key).toBe('mode-subscribe');
     expect(config.activeTab).toBe('profile');
-    expect(config.label).toBe('Get updates');
+    expect(config.label).toBe('Get Alerts');
   });
 
   it('"tour" → mode-tour with Events destination active', () => {
@@ -255,7 +255,7 @@ describe('resolveActiveTab', () => {
     expect(resolveActiveTab('listen')).toBe('listen');
   });
 
-  it('subscribe mode falls back to Home because Get updates is an action', () => {
+  it('subscribe mode falls back to Home because Get Alerts is an action', () => {
     expect(resolveActiveTab('subscribe')).toBe('profile');
   });
 
@@ -428,7 +428,7 @@ describe('PUBLIC_PROFILE_NAVIGATION', () => {
     expect(validatePublicProfileActions(PUBLIC_PROFILE_ACTIONS)).toEqual([]);
   });
 
-  it('keeps destinations always-on and gates only the Get updates action', () => {
+  it('keeps destinations always-on and gates only the Get Alerts action', () => {
     expect(
       getPermittedPublicProfileNavigation({ fanCaptureEnabled: false }).map(
         destination => destination.id
@@ -449,7 +449,7 @@ describe('PUBLIC_PROFILE_NAVIGATION', () => {
         action => action.id
       )
     ).toEqual(['subscribe']);
-    expect(PUBLIC_PROFILE_ACTIONS[0]?.label).toBe('Get updates');
+    expect(PUBLIC_PROFILE_ACTIONS[0]?.label).toBe('Get Alerts');
   });
 
   it('owns active-state mapping for route and overlay modes', () => {
@@ -582,7 +582,7 @@ describe('PUBLIC_PROFILE_NAVIGATION', () => {
     );
   });
 
-  it('rejects promoting Get updates into an equal-weight nav slot', () => {
+  it('rejects promoting Get Alerts into an equal-weight nav slot', () => {
     const clone = (): PublicProfileNavigationAction[] =>
       structuredClone([...PUBLIC_PROFILE_ACTIONS]);
     const equalWeight = clone();

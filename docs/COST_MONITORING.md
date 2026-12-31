@@ -57,7 +57,9 @@ Hardening after the November pauses (2026-12-06):
   A PR that changes a budget entry records the live value and the date it was read.
   The credentials spend check derives the active `billing-cycle` period from
   `cycleStartDay` (same as Spend Guard) and does not re-fire cap remediation for a
-  closed cycle snapshot.
+  closed cycle snapshot. A snapshot without `periodKey` still belongs to the
+  cycle of its `observedAt`; a missing key must not keep a prior-cycle dollar
+  amount alive (JOV-18491). Billing-cycle snapshots record `periodKey`.
 - Per-service rate-of-change alerts on the team's daily charges: a `resource-spike` (yesterday
   over 3x the prior 7-day mean, at least $0.50) and a `resource-creep` (last 7 days at least
   1.5x the 7 before and $1/day more). The November CDN rise climbed $3 to $13/day without ever

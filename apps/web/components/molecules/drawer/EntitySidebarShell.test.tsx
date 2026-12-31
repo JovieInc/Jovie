@@ -37,6 +37,7 @@ describe('EntitySidebarShell', () => {
       const workspace = container.querySelector('[data-right-rail-workspace]');
       expect(workspace).toHaveClass('px-3', 'lg:px-4');
       expect(workspace).not.toHaveClass('lg:px-0');
+      expect(workspace).not.toHaveClass('px-0');
       for (const text of ['Name', 'Details', 'Email', 'Save']) {
         const item = screen.getByText(text);
         expect(workspace).toContainElement(item);

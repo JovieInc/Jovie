@@ -19,6 +19,7 @@
  *   2. Music  (mode: listen), only when there is music — Music2
  *   3. Events (mode: tour), only when the profile has events — Calendar
  *   4. About  (mode: about) — UserRound
+ * Get Alerts is an action, not a destination.
  * On public phones the menu action shares the row, outside navigation.
  *
  * The active capsule travels between columns using a CSS transform.

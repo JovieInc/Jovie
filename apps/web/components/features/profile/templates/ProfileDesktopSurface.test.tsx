@@ -675,7 +675,7 @@ describe('ProfileDesktopSurface', () => {
   });
 
   describe('Home alerts honesty (JOV-6197)', () => {
-    it('shows one Get Alerts invitation before signup and no preference switches', () => {
+    it('shows one Get updates invitation before signup and no preference switches', () => {
       const onModeSelect = vi.fn();
       const onTogglePref = vi.fn();
       render(

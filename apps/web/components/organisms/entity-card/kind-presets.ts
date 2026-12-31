@@ -68,7 +68,7 @@ export const KIND_PRESETS: Record<EntityKind, KindPreset> = {
     icon: Bell,
     accent: 'purple',
     fallbackVariant: 'generic',
-    ctaLabel: 'Get Updates',
+    ctaLabel: 'Get Alerts',
   },
 };
 
