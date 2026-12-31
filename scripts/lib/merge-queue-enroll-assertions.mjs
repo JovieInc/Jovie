@@ -107,12 +107,20 @@ async function fetchCapyReviewThreads(deps, number) {
  *   graphqlArgs: (query: string, variables: object, options?: object) => string[],
  * }} deps
  */
+/**
+ * @param {object} [options]
+ * @param {boolean} [options.skipCrossFamilyLane]
+ */
 export async function assertEnrollCandidateForEnqueue(
   state,
   expectedHeadOid,
-  deps
+  deps,
+  { skipCrossFamilyLane = false } = {}
 ) {
   assertEnrollCandidate(state, expectedHeadOid, deps);
+  if (skipCrossFamilyLane) {
+    return { allowed: true, reason: 'cross-family-lane-skipped' };
+  }
   const [comments, reviews, reviewThreads] = await Promise.all([
     fetchIssueComments(deps, state.number),
     fetchPullReviews(deps, state.number),
