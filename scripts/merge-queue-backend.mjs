@@ -5,6 +5,10 @@ import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { hasParkMarker } from './lib/auto-ready-provenance.mjs';
 import {
+  assertEnrollCandidate,
+  assertEnrollCandidateForEnqueue,
+} from './lib/merge-queue-enroll-assertions.mjs';
+import {
   buildNativeQueuePolicyReadback,
   isPendingNativeCheckTimeoutCutover,
   isPendingNativeCohortCutoverField,
@@ -1504,35 +1508,6 @@ export function dequeuePostcondition(state) {
   );
 }
 
-function assertEnrollCandidate(state, expectedHeadOid) {
-  if (state.state !== 'OPEN' || state.isDraft !== false) {
-    throw backendError(
-      'ineligible_pull_request',
-      `PR #${state.number} must be open and ready for review before enrollment`
-    );
-  }
-  if (state.baseRefName !== 'main') {
-    throw backendError(
-      'non_main_base',
-      `PR #${state.number} targets ${state.baseRefName ?? 'an unknown base'}, not main; auto-merge and enqueue are refused (a stacked child would merge into its parent branch)`
-    );
-  }
-  if (state.headRefOid.toLowerCase() !== expectedHeadOid) {
-    throw backendError(
-      'head_changed',
-      `PR #${state.number} head changed from ${expectedHeadOid} to ${state.headRefOid}`
-    );
-  }
-  const heldLabels = hardHoldLabels(state);
-  if (heldLabels.length > 0) {
-    throw backendError(
-      'held_pull_request',
-      `PR #${state.number} is held by ${heldLabels.join(', ')}`,
-      { labels: heldLabels }
-    );
-  }
-}
-
 /**
  * True when the newest queue-relevant timeline event is a failed-checks
  * removal: the head has not changed since the queue rejected it, so
@@ -1586,6 +1561,7 @@ async function pollEnrollmentPostcondition({
   attempts,
   delayMs,
   wait,
+  assertionDeps,
 }) {
   let state;
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
@@ -1593,7 +1569,7 @@ async function pollEnrollmentPostcondition({
     if (enrollmentPostcondition(state, expectedHeadOid)) {
       return { attempts: attempt, state };
     }
-    assertEnrollCandidate(state, expectedHeadOid);
+    assertEnrollCandidate(state, expectedHeadOid, assertionDeps);
     if (attempt < attempts) await wait(delayMs);
   }
   return { attempts, state };
@@ -1652,8 +1628,19 @@ export async function enrollPullRequest({
     runner,
   });
 
+  const assertionDeps = {
+    backendError,
+    hardHoldLabels,
+    runGhJson,
+    parseRepositorySlug,
+    graphqlArgs,
+  };
   const before = await readPullRequestQueueState(stateOptions);
-  assertEnrollCandidate(before, expectedHead);
+  await assertEnrollCandidateForEnqueue(before, expectedHead, {
+    ...assertionDeps,
+    runner,
+    repository,
+  });
   if (enrollmentPostcondition(before, expectedHead)) {
     await proveCanonicalMembership({
       ...stateOptions,
@@ -1715,6 +1702,7 @@ export async function enrollPullRequest({
     attempts: postconditionAttempts,
     delayMs: postconditionDelayMs,
     wait,
+    assertionDeps,
   });
   if (enrollmentPostcondition(observation.state, expectedHead)) {
     await proveCanonicalMembership({
