@@ -101,6 +101,18 @@ test('font-exact producers install system packages through setup-playwright', ()
 // only when the whole job passed, and which cache: restore skipped entirely.
 // Split restore and save (the setup-doppler pattern) save right after the
 // install, so a job that fails later still leaves the next run warm.
+test('setup-playwright bounds cache restore and browser install with retries', () => {
+  const action = read('.github/actions/setup-playwright/action.yml');
+  assert.match(
+    action,
+    /name: Restore Playwright browsers[\s\S]*timeout-minutes: 15/
+  );
+  assert.match(
+    action,
+    /name: Install Playwright \(Chromium\)[\s\S]*for attempt in 1 2 3/
+  );
+});
+
 test('setup-playwright saves its caches right after the install, never silently skipping', () => {
   const action = read('.github/actions/setup-playwright/action.yml');
   assert.doesNotMatch(action, /uses: actions\/cache@/);

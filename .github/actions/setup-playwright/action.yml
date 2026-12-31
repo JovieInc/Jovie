@@ -61,6 +61,7 @@ runs:
     # restore too. The save runs right after the install instead.
     - name: Restore Playwright browsers
       id: browser-cache
+      timeout-minutes: 15
       if: steps.runner-prereqs.outputs.playwright_warm != 'true' && inputs.cache != 'false'
       uses: ./.github/actions/vendor/actions-cache/restore # actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 v6.1.0 (vendored, JOV-8754)
       with:
@@ -72,7 +73,17 @@ runs:
     - name: Install Playwright (Chromium)
       if: steps.runner-prereqs.outputs.playwright_warm != 'true'
       shell: bash
-      run: pnpm --filter=@jovie/web exec playwright install chromium
+      timeout-minutes: 15
+      run: |
+        for attempt in 1 2 3; do
+          if pnpm --filter=@jovie/web exec playwright install chromium; then
+            exit 0
+          fi
+          [[ "$attempt" -lt 3 ]] || break
+          sleep $((attempt * 15))
+        done
+        echo "::error title=Playwright Chromium install failed::playwright install chromium did not succeed after 3 attempts"
+        exit 1
 
     - name: Save Playwright browsers
       if: steps.runner-prereqs.outputs.playwright_warm != 'true' && steps.browser-cache.outputs.cache-hit != 'true' && inputs.cache == 'true' && runner.environment == 'github-hosted'
@@ -222,4 +233,14 @@ runs:
     - name: Install WebKit for mobile signup
       if: inputs.webkit == 'true'
       shell: bash
-      run: pnpm --filter=@jovie/web exec playwright install --with-deps webkit
+      timeout-minutes: 15
+      run: |
+        for attempt in 1 2 3; do
+          if pnpm --filter=@jovie/web exec playwright install --with-deps webkit; then
+            exit 0
+          fi
+          [[ "$attempt" -lt 3 ]] || break
+          sleep $((attempt * 15))
+        done
+        echo "::error title=Playwright WebKit install failed::playwright install webkit did not succeed after 3 attempts"
+        exit 1
