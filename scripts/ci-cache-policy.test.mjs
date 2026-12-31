@@ -84,6 +84,13 @@ test('font-exact producers install system packages through setup-playwright', ()
   );
   const action = read('.github/actions/setup-playwright/action.yml');
   assert.match(action, /install-deps --dry-run chromium/);
+  assert.match(action, /install-deps --dry-run webkit/);
+  assert.doesNotMatch(action, /install --with-deps webkit/);
+  assert.match(
+    action,
+    /playwright-browser-system-deps-fingerprint\.mjs" webkit/
+  );
+  assert.match(action, /jovie-playwright-webkit-system-debs/);
   // Cached upgrades can temporarily deconfigure the old dependency offline.
   assert.match(action, /sudo dpkg --auto-deconfigure -i "\$\{debs\[@\]\}"/);
   assert.match(action, /\$\{ImageVersion:-unknown\}/);
