@@ -1,6 +1,6 @@
 {
   "schema": "jovie-factory-metrics/v1",
-  "generated_at": "2026-12-31T00:36:04Z",
+  "generated_at": "2026-12-31T00:47:00Z",
   "timezone": "America/Los_Angeles",
   "repo": "JovieInc/Jovie",
   "fit": "Least-squares linear fit over the last 7 completed Pacific days",
@@ -86,7 +86,7 @@
         },
         {
           "date": "2026-12-30",
-          "value": 1.1445,
+          "value": 1.1321,
           "partial": true
         }
       ],
@@ -96,13 +96,13 @@
       "baseline_note": "Trailing 24h at initiative start",
       "current": 1.5416,
       "current_label": "trailing 24h",
-      "seven_day": 3.8036,
+      "seven_day": 3.7917,
       "counts_24h": {
         "merges": 37,
         "clean": 27,
-        "gate_failed": 207,
-        "gate_total": 1570,
-        "ci_runs": 258
+        "gate_failed": 203,
+        "gate_total": 1563,
+        "ci_runs": 254
       }
     },
     {
@@ -185,7 +185,7 @@
         },
         {
           "date": "2026-12-30",
-          "value": 24.5767,
+          "value": 24.3098,
           "partial": true
         }
       ],
@@ -195,13 +195,13 @@
       "baseline_note": "First day of the tracked history (no separate initiative start was given)",
       "current": 26.9997,
       "current_label": "trailing 24h",
-      "seven_day": 51.7142,
+      "seven_day": 51.4285,
       "counts_24h": {
         "merges": 37,
         "clean": 27,
-        "gate_failed": 207,
-        "gate_total": 1570,
-        "ci_runs": 258
+        "gate_failed": 203,
+        "gate_total": 1563,
+        "ci_runs": 254
       }
     },
     {
@@ -284,7 +284,7 @@
         },
         {
           "date": "2026-12-30",
-          "value": 13.067,
+          "value": 12.9274,
           "partial": true
         }
       ],
@@ -292,15 +292,15 @@
       "baseline": 9.7105,
       "baseline_date": "2026-12-17",
       "baseline_note": "First day of the tracked history (no separate initiative start was given)",
-      "current": 13.1847,
+      "current": 12.9878,
       "current_label": "trailing 24h",
-      "seven_day": 6.9377,
+      "seven_day": 6.9425,
       "counts_24h": {
         "merges": 37,
         "clean": 27,
-        "gate_failed": 207,
-        "gate_total": 1570,
-        "ci_runs": 258
+        "gate_failed": 203,
+        "gate_total": 1563,
+        "ci_runs": 254
       }
     },
     {
@@ -398,9 +398,9 @@
       "counts_24h": {
         "merges": 37,
         "clean": 27,
-        "gate_failed": 207,
-        "gate_total": 1570,
-        "ci_runs": 258
+        "gate_failed": 203,
+        "gate_total": 1563,
+        "ci_runs": 254
       }
     }
   ],
