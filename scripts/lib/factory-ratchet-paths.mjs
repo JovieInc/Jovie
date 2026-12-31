@@ -33,6 +33,8 @@ export const NAMED_METRIC_IDS = Object.freeze([
   'merges-per-hour-24h',
   'merges-per-hour-7d',
   'clean-merges-per-hour-24h',
+  'required-gate-decided-red-24h',
+  'required-gate-decided-red-7d',
   'mq-failure-rate',
   'pr-check-time',
   'design-system-baseline',

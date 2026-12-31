@@ -86,6 +86,25 @@ describe('factory ratchet registry', () => {
     expect(emit.initiatives.length).toBeGreaterThan(2);
     expect(emit.redFlagThreshold.method).toBe('z-score');
     expect(emit.redFlagThreshold.z).toBe(3);
+    const merges24h = emit.namedMetrics.find(
+      entry => entry.id === 'merges-per-hour-24h'
+    );
+    const decidedRed24h = emit.namedMetrics.find(
+      entry => entry.id === 'required-gate-decided-red-24h'
+    );
+    const decidedRed7d = emit.namedMetrics.find(
+      entry => entry.id === 'required-gate-decided-red-7d'
+    );
+    expect(merges24h?.current).toBe(1.875);
+    expect(merges24h?.target).toBe(3.5);
+    expect(merges24h?.forecast.verdict).toBe('miss');
+    expect(decidedRed24h?.current).toBe(0.135);
+    expect(decidedRed24h?.target).toBe(0.1);
+    expect(decidedRed24h?.measures).toContain(
+      'Advisory Storybook is not a required-gate failure'
+    );
+    expect(decidedRed7d?.current).toBe(0.157);
+    expect(decidedRed7d?.target).toBe(0.1);
     expect(checkRegistry(repoRoot)).toEqual([]);
   });
 

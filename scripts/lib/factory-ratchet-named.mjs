@@ -46,7 +46,7 @@ export function namedMetricSeeds(repoRoot, nowIso) {
       measures: 'PRs merged to main per hour, trailing 24h',
       direction: 'higher',
       current: named?.mergesPerHour24h ?? null,
-      target: 'raise without clean-rate fall',
+      target: named?.mergesPerHour24hTarget ?? 3.5,
       owner: 'jovie-ci',
       source: NAMED_METRICS_PATH,
       lastUpdated: namedAt,
@@ -62,18 +62,25 @@ export function namedMetricSeeds(repoRoot, nowIso) {
       measures: 'PRs merged to main per hour, trailing 7d',
       direction: 'higher',
       current:
-        typeof mergesPerDay === 'number'
+        named?.mergesPerHour7d ??
+        (typeof mergesPerDay === 'number'
           ? Number((mergesPerDay / 24).toFixed(3))
-          : null,
+          : null),
       target:
         (baseline?.metrics?.['throughput.merges_per_day']?.value ?? 20) / 24,
       owner: 'scripts/lib/shipping-slo.mjs#throughputTrend',
-      source: `${SHIPPING_SLO_LATEST_PATH}#throughput.mergesPerDay`,
-      lastUpdated: sloAt,
-      slaMinutes: 2160,
+      source:
+        named?.mergesPerHour7d != null
+          ? NAMED_METRICS_PATH
+          : `${SHIPPING_SLO_LATEST_PATH}#throughput.mergesPerDay`,
+      lastUpdated: named?.mergesPerHour7d != null ? namedAt : sloAt,
+      slaMinutes: named?.mergesPerHour7d != null ? 10080 : 2160,
       kind: 'named-metric',
       freshness: 'live',
-      freshnessSource: SHIPPING_SLO_LATEST_PATH,
+      freshnessSource:
+        named?.mergesPerHour7d != null
+          ? NAMED_METRICS_PATH
+          : SHIPPING_SLO_LATEST_PATH,
       freshnessField: 'at',
     },
     {
@@ -84,6 +91,40 @@ export function namedMetricSeeds(repoRoot, nowIso) {
       direction: 'higher',
       current: named?.cleanMergesPerHour24h ?? null,
       target: 'optimize merges/hr without letting clean rate fall',
+      owner: 'jovie-ci',
+      source: NAMED_METRICS_PATH,
+      lastUpdated: namedAt,
+      slaMinutes: 10080,
+      kind: 'named-metric',
+      freshness: 'live',
+      freshnessSource: NAMED_METRICS_PATH,
+      freshnessField: 'at',
+    },
+    {
+      id: 'required-gate-decided-red-24h',
+      name: 'required-gate decided-red (24h)',
+      measures:
+        'Required-gate decided-red, cancels excluded. Advisory Storybook is not a required-gate failure.',
+      direction: 'lower',
+      current: named?.requiredGateDecidedRed24h ?? null,
+      target: named?.requiredGateDecidedRedTarget ?? 0.1,
+      owner: 'jovie-ci',
+      source: NAMED_METRICS_PATH,
+      lastUpdated: namedAt,
+      slaMinutes: 10080,
+      kind: 'named-metric',
+      freshness: 'live',
+      freshnessSource: NAMED_METRICS_PATH,
+      freshnessField: 'at',
+    },
+    {
+      id: 'required-gate-decided-red-7d',
+      name: 'required-gate decided-red (7d)',
+      measures:
+        'Required-gate decided-red, cancels excluded. Advisory Storybook is not a required-gate failure.',
+      direction: 'lower',
+      current: named?.requiredGateDecidedRed7d ?? null,
+      target: named?.requiredGateDecidedRedTarget ?? 0.1,
       owner: 'jovie-ci',
       source: NAMED_METRICS_PATH,
       lastUpdated: namedAt,
