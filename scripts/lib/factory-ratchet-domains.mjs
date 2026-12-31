@@ -35,6 +35,7 @@ const NAMED_DOMAIN = Object.freeze({
   'agents-md-budget': 'quality',
   'escalation-count': 'quality',
   'warn-only-inventory': 'quality',
+  'harness-lock-in-rows': 'quality',
 });
 
 export function lockRuleFor(direction) {

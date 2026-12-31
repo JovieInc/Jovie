@@ -33,6 +33,7 @@
     {"id":"agents-md-budget","kind":"quality","direction":"lower","value":66,"target":120,"freshness":"lockfile","lastUpdated":"2026-12-31T05:31:49.885Z","projection":102.308066,"owner":"scripts/lib/doc-freshness.mjs","lockRule":"shrink-only"},
     {"id":"escalation-count","kind":"quality","direction":"lower","value":null,"target":0,"freshness":"live","lastUpdated":"2026-12-30T19:26:53.000Z","projection":null,"owner":"jovie-ci","lockRule":"shrink-only"},
     {"id":"warn-only-inventory","kind":"quality","direction":"lower","value":72,"target":"convert except Lighthouse on main","freshness":"live","lastUpdated":"2026-12-30T19:26:53.000Z","projection":72,"owner":"jovie-ci","lockRule":"shrink-only"},
+    {"id":"harness-lock-in-rows","kind":"quality","direction":"lower","value":35,"target":0,"freshness":"live","lastUpdated":"2026-12-30T20:04:00.000Z","projection":35,"owner":"jovie-ci","lockRule":"shrink-only"},
     {"id":"cost-vercel-team","kind":"cost","direction":"lower","value":129.08,"target":250,"freshness":"live","lastUpdated":"2026-12-31T07:32:00.000Z","projection":273.4,"owner":"jovie-ci","lockRule":"shrink-only"},
     {"id":"cost-neon-org","kind":"cost","direction":"lower","value":69.51,"target":70,"freshness":"live","lastUpdated":"2026-12-31T07:02:45.000Z","projection":71.13,"owner":"jovie-ci","lockRule":"shrink-only"},
     {"id":"cost-ci-minutes","kind":"cost","direction":"lower","value":null,"target":392973,"freshness":"live","lastUpdated":"2026-12-31T07:32:00.000Z","projection":null,"owner":"jovie-ci","lockRule":"shrink-only"},

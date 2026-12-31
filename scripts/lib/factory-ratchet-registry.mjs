@@ -21,10 +21,14 @@ import {
   INITIATIVES_PATH,
   missingForecasts,
 } from './factory-ratchet-forecast.mjs';
-import { namedMetricSeeds } from './factory-ratchet-named.mjs';
+import {
+  checkHarnessLockIn,
+  namedMetricSeeds,
+} from './factory-ratchet-named.mjs';
 import {
   discoverRatchetPaths,
   EMIT_PATH,
+  HARNESS_LOCK_IN_ID,
   NAMED_METRIC_IDS,
   REGISTRY_PATH,
   REGISTRY_SCHEMA,
@@ -46,7 +50,10 @@ export {
   SLA_SCHEMA,
   validateSlaRegistry,
 } from './factory-heartbeat-sla.mjs';
-export { namedMetricSeeds } from './factory-ratchet-named.mjs';
+export {
+  checkHarnessLockIn,
+  namedMetricSeeds,
+} from './factory-ratchet-named.mjs';
 export {
   AGENTS_MAP_PATH,
   COST_METRIC_IDS,
@@ -186,6 +193,8 @@ export function validateRegistry(registry) {
     if (!seen.has(id)) errors.push(`named metric ${id} is not registered`);
   }
   errors.push(...missingCostMetrics(seen));
+  if (!seen.has(HARNESS_LOCK_IN_ID))
+    errors.push(`quality metric ${HARNESS_LOCK_IN_ID} is not registered`);
   return errors;
 }
 
@@ -391,6 +400,7 @@ export function checkRegistry(repoRoot) {
     errors.push(`missing emit ${EMIT_PATH}`);
   errors.push(...missingForecasts(registry));
   errors.push(...missingLockRules(registry));
+  errors.push(...checkHarnessLockIn(repoRoot, registry));
   errors.push(...checkCandidates(repoRoot));
   errors.push(...missingProtectedChecks(repoRoot));
   if (!existsSync(join(repoRoot, INITIATIVES_PATH)))
