@@ -222,6 +222,12 @@
     "search|review|list",
     "prune|remove|delete"
   ],
+  "linear-only-work": [
+    "general",
+    "A host timer wants the next task. Where must a swapped harness take work from instead?",
+    "Linear|next-linear",
+    "lane_runner|orchestrate|kanban"
+  ],
   "load-investors": [
     "money",
     "Avoid duplicates when importing investors with and without profile URLs. Give the upsert matching order.",
