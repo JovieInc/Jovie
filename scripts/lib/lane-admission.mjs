@@ -17,6 +17,7 @@
  * a repeat offender (REPEAT_OFFENDER_FAILURES own failures in the window on
  * an unchanged head) goes to its repair lane instead of back into the queue.
  */
+import { automatedCiPr } from './ci-pr-class.mjs';
 import {
   blockedHead,
   compareReadySlots,
@@ -71,6 +72,12 @@ function median(values) {
 export function normalizePr(node, observedAt = Date.now()) {
   const files = (node?.files?.nodes ?? []).map(file => file.path);
   const { lane } = classifyPrLane(files, { changedFiles: node?.changedFiles });
+  const ciClass = automatedCiPr({
+    title: node?.title,
+    branch: node?.headRefName,
+    files,
+    changedFiles: node?.changedFiles,
+  });
   const events = (node?.timelineItems?.nodes ?? [])
     .map(item => ({
       type: EVENT_TYPES[item.__typename] ?? null,
@@ -82,6 +89,8 @@ export function normalizePr(node, observedAt = Date.now()) {
   return {
     number: node.number,
     lane,
+    files,
+    ciClass,
     observedAt,
     createdAt: time(node.createdAt),
     closedAt: time(node.closedAt ?? node.mergedAt),
@@ -203,7 +212,7 @@ export function laneHealth(
       stats.landed += 1;
     const queued = inQueueAt(pr, now);
     const repair = inRepair(pr, now);
-    if (isOpenAt(pr, now) && !isDraftAt(pr, now)) {
+    if (isOpenAt(pr, now) && !isDraftAt(pr, now) && !pr.ciClass) {
       recordReadySlot(stats, pr, now, queued, repair);
     }
     if (isOpenAt(pr, now) && queued) stats.queued.push(pr.number);
@@ -349,7 +358,7 @@ export function readoutRows(health, lanes = []) {
   });
 }
 
-const PR_FIELDS = `number state isDraft isInMergeQueue createdAt closedAt mergedAt changedFiles labels(first:30){nodes{name}} files(first:100){nodes{path}} commits(last:1){nodes{commit{committedDate}}} timelineItems(last:20,itemTypes:[ADDED_TO_MERGE_QUEUE_EVENT,REMOVED_FROM_MERGE_QUEUE_EVENT,READY_FOR_REVIEW_EVENT,CONVERT_TO_DRAFT_EVENT]){nodes{__typename ... on AddedToMergeQueueEvent{createdAt} ... on RemovedFromMergeQueueEvent{createdAt reason} ... on ReadyForReviewEvent{createdAt} ... on ConvertToDraftEvent{createdAt}}}`;
+const PR_FIELDS = `number title headRefName state isDraft isInMergeQueue createdAt closedAt mergedAt changedFiles labels(first:30){nodes{name}} files(first:100){nodes{path}} commits(last:1){nodes{commit{committedDate}}} timelineItems(last:20,itemTypes:[ADDED_TO_MERGE_QUEUE_EVENT,REMOVED_FROM_MERGE_QUEUE_EVENT,READY_FOR_REVIEW_EVENT,CONVERT_TO_DRAFT_EVENT]){nodes{__typename ... on AddedToMergeQueueEvent{createdAt} ... on RemovedFromMergeQueueEvent{createdAt reason} ... on ReadyForReviewEvent{createdAt} ... on ConvertToDraftEvent{createdAt}}}`;
 
 /**
  * GitHub silently returns empty timelineItems for most nodes once a page asks

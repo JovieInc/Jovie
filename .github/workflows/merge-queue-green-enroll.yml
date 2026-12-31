@@ -290,6 +290,7 @@ jobs:
             scripts/lib/security-fast-track.mjs
             scripts/lib/marketing-fast-track.mjs
             scripts/lib/pr-lanes.mjs
+            scripts/lib/ci-pr-class.mjs
             scripts/lib/lane-admission.mjs
             scripts/lib/lane-ready-slots.mjs
             scripts/lib/admission-hold-labels.mjs
