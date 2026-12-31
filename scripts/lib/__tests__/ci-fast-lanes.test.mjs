@@ -49,6 +49,7 @@ import {
   webCiContractTestsCommand,
 } from '../../ci-fast-lanes.mjs';
 import { WEB_SOURCE_READ_GUARD_INPUTS } from '../web-source-read-tests.mjs';
+import { webPrPrefixGuardIds } from './fixtures/web-pr-source-guard-prefix.mjs';
 
 it('selects capacity behavior and coverage on collector, fixture and registry changes', () => {
   for (const file of [
@@ -2221,20 +2222,13 @@ describe('failing test identities in lane excerpts', () => {
   });
 });
 
-// Guards that read their inputs from disk escape PR selection by import graph
-// and structural path patterns, so the merge queue met each one first:
-// #18703 landed a cron workflow without `# clock-class:` (ci-schedule-inventory
-// ran nowhere), and node-environment-files / static-revalidate-policy ejected
-// merge groups for inputs their source PRs never checked.
 describe('source-read guard selection', () => {
   const selected = (event, files) =>
     selectSourceGuards(event, files).map(guard => guard.id);
-  // external-api-guard scans every source, script and workflow file.
   const apiGuard = path =>
     /\.(?:ts|tsx|js|mjs|cjs|mts|cts|py|sh|bash|ya?ml)$/u.test(path)
       ? ['external-api-guard']
       : [];
-  // domain-write-guard scans the web app and its registry.
   const domainGuard = path =>
     /^apps\/web\/(?:app|lib|components)\/.+\.(?:ts|tsx|mts)$/u.test(path)
       ? ['domain-write-guard']
@@ -2355,15 +2349,11 @@ describe('source-read guard selection', () => {
     ],
     ['packages/ui/src/button.tsx', ['merge-group-unit-guards', 'anti-slop']],
   ])('selects the guards that read %s on a PR', (path, guards) => {
-    // PR-wide guards narrow inside their scripts.
-    // art-direction (press-state) rides every UI path; it reads no source here.
     const picked = selected('pull_request', [path]).filter(
       id => id !== 'art-direction' || guards.includes(id)
     );
     expect(picked).toEqual([
-      ...(path.startsWith('apps/web/')
-        ? ['launch-core-flag-ratchet', 'release-flags']
-        : []),
+      ...webPrPrefixGuardIds(path),
       ...guards,
       ...apiGuard(path),
       ...domainGuard(path),
@@ -2394,7 +2384,7 @@ describe('source-read guard selection', () => {
       'apps/web/tests/node-environment-files.json',
     ]) {
       expect(classifyProductLanes([path]).selectedLanes).toContain('web');
-      const expected = path.startsWith('apps/web/lib/')
+      const tail = path.startsWith('apps/web/lib/')
         ? [
             'shared-shell-client-imports',
             'artist-profile-conformance',
@@ -2404,6 +2394,10 @@ describe('source-read guard selection', () => {
             'copy-leak',
           ]
         : ['anti-slop', 'copy-leak'];
+      const expected = [
+        ...webPrPrefixGuardIds(path).filter(id => id === 'feature-map'),
+        ...tail,
+      ];
       expect(selected('merge_group', [path])).toEqual(expected);
       expect(selected('push', [path])).toEqual(expected);
     }
@@ -2411,10 +2405,10 @@ describe('source-read guard selection', () => {
 
   it('fails closed onto guards for manual, local, and unreadable diffs', () => {
     const all = SOURCE_GUARDS.map(guard => guard.id);
-    // Manual dispatch runs web Unit Tests and structural, which carry the rest.
     const failClosed = [
       'capacity-forecast',
       'native-design-system',
+      'feature-map',
       'shared-shell-client-imports',
       'product-spec-contract',
       'golden-path-commissioning-transition',
@@ -2446,7 +2440,7 @@ describe('source-read guard selection', () => {
   });
   it('points every guard at a test file that exists', () => {
     for (const guard of SOURCE_GUARDS) {
-      if (guard.id === 'agent-context') continue;
+      if (guard.id === 'agent-context' || guard.id === 'feature-map') continue;
       if (guard.id === 'capacity-forecast') {
         const modules = [
           ...guard.command.matchAll(/scripts\.tests\.test_[a-z_]+/gu),
