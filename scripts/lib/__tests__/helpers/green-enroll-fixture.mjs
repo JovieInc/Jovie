@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { stackApi } from './github-stack-api-fake.mjs';
 import { healthyAdmissionResources } from './green-enroll-admission-resources.mjs';
+import { greenEnrollFetchForFixture } from './green-enroll-cross-family-fetch.mjs';
 import {
   candidate,
   current,
@@ -449,24 +449,11 @@ export async function fixture(
     },
   };
   const previousFetch = globalThis.fetch;
-  const stubCrossFamilyGithubFetch = async (input, init) => {
-    const url = String(input ?? '');
-    if (
-      url.includes('api.github.com') &&
-      url.includes('/issues/') &&
-      url.includes('/comments')
-    )
-      return Response.json([], { status: 200 });
-    if (
-      url.includes('api.github.com') &&
-      url.includes('/pulls/') &&
-      url.includes('/reviews')
-    )
-      return Response.json([], { status: 200 });
-    if (previousFetch) return previousFetch(input, init);
-    return new Response(null, { status: 204 });
-  };
-  globalThis.fetch = stackNumber ? stackApi(stack) : stubCrossFamilyGithubFetch;
+  globalThis.fetch = greenEnrollFetchForFixture({
+    stackNumber,
+    stack,
+    previousFetch,
+  });
   await run(
     github,
     { repo: { owner: 'JovieInc', repo: 'Jovie' }, eventName, payload },
