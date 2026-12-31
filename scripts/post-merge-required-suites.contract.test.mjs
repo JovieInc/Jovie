@@ -9,7 +9,7 @@ import {
   REQUIRED_SUITES,
   selectSuiteRun,
   waitForSuites,
-} from './post-merge-required-suites.mjs';
+} from '../.github/scripts/post-merge-required-suites.mjs';
 
 const SHA = 'c31d5f5a3a53ac920e5fa22487714bf4d809d0a2';
 const OTHER = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
@@ -185,7 +185,7 @@ test('selectSuiteRun prefers the newest push run on main for the exact SHA', () 
 test('workflow path filters match the checked-in post-merge suites', () => {
   for (const entry of REQUIRED_SUITES) {
     const source = readFileSync(
-      new URL(`../workflows/${entry.workflow}`, import.meta.url),
+      new URL(`../.github/workflows/${entry.workflow}`, import.meta.url),
       'utf8'
     );
     const paths = extractPushPaths(source);
@@ -194,7 +194,7 @@ test('workflow path filters match the checked-in post-merge suites', () => {
   const heading = extractPushPaths(
     readFileSync(
       new URL(
-        '../workflows/marketing-heading-matrix-full.yml',
+        '../.github/workflows/marketing-heading-matrix-full.yml',
         import.meta.url
       ),
       'utf8'
@@ -209,7 +209,10 @@ test('workflow path filters match the checked-in post-merge suites', () => {
 
 test('GitHub reads go through runGh, not a gh subprocess', () => {
   const source = readFileSync(
-    new URL('./post-merge-required-suites.mjs', import.meta.url),
+    new URL(
+      '../.github/scripts/post-merge-required-suites.mjs',
+      import.meta.url
+    ),
     'utf8'
   );
   assert.match(source, /from '\.\.\/\.\.\/packages\/api-client\/gh\.ts'/);
@@ -223,11 +226,11 @@ test('GitHub reads go through runGh, not a gh subprocess', () => {
 });
 
 const release = readFileSync(
-  new URL('../workflows/production-release.yml', import.meta.url),
+  new URL('../.github/workflows/production-release.yml', import.meta.url),
   'utf8'
 );
 const controller = readFileSync(
-  new URL('../workflows/production-controller.yml', import.meta.url),
+  new URL('../.github/workflows/production-controller.yml', import.meta.url),
   'utf8'
 );
 function job(source, name) {
@@ -282,7 +285,7 @@ test('promote-production gates on post-merge suites before alias mutation', () =
 
 test('visual-a11y no longer tells main releases to ignore a red run', () => {
   const source = readFileSync(
-    new URL('../workflows/visual-a11y.yml', import.meta.url),
+    new URL('../.github/workflows/visual-a11y.yml', import.meta.url),
     'utf8'
   );
   assert.doesNotMatch(source, /main releases never wait on it/);
