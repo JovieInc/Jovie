@@ -138,6 +138,7 @@ export function lockCostLevel(previousCeiling, landed) {
 function baseEntry(fields) {
   return {
     direction: 'lower',
+    lockRule: 'shrink-only',
     owner: 'jovie-ci',
     slaMinutes: 10080,
     kind: 'cost',
@@ -287,7 +288,11 @@ export function emitCostMetrics(registry) {
     .map(entry => ({
       id: entry.id,
       name: entry.name,
+      direction: entry.direction,
+      lockRule: entry.lockRule ?? 'shrink-only',
       current: entry.current,
+      value: entry.current ?? null,
+      projection: entry.forecast?.projected ?? null,
       budget: entry.budget ?? entry.target,
       target: entry.target,
       unit: entry.unit,
