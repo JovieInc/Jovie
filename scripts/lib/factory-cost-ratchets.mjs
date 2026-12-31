@@ -29,6 +29,7 @@ function mean(values) {
   if (nums.length !== values.length) return null;
   return nums.reduce((sum, value) => sum + value, 0) / nums.length;
 }
+
 export function projectPeriodEnd(input) {
   const {
     spent,
@@ -111,13 +112,12 @@ export function costRedFlag(entry) {
 export function lockCostLevel(previousCeiling, landed) {
   if (typeof landed !== 'number' || !Number.isFinite(landed) || landed < 0)
     return { ok: false, reason: 'landed level must be a non-negative number' };
-  if (typeof previousCeiling === 'number' && landed > previousCeiling) {
+  if (typeof previousCeiling === 'number' && landed > previousCeiling)
     return {
       ok: false,
-      reason: 'shrink-only: landed level is above the locked ceiling',
+      reason: 'shrink-only: landed above locked ceiling',
       ceiling: previousCeiling,
     };
-  }
   return { ok: true, ceiling: landed };
 }
 
@@ -204,7 +204,7 @@ export function costMetricSeeds(repoRoot, nowIso, registry = null) {
     baseEntry({
       id: 'cost-vercel-team',
       name: 'Vercel team spend',
-      measures: 'Vercel team billed spend',
+      measures: 'Vercel team spend',
       current: vercel.billedUsd ?? null,
       target: vercel.budgetUsd ?? null,
       budget: vercel.budgetUsd ?? null,
@@ -238,7 +238,7 @@ export function costMetricSeeds(repoRoot, nowIso, registry = null) {
     baseEntry({
       id: 'cost-ci-minutes',
       name: 'CI minutes',
-      measures: 'GHA Linux+macOS minutes',
+      measures: 'GHA Linux+macOS min',
       current: ciCurrent,
       target: ciBudget,
       budget: ciBudget,
@@ -250,7 +250,7 @@ export function costMetricSeeds(repoRoot, nowIso, registry = null) {
     baseEntry({
       id: 'cost-model-api',
       name: 'Model and API spend',
-      measures: 'Vercel AI Gateway UTC-month spend',
+      measures: 'AI Gateway UTC-month spend',
       current: model.spentUsd ?? null,
       target: model.budgetUsd ?? null,
       budget: model.budgetUsd ?? null,
@@ -303,7 +303,7 @@ function dailyCostSeeds(snap, at, registry) {
     return baseEntry({
       id,
       name,
-      measures: `${name}, last closed PT day.`,
+      measures: `${name}, last closed PT day`,
       current,
       target: lockedCeiling,
       budget: lockedCeiling,

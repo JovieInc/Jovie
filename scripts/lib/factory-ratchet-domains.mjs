@@ -109,7 +109,7 @@ export function missingLockRules(registry) {
       );
   }
   if (registry?.selfEdit !== 'forbidden')
-    errors.push('registry selfEdit must be forbidden');
+    errors.push('registry selfEdit forbidden');
   return errors;
 }
 
@@ -126,9 +126,8 @@ export function checkCandidates(repoRoot) {
   if (file.schema !== CANDIDATES_SCHEMA)
     errors.push(`candidates schema must be ${CANDIDATES_SCHEMA}`);
   if (file.relay !== 'tim') errors.push('candidates relay must be tim');
-  if (file.ycAgent !== 'do-not-contact')
-    errors.push('candidates must not contact the YC agent');
-  if (file.swarm !== 'held') errors.push('candidates swarm must stay held');
+  if (file.ycAgent !== 'do-not-contact') errors.push('candidates: no YC agent');
+  if (file.swarm !== 'held') errors.push('candidates swarm held');
   if (!Array.isArray(file.candidates))
     return [...errors, 'candidates must be an array'];
   const ranks = new Set();
