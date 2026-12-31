@@ -4,7 +4,9 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import {
   applyCostForecasts,
+  COST_METRICS_PATH,
   costMetricSeeds,
+  dailyCeilingDrift,
   emitCostMetrics,
   missingCostMetrics,
 } from './factory-cost-ratchets.mjs';
@@ -401,6 +403,11 @@ export function checkRegistry(repoRoot) {
   errors.push(...missingForecasts(registry));
   errors.push(...missingLockRules(registry));
   errors.push(...checkHarnessLockIn(repoRoot, registry));
+  try {
+    errors.push(
+      ...dailyCeilingDrift(registry, readJson(repoRoot, COST_METRICS_PATH))
+    );
+  } catch {}
   errors.push(...checkCandidates(repoRoot));
   errors.push(...missingProtectedChecks(repoRoot));
   if (!existsSync(join(repoRoot, INITIATIVES_PATH)))

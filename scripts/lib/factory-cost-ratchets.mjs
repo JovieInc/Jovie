@@ -30,16 +30,6 @@ function mean(values) {
   return nums.reduce((sum, value) => sum + value, 0) / nums.length;
 }
 
-/**
- * @param {{
- *   spent?: number | null,
- *   observedAt?: string,
- *   periodStart?: string,
- *   periodEnd?: string,
- *   last7Daily?: number[],
- *   remainingDays?: number,
- * }} input
- */
 export function projectPeriodEnd({
   spent,
   observedAt,
@@ -131,6 +121,31 @@ export function lockCostLevel(previousCeiling, landed) {
   return { ok: true, ceiling: landed };
 }
 
+export function shrinkOnlyCeiling(accepted, current) {
+  if (typeof accepted !== 'number')
+    return typeof current === 'number' ? current : null;
+  if (typeof current !== 'number') return accepted;
+  return Math.min(accepted, current);
+}
+
+export function dailyCeilingDrift(registry, snap = {}) {
+  const locked = snap.dailyLockedCeilings ?? {};
+  return [
+    ['cost-prod-cdn-requests', 'prodCdnRequests'],
+    ['cost-summer-blob-ops', 'summerBlobOps'],
+    ['cost-cdn-observability-usd', 'cdnObservabilityUsd'],
+  ].flatMap(([id, key]) => {
+    const accepted = locked[key];
+    if (typeof accepted !== 'number') return [];
+    const entry = (registry.entries ?? []).find(item => item.id === id);
+    if (!entry) return [];
+    const expected = shrinkOnlyCeiling(accepted, entry.current ?? null);
+    return entry.lockedCeiling === expected && entry.target === expected
+      ? []
+      : [`${id}: shrink-only daily ceiling drift`];
+  });
+}
+
 function baseEntry(fields) {
   return {
     direction: 'lower',
@@ -143,11 +158,12 @@ function baseEntry(fields) {
     freshnessField: 'at',
     swarm: 'held',
     billingChange: 'tim-only',
+    source: COST_METRICS_PATH,
     ...fields,
   };
 }
 
-export function costMetricSeeds(repoRoot, nowIso) {
+export function costMetricSeeds(repoRoot, nowIso, registry = null) {
   const snap = existsSync(join(repoRoot, COST_METRICS_PATH))
     ? readJson(repoRoot, COST_METRICS_PATH)
     : {};
@@ -188,12 +204,11 @@ export function costMetricSeeds(repoRoot, nowIso) {
     baseEntry({
       id: 'cost-vercel-team',
       name: 'Vercel team spend',
-      measures: `Vercel team ${vercel.teamId ?? 'unknown'} billed cycle spend. Spend cap stays as set.`,
+      measures: 'Vercel team billed cycle spend',
       current: vercel.billedUsd ?? null,
       target: vercel.budgetUsd ?? null,
       budget: vercel.budgetUsd ?? null,
       unit: 'usd',
-      source: COST_METRICS_PATH,
       lastUpdated: at,
       linearIssue: vercel.linearIssue ?? null,
       forecast: costForecast(
@@ -206,12 +221,11 @@ export function costMetricSeeds(repoRoot, nowIso) {
     baseEntry({
       id: 'cost-neon-org',
       name: 'Neon org spend',
-      measures: `Neon org ${neon.orgId ?? 'unknown'} current-invoice usage. Spending limit stays as set.`,
+      measures: 'Neon org invoice usage',
       current: neon.spentUsd ?? null,
       target: neon.budgetUsd ?? null,
       budget: neon.budgetUsd ?? null,
       unit: 'usd',
-      source: COST_METRICS_PATH,
       lastUpdated: neon.observedAt ?? at,
       linearIssue: neon.linearIssue ?? null,
       forecast: costForecast(
@@ -224,13 +238,11 @@ export function costMetricSeeds(repoRoot, nowIso) {
     baseEntry({
       id: 'cost-ci-minutes',
       name: 'CI minutes',
-      measures:
-        'Jovie GitHub Actions Linux and macOS minutes for the calendar month. Unknown stays unknown.',
+      measures: 'GitHub Actions Linux and macOS minutes',
       current: ciCurrent,
       target: ciBudget,
       budget: ciBudget,
       unit: 'minutes',
-      source: COST_METRICS_PATH,
       lastUpdated: at,
       measurementGap: ciCurrent === null,
       forecast: costForecast(ciCurrent, null, ciBudget, '2026-12-31'),
@@ -238,13 +250,11 @@ export function costMetricSeeds(repoRoot, nowIso) {
     baseEntry({
       id: 'cost-model-api',
       name: 'Model and API spend',
-      measures:
-        'Vercel AI Gateway UTC-month spend. Other direct model/API keys stay unknown until read. Budget stays as set.',
+      measures: 'Vercel AI Gateway UTC-month spend',
       current: model.spentUsd ?? null,
       target: model.budgetUsd ?? null,
       budget: model.budgetUsd ?? null,
       unit: 'usd',
-      source: COST_METRICS_PATH,
       lastUpdated: at,
       linearIssue: model.linearIssue ?? null,
       forecast: costForecast(
@@ -254,7 +264,7 @@ export function costMetricSeeds(repoRoot, nowIso) {
         '2026-12-31'
       ),
     }),
-    ...dailyCostSeeds(snap, at),
+    ...dailyCostSeeds(snap, at, registry),
   ].map(entry => ({
     ...entry,
     lockedCeiling: entry.lockedCeiling ?? null,
@@ -262,7 +272,7 @@ export function costMetricSeeds(repoRoot, nowIso) {
   }));
 }
 
-function dailyCostSeeds(snap, at) {
+function dailyCostSeeds(snap, at, registry) {
   return [
     [
       'cost-prod-cdn-requests',
@@ -283,18 +293,24 @@ function dailyCostSeeds(snap, at) {
     const pace = mean(last7 ? last7.split(',').map(Number) : []);
     const projected =
       pace === null ? current : unit === 'usd' ? money(pace) : Math.round(pace);
+    let accepted = snap?.dailyLockedCeilings?.[key];
+    const prior = registry?.entries?.find(e => e.id === id)?.lockedCeiling;
+    if (typeof prior === 'number') {
+      accepted =
+        typeof accepted === 'number' ? Math.min(accepted, prior) : prior;
+    }
+    const lockedCeiling = shrinkOnlyCeiling(accepted, current);
     return baseEntry({
       id,
       name,
       measures: `${name}, last closed PT day.`,
       current,
-      target: current,
-      budget: current,
+      target: lockedCeiling,
+      budget: lockedCeiling,
       unit,
-      source: COST_METRICS_PATH,
       lastUpdated: at,
-      lockedCeiling: current,
-      forecast: costForecast(current, projected, current, '2026-12-31'),
+      lockedCeiling,
+      forecast: costForecast(current, projected, lockedCeiling, '2026-12-31'),
     });
   });
 }

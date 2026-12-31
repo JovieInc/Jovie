@@ -1,4 +1,6 @@
-import { dirname, resolve } from 'node:path';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
@@ -6,6 +8,7 @@ import {
   forecastMetric,
   missingForecasts,
 } from '../factory-ratchet-forecast.mjs';
+import { harnessLockInSeed } from '../factory-ratchet-named.mjs';
 import {
   buildRegistry,
   checkRegistry,
@@ -163,5 +166,15 @@ describe('factory ratchet registry', () => {
     expect(missingForecasts(registry).join('\n')).toContain(
       'forecast is required'
     );
+  });
+
+  it('counts an empty harness rows array as zero', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'harness-empty-rows-'));
+    mkdirSync(join(dir, 'docs/metrics'), { recursive: true });
+    writeFileSync(
+      join(dir, 'docs/metrics/factory-harness-lock-in.json'),
+      JSON.stringify({ rows: [], at: '2026-01-01T00:00:00.000Z' })
+    );
+    expect(harnessLockInSeed(dir, '2026-01-01T00:00:00.000Z').current).toBe(0);
   });
 });

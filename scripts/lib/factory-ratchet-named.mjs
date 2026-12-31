@@ -257,8 +257,9 @@ export function harnessLockInSeed(repoRoot, nowIso) {
   const snap = existsSync(join(repoRoot, HARNESS_LOCK_IN_PATH))
     ? readJson(repoRoot, HARNESS_LOCK_IN_PATH)
     : {};
-  const rows = Array.isArray(snap?.rows) ? snap.rows : [];
-  const current = rows.length > 0 ? rows.length : (snap?.current ?? null);
+  const current = Array.isArray(snap?.rows)
+    ? snap.rows.length
+    : (snap?.current ?? null);
   return {
     id: HARNESS_LOCK_IN_ID,
     name: 'harness lock-in rows',

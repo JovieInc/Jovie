@@ -59,5 +59,10 @@
   "summerBlobOps": 358363,
   "summerBlobOpsLast7": "1577414,1855650,1584036,1421487,374310,282690,358363",
   "cdnObservabilityUsd": 3.37,
-  "cdnObservabilityUsdLast7": "8.2397,9.5677,5.873,7.0071,1.629,2.6071,3.3669"
+  "cdnObservabilityUsdLast7": "8.2397,9.5677,5.873,7.0071,1.629,2.6071,3.3669",
+  "dailyLockedCeilings": {
+    "prodCdnRequests": 498579,
+    "summerBlobOps": 358363,
+    "cdnObservabilityUsd": 3.37
+  }
 }
