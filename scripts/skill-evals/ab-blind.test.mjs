@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { test } from 'node:test';
 import {
   armMapping,
@@ -6,6 +8,7 @@ import {
   decideFromResults,
   digestText,
   evaluateBlindAb,
+  fixedTasksDigest,
   loadFixedTasks,
   planAbRuns,
 } from './ab-blind.mjs';
@@ -14,6 +17,7 @@ import {
   formatAbReceiptMarker,
   parseAbReceipts,
   validateAbReceipt,
+  validateTrustedAbReceipt,
 } from './ab-receipt.mjs';
 import { fileInAbScope, listScopedChanges } from './ab-scope.mjs';
 
@@ -185,4 +189,128 @@ test('planAbRuns enforces the relay cap', () => {
     () => planAbRuns({ tasks, repeats: 2, maxRuns: 4 }),
     /over cap/
   );
+});
+
+test('trusted receipt rejects mock proof and zero-lift', () => {
+  const tasksHash = fixedTasksDigest();
+  const head = 'c'.repeat(40);
+  const mock = {
+    head,
+    scope: 'AGENTS.md',
+    textA: digestText('a'),
+    textB: digestText('b'),
+    verdict: 'ship-candidate',
+    status: 'executed',
+    summary: { scoreA: 0, scoreB: 1, lift: 1 },
+    proof: 'hermetic-mock',
+    model: 'mock/hermetic',
+    tasksHash,
+  };
+  assert.equal(validateTrustedAbReceipt(mock, { head, tasksHash }).ok, false);
+  const zero = {
+    ...mock,
+    proof: 'workers-ai-included',
+    model: 'claude',
+    verdict: 'zero-lift',
+  };
+  assert.equal(validateTrustedAbReceipt(zero, { head, tasksHash }).ok, false);
+  const cap = {
+    ...mock,
+    proof: 'workers-ai-included',
+    model: 'claude',
+    status: 'capacity-skipped',
+    verdict: 'capacity-skipped',
+  };
+  assert.equal(validateTrustedAbReceipt(cap, { head, tasksHash }).ok, false);
+});
+
+test('strict gate fails pasted #30292 mock markers', () => {
+  const body = readFileSync(
+    resolve('scripts/skill-evals/fixtures/pr-30292-body.txt'),
+    'utf8'
+  );
+  const head = 'a0bb29d0a726daf60f784ff68612613053a863dd';
+  const scoped = [
+    '.agents/skills/skill-roots/SKILL.md',
+    '.claude/skills/skill-roots/SKILL.md',
+  ];
+  const decision = gateDecision({
+    changed: scoped,
+    head,
+    base: 'b'.repeat(40),
+    body,
+    textByFile: Object.fromEntries(
+      scoped.map(path => [path, { base: '', head: 'skill' }])
+    ),
+    strict: true,
+    ciReceiptsByScope: new Map(),
+    tasksHash: fixedTasksDigest(),
+  });
+  assert.equal(decision.action, 'fail');
+  assert.ok(decision.badMarkers?.length >= 2);
+});
+
+test('strict gate passes revert-only scoped deletes', () => {
+  const path = '.claude/skills/skill-roots/SKILL.md';
+  const base = 'a'.repeat(40);
+  const head = 'b'.repeat(40);
+  const decision = gateDecision({
+    changed: [path],
+    head,
+    base,
+    body: '',
+    textByFile: { [path]: { base: 'was', head: '' } },
+    strict: true,
+    ciReceiptsByScope: new Map(),
+  });
+  assert.equal(decision.action, 'pass');
+  assert.equal(decision.mode, 'revert-only');
+});
+
+test('strict gate rejects missing CI receipt on prose edits', () => {
+  const path = 'AGENTS.md';
+  const decision = gateDecision({
+    changed: [path],
+    head: 'b'.repeat(40),
+    base: 'a'.repeat(40),
+    body: '',
+    textByFile: { [path]: { base: 'old', head: 'new' } },
+    strict: true,
+    ciReceiptsByScope: new Map(),
+  });
+  assert.equal(decision.action, 'fail');
+  assert.deepEqual(decision.missingCi, [path]);
+});
+
+test('strict gate accepts trusted CI ship-candidate receipt', () => {
+  const path = 'AGENTS.md';
+  const head = 'b'.repeat(40);
+  const tasksHash = fixedTasksDigest();
+  const textA = 'old';
+  const textB = 'new';
+  const ciReceipt = {
+    head,
+    scope: path,
+    textA: digestText(textA),
+    textB: digestText(textB),
+    verdict: 'ship-candidate',
+    status: 'executed',
+    summary: { scoreA: 0, scoreB: 0.9, lift: 0.9 },
+    proof: 'workers-ai-included',
+    model: '@cf/meta/llama-3.1-8b-instruct',
+    tasksHash,
+    ciRunId: '12345',
+  };
+  const decision = gateDecision({
+    changed: [path],
+    head,
+    base: 'a'.repeat(40),
+    body: '',
+    textByFile: { [path]: { base: textA, head: textB } },
+    strict: true,
+    ciReceiptsByScope: new Map([[path, ciReceipt]]),
+    tasksHash,
+    ciRunId: '12345',
+  });
+  assert.equal(decision.action, 'pass');
 });

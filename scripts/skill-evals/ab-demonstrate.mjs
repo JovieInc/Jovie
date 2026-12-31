@@ -6,7 +6,6 @@ import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { evaluateBlindAb, loadFixedTasks, readGitFile } from './ab-blind.mjs';
-import { formatAbReceiptMarker } from './ab-receipt.mjs';
 
 const SKILL = '.claude/skills/copywriting/SKILL.md';
 
@@ -93,14 +92,22 @@ async function main() {
     run: mockRelay,
     scope: SKILL,
   });
-  const receipt = { ...evaluated, head, proof: 'hermetic-mock' };
+  const receipt = {
+    ...evaluated,
+    head,
+    proof: 'hermetic-mock',
+    status: 'demonstration',
+    model: 'mock/hermetic',
+  };
   const out =
     process.argv[2] ??
     resolve('scripts/skill-evals/demos/jov-18435-copywriting-proof.json');
   writeFileSync(out, `${JSON.stringify(receipt, null, 2)}\n`);
-  console.log(formatAbReceiptMarker(receipt));
   console.log(
-    `A=${receipt.summary.scoreA.toFixed(3)} B=${receipt.summary.scoreB.toFixed(3)} lift=${receipt.summary.lift.toFixed(3)} verdict=${receipt.verdict}`
+    '::notice title=skill-rule-ab-demo::Hermetic demo only — not a merge receipt. Do not paste markers from this script on PRs.'
+  );
+  console.log(
+    `A=${receipt.summary.scoreA.toFixed(3)} B=${receipt.summary.scoreB.toFixed(3)} lift=${receipt.summary.lift.toFixed(3)} verdict=${receipt.verdict} status=demonstration`
   );
 }
 

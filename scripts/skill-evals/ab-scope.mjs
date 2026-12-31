@@ -27,6 +27,27 @@ export function requiresAbReceipt(files) {
   return listScopedChanges(files).length > 0;
 }
 
+/** True when every scoped path only removes lines (revert/delete), never adds. */
+export function scopedChangesArePureRemoval(
+  base,
+  head,
+  paths,
+  { cwd = process.cwd() } = {}
+) {
+  const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8' });
+  try {
+    for (const path of paths) {
+      const diff = git('diff', '--no-color', base, head, '--', path);
+      for (const line of diff.split('\n')) {
+        if (line.startsWith('+') && !line.startsWith('+++')) return false;
+      }
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function gitChangedFiles(base, head, { cwd = process.cwd() } = {}) {
   const git = (...args) =>
     execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();

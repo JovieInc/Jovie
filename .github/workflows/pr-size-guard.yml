@@ -334,6 +334,35 @@ jobs:
         working-directory: ${{ steps.queue-checkout.outputs.path }}
         run: node scripts/skill-evals/route.mjs
 
+      - name: Write skill or rule blind A/B CI receipts (merge group)
+        working-directory: ${{ steps.queue-checkout.outputs.path }}
+        env:
+          PR_DIFF_BASE: ${{ github.event.merge_group.base_sha }}
+          PR_HEAD_SHA: ${{ github.event.merge_group.head_sha }}
+          AB_CI_RECEIPTS_DIR: ${{ runner.temp }}/ab-ci-receipts
+        run: |
+          set -euo pipefail
+          node scripts/skill-evals/ab-pr-gate-ci.mjs \
+            --base "$PR_DIFF_BASE" \
+            --head "$PR_HEAD_SHA" \
+            --out-dir "$AB_CI_RECEIPTS_DIR"
+
+      - name: Enforce skill or rule blind A/B receipt (merge group)
+        working-directory: ${{ steps.queue-checkout.outputs.path }}
+        env:
+          GROUP_BASE: ${{ github.event.merge_group.base_sha }}
+          GROUP_HEAD: ${{ github.event.merge_group.head_sha }}
+          AB_CI_RECEIPTS_DIR: ${{ runner.temp }}/ab-ci-receipts
+          AB_RECEIPT_STRICT: 'true'
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          node scripts/skill-evals/ab-pr-gate-merge-group.mjs \
+            --base "$GROUP_BASE" \
+            --head "$GROUP_HEAD" \
+            --ci-receipts-dir "$AB_CI_RECEIPTS_DIR"
+
   size:
     name: ${{ github.event_name == 'merge_group' && 'PR Size Guard (source inactive)' || 'PR Size Guard' }}
     runs-on: ubuntu-latest
@@ -510,12 +539,32 @@ jobs:
       - name: Run Agent Skill routing evals
         run: node scripts/skill-evals/route.mjs
 
-      - name: Report skill or rule blind A/B receipt (JOV-18435)
+      - name: Write skill or rule blind A/B CI receipts
+        env:
+          PR_DIFF_BASE: ${{ steps.pr-merge-base.outputs.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          AB_CI_RECEIPTS_DIR: ${{ runner.temp }}/ab-ci-receipts
+        run: |
+          set -euo pipefail
+          node scripts/skill-evals/ab-pr-gate-ci.mjs \
+            --base "$PR_DIFF_BASE" \
+            --head "$PR_HEAD_SHA" \
+            --out-dir "$AB_CI_RECEIPTS_DIR"
+
+      - name: Enforce skill or rule blind A/B receipt (JOV-18435)
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
           PR_DIFF_BASE: ${{ steps.pr-merge-base.outputs.sha }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: node scripts/skill-evals/ab-pr-gate.mjs --base "$PR_DIFF_BASE" --head "$PR_HEAD_SHA"
+          AB_CI_RECEIPTS_DIR: ${{ runner.temp }}/ab-ci-receipts
+          AB_RECEIPT_STRICT: 'true'
+          GITHUB_RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          node scripts/skill-evals/ab-pr-gate.mjs \
+            --base "$PR_DIFF_BASE" \
+            --head "$PR_HEAD_SHA" \
+            --ci-receipts-dir "$AB_CI_RECEIPTS_DIR"
 
       - name: Detect screenshot integrity changes
         id: screenshot-integrity

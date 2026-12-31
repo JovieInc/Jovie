@@ -39,6 +39,10 @@ export function digestText(text) {
     .digest('hex');
 }
 
+export function fixedTasksDigest({ root = process.cwd() } = {}) {
+  return digestText(readFileSync(resolve(root, FIXED_TASKS_FILE), 'utf8'));
+}
+
 export function loadFixedTasks({ root = process.cwd() } = {}) {
   const raw = JSON.parse(readFileSync(resolve(root, FIXED_TASKS_FILE), 'utf8'));
   if (raw.schema !== AB_TASK_SCHEMA) {
