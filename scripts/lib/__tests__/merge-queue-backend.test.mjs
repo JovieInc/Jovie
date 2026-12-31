@@ -178,7 +178,7 @@ function createNativeRunner({
 
     const query = queryText(args);
     const crossFamilyGql = crossFamilyGraphqlReviewThreads(
-      query,
+      args,
       crossFamily.threads
     );
     if (crossFamilyGql) return ok({ data: crossFamilyGql });

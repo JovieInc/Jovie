@@ -8,7 +8,8 @@ export function crossFamilyRestPayload(args, comments, reviews) {
   return undefined;
 }
 
-export function crossFamilyGraphqlReviewThreads(query, threads) {
+export function crossFamilyGraphqlReviewThreads(args, threads) {
+  const query = args.join('\n');
   if (!query.includes('reviewThreads')) return null;
   return {
     repository: {
