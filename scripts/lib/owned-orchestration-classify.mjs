@@ -73,10 +73,7 @@ const BINARY_EXT = new Set([
   '.gz',
 ]);
 
-/**
- * @param {string} file repo-relative path
- * @param {string} [content] file bytes at head; empty when unreadable
- */
+/** @param {string} file repo-relative path */
 export function isPathClearlyOutOfScope(file) {
   if (!file) return true;
   if (PATH_DOC_OR_DATA.test(file)) return true;
