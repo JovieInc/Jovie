@@ -1,4 +1,4 @@
-import type { Kind } from './contract';
+import type { Facts, Kind } from './contract';
 
 /** Payment-related founder alerts may SMS (Summer topic `alert-<kind>`). */
 const PAYMENT_SMS_KINDS = new Set<Kind>([
@@ -10,33 +10,33 @@ const PAYMENT_SMS_KINDS = new Set<Kind>([
   'refunded',
 ]);
 
-/** Non-payment kinds may still SMS when copy matches Summer urgent SMS reasons. */
-const URGENT_SMS_PATTERNS = {
-  'prod-down':
-    /\b(prod(uction)?\s+down|site is down|jov\.ie is down|production (is )?down)\b/i,
-  security: /\b(security|breach|credential|incident)\b/i,
-  spend: /\b(spend|budget|vercel pause|cost anomaly)\b/i,
-} as const;
+const URGENT_SMS_TOPICS = new Set<NonNullable<Facts['founderSmsUrgent']>>([
+  'prod-down',
+  'security',
+  'spend',
+]);
 
 export type FounderAlertText = { headline: string; lines: string[] };
 
-function urgentSmsFromCopy(text: FounderAlertText) {
-  const haystack = [text.headline, ...text.lines].join('\n');
-  return Object.values(URGENT_SMS_PATTERNS).some(pattern =>
-    pattern.test(haystack)
-  );
-}
-
-/** Founder iMessage is only payments or urgent prod/security/spend copy; else push then email. */
-export function founderAlertMayText(kind: Kind, text?: FounderAlertText) {
+/**
+ * Founder iMessage is payments, explicit urgent topics on facts, morning-style kinds
+ * that set founderSmsUrgent, or push/email only. Copy is never pattern-matched.
+ */
+export function founderAlertMayText(
+  kind: Kind,
+  text?: FounderAlertText,
+  facts?: Facts
+) {
   if (PAYMENT_SMS_KINDS.has(kind)) return true;
-  if (text && urgentSmsFromCopy(text)) return true;
+  const topic = facts?.founderSmsUrgent;
+  if (topic && URGENT_SMS_TOPICS.has(topic)) return true;
+  void text;
   return false;
 }
 
 export const FOUNDER_ALERT_SMS_BY_KIND: Record<
   Kind,
-  'sms-payments' | 'sms-urgent-copy' | 'push-email-only'
+  'sms-payments' | 'sms-facts-urgent' | 'push-email-only'
 > = {
   signup: 'push-email-only',
   paid: 'sms-payments',

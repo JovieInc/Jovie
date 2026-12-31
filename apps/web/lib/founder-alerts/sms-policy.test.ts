@@ -17,25 +17,42 @@ for (const kind of kinds) {
   });
 }
 
-it('texts overnight when a line says production is down', () => {
+it('texts overnight only when facts declare prod-down, not from copy', () => {
+  expect(
+    founderAlertMayText(
+      'overnight',
+      {
+        headline: 'Overnight updates',
+        lines: ['Production is down on jov.ie'],
+      },
+      { founderSmsUrgent: 'prod-down' }
+    )
+  ).toBe(true);
   expect(
     founderAlertMayText('overnight', {
       headline: 'Overnight updates',
       lines: ['Production is down on jov.ie'],
     })
-  ).toBe(true);
+  ).toBe(false);
 });
 
-it('texts signup when copy mentions a security incident', () => {
+it('does not infer security SMS from signup copy', () => {
   expect(
     founderAlertMayText('signup', {
       headline: 'New sign-up: Ada',
       lines: ['Security incident on prod'],
     })
+  ).toBe(false);
+  expect(
+    founderAlertMayText(
+      'signup',
+      { headline: 'New sign-up: Ada', lines: [] },
+      { founderSmsUrgent: 'security' }
+    )
   ).toBe(true);
 });
 
-it('keeps stuck checkout off SMS without urgent copy', () => {
+it('keeps stuck checkout off SMS without urgent facts', () => {
   expect(
     founderAlertMayText('stuck', {
       headline: 'Stuck at checkout: Ada',

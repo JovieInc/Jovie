@@ -12,12 +12,19 @@ type Alert = ReturnType<typeof copy>;
 /** `why` holds only fixed words and status codes, never a provider's message. */
 export type Outcome = { sent: boolean; refused?: boolean; why?: string };
 
-export async function text(alert: Alert): Promise<Outcome> {
+export async function text(
+  alert: Alert,
+  facts?: import('./contract').Facts
+): Promise<Outcome> {
   if (
-    !founderAlertMayText(alert.kind, {
-      headline: alert.headline,
-      lines: alert.lines,
-    })
+    !founderAlertMayText(
+      alert.kind,
+      {
+        headline: alert.headline,
+        lines: alert.lines,
+      },
+      facts
+    )
   )
     return { sent: false, refused: true, why: 'text: sms class' };
   const body = JSON.stringify(alert);

@@ -158,7 +158,9 @@ async function deliver(entry: Entry) {
       if (!backup) {
         texts++;
         // A refusal is final for this alert. No answer gets one more try.
-        const { refused } = await send('text', text);
+        const { refused } = await send('text', alert =>
+          text(alert, alert.facts)
+        );
         backup = Boolean(refused) || texts >= 2;
       }
       if (by !== 'text' && backup) {

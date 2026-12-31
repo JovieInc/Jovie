@@ -15,6 +15,8 @@ export type Kind =
   | 'overnight'
   | 'test';
 export type Step = 'claim' | 'checkout' | 'start';
+export type FounderSmsUrgentTopic = 'prod-down' | 'security' | 'spend';
+
 export interface Facts {
   amount?: string;
   plan?: string;
@@ -22,6 +24,8 @@ export interface Facts {
   failed?: boolean;
   cancellation?: { subscription: string; deleted: boolean };
   step?: Step;
+  /** When set, founder SMS is allowed for this alert regardless of headline/body wording. */
+  founderSmsUrgent?: FounderSmsUrgentTopic;
 }
 export type Account =
   | { id: string }
@@ -162,5 +166,6 @@ export function copy(
     occurredAt: entry.occurredAt,
     headline: headlines[entry.kind].slice(0, 120),
     lines,
+    facts: entry.facts,
   };
 }
