@@ -200,8 +200,6 @@ export default async function RootLayout({
         <script async src='/electron-runtime-init.js' />
         {/* eslint-disable-next-line @next/next/no-sync-scripts -- Must run before React hydration; next/script nonce drift causes local E2E console errors. */}
         <script src='/theme-init.js' />
-        {/* eslint-disable-next-line @next/next/no-sync-scripts -- Must listen before app chunks; a failed chunk cannot run a later handler. */}
-        <script src='/stale-script-recovery.js' />
       </head>
       <body className={bodyClassName}>{content}</body>
     </html>

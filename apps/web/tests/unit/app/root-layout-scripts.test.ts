@@ -15,9 +15,6 @@ describe('root layout scripts', () => {
     );
     expect(layoutSource).toContain("<script src='/theme-init.js' />");
     expect(layoutSource).toContain(
-      "<script src='/stale-script-recovery.js' />"
-    );
-    expect(layoutSource).toContain(
       "id='jovie-theme-route-policy' type='application/json'"
     );
     expect(layoutSource).not.toContain('beforeInteractive');

@@ -39,9 +39,14 @@ describe('Global error System B source tokens', () => {
     expect(source).not.toContain('biome-ignore');
     expect(source).toContain("import './globals.css';");
     expect(source).toContain("className='dark'");
-    expect(source).toContain('SystemBErrorFallback');
+    expect(source).toContain('StaleScriptErrorFallback');
     expect(source).toContain('system-b-error-fallback-body');
-    expect(source).toContain('action={{');
+    const fallback = await readFile(
+      join(appRoot, 'components/providers/StaleScriptErrorFallback.tsx'),
+      'utf8'
+    );
+    expect(fallback).toContain('SystemBErrorFallback');
+    expect(fallback).toContain('action={');
     expect(source).not.toContain('actions={[');
     expect(source).not.toContain('Go Home');
     expect(source).not.toContain('focus-ring-transparent-offset');

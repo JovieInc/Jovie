@@ -90,3 +90,6 @@
     // Theme detection failed - defaults will apply
   }
 })();
+// Load the stale-script listener before body chunks. theme-init is already
+// the sync head script, so this insert stays on the parser path.
+document.write('<script src="/stale-script-recovery.js"><\/script>');

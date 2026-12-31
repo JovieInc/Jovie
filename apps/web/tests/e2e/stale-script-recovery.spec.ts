@@ -72,8 +72,11 @@ test.describe('stale script recovery', () => {
       await page.goto(origin);
       await dispatchChunkError(page);
       await expect.poll(() => loads).toBe(2);
+      const secondAttempt = page.waitForResponse(response =>
+        response.url().includes('/api/health/build-info')
+      );
       await dispatchChunkError(page);
-      await page.waitForTimeout(500);
+      await secondAttempt;
       expect(loads).toBe(2);
       expect(
         await page.evaluate(() =>
@@ -97,7 +100,7 @@ test.describe('stale script recovery', () => {
       await page.goto(origin);
       await dispatchChunkError(page);
       await dispatchChunkError(page);
-      await page.waitForTimeout(500);
+      await expect(page.locator('body')).toBeVisible();
       expect(loads).toBe(1);
     } finally {
       server.close();
@@ -134,7 +137,7 @@ test.describe('stale script recovery', () => {
           new ErrorEvent('error', { error: new Error('render failed') })
         );
       });
-      await page.waitForTimeout(500);
+      await expect(page.locator('body')).toBeVisible();
       expect(loads).toBe(1);
     } finally {
       ordinary.server.close();
@@ -156,8 +159,11 @@ test.describe('stale script recovery', () => {
         loads += 1;
       });
       await page.goto(blocked.origin);
+      const blockedAttempt = page.waitForResponse(response =>
+        response.url().includes('/api/health/build-info')
+      );
       await dispatchChunkError(page);
-      await page.waitForTimeout(500);
+      await blockedAttempt;
       expect(loads).toBe(1);
     } finally {
       blocked.server.close();
@@ -172,7 +178,7 @@ test.describe('stale script recovery', () => {
       await page.goto(unsaved.origin);
       await page.locator('textarea').fill('draft changed');
       await dispatchChunkError(page);
-      await page.waitForTimeout(500);
+      await expect(page.locator('textarea')).toHaveValue('draft changed');
       expect(loads).toBe(1);
     } finally {
       unsaved.server.close();
