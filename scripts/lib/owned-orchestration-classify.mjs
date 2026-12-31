@@ -17,39 +17,47 @@ export const LOOP_CONSTRUCT =
 export const SCHEDULE_TRIGGER =
   /^\s*(?:-\s*cron:|schedule:|-\s*schedule\b)|\bon:\s*\[[^\]]*\bschedule\b/i;
 
+/** Shared control tokens; workflows omit bare merge_group (standard required-check trigger). */
+export const DISPATCH_CONTROL_SOURCES = [
+  '\\blane_runner\\b',
+  '\\bcloud_lane_dispatch\\b',
+  '\\bcloud_lane\\.route\\b',
+  '\\bexecution_gate\\b',
+  '\\brender_prompt\\b',
+  '\\bpr_events\\b',
+  '\\bred_repair\\b',
+  '\\bmerge[-_]?queue[-_]?(?:backend|intake|writer)\\b',
+  '\\bqueue[-_]?dequeue\\b',
+  '\\brolling[-_]?ci[-_]?dispatch\\b',
+  '\\bdispatch[-_]?kanban\\b',
+  '\\bserialized[-_]?land\\b',
+  '\\bproduction[-_]?controller\\b',
+  '\\bstaging[-_]?controller\\b',
+  '\\bcaptain[-_]?watchdog\\b',
+  '\\bovie[-_]?dispatch\\b',
+  '\\bovernight[-_]?qa[-_]?controller\\b',
+  '\\bCreateAgent\\b',
+  '\\bworkflow_dispatch\\b.*(?:repair|lane|dispatch|agent)',
+  '\\brepository_dispatch\\b',
+  '\\bgh pr (?:merge|ready)\\b',
+  '\\benqueue\\b',
+  '\\bdequeue\\b',
+  '\\blane-fix-red\\b',
+  '\\bready(?:ing)? (?:for review|PR)\\b',
+  '\\bcron\\s*[=:]',
+  '\\[triggers\\]\\s*\\n\\s*cron',
+  '\\bwrangler\\.toml\\b[\\s\\S]*\\bcron\\b',
+];
+
 /** Starts, routes, or mutates lane/agent/merge execution (not read-only metrics). */
 export const DISPATCH_CONTROL = new RegExp(
-  [
-    '\\blane_runner\\b',
-    '\\bcloud_lane_dispatch\\b',
-    '\\bcloud_lane\\.route\\b',
-    '\\bexecution_gate\\b',
-    '\\brender_prompt\\b',
-    '\\bpr_events\\b',
-    '\\bred_repair\\b',
-    '\\bmerge[-_]?queue[-_]?(?:backend|intake|writer)\\b',
-    '\\bqueue[-_]?dequeue\\b',
-    '\\brolling[-_]?ci[-_]?dispatch\\b',
-    '\\bdispatch[-_]?kanban\\b',
-    '\\bserialized[-_]?land\\b',
-    '\\bproduction[-_]?controller\\b',
-    '\\bstaging[-_]?controller\\b',
-    '\\bcaptain[-_]?watchdog\\b',
-    '\\bovie[-_]?dispatch\\b',
-    '\\bovernight[-_]?qa[-_]?controller\\b',
-    '\\bCreateAgent\\b',
-    '\\bworkflow_dispatch\\b.*(?:repair|lane|dispatch|agent)',
-    '\\brepository_dispatch\\b',
-    '\\bgh pr (?:merge|ready)\\b',
-    '\\benqueue\\b',
-    '\\bdequeue\\b',
-    '\\blane-fix-red\\b',
-    '\\bready(?:ing)? (?:for review|PR)\\b',
-    '\\bmerge_group\\b',
-    '\\bcron\\s*[=:]',
-    '\\[triggers\\]\\s*\\n\\s*cron',
-    '\\bwrangler\\.toml\\b[\\s\\S]*\\bcron\\b',
-  ].join('|'),
+  [...DISPATCH_CONTROL_SOURCES, '\\bmerge_group\\b'].join('|'),
+  'i'
+);
+
+/** Workflow bodies: merge_group alone is the normal MQ required-check hook. */
+export const WORKFLOW_DISPATCH_CONTROL = new RegExp(
+  DISPATCH_CONTROL_SOURCES.join('|'),
   'i'
 );
 
@@ -98,7 +106,7 @@ export function contentSchedulesDispatchesOrControls(file, content) {
       if (SCHEDULE_TRIGGER.test(line)) return true;
       code += `${line}\n`;
     }
-    if (DISPATCH_CONTROL.test(code)) return true;
+    if (WORKFLOW_DISPATCH_CONTROL.test(code)) return true;
     return false;
   }
 

@@ -52,6 +52,111 @@ test('generic new workflow paths are candidates for semantic classification', ()
   );
 });
 
+test('a new required-check workflow with only merge_group trigger passes', () => {
+  const root = mkdtempSync(join(tmpdir(), 'owned-orch-mq-'));
+  const git = (...args) => {
+    const run = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+    assert.equal(run.status, 0, run.stderr);
+    return run.stdout;
+  };
+  try {
+    git('init');
+    git('config', 'user.email', 'guard@example.test');
+    git('config', 'user.name', 'guard');
+    mkdirSync(join(root, 'canon'));
+    writeFileSync(
+      join(root, 'canon/schedulers.json'),
+      JSON.stringify({ platforms: {}, grandfathered: [] })
+    );
+    git('add', '.');
+    git('commit', '-m', 'base');
+    const base = git('rev-parse', 'HEAD').trim();
+    mkdirSync(join(root, '.github/workflows'), { recursive: true });
+    writeFileSync(
+      join(root, '.github/workflows/new-required-guard.yml'),
+      `name: New guard
+on:
+  pull_request:
+    branches: [main]
+  merge_group:
+    types: [checks_requested]
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: node scripts/example-guard.mjs
+`
+    );
+    git('add', '.');
+    git('commit', '-m', 'add guard workflow');
+    const head = git('rev-parse', 'HEAD').trim();
+    const errors = evaluateViolations({
+      root,
+      newFiles: ['.github/workflows/new-required-guard.yml'],
+      headRef: head,
+      exceptionPaths: new Set(),
+      baseSchedulerIds: ids(),
+      headSchedulerIds: ids(),
+    });
+    assert.equal(errors.length, 0);
+    assert.equal(
+      main(root, { TURBO_SCM_BASE: base, OWNED_ORCH_HEAD_REF: head }),
+      0
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('a new workflow that merges pull requests is still blocked', () => {
+  const root = mkdtempSync(join(tmpdir(), 'owned-orch-merge-'));
+  const git = (...args) => {
+    const run = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+    assert.equal(run.status, 0, run.stderr);
+    return run.stdout;
+  };
+  try {
+    git('init');
+    git('config', 'user.email', 'guard@example.test');
+    git('config', 'user.name', 'guard');
+    mkdirSync(join(root, 'canon'));
+    writeFileSync(
+      join(root, 'canon/schedulers.json'),
+      JSON.stringify({ platforms: {}, grandfathered: [] })
+    );
+    git('add', '.');
+    git('commit', '-m', 'base');
+    mkdirSync(join(root, '.github/workflows'), { recursive: true });
+    writeFileSync(
+      join(root, '.github/workflows/generic-merge-controller.yml'),
+      `name: Merge controller
+on:
+  workflow_dispatch:
+jobs:
+  merge:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: node scripts/merge-queue-backend.mjs
+`
+    );
+    git('add', '.');
+    git('commit', '-m', 'add merge workflow');
+    const head = git('rev-parse', 'HEAD').trim();
+    const errors = evaluateViolations({
+      root,
+      newFiles: ['.github/workflows/generic-merge-controller.yml'],
+      headRef: head,
+      exceptionPaths: new Set(),
+      baseSchedulerIds: ids(),
+      headSchedulerIds: ids(),
+    });
+    assert.equal(errors.length, 1);
+    assert.match(errors[0], /generic-merge-controller\.yml/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('a new generic workflow fails when content schedules', () => {
   const root = mkdtempSync(join(tmpdir(), 'owned-orch-wf-'));
   const git = (...args) => {
