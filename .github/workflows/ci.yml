@@ -2347,6 +2347,7 @@ jobs:
         run: python -m pip install --quiet --require-hashes -r .github/requirements/pytest.txt
       - name: Setup Playwright (Chromium)
         if: ${{ success() && (needs.ci-path-changes.outputs.skip_structural != 'true' || steps.storybook-browser.outputs.run == 'true' || steps.storybook-browser.outputs.chat_speed == 'true' || (github.event_name == 'merge_group' && matrix.shard == 3)) }}
+        timeout-minutes: 15
         uses: ./.github/actions/setup-playwright
         with:
           webkit: ${{ github.event_name == 'merge_group' && matrix.shard == 3 && 'true' || 'false' }}
