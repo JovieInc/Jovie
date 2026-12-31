@@ -23,10 +23,7 @@ const GITHUB_SECRET_NAMES = [
   'LINEAR_API_KEY',
   'PRODUCTION_WAITLIST_CANARY_READ_TOKEN',
   'SLACK_WEBHOOK_URL',
-  'VERCEL_AUTOMATION_BYPASS_SECRET',
-  'VERCEL_ORG_ID',
   'VERCEL_READONLY_TOKEN',
-  'VERCEL_TOKEN',
 ] as const;
 
 const testDir = dirname(fileURLToPath(import.meta.url));
@@ -386,26 +383,5 @@ describe('synthetic monitoring workflow parser', () => {
     const runner = readFileSync(webAiHealthRunnerPath, 'utf8');
 
     expect(runner).toContain(`'${GATEWAY_ALLOWLIST_NAME}'`);
-  });
-
-  it('runs Playwright against the immutable production deployment, not jov.ie (JOV-17080)', () => {
-    const workflow = readFileSync(workflowPath, 'utf8');
-
-    expect(workflow).toContain('resolve-canonical-production-deployment.mjs');
-    expect(workflow).toContain(
-      'steps.production-target.outputs.deployment_url'
-    );
-    const authUi = getStepBlock(
-      workflow,
-      'Run Layer A Auth UI Canary (JOV-2446)'
-    );
-    expect(authUi).toContain('steps.production-target.outputs.deployment_url');
-    expect(authUi).toContain(
-      'VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}'
-    );
-    expect(authUi).not.toContain('PLAYWRIGHT_TEST_BASE_URL: https://jov.ie');
-    expect(workflow).toContain(
-      'Canonical host identity smoke (minimal jov.ie)'
-    );
   });
 });

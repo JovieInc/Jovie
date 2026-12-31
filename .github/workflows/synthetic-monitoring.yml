@@ -73,13 +73,6 @@ jobs:
       - name: Install Doppler CLI
         uses: ./.github/actions/setup-doppler
 
-      - name: Resolve immutable production deployment for browser traffic (JOV-17080)
-        id: production-target
-        env:
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: node .github/scripts/resolve-canonical-production-deployment.mjs
-
       - name: Resolve synthetic secrets
         id: synthetic-secrets
         env:
@@ -110,20 +103,12 @@ jobs:
           BASE_URL: https://jov.ie
         run: pnpm --filter=@jovie/web run seo:ratchet:live
 
-      - name: Canonical host identity smoke (minimal jov.ie)
-        run: |
-          set -euo pipefail
-          curl -fsS --max-time 30 https://jov.ie/api/health/build-info | jq -e '.commitSha | type == "string" and length > 0'
-
       - name: Run Layer A Auth UI Canary (JOV-2446)
         id: auth-ui
         env:
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
-          BASE_URL: ${{ steps.production-target.outputs.deployment_url }}
-          PLAYWRIGHT_TEST_BASE_URL: ${{ steps.production-target.outputs.deployment_url }}
-          EXPECTED_VERCEL_DEPLOYMENT_ORIGIN: ${{ steps.production-target.outputs.deployment_url }}
-          EXPECTED_VERCEL_ENVIRONMENT: production
-          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          BASE_URL: https://jov.ie
+          PLAYWRIGHT_TEST_BASE_URL: https://jov.ie
           E2E_SKIP_WEB_SERVER: '1'
           E2E_SYNTHETIC_MODE: 'true'
           E2E_ENVIRONMENT: production
@@ -137,11 +122,8 @@ jobs:
         if: ${{ !cancelled() && (steps.auth-ui.outcome == 'success' || steps.auth-ui.outcome == 'failure') }}
         env:
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
-          BASE_URL: ${{ steps.production-target.outputs.deployment_url }}
-          PLAYWRIGHT_TEST_BASE_URL: ${{ steps.production-target.outputs.deployment_url }}
-          EXPECTED_VERCEL_DEPLOYMENT_ORIGIN: ${{ steps.production-target.outputs.deployment_url }}
-          EXPECTED_VERCEL_ENVIRONMENT: production
-          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          BASE_URL: https://jov.ie
+          PLAYWRIGHT_TEST_BASE_URL: https://jov.ie
           E2E_SKIP_WEB_SERVER: '1'
           E2E_SYNTHETIC_MODE: 'true'
           E2E_ENVIRONMENT: production
@@ -177,11 +159,8 @@ jobs:
           vars.E2E_PROD_LEGACY_CANARY != '0' && steps.synthetic-secrets.outputs.otp_available == 'true' }}
         env:
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
-          BASE_URL: ${{ steps.production-target.outputs.deployment_url }}
-          PLAYWRIGHT_TEST_BASE_URL: ${{ steps.production-target.outputs.deployment_url }}
-          EXPECTED_VERCEL_DEPLOYMENT_ORIGIN: ${{ steps.production-target.outputs.deployment_url }}
-          EXPECTED_VERCEL_ENVIRONMENT: production
-          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          BASE_URL: https://jov.ie
+          PLAYWRIGHT_TEST_BASE_URL: https://jov.ie
           E2E_SKIP_WEB_SERVER: '1'
           E2E_SYNTHETIC_MODE: 'true'
           E2E_ENVIRONMENT: production
@@ -193,11 +172,8 @@ jobs:
         id: waitlist
         if: ${{ !cancelled() && (steps.auth-ui.outcome == 'success' || steps.auth-ui.outcome == 'failure') }}
         env:
-          BASE_URL: ${{ steps.production-target.outputs.deployment_url }}
-          PLAYWRIGHT_TEST_BASE_URL: ${{ steps.production-target.outputs.deployment_url }}
-          EXPECTED_VERCEL_DEPLOYMENT_ORIGIN: ${{ steps.production-target.outputs.deployment_url }}
-          EXPECTED_VERCEL_ENVIRONMENT: production
-          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          BASE_URL: https://jov.ie
+          PLAYWRIGHT_TEST_BASE_URL: https://jov.ie
           E2E_SKIP_WEB_SERVER: '1'
           E2E_SYNTHETIC_MODE: 'true'
           E2E_PROD_WAITLIST_CANARY_ENABLED: 'true'
@@ -215,11 +191,8 @@ jobs:
         if: ${{ !cancelled() && (steps.auth-ui.outcome == 'success' || steps.auth-ui.outcome == 'failure') }}
         env:
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
-          BASE_URL: ${{ steps.production-target.outputs.deployment_url }}
-          PLAYWRIGHT_TEST_BASE_URL: ${{ steps.production-target.outputs.deployment_url }}
-          EXPECTED_VERCEL_DEPLOYMENT_ORIGIN: ${{ steps.production-target.outputs.deployment_url }}
-          EXPECTED_VERCEL_ENVIRONMENT: production
-          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          BASE_URL: https://jov.ie
+          PLAYWRIGHT_TEST_BASE_URL: https://jov.ie
           E2E_SKIP_WEB_SERVER: '1'
           E2E_SYNTHETIC_MODE: 'true'
           E2E_ENVIRONMENT: production
@@ -231,11 +204,8 @@ jobs:
         id: start-chat
         if: ${{ !cancelled() && (steps.auth-ui.outcome == 'success' || steps.auth-ui.outcome == 'failure') }}
         env:
-          BASE_URL: ${{ steps.production-target.outputs.deployment_url }}
-          PLAYWRIGHT_TEST_BASE_URL: ${{ steps.production-target.outputs.deployment_url }}
-          EXPECTED_VERCEL_DEPLOYMENT_ORIGIN: ${{ steps.production-target.outputs.deployment_url }}
-          EXPECTED_VERCEL_ENVIRONMENT: production
-          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          BASE_URL: https://jov.ie
+          PLAYWRIGHT_TEST_BASE_URL: https://jov.ie
           E2E_SKIP_WEB_SERVER: '1'
           E2E_SYNTHETIC_MODE: 'true'
           E2E_ENVIRONMENT: production

@@ -6,7 +6,7 @@
   "dailyPacificCeiling": {
     "date": "2026-12-29",
     "requests": 455819,
-    "note": "JOV-17080 pre-cut baseline from Vercel usage (jov.ie project, production). Shrink-only: tighten after measured savings land."
+    "note": "Pre–JOV-17080 daily ceiling (Vercel production CDN, Pacific day). Shrink-only after measured savings land."
   },
   "partialPacificSample": {
     "date": "2026-12-30",
@@ -18,5 +18,14 @@
     "endPt": "2026-12-30",
     "requests": 9922179,
     "ciAsnShareNote": "~9.21M from Microsoft+Amazon ASNs (HeadlessChrome CI-shaped)"
+  },
+  "jov17080Scope": {
+    "inThisPr": "production-controller alias-perf gate only (post-promote immutable origin)",
+    "deferred": "synthetic-monitoring Playwright batteries stay on https://jov.ie",
+    "workflowProdTargetStepsSavedVsFullCut": {
+      "note": "cost-hotpath-guard counts workflow steps aimed at jov.ie, not CDN requests. Full JOV-17080 (incl. synthetic) would drop synthetic from 15→3 steps; this PR drops controller 2→1 only.",
+      "syntheticPlaywrightStepsPerDeepRun": 15,
+      "controllerAliasGateStepsPerRun": 1
+    }
   }
 }

@@ -4,7 +4,7 @@ This document describes the synthetic monitoring setup for Jovie's production fr
 
 ## Overview
 
-Synthetic monitoring runs automated tests against the live production build to make sure a real new visitor can enter the product. The scheduled workflow reads the GitHub secrets listed below first and uses Doppler `jovie-web/prd` only when that GitHub value is empty. Playwright targets the exact immutable production deployment URL behind `jov.ie` (JOV-17080); SEO ratchet and a one-request build-info smoke still hit the canonical host. Alerts go to Slack when any blocking check fails.
+Synthetic monitoring runs automated tests against production to make sure a real new visitor can enter the product. The scheduled workflow reads the GitHub secrets listed below first and uses Doppler `jovie-web/prd` only when that GitHub value is empty. It runs Playwright against `https://jov.ie` and alerts Slack when any blocking check fails.
 
 The production suite is split by responsibility:
 
@@ -231,9 +231,6 @@ GitHub only:
 | `LINEAR_API_KEY` | Failure and recovery intake. |
 | `SLACK_WEBHOOK_URL` | Alert and summary delivery. |
 | `VERCEL_READONLY_TOKEN` | Read-only spend report for the prod-deploy-paused gate; does not deploy or mutate. |
-| `VERCEL_TOKEN` | Resolve the immutable production deployment URL for Playwright (inspect `jov.ie`). |
-| `VERCEL_ORG_ID` | Scope for the deployment inspect call. |
-| `VERCEL_AUTOMATION_BYPASS_SECRET` | Origin-bound bypass cookie for the deployment URL. |
 
 `github.token` is the built-in Actions token used for run lookup. It is not a mirrored secret.
 
@@ -257,8 +254,7 @@ JOV-16969 pauses both schedules and the scheduled heartbeat check while producti
 
 ### Environments Tested
 
-- **Production build** (immutable `*.vercel.app` origin): Playwright batteries
-- **Canonical host** (`https://jov.ie`): SEO ratchet + minimal build-info smoke only
+- **Production**: https://jov.ie
 
 ### Failure Handling
 
