@@ -11,7 +11,6 @@ import {
 import { dirname, join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { buildAffectedTestPlan } from '../run-affected-tests.mjs';
-import { agentsStopped } from './agents-kill-switch.mjs';
 import {
   MIN_CHANGED_LINE_COVERAGE,
   planChangedLineCoverage,
@@ -1632,7 +1631,7 @@ export async function listCursorAgents(input = {}) {
 
 /** @param {Record<string, any>} [input] */
 export async function launchCursorAgent(input = {}) {
-  if (agentsStopped())
+  if (process.env.JOVIE_AGENTS_STOPPED === '1')
     throw new Error('agents stopped: JOVIE_AGENTS_STOPPED=1');
   const { request, cursorApiKey, fetchImpl = fetch } = input;
   const response = await fetchImpl(CURSOR_AGENTS_URL, {

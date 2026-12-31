@@ -71,6 +71,19 @@ test('hosted liveness runs the external heartbeat dead-man', () => {
     'utf8'
   );
   assert.match(workflow, /node scripts\/factory-heartbeat-deadman\.mjs/);
+  const registry = readFileSync(
+    join(root, 'canon/automation-registry.jsonl'),
+    'utf8'
+  );
+  assert.match(
+    registry,
+    /"id": "github:jovie:factory-heartbeat-deadman".*"ledger": \{"agent": "github:jovie:factory-heartbeat-deadman"\}/
+  );
+  const cli = readFileSync(
+    join(root, 'scripts/factory-heartbeat-deadman.mjs'),
+    'utf8'
+  );
+  assert.match(cli, /startFleetRun/);
 });
 
 test('agent start paths honor the kill switch', () => {
