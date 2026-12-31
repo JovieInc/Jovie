@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 
 // Writes trusted A/B receipts for scoped PR files (CI only).
-// Included Workers AI capacity only; capacity-skipped is recorded and fails the gate.
+// CI writer uses a deterministic relay emulator (no live Workers AI).
+// Local runs may still use included Workers AI via AB_CI_RELAY_MODE=live.
 
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -20,12 +21,26 @@ import {
   assertAbCiBudget,
   ciAbBudgetDeadlineAt,
 } from './ab-ci-budget.mjs';
+import {
+  AB_CI_RELAY_EMULATOR_ID,
+  assertNoLiveWorkersAiInCiWriter,
+  createCiEmulatedAbRun,
+  isCiEmulatedRelayMode,
+} from './ab-ci-relay-emulator.mjs';
 import { createCoveredAbRun } from './ab-covered-run.mjs';
-import { isScopedRevertOnly } from './ab-receipt.mjs';
+import { CI_EMULATED_AB_PROOF, isScopedRevertOnly } from './ab-receipt.mjs';
 import { gitChangedFiles, listScopedChanges } from './ab-scope.mjs';
 import { pickModel } from './live.mjs';
 
 export const AB_CI_MANIFEST_SCHEMA = 'jovie-ab-ci-manifest/v1';
+
+/** @param {NodeJS.ProcessEnv} [env] */
+export function resolveAbCiRun(env = process.env) {
+  if (isCiEmulatedRelayMode(env)) {
+    return createCiEmulatedAbRun();
+  }
+  return createCoveredAbRun(env);
+}
 
 function readGitAt(ref, path) {
   try {
@@ -47,7 +62,7 @@ export async function writeCiReceipts({
   outDir,
   tasks = loadCiAbTasks(loadFixedTasks()),
   repeats = 1,
-  run = createCoveredAbRun(),
+  run = resolveAbCiRun(),
 }) {
   const changed = gitChangedFiles(base, head);
   const scoped = listScopedChanges(changed);
@@ -82,7 +97,12 @@ export async function writeCiReceipts({
         })),
         head,
         tasksHash,
-        proof: 'workers-ai-included',
+        proof: isCiEmulatedRelayMode()
+          ? CI_EMULATED_AB_PROOF
+          : 'workers-ai-included',
+        ...(isCiEmulatedRelayMode()
+          ? { relayEmulator: AB_CI_RELAY_EMULATOR_ID }
+          : {}),
         ci: true,
         producerRunId: process.env.GITHUB_RUN_ID,
         ciRunId: process.env.GITHUB_RUN_ID,
@@ -155,6 +175,7 @@ async function main(argv) {
   if (!base || !head) {
     throw new Error('ab-pr-gate-ci needs --base and --head');
   }
+  assertNoLiveWorkersAiInCiWriter();
   const result = await writeCiReceipts({ base, head, outDir });
   if (result.action === 'skip') {
     console.log('skill/rule A/B CI: no scoped files');
