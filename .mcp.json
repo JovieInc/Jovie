@@ -11,6 +11,13 @@
       },
       "type": "http"
     },
+    "gbrain": {
+      "type": "http",
+      "url": "${GBRAIN_MCP_URL:-http://127.0.0.1:7801/mcp}",
+      "headers": {
+        "Authorization": "Bearer ${GBRAIN_MCP_TOKEN:-}"
+      }
+    },
     "jovie": {
       "type": "stdio",
       "command": "node",
