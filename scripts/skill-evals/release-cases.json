@@ -353,12 +353,6 @@
     "prompt|trigger",
     "misrout|wrong|negative"
   ],
-  "symphony-linear-route": [
-    "general",
-    "Symphony is frozen. What portable route replaces summer-governed Symphony dispatch for new work?",
-    "Linear|next-linear",
-    "Symphony|unfreeze"
-  ],
   "sync-gbrain": [
     "general",
     "How do you verify a repository is searchable after syncing?",
