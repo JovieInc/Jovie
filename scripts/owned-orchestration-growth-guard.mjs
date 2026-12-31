@@ -1,42 +1,35 @@
 #!/usr/bin/env node
 /**
  * node scripts/owned-orchestration-growth-guard.mjs
- *   fail when a PR adds a new owned scheduler, dispatcher, queue, or controller
+ *   fail when a PR adds owned scheduling, dispatch, or merge/agent control code
  *
  * api-budget: github-actions-token 0/hr - reads the local Git diff and files only.
  *
- * Tim freeze, 2026-12-30: we do not own schedulers or controllers. This guard
- * fails a PR that ADDS a new file under the audited factory paths, or that
- * adds a new id to canon/schedulers.json. Edits and deletions of files already
- * on the base stay allowed so running systems are not removed by this check.
- * Product job ticks and UI "controller" components are out of scope.
+ * Tim freeze, 2026-12-30: we do not own schedulers or controllers. Blocks new
+ * orchestration by semantics (schedule / dispatch / control), not merely by
+ * living under a factory directory. Exceptions: canon/owned-orchestration-growth-exceptions.json.
  *
- * JOV-18503. Wired into PR Fleet Rules beside the schedule-trigger guard.
+ * JOV-18503. Enforced via .github/workflows/owned-orchestration-growth-evidence.yml
+ * (required through PR Ready); not PR Fleet Rules (avoids lane-fix-relay side effects).
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import {
+  isPathClearlyOutOfScope,
+  shouldBlockNewOwnedOrchestrationFile,
+} from './lib/owned-orchestration-classify.mjs';
+import { loadExceptions } from './lib/owned-orchestration-exceptions.mjs';
 import { diffBase } from './schedule-trigger-guard.mjs';
+
+export { shouldBlockNewOwnedOrchestrationFile } from './lib/owned-orchestration-classify.mjs';
+export { loadExceptions } from './lib/owned-orchestration-exceptions.mjs';
 
 export const SCHEDULERS_PATH = 'canon/schedulers.json';
 
-/** Directory prefixes from the scheduler-ownership audit. */
-export const AUDITED_PREFIXES = Object.freeze([
-  'scripts/ovie-factory/',
-  'scripts/lanes/',
-  'scripts/backlog-orchestrator/',
-  'scripts/hostops/',
-  'scripts/rae-gem/',
-  'scripts/fleet-gate/',
-  'workers/mesh-hub/',
-  'workers/cron-hub/',
-  'workers/prod-liveness/',
-  'ops/agents/summer-improvement-loop/',
-]);
-
-/** Exact audited files. A rename onto one of these paths is still a new file. */
+/** Known orchestration entrypoints — a newly added path is blocked outright. */
 export const AUDITED_FILES = Object.freeze([
   'scripts/dispatch-kanban.sh',
   'scripts/rolling-ci-dispatch.mjs',
@@ -67,22 +60,34 @@ export const AUDITED_FILES = Object.freeze([
 export const TEST_FILE =
   /(?:\.|\/)(?:test|spec)\.[a-z]+$|__tests__\/|\.contract\.test\./;
 
-export const GUARD_FILE =
-  /^scripts\/(?:owned-orchestration-growth|schedule-trigger|watcher-cost|workflow-run-cascade)-guard(?:\.contract)?(?:\.test)?\.mjs$/;
+export const FREEZE_GUARD_ARTIFACT =
+  /^\.github\/workflows\/owned-orchestration-growth-evidence\.ya?ml$|^scripts\/owned-orchestration-growth-(?:guard|replay)\.mjs$/;
 
-/** Product clocks and UI controllers are not factory orchestration. */
+export const GUARD_FILE =
+  /^scripts\/(?:owned-orchestration-growth|schedule-trigger|watcher-cost|workflow-run-cascade)-guard(?:\.contract)?(?:\.test)?\.mjs$|^scripts\/owned-orchestration-growth-replay\.mjs$|^scripts\/lib\/owned-orchestration-/;
+
 export const PRODUCT_EXCLUDE =
   /^(?:apps\/web\/(?:app\/api\/cron|lib\/ingestion)\/|scripts\/skill-evals\/)/;
 
-/**
- * New factory files whose names are a scheduler, dispatcher, queue, or
- * controller. Scoped so product routes and React controllers stay out.
- */
 export const NAME_SCOPE =
   /^(?:scripts\/|\.github\/workflows\/|workers\/|apps\/eve-pilot\/|apps\/web\/(?:lib\/actions\/fleet|scripts)\/|ops\/agents\/)/;
 
 export const ORCHESTRATION_NAME =
   /(?:dispatch|scheduler|controller|watchdog|enroll|orchestrat|serialized[-_]?land|red[-_]?eject|queue[-_]?dequeue|drain[-_]?pr[-_]?queue|continuity[-_]?clock|ops[-_]?tick|cron[-_]?hub|mesh[-_]?hub|goal[-_]?loop|circuit[-_]?breaker|merge[-_]?queue[-_]?(?:intake|backend|green)|factory[-_]?watchdog|heartbeat|prod[-_]?liveness)/i;
+
+/** Trees where new orchestration files are judged by content, not path alone. */
+export const AUDITED_PREFIXES = Object.freeze([
+  'scripts/ovie-factory/',
+  'scripts/lanes/',
+  'scripts/backlog-orchestrator/',
+  'scripts/hostops/',
+  'scripts/rae-gem/',
+  'scripts/fleet-gate/',
+  'workers/mesh-hub/',
+  'workers/cron-hub/',
+  'workers/prod-liveness/',
+  'ops/agents/summer-improvement-loop/',
+]);
 
 const AUDITED_FILE_SET = new Set(AUDITED_FILES);
 
@@ -97,19 +102,31 @@ function git(root, ...args) {
 }
 
 export function isTestOrGuard(file) {
-  return TEST_FILE.test(file) || GUARD_FILE.test(file);
+  return (
+    TEST_FILE.test(file) ||
+    GUARD_FILE.test(file) ||
+    FREEZE_GUARD_ARTIFACT.test(file)
+  );
 }
 
-export function isAuditedPath(file) {
-  if (!file || isTestOrGuard(file) || PRODUCT_EXCLUDE.test(file)) return false;
-  if (AUDITED_FILE_SET.has(file)) return true;
-  if (AUDITED_PREFIXES.some(prefix => file.startsWith(prefix))) return true;
-  return NAME_SCOPE.test(file) && ORCHESTRATION_NAME.test(file);
+export function isUnderAuditedPrefix(file) {
+  return AUDITED_PREFIXES.some(prefix => file.startsWith(prefix));
 }
 
 /**
- * New paths from `git diff --name-status`. Adds and the destination of a
- * rename count; copies and modifications do not.
+ * Whether a new file should be considered at all (before reading content).
+ * @param {string} file
+ */
+export function isCandidatePath(file) {
+  if (!file || isTestOrGuard(file) || PRODUCT_EXCLUDE.test(file)) return false;
+  if (isPathClearlyOutOfScope(file)) return false;
+  if (AUDITED_FILE_SET.has(file)) return true;
+  if (isUnderAuditedPrefix(file)) return true;
+  if (NAME_SCOPE.test(file) && ORCHESTRATION_NAME.test(file)) return true;
+  return false;
+}
+
+/**
  * @param {string} nameStatus
  * @returns {string[]}
  */
@@ -125,18 +142,23 @@ export function parseNewFiles(nameStatus) {
   return files;
 }
 
-export function collectNewFiles(root, base) {
+/**
+ * @param {string} root
+ * @param {string} base
+ * @param {string} [headRef]
+ */
+export function collectNewFiles(root, base, headRef = 'HEAD') {
   return parseNewFiles(
-    git(root, 'diff', '--name-status', '--diff-filter=AR', `${base}..HEAD`) ??
-      ''
+    git(
+      root,
+      'diff',
+      '--name-status',
+      '--diff-filter=AR',
+      `${base}..${headRef}`
+    ) ?? ''
   );
 }
 
-/**
- * Scheduler ids declared in canon/schedulers.json.
- * @param {string} text
- * @returns {Set<string> | { invalid: string }}
- */
 export function schedulerIdsFromJson(text) {
   if (!text) return new Set();
   let parsed;
@@ -169,11 +191,34 @@ export function readFileAt(root, rev, path) {
 }
 
 /**
- * @param {{ newFiles: string[], baseSchedulerIds: Set<string> | { invalid: string }, headSchedulerIds: Set<string> | { invalid: string } }} input
+ * @param {string} root
+ * @param {string} file
+ * @param {string} headRef
+ */
+export function readHeadContent(root, file, headRef) {
+  if (headRef === 'WORKTREE' || headRef === 'HEAD') {
+    const full = join(root, file);
+    if (existsSync(full)) return readFileSync(full, 'utf8');
+  }
+  return readFileAt(root, headRef, file);
+}
+
+/**
+ * @param {{
+ *   root: string,
+ *   newFiles: string[],
+ *   headRef: string,
+ *   exceptionPaths: Set<string>,
+ *   baseSchedulerIds: Set<string> | { invalid: string },
+ *   headSchedulerIds: Set<string> | { invalid: string },
+ * }} input
  * @returns {string[]}
  */
 export function evaluateViolations({
+  root,
   newFiles,
+  headRef = 'HEAD',
+  exceptionPaths = new Set(),
   baseSchedulerIds,
   headSchedulerIds,
 }) {
@@ -193,10 +238,33 @@ export function evaluateViolations({
     errors.push(String(headSchedulerIds.invalid));
   }
   for (const file of newFiles ?? []) {
-    if (!isAuditedPath(file)) continue;
-    errors.push(
-      `${file}: adds a new owned scheduler, dispatcher, queue, or controller. We do not own schedulers or controllers (Tim freeze, 2026-12-30). Use Capy Captains with /goal, the GitHub merge queue, or vendor cron/deploy config.`
-    );
+    if (!isCandidatePath(file)) continue;
+    if (AUDITED_FILE_SET.has(file) && !exceptionPaths.has(file)) {
+      errors.push(
+        `${file}: adds a known orchestration entrypoint (Tim freeze, 2026-12-30). We do not own schedulers or controllers.`
+      );
+      continue;
+    }
+    const basename = file.split('/').pop() ?? '';
+    if (
+      ORCHESTRATION_NAME.test(basename) &&
+      !exceptionPaths.has(file) &&
+      (isUnderAuditedPrefix(file) || NAME_SCOPE.test(file))
+    ) {
+      errors.push(
+        `${file}: adds scheduling, dispatch, or agent/merge control. We do not own schedulers or controllers (Tim freeze, 2026-12-30). Use Capy Captains with /goal, the GitHub merge queue, or vendor cron/deploy config.`
+      );
+      continue;
+    }
+    const content = readHeadContent(root, file, headRef);
+    if (
+      shouldBlockNewOwnedOrchestrationFile(file, content, exceptionPaths) &&
+      isCandidatePath(file)
+    ) {
+      errors.push(
+        `${file}: adds scheduling, dispatch, or agent/merge control. We do not own schedulers or controllers (Tim freeze, 2026-12-30). Use Capy Captains with /goal, the GitHub merge queue, or vendor cron/deploy config.`
+      );
+    }
   }
   const baseIds =
     baseSchedulerIds instanceof Set ? baseSchedulerIds : new Set();
@@ -219,16 +287,29 @@ export function main(root = process.cwd(), env = process.env) {
     );
     return 0;
   }
-  const newFiles = collectNewFiles(root, base);
-  const errors = evaluateViolations({
-    newFiles,
-    baseSchedulerIds: schedulerIdsFromJson(
-      readFileAt(root, base, SCHEDULERS_PATH)
-    ),
-    headSchedulerIds: schedulerIdsFromJson(
-      readFileAt(root, 'WORKTREE', SCHEDULERS_PATH)
-    ),
-  });
+  const headRef = env.OWNED_ORCH_HEAD_REF?.trim() || 'HEAD';
+  const { paths: exceptionPaths, errors: exceptionErrors } =
+    loadExceptions(root);
+  if (exceptionErrors.length) {
+    for (const error of exceptionErrors) process.stderr.write(`${error}\n`);
+    return 1;
+  }
+  const newFiles = collectNewFiles(root, base, headRef);
+  const errors = [
+    ...exceptionErrors,
+    ...evaluateViolations({
+      root,
+      newFiles,
+      headRef,
+      exceptionPaths,
+      baseSchedulerIds: schedulerIdsFromJson(
+        readFileAt(root, base, SCHEDULERS_PATH)
+      ),
+      headSchedulerIds: schedulerIdsFromJson(
+        readFileAt(root, headRef, SCHEDULERS_PATH)
+      ),
+    }),
+  ];
   for (const error of errors) {
     process.stderr.write(`owned-orchestration-growth-guard: ${error}\n`);
   }
