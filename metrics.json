@@ -1,0 +1,408 @@
+{
+  "schema": "jovie-factory-metrics/v1",
+  "generated_at": "2026-12-31T00:36:04Z",
+  "timezone": "America/Los_Angeles",
+  "repo": "JovieInc/Jovie",
+  "fit": "Least-squares linear fit over the last 7 completed Pacific days",
+  "projection_days": 7,
+  "metrics": [
+    {
+      "id": "merges",
+      "title": "Merges per hour on main",
+      "unit": "/hr",
+      "digits": 2,
+      "direction": "higher",
+      "goal": 3.5,
+      "goal_label": "3.5/hr",
+      "subtitle": "Tim's 3.5/hr target; YC called it a stretch, with a ~1.5/hr ceiling.",
+      "definition": "PRs landed on main, identified by squash commits ending in (#number). Daily rates use Pacific days; the partial current day is divided by elapsed hours. Big number is the trailing 24 hours.",
+      "start": "2026-12-30",
+      "deadline": null,
+      "series": [
+        {
+          "date": "2026-12-17",
+          "value": 2.4583,
+          "partial": false
+        },
+        {
+          "date": "2026-12-18",
+          "value": 2.9167,
+          "partial": false
+        },
+        {
+          "date": "2026-12-19",
+          "value": 1.25,
+          "partial": false
+        },
+        {
+          "date": "2026-12-20",
+          "value": 1.25,
+          "partial": false
+        },
+        {
+          "date": "2026-12-21",
+          "value": 0.3333,
+          "partial": false
+        },
+        {
+          "date": "2026-12-22",
+          "value": 6.4167,
+          "partial": false
+        },
+        {
+          "date": "2026-12-23",
+          "value": 3.2917,
+          "partial": false
+        },
+        {
+          "date": "2026-12-24",
+          "value": 6.0833,
+          "partial": false
+        },
+        {
+          "date": "2026-12-25",
+          "value": 5.9583,
+          "partial": false
+        },
+        {
+          "date": "2026-12-26",
+          "value": 3.7917,
+          "partial": false
+        },
+        {
+          "date": "2026-12-27",
+          "value": 6.375,
+          "partial": false
+        },
+        {
+          "date": "2026-12-28",
+          "value": 0.1667,
+          "partial": false
+        },
+        {
+          "date": "2026-12-29",
+          "value": 1.3333,
+          "partial": false
+        },
+        {
+          "date": "2026-12-30",
+          "value": 1.1445,
+          "partial": true
+        }
+      ],
+      "status": "ok",
+      "baseline": 1.5416,
+      "baseline_date": "2026-12-30",
+      "baseline_note": "Trailing 24h at initiative start",
+      "current": 1.5416,
+      "current_label": "trailing 24h",
+      "seven_day": 3.8036,
+      "counts_24h": {
+        "merges": 37,
+        "clean": 27,
+        "gate_failed": 207,
+        "gate_total": 1570,
+        "ci_runs": 258
+      }
+    },
+    {
+      "id": "clean",
+      "title": "First-attempt queue merges per day",
+      "unit": "/day",
+      "digits": 1,
+      "direction": "higher",
+      "goal": 84,
+      "goal_label": "84/day",
+      "subtitle": "Proxy: merged with exactly one successful merge-queue CI run.",
+      "definition": "Proxy based on merge-group CI workflow runs whose queue branch names the PR. Counts merged PRs with one CI merge-group run, on its first attempt, concluded success. Batched PRs that were not the named tip and earlier attempts before the collected window may affect this proxy. No separate clean-merge goal was given; 84/day is derived from 3.5 merges/hr × 24h, assuming every target merge is clean. Partial current day is scaled to 24 hours.",
+      "start": "2026-12-17",
+      "deadline": null,
+      "series": [
+        {
+          "date": "2026-12-17",
+          "value": 36.0,
+          "partial": false
+        },
+        {
+          "date": "2026-12-18",
+          "value": 15.0,
+          "partial": false
+        },
+        {
+          "date": "2026-12-19",
+          "value": 25.0,
+          "partial": false
+        },
+        {
+          "date": "2026-12-20",
+          "value": 26.0,
+          "partial": false
+        },
+        {
+          "date": "2026-12-21",
+          "value": 6.0,
+          "partial": false
+        },
+        {
+          "date": "2026-12-22",
+          "value": 89.0,
+          "partial": false
+        },
+        {
+          "date": "2026-12-23",
+          "value": 55.0,
+          "partial": false
+        },
+        {
+          "date": "2026-12-24",
+          "value": 99.0,
+          "partial": false
+        },
+        {
+          "date": "2026-12-25",
+          "value": 81.0,
+          "partial": false
+        },
+        {
+          "date": "2026-12-26",
+          "value": 31.0,
+          "partial": false
+        },
+        {
+          "date": "2026-12-27",
+          "value": 77.0,
+          "partial": false
+        },
+        {
+          "date": "2026-12-28",
+          "value": 3.0,
+          "partial": false
+        },
+        {
+          "date": "2026-12-29",
+          "value": 22.0,
+          "partial": false
+        },
+        {
+          "date": "2026-12-30",
+          "value": 24.5767,
+          "partial": true
+        }
+      ],
+      "status": "ok",
+      "baseline": 36.0,
+      "baseline_date": "2026-12-17",
+      "baseline_note": "First day of the tracked history (no separate initiative start was given)",
+      "current": 26.9997,
+      "current_label": "trailing 24h",
+      "seven_day": 51.7142,
+      "counts_24h": {
+        "merges": 37,
+        "clean": 27,
+        "gate_failed": 207,
+        "gate_total": 1570,
+        "ci_runs": 258
+      }
+    },
+    {
+      "id": "gates",
+      "title": "Required-gate failure rate",
+      "unit": "%",
+      "digits": 1,
+      "direction": "lower",
+      "goal": 10,
+      "goal_label": "≤10%",
+      "subtitle": "PR and merge-queue runs of the six required gates.",
+      "definition": "Failed, timed-out or startup-failed workflow runs divided by those plus successful runs. Workflows: Source Validation and CI (PR Ready, Migration Guard), Company Guards, Fork PR Gate, PR Size Guard, check-vercel-function-size. Events: pull requests and merge groups. Cancelled and skipped runs are excluded.",
+      "start": "2026-12-17",
+      "deadline": null,
+      "series": [
+        {
+          "date": "2026-12-17",
+          "value": 9.7105,
+          "partial": false
+        },
+        {
+          "date": "2026-12-18",
+          "value": 12.3644,
+          "partial": false
+        },
+        {
+          "date": "2026-12-19",
+          "value": 9.2818,
+          "partial": false
+        },
+        {
+          "date": "2026-12-20",
+          "value": 4.1528,
+          "partial": false
+        },
+        {
+          "date": "2026-12-21",
+          "value": 13.0952,
+          "partial": false
+        },
+        {
+          "date": "2026-12-22",
+          "value": 5.9243,
+          "partial": false
+        },
+        {
+          "date": "2026-12-23",
+          "value": 6.7536,
+          "partial": false
+        },
+        {
+          "date": "2026-12-24",
+          "value": 4.3544,
+          "partial": false
+        },
+        {
+          "date": "2026-12-25",
+          "value": 6.3824,
+          "partial": false
+        },
+        {
+          "date": "2026-12-26",
+          "value": 7.8813,
+          "partial": false
+        },
+        {
+          "date": "2026-12-27",
+          "value": 5.8396,
+          "partial": false
+        },
+        {
+          "date": "2026-12-28",
+          "value": 15.7895,
+          "partial": false
+        },
+        {
+          "date": "2026-12-29",
+          "value": 13.275,
+          "partial": false
+        },
+        {
+          "date": "2026-12-30",
+          "value": 13.067,
+          "partial": true
+        }
+      ],
+      "status": "ok",
+      "baseline": 9.7105,
+      "baseline_date": "2026-12-17",
+      "baseline_note": "First day of the tracked history (no separate initiative start was given)",
+      "current": 13.1847,
+      "current_label": "trailing 24h",
+      "seven_day": 6.9377,
+      "counts_24h": {
+        "merges": 37,
+        "clean": 27,
+        "gate_failed": 207,
+        "gate_total": 1570,
+        "ci_runs": 258
+      }
+    },
+    {
+      "id": "ci",
+      "title": "PR CI wall-clock time",
+      "unit": " min",
+      "digits": 1,
+      "direction": "lower",
+      "goal": 2,
+      "strict": true,
+      "goal_label": "<2 min",
+      "subtitle": "p50 of first-attempt Source Validation runs on pull requests.",
+      "definition": "Median time from workflow creation to last update for completed first-attempt Source Validation runs on pull_request events, including failed runs and excluding cancelled and skipped runs.",
+      "start": "2026-12-17",
+      "deadline": null,
+      "series": [
+        {
+          "date": "2026-12-17",
+          "value": 5.8833,
+          "partial": false
+        },
+        {
+          "date": "2026-12-18",
+          "value": 8.85,
+          "partial": false
+        },
+        {
+          "date": "2026-12-19",
+          "value": 7.6833,
+          "partial": false
+        },
+        {
+          "date": "2026-12-20",
+          "value": 4.7833,
+          "partial": false
+        },
+        {
+          "date": "2026-12-21",
+          "value": 4.7167,
+          "partial": false
+        },
+        {
+          "date": "2026-12-22",
+          "value": 10.1333,
+          "partial": false
+        },
+        {
+          "date": "2026-12-23",
+          "value": 15.5833,
+          "partial": false
+        },
+        {
+          "date": "2026-12-24",
+          "value": 14.75,
+          "partial": false
+        },
+        {
+          "date": "2026-12-25",
+          "value": 12.025,
+          "partial": false
+        },
+        {
+          "date": "2026-12-26",
+          "value": 19.7833,
+          "partial": false
+        },
+        {
+          "date": "2026-12-27",
+          "value": 15.45,
+          "partial": false
+        },
+        {
+          "date": "2026-12-28",
+          "value": 11.2167,
+          "partial": false
+        },
+        {
+          "date": "2026-12-29",
+          "value": 6.6833,
+          "partial": false
+        },
+        {
+          "date": "2026-12-30",
+          "value": 9.0667,
+          "partial": true
+        }
+      ],
+      "status": "ok",
+      "baseline": 5.8833,
+      "baseline_date": "2026-12-17",
+      "baseline_note": "First day of the tracked history (no separate initiative start was given)",
+      "current": 8.4833,
+      "current_label": "trailing 24h",
+      "seven_day": 14.25,
+      "counts_24h": {
+        "merges": 37,
+        "clean": 27,
+        "gate_failed": 207,
+        "gate_total": 1570,
+        "ci_runs": 258
+      }
+    }
+  ],
+  "errors": {}
+}
