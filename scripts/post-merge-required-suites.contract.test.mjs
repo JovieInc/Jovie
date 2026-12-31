@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
+  a11yExecutionSatisfied,
   classifySuite,
   decideSuites,
   extractPushPaths,
@@ -9,6 +10,7 @@ import {
   pathsRequireSuite,
   REQUIRED_SUITES,
   selectSuiteRun,
+  storybookA11yJobs,
   suiteRequiredForRelease,
   waitForSuites,
 } from '../.github/scripts/post-merge-required-suites.mjs';
@@ -39,6 +41,20 @@ function run({
   head_sha = SHA,
 } = {}) {
   return { id, conclusion, status, event, head_branch, head_sha };
+}
+
+function a11yShard(conclusion, shard = 1) {
+  return {
+    name: `Storybook A11y Checks (${shard}/16)`,
+    conclusion,
+  };
+}
+
+function executedA11yJobs() {
+  return [
+    a11yShard('success'),
+    ...Array.from({ length: 15 }, () => a11yShard('skipped')),
+  ];
 }
 
 test('required suites cover marketing heading matrix (full), visual review, and a11y', () => {
@@ -101,6 +117,8 @@ test('#30029: red full route matrix refuses production even when CI authorized',
       run: run({ id: 52799888831, conclusion: 'success' }),
       requiredByPath: true,
       waitedForAppearance: true,
+      jobs: executedA11yJobs(),
+      releaseChangedFiles: ['apps/web/components/Button.tsx'],
     }),
   ];
   const decision = decideSuites(results);
@@ -156,9 +174,37 @@ test('green required suites allow promotion', () => {
       run: run({ id: 3, conclusion: 'success' }),
       requiredByPath: true,
       waitedForAppearance: true,
+      jobs: executedA11yJobs(),
+      releaseChangedFiles: ['apps/web/components/Button.tsx'],
     }),
   ]);
   assert.equal(decision.verdict, 'PASS');
+});
+
+test('a11y workflow success with every shard skipped fails when required', () => {
+  const jobs = Array.from({ length: 16 }, (_, index) =>
+    a11yShard('skipped', index + 1)
+  );
+  const classified = classifySuite({
+    suite: suite('a11y'),
+    run: run({ id: 52799888831, conclusion: 'success' }),
+    requiredByPath: true,
+    waitedForAppearance: true,
+    jobs,
+    releaseChangedFiles: [
+      'apps/web/tests/e2e/marketing-heading-layout.spec.ts',
+    ],
+  });
+  assert.equal(classified.verdict, 'FAIL');
+  assert.equal(classified.reason, 'a11y_shards_skipped');
+  assert.equal(
+    a11yExecutionSatisfied({
+      jobs,
+      changedFiles: ['apps/web/tests/e2e/marketing-heading-layout.spec.ts'],
+    }),
+    false
+  );
+  assert.equal(storybookA11yJobs(jobs).length, 16);
 });
 
 test('path-filtered suite with no run is not applicable', () => {
