@@ -45,7 +45,7 @@ import pathlib as _pl, sys as _sys  # noqa: E402
 _sys.path[:0] = [p for p in [str(_pl.Path(__file__).resolve().parent)] if p not in _sys.path]  # sibling module of the release
 from atomic_state import append_json_object, atomic_write_text  # noqa: E402
 import checkout_capacity, checkout_claim, checkout_recovery  # noqa: E402
-import bindings_cross_family_enqueue  # noqa: E402
+import bindings_enqueue_gate  # noqa: E402
 
 POLICY = Path(__file__).resolve().parent / "routing.json"
 REPAIR_STATES = frozenset({"BEHIND", "DIRTY"})
@@ -419,7 +419,7 @@ def maintenance_actions(binding: Binding, prs: list[dict], now: float) -> list[t
 
 
 def _enqueue(lane, binding: Binding, pr: dict) -> bool:
-    if not bindings_cross_family_enqueue.cross_family_allows_enqueue(lane, binding, pr):
+    if not bindings_enqueue_gate.cross_family_allows_enqueue(binding, pr):
         return False
     return lane.sh(["gh", "api", "graphql", "-f", f"query={ENQUEUE_MUTATION}", "-f", f"id={pr['id']}",
                     "-f", f"head={pr['headRefOid']}"]).returncode == 0

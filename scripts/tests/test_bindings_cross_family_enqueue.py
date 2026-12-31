@@ -53,7 +53,7 @@ class BindingsCrossFamilyEnqueueTest(unittest.TestCase):
                 raise AssertionError(f"unexpected gh call: {args}")
 
         with patch.object(
-            lane_bindings.bindings_cross_family_enqueue,
+            lane_bindings.bindings_enqueue_gate,
             "cross_family_allows_enqueue",
             return_value=False,
         ):
@@ -64,7 +64,7 @@ class BindingsCrossFamilyEnqueueTest(unittest.TestCase):
 
 class LaneBindingsGateIntegrationTest(unittest.TestCase):
     def test_gate_script_denies_agent_pr_without_exact_head_capy_review(self):
-        gate = REPO_ROOT / "scripts/lib/lane-bindings-cross-family-gate.mjs"
+        gate = REPO_ROOT / "scripts/lib/lane-bindings-cross-family-enqueue.mjs"
         payload = {
             "headRefName": "cursor/capy-enqueue-hold-fc74",
             "headRefOid": "a" * 40,

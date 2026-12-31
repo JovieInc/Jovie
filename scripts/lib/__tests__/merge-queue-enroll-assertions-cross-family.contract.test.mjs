@@ -51,12 +51,35 @@ test('native enroll assertions hold agent PRs without exact-head Capy review', a
   );
 });
 
-test('controller-repair promotion mode skips cross-family Capy lane', async () => {
-  const admission = await assertEnrollCandidateForEnqueue(
-    agentState,
-    HEAD,
-    deps,
-    { skipCrossFamilyLane: true }
-  );
-  assert.equal(admission.reason, 'cross-family-lane-skipped');
+test('controller-repair env does not bypass cross-family gate for agent PRs', async () => {
+  const prevDrain = process.env.DRAIN_PROMOTION_MODE;
+  const prevSkip = process.env.MERGE_QUEUE_ENROLL_SKIP_CROSS_FAMILY_LANE;
+  process.env.DRAIN_PROMOTION_MODE = 'controller-repair-only';
+  process.env.MERGE_QUEUE_ENROLL_SKIP_CROSS_FAMILY_LANE =
+    'controller-repair-only';
+  try {
+    await assert.rejects(
+      () =>
+        assertEnrollCandidateForEnqueue(agentState, HEAD, {
+          ...deps,
+          runGhJson: async () => [],
+        }),
+      err => {
+        /** @type {{ code?: string; message?: string }} */
+        const error = err;
+        assert.equal(error.code, 'cross_family_hold');
+        assert.match(
+          String(error.message ?? ''),
+          /no-valid-cross-family-review/
+        );
+        return true;
+      }
+    );
+  } finally {
+    if (prevDrain === undefined) delete process.env.DRAIN_PROMOTION_MODE;
+    else process.env.DRAIN_PROMOTION_MODE = prevDrain;
+    if (prevSkip === undefined) {
+      delete process.env.MERGE_QUEUE_ENROLL_SKIP_CROSS_FAMILY_LANE;
+    } else process.env.MERGE_QUEUE_ENROLL_SKIP_CROSS_FAMILY_LANE = prevSkip;
+  }
 });
