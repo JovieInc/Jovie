@@ -42,7 +42,6 @@ Nested `.bak` / `.cursor` / `.factory` / `src` / `test` / `bin` copies are not c
 - **learn**: .agents/skills/gstack/learn/SKILL.md
 - **load-investors**: .claude/skills/load-investors/SKILL.md
 - **make-it-feel-better**: .claude/skills/make-it-feel-better/SKILL.md
-- **merge-queue-only**: .claude/skills/merge-queue-only/SKILL.md
 - **next-linear**: .claude/skills/next-linear/SKILL.md
 - **nightly-test-agent**: .agents/skills/nightly-test-agent/SKILL.md
 - **office-hours**: .agents/skills/gstack/office-hours/SKILL.md
