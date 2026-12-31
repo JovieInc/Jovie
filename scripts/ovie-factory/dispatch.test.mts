@@ -9,7 +9,7 @@ import {
   type LinearClient,
 } from '../../packages/api-client/linear.ts';
 import { MemoryLedgerStore } from '../../packages/api-client/store.ts';
-import { dispatch, type Issue } from './dispatch.mts';
+import { actionNotice, dispatch, type Issue } from './dispatch.mts';
 import { alert, missedFailure, stale } from './watch.mts';
 
 const delegate = { id: 'd8cbf2f3-6b61-4956-be72-744ba96d8e76' };
@@ -240,6 +240,107 @@ test('a rejected mutation fails the receipt but does not block unrelated work', 
     /Unconfirmed/
   );
   assert.match(receipt, /failed[\s\S]*JOV-1[\s\S]*JOV-2/);
+});
+
+test('Actions distinguishes a full live lane from a dry run without listing issues', async () => {
+  const work = issue(1);
+  for (const live of [true, false]) {
+    const nodes = live
+      ? [work, ...[2, 3, 4].map(n => issue(n, 'agent-ready', { delegate }))]
+      : [work];
+    let summary = '';
+    await dispatch(
+      fake(query => {
+        assert.match(query, /query Dispatch/);
+        return page(nodes);
+      }),
+      live,
+      text => {
+        summary = text;
+      },
+      'actions'
+    );
+    assert.doesNotMatch(summary, /JOV-|pickup/);
+    if (live) {
+      assert.match(
+        summary,
+        /live — success[\s\S]*jovie-web \| 3 \| 3 \| 1 \| 0 \| 0 \| wip-cap/
+      );
+    } else {
+      assert.match(
+        summary,
+        /dry run — success[\s\S]*jovie-web \| 3 \| 0 \| 1 \| 1 \| 0 \| would-delegate/
+      );
+    }
+  }
+});
+
+test('Actions publishes aggregate decisions without issue data or pickup claims', async () => {
+  const nodes = [
+    issue(1, 'agent-ready', {
+      title: 'Private title',
+      identifier: 'JOV-123\n::error::private',
+    }),
+    issue(2, 'design'),
+    issue(3, 'infra'),
+    issue(4, 'lyb'),
+    ...[5, 6, 7].map(n => issue(n, 'lyb', { delegate })),
+  ];
+  const client = fake((query, { id }) => {
+    if (query.includes('query Dispatch')) return page(nodes);
+    if (query.includes('query Check'))
+      return {
+        issue:
+          id === '2' ? issue(2, 'needs-human') : nodes.find(i => i.id === id),
+      };
+    return { issueUpdate: { success: id !== '3', issue: { delegate } } };
+  });
+  let receipt = '';
+  await assert.rejects(
+    dispatch(
+      client,
+      true,
+      summary => {
+        receipt = summary;
+      },
+      'actions'
+    ),
+    /Unconfirmed/
+  );
+  const notice = actionNotice(receipt);
+  assert.match(notice, /^::notice title=Ovie dispatch::## Ovie live — failed/);
+  assert.doesNotMatch(notice, /[\r\n]|private|JOV-|::error|delivered/i);
+  assert.match(
+    notice,
+    /jovie-web \| 3 \| 0 \| 1 \| 1 \| 0 \| delegated-pickup-unverified/
+  );
+  assert.match(notice, /ops-infra \| 3 \| 0 \| 1 \| 0 \| 1 \| unconfirmed/);
+  assert.match(
+    notice,
+    /design-pen \| 3 \| 0 \| 1 \| 0 \| 0 \| recheck-changed/
+  );
+  assert.match(notice, /lyb-ios \| 3 \| 3 \| 1 \| 0 \| 0 \| wip-cap/);
+  assert.match(notice, /summer \| 3 \| 0 \| 0 \| 0 \| 0 \| no-eligible/);
+});
+
+test('incomplete labels cannot publish empty lanes as verified results', async () => {
+  let receipt = '';
+  const partial = issue(1, 'design', {
+    labels: { nodes: [], pageInfo: { hasNextPage: true } },
+  });
+  await assert.rejects(
+    dispatch(
+      fake(() => page([partial])),
+      false,
+      summary => {
+        receipt = summary;
+      },
+      'actions'
+    ),
+    /Incomplete labels/
+  );
+  assert.match(receipt, /scan failed.*invalid or incomplete response/);
+  assert.doesNotMatch(receipt, /no-eligible|jovie-web/);
 });
 
 test('workspace label variants route once and full lanes do not borrow seats', async () => {
