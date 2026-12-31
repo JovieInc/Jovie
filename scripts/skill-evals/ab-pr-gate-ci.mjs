@@ -26,9 +26,65 @@ function readGitAt(ref, path) {
   try {
     return execFileSync('git', ['show', `${ref}:${path}`], {
       encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
     });
   } catch {
     return '';
+  }
+}
+
+async function buildScopeReceipt({
+  path,
+  textA,
+  textB,
+  tasks,
+  model,
+  run,
+  repeats,
+  head,
+  tasksHash,
+}) {
+  try {
+    return {
+      receipt: {
+        ...(await evaluateBlindAb({
+          textA,
+          textB,
+          tasks,
+          model,
+          run,
+          repeats,
+          scope: path,
+        })),
+        head,
+        tasksHash,
+        proof: 'workers-ai-included',
+        ci: true,
+        producerRunId: process.env.GITHUB_RUN_ID,
+        ciRunId: process.env.GITHUB_RUN_ID,
+      },
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (/metered|covered inference|capacity/i.test(message)) {
+      return {
+        receipt: {
+          ...capacitySkippedReceipt({
+            textA,
+            textB,
+            scope: path,
+            reason: message,
+          }),
+          head,
+          tasksHash,
+          proof: 'workers-ai-included',
+          ci: true,
+          producerRunId: process.env.GITHUB_RUN_ID,
+          ciRunId: process.env.GITHUB_RUN_ID,
+        },
+      };
+    }
+    throw error;
   }
 }
 
@@ -50,65 +106,37 @@ export async function writeCiReceipts({
     scoped.map(path => [path, readPair(base, head, path)])
   );
   if (scoped.length === 0) return { action: 'skip', scoped };
-  if (isScopedRevertOnly(scoped, textByFile)) {
+  if (isScopedRevertOnly(scoped, textByFile, { base, head })) {
     return { action: 'revert-skip', scoped };
   }
   planAbRuns({ tasks, repeats });
   mkdirSync(outDir, { recursive: true });
   const tasksHash = abTasksDigest(tasks);
   const model = pickModel();
-  const written = [];
-  for (const path of scoped) {
-    const { base: textA, head: textB } = textByFile[path];
-    let receipt;
-    try {
-      receipt = {
-        ...(await evaluateBlindAb({
-          textA,
-          textB,
-          tasks,
-          model,
-          run,
-          repeats,
-          scope: path,
-        })),
+  const written = await Promise.all(
+    scoped.map(async path => {
+      const { base: textA, head: textB } = textByFile[path];
+      const { receipt } = await buildScopeReceipt({
+        path,
+        textA,
+        textB,
+        tasks,
+        model,
+        run,
+        repeats,
         head,
         tasksHash,
-        proof: 'workers-ai-included',
-        ci: true,
-        producerRunId: process.env.GITHUB_RUN_ID,
-        ciRunId: process.env.GITHUB_RUN_ID,
+      });
+      const outPath = resolve(outDir, `${path.replaceAll('/', '__')}.json`);
+      writeFileSync(outPath, `${JSON.stringify(receipt, null, 2)}\n`);
+      return {
+        path,
+        outPath,
+        verdict: receipt.verdict,
+        status: receipt.status,
       };
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      if (/metered|covered inference|capacity/i.test(message)) {
-        receipt = {
-          ...capacitySkippedReceipt({
-            textA,
-            textB,
-            scope: path,
-            reason: message,
-          }),
-          head,
-          tasksHash,
-          proof: 'workers-ai-included',
-          ci: true,
-          producerRunId: process.env.GITHUB_RUN_ID,
-          ciRunId: process.env.GITHUB_RUN_ID,
-        };
-      } else {
-        throw error;
-      }
-    }
-    const outPath = resolve(outDir, `${path.replaceAll('/', '__')}.json`);
-    writeFileSync(outPath, `${JSON.stringify(receipt, null, 2)}\n`);
-    written.push({
-      path,
-      outPath,
-      verdict: receipt.verdict,
-      status: receipt.status,
-    });
-  }
+    })
+  );
   const manifest = {
     schema: AB_CI_MANIFEST_SCHEMA,
     producerRunId: process.env.GITHUB_RUN_ID,
