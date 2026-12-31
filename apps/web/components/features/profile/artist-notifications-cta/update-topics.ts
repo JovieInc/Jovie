@@ -1,4 +1,4 @@
-/** What a Get updates invitation may promise: only content the artist has. */
+/** What a Get Alerts invitation may promise: only content the artist has. */
 export interface UpdateTopicsAvailability {
   readonly hasShows: boolean;
   /** The desktop rail has no merch source yet, so it omits this. */
@@ -6,7 +6,7 @@ export interface UpdateTopicsAvailability {
 }
 
 /**
- * Subtitle for a Get updates invitation. New music is always promised; shows
+ * Subtitle for a Get Alerts invitation. New music is always promised; shows
  * and merch only when the profile has them (TRU-06: /tim promised merch while
  * it had no shop).
  */
