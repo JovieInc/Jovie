@@ -3,9 +3,14 @@
   "updated": "2026-12-30",
   "policy": "Every approval question names a domain. The domain owner agent answers first. A frontier model is next. Tim is last, and only for unique context, physical presence, spend, or outreach. Roles come from canon/ownership.json. Humans are never routine owners.",
   "frontier": {
-    "family": "astra",
-    "status": "frozen",
-    "reason": "Astra builders are frozen. The frontier hop stays unimplemented until Astra is unfrozen. Do not start an Astra builder."
+    "status": "live",
+    "provider": "capy",
+    "mode": "answer-only",
+    "primaryFamily": "openai:sol",
+    "subscription": "chatgpt",
+    "secondaryFamily": "anthropic:opus",
+    "secondaryWhen": "subscription-reachable-without-new-spend",
+    "forbidden": ["chatgpt-codex-connector"]
   },
   "timReasons": ["unique-context", "physical-presence", "spend", "outreach"],
   "domains": {

@@ -155,7 +155,7 @@ export const SOURCE_VALIDATION_GUARDS = Object.freeze([
     id: 'approval-escalation',
     name: 'approval escalation ladder',
     command: 'node scripts/approval-escalation-check.mjs',
-    when: /^(?:canon\/(?:domain-owners|approval-escalation-ledger)\.json|scripts\/(?:approval-escalation|lib\/(?:approval-escalation|domain-owners|factory-event-store))|docs\/operations\/APPROVAL_ESCALATION_LADDER\.md|package\.json$)/,
+    when: /^(?:canon\/(?:domain-owners|approval-escalation-ledger)\.json|scripts\/(?:approval-escalation|lib\/(?:approval-escalation|capy-frontier-hop|domain-owners|factory-event-store))|docs\/operations\/APPROVAL_ESCALATION_LADDER\.md|package\.json$)/,
     covers: ['scripts/approval-escalation-check.mjs'],
   },
   {

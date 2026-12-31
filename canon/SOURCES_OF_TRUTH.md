@@ -35,7 +35,7 @@ Machine-readable map: [`sources-of-truth.json`](./sources-of-truth.json). Rule f
 | Retention windows and numeric limits quoted in copy | file | `apps/web/lib/analytics/data-retention.ts` | `apps/web/content/legal/privacy.md`<br>`apps/web/app/api/cron/data-retention/route.ts` | - |
 | Linear workflow states | external | Linear (team workflow settings) (mirror: `.claude/rules/linear.md`) | `scripts/lib/linear-issue-intake.mjs`<br>`scripts/lib/linear-sync-on-merge.mjs` | - |
 | Agent fleet, identities and ownership | file | `ops/registry/fleet.json` | `canon/agent-identities.json`<br>`canon/ownership.json`<br>`canon/FLEET.md` | - |
-| Approval domain owners, agents and models | file | `canon/domain-owners.json` | `scripts/lib/domain-owners.mjs`<br>`docs/operations/APPROVAL_ESCALATION_LADDER.md` | - |
+| Approval domain owners, agents and models | file | `canon/domain-owners.json` | `scripts/lib/domain-owners.mjs`<br>`scripts/lib/capy-frontier-hop.mjs`<br>`docs/operations/APPROVAL_ESCALATION_LADDER.md` | - |
 | Repository and product boundaries | file | `docs/company/REPOSITORY_SOURCE_CONTRACT.md` | `canon/ownership.json` | - |
 | Release channels and rings | file | `packages/release-channel-contracts` | `canon/RELEASE_CHANNELS.md` | - |
 | Environment variable names and production build | external | Vercel project env and the production build (mirror: `apps/web/lib/env-server-schema.ts`) | `apps/web/lib/env-public.ts`<br>`apps/web/lib/observability/build-info.ts`<br>`apps/web/app/api/health/build-info/route.ts` | Vercel env names and production build-info |

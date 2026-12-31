@@ -559,6 +559,9 @@
     "scripts/observability-issue-github.mjs": {
       "provider-host": 1
     },
+    "scripts/ovie-factory/captain-watchdog-run.mts": {
+      "provider-host": 1
+    },
     "scripts/postmortem-review.mjs": {
       "provider-host": 1
     },

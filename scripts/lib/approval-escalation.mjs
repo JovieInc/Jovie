@@ -2,14 +2,19 @@
  * One approval escalation path: domain owner, then frontier, then Tim.
  *
  * Tim is last and only for unique context, physical presence, spend, or
- * outreach. Astra builders are frozen, so the frontier hop is recorded and
- * left unimplemented. Hop events go through the CAMT-87 factory store seam.
+ * outreach. The frontier hop is Capy answer-only GPT on ChatGPT seats.
+ * Hop events go through the CAMT-87 factory store seam.
  */
 
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import {
+  capyTriggerGaps,
+  createLiveCapyClient,
+  runCapyFrontierHop,
+} from './capy-frontier-hop.mjs';
 import { loadDomainOwners, ownerForDomain } from './domain-owners.mjs';
 import { appendFactoryEvent, hopEvent } from './factory-event-store.mjs';
 
@@ -218,13 +223,88 @@ export async function escalate(question, domain, context = {}) {
   await logHop('domain-owner', 'unanswered', owner.owner, owner.model ?? null);
 
   const frontier = registry.frontier ?? {};
-  const frontierFrozen = frontier.status === 'frozen';
-  await logHop(
-    'frontier',
-    frontierFrozen ? 'unimplemented-frozen' : 'unimplemented',
-    'frontier',
-    frontier.family ?? null
-  );
+  let frontierMissing = [];
+  if (frontier.status === 'frozen') {
+    await logHop(
+      'frontier',
+      'unimplemented-frozen',
+      'frontier',
+      frontier.primaryFamily ?? frontier.family ?? null
+    );
+  } else {
+    const injected = context.capy;
+    const live =
+      injected && typeof injected === 'object'
+        ? injected
+        : await createLiveCapyClient({
+            env: /** @type {NodeJS.ProcessEnv} */ (context.env ?? process.env),
+            fetchImpl: /** @type {typeof fetch | undefined} */ (
+              context.fetchImpl
+            ),
+            pollMs: typeof context.pollMs === 'number' ? context.pollMs : 1500,
+            maxPolls:
+              typeof context.maxPolls === 'number' ? context.maxPolls : 20,
+            sleep: /** @type {((ms: number) => Promise<void>) | undefined} */ (
+              context.sleep
+            ),
+          });
+    if (!live) {
+      frontierMissing = capyTriggerGaps({
+        env: /** @type {NodeJS.ProcessEnv} */ (context.env ?? process.env),
+        githubLogin:
+          typeof context.githubLogin === 'string' ? context.githubLogin : null,
+      });
+      await logHop(
+        'frontier',
+        'unreachable',
+        'frontier',
+        frontier.primaryFamily ?? null
+      );
+    } else {
+      try {
+        const hop = await runCapyFrontierHop(
+          /** @type {{
+           *   listModels: () => Promise<{ items?: Array<{ id?: string, route?: string, billing?: string }> }>,
+           *   ask: (input: { model: string, message: string, requestId: string }) => Promise<{ answer?: string | null, threadId?: string | null }>,
+           * }} */ (live),
+          {
+            question: String(question),
+            domain: owner.domain,
+            context,
+            frontier,
+            root,
+            requestId: `esc-${questionKey(question)}-${now}`,
+          }
+        );
+        frontierMissing = hop.missing ?? [];
+        await logHop(
+          'frontier',
+          hop.outcome,
+          'frontier',
+          hop.model ?? frontier.primaryFamily ?? null
+        );
+        if (hop.answer) {
+          return {
+            answeredBy: 'frontier',
+            answer: hop.answer,
+            hops,
+            events,
+            receipt: `${ESCALATION_RECEIPT_PREFIX} ${owner.domain} frontier`,
+          };
+        }
+      } catch (error) {
+        frontierMissing = [
+          error instanceof Error ? error.message : 'Capy frontier hop failed',
+        ];
+        await logHop(
+          'frontier',
+          'unreachable',
+          'frontier',
+          frontier.primaryFamily ?? null
+        );
+      }
+    }
+  }
 
   const foundations =
     owner.domain === 'foundations' ||
@@ -240,6 +320,7 @@ export async function escalate(question, domain, context = {}) {
       events,
       blocked: true,
       reason: 'domain-owner-unanswered',
+      frontierMissing,
       receipt: `${ESCALATION_RECEIPT_PREFIX} ${owner.domain} domain-owner-unanswered`,
     };
   }
@@ -251,6 +332,7 @@ export async function escalate(question, domain, context = {}) {
       events,
       blocked: true,
       reason: 'tim-not-allowed',
+      frontierMissing,
       receipt: `${ESCALATION_RECEIPT_PREFIX} ${owner.domain} stopped-before-tim`,
     };
   }
@@ -266,6 +348,7 @@ export async function escalate(question, domain, context = {}) {
       blocking: false,
       channel: 'ovie',
     },
+    frontierMissing,
     receipt: `${ESCALATION_RECEIPT_PREFIX} ${owner.domain} tim ${reason}`,
   };
 }
@@ -277,6 +360,7 @@ export const PING_SCAN_ALLOW = Object.freeze([
   'docs/operations/APPROVAL_ESCALATION_LADDER.md',
   'scripts/approval-escalation-check.mjs',
   'scripts/lib/approval-escalation.mjs',
+  'scripts/lib/capy-frontier-hop.mjs',
   'scripts/lib/domain-owners.mjs',
   'scripts/lib/factory-event-store.mjs',
   'scripts/lib/__tests__/approval-escalation.contract.test.mjs',

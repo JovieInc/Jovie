@@ -71,11 +71,45 @@ export function validateDomainOwners(registry, roles) {
       problems.push(`domain ${domain}: agent owner needs a model`);
     }
   }
-  const frontier = /** @type {{ status?: string }} */ (value.frontier ?? {});
+  const frontier = /** @type {{
+   *   status?: string,
+   *   provider?: string,
+   *   mode?: string,
+   *   primaryFamily?: string,
+   *   subscription?: string,
+   *   forbidden?: string[],
+   * }} */ (value.frontier ?? {});
   if (frontier.status !== 'frozen' && frontier.status !== 'live') {
     problems.push(
       'canon/domain-owners.json: frontier.status must be frozen or live'
     );
+  }
+  if (frontier.status === 'live') {
+    if (frontier.provider !== 'capy') {
+      problems.push(
+        'canon/domain-owners.json: live frontier.provider must be capy'
+      );
+    }
+    if (frontier.mode !== 'answer-only') {
+      problems.push(
+        'canon/domain-owners.json: live frontier.mode must be answer-only'
+      );
+    }
+    if (!frontier.primaryFamily) {
+      problems.push(
+        'canon/domain-owners.json: live frontier.primaryFamily is required'
+      );
+    }
+    if (frontier.subscription !== 'chatgpt') {
+      problems.push(
+        'canon/domain-owners.json: live frontier.subscription must be chatgpt'
+      );
+    }
+    if (!frontier.forbidden?.includes('chatgpt-codex-connector')) {
+      problems.push(
+        'canon/domain-owners.json: live frontier must forbid chatgpt-codex-connector'
+      );
+    }
   }
   return problems;
 }

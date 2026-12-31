@@ -6,14 +6,21 @@ One path for approval questions: `escalate(question, domain, context)` in
 ## Order
 
 1. Domain owner agent from `canon/domain-owners.json`.
-2. Frontier model. Astra builders are frozen, so this hop is recorded as
-   `unimplemented-frozen` and does not start a builder.
+2. Frontier model through Capy. Answer-only GPT on Tim's ChatGPT seats
+   (`openai:sol` from `ops/registry/capacity.json`). Opus is secondary only
+   when the Capy catalog shows an included subscription seat. The hop does
+   not write code, check out a repo, or use `chatgpt-codex-connector`.
 3. Tim, only for unique context, physical presence, spend, or outreach.
    The hop files an Ovie ask. Taste never blocks shipping.
 
 Foundations-first and taste questions use the same path. The domain owner
-answers where a recorded answer exists. Only a true taste call
-(`trueTaste`) reaches Tim, as unique context.
+answers where a recorded answer exists. The frontier hop runs next. Only a
+true taste call (`trueTaste`) reaches Tim, as unique context.
+
+A live Capy trigger needs `CAPY_API_KEY` from Capy Settings → API. `@capy
+review` is a pull-request review, not this hop. If the key is missing, the
+hop records `unreachable` with the exact gaps and the rest of the ladder
+continues.
 
 ## Logging
 

@@ -217,6 +217,13 @@
       "primaryText": [],
       "secondaryText": []
     },
+    "capy": {
+      "hosts": ["api.capy.ai"],
+      "defaultResource": "requests",
+      "budgetHeaders": [],
+      "primaryText": ["capy/RateLimited", "RateLimited"],
+      "secondaryText": ["HTTP 429", "429 Too Many Requests"]
+    },
     "xai-grok-cli": {
       "hosts": [],
       "defaultResource": "requests",

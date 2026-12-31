@@ -50,7 +50,29 @@ test('domain owner answers before any later hop', async () => {
   assert.equal(hops.length, 1);
 });
 
-test('frontier hop stays unimplemented while Astra is frozen', async () => {
+function fakeCapy(answers) {
+  return {
+    async listModels() {
+      return {
+        items: answers.models ?? [
+          { id: answers.gptId, route: 'member_seat', billing: 'subscription' },
+        ],
+      };
+    },
+    async ask(input) {
+      if (answers.byModel?.[input.model]) {
+        return { answer: answers.byModel[input.model], threadId: 'thr_test' };
+      }
+      return { answer: answers.answer ?? null, threadId: 'thr_test' };
+    },
+  };
+}
+
+test('frontier hop answers through Capy GPT without reaching Tim', async () => {
+  const { capyModelId, loadCapacityFamilies } = await import(
+    '../capy-frontier-hop.mjs'
+  );
+  const gptId = capyModelId(loadCapacityFamilies(root), 'openai:sol');
   const result = await escalate(
     'Need a new merge-queue policy',
     'merge-queue',
@@ -58,22 +80,99 @@ test('frontier hop stays unimplemented while Astra is frozen', async () => {
       root,
       now: '2026-12-30T19:00:00.000Z',
       store: { append() {} },
+      capy: fakeCapy({ gptId, answer: 'Keep the current merge-queue policy.' }),
     }
   );
   const frontier = result.hops.find(hop => hop.hop === 'frontier');
-  assert.equal(frontier?.outcome, 'unimplemented-frozen');
-  assert.equal(result.blocked, true);
-  assert.equal(result.reason, 'tim-not-allowed');
+  assert.equal(frontier?.outcome, 'answered');
+  assert.equal(result.answeredBy, 'frontier');
+  assert.equal(result.answer, 'Keep the current merge-queue policy.');
   assert.equal(
     result.hops.some(hop => hop.hop === 'tim'),
     false
   );
 });
 
+test('missing Capy trigger records exact gaps and continues the ladder', async () => {
+  const result = await escalate(
+    'Need a new merge-queue policy',
+    'merge-queue',
+    {
+      root,
+      now: '2026-12-30T19:00:00.000Z',
+      env: {},
+      githubLogin: 'cursor',
+      store: { append() {} },
+    }
+  );
+  const frontier = result.hops.find(hop => hop.hop === 'frontier');
+  assert.equal(frontier?.outcome, 'unreachable');
+  assert.match(result.frontierMissing.join('\n'), /CAPY_API_KEY is unset/);
+  assert.match(result.frontierMissing.join('\n'), /itstimwhite/);
+  assert.match(result.frontierMissing.join('\n'), /@capy review/);
+  assert.equal(result.blocked, true);
+  assert.equal(result.reason, 'tim-not-allowed');
+});
+
+test('Opus is secondary only on an included Capy seat', async () => {
+  const { capyModelId, loadCapacityFamilies } = await import(
+    '../capy-frontier-hop.mjs'
+  );
+  const families = loadCapacityFamilies(root);
+  const gptId = capyModelId(families, 'openai:sol');
+  const opusId = capyModelId(families, 'anthropic:opus');
+  const included = await escalate('Need a frontier second opinion', 'ops', {
+    root,
+    now: '2026-12-30T19:00:00.000Z',
+    store: { append() {} },
+    capy: fakeCapy({
+      models: [
+        { id: gptId, route: 'member_seat', billing: 'subscription' },
+        { id: opusId, route: 'member_seat', billing: 'subscription' },
+      ],
+      byModel: { [opusId]: 'Opus answered on the included seat.' },
+    }),
+  });
+  assert.equal(included.answeredBy, 'frontier');
+  assert.equal(included.answer, 'Opus answered on the included seat.');
+
+  const metered = await escalate('Need a frontier second opinion', 'ops', {
+    root,
+    now: '2026-12-30T19:00:00.000Z',
+    store: { append() {} },
+    capy: fakeCapy({
+      models: [
+        { id: gptId, route: 'member_seat', billing: 'subscription' },
+        { id: opusId, route: 'credits', billing: 'capy-credits' },
+      ],
+      byModel: { [opusId]: 'should not be used' },
+    }),
+  });
+  assert.equal(metered.answeredBy, null);
+  assert.match(
+    metered.frontierMissing.join('\n'),
+    /not reachable on a Capy subscription seat/
+  );
+});
+
+test('chatgpt-codex-connector is refused for the frontier hop', async () => {
+  const result = await escalate('Need a frontier answer', 'ops', {
+    root,
+    now: '2026-12-30T19:00:00.000Z',
+    via: 'chatgpt-codex-connector',
+    store: { append() {} },
+    capy: fakeCapy({ answer: 'should not run' }),
+  });
+  const frontier = result.hops.find(hop => hop.hop === 'frontier');
+  assert.equal(frontier?.outcome, 'forbidden-via');
+  assert.equal(result.answeredBy, null);
+});
+
 test('Tim is reached only for allowed reasons, through Ovie', async () => {
   const result = await escalate('Can we buy a new runner pool?', 'spend', {
     root,
     now: '2026-12-30T19:00:00.000Z',
+    env: {},
     store: { append() {} },
   });
   assert.equal(result.timAsk?.reason, 'spend');
@@ -86,6 +185,7 @@ test('foundations and taste stay with the domain owner unless true taste', async
     root,
     now: '2026-12-30T19:00:00.000Z',
     foundationsFirst: true,
+    env: {},
     store: { append() {} },
   });
   assert.equal(held.reason, 'domain-owner-unanswered');
@@ -98,6 +198,7 @@ test('foundations and taste stay with the domain owner unless true taste', async
     root,
     now: '2026-12-30T19:00:00.000Z',
     trueTaste: true,
+    env: {},
     store: { append() {} },
   });
   assert.equal(taste.timAsk?.reason, 'unique-context');

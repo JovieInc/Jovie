@@ -1100,7 +1100,7 @@
         },
         {
           "id": "frontier",
-          "meaning": "frontier model hop; unimplemented while Astra builders are frozen",
+          "meaning": "Capy answer-only GPT hop on ChatGPT seats; Opus only on an included seat",
           "producer": "scripts/lib/approval-escalation.mjs",
           "status": "spec",
           "source": "approval-escalation-hops",

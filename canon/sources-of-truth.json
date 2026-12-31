@@ -401,6 +401,7 @@
       },
       "derived": [
         "scripts/lib/domain-owners.mjs",
+        "scripts/lib/capy-frontier-hop.mjs",
         "docs/operations/APPROVAL_ESCALATION_LADDER.md"
       ]
     },
