@@ -239,9 +239,8 @@ export function parsePackageWork(text) {
  * macOS time has no -f, so the compiler runs there without the measurement.
  */
 export function compilerTimer(format, platform = process.platform) {
-  if (platform === 'darwin') return '';
-  const time = existsSync('/usr/bin/time') ? '/usr/bin/time' : 'time';
-  return `${time} -f "${format}" /bin/sh -c 'exec "$@"' sh`;
+  if (platform === 'darwin' || !existsSync('/usr/bin/time')) return '';
+  return `/usr/bin/time -f "${format}" /bin/sh -c 'exec "$@"' sh`;
 }
 
 export function captureTypecheck(id, output) {
