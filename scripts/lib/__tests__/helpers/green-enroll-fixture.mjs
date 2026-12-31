@@ -301,11 +301,6 @@ export async function fixture(
         return requiredRules;
       }
       if (endpoint === github.rest.pulls.listFiles) return files;
-      if (
-        endpoint === github.rest.issues.listComments ||
-        endpoint === github.rest.pulls.listReviews
-      )
-        return [];
       if (endpoint === github.rest.repos.listCommitStatusesForRef) {
         if (beforeStatusResponse) await beforeStatusResponse();
         const base = statusesByRef
@@ -454,7 +449,25 @@ export async function fixture(
     },
   };
   const previousFetch = globalThis.fetch;
-  if (stackNumber) globalThis.fetch = stackApi(stack);
+  const stubCrossFamilyGithubFetch = async (...args) => {
+    const url = String(args[0] ?? '');
+    if (
+      url.includes('api.github.com') &&
+      url.includes('/issues/') &&
+      url.includes('/comments')
+    )
+      return Response.json([], { status: 200 });
+    if (
+      url.includes('api.github.com') &&
+      url.includes('/pulls/') &&
+      url.includes('/reviews')
+    )
+      return Response.json([], { status: 200 });
+    return (previousFetch ?? (async () => new Response(null, { status: 204 })))(
+      ...args
+    );
+  };
+  globalThis.fetch = stackNumber ? stackApi(stack) : stubCrossFamilyGithubFetch;
   await run(
     github,
     { repo: { owner: 'JovieInc', repo: 'Jovie' }, eventName, payload },

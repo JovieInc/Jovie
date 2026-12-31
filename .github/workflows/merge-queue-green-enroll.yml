@@ -420,6 +420,19 @@ jobs:
               pullsToken: process.env.GIT_FETCH_TOKEN,
               call: { priority: 'report', timeoutMs: 10_000, maxAttempts: 2, maxWaitMs: 0 },
             });
+            let crossFamilyGithub;
+            const crossFamilyGithubClient = async () => {
+              if (!crossFamilyGithub) {
+                const { createGitHubClient } = await import(pathToFileURL(
+                  `${process.env.GITHUB_WORKSPACE}/packages/api-client/github.ts`
+                ));
+                crossFamilyGithub = createGitHubClient({
+                  token: process.env.GIT_FETCH_TOKEN,
+                });
+              }
+              return crossFamilyGithub;
+            };
+            const crossFamilyCall = { priority: 'merge', timeoutMs: 10_000, maxAttempts: 2, maxWaitMs: 0 };
             // Single source: scripts/lib/admission-hold-labels.json. Stop labels,
             // queue-poison, and lane-fix-red skip the sweep. The Lane Fix Relay
             // deletes a stale lane-fix-red; this token cannot remove labels.
@@ -1204,14 +1217,17 @@ jobs:
                 receipt(pr, 'skip', `head-unchanged-since-removal:${removalReason}:${failure.reason}`);
                 continue;
               }
-              const issueComments = await github.paginate(
-                github.rest.issues.listComments,
-                { owner, repo, issue_number: pr.number, per_page: 100 }
-              );
-              const pullReviews = await github.paginate(
-                github.rest.pulls.listReviews,
-                { owner, repo, pull_number: pr.number, per_page: 100 }
-              );
+              const ghCrossFamily = await crossFamilyGithubClient();
+              const [issueComments, pullReviews] = await Promise.all([
+                ghCrossFamily.paginate(
+                  `repos/${owner}/${repo}/issues/${pr.number}/comments?per_page=100`,
+                  crossFamilyCall
+                ),
+                ghCrossFamily.paginate(
+                  `repos/${owner}/${repo}/pulls/${pr.number}/reviews?per_page=100`,
+                  crossFamilyCall
+                ),
+              ]);
               const crossFamilyAdmission = crossFamilyPolicy.evaluateCrossFamilyLaneAdmission({
                 pr: {
                   headRefName: pr.headRefName,
