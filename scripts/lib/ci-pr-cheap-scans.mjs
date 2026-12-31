@@ -25,5 +25,4 @@ export const PR_CHEAP_SCAN_COMMANDS = Object.freeze([
   'pnpm doc:freshness:check',
   'node .github/scripts/quarantine-ledger.mjs validate',
   'node scripts/factory-ratchet-registry-check.mjs --check',
-  'node scripts/factory-heartbeat-sla-check.mjs --check',
 ]);

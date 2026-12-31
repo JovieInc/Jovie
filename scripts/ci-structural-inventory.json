@@ -208,12 +208,6 @@
       "kind": "pr-cheap-scan"
     },
     {
-      "key": "node scripts/factory-heartbeat-sla-check.mjs --check",
-      "part": "operationsParts",
-      "seconds": 0.3,
-      "kind": "pr-cheap-scan"
-    },
-    {
       "key": "python3 .github/scripts/test-security-suppression-audit.py",
       "part": "operationsParts",
       "seconds": 0.6,

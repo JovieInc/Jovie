@@ -5,6 +5,8 @@
  * This module validates the event and files or resolves through the existing
  * remediation intake. It does not add a database, vendor, or second ledger.
  */
+import { runGh } from '../../packages/api-client/gh.ts';
+import { healPlan, staleNamedMetrics } from './factory-ratchet-registry.mjs';
 import {
   applyRemediationDecisionWithRetry,
   remediationIntakeDisabled,
@@ -132,4 +134,81 @@ export async function emitFactoryFailure(
     fetchImpl,
   });
   return { ...result, event };
+}
+
+/**
+ * Auto-heal stale factory metrics, then emit jovie.factory-failure/v1 onto
+ * the existing Linear remediation store if the miss remains (CAMT-90).
+ *
+ * api-budget: github-actions-token 4/hr - one dispatch per stale shipping-slo source
+ */
+export async function dispatchWorkflow(workflow, { repo, run = runGh } = {}) {
+  if (!workflow) return { ok: false, reason: 'no_workflow' };
+  const result = await run(
+    ['workflow', 'run', workflow, '-R', repo ?? 'JovieInc/Jovie'],
+    { priority: 'report' }
+  );
+  return {
+    ok: result.code === 0,
+    reason:
+      result.code === 0 ? 'dispatched' : result.stderr || 'dispatch_failed',
+  };
+}
+
+export async function healAndEmit({
+  repoRoot,
+  now = Date.now(),
+  dispatch = dispatchWorkflow,
+  emit = emitFactoryFailure,
+  env = process.env,
+} = {}) {
+  const stale = staleNamedMetrics(repoRoot, { now });
+  if (stale.length === 0) {
+    return { ok: true, action: 'fresh', stale: [], healed: [], emitted: [] };
+  }
+  const plan = healPlan(stale);
+  const healed = [];
+  const dispatched = new Set();
+  for (const step of plan) {
+    if (step.workflow && !dispatched.has(step.workflow)) {
+      dispatched.add(step.workflow);
+      healed.push({
+        ...step,
+        result: await dispatch(step.workflow, {
+          repo: env.GITHUB_REPOSITORY,
+        }),
+      });
+    } else {
+      healed.push({ ...step, result: { ok: false, reason: 'no_workflow' } });
+    }
+  }
+  // Dispatch is asynchronous: a successful re-run does not refresh the
+  // snapshot in this job. Emit only when heal itself failed, matching the
+  // automation-liveness catch-up pattern.
+  const healFailed = healed.filter(step => !step.result?.ok);
+  const emitted = [];
+  const runUrl =
+    env.GITHUB_SERVER_URL && env.GITHUB_REPOSITORY && env.GITHUB_RUN_ID
+      ? `${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}/actions/runs/${env.GITHUB_RUN_ID}`
+      : 'https://github.com/JovieInc/Jovie/actions';
+  for (const step of healFailed) {
+    const event = buildFactoryFailure({
+      source: `factory-heartbeat:${step.id}`,
+      severity: 'P1',
+      owner: 'jovie-ci',
+      link: runUrl,
+      fingerprint: `factory-heartbeat-${step.id}`,
+      needsTim: false,
+      detail: `${step.reason}; heal ${step.action} failed: ${step.result?.reason ?? 'unknown'}`,
+    });
+    emitted.push(await emit(event, { env }));
+  }
+  return {
+    ok: healFailed.length === 0,
+    action: healFailed.length === 0 ? 'healed' : 'emit',
+    stale,
+    healed,
+    remaining: healFailed.map(step => ({ id: step.id, reason: step.reason })),
+    emitted,
+  };
 }

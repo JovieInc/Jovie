@@ -50,6 +50,7 @@ import {
   observeGithubWorkflowJob,
   observeWorkflowFailureStreak as readWorkflowFailureStreak,
 } from './lib/automation-workflow-observation.mjs';
+import { startFleetRun } from './lib/fleet-ledger-client.mjs';
 import {
   githubHeaders,
   githubReadFailure,
@@ -61,7 +62,11 @@ import {
   EX_TEMPFAIL,
   QUOTA_DEFERRED_MARKER,
 } from './lib/github-rate-limit.mjs';
-import { projectJsonHeartbeat } from './lib/json-heartbeat-receipt.mjs';
+import {
+  checkFactoryHeartbeat,
+  FACTORY_HEARTBEAT_RECEIPT_ID,
+  projectJsonHeartbeat,
+} from './lib/json-heartbeat-receipt.mjs';
 import { lostStatePrevious } from './lib/liveness-lost-state.mjs';
 import { cacheLivenessRunLists } from './lib/liveness-run-list-cache.mjs';
 import { runStageEvents } from './lib/liveness-stage-events.mjs';
@@ -701,7 +706,10 @@ function parseArgs(argv) {
   for (let index = 0; index < argv.length; index += 1) {
     const flag = argv[index];
     if (flag === '--file') args.file = true;
-    else if (
+    else if (flag === '--receipt' && argv[index + 1]) {
+      args.receipt = argv[index + 1];
+      index += 1;
+    } else if (
       [
         '--output',
         '--events',
@@ -925,38 +933,69 @@ export async function main({
   return full;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  main()
-    .then(full => {
-      if (!('results' in full) || !Array.isArray(full.results)) return;
-      const criticalStale = full.results.filter(
-        row =>
-          row.critical && row.status === 'stale' && !isQuotaDeferredRow(row)
-      );
-      if (criticalStale.length) {
-        for (const row of criticalStale) {
-          process.stderr.write(
-            `::error title=Critical automation stale::${row.id} (${row.reason})\n`
-          );
-        }
-        process.exitCode = 1;
-      }
-      if (redGate.enforcedRed(full))
-        process.exitCode = 1; // enforcing gate
-      // A quota-deferred run is infrastructure, not a verdict (JOV-9993):
-      // exit 75 like every other github-quota-deferred lane, so a blind
-      // bucket stays visible instead of silently green.
-      else if (
-        process.exitCode !== 1 &&
-        'quotaDeferred' in full &&
-        full.quotaDeferred?.length
-      )
-        process.exitCode = EX_TEMPFAIL;
-    })
-    .catch(error => {
-      process.stderr.write(
-        `automation-liveness: ${error instanceof Error ? error.message : String(error)}\n`
-      );
-      process.exitCode = 1;
+async function runReceiptDeadman(id, env = process.env) {
+  if (id !== FACTORY_HEARTBEAT_RECEIPT_ID) {
+    process.stderr.write(`automation-liveness: unknown receipt ${id}\n`);
+    return 1;
+  }
+  const result = await checkFactoryHeartbeat();
+  if (env.GITHUB_ACTIONS || env.FLEET_LEDGER_TOKEN) {
+    const runKey = `${id}:${env.GITHUB_RUN_ID ?? 'local'}`;
+    const run = await startFleetRun({
+      agent: id,
+      idempotencyKey: runKey,
+      runKey,
+      triggerKind: 'automation-liveness',
+      deadlineMs: 5 * 60 * 1000,
     });
+    await run.finish(result.ok ? 'succeeded' : 'failed', {
+      error: result.ok ? undefined : result.reason,
+    });
+  }
+  const line = result.ok
+    ? `factory heartbeat fresh at ${result.at}`
+    : `factory heartbeat dead-man: ${result.reason}`;
+  if (result.ok) process.stdout.write(`${line}\n`);
+  else process.stderr.write(`${line}\n`);
+  return result.ok ? 0 : 1;
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  const argv = process.argv.slice(2);
+  if (argv[0] === '--receipt') {
+    process.exitCode = await runReceiptDeadman(argv[1]);
+  } else
+    main()
+      .then(full => {
+        if (!('results' in full) || !Array.isArray(full.results)) return;
+        const criticalStale = full.results.filter(
+          row =>
+            row.critical && row.status === 'stale' && !isQuotaDeferredRow(row)
+        );
+        if (criticalStale.length) {
+          for (const row of criticalStale) {
+            process.stderr.write(
+              `::error title=Critical automation stale::${row.id} (${row.reason})\n`
+            );
+          }
+          process.exitCode = 1;
+        }
+        if (redGate.enforcedRed(full))
+          process.exitCode = 1; // enforcing gate
+        // A quota-deferred run is infrastructure, not a verdict (JOV-9993):
+        // exit 75 like every other github-quota-deferred lane, so a blind
+        // bucket stays visible instead of silently green.
+        else if (
+          process.exitCode !== 1 &&
+          'quotaDeferred' in full &&
+          full.quotaDeferred?.length
+        )
+          process.exitCode = EX_TEMPFAIL;
+      })
+      .catch(error => {
+        process.stderr.write(
+          `automation-liveness: ${error instanceof Error ? error.message : String(error)}\n`
+        );
+        process.exitCode = 1;
+      });
 }
