@@ -211,6 +211,7 @@ export function isMergeMature(mergedAt, nowMs = Date.now()) {
  *   reverted?: boolean,
  *   nowMs?: number,
  *   commentsFetchFailed?: boolean,
+ *   fixForwardEvidenceUnavailable?: boolean,
  * }} input
  */
 export function classifyMerge(input) {
@@ -328,7 +329,7 @@ export function classifyMerge(input) {
 }
 
 /**
- * @param {Array<{ verdict: string, reason?: string, hasQualifyingReview?: boolean, ts?: number, mergedAt?: string, mature?: boolean }>} rows
+ * @param {Array<{ verdict: string, reason?: string, hasQualifyingReview?: boolean, possibleFixForward?: boolean, ts?: number, mergedAt?: string, mature?: boolean }>} rows
  * @param {number} hours
  * @param {number} [nowMs]
  */
@@ -389,7 +390,7 @@ export function summarizeWindow(rows, hours, nowMs = Date.now()) {
 
 /**
  * @param {{
- *   merges: Array<{ pr: number, ts: number, sha: string, subject: string, body?: string, mergedAt: string, builderFamily?: string, comments?: object[] }>,
+ *   merges: Array<{ pr: number, ts: number, sha: string, subject: string, mergeBody?: string, body?: string, prBody?: string, prBodyFetchStatus?: string, mergedAt: string, builderFamily?: string, comments?: object[], commentsFetchStatus?: string }>,
  *   nowMs: number,
  * }} input
  */

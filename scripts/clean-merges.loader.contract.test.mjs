@@ -11,24 +11,23 @@ const mergedAt = '2026-12-20T04:05:26Z';
 
 test('mergesNeedingCommentFetch uses the 7d report window, not 72h', () => {
   const nowMs = Date.parse('2026-12-31T00:00:00Z');
-  const young = {
-    pr: 1,
-    ts: Math.floor(Date.parse('2026-12-30T12:00:00Z') / 1000),
+  const stub = (pr, mergedAt) => ({
+    pr,
+    ts: Math.floor(Date.parse(mergedAt) / 1000),
     sha: mergeSha,
-    mergedAt: '2026-12-30T12:00:00Z',
-  };
-  const matureInWindow = {
-    pr: 2,
-    ts: Math.floor(Date.parse('2026-12-25T12:00:00Z') / 1000),
-    sha: mergeSha,
-    mergedAt: '2026-12-25T12:00:00Z',
-  };
-  const outsideWindow = {
-    pr: 3,
-    ts: Math.floor(Date.parse('2025-12-01T12:00:00Z') / 1000),
-    sha: mergeSha,
-    mergedAt: '2025-12-01T12:00:00Z',
-  };
+    subject: `stub (#${pr})`,
+    mergeBody: '',
+    body: '',
+    prBody: '',
+    prBodyFetchStatus: 'not_attempted',
+    mergedAt,
+    builderFamily: '',
+    comments: [],
+    commentsFetchStatus: 'not_attempted',
+  });
+  const young = stub(1, '2026-12-30T12:00:00Z');
+  const matureInWindow = stub(2, '2026-12-25T12:00:00Z');
+  const outsideWindow = stub(3, '2025-12-01T12:00:00Z');
   const selected = mergesNeedingCommentFetch(
     [young, matureInWindow, outsideWindow],
     nowMs

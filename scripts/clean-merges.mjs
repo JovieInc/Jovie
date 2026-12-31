@@ -153,7 +153,13 @@ export async function loadGithubPrBodies(merges, options = {}) {
   const targets = merges.filter(
     row => isFixForwardCandidate(row) && row.prBodyFetchStatus !== 'ok'
   );
-  const fetchOpts = { priority: 'merge', cacheTtlMs: 300_000 };
+  const fetchOpts = {
+    priority:
+      /** @type {import('../packages/api-client/contract.ts').PriorityName} */ (
+        'merge'
+      ),
+    cacheTtlMs: 300_000,
+  };
   const prNumbers = targets.map(row => String(row.pr));
   for (let i = 0; i < prNumbers.length; i += 50) {
     const chunk = prNumbers.slice(i, i + 50);

@@ -16,7 +16,9 @@ import {
 } from '../clean-merges.mjs';
 import {
   classifyFixForwardRepairStrength,
+  FIX_FORWARD_WINDOW_HOURS,
   findFixForwards,
+  isFixForwardCandidate,
 } from '../lib/clean-merges-fix-forward.mjs';
 
 const root = resolve(fileURLToPath(import.meta.url), '../../..');
@@ -162,12 +164,35 @@ async function main() {
   } else {
     prBodyLoad.attempted = false;
   }
-  for (const row of merges) {
-    const cached = fixtureBodies[String(row.pr)];
-    if (cached && row.prBodyFetchStatus !== 'ok') {
-      row.prBody = cached;
-      row.prBodyFetchStatus = 'ok';
+  const repairCandidates = new Set();
+  for (const later of merges) {
+    if (!isFixForwardCandidate(later)) continue;
+    for (const originPr of cohortPrs) {
+      const origin = merges.find(m => m.pr === originPr);
+      if (!origin) continue;
+      const hours = (later.ts - origin.ts) / 3600;
+      if (hours > 0 && hours <= FIX_FORWARD_WINDOW_HOURS) {
+        repairCandidates.add(later.pr);
+      }
     }
+  }
+  prBodyLoad.repairCandidateFixPrs = repairCandidates.size;
+  prBodyLoad.bodiesReadOnCandidates = [...repairCandidates].filter(pr => {
+    const row = merges.find(m => m.pr === pr);
+    return row?.prBodyFetchStatus === 'ok';
+  }).length;
+  prBodyLoad.bodiesUnreadOnCandidates =
+    repairCandidates.size - prBodyLoad.bodiesReadOnCandidates;
+  prBodyLoad.coverageComplete = prBodyLoad.bodiesUnreadOnCandidates === 0;
+  if (arg('--allow-fixture-bodies', '') === '1') {
+    for (const row of merges) {
+      const cached = fixtureBodies[String(row.pr)];
+      if (cached && row.prBodyFetchStatus !== 'ok') {
+        row.prBody = cached;
+        row.prBodyFetchStatus = 'ok';
+      }
+    }
+    prBodyLoad.fixtureBodiesApplied = Object.keys(fixtureBodies).length;
   }
   prBodyLoad.ok = merges.filter(row => row.prBodyFetchStatus === 'ok').length;
   prBodyLoad.failed = merges.filter(
@@ -175,7 +200,7 @@ async function main() {
   ).length;
   if (!token) {
     prBodyLoad.note =
-      'GH_TOKEN unset; fixture PR bodies applied for hand-checked fix PRs; other fix candidates stay unavailable until live load';
+      'GH_TOKEN missing or invalid; cohort official counts require loadGithubPrBodies on all repair-candidate fix PRs';
   }
 
   const { links: prLinks, evidenceUnavailable } = findFixForwards(merges, {
@@ -240,10 +265,19 @@ async function main() {
       mergeCount: cohortPrs.size,
       oldBareRuleOriginsWithHashInMergeText: bareOrigins.size,
       officialPrBody: {
-        knownNotCleanConfirmedOrigins: cohortConfirmed.size,
-        possibleNotCleanOrigins: [...cohortPossible].filter(
-          pr => !cohortConfirmed.has(pr)
-        ).length,
+        metric:
+          'knownRepairConfirmedOrigins (fix-forward lower bound; not clean rate)',
+        coverageComplete: prBodyLoad.coverageComplete,
+        knownRepairConfirmedOrigins: prBodyLoad.coverageComplete
+          ? cohortConfirmed.size
+          : { atLeast: cohortConfirmed.size },
+        knownRepairPossibleOrigins: prBodyLoad.coverageComplete
+          ? [...cohortPossible].filter(pr => !cohortConfirmed.has(pr)).length
+          : {
+              atLeast: [...cohortPossible].filter(
+                pr => !cohortConfirmed.has(pr)
+              ).length,
+            },
         fixForwardEvidenceUnavailableOrigins: cohortUnavailable.size,
         confirmedOriginPrs: [...cohortConfirmed].sort((a, b) => a - b),
         possibleOnlyOriginPrs: [...cohortPossible]
