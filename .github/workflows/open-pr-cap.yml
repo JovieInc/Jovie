@@ -70,6 +70,7 @@ jobs:
             packages/api-client/types.ts
             scripts/lib/admission-hold-labels.json
             scripts/lib/admission-hold-labels.mjs
+            scripts/lib/ci-pr-class.mjs
             scripts/lib/lane-admission.mjs
             scripts/lib/lane-ready-slots.mjs
             scripts/lib/marketing-fast-track.mjs

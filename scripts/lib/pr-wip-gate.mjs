@@ -29,7 +29,7 @@ export function wipAdmission(
   priority = 'default',
   claim = {}
 ) {
-  const { claimKey, marketingSurface, linearKey, base } = claim;
+  const { claimKey, marketingSurface, linearKey, base, title, files } = claim;
   const args = [
     'scripts/lanes/pr_wip.py',
     'admit',
@@ -42,6 +42,8 @@ export function wipAdmission(
   if (marketingSurface) args.push('--marketing-surface');
   if (linearKey !== undefined) args.push('--linear-key', linearKey);
   if (base) args.push('--base', base);
+  if (title) args.push('--title', title);
+  if (Array.isArray(files)) args.push('--files-json', JSON.stringify(files));
   const result = execute('python3', args, { cwd });
   let decision = null;
   try {
@@ -125,6 +127,8 @@ export function wipGate(a, branch, { execute, log, record }) {
     marketingSurface: a.marketingSurface,
     linearKey: a.linearKey,
     base: a.base,
+    title: a.prTitle,
+    files: a.files,
   });
   const override =
     !wip.allowed &&
@@ -183,6 +187,8 @@ export function wipGateWithClaim(
       claimKeyPath: claim.claimKeyPath,
       marketingSurface: claim.marketingSurface,
       linearKey,
+      title: a.prTitle,
+      files: paths,
     },
     branch,
     { execute, log, record }

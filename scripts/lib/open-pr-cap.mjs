@@ -1,16 +1,7 @@
 #!/usr/bin/env node
-// Open-PR admission. JOV-17524 (Tim 2026-12-18) started as one flat cap: at
-// OPEN_PR_CAP or more open non-draft PRs nothing new opened or went ready.
-// JOV-17672 (Tim 2026-12-19: "should that then stop the marketing PRs from
-// landing because there's 25 open macOS PRs?") replaces the flat count with
-// per-lane admission (scripts/lib/lane-admission.mjs): each PR is classified
-// by its paths (scripts/lib/pr-lanes.mjs) and counted only against its own
-// lane's budget, computed from that lane's last 24h. The flat count survives
-// only as the fail-closed fallback when GitHub returns no lane data; a hold
-// from that fallback is a cross-lane hold, recorded as reason open-pr-cap.
-// One policy, three callers: pr:open (before pr create and before
-// ready/auto-merge), the green-source undraft controller, and the Open PR Cap
-// workflow backstop that redrafts over-budget PRs.
+// Open-PR admission. JOV-17672 per-lane budget; JOV-18537 CI-class bypass.
+// Flat OPEN_PR_CAP is the fail-closed fallback when lane data is unreadable.
+// Callers: pr:open, green-source undraft, Open PR Cap backstop.
 //
 //   node scripts/lib/open-pr-cap.mjs admit --pr N [--subject-stdin]
 //                                                   exit 0 admitted, 75 capped;
@@ -22,7 +13,7 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-
+import { automatedCiPr } from './ci-pr-class.mjs';
 import {
   laneHealth,
   openLaneAdmission,
@@ -214,6 +205,8 @@ export function capAdmission(
 ) {
   const exemption = capExemption(pr);
   if (exemption) return { allowed: true, exemption, count: null, cap };
+  if (automatedCiPr(pr))
+    return { allowed: true, exemption: 'ci-pr-class', count: null, cap };
   let snapshot;
   try {
     snapshot = readLaneSnapshot(graphql, { repository: CAP_REPOSITORY, now });
@@ -237,7 +230,8 @@ export function readySlot(pr, health, self, open) {
       author: pr.author?.login,
       branch: pr.headRefName,
       labels: pr.labels.nodes,
-    })
+    }) ||
+    automatedCiPr({ ...pr, branch: pr.headRefName, files: pr.files })
   )
     return null;
   if (!health || !self) {
@@ -444,11 +438,16 @@ function readPr(number, runGh) {
     '--repo',
     CAP_REPOSITORY,
     '--json',
-    'number,title,body,labels,headRefName,author,isDraft,state',
+    'number,title,body,labels,headRefName,author,isDraft,state,files,changedFiles',
   ]);
   if (r.status !== 0) throw new Error(`open-pr-cap: cannot read PR #${number}`);
   const pr = JSON.parse(r.stdout);
-  return { ...pr, branch: pr.headRefName, author: pr.author?.login ?? '' };
+  return {
+    ...pr,
+    branch: pr.headRefName,
+    author: pr.author?.login ?? '',
+    files: (pr.files ?? []).map(file => file.path ?? file.filename ?? file),
+  };
 }
 
 /** @param {string[]} [argv] @param {RunGh} [runGh] */
@@ -476,6 +475,11 @@ export function cli(
       const subject = rest.includes('--subject-stdin')
         ? { ...JSON.parse(stdin()), number: Number(number) }
         : readPr(number, runGh);
+      if (!subject.files?.length)
+        ({ files: subject.files, changedFiles: subject.changedFiles } = readPr(
+          number,
+          runGh
+        ));
       verdict = capAdmission(subject, graphqlVia(runGh), {
         restOpen: () => restOpenPrs(runGh),
       });
