@@ -33,6 +33,23 @@ const link = (id: string, platform: string, url: string, isVisible = true) => ({
   isVisible,
 });
 
+it('shows artist handles and leaves service routes as hosts', () => {
+  const rows = buildProfileLinkRows([
+    link('a', 'soundcloud', 'https://soundcloud.com/lumen-finch'),
+    link('b', 'venmo', 'https://venmo.com/u/LumenFinch?ref=share'),
+    link('c', 'venmo', 'https://venmo.com/@LumenMusic'),
+    link('d', 'soundcloud', 'https://soundcloud.com/discover'),
+    link('e', 'venmo', 'https://venmo.com/pay'),
+  ]);
+  expect(rows.map(row => row.value)).toEqual([
+    '@lumen-finch',
+    '@LumenFinch',
+    '@LumenMusic',
+    'soundcloud.com',
+    'venmo.com',
+  ]);
+});
+
 describe('buildProfileDetailRows', () => {
   it('leaves out every fact the profile does not have', () => {
     expect(buildProfileDetailRows(base)).toEqual([]);
@@ -136,13 +153,13 @@ describe('ProfileRailDetails', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('caps the link preview and points the rest to Identity', () => {
+  it('caps the link preview and points the rest to Profile', () => {
     const links = Array.from({ length: 8 }, (_, index) =>
       link(`l${index}`, 'website', `https://site-${index}.example.com`)
     );
     render(<ProfileRailDetails previewData={{ ...base, links }} />);
     const section = screen.getByTestId('profile-rail-links');
     expect(section.querySelectorAll('[data-property-row]')).toHaveLength(6);
-    expect(section).toHaveTextContent('2 more in Identity');
+    expect(section).toHaveTextContent('2 more in Profile');
   });
 });

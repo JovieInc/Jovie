@@ -12,7 +12,7 @@ import type {
 import { buildProfileSmartLinkMetrics } from './ProfileSmartLinkAnalytics';
 
 const ACTIVITY_RANGE: AnalyticsRange = '30d';
-const ACTIVITY_GRID_CLASSNAME = 'grid grid-cols-2 gap-4';
+const ACTIVITY_GRID_CLASSNAME = 'grid gap-4';
 /** Loading tiles carry the same labels the loaded tiles will show. */
 const LOADING_TILES = [
   { id: 'profile-views', label: CANONICAL_METRICS.profile_views.label },
@@ -77,8 +77,8 @@ function ActivityBody({
 /**
  * Profile views and link clicks on the rail's inset grid, drawn with the
  * canonical StatTile. The window is named once in the section header instead
- * of under each number, and the block holds one height across loading,
- * empty and ready so the rail never jumps.
+ * of under each number. The two independent counts stack during loading
+ * and when both are present.
  */
 export function ProfileRailActivityView({
   data,

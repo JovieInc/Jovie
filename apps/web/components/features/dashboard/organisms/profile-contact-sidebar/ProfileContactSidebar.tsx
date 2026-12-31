@@ -1195,7 +1195,6 @@ export function ProfileContactSidebar({
             : 'profile-contact-sidebar-skeleton'
         }
         showMobileDismissal
-        contentBleed
       >
         {emailSignatureModal}
         {failed ? (
@@ -1239,7 +1238,6 @@ export function ProfileContactSidebar({
         ariaLabel='Profile Preview'
         data-testid='profile-contact-sidebar'
         showMobileDismissal
-        contentBleed
       >
         {emailSignatureModal}
         <ProfileBentoView
