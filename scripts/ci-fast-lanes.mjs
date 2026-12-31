@@ -1456,7 +1456,7 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/golden-path-api-scope.test.mjs scripts/lib/__tests__/pr-visual-operator-routing.test.mjs',
   'scripts/lib/__tests__/golden-path-new-user-walk.test.mjs',
   'scripts/lib/__tests__/postdeploy-cert-after-pen.test.mjs',
-  'scripts/lib/__tests__/pr-preparation-safety.test.mjs',
+  'scripts/lib/__tests__/pr-preparation-safety.test.mjs scripts/lib/__tests__/pr-preparation-safety-required-checks.test.mjs scripts/lib/__tests__/cross-family-lane-admission.test.mjs',
   'scripts/lib/__tests__/production-environment-secrets.test.mjs',
   'scripts/lib/__tests__/alias-gate-certified-routes.test.mjs',
   'scripts/lib/__tests__/staged-alias-perf-intake.test.mjs',
