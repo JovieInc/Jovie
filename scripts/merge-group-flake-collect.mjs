@@ -5,6 +5,8 @@
  * CI already runs on every merge_group. Recording here avoids a second
  * workflow_run fan-out, which would push the trigger budget over its ceiling.
  */
+// api-budget: github-app-core 20/hr - one jobs page per merge-group CI completion, plus attempt-1 when run_attempt>1
+// api-budget: linear-requests 4/hr - one owner-issue upsert when a protected flake needs a fix issue
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
