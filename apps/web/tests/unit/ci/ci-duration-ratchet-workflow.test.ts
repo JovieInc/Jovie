@@ -14,7 +14,12 @@ describe('ci duration ratchet workflow', () => {
   it('alerts Slack when the p95 SLO check fails', () => {
     const workflow = readFileSync(workflowPath, 'utf8');
 
-    expect(workflow).toContain('node scripts/ci-duration-ratchet.mjs check');
+    expect(workflow).toContain(
+      'node scripts/ci-duration-ratchet.mjs check-snapshot'
+    );
+    expect(workflow).toContain(
+      'node scripts/ci-duration-ratchet.mjs check-steps'
+    );
     expect(workflow).toContain('Slack alert on failure');
     expect(workflow).toContain('failure()');
     expect(workflow).toContain('SLACK_WEBHOOK_URL');

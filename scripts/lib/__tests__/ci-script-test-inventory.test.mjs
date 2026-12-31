@@ -162,17 +162,16 @@ describe('scripts test inventory guard', () => {
         'scripts/lib/__tests__/mesh-host-ack.test.mjs'
       );
       expect(
-        commands.some(
-          command =>
-            command.includes(
-              'lib/__tests__/merge-group-failure-hold.test.mjs'
-            ) &&
-            command.includes(
-              'lib/__tests__/instruction-contract-errors.test.mjs'
-            ) &&
-            command.includes('lib/__tests__/mesh-host-ack.test.mjs')
+        commands.some(command =>
+          command.includes('lib/__tests__/merge-group-failure-hold.test.mjs')
         )
       ).toBe(true);
+      expect(
+        commands.some(command =>
+          command.includes('lib/__tests__/instruction-contract-errors.test.mjs')
+        )
+      ).toBe(true);
+      expect(commands).toContain(MESH_HOST_ACK_COVERAGE_COMMAND);
       for (const flag of [
         '--coverage.include=lanes/mesh-host-ack.mjs',
         '--coverage.thresholds.perFile=true',

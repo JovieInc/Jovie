@@ -212,5 +212,9 @@ describe('validateDurationRatchet', () => {
     const result = validateDurationRatchet(committed);
     expect(result.errors).toEqual([]);
     expect(result.ok).toBe(true);
+    expect(committed.steps.install.p95Seconds).toBeGreaterThan(0);
+    expect(committed.steps.build.p95Seconds).toBeGreaterThan(0);
+    expect(committed.steps.coldStart.p95Seconds).toBeGreaterThan(0);
+    expect(committed.steps.structuralRemaining.p95Seconds).toBeLessThan(283);
   });
 });
