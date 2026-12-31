@@ -24,7 +24,7 @@ export function validateCiPlaywrightSetupTimeout(repoRoot = REPO_ROOT) {
   const errors = [];
   const actionPath = resolve(repoRoot, SETUP_PLAYWRIGHT_ACTION_PATH);
   const action =
-    /** @type {{ runs: { steps?: Array<{ name?: string, 'timeout-minutes'?: number }> } }} */ (
+    /** @type {{ runs: { steps?: Array<{ name?: string, 'timeout-minutes'?: number, run?: string }> } }} */ (
       yamlLoad(readFileSync(actionPath, 'utf8'))
     );
 
