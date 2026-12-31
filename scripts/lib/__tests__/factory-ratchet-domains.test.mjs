@@ -30,6 +30,13 @@ describe('factory ratchet domains', () => {
     expect(kinds.has('reliability')).toBe(true);
     expect(kinds.has('quality')).toBe(true);
     expect(kinds.has('cost')).toBe(true);
+    const lockIn = registry.entries.find(
+      entry => entry.id === 'harness-lock-in-rows'
+    );
+    expect(lockIn?.current).toBe(35);
+    expect(lockIn?.direction).toBe('lower');
+    expect(lockIn?.lockRule).toBe('shrink-only');
+    expect(lockIn?.forecast.projected).toBe(35);
     expect(kinds.has('marketing')).toBe(false);
     const merges = registry.entries.find(
       entry => entry.id === 'merges-per-hour-24h'
@@ -38,6 +45,15 @@ describe('factory ratchet domains', () => {
     expect(merges?.lockRule).toBe('grow-only');
     expect(lockRuleFor('lower')).toBe('shrink-only');
     const emit = emitRegistry(registry, repoRoot);
+    expect(emit.board.find(row => row.id === 'harness-lock-in-rows')).toEqual(
+      expect.objectContaining({
+        direction: 'lower',
+        value: 35,
+        target: 0,
+        projection: 35,
+        lockRule: 'shrink-only',
+      })
+    );
     expect(emit.board.length).toBeGreaterThan(10);
     for (const row of emit.board) {
       expect(row).toEqual(
