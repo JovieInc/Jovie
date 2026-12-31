@@ -313,3 +313,31 @@ test('trusted policy archive paths close imports for blind A/B runners', () => {
     assert.deepEqual(gaps, [], `${entry}: ${gaps.join('; ')}`);
   }
 });
+
+test('PR Size Guard materializes AB policy only via base git archive', () => {
+  const workflow = readFileSync(
+    resolve('.github/workflows/pr-size-guard.yml'),
+    'utf8'
+  );
+  const start = workflow.indexOf(
+    'Materialize trusted skill/rule A/B gate policy'
+  );
+  assert.ok(start >= 0);
+  const block = workflow.slice(start, start + 1600);
+  assert.match(
+    block,
+    /git archive "\$PR_BASE_SHA"/,
+    'must archive from trusted base SHA only'
+  );
+  assert.doesNotMatch(
+    block,
+    /node scripts\/skill-evals\/ab-pr-gate-policy\.mjs/,
+    'must not run materializer from PR head checkout'
+  );
+  for (const path of AB_GATE_ARCHIVE_PATHS) {
+    assert.ok(
+      block.includes(path),
+      `pr-size-guard archive missing ${path}; keep in sync with ab-pr-gate-policy.mjs`
+    );
+  }
+});
