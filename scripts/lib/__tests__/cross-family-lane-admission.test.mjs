@@ -35,17 +35,6 @@ test('resolveWriterAgentId accepts Capy thread codes and bc ids', () => {
   );
 });
 
-test('capy credit skip does not block admission without findings', () => {
-  const result = evaluateCrossFamilyLaneAdmission({
-    pr: agentPr,
-    headSha: HEAD,
-    comments: [{ body: CAPY_REVIEW_SKIP_NOTE, authorLogin: 'capy-ai[bot]' }],
-    reviews: [],
-  });
-  assert.equal(result.allowed, true);
-  assert.equal(result.reason, 'capy-review-waived');
-});
-
 test('Review-pending in PR body does not waive cross-family admission', () => {
   const result = evaluateCrossFamilyLaneAdmission({
     pr: {
@@ -57,7 +46,6 @@ test('Review-pending in PR body does not waive cross-family admission', () => {
     reviews: [],
   });
   assert.equal(result.allowed, false);
-  assert.notEqual(result.reason, 'capy-review-waived');
 });
 
 test('non-Capy comment with skip note does not waive admission', () => {
@@ -68,7 +56,26 @@ test('non-Capy comment with skip note does not waive admission', () => {
     reviews: [],
   });
   assert.equal(result.allowed, false);
-  assert.notEqual(result.reason, 'capy-review-waived');
+});
+
+test('machine-identity skip note does not waive cross-family admission', () => {
+  const result = evaluateCrossFamilyLaneAdmission({
+    pr: agentPr,
+    headSha: HEAD,
+    comments: [{ body: CAPY_REVIEW_SKIP_NOTE, authorLogin: 'cursor[bot]' }],
+    reviews: [],
+  });
+  assert.equal(result.allowed, false);
+});
+
+test('capy skip-note comment does not waive gate (credits hold until review)', () => {
+  const result = evaluateCrossFamilyLaneAdmission({
+    pr: agentPr,
+    headSha: HEAD,
+    comments: [{ body: CAPY_REVIEW_SKIP_NOTE, authorLogin: 'capy-ai[bot]' }],
+    reviews: [],
+  });
+  assert.equal(result.allowed, false);
 });
 
 test('latest exact-head Capy findings beat an earlier clean review', () => {
