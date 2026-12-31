@@ -89,9 +89,14 @@ clears a receipt on unknown evidence. The report-only state is retained as a
    `authorize-production` revalidates CI, scoped fleet admission, product-lane
    routing, release risk, and staging evidence. Staging proof can be carried
    from an ancestor only through the controller's lineage/range validation.
-   `post-merge-required-suites` then waits on the exact SHA's full route
-   matrix, post-merge visual review, and a11y. A red, cancelled, timed-out, or
-   missing applicable suite refuses Production Release.
+   `post-merge-required-suites` then waits on the release SHA for **Marketing
+   heading matrix (full)**, post-merge visual review, and a11y. A suite is
+   applicable when its workflow `paths` match any file in the
+   `deployed_sha..release_sha` range (not only the release commit). Path-skipped
+   suites are not applicable. An expected-but-missing run after appearance grace,
+   a red/cancelled/timed-out run, or an in-flight run at the migrate/promote
+   boundary refuses Production Release; a red run on an earlier commit in the
+   batch blocks until the same suite passes on the release SHA.
 2. The controller holds the non-cancelling `production-mutation` FIFO through
    promotion, centralized rollback, post-deploy probes, and finalization.
    Staging has its own FIFO; production does not redeploy staging. Before work,

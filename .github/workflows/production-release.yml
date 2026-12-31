@@ -877,9 +877,11 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.read-token.outputs.token }}
           RELEASE_SHA: ${{ inputs.expected_sha }}
+          PREDECESSOR_SHA: ${{ inputs.predecessor_sha }}
         run: >-
           node .github/scripts/post-merge-required-suites.mjs
           --repo "$GITHUB_REPOSITORY" --sha "$RELEASE_SHA"
+          --predecessor-sha "$PREDECESSOR_SHA"
           --boundary migrate --wait-seconds 0 --mode production
       - uses: ./.github/actions/setup-node-pnpm
       - uses: ./.github/actions/setup-doppler
@@ -1847,9 +1849,11 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.read-token.outputs.token }}
           RELEASE_SHA: ${{ inputs.expected_sha }}
+          PREDECESSOR_SHA: ${{ inputs.predecessor_sha }}
         run: >-
           node .github/scripts/post-merge-required-suites.mjs
           --repo "$GITHUB_REPOSITORY" --sha "$RELEASE_SHA"
+          --predecessor-sha "$PREDECESSOR_SHA"
           --boundary promote --wait-seconds 0 --mode production
 
       - name: Promote staged production deployment

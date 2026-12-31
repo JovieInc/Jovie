@@ -8,6 +8,7 @@
 //   node .github/scripts/post-merge-required-suites.mjs
 //     --repo owner/name --sha <40-hex> --boundary authorize|migrate|promote
 //     [--wait-seconds n] [--mode production|staging]
+//     [--predecessor-sha <40-hex>]
 //
 // api-budget: github-actions-token 90/hr - one serialized release, three
 // boundaries; each boundary lists three workflow files, plus wait polls.
@@ -26,7 +27,7 @@ export const MAX_WAIT_SECONDS = 55 * 60;
 export const REQUIRED_SUITES = Object.freeze([
   {
     id: 'full-route-matrix',
-    name: 'Full route matrix',
+    name: 'Marketing heading matrix (full)',
     workflow: 'marketing-heading-matrix-full.yml',
     path: '.github/workflows/marketing-heading-matrix-full.yml',
   },
@@ -121,6 +122,31 @@ export function pathsRequireSuite(changedFiles, patterns) {
     }
     return matched;
   });
+}
+
+/** Whether a suite must be green on the release SHA for this production bind. */
+export function suiteRequiredForRelease({
+  releaseSha,
+  predecessorSha,
+  patterns,
+  releaseChangedFiles,
+  releaseRangeChangedFiles,
+}) {
+  const releaseFiles = Array.isArray(releaseChangedFiles)
+    ? releaseChangedFiles
+    : [];
+  const rangeFiles = Array.isArray(releaseRangeChangedFiles)
+    ? releaseRangeChangedFiles
+    : releaseFiles;
+  const predecessor = String(predecessorSha ?? '');
+  const release = String(releaseSha ?? '');
+  const pathsApply =
+    SHA_PATTERN.test(predecessor) &&
+    SHA_PATTERN.test(release) &&
+    predecessor !== release
+      ? rangeFiles
+      : releaseFiles;
+  return pathsRequireSuite(pathsApply, patterns);
 }
 
 export function selectSuiteRun(runs, sha) {
@@ -293,6 +319,38 @@ export function changedFilesForSha(sha, cwd = process.cwd()) {
     .filter(Boolean);
 }
 
+export function mergeCompareFilenames(compareBody) {
+  const files = new Set();
+  for (const entry of compareBody?.files ?? []) {
+    const name = entry?.filename;
+    if (typeof name === 'string' && name.length > 0) files.add(name);
+  }
+  return [...files];
+}
+
+async function loadReleaseRangeChangedFiles({
+  repo,
+  predecessorSha,
+  releaseSha,
+  cwd,
+}) {
+  const predecessor = String(predecessorSha ?? '');
+  const release = String(releaseSha ?? '');
+  if (
+    !SHA_PATTERN.test(predecessor) ||
+    !SHA_PATTERN.test(release) ||
+    predecessor === release
+  ) {
+    return changedFilesForSha(release, cwd);
+  }
+  const body = JSON.parse(
+    await gh(['api', `repos/${repo}/compare/${predecessor}...${release}`])
+  );
+  const ranged = mergeCompareFilenames(body);
+  if (ranged.length > 0) return ranged;
+  return changedFilesForSha(release, cwd);
+}
+
 export function loadSuitePaths(root = process.cwd()) {
   return REQUIRED_SUITES.map(suite => ({
     suite,
@@ -334,7 +392,13 @@ async function main() {
     ) {
       throw new Error('repo_or_sha_missing_or_malformed');
     }
-    const changedFiles = changedFilesForSha(sha);
+    const predecessorSha = args['predecessor-sha'];
+    const releaseChangedFiles = changedFilesForSha(sha);
+    const releaseRangeChangedFiles = await loadReleaseRangeChangedFiles({
+      repo,
+      predecessorSha,
+      releaseSha: sha,
+    });
     const suitePaths = loadSuitePaths();
     result = await waitForSuites({
       waitSeconds,
@@ -351,7 +415,13 @@ async function main() {
           suites.push({
             suite,
             run: selectSuiteRun(runs, sha),
-            requiredByPath: pathsRequireSuite(changedFiles, patterns),
+            requiredByPath: suiteRequiredForRelease({
+              releaseSha: sha,
+              predecessorSha,
+              patterns,
+              releaseChangedFiles,
+              releaseRangeChangedFiles,
+            }),
           });
         }
         return { suites };

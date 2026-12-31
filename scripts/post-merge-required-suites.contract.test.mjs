@@ -5,14 +5,18 @@ import {
   classifySuite,
   decideSuites,
   extractPushPaths,
+  mergeCompareFilenames,
   pathsRequireSuite,
   REQUIRED_SUITES,
   selectSuiteRun,
+  suiteRequiredForRelease,
   waitForSuites,
 } from '../.github/scripts/post-merge-required-suites.mjs';
 
 const SHA = 'c31d5f5a3a53ac920e5fa22487714bf4d809d0a2';
+const B1FE3C57 = 'b1fe3c5798ca6cf764742565b7de8c171f07fdcf';
 const OTHER = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+const PREDECESSOR = 'c'.repeat(40);
 
 const suite = id => REQUIRED_SUITES.find(entry => entry.id === id);
 
@@ -37,11 +41,45 @@ function run({
   return { id, conclusion, status, event, head_branch, head_sha };
 }
 
-test('required suites cover the full route matrix, visual review, and a11y', () => {
+test('required suites cover marketing heading matrix (full), visual review, and a11y', () => {
   assert.deepEqual(
     REQUIRED_SUITES.map(entry => entry.workflow),
     ['marketing-heading-matrix-full.yml', 'screenshots.yml', 'visual-a11y.yml']
   );
+  assert.equal(
+    suite('full-route-matrix').name,
+    'Marketing heading matrix (full)'
+  );
+});
+
+test('b1fe3c57: red Marketing heading matrix (full) refuses production', () => {
+  const results = [
+    classifySuite({
+      suite: suite('full-route-matrix'),
+      run: run({
+        id: 52879173100,
+        conclusion: 'failure',
+        head_sha: B1FE3C57,
+      }),
+      requiredByPath: true,
+      waitedForAppearance: true,
+    }),
+    classifySuite({
+      suite: suite('post-merge-visual-review'),
+      run: null,
+      requiredByPath: false,
+      waitedForAppearance: true,
+    }),
+    classifySuite({
+      suite: suite('a11y'),
+      run: null,
+      requiredByPath: false,
+      waitedForAppearance: true,
+    }),
+  ];
+  const decision = decideSuites(results);
+  assert.equal(decision.verdict, 'FAIL');
+  assert.match(decision.reason, /full-route-matrix_failure/);
 });
 
 test('#30029: red full route matrix refuses production even when CI authorized', () => {
@@ -131,6 +169,53 @@ test('path-filtered suite with no run is not applicable', () => {
     waitedForAppearance: true,
   });
   assert.equal(classified.verdict, 'SKIP');
+});
+
+test('release batch: earlier path-required failure still requires green on release SHA', () => {
+  const heading = extractPushPaths(
+    readFileSync(
+      new URL(
+        '../.github/workflows/marketing-heading-matrix-full.yml',
+        import.meta.url
+      ),
+      'utf8'
+    )
+  );
+  assert.equal(
+    suiteRequiredForRelease({
+      releaseSha: SHA,
+      predecessorSha: PREDECESSOR,
+      patterns: heading,
+      releaseChangedFiles: ['README.md'],
+      releaseRangeChangedFiles: ['apps/web/app/(marketing)/page.tsx'],
+    }),
+    true
+  );
+  const stillRed = decideSuites([
+    classifySuite({
+      suite: suite('full-route-matrix'),
+      run: run({ id: 9, conclusion: 'failure' }),
+      requiredByPath: true,
+      waitedForAppearance: true,
+    }),
+  ]);
+  assert.equal(stillRed.verdict, 'FAIL');
+  const recovered = decideSuites([
+    classifySuite({
+      suite: suite('full-route-matrix'),
+      run: run({ id: 10, conclusion: 'success' }),
+      requiredByPath: true,
+      waitedForAppearance: true,
+    }),
+  ]);
+  assert.equal(recovered.verdict, 'PASS');
+});
+
+test('mergeCompareFilenames unions files across a release compare', () => {
+  const files = mergeCompareFilenames({
+    files: [{ filename: 'apps/web/a.tsx' }, { filename: 'packages/copy/b.ts' }],
+  });
+  assert.deepEqual(files, ['apps/web/a.tsx', 'packages/copy/b.ts']);
 });
 
 test('expected suite missing after appearance wait fails closed', () => {

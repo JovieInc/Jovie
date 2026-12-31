@@ -957,9 +957,11 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.read-token.outputs.token }}
           EXPECTED_SHA: ${{ needs.authorize-production.outputs.expected_sha }}
+          PREDECESSOR_SHA: ${{ needs.authorize-production.outputs.deployed_sha }}
         run: >-
           node .github/scripts/post-merge-required-suites.mjs
           --repo "$GITHUB_REPOSITORY" --sha "$EXPECTED_SHA"
+          --predecessor-sha "$PREDECESSOR_SHA"
           --boundary authorize --wait-seconds 3300 --mode production
 
   production-release:
