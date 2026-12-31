@@ -4,7 +4,11 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { load } from 'js-yaml';
 import { ApiError } from '../../packages/api-client/client.ts';
-import type { LinearClient } from '../../packages/api-client/linear.ts';
+import {
+  createLinearClient,
+  type LinearClient,
+} from '../../packages/api-client/linear.ts';
+import { MemoryLedgerStore } from '../../packages/api-client/store.ts';
 import { dispatch, type Issue } from './dispatch.mts';
 import { alert, missedFailure, stale } from './watch.mts';
 
@@ -66,6 +70,41 @@ test('scan errors report safe diagnostics without fabricating zero workload', as
   );
   assert.match(receipt, /scan failed.*shed.*429/);
   assert.doesNotMatch(receipt, /sensitive detail|jovie-web/);
+});
+
+test('a scan shed after page one reports the request reserve, not an HTTP failure', async () => {
+  let requests = 0;
+  let receipt = '';
+  const client = createLinearClient({
+    identity: 'fixture',
+    authorization: () => 'fixture',
+    legacyStateRoot: null,
+    store: new MemoryLedgerStore(),
+    now: () => 1000,
+    fetch: async () => {
+      requests++;
+      return Response.json(
+        { data: page([issue(1)], 'next') },
+        {
+          headers: {
+            'x-ratelimit-requests-limit': '2500',
+            'x-ratelimit-requests-remaining': '625',
+            'x-ratelimit-requests-reset': '61000',
+          },
+        }
+      );
+    },
+  });
+  await assert.rejects(
+    dispatch(client, false, summary => {
+      receipt = summary;
+    }),
+    { kind: 'shed' }
+  );
+  assert.equal(requests, 1);
+  assert.match(receipt, /shed \(no HTTP status, budget-reserve:requests\)/);
+  assert.match(receipt, /Lane counts unavailable. No delegations attempted/);
+  assert.doesNotMatch(receipt, /JOV-1|jovie-web/);
 });
 
 test('the watchdog identifies completed failures by workflow path despite a dynamic run name', () => {
