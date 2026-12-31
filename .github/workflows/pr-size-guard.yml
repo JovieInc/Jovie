@@ -605,12 +605,15 @@ jobs:
             scripts/lib/child-process.mjs \
             packages/api-client \
             apps/web/lib/ai/routing.json | tar -x -C "$policy_root"
-          if [[ ! -f "$policy_root/scripts/skill-evals/ab-pr-gate-ci.mjs" ]]; then
-            policy_root="$GITHUB_WORKSPACE"
-          fi
           echo "root=$policy_root" >> "$GITHUB_OUTPUT"
+          if [[ -f "$policy_root/scripts/skill-evals/ab-pr-gate-ci.mjs" ]]; then
+            echo "trusted_writer=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "trusted_writer=0" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Write skill or rule blind A/B CI receipts
+        if: steps.ab-gate-policy.outputs.trusted_writer == '1'
         env:
           PR_DIFF_BASE: ${{ steps.pr-merge-base.outputs.sha }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -629,6 +632,7 @@ jobs:
             --out-dir "$AB_CI_RECEIPTS_DIR"
 
       - name: Upload blind A/B CI receipts
+        if: steps.ab-gate-policy.outputs.trusted_writer == '1'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ab-skill-rule-receipts-pr-${{ github.event.pull_request.number }}

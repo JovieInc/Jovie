@@ -334,6 +334,16 @@ test('PR Size Guard materializes AB policy only via base git archive', () => {
     /node scripts\/skill-evals\/ab-pr-gate-policy\.mjs/,
     'must not run materializer from PR head checkout'
   );
+  assert.doesNotMatch(
+    block,
+    /policy_root="\$GITHUB_WORKSPACE"/,
+    'must not fall back to PR head checkout for policy root'
+  );
+  assert.match(
+    block,
+    /trusted_writer=/,
+    'must gate Workers AI writer on trusted base archive'
+  );
   for (const path of AB_GATE_ARCHIVE_PATHS) {
     assert.ok(
       block.includes(path),
