@@ -1,0 +1,45 @@
+// @vitest-environment node
+import { expect, it } from 'vitest';
+import type { Kind } from './contract';
+import { FOUNDER_ALERT_SMS_BY_KIND, founderAlertMayText } from './sms-policy';
+
+const kinds = Object.keys(FOUNDER_ALERT_SMS_BY_KIND) as Kind[];
+
+for (const kind of kinds) {
+  const route = FOUNDER_ALERT_SMS_BY_KIND[kind];
+  it(`${kind} defaults to ${route}`, () => {
+    const may = founderAlertMayText(kind, {
+      headline: 'Routine headline',
+      lines: ['Routine body'],
+    });
+    if (route === 'sms-payments') expect(may).toBe(true);
+    else expect(may).toBe(false);
+  });
+}
+
+it('texts overnight when a line says production is down', () => {
+  expect(
+    founderAlertMayText('overnight', {
+      headline: 'Overnight updates',
+      lines: ['Production is down on jov.ie'],
+    })
+  ).toBe(true);
+});
+
+it('texts signup when copy mentions a security incident', () => {
+  expect(
+    founderAlertMayText('signup', {
+      headline: 'New sign-up: Ada',
+      lines: ['Security incident on prod'],
+    })
+  ).toBe(true);
+});
+
+it('keeps stuck checkout off SMS without urgent copy', () => {
+  expect(
+    founderAlertMayText('stuck', {
+      headline: 'Stuck at checkout: Ada',
+      lines: ["Opened checkout at least 45 minutes ago and hasn't paid."],
+    })
+  ).toBe(false);
+});

@@ -13,7 +13,12 @@ type Alert = ReturnType<typeof copy>;
 export type Outcome = { sent: boolean; refused?: boolean; why?: string };
 
 export async function text(alert: Alert): Promise<Outcome> {
-  if (!founderAlertMayText(alert.kind))
+  if (
+    !founderAlertMayText(alert.kind, {
+      headline: alert.headline,
+      lines: alert.lines,
+    })
+  )
     return { sent: false, refused: true, why: 'text: sms class' };
   const body = JSON.stringify(alert);
   const headers = customerVoiceSignatureHeaders(body, undefined, alert.schema);

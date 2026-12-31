@@ -509,6 +509,7 @@
   "lib/format-streams.test.ts",
   "lib/founder-alerts/alerts.test.ts",
   "lib/founder-alerts/data.test.ts",
+  "lib/founder-alerts/sms-policy.test.ts",
   "lib/founder-review/",
   "lib/home-loop/contract.test.ts",
   "lib/html/sanitize.test.ts",
