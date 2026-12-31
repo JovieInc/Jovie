@@ -16,6 +16,7 @@ export const CAPY_REVIEW_EVIDENCE_READERS = Object.freeze({
  * @param {{
  *   reader?: 'github-review' | 'capy-api',
  *   reviews?: object[],
+ *   threads?: object[],
  *   headSha: string,
  *   apiRound?: object | null,
  * }} input
@@ -31,11 +32,14 @@ export function readCapyReviewEvidence(input) {
       reviews: [],
       rejected: [],
       latestExactHead: null,
+      openHighFindings: [],
+      report: 'none',
       reason: 'api-reader-not-configured',
     };
   }
   return readGithubCapyReviewEvidence({
     reviews: input?.reviews ?? [],
+    threads: input?.threads ?? [],
     headSha: input?.headSha ?? '',
   });
 }

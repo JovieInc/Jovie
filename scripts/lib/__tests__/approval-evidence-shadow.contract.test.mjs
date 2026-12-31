@@ -166,16 +166,53 @@ describe('Capy GitHub review reader', () => {
   ];
 
   it.each(live)('parses live review on PR %s', (_pr, head, body, verdict) => {
+    const headSha = String(head);
     const result = readGithubCapyReviewEvidence({
-      headSha: head,
-      reviews: [capyReview({ commit_id: head, body })],
+      headSha,
+      reviews: [capyReview({ commit_id: headSha, body })],
     });
     expect(result.approval).toBe(false);
     expect(result.evidenceClass).toBe('interim');
     expect(result.latestExactHead?.verdict).toBe(verdict);
     expect(result.latestExactHead?.model).toBe('not stated');
     expect(result.latestExactHead?.base).toBe('not stated');
-    expect(result.latestExactHead?.commitId).toBe(head);
+    expect(result.latestExactHead?.commitId).toBe(headSha);
+  });
+
+  it('reports an open high finding on #30299 after a later clean review', () => {
+    const result = readGithubCapyReviewEvidence({
+      headSha: 'b17c678e292447da69598f1c11ce72dc4573b9e5',
+      reviews: [
+        capyReview({
+          id: 6568767477,
+          commit_id: '31b972f08ade366c71b2aaecb3329ac813c6afc8',
+          submitted_at: '2026-12-31T01:24:35Z',
+          body: 'Capy found 1 potential issue (1 high).',
+        }),
+        capyReview({
+          id: 6569015774,
+          commit_id: 'b17c678e292447da69598f1c11ce72dc4573b9e5',
+          submitted_at: '2026-12-31T01:50:51Z',
+          body: 'Capy found no issues. It also left 1 note, which you can read in Capy.',
+        }),
+      ],
+      threads: [
+        {
+          isResolved: false,
+          comments: [
+            {
+              authorDatabaseId: CAPY_REVIEW_ACCOUNT_ID,
+              originalCommitOid: '31b972f08ade366c71b2aaecb3329ac813c6afc8',
+              body: '### The relocated alias gate lacks required protected-origin credentials\n\n**High Severity**\n\nThe failure occurs in the unchanged protected-origin bootstrap.',
+            },
+          ],
+        },
+      ],
+    });
+    expect(result.latestExactHead?.verdict).toBe('no-issues');
+    expect(result.report).toBe('open high finding');
+    expect(result.approval).toBe(false);
+    expect(result.openHighFindings).toHaveLength(1);
   });
 
   it('marks an older head stale', () => {
@@ -246,7 +283,7 @@ describe('shadow workflow contract', () => {
     expect(workflow).toContain('pull-requests: read');
     expect(workflow).not.toMatch(/contents:\s*write/);
     expect(workflow).not.toMatch(/pull-requests:\s*write/);
-    expect(workflow).toContain('continue-on-error: true');
+    expect(workflow).not.toContain('continue-on-error: true');
     expect(workflow).toContain('persist-credentials: false');
     expect(workflow).not.toContain('pull_request_target');
   });

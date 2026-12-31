@@ -20,6 +20,51 @@ const FINDINGS_RE =
 const ADVISORY_FINDINGS_RE =
   /Advisory review by .+, a Capy agent[\s\S]*Verdict:\s*not approved yet/i;
 const SHA40 = /^[0-9a-f]{40}$/i;
+/** @param {string} body */
+export function capyCommentSeverity(body = '') {
+  const text = String(body ?? '');
+  if (/\*\*Critical Severity\*\*/i.test(text)) return 'critical';
+  if (/\*\*High Severity\*\*/i.test(text)) return 'high';
+  if (/\*\*Medium Severity\*\*/i.test(text)) return 'medium';
+  if (/\*\*Low Severity\*\*/i.test(text)) return 'low';
+  return 'unknown';
+}
+
+/**
+ * An unresolved high or critical Capy thread stays open after a later
+ * "no issues" review. Resolution is the only clear.
+ * @param {Array<{
+ *   isResolved?: boolean,
+ *   comments?: Array<{
+ *     body?: string,
+ *     authorDatabaseId?: number,
+ *     user?: { id?: number },
+ *     originalCommitOid?: string,
+ *   }>,
+ * }>} threads
+ */
+export function openHighCapyFindings(threads = []) {
+  const open = [];
+  for (const thread of threads) {
+    if (thread?.isResolved) continue;
+    const first = thread?.comments?.[0];
+    const accountId = Number(first?.authorDatabaseId ?? first?.user?.id ?? NaN);
+    if (accountId !== CAPY_REVIEW_ACCOUNT_ID) continue;
+    const severity = capyCommentSeverity(first?.body ?? '');
+    if (severity !== 'high' && severity !== 'critical') continue;
+    open.push({
+      severity,
+      originalCommitOid: String(first?.originalCommitOid ?? '').toLowerCase(),
+      summary:
+        String(first?.body ?? '')
+          .split('\n')
+          .find(line => line.trim())
+          ?.replace(/^#+\s*/, '')
+          .trim() ?? '',
+    });
+  }
+  return open;
+}
 
 /** @param {string} body */
 export function stripCapyBadge(body = '') {
@@ -59,6 +104,7 @@ export function parseCapyReviewWording(body = '') {
  *     user?: { id?: number, login?: string, type?: string },
  *   }>,
  *   headSha: string,
+ *   threads?: object[],
  * }} input
  */
 export function readGithubCapyReviewEvidence(input) {
@@ -109,6 +155,11 @@ export function readGithubCapyReviewEvidence(input) {
   const latestExact = [...accepted]
     .reverse()
     .find(row => row.headBinding === 'exact-head');
+  const openHighFindings = openHighCapyFindings(input?.threads ?? []);
+  const report =
+    openHighFindings.length > 0
+      ? 'open high finding'
+      : (latestExact?.verdict ?? 'none');
   return {
     reader: CAPY_GITHUB_REVIEW_READER,
     evidenceClass: 'interim',
@@ -117,5 +168,7 @@ export function readGithubCapyReviewEvidence(input) {
     reviews: accepted,
     rejected,
     latestExactHead: latestExact ?? null,
+    openHighFindings,
+    report,
   };
 }

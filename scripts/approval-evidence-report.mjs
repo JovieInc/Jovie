@@ -3,62 +3,97 @@
  * Shadow report of builder-family evidence and Capy GitHub review evidence.
  * Always exits 0. Never comments, approves, fails a PR, or touches the queue.
  *
- * github-token-budget: 8 calls/run - PR, head commit, reviews, check runs
+ * api-budget: github-actions-token 80/hr - about 8 shadow runs an hour, up to 10 reads each
+ * github-token-budget: 10 calls/run - PR, head commit, reviews, check runs, review threads
  */
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { createGitHubClient } from '../packages/api-client/github.ts';
 import { recordBuilderFamily } from './lib/builder-family-record.mjs';
 import { readCapyReviewEvidence } from './lib/capy-review-evidence.mjs';
 
 const SHA40 = /^[0-9a-f]{40}$/i;
 
-async function ghJson(path, token) {
-  const response = await fetch(`https://api.github.com/${path}`, {
-    headers: {
-      Accept: 'application/vnd.github+json',
-      Authorization: `Bearer ${token}`,
-      'X-GitHub-Api-Version': '2022-11-28',
-      'User-Agent': 'jovie-approval-evidence-shadow',
-    },
-  });
-  if (!response.ok) {
+const THREADS_QUERY = `query($owner:String!, $repo:String!, $number:Int!, $cursor:String) {
+  repository(owner:$owner, name:$repo) {
+    pullRequest(number:$number) {
+      reviewThreads(first:50, after:$cursor) {
+        pageInfo { hasNextPage endCursor }
+        nodes {
+          isResolved
+          comments(first:10) {
+            nodes {
+              body
+              author { ... on Bot { databaseId } ... on User { databaseId } }
+              originalCommit { oid }
+            }
+          }
+        }
+      }
+    }
+  }
+}`;
+
+async function ghJson(github, path) {
+  const response = await github.rest('GET', path);
+  if (response.status < 200 || response.status >= 300) {
     throw new Error(`GitHub GET ${path} failed: ${response.status}`);
   }
   return response.json();
 }
 
-async function ghPages(path, token) {
-  const items = [];
-  for (let page = 1; page <= 3; page += 1) {
-    const join = path.includes('?') ? '&' : '?';
-    const chunk = await ghJson(
-      `${path}${join}per_page=100&page=${page}`,
-      token
-    );
-    const rows = Array.isArray(chunk) ? chunk : (chunk.check_runs ?? []);
-    items.push(...rows);
-    if (rows.length < 100) break;
+async function ghPages(github, path) {
+  const join = path.includes('?') ? '&' : '?';
+  return github.paginate(`${path}${join}per_page=100`, { maxPages: 3 });
+}
+
+async function readReviewThreads(github, owner, repo, prNumber) {
+  const threads = [];
+  let cursor = null;
+  for (let page = 0; page < 3; page += 1) {
+    const data = await github.graphql(THREADS_QUERY, {
+      owner,
+      repo,
+      number: prNumber,
+      cursor,
+    });
+    const connection = data?.repository?.pullRequest?.reviewThreads;
+    for (const node of connection?.nodes ?? []) {
+      threads.push({
+        isResolved: Boolean(node?.isResolved),
+        comments: (node?.comments?.nodes ?? []).map(comment => ({
+          body: comment?.body ?? '',
+          authorDatabaseId: comment?.author?.databaseId ?? null,
+          originalCommitOid: comment?.originalCommit?.oid ?? '',
+        })),
+      });
+    }
+    if (!connection?.pageInfo?.hasNextPage) break;
+    cursor = connection.pageInfo.endCursor;
   }
-  return items;
+  return threads;
 }
 
 export async function collectApprovalEvidence(input) {
   const token = input.token;
   const repo = input.repository;
   const prNumber = input.prNumber;
-  const pr = await ghJson(`repos/${repo}/pulls/${prNumber}`, token);
+  const github = input.github ?? createGitHubClient({ token });
+  const [owner, name] = String(repo).split('/');
+  const pr = await ghJson(github, `repos/${repo}/pulls/${prNumber}`);
   const headSha = String(pr?.head?.sha ?? '').toLowerCase();
   const commit = SHA40.test(headSha)
-    ? await ghJson(`repos/${repo}/commits/${headSha}`, token)
+    ? await ghJson(github, `repos/${repo}/commits/${headSha}`)
     : null;
   const reviews = await ghPages(
-    `repos/${repo}/pulls/${prNumber}/reviews`,
-    token
+    github,
+    `repos/${repo}/pulls/${prNumber}/reviews`
   );
   const checkRuns = SHA40.test(headSha)
-    ? await ghPages(`repos/${repo}/commits/${headSha}/check-runs`, token)
+    ? await ghPages(github, `repos/${repo}/commits/${headSha}/check-runs`)
     : [];
+  const threads = await readReviewThreads(github, owner, name, prNumber);
 
   const builder = recordBuilderFamily({
     headSha,
@@ -72,6 +107,7 @@ export async function collectApprovalEvidence(input) {
   const capy = readCapyReviewEvidence({
     reader: 'github-review',
     reviews,
+    threads,
     headSha,
   });
   return {
@@ -104,6 +140,7 @@ function writeReport(report, outPath) {
         `- Head: \`${report.headSha}\``,
         `- Builder family: **${report.builder.family}** (${report.builder.reason})`,
         `- Capy reader: ${report.capy.reader}`,
+        `- Capy report: ${report.capy.report ?? 'none'}`,
         `- Latest exact-head Capy review: ${
           latest
             ? `${latest.verdict} on ${latest.commitId} (model ${latest.model}, base ${latest.base})`

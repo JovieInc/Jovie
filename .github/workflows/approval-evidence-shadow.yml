@@ -1,6 +1,6 @@
 # Shadow report of builder-family evidence and Capy GitHub review evidence.
 # Report only: never fails a PR, comments, approves, or touches the queue.
-# github-token-budget: 8 calls/run - PR, head commit, reviews, and check runs
+# github-token-budget: 10 calls/run - PR, head commit, reviews, check runs, and review threads
 name: Approval evidence shadow
 
 on:
@@ -20,7 +20,6 @@ jobs:
   report:
     name: Approval evidence shadow
     if: github.event.pull_request.base.ref == 'main'
-    continue-on-error: true
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -31,9 +30,11 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # sparse-closure: .nvmrc packages/api-client
           sparse-checkout: |
-            .nvmrc
             .github/actions/prime-node-toolcache
+            .nvmrc
+            packages/api-client
             scripts/approval-evidence-report.mjs
             scripts/lib/agent-pr-review.mjs
             scripts/lib/builder-family-record.mjs
