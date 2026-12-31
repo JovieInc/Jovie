@@ -1697,7 +1697,7 @@ const LANES = [
       DESKTOP_RELEASE_COVERAGE_COMMAND +
       ' && ' +
       OFFLINE_FAILURE_COVERAGE_COMMAND +
-      ' && node scripts/factory-ratchet-registry-check.mjs --check && node scripts/factory-heartbeat-sla-check.mjs --check',
+      ' && node scripts/factory-ratchet-registry-check.mjs --check',
     run: runStructural,
   },
 ];
@@ -2906,7 +2906,6 @@ export async function runStructural(opts = {}) {
     DELIVERY_CONTROLLER_COVERAGE_COMMAND,
     OFFLINE_FAILURE_COVERAGE_COMMAND,
     'node scripts/factory-ratchet-registry-check.mjs --check',
-    'node scripts/factory-heartbeat-sla-check.mjs --check',
     'node --test --experimental-test-coverage --test-coverage-include=scripts/security/deepsec-policy.mjs --test-coverage-include=scripts/security/deepsec-loop.mjs --test-coverage-lines=95 --test-coverage-branches=85 --test-coverage-functions=95 scripts/security/deepsec-policy.test.mjs scripts/security/deepsec-loop.test.mjs',
     'node --test --experimental-test-coverage --test-coverage-include=scripts/security/deepsec-subscription.mjs --test-coverage-lines=95 --test-coverage-branches=85 --test-coverage-functions=95 scripts/security/deepsec-subscription.test.mjs',
     'node --test --experimental-test-coverage --test-coverage-include=scripts/promotion-loss-metrics.mjs --test-coverage-lines=95 --test-coverage-branches=85 --test-coverage-functions=95 scripts/promotion-loss-metrics.test.mjs',

@@ -1,10 +1,11 @@
-import { dirname, resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { healAndEmit } from '../../factory-heartbeat-heal.mjs';
 import {
   buildFactoryFailure,
   emitFactoryFailure,
+  healAndEmit,
   validateFactoryFailure,
 } from '../factory-failure-event.mjs';
 import {
@@ -13,7 +14,11 @@ import {
   loopsMissingSla,
   metricsMissingSla,
   validateSlaRegistry,
-} from '../factory-heartbeat-sla.mjs';
+} from '../factory-ratchet-registry.mjs';
+import {
+  evaluateFactoryHeartbeat,
+  FACTORY_HEARTBEAT_MAX_SILENCE_MS,
+} from '../json-heartbeat-receipt.mjs';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 
@@ -115,5 +120,49 @@ describe('factory heartbeat heal', () => {
     });
     expect(result.action).toBe('fresh');
     expect(result.ok).toBe(true);
+  });
+});
+
+describe('factory heartbeat dead-man receipt', () => {
+  const beat = at => JSON.stringify({ schema: 'symphony-lanes-status/v1', at });
+  const now = Date.parse('2026-12-31T01:30:00.000Z');
+
+  it('runs on the hosted liveness job and fails a 30-minute silence', () => {
+    const workflow = readFileSync(
+      join(repoRoot, '.github/workflows/automation-liveness.yml'),
+      'utf8'
+    );
+    expect(workflow).toContain(
+      'node scripts/automation-liveness.mjs --receipt github:jovie:factory-heartbeat-deadman'
+    );
+    const registry = readFileSync(
+      join(repoRoot, 'canon/automation-registry.jsonl'),
+      'utf8'
+    );
+    expect(registry).toContain(
+      '"id": "github:jovie:factory-heartbeat-deadman"'
+    );
+    expect(registry).toContain(
+      '"ledger": {"agent": "github:jovie:factory-heartbeat-deadman"}'
+    );
+    expect(
+      evaluateFactoryHeartbeat(beat('2026-12-31T01:10:00.000Z'), now).ok
+    ).toBe(true);
+    const stale = evaluateFactoryHeartbeat(
+      beat('2026-12-31T00:59:00.000Z'),
+      now
+    );
+    expect(stale.ok).toBe(false);
+    expect(stale.reason).toBe('heartbeat-stale');
+    expect(FACTORY_HEARTBEAT_MAX_SILENCE_MS).toBe(30 * 60 * 1000);
+  });
+
+  it('fails closed on an unreadable or future heartbeat', () => {
+    expect(evaluateFactoryHeartbeat('{', now).reason).toBe(
+      'heartbeat-unreadable'
+    );
+    expect(
+      evaluateFactoryHeartbeat(beat('2026-12-31T02:00:00.000Z'), now).reason
+    ).toBe('heartbeat-from-future');
   });
 });

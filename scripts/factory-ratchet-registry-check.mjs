@@ -8,8 +8,10 @@
 import { writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { healAndEmit } from './lib/factory-failure-event.mjs';
 import {
   buildRegistry,
+  checkHeartbeatSla,
   checkRegistry,
   EMIT_PATH,
   emitRegistry,
@@ -17,12 +19,32 @@ import {
   serializeEmit,
   writeRegistry,
 } from './lib/factory-ratchet-registry.mjs';
+import { startFleetRun } from './lib/fleet-ledger-client.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-export function main(argv = process.argv.slice(2), repoRoot = ROOT) {
+export async function main(argv = process.argv.slice(2), repoRoot = ROOT) {
   const write = argv.includes('--write');
   const emit = argv.includes('--emit');
+  if (argv.includes('--heal')) {
+    const result = await healAndEmit({ repoRoot });
+    const env = process.env;
+    if (env.GITHUB_ACTIONS || env.FLEET_LEDGER_TOKEN) {
+      const runKey = `github:jovie:factory-heartbeat:${env.GITHUB_RUN_ID ?? 'local'}`;
+      const run = await startFleetRun({
+        agent: 'github:jovie:factory-heartbeat',
+        idempotencyKey: runKey,
+        runKey,
+        triggerKind: 'automation-liveness',
+        deadlineMs: 5 * 60 * 1000,
+      });
+      await run.finish(result.ok ? 'succeeded' : 'failed', {
+        error: result.ok ? undefined : result.action,
+      });
+    }
+    process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+    return result.ok ? 0 : 1;
+  }
   if (write) {
     const registry = buildRegistry(repoRoot);
     writeRegistry(repoRoot, registry);
@@ -33,7 +55,7 @@ export function main(argv = process.argv.slice(2), repoRoot = ROOT) {
       serializeEmit(emitRegistry(registry, repoRoot))
     );
   }
-  const errors = checkRegistry(repoRoot);
+  const errors = [...checkRegistry(repoRoot), ...checkHeartbeatSla(repoRoot)];
   if (errors.length > 0) {
     for (const error of errors) process.stderr.write(`${error}\n`);
     process.stderr.write(`factory-ratchet-registry: FAIL (${errors.length})\n`);
@@ -44,5 +66,5 @@ export function main(argv = process.argv.slice(2), repoRoot = ROOT) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  process.exit(main());
+  process.exit(await main());
 }
