@@ -8,6 +8,7 @@ import {
 import { measureHeadings } from './utils/heading-line-limits';
 import {
   filterBaselineToRoutes,
+  filterVolatileMarketingHeadingRoutes,
   type HeadingMatrixScope,
   headingMatrixConcurrency,
   headingMatrixScope,
@@ -40,7 +41,7 @@ async function allMarketingRoutes() {
   expect(locations).toContain('/');
   for (const path of locations)
     if (prefixes.some(prefix => path.startsWith(prefix))) result.add(path);
-  return [...result];
+  return filterVolatileMarketingHeadingRoutes([...result]);
 }
 
 function matrixNavigationWait(_scope: HeadingMatrixScope) {

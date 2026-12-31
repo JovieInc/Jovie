@@ -1,3 +1,6 @@
+import { APP_ROUTES } from '@/constants/routes';
+import { hasPublishedEngineeringStories } from '@/lib/engineering-publication';
+
 /** Fixed smoke routes on every PR heading-matrix run (JOV-7772). */
 export const HEADING_MATRIX_SMOKE_ROUTES = [
   '/',
@@ -9,6 +12,18 @@ export type HeadingMatrixScope = 'pr' | 'full';
 
 export function headingMatrixScope(): HeadingMatrixScope {
   return process.env.MARKETING_HEADING_MATRIX_SCOPE === 'pr' ? 'pr' : 'full';
+}
+
+/**
+ * Drops routes the app does not paint at their URL (JOV-18212): an empty
+ * engineering index redirects to changelog, and the sitemap omits /engineering
+ * in that state — the full matrix must match.
+ */
+export async function filterVolatileMarketingHeadingRoutes(
+  routes: readonly string[]
+): Promise<string[]> {
+  if (await hasPublishedEngineeringStories()) return [...routes];
+  return routes.filter(route => route !== APP_ROUTES.ENGINEERING);
 }
 
 /** Map an app-router marketing page file to a URL path. */
