@@ -16,6 +16,7 @@
  * There is no warn-only mode and no override flag. A hold fails the check.
  */
 import { isAgentPullRequest, modelFamily } from './agent-pr-review.mjs';
+import { CAPY_REVIEW_SKIP_NOTE } from './capy-review-gate.mjs';
 import {
   evaluateCrossFamilyReviewGate,
   latestChangesRequestedOnHead,
@@ -24,7 +25,6 @@ import {
 } from './cross-family-review.mjs';
 
 const CODEX_STATE_RE = /<!--\s*codex-review-state:v1\s+(\{[\s\S]*?\})\s*-->/i;
-const CODEX_TRIGGER_RE = /@codex\s+review\b/i;
 const CAPY_TRIGGER_RE = /@capy\s+review\b/i;
 const CAPY_ADVISORY_RE = /Advisory review by ([^,]+), a Capy agent/i;
 const REVIEWER_MODEL_RE = /^\s*Reviewer-model:\s*(.+)\s*$/im;
@@ -172,14 +172,39 @@ export function capyModelAdmission(model, writerFamily) {
   return { ok: true, family, model: name };
 }
 
-function latestCapyReviewAt(reviews) {
+function latestCapyReviewAtOnHead(reviews, headSha) {
+  const head = String(headSha ?? '').toLowerCase();
   let latest = 0;
   for (const review of reviews ?? []) {
     if (!isCapyReviewerLogin(review?.user?.login ?? '')) continue;
+    if (String(review.commit_id ?? '').toLowerCase() !== head) continue;
     const at = Date.parse(String(review.submitted_at ?? '')) || 0;
     if (at > latest) latest = at;
   }
   return latest;
+}
+
+/** @param {unknown[]} nodes */
+export function mapGraphqlReviewThreads(nodes) {
+  return (nodes ?? []).map(thread => {
+    const comment = thread?.comments?.nodes?.[0];
+    return {
+      isResolved: Boolean(thread?.isResolved),
+      isOutdated: Boolean(thread?.isOutdated),
+      commitOid: String(comment?.originalCommit?.oid ?? ''),
+      authorLogin: String(comment?.author?.login ?? ''),
+    };
+  });
+}
+
+function capyReviewWaived(input) {
+  const prBody = String(input.pr?.body ?? '');
+  if (/^\s*Review-pending:/im.test(prBody)) return true;
+  for (const comment of input.comments ?? []) {
+    if (String(comment?.body ?? '').includes(CAPY_REVIEW_SKIP_NOTE))
+      return true;
+  }
+  return false;
 }
 
 /**
@@ -193,53 +218,21 @@ function latestCapyReviewAt(reviews) {
 export function crossFamilyReviewInFlight(input) {
   const headSha = String(input.headSha ?? '').toLowerCase();
   const body = String(input.prBody ?? '');
-  if (/^\s*Review-pending:/im.test(body)) return true;
+  if (/^\s*Review-pending:/im.test(body)) return false;
+  if (capyReviewWaived(input)) return false;
 
-  let latestCodex = null;
-  let latestCodexAt = 0;
-  let triggerAt = 0;
   let capyTriggerAt = 0;
   for (const comment of input.comments ?? []) {
     const text = String(comment?.body ?? '');
-    // Codex edits one summary comment in place, so createdAt stays at the
-    // first review. Use updatedAt when present or a later @codex review
-    // would look newer than a finished summary and hold forever.
-    const at =
-      Date.parse(String(comment.updatedAt ?? comment.createdAt ?? '')) || 0;
-    const login = normalizeReviewerLogin(comment.authorLogin ?? '');
-    if (login === 'chatgpt-codex-connector') {
-      const state = parseCodexReviewState(text);
-      if (
-        state &&
-        (!state.commitSha ||
-          state.commitSha === headSha ||
-          headSha.startsWith(state.commitSha))
-      ) {
-        if (at >= latestCodexAt) {
-          latestCodex = state;
-          latestCodexAt = at;
-        }
-      }
-    }
     const triggerAtCandidate = Date.parse(String(comment.createdAt ?? '')) || 0;
-    if (CODEX_TRIGGER_RE.test(text) && triggerAtCandidate >= triggerAt) {
-      triggerAt = triggerAtCandidate;
-    }
     if (CAPY_TRIGGER_RE.test(text) && triggerAtCandidate >= capyTriggerAt) {
       capyTriggerAt = triggerAtCandidate;
     }
   }
-  if (latestCodex?.status === 'running') return true;
-  if (triggerAt && (!latestCodex || latestCodexAt < triggerAt)) return true;
   if (
-    triggerAt &&
-    latestCodex &&
-    latestCodex.status !== 'completed' &&
-    latestCodexAt >= triggerAt
+    capyTriggerAt &&
+    latestCapyReviewAtOnHead(input.reviews, headSha) < capyTriggerAt
   ) {
-    return true;
-  }
-  if (capyTriggerAt && latestCapyReviewAt(input.reviews) < capyTriggerAt) {
     return true;
   }
   return false;
@@ -339,6 +332,14 @@ export function evaluateCrossFamilyLaneAdmission(input) {
   if (capyUnresolvedThreadsOnHead(input.reviewThreads, headSha)) {
     return { allowed: false, reason: 'capy-unresolved-review-thread' };
   }
+  const writerFamily = resolveWriterFamily({
+    body: pr.body,
+    commitMessage: input.commitMessage,
+  }).family;
+  const exactHeadVerdict = evaluateCapyExactHeadReview(input, writerFamily);
+  if (exactHeadVerdict && !exactHeadVerdict.allowed) {
+    return { ...exactHeadVerdict, gate: undefined };
+  }
   if (
     crossFamilyReviewInFlight({
       headSha,
@@ -361,10 +362,6 @@ export function evaluateCrossFamilyLaneAdmission(input) {
     reviews: input.reviews ?? [],
     allowReviewerLogins: LANE_CROSS_FAMILY_REVIEWER_LOGINS,
   });
-  const writerFamily = resolveWriterFamily({
-    body: pr.body,
-    commitMessage: input.commitMessage,
-  }).family;
   if (gate.ok) {
     if (!isCapyReviewerLogin(gate.approval?.authorLogin ?? '')) {
       return {
@@ -378,11 +375,16 @@ export function evaluateCrossFamilyLaneAdmission(input) {
     return { allowed: true, reason: gate.reason, gate };
   }
   if (
+    gate.reason === 'no-valid-cross-family-review' &&
+    capyReviewWaived(input)
+  ) {
+    return { allowed: true, reason: 'capy-review-waived', gate };
+  }
+  if (
     gate.reason === 'no-valid-cross-family-review' ||
     gate.reason === 'request-changes-newer-than-approval'
   ) {
-    const capy = evaluateCapyExactHeadReview(input, writerFamily);
-    if (capy) return { ...capy, gate };
+    if (exactHeadVerdict?.allowed) return { ...exactHeadVerdict, gate };
   }
   return { allowed: false, reason: gate.reason, gate };
 }

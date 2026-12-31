@@ -1,0 +1,122 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { CAPY_REVIEW_SKIP_NOTE } from '../capy-review-gate.mjs';
+import {
+  crossFamilyReviewInFlight,
+  evaluateCrossFamilyLaneAdmission,
+} from '../cross-family-lane-admission.mjs';
+import {
+  formatCrossFamilyAttestation,
+  isValidBuilderSessionId,
+  resolveWriterAgentId,
+} from '../cross-family-review.mjs';
+
+const HEAD = 'ac15d1860d52c019c9452fe38bc8e09eb4f5f5b9';
+const OLD_HEAD = 'b'.repeat(40);
+const agentPr = {
+  headRefName: 'cursor/test-fc74',
+  body: 'Builder-family: cursor\nBuilder-session: JOVI-42\n',
+  authorLogin: 'cursor[bot]',
+};
+
+test('resolveWriterAgentId accepts Capy thread codes and bc ids', () => {
+  assert.equal(
+    resolveWriterAgentId({
+      body: 'Builder-family: cursor\nBuilder-session: JOVI-123\n',
+    }),
+    'JOVI-123'
+  );
+  assert.ok(isValidBuilderSessionId('bc-aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'));
+  assert.equal(
+    resolveWriterAgentId({
+      body: '<!-- agent-session: JOVI-9 -->\nBuilder-family: cursor\n',
+    }),
+    'JOVI-9'
+  );
+});
+
+test('capy credit skip does not block admission without findings', () => {
+  const result = evaluateCrossFamilyLaneAdmission({
+    pr: agentPr,
+    headSha: HEAD,
+    comments: [{ body: CAPY_REVIEW_SKIP_NOTE, authorLogin: 'capy-ai[bot]' }],
+    reviews: [],
+  });
+  assert.equal(result.allowed, true);
+  assert.equal(result.reason, 'capy-review-waived');
+});
+
+test('latest exact-head Capy findings beat an earlier clean review', () => {
+  const attestation = formatCrossFamilyAttestation({
+    headSha: HEAD,
+    writerFamily: 'cursor',
+    reviewerFamily: 'anthropic',
+    writerAgentId: 'bc-11111111-2222-3333-4444-555555555555',
+    reviewerAgentId: 'bc-aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+    reviewerModel: 'claude-sonnet',
+    reviewedAt: '2026-12-31T10:00:00.000Z',
+  });
+  const deny = evaluateCrossFamilyLaneAdmission({
+    pr: agentPr,
+    headSha: HEAD,
+    comments: [{ body: attestation, authorLogin: 'gemini-code-assist[bot]' }],
+    reviews: [
+      {
+        state: 'COMMENTED',
+        commit_id: HEAD,
+        submitted_at: '2026-12-31T10:00:00Z',
+        user: { login: 'capy-ai[bot]' },
+        body: 'Advisory review by claude-sonnet, a Capy agent\n\nCapy found no issues.',
+      },
+      {
+        state: 'COMMENTED',
+        commit_id: HEAD,
+        submitted_at: '2026-12-31T19:00:00Z',
+        user: { login: 'capy-ai[bot]' },
+        body: 'Capy found 2 potential issues (2 medium).',
+      },
+    ],
+  });
+  assert.equal(deny.allowed, false);
+  assert.equal(deny.reason, 'capy-review-has-findings');
+});
+
+test('stale @codex trigger on an old head does not hold a new head', () => {
+  const inFlight = crossFamilyReviewInFlight({
+    headSha: HEAD,
+    comments: [
+      {
+        body: '@codex review',
+        authorLogin: 'itstimwhite',
+        createdAt: '2026-12-31T10:00:00Z',
+      },
+    ],
+    reviews: [
+      {
+        state: 'COMMENTED',
+        commit_id: OLD_HEAD,
+        submitted_at: '2026-12-31T10:05:00Z',
+        user: { login: 'capy-ai[bot]' },
+        body: 'Capy found no issues.',
+      },
+    ],
+    prBody: agentPr.body,
+  });
+  assert.equal(inFlight, false);
+});
+
+test('@capy trigger waits for an exact-head Capy review', () => {
+  const inFlight = crossFamilyReviewInFlight({
+    headSha: HEAD,
+    comments: [
+      {
+        body: '@capy review',
+        authorLogin: 'itstimwhite',
+        createdAt: '2026-12-31T19:20:00Z',
+      },
+    ],
+    reviews: [],
+    prBody: agentPr.body,
+  });
+  assert.equal(inFlight, true);
+});
