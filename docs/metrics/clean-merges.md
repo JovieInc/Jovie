@@ -40,9 +40,14 @@ language names that PR, not a bare `#n` in a failure inventory.
 | **possible** | `possibleNotClean` (advisory) | `#n added …` in a drift/rescue narrative; packaging/signup script skip notes tied to `#n` |
 | **(none)** | ignored | Bare `#n` in merge messages only; JOV release-note bullets that mention `#n` without a repair verb |
 
-Git merge messages often omit PR-body phrasing; the on-merge job appends GitHub
-PR bodies before linkage, so confirmed counts can be higher than git-log-only
-replay.
+**Official linkage uses GitHub PR bodies** on every fix/revert candidate in the
+git window (`loadGithubPrBodies` before `findFixForwards`). Merge-commit text
+alone is diagnostic only (`evidenceMode: merge-message`). When a later fix merge
+message cites an origin but that fix PR’s body was not loaded (rate limit, auth,
+or missing row), the origin stays **`unverified`** with reason
+`fix-forward-evidence-unavailable`—never counted clean and not treated as “no
+repair.” After a **confirmed** or **possible** link from another later fix with
+a loaded body, remaining body gaps on other fix PRs do not block classification.
 
 ## Existing flow
 

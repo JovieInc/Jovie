@@ -118,6 +118,17 @@
       "laterBody": "<!-- pr-open-target: JovieInc/Jovie#29721 --> Failing command: smart-link-eval baseline.",
       "expectedStrength": null,
       "label": "spurious"
+    },
+    {
+      "id": "90001-90002-unavailable",
+      "originPr": 90001,
+      "laterPr": 90002,
+      "laterSubject": "fix(ci): repair drift (#90002)",
+      "laterBody": "",
+      "laterMergeBody": "Squash merge cites #90001 but PR body was not loaded.",
+      "prBodyFetchStatus": "failed",
+      "expectedStrength": "unavailable",
+      "label": "unknown"
     }
   ]
 }

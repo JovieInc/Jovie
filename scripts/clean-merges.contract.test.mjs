@@ -161,16 +161,22 @@ test('a 72h fix-forward makes the origin unclean immediately', () => {
       pr: 30278,
       ts: 0,
       subject: 'JOV-18482: compile-time design-system enforcement (#30278)',
+      mergeBody: '',
       body: '',
     },
     {
       pr: 30280,
       ts: 2 * H,
       subject: 'fix(a11y): profile drawer opener on presentation swap (#30280)',
-      body: 'follow-up to #30278',
+      mergeBody: '',
+      body: '',
+      prBody: 'follow-up to #30278',
+      prBodyFetchStatus: 'ok',
     },
   ];
-  const forwards = findFixForwards(merges);
+  const { links: forwards } = findFixForwards(merges, {
+    evidenceMode: 'pr-body',
+  });
   assert.equal(forwards[0].originPr, 30278);
   assert.equal(forwards[0].strength, 'confirmed');
   const row = classifyMerge({

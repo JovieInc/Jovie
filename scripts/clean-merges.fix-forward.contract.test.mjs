@@ -13,7 +13,7 @@ const fixtures = JSON.parse(
   )
 );
 
-for (const pair of fixtures.pairs) {
+for (const pair of fixtures.pairs.filter(row => row.label !== 'unknown')) {
   test(`fix-forward fixture ${pair.id} → ${pair.expectedStrength ?? 'spurious'}`, () => {
     const strength = classifyFixForwardRepairStrength(
       pair.laterBody,
@@ -25,22 +25,27 @@ for (const pair of fixtures.pairs) {
 }
 
 test('findFixForwards keeps strength and drops spurious git-log-only edges', () => {
-  const merges = fixtures.pairs.map(pair => ({
+  const pairs = fixtures.pairs.filter(row => row.label !== 'unknown');
+  const merges = pairs.map(pair => ({
     pr: pair.laterPr,
     ts: 100,
     subject: pair.laterSubject,
-    body: pair.laterBody,
+    mergeBody: '',
+    body: '',
+    prBody: pair.laterBody,
+    prBodyFetchStatus: 'ok',
   }));
-  for (const pair of fixtures.pairs) {
+  for (const pair of pairs) {
     merges.push({
       pr: pair.originPr,
       ts: 0,
       subject: `origin (#${pair.originPr})`,
+      mergeBody: '',
       body: '',
     });
   }
-  const links = findFixForwards(merges);
-  for (const pair of fixtures.pairs) {
+  const { links } = findFixForwards(merges, { evidenceMode: 'pr-body' });
+  for (const pair of pairs) {
     const edge = links.find(
       row => row.originPr === pair.originPr && row.fixPr === pair.laterPr
     );
@@ -51,4 +56,31 @@ test('findFixForwards keeps strength and drops spurious git-log-only edges', () 
     assert.ok(edge, `missing link for ${pair.id}`);
     assert.equal(edge.strength, pair.expectedStrength);
   }
+});
+
+test('fix-forward with pr body unavailable does not imply clean repair verdict', () => {
+  const merges = [
+    {
+      pr: 90001,
+      ts: 0,
+      subject: 'feat: origin (#90001)',
+      mergeBody: '',
+      body: '',
+    },
+    {
+      pr: 90002,
+      ts: 36,
+      subject: 'fix(ci): repair drift (#90002)',
+      mergeBody: 'Follow-up tie to #90001 in squash subject only.',
+      body: 'Follow-up tie to #90001 in squash subject only.',
+      prBody: '',
+      prBodyFetchStatus: 'failed',
+    },
+  ];
+  const { links, evidenceUnavailable } = findFixForwards(merges, {
+    evidenceMode: 'pr-body',
+  });
+  assert.equal(links.length, 0);
+  assert.equal(evidenceUnavailable.length, 1);
+  assert.equal(evidenceUnavailable[0].originPr, 90001);
 });

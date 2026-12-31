@@ -28,6 +28,7 @@ import {
   prNumberFromSubject,
   REPORT_WINDOW_HOURS,
 } from './lib/clean-merges.mjs';
+import { isFixForwardCandidate } from './lib/clean-merges-fix-forward.mjs';
 
 const root = resolve(fileURLToPath(import.meta.url), '../..');
 
@@ -84,7 +85,10 @@ export function readMerges({ ref = 'HEAD', sinceDays = 10 } = {}) {
         sha,
         ts: Number(ts),
         subject,
+        mergeBody: body,
         body,
+        prBody: '',
+        prBodyFetchStatus: 'not_attempted',
         mergedAt: new Date(Number(ts) * 1000).toISOString(),
         builderFamily: parseBuilderFamily(body),
         comments: [],
@@ -132,6 +136,55 @@ function writeCommentCache(map) {
  * @param {number} nowMs
  * @param {{ github?: import('../packages/api-client/github.ts').GitHubClient, repo?: string, useCache?: boolean }} [options]
  */
+/**
+ * Load GitHub PR bodies for fix/revert candidates (full git window), required
+ * for official fix-forward scoring.
+ *
+ * @param {ReturnType<typeof readMerges>} merges
+ * @param {{ github?: import('../packages/api-client/github.ts').GitHubClient, repo?: string }} [options]
+ */
+export async function loadGithubPrBodies(merges, options = {}) {
+  const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
+  const repo =
+    options.repo ?? process.env.GITHUB_REPOSITORY ?? 'JovieInc/Jovie';
+  if (!token) return merges;
+  const github = options.github ?? createGitHubClient({ token });
+  const [owner, name] = repo.split('/');
+  const targets = merges.filter(
+    row => isFixForwardCandidate(row) && row.prBodyFetchStatus !== 'ok'
+  );
+  const fetchOpts = { priority: 'merge', cacheTtlMs: 300_000 };
+  const prNumbers = targets.map(row => String(row.pr));
+  for (let i = 0; i < prNumbers.length; i += 50) {
+    const chunk = prNumbers.slice(i, i + 50);
+    let prs;
+    try {
+      prs = await github.batch(
+        chunk,
+        pullRequestField(owner, name, 'number body'),
+        fetchOpts
+      );
+    } catch {
+      for (const row of targets.slice(i, i + 50)) {
+        row.prBodyFetchStatus = 'failed';
+      }
+      continue;
+    }
+    for (const row of targets.slice(i, i + 50)) {
+      const pr = prs.get(String(row.pr));
+      if (pr) {
+        row.prBody = pr.body ?? '';
+        row.prBodyFetchStatus = 'ok';
+        row.body = `${row.mergeBody}\n${row.prBody}`.trim();
+        row.builderFamily = parseBuilderFamily(row.prBody) || row.builderFamily;
+      } else {
+        row.prBodyFetchStatus = 'failed';
+      }
+    }
+  }
+  return merges;
+}
+
 export async function loadGithubComments(merges, nowMs, options = {}) {
   const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
   const repo =
@@ -156,9 +209,10 @@ export async function loadGithubComments(merges, nowMs, options = {}) {
     for (const row of targets.slice(i, i + 50)) {
       const pr = prs.get(String(row.pr));
       if (pr) {
-        row.body = `${row.body}\n${pr.body ?? ''}`;
-        row.builderFamily =
-          parseBuilderFamily(pr.body ?? '') || row.builderFamily;
+        row.prBody = pr.body ?? '';
+        row.prBodyFetchStatus = 'ok';
+        row.body = `${row.mergeBody}\n${row.prBody}`.trim();
+        row.builderFamily = parseBuilderFamily(row.prBody) || row.builderFamily;
         if (pr.mergeCommit?.oid) row.sha = pr.mergeCommit.oid;
         if (pr.mergedAt) row.mergedAt = pr.mergedAt;
       }
@@ -225,6 +279,7 @@ async function main() {
       if (extra.builderFamily) row.builderFamily = extra.builderFamily;
     }
   } else {
+    await loadGithubPrBodies(merges);
     await loadGithubComments(merges, nowMs);
   }
   const report = buildReport({ merges, nowMs });

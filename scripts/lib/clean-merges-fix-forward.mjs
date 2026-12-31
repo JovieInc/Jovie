@@ -6,6 +6,30 @@ const FIX_FORWARD_SUBJECT =
 const STACK_SLICE = /\b(stack(?:ed)?|slice|parent|child)\b/iu;
 
 /**
+ * @param {{ subject: string, mergeBody?: string, body?: string }} row
+ */
+export function isFixForwardCandidate(row) {
+  const mergeText = `${row.subject}\n${row.mergeBody ?? ''}`;
+  return (
+    FIX_FORWARD_SUBJECT.test(row.subject) ||
+    /\bfollow-up\b|\bamendments?\b|\bregression\b/iu.test(mergeText) ||
+    /^revert\b/iu.test(row.subject)
+  );
+}
+
+/**
+ * @param {string} hay
+ * @param {number} originPr
+ */
+export function mergeMessageReferencesOrigin(hay, originPr) {
+  return (
+    new RegExp(`#${originPr}\\b`).test(hay) ||
+    new RegExp(`Jovie#${originPr}\\b`).test(hay) ||
+    new RegExp(`JovieInc/Jovie#${originPr}\\b`).test(hay)
+  );
+}
+
+/**
  * @param {string} text
  * @param {number} originPr
  * @param {string} [laterSubject]
@@ -17,10 +41,7 @@ export function classifyFixForwardRepairStrength(
   laterSubject = ''
 ) {
   const hay = `${laterSubject}\n${text}`;
-  const hasOriginRef =
-    new RegExp(`#${originPr}\\b`).test(hay) ||
-    new RegExp(`Jovie#${originPr}\\b`).test(hay) ||
-    new RegExp(`JovieInc/Jovie#${originPr}\\b`).test(hay);
+  const hasOriginRef = mergeMessageReferencesOrigin(hay, originPr);
   if (!hasOriginRef) return null;
   if (
     !FIX_FORWARD_SUBJECT.test(laterSubject) &&
@@ -30,7 +51,7 @@ export function classifyFixForwardRepairStrength(
   }
   if (
     /^revert\b/iu.test(laterSubject) &&
-    new RegExp(`#${originPr}\\b`).test(hay)
+    mergeMessageReferencesOrigin(hay, originPr)
   ) {
     return 'confirmed';
   }
@@ -64,27 +85,42 @@ export function classifyFixForwardRepairStrength(
 }
 
 /**
- * @param {Array<{ pr: number, ts: number, subject: string, body?: string }>} merges
+ * @param {Array<{ pr: number, ts: number, subject: string, mergeBody?: string, body?: string, prBody?: string, prBodyFetchStatus?: string }>} merges
+ * @param {{ windowHours?: number, evidenceMode?: 'pr-body' | 'merge-message' }} [options]
  */
 export function findFixForwards(
   merges,
-  { windowHours = FIX_FORWARD_WINDOW_HOURS } = {}
+  { windowHours = FIX_FORWARD_WINDOW_HOURS, evidenceMode = 'pr-body' } = {}
 ) {
   const byPr = new Map(merges.map(row => [row.pr, row]));
   const found = [];
+  const evidenceUnavailable = [];
   for (const later of merges) {
-    const text = `${later.subject}\n${later.body ?? ''}`;
+    const mergeHay = `${later.subject}\n${later.mergeBody ?? later.body ?? ''}`;
     const refs = new Set(
       [
-        ...text.matchAll(/#(\d{3,6})\b/gu),
-        ...text.matchAll(/Jovie#(\d{3,6})\b/gu),
-        ...text.matchAll(/JovieInc\/Jovie#(\d{3,6})\b/gu),
+        ...mergeHay.matchAll(/#(\d{3,6})\b/gu),
+        ...mergeHay.matchAll(/Jovie#(\d{3,6})\b/gu),
+        ...mergeHay.matchAll(/JovieInc\/Jovie#(\d{3,6})\b/gu),
       ].map(match => Number(match[1]))
     );
+    if (evidenceMode === 'pr-body' && later.prBodyFetchStatus === 'ok') {
+      for (const match of [
+        ...(later.prBody ?? '').matchAll(/#(\d{3,6})\b/gu),
+        ...(later.prBody ?? '').matchAll(/Jovie#(\d{3,6})\b/gu),
+        ...(later.prBody ?? '').matchAll(/JovieInc\/Jovie#(\d{3,6})\b/gu),
+      ]) {
+        refs.add(Number(match[1]));
+      }
+    }
     refs.delete(later.pr);
     const looksLikeFix =
       FIX_FORWARD_SUBJECT.test(later.subject) ||
-      /\bfollow-up\b|\bamendments?\b|\bregression\b/iu.test(text);
+      /\bfollow-up\b|\bamendments?\b|\bregression\b/iu.test(mergeHay) ||
+      (later.prBodyFetchStatus === 'ok' &&
+        /\bfollow-up\b|\bamendments?\b|\bregression\b/iu.test(
+          later.prBody ?? ''
+        ));
     if (!looksLikeFix) continue;
     if (
       STACK_SLICE.test(later.subject) &&
@@ -96,8 +132,38 @@ export function findFixForwards(
       if (!origin) continue;
       const hours = (later.ts - origin.ts) / 3600;
       if (hours <= 0 || hours > windowHours) continue;
+
+      if (evidenceMode === 'pr-body') {
+        const mergeMentions = mergeMessageReferencesOrigin(mergeHay, originPr);
+        const bodyOk = later.prBodyFetchStatus === 'ok';
+        if (mergeMentions && looksLikeFix && !bodyOk) {
+          evidenceUnavailable.push({
+            originPr,
+            fixPr: later.pr,
+            reason: 'pr-body-unavailable',
+          });
+          continue;
+        }
+        if (!bodyOk) continue;
+        const strength = classifyFixForwardRepairStrength(
+          later.prBody ?? '',
+          originPr,
+          later.subject
+        );
+        if (!strength) continue;
+        found.push({
+          originPr,
+          fixPr: later.pr,
+          hours: Number(hours.toFixed(1)),
+          kind: /^revert\b/iu.test(later.subject) ? 'revert' : 'fix-forward',
+          strength,
+          evidenceMode,
+        });
+        continue;
+      }
+
       const strength = classifyFixForwardRepairStrength(
-        later.body ?? '',
+        later.mergeBody ?? later.body ?? '',
         originPr,
         later.subject
       );
@@ -108,8 +174,9 @@ export function findFixForwards(
         hours: Number(hours.toFixed(1)),
         kind: /^revert\b/iu.test(later.subject) ? 'revert' : 'fix-forward',
         strength,
+        evidenceMode,
       });
     }
   }
-  return found;
+  return { links: found, evidenceUnavailable };
 }

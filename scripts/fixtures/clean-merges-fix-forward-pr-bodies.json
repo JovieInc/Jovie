@@ -1,0 +1,14 @@
+{
+  "schema": "jovie-clean-merges-fix-forward-pr-bodies/v1",
+  "description": "PR bodies for hand-validated fix-forward edges (tests and offline audit). Production uses loadGithubPrBodies.",
+  "bodies": {
+    "29651": "Follow-up to JovieInc/Jovie#29537. When a PR changes the homepage picture, Design Match comments with the next steps.",
+    "29721": "<!-- pr-open-target: JovieInc/Jovie#29721 --> Failing command: smart-link-eval baseline.",
+    "29761": "Before: Jovie#29719 added a Source Validation step that runs storybook-pr-specs.mjs from the PR checkout.",
+    "29814": "- JOV-18106. The claim link in the December 25 entry from #29820 matched the placeholder detector twice.\n- JOV-18093. #29741 moved Music inside the Home swipe pane.",
+    "30011": "Also fixes a check that has failed since #30008 on any PR that runs the full Storybook set.",
+    "30017": "Also carries the same two small edits as #30012, because the Storybook matrix fails on main without them.\nSince #30017 the product keeps artists at the price they signed up at, so the page rightly shows $12.",
+    "30021": "#29973 added a step to setup-playwright, so older web branches failed with Index was out of range after their tests passed.\nNew scripts: the packaging check (#30014) and the signup walk skip with a notice when neither the branch nor its base has the script.\nBefore: jov.ie stayed on one version while main moved 31 merges ahead.\nAfter: the first failed release opens one repair issue that names the check and how far jov.ie is behind.",
+    "30101": "How: assertProdCertCheckoutEntry uses the walk's own price table from #30087.\nSince #30017 the product keeps artists at the price they signed up at, so the page rightly shows $12."
+  }
+}

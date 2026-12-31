@@ -264,11 +264,13 @@ export function classifyMerge(input) {
         review: null,
       };
     }
-    if (input.commentsFetchFailed) {
+    if (input.commentsFetchFailed || input.fixForwardEvidenceUnavailable) {
       return {
         pr: input.pr,
         verdict: 'unverified',
-        reason: 'comments-fetch-failed',
+        reason: input.fixForwardEvidenceUnavailable
+          ? 'fix-forward-evidence-unavailable'
+          : 'comments-fetch-failed',
         maturesAt,
         mature,
         hasQualifyingReview,
@@ -294,6 +296,18 @@ export function classifyMerge(input) {
       pr: input.pr,
       verdict: 'pending',
       reason: 'awaiting-fix-forward-window',
+      maturesAt,
+      mature,
+      hasQualifyingReview,
+      possibleFixForward: possibleForward,
+      review: cleanReview,
+    };
+  }
+  if (input.fixForwardEvidenceUnavailable) {
+    return {
+      pr: input.pr,
+      verdict: 'unverified',
+      reason: 'fix-forward-evidence-unavailable',
       maturesAt,
       mature,
       hasQualifyingReview,
@@ -380,6 +394,29 @@ export function summarizeWindow(rows, hours, nowMs = Date.now()) {
  * }} input
  */
 export function buildReport({ merges, nowMs }) {
+  const { links: fixForwardLinks, evidenceUnavailable } = findFixForwards(
+    merges,
+    { evidenceMode: 'pr-body' }
+  );
+  const originsWithConfirmedForward = new Set(
+    fixForwardLinks
+      .filter(row => row.strength === 'confirmed')
+      .map(row => row.originPr)
+  );
+  const originsWithPossibleForward = new Set(
+    fixForwardLinks
+      .filter(row => row.strength === 'possible')
+      .map(row => row.originPr)
+  );
+  const originsWithUnavailableEvidence = new Set(
+    evidenceUnavailable
+      .filter(
+        row =>
+          !originsWithConfirmedForward.has(row.originPr) &&
+          !originsWithPossibleForward.has(row.originPr)
+      )
+      .map(row => row.originPr)
+  );
   const classified = merges.map(row => {
     const reviews = (row.comments ?? [])
       .map(comment =>
@@ -389,21 +426,29 @@ export function buildReport({ merges, nowMs }) {
         })
       )
       .filter(Boolean);
+    const mergeHay = `${row.subject}\n${row.mergeBody ?? row.body ?? ''}`;
     return {
       ...row,
       ...classifyMerge({
         pr: row.pr,
         mergeSha: row.sha,
         mergedAt: row.mergedAt,
-        builderFamily: row.builderFamily ?? parseBuilderFamily(row.body ?? ''),
+        builderFamily:
+          row.builderFamily ??
+          parseBuilderFamily(
+            `${mergeHay}\n${row.prBodyFetchStatus === 'ok' ? row.prBody : ''}`
+          ),
         reviews,
-        fixForwards: findFixForwards(merges),
+        fixForwards: fixForwardLinks,
+        fixForwardEvidenceUnavailable: originsWithUnavailableEvidence.has(
+          row.pr
+        ),
         reverted: merges.some(
           later =>
             later.ts > row.ts &&
             /^revert\b/iu.test(later.subject) &&
             new RegExp(`#${row.pr}\\b`).test(
-              `${later.subject}\n${later.body ?? ''}`
+              `${later.subject}\n${later.mergeBody ?? later.body ?? ''}`
             )
         ),
         nowMs,
