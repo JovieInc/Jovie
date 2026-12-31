@@ -19,6 +19,39 @@ export const SCHEMA = 'jovie-clean-merges/v1';
 export const FIX_FORWARD_WINDOW_HOURS = 72;
 /** Sliding window aligned with `buildReport` 7d rollups. */
 export const REPORT_WINDOW_HOURS = 168;
+/**
+ * Window `cleanRate` stays null when reviewed/matured is below this (sample
+ * reviews on a few merges must not pass as a fleet rate).
+ */
+export const MIN_REVIEW_COVERAGE_FOR_CLEAN_RATE = 0.05;
+/** Minimum qualifying post-merge reviews before publishing window `cleanRate`. */
+export const MIN_REVIEWED_FOR_CLEAN_RATE = 25;
+
+/**
+ * @param {{ reviewed: number, matured: number }} input
+ * @returns {{ publish: boolean, reason: string | null }}
+ */
+export function cleanRatePublishable({ reviewed, matured }) {
+  if (reviewed === 0) {
+    return { publish: false, reason: 'no-post-merge-reviews' };
+  }
+  if (matured === 0) {
+    return { publish: false, reason: 'no-matured-merges' };
+  }
+  const coverage = reviewed / matured;
+  if (matured <= MIN_REVIEWED_FOR_CLEAN_RATE) {
+    return reviewed === matured
+      ? { publish: true, reason: null }
+      : { publish: false, reason: 'review-coverage-too-low' };
+  }
+  if (
+    reviewed < MIN_REVIEWED_FOR_CLEAN_RATE ||
+    coverage < MIN_REVIEW_COVERAGE_FOR_CLEAN_RATE
+  ) {
+    return { publish: false, reason: 'review-coverage-too-low' };
+  }
+  return { publish: true, reason: null };
+}
 
 /** Families that count as an independent post-merge reviewer (not builder / unknown). */
 export const QUALIFYING_REVIEWER_FAMILIES = new Set([
@@ -233,6 +266,7 @@ export function classifyMerge(input) {
   const forwarded = (input.fixForwards ?? []).some(
     row => row.originPr === input.pr
   );
+  const hasQualifyingReview = qualifying.length > 0;
   if (input.reverted || forwarded || issueReview) {
     return {
       pr: input.pr,
@@ -244,6 +278,7 @@ export function classifyMerge(input) {
           : 'review-found-issue',
       maturesAt,
       mature,
+      hasQualifyingReview,
       review: issueReview ?? cleanReview ?? qualifying[0] ?? null,
     };
   }
@@ -257,6 +292,7 @@ export function classifyMerge(input) {
           : 'awaiting-maturity-and-review',
         maturesAt,
         mature,
+        hasQualifyingReview,
         review: null,
       };
     }
@@ -267,6 +303,7 @@ export function classifyMerge(input) {
         reason: 'comments-fetch-failed',
         maturesAt,
         mature,
+        hasQualifyingReview,
         review: null,
       };
     }
@@ -278,6 +315,7 @@ export function classifyMerge(input) {
         : 'missing-post-merge-review',
       maturesAt,
       mature,
+      hasQualifyingReview,
       review: null,
     };
   }
@@ -288,6 +326,7 @@ export function classifyMerge(input) {
       reason: 'awaiting-fix-forward-window',
       maturesAt,
       mature,
+      hasQualifyingReview,
       review: cleanReview,
     };
   }
@@ -297,12 +336,13 @@ export function classifyMerge(input) {
     reason: 'qualifying-approve-matured',
     maturesAt,
     mature,
+    hasQualifyingReview,
     review: cleanReview,
   };
 }
 
 /**
- * @param {Array<{ verdict: string, ts?: number, mergedAt?: string, mature?: boolean }>} rows
+ * @param {Array<{ verdict: string, reason?: string, hasQualifyingReview?: boolean, ts?: number, mergedAt?: string, mature?: boolean }>} rows
  * @param {number} hours
  * @param {number} [nowMs]
  */
@@ -322,30 +362,40 @@ export function summarizeWindow(rows, hours, nowMs = Date.now()) {
     row =>
       row.verdict === 'unverified' && row.reason === 'comments-fetch-failed'
   ).length;
-  const unreviewed = rows.filter(
+  const withoutPostMergeReview = rows.filter(
     row =>
       row.verdict === 'unverified' &&
       (row.reason === 'missing-post-merge-review' ||
         row.reason === 'no-qualifying-post-merge-review')
   ).length;
-  const reviewed = clean + unclean + unreviewed;
+  const reviewed = rows.filter(row => row.hasQualifyingReview === true).length;
+  const unreviewed = withoutPostMergeReview;
   const unverified = unreviewed + commentsUnavailable;
+  const knownNotClean = unclean;
+  const rateGate = cleanRatePublishable({ reviewed, matured });
+  const ratesKnown = rateGate.publish;
   return {
     hours,
     merges,
     pending,
     matured,
     reviewed,
+    reviewCoverage:
+      matured === 0 ? null : Number((reviewed / matured).toFixed(4)),
     clean,
-    unclean,
+    knownNotClean,
+    unclean: knownNotClean,
     unreviewed,
+    withoutPostMergeReview,
     commentsUnavailable,
     unverified,
     mergesPerHour: hours === 0 ? null : Number((merges / hours).toFixed(3)),
-    cleanMergesPerHour: hours === 0 ? null : Number((clean / hours).toFixed(3)),
-    cleanRate: reviewed === 0 ? null : Number((clean / reviewed).toFixed(4)),
-    cleanRateAmongMatured:
-      matured === 0 ? null : Number((clean / matured).toFixed(4)),
+    cleanMergesPerHour: ratesKnown ? Number((clean / hours).toFixed(3)) : null,
+    cleanRate: ratesKnown ? Number((clean / reviewed).toFixed(4)) : null,
+    cleanRateReason: ratesKnown ? null : rateGate.reason,
+    cleanRateAmongMatured: ratesKnown
+      ? Number((clean / matured).toFixed(4))
+      : null,
   };
 }
 
@@ -394,6 +444,10 @@ export function buildReport({ merges, nowMs }) {
     generatedAt: new Date(nowMs).toISOString(),
     windowHours: { h24: 24, d7: 168 },
     fixForwardWindowHours: FIX_FORWARD_WINDOW_HOURS,
+    cleanRatePolicy: {
+      minReviewCoverageForCleanRate: MIN_REVIEW_COVERAGE_FOR_CLEAN_RATE,
+      minReviewedForCleanRate: MIN_REVIEWED_FOR_CLEAN_RATE,
+    },
     h24: summarizeWindow(inWindow(24), 24, nowMs),
     d7: summarizeWindow(inWindow(168), 168, nowMs),
     verdicts: classified
@@ -406,6 +460,7 @@ export function buildReport({ merges, nowMs }) {
         reason: row.reason,
         maturesAt: row.maturesAt,
         mature: row.mature,
+        hasQualifyingReview: row.hasQualifyingReview ?? false,
       })),
   };
 }

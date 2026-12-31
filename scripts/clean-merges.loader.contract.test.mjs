@@ -90,6 +90,9 @@ test('loader path: mature merge with qualifying review is clean', async () => {
   const row = report.verdicts.find(v => v.pr === 9001);
   assert.equal(row?.verdict, 'clean');
   assert.equal(row?.reason, 'qualifying-approve-matured');
+  assert.equal(report.d7.reviewed, 1);
+  assert.equal(report.d7.cleanRate, 1);
+  assert.equal(report.d7.cleanRateReason, null);
 });
 
 test('failed comment fetch is comments-fetch-failed, not missing review', async () => {

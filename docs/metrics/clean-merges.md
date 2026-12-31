@@ -9,8 +9,17 @@ A merged PR counts as clean only when both hold:
 2. It is not reverted, and no fix-forward PR references it within 72 hours.
 
 A merge younger than 72 hours is **pending** (with `maturesAt`), even when a
-qualifying post-merge APPROVE exists. **Clean rate** uses matured merges in the
-denominator only; a rolling 24h window usually has zero clean merges.
+qualifying post-merge APPROVE exists.
+
+**Rates:** `reviewed` counts merges with a qualifying post-merge review only
+(not “comments fetched”). `reviewCoverage` is `reviewed / matured`. Window
+`cleanRate` is `clean / reviewed` and stays **`null`** with `cleanRateReason`
+when there are no qualifying reviews (`no-post-merge-reviews`) or coverage is
+too low to represent the window (`review-coverage-too-low`: fewer than 25
+reviewed merges and under 5% matured coverage). Always read `reviewed` and
+`matured` beside `cleanRate`. Targeted review **samples** (for example a seeded
+random subset) are reported separately with their own interval and rate, not
+folded into the window rollup.
 
 Post-merge reviews count only from known non-builder model families (not Grok /
 unknown models). Unreviewed mature merges are unverified. They do not count as

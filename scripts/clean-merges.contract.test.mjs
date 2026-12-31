@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { parseReportNowMs } from './clean-merges.mjs';
 import {
   buildReport,
   classifyMerge,
@@ -11,6 +12,10 @@ import {
   parsePostMergeReview,
   summarizeWindow,
 } from './lib/clean-merges.mjs';
+
+test('parseReportNowMs rejects future report times', () => {
+  assert.throws(() => parseReportNowMs('2099-01-01T00:00:00.000Z'), /future/);
+});
 
 const H = 3600;
 const mergeSha = '696ef4a2e744a95f63302444610de1f50dbf92cd';
@@ -32,11 +37,38 @@ test('unreviewed mature merges stay unverified and do not count as clean', () =>
   assert.equal(summary.clean, 0);
   assert.equal(summary.pending, 0);
   assert.equal(summary.matured, 1);
-  assert.equal(summary.reviewed, 1);
+  assert.equal(summary.reviewed, 0);
   assert.equal(summary.unreviewed, 1);
-  assert.equal(summary.cleanRate, 0);
-  assert.equal(summary.cleanMergesPerHour, 0);
+  assert.equal(summary.cleanRate, null);
+  assert.equal(summary.cleanRateReason, 'no-post-merge-reviews');
+  assert.equal(summary.cleanMergesPerHour, null);
   assert.equal(summary.mergesPerHour, Number((1 / 24).toFixed(3)));
+});
+
+test('cleanRate stays null when review coverage is too low for the window', () => {
+  const matureAt = '2020-01-01T00:00:00Z';
+  const nowMs = Date.parse('2020-01-10T00:00:00Z');
+  const rows = [
+    {
+      verdict: 'clean',
+      hasQualifyingReview: true,
+      mature: true,
+      mergedAt: matureAt,
+    },
+    ...Array.from({ length: 49 }, () => ({
+      verdict: 'unverified',
+      reason: 'missing-post-merge-review',
+      hasQualifyingReview: false,
+      mature: true,
+      mergedAt: matureAt,
+    })),
+  ];
+  const summary = summarizeWindow(rows, 168, nowMs);
+  assert.equal(summary.reviewed, 1);
+  assert.equal(summary.matured, 50);
+  assert.equal(summary.reviewCoverage, 0.02);
+  assert.equal(summary.cleanRate, null);
+  assert.equal(summary.cleanRateReason, 'review-coverage-too-low');
 });
 
 test('unreviewed merges younger than 72h are pending with maturesAt', () => {

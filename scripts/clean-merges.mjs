@@ -30,6 +30,22 @@ import {
 } from './lib/clean-merges.mjs';
 
 const root = resolve(fileURLToPath(import.meta.url), '../..');
+
+/** @param {string} iso */
+export function parseReportNowMs(iso = '') {
+  const value = iso.trim() || new Date().toISOString();
+  const nowMs = Date.parse(value);
+  if (Number.isNaN(nowMs)) {
+    throw new Error(`invalid --now timestamp: ${value}`);
+  }
+  const wall = Date.now();
+  if (nowMs > wall + 60_000) {
+    throw new Error(
+      `--now ${value} is in the future (wall ${new Date(wall).toISOString()}); refuse future report times`
+    );
+  }
+  return nowMs;
+}
 const COMMENT_CACHE_PATH = resolve(
   root,
   'docs/metrics/.clean-merge-comments-cache.json'
@@ -196,7 +212,7 @@ async function main() {
       'usage: clean-merges.mjs report [--ref HEAD] [--now ISO] [--comments file] [--write-latest]'
     );
   }
-  const nowMs = Date.parse(arg('--now', new Date().toISOString()));
+  const nowMs = parseReportNowMs(arg('--now', ''));
   const merges = readMerges({ ref: arg('--ref', 'HEAD') });
   const fixture = loadCommentFixture(arg('--comments', ''));
   if (fixture) {
