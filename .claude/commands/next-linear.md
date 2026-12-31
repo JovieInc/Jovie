@@ -109,7 +109,7 @@ If there is no direct comment tool available, use the Linear research/natural-la
 
 ## Context Packet
 
-Build a context packet before choosing the G-Stack route. Include:
+Run `pnpm constraint-carry -- --issue <JOV-ID> --body-file <ticket.md>` and keep the printed receipt. After compaction or handoff, re-read `.cache/constraint-carry/<JOV-ID>.json` and run `pnpm constraint-carry:check -- --issue <JOV-ID> --text-file <summary.md>` before editing. Then build a context packet before choosing the G-Stack route. Include:
 
 - Issue ID, title, URL, priority, status, labels, assignee, project, and cycle.
 - Linear `gitBranchName`.
