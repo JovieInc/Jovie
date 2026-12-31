@@ -17,6 +17,8 @@ import { modelFamily, parseAgentPrMetadata } from './agent-pr-review.mjs';
 
 export const SCHEMA = 'jovie-clean-merges/v1';
 export const FIX_FORWARD_WINDOW_HOURS = 72;
+/** Sliding window aligned with `buildReport` 7d rollups. */
+export const REPORT_WINDOW_HOURS = 168;
 
 /** Families that count as an independent post-merge reviewer (not builder / unknown). */
 export const QUALIFYING_REVIEWER_FAMILIES = new Set([
@@ -212,6 +214,7 @@ export function findFixForwards(
  *   fixForwards?: Array<{ originPr: number }>,
  *   reverted?: boolean,
  *   nowMs?: number,
+ *   commentsFetchFailed?: boolean,
  * }} input
  */
 export function classifyMerge(input) {
@@ -252,6 +255,16 @@ export function classifyMerge(input) {
         reason: reviews.length
           ? 'awaiting-maturity-or-qualifying-review'
           : 'awaiting-maturity-and-review',
+        maturesAt,
+        mature,
+        review: null,
+      };
+    }
+    if (input.commentsFetchFailed) {
+      return {
+        pr: input.pr,
+        verdict: 'unverified',
+        reason: 'comments-fetch-failed',
         maturesAt,
         mature,
         review: null,
@@ -305,18 +318,34 @@ export function summarizeWindow(rows, hours, nowMs = Date.now()) {
   ).length;
   const clean = rows.filter(row => row.verdict === 'clean').length;
   const unclean = rows.filter(row => row.verdict === 'unclean').length;
-  const unverified = rows.filter(row => row.verdict === 'unverified').length;
+  const commentsUnavailable = rows.filter(
+    row =>
+      row.verdict === 'unverified' && row.reason === 'comments-fetch-failed'
+  ).length;
+  const unreviewed = rows.filter(
+    row =>
+      row.verdict === 'unverified' &&
+      (row.reason === 'missing-post-merge-review' ||
+        row.reason === 'no-qualifying-post-merge-review')
+  ).length;
+  const reviewed = clean + unclean + unreviewed;
+  const unverified = unreviewed + commentsUnavailable;
   return {
     hours,
     merges,
     pending,
     matured,
+    reviewed,
     clean,
     unclean,
+    unreviewed,
+    commentsUnavailable,
     unverified,
     mergesPerHour: hours === 0 ? null : Number((merges / hours).toFixed(3)),
     cleanMergesPerHour: hours === 0 ? null : Number((clean / hours).toFixed(3)),
-    cleanRate: matured === 0 ? null : Number((clean / matured).toFixed(4)),
+    cleanRate: reviewed === 0 ? null : Number((clean / reviewed).toFixed(4)),
+    cleanRateAmongMatured:
+      matured === 0 ? null : Number((clean / matured).toFixed(4)),
   };
 }
 
@@ -354,6 +383,7 @@ export function buildReport({ merges, nowMs }) {
             )
         ),
         nowMs,
+        commentsFetchFailed: row.commentsFetchStatus === 'failed',
       }),
     };
   });

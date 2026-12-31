@@ -32,6 +32,8 @@ test('unreviewed mature merges stay unverified and do not count as clean', () =>
   assert.equal(summary.clean, 0);
   assert.equal(summary.pending, 0);
   assert.equal(summary.matured, 1);
+  assert.equal(summary.reviewed, 1);
+  assert.equal(summary.unreviewed, 1);
   assert.equal(summary.cleanRate, 0);
   assert.equal(summary.cleanMergesPerHour, 0);
   assert.equal(summary.mergesPerHour, Number((1 / 24).toFixed(3)));

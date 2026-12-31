@@ -27,8 +27,9 @@ This metric builds on:
 - Existing post-merge retrospective comments that name the squash commit
 
 `.github/workflows/clean-merges-on-merge.yml` runs on every push to `main`,
-records a verdict per merged PR, and emits merges/hour and clean merges/hour
-for 24h and 7d. Shipping SLO runs the same report daily and can publish
+records a verdict per merged PR, and emits merges/hour plus reviewed / clean /
+unreviewed / fetch-failed counts for 24h and 7d. Comment loads use the full 7d
+report window (not the 72h maturity gate). Shipping SLO runs the same report daily and can publish
 `docs/metrics/clean-merges-latest.json` through the existing snapshot PR.
 
 ## Capy trigger

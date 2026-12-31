@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// api-budget: github-actions-token 280/hr - on-merge classify: GraphQL batches plus one comments page per merge in the open 72h window
+// api-budget: github-actions-token 280/hr - on-merge classify: GraphQL batches plus up to two comments pages per merge in the 7d report window (priority merge)
 // api-budget: github-app-core 280/hr - shipping-slo daily classify uses the same REST reads on the App token
-// api-budget: github-app-graphql 12/hr - one GraphQL batch per 50 PRs in the 72h review window
+// api-budget: github-app-graphql 12/hr - one GraphQL batch per 50 PRs in the 7d report window
 /**
  * Record verified clean-merge verdicts and emit merges/hour plus clean
  * merges/hour for 24h and 7d.
@@ -11,7 +11,8 @@
  *
  * Git history supplies merges, reverts, and 72h fix-forwards. Post-merge
  * review comments come from --comments or, when GH_TOKEN is set, from the
- * GitHub API for PRs in the 7d window. Missing reviews stay unverified.
+ * GitHub API for every merge in the 7d reporting window. Failed comment
+ * fetches are unverified with reason comments-fetch-failed, not missing review.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -25,9 +26,14 @@ import {
   buildReport,
   parseBuilderFamily,
   prNumberFromSubject,
+  REPORT_WINDOW_HOURS,
 } from './lib/clean-merges.mjs';
 
 const root = resolve(fileURLToPath(import.meta.url), '../..');
+const COMMENT_CACHE_PATH = resolve(
+  root,
+  'docs/metrics/.clean-merge-comments-cache.json'
+);
 
 function arg(name, fallback) {
   const index = process.argv.indexOf(name);
@@ -66,50 +72,114 @@ export function readMerges({ ref = 'HEAD', sinceDays = 10 } = {}) {
         mergedAt: new Date(Number(ts) * 1000).toISOString(),
         builderFamily: parseBuilderFamily(body),
         comments: [],
+        commentsFetchStatus: 'not_attempted',
       };
     })
     .filter(Boolean);
 }
 
-async function loadGithubComments(merges, nowMs) {
-  const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
-  const repo = process.env.GITHUB_REPOSITORY || 'JovieInc/Jovie';
-  if (!token) return merges;
-  const github = createGitHubClient({ token });
-  const [owner, name] = repo.split('/');
-  const cutoff = nowMs - 72 * 3600 * 1000;
-  const recent = merges.filter(row => row.ts * 1000 >= cutoff);
-  /** @type {{ priority: 'report', cacheTtlMs: number }} */
-  const reportOpts = { priority: 'report', cacheTtlMs: 60_000 };
-  /** @type {Map<string, { body?: string, mergedAt?: string, mergeCommit?: { oid?: string } } | null>} */
-  const prs = await github.batch(
-    recent.map(row => String(row.pr)),
-    pullRequestField(owner, name, 'number body mergedAt mergeCommit { oid }'),
-    reportOpts
+/**
+ * Merges in the 7d sliding report window that need PR metadata and comments.
+ * @param {ReturnType<typeof readMerges>} merges
+ * @param {number} nowMs
+ */
+export function mergesNeedingCommentFetch(merges, nowMs) {
+  const windowMs = REPORT_WINDOW_HOURS * 3600 * 1000;
+  return merges.filter(row => nowMs - row.ts * 1000 <= windowMs);
+}
+
+function readCommentCache() {
+  if (!existsSync(COMMENT_CACHE_PATH)) return new Map();
+  try {
+    const parsed = JSON.parse(readFileSync(COMMENT_CACHE_PATH, 'utf8'));
+    const entries = parsed?.entries ?? parsed;
+    return new Map(
+      Object.entries(entries).map(([pr, value]) => [Number(pr), value])
+    );
+  } catch {
+    return new Map();
+  }
+}
+
+function writeCommentCache(map) {
+  const entries = Object.fromEntries(
+    [...map.entries()].map(([pr, value]) => [String(pr), value])
   );
-  for (const row of recent) {
-    const pr = prs.get(String(row.pr));
-    if (pr) {
-      row.body = `${row.body}\n${pr.body ?? ''}`;
-      row.builderFamily =
-        parseBuilderFamily(pr.body ?? '') || row.builderFamily;
-      if (pr.mergeCommit?.oid) row.sha = pr.mergeCommit.oid;
-      if (pr.mergedAt) row.mergedAt = pr.mergedAt;
+  writeFileSync(
+    COMMENT_CACHE_PATH,
+    `${JSON.stringify({ updatedAt: new Date().toISOString(), entries }, null, 2)}\n`
+  );
+}
+
+/**
+ * @param {ReturnType<typeof readMerges>} merges
+ * @param {number} nowMs
+ * @param {{ github?: import('../packages/api-client/github.ts').GitHubClient, repo?: string, useCache?: boolean }} [options]
+ */
+export async function loadGithubComments(merges, nowMs, options = {}) {
+  const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
+  const repo =
+    options.repo ?? process.env.GITHUB_REPOSITORY ?? 'JovieInc/Jovie';
+  if (!token) return merges;
+  const github = options.github ?? createGitHubClient({ token });
+  const [owner, name] = repo.split('/');
+  const targets = mergesNeedingCommentFetch(merges, nowMs);
+  /** Critical priority: mature merges need comments after the 72h gate. */
+  const fetchOpts = { priority: 'merge', cacheTtlMs: 300_000 };
+  const cache = options.useCache === false ? new Map() : readCommentCache();
+  let cacheDirty = false;
+
+  const prNumbers = targets.map(row => String(row.pr));
+  for (let i = 0; i < prNumbers.length; i += 50) {
+    const chunk = prNumbers.slice(i, i + 50);
+    const prs = await github.batch(
+      chunk,
+      pullRequestField(owner, name, 'number body mergedAt mergeCommit { oid }'),
+      fetchOpts
+    );
+    for (const row of targets.slice(i, i + 50)) {
+      const pr = prs.get(String(row.pr));
+      if (pr) {
+        row.body = `${row.body}\n${pr.body ?? ''}`;
+        row.builderFamily =
+          parseBuilderFamily(pr.body ?? '') || row.builderFamily;
+        if (pr.mergeCommit?.oid) row.sha = pr.mergeCommit.oid;
+        if (pr.mergedAt) row.mergedAt = pr.mergedAt;
+      }
+    }
+  }
+
+  for (const row of targets) {
+    const cached = cache.get(row.pr);
+    if (cached?.comments) {
+      row.comments = cached.comments;
+      row.commentsFetchStatus = 'ok';
+      continue;
     }
     try {
       /** @type {{ body?: string, created_at?: string, user?: { login?: string } }[]} */
       const comments = await github.paginate(
         `repos/${repo}/issues/${row.pr}/comments?per_page=100`,
-        { ...reportOpts, maxPages: 2 }
+        { ...fetchOpts, maxPages: 2 }
       );
       row.comments = comments.map(comment => ({
         body: comment.body,
         createdAt: comment.created_at,
         user: comment.user?.login ?? '',
       }));
+      row.commentsFetchStatus = 'ok';
+      cache.set(row.pr, {
+        fetchedAt: new Date().toISOString(),
+        comments: row.comments,
+      });
+      cacheDirty = true;
     } catch {
       row.comments = [];
+      row.commentsFetchStatus = 'failed';
     }
+  }
+  if (cacheDirty && options.useCache !== false) {
+    writeCommentCache(cache);
   }
   return merges;
 }
@@ -134,6 +204,7 @@ async function main() {
       const extra = fixture[String(row.pr)] ?? fixture[row.pr];
       if (!extra) continue;
       row.comments = extra.comments ?? extra;
+      row.commentsFetchStatus = 'ok';
       if (extra.body) row.body = extra.body;
       if (extra.builderFamily) row.builderFamily = extra.builderFamily;
     }

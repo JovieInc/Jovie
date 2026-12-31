@@ -53,10 +53,10 @@ jobs:
             const lines = [
               '## Clean merges',
               '',
-              '| Window | Merges | Merges/hour | Pending | Matured | Clean | Clean rate (matured) | Clean merges/hour | Unverified | Unclean |',
-              '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
-              '| 24h | ' + report.h24.merges + ' | ' + report.h24.mergesPerHour + ' | ' + report.h24.pending + ' | ' + report.h24.matured + ' | ' + report.h24.clean + ' | ' + report.h24.cleanRate + ' | ' + report.h24.cleanMergesPerHour + ' | ' + report.h24.unverified + ' | ' + report.h24.unclean + ' |',
-              '| 7d | ' + report.d7.merges + ' | ' + report.d7.mergesPerHour + ' | ' + report.d7.pending + ' | ' + report.d7.matured + ' | ' + report.d7.clean + ' | ' + report.d7.cleanRate + ' | ' + report.d7.cleanMergesPerHour + ' | ' + report.d7.unverified + ' | ' + report.d7.unclean + ' |',
+              '| Window | Merges | Reviewed | Clean | Unreviewed | Fetch failed | Pending | Clean rate (reviewed) | Unclean |',
+              '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+              '| 24h | ' + report.h24.merges + ' | ' + report.h24.reviewed + ' | ' + report.h24.clean + ' | ' + report.h24.unreviewed + ' | ' + report.h24.commentsUnavailable + ' | ' + report.h24.pending + ' | ' + report.h24.cleanRate + ' | ' + report.h24.unclean + ' |',
+              '| 7d | ' + report.d7.merges + ' | ' + report.d7.reviewed + ' | ' + report.d7.clean + ' | ' + report.d7.unreviewed + ' | ' + report.d7.commentsUnavailable + ' | ' + report.d7.pending + ' | ' + report.d7.cleanRate + ' | ' + report.d7.unclean + ' |',
               '',
               'Clean rate divides clean merges by matured merges only (72h fix-forward window closed). Young merges stay pending until `maturesAt`.',
             ];
