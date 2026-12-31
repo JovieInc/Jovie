@@ -161,12 +161,6 @@ function createNativeRunner({
   return vi.fn(async args => {
     if (args[0] === 'api' && restResponses.has(args[1]))
       return ok(restResponses.get(args[1]));
-    if (
-      args[0] === 'api' &&
-      typeof args[1] === 'string' &&
-      (args[1].includes('/comments') || args[1].includes('/reviews'))
-    )
-      return ok([]);
     if (args.some(arg => arg.includes('/contents/.github/workflows/ci.yml'))) {
       return ok(workflow);
     }

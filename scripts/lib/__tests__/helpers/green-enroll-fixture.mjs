@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { installReviewFetch } from './green-enroll-review-fetch.mjs';
+import { stackApi } from './github-stack-api-fake.mjs';
 
 const { load } = createRequire(import.meta.url)('js-yaml');
 export const workflow = load(
@@ -18,6 +18,7 @@ const run = new AsyncFunction(
   'require',
   script
 );
+
 export const sha = 'a'.repeat(40);
 export const mainSha = 'c'.repeat(40);
 const requiredContexts = [
@@ -88,6 +89,7 @@ export const current = number => ({
   commits: { nodes: [{ commit: { committedDate: '2026-10-02T12:00:00Z' } }] },
   timelineItems: { nodes: [] },
 });
+
 export const blockedGreen = (extra = {}) => ({
   1: { mergeStateStatus: 'BLOCKED', ...extra },
 });
@@ -118,6 +120,7 @@ export async function withFetch(run) {
     globalThis.fetch = previous;
   }
 }
+
 export const [paginatedReady, ...paginatedOtherRequired] = greenSourceChecks;
 export const fullFirstPage = [
   ...greenSourceChecks,
@@ -133,6 +136,7 @@ export const laterReady = {
   startedAt: '2026-11-14T03:49:00Z',
   completedAt: '2026-11-14T03:50:00Z',
 };
+
 /** @param {{ totalCount?: number, endCursor?: string | null, pageInfo?: null }} options */
 export function sourcePage(nodes, options = {}) {
   const { totalCount = 101, endCursor = null, ...overrides } = options;
@@ -148,6 +152,7 @@ export function sourcePage(nodes, options = {}) {
     },
   };
 }
+
 export async function paginatedBlockedWake(readPage, options = {}) {
   const cursors = [];
   const { result, calls } = await withFetch(() =>
@@ -164,6 +169,7 @@ export async function paginatedBlockedWake(readPage, options = {}) {
   );
   return { result, calls, cursors };
 }
+
 export function healthyAdmissionResources() {
   const bucket = {
     remaining: 500,
@@ -171,6 +177,7 @@ export function healthyAdmissionResources() {
   };
   return JSON.stringify({ core: bucket, graphql: bucket });
 }
+
 export async function fixture(
   /** @type {any} */ {
     roster = [candidate(1)],
@@ -205,9 +212,6 @@ export async function fixture(
     queuePages,
     laneSnapshot = { open: [], closed: [] },
     files = [{ filename: 'apps/web/page.tsx' }],
-    issueComments = [],
-    pullReviews = [],
-    failReviewRead = false,
     requiredRules = sourceRules,
     readSourceEvidence = () => ({
       oid: sha,
@@ -331,6 +335,7 @@ export async function fixture(
           );
         return [...written, ...base];
       }
+
       inventories.push(endpoint);
       if (endpoint === github.rest.repos.listPullRequestsAssociatedWithCommit) {
         assert.deepEqual(params, {
@@ -461,13 +466,8 @@ export async function fixture(
       return { repository: { pullRequest: structuredClone(snapshot) } };
     },
   };
-  const previousFetch = installReviewFetch({
-    stackNumber,
-    stack,
-    issueComments,
-    pullReviews,
-    failReviewRead,
-  });
+  const previousFetch = globalThis.fetch;
+  if (stackNumber) globalThis.fetch = stackApi(stack);
   await run(
     github,
     { repo: { owner: 'JovieInc', repo: 'Jovie' }, eventName, payload },

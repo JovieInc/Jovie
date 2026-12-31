@@ -467,31 +467,4 @@ test('lane admission has no warn-only mode and no override flag', () => {
   );
   assert.equal(source.includes('process.env'), false);
   assert.match(source, /no warn-only mode and no override flag/);
-  const enroll = readFileSync(
-    fileURLToPath(
-      new URL(
-        '../../../.github/workflows/merge-queue-green-enroll.yml',
-        import.meta.url
-      )
-    ),
-    'utf8'
-  );
-  assert.match(
-    enroll,
-    /if \(!crossFamilyAdmission\.allowed\) \{\s*core\.notice\(`HELD #\$\{pr\.number\}@\$\{pr\.headRefOid\}: \$\{crossFamilyAdmission\.reason\}`\);\s*receipt\(pr, 'held', crossFamilyAdmission\.reason\);\s*continue;/
-  );
-  const backend = readFileSync(
-    fileURLToPath(
-      new URL('../merge-queue-enroll-assertions.mjs', import.meta.url)
-    ),
-    'utf8'
-  );
-  assert.match(backend, /cross_family_hold/);
-  const rearm = readFileSync(
-    fileURLToPath(
-      new URL('../../merge-group-victim-rearm.mjs', import.meta.url)
-    ),
-    'utf8'
-  );
-  assert.match(rearm, /if \(neonAdmission && !neonAdmission\.allowed\)/);
 });

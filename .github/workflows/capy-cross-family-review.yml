@@ -1,0 +1,60 @@
+# Required-check candidate: Capy exact-head review with no findings and a
+# named non-Grok model. GitHub APPROVE is not required. Codex is not accepted.
+# This workflow does not enroll the merge queue. Tim adds the required
+# context to the live ruleset after this check can land.
+name: Capy Cross-Family Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [main]
+  pull_request_review:
+    types: [submitted, dismissed]
+  issue_comment:
+    types: [created]
+  merge_group:
+    types: [checks_requested]
+
+permissions:
+  contents: read
+  pull-requests: read
+  issues: read
+
+concurrency:
+  group: capy-cross-family-review-${{ github.event_name == 'merge_group' && github.event.merge_group.head_sha || format('{0}-{1}', github.event.pull_request.number || github.event.issue.number || 'n/a', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'merge_group' }}
+
+jobs:
+  capy-cross-family-review:
+    name: Capy Cross-Family Review
+    if: >-
+      github.event_name == 'merge_group' ||
+      (github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'main') ||
+      (github.event_name == 'pull_request_review' && github.event.pull_request.base.ref == 'main') ||
+      (github.event_name == 'issue_comment' && github.event.issue.pull_request)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'merge_group' && github.event.merge_group.head_sha || github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
+        uses: ./.github/actions/prime-node-toolcache
+      - name: Set up pinned Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      # github-token-budget: 4 calls/run - PR metadata, head commit, reviews, and issue comments via api-client gh.
+      - name: Evaluate Capy cross-family review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/capy-cross-family-review-gate.mjs

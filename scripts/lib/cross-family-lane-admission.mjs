@@ -1,20 +1,19 @@
 /**
- * Lane admission on top of #30276's cross-family parser (JOV-18433 / JOV-18479).
- * Verdicts come from evaluateCrossFamilyReviewGate, plus an exact-head
- * capy-ai[bot] review with no findings that names a non-Grok review model.
- * This module adds the in-flight hold so enqueue cannot race a review that
- * has not finished.
+ * Capy cross-family review rule on top of #30276's parser (JOV-18433 / JOV-18479).
+ * The required check `Capy Cross-Family Review` calls this module. Enroll
+ * controllers do not.
  *
  * Codex (chatgpt-codex-connector) posts a summary comment and a COMMENTED
- * review. Capy posts a COMMENTED review. The lane admits an exact-head
+ * review. Capy posts a COMMENTED review. The check accepts an exact-head
  * capy-ai[bot] review only when it has no findings and names a non-Grok
- * model. Codex is not an accepted reviewer and is not a fallback.
+ * model. GitHub APPROVE is not required. Codex is not an accepted reviewer
+ * and is not a fallback.
  *
  * Capy login `capy-ai` comes from repo config:
  * scripts/lib/skill-pack-review-gate.mjs AGENT_REVIEWER = 'capy-ai[bot]'
  * scripts/lib/auto-ready-provenance.mjs CAPY_PR_AUTHOR = 'capy-ai[bot]'
  *
- * There is no warn-only mode and no override flag. A hold skips enqueue.
+ * There is no warn-only mode and no override flag. A hold fails the check.
  */
 import { isAgentPullRequest, modelFamily } from './agent-pr-review.mjs';
 import {
