@@ -16,7 +16,6 @@
  * There is no warn-only mode and no override flag. A hold fails the check.
  */
 import { isAgentPullRequest, modelFamily } from './agent-pr-review.mjs';
-import { CAPY_REVIEW_SKIP_NOTE } from './capy-review-gate.mjs';
 import {
   evaluateCrossFamilyReviewGate,
   latestChangesRequestedOnHead,
@@ -206,15 +205,6 @@ export function mapGraphqlReviewThreads(nodes) {
   });
 }
 
-function capyReviewWaived(input) {
-  for (const comment of input.comments ?? []) {
-    if (!isCapyReviewerLogin(comment?.authorLogin ?? '')) continue;
-    if (String(comment?.body ?? '').includes(CAPY_REVIEW_SKIP_NOTE))
-      return true;
-  }
-  return false;
-}
-
 /**
  * @param {{
  *   headSha: string,
@@ -228,7 +218,6 @@ export function crossFamilyReviewInFlight(input) {
   const headSha = String(input.headSha ?? '').toLowerCase();
   const body = String(input.prBody ?? '');
   if (/^\s*Review-pending:/im.test(body)) return false;
-  if (capyReviewWaived(input)) return false;
 
   let capyTriggerAt = 0;
   for (const comment of input.comments ?? []) {
@@ -382,12 +371,6 @@ export function evaluateCrossFamilyLaneAdmission(input) {
     const hold = capyApprovalHolds(input, writerFamily);
     if (hold) return { ...hold, gate };
     return { allowed: true, reason: gate.reason, gate };
-  }
-  if (
-    gate.reason === 'no-valid-cross-family-review' &&
-    capyReviewWaived(input)
-  ) {
-    return { allowed: true, reason: 'capy-review-waived', gate };
   }
   if (
     gate.reason === 'no-valid-cross-family-review' ||
