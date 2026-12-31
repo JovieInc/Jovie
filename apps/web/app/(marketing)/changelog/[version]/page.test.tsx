@@ -246,6 +246,13 @@ describe('ChangelogReleasePage', () => {
     }
   });
 
+  it('sizes the release headline with changelog hero tokens, not Tailwind line-clamp', async () => {
+    await renderVersion('26.9.0');
+    const h1 = screen.getByRole('heading', { level: 1 });
+    expect(h1).toHaveClass('changelog-version-identity', 'text-balance');
+    expect(h1).not.toHaveClass('line-clamp-2');
+  });
+
   it('renders release chrome copy from the data layer', async () => {
     expect(CHANGELOG_COPY.release).toEqual({
       breadcrumbLabel: 'Breadcrumb',
