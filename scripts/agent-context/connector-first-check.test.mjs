@@ -73,7 +73,7 @@ test('CLI scan paths ignore --out and non-scannable files', () => {
     cliScanPathArguments([
       'package.json',
       '--out',
-      '/tmp/out.jsonl',
+      'var/out.jsonl',
       'docs/agents/workflow.md',
     ]),
     ['docs/agents/workflow.md']
