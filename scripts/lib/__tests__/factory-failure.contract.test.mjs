@@ -90,6 +90,29 @@ describe('parseFactoryFailure', () => {
 });
 
 describe('mergeFactoryFailureOnUpdate', () => {
+  it('does not truncate prose that mentions the factory heading before the contract block', () => {
+    const prose =
+      'Run log shows a nested heading:\n\n## Factory failure\nnot the contract block\n\n';
+    const previousEvent = {
+      ...valid,
+      firstSeen: '2026-12-29T00:00:00.000Z',
+      acked: true,
+    };
+    const body = `${prose}${renderFactoryFailure(previousEvent)}`;
+    const next = renderFactoryFailure({
+      ...valid,
+      firstSeen: '2026-12-31T00:00:00.000Z',
+      acked: false,
+    });
+    const merged = mergeFactoryFailureOnUpdate(body, next);
+    expect(merged).toContain('not the contract block');
+    const parsed = parseFactoryFailure(merged);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.event.firstSeen).toBe('2026-12-29T00:00:00.000Z');
+    expect(parsed.event.acked).toBe(true);
+  });
+
   it('keeps first-seen and an existing ack', () => {
     const previous = renderFactoryFailure({
       ...valid,

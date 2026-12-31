@@ -618,10 +618,10 @@ export async function upsertLinearIssueByTitleFingerprint({
   if (preserveOpenState && !terminal && !match.state?.id)
     return { ok: false, reason: 'linear_open_state_missing' };
   const existingLabelNodes = match.labels?.nodes;
-  const descriptionForWrite = mergeFactoryFailureOnUpdate(
-    match.description,
-    descriptionBody
-  );
+  const descriptionForWrite =
+    terminal && shouldReopen
+      ? descriptionBody
+      : mergeFactoryFailureOnUpdate(match.description, descriptionBody);
   const input = {
     description: descriptionForWrite,
     ...(assigneeId === undefined ? {} : { assigneeId }),

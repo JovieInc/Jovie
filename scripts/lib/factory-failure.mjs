@@ -193,9 +193,11 @@ export function parseFactoryFailure(description) {
 function replaceFactoryFailureBlock(description, event) {
   const rendered = renderFactoryFailure(event).trimStart();
   const body = String(description ?? '');
-  const heading = body.indexOf(FACTORY_FAILURE_HEADING);
-  if (heading < 0) return `${body.trimEnd()}\n${renderFactoryFailure(event)}\n`;
-  const after = body.indexOf('```', body.indexOf('```json', heading) + 7);
+  const marker = body.indexOf(FACTORY_FAILURE_MARKER);
+  if (marker < 0) return `${body.trimEnd()}\n${renderFactoryFailure(event)}\n`;
+  const heading = body.lastIndexOf(FACTORY_FAILURE_HEADING, marker);
+  if (heading < 0) return `${body.trimEnd()}\n\n${rendered}\n`;
+  const after = body.indexOf('```', body.indexOf('```json', marker) + 7);
   const end = after < 0 ? body.length : after + 3;
   return `${body.slice(0, heading).trimEnd()}\n\n${rendered}${body.slice(end)}`;
 }
@@ -213,7 +215,7 @@ export function mergeFactoryFailureOnUpdate(
   if (!next.ok) return nextDescription;
   const previous = parseFactoryFailure(previousDescription);
   if (!previous.ok) return nextDescription;
-  return replaceFactoryFailureBlock(nextDescription, {
+  return replaceFactoryFailureBlock(previousDescription, {
     ...next.event,
     firstSeen: previous.event.firstSeen,
     acked: previous.event.acked === true ? true : next.event.acked,
