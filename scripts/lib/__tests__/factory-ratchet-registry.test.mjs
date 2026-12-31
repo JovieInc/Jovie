@@ -1,6 +1,7 @@
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { missingForecasts } from '../factory-ratchet-forecast.mjs';
 import {
   buildRegistry,
   checkRegistry,
@@ -80,6 +81,19 @@ describe('factory ratchet registry', () => {
     ]);
     expect(emit.ovie.schema).toBe('jovie.factory-ratchets.ovie/v1');
     expect(emit.ovie.metrics).toHaveLength(NAMED_METRIC_IDS.length);
+    expect(emit.namedMetrics[0].forecast.verdict).toMatch(/hit|miss/);
+    expect(emit.ovie.metrics[0].verdict).toMatch(/hit|miss/);
+    expect(emit.initiatives.length).toBeGreaterThan(2);
+    expect(emit.redFlagThreshold.method).toBe('z-score');
+    expect(emit.redFlagThreshold.z).toBe(3);
     expect(checkRegistry(repoRoot)).toEqual([]);
+  });
+
+  it('fails when a metric has no forecast', () => {
+    const registry = loadRegistry(repoRoot);
+    delete registry.entries[0].forecast;
+    expect(missingForecasts(registry).join('\n')).toContain(
+      'forecast is required'
+    );
   });
 });

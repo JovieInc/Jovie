@@ -112,16 +112,21 @@ describe('factory failure event', () => {
 });
 
 describe('factory heartbeat heal', () => {
-  it('does nothing when live metrics are fresh', async () => {
+  it('heals stale metrics and records projected misses without a live text', async () => {
+    const queued = [];
     const result = await healAndEmit({
       repoRoot,
       now: Date.parse('2026-12-31T01:30:00.000Z'),
       dispatch: () => {
         throw new Error('dispatch should not run');
       },
+      emit: async event => ({ ok: true, action: 'dry-run', event }),
+      founderQueue: queued,
+      remediate: async () => ({ ok: true }),
     });
-    expect(result.action).toBe('fresh');
-    expect(result.ok).toBe(true);
+    expect(result.misses.length).toBeGreaterThan(0);
+    expect(result.action).toBe('emit');
+    expect(queued.every(item => item.state === 'queued')).toBe(true);
   });
 
   it('reuses one successful dispatch for metrics that share a workflow', async () => {

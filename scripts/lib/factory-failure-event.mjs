@@ -1,6 +1,20 @@
 /** Fail-loudly event seam (CAMT-87 / CAMT-90). Linear remediations stay the one store. */
 import { runGh } from '../../packages/api-client/gh.ts';
-import { healPlan, staleNamedMetrics } from './factory-ratchet-registry.mjs';
+import {
+  detectRedFlags,
+  handleRedFlags,
+} from './factory-projection-red-flag.mjs';
+import {
+  attachForecasts,
+  loadHistory,
+  missDetail,
+  projectedMisses,
+} from './factory-ratchet-forecast.mjs';
+import {
+  healPlan,
+  loadRegistry,
+  staleNamedMetrics,
+} from './factory-ratchet-registry.mjs';
 import {
   applyRemediationDecisionWithRetry,
   remediationIntakeDisabled,
@@ -159,6 +173,8 @@ export async function dispatchWorkflow(workflow, { repo, run = runGh } = {}) {
  *   dispatch?: typeof dispatchWorkflow,
  *   emit?: typeof emitFactoryFailure,
  *   env?: NodeJS.ProcessEnv,
+ *   remediate?: (flag: object, action: string) => Promise<{ ok: boolean }>,
+ *   founderQueue?: object[],
  * }} options
  */
 export async function healAndEmit({
@@ -167,10 +183,24 @@ export async function healAndEmit({
   dispatch = dispatchWorkflow,
   emit = emitFactoryFailure,
   env = process.env,
+  remediate,
+  founderQueue = [],
 }) {
   const stale = staleNamedMetrics(repoRoot, { now });
-  if (stale.length === 0) {
-    return { ok: true, action: 'fresh', stale: [], healed: [], emitted: [] };
+  const registry = attachForecasts(loadRegistry(repoRoot), repoRoot, now);
+  const misses = projectedMisses(registry);
+  const flags = detectRedFlags(registry, loadHistory(repoRoot), now);
+  if (stale.length === 0 && misses.length === 0 && flags.length === 0) {
+    return {
+      ok: true,
+      action: 'fresh',
+      stale: [],
+      misses: [],
+      flags: [],
+      healed: [],
+      emitted: [],
+      founderQueue,
+    };
   }
   const plan = healPlan(stale);
   const healed = [];
@@ -210,12 +240,66 @@ export async function healAndEmit({
     });
     emitted.push(await emit(event, { env }));
   }
+  for (const miss of misses) {
+    const event = buildFactoryFailure({
+      source: `factory-forecast:${miss.id}`,
+      severity: 'P1',
+      owner: 'jovie-ci',
+      link: runUrl,
+      fingerprint: `factory-forecast-${miss.id}`,
+      needsTim: false,
+      detail: missDetail(miss),
+    });
+    emitted.push(await emit(event, { env }));
+  }
+  const red = await handleRedFlags(flags, {
+    nowMs: now,
+    queue: founderQueue,
+    remediate:
+      remediate ??
+      (async (flag, action) => {
+        if (action === 'retry' && flag.id === 'mq-failure-rate') {
+          return dispatch('shipping-slo.yml', { repo: env.GITHUB_REPOSITORY });
+        }
+        const event = buildFactoryFailure({
+          source: `factory-red-flag:${flag.id}`,
+          severity: 'P1',
+          owner: flag.owner || 'jovie-ci',
+          link: runUrl,
+          fingerprint: `factory-red-flag-${flag.id}`,
+          needsTim: false,
+          detail: `${flag.kind}; remediate ${action}`,
+        });
+        const filed = await emit(event, { env });
+        return { ok: filed.ok !== false, action };
+      }),
+  });
+  for (const item of red.handled) {
+    if (item.sms !== 'queued') continue;
+    const flag = flags.find(entry => entry.id === item.id);
+    const event = buildFactoryFailure({
+      source: `factory-red-flag:${item.id}`,
+      severity: 'P0',
+      owner: flag?.owner || 'tim',
+      link: runUrl,
+      fingerprint: `factory-red-flag-sms-${item.id}`,
+      needsTim: true,
+      detail: `founder-text queued on ${'/ovie/v1/customer-voice/alerts'}`,
+    });
+    emitted.push(await emit(event, { env }));
+  }
+  const failed =
+    healFailed.length > 0 || misses.length > 0 || red.queue.length > 0;
   return {
-    ok: healFailed.length === 0,
-    action: healFailed.length === 0 ? 'healed' : 'emit',
+    ok: !failed,
+    action: failed ? 'emit' : 'healed',
     stale,
+    misses,
+    flags,
     healed,
     remaining: healFailed.map(step => ({ id: step.id, reason: step.reason })),
     emitted,
+    founderQueue: red.queue,
+    redFlags: red.handled,
   };
 }
