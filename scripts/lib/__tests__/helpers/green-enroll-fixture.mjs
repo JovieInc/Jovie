@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { stackApi } from './github-stack-api-fake.mjs';
+import { healthyAdmissionResources } from './green-enroll-admission-resources.mjs';
 
 const { load } = createRequire(import.meta.url)('js-yaml');
 export const workflow = load(
@@ -120,7 +121,6 @@ export async function withFetch(run) {
     globalThis.fetch = previous;
   }
 }
-
 export const [paginatedReady, ...paginatedOtherRequired] = greenSourceChecks;
 export const fullFirstPage = [
   ...greenSourceChecks,
@@ -168,14 +168,6 @@ export async function paginatedBlockedWake(readPage, options = {}) {
     })
   );
   return { result, calls, cursors };
-}
-
-export function healthyAdmissionResources() {
-  const bucket = {
-    remaining: 500,
-    reset: Math.floor(Date.now() / 1000) + 3600,
-  };
-  return JSON.stringify({ core: bucket, graphql: bucket });
 }
 
 export async function fixture(
@@ -256,6 +248,7 @@ export async function fixture(
     gets,
   };
   if (effectSink) Object.assign(effectSink, effects);
+  const noop = async () => [];
   const github = {
     constructor: function () {
       return github;
@@ -275,6 +268,7 @@ export async function fixture(
       pulls: {
         list: Symbol('pulls.list'),
         listFiles: Symbol('pulls.listFiles'),
+        listReviews: noop,
         get: async params => {
           gets.push(params.pull_number);
           return {
@@ -287,6 +281,7 @@ export async function fixture(
         },
       },
       issues: {
+        listComments: noop,
         removeLabel: async params => {
           labelRemovals.push(params);
           if (labelRemovalError) throw labelRemovalError;
@@ -322,6 +317,11 @@ export async function fixture(
         return requiredRules;
       }
       if (endpoint === github.rest.pulls.listFiles) return files;
+      if (
+        endpoint === github.rest.issues.listComments ||
+        endpoint === github.rest.pulls.listReviews
+      )
+        return [];
       if (endpoint === github.rest.repos.listCommitStatusesForRef) {
         if (beforeStatusResponse) await beforeStatusResponse();
         const base = statusesByRef

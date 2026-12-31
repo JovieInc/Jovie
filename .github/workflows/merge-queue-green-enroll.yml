@@ -302,6 +302,10 @@ jobs:
             scripts/lib/projected-tree-budget.mjs
             scripts/lib/merge-group-member-policy.mjs
             scripts/lib/skill-pack-review-gate.mjs
+            scripts/lib/cross-family-review.mjs
+            scripts/lib/cross-family-lane-admission.mjs
+            scripts/lib/agent-pr-review.mjs
+            scripts/lib/ci-branching-guard.mjs
             scripts/lib/pr-size-exclusions.mjs
             scripts/lib/pr-size-guard-policy.mjs
             scripts/lib/repo-hygiene-limits.mjs
@@ -397,6 +401,9 @@ jobs:
             // The undraft controller's own parser: a park holds a ready PR too.
             const { hasParkMarker } = await import(pathToFileURL(
               `${process.env.GITHUB_WORKSPACE}/scripts/lib/auto-ready-provenance.mjs`
+            ));
+            const crossFamilyPolicy = await import(pathToFileURL(
+              `${process.env.GITHUB_WORKSPACE}/scripts/lib/cross-family-lane-admission.mjs`
             ));
             const homepagePolicy = await import(pathToFileURL(
               `${process.env.GITHUB_WORKSPACE}/scripts/lib/homepage-picture-admission.mjs`
@@ -1187,6 +1194,34 @@ jobs:
                 receipt(pr, 'skip', `head-unchanged-since-removal:${removalReason}:${failure.reason}`);
                 continue;
               }
+              const issueComments = await github.paginate(
+                github.rest.issues.listComments,
+                { owner, repo, issue_number: pr.number, per_page: 100 }
+              );
+              const pullReviews = await github.paginate(
+                github.rest.pulls.listReviews,
+                { owner, repo, pull_number: pr.number, per_page: 100 }
+              );
+              const crossFamilyAdmission = crossFamilyPolicy.evaluateCrossFamilyLaneAdmission({
+                pr: {
+                  headRefName: pr.headRefName,
+                  body: pr.body ?? '',
+                  authorLogin: pr.author?.login ?? '',
+                },
+                headSha: pr.headRefOid,
+                comments: issueComments.map(comment => ({
+                  body: comment.body,
+                  authorLogin: comment.user?.login ?? '',
+                  createdAt: comment.created_at,
+                  updatedAt: comment.updated_at,
+                })),
+                reviews: pullReviews,
+              });
+              if (!crossFamilyAdmission.allowed) {
+                core.notice(`HELD #${pr.number}@${pr.headRefOid}: ${crossFamilyAdmission.reason}`);
+                receipt(pr, 'held', crossFamilyAdmission.reason);
+                continue;
+              }
               // JOV-18042: a head whose own Design Match homepage render differs
               // from the committed picture is ejected by the queue's compare on
               // every attempt. Hold it here; capture errors, cancelled or absent
@@ -1608,6 +1643,11 @@ jobs:
           sparse-checkout: |
             .nvmrc
             scripts/merge-queue-backend.mjs
+            scripts/lib/merge-queue-enroll-assertions.mjs
+            scripts/lib/cross-family-review.mjs
+            scripts/lib/cross-family-lane-admission.mjs
+            scripts/lib/agent-pr-review.mjs
+            scripts/lib/ci-branching-guard.mjs
             scripts/lib/auto-ready-provenance.mjs
             scripts/lib/writer-owned-pr-promotion.mjs
             scripts/lib/merge-queue-guard.mjs
@@ -1828,6 +1868,10 @@ jobs:
             scripts/lib/projected-tree-budget.mjs
             scripts/lib/merge-group-member-policy.mjs
             scripts/lib/skill-pack-review-gate.mjs
+            scripts/lib/cross-family-review.mjs
+            scripts/lib/cross-family-lane-admission.mjs
+            scripts/lib/agent-pr-review.mjs
+            scripts/lib/ci-branching-guard.mjs
             scripts/lib/pr-size-exclusions.mjs
             scripts/lib/pr-size-guard-policy.mjs
             scripts/lib/repo-hygiene-limits.mjs
