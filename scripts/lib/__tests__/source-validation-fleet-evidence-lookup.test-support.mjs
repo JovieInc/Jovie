@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 
+/** @typedef {import('./source-validation-migration-constants.test-support.mjs').Step} Step */
+
 const STEP = 'Require fleet-rule evidence';
 const OWN_ORCH_STEP = 'Require owned orchestration growth evidence';
 
@@ -112,37 +114,35 @@ function assertDeferralWaitContract(step, base) {
 
 /**
  * PR Ready gained a second evidence step for the owned-orchestration freeze.
- * @param {{ steps: Array<{ name?: string, with?: Record<string, string> }> }} actual
- * @returns {{ steps: Array<{ name?: string, with?: Record<string, string> }> }}
+ * @template {{ steps: Step[] }} J
+ * @param {J} actual
+ * @returns {J}
  */
 export function normalizeOwnedOrchestrationEvidenceReady(actual) {
   return {
     ...actual,
     steps: actual.steps
       .filter(item => item.name !== OWN_ORCH_STEP)
-      .map(
-        /** @param {{ name?: string, with?: Record<string, string> }} item */
-        item => {
-          const sparse = item.with?.['sparse-checkout'];
-          if (
-            typeof sparse !== 'string' ||
-            !sparse.includes('owned-orchestration-growth-evidence')
-          ) {
-            return item;
-          }
-          const lines = sparse
-            .split('\n')
-            .filter(
-              line =>
-                line.trim() &&
-                !line.includes('owned-orchestration-growth-evidence.yml')
-            );
-          return {
-            ...item,
-            with: { ...item.with, 'sparse-checkout': `${lines.join('\n')}\n` },
-          };
+      .map(item => {
+        const sparse = item.with?.['sparse-checkout'];
+        if (
+          typeof sparse !== 'string' ||
+          !sparse.includes('owned-orchestration-growth-evidence')
+        ) {
+          return item;
         }
-      ),
+        const lines = sparse
+          .split('\n')
+          .filter(
+            line =>
+              line.trim() &&
+              !line.includes('owned-orchestration-growth-evidence.yml')
+          );
+        return {
+          ...item,
+          with: { ...item.with, 'sparse-checkout': `${lines.join('\n')}\n` },
+        };
+      }),
   };
 }
 
