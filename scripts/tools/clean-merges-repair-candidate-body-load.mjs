@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// api-budget: github-actions-token 280/hr - one-off cohort audit: GraphQL batch per 50 repair-candidate fix PRs (manual run, same caps as clean-merges report)
+// api-budget: github-app-graphql 12/hr - one GraphQL batch per 50 PRs when run on the App token
 /**
  * Batch-load PR bodies for all repair-candidate fix merges for the 552 cohort.
  * Used for coverage-complete official known-repair counts.
