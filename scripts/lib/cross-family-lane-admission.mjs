@@ -1,14 +1,14 @@
 /**
  * Lane admission on top of #30276's cross-family parser (JOV-18433 / JOV-18479).
- * Verdicts come from evaluateCrossFamilyReviewGate, plus a Capy native APPROVE
- * that names a non-Grok review model. This module adds the in-flight hold so
- * enqueue cannot race a review that has not finished.
+ * Verdicts come from evaluateCrossFamilyReviewGate, plus an exact-head
+ * capy-ai[bot] review with no findings that names a non-Grok review model.
+ * This module adds the in-flight hold so enqueue cannot race a review that
+ * has not finished.
  *
  * Codex (chatgpt-codex-connector) posts a summary comment and a COMMENTED
- * review. Capy posts a COMMENTED review. Neither is an APPROVE. The lane
- * admits only an exact-head native APPROVED from Capy's review bot, and only
- * when that review names a non-Grok model. Codex is not an accepted reviewer
- * and is not a fallback.
+ * review. Capy posts a COMMENTED review. The lane admits an exact-head
+ * capy-ai[bot] review only when it has no findings and names a non-Grok
+ * model. Codex is not an accepted reviewer and is not a fallback.
  *
  * Capy login `capy-ai` comes from repo config:
  * scripts/lib/skill-pack-review-gate.mjs AGENT_REVIEWER = 'capy-ai[bot]'
@@ -32,6 +32,11 @@ const REVIEWER_MODEL_RE = /^\s*Reviewer-model:\s*(.+)\s*$/im;
 const CAPY_SKILL_PACK_RE =
   /<!--\s*skill-pack-agent-review\/v1\s+(\{[\s\S]*?\})\s*-->/i;
 const ATTESTATION_RE = /<!--\s*cross-family-review\/v1\s+(\{[\s\S]*?\})\s*-->/i;
+const CAPY_BADGE_RE =
+  /<!--\s*capy-badge:start\s*-->[\s\S]*?<!--\s*capy-badge:end\s*-->/gi;
+const CAPY_NO_ISSUES_RE = /(?:^|\n)\s*Capy found no issues\.?\s*(?:\n|$)/i;
+const CAPY_FINDINGS_RE =
+  /left \d+ notes?|needs a change|not approved yet|verdict:\s*not approved/i;
 const SHA40 = /^[0-9a-f]{40}$/i;
 const KNOWN_REVIEWER_FAMILIES = new Set([
   'anthropic',
@@ -107,6 +112,29 @@ export function parseCapyReviewModel(body = '') {
     }
   }
   return '';
+}
+
+/** @param {string} body */
+export function stripCapyReviewBadge(body = '') {
+  return String(body ?? '')
+    .replace(CAPY_BADGE_RE, '')
+    .trim();
+}
+
+/** @param {string} body */
+export function capyReviewHasFindings(body = '') {
+  return CAPY_FINDINGS_RE.test(stripCapyReviewBadge(body));
+}
+
+/**
+ * Live Capy no-findings reviews say "Capy found no issues." A COMMENTED
+ * review without that sentence is treated as findings.
+ * @param {string} body
+ */
+export function capyReviewHasNoFindings(body = '') {
+  const text = stripCapyReviewBadge(body);
+  if (!text || capyReviewHasFindings(text)) return false;
+  return CAPY_NO_ISSUES_RE.test(text);
 }
 
 /**
@@ -227,13 +255,14 @@ function capyApprovalHolds(input, writerFamily) {
   return null;
 }
 
-function evaluateCapyNativeApprove(input, writerFamily) {
+function evaluateCapyExactHeadReview(input, writerFamily) {
   const headSha = String(input.headSha ?? '').toLowerCase();
-  /** @type {null | { submitted_at?: string, body?: string }} */
+  /** @type {null | { state?: string, submitted_at?: string, body?: string }} */
   let latest = null;
   for (const review of input.reviews ?? []) {
     if (!isCapyReviewerLogin(review?.user?.login ?? '')) continue;
-    if (String(review.state ?? '').toUpperCase() !== 'APPROVED') continue;
+    const state = String(review.state ?? '').toUpperCase();
+    if (state !== 'APPROVED' && state !== 'COMMENTED') continue;
     if (String(review.commit_id ?? '').toLowerCase() !== headSha) continue;
     if (
       !latest ||
@@ -244,6 +273,13 @@ function evaluateCapyNativeApprove(input, writerFamily) {
     }
   }
   if (!latest) return null;
+  const state = String(latest.state ?? '').toUpperCase();
+  if (
+    capyReviewHasFindings(latest.body ?? '') ||
+    (state === 'COMMENTED' && !capyReviewHasNoFindings(latest.body ?? ''))
+  ) {
+    return { allowed: false, reason: 'capy-review-has-findings' };
+  }
   const model = parseCapyReviewModel(latest.body ?? '');
   const verdict = capyModelAdmission(model, writerFamily);
   if (!verdict.ok) return { allowed: false, reason: verdict.reason };
@@ -326,7 +362,7 @@ export function evaluateCrossFamilyLaneAdmission(input) {
     gate.reason === 'no-valid-cross-family-review' ||
     gate.reason === 'request-changes-newer-than-approval'
   ) {
-    const capy = evaluateCapyNativeApprove(input, writerFamily);
+    const capy = evaluateCapyExactHeadReview(input, writerFamily);
     if (capy) return { ...capy, gate };
   }
   return { allowed: false, reason: gate.reason, gate };

@@ -409,6 +409,9 @@ jobs:
             const crossFamilyPolicy = await import(pathToFileURL(
               `${process.env.GITHUB_WORKSPACE}/scripts/lib/cross-family-lane-admission.mjs`
             ));
+            const { isAgentPullRequest } = await import(pathToFileURL(
+              `${process.env.GITHUB_WORKSPACE}/scripts/lib/agent-pr-review.mjs`
+            ));
             // The job token carries checks: read; the app token does not. The
             // app token reads a baseline commit's pull request. The API client
             // loads on the first homepage read, so a failed load admits.
@@ -1195,20 +1198,43 @@ jobs:
                 receipt(pr, 'skip', `head-unchanged-since-removal:${removalReason}:${failure.reason}`);
                 continue;
               }
-              const issueComments = await github.paginate(
-                github.rest.issues.listComments,
-                { owner, repo, issue_number: pr.number, per_page: 100 }
-              );
-              const pullReviews = await github.paginate(
-                github.rest.pulls.listReviews,
-                { owner, repo, pull_number: pr.number, per_page: 100 }
-              );
+              const agentPr = {
+                headRefName: pr.headRefName,
+                body: pr.body ?? '',
+                authorLogin: pr.author?.login ?? '',
+              };
+              let issueComments = [];
+              let pullReviews = [];
+              if (isAgentPullRequest(agentPr)) {
+                try {
+                  const { createGitHubClient } = await import(pathToFileURL(
+                    `${process.env.GITHUB_WORKSPACE}/packages/api-client/github.ts`
+                  ));
+                  const reviewClient = createGitHubClient({
+                    token: process.env.GIT_FETCH_TOKEN,
+                  });
+                  const reviewCall = {
+                    priority: 'merge',
+                    timeoutMs: 10_000,
+                    maxAttempts: 2,
+                    maxWaitMs: 0,
+                  };
+                  issueComments = await reviewClient.paginate(
+                    `repos/${owner}/${repo}/issues/${pr.number}/comments?per_page=100`,
+                    reviewCall
+                  );
+                  pullReviews = await reviewClient.paginate(
+                    `repos/${owner}/${repo}/pulls/${pr.number}/reviews?per_page=100`,
+                    reviewCall
+                  );
+                } catch {
+                  core.notice(`HELD #${pr.number}@${pr.headRefOid}: cross-family-review-unreadable`);
+                  receipt(pr, 'held', 'cross-family-review-unreadable');
+                  continue;
+                }
+              }
               const crossFamilyAdmission = crossFamilyPolicy.evaluateCrossFamilyLaneAdmission({
-                pr: {
-                  headRefName: pr.headRefName,
-                  body: pr.body ?? '',
-                  authorLogin: pr.author?.login ?? '',
-                },
+                pr: agentPr,
                 headSha: pr.headRefOid,
                 comments: issueComments.map(comment => ({
                   body: comment.body,

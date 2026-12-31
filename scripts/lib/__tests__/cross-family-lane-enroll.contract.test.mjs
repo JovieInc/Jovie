@@ -1,10 +1,30 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { test } from 'node:test';
+import { LANE_CROSS_FAMILY_REVIEWER_LOGINS } from '../cross-family-lane-admission.mjs';
 import {
   fixture,
   requiredGreenWake,
   sha,
 } from './helpers/green-enroll-fixture.mjs';
+
+test('lane allowlist is Capy only and fails if Codex re-enters', () => {
+  assert.deepEqual([...LANE_CROSS_FAMILY_REVIEWER_LOGINS], ['capy-ai']);
+  assert.equal(
+    LANE_CROSS_FAMILY_REVIEWER_LOGINS.includes('chatgpt-codex-connector'),
+    false
+  );
+  assert.equal(
+    execFileSync(
+      'git',
+      ['hash-object', 'scripts/lib/cross-family-review.mjs'],
+      {
+        encoding: 'utf8',
+      }
+    ).trim(),
+    '1ab08606bc3712f034f4e2e03ca76956730f4dfe'
+  );
+});
 
 const WRITER_SESSION = 'bc-a65f89a0-a996-5462-b259-0afc9211b140';
 const agentHead = {
@@ -81,6 +101,59 @@ test('green enroll holds an agent PR when Capy APPROVE ran on Grok', async () =>
   assert.deepEqual(result.mutations, []);
   assert.ok(
     result.notices.some(message => message.includes('capy-review-grok-model'))
+  );
+});
+
+test('green enroll holds an agent PR when review reads fail', async () => {
+  const result = await fixture({
+    ...requiredGreenWake,
+    overrides: { 1: agentHead },
+    failReviewRead: true,
+  });
+  assert.deepEqual(result.mutations, []);
+  assert.ok(
+    result.notices.some(message =>
+      message.includes('cross-family-review-unreadable')
+    )
+  );
+});
+
+test('green enroll admits exact-head Capy COMMENTED no-findings on Claude', async () => {
+  const result = await fixture({
+    ...requiredGreenWake,
+    overrides: { 1: agentHead },
+    pullReviews: [
+      {
+        state: 'COMMENTED',
+        commit_id: sha,
+        submitted_at: '2026-12-30T16:00:00.000Z',
+        user: { login: 'capy-ai[bot]' },
+        body: 'Capy found no issues.\nReviewer-model: Claude Opus 5.6\n',
+      },
+    ],
+  });
+  assert.deepEqual(result.mutations, [{ id: 'PR_1', oid: sha }]);
+});
+
+test('green enroll holds live Capy COMMENTED no-findings with no model', async () => {
+  const result = await fixture({
+    ...requiredGreenWake,
+    overrides: { 1: agentHead },
+    pullReviews: [
+      {
+        state: 'COMMENTED',
+        commit_id: sha,
+        submitted_at: '2026-12-30T16:00:00.000Z',
+        user: { login: 'capy-ai[bot]' },
+        body: 'Capy found no issues.\n',
+      },
+    ],
+  });
+  assert.deepEqual(result.mutations, []);
+  assert.ok(
+    result.notices.some(message =>
+      message.includes('capy-review-model-missing')
+    )
   );
 });
 

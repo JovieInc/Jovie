@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { stackApi } from './github-stack-api-fake.mjs';
+import { installReviewFetch } from './green-enroll-review-fetch.mjs';
 
 const { load } = createRequire(import.meta.url)('js-yaml');
 export const workflow = load(
@@ -18,7 +18,6 @@ const run = new AsyncFunction(
   'require',
   script
 );
-
 export const sha = 'a'.repeat(40);
 export const mainSha = 'c'.repeat(40);
 const requiredContexts = [
@@ -165,7 +164,6 @@ export async function paginatedBlockedWake(readPage, options = {}) {
   );
   return { result, calls, cursors };
 }
-
 export function healthyAdmissionResources() {
   const bucket = {
     remaining: 500,
@@ -209,6 +207,7 @@ export async function fixture(
     files = [{ filename: 'apps/web/page.tsx' }],
     issueComments = [],
     pullReviews = [],
+    failReviewRead = false,
     requiredRules = sourceRules,
     readSourceEvidence = () => ({
       oid: sha,
@@ -272,7 +271,6 @@ export async function fixture(
       pulls: {
         list: Symbol('pulls.list'),
         listFiles: Symbol('pulls.listFiles'),
-        listReviews: Symbol('pulls.listReviews'),
         get: async params => {
           gets.push(params.pull_number);
           return {
@@ -285,7 +283,6 @@ export async function fixture(
         },
       },
       issues: {
-        listComments: Symbol('issues.listComments'),
         removeLabel: async params => {
           labelRemovals.push(params);
           if (labelRemovalError) throw labelRemovalError;
@@ -321,8 +318,6 @@ export async function fixture(
         return requiredRules;
       }
       if (endpoint === github.rest.pulls.listFiles) return files;
-      if (endpoint === github.rest.issues.listComments) return issueComments;
-      if (endpoint === github.rest.pulls.listReviews) return pullReviews;
       if (endpoint === github.rest.repos.listCommitStatusesForRef) {
         if (beforeStatusResponse) await beforeStatusResponse();
         const base = statusesByRef
@@ -466,8 +461,13 @@ export async function fixture(
       return { repository: { pullRequest: structuredClone(snapshot) } };
     },
   };
-  const previousFetch = globalThis.fetch;
-  if (stackNumber) globalThis.fetch = stackApi(stack);
+  const previousFetch = installReviewFetch({
+    stackNumber,
+    stack,
+    issueComments,
+    pullReviews,
+    failReviewRead,
+  });
   await run(
     github,
     { repo: { owner: 'JovieInc', repo: 'Jovie' }, eventName, payload },

@@ -385,7 +385,7 @@ test('Capy APPROVE with no review model holds', () => {
   assert.equal(result.reason, 'capy-review-model-missing');
 });
 
-test('Capy COMMENTED found-no-issues is not an APPROVE the lane can parse', () => {
+test('Capy COMMENTED review that left a note holds as findings', () => {
   const result = evaluateCrossFamilyLaneAdmission({
     pr: agentPr,
     headSha: HEAD,
@@ -401,7 +401,7 @@ test('Capy COMMENTED found-no-issues is not an APPROVE the lane can parse', () =
     ],
   });
   assert.equal(result.allowed, false);
-  assert.equal(result.reason, 'no-valid-cross-family-review');
+  assert.equal(result.reason, 'capy-review-has-findings');
 });
 
 test('stale Capy APPROVE on an older head holds', () => {
