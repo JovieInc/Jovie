@@ -8,12 +8,14 @@ export const EntitySidebarShell = ({
   'data-testid': testId,
   id,
   onClose,
+  contentBleed,
   showMobileDismissal = false,
   presentation,
 }: {
   children: React.ReactNode;
   id?: string;
   onClose?: () => void;
+  contentBleed?: boolean;
   showMobileDismissal?: boolean;
   presentation?: string;
   'data-testid'?: string;
@@ -23,6 +25,7 @@ export const EntitySidebarShell = ({
     data-testid={testId}
     data-presentation={presentation}
     data-close-handler={onClose ? 'present' : 'none'}
+    data-content-bleed={contentBleed}
     data-mobile-dismissal={String(showMobileDismissal)}
   >
     {children}

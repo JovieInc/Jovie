@@ -64,6 +64,17 @@ export function RailToggleButton({
       aria-expanded={open}
       aria-pressed={pinned ?? open}
       data-rail-pinned={pinned ?? open}
+      // A click on a keyboard-focused toggle can preserve :focus-visible.
+      // Keep focus but suppress that ring until blur or the next key.
+      onPointerDown={event =>
+        event.currentTarget.setAttribute('data-pointer-focus', '')
+      }
+      onKeyDown={event =>
+        event.currentTarget.removeAttribute('data-pointer-focus')
+      }
+      onBlur={event =>
+        event.currentTarget.removeAttribute('data-pointer-focus')
+      }
       onClick={onToggle}
       disabled={disabled}
       data-testid={dataTestId}
