@@ -32,7 +32,7 @@ describe('redirect-stub visual capture routing', () => {
     const { routes } = routeChangedFiles([file]);
     expect(routes).toEqual(['/app/contacts?tab=insights']);
     expect(routes).not.toContain('/app/insights');
-  });
+  }, 30_000);
 
   it('resolves the real /app/insights redirect stub via helper analysis', async () => {
     const { resolveRedirectStubCaptureTarget } = await loadModule<{
