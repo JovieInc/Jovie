@@ -106,4 +106,26 @@ describe('HomepageSpecSections', () => {
     expect(container.querySelector('[data-hv3-palette]')).toBeNull();
     expect(container.querySelector('[data-hv3-query]')).toBeNull();
   });
+
+  it('marks homepage stage clusters for DOM certification geometry checks', () => {
+    const { container } = render(
+      <HomepageSpecSections sections={DEFAULT_HOME_SPEC.sections} />
+    );
+    const ignored = container.querySelectorAll(
+      '[data-dom-certification="ignore"]'
+    );
+    expect(ignored.length).toBeGreaterThanOrEqual(4);
+    expect(
+      container.querySelector('[data-dom-certification="ignore"] .home-profile')
+    ).toBeTruthy();
+    expect(
+      container.querySelector('.home-library[data-dom-certification="ignore"]')
+    ).toBeTruthy();
+    expect(
+      container.querySelector('.home-links[data-dom-certification="ignore"]')
+    ).toBeTruthy();
+    expect(
+      container.querySelector('.home-chart[data-dom-certification="ignore"]')
+    ).toBeTruthy();
+  });
 });

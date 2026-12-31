@@ -6,6 +6,7 @@ import type { ProductShotSpec } from '../../lib/screenshots/product-shots';
 import {
   assertNativeCapture,
   expandVariants,
+  fitClipToDisplayWidth,
   isShotStale,
   oversizedFormats,
   PRODUCT_SHOT_MAX_BYTES,
@@ -227,6 +228,14 @@ describe('unionClip', () => {
 
   it('fails without crop targets', () => {
     expect(() => unionClip([], page)).toThrow('No crop targets');
+  });
+});
+
+describe('fitClipToDisplayWidth', () => {
+  it('trims symmetric horizontal bleed when padding widens past displayWidth', () => {
+    expect(
+      fitClipToDisplayWidth({ x: 10, y: 20, width: 1202, height: 400 }, 1200)
+    ).toEqual({ x: 11, y: 20, width: 1200, height: 400 });
   });
 });
 

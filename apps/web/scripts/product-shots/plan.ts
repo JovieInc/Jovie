@@ -258,6 +258,25 @@ export function unionClip(
   return { x, y, width: r - x, height };
 }
 
+/** Trim horizontal bleed when capture padding pushes past the published width. */
+export function fitClipToDisplayWidth<
+  T extends {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+  },
+>(clip: T, displayWidth: number): T {
+  if (clip.width <= displayWidth) return clip;
+  const trim = clip.width - displayWidth;
+  const leftTrim = Math.floor(trim / 2);
+  return {
+    ...clip,
+    x: clip.x + leftTrim,
+    width: displayWidth,
+  };
+}
+
 /** Byte-budget failures for one rendered shot (empty when within budget). */
 export function oversizedFormats(
   id: string,

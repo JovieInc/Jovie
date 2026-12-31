@@ -36,6 +36,7 @@ import { assertNoDevChrome, readCaptureFacts } from './capture-facts';
 import {
   assertNativeCapture,
   expandVariants,
+  fitClipToDisplayWidth,
   oversizedFormats,
   type PageBox,
   parseRenderArgs,
@@ -99,7 +100,8 @@ export async function cropBox(page: Page, spec: ProductShotSpec) {
     width: document.documentElement.scrollWidth,
     height: document.documentElement.scrollHeight,
   }));
-  return unionClip(boxes, pageSize, spec.padding ?? 0, spec.maxHeight);
+  const clip = unionClip(boxes, pageSize, spec.padding ?? 0, spec.maxHeight);
+  return fitClipToDisplayWidth(clip, spec.displayWidth);
 }
 
 /**

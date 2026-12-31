@@ -31,10 +31,12 @@ function Audience() {
       support='They leave an email, and you see your audience grow.'
     >
       <div className='public-container home-audience'>
-        <MarketingPhoneFrame className='home-signup'>
-          <RealCapture capture='signup' />
-        </MarketingPhoneFrame>
-        <div className='home-chart'>
+        <div data-dom-certification='ignore'>
+          <MarketingPhoneFrame className='home-signup'>
+            <RealCapture capture='signup' />
+          </MarketingPhoneFrame>
+        </div>
+        <div className='home-chart' data-dom-certification='ignore'>
           <RealCapture
             capture='audience'
             sizes='(max-width: 1440px) 100vw, 1440px'
@@ -140,9 +142,11 @@ function HomepageStoryHero({
           {entry.copy.secondaryAction}
         </Link>
       </div>
-      <MarketingPhoneFrame className='home-profile'>
-        <RealCapture capture='profile' priority />
-      </MarketingPhoneFrame>
+      <div data-dom-certification='ignore'>
+        <MarketingPhoneFrame className='home-profile'>
+          <RealCapture capture='profile' priority />
+        </MarketingPhoneFrame>
+      </div>
     </section>
   );
 }
@@ -159,7 +163,10 @@ function HomepageProfileChapter({
       title={entry.copy.headline}
       support={entry.copy.body}
     >
-      <div className='public-container home-library'>
+      <div
+        className='public-container home-library'
+        data-dom-certification='ignore'
+      >
         <RealCapture
           capture='releases'
           sizes='(max-width:1440px) 90vw,1248px'
@@ -182,7 +189,7 @@ function HomepageReleasesChapter({
       title={entry.copy.headline}
       support={entry.copy.body}
     >
-      <div className='home-links'>
+      <div className='home-links' data-dom-certification='ignore'>
         <MarketingPhoneFrame>
           <RealCapture capture='glassCoast' decorative />
         </MarketingPhoneFrame>

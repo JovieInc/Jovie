@@ -227,11 +227,12 @@ export const PRODUCT_SHOTS = [
     // The screen's own margins, so the picture sits on its real surface.
     padding: { top: 20, right: 22, bottom: 24, left: 22 },
     frame: 'bare',
-    displayWidth: 1168,
+    // ArtistNotificationsLanding sizes: (min-width: 1220px) 1200px, 92vw
+    displayWidth: 1200,
     mobile: {
       crop: ['section[aria-labelledby="audience-overview-count"]'],
       padding: { top: 20, right: 14, bottom: 24, left: 14 },
-      displayWidth: 386,
+      displayWidth: 390,
     },
     sources: [
       `${DEMO}/DemoShowcaseSurface.tsx`,

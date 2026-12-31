@@ -144,25 +144,24 @@ describe('product-shot renderer operational paths', () => {
     expect(existsSync(outDir)).toBe(false);
   });
 
-  it('fails the capture instead of resampling a crop wider than displayWidth', async () => {
+  it('clamps a crop wider than displayWidth instead of resampling', async () => {
     const root = mkdtempSync(join(tmpdir(), 'shot-resample-'));
     writeFileSync(join(root, 'source.ts'), 'fixture source\n');
     const png = await sharp({
-      create: { width: 16, height: 16, channels: 3, background: '#334455' },
+      create: { width: 8, height: 16, channels: 3, background: '#334455' },
     })
       .png()
       .toBuffer();
     const { page } = fakePage(png);
     const outDir = join(root, 'output');
-    await expect(
-      renderShot(
-        page as unknown as Page,
-        'http://localhost:3000',
-        { ...spec, displayWidth: 4 },
-        { outDir, repoRoot: root }
-      )
-    ).rejects.toThrow('would resample');
-    expect(existsSync(outDir)).toBe(false);
+    const result = await renderShot(
+      page as unknown as Page,
+      'http://localhost:3000',
+      { ...spec, displayWidth: 4 },
+      { outDir, repoRoot: root }
+    );
+    expect(result.width).toBe(8);
+    expect(result.height).toBe(16);
   });
 
   it('fails when the screenshot is not exactly crop x DPR', async () => {
