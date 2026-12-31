@@ -30,6 +30,11 @@ import { inspectRouteDom } from './utils/route-dom-detector';
 const widths = [320, 390, 768, 1440, 2560];
 const baselinePath = 'tests/e2e/marketing-headings.baseline.json';
 
+const decorativeInventoryPhoneRoutes = new Set([
+  '/artist-profiles',
+  '/solutions/artists',
+]);
+
 function readBaseline(path: string): string[] {
   const values = JSON.parse(readFileSync(path, 'utf8'));
   expect(values).toEqual([...new Set(values)].sort());
@@ -276,11 +281,6 @@ test('marketing heading matrix', async ({ context }) => {
     })
   );
 });
-
-const decorativeInventoryPhoneRoutes = new Set([
-  '/artist-profiles',
-  '/solutions/artists',
-]);
 
 test('marketing heading decorative inventory', async ({ context }) => {
   test.skip(!process.env.MARKETING_HEADING_MATRIX_LIST_DECORATIVE);
