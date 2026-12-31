@@ -197,12 +197,6 @@
     "phase|transform|setup",
     "before|after"
   ],
-  "linear-claim": [
-    "general",
-    "A swapped harness needs the next task. What portable claim replaces codex_lane or claude_lane?",
-    "Linear|next-linear",
-    "codex_lane|lane_runner"
-  ],
   "land-and-deploy": [
     "core",
     "After merging a fix, what proves the serving version is healthy?",

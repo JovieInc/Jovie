@@ -38,7 +38,6 @@ Nested `.bak` / `.cursor` / `.factory` / `src` / `test` / `bin` copies are not c
 - **jovie-performance-hardening**: .claude/skills/jovie-performance-hardening/SKILL.md
 - **land-and-deploy**: .agents/skills/gstack/land-and-deploy/SKILL.md
 - **last30days**: .claude/skills/last30days/SKILL.md
-- **linear-claim**: .claude/skills/linear-claim/SKILL.md
 - **lavish**: .claude/skills/lavish/SKILL.md
 - **learn**: .agents/skills/gstack/learn/SKILL.md
 - **load-investors**: .claude/skills/load-investors/SKILL.md
