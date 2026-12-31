@@ -28,6 +28,7 @@ import repair_win
 
 REVERT_SLA_S = 15 * 60
 MAX_ATTEMPTS = 2  # MAX_ATTEMPTS_PER_CHANGE in scripts/lib/main-red-eject.mjs: revert, re-land, revert, then a human
+PROVEN_BISECT_SCHEMA = "jovie-proven-bisect/v1"
 COMPOUNDING_LABEL, REVERT_LABEL = "compounding", "main-red-revert"
 SOURCE = "main-health"
 CHECK = "Main health (census and certification)"
@@ -103,6 +104,56 @@ def name_culprit(runs: list[dict], commits: list[dict] | None) -> dict:
     return {**out, "status": "named", "reason": "first-red-push", "culprit": commits[0]}
 
 
+def bisect_first_red(candidates: list[dict], probe) -> dict:
+    """Binary search for the first red commit. `candidates` are oldest first; the last is known red.
+    `probe(sha)` returns `red`, `green`, or `unknown`. Assumes red stays red once introduced."""
+    if not candidates:
+        return {"status": "ambiguous", "reason": "bisect-empty-range", "probes": []}
+    lo, hi = 0, len(candidates) - 1
+    probes = []
+    while lo < hi:
+        mid = (lo + hi) // 2
+        verdict = probe(candidates[mid]["sha"])
+        probes.append({"sha": candidates[mid]["sha"], "verdict": verdict})
+        if verdict == "red":
+            hi = mid
+        elif verdict == "green":
+            lo = mid + 1
+        else:
+            return {"status": "ambiguous", "reason": "bisect-probe-unknown", "probes": probes}
+    return {"status": "named", "culprit": candidates[lo], "probes": probes}
+
+
+def apply_bisect(attribution: dict, probe) -> dict:
+    """Turn several-commits-since-green into a named culprit, or leave it ambiguous if a probe is unknown."""
+    if attribution.get("status") != "ambiguous" or not probe:
+        return attribution
+    candidates = list(attribution.get("candidates") or [])
+    result = bisect_first_red(candidates, probe)
+    probes = result.get("probes") or []
+    if result.get("status") != "named" or not result.get("culprit"):
+        return {**attribution, "reason": result.get("reason") or attribution.get("reason"), "bisect": probes}
+    return {**attribution, "status": "named", "reason": "bisected-first-red",
+            "culprit": result["culprit"], "bisect": probes}
+
+
+def proven_bisect_receipt(attribution: dict) -> dict | None:
+    """Receipt for a named Main Health culprit, including a one-commit first-red push."""
+    culprit = attribution.get("culprit") or {}
+    if attribution.get("status") != "named" or not culprit.get("sha"):
+        return None
+    return {
+        "schema": PROVEN_BISECT_SCHEMA,
+        "method": attribution.get("reason"),
+        "greenSha": attribution.get("greenSha"),
+        "redSha": attribution.get("failingSha"),
+        "culpritSha": culprit.get("sha"),
+        "probes": attribution.get("bisect") or [],
+        "check": attribution.get("check"),
+        "run": attribution.get("run"),
+    }
+
+
 def decide(attribution: dict, *, open_reverts: list[dict] = (), mode: str = "apply") -> dict:
     """open-revert | dry-revert | skip | alert | none. An open forward fix is deliberately not an input."""
     def verdict(action, reason):
@@ -161,6 +212,8 @@ def revert_plan(attribution: dict, *, named_at: float, repo: str = "JovieInc/Jov
         f"## Summary\n\nno Linear issue: main is red (revert first). {why} {rule}",
         f"## Failure attached\n\nFailing check: `{check}`\nFirst red run: {attribution.get('run') or 'unknown'}\n"
         f"Red since: {attribution.get('redSince') or 'unknown'}",
+        ("## Proven bisect\n\n```json\n" + json.dumps(proven_bisect_receipt(attribution), indent=2, sort_keys=True)
+         + "\n```") if proven_bisect_receipt(attribution) else "## Proven bisect\n\nnone",
         f"## Next\n\nThis revert jumps the queue (`{COMPOUNDING_LABEL}`). When it merges, #{pr} is re-landed as a repair "
         "PR with this failure attached. If a forward fix lands first and Main Health is green again, this PR is closed.",
         '<!-- customer-changelog/v1 {"releaseWorthy":false} -->',

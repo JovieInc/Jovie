@@ -10,7 +10,7 @@ superseded. No new permission or secret. Policy lives in scripts/lanes/revert_fi
 Every GitHub call goes through the budgeted client (apiclient.gh.run_gh) and retries on GH_FALLBACK_TOKEN when
 the installation bucket is exhausted.
 
-  python3 scripts/main_health_revert.py plan    read-only: print the attribution and decision
+  python3 scripts/main_health_revert.py plan    print attribution and decision; may check out candidate SHAs locally
   python3 scripts/main_health_revert.py apply   close superseded reverts, then open the revert (MAIN_RED_EJECT_MODE)
 """
 from __future__ import annotations
@@ -62,11 +62,29 @@ def _epoch(iso) -> float | None:
         return None
 
 
+def default_probe(io: "Io", sha: str) -> str:
+    """Check out `sha` and run the same census Main Health runs on main. Node only, no install."""
+    io.git("checkout", "-q", "--detach", sha)
+    try:
+        subprocess.run(
+            ["node", "scripts/main-health.mjs"],
+            check=True,
+            capture_output=True,
+            timeout=120,
+        )
+        return "green"
+    except subprocess.CalledProcessError:
+        return "red"
+    except (OSError, subprocess.TimeoutExpired):
+        return "unknown"
+
+
 class Io:
     """Injectable side effects, so the glue is tested without gh, git or a clock."""
 
-    def __init__(self, gh=_gh, git=_git, now=time.time):
+    def __init__(self, gh=_gh, git=_git, now=time.time, probe=None):
         self.gh, self.git, self.now = gh, git, now
+        self.probe = probe or (lambda sha: default_probe(self, sha))
 
     def api(self, path: str, priority: str = "poll"):
         return json.loads(self.gh(["api", path], priority) or "null")
@@ -109,6 +127,20 @@ def plan(io: Io, mode: str) -> dict:
     attribution = rf.name_culprit(runs, None)
     if attribution.get("reason") == "commit-range-unread":
         attribution = rf.name_culprit(runs, commit_range(io, attribution["greenSha"], attribution["failingSha"]))
+    if attribution.get("status") == "ambiguous":
+        head = None
+        try:
+            head = io.git("rev-parse", "HEAD")
+        except subprocess.CalledProcessError:
+            head = None
+        try:
+            attribution = rf.apply_bisect(attribution, io.probe)
+        finally:
+            if head:
+                try:
+                    io.git("checkout", "-q", head)
+                except subprocess.CalledProcessError:
+                    pass
     culprit = attribution.get("culprit")
     if culprit and culprit.get("pr"):
         # The culprit PR's own labels and marker: a re-land carries its attempt count (revert, re-land, revert, human).
@@ -119,6 +151,7 @@ def plan(io: Io, mode: str) -> dict:
         culprit["revertedBy"] = reverted_on_main(io, culprit)
     reverts = open_reverts(io)
     return {"attribution": attribution, "openReverts": reverts,
+            "receipt": rf.proven_bisect_receipt(attribution),
             "decision": rf.decide(attribution, open_reverts=reverts, mode=mode)}
 
 
@@ -163,7 +196,8 @@ def open_revert(io: Io, p: dict) -> dict:
     io.gh(["api", "-X", "POST", f"repos/{REPO}/issues/{pr['number']}/labels",
            *[arg for label in r["labels"] for arg in ("-f", f"labels[]={label}")]], "merge")
     # Green Enroll is the only queue writer; it jumps `compounding` PRs once their checks are green.
-    io.gh(["workflow", "run", "merge-queue-green-enroll.yml", "-f", f"pr_number={pr['number']}"], "merge")
+    io.gh(["workflow", "run", "merge-queue-green-enroll.yml", "-f", f"pr_number={pr['number']}",
+           "-f", "compounding_jump=true"], "merge")
     return {"opened": True, "pr": pr["number"], "sla": rf.sla(named_at, _epoch(pr.get("created_at")), io.now()),
             "plan": {k: r[k] for k in ("branch", "sha", "title", "dependencyBump", "deadline")}}
 
