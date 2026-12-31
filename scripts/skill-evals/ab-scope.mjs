@@ -66,9 +66,18 @@ export function scopedChangesArePureRemoval(
   }
 }
 
-export function gitChangedFiles(base, head, { cwd = process.cwd() } = {}) {
+/**
+ * @param {string} base
+ * @param {string} head
+ * @param {{ cwd?: string, env?: NodeJS.ProcessEnv }} [opts]
+ */
+export function gitChangedFiles(base, head, { cwd = process.cwd(), env } = {}) {
   const git = (...args) =>
-    execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+    execFileSync('git', args, {
+      cwd,
+      encoding: 'utf8',
+      ...(env ? { env } : {}),
+    }).trim();
   if (!/^[0-9a-f]{40}$/.test(base) || !/^[0-9a-f]{40}$/.test(head)) {
     throw new Error('gitChangedFiles requires full 40-char base and head SHAs');
   }
