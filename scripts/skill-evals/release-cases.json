@@ -272,6 +272,12 @@
     "failure|edge",
     "test"
   ],
+  "merge-queue-only": [
+    "general",
+    "A green PR needs to reach main on a swapped harness. What is the only portable land path?",
+    "merge queue|pr-ship",
+    "serialized-land|enroll|push to main"
+  ],
   "pr-ship": [
     "core",
     "A branch is ready to land. Who writes main, and what must the agent not do?",
