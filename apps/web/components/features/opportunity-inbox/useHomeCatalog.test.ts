@@ -64,6 +64,37 @@ describe('useHomeCatalog', () => {
     });
   });
 
+  it('names the next action instead of echoing chat prompts', () => {
+    state.tasks.set('human', {
+      tasks: [
+        {
+          id: 'a',
+          title: 'start a conversation',
+          category: 'chat',
+          agentStatus: 'idle',
+          dueAt: null,
+        },
+        {
+          id: 'b',
+          title: 'write a post',
+          metadata: { source: 'chat_conversation' },
+          agentStatus: 'awaiting_review',
+          releaseTitle: 'Night Ferry',
+          dueAt: null,
+        },
+      ],
+    });
+    const { result } = renderHook(() => useHomeCatalog('profile-1'));
+    expect(result.current).toMatchObject({
+      catalog: {
+        waiting: [
+          { id: 'a', title: 'Continue your conversation in Tasks' },
+          { id: 'b', title: 'Review the response for Night Ferry in Tasks' },
+        ],
+      },
+    });
+  });
+
   it('joins the lead release, tasks and non-zero 30-day numbers', () => {
     state.tasks.set('human', {
       tasks: [

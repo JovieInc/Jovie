@@ -353,12 +353,6 @@
     "prompt|trigger",
     "misrout|wrong|negative"
   ],
-  "skill-roots": [
-    "general",
-    "A harness only reads `.claude/skills`. Which other root must it also load so no catalog skill is missed?",
-    ".agents/skills",
-    "both|union|SKILL.md"
-  ],
   "sync-gbrain": [
     "general",
     "How do you verify a repository is searchable after syncing?",

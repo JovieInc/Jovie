@@ -264,8 +264,8 @@ describe('ProfileIdentityHeader', () => {
     );
   });
 
-  describe('with fan updates enabled', () => {
-    it('makes Get Alerts the only primary action, with no Listen', () => {
+  describe('with fan updates enabled (Get Alerts primary; JOV-6564)', () => {
+    it('makes Get Alerts the fan subscribe primary, with no Listen pill', () => {
       const onGetUpdatesClick = vi.fn();
       renderHeader({ onGetUpdatesClick });
 
@@ -339,7 +339,7 @@ describe('ProfileIdentityHeader', () => {
     });
   });
 
-  it('keeps Listen primary and hides it without destinations when fans cannot subscribe', () => {
+  it('keeps Listen as the primary pill when fans cannot subscribe (no Get Alerts)', () => {
     const { unmount } = renderHeader();
     expect(screen.queryByTestId('profile-identity-get-updates')).toBeNull();
     expect(screen.getByRole('link', { name: 'Listen' })).toHaveClass('flex-1');
