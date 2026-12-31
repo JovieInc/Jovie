@@ -58,7 +58,7 @@ export function OvieCustomerVoiceReplyDraft({
         key={`${caseId}:${draftBody}`}
       />
       {error ? (
-        <span className='text-pretty text-red-600' role='alert'>
+        <span className='text-pretty text-xs text-error' role='alert'>
           {error}
         </span>
       ) : null}
