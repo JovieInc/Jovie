@@ -12,34 +12,56 @@ theme repeats.
 ## Run
 
 ```bash
-# Hermetic proof (mock relay, no spend):
+# Hermetic demo (mock relay, no spend, not a merge receipt):
 node scripts/skill-evals/ab-demonstrate.mjs
 
-# Live (included capacity only; records capacity-skipped without AB_EVAL_CALL_MODULE):
-AB_EVAL_CALL_MODULE=/path/to/relay-call.mjs \
+# Live (included capacity only; CI writes trusted receipts):
+WORKERS_AI_TOKEN="$GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN" \
   node scripts/skill-evals/ab-blind.mjs \
   --file .claude/skills/copywriting/SKILL.md \
   --base "$BASE_SHA" --head "$HEAD_SHA" \
   --out /tmp/ab-receipt.json
 ```
 
+Official #30292 zero-lift result (not PR-body markers): same command and
+`evaluateBlindAb` path as above on
+`.claude/skills/skill-roots/SKILL.md` with `cases/ab-fixed-tasks.json` graders.
+Transport is `createCoveredAbRun()` → `runRelay` + `callRelay` on the
+`dev.evals` route (`apps/web/lib/ai/routing.json`, Workers AI included token).
+Evidence is the emitted receipt JSON (`proof: workers-ai-included`,
+`results` + `resultsDigest`, `tasksHash`, text digests, `producerRunId` from CI).
+Hermetic `ab-demonstrate.mjs` and HTML markers in a PR body are never admissible.
+
 Ship candidate text (B) only when it **beats** A on normal tasks and does **not**
 regress deliberate-red or invariant tasks. A tie is zero lift: keep A; do not add
 a new rule.
 
-## PR receipt
+## Merge gate (PR Size Guard)
 
-Attach one marker per scoped file:
+Skill/rule PRs must pass `ab-pr-gate.mjs` on **pull_request** and **merge_group**:
 
-`<!-- jovie-skill-rule-ab-receipt/v1 {"head":"<sha>","scope":"<path>","verdict":"ship-candidate","scoreA":0.5,"scoreB":0.9,"lift":0.4,"status":"executed"} -->`
+1. **Revert/delete-only** scoped diffs (pure removals) pass **without** a receipt.
+2. On **pull_request**, trusted policy from the protected base runs
+   `ab-pr-gate-ci.mjs` once (Workers AI included capacity only), uploads
+   `ab-skill-rule-receipts-pr-<n>` artifacts, and enforces with trusted
+   `ab-pr-gate.mjs`. Receipts carry `proof: workers-ai-included`, full `results`,
+   `resultsDigest`, `tasksHash`, text digests, head, and `producerRunId`.
+3. On **merge_group**, CI downloads that artifact and **verifies** digests only
+   (no second eval). Gate scripts always execute from the base-tip archive, not
+   the PR head.
+4. PR-body HTML markers are **not** proof. Pasted markers that claim `executed` /
+   `ship-candidate` but lack trusted proof **fail** the gate (mock relay,
+   capacity-skipped, stale head, zero-lift, unknown proof).
 
-`ab-pr-gate.mjs` is a **reported** check (notice, exit 0) until promotion.
-Set `AB_RECEIPT_STRICT=true` to enforce.
-
-Scoped paths: `AGENTS.md`, `CLAUDE.md`, `.claude/rules/**`, `canon/**`,
-`.claude/skills/**`, `.agents/skills/**`.
+`ab-demonstrate.mjs` writes `status: demonstration` only and must never emit a
+merge-ready marker.
 
 ## Zero-lift rules
 
 `ab-zero-lift-rules.json` lists rules proposed for deletion after repeated zero-lift
 evals, with keep/delete rationale.
+
+## Scoped paths
+
+`AGENTS.md`, `CLAUDE.md`, `.claude/rules/**`, `canon/**`,
+`.claude/skills/**`, `.agents/skills/**`.

@@ -1,6 +1,6 @@
 {
   "schema": "jovie-skill-rule-ab-receipt/v1",
-  "status": "executed",
+  "status": "demonstration",
   "issue": "JOV-18435",
   "scope": ".claude/skills/copywriting/SKILL.md",
   "route": "dev.evals",

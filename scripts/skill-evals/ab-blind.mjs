@@ -40,6 +40,10 @@ export function digestText(text) {
     .digest('hex');
 }
 
+export function fixedTasksDigest({ root = process.cwd() } = {}) {
+  return digestText(readFileSync(resolve(root, FIXED_TASKS_FILE), 'utf8'));
+}
+
 export function loadFixedTasks({ root = process.cwd() } = {}) {
   const raw = JSON.parse(readFileSync(resolve(root, FIXED_TASKS_FILE), 'utf8'));
   if (raw.schema !== AB_TASK_SCHEMA) {
@@ -210,6 +214,35 @@ export function planAbRuns({
   return { tasks: picked, runs };
 }
 
+/** Digest of the task ids actually executed (CI may run a capped subset). */
+export function abTasksDigest(tasks) {
+  const ids = tasks.map(task => task.id).sort();
+  return digestText(JSON.stringify(ids));
+}
+
+/**
+ * Largest prefix of fixed tasks that fits the relay cap (tasks × 2 arms × repeats).
+ * @param {object[]} tasks
+ */
+export function loadCiAbTasks(tasks, repeats = 1, maxRuns = MAX_AB_RUNS) {
+  const picked = [];
+  for (const task of tasks) {
+    const candidate = [...picked, task];
+    try {
+      planAbRuns({ tasks: candidate, repeats, maxRuns });
+      picked.push(task);
+    } catch {
+      break;
+    }
+  }
+  if (picked.length < 10) {
+    throw new Error(
+      `CI A/B task subset must include at least 10 tasks within cap ${maxRuns}`
+    );
+  }
+  return picked;
+}
+
 /**
  * @param {{ textA: string, textB: string, tasks: any[], model: string, repeats?: number, run?: Function, seed?: number, scope?: string }} options
  */
@@ -249,11 +282,6 @@ export async function evaluateBlindAb({
           armLabel: armKey === 'armOne' ? 'arm-one' : 'arm-two',
         });
         try {
-          if (run === runRelay) {
-            throw new Error(
-              'Workers AI is metered; covered inference required'
-            );
-          }
           const out = await run({ prompt, model });
           costUsd += out.costUsd ?? 0;
           row.arms[armKey] = grade(out, task.expect ?? []);
@@ -293,7 +321,12 @@ export async function evaluateBlindAb({
     results,
     errors,
     verdict: errors.length > 0 ? 'error' : decision.verdict,
+    resultsDigest: digestText(JSON.stringify(results)),
   };
+}
+
+export function digestAbResults(results) {
+  return digestText(JSON.stringify(results));
 }
 
 export function capacitySkippedReceipt({
@@ -357,13 +390,16 @@ async function main(argv) {
     : tasks;
   planAbRuns({ tasks: picked, repeats });
   const runFactory = process.env.AB_EVAL_CALL_MODULE?.trim();
-  let run = runRelay;
+  let run;
   if (runFactory) {
     const mod = await import(pathToFileURL(resolve(runFactory)).href);
     if (typeof mod.default !== 'function') {
       throw new Error('AB_EVAL_CALL_MODULE must default-export a relay call');
     }
     run = mod.default;
+  } else {
+    const { createCoveredAbRun } = await import('./ab-covered-run.mjs');
+    run = createCoveredAbRun();
   }
   let receipt;
   try {

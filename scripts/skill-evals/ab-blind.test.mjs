@@ -6,6 +6,8 @@ import {
   decideFromResults,
   digestText,
   evaluateBlindAb,
+  fixedTasksDigest,
+  loadCiAbTasks,
   loadFixedTasks,
   planAbRuns,
 } from './ab-blind.mjs';
@@ -14,6 +16,7 @@ import {
   formatAbReceiptMarker,
   parseAbReceipts,
   validateAbReceipt,
+  validateTrustedAbReceipt,
 } from './ab-receipt.mjs';
 import { fileInAbScope, listScopedChanges } from './ab-scope.mjs';
 
@@ -179,10 +182,51 @@ test('pr gate tolerates scoped files added on the PR branch', () => {
   assert.deepEqual(decision.missing, [path]);
 });
 
+test('loadCiAbTasks fits the default fixed set within MAX_AB_RUNS', () => {
+  const tasks = loadFixedTasks();
+  assert.throws(() => planAbRuns({ tasks, repeats: 1 }), /over cap/);
+  const ci = loadCiAbTasks(tasks);
+  assert.ok(ci.length >= 10);
+  assert.doesNotThrow(() => planAbRuns({ tasks: ci, repeats: 1 }));
+});
+
 test('planAbRuns enforces the relay cap', () => {
   const tasks = loadFixedTasks();
   assert.throws(
     () => planAbRuns({ tasks, repeats: 2, maxRuns: 4 }),
     /over cap/
   );
+});
+
+test('trusted receipt rejects mock proof and zero-lift', () => {
+  const tasksHash = fixedTasksDigest();
+  const head = 'c'.repeat(40);
+  const mock = {
+    head,
+    scope: 'AGENTS.md',
+    textA: digestText('a'),
+    textB: digestText('b'),
+    verdict: 'ship-candidate',
+    status: 'executed',
+    summary: { scoreA: 0, scoreB: 1, lift: 1 },
+    proof: 'hermetic-mock',
+    model: 'mock/hermetic',
+    tasksHash,
+  };
+  assert.equal(validateTrustedAbReceipt(mock, { head, tasksHash }).ok, false);
+  const zero = {
+    ...mock,
+    proof: 'workers-ai-included',
+    model: 'claude',
+    verdict: 'zero-lift',
+  };
+  assert.equal(validateTrustedAbReceipt(zero, { head, tasksHash }).ok, false);
+  const cap = {
+    ...mock,
+    proof: 'workers-ai-included',
+    model: 'claude',
+    status: 'capacity-skipped',
+    verdict: 'capacity-skipped',
+  };
+  assert.equal(validateTrustedAbReceipt(cap, { head, tasksHash }).ok, false);
 });
