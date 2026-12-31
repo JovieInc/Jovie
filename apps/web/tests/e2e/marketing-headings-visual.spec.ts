@@ -7,6 +7,10 @@ import {
 } from '@/data/marketing/routeManifest';
 import { measureHeadings } from './utils/heading-line-limits';
 import {
+  defaultMarketingHeadingContentTypeProbe,
+  filterMarketingHeadingRoutesByResponseContentType,
+} from './utils/marketing-heading-html-routes';
+import {
   filterBaselineToRoutes,
   filterVolatileMarketingHeadingRoutes,
   type HeadingMatrixScope,
@@ -41,7 +45,18 @@ async function allMarketingRoutes() {
   expect(locations).toContain('/');
   for (const path of locations)
     if (prefixes.some(prefix => path.startsWith(prefix))) result.add(path);
-  return filterVolatileMarketingHeadingRoutes([...result]);
+  const volatile = await filterVolatileMarketingHeadingRoutes([...result]);
+  const baseUrl = process.env.BASE_URL;
+  if (!baseUrl?.trim()) {
+    throw new Error(
+      'BASE_URL is required so the heading matrix can drop non-HTML sitemap routes'
+    );
+  }
+  return filterMarketingHeadingRoutesByResponseContentType(
+    volatile,
+    pathname => defaultMarketingHeadingContentTypeProbe(baseUrl, pathname),
+    headingMatrixConcurrency()
+  );
 }
 
 function matrixNavigationWait(_scope: HeadingMatrixScope) {

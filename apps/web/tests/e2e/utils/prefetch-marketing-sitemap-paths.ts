@@ -40,12 +40,6 @@ export function isNestedSitemapPathname(pathname: string): boolean {
   return /^sitemap(-\d+)?\.xml$/i.test(path.basename(pathname));
 }
 
-/** Heading matrix paints HTML only; next-sitemap also emits JSON/XML feed URLs. */
-export function isMarketingHeadingHtmlPathname(pathname: string): boolean {
-  // Require a letter after the last dot so semver slugs like `26.4.217` stay HTML.
-  return !/\.[a-z][a-z0-9]*$/i.test(path.basename(pathname));
-}
-
 /** Drop paths static next-sitemap emits but app/sitemap.ts never publishes. */
 export function filterMarketingHeadingSitemapPathnames(
   paths: readonly string[]
@@ -99,7 +93,7 @@ export function readMarketingSitemapPathnamesFromPublicDir(
     for (const loc of locs) {
       if (isNestedSitemapPathname(loc)) {
         paths.push(...locations(loc));
-      } else if (isMarketingHeadingHtmlPathname(loc)) {
+      } else if (!loc.endsWith('.xml')) {
         paths.push(loc);
       }
     }
