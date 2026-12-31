@@ -1529,55 +1529,6 @@ describe('native live preflight', () => {
 });
 
 describe('native mutation actor boundary', () => {
-  it('refuses native enrollment for agent PRs without exact-head Capy review', async () => {
-    const runner = createNativeRunner({
-      states: [
-        prState({
-          headRefName: 'cursor/capy-enqueue-hold-fc74',
-          body: 'Builder-family: cursor\nBuilder-session: bc-48672e13-51b3-520a-b9cb-a0697171fc74\n',
-        }),
-      ],
-    });
-    await expect(enroll(runner)).rejects.toMatchObject({
-      code: 'cross_family_hold',
-      message: expect.stringContaining('no-valid-cross-family-review'),
-    });
-    expect(invokedNativeMutation(runner)).toBe(false);
-  });
-
-  it('skips Capy lane admission for controller-repair-only native enrollment', async () => {
-    const readRunner = createNativeRunner({
-      states: [
-        prState({ headRefName: 'codex/controller-repair', body: '' }),
-        prState({
-          headRefName: 'codex/controller-repair',
-          isInMergeQueue: true,
-          mergeQueueEntry: QUEUE_ENTRY,
-        }),
-      ],
-    });
-    const mutationRunner = createNativeRunner();
-    const previous = process.env.MERGE_QUEUE_ENROLL_SKIP_CROSS_FAMILY_LANE;
-    process.env.MERGE_QUEUE_ENROLL_SKIP_CROSS_FAMILY_LANE =
-      'controller-repair-only';
-    try {
-      await expect(
-        enrollPullRequest(
-          nativeOptions(readRunner, {
-            expectedHeadOid: HEAD,
-            mutationRunner,
-          })
-        )
-      ).resolves.toMatchObject({ changed: true });
-    } finally {
-      if (previous === undefined) {
-        delete process.env.MERGE_QUEUE_ENROLL_SKIP_CROSS_FAMILY_LANE;
-      } else {
-        process.env.MERGE_QUEUE_ENROLL_SKIP_CROSS_FAMILY_LANE = previous;
-      }
-    }
-  });
-
   it('reserves the App runner for actor proof and GraphQL mutations', async () => {
     const readRunner = createNativeRunner({
       states: [

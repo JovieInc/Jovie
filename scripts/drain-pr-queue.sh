@@ -1739,11 +1739,7 @@ enroll_if_still_eligible() {  # enroll_if_still_eligible <num> [authorized-pr au
   # native-queue-transport:enrollment:start
   if [[ "$MERGE_QUEUE_BACKEND" == "native" ]]; then
     canonical_admission_producer_is_active || return 1
-    _enroll_env=()
-    if [[ "$DRAIN_PROMOTION_MODE" == "controller-repair-only" ]]; then
-      _enroll_env+=(MERGE_QUEUE_ENROLL_SKIP_CROSS_FAMILY_LANE=controller-repair-only)
-    fi
-    if ! enrollment_receipt="$(env "${_enroll_env[@]}" node scripts/merge-queue-backend.mjs enroll "$n" "$head_oid")"; then
+    if ! enrollment_receipt="$(node scripts/merge-queue-backend.mjs enroll "$n" "$head_oid")"; then
       echo "    !! native enrollment/postcondition failed for #$n" >&2
       if ! dequeue_strict "$n"; then
         echo "    !! CRITICAL: could not compensate unproven native enrollment for #$n" >&2

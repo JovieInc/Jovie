@@ -1641,8 +1641,9 @@ export async function enrollPullRequest({
   const before = await readPullRequestQueueState(stateOptions);
   const { assertEnrollCandidateForEnqueue } = await importEnrollAssertions();
   const skipCrossFamilyLane =
+    process.env.DRAIN_PROMOTION_MODE === 'controller-repair-only' ||
     process.env.MERGE_QUEUE_ENROLL_SKIP_CROSS_FAMILY_LANE ===
-    'controller-repair-only';
+      'controller-repair-only';
   await assertEnrollCandidateForEnqueue(
     before,
     expectedHead,
