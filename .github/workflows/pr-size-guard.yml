@@ -221,9 +221,11 @@ jobs:
             echo "need_receipt=0" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          trap 'unset AUTH_HEADER GH_TOKEN' EXIT
           export GIT_CONFIG_COUNT=2 \
             GIT_CONFIG_KEY_0=http.https://github.com/.extraheader \
-            GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
+            GIT_CONFIG_VALUE_0="$AUTH_HEADER" \
             GIT_CONFIG_KEY_1=core.hooksPath \
             GIT_CONFIG_VALUE_1=/dev/null \
             GIT_TERMINAL_PROMPT=0 \
