@@ -141,6 +141,9 @@ export async function emitFactoryFailure(
  * the existing Linear remediation store if the miss remains (CAMT-90).
  *
  * api-budget: github-actions-token 4/hr - one dispatch per stale shipping-slo source
+ *
+ * @param {string} workflow
+ * @param {{ repo?: string, run?: typeof runGh }} [options]
  */
 export async function dispatchWorkflow(workflow, { repo, run = runGh } = {}) {
   if (!workflow) return { ok: false, reason: 'no_workflow' };
@@ -155,13 +158,22 @@ export async function dispatchWorkflow(workflow, { repo, run = runGh } = {}) {
   };
 }
 
+/**
+ * @param {{
+ *   repoRoot: string,
+ *   now?: number,
+ *   dispatch?: typeof dispatchWorkflow,
+ *   emit?: typeof emitFactoryFailure,
+ *   env?: NodeJS.ProcessEnv,
+ * }} options
+ */
 export async function healAndEmit({
   repoRoot,
   now = Date.now(),
   dispatch = dispatchWorkflow,
   emit = emitFactoryFailure,
   env = process.env,
-} = {}) {
+}) {
   const stale = staleNamedMetrics(repoRoot, { now });
   if (stale.length === 0) {
     return { ok: true, action: 'fresh', stale: [], healed: [], emitted: [] };
