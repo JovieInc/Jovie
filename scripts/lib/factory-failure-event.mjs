@@ -1,6 +1,10 @@
 /** Fail-loudly event seam (CAMT-87 / CAMT-90). Linear remediations stay the one store. */
 import { runGh } from '../../packages/api-client/gh.ts';
 import {
+  applyCostForecasts,
+  costMetricSeeds,
+} from './factory-cost-ratchets.mjs';
+import {
   detectRedFlags,
   handleRedFlags,
 } from './factory-projection-red-flag.mjs';
@@ -189,7 +193,11 @@ export async function healAndEmit({
   founderQueue = [],
 }) {
   const stale = staleOverride ?? staleNamedMetrics(repoRoot, { now });
-  const registry = attachForecasts(loadRegistry(repoRoot), repoRoot, now);
+  const previous = loadRegistry(repoRoot);
+  const registry = applyCostForecasts(
+    attachForecasts(previous, repoRoot, now),
+    costMetricSeeds(repoRoot, new Date(now).toISOString(), previous)
+  );
   const misses = projectedMisses(registry);
   const flags = detectRedFlags(registry, loadHistory(repoRoot), now);
   if (stale.length === 0 && misses.length === 0 && flags.length === 0) {

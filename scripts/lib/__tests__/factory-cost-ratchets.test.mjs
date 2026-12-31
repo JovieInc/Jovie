@@ -5,6 +5,7 @@ import {
   costMetricSeeds,
   costRedFlag,
   lockCostLevel,
+  shrinkOnlyCeiling,
 } from '../factory-cost-ratchets.mjs';
 import {
   COST_METRIC_IDS,
@@ -92,6 +93,7 @@ describe('factory cost ratchets', () => {
   });
 
   it('locks a landed cut shrink-only and leaves spend caps unchanged', () => {
+    expect(shrinkOnlyCeiling(498579, 650000)).toBe(498579);
     expect(lockCostLevel(null, 136.7)).toEqual({ ok: true, ceiling: 136.7 });
     expect(lockCostLevel(136.7, 120)).toEqual({ ok: true, ceiling: 120 });
     expect(lockCostLevel(120, 130).ok).toBe(false);
