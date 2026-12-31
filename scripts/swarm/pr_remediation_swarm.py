@@ -745,8 +745,9 @@ def cmd_agent(a) -> int:
     """Run opencode with no shell, no key in its env (provider key is read from a file outside the
     checkout), and a hard stop when the running cost passes the per-attempt cap."""
     plan = json.loads(Path(a.plan).read_text())
-    import agents_kill_switch
-    if agents_kill_switch.agents_stopped():
+    import lifecycle
+
+    if lifecycle.agents_stopped():
         Path(a.key_file).unlink(missing_ok=True)
         plan.update(outcome="gave-up", reason="agents-stopped")
         Path(a.plan).write_text(json.dumps(plan))

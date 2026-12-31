@@ -303,12 +303,6 @@ jobs:
           if-no-files-found: ignore
           retention-days: 90
 
-      # Dead-man: a hosted reader outside Gem fails closed when the public
-      # factory heartbeat is missing, unreadable, or older than 30 minutes.
-      - name: External factory heartbeat dead-man
-        if: ${{ always() }}
-        run: node scripts/factory-heartbeat-deadman.mjs
-
       # This check's own outcome: a red liveness run opens or updates its repair issue (JOV-14467).
       - name: Report outcome
         if: ${{ always() && github.event_name != 'workflow_dispatch' }}

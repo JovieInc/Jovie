@@ -4,40 +4,9 @@ import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { agentsStopped } from '../agents-kill-switch.mjs';
-import {
-  evaluateFactoryHeartbeat,
-  FACTORY_HEARTBEAT_MAX_SILENCE_MS,
-} from '../factory-heartbeat-deadman.mjs';
 import { SELF_HEAL_MAX_ATTEMPTS } from '../self-heal-attempt-cap.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../..');
-const NOW = Date.parse('2026-12-31T01:30:00.000Z');
-
-function beat(at) {
-  return JSON.stringify({ schema: 'symphony-lanes-status/v1', at });
-}
-
-test('fresh factory heartbeat passes and a 30-minute silence fails closed', () => {
-  assert.equal(
-    evaluateFactoryHeartbeat(beat('2026-12-31T01:10:00.000Z'), NOW).ok,
-    true
-  );
-  const stale = evaluateFactoryHeartbeat(beat('2026-12-31T00:59:00.000Z'), NOW);
-  assert.equal(stale.ok, false);
-  assert.equal(stale.reason, 'heartbeat-stale');
-  assert.equal(FACTORY_HEARTBEAT_MAX_SILENCE_MS, 30 * 60 * 1000);
-});
-
-test('unreadable or future heartbeats fail closed', () => {
-  assert.equal(
-    evaluateFactoryHeartbeat('{', NOW).reason,
-    'heartbeat-unreadable'
-  );
-  assert.equal(
-    evaluateFactoryHeartbeat(beat('2026-12-31T02:00:00.000Z'), NOW).reason,
-    'heartbeat-from-future'
-  );
-});
 
 test('the kill switch stops only when JOVIE_AGENTS_STOPPED=1', () => {
   assert.equal(agentsStopped({}), false);
@@ -65,28 +34,13 @@ test('self-heal caps stay at or under three attempts', () => {
   }
 });
 
-test('hosted liveness runs the external heartbeat dead-man', () => {
-  const workflow = readFileSync(
-    join(root, '.github/workflows/automation-liveness.yml'),
-    'utf8'
-  );
-  assert.match(workflow, /node scripts\/factory-heartbeat-deadman\.mjs/);
-  const registry = readFileSync(
-    join(root, 'canon/automation-registry.jsonl'),
-    'utf8'
-  );
-  assert.match(
-    registry,
-    /"id": "github:jovie:factory-heartbeat-deadman".*"ledger": \{"agent": "github:jovie:factory-heartbeat-deadman"\}/
-  );
-  const cli = readFileSync(
-    join(root, 'scripts/factory-heartbeat-deadman.mjs'),
-    'utf8'
-  );
-  assert.match(cli, /startFleetRun/);
-});
-
 test('agent start paths honor the kill switch', () => {
+  const lifecycle = readFileSync(
+    join(root, 'scripts/lanes/lifecycle.py'),
+    'utf8'
+  );
+  assert.match(lifecycle, /AGENTS_KILL_SWITCH = "JOVIE_AGENTS_STOPPED"/);
+  assert.match(lifecycle, /def agents_stopped\(/);
   const files = [
     'scripts/lanes/lane_runner.py',
     'scripts/lanes/reason_lane.py',

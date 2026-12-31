@@ -21,7 +21,13 @@ import time
 
 PROTOCOL = "jovie-lane-lifecycle/v1"
 FD_ENV = "LANES_LIFECYCLE_FD"
+AGENTS_KILL_SWITCH = "JOVIE_AGENTS_STOPPED"
 _active = None
+
+
+def agents_stopped(env: dict[str, str] | None = None) -> bool:
+    source = os.environ if env is None else env
+    return source.get(AGENTS_KILL_SWITCH) == "1"
 
 
 class AdmissionHeld(RuntimeError):
