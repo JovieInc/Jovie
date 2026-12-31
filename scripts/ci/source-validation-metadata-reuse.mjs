@@ -33,17 +33,6 @@ const SECURITY_LABELS = new Set([
   'security-gate:override',
   'security:claimed-external',
 ]);
-const BODY_POLICY_MARKERS = [
-  'jovie-auto-ready',
-  'linear-claim-key',
-  'customer-changelog',
-  'jovie-eyes',
-  'waiver',
-  'Output-check',
-  'gate-change',
-  'JOV-123',
-  '${{ secrets.TEST }}',
-];
 // Every run-proof button codesmith renders today; an unknown one forces a full
 // run until it is added here with a fixture from a real body.
 const buttons = {
@@ -118,20 +107,6 @@ function securityLabelDelta(previousNames, currentNames) {
   return false;
 }
 
-function bodyChangeRequiresFullRun(from, to, number) {
-  if (from === to) return false;
-  const fromOutside = outside(from, number);
-  const toOutside = outside(to, number);
-  if (fromOutside !== null && toOutside !== null && fromOutside === toOutside)
-    return false;
-  if (typeof from === 'string' && typeof to === 'string') {
-    for (const marker of BODY_POLICY_MARKERS) {
-      if (from.includes(marker) !== to.includes(marker)) return true;
-    }
-  }
-  return true;
-}
-
 function metadataEventAllowsReuse(payload) {
   const { action, changes, pull_request: pr } = payload;
   if (action === 'synchronize' || action === 'opened') return false;
@@ -152,13 +127,13 @@ function metadataEventAllowsReuse(payload) {
   if (action === 'edited') {
     const keys = Object.keys(changes ?? {});
     if (keys.length === 0) return false;
+    // Source Validation reads the live PR body in several matrix lanes
+    // (changelog-source-guard, reference pack, brand/docs-first, security-gate).
+    // Any human/bot body edit except the dedicated codesmith footer path above
+    // must run the full suite so those guards see the new text.
+    if (keys.includes('body')) return false;
     if (keys.length === 1 && keys[0] === 'title') return true;
     if (keys.join() === 'title' && changes.title?.from != null) return true;
-    if (keys.includes('body')) {
-      const from = changes.body?.from;
-      if (typeof from !== 'string') return false;
-      return !bodyChangeRequiresFullRun(from, pr.body ?? '', pr.number);
-    }
     return false;
   }
   if (action === 'reopened') return false;
