@@ -110,6 +110,22 @@ type Page = {
     pageInfo: { hasNextPage: boolean; endCursor: string | null };
   };
 };
+
+function scanFailure(error: ApiError) {
+  const admission =
+    error.kind === 'shed'
+      ? [
+          'budget-reserve:requests',
+          'pace:requests',
+          'breaker-probe-in-flight',
+          'breaker-open:secondary-rate-limit',
+          'breaker-open:probe-failed',
+          'breaker-open:transient-failures',
+        ].find(reason => error.message === `linear shed: poll shed (${reason})`)
+      : undefined;
+  return `${error.kind} (${error.status ?? 'no HTTP status'}, ${error.failure ?? admission ?? 'unknown'})`;
+}
+
 async function scan(client: LinearClient) {
   const issues = new Map<string, Issue>();
   let after: string | null = null;
@@ -214,7 +230,7 @@ export async function dispatch(
     if (!scanned) {
       const reason =
         error instanceof ApiError
-          ? `${error.kind} (${error.status ?? 'no HTTP status'}, ${error.failure ?? 'unknown'})`
+          ? scanFailure(error)
           : error instanceof LinearGraphQLError
             ? 'GraphQL error'
             : 'invalid or incomplete response';
