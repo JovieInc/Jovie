@@ -184,7 +184,16 @@ function latestCapyReviewAtOnHead(reviews, headSha) {
   return latest;
 }
 
-/** @param {unknown[]} nodes */
+/**
+ * @param {Array<{
+ *   isResolved?: boolean,
+ *   isOutdated?: boolean,
+ *   comments?: { nodes?: Array<{
+ *     author?: { login?: string },
+ *     originalCommit?: { oid?: string },
+ *   }> },
+ * }> | null | undefined} nodes
+ */
 export function mapGraphqlReviewThreads(nodes) {
   return (nodes ?? []).map(thread => {
     const comment = thread?.comments?.nodes?.[0];
@@ -211,8 +220,9 @@ function capyReviewWaived(input) {
  * @param {{
  *   headSha: string,
  *   comments?: Array<{ body?: string, authorLogin?: string, createdAt?: string, updatedAt?: string }>,
- *   reviews?: Array<{ state?: string, submitted_at?: string, user?: { login?: string }, body?: string }>,
+ *   reviews?: Array<{ state?: string, commit_id?: string, submitted_at?: string, user?: { login?: string }, body?: string }>,
  *   prBody?: string,
+ *   pr?: { body?: string },
  * }} input
  */
 export function crossFamilyReviewInFlight(input) {

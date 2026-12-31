@@ -449,8 +449,8 @@ export async function fixture(
     },
   };
   const previousFetch = globalThis.fetch;
-  const stubCrossFamilyGithubFetch = async (...args) => {
-    const url = String(args[0] ?? '');
+  const stubCrossFamilyGithubFetch = async (input, init) => {
+    const url = String(input ?? '');
     if (
       url.includes('api.github.com') &&
       url.includes('/issues/') &&
@@ -463,9 +463,8 @@ export async function fixture(
       url.includes('/reviews')
     )
       return Response.json([], { status: 200 });
-    return (previousFetch ?? (async () => new Response(null, { status: 204 })))(
-      ...args
-    );
+    if (previousFetch) return previousFetch(input, init);
+    return new Response(null, { status: 204 });
   };
   globalThis.fetch = stackNumber ? stackApi(stack) : stubCrossFamilyGithubFetch;
   await run(
