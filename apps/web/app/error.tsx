@@ -1,19 +1,14 @@
 'use client';
 
-import { SystemBErrorFallback } from '@/components/providers/SystemBErrorFallback';
-import { RECOVERY_COPY } from '@/features/feedback/recovery-contract';
+import { StaleScriptErrorFallback } from '@/components/providers/StaleScriptErrorFallback';
 import type { ErrorProps } from '@/types/common';
 
 export default function RootError({ error, reset }: ErrorProps) {
   return (
-    <SystemBErrorFallback
+    <StaleScriptErrorFallback
+      error={error}
+      reset={reset}
       description='An unexpected error occurred.'
-      digest={error.digest}
-      action={{
-        type: 'button',
-        label: RECOVERY_COPY.retryLabel,
-        onClick: reset,
-      }}
     />
   );
 }

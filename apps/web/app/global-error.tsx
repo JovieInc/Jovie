@@ -2,8 +2,7 @@
 
 import './globals.css';
 import { useEffect } from 'react';
-import { SystemBErrorFallback } from '@/components/providers/SystemBErrorFallback';
-import { RECOVERY_COPY } from '@/features/feedback/recovery-contract';
+import { StaleScriptErrorFallback } from '@/components/providers/StaleScriptErrorFallback';
 
 /**
  * Global error page for Next.js App Router.
@@ -42,14 +41,10 @@ export default function GlobalError({
       </head>
       <body className='system-b-error-fallback-body'>
         <main>
-          <SystemBErrorFallback
+          <StaleScriptErrorFallback
+            error={error}
+            reset={reset}
             description='An unexpected error occurred.'
-            digest={error.digest}
-            action={{
-              type: 'button',
-              label: RECOVERY_COPY.retryLabel,
-              onClick: reset,
-            }}
           />
         </main>
       </body>

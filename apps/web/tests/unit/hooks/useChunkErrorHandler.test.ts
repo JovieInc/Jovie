@@ -45,6 +45,7 @@ describe('useChunkErrorHandler', () => {
     });
     // Default: fetchBuildInfo resolves with a known buildId
     mockFetchBuildInfo.mockResolvedValue({ buildId: 'abc123' });
+    sessionStorage.clear();
   });
 
   afterEach(() => {
@@ -126,7 +127,8 @@ describe('useChunkErrorHandler', () => {
         url: 'http://localhost:3000/test',
       },
     });
-    expect(mockToast.warning).toHaveBeenCalledTimes(1);
+    expect(mockReload).toHaveBeenCalledTimes(1);
+    expect(mockToast.warning).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -135,14 +137,28 @@ describe('useChunkErrorHandler', () => {
     'Loading CSS chunk abc failed',
     "Couldn't find required dependency",
     'Failed to fetch dynamically imported module /foo.js',
-    'UnrecognizedActionError: Server Action "005a331209a8ea5b575bfbb0957bc1531f71788fae" was not found on the server.',
-  ])('detects chunk error pattern: "%s"', async message => {
+  ])('reloads once for chunk error pattern: "%s"', async message => {
     renderHook(() => useChunkErrorHandler());
 
     dispatchErrorEvent(new Error(message));
     await flushPromises();
 
     expect(mockCaptureException).toHaveBeenCalled();
+    expect(mockReload).toHaveBeenCalledTimes(1);
+    expect(mockToast.warning).not.toHaveBeenCalled();
+  });
+
+  it('does not auto-reload a missing server action', async () => {
+    renderHook(() => useChunkErrorHandler());
+
+    dispatchErrorEvent(
+      new Error(
+        'UnrecognizedActionError: Server Action "005a331209a8ea5b575bfbb0957bc1531f71788fae" was not found on the server.'
+      )
+    );
+    await flushPromises();
+
+    expect(mockReload).not.toHaveBeenCalled();
     expect(mockToast.warning).toHaveBeenCalled();
   });
 
@@ -201,15 +217,8 @@ describe('useChunkErrorHandler', () => {
     dispatchErrorEvent(new Error('Loading chunk 1 failed'));
     await flushPromises();
 
-    expect(mockToast.warning).toHaveBeenCalledWith(
-      'The app has been updated',
-      expect.objectContaining({
-        id: 'chunk-error',
-        duration: Infinity,
-        description: 'Please refresh to continue.',
-        action: expect.objectContaining({ label: 'Refresh' }),
-      })
-    );
+    expect(mockReload).toHaveBeenCalledTimes(1);
+    expect(mockToast.warning).not.toHaveBeenCalled();
   });
 
   it('shows generic fallback message when version info is unknown', async () => {
@@ -253,13 +262,16 @@ describe('useChunkErrorHandler', () => {
     dispatchErrorEvent(new ReferenceError('useState is not defined'));
     await flushPromises();
 
-    // Toast shown only once
+    // First chunk error reloads. The later chunk error and the reference
+    // error show one toast, because the build already used its reload.
+    expect(mockReload).toHaveBeenCalledTimes(1);
     expect(mockToast.warning).toHaveBeenCalledTimes(1);
     // But Sentry should capture each chunk error (deployment ref errors excluded)
     expect(mockCaptureException).toHaveBeenCalledTimes(2);
   });
 
   it('triggers window.location.reload when refresh action is clicked', async () => {
+    mockFetchBuildInfo.mockResolvedValue({ buildId: 'unknown' });
     renderHook(() => useChunkErrorHandler());
 
     dispatchErrorEvent(new Error('Loading chunk 1 failed'));
@@ -282,7 +294,8 @@ describe('useChunkErrorHandler', () => {
     await flushPromises();
 
     expect(mockCaptureException).toHaveBeenCalled();
-    expect(mockToast.warning).toHaveBeenCalled();
+    expect(mockReload).toHaveBeenCalledTimes(1);
+    expect(mockToast.warning).not.toHaveBeenCalled();
   });
 
   it('handles unhandled promise rejections with deployment reference errors', async () => {

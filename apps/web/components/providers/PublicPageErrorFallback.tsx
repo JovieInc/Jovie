@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { RECOVERY_COPY } from '@/features/feedback/recovery-contract';
 import { captureErrorInSentry } from '@/lib/errors/capture';
+import { reloadOnceForStaleScript } from '@/lib/errors/stale-script-recovery';
 import { SystemBErrorFallback } from './SystemBErrorFallback';
 
 interface PublicPageErrorFallbackProps {
@@ -19,6 +20,7 @@ export function PublicPageErrorFallback({
   useEffect(() => {
     console.error(`[${context} Error]`, error);
     captureErrorInSentry(error, context, { digest: error.digest });
+    void reloadOnceForStaleScript(error);
   }, [context, error]);
 
   return (

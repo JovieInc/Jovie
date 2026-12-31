@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { toast } from '@/components/feedback';
 import { CHUNK_LOAD_ERROR_PATTERNS } from '@/lib/errors/deployment-skew';
+import { reloadOnceForStaleScript } from '@/lib/errors/stale-script-recovery';
 import { captureException } from '@/lib/sentry/client-lite';
 import { fetchBuildInfo } from './useVersionMonitor';
 
@@ -127,6 +128,12 @@ export function useChunkErrorHandler() {
             url: globalThis.location.href,
           },
         });
+      }
+
+      // One automatic reload for a missing script or chunk. A second failure,
+      // a blocked store, or unsaved input falls through to the refresh toast.
+      if (isChunkError && (await reloadOnceForStaleScript(error))) {
+        return;
       }
 
       // Only show notification once per session

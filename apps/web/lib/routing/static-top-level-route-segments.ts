@@ -110,6 +110,7 @@ export const STATIC_TOP_LEVEL_ROUTE_SEGMENTS: ReadonlySet<string> = new Set([
   'solutions',
   'spinner-test',
   'spinner-white.png',
+  'stale-script-recovery.js',
   'start',
   'support',
   'sw.js',

@@ -23,6 +23,7 @@ const CANONICAL_PRESENTER_SOURCES = [
   'components/features/feedback/PageErrorState.tsx',
   'app/error.tsx',
   'app/global-error.tsx',
+  'components/providers/StaleScriptErrorFallback.tsx',
 ] as const;
 
 function readSource(relativePath: string): string {
