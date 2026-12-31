@@ -8,7 +8,7 @@ import test from 'node:test';
 import {
   collectNewFiles,
   evaluateViolations,
-  isAuditedPath,
+  isCandidatePath,
   main,
   parseNewFiles,
   schedulerIdsFromJson,
@@ -16,9 +16,12 @@ import {
 
 const ids = (...values) => new Set(values);
 
-test('a new file under an audited prefix fails', () => {
+test('a new orchestration file under an audited prefix fails', () => {
   const errors = evaluateViolations({
+    root: process.cwd(),
     newFiles: ['scripts/ovie-factory/new-dispatch.mts'],
+    headRef: 'HEAD',
+    exceptionPaths: new Set(),
     baseSchedulerIds: ids('gem:lanes-tick'),
     headSchedulerIds: ids('gem:lanes-tick'),
   });
@@ -26,15 +29,30 @@ test('a new file under an audited prefix fails', () => {
   assert.match(errors[0], /scripts\/ovie-factory\/new-dispatch\.mts/);
 });
 
+test('a new resilience helper under backlog-orchestrator passes', () => {
+  const errors = evaluateViolations({
+    root: process.cwd(),
+    newFiles: ['scripts/backlog-orchestrator/triage-sweep-resilience.mjs'],
+    headRef: 'HEAD',
+    exceptionPaths: new Set(),
+    baseSchedulerIds: ids('gem:lanes-tick'),
+    headSchedulerIds: ids('gem:lanes-tick'),
+  });
+  assert.equal(errors.length, 0);
+});
+
 test('a new dispatcher, queue, or controller outside those prefixes still fails', () => {
   for (const file of [
     'scripts/merge-queue-intake.mjs',
     '.github/workflows/cross-family-enroll-hold.yml',
-    'workers/new-cron-hub/wrangler.toml',
+    'scripts/hostops/new-production-controller.mjs',
     'apps/web/scripts/overnight-qa-controller.ts',
   ]) {
     const errors = evaluateViolations({
+      root: process.cwd(),
       newFiles: [file],
+      headRef: 'HEAD',
+      exceptionPaths: new Set(),
       baseSchedulerIds: ids(),
       headSchedulerIds: ids(),
     });
@@ -44,7 +62,10 @@ test('a new dispatcher, queue, or controller outside those prefixes still fails'
 
 test('editing an existing audited file is not a new file', () => {
   const errors = evaluateViolations({
+    root: process.cwd(),
     newFiles: [],
+    headRef: 'HEAD',
+    exceptionPaths: new Set(),
     baseSchedulerIds: ids('gem:lanes-tick'),
     headSchedulerIds: ids('gem:lanes-tick'),
   });
@@ -53,7 +74,10 @@ test('editing an existing audited file is not a new file', () => {
 
 test('deleting or shrinking the scheduler registry passes', () => {
   const errors = evaluateViolations({
+    root: process.cwd(),
     newFiles: [],
+    headRef: 'HEAD',
+    exceptionPaths: new Set(),
     baseSchedulerIds: ids('gem:lanes-tick', 'mac:ops-tick'),
     headSchedulerIds: ids('gem:lanes-tick'),
   });
@@ -62,7 +86,10 @@ test('deleting or shrinking the scheduler registry passes', () => {
 
 test('a new scheduler registry id fails', () => {
   const errors = evaluateViolations({
+    root: process.cwd(),
     newFiles: [],
+    headRef: 'HEAD',
+    exceptionPaths: new Set(),
     baseSchedulerIds: ids('gem:lanes-tick'),
     headSchedulerIds: ids('gem:lanes-tick', 'cloudflare:new-hub'),
   });
@@ -70,17 +97,18 @@ test('a new scheduler registry id fails', () => {
   assert.match(errors[0], /cloudflare:new-hub/);
 });
 
-test('product clocks, UI controllers, tests, and this guard stay out of scope', () => {
+test('product clocks, UI controllers, tests, docs, and this guard stay out of scope', () => {
   for (const file of [
     'apps/web/lib/ingestion/scheduler.ts',
     'apps/web/app/api/cron/queue-tick/route.ts',
     'scripts/skill-evals/schedule.mjs',
     'scripts/lanes/lane_runner.test.py',
+    'scripts/lanes/README.md',
     'scripts/owned-orchestration-growth-guard.mjs',
     'scripts/owned-orchestration-growth-guard.contract.test.mjs',
     'apps/web/components/QueueController.tsx',
   ]) {
-    assert.equal(isAuditedPath(file), false, file);
+    assert.equal(isCandidatePath(file), false, file);
   }
 });
 
