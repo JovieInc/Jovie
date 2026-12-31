@@ -10686,7 +10686,7 @@ def release_paths(repo: Path, revision: str) -> list[str]:
     ops/registry/third-party-grants.jsonl on 2026-10-28) made every later update refuse with
     release-bundle-incomplete for good, because the old updater could never install the release
     that no longer lists it. Missing extras and tests drop out of the bundle; scripts/lanes is mandatory."""
-    wanted = sorted({"scripts/lanes", *RELEASE_EXTRAS, *LANE_TESTS, *release_closure.referenced_runtime_files(repo)})
+    wanted = sorted({"scripts/lanes", *RELEASE_EXTRAS, *LANE_TESTS, *release_closure.referenced_runtime_files(repo, revision)})
     listing = subprocess.run(["git", "ls-tree", "--name-only", revision, "--", *wanted], cwd=repo,
                              capture_output=True, text=True)
     present = set(listing.stdout.splitlines())

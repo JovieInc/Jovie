@@ -3,12 +3,13 @@
 A release self-test runs inside scripts/lanes plus RELEASE_EXTRAS. A lanes
 module that launches a repo file outside that set passes in the checkout and
 fails only in the merge group (JOV-18537: ci_pr_class.py runs
-scripts/lib/ci-pr-class.mjs). Derive those files from the lanes sources so the
-bundle cannot drift, and name any runtime file the staged set left out.
+scripts/lib/ci-pr-class.mjs). Derive those files from the release revision so a
+stale host checkout cannot drop a Path load or .mjs import that exists on main.
 """
 from __future__ import annotations
 
 import re
+import subprocess
 from pathlib import Path
 
 PATH_JOIN = re.compile(
@@ -16,6 +17,10 @@ PATH_JOIN = re.compile(
 )
 JOIN_PART = re.compile(r"""['"]([^'"]+)['"]""")
 NODE_IMPORT = re.compile(r"""(?m)(?:\bfrom\s*|^\s*import\s+)['"](\.{1,2}/[^'"]+)['"]""")
+
+
+def _git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True)
 
 
 def _lane_python(root: Path) -> list[Path]:
@@ -29,47 +34,101 @@ def _lane_python(root: Path) -> list[Path]:
     )
 
 
-def _join_from_file(path: Path, root: Path, parents: int, parts: list[str]) -> str | None:
-    base = path.resolve().parents[parents]
-    target = base.joinpath(*parts)
-    try:
-        relative = target.resolve().relative_to(root.resolve()).as_posix()
-    except ValueError:
+def _join_relative(file_relative: str, parents: int, parts: list[str]) -> str | None:
+    base = Path(file_relative).parents[parents]
+    target = base.joinpath(*parts).as_posix()
+    if target.startswith("../") or target == "..":
         return None
-    return relative if target.is_file() else None
+    return target
 
 
-def referenced_runtime_files(root: Path) -> set[str]:
-    """Repo files lanes modules load, plus the Node import closure of those files."""
-    root = Path(root)
-    found: set[str] = set()
-    for path in _lane_python(root):
-        text = path.read_text(encoding="utf-8")
+def _join_from_file(path: Path, root: Path, parents: int, parts: list[str]) -> str | None:
+    relative = _join_relative(path.resolve().relative_to(root.resolve()).as_posix(), parents, parts)
+    if relative and (root / relative).is_file():
+        return relative
+    return None
+
+
+def _resolve_import(from_relative: str, spec: str) -> str | None:
+    parts: list[str] = []
+    for part in (Path(from_relative).parent / spec).parts:
+        if part in ("", "."):
+            continue
+        if part == "..":
+            if not parts:
+                return None
+            parts.pop()
+            continue
+        parts.append(part)
+    return "/".join(parts) if parts else None
+
+
+def _strip_js(code: str) -> str:
+    code = re.sub(r"/\*.*?\*/", "", code, flags=re.DOTALL)
+    return re.sub(r"//.*$", "", code, flags=re.MULTILINE)
+
+
+def _collect(found: set[str], sources: list[tuple[str, str]], read, exists) -> set[str]:
+    for relative, text in sources:
         for parents, joined in PATH_JOIN.findall(text):
-            relative = _join_from_file(path, root, int(parents), JOIN_PART.findall(joined))
-            if relative:
-                found.add(relative)
+            target = _join_relative(relative, int(parents), JOIN_PART.findall(joined))
+            if target and exists(target):
+                found.add(target)
     pending = [name for name in found if name.endswith((".mjs", ".js"))]
     seen = set(pending)
     while pending:
         relative = pending.pop()
-        source = root / relative
-        if not source.is_file():
+        code = read(relative)
+        if code is None:
             continue
-        code = re.sub(r"/\*.*?\*/", "", source.read_text(encoding="utf-8"), flags=re.DOTALL)
-        code = re.sub(r"//.*$", "", code, flags=re.MULTILINE)
-        for spec in NODE_IMPORT.findall(code):
-            resolved = (source.parent / spec).resolve()
-            try:
-                child = resolved.relative_to(root.resolve()).as_posix()
-            except ValueError:
-                continue
-            if resolved.is_file() and child not in seen:
+        for spec in NODE_IMPORT.findall(_strip_js(code)):
+            child = _resolve_import(relative, spec)
+            if child and exists(child) and child not in seen:
                 seen.add(child)
                 found.add(child)
                 if child.endswith((".mjs", ".js")):
                     pending.append(child)
     return {name for name in found if not name.startswith("scripts/lanes/")}
+
+
+def referenced_runtime_files(root: Path, revision: str | None = None) -> set[str]:
+    """Repo files lanes modules load, plus the Node import closure of those files.
+
+    With `revision`, read lanes sources and imported modules from that git
+    revision. The host working tree may lag origin/main.
+    """
+    root = Path(root)
+    if revision is None:
+        sources = []
+        for path in _lane_python(root):
+            sources.append((path.relative_to(root).as_posix(), path.read_text(encoding="utf-8")))
+
+        def read(relative: str) -> str | None:
+            path = root / relative
+            return path.read_text(encoding="utf-8") if path.is_file() else None
+
+        def exists(relative: str) -> bool:
+            return (root / relative).is_file()
+
+        return _collect(set(), sources, read, exists)
+
+    listing = _git(root, "ls-tree", "-r", "--name-only", revision, "--", "scripts/lanes")
+    sources = []
+    for relative in listing.stdout.splitlines():
+        if not relative.endswith(".py") or "__pycache__" in relative.split("/"):
+            continue
+        shown = _git(root, "show", f"{revision}:{relative}")
+        if shown.returncode == 0:
+            sources.append((relative, shown.stdout))
+
+    def read(relative: str) -> str | None:
+        shown = _git(root, "show", f"{revision}:{relative}")
+        return shown.stdout if shown.returncode == 0 else None
+
+    def exists(relative: str) -> bool:
+        return _git(root, "cat-file", "-e", f"{revision}:{relative}").returncode == 0
+
+    return _collect(set(), sources, read, exists)
 
 
 def unstaged_runtime_files(root: Path, extras: list[str] | tuple[str, ...]) -> list[str]:
