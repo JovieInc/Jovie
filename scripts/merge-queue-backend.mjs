@@ -1640,11 +1640,19 @@ export async function enrollPullRequest({
   };
   const before = await readPullRequestQueueState(stateOptions);
   const { assertEnrollCandidateForEnqueue } = await importEnrollAssertions();
-  await assertEnrollCandidateForEnqueue(before, expectedHead, {
-    ...assertionDeps,
-    runner,
-    repository,
-  });
+  const skipCrossFamilyLane =
+    process.env.MERGE_QUEUE_ENROLL_SKIP_CROSS_FAMILY_LANE ===
+    'controller-repair-only';
+  await assertEnrollCandidateForEnqueue(
+    before,
+    expectedHead,
+    {
+      ...assertionDeps,
+      runner,
+      repository,
+    },
+    { skipCrossFamilyLane }
+  );
   if (enrollmentPostcondition(before, expectedHead)) {
     await proveCanonicalMembership({
       ...stateOptions,

@@ -4026,6 +4026,9 @@ JSON
                 fi
                 if [[ "$1 $2" == "pr view" && " $* " == *" --json files "* ]]; then echo '["scripts/drain-pr-queue.sh"]'; exit 0; fi
                 if [[ "$1 $2" == "pr view" ]]; then echo '{{"state":"OPEN","isDraft":false,"mergeable":"MERGEABLE","labels":[],"headRefOid":"{head}","baseRefName":"main","body":""}}'; exit 0; fi
+                if [[ "$1" == api && "$2" == *"/issues/"*"/comments"* ]]; then
+                  echo '[]'; exit 0
+                fi
                 if [[ "$1" == api && "$2" == *"/pulls/904/reviews"* ]]; then
                   review_body=$(printf '%s' '{body}' | base64 --decode)
                   jq -nc --arg body "$review_body" --arg head "$head" '[[{{id:17219,state:"APPROVED",commit_id:$head,author_association:"MEMBER",user:{{login:"trusted-reviewer"}},body:$body}}]]'; exit 0
@@ -4063,6 +4066,9 @@ JSON
                   if [[ "$args" == *"MergeQueueOpenPullRequestStates"* ]]; then state=$(state_json); jq -nc --argjson state "$state" '{{data:{{repository:{{pullRequests:{{nodes:[$state],pageInfo:{{hasNextPage:false}}}}}}}}}}'; exit 0; fi
                   if [[ "$args" == *"MergeQueueBranchProtection"* ]]; then echo '{{"data":{{"repository":{{"ref":{{"name":"main","branchProtectionRule":null}}}}}}}}'; exit 0; fi
                   if [[ "$args" == *"MergeQueueLiveConfiguration"* ]]; then echo '{{"data":{{"repository":{{"mergeQueue":{{"configuration":{{"checkResponseTimeout":1200,"maximumEntriesToBuild":1,"maximumEntriesToMerge":10,"mergeMethod":"SQUASH","minimumEntriesToMerge":1,"minimumEntriesToMergeWaitTime":0}}}}}}}}}}'; exit 0; fi
+                  if [[ "$args" == *"reviewThreads"* ]]; then
+                    echo '{{"data":{{"repository":{{"pullRequest":{{"reviewThreads":{{"nodes":[]}}}}}}}}}}'; exit 0
+                  fi
                 fi
                 echo "unexpected gh args: $*" >&2; exit 2
                 """
