@@ -8,7 +8,13 @@ A merged PR counts as clean only when both hold:
    model.
 2. It is not reverted, and no fix-forward PR references it within 72 hours.
 
-Unreviewed merges are unverified. They do not count as clean. Optimizing
+A merge younger than 72 hours is **pending** (with `maturesAt`), even when a
+qualifying post-merge APPROVE exists. **Clean rate** uses matured merges in the
+denominator only; a rolling 24h window usually has zero clean merges.
+
+Post-merge reviews count only from known non-builder model families (not Grok /
+unknown models). Unreviewed mature merges are unverified. They do not count as
+clean. Optimizing
 merges/hour must not hide a falling clean rate.
 
 ## Existing flow

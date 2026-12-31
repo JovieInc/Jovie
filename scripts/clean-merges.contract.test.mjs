@@ -3,32 +3,58 @@ import test from 'node:test';
 import {
   buildReport,
   classifyMerge,
+  FIX_FORWARD_WINDOW_HOURS,
   findFixForwards,
+  isMergeMature,
   isQualifyingReview,
+  maturityAtMs,
   parsePostMergeReview,
   summarizeWindow,
 } from './lib/clean-merges.mjs';
 
 const H = 3600;
 const mergeSha = '696ef4a2e744a95f63302444610de1f50dbf92cd';
+const mergedAt = '2026-12-30T04:05:26Z';
 
-test('unreviewed merges stay unverified and do not count as clean', () => {
+test('unreviewed mature merges stay unverified and do not count as clean', () => {
+  const matureNow = maturityAtMs(mergedAt) + 60_000;
   const row = classifyMerge({
     pr: 1,
     mergeSha,
-    mergedAt: '2026-12-30T04:05:26Z',
+    mergedAt,
     builderFamily: 'xai',
     reviews: [],
     fixForwards: [],
+    nowMs: matureNow,
   });
   assert.equal(row.verdict, 'unverified');
-  const summary = summarizeWindow([row], 24);
+  const summary = summarizeWindow([row], 24, matureNow);
   assert.equal(summary.clean, 0);
+  assert.equal(summary.pending, 0);
+  assert.equal(summary.matured, 1);
+  assert.equal(summary.cleanRate, 0);
   assert.equal(summary.cleanMergesPerHour, 0);
   assert.equal(summary.mergesPerHour, Number((1 / 24).toFixed(3)));
 });
 
-test('a Neon APPROVE of the merge commit is clean when the builder is not google', () => {
+test('unreviewed merges younger than 72h are pending with maturesAt', () => {
+  const youngNow =
+    Date.parse(mergedAt) + (FIX_FORWARD_WINDOW_HOURS - 1) * H * 1000;
+  const row = classifyMerge({
+    pr: 1,
+    mergeSha,
+    mergedAt,
+    builderFamily: 'xai',
+    reviews: [],
+    fixForwards: [],
+    nowMs: youngNow,
+  });
+  assert.equal(row.verdict, 'pending');
+  assert.equal(row.maturesAt, new Date(maturityAtMs(mergedAt)).toISOString());
+  assert.equal(isMergeMature(mergedAt, youngNow), false);
+});
+
+test('a Neon APPROVE is pending until fix-forward window matures', () => {
   const review = parsePostMergeReview(
     {
       createdAt: '2026-12-30T05:56:52Z',
@@ -39,21 +65,38 @@ test('a Neon APPROVE of the merge commit is clean when the builder is not google
         '- **Verdict:** `APPROVE`',
       ].join('\n'),
     },
-    { mergeSha, mergedAt: '2026-12-30T04:05:26Z' }
+    { mergeSha, mergedAt }
   );
   assert.equal(isQualifyingReview(review, 'xai'), true);
-  const row = classifyMerge({
+
+  const justUnder = maturityAtMs(mergedAt) - 60_000;
+  const pending = classifyMerge({
     pr: 30266,
     mergeSha,
-    mergedAt: '2026-12-30T04:05:26Z',
+    mergedAt,
     builderFamily: 'xai',
     reviews: [review],
     fixForwards: [],
+    nowMs: justUnder,
   });
-  assert.equal(row.verdict, 'clean');
+  assert.equal(pending.verdict, 'pending');
+  assert.equal(pending.reason, 'awaiting-fix-forward-window');
+
+  const justOver = maturityAtMs(mergedAt) + 60_000;
+  const clean = classifyMerge({
+    pr: 30266,
+    mergeSha,
+    mergedAt,
+    builderFamily: 'xai',
+    reviews: [review],
+    fixForwards: [],
+    nowMs: justOver,
+  });
+  assert.equal(clean.verdict, 'clean');
+  assert.equal(clean.reason, 'qualifying-approve-matured');
 });
 
-test('a Grok review does not qualify, and a 72h fix-forward makes the origin unclean', () => {
+test('a Grok review does not qualify, and unknown reviewer families never qualify', () => {
   const grok = parsePostMergeReview(
     {
       createdAt: '2026-12-30T15:44:19Z',
@@ -66,6 +109,19 @@ test('a Grok review does not qualify, and a 72h fix-forward makes the origin unc
   );
   assert.equal(isQualifyingReview(grok, 'google'), false);
 
+  const unknown = parsePostMergeReview(
+    {
+      createdAt: '2026-12-30T16:00:00Z',
+      body: [
+        '<!-- cross-family-review/v1 {"verdict":"APPROVE","head":"696ef4a2e744a95f63302444610de1f50dbf92cd","reviewer_model":"not-a-real-model-9000","family":"not-a-real-model-9000"} -->',
+      ].join('\n'),
+    },
+    { mergeSha, mergedAt }
+  );
+  assert.equal(isQualifyingReview(unknown, 'xai'), false);
+});
+
+test('a 72h fix-forward makes the origin unclean immediately', () => {
   const merges = [
     {
       pr: 30278,
@@ -88,12 +144,13 @@ test('a Grok review does not qualify, and a 72h fix-forward makes the origin unc
     mergedAt: '2026-12-30T12:38:03Z',
     reviews: [],
     fixForwards: forwards,
+    nowMs: maturityAtMs('2026-12-30T12:38:03Z') + 60_000,
   });
   assert.equal(row.verdict, 'unclean');
   assert.equal(row.reason, 'fix-forward');
 });
 
-test('stacked feature slices are not fix-forwards, and rates cover 24h and 7d', () => {
+test('stacked feature slices are not fix-forwards; 24h window is all pending', () => {
   const nowMs = Date.parse('2026-12-30T19:20:00Z');
   const report = buildReport({
     nowMs,
@@ -120,6 +177,8 @@ test('stacked feature slices are not fix-forwards, and rates cover 24h and 7d', 
   });
   assert.equal(report.h24.merges, 2);
   assert.equal(report.h24.unclean, 0);
-  assert.equal(report.h24.unverified, 2);
+  assert.equal(report.h24.pending, 2);
+  assert.equal(report.h24.clean, 0);
+  assert.equal(report.h24.cleanRate, null);
   assert.equal(report.d7.mergesPerHour, Number((2 / 168).toFixed(3)));
 });

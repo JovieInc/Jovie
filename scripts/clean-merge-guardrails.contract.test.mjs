@@ -31,6 +31,10 @@ test('escaped clean-merge classes keep an earliest-layer regression guard', () =
   );
   assert.match(
     read('scripts/clean-merges.contract.test.mjs'),
-    /unreviewed merges stay unverified and do not count as clean/
+    /unreviewed mature merges stay unverified and do not count as clean/
+  );
+  assert.match(
+    read('scripts/clean-merges.contract.test.mjs'),
+    /pending until fix-forward window matures/
   );
 });

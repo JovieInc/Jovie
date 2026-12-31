@@ -6,7 +6,10 @@
  *    the builder's, finds no real issue.
  * 2. It is not reverted, and no fix-forward PR references it within 72 hours.
  *
- * Unreviewed merges stay unverified. They never count as clean.
+ * The fix-forward window must close before a merge is clean: younger than 72h
+ * merges with a qualifying APPROVE stay pending until `maturesAt`.
+ *
+ * Unreviewed merges stay unverified after maturity. They never count as clean.
  * Builds on review-escapes linkage, JOV-18433 builder metadata, Capy review
  * receipts, and the existing Neon retrospective merge-commit comments.
  */
@@ -14,6 +17,15 @@ import { modelFamily, parseAgentPrMetadata } from './agent-pr-review.mjs';
 
 export const SCHEMA = 'jovie-clean-merges/v1';
 export const FIX_FORWARD_WINDOW_HOURS = 72;
+
+/** Families that count as an independent post-merge reviewer (not builder / unknown). */
+export const QUALIFYING_REVIEWER_FAMILIES = new Set([
+  'anthropic',
+  'openai',
+  'google',
+  'zai',
+  'moonshotai',
+]);
 export const PR_SUBJECT = /\(#(\d+)\)\s*$/u;
 export const FIX_FORWARD_SUBJECT =
   /^(fix|revert|hotfix|docs)\b|\bfollow-up\b|\bamendments?\b/iu;
@@ -127,9 +139,25 @@ export function parsePostMergeReview(comment, pr = {}) {
 export function isQualifyingReview(review, builderFamily = '') {
   if (!review?.reviewedMerge) return false;
   if (!review.reviewerFamily) return false;
-  if (review.reviewerFamily === 'xai') return false;
+  if (!QUALIFYING_REVIEWER_FAMILIES.has(review.reviewerFamily)) return false;
   if (builderFamily && review.reviewerFamily === builderFamily) return false;
   return true;
+}
+
+/**
+ * @param {string} mergedAt ISO timestamp
+ */
+export function maturityAtMs(mergedAt) {
+  const mergedMs = Date.parse(mergedAt);
+  return mergedMs + FIX_FORWARD_WINDOW_HOURS * 3600 * 1000;
+}
+
+/**
+ * @param {string} mergedAt
+ * @param {number} [nowMs]
+ */
+export function isMergeMature(mergedAt, nowMs = Date.now()) {
+  return nowMs >= maturityAtMs(mergedAt);
 }
 
 /**
@@ -183,9 +211,14 @@ export function findFixForwards(
  *   reviews?: Array<ReturnType<typeof parsePostMergeReview>>,
  *   fixForwards?: Array<{ originPr: number }>,
  *   reverted?: boolean,
+ *   nowMs?: number,
  * }} input
  */
 export function classifyMerge(input) {
+  const nowMs = input.nowMs ?? Date.now();
+  const maturesAt = new Date(maturityAtMs(input.mergedAt)).toISOString();
+  const mature = isMergeMature(input.mergedAt, nowMs);
+
   const reviews = (input.reviews ?? []).filter(Boolean);
   const qualifying = reviews.filter(review =>
     isQualifyingReview(review, input.builderFamily ?? '')
@@ -206,45 +239,84 @@ export function classifyMerge(input) {
         : forwarded
           ? 'fix-forward'
           : 'review-found-issue',
+      maturesAt,
+      mature,
       review: issueReview ?? cleanReview ?? qualifying[0] ?? null,
     };
   }
   if (!cleanReview) {
+    if (!mature) {
+      return {
+        pr: input.pr,
+        verdict: 'pending',
+        reason: reviews.length
+          ? 'awaiting-maturity-or-qualifying-review'
+          : 'awaiting-maturity-and-review',
+        maturesAt,
+        mature,
+        review: null,
+      };
+    }
     return {
       pr: input.pr,
       verdict: 'unverified',
       reason: reviews.length
         ? 'no-qualifying-post-merge-review'
         : 'missing-post-merge-review',
+      maturesAt,
+      mature,
       review: null,
+    };
+  }
+  if (!mature) {
+    return {
+      pr: input.pr,
+      verdict: 'pending',
+      reason: 'awaiting-fix-forward-window',
+      maturesAt,
+      mature,
+      review: cleanReview,
     };
   }
   return {
     pr: input.pr,
     verdict: 'clean',
-    reason: 'qualifying-approve',
+    reason: 'qualifying-approve-matured',
+    maturesAt,
+    mature,
     review: cleanReview,
   };
 }
 
 /**
- * @param {Array<{ verdict: string }>} rows
+ * @param {Array<{ verdict: string, ts?: number, mergedAt?: string, mature?: boolean }>} rows
  * @param {number} hours
+ * @param {number} [nowMs]
  */
-export function summarizeWindow(rows, hours) {
+export function summarizeWindow(rows, hours, nowMs = Date.now()) {
   const merges = rows.length;
+  const pending = rows.filter(row => row.verdict === 'pending').length;
+  const matured = rows.filter(
+    row =>
+      row.mature === true ||
+      (row.mergedAt && isMergeMature(row.mergedAt, nowMs)) ||
+      (row.ts &&
+        nowMs - row.ts * 1000 >= FIX_FORWARD_WINDOW_HOURS * 3600 * 1000)
+  ).length;
   const clean = rows.filter(row => row.verdict === 'clean').length;
   const unclean = rows.filter(row => row.verdict === 'unclean').length;
   const unverified = rows.filter(row => row.verdict === 'unverified').length;
   return {
     hours,
     merges,
+    pending,
+    matured,
     clean,
     unclean,
     unverified,
     mergesPerHour: hours === 0 ? null : Number((merges / hours).toFixed(3)),
     cleanMergesPerHour: hours === 0 ? null : Number((clean / hours).toFixed(3)),
-    cleanRate: merges === 0 ? null : Number((clean / merges).toFixed(4)),
+    cleanRate: matured === 0 ? null : Number((clean / matured).toFixed(4)),
   };
 }
 
@@ -281,6 +353,7 @@ export function buildReport({ merges, nowMs }) {
               `${later.subject}\n${later.body ?? ''}`
             )
         ),
+        nowMs,
       }),
     };
   });
@@ -291,8 +364,8 @@ export function buildReport({ merges, nowMs }) {
     generatedAt: new Date(nowMs).toISOString(),
     windowHours: { h24: 24, d7: 168 },
     fixForwardWindowHours: FIX_FORWARD_WINDOW_HOURS,
-    h24: summarizeWindow(inWindow(24), 24),
-    d7: summarizeWindow(inWindow(168), 168),
+    h24: summarizeWindow(inWindow(24), 24, nowMs),
+    d7: summarizeWindow(inWindow(168), 168, nowMs),
     verdicts: classified
       .filter(row => nowMs - row.ts * 1000 <= 168 * 3600 * 1000)
       .map(row => ({
@@ -301,6 +374,8 @@ export function buildReport({ merges, nowMs }) {
         mergedAt: row.mergedAt,
         verdict: row.verdict,
         reason: row.reason,
+        maturesAt: row.maturesAt,
+        mature: row.mature,
       })),
   };
 }
