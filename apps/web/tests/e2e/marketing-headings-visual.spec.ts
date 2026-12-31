@@ -5,7 +5,11 @@ import {
   MARKETING_EXACT_PUBLIC_ROUTE_TARGETS,
   MARKETING_ROUTE_MANIFEST,
 } from '@/data/marketing/routeManifest';
-import { measureHeadings } from './utils/heading-line-limits';
+import {
+  listMarketingHeadingMatrixDecorativeHeadings,
+  MARKETING_HEADING_MATRIX_DECORATIVE_SELECTOR,
+  measureHeadings,
+} from './utils/heading-line-limits';
 import {
   defaultMarketingHeadingContentTypeProbe,
   filterMarketingHeadingRoutesByResponseContentType,
@@ -187,6 +191,43 @@ async function checkRouteOnFreshPage(
   }
 }
 
+test('marketing heading decorative preview exemption', async ({ page }) => {
+  await page.setContent(`
+    <main>
+      <h1>Page title</h1>
+      <div data-marketing-heading-matrix-decorative>
+        <h2 style="width:60px;overflow:hidden">Night Ferry inside phone</h2>
+      </div>
+      <div inert style="width:60px;overflow:hidden">
+        <h2>Inert but counted</h2>
+      </div>
+    </main>
+  `);
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
+  const items = await page.evaluate(measureHeadings);
+  expect(items.map(i => i.text)).toEqual(['Page title', 'Inert but counted']);
+});
+
+test('marketing heading line assembly avoids duplicate tokens', async ({
+  page,
+}) => {
+  await page.setContent(
+    '<main><h1 style="text-wrap:balance;max-width:18rem">Free smart links from the terminal.</h1></main>'
+  );
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await new Promise<void>(resolve =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+    );
+  });
+  const items = await page.evaluate(measureHeadings);
+  const joined = items[0]?.lines.join(' ') ?? '';
+  expect(joined).not.toMatch(/(\w{2,})\1/);
+  expect(joined).toContain('terminal');
+});
+
 test('marketing heading deliberate-red', async ({ page }) => {
   await page.setContent(
     '<main style="text-wrap:balance"><h1>First pair<br>Second pair<br>Third pair</h1><h2>First pair<br>Alone</h2></main>'
@@ -232,6 +273,53 @@ test('marketing heading matrix', async ({ context }) => {
       routes: routeList.length,
       concurrency,
       elapsedMs: Date.now() - started,
+    })
+  );
+});
+
+const decorativeInventoryPhoneRoutes = new Set([
+  '/artist-profiles',
+  '/solutions/artists',
+]);
+
+test('marketing heading decorative inventory', async ({ context }) => {
+  test.skip(!process.env.MARKETING_HEADING_MATRIX_LIST_DECORATIVE);
+  const routes = await allMarketingRoutes();
+  const routeList = resolveHeadingMatrixRoutes(routes);
+  test.setTimeout(Math.max(600_000, routeList.length * 8_000));
+  const inventory: Array<{
+    route: string;
+    headings: ReturnType<typeof listMarketingHeadingMatrixDecorativeHeadings>;
+  }> = [];
+  for (const route of routeList) {
+    const page = await context.newPage();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(route, { waitUntil: 'load' });
+    await page
+      .locator('main')
+      .first()
+      .waitFor({ state: 'attached', timeout: 30_000 });
+    if (decorativeInventoryPhoneRoutes.has(route)) {
+      await page
+        .locator(MARKETING_HEADING_MATRIX_DECORATIVE_SELECTOR)
+        .first()
+        .waitFor({ state: 'attached', timeout: 20_000 });
+    }
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+    });
+    const headings = await page.evaluate(
+      listMarketingHeadingMatrixDecorativeHeadings
+    );
+    if (headings.length) inventory.push({ route, headings });
+    await page.close();
+  }
+  console.log(
+    JSON.stringify({
+      kind: 'marketing-heading-matrix-decorative-inventory',
+      routes: routeList.length,
+      inventory,
     })
   );
 });

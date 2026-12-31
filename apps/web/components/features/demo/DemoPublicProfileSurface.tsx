@@ -126,7 +126,10 @@ export const DEMO_PUBLIC_TOUR_DATES: readonly TourDateViewModel[] =
 export function DemoPublicProfileSurface() {
   return (
     <DemoClientProviders>
-      <div data-testid='demo-showcase-public-profile'>
+      <div
+        data-testid='demo-showcase-public-profile'
+        data-marketing-heading-matrix-decorative
+      >
         <StaticArtistPage
           presentation='compact-preview'
           mode='profile'

@@ -1,7 +1,16 @@
+/** Decorative embeds opted out of the marketing heading matrix (phone previews, etc.). */
+export const MARKETING_HEADING_MATRIX_DECORATIVE_SELECTOR =
+  '[data-marketing-heading-matrix-decorative]';
+
+export function isMarketingHeadingMatrixDecorative(element: Element): boolean {
+  return Boolean(element.closest(MARKETING_HEADING_MATRIX_DECORATIVE_SELECTOR));
+}
+
 // Standalone browser function. Pass directly to page.evaluate after fonts load.
 // Keep all runtime dependencies inside the function for cross-repo consumers.
 export function measureHeadings() {
   const limits = { h1: 2, h2: 2, h3: 3, eyebrow: 1 } as const;
+  const decorativeSelector = '[data-marketing-heading-matrix-decorative]';
   const eyebrow =
     '[data-eyebrow], .homepage-section-eyebrow, .ap-shell-eyebrow, .marketing-type-eyebrow';
   const results = [];
@@ -9,7 +18,7 @@ export function measureHeadings() {
   for (const element of scope.querySelectorAll<HTMLElement>(
     `h1,h2,h3,${eyebrow}`
   )) {
-    if (element.closest('[inert], [aria-hidden="true"]')) continue;
+    if (element.closest(decorativeSelector)) continue;
     const box = element.getBoundingClientRect();
     if (!element.getClientRects().length || (box.width <= 1 && box.height <= 1))
       continue;
@@ -51,6 +60,7 @@ export function measureHeadings() {
           })
         )
           hidden.add(token);
+        const primaryRect = rects[0];
         for (const rect of rects) {
           const y = rect.top + rect.height / 2;
           // Tight display leading can put font metrics outside the ink box.
@@ -83,12 +93,15 @@ export function measureHeadings() {
             )
               hidden.add(token);
           }
+        }
+        if (primaryRect) {
+          const y = primaryRect.top + primaryRect.height / 2;
           let row = rows.find(r => Math.abs(r.y - y) < leading / 2);
           if (!row) {
             row = { y, words: new Map() };
             rows.push(row);
           }
-          row.words.set(word, (row.words.get(word) ?? '') + token);
+          row.words.set(word, token);
         }
       }
     }
@@ -109,4 +122,22 @@ export function measureHeadings() {
     });
   }
   return results;
+}
+
+/** Inventory helper for matrix audits: headings inside decorative embeds only. */
+export function listMarketingHeadingMatrixDecorativeHeadings(): Array<{
+  role: string;
+  text: string;
+}> {
+  const decorativeSelector = '[data-marketing-heading-matrix-decorative]';
+  const scope = document.querySelector('main') ?? document.body;
+  const rows: Array<{ role: string; text: string }> = [];
+  for (const element of scope.querySelectorAll<HTMLElement>('h1,h2,h3')) {
+    if (!element.closest(decorativeSelector)) continue;
+    rows.push({
+      role: element.localName,
+      text: element.innerText.replace(/\s+/g, ' ').trim(),
+    });
+  }
+  return rows;
 }
