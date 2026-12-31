@@ -26,7 +26,7 @@ import {
 } from '../ci-typecheck-telemetry.mjs';
 
 describe('ci-typecheck-telemetry', () => {
-  it('measures peak memory on Linux when /usr/bin/time exists, else omits timer', () => {
+  it('measures peak memory on Linux when GNU time exists and runs unwrapped otherwise', () => {
     const linux = compilerTimer('ci-peak-kb=%M', 'linux');
     if (existsSync('/usr/bin/time')) {
       expect(linux).toMatch(

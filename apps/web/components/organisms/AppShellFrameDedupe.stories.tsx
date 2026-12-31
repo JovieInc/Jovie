@@ -27,6 +27,20 @@ export const HiddenDuplicate: Story = {
   ),
 };
 
+export const StreamedPlaceholder: Story = {
+  render: () => (
+    <div className='min-h-40 bg-base p-4 text-sm'>
+      <AppShellFrameDedupe />
+      <div data-app-shell-placeholder='true' className='h-24 w-full p-3'>
+        Streamed placeholder paints the route first.
+      </div>
+      <div data-app-shell-frame='true' className='h-24 w-full p-3'>
+        Live shell keeps the route. The placeholder drops its copy.
+      </div>
+    </div>
+  ),
+};
+
 export const SingleFrame: Story = {
   render: () => (
     <div className='min-h-40 bg-base p-4 text-sm'>

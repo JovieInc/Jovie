@@ -308,6 +308,36 @@ export function runCheck(root, changedPaths = null) {
   return result;
 }
 
+/**
+ * Positional CLI paths for a scoped scan (excludes flags and --out value).
+ * @param {string[]} argv
+ */
+export function cliScanPathArguments(argv) {
+  const skip = new Set();
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === '--out' && argv[i + 1]) skip.add(i + 1);
+  }
+  return argv
+    .filter((a, i) => !a.startsWith('-') && !skip.has(i))
+    .filter(isScannableRelativePath);
+}
+
+/**
+ * @param {string[]} argv
+ * @param {boolean} fullMain
+ * @returns {string[] | null}
+ */
+export function resolveScanPathList(argv, fullMain) {
+  if (fullMain) return null;
+  const skip = new Set();
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === '--out' && argv[i + 1]) skip.add(i + 1);
+  }
+  const positional = argv.filter((a, i) => !a.startsWith('-') && !skip.has(i));
+  if (positional.length === 0) return null;
+  return cliScanPathArguments(argv);
+}
+
 export function main(argv = process.argv.slice(2)) {
   const root = process.cwd();
   const fullMain = argv.includes('--main');
@@ -315,11 +345,8 @@ export function main(argv = process.argv.slice(2)) {
   const outIdx = argv.indexOf('--out');
   const outPath = outIdx >= 0 ? argv[outIdx + 1] : null;
 
-  const paths = fullMain
-    ? null
-    : argv.filter(a => !a.startsWith('-') && a.includes('/'));
-
-  const result = runCheck(root, fullMain ? null : paths.length ? paths : null);
+  const pathList = resolveScanPathList(argv, fullMain);
+  const result = runCheck(root, pathList);
   const lines = formatFindingLines(result.findings);
   for (const line of lines) process.stderr.write(`${line}\n`);
 

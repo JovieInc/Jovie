@@ -35,7 +35,7 @@ describe('BottomTabBar — tab rendering', () => {
     expect(screen.getByRole('button', { name: 'About' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Shows' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Alerts' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Get updates' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Get Alerts' })).toBeNull();
   });
 
   it('draws each destination as one icon named by its word (Tim, Dec 23)', () => {
@@ -147,10 +147,10 @@ describe('BottomTabBar — active state', () => {
     expect(new Set(weights)).toEqual(new Set(['1.8']));
   });
 
-  it('does not promote Get updates into a destination when subscribe is requested', () => {
+  it('does not promote Get Alerts into a destination when subscribe is requested (JOV-6564)', () => {
     render(<BottomTabBar {...makeProps({ activeTab: 'subscribe' })} />);
     expect(screen.queryByRole('button', { name: 'Alerts' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Get updates' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Get Alerts' })).toBeNull();
     for (const name of ['Home', 'Music', 'Events', 'About']) {
       expect(screen.getByRole('button', { name })).not.toHaveAttribute(
         'aria-current',

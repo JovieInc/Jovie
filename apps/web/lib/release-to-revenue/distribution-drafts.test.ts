@@ -52,13 +52,17 @@ vi.mock('@/lib/discography/queries', () => ({
   })),
 }));
 
-vi.mock('drizzle-orm', () => ({
-  and: vi.fn((...conditions: unknown[]) => conditions),
-  eq: mockEq,
-  isNotNull: vi.fn(value => ({ isNotNull: value })),
-  isNull: vi.fn(value => ({ isNull: value })),
-  like: vi.fn((column: unknown, pattern: unknown) => ({ column, pattern })),
-}));
+vi.mock('drizzle-orm', async importOriginal => {
+  const actual = await importOriginal<typeof import('drizzle-orm')>();
+  return {
+    ...actual,
+    and: vi.fn((...conditions: unknown[]) => conditions),
+    eq: mockEq,
+    isNotNull: vi.fn(value => ({ isNotNull: value })),
+    isNull: vi.fn(value => ({ isNull: value })),
+    like: vi.fn((column: unknown, pattern: unknown) => ({ column, pattern })),
+  };
+});
 
 vi.mock('@/lib/db', () => ({
   db: mockDb,

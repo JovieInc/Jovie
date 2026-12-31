@@ -66,7 +66,7 @@ export function buildProfileSmartLinkMetrics(
   if (views === 0 && clicks === 0) return [];
 
   const hint = getTimeRangeLabel(range, 'description');
-  return [
+  const metrics: DrawerAnalyticsSummaryMetric[] = [
     {
       id: 'profile-views',
       label: CANONICAL_METRICS.profile_views.label,
@@ -87,6 +87,11 @@ export function buildProfileSmartLinkMetrics(
       hint,
     },
   ];
+  // Click events can arrive without a daily profile view. Do not imply a
+  // conversion rate or replace unavailable evidence with a measured zero.
+  return views === 0 && clicks !== undefined && clicks > 0
+    ? metrics.filter(metric => metric.id === 'link-clicks')
+    : metrics;
 }
 
 export interface ProfileSmartLinkAnalyticsViewProps
