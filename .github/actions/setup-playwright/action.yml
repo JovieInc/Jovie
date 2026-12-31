@@ -255,8 +255,7 @@ runs:
         PLAYWRIGHT_VERSION: ${{ steps.playwright-version.outputs.version }}
       run: |
         set -euo pipefail
-        pw() { pnpm --filter=@jovie/web exec playwright "$@"; }
-        if pw install-deps --dry-run webkit; then
+        if node "$GITHUB_WORKSPACE/scripts/lib/playwright-browser-system-deps-installed.mjs" webkit; then
           echo "missing=false" >> "$GITHUB_OUTPUT"
           exit 0
         fi
@@ -283,12 +282,11 @@ runs:
         DEB_DIR: ${{ steps.webkit-system-deps.outputs.dir }}
       run: |
         set -euo pipefail
-        pw() { pnpm --filter=@jovie/web exec playwright "$@"; }
         shopt -s nullglob
         debs=("$DEB_DIR"/*.deb)
         if (( ${#debs[@]} )) &&
           sudo dpkg --auto-deconfigure -i "${debs[@]}" &&
-          pw install-deps --dry-run webkit; then
+          node "$GITHUB_WORKSPACE/scripts/lib/playwright-browser-system-deps-installed.mjs" webkit; then
           echo "Installed ${#debs[@]} cached WebKit system packages; Ubuntu mirrors not contacted."
           exit 0
         fi
@@ -296,7 +294,7 @@ runs:
           sudo tee /etc/apt/apt.conf.d/80-jovie-playwright-webkit-system-deps >/dev/null
         PLAYWRIGHT_SETUP_STEP_TIMEOUT="${PLAYWRIGHT_SETUP_STEP_TIMEOUT:-15m}"
         for attempt in 1 2 3; do
-          if timeout --preserve-status "$PLAYWRIGHT_SETUP_STEP_TIMEOUT" pw install-deps webkit; then
+          if timeout --preserve-status "$PLAYWRIGHT_SETUP_STEP_TIMEOUT" pnpm --filter=@jovie/web exec playwright install-deps webkit; then
             mkdir -p "$DEB_DIR"
             rm -f "$DEB_DIR"/*.deb
             fetched=(/var/cache/apt/archives/*.deb)
@@ -324,8 +322,8 @@ runs:
       shell: bash
       run: |
         set -euo pipefail
-        if ! pnpm --filter=@jovie/web exec playwright install-deps --dry-run webkit; then
-          echo "::error title=Playwright WebKit libraries missing::install-deps --dry-run failed after the system package step; refusing to skip signup tests"
+        if ! node "$GITHUB_WORKSPACE/scripts/lib/playwright-browser-system-deps-installed.mjs" webkit; then
+          echo "::error title=Playwright WebKit libraries missing::dpkg probe failed after the system package step; refusing to skip signup tests"
           exit 1
         fi
         PLAYWRIGHT_SETUP_STEP_TIMEOUT="${PLAYWRIGHT_SETUP_STEP_TIMEOUT:-15m}"
