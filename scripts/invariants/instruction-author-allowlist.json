@@ -1,0 +1,5 @@
+{
+  "schema": "jovie-instruction-author-allowlist/v1",
+  "githubLogins": ["itstimwhite"],
+  "trustedSources": ["linear"]
+}

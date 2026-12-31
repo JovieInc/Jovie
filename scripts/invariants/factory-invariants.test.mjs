@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import {
   FACTORY_BASELINE,
   FACTORY_INVARIANT_ID,
+  isAllowlistedInstructionAuthor,
   validateFactoryInvariants,
 } from './factory-invariants.mjs';
 import { readInvariantRegistry } from './registry.mjs';
@@ -36,6 +37,7 @@ function checkoutOptions(overrides = {}) {
     ),
     codeowners: readFileSync(join(ROOT, '.github/CODEOWNERS'), 'utf8'),
     changedPaths: [],
+    deletedPaths: [],
     headRefName: 'cursor/factory-invariant-checks-7389',
     existingProtectedPaths: new Set(['.github/CODEOWNERS']),
     ...overrides,
@@ -142,5 +144,108 @@ test('human PR may edit .github check files', () => {
       })
     ),
     []
+  );
+});
+
+test('deliberate red: rejects agent PR that edits quarantine, pricing, locked copy, or messaging', () => {
+  const registry = readInvariantRegistry();
+  for (const path of [
+    'apps/web/tests/quarantine.json',
+    'apps/web/lib/config/plan-prices.ts',
+    'apps/web/lib/stripe/checkout-sessions.ts',
+    'apps/web/data/homepageCopy.ts',
+    'apps/web/data/artistNotificationsCopy.ts',
+    'apps/web/lib/notifications/templates/release-day-sms.ts',
+  ]) {
+    const errors = validateFactoryInvariants(
+      registry,
+      checkoutOptions({ changedPaths: [path] })
+    );
+    assert.ok(
+      errors.some(error => error.includes('hard-lock')),
+      path
+    );
+  }
+});
+
+test('deliberate red: rejects agent PR that deletes a test file', () => {
+  const registry = readInvariantRegistry();
+  const errors = validateFactoryInvariants(
+    registry,
+    checkoutOptions({
+      changedPaths: ['apps/web/tests/quarantine.json'],
+      deletedPaths: ['scripts/invariants/factory-invariants.test.mjs'],
+    })
+  );
+  assert.ok(errors.some(error => error.includes('cannot delete test file')));
+});
+
+test('deliberate red: rejects an agent APPROVE on a hard-lock PR', () => {
+  const registry = readInvariantRegistry();
+  const errors = validateFactoryInvariants(
+    registry,
+    checkoutOptions({
+      headRefName: 'docs/human-edit',
+      changedPaths: ['apps/web/lib/config/pricing.ts'],
+      reviews: [
+        {
+          state: 'APPROVED',
+          user: { login: 'cursor[bot]', type: 'Bot' },
+        },
+      ],
+    })
+  );
+  assert.ok(errors.some(error => error.includes('agent APPROVE')));
+});
+
+test('human PR may edit a hard-lock surface', () => {
+  const registry = readInvariantRegistry();
+  assert.deepEqual(
+    validateFactoryInvariants(
+      registry,
+      checkoutOptions({
+        headRefName: 'docs/human-edit',
+        changedPaths: ['apps/web/lib/config/pricing.ts'],
+      })
+    ),
+    []
+  );
+});
+
+test('untrusted GitHub authors cannot instruct agents; Linear and allowlisted authors can', () => {
+  assert.equal(
+    isAllowlistedInstructionAuthor({ source: 'linear', login: 'anyone' }),
+    true
+  );
+  assert.equal(
+    isAllowlistedInstructionAuthor({
+      source: 'github',
+      login: 'itstimwhite',
+    }),
+    true
+  );
+  assert.equal(
+    isAllowlistedInstructionAuthor({
+      source: 'github',
+      login: 'random-user',
+    }),
+    false
+  );
+});
+
+test('deliberate red: rejects a new unguarded instruction workflow', () => {
+  const registry = readInvariantRegistry();
+  const errors = validateFactoryInvariants(
+    registry,
+    checkoutOptions({
+      headRefName: 'docs/human-edit',
+      unguardedInstructionWorkflows: [
+        'lane-fix-relay.yml',
+        'public-comment-dispatch.yml',
+      ],
+    })
+  );
+  assert.ok(
+    errors.some(error => error.includes('public-comment-dispatch.yml'))
   );
 });
