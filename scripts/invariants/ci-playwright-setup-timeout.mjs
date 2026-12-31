@@ -5,7 +5,7 @@ import { load as yamlLoad } from 'js-yaml';
 import {
   CI_PLAYWRIGHT_SETUP_STEP_TIMEOUT_MINUTES,
   SETUP_PLAYWRIGHT_ACTION_PATH,
-  SETUP_PLAYWRIGHT_TIMED_STEP_NAMES,
+  SETUP_PLAYWRIGHT_TIMED_RUN_STEP_NAMES,
 } from '../lib/ci-playwright-setup-topology.mjs';
 
 export const CI_PLAYWRIGHT_SETUP_TIMEOUT_INVARIANT =
@@ -15,6 +15,8 @@ const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const CI_WORKFLOW_PATH = '.github/workflows/ci.yml';
 const REMAINING_SHARDS_JOB = 'ci-fast-remaining-shards';
 const REMAINING_PLAYWRIGHT_STEP = 'Setup Playwright (Chromium)';
+const SHELL_TIMEOUT_RE =
+  /timeout --preserve-status ["']?\$PLAYWRIGHT_SETUP_STEP_TIMEOUT/;
 
 /**
  * @param {string} [repoRoot]
@@ -23,12 +25,32 @@ const REMAINING_PLAYWRIGHT_STEP = 'Setup Playwright (Chromium)';
 export function validateCiPlaywrightSetupTimeout(repoRoot = REPO_ROOT) {
   const errors = [];
   const actionPath = resolve(repoRoot, SETUP_PLAYWRIGHT_ACTION_PATH);
+  const actionYaml = readFileSync(actionPath, 'utf8');
   const action =
     /** @type {{ runs: { steps?: Array<{ name?: string, 'timeout-minutes'?: number, run?: string }> } }} */ (
-      yamlLoad(readFileSync(actionPath, 'utf8'))
+      yamlLoad(actionYaml)
     );
 
-  for (const stepName of SETUP_PLAYWRIGHT_TIMED_STEP_NAMES) {
+  if (/\n\s+timeout-minutes:\s*\d+/u.test(actionYaml)) {
+    errors.push(
+      `${SETUP_PLAYWRIGHT_ACTION_PATH} must not set timeout-minutes on composite steps (GitHub rejects it); use shell timeout or the workflow step that calls this action`
+    );
+  }
+
+  const restore = action.runs.steps?.find(
+    s => s.name === 'Restore Playwright browsers'
+  );
+  if (!restore) {
+    errors.push(
+      `${SETUP_PLAYWRIGHT_ACTION_PATH} is missing step "Restore Playwright browsers"`
+    );
+  } else if (restore.run) {
+    errors.push(
+      `${SETUP_PLAYWRIGHT_ACTION_PATH} "Restore Playwright browsers" must use actions/cache restore, not run`
+    );
+  }
+
+  for (const stepName of SETUP_PLAYWRIGHT_TIMED_RUN_STEP_NAMES) {
     const step = action.runs.steps?.find(s => s.name === stepName);
     if (!step) {
       errors.push(
@@ -36,9 +58,10 @@ export function validateCiPlaywrightSetupTimeout(repoRoot = REPO_ROOT) {
       );
       continue;
     }
-    if (step['timeout-minutes'] !== CI_PLAYWRIGHT_SETUP_STEP_TIMEOUT_MINUTES) {
+    const run = String(step.run ?? '');
+    if (!SHELL_TIMEOUT_RE.test(run)) {
       errors.push(
-        `${SETUP_PLAYWRIGHT_ACTION_PATH} step "${stepName}" timeout-minutes must be ${CI_PLAYWRIGHT_SETUP_STEP_TIMEOUT_MINUTES}`
+        `${SETUP_PLAYWRIGHT_ACTION_PATH} step "${stepName}" must wrap installs with timeout --preserve-status $PLAYWRIGHT_SETUP_STEP_TIMEOUT (${CI_PLAYWRIGHT_SETUP_STEP_TIMEOUT_MINUTES}m default)`
       );
     }
   }

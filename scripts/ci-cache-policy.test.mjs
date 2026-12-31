@@ -103,14 +103,24 @@ test('font-exact producers install system packages through setup-playwright', ()
 // install, so a job that fails later still leaves the next run warm.
 test('setup-playwright bounds cache restore and browser install with retries', () => {
   const action = read('.github/actions/setup-playwright/action.yml');
-  assert.match(
-    action,
-    /name: Restore Playwright browsers[\s\S]*timeout-minutes: 15/
-  );
-  assert.match(
-    action,
-    /name: Install Playwright \(Chromium\)[\s\S]*for attempt in 1 2 3/
-  );
+  const step = name => {
+    const start = action.indexOf(`- name: ${name}\n`);
+    assert.ok(start > -1, name);
+    const end = action.indexOf('\n    - name: ', start + 1);
+    return action.slice(start, end === -1 ? undefined : end);
+  };
+  assert.doesNotMatch(step('Restore Playwright browsers'), /timeout-minutes:/);
+  for (const name of [
+    'Install Playwright (Chromium)',
+    'Install WebKit for mobile signup',
+  ]) {
+    const block = step(name);
+    assert.match(block, /for attempt in 1 2 3/);
+    assert.match(
+      block,
+      /timeout --preserve-status "\$PLAYWRIGHT_SETUP_STEP_TIMEOUT"/
+    );
+  }
 });
 
 test('setup-playwright saves its caches right after the install, never silently skipping', () => {

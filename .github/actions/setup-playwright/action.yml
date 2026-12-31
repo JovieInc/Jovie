@@ -59,9 +59,11 @@ runs:
     # actions/cache step saved only in its post-job hook, so a job that failed
     # after the install left the next run cold, and cache: restore skipped the
     # restore too. The save runs right after the install instead.
+    # Composite actions cannot set timeout-minutes on steps; cache restore is
+    # bounded by timeout-minutes on the workflow step that calls this action
+    # (see ci-fast-remaining-shards) or the job timeout elsewhere.
     - name: Restore Playwright browsers
       id: browser-cache
-      timeout-minutes: 15
       if: steps.runner-prereqs.outputs.playwright_warm != 'true' && inputs.cache != 'false'
       uses: ./.github/actions/vendor/actions-cache/restore # actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 v6.1.0 (vendored, JOV-8754)
       with:
@@ -73,10 +75,11 @@ runs:
     - name: Install Playwright (Chromium)
       if: steps.runner-prereqs.outputs.playwright_warm != 'true'
       shell: bash
-      timeout-minutes: 15
       run: |
+        set -euo pipefail
+        PLAYWRIGHT_SETUP_STEP_TIMEOUT="${PLAYWRIGHT_SETUP_STEP_TIMEOUT:-15m}"
         for attempt in 1 2 3; do
-          if pnpm --filter=@jovie/web exec playwright install chromium; then
+          if timeout --preserve-status "$PLAYWRIGHT_SETUP_STEP_TIMEOUT" pnpm --filter=@jovie/web exec playwright install chromium; then
             exit 0
           fi
           [[ "$attempt" -lt 3 ]] || break
@@ -233,10 +236,11 @@ runs:
     - name: Install WebKit for mobile signup
       if: inputs.webkit == 'true'
       shell: bash
-      timeout-minutes: 15
       run: |
+        set -euo pipefail
+        PLAYWRIGHT_SETUP_STEP_TIMEOUT="${PLAYWRIGHT_SETUP_STEP_TIMEOUT:-15m}"
         for attempt in 1 2 3; do
-          if pnpm --filter=@jovie/web exec playwright install --with-deps webkit; then
+          if timeout --preserve-status "$PLAYWRIGHT_SETUP_STEP_TIMEOUT" pnpm --filter=@jovie/web exec playwright install --with-deps webkit; then
             exit 0
           fi
           [[ "$attempt" -lt 3 ]] || break
