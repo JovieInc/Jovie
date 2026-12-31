@@ -20,7 +20,7 @@ function wipOwner({ wipScope, producer }) {
  * unlimited capacity. The final request remains bounded and provider-enforced.
  */
 /**
- * @param {{ claimKey?: string | null, marketingSurface?: boolean, linearKey?: string, base?: string }} [claim]
+ * @param {{ claimKey?: string | null, marketingSurface?: boolean, linearKey?: string, base?: string, title?: string, files?: string[] }} [claim]
  */
 export function wipAdmission(
   branch,
