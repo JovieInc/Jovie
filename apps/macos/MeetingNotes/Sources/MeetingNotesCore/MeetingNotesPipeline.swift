@@ -55,7 +55,7 @@ public struct MeetingNotesPipeline: Sendable {
     store: MeetingNotesSQLiteStore?
   ) throws -> MeetingNotesPipelineResult {
     networkLedger.reset()
-    _ = try assertOfflineGuard()
+    try assertOfflineGuard()
 
     let aligned = mixer.alignedChannels(from: audio)
     let segments = try transcriber.transcribe(alignedAudio: aligned)
@@ -89,6 +89,8 @@ public struct MeetingNotesPipeline: Sendable {
       try store.insert(record)
     }
 
+    try assertNoOutboundNetwork()
+
     return MeetingNotesPipelineResult(
       sessionID: sessionID,
       markdown: markdown,
@@ -97,13 +99,25 @@ public struct MeetingNotesPipeline: Sendable {
     )
   }
 
-  /// Confirms the injected network client stays offline; a spy can record attempts.
-  private func assertOfflineGuard() throws -> Bool {
+  private static let offlineGuardURL = URL(string: "https://invalid.local/offline-guard")!
+
+  /// Probes the injected client; reachable network or recorded outbound attempts fail the run.
+  private func assertOfflineGuard() throws {
     do {
-      _ = try networkClient.fetchResource(at: URL(string: "https://invalid.local/offline-guard")!)
-      return true
+      _ = try networkClient.fetchResource(at: Self.offlineGuardURL, ledger: networkLedger)
+      throw MeetingNotesOfflineViolation.networkResponded
+    } catch let violation as MeetingNotesOfflineViolation {
+      throw violation
     } catch {
-      return false
+      // Expected rejection from OfflineNetworkClient and similar offline stubs.
+    }
+    try assertNoOutboundNetwork()
+  }
+
+  private func assertNoOutboundNetwork() throws {
+    let count = networkLedger.totalOutboundRequests
+    if count > 0 {
+      throw MeetingNotesOfflineViolation.outboundNetworkUsed(requestCount: count)
     }
   }
 }
