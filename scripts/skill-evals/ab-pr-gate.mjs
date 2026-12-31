@@ -55,7 +55,8 @@ export function gateDecision({
           textB,
           scope,
           tasksHash,
-          ciRunId,
+          requireProducerRunId: ciRunId,
+          requireCiBacking: true,
         })
       : validateAbReceipt(receipt, { head, textA, textB, scope });
     if (!check.ok) badMarkers.push({ scope, reason: check.reason });
@@ -125,7 +126,8 @@ export function gateDecision({
       textB,
       scope: path,
       tasksHash,
-      ciRunId,
+      requireProducerRunId: ciRunId,
+      requireCiBacking: true,
     });
     if (!check.ok) invalidCi.push({ path, reason: check.reason });
   }

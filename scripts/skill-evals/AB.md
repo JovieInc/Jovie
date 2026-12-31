@@ -16,11 +16,21 @@ theme repeats.
 node scripts/skill-evals/ab-demonstrate.mjs
 
 # Live (included capacity only; CI writes trusted receipts):
-node scripts/skill-evals/ab-blind.mjs \
+WORKERS_AI_TOKEN="$GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN" \
+  node scripts/skill-evals/ab-blind.mjs \
   --file .claude/skills/copywriting/SKILL.md \
   --base "$BASE_SHA" --head "$HEAD_SHA" \
   --out /tmp/ab-receipt.json
 ```
+
+Official #30292 zero-lift result (not PR-body markers): same command and
+`evaluateBlindAb` path as above on
+`.claude/skills/skill-roots/SKILL.md` with `cases/ab-fixed-tasks.json` graders.
+Transport is `createCoveredAbRun()` → `runRelay` + `callRelay` on the
+`dev.evals` route (`apps/web/lib/ai/routing.json`, Workers AI included token).
+Evidence is the emitted receipt JSON (`proof: workers-ai-included`,
+`results` + `resultsDigest`, `tasksHash`, text digests, `producerRunId` from CI).
+Hermetic `ab-demonstrate.mjs` and HTML markers in a PR body are never admissible.
 
 Ship candidate text (B) only when it **beats** A on normal tasks and does **not**
 regress deliberate-red or invariant tasks. A tie is zero lift: keep A; do not add
@@ -31,10 +41,15 @@ a new rule.
 Skill/rule PRs must pass `ab-pr-gate.mjs` on **pull_request** and **merge_group**:
 
 1. **Revert/delete-only** scoped diffs (pure removals) pass **without** a receipt.
-2. Otherwise CI runs `ab-pr-gate-ci.mjs` on the PR head (Workers AI included
-   capacity only). Artifacts use `proof: workers-ai-included`, the eval model,
-   `tasksHash` (digest of `ab-fixed-tasks.json`), text digests, and exact head.
-3. PR-body HTML markers are **not** proof. Pasted markers that claim `executed` /
+2. On **pull_request**, trusted policy from the protected base runs
+   `ab-pr-gate-ci.mjs` once (Workers AI included capacity only), uploads
+   `ab-skill-rule-receipts-pr-<n>` artifacts, and enforces with trusted
+   `ab-pr-gate.mjs`. Receipts carry `proof: workers-ai-included`, full `results`,
+   `resultsDigest`, `tasksHash`, text digests, head, and `producerRunId`.
+3. On **merge_group**, CI downloads that artifact and **verifies** digests only
+   (no second eval). Gate scripts always execute from the base-tip archive, not
+   the PR head.
+4. PR-body HTML markers are **not** proof. Pasted markers that claim `executed` /
    `ship-candidate` but lack trusted proof **fail** the gate (mock relay,
    capacity-skipped, stale head, zero-lift, unknown proof).
 

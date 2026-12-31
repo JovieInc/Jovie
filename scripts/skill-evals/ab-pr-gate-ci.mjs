@@ -8,15 +8,19 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
+  abTasksDigest,
   capacitySkippedReceipt,
   evaluateBlindAb,
-  fixedTasksDigest,
+  loadCiAbTasks,
   loadFixedTasks,
   planAbRuns,
 } from './ab-blind.mjs';
+import { createCoveredAbRun } from './ab-covered-run.mjs';
 import { isScopedRevertOnly } from './ab-receipt.mjs';
 import { gitChangedFiles, listScopedChanges } from './ab-scope.mjs';
-import { pickModel, runRelay } from './live.mjs';
+import { pickModel } from './live.mjs';
+
+export const AB_CI_MANIFEST_SCHEMA = 'jovie-ab-ci-manifest/v1';
 
 function readGitAt(ref, path) {
   try {
@@ -36,8 +40,9 @@ export async function writeCiReceipts({
   base,
   head,
   outDir,
-  tasks = loadFixedTasks(),
+  tasks = loadCiAbTasks(loadFixedTasks()),
   repeats = 1,
+  run = createCoveredAbRun(),
 }) {
   const changed = gitChangedFiles(base, head);
   const scoped = listScopedChanges(changed);
@@ -50,7 +55,7 @@ export async function writeCiReceipts({
   }
   planAbRuns({ tasks, repeats });
   mkdirSync(outDir, { recursive: true });
-  const tasksHash = fixedTasksDigest();
+  const tasksHash = abTasksDigest(tasks);
   const model = pickModel();
   const written = [];
   for (const path of scoped) {
@@ -63,7 +68,7 @@ export async function writeCiReceipts({
           textB,
           tasks,
           model,
-          run: runRelay,
+          run,
           repeats,
           scope: path,
         })),
@@ -71,6 +76,7 @@ export async function writeCiReceipts({
         tasksHash,
         proof: 'workers-ai-included',
         ci: true,
+        producerRunId: process.env.GITHUB_RUN_ID,
         ciRunId: process.env.GITHUB_RUN_ID,
       };
     } catch (error) {
@@ -87,6 +93,7 @@ export async function writeCiReceipts({
           tasksHash,
           proof: 'workers-ai-included',
           ci: true,
+          producerRunId: process.env.GITHUB_RUN_ID,
           ciRunId: process.env.GITHUB_RUN_ID,
         };
       } else {
@@ -102,7 +109,20 @@ export async function writeCiReceipts({
       status: receipt.status,
     });
   }
-  return { action: 'written', scoped, written, tasksHash };
+  const manifest = {
+    schema: AB_CI_MANIFEST_SCHEMA,
+    producerRunId: process.env.GITHUB_RUN_ID,
+    base,
+    head,
+    tasksHash,
+    scoped,
+    wroteAt: new Date().toISOString(),
+  };
+  writeFileSync(
+    resolve(outDir, 'manifest.json'),
+    `${JSON.stringify(manifest, null, 2)}\n`
+  );
+  return { action: 'written', scoped, written, tasksHash, manifest };
 }
 
 async function main(argv) {

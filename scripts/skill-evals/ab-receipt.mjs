@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
   AB_RECEIPT_SCHEMA,
+  digestAbResults,
   digestText,
   fixedTasksDigest,
 } from './ab-blind.mjs';
@@ -46,7 +47,8 @@ export function formatAbReceiptMarker(receipt) {
     model: receipt.model,
     tasksHash: receipt.tasksHash,
     proof: receipt.proof,
-    ciRunId: receipt.ciRunId,
+    ciRunId: receipt.ciRunId ?? receipt.producerRunId,
+    producerRunId: receipt.producerRunId ?? receipt.ciRunId,
   };
   for (const key of Object.keys(payload)) {
     if (payload[key] === undefined) delete payload[key];
@@ -116,11 +118,26 @@ export function validateAbReceipt(receipt, { head, textA, textB, scope }) {
 /**
  * Merge-queue enforcement: receipts must be CI-backed or admissible live proof.
  * @param {object} receipt
- * @param {{ head?: string, textA?: string, textB?: string, scope?: string, tasksHash?: string, ciRunId?: string }} ctx
+ * @param {{ head?: string, textA?: string, textB?: string, scope?: string, tasksHash?: string, ciRunId?: string, requireProducerRunId?: string, requireCiBacking?: boolean }} ctx
  */
 export function validateTrustedAbReceipt(receipt, ctx) {
   const base = validateAbReceipt(receipt, ctx);
   if (!base.ok) return base;
+
+  if (ctx.requireCiBacking && !receipt.ci) {
+    return { ok: false, reason: 'not ci-backed' };
+  }
+  if (receipt.status === 'executed') {
+    if (!Array.isArray(receipt.results) || receipt.results.length === 0) {
+      return { ok: false, reason: 'missing results payload' };
+    }
+    if (!receipt.resultsDigest) {
+      return { ok: false, reason: 'missing resultsDigest' };
+    }
+    if (receipt.resultsDigest !== digestAbResults(receipt.results)) {
+      return { ok: false, reason: 'resultsDigest mismatch' };
+    }
+  }
 
   if (receipt.status === 'capacity-skipped') {
     return { ok: false, reason: 'capacity-skipped' };
@@ -143,19 +160,31 @@ export function validateTrustedAbReceipt(receipt, ctx) {
   if (!receipt.tasksHash || receipt.tasksHash !== expectedTasks) {
     return { ok: false, reason: 'tasksHash mismatch' };
   }
-  if (ctx.ciRunId) {
-    if (!receipt.ciRunId || receipt.ciRunId !== ctx.ciRunId) {
-      return { ok: false, reason: 'ciRunId mismatch' };
+  const producerRequired = ctx.requireProducerRunId ?? ctx.ciRunId;
+  if (producerRequired) {
+    const got = String(receipt.producerRunId ?? receipt.ciRunId ?? '');
+    if (!got || got !== String(producerRequired)) {
+      return { ok: false, reason: 'producerRunId mismatch' };
     }
   }
   return { ok: true, mode: receipt.verdict };
+}
+
+export function loadCiManifest(dir) {
+  try {
+    return JSON.parse(readFileSync(resolve(dir, 'manifest.json'), 'utf8'));
+  } catch {
+    return null;
+  }
 }
 
 export function loadCiReceipts(dir) {
   const byScope = new Map();
   let entries;
   try {
-    entries = readdirSync(dir).filter(name => name.endsWith('.json'));
+    entries = readdirSync(dir).filter(
+      name => name.endsWith('.json') && name !== 'manifest.json'
+    );
   } catch {
     return byScope;
   }

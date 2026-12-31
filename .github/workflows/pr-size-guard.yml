@@ -46,6 +46,7 @@ on:
 permissions:
   contents: read
   pull-requests: read
+  actions: read
 
 concurrency:
   group: pr-size-${{ github.event_name == 'merge_group' && github.event.merge_group.head_sha || format('{0}-{1}', github.event.pull_request.number, github.run_id) }}
@@ -74,7 +75,7 @@ jobs:
     # A cancelled required check ejects the group the same way a red one does.
     timeout-minutes: 5
     permissions:
-      actions: write
+      actions: read
       contents: read
       pull-requests: read
     outputs:
@@ -200,6 +201,85 @@ jobs:
             )
           fi
           node scripts/lib/merge-group-member-policy.mjs --policy=size --also=fork
+
+      - name: Prepare trusted skill/rule A/B gate (merge group)
+        id: ab-gate-policy
+        if: github.event.merge_group.base_sha != '7641ffa76d03326542541c62080735c28190a1f0'
+        env:
+          GROUP_BASE: ${{ github.event.merge_group.base_sha }}
+          GROUP_HEAD: ${{ github.event.merge_group.head_sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$GROUP_BASE" =~ ^[0-9a-f]{40}$ && "$GROUP_HEAD" =~ ^[0-9a-f]{40}$ ]]
+          policy_root="$RUNNER_TEMP/ab-gate-policy"
+          rm -rf "$policy_root"
+          mkdir -p "$policy_root"
+          git archive HEAD scripts/skill-evals scripts/output-quality packages/api-client apps/web/lib/ai/routing.json | tar -x -C "$policy_root"
+          echo "root=$policy_root" >> "$GITHUB_OUTPUT"
+          if [[ ! -f "$policy_root/scripts/skill-evals/ab-pr-gate-merge-group.mjs" ]]; then
+            echo "need_receipt=0" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          export GIT_CONFIG_COUNT=2 \
+            GIT_CONFIG_KEY_0=http.https://github.com/.extraheader \
+            GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')" \
+            GIT_CONFIG_KEY_1=core.hooksPath \
+            GIT_CONFIG_VALUE_1=/dev/null \
+            GIT_TERMINAL_PROMPT=0 \
+            GCM_INTERACTIVE=never \
+            GIT_LFS_SKIP_SMUDGE=1
+          timeout --kill-after=5s 70s \
+            git fetch --refetch --filter=blob:none --no-tags --depth=2 origin "$GROUP_HEAD" || true
+          set +e
+          node "$policy_root/scripts/skill-evals/ab-pr-gate-merge-group.mjs" \
+            --base "$GROUP_BASE" \
+            --head "$GROUP_HEAD" \
+            --scope-check-only
+          scope_status=$?
+          set -e
+          if [[ "$scope_status" -eq 0 ]]; then
+            echo "need_receipt=0" >> "$GITHUB_OUTPUT"
+          elif [[ "$scope_status" -eq 2 ]]; then
+            echo "need_receipt=1" >> "$GITHUB_OUTPUT"
+          else
+            exit "$scope_status"
+          fi
+
+      - name: Resolve blind A/B producer run (merge group)
+        id: ab-producer
+        if: steps.ab-gate-policy.outputs.need_receipt == '1'
+        env:
+          GROUP_HEAD: ${{ github.event.merge_group.head_sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          node "${{ steps.ab-gate-policy.outputs.root }}/scripts/skill-evals/ab-pr-gate-resolve-producer.mjs"
+
+      - name: Download blind A/B CI receipts (merge group)
+        if: steps.ab-gate-policy.outputs.need_receipt == '1'
+        uses: actions/download-artifact@036e459bf4ccec0c6da5726cf9132f03640e6575 # v7.0.2
+        with:
+          name: ${{ steps.ab-producer.outputs.artifact_name }}
+          run-id: ${{ steps.ab-producer.outputs.producer_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ${{ runner.temp }}/ab-ci-receipts
+
+      - name: Verify skill/rule blind A/B receipt (merge group)
+        if: steps.ab-gate-policy.outputs.need_receipt == '1'
+        env:
+          GROUP_BASE: ${{ github.event.merge_group.base_sha }}
+          GROUP_HEAD: ${{ github.event.merge_group.head_sha }}
+          AB_CI_RECEIPTS_DIR: ${{ runner.temp }}/ab-ci-receipts
+          AB_PRODUCER_RUN_ID: ${{ steps.ab-producer.outputs.producer_run_id }}
+          AB_RECEIPT_STRICT: 'true'
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          node "${{ steps.ab-gate-policy.outputs.root }}/scripts/skill-evals/ab-pr-gate-merge-group.mjs" \
+            --base "$GROUP_BASE" \
+            --head "$GROUP_HEAD" \
+            --ci-receipts-dir "$AB_CI_RECEIPTS_DIR"
 
   merge-group-fork:
     # The merge-group "Fork PR Gate" required context, decided from the size
@@ -333,35 +413,6 @@ jobs:
       - name: Run Agent Skill routing tripwire
         working-directory: ${{ steps.queue-checkout.outputs.path }}
         run: node scripts/skill-evals/route.mjs
-
-      - name: Write skill or rule blind A/B CI receipts (merge group)
-        working-directory: ${{ steps.queue-checkout.outputs.path }}
-        env:
-          PR_DIFF_BASE: ${{ github.event.merge_group.base_sha }}
-          PR_HEAD_SHA: ${{ github.event.merge_group.head_sha }}
-          AB_CI_RECEIPTS_DIR: ${{ runner.temp }}/ab-ci-receipts
-        run: |
-          set -euo pipefail
-          node scripts/skill-evals/ab-pr-gate-ci.mjs \
-            --base "$PR_DIFF_BASE" \
-            --head "$PR_HEAD_SHA" \
-            --out-dir "$AB_CI_RECEIPTS_DIR"
-
-      - name: Enforce skill or rule blind A/B receipt (merge group)
-        working-directory: ${{ steps.queue-checkout.outputs.path }}
-        env:
-          GROUP_BASE: ${{ github.event.merge_group.base_sha }}
-          GROUP_HEAD: ${{ github.event.merge_group.head_sha }}
-          AB_CI_RECEIPTS_DIR: ${{ runner.temp }}/ab-ci-receipts
-          AB_RECEIPT_STRICT: 'true'
-          GITHUB_RUN_ID: ${{ github.run_id }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          node scripts/skill-evals/ab-pr-gate-merge-group.mjs \
-            --base "$GROUP_BASE" \
-            --head "$GROUP_HEAD" \
-            --ci-receipts-dir "$AB_CI_RECEIPTS_DIR"
 
   size:
     name: ${{ github.event_name == 'merge_group' && 'PR Size Guard (source inactive)' || 'PR Size Guard' }}
@@ -539,17 +590,47 @@ jobs:
       - name: Run Agent Skill routing evals
         run: node scripts/skill-evals/route.mjs
 
+      - name: Materialize trusted skill/rule A/B gate policy
+        id: ab-gate-policy
+        env:
+          PR_BASE_SHA: ${{ steps.pr-merge-base.outputs.base_tip }}
+        run: |
+          set -euo pipefail
+          [[ "$PR_BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          policy_root="$RUNNER_TEMP/ab-gate-policy"
+          rm -rf "$policy_root"
+          mkdir -p "$policy_root"
+          git archive "$PR_BASE_SHA" scripts/skill-evals scripts/output-quality packages/api-client apps/web/lib/ai/routing.json | tar -x -C "$policy_root"
+          if [[ ! -f "$policy_root/scripts/skill-evals/ab-pr-gate-ci.mjs" ]]; then
+            policy_root="$GITHUB_WORKSPACE"
+          fi
+          echo "root=$policy_root" >> "$GITHUB_OUTPUT"
+
       - name: Write skill or rule blind A/B CI receipts
         env:
           PR_DIFF_BASE: ${{ steps.pr-merge-base.outputs.sha }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           AB_CI_RECEIPTS_DIR: ${{ runner.temp }}/ab-ci-receipts
+          WORKERS_AI_TOKEN: ${{ secrets.GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
         run: |
           set -euo pipefail
-          node scripts/skill-evals/ab-pr-gate-ci.mjs \
+          if [[ -z "${WORKERS_AI_TOKEN//[[:space:]]/}" ]]; then
+            echo "::error::GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN missing; blind A/B cannot run on included capacity"
+            exit 1
+          fi
+          node "${{ steps.ab-gate-policy.outputs.root }}/scripts/skill-evals/ab-pr-gate-ci.mjs" \
             --base "$PR_DIFF_BASE" \
             --head "$PR_HEAD_SHA" \
             --out-dir "$AB_CI_RECEIPTS_DIR"
+
+      - name: Upload blind A/B CI receipts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ab-skill-rule-receipts-pr-${{ github.event.pull_request.number }}
+          path: ${{ runner.temp }}/ab-ci-receipts/
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Enforce skill or rule blind A/B receipt (JOV-18435)
         env:
@@ -561,7 +642,7 @@ jobs:
           GITHUB_RUN_ID: ${{ github.run_id }}
         run: |
           set -euo pipefail
-          node scripts/skill-evals/ab-pr-gate.mjs \
+          node "${{ steps.ab-gate-policy.outputs.root }}/scripts/skill-evals/ab-pr-gate.mjs" \
             --base "$PR_DIFF_BASE" \
             --head "$PR_HEAD_SHA" \
             --ci-receipts-dir "$AB_CI_RECEIPTS_DIR"

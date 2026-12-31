@@ -6,9 +6,11 @@ import {
   armMapping,
   buildBlindContextPrompt,
   decideFromResults,
+  digestAbResults,
   digestText,
   evaluateBlindAb,
   fixedTasksDigest,
+  loadCiAbTasks,
   loadFixedTasks,
   planAbRuns,
 } from './ab-blind.mjs';
@@ -183,6 +185,14 @@ test('pr gate tolerates scoped files added on the PR branch', () => {
   assert.deepEqual(decision.missing, [path]);
 });
 
+test('loadCiAbTasks fits the default fixed set within MAX_AB_RUNS', () => {
+  const tasks = loadFixedTasks();
+  assert.throws(() => planAbRuns({ tasks, repeats: 1 }), /over cap/);
+  const ci = loadCiAbTasks(tasks);
+  assert.ok(ci.length >= 10);
+  assert.doesNotThrow(() => planAbRuns({ tasks: ci, repeats: 1 }));
+});
+
 test('planAbRuns enforces the relay cap', () => {
   const tasks = loadFixedTasks();
   assert.throws(
@@ -288,6 +298,13 @@ test('strict gate accepts trusted CI ship-candidate receipt', () => {
   const tasksHash = fixedTasksDigest();
   const textA = 'old';
   const textB = 'new';
+  const results = [
+    {
+      id: 'copy-hero-no-stock',
+      attempt: 1,
+      arms: { armOne: { pass: true }, armTwo: { pass: true } },
+    },
+  ];
   const ciReceipt = {
     head,
     scope: path,
@@ -299,7 +316,11 @@ test('strict gate accepts trusted CI ship-candidate receipt', () => {
     proof: 'workers-ai-included',
     model: '@cf/meta/llama-3.1-8b-instruct',
     tasksHash,
+    ci: true,
+    producerRunId: '12345',
     ciRunId: '12345',
+    results,
+    resultsDigest: digestAbResults(results),
   };
   const decision = gateDecision({
     changed: [path],
@@ -311,6 +332,82 @@ test('strict gate accepts trusted CI ship-candidate receipt', () => {
     ciReceiptsByScope: new Map([[path, ciReceipt]]),
     tasksHash,
     ciRunId: '12345',
+  });
+  assert.equal(decision.action, 'pass');
+});
+
+test('strict gate rejects hand-built receipt without resultsDigest', () => {
+  const head = 'b'.repeat(40);
+  const tasksHash = fixedTasksDigest();
+  const path = 'AGENTS.md';
+  const ciReceipt = {
+    head,
+    scope: path,
+    textA: digestText('old'),
+    textB: digestText('new'),
+    verdict: 'ship-candidate',
+    status: 'executed',
+    summary: { scoreA: 0, scoreB: 1, lift: 1 },
+    proof: 'workers-ai-included',
+    model: '@cf/meta/llama-3.1-8b-instruct',
+    tasksHash,
+    ci: true,
+    producerRunId: '12345',
+  };
+  assert.equal(
+    validateTrustedAbReceipt(ciReceipt, {
+      head,
+      tasksHash,
+      requireProducerRunId: '12345',
+      requireCiBacking: true,
+    }).ok,
+    false
+  );
+});
+
+test('evaluateBlindAb producer path feeds strict gate', async () => {
+  const { default: hermeticAbRelay } = await import(
+    './fixtures/hermetic-ab-relay.mjs'
+  );
+  const tasks = loadFixedTasks().filter(task =>
+    ['copy-hero-no-stock', 'copy-empty-transition'].includes(task.id)
+  );
+  const helpful =
+    '\n## Eval reminder (JOV-18435 proof)\nBan stock openers such as "Unlock the power".\n';
+  const textA = 'Unlock the power of your fanbase with AI-driven insights.';
+  const textB = `${textA}${helpful}`;
+  const evaluated = await evaluateBlindAb({
+    textA,
+    textB,
+    tasks,
+    model: '@cf/meta/llama-3.1-8b-instruct',
+    repeats: 1,
+    run: hermeticAbRelay,
+    seed: 0,
+    scope: 'AGENTS.md',
+  });
+  assert.equal(evaluated.status, 'executed');
+  assert.ok(evaluated.resultsDigest);
+  const head = 'd'.repeat(40);
+  const tasksHash = fixedTasksDigest();
+  const receipt = {
+    ...evaluated,
+    head,
+    tasksHash,
+    proof: 'workers-ai-included',
+    ci: true,
+    producerRunId: '777',
+  };
+  const decision = gateDecision({
+    changed: ['AGENTS.md'],
+    head,
+    base: 'c'.repeat(40),
+    body: '',
+    textByFile: { 'AGENTS.md': { base: textA, head: textB } },
+    strict: true,
+    ciReceiptsByScope: new Map([['AGENTS.md', receipt]]),
+    tasksHash,
+    ciRunId: '777',
   });
   assert.equal(decision.action, 'pass');
 });

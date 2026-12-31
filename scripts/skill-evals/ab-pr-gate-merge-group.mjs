@@ -7,7 +7,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { runGh } from '../../packages/api-client/gh.ts';
 import { gateDecision } from './ab-pr-gate.mjs';
-import { loadCiReceipts } from './ab-receipt.mjs';
+import { loadCiManifest, loadCiReceipts } from './ab-receipt.mjs';
 import { gitChangedFiles, listScopedChanges } from './ab-scope.mjs';
 
 function readGitAt(ref, path) {
@@ -52,6 +52,9 @@ async function main(argv) {
   const base = at('--base') ?? process.env.GROUP_BASE;
   const head = at('--head') ?? process.env.GROUP_HEAD;
   const ciDir = at('--ci-receipts-dir') ?? process.env.AB_CI_RECEIPTS_DIR ?? '';
+  const scopeCheckOnly =
+    argv.includes('--scope-check-only') ||
+    process.env.AB_MERGE_GROUP_SCOPE_ONLY === '1';
   if (!base || !head) {
     throw new Error('ab-pr-gate-merge-group needs --base and --head');
   }
@@ -62,7 +65,50 @@ async function main(argv) {
   const textByFile = Object.fromEntries(
     scoped.map(path => [path, readPair(base, head, path)])
   );
+  const preflight = gateDecision({
+    changed,
+    head,
+    base,
+    body,
+    textByFile,
+    ciReceiptsByScope: new Map(),
+  });
+  if (preflight.action === 'skip' || preflight.action === 'pass') {
+    console.log(`skill/rule A/B (merge group): ${preflight.action}`);
+    return;
+  }
+  if (scopeCheckOnly) {
+    if (
+      preflight.action === 'fail' &&
+      preflight.missingCi?.length &&
+      !preflight.invalidCi?.length &&
+      !preflight.badMarkers?.length
+    ) {
+      process.exitCode = 2;
+      console.log('skill/rule A/B (merge group): producer receipt required');
+      return;
+    }
+    if (preflight.action === 'fail') {
+      const message = `merge group A/B scope check failed: ${JSON.stringify(preflight)}`;
+      throw new Error(message);
+    }
+    return;
+  }
   const ciReceiptsByScope = ciDir ? loadCiReceipts(ciDir) : new Map();
+  const manifest = ciDir ? loadCiManifest(ciDir) : null;
+  const producerRunId =
+    process.env.AB_PRODUCER_RUN_ID ??
+    manifest?.producerRunId ??
+    process.env.GITHUB_RUN_ID;
+  if (manifest?.producerRunId && process.env.AB_PRODUCER_RUN_ID) {
+    if (
+      String(manifest.producerRunId) !== String(process.env.AB_PRODUCER_RUN_ID)
+    ) {
+      throw new Error(
+        'manifest producerRunId does not match downloaded artifact'
+      );
+    }
+  }
   const decision = gateDecision({
     changed,
     head,
@@ -70,7 +116,7 @@ async function main(argv) {
     body,
     textByFile,
     ciReceiptsByScope,
-    ciRunId: process.env.GITHUB_RUN_ID,
+    ciRunId: producerRunId,
   });
   if (decision.action === 'skip' || decision.action === 'pass') {
     console.log(`skill/rule A/B (merge group): ${decision.action}`);
