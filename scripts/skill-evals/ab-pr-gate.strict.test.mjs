@@ -344,6 +344,26 @@ test('PR Size Guard materializes AB policy only via base git archive', () => {
     /trusted_writer=/,
     'must gate Workers AI writer on trusted base archive'
   );
+  const writerStart = workflow.indexOf(
+    'Write skill or rule blind A/B CI receipts'
+  );
+  assert.ok(writerStart >= 0);
+  const writerBlock = workflow.slice(writerStart, writerStart + 900);
+  assert.match(
+    writerBlock,
+    /timeout-minutes:\s*8/,
+    'blind A/B writer must have its own step timeout'
+  );
+  assert.match(
+    writerBlock,
+    /AB_CI_BUDGET_MS/,
+    'blind A/B writer must set a wall-clock budget'
+  );
+  assert.match(
+    writerBlock,
+    /AB_CI_RELAY_TIMEOUT_MS/,
+    'blind A/B writer must cap per-relay wait'
+  );
   for (const path of AB_GATE_ARCHIVE_PATHS) {
     assert.ok(
       block.includes(path),
