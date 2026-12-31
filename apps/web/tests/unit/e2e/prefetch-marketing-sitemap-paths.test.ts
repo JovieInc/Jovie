@@ -4,6 +4,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   filterMarketingHeadingSitemapPathnames,
+  isMarketingHeadingHtmlPathname,
   isNestedSitemapPathname,
   readMarketingSitemapPathnamesFromPublicDir,
 } from '../../e2e/utils/prefetch-marketing-sitemap-paths';
@@ -44,6 +45,17 @@ describe('isNestedSitemapPathname', () => {
   });
 });
 
+describe('isMarketingHeadingHtmlPathname', () => {
+  it('rejects JSON feed pathnames but keeps semver changelog entries', () => {
+    expect(isMarketingHeadingHtmlPathname('/changelog/feed.json')).toBe(false);
+    expect(isMarketingHeadingHtmlPathname('/engineering/feed.json')).toBe(
+      false
+    );
+    expect(isMarketingHeadingHtmlPathname('/changelog/26.4.217')).toBe(true);
+    expect(isMarketingHeadingHtmlPathname('/pricing')).toBe(true);
+  });
+});
+
 describe('readMarketingSitemapPathnamesFromPublicDir', () => {
   it('ignores non-sitemap xml entries in the index', () => {
     const publicDir = fixturePublicDir(
@@ -79,5 +91,25 @@ describe('readMarketingSitemapPathnamesFromPublicDir', () => {
     expect(
       readMarketingSitemapPathnamesFromPublicDir(publicDir).sort()
     ).toEqual(['/', '/blog/hello', '/pricing']);
+  });
+
+  it('drops JSON feed urls from the urlset', () => {
+    const publicDir = fixturePublicDir(
+      `<?xml version="1.0" encoding="UTF-8"?>
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <sitemap><loc>https://jov.ie/sitemap-0.xml</loc></sitemap>
+</sitemapindex>`,
+      `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://jov.ie/changelog</loc></url>
+  <url><loc>https://jov.ie/changelog/feed.json</loc></url>
+  <url><loc>https://jov.ie/changelog/whats-new.json</loc></url>
+  <url><loc>https://jov.ie/engineering/feed.json</loc></url>
+</urlset>`
+    );
+
+    expect(readMarketingSitemapPathnamesFromPublicDir(publicDir)).toEqual([
+      '/changelog',
+    ]);
   });
 });

@@ -162,6 +162,11 @@ async function checkRouteOnFreshPage(
   page.setDefaultTimeout(scope === 'pr' ? 60_000 : 90_000);
   try {
     return await checkRoute(page, route, scope);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new Error(`marketing heading matrix route ${route}: ${detail}`, {
+      cause: error,
+    });
   } finally {
     await page.close();
   }
