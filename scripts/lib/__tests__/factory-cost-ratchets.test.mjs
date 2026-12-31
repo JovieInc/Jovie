@@ -1,0 +1,109 @@
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import {
+  costMetricSeeds,
+  costRedFlag,
+  lockCostLevel,
+} from '../factory-cost-ratchets.mjs';
+import {
+  COST_METRIC_IDS,
+  checkRegistry,
+  emitRegistry,
+  loadRegistry,
+} from '../factory-ratchet-registry.mjs';
+
+const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
+
+describe('factory cost ratchets', () => {
+  it('registers Vercel, Neon, CI minutes, and model/API with budgets and projections', () => {
+    const registry = loadRegistry(repoRoot);
+    const costs = registry.entries.filter(entry => entry.kind === 'cost');
+    expect(costs.map(entry => entry.id)).toEqual([...COST_METRIC_IDS]);
+    const vercel = costs.find(entry => entry.id === 'cost-vercel-team');
+    const neon = costs.find(entry => entry.id === 'cost-neon-org');
+    const ci = costs.find(entry => entry.id === 'cost-ci-minutes');
+    const model = costs.find(entry => entry.id === 'cost-model-api');
+    expect(vercel?.budget).toBe(250);
+    expect(vercel?.current).toBe(129.08);
+    expect(vercel?.forecast.projected).toBeGreaterThan(250);
+    expect(vercel?.forecast.targetDate).toBe('2027-01-13');
+    expect(vercel?.linearIssue).toBe('JOV-18534');
+    expect(neon?.linearIssue).toBe('JOV-18535');
+    expect(model?.linearIssue).toBe('JOV-18536');
+    expect(ci?.linearIssue ?? null).toBeNull();
+    expect(neon?.budget).toBe(70);
+    expect(neon?.current).toBe(69.51);
+    expect(neon?.forecast.projected).toBeGreaterThan(70);
+    expect(ci?.current).toBeNull();
+    expect(ci?.budget).toBe(392973);
+    expect(model?.budget).toBe(100);
+    expect(model?.current).toBe(163.19);
+    expect(checkRegistry(repoRoot)).toEqual([]);
+  });
+
+  it('flags over budget or projected over and halves the higher figure', () => {
+    const over = costRedFlag({
+      budget: 100,
+      current: 120,
+      forecast: { projected: 130 },
+    });
+    expect(over).toEqual({
+      flag: true,
+      reason: 'over_budget',
+      cutTarget: 65,
+    });
+    const projected = costRedFlag({
+      budget: 250,
+      current: 129.08,
+      forecast: { projected: 273.4 },
+    });
+    expect(projected.flag).toBe(true);
+    expect(projected.reason).toBe('projected_over');
+    expect(projected.cutTarget).toBe(136.7);
+  });
+
+  it('does not treat unknown spend as zero or as a red flag', () => {
+    expect(
+      costRedFlag({
+        budget: 392973,
+        current: null,
+        forecast: { projected: null },
+      })
+    ).toEqual({ flag: false, reason: 'unknown', cutTarget: null });
+    const seeds = costMetricSeeds(repoRoot, '2026-12-31T07:32:00.000Z');
+    const ci = seeds.find(entry => entry.id === 'cost-ci-minutes');
+    expect(ci?.current).toBeNull();
+    expect(ci?.redFlag.flag).toBe(false);
+    expect(ci?.forecast.reason).toBe('measurement_gap');
+  });
+
+  it('locks a landed cut shrink-only and leaves spend caps unchanged', () => {
+    expect(lockCostLevel(null, 136.7)).toEqual({ ok: true, ceiling: 136.7 });
+    expect(lockCostLevel(136.7, 120)).toEqual({ ok: true, ceiling: 120 });
+    expect(lockCostLevel(120, 130).ok).toBe(false);
+    const vercel = costMetricSeeds(repoRoot, '2026-12-31T07:32:00.000Z').find(
+      entry => entry.id === 'cost-vercel-team'
+    );
+    expect(vercel?.budget).toBe(250);
+    expect(vercel?.billingChange).toBe('tim-only');
+    expect(vercel?.swarm).toBe('held');
+  });
+
+  it('emits cost metrics for the board without rewriting named forecasts', () => {
+    const registry = loadRegistry(repoRoot);
+    const emit = emitRegistry(registry, repoRoot);
+    expect(emit.costMetrics.map(entry => entry.id)).toEqual([
+      ...COST_METRIC_IDS,
+    ]);
+    expect(
+      emit.namedMetrics.find(entry => entry.id === 'merges-per-hour-24h')
+        ?.target
+    ).toBe(3.5);
+    const vercel = emit.costMetrics.find(
+      entry => entry.id === 'cost-vercel-team'
+    );
+    expect(vercel?.redFlag.flag).toBe(true);
+    expect(vercel?.redFlag.cutTarget).toBe(136.7);
+  });
+});

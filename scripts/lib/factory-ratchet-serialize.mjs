@@ -30,6 +30,9 @@ export function serializeEmit(emit) {
   "namedMetrics": [
 ${lines(emit.namedMetrics, '    ')}
   ],
+  "costMetrics": [
+${lines(emit.costMetrics, '    ')}
+  ],
   "ratchetCount": ${JSON.stringify(emit.ratchetCount)},
   "ratchetForecasts": [
 ${lines(emit.ratchetForecasts, '    ')}

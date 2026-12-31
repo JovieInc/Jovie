@@ -1,8 +1,14 @@
 #!/usr/bin/env node
-/** Factory ratchet and optimized-metric registry (CAMT-90). */
+/** Factory ratchet, named-metric, and cost registry (CAMT-90). */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { loadRegistry as loadAutomationRegistry } from './automation-registry.mjs';
+import {
+  applyCostForecasts,
+  costMetricSeeds,
+  emitCostMetrics,
+  missingCostMetrics,
+} from './factory-cost-ratchets.mjs';
 import {
   attachForecasts,
   INITIATIVES_PATH,
@@ -26,6 +32,7 @@ import {
 export { namedMetricSeeds } from './factory-ratchet-named.mjs';
 export {
   AGENTS_MAP_PATH,
+  COST_METRIC_IDS,
   DESIGN_SYSTEM_COMPILE_PATH,
   DOC_FRESHNESS_PATH,
   discoverRatchetPaths,
@@ -47,7 +54,7 @@ export {
 } from './factory-ratchet-serialize.mjs';
 
 const DIRECTIONS = new Set(['higher', 'lower']);
-const KINDS = new Set(['named-metric', 'ratchet']);
+const KINDS = new Set(['named-metric', 'ratchet', 'cost']);
 const FRESHNESS = new Set(['live', 'lockfile', 'registry']);
 
 export function readJson(repoRoot, path) {
@@ -117,7 +124,7 @@ export function validateEntry(entry, at = 'entry') {
   if (entry.direction !== undefined && !DIRECTIONS.has(entry.direction))
     errors.push(`${at}: direction must be higher|lower`);
   if (entry.kind !== undefined && !KINDS.has(entry.kind))
-    errors.push(`${at}: kind must be named-metric|ratchet`);
+    errors.push(`${at}: kind must be named-metric|ratchet|cost`);
   if (
     entry.slaMinutes !== undefined &&
     !(Number.isInteger(entry.slaMinutes) && entry.slaMinutes > 0)
@@ -151,6 +158,7 @@ export function validateRegistry(registry) {
   for (const id of NAMED_METRIC_IDS) {
     if (!seen.has(id)) errors.push(`named metric ${id} is not registered`);
   }
+  errors.push(...missingCostMetrics(seen));
   return errors;
 }
 
@@ -166,7 +174,7 @@ export function missingRegistrations(registry, discoveredPaths) {
 export function staleLiveMetrics(registry, repoRoot, now = Date.now()) {
   const stale = [];
   for (const entry of registry?.entries ?? []) {
-    if (entry?.kind !== 'named-metric') continue;
+    if (entry?.kind !== 'named-metric' && entry?.kind !== 'cost') continue;
     if (entry.freshness !== 'live') continue;
     const source = entry.freshnessSource || entry.source;
     const field = entry.freshnessField || 'at';
@@ -209,6 +217,7 @@ export function buildRegistry(repoRoot, { now = new Date() } = {}) {
   const nowIso = now.toISOString();
   const discovered = discoverRatchetPaths(repoRoot);
   const named = namedMetricSeeds(repoRoot, nowIso);
+  const costs = costMetricSeeds(repoRoot, nowIso);
   const ratchets = discovered.map(path => {
     let parsed = null;
     try {
@@ -231,16 +240,19 @@ export function buildRegistry(repoRoot, { now = new Date() } = {}) {
       freshness: 'lockfile',
     };
   });
-  return attachForecasts(
-    {
-      schema: REGISTRY_SCHEMA,
-      updatedAt: nowIso,
-      comment:
-        'Factory ratchet and optimized-metric registry (CAMT-90). Named metrics and every discovered ratchet lockfile. Checks: scripts/factory-ratchet-registry-check.mjs. Board/Ovie emit: docs/metrics/factory-ratchets-latest.json.',
-      entries: [...named, ...ratchets],
-    },
-    repoRoot,
-    now.getTime()
+  return applyCostForecasts(
+    attachForecasts(
+      {
+        schema: REGISTRY_SCHEMA,
+        updatedAt: nowIso,
+        comment:
+          'Factory ratchet and optimized-metric registry (CAMT-90). Named metrics and every discovered ratchet lockfile. Checks: scripts/factory-ratchet-registry-check.mjs. Board/Ovie emit: docs/metrics/factory-ratchets-latest.json.',
+        entries: [...named, ...costs, ...ratchets],
+      },
+      repoRoot,
+      now.getTime()
+    ),
+    costs
   );
 }
 
@@ -266,6 +278,7 @@ export function emitRegistry(registry, repoRoot) {
       freshness: entry.freshness,
       forecast: entry.forecast,
     })),
+    costMetrics: emitCostMetrics(registry),
     ratchetCount: (registry.entries ?? []).filter(
       entry => entry.kind === 'ratchet'
     ).length,
@@ -464,24 +477,15 @@ export function staleNamedMetrics(repoRoot, { now = Date.now() } = {}) {
 }
 
 export function healPlan(stale) {
-  return stale.map(item => {
-    if (
-      item.id === 'merges-per-hour-7d' ||
-      item.id === 'mq-failure-rate' ||
-      item.id === 'pr-check-time'
-    ) {
-      return {
-        id: item.id,
-        action: 're-run',
-        workflow: 'shipping-slo.yml',
-        reason: item.reason,
-      };
-    }
-    return {
-      id: item.id,
-      action: 're-run',
-      workflow: null,
-      reason: item.reason,
-    };
-  });
+  const slo = new Set([
+    'merges-per-hour-7d',
+    'mq-failure-rate',
+    'pr-check-time',
+  ]);
+  return stale.map(item => ({
+    id: item.id,
+    action: 're-run',
+    workflow: slo.has(item.id) ? 'shipping-slo.yml' : null,
+    reason: item.reason,
+  }));
 }

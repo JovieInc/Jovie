@@ -7,6 +7,7 @@ export const REGISTRY_SCHEMA = 'jovie.factory-ratchets/v1';
 export const REGISTRY_PATH = '.github/factory/ratchets.json';
 export const EMIT_PATH = 'docs/metrics/factory-ratchets-latest.json';
 export const NAMED_METRICS_PATH = 'docs/metrics/factory-named-metrics.json';
+export const COST_METRICS_PATH = 'docs/metrics/factory-cost-metrics.json';
 export const SHIPPING_SLO_LATEST_PATH = 'docs/metrics/shipping-slo-latest.json';
 export const SHIPPING_SLO_BASELINE_PATH =
   'docs/metrics/shipping-slo-baseline.json';
@@ -41,6 +42,13 @@ export const NAMED_METRIC_IDS = Object.freeze([
   'agents-md-budget',
   'escalation-count',
   'warn-only-inventory',
+]);
+
+export const COST_METRIC_IDS = Object.freeze([
+  'cost-vercel-team',
+  'cost-neon-org',
+  'cost-ci-minutes',
+  'cost-model-api',
 ]);
 
 const SKIP_PATH =
