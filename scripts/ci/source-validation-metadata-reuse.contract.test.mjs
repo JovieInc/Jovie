@@ -46,6 +46,26 @@ const proveNext = `${body}
 <!-- codesmith:autofix:disabled -->
 <!-- /codesmith:footer -->`;
 
+/**
+ * @param {{
+ *   from?: string;
+ *   to?: string;
+ *   action?: string;
+ *   status?: string;
+ *   conclusion?: string;
+ *   sha?: string;
+ *   live?: string;
+ *   ref?: string;
+ *   title?: string;
+ *   missing?: boolean;
+ *   unreadable?: boolean;
+ *   bot?: boolean;
+ *   jobEvidence?: Record<string, unknown>;
+ *   runEvidence?: Record<string, unknown>;
+ *   changes?: { title?: { from?: string }; body?: { from?: string }; base?: object };
+ *   labelName?: string;
+ * }} [options]
+ */
 async function decide({
   from = body,
   to = next,
@@ -62,23 +82,36 @@ async function decide({
   jobEvidence = {},
   runEvidence = {},
   changes = {},
+  labelName,
 } = {}) {
   const { metadataReuse, binding } = await import(
     './source-validation-metadata-reuse.mjs'
   );
+  const labels = [];
+  if (action === 'labeled') {
+    labels.push({ name: labelName ?? 'triage' });
+  }
   const pr = {
     number: 42,
     head: { sha: head, ref: 'feature' },
     base: { ref: 'main', sha: base },
-    labels: [],
+    labels,
     title: 'Title',
     body: to,
   };
   const payload = {
     action,
     pull_request: pr,
-    changes: { body: { from }, ...changes },
+    changes:
+      action === 'labeled' || action === 'unlabeled' || action === 'synchronize'
+        ? changes
+        : action === 'edited' && changes.title && !changes.body
+          ? changes
+          : { body: { from }, ...changes },
     sender: { type: 'Bot', login: bot ? 'blacksmith-sh[bot]' : 'other[bot]' },
+    ...(action === 'labeled' || action === 'unlabeled'
+      ? { label: { name: labelName ?? 'triage' } }
+      : {}),
   };
   const prior = { ...pr, title, base: { ...pr.base, ref }, body: from };
   const run = {
@@ -170,10 +203,26 @@ const cases = [
     { to: shortNext.replace(body, body + ' edited') },
   ],
   ['changed branch', { ref: 'integration/other' }],
-  ['changed title', { title: 'other' }],
+  [
+    'changed title',
+    { action: 'edited', changes: { title: { from: 'Title' } }, bot: false },
+    'success',
+  ],
   ['body change outside footer', { to: '!' + next }],
-  ['label change', { action: 'labeled' }],
-  ['non-owner', { bot: false }],
+  ['label change', { action: 'labeled', changes: {} }, 'success'],
+  [
+    'security label added',
+    {
+      action: 'labeled',
+      changes: {},
+      labelName: 'security-gate:override',
+    },
+  ],
+  ['synchronize forces full suite', { action: 'synchronize', changes: {} }],
+  [
+    'human body edit outside footer',
+    { action: 'edited', changes: {}, bot: false, to: '!' + next },
+  ],
   ['unreadable', { unreadable: true }],
   ['cancelled', { conclusion: 'cancelled' }],
   ['skipped', { conclusion: 'skipped' }],
@@ -245,10 +294,10 @@ test('PR Ready replays only a green verdict with a successful resolver and seven
       },
     }).status;
   assert.equal(replay('success'), 0);
-  for (const bad of ['failure', 'cancelled', 'full', ''])
-    assert.notEqual(replay(bad), 0);
+  for (const bad of ['cancelled', 'full', '']) assert.notEqual(replay(bad), 0);
   assert.notEqual(replay('success', 'failure'), 0);
   assert.notEqual(replay('success', 'success', 'failure'), 0);
+  assert.equal(replay('failure'), 1);
 });
 
 test('closed and merged events schedule no source workers, including cleanup and always-running PR Ready', async () => {

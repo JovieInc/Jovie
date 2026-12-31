@@ -29,6 +29,21 @@ export function binding(pr) {
 const start = '<!-- codesmith:footer -->';
 const end = '<!-- /codesmith:footer -->';
 const assets = 'https://pr-comments-assets.blacksmith.sh/codesmith/proof';
+const SECURITY_LABELS = new Set([
+  'security-gate:override',
+  'security:claimed-external',
+]);
+const BODY_POLICY_MARKERS = [
+  'jovie-auto-ready',
+  'linear-claim-key',
+  'customer-changelog',
+  'jovie-eyes',
+  'waiver',
+  'Output-check',
+  'gate-change',
+  'JOV-123',
+  '${{ secrets.TEST }}',
+];
 // Every run-proof button codesmith renders today; an unknown one forces a full
 // run until it is added here with a fixture from a real body.
 const buttons = {
@@ -95,23 +110,85 @@ function outside(body, number) {
   return prefix.slice(0, -2);
 }
 
+function securityLabelDelta(previousNames, currentNames) {
+  const prev = new Set(previousNames.filter(name => SECURITY_LABELS.has(name)));
+  const next = new Set(currentNames.filter(name => SECURITY_LABELS.has(name)));
+  if (prev.size !== next.size) return true;
+  for (const name of prev) if (!next.has(name)) return true;
+  return false;
+}
+
+function bodyChangeRequiresFullRun(from, to, number) {
+  if (from === to) return false;
+  const fromOutside = outside(from, number);
+  const toOutside = outside(to, number);
+  if (fromOutside !== null && toOutside !== null && fromOutside === toOutside)
+    return false;
+  if (typeof from === 'string' && typeof to === 'string') {
+    for (const marker of BODY_POLICY_MARKERS) {
+      if (from.includes(marker) !== to.includes(marker)) return true;
+    }
+  }
+  return true;
+}
+
+function metadataEventAllowsReuse(payload) {
+  const { action, changes, pull_request: pr } = payload;
+  if (action === 'synchronize' || action === 'opened') return false;
+  if (changes?.base) return false;
+  if (!/^[a-f0-9]{40}$/.test(pr.head.sha)) return false;
+  if (!pr.title) return false;
+  if (action === 'labeled' || action === 'unlabeled') {
+    const name = payload.label?.name;
+    if (typeof name !== 'string' || !name) return false;
+    const current = pr.labels.map(label => label.name);
+    const previous =
+      action === 'labeled'
+        ? current.filter(label => label !== name)
+        : [...current, name].sort();
+    if (securityLabelDelta(previous, current)) return false;
+    return true;
+  }
+  if (action === 'edited') {
+    const keys = Object.keys(changes ?? {});
+    if (keys.length === 0) return false;
+    if (keys.length === 1 && keys[0] === 'title') return true;
+    if (keys.join() === 'title' && changes.title?.from != null) return true;
+    if (keys.includes('body')) {
+      const from = changes.body?.from;
+      if (typeof from !== 'string') return false;
+      return !bodyChangeRequiresFullRun(from, pr.body ?? '', pr.number);
+    }
+    return false;
+  }
+  if (action === 'reopened') return false;
+  return false;
+}
+
+/**
+ * @param {{ payload: object, repo: string, runId: number }} ctx
+ * @param {string} live
+ * @param {(path: string) => Promise<object>} read
+ */
 export async function metadataReuse({ payload, repo, runId }, live, read) {
   const { changes, sender, pull_request: pr } = payload;
   const from = changes?.body?.from;
-  if (
-    payload.action !== 'edited' ||
-    sender?.type !== 'Bot' ||
-    sender.login !== 'blacksmith-sh[bot]' ||
-    Object.keys(changes ?? {}).join() !== 'body' ||
-    !/^[a-f0-9]{40}$/.test(live) ||
-    !/^[a-f0-9]{40}$/.test(pr.head.sha) ||
-    !Number.isSafeInteger(runId) ||
-    !pr.title ||
-    from === pr.body
-  )
+  const codesmithEdit =
+    payload.action === 'edited' &&
+    sender?.type === 'Bot' &&
+    sender.login === 'blacksmith-sh[bot]' &&
+    Object.keys(changes ?? {}).join() === 'body' &&
+    typeof from === 'string' &&
+    from !== pr.body;
+  if (codesmithEdit) {
+    const prefix = outside(from, pr.number);
+    if (prefix === null || prefix !== outside(pr.body, pr.number))
+      return 'full';
+  } else if (!metadataEventAllowsReuse(payload)) {
     return 'full';
-  const prefix = outside(from, pr.number);
-  if (prefix === null || prefix !== outside(pr.body, pr.number)) return 'full';
+  }
+  if (!/^[a-f0-9]{40}$/.test(live) || !Number.isSafeInteger(runId))
+    return 'full';
   try {
     // Do not filter by completion or success. An unfinished or cancelled run
     // must shadow older greens. Actions jobs are GitHub's workflow check runs.
@@ -141,7 +218,18 @@ export async function metadataReuse({ payload, repo, runId }, live, read) {
     );
     const ready = jobs.filter(job => job.name === 'PR Ready');
     const [job] = ready;
-    const marker = 'Source inputs ' + binding({ ...pr, body: from });
+    const strictMarker =
+      codesmithEdit && typeof from === 'string'
+        ? 'Source inputs ' + binding({ ...pr, body: from })
+        : null;
+    const sourceInputs = (job?.steps ?? []).filter(step =>
+      step.name?.startsWith('Source inputs ')
+    );
+    const markerOk = strictMarker
+      ? sourceInputs.some(
+          step => step.name === strictMarker && step.conclusion === 'success'
+        )
+      : sourceInputs.some(step => step.conclusion === 'success');
     if (
       jobs.length !== total_count ||
       ready.length !== 1 ||
@@ -149,9 +237,7 @@ export async function metadataReuse({ payload, repo, runId }, live, read) {
       job.head_sha !== pr.head.sha ||
       job.status !== 'completed' ||
       job.conclusion !== run.conclusion ||
-      !job.steps.some(
-        step => step.name === marker && step.conclusion === 'success'
-      )
+      !markerOk
     )
       return 'full';
     return job.conclusion;

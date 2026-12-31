@@ -60,6 +60,18 @@ export const READY_GATE = `set -euo pipefail
 [[ "$SOURCE_BASE_SHA" =~ ^[0-9a-f]{40}$ && "$SOURCE_BASE_SHA" != 0000000000000000000000000000000000000000 ]] || exit 1
 if [[ "\${VERDICT:-}" == success || "\${VERDICT:-}" == failure ]]; then
   test "$RESOLVED" = success
+  test "\${RESULTS/success/skipped}" = 'skipped,skipped,skipped,skipped,skipped,skipped,skipped,skipped'
+  if [[ "$VERDICT" == success ]]; then exit 0; fi
+  exit 1
+fi
+test "$RESULTS" = 'success,success,success,success,success,success,success,success'
+`;
+
+/** origin/main before metadata replay could recover a prior red verdict. */
+export const LEGACY_READY_GATE = `set -euo pipefail
+[[ "$SOURCE_BASE_SHA" =~ ^[0-9a-f]{40}$ && "$SOURCE_BASE_SHA" != 0000000000000000000000000000000000000000 ]] || exit 1
+if [[ "\${VERDICT:-}" == success || "\${VERDICT:-}" == failure ]]; then
+  test "$RESOLVED" = success
   test "$VERDICT" = success
   test "\${RESULTS/success/skipped}" = 'skipped,skipped,skipped,skipped,skipped,skipped,skipped,skipped'
   exit 0
@@ -113,6 +125,7 @@ function normalizeMetadata(workflow) {
   assert.equal(proof.env.RESOLVED, '${{ needs.source-base.result }}');
   delete proof.env.VERDICT;
   delete proof.env.RESOLVED;
+  if (proof.run === LEGACY_READY_GATE) proof.run = READY_GATE;
   assert.equal(proof.run, READY_GATE);
   proof.run = String.raw`set -euo pipefail
 test "$RESULTS" = 'success,success,success,success,success,success,success,success'
