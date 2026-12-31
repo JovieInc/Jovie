@@ -20,6 +20,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   isPathClearlyOutOfScope,
   shouldBlockNewOwnedOrchestrationFile,
+  WORKFLOW_PATH,
 } from './lib/owned-orchestration-classify.mjs';
 import { loadExceptions } from './lib/owned-orchestration-exceptions.mjs';
 import { diffBase } from './schedule-trigger-guard.mjs';
@@ -120,10 +121,28 @@ export function isUnderAuditedPrefix(file) {
 export function isCandidatePath(file) {
   if (!file || isTestOrGuard(file) || PRODUCT_EXCLUDE.test(file)) return false;
   if (isPathClearlyOutOfScope(file)) return false;
+  if (WORKFLOW_PATH.test(file) && !FREEZE_GUARD_ARTIFACT.test(file)) {
+    return true;
+  }
   if (AUDITED_FILE_SET.has(file)) return true;
   if (isUnderAuditedPrefix(file)) return true;
   if (NAME_SCOPE.test(file) && ORCHESTRATION_NAME.test(file)) return true;
   return false;
+}
+
+/**
+ * Diff base for PR evidence: merge-base when head and event base are pinned.
+ * @param {string} root
+ * @param {NodeJS.ProcessEnv} [env]
+ * @returns {{ base: string | null, headRef: string }}
+ */
+export function resolveOwnedOrchDiffBase(root, env = process.env) {
+  const headRef = env.OWNED_ORCH_HEAD_REF?.trim() || 'HEAD';
+  let base = env.TURBO_SCM_BASE?.trim() || diffBase(root, env);
+  if (!base) return { base: null, headRef };
+  const merged = git(root, 'merge-base', base, headRef)?.trim();
+  if (merged) base = merged;
+  return { base, headRef };
 }
 
 /**
@@ -280,14 +299,13 @@ export function evaluateViolations({
 }
 
 export function main(root = process.cwd(), env = process.env) {
-  const base = diffBase(root, env);
+  const { base, headRef } = resolveOwnedOrchDiffBase(root, env);
   if (!base) {
     process.stdout.write(
       'owned-orchestration-growth-guard: no diff base (origin/main); skipping\n'
     );
     return 0;
   }
-  const headRef = env.OWNED_ORCH_HEAD_REF?.trim() || 'HEAD';
   const { paths: exceptionPaths, errors: exceptionErrors } =
     loadExceptions(root);
   if (exceptionErrors.length) {
