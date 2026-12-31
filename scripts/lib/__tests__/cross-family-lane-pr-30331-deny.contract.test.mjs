@@ -47,6 +47,7 @@ test('denies enqueue when unresolved Capy thread remains on the exact head', () 
         isOutdated: false,
         commitOid: HEAD,
         authorLogin: 'capy-ai',
+        body: '### Contract finding\n\n<!-- capy:finding:01CONTRACT30331 -->',
       },
     ],
   });

@@ -32,9 +32,11 @@ const CAPY_SKILL_PACK_RE =
 const ATTESTATION_RE = /<!--\s*cross-family-review\/v1\s+(\{[\s\S]*?\})\s*-->/i;
 const CAPY_BADGE_RE =
   /<!--\s*capy-badge:start\s*-->[\s\S]*?<!--\s*capy-badge:end\s*-->/gi;
-const CAPY_NO_ISSUES_RE = /(?:^|\n)\s*Capy found no issues\.?\s*(?:\n|$)/i;
-const CAPY_FINDINGS_RE =
-  /found \d+ potential issues?|left \d+ notes?|needs a change|not approved yet|verdict:\s*not approved/i;
+const CAPY_NO_ISSUES_RE = /\bCapy found no issues\b/i;
+/** Summary counts potential issues; informational "left N note(s)" is not a finding. */
+const CAPY_SUMMARY_FINDINGS_RE =
+  /found \d+ potential issues?|needs a change|not approved yet|verdict:\s*not approved/i;
+const CAPY_FINDING_MARKER_RE = /<!--\s*capy:finding:[^>]+\s*-->/i;
 const SHA40 = /^[0-9a-f]{40}$/i;
 const KNOWN_REVIEWER_FAMILIES = new Set([
   'anthropic',
@@ -121,7 +123,7 @@ export function stripCapyReviewBadge(body = '') {
 
 /** @param {string} body */
 export function capyReviewHasFindings(body = '') {
-  return CAPY_FINDINGS_RE.test(stripCapyReviewBadge(body));
+  return CAPY_SUMMARY_FINDINGS_RE.test(stripCapyReviewBadge(body));
 }
 
 /**
@@ -136,19 +138,23 @@ export function capyReviewHasNoFindings(body = '') {
 }
 
 /**
- * Unresolved Capy inline review threads pinned to the enrollee head.
- * @param {Array<{ isResolved?: boolean, isOutdated?: boolean, commitOid?: string, authorLogin?: string }> | undefined} threads
- * @param {string} headSha
+ * Unresolved Capy finding threads (`<!-- capy:finding:… -->`). Original commit
+ * may predate the enrollee head when GitHub re-pins; unresolved findings still hold.
+ * @param {Array<{ isResolved?: boolean, isOutdated?: boolean, commitOid?: string, authorLogin?: string, body?: string }> | undefined} threads
  */
-export function capyUnresolvedThreadsOnHead(threads, headSha) {
-  const head = String(headSha ?? '').toLowerCase();
+export function capyUnresolvedFindingThreads(threads) {
   for (const thread of threads ?? []) {
     if (thread?.isResolved || thread?.isOutdated) continue;
-    const oid = String(thread.commitOid ?? '').toLowerCase();
-    if (oid && oid !== head) continue;
-    if (isCapyReviewerLogin(thread.authorLogin ?? '')) return true;
+    if (!isCapyReviewerLogin(thread.authorLogin ?? '')) continue;
+    if (!CAPY_FINDING_MARKER_RE.test(String(thread.body ?? ''))) continue;
+    return true;
   }
   return false;
+}
+
+/** @deprecated Use {@link capyUnresolvedFindingThreads}; name kept for callers. */
+export function capyUnresolvedThreadsOnHead(threads, _headSha) {
+  return capyUnresolvedFindingThreads(threads);
 }
 
 /**
@@ -189,6 +195,7 @@ function latestCapyReviewAtOnHead(reviews, headSha) {
  *   isOutdated?: boolean,
  *   comments?: { nodes?: Array<{
  *     author?: { login?: string },
+ *     body?: string,
  *     originalCommit?: { oid?: string },
  *   }> },
  * }> | null | undefined} nodes
@@ -201,6 +208,7 @@ export function mapGraphqlReviewThreads(nodes) {
       isOutdated: Boolean(thread?.isOutdated),
       commitOid: String(comment?.originalCommit?.oid ?? ''),
       authorLogin: String(comment?.author?.login ?? ''),
+      body: String(comment?.body ?? ''),
     };
   });
 }
@@ -315,7 +323,7 @@ function evaluateCapyExactHeadReview(input, writerFamily) {
  *   commitMessage?: string,
  *   comments?: Array<{ body?: string, authorLogin?: string, createdAt?: string, updatedAt?: string }>,
  *   reviews?: Array<{ state?: string, commit_id?: string, submitted_at?: string, user?: { login?: string }, body?: string }>,
- *   reviewThreads?: Array<{ isResolved?: boolean, isOutdated?: boolean, commitOid?: string, authorLogin?: string }>,
+ *   reviewThreads?: Array<{ isResolved?: boolean, isOutdated?: boolean, commitOid?: string, authorLogin?: string, body?: string }>,
  * }} input
  */
 export function evaluateCrossFamilyLaneAdmission(input) {
