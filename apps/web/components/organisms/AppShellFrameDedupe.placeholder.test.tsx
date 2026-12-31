@@ -88,11 +88,15 @@ describe('AppShellFrameDedupe streamed placeholder', () => {
     expect(screen.getAllByRole('main')).toHaveLength(1);
   });
 
-  it('keeps the streamed placeholder until the live frame has a painted box', () => {
+  it('keeps the streamed placeholder until the live frame has a painted box', async () => {
     render(
       <>
         <AppShellFrameDedupe />
-        <div data-testid='placeholder-frame' data-app-shell-placeholder='true'>
+        <div
+          data-testid='placeholder-frame'
+          data-app-shell-placeholder='true'
+          ref={paint}
+        >
           <section data-testid='dashboard-audience-table'>
             Placeholder audience
           </section>
@@ -108,11 +112,116 @@ describe('AppShellFrameDedupe streamed placeholder', () => {
         </div>
       </>
     );
+    await flushAnimationFrame();
 
     expect(screen.getByTestId('placeholder-frame')).toHaveAttribute(
       'data-app-shell-placeholder',
       'true'
     );
-    expect(screen.getAllByTestId('dashboard-audience-table')).toHaveLength(2);
+    expect(screen.getAllByTestId('dashboard-audience-table')).toHaveLength(1);
+    expect(screen.getByTestId('dashboard-audience-table')).toHaveTextContent(
+      'Placeholder audience'
+    );
+  });
+
+  it('leaves one audience table while the live frame is still hidden', async () => {
+    render(
+      <>
+        <AppShellFrameDedupe />
+        <div
+          data-testid='placeholder-frame'
+          data-app-shell-placeholder='true'
+          ref={paint}
+        >
+          <main>
+            <section data-testid='dashboard-audience-table'>
+              Placeholder audience
+            </section>
+          </main>
+        </div>
+        <div hidden>
+          <div data-testid='live-frame' data-app-shell-frame='true' ref={paint}>
+            <main id='main-content'>
+              <section data-testid='dashboard-audience-table'>
+                Live audience
+              </section>
+            </main>
+          </div>
+        </div>
+      </>
+    );
+    await flushAnimationFrame();
+
+    expect(screen.getByTestId('placeholder-frame')).toHaveAttribute(
+      'data-app-shell-placeholder',
+      'true'
+    );
+    expect(screen.getAllByTestId('dashboard-audience-table')).toHaveLength(1);
+    expect(screen.getByTestId('dashboard-audience-table')).toHaveTextContent(
+      'Placeholder audience'
+    );
+    expect(screen.getByRole('main')).toBeInTheDocument();
+    expect(document.querySelector('#main-content')).not.toBeNull();
+  });
+
+  it('restores the live audience table once the hidden live frame paints', async () => {
+    const { rerender } = render(
+      <>
+        <AppShellFrameDedupe />
+        <div
+          data-testid='placeholder-frame'
+          data-app-shell-placeholder='true'
+          ref={paint}
+        >
+          <main>
+            <section data-testid='dashboard-audience-table'>
+              Placeholder audience
+            </section>
+          </main>
+        </div>
+        <div hidden>
+          <div data-testid='live-frame' data-app-shell-frame='true' ref={paint}>
+            <main id='main-content'>
+              <section data-testid='dashboard-audience-table'>
+                Live audience
+              </section>
+            </main>
+          </div>
+        </div>
+      </>
+    );
+    await flushAnimationFrame();
+
+    rerender(
+      <>
+        <AppShellFrameDedupe />
+        <div
+          data-testid='placeholder-frame'
+          data-app-shell-placeholder='true'
+          ref={paint}
+        >
+          <main>
+            <section data-testid='dashboard-audience-table'>
+              Placeholder audience
+            </section>
+          </main>
+        </div>
+        <div>
+          <div data-testid='live-frame' data-app-shell-frame='true' ref={paint}>
+            <main id='main-content'>
+              <section data-testid='dashboard-audience-table'>
+                Live audience
+              </section>
+            </main>
+          </div>
+        </div>
+      </>
+    );
+    await flushAnimationFrame();
+
+    expect(screen.getAllByTestId('dashboard-audience-table')).toHaveLength(1);
+    expect(screen.getByTestId('dashboard-audience-table')).toHaveTextContent(
+      'Live audience'
+    );
   });
 });

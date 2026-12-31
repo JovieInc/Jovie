@@ -52,6 +52,37 @@ function stripDuplicateTestIds(
   }
 }
 
+/** Hidden live frames can become the surviving shell. Remember stripped ids
+ *  so they can be restored before that frame is queried again. */
+const strippedLiveTestIds = new WeakMap<HTMLElement, string>();
+
+function stripLiveTestIdsUntilPainted(
+  hiddenFrame: HTMLElement,
+  paintedIds: ReadonlySet<string>
+): void {
+  const nodes = [
+    hiddenFrame,
+    ...hiddenFrame.querySelectorAll<HTMLElement>('[data-testid]'),
+  ];
+  for (const node of nodes) {
+    const testId = node.getAttribute('data-testid');
+    if (testId && paintedIds.has(testId)) {
+      strippedLiveTestIds.set(node, testId);
+      node.removeAttribute('data-testid');
+    }
+  }
+}
+
+function restoreLiveTestIds(frame: HTMLElement): void {
+  const nodes = [frame, ...frame.querySelectorAll<HTMLElement>('*')];
+  for (const node of nodes) {
+    const testId = strippedLiveTestIds.get(node);
+    if (testId && !node.hasAttribute('data-testid')) {
+      node.setAttribute('data-testid', testId);
+    }
+  }
+}
+
 const SHELL_FRAME_ATTR = 'data-app-shell-frame';
 /** Streamed fallback shell. It paints the route before the live frame, and
  *  it deliberately omits `data-app-shell-frame` so the two landmarks do not
@@ -128,11 +159,32 @@ function releasePaintedPlaceholderShells(liveFrames: HTMLElement[]): void {
   const placeholders = [
     ...document.querySelectorAll<HTMLElement>(`[${PLACEHOLDER_SHELL_ATTR}]`),
   ];
-  if (placeholders.length === 0) return;
   const paintedLive = liveFrames.filter(
     frame => !isNonLayoutHidden(frame) && hasPaintedBox(frame)
   );
-  if (paintedLive.length === 0) return;
+  if (paintedLive.length > 0) {
+    for (const frame of liveFrames) restoreLiveTestIds(frame);
+  }
+  if (placeholders.length === 0) return;
+  if (paintedLive.length === 0) {
+    // The loaded shell streams in hidden while the placeholder is the painted
+    // copy. Playwright still matches the hidden live table, which is the
+    // production `dashboard-audience-table` strict-mode failure (JOV-7973).
+    const paintedPlaceholders = placeholders.filter(
+      frame => !isNonLayoutHidden(frame) && hasPaintedBox(frame)
+    );
+    if (paintedPlaceholders.length === 0 || liveFrames.length === 0) return;
+    const placeholderIds = new Set<string>();
+    for (const frame of paintedPlaceholders) {
+      for (const id of collectTestIds(frame)) placeholderIds.add(id);
+    }
+    for (const frame of liveFrames) {
+      if (!paintedLive.includes(frame)) {
+        stripLiveTestIdsUntilPainted(frame, placeholderIds);
+      }
+    }
+    return;
+  }
   const liveIds = new Set<string>();
   for (const frame of paintedLive) {
     for (const id of collectTestIds(frame)) liveIds.add(id);
