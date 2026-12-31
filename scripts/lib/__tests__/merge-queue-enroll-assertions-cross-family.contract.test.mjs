@@ -42,8 +42,10 @@ test('native enroll assertions hold agent PRs without exact-head Capy review', a
         runGhJson: async () => [],
       }),
     err => {
-      assert.equal(err.code, 'cross_family_hold');
-      assert.match(err.message, /no-valid-cross-family-review/);
+      /** @type {{ code?: string; message?: string }} */
+      const error = err;
+      assert.equal(error.code, 'cross_family_hold');
+      assert.match(String(error.message ?? ''), /no-valid-cross-family-review/);
       return true;
     }
   );
