@@ -18,7 +18,6 @@ try {
   if (/** @type {{ code?: string }} */ (error)?.code !== 'ERR_MODULE_NOT_FOUND')
     throw error;
 }
-
 export const GREEN_MARKER = '<!-- remediation-green -->';
 export { AGENT_READY_LABEL } from './queue-critical-repairs.mjs';
 
