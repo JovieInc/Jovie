@@ -245,15 +245,20 @@ async function runCheckSteps() {
   };
   const samples = Object.fromEntries(STEP_SERIES.map(name => [name, []]));
   try {
-    const listed = await ghJson(
-      `/repos/${repo}/actions/workflows/ci.yml/runs?event=merge_group&status=success&per_page=8`
+    const listed = /** @type {{ workflow_runs?: Array<{ id: number }> }} */ (
+      await ghJson(
+        `/repos/${repo}/actions/workflows/ci.yml/runs?event=merge_group&status=success&per_page=8`
+      )
     );
     for (const run of listed.workflow_runs ?? []) {
       const jobs = [];
       for (let page = 1; page <= 2; page++) {
-        const payload = await ghJson(
-          `/repos/${repo}/actions/runs/${run.id}/jobs?per_page=100&page=${page}`
-        );
+        const payload =
+          /** @type {{ jobs?: Array<Record<string, unknown>> }} */ (
+            await ghJson(
+              `/repos/${repo}/actions/runs/${run.id}/jobs?per_page=100&page=${page}`
+            )
+          );
         jobs.push(...(payload.jobs ?? []));
         if ((payload.jobs ?? []).length < 100) break;
       }
