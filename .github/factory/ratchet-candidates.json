@@ -35,6 +35,19 @@
     },
     {
       "rank": 3,
+      "id": "raise-merges-per-hour",
+      "kind": "performance",
+      "owner": "jovie-ci",
+      "why": "Rolling 24h merges/hour is 1.875 against the 3.5 target.",
+      "rationale": "Throughput is below the adopted target.",
+      "baseline": "1.875 merges/hour last 24h",
+      "payoff": "Reach 3.5 merges/hour",
+      "cost": "Queue and CI repair, no new spend",
+      "worthIt": true,
+      "metricId": "merges-per-hour-24h"
+    },
+    {
+      "rank": 4,
       "id": "cut-required-gate-red",
       "kind": "reliability",
       "owner": "jovie-ci",
@@ -47,7 +60,7 @@
       "metricId": "required-gate-decided-red-24h"
     },
     {
-      "rank": 4,
+      "rank": 5,
       "id": "cut-neon-month",
       "kind": "cost",
       "owner": "jovie-ci",
@@ -60,7 +73,7 @@
       "metricId": "cost-neon-org"
     },
     {
-      "rank": 5,
+      "rank": 6,
       "id": "cut-mq-failure",
       "kind": "reliability",
       "owner": "shipping SLO",
@@ -83,17 +96,6 @@
       "baseline": "$250 auto-pause",
       "payoff": "None without a production pause risk",
       "cost": "Billing change",
-      "worthIt": false
-    },
-    {
-      "id": "set-3-5-merges-per-hour",
-      "kind": "performance",
-      "owner": "tim",
-      "why": "Hold: do not set the 3.5 merges/hour ratchet.",
-      "rationale": "Tim held the 3.5 target.",
-      "baseline": "1.875 merges/hour last 24h",
-      "payoff": "None until Tim sets the ratchet",
-      "cost": "Would lock an unapproved target",
       "worthIt": false
     },
     {
