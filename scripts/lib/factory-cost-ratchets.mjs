@@ -1,10 +1,4 @@
-/**
- * Cost ratchets on the factory registry (CAMT-90).
- *
- * Each cost entry has a budget and a period projection. Over budget, or
- * projected over, is a red flag: cut target defaults to half. A landed cut
- * locks the new level shrink-only. This module never changes billing.
- */
+/** Cost ratchets (CAMT-90). Never changes billing. */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -124,7 +118,6 @@ export function costRedFlag(entry) {
   };
 }
 
-/** Lock a landed cut. The ceiling may only shrink. */
 export function lockCostLevel(previousCeiling, landed) {
   if (typeof landed !== 'number' || !Number.isFinite(landed) || landed < 0)
     return { ok: false, reason: 'landed level must be a non-negative number' };
@@ -261,7 +254,7 @@ export function costMetricSeeds(repoRoot, nowIso) {
         '2026-12-31'
       ),
     }),
-    ...dailyCostSeeds(snap.daily ?? {}, at),
+    ...dailyCostSeeds(snap, at),
   ].map(entry => ({
     ...entry,
     lockedCeiling: entry.lockedCeiling ?? null,
@@ -269,59 +262,41 @@ export function costMetricSeeds(repoRoot, nowIso) {
   }));
 }
 
-function dailyProjected(row, unit) {
-  const pace = mean(row.last7Daily);
-  if (pace === null)
-    return typeof row.current === 'number' ? row.current : null;
-  return unit === 'usd' ? money(pace) : Math.round(pace);
-}
-
-function dailyCostSeed(id, name, measures, row, unit, at) {
-  const current = typeof row?.current === 'number' ? row.current : null;
-  const projected = dailyProjected(row ?? {}, unit);
-  return baseEntry({
-    id,
-    name,
-    measures,
-    current,
-    target: current,
-    budget: current,
-    unit,
-    source: COST_METRICS_PATH,
-    lastUpdated: at,
-    measurementGap: current === null,
-    lockedCeiling: current,
-    forecast: costForecast(current, projected, current, '2026-12-31'),
-  });
-}
-
-function dailyCostSeeds(daily, at) {
+function dailyCostSeeds(snap, at) {
   return [
-    dailyCostSeed(
+    [
       'cost-prod-cdn-requests',
       'Daily prod CDN requests',
-      'Jovie production CDN requests for the last closed PT day. Shrink-only hold is the closed-day count.',
-      daily.prodCdnRequests,
       'requests',
-      at
-    ),
-    dailyCostSeed(
-      'cost-summer-blob-ops',
-      'Summer Blob ops',
-      'Team FOCUS Blob Simple plus Advanced ops for the last closed PT day. Store-tagged Summer ops stay unread.',
-      daily.summerBlobOps,
-      'operations',
-      at
-    ),
-    dailyCostSeed(
+      'prodCdnRequests',
+    ],
+    ['cost-summer-blob-ops', 'Summer Blob ops', 'operations', 'summerBlobOps'],
+    [
       'cost-cdn-observability-usd',
       'CDN plus observability $/day',
-      'CDN Requests plus Observability Events billed USD for the last closed PT day. Spend caps stay as set.',
-      daily.cdnObservabilityUsd,
       'usd',
-      at
-    ),
-  ];
+      'cdnObservabilityUsd',
+    ],
+  ].map(([id, name, unit, key]) => {
+    const current = typeof snap[key] === 'number' ? snap[key] : null;
+    const last7 = String(snap[`${key}Last7`] ?? '');
+    const pace = mean(last7 ? last7.split(',').map(Number) : []);
+    const projected =
+      pace === null ? current : unit === 'usd' ? money(pace) : Math.round(pace);
+    return baseEntry({
+      id,
+      name,
+      measures: `${name}, last closed PT day.`,
+      current,
+      target: current,
+      budget: current,
+      unit,
+      source: COST_METRICS_PATH,
+      lastUpdated: at,
+      lockedCeiling: current,
+      forecast: costForecast(current, projected, current, '2026-12-31'),
+    });
+  });
 }
 
 export function applyCostForecasts(built, costs) {

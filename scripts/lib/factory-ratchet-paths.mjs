@@ -48,15 +48,7 @@ export const NAMED_METRIC_IDS = Object.freeze([
   'warn-only-inventory',
 ]);
 
-export const COST_METRIC_IDS = Object.freeze([
-  'cost-vercel-team',
-  'cost-neon-org',
-  'cost-ci-minutes',
-  'cost-model-api',
-  'cost-prod-cdn-requests',
-  'cost-summer-blob-ops',
-  'cost-cdn-observability-usd',
-]);
+export { COST_METRIC_IDS } from './factory-cost-ratchets.mjs';
 
 const SKIP_PATH =
   /(?:^|\/)(?:__tests__|fixtures|node_modules)\/|\.(?:test|spec)\.[^/]+$/u;

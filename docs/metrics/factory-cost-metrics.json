@@ -1,7 +1,7 @@
 {
   "schema": "jovie.factory-cost-metrics/v1",
   "at": "2026-12-31T09:42:00.000Z",
-  "comment": "Cost ratchet snapshot. Spend caps stay as set. Billing settings, plans, and payment methods are Tim's. Unknown is null, never zero. The cost-cut swarm stays held.",
+  "comment": "Cost ratchet snapshot. Spend caps stay as set. Unknown is null, never zero. Swarm held. Daily: jovie prod CDN count; team FOCUS Blob ops; CDN+obs USD. PT Dec 30.",
   "vercel": {
     "teamId": "team_bpNDbti6srVLYPKdmQLu4UgT",
     "unit": "usd",
@@ -54,31 +54,10 @@
     "linearIssue": "JOV-18536",
     "cutTargetUsd": 82.13
   },
-  "daily": {
-    "closedPtDay": "2026-12-30",
-    "prodCdnRequests": {
-      "unit": "requests",
-      "current": 498579,
-      "last7Daily": [1066434, 1232349, 515478, 694509, 143601, 455819, 498579],
-      "source": "Vercel observability vercel.cdn_request.count, project jovie, environment production, PT days Dec 24-30. Summer project CDN unread: Observability Plus 402."
-    },
-    "summerBlobOps": {
-      "unit": "operations",
-      "current": 358363,
-      "simpleOps": 249377,
-      "advancedOps": 108986,
-      "last7Daily": [
-        1577414, 1855650, 1584036, 1421487, 374310, 282690, 358363
-      ],
-      "source": "Vercel FOCUS Blob Simple plus Advanced ConsumedQuantity, team-wide, PT days Dec 24-30. Store-tagged Summer Blob ops unread."
-    },
-    "cdnObservabilityUsd": {
-      "unit": "usd",
-      "current": 3.37,
-      "cdnUsd": 1.78,
-      "observabilityUsd": 1.59,
-      "last7Daily": [8.2397, 9.5677, 5.873, 7.0071, 1.629, 2.6071, 3.3669],
-      "source": "Vercel FOCUS billed CDN Requests plus Observability Events, PT days Dec 24-30. Caps unchanged."
-    }
-  }
+  "prodCdnRequests": 498579,
+  "prodCdnRequestsLast7": "1066434,1232349,515478,694509,143601,455819,498579",
+  "summerBlobOps": 358363,
+  "summerBlobOpsLast7": "1577414,1855650,1584036,1421487,374310,282690,358363",
+  "cdnObservabilityUsd": 3.37,
+  "cdnObservabilityUsdLast7": "8.2397,9.5677,5.873,7.0071,1.629,2.6071,3.3669"
 }
