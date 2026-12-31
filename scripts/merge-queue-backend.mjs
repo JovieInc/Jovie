@@ -4,10 +4,12 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { hasParkMarker } from './lib/auto-ready-provenance.mjs';
-import {
-  assertEnrollCandidate,
-  assertEnrollCandidateForEnqueue,
-} from './lib/merge-queue-enroll-assertions.mjs';
+
+/** Lazy import: cross-family enroll modules are not in the lane RELEASE_EXTRAS set. */
+async function importEnrollAssertions() {
+  return import('./lib/merge-queue-enroll-assertions.mjs');
+}
+
 import {
   buildNativeQueuePolicyReadback,
   isPendingNativeCheckTimeoutCutover,
@@ -1563,6 +1565,7 @@ async function pollEnrollmentPostcondition({
   wait,
   assertionDeps,
 }) {
+  const { assertEnrollCandidate } = await importEnrollAssertions();
   let state;
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     state = await readPullRequestQueueState(stateOptions);
@@ -1636,6 +1639,7 @@ export async function enrollPullRequest({
     graphqlArgs,
   };
   const before = await readPullRequestQueueState(stateOptions);
+  const { assertEnrollCandidateForEnqueue } = await importEnrollAssertions();
   await assertEnrollCandidateForEnqueue(before, expectedHead, {
     ...assertionDeps,
     runner,
