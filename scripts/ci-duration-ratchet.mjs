@@ -211,30 +211,38 @@ function runCheckSnapshot() {
     process.exitCode = 1;
 }
 
-async function ghJson(path) {
-  const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
-  if (!token) throw new Error('GH_TOKEN is required for check-steps');
-  const response = await fetch(`https://api.github.com${path}`, {
-    headers: {
-      Accept: 'application/vnd.github+json',
-      Authorization: `Bearer ${token}`,
-      'X-GitHub-Api-Version': '2022-11-28',
-    },
-  });
-  if (!response.ok) {
-    throw new Error(`GitHub API ${path} -> ${response.status}`);
-  }
-  return response.json();
-}
-
 async function runCheckSteps() {
   const baseline = loadBaseline();
   const repo = process.env.GITHUB_REPOSITORY;
+  const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
   if (!repo) {
     console.error('[ci-duration-ratchet] ✗ GITHUB_REPOSITORY is required');
     process.exitCode = 1;
     return;
   }
+  if (!token) {
+    console.error(
+      '[ci-duration-ratchet] ✗ GH_TOKEN is required for check-steps'
+    );
+    process.exitCode = 1;
+    return;
+  }
+  const { createGitHubClient } = await import(
+    '../packages/api-client/github.ts'
+  );
+  const client = createGitHubClient({ token });
+  const ghJson = async path => {
+    const response = await client.rest('GET', path, undefined, {
+      priority: 'report',
+      timeoutMs: 8_000,
+      maxAttempts: 1,
+      maxWaitMs: 0,
+    });
+    if (response.status !== 200) {
+      throw new Error(`GitHub API ${path} -> ${response.status}`);
+    }
+    return response.json();
+  };
   const samples = Object.fromEntries(STEP_SERIES.map(name => [name, []]));
   try {
     const listed = await ghJson(

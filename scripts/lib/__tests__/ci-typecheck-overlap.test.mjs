@@ -235,7 +235,7 @@ esac
         process.execPath,
         [resolve(REPO_ROOT, 'scripts/ci-fast-lanes.mjs')],
         {
-          cwd: repo,
+          cwd: REPO_ROOT,
           encoding: 'utf8',
           env: {
             ...process.env,
