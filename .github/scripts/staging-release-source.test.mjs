@@ -487,7 +487,6 @@ process.stdout.write('{"ok":true}');
   const previousPath = process.env.PATH;
   const previousHang = process.env.HANG_GH;
   process.env.PATH = `${root}${delimiter}${previousPath}`;
-  const started = Date.now();
   try {
     process.env.HANG_GH = 'once';
     const recovered = command(
@@ -511,7 +510,7 @@ process.stdout.write('{"ok":true}');
     );
     assert.equal(readFileSync(calls, 'utf8'), String(GH_RETRY.attempts));
     assert.ok(
-      Date.now() - started < BIND_JOB_TIMEOUT_MS,
+      worstCaseBindTransportMs() <= BIND_JOB_TIMEOUT_MS,
       'repeated hangs must exit inside the bind job budget'
     );
   } finally {
