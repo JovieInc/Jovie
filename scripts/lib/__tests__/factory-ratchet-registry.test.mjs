@@ -32,6 +32,9 @@ describe('factory ratchet registry', () => {
     ).toBe(true);
     expect(isRatchetPath('scripts/lib/__tests__/foo.ratchet.json')).toBe(false);
     expect(isRatchetPath(REGISTRY_PATH)).toBe(false);
+    expect(isRatchetPath('.github/factory/ratchet-candidates.json')).toBe(
+      false
+    );
   });
 
   it('registers every discovered ratchet on this checkout', () => {
