@@ -9,6 +9,7 @@ const hoisted = vi.hoisted(() => ({
   list: vi.fn(),
   getCard: vi.fn(),
   submit: vi.fn(),
+  decide: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -33,6 +34,7 @@ vi.mock('./summer-cards.server', async importOriginal => {
     listSummerCards: hoisted.list,
     getSummerCard: hoisted.getCard,
     submitSummerCard: hoisted.submit,
+    decideSummerCard: hoisted.decide,
   };
 });
 
@@ -71,6 +73,11 @@ describe('customer voice reply Summer cards', () => {
     hoisted.list.mockReset();
     hoisted.getCard.mockReset();
     hoisted.submit.mockReset();
+    hoisted.decide.mockReset();
+    hoisted.decide.mockResolvedValue({
+      outcome: 'decided',
+      card: { id: CARD_ID },
+    });
   });
 
   it('finds the pending outbound card for one feedback item', async () => {
@@ -136,17 +143,35 @@ describe('customer voice reply Summer cards', () => {
     ).resolves.toMatchObject({ code: 'already_sent', httpStatus: 409 });
   });
 
-  it('persists a changed draft through the Summer card submit path', async () => {
+  it('supersedes the old card and files a new approval key for a changed draft', async () => {
     const edited = 'Hi, fair point. I can jump on a call.\n\nTim';
+    const editedKey = customerVoiceReplyApprovalKey(
+      ID,
+      createHash('sha256').update(edited).digest('hex')
+    );
     hoisted.getCard.mockResolvedValue(pendingCard());
     hoisted.submit.mockResolvedValue({
-      outcome: 'revised',
-      card: { id: CARD_ID },
+      outcome: 'created',
+      card: { id: 'sc_next' },
     });
     await expect(
       reviseCustomerVoiceReplySummerCard(CARD_ID, edited)
     ).resolves.toEqual({ status: 'revised', httpStatus: 200 });
-    expect(hoisted.submit).toHaveBeenCalled();
+    expect(hoisted.decide).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: CARD_ID,
+        decision: 'reject',
+        resolution: 'default',
+      }),
+      expect.any(Date)
+    );
+    expect(hoisted.submit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        body: edited,
+        idempotencyKey: editedKey,
+      }),
+      expect.any(Date)
+    );
   });
 
   it('refuses when the stored recipient no longer matches feedback', async () => {

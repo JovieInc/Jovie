@@ -57,6 +57,16 @@ describe('POST /api/ovie/summer-cards/[id]/revise-body', () => {
     expect(hoisted.revise).not.toHaveBeenCalled();
   });
 
+  it('returns 403 for a principal without the ovie:write scope', async () => {
+    hoisted.resolvePrincipal.mockResolvedValue({
+      ...admin,
+      scopes: ['ovie:read'],
+    });
+    const response = await call({ text: 'Hi Sam — updated draft.' });
+    expect(response.status).toBe(403);
+    expect(hoisted.revise).not.toHaveBeenCalled();
+  });
+
   it('returns revised when Summer accepts the new draft', async () => {
     const response = await call({ text: 'Hi Sam — updated draft.' });
     expect(response.status).toBe(200);

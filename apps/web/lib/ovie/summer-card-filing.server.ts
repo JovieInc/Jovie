@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { createHash } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import type { ApprovalClose } from '@/lib/approvals/queue';
 import { approvalQueue } from '@/lib/approvals/queue.server';
@@ -7,6 +8,7 @@ import { OVIE_FOUNDER_QUEUE } from '@/lib/approvals/queue-types';
 import { assertCustomerVoiceFloor } from '@/lib/copy/outbound-floor';
 import { runAfterResponse } from '@/lib/customer-voice/after-response';
 import {
+  customerVoiceReplyApprovalKey,
   feedbackIdFromCustomerVoiceReplyKey,
   isCustomerVoiceReplyApprovalKey,
 } from '@/lib/customer-voice/approval-key';
@@ -33,6 +35,10 @@ export {
 
 /** Who closes an inbox item when its Summer card settled outside the inbox. */
 export const SUMMER_CARD_SYNC_ACTOR = 'system:summer-card-sync';
+
+/** Closes the prior pending card when a founder edits the outbound draft body. */
+export const CUSTOMER_VOICE_DRAFT_REVISE_ACTOR =
+  'system:customer-voice-draft-revise';
 
 /**
  * How the inbox item closes for a card that settled outside the inbox. A
@@ -300,14 +306,38 @@ export async function reviseCustomerVoiceReplySummerCard(
   if (card.body === trimmed) {
     return { status: 'revised', httpStatus: 200 };
   }
-  const input = customerReplySummerCardInput(
-    card.idempotencyKey,
-    trimmed,
-    card.recipient
+  const nextApprovalKey = customerVoiceReplyApprovalKey(
+    feedbackId,
+    createHash('sha256').update(trimmed).digest('hex')
   );
-  const result = await fileSummerCard(input, now, { revisePending: true });
-  if (result.outcome === 'revised' || result.outcome === 'replayed') {
-    return { status: 'revised', httpStatus: 200 };
+  if (nextApprovalKey !== card.idempotencyKey) {
+    const superseded = await decideSummerCard(
+      {
+        id: cardId,
+        decision: 'reject',
+        comment:
+          'Draft superseded by a founder edit before approval. No reply was sent.',
+        decidedBy: CUSTOMER_VOICE_DRAFT_REVISE_ACTOR,
+        resolution: 'default',
+      },
+      now
+    );
+    if (superseded.outcome === 'not_found') {
+      return { status: 'refused', code: 'not_found', httpStatus: 404 };
+    }
+    if (superseded.outcome !== 'decided') {
+      return { status: 'refused', code: 'busy_retry', httpStatus: 409 };
+    }
+    const input = customerReplySummerCardInput(
+      nextApprovalKey,
+      trimmed,
+      card.recipient
+    );
+    const filed = await fileSummerCard(input, now);
+    if (filed.outcome === 'created' || filed.outcome === 'replayed') {
+      return { status: 'revised', httpStatus: 200 };
+    }
+    return { status: 'refused', code: 'busy_retry', httpStatus: 409 };
   }
   return { status: 'refused', code: 'busy_retry', httpStatus: 409 };
 }

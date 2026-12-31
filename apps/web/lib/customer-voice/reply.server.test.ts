@@ -34,16 +34,14 @@ vi.mock('@/lib/ovie/summer-card-filing.server', () => ({
     async () => state.pendingCards[0] ?? null
   ),
   reviseCustomerVoiceReplySummerCard: vi.fn(async (_cardId, text, now) => {
-    const pending = state.pendingCards[0] as
-      | { idempotencyKey?: string }
-      | undefined;
+    const draftSha256 = createHash('sha256').update(text).digest('hex');
+    const idempotencyKey = customerVoiceReplyApprovalKey(ID, draftSha256);
     await state.submit(
       expect.objectContaining({
         body: text,
-        idempotencyKey: pending?.idempotencyKey,
+        idempotencyKey,
       }),
-      now,
-      { revisePending: true }
+      now
     );
     return { status: 'revised', httpStatus: 200 };
   }),
@@ -167,10 +165,13 @@ describe('sendApprovedCustomerReply', () => {
       status: 'approval_required',
       httpStatus: 202,
     });
+    const editedKey = customerVoiceReplyApprovalKey(
+      ID,
+      createHash('sha256').update(edited).digest('hex')
+    );
     expect(state.submit).toHaveBeenCalledWith(
-      expect.objectContaining({ body: edited, idempotencyKey: APPROVAL_KEY }),
-      NOW,
-      { revisePending: true }
+      expect.objectContaining({ body: edited, idempotencyKey: editedKey }),
+      NOW
     );
   });
 

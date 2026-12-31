@@ -31,7 +31,11 @@ export const POST = defineRoute(
     },
     legacy: { unhandledErrors: 'rethrow' },
   },
-  async ({ body }, context: Context) => {
+  async ({ body, auth }, context: Context) => {
+    // Rewriting an outbound draft is a write. A read-scoped OAuth token never edits.
+    if (!auth.scopes.includes('ovie:write')) {
+      return NextResponse.json({ error: 'forbidden' }, { status: 403 });
+    }
     const { id } = await context.params;
     if (!SUMMER_CARD_ID_PATTERN.test(id)) {
       return NextResponse.json({ error: 'not_found' }, { status: 404 });
