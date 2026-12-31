@@ -1,6 +1,5 @@
 import { createHash } from 'node:crypto';
 import { stripVTControlCharacters } from 'node:util';
-import { factoryFailureBlock } from './factory-failure.mjs';
 import {
   attachEvidenceToOpenIssue,
   remediationKey,
@@ -10,6 +9,15 @@ import { repairLabelIds } from './queue-critical-repairs.mjs';
 import { INCIDENT_GROUPS } from './remediation-incident-groups.mjs';
 
 export { INCIDENT_GROUPS } from './remediation-incident-groups.mjs';
+
+/** @type {typeof import('./factory-failure.mjs').factoryFailureBlock} */
+let factoryFailureBlock = () => '';
+try {
+  ({ factoryFailureBlock } = await import('./factory-failure.mjs'));
+} catch (error) {
+  if (/** @type {{ code?: string }} */ (error)?.code !== 'ERR_MODULE_NOT_FOUND')
+    throw error;
+}
 
 export const GREEN_MARKER = '<!-- remediation-green -->';
 export { AGENT_READY_LABEL } from './queue-critical-repairs.mjs';

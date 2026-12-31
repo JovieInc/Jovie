@@ -469,7 +469,7 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
           sparse-checkout-cone-mode: false
-          # sparse-closure: .github/actions .nvmrc scripts/remediation-signal-intake.mjs
+          # sparse-closure: .github/actions .nvmrc scripts/lib/factory-failure.mjs scripts/remediation-signal-intake.mjs
           sparse-checkout: |
             .github/actions
             .nvmrc

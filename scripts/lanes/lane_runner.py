@@ -248,7 +248,7 @@ RELEASE_EXTRAS = ["scripts/shipping_origin.py", "scripts/hostops/install-lane-ho
                   "scripts/lib/playwright-png.mjs", "scripts/invariants/screen-proof-final-paths.mjs", "scripts/invariants/screen-proof-attempt-checks.mjs", "scripts/invariants/screen-proof-transport.mjs",
                   # Six-hourly credentials/spend check (credentials_spend.py) reads the reviewed registry.
                   "scripts/credentials-spend-check.mjs", "scripts/lib/credentials-live-reads.mjs",
-                  "scripts/lib/spend-guard.mjs", "scripts/lib/credentials-registry.mjs", "scripts/lib/credentials-registry-rules.mjs", "scripts/lib/linear-issue-intake.mjs", "scripts/lib/linear-issue-evidence.mjs",
+                  "scripts/lib/spend-guard.mjs", "scripts/lib/credentials-registry.mjs", "scripts/lib/credentials-registry-rules.mjs", "scripts/lib/linear-issue-intake.mjs", "scripts/lib/factory-failure.mjs", "scripts/lib/linear-issue-evidence.mjs",
                   "scripts/lib/linear-cooldown.mjs",
                   "scripts/lib/linear-cooldown-transport.mjs", "scripts/lib/linear-request.mjs",
                   "ops/registry/credentials.json",

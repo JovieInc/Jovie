@@ -33,7 +33,7 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout-cone-mode: false
-          # sparse-closure: .nvmrc scripts/ovie-factory/captain-watchdog.json
+          # sparse-closure: .nvmrc scripts/lib/factory-failure.mjs scripts/ovie-factory/captain-watchdog.json
           sparse-checkout: |
             .github/actions/prime-node-toolcache
             .github/actions/report-outcome

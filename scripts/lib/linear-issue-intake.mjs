@@ -1,6 +1,14 @@
 import { createHash } from 'node:crypto';
-import { mergeFactoryFailureOnUpdate } from './factory-failure.mjs';
 import { linearRequest } from './linear-cooldown.mjs';
+
+/** @type {typeof import('./factory-failure.mjs').mergeFactoryFailureOnUpdate} */
+let mergeFactoryFailureOnUpdate = (_previous, next) => next;
+try {
+  ({ mergeFactoryFailureOnUpdate } = await import('./factory-failure.mjs'));
+} catch (error) {
+  if (/** @type {{ code?: string }} */ (error)?.code !== 'ERR_MODULE_NOT_FOUND')
+    throw error;
+}
 
 export const JOVIE_TEAM_ID = 'bdc09edc-f91c-4a06-b308-74b4fcf093f8';
 

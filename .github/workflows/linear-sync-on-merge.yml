@@ -92,6 +92,7 @@ jobs:
             scripts/lib/founder-taste-order.mjs
             scripts/lib/ci-harness.mjs
             scripts/lib/remediation-signal.mjs
+            scripts/lib/factory-failure.mjs
             scripts/lib/queue-critical-repairs.mjs
             scripts/lib/remediation-incident-groups.mjs
             scripts/lib/remediation-resolution.mjs

@@ -36,7 +36,7 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 1
           persist-credentials: false
-          # sparse-closure: .nvmrc canon/automation-registry.jsonl
+          # sparse-closure: .nvmrc canon/automation-registry.jsonl scripts/lib/factory-failure.mjs
           sparse-checkout: |
             .github/actions/prime-node-toolcache
             .github/actions/report-outcome
@@ -109,7 +109,7 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 1
           persist-credentials: false
-          # sparse-closure: .nvmrc
+          # sparse-closure: .nvmrc scripts/lib/factory-failure.mjs
           sparse-checkout: |
             .github/actions/prime-node-toolcache
             .github/actions/report-outcome

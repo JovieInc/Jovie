@@ -35,7 +35,7 @@ jobs:
         with:
           ref: main
           fetch-depth: 1
-          # sparse-closure: .nvmrc packages/api-client scripts/lib/unit-runner-route-policy.json
+          # sparse-closure: .nvmrc packages/api-client scripts/lib/factory-failure.mjs scripts/lib/unit-runner-route-policy.json
           sparse-checkout: |
             .github/actions/prime-node-toolcache
             .github/actions/report-outcome

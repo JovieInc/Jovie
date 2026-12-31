@@ -255,7 +255,7 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout-cone-mode: false
-          # sparse-closure: .nvmrc packages/api-client scripts/remediation-signal-intake.mjs
+          # sparse-closure: .nvmrc packages/api-client scripts/lib/factory-failure.mjs scripts/remediation-signal-intake.mjs
           sparse-checkout: |
             .github/actions/prime-node-toolcache
             .github/actions/report-outcome
