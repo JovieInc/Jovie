@@ -50,26 +50,42 @@ export function lastUsedMonths(text) {
 
 export const GATEWAY_SPEND_ID = 'vercel-ai-gateway-credits';
 
-/** Drop closed-cycle snapshots so cap remediation tracks the active period (JOV-17193). */
+/**
+ * Cycle a billing-cycle snapshot belongs to. Prefer an explicit snapshot
+ * periodKey; otherwise derive it from observedAt, then the cap's stored key.
+ * The committed vercel-team-usage snapshot omitted periodKey, so JOV-17193
+ * kept the Dec 7 $251.79 reading and re-fired JOV-18491 on the new cycle.
+ */
+export function snapshotBillingPeriodKey(entry, observed) {
+  if (observed?.periodKey) return observed.periodKey;
+  const observedAtMs = Date.parse(observed?.observedAt);
+  if (Number.isFinite(observedAtMs)) {
+    return billingCyclePeriodKey(
+      new Date(observedAtMs),
+      VERCEL_BILLING_CYCLE_START_DAY
+    );
+  }
+  return entry.cap?.periodKey ?? null;
+}
+
+/** Billing-cycle snapshots must name their cycle so a closed reading cannot linger. */
+export function billingCycleSnapshotErrors(entry) {
+  if (entry.cap?.period !== 'billing-cycle' || !entry.snapshot) return [];
+  if (entry.snapshot.periodKey) return [];
+  return [`${entry.id}: billing-cycle snapshot.periodKey is required`];
+}
+
+/** Drop closed-cycle snapshots so cap remediation tracks the active period (JOV-17193, JOV-18491). */
 export function capSpendObservation(entry, observed, current, nowMs) {
   if (entry.cap?.period !== 'billing-cycle') return observed;
   const now = new Date(nowMs);
-  let capObserved = observed;
-  if (
-    capObserved?.periodKey &&
-    isBillingCycleClosed(capObserved.periodKey, now)
-  ) {
-    capObserved = current;
-  } else if (
-    capObserved &&
-    !current &&
-    capObserved.periodKey &&
-    capObserved.periodKey !==
-      billingCyclePeriodKey(now, VERCEL_BILLING_CYCLE_START_DAY)
-  ) {
-    capObserved = null;
-  }
-  return capObserved;
+  const active = billingCyclePeriodKey(now, VERCEL_BILLING_CYCLE_START_DAY);
+  if (!observed) return current ?? null;
+  const observedKey = snapshotBillingPeriodKey(entry, observed);
+  const closed = observedKey ? isBillingCycleClosed(observedKey, now) : false;
+  const staleCycle = Boolean(observedKey && observedKey !== active);
+  if (closed || staleCycle) return current ?? null;
+  return observed;
 }
 
 export function billingCapPeriodKey(entry, capObserved, nowMs) {

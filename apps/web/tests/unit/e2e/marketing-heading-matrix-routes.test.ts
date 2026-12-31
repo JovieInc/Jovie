@@ -1,12 +1,24 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { APP_ROUTES } from '@/constants/routes';
 import {
   filterBaselineToRoutes,
+  filterVolatileMarketingHeadingRoutes,
   headingMatrixScope,
   headingMatrixTestTimeoutMs,
   marketingPageRouteForFile,
   resolveHeadingMatrixRoutes,
   selectPrHeadingMatrixRoutes,
 } from '../../e2e/utils/marketing-heading-matrix-routes';
+
+vi.mock('@/lib/engineering-publication', () => ({
+  hasPublishedEngineeringStories: vi.fn(),
+}));
+
+import { hasPublishedEngineeringStories } from '@/lib/engineering-publication';
+
+const hasPublishedEngineeringStoriesMock = vi.mocked(
+  hasPublishedEngineeringStories
+);
 
 describe('marketing-heading-matrix-routes', () => {
   it('maps marketing page files to paths', () => {
@@ -30,6 +42,28 @@ describe('marketing-heading-matrix-routes', () => {
         '/launch',
       ])
     );
+  });
+
+  beforeEach(() => {
+    hasPublishedEngineeringStoriesMock.mockReset();
+  });
+
+  it('drops /engineering when the index redirects to changelog', async () => {
+    hasPublishedEngineeringStoriesMock.mockResolvedValue(false);
+    await expect(
+      filterVolatileMarketingHeadingRoutes([
+        '/',
+        APP_ROUTES.ENGINEERING,
+        '/changelog',
+      ])
+    ).resolves.toEqual(['/', '/changelog']);
+  });
+
+  it('keeps /engineering when a story is published', async () => {
+    hasPublishedEngineeringStoriesMock.mockResolvedValue(true);
+    await expect(
+      filterVolatileMarketingHeadingRoutes(['/', APP_ROUTES.ENGINEERING])
+    ).resolves.toEqual(['/', APP_ROUTES.ENGINEERING]);
   });
 
   it('filters baseline entries to selected routes', () => {

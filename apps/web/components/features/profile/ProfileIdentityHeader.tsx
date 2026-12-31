@@ -88,6 +88,10 @@ export function CompactArtistIdentity({
 
 type SocialDestination = Pick<LegacySocialLink, 'id' | 'platform' | 'url'>;
 
+/**
+ * Primary action: "Get Alerts" opens the fan subscribe flow when the profile
+ * accepts fans. Profiles that cannot take fans keep Listen as the primary pill.
+ */
 export interface ProfileIdentityHeaderProps<
   T extends SocialDestination = LegacySocialLink,
 > {
