@@ -453,9 +453,13 @@
         "apps/web/app/(profile-admission)/",
         "apps/web/app/(dynamic)/",
         "apps/web/app/u/",
-        "apps/web/app/you/"
+        "apps/web/app/you/",
+        "apps/web/lib/playlist-drafts/"
       ],
-      "files": [],
+      "files": [
+        "apps/web/lib/db/schema/playlist-drafts.ts",
+        "apps/web/lib/privacy/data-classes/playlist-draft-previews.ts"
+      ],
       "tests": [
         "apps/web/tests/components/dashboard/organisms/profile-review-guards.test.ts",
         "apps/web/tests/components/profile-drawers-dismiss.test.tsx",
@@ -483,7 +487,7 @@
         "apps/web/tests/e2e/profile-cls-audit.spec.ts"
       ],
       "invariants": [],
-      "revision": 1
+      "revision": 2
     },
     {
       "id": "hud",
