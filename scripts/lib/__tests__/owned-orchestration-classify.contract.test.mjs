@@ -62,6 +62,29 @@ test('build cache metric readout is report-only', () => {
   );
 });
 
+test('standard merge_group required-check workflows are allowed', () => {
+  const requiredCheck = `name: Company Guards
+on:
+  pull_request:
+    branches: [main]
+  merge_group:
+    types: [checks_requested]
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: node scripts/company-guards/run.mjs
+`;
+  assert.equal(
+    shouldBlockNewOwnedOrchestrationFile(
+      '.github/workflows/new-required-guard.yml',
+      requiredCheck,
+      new Set()
+    ),
+    false
+  );
+});
+
 test('generic workflow filenames are classified by content', () => {
   const scheduled = `name: Hygiene
 on:
