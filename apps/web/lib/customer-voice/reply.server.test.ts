@@ -126,6 +126,26 @@ describe('sendApprovedCustomerReply', () => {
     state.send.mockReset().mockResolvedValue({ status: 'sent' });
   });
 
+  it('keeps approval_required when the pending card already matches the draft', async () => {
+    state.approval = null;
+    state.pendingCards = [
+      {
+        id: cardId(APPROVAL_KEY),
+        idempotencyKey: APPROVAL_KEY,
+        kind: 'outbound',
+        product: 'jov',
+        body: TEXT,
+        recipient: 'canary+customer-voice@jov.ie',
+        status: 'pending',
+      },
+    ];
+    await expect(prepareCustomerReply(ID, TEXT, NOW)).resolves.toEqual({
+      status: 'approval_required',
+      httpStatus: 202,
+    });
+    expect(state.submit).not.toHaveBeenCalled();
+  });
+
   it('revises an existing pending card when Summer prepares a changed draft', async () => {
     state.approval = null;
     const edited = 'Hi,\n\nUpdated wording before approve.\n\nTim';
