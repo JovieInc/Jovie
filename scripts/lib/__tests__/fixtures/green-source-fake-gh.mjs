@@ -185,6 +185,25 @@ if (head === 'api graphql') {
   process.exit(0);
 }
 
+if (args[0] === 'pr' && args[1] === 'view') {
+  const n = args[2];
+  const states = JSON.parse(readFileSync(join(dir, 'states.json'), 'utf8'));
+  const pr = states[n]?.data?.repository?.pullRequest ?? {};
+  emitJson({
+    number: Number(n),
+    title: pr.title ?? '',
+    body: pr.body ?? '',
+    labels: pr.labels?.nodes ?? pr.labels ?? [],
+    headRefName: pr.headRefName ?? '',
+    author: pr.author ?? { login: '' },
+    isDraft: pr.isDraft === true,
+    state: pr.state ?? 'OPEN',
+    files: pr.files ?? [{ path: 'apps/web/lib/a.ts' }],
+    changedFiles: pr.changedFiles ?? 1,
+  });
+  process.exit(0);
+}
+
 if (args[0] === 'pr' && args[1] === 'ready') {
   const draft = args.includes('--undo');
   const n = args[2];
