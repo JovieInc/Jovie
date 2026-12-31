@@ -29,15 +29,15 @@ function mean(values) {
   if (nums.length !== values.length) return null;
   return nums.reduce((sum, value) => sum + value, 0) / nums.length;
 }
-
-export function projectPeriodEnd({
-  spent,
-  observedAt,
-  periodStart,
-  periodEnd,
-  last7Daily,
-  remainingDays,
-} = {}) {
+export function projectPeriodEnd(input) {
+  const {
+    spent,
+    observedAt,
+    periodStart,
+    periodEnd,
+    last7Daily,
+    remainingDays,
+  } = input ?? {};
   if (typeof spent !== 'number') return null;
   const pace = mean(last7Daily);
   if (pace !== null && typeof remainingDays === 'number')
