@@ -1,8 +1,12 @@
+# api-budget: github-app-core 60/hr - up to two paginated REST reads (issue comments, reviews) per enqueue attempt
+# api-budget: github-app-graphql 60/hr - one reviewThreads GraphQL read per enqueue attempt
 """Cross-family Capy admission before bindings maintenance enqueue (JOV-18541)."""
 from __future__ import annotations
 
 import json
+import os
 import subprocess
+import sys
 from pathlib import Path
 
 _CROSS_FAMILY_GATE = (
@@ -16,7 +20,21 @@ _REVIEW_THREADS_QUERY = (
 
 
 def _github_json(lane, args: list[str]):
-    listed = lane.sh(args)
+    inject = getattr(lane, "_bindings_cross_family_gh", None)
+    if callable(inject):
+        listed = inject(args)
+    else:
+        scripts = str(Path(__file__).resolve().parents[1])
+        if scripts not in sys.path:
+            sys.path.insert(0, scripts)
+        from apiclient.gh import run_gh
+
+        token = os.environ.get("GH_READ_TOKEN")
+        env = {**os.environ, "GH_TOKEN": token} if token else None
+        done = run_gh(list(args), priority="repair", env=env)
+        listed = subprocess.CompletedProcess(
+            args, done["code"], done["stdout"], done["stderr"]
+        )
     if listed.returncode:
         return None
     try:
@@ -37,15 +55,15 @@ def cross_family_enqueue_evidence(lane, binding, pr: dict) -> dict | None:
     owner, name = binding.slug.split("/", 1)
     number = pr["number"]
     comments_raw = _github_json(
-        lane, ["gh", "api", f"repos/{owner}/{name}/issues/{number}/comments", "--paginate", "--slurp"]
+        lane, ["api", f"repos/{owner}/{name}/issues/{number}/comments", "--paginate", "--slurp"]
     )
     reviews_raw = _github_json(
-        lane, ["gh", "api", f"repos/{owner}/{name}/pulls/{number}/reviews", "--paginate", "--slurp"]
+        lane, ["api", f"repos/{owner}/{name}/pulls/{number}/reviews", "--paginate", "--slurp"]
     )
     threads_raw = _github_json(
         lane,
         [
-            "gh", "api", "graphql", "-f", f"query={_REVIEW_THREADS_QUERY}",
+            "api", "graphql", "-f", f"query={_REVIEW_THREADS_QUERY}",
             "-F", f"owner={owner}", "-F", f"name={name}", "-F", f"number={number}",
         ],
     )
