@@ -208,7 +208,7 @@ test('marketing heading decorative preview exemption', async ({ page }) => {
   await page.setContent(`
     <main>
       <h1>Page title</h1>
-      <div data-marketing-heading-matrix-decorative>
+      <div data-marketing-heading-matrix-decorative inert>
         <h2 style="width:60px;overflow:hidden">Night Ferry inside phone</h2>
       </div>
       <div inert style="width:60px;overflow:hidden">

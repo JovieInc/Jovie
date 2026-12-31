@@ -2,8 +2,19 @@
 export const MARKETING_HEADING_MATRIX_DECORATIVE_SELECTOR =
   '[data-marketing-heading-matrix-decorative]';
 
+export function isIsolatedMarketingHeadingMatrixDecorativeHost(
+  host: Element
+): boolean {
+  return (
+    host.hasAttribute('inert') || host.getAttribute('aria-hidden') === 'true'
+  );
+}
+
+/** Decorative opt-out applies only on an isolated marked host. */
 export function isMarketingHeadingMatrixDecorative(element: Element): boolean {
-  return Boolean(element.closest(MARKETING_HEADING_MATRIX_DECORATIVE_SELECTOR));
+  const host = element.closest(MARKETING_HEADING_MATRIX_DECORATIVE_SELECTOR);
+  if (!host) return false;
+  return isIsolatedMarketingHeadingMatrixDecorativeHost(host);
 }
 
 // Standalone browser function. Pass directly to page.evaluate after fonts load.
@@ -18,7 +29,13 @@ export function measureHeadings() {
   for (const element of scope.querySelectorAll<HTMLElement>(
     `h1,h2,h3,${eyebrow}`
   )) {
-    if (element.closest(decorativeSelector)) continue;
+    const decorativeHost = element.closest(decorativeSelector);
+    if (
+      decorativeHost &&
+      (decorativeHost.hasAttribute('inert') ||
+        decorativeHost.getAttribute('aria-hidden') === 'true')
+    )
+      continue;
     const box = element.getBoundingClientRect();
     if (!element.getClientRects().length || (box.width <= 1 && box.height <= 1))
       continue;
@@ -133,7 +150,13 @@ export function listMarketingHeadingMatrixDecorativeHeadings(): Array<{
   const scope = document.querySelector('main') ?? document.body;
   const rows: Array<{ role: string; text: string }> = [];
   for (const element of scope.querySelectorAll<HTMLElement>('h1,h2,h3')) {
-    if (!element.closest(decorativeSelector)) continue;
+    const decorativeHost = element.closest(decorativeSelector);
+    if (
+      !decorativeHost ||
+      (!decorativeHost.hasAttribute('inert') &&
+        decorativeHost.getAttribute('aria-hidden') !== 'true')
+    )
+      continue;
     rows.push({
       role: element.localName,
       text: element.innerText.replace(/\s+/g, ' ').trim(),
