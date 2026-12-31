@@ -1,7 +1,4 @@
-/**
- * Domain kinds, lock rules, weekly candidates, and board rows (CAMT-90).
- * Agents cannot edit their own ratchet checks. Swarms stay held this pass.
- */
+/** Domain kinds, lock rules, candidates, board rows (CAMT-90). */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
