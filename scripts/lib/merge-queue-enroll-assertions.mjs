@@ -1,7 +1,10 @@
 /**
  * Enrollment assertions for merge-queue-backend (JOV-18479).
  */
-import { evaluateCrossFamilyLaneAdmission } from './cross-family-lane-admission.mjs';
+import {
+  evaluateCrossFamilyLaneAdmission,
+  mapGraphqlReviewThreads,
+} from './cross-family-lane-admission.mjs';
 
 /**
  * @param {object} state
@@ -88,15 +91,7 @@ async function fetchCapyReviewThreads(deps, number) {
   );
   const nodes =
     payload?.data?.repository?.pullRequest?.reviewThreads?.nodes ?? [];
-  return nodes.map(thread => {
-    const comment = thread?.comments?.nodes?.[0];
-    return {
-      isResolved: Boolean(thread?.isResolved),
-      isOutdated: Boolean(thread?.isOutdated),
-      commitOid: String(comment?.originalCommit?.oid ?? ''),
-      authorLogin: String(comment?.author?.login ?? ''),
-    };
-  });
+  return mapGraphqlReviewThreads(nodes);
 }
 
 /**

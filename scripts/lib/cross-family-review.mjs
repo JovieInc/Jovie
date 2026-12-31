@@ -2,11 +2,18 @@
  * Fail-closed cross-family review attestation (JOV-18433 / JOV-18479).
  * Reviews come from GitHub comments and formal reviews only — never PR body prose.
  */
+
 import {
   isAgentPullRequest,
   modelFamily,
   parseAgentPrMetadata,
 } from './agent-pr-review.mjs';
+import {
+  isValidBuilderSessionId,
+  resolveWriterAgentId,
+} from './cross-family-builder-session.mjs';
+
+export { isValidBuilderSessionId, resolveWriterAgentId };
 
 export const SCHEMA = 'cross-family-review/v1';
 export const CHECK_NAME = 'Cross-Family Review Gate';
@@ -39,7 +46,6 @@ export const TRUSTED_REVIEWER_LOGIN_FAMILY = Object.freeze({
   'copilot-pull-request-reviewer': 'openai',
 });
 
-const BUILDER_SESSION_TRAILER = /^Builder-session:\s*(.+)\s*$/im;
 const REVIEWER_AGENT_ID_RE =
   /^bc-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -63,21 +69,6 @@ export function isAllowlistedCrossFamilyReviewer(login) {
 /** @param {string} login */
 export function isSharedReviewerLogin(login) {
   return SHARED_REVIEWER_LOGINS.includes(normalizeReviewerLogin(login));
-}
-
-/**
- * @param {{ body?: string, commitMessage?: string }} input
- */
-export function resolveWriterAgentId(input = {}) {
-  const msg = String(input.commitMessage ?? '');
-  const trailer = msg.match(BUILDER_SESSION_TRAILER)?.[1]?.trim();
-  if (trailer && REVIEWER_AGENT_ID_RE.test(trailer))
-    return trailer.toLowerCase();
-  const meta = parseAgentPrMetadata(input.body ?? '');
-  const session = String(meta.builderSession ?? '').trim();
-  if (session && REVIEWER_AGENT_ID_RE.test(session))
-    return session.toLowerCase();
-  return '';
 }
 
 /**
@@ -201,7 +192,7 @@ export function validateAttestationPayload(raw, headSha, context = {}) {
   const writerAgentId = String(
     raw.writerAgentId ?? context.writerAgentId ?? ''
   ).toLowerCase();
-  if (writerAgentId && !REVIEWER_AGENT_ID_RE.test(writerAgentId)) {
+  if (writerAgentId && !isValidBuilderSessionId(writerAgentId)) {
     return { ok: false, reason: 'invalid-writer-agent-id' };
   }
   const resolvedWriterAgentId = String(

@@ -39,6 +39,10 @@ import {
   attestationMatchesControllerRepair,
   renderControllerRepairAttestation,
 } from '../controller-repair-attestation.mjs';
+import {
+  crossFamilyGraphqlReviewThreads,
+  crossFamilyRestPayload,
+} from './helpers/merge-queue-cross-family-github.mjs';
 
 const REPOSITORY = 'JovieInc/Jovie';
 const REPO_ROOT = resolve(import.meta.dirname, '..', '..', '..');
@@ -148,6 +152,7 @@ function createNativeRunner({
   listPages = null,
   enableResult = ok({ data: {} }),
   ejectionTimeline = [],
+  crossFamily = { comments: [], reviews: [], threads: [] },
   viewerPayload = /** @type {unknown} */ ({
     data: { viewer: { login: CANONICAL_NATIVE_MUTATION_ACTOR } },
   }),
@@ -161,11 +166,22 @@ function createNativeRunner({
   return vi.fn(async args => {
     if (args[0] === 'api' && restResponses.has(args[1]))
       return ok(restResponses.get(args[1]));
+    const crossFamilyRest = crossFamilyRestPayload(
+      args,
+      crossFamily.comments,
+      crossFamily.reviews
+    );
+    if (crossFamilyRest !== undefined) return ok(crossFamilyRest);
     if (args.some(arg => arg.includes('/contents/.github/workflows/ci.yml'))) {
       return ok(workflow);
     }
 
     const query = queryText(args);
+    const crossFamilyGql = crossFamilyGraphqlReviewThreads(
+      query,
+      crossFamily.threads
+    );
+    if (crossFamilyGql) return ok({ data: crossFamilyGql });
     if (query.includes('MergeQueueNativeMutationActor')) {
       return ok(viewerPayload);
     }

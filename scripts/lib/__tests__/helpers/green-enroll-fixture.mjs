@@ -3,6 +3,14 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { stackApi } from './github-stack-api-fake.mjs';
 import { healthyAdmissionResources } from './green-enroll-admission-resources.mjs';
+import {
+  candidate,
+  current,
+  mainSha,
+  sha,
+} from './green-enroll-pr-snapshot.mjs';
+
+export { candidate, current, mainSha, sha };
 
 const { load } = createRequire(import.meta.url)('js-yaml');
 export const workflow = load(
@@ -20,8 +28,6 @@ const run = new AsyncFunction(
   script
 );
 
-export const sha = 'a'.repeat(40);
-export const mainSha = 'c'.repeat(40);
 const requiredContexts = [
   'PR Ready',
   'Migration Guard',
@@ -69,28 +75,6 @@ const optionalCancellation = {
   name: 'Fleet Rules Evidence',
   conclusion: 'CANCELLED',
 };
-export const candidate = number => ({
-  number,
-  draft: false,
-  head: { sha, repo: { full_name: 'JovieInc/Jovie' } },
-  labels: [],
-});
-export const current = number => ({
-  id: `PR_${number}`,
-  number,
-  state: 'OPEN',
-  baseRefName: 'main',
-  headRefOid: sha,
-  isDraft: false,
-  isInMergeQueue: false,
-  isCrossRepository: false,
-  mergeStateStatus: 'CLEAN',
-  mergeable: 'MERGEABLE',
-  labels: { pageInfo: { hasNextPage: false }, nodes: [] },
-  commits: { nodes: [{ commit: { committedDate: '2026-10-02T12:00:00Z' } }] },
-  timelineItems: { nodes: [] },
-});
-
 export const blockedGreen = (extra = {}) => ({
   1: { mergeStateStatus: 'BLOCKED', ...extra },
 });
@@ -457,7 +441,10 @@ export async function fixture(
       }
       assert.ok(query.includes('pullRequest(number: $number)'));
       assert.ok(!query.includes('pullRequests('));
-      assert.ok(query.includes('labels(first: 100)'));
+      assert.ok(
+        query.includes('labels(first: 100)') &&
+          query.includes('reviewThreads(first: 100)')
+      );
       reads.push(params.number);
       if (failRead) throw new Error('Resource limits for this query exceeded');
       const snapshot = readCurrentSnapshot

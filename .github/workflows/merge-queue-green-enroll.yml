@@ -690,6 +690,15 @@ jobs:
                       releases: timelineItems(last: 20, itemTypes: [UNLABELED_EVENT]) {
                         nodes { ... on UnlabeledEvent { createdAt label { name } } }
                       }
+                      reviewThreads(first: 100) {
+                        nodes {
+                          isResolved
+                          isOutdated
+                          comments(first: 1) {
+                            nodes { author { login } originalCommit { oid } }
+                          }
+                        }
+                      }
                     }
                   }
                 }`, { owner, repo, number })).repository.pullRequest;
@@ -1216,6 +1225,9 @@ jobs:
                   updatedAt: comment.updated_at,
                 })),
                 reviews: pullReviews,
+                reviewThreads: crossFamilyPolicy.mapGraphqlReviewThreads(
+                  pr.reviewThreads?.nodes ?? []
+                ),
               });
               if (!crossFamilyAdmission.allowed) {
                 core.notice(`HELD #${pr.number}@${pr.headRefOid}: ${crossFamilyAdmission.reason}`);
