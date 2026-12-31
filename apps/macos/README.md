@@ -1,6 +1,6 @@
 # apps/macos
 
-Native Mac surfaces, SwiftUI by default (`MenuMonitor/`), plus the `@jovie/media-ingest` CLI (`media-ingest/`). See `AGENTS.md`.
+Native Mac surfaces, SwiftUI by default (`MenuMonitor/`), offline meeting notes (`MeetingNotes/`, JOV-18501), plus the `@jovie/media-ingest` CLI (`media-ingest/`). See `AGENTS.md`.
 
 - Owner: gem-ci-repair
 - Placement: `monorepo-deploy-unit` (Native Mac surfaces (SwiftUI MenuMonitor) and the media-ingest CLI; its own Swift build and release, sharing this repo's CI.)

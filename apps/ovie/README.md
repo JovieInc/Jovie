@@ -10,6 +10,10 @@ Ovie reuses Jovie's screens, handlers, data, chat, tokens and `packages/ui`.
 caching stays off until shared-source inputs have a complete cache key. CI
 must exercise both apps when shared code changes.
 
+## Native Mac meeting notes (JOV-18501)
+
+Bot-free local meeting capture is **not** implemented in this Next.js boundary. The offline Swift pipeline lives in [`apps/macos/MeetingNotes`](../macos/MeetingNotes/README.md) (dual-channel **Me** / **Remote**, SQLite, Markdown/HTML). Dogfood: [`docs/macos/meeting-notes-dogfood.md`](../../docs/macos/meeting-notes-dogfood.md).
+
 ## Local commands
 
 Use pinned Node 24.24.0 and pnpm 9.15.9. Build and typecheck sequentially;

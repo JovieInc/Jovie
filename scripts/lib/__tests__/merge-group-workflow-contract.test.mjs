@@ -1353,7 +1353,13 @@ describe('merge_group workflow contract', () => {
       'swift test --package-path apps/macos/MenuMonitor --enable-code-coverage'
     );
     expect(macos).toContain(
+      'swift test --package-path apps/macos/MeetingNotes --enable-code-coverage'
+    );
+    expect(macos).toContain(
       'swift build --package-path apps/macos/MenuMonitor -c release'
+    );
+    expect(macos).toContain(
+      'swift build --package-path apps/macos/MeetingNotes -c release'
     );
     expect(macos).toContain(
       'SOURCE_SHA: ${{ inputs.checkout-ref || github.sha }}'

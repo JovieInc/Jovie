@@ -101,13 +101,13 @@ describe('Mac ownership during the Swift-native transition', () => {
     assert.match(ovieDoor, /OVIE_OPERATOR_OPS_SEARCH = 'ovie=mac'/);
   });
 
-  it('keeps apps/macos Swift targets limited to the MenuMonitor accessory', () => {
+  it('keeps apps/macos Swift targets limited to approved native packages', () => {
     // The invariant is about Swift targets, not every top-level directory:
     // apps/macos/media-ingest (JOV-5370) is a plain TypeScript CLI with no
     // Package.swift, so it must not trip this check. Scoping to dirs with
     // Package.swift means no hardcoded list needs editing when the next
     // non-Swift tool is added here.
-    assert.deepEqual(macosSwiftTargetDirs(), ['MenuMonitor']);
+    assert.deepEqual(macosSwiftTargetDirs(), ['MeetingNotes', 'MenuMonitor']);
     const macosSwift = walkFiles(
       'apps/macos',
       abs => abs.endsWith('.swift') && !abs.includes('/.build/')
@@ -115,9 +115,18 @@ describe('Mac ownership during the Swift-native transition', () => {
     const swiftTopLevelDirs = new Set(
       macosSwift.map(file => file.split('/')[2])
     );
-    assert.deepEqual([...swiftTopLevelDirs].sort(), ['MenuMonitor']);
+    assert.deepEqual([...swiftTopLevelDirs].sort(), [
+      'MeetingNotes',
+      'MenuMonitor',
+    ]);
+    const allowedPrefixes = [
+      'apps/macos/MenuMonitor/',
+      'apps/macos/MeetingNotes/',
+    ];
     assert.equal(
-      macosSwift.every(file => file.startsWith('apps/macos/MenuMonitor/')),
+      macosSwift.every(file =>
+        allowedPrefixes.some(prefix => file.startsWith(prefix))
+      ),
       true
     );
     for (const file of macosSwift) {

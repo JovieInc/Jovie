@@ -89,6 +89,8 @@ jobs:
           set -euo pipefail
           swift test --package-path apps/macos/MenuMonitor --enable-code-coverage
           swift build --package-path apps/macos/MenuMonitor -c release
+          swift test --package-path apps/macos/MeetingNotes --enable-code-coverage
+          swift build --package-path apps/macos/MeetingNotes -c release
       - name: Desktop typecheck and test
         env:
           SOURCE_SHA: ${{ inputs.checkout-ref || github.sha }}
