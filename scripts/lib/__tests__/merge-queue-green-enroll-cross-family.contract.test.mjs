@@ -60,6 +60,26 @@ test('queryPr selects comment body on review threads (fail closed without it)', 
   assert.match(script, /\bbody\b/);
 });
 
+test('green enroll holds branch-green agent PRs without exact-head capy-ai review', async () => {
+  const result = await fixture({
+    overrides: {
+      1: {
+        ...agentPrSnapshot,
+        reviewThreads: capyFindingThread(false).reviewThreads,
+      },
+    },
+  });
+  assert.deepEqual(result.mutations, []);
+  assert.ok(
+    result.notices.some(line =>
+      /HELD #1@[a-f0-9]{40}: (no-valid-cross-family-review|cross-family-review-in-flight)/.test(
+        line
+      )
+    ),
+    result.notices.join('\n')
+  );
+});
+
 test('green enroll holds agent PRs with unresolved Capy finding threads when body is present', async () => {
   const result = await fixture({
     overrides: {
