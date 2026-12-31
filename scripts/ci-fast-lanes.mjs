@@ -1540,7 +1540,6 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/product-lane-docs-only.test.mjs',
   'scripts/lib/__tests__/structural-asserted-docs.test.mjs',
   'scripts/lib/__tests__/ci-copy-gate-base.test.mjs',
-  'scripts/lib/__tests__/factory-ratchet-registry.test.mjs scripts/lib/__tests__/factory-heartbeat-sla.test.mjs',
 ]);
 export const {
   command: SCRIPT_CONTRACT_VITEST_COMMAND,

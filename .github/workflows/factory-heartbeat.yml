@@ -34,6 +34,7 @@ jobs:
     permissions:
       contents: read
       actions: write
+      id-token: write # GitHub OIDC for the fleet ledger only (JOV-17527).
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -54,6 +55,24 @@ jobs:
           LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
           REMEDIATION_INTAKE_DISABLED: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
         run: node scripts/factory-heartbeat-heal.mjs
+      - name: Record the run in the fleet ledger
+        if: ${{ always() }}
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          node --input-type=module <<'JS'
+          import { startFleetRun } from './scripts/lib/fleet-ledger-client.mjs';
+          const { GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT, JOB_STATUS } = process.env;
+          const key = `gh:${GITHUB_RUN_ID}:${GITHUB_RUN_ATTEMPT}`;
+          const run = await startFleetRun({
+            agent: 'github:jovie:factory-heartbeat',
+            idempotencyKey: key,
+            runKey: key,
+            triggerKind: 'workflow_run',
+            deadlineMs: 5 * 60_000,
+          });
+          await run.finish(JOB_STATUS === 'success' ? 'succeeded' : 'failed');
+          JS
       - name: Report outcome
         if: ${{ always() && github.event_name != 'workflow_dispatch' }}
         uses: ./.github/actions/report-outcome
