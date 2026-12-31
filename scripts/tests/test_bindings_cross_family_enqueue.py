@@ -92,6 +92,32 @@ class LaneBindingsGateIntegrationTest(unittest.TestCase):
             ("no-valid-cross-family-review", "cross-family-review-in-flight"),
         )
 
+    def test_gate_script_skips_github_reads_for_non_agent_pr(self):
+        gate = REPO_ROOT / "scripts/lib/lane-bindings-cross-family-enqueue.mjs"
+        import subprocess
+
+        completed = subprocess.run(
+            ["node", str(gate)],
+            input=json.dumps(
+                {
+                    "repo": "JovieInc/Jovie",
+                    "number": 1,
+                    "headRefName": "fix/thing-1",
+                    "headRefOid": "a" * 40,
+                    "body": "",
+                    "authorLogin": "itstimwhite",
+                }
+            ),
+            cwd=str(REPO_ROOT),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(completed.returncode, 0)
+        admission = json.loads(completed.stdout)
+        self.assertTrue(admission["allowed"])
+        self.assertEqual(admission["reason"], "non-agent-pr")
+
 
 if __name__ == "__main__":
     unittest.main()

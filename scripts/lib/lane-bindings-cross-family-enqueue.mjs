@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// api-budget: github-app-core 60/hr - up to two paginated REST reads per bindings enqueue attempt
-// api-budget: github-app-graphql 60/hr - one reviewThreads GraphQL read per bindings enqueue attempt
-/** Fetch GitHub evidence and run Capy cross-family admission for bindings `_enqueue` (JOV-18541). */
+// api-budget: github-app-core 60/hr - bindings enqueue agent PR reviews and comments
+// api-budget: github-app-graphql 60/hr - bindings enqueue agent PR reviewThreads
 import { readFileSync } from 'node:fs';
 import { runGh } from '../../packages/api-client/gh.ts';
+import { isAgentPullRequest } from './agent-pr-review.mjs';
 import {
   evaluateCrossFamilyLaneAdmission,
   mapGraphqlReviewThreads,
@@ -46,6 +46,17 @@ if (input.reviews != null && input.repo == null) {
   const admission = admit(input);
   process.stdout.write(`${JSON.stringify(admission)}\n`);
   process.exit(admission.allowed ? 0 : 1);
+}
+if (
+  !isAgentPullRequest({
+    headRefName: String(input.headRefName ?? ''),
+    authorLogin: String(input.authorLogin ?? ''),
+  })
+) {
+  process.stdout.write(
+    `${JSON.stringify({ allowed: true, reason: 'non-agent-pr' })}\n`
+  );
+  process.exit(0);
 }
 const repo = String(input.repo ?? '');
 const [owner, name] = repo.split('/');

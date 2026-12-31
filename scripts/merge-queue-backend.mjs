@@ -5,7 +5,6 @@ import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { hasParkMarker } from './lib/auto-ready-provenance.mjs';
 
-/** Lazy import: cross-family enroll modules are not in the lane RELEASE_EXTRAS set. */
 async function importEnrollAssertions() {
   return import('./lib/merge-queue-enroll-assertions.mjs');
 }

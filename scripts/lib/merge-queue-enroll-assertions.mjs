@@ -94,19 +94,7 @@ async function fetchCapyReviewThreads(deps, number) {
   return mapGraphqlReviewThreads(nodes);
 }
 
-/**
- * @param {object} state
- * @param {string} expectedHeadOid
- * @param {{
- *   runner: (args: unknown) => Promise<{ code: number, stdout: string, stderr: string }>,
- *   repository: string,
- *   backendError: (code: string, message: string, details?: object) => Error,
- *   hardHoldLabels: (state: object) => string[],
- *   runGhJson: (runner: unknown, args: string[], description: string) => Promise<unknown>,
- *   parseRepositorySlug: (repository: string) => { owner: string, name: string },
- *   graphqlArgs: (query: string, variables: object, options?: object) => string[],
- * }} deps
- */
+/** Open/draft/base/head holds, then Capy cross-family lane admission. */
 export async function assertEnrollCandidateForEnqueue(
   state,
   expectedHeadOid,
