@@ -21,8 +21,10 @@ import {
 } from './service-connectors.mjs';
 
 /** @param {import('./connector-first-check.mjs').Finding} f */
-function evidenceBody(f, runUrl) {
-  return `### Call site
+function evidenceBody(f, runUrl, evidenceMarker) {
+  return `${evidenceMarker}
+
+### Call site
 - \`${f.file}:${f.line}\`
 - class: \`${f.class}\`
 - excerpt: \`${String(f.match).slice(0, 120)}\`
@@ -30,8 +32,8 @@ ${runUrl ? `- run: ${runUrl}` : ''}`;
 }
 
 /** @param {string} serviceId */
-function buildIssueDescription(serviceId, findings, runUrl) {
-  const { services } = loadServiceConnectorRegistry();
+function buildIssueDescription(serviceId, findings, runUrl, root) {
+  const { services } = loadServiceConnectorRegistry(root);
   const row = services.find(s => s.id === serviceId);
   const routing = row
     ? formatRoutingBlurb(row)
@@ -94,6 +96,7 @@ export async function runConnectorFirstMainIntake(opts = {}) {
 
   /** @type {Record<string, unknown>[]} */
   const actions = [];
+  let ok = true;
 
   for (const serviceId of [...activeIds, 'unverified']) {
     const fingerprint = `connector-first-${serviceId}`;
@@ -119,28 +122,31 @@ export async function runConnectorFirstMainIntake(opts = {}) {
       title,
       priority: 3,
       preserveOpenState: true,
-      description: buildIssueDescription(serviceId, list, runUrl),
+      description: buildIssueDescription(serviceId, list, runUrl, root),
       apiKey: env.LINEAR_API_KEY,
       fetchImpl: opts.fetchImpl,
     });
     actions.push({ serviceId, upsert: upserted });
+    if (!upserted.ok) ok = false;
 
     for (const f of list) {
       const marker = createHash('sha256')
         .update(`${f.file}:${f.line}:${f.class}:${f.match}`)
         .digest('hex')
         .slice(0, 16);
-      await attachEvidenceToOpenIssue({
+      const evidenceMarker = `connector-first:${marker}`;
+      const attached = await attachEvidenceToOpenIssue({
         fingerprint,
-        evidenceMarker: `connector-first:${marker}`,
-        body: evidenceBody(f, runUrl),
+        evidenceMarker,
+        body: evidenceBody(f, runUrl, evidenceMarker),
         apiKey: env.LINEAR_API_KEY,
         fetchImpl: opts.fetchImpl,
       });
+      if (!attached.ok) ok = false;
     }
   }
 
-  return { ok: true, findingCount: findings.length, actions };
+  return { ok, findingCount: findings.length, actions };
 }
 
 if (
@@ -150,6 +156,7 @@ if (
   runConnectorFirstMainIntake()
     .then(r => {
       console.log(JSON.stringify(r, null, 2));
+      if (!r.ok) process.exitCode = 1;
     })
     .catch(err => {
       console.error(err);
