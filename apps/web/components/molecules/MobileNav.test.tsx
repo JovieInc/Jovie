@@ -237,6 +237,24 @@ describe('MobileNav states', () => {
     await expectNoA11yViolations(document.body);
   });
 
+  it('gives the caller’s own actions the full width of the sheet', () => {
+    render(
+      <MobileNav
+        navLinks={LINKS}
+        publicActions={close => (
+          <button type='button' onClick={close}>
+            Claim
+          </button>
+        )}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+    const action = screen.getByRole('button', { name: 'Claim' });
+    expect(action.parentElement).not.toHaveClass('flex');
+    fireEvent.click(action);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('drops Log in when the caller turns it off', () => {
     render(<MobileNav navLinks={LINKS} includePublicLogin={false} />);
 

@@ -481,10 +481,9 @@ const PERSONA_LABELS = new Set([
 const TOOLING_ROUTES = new Set(['CLI', 'DEVELOPERS', 'DOCS']);
 
 /**
- * Every non-persona navigation label and the destination(s) it may name.
- * Persona labels bind generically to their own SOLUTIONS_<PERSONA> page, so
- * an audience without a page cannot borrow an unrelated one. A new label
- * must be declared here with its destination before it can ship.
+ * Every declared navigation label and the destination(s) it may name; declare a
+ * new one here before it ships. An undeclared persona label binds to its own
+ * SOLUTIONS_<PERSONA> page, so it cannot borrow an unrelated one.
  */
 export const NAV_LABEL_DESTINATIONS = Object.freeze({
   Product: ['PRODUCT'],
@@ -523,6 +522,7 @@ export const NAV_LABEL_DESTINATIONS = Object.freeze({
   'Audience capture': ['ARTIST_PROFILES'],
   'Audience reactivation': ['ARTIST_PROFILES'],
   'Release System': ['LAUNCH'],
+  Artists: ['ARTIST_PROFILES'],
   'Artist Directory': ['ARTISTS'],
   About: ['ABOUT'],
   Blog: ['BLOG'],
@@ -547,11 +547,12 @@ function describeDestination(destination) {
 
 export function allowedNavDestinations(label) {
   const key = label.trim();
-  if (PERSONA_LABELS.has(key.toLowerCase())) {
-    return [`SOLUTIONS_${key.toUpperCase()}`];
+  // A declared label wins: Artists has its own page at /artist-profiles.
+  if (Object.hasOwn(NAV_LABEL_DESTINATIONS, key)) {
+    return NAV_LABEL_DESTINATIONS[key];
   }
-  return Object.hasOwn(NAV_LABEL_DESTINATIONS, key)
-    ? NAV_LABEL_DESTINATIONS[key]
+  return PERSONA_LABELS.has(key.toLowerCase())
+    ? [`SOLUTIONS_${key.toUpperCase()}`]
     : null;
 }
 

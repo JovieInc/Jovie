@@ -82,8 +82,13 @@ describe('open PR listing (JOV-13876)', () => {
       [null, 'cursor=50', 'cursor=100']
     );
     assert.ok(
-      pages.every(page => !page.join(' ').includes('statusCheckRollup')),
-      'list call must not ask for check rollups'
+      pages.every(
+        page =>
+          !page.join(' ').includes('statusCheckRollup') &&
+          !page.join(' ').includes('mergeable') &&
+          !page.join(' ').includes('mergeStateStatus')
+      ),
+      'list call must not ask for check rollups or computed mergeability fields'
     );
     // Idle ready PRs get their rollup one at a time, capped to the token budget.
     assert.equal(report.byClass['admission-deadlock'], 5);
@@ -273,6 +278,204 @@ describe('open PR listing (JOV-13876)', () => {
       assert.deepEqual(report.applied, []);
       assert.ok(calls.every(c => c[0] === 'gh' && c[2] === 'graphql'));
       assert.ok(calls.length <= 8);
+      if (reason === 'page-read-failed') {
+        assert.match(report.inventory.errorDetail, /HTTP 504/);
+        assert.doesNotMatch(report.inventory.errorDetail, /pullRequests\(/);
+      }
     }
+  });
+
+  it('hydrates mergeable and mergeStateStatus per candidate without querying them in bulk pages', async () => {
+    const { main } = await import('./pr-no-stall.mjs');
+    const calls = [];
+    const node = (
+      number,
+      headRefName,
+      updatedAt,
+      labels,
+      autoMergeRequest
+    ) => ({
+      number,
+      title: `pr-${number}`,
+      isDraft: false,
+      headRefName,
+      updatedAt,
+      labels: {
+        nodes: labels.map(name => ({ name })),
+        pageInfo: { hasNextPage: false },
+      },
+      autoMergeRequest,
+    });
+    const listNodes = [
+      node(
+        101,
+        'cursor/prod-fix',
+        '2026-11-20T19:50:00Z',
+        ['prod-blocking', 'lane-fix-red'],
+        null
+      ),
+      node(
+        102,
+        'cursor/held',
+        '2026-11-10T20:00:00Z',
+        ['hold', 'lane-fix-red'],
+        null
+      ),
+      node(103, 'cursor/auto-merge', '2026-11-10T20:00:00Z', [], {
+        enabledAt: '2026-11-10T20:01:00Z',
+      }),
+      node(104, 'cursor/ready-unenrolled', '2026-11-10T20:00:00Z', [], null),
+      node(
+        105,
+        'cursor/view-fail',
+        '2026-11-10T20:00:00Z',
+        ['lane-fix-red'],
+        null
+      ),
+    ];
+    const views = {
+      101: {
+        statusCheckRollup: GREEN_ROLLUP,
+        mergeable: 'MERGEABLE',
+        mergeStateStatus: 'BLOCKED',
+      },
+      104: {
+        statusCheckRollup: GREEN_ROLLUP,
+        mergeable: 'MERGEABLE',
+        mergeStateStatus: 'CLEAN',
+      },
+    };
+    const run = (cmd, args) => {
+      calls.push([cmd, ...args]);
+      if (args[0] === 'api' && args[1] === 'graphql') {
+        return {
+          status: 0,
+          stdout: JSON.stringify({
+            data: {
+              repository: {
+                pullRequests: {
+                  totalCount: listNodes.length,
+                  nodes: listNodes,
+                  pageInfo: { hasNextPage: false, endCursor: null },
+                },
+              },
+            },
+          }),
+          stderr: '',
+        };
+      }
+      if (args[0] === 'pr' && args[1] === 'view') {
+        assert.equal(
+          args[args.indexOf('--json') + 1],
+          'statusCheckRollup,mergeable,mergeStateStatus'
+        );
+        const num = Number(args[2]);
+        if (num === 105)
+          return { status: 1, stdout: '', stderr: 'HTTP 502 Bad Gateway' };
+        return { status: 0, stdout: JSON.stringify(views[num]), stderr: '' };
+      }
+      throw new Error(`Unexpected command: ${cmd} ${args.join(' ')}`);
+    };
+    const out = [];
+    const write = process.stdout.write;
+    process.stdout.write = chunk => (out.push(String(chunk)), true);
+    try {
+      assert.equal(main(['--json'], { run, nowMs: NOW, sleep: () => {} }), 0);
+    } finally {
+      process.stdout.write = write;
+    }
+    const report = JSON.parse(out.join(''));
+    const viewed = [
+      ...new Set(calls.filter(c => c[2] === 'view').map(c => Number(c[3]))),
+    ];
+    assert.deepEqual(viewed, [101, 105, 104]);
+    const byNumber = Object.fromEntries(report.rows.map(r => [r.number, r]));
+    assert.equal(byNumber[101].class, 'prod-blocking-restack');
+    assert.equal(byNumber[102].class, 'tim-or-hold');
+    assert.equal(byNumber[103].class, 'ok-or-active');
+    assert.equal(byNumber[104].class, 'ready-unenrolled');
+    assert.equal(byNumber[105].class, 'ok-or-active');
+    assert.equal(byNumber[105].mergeable, null);
+    assert.equal(byNumber[105].checksGreen, false);
+    assert.equal(report.rollupErrors, 1);
+  });
+
+  it('retries GraphQL timeout and Go transport errors, keeps 4xx/rate-limit fail-fast, and surfaces errorDetail', async () => {
+    const { isTransientGhError, runGhJsonWithRetry } = await import(
+      './pr-no-stall-list.mjs'
+    );
+    const { main } = await import('./pr-no-stall.mjs');
+
+    for (const msg of [
+      'gh: This may be the result of a timeout, or it could be a GitHub bug.',
+      "gh: We couldn't respond to your request in time. Please try again.",
+      'HTTP 500 Internal Server Error',
+      'Post "https://example.invalid/graphql": net/http: TLS handshake timeout',
+      'Post "https://example.invalid/graphql": read tcp 192.0.2.1:443: i/o timeout',
+      'Post "https://example.invalid/graphql": unexpected EOF',
+      'read tcp 192.0.2.1:443: connection reset by peer',
+    ]) {
+      assert.equal(isTransientGhError(msg), true, `expected transient: ${msg}`);
+    }
+
+    for (const msg of [
+      'HTTP 401 Unauthorized',
+      'HTTP 403 Forbidden',
+      'HTTP 422 Unprocessable Entity',
+      'API rate limit exceeded for installation',
+    ]) {
+      assert.equal(
+        isTransientGhError(msg),
+        false,
+        `expected non-transient: ${msg}`
+      );
+    }
+
+    let spawnAttempts = 0;
+    const spawnRecovered = runGhJsonWithRetry(['api', 'graphql'], {
+      sleep: () => {},
+      run: () => {
+        spawnAttempts += 1;
+        if (spawnAttempts === 1) {
+          return {
+            status: null,
+            stdout: '',
+            stderr: '',
+            error: new Error('spawnSync gh ETIMEDOUT'),
+          };
+        }
+        return { status: 0, stdout: '{"ok":true}', stderr: '' };
+      },
+    });
+    assert.equal(spawnAttempts, 2);
+    assert.deepEqual(spawnRecovered, { ok: true });
+
+    const out = [];
+    const write = process.stdout.write;
+    process.stdout.write = chunk => (out.push(String(chunk)), true);
+    try {
+      assert.equal(
+        main(['--json'], {
+          nowMs: NOW,
+          sleep: () => {},
+          run: () => ({
+            status: 1,
+            stdout: '',
+            stderr:
+              'gh: This may be the result of a timeout, or it could be a GitHub bug.',
+          }),
+        }),
+        1
+      );
+    } finally {
+      process.stdout.write = write;
+    }
+    const report = JSON.parse(out.join(''));
+    assert.equal(report.inventory.status, 'incomplete');
+    assert.equal(report.inventory.reason, 'page-read-failed');
+    assert.equal(report.inventory.githubReads, 3);
+    assert.equal(report.inventory.httpStatus, undefined);
+    assert.match(report.inventory.errorDetail, /result of a timeout/);
+    assert.doesNotMatch(report.inventory.errorDetail, /pullRequests\(/);
   });
 });

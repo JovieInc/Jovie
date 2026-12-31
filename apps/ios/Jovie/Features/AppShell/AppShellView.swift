@@ -178,7 +178,7 @@ struct AppShellView<
   @State private var didOpenLaunchSettings = false
   @State private var chatDraft = ""
   @State private var voiceCaptureTrigger = 0
-  @State private var isShowingTalkOverlay = LaunchFixtures.overlay == .microphone
+  @State private var isShowingTalkOverlay = LaunchFixtures.talk != nil
   @State private var talkAutoSubmit = false
   @State private var talkUnavailableMessage: String?
   @State private var eyesFreeLaunch: EyesFreeCaptureLaunch?
@@ -271,7 +271,7 @@ struct AppShellView<
     self.inboxContent = inboxContent
     self.chatContent = chatContent
     _teleprompterProposal = State(
-      initialValue: opensTeleprompterFixture
+      initialValue: opensTeleprompterFixture || LaunchFixtures.camera != nil
         ? MobileChatVideoProposalPayload(
           kind: .bts,
           title: "What changed the moment you stepped onto the ferry?",
@@ -305,9 +305,7 @@ struct AppShellView<
             isLoadingConversations: isLoadingConversations,
             activeConversationID: activeConversationID,
             drawerWidth: drawerWidth,
-            onSelectTab: { tab in
-              closeDrawerThenSelect(tab)
-            },
+            onSelectTab: { tab in closeDrawerThenSelect(tab) },
             onStartNewChat: {
               closeDrawer()
               startNewChat()
@@ -480,6 +478,7 @@ struct AppShellView<
       }
       .navigationBarHidden(true)
     }
+    .frame(width: LaunchFixtures.profileAudienceWidth)
     .background(JovieColor.backgroundBase)
     .sheet(item: $entityContext) { item in
       EntityContextSheet(
@@ -611,7 +610,7 @@ struct AppShellView<
         pagedContent
           .transition(pageTransition)
           .frame(maxWidth: .infinity, maxHeight: .infinity)
-          .clipped()
+          .clipShape(ShellContentClip())
       }
       .safeAreaInset(edge: .top, spacing: 0) {
         shellToolbar
@@ -621,7 +620,7 @@ struct AppShellView<
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(JovieColor.backgroundBase)
-    .clipShape(shellContentClipShape(isElevated: isShellContentElevated))
+    .clipShape(ShellContentClip(isElevated: isShellContentElevated))
     .background {
       if !isShellContentElevated {
         JovieColor.backgroundBase.ignoresSafeArea(edges: .bottom)
@@ -639,13 +638,6 @@ struct AppShellView<
 
   private var isShellContentElevated: Bool {
     isShowingDrawer || drawerDragOffset != 0 || isShowingRightRail || railDragOffset != 0
-  }
-
-  private func shellContentClipShape(isElevated: Bool) -> AnyShape {
-    if isElevated {
-      return AnyShape(RoundedRectangle(cornerRadius: JovieRadius.xLarge, style: .continuous))
-    }
-    return AnyShape(Rectangle())
   }
 
   private func applyPendingIntentNavigation() {
@@ -787,6 +779,7 @@ struct AppShellView<
     if ProcessInfo.processInfo.arguments.contains("-ui-testing-teleprompter") {
       viewModel.contentMode = .prompt
     }
+    if let fixture = LaunchFixtures.camera { viewModel.showFixture(fixture) }
     viewModel.onSaved = { record in
       self.teleprompterProposal = nil
       self.libraryHome = LibraryLandingPolicy.homeAfterSavingVlog()
@@ -969,6 +962,7 @@ struct AppShellView<
     case .audience:
       audienceContent(openAudienceChat)
         .environment(\.openAudienceProfile, { selectTab(.profile) })
+        .environment(\.openTalk, chatEnabled ? openTalkOverlay : nil)
     }
   }
 
@@ -1168,6 +1162,12 @@ struct AppShellView<
       }
   }
 
+  /// The bar on these screens already says it, with how old the content is.
+  private var showsOffline: Bool {
+    let hasBar = [.chat, .inbox, .calendar, .audience].contains(selectedTab)
+    return isOffline && !(hasBar && Connectivity.shared.isOffline)
+  }
+
   private var shellToolbar: some View {
     HStack(alignment: .center, spacing: JovieSpacing.medium) {
       Button(action: openDrawer) {
@@ -1183,12 +1183,13 @@ struct AppShellView<
 
       VStack(alignment: .leading, spacing: 2) {
         Text(selectedTab.title)
-          .font(JovieFont.display(size: 22))
+          .font(selectedTab == .audience ? JovieFont.body(size: 28) : JovieFont.display(size: 22))
           .foregroundStyle(JovieColor.textPrimary)
           .lineLimit(1)
+          .minimumScaleFactor(selectedTab == .audience ? 0.4 : 1)
 
         Group {
-          if isOffline {
+          if showsOffline {
             Text("Offline")
           } else {
             Text("Offline").hidden()
@@ -1196,7 +1197,7 @@ struct AppShellView<
         }
         .font(JovieFont.body(size: 11, weight: .medium))
         .foregroundStyle(JovieColor.textTertiary)
-        .accessibilityHidden(!isOffline)
+        .accessibilityHidden(!showsOffline)
       }
 
       Spacer(minLength: 0)

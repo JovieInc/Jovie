@@ -1,14 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import {
-  CAPTURE_CONSENT_COPY,
-  describeUpdatePromise,
-} from './ProfileMobileNotificationsFlow';
+import { CAPTURE_CONSENT_COPY } from './notifications-flow-copy';
 
 /**
  * Audience permission model: Jovie sends verified events. Sharing with the
  * artist is a separate opt-in, never bundled into the subscribe consent.
  */
-describe('Get Updates consent wording', () => {
+describe('Get Alerts consent wording', () => {
   for (const channel of ['email', 'sms'] as const) {
     it(`${channel}: Jovie is the only sender named, no artist sender or bundled artist consent`, () => {
       const copy = CAPTURE_CONSENT_COPY[channel];
@@ -33,24 +30,5 @@ describe('Get Updates consent wording', () => {
     ]) {
       expect(sms).toMatch(required);
     }
-  });
-});
-
-describe('Get Updates promise', () => {
-  it('promises only new music unless the artist has more', () => {
-    expect(describeUpdatePromise('Tim', ['newMusic'])).toEqual({
-      title: 'Get updates',
-      body: 'New music from Tim.',
-    });
-    expect(describeUpdatePromise('Tim', []).body).not.toMatch(/shows|merch/);
-  });
-
-  it('lists exactly the content types provided', () => {
-    expect(describeUpdatePromise('Tim', ['newMusic', 'tourDates']).body).toBe(
-      'Tim: new music and shows.'
-    );
-    expect(
-      describeUpdatePromise('Tim', ['newMusic', 'tourDates', 'merch']).body
-    ).toBe('Tim: new music, shows and merch.');
   });
 });

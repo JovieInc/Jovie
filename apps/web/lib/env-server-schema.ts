@@ -266,9 +266,6 @@ export const ServerEnvSchema = z.object({
   APPLE_MUSIC_TEAM_ID: z.string().optional(),
   APPLE_MUSIC_PRIVATE_KEY: z.string().optional(),
 
-  // SoundCloud API v2 (Pro badge detection)
-  SOUNDCLOUD_CLIENT_ID: z.string().optional(),
-
   // MusicFetch.io (cross-platform DSP profiles + social links via ISRC/UPC)
   MUSICFETCH_API_TOKEN: z.string().optional(),
   MUSICFETCH_DAILY_HARD_LIMIT: z.string().optional(),
@@ -420,8 +417,6 @@ export const ServerEnvSchema = z.object({
   // read this; it authenticates through the AI Gateway (OIDC or
   // AI_GATEWAY_API_KEY).
   XAI_API_KEY: z.string().optional(),
-  /** Optional Gateway image-model override (`provider/model`). Bare ids are ignored. */
-  ALBUM_ART_IMAGE_MODEL: z.string().optional(),
   ALBUM_ART_GENERATION_DAILY_LIMIT: z.string().optional(),
   ALBUM_ART_GENERATION_BURST_LIMIT: z.string().optional(),
 
@@ -665,7 +660,6 @@ export const ENV_KEYS = [
   'APPLE_MUSIC_KEY_ID',
   'APPLE_MUSIC_TEAM_ID',
   'APPLE_MUSIC_PRIVATE_KEY',
-  'SOUNDCLOUD_CLIENT_ID',
   'MUSICFETCH_API_TOKEN',
   'MUSICFETCH_DAILY_HARD_LIMIT',
   'MUSICFETCH_MONTHLY_HARD_LIMIT',
@@ -744,7 +738,6 @@ export const ENV_KEYS = [
   'EVE_CORE_CHAT_URL',
   'EVE_CORE_CHAT_AUTH_TOKEN',
   'XAI_API_KEY',
-  'ALBUM_ART_IMAGE_MODEL',
   'ALBUM_ART_GENERATION_DAILY_LIMIT',
   'ALBUM_ART_GENERATION_BURST_LIMIT',
   'JOVIE_DEV_MEMORY_MONITOR',

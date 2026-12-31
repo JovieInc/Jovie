@@ -148,8 +148,9 @@ final class JovieUITests: XCTestCase {
     XCTAssertFalse(app.buttons["public-profile-browser-forward"].exists)
     XCTAssertFalse(app.buttons["public-profile-browser-reload"].exists)
     // Use the local ready marker because WKWebView text is unreliable in XCTest.
+    // The first web view on a fresh simulator took up to 11 seconds to start in CI.
     XCTAssertTrue(
-      app.staticTexts["public-profile-content-ready"].waitForExistence(timeout: 3),
+      app.staticTexts["public-profile-content-ready"].waitForExistence(timeout: 20),
       "Embedded public-profile content did not finish loading.\n\(app.debugDescription)"
     )
     attachScreenshot(named: "public-profile-browser", app: app)
@@ -174,12 +175,12 @@ final class JovieUITests: XCTestCase {
     app.buttons["Open Public Profile"].tap()
 
     XCTAssertTrue(
-      app.staticTexts["Couldn't load this profile."].waitForExistence(timeout: 3),
+      app.staticTexts["Your page didn’t load"].waitForExistence(timeout: 3),
       "Embedded browser did not expose its recoverable error state.\n\(app.debugDescription)"
     )
-    app.buttons["Retry"].tap()
+    app.buttons["public-profile-retry"].tap()
     XCTAssertTrue(
-      app.staticTexts["public-profile-content-ready"].waitForExistence(timeout: 5),
+      app.staticTexts["public-profile-content-ready"].waitForExistence(timeout: 20),
       "Retry did not recover the embedded browser.\n\(app.debugDescription)"
     )
   }
@@ -1381,9 +1382,9 @@ final class JovieUITests: XCTestCase {
     let heightBefore = composer.frame.height
     XCTAssertEqual(
       heightBefore,
-      52,
+      56,
       accuracy: 2,
-      "Empty composer left the reserved 52pt capsule bar.\n\(app.debugDescription)"
+      "Empty composer left the reserved 56pt docked bar.\n\(app.debugDescription)"
     )
     XCTAssertFalse(
       app.descendants(matching: .any)["chat-composer-send"].exists,
@@ -1560,14 +1561,14 @@ final class JovieUITests: XCTestCase {
   func testAudienceHighlightsLaunchShowsHeroAndStatTiles() {
     let app = launchMockApp(
       launchArgument: "-ui-testing-audience",
-      expectedElementDescription: "\"Profile views\""
+      expectedElementDescription: "\"Profile views, last 7 days\""
     ) {
-      $0.staticTexts["Profile views"]
+      $0.staticTexts["Profile views, last 7 days"]
     }
 
-    XCTAssertTrue(app.staticTexts["Audience"].exists)
+    XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label == %@", "Audience")).count, 1)
     XCTAssertTrue(app.staticTexts["1,284"].exists)
-    XCTAssertTrue(app.staticTexts["+18% vs last week"].exists)
+    XCTAssertTrue(app.staticTexts["+18% on last week"].exists)
     XCTAssertTrue(app.staticTexts["Unique fans"].exists)
     XCTAssertTrue(app.staticTexts["Subscribed fans"].exists)
     XCTAssertTrue(app.staticTexts["Link clicks"].exists)
@@ -1589,7 +1590,7 @@ final class JovieUITests: XCTestCase {
 
     audienceSurface.tap()
     XCTAssertTrue(
-      app.staticTexts["Profile views"].waitForExistence(timeout: 3),
+      app.staticTexts["Profile views, last 7 days"].waitForExistence(timeout: 3),
       "Audience drawer surface did not open highlights.\n\(app.debugDescription)"
     )
   }
@@ -1731,16 +1732,16 @@ final class JovieUITests: XCTestCase {
   func testInboxOfflineLaunchShowsCachedActionsCopy() {
     let app = launchMockApp(
       launchArgument: "-ui-testing-inbox-offline",
-      expectedElementDescription: "\"Offline — showing cached actions when available.\""
+      expectedElementDescription: "\"You’re offline\""
     ) {
-      $0.staticTexts["Offline — showing cached actions when available."]
+      $0.staticTexts["You’re offline"]
     }
 
     XCTAssertTrue(
       app.descendants(matching: .any)["inbox-surface"].exists,
       "Offline inbox launch did not expose inbox-surface.\n\(app.debugDescription)"
     )
-    XCTAssertTrue(app.staticTexts["Offline — showing cached actions when available."].exists)
+    XCTAssertTrue(app.staticTexts["You’re offline"].exists)
     attachScreenshot(named: "inbox-offline", app: app)
   }
 
@@ -1766,16 +1767,16 @@ final class JovieUITests: XCTestCase {
   func testCalendarOfflineLaunchShowsCachedCalendarCopy() {
     let app = launchMockApp(
       launchArgument: "-ui-testing-calendar-offline",
-      expectedElementDescription: "\"Offline — showing cached calendar when available.\""
+      expectedElementDescription: "\"You’re offline\""
     ) {
-      $0.staticTexts["Offline — showing cached calendar when available."]
+      $0.staticTexts["You’re offline"]
     }
 
     XCTAssertTrue(
       app.descendants(matching: .any)["calendar-surface"].exists,
       "Offline calendar launch did not expose calendar-surface.\n\(app.debugDescription)"
     )
-    XCTAssertTrue(app.staticTexts["Offline — showing cached calendar when available."].exists)
+    XCTAssertTrue(app.staticTexts["You’re offline"].exists)
     attachScreenshot(named: "calendar-offline", app: app)
   }
 

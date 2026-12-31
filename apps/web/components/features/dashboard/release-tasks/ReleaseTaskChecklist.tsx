@@ -90,7 +90,7 @@ export function ReleaseTaskChecklist({
   onNavigateToFullPage,
 }: ReleaseTaskChecklistProps) {
   const isCompact = variant === 'compact';
-  const { data: tasks, isLoading } = useReleaseTasksQuery(releaseId);
+  const { data: tasks, isLoading, refetch } = useReleaseTasksQuery(releaseId);
   const instantiate = useInstantiateTasksMutation(releaseId);
   const toggle = useTaskToggleMutation(releaseId);
 
@@ -171,8 +171,6 @@ export function ReleaseTaskChecklist({
     [filteredTasks]
   );
 
-  const totalDone = tasks?.filter(t => t.status === 'done').length ?? 0;
-  const totalTasks = tasks?.length ?? 0;
   const overdueCount = useMemo(
     () =>
       tasks
@@ -202,8 +200,19 @@ export function ReleaseTaskChecklist({
     );
   }
 
+  if (!tasks)
+    return (
+      <div>
+        <p role='status'>Could not load tasks</p>
+        <PlainButton type='button' onClick={() => void refetch()}>
+          Retry
+        </PlainButton>
+      </div>
+    );
+  const totalDone = tasks.filter(t => t.status === 'done').length;
+  const totalTasks = tasks.length;
   // Empty state
-  if (!tasks || tasks.length === 0) {
+  if (tasks.length === 0) {
     return (
       <div
         className={variant === 'compact' ? 'py-2' : ''}

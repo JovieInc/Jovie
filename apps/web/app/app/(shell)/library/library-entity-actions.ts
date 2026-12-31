@@ -343,10 +343,12 @@ export function buildLibraryEntityActions({
   openUrl = defaultOpenUrl,
   copyText = defaultCopyText,
 }: BuildLibraryEntityActionsOptions): LibraryEntityAction[] {
-  const primaryHref = asset.primaryActionHref ?? asset.smartLinkPath;
+  const blocker = asset.visitorBlocker;
+  const primaryHref =
+    blocker?.href ?? asset.primaryActionHref ?? asset.smartLinkPath;
   const openPrimary: LibraryEntityAction = {
     id: 'open-primary',
-    label: asset.primaryActionLabel ?? 'Open Smart Link',
+    label: blocker?.message ?? asset.primaryActionLabel ?? 'Open Smart Link',
     icon: ExternalLink,
     authority: 'none',
     disabled: false,

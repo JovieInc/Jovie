@@ -1,9 +1,8 @@
-import { type Locator, type Page, type Route } from '@playwright/test';
+import { type Page, type Route } from '@playwright/test';
 import { expect, test } from './setup';
 import {
   SMOKE_TIMEOUTS,
   smokeNavigate,
-  TEST_PROFILES,
   waitForHydration,
 } from './utils/smoke-test-utils';
 
@@ -78,13 +77,9 @@ async function setupProfilePage(page: Page) {
   await interceptAnalytics(page);
   await page.setViewportSize({ width: 375, height: 812 });
 
-  const response = await smokeNavigate(
-    page,
-    `/${TEST_PROFILES.DUALIPA}?mode=subscribe`,
-    {
-      timeout: 120_000,
-    }
-  );
+  const response = await smokeNavigate(page, `/ivolindqvist?mode=subscribe`, {
+    timeout: 120_000,
+  });
   expect(response?.status() ?? 0).toBeLessThan(500);
 
   await waitForHydration(page);
@@ -143,7 +138,7 @@ async function submitEmail(
   const input = flow.locator('[data-testid="mobile-email-input"]').first();
   await input.fill(email);
 
-  const submitBtn = emailStep.getByRole('button', { name: /^submit$/i });
+  const submitBtn = emailStep.getByRole('button', { name: /^Get Alerts$/i });
   await expect(submitBtn).toBeEnabled();
 
   if (options.waitForSubscribe) {
@@ -162,291 +157,46 @@ async function submitEmail(
   await submitBtn.click();
 }
 
-async function expectSubscribeError(page: Page, message: string) {
-  await expect(page.getByText(message, { exact: false }).first()).toBeVisible({
-    timeout: SMOKE_TIMEOUTS.VISIBILITY,
-  });
-}
-
-async function completeNameStep(page: Page, name: string) {
-  const flow = await getActiveNotificationsFlow(page);
-  const nameStep = flow
-    .locator('[data-testid="profile-mobile-notifications-step-name"]')
-    .first();
-  await nameStep.waitFor({
-    state: 'visible',
-    timeout: SMOKE_TIMEOUTS.VISIBILITY,
-  });
-  const input = flow.locator('[data-testid="mobile-name-input"]').first();
-  await input.fill(name);
-  await expect(input).toHaveValue(name);
-
-  const continueButton = nameStep.getByRole('button', { name: /^continue$/i });
-  await expect(continueButton).toBeEnabled();
-  await continueButton.click();
-}
-
-/**
- * Fill the segmented BirthdayInput (MMDDYYYY digits). No dropdown — typing
- * into the first month digit auto-advances through the remaining boxes.
- */
-async function fillBirthdayDigits(flow: Locator, digits: string) {
-  const firstDigit = flow
-    .getByTestId('mobile-birthday-month')
-    .locator('input')
-    .first();
-  await firstDigit.click();
-  await firstDigit.pressSequentially(digits, {
-    delay: 20,
-  });
-}
-
-async function completeBirthdayStep(page: Page) {
-  const flow = await getActiveNotificationsFlow(page);
-  const birthdayStep = flow
-    .locator('[data-testid="profile-mobile-notifications-step-birthday"]')
-    .first();
-  await birthdayStep.waitFor({
-    state: 'visible',
-    timeout: SMOKE_TIMEOUTS.VISIBILITY,
-  });
-  // Birthday uses segmented BirthdayInput (GH-13389) — type MMDDYYYY digits.
-  await fillBirthdayDigits(flow, '04241994');
-  const continueButton = birthdayStep.getByRole('button', {
-    name: /^continue$/i,
-  });
-  await expect(continueButton).toBeEnabled();
-  await continueButton.click();
-}
-
-async function enterOtpCode(page: Page, code: string) {
-  const flow = await getActiveNotificationsFlow(page);
-  const otpStep = flow
-    .locator('[data-testid="profile-mobile-notifications-step-otp"]')
-    .first();
-  const firstDigitInput = flow.getByLabel('Digit 1 of 6');
-
-  await otpStep.waitFor({
-    state: 'visible',
-    timeout: SMOKE_TIMEOUTS.VISIBILITY,
-  });
-  await firstDigitInput.waitFor({
-    state: 'visible',
-    timeout: SMOKE_TIMEOUTS.VISIBILITY,
-  });
-
-  await firstDigitInput.click();
-  await firstDigitInput.pressSequentially(code);
-}
-
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
 test.describe('Profile Subscribe Flow @smoke', () => {
-  test.setTimeout(180_000);
-
-  test('email happy path: submit -> OTP -> verify -> activated', async ({
+  test('one email, no extra steps, and no confirmation before the tap', async ({
     page,
   }) => {
-    // Mock subscribe endpoint
-    await page.route('**/api/notifications/subscribe', async route => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
+    let confirms = 0;
+    await page.route('**/api/notifications/subscribe', route =>
+      route.fulfill({
+        json: {
           success: true,
-          message: 'Please check your email to confirm your subscription',
-          emailDispatched: true,
-          durationMs: 1,
           pendingConfirmation: true,
-          requiresOtp: true,
-        }),
+          emailDispatched: true,
+        },
+      })
+    );
+    await page.route('**/api/notifications/confirm', route => {
+      confirms++;
+      return route.fulfill({
+        json: { state: 'confirmed', email: 'nora@example.com', canShare: true },
       });
     });
-
-    // Mock OTP verify endpoint
-    await page.route('**/api/notifications/verify-email-otp', async route => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ success: true }),
-      });
-    });
-
-    // Mock post-OTP enrichment endpoints.
-    await page.route('**/api/notifications/update-name', async route => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ success: true }),
-      });
-    });
-    await page.route('**/api/notifications/update-birthday', async route => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ success: true }),
-      });
-    });
-    await page.route('**/api/notifications/preferences', async route => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ success: true, updated: 1 }),
-      });
-    });
-
     await setupProfilePage(page);
     await clickTurnOnNotifications(page);
-
-    // Type email and submit
-    await submitEmail(page, 'test@example.com', { waitForSubscribe: true });
-
-    // Wait for OTP step
-    await enterOtpCode(page, '123456');
-
-    await completeNameStep(page, 'Alex');
-    await completeBirthdayStep(page);
-
-    await expect(
-      (await getActiveNotificationsFlow(page))
-        .locator('[data-testid="profile-mobile-notifications-step-done"]')
-        .first()
-    ).toBeVisible({
-      timeout: SMOKE_TIMEOUTS.VISIBILITY,
-    });
+    await submitEmail(page, 'nora@example.com', { waitForSubscribe: true });
+    const flow = await getActiveNotificationsFlow(page);
+    await expect(flow.getByText('Check your email')).toBeVisible();
+    await expect(flow.locator('input')).toHaveCount(0);
+    await page.goto('/ivolindqvist#confirm-updates=fixture');
+    const turnOn = page.getByRole('button', { name: 'Turn On Alerts' });
+    await expect(turnOn).toBeVisible();
+    expect(confirms).toBe(0);
+    await turnOn.click();
+    await expect(page.getByText('Alerts are on')).toBeVisible();
+    expect(confirms).toBe(1);
+    await page.getByRole('button', { name: 'No, Keep It Private' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
   });
-
   test('invalid email shows validation error', async ({ page }) => {
     await setupProfilePage(page);
     await clickTurnOnNotifications(page);
-
-    // Type an invalid email and submit
     await submitEmail(page, 'notanemail');
-
-    await expectSubscribeError(
-      page,
-      'Email address must include a local part, @, domain, and top-level domain.'
-    );
-  });
-
-  test('wrong OTP shows error', async ({ page }) => {
-    // Mock subscribe to return pending confirmation
-    await page.route('**/api/notifications/subscribe', async route => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          success: true,
-          message: 'Please check your email to confirm your subscription',
-          emailDispatched: true,
-          durationMs: 1,
-          pendingConfirmation: true,
-          requiresOtp: true,
-        }),
-      });
-    });
-
-    // Mock OTP verify to return 400 error
-    await page.route('**/api/notifications/verify-email-otp', async route => {
-      await route.fulfill({
-        status: 400,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          success: false,
-          error: 'Invalid verification code',
-        }),
-      });
-    });
-
-    await setupProfilePage(page);
-    await clickTurnOnNotifications(page);
-
-    await submitEmail(page, 'test@example.com', { waitForSubscribe: true });
-
-    // Wait for OTP step
-    await enterOtpCode(page, '000000');
-
-    await expectSubscribeError(page, 'Invalid verification code');
-  });
-
-  test('OTP rate limited shows rate limit message', async ({ page }) => {
-    // Mock subscribe to return pending confirmation
-    await page.route('**/api/notifications/subscribe', async route => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          success: true,
-          message: 'Please check your email to confirm your subscription',
-          emailDispatched: true,
-          durationMs: 1,
-          pendingConfirmation: true,
-          requiresOtp: true,
-        }),
-      });
-    });
-
-    // Mock OTP verify to return 429 rate limit
-    await page.route('**/api/notifications/verify-email-otp', async route => {
-      await route.fulfill({
-        status: 429,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          success: false,
-          error: 'Too many attempts. Please try again later.',
-        }),
-      });
-    });
-
-    await setupProfilePage(page);
-    await clickTurnOnNotifications(page);
-
-    await submitEmail(page, 'test@example.com', { waitForSubscribe: true });
-
-    // Wait for OTP step
-    await enterOtpCode(page, '000000');
-
-    await expectSubscribeError(
-      page,
-      'Too many attempts. Please try again later.'
-    );
-  });
-
-  test('SMS path: toggle shows phone input', async ({ page }) => {
-    await setupProfilePage(page);
-    await clickTurnOnNotifications(page);
-
-    // Look for a channel toggle button (Switch to text / SMS toggle)
-    const smsToggle = page
-      .getByRole('button', { name: /switch to text/i })
-      .or(page.getByRole('button', { name: /sms/i }))
-      .or(page.locator('[data-testid="channel-toggle"]'));
-
-    const toggleVisible = await smsToggle
-      .first()
-      .isVisible({ timeout: SMOKE_TIMEOUTS.QUICK })
-      .catch(() => false);
-
-    if (!toggleVisible) {
-      test.skip(
-        true,
-        'SMS toggle not available on this profile (SMS may be disabled)'
-      );
-      return;
-    }
-
-    await smsToggle.first().click();
-
-    // Assert phone input appears
-    const phoneInput = page
-      .locator('input[inputmode="numeric"]')
-      .or(page.locator('input[placeholder*="555"]'))
-      .or(page.locator('input[type="tel"]'));
-
-    await expect(phoneInput.first()).toBeVisible({
-      timeout: SMOKE_TIMEOUTS.VISIBILITY,
-    });
+    await expect(page.getByText('Enter a valid email address.')).toBeVisible();
   });
 });

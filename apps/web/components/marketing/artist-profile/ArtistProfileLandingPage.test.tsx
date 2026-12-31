@@ -151,6 +151,19 @@ describe('ArtistProfileLandingPage', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('forwards positioning variant metadata to the hero intro', () => {
+    render(
+      <ArtistProfileLandingPage
+        copy={ARTIST_PROFILE_COPY}
+        logoPlacement={{ page: '/artist-profiles' }}
+        positioningVariantId='v1-artist-profiles'
+      />
+    );
+    expect(
+      screen.getByTestId(ARTIST_PROFILE_SECTION_TEST_IDS.hero)
+    ).toHaveAttribute('data-positioning-variant', 'v1-artist-profiles');
+  });
+
   it('puts the demo artist in every picture, pay sheet included, never a real person', async () => {
     const { container } = render(
       <ArtistProfileLandingPage

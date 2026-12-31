@@ -98,6 +98,7 @@ describe('CapabilityEvidenceMatrix', () => {
     expect(matrix).toHaveAttribute('data-stage', 'failure');
     // Unknowns name their source and reason instead of a bare "n/a".
     expect(matrix).not.toHaveTextContent(/n\/a/i);
+    expect(matrix).not.toHaveTextContent(/Observed Outcome: 0/);
     expect(
       matrix.querySelector('[data-measured="unknown"][title*="source error"]')
     ).not.toBeNull();
@@ -110,6 +111,17 @@ describe('CapabilityEvidenceMatrix', () => {
       'https://github.com/JovieInc/Jovie/blob/main/docs/FEATURE_REGISTRY.md'
     );
     expect(matrix).not.toHaveTextContent('Outcome: customers');
+  });
+
+  it('does not certify a stale missing measurement as a zero', async () => {
+    const { CapabilityEvidenceMatrix } = await import(
+      './CapabilityEvidenceMatrix'
+    );
+    const exposure = { ...record().exposure, count: null, stale: true };
+    render(<CapabilityEvidenceMatrix record={record({ exposure })} />);
+    const matrix = screen.getByTestId('capability-evidence-matrix');
+    expect(matrix).toHaveTextContent(/Observed Exposure: Unknown/);
+    expect(matrix).not.toHaveTextContent(/Observed Exposure: 0/);
   });
 
   it('preserves stale observations, exact client identity and deployment fallbacks', async () => {
@@ -128,7 +140,7 @@ describe('CapabilityEvidenceMatrix', () => {
           clientSha: 'c'.repeat(40),
           exposure: {
             ...original.exposure,
-            count: null,
+            count: 0,
             latestAt: null,
             stale: true,
           },

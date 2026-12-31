@@ -65,6 +65,7 @@ export function advanceFunnelClock(now = Date.now()): {
 /** Test seam: forget the session clock. */
 export function resetFunnelClockForTests(): void {
   memoryClock = null;
+  seen.clear();
   try {
     globalThis.sessionStorage?.removeItem(FUNNEL_CLOCK_KEY);
   } catch {
@@ -94,6 +95,48 @@ export function trackFunnelStep<F extends SignupFunnelId>(
   } catch {
     // Telemetry must never break the measured path.
   }
+}
+
+const seen = new Set<string>();
+
+type SetupEvent =
+  | {
+      step: 'onboarding_started';
+      reason?: 'not_listed' | 'no_match' | 'lookup_slow' | 'lookup_failed';
+    }
+  | { step: 'catalog_preview'; reason?: 'not_me' }
+  | { step: 'address_shown'; reason?: 'address_taken' }
+  | { step: 'save_shown'; reason?: never }
+  | { step: 'auth_start'; reason: 'wrong_code' }
+  | { step: 'page_shown'; reason?: 'held' };
+
+export function trackSetupOnce({ step, reason }: SetupEvent): void {
+  if (globalThis.window === undefined) return;
+  const key = `jovie:signup-funnel:${step}:${step === 'page_shown' ? '' : (reason ?? '')}`;
+  if (seen.has(key)) return;
+  seen.add(key);
+  try {
+    if (globalThis.sessionStorage?.getItem(key)) return;
+    globalThis.sessionStorage?.setItem(key, '1');
+  } catch {
+    // Memory still covers Back and remounts in this document.
+  }
+  trackFunnelStep({
+    funnel: 'artist_signup',
+    step,
+    reason,
+    surface:
+      step === 'auth_start'
+        ? 'signup'
+        : step === 'page_shown'
+          ? 'dashboard'
+          : 'onboarding',
+    outcome: reason
+      ? step === 'auth_start' || step === 'address_shown'
+        ? 'error'
+        : 'dropped'
+      : undefined,
+  });
 }
 
 const PENDING_FIRST_VALUE_KEY = 'jovie:signup-funnel:pending-first-value';
@@ -147,6 +190,8 @@ export function forwardAnalyticsEventToFunnel(
 ): void {
   switch (event) {
     case 'onboarding_started':
+      trackSetupOnce({ step: event });
+      return;
     case 'chat_started':
     case 'chat_completed':
     case 'qualified':
@@ -171,7 +216,7 @@ export function forwardAnalyticsEventToFunnel(
         trackFunnelStep({
           funnel: 'fan_subscribe',
           step: 'cta_click',
-          surface: 'profile',
+          surface: properties.source === 'release_page' ? 'release' : 'profile',
         });
       }
       return;

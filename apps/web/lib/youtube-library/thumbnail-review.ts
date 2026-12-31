@@ -12,6 +12,7 @@ import {
   youtubeVideoMetricSnapshots,
   youtubeVideos,
 } from '@/lib/db/schema/youtube-library';
+import { notStagedUpload } from './public-upload-state';
 
 function deterministicUuid(value: string): string {
   const bytes = createHash('sha256').update(value).digest().subarray(0, 16);
@@ -96,6 +97,7 @@ export async function registerThumbnailCandidateReview(input: {
     .where(
       and(
         eq(youtubeVideos.creatorProfileId, input.creatorProfileId),
+        notStagedUpload(),
         eq(youtubeVideos.videoId, input.youtubeVideoId)
       )
     )

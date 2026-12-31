@@ -113,3 +113,43 @@ for (const viewport of VIEWPORTS) {
     });
   });
 }
+
+const ALERTS_STORY_ID = 'public-routes-releasesmartlink-states--get-alerts';
+
+for (const [width, height] of [
+  [390, 844],
+  [390, 650],
+  [1440, 900],
+] as const) {
+  test(`Listen and Get Alerts are both in view at ${width}x${height}`, async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize({ width, height });
+    await page.goto(
+      `/iframe.html?id=${ALERTS_STORY_ID}&viewMode=story&globals=theme:dark`,
+      { waitUntil: 'domcontentloaded' }
+    );
+    const listen = page.getByRole('link', { name: /^Listen on / });
+    const alerts = page.getByRole('button', { name: 'Get Alerts' });
+    await expect(listen).toBeInViewport({ ratio: 1 });
+    await expect(alerts).toBeInViewport({ ratio: 1 });
+    // The return line has its own space, so nothing moves when it shows.
+    const before = await page.getByTestId('release-alerts').boundingBox();
+    await page.evaluate(() => {
+      sessionStorage.setItem(
+        `jovie:smartlink:listened:${location.pathname}`,
+        '1'
+      );
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await expect(
+      page.getByText('A short email when new music is out.')
+    ).toBeVisible();
+    expect(await page.getByTestId('release-alerts').boundingBox()).toEqual(
+      before
+    );
+    await page.screenshot({
+      path: testInfo.outputPath(`alerts-${width}x${height}.png`),
+    });
+  });
+}

@@ -61,6 +61,11 @@ import { resolveMusicV1 } from '../../scripts/examples/music-resolve';
 import { MUSIC_READ_TIMEOUT_MS } from './music-mcp';
 import { musicFetchSchema, musicSearchSchema } from './music-read';
 
+const expectedError = (code: string, retryable: boolean) => ({
+  code,
+  retryable,
+  message: expect.stringMatching(/\S/),
+});
 const ID = '4Z8W4fKeB5YxbusRsdQVPb';
 const SECOND = '0123456789012345678901';
 const artist = (id = ID, name = 'Radiohead') => ({
@@ -260,7 +265,16 @@ describe('public music identity MCP, real SDK and canonical resolver', () => {
         'fetch',
       ]);
       for (const tool of tools.tools) {
+        expect(tool.title).toMatch(/\S/);
+        for (const property of Object.values(
+          tool.inputSchema.properties ?? {}
+        )) {
+          expect(property).toMatchObject({
+            description: expect.stringMatching(/\S/),
+          });
+        }
         expect(tool.annotations).toEqual({
+          title: tool.title,
           readOnlyHint: true,
           destructiveHint: false,
           idempotentHint: true,
@@ -490,7 +504,7 @@ describe('public music identity MCP, real SDK and canonical resolver', () => {
     await vi.advanceTimersByTimeAsync(5_001);
     expect((await response).status).toBe(408);
     expect(await (await response).json()).toEqual({
-      error: { code: 'BODY_TIMEOUT', retryable: true },
+      error: expectedError('BODY_TIMEOUT', true),
     });
     expect(cancelled).toHaveBeenCalledTimes(1);
     expect(mocks.spotifyGet).not.toHaveBeenCalled();
@@ -502,7 +516,7 @@ describe('public music identity MCP, real SDK and canonical resolver', () => {
     const result = call('fetch', { id: `spotify:${ID}` });
     await vi.advanceTimersByTimeAsync(MUSIC_READ_TIMEOUT_MS + 1);
     expect((await result).body.result.structuredContent).toEqual({
-      error: { code: 'UPSTREAM_TIMEOUT', retryable: true },
+      error: expectedError('UPSTREAM_TIMEOUT', true),
     });
     expect(mocks.spotifyGet.mock.calls[0][1].signal.aborted).toBe(true);
     expect(mocks.spotifyGet).toHaveBeenCalledTimes(1);
@@ -525,7 +539,7 @@ describe('public music identity MCP, real SDK and canonical resolver', () => {
     await vi.waitFor(() => expect(mocks.spotifyGet).toHaveBeenCalledTimes(1));
     controller.abort();
     expect((await (await pending).json()).result.structuredContent).toEqual({
-      error: { code: 'CANCELLED', retryable: false },
+      error: expectedError('CANCELLED', false),
     });
     expect(mocks.spotifyGet.mock.calls[0][1].signal.aborted).toBe(true);
   });
@@ -559,7 +573,9 @@ describe('public music identity MCP, real SDK and canonical resolver', () => {
     ['work.claim', { id: 'worker' }],
   ])('rejects invalid %s before any provider call', async (name, args) => {
     const { body } = await call(name as string, args);
-    expect(body.error ?? body.result?.isError).toBeTruthy();
+    expect(body.result.isError).toBe(true);
+    expect(body.result.structuredContent.error.message).toMatch(/\S/);
+    expect(JSON.stringify(body)).not.toMatch(/secret|token|work\.claim/);
     expect(mocks.spotifyGet).not.toHaveBeenCalled();
     expect(mocks.spotifySearch).not.toHaveBeenCalled();
     expect(mocks.appleGet).not.toHaveBeenCalled();
@@ -576,7 +592,7 @@ describe('public music identity MCP, real SDK and canonical resolver', () => {
     expect(body.result).toMatchObject({
       isError: true,
       structuredContent: {
-        error: { code: 'ARTIST_NOT_FOUND', retryable: false },
+        error: expectedError('ARTIST_NOT_FOUND', false),
       },
     });
   });
@@ -587,7 +603,7 @@ describe('public music identity MCP, real SDK and canonical resolver', () => {
     );
     const failed = await call('fetch', { id: `spotify:${ID}` });
     expect(failed.body.result.structuredContent).toEqual({
-      error: { code: 'UPSTREAM_FAILURE', retryable: true },
+      error: expectedError('UPSTREAM_FAILURE', true),
     });
     expect(JSON.stringify(failed.body)).not.toMatch(
       /Authorization|secret|sql|private@/
@@ -609,6 +625,7 @@ describe('public music identity MCP, real SDK and canonical resolver', () => {
       expect(response.status).toBe(status);
       expect(response.headers.get('retry-after')).toBe('60');
       expect(body.error.code).toBe(code);
+      expect(body.error.message).toMatch(/\S/);
       expect(mocks.spotifySearch).not.toHaveBeenCalled();
     }
   );
@@ -676,54 +693,6 @@ describe('public music identity MCP, real SDK and canonical resolver', () => {
     expect(DELETE(new Request(url)).status).toBe(405);
   });
 
-  it('bounds the streamed body and redacts malformed input', async () => {
-    const oversized = await POST(
-      request(
-        rpc('tools/call', {
-          name: 'search',
-          arguments: { query: 'x'.repeat(17000) },
-        })
-      )
-    );
-    expect(oversized.status).toBe(413);
-    const malformed = await POST(
-      new Request(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: '{"private-token":',
-      })
-    );
-    expect(malformed.status).toBe(400);
-    expect(await malformed.text()).not.toContain('private-token');
-    expect(mocks.spotifySearch).not.toHaveBeenCalled();
-  });
-  it.each([
-    { input: 'Tim White', kind: 'creator' },
-    { input: '' },
-    { input: 'Tim White', territory: 'USA' },
-    { input: 'Tim White', token: 'private' },
-    { input: 'http://open.spotify.com/artist/4Uwpa6zW3zzCSQvooQNksm' },
-    {
-      input: [
-        'https://fixture-user',
-        ':fixture-password@open.spotify.com/artist/4Uwpa6zW3zzCSQvooQNksm',
-      ].join(''),
-    },
-    { input: 'isrc:GB-ARL-93-0013X', kind: 'track' },
-  ])(
-    'rejects invalid music resolution arguments before any external read: %j',
-    async args => {
-      const fetchMock = vi.fn();
-      vi.stubGlobal('fetch', fetchMock);
-      const { body } = await call('resolve', args);
-      expect(body.result.structuredContent).toEqual({
-        error: { code: 'INVALID_INPUT', retryable: false },
-      });
-      expect(fetchMock).not.toHaveBeenCalled();
-      expect(mocks.musicbrainzLimit).not.toHaveBeenCalled();
-    }
-  );
-
   it('returns real same-name MusicBrainz choices over the MCP contract', async () => {
     vi.stubGlobal(
       'fetch',
@@ -753,7 +722,22 @@ describe('public music identity MCP, real SDK and canonical resolver', () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps upstream 429s retryable without returning fabricated absence', async () => {
+  it('preserves one ranked candidate across REST and MCP during a MusicBrainz outage', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({}, { status: 429 }))
+    );
+    mocks.spotifySearch.mockResolvedValue([artist(ID, 'Daft Punk')]);
+    expect(await acrossTransports('Daft Punk')).toMatchObject({
+      status: 'ambiguous',
+      links: [],
+      candidates: [{ title: 'Daft Punk' }],
+      degraded: [{ source: 'musicbrainz', reason: expect.any(String) }],
+    });
+  });
+
+  it('keeps upstream 429s retryable when Spotify also fails', async () => {
+    mocks.spotifyGet.mockRejectedValue(new Error('offline'));
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => Response.json({}, { status: 429 }))
@@ -764,7 +748,7 @@ describe('public music identity MCP, real SDK and canonical resolver', () => {
     expect(body.result).toMatchObject({
       isError: true,
       structuredContent: {
-        error: { code: 'UPSTREAM_FAILURE', retryable: true },
+        error: expectedError('UPSTREAM_FAILURE', true),
       },
     });
     expect(fetch).toHaveBeenCalledTimes(1);

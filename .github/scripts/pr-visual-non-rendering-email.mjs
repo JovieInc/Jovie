@@ -15,6 +15,7 @@ export const EMAIL_BUILDER_FILES = [
   'apps/web/lib/email/templates/changelog-verify.ts',
   'apps/web/lib/email/templates/dsp-bio-update.ts',
   'apps/web/lib/email/templates/fan-subscription.ts',
+  'apps/web/lib/email/templates/founder-alert.ts',
   'apps/web/lib/email/templates/founder-welcome.ts',
   'apps/web/lib/email/templates/payment-failed.ts',
   'apps/web/lib/email/templates/payment-recovered.ts',

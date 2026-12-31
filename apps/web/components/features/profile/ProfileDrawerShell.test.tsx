@@ -1,6 +1,8 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import * as modalFocusBoundary from '@/lib/a11y/modal-focus-boundary';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ProfileDrawerShell } from './ProfileDrawerShell';
 
@@ -159,6 +161,137 @@ describe('ProfileDrawerShell', () => {
     );
     await userEvent.click(screen.getByTestId('profile-drawer-close-button'));
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('restores Menu focus after an embedded-to-modal presentation swap while open', async () => {
+    const user = userEvent.setup();
+    const menu = document.createElement('button');
+    menu.setAttribute('aria-label', 'Menu');
+    menu.setAttribute('aria-haspopup', 'dialog');
+    menu.textContent = 'Menu';
+    document.body.appendChild(menu);
+
+    function Harness({ presentation }: { presentation: 'embedded' | 'modal' }) {
+      const [open, setOpen] = useState(true);
+      return (
+        <ProfileDrawerShell
+          open={open}
+          onOpenChange={setOpen}
+          title='Menu'
+          presentation={presentation}
+        >
+          <p>Share</p>
+        </ProfileDrawerShell>
+      );
+    }
+
+    menu.focus();
+    const { rerender } = render(<Harness presentation='embedded' />);
+    rerender(<Harness presentation='modal' />);
+    await user.keyboard('{Escape}');
+    expect(menu).toHaveFocus();
+
+    menu.remove();
+  });
+
+  it('restores Share focus after an embedded-to-modal presentation swap while open', async () => {
+    const user = userEvent.setup();
+    const share = document.createElement('button');
+    share.setAttribute('aria-haspopup', 'dialog');
+    share.textContent = 'Share release';
+    document.body.appendChild(share);
+
+    const menu = document.createElement('button');
+    menu.setAttribute('aria-label', 'Menu');
+    menu.setAttribute('aria-haspopup', 'dialog');
+    document.body.appendChild(menu);
+
+    function Harness({ presentation }: { presentation: 'embedded' | 'modal' }) {
+      const [open, setOpen] = useState(true);
+      return (
+        <ProfileDrawerShell
+          open={open}
+          onOpenChange={setOpen}
+          title='Share'
+          presentation={presentation}
+        >
+          <p>Copy link</p>
+        </ProfileDrawerShell>
+      );
+    }
+
+    share.focus();
+    const { rerender } = render(<Harness presentation='embedded' />);
+    rerender(<Harness presentation='modal' />);
+    await user.keyboard('{Escape}');
+    expect(share).toHaveFocus();
+
+    share.remove();
+    menu.remove();
+  });
+
+  it('restores focus to a non-menu opener when a page Menu also exists', async () => {
+    const user = userEvent.setup();
+    const share = document.createElement('button');
+    share.setAttribute('aria-haspopup', 'dialog');
+    share.textContent = 'Share release';
+    document.body.appendChild(share);
+
+    const menu = document.createElement('button');
+    menu.setAttribute('aria-label', 'Menu');
+    menu.setAttribute('aria-haspopup', 'dialog');
+    document.body.appendChild(menu);
+
+    function Harness() {
+      const [open, setOpen] = useState(true);
+      return (
+        <ProfileDrawerShell
+          open={open}
+          onOpenChange={setOpen}
+          title='Share'
+          presentation='embedded'
+        >
+          <p>Copy link</p>
+        </ProfileDrawerShell>
+      );
+    }
+
+    share.focus();
+    render(<Harness />);
+    await user.keyboard('{Escape}');
+    expect(share).toHaveFocus();
+
+    share.remove();
+    menu.remove();
+  });
+
+  it('passes the opener ref to the modal focus boundary for restore', () => {
+    const boundary = vi.spyOn(modalFocusBoundary, 'useModalFocusBoundary');
+    const menu = document.createElement('button');
+    menu.setAttribute('aria-label', 'Menu');
+    menu.setAttribute('aria-haspopup', 'dialog');
+    document.body.appendChild(menu);
+    menu.focus();
+    render(
+      <ProfileDrawerShell
+        open
+        onOpenChange={vi.fn()}
+        title='Menu'
+        presentation='embedded'
+      >
+        <p>Share</p>
+      </ProfileDrawerShell>
+    );
+    const [, isOpen, options] = boundary.mock.calls.at(0) ?? [];
+    expect(isOpen).toBe(true);
+    expect(options).toMatchObject({
+      instanceKey: 'embedded',
+      restoreFocus: true,
+      lockScroll: true,
+      returnFocusRef: expect.objectContaining({ current: menu }),
+    });
+    boundary.mockRestore();
+    menu.remove();
   });
 
   it('renders the embedded surface as a role=dialog card (not a native dialog)', () => {

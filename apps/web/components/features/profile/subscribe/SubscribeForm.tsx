@@ -6,26 +6,10 @@ import { ArtistNotificationsCTA } from '../artist-notifications-cta/ArtistNotifi
 import { TwoStepNotificationsCTA } from '../artist-notifications-cta/TwoStepNotificationsCTA';
 import type { NotificationSource } from '../artist-notifications-cta/types';
 
-/**
- * Canonical subscribe form for the `?mode=subscribe` (Alerts) tab panel.
- *
- * Covers all states from the spec §4 Alert/Subscribe Contract:
- *   - idle       — not yet subscribed, trigger button shown (label: "Get alerts")
- *   - validating — OTP verification step
- *   - submitting — API call in-flight
- *   - success    — subscription confirmed; "You're all set" shown
- *   - error      — inline error message; form fields preserved
- *   - retry      — user can re-submit after error
- *
- * Analytics events are emitted inside `useSubscriptionForm` via the canonical
- * event set defined in spec §4.8. Do NOT add new subscribe-adjacent events here.
- *
- * Spec: docs/public-profile-surface-spec.md §4, §5
- */
 export interface SubscribeFormProps {
   readonly artist: Artist;
   /**
-   * Whether to render the two-step email → SMS flow.
+   * Legacy presentation selection. Both paths use the same email form.
    * Gated by Pro entitlement at the call-site.
    */
   readonly twoStep?: boolean;

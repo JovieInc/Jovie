@@ -130,7 +130,7 @@ export function OnboardingCheckoutClient({
   preview = null,
 }: OnboardingCheckoutClientProps) {
   const [now, setNow] = useState(() => initialNow ?? Date.now());
-  const upcoming = findUpcomingRelease(preview?.releases ?? [], now);
+  const upcoming = preview ? findUpcomingRelease(preview.releases, now) : null;
   const offer = paywallFor({ canRequestBadge });
   const { version } = offer;
   useEffect(() => {
@@ -396,7 +396,7 @@ export function OnboardingCheckoutClient({
                 ) : null}
 
                 <p
-                  className='mt-2.5 text-center text-pretty text-xs leading-5 text-secondary-token'
+                  className='mt-2.5 text-center text-pretty text-sm leading-5 text-primary-token'
                   data-testid='onboarding-checkout-terms'
                 >
                   {terms}

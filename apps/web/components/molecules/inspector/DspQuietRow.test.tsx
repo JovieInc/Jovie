@@ -20,6 +20,8 @@ describe('DspQuietRow', () => {
       'https://open.spotify.com/album/take-me-over'
     );
     expect(row.className).toContain('hover:bg-surface-1');
+    // The shared row dims its text and brightens it on hover (JOV-18374).
+    expect(row).toHaveClass('system-b-table-row-base');
     expect(row).toHaveAccessibleName('Spotify');
     expect(row.querySelector('svg')).toHaveClass(
       'shrink-0',

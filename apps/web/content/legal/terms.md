@@ -126,7 +126,7 @@ New accounts start with a 14-day Pro trial at no charge and no credit card requi
 
 Paid subscriptions renew automatically at the end of each billing cycle. Each renewal charges your payment method on file the then-current monthly price, plus applicable taxes, until you cancel. We will give notice of a price change before it applies to your next renewal, and you can cancel before it takes effect. Existing legacy plans continue on their current terms until they end. You may cancel anytime from your account settings. Cancellation takes effect at the end of the current billing period. You retain access to paid features until then.
 
-Cancel anytime, keep Pro to the end of the paid month, no partial refunds.
+Cancel anytime in Settings > Billing and keep Pro to the end of the period you paid for. Once per person, if you ask within 30 days after your most recent charge, we refund it in full. Email support@jov.ie to ask. Pro ends the day we refund you, and you won't be charged again unless you subscribe again. Your page, smart links and saved contacts stay on Free, which shows a shorter history of your stats. If a problem on our side charged you by mistake or stopped Pro from working, tell us within 30 days. We'll refund that charge even if you've had a refund before, or credit it to your next bill if you'd rather keep Pro. We don't give any other refunds, including for part of a paid period.
 
 This does not limit any refund or cancellation rights you have under applicable law that cannot be waived by contract.
 

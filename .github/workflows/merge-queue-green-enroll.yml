@@ -101,6 +101,41 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'merge_group' }}
 
 jobs:
+  release-blocked-slot:
+    if: >-
+      (github.event_name == 'pull_request_target' && github.event.action == 'converted_to_draft' &&
+       github.event.pull_request.base.ref == 'main') ||
+      (github.event_name == 'pull_request_target' && github.event.action == 'labeled' &&
+       !github.event.pull_request.draft && github.event.pull_request.base.ref == 'main' &&
+       contains(fromJSON('["hold","gated","incident","queue-deferred","lane-fix-red","lane-fix-exhausted","queue-poison"]'), github.event.label.name)) ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'failure' &&
+       (github.event.workflow_run.event == 'merge_group' ||
+        (github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.name == 'Source Validation')))
+    concurrency:
+      group: open-pr-cap-release
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          persist-credentials: false
+          # sparse-closure: scripts/apiclient packages/api-client/providers.json
+          sparse-checkout: |
+            packages/api-client/providers.json
+            scripts/apiclient
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Recheck green drafts after a blocked head releases a slot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: PYTHONPATH=scripts python3 -m apiclient gh --priority merge -- api "repos/$GITHUB_REPOSITORY/dispatches" -f event_type=clock_auto_ready_green_drafts
+
   # CI failures, plus PR Size Guard's "Require combined-head workflows to
   # load" step: a ci.yml GitHub cannot load reports no CI check at all
   # (2026-10-20, #21826), and the script ignores every other size failure.
@@ -255,7 +290,12 @@ jobs:
             scripts/lib/security-fast-track.mjs
             scripts/lib/marketing-fast-track.mjs
             scripts/lib/pr-lanes.mjs
+            scripts/lib/ci-pr-class.mjs
             scripts/lib/lane-admission.mjs
+            scripts/lib/lane-ready-slots.mjs
+            scripts/lib/admission-hold-labels.mjs
+            scripts/lib/open-pr-cap.mjs
+            scripts/lib/open-pr-rest.mjs
             scripts/lib/ci-pin-bump.mjs
             scripts/lib/merge-group-budget.mjs
             scripts/lib/byte-budget-admission.mjs
@@ -284,6 +324,7 @@ jobs:
           app-id: ${{ vars.CI_APP_ID }}
           private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
           permission-contents: write
+          permission-checks: read
           permission-pull-requests: write
           permission-statuses: write
           # A head that edits .github/workflows cannot be enqueued without it
@@ -623,6 +664,7 @@ jobs:
                   repository(owner: $owner, name: $repo) {
                     pullRequest(number: $number) {
                       id number state isDraft body baseRefName headRefName headRefOid mergeStateStatus
+                      title author { login }
                       isInMergeQueue isCrossRepository mergeable
                       autoMergeRequest { enabledAt }
                       labels(first: 100) { pageInfo { hasNextPage } nodes { name } }
@@ -1187,8 +1229,6 @@ jobs:
               // JOV-17672 queue isolation: one queue serves every lane, so a lane
               // whose last merge groups failed keeps one probe in the queue and a
               // repeat offender goes to its repair lane. Security jumps skip it.
-              // Unreadable lane data admits on the policy above; every required
-              // check still gates the merge group.
               if (!jumpPolicy.isSecurityJumpPr(pr)) {
                 let laneVerdict = null;
                 try {
@@ -1196,15 +1236,23 @@ jobs:
                     (query, variables) => github.graphql(query, variables).then(data => ({ data })),
                     { repository: `${owner}/${repo}` }
                   );
-                  if (snapshot.prs) {
-                    const self = snapshot.prs.find(item => item.number === pr.number) ?? null;
+                  const { readySlot } = await import(pathToFileURL(
+                    `${process.env.GITHUB_WORKSPACE}/scripts/lib/open-pr-cap.mjs`
+                  ));
+                  const self = snapshot.prs?.find(item => item.number === pr.number) ?? null;
+                  const health = snapshot.prs && lanePolicy.laneHealth(snapshot.prs);
+                  if (health) {
                     laneVerdict = lanePolicy.queueLaneAdmission(
-                      { number: pr.number, lane: self?.lane ?? 'shared' },
-                      lanePolicy.laneHealth(snapshot.prs), self
+                      { number: pr.number, lane: self?.lane ?? 'shared' }, health, self
                     );
                   }
+                  if (!laneVerdict || laneVerdict.allowed) {
+                    laneVerdict = readySlot(pr, health, self, snapshot.open);
+                  }
                 } catch (error) {
-                  core.warning(`#${pr.number} lane snapshot unreadable (${error.message}); admitting on the existing policy`);
+                  core.warning(`#${pr.number} lane admission unavailable (${error.message}); holding`);
+                  receipt(pr, 'held', 'lane-unknown');
+                  continue;
                 }
                 if (laneVerdict && !laneVerdict.allowed) {
                   core.notice(`#${pr.number} ${laneVerdict.message}`);

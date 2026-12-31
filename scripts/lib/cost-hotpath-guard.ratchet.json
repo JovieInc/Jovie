@@ -6,7 +6,7 @@
     "blob-put-no-cache": 4,
     "force-dynamic": 169,
     "interval-polling": 25,
-    "workflow-prod-target": 33
+    "workflow-prod-target": 32
   },
   "entries": {
     "blob-list-head|apps/eve-pilot/agent/lib/vercel-blob-shadow-store.ts": 2,
@@ -209,7 +209,7 @@
     "workflow-prod-target|.github/workflows/m2-revenue-path-canary.yml": 4,
     "workflow-prod-target|.github/workflows/npm-publish.yml": 1,
     "workflow-prod-target|.github/workflows/postdeploy-probes.yml": 3,
-    "workflow-prod-target|.github/workflows/production-controller.yml": 2,
+    "workflow-prod-target|.github/workflows/production-controller.yml": 1,
     "workflow-prod-target|.github/workflows/production-marker-recovery.yml": 1,
     "workflow-prod-target|.github/workflows/production-release.yml": 1,
     "workflow-prod-target|.github/workflows/synthetic-monitoring.yml": 15

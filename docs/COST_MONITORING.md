@@ -55,6 +55,11 @@ Hardening after the November pauses (2026-12-06):
   `ops/registry/spend.json` and reports both values through the existing deduplicated
   remediation. The registry snapshot and historical period dates are reference data.
   A PR that changes a budget entry records the live value and the date it was read.
+  The credentials spend check derives the active `billing-cycle` period from
+  `cycleStartDay` (same as Spend Guard) and does not re-fire cap remediation for a
+  closed cycle snapshot. A snapshot without `periodKey` still belongs to the
+  cycle of its `observedAt`; a missing key must not keep a prior-cycle dollar
+  amount alive (JOV-18491). Billing-cycle snapshots record `periodKey`.
 - Per-service rate-of-change alerts on the team's daily charges: a `resource-spike` (yesterday
   over 3x the prior 7-day mean, at least $0.50) and a `resource-creep` (last 7 days at least
   1.5x the 7 before and $1/day more). The November CDN rise climbed $3 to $13/day without ever
@@ -66,6 +71,11 @@ Hardening after the November pauses (2026-12-06):
   shrinks (`--write`; `--report` lists them for the paydown job). Hard invariants: no Vercel cron
   more often than every 30 minutes, total cron runs per day at or under the recorded ceiling, and
   `images.minimumCacheTTL` of at least one day.
+- Production CDN request shrink-only ceiling (JOV-17080): tracked in
+  `scripts/lib/prod-cdn-requests-baseline.json` (daily Pacific ceiling before the cut). This PR
+  moves only the **post-promote production-controller public-profile alias gate** onto the exact
+  immutable deployment URL; synthetic Playwright and other scheduled `jov.ie` canaries stay on the
+  canonical host until a follow-up proves bypass + journey parity on `*.vercel.app`.
 
 ### Production-continuity policy
 
@@ -332,8 +342,21 @@ returned 125, 11, 23 and 242 events for windows where the errors dataset returns
 125, 11, 23 and 251, so the thresholds and baseline carry over unchanged.
 
 A runaway that **fails** (retry storm, cron erroring in a loop, provider limit
-reached) shows up here. A runaway whose every call **succeeds** does not: the
-gate does not count transactions. Layer 1 provider caps catch that case.
+reached) shows up here.
+
+A runaway whose every call **succeeds** is caught by a second count: sampled
+production requests (`dataset=spans`, `is_transaction:true`, without
+extrapolation, so about 1 in 10 real requests), read by
+`scripts/request-volume.mjs` in the workflow's `request-volume` job. Its limits
+are `LIMITS` in that script, and its alert names the top three routes.
+
+- More than `10000` sampled requests in an hour, about 100,000 real ones. The
+  busiest hour in the four weeks to 2026-12-27 was 7,516.
+- More than `8` times the usual count for that hour, and more than `2000`.
+
+Changing the trace sample rate moves these counts, so change the limits with it.
+Requests that create no trace, and one long request that makes many paid calls,
+are still invisible here. Layer 1 provider caps catch those.
 
 An unreadable, partial or malformed Sentry response fails the run. It is never
 counted as zero.

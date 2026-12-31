@@ -72,14 +72,14 @@ describe('primary marketing navigation contract', () => {
     ]);
   });
 
-  it('keeps the Customers flyout and tools declared in marketing navigation data', () => {
+  it('keeps the Artists menu and tools declared in marketing navigation data', () => {
     // Only audiences with their own landing page. Founders, Authors, and
     // Creators are omitted until their pages ship; never link a stand-in.
     expect(MARKETING_CUSTOMERS_FLYOUT).toEqual({
       id: 'customers',
-      label: 'Customers',
-      heading: 'Customers',
-      links: [{ href: '/solutions/artists', label: 'Artists' }],
+      label: 'Artists',
+      heading: 'Artists',
+      links: [{ href: '/artist-profiles', label: 'Artists' }],
     });
     const destinations = MARKETING_CUSTOMERS_FLYOUT.links.map(
       link => link.href

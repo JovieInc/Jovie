@@ -64,7 +64,10 @@ function mountRequested(caseId: string | undefined, ...responses: Response[]) {
 }
 const response = (cases: readonly OvieInboxCase[]) =>
   new Response(JSON.stringify({ cases, issues: [] }), { status: 200 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  localStorage.clear();
+});
 
 describe('Ovie Inbox', () => {
   it('clears cached approvals and count when refresh loses operator access', async () => {
@@ -326,7 +329,7 @@ describe('Ovie Inbox', () => {
       const fetcher = mountRequested(
         item.id,
         response([other, item]),
-        new Response('{}', { status }),
+        Response.json({ error: 'already_decided' }, { status }),
         response([other])
       );
       await screen.findByText('First decision');
@@ -405,7 +408,7 @@ describe('Ovie Inbox', () => {
     await screen.findByText('First decision');
     fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
     expect(await screen.findByTestId('decision-card-error')).toHaveTextContent(
-      'Not recorded. Retry.'
+      'Not saved. Retry.'
     );
     expect(screen.getByText('First decision')).toBeInTheDocument();
     expect(screen.queryByTestId('ovie-inbox-receipt')).not.toBeInTheDocument();
@@ -432,7 +435,7 @@ describe('Ovie Inbox', () => {
     );
     fireEvent.click(await screen.findByRole('button', { name: 'Approve' }));
     expect(await screen.findByTestId('decision-card-error')).toHaveTextContent(
-      'Not recorded. This browser cannot show the passkey prompt.'
+      'Not saved. This browser cannot show the passkey prompt.'
     );
     expect(screen.queryByTestId('ovie-inbox-receipt')).not.toBeInTheDocument();
     expect(
@@ -442,7 +445,7 @@ describe('Ovie Inbox', () => {
   it('shows the current inbox after a conflict instead of a false receipt', async () => {
     mount(
       response([item]),
-      new Response('{}', { status: 409 }),
+      Response.json({ error: 'already_decided' }, { status: 409 }),
       response([{ ...item, id: 'new', title: 'New decision' }])
     );
     await screen.findByText('First decision');

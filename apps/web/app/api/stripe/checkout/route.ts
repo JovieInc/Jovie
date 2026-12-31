@@ -10,7 +10,6 @@ import {
   openFirstTouchEnvelope,
 } from '@/lib/acquisition/first-touch-envelope';
 import { getCachedAuth } from '@/lib/auth/cached';
-import { resolveCheckoutPriceForUser } from '@/lib/billing/price-lock.server';
 import { LockedPriceUnavailable } from '@/lib/billing/price-lock-checkout';
 import {
   checkoutChatThreadId,
@@ -28,9 +27,11 @@ import { env } from '@/lib/env-server';
 import { captureCriticalError } from '@/lib/error-tracking';
 import { checkoutAlert } from '@/lib/founder-alerts/server';
 import { parseJsonBody } from '@/lib/http/parse-json';
+import { IdempotencyError } from '@/lib/idempotency';
 import { captureRevenueSpineFailure } from '@/lib/observability/revenue-spine';
 import { normalizeOnboardingReturnTo } from '@/lib/onboarding/return-to';
 import { trackServerEvent } from '@/lib/server-analytics';
+import { resolveCheckoutBillingContext } from '@/lib/stripe/checkout-billing-prep';
 import {
   afterCheckout,
   withCheckoutBudget,
@@ -61,7 +62,6 @@ import {
   isMaxPlanEnabled,
   isMaxPriceId,
 } from '@/lib/stripe/config';
-import { ensureStripeCustomer } from '@/lib/stripe/customer-sync';
 import { assertCheckoutPriceContract } from '@/lib/stripe/price-contract';
 import {
   isTransientStripeError,
@@ -134,6 +134,9 @@ function jsonServiceUnavailable() {
 }
 
 async function handleCheckoutError(error: unknown): Promise<NextResponse> {
+  if (error instanceof IdempotencyError) {
+    return jsonError('Checkout in progress', 409);
+  }
   if (
     error &&
     typeof error === 'object' &&
@@ -270,11 +273,11 @@ export async function POST(request: NextRequest) {
       checkoutSource === 'onboarding' ? rawReturnTo : undefined
     );
 
-    // Price lock: the person is charged the price they signed up at, not the
-    // list price the browser sent. A lock that cannot be read or created
-    // fails closed rather than charging an unlocked price.
-    const { decision: priceDecision, lock: priceLock } =
-      await resolveCheckoutPriceForUser(userId, priceId);
+    const {
+      decision: priceDecision,
+      lock: priceLock,
+      customerId,
+    } = await resolveCheckoutBillingContext(userId, priceId, options);
     const chargedPriceId = priceDecision.priceId;
     const lockedExpectation =
       priceDecision.kind === 'locked' ? priceDecision.expectation : undefined;
@@ -312,17 +315,6 @@ export async function POST(request: NextRequest) {
       plan: resolvedPlan,
       description: priceDetails?.description,
     });
-
-    const customerId = await withStripeRetry(
-      'ensureStripeCustomer',
-      async () => {
-        const result = await ensureStripeCustomer(options);
-        if (!result.success || !result.customerId) {
-          throw new Error(result.error ?? 'Failed to create customer');
-        }
-        return result.customerId;
-      }
-    );
 
     const selectedPlan = resolvedPlan;
     const baseUrl = checkoutReturnOrigin(

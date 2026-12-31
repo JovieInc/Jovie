@@ -127,6 +127,16 @@ function main(args) {
   );
   const summary = `Skill eval: ${receipt.status} (${receipt.tasks} completed tasks)`;
   appendFileSync(GITHUB_STEP_SUMMARY, `${summary}\n`);
+  if (executed) {
+    for (const row of rows) {
+      const first = row.summary?.firstAttempt;
+      if (!first) continue;
+      appendFileSync(
+        GITHUB_STEP_SUMMARY,
+        `First-attempt outcomes for ${row.skill} · with guidance ${first.with.passed}/${first.eligible} · without ${first.without.passed}/${first.eligible}\n`
+      );
+    }
+  }
   if (!passed && receipt.status !== 'skipped-not-due') {
     const causes = rows
       .flatMap(row =>

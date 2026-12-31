@@ -297,7 +297,7 @@ export function SocialsForm({ artist }: Readonly<SocialsFormProps>) {
             {socialLinks.map((link, index) => (
               <div
                 key={link.id || `new-${index}`}
-                className='flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-1'
+                className='system-b-table-row-base flex items-center gap-3 px-4 py-3 hover:bg-surface-1'
               >
                 <CommonDropdown
                   variant='dropdown'

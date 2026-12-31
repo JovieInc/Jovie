@@ -43,7 +43,7 @@ export function TokenCopyButton({ token }: Readonly<TokenCopyButtonProps>) {
         variant='ghost'
         size='icon'
         onClick={() => setIsRevealed(value => !value)}
-        className='inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm text-tertiary-token transition-[color,opacity] hover:text-secondary-token focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-(--linear-border-focus)'
+        className='inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm text-tertiary-token hover:text-secondary-token focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/20'
         aria-label={
           isRevealed ? 'Hide investor token' : 'Reveal investor token'
         }
@@ -60,7 +60,7 @@ export function TokenCopyButton({ token }: Readonly<TokenCopyButtonProps>) {
         variant='ghost'
         size='icon'
         onClick={copyToken}
-        className='inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm text-tertiary-token transition-[color,opacity] hover:text-secondary-token focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-(--linear-border-focus)'
+        className='inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm text-tertiary-token hover:text-secondary-token focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/20'
         aria-label='Copy Full Investor Token'
       >
         {copied ? (

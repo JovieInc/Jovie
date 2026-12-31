@@ -170,6 +170,7 @@ describe('make merch in chat (outcome)', () => {
       contentReview: reviewMerchContent({ prompt: 'Bold abstract graphic' }),
     }));
     const tool = createMerchGenerateTool({
+      imageGenerationOpen: true,
       profileId,
       clerkUserId: clerkId,
       conversationId: null,

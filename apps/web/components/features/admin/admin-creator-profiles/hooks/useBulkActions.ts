@@ -193,7 +193,13 @@ export function useBulkActions({
 
     try {
       const result = await bulkRefresh({ profileIds: selectedProfileIds });
-      const queuedCount = Number(result.queuedCount ?? 0);
+      const queuedCount = result.queuedCount;
+      if (
+        typeof queuedCount !== 'number' ||
+        !Number.isSafeInteger(queuedCount) ||
+        queuedCount < 0
+      )
+        throw new Error('Refresh count unavailable');
 
       if (queuedCount > 0) {
         toast.success(

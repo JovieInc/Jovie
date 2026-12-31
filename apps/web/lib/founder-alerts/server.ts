@@ -2,7 +2,7 @@ import 'server-only';
 import { isInternalAccount } from '../accounts/internal-account';
 import { runAfterResponse } from '../customer-voice/after-response';
 import { operatingRows as store } from '../db/ovie-operating-rows';
-import { captureCriticalError } from '../error-tracking';
+import { captureCriticalError, captureWarning } from '../error-tracking';
 import {
   type Account,
   alertId,
@@ -13,8 +13,13 @@ import {
   type Kind,
   quiet,
 } from './contract';
-import { accountFor, pending, stuckCandidates } from './data';
-import { push, text } from './delivery';
+import {
+  accountFor,
+  closedAccountIsInternal,
+  pending,
+  stuckCandidates,
+} from './data';
+import { email, push, text } from './delivery';
 
 /**
  * Long enough for the artist to be saved, short enough that the wait plus one
@@ -30,11 +35,11 @@ type Input = {
   facts?: Facts;
   occurredAt: Date;
 };
-function report(id: string, kind: Kind) {
+function report(id: string, kind: Kind, why?: string) {
   return captureCriticalError(
     'Founder alert failed',
     new Error('Founder alert failed'),
-    { id, kind }
+    { id, kind, ...(why && { why }) }
   );
 }
 function make({ kind, eventKey, account, facts, occurredAt }: Input): Entry {
@@ -50,11 +55,29 @@ function make({ kind, eventKey, account, facts, occurredAt }: Input): Entry {
     night: heldNight(kind, new Date()),
   };
 }
-async function eligible(entry: Entry) {
+/** Nobody to name must never mean nobody is told: the event still happened. */
+async function unnamed(entry: Entry) {
+  if (entry.kind === 'stuck') return null;
+  const internal =
+    entry.account &&
+    (await closedAccountIsInternal(entry.account).catch(() => false));
+  return internal ? null : copy(entry, { missing: true });
+}
+async function eligible(entry: Entry, attempts: number) {
   if (entry.kind === 'test') return copy(entry);
-  if (!entry.account) throw new Error('Missing account');
-  const user = await accountFor(entry.account);
-  if (!user) throw new Error('Account unavailable');
+  if (!entry.account) return unnamed(entry);
+  let user: Awaited<ReturnType<typeof accountFor>>;
+  try {
+    user = await accountFor(entry.account);
+  } catch (error) {
+    if (attempts < 6) throw error;
+    user = null;
+  }
+  if (!user) {
+    // The first try can beat the save of a new account or its Stripe link.
+    if (attempts < 2) throw new Error('Account unavailable');
+    return unnamed(entry);
+  }
   if (isInternalAccount(user)) return null;
   // Better Auth can adopt an existing app account at first sign-in.
   if (
@@ -70,12 +93,12 @@ async function eligible(entry: Entry) {
   }
   return copy(entry, user);
 }
-async function render(entry: Entry) {
-  if (!entry.members) return eligible(entry);
+async function render(entry: Entry, attempts: number) {
+  if (!entry.members) return eligible(entry, attempts);
   const items = [];
   for (let i = 0; i < entry.members.length; i += 10) {
     const batch = await Promise.all(
-      entry.members.slice(i, i + 10).map(eligible)
+      entry.members.slice(i, i + 10).map(member => eligible(member, attempts))
     );
     for (const item of batch) if (item) items.push(item);
   }
@@ -117,19 +140,32 @@ async function deliver(entry: Entry) {
   let texts = entry.texts ?? 0;
   let state: Entry['state'] = 'queued';
   let lastError = 'lookup';
+  let by = '';
+  const why: string[] = [];
   try {
-    const alert = await render(entry);
+    const alert = await render(entry, attempts);
     if (!alert) state = 'suppressed';
     else {
-      if (texts < 2) {
+      const send = async (name: string, channel: typeof text) => {
+        const result = await channel(alert);
+        if (result.sent) {
+          state = 'sent';
+          by = name;
+        } else if (result.why) why.push(result.why);
+        return result;
+      };
+      let backup = texts >= 2;
+      if (!backup) {
         texts++;
-        lastError = 'text';
-        if (await text(alert).catch(() => false)) state = 'sent';
+        // A refusal is final for this alert. No answer gets one more try.
+        const { refused } = await send('text', text);
+        backup = Boolean(refused) || texts >= 2;
       }
-      if (state === 'queued' && texts >= 2) {
-        lastError = 'push';
-        if (await push(alert)) state = 'sent';
+      if (by !== 'text' && backup) {
+        await send('push', push);
+        if (by !== 'push') await send('email', email);
       }
+      lastError = why.join('; ');
     }
   } catch {
     // Never persist provider exceptions: they may include the request body.
@@ -143,7 +179,14 @@ async function deliver(entry: Entry) {
   };
   if (!(await store.compareAndSet(k, lease, done)))
     throw new Error('Lost alert lease');
-  if (state === 'failed') await report(entry.id, entry.kind);
+  if (state === 'failed') await report(entry.id, entry.kind, lastError);
+  // Tim got it, but a channel is broken: say which one and why.
+  else if (by && why.length)
+    await captureWarning(
+      'Founder alert needed a backup',
+      new Error('Founder alert needed a backup'),
+      { kind: entry.kind, by, why: why.join('; ') }
+    );
 }
 
 async function enqueue(entry: Entry) {
@@ -251,7 +294,9 @@ export async function founderAlertsJob() {
   if (!production()) return { skipped: true };
   const now = new Date();
   try {
-    await enqueue(make({ kind: 'test', eventKey: 'once', occurredAt: now }));
+    await enqueue(
+      make({ kind: 'test', eventKey: 'email-backup', occurredAt: now })
+    );
     if (!quiet(now)) await releaseNight();
     const due = (await pending(false)).filter(
       e => !e.night && e.next <= Date.now()

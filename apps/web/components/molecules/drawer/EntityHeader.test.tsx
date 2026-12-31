@@ -214,6 +214,20 @@ describe('EntityHeaderStatusGlyph', () => {
 });
 
 describe('EntityHeaderThumbnail', () => {
+  it('keeps the company mark square and the verification badge separate', () => {
+    const { container } = render(
+      <EntityHeaderThumbnail
+        variant='company'
+        name='Jovie'
+        src='/apple-touch-icon.png'
+        verified
+      />
+    );
+    expect(container.querySelector('img')).not.toHaveClass('rounded-full');
+    expect(
+      screen.getByRole('img', { name: 'Verified Jovie Profile' })
+    ).toBeVisible();
+  });
   it('renders a circular person avatar with initials fallback', () => {
     render(
       <EntityHeaderThumbnail

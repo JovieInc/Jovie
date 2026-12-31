@@ -12,6 +12,7 @@ import { LazyDashboardAudienceClient } from '@/features/dashboard/organisms/Lazy
 import { PageErrorState } from '@/features/feedback/PageErrorState';
 import { captureError } from '@/lib/error-tracking';
 import { audienceFilters, audienceSearchParams } from '@/lib/nuqs';
+import { profileVisitorBlocker } from '@/lib/profile/visitor-link';
 import { queryKeys } from '@/lib/queries';
 import { HydrateClient } from '@/lib/queries/HydrateClient';
 import { getDehydratedState, getQueryClient } from '@/lib/queries/server';
@@ -165,7 +166,7 @@ async function ContactsAudienceWorkspaceContent({
     if (isScreenCertAppShellFixtureProfile(artist?.id))
       return <LazyDashboardAudienceClient {...audienceDemoProps()} />;
     const profileUrl =
-      artist?.handle && artist.handle.length > 0
+      artist?.handle && !profileVisitorBlocker(artist)
         ? `${trimTrailingSlashes(BASE_URL)}/${trimLeadingSlashes(artist.handle)}`
         : undefined;
     const parsedParams = await audienceSearchParams.parse(searchParams);

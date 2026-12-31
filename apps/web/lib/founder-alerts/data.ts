@@ -9,6 +9,7 @@ import {
   like,
   or,
 } from 'drizzle-orm';
+import { isInternalAccount } from '../accounts/internal-account';
 import {
   isClaimVerificationOpen,
   readClaimVerification,
@@ -22,18 +23,21 @@ import {
 } from '../db/schema/profiles';
 import type { Account, Entry, Step } from './contract';
 
-export async function accountFor(ref: Account) {
-  if ('charge' in ref) {
-    const { stripe } = await import('../stripe/client');
-    const charge = await stripe.charges.retrieve(ref.charge);
-    if (!charge.livemode || !charge.customer) return null;
-    ref = {
-      customer:
-        typeof charge.customer === 'string'
-          ? charge.customer
-          : charge.customer.id,
-    };
-  }
+async function linked(ref: Account) {
+  if (!('charge' in ref)) return ref;
+  const { stripe } = await import('../stripe/client');
+  const charge = await stripe.charges.retrieve(ref.charge);
+  if (!charge.livemode || !charge.customer) return null;
+  return {
+    customer:
+      typeof charge.customer === 'string'
+        ? charge.customer
+        : charge.customer.id,
+  };
+}
+export async function accountFor(account: Account) {
+  const ref = await linked(account);
+  if (!ref) return null;
   const [user] = await db
     .select({
       id: users.id,
@@ -80,6 +84,37 @@ export async function accountFor(ref: Account) {
       r => r.claim || isClaimVerificationOpen(readClaimVerification(r.settings))
     ),
   };
+}
+
+/**
+ * Deleting an account clears its email and unlinks its Stripe customer, so
+ * accountFor finds nothing. The class on the closed row, or the email Stripe
+ * still holds, tells a test account from a customer.
+ */
+export async function closedAccountIsInternal(account: Account) {
+  const ref = await linked(account);
+  if (!ref) return false;
+  if ('id' in ref) {
+    const [row] = await db
+      .select({ email: users.email, accountClass: users.accountClass })
+      .from(users)
+      .where(eq(users.id, ref.id))
+      .limit(1);
+    return Boolean(row && isInternalAccount(row));
+  }
+  const { stripe } = await import('../stripe/client');
+  const customer = await stripe.customers.retrieve(ref.customer);
+  return !customer.deleted && isInternalAccount({ email: customer.email });
+}
+
+/** Where backup alerts go: the account email of the one configured founder. */
+export async function founderEmail(id: string) {
+  const [user] = await db
+    .select({ email: users.email })
+    .from(users)
+    .where(and(eq(users.id, id), isNull(users.deletedAt)))
+    .limit(1);
+  return user?.email ?? null;
 }
 
 export async function pending(held: boolean) {

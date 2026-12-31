@@ -129,6 +129,40 @@ describe('APNs notification delivery', () => {
     }
     expect(hoisted.providerSendMock).toHaveBeenCalledTimes(1);
   });
+  it.each([
+    ['BadDeviceToken', 'APNs refused BadDeviceToken'],
+    [undefined, 'APNs refused no answer'],
+  ])(
+    "passes on Apple's reason %s, so a silent refusal can be fixed",
+    async (reason, detail) => {
+      hoisted.selectMock
+        .mockReturnValueOnce(
+          selectWithLimit([{ userId: 'operator', betterAuthUserId: 'auth' }])
+        )
+        .mockReturnValueOnce(
+          selectRows([
+            {
+              tokenHash: 'hash',
+              encryptedToken: 'cipher',
+              environment: 'production',
+            },
+          ])
+        );
+      hoisted.providerSendMock.mockResolvedValueOnce({
+        sent: [],
+        failed: [
+          { device: 'device-token', ...(reason && { response: { reason } }) },
+        ],
+      });
+      await expect(
+        sendPushNotification(
+          { category: 'transactional', subject: 'Alerts are on', text: '' },
+          { userId: 'operator' },
+          { founderAlert: true }
+        )
+      ).resolves.toMatchObject({ status: 'error', detail });
+    }
+  );
   it('sends an alert to an enabled registered device', async () => {
     hoisted.selectMock
       .mockReturnValueOnce(

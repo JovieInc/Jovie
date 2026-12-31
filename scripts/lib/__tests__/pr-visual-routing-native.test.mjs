@@ -7,6 +7,12 @@ import { SCREEN_REGISTRY } from '../../invariants/screen-registry.mjs';
 
 // Split from pr-visual-routing-boundaries.test.mjs to stay under the size-500 guard.
 
+// The offline, failed and blocked states have their own test file.
+const plainScreens = result =>
+  result.nativeScreens.filter(
+    name => !nativeVisualSurfaces[name].test?.startsWith('StateVisualUITests/')
+  );
+
 test('iOS telemetry and its unit suites leave real native views subject to capture', () => {
   const files = [
     'apps/ios/Jovie/Core/Observability/Observability.swift',
@@ -278,7 +284,12 @@ test('the transcript and video proposal require the in-chat video capture', () =
     const result = routeChangedFiles([
       `apps/ios/Jovie/Features/${source}.swift`,
     ]);
-    assert.deepEqual(result.nativeScreens, ['ios-chat-video']);
+    assert.deepEqual(
+      plainScreens(result),
+      source === 'Chat/MobileChatView'
+        ? ['ios-approval-flow', 'ios-chat-video', 'ios-shared-bar']
+        : ['ios-chat-video']
+    );
     assert.equal(result.missingCoverage, undefined);
   }
 });
@@ -300,6 +311,12 @@ test('iOS app Swift selects native screenshots without starting browser capture'
   assert.equal(result.shouldReview, true);
   assert.deepEqual(result.routes, []);
   assert.deepEqual(result.nativeScreens, [
+    'ios-audience',
+    'ios-audience-375',
+    'ios-audience-large-text',
+    'ios-audience-loading',
+    'ios-audience-loading-375',
+    'ios-audience-loading-large-text',
     'ios-empty-work',
     'ios-library',
     'ios-library-item',
@@ -317,7 +334,14 @@ test('JOV-17976: Work without samples and the entity rail each show their screen
     'apps/ios/Jovie/App/RootView.swift',
     'apps/ios/Jovie/Features/AppShell/EntityContextSheet.swift',
   ]);
-  assert.deepEqual(result.nativeScreens, [
+  assert.deepEqual(plainScreens(result), [
+    'ios-approval-flow',
+    'ios-audience',
+    'ios-audience-375',
+    'ios-audience-large-text',
+    'ios-audience-loading',
+    'ios-audience-loading-375',
+    'ios-audience-loading-large-text',
     'ios-empty-audience',
     'ios-empty-calendar',
     'ios-empty-inbox',
@@ -330,9 +354,11 @@ test('JOV-17976: Work without samples and the entity rail each show their screen
     'ios-locked',
     'ios-microphone-off',
     'ios-public-profile',
+    'ios-public-profile-375',
     'ios-public-profile-large-text',
     'ios-public-profile-scrolled',
     'ios-search-miss',
+    'ios-shared-bar',
   ]);
   assert.equal(result.missingCoverage, undefined);
 });
@@ -360,7 +386,7 @@ test('Settings changes select the native settings screenshot', () => {
   ]);
   assert.equal(result.shouldReview, true);
   assert.deepEqual(result.routes, []);
-  assert.deepEqual(result.nativeScreens, ['ios-settings']);
+  assert.deepEqual(plainScreens(result), ['ios-settings']);
   assert.equal(result.missingCoverage, undefined);
 });
 
@@ -388,27 +414,14 @@ test('registered iOS screens name a native capture surface', () => {
   }
 });
 
-test('the profile browser has an attached native capture', () => {
-  const file =
-    'apps/ios/Jovie/Features/Dashboard/PublicProfileBrowserView.swift';
-  assert.deepEqual(routeChangedFiles([file]).nativeScreens, [
-    'ios-public-profile',
-    'ios-public-profile-large-text',
-    'ios-public-profile-scrolled',
-  ]);
-  for (const surface of Object.values(nativeVisualSurfaces)) {
-    for (const testFile of surface.testFiles ?? []) {
-      assert.ok(existsSync(testFile), testFile);
-    }
-  }
-});
-
 test('capture surfaces name real iOS source files', () => {
   for (const [screen, surface] of Object.entries(nativeVisualSurfaces)) {
     if (surface.platform === 'macos') continue;
     for (const file of surface.files) {
       assert.ok(
         (file.startsWith('apps/ios/Packages/') && existsSync(file)) ||
+          (/^apps\/ios\/Jovie(?:UI)?Tests\/[^/]+\.swift$/.test(file) &&
+            existsSync(file)) ||
           existsSync(`apps/ios/Jovie/Features/${file}`) ||
           existsSync(`apps/ios/Jovie/${file}`),
         `${screen} names ${file}, which is not an iOS source file`
@@ -423,7 +436,7 @@ test('Calendar changes select the native screenshot without a browser route', ()
   ]);
   assert.equal(result.shouldReview, true);
   assert.deepEqual(result.routes, []);
-  assert.deepEqual(result.nativeScreens, [
+  assert.deepEqual(plainScreens(result), [
     'ios-calendar',
     'ios-empty-calendar',
     'ios-failed-calendar',

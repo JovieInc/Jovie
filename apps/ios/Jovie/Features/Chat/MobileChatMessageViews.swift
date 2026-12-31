@@ -233,6 +233,7 @@ struct ChatComposerView: View {
 
   var body: some View {
     ChatComposerBar(
+      docked: workspaceMode == .jovie,
       draft: $draft,
       isFocused: $isComposerFocused,
       placeholder: composerPlaceholder,
@@ -247,9 +248,8 @@ struct ChatComposerView: View {
   }
 
   private var composerPlaceholder: String {
-    workspaceMode == .ovie
-      ? (isOffline ? workspaceMode.composerOfflinePlaceholder : workspaceMode.askChatLabel)
-      : ChatComposerCopy.emptyPlaceholder
+    guard workspaceMode == .ovie else { return ChatComposerCopy.emptyPlaceholder }
+    return isOffline ? workspaceMode.composerOfflinePlaceholder : workspaceMode.askChatLabel
   }
 }
 

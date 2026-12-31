@@ -114,12 +114,12 @@ describe('budget', () => {
 
   test('the subject never counts against itself, and drafts never count', () => {
     const nodes = [
-      prNode(1, { lane: 'ci' }),
-      prNode(2, { lane: 'ci', isDraft: true }),
+      prNode(1, { lane: 'web' }),
+      prNode(2, { lane: 'web', isDraft: true }),
     ];
     const h = health(nodes);
-    assert.equal(openLaneAdmission({ number: 1, lane: 'ci' }, h).count, 0);
-    assert.equal(openLaneAdmission({ lane: 'ci' }, h).count, 1);
+    assert.equal(openLaneAdmission({ number: 1, lane: 'web' }, h).count, 0);
+    assert.equal(openLaneAdmission({ lane: 'web' }, h).count, 1);
   });
 
   test('a lane with no PRs at all gets a budget of one', () => {

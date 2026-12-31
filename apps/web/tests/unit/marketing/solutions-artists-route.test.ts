@@ -29,11 +29,11 @@ describe('/solutions/artists artist solution route (JOV-5861)', () => {
     expect(contract?.primaryCta.href).toBe(getClaimProfileIntent().href);
   });
 
-  it('is reachable from the published Customers flyout as an ordinary link', () => {
+  it('is reachable from the published header through its successor page', () => {
     const artistsLink = MARKETING_CUSTOMERS_FLYOUT.links.find(
       link => link.label === 'Artists'
     );
-    expect(artistsLink?.href).toBe('/solutions/artists');
+    expect(artistsLink?.href).toBe('/artist-profiles');
   });
 
   it('does not repurpose the /artists directory as the solution page', () => {

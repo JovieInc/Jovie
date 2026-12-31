@@ -58,4 +58,28 @@ describe('daily-profile-views analytics helper', () => {
     );
     expect(onConflictDoUpdateMock).toHaveBeenCalled();
   });
+
+  it.each([true, false])(
+    'counts one fallback arrival when inserted=%s',
+    async inserted => {
+      const returning = vi.fn().mockResolvedValueOnce([]);
+      const where = vi.fn().mockReturnValue({ returning });
+      const update = vi.fn().mockReturnValue({ set: () => ({ where }) });
+      const insert = vi.fn().mockReturnValue({
+        values: () => ({
+          onConflictDoUpdate: vi.fn().mockRejectedValue(new Error('42P10')),
+          onConflictDoNothing: () => ({
+            returning: async () => (inserted ? [{ id: 'sample' }] : []),
+          }),
+        }),
+      });
+      await incrementDailyProfileViews(
+        { insert, update } as never,
+        'sample',
+        '2026-01-02',
+        new Date('2026-01-02T00:00:00Z')
+      );
+      expect(update).toHaveBeenCalledTimes(inserted ? 1 : 2);
+    }
+  );
 });

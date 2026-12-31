@@ -209,6 +209,13 @@ describe('IconButton', () => {
         name: `${variant} action`,
       });
       expect(button).toHaveClass('focus-visible:ring-focus');
+      expect(button).not.toHaveAttribute('data-pointer-focus');
+      expect(button).toHaveClass(
+        'focus-visible:ring-2',
+        'focus-visible:ring-offset-2',
+        'data-pointer-focus:focus-visible:ring-0',
+        'data-pointer-focus:focus-visible:ring-offset-0'
+      );
       expect(button).not.toHaveClass('focus-visible:ring-focus/55');
       expect(button).toHaveClass('press');
       expect(button.className).not.toContain('focus-visible:ring-ring');

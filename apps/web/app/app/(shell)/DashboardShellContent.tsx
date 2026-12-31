@@ -198,7 +198,11 @@ function renderShellFrame({
             <>
               <OperatorBannerWrapper isAdmin={showOperatorChrome} />
               <ImpersonationBannerWrapper />
-              <DashboardLoadTracker pathname={pathname} userId={userId} />
+              <DashboardLoadTracker
+                pathname={pathname}
+                userId={userId}
+                held={dashboardData?.selectedProfile?.isPublic === false}
+              />
               {!framePlaceholder && <ProfileCompletionRedirect />}
             </>
           )

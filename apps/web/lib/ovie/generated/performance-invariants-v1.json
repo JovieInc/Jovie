@@ -30,7 +30,7 @@
     "apps/web/.lighthouserc.admin.pr.json": "sha256:c63cf918b91bc3df2943241d57d20e2df44cb9bf5b007b25bbe1066a7074c3c7",
     "apps/web/.lighthouserc.public-launch.json": "sha256:a0fb423b759d9e41f1f6d34507553d7ae4f44275a87c417f6c60c01a97a90437",
     "apps/web/.lighthouserc.build.json": "sha256:5e7077deac09a048ee7620ea8fac550f3c34ad52563bb5e854a261e7ca92322b",
-    "apps/web/scripts/performance-route-manifest.ts": "sha256:246a7ea9ebf30dd307e01e1c89da93accdbb860e37f3eeef6b95bd310a464b5c"
+    "apps/web/scripts/performance-route-manifest.ts": "sha256:03ed5c6bcd8e50be3e3096a3d8bfe16bdfecb206987b68ee75260ee6af9e0f4a"
   },
   "budgets": [
     {
@@ -3123,5 +3123,5 @@
       ]
     }
   ],
-  "fingerprint": "sha256:82d04c9c2fc3e527a3251dfc5a41710895c5a6919a49515dfa9c8bd2d03eb1bf"
+  "fingerprint": "sha256:f8341da0087236475657f3fb77e12d287abf3e6e0590a679e5abc348d64e7923"
 }

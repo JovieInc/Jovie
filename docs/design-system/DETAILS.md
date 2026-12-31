@@ -765,20 +765,13 @@ These are surface-side aliases of `--ds-motion-*` tokens (DS_FOUNDATION_V1).
   and encode it in the surface's executable interaction contract or focused
   behavior test. Editing after voice capture is a recovery path; successful
   capture submits on its finishing activation.
-- Press feedback uses the shared `--scale-press` token. The canonical value is
-  `0.98`: enough tactile response to register without visible shrink or jump.
-  **SoT lock (Drift W1 / T0.5):** web `design-system.css` owns `--scale-press:
-  0.98`; iOS/macOS must project the same value (native implementation track
-  T4.1). `0.96` and hardcoded active scales are forbidden forks.
-- Press compression is opt-in. Use it only when an action has no immediate
-  visible response; dropdowns, accordions, tabs, toggles, and rail controls
-  already communicate their state change and must stay geometrically static.
-- Shared interactive primitives apply the token once when opted in. Feature
-  code must not add its own `whileTap` scale or hardcoded active scale.
+- A press never scales (Tim 2026-12-27, JOV-18359). Every clickable darkens a
+  touch through the shared `press` utility and keeps its size and place. Feature
+  code must not add a `whileTap` or active scale, through a token or not.
 - Hover and focus feedback do not scale controls. Use semantic surface, text,
   border, opacity, or shadow changes that preserve geometry.
-- `prefers-reduced-motion: reduce` disables press transforms. Components that
-  intentionally opt out use the shared Button `static` contract.
+- `prefers-reduced-motion: reduce` drops the press fade and keeps the darken.
+  Components that intentionally opt out use the shared Button `static` contract.
 
 **Rule of thumb:** if the user's eye has to track the move (panel sliding in,
 surface growing), it's cinematic. If the user notices it only as feedback
@@ -1325,7 +1318,7 @@ for the canonical CSS + Tailwind references.
 | `apps/web/design/tokens.json` | **Machine-readable base-token source** — compiler-owned brand, gray, and radius values plus explicit migration divergences; accent hexes project ZiaWI |
 | `design.tokens.json` (repo root) | **Phase 2 write-SoT target** — today a generated export (`pnpm design:tokens:export`); Tim owns flip timing; never hand-edit |
 | `apps/web/styles/generated/design-tokens.css` | **Generated base-token emitter** — CSS projection of `design/tokens.json`; never hand-edit |
-| `apps/web/styles/design-system.css` | **Live semantic emitter** — imports generated base tokens and projects unmigrated semantic/color properties; color hex must match ZiaWI; owns `--scale-press: 0.98` |
+| `apps/web/styles/design-system.css` | **Live semantic emitter** — imports generated base tokens and projects unmigrated semantic/color properties; color hex must match ZiaWI |
 | `apps/web/styles/linear-tokens.css` | Deprecated `--linear-*` marketing extract — shrink-only; no new tokens |
 | `apps/web/styles/theme.css` | Feature accents & animations only |
 | `apps/web/app/globals.css` | Tailwind registration + shared utilities |

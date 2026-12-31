@@ -211,3 +211,59 @@ export async function copyToClipboard(text: string): Promise<boolean> {
     }
   }
 }
+
+/** Copies through the browser's own selection copy, which keeps formatting. */
+function fallbackCopyRichText(html: string): boolean {
+  const focused = document.activeElement;
+  const holder = document.createElement('div');
+  try {
+    const parsed = new DOMParser().parseFromString(html, 'text/html');
+    holder.append(...parsed.body.childNodes);
+    holder.style.position = 'fixed';
+    holder.style.left = '-999999px';
+    document.body.appendChild(holder);
+    const selection = document.getSelection();
+    if (!selection) return false;
+    const range = document.createRange();
+    range.selectNodeContents(holder);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    const successful = document.execCommand('copy');
+    selection.removeAllRanges();
+    return successful;
+  } catch {
+    return false;
+  } finally {
+    holder.remove();
+    if (focused instanceof HTMLElement && focused.isConnected)
+      focused.focus({ preventScroll: true });
+  }
+}
+
+/**
+ * Copy formatted content. A rich editor, such as Gmail's signature box, pastes
+ * the formatted version; a plain field gets the text. `copyToClipboard` with
+ * markup would paste the code itself.
+ */
+export async function copyRichTextToClipboard({
+  html,
+  text,
+}: {
+  readonly html: string;
+  readonly text: string;
+}): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.write && typeof ClipboardItem !== 'undefined') {
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          'text/html': new Blob([html], { type: 'text/html' }),
+          'text/plain': new Blob([text], { type: 'text/plain' }),
+        }),
+      ]);
+      return true;
+    }
+  } catch {
+    // Permission or browser support is missing: use the selection copy.
+  }
+  return fallbackCopyRichText(html);
+}

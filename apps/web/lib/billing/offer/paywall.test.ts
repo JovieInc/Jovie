@@ -54,10 +54,12 @@ it.each([
 
 it('keeps sales tax off by default and discloses it only when added', () => {
   const price = '$12.50';
-  const standard = `${price} monthly until you cancel. No partial refunds.`;
+  const promise =
+    'Cancel anytime in Settings > Billing. One full refund per person, if you ask within 30 days after your most recent charge.';
+  const standard = `${price} a month until you cancel. ${promise}`;
   expect(paywall.terms(price, 'month')).toBe(standard);
   expect(paywall.terms(price, 'month', 'off')).toBe(standard);
   expect(paywall.terms(price, 'month', 'added')).toBe(
-    `${price} monthly plus any tax, until you cancel. No partial refunds.`
+    `${price} a month plus any tax, until you cancel. ${promise}`
   );
 });

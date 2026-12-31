@@ -75,7 +75,7 @@ describe('ProfileMobileNotificationsFlow', () => {
       renderFlow({ presentation, step: 'email' });
 
       expect(
-        screen.getByRole('dialog', { name: 'Get Updates from Tim White' })
+        screen.getByRole('dialog', { name: 'Get Alerts from Tim White' })
       ).toHaveAttribute('aria-modal', 'true');
     }
   );
@@ -111,16 +111,16 @@ describe('ProfileMobileNotificationsFlow', () => {
     }
   );
 
-  it('opens on a sentence-case Get updates sheet', () => {
+  it('opens on a sentence-case Get Alerts sheet', () => {
     renderFlow({ step: 'email', onDismissCapture: vi.fn() });
 
-    expect(screen.getByText('Get updates')).toBeInTheDocument();
+    expect(screen.getByText('Get Alerts')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Switch to SMS' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Not now' })).toBeVisible();
   });
 
   it.each(['email', 'sms'] as const)(
-    'focuses the Get updates %s field as one framed field, never a bare input ring',
+    'focuses the Get Alerts %s field as one framed field, never a bare input ring',
     channel => {
       renderFlow({ step: 'email', channel });
 

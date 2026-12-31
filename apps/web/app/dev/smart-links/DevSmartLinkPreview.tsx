@@ -172,7 +172,7 @@ export function DevSmartLinkPreview() {
             style={{ height: 844 }}
           >
             <div className='h-full [&_.profile-viewport]:!h-full [&_.profile-viewport]:!min-h-0'>
-              <ReleaseLandingPage {...RELEASED_PROPS} />
+              <ReleaseLandingPage alertsArtist={null} {...RELEASED_PROPS} />
             </div>
           </div>
         </div>

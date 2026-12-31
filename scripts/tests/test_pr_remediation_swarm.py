@@ -483,6 +483,13 @@ class SwarmPolicyTest(unittest.TestCase):
         finally:
             swarm.gh_json, swarm.fetch_job_log, swarm.gh_version = saved
 
+    def test_denied_lease_never_authorizes_swarm_work(self):
+        plan = {"sha": "abc"}
+        with patch.object(swarm, "gh", return_value=swarm._Result({"code": 75, "stdout": "", "stderr": ""})):
+            with self.assertRaises(RuntimeError):
+                swarm.take_claim(plan, 9)
+        self.assertNotIn("claimId", plan)
+
     def test_claim_format_matches_the_lanes_parser(self):
         body = f"🤖 lane claim kind=fix sha=abc host={swarm.HOST} at={swarm.iso()}"
         fields = dict(p.split("=", 1) for p in body.split()[3:] if "=" in p)

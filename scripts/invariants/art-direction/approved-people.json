@@ -2,6 +2,15 @@
   "schema": "jovie.approved-people/v1",
   "people": [
     {
+      "id": "chloe-virtual",
+      "name": "Chloe (Virtual)",
+      "consent": "written",
+      "provenance": "Fictional support agent portrait supplied for JOV-18349. Tim White approved the drawing and both rendered pages.",
+      "source": "generated",
+      "approvedBy": "Tim White",
+      "approvedOn": "2026-12-27"
+    },
+    {
       "id": "tim-white",
       "name": "Tim White",
       "consent": "self",
@@ -10,6 +19,11 @@
     }
   ],
   "images": [
+    {
+      "path": "apps/web/public/images/chloe-portrait.png",
+      "person": "chloe-virtual",
+      "routes": ["/chloe", "/jovie"]
+    },
     {
       "path": "apps/web/public/images/avatars/tim-white.jpg",
       "person": "tim-white",

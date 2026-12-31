@@ -24,14 +24,28 @@ const AGENT_STATUS_LABELS: Partial<Record<TaskAgentStatus, string>> = {
   awaiting_review: 'Ready for You',
 };
 
+function waitingTitle(task: TaskView): string {
+  if (task.category !== 'chat' && task.metadata?.source !== 'chat_conversation')
+    return task.title;
+
+  const action =
+    task.agentStatus === 'awaiting_review'
+      ? 'Review the response'
+      : 'Continue your conversation';
+  return task.releaseTitle
+    ? `${action} for ${task.releaseTitle} in Tasks`
+    : `${action} in Tasks`;
+}
+
 function toRows(
   tasks: readonly TaskView[] | undefined,
   now: Date,
   withAgentStatus: boolean
 ): HomeRow[] {
-  return (tasks ?? []).slice(0, HOME_ROW_LIMIT).map(task => ({
+  if (!tasks) return [];
+  return tasks.slice(0, HOME_ROW_LIMIT).map(task => ({
     id: task.id,
-    title: task.title,
+    title: withAgentStatus ? task.title : waitingTitle(task),
     detail:
       formatHomeDue(task.dueAt, now) ??
       (withAgentStatus ? AGENT_STATUS_LABELS[task.agentStatus] : undefined),

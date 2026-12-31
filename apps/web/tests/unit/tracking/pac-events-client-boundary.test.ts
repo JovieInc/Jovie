@@ -7,7 +7,7 @@ const CLIENT_SOURCES = [
   'lib/notifications/validation.ts',
   'components/features/profile/usePacEvents.ts',
   'components/features/profile/pac/ProfilePacCard.tsx',
-  'components/features/profile/artist-notifications-cta/useSubscriptionForm.ts',
+  'components/features/profile/artist-notifications-cta/ProfileInlineNotificationsCTA.tsx',
 ] as const;
 
 const SERVER_CONTRACTS = [

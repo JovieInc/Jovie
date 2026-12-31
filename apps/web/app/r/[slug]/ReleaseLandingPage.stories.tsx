@@ -34,6 +34,7 @@ export const WEB196_RELEASE_ARGS = {
     smartLinkSlug: RELEASE.slug,
   },
   utmParams: { utm_source: 'jovie' },
+  alertsArtist: null,
 } satisfies ComponentProps<typeof ReleaseLandingPage>;
 
 const meta = {

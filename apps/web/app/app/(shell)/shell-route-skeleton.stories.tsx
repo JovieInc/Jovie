@@ -1,6 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { APP_ROUTES } from '@/constants/routes';
-import { resolveShellRouteSkeleton } from './shell-route-skeleton';
+import {
+  renderShellBootSkeleton,
+  resolveShellRouteSkeleton,
+} from './shell-route-skeleton';
 
 /** The resolver as the shell layout's Suspense fallback uses it: the
  * route-shaped main slot for the first signed-in boot of `pathname`. */
@@ -47,4 +50,32 @@ export const LoadingSettings: Story = {
 export const LoadingSettingsNarrow: Story = {
   args: { pathname: APP_ROUTES.SETTINGS_ACCOUNT },
   parameters: { viewport: { defaultViewport: 'mobile1' } },
+};
+
+function ShellBootSkeletonPreview({
+  pathname,
+  brandVariant = 'jovie',
+  sidebarExpanded = true,
+}: {
+  readonly pathname: string | null;
+  readonly brandVariant?: 'jovie' | 'ov';
+  readonly sidebarExpanded?: boolean;
+}) {
+  return renderShellBootSkeleton({
+    pathname,
+    sidebarStateCookie: sidebarExpanded ? 'true' : 'false',
+    brandVariant,
+  });
+}
+
+export const BootDashboard: StoryObj = {
+  render: () => <ShellBootSkeletonPreview pathname={APP_ROUTES.DASHBOARD} />,
+  parameters: { layout: 'fullscreen' },
+};
+
+export const BootChatOvMode: StoryObj = {
+  render: () => (
+    <ShellBootSkeletonPreview pathname={APP_ROUTES.CHAT} brandVariant='ov' />
+  ),
+  parameters: { layout: 'fullscreen' },
 };

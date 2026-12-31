@@ -76,6 +76,12 @@
       "kind": "suite"
     },
     {
+      "key": "node --test --experimental-test-coverage --test-coverage-include=.github/scripts/production-superseded-catchup.mjs --tes",
+      "part": "operationsParts",
+      "seconds": 5.6,
+      "kind": "suite"
+    },
+    {
       "key": "node --test --experimental-test-coverage --test-coverage-include=scripts/security/deepsec-policy.mjs --test-coverage-inc",
       "part": "operationsParts",
       "seconds": 0.7,

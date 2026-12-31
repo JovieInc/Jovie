@@ -1,6 +1,5 @@
 'use client';
 
-// @coverage-via apps/web/tests/components/organisms/release-sidebar/TrackSidebar.test.tsx
 import { type CommonDropdownItem, PlainButton } from '@jovie/ui';
 import { Check, Copy, ExternalLink, Pause, Play, VolumeX } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -23,6 +22,8 @@ import {
   type InspectorTabId,
   LIBRARY_INSPECTOR_TABS,
 } from '@/components/molecules/inspector';
+// @coverage-via apps/web/tests/components/organisms/release-sidebar/TrackSidebar.test.tsx
+import { VisitorNotice } from '@/components/molecules/VisitorNotice';
 import { previewSourceLabel } from '@/lib/discography/preview-source-label';
 import type { TrackTags } from '@/lib/discography/track-tags';
 import type {
@@ -34,6 +35,7 @@ import type {
 } from '@/lib/discography/types';
 import { copyTrackLink } from '@/lib/library/artist-copy';
 import { resolveItemLink } from '@/lib/library/item-link';
+import { type VisitorBlocker } from '@/lib/profile/visitor-link';
 import { formatDuration } from '@/lib/utils/formatDuration';
 import { TrackTagRows } from './TrackMetaSummary';
 import { TrackPlatformLinksSection } from './TrackPlatformLinksSection';
@@ -48,6 +50,7 @@ export interface TrackSidebarData {
   id: string;
   title: string;
   slug: string;
+  visitorBlocker?: VisitorBlocker | null;
   smartLinkPath: string;
   trackNumber: number;
   discNumber: number;
@@ -189,7 +192,7 @@ export function TrackSidebar({
     track?.providerConfidenceSummary?.unresolvedProviders ?? [];
 
   const trackActionItems = useMemo<CommonDropdownItem[]>(() => {
-    if (!track || futureAccessBlocked) return [];
+    if (!track || track.visitorBlocker || futureAccessBlocked) return [];
     return [
       {
         type: 'action',
@@ -364,7 +367,9 @@ export function TrackSidebar({
                 />
               }
               footer={
-                futureAccessBlocked ? (
+                track.visitorBlocker ? (
+                  <VisitorNotice blocker={track.visitorBlocker} />
+                ) : futureAccessBlocked ? (
                   <p className='text-pretty text-xs text-secondary-token'>
                     {smartLinkUrl}
                     <br />

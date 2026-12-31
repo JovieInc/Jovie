@@ -173,5 +173,31 @@ export function validateDurationRatchet(baseline) {
     errors.push('sampleSize must be an integer when present');
   }
 
+  if (baseline.steps !== undefined) {
+    for (const name of [
+      'install',
+      'build',
+      'coldStart',
+      'structuralRemaining',
+    ]) {
+      const series = baseline.steps?.[name];
+      if (!series || typeof series !== 'object') {
+        errors.push(`steps.${name} must be an object`);
+        continue;
+      }
+      if (typeof series.p95Seconds !== 'number' || series.p95Seconds <= 0) {
+        errors.push(`steps.${name}.p95Seconds must be a positive number`);
+      }
+      if (
+        typeof series.marginFraction !== 'number' ||
+        series.marginFraction < 0
+      ) {
+        errors.push(
+          `steps.${name}.marginFraction must be a non-negative number`
+        );
+      }
+    }
+  }
+
   return { ok: errors.length === 0, errors };
 }

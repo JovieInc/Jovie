@@ -258,6 +258,29 @@ describe('published track metadata and access', () => {
     );
   });
 
+  it('offers alerts on a released track of a claimed artist, and only there', async () => {
+    const { default: Page } = await import('./page');
+    const alertsArtist = async () => {
+      const page = await Page({ params: params() });
+      const landing = Children.toArray(page.props.children).find(
+        child => isValidElement(child) && child.type === ReleaseLandingPage
+      );
+      return isValidElement<{ alertsArtist: unknown }>(landing)
+        ? landing.props.alertsArtist
+        : 'no landing page';
+    };
+    const unclaimed = await hoisted.getCreatorByUsername('testartist');
+    expect(await alertsArtist()).toBeNull();
+    hoisted.getCreatorByUsername.mockResolvedValue({
+      ...unclaimed,
+      isClaimed: true,
+    });
+    expect(await alertsArtist()).toMatchObject({
+      id: 'creator-1',
+      handle: 'testartist',
+    });
+  });
+
   it.each(['creator', 'release', 'track'])(
     'does not publish metadata when the %s is missing',
     async missing => {

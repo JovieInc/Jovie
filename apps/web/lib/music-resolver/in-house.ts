@@ -410,10 +410,15 @@ async function resolveArtist(
   query: Extract<InHouseQuery, { kind: 'artist' }>,
   sources: InHouseSources
 ): Promise<InHouseResolution> {
-  if ('url' in query) {
-    const candidates = await sources.artistByUrl(query.url);
-    if (candidates.length > 1) return artistChoices(candidates, null);
-    const artist = candidates[0];
+  if (!('name' in query)) {
+    let artist: ArtistCandidate | null | undefined;
+    if ('url' in query) {
+      const candidates = await sources.artistByUrl(query.url);
+      if (candidates.length > 1) return artistChoices(candidates, null);
+      artist = candidates[0];
+    } else {
+      artist = await sources.artistByMbid(query.mbid);
+    }
     if (!artist) return empty('artist', 'no_match');
     return finish(
       'artist',
@@ -423,30 +428,15 @@ async function resolveArtist(
         artist: artist.name || null,
         isrc: null,
         upc: null,
-        mbid: artist.mbid,
-        artistMetadata: artist.metadata,
-      },
-      artist.links
-    );
-  }
-  if ('mbid' in query) {
-    const artist = await sources.artistByMbid(query.mbid);
-    if (!artist) return empty('artist', 'no_match');
-    return finish(
-      'artist',
-      'resolved',
-      {
-        title: artist.name,
-        artist: artist.name,
-        isrc: null,
-        upc: null,
-        mbid: artist.mbid ?? query.mbid,
+        mbid: artist.mbid ?? ('mbid' in query ? query.mbid : null),
         artistMetadata: artist.metadata,
       },
       artist.links
     );
   }
   const candidates = await sources.artistCandidates(query.name);
+  if (sources.artistDegradation && sources.artistDegradation.reason !== 'stale')
+    return artistChoices(candidates, query.name);
   const exact = candidates.filter(candidate =>
     sameCatalogName(candidate.name, query.name)
   );
@@ -537,7 +527,12 @@ export async function resolveInHouse(
         : query.kind === 'album'
           ? await resolveAlbum(query, active)
           : await resolveArtist(query, active);
-    const degraded = mergeSourceDegradation(resolution.degraded, active.health);
+    const degraded = mergeSourceDegradation(
+      kind === 'artist' && active.artistDegradation
+        ? [active.artistDegradation]
+        : resolution.degraded,
+      active.health
+    );
     const reported = degraded ? { ...resolution, degraded } : resolution;
     return reported.status === 'no_match' && active.health?.degraded()
       ? { ...reported, status: 'upstream_error' }

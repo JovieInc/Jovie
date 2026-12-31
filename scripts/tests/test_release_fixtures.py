@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import ast
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -17,8 +18,11 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts" / "lanes"))
+import release_closure  # noqa: E402  (release runtime closure; JOV-18537)
 
 
 def release_lists(path=ROOT / "scripts/lanes/lane_runner.py"):
@@ -83,6 +87,84 @@ print(json.dumps({"imported": len(paths)}))
         self.assertIn("scripts/tests/test_release_fixtures.py", tests)
         self.assertEqual(unshipped_fixtures(extras, tests), [],
                          "add the fixture to RELEASE_EXTRAS in scripts/lanes/lane_runner.py")
+
+    def test_lane_runtime_files_ship_in_the_release(self):
+        # JOV-18537: the merge-group release omitted ci-pr-class.mjs, so Cap B
+        # fail-closed and the heartbeat fixture still counted against the cap.
+        _tests, extras = release_lists()
+        self.assertEqual(
+            release_closure.unstaged_runtime_files(ROOT, extras),
+            [],
+            "stage every runtime file the lanes sources load",
+        )
+        for name in (
+            "scripts/lib/ci-pr-class.mjs",
+            "scripts/lib/pr-lanes.mjs",
+            "scripts/lib/marketing-fast-track.mjs",
+        ):
+            self.assertIn(name, extras)
+
+    def test_the_check_names_a_runtime_file_the_release_left_out(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            lanes = root / "scripts" / "lanes"
+            lanes.mkdir(parents=True)
+            (lanes / "ci_pr_class.py").write_text(
+                'CLASSIFIER = Path(__file__).resolve().parents[1] / "lib" / "ci-pr-class.mjs"\n'
+            )
+            lib = root / "scripts" / "lib"
+            lib.mkdir(parents=True)
+            (lib / "ci-pr-class.mjs").write_text("import './pr-lanes.mjs';\n")
+            (lib / "pr-lanes.mjs").write_text("export const LANES = {};\n")
+            self.assertEqual(
+                release_closure.unstaged_runtime_files(root, []),
+                ["scripts/lib/ci-pr-class.mjs", "scripts/lib/pr-lanes.mjs"],
+            )
+            self.assertEqual(
+                release_closure.unstaged_runtime_files(
+                    root, ["scripts/lib/ci-pr-class.mjs", "scripts/lib/pr-lanes.mjs"]
+                ),
+                [],
+            )
+
+    def test_a_stale_working_tree_cannot_drop_a_file_that_exists_at_the_revision(self):
+        # Capy 6577371899: release_paths must read the release revision. A host
+        # checkout that lags origin/main must still stage a new Path load.
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp).resolve()
+            lanes = repo / "scripts" / "lanes"
+            lib = repo / "scripts" / "lib"
+            lanes.mkdir(parents=True)
+            lib.mkdir(parents=True)
+            (lanes / "ci_pr_class.py").write_text(
+                'CLASSIFIER = Path(__file__).resolve().parents[1] / "lib" / "ci-pr-class.mjs"\n'
+            )
+            (lib / "ci-pr-class.mjs").write_text("import './pr-lanes.mjs';\n")
+            (lib / "pr-lanes.mjs").write_text("export const LANES = {};\n")
+            env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+            for command in (
+                ["init", "-q", "-b", "main"],
+                ["add", "-A"],
+                ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "release"],
+            ):
+                subprocess.run(["git", *command], cwd=repo, check=True, env=env, capture_output=True)
+            revision = subprocess.run(
+                ["git", "rev-parse", "HEAD"], cwd=repo, check=True, env=env, capture_output=True, text=True
+            ).stdout.strip()
+            (lanes / "ci_pr_class.py").write_text("# stale checkout dropped the classifier load\n")
+            (lib / "ci-pr-class.mjs").unlink()
+            (lib / "pr-lanes.mjs").unlink()
+            self.assertEqual(release_closure.referenced_runtime_files(repo), set())
+            self.assertEqual(
+                release_closure.referenced_runtime_files(repo, revision),
+                {"scripts/lib/ci-pr-class.mjs", "scripts/lib/pr-lanes.mjs"},
+            )
+            import lane_runner as lane
+            with patch.object(lane, "RELEASE_EXTRAS", []), patch.object(lane, "LANE_TESTS", []):
+                self.assertEqual(
+                    lane.release_paths(repo, revision),
+                    ["scripts/lanes", "scripts/lib/ci-pr-class.mjs", "scripts/lib/pr-lanes.mjs"],
+                )
 
     def test_the_check_names_an_unshipped_fixture_and_a_bare_directory(self):
         fixtures = "scripts/tests/" "fixtures"  # split so this file doesn't match its own check
