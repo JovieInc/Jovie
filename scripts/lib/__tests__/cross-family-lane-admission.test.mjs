@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { CAPY_REVIEW_SKIP_NOTE } from '../capy-review-gate.mjs';
 import {
+  capyReviewHasFindings,
+  capyReviewHasNoFindings,
   crossFamilyReviewInFlight,
   evaluateCrossFamilyLaneAdmission,
 } from '../cross-family-lane-admission.mjs';
@@ -135,6 +137,66 @@ test('stale @codex trigger on an old head does not hold a new head', () => {
     prBody: agentPr.body,
   });
   assert.equal(inFlight, false);
+});
+
+test('Capy found no issues with an informational note is not a summary finding', () => {
+  const body =
+    'Capy found no issues. It also left 1 note, which you can read in Capy.';
+  assert.equal(capyReviewHasFindings(body), false);
+  assert.equal(capyReviewHasNoFindings(body), true);
+});
+
+test('exact-head Capy no issues plus note does not deny for capy-review-has-findings', () => {
+  const result = evaluateCrossFamilyLaneAdmission({
+    pr: agentPr,
+    headSha: HEAD,
+    comments: [
+      {
+        body: '@capy review',
+        authorLogin: 'itstimwhite',
+        createdAt: '2026-12-31T20:32:43Z',
+      },
+    ],
+    reviews: [
+      {
+        state: 'COMMENTED',
+        commit_id: HEAD,
+        submitted_at: '2026-12-31T20:34:33Z',
+        user: { login: 'capy-ai[bot]' },
+        body: 'Capy found no issues. It also left 1 note, which you can read in Capy.',
+      },
+    ],
+    reviewThreads: [],
+  });
+  assert.notEqual(result.reason, 'capy-review-has-findings');
+});
+
+test('unresolved Capy finding on an older head still holds after GitHub re-pin', () => {
+  const result = evaluateCrossFamilyLaneAdmission({
+    pr: agentPr,
+    headSha: HEAD,
+    comments: [],
+    reviews: [
+      {
+        state: 'COMMENTED',
+        commit_id: HEAD,
+        submitted_at: '2026-12-31T20:34:33Z',
+        user: { login: 'capy-ai[bot]' },
+        body: 'Capy found no issues.',
+      },
+    ],
+    reviewThreads: [
+      {
+        isResolved: false,
+        isOutdated: false,
+        commitOid: OLD_HEAD,
+        authorLogin: 'capy-ai',
+        body: '### Stale finding\n\n<!-- capy:finding:01REPINHEADTEST -->',
+      },
+    ],
+  });
+  assert.equal(result.allowed, false);
+  assert.equal(result.reason, 'capy-unresolved-review-thread');
 });
 
 test('@capy trigger waits for an exact-head Capy review', () => {

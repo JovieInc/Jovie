@@ -83,7 +83,7 @@ async function fetchPullReviews(deps, number) {
 async function fetchCapyReviewThreads(deps, number) {
   const { owner, name } = deps.parseRepositorySlug(deps.repository);
   const query =
-    'query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){reviewThreads(first:100){nodes{isResolved isOutdated comments(first:1){nodes{author{login} originalCommit{oid}}}}}}}}';
+    'query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){reviewThreads(first:100){nodes{isResolved isOutdated comments(first:1){nodes{body author{login} originalCommit{oid}}}}}}}}';
   const payload = await deps.runGhJson(
     deps.runner,
     deps.graphqlArgs(query, { owner, name, number }, { typed: ['number'] }),
