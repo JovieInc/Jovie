@@ -26,6 +26,7 @@ import {
   type DecisionCardStatus,
 } from '../decision-card/DecisionCard';
 import { MoreProofRequest } from './MoreProofRequest';
+import { OvieCustomerVoiceReplyDraft } from './OvieCustomerVoiceReplyDraft';
 import { OvieInboxMarkdownImage } from './OvieInboxMarkdownImage';
 import { OvieInboxWorkspace } from './OvieInboxWorkspace';
 import { useNowMinute } from './useNowMinute';
@@ -74,10 +75,7 @@ export function OvieInbox({
   const now = useNowMinute();
   const { query, submitting, error, receipt, failure, decide, decideNow } =
     useOvieInboxDecisions({ includeOperatorAsks: showQueue });
-  // Only a refresh the operator asked for disables controls. Background
-  // refetches (window focus) must not toggle disabled ink: axe samples
-  // buttons mid-fade (JOV-8068) and the HUD screenshot gate failed on
-  // Refresh at 2.92:1.
+  // Only operator-initiated refresh disables controls (JOV-8068 / axe contrast).
   const [refreshing, setRefreshing] = useState(false);
   const busy = submitting || refreshing;
   function refresh() {
@@ -90,8 +88,7 @@ export function OvieInbox({
   const cases = snapshot?.cases ?? [];
   const count = operatorInboxCount(snapshot, query.isRefetchError);
   const selectedId = selection === undefined ? caseId : selection;
-  // An explicit deep link remains bound to its case. The ordinary inbox can
-  // advance when the selected case leaves the queue.
+  // Deep links stay bound; the default queue advances when a case leaves.
   const selectedIndex = cases.findIndex(entry => entry.id === selectedId);
   const item =
     selectedIndex === -1 &&
@@ -217,6 +214,14 @@ export function OvieInbox({
             profileId={item.moreProofProfileId}
             disabled={busy}
             onAsked={refresh}
+          />
+        ) : null}
+        {item.customerVoiceReplyEdit ? (
+          <OvieCustomerVoiceReplyDraft
+            caseId={item.id}
+            edit={item.customerVoiceReplyEdit}
+            busy={busy}
+            onSaved={refresh}
           />
         ) : null}
         {item.buyerScreenshot || designDecision ? (

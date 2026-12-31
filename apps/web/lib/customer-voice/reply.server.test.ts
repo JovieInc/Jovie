@@ -10,6 +10,8 @@ const state = vi.hoisted(() => ({
   consume: vi.fn(),
   submit: vi.fn(),
   send: vi.fn(),
+  pendingCards: [] as Record<string, unknown>[],
+  cardsById: {} as Record<string, Record<string, unknown>>,
 }));
 
 vi.mock('@/lib/db', () => ({
@@ -28,6 +30,10 @@ vi.mock('@/lib/ovie/mcp/postgres-backend', () => ({
 vi.mock('@/lib/ovie/summer-card-filing.server', () => ({
   fileSummerCard: state.submit,
   getSummerCardApprovalEvidence: vi.fn(async () => state.approval),
+}));
+vi.mock('@/lib/ovie/summer-cards.server', () => ({
+  listSummerCards: vi.fn(async () => state.pendingCards),
+  getSummerCard: vi.fn(async (id: string) => state.cardsById[id] ?? null),
 }));
 vi.mock('./record.server', () => ({
   recordCustomerVoiceStage: vi.fn(async (_id: string, stage: string) => {
@@ -100,9 +106,39 @@ describe('sendApprovedCustomerReply', () => {
     state.row = { id: ID, context: voice() };
     state.approval = approval();
     state.stages = [];
+    state.pendingCards = [];
+    state.cardsById = {};
     state.submit.mockReset().mockResolvedValue({ outcome: 'created' });
     state.consume.mockReset().mockResolvedValue(true);
     state.send.mockReset().mockResolvedValue({ status: 'sent' });
+  });
+
+  it('revises an existing pending card when Summer prepares a changed draft', async () => {
+    state.approval = null;
+    const edited = 'Hi,\n\nUpdated wording before approve.\n\nTim';
+    const pendingId = cardId(APPROVAL_KEY);
+    state.pendingCards = [
+      {
+        id: pendingId,
+        idempotencyKey: APPROVAL_KEY,
+        kind: 'outbound',
+        product: 'jov',
+        body: TEXT,
+        recipient: 'canary+customer-voice@jov.ie',
+        status: 'pending',
+      },
+    ];
+    state.cardsById[pendingId] = state.pendingCards[0]!;
+    state.submit.mockResolvedValue({ outcome: 'revised' });
+    await expect(prepareCustomerReply(ID, edited, NOW)).resolves.toEqual({
+      status: 'approval_required',
+      httpStatus: 202,
+    });
+    expect(state.submit).toHaveBeenCalledWith(
+      expect.objectContaining({ body: edited, idempotencyKey: APPROVAL_KEY }),
+      NOW,
+      { revisePending: true }
+    );
   });
 
   it('records a pending Ovie card for the original recipient without sending', async () => {
