@@ -253,7 +253,7 @@ jobs:
         with:
           name: ${{ steps.ab-producer.outputs.artifact_name }}
           run-id: ${{ steps.ab-producer.outputs.producer_run_id }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
+          github-token: ${{ github.token }}
           path: ${{ runner.temp }}/ab-ci-receipts
 
       - name: Verify skill/rule blind A/B receipt (merge group)
