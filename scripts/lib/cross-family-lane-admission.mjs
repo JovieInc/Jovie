@@ -207,9 +207,8 @@ export function mapGraphqlReviewThreads(nodes) {
 }
 
 function capyReviewWaived(input) {
-  const prBody = String(input.pr?.body ?? '');
-  if (/^\s*Review-pending:/im.test(prBody)) return true;
   for (const comment of input.comments ?? []) {
+    if (!isCapyReviewerLogin(comment?.authorLogin ?? '')) continue;
     if (String(comment?.body ?? '').includes(CAPY_REVIEW_SKIP_NOTE))
       return true;
   }

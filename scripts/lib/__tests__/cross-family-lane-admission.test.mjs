@@ -46,6 +46,31 @@ test('capy credit skip does not block admission without findings', () => {
   assert.equal(result.reason, 'capy-review-waived');
 });
 
+test('Review-pending in PR body does not waive cross-family admission', () => {
+  const result = evaluateCrossFamilyLaneAdmission({
+    pr: {
+      ...agentPr,
+      body: `${agentPr.body}\nReview-pending: review pending: no other family\n`,
+    },
+    headSha: HEAD,
+    comments: [],
+    reviews: [],
+  });
+  assert.equal(result.allowed, false);
+  assert.notEqual(result.reason, 'capy-review-waived');
+});
+
+test('non-Capy comment with skip note does not waive admission', () => {
+  const result = evaluateCrossFamilyLaneAdmission({
+    pr: agentPr,
+    headSha: HEAD,
+    comments: [{ body: CAPY_REVIEW_SKIP_NOTE, authorLogin: 'itstimwhite' }],
+    reviews: [],
+  });
+  assert.equal(result.allowed, false);
+  assert.notEqual(result.reason, 'capy-review-waived');
+});
+
 test('latest exact-head Capy findings beat an earlier clean review', () => {
   const attestation = formatCrossFamilyAttestation({
     headSha: HEAD,
