@@ -119,7 +119,8 @@ function assertDeferralWaitContract(step, base) {
  */
 /**
  * PR Ready gained a second evidence step for the owned-orchestration freeze.
- * @template {{ name?: string, with?: Record<string, string>, steps: unknown[] }} J
+ * @template {{ name?: string, with?: Record<string, string> }} S
+ * @template {{ steps: S[] }} J
  * @param {J} actual
  * @returns {J}
  */
