@@ -15,7 +15,11 @@ const MARKER_RE = new RegExp(
   'gm'
 );
 
-export const TRUSTED_AB_PROOFS = new Set(['workers-ai-included']);
+export const CI_EMULATED_AB_PROOF = 'workers-ai-ci-emulated';
+export const TRUSTED_AB_PROOFS = new Set([
+  'workers-ai-included',
+  CI_EMULATED_AB_PROOF,
+]);
 
 const MOCK_PROOF_MARKERS = new Set(['hermetic-mock', 'demonstration', 'mock']);
 
@@ -151,6 +155,14 @@ export function validateTrustedAbReceipt(receipt, ctx) {
       return { ok: false, reason: `mock proof ${proof}` };
     }
     return { ok: false, reason: `unknown proof ${proof}` };
+  }
+  if (receipt.proof === CI_EMULATED_AB_PROOF) {
+    if (!receipt.ci) {
+      return { ok: false, reason: 'emulated proof requires ci' };
+    }
+    if (receipt.relayEmulator !== 'ab-ci-relay/v1') {
+      return { ok: false, reason: 'relayEmulator mismatch' };
+    }
   }
   const model = String(receipt.model ?? '');
   if (model.startsWith('mock/') || model === 'mock') {

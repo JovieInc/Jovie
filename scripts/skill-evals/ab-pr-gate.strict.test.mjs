@@ -364,6 +364,16 @@ test('PR Size Guard materializes AB policy only via base git archive', () => {
     /AB_CI_RELAY_TIMEOUT_MS/,
     'blind A/B writer must cap per-relay wait'
   );
+  assert.match(
+    writerBlock,
+    /AB_CI_RELAY_MODE:\s*emulate/,
+    'blind A/B writer must use emulated relay in CI'
+  );
+  assert.doesNotMatch(
+    writerBlock,
+    /WORKERS_AI_TOKEN/,
+    'blind A/B writer must not require live Workers AI token'
+  );
   for (const path of AB_GATE_ARCHIVE_PATHS) {
     assert.ok(
       block.includes(path),

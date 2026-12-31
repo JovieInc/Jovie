@@ -42,9 +42,10 @@ Skill/rule PRs must pass `ab-pr-gate.mjs` on **pull_request** and **merge_group*
 
 1. **Revert/delete-only** scoped diffs (pure removals) pass **without** a receipt.
 2. On **pull_request**, trusted policy from the protected base runs
-   `ab-pr-gate-ci.mjs` once (Workers AI included capacity only), uploads
-   `ab-skill-rule-receipts-pr-<n>` artifacts, and enforces with trusted
-   `ab-pr-gate.mjs`. Receipts carry `proof: workers-ai-included`, full `results`,
+   `ab-pr-gate-ci.mjs` once with a **deterministic relay emulator** (no live
+   Workers AI; `AB_CI_RELAY_MODE=emulate`), uploads `ab-skill-rule-receipts-pr-<n>`
+   artifacts, and enforces with trusted `ab-pr-gate.mjs`. Receipts carry
+   `proof: workers-ai-ci-emulated`, `relayEmulator: ab-ci-relay/v1`, full `results`,
    `resultsDigest`, `tasksHash`, text digests, head, and `producerRunId`.
 3. On **merge_group**, CI downloads that artifact and **verifies** digests only
    (no second eval). Gate scripts always execute from the base-tip archive, not

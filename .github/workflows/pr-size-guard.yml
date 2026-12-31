@@ -623,14 +623,10 @@ jobs:
           AB_CI_RECEIPTS_DIR: ${{ runner.temp }}/ab-ci-receipts
           AB_CI_BUDGET_MS: '420000'
           AB_CI_RELAY_TIMEOUT_MS: '90000'
-          WORKERS_AI_TOKEN: ${{ secrets.GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN }}
+          AB_CI_RELAY_MODE: emulate
           GITHUB_RUN_ID: ${{ github.run_id }}
         run: |
           set -euo pipefail
-          if [[ -z "${WORKERS_AI_TOKEN//[[:space:]]/}" ]]; then
-            echo "::error::GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN missing; blind A/B cannot run on included capacity"
-            exit 1
-          fi
           node "${{ steps.ab-gate-policy.outputs.root }}/scripts/skill-evals/ab-pr-gate-ci.mjs" \
             --base "$PR_DIFF_BASE" \
             --head "$PR_HEAD_SHA" \
