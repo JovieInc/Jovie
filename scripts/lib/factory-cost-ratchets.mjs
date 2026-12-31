@@ -14,6 +14,9 @@ export const COST_METRIC_IDS = Object.freeze([
   'cost-neon-org',
   'cost-ci-minutes',
   'cost-model-api',
+  'cost-prod-cdn-requests',
+  'cost-summer-blob-ops',
+  'cost-cdn-observability-usd',
 ]);
 
 const DAY_MS = 86_400_000;
@@ -258,11 +261,67 @@ export function costMetricSeeds(repoRoot, nowIso) {
         '2026-12-31'
       ),
     }),
+    ...dailyCostSeeds(snap.daily ?? {}, at),
   ].map(entry => ({
     ...entry,
-    lockedCeiling: null,
+    lockedCeiling: entry.lockedCeiling ?? null,
     redFlag: costRedFlag(entry),
   }));
+}
+
+function dailyProjected(row, unit) {
+  const pace = mean(row.last7Daily);
+  if (pace === null)
+    return typeof row.current === 'number' ? row.current : null;
+  return unit === 'usd' ? money(pace) : Math.round(pace);
+}
+
+function dailyCostSeed(id, name, measures, row, unit, at) {
+  const current = typeof row?.current === 'number' ? row.current : null;
+  const projected = dailyProjected(row ?? {}, unit);
+  return baseEntry({
+    id,
+    name,
+    measures,
+    current,
+    target: current,
+    budget: current,
+    unit,
+    source: COST_METRICS_PATH,
+    lastUpdated: at,
+    measurementGap: current === null,
+    lockedCeiling: current,
+    forecast: costForecast(current, projected, current, '2026-12-31'),
+  });
+}
+
+function dailyCostSeeds(daily, at) {
+  return [
+    dailyCostSeed(
+      'cost-prod-cdn-requests',
+      'Daily prod CDN requests',
+      'Jovie production CDN requests for the last closed PT day. Shrink-only hold is the closed-day count.',
+      daily.prodCdnRequests,
+      'requests',
+      at
+    ),
+    dailyCostSeed(
+      'cost-summer-blob-ops',
+      'Summer Blob ops',
+      'Team FOCUS Blob Simple plus Advanced ops for the last closed PT day. Store-tagged Summer ops stay unread.',
+      daily.summerBlobOps,
+      'operations',
+      at
+    ),
+    dailyCostSeed(
+      'cost-cdn-observability-usd',
+      'CDN plus observability $/day',
+      'CDN Requests plus Observability Events billed USD for the last closed PT day. Spend caps stay as set.',
+      daily.cdnObservabilityUsd,
+      'usd',
+      at
+    ),
+  ];
 }
 
 export function applyCostForecasts(built, costs) {

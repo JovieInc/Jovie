@@ -53,6 +53,9 @@ export const COST_METRIC_IDS = Object.freeze([
   'cost-neon-org',
   'cost-ci-minutes',
   'cost-model-api',
+  'cost-prod-cdn-requests',
+  'cost-summer-blob-ops',
+  'cost-cdn-observability-usd',
 ]);
 
 const SKIP_PATH =
