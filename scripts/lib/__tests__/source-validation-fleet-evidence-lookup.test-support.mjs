@@ -111,47 +111,48 @@ function assertDeferralWaitContract(step, base) {
 }
 
 /**
- * @template {{ name?: string, run?: string, env?: Record<string, string> }} S
- * @template {{ steps: S[] }} J
- * @param {J} actual
- * @param {{ steps: S[] }} baseline
- * @returns {J}
- */
-/**
  * PR Ready gained a second evidence step for the owned-orchestration freeze.
- * @template {{ name?: string, with?: Record<string, string> }} S
- * @template {{ steps: S[] }} J
- * @param {J} actual
- * @returns {J}
+ * @param {{ steps: Array<{ name?: string, with?: Record<string, string> }> }} actual
+ * @returns {{ steps: Array<{ name?: string, with?: Record<string, string> }> }}
  */
 export function normalizeOwnedOrchestrationEvidenceReady(actual) {
   return {
     ...actual,
     steps: actual.steps
       .filter(item => item.name !== OWN_ORCH_STEP)
-      .map(item => {
-        const sparse = item.with?.['sparse-checkout'];
-        if (
-          typeof sparse !== 'string' ||
-          !sparse.includes('owned-orchestration-growth-evidence')
-        ) {
-          return item;
+      .map(
+        /** @param {{ name?: string, with?: Record<string, string> }} item */
+        item => {
+          const sparse = item.with?.['sparse-checkout'];
+          if (
+            typeof sparse !== 'string' ||
+            !sparse.includes('owned-orchestration-growth-evidence')
+          ) {
+            return item;
+          }
+          const lines = sparse
+            .split('\n')
+            .filter(
+              line =>
+                line.trim() &&
+                !line.includes('owned-orchestration-growth-evidence.yml')
+            );
+          return {
+            ...item,
+            with: { ...item.with, 'sparse-checkout': `${lines.join('\n')}\n` },
+          };
         }
-        const lines = sparse
-          .split('\n')
-          .filter(
-            line =>
-              line.trim() &&
-              !line.includes('owned-orchestration-growth-evidence.yml')
-          );
-        return {
-          ...item,
-          with: { ...item.with, 'sparse-checkout': `${lines.join('\n')}\n` },
-        };
-      }),
+      ),
   };
 }
 
+/**
+ * @template {{ name?: string, run?: string, env?: Record<string, string> }} S
+ * @template {{ steps: S[] }} J
+ * @param {J} actual
+ * @param {{ steps: S[] }} baseline
+ * @returns {J}
+ */
 export function normalizeFleetEvidenceLookupFailure(actual, baseline) {
   const step = actual.steps.find(item => item.name === STEP);
   const base = baseline.steps.find(item => item.name === STEP);
