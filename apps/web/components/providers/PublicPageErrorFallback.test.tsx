@@ -4,10 +4,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PublicPageErrorFallback } from './PublicPageErrorFallback';
 
 const captureErrorInSentryMock = vi.fn();
+const reloadOnce = vi.fn();
 
 vi.mock('@/lib/errors/capture', () => ({
   captureErrorInSentry: (...args: unknown[]) =>
     captureErrorInSentryMock(...args),
+}));
+
+vi.mock('@/lib/errors/stale-script-recovery', () => ({
+  reloadOnceForStaleScript: (...args: unknown[]) => reloadOnce(...args),
 }));
 
 describe('PublicPageErrorFallback', () => {
@@ -17,6 +22,7 @@ describe('PublicPageErrorFallback', () => {
 
   beforeEach(() => {
     captureErrorInSentryMock.mockReset();
+    reloadOnce.mockReset();
     consoleErrorSpy.mockClear();
   });
 
@@ -73,5 +79,6 @@ describe('PublicPageErrorFallback', () => {
     expect(captureErrorInSentryMock).toHaveBeenCalledWith(error, 'Profile', {
       digest: 'digest-1',
     });
+    expect(reloadOnce).toHaveBeenCalledWith(error);
   });
 });
