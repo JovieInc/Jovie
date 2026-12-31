@@ -165,5 +165,10 @@ test('enroll controllers no longer hold on the Capy review rule', () => {
   );
   assert.match(workflow, /name: Capy Cross-Family Review/);
   assert.match(workflow, /node scripts\/capy-cross-family-review-gate\.mjs/);
+  assert.match(
+    workflow,
+    /JovieInc\/ci\/actions\/merge-group-checkout@b129d651068aae6289c539b261dcf1d034067b7f/
+  );
+  assert.equal(workflow.includes('actions/checkout@'), false);
   assert.equal(workflow.includes('merge-queue-green-enroll'), false);
 });

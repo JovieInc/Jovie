@@ -39,11 +39,21 @@ jobs:
       pull-requests: read
       issues: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check out review tree
+        uses: JovieInc/ci/actions/merge-group-checkout@b129d651068aae6289c539b261dcf1d034067b7f
         with:
-          ref: ${{ github.event_name == 'merge_group' && github.event.merge_group.head_sha || github.sha }}
-          fetch-depth: 1
-          persist-credentials: false
+          ref: ${{ github.event_name == 'merge_group' && github.event.merge_group.head_sha || github.event.pull_request.head.sha || github.sha }}
+          depth: '1'
+          budget-seconds: '120'
+          hydrate: |-
+            .github/actions/prime-node-toolcache
+            .nvmrc
+            packages/api-client
+            scripts/capy-cross-family-review-gate.mjs
+            scripts/lib/agent-pr-review.mjs
+            scripts/lib/ci-branching-guard.mjs
+            scripts/lib/cross-family-lane-admission.mjs
+            scripts/lib/cross-family-review.mjs
 
       - name: Prime Node toolcache (no GitHub API manifest call)
         if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
