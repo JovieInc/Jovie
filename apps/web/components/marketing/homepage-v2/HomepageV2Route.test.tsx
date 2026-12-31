@@ -9,6 +9,12 @@ import {
 } from './HomepageV2Route';
 
 describe('HomepageV2Route', () => {
+  it('marks the scaled hero demo for marketing heading matrix exemption', () => {
+    const { container } = render(<HomepageV2Route />);
+    const demo = container.querySelector('.homepage-v2-hero__demo-scale');
+    expect(demo).toHaveAttribute('data-marketing-heading-matrix-decorative');
+  });
+
   it('renders the hero and every below-hero section axe-clean', async () => {
     const { container } = render(<HomepageV2Route />);
 

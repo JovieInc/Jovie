@@ -16,5 +16,8 @@ describe('ArtistProfileHeroProfile', () => {
     expect(picture).toHaveTextContent(`jov.ie/${artist.handle}`);
     expect(picture).toHaveTextContent('Night Ferry');
     expect(picture.firstElementChild).toHaveAttribute('inert');
+    expect(picture.firstElementChild).toHaveAttribute(
+      'data-marketing-heading-matrix-decorative'
+    );
   });
 });

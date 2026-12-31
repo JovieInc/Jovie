@@ -9,6 +9,13 @@ import {
 } from './DemoPublicProfileSurface';
 
 describe('DemoPublicProfileSurface', () => {
+  it('marks the demo profile shell for marketing heading matrix exemption', () => {
+    render(<DemoPublicProfileSurface />);
+    expect(screen.getByTestId('demo-showcase-public-profile')).toHaveAttribute(
+      'data-marketing-heading-matrix-decorative'
+    );
+  });
+
   it('renders one featured shelf from the registered artist catalog', () => {
     render(<DemoPublicProfileSurface />);
 
