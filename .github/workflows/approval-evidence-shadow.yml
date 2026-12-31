@@ -1,0 +1,68 @@
+# Shadow report of builder-family evidence and Capy GitHub review evidence.
+# Report only: never fails a PR, comments, approves, or touches the queue.
+# github-token-budget: 8 calls/run - PR, head commit, reviews, and check runs
+name: Approval evidence shadow
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: approval-evidence-shadow-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  report:
+    name: Approval evidence shadow
+    if: github.event.pull_request.base.ref == 'main'
+    continue-on-error: true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Check out reporter scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .nvmrc
+            .github/actions/prime-node-toolcache
+            scripts/approval-evidence-report.mjs
+            scripts/lib/agent-pr-review.mjs
+            scripts/lib/builder-family-record.mjs
+            scripts/lib/capy-github-review-reader.mjs
+            scripts/lib/capy-review-evidence.mjs
+            scripts/lib/ci-branching-guard.mjs
+          sparse-checkout-cone-mode: false
+
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
+        uses: ./.github/actions/prime-node-toolcache
+
+      - name: Set up pinned Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Write shadow evidence record
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          APPROVAL_EVIDENCE_OUT: approval-evidence-shadow.json
+        run: node scripts/approval-evidence-report.mjs
+
+      - name: Keep the shadow record
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: approval-evidence-shadow-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
+          path: approval-evidence-shadow.json
+          if-no-files-found: ignore

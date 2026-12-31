@@ -17,6 +17,7 @@
     "admin-page-shots.yml": {"runsPerMergedPr":0,"triggers":["workflow_dispatch"]},
     "agent-commit-review.yml": {"runsPerMergedPr":3,"triggers":["push"]},
     "agent-harness-health-report.yml": {"runsPerMergedPr":0,"triggers":["workflow_dispatch"]},
+    "approval-evidence-shadow.yml": {"runsPerMergedPr":1.2,"triggers":["pull_request:opened","pull_request:reopened","pull_request:synchronize"]},
     "artifact-freshness.yml": {"runsPerMergedPr":0,"triggers":["workflow_dispatch","workflow_run:desktop-release"]},
     "auto-merge-base-guard.yml": {"runsPerMergedPr":0,"triggers":["pull_request_target:auto_merge_enabled"]},
     "auto-ready-agent-drafts.yml": {"runsPerMergedPr":8.2,"triggers":["repository_dispatch:clock_auto_ready_green_drafts","workflow_dispatch","workflow_run:Source Validation"]},
