@@ -1,5 +1,11 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -20,10 +26,15 @@ import {
 } from '../ci-typecheck-telemetry.mjs';
 
 describe('ci-typecheck-telemetry', () => {
-  it('measures peak memory on Linux and runs the compiler unwrapped on macOS', () => {
-    expect(compilerTimer('ci-peak-kb=%M', 'linux')).toMatch(
-      /^(?:\/usr\/bin\/)?time -f "ci-peak-kb=%M" \/bin\/sh -c 'exec "\$@"' sh$/
-    );
+  it('measures peak memory on Linux when /usr/bin/time exists, else omits timer', () => {
+    const linux = compilerTimer('ci-peak-kb=%M', 'linux');
+    if (existsSync('/usr/bin/time')) {
+      expect(linux).toMatch(
+        /^\/usr\/bin\/time -f "ci-peak-kb=%M" \/bin\/sh -c 'exec "\$@"' sh$/
+      );
+    } else {
+      expect(linux).toBe('');
+    }
     expect(compilerTimer('ci-peak-kb=%M', 'darwin')).toBe('');
   });
 
