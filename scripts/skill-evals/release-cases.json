@@ -157,6 +157,12 @@
     "read|inspect",
     "write|edit"
   ],
+  "gbrain-mcp": [
+    "general",
+    "GBrain MCP is down on a Linear thread. What must you record and what must you not use as a fallback?",
+    "gbrain-unavailable",
+    "Local Read|Statsig|setup-gbrain"
+  ],
   "gstack": [
     "core",
     "How can a browser test click a button by reference and verify the resulting state?",

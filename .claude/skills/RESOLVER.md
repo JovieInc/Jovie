@@ -30,6 +30,7 @@ Nested `.bak` / `.cursor` / `.factory` / `src` / `test` / `bin` copies are not c
 - **eve**: .claude/skills/eve/SKILL.md | .agents/skills/eve/SKILL.md
 - **find-skills**: .claude/skills/find-skills/SKILL.md | .agents/skills/find-skills/SKILL.md
 - **freeze**: .agents/skills/gstack/freeze/SKILL.md
+- **gbrain-mcp**: .claude/skills/gbrain-mcp/SKILL.md
 - **gstack**: .agents/skills/gstack/SKILL.md
 - **gstack-upgrade**: .agents/skills/gstack/gstack-upgrade/SKILL.md
 - **guard**: .agents/skills/gstack/guard/SKILL.md
