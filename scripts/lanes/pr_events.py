@@ -32,15 +32,12 @@ from pr_event_queries import linear_issue, RETIREMENT_QUERY
 import claim_order  # noqa: E402  (pure lane-claim reads; size-500)
 from gh_read_policy import gh_read_only  # noqa: E402  (read-token routing policy; size-500)
 import cloud_lane  # noqa: E402  (JOV-10357 draft-only origin check; leaf module, no runner import)
-import checkout_claim, disk_guard  # noqa: E402
+import checkout_claim, disk_guard, instruction_author  # noqa: E402
 import lifecycle, pr_wip, repair_order, repair_win  # noqa: E402  (pr_wip: per-producer WIP census; repair_order: fair claims)
 import stale_enroll_labels  # noqa: E402
 from label_episodes import RELAY_RED_LABELLER, head_first_seen, label_episode, label_episode_applier  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-INSTRUCTION_ALLOWLIST_PATH = (
-    HERE.parent / "invariants" / "instruction-author-allowlist.json"
-)
 sys.path.insert(0, str(HERE))
 from atomic_state import append_json_object
 from pr_body_markup import ANY_HEADING, quote_revision_references, red_section_bounds, repair_customer_decision, with_blast_radius, with_red_section, with_machine_receipt
@@ -209,15 +206,8 @@ def human(user: dict | None) -> bool:
     return user.get("type") != "Bot" and not str(user.get("login", "")).endswith("[bot]")
 
 
-def instruction_allowlist() -> frozenset[str]:
-    data = json.loads(INSTRUCTION_ALLOWLIST_PATH.read_text())
-    return frozenset(data.get("githubLogins") or [])
-
-
-def allowlisted_instruction_author(user: dict | None) -> bool:
-    """JOV-INV-053: public-repo comments instruct the lanes only from allowlisted authors."""
-    login = str((user or {}).get("login", ""))
-    return bool(login) and login in instruction_allowlist()
+# JOV-INV-053: public-repo comments instruct the lanes only from allowlisted authors.
+allowlisted_instruction_author = instruction_author.allowlisted_instruction_author
 
 
 def relay_targets(event: str, payload: dict) -> list[tuple[int, str, str | None]]:
@@ -247,18 +237,11 @@ def relay_targets(event: str, payload: dict) -> list[tuple[int, str, str | None]
     if event == "pull_request_review" and payload.get("action") == "submitted":
         review = payload.get("review") or {}
         state = str(review.get("state", "")).lower()
-        wanted = state == "changes_requested" or (
-            state == "commented"
-            and allowlisted_instruction_author(review.get("user"))
-            and bool((review.get("body") or "").strip())
-        )
+        wanted = state == "changes_requested" or (state == "commented" and allowlisted_instruction_author(review.get("user"))
+                                                  and bool((review.get("body") or "").strip()))
         return [(pr["number"], "review", None)] if wanted else []
     if event == "pull_request_review_comment" and payload.get("action") == "created":
-        return (
-            [(pr["number"], "review", None)]
-            if allowlisted_instruction_author((payload.get("comment") or {}).get("user"))
-            else []
-        )
+        return [(pr["number"], "review", None)] if allowlisted_instruction_author((payload.get("comment") or {}).get("user")) else []
     return []
 
 

@@ -5,16 +5,31 @@
  * Shrink-only baselines cover cutovers that cannot land in one PR.
  */
 import { execFileSync } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isAgentPullRequest } from '../lib/agent-pr-review.mjs';
 import { REQUIRED_MERGE_STATUSES } from '../lib/merge-queue-guard.mjs';
+import {
+  collectHardLockErrors,
+  INSTRUCTION_ALLOWLIST_PATH,
+  isAllowlistedInstructionAuthor,
+  isHardLockPath,
+  isTestPath,
+  listUnguardedInstructionWorkflows,
+  readInstructionAllowlist,
+} from './factory-hard-locks.mjs';
 
 export const FACTORY_INVARIANT_ID = 'JOV-INV-053';
 export const FACTORY_BASELINE_SCHEMA = 'jovie-factory-invariants-baseline/v1';
-export const INSTRUCTION_ALLOWLIST_PATH =
-  'scripts/invariants/instruction-author-allowlist.json';
+export {
+  INSTRUCTION_ALLOWLIST_PATH,
+  isAllowlistedInstructionAuthor,
+  isHardLockPath,
+  isTestPath,
+  listUnguardedInstructionWorkflows,
+  readInstructionAllowlist,
+};
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 
@@ -39,6 +54,7 @@ export const AGENT_PROTECTED_GITHUB_PREFIX = '.github/';
 export const FACTORY_CHECK_FILES = Object.freeze([
   'scripts/invariants/factory-invariants.mjs',
   'scripts/invariants/factory-invariants.test.mjs',
+  'scripts/invariants/factory-hard-locks.mjs',
   INSTRUCTION_ALLOWLIST_PATH,
 ]);
 
@@ -46,46 +62,6 @@ const POST_MERGE_SUITES = Object.freeze([
   'marketing-heading-matrix-full.yml',
   'screenshots.yml',
   'visual-a11y.yml',
-]);
-
-const INSTRUCTION_TRIGGERS = Object.freeze([
-  'issue_comment',
-  'pull_request_review_comment',
-  'issues',
-]);
-
-const ALLOWLIST_MARKERS = Object.freeze([
-  'instruction-author-allowlist',
-  'isAllowlistedInstructionAuthor',
-  'allowlisted_instruction_author',
-]);
-
-const HARD_LOCK_EXACT = Object.freeze([
-  '.github/CODEOWNERS',
-  'scripts/lib/merge-queue-guard.mjs',
-  'apps/web/tests/quarantine.json',
-  'scripts/propose-flip-quarantine.mjs',
-  'apps/web/lib/config/pricing.ts',
-  'apps/web/lib/config/plan-prices.ts',
-  'apps/web/data/homepageCopy.ts',
-  'apps/web/data/homepageV2Copy.ts',
-  'apps/web/data/homepageLaunchCopy.ts',
-  'apps/web/data/homepageEditorialCopy.ts',
-  'apps/web/data/homepageRound2Copy.ts',
-  'apps/web/data/homepageSearchCopy.ts',
-  'apps/web/data/artistNotificationsCopy.ts',
-  'apps/web/data/artistProfileCopy.ts',
-  'apps/web/lib/email/gateway/fan-consent.ts',
-  INSTRUCTION_ALLOWLIST_PATH,
-]);
-
-const HARD_LOCK_PREFIXES = Object.freeze([
-  '.github/rulesets/',
-  'apps/web/lib/stripe/',
-  'apps/web/lib/billing/',
-  'apps/web/lib/notifications/',
-  'apps/web/lib/email/templates/',
-  'apps/web/lib/email/campaigns/fan-',
 ]);
 
 function read(root, rel) {
@@ -109,78 +85,12 @@ function countSpendCapContinueOnError(releaseYaml) {
   return count;
 }
 
-export function isHardLockPath(path) {
-  if (HARD_LOCK_EXACT.includes(path)) return true;
-  return HARD_LOCK_PREFIXES.some(prefix => path.startsWith(prefix));
-}
-
-export function isTestPath(path) {
-  return (
-    /\.(test|spec)\.[cm]?[jt]sx?$/.test(path) ||
-    path.includes('/__tests__/') ||
-    path.startsWith('apps/web/tests/') ||
-    path.startsWith('scripts/tests/')
-  );
-}
-
 export function isAgentProtectedPath(path) {
   return (
     path === '.github' ||
     path.startsWith(AGENT_PROTECTED_GITHUB_PREFIX) ||
     FACTORY_CHECK_FILES.includes(path)
   );
-}
-
-export function isAgentReviewer({ login = '', type = '' } = {}) {
-  if (type === 'Bot') return true;
-  if (/\[bot\]$/i.test(login)) return true;
-  const lower = String(login).toLowerCase();
-  return (
-    lower.startsWith('cursor') ||
-    lower.startsWith('capy') ||
-    lower.includes('jovie-') ||
-    lower === 'github-actions'
-  );
-}
-
-export function readInstructionAllowlist(root = ROOT) {
-  return JSON.parse(read(root, INSTRUCTION_ALLOWLIST_PATH));
-}
-
-export function isAllowlistedInstructionAuthor(
-  { source, login } = {},
-  allowlist = readInstructionAllowlist()
-) {
-  if (allowlist?.trustedSources?.includes(source)) return true;
-  return Boolean(login) && allowlist?.githubLogins?.includes(login);
-}
-
-function workflowOnBlock(text) {
-  const match = text.match(/^on:\n((?:[ \t#].*\n|[ \t]*\n)*)/m);
-  return match ? match[1] : '';
-}
-
-function workflowHasTrigger(text, name) {
-  return new RegExp(`(?:^|\\n)[ \\t]*${name}\\s*:`).test(workflowOnBlock(text));
-}
-
-function workflowIsAllowlistGuarded(text) {
-  return ALLOWLIST_MARKERS.some(marker => text.includes(marker));
-}
-
-export function listUnguardedInstructionWorkflows(root = ROOT) {
-  const dir = join(root, '.github/workflows');
-  const unguarded = [];
-  for (const name of readdirSync(dir).sort()) {
-    if (!name.endsWith('.yml') && !name.endsWith('.yaml')) continue;
-    const text = read(root, `.github/workflows/${name}`);
-    const instructionTrigger = INSTRUCTION_TRIGGERS.some(trigger =>
-      workflowHasTrigger(text, trigger)
-    );
-    if (!instructionTrigger) continue;
-    if (!workflowIsAllowlistGuarded(text)) unguarded.push(name);
-  }
-  return unguarded;
 }
 
 function reviewsFromEnv() {
@@ -221,6 +131,7 @@ export function validateFactoryInvariants(
     allowlist,
     unguardedInstructionWorkflows,
     laneEventsSource,
+    instructionAuthorSource,
   } = {}
 ) {
   const errors = [];
@@ -245,9 +156,6 @@ export function validateFactoryInvariants(
     spendPolicy ??
     JSON.parse(read(root, '.github/vercel-on-demand-policy.json'));
   const owners = codeowners ?? read(root, '.github/CODEOWNERS');
-  const instructionAllowlist = allowlist ?? readInstructionAllowlist(root);
-  const laneEvents =
-    laneEventsSource ?? read(root, 'scripts/lanes/pr_events.py');
 
   if (
     !/type:\s*'merge_queue'/.test(ruleset) &&
@@ -362,101 +270,46 @@ export function validateFactoryInvariants(
     }
   }
 
-  if (
-    instructionAllowlist?.schema !== 'jovie-instruction-author-allowlist/v1' ||
-    !instructionAllowlist.trustedSources?.includes('linear') ||
-    !instructionAllowlist.githubLogins?.includes('itstimwhite')
-  ) {
-    errors.push(
-      'untrusted-author: instruction allowlist must keep Linear and itstimwhite'
-    );
-  }
-  if (
-    !laneEvents.includes('instruction-author-allowlist') ||
-    !laneEvents.includes('allowlisted_instruction_author')
-  ) {
-    errors.push(
-      'untrusted-author: lane relay must refuse GitHub comments from authors outside the allowlist'
-    );
-  }
-
-  const unguarded =
-    unguardedInstructionWorkflows ?? listUnguardedInstructionWorkflows(root);
-  const baselineUnguarded = new Set(baseline.unguardedInstructionWorkflows);
-  for (const name of unguarded) {
-    if (!baselineUnguarded.has(name)) {
-      errors.push(
-        `untrusted-author: workflow ${name} acts on issue/PR/comment instructions without an author allowlist`
-      );
-    }
-  }
-
   const agentPr = isAgentPullRequest({ headRefName, authorLogin });
   if (agentPr) {
     if (changedPaths === null) {
       errors.push(
         'path-guard: agent PR changed paths are unknown; refusing to skip the check-file guard'
       );
+    } else if (!existingProtectedPaths) {
+      errors.push(
+        'path-guard: cannot read protected files on the base revision'
+      );
     } else {
-      if (!existingProtectedPaths) {
-        errors.push(
-          'path-guard: cannot read protected files on the base revision'
-        );
-      } else {
-        for (const path of changedPaths ?? []) {
-          if (!isAgentProtectedPath(path)) continue;
-          const isGithub =
-            path === '.github' ||
-            path.startsWith(AGENT_PROTECTED_GITHUB_PREFIX);
-          const isFactoryCheck = FACTORY_CHECK_FILES.includes(path);
-          if (
-            isGithub ||
-            (isFactoryCheck && existingProtectedPaths.has(path))
-          ) {
-            errors.push(
-              `path-guard: agent-authored PRs cannot edit check file ${path}`
-            );
-          }
-        }
-      }
       for (const path of changedPaths ?? []) {
-        if (!isHardLockPath(path)) continue;
-        const bootstrapAllowlist =
-          path === INSTRUCTION_ALLOWLIST_PATH &&
-          existingProtectedPaths &&
-          !existingProtectedPaths.has(path);
-        if (bootstrapAllowlist) continue;
-        errors.push(
-          `hard-lock: agent-authored PRs cannot change ${path}; no agent can approve this surface`
-        );
-      }
-      for (const path of deletedPaths ?? []) {
-        if (isTestPath(path)) {
+        if (!isAgentProtectedPath(path)) continue;
+        const isGithub =
+          path === '.github' || path.startsWith(AGENT_PROTECTED_GITHUB_PREFIX);
+        const isFactoryCheck = FACTORY_CHECK_FILES.includes(path);
+        if (isGithub || (isFactoryCheck && existingProtectedPaths.has(path))) {
           errors.push(
-            `hard-lock: agent-authored PRs cannot delete test file ${path}`
+            `path-guard: agent-authored PRs cannot edit check file ${path}`
           );
         }
       }
     }
   }
 
-  const hardLockTouched = (changedPaths ?? []).some(isHardLockPath);
-  if (hardLockTouched && Array.isArray(reviews)) {
-    for (const review of reviews) {
-      if (String(review?.state).toUpperCase() !== 'APPROVED') continue;
-      if (
-        isAgentReviewer({
-          login: review?.user?.login ?? review?.author?.login ?? '',
-          type: review?.user?.type ?? '',
-        })
-      ) {
-        errors.push(
-          'hard-lock: an agent APPROVE cannot authorize CODEOWNERS, required checks, quarantine, tests, pricing, locked copy, or messaging'
-        );
-        break;
-      }
-    }
-  }
+  errors.push(
+    ...collectHardLockErrors({
+      root,
+      baseline,
+      allowlist,
+      unguardedInstructionWorkflows,
+      laneEventsSource,
+      instructionAuthorSource,
+      agentPr: agentPr && changedPaths !== null,
+      changedPaths: changedPaths ?? [],
+      deletedPaths,
+      existingProtectedPaths,
+      reviews,
+    })
+  );
 
   return errors;
 }
