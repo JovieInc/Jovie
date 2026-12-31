@@ -956,7 +956,8 @@ jobs:
     timeout-minutes: 16
     permissions:
       contents: read
-    # Production canonical-alias policy is measured independently from staging.
+    # Browser budgets run on the exact promoted immutable origin (JOV-17080);
+    # canonical-host-shadow keeps a minimal jov.ie alias agreement probe.
     # Ship now: BLOCK on certified pages only; the 2026-10-31 receipt has 14/14
     # qualifying runs and a current streak of 14/14 (worst twenty-sample
     # nearest-rank p95 1268.4ms against 1500ms). Only a readable ledger
@@ -986,9 +987,20 @@ jobs:
         env:
           ALIAS_TRAFFIC_SHA: ${{ needs.authorize-production.outputs.expected_sha }}
           RELEASE_BROWSER_TRAFFIC_DEPLOYMENT_ID: ${{ needs.production-release.outputs.production_deployment_id }}
+          PRODUCTION_DEPLOYMENT_URL_B64: ${{ needs.production-release.outputs.production_deployment_url_b64 }}
           CI: 'true'
         run: |
           set -euo pipefail
+          production_deployment_url="$(printf '%s' "$PRODUCTION_DEPLOYMENT_URL_B64" | base64 --decode)" || {
+            echo "::error::Exact promoted production deployment URL is missing for the alias gate."
+            exit 1
+          }
+          if [[ ! "$production_deployment_url" =~ ^https://jovie-[a-z0-9-]+-jovie\.vercel\.app$ ]]; then
+            echo "::error::Exact promoted production deployment URL is invalid for the alias gate."
+            exit 1
+          fi
+          export EXPECTED_VERCEL_DEPLOYMENT_ORIGIN="$production_deployment_url"
+          export EXPECTED_VERCEL_ENVIRONMENT=production
           routes='public-profile-listen public-profile-music public-profile-subscribe public-profile-tip public-profile-tour public-profile-releases'
           ledger="$(node "${GITHUB_WORKSPACE}/scripts/lib/alias-gate-certified-routes.mjs" --read)"
           ledger_detail='No usable snapshot. See alias-perf step for HTTP status.'
@@ -1014,7 +1026,7 @@ jobs:
             export RELEASE_BROWSER_TRAFFIC_RECEIPT_PATH="$RUNNER_TEMP/alias-browser-traffic.ndjson"
             export RELEASE_BROWSER_TRAFFIC_SHA="$ALIAS_TRAFFIC_SHA"
             pnpm exec tsx scripts/performance-budgets-guard.ts \
-              --base-url https://jov.ie \
+              --base-url "$production_deployment_url" \
               --runs 5 \
               "${args[@]}"
           }
@@ -1029,7 +1041,7 @@ jobs:
           if [ -n "$blocking" ]; then
             # shellcheck disable=SC2086
             if ! guard $blocking; then
-              echo "::error::Production public-profile alias budgets failed on blocking pages (${blocking}) on jov.ie. Receipt 2026-10-31: 14/14 qualifying, streak 14/14; review by 2026-11-07 (JOV-8737)."
+              echo "::error::Production public-profile alias budgets failed on blocking pages (${blocking}) on the exact promoted deployment. Receipt 2026-10-31: 14/14 qualifying, streak 14/14; review by 2026-11-07 (JOV-8737). Canonical alias agreement is observed separately via canonical-host-shadow."
               echo "performance_status=failed" >> "$GITHUB_OUTPUT"
               exit 1
             fi

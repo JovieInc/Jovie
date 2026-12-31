@@ -1,0 +1,22 @@
+{
+  "schema": "jovie.prod-cdn-requests-baseline/v1",
+  "teamProject": "jovie",
+  "environment": "production",
+  "metric": "cdnRequests",
+  "dailyPacificCeiling": {
+    "date": "2026-12-29",
+    "requests": 455819,
+    "note": "JOV-17080 pre-cut baseline from Vercel usage (jov.ie project, production). Shrink-only: tighten after measured savings land."
+  },
+  "partialPacificSample": {
+    "date": "2026-12-30",
+    "throughPt": "12:12",
+    "requests": 258898
+  },
+  "billingCycleSample": {
+    "startPt": "2026-12-14",
+    "endPt": "2026-12-30",
+    "requests": 9922179,
+    "ciAsnShareNote": "~9.21M from Microsoft+Amazon ASNs (HeadlessChrome CI-shaped)"
+  }
+}

@@ -4,9 +4,9 @@
   "totals": {
     "blob-list-head": 6,
     "blob-put-no-cache": 4,
-    "force-dynamic": 169,
+    "force-dynamic": 168,
     "interval-polling": 25,
-    "workflow-prod-target": 33
+    "workflow-prod-target": 20
   },
   "entries": {
     "blob-list-head|apps/eve-pilot/agent/lib/vercel-blob-shadow-store.ts": 2,
@@ -163,7 +163,6 @@
     "force-dynamic|apps/web/app/app/(shell)/admin/system/page.tsx": 1,
     "force-dynamic|apps/web/app/app/money/layout.tsx": 1,
     "force-dynamic|apps/web/app/app/money/page.tsx": 1,
-    "force-dynamic|apps/web/app/artist-selection/layout.tsx": 1,
     "force-dynamic|apps/web/app/artists/page.tsx": 2,
     "force-dynamic|apps/web/app/billing/layout.tsx": 1,
     "force-dynamic|apps/web/app/desktop-auth/page.tsx": 1,
@@ -209,9 +208,9 @@
     "workflow-prod-target|.github/workflows/m2-revenue-path-canary.yml": 4,
     "workflow-prod-target|.github/workflows/npm-publish.yml": 1,
     "workflow-prod-target|.github/workflows/postdeploy-probes.yml": 3,
-    "workflow-prod-target|.github/workflows/production-controller.yml": 2,
+    "workflow-prod-target|.github/workflows/production-controller.yml": 1,
     "workflow-prod-target|.github/workflows/production-marker-recovery.yml": 1,
     "workflow-prod-target|.github/workflows/production-release.yml": 1,
-    "workflow-prod-target|.github/workflows/synthetic-monitoring.yml": 15
+    "workflow-prod-target|.github/workflows/synthetic-monitoring.yml": 3
   }
 }

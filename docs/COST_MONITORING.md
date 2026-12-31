@@ -69,6 +69,11 @@ Hardening after the November pauses (2026-12-06):
   shrinks (`--write`; `--report` lists them for the paydown job). Hard invariants: no Vercel cron
   more often than every 30 minutes, total cron runs per day at or under the recorded ceiling, and
   `images.minimumCacheTTL` of at least one day.
+- Production CDN request shrink-only ceiling (JOV-17080): tracked in
+  `scripts/lib/prod-cdn-requests-baseline.json` (daily Pacific ceiling before the relocation
+  work landed). CI and headless browser batteries use the exact immutable production deployment
+  URL or staging; `jov.ie` keeps SEO ratchet, minimal build-info smoke, canonical-host-shadow,
+  M2 revenue canary, prod-liveness, and golden-path purchase-adjacent probes only.
 
 ### Production-continuity policy
 
