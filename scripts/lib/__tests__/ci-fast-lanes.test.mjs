@@ -1403,8 +1403,10 @@ describe('structural command pool', () => {
       'scripts/tests/test_lane_runner.py'
     );
     expect(started).not.toContain(LANES_COVERAGE_COMMAND);
-    expect(started.slice(0, 2).join('\n')).toContain(
-      'lib/__tests__/merge-group-failure-hold.test.mjs'
+    const head = started.slice(0, 3).join('\n');
+    expect(head).toContain('scripts/pr-open.mjs --test-coverage-lines=90');
+    expect(started.some(c => c.includes('merge-group-failure-hold'))).toBe(
+      true
     );
   });
 
