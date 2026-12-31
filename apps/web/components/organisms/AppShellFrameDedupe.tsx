@@ -53,6 +53,10 @@ function stripDuplicateTestIds(
 }
 
 const SHELL_FRAME_ATTR = 'data-app-shell-frame';
+/** Streamed fallback shell. It paints the route before the live frame, and
+ *  it deliberately omits `data-app-shell-frame` so the two landmarks do not
+ *  collide (JOV-14936). The route test ids inside it still collide. */
+const PLACEHOLDER_SHELL_ATTR = 'data-app-shell-placeholder';
 /** Stays on a dropped frame after `data-app-shell-frame` is removed so later
  *  mutations in that copy can be cleared without scanning the live frame. */
 const SUPPRESSED_SHELL_ATTR = 'data-jovie-shell-suppressed';
@@ -74,14 +78,69 @@ function suppressedShellOf(target: Node): HTMLElement | null {
   );
 }
 
+function placeholderShellOf(target: Node): HTMLElement | null {
+  return (
+    elementFrom(target)?.closest<HTMLElement>(`[${PLACEHOLDER_SHELL_ATTR}]`) ??
+    null
+  );
+}
+
 function nodeCarriesShellFrame(node: Node): boolean {
   if (!(node instanceof Element)) return false;
   return (
     node.hasAttribute(SHELL_FRAME_ATTR) ||
     node.hasAttribute(SUPPRESSED_SHELL_ATTR) ||
-    node.querySelector(`[${SHELL_FRAME_ATTR}], [${SUPPRESSED_SHELL_ATTR}]`) !==
-      null
+    node.hasAttribute(PLACEHOLDER_SHELL_ATTR) ||
+    node.querySelector(
+      `[${SHELL_FRAME_ATTR}], [${SUPPRESSED_SHELL_ATTR}], [${PLACEHOLDER_SHELL_ATTR}]`
+    ) !== null
   );
+}
+
+function suppressShellCopy(
+  frame: HTMLElement,
+  liveIds: ReadonlySet<string>
+): void {
+  frame.setAttribute(SUPPRESSED_SHELL_ATTR, 'true');
+  stripDuplicateTestIds(frame, liveIds);
+}
+
+function hideSuppressedShell(frame: HTMLElement): void {
+  frame.removeAttribute(SHELL_FRAME_ATTR);
+  frame.removeAttribute(PLACEHOLDER_SHELL_ATTR);
+  if (frame.id === 'main-content') frame.removeAttribute('id');
+  for (const landmark of frame.querySelectorAll<HTMLElement>(
+    '[id="main-content"]'
+  )) {
+    landmark.removeAttribute('id');
+  }
+  // Author `display: flex` keeps a `[hidden]` shell painted. Attribute
+  // stripping leaves its text in the accessibility tree, so a strict
+  // text query sees two copies of the same assistant paragraph.
+  clearRetainedShellText(frame);
+}
+
+/** The streamed placeholder paints the real route, including test ids such
+ *  as `dashboard-audience-table`, while the resolved shell is still hidden.
+ *  Once a live frame has a painted box, that placeholder is a second copy.
+ *  Leave it alone until then so the first paint is not blanked. */
+function releasePaintedPlaceholderShells(liveFrames: HTMLElement[]): void {
+  const placeholders = [
+    ...document.querySelectorAll<HTMLElement>(`[${PLACEHOLDER_SHELL_ATTR}]`),
+  ];
+  if (placeholders.length === 0) return;
+  const paintedLive = liveFrames.filter(
+    frame => !isNonLayoutHidden(frame) && hasPaintedBox(frame)
+  );
+  if (paintedLive.length === 0) return;
+  const liveIds = new Set<string>();
+  for (const frame of paintedLive) {
+    for (const id of collectTestIds(frame)) liveIds.add(id);
+  }
+  for (const placeholder of placeholders) {
+    suppressShellCopy(placeholder, liveIds);
+  }
+  for (const placeholder of placeholders) hideSuppressedShell(placeholder);
 }
 
 /** A retained shell can stay in the DOM while a second live frame paints.
@@ -91,43 +150,35 @@ function nodeCarriesShellFrame(node: Node): boolean {
  *  a painted box, so a pre-layout pass cannot strip every frame. Test ids
  *  such as `tasks-workspace` are removed from the copies we drop when a
  *  kept sibling already exposes the same id, including before that sibling
- *  has a painted box. */
+ *  has a painted box. A streamed placeholder is not a live frame; drop it
+ *  only after a live frame has painted, or the audience table stays doubled
+ *  and the production navigation-budget gate cannot sign in (JOV-7973). */
 function releaseHiddenDuplicateFrames(): void {
   const frames = [
     ...document.querySelectorAll<HTMLElement>('[data-app-shell-frame]'),
   ];
-  if (frames.length < 2) return;
-  const nonLayoutHidden = frames.filter(isNonLayoutHidden);
-  const laidOut = frames.filter(frame => !isNonLayoutHidden(frame));
-  const painted = laidOut.filter(hasPaintedBox);
-  const drop =
-    painted.length > 0
-      ? frames.filter(frame => !painted.includes(frame))
-      : nonLayoutHidden;
-  if (drop.length === 0 || drop.length === frames.length) return;
-  const dropSet = new Set(drop);
-  const liveIds = new Set<string>();
-  for (const frame of frames) {
-    if (dropSet.has(frame)) continue;
-    for (const id of collectTestIds(frame)) liveIds.add(id);
-  }
-  for (const frame of drop) {
-    frame.setAttribute(SUPPRESSED_SHELL_ATTR, 'true');
-    stripDuplicateTestIds(frame, liveIds);
-  }
-  for (const frame of drop) {
-    frame.removeAttribute(SHELL_FRAME_ATTR);
-    if (frame.id === 'main-content') frame.removeAttribute('id');
-    for (const landmark of frame.querySelectorAll<HTMLElement>(
-      '[id="main-content"]'
-    )) {
-      landmark.removeAttribute('id');
+  if (frames.length >= 2) {
+    const nonLayoutHidden = frames.filter(isNonLayoutHidden);
+    const laidOut = frames.filter(frame => !isNonLayoutHidden(frame));
+    const painted = laidOut.filter(hasPaintedBox);
+    const drop =
+      painted.length > 0
+        ? frames.filter(frame => !painted.includes(frame))
+        : nonLayoutHidden;
+    if (drop.length > 0 && drop.length < frames.length) {
+      const dropSet = new Set(drop);
+      const liveIds = new Set<string>();
+      for (const frame of frames) {
+        if (dropSet.has(frame)) continue;
+        for (const id of collectTestIds(frame)) liveIds.add(id);
+      }
+      for (const frame of drop) suppressShellCopy(frame, liveIds);
+      for (const frame of drop) hideSuppressedShell(frame);
     }
-    // Author `display: flex` keeps a `[hidden]` shell painted. Attribute
-    // stripping leaves its text in the accessibility tree, so a strict
-    // text query sees two copies of the same assistant paragraph.
-    clearRetainedShellText(frame);
   }
+  releasePaintedPlaceholderShells([
+    ...document.querySelectorAll<HTMLElement>('[data-app-shell-frame]'),
+  ]);
 }
 
 function clearRetainedShellText(frame: HTMLElement): void {
@@ -173,12 +224,27 @@ function onDocumentMutations(records: MutationRecord[]): void {
       fullPass = true;
       continue;
     }
+    if (placeholderShellOf(record.target)) {
+      fullPass = true;
+      continue;
+    }
     if (shellFrameOf(record.target)) continue;
     const nodes = [...record.addedNodes, ...record.removedNodes];
     if (nodes.some(nodeCarriesShellFrame)) fullPass = true;
   }
   if (fullPass) releaseHiddenDuplicateFrames();
-  for (const frame of suppressed) clearRetainedShellText(frame);
+  if (suppressed.size > 0) {
+    const liveIds = new Set<string>();
+    for (const live of document.querySelectorAll<HTMLElement>(
+      '[data-app-shell-frame]'
+    )) {
+      for (const id of collectTestIds(live)) liveIds.add(id);
+    }
+    for (const frame of suppressed) {
+      stripDuplicateTestIds(frame, liveIds);
+      clearRetainedShellText(frame);
+    }
+  }
 }
 
 let observer: MutationObserver | null = null;
@@ -194,7 +260,11 @@ function subscribeFrameDedupe(): () => void {
       subtree: true,
       childList: true,
       attributes: true,
-      attributeFilter: ['data-app-shell-frame', 'hidden'],
+      attributeFilter: [
+        'data-app-shell-frame',
+        'data-app-shell-placeholder',
+        'hidden',
+      ],
     });
   }
   releaseHiddenDuplicateFrames();
