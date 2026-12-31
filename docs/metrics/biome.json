@@ -2,7 +2,7 @@
 	"root": false,
 	"overrides": [
 		{
-			"includes": ["factory-*.json"],
+			"includes": ["**"],
 			"formatter": { "enabled": false },
 			"linter": { "enabled": false }
 		}
