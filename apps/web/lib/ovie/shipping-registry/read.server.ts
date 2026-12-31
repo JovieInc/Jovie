@@ -1,11 +1,11 @@
 import 'server-only';
 
+import { createWebGitHubClient } from '@/lib/api-client/server';
 import { resolveHudGithubToken } from '@/lib/github/hud-token.server';
 import { CLEAN_MERGES_REPORT_URL } from './clean-merges';
 import {
   LANES_GIST_URL,
   LIVE_VERSION_URL,
-  MAIN_COMMIT_URL,
   projectShippingRegistry,
   type ShippingRegistryView,
 } from './project';
@@ -35,12 +35,41 @@ async function readJson(
   };
 }
 
+async function readMainCommit(token: string | null, fallbackAt: string) {
+  const readAt = new Date().toISOString();
+  if (!token) return { ok: false, status: 0, body: null, readAt: fallbackAt };
+  try {
+    const response = await createWebGitHubClient({ token }).rest(
+      'GET',
+      'repos/JovieInc/Jovie/commits/main',
+      undefined,
+      {
+        priority: 'poll',
+        timeoutMs: READ_TIMEOUT_MS,
+        cacheTtlMs: CACHE_MS,
+        coalesce: true,
+      }
+    );
+    if (response.status < 200 || response.status >= 300) {
+      return { ok: false, status: response.status, body: null, readAt };
+    }
+    return {
+      ok: true,
+      status: response.status,
+      body: response.json(),
+      readAt,
+    };
+  } catch {
+    return { ok: false, status: 0, body: null, readAt: fallbackAt };
+  }
+}
+
 export async function readShippingRegistry(
   now = new Date()
 ): Promise<ShippingRegistryView> {
   if (cached && now.getTime() - cached.at < CACHE_MS) return cached.view;
 
-  const token = await resolveHudGithubToken().catch(() => null);
+  const token = (await resolveHudGithubToken().catch(() => null)) ?? null;
   const githubHeaders = {
     Accept: 'application/vnd.github+json',
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -58,12 +87,7 @@ export async function readShippingRegistry(
       body: null,
       readAt: now.toISOString(),
     })),
-    readJson(MAIN_COMMIT_URL, githubHeaders).catch(() => ({
-      ok: false,
-      status: 0,
-      body: null,
-      readAt: now.toISOString(),
-    })),
+    readMainCommit(token, now.toISOString()),
     readJson(CLEAN_MERGES_REPORT_URL, githubHeaders).catch(() => ({
       ok: false,
       status: 0,

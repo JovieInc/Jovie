@@ -241,6 +241,7 @@ describe('projectShippingRegistry', () => {
     expect(field(landed, 'clean-repair-coverageComplete').value).toBe('false');
     expect(field(landed, 'clean-verdict-fix-forward').value).toBe('1');
     expect(field(landed, 'clean-verdict-evidence-unavailable').value).toBe('1');
+    expect(field(landed, 'clean-verdict-matures-at').value).toBe(NOW);
     expect(JSON.stringify(landed)).not.toContain('"knownNotClean"');
     expect(
       landed.sections
@@ -352,6 +353,10 @@ describe('projectShippingRegistry', () => {
     expect(
       field(placeholder, 'clean-repair-knownRepairConfirmedOrigins')
     ).toMatchObject({
+      value: null,
+      state: 'unknown',
+    });
+    expect(field(placeholder, 'clean-verdict-matures-at')).toMatchObject({
       value: null,
       state: 'unknown',
     });

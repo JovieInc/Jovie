@@ -220,5 +220,27 @@ export function verdictFields(
       count(item => item.mature === true),
       'verdicts.mature'
     ),
+    measuredCleanCount(
+      'clean-verdict-matures-at',
+      'maturesAt',
+      latestMaturesAt(rows),
+      `${CLEAN_MERGES_REPORT_URL}#verdicts.maturesAt`,
+      sourceAt,
+      'trailing 7 days',
+      'maturesAt was not published',
+      nowMs
+    ),
   ];
+}
+
+function latestMaturesAt(
+  rows: readonly Record<string, unknown>[]
+): string | null {
+  let latest: string | null = null;
+  for (const item of rows) {
+    const at = text(item.maturesAt);
+    if (!at || Number.isNaN(Date.parse(at))) continue;
+    if (latest === null || Date.parse(at) > Date.parse(latest)) latest = at;
+  }
+  return latest;
 }

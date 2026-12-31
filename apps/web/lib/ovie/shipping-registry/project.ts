@@ -26,8 +26,7 @@ export type {
 export const LANES_GIST_URL =
   'https://gist.githubusercontent.com/itstimwhite/07ec460956451da7632fe852934f21c5/raw/lanes-status.json';
 export const LIVE_VERSION_URL = 'https://jov.ie/api/version';
-export const MAIN_COMMIT_URL =
-  'https://api.github.com/repos/JovieInc/Jovie/commits/main';
+export const MAIN_COMMIT_SOURCE = 'GitHub commits/main';
 
 const LANES_STALE_MS = 10 * 60_000;
 const SLO_STALE_MS = 30 * 60 * 60_000;
@@ -95,14 +94,14 @@ export function projectShippingRegistry(input: {
     field(
       {
         id: 'merges-per-hour-7d',
-        label: 'Merges/h, 7-day average',
+        label: 'Merges/h, trailing 7 days',
         value: weekRate,
         source: 'lanes gist slo.throughput.mergesPerDay / 24',
         sourceAt: sloAt,
         window: 'trailing 7 days, shown per hour',
         reason:
           weekRate === null
-            ? '7-day merge rate was not published'
+            ? 'Trailing 7 days merge rate was not published'
             : `Registry ${registryWeek?.id ?? 'merges-per-hour-7d'} current ${registryWeek?.current ?? 'unknown'}, last updated ${registryWeek?.lastUpdated ?? 'unknown'}`,
         staleAfterMs: SLO_STALE_MS,
         forceStale: sloPartial,
@@ -294,7 +293,7 @@ export function projectShippingRegistry(input: {
         id: 'oldest-blocker',
         label: 'Oldest held pull request',
         value: blockerValue,
-        source: 'lanes gist oldest_prs[0]',
+        source: 'lanes gist oldest held pull request',
         sourceAt: lanesAt,
         window: null,
         reason:
@@ -344,7 +343,7 @@ export function projectShippingRegistry(input: {
         id: 'intended-build',
         label: 'Intended build, main',
         value: input.mainSha,
-        source: MAIN_COMMIT_URL,
+        source: MAIN_COMMIT_SOURCE,
         sourceAt: input.mainReadAt,
         window: null,
         reason: input.mainSha === null ? 'GitHub main read failed' : null,
