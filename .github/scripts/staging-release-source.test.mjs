@@ -445,7 +445,7 @@ test('a normal gh call keeps its stdout and logs only the route', () => {
       }
     );
     assert.equal(stdout, '{"ok":true}');
-    assert.deepEqual(logs, ['gh api repos/JovieInc/Jovie/actions/runs/1']);
+    assert.deepEqual(logs, ['bind route repos/JovieInc/Jovie/actions/runs/1']);
     assert.equal(
       logs.some(line => /token|secret/i.test(line)),
       false
@@ -457,7 +457,7 @@ test('a normal gh call keeps its stdout and logs only the route', () => {
         spawn: () => ({ status: 0, stdout: 'gh version', stderr: '' }),
       }
     );
-    assert.equal(logs.at(-1), 'gh version');
+    assert.equal(logs.at(-1), 'bind gh version');
   } finally {
     console.log = original;
   }

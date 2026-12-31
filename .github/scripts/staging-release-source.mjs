@@ -349,7 +349,9 @@ export function command(
   for (let attempt = 1; attempt <= attempts; attempt++) {
     if (args[0] === 'gh') {
       const route = ghRoute(args);
-      console.log(route ? `gh api ${route}` : `gh ${args[1] ?? ''}`.trim());
+      console.log(
+        route ? `bind route ${route}` : `bind gh ${args[1] ?? ''}`.trim()
+      );
     }
     result = spawn(args[0], args.slice(1), {
       ...options,
