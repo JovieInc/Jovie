@@ -482,9 +482,8 @@ describe('public-profile alias graduation policy', () => {
           guardCalls.find(call =>
             call.includes('--route-id\n' + ALIAS_ROUTES[0])
           ) ?? guardCalls.at(-1);
-        expect(args).toContain(
-          `--base-url\n${staging ? DEPLOYMENT_URL : 'https://jov.ie'}`
-        );
+        // JOV-17080: production alias budgets hit the promoted immutable origin.
+        expect(args).toContain(`--base-url\n${DEPLOYMENT_URL}`);
         expect(args).toContain(EXPECTED_SHA);
         expect(args).toContain(
           join(fixture.root, 'alias-browser-traffic.ndjson')
