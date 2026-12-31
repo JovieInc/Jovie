@@ -6,7 +6,8 @@ A merged PR counts as clean only when both hold:
    builder's, finds no real issue. Until Feb 1 the reviewer must also be a
    non-Grok family. For Grok-built PRs the reviewer is Capy on a non-Grok
    model.
-2. It is not reverted, and no fix-forward PR references it within 72 hours.
+2. It is not reverted, and no **confirmed** fix-forward repair targets it within
+   72 hours (see below). Advisory **possible** links do not block clean.
 
 A merge younger than 72 hours is **pending** (with `maturesAt`), even when a
 qualifying post-merge APPROVE exists.
@@ -23,8 +24,25 @@ folded into the window rollup.
 
 Post-merge reviews count only from known non-builder model families (not Grok /
 unknown models). Unreviewed mature merges are unverified. They do not count as
-clean. Optimizing
-merges/hour must not hide a falling clean rate.
+clean. The 10 unknown-spot-check PRs in the Dec 24–28 cohort had **no**
+post-merge review on GitHub (issue comments, PR reviews, or review comments)—only
+`@capy review` triggers—so low review coverage reflects missing reviews, not a
+parser blind spot. Optimizing merges/hour must not hide a falling clean rate.
+
+## Fix-forward evidence
+
+`findFixForwards` links a later fix/revert merge to an origin only when repair
+language names that PR, not a bare `#n` in a failure inventory.
+
+| Strength | Counts as | Signals (later PR subject/body) |
+| --- | --- | --- |
+| **confirmed** | `knownNotClean` | `revert` + `#origin`; `Follow-up to JovieInc/Jovie#n`; `Before: Jovie#n …`; `failed since #n`; `fixes … #n`; `same … as #n`; `carries … #n`; `price table from #n`; `Since #n`; targeted `pr-open-target` |
+| **possible** | `possibleNotClean` (advisory) | `#n added …` in a drift/rescue narrative; packaging/signup script skip notes tied to `#n` |
+| **(none)** | ignored | Bare `#n` in merge messages only; JOV release-note bullets that mention `#n` without a repair verb |
+
+Git merge messages often omit PR-body phrasing; the on-merge job appends GitHub
+PR bodies before linkage, so confirmed counts can be higher than git-log-only
+replay.
 
 ## Existing flow
 

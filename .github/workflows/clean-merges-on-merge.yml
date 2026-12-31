@@ -53,12 +53,12 @@ jobs:
             const lines = [
               '## Clean merges',
               '',
-              '| Window | Merges | Matured | Review coverage | Reviewed | Clean | Known not clean | Unreviewed | Clean rate | Rate reason |',
-              '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
-              '| 24h | ' + report.h24.merges + ' | ' + report.h24.matured + ' | ' + report.h24.reviewCoverage + ' | ' + report.h24.reviewed + ' | ' + report.h24.clean + ' | ' + report.h24.knownNotClean + ' | ' + report.h24.unreviewed + ' | ' + report.h24.cleanRate + ' | ' + (report.h24.cleanRateReason || '') + ' |',
-              '| 7d | ' + report.d7.merges + ' | ' + report.d7.matured + ' | ' + report.d7.reviewCoverage + ' | ' + report.d7.reviewed + ' | ' + report.d7.clean + ' | ' + report.d7.knownNotClean + ' | ' + report.d7.unreviewed + ' | ' + report.d7.cleanRate + ' | ' + (report.d7.cleanRateReason || '') + ' |',
+              '| Window | Merges | Matured | Review coverage | Reviewed | Clean | Known not clean | Possible repair | Unreviewed | Clean rate | Rate reason |',
+              '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+              '| 24h | ' + report.h24.merges + ' | ' + report.h24.matured + ' | ' + report.h24.reviewCoverage + ' | ' + report.h24.reviewed + ' | ' + report.h24.clean + ' | ' + report.h24.knownNotClean + ' | ' + report.h24.possibleNotClean + ' | ' + report.h24.unreviewed + ' | ' + report.h24.cleanRate + ' | ' + (report.h24.cleanRateReason || '') + ' |',
+              '| 7d | ' + report.d7.merges + ' | ' + report.d7.matured + ' | ' + report.d7.reviewCoverage + ' | ' + report.d7.reviewed + ' | ' + report.d7.clean + ' | ' + report.d7.knownNotClean + ' | ' + report.d7.possibleNotClean + ' | ' + report.d7.unreviewed + ' | ' + report.d7.cleanRate + ' | ' + (report.d7.cleanRateReason || '') + ' |',
               '',
-              'Clean rate divides clean merges by matured merges only (72h fix-forward window closed). Young merges stay pending until `maturesAt`.',
+              'Known not clean requires confirmed fix-forward/revert evidence (bare # mentions do not count). Possible repair is advisory only. Clean rate is clean/reviewed when review coverage is high enough; otherwise null with rate reason.',
             ];
             process.stdout.write(lines.join('\n') + '\n');
           " >> "$GITHUB_STEP_SUMMARY"

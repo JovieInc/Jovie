@@ -14,9 +14,17 @@
  * receipts, and the existing Neon retrospective merge-commit comments.
  */
 import { modelFamily, parseAgentPrMetadata } from './agent-pr-review.mjs';
+import {
+  FIX_FORWARD_WINDOW_HOURS,
+  findFixForwards,
+} from './clean-merges-fix-forward.mjs';
 
+export {
+  classifyFixForwardRepairStrength,
+  findFixForwards,
+} from './clean-merges-fix-forward.mjs';
 export const SCHEMA = 'jovie-clean-merges/v1';
-export const FIX_FORWARD_WINDOW_HOURS = 72;
+export { FIX_FORWARD_WINDOW_HOURS };
 /** Sliding window aligned with `buildReport` 7d rollups. */
 export const REPORT_WINDOW_HOURS = 168;
 /**
@@ -62,9 +70,6 @@ export const QUALIFYING_REVIEWER_FAMILIES = new Set([
   'moonshotai',
 ]);
 export const PR_SUBJECT = /\(#(\d+)\)\s*$/u;
-export const FIX_FORWARD_SUBJECT =
-  /^(fix|revert|hotfix|docs)\b|\bfollow-up\b|\bamendments?\b/iu;
-export const STACK_SLICE = /\b(stack(?:ed)?|slice|parent|child)\b/iu;
 
 const REVIEW_MARKERS = [
   /Reviewed commit:\s*squash\s+`?([0-9a-f]{7,40})`?/i,
@@ -196,55 +201,13 @@ export function isMergeMature(mergedAt, nowMs = Date.now()) {
 }
 
 /**
- * Later PRs that reference an origin within 72h and look like a fix-forward.
- * Stacked feature slices that only name a parent are not fix-forwards.
- * @param {Array<{ pr: number, ts: number, subject: string, body?: string }>} merges
- */
-export function findFixForwards(
-  merges,
-  { windowHours = FIX_FORWARD_WINDOW_HOURS } = {}
-) {
-  const byPr = new Map(merges.map(row => [row.pr, row]));
-  const found = [];
-  for (const later of merges) {
-    const text = `${later.subject}\n${later.body ?? ''}`;
-    const refs = new Set(
-      [...text.matchAll(/#(\d{3,6})\b/gu)].map(match => Number(match[1]))
-    );
-    refs.delete(later.pr);
-    const looksLikeFix =
-      FIX_FORWARD_SUBJECT.test(later.subject) ||
-      /\bfollow-up\b|\bamendments?\b|\bregression\b/iu.test(text);
-    if (!looksLikeFix) continue;
-    if (
-      STACK_SLICE.test(later.subject) &&
-      !/^(fix|revert|hotfix)\b/iu.test(later.subject)
-    )
-      continue;
-    for (const originPr of refs) {
-      const origin = byPr.get(originPr);
-      if (!origin) continue;
-      const hours = (later.ts - origin.ts) / 3600;
-      if (hours <= 0 || hours > windowHours) continue;
-      found.push({
-        originPr,
-        fixPr: later.pr,
-        hours: Number(hours.toFixed(1)),
-        kind: /^revert\b/iu.test(later.subject) ? 'revert' : 'fix-forward',
-      });
-    }
-  }
-  return found;
-}
-
-/**
  * @param {{
  *   pr: number,
  *   mergeSha: string,
  *   mergedAt: string,
  *   builderFamily?: string,
  *   reviews?: Array<ReturnType<typeof parsePostMergeReview>>,
- *   fixForwards?: Array<{ originPr: number }>,
+ *   fixForwards?: Array<{ originPr: number, strength?: 'confirmed' | 'possible' }>,
  *   reverted?: boolean,
  *   nowMs?: number,
  *   commentsFetchFailed?: boolean,
@@ -263,22 +226,26 @@ export function classifyMerge(input) {
   const cleanReview = qualifying.find(
     review => !review.realIssue && review.verdict === 'APPROVE'
   );
-  const forwarded = (input.fixForwards ?? []).some(
-    row => row.originPr === input.pr
+  const confirmedForward = (input.fixForwards ?? []).some(
+    row => row.originPr === input.pr && row.strength === 'confirmed'
+  );
+  const possibleForward = (input.fixForwards ?? []).some(
+    row => row.originPr === input.pr && row.strength === 'possible'
   );
   const hasQualifyingReview = qualifying.length > 0;
-  if (input.reverted || forwarded || issueReview) {
+  if (input.reverted || confirmedForward || issueReview) {
     return {
       pr: input.pr,
       verdict: 'unclean',
       reason: input.reverted
         ? 'reverted'
-        : forwarded
+        : confirmedForward
           ? 'fix-forward'
           : 'review-found-issue',
       maturesAt,
       mature,
       hasQualifyingReview,
+      possibleFixForward: possibleForward,
       review: issueReview ?? cleanReview ?? qualifying[0] ?? null,
     };
   }
@@ -293,6 +260,7 @@ export function classifyMerge(input) {
         maturesAt,
         mature,
         hasQualifyingReview,
+        possibleFixForward: possibleForward,
         review: null,
       };
     }
@@ -304,6 +272,7 @@ export function classifyMerge(input) {
         maturesAt,
         mature,
         hasQualifyingReview,
+        possibleFixForward: possibleForward,
         review: null,
       };
     }
@@ -316,6 +285,7 @@ export function classifyMerge(input) {
       maturesAt,
       mature,
       hasQualifyingReview,
+      possibleFixForward: possibleForward,
       review: null,
     };
   }
@@ -327,6 +297,7 @@ export function classifyMerge(input) {
       maturesAt,
       mature,
       hasQualifyingReview,
+      possibleFixForward: possibleForward,
       review: cleanReview,
     };
   }
@@ -337,6 +308,7 @@ export function classifyMerge(input) {
     maturesAt,
     mature,
     hasQualifyingReview,
+    possibleFixForward: possibleForward,
     review: cleanReview,
   };
 }
@@ -358,6 +330,7 @@ export function summarizeWindow(rows, hours, nowMs = Date.now()) {
   ).length;
   const clean = rows.filter(row => row.verdict === 'clean').length;
   const unclean = rows.filter(row => row.verdict === 'unclean').length;
+  const possibleNotClean = rows.filter(row => row.possibleFixForward).length;
   const commentsUnavailable = rows.filter(
     row =>
       row.verdict === 'unverified' && row.reason === 'comments-fetch-failed'
@@ -384,6 +357,7 @@ export function summarizeWindow(rows, hours, nowMs = Date.now()) {
       matured === 0 ? null : Number((reviewed / matured).toFixed(4)),
     clean,
     knownNotClean,
+    possibleNotClean,
     unclean: knownNotClean,
     unreviewed,
     withoutPostMergeReview,
@@ -461,6 +435,7 @@ export function buildReport({ merges, nowMs }) {
         maturesAt: row.maturesAt,
         mature: row.mature,
         hasQualifyingReview: row.hasQualifyingReview ?? false,
+        possibleFixForward: row.possibleFixForward ?? false,
       })),
   };
 }

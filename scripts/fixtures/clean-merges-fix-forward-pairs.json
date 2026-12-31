@@ -1,0 +1,123 @@
+{
+  "schema": "jovie-clean-merges-fix-forward-fixtures/v1",
+  "description": "Hand-labeled repair links from the 552-merge cost cohort (Dec 24–28 UTC). expectedStrength: confirmed | possible | null (spurious).",
+  "pairs": [
+    {
+      "id": "30087-30101",
+      "originPr": 30087,
+      "laterPr": 30101,
+      "laterSubject": "fix(e2e): hold the live checkout check to the account's signup-day price (JOV-9826)",
+      "laterBody": "How: assertProdCertCheckoutEntry uses the walk's own price table from #30087.",
+      "expectedStrength": "confirmed",
+      "label": "real"
+    },
+    {
+      "id": "30017-30101",
+      "originPr": 30017,
+      "laterPr": 30101,
+      "laterSubject": "fix(e2e): hold the live checkout check to the account's signup-day price (JOV-9826)",
+      "laterBody": "Since #30017 the product keeps artists at the price they signed up at, so the page rightly shows $12.",
+      "expectedStrength": "confirmed",
+      "label": "real"
+    },
+    {
+      "id": "30012-30017",
+      "originPr": 30012,
+      "laterPr": 30017,
+      "laterSubject": "fix(billing): golden-path charge the price an artist signed up at (JOV-18221)",
+      "laterBody": "Also carries the same two small edits as #30012, because the Storybook matrix fails on main without them.",
+      "expectedStrength": "confirmed",
+      "label": "real"
+    },
+    {
+      "id": "30008-30011",
+      "originPr": 30008,
+      "laterPr": 30011,
+      "laterSubject": "fix(billing): track one subscription receipt per paid invoice (JOV-18202)",
+      "laterBody": "Also fixes a check that has failed since #30008 on any PR that runs the full Storybook set.",
+      "expectedStrength": "confirmed",
+      "label": "real"
+    },
+    {
+      "id": "29719-29761",
+      "originPr": 29719,
+      "laterPr": 29761,
+      "laterSubject": "fix(ci): run the Storybook spec selector from the base branch (JOV-18056)",
+      "laterBody": "Before: Jovie#29719 added a Source Validation step that runs storybook-pr-specs.mjs from the PR checkout.",
+      "expectedStrength": "confirmed",
+      "label": "real"
+    },
+    {
+      "id": "29537-29651",
+      "originPr": 29537,
+      "laterPr": 29651,
+      "laterSubject": "fix(ci): point the homepage picture comment at the approved refresh (JOV-17939)",
+      "laterBody": "Follow-up to JovieInc/Jovie#29537. When a PR changes the homepage picture, Design Match comments with the next steps.",
+      "expectedStrength": "confirmed",
+      "label": "real"
+    },
+    {
+      "id": "29973-30021",
+      "originPr": 29973,
+      "laterPr": 30021,
+      "laterSubject": "fix(ci): stop failing older pull requests, and report a stopped release at once (JOV-17681)",
+      "laterBody": "#29973 added a step to setup-playwright, so older web branches failed with Index was out of range after their tests passed.",
+      "expectedStrength": "possible",
+      "label": "possible"
+    },
+    {
+      "id": "30014-30021",
+      "originPr": 30014,
+      "laterPr": 30021,
+      "laterSubject": "fix(ci): stop failing older pull requests, and report a stopped release at once (JOV-17681)",
+      "laterBody": "New scripts: the packaging check (#30014) and the signup walk skip with a notice when neither the branch nor its base has the script.",
+      "expectedStrength": "possible",
+      "label": "possible"
+    },
+    {
+      "id": "30024-30021",
+      "originPr": 30024,
+      "laterPr": 30021,
+      "laterSubject": "fix(ci): stop failing older pull requests, and report a stopped release at once (JOV-17681)",
+      "laterBody": "Before: jov.ie stayed on one version while main moved 31 merges ahead. Eight staging releases failed on one outdated button size.",
+      "expectedStrength": null,
+      "label": "spurious"
+    },
+    {
+      "id": "30036-30021",
+      "originPr": 30036,
+      "laterPr": 30021,
+      "laterSubject": "fix(ci): stop failing older pull requests, and report a stopped release at once (JOV-17681)",
+      "laterBody": "After: the first failed release opens one repair issue that names the check and how far jov.ie is behind.",
+      "expectedStrength": null,
+      "label": "spurious"
+    },
+    {
+      "id": "29820-29814",
+      "originPr": 29820,
+      "laterPr": 29814,
+      "laterSubject": "fix(shell): hide unpinned sidebar and keep updates clear of panel actions (JOV-16959)",
+      "laterBody": "- JOV-18106. The claim link in the December 25 entry from #29820 matched the placeholder detector twice.",
+      "expectedStrength": null,
+      "label": "spurious"
+    },
+    {
+      "id": "29741-29814",
+      "originPr": 29741,
+      "laterPr": 29814,
+      "laterSubject": "fix(shell): hide unpinned sidebar and keep updates clear of panel actions (JOV-16959)",
+      "laterBody": "- JOV-18093. #29741 moved Music inside the Home swipe pane. In the upgrade preview its negative margins overflowed the parent.",
+      "expectedStrength": null,
+      "label": "spurious"
+    },
+    {
+      "id": "29730-29721",
+      "originPr": 29730,
+      "laterPr": 29721,
+      "laterSubject": "fix(resolver): keep a slow MusicBrainz url-rel instead of dropping it",
+      "laterBody": "<!-- pr-open-target: JovieInc/Jovie#29721 --> Failing command: smart-link-eval baseline.",
+      "expectedStrength": null,
+      "label": "spurious"
+    }
+  ]
+}

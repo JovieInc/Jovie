@@ -172,6 +172,7 @@ test('a 72h fix-forward makes the origin unclean immediately', () => {
   ];
   const forwards = findFixForwards(merges);
   assert.equal(forwards[0].originPr, 30278);
+  assert.equal(forwards[0].strength, 'confirmed');
   const row = classifyMerge({
     pr: 30278,
     mergeSha: 'a8509a387647',
