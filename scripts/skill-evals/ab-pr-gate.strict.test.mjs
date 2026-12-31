@@ -13,7 +13,10 @@ import {
   loadFixedTasks,
 } from './ab-blind.mjs';
 import { gateDecision } from './ab-pr-gate.mjs';
-import { AB_GATE_ARCHIVE_PATHS } from './ab-pr-gate-policy.mjs';
+import {
+  AB_GATE_ARCHIVE_PATHS,
+  AB_GATE_HEAD_BOOTSTRAP_PATHS,
+} from './ab-pr-gate-policy.mjs';
 import { validateTrustedAbReceipt } from './ab-receipt.mjs';
 
 test('strict gate fails pasted #30292 mock markers', () => {
@@ -323,7 +326,7 @@ test('PR Size Guard materializes AB policy only via base git archive', () => {
     'Materialize trusted skill/rule A/B gate policy'
   );
   assert.ok(start >= 0);
-  const block = workflow.slice(start, start + 1600);
+  const block = workflow.slice(start, start + 2600);
   assert.match(
     block,
     /git archive "\$PR_BASE_SHA"/,
@@ -339,6 +342,17 @@ test('PR Size Guard materializes AB policy only via base git archive', () => {
     /policy_root="\$GITHUB_WORKSPACE"/,
     'must not fall back to PR head checkout for policy root'
   );
+  assert.match(
+    block,
+    /ab-ci-relay-emulator\.mjs/,
+    'must allowlist head overlay for CI relay emulator bootstrap'
+  );
+  for (const path of AB_GATE_HEAD_BOOTSTRAP_PATHS) {
+    assert.ok(
+      block.includes(path),
+      `pr-size-guard bootstrap overlay missing ${path}; keep in sync with ab-pr-gate-policy.mjs`
+    );
+  }
   assert.match(
     block,
     /trusted_writer=/,
