@@ -107,7 +107,7 @@ import design_gate  # noqa: E402  (IA-first admission for UI and landing work)
 import qualification_guard  # noqa: E402
 import dependency_diff  # noqa: E402  (immutable dependency-version chore evidence)
 import binding_turns, bindings, issue_turns, ledger_read  # noqa: E401,E402  (extra Linear team -> repo bindings, e.g. LYB)
-import binding_refill, pr_wip, pool_feed  # noqa: E401,E402  (Backlog -> Todo refill per extra binding; per-producer PR WIP cap; seat-based feed)
+import binding_refill, pr_wip, pool_feed, release_closure  # noqa: E401,E402  (WIP cap; seat feed; release runtime closure)
 import priority_admission  # noqa: E402  (Urgent/Summer-ranked admission, Todo WIP sanity, claim rank; JOV-7073)
 import macos_pool  # noqa: E402  (shared hosted-macOS pool: measure, record, gate LYB iOS intake)
 import decompose_pass  # noqa: E402  (standing epic decomposition when Todo < half target)
@@ -224,7 +224,7 @@ RELEASE_EXTRAS = ["scripts/shipping_origin.py", "scripts/hostops/install-lane-ho
                   "scripts/lib/wins-measure/classify.mjs", "scripts/lib/ci-pin-bump.mjs",
                   "scripts/tests/repair_customer_decision_cases.py", "scripts/lib/daily-changelog-evidence.mjs", "scripts/lib/daily-changelog-publication.mjs", "scripts/lib/daily-changelog-receipts.mjs", "scripts/lib/daily-changelog.mjs", "scripts/lib/changelog-filter-rules.mjs", "scripts/lib/merge-group-member-policy.mjs",
                   "scripts/lib/pr-size-exclusions.mjs",
-                  "scripts/lib/product-lane-classifier.mjs",
+                  "scripts/lib/product-lane-classifier.mjs", "scripts/lib/ci-pr-class.mjs", "scripts/lib/pr-lanes.mjs", "scripts/lib/marketing-fast-track.mjs", "scripts/lib/admission-hold-labels.json", "scripts/quota-deferred-heads.mjs",
                   "scripts/lib/pr-size-guard-policy.mjs", "scripts/lib/repo-hygiene-limits.mjs",
                   "scripts/lib/pre-land-changelog.mjs", "scripts/version-fanout-guard.mjs", "scripts/drain-pr-queue.sh", "scripts/ci-merge-queue-check.mjs",
                   "scripts/merge-queue-backend.mjs", "scripts/lib/merge-queue-guard.mjs", "scripts/lib/ruleset-drift-report.mjs",
@@ -10686,7 +10686,7 @@ def release_paths(repo: Path, revision: str) -> list[str]:
     ops/registry/third-party-grants.jsonl on 2026-10-28) made every later update refuse with
     release-bundle-incomplete for good, because the old updater could never install the release
     that no longer lists it. Missing extras and tests drop out of the bundle; scripts/lanes is mandatory."""
-    wanted = sorted({"scripts/lanes", *RELEASE_EXTRAS, *LANE_TESTS})
+    wanted = sorted({"scripts/lanes", *RELEASE_EXTRAS, *LANE_TESTS, *release_closure.referenced_runtime_files(repo)})
     listing = subprocess.run(["git", "ls-tree", "--name-only", revision, "--", *wanted], cwd=repo,
                              capture_output=True, text=True)
     present = set(listing.stdout.splitlines())

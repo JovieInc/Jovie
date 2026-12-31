@@ -19,6 +19,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts" / "lanes"))
+import release_closure  # noqa: E402  (release runtime closure; JOV-18537)
 
 
 def release_lists(path=ROOT / "scripts/lanes/lane_runner.py"):
@@ -83,6 +85,45 @@ print(json.dumps({"imported": len(paths)}))
         self.assertIn("scripts/tests/test_release_fixtures.py", tests)
         self.assertEqual(unshipped_fixtures(extras, tests), [],
                          "add the fixture to RELEASE_EXTRAS in scripts/lanes/lane_runner.py")
+
+    def test_lane_runtime_files_ship_in_the_release(self):
+        # JOV-18537: the merge-group release omitted ci-pr-class.mjs, so Cap B
+        # fail-closed and the heartbeat fixture still counted against the cap.
+        _tests, extras = release_lists()
+        self.assertEqual(
+            release_closure.unstaged_runtime_files(ROOT, extras),
+            [],
+            "stage every runtime file the lanes sources load",
+        )
+        for name in (
+            "scripts/lib/ci-pr-class.mjs",
+            "scripts/lib/pr-lanes.mjs",
+            "scripts/lib/marketing-fast-track.mjs",
+        ):
+            self.assertIn(name, extras)
+
+    def test_the_check_names_a_runtime_file_the_release_left_out(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            lanes = root / "scripts" / "lanes"
+            lanes.mkdir(parents=True)
+            (lanes / "ci_pr_class.py").write_text(
+                'CLASSIFIER = Path(__file__).resolve().parents[1] / "lib" / "ci-pr-class.mjs"\n'
+            )
+            lib = root / "scripts" / "lib"
+            lib.mkdir(parents=True)
+            (lib / "ci-pr-class.mjs").write_text("import './pr-lanes.mjs';\n")
+            (lib / "pr-lanes.mjs").write_text("export const LANES = {};\n")
+            self.assertEqual(
+                release_closure.unstaged_runtime_files(root, []),
+                ["scripts/lib/ci-pr-class.mjs", "scripts/lib/pr-lanes.mjs"],
+            )
+            self.assertEqual(
+                release_closure.unstaged_runtime_files(
+                    root, ["scripts/lib/ci-pr-class.mjs", "scripts/lib/pr-lanes.mjs"]
+                ),
+                [],
+            )
 
     def test_the_check_names_an_unshipped_fixture_and_a_bare_directory(self):
         fixtures = "scripts/tests/" "fixtures"  # split so this file doesn't match its own check
