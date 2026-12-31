@@ -400,6 +400,9 @@ describe('synthetic monitoring workflow parser', () => {
       'Run Layer A Auth UI Canary (JOV-2446)'
     );
     expect(authUi).toContain('steps.production-target.outputs.deployment_url');
+    expect(authUi).toContain(
+      'VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}'
+    );
     expect(authUi).not.toContain('PLAYWRIGHT_TEST_BASE_URL: https://jov.ie');
     expect(workflow).toContain(
       'Canonical host identity smoke (minimal jov.ie)'

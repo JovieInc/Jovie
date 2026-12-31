@@ -986,11 +986,17 @@ jobs:
         working-directory: apps/web
         env:
           ALIAS_TRAFFIC_SHA: ${{ needs.authorize-production.outputs.expected_sha }}
+          EXPECTED_COMMIT_SHA: ${{ needs.authorize-production.outputs.expected_sha }}
           RELEASE_BROWSER_TRAFFIC_DEPLOYMENT_ID: ${{ needs.production-release.outputs.production_deployment_id }}
           PRODUCTION_DEPLOYMENT_URL_B64: ${{ needs.production-release.outputs.production_deployment_url_b64 }}
+          PLAYWRIGHT_VERCEL_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
           CI: 'true'
         run: |
           set -euo pipefail
+          if [ -z "${PLAYWRIGHT_VERCEL_BYPASS_SECRET:-}" ]; then
+            echo "::error::Protected-origin credentials are required before production alias budgets on the exact promoted deployment."
+            exit 1
+          fi
           production_deployment_url="$(printf '%s' "$PRODUCTION_DEPLOYMENT_URL_B64" | base64 --decode)" || {
             echo "::error::Exact promoted production deployment URL is missing for the alias gate."
             exit 1

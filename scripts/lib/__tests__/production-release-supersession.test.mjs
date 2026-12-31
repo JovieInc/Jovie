@@ -440,7 +440,7 @@ describe('public-profile alias graduation policy', () => {
           CRON_SECRET: 'fixture-cron-secret',
           ALIAS_GUARD_ARGUMENTS: join(fixture.root, 'arguments'),
           ALIAS_GUARD_EXIT: String(exit),
-          EXPECTED_COMMIT_SHA: staging ? EXPECTED_SHA : '',
+          EXPECTED_COMMIT_SHA: EXPECTED_SHA,
           ALIAS_TRAFFIC_SHA: staging ? '' : EXPECTED_SHA,
           DOPPLER_TOKEN: staging ? 'fixture-doppler' : '',
           // Never let a developer's real key file a ticket from this test.
