@@ -412,7 +412,7 @@ describe('PR freshness classification', () => {
 });
 
 describe('check summarization', () => {
-  it('uses the successful duplicate required context to tolerate cancelled zombie checks', () => {
+  it('treats a newer cancelled required context as non-green even when an older run succeeded', () => {
     const result = summarizeChecks([
       {
         name: 'PR Ready',
@@ -440,7 +440,7 @@ describe('check summarization', () => {
 
     expect(
       result.required.find(check => check.name === 'CI / PR Ready').state
-    ).toBe('SUCCESS');
+    ).toBe('CANCELLED');
   });
 });
 

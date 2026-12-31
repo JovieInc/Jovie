@@ -126,6 +126,26 @@ describe('requiredChecksSettledGreen', () => {
       ])
     ).toBe(true);
   });
+
+  it('rejects a cancelled required check when it is the newest attempt', () => {
+    const required = checks().map(check =>
+      check.name === 'PR Size Guard'
+        ? {
+            ...check,
+            conclusion: 'CANCELLED',
+            completedAt: '2026-12-31T19:24:00.000Z',
+          }
+        : check
+    );
+    required.push({
+      __typename: 'CheckRun',
+      name: 'PR Size Guard',
+      status: 'COMPLETED',
+      conclusion: 'SUCCESS',
+      completedAt: '2026-12-31T19:10:00.000Z',
+    });
+    expect(requiredChecksSettledGreen(required)).toBe(false);
+  });
 });
 
 describe('reusable exact eligibility gate', () => {

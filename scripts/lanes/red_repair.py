@@ -42,7 +42,7 @@ GH_BIN = "gh"
 ACTIVE_COMMIT_S = 60 * 60
 INFRA_PEERS = 5
 INFRA_WINDOW_S = 30 * 60
-RED_CHECK_STATES = frozenset({"FAILURE", "TIMED_OUT", "STARTUP_FAILURE", "ERROR"})
+RED_CHECK_STATES = frozenset({"FAILURE", "TIMED_OUT", "STARTUP_FAILURE", "ERROR", "CANCELLED"})
 # Advisory checks that never gate a merge: their red (Tently's provider was down all night on
 # 2026-11-01, ~100 PRs got lane-fix-red) is no repair signal.
 NON_REQUIRED_CHECKS = frozenset({"tently"})
