@@ -59,6 +59,7 @@ import checkout_capacity  # noqa: E402
 import checkout_recovery  # noqa: E402
 import git_housekeeping  # noqa: E402  (detached git maintenance vs cleanup)
 import fleet_gate_emitter  # noqa: E402
+import agents_kill_switch  # noqa: E402
 import doctor  # noqa: E402  (sibling module of the release)
 import execution_attempt  # noqa: E402
 import file_overlap  # noqa: E402
@@ -4491,6 +4492,7 @@ def fix_now(host: Host) -> int:
                            run_attempt=run_attempt, red_at=red_at, reason="no-free-slot")
             path.unlink(missing_ok=True)
             continue
+        if agents_kill_switch.agents_stopped(): record_red_row(host.state, status="no-slot", pr=pr, sha=sha, run_id=run_id, run_attempt=run_attempt, red_at=red_at, reason="agents-stopped"); path.unlink(missing_ok=True); continue
         subprocess.Popen([sys.executable, str(Path(__file__)), "worker", "--provider", provider],
                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                          start_new_session=True, **lifecycle.spawn_kwargs())
@@ -6591,7 +6593,6 @@ def repair_checks_census(contexts: dict) -> tuple:
             raise ValueError("repair-check-state-counts-incomplete")
         states.append({name: count for name, count in grouped.items() if count})
     return (*counts, *states)
-
 
 
 def repair_negative_census_snapshot(pr: dict, live: dict) -> tuple:
@@ -9303,6 +9304,7 @@ def reserved_binding_pass(host: Host, name: str, spec: dict) -> int:
 
 
 def worker(host: Host, name: str) -> int:
+    if agents_kill_switch.agents_stopped(): return 0
     spec = load_providers()[name]
     limit = host.slots(name, spec.get("slots", 1))
     if not spec.get("enabled", True):
@@ -11715,7 +11717,5 @@ def main(argv: list[str] | None = None) -> int:
     except lifecycle.AdmissionHeld as error:
         print(f"lifecycle admission held: {error}", file=sys.stderr)
         return 75
-
-
 if __name__ == "__main__":
     sys.exit(main())

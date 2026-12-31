@@ -873,6 +873,9 @@ def record_failure(state: Path, identifier: str, count: int) -> None:
 
 def drain(host, lane, config: dict | None = None, run=lifecycle.run) -> dict:
     """One job at a time per host (flock); stops when the queue, the budget or the proposer is out."""
+    import agents_kill_switch
+    if agents_kill_switch.agents_stopped():
+        return {"status": "agents-stopped"}
     config = config or load_config()
     lock = lane.Locked(host.state / "reason.lock", blocking=False)
     if not lock.held:

@@ -896,7 +896,7 @@ def resolve_ci_pr(payload: dict, sh=run) -> dict:
 RATE_LIMIT_HELPER = HERE.parent / "lib" / "github-rate-limit.mjs"
 # A quota-red run is re-run (its quota-sensitive steps wait out the reset) up to this attempt;
 # past it the failure is queued as ordinary repair work so a PR never sits red without an owner.
-INFRA_RERUN_MAX_ATTEMPT = 4
+INFRA_RERUN_MAX_ATTEMPT = 3  # self-heal stays at the 3-attempt cap
 RUNNER_EXIT = re.compile(r"##\[error\]Process completed with exit code \d+\.")
 
 

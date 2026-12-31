@@ -5,6 +5,7 @@ import { getFounderAlertEmail } from '../email/templates/founder-alert';
 import { env } from '../env-server';
 import type { copy } from './contract';
 import { founderEmail } from './data';
+import { founderAlertMayText } from './sms-policy';
 
 type Alert = ReturnType<typeof copy>;
 
@@ -12,6 +13,8 @@ type Alert = ReturnType<typeof copy>;
 export type Outcome = { sent: boolean; refused?: boolean; why?: string };
 
 export async function text(alert: Alert): Promise<Outcome> {
+  if (!founderAlertMayText(alert.kind))
+    return { sent: false, refused: true, why: 'text: sms class' };
   const body = JSON.stringify(alert);
   const headers = customerVoiceSignatureHeaders(body, undefined, alert.schema);
   if (!headers['x-jovie-customer-voice-signature'])

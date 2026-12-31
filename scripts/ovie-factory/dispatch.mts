@@ -162,6 +162,10 @@ export async function dispatch(
   }));
   let complete = false;
   let scanned = false;
+  if (process.env.JOVIE_AGENTS_STOPPED === '1') {
+    write('agents stopped: JOVIE_AGENTS_STOPPED=1\n');
+    return;
+  }
   try {
     const issues = await scan(client);
     scanned = true;

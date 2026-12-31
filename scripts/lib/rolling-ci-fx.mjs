@@ -11,6 +11,7 @@ import {
 import { dirname, join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { buildAffectedTestPlan } from '../run-affected-tests.mjs';
+import { agentsStopped } from './agents-kill-switch.mjs';
 import {
   MIN_CHANGED_LINE_COVERAGE,
   planChangedLineCoverage,
@@ -96,17 +97,14 @@ const CREATE_HOSTED_COMMIT_MUTATION = `mutation HostedCiRepair($input: CreateCom
     commit { oid url }
   }
 }`;
-
 function sha256(value) {
   return createHash('sha256').update(value).digest('hex');
 }
-
 function assertExactSha(value, name) {
   if (!/^[0-9a-f]{40}$/.test(String(value ?? ''))) {
     throw new Error(`${name} must be an exact lowercase SHA`);
   }
 }
-
 function assertPositiveInteger(value, name) {
   if (!Number.isInteger(value) || value < 1) {
     throw new Error(`${name} must be a positive integer`);
@@ -1634,6 +1632,8 @@ export async function listCursorAgents(input = {}) {
 
 /** @param {Record<string, any>} [input] */
 export async function launchCursorAgent(input = {}) {
+  if (agentsStopped())
+    throw new Error('agents stopped: JOVIE_AGENTS_STOPPED=1');
   const { request, cursorApiKey, fetchImpl = fetch } = input;
   const response = await fetchImpl(CURSOR_AGENTS_URL, {
     method: 'POST',

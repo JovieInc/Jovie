@@ -28,6 +28,9 @@ def schedule_tick(host, lane, spawn=None) -> dict:
     """Request the existing queue check without making code dispatch wait on Linear."""
     if os.environ.get("LANES_SELFTEST") or os.environ.get("LANES_EXECUTION_BACKEND") == "local-test":
         return {"status": "selftest-skipped"}
+    import agents_kill_switch
+    if agents_kill_switch.agents_stopped():
+        return {"status": "agents-stopped"}
     probe = lane.Locked(host.state / "reason.lock", blocking=False)
     try:
         if not probe.held:
@@ -42,6 +45,9 @@ def schedule_tick(host, lane, spawn=None) -> dict:
 
 def tick(host, lane, linear_factory, config: dict, *, queued_jobs, spawn, queue_refresh=False) -> dict:
     """Dispatch hook: a queued job starts a detached drain unless one is already running."""
+    import agents_kill_switch
+    if agents_kill_switch.agents_stopped():
+        return {"status": "agents-stopped"}
     # Refresh before probing an active drain: it either observes this shared cache
     # next, or has exited by the post-refresh probe and a replacement can start.
     if queue_refresh:
