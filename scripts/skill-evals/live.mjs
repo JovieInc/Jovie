@@ -29,6 +29,8 @@ import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { routeFor, usdFor } from '../output-quality/judge-core.mjs';
 import { collectCatalogVisibleSkills } from '../skill-catalog.mjs';
+import { firstAttemptSummary } from './first-attempt.mjs';
+import { checkOutcome } from './outcomes.mjs';
 import { loadCases } from './route.mjs';
 
 export const RECEIPT_SCHEMA = 'jovie-skill-eval-receipt/v1';
@@ -42,7 +44,7 @@ function validateRepeats(repeats) {
   }
 }
 
-export function summarizePairs(results) {
+export function summarizePairs(results, tasks = []) {
   const count = variant => results.filter(row => row[variant].pass).length;
   const withSkill = count('with');
   const withoutSkill = count('without');
@@ -54,6 +56,7 @@ export function summarizePairs(results) {
   const noiseBand = Math.min(0.25, 1 / pairs);
   return {
     summary: {
+      ...firstAttemptSummary(tasks, results),
       with: withSkill / pairs,
       without: withoutSkill / pairs,
       lift,
@@ -119,15 +122,20 @@ export function buildPrompt({ task, skillText }) {
 /**
  * Grade one answer. skillInvoked rules belong to the routing eval and are
  * skipped here.
- * @param {{ text: string }} run
+ * @param {{ text: unknown, error?: string }} run
  * @param {Array<Record<string, any>>} expect
  */
 export function grade(run, expect) {
   const checks = [];
+  if (run?.error || typeof run?.text !== 'string' || !run.text.trim()) {
+    return { pass: false, checks: [{ ok: false, reason: 'missing-answer' }] };
+  }
   const lower = run.text.toLowerCase();
   for (const rule of expect) {
     if ('skillInvoked' in rule) {
       continue;
+    } else if ('outcome' in rule) {
+      checks.push({ rule, ...checkOutcome(rule.outcome, run.text) });
     } else if ('includes' in rule) {
       checks.push({ rule, ok: lower.includes(rule.includes.toLowerCase()) });
     } else if ('excludes' in rule) {
@@ -214,7 +222,7 @@ export async function evaluateSkill({
       results.push(row);
     }
   }
-  const { summary, verdict } = summarizePairs(results);
+  const { summary, verdict } = summarizePairs(results, tasks);
   const errors = results.flatMap(r =>
     ['with', 'without']
       .filter(variant => r[variant].error)
@@ -225,7 +233,7 @@ export async function evaluateSkill({
   );
   return {
     schema: RECEIPT_SCHEMA,
-    status: 'executed',
+    status: errors.length ? 'incomplete' : 'executed',
     skill,
     route: ROUTE_ID,
     model,

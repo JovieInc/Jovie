@@ -16,6 +16,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { firstAttemptSummary, outcomeDomain } from './first-attempt.mjs';
 import {
   grade,
   pickModel,
@@ -83,7 +84,8 @@ export function armMapping({ taskId, attempt, seed = 0 }) {
 }
 
 function armPass(row, armKey, textArm) {
-  return row.mapping[armKey] === textArm && row.arms[armKey]?.pass === true;
+  const arm = row.arms[armKey];
+  return row.mapping[armKey] === textArm && arm?.pass === true && !arm.error;
 }
 
 export function scoreRow(row) {
@@ -138,7 +140,18 @@ export function decideFromResults({ results, tasks }) {
     const scoreA = taskGradesA ? taskPassesA / taskGradesA : 0;
     const scoreB = taskGradesB ? taskPassesB / taskGradesB : 0;
     taskScores.push({ id, kind, scoreA, scoreB });
-    if (RED_KINDS.has(kind) && scoreB + 1e-9 < scoreA) {
+    const outcome = outcomeDomain(tasksById.get(id));
+    const first = outcome && rows.find(row => row.attempt === 1);
+    const scores = first && scoreRow(first);
+    if (scores && scores.b < scores.a) {
+      regressions.push({
+        id,
+        kind,
+        attempt: 1,
+        scoreA: scores.a,
+        scoreB: scores.b,
+      });
+    } else if ((RED_KINDS.has(kind) || outcome) && scoreB + 1e-9 < scoreA) {
       regressions.push({ id, kind, scoreA, scoreB });
     }
   }
@@ -157,7 +170,13 @@ export function decideFromResults({ results, tasks }) {
   const scoreA = aGrades ? aPasses / aGrades : 0;
   const scoreB = bGrades ? bPasses / bGrades : 0;
   return {
-    summary: { lift, noiseBand, scoreA, scoreB },
+    summary: {
+      lift,
+      noiseBand,
+      scoreA,
+      scoreB,
+      ...firstAttemptSummary(tasks, results, scoreRow),
+    },
     taskScores,
     regressions,
     verdict,
@@ -223,7 +242,9 @@ export async function evaluateBlindAb({
       ]) {
         const contextText = variant === 'A' ? textA : textB;
         const prompt = buildBlindContextPrompt({
-          task: task.prompt,
+          task: task.fixture
+            ? `${task.prompt}\n\nTest fixture:\n${task.fixture}`
+            : task.prompt,
           contextText,
           armLabel: armKey === 'armOne' ? 'arm-one' : 'arm-two',
         });
@@ -255,7 +276,7 @@ export async function evaluateBlindAb({
   );
   return {
     schema: AB_RECEIPT_SCHEMA,
-    status: 'executed',
+    status: errors.length ? 'incomplete' : 'executed',
     issue: 'JOV-18435',
     scope,
     route: ROUTE_ID,
@@ -384,6 +405,12 @@ async function main(argv) {
   }
   const { verdict } = receipt;
   const summary = 'summary' in receipt ? receipt.summary : undefined;
+  const first = summary?.firstAttempt;
+  if (first && 'errors' in receipt && !receipt.errors.length) {
+    console.log(
+      `[ab-blind] First attempts on outcome tasks: A ${first.A.passed}/${first.eligible}, B ${first.B.passed}/${first.eligible}`
+    );
+  }
   const line = `A/B ${scope}: A=${summary?.scoreA ?? 'n/a'} B=${summary?.scoreB ?? 'n/a'} lift=${summary?.lift ?? 'n/a'} → ${verdict}`;
   if (verdict === 'ship-candidate') console.log(`[ab-blind] ${line}`);
   else if (
