@@ -377,6 +377,7 @@
       "prefixes": ["apps/web/app/app/"],
       "files": [],
       "tests": [
+        "apps/web/components/organisms/AppShellFrameDedupe.placeholder.test.tsx",
         "apps/web/tests/components/dashboard/DashboardNav.interaction.test.tsx",
         "apps/web/tests/components/dashboard/LinkActions.click.test.tsx",
         "apps/web/tests/components/dashboard/LinkActions.keyboard.test.tsx",
@@ -403,7 +404,7 @@
         "apps/web/tests/components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleaseRow.columns.test.tsx"
       ],
       "invariants": [],
-      "revision": 1
+      "revision": 2
     },
     {
       "id": "profiles",
