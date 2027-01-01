@@ -7,6 +7,10 @@ export const REGISTRY_SCHEMA = 'jovie.factory-ratchets/v1';
 export const REGISTRY_PATH = '.github/factory/ratchets.json';
 export const EMIT_PATH = 'docs/metrics/factory-ratchets-latest.json';
 export const NAMED_METRICS_PATH = 'docs/metrics/factory-named-metrics.json';
+export const COST_METRICS_PATH = 'docs/metrics/factory-cost-metrics.json';
+export const HARNESS_LOCK_IN_PATH = 'docs/metrics/factory-harness-lock-in.json';
+export const HARNESS_LOCK_IN_ID = 'harness-lock-in-rows';
+export const CANDIDATES_PATH = '.github/factory/ratchet-candidates.json';
 export const SHIPPING_SLO_LATEST_PATH = 'docs/metrics/shipping-slo-latest.json';
 export const SHIPPING_SLO_BASELINE_PATH =
   'docs/metrics/shipping-slo-baseline.json';
@@ -27,6 +31,7 @@ export const REQUIRED_FIELDS = Object.freeze([
   'lastUpdated',
   'slaMinutes',
   'kind',
+  'lockRule',
 ]);
 
 export const NAMED_METRIC_IDS = Object.freeze([
@@ -43,6 +48,8 @@ export const NAMED_METRIC_IDS = Object.freeze([
   'warn-only-inventory',
 ]);
 
+export { COST_METRIC_IDS } from './factory-cost-ratchets.mjs';
+
 const SKIP_PATH =
   /(?:^|\/)(?:__tests__|fixtures|node_modules)\/|\.(?:test|spec)\.[^/]+$/u;
 
@@ -56,7 +63,8 @@ const EXTRA_RATCHET_PATHS = Object.freeze([
 export function isRatchetPath(path) {
   if (typeof path !== 'string' || path === '' || SKIP_PATH.test(path))
     return false;
-  if (path === REGISTRY_PATH || path === EMIT_PATH) return false;
+  if (path === REGISTRY_PATH || path === EMIT_PATH || path === CANDIDATES_PATH)
+    return false;
   const base = path.split('/').pop() ?? '';
   if (path.endsWith('.json') && /ratchet/iu.test(base)) return true;
   if (

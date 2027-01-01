@@ -1,4 +1,6 @@
-import { dirname, resolve } from 'node:path';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
@@ -6,6 +8,7 @@ import {
   forecastMetric,
   missingForecasts,
 } from '../factory-ratchet-forecast.mjs';
+import { harnessLockInSeed } from '../factory-ratchet-named.mjs';
 import {
   buildRegistry,
   checkRegistry,
@@ -32,6 +35,9 @@ describe('factory ratchet registry', () => {
     ).toBe(true);
     expect(isRatchetPath('scripts/lib/__tests__/foo.ratchet.json')).toBe(false);
     expect(isRatchetPath(REGISTRY_PATH)).toBe(false);
+    expect(isRatchetPath('.github/factory/ratchet-candidates.json')).toBe(
+      false
+    );
   });
 
   it('registers every discovered ratchet on this checkout', () => {
@@ -159,6 +165,35 @@ describe('factory ratchet registry', () => {
     delete registry.entries[0].forecast;
     expect(missingForecasts(registry).join('\n')).toContain(
       'forecast is required'
+    );
+  });
+
+  it('counts an empty harness rows array as zero', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'harness-empty-rows-'));
+    mkdirSync(join(dir, 'docs/metrics'), { recursive: true });
+    writeFileSync(
+      join(dir, 'docs/metrics/factory-harness-lock-in.json'),
+      JSON.stringify({ rows: [], at: '2026-01-01T00:00:00.000Z' })
+    );
+    expect(harnessLockInSeed(dir, '2026-01-01T00:00:00.000Z').current).toBe(0);
+  });
+
+  it('does not raise the harness lock-in ceiling above the prior registry', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'harness-ceiling-'));
+    mkdirSync(join(dir, 'docs/metrics'), { recursive: true });
+    writeFileSync(
+      join(dir, 'docs/metrics/factory-harness-lock-in.json'),
+      JSON.stringify({
+        rows: ['a', 'b', 'c'],
+        lockedCeiling: 9,
+        at: '2026-01-01T00:00:00.000Z',
+      })
+    );
+    const prior = {
+      entries: [{ id: 'harness-lock-in-rows', lockedCeiling: 2 }],
+    };
+    expect(harnessLockInSeed(dir, '2026-01-01T00:00:00.000Z', prior)).toEqual(
+      expect.objectContaining({ current: 3, lockedCeiling: 2 })
     );
   });
 });

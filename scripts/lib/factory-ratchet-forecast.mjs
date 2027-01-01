@@ -139,7 +139,11 @@ export function projectMetric(current, prior, slope, days) {
 }
 
 export function hydrateNamedCurrents(registry, repoRoot, nowMs = Date.now()) {
-  const seeds = namedMetricSeeds(repoRoot, new Date(nowMs).toISOString());
+  const seeds = namedMetricSeeds(
+    repoRoot,
+    new Date(nowMs).toISOString(),
+    registry
+  );
   const byId = new Map(seeds.map(seed => [seed.id, seed]));
   return {
     ...registry,
@@ -265,7 +269,14 @@ export function loadInitiatives(repoRoot) {
 }
 
 export function companyProgress(entries) {
-  const named = (entries ?? []).filter(entry => entry.kind === 'named-metric');
+  const named = (entries ?? []).filter(
+    entry =>
+      entry.kind === 'named-metric' ||
+      entry.kind === 'performance' ||
+      entry.kind === 'reliability' ||
+      entry.kind === 'quality' ||
+      entry.kind === 'marketing'
+  );
   if (named.length === 0) return 0;
   const hits = named.filter(entry => entry.forecast?.verdict === 'hit').length;
   return hits / named.length;
