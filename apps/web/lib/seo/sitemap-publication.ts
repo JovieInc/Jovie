@@ -49,6 +49,14 @@ export const SITEMAP_PUBLISHED_MACHINE_PATHS = [
   '/llms-full.txt',
 ] as const;
 
+/**
+ * Indexable standalone public pages that live outside the marketing route
+ * manifest (for example `app/brand/page.tsx`). Keep this list exact and small.
+ * JOV-16559 / JOV-18212: /brand returns 200 with index,follow and must appear
+ * in the sitemap.
+ */
+export const SITEMAP_PUBLISHED_STANDALONE_PATHS = ['/brand'] as const;
+
 export function isEditorialSitemapPath(path: string): boolean {
   return /^(?:\/blog|\/changelog|\/engineering)(?:\/|$)/.test(path);
 }
@@ -154,6 +162,8 @@ const UNBOUND_COMMERCIAL_HUB_REVISIONS = {
   '/alternatives': '2026-10-23',
   // PR #22726 document-title revision.
   '/integrations': '2026-10-23',
+  // Brand kit page (app/brand); first sitemap inclusion JOV-18212 / JOV-16559.
+  '/brand': '2027-01-01',
 } as const;
 
 /**

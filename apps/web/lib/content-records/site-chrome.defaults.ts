@@ -51,6 +51,7 @@ export const DEFAULT_SITE_CHROME: SiteChrome = {
         title: 'Resources',
         links: [
           { id: 'support', label: 'Support', href: '/support' },
+          { id: 'compare', label: 'Compare', href: '/compare' },
           { id: 'developers', label: 'Developers', href: '/developers' },
           { id: 'download', label: 'Download', href: '/download' },
         ],

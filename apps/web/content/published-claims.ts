@@ -1,5 +1,6 @@
 import type { MarketingCopyClaim } from '@/data/marketing/copy';
 import { COMPARATIVE_CLAIM_RECEIPTS } from './comparative-claims';
+import { FEATURE_FM_CLAIM_RECEIPTS } from './comparisons/feature-fm-claims';
 
 /**
  * Publish-safe evidence receipts for the factual claims on the comparison,
@@ -355,6 +356,7 @@ export const PUBLISHED_CLAIM_RECEIPTS = {
     verifiedAt: '2026-12-26',
     reviewAfter: '2027-03-26',
   },
+  ...FEATURE_FM_CLAIM_RECEIPTS,
   ...COMPARATIVE_CLAIM_RECEIPTS,
 } as const satisfies Readonly<Record<string, PublishedClaimReceipt>>;
 
@@ -462,6 +464,8 @@ export const SCOPED_CLAIM_SURFACE_HASHES = {
     'ff12becb1912d134f04e5f46f9a42e2a32fdfd5a5bd1801a48715369c4559d26',
   '/compare/linkfire':
     'fcde963a6436d3fee979aaaf8c9e2661b6cfeaaa9352932b13559fb2a5705e30',
+  '/compare/feature-fm':
+    'd4d0c24969a31c6fd1f648eae9f768244280bbb7c9cf8eff78bdb6fd14ae801a',
   '/alternatives/linktree':
     'f921a9800b1dde66eb234a14d7bab3b59c52b3bd11f0b490b9d1fddd95be0160',
   '/alternatives/link-in-bio':

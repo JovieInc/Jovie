@@ -204,6 +204,17 @@ describe('PublicPageShell', () => {
     expect(screen.getByRole('link', { name: 'About us' })).toBeInTheDocument();
   });
 
+  it('falls back to default footer columns including /compare (JOV-18212)', () => {
+    render(<PublicPageShell>body</PublicPageShell>);
+    expect(screen.getByRole('link', { name: 'Compare' })).toHaveAttribute(
+      'href',
+      '/compare'
+    );
+    expect(document.querySelector('.mf-copyright')?.textContent).toContain(
+      `© ${new Date().getFullYear()} Jovie Technology Inc.`
+    );
+  });
+
   it('passes footer variant and className through to MarketingFooter', () => {
     render(
       <PublicPageShell

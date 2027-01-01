@@ -12,6 +12,7 @@ import {
   publicationManifest,
   SITEMAP_PUBLISHED_LEGAL_PATHS,
   SITEMAP_PUBLISHED_MACHINE_PATHS,
+  SITEMAP_PUBLISHED_STANDALONE_PATHS,
   type SitemapManifestRoute,
   toContentRevisionDate,
 } from './sitemap-publication';
@@ -55,10 +56,12 @@ describe('investor surfaces in the sitemap', () => {
       ...getExactPublishedMarketingPaths(),
       ...SITEMAP_PUBLISHED_LEGAL_PATHS,
       ...SITEMAP_PUBLISHED_MACHINE_PATHS,
+      ...SITEMAP_PUBLISHED_STANDALONE_PATHS,
     ];
 
     expect(published.length).toBeGreaterThan(0);
     expect(published.filter(path => INVESTOR_PATH.test(path))).toEqual([]);
+    expect(SITEMAP_PUBLISHED_STANDALONE_PATHS).toContain('/brand');
   });
 
   it('keeps no investor route in the marketing manifest at all', () => {

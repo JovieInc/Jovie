@@ -17,10 +17,8 @@ import {
   ROUTE_CAPABILITY_BINDINGS,
   resolvePostExperimentAccess,
 } from '@/data/marketing/featureAvailability';
-import {
-  MARKETING_FOOTER_COLUMNS,
-  MARKETING_NAV_LINKS,
-} from '@/data/marketingNavigation';
+import { MARKETING_FOOTER_COLUMNS } from '@/data/marketingFooterColumns';
+import { MARKETING_NAV_LINKS } from '@/data/marketingNavigation';
 import {
   isNavigableRoute,
   resolveMarketingRoutePolicy,

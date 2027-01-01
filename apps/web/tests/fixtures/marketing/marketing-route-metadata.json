@@ -650,6 +650,33 @@
       "images": ["https://jov.ie/og/compare-linkfire.png"]
     }
   },
+  "compare/feature-fm": {
+    "title": {
+      "absolute": "Jovie vs Feature.fm for indie artists"
+    },
+    "description": "Independent artist releasing on Spotify and Apple Music: compare Jovie and Feature.fm for smart links, bio links, email capture, and pre-release pages.",
+    "alternates": {
+      "canonical": "https://jov.ie/compare/feature-fm"
+    },
+    "openGraph": {
+      "type": "website",
+      "url": "https://jov.ie/compare/feature-fm",
+      "title": "Jovie vs Feature.fm for indie artists",
+      "description": "Independent artist releasing on Spotify and Apple Music: compare Jovie and Feature.fm for smart links, bio links, email capture, and pre-release pages.",
+      "images": [
+        {
+          "url": "https://jov.ie/og/compare-feature-fm.png",
+          "width": 1200,
+          "height": 630,
+          "alt": "Jovie vs Feature.fm for indie artists"
+        }
+      ]
+    },
+    "twitter": {
+      "card": "summary_large_image",
+      "images": ["https://jov.ie/og/compare-feature-fm.png"]
+    }
+  },
   "home": {
     "title": {
       "absolute": "Jovie | Public Profiles and Release Smart Links"
