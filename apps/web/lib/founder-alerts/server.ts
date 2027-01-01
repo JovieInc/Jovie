@@ -20,6 +20,7 @@ import {
   stuckCandidates,
 } from './data';
 import { email, push, text } from './delivery';
+import { founderAlertMayText } from './sms-policy';
 
 /**
  * Long enough for the artist to be saved, short enough that the wait plus one
@@ -154,11 +155,16 @@ async function deliver(entry: Entry) {
         } else if (result.why) why.push(result.why);
         return result;
       };
-      let backup = texts >= 2;
+      const mayText = founderAlertMayText(
+        entry.kind,
+        { headline: alert.headline, lines: alert.lines },
+        entry.facts
+      );
+      let backup = texts >= 2 || !mayText;
       if (!backup) {
         texts++;
         // A refusal is final for this alert. No answer gets one more try.
-        const { refused } = await send('text', text);
+        const { refused } = await send('text', next => text(next, entry.facts));
         backup = Boolean(refused) || texts >= 2;
       }
       if (by !== 'text' && backup) {
@@ -270,10 +276,17 @@ async function releaseNight() {
     await deliver(members[0]);
     return;
   }
+  const founderSmsUrgent = members.find(
+    member => member.facts?.founderSmsUrgent
+  )?.facts?.founderSmsUrgent;
   const group = make({
     kind: 'overnight',
     eventKey: String(night),
     occurredAt: new Date(),
+    facts: {
+      overnightMemberKinds: members.map(member => member.kind),
+      ...(founderSmsUrgent ? { founderSmsUrgent } : {}),
+    },
   });
   group.members = members;
   // Commit the membership before retiring any individual row. Another

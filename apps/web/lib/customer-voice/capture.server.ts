@@ -6,6 +6,7 @@ import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
 import { feedbackItems } from '@/lib/db/schema/feedback';
 import { captureCriticalError, captureError } from '@/lib/error-tracking';
+import { customerVoiceFounderText } from '@/lib/founder-alerts/sms-policy';
 import { fetchSummerShadow } from '@/lib/ovie/summer-shadow-client';
 import {
   isInternalOrTestAccountEmail,
@@ -157,6 +158,7 @@ export async function captureCustomerVoice(
       inReplyTo: input.inReplyTo ?? null,
       urgent: reasons.length > 0,
       urgentReasons: reasons,
+      founderText: customerVoiceFounderText(reasons.length > 0),
       test,
       ...(input.supportReceiptId ? { supportMailbox: true as const } : {}),
       ...(input.supportAutomated ? { supportAutomated: true as const } : {}),
@@ -207,6 +209,7 @@ export async function captureCustomerVoice(
       replyable: Boolean(context.replyTo),
       urgent: context.urgent,
       urgentReasons: [...reasons],
+      founderText: context.founderText,
       test,
     };
     if (input.supportReceiptId) {
@@ -274,7 +277,11 @@ async function notifySummer(
     ...(result.code ? { code: result.code } : {}),
     ...(result.delivery ? { delivery: result.delivery } : {}),
   };
-  if (!['pinged', 'digested', 'replay'].includes(result.status)) {
+  if (
+    !['pinged', 'digested', 'replay', 'dashboard', 'ovie-dashboard'].includes(
+      result.status
+    )
+  ) {
     throw new Error(`summer-customer-voice-${result.status}`);
   }
   await writeCustomerVoiceContext(id, patch, 'summer_accepted', accepted);
@@ -287,5 +294,10 @@ async function notifySummer(
     );
   } else if (result.status === 'digested') {
     await writeCustomerVoiceContext(id, {}, 'digested', accepted);
+  } else if (
+    result.status === 'dashboard' ||
+    result.status === 'ovie-dashboard'
+  ) {
+    await writeCustomerVoiceContext(id, {}, 'dashboard', accepted);
   }
 }

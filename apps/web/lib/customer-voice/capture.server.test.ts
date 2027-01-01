@@ -51,6 +51,7 @@ describe('customer voice delivery to Summer', () => {
       replyable: false,
       urgent: false,
       urgentReasons: [],
+      founderText: 'ovie-dashboard',
       test: false,
     });
     const digest = createHmac('sha256', key)
@@ -68,6 +69,33 @@ describe('customer voice delivery to Summer', () => {
         headers: { 'x-jovie-customer-voice-signature': `sha256=${digest}` },
       }
     );
+    expect(mocks.captureError).not.toHaveBeenCalled();
+  });
+
+  it('asks Summer to text only urgent customer voice', async () => {
+    const key = '*'.repeat(32);
+    vi.stubEnv('VERCEL_ENV', 'production');
+    vi.stubEnv('SUMMER_CUSTOMER_VOICE_SIGNATURE_SECRET', key);
+    await expect(
+      captureCustomerVoice({
+        ...input,
+        text: 'I was charged twice, I want a refund',
+      })
+    ).resolves.toEqual({ id: input.feedbackItemId });
+    const body = JSON.parse(mocks.fetchSummerShadow.mock.calls[0][1].body);
+    expect(body.urgent).toBe(true);
+    expect(body.founderText).toBe('sms');
+  });
+
+  it('accepts dashboard delivery for a non-urgent message', async () => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    vi.stubEnv('SUMMER_CUSTOMER_VOICE_SIGNATURE_SECRET', '*'.repeat(32));
+    mocks.fetchSummerShadow.mockResolvedValue(
+      Response.json({ result: { status: 'dashboard' } })
+    );
+    await expect(captureCustomerVoice(input)).resolves.toEqual({
+      id: input.feedbackItemId,
+    });
     expect(mocks.captureError).not.toHaveBeenCalled();
   });
 

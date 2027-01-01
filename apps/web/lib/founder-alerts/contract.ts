@@ -15,6 +15,13 @@ export type Kind =
   | 'overnight'
   | 'test';
 export type Step = 'claim' | 'checkout' | 'start';
+/** Explicit SMS allowlist topics. Copy is never pattern-matched. */
+export type FounderSmsUrgentTopic =
+  | 'prod-down'
+  | 'security'
+  | 'spend'
+  | 'morning-brief'
+  | 'metric-drop';
 export interface Facts {
   amount?: string;
   plan?: string;
@@ -22,6 +29,10 @@ export interface Facts {
   failed?: boolean;
   cancellation?: { subscription: string; deleted: boolean };
   step?: Step;
+  /** When set, founder SMS is allowed for this alert regardless of kind. */
+  founderSmsUrgent?: FounderSmsUrgentTopic;
+  /** Overnight groups text when a member kind is a payment. */
+  overnightMemberKinds?: Kind[];
 }
 export type Account =
   | { id: string }

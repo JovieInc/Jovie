@@ -1,12 +1,16 @@
 /**
  * Spend guard policy (pure functions). Vercel's team budget pauses every project's production
  * deployments at 100 percent (2026-10-29: jov.ie returned 503 DEPLOYMENT_PAUSED for ~1h, unwarned).
- * This module turns `vercel usage` readings into: threshold alerts (50/75/90), a month-end and
+ * This module turns `vercel usage` readings into: threshold alerts (50/75/90/100), a month-end and
  * pause-date projection, 3x spike detection per project/resource, and a plan of SAFE, REVERSIBLE
- * remediations. It never raises a budget; that is Tim's spend decision.
+ * remediations. It never raises a budget; that is Tim's spend decision. Founder SMS is 75% and 100%
+ * (and a near-pause projection); 50/90 go to Ovie/dashboard. Keep those percents identical to
+ * apps/web/lib/founder-alerts/sms-policy.ts FOUNDER_SMS_SPEND_PERCENTS.
  */
+
 export const SPEND_GUARD_SCHEMA = 'jovie.spend-guard/v1';
-export const ALERT_PERCENTS = [50, 75, 90];
+export const ALERT_PERCENTS = [50, 75, 90, 100];
+export const FOUNDER_TEXT_SMS_SPEND_PERCENTS = [75, 100];
 export const PAUSE_WARNING_DAYS = 7;
 export const SPIKE_FACTOR = 3;
 /** Ignore spikes below this daily dollar amount; a tripled $0.02 is noise. */
@@ -53,6 +57,16 @@ export function projectTotals(usage) {
   const out = {};
   for (const p of usage.groupBy.data) out[p.name] = totalCost(p.services);
   return out;
+}
+
+/** @param {number[]} crossed */
+export function founderTextForSpend(crossed, { nearPause = false } = {}) {
+  if (
+    nearPause ||
+    crossed.some(percent => FOUNDER_TEXT_SMS_SPEND_PERCENTS.includes(percent))
+  )
+    return 'sms';
+  return 'ovie-dashboard';
 }
 
 export function thresholdsCrossed(
@@ -413,5 +427,8 @@ export function evaluate({
     anomalies,
     actions,
     alert,
+    founderText: alert
+      ? founderTextForSpend(crossed, { nearPause })
+      : undefined,
   };
 }

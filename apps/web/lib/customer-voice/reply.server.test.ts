@@ -89,6 +89,7 @@ const voice = (over: Record<string, unknown> = {}) => ({
     inReplyTo: '<m1@mail>',
     urgent: false,
     urgentReasons: [],
+    founderText: 'ovie-dashboard',
     test: true,
     stages: { received: '2026-10-31T16:00:00.000Z' },
     ...over,

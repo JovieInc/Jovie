@@ -307,10 +307,11 @@ test('CLI reports live budget drift and pace against the advisory target, and fa
     rmSync(dir, { recursive: true, force: true });
   }
 });
-test('thresholds alert at 50/75/90', () => {
+test('thresholds alert at 50/75/90/100', () => {
   assert.deepEqual(thresholdsCrossed(20, 100), []);
   assert.deepEqual(thresholdsCrossed(76, 100), [50, 75]);
   assert.deepEqual(thresholdsCrossed(95, 100), [50, 75, 90]);
+  assert.deepEqual(thresholdsCrossed(100, 100), [50, 75, 90, 100]);
 });
 test('projection finds the pause date from the trailing rate', () => {
   const series = Array.from({ length: 7 }, (_, i) => ({
@@ -398,6 +399,25 @@ test('evaluate alerts on threshold, near-pause or anomaly and builds the one-lin
   });
   assert.equal(r.alert, true);
   assert.equal(r.level, 75);
+  assert.equal(r.founderText, 'sms');
+  const fifty = evaluate({
+    budgetUsd: 100,
+    spentUsd: 50,
+    series: series.map(d => ({ ...d, usd: 0.5 })),
+    periodEnd: '2026-11-14',
+    now: new Date('2026-10-28T00:00:00Z'),
+  });
+  assert.equal(fifty.level, 50);
+  assert.equal(fifty.founderText, 'ovie-dashboard');
+  const hundred = evaluate({
+    budgetUsd: 100,
+    spentUsd: 100,
+    series,
+    periodEnd: '2026-11-14',
+    now: new Date('2026-10-28T00:00:00Z'),
+  });
+  assert.equal(hundred.level, 100);
+  assert.equal(hundred.founderText, 'sms');
   assert.equal(
     evaluate({
       budgetUsd: 100,

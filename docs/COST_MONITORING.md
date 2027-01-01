@@ -24,11 +24,12 @@ have been verified.
 ### Spend guard (added 2026-10-30)
 
 `spend-guard.yml` runs hourly with a Vercel token and `scripts/spend-guard.mjs`:
-it forecasts the cycle's spend from the trailing 7 complete days, alerts at 50/75/90 percent of
+it forecasts the cycle's spend from the trailing 7 complete days, alerts at 50/75/90/100 percent of
 the team budget or when the projected pause date is under 7 days away, flags per-project cost
 (or builds per hour) above 3x the 7-day baseline with the top resource named, and audits every
-project against `ops/registry/vercel-projects.json` (ignored-build policy). Alerts go to Slack and
-the remediation intake (`vercel-spend-guard` fingerprint), which routes to Summer. Allowed
+project against `ops/registry/vercel-projects.json` (ignored-build policy). 75% and 100% (and a
+near-pause projection) still text Tim; 50/90 go to Ovie and the dashboard. Alerts also go to Slack
+and the remediation intake (`vercel-spend-guard` fingerprint), which routes to Summer. Allowed
 auto-remediation is limited to reversible actions (set an ignored-build command, report a
 missing one; throttling branch automation and pausing non-critical crons are planned, not
 applied); budgets are never raised.

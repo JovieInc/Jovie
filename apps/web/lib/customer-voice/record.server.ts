@@ -24,6 +24,7 @@ export type CustomerVoiceStage =
   | 'summer_accepted'
   | 'pinged'
   | 'digested'
+  | 'dashboard'
   | 'approved'
   | 'sent'
   | 'support_reminded';
@@ -36,6 +37,8 @@ export type CustomerVoiceContext = {
   readonly inReplyTo: string | null;
   readonly urgent: boolean;
   readonly urgentReasons: readonly UrgentReason[];
+  /** `sms` texts Tim; `ovie-dashboard` is Ovie + dashboard with a draft reply. */
+  readonly founderText: 'sms' | 'ovie-dashboard';
   readonly test: boolean;
   readonly code?: string;
   readonly delivery?: string;

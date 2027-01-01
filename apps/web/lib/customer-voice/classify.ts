@@ -3,7 +3,8 @@
  *
  * Two questions about one customer message:
  * 1. Is it urgent? Bugs, billing or payment, anger, public or legal language.
- *    Urgent items are always pushed to Tim right away.
+ *    Urgent items still text Tim. Non-urgent items go to Ovie and the dashboard
+ *    with a draft reply (no founder SMS).
  * 2. Is a chat turn feedback at all? Most chat turns are product use ("make me
  *    a bio link"). Feedback is a complaint, price pushback, confusion, a bug, a
  *    feature ask or a direct note to the team. This is deliberately broader

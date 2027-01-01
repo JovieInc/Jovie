@@ -93,8 +93,10 @@ beforeEach(async () => {
   h.email.mockResolvedValue({ status: 'sent' });
   await founderAlertsJob();
   await flush();
-  expect(bodies().map(b => b.kind)).toEqual(['test']);
-  h.fetch.mockClear();
+  expect(h.fetch).not.toHaveBeenCalled();
+  expect(h.push).toHaveBeenCalled();
+  h.push.mockClear();
+  h.warning.mockClear();
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -170,7 +172,8 @@ it('keeps the first "Alerts are on" for the morning after a night release', asyn
   vi.setSystemTime(new Date('2026-06-02T15:00Z'));
   await founderAlertsJob();
   await tick();
-  expect(bodies().map(b => b.kind)).toEqual(['test']);
+  expect(h.fetch).not.toHaveBeenCalled();
+  expect(h.push).toHaveBeenCalled();
 });
 it.each([1, 7])('releases %i held events once at eight', async count => {
   vi.setSystemTime(new Date('2026-06-02T05:00Z'));
@@ -373,7 +376,8 @@ it('rechecks completion and dedupes stuck steps', async () => {
   vi.setSystemTime(now.getTime() + 46 * 60000);
   await tick();
   await tick();
-  expect(bodies().map(b => b.kind)).toEqual(['stuck']);
+  expect(h.fetch).not.toHaveBeenCalled();
+  expect(h.push).toHaveBeenCalled();
 });
 
 it('refreshes classification after signup without delaying the caller', async () => {
@@ -426,7 +430,8 @@ it('only tracks checkout for new production signups', async () => {
   checkoutAlert('1', false);
   checkoutAlert('1', false);
   await flush();
-  expect(bodies().map(b => b.kind)).toEqual(['signup', 'stuck']);
+  expect(h.fetch).not.toHaveBeenCalled();
+  expect(h.push).toHaveBeenCalled();
 });
 it('delivers urgent billing events at night and distinguishes refund failures', async () => {
   vi.setSystemTime(new Date('2026-06-02T07:00Z'));
