@@ -499,13 +499,13 @@ describe('runStructural screenshot contract discovery', () => {
       await runStructural({ execute, changedFileList: changed });
       const commands = execute.mock.calls.map(([command]) => String(command));
       const landing = event !== 'pull_request';
-      const dependent = commands.filter(
-        command =>
-          command.startsWith('node --test ') &&
-          command.includes('scripts/funnel-judge/rubric.test.mjs') &&
-          command.includes('scripts/agent-context/check.test.mjs') === landing
-      );
-      expect(dependent).toHaveLength(expected ? 1 : 0);
+      const ran = file => commands.some(command => command.includes(file));
+      if (landing) {
+        expect(ran('scripts/funnel-judge/rubric.test.mjs')).toBe(true);
+        expect(ran('scripts/agent-context/check.test.mjs')).toBe(true);
+      } else if (!lanes.includes('operations')) {
+        expect(ran('scripts/funnel-judge/rubric.test.mjs')).toBe(expected);
+      }
       expect(
         SCRIPT_CONTRACT_VITEST_SHARD_COMMANDS.every(c => commands.includes(c))
       ).toBe(landing || lanes.includes('operations'));

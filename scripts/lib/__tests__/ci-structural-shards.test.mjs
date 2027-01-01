@@ -7,9 +7,12 @@ import {
   LANES_COVERAGE_GROUP_SHARDS,
   LANES_PYTEST_SHARDS,
   lanesReceiptRanSuite,
+  PR_OPEN_COVERAGE_COMMAND,
   runStructural,
+  SCRIPT_CONTRACT_NODE_COMMAND,
   selectStructuralShard,
 } from '../../ci-fast-lanes.mjs';
+import { scriptContractNodePool } from '../ci-structural-shards.mjs';
 import { readCiWorkflowShellSource } from './ci-workflow-shell-source.mjs';
 
 describe('structural core matrix shards', () => {
@@ -63,6 +66,38 @@ describe('structural core matrix shards', () => {
         );
     }
   );
+
+  it('shards the plain node script-contract batch and keeps every file once', () => {
+    const pool = scriptContractNodePool(
+      PR_OPEN_COVERAGE_COMMAND,
+      SCRIPT_CONTRACT_NODE_COMMAND
+    );
+    expect(pool[0]).toBe(PR_OPEN_COVERAGE_COMMAND);
+    expect(pool.some(command => command.includes(' && '))).toBe(false);
+    const serialFiles = SCRIPT_CONTRACT_NODE_COMMAND.split(' && ')
+      .filter(
+        command =>
+          command.startsWith('node --test ') &&
+          !command.includes('--experimental-test-coverage')
+      )
+      .flatMap(command => command.slice('node --test '.length).split(' '));
+    const shardedFiles = pool
+      .filter(
+        command =>
+          command.startsWith('node --test ') &&
+          !command.includes('--experimental-test-coverage')
+      )
+      .flatMap(command => command.slice('node --test '.length).split(' '));
+    expect(shardedFiles.sort()).toEqual(serialFiles.sort());
+    expect(new Set(shardedFiles).size).toBe(new Set(serialFiles).size);
+    expect(
+      pool.filter(
+        command =>
+          command.startsWith('node --test ') &&
+          !command.includes('--experimental-test-coverage')
+      ).length
+    ).toBe(3);
+  });
 
   it('partitions a known list deterministically and rejects bad specs', () => {
     const pool = ['a', 'b', 'c', 'd', 'e'];

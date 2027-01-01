@@ -367,6 +367,8 @@ export const LANES_PYTEST_SHARDS = Object.freeze([
 
 /** JOV-18502: split script-contract Vitest for structural remaining shards. */
 export const SCRIPT_CONTRACT_VITEST_SHARD_COUNT = 3;
+/** Split the plain `node --test` script-contract batch across remaining shards. */
+export const SCRIPT_CONTRACT_NODE_SHARD_COUNT = 3;
 export const SCRIPT_CONTRACT_DOC_FRESHNESS_COVERAGE_COMMAND =
   'pnpm exec vitest --root scripts --config vitest.config.mts run lib/__tests__/doc-freshness.test.mjs --coverage --coverage.include=lib/doc-review.mjs --coverage.include=lib/doc-freshness.mjs --coverage.reporter=text --coverage.reporter=json --coverage.reportsDirectory="${RUNNER_TEMP:-/tmp}/jovie-document-review-coverage" --coverage.thresholds.perFile=true --coverage.thresholds.lines=90 --coverage.thresholds.branches=80 --coverage.thresholds.functions=90';
 export const SCRIPT_CONTRACT_CHANGELOG_COVERAGE_COMMAND =
@@ -388,8 +390,40 @@ export function scriptContractVitestShardCommands(
     scriptContractVitestRun(files.filter((_, index) => index % count === shard))
   );
 }
+export function isPlainNodeTestLongPole(command) {
+  return (
+    command.startsWith('node --test ') &&
+    !command.includes('--experimental-test-coverage') &&
+    command.split(' ').length > 40
+  );
+}
+
+export function shardPlainNodeTestCommand(
+  command,
+  count = SCRIPT_CONTRACT_NODE_SHARD_COUNT
+) {
+  if (
+    !command.startsWith('node --test ') ||
+    command.includes('--experimental-test-coverage')
+  ) {
+    return [command];
+  }
+  const files = command.slice('node --test '.length).split(' ').filter(Boolean);
+  return Array.from({ length: count }, (_, shard) =>
+    files.filter((_, index) => index % count === shard)
+  )
+    .filter(selected => selected.length > 0)
+    .map(selected => `node --test ${selected.join(' ')}`);
+}
+
 export function scriptContractNodePool(prOpen, fullNodeCommand) {
-  return Object.freeze([prOpen, fullNodeCommand.slice(prOpen.length + 4)]);
+  const remainder = fullNodeCommand.slice(prOpen.length + 4);
+  return Object.freeze([
+    prOpen,
+    ...remainder
+      .split(' && ')
+      .flatMap(command => shardPlainNodeTestCommand(command)),
+  ]);
 }
 export function assembleScriptContractVitest(tests) {
   const files = uniqueScriptContractVitestFiles(tests);

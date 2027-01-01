@@ -16,26 +16,24 @@
  *   CI_FAST_LANE_BASE — immutable commit shared by source parity workers
  *   CI_FAST_LANES_OUT  — optional path for JSON lane results
  *   TURBO_SCM_BASE     — for typecheck --affected
- *   CI_FAST_SKIP_STRUCTURAL — "true" to skip the remaining group's structural lane
+ *   CI_FAST_SKIP_STRUCTURAL — "true" to skip remaining structural
  *   CI_FAST_ONLY_STRUCTURAL — "true" to run only the structural lane
- *   CI_FAST_FAIL_FAST — "false" to run every selected lane even after a failure
- *   CI_FAST_STRUCTURAL_CONCURRENCY — structural commands run at once (default 3)
- *   CI_FAST_STRUCTURAL_LANES — only|skip the lanes coverage pytest (its own
- *     matrix job), or only:<group> for one leg (LANES_COVERAGE_GROUP_COMMANDS)
- *   CI_FAST_STRUCTURAL_SHARD — "k/n" (1-based) runs only shard k of the
- *     structural command pool (ci-fast (structural core) matrix); unset runs
- *     the whole pool. Invalid values fail closed.
- *   CI_FAST_STRUCTURAL_ABORT_STATUS_FILE — background cheap-lane exit status;
- *     non-zero stops starting structural commands (fail-fast)
+ *   CI_FAST_FAIL_FAST — "false" to run every selected lane after a failure
+ *   CI_FAST_STRUCTURAL_CONCURRENCY — structural commands at once (default 3)
+ *   CI_FAST_STRUCTURAL_LANES — only|skip lanes coverage pytest, or only:<group>
+ *   CI_FAST_STRUCTURAL_SHARD — "k/n" runs only shard k of the structural pool
+ *   CI_FAST_STRUCTURAL_ABORT_STATUS_FILE — cheap-lane status; non-zero stops starts
  */
 import {
   assembleScriptContractVitest,
+  isPlainNodeTestLongPole,
   LANES_COVERAGE_FLOORS,
   LANES_PYTEST_SHARDS,
   lanesCoverageGroupCommands,
   lanesCoverageRun,
   scriptContractNodePool,
   selectStructuralShard,
+  shardPlainNodeTestCommand,
 } from './lib/ci-structural-shards.mjs';
 import { laneNote, runLaneProcess } from './lib/ci-typecheck-lane-process.mjs';
 import { shouldOverlapTypecheckLanes } from './lib/ci-typecheck-overlap.mjs';
@@ -3064,8 +3062,8 @@ export async function runStructural(opts = {}) {
         ]
       : []),
     ...invariantParts,
-    ...scriptContractNodeArgs(dependentScriptTests).map(
-      args => `node ${args.join(' ')}`
+    ...scriptContractNodeArgs(dependentScriptTests).flatMap(args =>
+      shardPlainNodeTestCommand(`node ${args.join(' ')}`)
     ),
     // The vitest half of the script contracts (workspace-scripts project:
     // wall-clock ratchet, copy inventory, ...) is otherwise operations-only.
@@ -3171,7 +3169,8 @@ export async function runStructural(opts = {}) {
     first:
       concurrency > 1
         ? parts.flatMap((command, index) =>
-            STRUCTURAL_LONG_POLES.some(pole => command.includes(pole))
+            STRUCTURAL_LONG_POLES.some(pole => command.includes(pole)) ||
+            isPlainNodeTestLongPole(command)
               ? [index]
               : []
           )

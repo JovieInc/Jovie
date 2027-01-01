@@ -106,7 +106,7 @@ describe('structural command receipts', () => {
               }),
               () => scenario === 'external-stop' && started === 2
             );
-      expect(commands).toHaveLength(97);
+      expect(commands).toHaveLength(105);
       const digest = value => createHash('sha256').update(value).digest('hex');
       const catalog = commands.map((command, index) => ({
         index,
@@ -136,7 +136,7 @@ describe('structural command receipts', () => {
       expect(
         receipt.rows.filter(row => row.status === 'unstarted')
       ).toHaveLength(
-        scenario === 'success' ? 0 : scenario === 'failure' ? 94 : 95
+        scenario === 'success' ? 0 : scenario === 'failure' ? 102 : 103
       );
       expect(JSON.stringify(receipt)).not.toContain(sentinel);
       expect(JSON.stringify(receipt)).not.toMatch(/pnpm|python|node /u);
