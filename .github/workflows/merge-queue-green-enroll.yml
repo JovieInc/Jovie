@@ -1483,6 +1483,45 @@ jobs:
                   );
                   core.notice(`DEQUEUED #${pr.number} before compounding jump (stale position ${reenqueue.staleAt})`);
                 }
+                // JOV-18677: drop a native GitHub stack link before enqueue.
+                // Enqueuing while stacked can admit the PR as UNMERGEABLE.
+                // Do not enqueue if the link is still present.
+                const restForStack = async (method, path) => {
+                  const app = await crossFamilyGithubClient();
+                  const response = await app.rest(method, `repos/${owner}/${repo}/${path}`, undefined, {
+                    priority: 'merge', timeoutMs: 10_000, maxAttempts: 1, maxWaitMs: 5_000,
+                  });
+                  if (response.status >= 400) throw new Error(`${method} ${path} returned HTTP ${response.status}`);
+                  return response;
+                };
+                const { stack } = (await restForStack('GET', `pulls/${pr.number}`)).json();
+                if (stack?.number) {
+                  const fresh = await readCurrent();
+                  if (heldByPark(fresh)) {
+                    if (failure.action === 'retry-once') {
+                      await writeRetry(failurePolicy.retryReleasedDescription(failure.latest));
+                    }
+                    continue;
+                  }
+                  if (!eligible(fresh) || fresh.id !== pr.id) {
+                    throw new Error(`native stack ${stack.number} still linked; head changed`);
+                  }
+                  await restForStack('POST', `stacks/${stack.number}/unstack`).catch(unlinkError => {
+                    core.warning(`#${pr.number} stack link not removed: ${unlinkError.message}`);
+                    throw new Error(`native stack ${stack.number} still linked; not enqueued`);
+                  });
+                  core.notice(`UNLINKED #${pr.number} from GitHub stack ${stack.number}`);
+                  const unlinked = await readCurrent();
+                  if (heldByPark(unlinked)) {
+                    if (failure.action === 'retry-once') {
+                      await writeRetry(failurePolicy.retryReleasedDescription(failure.latest));
+                    }
+                    continue;
+                  }
+                  if (!eligible(unlinked) || unlinked.id !== pr.id) {
+                    throw new Error(`native stack ${stack.number} unlinked but PR no longer eligible`);
+                  }
+                }
                 enqueueAttempted = true;
                 const jumpInput = withJump ? ', jump: true' : '';
                 const enqueue = () => github.graphql(`
@@ -1491,36 +1530,7 @@ jobs:
                       mergeQueueEntry { position }
                     }
                   }`, { id: pr.id, oid: pr.headRefOid });
-                const r = await enqueue().catch(async error => {
-                  // GitHub refuses a PR that belongs to one of its stacks (JOV-17568).
-                  // Base branches and draft children keep the order, so drop the link
-                  // and enqueue this root alone; children keep their parent base.
-                  if (!/is part of a stack/i.test(String(error?.message))) throw error;
-                  const { createGitHubClient } = await import(pathToFileURL(
-                    `${process.env.GITHUB_WORKSPACE}/packages/api-client/github.ts`
-                  ));
-                  const app = createGitHubClient({ token: process.env.GIT_FETCH_TOKEN });
-                  const rest = async (method, path) => {
-                    const response = await app.rest(method, `repos/${owner}/${repo}/${path}`, undefined, {
-                      priority: 'merge', timeoutMs: 10_000, maxAttempts: 1, maxWaitMs: 5_000,
-                    });
-                    if (response.status >= 400) throw new Error(`${method} ${path} returned HTTP ${response.status}`);
-                    return response;
-                  };
-                  const { stack } = (await rest('GET', `pulls/${pr.number}`)).json();
-                  const fresh = await readCurrent();
-                  if (heldByPark(fresh)) return null;
-                  if (!stack?.number || !eligible(fresh) || fresh.id !== pr.id) throw error;
-                  await rest('POST', `stacks/${stack.number}/unstack`).catch(unlinkError => {
-                    core.warning(`#${pr.number} stack link not removed: ${unlinkError.message}`);
-                    throw error;
-                  });
-                  core.notice(`UNLINKED #${pr.number} from GitHub stack ${stack.number}`);
-                  const unlinked = await readCurrent();
-                  if (heldByPark(unlinked)) return null;
-                  if (!eligible(unlinked) || unlinked.id !== pr.id) throw error;
-                  return enqueue();
-                });
+                const r = await enqueue();
                 if (!r) continue;
                 if (withJump) {
                   core.notice(`COMPOUNDING_JUMP #${pr.number} (${jumpDecision.reason}; cap=${jumpPolicy.MAX_JUMPED}/h)`);

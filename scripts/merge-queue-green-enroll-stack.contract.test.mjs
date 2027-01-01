@@ -18,12 +18,26 @@ test('JOV-17568: a green stack root without a native link enrolls directly', asy
   assert.deepEqual(result.unstacks, []);
 });
 
-test('JOV-17568: a root with a native link is unlinked once, then enrolls', async () => {
+test('JOV-18677: a root with a native link is unlinked before the first enqueue', async () => {
   const result = await fixture({ stackNumber: 42 });
   assert.deepEqual(result.unstacks, [42]);
-  assert.deepEqual(result.mutations, [enqueue, enqueue]);
+  assert.deepEqual(result.mutations, [enqueue]);
   assert.deepEqual(result.warnings, []);
+  assert.ok(
+    result.notices.some(line => /UNLINKED #1 from GitHub stack 42/.test(line))
+  );
   assert.ok(result.notices.some(line => /ENQUEUED #1 /.test(line)));
+});
+
+test('JOV-18677: a stacked PR is never enqueued while the native link remains', async () => {
+  const locked = await fixture({
+    stackNumber: 42,
+    unstackStatus: 422,
+  });
+  assert.equal(locked.unstacks.length, 1);
+  assert.deepEqual(locked.mutations, []);
+  assert.match(locked.warnings[0], /#1 stack link not removed: .*HTTP 422/);
+  assert.match(locked.warnings[1], /#1 not enqueued: .*still linked/);
 });
 
 test('JOV-17568: children stay out until they are ready on main', async () => {
@@ -37,7 +51,7 @@ test('JOV-17568: children stay out until they are ready on main', async () => {
       overrides: { 2: child },
       stackNumber: 42,
     });
-    assert.deepEqual(result.mutations, [enqueue, enqueue]);
+    assert.deepEqual(result.mutations, [enqueue]);
     assert.equal(result.unstacks.length, 1);
   }
 });
@@ -55,33 +69,24 @@ test('JOV-17568: a held or parked root keeps its link and stays out', async () =
   }
 });
 
-test('JOV-17568: a root that changes after the refusal is not unlinked', async () => {
+test('JOV-18677: a root that changes after unlink is not enqueued', async () => {
   const effects = {};
   const result = await fixture({
     stackNumber: 42,
     effectSink: effects,
     readCurrentSnapshot: number => ({
       ...current(number),
-      isDraft: effects.mutations.length > 0,
+      isDraft: effects.unstacks.length > 0,
     }),
   });
-  assert.deepEqual(result.mutations, [enqueue]);
-  assert.deepEqual(result.unstacks, []);
+  assert.deepEqual(result.unstacks, [42]);
+  assert.deepEqual(result.mutations, []);
 });
 
-test('JOV-17568: other refusals and a failed unlink are reported, not retried', async () => {
+test('JOV-17568: other refusals are reported, not retried', async () => {
   const other = await fixture({ mutationError: new Error('head changed') });
   assert.deepEqual(other.mutations, [enqueue]);
   assert.deepEqual(other.unstacks, []);
-
-  const locked = await fixture({
-    stackNumber: 42,
-    unstackStatus: 422,
-  });
-  assert.deepEqual(locked.mutations, [enqueue]);
-  assert.equal(locked.unstacks.length, 1);
-  assert.match(locked.warnings[0], /#1 stack link not removed: .*HTTP 422/);
-  assert.match(locked.warnings[1], /#1 not enqueued: .*part of a stack/s);
 });
 
 const park = 'Work.\n\n<!-- jovie-auto-ready: park -->\n';
@@ -112,20 +117,18 @@ test('JOV-17568: a park added between reads stops the next queue step', async ()
   assert.deepEqual(beforeEnqueue.mutations, []);
   parkHeld(beforeEnqueue);
 
-  for (const step of ['mutations', 'unstacks']) {
-    const effects = {};
-    const result = await fixture({
-      stackNumber: 42,
-      effectSink: effects,
-      readCurrentSnapshot: number => ({
-        ...current(number),
-        body: effects[step].length > 0 ? park : '',
-      }),
-    });
-    assert.deepEqual(result.mutations, [enqueue]);
-    assert.equal(result.unstacks.length, step === 'unstacks' ? 1 : 0);
-    parkHeld(result);
-  }
+  const effects = {};
+  const result = await fixture({
+    stackNumber: 42,
+    effectSink: effects,
+    readCurrentSnapshot: number => ({
+      ...current(number),
+      body: effects.unstacks.length > 0 ? park : '',
+    }),
+  });
+  assert.deepEqual(result.mutations, []);
+  assert.equal(result.unstacks.length, 1);
+  parkHeld(result);
 });
 
 test('JOV-17568: a queued priority PR with the park marker is never re-queued', async () => {

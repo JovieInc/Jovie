@@ -450,7 +450,6 @@ export async function fixture(
   };
   const previousFetch = globalThis.fetch;
   globalThis.fetch = greenEnrollFetchForFixture({
-    stackNumber,
     stack,
     previousFetch,
   });
