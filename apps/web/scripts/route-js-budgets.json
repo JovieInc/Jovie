@@ -150,14 +150,6 @@
       "removalCondition": "After IconButton shell/dashboard migrations land and shared initial chunks are remeasured, lower routes./app/admin/room back toward measured size and delete this raise.",
       "evidence": "https://github.com/JovieInc/Jovie/actions/runs/44852523036/job/136686971281 — Exact-head Coverage Enforce authed route initial JS budgets: OVER 688 / 687 KB gz /app/admin/room",
       "expiresOn": "2027-02-19"
-    },
-    "firstLoad.baselines./product/link-analytics": {
-      "owner": "@jovie",
-      "reason": "JOV-18212 adds the /compare footer link into the shared marketing chrome client fallback, which Exact-head Coverage measured at 490 KB gzip on /product/link-analytics (+1 KB over 489).",
-      "issue": "JOV-18212",
-      "removalCondition": "After the marketing footer chrome is fully server-passed and the client fallback payload shrinks, remeasure /product/link-analytics and lower this baseline.",
-      "evidence": "https://github.com/JovieInc/Jovie/actions/runs/53190480837/job/164718865748 — Exact-head Coverage: /product/link-analytics ships 490 KB gzip initial JS; its baseline is 489 KB (+1 KB).",
-      "expiresOn": "2027-04-01"
     }
   },
   "$firstLoadComment": "First-load JS gzip (level 9) for app routes outside /app. firstLoad.baselines holds one entry per measured route at measured size plus 2% and is the operative per-route ratchet (JOV-8555): a route with no entry fails closed, and --write only lowers, adds and removes entries. firstLoad.routes, marketingMaxGzipKb and defaultMaxGzipKb are targets: they bound a new route's first baseline (640 marketing, 800 otherwise) and are shown beside each row. Intercepting routes (@auth/(.)signin, (.)signup) are client-navigation JS and are excluded, which is why / dropped from 657 to 567 KB measured on 2026-11-12. Raising any number fails unless raises[key] is an unexpired design-exception-registry gate-weakening override.",
@@ -214,7 +206,7 @@
       "/hud": 577,
       "/[username]/[slug]": 523,
       "/[username]/[...slug]": 518,
-      "/product/link-analytics": 490,
+      "/product/link-analytics": 489,
       "/blog/[slug]": 478,
       "/exp/component-checker": 476,
       "/dev/smart-links": 474,
