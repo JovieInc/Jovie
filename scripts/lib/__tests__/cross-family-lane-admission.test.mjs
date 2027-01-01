@@ -37,13 +37,16 @@ test('resolveWriterAgentId accepts Capy thread codes and bc ids', () => {
   );
 });
 
-test('Review-pending in PR body does not waive cross-family admission', () => {
+const highRiskFiles = ['apps/web/lib/auth/session.ts'];
+
+test('Review-pending in PR body does not waive high-risk cross-family admission', () => {
   const result = evaluateCrossFamilyLaneAdmission({
     pr: {
       ...agentPr,
       body: `${agentPr.body}\nReview-pending: review pending: no other family\n`,
     },
     headSha: HEAD,
+    files: highRiskFiles,
     comments: [],
     reviews: [],
   });
@@ -54,6 +57,7 @@ test('non-Capy comment with skip note does not waive admission', () => {
   const result = evaluateCrossFamilyLaneAdmission({
     pr: agentPr,
     headSha: HEAD,
+    files: highRiskFiles,
     comments: [{ body: CAPY_REVIEW_SKIP_NOTE, authorLogin: 'itstimwhite' }],
     reviews: [],
   });
@@ -64,6 +68,7 @@ test('machine-identity skip note does not waive cross-family admission', () => {
   const result = evaluateCrossFamilyLaneAdmission({
     pr: agentPr,
     headSha: HEAD,
+    files: highRiskFiles,
     comments: [{ body: CAPY_REVIEW_SKIP_NOTE, authorLogin: 'cursor[bot]' }],
     reviews: [],
   });
@@ -74,6 +79,7 @@ test('capy skip-note comment does not waive gate (credits hold until review)', (
   const result = evaluateCrossFamilyLaneAdmission({
     pr: agentPr,
     headSha: HEAD,
+    files: highRiskFiles,
     comments: [{ body: CAPY_REVIEW_SKIP_NOTE, authorLogin: 'capy-ai[bot]' }],
     reviews: [],
   });
@@ -93,6 +99,7 @@ test('latest exact-head Capy findings beat an earlier clean review', () => {
   const deny = evaluateCrossFamilyLaneAdmission({
     pr: agentPr,
     headSha: HEAD,
+    files: highRiskFiles,
     comments: [{ body: attestation, authorLogin: 'gemini-code-assist[bot]' }],
     reviews: [
       {
@@ -107,12 +114,12 @@ test('latest exact-head Capy findings beat an earlier clean review', () => {
         commit_id: HEAD,
         submitted_at: '2026-12-31T19:00:00Z',
         user: { login: 'capy-ai[bot]' },
-        body: 'Capy found 2 potential issues (2 medium).',
+        body: 'Capy found 2 potential issues (2 high).',
       },
     ],
   });
   assert.equal(deny.allowed, false);
-  assert.equal(deny.reason, 'capy-review-has-findings');
+  assert.equal(deny.reason, 'capy-review-has-high-findings');
 });
 
 test('stale @codex trigger on an old head does not hold a new head', () => {
@@ -146,10 +153,11 @@ test('Capy found no issues with an informational note is not a summary finding',
   assert.equal(capyReviewHasNoFindings(body), true);
 });
 
-test('exact-head Capy no issues plus note does not deny for capy-review-has-findings', () => {
+test('exact-head Capy no issues plus note admits without a model name', () => {
   const result = evaluateCrossFamilyLaneAdmission({
     pr: agentPr,
     headSha: HEAD,
+    files: highRiskFiles,
     comments: [
       {
         body: '@capy review',
@@ -168,6 +176,9 @@ test('exact-head Capy no issues plus note does not deny for capy-review-has-find
     ],
     reviewThreads: [],
   });
+  assert.equal(result.allowed, true);
+  assert.equal(result.reason, 'cross-family-capy-native-review');
+  assert.notEqual(result.reason, 'capy-review-model-missing');
   assert.notEqual(result.reason, 'capy-review-has-findings');
 });
 
@@ -175,6 +186,7 @@ test('unresolved Capy finding on an older head still holds after GitHub re-pin',
   const result = evaluateCrossFamilyLaneAdmission({
     pr: agentPr,
     headSha: HEAD,
+    files: highRiskFiles,
     comments: [],
     reviews: [
       {

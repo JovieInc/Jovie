@@ -306,6 +306,7 @@ jobs:
             scripts/lib/cross-family-review.mjs
             scripts/lib/cross-family-builder-session.mjs
             scripts/lib/cross-family-lane-admission.mjs
+            scripts/lib/capy-admission-policy.mjs
             scripts/lib/agent-pr-review.mjs
             scripts/lib/ci-branching-guard.mjs
             scripts/lib/pr-size-exclusions.mjs
@@ -704,6 +705,11 @@ jobs:
                       }
                       releases: timelineItems(last: 20, itemTypes: [UNLABELED_EVENT]) {
                         nodes { ... on UnlabeledEvent { createdAt label { name } } }
+                      }
+                      # Alias: pr.files must stay unset so lane admission keeps using REST file arrays.
+                      changedFilesConnection: files(first: 100) {
+                        nodes { path }
+                        pageInfo { hasNextPage }
                       }
                       reviewThreads(first: 100) {
                         nodes {
@@ -1229,6 +1235,7 @@ jobs:
                   crossFamilyCall
                 ),
               ]);
+              const changed = crossFamilyPolicy.mapGraphqlChangedFiles(pr.changedFilesConnection);
               const crossFamilyAdmission = crossFamilyPolicy.evaluateCrossFamilyLaneAdmission({
                 pr: {
                   headRefName: pr.headRefName,
@@ -1236,6 +1243,8 @@ jobs:
                   authorLogin: pr.author?.login ?? '',
                 },
                 headSha: pr.headRefOid,
+                files: changed.files,
+                filesTruncated: changed.filesTruncated,
                 comments: issueComments.map(comment => ({
                   body: comment.body,
                   authorLogin: comment.user?.login ?? '',
@@ -1251,6 +1260,9 @@ jobs:
                 core.notice(`HELD #${pr.number}@${pr.headRefOid}: ${crossFamilyAdmission.reason}`);
                 receipt(pr, 'held', crossFamilyAdmission.reason);
                 continue;
+              }
+              if (crossFamilyAdmission.followUp) {
+                core.notice(`FOLLOW-UP #${pr.number}@${pr.headRefOid}: ${crossFamilyAdmission.reason} — remaining Capy notes go to Linear; enqueue continues`);
               }
               // JOV-18042: a head whose own Design Match homepage render differs
               // from the committed picture is ejected by the queue's compare on
@@ -1677,6 +1689,7 @@ jobs:
             scripts/lib/cross-family-review.mjs
             scripts/lib/cross-family-builder-session.mjs
             scripts/lib/cross-family-lane-admission.mjs
+            scripts/lib/capy-admission-policy.mjs
             scripts/lib/agent-pr-review.mjs
             scripts/lib/ci-branching-guard.mjs
             scripts/lib/auto-ready-provenance.mjs
@@ -1902,6 +1915,7 @@ jobs:
             scripts/lib/cross-family-review.mjs
             scripts/lib/cross-family-builder-session.mjs
             scripts/lib/cross-family-lane-admission.mjs
+            scripts/lib/capy-admission-policy.mjs
             scripts/lib/agent-pr-review.mjs
             scripts/lib/ci-branching-guard.mjs
             scripts/lib/pr-size-exclusions.mjs

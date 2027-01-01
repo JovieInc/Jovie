@@ -1,217 +1,85 @@
 /**
- * Capy cross-family review rule on top of #30276's parser (JOV-18433 / JOV-18479).
- * The required check `Capy Cross-Family Review` and merge-queue enroll
- * controllers both call this module.
+ * Capy (builder_family, risk_tier) lane admission (JOV-18433 / JOV-18479 / JOV-18672).
+ * Merge-queue enroll controllers call this module. It is not a GitHub required
+ * check and does not replace PR Ready / Migration Guard / Fork PR Gate /
+ * PR Size Guard / Company guards.
  *
- * Codex (chatgpt-codex-connector) posts a summary comment and a COMMENTED
- * review. Capy posts a COMMENTED review. The check accepts an exact-head
- * capy-ai[bot] review only when it has no findings and names a non-Grok
- * model. GitHub APPROVE is not required. Codex is not an accepted reviewer
- * and is not a fallback.
+ * Codex (chatgpt-codex-connector) is never an accepted reviewer or fallback.
+ * Capy posts a COMMENTED review. A clean `Capy found no issues` body from
+ * capy-ai on the exact head is provenance even when it names no model.
+ * Named Grok / xAI reviewer models still fail closed.
  *
- * Capy login `capy-ai` comes from repo config:
- * scripts/lib/skill-pack-review-gate.mjs AGENT_REVIEWER = 'capy-ai[bot]'
- * scripts/lib/auto-ready-provenance.mjs CAPY_PR_AUTHOR = 'capy-ai[bot]'
- *
- * There is no warn-only mode and no override flag. A hold fails the check.
+ * High findings block on auth-identity, billing-money, db-migrations,
+ * security/middleware, merge-queue admission, and production-controller.
+ * Grok-built PRs on other paths need one Capy review and the REVIEW_BAR
+ * two-round cap; leftover non-High notes are advisory Linear follow-up.
  */
-import { isAgentPullRequest, modelFamily } from './agent-pr-review.mjs';
 import {
-  evaluateCrossFamilyReviewGate,
+  isAgentPullRequest,
+  MAX_REVIEW_ROUNDS,
+  parseAgentPrMetadata,
+} from './agent-pr-review.mjs';
+import {
+  capyModelAdmission,
+  capyReviewHasFindings,
+  capyReviewHasNoFindings,
+  capyReviewRoundCount,
+  capyUnresolvedFindingAssessments,
+  classifyCapyAdmissionRisk,
+  isCapyReviewerLogin,
+  isCapyTriggerAuthor,
+  isCodexConnectorLogin,
+  isGrokBuilder,
+  latestCapyReviewAtOnHead,
+  parseCapyFindingSeverity,
+  parseCapyReviewModel,
+} from './capy-admission-policy.mjs';
+import {
   latestChangesRequestedOnHead,
-  normalizeReviewerLogin,
   resolveWriterFamily,
 } from './cross-family-review.mjs';
 
-const CODEX_STATE_RE = /<!--\s*codex-review-state:v1\s+(\{[\s\S]*?\})\s*-->/i;
-const CAPY_TRIGGER_RE = /@capy\s+review\b/i;
-const CAPY_ADVISORY_RE = /Advisory review by ([^,]+), a Capy agent/i;
-const REVIEWER_MODEL_RE = /^\s*Reviewer-model:\s*(.+)\s*$/im;
-const CAPY_SKILL_PACK_RE =
-  /<!--\s*skill-pack-agent-review\/v1\s+(\{[\s\S]*?\})\s*-->/i;
-const ATTESTATION_RE = /<!--\s*cross-family-review\/v1\s+(\{[\s\S]*?\})\s*-->/i;
-const CAPY_BADGE_RE =
-  /<!--\s*capy-badge:start\s*-->[\s\S]*?<!--\s*capy-badge:end\s*-->/gi;
-const CAPY_NO_ISSUES_RE = /\bCapy found no issues\b/i;
-/** Summary counts potential issues; informational "left N note(s)" is not a finding. */
-const CAPY_SUMMARY_FINDINGS_RE =
-  /found \d+ potential issues?|needs a change|not approved yet|verdict:\s*not approved/i;
-const CAPY_FINDING_MARKER_RE = /<!--\s*capy:finding:[^>]+\s*-->/i;
-const SHA40 = /^[0-9a-f]{40}$/i;
-const KNOWN_REVIEWER_FAMILIES = new Set([
-  'anthropic',
-  'openai',
-  'google',
-  'zai',
-  'moonshotai',
-  'cursor',
-  'xai',
-]);
-
-/** Proven Capy review-bot login from repo config, not a guessed identity. */
-export const CAPY_REVIEWER_LOGIN = 'capy-ai';
-
-/** Lane admission accepts only Capy. Codex is not a fallback. */
-export const LANE_CROSS_FAMILY_REVIEWER_LOGINS = Object.freeze([
+export {
+  CAPY_HIGH_BLOCK_RULE_IDS,
   CAPY_REVIEWER_LOGIN,
-]);
+  CODEX_CONNECTOR_LOGIN,
+  capyModelAdmission,
+  capyReviewHasFindings,
+  capyReviewHasNoFindings,
+  capyReviewRoundCount,
+  capyUnresolvedFindingAssessments,
+  capyUnresolvedFindingThreads,
+  capyUnresolvedThreadsOnHead,
+  classifyCapyAdmissionRisk,
+  isCapyReviewerLogin,
+  isCapyTriggerAuthor,
+  isCodexConnectorLogin,
+  isGrokBuilder,
+  LANE_CROSS_FAMILY_REVIEWER_LOGINS,
+  mapGraphqlChangedFiles,
+  mapGraphqlReviewThreads,
+  parseCapyFindingSeverity,
+  parseCapyReviewModel,
+  parseCapyThreadSeverity,
+  parseCodexReviewState,
+  stripCapyReviewBadge,
+} from './capy-admission-policy.mjs';
+
+const CAPY_TRIGGER_RE = /@capy\s+review\b/i;
+const SHA40 = /^[0-9a-f]{40}$/i;
 
 /**
- * @param {string} body
- * @returns {{ commitSha: string, status: string } | null}
+ * @typedef {object} CrossFamilyLaneAdmission
+ * @property {boolean} allowed
+ * @property {string} reason
+ * @property {boolean} [followUp]
+ * @property {boolean} [linearFollowUp]
+ * @property {string} [riskTier]
+ * @property {string} [builderFamily]
+ * @property {string} [reviewerModel]
+ * @property {string} [reviewerFamily]
+ * @property {number} [rounds]
  */
-export function parseCodexReviewState(body = '') {
-  const match = String(body ?? '').match(CODEX_STATE_RE);
-  if (!match) return null;
-  try {
-    const raw = JSON.parse(match[1]);
-    const review = raw?.code_review ?? {};
-    const commitSha = String(review.commit_sha ?? '').toLowerCase();
-    const status = String(review.status ?? '').toLowerCase();
-    if (!status) return null;
-    return { commitSha, status };
-  } catch {
-    return null;
-  }
-}
-
-/** @param {string} login */
-export function isCapyReviewerLogin(login) {
-  return normalizeReviewerLogin(login) === CAPY_REVIEWER_LOGIN;
-}
-
-/**
- * Model names Capy actually posts: advisory prose, skill-pack receipt, or a
- * #30276 attestation reviewerModel. "Capy found no issues" names no model.
- * @param {string} body
- */
-export function parseCapyReviewModel(body = '') {
-  const text = String(body ?? '');
-  const advisory = text.match(CAPY_ADVISORY_RE);
-  if (advisory?.[1]?.trim()) return advisory[1].trim();
-  const reviewerModel = text.match(REVIEWER_MODEL_RE)?.[1]?.trim();
-  if (reviewerModel) return reviewerModel;
-  const receipt = text.match(CAPY_SKILL_PACK_RE);
-  if (receipt) {
-    try {
-      const model = String(JSON.parse(receipt[1])?.reviewer ?? '').trim();
-      if (model) return model;
-    } catch {
-      /* malformed receipt names no model */
-    }
-  }
-  const attestation = text.match(ATTESTATION_RE);
-  if (attestation) {
-    try {
-      const model = String(
-        JSON.parse(attestation[1])?.reviewerModel ?? ''
-      ).trim();
-      if (model) return model;
-    } catch {
-      /* malformed attestation names no model */
-    }
-  }
-  return '';
-}
-
-/** @param {string} body */
-export function stripCapyReviewBadge(body = '') {
-  return String(body ?? '')
-    .replace(CAPY_BADGE_RE, '')
-    .trim();
-}
-
-/** @param {string} body */
-export function capyReviewHasFindings(body = '') {
-  return CAPY_SUMMARY_FINDINGS_RE.test(stripCapyReviewBadge(body));
-}
-
-/**
- * Live Capy no-findings reviews say "Capy found no issues." A COMMENTED
- * review without that sentence is treated as findings.
- * @param {string} body
- */
-export function capyReviewHasNoFindings(body = '') {
-  const text = stripCapyReviewBadge(body);
-  if (!text || capyReviewHasFindings(text)) return false;
-  return CAPY_NO_ISSUES_RE.test(text);
-}
-
-/**
- * Unresolved Capy finding threads (`<!-- capy:finding:… -->`). Original commit
- * may predate the enrollee head when GitHub re-pins; unresolved findings still hold.
- * @param {Array<{ isResolved?: boolean, isOutdated?: boolean, commitOid?: string, authorLogin?: string, body?: string }> | undefined} threads
- */
-export function capyUnresolvedFindingThreads(threads) {
-  for (const thread of threads ?? []) {
-    if (thread?.isResolved || thread?.isOutdated) continue;
-    if (!isCapyReviewerLogin(thread.authorLogin ?? '')) continue;
-    if (!CAPY_FINDING_MARKER_RE.test(String(thread.body ?? ''))) continue;
-    return true;
-  }
-  return false;
-}
-
-/** @deprecated Use {@link capyUnresolvedFindingThreads}; name kept for callers. */
-export function capyUnresolvedThreadsOnHead(threads, _headSha) {
-  return capyUnresolvedFindingThreads(threads);
-}
-
-/**
- * @param {string} model
- * @param {string} writerFamily
- */
-export function capyModelAdmission(model, writerFamily) {
-  const name = String(model ?? '').trim();
-  if (!name) return { ok: false, reason: 'capy-review-model-missing' };
-  const family = modelFamily(name);
-  if (!family || !KNOWN_REVIEWER_FAMILIES.has(family)) {
-    return { ok: false, reason: 'capy-review-model-unverifiable' };
-  }
-  if (family === 'xai' || /grok|xai/i.test(name)) {
-    return { ok: false, reason: 'capy-review-grok-model' };
-  }
-  if (family === writerFamily) {
-    return { ok: false, reason: 'same-family' };
-  }
-  return { ok: true, family, model: name };
-}
-
-function latestCapyReviewAtOnHead(reviews, headSha) {
-  const head = String(headSha ?? '').toLowerCase();
-  let latest = 0;
-  for (const review of reviews ?? []) {
-    if (!isCapyReviewerLogin(review?.user?.login ?? '')) continue;
-    if (String(review.commit_id ?? '').toLowerCase() !== head) continue;
-    const at = Date.parse(String(review.submitted_at ?? '')) || 0;
-    if (at > latest) latest = at;
-  }
-  return latest;
-}
-
-/**
- * @param {Array<{
- *   isResolved?: boolean,
- *   isOutdated?: boolean,
- *   comments?: { nodes?: Array<{
- *     author?: { login?: string },
- *     body?: string,
- *     originalCommit?: { oid?: string },
- *   }> },
- * }> | null | undefined} nodes
- */
-export function mapGraphqlReviewThreads(nodes) {
-  return (nodes ?? []).map(thread => {
-    const comment = thread?.comments?.nodes?.[0];
-    return {
-      isResolved: Boolean(thread?.isResolved),
-      isOutdated: Boolean(thread?.isOutdated),
-      commitOid: String(comment?.originalCommit?.oid ?? ''),
-      authorLogin: String(comment?.author?.login ?? ''),
-      body: String(comment?.body ?? ''),
-    };
-  });
-}
 
 /**
  * @param {{
@@ -230,8 +98,10 @@ export function crossFamilyReviewInFlight(input) {
   let capyTriggerAt = 0;
   for (const comment of input.comments ?? []) {
     const text = String(comment?.body ?? '');
+    if (!CAPY_TRIGGER_RE.test(text)) continue;
+    if (!isCapyTriggerAuthor(comment?.authorLogin ?? '')) continue;
     const triggerAtCandidate = Date.parse(String(comment.createdAt ?? '')) || 0;
-    if (CAPY_TRIGGER_RE.test(text) && triggerAtCandidate >= capyTriggerAt) {
+    if (triggerAtCandidate >= capyTriggerAt) {
       capyTriggerAt = triggerAtCandidate;
     }
   }
@@ -257,11 +127,8 @@ function capyBodies(input) {
   return bodies;
 }
 
-function capyApprovalHolds(input, writerFamily) {
+function namedCapyModelHold(input, writerFamily) {
   const models = capyBodies(input).map(parseCapyReviewModel).filter(Boolean);
-  if (models.length === 0) {
-    return { allowed: false, reason: 'capy-review-model-missing' };
-  }
   for (const model of models) {
     const verdict = capyModelAdmission(model, writerFamily);
     if (!verdict.ok) return { allowed: false, reason: verdict.reason };
@@ -269,12 +136,42 @@ function capyApprovalHolds(input, writerFamily) {
   return null;
 }
 
-function evaluateCapyExactHeadReview(input, writerFamily) {
+function highFindingHold({ highRisk, grok, rounds }) {
+  if (highRisk) {
+    return { allowed: false, reason: 'capy-review-has-high-findings' };
+  }
+  if (grok && rounds < MAX_REVIEW_ROUNDS) {
+    return { allowed: false, reason: 'capy-review-has-high-findings' };
+  }
+  return null;
+}
+
+function advisoryFollowUp(reason, extra = {}) {
+  return {
+    allowed: true,
+    reason,
+    followUp: true,
+    linearFollowUp: true,
+    ...extra,
+  };
+}
+
+function evaluateThreadHold(threads, policy) {
+  const items = capyUnresolvedFindingAssessments(threads);
+  const blocking = items.filter(item => item.severity !== 'medium');
+  if (blocking.length === 0) return null;
+  const hold = highFindingHold(policy);
+  if (!hold) return null;
+  return { ...hold, reason: 'capy-unresolved-review-thread' };
+}
+
+function evaluateCapyExactHeadReview(input, writerFamily, policy) {
   const headSha = String(input.headSha ?? '').toLowerCase();
   /** @type {null | { state?: string, submitted_at?: string, body?: string }} */
   let latest = null;
   for (const review of input.reviews ?? []) {
     if (!isCapyReviewerLogin(review?.user?.login ?? '')) continue;
+    if (isCodexConnectorLogin(review?.user?.login ?? '')) continue;
     const state = String(review.state ?? '').toUpperCase();
     if (state !== 'APPROVED' && state !== 'COMMENTED') continue;
     if (String(review.commit_id ?? '').toLowerCase() !== headSha) continue;
@@ -288,15 +185,36 @@ function evaluateCapyExactHeadReview(input, writerFamily) {
   }
   if (!latest) return null;
   const state = String(latest.state ?? '').toUpperCase();
-  if (
+  const severity = parseCapyFindingSeverity(latest.body ?? '');
+  const looksLikeFindings =
     capyReviewHasFindings(latest.body ?? '') ||
-    (state === 'COMMENTED' && !capyReviewHasNoFindings(latest.body ?? ''))
-  ) {
-    return { allowed: false, reason: 'capy-review-has-findings' };
-  }
+    (state === 'COMMENTED' && !capyReviewHasNoFindings(latest.body ?? ''));
+  const highish =
+    severity.high > 0 ||
+    severity.unknown ||
+    (looksLikeFindings && severity.medium === 0 && severity.high === 0);
+
   const model = parseCapyReviewModel(latest.body ?? '');
   const verdict = capyModelAdmission(model, writerFamily);
   if (!verdict.ok) return { allowed: false, reason: verdict.reason };
+
+  if (highish) {
+    const hold = highFindingHold(policy);
+    if (hold) return hold;
+    return advisoryFollowUp('capy-round-cap-advisory', {
+      reviewerModel: verdict.model,
+      reviewerFamily: verdict.family,
+      rounds: policy.rounds,
+    });
+  }
+
+  if (looksLikeFindings && severity.medium > 0) {
+    return advisoryFollowUp('capy-medium-findings-advisory', {
+      reviewerModel: verdict.model,
+      reviewerFamily: verdict.family,
+    });
+  }
+
   const changeRequest = latestChangesRequestedOnHead(input.reviews, headSha);
   if (changeRequest) {
     const crAt = Date.parse(changeRequest.submitted_at ?? '');
@@ -321,10 +239,13 @@ function evaluateCapyExactHeadReview(input, writerFamily) {
  *   pr?: { headRefName?: string, body?: string, authorLogin?: string },
  *   headSha: string,
  *   commitMessage?: string,
+ *   files?: string[],
+ *   filesTruncated?: boolean,
  *   comments?: Array<{ body?: string, authorLogin?: string, createdAt?: string, updatedAt?: string }>,
  *   reviews?: Array<{ state?: string, commit_id?: string, submitted_at?: string, user?: { login?: string }, body?: string }>,
  *   reviewThreads?: Array<{ isResolved?: boolean, isOutdated?: boolean, commitOid?: string, authorLogin?: string, body?: string }>,
  * }} input
+ * @returns {CrossFamilyLaneAdmission}
  */
 export function evaluateCrossFamilyLaneAdmission(input) {
   const pr = input.pr ?? {};
@@ -335,17 +256,30 @@ export function evaluateCrossFamilyLaneAdmission(input) {
   if (!SHA40.test(headSha)) {
     return { allowed: false, reason: 'missing-or-invalid-head-sha' };
   }
-  if (capyUnresolvedThreadsOnHead(input.reviewThreads, headSha)) {
-    return { allowed: false, reason: 'capy-unresolved-review-thread' };
-  }
+
   const writerFamily = resolveWriterFamily({
     body: pr.body,
     commitMessage: input.commitMessage,
   }).family;
-  const exactHeadVerdict = evaluateCapyExactHeadReview(input, writerFamily);
-  if (exactHeadVerdict && !exactHeadVerdict.allowed) {
-    return { ...exactHeadVerdict, gate: undefined };
+  const grok = isGrokBuilder(pr, input.commitMessage);
+  const files = Array.isArray(input.files) ? input.files : [];
+  const risk = classifyCapyAdmissionRisk(files);
+  const highRisk = Boolean(input.filesTruncated) || risk.high;
+  const meta = parseAgentPrMetadata(pr.body ?? '');
+  const rounds = Math.max(
+    Number(meta.reviewRound || 0) || 0,
+    capyReviewRoundCount(input.reviews)
+  );
+  const policy = { highRisk, grok, rounds };
+
+  const namedHold = namedCapyModelHold(input, writerFamily);
+  if (namedHold) return namedHold;
+
+  const threadHold = evaluateThreadHold(input.reviewThreads, policy);
+  if (threadHold) {
+    return { ...threadHold, riskTier: highRisk ? 'high' : 'medium' };
   }
+
   if (
     crossFamilyReviewInFlight({
       headSha,
@@ -356,35 +290,33 @@ export function evaluateCrossFamilyLaneAdmission(input) {
   ) {
     return { allowed: false, reason: 'cross-family-review-in-flight' };
   }
-  const gate = evaluateCrossFamilyReviewGate({
-    pr,
-    headSha,
-    commitMessage: input.commitMessage,
-    commentBodies: (input.comments ?? []).map(comment => ({
-      body: comment.body ?? '',
-      authorLogin: comment.authorLogin ?? '',
-      createdAt: comment.createdAt ?? '',
-    })),
-    reviews: input.reviews ?? [],
-    allowReviewerLogins: LANE_CROSS_FAMILY_REVIEWER_LOGINS,
-  });
-  if (gate.ok) {
-    if (!isCapyReviewerLogin(gate.approval?.authorLogin ?? '')) {
-      return {
-        allowed: false,
-        reason: 'no-valid-cross-family-review',
-        gate,
-      };
-    }
-    const hold = capyApprovalHolds(input, writerFamily);
-    if (hold) return { ...hold, gate };
-    return { allowed: true, reason: gate.reason, gate };
+
+  const exactHeadVerdict = evaluateCapyExactHeadReview(
+    input,
+    writerFamily,
+    policy
+  );
+  if (exactHeadVerdict) {
+    return {
+      ...exactHeadVerdict,
+      riskTier: highRisk ? 'high' : 'medium',
+      builderFamily: writerFamily,
+    };
   }
-  if (
-    gate.reason === 'no-valid-cross-family-review' ||
-    gate.reason === 'request-changes-newer-than-approval'
-  ) {
-    if (exactHeadVerdict?.allowed) return { ...exactHeadVerdict, gate };
+
+  if (highRisk || grok) {
+    return {
+      allowed: false,
+      reason: 'no-valid-cross-family-review',
+      riskTier: highRisk ? 'high' : 'medium',
+      builderFamily: writerFamily,
+    };
   }
-  return { allowed: false, reason: gate.reason, gate };
+
+  return {
+    allowed: true,
+    reason: 'capy-advisory-non-high-risk',
+    riskTier: 'medium',
+    builderFamily: writerFamily,
+  };
 }

@@ -16,10 +16,11 @@ const agentPr = {
   authorLogin: 'cursor[bot]',
 };
 
-test('denies enqueue for #30331 head with Capy COMMENTED findings (review 6577371899)', () => {
+test('Medium Capy findings on #30331 are advisory and do not deny enqueue', () => {
   const result = evaluateCrossFamilyLaneAdmission({
     pr: agentPr,
     headSha: HEAD,
+    files: ['scripts/lib/open-pr-cap.mjs'],
     comments: [],
     reviews: [
       {
@@ -31,14 +32,15 @@ test('denies enqueue for #30331 head with Capy COMMENTED findings (review 657737
       },
     ],
   });
-  assert.equal(result.allowed, false);
-  assert.equal(result.reason, 'capy-review-has-findings');
+  assert.equal(result.allowed, true);
+  assert.equal(result.reason, 'capy-medium-findings-advisory');
 });
 
-test('denies enqueue when unresolved Capy thread remains on the exact head', () => {
+test('denies enqueue when unresolved High-path Capy thread remains unlabeled', () => {
   const result = evaluateCrossFamilyLaneAdmission({
     pr: agentPr,
     headSha: HEAD,
+    files: ['scripts/lib/cross-family-lane-admission.mjs'],
     comments: [],
     reviews: [],
     reviewThreads: [
