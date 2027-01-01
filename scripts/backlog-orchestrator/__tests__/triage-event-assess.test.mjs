@@ -1739,7 +1739,11 @@ test('retired Symphony default never fetches and holds Backlog without retry', a
     throw new Error('network-must-not-run');
   };
   try {
-    const result = await assessTriageEvent(backlogEvent(), world.client);
+    const result = await assessTriageEvent(
+      backlogEvent(),
+      world.client,
+      undefined
+    );
     assertBacklogHeld(result, 'summer-symphony-triage-retired');
     assert.equal(fetches, 0);
     assert.deepEqual(world.writes, []);
