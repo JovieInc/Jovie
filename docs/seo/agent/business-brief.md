@@ -33,7 +33,7 @@ Limited / enrolled examples (say so when you mention them):
 
 ## Competitors this loop compares against
 
-Feature.fm, Laylo, Songwhip, Hypeddit, Beacons, Linktree, Linkfire.
+Feature FM, Laylo, Songwhip, Hypeddit, Beacons, Linktree, Linkfire.
 
 Every competitor claim needs a receipt in `apps/web/content/published-claims.ts` with a first-party HTTPS source URL and `verifiedAt` / `reviewAfter` dates.
 

@@ -2,9 +2,9 @@
 
 Format: `[specific artist] + [situation] asks what to use`. Pick 1 to 3 per weekly run. Prefer questions that map to a `/compare/*` page or a how-to that Jovie already ships.
 
-1. Independent artist releasing a single next Friday asks what to use instead of Feature.fm for one Spotify + Apple Music link.
-2. DIY producer with a Bandcamp and Instagram bio asks for a Feature.fm alternative that includes a free public profile.
-3. Artist collecting emails from a smart link asks whether to stay on Feature.fm or move to Jovie.
+1. Independent artist releasing a single next Friday asks what to use instead of Feature FM for one Spotify + Apple Music link.
+2. DIY producer with a Bandcamp and Instagram bio asks for a Feature FM alternative that includes a free public profile.
+3. Artist collecting emails from a smart link asks whether to stay on Feature FM or move to Jovie.
 4. Manager running a pre-release countdown asks how to share one link before the drop without promising a native Spotify pre-save Jovie does not run.
 5. Bedroom artist on Laylo for SMS asks what to use when they mainly need a public profile and release links, not texting.
 6. Artist comparing Songwhip for multi-service music links asks whether Jovie replaces that link for a release.
@@ -15,5 +15,5 @@ Format: `[specific artist] + [situation] asks what to use`. Pick 1 to 3 per week
 11. Artist asks: how do I share one link for my release on Spotify and Apple Music?
 12. Artist asks: how do I make a countdown page for an upcoming release?
 13. Artist asks: how do I collect fan emails from my music link?
-14. Touring singer with a new EP asks which compare page to read first: Feature.fm, Linkfire, or Linktree.
+14. Touring singer with a new EP asks which compare page to read first: Feature FM, Linkfire, or Linktree.
 15. Artist with an unclaimed Jovie profile in search results asks what to do next after claiming it.

@@ -113,31 +113,4 @@ describe('FaqSection certificate', () => {
     ).toBeInTheDocument();
     await expectNoA11yViolations(rtl.container);
   });
-
-  it('keeps every answer visible when disclosure is static (JOV-18212)', async () => {
-    const { container } = render(
-      <FaqSection
-        items={items}
-        disclosure='static'
-        sectionVariant='objection-handler'
-      />
-    );
-
-    expect(screen.getByTestId('marketing-section-faq')).toHaveAttribute(
-      'data-faq-disclosure',
-      'static'
-    );
-    expect(screen.getByTestId('marketing-section-faq')).toHaveAttribute(
-      'data-layout-contract',
-      'visible-faq-answers'
-    );
-    expect(screen.queryAllByRole('button')).toHaveLength(0);
-    for (const item of items) {
-      expect(
-        screen.getByRole('heading', { name: item.question })
-      ).toBeVisible();
-      expect(screen.getByText(item.answer)).toBeVisible();
-    }
-    await expectNoA11yViolations(container);
-  });
 });

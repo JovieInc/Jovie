@@ -56,12 +56,14 @@ describe('ComparisonPageContent', () => {
     ).toHaveAttribute('href', getPublicPriceClaim('free').ctaHref);
     expect(screen.queryAllByRole('button')).toHaveLength(0);
     for (const item of data.faq) {
-      expect(screen.getByText(item.question)).toBeInTheDocument();
-      expect(screen.getByText(item.answer)).toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', { name: item.question })
+      ).toBeVisible();
+      expect(screen.getByText(item.answer)).toBeVisible();
     }
     expect(screen.getByTestId('marketing-section-faq')).toHaveAttribute(
-      'data-faq-disclosure',
-      'static'
+      'data-layout-contract',
+      'visible-faq-answers'
     );
     expect(
       screen.getByRole('link', { name: 'All comparisons' })

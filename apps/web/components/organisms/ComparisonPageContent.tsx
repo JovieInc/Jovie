@@ -2,7 +2,7 @@ import { Button } from '@jovie/ui';
 import { Check, Minus } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { FaqSection, MarketingHero } from '@/components/marketing';
+import { MarketingHero } from '@/components/marketing';
 import { MarketingDocColumn } from '@/components/marketing/MarketingDocHeading';
 import { APP_NAME } from '@/constants/app';
 import { APP_ROUTES } from '@/constants/routes';
@@ -79,7 +79,7 @@ export function ComparisonPageContent({
           data-marketing-variant='feature-matrix'
           data-marketing-owner='apps/web/components/organisms/ComparisonPageContent.tsx'
         >
-          <h2 className='text-2xl font-semibold text-primary-token'>
+          <h2 className='text-2xl font-semibold text-balance text-primary-token'>
             Feature Comparison
           </h2>
           <section
@@ -170,7 +170,7 @@ export function ComparisonPageContent({
         >
           <h2
             id='related-comparisons-heading'
-            className='text-2xl font-semibold text-primary-token'
+            className='text-2xl font-semibold text-balance text-primary-token'
           >
             More Comparisons
           </h2>
@@ -203,7 +203,7 @@ export function ComparisonPageContent({
           data-marketing-variant='final-single-claim'
           data-marketing-owner='apps/web/components/organisms/ComparisonPageContent.tsx'
         >
-          <h2 className='text-2xl font-semibold text-primary-token'>
+          <h2 className='text-2xl font-semibold text-balance text-primary-token'>
             The Bottom Line
           </h2>
           <p className='mt-4 text-base leading-relaxed text-secondary-token'>
@@ -219,14 +219,38 @@ export function ComparisonPageContent({
         </section>
       </MarketingDocColumn>
 
-      <MarketingDocColumn width='prose'>
-        <FaqSection
-          className='pb-24'
-          items={data.faq}
-          disclosure='static'
-          sectionVariant='objection-handler'
-          headingClassName='text-2xl font-semibold tracking-tight text-primary-token'
-        />
+      <MarketingDocColumn width='prose' className='pb-24'>
+        <section
+          data-marketing-section='faq'
+          data-testid='marketing-section-faq'
+          data-marketing-variant='objection-handler'
+          data-marketing-owner='apps/web/components/organisms/ComparisonPageContent.tsx'
+          data-layout-contract='visible-faq-answers'
+          aria-labelledby='compare-faq-heading'
+        >
+          <h2
+            id='compare-faq-heading'
+            className='text-2xl font-semibold text-balance text-primary-token'
+          >
+            Frequently Asked Questions
+          </h2>
+          <div className='mt-10 border-y border-border-primary'>
+            {data.faq.map((item, index) => (
+              <div
+                key={item.question}
+                id={`faq-${index + 1}`}
+                className='border-b border-border-primary py-6 last:border-b-0'
+              >
+                <h3 className='text-lg font-semibold leading-snug tracking-tight text-balance text-primary-token'>
+                  {item.question}
+                </h3>
+                <p className='mt-3 max-w-prose text-base leading-7 text-secondary-token'>
+                  {item.answer}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
       </MarketingDocColumn>
     </>
   );

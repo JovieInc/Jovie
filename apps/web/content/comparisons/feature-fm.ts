@@ -8,7 +8,7 @@ export const featureFmComparison: ComparisonData = {
     'Independent artist releasing on Spotify and Apple Music: compare Jovie and Feature.fm for smart links, bio links, email capture, and pre-release pages.',
   heroHeadline: 'Jovie vs Feature.fm for indie artists',
   heroSubheadline:
-    'If you are an independent artist releasing a single and need one link for Spotify and Apple Music plus a public page fans can return to, claim a Jovie profile. Feature.fm publishes smart links, pre-saves, and bio links across Free and paid plans; Jovie centers a free claimable artist profile with release smart links and audience capture.',
+    'Releasing a single? Claim a Jovie profile for one streaming link and a public page. Feature.fm ships smart links and pre-saves; Jovie ships a free claimable profile with release smart links and audience capture.',
   heroImage: {
     src: '/images/hero/compare-feature-fm.webp',
     alt: 'An abstract field of deep teal light against black.',
@@ -53,7 +53,7 @@ export const featureFmComparison: ComparisonData = {
       name: 'Free access option',
       jovie: true,
       competitor: true,
-      note: 'Jovie offers a free public profile; Feature.fm publishes a Free plan plus paid Artist plans with a Pro trial',
+      note: 'Jovie offers a free public profile; Feature.fm publishes a Free plan plus paid Artist plans',
       claimIds: ['jovie.free-profile', 'feature-fm.plans'],
     },
   ],
@@ -62,7 +62,7 @@ export const featureFmComparison: ComparisonData = {
       question:
         'I am releasing a single next month. Should I use Jovie or Feature.fm?',
       answer:
-        'Use Jovie when you want a free public artist profile and one release smart link fans can share after the drop. Use Feature.fm when you need its Pre-Save Links to add the release to a streaming library before the date; Jovie only counts down and collects update sign-ups.',
+        'Use Jovie when you want a free public artist profile and one release smart link listeners can share after the drop. Use Feature.fm when you need its Pre-Save Links to add the release to a streaming library before the date; Jovie only counts down and collects update sign-ups.',
       claimIds: [
         'jovie.public-profile',
         'jovie.smart-links',
@@ -74,9 +74,9 @@ export const featureFmComparison: ComparisonData = {
       ],
     },
     {
-      question: 'Does Feature.fm give me a link-in-bio page?',
+      question: 'Does Feature.fm give me a bio link page?',
       answer:
-        'Yes. Feature.fm publishes Artist Bio Links described as a single Link in Bio for your content. Jovie publishes a claimable public artist profile with the same job: one URL for music, socials, and audience capture.',
+        'Yes. Feature.fm publishes Artist Bio Links described as one URL for your content. Jovie publishes a claimable public artist profile with the same job: one URL for music, socials, and audience capture.',
       claimIds: [
         'feature-fm.bio-links',
         'jovie.public-profile',
@@ -84,7 +84,7 @@ export const featureFmComparison: ComparisonData = {
       ],
     },
     {
-      question: 'Can I collect fan emails from the music link?',
+      question: 'Can I collect emails from the music link?',
       answer:
         'Yes on both. Jovie includes audience capture on the public profile. Feature.fm plans document collecting emails on links, with plan limits on how many emails you can access.',
       claimIds: ['jovie.contact-collection', 'feature-fm.email-collection'],
@@ -92,7 +92,7 @@ export const featureFmComparison: ComparisonData = {
     {
       question: 'How do Feature.fm plans compare with Jovie pricing?',
       answer:
-        'Jovie publishes a free public profile with audience capture; paid capabilities have separate access terms. Feature.fm publishes Free, Basic Artist, Artist, and Pro Artist plans, including a 7-day Pro Artist trial when you choose a paid plan. Check both pricing pages before you switch.',
+        'Jovie publishes a free public profile with audience capture; paid capabilities have separate access terms. Feature.fm publishes Free, Basic Artist, Artist, and Pro Artist plans on its pricing page. Check both pricing pages before you switch.',
       claimIds: ['jovie.free-profile', 'jovie.pricing', 'feature-fm.plans'],
     },
   ],

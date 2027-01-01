@@ -25,7 +25,7 @@ export const FEATURE_FM_CLAIM_RECEIPTS = {
   'feature-fm.bio-links': {
     id: 'feature-fm.bio-links',
     statement:
-      "Feature.fm publishes Artist Bio Links described as a single Link in Bio for an artist's content.",
+      "Feature.fm publishes Artist Bio Links described as one URL for an artist's content.",
     evidence: ['https://www.feature.fm/', 'https://www.feature.fm/pricing'],
     owner: 'marketing-architecture' as const,
     verifiedAt: '2027-01-01',
@@ -52,7 +52,7 @@ export const FEATURE_FM_CLAIM_RECEIPTS = {
   'feature-fm.plans': {
     id: 'feature-fm.plans',
     statement:
-      'Feature.fm publishes Free, Basic Artist, Artist, and Pro Artist plans, including a 7-day Pro Artist trial on paid plans.',
+      'Feature.fm publishes Free, Basic Artist, Artist, and Pro Artist plans on its pricing page.',
     evidence: ['https://www.feature.fm/pricing'],
     owner: 'marketing-architecture' as const,
     verifiedAt: '2027-01-01',

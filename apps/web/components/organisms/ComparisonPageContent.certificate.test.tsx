@@ -30,8 +30,8 @@ describe('ComparisonPageContent certificate', () => {
     const { container } = render(<ComparisonPageContent data={data} />);
 
     expect(screen.getByTestId('marketing-section-faq')).toHaveAttribute(
-      'data-faq-disclosure',
-      'static'
+      'data-layout-contract',
+      'visible-faq-answers'
     );
     expect(screen.queryAllByRole('button')).toHaveLength(0);
     for (const item of data.faq) {
