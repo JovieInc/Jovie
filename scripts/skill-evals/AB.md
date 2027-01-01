@@ -63,5 +63,10 @@ evals, with keep/delete rationale.
 
 ## Scoped paths
 
-`AGENTS.md`, `CLAUDE.md`, `.claude/rules/**`, `canon/**`,
-`.claude/skills/**`, `.agents/skills/**`.
+Prose under `AGENTS.md`, `CLAUDE.md`, `.claude/rules/**`, `canon/**`,
+`.claude/skills/**`, `.agents/skills/**` with markdown / mdc / txt extensions.
+Machine-readable canon (`*.json`, `*.jsonl`, `*.mjs`, keys) is not agent
+context and does not take a skill/rule A/B receipt. Context over
+`MAX_AB_CONTEXT_BYTES` (128 KiB) fails closed before the relay — stuffing a
+registry into the judge truncates `tests-mock-external` with
+`finish_reason: length`.

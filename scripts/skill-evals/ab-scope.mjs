@@ -10,8 +10,26 @@ export const SCOPED_PREFIXES = Object.freeze([
   '.agents/skills/',
 ]);
 
+/** Skill/rule context is markdown (and Cursor rule) prose, not registries. */
+export const AB_PROSE_EXTENSIONS = Object.freeze([
+  '.md',
+  '.mdc',
+  '.markdown',
+  '.txt',
+]);
+
+export function fileHasAbProseExtension(file) {
+  const normalized = String(file).replace(/\\/g, '/');
+  const slash = normalized.lastIndexOf('/');
+  const name = (
+    slash === -1 ? normalized : normalized.slice(slash + 1)
+  ).toLowerCase();
+  return AB_PROSE_EXTENSIONS.some(ext => name.endsWith(ext));
+}
+
 export function fileInAbScope(file) {
   const normalized = String(file).replace(/\\/g, '/');
+  if (!fileHasAbProseExtension(normalized)) return false;
   return SCOPED_PREFIXES.some(
     prefix =>
       normalized === prefix ||

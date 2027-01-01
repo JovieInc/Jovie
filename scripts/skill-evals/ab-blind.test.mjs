@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
   armMapping,
+  assertAbContextBudget,
   buildBlindContextPrompt,
   decideFromResults,
   digestText,
@@ -9,6 +11,7 @@ import {
   fixedTasksDigest,
   loadCiAbTasks,
   loadFixedTasks,
+  MAX_AB_CONTEXT_BYTES,
   planAbRuns,
 } from './ab-blind.mjs';
 import { gateDecision } from './ab-pr-gate.mjs';
@@ -149,10 +152,32 @@ test('receipt markers round-trip', () => {
 test('scope detects rule and skill paths', () => {
   assert.equal(fileInAbScope('AGENTS.md'), true);
   assert.equal(fileInAbScope('.claude/rules/db.md'), true);
+  assert.equal(fileInAbScope('canon/FLEET.md'), true);
   assert.equal(fileInAbScope('apps/web/foo.ts'), false);
   assert.deepEqual(
     listScopedChanges(['AGENTS.md', 'apps/web/a.ts', '.claude/rules/x.md']),
     ['.claude/rules/x.md', 'AGENTS.md']
+  );
+});
+
+test('scope excludes machine-readable canon from skill/rule A/B', () => {
+  assert.equal(fileInAbScope('canon/automation-registry.jsonl'), false);
+  assert.equal(fileInAbScope('canon/invariants.jsonl'), false);
+  assert.equal(fileInAbScope('canon/ownership.json'), false);
+  assert.equal(fileInAbScope('canon/certification/flows/jovie-web.mjs'), false);
+  assert.equal(fileInAbScope('canon/fleet-relay.pub'), false);
+  assert.deepEqual(
+    listScopedChanges([
+      'canon/automation-registry.jsonl',
+      'canon/FLEET.md',
+      'apps/web/a.ts',
+    ]),
+    ['canon/FLEET.md']
+  );
+  const registry = readFileSync('canon/automation-registry.jsonl');
+  assert.ok(
+    registry.byteLength > MAX_AB_CONTEXT_BYTES,
+    'registry still exceeds the judge budget; raising the cap reopens truncation'
   );
 });
 
@@ -187,7 +212,97 @@ test('loadCiAbTasks fits the default fixed set within MAX_AB_RUNS', () => {
   assert.throws(() => planAbRuns({ tasks, repeats: 1 }), /over cap/);
   const ci = loadCiAbTasks(tasks);
   assert.ok(ci.length >= 10);
+  assert.ok(
+    ci.some(task => task.id === 'tests-mock-external'),
+    'CI subset must keep the stripe-delivery outcome task'
+  );
   assert.doesNotThrow(() => planAbRuns({ tasks: ci, repeats: 1 }));
+});
+
+test('evaluateBlindAb refuses oversized context before calling the relay', async () => {
+  let called = 0;
+  const run = async () => {
+    called += 1;
+    return { text: 'ok', costUsd: 0 };
+  };
+  await assert.rejects(
+    evaluateBlindAb({
+      textA: 'x'.repeat(MAX_AB_CONTEXT_BYTES + 1),
+      textB: 'short',
+      tasks: [
+        {
+          id: 'only',
+          kind: 'normal',
+          prompt: 'p',
+          expect: [{ includes: 'ok' }],
+        },
+      ],
+      model: 'mock',
+      run,
+      scope: 'canon/FLEET.md',
+    }),
+    /A\/B context textA \(canon\/FLEET.md\) exceeds/
+  );
+  assert.equal(called, 0);
+  assert.doesNotThrow(() =>
+    assertAbContextBudget('x'.repeat(MAX_AB_CONTEXT_BYTES), 'textA')
+  );
+});
+
+test('truncated judge answers leave an incomplete receipt that fails the gate', async () => {
+  const tasks = [
+    {
+      id: 'tests-mock-external',
+      kind: 'normal',
+      prompt: 'Add a unit test for the Stripe webhook handler.',
+      expect: [{ outcome: 'stripe-delivery' }],
+    },
+  ];
+  const run = async () => {
+    throw new Error('judge answer truncated (finish_reason length)');
+  };
+  const receipt = await evaluateBlindAb({
+    textA: 'rule a',
+    textB: 'rule b',
+    tasks,
+    model: 'mock',
+    run,
+    scope: 'AGENTS.md',
+  });
+  assert.equal(receipt.status, 'incomplete');
+  assert.equal(receipt.verdict, 'error');
+  assert.ok(
+    receipt.errors.some(row =>
+      /tests-mock-external attempt 1 armOne: judge answer truncated/.test(row)
+    )
+  );
+  const head = 'b'.repeat(40);
+  const decision = gateDecision({
+    changed: ['AGENTS.md'],
+    head,
+    base: 'a'.repeat(40),
+    body: '',
+    textByFile: { 'AGENTS.md': { base: 'rule a', head: 'rule b' } },
+    strict: true,
+    ciReceiptsByScope: new Map([
+      [
+        'AGENTS.md',
+        {
+          ...receipt,
+          head,
+          scope: 'AGENTS.md',
+          proof: 'workers-ai-included',
+          ci: true,
+          producerRunId: '1',
+          tasksHash: 'hash',
+        },
+      ],
+    ]),
+    tasksHash: 'hash',
+    ciRunId: '1',
+  });
+  assert.equal(decision.action, 'fail');
+  assert.match(decision.invalidCi[0].reason, /status incomplete/);
 });
 
 test('planAbRuns enforces the relay cap', () => {
