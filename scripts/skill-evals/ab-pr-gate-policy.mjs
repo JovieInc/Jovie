@@ -18,14 +18,6 @@ export const AB_GATE_ARCHIVE_PATHS = [
   'apps/web/lib/ai/routing.json',
 ];
 
-/** Head blobs overlaid onto the base archive until main carries the CI emulator. */
-export const AB_GATE_HEAD_BOOTSTRAP_PATHS = [
-  'scripts/skill-evals/ab-ci-relay-emulator.mjs',
-  'scripts/skill-evals/ab-pr-gate-ci.mjs',
-  'scripts/skill-evals/ab-receipt.mjs',
-  'scripts/skill-evals/ab-ci-budget.mjs',
-];
-
 /**
  * @param {{ policySha: string, destDir?: string }} options
  */

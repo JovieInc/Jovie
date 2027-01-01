@@ -42,17 +42,18 @@ Skill/rule PRs must pass `ab-pr-gate.mjs` on **pull_request** and **merge_group*
 
 1. **Revert/delete-only** scoped diffs (pure removals) pass **without** a receipt.
 2. On **pull_request**, trusted policy from the protected base runs
-   `ab-pr-gate-ci.mjs` once with a **deterministic relay emulator** (no live
-   Workers AI; `AB_CI_RELAY_MODE=emulate`), uploads `ab-skill-rule-receipts-pr-<n>`
-   artifacts, and enforces with trusted `ab-pr-gate.mjs`. Receipts carry
-   `proof: workers-ai-ci-emulated`, `relayEmulator: ab-ci-relay/v1`, full `results`,
+   `ab-pr-gate-ci.mjs` once (Workers AI included capacity only), uploads
+   `ab-skill-rule-receipts-pr-<n>` artifacts, and enforces with trusted
+   `ab-pr-gate.mjs`. Receipts carry `proof: workers-ai-included`, full `results`,
    `resultsDigest`, `tasksHash`, text digests, head, and `producerRunId`.
+   CI wall-clock and per-relay budgets fail closed instead of hanging the job.
+   The canned relay emulator is test-only and is never admissible proof.
 3. On **merge_group**, CI downloads that artifact and **verifies** digests only
    (no second eval). Gate scripts always execute from the base-tip archive, not
    the PR head.
 4. PR-body HTML markers are **not** proof. Pasted markers that claim `executed` /
    `ship-candidate` but lack trusted proof **fail** the gate (mock relay,
-   capacity-skipped, stale head, zero-lift, unknown proof).
+   emulated proof, capacity-skipped, stale head, zero-lift, unknown proof).
 
 `ab-demonstrate.mjs` writes `status: demonstration` only and must never emit a
 merge-ready marker.

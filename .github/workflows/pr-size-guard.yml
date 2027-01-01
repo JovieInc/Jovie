@@ -590,10 +590,9 @@ jobs:
         id: ab-gate-policy
         env:
           PR_BASE_SHA: ${{ steps.pr-merge-base.outputs.base_tip }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          [[ "$PR_BASE_SHA" =~ ^[0-9a-f]{40}$ && "$PR_HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$PR_BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
           policy_root="$RUNNER_TEMP/ab-gate-policy"
           rm -rf "$policy_root"
           mkdir -p "$policy_root"
@@ -606,18 +605,6 @@ jobs:
             scripts/lib/child-process.mjs \
             packages/api-client \
             apps/web/lib/ai/routing.json | tar -x -C "$policy_root"
-          # Bootstrap: until main ships the CI relay emulator, copy an allowlisted
-          # head-only subset into the trusted policy tree (no full head checkout).
-          if git cat-file -e "$PR_HEAD_SHA:scripts/skill-evals/ab-ci-relay-emulator.mjs" 2>/dev/null; then
-            for rel in \
-              scripts/skill-evals/ab-ci-relay-emulator.mjs \
-              scripts/skill-evals/ab-pr-gate-ci.mjs \
-              scripts/skill-evals/ab-receipt.mjs \
-              scripts/skill-evals/ab-ci-budget.mjs; do
-              mkdir -p "$policy_root/$(dirname "$rel")"
-              git show "$PR_HEAD_SHA:$rel" > "$policy_root/$rel"
-            done
-          fi
           echo "root=$policy_root" >> "$GITHUB_OUTPUT"
           if [[ -f "$policy_root/scripts/skill-evals/ab-pr-gate-ci.mjs" ]]; then
             echo "trusted_writer=1" >> "$GITHUB_OUTPUT"
@@ -636,10 +623,14 @@ jobs:
           AB_CI_RECEIPTS_DIR: ${{ runner.temp }}/ab-ci-receipts
           AB_CI_BUDGET_MS: '420000'
           AB_CI_RELAY_TIMEOUT_MS: '90000'
-          AB_CI_RELAY_MODE: emulate
+          WORKERS_AI_TOKEN: ${{ secrets.GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN }}
           GITHUB_RUN_ID: ${{ github.run_id }}
         run: |
           set -euo pipefail
+          if [[ -z "${WORKERS_AI_TOKEN//[[:space:]]/}" ]]; then
+            echo "::error::GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN missing; blind A/B cannot run on included capacity"
+            exit 1
+          fi
           node "${{ steps.ab-gate-policy.outputs.root }}/scripts/skill-evals/ab-pr-gate-ci.mjs" \
             --base "$PR_DIFF_BASE" \
             --head "$PR_HEAD_SHA" \

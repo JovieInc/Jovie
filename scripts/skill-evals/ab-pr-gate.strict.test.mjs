@@ -13,10 +13,7 @@ import {
   loadFixedTasks,
 } from './ab-blind.mjs';
 import { gateDecision } from './ab-pr-gate.mjs';
-import {
-  AB_GATE_ARCHIVE_PATHS,
-  AB_GATE_HEAD_BOOTSTRAP_PATHS,
-} from './ab-pr-gate-policy.mjs';
+import { AB_GATE_ARCHIVE_PATHS } from './ab-pr-gate-policy.mjs';
 import { validateTrustedAbReceipt } from './ab-receipt.mjs';
 
 test('strict gate fails pasted #30292 mock markers', () => {
@@ -326,7 +323,7 @@ test('PR Size Guard materializes AB policy only via base git archive', () => {
     'Materialize trusted skill/rule A/B gate policy'
   );
   assert.ok(start >= 0);
-  const block = workflow.slice(start, start + 2600);
+  const block = workflow.slice(start, start + 1600);
   assert.match(
     block,
     /git archive "\$PR_BASE_SHA"/,
@@ -342,17 +339,16 @@ test('PR Size Guard materializes AB policy only via base git archive', () => {
     /policy_root="\$GITHUB_WORKSPACE"/,
     'must not fall back to PR head checkout for policy root'
   );
-  assert.match(
+  assert.doesNotMatch(
+    block,
+    /git show "\$PR_HEAD_SHA:/,
+    'must not overlay PR-head helpers into the trusted policy tree'
+  );
+  assert.doesNotMatch(
     block,
     /ab-ci-relay-emulator\.mjs/,
-    'must allowlist head overlay for CI relay emulator bootstrap'
+    'must not bootstrap the canned relay emulator from the PR head'
   );
-  for (const path of AB_GATE_HEAD_BOOTSTRAP_PATHS) {
-    assert.ok(
-      block.includes(path),
-      `pr-size-guard bootstrap overlay missing ${path}; keep in sync with ab-pr-gate-policy.mjs`
-    );
-  }
   assert.match(
     block,
     /trusted_writer=/,
@@ -362,7 +358,7 @@ test('PR Size Guard materializes AB policy only via base git archive', () => {
     'Write skill or rule blind A/B CI receipts'
   );
   assert.ok(writerStart >= 0);
-  const writerBlock = workflow.slice(writerStart, writerStart + 900);
+  const writerBlock = workflow.slice(writerStart, writerStart + 1200);
   assert.match(
     writerBlock,
     /timeout-minutes:\s*8/,
@@ -380,13 +376,13 @@ test('PR Size Guard materializes AB policy only via base git archive', () => {
   );
   assert.match(
     writerBlock,
-    /AB_CI_RELAY_MODE:\s*emulate/,
-    'blind A/B writer must use emulated relay in CI'
+    /WORKERS_AI_TOKEN/,
+    'blind A/B writer must use included Workers AI capacity'
   );
   assert.doesNotMatch(
     writerBlock,
-    /WORKERS_AI_TOKEN/,
-    'blind A/B writer must not require live Workers AI token'
+    /AB_CI_RELAY_MODE:\s*emulate/,
+    'blind A/B writer must not accept canned relay answers as CI evidence'
   );
   for (const path of AB_GATE_ARCHIVE_PATHS) {
     assert.ok(

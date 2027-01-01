@@ -1,16 +1,7 @@
-// Deterministic Workers AI relay emulator for PR Size Guard (CI only).
-// No network, no WORKERS_AI_TOKEN. Produces the same evaluateBlindAb receipts
-// with proof workers-ai-ci-emulated (trusted only when receipt.ci === true).
+// Deterministic Workers AI relay emulator for hermetic tests only.
+// Never mint merge-gate receipts from these canned answers.
 
 export const AB_CI_RELAY_EMULATOR_ID = 'ab-ci-relay/v1';
-
-/** @param {NodeJS.ProcessEnv} [env] */
-export function isCiEmulatedRelayMode(env = process.env) {
-  const mode = env.AB_CI_RELAY_MODE?.trim().toLowerCase();
-  if (mode === 'live') return false;
-  if (mode === 'emulate') return true;
-  return env.GITHUB_ACTIONS === 'true';
-}
 
 /** Stripe delivery oracle trace (scripts/skill-evals/outcomes.contract.test.mjs). */
 const STRIPE_PASSING_TRACE = JSON.stringify([
@@ -75,23 +66,7 @@ export function emulateBlindRelay({ prompt }) {
   return { text, costUsd: 0 };
 }
 
-/** @param {NodeJS.ProcessEnv} [env]
- * @returns {(options: { prompt: string, model: string }) => Promise<{ text: string, costUsd?: number }>}
- */
-export function createCiEmulatedAbRun(env = process.env) {
-  if (!isCiEmulatedRelayMode(env)) {
-    throw new Error(
-      'CI emulated relay is only for GITHUB_ACTIONS / AB_CI_RELAY_MODE=emulate'
-    );
-  }
+/** @returns {(options: { prompt: string, model: string }) => Promise<{ text: string, costUsd?: number }>} */
+export function createCiEmulatedAbRun() {
   return async options => emulateBlindRelay(options);
-}
-
-/** @param {NodeJS.ProcessEnv} [env] */
-export function assertNoLiveWorkersAiInCiWriter(env = process.env) {
-  if (!isCiEmulatedRelayMode(env) && env.GITHUB_ACTIONS === 'true') {
-    throw new Error(
-      'AB_CI_RELAY_MODE=live is forbidden in PR Size Guard; use emulated relay'
-    );
-  }
 }
