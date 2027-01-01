@@ -1,7 +1,7 @@
-#!/usr/bin/env node
 /** Factory ratchet registry (CAMT-90). selfEdit is forbidden. */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { loadRegistry as loadAutomationRegistry } from './automation-registry.mjs';
 import {
   applyCostForecasts,
   COST_METRICS_PATH,
@@ -24,6 +24,13 @@ import {
   missingForecasts,
 } from './factory-ratchet-forecast.mjs';
 import {
+  isoTime,
+  isRecord,
+  lockfileLastUpdated,
+  nonEmpty,
+  summarizeLockfile,
+} from './factory-ratchet-lockfile-shape.mjs';
+import {
   checkHarnessLockIn,
   namedMetricSeeds,
 } from './factory-ratchet-named.mjs';
@@ -42,6 +49,10 @@ import {
   serializeRegistry,
 } from './factory-ratchet-serialize.mjs';
 
+export {
+  lockfileLastUpdated,
+  summarizeLockfile,
+} from './factory-ratchet-lockfile-shape.mjs';
 export {
   checkHarnessLockIn,
   namedMetricSeeds,
@@ -68,16 +79,6 @@ export {
   serializeEmit,
   serializeRegistry,
 } from './factory-ratchet-serialize.mjs';
-export {
-  checkHeartbeatSla,
-  loadSlaRegistry,
-  loopsMissingSla,
-  metricsMissingSla,
-  REQUIRED_SUBJECTS,
-  SLA_PATH,
-  SLA_SCHEMA,
-  validateSlaRegistry,
-} from './factory-ratchet-sla.mjs';
 
 const DIRECTIONS = new Set(['higher', 'lower']);
 const KINDS = new Set([
@@ -97,53 +98,6 @@ export function readJson(repoRoot, path) {
 
 export function loadRegistry(repoRoot) {
   return readJson(repoRoot, REGISTRY_PATH);
-}
-
-function isRecord(value) {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
-
-function nonEmpty(value) {
-  return typeof value === 'string' && value.trim().length > 0;
-}
-
-function isoTime(value) {
-  if (!nonEmpty(value)) return null;
-  const ms = Date.parse(value);
-  return Number.isFinite(ms) ? ms : null;
-}
-
-export function summarizeLockfile(value) {
-  if (!isRecord(value) && !Array.isArray(value)) return value ?? null;
-  if (Array.isArray(value)) return { length: value.length };
-  if (typeof value.count === 'number') return value.count;
-  if (typeof value.maxAllowedFlakyTests === 'number')
-    return value.maxAllowedFlakyTests;
-  if (typeof value.p95GateSeconds === 'number') return value.p95GateSeconds;
-  if (isRecord(value.slo) && typeof value.slo.p95GateSeconds === 'number')
-    return value.slo.p95GateSeconds;
-  if (typeof value.duplicateLinearKeys === 'number')
-    return {
-      duplicateLinearKeys: value.duplicateLinearKeys,
-      headsOverRepairBudget: value.headsOverRepairBudget ?? null,
-    };
-  if (isRecord(value.files)) return { files: Object.keys(value.files).length };
-  if (isRecord(value.entries))
-    return { entries: Object.keys(value.entries).length };
-  if (isRecord(value.metrics))
-    return { metrics: Object.keys(value.metrics).length };
-  return { keys: Object.keys(value).length };
-}
-
-export function lockfileLastUpdated(value, fallback) {
-  if (!isRecord(value)) return fallback;
-  for (const key of ['updatedAt', 'lockedAt', 'measuredAt', 'at', 'updated']) {
-    if (isoTime(value[key]) !== null) {
-      const raw = String(value[key]);
-      return raw.length === 10 ? `${raw}T00:00:00.000Z` : raw;
-    }
-  }
-  return fallback;
 }
 
 export function validateEntry(entry, at = 'entry') {
@@ -438,4 +392,109 @@ export function healPlan(stale) {
     workflow: slo.has(item.id) ? 'shipping-slo.yml' : null,
     reason: item.reason,
   }));
+}
+
+export const SLA_SCHEMA = 'jovie.factory-heartbeat-slas/v1';
+export const SLA_PATH = '.github/factory/heartbeat-slas.json';
+
+export const REQUIRED_SUBJECTS = Object.freeze([
+  'project-thread',
+  'merge-queue',
+]);
+
+export function loadSlaRegistry(repoRoot) {
+  return JSON.parse(readFileSync(join(repoRoot, SLA_PATH), 'utf8'));
+}
+
+export function validateSlaRegistry(registry) {
+  const errors = [];
+  if (!isRecord(registry)) return ['SLA registry must be an object'];
+  if (registry.schema !== SLA_SCHEMA)
+    errors.push(`schema must be ${SLA_SCHEMA}`);
+  if (!Array.isArray(registry.subjects))
+    return [...errors, 'subjects must be an array'];
+  const seen = new Set();
+  for (const [index, subject] of registry.subjects.entries()) {
+    const at = `subjects[${index}]${subject?.id ? ` (${subject.id})` : ''}`;
+    if (!isRecord(subject)) {
+      errors.push(`${at}: must be an object`);
+      continue;
+    }
+    for (const field of ['id', 'kind', 'slaMinutes', 'heal', 'owner']) {
+      if (subject[field] === undefined || subject[field] === '')
+        errors.push(`${at}: ${field} is required`);
+    }
+    if (
+      subject.slaMinutes !== undefined &&
+      !(Number.isInteger(subject.slaMinutes) && subject.slaMinutes > 0)
+    )
+      errors.push(`${at}: slaMinutes must be a positive integer`);
+    if (subject.id) {
+      if (seen.has(subject.id)) errors.push(`${at}: duplicate id`);
+      seen.add(subject.id);
+    }
+  }
+  for (const id of REQUIRED_SUBJECTS) {
+    if (!seen.has(id)) errors.push(`required subject ${id} has no SLA`);
+  }
+  return errors;
+}
+
+export function loopsMissingSla(automationRegistry) {
+  const missing = [];
+  for (const entry of automationRegistry?.entries ?? []) {
+    if (entry?.status !== 'live') continue;
+    const max = entry.maxStalenessMinutes;
+    const silence = entry.heartbeat?.maxSilenceMinutes;
+    if (
+      !(Number.isInteger(max) && max > 0) &&
+      !(Number.isInteger(silence) && silence > 0)
+    ) {
+      missing.push(entry.id ?? '(unnamed)');
+    }
+  }
+  return missing;
+}
+
+export function metricsMissingSla(ratchetRegistry) {
+  return (ratchetRegistry?.entries ?? [])
+    .filter(
+      entry => !(Number.isInteger(entry?.slaMinutes) && entry.slaMinutes > 0)
+    )
+    .map(entry => entry?.id ?? '(unnamed)');
+}
+
+export function checkHeartbeatSla(repoRoot) {
+  const errors = [];
+  if (!existsSync(join(repoRoot, SLA_PATH))) return [`missing ${SLA_PATH}`];
+  let sla;
+  try {
+    sla = loadSlaRegistry(repoRoot);
+  } catch (error) {
+    return [`${SLA_PATH} is invalid JSON: ${error.message}`];
+  }
+  errors.push(...validateSlaRegistry(sla));
+
+  let ratchets;
+  try {
+    ratchets = loadRegistry(repoRoot);
+  } catch (error) {
+    errors.push(`ratchet registry unreadable: ${error.message}`);
+    ratchets = { entries: [] };
+  }
+  for (const id of metricsMissingSla(ratchets)) {
+    errors.push(`metric ${id} has no SLA`);
+  }
+
+  let automations;
+  try {
+    automations = loadAutomationRegistry(repoRoot);
+  } catch (error) {
+    errors.push(`automation registry unreadable: ${error.message}`);
+    automations = { entries: [] };
+  }
+  for (const id of loopsMissingSla(automations)) {
+    errors.push(`loop ${id} has no SLA`);
+  }
+  return errors;
 }
