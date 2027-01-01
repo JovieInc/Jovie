@@ -9,7 +9,7 @@ import { MARKETING_FOOTER_COLUMNS } from '@/data/marketingNavigation';
 import {
   type ComparePageSeoInput,
   validateComparePageSeo,
-} from '@/lib/seo/ratchet';
+} from '@/lib/seo/compare-inbound-ratchet';
 
 function boundClaimIds(slug: string): readonly PublishedClaimId[] {
   const data = getComparison(slug);
