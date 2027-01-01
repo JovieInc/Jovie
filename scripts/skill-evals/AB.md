@@ -46,12 +46,14 @@ Skill/rule PRs must pass `ab-pr-gate.mjs` on **pull_request** and **merge_group*
    `ab-skill-rule-receipts-pr-<n>` artifacts, and enforces with trusted
    `ab-pr-gate.mjs`. Receipts carry `proof: workers-ai-included`, full `results`,
    `resultsDigest`, `tasksHash`, text digests, head, and `producerRunId`.
+   CI wall-clock and per-relay budgets fail closed instead of hanging the job.
+   The canned relay emulator is test-only and is never admissible proof.
 3. On **merge_group**, CI downloads that artifact and **verifies** digests only
    (no second eval). Gate scripts always execute from the base-tip archive, not
    the PR head.
 4. PR-body HTML markers are **not** proof. Pasted markers that claim `executed` /
    `ship-candidate` but lack trusted proof **fail** the gate (mock relay,
-   capacity-skipped, stale head, zero-lift, unknown proof).
+   emulated proof, capacity-skipped, stale head, zero-lift, unknown proof).
 
 `ab-demonstrate.mjs` writes `status: demonstration` only and must never emit a
 merge-ready marker.

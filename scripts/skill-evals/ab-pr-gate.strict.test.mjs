@@ -368,10 +368,50 @@ test('PR Size Guard materializes AB policy only via base git archive', () => {
     /policy_root="\$GITHUB_WORKSPACE"/,
     'must not fall back to PR head checkout for policy root'
   );
+  assert.doesNotMatch(
+    block,
+    /git show "\$PR_HEAD_SHA:/,
+    'must not overlay PR-head helpers into the trusted policy tree'
+  );
+  assert.doesNotMatch(
+    block,
+    /ab-ci-relay-emulator\.mjs/,
+    'must not bootstrap the canned relay emulator from the PR head'
+  );
   assert.match(
     block,
     /trusted_writer=/,
     'must gate Workers AI writer on trusted base archive'
+  );
+  const writerStart = workflow.indexOf(
+    'Write skill or rule blind A/B CI receipts'
+  );
+  assert.ok(writerStart >= 0);
+  const writerBlock = workflow.slice(writerStart, writerStart + 1200);
+  assert.match(
+    writerBlock,
+    /timeout-minutes:\s*8/,
+    'blind A/B writer must have its own step timeout'
+  );
+  assert.match(
+    writerBlock,
+    /AB_CI_BUDGET_MS/,
+    'blind A/B writer must set a wall-clock budget'
+  );
+  assert.match(
+    writerBlock,
+    /AB_CI_RELAY_TIMEOUT_MS/,
+    'blind A/B writer must cap per-relay wait'
+  );
+  assert.match(
+    writerBlock,
+    /WORKERS_AI_TOKEN/,
+    'blind A/B writer must use included Workers AI capacity'
+  );
+  assert.doesNotMatch(
+    writerBlock,
+    /AB_CI_RELAY_MODE:\s*emulate/,
+    'blind A/B writer must not accept canned relay answers as CI evidence'
   );
   for (const path of AB_GATE_ARCHIVE_PATHS) {
     assert.ok(

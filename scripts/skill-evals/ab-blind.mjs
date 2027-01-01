@@ -16,6 +16,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { assertAbCiBudget } from './ab-ci-budget.mjs';
 import { firstAttemptSummary, outcomeDomain } from './first-attempt.mjs';
 import {
   grade,
@@ -255,7 +256,7 @@ export function loadCiAbTasks(tasks, repeats = 1, maxRuns = MAX_AB_RUNS) {
 }
 
 /**
- * @param {{ textA: string, textB: string, tasks: any[], model: string, repeats?: number, run?: Function, seed?: number, scope?: string }} options
+ * @param {{ textA: string, textB: string, tasks: any[], model: string, repeats?: number, run?: Function, seed?: number, scope?: string, deadlineAt?: number | null }} options
  */
 export async function evaluateBlindAb({
   textA,
@@ -266,6 +267,7 @@ export async function evaluateBlindAb({
   run = runRelay,
   seed = 0,
   scope = 'rule-or-skill',
+  deadlineAt = null,
 }) {
   assertAbContextBudget(textA, 'textA', scope);
   assertAbContextBudget(textB, 'textB', scope);
@@ -286,6 +288,7 @@ export async function evaluateBlindAb({
         ['armOne', map.armOne],
         ['armTwo', map.armTwo],
       ]) {
+        assertAbCiBudget(deadlineAt);
         const contextText = variant === 'A' ? textA : textB;
         const prompt = buildBlindContextPrompt({
           task: task.fixture

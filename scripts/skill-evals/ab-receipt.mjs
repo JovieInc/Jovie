@@ -15,9 +15,15 @@ const MARKER_RE = new RegExp(
   'gm'
 );
 
+export const CI_EMULATED_AB_PROOF = 'workers-ai-ci-emulated';
 export const TRUSTED_AB_PROOFS = new Set(['workers-ai-included']);
 
-const MOCK_PROOF_MARKERS = new Set(['hermetic-mock', 'demonstration', 'mock']);
+const MOCK_PROOF_MARKERS = new Set([
+  'hermetic-mock',
+  'demonstration',
+  'mock',
+  CI_EMULATED_AB_PROOF,
+]);
 
 const SHIP_VERDICTS = new Set(['ship-candidate']);
 
