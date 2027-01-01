@@ -1053,6 +1053,17 @@ export async function applyMergeGroupFailure(
   };
   /** @type {typeof receiptFields & { skipped?: boolean, superseded?: boolean, admissionRecoveryReceipt?: Omit<typeof receiptFields, 'classification'> & { completedAt: number } }} */
   const receipt = receiptFields;
+  if (!isHeldWorkflowFailure(run, failedSteps ?? [])) {
+    return {
+      ...receipt,
+      skipped: true,
+      reason: 'not-a-held-workflow-failure',
+      statusWritten: false,
+      dequeued: false,
+      dequeueOutcome: 'not-attempted',
+      autoMergeDisabled: false,
+    };
+  }
   // Quota or gateway trouble spends no source-failure retry and removes no merge
   // intent; GitHub already ejected the group and enrollment re-arms it.
   if (classification === TRANSIENT_ADMISSION_CLASS) {

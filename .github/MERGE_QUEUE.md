@@ -528,7 +528,11 @@ runtime behavior, or Summer commissioning.
   introduced it; a group stacked on an already broken base passes. The failure
   hold then records `jovie-queue-failure-hold/v1` on the exact source head and
   reports `PR Ready` failed on the synthetic group head, so the queue ejects it
-  at once. The ruleset's 30-minute check response timeout remains the backstop
+  at once. That job is not a required context. Skill/A/B work and
+  `download-artifact` live in `Workflow Load Guard (advisory)` with
+  `continue-on-error`, so a shared setup failure cannot fail the required
+  PR Size Guard workflow or wake Main Red Eject / lane-bot (JOV-18671). The
+  ruleset's 30-minute check response timeout remains the backstop
   for any other cause.
 
 ## Queue freeze (queue-watch runbook)

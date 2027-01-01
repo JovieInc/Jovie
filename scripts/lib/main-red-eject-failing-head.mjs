@@ -17,7 +17,13 @@ export const REQUIRED_CHECK_NAMES = Object.freeze([
 ]);
 export const REQUIRED_CHECK_PREFIXES = Object.freeze(['ci-fast (']);
 
-const isRequiredCheck = name => {
+// Exact required names, plus ci-fast (… prefixes. Do not prefix-match
+// "PR Size Guard" — that would treat "PR Size Guard (source inactive)" as
+// required. Never match "Workflow Load Guard" (JOV-18671).
+export const REQUIRED_CHECK_GATE_JQ =
+  '^(CI / )?(PR Ready|Migration Guard|Fork PR Gate|PR Size Guard|Company guards)$|^(CI / )?ci-fast \\(';
+
+export const isRequiredCheck = name => {
   const bare = String(name).replace(/^CI \/ /, '');
   return (
     REQUIRED_CHECK_NAMES.includes(bare) ||

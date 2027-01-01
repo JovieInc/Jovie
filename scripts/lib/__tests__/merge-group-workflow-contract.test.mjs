@@ -1850,11 +1850,13 @@ describe('merge_group workflow contract', () => {
         const guard = steps.findIndex(
           step => step.name === 'Require combined-head workflows to load'
         );
-        const swap = steps.findIndex(step =>
-          step.name?.startsWith('Switch to the synthetic')
-        );
         expect(guard).toBeGreaterThan(0);
-        expect(swap).toBeGreaterThan(guard);
+        expect(
+          steps.some(step => step.name?.startsWith('Switch to the synthetic'))
+        ).toBe(false);
+        expect(
+          JSON.stringify(steps).includes('actions/download-artifact')
+        ).toBe(false);
       } else {
         expect(checkout.with.ref).toBe(head);
       }
@@ -1865,6 +1867,40 @@ describe('merge_group workflow contract', () => {
       }
     }
     expect(pins.size).toBe(1);
+  });
+
+  it('keeps Workflow Load Guard load-step-only so advisory setup cannot fail the required workflow (JOV-18671)', () => {
+    const config =
+      /** @type {{ jobs: Record<string, { name?: string, 'continue-on-error'?: boolean, steps: Array<{ name?: string, uses?: string }> }> }} */ (
+        load(
+          readFileSync(
+            resolve(REPO_ROOT, '.github/workflows/pr-size-guard.yml'),
+            'utf8'
+          )
+        )
+      );
+    const loadJob = config.jobs['merge-group-workflow-load'];
+    const advisory = config.jobs['merge-group-workflow-load-advisory'];
+    expect(loadJob['continue-on-error']).toBeUndefined();
+    expect(advisory['continue-on-error']).toBe(true);
+    expect(JSON.stringify(advisory['runs-on'] ?? '')).toContain('ubuntu-24.04');
+    expect(String(advisory.name)).toContain('Workflow Load Guard (advisory)');
+    expect(JSON.stringify(loadJob.steps)).not.toContain(
+      'actions/download-artifact'
+    );
+    expect(
+      loadJob.steps.some(
+        step => step.name === 'Require combined-head workflows to load'
+      )
+    ).toBe(true);
+    expect(
+      advisory.steps.some(step =>
+        step.name?.startsWith('Switch to the synthetic')
+      )
+    ).toBe(true);
+    expect(JSON.stringify(advisory.steps)).toContain(
+      'actions/download-artifact'
+    );
   });
 
   it('keeps the path-detect run script free of expressions (JOV-8706)', () => {

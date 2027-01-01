@@ -158,7 +158,7 @@ jobs:
           sha=$(jq -r '.headCommit.oid // empty' <<<"$head")
           [[ -z "$sha" ]] && emit false head-not-yet-in-checks
           failed=$(node packages/api-client/cli.ts gh --priority poll -- api "repos/${GITHUB_REPOSITORY}/commits/${sha}/check-runs?per_page=100" --paginate \
-            --jq '.check_runs[] | select(.conclusion == "failure") | select(.name | test("^(CI / )?(PR Ready|Migration Guard|Fork PR Gate|PR Size Guard|ci-fast \\()")) | .name') \
+            --jq '.check_runs[] | select(.conclusion == "failure") | select(.name | test("^(CI / )?(PR Ready|Migration Guard|Fork PR Gate|PR Size Guard|Company guards)$|^(CI / )?ci-fast \\(")) | .name') \
             || emit true check-read-failed
           [[ -n "$failed" ]] && emit true failed-required-check
           emit false healthy-head

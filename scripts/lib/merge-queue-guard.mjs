@@ -615,6 +615,10 @@ export const FORBIDDEN_PINNED_JOB_CONTEXTS = Object.freeze([
   'CI / Storybook A11y',
   'Storybook A11y',
   'Playwright Visual Regression',
+  'Workflow Load Guard',
+  'Workflow Load Guard (advisory)',
+  'Workflow Load Guard (merge-group inactive)',
+  'Workflow Load Guard (advisory inactive)',
 ]);
 
 const BRANCH_PROTECTION_RULESET_PATH = '.github/rulesets/branch-protection.yml';
@@ -1991,9 +1995,7 @@ export function formatBlockedByPrReason(result) {
 // ejects it, and anything that re-enqueues the unchanged head rebuilds the
 // group — every follower then pays a duplicate full merge-group CI run.
 
-// Conclusions that prove a group attempt failed. `cancelled` is excluded:
-// supersession cancels in-flight runs when the group is rebuilt, which is not
-// evidence that the front item is bad.
+// Conclusions that prove a group attempt failed. `cancelled` is excluded: supersession cancels in-flight runs when the group is rebuilt, which is not evidence that the front item is bad.
 export const MERGE_GROUP_FAILURE_CONCLUSIONS = new Set([
   'failure',
   'timed_out',
@@ -2002,10 +2004,7 @@ export const MERGE_GROUP_FAILURE_CONCLUSIONS = new Set([
   'stale',
 ]);
 
-// Only a failed product-validation step is deterministic enough to suppress
-// an unchanged source revision after one attempt. Setup, checkout, dependency,
-// runner, and aggregate failures remain unclassified and retain the bounded
-// retry policy below.
+// Only a failed product-validation step is deterministic enough to suppress an unchanged source revision after one attempt. Setup, checkout, dependency, runner, and aggregate failures remain unclassified and retain the bounded retry policy below.
 export const DETERMINISTIC_MERGE_GROUP_FAILURE_STEPS = new Set([
   'Run lanes coverage pytest',
   'Run deterministic brand safety scan',

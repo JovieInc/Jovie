@@ -25,6 +25,8 @@ const {
   ejectHoldSha,
   failingHeadComment,
   failingRequiredChecks,
+  isRequiredCheck,
+  REQUIRED_CHECK_GATE_JQ,
 } = await import('../main-red-eject-failing-head.mjs');
 
 const MERGE_GROUP_SHA = 'mgdeadbeef01';
@@ -90,6 +92,50 @@ describe('failingRequiredChecks', () => {
         run(7, 'ci-fast (typecheck)', 'in_progress'),
       ])
     ).toEqual(['Migration Guard', 'ci-fast (structural web)']);
+  });
+
+  it('does not treat Workflow Load Guard as a required eject (JOV-18671)', () => {
+    expect(isRequiredCheck('Workflow Load Guard')).toBe(false);
+    expect(isRequiredCheck('Workflow Load Guard (advisory)')).toBe(false);
+    expect(isRequiredCheck('PR Size Guard (merge-group inactive)')).toBe(false);
+    expect(isRequiredCheck('PR Size Guard')).toBe(true);
+    expect(isRequiredCheck('CI / PR Size Guard')).toBe(true);
+    expect(isRequiredCheck('Company guards')).toBe(true);
+    expect(
+      failingRequiredChecks([
+        run(1, 'Workflow Load Guard', 'failure'),
+        run(2, 'Workflow Load Guard (advisory)', 'failure'),
+        run(3, 'PR Size Guard', 'success'),
+        run(4, 'PR Ready', 'success'),
+        run(5, 'Fork PR Gate', 'success'),
+      ])
+    ).toEqual([]);
+    expect(
+      decideFailingHead({
+        head: { number: 30348, position: 1, state: 'AWAITING_CHECKS' },
+        failing: failingRequiredChecks([
+          run(1, 'Workflow Load Guard', 'failure'),
+        ]),
+        mainGreen: true,
+      })
+    ).toEqual({ dequeue: false, reason: 'no-failed-required-check' });
+  });
+
+  it('anchors the Main Red Eject gate jq to exact required names', () => {
+    const t = readFileSync(
+      new URL('../../../.github/workflows/main-red-eject.yml', import.meta.url),
+      'utf8'
+    );
+    const jq = t.match(/test\("(\^\(CI \/ \)\?\([^"]+)"\)/)?.[1];
+    expect(jq?.replaceAll('\\\\', '\\')).toBe(REQUIRED_CHECK_GATE_JQ);
+    const re = new RegExp(REQUIRED_CHECK_GATE_JQ);
+    expect(re.test('Workflow Load Guard')).toBe(false);
+    expect(re.test('Workflow Load Guard (advisory)')).toBe(false);
+    expect(re.test('PR Size Guard (source inactive)')).toBe(false);
+    expect(re.test('PR Size Guard')).toBe(true);
+    expect(re.test('CI / PR Size Guard')).toBe(true);
+    expect(re.test('Company guards')).toBe(true);
+    expect(re.test('ci-fast (structural web)')).toBe(true);
   });
 });
 

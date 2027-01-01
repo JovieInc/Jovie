@@ -30,6 +30,7 @@ function pooledJobs() {
 const PINNED_SPARSE_JOBS = new Set([
   'pr-size-guard.yml:merge-group-size',
   'pr-size-guard.yml:merge-group-workflow-load',
+  'pr-size-guard.yml:merge-group-workflow-load-advisory',
 ]);
 
 describe('self-hosted workspace reset contract', () => {

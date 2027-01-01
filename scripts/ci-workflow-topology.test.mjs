@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { load as yamlLoad } from 'js-yaml';
-import { buildTopology, findCycle, serializeTopology, syncTopology, validateTopology } from './ci-workflow-topology.mjs';
+import { buildTopology, findCycle, isMergeGroupOnlyJob, serializeTopology, syncTopology, validateTopology } from './ci-workflow-topology.mjs';
 import { scan as scanAiReviewBoundary } from './company-guards/ai-review-boundary.mjs';
 import { validateCiPlaywrightSetupTimeout } from './invariants/ci-playwright-setup-timeout.mjs';
 import { validateE2eMatrixTopology } from './invariants/e2e-matrix-topology.mjs';
@@ -203,6 +203,15 @@ test('repository workflows satisfy the topology and fan-out contract', () => {
     [{ from: producer, to: 'Lane Fix Relay', type: 'workflow_run' }],
     `${producer} must deliver completion to the single repair owner`);
   }
+});
+test('merge_group-only jobs do not consume the normal PR check budget (JOV-18671)', () => {
+  assert.equal(isMergeGroupOnlyJob({ if: "github.event_name == 'merge_group'" }), true);
+  assert.equal(isMergeGroupOnlyJob({ if: "github.event_name == 'pull_request'" }), false);
+  const { policy, nodes, edges } = buildTopology();
+  const size = nodes.find(node => node.name === 'PR Size Guard');
+  assert.ok(size);
+  assert.ok(size.jobCount > size.prJobCount);
+  assert.deepEqual(validateTopology({ policy, nodes, edges }).errors, []);
 });
 test('rejects cycles, duplicate owners, and budget regressions', () => {
   assert.deepEqual(findCycle(['a', 'b'], [{ from: 'a', to: 'b' }, { from: 'b', to: 'a' }]), ['a', 'b', 'a']);

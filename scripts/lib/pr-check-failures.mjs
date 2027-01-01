@@ -37,9 +37,7 @@ const harnessManifest = JSON.parse(
   )
 );
 
-// Exact names only. The harness manifest is the source of truth for staged
-// evidence: jobs explicitly marked non-gates must not secretly block native
-// queue enrollment through the controller's all-check scan.
+// Exact names only. The harness manifest is the source of truth for staged evidence: jobs explicitly marked non-gates must not secretly block native queue enrollment through the controller's all-check scan.
 export const ADVISORY_CHECK_NAMES = Object.freeze(
   [
     'A11y (authenticated, informational)',
@@ -50,14 +48,12 @@ export const ADVISORY_CHECK_NAMES = Object.freeze(
     // Historical Agent PR Verify runs on old heads must not strand queue enrollment.
     'Verify Draft Agent PR',
     'Agent PR review metadata (advisory)',
-    // Exact model/review checks are steering signals. They stay hosted and a
-    // terminal failure cannot override the deterministic safety contract.
+    // Exact model/review checks are steering signals. They stay hosted and a terminal failure cannot override the deterministic safety contract.
     'Classify PR taste',
     'Taste Label Guard',
     'Claude Review',
     'Seer Code Review',
-    // Historical advisory capture names remain attached to old heads. The
-    // current exact capture name omits this suffix and is a terminal gate.
+    // Historical advisory capture names remain attached to old heads. The current exact capture name omits this suffix and is a terminal gate.
     'Capture changed UI (desktop + mobile) (advisory)',
     'Review screenshots and post advisory review',
     'PR Visual Review',
@@ -83,6 +79,10 @@ export const ADVISORY_CHECK_NAMES = Object.freeze(
     // here is therefore equivalent to "only when the required four are green"
     // — any red required gate blocks on its own. See JOV-4782.
     'Fork PR Gate Controller',
+    'Workflow Load Guard',
+    'Workflow Load Guard (advisory)',
+    'Workflow Load Guard (merge-group inactive)',
+    'Workflow Load Guard (advisory inactive)',
     // Legacy evidence names can remain attached to already-open PR heads while
     // the manual-only job names roll out. They remain advisory for enrollment.
     'Lighthouse (public routes PR)',

@@ -56,6 +56,9 @@ export function findCycle(nodes, edges) {
   }
   return null;
 }
+export function isMergeGroupOnlyJob(job) {
+  return String(job?.if ?? '').replace(/\s+/g, ' ').trim() === "github.event_name == 'merge_group'";
+}
 export function buildTopology(repoRoot = root, suppliedPolicy = structuredClone(policy)) {
   const dir = path.join(repoRoot, '.github/workflows');
   const workflows = fs
@@ -78,7 +81,8 @@ export function buildTopology(repoRoot = root, suppliedPolicy = structuredClone(
     }
   }
   const nodes = workflows.map(item => {
-    const jobIds = Object.keys(item.parsed.jobs ?? {});
+    const jobs = item.parsed.jobs ?? {};
+    const jobIds = Object.keys(jobs);
     const nodeCategory = category(item.name);
     return {
       name: item.name,
@@ -91,6 +95,7 @@ export function buildTopology(repoRoot = root, suppliedPolicy = structuredClone(
       triggeringStateTransition: events(item.parsed.on).sort(),
       terminalReceipt: `job:${jobIds.at(-1) ?? 'missing'}`,
       jobCount: jobIds.length,
+      prJobCount: jobIds.filter(id => !isMergeGroupOnlyJob(jobs[id])).length,
     };
   });
   const activeNames = new Set(nodes.filter(node => node.active).map(node => node.name));
@@ -133,7 +138,7 @@ export function validateTopology({ policy: rules, nodes, edges }) {
   const normal = rules.normalPrWorkflows.map(name => byName.get(name));
   if (normal.some(node => !node))
     errors.push('normal PR inventory references a missing workflow');
-  const normalPrCheckRecords = normal.reduce((sum, node) => sum + (node?.jobCount ?? 0), rules.budgets.normalPrExternalAllowance);
+  const normalPrCheckRecords = normal.reduce((sum, node) => sum + (node?.prJobCount ?? node?.jobCount ?? 0), rules.budgets.normalPrExternalAllowance);
   if (normalPrCheckRecords > rules.budgets.normalPrCheckRecords)
     errors.push(`normal PR check budget exceeded: ${normalPrCheckRecords}`);
   if (rules.blockingPrChecks.length > rules.budgets.blockingPrChecks)

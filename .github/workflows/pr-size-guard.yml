@@ -232,8 +232,11 @@ jobs:
     # for the group whose own diff introduced it (a group stacked on an already
     # broken base passes), and the failure hold then holds that exact head and
     # reports the required PR Ready context failed so the queue ejects the
-    # group. The guard's own tool errors and timeouts fail open after Git inputs
-    # have been prepared. It stays out
+    # group. It is not a required context. Keep it load-step-only: extra uses
+    # (download-artifact, setup-node) fail at "Set up job" on every group and
+    # GitHub ejects the required PR Size Guard workflow as if the source were
+    # red (JOV-18671). Skill/A/B work lives in the advisory job below.
+    # Timeouts fail open after Git inputs have been prepared. It stays out
     # of the reviewed merge-group-size job (merge-group-size-bootstrap-contract).
     name: ${{ github.event_name == 'merge_group' && 'Workflow Load Guard' || 'Workflow Load Guard (merge-group inactive)' }}
     if: github.event_name == 'merge_group'
@@ -312,6 +315,65 @@ jobs:
             status=0
           fi
           exit "$status"
+
+  # Non-required. Job-level continue-on-error keeps a setup/action-resolution
+  # failure (JOV-18671: unresolvable download-artifact SHA on every group)
+  # from failing the required PR Size Guard workflow. GitHub merge queue and
+  # Main Red Eject / lane-bot must not dequeue on this job.
+  merge-group-workflow-load-advisory:
+    name: ${{ github.event_name == 'merge_group' && 'Workflow Load Guard (advisory)' || 'Workflow Load Guard (advisory inactive)' }}
+    if: github.event_name == 'merge_group'
+    continue-on-error: true
+    runs-on: ${{ vars.MERGE_GATE_POOL == 'fixed' && fromJSON('["self-hosted","Linux","X64","jovie-fixed"]') || 'ubuntu-24.04' }}
+    timeout-minutes: 3
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Check out trusted workflow load guard
+        id: queue-checkout
+        uses: JovieInc/ci/actions/merge-group-checkout@b129d651068aae6289c539b261dcf1d034067b7f
+        with:
+          ref: main
+          head: ${{ github.event.merge_group.head_sha }}
+          base: ${{ github.event.merge_group.base_sha }}
+          location: temp
+          budget-seconds: '120'
+          sparse: |
+            /.agents/skills/
+            /.claude/skills/
+            /.github/actions/prime-node-toolcache
+            /.nvmrc
+            /package.json
+            /scripts/lib/child-process.mjs
+            /scripts/skill-catalog.mjs
+            /scripts/skill-evals/
+            /scripts/output-quality/
+            /scripts/skill-lint.baseline.json
+            /scripts/skill-lint.mjs
+            /scripts/skill-packs/packs.json
+            /scripts/workflow-expression-budget.mjs
+            /packages/api-client/
+            /apps/web/lib/ai/routing.json
+          hydrate: |-
+            .agents/skills
+            .claude/skills
+            .gitattributes
+            .github/actions/prime-node-toolcache
+            .github/workflows
+            .nvmrc
+            apps/web/lib/ai/routing.json
+            package.json
+            packages/api-client
+            scripts/lib/child-process.mjs
+            scripts/output-quality
+            scripts/skill-catalog.mjs
+            scripts/skill-evals
+            scripts/skill-lint.baseline.json
+            scripts/skill-lint.mjs
+            scripts/skill-packs/packs.json
+            scripts/workflow-expression-budget.mjs
 
       - name: Switch to the synthetic merge-group head for skill checks
         working-directory: ${{ steps.queue-checkout.outputs.path }}
