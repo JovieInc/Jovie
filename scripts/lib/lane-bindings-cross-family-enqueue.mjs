@@ -6,13 +6,15 @@ import { runGh } from '../../packages/api-client/gh.ts';
 import { isAgentPullRequest } from './agent-pr-review.mjs';
 import {
   evaluateCrossFamilyLaneAdmission,
+  mapGraphqlChangedFiles,
   mapGraphqlReviewThreads,
 } from './cross-family-lane-admission.mjs';
 
 const THREADS_QUERY =
-  'query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){reviewThreads(first:100){nodes{isResolved isOutdated comments(first:1){nodes{body author{login} originalCommit{oid}}}}}}}}';
+  'query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){files(first:100){nodes{path}pageInfo{hasNextPage}}reviewThreads(first:100){nodes{isResolved isOutdated comments(first:1){nodes{body author{login} originalCommit{oid}}}}}}}}';
 
 function admit(input) {
+  const changed = mapGraphqlChangedFiles(input.filesConnection);
   return evaluateCrossFamilyLaneAdmission({
     pr: {
       headRefName: String(input.headRefName ?? ''),
@@ -20,6 +22,8 @@ function admit(input) {
       authorLogin: String(input.authorLogin ?? ''),
     },
     headSha: String(input.headRefOid ?? ''),
+    files: input.files ?? changed.files,
+    filesTruncated: input.filesTruncated ?? changed.filesTruncated,
     comments: input.comments ?? [],
     reviews: input.reviews ?? [],
     reviewThreads: mapGraphqlReviewThreads(input.reviewThreadNodes ?? []),
@@ -96,6 +100,7 @@ const admission = admit({
     updatedAt: String(comment.updated_at ?? ''),
   })),
   reviews: flattenPages(reviewsRaw),
+  filesConnection: pullRequest?.files,
   reviewThreadNodes: pullRequest?.reviewThreads?.nodes ?? [],
 });
 process.stdout.write(`${JSON.stringify(admission)}\n`);

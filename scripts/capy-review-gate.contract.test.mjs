@@ -65,10 +65,16 @@ describe('capy review gate', () => {
     assert.equal(decide(['.github/workflows/ci.yml']).cost, 5);
   });
 
-  it('never reviews past the remaining credits and names the skip note', () => {
+  it('never reviews past the remaining credits and does not post a skip note', () => {
     const out = decide(['apps/web/lib/auth/session.ts'], { credits: 0 });
     assert.equal(out.review, false);
-    assert.equal(out.note, CAPY_REVIEW_SKIP_NOTE);
+    assert.equal(out.note, undefined);
+    assert.equal(out.stall, true);
+    assert.equal(out.holdEnroll, true);
+    assert.equal(typeof CAPY_REVIEW_SKIP_NOTE, 'string');
+    const infra = decide(['.github/workflows/ci.yml'], { credits: 0 });
+    assert.equal(infra.review, false);
+    assert.equal(infra.stall, false);
     assert.equal(
       decide(['apps/web/lib/auth/session.ts'], { credits: 9 }).review,
       false

@@ -1,5 +1,5 @@
 ---
-description: Capy code review credit rule (Tim, 2026-12-18)
+description: Capy code review credit rule (Tim, 2026-12-18) and builder_risk_tier admission (JOV-18672)
 alwaysApply: true
 ---
 
@@ -7,7 +7,11 @@ alwaysApply: true
 
 Applies to every Capy captain, crew and swarm lane opening or readying a PR in this repo. Full rule: [docs/agents/capy-review.md](../../docs/agents/capy-review.md).
 
-- When you open a PR or mark it ready, run `node scripts/capy-review-gate.mjs --base origin/main --credits <remaining>`. Request a review only if it prints `"review": true`: comment `@capy review` on the PR as the machine's GitHub identity. Never on a timer, never on every push.
-- Read the remaining credits from the ledger (`capy-review-credits.json` in the project Drive) before each review, and subtract the printed `cost` after it. At 0, or less than the cost, do not request `@capy review` and do not post a skip note on the PR (machine or builder identity must never waive the cross-family gate). The PR stays held until credits reset or Tim triggers a real Capy review.
+- When you open a PR or mark it ready, run `node scripts/capy-review-gate.mjs --base origin/main --credits <remaining>`. Request a review only if it prints `"review": true`. Comment `@capy review` only as a connected human identity that Capy honors (`itstimwhite`). Never as `cursor[bot]`. Never on a timer, never on every push.
+- Read the remaining credits from the ledger (`capy-review-credits.json` in the project Drive) before each review, and subtract the printed `cost` after it. At 0, or less than the cost, do not request `@capy review` and do not post a skip note on the PR.
+- 0 credits must not hang enroll: non-high-risk PRs continue; high-risk PRs stay held until Tim triggers a real Capy review. Machine or builder skip comments never waive High-path admission.
 - Never add balance, turn on auto-reload, or switch on "Continue on paid credits". No top-up, no overage.
-- A Capy review is advisory for findings. It never replaces or weakens a required check. Skipping for credits does not waive cross-family admission.
+- A Capy review is advisory except High findings on `auth-identity`, `billing-money`, `db-migrations`, security/middleware, merge-queue admission, and production-controller. It never replaces or weakens a required check.
+- Clean `capy-ai` “Capy found no issues” reviews do not need a model name. Never treat `chatgpt-codex-connector` as a cross-family fallback.
+- Grok-built PRs on other paths: one Capy review, REVIEW_BAR two-round cap, then Linear follow-up for leftover non-High notes.
+- Parked drafts are enroll holds, not Capy waits.

@@ -1,4 +1,5 @@
 import { classifyCiRisk, loadCiHarnessManifest } from './ci-harness.mjs';
+import { classifyCapyAdmissionRisk } from './cross-family-lane-admission.mjs';
 
 export const CAPY_REVIEW_SKIP_NOTE =
   'Capy review skipped: credits used up until Jan 8';
@@ -87,6 +88,7 @@ export function decideCapyReview({
     ? 'high'
     : 'medium';
   const cost = CAPY_REVIEW_COSTS[effort];
+  const admissionRisk = classifyCapyAdmissionRisk(reviewable);
   if (credits === undefined || credits === null || credits < cost) {
     return {
       review: false,
@@ -94,7 +96,12 @@ export function decideCapyReview({
       reviewClass: reasons,
       effort,
       cost,
-      note: CAPY_REVIEW_SKIP_NOTE,
+      // High-risk paths still need a Tim-triggered review. Other paths must
+      // not sit in enroll waiting for credits (and must never post a skip
+      // note that could be read as a waiver).
+      stall: admissionRisk.high,
+      holdEnroll: admissionRisk.high,
+      riskTier: admissionRisk.high ? 'high' : 'medium',
     };
   }
   return {
@@ -103,5 +110,8 @@ export function decideCapyReview({
     reviewClass: reasons,
     effort,
     cost,
+    stall: false,
+    holdEnroll: false,
+    riskTier: admissionRisk.high ? 'high' : 'medium',
   };
 }

@@ -3,6 +3,7 @@
  */
 import {
   evaluateCrossFamilyLaneAdmission,
+  mapGraphqlChangedFiles,
   mapGraphqlReviewThreads,
 } from './cross-family-lane-admission.mjs';
 
@@ -83,15 +84,18 @@ async function fetchPullReviews(deps, number) {
 async function fetchCapyReviewThreads(deps, number) {
   const { owner, name } = deps.parseRepositorySlug(deps.repository);
   const query =
-    'query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){reviewThreads(first:100){nodes{isResolved isOutdated comments(first:1){nodes{body author{login} originalCommit{oid}}}}}}}}';
+    'query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){files(first:100){nodes{path}pageInfo{hasNextPage}}reviewThreads(first:100){nodes{isResolved isOutdated comments(first:1){nodes{body author{login} originalCommit{oid}}}}}}}}';
   const payload = await deps.runGhJson(
     deps.runner,
     deps.graphqlArgs(query, { owner, name, number }, { typed: ['number'] }),
     `reading review threads for PR #${number}`
   );
-  const nodes =
-    payload?.data?.repository?.pullRequest?.reviewThreads?.nodes ?? [];
-  return mapGraphqlReviewThreads(nodes);
+  const pullRequest = payload?.data?.repository?.pullRequest ?? {};
+  const nodes = pullRequest?.reviewThreads?.nodes ?? [];
+  return {
+    reviewThreads: mapGraphqlReviewThreads(nodes),
+    ...mapGraphqlChangedFiles(pullRequest.files),
+  };
 }
 
 /** Open/draft/base/head holds, then Capy cross-family lane admission. */
@@ -101,7 +105,7 @@ export async function assertEnrollCandidateForEnqueue(
   deps
 ) {
   assertEnrollCandidate(state, expectedHeadOid, deps);
-  const [comments, reviews, reviewThreads] = await Promise.all([
+  const [comments, reviews, capyEvidence] = await Promise.all([
     fetchIssueComments(deps, state.number),
     fetchPullReviews(deps, state.number),
     fetchCapyReviewThreads(deps, state.number),
@@ -113,9 +117,11 @@ export async function assertEnrollCandidateForEnqueue(
       authorLogin: String(state.authorLogin ?? ''),
     },
     headSha: expectedHeadOid,
+    files: capyEvidence.files,
+    filesTruncated: capyEvidence.filesTruncated,
     comments,
     reviews,
-    reviewThreads,
+    reviewThreads: capyEvidence.reviewThreads,
   });
   if (admission.allowed) return admission;
   throw deps.backendError(

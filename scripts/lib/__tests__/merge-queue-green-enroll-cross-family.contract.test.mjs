@@ -18,8 +18,15 @@ const QUERY_PR_REVIEW_THREAD_COMMENTS =
 
 const agentPrSnapshot = {
   headRefName: 'cursor/capy-enqueue-hold-fc74',
-  body: 'Builder-family: cursor\nBuilder-session: bc-48672e13-51b3-520a-b9cb-a0697171fc74\n',
+  body: 'Builder-family: xai\nBuilder-model: grok-4.6\nBuilder-session: bc-48672e13-51b3-520a-b9cb-a0697171fc74\n',
   author: { login: 'cursor[bot]' },
+};
+
+const highRiskFiles = {
+  changedFilesConnection: {
+    nodes: [{ path: 'apps/web/lib/auth/session.ts' }],
+    pageInfo: { hasNextPage: false },
+  },
 };
 
 const capyFindingThread = (/** @type {boolean} */ withBody) => ({
@@ -58,6 +65,16 @@ test('queryPr selects comment body on review threads (fail closed without it)', 
     'comment body must be selected so mapGraphqlReviewThreads can match capy:finding markers'
   );
   assert.match(script, /\bbody\b/);
+  assert.match(
+    ENROLL_YML,
+    /changedFilesConnection: files\(first: 100\)/,
+    'queryPr must alias changed files so pr.files stays an array for lane admission'
+  );
+  assert.match(
+    ENROLL_YML,
+    /scripts\/lib\/capy-admission-policy\.mjs/,
+    'enroll sparse-checkout must include capy-admission-policy.mjs'
+  );
 });
 
 test('green enroll holds branch-green agent PRs without exact-head capy-ai review', async () => {
@@ -83,7 +100,11 @@ test('green enroll holds branch-green agent PRs without exact-head capy-ai revie
 test('green enroll holds agent PRs with unresolved Capy finding threads when body is present', async () => {
   const result = await fixture({
     overrides: {
-      1: { ...agentPrSnapshot, ...capyFindingThread(true) },
+      1: {
+        ...agentPrSnapshot,
+        ...highRiskFiles,
+        ...capyFindingThread(true),
+      },
     },
   });
   assert.deepEqual(result.mutations, []);

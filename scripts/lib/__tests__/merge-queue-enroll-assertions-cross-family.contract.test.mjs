@@ -11,7 +11,7 @@ const agentState = {
   baseRefName: 'main',
   headRefOid: HEAD,
   headRefName: 'cursor/capy-enqueue-hold-fc74',
-  body: 'Builder-family: cursor\nBuilder-session: bc-48672e13-51b3-520a-b9cb-a0697171fc74\n',
+  body: 'Builder-family: xai\nBuilder-model: grok-4.6\nBuilder-session: bc-48672e13-51b3-520a-b9cb-a0697171fc74\n',
   authorLogin: 'cursor[bot]',
   labels: { nodes: [] },
 };
