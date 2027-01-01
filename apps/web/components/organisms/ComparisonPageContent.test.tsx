@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { getComparison, getComparisonSlugs } from '@/content/comparisons';
 import { getPublicPriceClaim } from '@/lib/billing/offer-truth';
@@ -86,7 +87,8 @@ describe('ComparisonPageContent', () => {
     );
   });
 
-  it('keeps the feature matrix scroll region keyboard focusable', () => {
+  it('keeps the feature matrix scroll region keyboard focusable', async () => {
+    const user = userEvent.setup();
     render(<ComparisonPageContent data={data} />);
 
     const scrollRegion = screen.getByRole('region', {
@@ -94,6 +96,20 @@ describe('ComparisonPageContent', () => {
     });
     expect(scrollRegion).toHaveAttribute('tabindex', '0');
     expect(within(scrollRegion).getByRole('table')).toBeInTheDocument();
+    await user.tab();
+    scrollRegion.focus();
+    expect(scrollRegion).toHaveFocus();
+  });
+
+  it('lets keyboard users open sibling comparison links', async () => {
+    const user = userEvent.setup();
+    render(<ComparisonPageContent data={data} />);
+
+    const hub = screen.getByRole('link', { name: 'All comparisons' });
+    hub.focus();
+    expect(hub).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(hub).toHaveAttribute('href', '/compare');
   });
 
   it('never repeats a hero image across the checked-in comparison slugs', () => {
