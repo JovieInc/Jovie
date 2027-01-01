@@ -384,6 +384,7 @@ describe('aggregate required checks', () => {
       'PR Size Guard',
       'check-vercel-function-size',
       'Company guards',
+      'Cross-Family Review Gate',
     ]);
     expect(ok.ok).toBe(true);
 
@@ -424,6 +425,7 @@ describe('aggregate required checks', () => {
       'PR Size Guard',
       'check-vercel-function-size',
       'Company guards',
+      'Cross-Family Review Gate',
     ]);
     expect(normalizeBranchProtectionSource(branchProtectionYaml)).toEqual(
       LIVE_NATIVE_RULESET_FIXTURE

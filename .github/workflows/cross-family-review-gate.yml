@@ -1,0 +1,59 @@
+# Cross-Family Review Gate (JOV-18433 / JOV-18479)
+#
+# Required status: blocks agent PRs until an allowlisted reviewer from a different
+# model family posts a structured attestation on the exact head SHA.
+# Does not trust PR body prose for approval — only GitHub comments and reviews.
+
+name: Cross-Family Review Gate
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+    branches: [main]
+  pull_request_review:
+    types: [submitted, dismissed]
+  issue_comment:
+    types: [created, edited]
+  merge_group:
+    types: [checks_requested]
+
+permissions:
+  contents: read
+  pull-requests: read
+  issues: read
+
+concurrency:
+  group: cross-family-review-gate-${{ github.event_name == 'merge_group' && github.event.merge_group.head_sha || format('{0}-{1}', github.event.pull_request.number || github.event.issue.number || 'n/a', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'merge_group' }}
+
+jobs:
+  cross-family-review-gate:
+    name: Cross-Family Review Gate
+    if: >-
+      github.event_name == 'merge_group' ||
+      (github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'main') ||
+      (github.event_name == 'pull_request_review' && github.event.pull_request.base.ref == 'main') ||
+      (github.event_name == 'issue_comment' && github.event.issue.pull_request)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'merge_group' && github.event.merge_group.head_sha || github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Set up pinned Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Evaluate cross-family review gate
+        # github-token-budget: 3 calls/run - PR metadata, reviews, and issue comments via api-client gh.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/cross-family-review-gate.mjs

@@ -234,7 +234,7 @@ const native = () => ({
   successRunId: 901,
   successRunAttempt: 2,
   checks: {
-    total_count: 5,
+    total_count: liveRequiredContexts.length - 1,
     check_runs: liveRequiredContexts
       .filter(name => name !== 'Fork PR Gate')
       .map((name, index) => ({

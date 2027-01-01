@@ -176,6 +176,7 @@ jobs:
             scripts/lib/merge-group-admission.mjs
             scripts/lib/merge-group-budget.mjs
             scripts/lib/merge-queue-guard.mjs
+            scripts/lib/required-merge-statuses.mjs
             scripts/lib/pre-land-changelog.mjs
             scripts/version-fanout-guard.mjs
             .github/actions/prime-node-toolcache/action.yml
@@ -280,6 +281,7 @@ jobs:
             scripts/lib/merge-group-evidence-read.mjs
             scripts/lib/merge-group-admission.mjs
             scripts/lib/merge-queue-guard.mjs
+            scripts/lib/required-merge-statuses.mjs
             scripts/lib/pre-land-changelog.mjs
             scripts/version-fanout-guard.mjs
             scripts/lib/admission-hold-labels.json
@@ -1612,6 +1614,7 @@ jobs:
             scripts/lib/auto-ready-provenance.mjs
             scripts/lib/writer-owned-pr-promotion.mjs
             scripts/lib/merge-queue-guard.mjs
+            scripts/lib/required-merge-statuses.mjs
             scripts/lib/pre-land-changelog.mjs
             scripts/version-fanout-guard.mjs
             .github/actions/prime-node-toolcache/action.yml

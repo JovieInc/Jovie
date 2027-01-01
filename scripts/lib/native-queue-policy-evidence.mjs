@@ -21,6 +21,7 @@ export const requiredNames = [
   'Fork PR Gate',
   'PR Size Guard',
   'Company guards',
+  'Cross-Family Review Gate',
 ];
 
 // Exact context names only. A later pending/failing result supersedes old green.

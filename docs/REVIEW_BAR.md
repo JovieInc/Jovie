@@ -30,7 +30,8 @@ resolved without a fix; reply "no repro" so the reason is on record.
 
 Review PRs built by **another model family**, never your own session or model.
 Each agent PR carries `Builder-model:` and `Builder-family:` (see `pnpm pr:open`);
-a missing field is reported by an advisory check, not a merge gate.
+a missing field fails the required **Cross-Family Review Gate** once that check
+is on the branch ruleset. An advisory metadata step may still log gaps earlier.
 
 - **Reviewer:** automation picks a reviewer whose family differs from the
   builder's. If no other family is available on included capacity, record
@@ -51,4 +52,7 @@ Review automation prompt:
 > after round two, open one follow-up Linear issue and let deterministic checks
 > decide merge.
 
-This bar does not change merge on green (see [PR flow](PR_FLOW.md)).
+Cross-family approval uses the structured attestation in
+[docs/agents/cross-family-review-attestation.md](agents/cross-family-review-attestation.md),
+not PR body claims. Merge still requires every required check (see
+[PR flow](PR_FLOW.md)).

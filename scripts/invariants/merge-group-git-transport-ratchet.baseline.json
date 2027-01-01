@@ -255,6 +255,10 @@
     "checkout": 2,
     "fetch": 1
   },
+  "cross-family-review-gate.yml#cross-family-review-gate": {
+    "checkout": 1,
+    "fetch": 0
+  },
   "merge-group-proof-shadow.yml#merge-group-proof-shadow": {
     "checkout": 1,
     "fetch": 0

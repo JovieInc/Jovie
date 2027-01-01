@@ -1,18 +1,12 @@
 import { evaluatePreLandChangelogAdmission } from './pre-land-changelog.mjs';
+import { REQUIRED_MERGE_STATUSES } from './required-merge-statuses.mjs';
+
+export { REQUIRED_MERGE_STATUSES };
 
 export const MERGE_QUEUE_LABEL = 'merge-queue';
 export const FAST_TRACK_LABEL = 'fast';
 export const UI_LABEL = 'ui';
 export const NEEDS_CONFLICT_RESOLUTION_LABEL = 'needs-conflict-resolution';
-
-export const REQUIRED_MERGE_STATUSES = [
-  'PR Ready',
-  'Migration Guard',
-  'Fork PR Gate',
-  'PR Size Guard',
-  'check-vercel-function-size',
-  'Company guards',
-];
 
 /** Canonical native merge-queue operating policy (controller + repo guardrails). */
 export const MERGE_QUEUE_POLICY = Object.freeze({

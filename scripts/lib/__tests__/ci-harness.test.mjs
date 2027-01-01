@@ -201,6 +201,7 @@ describe('ci-harness manifest', () => {
       'PR Size Guard',
       'check-vercel-function-size',
       'Company guards',
+      'Cross-Family Review Gate',
     ]);
     // Keep individual jobs unpinned so batch failures bisect (JOV-3464).
     for (const name of EXPECTED_MERGE_GATE_NAMES) {
