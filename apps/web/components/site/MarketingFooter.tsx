@@ -72,10 +72,15 @@ interface MarketingFooterProps {
   readonly className?: string;
   readonly showCta?: boolean;
   /**
-   * Published footer columns (content record `site-chrome/main`). Falls back
-   * to the code-default columns when not provided.
+   * Published footer columns (content record `site-chrome/main`). The public
+   * shell always passes them so this client module stays off the column data.
    */
   readonly columns?: readonly MarketingFooterColumn[];
+  /**
+   * Copyright year from the server render. The client must print this value,
+   * not `new Date()`, or a browser clock in another year hydrates as React #418.
+   */
+  readonly copyrightYear?: number;
   /** Published legal row (Privacy and Terms are required by the record). */
   readonly legalLinks?: readonly MarketingFooterLink[];
   /** Section id for the Pen design-diff gate (`data-pen-section`). */
@@ -214,6 +219,7 @@ export function MarketingFooter({
   legalLinks,
   penSection,
   decoration,
+  copyrightYear,
 }: Readonly<MarketingFooterProps>) {
   const pathname = usePublicPathname();
   const resolvedVariant = resolveFooterVariant(variant, pathname);
@@ -275,7 +281,7 @@ export function MarketingFooter({
           {isMinimal ? <FooterBrandMark /> : null}
           <span className='mf-copyright'>
             {/* copy-allow: legal entity line, owned by code */}©{' '}
-            {new Date().getFullYear()} Jovie Technology Inc.
+            {copyrightYear ?? new Date().getFullYear()} Jovie Technology Inc.
           </span>
           <div className='mf-baseband__meta'>
             {isMinimal ? (

@@ -210,6 +210,9 @@ describe('PublicPageShell', () => {
       'href',
       '/compare'
     );
+    expect(document.querySelector('.mf-copyright')?.textContent).toContain(
+      `© ${new Date().getFullYear()} Jovie Technology Inc.`
+    );
   });
 
   it('passes footer variant and className through to MarketingFooter', () => {

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { SkipToContent } from '@/components/atoms/SkipToContent';
+import { COPYRIGHT_YEAR } from '@/constants/app';
 import type { MarketingPageContract } from '@/data/marketing/pageContracts';
 import { MARKETING_PEN_CONTRACT_IDS } from '@/data/marketing/penContracts';
 import { MARKETING_FOOTER_COLUMNS } from '@/data/marketingFooterColumns';
@@ -135,6 +136,7 @@ export function PublicPageShell({
       <MarketingFooter
         className={footerClassName}
         columns={chrome?.footerColumns ?? MARKETING_FOOTER_COLUMNS}
+        copyrightYear={COPYRIGHT_YEAR}
         penSection={footerPenSection}
         decoration={footerDecoration}
         showCta={footerShowCta ?? !canonicalMarketingHeader}

@@ -403,6 +403,19 @@ describe('MarketingFooter', () => {
       `© ${new Date().getFullYear()} Jovie Technology Inc.`
     );
   });
+
+  it('prints the server copyright year instead of the browser clock', () => {
+    render(
+      <MarketingFooter
+        variant='minimal'
+        columns={MARKETING_FOOTER_COLUMNS}
+        copyrightYear={2026}
+      />
+    );
+    expect(document.querySelector('.mf-copyright')?.textContent).toContain(
+      '© 2026 Jovie Technology Inc.'
+    );
+  });
 });
 
 describe('prerendered homepage pathname', () => {
