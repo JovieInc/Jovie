@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { createHash, generateKeyPairSync } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import {
   existsSync,
   mkdirSync,
@@ -14,7 +14,6 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { credentialHash } from '../../lib/linear-cooldown.mjs';
 import { LinearTransportError } from '../linear-client.mjs';
-import { requestSummerAssessment } from '../summer-triage-assessment-client.mjs';
 
 import {
   assessTriageEvent as assessWithRealClient,
@@ -685,6 +684,12 @@ test('Backlog observation retries only one transient 5xx and retains named holds
       'summer-triage-assessment-http-400',
       1,
       'summer-backlog-observation-unavailable',
+      1,
+    ],
+    [
+      'summer-triage-assessment-http-410',
+      1,
+      'summer-symphony-triage-retired',
       1,
     ],
     ['network-unavailable', 1, 'summer-backlog-observation-unavailable', 1],
@@ -1725,117 +1730,58 @@ test('holds an actual assigned owner under canonical Jovie ownership policy', as
   assert.equal(writes, 0);
 });
 
-test('the maintained Summer callable forwards the guarded second signal into real signed transport', async () => {
-  const pair = generateKeyPairSync('ed25519');
-  const environment = {
-    SUMMER_BOTTLENECK_ORIGIN: 'https://summer.example',
-    SUMMER_BOTTLENECK_SYMPHONY_OUTCOME_SIGNING_PRIVATE_KEY: pair.privateKey
-      .export({ format: 'pem', type: 'pkcs8' })
-      .toString(),
-    SUMMER_BOTTLENECK_SYMPHONY_OUTCOME_SIGNING_KEY_ID: 'host-outcome',
-  };
-  const controller = new AbortController();
+test('retired Symphony default never fetches and holds Backlog without retry', async () => {
   const world = backlogWorld();
   let fetches = 0;
-  const now = () => Date.parse(BACKLOG_VERSION);
-  const summer = (delivery, options = {}) =>
-    requestSummerAssessment(delivery, {
-      environment,
-      now,
-      signal: options.signal,
-      fetchImpl: async (_url, init) => {
-        fetches++;
-        if (fetches === 2) {
-          assert.ok(init.signal);
-          const pending = new Promise((_resolve, reject) => {
-            init.signal.addEventListener(
-              'abort',
-              () => reject(init.signal.reason),
-              { once: true }
-            );
-          });
-          controller.abort(Error('owned-guard-expired'));
-          return pending;
-        }
-        assert.equal(typeof init.body, 'string');
-        const body = JSON.parse(/** @type {string} */ (init.body));
-        return Response.json(
-          backlogReceipt(
-            {
-              identifier: body.issueIdentifier,
-              issueId: body.issueId,
-              deliveryId: body.deliveryId,
-              expectedLinearUpdatedAt: body.expectedLinearUpdatedAt,
-            },
-            1,
-            {
-              workflowDrainObservation: {
-                schema: 'summer.workflow-drain-observation/v1',
-                api: 'eve0.47.7:world.runs.list:canonical-storage',
-                observedAt: BACKLOG_VERSION,
-                identity: {
-                  projectId: 'prj_LaVQva346cjp5XfrbAIIQUln7tPH',
-                  teamId: 'team_bpNDbti6srVLYPKdmQLu4UgT',
-                  deploymentId: 'dpl_Current001',
-                  latestDeploymentId: 'dpl_Current001',
-                  sourceRevision: 'a'.repeat(40),
-                  environment: 'production',
-                  providerOwnerReadback: 'separate-required',
-                },
-                status: 'observed',
-                complete: true,
-                authorizesTransition: false,
-                authorizesDispatch: false,
-                genericWriterDrain: 'unverified',
-                counts: {
-                  pending: 0,
-                  running: 0,
-                  currentDeployment: 0,
-                  oldDeployment: 0,
-                  unknownLineage: 0,
-                },
-                runs: [],
-                holds: [],
-                pagination: {
-                  pendingPages: 1,
-                  runningPages: 1,
-                  complete: true,
-                  maxPagesPerStatus: 4,
-                  pageSize: 1000,
-                },
-                retention: {
-                  status: 'not-reported',
-                  basis:
-                    'pinned-canonical-current-nonterminal-storage-contract',
-                  scope: 'current-nonterminal-storage',
-                  historicalCoverage: 'not-claimed',
-                  windows: [],
-                },
-              },
-            }
-          )
-        );
-      },
-    });
-  const result = await assessTriageEvent(backlogEvent(), world.client, summer, {
-    admit: async (delivery, _issue, _receipt, _client, request) => {
-      await assert.rejects(
-        request(delivery, { signal: controller.signal }),
-        /owned-guard-expired/
-      );
-      return {
-        disposition: 'held',
-        reason: 'native-backlog-admission-held',
-        authorizesTransition: false,
-        authorizesDispatch: false,
-        mutations: 0,
-        wakeSymphony: false,
-      };
-    },
+  const previous = globalThis.fetch;
+  globalThis.fetch = async () => {
+    fetches += 1;
+    throw new Error('network-must-not-run');
+  };
+  try {
+    const result = await assessTriageEvent(backlogEvent(), world.client);
+    assertBacklogHeld(result, 'summer-symphony-triage-retired');
+    assert.equal(fetches, 0);
+    assert.deepEqual(world.writes, []);
+  } finally {
+    globalThis.fetch = previous;
+  }
+});
+
+test('retired Symphony 410 continues local Triage intake without fetch or retry', async () => {
+  let fetches = 0;
+  let summerCalls = 0;
+  const snapshot = issue({
+    assignee: { id: 'other-owner', name: 'Another Owner' },
+    labels: { nodes: [{ id: 'label-1', name: 'agent-ready' }] },
   });
-  assert.equal(result.reason, 'native-backlog-admission-held');
-  assert.equal(fetches, 2);
-  assert.deepEqual(world.writes, []);
+  const client = {
+    fetchIssue: async () => snapshot,
+    addComment: async () => ({ success: true }),
+    updateIssue: async () => ({ success: true }),
+    transitionIssue: async () => ({ success: true }),
+  };
+  const previous = globalThis.fetch;
+  globalThis.fetch = async () => {
+    fetches += 1;
+    throw new Error('network-must-not-run');
+  };
+  try {
+    const receipt = await assessTriageEvent(event(), client, async () => {
+      summerCalls += 1;
+      throw new Error('summer-triage-assessment-http-410');
+    });
+    assert.equal(summerCalls, 1);
+    assert.equal(fetches, 0);
+    assert.equal(
+      receipt.summerAssessment.decision,
+      'existing-intake-reconcile'
+    );
+    assert.equal(receipt.disposition, 'owned-active');
+    assert.equal(receipt.mutations, 0);
+  } finally {
+    globalThis.fetch = previous;
+  }
 });
 
 test('Backlog returned output projects metadata and never raw private receipt or World payloads', async () => {
