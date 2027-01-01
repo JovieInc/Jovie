@@ -134,6 +134,11 @@ describe('factory heartbeat heal', () => {
     const result = await healAndEmit({
       repoRoot,
       now: Date.parse('2027-01-02T00:00:00.000Z'),
+      // Injected so a fresh shipping-slo snapshot cannot empty the plan.
+      stale: [
+        { id: 'mq-failure-rate', reason: 'old' },
+        { id: 'pr-check-time', reason: 'old' },
+      ],
       dispatch: async workflow => {
         calls.push(workflow);
         return { ok: true, reason: 'dispatched' };

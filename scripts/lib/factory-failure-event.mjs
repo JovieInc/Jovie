@@ -170,6 +170,7 @@ export async function dispatchWorkflow(workflow, { repo, run = runGh } = {}) {
  * @param {{
  *   repoRoot: string,
  *   now?: number,
+ *   stale?: ReturnType<typeof staleNamedMetrics>,
  *   dispatch?: typeof dispatchWorkflow,
  *   emit?: typeof emitFactoryFailure,
  *   env?: NodeJS.ProcessEnv,
@@ -180,13 +181,14 @@ export async function dispatchWorkflow(workflow, { repo, run = runGh } = {}) {
 export async function healAndEmit({
   repoRoot,
   now = Date.now(),
+  stale: staleOverride,
   dispatch = dispatchWorkflow,
   emit = emitFactoryFailure,
   env = process.env,
   remediate,
   founderQueue = [],
 }) {
-  const stale = staleNamedMetrics(repoRoot, { now });
+  const stale = staleOverride ?? staleNamedMetrics(repoRoot, { now });
   const registry = attachForecasts(loadRegistry(repoRoot), repoRoot, now);
   const misses = projectedMisses(registry);
   const flags = detectRedFlags(registry, loadHistory(repoRoot), now);
