@@ -221,6 +221,6 @@ export function summerAssessmentConfig(environment = process.env) {
  * must not fetch it; this named 410 is the contract so Triage continues
  * locally and Backlog holds without retry.
  */
-export async function requestSummerAssessment() {
+export async function requestSummerAssessment(_delivery, _options) {
   throw new Error('summer-triage-assessment-http-410');
 }
