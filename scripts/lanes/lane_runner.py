@@ -207,7 +207,7 @@ RELEASE_EXTRAS = ["scripts/shipping_origin.py", "scripts/hostops/install-lane-ho
                   "packages/api-client/gh.ts", "packages/api-client/client.ts",
                   "packages/api-client/cache.ts", "packages/api-client/contract.ts",
                   "packages/api-client/headers.ts", "packages/api-client/policy.ts",
-                  "packages/api-client/store.ts",
+                  "packages/api-client/store.ts", "packages/api-client/cli.ts",
                   # Headroom file for Summer/Ovie (credentials_spend.py publishes it).
                   "scripts/rate-limit-headroom.mjs", "scripts/lib/api-budget.mjs", "ops/registry/rate-limits.json",
                   "scripts/fleet-gate/gem-priority-gate.py", "scripts/fleet-gate/closure_health.py",
@@ -229,7 +229,7 @@ RELEASE_EXTRAS = ["scripts/shipping_origin.py", "scripts/hostops/install-lane-ho
                   "scripts/lib/pre-land-changelog.mjs", "scripts/version-fanout-guard.mjs", "scripts/drain-pr-queue.sh", "scripts/ci-merge-queue-check.mjs",
                   "scripts/merge-queue-backend.mjs", "scripts/lib/merge-queue-guard.mjs", "scripts/lib/ruleset-drift-report.mjs", "scripts/lib/lane-bindings-cross-family-enqueue.mjs", "scripts/lib/agent-pr-review.mjs", "scripts/lib/ci-branching-guard.mjs", "scripts/lib/cross-family-lane-admission.mjs", "scripts/lib/cross-family-builder-session.mjs", "scripts/lib/cross-family-review.mjs",
                   "scripts/lib/auto-ready-provenance.mjs", "scripts/lib/writer-owned-pr-promotion.mjs",
-                  ".nvmrc", "pnpm-lock.yaml", "packages/agent-transport-contracts/work-order.ts",
+                  ".nvmrc", "packages/agent-transport-contracts/work-order.ts",
                   "scripts/backlog-orchestrator/summer-triage-assessment-client.mjs",
                   "scripts/backlog-orchestrator/admission-policy.mjs",
                   "scripts/backlog-orchestrator/admission-disposition.mjs",
