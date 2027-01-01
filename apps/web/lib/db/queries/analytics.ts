@@ -17,16 +17,6 @@ import {
   resolveAuthorizedAnalyticsProfile,
 } from '@/lib/analytics/authorized-profile';
 import {
-  buildEvidenceReceiptSet,
-  buildMetricReceipt,
-  certifiedRateOrUnavailable,
-  type EvidenceAvailability,
-  type EvidenceLimitationCode,
-  type MetricReceipt,
-  measuredAvailability,
-  resolveEvidenceWindow,
-} from '@/lib/analytics/evidence-receipt';
-import {
   computeCaptureRate,
   METRICS_CONTRACT_VERSION,
 } from '@/lib/analytics/metrics';
@@ -43,8 +33,10 @@ import {
   TABLE_NAMES,
 } from '@/lib/db';
 import { cacheQuery } from '@/lib/db/cache';
+import { countedAudience } from '@/lib/db/queries/counted-audience';
 import { apiQuery, dashboardQuery } from '@/lib/db/query-timeout';
 import {
+  audienceActions,
   audienceMembers,
   clickEvents,
   dailyProfileViews,
@@ -52,6 +44,7 @@ import {
 } from '@/lib/db/schema/analytics';
 import { users } from '@/lib/db/schema/auth';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
+import { recipientPreferences } from '@/lib/db/schema/recipient-preferences';
 import { sqlTimestamp } from '@/lib/db/sql-helpers';
 import type {
   AnalyticsRange,
@@ -60,13 +53,15 @@ import type {
   TourDateAnalyticsData,
 } from '@/types/analytics';
 import {
+  type AggregateValue,
+  type DashboardAggregateRow,
   type JsonArray,
   mapWeeklyReleaseClicks,
+  measuredCount,
   parseJsonArray,
   type WeeklyReleaseClickRow,
 } from './analytics-row-mapping';
-
-type AggregateValue = string | number | null;
+import { dashboardEvidence } from './dashboard-evidence';
 
 export async function getUserDashboardAnalytics(
   clerkUserId: string,
@@ -107,8 +102,7 @@ export async function getDashboardAnalyticsForProfile(
     const hasDailyProfileViews = await doesTableExist(
       TABLE_NAMES.dailyProfileViews
     );
-    // Canonical total views: daily_profile_views (written on /api/audience/visit
-    // and /api/track click-implies-view). SUM(audience_members.visits) diverges
+    // Only /api/audience/visit records daily views. Member visits diverge
     // because (1) member visits predate the daily aggregate table, (2) seed scripts
     // write independent random values, and (3) other write paths (e.g. short-link
     // scans) increment member visits without daily_profile_views.
@@ -128,15 +122,6 @@ export async function getDashboardAnalyticsForProfile(
             and ${dailyProfileViews.viewDate} >= ${viewsDateBound}
         )`
       : drizzleSql`0`;
-    // Missing daily_profile_views = the view source is unavailable. The value
-    // must NOT read as a measured zero (JOV-6582: missing source returns a
-    // typed state, a successfully measured zero remains zero).
-    const viewsAvailability: EvidenceAvailability = hasDailyProfileViews
-      ? 'measured_zero'
-      : 'unavailable';
-    const viewsLimitations: EvidenceLimitationCode[] = hasDailyProfileViews
-      ? ['source_grain_daily']
-      : ['source_table_missing'];
     // Consolidated dashboard analytics into one SQL round trip.
     // Bot traffic is filtered via is_bot = false (column is NOT NULL since Wave 4a migration).
     // Cities, countries, and referrers are sourced from audience_members (visit data)
@@ -149,41 +134,13 @@ export async function getDashboardAnalyticsForProfile(
       `analytics:dashboard:${creatorProfile.id}:${range}:${view}:${METRICS_CONTRACT_VERSION}`,
       () =>
         dashboardQuery(async () => {
-          type AggRow = {
-            top_cities: JsonArray<{ city: string | null; count: number }>;
-            top_countries: JsonArray<{
-              country: string | null;
-              count: number;
-            }>;
-            top_referrers: JsonArray<{
-              referrer: string | null;
-              count: number;
-            }>;
-            top_operating_systems: JsonArray<{ os: string; count: number }>;
-            total_views: AggregateValue;
-            unique_views: AggregateValue;
-            unique_users: AggregateValue;
-            total_clicks: AggregateValue;
-            spotify_clicks: AggregateValue;
-            social_clicks: AggregateValue;
-            tip_link_visits: AggregateValue;
-            recent_clicks: AggregateValue;
-            listen_clicks: AggregateValue;
-            subscribers: AggregateValue;
-            identified_users: AggregateValue;
-            top_links: JsonArray<{
-              id: string | null;
-              url: string | null;
-              clicks: number;
-            }>;
-          };
-          const result = await db.execute<AggRow>(
+          const result = await db.execute<DashboardAggregateRow>(
             drizzleSql`
             with base_events as (
               select created_at, link_id, link_type, city, country, referrer, os
               from ${clickEvents}
               where ${clickEvents.creatorProfileId} = ${creatorProfile.id}
-                and ${clickEvents.isBot} = false
+                and ${countedClick()}
             ),
             ranged_events as (
               select link_id, link_type, city, country, referrer, os
@@ -198,7 +155,7 @@ export async function getDashboardAnalyticsForProfile(
             top_cities as (
               select ${audienceMembers.geoCity} as city, count(*) as count
               from ${audienceMembers}
-              where ${audienceMembers.creatorProfileId} = ${creatorProfile.id}
+              where ${audienceMembers.creatorProfileId} = ${creatorProfile.id} and ${countedAudience()}
                 and ${audienceMembers.lastSeenAt} >= ${sqlTimestamp(startDate)}
                 and ${audienceMembers.geoCity} is not null
               group by ${audienceMembers.geoCity}
@@ -208,7 +165,7 @@ export async function getDashboardAnalyticsForProfile(
             top_countries as (
               select ${audienceMembers.geoCountry} as country, count(*) as count
               from ${audienceMembers}
-              where ${audienceMembers.creatorProfileId} = ${creatorProfile.id}
+              where ${audienceMembers.creatorProfileId} = ${creatorProfile.id} and ${countedAudience()}
                 and ${audienceMembers.lastSeenAt} >= ${sqlTimestamp(startDate)}
                 and ${audienceMembers.geoCountry} is not null
               group by ${audienceMembers.geoCountry}
@@ -226,7 +183,7 @@ export async function getDashboardAnalyticsForProfile(
                     else '[]'::jsonb
                   end
                 ) as r
-              where ${audienceMembers.creatorProfileId} = ${creatorProfile.id}
+              where ${audienceMembers.creatorProfileId} = ${creatorProfile.id} and ${countedAudience()}
                 and ${audienceMembers.lastSeenAt} >= ${sqlTimestamp(startDate)}
                 and coalesce(r->>'url', r->>'source') is not null
               group by coalesce(r->>'url', r->>'source')
@@ -269,22 +226,19 @@ export async function getDashboardAnalyticsForProfile(
             audience_recent as (
               select 1
               from ${audienceMembers}
-              where ${audienceMembers.creatorProfileId} = ${creatorProfile.id}
+              where ${audienceMembers.creatorProfileId} = ${creatorProfile.id} and ${countedAudience()}
                 and ${audienceMembers.lastSeenAt} >= ${sqlTimestamp(startDate)}
             ),
             audience_unique_views as (
               select 1
               from ${audienceMembers}
-              where ${audienceMembers.creatorProfileId} = ${creatorProfile.id}
+              where ${audienceMembers.creatorProfileId} = ${creatorProfile.id} and ${countedAudience()}
                 and ${audienceMembers.lastSeenAt} >= ${sqlTimestamp(startDate)}
-                and not (
-                  coalesce(${audienceMembers.tags}, '[]'::jsonb) @> '["bot"]'::jsonb
-                )
             ),
             audience_identified as (
               select 1
               from ${audienceMembers}
-              where ${audienceMembers.creatorProfileId} = ${creatorProfile.id}
+              where ${audienceMembers.creatorProfileId} = ${creatorProfile.id} and ${countedAudience()}
                 and ${audienceMembers.updatedAt} >= ${sqlTimestamp(startDate)}
                 and ${audienceMembers.email} is not null
             )
@@ -313,97 +267,34 @@ export async function getDashboardAnalyticsForProfile(
       { ttlSeconds: 300 }
     );
 
-    const totalViews = Number(aggregates?.total_views ?? 0);
-    const uniqueViews = Number(aggregates?.unique_views ?? 0);
-    const subscribers = Number(aggregates?.subscribers ?? 0);
+    if (!aggregates) throw new Error('Dashboard aggregates unavailable');
+    const totalViews = measuredCount(aggregates.total_views);
+    const uniqueViews = measuredCount(aggregates.unique_views);
+    const subscribers = measuredCount(aggregates.subscribers);
 
     // ─── Evidence receipts (JOV-6582) ───────────────────────────────────
     // Built from the SAME aggregates the response fields use — receipts are
     // a lens over the measured values, never a second computation. The
     // window/as-of/scope are resolved once per request.
-    const totalClicks = Number(aggregates?.total_clicks ?? 0);
-    const uniqueUsers = Number(aggregates?.unique_users ?? 0);
+    const totalClicks = measuredCount(aggregates.total_clicks);
+    const uniqueUsers = measuredCount(aggregates.unique_users);
 
-    const evidenceContext = {
+    const evidence = dashboardEvidence({
       profileId: creatorProfile.id,
-      rangeEnd: now,
-      resolvedRangeStart: rangeStart,
-      sourceWatermark: now,
-    } as const;
-    const evidenceWindow = resolveEvidenceWindow(now, rangeStart);
-
-    const viewsLimitationDetail = hasDailyProfileViews
-      ? 'Profile views come from a date-bucketed source; the window lower bound is the start date (UTC), so values are not intraday-precise.'
-      : 'daily_profile_views source is missing; profile_views cannot be measured and the reported value is NOT a measured zero.';
-
-    const metricReceipts: MetricReceipt[] = [
-      buildMetricReceipt(
-        {
-          metric: 'profile_views',
-          value: totalViews,
-          grain: 'daily_bucket',
-          availability: viewsAvailability,
-          limitations: viewsLimitations,
-          limitationDetail: viewsLimitationDetail,
-        },
-        evidenceContext,
-        evidenceWindow
-      ),
-      buildMetricReceipt(
-        {
-          metric: 'unique_users',
-          value: uniqueUsers,
-          grain: 'member_snapshot',
-          availability: measuredAvailability(uniqueUsers),
-        },
-        evidenceContext,
-        evidenceWindow
-      ),
-      buildMetricReceipt(
-        {
-          metric: 'subscribers',
-          value: subscribers,
-          grain: 'event',
-          availability: measuredAvailability(subscribers),
-        },
-        evidenceContext,
-        evidenceWindow
-      ),
-      buildMetricReceipt(
-        {
-          metric: 'total_clicks',
-          value: totalClicks,
-          grain: 'event',
-          availability: measuredAvailability(totalClicks),
-        },
-        evidenceContext,
-        evidenceWindow
-      ),
-      // Rates are certified only when both sides were measured; unknown
-      // denominators emit `unavailable` receipts, never a confident rate.
-      certifiedRateOrUnavailable(
-        'ctr',
-        totalClicks,
-        hasDailyProfileViews ? totalViews : null,
-        evidenceContext,
-        evidenceWindow
-      ),
-      certifiedRateOrUnavailable(
-        'capture_rate',
-        subscribers,
-        uniqueUsers,
-        evidenceContext,
-        evidenceWindow
-      ),
-    ];
-
-    const evidence = buildEvidenceReceiptSet(metricReceipts, evidenceContext);
+      now,
+      rangeStart,
+      hasDailyProfileViews,
+      totalViews,
+      totalClicks,
+      subscribers,
+      uniqueUsers,
+    });
 
     const base: DashboardAnalyticsResponse = {
       view,
       profile_views: totalViews,
       unique_views: uniqueViews,
-      unique_users: Number(aggregates?.unique_users ?? 0),
+      unique_users: uniqueUsers,
       subscribers,
       evidence,
       top_cities: parseJsonArray<{ city: string | null; count: number }>(
@@ -438,7 +329,7 @@ export async function getDashboardAnalyticsForProfile(
         url: row.url ?? '',
         clicks: Number(row.clicks),
       })),
-      tip_link_visits: Number(aggregates?.tip_link_visits ?? 0),
+      tip_link_visits: measuredCount(aggregates.tip_link_visits),
     };
 
     if (view === 'traffic') {
@@ -450,12 +341,12 @@ export async function getDashboardAnalyticsForProfile(
 
     return {
       ...base,
-      total_clicks: Number(aggregates?.total_clicks ?? 0),
-      spotify_clicks: Number(aggregates?.spotify_clicks ?? 0),
-      social_clicks: Number(aggregates?.social_clicks ?? 0),
-      recent_clicks: Number(aggregates?.recent_clicks ?? 0),
-      listen_clicks: Number(aggregates?.listen_clicks ?? 0),
-      identified_users: Number(aggregates?.identified_users ?? 0),
+      total_clicks: totalClicks,
+      spotify_clicks: measuredCount(aggregates.spotify_clicks),
+      social_clicks: measuredCount(aggregates.social_clicks),
+      recent_clicks: measuredCount(aggregates.recent_clicks),
+      listen_clicks: measuredCount(aggregates.listen_clicks),
+      identified_users: measuredCount(aggregates.identified_users),
       capture_rate: captureRate,
     };
   }
@@ -485,7 +376,7 @@ export async function getTourDateAnalytics(
               select city, referrer
               from ${clickEvents}
               where ${clickEvents.creatorProfileId} = ${creatorProfileId}
-                and ${clickEvents.isBot} = false
+                and ${countedClick()}
                 and ${clickEvents.metadata}->>'contentType' = 'tour_date'
                 and ${clickEvents.metadata}->>'contentId' = ${tourDateId}
             ),
@@ -574,7 +465,7 @@ export async function getWeeklyReleaseClickSeries(
         count(*) as clicks
       from ${clickEvents}
       where ${clickEvents.creatorProfileId} = ${creatorProfileId}
-        and ${clickEvents.isBot} = false
+        and ${countedClick()}
         and ${clickEvents.createdAt} >= ${startDay}::date
         and ${clickEvents.metadata} ->> 'contentType' = 'release'
         and ${clickEvents.metadata} ->> 'contentId' is not null
@@ -683,15 +574,18 @@ export async function listConsentedSmsRecipientPhones(
     .filter((phone): phone is string => Boolean(phone));
 }
 
-/** Export candidates on the caller's authorized RLS transaction; retain revoked
- * duplicates so consent chronology is resolved before exporting any email. */
+export const hasConfirmedSubscriber =
+  () => drizzleSql`exists (select 1 from ${notificationSubscriptions}
+  where ${notificationSubscriptions.creatorProfileId} = ${creatorProfiles.id}
+    and ${notificationSubscriptions.confirmedAt} is not null
+    and ${notificationSubscriptions.unsubscribedAt} is null)`;
+
+/** Preserve revoked duplicates for consent chronology on the authorized RLS transaction. */
 export async function listEmailSubscriberExportCandidates(
   tx: DbOrTransaction,
   profileId: string,
   selectedIds?: string[]
 ) {
-  // Resolve selected identities within this profile, then load their latest
-  // state including revoked duplicates before intersecting immutable IDs.
   const selected = selectedIds
     ? await tx
         .select({ email: notificationSubscriptions.email })
@@ -704,18 +598,11 @@ export async function listEmailSubscriberExportCandidates(
           )
         )
     : null;
-  const selectedEmails = selected
-    ? [
-        ...new Set(
-          selected.flatMap(row =>
-            row.email ? [row.email.trim().toLowerCase()] : []
-          )
-        ),
-      ]
-    : null;
-  if (selectedEmails?.length === 0) {
-    return [];
-  }
+  const emails = selected?.flatMap(({ email }) =>
+    email ? [email.trim().toLowerCase()] : []
+  );
+  const selectedEmails = emails ? [...new Set(emails)] : null;
+  if (selectedEmails?.length === 0) return [];
   return tx
     .select({
       id: notificationSubscriptions.id,
@@ -817,7 +704,7 @@ export async function getCanonicalCustomerLinkOutcome(
     .where(
       and(
         drizzleSql`${clickEvents.createdAt} >= now() - make_interval(days => ${windowDays})`,
-        eq(clickEvents.isBot, false),
+        countedClick(),
         eq(creatorProfiles.isPublic, true),
         eq(creatorProfiles.isClaimed, true),
         externalAccountSql()
@@ -856,4 +743,94 @@ export async function hasUnownedAudienceRelationship(
     ))
   `);
   return result.rows[0]?.invalid !== '0';
+}
+
+export function countedClick() {
+  return eq(clickEvents.isBot, false);
+}
+
+// The visit writer buckets totals at UTC midnight. Timestamped visits can
+// split those buckets at local midnight only when the two sources agree.
+export async function getProfileViewDays(
+  scope: AuthorizedAnalyticsProfile,
+  days: 7 | 14,
+  now = new Date()
+): Promise<number[] | undefined> {
+  assertAuthorizedAnalyticsProfile(scope);
+  await setupDbSession(scope.userId);
+  if (!(await doesTableExist('daily_profile_views'))) return undefined;
+  const { rows } = await db.execute<{
+    age: number;
+    views: number;
+    verified: boolean;
+  }>(drizzleSql`
+ with artist as (
+   select coalesce(${recipientPreferences.timezone}, 'UTC') as zone,
+          ${now.toISOString()}::timestamptz as instant
+   from ${users}
+   left join ${recipientPreferences} on ${recipientPreferences.betterAuthUserId} = ${users.betterAuthUserId}
+   where ${users.id} = ${scope.userId}
+ ), bounds as (
+   select *, (instant at time zone zone)::date as today from artist
+ ), buckets as (
+   select zone, today, instant, d::date as utc_day, coalesce(${dailyProfileViews.viewCount},0) as total
+   from bounds cross join lateral generate_series(
+     ((today - ${days - 1}::int)::timestamp at time zone zone at time zone 'UTC')::date::timestamp,
+     instant at time zone 'UTC', interval '1 day'
+   ) as d
+   left join ${dailyProfileViews} on ${dailyProfileViews.creatorProfileId} = ${scope.profileId}
+     and ${dailyProfileViews.viewDate} = d::date
+ )
+ select today - coalesce(local_day,utc_day) as age,
+   case when zone = 'UTC' then total else coalesce(visits,0) end as views,
+   zone = 'UTC' or coalesce(sum(visits) over (partition by utc_day),0) = total as verified
+ from buckets left join lateral (
+   select (${audienceActions.timestamp} at time zone zone)::date as local_day, count(*)::int as visits
+   from ${audienceActions}
+   join ${audienceMembers} on ${audienceMembers.id} = ${audienceActions.audienceMemberId}
+   where zone <> 'UTC' and ${audienceActions.creatorProfileId} = ${scope.profileId}
+     and ${audienceMembers.creatorProfileId} = ${scope.profileId}
+     and not (coalesce(${audienceMembers.tags}, '[]'::jsonb) @> '["bot"]'::jsonb)
+     and ${audienceActions.eventType} = 'profile_visited'
+     and ${audienceActions.timestamp} >= (utc_day::timestamp at time zone 'UTC')
+     and ${audienceActions.timestamp} < ((utc_day + 1)::timestamp at time zone 'UTC')
+     and ${audienceActions.timestamp} <= instant
+   group by 1
+ ) events on true
+ `);
+  if (!rows.length || rows.some(row => !row.verified)) return undefined;
+  const counts = new Array<number>(days).fill(0);
+  for (const { age, views } of rows) {
+    if (age >= 0 && age < days) counts[days - 1 - age] += views;
+  }
+  return counts;
+}
+
+/** First-ever confirmation and the seven-day totals use the same eligibility
+ * filter. A fan who joined before the window must not trigger another first. */
+export async function getFirstWeekActivity(
+  profileId: string,
+  published: number | undefined,
+  now: Date
+) {
+  const start = sqlTimestamp(new Date(published ?? 0));
+  const end = sqlTimestamp(
+    new Date(Math.min(+now, (published ?? 0) + 7 * 86400000))
+  );
+  const fans = notificationSubscriptions;
+  const clicks = clickEvents;
+  type Activity = { first: string | null; fans: number; taps: number };
+  const result = await db.execute<Activity>(drizzleSql`
+    select extract(epoch from min(${fans.confirmedAt})) * 1000 as first,
+      count(*) filter (where ${fans.confirmedAt} >= ${start} and ${fans.confirmedAt} < ${end})::int as fans,
+      (select count(*)::int from ${clicks}
+        where ${clicks.creatorProfileId} = ${profileId} and ${clicks.linkType} = 'listen'
+          and ${clicks.isBot} = false and ${clicks.createdAt} >= ${start} and ${clicks.createdAt} < ${end}) as taps
+    from ${fans}
+    where ${fans.creatorProfileId} = ${profileId} and ${fans.confirmedAt} <= ${sqlTimestamp(now)}
+      and coalesce(${fans.source}, '') not in ('import','imported','csv','manual')
+  `);
+  const { first, fans: total, taps } = result.rows[0];
+  const firstFan = first === null ? undefined : Number(first);
+  return { firstFan, fans: total, taps };
 }

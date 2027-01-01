@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { MARKETING_ROUTE_MANIFEST } from '@/data/marketing/routeManifest';
 import {
+  certifySweep,
+  siblingPathMatcher,
+  sweepTargets,
+} from './seo-certify-sweep';
+import {
   collectSitemapInventoryViolations,
   getExactPublishedMarketingPaths,
   latestContentRevision,
+  publicationManifest,
   SITEMAP_PUBLISHED_LEGAL_PATHS,
   SITEMAP_PUBLISHED_MACHINE_PATHS,
   type SitemapManifestRoute,
@@ -150,4 +156,79 @@ describe('sitemap publication inventory fixtures (JOV-6263)', () => {
       )
     ).toContain('duplicate sitemap url: /artist-profiles');
   });
+});
+
+describe('publicationManifest', () => {
+  it.each([
+    [false, 307, '/changelog', true],
+    [false, 307, 'https://preview.example/changelog', true],
+    [false, 307, 'https://other.example/changelog', false],
+    [false, 307, '/product', false],
+    [false, 307, null, false],
+    [false, 308, '/changelog', false],
+    [false, 302, '/changelog', false],
+    [true, 307, '/changelog', false],
+  ] as const)(
+    'certifies engineering published=%s with %s to %s as passed=%s',
+    (published, status, location, passed) => {
+      const target = sweepTargets(publicationManifest(published)).find(
+        t => t.pathname === '/engineering'
+      );
+      if (!target) throw new Error('Missing Engineering sweep target');
+      const [result] = certifySweep({
+        sourceSha: 'a'.repeat(40),
+        runRef: 'publication-test',
+        now: new Date('2026-09-29T12:00:00Z'),
+        llmsTxt: null,
+        pages: [
+          {
+            target,
+            status,
+            location,
+            source: 'https://preview.example/engineering',
+            html: '',
+          },
+        ],
+      });
+      expect(result?.certification.passed).toBe(passed);
+      expect(result?.stageReceipt.passed).toBe(passed);
+      expect(result?.packet.subject.kind).toBe('marketing-route');
+    }
+  );
+
+  it.each([false, true])(
+    'checks the Engineering index against publication state %s',
+    published => {
+      const manifest = publicationManifest(published);
+      const route = sweepTargets(manifest).find(
+        t => t.pathname === '/engineering'
+      );
+      if (!route) throw new Error('Missing Engineering sweep target');
+      expect(route.inSitemap).toBe(published);
+      expect(siblingPathMatcher(manifest)('/engineering')).toBe(published);
+      for (const noindex of [true, false]) {
+        const results = certifySweep({
+          sourceSha: 'a'.repeat(40),
+          runRef: 'publication-test',
+          now: new Date('2026-09-29T12:00:00Z'),
+          llmsTxt: null,
+          pages: [
+            {
+              target: route,
+              status: 200,
+              source: 'test',
+              html: `<html><head>${noindex ? '<meta name="robots" content="noindex">' : ''}</head><body><h1>Engineering</h1></body></html>`,
+            },
+          ],
+        });
+        const checks = results[0]?.certification.checks ?? [];
+        const errors = checks.filter(c => c.status === 'failed').map(c => c.id);
+        expect(
+          errors.includes('indexability') || errors.includes('sitemap')
+        ).toBe(published === noindex);
+        expect(errors.includes('geo-orphan')).toBe(published);
+        expect(errors.includes('temporary-redirect')).toBe(!published);
+      }
+    }
+  );
 });

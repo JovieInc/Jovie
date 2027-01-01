@@ -44,7 +44,13 @@ describe('@critical ReleaseLandingPage', () => {
             new URLSearchParams({ ...utmParams, key: 'private-fixture' })
         );
         vi.mocked(postJsonBeacon).mockClear();
-        render(<ReleaseLandingPage {...defaultProps} tracking={tracking} />);
+        render(
+          <ReleaseLandingPage
+            alertsArtist={null}
+            {...defaultProps}
+            tracking={tracking}
+          />
+        );
         fireEvent.click(screen.getByTestId('provider-button'));
         expect(postJsonBeacon).toHaveBeenCalledExactlyOnceWith(
           '/api/track',
@@ -65,13 +71,13 @@ describe('@critical ReleaseLandingPage', () => {
   );
 
   it('renders release title and artist name', () => {
-    render(<ReleaseLandingPage {...defaultProps} />);
+    render(<ReleaseLandingPage alertsArtist={null} {...defaultProps} />);
     expect(screen.getByText('Midnight Drive')).toBeDefined();
     expect(screen.getByText('Tim White')).toBeDefined();
   });
 
   it('uses the shared compact smart-link hero title class', () => {
-    render(<ReleaseLandingPage {...defaultProps} />);
+    render(<ReleaseLandingPage alertsArtist={null} {...defaultProps} />);
 
     const title = screen.getByRole('heading', { name: 'Midnight Drive' });
     expect(title).toHaveClass('text-2xl', 'tracking-tight');
@@ -79,7 +85,7 @@ describe('@critical ReleaseLandingPage', () => {
   });
 
   it('keeps one fixed action and switches its URL when the fan chooses another provider', async () => {
-    render(<ReleaseLandingPage {...defaultProps} />);
+    render(<ReleaseLandingPage alertsArtist={null} {...defaultProps} />);
     const buttons = screen.getAllByTestId('provider-button');
     expect(buttons.length).toBe(1);
     expect(buttons[0].getAttribute('data-href')).toBe(
@@ -95,7 +101,7 @@ describe('@critical ReleaseLandingPage', () => {
   });
 
   it('makes the first available DSP the Listen primary action', () => {
-    render(<ReleaseLandingPage {...defaultProps} />);
+    render(<ReleaseLandingPage alertsArtist={null} {...defaultProps} />);
     const buttons = screen.getAllByTestId('provider-button');
 
     expect(buttons[0]).toHaveAttribute('data-label', 'Listen');
@@ -111,6 +117,7 @@ describe('@critical ReleaseLandingPage', () => {
   it('keeps downloads in the secondary menu when streaming links exist', () => {
     render(
       <ReleaseLandingPage
+        alertsArtist={null}
         {...defaultProps}
         downloadUrl='/timwhite/midnight-drive/download'
         soundsUrl='/timwhite/midnight-drive/sounds'
@@ -123,11 +130,11 @@ describe('@critical ReleaseLandingPage', () => {
       'href',
       '/timwhite/midnight-drive/download?utm_source=jovie'
     );
-    expect(screen.getByText('Use this sound')).toBeDefined();
+    expect(screen.getByText('Use This Sound')).toBeDefined();
   });
 
   it('appends utm_source=jovie to provider links when no utmParams prop is given', () => {
-    render(<ReleaseLandingPage {...defaultProps} />);
+    render(<ReleaseLandingPage alertsArtist={null} {...defaultProps} />);
     const buttons = screen.getAllByTestId('provider-button');
     for (const btn of buttons) {
       expect(btn.getAttribute('data-href')).toContain('utm_source=jovie');
@@ -140,7 +147,11 @@ describe('@critical ReleaseLandingPage', () => {
       previewUrl: 'https://example.com/preview.mp3',
     };
     render(
-      <ReleaseLandingPage {...defaultProps} release={legacyPreviewRelease} />
+      <ReleaseLandingPage
+        alertsArtist={null}
+        {...defaultProps}
+        release={legacyPreviewRelease}
+      />
     );
 
     expect(screen.queryByTestId('audio-preview')).not.toBeInTheDocument();
@@ -165,7 +176,13 @@ describe('@critical ReleaseLandingPage', () => {
         url: null,
       },
     ];
-    render(<ReleaseLandingPage {...defaultProps} providers={noUrlProviders} />);
+    render(
+      <ReleaseLandingPage
+        alertsArtist={null}
+        {...defaultProps}
+        providers={noUrlProviders}
+      />
+    );
     expect(screen.getByText('No streaming links available yet.')).toBeDefined();
     expect(
       screen.getByRole('link', { name: 'Visit artist profile' })
@@ -176,7 +193,7 @@ describe('@critical ReleaseLandingPage', () => {
   });
 
   it('artist name links to /${handle} when handle exists', () => {
-    render(<ReleaseLandingPage {...defaultProps} />);
+    render(<ReleaseLandingPage alertsArtist={null} {...defaultProps} />);
     const artistLink = screen.getByText('Tim White');
     expect(artistLink.closest('a')?.getAttribute('href')).toBe('/timwhite');
   });
@@ -185,6 +202,7 @@ describe('@critical ReleaseLandingPage', () => {
     const fixture = NEVER_SAY_A_WORD_OPAQUE_PROFILE_FIXTURE;
     render(
       <ReleaseLandingPage
+        alertsArtist={null}
         {...defaultProps}
         artist={{
           name: fixture.ownerName,
@@ -209,6 +227,7 @@ describe('@critical ReleaseLandingPage', () => {
   it('artist name is plain text when handle is null', () => {
     render(
       <ReleaseLandingPage
+        alertsArtist={null}
         {...defaultProps}
         artist={{ name: 'Ghost Artist', handle: null, avatarUrl: null }}
       />
@@ -232,6 +251,7 @@ describe('@critical ReleaseLandingPage', () => {
   it('claim banner renders when claimBanner prop is provided', () => {
     render(
       <ReleaseLandingPage
+        alertsArtist={null}
         {...defaultProps}
         claimBanner={{ profileId: 'p-123', username: 'timwhite' }}
       />
@@ -249,6 +269,7 @@ describe('@critical ReleaseLandingPage', () => {
   it('renders every canonical primary artist in the byline', () => {
     render(
       <ReleaseLandingPage
+        alertsArtist={null}
         {...defaultProps}
         primaryArtists={[
           { name: 'Tim White', handle: 'timwhite' },
@@ -281,7 +302,11 @@ describe('@critical ReleaseLandingPage', () => {
     'preserves the first featured profile link after name normalization: %j',
     (...featured) => {
       render(
-        <ReleaseLandingPage {...defaultProps} featuredArtists={featured} />
+        <ReleaseLandingPage
+          alertsArtist={null}
+          {...defaultProps}
+          featuredArtists={featured}
+        />
       );
 
       const links = screen.getAllByRole('link', { name: 'DJ Nova' });
@@ -296,7 +321,13 @@ describe('@critical ReleaseLandingPage', () => {
       { name: 'DJ Nova', handle: 'djnova' },
       { name: 'MC Flow', handle: null },
     ];
-    render(<ReleaseLandingPage {...defaultProps} featuredArtists={featured} />);
+    render(
+      <ReleaseLandingPage
+        alertsArtist={null}
+        {...defaultProps}
+        featuredArtists={featured}
+      />
+    );
     expect(screen.getByText('feat.')).toBeDefined();
     // DJ Nova should be a link
     const novaEl = screen.getByText('DJ Nova');
@@ -310,6 +341,7 @@ describe('@critical ReleaseLandingPage', () => {
   it('exposes Take Me Over featured and remixer roles without substituting either', () => {
     render(
       <ReleaseLandingPage
+        alertsArtist={null}
         {...defaultProps}
         release={{
           ...defaultProps.release,
@@ -380,6 +412,7 @@ describe('@critical ReleaseLandingPage', () => {
   it('reports a track page at its full release path', () => {
     render(
       <ReleaseLandingPage
+        alertsArtist={null}
         {...defaultProps}
         tracking={{
           contentType: 'track',
@@ -404,7 +437,13 @@ describe('@critical ReleaseLandingPage', () => {
         url: 'javascript:alert(1)',
       },
     ];
-    render(<ReleaseLandingPage {...defaultProps} providers={xssProviders} />);
+    render(
+      <ReleaseLandingPage
+        alertsArtist={null}
+        {...defaultProps}
+        providers={xssProviders}
+      />
+    );
     const btn = screen.getByTestId('provider-button');
     // The mock captures the href value. In production, the real
     // SmartLinkProviderButton renders an <a> tag. This test documents

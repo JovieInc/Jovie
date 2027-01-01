@@ -291,7 +291,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const editorialPages: MetadataRoute.Sitemap = [
     sitemapEntry('/blog', blogLastModified),
     sitemapEntry('/changelog', changelogLastModified),
-    sitemapEntry(APP_ROUTES.ENGINEERING, engineeringLastModified),
+    ...(engineeringStories.length
+      ? [sitemapEntry(APP_ROUTES.ENGINEERING, engineeringLastModified)]
+      : []),
   ];
 
   editorialPages.push(

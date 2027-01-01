@@ -14,7 +14,10 @@ for (const width of [320, 390]) {
     );
 
     const claim = page.getByTestId('profile-proof-claim-bar-cta');
-    const dock = page.getByTestId('profile-bottom-nav');
+    const nav = page.getByTestId('profile-bottom-nav');
+    // The full-width row holds the portrait, the tabs and the menu; the
+    // navigation landmark is only the tabs inside it (JOV-18116).
+    const dock = page.locator('.profile-tab-strip__nav').filter({ has: nav });
     await expect(claim).toBeVisible();
     await expect(dock).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
@@ -32,6 +35,16 @@ for (const width of [320, 390]) {
     // Home now runs into the Music list (JOV-17936), so the foot credit can
     // start below the fold; bring it on screen before measuring focus.
     await claim.scrollIntoViewIfNeeded();
+    // Scrolling to the credit docks the tabs asynchronously. Measure focus
+    // only after the sticky observer has applied the full-width row.
+    await expect
+      .poll(() => dock.boundingBox())
+      .toEqual({
+        x: 0,
+        y: 0,
+        width,
+        height: 56,
+      });
     const claimBox = await claim.boundingBox();
     const dockBox = await dock.boundingBox();
     expect(claimBox).not.toBeNull();

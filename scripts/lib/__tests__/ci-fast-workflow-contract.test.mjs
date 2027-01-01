@@ -1046,10 +1046,8 @@ describe('ci-fast bounded parallel workflow', () => {
     }
   });
 
-  it.each([
-    'tests/e2e/storybook-onboarding-recovery.spec.ts',
-    'tests/e2e/storybook-onboarding-dsp-strip-clearance.spec.ts',
-  ])('selects %s through the guarded Storybook matrix', spec => {
+  it('selects tests/e2e/storybook-onboarding-recovery.spec.ts through the guarded Storybook matrix', () => {
+    const spec = 'tests/e2e/storybook-onboarding-recovery.spec.ts';
     const surfaces = jobBlock(
       'ci-storybook-surfaces',
       'ci-cross-product-integration'
@@ -1908,7 +1906,8 @@ describe('ci-fast bounded parallel workflow', () => {
         ' && ' +
         DESKTOP_RELEASE_COVERAGE_COMMAND +
         ' && ' +
-        OFFLINE_FAILURE_COVERAGE_COMMAND,
+        OFFLINE_FAILURE_COVERAGE_COMMAND +
+        ' && node scripts/factory-ratchet-registry-check.mjs --check',
     });
     expect(CI_FAST_SOURCE).toContain(
       "'pnpm design:shared-ui-visual-arbitrary:check'"

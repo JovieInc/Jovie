@@ -72,8 +72,12 @@ export const PRODUCT_SHOT_TEST_PRODUCERS = [
     'apps/web/lib/audience/overview.ts',
     'apps/web/components/features/demo/DemoReleaseLandingSurface.tsx',
     'apps/web/components/features/demo/mock-release-data.ts',
-    'apps/web/components/features/profile/artist-notifications-cta/ProfileMobileNotificationsFlow.tsx',
+    'apps/web/components/features/profile/artist-notifications-cta/ProfileInlineNotificationsCTA.tsx',
     'apps/web/app/r/[slug]/ReleaseLandingPage.tsx',
     'apps/web/components/features/dashboard/organisms/EarningsTab.tsx',
+    'apps/web/app/(marketing)/smart-links/SmartLinksProofs.tsx',
+    'apps/web/app/(marketing)/smart-links/SmartLinksReleaseScreen.tsx',
+    'apps/web/app/(marketing)/smart-links/smartLinksDemoReleases.ts',
+    'apps/web/data/marketing/smartLinksPageCopy.ts',
   ].map(shotSource),
 ];

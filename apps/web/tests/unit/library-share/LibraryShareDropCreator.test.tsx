@@ -10,6 +10,10 @@ vi.mock('@/components/feedback', () => ({
   },
 }));
 
+import userEvent from '@testing-library/user-event';
+import { setupMenuInteractions } from '@/tests/utils/menu-interactions';
+
+setupMenuInteractions();
 describe('LibraryShareDropCreator', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -18,6 +22,23 @@ describe('LibraryShareDropCreator', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it('keeps the chosen layout and expiry on their labeled controls', async () => {
+    const user = userEvent.setup();
+    render(
+      <LibraryShareDropCreator releaseIds={['release-1']} defaultTitle='Demo' />
+    );
+    await user.click(screen.getByTestId('library-share-create-trigger'));
+    for (const [label, choice] of [
+      ['Layout', 'Reel'],
+      ['Expires', '30 days'],
+    ] as const) {
+      const control = screen.getByRole('combobox', { name: label });
+      await user.click(control);
+      await user.click(screen.getByRole('option', { name: choice }));
+      expect(control).toHaveTextContent(choice);
+    }
   });
 
   it('lets artists curate a multi-asset private share set', async () => {
@@ -84,7 +105,7 @@ describe('LibraryShareDropCreator', () => {
     ).toBeInTheDocument();
     expect(screen.getByTestId('library-share-done-button')).toHaveClass(
       'h-auto',
-      'min-h-7',
+      'min-h-8',
       'before:h-full',
       'before:min-h-11',
       'before:min-w-11'

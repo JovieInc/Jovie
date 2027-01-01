@@ -89,6 +89,15 @@ export const Empty: Story = {
   },
 };
 
+/** No bio yet: the sentence the page shows, built from the artist's songs. */
+export const BioFromSongs: Story = {
+  args: {
+    ...Empty.args,
+    songBio:
+      'Low Harbour’s records include Tin Weather, Night Bus Home and the 2026 single Paper Boats with Ada Moss.',
+  },
+};
+
 /** Failed press-photo status face (other-status section). */
 export const ErrorFailedPressPhoto: Story = {
   args: {

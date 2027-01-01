@@ -65,6 +65,13 @@ export function parseRgba(value: string): Rgba {
       alphaOf(parts[3]),
     ];
   }
+  const grey = /^lch\(([\d.]+)% 0 [\d.]+\)$/.exec(v);
+  if (grey) {
+    const f = (Number.parseFloat(grey[1]) + 16) / 116;
+    const y = f ** 3 > 216 / 24389 ? f ** 3 : (116 * f - 16) / (24389 / 27);
+    const channel = srgbFromLinear(y);
+    return [channel, channel, channel, 1];
+  }
   const oklch = /^oklch\(([^)]+)\)$/.exec(v);
   if (oklch) {
     const [main, alphaPart] = oklch[1].split('/');
@@ -212,6 +219,77 @@ describe('table row-state contrast (JOV-7861)', () => {
       expect(failures).toEqual([]);
     });
   }
+
+  for (const theme of themes()) {
+    it(`dims resting row text and brightens the highlighted row, all at AA (${theme.name}, JOV-18374)`, () => {
+      const failures: string[] = [];
+      const check = (text: string, row: Rgba, where: string) => {
+        const value = ratio(color(text, theme.table), row);
+        if (value < AA) {
+          failures.push(`${text} ${where}: ${value.toFixed(2)}:1`);
+        }
+        return value;
+      };
+      for (const surface of SURFACE_TOKENS) {
+        const base = color(surface, theme.table);
+        const rest = check('--color-row-text', base, `at rest on ${surface}`);
+        const page = ratio(
+          color('--color-text-primary-token', theme.table),
+          base
+        );
+        const secondary = ratio(
+          color('--color-text-secondary-token', theme.table),
+          base
+        );
+        for (const tail of ['secondary', 'tertiary'] as const) {
+          check(`--color-text-${tail}-token`, base, `at rest on ${surface}`);
+        }
+        // Dimmer than page text, still clearly above supporting text.
+        expect(rest).toBeLessThan(page);
+        expect(rest).toBeGreaterThan(secondary * 1.4);
+        for (const tint of TINT_TOKENS) {
+          const row = over(color(tint, theme.table), base);
+          const at = `on ${tint} over ${surface}`;
+          expect(check('--color-row-text-highlight', row, at)).toBeGreaterThan(
+            rest
+          );
+          for (const tail of ['secondary', 'tertiary'] as const) {
+            expect(
+              check(`--color-row-text-${tail}-highlight`, row, at)
+            ).toBeGreaterThan(
+              ratio(color(`--color-text-${tail}-token`, theme.table), row)
+            );
+          }
+        }
+      }
+      expect(failures).toEqual([]);
+    });
+  }
+
+  it('sets the row inks in one place, so no cell has to', () => {
+    const css = readFileSync(
+      join(WEB_ROOT, 'styles', 'system-b-app.css'),
+      'utf8'
+    );
+    // Rest, selected or focused, hovered, and Increase Contrast: nothing else.
+    expect(
+      css.match(/--color-text-primary-token: var\(--color-row-text/g)
+    ).toHaveLength(4);
+    // Every row family and every hand-built table in the shell is in both.
+    for (const family of [
+      '.system-b-table-row-base, .system-b-track-row',
+      '[data-app-shell-frame="true"] tbody > tr',
+    ]) {
+      expect(css.split(family).length - 1).toBeGreaterThanOrEqual(3);
+    }
+    // A tapped row on a phone must not stay highlighted.
+    expect(css).toMatch(
+      /@media \(hover: hover\) \{\s*:where\(\.system-b-table-row-base, \.system-b-track-row\):hover/
+    );
+    expect(css).toMatch(
+      /@media \(prefers-contrast: more\) \{\s*:where\(\.system-b-table-row-base/
+    );
+  });
 
   it('keeps done-row text at AA when the row fades to 75% on the shell canvas', () => {
     const frame = themes().find(theme => theme.name === 'dark app frame');

@@ -23,19 +23,19 @@ export function getFanSubscriptionConfirmedEmail(
 ) {
   const { artistName, profileUrl } = data;
   const safeArtistName = escapeHtml(artistName);
-  const subject = `Notifications on for ${artistName} on Jovie`;
+  const subject = `Jovie Alerts are on for ${artistName}`;
 
   return {
     subject,
-    text: `Thanks for turning on notifications. You’re on ${artistName}’s list.\n\nManage your notification settings anytime: ${profileUrl}/notifications`,
+    text: `Thanks for turning on Jovie Alerts. You’re on ${artistName}’s list.\n\nManage your notification settings anytime: ${profileUrl}/notifications`,
     html: renderEmailLayout({
       title: subject,
       sender: { kind: 'artist', name: artistName },
       bodyHtml: [
         emailParagraph(
-          `Thanks for turning on notifications for <strong>${safeArtistName}</strong>.`
+          `Thanks for turning on Jovie Alerts for <strong>${safeArtistName}</strong>.`
         ),
-        emailButton(`${profileUrl}/notifications`, 'Manage notifications'),
+        emailButton(`${profileUrl}/notifications`, 'Manage alerts'),
       ].join(''),
       footerHtml: [
         emailFooterLine(
@@ -55,19 +55,19 @@ export function getFanSubscriptionVerifyEmail(
   data: FanSubscriptionVerifyTemplateData
 ) {
   const { artistName, confirmUrl } = data;
-  const subject = `Confirm email updates from ${artistName}`;
+  const subject = `Turn on Jovie Alerts for ${artistName}`;
 
   return {
     subject,
-    text: `Open ${artistName}’s page and tap Confirm to get email updates.\n\n${confirmUrl}\n\nThis link expires in ${CONFIRM_HOURS} hours.`,
+    text: `Open the page and tap Turn On Alerts for ${artistName}.\n\n${confirmUrl}\n\nThis link expires in ${CONFIRM_HOURS} hours.`,
     html: renderEmailLayout({
       title: subject,
       sender: { kind: 'artist', name: artistName },
       bodyHtml: [
         emailParagraph(
-          `Open <strong>${escapeHtml(artistName)}</strong>’s page and tap Confirm to get email updates.`
+          `Open the page and tap Turn On Alerts for <strong>${escapeHtml(artistName)}</strong>.`
         ),
-        emailButton(confirmUrl, 'Confirm Email'),
+        emailButton(confirmUrl, 'Open Artist Page'),
       ].join(''),
       footerHtml: [
         emailFooterLine(

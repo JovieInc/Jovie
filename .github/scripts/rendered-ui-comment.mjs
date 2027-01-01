@@ -42,7 +42,7 @@ export const NATIVE_FILE = /^((?:ios|mac)-[a-z0-9]+(?:-[a-z0-9]+)*)\.png$/;
 export const NATIVE_MANIFEST = 'native-manifest.json';
 export const MAX_NATIVE = 8;
 export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
-export const MAX_KEPT_FILES = 40;
+export const MAX_KEPT_IMAGES = 120;
 const PNG_SIGNATURE = Buffer.from([
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
 ]);
@@ -61,10 +61,12 @@ function startsWithPng(path) {
 function takeFlat({ from, dir, image, manifestAs }) {
   mkdirSync(dir, { recursive: true });
   const kept = [];
+  let images = 0;
   for (const name of readdirSync(from).sort()) {
-    if (kept.length >= MAX_KEPT_FILES) break;
     const isManifest = name === 'manifest.json';
     if (!isManifest && !image.test(name)) continue;
+    // The manifest names the images, so the cap never counts or drops it.
+    if (!isManifest && images >= MAX_KEPT_IMAGES) continue;
     const path = join(from, name);
     const info = lstatSync(path);
     if (!info.isFile()) continue;
@@ -74,6 +76,7 @@ function takeFlat({ from, dir, image, manifestAs }) {
     const target = isManifest ? manifestAs : name;
     copyFileSync(path, join(dir, target));
     kept.push(target);
+    if (!isManifest) images += 1;
   }
   return kept;
 }
@@ -169,14 +172,14 @@ export function selectNativeCaptures(manifest, fileExists) {
   const all = [...byScreen.values()];
   return {
     native: all.slice(0, MAX_NATIVE),
-    nativeHidden: Math.max(0, all.length - MAX_NATIVE),
+    nativeRest: all.slice(MAX_NATIVE),
   };
 }
 
 /**
  * @param {{repo: string, pr: number, sha: string, branch: string, runUrl: string,
  *   shown: Array<{route: string, mobile?: string, desktop?: string}>, hidden: number,
- *   native?: Array<{screen: string, device: string, file: string}>, nativeHidden?: number}} input
+ *   native?: Array<{screen: string, device: string, file: string}>, nativeRest?: Array<{screen: string, file: string}>}} input
  */
 export function buildCommentBody({
   repo,
@@ -187,7 +190,7 @@ export function buildCommentBody({
   shown,
   hidden,
   native = [],
-  nativeHidden = 0,
+  nativeRest = [],
 }) {
   if (!REPO.test(repo)) throw new Error('repo must be owner/name');
   if (!Number.isInteger(pr) || pr < 1)
@@ -215,10 +218,20 @@ export function buildCommentBody({
     lines.push(`\`${screen}\` on ${device}`, '');
     lines.push(image(file, width, `${screen} on ${device}`), '');
   }
-  const more = hidden + nativeHidden;
-  if (more > 0) {
+  if (nativeRest.length > 0) {
     lines.push(
-      `${more} more screen${more === 1 ? '' : 's'} in the [capture run](${runUrl}).`,
+      `Also: ${nativeRest
+        .map(
+          ({ screen, file }) =>
+            `[${screen}](https://github.com/${repo}/raw/${branch}/${sha}/${file})`
+        )
+        .join(', ')}.`,
+      ''
+    );
+  }
+  if (hidden > 0) {
+    lines.push(
+      `${hidden} more screen${hidden === 1 ? '' : 's'} in the [capture run](${runUrl}).`,
       ''
     );
   } else {
@@ -258,12 +271,12 @@ export function runBuild(args) {
     readManifest(dir, 'manifest.json'),
     exists
   );
-  const { native, nativeHidden } = selectNativeCaptures(
+  const { native, nativeRest } = selectNativeCaptures(
     readManifest(dir, NATIVE_MANIFEST),
     exists
   );
   if (shown.length === 0 && native.length === 0) {
-    return { shown, hidden, native, nativeHidden };
+    return { shown, hidden, native, nativeRest };
   }
   const body = buildCommentBody({
     repo: args.repo,
@@ -274,17 +287,17 @@ export function runBuild(args) {
     shown,
     hidden,
     native,
-    nativeHidden,
+    nativeRest,
   });
   writeFileSync(args['out-body'], body);
   const files = [
     ...shown.flatMap(({ mobile, desktop }) =>
       [mobile, desktop].filter(Boolean)
     ),
-    ...native.map(({ file }) => file),
+    ...[...native, ...nativeRest].map(({ file }) => file),
   ];
   writeFileSync(args['out-files'], `${files.join('\n')}\n`);
-  return { shown, hidden, native, nativeHidden };
+  return { shown, hidden, native, nativeRest };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
@@ -296,9 +309,9 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     const kept = takeNativeCaptures(parseArgs(rest));
     console.log(`kept ${kept.length} native files`);
   } else if (command === 'build') {
-    const { shown, hidden, native, nativeHidden } = runBuild(parseArgs(rest));
+    const { shown, hidden, native, nativeRest } = runBuild(parseArgs(rest));
     console.log(
-      `routes shown=${shown.length} hidden=${hidden} native shown=${native.length} hidden=${nativeHidden}`
+      `routes shown=${shown.length} hidden=${hidden} native shown=${native.length} linked=${nativeRest.length}`
     );
   } else {
     console.error(

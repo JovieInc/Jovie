@@ -71,6 +71,9 @@ const VIEW_FIELDS = {
   url: pr => pr.html_url,
   changedFiles: pr => pr.changed_files,
   isDraft: pr => pr.draft === true,
+  isCrossRepository: pr =>
+    pr.head?.repo?.full_name !== pr.base?.repo?.full_name,
+  createdAt: pr => pr.created_at,
   state: pr => (pr.merged_at ? 'MERGED' : String(pr.state ?? '').toUpperCase()),
   closingIssuesReferences: () => [],
 };
@@ -321,12 +324,22 @@ function parseJson(stdout) {
 }
 
 /**
+ * The shared client spaces writes by `minWriteIntervalMs`, and the refused call
+ * already spent one. A `once` call may not wait, so without this pause the REST
+ * write that follows is always deferred and no pull request opens.
+ */
+export const WRITE_PAUSE_MS = 1_100;
+const pauseThread = ms => {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+};
+
+/**
  * Wrap a `gh` runner so a call GitHub refuses for want of GraphQL runs its REST
  * plan instead. Any other result, success or failure, is returned unchanged, and a
  * call with no plan keeps its original refusal. The first failing REST step stops
  * the plan and its failure is what the caller sees.
  */
-export function withRestFallback(run, { readFile }) {
+export function withRestFallback(run, { readFile, pause = pauseThread }) {
   return (cwd, args, options = {}) => {
     const first = run(cwd, args, options);
     if (!isGraphqlRefusal(first)) return first;
@@ -344,6 +357,7 @@ export function withRestFallback(run, { readFile }) {
     const outputs = [];
     const runSteps = steps => {
       for (const step of steps) {
+        if (step.includes('-X')) pause(WRITE_PAUSE_MS);
         const result = run(cwd, step, options);
         if (result.status !== 0) return result;
         const value = parseJson(result.stdout);

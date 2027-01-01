@@ -59,7 +59,9 @@ describe('DrawerTabbedCard', () => {
     );
     expect(screen.getByTestId('tabbed-scroll-region')).toHaveClass(
       '-mx-3',
-      'px-3'
+      'px-3',
+      'lg:-mx-4',
+      'lg:px-4'
     );
     expect(screen.getByText('No activity yet.')).toBeVisible();
     await expectNoA11yViolations(container);

@@ -16,6 +16,7 @@ import {
   shouldHideAlbumArtChatSuggestion,
 } from '@/lib/chat/album-art-capability';
 import { commandsForSurface } from '@/lib/commands/registry';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 
 describe('album art capability resolution', () => {
   it('marks album art unavailable when the provider is not configured', () => {
@@ -36,6 +37,16 @@ describe('album art capability resolution', () => {
       reason: 'Album art generation is temporarily unavailable.',
       reasonCode: 'PROVIDER_UNAVAILABLE',
     });
+  });
+
+  it('never pitches a plan for album art while no plan can run it', () => {
+    expect(
+      resolveAlbumArtCapability({
+        featureEnabled: true,
+        providerConfigured: false,
+        entitlements: null,
+      }).reasonCode
+    ).toBe('PROVIDER_UNAVAILABLE');
   });
 
   it('preflights typed generation requests but lets brief drafting through', () => {
@@ -69,7 +80,7 @@ describe('album art capability resolution', () => {
     expect(
       shouldHideAlbumArtChatSuggestion({
         availability: 'unavailable',
-        reason: 'Album art generation requires the Artist Presence plan.',
+        reason: `Album art generation requires the ${PRO_NAME} plan.`,
         reasonCode: 'PLAN_UNAVAILABLE',
       })
     ).toBe(false);

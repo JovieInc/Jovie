@@ -1,11 +1,33 @@
 {
   "schemaVersion": 1,
-  "_comment": "Historical scalar baseline for the legacy CLI check/update commands. The nightly workflow checks the source PR Ready and combined-tree PR Ready cohorts from the Shipping SLO snapshot against docs/metrics/shipping-slo-baseline.json.",
-  "updatedAt": "2026-10-11T18:46:24.331Z",
+  "_comment": "Historical scalar baseline for the legacy CLI check/update commands. The nightly workflow checks the source PR Ready and combined-tree PR Ready cohorts from the Shipping SLO snapshot against docs/metrics/shipping-slo-baseline.json. steps.* lock merge-group install, Next build, runner cold start, and remaining structural wall (JOV-18502).",
+  "updatedAt": "2026-12-30T20:15:00.000Z",
   "sampleSize": 50,
   "slo": {
     "p95GateSeconds": 629,
     "marginFraction": 0.2,
     "description": "p95 wall-clock ceiling for the PR merge-gate fast-gate tier (ci-fast + unit-tests). Measured from workflow run created_at to last fast-gate job completed_at. Ceiling = p95GateSeconds × 1.2 = 755s (~12.6 min)."
+  },
+  "steps": {
+    "install": {
+      "p95Seconds": 32,
+      "marginFraction": 0.2,
+      "description": "p95 of setup-node-pnpm on Build + Layout (combined). Merge-group 52806817304 measured 22s; remaining shard 1 measured 32s."
+    },
+    "build": {
+      "p95Seconds": 80,
+      "marginFraction": 0.2,
+      "description": "p95 of Build exact combined head. Merge-group 52806817304 measured 68s."
+    },
+    "coldStart": {
+      "p95Seconds": 45,
+      "marginFraction": 0.2,
+      "description": "p95 from Build + Layout job start through setup-node-pnpm completion (checkout + install). Merge-group 52806817304 measured 34s."
+    },
+    "structuralRemaining": {
+      "p95Seconds": 200,
+      "marginFraction": 0.2,
+      "description": "p95 of the slowest remaining-shard structural step. Before the Dec 30 split, merge-group 52806817304 measured 283s on shard 2/3. Ceiling locks the split below that wall."
+    }
   }
 }

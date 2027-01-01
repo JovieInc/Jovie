@@ -35,11 +35,6 @@ on:
         required: false
         default: ''
         type: string
-      promotion_journey_override:
-        description: Optional manual recovery override receipt (JSON, jovie.promotion-recovery-override/v1) for the pre-promotion journey gate.
-        required: false
-        default: ''
-        type: string
     outputs:
       staging_eligible:
         description: Whether this generation remained exact-main through staging mutation.
@@ -736,6 +731,11 @@ jobs:
         if: ${{ steps.head.outputs.is_current == 'true' }}
         uses: ./.github/actions/setup-playwright
 
+      - name: Require anonymous instant access on staging
+        if: ${{ steps.head.outputs.is_current == 'true' }}
+        timeout-minutes: 3
+        run: pnpm --filter=@jovie/web exec tsx scripts/check-staging-admission.ts
+
       - name: Verify aliased staging OAuth redirect URIs
         if: ${{ steps.head.outputs.is_current == 'true' }}
         env:
@@ -946,7 +946,7 @@ jobs:
       # verify so GitHub || still matches the stage → performance → promote →
       # verify chain when preflight deferred. A late block still surfaces when
       # those earlier subtypes are empty.
-      failure_subtype: ${{ steps.domain-guard.outputs.failure_subtype || steps.journey-preflight.outputs.failure_subtype || steps.stage-production.outputs.failure_subtype || steps.performance-gate.outputs.failure_subtype || steps.public-profile-performance-gate.outputs.failure_subtype || steps.promote.outputs.failure_subtype || steps.verify-production.outputs.failure_subtype || steps.journey-gate.outputs.failure_subtype }}
+      failure_subtype: ${{ steps.domain-guard.outputs.failure_subtype || steps.journey-preflight.outputs.failure_subtype || steps.stage-production.outputs.failure_subtype || steps.signup-admission-gate.outputs.failure_subtype || steps.performance-gate.outputs.failure_subtype || steps.public-profile-performance-gate.outputs.failure_subtype || steps.promote.outputs.failure_subtype || steps.verify-production.outputs.failure_subtype || steps.journey-gate.outputs.failure_subtype }}
       production_deployment_id: ${{ steps.stage-production.outputs.production_deployment_id }}
       production_deployment_url_b64: ${{ steps.stage-production.outputs.production_deployment_url_b64 }}
       previous_production_deployment_id: ${{ steps.promote.outputs.previous_production_deployment_id }}
@@ -1015,6 +1015,7 @@ jobs:
             scripts/lib/release-range-risk.mjs
             scripts/lib/ci-harness.mjs
             scripts/lib/promotion-journey-evidence.mjs
+            scripts/lib/validate-journey-evidence.mjs
             scripts/lib/golden-path-commissioning.mjs
             .github/ci-harness/golden-path-commissioning.json
             .github/ci-harness/manifest.json
@@ -1037,7 +1038,6 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           CANDIDATE_SHA: ${{ inputs.expected_sha }}
-          PROMOTION_JOURNEY_OVERRIDE: ${{ inputs.promotion_journey_override }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
           REPO: ${{ github.repository }}
         run: |
@@ -1069,10 +1069,6 @@ jobs:
           fi
           args=(--range "$gate_dir/range.json" --out "$gate_dir/decision.json")
           while IFS= read -r f; do args+=(--evidence "$f"); done < <(find "$gate_dir/evidence" -name 'journey-evidence-*.json' 2>/dev/null | sort)
-          if [ -n "$PROMOTION_JOURNEY_OVERRIDE" ]; then
-            printf '%s' "$PROMOTION_JOURNEY_OVERRIDE" > "$gate_dir/override.json"
-            args+=(--override "$gate_dir/override.json")
-          fi
           if ! node "$gate_tools/scripts/promotion-journey-gate.mjs" "${args[@]}"; then
             echo "::error::Promotion blocked by the fail-fast auth/billing journey preflight (see decision above)."
             echo "failure_subtype=journey_gate_blocked" >> "$GITHUB_OUTPUT"
@@ -1415,9 +1411,62 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      # jov.ie admits a new artist only while its own sign-up check passes, and
+      # that check reads the pages of the build that is live. A build whose
+      # pages fail its own check closes sign-up the moment it goes live
+      # (63e6f065d, 2026-12-27), so the same check runs here first.
+      - name: Prove sign-up stays open on the exact staged build
+        id: signup-admission-gate
+        if: ${{ steps.mutation-head.outputs.is_current == 'true' && steps.stage-production.outcome == 'success' }}
+        timeout-minutes: 5
+        env:
+          PRODUCTION_DEPLOYMENT_URL_B64: ${{ steps.stage-production.outputs.production_deployment_url_b64 }}
+          PLAYWRIGHT_VERCEL_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: |
+          set -euo pipefail
+          fail_signup_gate() {
+            echo "failure_subtype=signup_admission_closed" >> "$GITHUB_OUTPUT"
+            echo "::error::$1"
+            exit 1
+          }
+          [ -n "${PLAYWRIGHT_VERCEL_BYPASS_SECRET:-}" ] ||
+            fail_signup_gate "Protected-origin credentials are required before production promotion."
+          deployment_url="$(printf '%s' "$PRODUCTION_DEPLOYMENT_URL_B64" | base64 --decode)" ||
+            fail_signup_gate "Exact staged deployment URL is malformed."
+          [[ "$deployment_url" =~ ^https://jovie-[a-z0-9-]+-jovie\.vercel\.app$ ]] ||
+            fail_signup_gate "Exact staged deployment URL is missing or invalid."
+          # A fresh deployment can answer its first requests slowly. A page
+          # that fails the check fails it on every try.
+          for attempt in 1 2 3; do
+            if pnpm --filter=@jovie/web exec tsx scripts/m2-revenue-path-canary.ts \
+              --base-url "$deployment_url"; then
+              exit 0
+            fi
+            [ "$attempt" -eq 3 ] || sleep 10
+          done
+          fail_signup_gate "This build fails its own sign-up check, so new artists would be held once it is live."
+
       - name: Setup Playwright for exact-build performance gate
         if: ${{ inputs.full_runtime_proof && steps.mutation-head.outputs.is_current == 'true' && steps.stage-production.outcome == 'success' }}
         uses: ./.github/actions/setup-playwright
+
+      # Snapshot before browser traffic consumes the runner's shared API window.
+      - name: Read alias certification before browser budgets
+        id: alias-ledger
+        if: ${{ inputs.full_runtime_proof && steps.mutation-head.outputs.is_current == 'true' && steps.stage-production.outcome == 'success' }}
+        env:
+          PRODUCTION_DEPLOYMENT_URL_B64: ${{ steps.stage-production.outputs.production_deployment_url_b64 }}
+          PLAYWRIGHT_VERCEL_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
+        run: |
+          set -euo pipefail
+          deployment_url="$(printf '%s' "$PRODUCTION_DEPLOYMENT_URL_B64" | base64 --decode)"
+          ledger=''
+          if [ -n "${DOPPLER_TOKEN:-}" ]; then
+            ledger="$(doppler run --project jovie-web --config prd --only-secrets=CRON_SECRET --no-fallback -- env -u DOPPLER_TOKEN \
+              node scripts/lib/alias-gate-certified-routes.mjs --read "$deployment_url")" || ledger=''
+          fi
+          printf 'ledger=%s\n' "$ledger" >> "$GITHUB_OUTPUT"
 
       - name: Prove canonical navigation budgets on exact staged build
         id: performance-gate
@@ -1551,6 +1600,7 @@ jobs:
         if: ${{ !cancelled() && steps.performance-gate.outcome != 'skipped' }}
         timeout-minutes: 20
         env:
+          ALIAS_LEDGER: ${{ steps.alias-ledger.outputs.ledger }}
           EXPECTED_COMMIT_SHA: ${{ inputs.expected_sha }}
           PRODUCTION_DEPLOYMENT_URL_B64: ${{ steps.stage-production.outputs.production_deployment_url_b64 }}
           RELEASE_BROWSER_TRAFFIC_DEPLOYMENT_ID: ${{ steps.stage-production.outputs.production_deployment_id }}
@@ -1586,33 +1636,10 @@ jobs:
           # executions <=1500ms (JOV-8338).
           # Recheck by 2026-11-07 under JOV-8737; evidence is in
           # docs/performance/public-profile-alias-graduation.json.
-          # Same certified-only rule as the post-promotion gate (#24006, Tim
-          # 2026-10-31): a route blocks only while its golden-path surface holds
-          # a current certification in the Ovie ledger; every other route warns
-          # and is tracked on one Linear perf ticket. An unreadable ledger
-          # certifies nothing.
           routes='public-profile-listen public-profile-music public-profile-subscribe public-profile-tip public-profile-tour public-profile-releases'
-          ledger=''
-          ledger_detail='DOPPLER_TOKEN unset'
-          ledger_source=''
-          if [ -n "${DOPPLER_TOKEN:-}" ]; then
-            # Read the ledger from the exact staged build first: it always
-            # carries the endpoint this release ships, so a production build
-            # that predates the endpoint (405 on 2026-11-01) cannot blank it.
-            # jov.ie is the fallback. Both read the same Redis ledger.
-            for ledger_source in "${deployment_url}/api/internal/ovie/golden-path-evidence" https://jov.ie/api/internal/ovie/golden-path-evidence; do
-              # Expanded inside the Doppler child shell.
-              # shellcheck disable=SC2016
-              if ledger="$(LEDGER_URL="$ledger_source" doppler run --project jovie-web --config prd \
-                --only-secrets=CRON_SECRET --no-fallback -- env -u DOPPLER_TOKEN bash -c \
-                  '[ -n "${CRON_SECRET:-}" ] && curl -fsS --max-time 20 -H "authorization: Bearer ${CRON_SECRET}" -H "x-vercel-protection-bypass: ${PLAYWRIGHT_VERCEL_BYPASS_SECRET:-}" "$LEDGER_URL"' 2>&1)"; then
-                ledger_detail='read ok'
-                break
-              fi
-              ledger_detail="$(printf '%s' "$ledger" | tail -c 200)"
-              ledger=''
-            done
-          fi
+          ledger="${ALIAS_LEDGER:-}"
+          ledger_source='https://jov.ie/api/internal/ovie/golden-path-evidence'
+          ledger_detail='No usable preflight snapshot. See alias-ledger step for HTTP status.'
           # shellcheck disable=SC2086 # route ids are fixed tokens.
           split="$(printf '%s' "$ledger" | node "${GITHUB_WORKSPACE}/scripts/lib/alias-gate-certified-routes.mjs" $routes)"
           certification="$(printf '%s\n' "$split" | sed -n 's/^certification=//p')"
@@ -1620,10 +1647,7 @@ jobs:
           warning="$(printf '%s\n' "$split" | sed -n 's/^warning=//p')"
           echo "Certification ledger: ${certification}; blocking routes: ${blocking:-none}; warning routes: ${warning:-none}"
           if [ "$certification" != 'present' ]; then
-            # Never silent: an unreadable ledger turns every alias route into a
-            # warning and blinds Summer's golden-path reader. Warn and file a P1;
-            # the release still proceeds.
-            echo "::warning::Golden-path certification ledger ${certification} (${ledger_detail}); every alias route is treated as uncertified. Filing P1."
+            echo "::warning::Golden-path certification ledger ${certification} (${ledger_detail}); all alias budgets are blocking. Filing P1."
             doppler run --project jovie-web --config prd \
               --only-secrets=LINEAR_API_KEY --no-fallback -- env -u DOPPLER_TOKEN \
               node "${GITHUB_WORKSPACE}/scripts/alias-ledger-unreadable-intake.mjs" \
@@ -1659,7 +1683,7 @@ jobs:
           if [ -n "$blocking" ]; then
             # shellcheck disable=SC2086
             if ! staged_alias_guard $blocking; then
-              fail_performance_gate "Exact staged-build public-profile alias budgets failed on certified pages (${blocking})."
+              fail_performance_gate "Exact staged-build public-profile alias budgets failed on blocking pages (${blocking})."
             fi
           fi
           echo "performance_status=passed" >> "$GITHUB_OUTPUT"
@@ -1715,10 +1739,8 @@ jobs:
           permission-contents: read
 
       # Pre-promotion journey gate (JOV-5937). Grades the full range from the
-      # live production SHA to this candidate; a range touching auth/billing (or
-      # unknown) needs exact-SHA Golden Path evidence from a run that really
-      # executed the journeys, or an audited manual override receipt. The
-      # evidence is keyed by the candidate SHA, so it never ages out.
+      # live production SHA to this candidate. Every promotion requires the
+      # latest main attempt and two passing receipts from that exact build.
       # Missing base SHA, range, or evidence blocks. Post-deploy smoke is separate.
       # Inspect JSON has no commit field. Keep it on disk (the builds payload
       # blows the shell limit) and bind its deployment id to build-info.
@@ -1740,6 +1762,7 @@ jobs:
             scripts/lib/release-range-risk.mjs
             scripts/lib/ci-harness.mjs
             scripts/lib/promotion-journey-evidence.mjs
+            scripts/lib/validate-journey-evidence.mjs
             scripts/lib/golden-path-commissioning.mjs
             .github/ci-harness/golden-path-commissioning.json
             .github/ci-harness/manifest.json
@@ -1762,7 +1785,6 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           CANDIDATE_SHA: ${{ inputs.expected_sha }}
-          PROMOTION_JOURNEY_OVERRIDE: ${{ inputs.promotion_journey_override }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
           REPO: ${{ github.repository }}
         run: |
@@ -1787,10 +1809,6 @@ jobs:
           node "$gate_tools/scripts/promotion-gate-ci.mjs" fetch-evidence --repo "$REPO" --candidate "$CANDIDATE_SHA" --out-dir "$gate_dir/evidence" --range "$gate_dir/range.json" --wait-seconds 900
           args=(--range "$gate_dir/range.json" --out "$gate_dir/decision.json")
           while IFS= read -r f; do args+=(--evidence "$f"); done < <(find "$gate_dir/evidence" -name 'journey-evidence-*.json' 2>/dev/null | sort)
-          if [ -n "$PROMOTION_JOURNEY_OVERRIDE" ]; then
-            printf '%s' "$PROMOTION_JOURNEY_OVERRIDE" > "$gate_dir/override.json"
-            args+=(--override "$gate_dir/override.json")
-          fi
           if ! node "$gate_tools/scripts/promotion-journey-gate.mjs" "${args[@]}"; then
             echo "::error::Promotion blocked by the auth/billing journey gate (see decision above)."
             echo "failure_subtype=journey_gate_blocked" >> "$GITHUB_OUTPUT"
@@ -1857,6 +1875,8 @@ jobs:
   # pre-MVP E2E flow reports failures until its production guarantee is explicitly
   # commissioned. The gate below remains the admission authority; health,
   # deployment identity and all independent correctness gates remain blocking.
+  # A walk that did not pass turns this job red: production refuses that build
+  # (#29942), so staging must say so instead of finishing green with a warning.
   staging-golden-path-walk:
     name: Golden Path walk on staging (exact SHA)
     needs: [deploy-staging, alias-staging]
@@ -1920,14 +1940,13 @@ jobs:
           STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
           STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY: ${{ secrets.STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY }}
         run: |
-          # Preserve the real failed walk in its receipt. Admission is decided
-          # by the policy gate, so an uncommissioned journey cannot make the
-          # reusable staging workflow fail before that gate can decide.
+          # Hold the exit code until the outcome is recorded and uploaded. The
+          # last step of this job turns it red; the policy gate still decides.
           walk_exit=0
           bash --noprofile --norc -eo pipefail "$GITHUB_WORKSPACE/.github/scripts/run-staging-golden-path-walk.sh" || walk_exit=$?
           echo "exit_code=$walk_exit" >> "$GITHUB_OUTPUT"
           if [ "$walk_exit" -ne 0 ]; then
-            echo "::warning::Golden Path walk failed (exit $walk_exit); the recorded failure is evaluated by the staging admission gate."
+            echo "Golden Path walk failed (exit $walk_exit); recording it before this job fails."
           fi
       - name: Record walk outcome
         id: record
@@ -1981,6 +2000,15 @@ jobs:
           path: ${{ runner.temp }}/golden-path-walk.json
           if-no-files-found: ignore
           retention-days: 30
+      - name: Fail the job when the walk did not pass
+        if: ${{ always() && steps.record.outputs.state != 'passed' && steps.record.outputs.state != 'superseded' }}
+        env:
+          WALK_STATE: ${{ steps.record.outputs.state }}
+          FAILING_STEP: ${{ steps.record.outputs.failing_step }}
+          UNAVAILABLE_REASON: ${{ steps.record.outputs.unavailable_reason }}
+        run: |
+          echo "::error title=Staging walk did not pass::The Golden Path walk is ${WALK_STATE:-failed} at step '${FAILING_STEP:-walk-job-infrastructure}'${UNAVAILABLE_REASON:+ ($UNAVAILABLE_REASON)}. Production will not take this build."
+          exit 1
 
   # Decides pass | uncommissioned | superseded | bypass | blocked; keeps the Linear
   # repair issue honest, and records the audit trail. Red only when blocked.
@@ -2847,7 +2875,19 @@ jobs:
           ref: ${{ inputs.expected_sha }}
           fetch-depth: 1
           persist-credentials: false
+      # The main producer and this fallback share a single incident label.
+      # A missing or timed-out run may never have reached its own reporter.
+      - name: Report blocked Golden Path once
+        if: ${{ needs.promote-production.outputs.failure_subtype == 'journey_gate_blocked' }}
+        env:
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+          REMEDIATION_TRIGGERS_DISABLED: ${{ vars.REMEDIATION_TRIGGERS_DISABLED }}
+          GOLDEN_PATH_RESULT: failure
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          MAIN_SHA: ${{ inputs.expected_sha }}
+        run: node scripts/golden-path-nightly-intake.mjs
       - name: File or resolve production-monitor-vercel-deploy
+        if: ${{ needs.promote-production.outputs.failure_subtype != 'journey_gate_blocked' }}
         env:
           LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
           REMEDIATION_INTAKE_DISABLED: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
@@ -2857,6 +2897,10 @@ jobs:
           REMEDIATION_CONCLUSION: ${{ needs.promote-production.result == 'success' && 'success' || 'failure' }}
           REMEDIATION_DETAIL: ${{ needs.promote-production.outputs.failure_subtype }}
           REMEDIATION_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          # A good switch must not turn red because Linear is out of requests:
+          # that skipped every post-deploy check of 63e6f065d (2026-12-27).
+          # A failed promotion still fails this job when it can't be filed.
+          REMEDIATION_FAIL_OPEN: '1'
         run: node scripts/remediation-signal-intake.mjs
 
   release-result:

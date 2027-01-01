@@ -6,6 +6,25 @@ import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { FilterCheckboxItem } from './FilterCheckboxItem';
 
 describe('FilterCheckboxItem', () => {
+  it('lets the parent sheet handle Escape for a standalone checkbox', async () => {
+    const onCheckedChange = vi.fn();
+    const { container } = render(
+      <FilterCheckboxItem
+        role='checkbox'
+        label='Returning'
+        checked
+        onCheckedChange={onCheckedChange}
+      />
+    );
+    const item = screen.getByRole('checkbox', {
+      name: 'Returning',
+      checked: true,
+    });
+    expect(fireEvent.keyDown(item, { key: 'Escape' })).toBe(true);
+    expect(onCheckedChange).not.toHaveBeenCalled();
+    await expectNoA11yViolations(container);
+  });
+
   it('renders both count and checkmark when a counted option is selected', async () => {
     const { container } = render(
       <div role='menu'>
@@ -27,6 +46,25 @@ describe('FilterCheckboxItem', () => {
     expect(row.querySelector('[data-menu-trailing]')).toHaveTextContent('2');
     expect(row.querySelector('svg')).toBeTruthy();
     await expectNoA11yViolations(container);
+  });
+
+  it('keeps a zero count visible without checking the option', () => {
+    render(
+      <div role='menu'>
+        <FilterCheckboxItem
+          label='Draft'
+          count={0}
+          checked={false}
+          onCheckedChange={vi.fn()}
+        />
+      </div>
+    );
+    const row = screen.getByRole('menuitemcheckbox', {
+      name: 'Draft 0',
+      checked: false,
+    });
+    expect(row.querySelector('[data-menu-trailing]')).toHaveTextContent('0');
+    expect(row.querySelector('svg')).toBeNull();
   });
 
   it('exposes checkbox menu semantics for assistive technology', async () => {

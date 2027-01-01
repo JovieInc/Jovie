@@ -53,12 +53,12 @@ export async function GET(req: Request) {
       { status: 200, headers: NO_STORE_HEADERS }
     );
   } catch (error) {
-    logger.error('Error resolving chat capabilities:', error);
     const sessionErrorResponse = getSessionErrorResponse(
       error,
       NO_STORE_HEADERS
     );
     if (sessionErrorResponse) return sessionErrorResponse;
+    logger.error('Error resolving chat capabilities:', error);
 
     return NextResponse.json(
       { error: 'Failed to resolve chat capabilities' },

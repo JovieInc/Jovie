@@ -24,6 +24,12 @@ vi.mock('@/lib/acquisition/proof-claim-client', () => ({
 const stayOnPage = (event: MouseEvent) => event.preventDefault();
 
 describe('ProfileClaimFooter', () => {
+  it('hides for authenticated viewers (pairs with in-card Via Jovie branding)', () => {
+    useIsAuthenticated.mockReturnValue(true);
+    render(<ProfileClaimFooter href='/claim' />);
+    expect(screen.queryByRole('link')).toBeNull();
+    useIsAuthenticated.mockReturnValue(false);
+  });
   beforeEach(() => {
     useIsAuthenticated.mockReturnValue(false);
     track.mockClear();
@@ -33,6 +39,13 @@ describe('ProfileClaimFooter', () => {
   });
 
   afterEach(() => window.history.replaceState(null, '', '/'));
+
+  it('links to the explanation for the displayed artist', () => {
+    render(<ProfileClaimFooter href='/claim/why?profile=riverlane' />);
+    expect(
+      screen.getByRole('link', { name: /Is this your page\?/ })
+    ).toHaveAttribute('href', '/claim/why?profile=riverlane');
+  });
 
   it('preserves campaign attribution on the footer claim CTA', () => {
     window.history.replaceState(

@@ -19,6 +19,7 @@ describe('ShellDropdown', () => {
       </ShellDropdown>
     );
     expect(screen.getByRole('menu')).toBeInTheDocument();
+    expect(screen.getByRole('menu')).toHaveClass('p-1', 'bg-surface-elevated');
     // Menu-role content keeps Radix's vertical orientation (valid on menu).
     expect(screen.getByRole('menu')).toHaveAttribute(
       'aria-orientation',
@@ -30,7 +31,7 @@ describe('ShellDropdown', () => {
     ).toBeNull();
   });
 
-  it('wraps a searchable menu in a named dialog with a clearable named filter', () => {
+  it('wraps a searchable menu in a named dialog with a clearable named filter', async () => {
     render(
       <ShellDropdown
         trigger={<button type='button'>Choose a platform</button>}
@@ -54,7 +55,13 @@ describe('ShellDropdown', () => {
     expect(
       filter.closest('[data-component="composite-field"]')
     ).toHaveAttribute('data-surface', 'shell');
+    expect(filter.parentElement).toHaveClass('px-2.5', 'gap-2');
+    expect(filter.previousElementSibling).toHaveClass('size-4');
+    fireEvent.change(filter, { target: { value: 'zzzz' } });
+    expect(await screen.findByRole('status')).toHaveTextContent('No matches');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     fireEvent.change(filter, { target: { value: 'spot' } });
+    expect(await screen.findByRole('menu')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Clear Filter' }));
     expect(filter).toHaveValue('');
   });

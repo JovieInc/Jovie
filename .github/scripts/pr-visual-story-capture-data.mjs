@@ -5,6 +5,10 @@
  */
 export const stories = [
   [
+    'library-asset-share/LibraryAssetPublicShareSurface.stories.tsx',
+    'public-routes-libraryassetpublicshare--web-058-public-release',
+  ],
+  [
     'admin/CapabilityEvidenceMatrix.tsx',
     'admin-capabilityevidencematrix--configured-unobserved',
   ],
@@ -191,6 +195,25 @@ export const stories = [
 
 // Stories outside components/features, keyed by repository path.
 export const pageStories = [
+  // The live room is privacy locked. Render its sending state with fixture data.
+  [
+    'apps/web/app/app/(shell)/admin/room/page.tsx',
+    'features-agentroom-agentroom--choose-recipient',
+  ],
+  [
+    'apps/web/app/app/(shell)/admin/room/RoomComposer.tsx',
+    'features-agentroom-agentroom--choose-recipient',
+  ],
+  // The legacy public grant lands on the keyed preview. A revoked token
+  // renders the private route's unavailable page before any preview.
+  [
+    'apps/web/app/p/[token]/release-access.tsx',
+    'public-routes-libraryassetpublicshare--legacy-merch-grant',
+  ],
+  [
+    'apps/web/app/p/[token]/page.tsx',
+    'public-routes-libraryassetprivateshare--revoked-merch-grant',
+  ],
   // Release draft inbox (JOV-17922): the hold steps and lazy section render the card.
   [
     'apps/web/app/app/(shell)/ReleaseDraftInboxSectionLazy.tsx',
@@ -236,6 +259,39 @@ export const pageStories = [
   [
     'apps/web/lib/notifications/client.ts',
     'pages-fan-notifications--subscribe-confirmation',
+  ],
+  // Ovie privacy lock blocks `/app/ov/playlists`; staff draft UI ships in Storybook.
+  [
+    'apps/web/app/app/(shell)/admin/playlists/page.tsx',
+    'admin-playlist-drafts--populated',
+  ],
+  [
+    'apps/web/app/app/(shell)/admin/playlists/PlaylistDrafts.tsx',
+    'admin-playlist-drafts--populated',
+  ],
+  [
+    'apps/web/app/app/(shell)/admin/playlists/draft-actions.ts',
+    'admin-playlist-drafts--populated',
+  ],
+  [
+    'apps/web/lib/playlist-drafts/drafts.server.ts',
+    'admin-playlist-drafts--populated',
+  ],
+  [
+    'apps/web/.storybook/stories/playlist-drafts/staff.stories.tsx',
+    'admin-playlist-drafts--populated',
+  ],
+  [
+    'apps/web/lib/playlist-drafts/document.ts',
+    'playlists-private-draft--populated',
+  ],
+  [
+    'apps/web/.storybook/stories/playlist-drafts/document.stories.tsx',
+    'playlists-private-draft--populated',
+  ],
+  [
+    'apps/web/.storybook/stories/playlist-drafts/drawer.stories.tsx',
+    'playlists-submission-preview--populated',
   ],
 ];
 

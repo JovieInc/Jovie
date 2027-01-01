@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, within } from 'storybook/test';
+import LibraryAssetPrivateShareNotFound from '@/app/p/[token]/not-found';
 import { FOUNDER_DEMO_PERSONA } from '@/lib/demo-personas';
 import type { LibraryAssetSharePublicView } from '@/lib/library/asset-share';
 import { LibraryAssetShareSurface } from './LibraryAssetShareSurface';
@@ -55,5 +56,21 @@ export const Web194PrivateRelease: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByText('Anyone with the link')).toBeVisible();
     await expect(canvas.queryByText('Private link')).toBeNull();
+  },
+};
+
+export const RevokedMerchGrant: Story = {
+  name: 'web-194 /p/[token] — revoked merch link',
+  render: () => <LibraryAssetPrivateShareNotFound />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByRole('heading', { name: 'This Share Link Is Unavailable' })
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole('link', { name: 'Go to Jovie' })
+    ).toHaveAttribute('href', '/');
+    await expect(canvas.queryByRole('img')).toBeNull();
+    await expect(canvas.queryByText('Anyone with the link')).toBeNull();
   },
 };

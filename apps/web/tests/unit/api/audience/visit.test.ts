@@ -2,7 +2,7 @@ import fc from 'fast-check';
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BIO_LINK_ACTIVATION_WINDOW_DAYS } from '@/lib/distribution/instagram-activation';
-import { mockCounterWrites } from './visit-counter-fixture';
+import { mockCounterWrites, send, visitorCases } from './visit-counter-fixture';
 
 const mockPublicVisitLimiterGetStatus = vi.hoisted(() => vi.fn());
 const mockPublicVisitLimiterLimit = vi.hoisted(() => vi.fn());
@@ -22,7 +22,12 @@ const mockRecordAudienceEvent = vi.hoisted(() =>
 );
 const mockShouldExcludeSelfByProfileId = vi.hoisted(() => vi.fn());
 
+const afterScan = vi.hoisted(() => [] as Promise<unknown>[]);
+vi.mock('@/lib/next/schedule-after', () => ({
+  scheduleAfter: (task: () => Promise<unknown>) => afterScan.push(task()),
+}));
 vi.mock('@/lib/rate-limit', () => ({
+  publicClickLimiter: { limit: vi.fn().mockResolvedValue({ success: true }) },
   trackingClicksLimiter: {
     limit: vi.fn().mockResolvedValue({ success: true }),
   },
@@ -57,12 +62,6 @@ vi.mock('@/lib/db', () => ({
   invalidateColumnExistenceCache: mockInvalidateColumnExistenceCache,
 }));
 
-vi.mock('@/lib/db/schema', () => ({
-  audienceMembers: {},
-  audienceReferrers: {},
-  creatorProfiles: {},
-}));
-
 vi.mock('@/lib/ingestion/session', () => ({
   withSystemIngestionSession: mockWithSystemIngestionSession,
 }));
@@ -80,10 +79,6 @@ vi.mock('@/lib/error-tracking', () => ({
 vi.mock('@/lib/analytics/tracking-token', () => ({
   isTrackingTokenEnabled: mockIsTrackingTokenEnabled,
   validateTrackingToken: vi.fn().mockReturnValue({ valid: true }),
-}));
-
-vi.mock('@/lib/utils/ip-extraction', () => ({
-  extractClientIP: vi.fn().mockReturnValue('127.0.0.1'),
 }));
 
 vi.mock('@/lib/audience/block-check', () => ({
@@ -245,6 +240,23 @@ describe('POST /api/audience/visit', () => {
     expect(mockWithSystemIngestionSession).not.toHaveBeenCalled();
   });
 
+  it.each(visitorCases)(
+    'checks writes for %s using platform headers',
+    async (ua, ip, counts) => {
+      const writes = mockCounterWrites(
+        mockDbSelect,
+        mockWithSystemIngestionSession,
+        '123e4567-e89b-12d3-a456-426614174000'
+      );
+      const response = await send(POST, visitRequest(), mockDetectBot, ua, ip);
+      expect(response.status).toBe(200);
+      if (!counts) {
+        expect(mockWithSystemIngestionSession).not.toHaveBeenCalled();
+        expect(mockRecordAudienceEvent).not.toHaveBeenCalled();
+      }
+      expect(writes).toEqual(counts ? ['audience_member', 'view'] : []);
+    }
+  );
   it('silently filters bot traffic', async () => {
     mockDetectBot.mockReturnValue({ isBot: true, reason: 'User-Agent match' });
     mockDbSelect.mockReturnValue({
@@ -584,6 +596,16 @@ describe('POST /api/audience/visit', () => {
     expect(mockWithSystemIngestionSession).not.toHaveBeenCalled();
     expect(mockRecordAudienceEvent).not.toHaveBeenCalled();
   });
+
+  it('counts each profile arrival once in any delivery order', async () => {
+    const { checkArrivalOrders } = await import('./arrival-fixture');
+    await checkArrivalOrders({
+      mockRecordAudienceEvent,
+      mockDbSelect,
+      mockWithSystemIngestionSession,
+      afterScan,
+    });
+  }, 20000);
 
   it('records one daily profile view and N clicks for a visit followed by N clicks', async () => {
     await fc.assert(

@@ -44,6 +44,11 @@ export type ModalFocusBoundaryOptions = {
   readonly lockScroll?: boolean;
   /** Rebind when the modal node is swapped (breakpoint/presentation change). */
   readonly instanceKey?: string;
+  /**
+   * When set, focus returns here on close instead of the element that was
+   * active when this instance mounted (profile menu across breakpoints).
+   */
+  readonly returnFocusRef?: RefObject<HTMLElement | null>;
 };
 
 export function getFocusableElements(container: HTMLElement): HTMLElement[] {
@@ -101,6 +106,7 @@ function resolveOptions(
   readonly onDismiss?: () => void;
   readonly lockScroll: boolean;
   readonly instanceKey?: string;
+  readonly returnFocusRef?: RefObject<HTMLElement | null>;
 } {
   if (typeof restoreFocusOrOptions === 'boolean') {
     return { restoreFocus: restoreFocusOrOptions, lockScroll: false };
@@ -111,7 +117,20 @@ function resolveOptions(
     onDismiss: restoreFocusOrOptions.onDismiss,
     lockScroll: restoreFocusOrOptions.lockScroll ?? false,
     instanceKey: restoreFocusOrOptions.instanceKey,
+    returnFocusRef: restoreFocusOrOptions.returnFocusRef,
   };
+}
+
+function captureReturnFocusTargetAtMount(
+  returnFocusRef: RefObject<HTMLElement | null> | undefined
+): HTMLElement | null {
+  const fromRef = returnFocusRef?.current ?? null;
+  if (isLiveOpener(fromRef)) return fromRef;
+  const active =
+    document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
+  return isLiveOpener(active) ? active : null;
 }
 
 function isVisibleModal(element: HTMLElement): boolean {
@@ -136,13 +155,22 @@ function hasVisibleModalDialog(): boolean {
   ).some(isVisibleModal);
 }
 
-function isLiveOpener(element: HTMLElement | null): element is HTMLElement {
+export function isLiveOpener(
+  element: HTMLElement | null
+): element is HTMLElement {
   if (!element?.isConnected) return false;
   if (element === document.body || element === document.documentElement) {
     return false;
   }
   if (element.hasAttribute('inert')) return false;
   return typeof element.focus === 'function';
+}
+
+function readLiveOpenerFromRef(
+  returnFocusRef: RefObject<HTMLElement | null> | undefined
+): HTMLElement | null {
+  const opener = returnFocusRef?.current ?? null;
+  return isLiveOpener(opener) ? opener : null;
 }
 
 function acquireScrollLock(): () => void {
@@ -178,7 +206,8 @@ export function useModalFocusBoundary(
   restoreFocusOrOptions: boolean | ModalFocusBoundaryOptions = true
 ): void {
   const options = resolveOptions(restoreFocusOrOptions);
-  const { restoreFocus, lockScroll, instanceKey, onDismiss } = options;
+  const { restoreFocus, lockScroll, instanceKey, onDismiss, returnFocusRef } =
+    options;
 
   useEffect(() => {
     const modal = modalRef.current;
@@ -187,15 +216,17 @@ export function useModalFocusBoundary(
     modalStack.push(modal);
     const releaseScrollLock = lockScroll ? acquireScrollLock() : null;
 
-    const returnFocusTarget =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
+    const returnFocusTargetAtMount =
+      captureReturnFocusTargetAtMount(returnFocusRef);
     const priorInertStates = getModalBackgroundElements(modal).map(element => ({
       element,
       wasInert: element.inert,
       hadInertAttribute: element.hasAttribute('inert'),
-      ariaHidden: element.getAttribute('aria-hidden'),
+      // An open menu hides the page for a moment and marks it. Restoring that
+      // after the menu is gone would leave the page hidden from screen readers.
+      ariaHidden: element.hasAttribute('data-aria-hidden')
+        ? null
+        : element.getAttribute('aria-hidden'),
     }));
 
     for (const { element } of priorInertStates) {
@@ -287,14 +318,24 @@ export function useModalFocusBoundary(
         if (ariaHidden === null) element.removeAttribute('aria-hidden');
         else element.setAttribute('aria-hidden', ariaHidden);
       }
+      const focusTarget =
+        readLiveOpenerFromRef(returnFocusRef) ?? returnFocusTargetAtMount;
       if (
         restoreFocus &&
-        isLiveOpener(returnFocusTarget) &&
+        isLiveOpener(focusTarget) &&
         !hasVisibleModalDialog()
       ) {
-        returnFocusTarget.focus({ preventScroll: true });
+        focusTarget.focus({ preventScroll: true });
       }
       restoreLeakedOverlayLocks();
     };
-  }, [instanceKey, isOpen, lockScroll, modalRef, onDismiss, restoreFocus]);
+  }, [
+    instanceKey,
+    isOpen,
+    lockScroll,
+    modalRef,
+    onDismiss,
+    restoreFocus,
+    returnFocusRef,
+  ]);
 }

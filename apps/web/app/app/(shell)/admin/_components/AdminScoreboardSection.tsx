@@ -116,8 +116,8 @@ export function AdminHeroMetricsSkeleton() {
     >
       {['mrr', 'customers', 'growth'].map(key => (
         <div key={key} className='min-h-19'>
-          <div className='h-9 w-24 animate-pulse rounded-md bg-surface-1' />
-          <div className='mt-1.5 h-4 w-32 animate-pulse rounded-md bg-surface-1' />
+          <div className='h-9 w-24 skeleton rounded-md' />
+          <div className='mt-1.5 h-4 w-32 skeleton rounded-md' />
         </div>
       ))}
     </div>
@@ -179,7 +179,7 @@ export async function AdminScoreboardSection() {
       )}
 
       {/* Funnel Pipeline */}
-      <ContentSurfaceCard className='overflow-hidden p-0'>
+      <ContentSurfaceCard className='overflow-hidden'>
         <ContentSectionHeader
           title='Funnel'
           subtitle='Last 7 days'
@@ -210,7 +210,7 @@ export async function AdminScoreboardSection() {
       </ContentSurfaceCard>
 
       {/* Weekly Trend */}
-      <ContentSurfaceCard className='overflow-hidden p-0'>
+      <ContentSurfaceCard className='overflow-hidden'>
         <ContentSectionHeader
           title='4-Week Trend'
           density='compact'
@@ -252,7 +252,7 @@ export function AdminScoreboardSectionSkeleton() {
   return (
     <div className='space-y-4' data-testid='admin-scoreboard-skeleton'>
       {/* Funnel skeleton */}
-      <ContentSurfaceCard className='overflow-hidden p-0'>
+      <ContentSurfaceCard className='overflow-hidden'>
         <ContentSectionHeaderSkeleton
           titleWidth='w-20'
           descriptionWidth='w-24'
@@ -268,22 +268,22 @@ export function AdminScoreboardSectionSkeleton() {
             'paid',
           ].map(key => (
             <div key={key} className='min-w-25'>
-              <div className='h-3 w-14 animate-pulse rounded bg-surface-1' />
-              <div className='mt-1 h-6 w-12 animate-pulse rounded bg-surface-1' />
-              <div className='mt-1 h-3 w-10 animate-pulse rounded bg-surface-1' />
+              <div className='h-3 w-14 skeleton rounded' />
+              <div className='mt-1 h-6 w-12 skeleton rounded' />
+              <div className='mt-1 h-3 w-10 skeleton rounded' />
             </div>
           ))}
         </div>
       </ContentSurfaceCard>
 
       {/* Trend skeleton */}
-      <ContentSurfaceCard className='overflow-hidden p-0'>
+      <ContentSurfaceCard className='overflow-hidden'>
         <ContentSectionHeaderSkeleton
           titleWidth='w-28'
           className='min-h-0 px-(--app-shell-header-padding-x) py-3'
         />
         <div className='px-(--app-shell-content-padding-x) py-(--app-shell-content-padding-y)'>
-          <div className='h-36 animate-pulse rounded-lg bg-surface-1' />
+          <div className='h-36 skeleton rounded-lg' />
         </div>
       </ContentSurfaceCard>
     </div>

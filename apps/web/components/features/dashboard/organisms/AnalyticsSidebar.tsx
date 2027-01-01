@@ -103,7 +103,7 @@ function FunnelCard({
     <DrawerSurfaceCard
       variant='card'
       data-right-rail-section='status'
-      className='-mx-3 space-y-2 overflow-hidden p-3'
+      className='-mx-3 lg:-mx-4 lg:px-4 space-y-2 overflow-hidden p-3'
       aria-busy={loading}
     >
       <FunnelTracker view={view} vertical hideTitle loading={loading} />
@@ -145,7 +145,8 @@ export function AnalyticsSidebarView({
   testId = 'analytics-sidebar',
   tabbedCardTestId = 'analytics-sidebar-tabbed-card',
 }: AnalyticsSidebarViewProps) {
-  const showTipLinkVisits = (data?.tip_link_visits ?? 0) > 0;
+  const showTipLinkVisits =
+    typeof data?.tip_link_visits === 'number' && data.tip_link_visits > 0;
   // A failed fetch has no data, so it must never read as "no visits yet".
   const showError = !loading && onRetry != null && data == null;
   const funnel = audienceFunnelView(data, range);

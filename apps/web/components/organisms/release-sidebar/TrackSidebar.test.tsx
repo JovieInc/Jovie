@@ -45,6 +45,42 @@ const track: TrackSidebarData = {
 };
 
 describe('TrackSidebar', () => {
+  it('offers a next step instead of a private address', () => {
+    const visitorBlocker = {
+      message: 'Profile private. Check your claim.',
+      href: '/claim?state=status',
+    };
+    render(
+      <TrackSidebar
+        track={{ ...track, visitorBlocker }}
+        isOpen
+        onClose={vi.fn()}
+      />
+    );
+    expect(screen.getByText(visitorBlocker.message)).toHaveAttribute(
+      'href',
+      visitorBlocker.href
+    );
+    expect(
+      screen.queryByRole('button', {
+        name: /copy (smart|track|tip|share) link/i,
+      })
+    ).toBeNull();
+  });
+  it('explains the scheduled restriction and offers no unusable link actions', () => {
+    render(
+      <TrackSidebar
+        track={{ ...track, smartLinkPath: '/finch/echo/one' }}
+        isOpen
+        futureAccessBlocked
+        onClose={vi.fn()}
+      />
+    );
+    expect(screen.getByText(/keeps this track closed/)).toBeVisible();
+    expect(screen.queryByText(/anyone can open/i)).toBeNull();
+    expect(screen.queryByTitle('Copy Track Link')).toBeNull();
+    expect(screen.queryByTitle('Open Track Link')).toBeNull();
+  });
   it('renders the empty state without a track, axe-clean', async () => {
     const { container } = render(
       <TrackSidebar track={null} isOpen onClose={vi.fn()} />

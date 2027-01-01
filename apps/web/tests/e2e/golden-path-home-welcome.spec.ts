@@ -4,6 +4,7 @@ import { waitForStableGeometry } from './helpers/golden-path-geometry';
 import { observeHomeNavigation } from './helpers/golden-path-home-navigation';
 import {
   expectDisplacedGreetingIsRed,
+  expectOneHomeGreeting,
   measureHomeGreetingPlacement,
   openHomeWelcome,
 } from './helpers/golden-path-home-welcome';
@@ -25,10 +26,13 @@ test('reads the interactive composer while an image is still loading', async ({
     route.fulfill({
       contentType: 'text/html; charset=utf-8',
       body: `<!doctype html><html><body>
+        <div hidden><h2 data-testid="chat-empty-state-greeting-text">Retained</h2></div>
+        <main data-testid="app-shell-scroll">
         <h2 data-testid="chat-empty-state-greeting-text">Welcome</h2>
         <div data-testid="chat-composer-surface">
           <input aria-label="Chat message input" style="width: 40px">
         </div>
+        </main>
         <img src="/slow-welcome-image" alt="">
         <script>
           globalThis.setTimeout(() => {
@@ -49,6 +53,18 @@ test('reads the interactive composer while an image is still loading', async ({
   } finally {
     releaseImage();
   }
+});
+
+test('rejects a second visible Home greeting even outside the active shell', async ({
+  page,
+}) => {
+  await page.setContent(`<main data-testid="app-shell-scroll">
+    <h2 data-testid="chat-empty-state-greeting-text">Welcome</h2>
+  </main>
+  <h2 data-testid="chat-empty-state-greeting-text">Welcome</h2>`);
+  await expect(expectOneHomeGreeting(page)).rejects.toThrow(
+    'exactly one visible Home greeting'
+  );
 });
 
 test('measures the Home greeting pinned above its composer and detects a displaced greeting', async ({

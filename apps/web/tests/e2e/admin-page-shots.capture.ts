@@ -2,11 +2,12 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { devices, expect, test } from '@playwright/test';
 import { PRODCERT_ADMIN_READBACK_EMAIL } from '@/lib/synthetic/prodcert-identities';
+import { syntheticBrowser } from '../../../../scripts/lib/synthetic-browser.cjs';
 import { prepareProductionAuthEmailForm } from './utils/production-auth-interaction';
 import { waitForProductionAuthOtp } from './utils/production-auth-otp';
 
 /**
- * Admin page screenshots for founder review (Daniel Kang book preview).
+ * Admin page screenshots for founder review.
  *
  * Runs only from `.github/workflows/admin-page-shots.yml` through
  * `playwright.admin-page-shots.config.ts` (the default config never matches it), which sets
@@ -120,16 +121,18 @@ test.describe('Admin page shots @admin-page-shots', () => {
 
     for (const path of paths) {
       for (const size of SIZES) {
-        const context = await browser.newContext({
-          baseURL: origin,
-          storageState: signedIn,
-          userAgent: size.userAgent,
-          viewport: size.viewport,
-          deviceScaleFactor: size.deviceScaleFactor,
-          isMobile: size.isMobile,
-          hasTouch: size.isMobile,
-          colorScheme: 'dark',
-        });
+        const context = await browser.newContext(
+          syntheticBrowser({
+            baseURL: origin,
+            storageState: signedIn,
+            userAgent: size.userAgent,
+            viewport: size.viewport,
+            deviceScaleFactor: size.deviceScaleFactor,
+            isMobile: size.isMobile,
+            hasTouch: size.isMobile,
+            colorScheme: 'dark',
+          })
+        );
         try {
           const shotPage = await context.newPage();
           const response = await shotPage.goto(path, {

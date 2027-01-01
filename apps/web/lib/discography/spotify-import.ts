@@ -1,5 +1,6 @@
 import * as Sentry from '@sentry/nextjs';
 import { and, sql as drizzleSql, eq, inArray } from 'drizzle-orm';
+import { kickQueue } from '@/lib/cron/kick-queue';
 import { db } from '@/lib/db';
 import {
   discogRecordings,
@@ -10,7 +11,6 @@ import {
 import { settleSpotifyImportSuccess } from '@/lib/discography/spotify-import-skip';
 import { captureError, captureWarning } from '@/lib/error-tracking';
 import { ensureImportedReleasePublishedByDefault } from '@/lib/library/approval-status.server';
-import { scheduleAfter } from '@/lib/next/schedule-after';
 import {
   buildSpotifyAlbumUrl,
   buildSpotifyTrackUrl,
@@ -46,7 +46,8 @@ import {
   processReleaseArtistCredits,
 } from './artist-queries';
 import { reconcileCreditedArtistProfiles } from './collaborator-profile-reconciliation';
-import { discoverLinksForRelease } from './discovery';
+import { prepareCatalogDiscovery } from './discovery';
+import { queueCatalogPages, queueDiscovery } from './discovery-job';
 import {
   getReleasesForProfile,
   type ReleaseWithProviders,
@@ -58,6 +59,10 @@ import {
 } from './queries';
 import { classifySpotifyReleaseType } from './release-type';
 import { type GenerateUniqueSlugOptions, generateUniqueSlug } from './slug';
+import {
+  dedupeSpotifyAlbums,
+  normalizeReleaseIdentity,
+} from './spotify-album-deduplication';
 import { findExistingSpotifyRelease } from './spotify-release-identity.server';
 import { archiveSpotifyStubDuplicates } from './spotify-stub-duplicates';
 
@@ -98,84 +103,8 @@ function sanitizeBoundedNullableInteger(
   return Math.max(min, Math.min(Math.trunc(value), max));
 }
 
-function getMaxReleasesPerImport(): number {
-  return MAX_RELEASES_PER_IMPORT;
-}
-
-function getMaxTracksPerRelease(): number {
-  return MAX_TRACKS_PER_RELEASE;
-}
-
-function getEffectiveMaxReleasesPerImport(
-  override: number | undefined
-): number {
-  return sanitizeBoundedInteger(
-    override,
-    1,
-    MAX_RELEASES_PER_IMPORT,
-    getMaxReleasesPerImport()
-  );
-}
-
-function getEffectiveMaxTracksPerRelease(override: number | undefined): number {
-  return sanitizeBoundedInteger(
-    override,
-    1,
-    MAX_TRACKS_PER_RELEASE,
-    getMaxTracksPerRelease()
-  );
-}
-
-function normalizeReleaseIdentity(value: string): string {
-  return value
-    .normalize('NFKD')
-    .replaceAll(/[^a-zA-Z0-9]/g, '')
-    .toLowerCase();
-}
-
-function getSpotifyAlbumIdentity(album: SpotifyAlbum): string {
-  const artists = album.artists
-    .map(artist => artist.id || normalizeReleaseIdentity(artist.name))
-    .sort((left, right) => left.localeCompare(right))
-    .join(':');
-
-  return `${normalizeReleaseIdentity(album.name)}:${artists}:${album.release_date}`;
-}
-
-function getAlbumMetadataScore(
-  album: SpotifyAlbum,
-  fullAlbum: SpotifyAlbumFull | undefined
-): number {
-  const images = fullAlbum?.images?.length ?? album.images.length;
-  const tracks = fullAlbum?.tracks?.items ?? [];
-
-  return (
-    (fullAlbum?.external_ids?.upc ? 8 : 0) +
-    (images > 0 ? 4 : 0) +
-    tracks.filter(track => track.preview_url).length * 2 +
-    tracks.filter(track => track.external_ids?.isrc).length
-  );
-}
-
-function dedupeSpotifyAlbums(
-  albums: readonly SpotifyAlbum[],
-  fullAlbumMap: ReadonlyMap<string, SpotifyAlbumFull>
-): SpotifyAlbum[] {
-  const canonicalByIdentity = new Map<string, SpotifyAlbum>();
-
-  for (const album of albums) {
-    const identity = getSpotifyAlbumIdentity(album);
-    const existing = canonicalByIdentity.get(identity);
-    if (
-      !existing ||
-      getAlbumMetadataScore(album, fullAlbumMap.get(album.id)) >
-        getAlbumMetadataScore(existing, fullAlbumMap.get(existing.id))
-    ) {
-      canonicalByIdentity.set(identity, album);
-    }
-  }
-
-  return [...canonicalByIdentity.values()];
+function cappedImportLimit(value: number | undefined, limit: number) {
+  return sanitizeBoundedInteger(value, 1, limit, limit);
 }
 
 export interface SpotifyImportResult {
@@ -191,6 +120,15 @@ export interface SpotifyImportResult {
 }
 
 export interface SpotifyImportOptions {
+  /** Worker restricts writes to IDs still in this artist catalog. */
+  readonly batchIds?: readonly string[];
+  /** Unverified selections may consume the catalog but never reserve Work identities. */
+  readonly privateCatalog?: (
+    albums: readonly import('@/lib/onboarding/catalog-preview.server').PrivateAlbum[]
+  ) => Promise<void>;
+  /** Restrict discovery polls to releases on or after this date. */
+  releaseDateFrom?: Date;
+  signal?: AbortSignal;
   /** Include album types. Defaults to ['album', 'single', 'compilation'] */
   includeGroups?: ('album' | 'single' | 'compilation' | 'appears_on')[];
   /** Import tracks for each release. Defaults to true to enable ISRC discovery */
@@ -216,20 +154,13 @@ async function discoverLinksForReleases(
     includeDrafts: true,
   });
 
-  await mapConcurrent(importedReleases, 5, async release => {
+  const tasks = await prepareCatalogDiscovery(
+    importedReleases,
+    market.toLowerCase()
+  );
+  await mapConcurrent(importedReleases, 5, async (release, index) => {
     try {
-      // Only count canonical/manual links as existing — search fallback URLs
-      // should be upgraded to canonical links via ISRC/UPC discovery.
-      const existingProviders = release.providerLinks
-        .filter(l => {
-          const meta = l.metadata as Record<string, unknown> | null;
-          return meta?.discoveredFrom !== 'search_fallback';
-        })
-        .map(l => l.providerId);
-      await discoverLinksForRelease(release.id, existingProviders, {
-        skipExisting: true,
-        storefront: market.toLowerCase(),
-      });
+      await tasks[index]();
     } catch (error) {
       // Don't fail the whole import if discovery fails
       Sentry.addBreadcrumb({
@@ -240,10 +171,6 @@ async function discoverLinksForReleases(
       });
     }
   });
-}
-
-function scheduleBackgroundDiscovery(task: () => Promise<void>): void {
-  scheduleAfter(task);
 }
 
 async function reconcileCollaboratorProfilesBestEffort(
@@ -273,9 +200,12 @@ async function importAlbumBatch(
   fullAlbumMap: Map<string, SpotifyAlbumFull>,
   maxTracksPerRelease: number,
   result: SpotifyImportResult,
-  ownerSpotifyId: string
+  ownerSpotifyId: string,
+  discoveryMarket: string | undefined,
+  signal?: AbortSignal
 ): Promise<void> {
   for (const album of albumsToImport) {
+    signal?.throwIfAborted();
     try {
       const fullAlbum = fullAlbumMap.get(album.id);
       const outcome = await importSingleRelease(
@@ -283,7 +213,8 @@ async function importAlbumBatch(
         album,
         fullAlbum,
         maxTracksPerRelease,
-        ownerSpotifyId
+        ownerSpotifyId,
+        discoveryMarket
       );
       if (outcome === 'imported') result.imported++;
       else if (outcome === 'shared') result.sharedAlbums++;
@@ -358,15 +289,7 @@ function logTrackIsrcCoverage(album: SpotifyAlbumFull): void {
   }
 }
 
-/**
- * Import all releases from a Spotify artist profile into the database
- *
- * Security:
- * - Validates Spotify artist ID format
- * - Sanitizes all imported data
- * - Limits number of releases per import
- * - Tracks errors with Sentry
- */
+/** Import a bounded Spotify page and queue remaining catalog work. */
 export async function importReleasesFromSpotify(
   creatorProfileId: string,
   spotifyArtistId: string,
@@ -377,22 +300,16 @@ export async function importReleasesFromSpotify(
     includeTracks = true, // Default to true for ISRC discovery
     discoverLinks: discoverLinksOpt,
     maxReleases,
+    releaseDateFrom,
+    signal,
     maxTracksPerRelease,
     market = 'US',
   } = options;
 
   // Normalize legacy boolean values to the new string union.
   // `true` preserves original sync behavior; only omitted defaults to background.
-  let discoverLinksMode: false | 'sync' | 'background';
-  if (discoverLinksOpt === undefined) {
-    discoverLinksMode = 'background';
-  } else if (discoverLinksOpt === true) {
-    discoverLinksMode = 'sync';
-  } else if (discoverLinksOpt === false) {
-    discoverLinksMode = false;
-  } else {
-    discoverLinksMode = discoverLinksOpt;
-  }
+  const discoverLinksMode =
+    discoverLinksOpt === true ? 'sync' : (discoverLinksOpt ?? 'background');
 
   const result: SpotifyImportResult = {
     success: false,
@@ -430,13 +347,16 @@ export async function importReleasesFromSpotify(
       span.setAttribute('creator_profile_id', creatorProfileId);
 
       try {
-        const maxReleasesPerImport =
-          getEffectiveMaxReleasesPerImport(maxReleases);
+        const maxReleasesPerImport = cappedImportLimit(
+          maxReleases,
+          MAX_RELEASES_PER_IMPORT
+        );
 
         // 1. Fetch all albums from Spotify
         const artistCatalog = await getSpotifyArtistAlbums(spotifyArtistId, {
           includeGroups,
           market,
+          ...(signal ? { signal } : {}),
         });
         const { albums: spotifyAlbums, total: spotifyTotal } = artistCatalog;
         result.total = Math.min(spotifyTotal, maxReleasesPerImport);
@@ -446,6 +366,25 @@ export async function importReleasesFromSpotify(
             `Spotify artist catalog is incomplete (${spotifyAlbums.length} of ${spotifyTotal} albums observed): ${artistCatalog.issue ?? 'pagination did not account for every album'}. No releases were imported.`
           );
           return result;
+        }
+
+        if (spotifyAlbums.length === 0 && options.privateCatalog) {
+          await options.privateCatalog([]);
+          result.success = true;
+          return result;
+        }
+        const matchingAlbums = releaseDateFrom
+          ? spotifyAlbums.filter(
+              album =>
+                parseSpotifyReleaseDate(
+                  album.release_date,
+                  album.release_date_precision
+                ) >= releaseDateFrom
+            )
+          : spotifyAlbums;
+
+        if (releaseDateFrom && matchingAlbums.length === 0) {
+          return { ...result, success: true, total: 0 };
         }
 
         if (spotifyAlbums.length === 0) {
@@ -460,11 +399,31 @@ export async function importReleasesFromSpotify(
           return result;
         }
 
-        // Safety limit: cap number of releases
-        const albumsToImport = spotifyAlbums.slice(0, maxReleasesPerImport);
-        if (spotifyAlbums.length > maxReleasesPerImport) {
+        const background =
+          includeTracks &&
+          discoverLinksMode === 'background' &&
+          !options.privateCatalog &&
+          !releaseDateFrom &&
+          !maxReleases;
+        const batch = options.batchIds;
+        const page = batch
+          ? matchingAlbums.filter(album => batch.includes(album.id))
+          : matchingAlbums;
+        const size = background ? 20 : maxReleasesPerImport;
+        const albumsToImport = page.slice(0, size);
+        const queued = background && !batch && page.length > size;
+        if (queued) {
+          result.total = page.length;
+          await queueCatalogPages(
+            creatorProfileId,
+            spotifyArtistId,
+            market,
+            page.map(a => a.id),
+            size
+          );
+        } else if (!batch && matchingAlbums.length > maxReleasesPerImport) {
           captureWarning('Spotify import truncated due to limit', {
-            totalReleases: spotifyAlbums.length,
+            totalReleases: matchingAlbums.length,
             limit: maxReleasesPerImport,
             spotifyArtistId,
           });
@@ -472,46 +431,57 @@ export async function importReleasesFromSpotify(
 
         span.setAttribute('spotify.album_count', albumsToImport.length);
 
-        // Early-write total to settings so polling can show determinate progress
-        try {
-          const { creatorProfiles } = await import('@/lib/db/schema');
-          const [current] = await db
-            .select({ settings: creatorProfiles.settings })
-            .from(creatorProfiles)
-            .where(eq(creatorProfiles.id, creatorProfileId))
-            .limit(1);
-          const currentSettings = (current?.settings ?? {}) as Record<
-            string,
-            unknown
-          >;
-          await db
-            .update(creatorProfiles)
-            .set({
-              settings: {
-                ...currentSettings,
-                spotifyImportTotal: result.total,
-              },
-            })
-            .where(eq(creatorProfiles.id, creatorProfileId));
-        } catch {
-          // Non-critical: progress bar falls back to shimmer if this fails
+        // Private imports commit under a fresh proof check, including settings.
+        if (!options.privateCatalog && !releaseDateFrom && !batch) {
+          try {
+            const { creatorProfiles } = await import('@/lib/db/schema');
+            const [current] = await db
+              .select({ settings: creatorProfiles.settings })
+              .from(creatorProfiles)
+              .where(eq(creatorProfiles.id, creatorProfileId))
+              .limit(1);
+            const currentSettings = (current?.settings ?? {}) as Record<
+              string,
+              unknown
+            >;
+            await db
+              .update(creatorProfiles)
+              .set({
+                settings: {
+                  ...currentSettings,
+                  spotifyImportTotal: result.total,
+                },
+              })
+              .where(eq(creatorProfiles.id, creatorProfileId));
+          } catch {
+            // Non-critical: progress bar falls back to shimmer if this fails
+          }
         }
-
         // 2. Get full album details (includes tracks and UPC)
         const albumIds = albumsToImport.map(a => a.id);
         const fullAlbums = includeTracks
-          ? await getSpotifyAlbums(albumIds, market)
+          ? await getSpotifyAlbums(
+              albumIds,
+              market,
+              ...(signal ? [signal] : [])
+            )
           : [];
 
-        const effectiveMaxTracksPerRelease =
-          getEffectiveMaxTracksPerRelease(maxTracksPerRelease);
+        const effectiveMaxTracksPerRelease = cappedImportLimit(
+          maxTracksPerRelease,
+          MAX_TRACKS_PER_RELEASE
+        );
         const spotifyTrackIds = fullAlbums.flatMap(album =>
           album.tracks.items
             .slice(0, effectiveMaxTracksPerRelease)
             .map(track => track.id)
         );
         const fullTracks = includeTracks
-          ? await getSpotifyTracks(spotifyTrackIds, market)
+          ? await getSpotifyTracks(
+              spotifyTrackIds,
+              market,
+              ...(signal ? [signal] : [])
+            )
           : [];
         const fullTracksById = new Map<string, SpotifyTrackFull>(
           fullTracks.map(track => [track.id, track])
@@ -541,7 +511,33 @@ export async function importReleasesFromSpotify(
           albumsToImport,
           fullAlbumMap
         );
-        result.total = canonicalAlbums.length;
+        if (!queued) result.total = canonicalAlbums.length;
+
+        if (options.privateCatalog) {
+          const copies = canonicalAlbums.map(album => {
+            const full = fullAlbumMap.get(album.id);
+            if (includeTracks && !full)
+              throw new Error('Incomplete album details');
+            const { sanitizedTitle, artworkUrl } = sanitizeAlbumMetadata(
+              album,
+              full
+            );
+            return {
+              id: album.id,
+              title: sanitizedTitle,
+              artworkUrl,
+              releaseDate: album.release_date,
+              releaseType: album.album_type,
+              spotifyUrl: buildSpotifyAlbumUrl(album.id),
+              tracks: full?.tracks.items.slice(0, effectiveMaxTracksPerRelease),
+            };
+          });
+          await options.privateCatalog(copies);
+          result.imported = copies.length;
+          result.success = true;
+          return result;
+        }
+        signal?.throwIfAborted();
 
         // 3. Import each canonical album
         await importAlbumBatch(
@@ -550,8 +546,23 @@ export async function importReleasesFromSpotify(
           fullAlbumMap,
           effectiveMaxTracksPerRelease,
           result,
-          spotifyArtistId
+          spotifyArtistId,
+          discoverLinksMode === 'background' && includeTracks
+            ? market.toLowerCase()
+            : undefined,
+          signal
         );
+        if (
+          discoverLinksMode === 'background' &&
+          includeTracks &&
+          result.imported
+        )
+          kickQueue('ingestion');
+
+        if (releaseDateFrom) {
+          result.success = result.failed === 0;
+          return result;
+        }
 
         // Credits are now authoritative and current. Reconcile collaborator
         // profiles from those structured rows rather than parsing release copy.
@@ -574,24 +585,8 @@ export async function importReleasesFromSpotify(
         }
 
         // 5. Discover cross-platform links
-        if (discoverLinksMode && includeTracks) {
-          if (discoverLinksMode === 'sync') {
-            await discoverLinksForReleases(creatorProfileId, market);
-          } else {
-            // Use after() in request scope, but fall back for tests and other
-            // non-request call sites that still need fire-and-forget behavior.
-            scheduleBackgroundDiscovery(() =>
-              discoverLinksForReleases(creatorProfileId, market).catch(
-                error => {
-                  captureWarning('Background link discovery failed', error, {
-                    source: 'spotify_import',
-                    creatorProfileId,
-                  });
-                }
-              )
-            );
-          }
-        }
+        if (discoverLinksMode === 'sync' && includeTracks)
+          await discoverLinksForReleases(creatorProfileId, market);
 
         // 6. Fetch the final state
         result.releases = await getReleasesForProfile(creatorProfileId, {
@@ -976,7 +971,8 @@ async function importSingleRelease(
   album: SpotifyAlbum,
   fullAlbum: SpotifyAlbumFull | undefined,
   maxTracksPerRelease: number,
-  ownerSpotifyId: string
+  ownerSpotifyId: string,
+  discoveryMarket?: string
 ): Promise<'imported' | 'shared' | 'in_flight'> {
   const metadata = sanitizeAlbumMetadata(album, fullAlbum);
   const normalizedTitle = normalizeReleaseIdentity(metadata.sanitizedTitle);
@@ -1009,12 +1005,12 @@ async function importSingleRelease(
     if (ownership.kind !== 'create') return ownership.kind;
   }
 
-  const effectiveAlbumType = fullAlbum?.album_type ?? album.album_type;
   const effectiveTotalTracks = fullAlbum?.total_tracks ?? album.total_tracks;
 
   const releaseType = classifySpotifyReleaseType(
-    effectiveAlbumType,
-    effectiveTotalTracks
+    fullAlbum?.album_type ?? album.album_type,
+    effectiveTotalTracks,
+    fullAlbum?.name ?? album.name
   );
   const releaseDate = parseSpotifyReleaseDate(
     fullAlbum?.release_date ?? album.release_date,
@@ -1053,7 +1049,7 @@ async function importSingleRelease(
     releaseDate,
     label: metadata.sanitizedLabel,
     upc: metadata.sanitizedUpc,
-    totalTracks: Math.min(effectiveTotalTracks, maxTracksPerRelease),
+    totalTracks: effectiveTotalTracks,
     isExplicit: false,
     genres: metadata.genres,
     copyrightLine: metadata.copyrightLine,
@@ -1114,6 +1110,8 @@ async function importSingleRelease(
     creatorProfileId,
     releaseId: release.id,
   });
+  if (discoveryMarket)
+    await queueDiscovery(release.id, creatorProfileId, discoveryMarket);
   return 'imported';
 }
 

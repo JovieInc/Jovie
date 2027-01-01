@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm';
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import { MarketingContainer } from '@/components/marketing';
 import { BASE_URL } from '@/constants/app';
 import { db } from '@/lib/db';
@@ -28,26 +29,30 @@ export const metadata: Metadata = {
 };
 
 async function getPublishedPlaylists() {
-  if (!env.DATABASE_URL) return [];
-  try {
-    return await db
-      .select({
-        slug: joviePlaylists.slug,
-        title: joviePlaylists.title,
-        coverImageUrl: joviePlaylists.coverImageUrl,
-        trackCount: joviePlaylists.trackCount,
-      })
-      .from(joviePlaylists)
-      .where(eq(joviePlaylists.status, 'published'))
-      .orderBy(joviePlaylists.publishedAt);
-  } catch {
-    // Table may not exist yet on preview environments before migration runs
+  // Screenshot builds use an empty catalog without a database server.
+  if (!env.DATABASE_URL || env.DATABASE_URL === 'postgresql://localhost/noop') {
     return [];
   }
+  return db
+    .select({
+      slug: joviePlaylists.slug,
+      title: joviePlaylists.title,
+      coverImageUrl: joviePlaylists.coverImageUrl,
+      trackCount: joviePlaylists.trackCount,
+    })
+    .from(joviePlaylists)
+    .where(eq(joviePlaylists.status, 'published'))
+    .orderBy(joviePlaylists.publishedAt);
 }
 
 export default async function PlaylistsIndexPage() {
-  const playlists = await getPublishedPlaylists();
+  const playlists = await getPublishedPlaylists().catch(error => {
+    // Static builds can have a placeholder connection. At runtime let ISR
+    // retain the last successful page instead of caching an outage as a 404.
+    if (process.env.NEXT_PHASE === 'phase-production-build') return [];
+    throw error;
+  });
+  if (playlists.length === 0) notFound();
 
   return (
     <MarketingContainer width='page' className='py-16'>
@@ -58,10 +63,7 @@ export default async function PlaylistsIndexPage() {
         Hyper-specific. Expertly curated. Featuring independent artists.
       </p>
 
-      <PlaylistGrid
-        playlists={playlists}
-        emptyMessage='No playlists published yet.'
-      />
+      <PlaylistGrid playlists={playlists} emptyMessage={null} />
     </MarketingContainer>
   );
 }

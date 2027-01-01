@@ -20,6 +20,7 @@ import {
   requiresAuth,
   staleGroups,
 } from './lib/surface-recertify.mjs';
+import { syntheticBrowser } from './lib/synthetic-browser.cjs';
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,
@@ -50,9 +51,11 @@ async function capture() {
     mkdirSync(dir, { recursive: true });
     const record = { id: group.id, route: group.route, shots: [] };
     for (const width of REQUIRED_WIDTHS) {
-      const context = await browser.newContext({
-        viewport: { width, height: 900 },
-      });
+      const context = await browser.newContext(
+        syntheticBrowser({
+          viewport: { width, height: 900 },
+        })
+      );
       // App routes need a test-auth session; without one they redirect to
       // /signin and answer 200 with the wrong page. Fail loudly instead.
       let authStatus;

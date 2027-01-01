@@ -15,6 +15,7 @@ import {
   type MusicBrainzCatalogQuery,
   type MusicBrainzCatalogResult,
 } from './musicbrainz-catalog';
+import { selectMusicBrainzRecording } from './musicbrainz-isrc';
 import {
   MUSICBRAINZ_URL_REL_TIMEOUT_MS,
   MusicBrainzError,
@@ -239,20 +240,18 @@ export async function lookupMusicBrainzByIsrc(
 }
 
 export async function bulkLookupMusicBrainzByIsrc(
-  isrcs: string[]
+  isrcs: string[],
+  strict = false
 ): Promise<Map<string, MusicBrainzRecording>> {
   const results = new Map<string, MusicBrainzRecording>();
   for (const isrc of isrcs) {
     try {
-      const recordings = await lookupMusicBrainzByIsrc(isrc);
-      if (recordings.length > 0) {
-        results.set(isrc.toUpperCase(), recordings[0]);
-      }
+      const found = await lookupMusicBrainzByIsrc(isrc, undefined, strict);
+      const recording = selectMusicBrainzRecording(found);
+      if (recording) results.set(isrc.toUpperCase(), recording);
     } catch (error) {
-      logger.warn('MusicBrainz ISRC lookup failed during bulk lookup', {
-        isrc,
-        error,
-      });
+      if (strict) throw error;
+      logger.warn('MusicBrainz bulk ISRC lookup failed', { isrc, error });
     }
   }
   return results;
@@ -652,7 +651,7 @@ export async function lookupMusicBrainzIsrcRecording(
         MUSICBRAINZ_URL_REL_TIMEOUT_MS
       )
     );
-    const recording = response.recordings?.[0];
+    const recording = selectMusicBrainzRecording(response.recordings ?? []);
     const id =
       recording?.id && isMusicBrainzId(recording.id)
         ? recording.id.toLowerCase()

@@ -69,6 +69,10 @@ describe('MarketingFeatureHero', () => {
 
       const media = screen.getByTestId('media');
       expect(media).toHaveTextContent('Live rows');
+      expect(media.closest('.marketing-feature-hero__media')).toHaveAttribute(
+        'data-hero-media',
+        'media'
+      );
       expect(
         title.compareDocumentPosition(media) & Node.DOCUMENT_POSITION_FOLLOWING
       ).toBeTruthy();
@@ -169,6 +173,42 @@ describe('MarketingFeatureHero', () => {
     ).toBeTruthy();
   });
 
+  it('reserves each product panel hero height, and the phone window height, before the product streams in', () => {
+    const css = readFileSync(
+      join(__dirname, 'MarketingFeatureHero.css'),
+      'utf8'
+    );
+    expect(css).toContain('min-height: var(--panel-loading-height, 0px)');
+    const panels = [
+      ['utm-links-panel', '556px', '490px'],
+      ['dsp-links-panel', '244px', '365px'],
+      ['isrc-panel', '210px', '314px'],
+      ['link-analytics-panel', '250px', '374px'],
+      ['release-scheduling-panel', '280px', '392px'],
+      ['command-palette-panel', '426px', '638px'],
+    ] as const;
+    const desktopAt = css.indexOf('@media (min-width: 1024px)');
+    const narrowCss = desktopAt === -1 ? '' : css.slice(0, desktopAt);
+    const desktop = desktopAt === -1 ? '' : css.slice(desktopAt);
+    for (const [id, narrow, wide] of panels) {
+      const reserved = (cssText: string, size: string) =>
+        new RegExp(
+          `data-hero-media="${id}"\\]\\s*\\{\\s*--panel-loading-height:\\s*${size};`
+        ).test(cssText);
+      expect(reserved(narrowCss, narrow), `${id} narrow reserved height`).toBe(
+        true
+      );
+      expect(reserved(desktop, wide), `${id} desktop reserved height`).toBe(
+        true
+      );
+    }
+    expect(css).toMatch(/--feature-hero-phone-show: 30rem;/);
+    expect(css).toMatch(/--feature-hero-phone-show: 45rem;/);
+    expect(css).toMatch(
+      /\.marketing-feature-hero__phone\s*\{\s*width: var\(--feature-hero-phone-width\);\s*height: var\(--feature-hero-phone-show\);/
+    );
+  });
+
   it('keeps the light origin fixed while the media grows, so it never counts as layout shift', () => {
     const css = readFileSync(
       join(__dirname, 'MarketingFeatureHero.css'),
@@ -196,6 +236,76 @@ describe('MarketingFeatureHero', () => {
       /__media\s*\{\s*flex: 0 1 var\(--feature-hero-phone-show\);\s*min-height: var\(--space-32\);/
     );
     expect(phones).toMatch(/__phone\s*\{\s*height: auto;/);
+  });
+
+  it('starts the phone below the first screen when it is too narrow or short for a useful window', () => {
+    const css = readFileSync(
+      join(__dirname, 'MarketingFeatureHero.css'),
+      'utf8'
+    );
+    const tight = css.match(
+      /@media \(max-width: 359\.98px\), \(max-width: 767\.98px\) and \(max-height: 700px\) \{([\s\S]*?)\n\}/
+    )?.[1];
+    expect(tight).toBeDefined();
+    expect(tight).toMatch(
+      /__section\s*\{\s*height: auto;\s*padding-bottom: 0;/
+    );
+    expect(tight).toMatch(/__copy\s*\{\s*min-height: calc\(\s*100svh/);
+    expect(tight).toMatch(
+      /__phone\s*\{\s*height: var\(--feature-hero-phone-show\);/
+    );
+  });
+
+  it('sets an optional quiet note under the buttons', () => {
+    render(
+      <MarketingFeatureHero
+        kind='phone'
+        headingId='t'
+        owner='apps/web/components/marketing/MarketingFeatureHero.test.tsx'
+        title='Smart links'
+        support='One link per release.'
+        primaryCta={{ href: '/start', label: 'Create' }}
+        note='Free to start.'
+        mediaTestId='media'
+      >
+        <p>Phone</p>
+      </MarketingFeatureHero>
+    );
+    const note = screen.getByText('Free to start.');
+    expect(note.tagName).toBe('P');
+    expect(note).toHaveClass('text-sm', 'text-tertiary-token');
+    const cta = screen.getByRole('link', { name: 'Create' });
+    expect(
+      cta.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
+  it('turns a newline in the title into a space and a break shown from 360px', () => {
+    render(
+      <MarketingFeatureHero
+        kind='phone'
+        headingId='t'
+        owner='apps/web/components/marketing/MarketingFeatureHero.test.tsx'
+        title={'Your career.\nOne link.'}
+        support='One link per release.'
+        primaryCta={{ href: '/start', label: 'Create' }}
+        mediaTestId='media'
+      >
+        <p>Phone</p>
+      </MarketingFeatureHero>
+    );
+    const heading = screen.getByRole('heading', { level: 1 });
+    expect(heading).toHaveTextContent('Your career. One link.');
+    const breaks = heading.querySelectorAll('br');
+    expect(breaks).toHaveLength(1);
+    expect(breaks[0]).toHaveClass('marketing-h1-break');
+    const globals = readFileSync(
+      join(__dirname, '../../app/globals.css'),
+      'utf8'
+    );
+    expect(globals).toMatch(
+      /\.marketing-h1-break \{\s*display: none;\s*\}\s*@media \(min-width: 360px\) \{\s*\.marketing-h1-break \{\s*display: inline;/
+    );
   });
 
   it('swaps the soft light for the page picture when a backdrop is given', () => {
@@ -278,6 +388,27 @@ describe('MarketingFeatureHero', () => {
     );
     expect(css).toMatch(
       /__media:has\(> \.marketing-feature-hero__backdrop\)\s*\{\s*position: static;/
+    );
+  });
+
+  it('fades the phone backdrop out over the last 22%, matching the desktop mask', () => {
+    const css = readFileSync(
+      join(__dirname, 'MarketingFeatureHero.css'),
+      'utf8'
+    ).replace(/\/\*[\s\S]*?\*\//g, '');
+    const phoneRule = css.match(
+      /\.marketing-feature-hero__backdrop\s*\{[^}]+\}/
+    )?.[0];
+    expect(phoneRule).toBeTruthy();
+    expect(phoneRule).toMatch(
+      /linear-gradient\(\s*to bottom,\s*transparent,\s*var\(--color-accent-blue\) 20%\s*\)/
+    );
+    expect(phoneRule).toMatch(
+      /linear-gradient\(to top, transparent, var\(--color-accent-blue\) 22%\)/
+    );
+    expect(phoneRule).toMatch(/mask-composite:\s*intersect/);
+    expect(css).toMatch(
+      /@media \(min-width: 1024px\)[\s\S]*linear-gradient\(to top, transparent, var\(--color-accent-blue\) 22%\)/
     );
   });
 });

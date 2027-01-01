@@ -38,6 +38,8 @@ export interface MarketingFeatureHeroProps {
   readonly primaryCta: MarketingHeroLink | ReactElement;
   /** The one quiet link beside the primary button. */
   readonly quietLink?: MarketingHeroLink;
+  /** One quiet line under the buttons, such as a plan or platform note. */
+  readonly note?: string;
   /** Test id on the product frame. */
   readonly mediaTestId: string;
   /** Wide kind only: how the stage holds the product (default crop). */
@@ -68,11 +70,15 @@ function HeroMedia({
   backdrop?: ReactElement;
   children: ReactNode;
 }>) {
+  const background = backdrop ?? (
+    <div aria-hidden='true' className='marketing-feature-hero__light' />
+  );
   return (
-    <div className='marketing-feature-hero__media'>
-      {backdrop ?? (
-        <div aria-hidden='true' className='marketing-feature-hero__light' />
-      )}
+    <div
+      className='marketing-feature-hero__media'
+      data-hero-media={mediaTestId}
+    >
+      {kind === 'phone' && background}
       {kind === 'phone' ? (
         <div className='marketing-feature-hero__phone'>
           <MobileWebScreen testId={mediaTestId}>{children}</MobileWebScreen>
@@ -85,6 +91,9 @@ function HeroMedia({
           {children}
         </div>
       )}
+      {/* After the panel so its closing tag has arrived before the light
+          paints and the temporary height reservation is released. */}
+      {kind === 'panel' && background}
     </div>
   );
 }
@@ -103,6 +112,7 @@ export function MarketingFeatureHero({
   support,
   primaryCta,
   quietLink,
+  note,
   mediaTestId,
   stageFit,
   children,
@@ -120,6 +130,7 @@ export function MarketingFeatureHero({
         support={support}
         primaryCta={primaryCta}
         quietLink={quietLink}
+        note={note}
         stageTestId={mediaTestId}
         stageFit={stageFit}
         footer={footer}
@@ -155,6 +166,7 @@ export function MarketingFeatureHero({
             support={support}
             primaryCta={primaryCta}
             quietLink={quietLink}
+            note={note}
           />
         </div>
         <HeroMedia kind={kind} mediaTestId={mediaTestId} backdrop={backdrop}>

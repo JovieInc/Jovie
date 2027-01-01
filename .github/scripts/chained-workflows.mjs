@@ -20,7 +20,7 @@ const OWNED = new Set([
   'controller-quota-replay.yml',
   'delivery-control-receipts.yml',
   'postdeploy-probes.yml',
-  'production-continuity.yml',
+  'production-continuity-release.yml',
   'production-controller.yml',
   'staging-checkout-certification.yml',
   'staging-controller.yml',

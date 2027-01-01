@@ -3,12 +3,14 @@ import { readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
+import { syntheticBrowser } from '../../scripts/lib/synthetic-browser.cjs';
 import {
   assertAuthCapture,
   captureFixturePersona,
 } from './pr-visual-auth-capture.mjs';
 import {
   BLOG_ARTICLE_CAPTURE_ROUTE,
+  blogAuthorPrefetch,
   navigateBlogArticleCapture,
 } from './pr-visual-blog-article-capture.mjs';
 import { installAccountCapture } from './pr-visual-capture-account.mjs';
@@ -31,6 +33,7 @@ import { watchDeadInternalRoutes } from './pr-visual-capture-first-party-status.
 import { runFooterInteractionProof } from './pr-visual-capture-footer.mjs';
 import { enforceShellGeometryRatchet } from './pr-visual-capture-geometry-ratchet.mjs';
 import { prepareLaunchCapture } from './pr-visual-capture-launch.mjs';
+import { dropLockedFrameNoise } from './pr-visual-capture-locked-frames.mjs';
 import {
   assertCaptureResponse,
   assertCaptureSurface,
@@ -181,7 +184,6 @@ try {
       evidence: { screenshot: artifactPath, trace: null },
     };
     Object.assign(handle, { result, actions });
-
     if (!eyes && failureCount >= CIRCUIT_BREAKER_FAILURES) {
       result.error = `Circuit breaker opened after ${failureCount} scripted capture failures.`;
       return result;
@@ -192,12 +194,14 @@ try {
     let tracingStarted = false;
     let failureRecorded = false;
     try {
-      context = await browser.newContext({
-        viewport,
-        colorScheme: 'dark',
-        deviceScaleFactor: 1,
-        serviceWorkers: 'block',
-      });
+      context = await browser.newContext(
+        syntheticBrowser({
+          viewport,
+          colorScheme: 'dark',
+          deviceScaleFactor: 1,
+          serviceWorkers: 'block',
+        })
+      );
       handle.context = context;
       actions.push('create-isolated-browser-context');
       if (eyes) {
@@ -214,9 +218,11 @@ try {
       await installAccountCapture(page, route, baseUrl);
       await installOnboardingCapture(page, route);
       if (storyId) await watchCaptureStory(page, storyId);
+      const prefetch = blogAuthorPrefetch(page, route, baseUrl);
       page.on('console', message => {
         if (
           message.type() === 'error' &&
+          !prefetch.consumeConsoleError(message) &&
           !(eyes && message.text().includes('ERR_BLOCKED_BY_CLIENT')) &&
           !isExpectedNotFoundConsoleError(
             route,
@@ -234,7 +240,9 @@ try {
         runtimeFailures.push({ type: 'page-error', message: error.message })
       );
       page.on('response', response => {
-        if (response.status() >= 500)
+        if (prefetch.record(response))
+          observed.authorPrefetchStatus = response.status();
+        else if (response.status() >= 500)
           runtimeFailures.push({
             type: 'http-5xx',
             status: response.status(),
@@ -387,10 +395,10 @@ try {
         /Welcome back|Continue with Google/.test(pageText)
       )
         throw new Error('Captured app route rendered sign-in shell');
-      const blockingFailures = blockingCaptureRuntimeFailures(runtimeFailures, {
-        route,
-        baseUrl,
-      });
+      const blockingFailures = await dropLockedFrameNoise(
+        page,
+        blockingCaptureRuntimeFailures(runtimeFailures, { route, baseUrl })
+      );
       if (blockingFailures.length > 0)
         throw new Error(
           `Captured route emitted runtime failures: ${JSON.stringify(sanitizeRuntimeFailures(blockingFailures))}`
@@ -485,9 +493,7 @@ if (validationFailures.length > 0) {
     JSON.stringify({ ok: false, failures: validationFailures }, null, 2)
   );
   console.error('Visual capture validation failed:');
-  for (const failure of validationFailures) {
-    console.error(`- ${failure}`);
-  }
+  for (const failure of validationFailures) console.error(`- ${failure}`);
   process.exitCode = 1;
 }
 

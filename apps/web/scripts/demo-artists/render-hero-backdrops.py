@@ -99,10 +99,94 @@ def render(name: str, source: Path) -> Path:
     return path
 
 
+# The claim page (/you, /u) sets the white building behind its phone in grey
+# with a blue sky. The softness, tint and dimming are baked here because
+# marketing CSS may not blur or blend (FS-010). Each file belongs to one hero
+# box in apps/web/app/you/claim-you.css, whose backdrop bleeds 24px past every
+# side: hero width and height, then how large (x box) and how far down the
+# picture is drawn.
+CLAIM_HEROES = {
+    "claim-hero": (1440, 1030, 1.22, 1.81, 0.65),
+    "claim-hero-phone": (390, 865, 2.75, 1.24, 0.20),
+}
+CLAIM_BLUR_PX = 16
+CLAIM_CANVAS = np.array([5, 6, 8]) / 255
+CLAIM_BLUE = np.array([0, 0.2987, 0.56])
+CLAIM_STRENGTH = 0.49
+CLAIM_TINT = 0.65
+BLEND_LUMA = np.array([0.3, 0.59, 0.11])
+
+
+def soften(channel: np.ndarray, sigma: float, axis: int) -> np.ndarray:
+    reach = int(3 * sigma) + 1
+    x = np.arange(-reach, reach + 1)
+    kernel = np.exp(-(x**2) / (2 * sigma**2))
+    kernel /= kernel.sum()
+    return np.apply_along_axis(
+        lambda line: np.convolve(np.pad(line, reach, mode="reflect"), kernel, "valid"),
+        axis,
+        channel,
+    )
+
+
+def with_luminance(colour: np.ndarray, luminance: np.ndarray) -> np.ndarray:
+    """The CSS `color` blend: this colour at that luminance, kept in gamut."""
+    light = luminance[..., None]
+    out = colour + light - colour @ BLEND_LUMA
+    low = out.min(-1, keepdims=True)
+    out = np.where(low < 0, light + (out - light) * light / np.maximum(light - low, 1e-9), out)
+    high = out.max(-1, keepdims=True)
+    return np.where(
+        high > 1, light + (out - light) * (1 - light) / np.maximum(high - light, 1e-9), out
+    )
+
+
+def render_claim_hero(name: str) -> Path:
+    hero_width, hero_height, wide, tall, drop = CLAIM_HEROES[name]
+    box_width, box = hero_width + 48, hero_height + 48
+    source = SOURCES["white-building"]
+    pixels = np.asarray(Image.open(source).convert("RGB"), dtype=np.float64) / 255
+    grey = pixels @ np.array([0.2126, 0.7152, 0.0722])
+    rows, columns = grey.shape
+    grey = soften(grey, CLAIM_BLUR_PX * columns / (box_width * wide), 1)
+    grey = soften(grey, CLAIM_BLUR_PX * rows / (box * tall), 0)
+    down = (np.arange(rows) + 0.5) / rows * box * tall - box * (tall - 1) * drop
+    across = ((np.arange(columns) + 0.5) / columns - 0.5) * wide * box_width / hero_width
+    # The hero's own mask fades the picture; undo it so the tint lands where
+    # it is seen.
+    at = down / box
+    mask = np.clip((at + 0.2) / 1.2 / 0.69, 0.12, 1) * np.clip((0.95 - at) / 0.32, 0.12, 1)
+    mask = mask[:, None, None]
+    shown = CLAIM_STRENGTH * mask * grey[..., None] + (1 - CLAIM_STRENGTH * mask) * CLAIM_CANVAS
+    reach = np.hypot(across[None, :] / 2.5, ((down - 24) / hero_height)[:, None])
+    tint = CLAIM_TINT * np.clip((0.64 - reach) / 0.21, 0, 1)[..., None]
+    shown = shown * (1 - tint) + with_luminance(CLAIM_BLUE, shown @ BLEND_LUMA) * tint
+    baked = np.clip((shown - (1 - mask) * CLAIM_CANVAS) / mask, 0, 1)
+    path = OUT / f"{name}.webp"
+    Image.fromarray(np.round(baked * 255).astype(np.uint8)).save(
+        path, "WEBP", quality=92, method=6
+    )
+    sidecar = {
+        "schema": "jovie.marketing-image/v1",
+        "kind": "demo-artist-art",
+        "subject": "abstract",
+        "demo": True,
+        "source": "derived",
+        "derivedFrom": str(source.relative_to(ART.parents[2])),
+        "generator": "apps/web/scripts/demo-artists/render-hero-backdrops.py",
+        "note": "Soft grey backdrop with a blue sky for the claim page hero. Blur, tint and dimming are baked in.",
+    }
+    path.with_name(f"{name}.webp.meta.json").write_text(json.dumps(sidecar, indent=2) + "\n")
+    return path
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     for name, source in SOURCES.items():
         path = render(name, source)
+        print(f"{path.relative_to(ART.parents[2])} {path.stat().st_size} B")
+    for name in CLAIM_HEROES:
+        path = render_claim_hero(name)
         print(f"{path.relative_to(ART.parents[2])} {path.stat().st_size} B")
 
 

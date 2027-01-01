@@ -9,6 +9,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useDesktopUpdateContext } from '@/components/organisms/desktop-update/DesktopUpdateProvider';
 import { renderDashboardNav } from '@/tests/utils/dashboard-nav-test-support';
+import { UpdateProbe } from '@/tests/utils/RuntimeUpdateProbe';
 import { RuntimeUpdateProvider } from './RuntimeUpdateProvider';
 
 const state = vi.hoisted(() => ({
@@ -36,6 +37,7 @@ vi.mock('@/lib/hooks/useVersionMonitor', () => ({
 function Surface({ inbox = true }: { inbox?: boolean }) {
   return (
     <RuntimeUpdateProvider>
+      {state.desktop && <UpdateProbe />}
       <main data-testid='page-content'>{inbox ? 'Inbox' : 'Chat'}</main>
     </RuntimeUpdateProvider>
   );
@@ -71,7 +73,7 @@ describe('runtime updates in the shell corner pill', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('announces an update in the corner pill, not on the shell Inbox bell', () => {
+  it('keeps the desktop update off the Inbox bell and out of the corner', () => {
     state.available = true;
     state.downloaded = true;
     const { queryByRole } = renderDashboardNav({
@@ -83,9 +85,12 @@ describe('runtime updates in the shell corner pill', () => {
       queryByRole('link', { name: /App Update Available/i })
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Restart Jovie to update' })
-    ).toBeEnabled();
-    expect(screen.getByTestId('runtime-update-pill')).toBeInTheDocument();
+      screen.queryByRole('button', { name: 'Restart Jovie to update' })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId('runtime-update-pill')).not.toBeInTheDocument();
+    expect(screen.getByTestId('runtime-update-status')).toHaveTextContent(
+      'Restart Jovie to update'
+    );
   });
 
   it('does not show a notification without a real update', () => {
@@ -103,13 +108,11 @@ describe('runtime updates in the shell corner pill', () => {
     // Same node, now with text: assistive tech announces the change.
     expect(screen.getByRole('status')).toBe(status);
     expect(status).not.toBeEmptyDOMElement();
-    expect(
-      screen.getByTestId('runtime-update-pill').getAttribute('aria-live')
-    ).toBeNull();
+    expect(screen.queryByTestId('runtime-update-pill')).not.toBeInTheDocument();
   });
-  it('renders update status outside the page content area', () => {
-    state.available = true;
-    state.downloaded = true;
+  it('renders web update status outside the page content area', () => {
+    state.desktop = false;
+    state.mismatch = true;
     render(<Surface />);
     const pill = screen.getByTestId('runtime-update-pill');
     expect(pill).toHaveClass('fixed');
@@ -191,9 +194,7 @@ describe('runtime updates in the shell corner pill', () => {
     ).toBeDisabled();
     expect(state.install).not.toHaveBeenCalled();
   });
-  it('renders the pill through the imported renderer when mounted directly', () => {
-    // Rendered with the imported testing-library render (not the Surface
-    // helper) so the provider's own pill stays executable without children.
+  it('keeps the pill off desktop even without children', () => {
     state.available = true;
     state.downloaded = true;
     renderRTL(
@@ -201,9 +202,10 @@ describe('runtime updates in the shell corner pill', () => {
         <div />
       </RuntimeUpdateProvider>
     );
-    expect(
-      screen.getByRole('button', { name: 'Restart Jovie to update' })
-    ).toBeEnabled();
+    expect(screen.queryByTestId('runtime-update-pill')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Restart Jovie to update'
+    );
   });
   it('exposes the existing browser version mismatch in the same destination', () => {
     state.desktop = false;

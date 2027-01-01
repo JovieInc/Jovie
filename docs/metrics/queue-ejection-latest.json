@@ -1,6 +1,6 @@
 {
   "schema": "jovie-queue-ejection-ledger/v1",
-  "at": "2026-12-24T15:13:38.352Z",
+  "at": "2026-12-30T15:19:57.304Z",
   "windowDays": 14,
   "threshold": {
     "minPrs": 3
@@ -17,5 +17,5 @@
   "recurringShareOfReceipts": null,
   "classes": [],
   "recurring": [],
-  "deferred": "budget-deferred: core budget below reserve (1208 remaining, reserve 1500)"
+  "deferred": "window-too-large: window too large: 65 PRs exceeds cap 60"
 }

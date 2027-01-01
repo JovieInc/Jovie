@@ -8,6 +8,8 @@ import { users } from '@/lib/db/schema/auth';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { waitlistEntries } from '@/lib/db/schema/waitlist';
 import { sendStreamEmail } from '@/lib/email/gateway';
+import { founderMode, notesOn } from '@/lib/email/lifecycle/activation';
+import type { FounderNoteDeps } from '@/lib/email/lifecycle/runner';
 import { isEmailSuppressed } from '@/lib/notifications/suppression';
 import { PRODUCTION_PUBLIC_ORIGIN } from '@/lib/outbound/claim-url';
 import { postgresRecordBackend } from '@/lib/ovie/mcp/postgres-backend';
@@ -19,6 +21,7 @@ import {
 import { buildUnsubscribeUrl } from '@/lib/recovery/email';
 import { createFounderWelcomeLedger } from './ledger';
 import { markFounderWelcomeSent } from './marker.server';
+import { type ReviewPath, reviewedNote } from './note';
 import {
   type AdmittedVisitor,
   type FounderWelcomeDeps,
@@ -149,8 +152,22 @@ export { runFounderWelcome };
 export async function founderWelcomeJob(
   now: Date = new Date()
 ): Promise<Record<string, unknown>> {
+  if (notesOn(+now)) return { replaced: true };
   const visitors = await loadAdmittedVisitors(now);
   return {
     ...(await runFounderWelcome(buildFounderWelcomeServerDeps(visitors, now))),
+  };
+}
+
+export function founderNoteDeps(): FounderNoteDeps {
+  const cards: ReviewPath = {
+    read: key => getSummerCard(summerCardId(key)),
+    file: async input => {
+      await fileSummerCard(input, new Date());
+    },
+  };
+  return {
+    ledger: createFounderWelcomeLedger(postgresRecordBackend()),
+    review: (id, facts) => reviewedNote(id, facts, founderMode, cards),
   };
 }

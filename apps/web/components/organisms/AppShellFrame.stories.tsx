@@ -120,10 +120,7 @@ export const HeaderAlignment: Story = {
       <SidebarProvider>
         <AppShellFrame
           sidebar={
-            // Icon collapsible matches the production UnifiedSidebar contract:
-            // collapsing leaves a visible icon rail rather than a 0-width mount,
-            // which is the composition the desktop titlebar geometry targets.
-            <Sidebar collapsible='icon'>
+            <Sidebar collapsible='offcanvas'>
               <div className='p-3'>Jovie</div>
             </Sidebar>
           }
@@ -237,7 +234,7 @@ function InspectorFixture({
     <SidebarProvider defaultOpen={false}>
       <AppShellFrame
         containerClassName='h-dvh'
-        sidebar={<Sidebar collapsible='icon'>Navigation</Sidebar>}
+        sidebar={<Sidebar collapsible='offcanvas'>Navigation</Sidebar>}
         header={
           <div className='flex h-(--app-shell-header-height) items-center justify-between px-3'>
             <span>Work</span>

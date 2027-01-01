@@ -78,6 +78,7 @@ describe('renderActionItem', () => {
     expect(badge).toHaveAttribute('data-slot', 'common-dropdown-badge');
     expect(badge.style.backgroundColor).toBe('rgb(124, 58, 237)');
     expect(badge.style.color).toBe('var(--color-badge-text)');
+    expect(badge.nextElementSibling).toBeNull();
   });
 
   it('renders subText with the secondary text color for contrast', () => {

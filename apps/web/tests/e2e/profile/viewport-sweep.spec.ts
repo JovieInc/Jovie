@@ -298,10 +298,17 @@ test.describe('viewport sweep: phone Home order (JOV-17936)', () => {
           violations,
           format(`${catalog.id} ${width}px`, violations)
         ).toEqual([]);
-        // The card always has a subject here (release, else the next show
-        // or tip); only a real catalog adds rows under it. Home is the top
-        // of Music, so those rows are the Music list (JOV-18075).
-        expect(geometry.card).not.toBeNull();
+        if (catalog.id === 'no-releases') {
+          expect(geometry.card).toBeNull();
+          await expect(
+            page.getByRole('button', { name: 'Home', exact: true })
+          ).toHaveCount(0);
+          await expect(
+            page.getByRole('button', { name: 'Music', exact: true })
+          ).toHaveCount(0);
+        } else {
+          expect(geometry.card).not.toBeNull();
+        }
         await expect(
           page
             .getByTestId('profile-tab-pane-listen')
@@ -356,6 +363,9 @@ test.describe('profile overflow keyboard', () => {
         const actions = dialog.getByRole('group', { name: 'Profile Actions' });
         const share = actions.getByRole('button', { name: 'Share Profile' });
         const pay = actions.getByRole('button', { name: 'Pay', exact: true });
+        const close = dialog.getByRole('button', { name: /^Close$/ });
+        await expect(close).toBeFocused();
+        await page.keyboard.press('Tab');
         await expect(share).toBeFocused();
         await page.keyboard.press('Tab');
         await expect(pay).toBeFocused();
@@ -367,6 +377,8 @@ test.describe('profile overflow keyboard', () => {
         await expect(trigger).toHaveAttribute('aria-haspopup', 'dialog');
 
         await page.keyboard.press('Space');
+        await expect(close).toBeFocused();
+        await page.keyboard.press('Tab');
         await expect(share).toBeFocused();
         await page.keyboard.press('Enter');
         await expect(

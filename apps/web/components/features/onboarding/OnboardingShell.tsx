@@ -12,6 +12,7 @@ import {
   Link as JovieLink,
 } from '@jovie/ui';
 import NextLink from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   type ReactNode,
   useCallback,
@@ -23,9 +24,7 @@ import {
 import { SidebarProvider } from '@/components/organisms/sidebar';
 import { APP_ROUTES } from '@/constants/routes';
 import { OnboardingClaimHandoffProvider } from '@/hooks/useOnboardingClaimHandoff';
-import { track } from '@/lib/analytics';
 import { publicEnv } from '@/lib/env-public';
-import { ONBOARDING_FUNNEL_EVENTS } from '@/lib/onboarding/funnel-events';
 import {
   getBrowserTurnstileHostname,
   resolveOnboardingTurnstileSiteKey,
@@ -41,6 +40,7 @@ import {
 import type { OnboardingShellProps } from './onboarding-shell-types';
 import { endsInTerminalNextStep } from './onboardingChatHelpers';
 import { useOnboardingClaim } from './useOnboardingClaim';
+import './OnboardingSaveStep.css';
 import { useOnboardingTurnstileFailOpen } from './useOnboardingTurnstileFailOpen';
 
 export { ONBOARDING_FRAME_CLASS } from './onboarding-shell-frame';
@@ -49,9 +49,29 @@ export type { OnboardingShellProps } from './onboarding-shell-types';
 const SIGN_IN_LABEL = 'Sign in';
 const ONBOARDING_SIGN_IN_URL = `${APP_ROUTES.SIGNIN}?redirect_url=${encodeURIComponent(APP_ROUTES.START)}`;
 
-export function OnboardingShell({
+// Only /waitlist has the current account's verified reservation and hold.
+function OpenHeldStep() {
+  const router = useRouter();
+  useEffect(() => {
+    router.replace(APP_ROUTES.WAITLIST);
+  }, [router]);
+  return (
+    <OnboardingStepFrame>
+      <p role='status' className='text-center'>
+        Checking your address…
+      </p>
+    </OnboardingStepFrame>
+  );
+}
+
+export function OnboardingShell(props: OnboardingShellProps) {
+  if (props.isSignedIn && props.hasSavedWaitlistRequest)
+    return <OpenHeldStep />;
+  return <SetupShell {...props} />;
+}
+
+function SetupShell({
   isSignedIn = false,
-  hasSavedWaitlistRequest = false,
   intentId,
   sessionLabel,
   starterHandoff,
@@ -85,12 +105,6 @@ export function OnboardingShell({
   const [turnstileFocusSignal, setTurnstileFocusSignal] = useState(0);
   const [turnstileResetSignal, setTurnstileResetSignal] = useState(0);
   const [claimTrigger, setClaimTrigger] = useState(0);
-
-  useEffect(() => {
-    track(ONBOARDING_FUNNEL_EVENTS.ONBOARDING_STARTED, {
-      surface: 'start_chat',
-    });
-  }, []);
 
   const [conversationStarted, setConversationStarted] = useState(false);
   // "Start Over" means nothing before there is a conversation to discard.
@@ -196,9 +210,7 @@ export function OnboardingShell({
   // to /start while the pre-navigation claim is in flight), and only this
   // claim's idempotent alreadyClaimed recovery can deliver the receipt
   // (golden-path cert 2026-10-31 pm, mobile walks m1-m3).
-  // An existing saved request is already durable: opening it for review must
-  // not replay that handoff. A new completed turn may still claim its changes.
-  // The session boundary binds this server hint to the restored account.
+
   const awaitingClaimHandoff = useMemo(
     () => resumeOwnedConversation && endsInTerminalNextStep(initialMessages),
     [resumeOwnedConversation, initialMessages]
@@ -206,7 +218,6 @@ export function OnboardingShell({
   const claimStatus = useOnboardingClaim(
     claimTrigger,
     isSignedIn &&
-      (!hasSavedWaitlistRequest || claimTrigger > 0) &&
       (!resumeOwnedConversation || awaitingClaimHandoff || claimTrigger > 0)
   );
   const isLinking =
@@ -216,11 +227,7 @@ export function OnboardingShell({
     <SidebarProvider defaultOpen={false}>
       <OnboardingClaimHandoffProvider
         onRetryClaim={retryClaim}
-        status={
-          hasSavedWaitlistRequest && claimTrigger === 0
-            ? 'waitlist-saved'
-            : claimStatus
-        }
+        status={claimStatus}
       >
         <OnboardingStepFrame
           leading={
@@ -228,8 +235,8 @@ export function OnboardingShell({
               <Button
                 type='button'
                 variant='ghost'
-                size='sm'
-                className='-ml-2.5 mt-2 shrink-0'
+                size='lg'
+                className='-ml-2.5 shrink-0'
                 onClick={back}
                 data-testid='onboarding-step-back'
               >

@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ARTIST_PROFILE_COPY } from '@/data/artistProfileCopy';
 import { ARTIST_PROFILE_SECTION_ORDER } from '@/data/artistProfilePageOrder';
+import { formatArtistProfilesHeroHeadline } from '@/lib/marketing/positioning-hero.server';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ArtistProfileLandingRoute } from './ArtistProfileLandingRoute';
 import storyMeta from './ArtistProfileLandingRoute.stories';
@@ -13,6 +14,27 @@ const pictureName = (picture: HTMLElement) =>
 beforeAll(() => import('../PaySheetPreview'));
 
 describe('ArtistProfileLandingRoute', () => {
+  it('renders canon positioning headline when positioningHero is provided', () => {
+    const positioningHero = {
+      variantId: 'v1-artist-profiles',
+      headline: formatArtistProfilesHeroHeadline(
+        'Artist profiles that turn each release into fans'
+      ),
+    };
+    render(
+      <ArtistProfileLandingRoute
+        {...storyMeta.args}
+        positioningHero={positioningHero}
+      />
+    );
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: positioningHero.headline.replace('\n', ' '),
+      })
+    ).toBeInTheDocument();
+  });
+
   it('mounts every landing section inside the artist-profiles page shell', async () => {
     const { container } = render(
       <ArtistProfileLandingRoute {...storyMeta.args} />
@@ -23,7 +45,7 @@ describe('ArtistProfileLandingRoute', () => {
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: ARTIST_PROFILE_COPY.hero.headline,
+        name: ARTIST_PROFILE_COPY.hero.headline.replace('\n', ' '),
       })
     ).toBeInTheDocument();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);

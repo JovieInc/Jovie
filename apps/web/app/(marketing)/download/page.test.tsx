@@ -87,7 +87,7 @@ describe('DownloadPage hero layout', () => {
       'macOS 13 Ventura or later',
       'Apple Silicon or Intel Mac',
       '4 GB RAM minimum, 8 GB recommended',
-      '500 MB free disk space',
+      '600 MB free disk space',
       'Internet connection required',
       'Developer ID signed and Apple notarized',
     ]);

@@ -4,14 +4,22 @@ import { z } from 'zod';
 import { recordFunnelStep } from '@/lib/analytics/signup-funnel.server';
 import { db } from '@/lib/db';
 import { notificationSubscriptions } from '@/lib/db/schema/analytics';
+import { creatorProfiles } from '@/lib/db/schema/profiles';
+import { fanConfirmed } from '@/lib/email/lifecycle/events';
 import {
   generateSubscribeConfirmToken,
   verifySubscribeConfirmToken,
 } from '@/lib/email/subscribe-confirm-token';
 import { captureError } from '@/lib/error-tracking';
+import { readArtistEmailReadyFromSettings } from '@/lib/notifications/artist-email';
 import { syncAudienceAlertState } from '@/lib/notifications/audience-alert-state';
 import { refreshAudience } from '@/lib/notifications/domain';
 import { emailOtpVerifyLimiter } from '@/lib/notifications/email-otp-limiters';
+import {
+  generateSubscriptionManagementToken,
+  SUBSCRIPTION_MANAGEMENT_COOKIE,
+  SUBSCRIPTION_MANAGEMENT_TTL_SECONDS,
+} from '@/lib/notifications/management-token';
 import { detectInAppBrowser } from '@/lib/profile/one-right-thing/visitor-signals';
 import { generalLimiter, getClientIP } from '@/lib/rate-limit';
 import { getAccountMetricCohort } from '@/lib/utils/email';
@@ -42,10 +50,11 @@ const input = z.object({
 
 function reply(
   state: 'invalid' | 'pending' | 'confirmed' | 'retry',
-  receipt?: string
+  receipt?: string,
+  details?: { already?: boolean; email?: string; canShare?: boolean }
 ) {
   return NextResponse.json(
-    { state, receipt },
+    { state, receipt, ...details },
     {
       status: state === 'invalid' ? 400 : state === 'retry' ? 503 : 200,
       headers: { 'Cache-Control': 'no-store' },
@@ -54,6 +63,12 @@ function reply(
 }
 
 export async function POST(request: NextRequest) {
+  if (
+    ['purpose', 'sec-purpose'].some(header =>
+      request.headers.get(header)?.toLowerCase().includes('prefetch')
+    )
+  )
+    return reply('retry');
   const ip = getClientIP(request);
   const limit = await generalLimiter.limit(ip);
   if (!limit.success) return createRateLimitedResponse(limit);
@@ -81,6 +96,7 @@ export async function POST(request: NextRequest) {
       .select({
         key: confirmationToken,
         email: notificationSubscriptions.email,
+        source: notificationSubscriptions.source,
         confirmedAt,
       })
       .from(notificationSubscriptions)
@@ -101,27 +117,26 @@ export async function POST(request: NextRequest) {
       row.key,
       'status'
     );
-    if (row.confirmedAt) return reply('confirmed', receipt);
+    if (row.confirmedAt) return reply('confirmed', receipt, { already: true });
     const budget = await emailOtpVerifyLimiter.limit(`${row.email}:${ip}`);
     if (!budget.success) return createRateLimitedResponse(budget);
 
+    const currentSubscription = and(
+      match,
+      eq(notificationSubscriptions.email, row.email),
+      eq(confirmationToken, row.key)
+    );
     const [updated] = await db
       .update(notificationSubscriptions)
       .set({ confirmedAt: new Date() })
-      .where(
-        and(
-          match,
-          eq(notificationSubscriptions.email, row.email),
-          eq(confirmationToken, row.key),
-          isNull(confirmedAt)
-        )
-      )
+      .where(and(currentSubscription, isNull(confirmedAt)))
       .returning({ id: subscriptionId });
     if (updated) {
       const ua = request.headers.get('user-agent') ?? '';
       await recordFunnelStep({
         funnel: 'fan_subscribe',
         step: 'confirmed',
+        ...(row.source === 'release_page' ? { surface: 'release' } : {}),
         cohort: getAccountMetricCohort(row.email),
         device: /iPhone/i.test(ua)
           ? 'iPhone'
@@ -132,15 +147,39 @@ export async function POST(request: NextRequest) {
       });
       await syncAudienceAlertState(artist, { email: row.email });
       refreshAudience(artist);
+      await fanConfirmed(artist);
     } else {
       const [current] = await db
         .select({ confirmedAt })
         .from(notificationSubscriptions)
-        .where(match)
+        .where(currentSubscription)
         .limit(1);
       if (!current?.confirmedAt) return reply('invalid');
+      return reply('confirmed', receipt, { already: true });
     }
-    return reply('confirmed', receipt);
+    // Only the request that transitioned this row proves control. Replays
+    // and read-only status checks must never mint management credentials.
+    const management = generateSubscriptionManagementToken(artist, row.email);
+    const [profile] = await db
+      .select({ settings: creatorProfiles.settings })
+      .from(creatorProfiles)
+      .where(eq(creatorProfiles.id, artist))
+      .limit(1);
+    const response = reply('confirmed', receipt, {
+      email: row.email,
+      canShare:
+        Boolean(management) &&
+        readArtistEmailReadyFromSettings(profile?.settings),
+    });
+    if (management)
+      response.cookies.set(SUBSCRIPTION_MANAGEMENT_COOKIE, management, {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: true,
+        maxAge: SUBSCRIPTION_MANAGEMENT_TTL_SECONDS,
+        path: '/',
+      });
+    return response;
   } catch (error) {
     await captureError('Fan confirmation failed', error);
     return reply('retry');

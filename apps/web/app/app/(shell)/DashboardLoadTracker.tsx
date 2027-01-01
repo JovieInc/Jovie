@@ -5,6 +5,7 @@ import { track } from '@/lib/analytics';
 import {
   consumeSignupFirstValue,
   peekSignupFirstValuePending,
+  trackSetupOnce,
 } from '@/lib/analytics/signup-funnel-client';
 import { ONBOARDING_FUNNEL_EVENTS } from '@/lib/onboarding/funnel-events';
 
@@ -29,9 +30,11 @@ function readNavigationType(): string | null {
 }
 
 export function DashboardLoadTracker({
+  held,
   pathname,
   userId,
 }: Readonly<{
+  held?: boolean;
   pathname: string | null;
   userId: string;
 }>) {
@@ -41,6 +44,8 @@ export function DashboardLoadTracker({
     // Read before consume: a pending claim marks a brand-new account's first
     // dashboard.
     const newAccount = peekSignupFirstValuePending();
+    if (newAccount)
+      trackSetupOnce({ step: 'page_shown', reason: held ? 'held' : undefined });
     consumeSignupFirstValue();
 
     const firstMountInDocument = !firstDashboardProbeStarted;
@@ -69,7 +74,7 @@ export function DashboardLoadTracker({
       cancelled = true;
       stop?.();
     };
-  }, []);
+  }, [held]);
 
   useEffect(() => {
     const trackingKey = `jovie:${ONBOARDING_FUNNEL_EVENTS.DASHBOARD_LOADED}:${userId}`;

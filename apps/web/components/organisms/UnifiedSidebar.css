@@ -9,10 +9,10 @@
 /* The desktop customer rail owns the common grid in pinned and peek modes. */
 [data-pen-sidebar] {
   --app-shell-sidebar-icon-gap: 10px;
-  /* One anchor for the global icons (JOV-16959): open, folded and contextual
-     sidebars all centre them on the folded rail's column. */
+  /* Alignment inside the open sidebar, including contextual lists. */
+  --sidebar-contextual-nav-width: calc(var(--space-10) + var(--space-3));
   --app-shell-sidebar-inset: calc(
-    (var(--sidebar-width-icon) - var(--app-shell-sidebar-icon-size)) /
+    (var(--sidebar-contextual-nav-width) - var(--app-shell-sidebar-icon-size)) /
     2
   );
   --app-shell-sidebar-label-inset: calc(
@@ -20,18 +20,18 @@
     var(--app-shell-sidebar-icon-size) +
     var(--app-shell-sidebar-icon-gap)
   );
-  --app-shell-sidebar-seam-inset: calc(var(--sidebar-width-icon) / 2);
+  --app-shell-sidebar-seam-inset: calc(var(--sidebar-contextual-nav-width) / 2);
   --sidebar-contextual-edge: calc(
-    (var(--sidebar-width-icon) - var(--space-10)) /
+    (var(--sidebar-contextual-nav-width) - var(--space-10)) /
     2
   );
   --sidebar-contextual-icon-column: calc(
-    var(--sidebar-width-icon) -
+    var(--sidebar-contextual-nav-width) -
     2 *
     var(--sidebar-contextual-edge)
   );
   --sidebar-contextual-text-start: calc(
-    var(--sidebar-width-icon) +
+    var(--sidebar-contextual-nav-width) +
     var(--space-2) -
     var(--sidebar-contextual-edge)
   );
@@ -102,7 +102,7 @@
 }
 
 [data-pen-sidebar]
-  .sidebar-pen-chat:not([aria-current="page"]):is(
+  .sidebar-pen-chat:not([data-nav-highlighted="true"]):is(
     :hover,
     [aria-busy="true"],
     [aria-expanded="true"]
@@ -133,7 +133,22 @@
   text-align: center;
 }
 
-.sidebar-pen-nav [data-nav-section="primary"],
+/* Share Search's outer edges without moving the icon or label columns. */
+[data-pen-sidebar] [data-sidebar="header"]:has(.sidebar-pen-header-bell) {
+  padding-inline-end: var(--sidebar-contextual-edge);
+}
+
+.sidebar-pen-nav {
+  padding-inline: var(--sidebar-contextual-edge);
+}
+
+.sidebar-pen-nav [data-navigation-item-id] {
+  padding-inline: calc(
+    var(--app-shell-sidebar-inset) -
+    var(--sidebar-contextual-edge)
+  );
+}
+
 .sidebar-pen-settings {
   padding-inline: var(--app-shell-sidebar-inset);
 }
@@ -169,7 +184,7 @@
 [data-pen-sidebar]
   :is(
     .sidebar-pen-entry,
-    .sidebar-pen-header-toggle button,
+    .sidebar-pen-header-toggle button:not([data-pointer-focus]),
     .sidebar-pen-header-bell a,
     .sidebar-pen-settings-search input
   ):focus-visible {
@@ -190,11 +205,7 @@
 
 .group[data-collapsible="icon"]
   [data-pen-sidebar]
-  :is(
-    .sidebar-pen-nav [data-nav-section="primary"],
-    .sidebar-pen-settings,
-    .sidebar-pen-search-row
-  ) {
+  :is(.sidebar-pen-nav, .sidebar-pen-settings, .sidebar-pen-search-row) {
   padding-inline: 0;
 }
 
@@ -273,7 +284,7 @@
 
 [data-pen-sidebar]
   [data-sidebar-contextual-rail]
-  :is(.sidebar-pen-nav [data-nav-section="primary"], .sidebar-pen-entry) {
+  :is(.sidebar-pen-nav, .sidebar-pen-entry, [data-navigation-item-id]) {
   padding-inline: 0;
 }
 
@@ -297,6 +308,16 @@
  * icon column so nothing below it moves.
  */
 [data-sidebar-search-row] :is(input, .sidebar-search-trigger) {
+  padding-inline-start: calc(
+    var(--app-shell-sidebar-label-inset) -
+    var(--sidebar-contextual-edge) -
+    1px
+  );
+}
+
+[data-sidebar-contextual-index]
+  [data-sidebar-search-row]
+  :is(input, .sidebar-search-trigger) {
   padding-inline-start: var(--sidebar-contextual-text-start);
 }
 

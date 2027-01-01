@@ -14,6 +14,9 @@ name: Summer PR No-Stall
 # (PR #28351).
 
 on:
+  pull_request_target:
+    types: [closed]
+    branches: [main]
   push:
     branches: [main]
   workflow_run:
@@ -45,14 +48,43 @@ permissions:
   actions: read
 
 concurrency:
-  group: summer-pr-no-stall-${{ (github.event_name == 'workflow_run' && format('sv-{0}', github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.id)) || 'global' }}
+  group: summer-pr-no-stall-${{ (github.event_name == 'pull_request_target' && github.run_id) || (github.event_name == 'workflow_run' && format('sv-{0}', github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.id)) || 'global' }}
   cancel-in-progress: ${{ github.event_name == 'workflow_run' }}
 
 jobs:
+  lane-room:
+    if: >-
+      github.event_name == 'pull_request_target' && github.event.action == 'closed' &&
+      !github.event.pull_request.merged && !github.event.pull_request.draft
+    concurrency:
+      group: open-pr-cap-release
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          persist-credentials: false
+          # sparse-closure: scripts/apiclient packages/api-client/providers.json
+          sparse-checkout: |
+            packages/api-client/providers.json
+            scripts/apiclient
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Wake the green draft sweep when a slot opens
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: PYTHONPATH=scripts python3 -m apiclient gh --priority merge -- api "repos/$GITHUB_REPOSITORY/dispatches" -f event_type=clock_auto_ready_green_drafts
+
   reclaim:
     name: Classify and reclaim orphans
     if: >-
-      github.event_name != 'workflow_run' ||
+      (github.event_name != 'pull_request_target' && github.event_name != 'workflow_run') ||
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'pull_request')
     runs-on: ubuntu-24.04
@@ -171,3 +203,10 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.age-token.outputs.token }}
         run: node packages/api-client/cli.ts gh --priority merge -- api "repos/${GITHUB_REPOSITORY}/dispatches" -f event_type=clock_auto_ready_green_drafts
+
+      - name: Retry one deferred branch after a merge
+        if: ${{ success() && github.event_name == 'push' }}
+        env:
+          GH_TOKEN: ${{ steps.age-token.outputs.token }}
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+        run: node scripts/summer/retry-publications.mjs

@@ -1,8 +1,10 @@
 'use client';
 
 import React from 'react';
+import type { RailMotionPhase } from './rail-motion';
 
 export type SidebarContextValue = {
+  railPhase?: RailMotionPhase;
   state: 'open' | 'closed';
   open: boolean;
   isPreview: boolean;

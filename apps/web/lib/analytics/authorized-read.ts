@@ -6,7 +6,10 @@ import {
   isAnalyticsRange,
 } from '@/lib/analytics/time-range';
 import { cacheQuery, invalidateCache } from '@/lib/db/cache';
-import { getDashboardAnalyticsForProfile } from '@/lib/db/queries/analytics';
+import {
+  getDashboardAnalyticsForProfile,
+  getProfileViewDays,
+} from '@/lib/db/queries/analytics';
 import { getCurrentUserEntitlements } from '@/lib/entitlements/server';
 import { UNVERIFIED_ENTITLEMENTS } from '@/lib/entitlements/verdict';
 import type {
@@ -14,6 +17,7 @@ import type {
   DashboardAnalyticsResponse,
   DashboardAnalyticsView,
 } from '@/types/analytics';
+import { readMeasuredDashboardCount } from './evidence-receipt';
 
 /**
  * One authorized analytics read for the dashboard API, the mobile API, and
@@ -32,6 +36,7 @@ export interface AuthorizedDashboardAnalytics {
   readonly range: AnalyticsRange;
   readonly view: DashboardAnalyticsView;
   readonly analytics: DashboardAnalyticsResponse;
+  readonly profileViewDays?: readonly number[];
 }
 
 function isView(value: string): value is DashboardAnalyticsView {
@@ -70,6 +75,7 @@ export async function readAuthorizedDashboardAnalytics(input: {
   readonly range?: string | null;
   readonly view?: string | null;
   readonly forceRefresh?: boolean;
+  readonly includeProfileViewDays?: boolean;
 }): Promise<AuthorizedDashboardAnalytics> {
   if (!input.userId) {
     throw new Error('Unauthorized');
@@ -103,6 +109,11 @@ export async function readAuthorizedDashboardAnalytics(input: {
     { ttlSeconds: ANALYTICS_CACHE_TTL_SECONDS }
   );
 
+  if (input.includeProfileViewDays && range === '7d') {
+    const days = retentionDays === null || retentionDays >= 14 ? 14 : 7;
+    const profileViewDays = await getProfileViewDays(scope, days);
+    return { range, view, analytics, profileViewDays };
+  }
   return { range, view, analytics };
 }
 
@@ -112,11 +123,14 @@ export async function readAuthorizedDashboardAnalytics(input: {
  */
 export async function readAuthorizedProfileViews(
   userId: string
-): Promise<number> {
+): Promise<number | null> {
   const read = await readAuthorizedDashboardAnalytics({
     userId,
     range: DEFAULT_RANGE,
     view: 'traffic',
   });
-  return read.analytics.profile_views ?? 0;
+  const value = readMeasuredDashboardCount(read.analytics, 'profile_views');
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+    ? value
+    : null;
 }

@@ -3,5 +3,6 @@
   "platform": "web",
   "owner": "marketing-link-analytics",
   "sources": ["apps/web/app/(marketing)/product/link-analytics/page.tsx"],
-  "viewports": ["desktop", "mobile"]
+  "viewports": ["desktop", "mobile"],
+  "design": "marketing"
 }

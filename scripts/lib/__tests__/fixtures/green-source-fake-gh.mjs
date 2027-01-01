@@ -41,7 +41,8 @@ for (let i = 0; i < args.length; i++) {
 
 function emit(text) {
   if (!jqExpr) {
-    process.stdout.write(text);
+    // Synchronous: every branch exits next, which cuts off a large async write.
+    writeFileSync(1, text);
     return;
   }
   // Match the prior bash fixture: pipe JSON through jq -r when --jq is set.
@@ -75,6 +76,14 @@ if (head === 'pr list') {
 
 if (head === 'pr checks') {
   emit(readFileSync(join(dir, 'checks.json'), 'utf8'));
+  process.exit(0);
+}
+
+if (head.startsWith('api repos/JovieInc/Jovie/') && process.env.SOURCE_PROOF) {
+  const proof = JSON.parse(process.env.SOURCE_PROOF);
+  const page = proof[args[1]];
+  if (!page) process.exit(1);
+  emitJson(page);
   process.exit(0);
 }
 
@@ -173,6 +182,25 @@ if (head === 'api graphql') {
     };
   }
   emitJson(state);
+  process.exit(0);
+}
+
+if (args[0] === 'pr' && args[1] === 'view') {
+  const n = args[2];
+  const states = JSON.parse(readFileSync(join(dir, 'states.json'), 'utf8'));
+  const pr = states[n]?.data?.repository?.pullRequest ?? {};
+  emitJson({
+    number: Number(n),
+    title: pr.title ?? '',
+    body: pr.body ?? '',
+    labels: pr.labels?.nodes ?? pr.labels ?? [],
+    headRefName: pr.headRefName ?? '',
+    author: pr.author ?? { login: '' },
+    isDraft: pr.isDraft === true,
+    state: pr.state ?? 'OPEN',
+    files: pr.files ?? [{ path: 'apps/web/lib/a.ts' }],
+    changedFiles: pr.changedFiles ?? 1,
+  });
   process.exit(0);
 }
 

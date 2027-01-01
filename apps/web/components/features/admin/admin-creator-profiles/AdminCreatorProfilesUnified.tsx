@@ -130,11 +130,6 @@ export function AdminCreatorProfilesUnified({
               genres: signatureProfile.genres,
               location: signatureProfile.location,
             },
-            socials: signatureProfile.socialLinks?.map(link => ({
-              label: link.displayText ?? link.platform,
-              url: link.url,
-              platform: link.platform,
-            })),
           })
         : null,
     [signatureProfile]
@@ -509,7 +504,7 @@ export function AdminCreatorProfilesUnified({
         >
           {() => (
             <AdminDataTable
-              rowMode='dense'
+              rowMode='compact'
               data={filteredProfiles}
               columns={columns}
               isLoading={false}

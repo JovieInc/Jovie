@@ -14,12 +14,13 @@ import {
 import { useTourDateTicketClick } from '@/hooks/useTourDateTicketClick';
 import { useUserLocation } from '@/hooks/useUserLocation';
 import { track } from '@/lib/analytics';
+import { formatEventDateParts } from '@/lib/events/date';
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
 import { cn } from '@/lib/utils';
 import { formatLocationString } from '@/lib/utils/string-utils';
 import type { Artist } from '@/types/db';
 import { ArtistNotificationsCTA } from './artist-notifications-cta/ArtistNotificationsCTA';
-import { subscriptionMutedActionClassName } from './artist-notifications-cta/shared';
+import { subscriptionMutedActionClassName } from './artist-notifications-cta/alert-actions';
 import type { NotificationSourceContext } from './artist-notifications-cta/types';
 import { ProfileDrawerShell } from './ProfileDrawerShell';
 import { formatDay, formatMonth } from './templates/profile-desktop-format';
@@ -100,28 +101,81 @@ function DateBox({
 function TourDateRow({
   artistId,
   artistHandle,
-  item,
+  date,
+  compact = false,
 }: Readonly<{
   readonly artistId: string;
   readonly artistHandle: string;
-  readonly item: TourDateWithProximity;
+  readonly date: TourDateViewModel;
+  readonly compact?: boolean;
 }>) {
   const location = formatLocationString([
-    item.date.city,
-    item.date.region,
-    !item.date.region ? item.date.country : null,
+    date.city,
+    date.region,
+    !date.region ? date.country : null,
   ]);
   const canBuyTickets =
-    Boolean(item.date.ticketUrl) &&
-    item.date.ticketStatus !== 'cancelled' &&
-    item.date.ticketStatus !== 'sold_out';
+    Boolean(date.ticketUrl) &&
+    date.ticketStatus !== 'cancelled' &&
+    date.ticketStatus !== 'sold_out';
   const handleTicketClick = useTourDateTicketClick(
     artistHandle,
-    item.date.id,
-    item.date.ticketUrl
+    date.id,
+    date.ticketUrl
   );
 
-  const cancelled = item.date.ticketStatus === 'cancelled';
+  const cancelled = date.ticketStatus === 'cancelled';
+
+  const openTickets = (event: React.MouseEvent) => {
+    track('event_click', {
+      artist_id: artistId,
+      profile_id: artistId,
+      profile_slug: artistHandle,
+      handle: artistHandle,
+      current_route_tab: 'events',
+      event_id: date.id,
+      venue_name: date.venueName,
+      target_url: date.ticketUrl,
+    });
+    handleTicketClick(event);
+  };
+
+  if (compact) {
+    const parts = formatEventDateParts(date);
+    const when = parts ? `${parts.month} ${parts.day}` : 'Soon';
+    const content = (
+      <>
+        <span className='min-w-0 flex flex-col'>
+          <span className='profile-song-row-title'>{date.venueName}</span>
+          <span className='profile-song-row-type'>{date.city}</span>
+        </span>
+        <span className='profile-song-row-year text-right'>
+          <time dateTime={date.startDate}>{when}</time>
+          {!canBuyTickets && (
+            <span className='block'>
+              {cancelled
+                ? 'Cancelled'
+                : getTicketStatusLabel(date.ticketStatus, false)}
+            </span>
+          )}
+        </span>
+      </>
+    );
+    return canBuyTickets ? (
+      <a
+        className='profile-song-row'
+        href={date.ticketUrl ?? undefined}
+        aria-label={`Tickets for ${date.venueName}, ${location} on ${when}`}
+        target='_blank'
+        rel='noopener noreferrer'
+        onClick={openTickets}
+      >
+        {content}
+      </a>
+    ) : (
+      <div className='profile-song-row'>{content}</div>
+    );
+  }
 
   return (
     <div
@@ -135,8 +189,8 @@ function TourDateRow({
       )}
     >
       <DateBox
-        date={item.date.startDate}
-        timezone={item.date.timezone}
+        date={date.startDate}
+        timezone={date.timezone}
         featured={false}
         muted={cancelled}
       />
@@ -148,7 +202,7 @@ function TourDateRow({
             cancelled ? 'text-on-media/52' : 'text-(--color-text-tooltip)'
           )}
         >
-          {item.date.venueName}
+          {date.venueName}
         </p>
         <p className='mt-0.5 min-w-0 truncate text-xs font-medium tracking-tight text-on-media/52'>
           {location}
@@ -157,44 +211,55 @@ function TourDateRow({
 
       {canBuyTickets ? (
         <a
-          href={item.date.ticketUrl ?? undefined}
+          href={date.ticketUrl ?? undefined}
           // JOV-4429: unique accessible name per date — a shared ticketing
           // URL would otherwise render as a duplicate "Tickets" CTA cluster.
-          aria-label={`Tickets for ${item.date.venueName}, ${location} on ${formatMonth(item.date.startDate, item.date.timezone)} ${formatDay(item.date.startDate, item.date.timezone)}`}
-          onClick={event => {
-            track('event_click', {
-              artist_id: artistId,
-              profile_id: artistId,
-              profile_slug: artistHandle,
-              handle: artistHandle,
-              current_route_tab: 'events',
-              event_id: item.date.id,
-              venue_name: item.date.venueName,
-              target_url: item.date.ticketUrl,
-            });
-            handleTicketClick(event);
-          }}
+          aria-label={`Tickets for ${date.venueName}, ${location} on ${formatMonth(date.startDate, date.timezone)} ${formatDay(date.startDate, date.timezone)}`}
+          onClick={openTickets}
           target='_blank'
           rel='noopener noreferrer'
           className={cn(
             'inline-flex min-h-11 shrink-0 items-center rounded-xl border px-3 text-xs font-semibold tracking-tight transition-[border-color,background-color,opacity] duration-subtle hover:opacity-90',
-            getTicketStatusClassName(item.date.ticketStatus, canBuyTickets)
+            getTicketStatusClassName(date.ticketStatus, canBuyTickets)
           )}
         >
-          {getTicketStatusLabel(item.date.ticketStatus, canBuyTickets)}
+          {getTicketStatusLabel(date.ticketStatus, canBuyTickets)}
         </a>
       ) : (
         // No ticket target: plain muted meta text — a non-interactive span
         // must never wear button chrome.
         <span className='shrink-0 text-xs font-medium text-on-media/52'>
-          {getTicketStatusLabel(item.date.ticketStatus, canBuyTickets)}
+          {getTicketStatusLabel(date.ticketStatus, canBuyTickets)}
         </span>
       )}
     </div>
   );
 }
 
-export const EVENT_ALERTS_LABEL = 'Turn on event alerts';
+export function ProfileEventRows({
+  artist,
+  tourDates,
+}: Readonly<{ artist: Artist; tourDates: readonly TourDateViewModel[] }>) {
+  return (
+    <div data-testid='profile-primary-tab-tour'>
+      <div data-testid='profile-event-rows' className='profile-song-rows'>
+        {[...tourDates]
+          .sort((a, b) => Date.parse(a.startDate) - Date.parse(b.startDate))
+          .map(date => (
+            <TourDateRow
+              key={date.id}
+              compact
+              artistId={artist.id}
+              artistHandle={artist.handle}
+              date={date}
+            />
+          ))}
+      </div>
+    </div>
+  );
+}
+
+export const EVENT_ALERTS_LABEL = 'Get Alerts';
 
 const EVENT_ALERTS_TRIGGER_CLASS_NAME = `${subscriptionMutedActionClassName} profile-glass-pill profile-glass-pill--flat w-full justify-center gap-1.5 text-mid font-medium`;
 
@@ -233,7 +298,7 @@ export function TourEventAlertsAction({
       source={sourceContext.ctaLocation}
       sourceContext={sourceContext}
       triggerLabel={EVENT_ALERTS_LABEL}
-      // Canonical Button owns the 28px control and 44px touch floor; the flat
+      // Canonical Button owns the 32px control and 44px touch floor; the flat
       // glass pill matches the identity header's Get updates action.
       triggerClassName={EVENT_ALERTS_TRIGGER_CLASS_NAME}
       presentation='overlay'
@@ -306,7 +371,7 @@ function TourDatesContent({
                 key={item.date.id}
                 artistId={artist.id}
                 artistHandle={artist.handle}
-                item={item}
+                date={item.date}
               />
             ))}
           </div>

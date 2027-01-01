@@ -15,6 +15,7 @@ import {
   MENU_SEARCH_HEADER_BASE,
   MENU_SEARCH_ICON_BASE,
   MENU_SEARCH_INPUT_BASE,
+  MENU_TOUCH_TARGET_BASE,
   subMenuContentClasses,
 } from '../lib/dropdown-styles';
 import { cn } from '../lib/utils';
@@ -42,11 +43,16 @@ import {
   isSeparator,
   isSubmenu,
 } from './common-dropdown-types';
-import { filterItems, menuNeedsSearch } from './common-dropdown-utils';
+import {
+  filterItems,
+  menuHasSelection,
+  menuNeedsSearch,
+} from './common-dropdown-utils';
 
 export type MenuPrimitiveKind = 'dropdown' | 'context';
 
 export interface MenuRenderContext {
+  readonly reserveCheck?: boolean;
   readonly kind: MenuPrimitiveKind;
   readonly itemBase: string;
   readonly disablePortal: boolean;
@@ -190,7 +196,8 @@ export function SearchableContent({
             }}
             className={cn(
               MENU_SEARCH_CLEAR_BUTTON_BASE,
-              'overflow-visible before:absolute before:left-1/2 before:top-1/2 before:h-11 before:w-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-[""]'
+              MENU_TOUCH_TARGET_BASE,
+              'overflow-visible before:w-11 before:content-[""]'
             )}
             data-slot='common-dropdown-search-clear'
             aria-label='Clear search'
@@ -314,6 +321,10 @@ function CommonDropdownSubmenuRenderer({
   readonly item: CommonDropdownSubmenu;
   readonly context: MenuRenderContext;
 }) {
+  const submenuContext = {
+    ...context,
+    reserveCheck: menuHasSelection(item.items),
+  };
   const searchable = item.searchable || menuNeedsSearch(item.items);
   const submenuGroup = React.useContext(SubmenuGroupContext);
   const [localOpen, setLocalOpen] = React.useState(false);
@@ -425,7 +436,7 @@ function CommonDropdownSubmenuRenderer({
         items: filteredItems,
         emptyMessage: item.emptyMessage ?? 'No items found',
         renderItems: itemsToRender =>
-          itemsToRender.map(child => renderItem(child, context)),
+          itemsToRender.map(child => renderItem(child, submenuContext)),
       })}
     </SubContent>
   );

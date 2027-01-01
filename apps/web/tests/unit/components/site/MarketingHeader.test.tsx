@@ -55,8 +55,7 @@ describe('MarketingHeader', () => {
     const logoLink = screen.getByTestId('site-logo-link');
     expect(logoLink).toHaveAttribute('href', '/');
     expect(logoLink.querySelector('[data-brand-mark-size]')).toBeNull();
-    expect(logoLink.querySelectorAll('svg')).toHaveLength(1);
-    expect(logoLink.querySelector('svg')).toHaveClass('h-6');
+    expect(logoLink.querySelectorAll('.jovie-wordmark')).toHaveLength(1);
   });
 
   it('keeps the ordinary header mark at its existing 20px size', () => {
@@ -77,10 +76,12 @@ describe('MarketingHeader', () => {
       render(<MarketingHeader variant={variant} />);
 
       const logo = screen.getByTestId('site-logo-link');
-      expect(logo.querySelectorAll('svg')).toHaveLength(1);
-      expect(logo.querySelectorAll('svg > path')).toHaveLength(5);
+      // The landing header's name can fold; the others are the static drawing.
+      expect(
+        logo.querySelectorAll('.jovie-wordmark, [data-wordmark-master]')
+      ).toHaveLength(1);
       expect(logo.querySelector('[data-brand-mark-size]')).toBeNull();
-      expect(logo.textContent).toBe('');
+      expect(logo).not.toHaveTextContent('Jovie');
     }
   );
 
@@ -169,9 +170,9 @@ describe('MarketingHeader', () => {
     expect(screen.queryByRole('link', { name: 'About' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'For Artists' })).toBeNull();
     // One audience page so far: a plain link, not a caret over a single item.
-    expect(screen.getByRole('link', { name: 'Customers' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Artists' })).toHaveAttribute(
       'href',
-      '/solutions/artists'
+      '/artist-profiles'
     );
     expect(screen.queryByRole('button', { name: /For/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Tools/ })).toBeNull();
@@ -200,11 +201,9 @@ describe('MarketingHeader', () => {
     });
 
     // LogoLink is the home control; do not duplicate "Jovie" in the nav (JOV-14240).
-    expect(navItems).toEqual(['Customers', 'Product', 'Pricing']);
+    expect(navItems).toEqual(['Artists', 'Product', 'Pricing']);
     expect(
-      screen
-        .getByTestId('site-logo-link')
-        .querySelector('[data-wordmark-master]')
+      screen.getByTestId('site-logo-link').querySelector('.jovie-wordmark')
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Tools/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Features/ })).toBeNull();
@@ -215,8 +214,8 @@ describe('MarketingHeader', () => {
     render(<MarketingHeader />);
 
     expect(screen.queryByRole('button', { name: /Customers/ })).toBeNull();
-    const link = screen.getByRole('link', { name: 'Customers' });
-    expect(link).toHaveAttribute('href', '/solutions/artists');
+    const link = screen.getByRole('link', { name: 'Artists' });
+    expect(link).toHaveAttribute('href', '/artist-profiles');
     expect(link.querySelector('svg')).toBeNull();
     expect(
       document.getElementById('marketing-header-flyout-customers')
@@ -377,7 +376,7 @@ describe('MarketingHeader', () => {
     );
   });
 
-  it('hides inline glass auth on mobile when a mobile nav is present', () => {
+  it('keeps glass actions in the desktop bar and the open phone menu', () => {
     render(
       <HeaderNav
         authMode='public-static'
@@ -395,6 +394,13 @@ describe('MarketingHeader', () => {
     ).toHaveClass('hidden', 'lg:flex');
 
     fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+    for (const variant of ['ghost', 'primary']) {
+      expect(
+        document.querySelectorAll(
+          `[data-size="marketing-header"][data-variant="${variant}"]`
+        )
+      ).toHaveLength(2);
+    }
     expect(
       screen.getByRole('dialog', { name: 'Mobile Navigation' })
     ).toHaveStyle({

@@ -8,6 +8,8 @@ import {
   OnboardingMusicStep,
 } from './OnboardingMusicStep';
 
+const signOut = vi.hoisted(() => vi.fn());
+vi.mock('@/hooks/useJovieAuth', () => ({ signOut }));
 const release = (
   id: string,
   artworkUrl: string | null = `https://i/${id}`
@@ -81,6 +83,8 @@ describe('OnboardingMusicStep', () => {
   });
 
   it('asks one question over the artist’s own covers', async () => {
+    const analytics = await import('@/lib/analytics/signup-funnel-client');
+    const setup = vi.spyOn(analytics, 'trackSetupOnce');
     const onConfirm = vi.fn();
     const onReject = vi.fn();
     const { container } = render(
@@ -99,6 +103,11 @@ describe('OnboardingMusicStep', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Not me' }));
     expect(onConfirm).toHaveBeenCalledOnce();
     expect(onReject).toHaveBeenCalledOnce();
+    expect(setup).toHaveBeenCalledWith({
+      step: 'catalog_preview',
+      reason: 'not_me',
+    });
+    setup.mockRestore();
     await expectNoA11yViolations(container);
   });
 
@@ -120,6 +129,7 @@ describe('OnboardingMusicStep', () => {
     const { container } = render(
       <OnboardingMusicStep {...base} artist={{ ...ARTIST, catalog: null }} />
     );
+    expect(container.querySelector('[data-catalog-releases]')).toBeNull();
     expect(screen.queryByRole('list')).toBeNull();
     expect(screen.getByRole('status').textContent).toBe('Ivo Lindqvist');
     expect(
@@ -131,6 +141,7 @@ describe('OnboardingMusicStep', () => {
   it('holds both answers while Spotify is read and says when it is slow', () => {
     vi.useFakeTimers();
     render(<OnboardingMusicStep {...base} artist={null} loading />);
+    expect(document.querySelectorAll('.skeleton')).toHaveLength(5);
     expect(screen.getByRole('status')).toHaveTextContent('Finding your music');
     expect(screen.getByRole('button', { name: 'That’s Me' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Not me' })).toBeDisabled();
@@ -140,11 +151,45 @@ describe('OnboardingMusicStep', () => {
     );
   });
 
+  it('switches accounts and returns with the exact artist link', async () => {
+    const id = 'FictionalSun0000000001';
+    render(
+      <OnboardingMusicStep
+        {...base}
+        artist={{ ...base.artist, id }}
+        signInHref={null}
+        conflict='Already on Jovie.'
+      />
+    );
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Switch Account' })
+    );
+    await vi.waitFor(() => expect(signOut).toHaveBeenCalledOnce());
+    const signin = new URL(
+      signOut.mock.calls[0][0].redirectUrl,
+      location.origin
+    );
+    expect(signin.pathname).toBe('/signin');
+    const back = new URL(
+      signin.searchParams.get('redirect_url') ?? '',
+      location.origin
+    );
+    expect(back.pathname).toBe('/start');
+    expect(back.searchParams.get('starter_prompt')).toBe(
+      'https://open.spotify.com/artist/' + id
+    );
+    expect(back.searchParams.get('spotify_url')).toBe(
+      back.searchParams.get('starter_prompt')
+    );
+  });
+
   it('explains a claimed artist and offers no way to take it', async () => {
     const { container, rerender } = render(
       <OnboardingMusicStep {...base} conflict='Already on Jovie.' />
     );
-    expect(screen.getByRole('alert')).toHaveTextContent('Already on Jovie.');
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Ivo Lindqvist is already on Jovie'
+    );
     expect(screen.queryByRole('button', { name: 'That’s Me' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Sign In' })).toHaveAttribute(
       'href',
@@ -160,5 +205,8 @@ describe('OnboardingMusicStep', () => {
       />
     );
     expect(screen.queryByRole('link', { name: 'Sign In' })).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Switch Account' })
+    ).toBeEnabled();
   });
 });

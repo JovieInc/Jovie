@@ -1,12 +1,11 @@
 import type { ReleaseWithProviders } from '@/lib/discography/queries';
+import { catalogReleaseStatus } from '@/lib/discography/release-phase';
 import type { ProviderKey, ReleaseViewModel } from '@/lib/discography/types';
 import { buildSmartLinkPath } from '@/lib/discography/utils';
 import { VIDEO_PROVIDER_KEYS } from '@/lib/discography/video-providers';
 import { mapProviderLinksToViewModel } from '@/lib/discography/view-models';
 import { getCanvasStatusFromMetadata } from '@/lib/services/canvas/service';
 import { toISOStringOrNull } from '@/lib/utils/date';
-
-type ReleaseStatusValue = 'draft' | 'scheduled' | 'released';
 
 function extractGenres(metadata: Record<string, unknown> | null): string[] {
   if (!metadata) return [];
@@ -35,14 +34,15 @@ export function mapReleaseToViewModel(
   profileHandle: string
 ): ReleaseViewModel {
   const slug = release.slug;
+  const releaseDate = toISOStringOrNull(release.releaseDate) ?? undefined;
 
   return {
     profileId,
     id: release.id,
     title: release.title,
     artistNames: release.artistNames,
-    releaseDate: toISOStringOrNull(release.releaseDate) ?? undefined,
-    status: (release.status as ReleaseStatusValue) ?? 'released',
+    releaseDate,
+    status: catalogReleaseStatus(release.status, releaseDate),
     sourceType:
       release.sourceType === 'manual' ||
       release.sourceType === 'admin' ||
@@ -55,8 +55,13 @@ export function mapReleaseToViewModel(
     slug,
     smartLinkPath: buildSmartLinkPath(profileHandle, slug),
     spotifyPopularity: release.spotifyPopularity,
+    discoveryPending: release.discoveryPending,
     providers: mapProviderLinksToViewModel({
-      providerLinks: release.providerLinks,
+      providerLinks: release.providerLinks.filter(
+        link =>
+          link.sourceType === 'manual' ||
+          link.metadata?.discoveredFrom !== 'search_fallback'
+      ),
       profileHandle,
       slug,
     }),

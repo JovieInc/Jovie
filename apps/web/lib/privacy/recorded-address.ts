@@ -21,6 +21,7 @@ export const RECORDED_ROUTES: Readonly<Record<string, 'redact' | 'keep'>> = {
   '/claim/[token]': 'redact',
   '/claim/agent/[draftId]': 'redact',
   '/claim/start': 'keep',
+  '/claim/why': 'keep',
   '/content-preview/[versionId]': 'redact',
   '/drop/[token]': 'redact',
   '/engineering/preview/[slug]': 'redact',
@@ -33,6 +34,7 @@ export const RECORDED_ROUTES: Readonly<Record<string, 'redact' | 'keep'>> = {
   '/l/[code]/claim': 'redact',
   '/out/[id]': 'redact',
   '/p/[token]': 'redact',
+  '/playlists/draft/[token]': 'redact',
   '/s/[code]': 'redact',
   '/v/[token]': 'redact',
 

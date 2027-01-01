@@ -195,6 +195,11 @@ describe('replayUnprocessedStripeWebhooks events with no owner here (JOV-14727)'
           reconciliation_status: 'needs_reconciliation',
           reconciliation_reason: 'owner_not_found',
         });
+        const later = await replayUnprocessedStripeWebhooks(
+          new Date(now.getTime() + 24 * 60 * 60_000)
+        );
+        expect(later.needsReconciliation).toHaveLength(1);
+        expect(mockCaptureCriticalError).toHaveBeenCalledOnce();
       } finally {
         fixture.close();
       }

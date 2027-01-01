@@ -13,6 +13,7 @@ import { captureError, captureWarning } from '@/lib/error-tracking';
 import { buildLeadBuildHold } from '@/lib/leads/lead-build-hold';
 import { mergeProfileTheme } from '@/lib/profile/profile-theme';
 import { buildThemeWithProfileAccent } from '@/lib/profile/profile-theme.server';
+import { publicationForEdit } from '@/lib/profile/publication-for-edit';
 import { getRedis } from '@/lib/redis';
 import { logger } from '@/lib/utils/logger';
 import type { ProfileData, ProfileUpdateData } from './types';
@@ -26,10 +27,20 @@ const VIEW_COUNT_TTL_SECONDS = 3600;
 
 async function applyProfileUpdate(
   whereClause: SQL,
-  updates: ProfileUpdateData
+  { isPublic, ...updates }: ProfileUpdateData,
+  publish = isPublic === true
 ): Promise<ProfileData | null> {
   const [existingProfile] = await db
     .select({
+      userId: creatorProfiles.userId,
+      spotifyId: creatorProfiles.spotifyId,
+      displayName: creatorProfiles.displayName,
+      creatorType: creatorProfiles.creatorType,
+      spotifyFollowers: creatorProfiles.spotifyFollowers,
+      isPublic: creatorProfiles.isPublic,
+      id: creatorProfiles.id,
+      settings: creatorProfiles.settings,
+      ownerPublicationChoice: creatorProfiles.ownerPublicationChoice,
       avatarUrl: creatorProfiles.avatarUrl,
       theme: creatorProfiles.theme,
       usernameNormalized: creatorProfiles.usernameNormalized,
@@ -38,6 +49,15 @@ async function applyProfileUpdate(
     .where(whereClause)
     .limit(1);
 
+  if (!existingProfile) return null;
+  const visibility = {
+    ...(isPublic === false ? { isPublic: false } : {}),
+    ...(await publicationForEdit({
+      current: existingProfile,
+      displayName: updates.displayName,
+      editOnly: !publish,
+    })),
+  };
   const mergedTheme =
     updates.theme &&
     typeof updates.theme === 'object' &&
@@ -56,10 +76,15 @@ async function applyProfileUpdate(
     .update(creatorProfiles)
     .set({
       ...updates,
+      ...visibility,
       ...(finalTheme === undefined ? {} : { theme: finalTheme }),
       updatedAt: new Date(),
     })
-    .where(whereClause)
+    .where(
+      publish
+        ? and(whereClause, eq(creatorProfiles.id, existingProfile.id))
+        : whereClause
+    )
     .returning();
 
   if (updated?.usernameNormalized) {
@@ -369,10 +394,13 @@ export async function publishProfile(
   displayName: string,
   bio?: string
 ): Promise<ProfileData | null> {
-  return updateProfileById(profileId, {
-    displayName,
-    bio,
-    isPublic: true,
-    onboardingCompletedAt: new Date(),
-  });
+  return applyProfileUpdate(
+    eq(creatorProfiles.id, profileId),
+    {
+      displayName,
+      bio,
+      onboardingCompletedAt: new Date(),
+    },
+    true
+  );
 }

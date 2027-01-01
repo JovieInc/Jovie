@@ -1,19 +1,59 @@
 {
   "schema": "jovie-review-escapes/v1",
   "windowDays": 30,
-  "mergedPrs": 808,
-  "escapedPrs": 7,
-  "escapeRate": 0.0087,
+  "mergedPrs": 903,
+  "escapedPrs": 10,
+  "escapeRate": 0.0111,
   "byLayer": {
     "preflight": 0,
     "unit_test": 0,
-    "ci_guard": 6,
-    "risk_tier_review": 3,
+    "ci_guard": 8,
+    "risk_tier_review": 2,
     "production_cert": 0
   },
   "guardRate": 1,
   "unguarded": [],
   "escapes": [
+    {
+      "originPr": 30012,
+      "fixPr": 30017,
+      "kind": "fix",
+      "hours": 0.4,
+      "layer": "risk_tier_review",
+      "guardAdded": true
+    },
+    {
+      "originPr": 30014,
+      "fixPr": 30021,
+      "kind": "fix",
+      "hours": 4.8,
+      "layer": "ci_guard",
+      "guardAdded": true
+    },
+    {
+      "originPr": 29973,
+      "fixPr": 30021,
+      "kind": "fix",
+      "hours": 3.7,
+      "layer": "ci_guard",
+      "guardAdded": true
+    },
+    {
+      "originPr": 29741,
+      "fixPr": 29814,
+      "kind": "fix",
+      "hours": 13.5,
+      "layer": "ci_guard",
+      "guardAdded": true
+    },
+    {
+      "originPr": 29730,
+      "fixPr": 29721,
+      "kind": "fix",
+      "hours": 1.2,
+      "layer": "ci_guard",
+      "guardAdded": true
+    },
     {
       "originPr": 29537,
       "fixPr": 29651,
@@ -53,39 +93,7 @@
       "hours": 2.1,
       "layer": "ci_guard",
       "guardAdded": true
-    },
-    {
-      "originPr": 27154,
-      "fixPr": 27159,
-      "kind": "fix",
-      "hours": 1.4,
-      "layer": "ci_guard",
-      "guardAdded": true
-    },
-    {
-      "originPr": 27154,
-      "fixPr": 27172,
-      "kind": "fix",
-      "hours": 1.4,
-      "layer": "risk_tier_review",
-      "guardAdded": true
-    },
-    {
-      "originPr": 27154,
-      "fixPr": 27168,
-      "kind": "fix",
-      "hours": 0.6,
-      "layer": "risk_tier_review",
-      "guardAdded": true
-    },
-    {
-      "originPr": 27106,
-      "fixPr": 27145,
-      "kind": "fix",
-      "hours": 2.6,
-      "layer": "ci_guard",
-      "guardAdded": true
     }
   ],
-  "generatedAt": "2026-12-24T15:03:09.821Z"
+  "generatedAt": "2026-12-30T15:08:32.111Z"
 }

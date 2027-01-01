@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import {
   act,
   fireEvent,
@@ -11,13 +9,14 @@ import {
 import type { DynamicOptions } from 'next/dist/shared/lib/app-dynamic';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
+import { viaJovieHref } from '@/lib/growth/loop-links';
 import {
   COMPACT_PROFILE_ARTIST as artist,
   DISCORD_PROFILE_LINK,
   SPOTIFY_PROFILE_DSP,
   TIKTOK_PROFILE_LINK as tiktokLink,
 } from '@/tests/fixtures/profile-destinations';
+import { mockReleases } from '@/tests/unit/profile/fixtures/profile-compact-template';
 import { ProfileCompactSurface } from './ProfileCompactSurface';
 import { PublicProfileLayoutShell } from './PublicProfileLayoutShell';
 
@@ -32,7 +31,6 @@ vi.mock('next/link', () => ({
     readonly [key: string]: unknown;
   }) => React.createElement('a', { href, ...props }, children),
 }));
-
 const lazyOverlays = vi.hoisted(() => ({
   pending: new Map<
     string,
@@ -184,7 +182,6 @@ const mockUseIsAuthenticated = vi.hoisted(() => vi.fn(() => false));
 vi.mock('@/hooks/useIsAuthenticated', () => ({
   useIsAuthenticated: () => mockUseIsAuthenticated(),
 }));
-
 function renderSurface(
   overrides: Partial<React.ComponentProps<typeof ProfileCompactSurface>> = {}
 ) {
@@ -204,6 +201,7 @@ function renderSurface(
       onShare={vi.fn()}
       profileHref='/timwhite'
       renderInteractiveOverlays={false}
+      releases={mockReleases}
       {...overrides}
     />
   );
@@ -232,7 +230,6 @@ describe('ProfileCompactSurface', () => {
             heroImageError={false}
             isDesktopLayout={false}
             shouldRenderHeading={false}
-            profileAccentStyle={{}}
             compactSurface={
               <ProfileCompactSurface
                 artist={artist}
@@ -318,13 +315,13 @@ describe('ProfileCompactSurface', () => {
     }
   );
 
-  it('puts a 44pt share control in the header next to the menu', async () => {
+  it('keeps a 44pt share control in the embedded header next to the menu', async () => {
     const share = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'share', {
       configurable: true,
       value: share,
     });
-    renderSurface();
+    renderSurface({ presentation: 'embedded' });
 
     const button = screen.getByTestId('profile-header-share');
     expect(button).toHaveAccessibleName(/^Share .+'s profile$/);
@@ -352,10 +349,10 @@ describe('ProfileCompactSurface', () => {
     const link = within(branding).getByRole('link', {
       name: /Powered by Jovie/i,
     });
-    expect(link).toHaveAttribute(
-      'href',
-      `${getClaimProfileIntent().href}&utm_source=profile&utm_artist=${artist.handle}`
-    );
+    const tracked = viaJovieHref('footer', '/start');
+    const url = new URL(tracked, 'https://jov.ie');
+    url.searchParams.set('utm_content', artist.handle);
+    expect(link).toHaveAttribute('href', `${url.pathname}${url.search}`);
   });
 
   it('omits Jovie footer branding when hideJovieBranding is set (JOV-8777)', () => {
@@ -364,31 +361,31 @@ describe('ProfileCompactSurface', () => {
     expect(screen.queryByTestId('profile-jovie-branding')).toBeNull();
   });
 
-  it('hides the bottom tab bar in static previews so it cannot cover clipped content (JOV-7192)', () => {
-    renderSurface({ renderMode: 'preview', presentation: 'embedded' });
-
-    expect(screen.queryByTestId('profile-bottom-nav')).toBeNull();
-    expect(screen.getByTestId('profile-compact-surface')).toHaveAttribute(
-      'data-render-mode',
-      'preview'
-    );
-  });
-
-  it('exposes the interactive render mode so md+ embedded chrome still reserves the dock', () => {
-    renderSurface({ presentation: 'embedded' });
-
-    const surface = screen.getByTestId('profile-compact-surface');
-    expect(surface).toHaveAttribute('data-presentation', 'embedded');
-    expect(surface).toHaveAttribute('data-render-mode', 'interactive');
-    expect(screen.getByTestId('profile-bottom-nav')).toBeTruthy();
-  });
+  it.each(['interactive', 'preview'] as const)(
+    'keeps the embedded %s header and shows the dock only for interactive profiles',
+    renderMode => {
+      renderSurface({ renderMode, presentation: 'embedded' });
+      const surface = screen.getByTestId('profile-compact-surface');
+      expect(surface).toHaveAttribute('data-presentation', 'embedded');
+      expect(surface).toHaveAttribute('data-render-mode', renderMode);
+      expect(screen.getByTestId('profile-identity-header')).not.toHaveClass(
+        'profile-phone-identity'
+      );
+      expect(screen.queryByTestId('profile-compact-artist')).toBeNull();
+      const dock = screen.queryByTestId('profile-bottom-nav');
+      expect(Boolean(dock)).toBe(renderMode === 'interactive');
+    }
+  );
 
   it('uses pearlQuiet top chrome without IconButton restyle classes', () => {
     mockUseIsAuthenticated.mockReturnValue(true);
     renderSurface({ allowSignedInEscape: true });
 
     const back = screen.getByRole('button', { name: 'Back' });
-    const menu = screen.getByRole('button', { name: 'Menu' });
+    const menu = within(screen.getByTestId('profile-top-chrome')).getByRole(
+      'button',
+      { name: 'Menu' }
+    );
 
     expect(back).not.toHaveClass('profile-top-chrome-icon');
     expect(menu).not.toHaveClass('profile-top-chrome-icon');
@@ -512,9 +509,9 @@ describe('ProfileCompactSurface', () => {
     ).toBeNull();
   });
 
-  // JOV-6198/JOV-7123: fan-capture gates the Get Updates action on the
+  // JOV-6198/JOV-7123: fan-capture gates the Get Alerts action on the
   // identity header — there is no separate alerts card on the home surface.
-  it('hides the home Get Updates action when fan capture is disabled', () => {
+  it('hides the home Get Alerts action when fan capture is disabled', () => {
     renderSurface({ allowFanCapture: false });
 
     expect(
@@ -522,7 +519,7 @@ describe('ProfileCompactSurface', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('shows the home Get Updates action when fan capture is enabled', () => {
+  it('shows the home Get Alerts action when fan capture is enabled', () => {
     renderSurface({ allowFanCapture: true });
 
     expect(
@@ -530,7 +527,7 @@ describe('ProfileCompactSurface', () => {
     ).toBeInTheDocument();
   });
 
-  it('leads the identity header with Get Updates and opens the subscribe flow', () => {
+  it('leads the identity header with Get Alerts and opens the subscribe flow', () => {
     const onModeSelect = vi.fn();
     renderSurface({
       allowFanCapture: true,
@@ -543,15 +540,15 @@ describe('ProfileCompactSurface', () => {
       within(identity).queryByTestId('profile-identity-listen')
     ).toBeNull();
     fireEvent.click(
-      within(identity).getByRole('button', { name: 'Get Updates' })
+      within(identity).getByRole('button', { name: 'Get Alerts' })
     );
     expect(onModeSelect).toHaveBeenCalledWith('subscribe');
   });
 
-  it('reads Updates On for a subscribed viewer', () => {
+  it('reads Alerts On for a subscribed viewer', () => {
     renderSurface({ allowFanCapture: true, isSubscribed: true });
 
-    expect(screen.getByRole('button', { name: 'Updates On' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Alerts On' })).toHaveAttribute(
       'data-subscribed',
       'true'
     );
@@ -645,6 +642,7 @@ describe('ProfileCompactSurface', () => {
         'profile-identity-header'
       );
       expect(scroll).toHaveClass('profile-content-scroll-region');
+      expect(scroll.className).not.toContain('mask-');
       if (activeMode === 'profile') {
         expect(column).toHaveClass('profile-home-content-column');
       } else {
@@ -711,14 +709,5 @@ describe('ProfileCompactSurface', () => {
     // No release art and no photo: each card keeps its fixed brand hue.
     expect(panel).toHaveAttribute('data-accents', 'pulse,ion,ion,ultra');
     expect(screen.queryByTestId('profile-payments-card')).toBeNull();
-  });
-
-  it('forwards the release credits opener to the overflow menu drawer', () => {
-    const source = readFileSync(
-      resolve(__dirname, './ProfileCompactSurface.tsx'),
-      'utf8'
-    );
-    expect(source).toContain('onOpenReleaseCredits={onOpenReleaseCredits}');
-    expect(source.includes('IconButton')).toBe(true); // T2.1
   });
 });

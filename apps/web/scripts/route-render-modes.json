@@ -2,6 +2,14 @@
   "$comment": "Render mode and prerendered HTML bytes per route, from the CI mock-env build's prerender-manifest.json. Enforced by scripts/route-render-modes.mjs after the build in source-validation.yml (Exact-head Coverage) and ci.yml (Build + Layout). Entry: static | isr:<seconds> | param-prerender[:<seconds>] | dynamic, then html=<bytes> for a static or ISR page. A route may not lose cacheability, its HTML may not grow past recorded bytes plus max(5%, 4096 B), and a route with no entry fails closed. Written by `node apps/web/scripts/route-render-modes.mjs --next-dir apps/web/.next --write`, which adds, removes and tightens and never records a loss, or by `--admit-dynamic` / `--admit-from-log`, which inserts only a missing dynamic entry the check already named on an allowed prefix; an intended loss is a hand edit plus an unexpired overrides[route] entry (owner, reason, issue, removalCondition, evidence, expiresOn). First snapshot 2026-11-12 from main 0b82835e: 93 static, 2 isr, 19 param-prerender, 169 dynamic. The build must set CI=true like the workflows do: the /renders fixture routes are admitted only then, and they 404 as small static pages otherwise.",
   "schema": "jovie.route-render-modes/v1",
   "overrides": {
+    "/claim/why": {
+      "owner": "@itstimwhite",
+      "reason": "The profile query selects a public artist only after checking current ownership, visibility and Spotify identity. A cached response could show a private or already claimed artist.",
+      "issue": "JOV-18186",
+      "removalCondition": "Remove when the generic story can prerender separately from the request-specific artist check without serving a stale claim target.",
+      "evidence": "https://github.com/JovieInc/Jovie/actions/runs/52082599324/job/161043172693 measured a dynamic route. apps/web/app/claim/why/page.test.tsx checks the generic fallback and the eligible profile.",
+      "expiresOn": "2027-03-20"
+    },
     "/[username]/tip/thank-you": {
       "owner": "@itstimwhite",
       "reason": "The payment return reads request headers and Checkout session search parameters, then verifies current paid status on the server for the matching recipient. Static or ISR rendering would not perform that verification on each return.",
@@ -73,6 +81,30 @@
       "removalCondition": "Remove once /developers prerender HTML is re-baselined on main or slimmed below 77896 bytes.",
       "evidence": "https://github.com/JovieInc/Jovie/actions/runs/48396401094/job/148633881229 measured /developers prerender HTML at 80704 bytes versus the recorded 73800 on main.",
       "expiresOn": "2026-12-31"
+    },
+    "/smart-links": {
+      "owner": "JOVI-694",
+      "reason": "Six-section /smart-links page approved by Tim (JOV-17951, 2026-12-27 02:01 UTC): the route opening with the live dial, Over time, Remembers and Every release (each proof one product shot), and the closing cover on the shared feature layouts. The old two-section page was recorded at 71130 bytes.",
+      "issue": "JOV-17951",
+      "removalCondition": "Remove, and re-record /smart-links with --write, once RSC flight dedupe or lighter section images bring the page back under 75226 bytes (71130 plus the standard tolerance), or when the page is redesigned.",
+      "evidence": "Local CI mock-env build (CI=true) of the JOV-17951 stack (capy/jov-17951-smart-links-page on origin/main 43d0811c2d) measured 82899 bytes: HTML body 36396 + inline RSC flight 46494. Body by part: head 15433 (incl. the four-icon DSP sprite, 4705), route hero 10121, Over time 1958, Remembers 1220, Every release 1265, closing cover 1995, footer 4404. origin/main measured 74600 with the old page; the proofs PR alone moves the old page to about 75880 through extra CSS chunk links.",
+      "expiresOn": "2027-03-27"
+    },
+    "/you": {
+      "owner": "@itstimwhite",
+      "reason": "The claim page grew from one search box into the approved story: a profile, three release pages and the audience, each a real app picture, with a second search at the end. It stays static.",
+      "issue": "JOV-18097",
+      "removalCondition": "Remove once main has carried the recorded size for one release.",
+      "evidence": "https://github.com/JovieInc/Jovie/actions/runs/52040426020/job/160908752191 on 7d9da53cb7 measured /you at 51208 bytes and /u at 51204 against 23594 and 23590 recorded for the search-only page.",
+      "expiresOn": "2027-01-24"
+    },
+    "/u": {
+      "owner": "@itstimwhite",
+      "reason": "The claim page grew from one search box into the approved story: a profile, three release pages and the audience, each a real app picture, with a second search at the end. It stays static.",
+      "issue": "JOV-18097",
+      "removalCondition": "Remove once main has carried the recorded size for one release.",
+      "evidence": "https://github.com/JovieInc/Jovie/actions/runs/52040426020/job/160908752191 on 7d9da53cb7 measured /you at 51208 bytes and /u at 51204 against 23594 and 23590 recorded for the search-only page.",
+      "expiresOn": "2027-01-24"
     }
   },
   "routes": {
@@ -230,7 +262,6 @@
     "/artist-notifications": "static html=146693",
     "/artist-profile": "static html=208381",
     "/artist-profiles": "static html=212991",
-    "/artist-selection": "dynamic",
     "/artists": "dynamic",
     "/auth-return": "static html=24404",
     "/auth/ios/complete": "dynamic",
@@ -255,8 +286,10 @@
     "/changelog/feed.json": "static",
     "/changelog/feed.xml": "static",
     "/changelog/whats-new.json": "static",
+    "/chloe": "static html=33485",
     "/claim": "dynamic",
     "/claim/agent/[draftId]": "dynamic",
+    "/claim/why": "dynamic",
     "/cli": "static html=98937",
     "/compare": "static html=62323",
     "/compare/[slug]": "param-prerender",
@@ -300,6 +333,7 @@
     "/investor-portal": "dynamic",
     "/investor-portal/[slug]": "dynamic",
     "/investor-portal/respond": "dynamic",
+    "/jovie": "static html=43155",
     "/l/[code]": "dynamic",
     "/l/[code]/claim": "dynamic",
     "/launch": "static html=125819",
@@ -347,11 +381,12 @@
     "/sentry-example-page": "static html=21171",
     "/signin": "dynamic",
     "/signup": "dynamic",
-    "/smart-links": "static html=71130",
+    "/smart-links": "static html=83000",
     "/solutions/[audience]": "param-prerender",
     "/spinner-test": "static html=21326",
     "/start": "dynamic",
     "/support": "static html=64833",
+    "/u": "static html=51204",
     "/ui": "static html=21429",
     "/ui/avatars": "static html=33863",
     "/ui/badges": "static html=38608",
@@ -370,6 +405,7 @@
     "/voice": "static html=70546",
     "/waitlist": "dynamic",
     "/waitlist/invite": "dynamic",
+    "/you": "static html=51208",
     "/youtube-thumbnails": "static html=68535"
   }
 }

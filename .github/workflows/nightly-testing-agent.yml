@@ -8,11 +8,13 @@ on:
     paths:
       - '.agents/skills/nightly-test-agent/**'
       - '.github/workflows/nightly-testing-agent.yml'
-      - 'apps/web/**/*.test.*'
-      - 'apps/web/**/*.spec.*'
       - 'apps/web/scripts/nightly-test-agent.ts'
       - 'apps/web/package.json'
       - 'pnpm-lock.yaml'
+  # Batch ordinary test edits on the same daily main clock as nightly-tests.
+  # Run independently so a failed sibling suite cannot block telemetry.
+  repository_dispatch:
+    types: [clock_nightly_tests]
   workflow_dispatch:
     inputs:
       run_unit:
@@ -106,7 +108,7 @@ jobs:
   deterministic:
     name: Deterministic Unit Telemetry (${{ matrix.shard }}/4)
     needs: [context]
-    if: ${{ github.event_name == 'push' || inputs.run_unit }}
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.run_unit }}
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     strategy:

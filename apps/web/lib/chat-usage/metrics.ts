@@ -1,12 +1,24 @@
+import {
+  displayReading,
+  measuredValue,
+  screenPair,
+} from '@/lib/analytics/invariants';
 import type { ChatUsageData } from '@/lib/queries/useChatUsageQuery';
 import { createUsageMeterModel, type UsageMeterModel } from '@/lib/usage/model';
 
 export function getWeeklyUsageModel(
   data: ChatUsageData
 ): UsageMeterModel | null {
+  const [usedReading, limitReading] = screenPair('usage', {
+    used: displayReading(data.used, false),
+    limit: displayReading(data.weeklyLimit, false),
+  });
+  const used = measuredValue(usedReading);
+  const limit = measuredValue(limitReading);
+  if (used === undefined || limit === undefined) return null;
   return createUsageMeterModel({
-    used: data.used,
-    limit: data.weeklyLimit,
+    used,
+    limit,
     remaining: data.remaining,
     resetAt: data.resetAt,
     warningRemaining: data.warningThreshold,

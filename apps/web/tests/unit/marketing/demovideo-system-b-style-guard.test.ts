@@ -26,6 +26,7 @@ const playerSource = 'components/features/demo/DemoVideoPlayer.tsx' as const;
 
 const sharedMotionSources = {
   button: '../../packages/ui/atoms/button.tsx',
+  buttonMorph: '../../packages/ui/atoms/button.morph.tsx',
   header: 'components/organisms/HeaderNav.css',
   pill: '../../packages/ui/lib/linear-pill.ts',
 } as const;
@@ -90,10 +91,12 @@ describe('demo video page System B source contract', () => {
       resolve(process.cwd(), strictSources[0]),
       'utf8'
     );
-    const buttonSource = readFileSync(
-      resolve(process.cwd(), sharedMotionSources.button),
-      'utf8'
-    );
+    const buttonSource = [
+      sharedMotionSources.button,
+      sharedMotionSources.buttonMorph,
+    ]
+      .map(path => readFileSync(resolve(process.cwd(), path), 'utf8'))
+      .join('\n');
     const pillSource = readFileSync(
       resolve(process.cwd(), sharedMotionSources.pill),
       'utf8'

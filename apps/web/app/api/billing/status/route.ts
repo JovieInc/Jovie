@@ -7,30 +7,28 @@ import { eq } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { getCachedAuth } from '@/lib/auth/cached';
 import { getCachedDevTestAuthSession } from '@/lib/auth/dev-test-auth.server';
+import { hasFailedCard } from '@/lib/billing/card-failed';
 import type { BillingStatusCachePayload } from '@/lib/billing/status-cache';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
 import { isVisualCaptureSyntheticAuthEnabled } from '@/lib/e2e/runtime';
+import { canAutomaticallyCreateLinks } from '@/lib/entitlements/automatic-links';
 import {
   readBillingStatusCacheGeneration,
   readCurrentCachedBillingStatus,
   writeGenerationTaggedBillingStatus,
 } from '@/lib/entitlements/billing-status-cache-generation';
-import { getEffectivePlan } from '@/lib/entitlements/registry';
+import { resolveStatusPlan } from '@/lib/entitlements/effective-plan';
 import { captureError } from '@/lib/error-tracking';
 import { RETRY_AFTER_SERVICE } from '@/lib/http/headers';
+import { isLegacyFanSendPrice } from '@/lib/stripe/config';
 import { getUserBillingInfo } from '@/lib/stripe/customer-sync';
 import { logger } from '@/lib/utils/logger';
 
 export const runtime = 'nodejs';
 
-// Cache billing status briefly to reduce Stripe API calls while maintaining freshness
-// private: Only browser can cache (not CDNs), max-age: 60s, stale-while-revalidate: 5 min
-const CACHE_HEADERS = {
-  'Cache-Control': 'private, max-age=60, stale-while-revalidate=300',
-} as const;
-
-// No caching for error responses
+// Never kept by the browser: a copy from before a payment would still say Free
+// after it. The app's own query cache already stops repeat calls (JOV-2201).
 const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' } as const;
 
 const BILLING_STATUS_CACHE_TTL_SECONDS = 60 * 60; // 1 hour
@@ -39,14 +37,12 @@ type BillingStatusPayload = BillingStatusCachePayload;
 
 async function readTrialFields(appUserId: string): Promise<{
   trialStartedAt: string | null;
-  trialEndsAt: string | null;
   trialNotificationsSent: number;
 }> {
   try {
     const row = await db
       .select({
         trialStartedAt: users.trialStartedAt,
-        trialEndsAt: users.trialEndsAt,
         trialNotificationsSent: users.trialNotificationsSent,
       })
       .from(users)
@@ -57,14 +53,12 @@ async function readTrialFields(appUserId: string): Promise<{
     if (!record) {
       return {
         trialStartedAt: null,
-        trialEndsAt: null,
         trialNotificationsSent: 0,
       };
     }
 
     return {
       trialStartedAt: record.trialStartedAt?.toISOString() ?? null,
-      trialEndsAt: record.trialEndsAt?.toISOString() ?? null,
       trialNotificationsSent: record.trialNotificationsSent ?? 0,
     };
   } catch (error) {
@@ -74,7 +68,6 @@ async function readTrialFields(appUserId: string): Promise<{
     });
     return {
       trialStartedAt: null,
-      trialEndsAt: null,
       trialNotificationsSent: 0,
     };
   }
@@ -86,6 +79,7 @@ interface BillingStatusStalePayload extends BillingStatusPayload {
 }
 
 function buildBillingStatusPayload(params: {
+  stripePriceId?: string | null;
   isPro: boolean;
   plan: string | null | undefined;
   stripeCustomerId: string | null;
@@ -94,9 +88,14 @@ function buildBillingStatusPayload(params: {
   trialEndsAt: string | null;
   trialNotificationsSent: number;
 }): BillingStatusPayload {
+  const paidCapabilities = {
+    canAutoCreateLinks: canAutomaticallyCreateLinks(params),
+    canSendNotifications:
+      params.isPro && isLegacyFanSendPrice(params.stripePriceId),
+  };
   return {
-    isPro: params.isPro,
-    plan: getEffectivePlan(params.plan, params.isPro),
+    ...resolveStatusPlan({ ...params, paidCapabilities }),
+    paidCapabilities,
     stripeCustomerId: params.stripeCustomerId,
     stripeSubscriptionId: params.stripeSubscriptionId,
     trialStartedAt: params.trialStartedAt,
@@ -123,6 +122,7 @@ function buildStaleBillingStatusPayload(
 ): BillingStatusStalePayload {
   return {
     ...payload,
+    ...resolveStatusPlan(payload),
     _stale: true,
     _staleReason: 'Payment service temporarily unavailable',
   };
@@ -174,7 +174,7 @@ export async function GET() {
       if (cached) {
         return NextResponse.json(
           buildStaleBillingStatusPayload(cached.payload),
-          { headers: CACHE_HEADERS }
+          { headers: NO_STORE_HEADERS }
         );
       }
 
@@ -207,10 +207,11 @@ export async function GET() {
         plan: 'free',
         stripeCustomerId: null,
         stripeSubscriptionId: null,
+        trialEndsAt: null,
         ...trialFields,
       });
       writeBillingStatusCache(userId, payload, cacheGeneration);
-      return NextResponse.json(payload, { headers: CACHE_HEADERS });
+      return NextResponse.json(payload, { headers: NO_STORE_HEADERS });
     }
 
     const { isPro, stripeCustomerId, stripeSubscriptionId, plan } =
@@ -221,11 +222,21 @@ export async function GET() {
       plan,
       stripeCustomerId,
       stripeSubscriptionId,
+      stripePriceId: billingResult.data.stripePriceId,
+      // Resolve expiry from the same billing snapshot as plan and isPro.
+      trialEndsAt: billingResult.data.trialEndsAt?.toISOString() ?? null,
       ...trialFields,
     });
 
     writeBillingStatusCache(userId, payload, cacheGeneration);
-    return NextResponse.json(payload, { headers: CACHE_HEADERS });
+    // Never cache a decline across a payment retry.
+    if (!isPro && stripeCustomerId && !stripeSubscriptionId) {
+      return NextResponse.json(
+        { ...payload, cardFailed: await hasFailedCard(stripeCustomerId) },
+        { headers: NO_STORE_HEADERS }
+      );
+    }
+    return NextResponse.json(payload, { headers: NO_STORE_HEADERS });
   } catch (error) {
     logger.error('Error getting billing status:', error);
 

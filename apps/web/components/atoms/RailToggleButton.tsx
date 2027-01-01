@@ -20,6 +20,7 @@ interface RailToggleButtonProps {
   readonly closedLabel: string;
   readonly onToggle: () => void;
   readonly disabled?: boolean;
+  readonly indicator?: boolean;
   readonly controlsId?: string;
   readonly className?: string;
   /** Glyph size override; the sidebar header aligns it to its 16px row. */
@@ -43,6 +44,7 @@ export function RailToggleButton({
   closedLabel,
   onToggle,
   disabled,
+  indicator,
   controlsId,
   className,
   iconClassName,
@@ -62,12 +64,27 @@ export function RailToggleButton({
       aria-expanded={open}
       aria-pressed={pinned ?? open}
       data-rail-pinned={pinned ?? open}
+      // A click on a keyboard-focused toggle can preserve :focus-visible.
+      // Keep focus but suppress that ring until blur or the next key.
+      onPointerDown={event =>
+        event.currentTarget.setAttribute('data-pointer-focus', '')
+      }
+      onKeyDown={event =>
+        event.currentTarget.removeAttribute('data-pointer-focus')
+      }
+      onBlur={event =>
+        event.currentTarget.removeAttribute('data-pointer-focus')
+      }
       onClick={onToggle}
       disabled={disabled}
       data-testid={dataTestId}
       data-rail-toggle={side}
       data-rail-preview-trigger={previewTrigger ? undefined : 'false'}
-      className={cn(RAIL_TOGGLE_BUTTON_CLASS, className)}
+      className={cn(
+        RAIL_TOGGLE_BUTTON_CLASS,
+        indicator && 'relative',
+        className
+      )}
     >
       <Icon
         name={iconName}
@@ -76,6 +93,13 @@ export function RailToggleButton({
         aria-hidden='true'
         data-testid={iconTestId}
       />
+      {indicator && (
+        <span
+          aria-hidden='true'
+          data-update-available
+          className='pointer-events-none absolute end-0.5 top-0.5 size-1.5 rounded-full bg-accent'
+        />
+      )}
     </IconButton>
   );
 

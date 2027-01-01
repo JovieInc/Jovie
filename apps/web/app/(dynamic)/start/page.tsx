@@ -2,9 +2,15 @@ import type { Metadata } from 'next';
 import dynamicImport from 'next/dynamic';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { Suspense } from 'react';
 import { OnboardingSessionBoundary } from '@/components/features/onboarding/OnboardingSessionBoundary';
+import { ReferralStartApply } from '@/components/features/referrals/ReferralStartApply';
 import { APP_ROUTES } from '@/constants/routes';
 import { getStartRouteRedirect } from '@/lib/auth/access-route-redirect';
+import {
+  readAuthOfferHandoff,
+  resolveAuthenticatedOfferRedirect,
+} from '@/lib/auth/auth-shell-offer';
 import { CanonicalUserState } from '@/lib/auth/canonical-user-state';
 import { resolveUserState } from '@/lib/auth/gate';
 import { getRequestSession } from '@/lib/auth/request-session';
@@ -157,6 +163,16 @@ export default async function StartPage(
       );
     }
   }
+  const offerHandoff = readAuthOfferHandoff({
+    get: key => (typeof params[key] === 'string' ? params[key] : null),
+  });
+  if (authResult.state === CanonicalUserState.ACTIVE && offerHandoff) {
+    const destination = resolveAuthenticatedOfferRedirect({
+      handoff: offerHandoff,
+      isPaidSubscriber: authResult.context?.isPro,
+    });
+    if (destination) redirect(destination);
+  }
   const startRedirect = getStartRouteRedirect(authResult.state);
   if (startRedirect) {
     redirect(startRedirect);
@@ -185,29 +201,35 @@ export default async function StartPage(
     !isSignedIn && (await getCurrentOnboardingSessionId()) === null;
 
   return (
-    <OnboardingSessionBoundary
-      isSignedIn={isSignedIn}
-      savedWaitlistRequestIdentityId={
-        authResult.state === CanonicalUserState.WAITLIST_PENDING
-          ? (authResult.clerkUserId ?? null)
-          : null
-      }
-      requiresTurnstile={requiresTurnstile}
-      turnstileTestMode={syntheticPassage}
-      intentId={intentId}
-      sessionLabel='pending'
-      starterHandoff={starterHandoff}
-      entryProfile={entryProfile}
-      initialSnapshot={
-        freshAnonymous
-          ? {
-              identityId: null,
-              conversationId: null,
-              owned: false,
-              messages: [],
-            }
-          : undefined
-      }
-    />
+    <>
+      <Suspense fallback={null}>
+        <ReferralStartApply isSignedIn={isSignedIn} />
+      </Suspense>
+      <OnboardingSessionBoundary
+        offerHandoff={offerHandoff}
+        isSignedIn={isSignedIn}
+        savedWaitlistRequestIdentityId={
+          authResult.state === CanonicalUserState.WAITLIST_PENDING
+            ? (authResult.clerkUserId ?? null)
+            : null
+        }
+        requiresTurnstile={requiresTurnstile}
+        turnstileTestMode={syntheticPassage}
+        intentId={intentId}
+        sessionLabel='pending'
+        starterHandoff={starterHandoff}
+        entryProfile={entryProfile}
+        initialSnapshot={
+          freshAnonymous
+            ? {
+                identityId: null,
+                conversationId: null,
+                owned: false,
+                messages: [],
+              }
+            : undefined
+        }
+      />
+    </>
   );
 }

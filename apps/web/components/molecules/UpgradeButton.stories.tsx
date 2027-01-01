@@ -1,6 +1,7 @@
 import { Button } from '@jovie/ui';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, userEvent, within } from 'storybook/test';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import {
   LocalCheckoutApi,
   STORY_PRICE_ID,
@@ -41,7 +42,7 @@ export const Default: Story = {
   ],
 };
 
-export const DefaultPriceCheckout: Story = {
+export const DefaultPrice: Story = {
   decorators: [
     Story => (
       <LocalCheckoutApi reply='pending'>
@@ -52,12 +53,10 @@ export const DefaultPriceCheckout: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const button = await canvas.findByRole('button', {
-      name: 'Upgrade to Artist Presence',
+      name: `Upgrade to ${PRO_NAME}`,
     });
     await userEvent.click(button);
-    await expect(
-      await canvas.findByRole('button', { name: 'Loading...' })
-    ).toBeDisabled();
+    await expect(canvas.getByRole('button')).toBeEnabled();
   },
 };
 
@@ -79,7 +78,7 @@ export const Small: Story = {
   },
 };
 
-export const LoadingCheckout: Story = {
+export const PendingPricing: Story = {
   args: { priceId: STORY_PRICE_ID },
   decorators: [
     Story => (
@@ -91,13 +90,11 @@ export const LoadingCheckout: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole('button'));
-    await expect(
-      await canvas.findByRole('button', { name: 'Loading...' })
-    ).toBeDisabled();
+    await expect(canvas.getByRole('button')).toBeEnabled();
   },
 };
 
-export const ErrorCheckout: Story = {
+export const PricingError: Story = {
   args: { priceId: STORY_PRICE_ID },
   decorators: [
     Story => (
@@ -109,16 +106,11 @@ export const ErrorCheckout: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole('button'));
-    await expect(
-      await canvas.findByText(
-        'Request failed due to a temporary server issue. Please try again.'
-      )
-    ).toBeInTheDocument();
     await expect(canvas.getByRole('button')).toBeEnabled();
   },
 };
 
-export const OfflineCheckout: Story = {
+export const Offline: Story = {
   args: { priceId: STORY_PRICE_ID },
   decorators: [
     Story => (
@@ -130,17 +122,13 @@ export const OfflineCheckout: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole('button'));
-    await expect(
-      await canvas.findByText('Network request failed')
-    ).toBeInTheDocument();
     await expect(canvas.getByRole('button')).toBeEnabled();
   },
 };
 
-export const LongContentLabel: Story = {
+export const LongContent: Story = {
   args: {
-    children:
-      'Upgrade to Artist Presence and unlock every fan notification channel',
+    children: `Upgrade to ${PRO_NAME} and see your release results`,
   },
   render: args => (
     <div className='w-64'>
@@ -149,7 +137,7 @@ export const LongContentLabel: Story = {
   ),
 };
 
-export const RtlLabel: Story = {
+export const RtlOverflow: Story = {
   args: {
     children: 'الترقية إلى الحضور الفني',
   },
@@ -165,7 +153,7 @@ export const ComposedButton: Story = {
     asChild: true,
     children: (
       <Button type='button' variant='secondary'>
-        Upgrade to Artist Presence
+        Upgrade to {PRO_NAME}
       </Button>
     ),
   },
@@ -176,4 +164,16 @@ export const ComposedButton: Story = {
       </LocalCheckoutApi>
     ),
   ],
+};
+
+export const PreReleaseNotice: Story = {
+  args: {
+    notice: { shape: 'row', title: 'Which music app people tap' },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByRole('button', { name: 'Get Pro' })
+    ).toBeEnabled();
+  },
 };

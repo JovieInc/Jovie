@@ -30,6 +30,14 @@ vi.mock('@/lib/merch/source-candidates', () => ({
   requiresAssetPreservingRender: hoisted.requiresAssetPreservingRender,
 }));
 
+const images = vi.hoisted(() => ({ open: true }));
+vi.mock('@/lib/constants/ai-models', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/constants/ai-models')>()),
+  get ARTIST_IMAGE_GENERATION_OPEN() {
+    return images.open;
+  },
+}));
+
 import { createMerchGenerateTool, createMerchPreviewTool } from './merch-tools';
 
 const PROFILE_ID = 'profile-1';
@@ -88,6 +96,7 @@ function makeTools() {
 describe('merch chat tools converge on the canonical pipeline (JOV-4743)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    images.open = true;
     hoisted.generateMerchDesigns.mockResolvedValue(CANONICAL_RESULT);
     hoisted.requiresAssetPreservingRender.mockReturnValue(false);
     hoisted.isExplicitUserProvidedSource.mockReturnValue(true);
@@ -139,6 +148,27 @@ describe('merch chat tools converge on the canonical pipeline (JOV-4743)', () =>
         mockup_status: 'pending_mockup',
       });
     }
+  });
+
+  it('says designs are off, once, while the live Gateway draws no images', async () => {
+    images.open = false;
+    const { createMerch, previewMerchOptions } = makeTools();
+    const input = { prompt: 'stadium tee graphic', source: VERIFIED_SOURCE };
+
+    for (const result of [
+      await createMerch.execute!({ ...input, makeLive: false }, {} as never),
+      await previewMerchOptions.execute!(input, {} as never),
+    ]) {
+      expect(result).toMatchObject({
+        success: false,
+        retryable: false,
+        errorCode: 'PROVIDER_UNAVAILABLE',
+      });
+      expect((result as { error: string }).error).not.toMatch(
+        /\btry\b|upgrade|\bPro\b/iu
+      );
+    }
+    expect(hoisted.generateMerchDesigns).not.toHaveBeenCalled();
   });
 
   it('neither tool can bypass the verified-source gate', async () => {

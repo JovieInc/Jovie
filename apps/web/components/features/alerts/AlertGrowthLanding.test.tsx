@@ -83,10 +83,14 @@ describe('AlertGrowthLanding', () => {
     expect(
       screen.getByRole('link', { name: 'Back To Mock Artist' })
     ).toBeVisible();
-    expect(screen.getByText('New music the moment it launches')).toBeVisible();
     expect(
-      screen.getByText('Merch launches and major announcements')
+      screen.getByRole('heading', { name: 'Join The List.' })
     ).toBeVisible();
+    // Nothing sends a release, show or merch message yet, so this page may
+    // only offer the list itself.
+    expect(container).not.toHaveTextContent(
+      /the moment|presale|new music|merch/i
+    );
     expect(container).not.toHaveTextContent(/\bdrops?\b/i);
     await expectNoA11yViolations(container);
   });
@@ -173,10 +177,9 @@ describe('AlertGrowthLanding', () => {
     expect(screen.queryByRole('button', { name: 'Text Me' })).toBeNull();
     await user.type(screen.getByLabelText('Email address'), 'fan@example.com');
     await user.click(screen.getByRole('button', { name: 'Get alerts' }));
-    expect(await screen.findByText('You’re on the list')).toBeVisible();
-    expect(
-      screen.getByText('Check your email to confirm updates.')
-    ).toBeVisible();
+    expect(await screen.findByText('Check your email')).toBeVisible();
+    expect(screen.queryByText('You’re on the list')).toBeNull();
+    expect(screen.queryByTestId('alerts-landing-success')).toBeNull();
     expect(screen.queryByRole('textbox')).toBeNull();
   });
 

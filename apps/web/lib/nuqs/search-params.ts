@@ -127,7 +127,12 @@ export const releaseSearchParams = createSearchParamsCache({
  * - 'identified': Identified audience members only
  * - 'anonymous': Anonymous visitors only
  */
-export const audienceViews = ['all', 'identified', 'anonymous'] as const;
+export const audienceViews = [
+  'all',
+  'identified',
+  'anonymous',
+  'contacts',
+] as const;
 
 export type AudienceView = (typeof audienceViews)[number];
 

@@ -17,6 +17,12 @@ describe('shell-nav-helpers (JOV-16959)', () => {
     expect(homeAttentionLabel('available', 2)).toBe(
       'Home — 2 Items Need Attention'
     );
+    expect(homeAttentionLabel('available', null, 1)).toBe(
+      'Home — At least 1 Item Needs Attention'
+    );
+    expect(homeAttentionLabel('available', 2, 1)).toBe(
+      'Home — 2 Items Need Attention'
+    );
     expect(homeAttentionLabel('empty', 0)).toBe('Home — all caught up');
     expect(homeAttentionLabel('unknown', 0)).toBe('Home — notifications');
   });

@@ -168,9 +168,10 @@ unless linked below.
 | `contrast (raw colors)` | `error` | S | Yes | arbitraryHex=0; bareBgBlack=0; bareBgWhite=0; bareTextBlack=0; bareTextWhite=0 |
 | `deprecated-button-alias` | `error` | G | Yes | 83 |
 | `linear-namespace` | `error` | G + I | Yes | 661 |
-| `shadcn/no-restyle` | `error` | L + G | Yes | 210 files; 2794 messages (grandfathered) |
+| `shadcn/no-restyle` | `error` | L + G | Yes | 209 files; 2792 messages (grandfathered) |
 | `off-scale-step` | `error` | G + I | Yes | None; vs base |
-| `source-identity` | `error` | I | Yes | 1833 |
+| `design-system-compile` | `error` | G + D | Yes | 1 |
+| `source-identity` | `error` | I | Yes | 1823 |
 | `spacing-scale (conservative)` | `error` | S + G | Yes | 587; armed=true; marketing=46; packages/ui=11; web-other=289; web-shell=241 |
 | `spacing-scale (strict)` | `warn` | S + G | No | 2190; armed=false; marketing=143; packages/ui=60; web-other=1126; web-shell=837 |
 | `touch-target` | `error` | D | Yes | 153 |
@@ -179,8 +180,7 @@ unless linked below.
 The [raw-color baseline](apps/web/contrast-ratchet.baseline.json) and
 [computed pair config](apps/web/contrast-pairs.config.json) cover separate
 checks. Computed contrast blocks failing resolvable pairs; unresolved pairs
-warn and skip unless `--strict` is supplied. A zero static baseline is not proof
-of rendered contrast on every screen.
+warn and skip unless `--strict` is supplied.
 
 The radius detector is active in `concentric-radius-contract.test.ts`.
 Component-family has `WARN_ONLY = false` and also enforces the explicit
@@ -242,7 +242,7 @@ Read [the shadows reference](docs/design-system/DETAILS.md#shadows) when changin
 
 ## Motion
 
-Read [motion](docs/design-system/DETAILS.md#motion) (`--scale-press: 0.98` SoT).
+Read [motion](docs/design-system/DETAILS.md#motion) (press darkens, never scales).
 
 ## App IA & Page Scaffold
 

@@ -46,13 +46,13 @@ export async function enqueueOpenRetryJob(input: {
   readonly jobType: string;
   readonly subjectId: string;
   readonly payload: Record<string, unknown> & {
-    readonly spotifyArtistId: string;
+    readonly spotifyArtistId: string | null;
   };
 }): Promise<string | null> {
   const identity = and(
     eq(ingestionJobs.jobType, input.jobType),
     drizzleSql`${ingestionJobs.payload}->>'creatorProfileId' = ${input.subjectId}`,
-    drizzleSql`${ingestionJobs.payload}->>'spotifyArtistId' = ${input.payload.spotifyArtistId}`
+    drizzleSql`${ingestionJobs.payload}->>'spotifyArtistId' IS NOT DISTINCT FROM ${input.payload.spotifyArtistId}::text`
   );
   const [existing] = await db
     .select({ id: ingestionJobs.id })
@@ -107,7 +107,7 @@ export function noOpenRetryJob(
     SELECT 1 FROM ${ingestionJobs}
     WHERE ${ingestionJobs.jobType} = ${jobType}
       AND ${ingestionJobs.payload}->>'creatorProfileId' = ${subjectIdColumn}::text
-      AND ${ingestionJobs.payload}->>'spotifyArtistId' = ${spotifyArtistIdColumn}::text
+      AND ${ingestionJobs.payload}->>'spotifyArtistId' IS NOT DISTINCT FROM ${spotifyArtistIdColumn}::text
       AND ${ingestionJobs.status} IN ('pending', 'processing')
   )`;
 }

@@ -29,12 +29,26 @@ describe('CliLandingPage certificate', () => {
       screen.getAllByRole('link', { name: CLI_PRIMARY_CTA_LABEL })[0]
     ).toHaveAttribute('href', '#install');
     expect(screen.getAllByText(CLI_LINK_COMMAND).length).toBeGreaterThan(0);
+    expect(
+      screen
+        .getByRole('heading', { name: 'Install' })
+        .closest('.public-container')
+    ).not.toBeNull();
     expect(screen.getByTestId('cli-link-demo-player')).toBeInTheDocument();
     expect(screen.getByTestId('cli-copy-link-command')).toBeInTheDocument();
     expect(
       screen.getByRole('region', { name: 'Make A Smart Link Command' })
     ).toBeInTheDocument();
     const reference = screen.getByRole('region', { name: 'CLI reference' });
+    expect(
+      within(reference).getByText(/In Claude, open Settings/)
+    ).toHaveTextContent(/Connectors.*Add custom connector.*No sign-in/);
+    expect(
+      within(reference).getByText(/Search returns ranked/)
+    ).toHaveTextContent(/Fetch returns.*Resolve returns/);
+    expect(
+      within(reference).getByText(/Find Daft Punk on Spotify/)
+    ).toHaveTextContent(/Where can I listen to Get Lucky/);
     for (const { command } of CLI_DOCUMENTED_COMMANDS) {
       expect(within(reference).getAllByText(command)).toHaveLength(1);
     }

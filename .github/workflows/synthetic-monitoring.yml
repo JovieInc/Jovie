@@ -10,8 +10,10 @@ permissions:
   contents: read
 
 on:
-  # JOV-16969: scheduled production synthetics are paused. Restore the
-  # deep-browser (17 */6 * * *) and daily AI (47 7 * * *) crons on resumption.
+  # JOV-16969: Gem dispatches only the daily read-only check. Browser and AI
+  # probes remain manual. Never use workflow_dispatch for the clock.
+  repository_dispatch:
+    types: [clock_dogfood_truth]
   workflow_dispatch:
 
 concurrency:
@@ -680,11 +682,15 @@ jobs:
     # next day's run is the verification that resolves them.
     name: Dogfood account truth
     needs: prod-pause
-    if: ${{ needs.prod-pause.outputs.skip_prod_http != 'true' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '47 7 * * *') }}
+    if: >-
+      needs.prod-pause.outputs.skip_prod_http != 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'repository_dispatch' && github.event.action == 'clock_dogfood_truth'))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: read
+      id-token: write # GitHub OIDC for the fleet ledger only (JOV-17527).
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -713,9 +719,24 @@ jobs:
           fi
           curl --silent --show-error --fail --connect-timeout 10 --max-time 60 \
             -H "Authorization: Bearer ${CRON_SECRET}" https://jov.ie/api/cron/dogfood-truth > "$RUNNER_TEMP/dogfood-truth.json"
-          cat "$RUNNER_TEMP/dogfood-truth.json"; echo
           DOGFOOD_TRUTH_JSON="$(cat "$RUNNER_TEMP/dogfood-truth.json")" \
             node scripts/dogfood-truth-intake.mjs
+      - name: Record the clock attempt in the fleet ledger
+        if: ${{ always() && github.event_name == 'repository_dispatch' }}
+        run: |
+          node --input-type=module <<'JS'
+          import { startFleetRun } from './scripts/lib/fleet-ledger-client.mjs';
+          const { GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT } = process.env;
+          const key = `gh:${GITHUB_RUN_ID}:${GITHUB_RUN_ATTEMPT}`;
+          const run = await startFleetRun({
+            agent: 'lanes-clock:dogfood-truth',
+            idempotencyKey: key,
+            runKey: key,
+            triggerKind: 'repository_dispatch',
+            deadlineMs: 5 * 60_000,
+          });
+          await run.finish('${{ job.status }}' === 'success' ? 'succeeded' : 'failed');
+          JS
 
   chat-outcome-judge:
     # Daily chat outcome judge: real artist asks (make merch, create a task,
@@ -787,7 +808,7 @@ jobs:
   report-outcome:
     name: Report outcome
     needs: [prod-pause, synthetic-test, web-ai-health, limiter-store-health, billing-health-public, billing-sync-stale, dogfood-truth, docs-deploy-jovie]
-    if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name != 'workflow_dispatch' }}
+    if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name != 'workflow_dispatch' && github.event_name != 'repository_dispatch' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

@@ -1,17 +1,22 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { StandaloneProductPage } from '@/components/organisms/StandaloneProductPage';
+import { expect, within } from 'storybook/test';
+import { ReceiptContext } from '@/components/organisms/billing/UpgradeConfirmation';
+import { UpgradeProfilePreview } from '@/components/organisms/billing/UpgradeProfilePreview';
+import { STORY_PREVIEW } from '@/components/organisms/billing/upgrade-story-fixtures';
 import {
   artistProofStage,
   withMoreProofRequested,
   withNewProofCode,
   withProofSent,
 } from '@/lib/claim/artist-proof';
+import { CLAIM_STATUS_HREF } from '@/lib/claim/claim-status-href';
 import {
   buildClaimVerificationRequest,
   type ClaimVerificationRecord,
 } from '@/lib/claim/claim-verification';
 import { USERNAME_MAX_LENGTH } from '@/lib/validation/username-core';
 import { ClaimStatusScreen } from './ClaimStatusScreen';
+import { claimView } from './claim-status';
 
 const NOW = new Date('2026-12-24T08:00:00.000Z');
 const TWO_DAYS_LATER = new Date('2026-12-26T08:00:00.000Z');
@@ -35,24 +40,21 @@ const sent = must(
   withProofSent(withCode, { code: CODE, place: 'instagram_bio', now: NOW })
 );
 
-const proofOf = (record: ClaimVerificationRecord) => ({
-  profileId: 'story-profile',
-  handle: 'neonharbor',
-  record,
-  stage: must(artistProofStage(record)),
-});
+const proofOf = (record: ClaimVerificationRecord) =>
+  claimView(
+    {
+      profileId: 'story-profile',
+      handle: 'neonharbor',
+      record,
+      stage: must(artistProofStage(record)),
+    },
+    NOW
+  );
 
 const meta = {
   title: 'Claim/ClaimStatusScreen',
   component: ClaimStatusScreen,
   parameters: { layout: 'fullscreen' },
-  decorators: [
-    Story => (
-      <StandaloneProductPage width='sm' className='h-svh sm:pt-24'>
-        <Story />
-      </StandaloneProductPage>
-    ),
-  ],
   args: {
     proof: proofOf(withCode),
     now: NOW,
@@ -64,6 +66,22 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+export const PartialWaitingForSpotify: Story = {
+  args: { proof: null, waitingForSpotify: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByRole('link', { name: 'Check Again' })
+    ).toHaveAttribute('href', CLAIM_STATUS_HREF);
+    await expect(
+      canvas.getByRole('link', { name: 'Open Jovie' })
+    ).toBeVisible();
+    await expect(
+      canvas.queryByText('Nothing to confirm')
+    ).not.toBeInTheDocument();
+  },
+};
 
 /** No claim is waiting on this account. */
 export const EmptyNoClaim: Story = { args: { proof: null } };
@@ -98,7 +116,27 @@ export const RtlCodeIssued: Story = {
 };
 
 /** Proof is in and a person is checking it. */
-export const ProofSent: Story = { args: { proof: proofOf(sent) } };
+export const Paid: Story = {
+  args: { paidCheckout: true },
+  decorators: [
+    Story => (
+      <ReceiptContext.Provider value='Paid $20.00. Renews January 26.'>
+        <Story />
+      </ReceiptContext.Provider>
+    ),
+  ],
+};
+export const ProofSent: Story = {
+  args: {
+    proof: proofOf({ ...sent, paidAt: NOW.toISOString() }),
+    preview: <UpgradeProfilePreview preview={STORY_PREVIEW} />,
+  },
+};
+
+/** The artist came back to the steps to copy the code or change their answer. */
+export const BackToSteps: Story = {
+  args: { proof: proofOf(sent), backToSteps: true },
+};
 
 /** The 24 hours we promised have passed. */
 export const ReviewLate: Story = {
@@ -117,11 +155,28 @@ export const MoreProofNeeded: Story = {
 /** We turned the claim down and refunded the payment. */
 export const TurnedDown: Story = {
   args: {
-    proof: proofOf({ ...sent, status: 'rejected', refundId: 're_story' }),
+    proof: {
+      ...proofOf({ ...sent, paidAt: NOW.toISOString(), status: 'rejected' }),
+      refundStatus: 'succeeded',
+    },
+  },
+};
+
+export const RefundPending: Story = {
+  args: {
+    proof: {
+      ...proofOf({ ...sent, paidAt: NOW.toISOString(), status: 'rejected' }),
+      refundStatus: 'pending',
+    },
   },
 };
 
 /** We confirmed the artist. */
 export const Approved: Story = {
-  args: { proof: proofOf({ ...sent, status: 'verified' }) },
+  args: {
+    proof: proofOf({ ...sent, paidAt: NOW.toISOString(), status: 'verified' }),
+    isPublic: true,
+    canRequestBadge: true,
+    preview: <UpgradeProfilePreview preview={STORY_PREVIEW} />,
+  },
 };

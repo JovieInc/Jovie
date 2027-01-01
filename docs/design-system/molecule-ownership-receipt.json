@@ -92,7 +92,7 @@
         "apps/web/app/app/(shell)/dashboard/release-plan/page.tsx",
         "apps/web/app/app/(shell)/dashboard/releases/[releaseId]/downloads/page.tsx",
         "apps/web/app/artists/page.tsx",
-        "apps/web/app/billing/cancel/page.tsx",
+        "apps/web/app/billing/cancel/CheckoutExitView.tsx",
         "apps/web/app/out/[id]/page.tsx",
         "apps/web/app/sandbox/page.tsx",
         "apps/web/app/spinner-test/page.tsx",

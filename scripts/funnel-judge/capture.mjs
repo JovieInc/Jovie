@@ -1,3 +1,4 @@
+import { syntheticBrowser } from '../lib/synthetic-browser.cjs';
 // Browser capture for the funnel conversion judge (JOV-7753): screenshots at
 // desktop 1440 and mobile 390, plus LCP, CLS, interactivity, time-to-value,
 // visible fields and axe accessibility blockers per step.
@@ -192,18 +193,20 @@ export async function captureFunnel({
       const viewports =
         step.kind === 'og-card' ? ['desktop'] : Object.keys(VIEWPORTS);
       for (const viewport of viewports) {
-        const context = await browser.newContext({
-          viewport: {
-            width: VIEWPORTS[viewport].width,
-            height: VIEWPORTS[viewport].height,
-          },
-          deviceScaleFactor: VIEWPORTS[viewport].deviceScaleFactor,
-          isMobile: VIEWPORTS[viewport].isMobile,
-          hasTouch: VIEWPORTS[viewport].hasTouch,
-          colorScheme: 'dark',
-          // axe is injected as an inline script; CSP nonces would block it.
-          bypassCSP: true,
-        });
+        const context = await browser.newContext(
+          syntheticBrowser({
+            viewport: {
+              width: VIEWPORTS[viewport].width,
+              height: VIEWPORTS[viewport].height,
+            },
+            deviceScaleFactor: VIEWPORTS[viewport].deviceScaleFactor,
+            isMobile: VIEWPORTS[viewport].isMobile,
+            hasTouch: VIEWPORTS[viewport].hasTouch,
+            colorScheme: 'dark',
+            // axe is injected as an inline script; CSP nonces would block it.
+            bypassCSP: true,
+          })
+        );
         if (bypassSecret) {
           const bypass = new URL('/', baseUrl);
           bypass.searchParams.set('x-vercel-protection-bypass', bypassSecret);

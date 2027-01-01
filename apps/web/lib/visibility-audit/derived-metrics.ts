@@ -6,6 +6,8 @@
 
 const FORBIDDEN_DERIVED_METRIC_KEYS = new Set([
   'popularity',
+  'spotify_popularity',
+  'spotifypopularity',
   'followers',
   'followercount',
   'monthlylisteners',

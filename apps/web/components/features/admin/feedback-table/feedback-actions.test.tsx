@@ -79,7 +79,6 @@ describe('feedback action adapters', () => {
     render(
       <CommonDropdown
         variant='dropdown'
-        size='compact'
         items={feedbackActionsToDropdownItems(
           buildFeedbackActions(pendingItem, h)
         )}
@@ -103,7 +102,6 @@ describe('feedback action adapters', () => {
       <div dir='rtl'>
         <CommonDropdown
           variant='dropdown'
-          size='compact'
           dir='rtl'
           items={feedbackActionsToDropdownItems(
             buildFeedbackActions(pendingItem, h)

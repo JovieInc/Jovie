@@ -10,6 +10,17 @@ import {
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { afterEach, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const REPO_ROOT = join(fileURLToPath(new URL('../..', import.meta.url)));
+
+import {
+  ciId,
+  fixture,
+  repository,
+  sha,
+  stageId,
+} from './staging-release-source.fixture.mjs';
 import {
   command,
   describeReleaseSource,
@@ -18,135 +29,11 @@ import {
   runStagingReleaseSource,
 } from './staging-release-source.mjs';
 
-const repository = 'JovieInc/Jovie';
-const sha = 'd79674db0f3ce591ca06dbe3162e7e574fb1d299';
-const stageId = 36765368027;
-const ciId = 36765305437;
 const roots = [];
 afterEach(() => {
   for (const root of roots.splice(0))
     rmSync(root, { recursive: true, force: true });
 });
-function fixture() {
-  const trigger = {
-    id: stageId,
-    run_attempt: 1,
-    workflow_id: 31,
-    head_sha: sha,
-    path: '.github/workflows/staging-controller.yml',
-    event: 'workflow_run',
-    head_branch: 'main',
-    status: 'completed',
-    conclusion: 'success',
-    repository: { id: 1030964787, full_name: repository },
-    head_repository: { id: 1030964787, full_name: repository },
-  };
-  const ci = {
-    ...trigger,
-    id: ciId,
-    workflow_id: 30,
-    run_attempt: 2,
-    path: '.github/workflows/ci.yml',
-    event: 'push',
-  };
-  const completion = {
-    schema: 'jovie-staging-completion/v1',
-    terminal: true,
-    repository,
-    sha,
-    outcome: 'deployed',
-    sourceCiRunId: String(ciId),
-    sourceCiRunAttempt: '2',
-    controllerRunId: String(stageId),
-    controllerRunAttempt: '1',
-  };
-  const deployment = {
-    ...completion,
-    schema: 'jovie-staging-deployment/v1',
-    state: 'superseded_after_mutation',
-    deploymentId: 'dpl_exactStage',
-    alias: 'staging.jov.ie',
-    environment: 'preview',
-    exactIdentity: 'passed',
-    routeSmoke: 'passed',
-    privacy: 'robots-block-all-and-http-noindex',
-  };
-  const artifacts = ['staging-completion-1', `staging-deployment-${sha}`].map(
-    (name, index) => ({
-      id: index + 101,
-      name,
-      expired: false,
-      workflow_run: {
-        id: stageId,
-        repository_id: 1030964787,
-        head_repository_id: 1030964787,
-      },
-    })
-  );
-  const routes = {
-    [`repos/${repository}/actions/workflows/staging-controller.yml`]: {
-      id: 31,
-      name: 'Staging Controller',
-      path: trigger.path,
-      state: 'active',
-    },
-    [`repos/${repository}/actions/runs/${stageId}/attempts/1`]:
-      structuredClone(trigger),
-    [`repos/${repository}/actions/runs/${stageId}/artifacts?per_page=100`]: {
-      total_count: 2,
-      artifacts,
-    },
-    [`repos/${repository}/actions/runs/${ciId}/attempts/2`]: ci,
-  };
-  const producerJobs = {
-    total_count: 1,
-    jobs: [
-      {
-        id: 700,
-        run_id: stageId,
-        run_attempt: 1,
-        head_sha: sha,
-        head_branch: 'main',
-        name: 'staging-release / Preserve exact staging deployment receipt',
-        status: 'completed',
-        conclusion: 'success',
-      },
-    ],
-  };
-  routes[
-    `repos/${repository}/actions/runs/${stageId}/attempts/1/jobs?per_page=100`
-  ] = producerJobs;
-  const reads = [];
-  const input = {
-    repository,
-    trigger,
-    api: route => {
-      reads.push(route);
-      assert.ok(route in routes, `unexpected API ${route}`);
-      return routes[route];
-    },
-    readArtifact: (id, name) => {
-      assert.equal(
-        name,
-        id === 101
-          ? 'staging-completion.json'
-          : 'staging-deployment-receipt.json'
-      );
-      return id === 101 ? completion : deployment;
-    },
-  };
-  return {
-    input,
-    routes,
-    trigger,
-    ci,
-    completion,
-    deployment,
-    artifacts,
-    reads,
-    producerJobs,
-  };
-}
 test('completed staging authorizes the original exact CI attempt after the measured FIFO race', () => {
   const f = fixture();
   // Actual Sept30 receipt arrived 19:57:40, after production failed19:56:48.
@@ -733,6 +620,7 @@ function healthRun(
       encoding: 'utf8',
       env: {
         ...process.env,
+        GITHUB_WORKSPACE: REPO_ROOT,
         PATH: `${root}${delimiter}${process.env.PATH}`,
         REPOSITORY: repository,
         current_sha: sha,

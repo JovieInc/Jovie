@@ -192,7 +192,7 @@ describe('SettingsAdPixelsSection', () => {
 
   it('groups each provider and its status within the shared settings surface', () => {
     const { getByRole, getByText, getAllByText } = fastRender(
-      <SettingsAdPixelsSection isPro />
+      <SettingsAdPixelsSection canAccessAdPixels />
     );
 
     expect(
@@ -236,7 +236,7 @@ describe('SettingsAdPixelsSection', () => {
 
   it('names token visibility by provider and preserves input and focus when toggled', async () => {
     const user = userEvent.setup();
-    const view = fastRender(<SettingsAdPixelsSection isPro />);
+    const view = fastRender(<SettingsAdPixelsSection canAccessAdPixels />);
     const facebook = within(
       view.getByRole('group', { name: 'Facebook Conversions API' })
     );
@@ -266,13 +266,15 @@ describe('SettingsAdPixelsSection', () => {
   });
 
   it('calls usePixelSettingsQuery hook on render', () => {
-    fastRender(<SettingsAdPixelsSection isPro />);
+    fastRender(<SettingsAdPixelsSection canAccessAdPixels />);
 
     expect(usePixelSettingsQueryMock).toHaveBeenCalled();
   });
 
   it('uses the shared settings toggle row for the pixel enable control', () => {
-    const { getByTestId } = fastRender(<SettingsAdPixelsSection isPro />);
+    const { getByTestId } = fastRender(
+      <SettingsAdPixelsSection canAccessAdPixels />
+    );
 
     expect(getByTestId('shared-settings-toggle')).toHaveTextContent(
       'Enable pixel tracking'
@@ -286,7 +288,7 @@ describe('SettingsAdPixelsSection', () => {
         resolveSave = resolve;
       })
     );
-    const view = fastRender(<SettingsAdPixelsSection isPro />);
+    const view = fastRender(<SettingsAdPixelsSection canAccessAdPixels />);
 
     fireEvent.change(view.getByLabelText('Pixel ID'), {
       target: { value: '9999999999999999' },
@@ -320,7 +322,7 @@ describe('SettingsAdPixelsSection', () => {
         enabled: false,
       },
     };
-    view.rerender(<SettingsAdPixelsSection isPro />);
+    view.rerender(<SettingsAdPixelsSection canAccessAdPixels />);
 
     await waitFor(() => {
       expect(
@@ -331,7 +333,7 @@ describe('SettingsAdPixelsSection', () => {
 
   it('keeps edited pixel state retryable after save rejection', async () => {
     savePixels.mockRejectedValueOnce(new Error('network down'));
-    const view = fastRender(<SettingsAdPixelsSection isPro />);
+    const view = fastRender(<SettingsAdPixelsSection canAccessAdPixels />);
 
     fireEvent.change(view.getByLabelText('Measurement ID'), {
       target: { value: 'G-RETRY1234' },
@@ -357,7 +359,9 @@ describe('SettingsAdPixelsSection', () => {
 
   it('keeps the pixel loading state in the same settings panel anatomy', () => {
     pixelQueryState.isLoading = true;
-    const { getByRole } = fastRender(<SettingsAdPixelsSection isPro />);
+    const { getByRole } = fastRender(
+      <SettingsAdPixelsSection canAccessAdPixels />
+    );
 
     const panelRoot = getByRole('heading', {
       name: 'Pixel tracking',
@@ -375,7 +379,7 @@ describe('SettingsAdPixelsSection', () => {
   it('keeps pixel load failures recoverable', () => {
     pixelQueryState.isError = true;
     const { getByRole, getByText } = fastRender(
-      <SettingsAdPixelsSection isPro />
+      <SettingsAdPixelsSection canAccessAdPixels />
     );
 
     expect(getByText('Failed to load pixel settings.')).toBeDefined();
@@ -391,7 +395,7 @@ describe('SettingsAdPixelsSection', () => {
       })
     );
     const { findByRole, getAllByRole } = fastRender(
-      <SettingsAdPixelsSection isPro />
+      <SettingsAdPixelsSection canAccessAdPixels />
     );
 
     getAllByRole('button', { name: 'Test' })[0]?.click();
@@ -412,7 +416,7 @@ describe('SettingsAdPixelsSection', () => {
       })
     );
     const { findByRole, getAllByRole } = fastRender(
-      <SettingsAdPixelsSection isPro />
+      <SettingsAdPixelsSection canAccessAdPixels />
     );
 
     getAllByRole('button', { name: 'Test' })[0]?.click();
@@ -438,7 +442,9 @@ describe('SettingsAdPixelsSection', () => {
       aggregate: { totalEventsThisWeek: 0, overallSuccessRate: 0 },
     };
 
-    const { getByText } = fastRender(<SettingsAdPixelsSection isPro />);
+    const { getByText } = fastRender(
+      <SettingsAdPixelsSection canAccessAdPixels />
+    );
 
     const indicator = getByText('Check Credentials');
     expect(indicator.className).toContain('text-error');
@@ -460,7 +466,9 @@ describe('SettingsAdPixelsSection', () => {
       aggregate: { totalEventsThisWeek: 0, overallSuccessRate: 1 },
     };
 
-    const { getByText } = fastRender(<SettingsAdPixelsSection isPro />);
+    const { getByText } = fastRender(
+      <SettingsAdPixelsSection canAccessAdPixels />
+    );
 
     expect(getByText('Healthy').className).toContain('text-success-text');
     expect(getByText('Degraded').className).toContain('text-warning-text');

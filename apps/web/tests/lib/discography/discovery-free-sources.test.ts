@@ -13,7 +13,14 @@ const mockGetAlbum = vi.fn();
 
 vi.mock('@/lib/dsp-enrichment/providers/apple-music', () => ({
   isAppleMusicAvailable: () => mockIsAppleMusicAvailable(),
-  lookupByIsrc: (...args: unknown[]) => mockMusicKitLookupByIsrc(...args),
+  MAX_ISRC_BATCH_SIZE: 25,
+  AppleMusicError: class extends Error {},
+  bulkLookupByIsrc: async (ids: string[]) =>
+    new Map(
+      await Promise.all(
+        ids.map(async id => [id, await mockMusicKitLookupByIsrc(id)] as const)
+      )
+    ),
   getAlbum: (...args: unknown[]) => mockGetAlbum(...args),
 }));
 
@@ -123,7 +130,7 @@ function makeRelease(overrides: Record<string, unknown> = {}) {
     releaseDate: null,
     label: 'Republic',
     upc: '00602445790128',
-    totalTracks: 13,
+    totalTracks: 1,
     isExplicit: false,
     artworkUrl: 'https://example.com/art.jpg',
     spotifyPopularity: 95,

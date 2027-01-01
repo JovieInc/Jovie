@@ -27,11 +27,15 @@ export function expectOk({ response, body }, what) {
   if (ERROR_TEXT.test(body.slice(0, 200_000)))
     throw new Error(`${what}: error text rendered`);
 }
-/** Canonical Pro offer truth (apps/web/lib/config/plan-prices.ts). */
-const PRO_OFFER = Object.freeze({
-  displayName: 'Artist Presence',
-  monthlyUsd: 12,
-  amountCents: 1200,
+/**
+ * Canonical Pro offer truth, mirrored from apps/web/lib/config/plan-prices.ts
+ * (sparse probe jobs do not check that file out; the unit test keeps the two in
+ * step).
+ */
+export const PRO_OFFER = Object.freeze({
+  displayName: 'Jovie Pro',
+  monthlyUsd: 20,
+  amountCents: 2000,
   interval: 'month',
 });
 /**
@@ -52,6 +56,8 @@ export function readPricingOptions(body) {
 /** Copy the /billing/success page renders when no payment is verified. */
 const UNCONFIRMED_RETURN_COPY = [
   'Confirming checkout',
+  'Check again before you pay a second time',
+  // Keep the previous receipt recognizable during the production rollout.
   'Checkout not confirmed',
 ];
 const PAID_ACTIVE_MARKER = `${PRO_OFFER.displayName} is active`;

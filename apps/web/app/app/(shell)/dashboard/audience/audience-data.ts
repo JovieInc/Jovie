@@ -6,13 +6,13 @@ import {
   eq,
   gt,
   gte,
-  ne,
   or,
   type SQL,
   type SQLWrapper,
 } from 'drizzle-orm';
 import { unstable_cache } from 'next/cache';
 import { z } from 'zod';
+import { minimumVisits } from '@/lib/audience/profile-visits';
 import { applyShareGate } from '@/lib/audience/share-gate';
 import { loadSharedContactKeys } from '@/lib/audience/share-gate.server';
 import { appUserIdFilter } from '@/lib/auth/app-user-id';
@@ -23,6 +23,11 @@ import {
   decodeCursor,
   encodeCursor,
 } from '@/lib/db/queries/audience-cursor';
+import { buildViewCondition } from '@/lib/db/queries/audience-view';
+import {
+  audienceIntent,
+  countedAudience,
+} from '@/lib/db/queries/counted-audience';
 import { audienceMembers, clickEvents } from '@/lib/db/schema/analytics';
 import { users } from '@/lib/db/schema/auth';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
@@ -50,7 +55,7 @@ import { buildMemberSelectFields } from './audience-member-fields';
 
 export type AudienceMode = 'members' | 'subscribers';
 
-export type AudienceView = 'all' | 'identified' | 'anonymous';
+export type AudienceView = 'all' | 'identified' | 'anonymous' | 'contacts';
 
 export type AudienceServerRow = AudienceMember;
 
@@ -176,6 +181,7 @@ function transformMemberRow(member: {
   ltvMerchSalesCents: number | null;
   ltvTicketSalesCents: number | null;
   tags: string[] | null;
+  firstSeenAt?: Date;
   lastSeenAt: Date;
   hasActiveAlerts: boolean | null;
   activeAlertChannels: unknown;
@@ -208,6 +214,7 @@ function transformMemberRow(member: {
     ltvTicketSalesCents: member.ltvTicketSalesCents ?? 0,
     tags: Array.isArray(member.tags) ? member.tags : [],
     deviceType: member.deviceType,
+    createdAt: toISOStringOrNull(member.firstSeenAt ?? null),
     lastSeenAt: toISOStringOrNull(member.lastSeenAt),
     hasActiveAlerts: Boolean(member.hasActiveAlerts),
     activeAlertChannels: normalizeAlertChannels(member.activeAlertChannels),
@@ -248,6 +255,18 @@ function normalizeLatestActions(value: unknown): AudienceAction[] {
   if (!Array.isArray(value)) return [];
   return value.filter(isAudienceAction).map(action => ({
     label: action.label,
+    objectType:
+      typeof action.objectType === 'string' ? action.objectType : undefined,
+    properties:
+      typeof action.properties?.contentType === 'string'
+        ? { contentType: action.properties.contentType }
+        : undefined,
+    eventType:
+      typeof action.eventType === 'string' ? action.eventType : undefined,
+    objectLabel:
+      typeof action.objectLabel === 'string' ? action.objectLabel : undefined,
+    sourceLabel:
+      typeof action.sourceLabel === 'string' ? action.sourceLabel : undefined,
     emoji: typeof action.emoji === 'string' ? action.emoji : undefined,
     platform: typeof action.platform === 'string' ? action.platform : undefined,
     timestamp:
@@ -342,11 +361,11 @@ function segmentToCondition(
 ) {
   switch (segment) {
     case 'highIntent':
-      return eq(audienceMembers.intentLevel, 'high');
+      return eq(audienceIntent(), 'high');
     case 'returning':
-      return gt(audienceMembers.visits, 1);
+      return gte(audienceMembers.visits, minimumVisits.returning);
     case 'frequent':
-      return gte(audienceMembers.visits, 3);
+      return gte(audienceMembers.visits, minimumVisits.frequent);
     case 'recent24h':
       return gt(
         audienceMembers.lastSeenAt,
@@ -374,7 +393,7 @@ export const __testing = {
  * (union): selecting multiple segments shows members matching ANY of the
  * selected segments, matching the behavior in the API route.
  */
-function buildSegmentFilter(
+export function buildSegmentFilter(
   segments: string[] | undefined,
   columns: AudienceMemberColumnAvailability
 ) {
@@ -407,19 +426,13 @@ function buildMemberQuery(
   const { includeDetails, memberId, viewFilter, segmentFilter, columns } =
     options;
   const sortKey = MEMBER_SORT_COLUMNS[safe.sort];
-  const sortColumn = audienceMembers[sortKey];
+  const sortColumn =
+    sortKey === 'intentLevel' ? audienceIntent() : audienceMembers[sortKey];
   const orderFn = safe.direction === 'asc' ? asc : desc;
 
   const ownershipFilter = buildOwnershipFilter(appUserId);
   const memberIdFilter = buildMemberIdFilter(memberId);
-  let typeCondition: SQL<boolean>;
-  if (viewFilter === 'anonymous') {
-    typeCondition = eq(audienceMembers.type, 'anonymous') as SQL<boolean>;
-  } else if (viewFilter === 'identified') {
-    typeCondition = ne(audienceMembers.type, 'anonymous') as SQL<boolean>;
-  } else {
-    typeCondition = drizzleSql<boolean>`true`;
-  }
+  const typeCondition = buildViewCondition(viewFilter);
   const segmentCondition = buildSegmentFilter(segmentFilter, columns);
 
   // Keyset cursor WHERE clause — avoids full-table OFFSET scan (JOV-1254).
@@ -441,6 +454,7 @@ function buildMemberQuery(
   const whereClause = and(
     ownershipFilter,
     eq(audienceMembers.creatorProfileId, selectedProfileId),
+    countedAudience(),
     memberIdFilter,
     typeCondition,
     segmentCondition,
@@ -469,8 +483,7 @@ function buildMemberQuery(
     .as('member_page');
 
   const clickAgg = buildClickAggSubquery(tx, selectedProfileId, page.id);
-  // firstSeenAt is only needed to repeat the createdAt order after the joins.
-  const { firstSeenAt: _firstSeenAt, ...member } = page._.selectedFields;
+  const member = page._.selectedFields;
   return tx
     .select({
       ...member,
@@ -858,15 +871,8 @@ export async function getAudienceServerData(params: {
     segments,
   } = params;
 
-  // Map view to internal mode
-  const mode: AudienceMode = 'members';
+  if (!selectedProfileId) return buildEmptyAudienceData('members', view);
 
-  if (!selectedProfileId) {
-    return buildEmptyAudienceData(mode, view);
-  }
-
-  // Build a stable cache key from all query parameters.
-  // Segments are sorted to ensure consistent key regardless of URL order.
   const segmentsKey = segments
     ? [...segments].sort((a, b) => a.localeCompare(b)).join(',')
     : '';
@@ -889,31 +895,35 @@ export async function getAudienceServerData(params: {
     segmentsKey,
   ];
 
-  // Bounded waits (JOV-8791 / resilience.spec.ts): a wedged read must reject
-  // so the route renders its error state, never park the document on the
-  // loading skeleton forever (matrix run 41165879189 — chromium shard 4 sat
-  // on AppShellSkeleton past the observation window).
+  // A new visit moves a member to the front and can replace its campaign.
+  // Read that page on demand instead of flushing every view on public traffic.
+  const query = parseMemberQueryParams(searchParams);
+  const newest =
+    query.sort === 'lastSeen' &&
+    query.direction === 'desc' &&
+    query.page === 1 &&
+    !query.cursor &&
+    !memberId;
+  const read = () =>
+    fetchAudienceData(
+      userId,
+      selectedProfileId,
+      searchParams,
+      includeDetails,
+      memberId,
+      view,
+      segments
+    );
   const cached = await withTimeout(
-    unstable_cache(
-      () =>
-        fetchAudienceData(
-          userId,
-          selectedProfileId,
-          searchParams,
-          includeDetails,
-          memberId,
-          view,
-          segments
-        ),
-      cacheKeyParts,
-      {
-        revalidate: CACHE_TTL.MEDIUM, // 300 seconds (5 minutes)
-        tags: [
-          CACHE_TAGS.AUDIENCE_DATA,
-          createAudienceDataTag(selectedProfileId),
-        ],
-      }
-    )(),
+    newest
+      ? read()
+      : unstable_cache(read, cacheKeyParts, {
+          revalidate: CACHE_TTL.MEDIUM,
+          tags: [
+            CACHE_TAGS.AUDIENCE_DATA,
+            createAudienceDataTag(selectedProfileId),
+          ],
+        })(),
     { timeoutMs: 10_000, context: 'Audience data read' }
   );
 

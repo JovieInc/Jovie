@@ -55,7 +55,7 @@ on:
       baseline_specs:
         description: >-
           With commit_branch_baselines: the specs whose baselines to commit,
-          comma-separated (for example storybook-elevation.spec.ts). Required,
+          comma-separated (for example storybook-menu-family.spec.ts). Required,
           because a refresh adopts whatever renders, loading and error states
           included, so every adopted baseline must be one somebody looked at.
         type: string
@@ -219,10 +219,11 @@ jobs:
           # Mac window (1470x920), folded sidebar, heavy made-up catalog (JOV-17993):
           # panel width and 16px edge-inset assertions gate; captures stay run-local.
           - { suite: desktop-app-heavy-catalog-screens, spec: desktop-app-heavy-catalog-screens.spec.ts, server: app, update: 'false', persona: creator-heavy }
-          # Surface elevation matrix (JOV-2156) and chat history switcher,
-          # Storybook iframe screenshots independent of the app server.
-          - { suite: storybook-elevation, spec: storybook-elevation.spec.ts, server: storybook, update: 'true', persona: admin }
+          # Chat history switcher, Storybook iframe screenshots independent of
+          # the app server.
           - { suite: storybook-chat-history-switcher, spec: storybook-chat-history-switcher.spec.ts, server: storybook, update: 'true', persona: admin }
+          # Every signed-in menu side by side: one surface, one row (JOV-17352)
+          - { suite: storybook-menu-family, spec: storybook-menu-family.spec.ts, server: storybook, update: 'true', persona: admin }
           # Audience table: Linear-parity density, quiet status, no empty columns.
           - { suite: storybook-audience-table, spec: storybook-audience-table.spec.ts, server: storybook, update: 'true', persona: admin }
     env:

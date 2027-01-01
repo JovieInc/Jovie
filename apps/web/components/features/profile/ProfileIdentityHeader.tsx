@@ -1,10 +1,19 @@
+'use client';
+
 import { PlainButton } from '@jovie/ui';
-import { Bell, Check } from 'lucide-react';
+import { Bell, Check, UserRound } from 'lucide-react';
 import Link from 'next/link';
-import { type MouseEvent, ViewTransition } from 'react';
+import {
+  type MouseEvent,
+  type ReactNode,
+  useContext,
+  useSyncExternalStore,
+  ViewTransition,
+} from 'react';
 import { SocialIcon } from '@/components/atoms/SocialIcon';
+import { VerifiedBadge } from '@/components/atoms/VerifiedBadge';
 import { EntityHeaderThumbnail } from '@/components/molecules/drawer/EntityHeader';
-import { HOSTNAME } from '@/constants/domains';
+import { HOSTNAME, PUBLIC_DISPLAY_HOST } from '@/constants/domains';
 import {
   artistAvatarTransitionName,
   artistTitleTransitionName,
@@ -16,41 +25,102 @@ import {
   sanitizePublicHref,
 } from '@/lib/utils/public-url';
 import type { LegacySocialLink } from '@/types/db';
+import { ProfileExampleLink, ProfileIllustration } from './ProfileIllustration';
+
+// The profile WKWebView sets this layout hint once before the document loads.
+// It grants no privileges. Keep the server snapshot identical for hydration.
+const subscribeToDocument = () => () => {};
+const hasProfileBack = () =>
+  'jovieProfileBack' in window && window.jovieProfileBack === true;
+
+// The dock portrait also names the artist for screen readers.
+export function CompactArtistIdentity({
+  name,
+  imageUrl,
+}: Pick<ProfileIdentityHeaderProps, 'name' | 'imageUrl'>) {
+  const nativeBack = useSyncExternalStore(
+    subscribeToDocument,
+    hasProfileBack,
+    () => false
+  );
+  // Hold the slot under the native 44pt back button without a second button
+  // or thumbnail beneath it.
+  if (nativeBack) {
+    return (
+      <span
+        inert
+        className='profile-compact-artist invisible size-11 shrink-0'
+        data-testid='profile-compact-artist'
+      />
+    );
+  }
+  return (
+    <PlainButton
+      type='button'
+      aria-label={`Back to top, ${name}`}
+      onClick={event => {
+        event.currentTarget
+          .closest('[data-public-phone]')
+          ?.querySelector('.profile-content-scroll-region')
+          ?.scrollTo({
+            top: 0,
+            behavior: window.matchMedia('(prefers-reduced-motion: reduce)')
+              .matches
+              ? 'instant'
+              : 'smooth',
+          });
+      }}
+      className='profile-compact-artist flex size-11 shrink-0 items-center pl-1 text-on-media'
+      data-testid='profile-compact-artist'
+    >
+      <EntityHeaderThumbnail
+        variant='person'
+        name={name}
+        alt=''
+        src={imageUrl}
+        size={32}
+        sizes='32px'
+        className='size-8 shrink-0'
+      />
+    </PlainButton>
+  );
+}
+
+type SocialDestination = Pick<LegacySocialLink, 'id' | 'platform' | 'url'>;
 
 /**
- * Jovie profile identity header (Pen y1PaMa / VpRf5 / MvmY2 / p0Jia): an
- * 80px portrait with a small verified check glyph, the name, the jov.ie
- * handle, then one row with the flat frosted primary action and the social
- * icons. Every control keeps a 44px hit area; the pill face is 28px.
- *
- * Primary action (Tim, 2026-09-26): "Get Updates" opens the fan subscribe
- * flow whenever the profile accepts fans. There is no secondary Listen
- * action: songs carry their own Listen buttons. Profiles that cannot take
- * fans keep Listen as the primary pill when there is somewhere to listen.
+ * Primary action: "Get Alerts" opens the fan subscribe flow when the profile
+ * accepts fans. Profiles that cannot take fans keep Listen as the primary pill.
  */
-export interface ProfileIdentityHeaderProps {
+export interface ProfileIdentityHeaderProps<
+  T extends SocialDestination = LegacySocialLink,
+> {
   readonly name: string;
+  readonly nameLabel?: ReactNode;
+  readonly portraitVariant?: 'person' | 'company';
+  readonly primaryLink?: { readonly href: string; readonly label: string };
   readonly handle: string;
   readonly imageUrl: string | null;
   readonly isVerified?: boolean;
   readonly profileHref: string;
-  readonly listenHref: string;
+  readonly listenHref?: string;
   readonly isListenActive?: boolean;
   readonly onListenClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
-  /** Opens the fan subscribe flow. When set, Get Updates is the primary. */
+  /** Opens the fan subscribe flow. When set, Get Alerts is the primary. */
   readonly onGetUpdatesClick?: () => void;
   /** The viewer already gets updates; the primary reads as a manage state. */
   readonly isSubscribed?: boolean;
   /** Listen fallback only: false when there is nowhere to listen. */
   readonly hasListenDestination?: boolean;
-  readonly socialLinks?: readonly LegacySocialLink[];
-  readonly onSocialClick?: (link: LegacySocialLink) => void;
+  readonly socialLinks?: readonly T[];
+  readonly onSocialClick?: (link: T) => void;
   /** `p` for previews and embeds that must not add a second page h1. */
   readonly headingAs?: 'h1' | 'p';
   readonly headingTestId?: string;
   /** Priority-load the portrait when it is the page's first image. */
   readonly imagePriority?: boolean;
   readonly className?: string;
+  readonly publicPhone?: boolean;
 }
 
 const PILL_FACE_CLASS_NAME =
@@ -70,8 +140,13 @@ const PILL_HIT_OVERLAY_CLASS_NAME =
 const SOCIAL_ICON_CLASS_NAME =
   'inline-flex h-11 w-11 shrink-0 touch-manipulation items-center justify-center rounded-full text-tertiary-token transition-colors duration-subtle hover:text-primary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus';
 
-export function ProfileIdentityHeader({
+export function ProfileIdentityHeader<
+  T extends SocialDestination = LegacySocialLink,
+>({
   name,
+  nameLabel,
+  portraitVariant = 'person',
+  primaryLink,
   handle,
   imageUrl,
   isVerified = false,
@@ -87,73 +162,74 @@ export function ProfileIdentityHeader({
   headingAs: Heading = 'h1',
   headingTestId,
   imagePriority = false,
+  publicPhone = false,
   className,
-}: Readonly<ProfileIdentityHeaderProps>) {
+}: Readonly<ProfileIdentityHeaderProps<T>>) {
+  const displayHost = useContext(ProfileIllustration)
+    ? PUBLIC_DISPLAY_HOST
+    : HOSTNAME;
   const renderedSocialLinks = socialLinks.flatMap(link => {
     if (!link.platform) return [];
     const href = sanitizePublicHref(link.url);
     return href ? [{ link, href, platform: link.platform }] : [];
   });
 
-  return (
-    <div
-      className={cn('flex flex-col items-center text-center', className)}
-      data-testid='profile-identity-header'
-    >
-      <ViewTransition
-        name={artistAvatarTransitionName(handle)}
-        share='jovie-morph'
-        default='none'
-      >
-        <EntityHeaderThumbnail
-          variant='person'
-          name={name}
-          alt=''
-          src={imageUrl}
-          size={80}
-          priority={imagePriority}
-          // 80px on phones; the desktop composition shows it at 160px, so ask
-          // for a >= 320px source (2x) there. Phones keep the 80px request.
-          sizes='(min-width: 1024px) 320px, 80px'
-          verified={isVerified}
-          className='h-20 w-20'
-          data-testid='profile-identity-portrait'
-        />
-      </ViewTransition>
-
+  const actionLabel = isSubscribed ? 'Alerts On' : 'Get Alerts';
+  const copy = (
+    <>
       <ViewTransition
         name={artistTitleTransitionName(handle)}
         share='jovie-morph'
         default='none'
       >
         <Heading
-          className='mt-1.5 min-w-0 max-w-full'
+          className={cn('min-w-0 max-w-full', !publicPhone && 'mt-1.5')}
           data-testid={headingTestId}
         >
-          <Link
+          <ProfileExampleLink
             href={profileHref}
             prefetch={false}
-            className='flex min-h-11 min-w-0 items-center justify-center rounded-md text-2xl font-normal leading-8 tracking-tight text-primary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus'
+            className={cn(
+              'flex min-h-11 min-w-0 items-center justify-center rounded-md text-2xl font-normal leading-8 tracking-tight text-primary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus',
+              primaryLink && 'flex-wrap text-(length:--house-name-size)'
+            )}
+            data-long={
+              publicPhone && name.trim().length > 16 ? 'true' : undefined
+            }
             data-testid='profile-identity-link'
           >
-            <span className='min-w-0 truncate' title={name}>
+            <span
+              className={cn('min-w-0', !publicPhone && 'truncate')}
+              title={name}
+            >
               {name}
             </span>
-          </Link>
+            {nameLabel && <> {nameLabel}</>}
+          </ProfileExampleLink>
         </Heading>
       </ViewTransition>
       <p
         className='max-w-full truncate text-sm leading-5 text-tertiary-token'
         data-testid='profile-identity-handle'
       >
-        {`${HOSTNAME}/${handle}`}
+        {`${displayHost}/${handle}`}
       </p>
 
       <div
-        className='mt-2 flex min-h-11 w-full items-center gap-2'
+        className={cn(
+          'mt-2 flex min-h-11 w-full items-center gap-2',
+          primaryLink && 'flex-wrap justify-center'
+        )}
         data-testid='profile-identity-actions'
       >
-        {onGetUpdatesClick ? (
+        {primaryLink ? (
+          <a
+            href={primaryLink.href}
+            className='flex min-h-11 min-w-0 flex-auto items-center justify-center rounded-full bg-primary-token px-3 py-2 text-sm font-semibold text-(--noir-ion-canvas) wrap-anywhere hover:opacity-90 focus-visible:ring-2 focus-visible:ring-focus'
+          >
+            {primaryLink.label}
+          </a>
+        ) : onGetUpdatesClick ? (
           <div className={PILL_HIT_SLOT_CLASS_NAME}>
             <span aria-hidden='true' className={PILL_FACE_CLASS_NAME}>
               {isSubscribed ? (
@@ -161,18 +237,18 @@ export function ProfileIdentityHeader({
               ) : (
                 <Bell className='h-3.5 w-3.5' aria-hidden='true' />
               )}
-              {isSubscribed ? 'Updates On' : 'Get Updates'}
+              {actionLabel}
             </span>
             <PlainButton
               type='button'
-              aria-label={isSubscribed ? 'Updates On' : 'Get Updates'}
+              aria-label={actionLabel}
               onClick={onGetUpdatesClick}
               className={PILL_HIT_OVERLAY_CLASS_NAME}
               data-testid='profile-identity-get-updates'
               data-subscribed={isSubscribed ? 'true' : undefined}
             />
           </div>
-        ) : hasListenDestination ? (
+        ) : hasListenDestination && listenHref ? (
           <Link
             href={listenHref}
             prefetch={false}
@@ -187,7 +263,10 @@ export function ProfileIdentityHeader({
 
         {renderedSocialLinks.length > 0 ? (
           <div
-            className='flex min-w-0 flex-1 items-center justify-around'
+            className={cn(
+              'flex min-w-0 items-center justify-around',
+              primaryLink ? 'gap-2' : 'flex-1'
+            )}
             data-testid='profile-identity-social-row'
           >
             {renderedSocialLinks.map(({ link, href, platform }) => (
@@ -197,7 +276,10 @@ export function ProfileIdentityHeader({
                 target='_blank'
                 rel='noopener noreferrer'
                 onClick={() => onSocialClick?.(link)}
-                className={SOCIAL_ICON_CLASS_NAME}
+                className={cn(
+                  SOCIAL_ICON_CLASS_NAME,
+                  primaryLink && 'bg-on-media/10 text-primary-token'
+                )}
                 aria-label={publicLinkAriaLabel(
                   name,
                   platform,
@@ -210,6 +292,96 @@ export function ProfileIdentityHeader({
           </div>
         ) : null}
       </div>
+    </>
+  );
+
+  return (
+    <div
+      className={cn(
+        'flex flex-col items-center text-center',
+        publicPhone && 'profile-phone-identity profile-lead',
+        className
+      )}
+      data-testid='profile-identity-header'
+    >
+      <ViewTransition
+        name={artistAvatarTransitionName(handle)}
+        share='jovie-morph'
+        default='none'
+      >
+        {primaryLink ? (
+          <EntityHeaderThumbnail
+            variant={portraitVariant}
+            name={name}
+            alt=''
+            src={imageUrl}
+            size={96}
+            priority={imagePriority}
+            sizes='96px'
+            verified={isVerified}
+            className='size-24'
+            data-testid='profile-identity-portrait'
+          />
+        ) : publicPhone && !imageUrl ? (
+          <div
+            className='profile-lead-media md:size-20 relative flex shrink-0 items-center justify-center rounded-full bg-surface-2 text-tertiary-token'
+            data-testid='profile-identity-portrait'
+          >
+            <UserRound
+              className='size-10'
+              strokeWidth={1.5}
+              aria-hidden='true'
+            />
+            {isVerified ? (
+              <span className='absolute -bottom-0.5 -right-0.5'>
+                <VerifiedBadge size='lg' />
+              </span>
+            ) : null}
+          </div>
+        ) : (
+          <EntityHeaderThumbnail
+            variant='person'
+            name={name}
+            alt=''
+            src={imageUrl}
+            size={publicPhone ? 120 : 80}
+            priority={imagePriority}
+            sizes={
+              publicPhone
+                ? '(max-width: 359px) 96px, (max-width: 767px) 120px, (min-width: 1024px) 320px, 80px'
+                : '(min-width: 1024px) 320px, 80px'
+            }
+            verified={isVerified}
+            className={
+              publicPhone
+                ? 'profile-lead-media md:max-h-20 md:max-w-20'
+                : 'h-20 w-20'
+            }
+            data-testid='profile-identity-portrait'
+          />
+        )}
+      </ViewTransition>
+
+      {publicPhone && imageUrl ? (
+        <div
+          className='profile-phone-backdrop profile-head-shade md:hidden'
+          aria-hidden='true'
+        >
+          <EntityHeaderThumbnail
+            variant='person'
+            src={imageUrl}
+            alt=''
+            size={96}
+            sizes='96px'
+            className='min-h-full min-w-full'
+          />
+        </div>
+      ) : null}
+      {publicPhone ? (
+        <div className='profile-lead-copy md:contents'>{copy}</div>
+      ) : (
+        copy
+      )}
     </div>
   );
 }

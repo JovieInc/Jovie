@@ -15,10 +15,12 @@ import type Stripe from 'stripe';
 import type { DbOrTransaction } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
 import { updateUserBillingStatus } from '@/lib/stripe/customer-sync';
+import type { UpdateBillingStatusResult } from '@/lib/stripe/customer-sync/types';
 import {
   type LiveSubscriptionGrant,
   pickLiveGrantingSubscription,
 } from '@/lib/stripe/live-subscription';
+import { invalidateBillingCache } from '@/lib/stripe/webhooks/utils';
 import { extractCustomerId } from './subscription-status-resolver';
 
 /** Stripe list page size (its maximum). */
@@ -80,6 +82,37 @@ function grantsByCustomer(
   return grants;
 }
 
+// Webhook and repair share the atomic billing writer. A repeat for the
+// same account version cannot write a second grant or reset a newer plan.
+export async function repairFreeAccount(
+  user: { id: string; billingVersion: number; stripeCustomerId: string },
+  grant: LiveSubscriptionGrant
+): Promise<UpdateBillingStatusResult> {
+  if (
+    extractCustomerId(grant.subscription.customer) !== user.stripeCustomerId
+  ) {
+    return { success: false, error: 'Stripe customer mismatch' };
+  }
+  const update = await updateUserBillingStatus({
+    clerkUserId: user.id,
+    repairFreeAccount: { id: user.id, billingVersion: user.billingVersion },
+    isPro: true,
+    plan: grant.plan,
+    stripeCustomerId: user.stripeCustomerId,
+    stripeSubscriptionId: grant.subscription.id,
+    stripePriceId: grant.priceId,
+    stripeEventId: `repair:${grant.subscription.id}:${user.billingVersion}`,
+    eventType: 'reconciliation_fix',
+    source: 'reconciliation',
+    metadata: {
+      reason: 'live_subscription_without_access',
+      stripeStatus: grant.subscription.status,
+    },
+  });
+  if (update.success && !update.skipped) await invalidateBillingCache(user.id);
+  return update;
+}
+
 /**
  * Grant access to every user whose Stripe customer holds a live, plan-granting
  * subscription while the user is not Pro. Users already Pro are left to the
@@ -87,7 +120,8 @@ function grantsByCustomer(
  */
 export async function sweepLiveSubscriptionsWithoutAccess(
   db: DbOrTransaction,
-  stripe: Pick<Stripe, 'subscriptions'>
+  stripe: Pick<Stripe, 'subscriptions'>,
+  observeActive?: (subscription: Stripe.Subscription) => void
 ): Promise<LiveSubscriptionSweepResult> {
   const result: LiveSubscriptionSweepResult = {
     subscriptionsChecked: 0,
@@ -99,6 +133,9 @@ export async function sweepLiveSubscriptionsWithoutAccess(
   const live: Stripe.Subscription[] = [];
   for (const status of LIVE_STATUSES) {
     const listed = await listLiveSubscriptions(stripe, status);
+    for (const sub of listed.subscriptions) {
+      if (sub.status === 'active') observeActive?.(sub);
+    }
     live.push(...listed.subscriptions);
     result.truncated ||= listed.truncated;
   }
@@ -116,7 +153,7 @@ export async function sweepLiveSubscriptionsWithoutAccess(
     const lockedOut = await db
       .select({
         id: users.id,
-        clerkId: users.clerkId,
+        billingVersion: users.billingVersion,
         stripeCustomerId: users.stripeCustomerId,
       })
       .from(users)
@@ -135,22 +172,13 @@ export async function sweepLiveSubscriptionsWithoutAccess(
       const grant = user.stripeCustomerId
         ? grants.get(user.stripeCustomerId)
         : undefined;
-      if (!grant) continue;
-      const update = await updateUserBillingStatus({
-        clerkUserId: user.clerkId ?? user.id,
-        isPro: true,
-        plan: grant.plan,
-        stripeCustomerId: user.stripeCustomerId ?? undefined,
-        stripeSubscriptionId: grant.subscription.id,
-        stripePriceId: grant.priceId,
-        eventType: 'reconciliation_fix',
-        source: 'reconciliation',
-        metadata: {
-          reason: 'live_subscription_without_access',
-          stripeStatus: grant.subscription.status,
-        },
-      });
+      if (!grant || !user.stripeCustomerId) continue;
+      const update = await repairFreeAccount(
+        { ...user, stripeCustomerId: user.stripeCustomerId },
+        grant
+      );
       if (update.success) {
+        if (update.skipped) continue;
         result.fixed++;
       } else {
         result.errors.push(

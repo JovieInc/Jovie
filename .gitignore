@@ -143,6 +143,7 @@ ideation/screenshots/
 /.context/perf/
 /.context/overnight-qa/
 /.context/qa/releases-dashboard/
+/.context/admin-green/
 /.context/loop-logs/
 /coordination/
 /inbox/
@@ -203,6 +204,7 @@ agentos/runs/**/artifacts/
 
 # Marketing factory run receipts (pnpm factory:run; JOV-7276)
 /runs/factory/
+/liveness/founder-alert-queue.jsonl
 .hermes/
 agentos/
 docs/leads/

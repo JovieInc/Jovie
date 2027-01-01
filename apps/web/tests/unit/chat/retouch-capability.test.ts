@@ -4,6 +4,7 @@ import {
   detectRetouchIntent,
   resolveRetouchCapability,
 } from '@/lib/chat/retouch-capability';
+import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 
 describe('retouch capability resolution', () => {
   it('marks retouch unavailable when the account lacks the entitlement', () => {
@@ -19,7 +20,7 @@ describe('retouch capability resolution', () => {
 
     expect(capability).toEqual({
       availability: 'unavailable',
-      reason: 'Image retouching requires the Artist Presence plan.',
+      reason: `Image retouching requires the ${PRO_NAME} plan.`,
       reasonCode: 'PLAN_UNAVAILABLE',
     });
   });
@@ -37,9 +38,16 @@ describe('retouch capability resolution', () => {
 
     expect(capability).toEqual({
       availability: 'unavailable',
-      reason: 'Retouch is not provisioned for this account.',
+      reason: "Jovie can't edit photos.",
       reasonCode: 'TOOL_UNPROVISIONED',
     });
+  });
+
+  it('never pitches a plan for retouch while no plan can run it', () => {
+    expect(
+      resolveRetouchCapability({ entitlements: null, provisioned: false })
+        .reasonCode
+    ).toBe('TOOL_UNPROVISIONED');
   });
 
   it('marks retouch available when entitled and provisioned', () => {
@@ -89,7 +97,7 @@ describe('retouch capability resolution', () => {
     expect(
       buildRetouchUnavailableAssistantMessage({
         availability: 'unavailable',
-        reason: 'Retouch is not provisioned for this account.',
+        reason: "Jovie can't edit photos.",
         reasonCode: 'TOOL_UNPROVISIONED',
       })
     ).toContain('retouch direction');

@@ -23,12 +23,21 @@ const commonProps = {
   heroImageUrl: null,
   heroImageError: false,
   shouldRenderHeading: true,
-  profileAccentStyle: {},
   compactSurface: <div data-testid='compact-content'>Compact</div>,
   desktopSurface: <div data-testid='desktop-content'>Desktop</div>,
 };
 
 describe('PublicProfileLayoutShell', () => {
+  it('omits the accent on a plain backdrop', () => {
+    render(
+      <PublicProfileLayoutShell
+        {...commonProps}
+        isDesktopLayout={false}
+        showCoverAccent={false}
+      />
+    );
+    expect(screen.queryByTestId('profile-cover-accent-line')).toBeNull();
+  });
   it('paints one cover-lit accent line on the stage (JOV-14241)', () => {
     render(
       <PublicProfileLayoutShell {...commonProps} isDesktopLayout={false} />

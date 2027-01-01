@@ -5,13 +5,14 @@ import { Check, ChevronDown, ChevronUp } from 'lucide-react';
 import * as React from 'react';
 
 import {
+  MENU_CHECK_SLOT,
+  MENU_ITEM_BASE,
   MENU_LABEL_BASE,
   MENU_SEPARATOR_BASE,
   OVERLAY_COLLISION_PADDING,
   OVERLAY_SIDE_OFFSET,
-  SELECT_ITEM_BASE,
-  SELECT_TRIGGER_BASE,
-  SELECT_VIEWPORT_BASE,
+  SELECT_TRIGGER_CLASSES,
+  SELECT_TRIGGER_ICON,
   selectContentClasses,
 } from '../lib/dropdown-styles';
 import { cn } from '../lib/utils';
@@ -28,16 +29,12 @@ const SelectTrigger = React.forwardRef<
 >(({ className, children, ...props }, ref) => (
   <SelectPrimitive.Trigger
     ref={ref}
-    className={cn(
-      SELECT_TRIGGER_BASE,
-      "relative before:absolute before:left-1/2 before:top-1/2 before:h-11 before:min-w-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-['']",
-      className
-    )}
+    className={cn(SELECT_TRIGGER_CLASSES, className)}
     {...props}
   >
     {children}
     <SelectPrimitive.Icon asChild>
-      <ChevronDown className='h-3.5 w-3.5 shrink-0 opacity-70 [stroke-width:1.5] text-(--linear-text-tertiary)' />
+      <ChevronDown strokeWidth={1.5} className={SELECT_TRIGGER_ICON} />
     </SelectPrimitive.Icon>
   </SelectPrimitive.Trigger>
 ));
@@ -100,7 +97,6 @@ const SelectContent = React.forwardRef<
   ) => {
     const isPopper = position === 'popper';
     const viewportClassNames = cn(
-      SELECT_VIEWPORT_BASE,
       isPopper &&
         'h-[var(--radix-select-trigger-height)] w-full min-w-[var(--radix-select-trigger-width)]'
     );
@@ -153,16 +149,15 @@ const SelectItem = React.forwardRef<
 >(({ className, children, ...props }, ref) => (
   <SelectPrimitive.Item
     ref={ref}
-    className={cn(SELECT_ITEM_BASE, className)}
+    className={cn(MENU_ITEM_BASE, className)}
     {...props}
   >
-    <span className='absolute start-2 flex h-3.5 w-3.5 items-center justify-center'>
+    <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
+    <span className={MENU_CHECK_SLOT}>
       <SelectPrimitive.ItemIndicator>
-        <Check className='h-4 w-4' />
+        <Check aria-hidden='true' />
       </SelectPrimitive.ItemIndicator>
     </span>
-
-    <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
   </SelectPrimitive.Item>
 ));
 SelectItem.displayName = SelectPrimitive.Item.displayName;

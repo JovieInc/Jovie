@@ -86,6 +86,16 @@ describe('AudienceMemberSidebar certificate', () => {
     expect(screen.getByTestId('audience-sources-card')).toBeInTheDocument();
   });
 
+  it('keeps the location without adding a visit claim for an unknown source', () => {
+    renderSidebar({ ...member, email: null, visits: 0 });
+    expect(screen.getByTestId('entity-header-details-row')).toHaveTextContent(
+      /^Brooklyn, NY$/
+    );
+    expect(screen.getByTestId('audience-details-card')).not.toHaveTextContent(
+      /visits/i
+    );
+  });
+
   it('shows location and visits once in the details and once in the fallback header', () => {
     renderSidebar({ ...member, email: null, phone: null });
     expect(screen.getByTestId('entity-header-details-row')).toHaveTextContent(

@@ -32,9 +32,13 @@ describe('RailToggleButton', () => {
     // Fixture only: the app always renders the rail that aria-controls names.
     const { container, rerender } = render(
       <>
-        <RailToggleButton {...props} open={false} />
+        <RailToggleButton {...props} open={false} indicator />
         <aside id='profile-rail' aria-label='Profile' />
       </>
+    );
+    expect(container.querySelector('[data-update-available]')).toHaveAttribute(
+      'aria-hidden',
+      'true'
     );
     const button = screen.getByRole('button', { name: 'Show profile' });
     expect(button).toHaveAttribute('data-rail-preview-trigger', 'false');
@@ -58,6 +62,22 @@ describe('RailToggleButton', () => {
     expect(button).toHaveAttribute('aria-expanded', 'true');
     expect(button).toHaveAttribute('aria-pressed', 'true');
     await expectNoA11yViolations(container);
+    await user.click(button);
+    expect(button).toHaveFocus();
+    expect(button).toHaveAttribute('data-pointer-focus');
+    expect(button).toHaveClass(
+      'data-pointer-focus:focus-visible:ring-0',
+      'data-pointer-focus:focus-visible:ring-offset-0'
+    );
+    await user.keyboard('{Enter}');
+    expect(button).toHaveFocus();
+    expect(button).not.toHaveAttribute('data-pointer-focus');
+    expect(button).toHaveClass('focus-visible:ring-2');
+    await user.click(button);
+    expect(button).toHaveAttribute('data-pointer-focus');
+    await user.click(screen.getByRole('complementary', { name: 'Profile' }));
+    expect(button).not.toHaveFocus();
+    expect(button).not.toHaveAttribute('data-pointer-focus');
   });
 
   it('uses one static chrome contract for a left rail', async () => {

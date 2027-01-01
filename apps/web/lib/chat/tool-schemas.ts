@@ -12,7 +12,7 @@ import {
   TASK_STATUSES,
 } from '@jovie/action-contracts';
 import { z } from 'zod';
-import { PITCH_GRILL_PROCEDURE } from '@/lib/services/pitch/curator-checklist';
+import { PITCH_PROCEDURE } from '@/lib/services/pitch/curator-checklist';
 import {
   PITCH_PLATFORMS,
   PITCH_TARGET_OPTIONS_TEXT,
@@ -60,7 +60,7 @@ export const TOOL_SCHEMAS = {
   },
 
   generateReleasePitch: {
-    description: `Generate one copy-paste-ready release pitch for a destination. Ask where they want to pitch it before using this tool unless the task or user message clearly maps to: ${PITCH_TARGET_OPTIONS_TEXT}. ${PITCH_GRILL_PROCEDURE}`,
+    description: `Generate one copy-paste-ready release pitch for a destination. Destinations: ${PITCH_TARGET_OPTIONS_TEXT}. ${PITCH_PROCEDURE}`,
     inputSchema: chatToolSchema({
       releaseTitle: z.string().max(200).optional(),
       releaseId: z.string().uuid().optional(),
@@ -334,7 +334,7 @@ export const TOOL_SCHEMAS = {
 
   confirmSpotifyArtist: {
     description:
-      'Lock in the Spotify artist the visitor picked. This pulls Spotify enrichment (avatar, name, followers, popularity, genres) and is the trigger for the profile-preview reveal stage. Call this ONLY after the user has explicitly selected a candidate from searchSpotifyArtist results.',
+      'Confirm the selected profile and show its preview. Call this ONLY after the user has explicitly selected a candidate from searchSpotifyArtist results.',
     inputSchema: chatToolSchema({
       spotifyArtistId: z
         .string()

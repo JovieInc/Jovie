@@ -24,6 +24,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { hasPublishedEngineeringStories } from '@/lib/engineering-publication';
 import {
   certifySweep,
   compareToBaseline,
@@ -33,8 +34,10 @@ import {
   type SeoSweepPage,
   type SeoSweepTarget,
   shrinkBaseline,
+  siblingPathMatcher,
   sweepTargets,
 } from '@/lib/seo/seo-certify-sweep';
+import { publicationManifest } from '@/lib/seo/sitemap-publication';
 import { postCertificationPacket } from './marketing-certification-producer';
 
 const WEB_ROOT = join(dirname(new URL(import.meta.url).pathname), '..');
@@ -70,13 +73,22 @@ export function readBuildPage(
   const source = relative(WEB_ROOT, htmlPath);
   if (!existsSync(htmlPath)) return { target, html: null, status: 0, source };
   let status = 200;
+  let location: string | undefined;
   if (existsSync(`${stem}.meta`)) {
     const meta = JSON.parse(readFileSync(`${stem}.meta`, 'utf8')) as {
       status?: number;
+      headers?: { location?: string };
     };
     status = meta.status ?? 200;
+    location = meta.headers?.location;
   }
-  return { target, html: readFileSync(htmlPath, 'utf8'), status, source };
+  return {
+    target,
+    html: readFileSync(htmlPath, 'utf8'),
+    status,
+    location,
+    source,
+  };
 }
 
 export async function fetchPage(
@@ -93,6 +105,7 @@ export async function fetchPage(
       target,
       html: await response.text(),
       status: response.status,
+      location: response.headers.get('location'),
       source: url,
     };
   } catch {
@@ -150,13 +163,15 @@ async function main() {
       `No build output at ${appDir}. Run \`pnpm --filter web build\` or pass --base-url.`
     );
   }
-  const targets = sweepTargets();
+  const manifest = publicationManifest(await hasPublishedEngineeringStories());
+  const targets = sweepTargets(manifest);
   const pages = await Promise.all(
     targets.map(target =>
       baseUrl ? fetchPage(baseUrl, target) : readBuildPage(appDir, target)
     )
   );
   const results = certifySweep({
+    isSiblingPath: siblingPathMatcher(manifest),
     pages,
     sourceSha: sha,
     runRef: values['run-ref'] ?? 'local',

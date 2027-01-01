@@ -57,6 +57,18 @@ describe('mail send guard rules', () => {
     });
   });
 
+  it('flags Cloudflare mail sends but not its other APIs', () => {
+    const api = 'https://api.cloudflare.com/client/v4';
+    expect(
+      counts(
+        scan(
+          'apps/web/lib/x.ts',
+          `fetch(\`${api}/accounts/\${id}/email/sending/send\`);\nfetch('${api}/graphql');\n`
+        )
+      )
+    ).toEqual({ 'mail-host': 1 });
+  });
+
   it('flags Python smtplib', () => {
     const text = 'import smtplib\nserver = smtplib.SMTP("mail.example.com")\n';
     expect(counts(scan('scripts/send.py', text))).toEqual({

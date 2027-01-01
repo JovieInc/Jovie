@@ -49,7 +49,7 @@ vi.mock('@/lib/utils/logger', () => ({
 
 // Contract matrix — 4 plans × 28 booleans + 7 limits (exact values for mutation killing)
 const BOOLS_FREE: Record<BooleanEntitlement, boolean> = {
-  canExportContacts: false,
+  canExportContacts: true,
   canAccessAdvancedAnalytics: false,
   canFilterSelfFromAnalytics: true,
   canAccessAdPixels: false,
@@ -256,10 +256,10 @@ describe('Entitlements registry plan matrix contract (4 plans × 28 booleans + 7
 
   it('display names and exported trial limit', () => {
     expect(getPlanDisplayName('free')).toBe('Free');
-    expect(getPlanDisplayName('pro')).toBe('Artist Presence');
+    expect(getPlanDisplayName('pro')).toBe('Jovie Pro');
     expect(getPlanDisplayName('max')).toBe('Max');
-    expect(getPlanDisplayName('trial')).toBe('Artist Presence Trial');
-    expect(getPlanDisplayName('founding')).toBe('Artist Presence');
+    expect(getPlanDisplayName('trial')).toBe('Jovie Pro Trial');
+    expect(getPlanDisplayName('founding')).toBe('Jovie Pro');
     expect(getPlanDisplayName('growth')).toBe('Max');
     expect(TRIAL_NOTIFICATION_RECIPIENT_LIMIT).toBe(50);
   });

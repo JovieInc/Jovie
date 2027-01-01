@@ -4,10 +4,20 @@ import type { ReleaseViewModel } from '@/lib/discography/types';
 import { requireDspDisplayName } from '@/lib/dsp-registry';
 import {
   buildReleaseActions,
+  copyReleaseLink,
   type ReleaseActionCapabilities,
 } from './release-actions';
 
 describe('shared release action capabilities', () => {
+  it('stops a blocked copy before a share request', async () => {
+    const visitorBlocker = {
+      message: 'Page private. Add a cover',
+      href: '/app/library',
+    };
+    await expect(
+      copyReleaseLink({ visitorBlocker } as ReleaseViewModel)
+    ).rejects.toThrow(visitorBlocker.message);
+  });
   it('preserves the target, destructive intent and lock through rail conversion', () => {
     const release: ReleaseViewModel = {
       id: 'release-1',
@@ -49,6 +59,8 @@ describe('shared release action capabilities', () => {
       disabled: true,
       label: 'Smart link (Pro)',
     });
+
+    expect(items.some(item => item.id === 'share-link')).toBe(false);
 
     const deletion = items.find(item => item.id === 'delete');
     expect(deletion).toMatchObject({ type: 'action', variant: 'destructive' });
@@ -125,6 +137,35 @@ describe('shared release action capabilities', () => {
           label: `Open in ${requireDspDisplayName('youtube_music')}`,
         }),
       ])
+    );
+  });
+
+  it('never offers tracking for a path with a query, even with stale public eligibility', () => {
+    const items = buildReleaseActions({
+      release: {
+        profileId: 'profile-1',
+        id: 'release-1',
+        title: 'Test release',
+        slug: 'test-release',
+        releaseType: 'single',
+        status: 'released',
+        isExplicit: false,
+        totalTracks: 1,
+        releaseDate: '2025-01-01',
+        providers: [],
+        isPublicLink: true,
+        smartLinkPath: '/artist/test-release?key=fixture',
+      },
+      onEdit: vi.fn(),
+      onCopy: vi.fn(),
+    });
+    expect(items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'copy-smart-link' }),
+      ])
+    );
+    expect(items).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'share-link' })])
     );
   });
 });

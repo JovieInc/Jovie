@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { CHECKOUT_PROOF_TERMS } from '@/lib/billing/offer/paywall';
 import { PROOF_PENDING_TERMS } from '@/lib/claim/proof-terms';
 
 const mocks = vi.hoisted(() => ({
@@ -108,7 +109,7 @@ describe('Item 1 & Item 5 — private proof-pending checkout & open-session reco
     expect(await screen.findByText('Small Indie Artist')).toBeInTheDocument();
     expect(screen.getByText('First Light')).toBeInTheDocument();
     expect(screen.getByTestId('checkout-go-live-terms')).toHaveTextContent(
-      PROOF_PENDING_TERMS
+      CHECKOUT_PROOF_TERMS
     );
     expect(container.textContent?.toLowerCase()).not.toMatch(
       /\b(?:is|are|stays)\s+live\b/
@@ -180,7 +181,7 @@ describe('Item 1 & Item 5 — private proof-pending checkout & open-session reco
 
     expect(await screen.findByText(PROOF_PENDING_TERMS)).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: "You're on Artist Presence" })
+      screen.getByRole('heading', { name: "You're on Jovie Pro" })
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('heading', { name: /live/i })

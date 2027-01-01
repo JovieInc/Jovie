@@ -1,5 +1,6 @@
 // biome-ignore-all format: shared capture helper, kept compact so the Pen-still PR stays inside the size guard.
 // biome-ignore-all assist/source/organizeImports: compact helper keeps imports together.
+import { syntheticBrowser } from '../lib/synthetic-browser.cjs';
 /**
 * Playwright capture shared by clef-screenshot-evaluator and the Pen-still diff.
 * Desktop is 1440×900. Mobile is 390×844 at 2×, large mobile 430×932. Dark is the default color scheme.
@@ -46,10 +47,10 @@ const browser = await chromium.launch(); try { return await run(browser); } fina
 */
 export async function captureSurfacePng(browser, options) {
 const { url, viewport = 'desktop', mode, selector, mockupSelector, click, wait = 1500, expectedPath, storageState, reducedMotion, stateSelector } = options;
-const target = resolveCaptureViewport(viewport); const page = await browser.newPage({
+const target = resolveCaptureViewport(viewport); const page = await browser.newPage(syntheticBrowser({
 viewport: { width: target.width, height: target.height }, deviceScaleFactor: target.deviceScaleFactor,
 isMobile: target.isMobile, colorScheme: resolveCaptureColorScheme(mode),
-...(reducedMotion ? { reducedMotion } : {}), ...(storageState ? { storageState } : {}), }); try {
+...(reducedMotion ? { reducedMotion } : {}), ...(storageState ? { storageState } : {}), })); try {
 await page.goto(url, { waitUntil: 'networkidle', timeout: 60_000 });
 // A capture that landed on a different route (auth redirect, closed-signup
 // handoff) is not this frame's surface: report it instead of screenshotting

@@ -155,22 +155,12 @@ describe('POST /api/webhooks/resend-inbound', () => {
     expect(response.status).toBe(500);
     expect(hoisted.loggerErrorMock).toHaveBeenCalledWith(
       'Inbound email processing failed',
-      expect.objectContaining({
-        username: 'artist',
-        from: 'fan@example.com',
-        error: 'Thread lookup failed',
-      })
+      { emailId: 'email_123' }
     );
     expect(hoisted.captureCriticalErrorMock).toHaveBeenCalledWith(
       'Resend inbound webhook processing failed',
-      thrownError,
-      {
-        route: '/api/webhooks/resend-inbound',
-        username: 'artist',
-        from: 'fan@example.com',
-        recipientEmail: 'artist@jovie.fm',
-        emailId: 'email_123',
-      }
+      expect.any(Error),
+      { route: '/api/webhooks/resend-inbound', emailId: 'email_123' }
     );
   });
 });
@@ -225,10 +215,39 @@ describe('POST /api/webhooks/resend-inbound plus-addressing', () => {
     expect(hoisted.captureCriticalErrorMock).toHaveBeenCalledWith(
       'Resend inbound webhook processing failed',
       expect.any(Error),
-      expect.objectContaining({
-        username: 'release-canary',
-        recipientEmail: recipient,
-      })
+      { route: '/api/webhooks/resend-inbound', emailId: 'email_456' }
     );
   });
+
+  it.each(['inbound.jov.ie', 'notify.jov.ie'])(
+    'ignores leased proof mail on %s before routing',
+    async domain => {
+      const rawBody = JSON.stringify({
+        type: 'email.received',
+        data: {
+          email_id: 'fixture',
+          to: ['signup+synthetic-canary-' + 'a'.repeat(20) + '@' + domain],
+        },
+      });
+      const timestamp = Math.floor(Date.now() / 1000).toString();
+      const { POST } = await import('@/app/api/webhooks/resend-inbound/route');
+      const response = await POST(
+        new NextRequest('http://localhost/api/webhooks/resend-inbound', {
+          method: 'POST',
+          headers: {
+            'svix-timestamp': timestamp,
+            'svix-signature': signPayload(
+              rawBody,
+              timestamp,
+              TEST_WEBHOOK_SECRET
+            ),
+          },
+          body: rawBody,
+        })
+      );
+      expect(hoisted.selectMock).not.toHaveBeenCalled();
+      expect(hoisted.findThreadMock).not.toHaveBeenCalled();
+      expect(response.status).toBe(200);
+    }
+  );
 });

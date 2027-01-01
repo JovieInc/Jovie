@@ -1,9 +1,5 @@
-/**
- * Payment Handler Tests
- *
- * Tests for the PaymentHandler which processes
- * invoice.payment_succeeded and invoice.payment_failed webhook events.
- */
+import { mockReceipt } from './payment-effect-fakes';
+
 vi.mock('@/lib/server-analytics', () => ({
   trackServerEvent: vi.fn(async () => ({
     ok: true as const,
@@ -32,9 +28,7 @@ const {
   mockLogFallback,
   mockRecordCommission,
   mockSendPaymentFailedEmail,
-  mockSendPaymentRecoveredEmail,
   mockShouldSendDunningEmail,
-  mockLoggerWarn,
 } = vi.hoisted(() => ({
   mockStripeSubscriptionsRetrieve: vi.fn(),
   mockGetUserIdFromStripeCustomer: vi.fn(),
@@ -46,9 +40,7 @@ const {
   mockLogFallback: vi.fn(),
   mockRecordCommission: vi.fn(),
   mockSendPaymentFailedEmail: vi.fn(),
-  mockSendPaymentRecoveredEmail: vi.fn(),
   mockShouldSendDunningEmail: vi.fn(),
-  mockLoggerWarn: vi.fn(),
 }));
 
 vi.mock('@/lib/stripe/client', () => ({
@@ -91,17 +83,19 @@ vi.mock('@/lib/referrals/service', () => ({
 
 vi.mock('@/lib/stripe/dunning', () => ({
   sendPaymentFailedEmail: mockSendPaymentFailedEmail,
-  sendPaymentRecoveredEmail: mockSendPaymentRecoveredEmail,
+  sendPaymentRecoveredEmail: vi.fn(),
   shouldSendDunningEmail: mockShouldSendDunningEmail,
 }));
 
-vi.mock('@/lib/utils/logger', () => ({
-  logger: {
-    warn: mockLoggerWarn,
-    info: vi.fn(),
-    error: vi.fn(),
-    debug: vi.fn(),
-  },
+import { logger } from '@/lib/utils/logger';
+
+vi.mock('@/lib/email/notices.server', () => ({
+  routePaymentFailure: (
+    _user: string,
+    _invoice: Stripe.Invoice,
+    _at: Date,
+    legacy: () => Promise<void>
+  ) => legacy(),
 }));
 
 // Import after mocks are set up
@@ -127,7 +121,6 @@ describe('@critical PaymentHandler', () => {
     mockInvalidateBillingCache.mockResolvedValue(undefined);
     mockRecordCommission.mockResolvedValue(undefined);
     mockSendPaymentFailedEmail.mockResolvedValue({ success: true });
-    mockSendPaymentRecoveredEmail.mockResolvedValue({ success: true });
     mockShouldSendDunningEmail.mockReturnValue(false);
     mockCaptureCriticalError.mockResolvedValue(undefined);
   });
@@ -390,7 +383,7 @@ describe('@critical PaymentHandler', () => {
       expect(mockRecordCommission).not.toHaveBeenCalled();
     });
 
-    it('sends recovery email when attempt_count > 1 (recovering from past_due)', async () => {
+    it('sends one receipt when attempt_count > 1 (recovering from past_due)', async () => {
       const mockSubscription = {
         id: 'sub_recover',
         status: 'active',
@@ -409,6 +402,7 @@ describe('@critical PaymentHandler', () => {
           data: {
             object: {
               id: 'in_recover',
+              livemode: true,
               amount_paid: 2999,
               amount_due: 2999,
               currency: 'usd',
@@ -427,16 +421,14 @@ describe('@critical PaymentHandler', () => {
 
       await handler.handle(context);
 
-      expect(mockSendPaymentRecoveredEmail).toHaveBeenCalledWith({
-        userId: 'app_user_default',
-        amountPaid: 2999,
-        currency: 'usd',
-        priceId: 'price_pro',
-        invoiceId: 'in_recover',
-      });
+      expect(mockReceipt).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'in_recover' }),
+        expect.anything(),
+        expect.any(String)
+      );
     });
 
-    it('does not send recovery email on first attempt', async () => {
+    it('does not send receipts for test invoices', async () => {
       const mockSubscription = {
         id: 'sub_first',
         status: 'active',
@@ -471,7 +463,7 @@ describe('@critical PaymentHandler', () => {
 
       await handler.handle(context);
 
-      expect(mockSendPaymentRecoveredEmail).not.toHaveBeenCalled();
+      expect(mockReceipt).not.toHaveBeenCalled();
     });
 
     it('skips when invoice has no subscription', async () => {
@@ -738,6 +730,7 @@ describe('@critical PaymentHandler', () => {
           data: {
             object: {
               id: 'in_dunning',
+              livemode: true,
               amount_paid: 0,
               amount_due: 2999,
               currency: 'usd',
@@ -786,6 +779,7 @@ describe('@critical PaymentHandler', () => {
           data: {
             object: {
               id: 'in_no_dun',
+              livemode: true,
               amount_paid: 0,
               amount_due: 1999,
               currency: 'usd',
@@ -1209,6 +1203,9 @@ describe('@critical PaymentHandler', () => {
         stripeEventTimestamp: new Date(),
       };
 
+      const mockLoggerWarn = vi
+        .spyOn(logger, 'warn')
+        .mockImplementation(() => {});
       // Should not throw - commission errors are swallowed
       const result = await handler.handle(context);
 
@@ -1219,6 +1216,7 @@ describe('@critical PaymentHandler', () => {
           error: 'Commission DB error',
         })
       );
+      mockLoggerWarn.mockRestore();
     });
   });
 

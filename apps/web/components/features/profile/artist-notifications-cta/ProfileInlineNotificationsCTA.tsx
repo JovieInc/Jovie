@@ -1,44 +1,33 @@
-// @coverage-via apps/web/tests/unit/profile/inline-notifications-cta.test.tsx
 'use client';
-
-import { Button } from '@jovie/ui';
+import { Button, CompositeField, HostDrawnInput, PlainButton } from '@jovie/ui';
 import { Bell, CheckCircle2 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useProfileNotifications } from '@/components/organisms/profile-shell/ProfileNotificationsContext';
-import { useUserSafe } from '@/hooks/useClerkSafe';
 import { track } from '@/lib/analytics';
-import { DEMO_PROFILE_ID } from '@/lib/demo-personas';
 import type { ProfileAlertOptInVariant } from '@/lib/flags/contracts';
-import { readArtistEmailReadyFromSettings } from '@/lib/notifications/artist-email';
+import { updateContentPreferences } from '@/lib/notifications/client';
+import {
+  fanLinkOpened,
+  rememberSignup,
+} from '@/lib/notifications/fan-confirmation-client';
 import { normalizeSubscriptionEmail } from '@/lib/notifications/validation';
-import {
-  getCaptureDismissalStatus,
-  handleCaptureDismissalResponse,
-} from '@/lib/profile/capture-dismissal-client';
-import { readProfileAccentTheme } from '@/lib/profile/profile-theme';
-import {
-  useUpdateContentPreferencesMutation,
-  useUpdateSubscriberBirthdayMutation,
-  useUpdateSubscriberNameMutation,
-} from '@/lib/queries/useNotificationStatusQuery';
+import { useSubscribeNotificationsMutation } from '@/lib/queries/useNotificationStatusQuery';
 import type { Artist } from '@/types/db';
-import type { NotificationContentType } from '@/types/notifications';
+import { AlertsDialog } from '../AlertsDialog';
 import { InlineNotificationsFlowSkeleton } from './InlineNotificationsFlowSkeleton';
-import {
-  ProfileMobileNotificationsFlow,
-  type ProfileMobileNotificationsFlowStep,
-} from './ProfileMobileNotificationsFlow';
-import { noFontSynthesisStyle } from './shared';
 import {
   buildNotificationSourceContext,
   type NotificationSource,
   type NotificationSourceContext,
   resolveNotificationSource,
+  type ShareEmailProps,
 } from './types';
-import { useSubscriptionForm } from './useSubscriptionForm';
-import { maskCapturedContact } from './utils';
 
-type FlowOrigin = 'manage' | 'subscribe';
+const alertActionShape =
+  'flex min-h-11 w-full items-center justify-center rounded-full px-4 text-base font-semibold hover:opacity-90 disabled:opacity-60';
+const alertAction = `${alertActionShape} bg-surface-3 text-primary-token`;
+const primaryAlertAction = `${alertActionShape} bg-btn-primary text-btn-primary-foreground`;
 
 export interface ProfileInlineNotificationsCTAProps {
   readonly artist: Artist;
@@ -69,878 +58,393 @@ export interface ProfileInlineNotificationsCTAProps {
   readonly experimentVariant?: ProfileAlertOptInVariant;
 }
 
-const DEFAULT_ALERT_PREFS: Record<NotificationContentType, boolean> = {
-  newMusic: true,
-  tourDates: true,
-  merch: true,
-  general: true,
-};
-
-function birthdayDigitsToStorage(digits: string): string {
-  const mm = digits.slice(0, 2);
-  const dd = digits.slice(2, 4);
-  const yyyy = digits.slice(4, 8);
-  return `${yyyy}-${mm}-${dd}`;
-}
-
-const MAX_BIRTHDAY_AGE_YEARS = 120;
-const CAPTURE_SUCCESS_HOLD_MS = 1200;
-
-function isValidBirthdayDigits(digits: string): boolean {
-  if (digits.length !== 8) {
-    return false;
-  }
-
-  const month = Number.parseInt(digits.slice(0, 2), 10);
-  const day = Number.parseInt(digits.slice(2, 4), 10);
-  const year = Number.parseInt(digits.slice(4, 8), 10);
-
-  if (
-    !Number.isFinite(month) ||
-    !Number.isFinite(day) ||
-    !Number.isFinite(year)
-  ) {
-    return false;
-  }
-
-  if (month < 1 || month > 12) return false;
-  if (day < 1 || day > 31) return false;
-  if (year < 1) return false;
-
-  // Construct a UTC date and verify each component round-trips so that
-  // impossible dates like Feb 30 or month 13 are rejected.
-  const utcMillis = Date.UTC(year, month - 1, day);
-  if (Number.isNaN(utcMillis)) return false;
-
-  const constructed = new Date(utcMillis);
-  if (
-    constructed.getUTCFullYear() !== year ||
-    constructed.getUTCMonth() !== month - 1 ||
-    constructed.getUTCDate() !== day
-  ) {
-    return false;
-  }
-
-  const now = Date.now();
-  if (utcMillis > now) return false;
-
-  const oldestAllowed = Date.UTC(
-    new Date(now).getUTCFullYear() - MAX_BIRTHDAY_AGE_YEARS,
-    new Date(now).getUTCMonth(),
-    new Date(now).getUTCDate()
-  );
-  if (utcMillis < oldestAllowed) return false;
-
-  return true;
-}
-
-export function ProfileInlineNotificationsCTA({
-  artist,
-  availableContent,
-  onManageNotifications,
-  onRegisterReveal,
-  variant = 'default',
-  presentation = 'overlay',
-  flowCopy,
-  portalContainer,
-  autoOpen = false,
-  hideTrigger = false,
-  onFlowClosed,
-  onFlowOpenChange,
-  onSubscriptionActivated,
-  source,
-  sourceContext,
-  triggerLabel: triggerLabelProp,
-  triggerClassName: triggerClassNameProp,
-  experimentVariant,
-}: ProfileInlineNotificationsCTAProps) {
-  const openKind =
-    presentation === 'inline' ? 'inline' : autoOpen ? 'automatic' : 'sheet';
-  const { contentPreferences, artistEmail, subscriptionDetails } =
-    useProfileNotifications();
+export function ProfileInlineNotificationsCTA(
+  props: ProfileInlineNotificationsCTAProps
+) {
   const {
-    emailInput,
-    error,
-    otpCode,
-    isSubmitting,
-    resendCooldownEnd,
-    isResending,
-    handleChannelChange,
-    handleEmailChange,
-    handlePhoneChange,
-    handleOtpChange,
-    handleSubscribe,
-    handleVerifyOtp,
-    handleResendOtp,
-    notificationsState,
+    artist,
+    onManageNotifications,
+    onRegisterReveal,
+    presentation = 'overlay',
+    autoOpen,
+    hideTrigger,
+    onFlowClosed,
+    onFlowOpenChange,
+    variant,
+    triggerClassName,
+  } = props;
+  const inline = presentation === 'inline';
+  const [open, setOpen] = useState(inline || Boolean(autoOpen));
+  const {
     notificationsEnabled,
+    hydrationStatus,
     subscribedChannels,
     openSubscription,
-    hydrationStatus,
-    phoneInput,
-    country,
-    setCountry,
-    isCountryOpen,
-    setIsCountryOpen,
-    smsEnabled,
-    channel,
-  } = useSubscriptionForm({
-    artist,
-    openKind,
-    source,
-    sourceContext,
-    experimentVariant,
-  });
-  const { user } = useUserSafe();
-  const nameMutation = useUpdateSubscriberNameMutation();
-  const birthdayMutation = useUpdateSubscriberBirthdayMutation();
-  const prefsMutation = useUpdateContentPreferencesMutation();
-  const hasSubscriptions = Boolean(
+  } = useProfileNotifications();
+  const subscribed = Boolean(
     subscribedChannels.email || subscribedChannels.sms
   );
-  const isSubscribed = notificationsState === 'success' && hasSubscriptions;
-  const [isFlowOpen, setIsFlowOpen] = useState(
-    presentation === 'inline' || autoOpen
-  );
-  const [step, setStep] = useState<ProfileMobileNotificationsFlowStep>(
-    isSubscribed ? 'preferences' : 'email'
-  );
-  const [flowOrigin, setFlowOrigin] = useState<FlowOrigin>(
-    isSubscribed ? 'manage' : 'subscribe'
-  );
-  const [nameInput, setNameInput] = useState('');
-  const [birthdayInput, setBirthdayInput] = useState('');
-  const [birthdayHintShown, setBirthdayHintShown] = useState(false);
-  const [successContactEcho, setSuccessContactEcho] = useState<string | null>(
-    null
-  );
-  const [captureSuppressedArtistId, setCaptureSuppressedArtistId] = useState<
-    string | null
-  >(null);
-  const captureSuppressed = captureSuppressedArtistId === artist.id;
-  const locallyDismissedArtistIdRef = useRef<string | null>(null);
-  const [alertPrefs, setAlertPrefs] = useState<
-    Record<NotificationContentType, boolean>
-  >(() => {
-    // Seed from server preferences when the user is already subscribed at mount,
-    // so all three entry points (inline CTA, notifications drawer, subscribe
-    // drawer) start from the same canonical state rather than DEFAULT_ALERT_PREFS.
-    if (isSubscribed && contentPreferences) {
-      return { ...DEFAULT_ALERT_PREFS, ...contentPreferences };
-    }
-    return DEFAULT_ALERT_PREFS;
-  });
-  const [artistEmailOptIn, setArtistEmailOptIn] = useState(() =>
-    isSubscribed ? (artistEmail?.optedIn ?? false) : false
-  );
-  const [canEditPreferences, setCanEditPreferences] = useState(isSubscribed);
-  const subscribedEmailRef = useRef('');
-  const hasAutoOpenedRef = useRef(false);
-  const activatedInCurrentFlowRef = useRef(false);
-  const otpVerificationInFlightRef = useRef(false);
-  const captureSuccessTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
-    null
-  );
-  const previousOtpLengthRef = useRef(otpCode.length);
-  const pendingCompletedOtpRef = useRef<string | null>(null);
-  const autoSubmittedOtpRef = useRef<string | null>(null);
-
-  const isInline = presentation === 'inline';
-  const artistEmailReady = readArtistEmailReadyFromSettings(artist.settings);
-  const accentHex =
-    readProfileAccentTheme(artist.theme)?.primaryHex ?? 'var(--color-accent)';
-  const hasEmailContact = Boolean(
-    subscriptionDetails.email || emailInput.trim()
-  );
-  const isSmsOnlyManageFlow = Boolean(
-    subscribedChannels.sms &&
-      !subscribedChannels.email &&
-      subscriptionDetails.sms &&
-      !hasEmailContact
-  );
-  const showSms =
-    flowOrigin === 'subscribe'
-      ? channel === 'sms' && smsEnabled
-      : isSmsOnlyManageFlow;
-  const flowChannel = showSms ? 'sms' : 'email';
-  const showArtistEmailSection = flowChannel === 'email';
-  const primaryUserEmail = user?.primaryEmailAddress?.emailAddress ?? '';
-  const resolvedSource = resolveNotificationSource(source, sourceContext);
-  const analyticsBase = useMemo(
-    () =>
-      buildNotificationSourceContext(artist, {
-        artistId: sourceContext?.artistId,
-        profileId: sourceContext?.profileId,
-        profileSlug: sourceContext?.profileSlug,
-        currentTab: sourceContext?.currentTab ?? 'home',
-        ctaLocation: resolvedSource,
-        intent: sourceContext?.intent ?? 'general_alerts',
-        releaseId: sourceContext?.releaseId,
-        eventId: sourceContext?.eventId,
-      }),
-    [
-      artist,
-      resolvedSource,
-      sourceContext?.artistId,
-      sourceContext?.currentTab,
-      sourceContext?.eventId,
-      sourceContext?.intent,
-      sourceContext?.profileId,
-      sourceContext?.profileSlug,
-      sourceContext?.releaseId,
-    ]
-  );
-
-  const markSubscriptionActivated = useCallback(() => {
-    activatedInCurrentFlowRef.current = true;
-    setAlertPrefs(DEFAULT_ALERT_PREFS);
-    onSubscriptionActivated?.();
-  }, [onSubscriptionActivated]);
-
-  useEffect(() => {
-    return () => {
-      if (captureSuccessTimerRef.current) {
-        clearTimeout(captureSuccessTimerRef.current);
-      }
-    };
-  }, []);
-
-  const syncPreferencesFromStatus = useCallback(() => {
-    if (isSubscribed) {
-      setAlertPrefs({
-        ...DEFAULT_ALERT_PREFS,
-        ...contentPreferences,
-      });
-      setArtistEmailOptIn(artistEmail?.optedIn ?? false);
+  const router = useRouter();
+  const reveal = useCallback(() => {
+    if (subscribed) {
+      if (onManageNotifications) onManageNotifications();
+      else router.push('?mode=subscribe');
       return;
     }
-
-    setAlertPrefs(DEFAULT_ALERT_PREFS);
-    setArtistEmailOptIn(false);
-  }, [artistEmail?.optedIn, contentPreferences, isSubscribed]);
-
-  const openFlow = useCallback(() => {
-    handleChannelChange('email');
-    openSubscription();
-    syncPreferencesFromStatus();
-
-    if (isSubscribed) {
-      if (onManageNotifications) {
-        onManageNotifications();
-        return;
-      }
-      setFlowOrigin('manage');
-      setCanEditPreferences(true);
-      setStep('preferences');
-    } else {
-      if (!emailInput && primaryUserEmail) {
-        handleEmailChange(primaryUserEmail);
-      }
-      setFlowOrigin('subscribe');
-      setCanEditPreferences(false);
-      setStep('email');
-    }
-
-    setIsFlowOpen(true);
-    track('alert_cta_click', {
-      ...analyticsBase,
-      open_kind: openKind,
-      source: resolvedSource,
-      alert_opt_in_variant: experimentVariant,
-      flow_origin: isSubscribed ? 'manage' : 'subscribe',
-    });
-    track('alert_signup_start', {
-      ...analyticsBase,
-      source: resolvedSource,
-      alert_opt_in_variant: experimentVariant,
-      flow_origin: isSubscribed ? 'manage' : 'subscribe',
-    });
     track('subscribe_step_reveal', {
       handle: artist.handle,
-      source: resolvedSource,
-      alert_opt_in_variant: experimentVariant,
+      source: props.source,
     });
+    openSubscription('email');
+    setOpen(true);
   }, [
-    analyticsBase,
-    artist.handle,
-    emailInput,
-    experimentVariant,
-    handleChannelChange,
-    handleEmailChange,
-    isSubscribed,
+    subscribed,
     onManageNotifications,
-    openKind,
     openSubscription,
-    primaryUserEmail,
-    resolvedSource,
-    syncPreferencesFromStatus,
+    artist.handle,
+    props.source,
+    router,
   ]);
-
   useEffect(() => {
-    onRegisterReveal?.(openFlow);
-  }, [onRegisterReveal, openFlow]);
-
-  useEffect(() => {
-    onFlowOpenChange?.(!isInline && isFlowOpen);
-  }, [isFlowOpen, isInline, onFlowOpenChange]);
-
-  useEffect(() => {
-    if (isSubscribed) {
-      locallyDismissedArtistIdRef.current = null;
-      setCaptureSuppressedArtistId(null);
-      return;
-    }
-
-    if (locallyDismissedArtistIdRef.current === artist.id) {
-      setCaptureSuppressedArtistId(artist.id);
-      return;
-    }
-
-    let isActive = true;
-    void getCaptureDismissalStatus(artist.id).then(data => {
-      if (isActive && locallyDismissedArtistIdRef.current !== artist.id) {
-        setCaptureSuppressedArtistId(data?.suppressed ? artist.id : null);
-      }
-    });
-
-    return () => {
-      isActive = false;
-    };
-  }, [artist.id, isSubscribed]);
-
-  useEffect(() => {
-    if (!isFlowOpen) return;
-    if (step !== 'email' || emailInput) return;
-
-    if (primaryUserEmail) {
-      handleEmailChange(primaryUserEmail);
-    }
-  }, [emailInput, handleEmailChange, isFlowOpen, primaryUserEmail, step]);
-
-  useEffect(() => {
-    if (!isFlowOpen) return;
-    syncPreferencesFromStatus();
-  }, [isFlowOpen, syncPreferencesFromStatus]);
-
-  useEffect(() => {
-    if (!(autoOpen || isInline) || hasAutoOpenedRef.current) return;
-    hasAutoOpenedRef.current = true;
-    openFlow();
-  }, [autoOpen, isInline, openFlow]);
-
-  useEffect(() => {
-    if (
-      !(isInline || autoOpen) ||
-      !isFlowOpen ||
-      !isSubscribed ||
-      activatedInCurrentFlowRef.current ||
-      (flowOrigin === 'subscribe' &&
-        (step === 'otp' ||
-          step === 'name' ||
-          step === 'birthday' ||
-          step === 'done'))
-    ) {
-      return;
-    }
-
-    // Sync server preferences before transitioning to manage mode so that the
-    // preferences step shows the actual saved values, not DEFAULT_ALERT_PREFS.
-    syncPreferencesFromStatus();
-    setFlowOrigin('manage');
-    setCanEditPreferences(true);
-    setStep('preferences');
-  }, [
-    autoOpen,
-    flowOrigin,
-    isFlowOpen,
-    isInline,
-    isSubscribed,
-    step,
-    syncPreferencesFromStatus,
-  ]);
-
-  const activeEmail = useMemo(
-    () =>
-      normalizeSubscriptionEmail(subscriptionDetails.email ?? emailInput) ??
-      subscribedEmailRef.current,
-    [emailInput, subscriptionDetails.email]
+    const close = () => setOpen(false);
+    window.addEventListener(fanLinkOpened, close);
+    return () => window.removeEventListener(fanLinkOpened, close);
+  }, []);
+  useEffect(() => onRegisterReveal?.(reveal), [onRegisterReveal, reveal]);
+  useEffect(
+    () => onFlowOpenChange?.(!inline && open),
+    [inline, open, onFlowOpenChange]
   );
+  if (!notificationsEnabled) return null;
+  if (hydrationStatus === 'checking')
+    return inline ? <InlineNotificationsFlowSkeleton /> : null;
 
-  const handleClose = useCallback(() => {
-    if (isInline) {
-      if (onFlowClosed) {
-        onFlowClosed();
-        return;
-      }
-
-      setFlowOrigin(isSubscribed ? 'manage' : 'subscribe');
-      setCanEditPreferences(isSubscribed);
-      setStep(isSubscribed ? 'preferences' : 'email');
-      return;
-    }
-    setIsFlowOpen(false);
-    setBirthdayHintShown(false);
-    setCanEditPreferences(isSubscribed);
-    setFlowOrigin(isSubscribed ? 'manage' : 'subscribe');
-    setStep(isSubscribed ? 'preferences' : 'email');
-    onFlowClosed?.();
-  }, [isInline, isSubscribed, onFlowClosed]);
-
-  const handleBack = useCallback(() => {
-    switch (step) {
-      case 'email':
-        handleClose();
-        return;
-      case 'capture_success':
-        return;
-      case 'otp':
-        setStep('email');
-        return;
-      case 'name':
-        setStep('otp');
-        return;
-      case 'birthday':
-        setStep('name');
-        return;
-      case 'preferences':
-        if (flowOrigin === 'manage' || !canEditPreferences) {
-          handleClose();
-          return;
-        }
-        setStep('birthday');
-        return;
-      case 'done':
-        handleClose();
-    }
-  }, [canEditPreferences, flowOrigin, handleClose, step]);
-
-  const handleEmailSubmit = useCallback(async () => {
-    const result = await handleSubscribe();
-    if (result === 'check_email') {
-      handleClose();
-      return;
-    }
-    if (result === 'pending_confirmation') {
-      setStep('otp');
-      return;
-    }
-
-    if (result === 'subscribed') {
-      const captureChannel = channel === 'sms' ? 'sms' : 'email';
-      const contactValue =
-        captureChannel === 'sms'
-          ? phoneInput
-          : (normalizeSubscriptionEmail(emailInput) ??
-            subscriptionDetails.email ??
-            emailInput);
-      subscribedEmailRef.current =
-        normalizeSubscriptionEmail(emailInput) ??
-        subscriptionDetails.email ??
-        '';
-      markSubscriptionActivated();
-      setSuccessContactEcho(maskCapturedContact(contactValue, captureChannel));
-      setStep('capture_success');
-      if (captureSuccessTimerRef.current) {
-        clearTimeout(captureSuccessTimerRef.current);
-      }
-      // No mailbox proof on this path (returning verified email, or SMS), so
-      // no signup-session cookie exists and the name/birthday save would be
-      // refused. Only the OTP-verified path continues to those steps.
-      captureSuccessTimerRef.current = setTimeout(() => {
-        handleClose();
-      }, CAPTURE_SUCCESS_HOLD_MS);
-    }
-  }, [
-    channel,
-    emailInput,
-    handleClose,
-    handleSubscribe,
-    markSubscriptionActivated,
-    phoneInput,
-    subscriptionDetails.email,
-  ]);
-
-  const handleDismissCapture = useCallback(() => {
-    // Honor the visitor's intent immediately. Persistence is best-effort so a
-    // rate limit or transient network failure can never trap the consent flow.
-    locallyDismissedArtistIdRef.current = artist.id;
-    setCaptureSuppressedArtistId(artist.id);
-    handleClose();
-    // Demo previews have no backing artist row — skip the production
-    // dismissal write, which would reject with 400 (JOV-4932).
-    if (artist.id === DEMO_PROFILE_ID) return;
-    void fetch('/api/profile/capture-dismissal', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'same-origin',
-      body: JSON.stringify({
-        artist_id: artist.id,
-        source: resolvedSource,
-      }),
-    })
-      .then(response => handleCaptureDismissalResponse(artist.id, response))
-      .catch(() => {
-        // Suppression remains in memory for this session.
-      });
-  }, [artist.id, handleClose, resolvedSource]);
-
-  const handleOtpSubmit = useCallback(async () => {
-    if (otpVerificationInFlightRef.current) return;
-    otpVerificationInFlightRef.current = true;
-
-    const result = await handleVerifyOtp().finally(() => {
-      otpVerificationInFlightRef.current = false;
-    });
-    if (result !== 'subscribed') return;
-
-    subscribedEmailRef.current =
-      normalizeSubscriptionEmail(emailInput) ?? subscriptionDetails.email ?? '';
-    markSubscriptionActivated();
-    setStep('name');
-  }, [
-    emailInput,
-    handleVerifyOtp,
-    markSubscriptionActivated,
-    subscriptionDetails.email,
-  ]);
-
-  const handleOtpComplete = useCallback(
-    async (value: string) => {
-      handleOtpChange(value);
-      if (value.length !== 6) return;
-      if (otpVerificationInFlightRef.current) return;
-      otpVerificationInFlightRef.current = true;
-
-      const result = await handleVerifyOtp(value).finally(() => {
-        otpVerificationInFlightRef.current = false;
-      });
-      if (result !== 'subscribed') return;
-
-      subscribedEmailRef.current =
-        normalizeSubscriptionEmail(emailInput) ??
-        subscriptionDetails.email ??
-        '';
-      markSubscriptionActivated();
-      setStep('name');
-    },
-    [
-      emailInput,
-      handleOtpChange,
-      handleVerifyOtp,
-      markSubscriptionActivated,
-      subscriptionDetails.email,
-    ]
-  );
-
-  useEffect(() => {
-    const previousOtpLength = previousOtpLengthRef.current;
-    previousOtpLengthRef.current = otpCode.length;
-
-    if (step !== 'otp') {
-      pendingCompletedOtpRef.current = null;
-      return;
-    }
-
-    if (otpCode.length < 6) {
-      pendingCompletedOtpRef.current = null;
-      autoSubmittedOtpRef.current = null;
-      return;
-    }
-
-    if (previousOtpLength < 6) {
-      pendingCompletedOtpRef.current = otpCode;
-    }
-
-    if (pendingCompletedOtpRef.current !== otpCode) {
-      return;
-    }
-
-    if (autoSubmittedOtpRef.current === otpCode) {
-      return;
-    }
-
-    if (isSubmitting || otpVerificationInFlightRef.current) {
-      return;
-    }
-
-    pendingCompletedOtpRef.current = null;
-    autoSubmittedOtpRef.current = otpCode;
-    handleOtpSubmit().catch(() => {});
-  }, [handleOtpSubmit, isSubmitting, otpCode, step]);
-
-  const handleNameSubmit = useCallback(() => {
-    const trimmed = nameInput.trim();
-    setStep('birthday');
-
-    if (!trimmed || !activeEmail) {
-      return;
-    }
-
-    nameMutation
-      .mutateAsync({
-        artistId: artist.id,
-        email: activeEmail,
-        name: trimmed,
-      })
-      .catch(() => {});
-  }, [activeEmail, artist.id, nameInput, nameMutation]);
-
-  const handleBirthdaySubmit = useCallback(
-    (overrideDigits?: string) => {
-      const digits = (overrideDigits ?? birthdayInput).replaceAll(/[^\d]/g, '');
-
-      if (digits.length < 8) {
-        if (!birthdayHintShown) {
-          setBirthdayHintShown(true);
-          return;
-        }
-        setCanEditPreferences(true);
-        setStep('done');
-        return;
-      }
-
-      if (!isValidBirthdayDigits(digits)) {
-        // Real birthday validation: rejects impossible dates (Feb 30, month 13),
-        // future dates, and dates more than 120 years in the past.
-        setBirthdayHintShown(true);
-        return;
-      }
-
-      if (activeEmail) {
-        setCanEditPreferences(true);
-        setStep('done');
-
-        birthdayMutation
-          .mutateAsync({
-            artistId: artist.id,
-            email: activeEmail,
-            birthday: birthdayDigitsToStorage(digits),
-          })
-          .catch(() => {});
-        return;
-      }
-
-      setCanEditPreferences(true);
-      setStep('done');
-    },
-    [activeEmail, artist.id, birthdayHintShown, birthdayInput, birthdayMutation]
-  );
-
-  const handleTogglePref = useCallback(
-    (key: NotificationContentType) => {
-      setAlertPrefs(prev => ({ ...prev, [key]: !prev[key] }));
-
-      if (canEditPreferences) {
-        return;
-      }
-
-      setFlowOrigin('subscribe');
-      setStep('email');
-    },
-    [canEditPreferences]
-  );
-
-  const handleArtistEmailToggle = useCallback(
-    (value: boolean) => {
-      setArtistEmailOptIn(value);
-
-      if (canEditPreferences) {
-        return;
-      }
-
-      setFlowOrigin('subscribe');
-      setStep('email');
-    },
-    [canEditPreferences]
-  );
-
-  const [prefsError, setPrefsError] = useState<string | null>(null);
-
-  const handlePreferencesSubmit = useCallback(async () => {
-    if (!canEditPreferences) {
-      setFlowOrigin('subscribe');
-      setStep('email');
-      return;
-    }
-
-    const email = activeEmail;
-    const phone = subscriptionDetails.sms;
-
-    if (email || phone) {
-      try {
-        await prefsMutation.mutateAsync({
-          artistId: artist.id,
-          email: email || undefined,
-          phone: phone || undefined,
-          preferences: {
-            newMusic: alertPrefs.newMusic,
-            tourDates: alertPrefs.tourDates,
-            merch: alertPrefs.merch,
-          },
-          artistEmailOptIn:
-            showArtistEmailSection && email ? artistEmailOptIn : undefined,
-        });
-      } catch {
-        // A failed save must not look saved (turning sharing off especially).
-        setPrefsError('We could not save your choices. Try again.');
-        return;
-      }
-    }
-    setPrefsError(null);
-
-    const selectedAlertToggles = Object.entries(alertPrefs)
-      .filter(([, enabled]) => enabled)
-      .map(([key]) => key);
-
-    track('alert_signup_complete', {
-      ...analyticsBase,
-      source: resolvedSource,
-      alert_opt_in_variant: experimentVariant,
-      selected_alert_toggles: selectedAlertToggles,
-      artist_email_opt_in:
-        showArtistEmailSection && Boolean(activeEmail)
-          ? artistEmailOptIn
-          : false,
-      signup_completion_result: 'success',
-    });
-
-    setStep('done');
-  }, [
-    activeEmail,
-    alertPrefs,
-    analyticsBase,
-    artist.id,
-    artistEmailOptIn,
-    canEditPreferences,
-    experimentVariant,
-    prefsMutation,
-    resolvedSource,
-    showArtistEmailSection,
-    subscriptionDetails.sms,
-  ]);
-
-  useEffect(() => {
-    if (step !== 'done' || flowOrigin !== 'subscribe') return;
-
-    const closeTimer = window.setTimeout(handleClose, 1400);
-    return () => window.clearTimeout(closeTimer);
-  }, [flowOrigin, handleClose, step]);
-
-  if (!notificationsEnabled) {
-    return null;
-  }
-
-  if (hydrationStatus === 'checking') {
-    if (isInline) {
-      return <InlineNotificationsFlowSkeleton />;
-    }
-    return null;
-  }
-
-  if (!isSubscribed && captureSuppressed) {
-    return null;
-  }
-
-  const triggerLabel = isSubscribed
-    ? 'Manage alerts'
-    : (triggerLabelProp ?? 'Get alerts');
-  const TriggerIcon = isSubscribed ? CheckCircle2 : Bell;
-  const trigger =
-    isInline || hideTrigger ? null : (
-      <Button
-        type='button'
-        size='marketing'
-        aria-haspopup={
-          isSubscribed && onManageNotifications ? undefined : 'dialog'
-        }
-        onClick={openFlow}
-        className={
-          triggerClassNameProp ??
-          (variant === 'hero' ? undefined : 'w-full shrink-0')
-        }
-        style={noFontSynthesisStyle}
-        data-testid='profile-inline-notifications-trigger'
-      >
-        <span
-          className={
-            variant === 'link'
-              ? 'inline-flex items-center'
-              : 'inline-flex items-center gap-2'
-          }
-        >
-          <TriggerIcon className='size-4.5 shrink-0' aria-hidden='true' />
-          <span className='min-w-0 text-wrap'>{triggerLabel}</span>
-        </span>
-      </Button>
-    );
-
+  const Icon = subscribed ? CheckCircle2 : Bell;
   return (
     <>
-      {trigger}
-      <ProfileMobileNotificationsFlow
-        open={isInline || isFlowOpen}
-        presentation={isInline ? 'inline' : presentation}
-        copy={flowCopy}
-        artistName={artist.name}
-        channel={flowChannel}
-        smsEnabled={smsEnabled}
-        country={country}
-        step={step}
-        accentHex={accentHex}
-        portalContainer={portalContainer}
-        emailInput={emailInput}
-        phoneInput={phoneInput}
-        successContactEcho={successContactEcho}
-        otpCode={otpCode}
-        nameInput={nameInput}
-        birthdayInput={birthdayInput}
-        error={error ?? prefsError}
-        isSubmitting={isSubmitting}
-        isNameSaving={nameMutation.isPending}
-        isBirthdaySaving={birthdayMutation.isPending}
-        isPreferencesSaving={prefsMutation.isPending}
-        birthdayHintShown={birthdayHintShown}
-        resendCooldownEnd={resendCooldownEnd}
-        isResending={isResending}
-        isCountryOpen={isCountryOpen}
-        contentPrefs={alertPrefs}
-        canEditPreferences={canEditPreferences}
-        canGoBackFromPreferences={
-          step !== 'preferences' ||
-          (flowOrigin === 'subscribe' && canEditPreferences)
-        }
-        artistEmailOptIn={artistEmailOptIn}
-        artistEmailReady={artistEmailReady}
-        showArtistEmailSection={showArtistEmailSection}
-        availableContent={availableContent}
-        onClose={handleClose}
-        onBack={handleBack}
-        onChannelChange={handleChannelChange}
-        onCountryOpenChange={setIsCountryOpen}
-        onCountrySelect={setCountry}
-        onEmailChange={handleEmailChange}
-        onPhoneChange={handlePhoneChange}
-        onEmailSubmit={handleEmailSubmit}
-        onDismissCapture={handleDismissCapture}
-        onOtpChange={handleOtpChange}
-        onOtpComplete={handleOtpComplete}
-        onOtpSubmit={handleOtpSubmit}
-        onResendOtp={() => {
-          void handleResendOtp();
-        }}
-        onNameChange={setNameInput}
-        onNameSubmit={handleNameSubmit}
-        onBirthdayChange={value => {
-          setBirthdayInput(value);
-          if (birthdayHintShown) {
-            setBirthdayHintShown(false);
+      {!inline && !hideTrigger && (
+        <Button
+          type='button'
+          size='marketing'
+          aria-haspopup={subscribed ? undefined : 'dialog'}
+          onClick={reveal}
+          className={
+            triggerClassName ??
+            (variant === 'hero' ? undefined : 'w-full shrink-0')
           }
-        }}
-        onBirthdaySubmit={handleBirthdaySubmit}
-        onTogglePref={handleTogglePref}
-        onArtistEmailToggle={handleArtistEmailToggle}
-        onPreferencesSubmit={handlePreferencesSubmit}
-      />
+          data-testid='profile-inline-notifications-trigger'
+        >
+          <Icon className='size-4' aria-hidden />
+          {subscribed
+            ? 'Alerts On'
+            : props.flowCopy === 'join-list'
+              ? (props.triggerLabel ?? 'Join the list')
+              : 'Get Alerts'}
+        </Button>
+      )}
+      {open && (
+        <Signup
+          key={artist.id}
+          {...props}
+          onClose={() => {
+            setOpen(false);
+            onFlowClosed?.();
+          }}
+        />
+      )}
     </>
+  );
+}
+
+function Signup({
+  artist,
+  flowCopy,
+  portalContainer,
+  presentation,
+  autoOpen,
+  source,
+  sourceContext,
+  experimentVariant,
+  onClose,
+  onSubscriptionActivated,
+}: ProfileInlineNotificationsCTAProps & { readonly onClose: () => void }) {
+  const [email, setEmail] = useState('');
+  const [view, setView] = useState<'email' | 'pending' | 'failed' | 'already'>(
+    'email'
+  );
+  const [error, setError] = useState(false);
+  const [cooldown, setCooldown] = useState(false);
+  const busy = useRef(false);
+  const id = useId();
+  const {
+    setSubscribedChannels,
+    setSubscriptionDetails,
+    setState,
+    subscribedChannels,
+  } = useProfileNotifications();
+  const { mutateAsync, isPending } = useSubscribeNotificationsMutation();
+  const resolved = resolveNotificationSource(source, sourceContext);
+  useEffect(() => {
+    if (!cooldown) return;
+    const timeout = setTimeout(() => setCooldown(false), 30000);
+    return () => clearTimeout(timeout);
+  }, [cooldown]);
+  async function send(value: string) {
+    if (busy.current) return;
+    const address = normalizeSubscriptionEmail(value);
+    if (!address) {
+      setError(true);
+      return;
+    }
+    busy.current = true;
+    setError(false);
+    setEmail(address);
+    const context = buildNotificationSourceContext(artist, {
+      currentTab: 'home',
+      ...sourceContext,
+      ctaLocation: resolved,
+      intent: 'music_alerts',
+    });
+    const submit = () =>
+      mutateAsync({
+        artistId: artist.id,
+        channel: 'email',
+        email: address,
+        source: resolved,
+        sourceContext: context,
+        openKind:
+          resolved === 'release_page'
+            ? 'release'
+            : presentation === 'inline'
+              ? 'inline'
+              : autoOpen
+                ? 'automatic'
+                : 'sheet',
+      });
+    const analytics = {
+      ...context,
+      channel: 'email',
+      source: resolved,
+      alert_opt_in_variant: experimentVariant,
+    };
+    track('subscribe_click', analytics);
+    track('notifications_subscribe_attempt', analytics);
+    try {
+      const result = await submit();
+      if (!result.success) throw new Error('Signup failed');
+      if (result.pendingConfirmation === false) {
+        setView('already');
+        setSubscriptionDetails(prev => ({ ...prev, email: address }));
+        setSubscribedChannels(prev => ({ ...prev, email: true }));
+        setState('success');
+        onSubscriptionActivated?.();
+      } else {
+        rememberSignup(artist.id, result, submit, address);
+        setView(result.emailDispatched ? 'pending' : 'failed');
+        setCooldown(Boolean(result.emailDispatched));
+      }
+      track('notifications_subscribe_success', {
+        ...analytics,
+        pending_confirmation: result.pendingConfirmation,
+      });
+    } catch {
+      setCooldown(false);
+      setView('failed');
+      track('notifications_subscribe_error', analytics);
+    } finally {
+      busy.current = false;
+    }
+  }
+  const confirmed = view === 'already' || Boolean(subscribedChannels.email);
+  const failed = view === 'failed';
+  const entry = view === 'email';
+  const joinList = flowCopy === 'join-list';
+  const title = confirmed
+    ? 'Alerts are already on'
+    : entry
+      ? joinList
+        ? 'Join the list'
+        : 'Get ' + artist.name + ' alerts'
+      : failed
+        ? 'We couldn’t send the email'
+        : 'Check your email';
+  const description = confirmed
+    ? 'You can manage your Jovie Alerts anytime.'
+    : entry
+      ? joinList
+        ? 'Join ' + artist.name + '’s list.'
+        : 'A short email from Jovie each time new music is out.'
+      : failed
+        ? 'We couldn’t send a link to ' +
+          email +
+          '. Check the address or try again.'
+        : 'Open the link we sent to ' + email + ' to turn on alerts.';
+  return (
+    <AlertsDialog
+      title={title}
+      description={description}
+      portalContainer={portalContainer}
+      inline={presentation === 'inline'}
+      onClose={onClose}
+    >
+      {confirmed ? (
+        <a className={alertAction} href={`/${artist.handle}?mode=subscribe`}>
+          Manage alerts
+        </a>
+      ) : entry ? (
+        <>
+          <form
+            data-testid='profile-mobile-notifications-step-email'
+            noValidate
+            onSubmit={event => {
+              event.preventDefault();
+              void send(
+                String(new FormData(event.currentTarget).get('email') ?? '')
+              );
+            }}
+          >
+            <label
+              className='mb-1.5 block text-sm text-secondary-token'
+              htmlFor={id}
+            >
+              Your email
+            </label>
+            <div className='text-base'>
+              <CompositeField shape='md' surface='field' focusRing='neutral'>
+                <HostDrawnInput
+                  id={id}
+                  data-testid='mobile-email-input'
+                  name='email'
+                  type='email'
+                  inputMode='email'
+                  autoComplete='email'
+                  autoCapitalize='none'
+                  spellCheck={false}
+                  required
+                  maxLength={254}
+                  value={email}
+                  readOnly={isPending}
+                  aria-invalid={error}
+                  aria-describedby={error ? id + '-error' : undefined}
+                  onChange={event => {
+                    setEmail(event.target.value);
+                    setError(false);
+                  }}
+                  className='w-full'
+                />
+              </CompositeField>
+            </div>
+            {error && (
+              /* design: form */
+              <p
+                role='alert'
+                id={id + '-error'}
+                className='mt-2 text-sm text-error'
+              >
+                Enter a valid email address.
+              </p>
+            )}
+            <PlainButton
+              type='submit'
+              disabled={isPending}
+              className={primaryAlertAction + ' mt-4'}
+            >
+              {isPending
+                ? 'Sending…'
+                : joinList
+                  ? 'Join the list'
+                  : 'Get Alerts'}
+            </PlainButton>
+          </form>
+          <p className='mt-4 text-pretty text-sm leading-snug text-secondary-token'>
+            {artist.name} can see that you joined, but not your email unless you
+            share it. Unsubscribe anytime.
+          </p>
+        </>
+      ) : (
+        <>
+          <PlainButton
+            type='button'
+            className={alertAction}
+            disabled={cooldown || isPending}
+            onClick={() => void send(email)}
+          >
+            {isPending ? 'Sending…' : 'Send Again'}
+          </PlainButton>
+          <PlainButton
+            type='button'
+            disabled={isPending}
+            onClick={() => {
+              setView('email');
+              setCooldown(false);
+            }}
+            className='mt-1 min-h-11 text-sm text-secondary-token'
+          >
+            Wrong address? Change it
+          </PlainButton>
+        </>
+      )}
+    </AlertsDialog>
+  );
+}
+
+/** Asked once alerts are on. Skipping it shares nothing. */
+export function ShareEmail({
+  artistName,
+  artistId,
+  email,
+  dismiss,
+}: ShareEmailProps) {
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  async function share() {
+    setSaving(true);
+    try {
+      const result = await updateContentPreferences({
+        artistId,
+        email,
+        artistEmailOptIn: true,
+      });
+      if (!result.success || result.updated !== 1)
+        throw new Error('Share was not saved');
+      dismiss();
+    } catch {
+      setFailed(true);
+      setSaving(false);
+    }
+  }
+  return (
+    <div className='mt-7'>
+      <p className='text-lg font-semibold wrap-anywhere'>
+        Let {artistName} have your email too?
+      </p>
+      <p className='mt-2 mb-5 text-base text-secondary-token'>
+        If you skip this, it stays private.
+      </p>
+      {failed && (
+        /* design: message */
+        <p role='alert' className='mb-3 text-sm'>
+          We couldn’t confirm sharing. Try again.
+        </p>
+      )}
+      <div className='space-y-2.5'>
+        <PlainButton
+          type='button'
+          className={alertAction}
+          disabled={saving}
+          onClick={share}
+        >
+          {saving ? 'Sharing…' : 'Yes, Share It'}
+        </PlainButton>
+        <PlainButton
+          type='button'
+          className={alertAction}
+          disabled={saving}
+          onClick={dismiss}
+        >
+          No, Keep It Private
+        </PlainButton>
+      </div>
+    </div>
   );
 }

@@ -17,27 +17,23 @@
  * the accessible name (Tim, Dec 23, 8:26 PM PT: "Icons"):
  *   1. Home   (mode: profile) — House
  *   2. Music  (mode: listen), only when there is music — Music2
- *   3. Events (mode: tour), only when the profile has events — CalendarDays
+ *   3. Events (mode: tour), only when the profile has events — Calendar
  *   4. About  (mode: about) — UserRound
- * Get updates is an action, not a destination. Two, three or four tabs all
- * split the row into equal columns.
+ * Get Alerts is an action, not a destination.
+ * On public phones the menu action shares the row, outside navigation.
  *
- * The strip is clear at rest so it reads as part of the page, and takes a
- * flat scrim only while it is stuck over scrolled content. No divider line.
- *
- * A short 2px underline slides between tabs on a spring (transform only,
- * driven by motion values). No pill, no box, no bevel. Reduced motion snaps.
+ * The active capsule travels between columns using a CSS transform.
  */
 
 import { PlainButton } from '@jovie/ui';
 import {
-  CalendarDays,
+  Calendar,
   House,
   type LucideIcon,
+  MoreHorizontal,
   Music2,
   UserRound,
 } from 'lucide-react';
-import { motion, useSpring, useTransform, useVelocity } from 'motion/react';
 import {
   type KeyboardEvent,
   type RefObject,
@@ -45,7 +41,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useReducedMotion } from '@/lib/hooks/useReducedMotion';
+
 import type { BottomTabKey } from '@/lib/profile/route-config';
 import { cn } from '@/lib/utils';
 import type { ProfilePrimaryTab } from '../contracts';
@@ -54,96 +50,9 @@ import { getVisibleProfileTabs } from './visible-profile-tabs';
 const TAB_ICONS: Readonly<Record<BottomTabKey, LucideIcon>> = {
   profile: House,
   listen: Music2,
-  tour: CalendarDays,
+  tour: Calendar,
   about: UserRound,
 };
-
-/**
- * Lens travel spring. Damping ratio ~0.8: quick, a hint of overshoot, no
- * visible wobble. Units are % of one column, so the lens position never
- * depends on measured pixels.
- */
-export const LENS_SPRING = Object.freeze({
-  stiffness: 500,
-  damping: 34,
-  mass: 0.9,
-});
-
-/**
- * Velocity (column-% per second) at which the lens reaches its maximum
- * stretch. A one-tab hop peaks around a third of this, so short moves stay
- * almost round and long moves read as liquid.
- */
-const LENS_STRETCH_VELOCITY = 2400;
-const LENS_MAX_STRETCH_X = 1.14;
-const LENS_MIN_SQUASH_Y = 0.92;
-
-// ---------------------------------------------------------------------------
-// Lens indicator
-// ---------------------------------------------------------------------------
-
-interface TabStripLensProps {
-  readonly activeIndex: number;
-  readonly columnCount: number;
-  readonly reducedMotion: boolean;
-}
-
-function TabStripLens({
-  activeIndex,
-  columnCount,
-  reducedMotion,
-}: TabStripLensProps) {
-  const isVisible = activeIndex >= 0;
-  const wasVisible = useRef(isVisible);
-
-  // useSpring only reads its initial value on mount; later moves go through
-  // set/jump in the effect below.
-  const position = useSpring(Math.max(activeIndex, 0) * 100, LENS_SPRING);
-  const velocity = useVelocity(position);
-  const x = useTransform(position, value => `${value}%`);
-  const scaleX = useTransform(
-    velocity,
-    [-LENS_STRETCH_VELOCITY, 0, LENS_STRETCH_VELOCITY],
-    [LENS_MAX_STRETCH_X, 1, LENS_MAX_STRETCH_X]
-  );
-  const scaleY = useTransform(
-    velocity,
-    [-LENS_STRETCH_VELOCITY, 0, LENS_STRETCH_VELOCITY],
-    [LENS_MIN_SQUASH_Y, 1, LENS_MIN_SQUASH_Y]
-  );
-
-  useEffect(() => {
-    if (!isVisible) {
-      wasVisible.current = false;
-      return;
-    }
-    const target = activeIndex * 100;
-    // Snap when motion is reduced, and when the lens reappears (menu closed)
-    // so it never slides in from a stale, invisible position.
-    if (reducedMotion || !wasVisible.current) {
-      position.jump(target);
-    } else {
-      position.set(target);
-    }
-    wasVisible.current = true;
-  }, [activeIndex, isVisible, position, reducedMotion]);
-
-  return (
-    <motion.span
-      aria-hidden='true'
-      className='profile-tab-strip__lens'
-      data-testid='profile-bottom-nav-indicator'
-      data-active-index={isVisible ? activeIndex : undefined}
-      data-visible={isVisible ? 'true' : 'false'}
-      style={{
-        width: `${100 / columnCount}%`,
-        x,
-        scaleX: reducedMotion ? 1 : scaleX,
-        scaleY: reducedMotion ? 1 : scaleY,
-      }}
-    />
-  );
-}
 
 /**
  * True while the strip is stuck under the top chrome. A 1px probe sits just
@@ -169,9 +78,11 @@ function useStuckToScrollTop(
       ([entry]) => {
         if (!entry) return;
         const rootTop = entry.rootBounds?.top ?? 0;
-        setIsStuck(
-          !entry.isIntersecting && entry.boundingClientRect.top < rootTop
-        );
+        const above =
+          !entry.isIntersecting && entry.boundingClientRect.top < rootTop;
+        const keepDock =
+          root?.closest('[data-public-phone]') && root.scrollTop > 0;
+        setIsStuck(previous => above || (previous && Boolean(keepDock)));
       },
       { root, rootMargin: `${-Math.round(stickyTop)}px 0px 0px 0px` }
     );
@@ -179,6 +90,26 @@ function useStuckToScrollTop(
     return () => observer.disconnect();
   }, [probeRef]);
 
+  // The probe marks the fold on the way down. Only the top of the
+  // scrollport releases the phone dock on the way back.
+  useEffect(() => {
+    if (!isStuck) return;
+    const scroll = probeRef.current?.closest<HTMLElement>(
+      '.profile-content-scroll-region'
+    );
+    const phone = scroll?.closest<HTMLElement>('[data-public-phone]');
+    if (!scroll || !phone) return;
+    phone.dataset.dock = 'true';
+    const onScroll = () => {
+      if (scroll.scrollTop <= 0) setIsStuck(false);
+    };
+    onScroll();
+    scroll.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      scroll.removeEventListener('scroll', onScroll);
+      delete phone.dataset.dock;
+    };
+  }, [isStuck, probeRef]);
   return isStuck;
 }
 
@@ -194,7 +125,7 @@ interface TabStripItemProps {
   readonly onKeyDown?: (event: KeyboardEvent<HTMLButtonElement>) => void;
 }
 
-/** One destination: its icon on a full-height 44px cell, named by its word. */
+/** One destination: its icon on a full-height 48px cell, named by its word. */
 function TabStripItem({
   icon: Icon,
   label,
@@ -208,9 +139,9 @@ function TabStripItem({
       onClick={onSelect}
       onKeyDown={onKeyDown}
       className={cn(
-        'profile-tab-strip__item relative flex h-full min-w-0 touch-manipulation items-center justify-center rounded-md transition-colors duration-subtle ease-subtle',
+        'profile-tab-strip__item relative flex h-full min-w-0 touch-manipulation items-center justify-center rounded-full transition-colors duration-subtle ease-subtle',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-transparent',
-        isActive ? 'text-on-media' : 'text-on-media/60 hover:text-on-media/80'
+        isActive && 'profile-tabs-active'
       )}
       aria-current={isActive ? 'page' : undefined}
       aria-label={label}
@@ -219,7 +150,7 @@ function TabStripItem({
       <Icon
         aria-hidden='true'
         className='profile-tab-strip__icon size-5 shrink-0'
-        strokeWidth={1.75}
+        strokeWidth={1.8}
       />
     </PlainButton>
   );
@@ -247,13 +178,19 @@ export interface BottomTabBarProps {
    */
   readonly hasMusic?: boolean;
 
+  /**
+   * When false, Home is omitted: no releases, so there is no shelf (JOV-17949).
+   */
+  readonly hasHome?: boolean;
+
   /** Retained for API compatibility. Fan-capture gates the action, not dests. */
   readonly showAlerts?: boolean;
 
   /**
-   * Whether the header menu is currently open.
+   * Whether the profile menu is currently open.
    */
   readonly isMenuOpen?: boolean;
+  readonly onOpenMenu?: () => void;
 
   /** Called when the user taps a primary destination. */
   readonly onTabSelect: (mode: ProfilePrimaryTab) => void;
@@ -289,27 +226,34 @@ function handleArrowKeys(
 }
 
 /**
- * Tab strip for the public profile compact surface. Every cell is a full 44px
+ * Tab strip for the public profile compact surface. Every cell is a full 48px
  * hit target, drawn as an icon and named by its word.
  */
 export function BottomTabBar({
   activeTab,
   hasTourDates,
   hasMusic = true,
+  hasHome = true,
   showAlerts: _showAlerts = true,
   isMenuOpen = false,
+  onOpenMenu,
   onTabSelect,
   showAlertsTab: _showAlertsTab = true,
   className,
 }: BottomTabBarProps) {
-  const visibleTabs = getVisibleProfileTabs({ hasTourDates, hasMusic });
+  const visibleTabs = getVisibleProfileTabs({
+    hasTourDates,
+    hasMusic,
+    hasHome,
+  });
   const columnCount = visibleTabs.length;
-  const reducedMotion = useReducedMotion();
+
   const probeRef = useRef<HTMLSpanElement>(null);
   const isStuck = useStuckToScrollTop(probeRef);
-  const activeIndex = isMenuOpen
-    ? -1
-    : visibleTabs.findIndex(tab => tab.id === activeTab);
+  const activeIndex =
+    isMenuOpen && !onOpenMenu
+      ? -1
+      : visibleTabs.findIndex(tab => tab.id === activeTab);
 
   return (
     <div
@@ -322,40 +266,66 @@ export function BottomTabBar({
         aria-hidden='true'
         className='profile-tab-strip__probe'
       />
-      <nav
-        aria-label='Profile Navigation'
-        data-testid='profile-bottom-nav'
-        className='profile-tab-strip__nav'
-      >
-        <div
-          className='profile-tab-strip__grid relative grid h-11 items-center'
-          style={{
-            gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))`,
-          }}
+      <div className='profile-tab-strip__nav profile-tabs flex'>
+        <nav
+          aria-label='Profile Navigation'
+          data-testid='profile-bottom-nav'
+          className='min-w-0 basis-0'
+          style={{ flexGrow: columnCount }}
         >
-          <TabStripLens
-            activeIndex={activeIndex}
-            columnCount={columnCount}
-            reducedMotion={reducedMotion}
-          />
-          {visibleTabs.map(tab => {
-            const isActive = !isMenuOpen && tab.id === activeTab;
+          <div
+            className='profile-tab-strip__grid relative grid h-12 items-center'
+            style={{
+              gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))`,
+            }}
+          >
+            <span
+              aria-hidden='true'
+              className='profile-tabs-capsule'
+              data-testid='profile-bottom-nav-indicator'
+              data-active-index={activeIndex >= 0 ? activeIndex : undefined}
+              data-visible={activeIndex >= 0 ? 'true' : 'false'}
+              style={{
+                width: `${100 / columnCount}%`,
+                transform: `translateX(${Math.max(0, activeIndex) * 100}%)`,
+              }}
+            />
+            {visibleTabs.map(tab => {
+              const isActive = visibleTabs[activeIndex] === tab;
 
-            return (
-              <TabStripItem
-                key={tab.id}
-                icon={TAB_ICONS[tab.id]}
-                label={tab.label}
-                isActive={isActive}
-                onSelect={() => onTabSelect(tab.id)}
-                onKeyDown={event =>
-                  handleArrowKeys(event, visibleTabs, activeIndex, onTabSelect)
-                }
-              />
-            );
-          })}
-        </div>
-      </nav>
+              return (
+                <TabStripItem
+                  key={tab.id}
+                  icon={TAB_ICONS[tab.id]}
+                  label={tab.label}
+                  isActive={isActive}
+                  onSelect={() => onTabSelect(tab.id)}
+                  onKeyDown={event =>
+                    handleArrowKeys(
+                      event,
+                      visibleTabs,
+                      activeIndex,
+                      onTabSelect
+                    )
+                  }
+                />
+              );
+            })}
+          </div>
+        </nav>
+        {onOpenMenu ? (
+          <PlainButton
+            type='button'
+            className='flex h-12 min-w-0 flex-1 touch-manipulation items-center justify-center rounded-full focus-visible:ring-2 focus-visible:ring-focus md:hidden'
+            aria-label='Menu'
+            aria-haspopup='dialog'
+            aria-expanded={isMenuOpen}
+            onClick={onOpenMenu}
+          >
+            <MoreHorizontal aria-hidden='true' className='size-5' />
+          </PlainButton>
+        ) : null}
+      </div>
     </div>
   );
 }

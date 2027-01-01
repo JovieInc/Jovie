@@ -25,7 +25,6 @@ import { PlayIcon } from '@/components/atoms/PlayIcon';
 import { CreditList } from '@/components/molecules/CreditList';
 import {
   DrawerAsyncToggle,
-  DrawerFormGridRow,
   DrawerMediaThumb,
   DrawerSection,
   EntityHeader,
@@ -243,11 +242,12 @@ export function ReleaseEntityHeader({
         {releaseTypeLabel}
       </>
     ) : null;
-  const hasMetaStrip = Boolean(releaseDate || trackLabel || dspItems.length);
+  const hasMetaStrip = Boolean(
+    releaseDate || trackLabel || dspItems.length || release.discoveryPending
+  );
 
   return (
     <div data-testid='release-header-card'>
-      {/* Keep the footer rule full-width on both sides of the desktop breakpoint. */}
       <div
         className={cn('pt-3', footer && 'pb-3')}
         data-release-header-identity
@@ -344,14 +344,13 @@ export function ReleaseEntityHeader({
             ) : null}
             {trackLabel ? <MetaPill>{trackLabel}</MetaPill> : null}
             <DspStatusBadgeStack entries={dspItems} />
+            {release.discoveryPending && (
+              <span role='status'>Finding music services…</span>
+            )}
           </div>
         ) : null}
       </div>
-      {footer ? (
-        <div className='border-t border-(--app-shell-frame-seam) py-2.5 max-lg:-mx-3 max-lg:px-3 lg:-mx-4 lg:px-4'>
-          {footer}
-        </div>
-      ) : null}
+      {footer ? <div className='pb-2.5'>{footer}</div> : null}
     </div>
   );
 }
@@ -385,20 +384,19 @@ export function ReleaseArtworkDownloadsSetting({
     | undefined;
 }) {
   return (
-    <DrawerFormGridRow label='Artwork' className='items-start'>
-      <DrawerAsyncToggle
-        label='Allow Downloads'
-        ariaLabel='Allow artwork downloads on public pages'
-        checked={allowDownloads}
-        onToggle={onToggleArtworkDownloads ?? defaultToggleArtworkDownloads}
-        successMessage={on =>
-          on
-            ? 'Artwork downloads enabled for visitors'
-            : 'Artwork downloads disabled'
-        }
-        density='compact'
-      />
-    </DrawerFormGridRow>
+    <DrawerAsyncToggle
+      className='border-0 bg-transparent px-0'
+      label='Allow Downloads'
+      ariaLabel='Allow artwork downloads on public pages'
+      checked={allowDownloads}
+      onToggle={onToggleArtworkDownloads ?? defaultToggleArtworkDownloads}
+      successMessage={on =>
+        on
+          ? 'Artwork downloads enabled for visitors'
+          : 'Artwork downloads disabled'
+      }
+      density='compact'
+    />
   );
 }
 

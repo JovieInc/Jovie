@@ -3,7 +3,8 @@
 
 import './HeaderNav.css';
 import { Button, PlainButton } from '@jovie/ui';
-import { ArrowUpRight, ChevronDown } from 'lucide-react';
+import { JovieWordmark } from '@jovie/ui/brand';
+import { ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import {
   type CSSProperties,
@@ -20,7 +21,6 @@ import { AuthActions } from '@/components/molecules/AuthActions';
 import { MobileNav } from '@/components/molecules/MobileNav';
 import {
   type HeaderFlyoutMenu,
-  type HeaderFlyoutMultiMenu,
   toHeaderNavEntries,
 } from '@/components/organisms/headerNavEntries';
 import { MarketingSignInLink } from '@/components/organisms/MarketingSignInLink';
@@ -38,7 +38,7 @@ import {
   getNavLinkVariantClass,
   shouldOpenFlyoutOnKey,
 } from './header-nav-variants';
-import { useMarketingNativePopover } from './use-marketing-native-popover';
+import { MarketingGlassFlyout } from './MarketingGlassFlyout';
 
 export interface HeaderNavProps {
   readonly sticky?: boolean;
@@ -112,6 +112,8 @@ function useDockScrolled(enabled: boolean) {
 export interface HeaderNavCta {
   readonly href: string;
   readonly label: string;
+  /** Puts the action in the phone bar too, beside the menu button. */
+  readonly shortLabel?: string;
 }
 
 export interface HeaderNavLinkItem {
@@ -174,12 +176,16 @@ function PublicAuthActions({
 function HeaderPrimaryAuthLink({
   href,
   label,
+  shortLabel,
+  close,
   size = 'marketing',
   className,
 }: Readonly<{
   href: string;
   label: string;
-  size?: 'md' | 'marketing';
+  shortLabel?: string;
+  close?: () => void;
+  size?: 'md' | 'marketing' | 'marketing-header';
   className?: string;
 }>) {
   return (
@@ -189,8 +195,20 @@ function HeaderPrimaryAuthLink({
       variant='primary'
       className={cn('focus-ring-themed shrink-0 whitespace-nowrap', className)}
     >
-      <Link href={href} prefetch={resolveMarketingAuthPrefetch(href)}>
-        {label}
+      <Link
+        href={href}
+        onClick={close}
+        prefetch={resolveMarketingAuthPrefetch(href)}
+        aria-label={shortLabel ? label : undefined}
+      >
+        {shortLabel ? (
+          <>
+            <span className='lg:hidden'>{shortLabel}</span>
+            <span className='max-lg:hidden'>{label}</span>
+          </>
+        ) : (
+          label
+        )}
       </Link>
     </Button>
   );
@@ -199,14 +217,53 @@ function HeaderPrimaryAuthLink({
 function GlassAuthActions({
   publicCta = DEFAULT_PUBLIC_CTA,
   showContactLink = true,
+  close,
   hidePublicCta = false,
+  inPhoneBar = false,
 }: Readonly<{
+  close?: () => void;
+  /** Beside the phone menu button: the claim alone, by its short label. */
+  inPhoneBar?: boolean;
   publicCta?: HeaderNavCta;
   showContactLink?: boolean;
   hidePublicCta?: boolean;
 }>) {
+  const logIn = (
+    <Button
+      asChild
+      size='marketing-header'
+      variant='ghost'
+      className={cn(inPhoneBar && 'max-lg:hidden')}
+    >
+      <Link href={APP_ROUTES.SIGNIN} prefetch={false} onClick={close}>
+        Log in
+      </Link>
+    </Button>
+  );
+  const primaryAction = hidePublicCta ? null : (
+    <HeaderPrimaryAuthLink
+      href={publicCta.href}
+      label={publicCta.label}
+      size='marketing-header'
+      close={close}
+      className='marketing-glass-header__cta'
+      shortLabel={inPhoneBar ? publicCta.shortLabel : undefined}
+    />
+  );
+
+  // The phone menu closes when an action is pressed. There the main action
+  // leads at full width and Log in sits under it.
+  if (close) {
+    return (
+      <div className='marketing-header-actions marketing-header-actions--sheet'>
+        {primaryAction}
+        {logIn}
+      </div>
+    );
+  }
+
   return (
-    <div className='flex items-center gap-4'>
+    <div className='marketing-header-actions'>
       {showContactLink ? (
         <Link
           href={APP_ROUTES.SUPPORT}
@@ -215,20 +272,8 @@ function GlassAuthActions({
           Contact
         </Link>
       ) : null}
-      <Link
-        href={APP_ROUTES.SIGNIN}
-        prefetch={false}
-        className='marketing-glass-header__text-link focus-ring-themed'
-      >
-        Log in
-      </Link>
-      {hidePublicCta ? null : (
-        <HeaderPrimaryAuthLink
-          href={publicCta.href}
-          label={publicCta.label}
-          className='marketing-glass-header__cta'
-        />
-      )}
+      {logIn}
+      {primaryAction}
     </div>
   );
 }
@@ -260,82 +305,6 @@ function HeaderNavLink({
     <a href={href} className={className}>
       {label}
     </a>
-  );
-}
-
-/** Native popover + anchor flyout; class toggle fallback when unsupported. */
-function MarketingGlassFlyout({
-  menu,
-  open,
-  pathname,
-}: Readonly<{
-  menu: HeaderFlyoutMultiMenu;
-  pathname?: string | null;
-  open: boolean;
-}>) {
-  const { panelRef, nativePopover } = useMarketingNativePopover(open);
-  const compact = menu.links.every(link => !link.description);
-
-  return (
-    <div
-      ref={panelRef}
-      id={`marketing-header-flyout-${menu.id}`}
-      // Closed panels stay mounted but must not steal Tab into main.
-      inert={!open ? true : undefined}
-      aria-hidden={!open}
-      {...(nativePopover ? { popover: 'manual' as const } : {})}
-      style={
-        {
-          positionAnchor: `--marketing-flyout-${menu.id}`,
-        } as CSSProperties
-      }
-      className={cn(
-        'marketing-glass-header__flyout',
-        compact && 'marketing-glass-header__flyout--compact',
-        open && 'marketing-glass-header__flyout--open'
-      )}
-    >
-      <div className='marketing-glass-header__flyout-inner'>
-        <p className='marketing-glass-header__flyout-heading'>{menu.heading}</p>
-        <div className='marketing-glass-header__flyout-grid'>
-          {menu.links.map((link, index) => (
-            <Link
-              href={link.href}
-              aria-current={pathname === link.href ? 'page' : undefined}
-              key={`${menu.id}-${link.label}`}
-              className='marketing-glass-header__flyout-link focus-ring-themed'
-            >
-              {compact ? null : (
-                <span
-                  className='marketing-glass-header__flyout-number'
-                  aria-hidden='true'
-                >
-                  {(index + 1).toString().padStart(2, '0')}
-                </span>
-              )}
-              <span className='min-w-0'>
-                <span className='marketing-glass-header__flyout-label'>
-                  {link.label}
-                </span>
-                {link.description ? (
-                  <span className='marketing-glass-header__flyout-description'>
-                    {link.description}
-                  </span>
-                ) : null}
-              </span>
-              {compact ? (
-                <ArrowUpRight
-                  aria-hidden='true'
-                  className='marketing-glass-header__flyout-arrow'
-                  size={16}
-                  strokeWidth={1.8}
-                />
-              ) : null}
-            </Link>
-          ))}
-        </div>
-      </div>
-    </div>
   );
 }
 
@@ -652,7 +621,19 @@ export function HeaderNav({
                     logoSize={logoSize}
                     logoMarkSize={logoMarkSize}
                     variant={logoVariant}
-                    className='rounded-md'
+                    mark={
+                      isMarketingGlass && logoVariant !== 'icon' ? (
+                        // 16px on a phone; MarketingHeader.css draws it at
+                        // 14px beside the links.
+                        <JovieWordmark height={16} collapsed={isScrolled} />
+                      ) : undefined
+                    }
+                    className={cn(
+                      'rounded-md',
+                      // The small name still answers over a full 44px.
+                      isMarketingGlass &&
+                        'relative before:absolute before:-inset-x-2 before:-inset-y-4'
+                    )}
                   />
                 )}
               </div>
@@ -678,9 +659,14 @@ export function HeaderNav({
               {/* Auth actions */}
               <div
                 className={cn(
-                  isMarketingGlass && hasMobileNavLinks
-                    ? 'hidden items-center gap-1 lg:flex'
-                    : 'flex items-center gap-1',
+                  'items-center gap-1',
+                  // On a phone the bar keeps only a short claim, and only
+                  // while the menu that repeats it is closed.
+                  isMarketingGlass &&
+                    hasMobileNavLinks &&
+                    (!publicCta?.shortLabel || mobileMenuOpen)
+                    ? 'hidden lg:flex'
+                    : 'flex',
                   isHomepagePresentation && 'homepage-header-auth'
                 )}
               >
@@ -688,6 +674,7 @@ export function HeaderNav({
                   <GlassAuthActions
                     hidePublicCta={hidePublicCta}
                     publicCta={publicCta}
+                    inPhoneBar={hasMobileNavLinks && !!publicCta?.shortLabel}
                     showContactLink={showContactLink}
                   />
                 ) : authMode === 'public-static' ? (
@@ -711,6 +698,20 @@ export function HeaderNav({
                     }
                     navLinks={mobileLinks}
                     groups={isCanonicalMarketing ? flyoutMenus : undefined}
+                    publicActions={
+                      isMarketingGlass &&
+                      authMode === 'public-static' &&
+                      includePublicLoginInMobileNav
+                        ? close => (
+                            <GlassAuthActions
+                              close={close}
+                              publicCta={publicCta}
+                              hidePublicCta={hidePublicCta}
+                              showContactLink={false}
+                            />
+                          )
+                        : undefined
+                    }
                     includePublicLogin={includePublicLoginInMobileNav}
                     publicCtaHref={publicCta?.href}
                     publicCtaLabel={publicCta?.label}

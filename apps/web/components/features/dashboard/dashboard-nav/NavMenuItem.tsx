@@ -307,7 +307,7 @@ export function NavMenuItem({
     active: highlighted,
     tone: item.tone,
     className:
-      'group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:w-10 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0',
+      'group-data-sidebar-contextual-rail:mx-auto group-data-sidebar-contextual-rail:w-10 group-data-sidebar-contextual-rail:justify-center group-data-sidebar-contextual-rail:px-0',
   });
   const shellInnerContent = (
     <>
@@ -358,7 +358,7 @@ export function NavMenuItem({
         {item.name}
       </span>
       {item.badge != null || shortcutLabel ? (
-        <span className='grid shrink-0 justify-self-end group-data-[collapsible=icon]:hidden'>
+        <span className='grid shrink-0 justify-self-end group-data-sidebar-contextual-rail:hidden'>
           {item.badge != null ? (
             <span
               className={cn(

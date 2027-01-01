@@ -198,18 +198,24 @@ describe('ShellReleaseRow audio affordance', () => {
       />
     );
 
-    // The title truncates inside its link and secondary text shrinks first.
+    // The title truncates inside its link and the kind wraps out of view as a unit.
     const title = screen.getByText('Lost in the Light');
     expect(title).toHaveClass('truncate', 'min-w-0');
     expect(title).not.toHaveClass('inline-flex');
     const titleLink = title.parentElement;
     const subtitle = screen.getByTestId('shell-release-subtitle');
-    expect(titleLink).toHaveClass('font-caption', 'leading-none');
+    expect(titleLink).toHaveClass('font-caption', 'leading-5');
     // 14px titles on a phone, the 12px app size from md up (JOV-17987).
     expect(titleLink).toHaveClass('max-md:text-sm', 'md:text-app');
-    expect(subtitle).toHaveClass('truncate', 'leading-none', 'shrink-9999');
+    expect(subtitle).toHaveClass('whitespace-nowrap', 'shrink-0');
     expect(subtitle.parentElement).toBe(titleLink?.parentElement);
-    expect(subtitle.parentElement).toHaveClass('flex', 'items-center');
+    expect(subtitle.parentElement).toHaveClass(
+      'flex',
+      'items-center',
+      'flex-wrap',
+      'h-6',
+      'overflow-clip'
+    );
   });
 
   it('keeps the title target at the 24px WCAG 2.5.8 floor in the dense row', () => {
@@ -225,7 +231,7 @@ describe('ShellReleaseRow audio affordance', () => {
       />
     );
 
-    // The 44px row renders the title as the EntityHoverLink button;
+    // The 40px row renders the title as the EntityHoverLink button;
     // axe target-size (WCAG 2.2 AA, not allowlistable) measures its box.
     expect(screen.getByText('Lost in the Light').parentElement).toHaveClass(
       'min-h-6'

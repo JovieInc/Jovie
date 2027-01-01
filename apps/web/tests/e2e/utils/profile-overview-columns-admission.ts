@@ -6,6 +6,7 @@ import {
 } from './profile-admission-layout';
 import { expectedPublicProfileLayout } from './profile-desktop-surface';
 import { registerProfileFeaturedArtAdmissionTests } from './profile-featured-art-admission';
+import { registerProfileFeaturedShelfCaseTests } from './profile-featured-shelf-cases.test';
 import { auditPublicProfileLayout } from './public-profile-layout-invariant';
 import { installPublicRouteMocks } from './public-surface-helpers';
 
@@ -39,11 +40,39 @@ export function registerProfileOverviewColumnTests() {
       await waitForSettledProfile(page);
 
       if (layout === 'desktop') {
+        const hero = page.getByTestId('profile-desktop-identity');
+        const alerts = hero.getByRole('button', { name: 'Get Alerts' });
+        await expect(alerts).toBeVisible();
         await expect(
-          page
-            .getByTestId('profile-desktop-aside')
-            .getByTestId('profile-desktop-alerts-card')
-        ).toBeVisible();
+          page.getByTestId('profile-desktop-alerts-card')
+        ).toHaveCount(0);
+        const lead = page.getByTestId('profile-desktop-lead-release');
+        const portrait = await hero
+          .getByTestId('profile-desktop-cover')
+          .boundingBox();
+        const artwork = await lead
+          .locator(':scope > :first-child')
+          .boundingBox();
+        if (!portrait) throw new Error('Missing desktop portrait');
+        expect(portrait).toMatchObject({ width: 176, height: 176 });
+        expect(artwork).toMatchObject({
+          x: portrait.x,
+          width: 176,
+          height: 176,
+        });
+        const caption = await hero.getByTestId('profile-header').boundingBox();
+        if (!caption) throw new Error('Missing desktop caption');
+        expect(caption.x).toBe(portrait.x + 208);
+        for (const action of [
+          alerts,
+          lead.getByRole('link', { name: /^Listen to / }),
+        ]) {
+          expect(await action.boundingBox()).toMatchObject({
+            x: caption.x,
+            width: 136,
+            height: 40,
+          });
+        }
         const [work, aside] = await page.evaluate(
           testIds =>
             testIds.map(testId => {
@@ -107,4 +136,5 @@ export function registerProfileOverviewColumnTests() {
 
   // Mobile home: tabs above a cover-led featured card (JOV-17936).
   registerProfileFeaturedArtAdmissionTests();
+  registerProfileFeaturedShelfCaseTests();
 }

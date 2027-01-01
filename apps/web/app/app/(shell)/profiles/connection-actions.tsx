@@ -61,7 +61,10 @@ export function buildConnectionActions(
     },
     {
       id: 'open-connection',
-      label: `Open ${entityLabel}`,
+      label:
+        row.rowType === 'surface' && row.visitorBlocker
+          ? row.visitorBlocker.message
+          : `Open ${entityLabel}`,
       icon: <ExternalLink className='h-3.5 w-3.5' aria-hidden />,
       onClick: () => callbacks.onOpen(row),
     },

@@ -1,6 +1,6 @@
 /**
  * Artist-offer revenue funnel: visit → pricing → claim start → sign-in →
- * checkout → paid → profile live, for the $12/month self-serve artist
+ * checkout → paid → profile live, for the paid self-serve artist
  * profile (EVENT: Tim, 2026-10-20).
  *
  * Stage ids follow the `jovie-stage-event/v1` contract (kebab-case,
@@ -161,14 +161,13 @@ export function landingPathname(landing: string | null | undefined): string {
 }
 
 /**
- * Temporary claim aliases count as the live /claim landing so a visit that
- * arrives through /you or /u is one offer visit, including after the hop.
+ * /you and /u are the claim page. Keep each landing on its own path so an
+ * offer visit is counted once, without folding it onto /claim.
  */
 export function canonicalOfferLandingPath(
   landing: string | null | undefined
 ): string {
-  const path = landingPathname(landing);
-  return path === '/you' || path === '/u' ? '/claim' : path;
+  return landingPathname(landing);
 }
 
 export function isOfferLanding(landing: string | null | undefined): boolean {

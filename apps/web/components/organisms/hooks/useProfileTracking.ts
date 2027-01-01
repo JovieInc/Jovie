@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { DEMO_PROFILE_ID } from '@/lib/demo-personas';
 import { useTrackingMutation } from '@/lib/queries/useTrackingMutation';
 import { useProfileAnalyticsEnabled } from '@/lib/tracking/profile-analytics-context';
+import { useMarketingConsent } from '@/lib/tracking/use-marketing-consent';
 
 export function useTipPageTracking({
   artistHandle,
@@ -77,9 +78,20 @@ export function useProfileVisitTracking(
   enabled = true
 ) {
   const analyticsEnabled = useProfileAnalyticsEnabled() && enabled;
+  const consent = useMarketingConsent(!analyticsEnabled);
   const trackVisit = useTrackingMutation({
     endpoint: '/api/audience/visit',
   });
+  // Profile history drops campaign fields while the consent banner is open.
+  // Keep only the allowed fields in memory for this artist, never the URL.
+  const entry = useRef<ReturnType<typeof extractUtmParams>>(undefined);
+  useEffect(() => {
+    entry.current =
+      analyticsEnabled && artistId ? extractUtmParams() : undefined;
+  }, [analyticsEnabled, artistId]);
+
+  // One id per mounted profile, including effect replays and token refreshes.
+  const arrival = useRef<{ artistId: string; id: string } | null>(null);
   const trackVisitRef = useRef(trackVisit);
   useEffect(() => {
     trackVisitRef.current = trackVisit;
@@ -87,7 +99,7 @@ export function useProfileVisitTracking(
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    if (!analyticsEnabled) return;
+    if (!analyticsEnabled || !consent) return;
     if (!artistId) return;
     // Demo previews have no backing profile row — the visit endpoints reject
     // demo-profile with 400 and real visits would pollute audience analytics
@@ -95,16 +107,20 @@ export function useProfileVisitTracking(
     if (artistId === DEMO_PROFILE_ID) return;
     if (process.env.NEXT_PUBLIC_TEST_BUILD === 'true') return;
     if (process.env.NEXT_PUBLIC_DEMO_RECORDING === '1') return;
-    const utmParams = extractUtmParams();
+    const utmParams = entry.current;
     // The server render provides a token when enabled. A second token
     // request after dispatch cannot authenticate a beacon already sent.
+    if (arrival.current?.artistId !== artistId) {
+      arrival.current = { artistId, id: crypto.randomUUID() };
+    }
     trackVisitRef.current.mutate({
+      arrivalId: arrival.current.id,
       profileId: artistId,
       referrer: document.referrer || undefined,
       ...(utmParams && { utmParams }),
       ...(trackingToken && { trackingToken }),
     });
-  }, [analyticsEnabled, artistId, trackingToken]);
+  }, [analyticsEnabled, artistId, trackingToken, consent]);
 }
 
 export function usePopstateReset(callback: () => void) {

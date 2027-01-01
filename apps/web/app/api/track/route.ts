@@ -38,8 +38,12 @@ import {
   createFingerprint,
   deriveIntentLevel,
   getActionWeight,
+  inferDeviceType,
   mergeAudienceTags,
+  resolveAudienceIntent,
+  trafficTags,
 } from '../audience/lib/audience-utils';
+import { recordSmartLinkTap } from './smart-link';
 import { validateTrackRequest } from './validation';
 
 /**
@@ -88,18 +92,6 @@ function externalReferrer(request: NextRequest): string | undefined {
   }
 }
 
-function inferAudienceDeviceType(
-  userAgent: string | null
-): 'mobile' | 'desktop' | 'tablet' | 'unknown' {
-  if (!userAgent) return 'unknown';
-  const ua = userAgent.toLowerCase();
-  if (ua.includes('ipad') || ua.includes('tablet')) return 'tablet';
-  if (ua.includes('mobi') || ua.includes('iphone') || ua.includes('android')) {
-    return 'mobile';
-  }
-  return 'desktop';
-}
-
 // ---------------------------------------------------------------------------
 // Attribution helpers
 // ---------------------------------------------------------------------------
@@ -146,11 +138,11 @@ async function upsertAudienceMember(
     utmParams: Record<string, string> | null | undefined;
     linkType: string;
     target: string;
-    isBot: boolean;
+    trafficTags: string[];
   }
 ): Promise<string> {
   const attribution = deriveAttributionSource(opts.utmParams);
-  const audienceTags = opts.isBot ? ['bot'] : [];
+  const audienceTags = opts.trafficTags;
 
   const fan = await returningFan(tx, opts.profileId, opts.browserHash);
   const [insertedMember] = fan
@@ -164,7 +156,6 @@ async function upsertAudienceMember(
           displayName: 'Visitor',
           firstSeenAt: new Date(),
           lastSeenAt: new Date(),
-          visits: 0,
           engagementScore: 0,
           intentLevel: 'low',
           deviceType: opts.audienceDeviceType,
@@ -223,7 +214,7 @@ async function upsertAudienceMember(
     : (resolvedMember.engagementScore ?? 0) + weight;
   const intentLevel = isBotMember
     ? 'low'
-    : deriveIntentLevel(resolvedMember.visits ?? 0, actionCount);
+    : deriveIntentLevel(resolvedMember.visits, actionCount);
 
   await tx
     .update(audienceMembers)
@@ -231,7 +222,7 @@ async function upsertAudienceMember(
       lastSeenAt: now,
       updatedAt: now,
       engagementScore: updatedScore,
-      intentLevel,
+      intentLevel: resolveAudienceIntent(intentLevel, tags),
       deviceType: opts.audienceDeviceType,
       geoCity: opts.geoCity ?? resolvedMember.geoCity ?? null,
       geoCountry: opts.geoCountry ?? resolvedMember.geoCountry ?? null,
@@ -353,6 +344,18 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (body && typeof body === 'object' && 'smartLinkViewId' in body) {
+      const accepted = await recordSmartLinkTap(request, body);
+      // A claimed release may offer more services than the original link.
+      // A missing or stale view must never suppress the profile's own click.
+      if ('handle' in body && body.handle === null) {
+        return NextResponse.json(
+          accepted ? { success: true } : { success: true, dropped: true },
+          { headers: NO_STORE_HEADERS }
+        );
+      }
+    }
+
     // Validate request using extracted validation module
     const validationResult = validateTrackRequest(body);
     if ('error' in validationResult) {
@@ -384,7 +387,7 @@ export async function POST(request: NextRequest) {
       request.headers.get('x-vercel-ip-country') ??
       request.headers.get('cf-ipcountry') ??
       undefined;
-    const audienceDeviceType = inferAudienceDeviceType(userAgent);
+    const audienceDeviceType = inferDeviceType(userAgent);
     const hasMarketingConsent = permitsAudienceTracking(request);
 
     // Without marketing consent: anonymize IP and use generic fingerprint.
@@ -442,7 +445,6 @@ export async function POST(request: NextRequest) {
 
     // Monitoring probes keep their existing isBot rows for certification.
     if (
-      linkType === 'listen' &&
       clickClassification.isBot &&
       !clickClassification.synthetic &&
       clickClassification.reason !== 'self_declared_synthetic'
@@ -456,14 +458,13 @@ export async function POST(request: NextRequest) {
     // Audience member enrichment is valuable, but it cannot be allowed to make
     // a public click-tracking request fail. Keep it outside the click insert
     // transaction so a DB-shape or conflict error does not poison the click write.
-    const audienceMemberId = hasMarketingConsent
+    const enrich = hasMarketingConsent && !clickClassification.isBot;
+    const audienceMemberId = enrich
       ? await withSystemIngestionSession(async tx =>
           upsertAudienceMember(tx, {
             profileId: profile.id,
             fingerprint,
-            browserHash: clickClassification.isBot
-              ? null
-              : browserKey(request, profile.id),
+            browserHash: browserKey(request, profile.id),
             audienceDeviceType,
             referrer,
             geoCity,
@@ -471,7 +472,7 @@ export async function POST(request: NextRequest) {
             utmParams,
             linkType,
             target,
-            isBot: clickClassification.isBot,
+            trafficTags: trafficTags(botDetection),
           })
         ).catch(async error => {
           await captureError('Track audience member upsert failed', error, {
@@ -554,6 +555,12 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const success = NextResponse.json(
+      { success: true, id: trackingResult.clickEvent.id },
+      { headers: NO_STORE_HEADERS }
+    );
+    if (clickClassification.isBot) return success;
+
     // Synthetic certification clicks never inflate the public click counter.
     if (linkType === 'social' && linkId && !clickClassification.synthetic) {
       try {
@@ -581,10 +588,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    return NextResponse.json(
-      { success: true, id: trackingResult.clickEvent.id },
-      { headers: NO_STORE_HEADERS }
-    );
+    return success;
   } catch (error) {
     await captureError('Track API error', error, {
       route: '/api/track',

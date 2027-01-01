@@ -348,11 +348,12 @@ function patchMovedTaskStatsIfNeeded(
   }
 }
 
-export function useCreateTaskMutation() {
+export function useCreateTaskMutation(onError: () => void) {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (data: CreateTaskInput) => createTask(data),
+    onError,
     onSuccess: async () => {
       await invalidateTaskQueries(queryClient);
     },

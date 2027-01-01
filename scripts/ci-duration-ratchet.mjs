@@ -5,6 +5,8 @@
  * Usage:
  *   node scripts/ci-duration-ratchet.mjs check-snapshot
  *       Check fresh source and combined gate cohorts from the Shipping SLO snapshot.
+ *   node scripts/ci-duration-ratchet.mjs check-steps
+ *       Check install, build, cold-start, and remaining structural p95 series.
  *   node scripts/ci-duration-ratchet.mjs validate
  *       Validate the baseline file structure. Exit 1 on error.
  *
@@ -30,6 +32,11 @@ import {
   formatDuration,
   validateDurationRatchet,
 } from './lib/ci-duration-ratchet.mjs';
+import {
+  checkStepRatchet,
+  extractStepSamples,
+  STEP_SERIES,
+} from './lib/ci-duration-step-ratchet.mjs';
 import { checkCiGateSnapshot } from './lib/ci-gate-timing.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -204,12 +211,98 @@ function runCheckSnapshot() {
     process.exitCode = 1;
 }
 
-function main() {
+async function runCheckSteps() {
+  const baseline = loadBaseline();
+  const repo = process.env.GITHUB_REPOSITORY;
+  const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
+  if (!repo) {
+    console.error('[ci-duration-ratchet] ✗ GITHUB_REPOSITORY is required');
+    process.exitCode = 1;
+    return;
+  }
+  if (!token) {
+    console.error(
+      '[ci-duration-ratchet] ✗ GH_TOKEN is required for check-steps'
+    );
+    process.exitCode = 1;
+    return;
+  }
+  const { createGitHubClient } = await import(
+    '../packages/api-client/github.ts'
+  );
+  const client = createGitHubClient({ token });
+  const ghJson = async path => {
+    const response = await client.rest('GET', path, undefined, {
+      priority: 'report',
+      timeoutMs: 8_000,
+      maxAttempts: 1,
+      maxWaitMs: 0,
+    });
+    if (response.status !== 200) {
+      throw new Error(`GitHub API ${path} -> ${response.status}`);
+    }
+    return response.json();
+  };
+  const samples = Object.fromEntries(STEP_SERIES.map(name => [name, []]));
+  try {
+    const listed = /** @type {{ workflow_runs?: Array<{ id: number }> }} */ (
+      await ghJson(
+        `/repos/${repo}/actions/workflows/ci.yml/runs?event=merge_group&status=success&per_page=8`
+      )
+    );
+    for (const run of listed.workflow_runs ?? []) {
+      const jobs = [];
+      for (let page = 1; page <= 2; page++) {
+        const payload =
+          /** @type {{ jobs?: Array<Record<string, unknown>> }} */ (
+            await ghJson(
+              `/repos/${repo}/actions/runs/${run.id}/jobs?per_page=100&page=${page}`
+            )
+          );
+        jobs.push(...(payload.jobs ?? []));
+        if ((payload.jobs ?? []).length < 100) break;
+      }
+      const extracted = extractStepSamples(jobs);
+      for (const name of STEP_SERIES) {
+        if (typeof extracted[name] === 'number')
+          samples[name].push(extracted[name]);
+      }
+    }
+    // GitHub lists newest first. Lock the remaining-structural gain on the
+    // latest green merge group so older 283s walls do not hide the split.
+    if (samples.structuralRemaining.length > 0) {
+      samples.structuralRemaining = [samples.structuralRemaining[0]];
+    }
+  } catch (error) {
+    console.error(
+      `[ci-duration-ratchet] ✗ Step series collection failed: ${error.message}`
+    );
+    process.exitCode = 1;
+    return;
+  }
+
+  const result = checkStepRatchet(samples, baseline);
+  console.log('## CI step duration ratchet');
+  console.log('');
+  console.log('| Series | p95 (s) | Ceiling (s) | Samples | Status |');
+  console.log('| --- | --- | --- | --- | --- |');
+  for (const row of result.rows) {
+    console.log(
+      `| ${row.name} | ${row.measuredP95Seconds.toFixed(1)} | ${row.ceilingSeconds.toFixed(1)} | ${row.sampleSize} | ${row.reason} |`
+    );
+  }
+  if (!result.ok) process.exitCode = 1;
+}
+
+async function main() {
   const [, , command, ...args] = process.argv;
 
   switch (command) {
     case 'check-snapshot':
       runCheckSnapshot();
+      break;
+    case 'check-steps':
+      await runCheckSteps();
       break;
     case 'validate':
       runValidate();
@@ -222,10 +315,10 @@ function main() {
       break;
     default:
       console.error(
-        'Usage: node scripts/ci-duration-ratchet.mjs <check-snapshot|validate|check|update>'
+        'Usage: node scripts/ci-duration-ratchet.mjs <check-snapshot|check-steps|validate|check|update>'
       );
       process.exitCode = 1;
   }
 }
 
-main();
+await main();

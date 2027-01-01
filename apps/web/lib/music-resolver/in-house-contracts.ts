@@ -124,6 +124,7 @@ export type InHouseQuery =
       readonly kind: 'track';
       /** Free text with no artist/title split, e.g. "song name artist". */
       readonly text: string;
+      readonly choicesOnly?: boolean;
       readonly territory?: string;
     }
   | {
@@ -164,6 +165,8 @@ export interface CatalogTrack {
 }
 
 export interface CatalogAlbum {
+  readonly trackCount?: number;
+  readonly isCompilation?: boolean;
   readonly provider: string;
   readonly title: string;
   readonly artist: string;
@@ -186,6 +189,7 @@ export interface ArtistCandidate {
 export interface InHouseSources {
   /** Optional ledger: what each provider actually answered this resolution. */
   readonly health?: ProviderHealth;
+  readonly artistDegradation?: MusicSourceDegradation;
   trackByIsrc(
     isrc: string,
     territory: string

@@ -63,6 +63,7 @@ import {
 } from '@/components/molecules/drawer';
 import { DrawerHeaderActions } from '@/components/molecules/drawer-header/DrawerHeaderActions';
 import { EmptyState } from '@/components/molecules/EmptyState';
+import { VisitorNotice } from '@/components/molecules/VisitorNotice';
 import { PageShell } from '@/components/organisms/PageShell';
 import {
   type ContextMenuItemType,
@@ -77,6 +78,7 @@ import {
 import { APP_ROUTES } from '@/constants/routes';
 import { useFounderDoor } from '@/contexts/FounderDoorContext';
 import { SettingsProfileSection } from '@/features/dashboard/organisms/settings-profile-section';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useRegisterRightPanel } from '@/hooks/useRegisterRightPanel';
 import { openChatWithDraft } from '@/lib/chat/open-chat-with-prompt';
 import { fixForRow } from '@/lib/presence-loop/adapter';
@@ -336,7 +338,7 @@ function RankCell({ row }: Readonly<{ row: ProfileWorkspaceRow }>) {
     );
   }
   if (row.monitoringState === 'locked') {
-    return <PresenceLockAffordance />;
+    return <PresenceLockAffordance className='sm:-ml-2.5' />;
   }
   if (row.rank === null) {
     return <EmptyCell tooltip='No rank has been measured yet.' />;
@@ -459,17 +461,17 @@ function ConnectionRail({
               .filter(Boolean)
               .join(' · ')}
             meta={
-              <ShareableLinkRow
-                url={
-                  row.rowType === 'surface' && row.kind === 'social'
-                    ? (row.trackedUrl ?? row.url)
-                    : row.url
-                }
-                density='rail'
-                surface='flat'
-                className='w-full min-w-0'
-                testId='profiles-rail-shareable-link'
-              />
+              row.rowType === 'surface' && row.visitorBlocker ? (
+                <VisitorNotice blocker={row.visitorBlocker} />
+              ) : (
+                <ShareableLinkRow
+                  url={connectionDisplayUrl(row)}
+                  density='rail'
+                  surface='flat'
+                  className='w-full min-w-0'
+                  testId='profiles-rail-shareable-link'
+                />
+              )
             }
             stableLayout
             titleLineClamp={1}
@@ -668,10 +670,12 @@ function ConnectionRail({
                           }
                         >
                           <ExternalLink className='h-3.5 w-3.5' />{' '}
-                          {primaryAction === 'review' &&
-                          row.rowType === 'surface'
-                            ? 'Inspect Source'
-                            : 'Open'}
+                          {row.rowType === 'surface' && row.visitorBlocker
+                            ? row.visitorBlocker.message
+                            : primaryAction === 'review' &&
+                                row.rowType === 'surface'
+                              ? 'Inspect Source'
+                              : 'Open'}
                         </Link>
                       </Button>
                       {primaryAction !== 'open' &&
@@ -865,28 +869,26 @@ function SuggestedConnectionRow({
   return (
     <li
       data-testid='suggested-connection-row'
-      className='flex min-h-16 min-w-0 items-center justify-between gap-2 px-3 py-2.5'
+      className='flex min-h-16 min-w-0 flex-col justify-between gap-2 px-3 py-2.5 sm:flex-row sm:items-center'
     >
-      <div className='flex min-w-0 items-center gap-2.5'>
-        <span className='flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-subtle bg-surface-0 text-secondary-token'>
-          <SocialIcon
-            platform={suggestion.platform}
-            className='h-4 w-4'
-            aria-hidden
-          />
-        </span>
+      <div className='flex min-w-0 items-start gap-2.5'>
+        <SocialIcon
+          platform={suggestion.platform}
+          className='mt-0.5 h-4 w-4 shrink-0 text-secondary-token'
+          aria-hidden
+        />
         <span className='min-w-0 flex-1'>
-          <span className='flex min-w-0 items-center gap-2'>
-            <span className='truncate text-sm font-medium text-primary-token'>
+          <span className='flex min-w-0 flex-wrap items-baseline gap-x-2'>
+            <span className='min-w-0 wrap-anywhere text-sm font-medium text-primary-token'>
               {suggestion.platformLabel}
             </span>
-            <span className='truncate text-xs text-secondary-token'>
+            <span className='min-w-0 wrap-anywhere text-xs text-secondary-token'>
               {identity}
             </span>
           </span>
           <span
             className={cn(
-              'mt-0.5 block min-h-4 truncate text-xs',
+              'mt-0.5 block min-h-4 wrap-anywhere text-xs',
               hasError ? 'text-error' : 'text-tertiary-token'
             )}
             role={hasError ? 'alert' : undefined}
@@ -895,7 +897,7 @@ function SuggestedConnectionRow({
           </span>
         </span>
       </div>
-      <div className='grid grid-cols-2 gap-1.5 sm:flex sm:items-center sm:justify-end'>
+      <div className='grid shrink-0 grid-cols-2 gap-1.5 sm:flex sm:items-center sm:justify-end'>
         <Button
           ref={registerActionRef(suggestion.id, 'accept')}
           type='button'
@@ -1100,6 +1102,7 @@ function ProfilesWorkspaceContent({
   );
   const [isAddConnectionOpen, setIsAddConnectionOpen] = useState(false);
   const [photoSyncRowId, setPhotoSyncRowId] = useState<string | null>(null);
+  const isPhone = useMediaQuery('(max-width: 639px)');
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [pendingCandidate, setPendingCandidate] =
     useState<ConnectionIntakeCandidate | null>(null);
@@ -1563,7 +1566,10 @@ function ProfilesWorkspaceContent({
           id: 'status',
           header: 'Status',
           size: 120,
-          meta: { className: cn('px-3', styles.statusColumn) },
+          meta: {
+            className: cn('px-3', styles.statusColumn),
+            cellContentClassName: '[&>span]:min-h-0 [&>span>span]:truncate',
+          },
           cell: context => (
             <StatusCell
               row={context.row.original}
@@ -1861,7 +1867,7 @@ function ProfilesWorkspaceContent({
                 label={
                   showSuggestions
                     ? 'Close Suggestions'
-                    : suggestedCount === null
+                    : !suggestedCount
                       ? 'Review Suggestions'
                       : `Review Suggestions (${suggestedCount})`
                 }
@@ -1878,7 +1884,7 @@ function ProfilesWorkspaceContent({
                 label='Add Profile'
                 icon={<Plus className='h-3.5 w-3.5' />}
                 onClick={handleAddConnection}
-                className='[&>span]:max-sm:sr-only'
+                iconOnly={isPhone}
               />
             </div>
           }
@@ -1924,7 +1930,7 @@ function ProfilesWorkspaceContent({
           }
         }}
         getContextMenuItems={getContextMenuItems}
-        rowMode='dense'
+        rowMode='compact'
         containerClassName={cn('min-h-0 flex-1', styles.identityContainer)}
         minWidth='0'
         className={styles.table}

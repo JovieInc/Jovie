@@ -1583,7 +1583,7 @@ printf 'https://jovie-argv-contract-jovie.vercel.app\\n'
     expect(verifier).toContain('vcrrForceStable=true');
     expect(verifier).toContain('vcrrForceCanary=true');
     expect(promoteJob).toContain(
-      'steps.stage-production.outputs.failure_subtype || steps.performance-gate.outputs.failure_subtype || steps.public-profile-performance-gate.outputs.failure_subtype || steps.promote.outputs.failure_subtype || steps.verify-production.outputs.failure_subtype'
+      'steps.stage-production.outputs.failure_subtype || steps.signup-admission-gate.outputs.failure_subtype || steps.performance-gate.outputs.failure_subtype || steps.public-profile-performance-gate.outputs.failure_subtype || steps.promote.outputs.failure_subtype || steps.verify-production.outputs.failure_subtype'
     );
     expect(promoteJob).toContain(
       'steps.verify-production.outputs.failure_subtype || steps.journey-gate.outputs.failure_subtype'
@@ -1637,7 +1637,9 @@ printf 'https://jovie-argv-contract-jovie.vercel.app\\n'
       'needs: [authorize-production, production-release]'
     );
     expect(aliasGate).toContain('setup-playwright');
-    expect(aliasGate).toContain('--base-url https://jov.ie');
+    expect(aliasGate).toContain('PRODUCTION_DEPLOYMENT_URL_B64');
+    expect(aliasGate).toContain('--base-url "$production_deployment_url"');
+    expect(aliasGate).toContain('canonical-host-shadow');
     expect(aliasGate).toContain('--runs 5');
     expect(aliasGate).toContain('id: alias-perf');
     expect(aliasGate).toContain('scripts/performance-budgets-guard.ts');
@@ -1669,7 +1671,7 @@ printf 'https://jovie-argv-contract-jovie.vercel.app\\n'
       'scripts/lib/alias-gate-certified-routes.mjs'
     );
     expect(stagedPublicProfileGate).toMatch(
-      /if ! staged_alias_guard \$blocking; then\s+fail_performance_gate "Exact staged-build public-profile alias budgets failed on certified pages/
+      /if ! staged_alias_guard \$blocking; then\s+fail_performance_gate "Exact staged-build public-profile alias budgets failed on blocking pages/
     );
     expect(stagedPublicProfileGate).toContain('staged-alias-perf-intake.mjs');
     expect(stagedPublicProfileGate).toContain('--base-url "$deployment_url"');
@@ -3225,8 +3227,7 @@ describe('CI E2E smoke workflow', () => {
       'Golden path requires the dedicated real-auth lane'
     );
     expect(goldenPathSpec).toContain('prepareGoldenPathEmailOtp(page, {');
-    // Keep → auth (JOV-14011): approve the app user and record operator
-    // proof before the claim response so the mount claim can publish.
+    // Admit before the claim but reserve operator proof until both dashboard visits.
     expect(goldenPathSpec).toContain(
       'beforeResponseFulfill: async betterAuthUserId => {'
     );
@@ -3240,7 +3241,9 @@ describe('CI E2E smoke workflow', () => {
     expect(authHelper).toMatch(
       /readonly entryPath:\s*\| '\/signup'\s*\| '\/signin'/u
     );
-    expect(authHelper).toContain("page.getByLabel('Email')");
+    expect(authHelper).toContain(
+      "page.getByRole('textbox', { name: 'Email', exact: true })"
+    );
     expect(authHelper).toContain("'Send sign-in code'");
     expect(authHelper).toContain("name: 'Change email'");
     expect(authHelper).toContain("name: 'Resend Verification Code'");
@@ -3297,6 +3300,26 @@ describe('CI E2E smoke workflow', () => {
       /const previewJourneys = \{\s*paid: completeCertifiedPaidJourney,\s*controls: completeCertifiedCheckoutControls,?\s*\};\s*const completeBilling = track\s*\? previewJourneys\[track\]\s*: completeGoldenPathBillingJourney/u
     );
     expect(goldenPathSpec).toContain('await completeBilling({');
+    const firstVisit = goldenPathSpec.indexOf(
+      'Unapproved artist stays on /app after sign-up'
+    );
+    const billing = goldenPathSpec.indexOf('await completeBilling({');
+    const paidVisit = goldenPathSpec.indexOf(
+      'Paid artist stays on /app before approval'
+    );
+    const approval = goldenPathSpec.indexOf('await recordOperatorApproval(');
+    expect(firstVisit).toBeGreaterThan(disposeIndex);
+    expect(billing).toBeGreaterThan(firstVisit);
+    expect(paidVisit).toBeGreaterThan(billing);
+    expect(approval).toBeGreaterThan(paidVisit);
+    expect(goldenPathSpec).toContain(
+      'await expectPendingDashboard(page.context(), artistOrigin)'
+    );
+    expect(billingHelper.indexOf('await afterPayment()')).toBeGreaterThan(
+      billingHelper.indexOf(
+        'expect(paidInvoice.amount_paid).toBeGreaterThan(0)'
+      )
+    );
     expect(goldenPathSpec).toContain('accounts.google.com');
     expect(billingHelper).toContain('getRequiredStripeTestContext()');
     expect(billingHelper).toContain('materializeTestCheckoutCompletion(');

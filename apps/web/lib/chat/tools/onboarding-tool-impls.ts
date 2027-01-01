@@ -3,14 +3,15 @@ import { type ToolSet, tool, type UIMessage } from 'ai';
 import { cookies } from 'next/headers';
 import { z } from 'zod';
 import { recordArtistOfferStage } from '@/lib/acquisition/artist-offer-funnel.server';
-import { recordFunnelStep } from '@/lib/analytics/signup-funnel.server';
 import { getPublicPriceClaim } from '@/lib/billing/offer-truth';
 import { WIDGET_COMPLETION_ACTIONS } from '@/lib/chat/onboarding-script/widget-events';
+import { artistSelectionModelOutput } from '@/lib/chat/spotify-model-boundary';
 import { TOOL_SCHEMAS } from '@/lib/chat/tool-schemas';
 import { forgetSpotifyArtist } from '@/lib/chat/tools/forget-spotify-artist';
 import {
   type AccessDecision,
   decideOnboardingAccess,
+  nextStepSummary,
 } from '@/lib/chat/tools/onboarding-access-eval';
 import {
   type InterviewSignal,
@@ -42,6 +43,7 @@ import {
 import { parseSocialLinkInput } from '@/lib/onboarding/social-link-parse';
 import type { EnrichedFact } from '@/lib/profile-facts/enrichment';
 import { buildSpotifyArtistUrl, getSpotifyArtist } from '@/lib/spotify';
+import { confirmedArtistMetrics } from '@/lib/synthetic/golden-path-reach.server';
 import { ACQUISITION_COOKIE_NAME } from '@/lib/tracking/consent';
 import { logger } from '@/lib/utils/logger';
 import type {
@@ -366,12 +368,9 @@ export async function buildConfirmSpotifyArtistOutput(
           'Spotify artist selected; matching profile data is unavailable right now.',
       };
     }
-    const metrics = normalizeArtistMetrics(
-      {
-        followersObject: artist.followers,
-        followers: artist.followers?.total,
-      },
-      { source: 'spotify_api' }
+    const metrics = await confirmedArtistMetrics(
+      artist.id,
+      artist.followers?.total
     );
     state.spotifyArtistName = artist.name;
     state.spotifyImageUrl = artist.images?.[0]?.url ?? null;
@@ -435,15 +434,10 @@ export async function buildConfirmSpotifyArtistOutput(
 
 /**
  * JOV-9758 measurement: the preview now carries the artist's real catalog.
- * Anonymous funnel count plus the consented journey stage (p50/p95 timing).
+ * Only the consented journey timing; the screen records the anonymous count.
  * Never throws and never blocks the turn.
  */
 async function recordCatalogPreviewShown(): Promise<void> {
-  await recordFunnelStep({
-    funnel: 'artist_signup',
-    step: 'catalog_preview',
-    surface: 'onboarding',
-  });
   try {
     const cookieStore = await cookies();
     await recordArtistOfferStage(
@@ -543,6 +537,7 @@ export function buildOnboardingTools(state: OnboardingTurnState): ToolSet {
       // its real id (metadata the model never sees). The model can only echo
       // that confirmation; it can never swap in or invent an artist id.
       execute: async () => echoConfirmedArtist(state),
+      toModelOutput: artistSelectionModelOutput,
     }),
 
     checkHandle: tool({
@@ -630,22 +625,11 @@ export function buildOnboardingTools(state: OnboardingTurnState): ToolSet {
           signals: state.signals,
           turnCount: state.turnCount,
         });
-        if (decision.rationale === 'public_profile_required_for_waitlist') {
-          return {
-            action: 'propose_next_step' as const,
-            decision,
-            summary:
-              'Ask where people find them today (a Spotify artist or any public profile link) before reserving.',
-          };
-        }
-        const payload: NextStepCardPayload = {
+        return {
           action: 'propose_next_step',
           decision,
-        };
-        return {
-          ...payload,
-          summary: `Next step: ${decision.kind.replaceAll('_', ' ')}.`,
-        };
+          summary: nextStepSummary(decision),
+        } satisfies NextStepCardPayload & { summary: string };
       },
     }),
 

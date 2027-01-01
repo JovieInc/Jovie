@@ -75,27 +75,21 @@ describe('ProfileMobileNotificationsFlow', () => {
       renderFlow({ presentation, step: 'email' });
 
       expect(
-        screen.getByRole('dialog', { name: 'Get Updates from Tim White' })
+        screen.getByRole('dialog', { name: 'Get Alerts from Tim White' })
       ).toHaveAttribute('aria-modal', 'true');
     }
   );
 
   it.each(['capture_success', 'done'] as const)(
-    'keeps the semantic accent usable in the %s success shadow',
+    'shows a confirmed check without a photo-tinted rim in %s',
     step => {
-      const { container } = renderFlow({
-        step,
-        accentHex: 'var(--color-accent)',
-      });
-
+      renderFlow({ step });
       const flow = screen.getByTestId('profile-mobile-notifications-flow');
-      expect(flow.style.getPropertyValue('--mobile-flow-accent')).toBe(
-        'var(--color-accent)'
-      );
-      expect(container.querySelector('[style*="box-shadow"]')).toHaveStyle({
-        boxShadow:
-          '0 20px 44px rgba(0,0,0,0.28), inset 0 0 0 1px color-mix(in srgb, var(--mobile-flow-accent) 33.333%, transparent)',
-      });
+      const check = flow.querySelector('.lucide-check');
+      expect(check).toHaveClass('text-success');
+      expect(check?.parentElement).not.toHaveClass('rounded-full');
+      expect(flow.style.getPropertyValue('--mobile-flow-accent')).toBe('');
+      expect(flow.querySelector('[style*="box-shadow"]')).toBeNull();
     }
   );
 
@@ -117,16 +111,16 @@ describe('ProfileMobileNotificationsFlow', () => {
     }
   );
 
-  it('opens on a sentence-case Get updates sheet', () => {
+  it('opens on a sentence-case Get Alerts sheet', () => {
     renderFlow({ step: 'email', onDismissCapture: vi.fn() });
 
-    expect(screen.getByText('Get updates')).toBeInTheDocument();
+    expect(screen.getByText('Get Alerts')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Switch to SMS' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Not now' })).toBeVisible();
   });
 
   it.each(['email', 'sms'] as const)(
-    'focuses the Get updates %s field as one framed field, never a bare input ring',
+    'focuses the Get Alerts %s field as one framed field, never a bare input ring',
     channel => {
       renderFlow({ step: 'email', channel });
 

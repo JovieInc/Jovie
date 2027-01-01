@@ -34,7 +34,6 @@ vi.mock('@/features/profile/templates/ProfileCompactTemplate', () => ({
     profileBanner,
     tourDates,
     showPayButton,
-    releaseCredits,
     releases,
     allowFanCapture,
     profileHeroBanner,
@@ -52,7 +51,6 @@ vi.mock('@/features/profile/templates/ProfileCompactTemplate', () => ({
     profileBanner: ReactNode;
     tourDates: readonly TourDateViewModel[];
     showPayButton?: boolean;
-    releaseCredits?: readonly unknown[];
     releases?: readonly { title: string }[];
     allowFanCapture?: boolean;
     profileHeroBanner?: { url: string } | null;
@@ -63,7 +61,6 @@ vi.mock('@/features/profile/templates/ProfileCompactTemplate', () => ({
       data-phone-handle={use(ProfilePhoneTransferContext)}
       data-tour-dates={String(tourDates.length)}
       data-show-pay={String(Boolean(showPayButton))}
-      data-release-credits={String(releaseCredits?.length ?? 0)}
       data-fan-capture={String(Boolean(allowFanCapture))}
       data-release-titles={(releases ?? []).map(r => r.title).join('|')}
       data-hero-banner={profileHeroBanner?.url ?? ''}
@@ -154,9 +151,26 @@ describe('PublicProfileFixture', () => {
       'data-show-pay',
       'true'
     );
+  });
+
+  it('renders a featured release plus forty songs for the scroll recording', () => {
+    render(<PublicProfileFixture demoArtist releases='forty' />);
+    expect(
+      screen
+        .getByTestId('profile-template')
+        .getAttribute('data-release-titles')
+        ?.split('|')
+    ).toHaveLength(41);
+  });
+
+  it('loads the shared demo artist for featured-shelf admission cases', () => {
+    render(<PublicProfileFixture demoArtist />);
+    expect(
+      screen.getByRole('heading', { name: 'Ivo Lindqvist' })
+    ).toBeInTheDocument();
     expect(screen.getByTestId('profile-template')).toHaveAttribute(
-      'data-release-credits',
-      '1'
+      'data-latest-release',
+      'true'
     );
   });
 

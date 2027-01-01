@@ -344,6 +344,9 @@ describe('OutboundRail', () => {
     const props = renderRail({ certification: certification('needs_review') });
     expect(screen.getByRole('button', { name: 'Approve' })).toBeDisabled();
     expect(screen.getByText('Certify facts to approve.')).toBeInTheDocument();
+    expect(screen.getByText(/^Evidence revision:/)).toHaveClass(
+      'wrap-anywhere'
+    );
     expect(
       screen
         .getByTestId('outbound-rail')

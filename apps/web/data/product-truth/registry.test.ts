@@ -193,7 +193,9 @@ describe('featureAvailability projection', () => {
       .filter(([, definition]) => 'marketing' in definition)
       .map(([id]) => id);
     expect(Object.keys(MARKETING_FEATURE_CAPABILITIES)).toEqual(marketingIds);
+    // Every plan downloads its list, so no paid job is claimed for it.
     expect(getCapabilityRecord('fan-crm')).toBeNull();
+    expect(getCapabilityRecord('automatic-links')).toBeNull();
   });
 
   it('keeps registry state and marketing fields on the projected record', () => {

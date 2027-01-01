@@ -8,7 +8,7 @@ import type { NotificationSource, NotificationSourceContext } from './types';
 interface TwoStepNotificationsCTAProps {
   readonly artist: Artist;
   readonly startExpanded?: boolean;
-  readonly presentation?: 'overlay' | 'inline' | 'modal';
+  readonly presentation?: 'overlay' | 'inline' | 'modal' | 'drawer';
   readonly portalContainer?: HTMLElement | null;
   readonly onFlowClosed?: () => void;
   readonly onSubscriptionActivated?: () => void;
@@ -35,6 +35,7 @@ export function TwoStepNotificationsCTA({
       presentation={presentation ?? (startExpanded ? 'inline' : 'overlay')}
       portalContainer={portalContainer}
       autoOpen={startExpanded}
+      hideTrigger={presentation === 'drawer'}
       onFlowClosed={onFlowClosed}
       onSubscriptionActivated={onSubscriptionActivated}
       experimentVariant={experimentVariant}

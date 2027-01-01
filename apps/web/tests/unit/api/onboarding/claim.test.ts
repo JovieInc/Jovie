@@ -32,18 +32,14 @@ const {
   mockIsWaitlistGateEnabled: vi.fn(),
 }));
 
-const mockRequiresProofBeforePublic = vi.hoisted(() =>
-  vi.fn().mockResolvedValue(false)
-);
 const mockDecideGoldenPathAdmission = vi.hoisted(() =>
   vi.fn().mockResolvedValue({
-    admit: false,
-    reason: 'hold_golden_path_not_green',
+    verdict: 'BLOCKED',
+    holdReason: null,
   })
 );
 vi.mock('@/lib/waitlist/golden-path-admission.server', () => ({
-  decideGoldenPathAdmissionForArtist: mockDecideGoldenPathAdmission,
-  requiresProofBeforePublic: mockRequiresProofBeforePublic,
+  readGoldenPathTurnContext: mockDecideGoldenPathAdmission,
 }));
 
 vi.mock('@/lib/analytics/signup-replay.server', () => ({
@@ -736,6 +732,38 @@ describe('POST /api/onboarding/claim — race, idempotency, failure paths', () =
     expect(mockClearOnboardingSessionCookie).not.toHaveBeenCalled();
   });
 
+  it('admits a confirmed handle without a public link when signup is healthy', async () => {
+    mockIsWaitlistGateEnabled.mockResolvedValue(true);
+    mockDecideGoldenPathAdmission.mockResolvedValueOnce({
+      verdict: 'ELIGIBLE',
+      holdReason: null,
+    });
+    const [artist, decision] = instantAccessDecisionMessageRows()[0].toolCalls;
+    const handle = {
+      ...artist,
+      toolName: 'checkHandle',
+      output: { action: 'handle_confirmed', handle: 'fictionalsun' },
+    };
+    setupDbSelectForCandidates(
+      [{ id: 'conv_no_link', createdAt: new Date('2026-05-01') }],
+      [{ toolCalls: [handle, decision] }]
+    );
+    mockSubmitWaitlistAccessRequest.mockResolvedValueOnce({
+      entryId: 'entry',
+      status: 'approved',
+      outcome: 'accepted',
+    });
+    setupUpdateForPrimary(1);
+    setupInsertAudit(true);
+    expect((await POST(makeRequest())).status).toBe(200);
+    expect(mockSubmitWaitlistAccessRequest).toHaveBeenCalledWith(
+      expect.objectContaining({
+        goldenPathAdmission: expect.objectContaining({ admit: true }),
+        data: expect.objectContaining({ primarySocialUrl: '' }),
+      })
+    );
+    expect(mockMaterializeClaimedOnboardingProfile).toHaveBeenCalled();
+  });
   it('refuses to consume the transcript when the current gate is on but durable artist data is missing', async () => {
     mockIsWaitlistGateEnabled.mockResolvedValue(true);
     setupDbSelectForCandidates(
@@ -801,10 +829,10 @@ describe('POST /api/onboarding/claim — race, idempotency, failure paths', () =
 
   describe('golden-path admission keeps the page private until proof', () => {
     beforeEach(() => {
-      mockRequiresProofBeforePublic.mockResolvedValue(true);
       mockMaterializeClaimedOnboardingProfile.mockResolvedValue({
         profileId: 'profile-1',
         handle: 'someartist',
+        proofPending: true,
         status: 'created',
       });
     });
@@ -858,7 +886,12 @@ describe('POST /api/onboarding/claim — race, idempotency, failure paths', () =
     });
 
     it('leaves every other approved user on the public path', async () => {
-      mockRequiresProofBeforePublic.mockResolvedValue(false);
+      mockMaterializeClaimedOnboardingProfile.mockResolvedValueOnce({
+        profileId: 'profile-1',
+        handle: 'someartist',
+        status: 'created',
+        proofPending: false,
+      });
       setupDbSelectForCandidates(
         [{ id: 'conv_other', createdAt: new Date('2026-05-01') }],
         waitlistDecisionMessageRows()
@@ -875,7 +908,7 @@ describe('POST /api/onboarding/claim — race, idempotency, failure paths', () =
       const body = await res.json();
 
       expect(mockMaterializeClaimedOnboardingProfile).toHaveBeenCalledWith(
-        expect.not.objectContaining({ visibility: 'unproven' })
+        expect.objectContaining({ visibility: 'unproven' })
       );
       expect(body).not.toHaveProperty('proofPending');
     });

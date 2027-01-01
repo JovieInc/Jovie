@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
+import { viaJovieHref } from '@/lib/growth/loop-links';
 
 vi.mock('next/image', () => ({
   default: (props: { readonly alt: string; readonly className?: string }) => (
@@ -17,7 +17,13 @@ vi.mock('./DemoClientProviders', () => ({
 }));
 
 vi.mock('@/features/profile/ProfileDrawerShell', () => ({
-  ProfileDrawerShell: () => null,
+  ProfileDrawerShell: ({
+    children,
+    open,
+  }: {
+    children: ReactNode;
+    open: boolean;
+  }) => <div hidden={!open}>{children}</div>,
 }));
 
 vi.mock('@/features/share/PublicShareMenu', () => ({
@@ -51,10 +57,14 @@ describe('DemoReleasePresaveSurface', () => {
     expect(badge.className).not.toContain('uppercase');
     expect(
       screen.getByRole('link', { name: /Powered by Jovie/i })
-    ).toHaveAttribute(
-      'href',
-      `${getClaimProfileIntent().href}&utm_source=via_jovie&utm_medium=footer&utm_campaign=via-jovie-footer`
-    );
+    ).toHaveAttribute('href', viaJovieHref('footer', '/start'));
+  });
+
+  it('uses the shared row for Share in the closed menu', () => {
+    render(<DemoReleasePresaveSurface />);
+    const row = screen.getByText('Share');
+    expect(row).not.toBeVisible();
+    expect(row).toHaveClass('profile-drawer-row', 'text-base', 'gap-4');
   });
 
   it('opens the listen link and stays axe-clean', async () => {

@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { DashboardData } from '@/app/app/(shell)/dashboard/actions/dashboard-data';
 import { APP_ROUTES } from '@/constants/routes';
 import { AvailabilitySnapshotProvider } from '@/lib/availability/AvailabilitySnapshotProvider';
 import { NAVIGATION_DROP_OFF_MS } from '@/lib/tracking/navigation-telemetry';
@@ -147,6 +148,7 @@ describe('DashboardNav route warming', () => {
     const attention = document.querySelector('[data-inbox-attention]');
     // Qualified so it does not collide with the Home nav row.
     expect(attention).toHaveAccessibleName('Home — notifications');
+    expect(attention).not.toHaveAccessibleName(/all caught up/i);
     expect(attention).toHaveAttribute('href', APP_ROUTES.DASHBOARD);
     const retained = destinations();
     const attentionIndex = screen
@@ -293,13 +295,27 @@ describe('DashboardNav route warming', () => {
     expect(link).not.toHaveAttribute('aria-busy');
   });
 
+  it('does not announce a combined count before task stats arrive', () => {
+    const view = renderDashboardNav({
+      overrides: { inboxNavigation: { state: 'available', pendingCount: 3 } },
+    });
+    const bell = view.container.querySelector('[data-inbox-attention]');
+    expect(bell).toHaveAccessibleName('Home — At least 3 Items Need Attention');
+    expect(bell).not.toHaveAccessibleName('Home — 3 Items Need Attention');
+    expect(view.container.querySelector('[data-inbox-count]')).toBeNull();
+  });
+
   it('keeps opportunity counts on the Home bell and leaves app updates to the shell pill', () => {
     // The update now lives in the shell's corner pill; Home shows
     // no update, so the bell must not point there for one.
     runtimeUpdateState.available = true;
     const pending = renderDashboardNav({
       renderFn: render,
+      waitingTaskCount: 0,
       overrides: {
+        selectedProfile: {
+          id: 'profile-1',
+        } as DashboardData['selectedProfile'],
         inboxNavigation: { state: 'available', pendingCount: 3 },
       },
     });
@@ -320,7 +336,11 @@ describe('DashboardNav route warming', () => {
 
     const updateOnly = renderDashboardNav({
       renderFn: render,
+      waitingTaskCount: 0,
       overrides: {
+        selectedProfile: {
+          id: 'profile-1',
+        } as DashboardData['selectedProfile'],
         inboxNavigation: { state: 'empty', pendingCount: 0 },
       },
     });
@@ -334,6 +354,26 @@ describe('DashboardNav route warming', () => {
     expect(link).toHaveAttribute('data-inbox-attention', 'empty');
     expect(link?.querySelector('[data-inbox-runtime-update]')).toBeNull();
     runtimeUpdateState.available = false;
+  });
+
+  it('moves selection from Chat to Home before the route commits', () => {
+    mockUsePathname.mockReturnValue(APP_ROUTES.CHAT);
+    const { container } = renderDashboardNav({
+      renderFn: render,
+      headerOwnsInbox: true,
+      penRail: true,
+    });
+    const chat = screen.getByRole('link', { name: 'Chat' });
+    expect(chat).toHaveClass('bg-sidebar-accent-active');
+    const home = container.querySelector<HTMLAnchorElement>(
+      'a[data-navigation-item-id="home"]'
+    )!;
+    fireEvent.click(home);
+    expect(chat).toHaveAttribute('aria-current', 'page');
+    expect([...container.querySelectorAll('[data-nav-highlighted]')]).toEqual([
+      home,
+    ]);
+    expect(chat).not.toHaveClass('bg-sidebar-accent-active');
   });
 
   it('labels the rail Home bell with a qualified accessible name', () => {

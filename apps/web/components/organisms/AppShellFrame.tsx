@@ -20,6 +20,8 @@ export interface AppShellFrameProps {
   readonly sidebar: ReactNode;
   readonly header?: ReactNode;
   readonly main: ReactNode;
+  /** A bar docked under the page, inside the main panel and above the player. */
+  readonly mainDock?: ReactNode;
   readonly rightPanel?: ReactNode;
   readonly audioPlayer?: ReactNode;
   readonly mobileBottomNav?: ReactNode;
@@ -68,6 +70,7 @@ export const AppShellFrame = memo(function AppShellFrame({
   sidebar,
   header,
   main,
+  mainDock,
   rightPanel,
   audioPlayer,
   mobileBottomNav,
@@ -116,6 +119,7 @@ export const AppShellFrame = memo(function AppShellFrame({
           data-testid='app-shell-sidebar-mount'
           className={cn(
             'flex h-full min-h-0 min-w-0 shrink-0 flex-col overflow-x-clip',
+            styles.sidebarMount,
             SHELL_RAIL_ALLOCATION
           )}
         >
@@ -126,7 +130,8 @@ export const AppShellFrame = memo(function AppShellFrame({
           data-app-shell-content-column='true'
           className={cn(
             'flex min-h-0 min-w-0 flex-1 flex-col',
-            SHELL_RAIL_MAIN_PLANE
+            // Electron yields its controls inset (margin) alongside the rail.
+            SHELL_RAIL_ALLOCATION
           )}
         >
           <div
@@ -211,6 +216,7 @@ export const AppShellFrame = memo(function AppShellFrame({
                       {main}
                     </div>
                   </div>
+                  {mainDock}
                 </div>
               </main>
               {/* The player is shell chrome, not content-card chrome. The dock

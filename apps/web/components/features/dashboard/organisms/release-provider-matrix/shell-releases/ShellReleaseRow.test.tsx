@@ -54,6 +54,30 @@ const release: ReleaseViewModel = {
 };
 
 describe('ShellReleaseRow', () => {
+  it('offers a next step instead of a private address', () => {
+    const visitorBlocker = {
+      message: 'Profile private. Check your claim.',
+      href: '/claim?state=status',
+    };
+    render(
+      <ul>
+        <ShellReleaseRow
+          release={{ ...release, visitorBlocker }}
+          isSelected={false}
+          onSelect={() => undefined}
+        />
+      </ul>
+    );
+    expect(screen.getByText(visitorBlocker.message)).toHaveAttribute(
+      'href',
+      visitorBlocker.href
+    );
+    expect(
+      screen.queryByRole('button', {
+        name: /copy (smart|track|tip|share) link/i,
+      })
+    ).toBeNull();
+  });
   it('renders status as the quiet kit dot plus text, not a pill (JOV-17928)', () => {
     render(
       <ul>
@@ -187,6 +211,25 @@ describe('ShellReleaseRow optical fixes (JOV-12568)', () => {
 });
 
 describe('ShellReleaseRow title priority', () => {
+  it('keeps sync status outside the clipped title and kind line', () => {
+    const title = 'Glass Coast (Harbour Lights Remix)';
+    render(
+      <ul>
+        <ShellReleaseRow
+          release={{ ...release, title }}
+          syncStatus='refreshing'
+          isSelected={false}
+          onSelect={vi.fn()}
+        />
+      </ul>
+    );
+    const line = screen.getByTestId('shell-release-subtitle').parentElement;
+    expect(line).toHaveClass('overflow-clip');
+    expect(line).toContainElement(screen.getByText(title));
+    expect(screen.getByText(title).parentElement).toHaveClass('max-w-full');
+    expect(line).not.toContainElement(screen.getByText('Syncing…'));
+  });
+
   it('hides meta columns by list container width so the title keeps its room', () => {
     render(
       <ul>
@@ -224,10 +267,11 @@ describe('ShellReleaseRow title priority', () => {
   });
 });
 
-describe('ShellReleaseRow Pen geometry (44h rows, fixed art slot)', () => {
-  it('renders 44px rows, with art in one fixed square slot', async () => {
-    const { SHELL_RELEASE_ART_SLOT_PX, SHELL_RELEASE_ROW_HEIGHT_PX } =
-      await import('./shell-release-row-tokens');
+describe('ShellReleaseRow Pen geometry (40px rows, fixed art slot)', () => {
+  it('renders 40px rows, with art in one fixed square slot', async () => {
+    const { SHELL_RELEASE_ART_SLOT_PX } = await import(
+      './shell-release-row-tokens'
+    );
     render(
       <ul>
         <ShellReleaseRow
@@ -238,11 +282,11 @@ describe('ShellReleaseRow Pen geometry (44h rows, fixed art slot)', () => {
       </ul>
     );
     const row = screen.getByRole('listitem', { name: release.title });
-    // The list mode owns the 44px row. The art retains its 32px slot.
-    expect(SHELL_RELEASE_ROW_HEIGHT_PX).toBe(11 * 4);
+    // The canonical mode owns the 40px row. The art retains its 32px slot.
     expect(SHELL_RELEASE_ART_SLOT_PX).toBe(8 * 4);
     expect(row).toHaveClass('system-b-table-row-height');
-    expect(row).toHaveStyle('--table-row-height: 44px');
+    expect(row).toHaveClass('max-sm:h-(--phone-list-row-height)!');
+    expect(row).toHaveStyle('--table-row-height: 40px');
     expect(row.className).not.toMatch(/(^|\s)h-8(\s|$)/);
 
     const slot = row.querySelector<HTMLElement>(
@@ -253,5 +297,10 @@ describe('ShellReleaseRow Pen geometry (44h rows, fixed art slot)', () => {
     const art = slot?.querySelector<HTMLElement>('[data-artwork-state]');
     expect(art?.style.width).toBe(`${SHELL_RELEASE_ART_SLOT_PX}px`);
     expect(art?.style.height).toBe(`${SHELL_RELEASE_ART_SLOT_PX}px`);
+    expect(art?.querySelector('canvas')).toBeInTheDocument();
+    expect(art?.querySelector('img')).toHaveAttribute(
+      'src',
+      release.artworkUrl
+    );
   });
 });

@@ -7,7 +7,11 @@
  * Pricing amounts are derived from plan-prices.ts (the canonical source).
  */
 
-import { ARTIST_VISIBILITY_OFFER, PLAN_PRICES } from '@/lib/config/plan-prices';
+import {
+  ARTIST_VISIBILITY_OFFER,
+  PLAN_PRICES,
+  PRO_PLAN_DISPLAY_NAME,
+} from '@/lib/config/plan-prices';
 
 export { getEffectivePlan } from './effective-plan';
 
@@ -142,13 +146,9 @@ const PRO_LIMITS: PlanEntitlements['limits'] = {
 const PRO_FEATURES: readonly string[] = [
   'All Free features +',
   'Fan sends separately metered; paid sending unavailable',
-  'Pre-save campaigns',
-  'Pre-release & countdown pages',
-  'Extended analytics (180 days)',
   'Advanced analytics & geographic insights',
   'AI-powered insights',
   'Unlimited saved contacts',
-  'Contact export',
   'Fan CRM',
   'Earnings dashboard',
   'AI merch creation',
@@ -167,7 +167,8 @@ const PRO_FEATURES: readonly string[] = [
 export const ENTITLEMENT_REGISTRY: Record<PlanId, PlanEntitlements> = {
   free: {
     booleans: {
-      canExportContacts: false,
+      // Artists own their list: every plan downloads it. Sending is paid.
+      canExportContacts: true,
       canAccessAdvancedAnalytics: false,
       canFilterSelfFromAnalytics: true,
       canAccessAdPixels: false,
@@ -220,6 +221,7 @@ export const ENTITLEMENT_REGISTRY: Record<PlanId, PlanEntitlements> = {
         'Vanity URLs',
         'Auto DSP detection & linking',
         'Manual release creation',
+        'Pre-release & countdown pages',
         'Public Jovie profile page',
         'Artist bio & social links',
         'Subscribe / follow page',
@@ -231,6 +233,7 @@ export const ENTITLEMENT_REGISTRY: Record<PlanId, PlanEntitlements> = {
         'Traffic quality filtering',
         'Audience intelligence',
         'Up to 100 saved contacts',
+        'Contact export',
         'AI assistant (15 messages/week)',
         '1 AI pitch generation per release',
         'Chat file uploads (5 files/batch)',
@@ -243,7 +246,7 @@ export const ENTITLEMENT_REGISTRY: Record<PlanId, PlanEntitlements> = {
     booleans: { ...PRO_BOOLEANS },
     limits: { ...PRO_LIMITS },
     marketing: {
-      displayName: ARTIST_VISIBILITY_OFFER.pro.displayName,
+      displayName: PRO_PLAN_DISPLAY_NAME,
       // JOV-7794: certified capabilities only (pay, release-launch,
       // instant-merch). profile-monitoring is internal-only.
       tagline:
@@ -301,7 +304,7 @@ export const ENTITLEMENT_REGISTRY: Record<PlanId, PlanEntitlements> = {
       displayName: 'Max',
       tagline: 'Your release ops, automated.',
       features: [
-        'All Artist Presence features +',
+        `All ${PRO_PLAN_DISPLAY_NAME} features +`,
         'Release plan generation',
         'Metadata submission agent',
         'Unlimited analytics',
@@ -331,8 +334,8 @@ export const ENTITLEMENT_REGISTRY: Record<PlanId, PlanEntitlements> = {
       profileMonitoringLimit: 15,
     },
     marketing: {
-      displayName: 'Artist Presence Trial',
-      tagline: '14 days of Artist Presence, on us.',
+      displayName: `${PRO_PLAN_DISPLAY_NAME} Trial`,
+      tagline: `14 days of ${PRO_PLAN_DISPLAY_NAME}, on us.`,
       features: PRO_FEATURES,
       price: null,
     },
@@ -401,12 +404,6 @@ export const PRICING_COMPARISON: readonly PricingCategory[] = [
         max: true,
       },
       {
-        name: 'Pre-save campaigns',
-        free: false,
-        pro: true,
-        max: true,
-      },
-      {
         name: 'Pre-release & countdown pages',
         free: false,
         pro: true,
@@ -462,12 +459,6 @@ export const PRICING_COMPARISON: readonly PricingCategory[] = [
         max: true,
       },
       {
-        name: 'Data retention',
-        free: '30 days',
-        pro: '180 days',
-        max: 'Unlimited',
-      },
-      {
         name: 'Audience intelligence (device, location, intent)',
         free: true,
         pro: true,
@@ -513,7 +504,7 @@ export const PRICING_COMPARISON: readonly PricingCategory[] = [
         pro: true,
         max: true,
       },
-      { name: 'Contact export', free: false, pro: true, max: true },
+      { name: 'Contact export', free: true, pro: true, max: true },
       { name: 'Fan CRM', free: false, pro: true, max: true },
       {
         name: 'Automated follow-ups',

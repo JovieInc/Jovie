@@ -6,6 +6,7 @@ import { getCachedAuth } from '@/lib/auth/cached';
 import { withDbSession, withDbSessionTx } from '@/lib/auth/session';
 import { unlinkDeletedAccountBilling } from '@/lib/billing/deleted-account-billing.server';
 import { invalidateProfileCache } from '@/lib/cache/profile';
+import { forgetSupportRecords } from '@/lib/customer-voice/forget.server';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
 import { feedbackItems } from '@/lib/db/schema/feedback';
@@ -125,7 +126,8 @@ async function deleteFounderReviewBlobs(
  * unlinked; see endBillingForDeletedAccount.
  *
  * Erasure chain: public user fields + ban fence, creator profiles (cascading
- * photos/attributes/claims), pre-save tokens, iOS push devices, feedback,
+ * photos/attributes/claims), pre-save tokens, iOS push devices, feedback
+ * (and the searchable copy of support mail in the company brain),
  * email suppressions, chat history (conversations cascade turns/messages/
  * insights; audit rows deleted by user id), and the connected Better Auth
  * identity (sessions/accounts/passkeys/OAuth grants cascade; pending
@@ -265,7 +267,7 @@ export async function POST(request: Request) {
       draftIdRows.flatMap(row => (row.draftId ? [row.draftId] : []))
     );
 
-    const profiles = await withDbSessionTx(
+    const { profiles, deletedFeedback } = await withDbSessionTx(
       async tx => {
         const profileRows = await tx
           .select({ usernameNormalized: creatorProfiles.usernameNormalized })
@@ -280,7 +282,10 @@ export async function POST(request: Request) {
         await tx
           .delete(iosPushDevices)
           .where(eq(iosPushDevices.userId, user.id));
-        await tx.delete(feedbackItems).where(eq(feedbackItems.userId, user.id));
+        const deletedFeedback = await tx
+          .delete(feedbackItems)
+          .where(eq(feedbackItems.userId, user.id))
+          .returning({ id: feedbackItems.id, source: feedbackItems.source });
         await tx
           .delete(emailSuppressions)
           .where(eq(emailSuppressions.createdBy, user.id));
@@ -297,10 +302,13 @@ export async function POST(request: Request) {
           await eraseBetterAuthIdentity(tx, user.betterAuthUserId);
         }
 
-        return profileRows;
+        return { profiles: profileRows, deletedFeedback };
       },
       { clerkUserId }
     );
+
+    // After the commit, so a rolled-back deletion never erases a kept record.
+    await forgetSupportRecords(deletedFeedback);
 
     // Catch an upload whose token was issued before deletion and whose callback
     // raced the first snapshot. The callback also rechecks the active-user

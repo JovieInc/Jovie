@@ -1,5 +1,6 @@
-import { UPGRADE_ACTIVE_SUMMARY } from '@/app/onboarding/checkout/checkout-copy';
 import { APP_ROUTES } from '@/constants/routes';
+import { paidScreen } from '@/lib/billing/offer/paid';
+
 import type { UpgradeNextStep } from '@/lib/billing/upgrade-preview';
 import { CLAIM_STATUS_HREF } from '@/lib/claim/claim-status-href';
 import { PRO_PLAN_DISPLAY_NAME } from '@/lib/config/plan-prices';
@@ -14,7 +15,7 @@ export type CheckoutSuccessView =
   | { readonly kind: 'pending'; readonly reason: 'session' | 'billing' }
   | {
       readonly kind: 'recovery';
-      readonly reason: 'session_unconfirmed' | 'not_entitled';
+      readonly reason: 'session_unconfirmed' | 'not_entitled' | 'activating';
     }
   | {
       readonly kind: 'success';
@@ -29,9 +30,8 @@ export const CHECKOUT_PENDING_COPY = {
 } as const;
 
 export const CHECKOUT_RECOVERY_COPY = {
-  title: 'Checkout not confirmed',
-  subtitle:
-    'This session is missing, expired, or still processing. Your plan has not changed.',
+  title: "We couldn't check your payment yet",
+  subtitle: 'Check again before you pay a second time',
   declinedTitle: "Payment didn't go through",
   openSessionSubtitle:
     'Nothing was charged. Your checkout is still open, so you can try again.',
@@ -51,7 +51,7 @@ export function normalizeOpenCheckoutUrl(url: unknown): string | null {
  */
 export const ARTIST_VISIBILITY_ACTIVATION_COPY = {
   status: `You're on ${PRO_PLAN_DISPLAY_NAME}`,
-  summary: UPGRADE_ACTIVE_SUMMARY,
+  summary: paidScreen.noEmails,
 } as const;
 
 export function resolvePaidPlan(
@@ -70,6 +70,12 @@ export function resolveCheckoutSuccessView(input: {
 }): CheckoutSuccessView {
   if (!input.checkoutSessionId) {
     return { kind: 'recovery', reason: 'not_entitled' };
+  }
+  if (
+    input.confirmationStatus === 'pending' &&
+    input.paymentStatus === 'paid'
+  ) {
+    return { kind: 'recovery', reason: 'activating' };
   }
   if (input.isSessionPlanPending) {
     return { kind: 'pending', reason: 'session' };
@@ -99,11 +105,7 @@ export interface PaidSuccessAction {
 }
 
 /**
- * The one most useful step after paying (JOV-17982), and a quiet second one.
- * A chat upgrade goes back to its conversation; a buyer without a link claims
- * one; a page still waiting for proof opens the app; otherwise the countdown
- * page when a release is coming, else the artist's own page. An artist still
- * waiting for proof gets a quiet way to confirm it's them.
+ * Keep chat and setup destinations. Artists with a profile open Jovie.
  */
 export function resolvePaidSuccessActions(input: {
   readonly plan: PaidPlanId;
@@ -134,7 +136,7 @@ function resolvePaidSuccessActionsForPage(input: {
   readonly primary: PaidSuccessAction;
   readonly secondary: PaidSuccessAction | null;
 } {
-  const dashboard = { label: 'Open Jovie', href: APP_ROUTES.DASHBOARD };
+  const dashboard = { label: paidScreen.open, href: APP_ROUTES.DASHBOARD };
   const page =
     input.canOpenPage && input.nextStep
       ? { label: 'Open Page', href: input.nextStep.pageHref }
@@ -160,12 +162,6 @@ function resolvePaidSuccessActionsForPage(input: {
       secondary: page,
     };
   }
-  if (input.canOpenPage && input.nextStep) {
-    return {
-      primary: { label: input.nextStep.label, href: input.nextStep.href },
-      secondary: input.nextStep.kind === 'countdown' ? page : dashboard,
-    };
-  }
   return { primary: dashboard, secondary: null };
 }
 
@@ -188,6 +184,12 @@ export function resolveCheckoutSuccessCopy(input: {
     return CHECKOUT_PENDING_COPY;
   }
   if (view.kind === 'recovery') {
+    if (view.reason === 'activating') {
+      return {
+        title: 'Payment received',
+        subtitle: "We're turning your plan on. You can open Jovie now.",
+      };
+    }
     return sessionStatus === 'open'
       ? {
           title: CHECKOUT_RECOVERY_COPY.declinedTitle,
@@ -206,7 +208,7 @@ export function resolveCheckoutSuccessCopy(input: {
   return {
     title,
     subtitle: isArtistVisibilityPlan(view.plan)
-      ? UPGRADE_ACTIVE_SUMMARY
+      ? paidScreen.noEmails
       : 'Your plan is active.',
   };
 }

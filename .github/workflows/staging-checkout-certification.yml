@@ -27,7 +27,7 @@ permissions:
 
 # Both tracks reuse fixed TEST fixtures, so only one build runs at a time.
 # GitHub keeps the newest waiting run and drops older ones. A controller run
-# that failed deployed nothing to certify, so it must not displace a real one.
+# that failed left no build production can take, so it must not displace one.
 concurrency:
   group: staging-checkout-certification${{ github.event.workflow_run.conclusion != 'success' && format('-{0}', github.run_id) || '' }}
   cancel-in-progress: false
@@ -55,7 +55,10 @@ jobs:
           # sparse-closure: .nvmrc
           sparse-checkout: |
             .github/actions/prime-node-toolcache
+            .github/scripts/production-lag-guard.mjs
+            .github/scripts/production-superseded-catchup.mjs
             .github/scripts/staging-release-source.mjs
+            .github/scripts/staging-supersession-policy.mjs
             .nvmrc
       - uses: ./.github/actions/prime-node-toolcache
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -470,10 +473,13 @@ jobs:
           sparse-checkout: |
             .github/actions
             .nvmrc
+            scripts/lib/linear-cooldown-transport.mjs
             scripts/lib/linear-cooldown.mjs
             scripts/lib/linear-issue-evidence.mjs
             scripts/lib/linear-issue-intake.mjs
+            scripts/lib/linear-request.mjs
             scripts/lib/linear-retry.mjs
+            scripts/lib/linear-usage.mjs
             scripts/lib/queue-critical-repairs.mjs
             scripts/lib/remediation-incident-groups.mjs
             scripts/lib/remediation-recurrence.mjs

@@ -105,6 +105,7 @@ describe('StackableBadgeGroup', () => {
     expect(group).toHaveAttribute('data-muted', 'true');
     const mark = entry(container, 'spotify');
     expect(mark).toHaveClass('saturate-30', 'opacity-70');
+    expect(mark.lastElementChild).toHaveClass('text-primary-token');
     expect(mark).toHaveClass('group-hover/muted:saturate-100');
     expect(mark).toHaveClass('group-focus-within/muted:saturate-100');
 

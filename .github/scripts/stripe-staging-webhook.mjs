@@ -27,6 +27,7 @@ export const STAGING_WEBHOOK_EVENTS = Object.freeze([
   'invoice.payment_failed',
   'charge.refunded',
   'charge.dispute.created',
+  'refund.failed',
 ]);
 
 const API = 'https://api.stripe.com/v1';

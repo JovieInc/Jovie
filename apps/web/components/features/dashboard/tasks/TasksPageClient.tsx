@@ -1,6 +1,7 @@
 'use client';
 
 import { COPY_FALLBACKS } from '@/data/copyFallbacks';
+import { consumeWorkTask } from '@/lib/tasks/work-draft';
 // @coverage-via apps/web/tests/unit/dashboard/TasksPageClient.test.tsx
 
 import {
@@ -8,6 +9,9 @@ import {
   ConfirmDialog,
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   UserAvatar,
@@ -47,11 +51,6 @@ import {
   HIDDEN_DIV_STYLES,
   useTextareaAutosize,
 } from '@/components/jovie/hooks/useTextareaAutosize';
-import {
-  TOOLBAR_MENU_CONTENT_CLASS,
-  TOOLBAR_MENU_SEPARATOR_CLASS,
-  ToolbarMenuChoiceItem,
-} from '@/components/molecules/menus/ToolbarMenuPrimitives';
 import type {
   RichTextEditorChange,
   RichTextEditorHandle,
@@ -388,61 +387,59 @@ function TaskMetaMenuNumber({
         align='start'
         sideOffset={8}
         data-menu-surface='toolbar'
-        className={TOOLBAR_MENU_CONTENT_CLASS}
       >
         {task.releaseId ? (
-          <ToolbarMenuChoiceItem
-            active={false}
-            leadingVisual={<Layers className='h-4 w-4' />}
-            label='Open Release'
-            onSelect={() => onOpenRelease(task)}
-          />
+          <DropdownMenuItem onSelect={() => onOpenRelease(task)}>
+            <Layers aria-hidden='true' /> Open Release
+          </DropdownMenuItem>
         ) : null}
-        {task.releaseId ? (
-          <DropdownMenuSeparator className={TOOLBAR_MENU_SEPARATOR_CLASS} />
-        ) : null}
-        {TASK_STATUS_OPTIONS.map(([value, label]) => {
-          return (
-            <ToolbarMenuChoiceItem
+        {task.releaseId ? <DropdownMenuSeparator /> : null}
+        <DropdownMenuRadioGroup aria-label='Status' value={task.status}>
+          {TASK_STATUS_OPTIONS.map(([value, label]) => (
+            <DropdownMenuRadioItem
               key={value}
-              active={task.status === value}
-              leadingVisual={<TaskStatusLeadingVisual status={value} />}
-              label={label}
+              value={value}
+              textValue={label}
               onSelect={() => onUpdateStatus(value)}
               disabled={task.status === value}
-            />
-          );
-        })}
-        <DropdownMenuSeparator className={TOOLBAR_MENU_SEPARATOR_CLASS} />
-        {TASK_PRIORITY_OPTIONS.map(([value, label]) => {
-          return (
-            <ToolbarMenuChoiceItem
+            >
+              <TaskStatusLeadingVisual status={value} />
+              {label}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuRadioGroup aria-label='Priority' value={task.priority}>
+          {TASK_PRIORITY_OPTIONS.map(([value, label]) => (
+            <DropdownMenuRadioItem
               key={value}
-              active={task.priority === value}
-              leadingVisual={<TaskPriorityLeadingVisual priority={value} />}
-              label={label}
+              value={value}
+              textValue={label}
               onSelect={() => onUpdatePriority(value)}
               disabled={task.priority === value}
-            />
-          );
-        })}
-        <DropdownMenuSeparator className={TOOLBAR_MENU_SEPARATOR_CLASS} />
-        {TASK_ASSIGNEE_OPTIONS.map(([value, label]) => {
-          return (
-            <ToolbarMenuChoiceItem
+            >
+              <TaskPriorityLeadingVisual priority={value} />
+              {label}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuRadioGroup aria-label='Assignee' value={task.assigneeKind}>
+          {TASK_ASSIGNEE_OPTIONS.map(([value, label]) => (
+            <DropdownMenuRadioItem
               key={value}
-              active={task.assigneeKind === value}
-              leadingVisual={
-                <span aria-hidden='true'>
-                  <TaskAssigneeLeadingVisual assigneeKind={value} />
-                </span>
-              }
-              label={label}
+              value={value}
+              textValue={label}
               onSelect={() => onUpdateAssignee(value)}
               disabled={task.assigneeKind === value}
-            />
-          );
-        })}
+            >
+              <span aria-hidden='true'>
+                <TaskAssigneeLeadingVisual assigneeKind={value} />
+              </span>
+              {label}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -632,25 +629,29 @@ function TaskDocumentPanel({
                 align='start'
                 sideOffset={8}
                 data-menu-surface='toolbar'
-                className={TOOLBAR_MENU_CONTENT_CLASS}
               >
-                {TASK_ASSIGNEE_OPTIONS.map(([value, label]) => (
-                  <ToolbarMenuChoiceItem
-                    key={value}
-                    active={task.assigneeKind === value}
-                    leadingVisual={
+                <DropdownMenuRadioGroup
+                  aria-label='Assignee'
+                  value={task.assigneeKind}
+                >
+                  {TASK_ASSIGNEE_OPTIONS.map(([value, label]) => (
+                    <DropdownMenuRadioItem
+                      key={value}
+                      value={value}
+                      textValue={label}
+                      onSelect={() => onUpdateAssignee(task.id, value)}
+                      disabled={task.assigneeKind === value}
+                    >
                       <span aria-hidden='true'>
                         <TaskAssigneeLeadingVisual
                           assigneeKind={value}
                           artistName={artistName}
                         />
                       </span>
-                    }
-                    label={label}
-                    onSelect={() => onUpdateAssignee(task.id, value)}
-                    disabled={task.assigneeKind === value}
-                  />
-                ))}
+                      {label}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
               </DropdownMenuContent>
             </DropdownMenu>
             <DropdownMenu>
@@ -663,18 +664,21 @@ function TaskDocumentPanel({
                 align='start'
                 sideOffset={8}
                 data-menu-surface='toolbar'
-                className={TOOLBAR_MENU_CONTENT_CLASS}
               >
-                {TASK_STATUS_OPTIONS.map(([value, label]) => (
-                  <ToolbarMenuChoiceItem
-                    key={value}
-                    active={task.status === value}
-                    leadingVisual={<TaskStatusLeadingVisual status={value} />}
-                    label={label}
-                    onSelect={() => onUpdateStatus(task.id, value)}
-                    disabled={task.status === value}
-                  />
-                ))}
+                <DropdownMenuRadioGroup aria-label='Status' value={task.status}>
+                  {TASK_STATUS_OPTIONS.map(([value, label]) => (
+                    <DropdownMenuRadioItem
+                      key={value}
+                      value={value}
+                      textValue={label}
+                      onSelect={() => onUpdateStatus(task.id, value)}
+                      disabled={task.status === value}
+                    >
+                      <TaskStatusLeadingVisual status={value} />
+                      {label}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
               </DropdownMenuContent>
             </DropdownMenu>
             <DropdownMenu>
@@ -687,20 +691,24 @@ function TaskDocumentPanel({
                 align='start'
                 sideOffset={8}
                 data-menu-surface='toolbar'
-                className={TOOLBAR_MENU_CONTENT_CLASS}
               >
-                {TASK_PRIORITY_OPTIONS.map(([value, label]) => (
-                  <ToolbarMenuChoiceItem
-                    key={value}
-                    active={task.priority === value}
-                    leadingVisual={
+                <DropdownMenuRadioGroup
+                  aria-label='Priority'
+                  value={task.priority}
+                >
+                  {TASK_PRIORITY_OPTIONS.map(([value, label]) => (
+                    <DropdownMenuRadioItem
+                      key={value}
+                      value={value}
+                      textValue={label}
+                      onSelect={() => onUpdatePriority(task.id, value)}
+                      disabled={task.priority === value}
+                    >
                       <TaskPriorityLeadingVisual priority={value} />
-                    }
-                    label={label}
-                    onSelect={() => onUpdatePriority(task.id, value)}
-                    disabled={task.priority === value}
-                  />
-                ))}
+                      {label}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
               </DropdownMenuContent>
             </DropdownMenu>
             {whenLabel ? <span>{whenLabel}</span> : null}
@@ -1087,6 +1095,14 @@ export function TasksPageClient() {
   const [showDone, setShowDone] = useState(false);
   const [showCancelledColumn, setShowCancelledColumn] = useState(false);
   const [draftTitle, setDraftTitle] = useState('');
+  const [draftReleaseId, setDraftReleaseId] = useState<string>();
+  useEffect(() => {
+    const draft = consumeWorkTask(selectedProfile?.id);
+    if (!draft) return;
+    setDraftTitle(draft.title);
+    setDraftReleaseId(draft.releaseId);
+    setHeaderMode('create');
+  }, [selectedProfile?.id]);
   const [taskPendingDelete, setTaskPendingDelete] = useState<TaskView | null>(
     null
   );
@@ -1138,7 +1154,9 @@ export function TasksPageClient() {
     return () => globalThis.clearTimeout(timer);
   }, []);
 
-  const createTaskMutation = useCreateTaskMutation();
+  const createTaskMutation = useCreateTaskMutation(() => {
+    toast.error("Couldn't create task");
+  });
   const deleteTaskMutation = useDeleteTaskMutation();
   const updateTaskMutation = useUpdateTaskMutation();
   const moveTaskMutation = useMoveTaskMutation();
@@ -1661,11 +1679,11 @@ export function TasksPageClient() {
     }
     const nextTask =
       indexTasks[Math.min(indexPositionRef.current, indexTasks.length - 1)];
-    if (nextTask) openTaskDocument(nextTask);
+    // Automatic selection must leave an incoming work draft open.
+    if (nextTask) setSelectedTaskId(nextTask.id);
   }, [
     isActiveListLoading,
     isTaskListInSidebar,
-    openTaskDocument,
     selectedTaskId,
     taskIndex.tasks,
   ]);
@@ -1977,6 +1995,7 @@ export function TasksPageClient() {
     revealCreatedTask.current = task => {
       if (task.creatorProfileId !== profileId) return;
       setDraftTitle('');
+      setDraftReleaseId(undefined);
       setHeaderMode('default');
       setCreatedTask(task);
       setRecentTaskId(task.id);
@@ -2001,7 +2020,7 @@ export function TasksPageClient() {
     };
   });
 
-  const handleCreateTask = async (event: FormEvent<HTMLFormElement>) => {
+  const handleCreateTask = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     const title = draftTitle.trim();
@@ -2013,12 +2032,12 @@ export function TasksPageClient() {
       toast.error('Wait for this task to save before opening another task.');
       return;
     }
-    try {
-      const task = await createTaskMutation.mutateAsync({ title });
-      revealCreatedTask.current(task);
-    } catch {
-      toast.error("Couldn't create task");
-    }
+    createTaskMutation.mutate(
+      { title, ...(draftReleaseId ? { releaseId: draftReleaseId } : {}) },
+      {
+        onSuccess: task => revealCreatedTask.current(task),
+      }
+    );
   };
 
   const taskEmptyState = (
@@ -2160,6 +2179,7 @@ export function TasksPageClient() {
             onDraftTitleChange={setDraftTitle}
             onCancelCreate={() => {
               setDraftTitle('');
+              setDraftReleaseId(undefined);
               setHeaderMode('default');
             }}
             onSubmitCreate={handleCreateTask}

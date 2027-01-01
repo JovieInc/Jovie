@@ -2,7 +2,6 @@
 'use client';
 
 import {
-  type CSSProperties,
   type ReactNode,
   useCallback,
   useEffect,
@@ -10,7 +9,6 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { SmartLinkCreditGroup } from '@/app/[username]/[slug]/_lib/data';
 import { AnonCookieBootstrap } from '@/components/features/profile/AnonCookieBootstrap';
 import {
   ProfileNotificationsContext,
@@ -22,6 +20,10 @@ import type {
   ProfileMode,
   ProfileSurfacePresentation,
 } from '@/features/profile/contracts';
+import {
+  hasCompactCatalogReleases,
+  shouldHideEmptyCatalogTabs,
+} from '@/features/profile/nav/visible-profile-tabs';
 import type { DrawerView } from '@/features/profile/ProfileUnifiedDrawer';
 import {
   getPublicProfileHistoryExitDelta,
@@ -35,7 +37,6 @@ import {
 import type { PublicRelease } from '@/features/profile/releases/types';
 import { SubscriptionConfirmedBanner } from '@/features/profile/SubscriptionConfirmedBanner';
 import { resolveTabBackAction } from '@/features/profile/sibling-tabs';
-import { ReleaseCreditsDrawer } from '@/features/release/ReleaseCreditsDrawer';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 import { sortDSPsByGeoPopularity } from '@/lib/dsp';
 import type { ProfileAlertOptInVariant } from '@/lib/flags/contracts';
@@ -47,10 +48,6 @@ import { useNotifications } from '@/lib/hooks/useNotifications';
 import type { PublicMerchCard } from '@/lib/merch/types';
 import type { EntityMentionSegment } from '@/lib/profile/entity-mentions';
 import type { ConfirmedFeaturedPlaylistFallback } from '@/lib/profile/featured-playlist-fallback';
-import {
-  buildProfileAccentCssVars,
-  readProfileAccentTheme,
-} from '@/lib/profile/profile-theme';
 import { getPermittedPublicProfileNavigation } from '@/lib/profile/route-config';
 import { getCanonicalProfileDSPs } from '@/lib/profile-dsps';
 import {
@@ -121,8 +118,6 @@ interface ProfileCompactTemplateProps {
   readonly claimFooterHref?: string | null;
   readonly claimFooterLabel?: string;
   readonly proofClaim?: boolean;
-  /** Credits for the profile's latest release. Opens the shared credits drawer. */
-  readonly releaseCredits?: readonly SmartLinkCreditGroup[];
   /** True when this template is embedded in another page (marketing/demo
    *  preview) rather than serving as the outer profile document. Forwarded
    *  to the layout shell so the global viewport scroll lock skips embedded
@@ -286,19 +281,14 @@ export function ProfileCompactTemplate({
   claimFooterHref = null,
   claimFooterLabel,
   proofClaim = false,
-  releaseCredits,
   embeddedPreview = false,
   showPreviewLabel = true,
 }: ProfileCompactTemplateProps) {
   const previousLocationModeRef = useRef<ProfileMode | undefined>(undefined);
-  const visibleReleaseCredits = (releaseCredits ?? []).filter(
-    group => group.entries.length > 0
-  );
-  const [creditsOpen, setCreditsOpen] = useState(false);
   const hasContacts = contacts.some(contact => contact.channels.length > 0);
   const hasTip =
     showPayButton && socialLinks.some(link => link.platform === 'venmo');
-  const hasReleases = (releases?.length ?? 0) >= 2;
+  const hasReleases = releases !== undefined && releases.length >= 2;
   const publicProfileNavIds = getPermittedPublicProfileNavigation()
     .map(destination => destination.id)
     .join(',');
@@ -344,8 +334,10 @@ export function ProfileCompactTemplate({
   const [drawerView, setDrawerView] = useState<DrawerView>(
     initialDrawerView ?? 'menu'
   );
-  const [drawerPresentation, setDrawerPresentation] =
-    useState<ProfileSurfacePresentation>(getInitialDrawerPresentation);
+  const [viewportMode, setViewportMode] = useState<ProfileSurfacePresentation>(
+    getInitialDrawerPresentation
+  );
+  const drawerPresentation = embeddedPreview ? 'embedded' : viewportMode;
   const [isDesktopLayout, setIsDesktopLayout] = useState(
     getInitialIsDesktopLayout
   );
@@ -354,10 +346,19 @@ export function ProfileCompactTemplate({
   const [requestedMode, setRequestedMode] = useState<ProfileMode>(() =>
     getInitialModeFromLocation(mode, false)
   );
-  useCanonicalProfileMode(requestedMode, setRequestedMode, tourDates.length);
+  const hideEmptyCatalogTabs = shouldHideEmptyCatalogTabs({
+    isDesktopLayout,
+    catalogLoadFailed,
+    hasCatalogReleases: hasCompactCatalogReleases(releases, latestRelease),
+  });
+  useCanonicalProfileMode(
+    requestedMode,
+    setRequestedMode,
+    tourDates.length,
+    hideEmptyCatalogTabs
+  );
   // Strip detector wake for the history effect below (see the effect).
   const [historyWakeTick, setHistoryWakeTick] = useState(0);
-  const desktopMenuButtonRef = useRef<HTMLButtonElement | null>(null);
   const revealNotificationsRef = useRef<(() => void) | null>(null);
   const closeResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const drawerOpenRef = useRef(initialDrawerView !== null);
@@ -435,11 +436,9 @@ export function ProfileCompactTemplate({
     const embeddedQuery = globalThis.matchMedia('(min-width: 768px)');
     const desktopQuery = globalThis.matchMedia('(min-width: 1180px)');
     const syncPresentation = () => {
-      // Embedded previews keep the compact surface at every width, so their
-      // drawers use the same embedded presentation as tablet widths.
       const ownsDesktopLayout = desktopQuery.matches && !embeddedPreview;
       setIsDesktopLayout(ownsDesktopLayout);
-      setDrawerPresentation(
+      setViewportMode(
         ownsDesktopLayout
           ? 'modal'
           : embeddedQuery.matches
@@ -498,14 +497,6 @@ export function ProfileCompactTemplate({
   useEffect(() => {
     setHeroImageError(false);
   }, [heroImageUrl]);
-
-  const profileAccentStyle = useMemo(
-    () =>
-      buildProfileAccentCssVars(
-        readProfileAccentTheme(artist.theme)
-      ) as CSSProperties,
-    [artist.theme]
-  );
 
   // Hydration-safe entry-query capture: reading location.search during the
   // first client render (e.g. a window-guarded useMemo) makes the identity
@@ -944,7 +935,6 @@ export function ProfileCompactTemplate({
       });
       return;
     }
-
     const nextDepth = profileHistoryDepthRef.current + 1;
     profileHistoryDepthRef.current = nextDepth;
     recordRuntimeTrace('profile-history', 'mode-push', {
@@ -970,7 +960,6 @@ export function ProfileCompactTemplate({
     historyWakeTick,
     embeddedPreview,
   ]);
-
   const selectProfileMode = (nextMode: ProfileMode) => {
     clearCloseResetTimer();
     setRequestedMode(nextMode);
@@ -987,7 +976,6 @@ export function ProfileCompactTemplate({
         setRequestedMode(nextMode);
         return;
       }
-
       suppressNextHistorySyncRef.current = true;
       drawerOpenRef.current = true;
       drawerViewRef.current = nextView;
@@ -996,7 +984,6 @@ export function ProfileCompactTemplate({
     },
     [clearCloseResetTimer]
   );
-
   const handleDrawerOpenChange = useCallback(
     (nextOpen: boolean) => {
       if (!nextOpen) {
@@ -1015,14 +1002,12 @@ export function ProfileCompactTemplate({
         }, DRAWER_CLOSE_RESET_DELAY_MS);
         return;
       }
-
       clearCloseResetTimer();
       drawerOpenRef.current = true;
       setDrawerOpen(true);
     },
     [clearCloseResetTimer, isDesktopLayout]
   );
-
   const handleDrawerViewChange = useCallback(
     (nextView: DrawerView) => {
       clearCloseResetTimer();
@@ -1031,7 +1016,6 @@ export function ProfileCompactTemplate({
         setRequestedMode(nextMode);
         return;
       }
-
       suppressNextHistorySyncRef.current = true;
       drawerOpenRef.current = true;
       drawerViewRef.current = nextView;
@@ -1040,7 +1024,6 @@ export function ProfileCompactTemplate({
     },
     [clearCloseResetTimer]
   );
-
   const handlePlayClick = useCallback(() => {
     if (mergedDSPs.length === 0) {
       clearCloseResetTimer();
@@ -1050,7 +1033,6 @@ export function ProfileCompactTemplate({
     clearCloseResetTimer();
     setRequestedMode('listen');
   }, [clearCloseResetTimer, mergedDSPs.length]);
-
   const isSignedIn = useIsAuthenticated();
   const handleBack = useCallback(() => {
     const historyLength = globalThis.history.length;
@@ -1065,33 +1047,27 @@ export function ProfileCompactTemplate({
       arrivalHistoryLength,
       internalHistoryDepth,
     });
-
     if (action === 'profile-root') {
       setRequestedMode('profile');
       return;
     }
-
     if (action === 'history-back') {
       globalThis.history.back();
       return;
     }
-
     if (action === 'history-exit') {
       globalThis.history.go(
         getPublicProfileHistoryExitDelta(internalHistoryDepth)
       );
       return;
     }
-
     if (action === 'app-fallback') {
       globalThis.location.assign(APP_ROUTES.DASHBOARD);
     }
   }, [isSignedIn, requestedMode]);
-
   const handleDesktopSurfaceReady = useCallback(() => {
     setDesktopSurfaceReady(true);
   }, []);
-
   const handleShare = useCallback(async () => {
     const profileUrl = `${BASE_URL}/${artist.handle}`;
     try {
@@ -1109,7 +1085,6 @@ export function ProfileCompactTemplate({
     }
     setRequestedMode('profile');
   }, [artist.handle, artist.name]);
-
   // Only the desktop layout needs the shell-level sr-only h1: there the
   // compact surface renders its heading as a <p> (renderSemanticHeading is
   // false), so the shell h1 is the document's single h1. On mobile the
@@ -1120,7 +1095,11 @@ export function ProfileCompactTemplate({
   const surface = (
     <ProfileNotificationsContext.Provider value={notificationsContextValue}>
       {allowFanCapture && showSubscriptionConfirmedBanner ? (
-        <SubscriptionConfirmedBanner artistId={artist.id} />
+        <SubscriptionConfirmedBanner
+          artistId={artist.id}
+          artistName={artist.name}
+          key={artist.id}
+        />
       ) : null}
       {/* Resolves the per-user jv_aid variant client-side after ISR hydration.
           Renders null; updates resolvedAlertOptInVariant state on mount. */}
@@ -1137,7 +1116,6 @@ export function ProfileCompactTemplate({
         isDesktopLayout={isDesktopLayout}
         desktopSurfaceReady={desktopSurfaceReady}
         shouldRenderHeading={isDesktopLayout}
-        profileAccentStyle={profileAccentStyle}
         showClaimFooter={showClaimFooter}
         claimFooterHref={claimFooterHref}
         claimFooterLabel={claimFooterLabel}
@@ -1156,12 +1134,6 @@ export function ProfileCompactTemplate({
             }
             data-public-profile-nav={publicProfileNavIds}
           >
-            <ReleaseCreditsDrawer
-              open={creditsOpen && !isDesktopLayout}
-              onOpenChange={setCreditsOpen}
-              credits={visibleReleaseCredits}
-              presentation={drawerPresentation}
-            />
             {profileBanner && !isDesktopLayout ? (
               <div
                 className='relative z-20 w-full shrink-0'
@@ -1182,11 +1154,6 @@ export function ProfileCompactTemplate({
                 }
                 renderMode='interactive'
                 presentation={drawerPresentation}
-                onOpenReleaseCredits={
-                  visibleReleaseCredits.length > 0
-                    ? () => setCreditsOpen(true)
-                    : undefined
-                }
                 artist={artist}
                 socialLinks={socialLinks}
                 contacts={contacts}
@@ -1252,7 +1219,6 @@ export function ProfileCompactTemplate({
             <ProfileDesktopSurface
               presentation='embedded'
               overlaysEnabled={isDesktopLayout}
-              menuButtonRef={desktopMenuButtonRef}
               onReady={handleDesktopSurfaceReady}
               artist={artist}
               socialLinks={socialLinks}
@@ -1295,18 +1261,6 @@ export function ProfileCompactTemplate({
               onTogglePref={handleTogglePref}
               onUnsubscribe={handleUnsubscribe}
               isUnsubscribing={unsubMutation.isPending}
-              onOpenReleaseCredits={
-                visibleReleaseCredits.length > 0
-                  ? () => setCreditsOpen(true)
-                  : undefined
-              }
-            />
-            <ReleaseCreditsDrawer
-              open={creditsOpen && isDesktopLayout}
-              onOpenChange={setCreditsOpen}
-              credits={visibleReleaseCredits}
-              presentation='embedded'
-              anchorRef={desktopMenuButtonRef}
             />
           </div>
         }

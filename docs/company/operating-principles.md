@@ -23,8 +23,8 @@ This principle is the operating mode for [`.claude/rules/release.md`](../../.cla
 
 When a product decision has no data and the cost of testing is cheap, **test it**. Saying "A is better than B" with zero data is BSing.
 
-- **Domain knowledge is a valid input, not a verdict.** If Tim or a teammate has user-interview signal or lived experience that points to A, name that explicitly. It informs the prior. It does not override an experiment with real users.
-- **Hard ceiling on test volume:** at most 1 concurrent test per landing-page surface. At most 3 concurrent tests across the whole product. High signal, low noise — never 500 tests blanketing one page.
+- **Domain knowledge is a valid input, not a verdict.** If Tim or a teammate has user-interview signal or lived experience that points to A, name that explicitly. It informs the prior. It does not override an experiment with real users. It is enough to build: [if the founder would use it, build it](../../canon/OPERATING_SYSTEM.md#if-the-founder-would-use-it-build-it-event-2026-12-27-tim), without interviews or surveys first.
+- **Many ideas at once, one live test per surface.** Build ideas and run them past simulated people in parallel, with no ceiling. With real visitors, run one test at a time on a landing-page surface, so its result can be read.
 - **Every experiment requires five things before launch:** hypothesis, primary metric, minimum detectable effect, sample size, kill-date. If any one is missing, do not ship the test.
 - **Reversibility check first.** If the test is reversible within a week, ship it. If it isn't, shrink the change until it is reversible.
 - **Statsig is the source of truth.** Document each test in the experiment registry before launch. Reference: [`docs/STATSIG_FEATURE_GATES.md`](../STATSIG_FEATURE_GATES.md).
@@ -106,6 +106,16 @@ Do not trade real MRR for proxy metrics without an explicit MRR thesis that expl
 - **Principle 1 (Ship Fast):** shipping is what creates MRR-impacting surfaces. Slow shipping is anti-MRR.
 - **Principle 2 (Experiments):** every experiment post-mortem reports MRR impact (or explicit "no MRR impact, here's why this is still worth doing").
 - **Principle 3 (Document Everything):** the documentation of past MRR-impacting decisions is what lets us repeat what works and stop repeating what doesn't.
+
+## Project at current pace
+
+Every metric and every time-bound initiative is projected at the current pace: current value, 7-day slope, projected value or completion date, and hit or miss against the target date. The factory registry at [`.github/factory/ratchets.json`](../../.github/factory/ratchets.json) is the machine-readable board.
+
+A projected miss is a failure. The factory emits a fail-loudly event and names three options: cut scope, make the process faster, or add resources. Work does not continue on the old plan.
+
+A red flag is a projection crossing past its deadline, or a sudden metric break against its 7-day baseline. The z-score threshold lives on the registry as `redFlagThreshold`. The owning loop remediates first. If no owner is actively fixing it with a live heartbeat, the fail-loudly path queues an SMS to Tim on the existing founder-text door. The text says what slipped, the old and new projected dates or values, and the three options. The SMS stays suppressed only while a fix is in progress with a live owner and a heartbeat.
+
+Projected-to-miss work must change scope, speed, or resources. Do not spend effort where the projected payoff is not worth it. This applies to every product, including customer-facing work.
 
 ## Relationship to Core Values
 

@@ -138,7 +138,7 @@ describe('MusicBrainz Provider', () => {
     expect(results.get('USRC17607839')?.id).toBe('rec-1');
     expect(results.get('USRC17607841')?.id).toBe('rec-3');
     expect(mockWarn).toHaveBeenCalledWith(
-      'MusicBrainz ISRC lookup failed during bulk lookup',
+      'MusicBrainz bulk ISRC lookup failed',
       expect.objectContaining({
         error: expect.any(MusicBrainzError),
         isrc: 'USRC17607840',
@@ -481,7 +481,7 @@ describe('MusicBrainz Provider', () => {
     { backend: 'unavailable' },
     { reset: new Date(Date.now() + 60000) },
   ])(
-    'does not bypass unavailable or long quota windows: %j',
+    'does not bypass unavailable or long quota windows (case %#)',
     async overrides => {
       mockLimit.mockResolvedValue({
         success: false,

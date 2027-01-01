@@ -148,20 +148,14 @@ export function renderMerchGenerationArtifact(
   if (isMerchSourceSelectionOutput(output)) {
     return (
       <ChatMerchSourceSelectionCard
-        message={output.message}
+        message='Choose a confirmed catalog phrase before Jovie generates any artwork.'
         candidates={output.candidates}
       />
     );
   }
   if (isZeroDesignMerchOutput(output)) {
     return (
-      <ChatMerchZeroDesignCard
-        message={
-          typeof output.nextStep === 'string' && output.nextStep.length > 0
-            ? output.nextStep
-            : undefined
-        }
-      />
+      <ChatMerchZeroDesignCard message='Try a different phrase or design.' />
     );
   }
   if (isChatMerchDesignCarouselResult(output)) {
@@ -170,12 +164,6 @@ export function renderMerchGenerationArtifact(
   if (isChatMerchGenerationResult(output)) {
     return <ChatMerchOptionsCard result={output} />;
   }
-  if (isMerchPreviewSummary(event)) {
-    return (
-      <output className='text-2xs text-secondary-token'>
-        {MERCH_PREVIEWS_UNAVAILABLE_TITLE}
-      </output>
-    );
-  }
+  // The working line already names missing previews via merchOutcomeStatusTitle.
   return null;
 }

@@ -9,10 +9,12 @@
 
 import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
+import { creatorToArtist } from '@/app/[username]/[slug]/_lib/creator-to-artist';
 import { PreferredDspRedirect } from '@/app/[username]/[slug]/PreferredDspRedirect';
 import { ReleaseLandingPage } from '@/app/r/[slug]/ReleaseLandingPage';
 import { BASE_URL } from '@/constants/app';
 import { COMPANY_IDENTITY } from '@/data/companyIdentity';
+import { getReturningFanState } from '@/lib/analytics/returning-fan.server';
 import { buildBreadcrumbObject } from '@/lib/constants/schemas';
 import { getProviderConfidence } from '@/lib/discography/audio-qa';
 import { PROVIDER_CONFIG } from '@/lib/discography/config';
@@ -210,6 +212,9 @@ export default async function TrackDeepLinkPage({
   const releaseUrl = `${BASE_URL}/${creator.usernameNormalized}/${slug}`;
   const isUnreleased =
     track.releaseDate && new Date(track.releaseDate) > new Date();
+  // Whether a returning fan sees Get Alerts once before skipping.
+  const returningFan =
+    creator.isClaimed && !isUnreleased ? await getReturningFanState() : 'ended';
 
   const artistSameAs = await getArtistEntitySameAs(creator.id, {
     musicbrainzId: creator.musicbrainzId,
@@ -275,10 +280,15 @@ export default async function TrackDeepLinkPage({
             contentId: track.id,
             smartLinkSlug: trackSlug,
           }}
+          alertsArtistId={returningFan === 'ended' ? null : creator.id}
+          countVisit={returningFan === 'counting'}
         />
       )}
 
       <ReleaseLandingPage
+        alertsArtist={
+          creator.isClaimed && !isUnreleased ? creatorToArtist(creator) : null
+        }
         release={{
           title: track.title,
           artworkUrl: track.artworkUrl,

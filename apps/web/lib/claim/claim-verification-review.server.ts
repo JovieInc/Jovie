@@ -1,3 +1,5 @@
+import { claimDecisionNotice } from '@/lib/email/notice-events';
+import { profilePublication } from '@/lib/profile/publication';
 import 'server-only';
 
 import { randomUUID } from 'node:crypto';
@@ -5,12 +7,14 @@ import { and, sql as drizzleSql, eq, ne } from 'drizzle-orm';
 import { BASE_URL } from '@/constants/domains';
 import { recordArtistOfferStage } from '@/lib/acquisition/artist-offer-funnel.server';
 import { invalidateProfileCache } from '@/lib/cache/profile';
+import { invalidateReleaseCaches } from '@/lib/cache/releases';
+import { runAfterResponse } from '@/lib/customer-voice/after-response';
 import { type DbOrTransaction, db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
-import { creatorProfiles } from '@/lib/db/schema/profiles';
-import { syncReleasesFromSpotify } from '@/lib/discography/spotify-import';
+import { type CreatorProfile, creatorProfiles } from '@/lib/db/schema/profiles';
 import { captureError } from '@/lib/error-tracking';
 import { withSystemIngestionSession } from '@/lib/ingestion/session';
+import { privateCatalog } from '@/lib/onboarding/claim-profile-settings';
 import { summerCardId } from '@/lib/ovie/summer-card-digest';
 import {
   decideSummerCard,
@@ -28,9 +32,11 @@ import {
   ClaimDecisionLeaseLostError,
   claimFactsUnchanged,
   holdsDecisionLease,
+  recordRejection,
   releaseClaimDecision,
   reserveClaimDecision,
 } from './claim-decision-lease.server';
+import { notifyClaimReviewer } from './claim-review-sms.server';
 import {
   CLAIM_VERIFICATION_CARD_PREFIX,
   CLAIM_VERIFICATION_SETTINGS_KEY,
@@ -41,6 +47,7 @@ import {
   readClaimVerification,
   withClaimVerification,
 } from './claim-verification';
+import { importAfterLink } from './import-after-link.server';
 
 /**
  * Minimal operator review for held high-reach claims: a decision card in the
@@ -97,7 +104,7 @@ export async function fileClaimVerificationCard(input: {
               `Approve links the artist and publishes the page. Reject keeps the page private; ${NOTHING_TO_REFUND}`,
             ]
           : [
-              `@${input.handle} paid $12 and asked to link ${artist} (${record.reach.value.toLocaleString('en-US')} Spotify followers, threshold ${record.reach.threshold.toLocaleString('en-US')}).`,
+              `@${input.handle} paid for Pro and asked to link ${artist} (${record.reach.value.toLocaleString('en-US')} Spotify followers, threshold ${record.reach.threshold.toLocaleString('en-US')}).`,
               `Requested ${record.requestedAt}, paid ${record.paidAt ?? 'unknown'}.`,
               ...(input.requesterEmail
                 ? [`Account email: ${input.requesterEmail}.`]
@@ -137,6 +144,13 @@ export async function fileClaimVerificationCard(input: {
         record.paidAt !== null || proofReviewLines(record).length > 0,
     }
   );
+  if (result.outcome === 'created') {
+    // The artist is waiting on this request; our own text message is not.
+    const cardId = result.card.id;
+    runAfterResponse(() =>
+      notifyClaimReviewer(cardId, record.artistName || input.handle)
+    );
+  }
   if (result.outcome === 'conflict') {
     throw new Error(
       `Claim verification card conflict for profile ${input.profileId}`
@@ -302,6 +316,7 @@ async function releasePrebuiltSpotifyIdentity(
 }
 
 async function linkVerifiedArtist(input: {
+  readonly profile: Pick<CreatorProfile, 'isPublic' | 'ownerPublicationChoice'>;
   readonly profileId: string;
   readonly settings: unknown;
   readonly next: ClaimVerificationRecord;
@@ -309,32 +324,32 @@ async function linkVerifiedArtist(input: {
   readonly seen: ClaimVerificationRecord;
 }): Promise<string[]> {
   const { next } = input;
-  const base =
-    input.settings && typeof input.settings === 'object'
-      ? (input.settings as Record<string, unknown>)
-      : {};
+  const {
+    privateCatalog: _receipt,
+    signupMatch: _match,
+    ...base
+  } = input.settings as Record<string, unknown>;
   return withSystemIngestionSession(async tx => {
     const released = await releasePrebuiltSpotifyIdentity(tx, {
       spotifyArtistId: next.spotifyArtistId,
       toProfileId: input.profileId,
     });
+    const settings = withClaimVerification(
+      {
+        ...base,
+        spotifyArtistName: next.artistName ?? base.spotifyArtistName,
+        spotifyImportStatus: 'importing',
+        spotifyImportTotal: 0,
+      },
+      next
+    );
     const [linked] = await tx
       .update(creatorProfiles)
       .set({
         spotifyId: next.spotifyArtistId,
         spotifyUrl: `https://open.spotify.com/artist/${next.spotifyArtistId}`,
-        // Proof is what publishes a free-admission page; a paid request was
-        // already public, so this is idempotent for it.
-        isPublic: true,
-        settings: withClaimVerification(
-          {
-            ...base,
-            spotifyArtistName: next.artistName ?? base.spotifyArtistName,
-            spotifyImportStatus: 'importing',
-            spotifyImportTotal: 0,
-          },
-          next
-        ),
+        ...(await profilePublication({ current: input.profile, settings })),
+        settings,
         updatedAt: new Date(),
       })
       .where(
@@ -349,21 +364,6 @@ async function linkVerifiedArtist(input: {
     if (!linked) throw new ClaimDecisionLeaseLostError();
     return released;
   });
-}
-
-async function importAfterLink(profileId: string): Promise<void> {
-  try {
-    await syncReleasesFromSpotify(profileId, { includeTracks: true });
-  } catch (error) {
-    // The link is committed; the import can be retried from the dashboard.
-    await captureError(
-      'Release import after claim verification failed',
-      error,
-      {
-        route: 'lib/claim/claim-verification-review.server',
-      }
-    );
-  }
 }
 
 /**
@@ -388,6 +388,8 @@ export async function decideClaimVerification(input: {
       settings: creatorProfiles.settings,
       userId: creatorProfiles.userId,
       subscriptionId: users.stripeSubscriptionId,
+      isPublic: creatorProfiles.isPublic,
+      ownerPublicationChoice: creatorProfiles.ownerPublicationChoice,
     })
     .from(creatorProfiles)
     .leftJoin(users, eq(users.id, creatorProfiles.userId))
@@ -412,8 +414,7 @@ export async function decideClaimVerification(input: {
     return { outcome: 'no_subscription' };
   }
 
-  // Reserve before any side effect: the snapshot above is only a cheap
-  // pre-check, and two concurrent decisions can both have read it.
+  // Reserve before side effects because concurrent decisions can share a snapshot.
   const leaseId = randomUUID();
   const settings = await reserveClaimDecision({
     profileId: input.profileId,
@@ -470,6 +471,7 @@ export async function decideClaimVerification(input: {
     if (input.decision === 'approve') {
       try {
         releasedHandles = await linkVerifiedArtist({
+          profile: row,
           profileId: input.profileId,
           settings,
           next,
@@ -484,21 +486,14 @@ export async function decideClaimVerification(input: {
         throw error;
       }
     } else {
-      const [recorded] = await db
-        .update(creatorProfiles)
-        .set({
-          settings: withClaimVerification(settings, next),
-          updatedAt: now,
-        })
-        .where(
-          and(
-            eq(creatorProfiles.id, input.profileId),
-            holdsDecisionLease(leaseId),
-            claimFactsUnchanged(current)
-          )
-        )
-        .returning({ id: creatorProfiles.id });
-      if (!recorded) throw new ClaimDecisionLeaseLostError();
+      await recordRejection(
+        input.profileId,
+        settings,
+        next,
+        current,
+        leaseId,
+        now
+      );
     }
   } catch (error) {
     // Nothing was recorded: free the claim so the operator can retry. A
@@ -544,8 +539,11 @@ export async function decideClaimVerification(input: {
     }
   }
 
+  if (input.decision === 'reject' && row.userId && privateCatalog(settings))
+    invalidateReleaseCaches(row.userId, input.profileId);
+
   if (input.decision === 'approve') {
-    await importAfterLink(input.profileId);
+    await importAfterLink(input.profileId, current.spotifyArtistId);
     await Promise.allSettled(
       [row.handle, ...releasedHandles].map(handle =>
         invalidateProfileCache(handle, null, { privacyChanged: true })
@@ -553,5 +551,6 @@ export async function decideClaimVerification(input: {
     );
   }
 
+  await claimDecisionNotice(input.profileId, row, next, now);
   return { outcome: 'decided', record: next };
 }

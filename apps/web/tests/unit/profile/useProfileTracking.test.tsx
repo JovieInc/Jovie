@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useProfileVisitTracking } from '@/components/organisms/hooks/useProfileTracking';
 
@@ -17,6 +17,7 @@ describe('useProfileVisitTracking', () => {
 
   beforeEach(() => {
     mutateMock.mockReset();
+    document.cookie = 'jv_cc_required=0; path=/';
     Object.defineProperty(document, 'referrer', {
       value: 'https://example.com/source',
       configurable: true,
@@ -24,12 +25,68 @@ describe('useProfileVisitTracking', () => {
     window.history.replaceState(
       null,
       '',
-      '/dualipa?utm_source=ig&utm_medium=social'
+      '/test-artist?utm_source=ig&utm_medium=social'
     );
   });
 
   afterEach(() => {
+    document.cookie = 'jv_cc_required=; max-age=0; path=/';
+    localStorage.removeItem('jv_cc');
+    vi.unstubAllGlobals();
     process.env.NEXT_PUBLIC_TEST_BUILD = originalTestBuild;
+  });
+
+  it.each([true, false])(
+    'counts only a live opt-in on the first page (marketing=%s)',
+    marketing => {
+      process.env.NEXT_PUBLIC_TEST_BUILD = 'false';
+      document.cookie = 'jv_cc_required=1; path=/';
+      let notify = () => {};
+      vi.stubGlobal('JVConsent', {
+        onChange: (callback: () => void) => {
+          notify = callback;
+          return () => {};
+        },
+      });
+      window.history.replaceState(
+        null,
+        '',
+        '/fixture?utm_campaign=entry&key=private'
+      );
+      renderHook(() => useProfileVisitTracking('artist-123'));
+      // The public profile normalizes the address before the banner is answered.
+      window.history.replaceState(null, '', '/fixture');
+      expect(mutateMock).not.toHaveBeenCalled();
+      localStorage.setItem(
+        'jv_cc',
+        JSON.stringify({ essential: true, analytics: marketing, marketing })
+      );
+      act(() => notify());
+      act(() => notify());
+      expect(mutateMock).toHaveBeenCalledTimes(marketing ? 1 : 0);
+      if (marketing) {
+        expect(mutateMock).toHaveBeenCalledWith(
+          expect.objectContaining({
+            utmParams: { campaign: 'entry' },
+          })
+        );
+      }
+    }
+  );
+
+  it('reuses a delivery key across token refreshes but not a new arrival', () => {
+    process.env.NEXT_PUBLIC_TEST_BUILD = 'false';
+    const { rerender, unmount } = renderHook(
+      (token: string) => useProfileVisitTracking('artist-123', token),
+      { initialProps: 'token-a' }
+    );
+    rerender('token-b');
+    unmount();
+    renderHook(() => useProfileVisitTracking('artist-123', 'token-b'));
+    const ids = mutateMock.mock.calls.map(([payload]) => payload.arrivalId);
+    expect(ids).toHaveLength(3);
+    expect(ids[0]).toEqual(ids[1]);
+    expect(ids[2]).not.toEqual(ids[1]);
   });
 
   it('skips visit tracking in test builds', async () => {
@@ -49,6 +106,7 @@ describe('useProfileVisitTracking', () => {
 
     await waitFor(() => {
       expect(mutateMock).toHaveBeenCalledWith({
+        arrivalId: expect.any(String),
         profileId: 'artist-123',
         referrer: 'https://example.com/source',
         trackingToken: 'token-123',

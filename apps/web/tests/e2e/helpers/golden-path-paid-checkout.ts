@@ -1,6 +1,7 @@
 import { neon } from '@neondatabase/serverless';
 import { expect, type Page, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
+import { syntheticBrowser } from '../../../../../scripts/lib/synthetic-browser.cjs';
 import {
   certStep,
   certStepBlocked,
@@ -8,7 +9,7 @@ import {
 } from '../utils/prod-cert-steps';
 import { captureBranch, captureFreeReturn } from './flow-storyboard';
 import { expectAppMain } from './golden-path-app-main';
-import type { GoldenPathBillingContext } from './golden-path-billing';
+import type { PaidJourneyContext } from './golden-path-billing';
 import { prepareCertifiedCheckout } from './golden-path-checkout-fixture';
 import { prepareGoldenPathEmailOtp } from './golden-path-preview';
 import { readHostedCheckoutFormProgress } from './hosted-checkout-form';
@@ -26,7 +27,7 @@ import {
 } from './stripe-helpers';
 import { assertStripeProviderRoute } from './stripe-provider-route';
 
-const PAID_CHECKS = {
+export const PAID_CHECKS = {
   checkout: [
     'cone-checkout-launches-owned-context',
     'cone-checkout-payment-is-authority',
@@ -55,7 +56,7 @@ export function paidTasksWorkspace(page: Page) {
  * The synthetic webhook controls remain in golden-path-billing/canary specs.
  */
 export async function completeCertifiedPaidJourney(
-  context: GoldenPathBillingContext
+  context: PaidJourneyContext
 ) {
   const {
     page,
@@ -116,7 +117,11 @@ export async function completeCertifiedPaidJourney(
       'cone-checkout-launches-owned-context',
       async () => {
         const session = await prepared.create('paid');
-        await page.goto(session.url);
+        await page.waitForURL(
+          url =>
+            url.origin === 'https://checkout.stripe.com' &&
+            url.pathname === new URL(session.url).pathname
+        );
         return session;
       }
     );
@@ -196,9 +201,10 @@ export async function completeCertifiedPaidJourney(
       }),
     });
     await step('checkout', 'cone-checkout-success-truthful', async () => {
-      await page.goto(
-        `${origin}/billing/success?session_id=${checkout.sessionId}`
-      );
+      const returned = new URL(page.url());
+      expect(returned.origin).toBe(origin);
+      expect(returned.pathname).toBe('/billing/success');
+      expect(returned.searchParams.get('session_id')).toBe(checkout.sessionId);
       await expect(page.getByTestId('checkout-success-status')).toBeVisible({
         timeout: 30_000,
       });
@@ -210,6 +216,7 @@ export async function completeCertifiedPaidJourney(
         plan: 'pro',
         stripeSubscriptionId: ids.subscriptionId,
       });
+      await context.afterPayment();
       await captureBranch(page, 'first-paid');
     });
     await step('checkout', 'cone-checkout-retry-idempotent', async () => {
@@ -238,11 +245,13 @@ export async function completeCertifiedPaidJourney(
         subscriptionId: ids.subscriptionId,
       });
     });
-    returningContext = await browser.newContext({
-      colorScheme: 'dark',
-      baseURL: origin,
-      storageState: { cookies: [], origins: [] },
-    });
+    returningContext = await browser.newContext(
+      syntheticBrowser({
+        colorScheme: 'dark',
+        baseURL: origin,
+        storageState: { cookies: [], origins: [] },
+      })
+    );
     const freshPage = await returningContext.newPage();
     await step('checkout', 'cone-checkout-entitlement-agrees', async () => {
       const auth = await prepareGoldenPathEmailOtp(freshPage, {

@@ -61,6 +61,21 @@ describe('UsageMenuItem', () => {
     mockUseChatUsageQuery.mockReset();
   });
 
+  it('exposes the usage toggle as a menu item inside the account menu', () => {
+    mockQuery({ data: healthyPro });
+    render(
+      <div role='menu'>
+        <UsageMenuItem
+          role='menuitem'
+          usageStatsUrl={APP_ROUTES.SETTINGS_USAGE}
+        />
+      </div>
+    );
+    expect(
+      screen.getByRole('menuitem', { name: /Usage Remaining/ })
+    ).toHaveAttribute('aria-expanded', 'false');
+  });
+
   it('lays the row out as icon column, Title Case label, then a right-aligned value and chevron', () => {
     mockQuery({ data: healthyPro });
     render(<UsageMenuItem usageStatsUrl={APP_ROUTES.SETTINGS_USAGE} />);
@@ -134,7 +149,7 @@ describe('UsageMenuItem', () => {
     // The inline placeholder uses the fill that stays visible in light mode.
     expect(
       container.querySelector(
-        `.${ACCOUNT_LOADING_FILL.replace('/', '\\/')}.animate-pulse`
+        `.${ACCOUNT_LOADING_FILL.replace('/', '\\/')}.skeleton`
       )
     ).not.toBeNull();
     await expand();

@@ -1,3 +1,5 @@
+import { Button } from '@jovie/ui/atoms/button';
+import { HEADER_CONTROL_SLOT_CLASSNAME } from '@jovie/ui/atoms/button-contract';
 import { CompositeField } from '@jovie/ui/atoms/composite-field';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { Plus } from 'lucide-react';
@@ -63,11 +65,28 @@ export const ComposedControls: Story = {
       >
         Export CSV
       </button>
-      <DashboardHeaderActionButton
-        ariaLabel='Add release'
-        icon={<Plus aria-hidden='true' />}
-        label='Add release'
-      />
+      <div
+        data-control-fixture='header-slot'
+        className={HEADER_CONTROL_SLOT_CLASSNAME}
+      >
+        <DashboardHeaderActionButton
+          ariaLabel='Add release'
+          icon={<Plus aria-hidden='true' />}
+          label='Add release'
+        />
+      </div>
+      {(['sm', 'md', 'lg', 'marketing'] as const).map(size => (
+        <div
+          key={size}
+          data-control-fixture='standard'
+          className='flex h-10 items-center gap-4'
+        >
+          <Button size={size}>Save changes</Button>
+          <Button size={size} loading>
+            Save changes
+          </Button>
+        </div>
+      ))}
     </ControlCanvas>
   ),
 };

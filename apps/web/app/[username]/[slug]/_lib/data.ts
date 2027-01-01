@@ -1,14 +1,6 @@
 /** Shared Data Access for Smart Link Pages (`/{username}/{slug}` and `/sounds`). */
 
-import {
-  and,
-  sql as drizzleSql,
-  eq,
-  gt,
-  isNotNull,
-  isNull,
-  or,
-} from 'drizzle-orm';
+import { and, sql as drizzleSql, eq, isNotNull, isNull } from 'drizzle-orm';
 import { unstable_cache } from 'next/cache';
 import { cache } from 'react';
 import { sanitizeCacheTags } from '@/lib/cache/tags';
@@ -27,6 +19,7 @@ import {
   recordingArtists,
   releaseArtists,
 } from '@/lib/db/schema/content';
+import { libraryAssetApprovalStatuses } from '@/lib/db/schema/library';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { promoDownloads } from '@/lib/db/schema/promo-downloads';
 import {
@@ -300,12 +293,6 @@ function attachCanonicalCredits(
   return { credits, primaryArtists };
 }
 
-export async function loadPublicReleaseCredits(
-  releaseId: string
-): Promise<SmartLinkCreditGroup[]> {
-  return fetchReleaseCredits(releaseId);
-}
-
 async function fetchReleaseCredits(
   releaseId: string
 ): Promise<SmartLinkCreditGroup[]> {
@@ -445,9 +432,23 @@ export interface CachedContentData {
   trackNumber?: number | null;
 }
 
-/**
- * Fetch creator by normalized username.
- */
+export const creatorColumns = {
+  id: creatorProfiles.id,
+  userId: creatorProfiles.userId,
+  displayName: creatorProfiles.displayName,
+  username: creatorProfiles.username,
+  usernameNormalized: creatorProfiles.usernameNormalized,
+  avatarUrl: creatorProfiles.avatarUrl,
+  settings: creatorProfiles.settings,
+  spotifyUrl: creatorProfiles.spotifyUrl,
+  appleMusicUrl: creatorProfiles.appleMusicUrl,
+  youtubeUrl: creatorProfiles.youtubeUrl,
+  musicbrainzId: creatorProfiles.musicbrainzId,
+  isClaimed: creatorProfiles.isClaimed,
+  isPublic: creatorProfiles.isPublic,
+};
+
+/** Fetch creator by normalized username. */
 const fetchCreatorByUsername = async (usernameNormalized: string) => {
   return await withSmartLinkReadRetry(async () => {
     const optionalColumns = [
@@ -483,21 +484,7 @@ const fetchCreatorByUsername = async (usernameNormalized: string) => {
       },
     ] as const;
 
-    const smartLinkCreatorSelect = {
-      id: creatorProfiles.id,
-      userId: creatorProfiles.userId,
-      displayName: creatorProfiles.displayName,
-      username: creatorProfiles.username,
-      usernameNormalized: creatorProfiles.usernameNormalized,
-      avatarUrl: creatorProfiles.avatarUrl,
-      settings: creatorProfiles.settings,
-      spotifyUrl: creatorProfiles.spotifyUrl,
-      appleMusicUrl: creatorProfiles.appleMusicUrl,
-      youtubeUrl: creatorProfiles.youtubeUrl,
-      musicbrainzId: creatorProfiles.musicbrainzId,
-      isClaimed: creatorProfiles.isClaimed,
-      isPublic: creatorProfiles.isPublic,
-    };
+    const smartLinkCreatorSelect = { ...creatorColumns };
     const fallbacks: Record<string, unknown> = {};
     const selectCreator = () =>
       db
@@ -625,7 +612,7 @@ const PROVIDER_LINK_COLUMNS = {
 } as const;
 
 /** Fetch content (release or track) by creator and slug. */
-const fetchContentBySlug = async (
+export const fetchContentBySlug = async (
   creatorProfileId: string,
   slug: string
 ): Promise<CachedContentData | null> => {
@@ -904,7 +891,7 @@ const fetchContentBySlug = async (
 /**
  * Rehydrate cached content data — converts ISO date strings back to Date objects.
  */
-function rehydrateContent(
+export function rehydrateContent(
   cached: CachedContentData
 ): Omit<ContentData, 'creator'> {
   return {
@@ -914,41 +901,40 @@ function rehydrateContent(
   };
 }
 
-/**
- * Soft presence check for a genuinely upcoming release: a non-deleted row that
- * is not public-eligible yet AND has a future release or reveal date. Used to
- * convert 404s into alerts opt-in (JOV-3682). Orphans (drafts, past-dated rows
- * that never became eligible, stale duplicates) resolve to null so the route
- * returns a real 404 instead of a misleading "Coming soon" page. Does not leak
- * draft status beyond title + existence; deleted rows resolve to null.
- */
+// Only an explicit Public setting may disclose existence. Never select
+// unreleased titles for the placeholder, including metadata and alias probes.
 export async function getUnpublishedReleasePresence(
   creatorProfileId: string,
   slug: string,
   options: { readonly onError?: 'return-null' | 'throw' } = {}
-): Promise<{ readonly title: string } | null> {
+) {
   try {
     const [row] = await db
-      .select({
-        title: discogReleases.title,
-        status: discogReleases.status,
-      })
+      .select({ id: discogReleases.id })
       .from(discogReleases)
+      .innerJoin(
+        libraryAssetApprovalStatuses,
+        and(
+          eq(
+            libraryAssetApprovalStatuses.creatorProfileId,
+            discogReleases.creatorProfileId
+          ),
+          eq(
+            libraryAssetApprovalStatuses.assetId,
+            drizzleSql`${discogReleases.id}::text`
+          ),
+          eq(libraryAssetApprovalStatuses.profileVisibility, 'visible')
+        )
+      )
       .where(
         and(
           eq(discogReleases.creatorProfileId, creatorProfileId),
           eq(discogReleases.slug, slug),
-          isNull(discogReleases.deletedAt),
-          or(
-            gt(discogReleases.releaseDate, drizzleSql`NOW()`),
-            gt(discogReleases.revealDate, drizzleSql`NOW()`)
-          )
+          isNull(discogReleases.deletedAt)
         )
       )
       .limit(1);
-
-    if (!row) return null;
-    return { title: row.title };
+    return row ? { title: '' } : null;
   } catch (error) {
     logger.error(
       'Failed unpublished release presence check',

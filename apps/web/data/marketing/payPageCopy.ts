@@ -3,7 +3,7 @@ export const PAY_PAGE_COPY = {
   metadata: {
     title: 'Turn every payment into a follower',
     description:
-      'Scan the code, pay in seconds, and tap Get Updates to hear what comes next. Perfect for market stalls, service providers, live events, and pop-up shops.',
+      'Scan the code, pay in seconds, and tap Get Alerts to hear what comes next. Perfect for market stalls, service providers, live events, and pop-up shops.',
   },
   hero: {
     title: 'Turn every payment into a follower.',
@@ -18,7 +18,7 @@ export const PAY_PAGE_COPY = {
     steps: [
       'Get your QR code',
       'They scan and pay',
-      'They can tap Get Updates to hear from you',
+      'They can tap Get Alerts to hear from you',
     ],
   },
   benefits: {

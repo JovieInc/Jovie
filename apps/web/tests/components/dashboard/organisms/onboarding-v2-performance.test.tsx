@@ -534,7 +534,7 @@ describe('Onboarding screen performance budgets', () => {
             spotifyFollowers={15000}
           />
         ),
-      /Artist Presence/i
+      'See which music app people tap.'
     );
 
     expect(renderTime).toBeLessThan(

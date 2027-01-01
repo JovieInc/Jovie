@@ -1,3 +1,4 @@
+import { syntheticBrowser } from '../../../../scripts/lib/synthetic-browser.cjs';
 /**
  * Linear vs Our Landing Page Comparison Script
  *
@@ -312,11 +313,13 @@ async function runComparison(
 
   // Linear landing page
   console.log('📸 Capturing Linear landing page...');
-  const linearContext = await browser.newContext({
-    viewport: VIEWPORT,
-    deviceScaleFactor: DEVICE_SCALE_FACTOR,
-    userAgent: USER_AGENT,
-  });
+  const linearContext = await browser.newContext(
+    syntheticBrowser({
+      viewport: VIEWPORT,
+      deviceScaleFactor: DEVICE_SCALE_FACTOR,
+      userAgent: USER_AGENT,
+    })
+  );
   const linearPage = await linearContext.newPage();
   await setColorMode(linearPage, mode);
   await linearPage.goto('https://linear.app', {
@@ -351,11 +354,13 @@ async function runComparison(
 
   // Our landing page
   console.log('📸 Capturing Our landing page...');
-  const oursContext = await browser.newContext({
-    viewport: VIEWPORT,
-    deviceScaleFactor: DEVICE_SCALE_FACTOR,
-    userAgent: USER_AGENT,
-  });
+  const oursContext = await browser.newContext(
+    syntheticBrowser({
+      viewport: VIEWPORT,
+      deviceScaleFactor: DEVICE_SCALE_FACTOR,
+      userAgent: USER_AGENT,
+    })
+  );
   const oursPage = await oursContext.newPage();
   await setColorMode(oursPage, mode);
   await oursPage.goto(OUR_URL, {

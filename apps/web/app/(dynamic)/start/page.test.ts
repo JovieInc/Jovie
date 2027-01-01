@@ -34,10 +34,6 @@ vi.mock('@/lib/synthetic/passage.server', () => ({
   resolveSyntheticPassage: mocks.resolveSyntheticPassage,
 }));
 
-vi.mock('@/lib/synthetic/passage-token.server', () => ({
-  resolveSyntheticPassageToken: mocks.resolveSyntheticPassageToken,
-}));
-
 vi.mock('@/lib/onboarding/start-entry-profile.server', () => ({
   resolveStartEntryProfile: mocks.resolveStartEntryProfile,
 }));
@@ -45,6 +41,10 @@ vi.mock('@/lib/onboarding/start-entry-profile.server', () => ({
 // The session boundary restores history client-side; this test checks entry props.
 vi.mock('@/components/features/onboarding/OnboardingSessionBoundary', () => ({
   OnboardingSessionBoundary: () => null,
+}));
+
+vi.mock('@/components/features/referrals/ReferralStartApply', () => ({
+  ReferralStartApply: () => null,
 }));
 
 vi.mock('next/navigation', () => ({
@@ -74,15 +74,65 @@ vi.mock('@/lib/waitlist/winback-resume.server', () => ({
 }));
 
 import { getRequestSession } from '@/lib/auth/request-session';
+import * as passageTokenServer from '@/lib/synthetic/passage-token.server';
 import StartPage from './page';
 
+function onboardingBoundaryProps(
+  page: Awaited<ReturnType<typeof StartPage>>
+): Record<string, unknown> {
+  const raw = page.props.children;
+  const nodes = Array.isArray(raw) ? raw : [raw];
+  for (const node of nodes) {
+    if (
+      node &&
+      typeof node === 'object' &&
+      'props' in node &&
+      node.props &&
+      typeof node.props === 'object' &&
+      'sessionLabel' in node.props
+    ) {
+      return node.props as Record<string, unknown>;
+    }
+  }
+  throw new Error('OnboardingSessionBoundary not found in StartPage output');
+}
+
 describe('StartPage', () => {
+  it.each([
+    [false, '/onboarding/checkout?plan=pro&interval=month&source=intent'],
+    [true, '/app/settings/billing'],
+  ] as const)(
+    'uses the signup handoff for an active account (paid=%s)',
+    async (isPro, path) => {
+      mocks.resolveUserState.mockResolvedValueOnce({
+        state: 'ACTIVE',
+        context: { isPro },
+      });
+      await expect(
+        StartPage({
+          searchParams: Promise.resolve({ plan: 'pro', interval: 'month' }),
+        })
+      ).rejects.toThrow('redirect:' + path);
+    }
+  );
+  it('passes signup intent to anonymous onboarding', async () => {
+    const page = await StartPage({
+      searchParams: Promise.resolve({ plan: 'pro', interval: 'month' }),
+    });
+    expect(onboardingBoundaryProps(page)).toMatchObject({
+      offerHandoff: { plan: 'pro', interval: 'month' },
+    });
+  });
   afterEach(() => {
     vi.unstubAllEnvs();
     mocks.requestHeaders = null;
   });
 
   beforeEach(() => {
+    vi.spyOn(
+      passageTokenServer,
+      'resolveSyntheticPassageToken'
+    ).mockImplementation(mocks.resolveSyntheticPassageToken);
     // These entry-property fixtures exercise the open default (Tim,
     // 2026-11-09); the closed kill switch is covered in
     // public-signup-closed.test.tsx.
@@ -91,18 +141,16 @@ describe('StartPage', () => {
   it('renders the onboarding shell without minting a server-component cookie', async () => {
     const result = await StartPage({ searchParams: Promise.resolve({}) });
 
-    expect(result).toMatchObject({
-      props: {
-        sessionLabel: 'pending',
-        requiresTurnstile: false,
-      },
+    expect(onboardingBoundaryProps(result)).toMatchObject({
+      sessionLabel: 'pending',
+      requiresTurnstile: false,
     });
   });
 
   it('seeds an empty snapshot for a visitor with no account and no onboarding cookie', async () => {
     const result = await StartPage({ searchParams: Promise.resolve({}) });
 
-    expect(result.props.initialSnapshot).toEqual({
+    expect(onboardingBoundaryProps(result).initialSnapshot).toEqual({
       identityId: null,
       conversationId: null,
       owned: false,
@@ -113,14 +161,14 @@ describe('StartPage', () => {
   it('never seeds a snapshot when an onboarding cookie or an account may own history', async () => {
     mocks.getCurrentOnboardingSessionId.mockResolvedValueOnce('session-1');
     const withCookie = await StartPage({ searchParams: Promise.resolve({}) });
-    expect(withCookie.props.initialSnapshot).toBeUndefined();
+    expect(onboardingBoundaryProps(withCookie).initialSnapshot).toBeUndefined();
 
     mocks.resolveUserState.mockResolvedValueOnce({
       state: 'NEEDS_ONBOARDING',
       context: { email: 'test@example.com' },
     });
     const signedIn = await StartPage({ searchParams: Promise.resolve({}) });
-    expect(signedIn.props.initialSnapshot).toBeUndefined();
+    expect(onboardingBoundaryProps(signedIn).initialSnapshot).toBeUndefined();
   });
 
   it('passes signed-in state into the chat shell after OTP', async () => {
@@ -131,7 +179,7 @@ describe('StartPage', () => {
 
     const result = await StartPage({ searchParams: Promise.resolve({}) });
 
-    expect(result.props.isSignedIn).toBe(true);
+    expect(onboardingBoundaryProps(result).isSignedIn).toBe(true);
   });
 
   it('passes homepage intent and a validated starter handoff into the shell', async () => {
@@ -144,16 +192,14 @@ describe('StartPage', () => {
       }),
     });
 
-    expect(result).toMatchObject({
-      props: {
-        intentId: 'intent-1',
-        sessionLabel: 'pending',
-        starterHandoff: {
-          artistName: 'David Guetta',
-          kind: 'spotify_artist',
-          prompt: "hey, I'm David Guetta. show me my Spotify.",
-          spotifyUrl: 'https://open.spotify.com/artist/1Cs0zKBU1kc0i8ypK3B9ai',
-        },
+    expect(onboardingBoundaryProps(result)).toMatchObject({
+      intentId: 'intent-1',
+      sessionLabel: 'pending',
+      starterHandoff: {
+        artistName: 'David Guetta',
+        kind: 'spotify_artist',
+        prompt: "hey, I'm David Guetta. show me my Spotify.",
+        spotifyUrl: 'https://open.spotify.com/artist/1Cs0zKBU1kc0i8ypK3B9ai',
       },
     });
   });
@@ -166,11 +212,9 @@ describe('StartPage', () => {
       }),
     });
 
-    expect(result).toMatchObject({
-      props: {
-        sessionLabel: 'pending',
-        starterHandoff: null,
-      },
+    expect(onboardingBoundaryProps(result)).toMatchObject({
+      sessionLabel: 'pending',
+      starterHandoff: null,
     });
   });
 
@@ -185,7 +229,7 @@ describe('StartPage', () => {
     expect(mocks.resolveStartEntryProfile).toHaveBeenCalledWith({
       handle: 'megaran',
     });
-    expect(result.props.entryProfile).toEqual(entry);
+    expect(onboardingBoundaryProps(result).entryProfile).toEqual(entry);
   });
 
   it('keeps an explicit starter prompt in charge of an open or claimable handle', async () => {
@@ -201,8 +245,10 @@ describe('StartPage', () => {
       }),
     });
 
-    expect(result.props.entryProfile).toBeNull();
-    expect(result.props.starterHandoff).toMatchObject({ kind: 'prompt' });
+    expect(onboardingBoundaryProps(result).entryProfile).toBeNull();
+    expect(onboardingBoundaryProps(result).starterHandoff).toMatchObject({
+      kind: 'prompt',
+    });
   });
 
   it('still reports a taken handle when a starter prompt rides along (JOV-9624)', async () => {
@@ -221,7 +267,7 @@ describe('StartPage', () => {
       }),
     });
 
-    expect(result.props.entryProfile).toEqual(entry);
+    expect(onboardingBoundaryProps(result).entryProfile).toEqual(entry);
   });
 
   it('lets a pending account resume without an advisory waitlist read', async () => {
@@ -236,8 +282,10 @@ describe('StartPage', () => {
 
     const result = await StartPage({ searchParams: Promise.resolve({}) });
 
-    expect(result.props.isSignedIn).toBe(true);
-    expect(result.props.savedWaitlistRequestIdentityId).toBe('pending-account');
+    expect(onboardingBoundaryProps(result).isSignedIn).toBe(true);
+    expect(onboardingBoundaryProps(result).savedWaitlistRequestIdentityId).toBe(
+      'pending-account'
+    );
     expect(mocks.getWaitlistAccess).not.toHaveBeenCalled();
     expect(mocks.isWaitlistGateEnabled).not.toHaveBeenCalled();
   });
@@ -253,7 +301,7 @@ describe('StartPage', () => {
 
     const result = await StartPage({ searchParams: Promise.resolve({}) });
 
-    expect(result.props.isSignedIn).toBe(true);
+    expect(onboardingBoundaryProps(result).isSignedIn).toBe(true);
     expect(mocks.isWaitlistGateEnabled).not.toHaveBeenCalled();
     expect(mocks.getWaitlistAccess).not.toHaveBeenCalled();
   });
@@ -265,7 +313,7 @@ describe('StartPage', () => {
       mocks.getSession.mockClear();
       const result = await StartPage({ searchParams: Promise.resolve({}) });
 
-      expect(result.props.turnstileTestMode).toBe(false);
+      expect(onboardingBoundaryProps(result).turnstileTestMode).toBe(false);
       expect(mocks.getSession).not.toHaveBeenCalled();
     });
 
@@ -276,7 +324,7 @@ describe('StartPage', () => {
       });
       const result = await StartPage({ searchParams: Promise.resolve({}) });
 
-      expect(result.props.turnstileTestMode).toBe(true);
+      expect(onboardingBoundaryProps(result).turnstileTestMode).toBe(true);
       expect(mocks.resolveSyntheticPassageToken).toHaveBeenLastCalledWith(
         expect.anything(),
         'onboarding_chat',
@@ -290,7 +338,7 @@ describe('StartPage', () => {
         new Error('bad')
       );
       const result = await StartPage({ searchParams: Promise.resolve({}) });
-      expect(result.props.turnstileTestMode).toBe(false);
+      expect(onboardingBoundaryProps(result).turnstileTestMode).toBe(false);
     });
 
     it('keeps a signed-in account without passage on the production widget', async () => {
@@ -303,7 +351,7 @@ describe('StartPage', () => {
 
       const result = await StartPage({ searchParams: Promise.resolve({}) });
 
-      expect(result.props.turnstileTestMode).toBe(false);
+      expect(onboardingBoundaryProps(result).turnstileTestMode).toBe(false);
     });
 
     it('mounts the test sitekey for a server-approved synthetic principal', async () => {
@@ -323,7 +371,7 @@ describe('StartPage', () => {
         session,
         'onboarding_chat'
       );
-      expect(result.props.turnstileTestMode).toBe(true);
+      expect(onboardingBoundaryProps(result).turnstileTestMode).toBe(true);
     });
 
     it('reuses the session the auth gate already read for this request', async () => {
@@ -359,7 +407,7 @@ describe('StartPage', () => {
 
       const result = await StartPage({ searchParams: Promise.resolve({}) });
 
-      expect(result.props.turnstileTestMode).toBe(false);
+      expect(onboardingBoundaryProps(result).turnstileTestMode).toBe(false);
     });
 
     it('keeps the production widget when synthetic approval itself fails', async () => {
@@ -374,7 +422,7 @@ describe('StartPage', () => {
 
       const result = await StartPage({ searchParams: Promise.resolve({}) });
 
-      expect(result.props.turnstileTestMode).toBe(false);
+      expect(onboardingBoundaryProps(result).turnstileTestMode).toBe(false);
     });
 
     it('preserves the handle entry while mounting an approved synthetic widget', async () => {
@@ -393,8 +441,8 @@ describe('StartPage', () => {
         searchParams: Promise.resolve({ handle: 'megaran' }),
       });
 
-      expect(result.props.entryProfile).toEqual(entry);
-      expect(result.props.turnstileTestMode).toBe(true);
+      expect(onboardingBoundaryProps(result).entryProfile).toEqual(entry);
+      expect(onboardingBoundaryProps(result).turnstileTestMode).toBe(true);
     });
   });
 
@@ -429,7 +477,9 @@ describe('StartPage winback resume', () => {
       }),
     });
 
-    expect(result).toMatchObject({ props: { sessionLabel: 'pending' } });
+    expect(onboardingBoundaryProps(result)).toMatchObject({
+      sessionLabel: 'pending',
+    });
     expect(winbackMocks.recordWinbackResumeClick).toHaveBeenCalledOnce();
   });
 

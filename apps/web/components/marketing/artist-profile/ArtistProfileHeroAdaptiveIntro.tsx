@@ -13,6 +13,7 @@ interface ArtistProfileHeroAdaptiveIntroProps {
   readonly hero: ArtistProfileLandingCopy['hero'];
   /** Route this intro renders on; logos render only with a permission. */
   readonly logoPlacement: LogoPlacement;
+  readonly positioningVariantId?: string | null;
 }
 
 /**
@@ -22,12 +23,21 @@ interface ArtistProfileHeroAdaptiveIntroProps {
 export function ArtistProfileHeroAdaptiveIntro({
   hero,
   logoPlacement,
+  positioningVariantId = null,
 }: Readonly<ArtistProfileHeroAdaptiveIntroProps>) {
   const showLogos = permittedLogoAssetIds(logoPlacement).length > 0;
 
   return (
     <div className='ap-hero-intro relative overflow-x-clip'>
-      <div data-testid={ARTIST_PROFILE_SECTION_TEST_IDS.hero}>
+      <div
+        data-testid={ARTIST_PROFILE_SECTION_TEST_IDS.hero}
+        {...(positioningVariantId
+          ? {
+              'data-positioning-variant': positioningVariantId,
+              'data-positioning-surface': 'artist_profiles.hero',
+            }
+          : {})}
+      >
         <ArtistProfileHero hero={hero} />
       </div>
 

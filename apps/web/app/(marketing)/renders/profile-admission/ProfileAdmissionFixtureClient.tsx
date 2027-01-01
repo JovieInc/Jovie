@@ -92,7 +92,12 @@ export function ProfileAdmissionFixtureClient({
             longTitles={searchParams.get('titles') === 'long'}
             noMusic={searchParams.get('music') === 'none'}
             preview={searchParams.get('layout') === 'preview'}
-            releases={(['one', 'none'] as const).find(
+            demoArtist={searchParams.get('artist') === 'demo'}
+            cover={(['bright', 'small'] as const).find(
+              value => value === searchParams.get('cover')
+            )}
+            artworkNone={searchParams.get('artwork') === 'none'}
+            releases={(['one', 'none', 'forty'] as const).find(
               count => count === searchParams.get('releases')
             )}
             state={searchParams.get('state')}

@@ -130,6 +130,9 @@ describe('DemoAudienceWorkspace certificate', () => {
     const { container } = render(<DemoAudienceWorkspace />);
 
     expect(screen.getByTestId('demo-audience-shell')).toBeInTheDocument();
+    expect(screen.getByTestId('demo-audience-shell')).not.toHaveTextContent(
+      /NaN tips/
+    );
     expect(screen.getByTestId('panel')).toHaveAttribute(
       'data-initial-mode',
       'analytics'
@@ -185,9 +188,9 @@ describe('DemoAudienceWorkspace certificate', () => {
       ).not.toBeInTheDocument();
       expect(screen.getByRole('table')).toHaveAttribute(
         'data-table-row-mode',
-        'list'
+        'compact'
       );
-      expect(screen.getByRole('table')).toHaveStyle('--table-row-height: 44px');
+      expect(screen.getByRole('table')).toHaveStyle('--table-row-height: 40px');
       if (mode === 'contacts-loading') {
         expect(screen.getByTestId('contacts-toolbar-count')).toHaveTextContent(
           'Loading contacts'

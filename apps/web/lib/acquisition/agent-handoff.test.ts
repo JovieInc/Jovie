@@ -47,7 +47,7 @@ describe('signed agent handoff receipt chain', () => {
   it('carries the exact acquisition and allowlisted source from discovery through claim and paid reconciliation', async () => {
     const { discovery, url, token } = await discover();
     expect(discovery).toMatchObject({
-      price: { amount: 12, currency: 'USD', interval: 'month' },
+      price: { amount: 20, currency: 'USD', interval: 'month' },
       access: 'Self-serve',
       attributionOnly: true,
       humanConfirmationRequired: true,

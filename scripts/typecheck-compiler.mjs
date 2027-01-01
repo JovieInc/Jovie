@@ -13,11 +13,10 @@
 //     TypeScript 6 from node_modules, which compiler API consumers (Next.js,
 //     ESLint, Vitest) keep using.
 //
-// Native runs are always cold (`--incremental false` unless the project is
-// composite): a TypeScript 6 buildinfo restored from cache must never steer a
-// different compiler, and a cold native check is already faster than a warm
-// TypeScript 6 one. The native binary gets a minimal environment so CI tokens
-// in the job environment never reach it.
+// Native runs default to cold in CI (`CI=true`) or when JOVIE_TYPECHECK_NATIVE_COLD=1.
+// Locally they may use a native-only tsbuildinfo (never apps/web .cache/tsbuildinfo
+// from TypeScript 6): stamp is keyed on pinned tsrs, lockfile, and project tsconfig.
+// The native binary gets a minimal environment so CI tokens in the job never reach it.
 import { spawnSync } from 'node:child_process';
 import fs, { accessSync, constants, existsSync, readFileSync } from 'node:fs';
 import module from 'node:module';
@@ -25,6 +24,10 @@ import path, { dirname, isAbsolute, resolve } from 'node:path';
 import process from 'node:process';
 import url, { fileURLToPath, pathToFileURL } from 'node:url';
 
+import {
+  nativeIncrementalEnabled,
+  prepareNativeIncremental,
+} from './lib/native-incremental-buildinfo.mjs';
 import {
   COMPILER_ENV,
   selectedCompiler,
@@ -103,8 +106,7 @@ export function isComposite(configPath, seen = new Set()) {
   });
 }
 
-/** Native arguments: drop incremental state flags and force a cold check. */
-export function nativeArgs(args, { composite = false } = {}) {
+function stripIncrementalFlags(args) {
   const out = [];
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i];
@@ -121,8 +123,35 @@ export function nativeArgs(args, { composite = false } = {}) {
     }
     out.push(arg);
   }
-  return composite ? out : [...out, '--incremental', 'false'];
+  return out;
 }
+
+/**
+ * Native arguments: drop TypeScript 6 incremental flags; use native buildinfo
+ * when incremental is enabled, otherwise force a cold check.
+ *
+ * @param {string[]} args
+ * @param {{ composite?: boolean; incremental?: { buildInfoFile: string } | null }} options
+ */
+export function nativeArgs(
+  args,
+  { composite = false, incremental = null } = {}
+) {
+  const out = stripIncrementalFlags(args);
+  if (composite) return out;
+  if (incremental?.buildInfoFile) {
+    return [
+      ...out,
+      '--incremental',
+      'true',
+      '--tsBuildInfoFile',
+      incremental.buildInfoFile,
+    ];
+  }
+  return [...out, '--incremental', 'false'];
+}
+
+export { nativeIncrementalEnabled };
 
 export function nativeEnvironment(env = process.env) {
   return Object.fromEntries(
@@ -182,12 +211,22 @@ export async function compilerCommand(
 ) {
   const args = withoutSeparators(forwardedArgs);
   if (selectedCompiler(env) === 'native') {
+    const project = projectPath(args, cwd);
+    const projectIsComposite = isComposite(project);
     const composite =
-      args[args.indexOf('--composite') + 1] !== 'false' &&
-      isComposite(projectPath(args, cwd));
+      args[args.indexOf('--composite') + 1] !== 'false' && projectIsComposite;
+    const incremental =
+      !composite && !projectIsComposite && nativeIncrementalEnabled(env)
+        ? prepareNativeIncremental({
+            cwd,
+            projectPath: project,
+            repoRoot: ROOT,
+            env,
+          })
+        : null;
     return {
       command: await resolveNativeBinary(env),
-      args: nativeArgs(args, { composite }),
+      args: nativeArgs(args, { composite, incremental }),
       env: nativeEnvironment(env),
     };
   }

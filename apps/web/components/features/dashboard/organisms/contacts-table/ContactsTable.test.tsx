@@ -140,6 +140,9 @@ describe('ContactsTable certificate', () => {
 
   it('auto-selects a new contact and announces loading', async () => {
     const loading = renderTable([], { isLoading: true });
+    expect(
+      loading.container.querySelector('.skeleton.w-16')
+    ).toBeInTheDocument();
     expect(screen.getByText('Loading contacts')).toHaveClass('sr-only');
     await expectNoA11yViolations(loading.container);
     loading.unmount();
@@ -168,23 +171,23 @@ describe('ContactsTable certificate', () => {
   });
 
   it.each([false, true])(
-    'keeps primary contact rows at 44px when loading is %s',
+    'keeps the compact table at 40px when loading is %s',
     isLoading => {
       const { container } = renderTable(isLoading ? [] : [kelly], {
         isLoading,
       });
       const table = container.querySelector('table');
-      expect(table).toHaveAttribute('data-table-row-mode', 'list');
-      expect(table?.style.getPropertyValue('--table-row-height')).toBe('44px');
+      expect(table).toHaveAttribute('data-table-row-mode', 'compact');
+      expect(table?.style.getPropertyValue('--table-row-height')).toBe('40px');
       expect(table?.style.getPropertyValue('--table-cell-content-height')).toBe(
-        '36px'
+        '32px'
       );
       const rows = table?.querySelectorAll('tbody tr') ?? [];
       expect(rows.length).toBe(isLoading ? 20 : 1);
       for (const row of rows) {
         // Both real rows and placeholders consume the selected row geometry.
         expect(row).toHaveClass('system-b-table-row-height');
-        if (isLoading) expect(row).toHaveStyle({ height: '44px' });
+        if (isLoading) expect(row).toHaveStyle({ height: '40px' });
         else
           expect(
             row.querySelector('[data-table-cell-content="stable"]')

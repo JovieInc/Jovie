@@ -4,7 +4,7 @@ import React from 'react';
 import { renderToString } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { HOMEPAGE_PROFILE_PREVIEW_DRAWER_RELEASES } from '@/components/features/home/homepage-profile-preview-fixture';
-import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
+import { viaJovieHref } from '@/lib/growth/loop-links';
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
 import {
   DISCORD_PROFILE_LINK,
@@ -94,12 +94,10 @@ vi.mock('@/features/profile/ProfileUnifiedDrawer', () => ({
     open,
     presentation,
     creditSegments,
-    onOpenReleaseCredits,
   }: {
     readonly open: boolean;
     readonly presentation?: string;
     readonly creditSegments?: readonly { readonly type: string }[];
-    readonly onOpenReleaseCredits?: () => void;
   }) => (
     <div
       data-testid='mock-desktop-drawer'
@@ -108,7 +106,6 @@ vi.mock('@/features/profile/ProfileUnifiedDrawer', () => ({
       data-credit-segments={(creditSegments ?? [])
         .map(segment => segment.type)
         .join('|')}
-      data-release-credits={onOpenReleaseCredits ? 'true' : 'false'}
     />
   ),
 }));
@@ -205,14 +202,15 @@ function renderDesktopSurface(
   props: Partial<React.ComponentProps<typeof ProfileDesktopSurface>> = {},
   after?: React.ReactNode
 ) {
+  const pay = props.activeMode === 'pay';
   return render(
     <>
       <ProfileDesktopSurface
         artist={artist}
         socialLinks={[]}
         contacts={contacts}
-        drawerOpen={false}
-        drawerView='menu'
+        drawerOpen={pay}
+        drawerView={pay ? 'pay' : 'menu'}
         activeMode='profile'
         onDrawerOpenChange={vi.fn()}
         onDrawerViewChange={vi.fn()}
@@ -254,7 +252,7 @@ describe('ProfileDesktopSurface', () => {
     expect(screen.getByTestId('profile-desktop-hero-banner')).toBeVisible();
     expect(screen.getByTestId('profile-desktop-cover')).toHaveClass(
       'rounded-full',
-      'size-24'
+      'size-(--profile-desktop-lead-size)'
     );
   });
 
@@ -295,10 +293,9 @@ describe('ProfileDesktopSurface', () => {
     expect(screen.queryByRole('button', { name: 'Discord' })).toBeNull();
   });
 
-  it.each(['profile', 'listen', 'tour', 'about'] as const)(
-    'hides the desktop back control on the %s tab for logged-out visitors',
+  it.each(['profile', 'listen', 'tour', 'about', 'pay'] as const)(
+    'hides the loose Back control on %s for logged-out visitors',
     activeMode => {
-      mockUseIsAuthenticated.mockReturnValue(false);
       renderDesktopSurface({ activeMode, onBack: vi.fn() });
       expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
     }
@@ -365,9 +362,19 @@ describe('ProfileDesktopSurface', () => {
     renderDesktopSurface({ onReady });
     expect(onReady).toHaveBeenCalledTimes(1);
   });
-  it('renders the desktop shell and primary navigation', () => {
+  it('opens subscription from the hero when sign-ups are enabled', () => {
+    const onModeSelect = vi.fn();
+    renderDesktopSurface({ onModeSelect, allowFanCapture: true });
+    const alerts = screen.getByRole('button', { name: 'Get Alerts' });
+    expect(alerts).toHaveClass('h-10', 'w-(--profile-desktop-action-width)');
+    fireEvent.click(alerts);
+    expect(onModeSelect).toHaveBeenCalledWith('subscribe');
+  });
+
+  it('renders the desktop shell and primary navigation without sign-ups', () => {
     const onModeSelect = vi.fn();
     renderDesktopSurface({
+      allowFanCapture: false,
       photoDownloadSizes: [],
       onModeSelect,
       isSubscribed: false,
@@ -381,6 +388,11 @@ describe('ProfileDesktopSurface', () => {
     expect(screen.getByTestId('profile-desktop-surface')).toBeInTheDocument();
     const menu = screen.getByRole('button', { name: 'Menu' });
     expect(menu).toHaveAttribute('aria-haspopup', 'dialog');
+    expect(menu).toHaveClass(
+      'bg-transparent',
+      'border-transparent',
+      'shadow-none'
+    );
     const navigation = screen.getByRole('navigation', {
       name: 'Profile Navigation',
     });
@@ -415,7 +427,7 @@ describe('ProfileDesktopSurface', () => {
     ).not.toBeInTheDocument();
 
     const listenCta = screen.getByRole('button', { name: 'Listen' });
-    expect(listenCta).toHaveClass('h-auto', 'min-h-7');
+    expect(listenCta).toHaveClass('h-auto', 'min-h-8');
     expect(listenCta).toHaveClass(
       'before:h-full',
       'before:min-h-11',
@@ -428,9 +440,7 @@ describe('ProfileDesktopSurface', () => {
       'min-w-0',
       'line-clamp-2 wrap-anywhere'
     );
-    expect(
-      screen.getByText('Producer, songwriter, and after-hours romantic.')
-    ).toHaveClass('line-clamp-2');
+    expect(screen.getByText(/\/timwhite$/)).toHaveClass('truncate');
     expect(screen.getByTestId('mock-desktop-drawer')).toHaveAttribute(
       'data-presentation',
       'modal'
@@ -470,10 +480,10 @@ describe('ProfileDesktopSurface', () => {
 
     expect(screen.getByTestId('mock-static-listen-interface')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Spotify' })).toBeVisible();
-    // JOV-9611: desktop-only art is lazy, never an unconditional priority image.
     const listenArtwork = screen.getByAltText('Never Say A Word');
     expect(listenArtwork).toHaveAttribute('data-priority', 'false');
     expect(listenArtwork).toHaveAttribute('loading', 'lazy');
+    expect(listenArtwork.closest('.aspect-square')).not.toHaveClass('border');
 
     const listenGrid = screen.getByTestId('profile-listen-desktop-grid');
     expect(listenGrid).toHaveClass(PROFILE_LISTEN_DESKTOP_GRID_CLASSNAME);
@@ -609,7 +619,7 @@ describe('ProfileDesktopSurface', () => {
       />
     );
 
-    expect(screen.getByTestId('mock-desktop-alerts-cta')).toBeInTheDocument();
+    expect(screen.getByTestId('profile-desktop-get-updates')).toBeEnabled();
     expect(
       screen.queryByTestId('profile-desktop-subscribe-resolving')
     ).not.toBeInTheDocument();
@@ -692,9 +702,9 @@ describe('ProfileDesktopSurface', () => {
       );
 
       expect(screen.getByTestId('profile-desktop-get-updates')).toBeVisible();
-      // TRU-06 (prod audit 2026-11-28): no shows, no merch, so promise music.
-      expect(screen.getByText('New music.')).toBeVisible();
-      expect(screen.getAllByText('Get updates').length).toBeGreaterThan(0);
+      expect(screen.queryByTestId('profile-desktop-alerts-card')).toBeNull();
+      expect(screen.getAllByText('Get Alerts')).toHaveLength(1);
+      expect(screen.queryByText('Get updates')).toBeNull();
       expect(
         screen.queryByRole('switch', { name: 'New Music' })
       ).not.toBeInTheDocument();
@@ -967,13 +977,16 @@ describe('ProfileDesktopSurface', () => {
     expect(
       within(lead).getByRole('link', { name: 'Training Season' })
     ).toHaveAttribute('href', '/timwhite/training-season');
-    expect(
-      within(lead).getByRole('link', { name: 'Listen to Training Season' })
-    ).toHaveAttribute('href', '/timwhite/training-season');
+    const listen = within(lead).getByRole('link', {
+      name: 'Listen to Training Season',
+    });
+    expect(listen).toHaveAttribute('href', '/timwhite/training-season');
+    expect(listen).toHaveClass('h-10', 'w-(--profile-desktop-action-width)');
+    expect(listen.querySelector('svg')).toBeNull();
     expect(within(lead).queryByRole('button')).not.toBeInTheDocument();
     // JOV-17952: 45% on-media meta read 4.47:1 on the desktop surface (axe AA).
-    expect(within(lead).getByText('Single • 2026')).toHaveClass(
-      'text-on-media/65'
+    expect(within(lead).getByText(/^Single, April (24|2026)$/)).toHaveClass(
+      'text-on-media/80'
     );
   });
 
@@ -1042,37 +1055,29 @@ describe('ProfileDesktopSurface', () => {
     expect(screen.getByTestId('mock-desktop-alerts-cta')).toBeInTheDocument();
   });
 
-  it('lists streaming services in the side rail, not as an artist-generic Listen card, beside an imported catalog', () => {
-    render(
-      <ProfileDesktopSurface
-        artist={artist}
-        socialLinks={[]}
-        contacts={contacts}
-        photoDownloadSizes={[]}
-        releases={[
-          {
-            id: 'release-1',
-            title: 'Training Season',
-            slug: 'training-season',
-            releaseType: 'single',
-            releaseDate: '2026-04-24',
-            artworkUrl: null,
-            artistNames: ['Tim White'],
-          },
-        ]}
-        drawerOpen={false}
-        drawerView='menu'
-        activeMode='listen'
-        onModeSelect={vi.fn()}
-        onDrawerOpenChange={vi.fn()}
-        onDrawerViewChange={vi.fn()}
-        onOpenMenu={vi.fn()}
-        onPlayClick={vi.fn()}
-        profileHref='/timwhite'
-      />
-    );
-
-    expect(screen.getByTestId('profile-primary-tab-releases')).toBeVisible();
+  it('lists streaming services beside the same text rows as the phone', () => {
+    const song = {
+      id: 'old',
+      title: 'Training Season',
+      slug: 'training-season',
+      releaseType: 'single',
+      releaseDate: '2026-04-24',
+      artworkUrl: null,
+      artistNames: [artist.name, 'Harbour Lights'],
+    };
+    renderDesktopSurface({
+      activeMode: 'listen',
+      releases: [
+        song,
+        { ...song, id: 'new', slug: '', releaseDate: '2026-05-01' },
+      ],
+    });
+    const list = screen.getByTestId('profile-primary-tab-releases');
+    expect(list).toBeVisible();
+    expect(within(list).getByText('Single with Harbour Lights')).toBeVisible();
+    expect(within(list).getByText('2026')).toBeVisible();
+    expect(within(list).queryByText('Latest')).toBeNull();
+    expect(list.querySelector('img')).toBeNull();
     expect(
       screen.queryByTestId('profile-primary-tab-artist-streaming')
     ).not.toBeInTheDocument();
@@ -1096,7 +1101,6 @@ describe('ProfileDesktopSurface', () => {
         onOpenMenu={vi.fn()}
         onPlayClick={vi.fn()}
         profileHref='/timwhite'
-        onOpenReleaseCredits={vi.fn()}
         creditSegments={[
           { type: 'text', text: 'Credited on "' },
           {
@@ -1112,10 +1116,6 @@ describe('ProfileDesktopSurface', () => {
     expect(screen.getByTestId('mock-desktop-drawer')).toHaveAttribute(
       'data-credit-segments',
       'text|release|text'
-    );
-    expect(screen.getByTestId('mock-desktop-drawer')).toHaveAttribute(
-      'data-release-credits',
-      'true'
     );
   });
 
@@ -1142,7 +1142,12 @@ describe('ProfileDesktopSurface', () => {
       within(branding).getByRole('link', { name: /Powered by Jovie/i })
     ).toHaveAttribute(
       'href',
-      `${getClaimProfileIntent().href}&utm_source=profile&utm_artist=${artist.handle}`
+      (() => {
+        const tracked = viaJovieHref('footer', '/start');
+        const url = new URL(tracked, 'https://jov.ie');
+        url.searchParams.set('utm_content', artist.handle);
+        return `${url.pathname}${url.search}`;
+      })()
     );
     // Follows the content instead of pinning to the fold, so short tabs
     // like About leave no empty band above it (viewport sweep).

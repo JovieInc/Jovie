@@ -36,6 +36,7 @@ describe('AboutSection', () => {
           },
           { type: 'text', text: '".' },
         ]}
+        genres={['Folk']}
         contacts={[bookingContact]}
       />
     );
@@ -43,6 +44,7 @@ describe('AboutSection', () => {
     expect(screen.queryByTestId('profile-about-credits')).toBeNull();
     expect(screen.queryByRole('link', { name: 'Guest Vocalist' })).toBeNull();
 
+    expect(screen.getByText('Folk')).toHaveClass('profile-genre');
     const contacts = screen.getByTestId('profile-about-contacts');
     expect(contacts).toBeVisible();
     expect(screen.getByRole('link', { name: /Booking/ })).toHaveAttribute(
@@ -217,5 +219,30 @@ describe('AboutSection text contrast contract (JOV-8873)', () => {
       expect(screen.queryByText('No information available yet.')).toBeNull();
       expect(screen.getByTestId('profile-about-details')).toBeVisible();
     });
+  });
+
+  it('shows the sentence from the songs only while there is no bio', () => {
+    const songBio = 'Tim White’s records include A and B.';
+    const { rerender } = render(
+      <AboutSection
+        artist={{
+          ...PROFILE_STORY_ARTIST,
+          tagline: undefined,
+          song_bio: songBio,
+        }}
+      />
+    );
+    expect(screen.getByText(songBio)).toBeVisible();
+    rerender(
+      <AboutSection
+        artist={{
+          ...PROFILE_STORY_ARTIST,
+          tagline: 'My words.',
+          song_bio: songBio,
+        }}
+      />
+    );
+    expect(screen.getByText('My words.')).toBeVisible();
+    expect(screen.queryByText(songBio)).toBeNull();
   });
 });

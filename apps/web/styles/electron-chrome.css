@@ -28,7 +28,6 @@ html[data-desktop-runtime="electron"] {
     var(--app-shell-gap)
   );
   --electron-sidebar-width: var(--app-shell-sidebar-width);
-  --electron-sidebar-collapsed-width: 52px;
 }
 
 /* Full screen hides the native lights: the reserve collapses so content

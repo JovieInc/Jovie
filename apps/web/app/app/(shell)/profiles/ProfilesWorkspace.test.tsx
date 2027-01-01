@@ -252,7 +252,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     expect(attempts).toBe(2);
     expect(screen.getByRole('table')).toHaveAttribute(
       'data-table-row-mode',
-      'dense'
+      'compact'
     );
     const rowPhoto = within(screen.getByRole('table')).getByTestId(
       'presence-identity-photo'
@@ -409,7 +409,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     });
     expect(review).toBeVisible();
     expect(
-      await screen.findByRole('button', { name: 'Review Suggestions (0)' })
+      await screen.findByRole('button', { name: 'Review Suggestions' })
     ).toBeVisible();
     // Keyboard activation opens the existing inspector, never an approval.
     review.focus();
@@ -1324,14 +1324,14 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     expect(screen.queryByTestId('connections-toolbar-actions')).toBeNull();
   });
 
-  it('keeps the final profile row reachable with its secondary line', () => {
+  it('keeps the final profile row and its secondary identity reachable', () => {
     renderWorkspace(data);
 
     const table = screen.getByRole('table');
-    expect(table).toHaveAttribute('data-table-row-mode', 'dense');
-    expect(table.style.getPropertyValue('--table-row-height')).toBe('32px');
+    expect(table).toHaveAttribute('data-table-row-mode', 'compact');
+    expect(table.style.getPropertyValue('--table-row-height')).toBe('40px');
     expect(table.style.getPropertyValue('--table-cell-content-height')).toBe(
-      '24px'
+      '32px'
     );
     expect(table.parentElement).toHaveClass(
       'overflow-auto',
@@ -1374,7 +1374,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
 
     // Text controls collapse both hit-target axes on desktop, not just height.
     expect(PRESENCE_BUTTON_DESKTOP_DENSITY.split(' ')).toEqual(
-      expect.arrayContaining(['sm:before:min-h-7', 'sm:before:min-w-0'])
+      expect.arrayContaining(['sm:before:min-h-8', 'sm:before:min-w-0'])
     );
   });
 

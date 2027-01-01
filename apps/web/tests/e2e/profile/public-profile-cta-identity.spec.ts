@@ -146,7 +146,7 @@ test.describe('Public profile CTA and identity evidence', () => {
           const portraitElement = element.querySelector<HTMLElement>(
             '[data-testid="profile-identity-portrait"]'
           );
-          // Claimed profiles lead with Get Updates (the fan subscribe flow).
+          // Claimed profiles lead with Get Alerts (the fan subscribe flow).
           const primaryElement = element.querySelector<HTMLElement>(
             '[data-testid="profile-identity-get-updates"]'
           );
@@ -174,7 +174,7 @@ test.describe('Public profile CTA and identity evidence', () => {
 
         expect(metrics).not.toBeNull();
         const metricsReceipt = JSON.stringify(metrics);
-        expect(metrics?.portraitSize, metricsReceipt).toBe(80);
+        expect(metrics?.portraitSize, metricsReceipt).toBe(96);
         expect(metrics?.nameTargetHeight).toBeGreaterThanOrEqual(44);
         expect(metrics?.handleHeight).toBeLessThanOrEqual(20);
         expect(metrics?.primaryTargetHeight).toBeGreaterThanOrEqual(44);
@@ -234,7 +234,7 @@ test.describe('Public profile CTA and identity evidence', () => {
         page.getByTestId('profile-primary-tab-events-empty')
       ).toHaveCount(0);
       await expect(
-        page.getByRole('button', { name: 'Get Updates', exact: true })
+        page.getByRole('button', { name: 'Get Alerts', exact: true })
       ).toBeVisible();
       await capture(`${viewport.id}-events-hidden.png`);
     });

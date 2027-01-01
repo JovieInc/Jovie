@@ -10,6 +10,11 @@ import {
   WHO_STEP_SLOW_AFTER_MS,
 } from './OnboardingWhoStep';
 
+const trackSetupOnce = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/analytics/signup-funnel-client', async original => ({
+  ...(await original<typeof import('@/lib/analytics/signup-funnel-client')>()),
+  trackSetupOnce,
+}));
 const search = vi.hoisted(() => ({
   error: null as string | null,
   query: '',
@@ -86,6 +91,24 @@ describe('OnboardingWhoStep', () => {
     search.results = [];
     vi.clearAllMocks();
   });
+
+  it.each(['Björk', 'Ivo Lindqvist', 'Earth, Wind & Fire'])(
+    'searches for %s from the homepage',
+    name => {
+      history.replaceState(
+        null,
+        '',
+        '/start?' + new URLSearchParams({ artist_name: name })
+      );
+      try {
+        renderStep();
+        expect(screen.getByRole('combobox')).toHaveValue(name);
+        expect(search.search).toHaveBeenCalledWith(name);
+      } finally {
+        history.replaceState(null, '', '/');
+      }
+    }
+  );
 
   it('asks the question as the headline and Return picks the first match', async () => {
     const user = userEvent.setup();
@@ -166,6 +189,20 @@ describe('OnboardingWhoStep', () => {
     expect(input).toHaveFocus();
   });
 
+  it('lets Return start the typed page without selecting a near miss', async () => {
+    search.query = 'Nora Vale';
+    search.results = [artist('wrong', 'Nora Vane')];
+    const { onStartFromScratch, onSelectArtist } = renderStep({
+      initialQuery: search.query,
+    });
+    expect(
+      screen.getByRole('button', { name: /Nora Vale.*new here/i })
+    ).toBeVisible();
+    await userEvent.keyboard('{Enter}');
+    expect(onStartFromScratch).toHaveBeenCalledExactlyOnceWith('Nora Vale');
+    expect(onSelectArtist).not.toHaveBeenCalled();
+  });
+
   it('says when nobody matches and keeps the way out', async () => {
     const user = userEvent.setup();
     search.query = 'zzqx';
@@ -190,6 +227,32 @@ describe('OnboardingWhoStep', () => {
     );
   });
 
+  it.each(['no_match', 'not_listed', 'lookup_failed', 'lookup_slow'])(
+    'reports %s only on starting a page',
+    reason => {
+      vi.useFakeTimers();
+      try {
+        search.query = 'Ivo';
+        search.loading = reason === 'lookup_slow';
+        if (reason === 'lookup_failed')
+          search.error = 'Service temporarily unavailable';
+        if (reason === 'not_listed') search.results = [IVO];
+        renderStep({ initialQuery: 'Ivo' });
+        act(() => {
+          vi.advanceTimersByTime(WHO_STEP_SLOW_AFTER_MS);
+        });
+        expect(trackSetupOnce).not.toHaveBeenCalled();
+        act(() => screen.getByTestId('onboarding-who-scratch').click());
+        expect(trackSetupOnce).toHaveBeenCalledWith({
+          step: 'onboarding_started',
+          reason,
+        });
+      } finally {
+        vi.useRealTimers();
+      }
+    }
+  );
+
   it('says Spotify is down and offers a retry', async () => {
     const user = userEvent.setup();
     search.query = 'Ivo';
@@ -199,6 +262,7 @@ describe('OnboardingWhoStep', () => {
       'Spotify search is having trouble'
     );
     await user.click(screen.getByRole('button', { name: 'Try Again' }));
+    expect(screen.getByRole('combobox')).toHaveValue('Ivo');
     expect(search.searchImmediate).toHaveBeenCalledWith('Ivo');
     expect(
       screen.getByRole('button', { name: WHO_STEP_SCRATCH_LABEL })

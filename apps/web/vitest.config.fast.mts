@@ -53,10 +53,34 @@ const nodeEnvironmentFiles: string[] = JSON.parse(
 const escapeEnvironmentGlob = (entry: string) =>
   entry.replace(/[()[\]{}*?!+@|]/g, '\\$&');
 
-const nodeEnvironmentGlobs = nodeEnvironmentFiles.map(entry => {
-  const literal = escapeEnvironmentGlob(entry);
-  return entry.endsWith('/') ? `${literal}**/*.test.ts` : literal;
-});
+/**
+ * Join globs into a few brace patterns. The file walk tests every path against
+ * every pattern, so 2,231 separate globs cost 10.5s at the start of every run,
+ * even a one-file run; grouped they cost 0.3s and match the same files.
+ * Picomatch rejects patterns above 65,536 characters.
+ */
+function groupGlobs(globs: string[], maxLength = 30_000): string[] {
+  const groups: string[][] = [[]];
+  let length = 0;
+  for (const glob of globs) {
+    if (length + glob.length + 1 > maxLength && length > 0) {
+      groups.push([]);
+      length = 0;
+    }
+    groups.at(-1)?.push(glob);
+    length += glob.length + 1;
+  }
+  return groups
+    .filter(group => group.length > 0)
+    .map(group => (group.length === 1 ? group[0] : `{${group.join(',')}}`));
+}
+
+const nodeEnvironmentGlobs = groupGlobs(
+  nodeEnvironmentFiles.map(entry => {
+    const literal = escapeEnvironmentGlob(entry);
+    return entry.endsWith('/') ? `${literal}**/*.test.ts` : literal;
+  })
+);
 
 // DOM tests that pass under happy-dom avoid full jsdom startup; everything
 // else stays on jsdom (axe, canvas, layout-sensitive assertions, etc.).
@@ -76,37 +100,6 @@ const happyDomEnvironmentGlobs = happyDomEnvironmentFiles.flatMap(entry => {
 const jsdomEnvironmentExclude = [
   ...nodeEnvironmentGlobs,
   ...happyDomEnvironmentGlobs,
-];
-
-// Three projects over one file set. Both extend the root config below (setup
-// files, aliases, excludes, timeouts); node and happy-dom narrow to manifests;
-// jsdom takes the rest. `--shard` partitions resolved files
-// (DurationShardSequencer below), so each file lands in exactly one CI shard.
-const environmentProjects: TestProjectInlineConfiguration[] = [
-  {
-    extends: true,
-    test: {
-      name: 'node',
-      environment: 'node',
-      include: nodeEnvironmentGlobs,
-    },
-  },
-  {
-    extends: true,
-    test: {
-      name: 'happy-dom',
-      environment: 'happy-dom',
-      include: happyDomEnvironmentGlobs,
-    },
-  },
-  {
-    extends: true,
-    test: {
-      name: 'jsdom',
-      environment: 'jsdom',
-      exclude: jsdomEnvironmentExclude,
-    },
-  },
 ];
 
 // Merge-time pilot (Nov 2026): VITEST_ISOLATE=false opts a single CI shard into
@@ -160,6 +153,43 @@ const shardArgv = (() => {
   const next = i !== -1 ? process.argv[i + 1] : undefined;
   return next && !next.startsWith('--') ? next : null;
 })();
+// In the web shard matrix, only Node files share forks. Browser projects
+// retain per-file globals. An explicit CLI isolation flag still wins.
+const shareNode = !isolate && cliIsolateFlag === null && shardArgv !== null;
+const rootIsolate = shareNode || isolate;
+
+// Three projects over one file set. Both extend the root config below (setup
+// files, aliases, excludes, timeouts); node and happy-dom narrow to manifests;
+// jsdom takes the rest. `--shard` partitions resolved files
+// (DurationShardSequencer below), so each file lands in exactly one CI shard.
+const environmentProjects: TestProjectInlineConfiguration[] = [
+  {
+    extends: true,
+    test: {
+      name: 'node',
+      environment: 'node',
+      include: nodeEnvironmentGlobs,
+      ...(shareNode ? { isolate, env: { VITEST_ISOLATION_OFF: 'true' } } : {}),
+    },
+  },
+  {
+    extends: true,
+    test: {
+      name: 'happy-dom',
+      environment: 'happy-dom',
+      include: happyDomEnvironmentGlobs,
+    },
+  },
+  {
+    extends: true,
+    test: {
+      name: 'jsdom',
+      environment: 'jsdom',
+      exclude: jsdomEnvironmentExclude,
+    },
+  },
+];
+
 // Vitest runs thresholds even with the blob reporter. A coverage shard owns
 // collection only: the complete nightly merge runs the existing full floors.
 const isShardedCoverageBlob =
@@ -247,7 +277,7 @@ export default defineConfig({
       // Merge-time pilot: the setup file gates its isolate-off unwind on the
       // RESOLVED isolation setting, injected here so the raw VITEST_ISOLATE
       // string (or a CLI override) cannot desync from actual behavior.
-      ...(isolate ? {} : { VITEST_ISOLATION_OFF: 'true' }),
+      ...(rootIsolate ? {} : { VITEST_ISOLATION_OFF: 'true' }),
     },
 
     // Exclude slow test categories
@@ -256,6 +286,7 @@ export default defineConfig({
       // repository's Node test lane, not Vitest's browser-oriented pipeline.
       'scripts/atomic-issue-output.test.mjs',
       'scripts/design-verify-output.test.mjs',
+      'scripts/verify-synthetic-beacon.test.mjs',
       'tests/e2e/**',
       'tests/eval/**',
       'tests/audit/**',
@@ -284,7 +315,7 @@ export default defineConfig({
     // Use forks for better memory isolation (Vitest 4 style).
     // isolate is VITEST_ISOLATE-gated: see the comment at the top of the file.
     pool: 'forks',
-    isolate,
+    isolate: rootIsolate,
     singleFork: isChangedRun && !isCoverageRun,
     // CI stability: reduce memory pressure. Exact-head coverage is a single
     // merge-queue job and must use the runner instead of the serial changed

@@ -92,3 +92,35 @@ for (const viewport of [
     }
   });
 }
+
+test('a late plan and a failed follow-up read keep the verified payment visible', async ({
+  page,
+}) => {
+  const auth = await page.request.get(
+    '/api/dev/test-auth/enter?persona=creator&redirect=/billing/success',
+    { maxRedirects: 0 }
+  );
+  expect(auth.status()).toBe(303);
+  let reads = 0;
+  await page.route('**/api/billing/status', route =>
+    route.fulfill({ json: { isPro: false, plan: 'free' } })
+  );
+  await page.route('**/api/billing/checkout-session**', route =>
+    ++reads === 1
+      ? route.fulfill({
+          json: { status: 'pending', paymentStatus: 'paid', plan: null },
+        })
+      : route.fulfill({ status: 503 })
+  );
+  await page.goto('/billing/success?session_id=cs_test_late');
+  const received = page.getByRole('heading', { name: 'Payment received' });
+  await expect(received).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Check Again' })).toBeEnabled();
+  expect(reads).toBe(2);
+  await expect(received).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Open Jovie' })).toHaveAttribute(
+    'href',
+    '/app'
+  );
+  await expect(page.getByTestId('checkout-success-paid')).toHaveCount(0);
+});

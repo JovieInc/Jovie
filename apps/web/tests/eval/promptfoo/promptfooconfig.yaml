@@ -285,7 +285,7 @@ tests:
       - type: javascript
         value: file://assertions.cjs:assertLiveHttpDeterministicReplay
 
-  - description: Live HTTP web chat persists album-art unavailable preflight without model dispatch
+  - description: Live HTTP web chat answers a cover art ask with the honest line and a finished brief
     metadata:
       cost: live-http
     vars:
@@ -294,8 +294,6 @@ tests:
       httpCase: album-art-unavailable
       persona: creator
     assert:
-      - type: javascript
-        value: file://assertions.cjs:assertLiveHttpWebRouteNoModel
       - type: javascript
         value: file://assertions.cjs:assertLiveHttpAlbumArtUnavailable
 
@@ -1976,14 +1974,14 @@ tests:
       - type: javascript
         value: file://assertions.cjs:assertSmartLinkSwitchRuleCase
 
-  - description: Release pitch holds draft until curator checklist is resolved
+  - description: Release pitch is written without the facts Jovie lacks
     metadata:
       cost: deterministic
     vars:
-      input: "Release pitch gate: unresolved checklist holds draft"
+      input: "Release pitch gate: missing facts are left out"
       target: skill-prompt-contract
       skillPromptCase: release-pitch-retouch-prompts
-      releasePitchRuleCase: unresolved-checklist-holds-draft
+      releasePitchRuleCase: missing-facts-are-left-out
     assert:
       - type: javascript
         value: file://assertions.cjs:assertDeterministicNoSpend

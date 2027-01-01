@@ -1,8 +1,11 @@
 import '@/app/globals.css';
+import { projectAgentRoom } from '@jovie/agent-transport-contracts/agent-room';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect, userEvent, within } from 'storybook/test';
+import { RoomComposer } from '@/app/app/(shell)/admin/room/RoomComposer';
 import { AgentRoom } from './AgentRoom';
 import { AgentRoomComposer } from './AgentRoomComposer';
-import { fleetRoomFixtureView } from './fixtures';
+import { FLEET_ROOM_FIXTURE_NOW, fleetRoomFixtureView } from './fixtures';
 
 const meta = {
   title: 'Features/AgentRoom/AgentRoom',
@@ -37,5 +40,36 @@ export const WithComposer: Story = {
         action={async () => ({ status: 'idle' })}
       />
     ),
+  },
+};
+
+const recipients = [
+  { id: 'iris', name: 'Iris', role: 'Design', kind: 'agent', aliases: [] },
+  { id: 'reed', name: 'Reed', role: 'Support', kind: 'agent', aliases: [] },
+] as const;
+
+export const ChooseRecipient: Story = {
+  args: {
+    view: projectAgentRoom(
+      { roomId: 'preview', title: 'Room', agents: recipients },
+      [],
+      FLEET_ROOM_FIXTURE_NOW
+    ),
+    composer: (
+      <RoomComposer
+        agents={recipients}
+        action={async () => ({ status: 'idle' })}
+      />
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const recipient = await canvas.findByRole('combobox', { name: 'To' });
+    recipient.focus();
+    await userEvent.keyboard('{ArrowDown}');
+    const page = within(canvasElement.ownerDocument.body);
+    await expect(
+      await page.findByRole('option', { name: 'Iris' })
+    ).toBeVisible();
   },
 };

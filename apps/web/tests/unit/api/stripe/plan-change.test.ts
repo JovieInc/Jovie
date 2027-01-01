@@ -142,6 +142,34 @@ describe('/api/stripe/plan-change route', () => {
       });
     });
 
+    it('returns the price refusal without contacting the plan service or alerting twice', async () => {
+      const { LockedPriceUnavailable } = await import(
+        '@/lib/billing/price-lock-checkout'
+      );
+      const { POST } = await import('@/app/api/stripe/plan-change/route');
+      mockAuth.mockResolvedValue({ userId: crypto.randomUUID() });
+      mockEnsureStripeCustomer.mockResolvedValue({
+        success: true,
+        customerId: crypto.randomUUID(),
+      });
+      mockGetActiveSubscription.mockResolvedValue({
+        id: crypto.randomUUID(),
+        schedule: null,
+      });
+      mockResolveCheckoutPriceForUser.mockRejectedValueOnce(
+        new LockedPriceUnavailable()
+      );
+      const result = await POST(
+        new NextRequest('http://localhost/api/stripe/plan-change', {
+          method: 'POST',
+          body: JSON.stringify({ priceId: 'current' }),
+        })
+      );
+      expect(result.status).toBe(409);
+      expect((await result.json()).error).toMatch(/locked price/);
+      expect(mockExecutePlanChange).not.toHaveBeenCalled();
+      expect(mockCaptureCriticalError).not.toHaveBeenCalled();
+    });
     it('changes plan immediately when executePlanChange succeeds', async () => {
       mockAuth.mockResolvedValue({ userId: 'user_123' });
       mockEnsureStripeCustomer.mockResolvedValue({

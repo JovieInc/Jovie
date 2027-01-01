@@ -328,10 +328,9 @@ describe('fit-scoring/service.ts', () => {
     });
 
     it('correctly counts DSP platforms', async () => {
-      const mockBreakdown = createMockBreakdown();
       mockCalculateScore.mockReturnValue({
         score: 30,
-        breakdown: mockBreakdown,
+        breakdown: createMockBreakdown(),
       });
 
       setupSelectSequence([
@@ -366,6 +365,7 @@ describe('fit-scoring/service.ts', () => {
       expect(calcInput.dspPlatformCount).toBe(5);
       expect(calcInput.hasAppleMusicId).toBe(true);
       expect(calcInput.hasSoundCloudId).toBe(true);
+      expect(calcInput.hasSoundCloudPro).toBeNull();
     });
   });
 

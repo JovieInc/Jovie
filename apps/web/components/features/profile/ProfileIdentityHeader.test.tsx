@@ -4,7 +4,11 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import type { LegacySocialLink } from '@/types/db';
-import { ProfileIdentityHeader } from './ProfileIdentityHeader';
+import {
+  CompactArtistIdentity,
+  ProfileIdentityHeader,
+} from './ProfileIdentityHeader';
+import { ProfileIllustration } from './ProfileIllustration';
 
 function social(platform: string, url: string): LegacySocialLink {
   return {
@@ -34,6 +38,79 @@ function renderHeader(
 }
 
 describe('ProfileIdentityHeader', () => {
+  it('uses the plain primary link instead of a listening action', () => {
+    renderHeader({ primaryLink: { href: '/support', label: 'Get Help' } });
+    expect(screen.getByRole('link', { name: 'Get Help' })).toHaveAttribute(
+      'href',
+      '/support'
+    );
+    expect(screen.queryByText('Listen')).toBeNull();
+    expect(screen.queryByText('Virtual')).toBeNull();
+  });
+
+  it('reserves the compact slot for native back', () => {
+    vi.stubGlobal('jovieProfileBack', true);
+    try {
+      render(<CompactArtistIdentity name='Mint Orbit' imageUrl={null} />);
+      const slot = screen.getByTestId('profile-compact-artist');
+      expect(slot).toHaveAttribute('inert');
+      expect(slot).toHaveClass('size-11', 'invisible');
+      expect(slot.querySelector('img')).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('shows an illustrated artist name without a profile link', () => {
+    render(
+      <ProfileIllustration value>
+        <ProfileIdentityHeader
+          name='Example'
+          handle='artist'
+          imageUrl={null}
+          profileHref='/artist'
+          listenHref='/artist/listen'
+        />
+      </ProfileIllustration>
+    );
+    expect(screen.getByText('Example').closest('a')).toBeNull();
+  });
+
+  it.each([false, true])(
+    'keeps the phone alert action for subscribed=%s',
+    isSubscribed => {
+      const onGetUpdatesClick = vi.fn();
+      renderHeader({
+        publicPhone: true,
+        isSubscribed,
+        onGetUpdatesClick,
+        name: 'Theodora Vance and the Night Porters',
+        imageUrl: null,
+        isVerified: true,
+      });
+      const button = screen.getByRole('button', {
+        name: isSubscribed ? 'Alerts On' : 'Get Alerts',
+      });
+      fireEvent.click(button);
+      expect(onGetUpdatesClick).toHaveBeenCalledTimes(1);
+      expect(screen.getByTestId('profile-identity-link')).toHaveAttribute(
+        'data-long',
+        'true'
+      );
+      expect(
+        screen.getByTestId('profile-identity-portrait').querySelector('img')
+      ).toBeNull();
+    }
+  );
+
+  it('names the return to top control even when the compact name is hidden', () => {
+    render(<CompactArtistIdentity name='Ivo Lindqvist' imageUrl={null} />);
+    const compact = screen.getByTestId('profile-compact-artist');
+    expect(compact).toHaveClass('size-11');
+    expect(compact).toHaveAccessibleName('Back to top, Ivo Lindqvist');
+    expect(compact.querySelector('a,button')).toBeNull();
+  });
+
   it('renders the portrait, name heading, and jov.ie handle', () => {
     renderHeader();
 
@@ -54,7 +131,31 @@ describe('ProfileIdentityHeader', () => {
     expect(screen.getByTestId('profile-identity-portrait')).toBeInTheDocument();
   });
 
-  it('asks for a 2x source for the 160px desktop portrait while phones keep 80px', () => {
+  it('reuses the portrait for a decorative phone backdrop only while a photo exists', () => {
+    const { unmount } = renderHeader({
+      publicPhone: true,
+      imageUrl: '/avatar.jpg',
+    });
+    const backdrop = screen
+      .getByTestId('profile-identity-header')
+      .querySelector('.profile-phone-backdrop');
+    expect(screen.getByTestId('profile-identity-portrait')).toHaveStyle({
+      width: '120px',
+      height: '120px',
+    });
+    expect(backdrop).toHaveAttribute('aria-hidden', 'true');
+    expect(backdrop).toHaveClass('profile-head-shade');
+    expect(backdrop?.querySelector('img')).toHaveAttribute('alt', '');
+    unmount();
+    renderHeader({ publicPhone: true, imageUrl: null });
+    expect(
+      screen
+        .getByTestId('profile-identity-header')
+        .querySelector('.profile-phone-backdrop')
+    ).toBeNull();
+  });
+
+  it('asks for a 2x source for the 160px desktop portrait and keeps the default 80px thumbnail', () => {
     renderHeader();
     const portrait = screen
       .getByTestId('profile-identity-header')
@@ -163,12 +264,12 @@ describe('ProfileIdentityHeader', () => {
     );
   });
 
-  describe('with fan updates enabled', () => {
-    it('makes Get Updates the only primary action, with no Listen', () => {
+  describe('with fan updates enabled (Get Alerts primary; JOV-6564)', () => {
+    it('makes Get Alerts the fan subscribe primary, with no Listen pill', () => {
       const onGetUpdatesClick = vi.fn();
       renderHeader({ onGetUpdatesClick });
 
-      const primary = screen.getByRole('button', { name: 'Get Updates' });
+      const primary = screen.getByRole('button', { name: 'Get Alerts' });
       expect(primary).toHaveAttribute('data-slot', 'plain-button');
       expect(primary.parentElement).toHaveClass('h-11', 'flex-1');
       const pillFace = primary.parentElement?.querySelector(
@@ -192,7 +293,7 @@ describe('ProfileIdentityHeader', () => {
       // hover tint.
       renderHeader({ onGetUpdatesClick: vi.fn() });
 
-      const primary = screen.getByRole('button', { name: 'Get Updates' });
+      const primary = screen.getByRole('button', { name: 'Get Alerts' });
       expect(primary.className).not.toMatch(/hover:|active:|transition/);
       expect(primary).toHaveClass('absolute', 'inset-0');
       const pillFace = primary.parentElement?.querySelector(
@@ -201,7 +302,7 @@ describe('ProfileIdentityHeader', () => {
       expect(pillFace?.className).toContain('group-hover:bg-interactive-hover');
     });
 
-    it('reads Updates On when the viewer already gets updates, same geometry', () => {
+    it('reads Alerts On when the viewer already gets updates, same geometry', () => {
       const { rerender } = renderHeader({ onGetUpdatesClick: vi.fn() });
       const before = screen.getByTestId('profile-identity-get-updates');
       const beforeClass = before.className;
@@ -218,18 +319,18 @@ describe('ProfileIdentityHeader', () => {
         />
       );
       const after = screen.getByTestId('profile-identity-get-updates');
-      expect(after).toHaveAccessibleName('Updates On');
+      expect(after).toHaveAccessibleName('Alerts On');
       expect(after).toHaveAttribute('data-subscribed', 'true');
       expect(after.className).toBe(beforeClass);
     });
 
-    it('keeps Get Updates and its row height when there is nowhere to listen', () => {
+    it('keeps Get Alerts and its row height when there is nowhere to listen', () => {
       renderHeader({
         onGetUpdatesClick: vi.fn(),
         hasListenDestination: false,
       });
       expect(
-        screen.getByRole('button', { name: 'Get Updates' })
+        screen.getByRole('button', { name: 'Get Alerts' })
       ).toBeInTheDocument();
       expect(screen.queryByTestId('profile-identity-listen')).toBeNull();
       expect(screen.getByTestId('profile-identity-actions')).toHaveClass(
@@ -238,7 +339,7 @@ describe('ProfileIdentityHeader', () => {
     });
   });
 
-  it('keeps Listen primary and hides it without destinations when fans cannot subscribe', () => {
+  it('keeps Listen as the primary pill when fans cannot subscribe (no Get Alerts)', () => {
     const { unmount } = renderHeader();
     expect(screen.queryByTestId('profile-identity-get-updates')).toBeNull();
     expect(screen.getByRole('link', { name: 'Listen' })).toHaveClass('flex-1');
@@ -284,7 +385,7 @@ describe('ProfileIdentityHeader', () => {
 describe('ProfileIdentityHeader states', () => {
   const instagram = social('instagram', 'https://instagram.com/timwhite');
 
-  it('opens the subscribe flow from the Get Updates pill', async () => {
+  it('opens the subscribe flow from the Get Alerts pill', async () => {
     const user = userEvent.setup();
     const onGetUpdatesClick = vi.fn();
     const { container } = renderHeader({
@@ -292,7 +393,7 @@ describe('ProfileIdentityHeader states', () => {
       socialLinks: [instagram],
     });
 
-    await user.click(screen.getByRole('button', { name: 'Get Updates' }));
+    await user.click(screen.getByRole('button', { name: 'Get Alerts' }));
     expect(onGetUpdatesClick).toHaveBeenCalledTimes(1);
     await expectNoA11yViolations(container);
   });

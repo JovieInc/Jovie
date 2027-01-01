@@ -10,6 +10,7 @@ import {
   type AboutFacts,
   buildAboutRoleContent,
 } from '@/lib/profile/person-facts/about';
+import type { ArtistWithSongBio } from '@/lib/profile/song-bio';
 import type { PublicContact } from '@/types/contacts';
 import type { Artist } from '@/types/db';
 import type { PressPhoto } from '@/types/press-photos';
@@ -17,7 +18,7 @@ import { AboutRoleSections } from './AboutRoleSections';
 import { EntityMentionText } from './EntityMentionText';
 
 interface AboutSectionProps {
-  readonly artist: Artist;
+  readonly artist: ArtistWithSongBio;
   readonly genres?: string[] | null;
   readonly pressPhotos?: readonly PressPhoto[];
   readonly allowPhotoDownloads?: boolean;
@@ -125,7 +126,8 @@ export function AboutSection({
   contacts = [],
   aboutFacts,
 }: AboutSectionProps) {
-  const hasBio = Boolean(artist.tagline);
+  const hasBio = Boolean(artist.tagline?.trim());
+  const bio = hasBio ? artist.tagline : artist.song_bio;
   const hasLocation = Boolean(artist.location);
   const hasHometown = Boolean(artist.hometown);
   const hasActiveSince = Boolean(artist.active_since_year);
@@ -144,7 +146,7 @@ export function AboutSection({
   const roleContent = aboutFacts ? buildAboutRoleContent(aboutFacts) : null;
 
   const hasContent =
-    hasBio ||
+    Boolean(bio) ||
     hasMetadata ||
     hasGenres ||
     hasPressPhotos ||
@@ -165,12 +167,12 @@ export function AboutSection({
     <div className='space-y-5'>
       <p className='sr-only'>About {artist.name}</p>
 
-      {hasBio && (
+      {bio && (
         <p className='text-sm font-book leading-relaxed text-on-media/70 whitespace-pre-line'>
-          {bioSegments ? (
+          {hasBio && bioSegments ? (
             <EntityMentionText segments={bioSegments} />
           ) : (
-            artist.tagline
+            bio
           )}
         </p>
       )}
@@ -204,7 +206,7 @@ export function AboutSection({
             return (
               <span
                 key={genre}
-                className='rounded-full border border-(--profile-status-pill-border) bg-(--profile-status-pill-bg) px-3 py-1 text-2xs font-caption capitalize text-(--profile-status-pill-fg)'
+                className='profile-genre rounded-full border border-(--profile-status-pill-border) bg-(--profile-status-pill-bg) px-3 py-1 text-2xs font-caption capitalize text-(--profile-status-pill-fg)'
               >
                 {genre}
               </span>

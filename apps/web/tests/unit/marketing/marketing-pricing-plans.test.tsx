@@ -58,7 +58,7 @@ describe('MarketingPricingPlans', () => {
         'link',
         { name: proClaim.ctaLabel }
       )
-    ).toHaveAttribute('href', '/claim?plan=pro');
+    ).toHaveAttribute('href', '/start?plan=pro&interval=month');
     expect(
       screen.queryByRole('link', { name: 'Start Free Trial' })
     ).not.toBeInTheDocument();

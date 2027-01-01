@@ -1,13 +1,13 @@
 'use client';
 
 import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu';
-import { Check, ChevronRight, Circle } from 'lucide-react';
+import { Check, ChevronRight } from 'lucide-react';
 import * as React from 'react';
 
 import {
-  CHECKBOX_RADIO_ITEM_BASE,
   DROPDOWN_TRANSFORM_ORIGIN,
   dropdownMenuContentClasses,
+  MENU_CHECK_SLOT,
   MENU_ITEM_BASE,
   MENU_ITEM_DESTRUCTIVE,
   MENU_LABEL_BASE,
@@ -176,16 +176,16 @@ const DropdownMenuCheckboxItem = React.forwardRef<
 >(({ className, children, checked, ...props }, ref) => (
   <DropdownMenuPrimitive.CheckboxItem
     ref={ref}
-    className={cn(CHECKBOX_RADIO_ITEM_BASE, className)}
+    className={cn(MENU_ITEM_BASE, className)}
     checked={checked}
     {...props}
   >
-    <span className='absolute start-2 flex h-3 w-3 items-center justify-center'>
+    {children}
+    <span className={MENU_CHECK_SLOT}>
       <DropdownMenuPrimitive.ItemIndicator>
-        <Check className='h-3.5 w-3.5' />
+        <Check aria-hidden='true' />
       </DropdownMenuPrimitive.ItemIndicator>
     </span>
-    {children}
   </DropdownMenuPrimitive.CheckboxItem>
 ));
 DropdownMenuCheckboxItem.displayName =
@@ -197,15 +197,15 @@ const DropdownMenuRadioItem = React.forwardRef<
 >(({ className, children, ...props }, ref) => (
   <DropdownMenuPrimitive.RadioItem
     ref={ref}
-    className={cn(CHECKBOX_RADIO_ITEM_BASE, className)}
+    className={cn(MENU_ITEM_BASE, className)}
     {...props}
   >
-    <span className='absolute start-2 flex h-3 w-3 items-center justify-center'>
+    {children}
+    <span className={MENU_CHECK_SLOT}>
       <DropdownMenuPrimitive.ItemIndicator>
-        <Circle className='h-1.5 w-1.5 fill-current' />
+        <Check aria-hidden='true' />
       </DropdownMenuPrimitive.ItemIndicator>
     </span>
-    {children}
   </DropdownMenuPrimitive.RadioItem>
 ));
 DropdownMenuRadioItem.displayName = DropdownMenuPrimitive.RadioItem.displayName;

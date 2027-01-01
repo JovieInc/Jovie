@@ -73,15 +73,33 @@ describe('ProfileCompactTemplate states', () => {
 
   it('offers one confirmation action across both layouts without navigating away', async () => {
     const user = userEvent.setup();
-    window.history.replaceState({}, '', '/timwhite#confirm-updates=fixture');
-    renderTemplate({ showSubscriptionConfirmedBanner: true });
-    const action = await screen.findByRole('button', { name: 'Confirm' });
+    const post = stubAssignmentFetch(async () => {
+      throw new TypeError('Offline');
+    });
+    const attempts = () =>
+      post.mock.calls.filter(
+        ([url]: unknown[]) => url === '/api/notifications/confirm'
+      );
+    window.history.replaceState({}, '', '/lunarfern#confirm-updates=fixture');
+    renderTemplate({
+      artist: {
+        ...PROFILE_STORY_ARTIST,
+        handle: 'lunarfern',
+        name: 'Lunar Fern',
+      },
+      showSubscriptionConfirmedBanner: true,
+    });
+    const action = await screen.findByRole('button', {
+      name: 'Turn On Alerts',
+    });
+    expect(attempts()).toHaveLength(0);
     expect(window.location.hash).toBe('');
     await user.click(action);
     expect(
-      await screen.findByRole('button', { name: 'Try Again' })
+      await screen.findByRole('button', { name: 'Turn On Alerts' })
     ).toBeVisible();
-    expect(window.location.pathname).toBe('/timwhite');
+    expect(attempts()).toHaveLength(1);
+    expect(window.location.pathname).toBe('/lunarfern');
     await user.click(screen.getByRole('button', { name: 'Dismiss' }));
     window.history.replaceState({}, '', '/');
   });
@@ -105,6 +123,9 @@ describe('ProfileCompactTemplate states', () => {
     unmount();
     renderTemplate({ embeddedPreview: true, showPreviewLabel: false });
     expect(screen.queryByTestId('profile-preview-label')).toBeNull();
+    const surface = screen.getByTestId('profile-compact-surface');
+    expect(surface).toHaveAttribute('data-presentation', 'embedded');
+    expect(surface).not.toHaveAttribute('data-public-phone');
   });
 
   it('never writes its profile URL into the page an embedded preview sits in', async () => {
@@ -129,6 +150,17 @@ describe('ProfileCompactTemplate states', () => {
     });
     const { container } = renderTemplate();
 
+    const chrome = within(screen.getByTestId('profile-top-chrome'));
+    for (const control of [
+      chrome.getByRole('button', { name: 'Menu' }),
+      chrome.getByRole('button', { name: "Share Tim White's profile" }),
+    ]) {
+      expect(control).toHaveClass(
+        'bg-transparent',
+        'border-transparent',
+        'shadow-none'
+      );
+    }
     await user.click(
       await screen.findByRole('button', { name: "Share Tim White's profile" })
     );
@@ -187,10 +219,13 @@ describe('ProfileCompactTemplate states', () => {
       latestRelease: null,
     });
 
-    expect(
-      await screen.findByTestId('profile-compact-surface')
-    ).toBeInTheDocument();
+    const surface = await screen.findByTestId('profile-compact-surface');
+    expect(surface).toBeInTheDocument();
+    expect(within(surface).queryByText(/0 releases/i)).toBeNull();
     expect(screen.queryByText('Never Say A Word')).toBeNull();
+    expect(within(surface).queryByTestId('profile-featured-shelf')).toBeNull();
+    expect(within(surface).queryByRole('button', { name: 'Home' })).toBeNull();
+    expect(within(surface).queryByRole('button', { name: 'Music' })).toBeNull();
     await expectNoA11yViolations(container);
   });
 
@@ -273,11 +308,19 @@ describe('ProfileCompactTemplate states', () => {
     );
   });
 
-  it('has no Release credits pill in the desktop top chrome', async () => {
+  it('offers no credits on the artist page or in its menu', async () => {
     renderTemplate({});
 
-    await screen.findByTestId('profile-compact-surface');
-    expect(screen.queryByTestId('profile-release-credits')).toBeNull();
+    const surface = await screen.findByTestId('profile-compact-surface');
+    // CSS shows one of the two: the tab bar's menu on phones, the header's
+    // from md up. jsdom keeps both, so open the phone one.
+    await userEvent.click(
+      within(
+        surface.querySelector('.profile-tab-strip') as HTMLElement
+      ).getByRole('button', { name: 'Menu' })
+    );
+    await screen.findByRole('button', { name: 'Share Profile' });
+    expect(screen.queryByRole('button', { name: /credits/i })).toBeNull();
   });
 
   it('canonicalizes ?mode=tour to Home when there are no upcoming events (JOV-14241)', async () => {

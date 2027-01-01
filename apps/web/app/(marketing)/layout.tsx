@@ -1,7 +1,6 @@
 import '../(home)/home.css';
 import '../../components/marketing/MarketingSnapRail.css';
 import '../../components/marketing/artist-profile/ArtistProfileLandingPage.css';
-import { MarketingEmailSignup } from '@/components/marketing/MarketingEmailSignup';
 import { ClientProviders } from '@/components/providers/ClientProviders';
 import { PublicPageShell } from '@/components/site/PublicPageShell';
 import { MarketingEnhancements } from '@/features/home/MarketingEnhancements';
@@ -22,7 +21,6 @@ export default async function MarketingLayout({
         className='system-b-marketing overflow-x-clip bg-base text-primary-token'
         canonicalMarketingHeader
         footerVariant='expanded'
-        preFooter={<MarketingEmailSignup />}
       >
         {children}
         <MarketingEnhancements />

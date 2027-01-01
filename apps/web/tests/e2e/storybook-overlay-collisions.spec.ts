@@ -205,8 +205,8 @@ for (const width of [1100, 390]) {
       };
     });
     expect(inset.top).toBeGreaterThanOrEqual(12);
-    expect(inset.left).toBeGreaterThanOrEqual(12);
-    expect(inset.right).toBeGreaterThanOrEqual(12);
+    expect(inset.left).toBeGreaterThanOrEqual(width < 1024 ? 12 : 16);
+    expect(inset.right).toBeGreaterThanOrEqual(width < 1024 ? 12 : 16);
     await page.screenshot({
       path: testInfo.outputPath('library-inspector.png'),
     });
@@ -242,15 +242,14 @@ for (const viewport of [
       const title = element.querySelector('h2')!.getBoundingClientRect();
       return { left: title.left - rail.left, right: rail.right - title.right };
     });
-    // The header's avatar occupies its own column; body surface begins at the
-    // same canonical 12px inset. This catches the original edge-touching header.
+    const edge = viewport.width < 1024 ? 12 : 16;
     const summary = await page.getByTestId('admin-user-summary').boundingBox();
     const bounds = await rail.boundingBox();
-    expect(summary!.x - bounds!.x).toBeGreaterThanOrEqual(12);
-    expect(summary!.x - bounds!.x).toBeLessThanOrEqual(14);
+    expect(summary!.x - bounds!.x).toBeGreaterThanOrEqual(edge);
+    expect(summary!.x - bounds!.x).toBeLessThanOrEqual(edge + 2);
     expect(
       bounds!.x + bounds!.width - summary!.x - summary!.width
-    ).toBeLessThanOrEqual(14);
+    ).toBeLessThanOrEqual(edge + 2);
     // Flat admin rails keep the 12px stack gap on the details section itself.
     // A card ancestor is not part of that surface.
     const details = await page.getByTestId('admin-user-details').boundingBox();
@@ -259,15 +258,15 @@ for (const viewport of [
       11.5
     );
     expect(details!.y - summary!.y - summary!.height).toBeLessThanOrEqual(12.5);
-    expect(inset.left).toBeGreaterThan(12);
-    expect(inset.right).toBeGreaterThanOrEqual(12);
+    expect(inset.left).toBeGreaterThan(edge);
+    expect(inset.right).toBeGreaterThanOrEqual(edge);
     await page.screenshot({ path: testInfo.outputPath('ovie-user-rail.png') });
     // Deliberate-red: remove the shell scrollport's real inset.
     await rail.locator('[data-scroll-strategy="shell"]').evaluate(element => {
       element.style.paddingInline = '0';
     });
     const failed = await page.getByTestId('admin-user-summary').boundingBox();
-    expect(failed!.x - bounds!.x).toBeLessThan(12);
+    expect(failed!.x - bounds!.x).toBeLessThan(edge);
   });
 }
 

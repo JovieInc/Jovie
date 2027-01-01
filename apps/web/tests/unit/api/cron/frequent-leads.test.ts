@@ -1,4 +1,8 @@
+import './frequent-mail.fixture';
+import './frequent-receipt-fake';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { GET as runFrequentCron } from '@/app/api/cron/frequent/route';
+import { remindClaimProofReviews } from '@/lib/claim/claim-proof-reminder.server';
 
 const {
   mockDbExecute,
@@ -101,10 +105,6 @@ vi.mock('@/lib/ovie/summer-card-filing.server', () => ({
 vi.mock('@/lib/claim/claim-proof-reminder.server', () => ({
   remindClaimProofReviews: vi.fn(async () => ({ reminded: 0 })),
 }));
-vi.mock('@/lib/founder-welcome/server', () => ({
-  founderWelcomeJob: vi.fn(async () => ({ filed: 0 })),
-}));
-
 vi.mock(
   '@/lib/connectors/workflows/reconcile-orphaned-approved-actions',
   () => ({
@@ -113,6 +113,7 @@ vi.mock(
 );
 
 vi.mock('@/lib/billing/sync-remediation', () => ({
+  runPaidAccessSweep: async () => ({ fixed: 1, errors: [], truncated: false }),
   runBillingSyncRemediation: mockRunBillingSyncRemediation,
 }));
 
@@ -128,6 +129,10 @@ vi.mock('@/lib/db', () => ({
   withRetry: vi.fn((operation: () => Promise<unknown>) => operation()),
 }));
 
+vi.mock('@/lib/email/subscription-receipt', () => ({
+  auditSubscriptionReceipts: async () => ({}),
+}));
+
 vi.mock('@/lib/email/campaigns/processor', () => ({
   processCampaigns: mockProcessCampaigns,
 }));
@@ -137,6 +142,7 @@ vi.mock('@/lib/env-server', () => ({
 }));
 
 vi.mock('@/lib/error-tracking', () => ({
+  captureWarning: vi.fn(),
   captureError: mockCaptureError,
 }));
 
@@ -200,12 +206,13 @@ vi.mock('@/lib/tracking/forwarding', () => ({
   processPendingEvents: mockProcessPendingEvents,
 }));
 
-vi.mock('@/lib/utils/logger', () => ({
-  logger: {
-    info: vi.fn(),
-    warn: vi.fn(),
-    error: vi.fn(),
-  },
+vi.mock('@/lib/discography/spotify-release-detection', () => ({
+  detectSpotifyReleases: async () => ({
+    attempted: 0,
+    synced: 0,
+    failed: 0,
+    imported: 0,
+  }),
 }));
 
 vi.mock('@/app/api/cron/schedule-release-notifications/route', () => ({
@@ -231,10 +238,14 @@ describe('GET /api/cron/frequent lead qualification', () => {
       },
     ];
     mockUnqualifiedLeadRows.current = [];
-    // The `leads` table mock is the only one with a `status` column; every
-    // other select in the route reads the pipeline settings row.
+    // Keep the lead rows distinct from the support reminder's feedback rows.
     mockDbSelect.mockImplementation(() => ({
       from: vi.fn((table: unknown) => {
+        if (typeof table === 'object' && table !== null && 'message' in table) {
+          return {
+            where: () => ({ orderBy: () => ({ limit: async () => [] }) }),
+          };
+        }
         const limit = vi
           .fn()
           .mockImplementation(async () =>
@@ -336,6 +347,22 @@ describe('GET /api/cron/frequent lead qualification', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllEnvs();
+  });
+
+  it('alerts when the proof reminder pass reports a failure', async () => {
+    const failure = new Error('Reminder delivery failed');
+    vi.mocked(remindClaimProofReviews).mockRejectedValueOnce(failure);
+    const response = await runFrequentCron(
+      new Request('http://localhost/api/cron/frequent', {
+        headers: { Authorization: 'Bearer test-secret' },
+      })
+    );
+    expect(response.status).toBe(207);
+    expect(mockCaptureError).toHaveBeenCalledWith(
+      'Frequent cron: claimProofReminder failed',
+      failure,
+      expect.objectContaining({ subjob: 'claimProofReminder' })
+    );
   });
 
   it('qualifies admin-added leads while discovery is off', async () => {

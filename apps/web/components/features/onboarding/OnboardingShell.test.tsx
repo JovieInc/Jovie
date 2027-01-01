@@ -123,6 +123,9 @@ const STARTED_CONVERSATION = [
   },
 ];
 
+const track = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/analytics', () => ({ track }));
+
 async function openOptions() {
   await vi.waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
   await userEvent.click(
@@ -398,6 +401,10 @@ describe('OnboardingShell status', () => {
     await userEvent.click(
       within(screen.getByRole('banner')).getByRole('button', { name: 'Back' })
     );
+    const nextBack = vi.fn();
+    act(() => chatProps.current?.onBackChange?.(nextBack));
+    await userEvent.click(screen.getByTestId('onboarding-step-back'));
+    expect(nextBack).toHaveBeenCalledOnce();
     expect(back).toHaveBeenCalledOnce();
     act(() => chatProps.current?.onBackChange?.(null));
     expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
@@ -465,18 +472,9 @@ describe('OnboardingShell status', () => {
         initialMessages={nextStepTranscript('waitlist')}
       />
     );
-    expect(claimState.enabled).toBe(false);
-    expect(screen.getByTestId('onboarding-chat')).toHaveAttribute(
-      'data-handoff-status',
-      'waitlist-saved'
-    );
-
-    claimState.value = 'pending';
-    act(() => chatProps.current?.onConversationActivity());
-    expect(claimState.enabled).toBe(true);
-    expect(screen.getByTestId('onboarding-chat')).toHaveAttribute(
-      'data-handoff-status',
-      'pending'
+    expect(screen.queryByTestId('onboarding-chat')).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Checking your address'
     );
   });
 
@@ -487,6 +485,7 @@ describe('OnboardingShell status', () => {
   });
 
   it('keeps a restored owned transcript without a terminal decision quiet until a genuine turn', () => {
+    track.mockClear();
     render(
       <OnboardingShell
         sessionLabel='saved'
@@ -496,6 +495,10 @@ describe('OnboardingShell status', () => {
       />
     );
 
+    expect(track).not.toHaveBeenCalledWith(
+      'onboarding_started',
+      expect.anything()
+    );
     expect(claimState.enabled).toBe(false);
   });
 

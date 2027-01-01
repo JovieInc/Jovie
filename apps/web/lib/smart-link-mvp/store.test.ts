@@ -75,7 +75,7 @@ vi.mock('@/lib/db/legacy-transaction', () => ({
 import {
   createSmartLinkStore,
   findSmartLinkByCode,
-  recordSmartLinkClick,
+  recordSmartLinkArrival,
 } from './store';
 
 const SAMPLE = {
@@ -413,8 +413,8 @@ describe('smart-link-mvp store', () => {
     ).rejects.toThrow('Missing quota month');
   });
 
-  it('records clicks', async () => {
-    await recordSmartLinkClick('abcd2345');
+  it('records legacy page arrivals', async () => {
+    await recordSmartLinkArrival('abcd2345');
     expect(mocks.update).toHaveBeenCalled();
     expect(mocks.updateWhere).toHaveBeenCalled();
   });

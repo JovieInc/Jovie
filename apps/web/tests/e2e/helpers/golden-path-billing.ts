@@ -1,6 +1,7 @@
 import { neon } from '@neondatabase/serverless';
 import { type Browser, expect, type Page } from '@playwright/test';
 import type Stripe from 'stripe';
+import { syntheticBrowser } from '../../../../../scripts/lib/synthetic-browser.cjs';
 import { prepareBetterAuthEmailOtp } from '../../helpers/auth';
 import {
   endPublishedTrial,
@@ -16,6 +17,7 @@ import {
   getRequiredStripeTestContext,
   materializeTestCheckoutCompletion,
   postStripeWebhook,
+  showPendingArtistTerms,
 } from './stripe-helpers';
 
 export interface GoldenPathBillingContext {
@@ -32,8 +34,13 @@ export interface GoldenPathBillingContext {
   readonly spotifyArtistId: string;
 }
 
+export interface PaidJourneyContext extends GoldenPathBillingContext {
+  readonly afterPayment: () => Promise<void>;
+}
+
 /** Continue the claimed-profile journey through Stripe and revoked-session return. */
 export async function completeGoldenPathBillingJourney({
+  afterPayment,
   appUserId,
   betterAuthUserId,
   browser,
@@ -45,7 +52,7 @@ export async function completeGoldenPathBillingJourney({
   page,
   profileId,
   spotifyArtistId,
-}: GoldenPathBillingContext): Promise<void> {
+}: PaidJourneyContext): Promise<void> {
   const sql = neon(databaseUrl);
   const runId = [
     process.env.GITHUB_RUN_ID ?? 'local',
@@ -69,7 +76,8 @@ export async function completeGoldenPathBillingJourney({
   const readJourneyContext = async () => {
     const [context] = await sql`
       SELECT u.active_profile_id AS "activeProfileId",
-             cp.spotify_id AS "spotifyArtistId",
+             cp.spotify_id AS "linkedSpotifyId",
+             cp.settings #>> '{onboarding,selectedSpotifyArtistId}' AS "spotifyArtistId",
              cp.username_normalized AS handle,
              c.user_id AS "conversationUserId",
              c.creator_profile_id AS "conversationProfileId",
@@ -96,6 +104,7 @@ export async function completeGoldenPathBillingJourney({
       conversationProfileId: profileId,
       conversationUserId: appUserId,
       handle,
+      linkedSpotifyId: null,
       spotifyArtistId,
     });
   };
@@ -178,7 +187,9 @@ export async function completeGoldenPathBillingJourney({
       offer_version: 'golden-path-exact-build-v1',
       first_touch: 'anonymous-artist-claim',
     } as const;
+    await showPendingArtistTerms(page);
     const checkout = await createCheckoutSession(page, priceId, {
+      proofTermsShown: true,
       claimId,
       runId: conversationId,
       candidateId: profileId,
@@ -197,7 +208,7 @@ export async function completeGoldenPathBillingJourney({
     expect(createdSession.metadata?.clerk_user_id).toBe(appUserId);
     expect(createdSession.metadata).toMatchObject(checkoutCorrelation);
     expect(createdSession.success_url).toContain(
-      '/app/chat?from=onboarding&panel=profile&upgrade=success'
+      '/billing/success?session_id={CHECKOUT_SESSION_ID}'
     );
     expect(createdSession.cancel_url).toContain(
       '/app/chat?from=onboarding&panel=profile&upgrade=cancel'
@@ -333,9 +344,11 @@ export async function completeGoldenPathBillingJourney({
       stripeSubscriptionId: completed.subscriptionId,
     });
 
-    returningContext = await browser.newContext({
-      baseURL: process.env.BASE_URL ?? 'http://localhost:3250',
-    });
+    returningContext = await browser.newContext(
+      syntheticBrowser({
+        baseURL: process.env.BASE_URL ?? 'http://localhost:3250',
+      })
+    );
     const returningPage = await returningContext.newPage();
     const preparedSignin = await prepareBetterAuthEmailOtp(returningPage, {
       email,
@@ -394,9 +407,7 @@ export async function completeGoldenPathBillingJourney({
       sessionIsTestMode: boolean;
     } | null = null;
     const portalEvidenceDeadline = Date.now() + 30_000;
-    // Portal sessions expose create only. Read the original session's documented
-    // creation event rather than inventing a retrieve API or creating a substitute.
-    // Keep bearer URLs and fixture identity out of poll/assertion diagnostics.
+    // Read the original portal creation event without logging bearer URLs.
     await expect
       .poll(
         async () => {
@@ -475,6 +486,7 @@ export async function completeGoldenPathBillingJourney({
     expect(paidInvoice.livemode).toBe(false);
     expect(paidInvoice.status).toBe('paid');
     expect(paidInvoice.amount_paid).toBeGreaterThan(0);
+    await afterPayment();
 
     const paymentWebhook = createSignedStripeWebhook(
       stripeClient,
@@ -668,10 +680,12 @@ export async function completeGoldenPathBillingJourney({
       RETURNING id
     `;
     expect(revokedSessions.length).toBeGreaterThan(0);
-    revokedContext = await browser.newContext({
-      baseURL: process.env.BASE_URL ?? 'http://localhost:3250',
-      storageState: revokedStorageState,
-    });
+    revokedContext = await browser.newContext(
+      syntheticBrowser({
+        baseURL: process.env.BASE_URL ?? 'http://localhost:3250',
+        storageState: revokedStorageState,
+      })
+    );
     const revokedPage = await revokedContext.newPage();
     for (let attempt = 0; attempt < 2; attempt++) {
       const revokedBilling = await revokedPage.request.get(

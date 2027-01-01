@@ -85,12 +85,16 @@ export function registerProfileTabAdmissionTests() {
   }
 
   test.describe('phone profile tabs swipe', () => {
-    test('Home lights only at the top and swipes walk Music, Events and About', async ({
+    test('Home follows the featured cover and swipes walk Music, Events and About', async ({
       page,
     }) => {
-      await openPhoneProfile(page);
+      await openPhoneProfile(page, '&artist=demo&rail=on&releases=forty');
       await expectLit(page, 'Home');
+      const cover = page.getByTestId('profile-featured-shelf-cover');
       await scrollTo(page, 12);
+      await expect(cover).toBeVisible();
+      await expectLit(page, 'Home');
+      await scrollTo(page, 500);
       await expectLit(page, 'Music');
       await scrollTo(page, 0);
       await expectLit(page, 'Home');
@@ -116,9 +120,11 @@ export function registerProfileTabAdmissionTests() {
     }) => {
       await openPhoneProfile(page);
       await scrollTo(page, 320);
+      const keptScroll = await scrollTop(page);
+      expect(keptScroll).toBeGreaterThan(0);
       const song = page
         .getByTestId('profile-tab-pane-listen')
-        .locator('.profile-release-row')
+        .locator('.profile-song-row')
         .first();
       await expect(song).toBeInViewport();
       const box = await song.boundingBox();
@@ -126,18 +132,18 @@ export function registerProfileTabAdmissionTests() {
       await swipe(page, -200, { y: (box?.y ?? 0) + (box?.height ?? 0) / 2 });
       await expectPane(page, 'tour');
       expect(new URL(page.url()).searchParams.get('mode')).toBe('tour');
-      // A folded header opens the next tab at its own top under the tabs.
+      // The next pane rests below the 28px gap under the folded tabs.
       const strip = await page
         .locator('.profile-tab-strip')
         .evaluate(element => element.getBoundingClientRect().bottom);
       const paneTop = await page
         .getByTestId('profile-tab-pane-tour')
         .evaluate(element => element.getBoundingClientRect().top);
-      expect(Math.abs(paneTop - strip)).toBeLessThanOrEqual(2);
+      expect(Math.abs(paneTop - strip - 28)).toBeLessThanOrEqual(2);
 
       await swipe(page, 200);
       await expectPane(page, 'listen');
-      expect(await scrollTop(page)).toBe(320);
+      expect(await scrollTop(page)).toBe(keptScroll);
     });
 
     test('short drags spring back, flicks move one tab, and the screen edge is left alone', async ({

@@ -10,6 +10,6 @@
   ],
   "waivers": {
     "offline": "The section has no distinct offline UI: a failed billing fetch renders the same Billing unavailable panel shown in the ErrorUnavailable story.",
-    "permission-denied": "Billing has no permission gate; every signed-in owner sees their own billing. The detector matched the words plan and upgrade, and a free account sees Compare plans in the base stories."
+    "permission-denied": "Billing has no permission gate; every signed-in owner sees their own billing. The detector matched the words plan and upgrade, and a free account sees Get Pro in the base stories."
   }
 }

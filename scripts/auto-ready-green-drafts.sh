@@ -45,12 +45,12 @@ upsert_status_comment() {  # upsert_status_comment <num> <body>
 }
 
 read_state() {  # read_state <num>
-  local n="$1" state_json head suites
+  local n="$1" state_json head suites evidence
   local owner="${REPO%%/*}"
   local name="${REPO#*/}"
   [[ -n "$owner" && -n "$name" && "$owner" != "$name" ]]
   state_json="$(gh_retry api graphql \
-    -f query='query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){isDraft headRefOid headRefName baseRefName body title author{__typename login} state mergeable mergeStateStatus reviewDecision labels(first:100){nodes{name}} timelineItems(last:50,itemTypes:[CONVERT_TO_DRAFT_EVENT,HEAD_REF_FORCE_PUSHED_EVENT]){nodes{__typename ... on ConvertToDraftEvent{createdAt} ... on HeadRefForcePushedEvent{createdAt}}}}}}' \
+    -f query='query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){isDraft headRefOid headRefName baseRefName body title author{__typename login} state mergeable mergeStateStatus reviewDecision labels(first:100){nodes{name}} timelineItems(last:50,itemTypes:[CONVERT_TO_DRAFT_EVENT,HEAD_REF_FORCE_PUSHED_EVENT]){nodes{__typename ... on ConvertToDraftEvent{createdAt actor{__typename login}} ... on HeadRefForcePushedEvent{createdAt}}} capEvents:timelineItems(last:30,itemTypes:[LABELED_EVENT]){nodes{... on LabeledEvent{createdAt actor{__typename login} label{name}}}}}}}' \
     -f owner="$owner" \
     -f name="$name" \
     -F number="$n" \
@@ -74,6 +74,8 @@ read_state() {  # read_state <num>
       mergeStateStatus: .mergeStateStatus,
       reviewDecision: (.reviewDecision // ""),
       parkedAt: ([.timelineItems.nodes[]? | select(.__typename == "ConvertToDraftEvent") | .createdAt] | max),
+      parkedBy: ([.timelineItems.nodes[]? | select(.__typename == "ConvertToDraftEvent") | .actor] | last),
+      capEvent: ([.capEvents.nodes[]? | select(.label.name == "open-pr-cap")] | last),
       # Commit dates do not describe when source reached this branch.
       parkedDraft: (
         ([.timelineItems.nodes[]? | select(.__typename == "ConvertToDraftEvent") | .createdAt] | max) as $parked
@@ -86,30 +88,43 @@ read_state() {  # read_state <num>
     if [[ "$head" =~ ^[0-9a-f]{40}$ ]]; then
       # One extra read only for a converted draft. Partial/failed reads retain
       # its park; neither an old rerun nor a future commit clock releases it.
-      suites="$(node "$SCRIPT_DIR/../packages/api-client/cli.ts" gh --priority merge -- api "repos/$REPO/commits/$head/check-suites?per_page=100" 2>/dev/null)" || suites=null
-      jq -e 'type == "object"' <<<"$suites" >/dev/null 2>&1 || suites=null
-      node "$CLASSIFY_LIB" push-evidence <<<"$(jq -nc \
-        --argjson state "$state_json" --argjson suites "$suites" \
-        --arg repository "$REPO" --argjson prNumber "$n" \
-        '{state:$state,suites:$suites,repository:$repository,prNumber:$prNumber}')"
+      if ! suites="$(node "$SCRIPT_DIR/../packages/api-client/cli.ts" gh --priority merge -- api "repos/$REPO/commits/$head/check-suites?per_page=100")" \
+        || ! jq -e 'type == "object"' <<<"$suites" >/dev/null 2>&1; then
+        echo "    !! could not read check suites for #$n; keeping its park" >&2
+        suites=null
+      fi
+      # A busy head's suites outgrow one command argument, so jq reads both
+      # documents from stdin (JOV-18087). Node gets a here-string, which bash
+      # backs with a file: readFileSync(0) can crash on a pipe this large.
+      evidence="$(printf '%s\n' "$state_json" "$suites" \
+        | jq -sc --arg repository "$REPO" --argjson prNumber "$n" \
+          '{state:.[0],suites:.[1],repository:$repository,prNumber:$prNumber}')" || return 1
+      node "$CLASSIFY_LIB" push-evidence <<<"$evidence"
       return
     fi
   fi
   printf '%s\n' "$state_json"
 }
 
-read_checks() {  # read_checks <num>
-  local n="$1"
+read_checks() {
+  local n="$1" head="$2"
   local raw_file err_file
   raw_file="$(mktemp)"
   err_file="$(mktemp)"
   # `gh pr checks` exits 8 when checks are pending, even with valid JSON.
   if gh_retry pr checks "$n" -R "$REPO" \
-    --json name,bucket,state,workflow,description,startedAt,completedAt \
+    --json name,bucket,state,workflow,description,startedAt,completedAt,link \
     >"$raw_file" 2>"$err_file" \
     || jq -e 'type == "array"' "$raw_file" >/dev/null 2>&1; then
     if jq -e 'type == "array"' "$raw_file" >/dev/null 2>&1; then
-      cat "$raw_file"
+      if jq -e 'any(.[]; .name == "Migration Guard" and .workflow == "Source Validation" and .state == "SKIPPED")' "$raw_file" >/dev/null; then
+        node "$SCRIPT_DIR/lib/auto-ready-source-checks.mjs" "$REPO" "$n" "$head" <"$raw_file" || {
+          rm -f "$raw_file" "$err_file"
+          return 1
+        }
+      else
+        cat "$raw_file"
+      fi
       rm -f "$raw_file" "$err_file"
       return 0
     fi
@@ -120,13 +135,11 @@ read_checks() {  # read_checks <num>
 }
 
 classify_live() {  # classify_live <num> <json> <checks-json> [expected-head]
-  local n="$1" state_json="$2" checks_json="$3" expected_head="${4:-}"
-  jq -nc \
+  local n="$1" state_json="$2" checks_json="$3" expected_head="${4:-}" input
+  input="$(printf '%s\n' "$state_json" "$checks_json" | jq -sc \
     --argjson prNumber "$n" \
-    --argjson state "$state_json" \
-    --argjson checks "$checks_json" \
     --arg expectedHead "$expected_head" \
-    '{
+    '.[0] as $state | .[1] as $checks | {
       prNumber: $prNumber,
       state: $state.state,
       draft: $state.draft,
@@ -143,7 +156,8 @@ classify_live() {  # classify_live <num> <json> <checks-json> [expected-head]
       body: $state.body,
       authorLogin: $state.authorLogin,
       checks: $checks
-    }' | node "$CLASSIFY_LIB" classify
+    }')" && node "$CLASSIFY_LIB" classify <<<"$input" && return
+  echo '{"eligible":false,"reason":"could not read the PR state or checks"}'
 }
 
 # GitHub computes mergeability lazily: the first read after a push or base
@@ -195,7 +209,7 @@ undraft_if_eligible() {  # undraft_if_eligible <num> [expected-head]
   fi
 
   local before checks verdict before_mutation
-  if ! before="$(read_settled_state "$n" 2>/dev/null)"; then
+  if ! before="$(read_settled_state "$n")"; then
     echo "    #$n skip: could not read live PR state; leaving PR unchanged"
     return 0
   fi
@@ -208,7 +222,7 @@ undraft_if_eligible() {  # undraft_if_eligible <num> [expected-head]
     echo "    #$n skip: green-source $(jq -r '.reason' <<<"$verdict"); leaving PR unchanged"
     return 0
   fi
-  if ! checks="$(read_checks "$n")"; then
+  if ! checks="$(read_checks "$n" "$expected_head")"; then
     echo "    #$n skip: required check status unavailable; leaving PR unchanged"
     return 0
   fi
@@ -218,11 +232,11 @@ undraft_if_eligible() {  # undraft_if_eligible <num> [expected-head]
     return 0
   fi
 
-  if ! before_mutation="$(read_state "$n" 2>/dev/null)"; then
+  if ! before_mutation="$(read_state "$n")"; then
     echo "    #$n skip: could not re-read live PR state before mutation; leaving PR unchanged"
     return 0
   fi
-  if ! checks="$(read_checks "$n")"; then
+  if ! checks="$(read_checks "$n" "$expected_head")"; then
     echo "    #$n skip: required check status raced before mutation; leaving PR unchanged"
     return 0
   fi

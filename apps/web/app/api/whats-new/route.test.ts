@@ -144,7 +144,7 @@ it('preserves the daily text when the published source is unavailable', async ()
   expect(prompt.title).toBe('Profile links are one tap');
   expect(prompt.hero).toBeNull();
 });
-it('projects the actual published hero and exact post destination into the daily API', async () => {
+it('projects the approved fallback and exact post destination into the daily API', async () => {
   m.auth.mockResolvedValue({ userId: 'user-1' });
   m.getLatestDailyPost.mockResolvedValue(POST_ROW);
   m.isPostDismissed.mockResolvedValue(false);
@@ -180,7 +180,7 @@ it('projects the actual published hero and exact post destination into the daily
   expect(prompt.hero).toMatchObject({
     postId: '2026-10-02',
     kind: 'image',
-    src: '/images/hero/changelog-version.webp',
+    src: '/images/changelog/sidebar-announcement.webp',
   });
   expect(prompt.changelogUrl).toBe('https://jov.ie/changelog/2026-10-02');
 });

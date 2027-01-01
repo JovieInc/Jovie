@@ -9,9 +9,7 @@ export const DEFAULT_SITE_CHROME: SiteChrome = {
       { id: 'product', label: 'Product', href: '/product' },
       { id: 'pricing', label: 'Pricing', href: '/pricing' },
     ],
-    customers: [
-      { id: 'artists', label: 'Artists', href: '/solutions/artists' },
-    ],
+    customers: [{ id: 'artists', label: 'Artists', href: '/artist-profiles' }],
   },
   footer: {
     columns: [
@@ -20,7 +18,6 @@ export const DEFAULT_SITE_CHROME: SiteChrome = {
         title: 'Product',
         links: [
           { id: 'smart-links', label: 'Smart links', href: '/smart-links' },
-          { id: 'pre-save', label: 'Pre-save', href: '/product/pre-save' },
           {
             id: 'link-analytics',
             label: 'Link analytics',

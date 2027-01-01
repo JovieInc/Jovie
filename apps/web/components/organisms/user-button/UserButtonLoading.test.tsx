@@ -112,7 +112,7 @@ it('takes keyboard focus as one footer account button named by its status', asyn
   );
   await userEvent.tab();
   const trigger = screen.getByRole('button', {
-    name: 'Saving · Open user menu',
+    name: 'Saving · Open user menu · T',
   });
   expect(trigger).toHaveFocus();
   expect(trigger).toHaveAttribute('data-communicating', 'true');

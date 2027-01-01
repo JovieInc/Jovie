@@ -1,17 +1,8 @@
 /**
- * `seo:certify` sweep (JOV-7249): every public route in MARKETING_ROUTE_MANIFEST
- * runs the page-certification audits (technical, agentic, copy) plus the GEO
- * checks against its rendered HTML, and emits:
- *
- * - `jovie.certification/v1` review packets (seo.* receipts on the
- *   invariant_evaluation tier, digest-bound to the checks they report), and
- * - `jovie.factory-receipt/v1` stage receipts for the `seo-agent` stage, with
- *   `passed` set only through applyStagePassedBit.
- *
- * Failures ratchet against lib/seo/seo-certify-baseline.json (loaded by
- * scripts/seo-certify.ts): existing debt never fails
- * the sweep, a new (route, check) failure does, and fixed debt must be removed
- * from the baseline so it cannot silently come back.
+ * Audit rendered marketing routes for technical SEO, agent readiness, copy and GEO (JOV-7249).
+ * Emit digest-bound jovie.certification/v1 review packets and jovie.factory-receipt/v1
+ * seo-agent stage receipts. Only applyStagePassedBit sets the stage result.
+ * scripts/seo-certify.ts rejects new failures and stale entries in seo-certify-baseline.json.
  */
 import { createHash } from 'node:crypto';
 import { findForbiddenTerms } from '@/data/marketing/factory/pageRecord';
@@ -59,6 +50,11 @@ import {
   type SeoPageCertification,
   toCertificationReceipts,
 } from '@/lib/seo/page-certification';
+import {
+  engineeringRedirectCheck,
+  missingSourceCheck,
+  responseCertification,
+} from '@/lib/seo/seo-certify-response';
 import { isSitemapIndexableMarketingRoute } from '@/lib/seo/sitemap-publication';
 
 export const SEO_CERTIFY_SITE_ORIGIN = 'https://jov.ie';
@@ -72,6 +68,7 @@ export interface SeoSweepTarget {
   readonly manifestUrl: string;
   readonly recipeId: string | undefined;
   readonly inSitemap: boolean;
+  readonly requiresNoindex?: boolean;
   readonly family: GeoPageFamily;
   /** Per-record contract when the path is a routed page record (JOV-7283). */
   readonly recordContract?: PageRecordPageContract;
@@ -117,6 +114,7 @@ export function sweepTargets(
         manifestUrl: entry.url,
         recipeId: entry.recipeId,
         inSitemap: isSitemapIndexableMarketingRoute(entry),
+        ...(entry.noindex ? { requiresNoindex: true } : {}),
         family: geoFamilyFor(pathname, entry.recipeId),
         ...(recordContract ? { recordContract } : {}),
       });
@@ -180,6 +178,7 @@ export interface SeoSweepPage {
   /** Rendered HTML, or null when the source had no page for the route. */
   readonly html: string | null;
   readonly status: number;
+  readonly location?: string | null;
   /** Where the HTML came from (build output path or URL), for receipt refs. */
   readonly source: string;
 }
@@ -211,24 +210,6 @@ export interface SeoSweepInput {
 
 export function sha256(value: string): string {
   return `sha256:${createHash('sha256').update(value).digest('hex')}`;
-}
-
-function missingSource(page: SeoSweepPage, siteOrigin: string) {
-  const check: SeoCheck = {
-    dimension: 'technical',
-    id: 'html-source',
-    status: 'failed',
-    summary: `no rendered HTML at ${page.source}`,
-    remediation:
-      'Prerender the route (generateStaticParams / static metadata) or sweep a running server with --base-url.',
-  };
-  return {
-    url: new URL(page.target.pathname, siteOrigin).toString(),
-    pathname: page.target.pathname,
-    surface: 'marketing' as const,
-    passed: false,
-    checks: [check],
-  } satisfies SeoPageCertification;
 }
 
 function llmsListsPath(
@@ -270,12 +251,10 @@ function finalizeResult(
   certification: SeoPageCertification,
   artifact: Record<string, unknown>,
   input: SeoSweepInput,
-  /** Site-file pseudo-routes are not shaped like pages; skip the page schema. */
-  pageArtifact = true
+  kind: 'page' | 'redirect' | 'site-file' = 'page'
 ): SeoSweepRouteResult {
-  const parsedArtifact = pageArtifact
-    ? FactorySeoAgentSchema.safeParse(artifact)
-    : null;
+  const parsedArtifact =
+    kind === 'page' ? FactorySeoAgentSchema.safeParse(artifact) : null;
   const schemaIssues =
     parsedArtifact === null || parsedArtifact.success
       ? []
@@ -329,7 +308,7 @@ function finalizeResult(
     contract: JOVIE_CERTIFICATION_CONTRACT,
     subject: {
       id: `marketing-route:${target.pathname}`,
-      kind: pageArtifact ? 'marketing-route' : 'site-file',
+      kind: kind === 'site-file' ? 'site-file' : 'marketing-route',
       title: target.pathname,
     },
     source: input.sourceSha
@@ -407,11 +386,28 @@ export function certifySweep(input: SeoSweepInput): SeoSweepRouteResult[] {
     let certification: SeoPageCertification;
     let artifact: Record<string, unknown> = { pageId: target.pathname };
     if (page.html === null) {
-      certification = missingSource(page, siteOrigin);
+      certification = responseCertification(url, missingSourceCheck(page));
     } else {
+      const redirectCheck = engineeringRedirectCheck(page, siteOrigin);
+      if (redirectCheck && page.status === 307) {
+        const redirect = { status: page.status, location: page.location };
+        return finalizeResult(
+          target,
+          page.source,
+          JSON.stringify(redirect),
+          responseCertification(url, redirectCheck),
+          { pageId: target.pathname, ...redirect },
+          input,
+          'redirect'
+        );
+      }
       const base = certifyPage(
         { url, status: page.status, html: page.html },
-        { siteOrigin, inSitemap: target.inSitemap }
+        {
+          siteOrigin,
+          inSitemap: target.inSitemap,
+          requiresNoindex: target.requiresNoindex === true,
+        }
       );
       const head = heads.get(target.pathname) as ExtractedSeoHead;
       const geoContext = {
@@ -431,8 +427,9 @@ export function certifySweep(input: SeoSweepInput): SeoSweepRouteResult[] {
             ]
           : [];
       const cohortCheck = cohortFindings.get(target.pathname);
-      const checks = [
+      const checks: SeoCheck[] = [
         ...base.checks,
+        ...(redirectCheck ? [redirectCheck] : []),
         ...geoChecks,
         ...(cohortCheck ? [cohortCheck] : []),
         ...(target.recordContract
@@ -486,7 +483,7 @@ export function certifySweep(input: SeoSweepInput): SeoSweepRouteResult[] {
         },
         { pageId: target.pathname, scope: 'site' },
         input,
-        false
+        'site-file'
       )
     );
   }
@@ -507,7 +504,7 @@ export function certifySweep(input: SeoSweepInput): SeoSweepRouteResult[] {
         },
         { pageId: target.pathname, scope: 'site' },
         input,
-        false
+        'site-file'
       )
     );
   }

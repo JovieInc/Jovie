@@ -45,10 +45,10 @@ const summary: ExtensionSummaryResponse = {
   status: 'ready',
   context: {
     pageKind: 'release',
-    host: 'distrokid.com',
-    url: 'https://distrokid.com/new-release',
+    host: 'workstation.awal.com',
+    url: 'https://workstation.awal.com/new-release',
     title: 'New release',
-    statusLabel: 'DistroKid Release Form',
+    statusLabel: 'AWAL Project Form',
   },
   shellCopy: {
     title: 'Release Metadata Is Ready',
@@ -62,7 +62,7 @@ const summary: ExtensionSummaryResponse = {
 const prod = {
   origin: 'https://jov.ie',
   subject: summary.subject,
-  tabUrl: 'https://distrokid.com/new-release',
+  tabUrl: 'https://workstation.awal.com/new-release',
 };
 const staging = { ...prod, origin: 'https://staging.jov.ie' };
 

@@ -4,8 +4,10 @@ import {
   DEMO_ARTIST_PUBLIC_RELEASES,
   INTERNAL_DJ_DEMO_PERSONA,
 } from '@/lib/demo-personas';
+import type { TourDateViewModel } from '@/lib/tour-dates/types';
 import type { Artist, LegacySocialLink } from '@/types/db';
 import { DemoClientProviders } from './DemoClientProviders';
+import { TIMESTAMP } from './demo-release-record';
 
 /** Extracted accent for the demo artist avatar, as authored [r, g, b]. */
 const DEMO_PUBLIC_ACCENT_RGB = [207, 130, 76] as const;
@@ -105,6 +107,22 @@ export const DEMO_PUBLIC_SOCIAL_LINKS: readonly LegacySocialLink[] = [
     : []),
 ] as const;
 
+/** Ivo's coming shows, so the public demo profile offers Events (JOV-14241). */
+export const DEMO_PUBLIC_TOUR_DATES: readonly TourDateViewModel[] =
+  INTERNAL_DJ_DEMO_PERSONA.tourDates.map(
+    (tourDate): TourDateViewModel => ({
+      ...tourDate,
+      id: tourDate.externalId,
+      profileId: DEMO_PUBLIC_ARTIST.id,
+      eventType: 'tour',
+      confirmationStatus: 'confirmed',
+      reviewedAt: null,
+      lastSyncedAt: null,
+      createdAt: TIMESTAMP.toISOString(),
+      updatedAt: TIMESTAMP.toISOString(),
+    })
+  );
+
 export function DemoPublicProfileSurface() {
   return (
     <DemoClientProviders>
@@ -121,6 +139,7 @@ export function DemoPublicProfileSurface() {
           showFooter
           showSubscriptionConfirmedBanner={false}
           genres={DEMO_PUBLIC_PROFILE.genres}
+          tourDates={[...DEMO_PUBLIC_TOUR_DATES]}
         />
       </div>
     </DemoClientProviders>

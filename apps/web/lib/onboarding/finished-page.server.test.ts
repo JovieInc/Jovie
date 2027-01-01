@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock('server-only', () => ({}));
 vi.mock('@/app/app/(shell)/dashboard/actions', () => ({
-  getDashboardData: mocks.dashboard,
+  getDashboardDataFresh: mocks.dashboard,
 }));
 vi.mock('@/lib/claim/checkout-claim-state.server', () => ({
   readCheckoutClaimState: mocks.claimState,
@@ -38,6 +38,35 @@ describe('loadFinishedPage', () => {
       preview: DEMO_UPGRADE_PREVIEW,
       live: true,
     });
+  });
+
+  it('uses the saved songs shown at checkout while the import catches up', async () => {
+    const release = {
+      id: 'song1',
+      title: 'Night Ferry',
+      releaseType: 'single',
+      releaseDate: '2026-01-02',
+      artworkUrl: null,
+      spotifyUrl: 'https://open.spotify.com/album/song1',
+    };
+    const profile = {
+      ...PUBLISHED,
+      id: 'profile',
+      username: 'ivo',
+      displayName: 'Ivo',
+      settings: {
+        onboarding: { catalogPreview: { total: 1, releases: [release] } },
+      },
+    };
+    mocks.dashboard.mockResolvedValue({ selectedProfile: profile });
+    mocks.preview.mockResolvedValueOnce({
+      artist: profile,
+      releases: [],
+    });
+    const result = await loadFinishedPage('app-user');
+    expect(result?.preview.releases).toEqual([
+      expect.objectContaining({ title: release.title, artistNames: ['Ivo'] }),
+    ]);
   });
 
   it('is not live while we still have to confirm who they are', async () => {
