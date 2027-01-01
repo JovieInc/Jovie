@@ -43,16 +43,6 @@ import {
 } from './factory-ratchet-serialize.mjs';
 
 export {
-  checkHeartbeatSla,
-  loadSlaRegistry,
-  loopsMissingSla,
-  metricsMissingSla,
-  REQUIRED_SUBJECTS,
-  SLA_PATH,
-  SLA_SCHEMA,
-  validateSlaRegistry,
-} from './factory-heartbeat-sla.mjs';
-export {
   checkHarnessLockIn,
   namedMetricSeeds,
 } from './factory-ratchet-named.mjs';
@@ -78,6 +68,16 @@ export {
   serializeEmit,
   serializeRegistry,
 } from './factory-ratchet-serialize.mjs';
+export {
+  checkHeartbeatSla,
+  loadSlaRegistry,
+  loopsMissingSla,
+  metricsMissingSla,
+  REQUIRED_SUBJECTS,
+  SLA_PATH,
+  SLA_SCHEMA,
+  validateSlaRegistry,
+} from './factory-ratchet-sla.mjs';
 
 const DIRECTIONS = new Set(['higher', 'lower']);
 const KINDS = new Set([
