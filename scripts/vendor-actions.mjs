@@ -14,6 +14,9 @@
 //   node scripts/vendor-actions.mjs --check-remote-pins
 //     live GitHub lookup of every workflow `owner/repo@40-char-sha`. Fails on
 //     422/404 (the Workflow Load Guard "No commit found for SHA" class).
+//     Client deferrals and HTTP 429/503 exit 75 (`github-quota-deferred`),
+//     never as a pin-existence verdict. Authenticated 403 (org IP allow lists)
+//     may retry once through the shared anonymous GitHub client.
 //   node scripts/vendor-actions.mjs --refresh <dir> [--sha <sha>]
 //     re-fetch <dir>'s repo at the workflows' pinned SHA (or --sha), copy the
 //     manifest's file list, rewrite hashes and synchronize declared pin
@@ -36,6 +39,10 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path, { dirname, join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import {
+  EX_TEMPFAIL,
+  QUOTA_DEFERRED_MARKER,
+} from './lib/github-rate-limit.mjs';
 
 export const VENDOR_ROOT = '.github/actions/vendor';
 export const MANIFEST_SCHEMA = 'jovie-vendored-actions/v1';
@@ -127,8 +134,14 @@ export function loadManifest(repoRoot) {
 
 /** Workflow Load Guard dies on these GitHub commit-lookup statuses. */
 export const UNRESOLVABLE_ACTION_SHA_HTTP = new Set([404, 422]);
+export { EX_TEMPFAIL };
+
 const GH_TS = new URL('../packages/api-client/gh.ts', import.meta.url).href;
 const GITHUB_TS = new URL('../packages/api-client/github.ts', import.meta.url)
+  .href;
+const CLIENT_TS = new URL('../packages/api-client/client.ts', import.meta.url)
+  .href;
+const STORE_TS = new URL('../packages/api-client/store.ts', import.meta.url)
   .href;
 
 /** Every SHA each `owner/repo` is pinned to across workflows and actions. */
@@ -177,30 +190,88 @@ async function defaultRunGh(args, options) {
   return runGh(args, options);
 }
 
+export function isDeferredGhResult(result) {
+  return (
+    result?.deferred === true ||
+    (result?.status ?? result?.code) === EX_TEMPFAIL
+  );
+}
+
+/** 404/422 are pin existence; 75/429/503/0 are infrastructure. */
+export function pinLookupKind(status) {
+  if (status === 200) return 'ok';
+  if (UNRESOLVABLE_ACTION_SHA_HTTP.has(status)) return 'unresolvable';
+  if (
+    status === EX_TEMPFAIL ||
+    status === 429 ||
+    status === 503 ||
+    status === 0
+  )
+    return 'deferred';
+  return 'lookup-failed';
+}
+
+export function unresolvablePinProblems(problems) {
+  return problems.filter(problem =>
+    problem.includes('unresolvable action SHA')
+  );
+}
+
+export function remotePinCheckExit(problems) {
+  if (unresolvablePinProblems(problems).length) return 1;
+  if (problems.length) return EX_TEMPFAIL;
+  return 0;
+}
+
+async function defaultPublicGitHubClient(options = {}) {
+  const { createApiClient } = await import(CLIENT_TS);
+  const { hashCredential } = await import(STORE_TS);
+  return createApiClient({
+    provider: 'github',
+    credential: hashCredential('github', ''),
+    fetch: options.fetchImpl ?? fetch,
+  });
+}
+
 /**
- * Unauthenticated public commit lookup. Authenticated `runGh` 403s on orgs
- * with IP allow lists (aquasecurity/trivy-action); anonymous REST still 200s.
- * 404/422 never use this path.
+ * Unauthenticated public commit lookup through the shared client with its
+ * own budget identity. Authenticated `runGh` 403s on orgs with IP allow
+ * lists (aquasecurity/trivy-action); anonymous REST still 200s. 404/422
+ * never use this path. Shed/quota from the client is EX_TEMPFAIL, not a
+ * second raw fetch.
  * @param {string} repo
  * @param {string} sha
- * @param {{ fetchImpl?: (url: string, init?: object) => Promise<{ status: number }> }} [options]
+ * @param {{
+ *   client?: { request: (opts: object) => Promise<{ status: number }> },
+ *   fetchImpl?: typeof fetch,
+ * }} [options]
  */
 export async function lookupPublicActionCommit(repo, sha, options = {}) {
-  const fetchImpl = options.fetchImpl ?? fetch;
   const { GITHUB_API } = await import(GITHUB_TS);
-  const res = await fetchImpl(`${GITHUB_API}/repos/${repo}/commits/${sha}`, {
-    headers: {
-      Accept: 'application/vnd.github+json',
-      'User-Agent': 'jovie-vendor-actions',
-    },
-  });
-  return res.status;
+  const client = options.client ?? (await defaultPublicGitHubClient(options));
+  try {
+    const res = await client.request({
+      url: `${GITHUB_API}/repos/${repo}/commits/${sha}`,
+      method: 'GET',
+      priority: 'default',
+      headers: {
+        Accept: 'application/vnd.github+json',
+        'User-Agent': 'jovie-vendor-actions',
+      },
+    });
+    return res.status;
+  } catch (error) {
+    if (error?.exitCode === EX_TEMPFAIL) return EX_TEMPFAIL;
+    throw error;
+  }
 }
 
 /**
  * Same lookup Tim used to confirm the download-artifact pin, via runGh on
- * repos/<owner>/<repo>/commits/<sha>. 404/422 are the
- * Workflow Load Guard class and do not fall back.
+ * repos/<owner>/<repo>/commits/<sha>. 404/422 are the Workflow Load Guard
+ * class and do not fall back. Client deferrals and HTTP 429/503 return
+ * without a second call. Only authenticated 403 (IP allow list) uses the
+ * anonymous shared client.
  * @param {string} repo
  * @param {string} sha
  * @param {{
@@ -209,17 +280,21 @@ export async function lookupPublicActionCommit(repo, sha, options = {}) {
  *     status?: number,
  *     stdout?: string,
  *     stderr?: string,
+ *     deferred?: boolean,
  *   }>,
- *   fetchImpl?: (url: string, init?: object) => Promise<{ status: number }>,
+ *   client?: { request: (opts: object) => Promise<{ status: number }> },
+ *   fetchImpl?: typeof fetch,
  * }} [options]
  */
 export async function lookupActionCommitGh(repo, sha, options = {}) {
   const run = options.run ?? defaultRunGh;
   const first = await run(commitApiArgs(repo, sha), { priority: 'default' });
+  if (isDeferredGhResult(first)) return EX_TEMPFAIL;
   const ghStatus = githubCommitHttpStatus(first);
   if (ghStatus === 200 || UNRESOLVABLE_ACTION_SHA_HTTP.has(ghStatus))
     return ghStatus;
-  return lookupPublicActionCommit(repo, sha, options);
+  if (ghStatus === 403) return lookupPublicActionCommit(repo, sha, options);
+  return ghStatus;
 }
 
 /** @deprecated use lookupActionCommitGh */
@@ -394,8 +469,13 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     process.exit(problems.length ? 1 : 0);
   } else if (argv[0] === '--check-remote-pins') {
     const problems = await unresolvableActionPins(workflowPins(repoRoot));
-    for (const problem of problems) console.error(`::error::${problem}`);
-    process.exit(problems.length ? 1 : 0);
+    const exit = remotePinCheckExit(problems);
+    const log =
+      exit === EX_TEMPFAIL
+        ? line => console.error(`::warning::${QUOTA_DEFERRED_MARKER}: ${line}`)
+        : line => console.error(`::error::${line}`);
+    for (const problem of problems) log(problem);
+    process.exit(exit);
   } else if (argv[0] === '--refresh' && argv[1]) {
     const shaIndex = argv.indexOf('--sha');
     refresh(repoRoot, argv[1], shaIndex > 0 ? argv[shaIndex + 1] : undefined);
