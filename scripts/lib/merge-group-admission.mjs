@@ -340,9 +340,9 @@ export function normalizeLiveQueueEntriesPage(
     if (!LIVE_QUEUE_ENTRY_STATES.has(state)) {
       fail(`live merge queue state for PR #${prNumber} is unrecognized`);
     }
-    if (node?.pullRequest?.baseRefName !== branch) {
-      fail(`live merge queue base for PR #${prNumber} is not ${branch}`);
-    }
+    const baseRefName = node?.pullRequest?.baseRefName;
+    if (typeof baseRefName !== 'string' || !baseRefName)
+      fail(`live merge queue base for PR #${prNumber} is missing`);
     const headCommitOid = requireNullableSha(
       node?.headCommit?.oid,
       `live merge queue headCommit for PR #${prNumber}`
@@ -366,6 +366,7 @@ export function normalizeLiveQueueEntriesPage(
       headCommitOid,
       position,
       prNumber,
+      baseRefName,
       sourceHeadSha: requireNullableSha(
         node?.pullRequest?.headRefOid,
         `live merge queue source head for PR #${prNumber}`
@@ -453,6 +454,8 @@ export function buildLiveQueueAdmissionReceipt({
       ].join(' ')
     );
   }
+  if (exact && exact.baseRefName !== 'main')
+    fail(`live merge queue base for PR #${exact.prNumber} is not main`);
 
   const replacement =
     matchingPrEntries.find(
@@ -461,9 +464,7 @@ export function buildLiveQueueAdmissionReceipt({
         entry.headCommitOid !== evidence.headSha
     ) ?? null;
   const current = exact ?? matchingPrEntries[0] ?? null;
-  // Queue state advances while required checks are running. The synthetic head
-  // is current whenever the live queue still binds this PR to the exact SHA;
-  // only absence or a different SHA proves that this event is obsolete.
+  // Live membership is the exact SHA; absence or a different SHA is obsolete.
   const admitted = Boolean(exact);
   const replacementCombinedHead = admitted
     ? null
