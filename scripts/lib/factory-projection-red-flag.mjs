@@ -165,6 +165,14 @@ export function queueFounderText(flag, queue) {
   return alert;
 }
 
+/**
+ * @param {object} alert
+ * @param {{
+ *   repoRoot?: string,
+ *   env?: NodeJS.ProcessEnv,
+ *   fetchImpl?: typeof fetch,
+ * }} [options]
+ */
 export async function deliverFounderAlert(
   alert,
   { repoRoot, env = process.env, fetchImpl = fetch } = {}
