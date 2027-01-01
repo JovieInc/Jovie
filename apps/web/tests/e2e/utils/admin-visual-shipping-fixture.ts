@@ -1,3 +1,5 @@
+import type { Page } from '@playwright/test';
+import { shippingRegistryStoryView } from '@/app/app/(shell)/admin/shipping/fixtures/registry-story-view';
 import { unknownProjection } from '@/lib/ovie/shipping-state';
 
 /**
@@ -16,6 +18,10 @@ const measured = (value: number) =>
  * empty projection, so every source the strict parser needs is present, then
  * marks it fresh with fixed delivery numbers.
  */
+export function freshShippingRegistry() {
+  return shippingRegistryStoryView;
+}
+
 export function freshShippingProjection() {
   const now = Date.now();
   const at = (offsetMs: number) => new Date(now - offsetMs).toISOString();
@@ -102,4 +108,20 @@ export function freshShippingProjection() {
       exactLiveBuild: { state: 'measured', value: true },
     },
   };
+}
+
+export async function stubShippingReads(
+  page: Page,
+  jsonResponse: (body: unknown) => {
+    status: number;
+    contentType: string;
+    body: string;
+  }
+) {
+  await page.route('**/api/hud/shipping-state**', route =>
+    route.fulfill(jsonResponse(freshShippingProjection()))
+  );
+  await page.route('**/api/hud/shipping-registry**', route =>
+    route.fulfill(jsonResponse(freshShippingRegistry()))
+  );
 }

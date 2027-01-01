@@ -13,7 +13,7 @@ import {
   getAdminSurfaceSelector,
 } from './utils/admin-surface-manifest';
 import { stubEmptyOperatorInbox } from './utils/admin-visual-inbox-fixture';
-import { freshShippingProjection } from './utils/admin-visual-shipping-fixture';
+import { stubShippingReads } from './utils/admin-visual-shipping-fixture';
 import { expectCaptureReady } from './utils/visual-capture-ready';
 
 const DESKTOP_VIEWPORT = { width: 1440, height: 1100 } as const;
@@ -361,9 +361,7 @@ async function registerAdminVisualStubs(page: import('@playwright/test').Page) {
   // CI has no fleet host, so the card reads "Disconnected" with source gaps.
   // Answer one fresh, connected projection, stamped when the page asks so its
   // relative times stay small and stable.
-  await page.route('**/api/hud/shipping-state**', route =>
-    route.fulfill(jsonResponse(freshShippingProjection()))
-  );
+  await stubShippingReads(page, jsonResponse);
 
   await page.route('**/api/admin/investors/settings', route =>
     route.fulfill(
