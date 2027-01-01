@@ -303,6 +303,11 @@ jobs:
             scripts/lib/projected-tree-budget.mjs
             scripts/lib/merge-group-member-policy.mjs
             scripts/lib/skill-pack-review-gate.mjs
+            scripts/lib/cross-family-review.mjs
+            scripts/lib/cross-family-builder-session.mjs
+            scripts/lib/cross-family-lane-admission.mjs
+            scripts/lib/agent-pr-review.mjs
+            scripts/lib/ci-branching-guard.mjs
             scripts/lib/pr-size-exclusions.mjs
             scripts/lib/pr-size-guard-policy.mjs
             scripts/lib/repo-hygiene-limits.mjs
@@ -399,6 +404,9 @@ jobs:
             const { hasParkMarker } = await import(pathToFileURL(
               `${process.env.GITHUB_WORKSPACE}/scripts/lib/auto-ready-provenance.mjs`
             ));
+            const crossFamilyPolicy = await import(pathToFileURL(
+              `${process.env.GITHUB_WORKSPACE}/scripts/lib/cross-family-lane-admission.mjs`
+            ));
             const homepagePolicy = await import(pathToFileURL(
               `${process.env.GITHUB_WORKSPACE}/scripts/lib/homepage-picture-admission.mjs`
             ));
@@ -413,6 +421,19 @@ jobs:
               pullsToken: process.env.GIT_FETCH_TOKEN,
               call: { priority: 'report', timeoutMs: 10_000, maxAttempts: 2, maxWaitMs: 0 },
             });
+            let crossFamilyGithub;
+            const crossFamilyGithubClient = async () => {
+              if (!crossFamilyGithub) {
+                const { createGitHubClient } = await import(pathToFileURL(
+                  `${process.env.GITHUB_WORKSPACE}/packages/api-client/github.ts`
+                ));
+                crossFamilyGithub = createGitHubClient({
+                  token: process.env.GIT_FETCH_TOKEN,
+                });
+              }
+              return crossFamilyGithub;
+            };
+            const crossFamilyCall = { priority: 'merge', timeoutMs: 10_000, maxAttempts: 2, maxWaitMs: 0 };
             // Single source: scripts/lib/admission-hold-labels.json. Stop labels,
             // queue-poison, and lane-fix-red skip the sweep. The Lane Fix Relay
             // deletes a stale lane-fix-red; this token cannot remove labels.
@@ -683,6 +704,15 @@ jobs:
                       }
                       releases: timelineItems(last: 20, itemTypes: [UNLABELED_EVENT]) {
                         nodes { ... on UnlabeledEvent { createdAt label { name } } }
+                      }
+                      reviewThreads(first: 100) {
+                        nodes {
+                          isResolved
+                          isOutdated
+                          comments(first: 1) {
+                            nodes { body author { login } originalCommit { oid } }
+                          }
+                        }
                       }
                     }
                   }
@@ -1188,6 +1218,40 @@ jobs:
                 receipt(pr, 'skip', `head-unchanged-since-removal:${removalReason}:${failure.reason}`);
                 continue;
               }
+              const ghCrossFamily = await crossFamilyGithubClient();
+              const [issueComments, pullReviews] = await Promise.all([
+                ghCrossFamily.paginate(
+                  `repos/${owner}/${repo}/issues/${pr.number}/comments?per_page=100`,
+                  crossFamilyCall
+                ),
+                ghCrossFamily.paginate(
+                  `repos/${owner}/${repo}/pulls/${pr.number}/reviews?per_page=100`,
+                  crossFamilyCall
+                ),
+              ]);
+              const crossFamilyAdmission = crossFamilyPolicy.evaluateCrossFamilyLaneAdmission({
+                pr: {
+                  headRefName: pr.headRefName,
+                  body: pr.body ?? '',
+                  authorLogin: pr.author?.login ?? '',
+                },
+                headSha: pr.headRefOid,
+                comments: issueComments.map(comment => ({
+                  body: comment.body,
+                  authorLogin: comment.user?.login ?? '',
+                  createdAt: comment.created_at,
+                  updatedAt: comment.updated_at,
+                })),
+                reviews: pullReviews,
+                reviewThreads: crossFamilyPolicy.mapGraphqlReviewThreads(
+                  pr.reviewThreads?.nodes ?? []
+                ),
+              });
+              if (!crossFamilyAdmission.allowed) {
+                core.notice(`HELD #${pr.number}@${pr.headRefOid}: ${crossFamilyAdmission.reason}`);
+                receipt(pr, 'held', crossFamilyAdmission.reason);
+                continue;
+              }
               // JOV-18042: a head whose own Design Match homepage render differs
               // from the committed picture is ejected by the queue's compare on
               // every attempt. Hold it here; capture errors, cancelled or absent
@@ -1609,6 +1673,12 @@ jobs:
           sparse-checkout: |
             .nvmrc
             scripts/merge-queue-backend.mjs
+            scripts/lib/merge-queue-enroll-assertions.mjs
+            scripts/lib/cross-family-review.mjs
+            scripts/lib/cross-family-builder-session.mjs
+            scripts/lib/cross-family-lane-admission.mjs
+            scripts/lib/agent-pr-review.mjs
+            scripts/lib/ci-branching-guard.mjs
             scripts/lib/auto-ready-provenance.mjs
             scripts/lib/writer-owned-pr-promotion.mjs
             scripts/lib/merge-queue-guard.mjs
@@ -1829,6 +1899,11 @@ jobs:
             scripts/lib/projected-tree-budget.mjs
             scripts/lib/merge-group-member-policy.mjs
             scripts/lib/skill-pack-review-gate.mjs
+            scripts/lib/cross-family-review.mjs
+            scripts/lib/cross-family-builder-session.mjs
+            scripts/lib/cross-family-lane-admission.mjs
+            scripts/lib/agent-pr-review.mjs
+            scripts/lib/ci-branching-guard.mjs
             scripts/lib/pr-size-exclusions.mjs
             scripts/lib/pr-size-guard-policy.mjs
             scripts/lib/repo-hygiene-limits.mjs

@@ -23,11 +23,11 @@ Effort and cost: billing, auth and migration changes review at High (10 credits)
 
 Capy exposes no agent-readable review-credit balance. The usage API needs an API key, which agents must not create. The balance is a ledger: `capy-review-credits.json` in the project Drive, seeded from Tim's read of Billing, refreshed by Tim from Settings → Org → Usage. Each review subtracts its cost.
 
-At 0 (or below the cost), skip the review, post "Capy review skipped: credits used up until Jan 8" on the PR, and let the normal checks decide. Never enable auto-reload, add balance or switch on "Continue on paid credits": past the allowance, reviews bill Capy credits.
+At 0 (or below the cost), do not request `@capy review` and do not post a credit skip note on the PR. Agents and the machine GitHub identity must never waive the cross-family gate via a skip comment; the PR stays held until credits reset or Tim triggers a real Capy review. Never enable auto-reload, add balance or switch on "Continue on paid credits": past the allowance, reviews bill Capy credits.
 
 ## Not a gate
 
-A Capy review is advisory. It never replaces, weakens or satisfies a required check (`PR Ready`, `Migration Guard`, `Fork PR Gate`, `PR Size Guard`).
+A Capy review is advisory for findings. It never replaces, weakens or satisfies a required check (`PR Ready`, `Migration Guard`, `Fork PR Gate`, `PR Size Guard`). Credit exhaustion does not waive cross-family admission.
 
 ## Setup
 

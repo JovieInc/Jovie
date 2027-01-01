@@ -15060,8 +15060,8 @@ class OperatorInstallerGlueTest(unittest.TestCase):
             path.write_text("# fixture source\n")
         (self.host.repo / ".nvmrc").write_text("24.21.0\n")
         (self.host.repo / "pnpm-lock.yaml").write_text("# inert exact fixture pins\n")
-        objects = {relative: self.git_object(self.host.repo / relative)
-                   for relative in {"scripts/lanes", *lane.LANE_TESTS, *lane.RELEASE_EXTRAS}}
+        manifest_paths = sorted({"scripts/lanes", *lane.LANE_TESTS, *lane.RELEASE_EXTRAS})
+        objects = {relative: self.git_object(self.host.repo / relative) for relative in manifest_paths}
         self.manifest = {"schema": "jovie-lane-release-bundle/v1", "sourceCommit": "a" * 40,
                          "objects": objects, "bundleDigest": hashlib.sha256(json.dumps(
                              objects, sort_keys=True, separators=(",", ":")).encode()).hexdigest()}
