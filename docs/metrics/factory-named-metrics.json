@@ -1,0 +1,13 @@
+{
+  "schema": "jovie.factory-named-metrics/v1",
+  "at": "2026-12-30T19:42:00.000Z",
+  "comment": "Named factory metrics that are not yet produced by shipping-slo. Refresh this snapshot when the 24h clean-merge, warn-only, or escalation inventory is remeasured. Live SLA is 7 days.",
+  "mergesPerHour24h": 1.875,
+  "cleanMergesPerHour24h": 0.042,
+  "cleanMergeRate24h": 0.022,
+  "escalationCount": null,
+  "warnOnlyInventory": 72,
+  "warnOnlyBlockingPreMerge": 5,
+  "warnOnlyBlockingDeploy": 4,
+  "warnOnlyKeepAdvisory": 63
+}

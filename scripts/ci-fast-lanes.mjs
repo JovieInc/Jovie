@@ -66,6 +66,10 @@ export {
 
 export { orderSourceGuardsByFailureRate } from './lib/source-guard-order.mjs';
 
+import { PR_CHEAP_SCAN_COMMANDS } from './lib/ci-pr-cheap-scans.mjs';
+
+export { PR_CHEAP_SCAN_COMMANDS };
+
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
@@ -219,34 +223,6 @@ export const COPY_GATE_COMMAND =
 /** Repo-wide web unit guards; see runMergeGroupGuards. */
 export const MERGE_GROUP_GUARDS_COMMAND =
   'pnpm --filter @jovie/web exec vitest run --config=vitest.config.mts tests/unit/design-system tests/unit/analytics-metrics-layer-guard.test.ts tests/unit/marketing/locked-pen-chrome-contract.test.ts';
-
-/**
- * Cheap static scans (measured 0.5-10s each on 2026-10-25, ~30s together) that
- * the structural lane runs in merge groups. They also run on every PR, merged
- * with base, by the 'merged-with-base-invariants' source guard, so a PR that is
- * green alone but trips a scan once combined fails before enqueue. A new bare
- * pnpm/node scan added to the structural lane must be listed here or in
- * STRUCTURAL_STATIC_SCAN_EXEMPT (scripts/lib/__tests__/ci-structural-inventory.test.mjs).
- */
-export const PR_CHEAP_SCAN_COMMANDS = Object.freeze([
-  'pnpm next:proxy-guard',
-  'pnpm tailwind:check',
-  'pnpm --filter=@jovie/web run lint:no-native-dialogs',
-  'pnpm --filter=@jovie/web run lint:seo',
-  'pnpm --filter=@jovie/web run lint:contrast-ratchet',
-  'pnpm design:shared-ui-visual-arbitrary:check',
-  'pnpm design:overlay-layers:check',
-  'pnpm design:no-dead-ends:check',
-  'pnpm component-ship-gate',
-  'pnpm screen-registration-gate',
-  'pnpm ci:harness:check',
-  'pnpm ci:incident-contract:validate',
-  'pnpm ci:branching-guard:validate',
-  'pnpm ci:merge-queue:check',
-  'pnpm ci:typecheck-gate-guard',
-  'pnpm doc:freshness:check',
-  'node .github/scripts/quarantine-ledger.mjs validate',
-]);
 
 /** Static-looking structural commands that deliberately stay merge-group-only. */
 export const STRUCTURAL_STATIC_SCAN_EXEMPT = Object.freeze({
@@ -1720,7 +1696,8 @@ const LANES = [
       ' && ' +
       DESKTOP_RELEASE_COVERAGE_COMMAND +
       ' && ' +
-      OFFLINE_FAILURE_COVERAGE_COMMAND,
+      OFFLINE_FAILURE_COVERAGE_COMMAND +
+      ' && node scripts/factory-ratchet-registry-check.mjs --check',
     run: runStructural,
   },
 ];
@@ -2928,6 +2905,7 @@ export async function runStructural(opts = {}) {
     'node --test --experimental-test-coverage --test-coverage-include=.github/scripts/staging-supersession-policy.mjs --test-coverage-lines=95 --test-coverage-branches=80 --test-coverage-functions=90 .github/scripts/staging-supersession-policy.test.mjs',
     DELIVERY_CONTROLLER_COVERAGE_COMMAND,
     OFFLINE_FAILURE_COVERAGE_COMMAND,
+    'node scripts/factory-ratchet-registry-check.mjs --check',
     'node --test --experimental-test-coverage --test-coverage-include=scripts/security/deepsec-policy.mjs --test-coverage-include=scripts/security/deepsec-loop.mjs --test-coverage-lines=95 --test-coverage-branches=85 --test-coverage-functions=95 scripts/security/deepsec-policy.test.mjs scripts/security/deepsec-loop.test.mjs',
     'node --test --experimental-test-coverage --test-coverage-include=scripts/security/deepsec-subscription.mjs --test-coverage-lines=95 --test-coverage-branches=85 --test-coverage-functions=95 scripts/security/deepsec-subscription.test.mjs',
     'node --test --experimental-test-coverage --test-coverage-include=scripts/promotion-loss-metrics.mjs --test-coverage-lines=95 --test-coverage-branches=85 --test-coverage-functions=95 scripts/promotion-loss-metrics.test.mjs',
