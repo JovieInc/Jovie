@@ -386,7 +386,7 @@ jobs:
 
       - name: Download blind A/B CI receipts (merge group)
         if: steps.ab-gate-policy.outputs.need_receipt == '1'
-        uses: actions/download-artifact@036e459bf4ccec0c6da5726cf9132f03640e6575 # v7.0.2
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ${{ steps.ab-producer.outputs.artifact_name }}
           run-id: ${{ steps.ab-producer.outputs.producer_run_id }}
