@@ -92,7 +92,7 @@ const HOSTED_GROUP_JOBS = [
   },
   {
     jobId: 'ci-fast-remaining-shards',
-    nextJobId: 'ci-profile-admission-browser',
+    nextJobId: 'ci-fast-actionlint',
     jobName: 'ci-fast (remaining shard ${{ matrix.shard }}/3)',
   },
   {
@@ -369,7 +369,7 @@ describe('ci-fast bounded parallel workflow', () => {
       );
     }
     expect(
-      jobBlock('ci-fast-remaining-shards', 'ci-profile-admission-browser')
+      jobBlock('ci-fast-remaining-shards', 'ci-fast-actionlint')
     ).toContain(
       'python -m pip install --quiet --require-hashes -r .github/requirements/pytest.txt'
     );
@@ -681,7 +681,7 @@ describe('ci-fast bounded parallel workflow', () => {
   it('selects the overlay collision proof when overlay primitives change', () => {
     const remaining = jobBlock(
       'ci-fast-remaining-shards',
-      'ci-profile-admission-browser'
+      'ci-fast-actionlint'
     );
     const pattern = remaining.match(/OVERLAY_STORYBOOK_PATTERN='([^']+)'/)?.[1];
     expect(pattern).toBeTruthy();
@@ -738,7 +738,7 @@ describe('ci-fast bounded parallel workflow', () => {
   it('selects the desktop updater geometry proofs for modal and control changes', () => {
     const remaining = jobBlock(
       'ci-fast-remaining-shards',
-      'ci-profile-admission-browser'
+      'ci-fast-actionlint'
     );
     const pattern = remaining.match(
       /DESKTOP_UPDATE_STORYBOOK_PATTERN='([^']+)'/
@@ -791,7 +791,7 @@ describe('ci-fast bounded parallel workflow', () => {
   it('selects the account surface captures for the menu, banner and footer', () => {
     const remaining = jobBlock(
       'ci-fast-remaining-shards',
-      'ci-profile-admission-browser'
+      'ci-fast-actionlint'
     );
     const pattern = remaining.match(
       /ACCOUNT_SURFACE_STORYBOOK_PATTERN='([^']+)'/
@@ -843,7 +843,7 @@ describe('ci-fast bounded parallel workflow', () => {
   it('selects DSP details only for its real consumers and runs the maintained browser proof', () => {
     const remaining = jobBlock(
       'ci-fast-remaining-shards',
-      'ci-profile-admission-browser'
+      'ci-fast-actionlint'
     );
     const pattern = remaining.match(/DSP_STORYBOOK_PATTERN='([^']+)'/)?.[1];
     expect(pattern).toBeTruthy();
@@ -957,7 +957,7 @@ describe('ci-fast bounded parallel workflow', () => {
   it('selects real Ovie privacy browser proof for its boundary and keeps combined coverage', () => {
     const remaining = jobBlock(
       'ci-fast-remaining-shards',
-      'ci-profile-admission-browser'
+      'ci-fast-actionlint'
     );
     const pattern = remaining.match(/PRIVACY_STORYBOOK_PATTERN='([^']+)'/)?.[1];
     expect(pattern).toBeTruthy();
@@ -1088,7 +1088,7 @@ describe('ci-fast bounded parallel workflow', () => {
   it('runs existing Kbd and Spotify Storybook specs through the scanned evidence path', () => {
     const remaining = jobBlock(
       'ci-fast-remaining-shards',
-      'ci-profile-admission-browser'
+      'ci-fast-actionlint'
     );
     const runner = remaining
       .split('id: storybook-browser-test')[1]
@@ -1145,7 +1145,7 @@ describe('ci-fast bounded parallel workflow', () => {
     expect(LANE_COMMANDS.structural).toContain(CERTIFICATION_KERNEL_COMMAND);
     const _remaining = jobBlock(
       'ci-fast-remaining-shards',
-      'ci-profile-admission-browser'
+      'ci-fast-actionlint'
     );
     const pattern = STRUCTURAL_DECISION.match(
       /STRUCTURAL_UI_PATTERN='([^']+)'/
@@ -2129,7 +2129,7 @@ describe('ci-fast bounded parallel workflow', () => {
   it('fails closed onto structural UI gates for every web UI source and guard', () => {
     const remaining = jobBlock(
       'ci-fast-remaining-shards',
-      'ci-profile-admission-browser'
+      'ci-fast-actionlint'
     );
     const structuralDecision = STRUCTURAL_DECISION;
 
@@ -2439,7 +2439,7 @@ describe('ci-fast bounded parallel workflow', () => {
   it('overlaps structural setup and the structural lane with cheap lanes', () => {
     const remaining = jobBlock(
       'ci-fast-remaining-shards',
-      'ci-profile-admission-browser'
+      'ci-fast-actionlint'
     );
     const at = marker => remaining.indexOf(marker);
     // A failing background lane run fails the await step, with its log.
@@ -2692,7 +2692,7 @@ describe('ci-fast bounded parallel workflow', () => {
     }
     expect(callers.sort()).toEqual([
       'actionlint.yml:actionlint',
-      'ci.yml:ci-fast-remaining-shards',
+      'ci.yml:ci-fast-actionlint',
       'source-validation.yml:deterministic',
       // Fills the main-scoped download cache the three callers above restore.
       'tsc-cache-warm.yml:warm',
@@ -2708,9 +2708,7 @@ describe('ci-fast bounded parallel workflow', () => {
     'different condition',
   ])('rejects an actionlint compiler prerequisite with %s', fault => {
     const workflow = /** @type {ActionlintWorkflow} */ (loadYaml(WORKFLOW));
-    const steps = structuredClone(
-      workflow.jobs['ci-fast-remaining-shards'].steps
-    );
+    const steps = structuredClone(workflow.jobs['ci-fast-actionlint'].steps);
     const setupIndex = steps.findIndex(step =>
       step.uses?.startsWith('actions/setup-go@')
     );
@@ -2732,21 +2730,25 @@ describe('ci-fast bounded parallel workflow', () => {
     const typecheck = jobBlock('ci-fast-typecheck', 'ci-fast-remaining');
     const remaining = jobBlock(
       'ci-fast-remaining-shards',
-      'ci-profile-admission-browser'
+      'ci-fast-actionlint'
     );
     const aggregate = jobBlock('ci-fast', 'ci-promptfoo-evals');
 
     expect(typecheck).not.toMatch(
       /run-actionlint\.sh|rhysd\/actionlint|actions\/setup-python|python -m pip install/
     );
-    // actionlint reads only checked-out workflows, so it runs unconditionally
-    // in the idle wait for the background base-branch fetch.
-    // Wave 1a: actionlint once-work runs on shard 2 (not stacked on shard 1).
-    expect(remaining).toMatch(
-      /- uses: \.\/\.github\/actions\/setup-node-pnpm\n\s+with:\n\s+reuse_merge_group_workspace: 'true'\n(?:\s+#.*\n)+\s+- name: Set up Go for source-pinned actionlint\n\s+if: \$\{\{ success\(\) && matrix.shard == 2 \}\}\n\s+uses: actions\/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7\.1\.0\n\s+with:\n\s+go-version: '1\.26\.10'\n\s+cache: false\n\s+- name: Run actionlint\n\s+if: \$\{\{ success\(\) && matrix.shard == 2 \}\}\n\s+env:\n(?:\s+#.*\n)+\s+RELEASE_DOWNLOAD_TOKEN: \$\{\{ github\.token \}\}\n\s+PINNED_DOWNLOAD_CACHE_DIR: \/tmp\/jovie-pinned-downloads\n\s+run: bash \.github\/scripts\/run-actionlint\.sh\n\s+- name: Fetch base-branch history\n/
+    // actionlint reads only checked-out workflows and now runs in its own
+    // job so remaining shard 2 is not the merge-group critical path.
+    const actionlint = jobBlock(
+      'ci-fast-actionlint',
+      'ci-profile-admission-browser'
+    );
+    expect(remaining).not.toContain('run-actionlint.sh');
+    expect(actionlint).toMatch(
+      /- name: Set up Go for source-pinned actionlint\n\s+uses: actions\/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7\.1\.0\n\s+with:\n\s+go-version: '1\.26\.10'\n\s+cache: false\n\s+- name: Run actionlint\n\s+env:\n(?:\s+#.*\n)*\s+RELEASE_DOWNLOAD_TOKEN: \$\{\{ github\.token \}\}\n\s+PINNED_DOWNLOAD_CACHE_DIR: \/tmp\/jovie-pinned-downloads\n\s+run: bash \.github\/scripts\/run-actionlint\.sh\n/
     );
     expect(
-      remaining.match(/bash \.github\/scripts\/run-actionlint\.sh/g)
+      actionlint.match(/bash \.github\/scripts\/run-actionlint\.sh/g)
     ).toHaveLength(1);
     expect(remaining).toMatch(/actions\/setup-python/);
     expect(remaining).toMatch(/python -m pip install/);
@@ -2754,7 +2756,7 @@ describe('ci-fast bounded parallel workflow', () => {
     expect(remaining).not.toContain('ci-fast-typecheck');
 
     expect(aggregate).toMatch(
-      /needs:\s*\[\s*ci-path-changes,\s*ci-merge-group-admission,\s*ci-fast-typecheck,\s*ci-fast-remaining,\s*ci-fast-remaining-shards,\s*ci-profile-admission-browser,\s*ci-profile-viewport-sweep,\s*ci-fast-structural-python,\s*ci-fast-structural-web,\s*ci-fast-structural-lanes,\s*\]/s
+      /needs:\s*\[\s*ci-path-changes,\s*ci-merge-group-admission,\s*ci-fast-typecheck,\s*ci-fast-remaining,\s*ci-fast-remaining-shards,\s*ci-fast-actionlint,\s*ci-profile-admission-browser,\s*ci-profile-viewport-sweep,\s*ci-fast-structural-python,\s*ci-fast-structural-web,\s*ci-fast-structural-lanes,\s*\]/s
     );
     expect(aggregate).toMatch(/^  ci-fast:\n    name: ci-fast$/m);
     expect(aggregate).toMatch(/if: >-\s+always\(\)/);
@@ -2776,7 +2778,7 @@ describe('ci-fast bounded parallel workflow', () => {
       /PROFILE_VIEWPORT_SWEEP_RESULT: \$\{\{ needs\.ci-profile-viewport-sweep\.result \}\}/
     );
     expect(aggregate).toMatch(
-      /\[\[ "\$TYPECHECK_RESULT" != "success" \|\| "\$REMAINING_RESULT" != "success" \|\| "\$PROFILE_BROWSER_RESULT" != "success" \|\| "\$PROFILE_VIEWPORT_SWEEP_RESULT" != "success" \|\| "\$STRUCTURAL_PYTHON_RESULT" != "success" \|\| "\$STRUCTURAL_WEB_RESULT" != "success" \|\| "\$STRUCTURAL_LANES_RESULT" != "success" \]\]/
+      /\[\[ "\$TYPECHECK_RESULT" != "success" \|\| "\$REMAINING_RESULT" != "success" \|\| "\$ACTIONLINT_RESULT" != "success" \|\| "\$PROFILE_BROWSER_RESULT" != "success" \|\| "\$PROFILE_VIEWPORT_SWEEP_RESULT" != "success" \|\| "\$STRUCTURAL_PYTHON_RESULT" != "success" \|\| "\$STRUCTURAL_WEB_RESULT" != "success" \|\| "\$STRUCTURAL_LANES_RESULT" != "success" \]\]/
     );
     expect(aggregate).toMatch(
       /STRUCTURAL_WEB_RESULT: \$\{\{ needs\.ci-fast-structural-web\.result \}\}/
@@ -2788,7 +2790,7 @@ describe('ci-fast bounded parallel workflow', () => {
   it('runs the structural pytest shards in an aliased ci-fast job', () => {
     const remaining = jobBlock(
       'ci-fast-remaining-shards',
-      'ci-profile-admission-browser'
+      'ci-fast-actionlint'
     );
     const python = jobBlock(
       'ci-fast-structural-python',
@@ -2805,7 +2807,7 @@ describe('ci-fast bounded parallel workflow', () => {
   it('runs the lanes coverage pytest alone in an aliased ci-fast job', () => {
     const remaining = jobBlock(
       'ci-fast-remaining-shards',
-      'ci-profile-admission-browser'
+      'ci-fast-actionlint'
     );
     const lanes = jobBlock('ci-fast-structural-lanes-shards', 'ci-knip');
     expect(lanes).toMatch(
@@ -2824,7 +2826,7 @@ describe('ci-fast bounded parallel workflow', () => {
   it('runs the structural web commands in an aliased ci-fast job', () => {
     const remaining = jobBlock(
       'ci-fast-remaining-shards',
-      'ci-profile-admission-browser'
+      'ci-fast-actionlint'
     );
     const web = jobBlock('ci-fast-structural-web', 'ci-fast-structural-lanes');
     expect(web).toMatch(
@@ -2847,7 +2849,7 @@ describe('ci-fast bounded parallel workflow', () => {
     const web = jobBlock('ci-fast-structural-web', 'ci-fast-structural-lanes');
     const remaining = jobBlock(
       'ci-fast-remaining-shards',
-      'ci-profile-admission-browser'
+      'ci-fast-actionlint'
     );
     const at = marker => web.indexOf(marker);
     const stepBody = name =>
@@ -3007,7 +3009,7 @@ describe('ci-fast bounded parallel workflow', () => {
   it('path-selects both workflow contracts and excludes unrelated tests', () => {
     const _remaining = jobBlock(
       'ci-fast-remaining-shards',
-      'ci-profile-admission-browser'
+      'ci-fast-actionlint'
     );
     const controlPattern = structuralControlPattern();
     const controlPatternAdditions = [];
@@ -3179,7 +3181,7 @@ describe('ci-fast bounded parallel workflow', () => {
   it('runs hosted structural CI for Storybook and token-guard inputs', () => {
     const remaining = jobBlock(
       'ci-fast-remaining-shards',
-      'ci-profile-admission-browser'
+      'ci-fast-actionlint'
     );
     const structuralDecision = STRUCTURAL_DECISION;
     const controlPattern = structuralControlPattern();

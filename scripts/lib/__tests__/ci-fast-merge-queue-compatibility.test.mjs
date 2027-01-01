@@ -133,6 +133,7 @@ const BASELINE_AGGREGATOR_NEEDS = {
     'ci-fast-typecheck',
     'ci-fast-remaining',
     'ci-fast-remaining-shards',
+    'ci-fast-actionlint',
     'ci-profile-admission-browser',
     'ci-profile-viewport-sweep',
     'ci-fast-structural-python',

@@ -12,7 +12,11 @@ import {
   SCRIPT_CONTRACT_NODE_COMMAND,
   selectStructuralShard,
 } from '../../ci-fast-lanes.mjs';
-import { scriptContractNodePool } from '../ci-structural-shards.mjs';
+import {
+  SCRIPT_CONTRACT_VITEST_SHARD_COUNT,
+  scriptContractNodePool,
+  scriptContractVitestShardCommands,
+} from '../ci-structural-shards.mjs';
 import { readCiWorkflowShellSource } from './ci-workflow-shell-source.mjs';
 
 describe('structural core matrix shards', () => {
@@ -60,12 +64,40 @@ describe('structural core matrix shards', () => {
         legs.push(await startedFor(`${shard}/3`, products));
       expect(legs.flat().sort()).toEqual([...whole].sort());
       expect(new Set(legs.flat()).size).toBe(whole.length);
-      for (let i = 0; i < legs.length; i++)
-        expect(legs[i]).toEqual(
-          whole.filter((_, index) => index % legs.length === i)
-        );
+      for (const command of whole)
+        expect(legs.flat().filter(entry => entry === command)).toHaveLength(1);
     }
   );
+
+  it('shards script-contract Vitest six ways and keeps every file once', () => {
+    expect(SCRIPT_CONTRACT_VITEST_SHARD_COUNT).toBe(6);
+    const files = [
+      'scripts/lib/__tests__/unstack-merged-parent.test.mjs',
+      'scripts/lib/__tests__/mutation-diff.test.mjs',
+      'scripts/lib/__tests__/auto-ready-green-drafts.test.mjs',
+      'scripts/lib/__tests__/ci-fast-lanes.test.mjs',
+      'scripts/lib/__tests__/short-a.test.mjs',
+      'scripts/lib/__tests__/short-b.test.mjs',
+    ];
+    const commands = scriptContractVitestShardCommands(files);
+    expect(commands).toHaveLength(6);
+    const seen = commands.flatMap(command =>
+      command
+        .split(' ')
+        .filter(token => token.endsWith('.test.mjs'))
+        .map(token => `scripts/${token}`)
+    );
+    expect(seen.sort()).toEqual([...files].sort());
+    const longPoles = [
+      'scripts/lib/__tests__/unstack-merged-parent.test.mjs',
+      'scripts/lib/__tests__/ci-fast-lanes.test.mjs',
+      'scripts/lib/__tests__/mutation-diff.test.mjs',
+    ];
+    const poleShards = commands.filter(command =>
+      longPoles.some(file => command.includes(file.replace(/^scripts\//u, '')))
+    );
+    expect(poleShards).toHaveLength(3);
+  });
 
   it('shards the plain node script-contract batch and keeps every file once', () => {
     const pool = scriptContractNodePool(

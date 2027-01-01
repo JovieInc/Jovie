@@ -76,9 +76,6 @@ const ALLOWED_RUNNERS = new Set([
   ),
 ]);
 const REMAINING_ONCE = [
-  'Restore pinned actionlint downloads',
-  'Set up Go for source-pinned actionlint',
-  'Run actionlint',
   'Validate CI/release incident prevention contract',
   'Resolve incident-labeled Linear issues for this PR',
   'Post-mortem linkage and frontmatter check',
@@ -175,6 +172,10 @@ describe('ci-fast shard fan-in contracts', () => {
   it('consumes the exact matrix result on merge groups and the existing wrapper elsewhere', () => {
     const aggregate = jobs['ci-fast'];
     expect(aggregate.needs).toContain('ci-fast-remaining-shards');
+    expect(aggregate.needs).toContain('ci-fast-actionlint');
+    expect(aggregate.steps[0].env.ACTIONLINT_RESULT).toBe(
+      '${{ needs.ci-fast-actionlint.result }}'
+    );
     expect(aggregate.steps[0].env.REMAINING_SHARDS_RESULT).toBe(
       '${{ needs.ci-fast-remaining-shards.result }}'
     );

@@ -128,7 +128,7 @@ const LEDGER = {
     kind: 'on-download-failure',
     greenGroupCalls: 0,
   },
-  'ci-fast-remaining-shards/Run actionlint': {
+  'ci-fast-actionlint/Run actionlint': {
     kind: 'on-download-failure',
     greenGroupCalls: 0,
   },

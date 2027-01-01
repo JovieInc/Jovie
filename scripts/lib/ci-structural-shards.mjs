@@ -4,6 +4,12 @@
  * jovie-lanes-<group>.coverage; the lanes-coverage report job merges all four
  * and enforces the unchanged per-module floors on the full suite.
  */
+import {
+  estimateStructuralCommandMs,
+  estimateVitestFileMs,
+  packByDuration,
+} from './ci-structural-duration-pack.mjs';
+
 export const LANES_COVERAGE_GROUP_SHARDS = Object.freeze({
   a: Object.freeze(['a1', 'e']),
   b: Object.freeze(['b1', 'f']),
@@ -168,12 +174,10 @@ export const LANES_COVERAGE_FLOORS = Object.freeze(
 
 /**
  * Deterministic matrix shard of the structural command pool for the
- * ci-fast (structural core) legs. Round-robin by list position keeps each
- * shard's long-pole mix even without measured per-command durations; the
- * per-shard timing table provides the data if a rebalance is ever needed.
- * The union of shards 1..n is exactly the input, in order, with no overlap.
- * Invalid specs throw so a typo fails the lane closed instead of silently
- * running nothing.
+ * ci-fast (structural core) legs. Longest estimated commands go to the
+ * currently lightest shard so remaining jobs finish together. Equal
+ * estimates keep round-robin order. The union of shards 1..n is exactly
+ * the input, with no overlap. Invalid specs throw so a typo fails closed.
  * @param {readonly string[]} parts
  * @param {string} spec — "k/n", 1-based
  */
@@ -193,8 +197,10 @@ export function selectStructuralShard(parts, spec) {
       `CI_FAST_STRUCTURAL_SHARD must be "k/n" with 1 <= k <= n; got ${JSON.stringify(spec)}`
     );
   }
-  return parts.filter((_, position) => position % total === index - 1);
+  return packByDuration(parts, total, estimateStructuralCommandMs)[index - 1];
 }
+
+export { estimateStructuralCommandMs } from './ci-structural-duration-pack.mjs';
 
 /**
  * Retry a lanes pytest shard's failed nodes once, only when one to three
@@ -366,7 +372,7 @@ export const LANES_PYTEST_SHARDS = Object.freeze([
 ]);
 
 /** JOV-18502: split script-contract Vitest for structural remaining shards. */
-export const SCRIPT_CONTRACT_VITEST_SHARD_COUNT = 3;
+export const SCRIPT_CONTRACT_VITEST_SHARD_COUNT = 6;
 /** Split the plain `node --test` script-contract batch across remaining shards. */
 export const SCRIPT_CONTRACT_NODE_SHARD_COUNT = 3;
 export const SCRIPT_CONTRACT_DOC_FRESHNESS_COVERAGE_COMMAND =
@@ -386,8 +392,8 @@ export function scriptContractVitestShardCommands(
   files,
   count = SCRIPT_CONTRACT_VITEST_SHARD_COUNT
 ) {
-  return Array.from({ length: count }, (_, shard) =>
-    scriptContractVitestRun(files.filter((_, index) => index % count === shard))
+  return packByDuration(files, count, estimateVitestFileMs).map(shardFiles =>
+    scriptContractVitestRun(shardFiles)
   );
 }
 export function isPlainNodeTestLongPole(command) {

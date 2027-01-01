@@ -43,7 +43,10 @@ test('each structural parity row runs the queue shard it mirrors', () => {
   assert.equal(queue.env.CI_FAST_STRUCTURAL_SHARD, '${{ matrix.shard }}/3');
   const run = step(RUN);
   assert.equal(run.env.CI_FAST_STRUCTURAL_SHARD, '${{ matrix.parity_shard }}');
-  assert.equal(run.env.SHELLCHECK_OPTS, queue.env.SHELLCHECK_OPTS);
+  assert.equal(
+    run.env.SHELLCHECK_OPTS,
+    ci.jobs['ci-fast-actionlint'].env.SHELLCHECK_OPTS
+  );
   const queueRun = queue.steps.find(
     entry => entry.name === 'Run structural ci-fast lane'
   );

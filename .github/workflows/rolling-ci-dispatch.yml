@@ -100,6 +100,7 @@ jobs:
             scripts/lib/product-source-guards.mjs
             scripts/lib/ci-fast-annotations.mjs
             scripts/lib/ci-structural-shards.mjs
+            scripts/lib/ci-structural-duration-pack.mjs
             scripts/lib/ci-structural-pytest-files.mjs
             scripts/lib/script-contract-node-args.mjs
             scripts/lib/guardrail-operations-tests.mjs
@@ -632,6 +633,7 @@ jobs:
             scripts/lib/product-source-guards.mjs
             scripts/lib/ci-fast-annotations.mjs
             scripts/lib/ci-structural-shards.mjs
+            scripts/lib/ci-structural-duration-pack.mjs
             scripts/lib/ci-structural-pytest-files.mjs
             scripts/lib/script-contract-node-args.mjs
             scripts/lib/guardrail-operations-tests.mjs
@@ -948,6 +950,7 @@ jobs:
             scripts/lib/product-source-guards.mjs
             scripts/lib/ci-fast-annotations.mjs
             scripts/lib/ci-structural-shards.mjs
+            scripts/lib/ci-structural-duration-pack.mjs
             scripts/lib/ci-structural-pytest-files.mjs
             scripts/lib/script-contract-node-args.mjs
             scripts/lib/guardrail-operations-tests.mjs
@@ -1124,6 +1127,7 @@ jobs:
             scripts/lib/product-source-guards.mjs
             scripts/lib/ci-fast-annotations.mjs
             scripts/lib/ci-structural-shards.mjs
+            scripts/lib/ci-structural-duration-pack.mjs
             scripts/lib/ci-structural-pytest-files.mjs
             scripts/lib/script-contract-node-args.mjs
             scripts/lib/guardrail-operations-tests.mjs

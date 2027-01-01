@@ -2016,9 +2016,8 @@ jobs:
 
   ci-fast-remaining-shards:
     name: ci-fast (remaining shard ${{ matrix.shard }}/3)
-    # Wave 1a (CI-36): actionlint + cheap-lane start/await once-work runs on
-    # shard 2 so it does not stack on shard 1 with the heavy structural slice
-    # (merge-group-failure-hold vitest). Same 3 runners; fan-in name unchanged.
+    # Cheap-lane start/await once-work stays on shard 2. Actionlint runs in
+    # ci-fast-actionlint so it does not sit on the remaining critical shard.
     # JOV-4477: the structural Docker/Python actions stay isolated to the
     # remaining group, where their path-gated lane can actually run.
     # JOV-5454: live Storybook certification needs Chromium plus bounded
@@ -2051,9 +2050,6 @@ jobs:
       CI_FAST_STRUCTURAL_WEB: skip
       CI_FAST_STRUCTURAL_LANES: skip
       PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE: 'true'
-      # Match prior Structural Contract job so actionlint/shellcheck is hermetic.
-      SHELLCHECK_OPTS: >-
-        --exclude=SC2001,SC2016,SC2028,SC2034,SC2086,SC2126,SC2129,SC2329
     steps:
       - &shallow-checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -2083,42 +2079,9 @@ jobs:
           BASE_BRANCH: ${{ github.base_ref || 'main' }}
           BASE_FETCH_DIR: ${{ runner.temp }}/base-branch-fetch
         run: &base-fetch-start exec bash --noprofile --norc -eo pipefail "$GITHUB_WORKSPACE/.github/scripts/ci/start-base-history-fetch.sh"
-      # Pinned actionlint downloads (source, patch, shellcheck, pyflakes) from the
-      # cache main writes in tsc-cache-warm.yml. Warm: none of them is fetched, so
-      # a GitHub release outage cannot fail this step (29 merge groups on
-      # 2026-11-08 and 2026-11-10). Read-only here; every entry is re-verified
-      # against its sha256 pin before use, so an older key is safe to restore.
-      - name: Restore pinned actionlint downloads
-        if: ${{ success() && matrix.shard == 2 }}
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: /tmp/jovie-pinned-downloads
-          key: pinned-downloads-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.github/scripts/run-actionlint.sh') }}
-          restore-keys: |
-            pinned-downloads-${{ runner.os }}-${{ runner.arch }}-
       - uses: ./.github/actions/setup-node-pnpm
         with:
           reuse_merge_group_workspace: 'true'
-      # Checksum-pinned actionlint/shellcheck/pyflakes binaries identical to
-      # the former rhysd/actionlint Docker action, whose image was rebuilt at
-      # every job start (~30s) even when this step was skipped. It reads only
-      # the checked-out workflows, so it runs in the ~20s the job otherwise
-      # idles awaiting the base-branch fetch instead of serially before the
-      # structural lane (10s of merge-group run 36270458408's critical path).
-      # Unconditional: a strict superset of the former structural-only gate.
-      - name: Set up Go for source-pinned actionlint
-        if: ${{ success() && matrix.shard == 2 }}
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version: '1.26.10'
-          cache: false
-      - name: Run actionlint
-        if: ${{ success() && matrix.shard == 2 }}
-        env:
-          # Read-only token for the release-download fallback.
-          RELEASE_DOWNLOAD_TOKEN: ${{ github.token }}
-          PINNED_DOWNLOAD_CACHE_DIR: /tmp/jovie-pinned-downloads
-        run: bash .github/scripts/run-actionlint.sh
       - name: Fetch base-branch history
         # Await the background fetch. Fails closed on a non-zero fetch exit,
         # no exit status within the deadline, a still-shallow clone, or a
@@ -2446,6 +2409,52 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
+  ci-fast-actionlint:
+    name: ci-fast (actionlint)
+    needs: [ci-lockfile-preflight, ci-path-changes, ci-merge-group-admission]
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: read
+    timeout-minutes: 10
+    if: >-
+      !cancelled() &&
+      needs.ci-lockfile-preflight.result == 'success' &&
+      needs.ci-path-changes.result == 'success' &&
+      (
+        github.event_name != 'merge_group' ||
+        (
+          needs.ci-merge-group-admission.result == 'success' &&
+          needs.ci-merge-group-admission.outputs.admitted == 'true'
+        )
+      )
+    env:
+      SHELLCHECK_OPTS: >-
+        --exclude=SC2001,SC2016,SC2028,SC2034,SC2086,SC2126,SC2129,SC2329
+    steps:
+      - uses: JovieInc/ci/actions/merge-group-checkout@b129d651068aae6289c539b261dcf1d034067b7f
+        with:
+          ref: ${{ github.event.merge_group.head_sha || github.sha }}
+          depth: '1'
+          budget-seconds: '180'
+      - name: Restore pinned actionlint downloads
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/jovie-pinned-downloads
+          key: pinned-downloads-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.github/scripts/run-actionlint.sh') }}
+          restore-keys: |
+            pinned-downloads-${{ runner.os }}-${{ runner.arch }}-
+      - name: Set up Go for source-pinned actionlint
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.26.10'
+          cache: false
+      - name: Run actionlint
+        env:
+          RELEASE_DOWNLOAD_TOKEN: ${{ github.token }}
+          PINNED_DOWNLOAD_CACHE_DIR: /tmp/jovie-pinned-downloads
+        run: bash .github/scripts/run-actionlint.sh
+
   ci-profile-admission-browser:
     name: ci-fast (profile browser)
     # Secret-free browser proof for public-profile visual, accessibility, and
@@ -2703,6 +2712,7 @@ jobs:
         ci-fast-typecheck,
         ci-fast-remaining,
         ci-fast-remaining-shards,
+        ci-fast-actionlint,
         ci-profile-admission-browser,
         ci-profile-viewport-sweep,
         ci-fast-structural-python,
@@ -2727,6 +2737,7 @@ jobs:
           TYPECHECK_RESULT: ${{ needs.ci-fast-typecheck.result }}
           REMAINING_RESULT: ${{ needs.ci-fast-remaining.result }}
           REMAINING_SHARDS_RESULT: ${{ needs.ci-fast-remaining-shards.result }}
+          ACTIONLINT_RESULT: ${{ needs.ci-fast-actionlint.result }}
           PROFILE_BROWSER_RESULT: ${{ needs.ci-profile-admission-browser.result }}
           PROFILE_VIEWPORT_SWEEP_RESULT: ${{ needs.ci-profile-viewport-sweep.result }}
           STRUCTURAL_PYTHON_RESULT: ${{ needs.ci-fast-structural-python.result }}
@@ -2737,11 +2748,11 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" == "merge_group" ]]; then
             REMAINING_RESULT="$REMAINING_SHARDS_RESULT"
           fi
-          if [[ "$TYPECHECK_RESULT" != "success" || "$REMAINING_RESULT" != "success" || "$PROFILE_BROWSER_RESULT" != "success" || "$PROFILE_VIEWPORT_SWEEP_RESULT" != "success" || "$STRUCTURAL_PYTHON_RESULT" != "success" || "$STRUCTURAL_WEB_RESULT" != "success" || "$STRUCTURAL_LANES_RESULT" != "success" ]]; then
-            echo "::error title=ci-fast failed closed::typecheck=$TYPECHECK_RESULT remaining=$REMAINING_RESULT profile-browser=$PROFILE_BROWSER_RESULT profile-viewport-sweep=$PROFILE_VIEWPORT_SWEEP_RESULT structural-python=$STRUCTURAL_PYTHON_RESULT structural-web=$STRUCTURAL_WEB_RESULT structural-lanes=$STRUCTURAL_LANES_RESULT"
+          if [[ "$TYPECHECK_RESULT" != "success" || "$REMAINING_RESULT" != "success" || "$ACTIONLINT_RESULT" != "success" || "$PROFILE_BROWSER_RESULT" != "success" || "$PROFILE_VIEWPORT_SWEEP_RESULT" != "success" || "$STRUCTURAL_PYTHON_RESULT" != "success" || "$STRUCTURAL_WEB_RESULT" != "success" || "$STRUCTURAL_LANES_RESULT" != "success" ]]; then
+            echo "::error title=ci-fast failed closed::typecheck=$TYPECHECK_RESULT remaining=$REMAINING_RESULT actionlint=$ACTIONLINT_RESULT profile-browser=$PROFILE_BROWSER_RESULT profile-viewport-sweep=$PROFILE_VIEWPORT_SWEEP_RESULT structural-python=$STRUCTURAL_PYTHON_RESULT structural-web=$STRUCTURAL_WEB_RESULT structural-lanes=$STRUCTURAL_LANES_RESULT"
             exit 1
           fi
-          echo "All ci-fast lane groups passed: typecheck=$TYPECHECK_RESULT remaining=$REMAINING_RESULT profile-browser=$PROFILE_BROWSER_RESULT profile-viewport-sweep=$PROFILE_VIEWPORT_SWEEP_RESULT structural-python=$STRUCTURAL_PYTHON_RESULT structural-web=$STRUCTURAL_WEB_RESULT structural-lanes=$STRUCTURAL_LANES_RESULT"
+          echo "All ci-fast lane groups passed: typecheck=$TYPECHECK_RESULT remaining=$REMAINING_RESULT actionlint=$ACTIONLINT_RESULT profile-browser=$PROFILE_BROWSER_RESULT profile-viewport-sweep=$PROFILE_VIEWPORT_SWEEP_RESULT structural-python=$STRUCTURAL_PYTHON_RESULT structural-web=$STRUCTURAL_WEB_RESULT structural-lanes=$STRUCTURAL_LANES_RESULT"
 
   ci-promptfoo-evals:
     name: Promptfoo Evals (deterministic)
