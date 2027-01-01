@@ -3725,6 +3725,7 @@ ${selectedGateScript}`,
       )
       .sort();
     expect(mergeGroupWorkflows).toEqual([
+      'capy-cross-family-review.yml',
       'check-vercel-function-size.yml',
       'ci.yml',
       'company-guards.yml',
