@@ -238,6 +238,38 @@ function validLinearPriority(priority) {
   return Number.isInteger(priority) && priority >= 0 && priority <= 4;
 }
 
+function retiredSymphonyTriageReceipt(issue, delivery) {
+  return {
+    schema: 'summer.linear-triage-assessment/v1',
+    issueIdentifier: delivery.identifier,
+    issueId: delivery.issueId,
+    deliveryId: delivery.deliveryId,
+    linearUpdatedAt: issue.updatedAt,
+    decision: 'existing-intake-reconcile',
+    authorizesDispatch: false,
+    acceptedInvestigation: false,
+  };
+}
+
+async function requestAssessmentOrRetired(
+  delivery,
+  issue,
+  summer,
+  waitForUnavailableRetry
+) {
+  try {
+    return await requestBoundedAssessment(
+      delivery,
+      summer,
+      waitForUnavailableRetry
+    );
+  } catch (error) {
+    if (String(error?.message) !== 'summer-triage-assessment-http-410')
+      throw error;
+    return retiredSymphonyTriageReceipt(issue, delivery);
+  }
+}
+
 function backlogHold(base, reason, details = {}) {
   return {
     ...base,
@@ -357,7 +389,9 @@ async function observeBacklogEvent(
       base,
       error?.message === 'summer-triage-assessment-http-409'
         ? 'summer-backlog-observation-conflict'
-        : 'summer-backlog-observation-unavailable'
+        : error?.message === 'summer-triage-assessment-http-410'
+          ? 'summer-symphony-triage-retired'
+          : 'summer-backlog-observation-unavailable'
     );
   }
   let current;
@@ -727,8 +761,11 @@ export async function assessTriageEvent(
   // One bounded retry on a transient Summer 5xx or client TimeoutError: a
   // single 503 or 10s cold-start timeout must not fail a row the retry answers.
   // Caller aborts (AbortError), 4xx, and network errors still fail immediately.
-  const summerReceipt = await requestBoundedAssessment(
+  // 410 is the retired Symphony route: never retry, never fetch; local
+  // intake still owns the row.
+  const summerReceipt = await requestAssessmentOrRetired(
     delivery,
+    issue,
     summer,
     waitForUnavailableRetry
   );

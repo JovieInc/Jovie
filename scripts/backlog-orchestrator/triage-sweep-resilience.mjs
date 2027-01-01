@@ -7,8 +7,9 @@ import * as linear from './linear-client.mjs';
 
 /**
  * One bounded retry on a transient Summer 5xx or client AbortSignal.timeout
- * (`TimeoutError`); caller aborts (`AbortError`), 4xx, and non-timeout network
- * failures fail immediately. Never escalates to another provider or writer.
+ * (`TimeoutError`); caller aborts (`AbortError`), 4xx including retired 410,
+ * and non-timeout network failures fail immediately. Never escalates to
+ * another provider or writer.
  */
 export async function requestBoundedAssessment(
   delivery,
