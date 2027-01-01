@@ -687,6 +687,7 @@ jobs:
                       id number state isDraft body baseRefName headRefName headRefOid mergeStateStatus
                       title author { login }
                       isInMergeQueue isCrossRepository mergeable
+                      stack { number }
                       autoMergeRequest { enabledAt }
                       labels(first: 100) { pageInfo { hasNextPage } nodes { name } }
                       commits(last: 1) {
@@ -1494,8 +1495,8 @@ jobs:
                   if (response.status >= 400) throw new Error(`${method} ${path} returned HTTP ${response.status}`);
                   return response;
                 };
-                const { stack } = (await restForStack('GET', `pulls/${pr.number}`)).json();
-                if (stack?.number) {
+                const stackNumber = pr.stack?.number;
+                if (stackNumber) {
                   const fresh = await readCurrent();
                   if (heldByPark(fresh)) {
                     if (failure.action === 'retry-once') {
@@ -1504,13 +1505,13 @@ jobs:
                     continue;
                   }
                   if (!eligible(fresh) || fresh.id !== pr.id) {
-                    throw new Error(`native stack ${stack.number} still linked; head changed`);
+                    throw new Error(`native stack ${stackNumber} still linked; head changed`);
                   }
-                  await restForStack('POST', `stacks/${stack.number}/unstack`).catch(unlinkError => {
+                  await restForStack('POST', `stacks/${stackNumber}/unstack`).catch(unlinkError => {
                     core.warning(`#${pr.number} stack link not removed: ${unlinkError.message}`);
-                    throw new Error(`native stack ${stack.number} still linked; not enqueued`);
+                    throw new Error(`native stack ${stackNumber} still linked; not enqueued`);
                   });
-                  core.notice(`UNLINKED #${pr.number} from GitHub stack ${stack.number}`);
+                  core.notice(`UNLINKED #${pr.number} from GitHub stack ${stackNumber}`);
                   const unlinked = await readCurrent();
                   if (heldByPark(unlinked)) {
                     if (failure.action === 'retry-once') {
@@ -1519,7 +1520,7 @@ jobs:
                     continue;
                   }
                   if (!eligible(unlinked) || unlinked.id !== pr.id) {
-                    throw new Error(`native stack ${stack.number} unlinked but PR no longer eligible`);
+                    throw new Error(`native stack ${stackNumber} unlinked but PR no longer eligible`);
                   }
                 }
                 enqueueAttempted = true;

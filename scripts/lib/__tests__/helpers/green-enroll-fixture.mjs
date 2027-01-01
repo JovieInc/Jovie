@@ -445,11 +445,19 @@ export async function fixture(
       const snapshot = readCurrentSnapshot
         ? await readCurrentSnapshot(params.number, reads.length)
         : { ...current(params.number), ...overrides[params.number] };
-      return { repository: { pullRequest: structuredClone(snapshot) } };
+      return {
+        repository: {
+          pullRequest: structuredClone({
+            ...snapshot,
+            stack: stack.number ? { number: stack.number } : null,
+          }),
+        },
+      };
     },
   };
   const previousFetch = globalThis.fetch;
   globalThis.fetch = greenEnrollFetchForFixture({
+    stackNumber,
     stack,
     previousFetch,
   });

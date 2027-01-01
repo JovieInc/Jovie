@@ -22,9 +22,14 @@ function stubCrossFamilyGithubFetch(previousFetch) {
 }
 
 /** @param {{ stackNumber?: number, stack: object, previousFetch: typeof fetch }} opts */
-export function greenEnrollFetchForFixture({ stack, previousFetch }) {
+export function greenEnrollFetchForFixture({
+  stackNumber,
+  stack,
+  previousFetch,
+}) {
   const stub = stubCrossFamilyGithubFetch(previousFetch);
-  const stackFetch = stackApi(stack);
+  const stackFetch = stackNumber ? stackApi(stack) : null;
+  if (!stackFetch) return stub;
   return async (input, init) => {
     const url = String(input ?? '');
     if (
@@ -33,11 +38,6 @@ export function greenEnrollFetchForFixture({ stack, previousFetch }) {
         (url.includes('/pulls/') && url.includes('/reviews')))
     )
       return stub(input, init);
-    if (
-      url.includes('api.github.com') &&
-      (url.includes('/pulls/') || url.includes('/stacks/'))
-    )
-      return stackFetch(input, init);
-    return stub(input, init);
+    return stackFetch(input, init);
   };
 }
