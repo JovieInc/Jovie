@@ -177,4 +177,23 @@ describe('factory ratchet registry', () => {
     );
     expect(harnessLockInSeed(dir, '2026-01-01T00:00:00.000Z').current).toBe(0);
   });
+
+  it('does not raise the harness lock-in ceiling above the prior registry', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'harness-ceiling-'));
+    mkdirSync(join(dir, 'docs/metrics'), { recursive: true });
+    writeFileSync(
+      join(dir, 'docs/metrics/factory-harness-lock-in.json'),
+      JSON.stringify({
+        rows: ['a', 'b', 'c'],
+        lockedCeiling: 9,
+        at: '2026-01-01T00:00:00.000Z',
+      })
+    );
+    const prior = {
+      entries: [{ id: 'harness-lock-in-rows', lockedCeiling: 2 }],
+    };
+    expect(harnessLockInSeed(dir, '2026-01-01T00:00:00.000Z', prior)).toEqual(
+      expect.objectContaining({ current: 3, lockedCeiling: 2 })
+    );
+  });
 });

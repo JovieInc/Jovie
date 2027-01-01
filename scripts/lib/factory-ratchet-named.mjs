@@ -3,6 +3,7 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { shrinkOnlyCeiling } from './factory-cost-ratchets.mjs';
 import {
   AGENTS_MAP_PATH,
   DESIGN_SYSTEM_COMPILE_PATH,
@@ -18,7 +19,7 @@ function readJson(repoRoot, path) {
   return JSON.parse(readFileSync(join(repoRoot, path), 'utf8'));
 }
 
-export function namedMetricSeeds(repoRoot, nowIso) {
+export function namedMetricSeeds(repoRoot, nowIso, registry = null) {
   const slo = existsSync(join(repoRoot, SHIPPING_SLO_LATEST_PATH))
     ? readJson(repoRoot, SHIPPING_SLO_LATEST_PATH)
     : {};
@@ -238,17 +239,27 @@ export function namedMetricSeeds(repoRoot, nowIso) {
       freshnessSource: NAMED_METRICS_PATH,
       freshnessField: 'at',
     },
-    harnessLockInSeed(repoRoot, nowIso),
+    harnessLockInSeed(repoRoot, nowIso, registry),
   ];
 }
 
-export function harnessLockInSeed(repoRoot, nowIso) {
+export function harnessLockInSeed(repoRoot, nowIso, registry = null) {
   const snap = existsSync(join(repoRoot, HARNESS_LOCK_IN_PATH))
     ? readJson(repoRoot, HARNESS_LOCK_IN_PATH)
     : {};
   const current = Array.isArray(snap?.rows)
     ? snap.rows.length
     : (snap?.current ?? null);
+  const priorCeiling = registry?.entries?.find(
+    entry => entry.id === HARNESS_LOCK_IN_ID
+  )?.lockedCeiling;
+  let accepted = snap?.lockedCeiling;
+  if (typeof priorCeiling === 'number') {
+    accepted =
+      typeof accepted === 'number'
+        ? Math.min(accepted, priorCeiling)
+        : priorCeiling;
+  }
   return {
     id: HARNESS_LOCK_IN_ID,
     name: 'harness lock-in rows',
@@ -265,7 +276,7 @@ export function harnessLockInSeed(repoRoot, nowIso) {
     freshness: 'live',
     freshnessSource: HARNESS_LOCK_IN_PATH,
     freshnessField: 'at',
-    lockedCeiling: snap?.lockedCeiling ?? current,
+    lockedCeiling: shrinkOnlyCeiling(accepted, current),
   };
 }
 
