@@ -9,6 +9,7 @@ import {
 } from './factory-ratchet-forecast.mjs';
 
 export const FOUNDER_TEXT_PATH = '/ovie/v1/customer-voice/alerts';
+export const FOUNDER_TEXT_ORIGIN = 'https://summer.jov.ie';
 export const FOUNDER_TEXT_SCHEMA = 'jovie.founder-alert/v1';
 export const FOUNDER_QUEUE_PATH = 'liveness/founder-alert-queue.jsonl';
 
@@ -181,9 +182,9 @@ export async function deliverFounderAlert(
       persisted = false;
     }
   }
-  const origin = env.OVIE_SUMMER_EVE_DEPLOYMENT_ORIGIN?.replace(/\/$/, '');
+  const origin = FOUNDER_TEXT_ORIGIN;
   let sent = false;
-  if (origin && env.SUMMER_CUSTOMER_VOICE_SIGNATURE_SECRET) {
+  if (env.SUMMER_CUSTOMER_VOICE_SIGNATURE_SECRET) {
     try {
       const response = await fetchImpl(`${origin}${FOUNDER_TEXT_PATH}`, {
         method: 'POST',

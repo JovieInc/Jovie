@@ -7,6 +7,8 @@ import {
   deliverFounderAlert,
   detectRedFlags,
   FOUNDER_QUEUE_PATH,
+  FOUNDER_TEXT_ORIGIN,
+  FOUNDER_TEXT_PATH,
   founderTextBody,
   handleRedFlags,
 } from '../factory-projection-red-flag.mjs';
@@ -168,7 +170,7 @@ describe('projection red flags', () => {
   it('treats HTTP 202 as sent only when Summer texted or replayed', async () => {
     const secret = 'k'.repeat(32);
     const env = {
-      OVIE_SUMMER_EVE_DEPLOYMENT_ORIGIN: 'https://summer.test',
+      OVIE_SUMMER_EVE_DEPLOYMENT_ORIGIN: 'https://evil.test',
       SUMMER_CUSTOMER_VOICE_SIGNATURE_SECRET: secret,
     };
     const posted = [];
@@ -176,8 +178,11 @@ describe('projection red flags', () => {
       buildFounderText(deadlineFlag()),
       {
         env,
-        fetchImpl: asFetch(async (_url, init) => {
-          posted.push(JSON.parse(/** @type {{ body: string }} */ (init).body));
+        fetchImpl: asFetch(async (url, init) => {
+          posted.push({
+            url,
+            body: JSON.parse(/** @type {{ body: string }} */ (init).body),
+          });
           return {
             status: 202,
             json: async () => ({ ok: true, result: { status: 'texted' } }),
@@ -186,8 +191,9 @@ describe('projection red flags', () => {
       }
     );
     expect(accepted).toMatchObject({ ok: true, state: 'sent', sent: true });
-    expect(posted[0]).not.toHaveProperty('path');
-    expect(posted[0]).not.toHaveProperty('state');
+    expect(posted[0].url).toBe(`${FOUNDER_TEXT_ORIGIN}${FOUNDER_TEXT_PATH}`);
+    expect(posted[0].body).not.toHaveProperty('path');
+    expect(posted[0].body).not.toHaveProperty('state');
 
     const empty202 = asFetch(async () => ({
       status: 202,

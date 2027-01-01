@@ -303,7 +303,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
           REMEDIATION_INTAKE_DISABLED: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
-          OVIE_SUMMER_EVE_DEPLOYMENT_ORIGIN: ${{ vars.OVIE_SUMMER_EVE_DEPLOYMENT_ORIGIN }}
           SUMMER_CUSTOMER_VOICE_SIGNATURE_SECRET: ${{ secrets.SUMMER_CUSTOMER_VOICE_SIGNATURE_SECRET }}
         run: node scripts/factory-ratchet-registry-check.mjs --heal
 
