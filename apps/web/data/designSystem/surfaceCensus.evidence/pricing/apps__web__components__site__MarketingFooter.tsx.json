@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/site/MarketingFooter.tsx",
-  "sha256": "7bee2ae87129c4818809bc9699e43a695e47068a41dc9d4bd4396fd14bafb0ae",
-  "at": "2026-12-26T19:12:41.730Z",
-  "ref": "JOV-17938 pricing footer matches the homepage columns, without the mark or Pre-save. Verified 390, 1440 and 2560 Chromium renders and five-times brightness at section edges. Footer and route tests passed."
+  "sha256": "bd73daabe4a9175e0d8ccd2a69769d63a2affed18cae33dd1cceece451d2953b",
+  "at": "2027-01-01T20:47:43.552Z",
+  "ref": "JOV-18212: MarketingFooter now requires columns from PublicPageShell; default columns include /compare. Verified local production /pricing desktop+mobile: HTTP 200, footer shows Compare, no pageerror."
 }

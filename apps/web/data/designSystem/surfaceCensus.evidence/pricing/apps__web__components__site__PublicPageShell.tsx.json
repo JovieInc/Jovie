@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/site/PublicPageShell.tsx",
-  "sha256": "61192cf2e7d38eb6ec40edf399c822ecddae5e1de0e364dee5afc24e3d72d3b5",
-  "at": "2026-12-26T18:19:01.013Z",
-  "ref": "JOV-17979 removes only the homepage logo slot. Checked rendered /pricing at 1440, including the wordmark, navigation and Pro card."
+  "sha256": "ba1f571d41f54fb33688b51794b86724c1db5931b20415678fd9b549e80f4d20",
+  "at": "2027-01-01T20:47:43.552Z",
+  "ref": "JOV-18212: MarketingFooter now requires columns from PublicPageShell; default columns include /compare. Verified local production /pricing desktop+mobile: HTTP 200, footer shows Compare, no pageerror."
 }
