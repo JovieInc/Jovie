@@ -3,6 +3,11 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { loadRegistry as loadAutomationRegistry } from './automation-registry.mjs';
+import {
+  attachForecasts,
+  INITIATIVES_PATH,
+  missingForecasts,
+} from './factory-ratchet-forecast.mjs';
 import { namedMetricSeeds } from './factory-ratchet-named.mjs';
 import {
   discoverRatchetPaths,
@@ -226,13 +231,17 @@ export function buildRegistry(repoRoot, { now = new Date() } = {}) {
       freshness: 'lockfile',
     };
   });
-  return {
-    schema: REGISTRY_SCHEMA,
-    updatedAt: nowIso,
-    comment:
-      'Factory ratchet and optimized-metric registry (CAMT-90). Named metrics and every discovered ratchet lockfile. Checks: scripts/factory-ratchet-registry-check.mjs. Board/Ovie emit: docs/metrics/factory-ratchets-latest.json.',
-    entries: [...named, ...ratchets],
-  };
+  return attachForecasts(
+    {
+      schema: REGISTRY_SCHEMA,
+      updatedAt: nowIso,
+      comment:
+        'Factory ratchet and optimized-metric registry (CAMT-90). Named metrics and every discovered ratchet lockfile. Checks: scripts/factory-ratchet-registry-check.mjs. Board/Ovie emit: docs/metrics/factory-ratchets-latest.json.',
+      entries: [...named, ...ratchets],
+    },
+    repoRoot,
+    now.getTime()
+  );
 }
 
 export function emitRegistry(registry, repoRoot) {
@@ -254,10 +263,25 @@ export function emitRegistry(registry, repoRoot) {
       source: entry.source,
       lastUpdated: entry.lastUpdated,
       slaMinutes: entry.slaMinutes,
+      freshness: entry.freshness,
+      forecast: entry.forecast,
     })),
     ratchetCount: (registry.entries ?? []).filter(
       entry => entry.kind === 'ratchet'
     ).length,
+    ratchetForecasts: (registry.entries ?? [])
+      .filter(entry => entry.kind === 'ratchet')
+      .map(entry => ({
+        id: entry.id,
+        current: entry.current,
+        direction: entry.direction,
+        lastUpdated: entry.lastUpdated,
+        freshness: entry.freshness,
+        forecast: entry.forecast,
+      })),
+    initiatives: registry.initiatives ?? [],
+    missOptions: registry.missOptions ?? [],
+    redFlagThreshold: registry.redFlagThreshold ?? null,
     ovie: {
       schema: 'jovie.factory-ratchets.ovie/v1',
       metrics: named.map(entry => ({
@@ -267,6 +291,19 @@ export function emitRegistry(registry, repoRoot) {
         target: entry.target,
         direction: entry.direction,
         lastUpdated: entry.lastUpdated,
+        freshness: entry.freshness,
+        slope7d: entry.forecast?.slope7d ?? null,
+        projected: entry.forecast?.projected ?? null,
+        targetDate: entry.forecast?.targetDate ?? null,
+        verdict: entry.forecast?.verdict ?? null,
+      })),
+      initiatives: (registry.initiatives ?? []).map(item => ({
+        id: item.id,
+        name: item.name,
+        dueDate: item.dueDate,
+        progress: item.progress,
+        projectedCompletion: item.projectedCompletion,
+        verdict: item.verdict,
       })),
     },
   };
@@ -309,6 +346,9 @@ export function checkRegistry(repoRoot) {
   }
   if (!existsSync(join(repoRoot, EMIT_PATH)))
     errors.push(`missing emit ${EMIT_PATH}`);
+  errors.push(...missingForecasts(registry));
+  if (!existsSync(join(repoRoot, INITIATIVES_PATH)))
+    errors.push(`missing ${INITIATIVES_PATH}`);
   return errors;
 }
 

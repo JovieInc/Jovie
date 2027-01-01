@@ -2,6 +2,11 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
+  attachForecasts,
+  forecastMetric,
+  missingForecasts,
+} from '../factory-ratchet-forecast.mjs';
+import {
   buildRegistry,
   checkRegistry,
   discoverRatchetPaths,
@@ -80,6 +85,80 @@ describe('factory ratchet registry', () => {
     ]);
     expect(emit.ovie.schema).toBe('jovie.factory-ratchets.ovie/v1');
     expect(emit.ovie.metrics).toHaveLength(NAMED_METRIC_IDS.length);
+    expect(emit.namedMetrics[0].forecast.verdict).toMatch(/hit|miss/);
+    expect(emit.ovie.metrics[0].verdict).toMatch(/hit|miss/);
+    expect(emit.initiatives.length).toBeGreaterThan(2);
+    expect(emit.redFlagThreshold.method).toBe('z-score');
+    expect(emit.redFlagThreshold.z).toBe(3);
+    const merges24h = emit.namedMetrics.find(
+      entry => entry.id === 'merges-per-hour-24h'
+    );
+    const decidedRed24h = emit.namedMetrics.find(
+      entry => entry.id === 'required-gate-decided-red-24h'
+    );
+    const decidedRed7d = emit.namedMetrics.find(
+      entry => entry.id === 'required-gate-decided-red-7d'
+    );
+    expect(merges24h?.current).toBe(1.875);
+    expect(merges24h?.target).toBe(3.5);
+    expect(merges24h?.forecast.verdict).toBe('miss');
+    expect(decidedRed24h?.current).toBe(0.135);
+    expect(decidedRed24h?.target).toBe(0.1);
+    expect(decidedRed24h?.measures).toContain(
+      'Advisory Storybook is not a required-gate failure'
+    );
+    expect(decidedRed7d?.current).toBe(0.157);
+    expect(decidedRed7d?.target).toBe(0.1);
     expect(checkRegistry(repoRoot)).toEqual([]);
+  });
+
+  it('hydrates named currents from producer snapshots before forecasting', () => {
+    const registry = loadRegistry(repoRoot);
+    const mq = registry.entries.find(entry => entry.id === 'mq-failure-rate');
+    mq.current = 0.99;
+    const hydrated = attachForecasts(
+      registry,
+      repoRoot,
+      Date.parse('2026-12-31T01:30:00.000Z')
+    );
+    const live = hydrated.entries.find(entry => entry.id === 'mq-failure-rate');
+    expect(live?.current).not.toBe(0.99);
+  });
+
+  it('projects structured check-time targets without a scalar miss', () => {
+    const forecast = forecastMetric(
+      {
+        id: 'pr-check-time',
+        direction: 'lower',
+        current: {
+          pullRequestSeconds: 600,
+          mergeGroupSeconds: 745,
+          measurementGap: false,
+        },
+        target: { pullRequestSeconds: 900, mergeGroupSeconds: 1200 },
+        targetDate: '2027-02-01',
+      },
+      {
+        samples: {
+          'pr-check-time': {
+            prior: { pullRequestSeconds: 600, mergeGroupSeconds: 745 },
+          },
+        },
+      },
+      Date.parse('2026-12-31T00:00:00.000Z')
+    );
+    expect(forecast.verdict).toBe('hit');
+    expect(forecast.projected).toMatchObject({
+      pullRequestSeconds: 600,
+      mergeGroupSeconds: 745,
+    });
+  });
+
+  it('fails when a metric has no forecast', () => {
+    const registry = loadRegistry(repoRoot);
+    delete registry.entries[0].forecast;
+    expect(missingForecasts(registry).join('\n')).toContain(
+      'forecast is required'
+    );
   });
 });

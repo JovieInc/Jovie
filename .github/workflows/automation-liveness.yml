@@ -303,6 +303,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
           REMEDIATION_INTAKE_DISABLED: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
+          SUMMER_CUSTOMER_VOICE_SIGNATURE_SECRET: ${{ secrets.SUMMER_CUSTOMER_VOICE_SIGNATURE_SECRET }}
         run: node scripts/factory-ratchet-registry-check.mjs --heal
 
       - name: Save run receipts
@@ -314,6 +315,7 @@ jobs:
             liveness/report.json
             liveness/stage-events.ndjson
             liveness/decisions.json
+            liveness/founder-alert-queue.jsonl
           if-no-files-found: ignore
           retention-days: 90
 

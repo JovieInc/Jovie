@@ -1,38 +1,51 @@
 /** One entry per line so the registry stays reviewable and under the PR size cap. */
-export function serializeRegistry(registry) {
-  const entries = (registry.entries ?? [])
-    .map(entry => `    ${JSON.stringify(entry)}`)
+function lines(items, indent) {
+  return (items ?? [])
+    .map(item => `${indent}${JSON.stringify(item)}`)
     .join(',\n');
+}
+
+export function serializeRegistry(registry) {
   return `{
   "schema": ${JSON.stringify(registry.schema)},
   "updatedAt": ${JSON.stringify(registry.updatedAt)},
   "comment": ${JSON.stringify(registry.comment ?? '')},
+  "missOptions": ${JSON.stringify(registry.missOptions ?? [])},
+  "redFlagThreshold": ${JSON.stringify(registry.redFlagThreshold ?? null)},
   "entries": [
-${entries}
+${lines(registry.entries, '    ')}
+  ],
+  "initiatives": [
+${lines(registry.initiatives, '    ')}
   ]
 }
 `;
 }
 
 export function serializeEmit(emit) {
-  const named = (emit.namedMetrics ?? [])
-    .map(entry => `    ${JSON.stringify(entry)}`)
-    .join(',\n');
-  const ovie = (emit.ovie?.metrics ?? [])
-    .map(entry => `      ${JSON.stringify(entry)}`)
-    .join(',\n');
   return `{
   "schema": ${JSON.stringify(emit.schema)},
   "emittedAt": ${JSON.stringify(emit.emittedAt)},
   "registryPath": ${JSON.stringify(emit.registryPath)},
   "namedMetrics": [
-${named}
+${lines(emit.namedMetrics, '    ')}
   ],
   "ratchetCount": ${JSON.stringify(emit.ratchetCount)},
+  "ratchetForecasts": [
+${lines(emit.ratchetForecasts, '    ')}
+  ],
+  "initiatives": [
+${lines(emit.initiatives, '    ')}
+  ],
+  "missOptions": ${JSON.stringify(emit.missOptions ?? [])},
+  "redFlagThreshold": ${JSON.stringify(emit.redFlagThreshold ?? null)},
   "ovie": {
     "schema": ${JSON.stringify(emit.ovie?.schema)},
     "metrics": [
-${ovie}
+${lines(emit.ovie?.metrics, '      ')}
+    ],
+    "initiatives": [
+${lines(emit.ovie?.initiatives, '      ')}
     ]
   }
 }

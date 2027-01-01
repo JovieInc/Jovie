@@ -1,0 +1,14 @@
+{
+  "schema": "jovie.factory-metric-history/v1",
+  "windowDays": 7,
+  "priorAt": "2026-12-23T15:37:22.633Z",
+  "currentAt": "2026-12-30T15:38:17.806Z",
+  "comment": "Hermetic 7-day samples for current-pace forecasts. Slope is (current-prior)/7. Metrics without a prior sample use slope 0.",
+  "samples": {
+    "mq-failure-rate": { "prior": 0.10112359550561797, "current": 0.1836734693877551, "source": "docs/metrics/shipping-slo-latest.json#queueEjectionRate" },
+    "merges-per-hour-7d": { "prior": 2.143, "current": 3.911, "source": "docs/metrics/factory-named-metrics.json#mergesPerHour7d" },
+    "pr-check-time": { "prior": { "pullRequestSeconds": 2384, "mergeGroupSeconds": null }, "current": { "pullRequestSeconds": null, "mergeGroupSeconds": 745 }, "source": "docs/metrics/shipping-slo-latest.json#ciP95Seconds.merge_group" },
+    "agents-md-budget": { "prior": 58, "current": 66, "source": "AGENTS.md" },
+    "design-system-baseline": { "prior": 1, "current": 1, "source": "apps/web/tests/unit/design-system/design-system-compile.baseline.json" }
+  }
+}
