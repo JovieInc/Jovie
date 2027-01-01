@@ -30,7 +30,7 @@ describe('ComparePage', () => {
       expect(screen.getByText(data.bottomLine)).toBeInTheDocument();
       expect(screen.getAllByRole('row')).toHaveLength(data.features.length + 1);
       expect(
-        screen.getByRole('link', { name: 'Claim my free profile' })
+        screen.getByRole('link', { name: 'Claim your profile' })
       ).toHaveAttribute('href', getPublicPriceClaim('free').ctaHref);
 
       unmount();

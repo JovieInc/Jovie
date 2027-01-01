@@ -52,9 +52,20 @@ describe('ComparisonPageContent', () => {
     ).toBeInTheDocument();
     expect(screen.getByText(data.bottomLine)).toBeInTheDocument();
     expect(
-      screen.getByRole('link', { name: 'Claim my free profile' })
+      screen.getByRole('link', { name: 'Claim your profile' })
     ).toHaveAttribute('href', getPublicPriceClaim('free').ctaHref);
-    expect(screen.getAllByRole('button')).toHaveLength(data.faq.length);
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    for (const item of data.faq) {
+      expect(screen.getByText(item.question)).toBeInTheDocument();
+      expect(screen.getByText(item.answer)).toBeInTheDocument();
+    }
+    expect(screen.getByTestId('marketing-section-faq')).toHaveAttribute(
+      'data-faq-disclosure',
+      'static'
+    );
+    expect(
+      screen.getByRole('link', { name: 'All comparisons' })
+    ).toHaveAttribute('href', '/compare');
     expect(screen.getByTestId('marketing-section-hero')).toHaveAttribute(
       'data-marketing-variant',
       'left-none'

@@ -5,17 +5,37 @@ import Link from 'next/link';
 import { FaqSection, MarketingHero } from '@/components/marketing';
 import { MarketingDocColumn } from '@/components/marketing/MarketingDocHeading';
 import { APP_NAME } from '@/constants/app';
-import type { ComparisonData } from '@/content/comparisons';
+import { APP_ROUTES } from '@/constants/routes';
+import {
+  type ComparisonData,
+  getComparison,
+  getComparisonSlugs,
+} from '@/content/comparisons';
 import { getPublicPriceClaim } from '@/lib/billing/offer-truth';
 
 interface ComparisonPageContentProps {
-  readonly data: ComparisonData;
+  readonly data: Readonly<ComparisonData>;
 }
+
+const COMPARE_CTA_LABEL = 'Claim your profile';
 
 export function ComparisonPageContent({
   data,
 }: Readonly<ComparisonPageContentProps>) {
   const freeOffer = getPublicPriceClaim('free');
+  const siblingLinks = getComparisonSlugs()
+    .filter(slug => slug !== data.slug)
+    .flatMap(slug => {
+      const sibling = getComparison(slug);
+      if (!sibling) return [];
+      return [
+        {
+          slug,
+          href: `${APP_ROUTES.COMPARE}/${slug}`,
+          label: `Jovie vs ${sibling.competitor}`,
+        },
+      ];
+    });
 
   return (
     <>
@@ -37,7 +57,14 @@ export function ComparisonPageContent({
           />
           <div className='absolute inset-0 bg-gradient-to-b from-base via-(--color-bg-base)/70 to-base' />
         </div>
-        <p className='text-sm font-medium text-tertiary-token'>Compare</p>
+        <p className='text-sm font-medium text-tertiary-token'>
+          <Link
+            href={APP_ROUTES.COMPARE}
+            className='underline-offset-4 hover:underline'
+          >
+            Compare
+          </Link>
+        </p>
         <h1 className='mt-6 max-w-2xl text-4xl font-semibold tracking-tight text-balance text-primary-token sm:text-5xl'>
           {data.heroHeadline}
         </h1>
@@ -136,6 +163,42 @@ export function ComparisonPageContent({
 
       <MarketingDocColumn width='prose' className='pb-16'>
         <section
+          data-testid='marketing-section-related-comparisons'
+          data-marketing-variant='sibling-links'
+          data-marketing-owner='apps/web/components/organisms/ComparisonPageContent.tsx'
+          aria-labelledby='related-comparisons-heading'
+        >
+          <h2
+            id='related-comparisons-heading'
+            className='text-2xl font-semibold text-primary-token'
+          >
+            More Comparisons
+          </h2>
+          <ul className='mt-6 space-y-3 text-base text-secondary-token'>
+            <li>
+              <Link
+                href={APP_ROUTES.COMPARE}
+                className='font-medium text-primary-token underline-offset-4 hover:underline'
+              >
+                All comparisons
+              </Link>
+            </li>
+            {siblingLinks.map(link => (
+              <li key={link.slug}>
+                <Link
+                  href={link.href}
+                  className='font-medium text-primary-token underline-offset-4 hover:underline'
+                >
+                  {link.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </MarketingDocColumn>
+
+      <MarketingDocColumn width='prose' className='pb-16'>
+        <section
           data-testid='marketing-section-cta'
           data-marketing-variant='final-single-claim'
           data-marketing-owner='apps/web/components/organisms/ComparisonPageContent.tsx'
@@ -149,7 +212,7 @@ export function ComparisonPageContent({
           <div className='mt-8'>
             <Button asChild variant='primary' size='lg'>
               <Link href={freeOffer.ctaHref} data-claim-id='jovie.free-profile'>
-                {freeOffer.ctaLabel}
+                {COMPARE_CTA_LABEL}
               </Link>
             </Button>
           </div>
@@ -160,6 +223,7 @@ export function ComparisonPageContent({
         <FaqSection
           className='pb-24'
           items={data.faq}
+          disclosure='static'
           sectionVariant='objection-handler'
           headingClassName='text-2xl font-semibold tracking-tight text-primary-token'
         />

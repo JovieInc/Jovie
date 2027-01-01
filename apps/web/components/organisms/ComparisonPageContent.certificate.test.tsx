@@ -1,5 +1,4 @@
 import { render, screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { getComparison } from '@/content/comparisons';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
@@ -27,22 +26,21 @@ describe('ComparisonPageContent certificate', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('opens a question and moves between questions with the arrow keys', async () => {
-    const user = userEvent.setup();
+  it('keeps every FAQ answer visible without accordion controls', async () => {
     const { container } = render(<ComparisonPageContent data={data} />);
-    const [first, second] = data.faq;
-    const firstTrigger = screen.getByRole('button', { name: first.question });
 
-    await user.click(firstTrigger);
-    expect(firstTrigger).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByText(first.answer)).toBeVisible();
+    expect(screen.getByTestId('marketing-section-faq')).toHaveAttribute(
+      'data-faq-disclosure',
+      'static'
+    );
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    for (const item of data.faq) {
+      expect(
+        screen.getByRole('heading', { name: item.question })
+      ).toBeVisible();
+      expect(screen.getByText(item.answer)).toBeVisible();
+    }
     await expectNoA11yViolations(container);
-
-    await user.keyboard('{ArrowDown}');
-    expect(screen.getByRole('button', { name: second.question })).toHaveFocus();
-
-    await user.click(firstTrigger);
-    expect(firstTrigger).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('renders an empty matrix and no questions axe-clean', async () => {
@@ -54,7 +52,7 @@ describe('ComparisonPageContent certificate', () => {
       1
     );
     expect(
-      screen.queryByRole('button', { name: data.faq[0].question })
+      screen.queryByRole('heading', { name: data.faq[0].question })
     ).not.toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
