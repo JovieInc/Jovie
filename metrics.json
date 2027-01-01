@@ -1,6 +1,6 @@
 {
   "schema": "jovie-factory-metrics/v1",
-  "generated_at": "2027-01-01T19:17:42Z",
+  "generated_at": "2027-01-01T22:05:56Z",
   "timezone": "America/Los_Angeles",
   "repo": "JovieInc/Jovie",
   "fit": "Per-metric robust trend chosen by backtest (see projection-audit.md); flat when the slope is within noise",
@@ -96,7 +96,7 @@
         },
         {
           "date": "2027-01-01",
-          "value": 0.3541,
+          "value": 0.2837,
           "partial": true
         }
       ],
@@ -104,24 +104,24 @@
       "baseline": 1.5416,
       "baseline_date": "2026-12-30",
       "baseline_note": "Trailing 24h at initiative start",
-      "current": 0.4167,
+      "current": 0.375,
       "current_label": "trailing 24h",
-      "seven_day": 2.2976,
+      "seven_day": 2.244,
       "counts_24h": {
-        "merges": 10,
-        "clean": 7,
-        "gate_failed": 87,
-        "gate_total": 739,
-        "ci_runs": 123
+        "merges": 9,
+        "clean": 6,
+        "gate_failed": 65,
+        "gate_total": 637,
+        "ci_runs": 103
       },
       "projection": {
         "method": "ewma14:0.3",
         "horizon_days": 7,
         "slope_per_day": 0.0,
         "flat": true,
-        "forecast_7d": 0.4167,
+        "forecast_7d": 0.375,
         "band_low": 0.0,
-        "band_high": 2.8285,
+        "band_high": 2.7868,
         "status": "flat"
       }
     },
@@ -215,7 +215,7 @@
         },
         {
           "date": "2027-01-01",
-          "value": 4.2497,
+          "value": 3.4045,
           "partial": true
         }
       ],
@@ -223,26 +223,26 @@
       "baseline": 36.0,
       "baseline_date": "2026-12-17",
       "baseline_note": "First day of the tracked history (no separate initiative start was given)",
-      "current": 6.9999,
+      "current": 5.9999,
       "current_label": "trailing 24h",
-      "seven_day": 29.4285,
+      "seven_day": 28.8571,
       "counts_24h": {
-        "merges": 10,
-        "clean": 7,
-        "gate_failed": 87,
-        "gate_total": 739,
-        "ci_runs": 123
+        "merges": 9,
+        "clean": 6,
+        "gate_failed": 65,
+        "gate_total": 637,
+        "ci_runs": 103
       },
       "projection": {
         "method": "ewma14:0.3",
         "horizon_days": 7,
         "slope_per_day": 1.8727,
         "flat": false,
-        "forecast_7d": 20.109,
+        "forecast_7d": 19.109,
         "band_low": 0.0,
-        "band_high": 57.4988,
+        "band_high": 56.4988,
         "status": "trend",
-        "hit_in_days": 41.12,
+        "hit_in_days": 41.65,
         "hit_date": "2027-02-12"
       }
     },
@@ -336,7 +336,7 @@
         },
         {
           "date": "2027-01-01",
-          "value": 9.0551,
+          "value": 9.3939,
           "partial": true
         }
       ],
@@ -344,24 +344,24 @@
       "baseline": 9.7105,
       "baseline_date": "2026-12-17",
       "baseline_note": "First day of the tracked history (no separate initiative start was given)",
-      "current": 11.7727,
+      "current": 10.2041,
       "current_label": "trailing 24h",
-      "seven_day": 8.3333,
+      "seven_day": 8.3603,
       "counts_24h": {
-        "merges": 10,
-        "clean": 7,
-        "gate_failed": 87,
-        "gate_total": 739,
-        "ci_runs": 123
+        "merges": 9,
+        "clean": 6,
+        "gate_failed": 65,
+        "gate_total": 637,
+        "ci_runs": 103
       },
       "projection": {
         "method": "ols14",
         "horizon_days": 7,
         "slope_per_day": 0.0,
         "flat": true,
-        "forecast_7d": 11.7727,
-        "band_low": 3.8322,
-        "band_high": 19.7132,
+        "forecast_7d": 10.2041,
+        "band_low": 2.2636,
+        "band_high": 18.1446,
         "status": "flat"
       }
     },
@@ -456,7 +456,7 @@
         },
         {
           "date": "2027-01-01",
-          "value": 7.575,
+          "value": 7.7667,
           "partial": true
         }
       ],
@@ -464,24 +464,24 @@
       "baseline": 5.8833,
       "baseline_date": "2026-12-17",
       "baseline_note": "First day of the tracked history (no separate initiative start was given)",
-      "current": 6.7833,
+      "current": 7.3333,
       "current_label": "trailing 24h",
-      "seven_day": 11.8667,
+      "seven_day": 11.8833,
       "counts_24h": {
-        "merges": 10,
-        "clean": 7,
-        "gate_failed": 87,
-        "gate_total": 739,
-        "ci_runs": 123
+        "merges": 9,
+        "clean": 6,
+        "gate_failed": 65,
+        "gate_total": 637,
+        "ci_runs": 103
       },
       "projection": {
         "method": "ewma14:0.5",
         "horizon_days": 7,
         "slope_per_day": 0.3494,
         "flat": false,
-        "forecast_7d": 9.2289,
-        "band_low": 5.699,
-        "band_high": 12.7587,
+        "forecast_7d": 9.7789,
+        "band_low": 6.249,
+        "band_high": 13.3087,
         "status": "miss"
       }
     }
