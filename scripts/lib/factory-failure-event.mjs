@@ -299,7 +299,9 @@ export async function healAndEmit({
     emitted.push(await emit(event, { env }));
   }
   const failed =
-    healFailed.length > 0 || misses.length > 0 || red.queue.length > 0;
+    healFailed.length > 0 ||
+    misses.length > 0 ||
+    red.queue.some(a => a.state !== 'sent');
   return {
     ok: !failed,
     action: failed ? 'emit' : 'healed',

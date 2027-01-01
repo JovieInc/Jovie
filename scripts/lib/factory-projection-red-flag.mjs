@@ -100,9 +100,6 @@ export function detectRedFlags(registry, history, nowMs = Date.now()) {
         },
         nowMs
       );
-      // A metric deadline cross is the projected miss past the target date,
-      // not the numeric projection itself. Flag only when the target date
-      // has passed and the forecast is still a miss.
       if (
         crossed &&
         Date.parse(
@@ -116,9 +113,6 @@ export function detectRedFlags(registry, history, nowMs = Date.now()) {
   for (const item of registry?.initiatives ?? []) {
     const crossed = deadlineCross(item, nowMs);
     if (!crossed) continue;
-    // Overdue Linear issues already fail loudly as projected misses.
-    // SMS stays on company checkpoints and the kill date so the founder
-    // path is not flooded by every dated issue.
     flags.push({
       ...crossed,
       smsEligible: item.kind === 'checkpoint' || item.kind === 'kill-date',
@@ -149,13 +143,11 @@ export function founderTextBody(flag) {
 export function buildFounderText(flag) {
   return {
     schema: FOUNDER_TEXT_SCHEMA,
-    path: FOUNDER_TEXT_PATH,
     id: `projection-${flag.id}`,
     kind: 'stuck',
     occurredAt: new Date().toISOString(),
     headline: `${flag.id} projection slipped`.slice(0, 120),
     lines: [founderTextBody(flag)],
-    state: 'queued',
   };
 }
 
@@ -205,7 +197,11 @@ export async function deliverFounderAlert(
         body,
         signal: AbortSignal.timeout(10000),
       });
-      sent = response.status === 202;
+      const r = await response.json().catch(() => null);
+      sent =
+        response.status === 202 &&
+        r?.ok === true &&
+        ['texted', 'replay'].includes(r.result?.status);
     } catch {
       sent = false;
     }

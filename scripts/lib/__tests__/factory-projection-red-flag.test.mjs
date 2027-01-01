@@ -3,6 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  buildFounderText,
+  deliverFounderAlert,
   detectRedFlags,
   FOUNDER_QUEUE_PATH,
   founderTextBody,
@@ -11,6 +13,9 @@ import {
 import { RED_FLAG_THRESHOLD } from '../factory-ratchet-forecast.mjs';
 
 const now = Date.parse('2026-12-31T06:00:00.000Z');
+
+/** @type {(impl: (...args: unknown[]) => unknown) => typeof fetch} */
+const asFetch = impl => /** @type {typeof fetch} */ (impl);
 
 function deadlineFlag(extra = {}) {
   return {
@@ -82,8 +87,16 @@ describe('projection red flags', () => {
     expect(readFileSync(join(repoRoot, FOUNDER_QUEUE_PATH), 'utf8')).toContain(
       'projection-jan-17-checkpoint'
     );
-    expect(queue[0].path).toBe('/ovie/v1/customer-voice/alerts');
-    expect(queue[0].state).toBe('queued');
+    expect(queue[0]).toEqual({
+      schema: 'jovie.founder-alert/v1',
+      id: 'projection-jan-17-checkpoint',
+      kind: 'stuck',
+      occurredAt: expect.any(String),
+      headline: 'jan-17-checkpoint projection slipped',
+      lines: [expect.stringContaining('jan-17-checkpoint slipped')],
+      state: 'queued',
+    });
+    expect(queue[0]).not.toHaveProperty('path');
     const body = founderTextBody(deadlineFlag());
     expect(body).toContain('jan-17-checkpoint slipped');
     expect(body).toContain('Old: 2027-01-17');
@@ -138,5 +151,81 @@ describe('projection red flags', () => {
     );
     expect(flags[0].fixInProgress).toBe(true);
     expect(flags[0].heartbeatAt).toBe('2026-12-31T05:30:00.000Z');
+  });
+
+  it('signs only the founder-alert wire fields', () => {
+    const alert = buildFounderText(deadlineFlag());
+    expect(Object.keys(alert).sort()).toEqual([
+      'headline',
+      'id',
+      'kind',
+      'lines',
+      'occurredAt',
+      'schema',
+    ]);
+  });
+
+  it('treats HTTP 202 as sent only when Summer texted or replayed', async () => {
+    const secret = 'k'.repeat(32);
+    const env = {
+      OVIE_SUMMER_EVE_DEPLOYMENT_ORIGIN: 'https://summer.test',
+      SUMMER_CUSTOMER_VOICE_SIGNATURE_SECRET: secret,
+    };
+    const posted = [];
+    const accepted = await deliverFounderAlert(
+      buildFounderText(deadlineFlag()),
+      {
+        env,
+        fetchImpl: asFetch(async (_url, init) => {
+          posted.push(JSON.parse(/** @type {{ body: string }} */ (init).body));
+          return {
+            status: 202,
+            json: async () => ({ ok: true, result: { status: 'texted' } }),
+          };
+        }),
+      }
+    );
+    expect(accepted).toMatchObject({ ok: true, state: 'sent', sent: true });
+    expect(posted[0]).not.toHaveProperty('path');
+    expect(posted[0]).not.toHaveProperty('state');
+
+    const empty202 = asFetch(async () => ({
+      status: 202,
+      json: async () => {
+        throw new Error('empty');
+      },
+    }));
+    const bare202 = await deliverFounderAlert(
+      buildFounderText(deadlineFlag()),
+      { env, fetchImpl: empty202 }
+    );
+    expect(bare202).toMatchObject({ ok: false, reason: 'undelivered' });
+    const persisted = await deliverFounderAlert(
+      buildFounderText(deadlineFlag()),
+      {
+        env,
+        repoRoot: mkdtempSync(join(tmpdir(), 'founder-alert-202-')),
+        fetchImpl: empty202,
+      }
+    );
+    expect(persisted).toMatchObject({
+      ok: true,
+      state: 'queued',
+      sent: false,
+      persisted: true,
+    });
+  });
+
+  it('marks a successful founder text sent so heal can exit 0', async () => {
+    const queue = [];
+    const result = await handleRedFlags([deadlineFlag()], {
+      nowMs: now,
+      queue,
+      remediate: async () => ({ ok: false }),
+      deliver: async () => ({ ok: true, state: 'sent' }),
+    });
+    expect(result.handled[0].sms).toBe('sent');
+    expect(queue[0].state).toBe('sent');
+    expect(queue.some(alert => alert.state !== 'sent')).toBe(false);
   });
 });
