@@ -18,6 +18,7 @@ export const PROTECTED_CHECKS = Object.freeze([
   'scripts/lib/factory-ratchet-forecast.mjs',
   'scripts/lib/factory-cost-ratchets.mjs',
   'scripts/lib/factory-ratchet-domains.mjs',
+  'scripts/lib/factory-ratchet-named.mjs',
 ]);
 
 const NAMED_DOMAIN = Object.freeze({

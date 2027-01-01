@@ -139,7 +139,11 @@ export function projectMetric(current, prior, slope, days) {
 }
 
 export function hydrateNamedCurrents(registry, repoRoot, nowMs = Date.now()) {
-  const seeds = namedMetricSeeds(repoRoot, new Date(nowMs).toISOString());
+  const seeds = namedMetricSeeds(
+    repoRoot,
+    new Date(nowMs).toISOString(),
+    registry
+  );
   const byId = new Map(seeds.map(seed => [seed.id, seed]));
   return {
     ...registry,

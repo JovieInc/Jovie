@@ -254,8 +254,14 @@ export function staleLiveMetrics(registry, repoRoot, now = Date.now()) {
 export function buildRegistry(repoRoot, { now = new Date() } = {}) {
   const nowIso = now.toISOString();
   const discovered = discoverRatchetPaths(repoRoot);
-  const named = namedMetricSeeds(repoRoot, nowIso);
-  const costs = costMetricSeeds(repoRoot, nowIso);
+  let prior = null;
+  try {
+    prior = loadRegistry(repoRoot);
+  } catch {
+    prior = null;
+  }
+  const named = namedMetricSeeds(repoRoot, nowIso, prior);
+  const costs = costMetricSeeds(repoRoot, nowIso, prior);
   const ratchets = discovered.map(path => {
     let parsed = null;
     try {
