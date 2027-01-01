@@ -61,7 +61,7 @@ const share = vi.hoisted(() =>
     accessToken: 'unused',
   }))
 );
-vi.mock('@/lib/library/asset-share/client-mutations', () => ({
+vi.mock('@/lib/library/asset-share/share-mutation', () => ({
   requestLibraryAssetShareMutation: share,
 }));
 vi.mock('@/components/feedback', () => ({

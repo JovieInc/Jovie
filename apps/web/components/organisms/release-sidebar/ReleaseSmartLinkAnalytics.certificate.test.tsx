@@ -9,7 +9,7 @@ import type { Release, ReleaseSidebarAnalytics } from './types';
 const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock('@/components/feedback', () => ({ toast: toastMock }));
 
-vi.mock('@/lib/library/asset-share/client-mutations', () => ({
+vi.mock('@/lib/library/asset-share/share-mutation', () => ({
   requestLibraryAssetShareMutation: vi.fn(async () => ({
     assetId: 'release-1',
     openToEveryone: true,
@@ -76,7 +76,7 @@ describe('ReleaseSmartLinkAnalytics certificate', () => {
 
   it('copies a private address only to the clipboard and hides tracking', async () => {
     const { requestLibraryAssetShareMutation } = await import(
-      '@/lib/library/asset-share/client-mutations'
+      '@/lib/library/asset-share/share-mutation'
     );
     const user = userEvent.setup();
     const key = 'invented-test-value';

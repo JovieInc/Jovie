@@ -18,7 +18,9 @@ describe('shared release action capabilities', () => {
       'utf8'
     );
     expect(source).toMatch(/from '@\/lib\/library\/item-path'/);
+    expect(source).toMatch(/from '@\/lib\/library\/request-release-copy'/);
     expect(source).not.toMatch(/from '@\/lib\/library\/item-link'/);
+    expect(source).not.toMatch(/from '@\/lib\/library\/artist-copy'/);
   });
   it('stops a blocked copy before a share request', async () => {
     const visitorBlocker = {
