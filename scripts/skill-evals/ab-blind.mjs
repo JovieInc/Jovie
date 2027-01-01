@@ -31,6 +31,17 @@ export const AB_TASK_SCHEMA = 'jovie-skill-rule-ab-fixed/v1';
 export const FIXED_TASKS_FILE = 'scripts/skill-evals/cases/ab-fixed-tasks.json';
 export const DEFAULT_AB_REPEATS = 1;
 export const MAX_AB_RUNS = 24;
+/** UTF-8 byte cap for one arm's context. Over this, GLM hits finish_reason length. */
+export const MAX_AB_CONTEXT_BYTES = 128 * 1024;
+
+export function assertAbContextBudget(text, label, scope) {
+  const bytes = Buffer.byteLength(String(text ?? ''), 'utf8');
+  if (bytes <= MAX_AB_CONTEXT_BYTES) return;
+  const where = scope ? ` (${scope})` : '';
+  throw new Error(
+    `A/B context ${label}${where} exceeds ${MAX_AB_CONTEXT_BYTES} bytes (${bytes}); skill/rule prose over this budget cannot be judged without truncation`
+  );
+}
 
 const RED_KINDS = new Set(['deliberate-red', 'invariant']);
 
@@ -256,6 +267,8 @@ export async function evaluateBlindAb({
   seed = 0,
   scope = 'rule-or-skill',
 }) {
+  assertAbContextBudget(textA, 'textA', scope);
+  assertAbContextBudget(textB, 'textB', scope);
   const plan = planAbRuns({ tasks, repeats });
   const results = [];
   let costUsd = 0;

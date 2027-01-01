@@ -74,6 +74,35 @@ test('strict gate rejects missing CI receipt on prose edits', () => {
   assert.deepEqual(decision.missingCi, [path]);
 });
 
+test('strict gate skips machine-readable canon registries', () => {
+  const decision = gateDecision({
+    changed: ['canon/automation-registry.jsonl', 'apps/web/a.ts'],
+    head: 'b'.repeat(40),
+    base: 'a'.repeat(40),
+    body: '',
+    strict: true,
+    ciReceiptsByScope: new Map(),
+  });
+  assert.equal(decision.action, 'skip');
+  assert.deepEqual(decision.scoped, []);
+});
+
+test('strict gate still requires a CI receipt for canon markdown', () => {
+  const path = 'canon/FLEET.md';
+  const decision = gateDecision({
+    changed: [path, 'canon/automation-registry.jsonl'],
+    head: 'b'.repeat(40),
+    base: 'a'.repeat(40),
+    body: '',
+    textByFile: { [path]: { base: 'old', head: 'new' } },
+    strict: true,
+    ciReceiptsByScope: new Map(),
+  });
+  assert.equal(decision.action, 'fail');
+  assert.deepEqual(decision.missingCi, [path]);
+  assert.deepEqual(decision.scoped, [path]);
+});
+
 test('strict gate accepts CI receipt with capped tasksHash', () => {
   const tasks = loadCiAbTasks(loadFixedTasks());
   const tasksHash = abTasksDigest(tasks);
