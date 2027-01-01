@@ -18,6 +18,7 @@ export interface ResolvedSiteChrome {
 const COMPARE_FOOTER_LINK = {
   href: '/compare',
   label: 'Compare',
+  external: undefined,
 } as const;
 
 /**

@@ -82,11 +82,14 @@ describe('site-chrome content kind', () => {
       link => link.href !== '/compare'
     );
     const resolved = toResolvedSiteChrome(chrome);
-    expect(
-      resolved.footerColumns.flatMap(column =>
-        column.links.map(link => link.href)
-      )
-    ).toContain('/compare');
+    const compare = resolved.footerColumns
+      .flatMap(column => column.links)
+      .find(link => link.href === '/compare');
+    expect(compare).toEqual({
+      href: '/compare',
+      label: 'Compare',
+      external: undefined,
+    });
   });
 
   it('requires Privacy and Terms links in the legal row', () => {
