@@ -81,6 +81,7 @@ export function evaluateFactoryHeartbeat(
  *   now?: () => number,
  *   url?: string,
  *   maxSilenceMs?: number,
+ *   timeoutMs?: number,
  * }} [options]
  */
 export async function checkFactoryHeartbeat(options = {}) {
