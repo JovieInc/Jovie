@@ -47,11 +47,13 @@ export function toResolvedSiteChrome(chrome: SiteChrome): ResolvedSiteChrome {
       column => column.title.toLowerCase() === 'resources'
     );
     const targetIndex = resourcesIndex >= 0 ? resourcesIndex : 0;
-    const target = footerColumns[targetIndex]!;
-    footerColumns[targetIndex] = {
-      ...target,
-      links: [...target.links, { ...COMPARE_FOOTER_LINK }],
-    };
+    const target = footerColumns[targetIndex];
+    if (target) {
+      footerColumns[targetIndex] = {
+        ...target,
+        links: [...target.links, { ...COMPARE_FOOTER_LINK }],
+      };
+    }
   }
 
   return {

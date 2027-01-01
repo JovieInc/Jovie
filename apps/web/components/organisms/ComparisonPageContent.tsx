@@ -19,6 +19,29 @@ interface ComparisonPageContentProps {
 
 const COMPARE_CTA_LABEL = 'Claim your profile';
 
+const REVISION_MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+] as const;
+
+/** Format YYYY-MM-DD without Date, so the server and browser print the same day. */
+function formatRevisionDate(isoDate: string): string {
+  const [year, month, day] = isoDate.split('-');
+  const monthName = REVISION_MONTHS[Number(month) - 1];
+  if (!year || !monthName || !day) return isoDate;
+  return `${monthName} ${Number(day)}, ${year}`;
+}
+
 export function ComparisonPageContent({
   data,
 }: Readonly<ComparisonPageContentProps>) {
@@ -70,6 +93,12 @@ export function ComparisonPageContent({
         </h1>
         <p className='mt-6 max-w-2xl text-lg leading-relaxed text-secondary-token'>
           {data.heroSubheadline}
+        </p>
+        <p className='mt-4 text-sm text-tertiary-token'>
+          Last updated:{' '}
+          <time dateTime={data.revisedAt}>
+            {formatRevisionDate(data.revisedAt)}
+          </time>
         </p>
       </MarketingHero>
 

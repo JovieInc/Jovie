@@ -69,6 +69,11 @@ describe('ComparisonPageContent', () => {
     expect(
       screen.getByRole('link', { name: 'All comparisons' })
     ).toHaveAttribute('href', '/compare');
+    expect(screen.getByText(/Last updated:/)).toBeVisible();
+    expect(screen.getByText('January 1, 2027').closest('time')).toHaveAttribute(
+      'datetime',
+      data.revisedAt
+    );
     expect(screen.getByTestId('marketing-section-hero')).toHaveAttribute(
       'data-marketing-variant',
       'left-none'

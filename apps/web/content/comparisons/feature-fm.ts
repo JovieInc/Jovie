@@ -96,6 +96,7 @@ export const featureFmComparison: ComparisonData = {
       claimIds: ['jovie.free-profile', 'jovie.pricing', 'feature-fm.plans'],
     },
   ],
+  revisedAt: '2027-01-01',
   bottomLine:
     'Independent artists who want a free claimable profile and release smart links should start on Jovie. Artists who need Feature.fm Pre-Save Links into Spotify or Apple Music libraries should keep that workflow on Feature.fm, or run both until the release date.',
   claimIds: [
