@@ -1,7 +1,4 @@
-/**
- * One Shipping read over the factory ratchet registry and the live sources
- * that registry already names. Missing measurements stay unknown, never zero.
- */
+/** One Shipping read. Missing measurements stay unknown, never zero. */
 
 import registry from '../../../../../docs/metrics/factory-ratchets-latest.json';
 import { projectCleanMerges } from './clean-merges';

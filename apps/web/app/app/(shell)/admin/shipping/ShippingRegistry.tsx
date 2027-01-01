@@ -56,6 +56,7 @@ export function ShippingRegistry() {
     try {
       const response = await fetch('/api/hud/shipping-registry', {
         cache: 'no-store',
+        signal: AbortSignal.timeout(8_000),
       });
       if (!response.ok) {
         throw new Error(`Shipping registry unavailable (${response.status})`);
@@ -67,6 +68,7 @@ export function ShippingRegistry() {
       setView(next);
       setWarning(null);
     } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') return;
       const message =
         error instanceof Error
           ? error.message

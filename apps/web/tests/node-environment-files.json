@@ -733,6 +733,7 @@
   "lib/ovie/route-usage.test.ts",
   "lib/ovie/ship-policy.test.ts",
   "lib/ovie/shipping-registry/project.test.ts",
+  "lib/ovie/shipping-registry/read.server.test.ts",
   "lib/ovie/spend-preflight.test.ts",
   "lib/ovie/summer-card-digest.test.ts",
   "lib/ovie/summer-card-filing.guard.test.ts",

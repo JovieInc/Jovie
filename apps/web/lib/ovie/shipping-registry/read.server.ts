@@ -24,6 +24,7 @@ async function readJson(
     cache: 'no-store',
     headers,
     signal: AbortSignal.timeout(READ_TIMEOUT_MS),
+    redirect: headers?.Authorization ? 'error' : 'follow',
   });
   if (!response.ok)
     return { ok: false, status: response.status, body: null, readAt };
