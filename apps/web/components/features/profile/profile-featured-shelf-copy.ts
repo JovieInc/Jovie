@@ -1,4 +1,9 @@
 import { releaseInstant } from '@/lib/discography/release-time';
+
+/** Upcoming shelf CTA. Tests import this so a rename cannot leave a stale string. */
+export const SHELF_UPCOMING_CTA = 'Get Alerts';
+export const SHELF_LISTEN_CTA = 'Listen';
+
 import { isEpTitle } from '@/lib/discography/release-type';
 import type { PublicRelease } from './releases/types';
 

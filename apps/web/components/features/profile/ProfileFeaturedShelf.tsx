@@ -11,6 +11,8 @@ import {
   formatShelfReleaseMeta,
   isLongShelfTitle,
   isShelfReleaseUpcoming,
+  SHELF_LISTEN_CTA,
+  SHELF_UPCOMING_CTA,
   shelfReleaseDay,
 } from './profile-featured-shelf-copy';
 
@@ -132,7 +134,7 @@ export function ProfileFeaturedShelf({
           className='profile-featured-shelf-listen'
           data-testid='profile-featured-shelf-listen'
         >
-          {upcoming ? 'Get Alerts' : 'Listen'}
+          {upcoming ? SHELF_UPCOMING_CTA : SHELF_LISTEN_CTA}
         </ProfileExampleLink>
       </div>
     </section>
