@@ -39,6 +39,7 @@ export const QUEUE_TWIN_STEPS = [
   'Merge the live base for structural parity',
   "Set up with the branch's own actions",
   "Judge the merged tree's actions",
+  'Reuse prepared workspace on the merged tree',
   'Setup Node.js and pnpm on the merged tree',
   'Setup Playwright on the merged tree',
   'Set up Python (structural regression tests)',
