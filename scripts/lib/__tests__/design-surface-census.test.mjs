@@ -347,7 +347,7 @@ test('census history is append-only against the merge base, not the moving base 
   appended.groups[0].exception = {
     approvedBy: '@itstimwhite',
     reason: 'Retained as a documented divergence',
-    reviewAt: '2027-01-01T00:00:00Z',
+    reviewAt: '2028-01-01T00:00:00Z',
   };
   writeCensus(appended);
   assert.doesNotThrow(() => checkCensus(directory));
