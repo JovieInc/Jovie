@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 
+/** @typedef {import('./source-validation-migration-constants.test-support.mjs').Step} Step */
+
 const STEP = 'Require fleet-rule evidence';
+const OWN_ORCH_STEP = 'Require owned orchestration growth evidence';
 
 // 2026-12-08 (D2): PR Ready used to substitute an empty run list when the
 // evidence lookup itself failed, which read as "missing" and hid the cause
@@ -107,6 +110,40 @@ function assertDeferralWaitContract(step, base) {
       'only the wait knobs may differ from base'
     );
   }
+}
+
+/**
+ * PR Ready gained a second evidence step for the owned-orchestration freeze.
+ * @template {{ steps: Step[] }} J
+ * @param {J} actual
+ * @returns {J}
+ */
+export function normalizeOwnedOrchestrationEvidenceReady(actual) {
+  return {
+    ...actual,
+    steps: actual.steps
+      .filter(item => item.name !== OWN_ORCH_STEP)
+      .map(item => {
+        const sparse = item.with?.['sparse-checkout'];
+        if (
+          typeof sparse !== 'string' ||
+          !sparse.includes('owned-orchestration-growth-evidence')
+        ) {
+          return item;
+        }
+        const lines = sparse
+          .split('\n')
+          .filter(
+            line =>
+              line.trim() &&
+              !line.includes('owned-orchestration-growth-evidence.yml')
+          );
+        return {
+          ...item,
+          with: { ...item.with, 'sparse-checkout': `${lines.join('\n')}\n` },
+        };
+      }),
+  };
 }
 
 /**
