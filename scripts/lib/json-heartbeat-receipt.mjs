@@ -1,4 +1,5 @@
 import { readPath } from './automation-registry.mjs';
+import { readJson } from './github-json-read.mjs';
 
 /** Preserve producer status before checking its last successful timestamp.
  * Optional reasonPath carries a bounded public diagnostic code, never a body. */
@@ -81,20 +82,24 @@ export function evaluateFactoryHeartbeat(
  *   now?: () => number,
  *   url?: string,
  *   maxSilenceMs?: number,
+ *   timeoutMs?: number,
  * }} [options]
  */
 export async function checkFactoryHeartbeat(options = {}) {
   const fetchImpl = options.fetchImpl ?? fetch;
   const now = options.now ?? (() => Date.now());
   const url = options.url ?? FACTORY_HEARTBEAT_URL;
-  let response;
-  try {
-    response = await fetchImpl(url);
-  } catch {
-    return { ok: false, reason: 'heartbeat-unreachable' };
+  const read = await readJson(fetchImpl, url, {}, options.timeoutMs);
+  if (!read.ok) {
+    if (read.reason === 'timeout' || read.reason === 'transport')
+      return { ok: false, reason: 'heartbeat-unreachable' };
+    if (typeof read.reason === 'string' && read.reason.startsWith('http-'))
+      return { ok: false, reason: `heartbeat-${read.reason}` };
+    return { ok: false, reason: `heartbeat-${read.reason ?? 'unreachable'}` };
   }
-  if (!response.ok)
-    return { ok: false, reason: `heartbeat-http-${response.status}` };
-  const body = await response.text();
-  return evaluateFactoryHeartbeat(body, now(), options.maxSilenceMs);
+  return evaluateFactoryHeartbeat(
+    JSON.stringify(read.body),
+    now(),
+    options.maxSilenceMs
+  );
 }

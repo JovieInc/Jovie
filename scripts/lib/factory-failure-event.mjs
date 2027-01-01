@@ -180,19 +180,21 @@ export async function healAndEmit({
   }
   const plan = healPlan(stale);
   const healed = [];
-  const dispatched = new Set();
+  const dispatched = new Map();
   for (const step of plan) {
-    if (step.workflow && !dispatched.has(step.workflow)) {
-      dispatched.add(step.workflow);
-      healed.push({
-        ...step,
-        result: await dispatch(step.workflow, {
-          repo: env.GITHUB_REPOSITORY,
-        }),
-      });
-    } else {
+    if (!step.workflow) {
       healed.push({ ...step, result: { ok: false, reason: 'no_workflow' } });
+      continue;
     }
+    if (!dispatched.has(step.workflow)) {
+      dispatched.set(
+        step.workflow,
+        await dispatch(step.workflow, {
+          repo: env.GITHUB_REPOSITORY,
+        })
+      );
+    }
+    healed.push({ ...step, result: dispatched.get(step.workflow) });
   }
   // Dispatch is asynchronous: a successful re-run does not refresh the
   // snapshot in this job. Emit only when heal itself failed, matching the

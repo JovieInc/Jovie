@@ -288,7 +288,7 @@ export function writeRegistry(repoRoot, registry) {
   );
 }
 
-export function checkRegistry(repoRoot, { now = Date.now() } = {}) {
+export function checkRegistry(repoRoot) {
   const errors = [];
   if (!existsSync(join(repoRoot, REGISTRY_PATH))) {
     return [`missing ${REGISTRY_PATH}`];
@@ -315,9 +315,6 @@ export function checkRegistry(repoRoot, { now = Date.now() } = {}) {
   }
   if (!existsSync(join(repoRoot, EMIT_PATH)))
     errors.push(`missing emit ${EMIT_PATH}`);
-  for (const stale of staleLiveMetrics(registry, repoRoot, now)) {
-    errors.push(`stale metric ${stale.id}: ${stale.reason}`);
-  }
   return errors;
 }
 

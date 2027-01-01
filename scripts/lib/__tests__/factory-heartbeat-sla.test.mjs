@@ -16,6 +16,7 @@ import {
   validateSlaRegistry,
 } from '../factory-ratchet-registry.mjs';
 import {
+  checkFactoryHeartbeat,
   evaluateFactoryHeartbeat,
   FACTORY_HEARTBEAT_MAX_SILENCE_MS,
 } from '../json-heartbeat-receipt.mjs';
@@ -114,12 +115,51 @@ describe('factory heartbeat heal', () => {
   it('does nothing when live metrics are fresh', async () => {
     const result = await healAndEmit({
       repoRoot,
+      now: Date.parse('2026-12-31T01:30:00.000Z'),
       dispatch: () => {
         throw new Error('dispatch should not run');
       },
     });
     expect(result.action).toBe('fresh');
     expect(result.ok).toBe(true);
+  });
+
+  it('reuses one successful dispatch for metrics that share a workflow', async () => {
+    const calls = [];
+    const result = await healAndEmit({
+      repoRoot,
+      now: Date.parse('2027-01-02T00:00:00.000Z'),
+      dispatch: async workflow => {
+        calls.push(workflow);
+        return { ok: true, reason: 'dispatched' };
+      },
+      emit: async () => ({ ok: true, action: 'dry-run' }),
+    });
+    expect(calls).toEqual(['shipping-slo.yml']);
+    expect(
+      result.healed
+        .filter(step => step.workflow === 'shipping-slo.yml')
+        .every(step => step.result?.ok)
+    ).toBe(true);
+    expect(result.ok).toBe(true);
+  });
+});
+
+describe('factory heartbeat HTTP bound', () => {
+  it('fails closed when the gist read times out', async () => {
+    const result = await checkFactoryHeartbeat({
+      fetchImpl: (_url, init) =>
+        new Promise((_, reject) => {
+          init.signal.addEventListener('abort', () => {
+            const error = new Error('aborted');
+            error.name = 'AbortError';
+            reject(error);
+          });
+        }),
+      now: () => Date.parse('2026-12-31T01:30:00.000Z'),
+      timeoutMs: 20,
+    });
+    expect(result).toEqual({ ok: false, reason: 'heartbeat-unreachable' });
   });
 });
 
