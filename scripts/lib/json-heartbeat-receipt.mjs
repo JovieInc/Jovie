@@ -29,7 +29,6 @@ export function projectJsonHeartbeat(receipt, read) {
 }
 
 /** Hosted dead-man for the public lanes gist. Unavailable view still carries `at`. */
-
 export const FACTORY_HEARTBEAT_URL =
   'https://gist.githubusercontent.com/itstimwhite/07ec460956451da7632fe852934f21c5/raw/lanes-status.json';
 export const FACTORY_HEARTBEAT_MAX_SILENCE_MS = 30 * 60 * 1000;
@@ -82,7 +81,6 @@ export function evaluateFactoryHeartbeat(
  *   now?: () => number,
  *   url?: string,
  *   maxSilenceMs?: number,
- *   timeoutMs?: number,
  * }} [options]
  */
 export async function checkFactoryHeartbeat(options = {}) {
@@ -91,11 +89,13 @@ export async function checkFactoryHeartbeat(options = {}) {
   const url = options.url ?? FACTORY_HEARTBEAT_URL;
   const read = await readJson(fetchImpl, url, {}, options.timeoutMs);
   if (!read.ok) {
-    if (read.reason === 'timeout' || read.reason === 'transport')
-      return { ok: false, reason: 'heartbeat-unreachable' };
-    if (typeof read.reason === 'string' && read.reason.startsWith('http-'))
-      return { ok: false, reason: `heartbeat-${read.reason}` };
-    return { ok: false, reason: `heartbeat-${read.reason ?? 'unreachable'}` };
+    return {
+      ok: false,
+      reason:
+        read.reason === 'timeout' || read.reason === 'transport'
+          ? 'heartbeat-unreachable'
+          : `heartbeat-${read.reason ?? 'unreachable'}`,
+    };
   }
   return evaluateFactoryHeartbeat(
     JSON.stringify(read.body),

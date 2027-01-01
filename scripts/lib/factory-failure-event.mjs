@@ -1,10 +1,4 @@
-/**
- * Fail-loudly event seam (CAMT-87 / CAMT-90).
- *
- * Schema jovie.factory-failure/v1. Linear remediations stay the one store.
- * This module validates the event and files or resolves through the existing
- * remediation intake. It does not add a database, vendor, or second ledger.
- */
+/** Fail-loudly event seam (CAMT-87 / CAMT-90). Linear remediations stay the one store. */
 import { runGh } from '../../packages/api-client/gh.ts';
 import { healPlan, staleNamedMetrics } from './factory-ratchet-registry.mjs';
 import {
@@ -182,19 +176,18 @@ export async function healAndEmit({
   const healed = [];
   const dispatched = new Map();
   for (const step of plan) {
-    if (!step.workflow) {
-      healed.push({ ...step, result: { ok: false, reason: 'no_workflow' } });
-      continue;
-    }
-    if (!dispatched.has(step.workflow)) {
+    if (step.workflow && !dispatched.has(step.workflow)) {
       dispatched.set(
         step.workflow,
-        await dispatch(step.workflow, {
-          repo: env.GITHUB_REPOSITORY,
-        })
+        await dispatch(step.workflow, { repo: env.GITHUB_REPOSITORY })
       );
     }
-    healed.push({ ...step, result: dispatched.get(step.workflow) });
+    healed.push({
+      ...step,
+      result: step.workflow
+        ? dispatched.get(step.workflow)
+        : { ok: false, reason: 'no_workflow' },
+    });
   }
   // Dispatch is asynchronous: a successful re-run does not refresh the
   // snapshot in this job. Emit only when heal itself failed, matching the

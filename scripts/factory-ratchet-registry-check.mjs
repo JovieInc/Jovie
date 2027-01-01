@@ -1,10 +1,5 @@
 #!/usr/bin/env node
-/**
- * Factory ratchet registry check (CAMT-90).
- * --check  fail if a ratchet is unregistered or a named metric is missing (freshness is --heal / liveness)
- * --write  rebuild .github/factory/ratchets.json and docs/metrics/factory-ratchets-latest.json
- * --emit   rewrite the board/Ovie snapshot from the committed registry
- */
+/** Factory ratchet registry check (CAMT-90). --check is hermetic; freshness is --heal. */
 import { writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';

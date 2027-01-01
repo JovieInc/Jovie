@@ -1,11 +1,5 @@
 #!/usr/bin/env node
-/**
- * Factory ratchet and optimized-metric registry (CAMT-90).
- *
- * One machine-readable file lists every ratchet and named factory metric.
- * The factory board and Ovie read the emitted snapshot. Discovery fails CI
- * when a ratchet lockfile exists in the tree and is missing from the registry.
- */
+/** Factory ratchet and optimized-metric registry (CAMT-90). */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { loadRegistry as loadAutomationRegistry } from './automation-registry.mjs';
