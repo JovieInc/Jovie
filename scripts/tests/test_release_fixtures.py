@@ -104,6 +104,64 @@ print(json.dumps({"imported": len(paths)}))
         ):
             self.assertIn(name, extras)
 
+    def test_constant_runtime_paths_read_by_shipped_scripts_are_in_the_release(self):
+        # Capy #30333: dropping inventory.gen.json / rate-limit-headroom.mjs left
+        # credentials_spend reading paths the installed tree did not contain.
+        _tests, extras = release_lists()
+        self.assertEqual(
+            release_closure.unstaged_constant_runtime_files(ROOT, extras),
+            [],
+            "stage every constant path shipped scripts read at runtime",
+        )
+        for name in (
+            "ops/registry/inventory.gen.json",
+            "scripts/rate-limit-headroom.mjs",
+            "ops/registry/credentials.json",
+            "scripts/credentials-spend-check.mjs",
+        ):
+            self.assertIn(name, extras)
+
+    def test_the_check_names_a_constant_runtime_file_the_release_left_out(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            lanes = root / "scripts" / "lanes"
+            lanes.mkdir(parents=True)
+            (lanes / "credentials_spend.py").write_text(
+                'HEADROOM_SCRIPT = "scripts/rate-limit-headroom.mjs"\n'
+                'SCRIPT = "scripts/credentials-spend-check.mjs"\n'
+            )
+            check = root / "scripts" / "credentials-spend-check.mjs"
+            check.parent.mkdir(parents=True, exist_ok=True)
+            check.write_text(
+                "export const INVENTORY_PATH = resolve(\n"
+                "  REPO_ROOT,\n"
+                "  'ops/registry/inventory.gen.json'\n"
+                ");\n"
+            )
+            (root / "scripts" / "rate-limit-headroom.mjs").write_text("export {}\n")
+            inventory = root / "ops" / "registry" / "inventory.gen.json"
+            inventory.parent.mkdir(parents=True)
+            inventory.write_text("{}\n")
+            extras = ["scripts/credentials-spend-check.mjs"]
+            self.assertEqual(
+                release_closure.unstaged_constant_runtime_files(root, extras),
+                [
+                    "ops/registry/inventory.gen.json",
+                    "scripts/rate-limit-headroom.mjs",
+                ],
+            )
+            self.assertEqual(
+                release_closure.unstaged_constant_runtime_files(
+                    root,
+                    [
+                        *extras,
+                        "ops/registry/inventory.gen.json",
+                        "scripts/rate-limit-headroom.mjs",
+                    ],
+                ),
+                [],
+            )
+
     def test_the_check_names_a_runtime_file_the_release_left_out(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()

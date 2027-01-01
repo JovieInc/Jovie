@@ -195,8 +195,6 @@ RELEASE_EXTRAS = ["scripts/shipping_origin.py", "scripts/hostops/install-lane-ho
                   "scripts/tests/test_cloud_lane_cases/__tests__/cloud_lane_authorization_cases.py",
                   "scripts/tests/test_cloud_lane_cases/__tests__/cloud_lane_publication_cases.py",
                   "scripts/tests/test_cloud_lane_cases/__tests__/cloud_lane_reconcile_cases.py",
-                  "scripts/tests/test_cloud_lane_cases/__init__.py",
-                  "scripts/tests/test_cloud_lane_cases/__tests__/__init__.py",
                   # Subsidy pool burn policy (floor, burn order) that codex_lane reads at runtime.
                   "apps/web/lib/ai/routing.json",
                   # Shared client layer (budgeted gh) used by the throughput sentinel.
@@ -209,7 +207,7 @@ RELEASE_EXTRAS = ["scripts/shipping_origin.py", "scripts/hostops/install-lane-ho
                   "packages/api-client/headers.ts", "packages/api-client/policy.ts",
                   "packages/api-client/store.ts", "packages/api-client/cli.ts",
                   # Headroom file for Summer/Ovie (credentials_spend.py publishes it).
-                  "scripts/lib/api-budget.mjs", "ops/registry/rate-limits.json",
+                  "scripts/rate-limit-headroom.mjs", "scripts/lib/api-budget.mjs", "ops/registry/rate-limits.json",
                   "scripts/fleet-gate/gem-priority-gate.py", "scripts/fleet-gate/closure_health.py",
                   "scripts/fleet-gate/gem_gate_contract.py", "scripts/fleet-gate/summer_ci_audit.py",
                   "scripts/fleet-gate/symphony_proof_context.py", "scripts/fleet-gate/scoped_admission.py",
@@ -251,7 +249,7 @@ RELEASE_EXTRAS = ["scripts/shipping_origin.py", "scripts/hostops/install-lane-ho
                   "scripts/lib/spend-guard.mjs", "scripts/lib/credentials-registry.mjs", "scripts/lib/credentials-registry-rules.mjs", "scripts/lib/linear-issue-intake.mjs", "scripts/lib/linear-issue-evidence.mjs",
                   "scripts/lib/linear-cooldown.mjs",
                   "scripts/lib/linear-cooldown-transport.mjs", "scripts/lib/linear-request.mjs",
-                  "ops/registry/credentials.json",
+                  "ops/registry/credentials.json", "ops/registry/inventory.gen.json",
                   "ops/registry/spend.json", "ops/registry/capacity.json",
                   "scripts/backlog-orchestrator/config/model-registry.json",
                   "scripts/tests/fixtures/capacity-pricing-vectors.json", "scripts/tests/fixtures/pool-feed-idle-stretch-2026-11-08.json"]

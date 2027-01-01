@@ -17,6 +17,18 @@ PATH_JOIN = re.compile(
 )
 JOIN_PART = re.compile(r"""['"]([^'"]+)['"]""")
 NODE_IMPORT = re.compile(r"""(?m)(?:\bfrom\s*|^\s*import\s+)['"](\.{1,2}/[^'"]+)['"]""")
+# Constant repo files a shipped script names (credentials_spend.HEADROOM_SCRIPT,
+# credentials-spend-check INVENTORY_PATH = resolve(REPO_ROOT, 'ops/...')).
+ASSIGNED_REPO_FILE = re.compile(
+    r"""(?:HEADROOM_SCRIPT|SCRIPT|[A-Z][A-Z0-9_]*(?:PATH|SCRIPT))\s*=\s*"""
+    r"""(?:resolve\(\s*(?:REPO_ROOT|HERE\.parents\[\d+\]|HERE|ROOT)\s*,\s*)?"""
+    r"""['"]((?:scripts|ops|packages|apps)/[^'"]+)['"]""",
+    re.DOTALL,
+)
+RESOLVE_REPO_ROOT = re.compile(
+    r"""resolve\(\s*REPO_ROOT\s*,\s*['"]([^'"]+)['"]""",
+    re.DOTALL,
+)
 
 
 def _git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
@@ -135,3 +147,33 @@ def unstaged_runtime_files(root: Path, extras: list[str] | tuple[str, ...]) -> l
     """Runtime files the lanes sources load that the staged extras omit."""
     shipped = set(extras)
     return sorted(name for name in referenced_runtime_files(root) if name not in shipped)
+
+
+def _constant_runtime_sources(root: Path, extras: list[str] | tuple[str, ...]) -> list[Path]:
+    """Lanes Python plus non-test extras that can name a repo file by constant."""
+    root = Path(root)
+    sources = [path for path in (root / "scripts" / "lanes").glob("*.py") if path.is_file()]
+    for extra in extras:
+        if extra.startswith("scripts/tests/"):
+            continue
+        path = root / extra
+        if path.suffix in {".py", ".mjs", ".js", ".ts"} and path.is_file():
+            sources.append(path)
+    return sources
+
+
+def referenced_constant_runtime_files(root: Path, extras: list[str] | tuple[str, ...]) -> set[str]:
+    """Repo files shipped scripts name via SCRIPT, *_PATH, HEADROOM_SCRIPT, or resolve(REPO_ROOT, ...)."""
+    root = Path(root)
+    found: set[str] = set()
+    for path in _constant_runtime_sources(root, extras):
+        text = path.read_text(encoding="utf-8")
+        found.update(ASSIGNED_REPO_FILE.findall(text))
+        found.update(RESOLVE_REPO_ROOT.findall(text))
+    return {name for name in found if (root / name).is_file() and not name.startswith("scripts/lanes/")}
+
+
+def unstaged_constant_runtime_files(root: Path, extras: list[str] | tuple[str, ...]) -> list[str]:
+    """Constant runtime files a shipped script reads that the staged extras omit."""
+    shipped = set(extras)
+    return sorted(name for name in referenced_constant_runtime_files(root, extras) if name not in shipped)
