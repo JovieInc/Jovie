@@ -5,14 +5,16 @@ import { describe, expect, it, vi } from 'vitest';
 import { toast } from '@/components/feedback';
 import { PRO_PLAN_DISPLAY_NAME as PRO_NAME } from '@/lib/config/plan-prices';
 import type { ReleaseViewModel } from '@/lib/discography/types';
-import { requestReleaseCopy } from '@/lib/library/artist-copy';
+import { requestReleaseCopy } from '@/lib/library/request-release-copy';
 import { SmartLinkCell } from './SmartLinkCell';
 
 vi.mock('@/components/feedback', () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));
 
-vi.mock('@/lib/library/artist-copy', () => ({ requestReleaseCopy: vi.fn() }));
+vi.mock('@/lib/library/request-release-copy', () => ({
+  requestReleaseCopy: vi.fn(),
+}));
 
 const baseRelease: ReleaseViewModel = {
   profileId: 'profile-1',

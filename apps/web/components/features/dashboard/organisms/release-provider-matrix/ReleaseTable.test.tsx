@@ -12,7 +12,9 @@ import { createMockRelease } from '@/tests/test-utils/factories';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import type { ProviderConfig } from './ReleaseTable.types';
 
-vi.mock('@/lib/library/artist-copy', () => ({ requestReleaseCopy: vi.fn() }));
+vi.mock('@/lib/library/request-release-copy', () => ({
+  requestReleaseCopy: vi.fn(),
+}));
 
 const mocks = vi.hoisted(() => ({ isMobile: false }));
 
@@ -159,7 +161,9 @@ describe('ReleaseTable certificate', () => {
   });
 
   it('copies the resolved artist link from the context menu', async () => {
-    const { requestReleaseCopy } = await import('@/lib/library/artist-copy');
+    const { requestReleaseCopy } = await import(
+      '@/lib/library/request-release-copy'
+    );
     const url = 'https://jov.ie/artist/skyline-dreams?key=fixture';
     vi.mocked(requestReleaseCopy).mockResolvedValueOnce(url);
     const user = userEvent.setup();
