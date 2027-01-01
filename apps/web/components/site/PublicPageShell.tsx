@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { SkipToContent } from '@/components/atoms/SkipToContent';
 import type { MarketingPageContract } from '@/data/marketing/pageContracts';
 import { MARKETING_PEN_CONTRACT_IDS } from '@/data/marketing/penContracts';
+import { MARKETING_FOOTER_COLUMNS } from '@/data/marketingFooterColumns';
 import type { ResolvedSiteChrome } from '@/lib/content-records/site-chrome.resolve';
 import { cn } from '@/lib/utils';
 import { MarketingFooter } from './MarketingFooter';
@@ -133,7 +134,7 @@ export function PublicPageShell({
       {preFooter}
       <MarketingFooter
         className={footerClassName}
-        columns={chrome?.footerColumns}
+        columns={chrome?.footerColumns ?? MARKETING_FOOTER_COLUMNS}
         penSection={footerPenSection}
         decoration={footerDecoration}
         showCta={footerShowCta ?? !canonicalMarketingHeader}

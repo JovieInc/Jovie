@@ -9,7 +9,6 @@ import { APP_ROUTES } from '@/constants/routes';
 import { MARKETING_PEN_CONTRACT_IDS } from '@/data/marketing/penContracts';
 import {
   MARKETING_DEVELOPER_LINK,
-  MARKETING_FOOTER_COLUMNS,
   MARKETING_LEGAL_LINKS,
   type MarketingFooterColumn,
   type MarketingFooterLink,
@@ -225,7 +224,7 @@ export function MarketingFooter({
       isEditorialFooterCtaPath(pathname));
   const shouldShowCta = showCta && !isMinimal && !pageOwnsFinalCta;
   const pricingStory = pathname === APP_ROUTES.PRICING && !isMinimal;
-  const publishedColumns = columns ?? MARKETING_FOOTER_COLUMNS;
+  const publishedColumns = columns ?? [];
   const footerColumns = pricingStory
     ? publishedColumns.map(column => ({
         ...column,

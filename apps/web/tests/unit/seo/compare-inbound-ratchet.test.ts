@@ -5,7 +5,7 @@ import {
   type PublishedClaimId,
 } from '@/content/published-claims';
 import { PAGE_SPEC_SEED_DEFAULTS } from '@/data/marketing/pageSpecSeeds';
-import { MARKETING_FOOTER_COLUMNS } from '@/data/marketingNavigation';
+import { MARKETING_FOOTER_COLUMNS } from '@/data/marketingFooterColumns';
 import {
   type ComparePageSeoInput,
   validateComparePageSeo,

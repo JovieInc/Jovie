@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { APP_ROUTES } from '@/constants/routes';
+import { MARKETING_FOOTER_COLUMNS } from '@/data/marketingFooterColumns';
 import {
   MARKETING_CUSTOMERS_FLYOUT,
-  MARKETING_FOOTER_COLUMNS,
   MARKETING_NAV_LINKS,
   MARKETING_TOOLS_FLYOUT_LINKS,
 } from '@/data/marketingNavigation';

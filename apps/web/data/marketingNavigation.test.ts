@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { MARKETING_FOOTER_COLUMNS } from './marketingFooterColumns';
 import {
   getMarketingToolsFlyoutLinks,
   MARKETING_CUSTOMERS_FLYOUT,
-  MARKETING_FOOTER_COLUMNS,
   MARKETING_LEGAL_LINKS,
   MARKETING_NAV_LINKS,
   MARKETING_NAV_UTILITIES,
