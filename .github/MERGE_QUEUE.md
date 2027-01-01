@@ -610,6 +610,12 @@ Green enroll always removes the native stack link **before** enqueue (JOV-18677)
 If unlink fails, it does not enqueue. Parked PRs keep their link and stay out
 (JOV-17568); enroll logs `held: park-marker`.
 
+Exact-head `capy-ai[bot]` review is required before enqueue for agent PRs and
+for every bot-authored PR, including `jovie-bot` `compounding/ci-pin-*` pin
+bumps (`#30356`). Native auto-merge is not a bypass: green enroll dequeues a
+queued head that lacks that review and disables auto-merge so GitHub cannot
+re-admit it. A skip note or a review on a different SHA does not count.
+
 ## Runner pool variables
 
 The cheap required `PR Ready` job and (temporarily) Merge Queue Green Enroll read

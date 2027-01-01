@@ -434,6 +434,55 @@ jobs:
               return crossFamilyGithub;
             };
             const crossFamilyCall = { priority: 'merge', timeoutMs: 10_000, maxAttempts: 2, maxWaitMs: 0 };
+            const evaluatePrCrossFamilyAdmission = async pr => {
+              const ghCrossFamily = await crossFamilyGithubClient();
+              const [issueComments, pullReviews] = await Promise.all([
+                ghCrossFamily.paginate(
+                  `repos/${owner}/${repo}/issues/${pr.number}/comments?per_page=100`,
+                  crossFamilyCall
+                ),
+                ghCrossFamily.paginate(
+                  `repos/${owner}/${repo}/pulls/${pr.number}/reviews?per_page=100`,
+                  crossFamilyCall
+                ),
+              ]);
+              return crossFamilyPolicy.evaluateCrossFamilyLaneAdmission({
+                pr: {
+                  headRefName: pr.headRefName,
+                  title: pr.title ?? '',
+                  body: pr.body ?? '',
+                  authorLogin: pr.author?.login ?? '',
+                },
+                headSha: pr.headRefOid,
+                comments: issueComments.map(comment => ({
+                  body: comment.body,
+                  authorLogin: comment.user?.login ?? '',
+                  createdAt: comment.created_at,
+                  updatedAt: comment.updated_at,
+                })),
+                reviews: pullReviews,
+                reviewThreads: crossFamilyPolicy.mapGraphqlReviewThreads(
+                  pr.reviewThreads?.nodes ?? []
+                ),
+              });
+            };
+            const dequeueQueuedPr = async pr => {
+              await github.graphql(
+                `mutation($id:ID!){dequeuePullRequest(input:{id:$id}){clientMutationId}}`,
+                { id: pr.id }
+              );
+            };
+            const disableAutoMergeIfArmed = async pr => {
+              if (!pr?.autoMergeRequest || !pr.id) return;
+              try {
+                await github.graphql(
+                  `mutation($id:ID!){disablePullRequestAutoMerge(input:{pullRequestId:$id}){pullRequest{id}}}`,
+                  { id: pr.id }
+                );
+              } catch (error) {
+                core.warning(`#${pr.number} auto-merge not disabled: ${error.message}`);
+              }
+            };
             // Single source: scripts/lib/admission-hold-labels.json. Stop labels,
             // queue-poison, and lane-fix-red skip the sweep. The Lane Fix Relay
             // deletes a stale lane-fix-red; this token cannot remove labels.
@@ -1010,6 +1059,17 @@ jobs:
                   // (eligibility, reenqueue planning) sees the live truth.
                   pr = { ...pr, isInMergeQueue: false };
                 } else if (!compoundingRejump) {
+                  // Native auto-merge can queue a bot/ci-pin PR the moment
+                  // required checks go green, before this job's hold. Dequeue
+                  // and disarm auto-merge unless exact-head Capy is clean.
+                  const queuedAdmission = await evaluatePrCrossFamilyAdmission(pr);
+                  if (!queuedAdmission.allowed) {
+                    await dequeueQueuedPr(pr);
+                    await disableAutoMergeIfArmed(pr);
+                    core.notice(`DEQUEUED #${pr.number}@${pr.headRefOid}: ${queuedAdmission.reason}`);
+                    receipt(pr, 'held', queuedAdmission.reason);
+                    continue;
+                  }
                   receipt(pr, 'skip', 'already-enqueued:position-preserved');
                   continue;
                 }
@@ -1219,36 +1279,9 @@ jobs:
                 receipt(pr, 'skip', `head-unchanged-since-removal:${removalReason}:${failure.reason}`);
                 continue;
               }
-              const ghCrossFamily = await crossFamilyGithubClient();
-              const [issueComments, pullReviews] = await Promise.all([
-                ghCrossFamily.paginate(
-                  `repos/${owner}/${repo}/issues/${pr.number}/comments?per_page=100`,
-                  crossFamilyCall
-                ),
-                ghCrossFamily.paginate(
-                  `repos/${owner}/${repo}/pulls/${pr.number}/reviews?per_page=100`,
-                  crossFamilyCall
-                ),
-              ]);
-              const crossFamilyAdmission = crossFamilyPolicy.evaluateCrossFamilyLaneAdmission({
-                pr: {
-                  headRefName: pr.headRefName,
-                  body: pr.body ?? '',
-                  authorLogin: pr.author?.login ?? '',
-                },
-                headSha: pr.headRefOid,
-                comments: issueComments.map(comment => ({
-                  body: comment.body,
-                  authorLogin: comment.user?.login ?? '',
-                  createdAt: comment.created_at,
-                  updatedAt: comment.updated_at,
-                })),
-                reviews: pullReviews,
-                reviewThreads: crossFamilyPolicy.mapGraphqlReviewThreads(
-                  pr.reviewThreads?.nodes ?? []
-                ),
-              });
+              const crossFamilyAdmission = await evaluatePrCrossFamilyAdmission(pr);
               if (!crossFamilyAdmission.allowed) {
+                await disableAutoMergeIfArmed(pr);
                 core.notice(`HELD #${pr.number}@${pr.headRefOid}: ${crossFamilyAdmission.reason}`);
                 receipt(pr, 'held', crossFamilyAdmission.reason);
                 continue;
@@ -1478,10 +1511,7 @@ jobs:
                   continue;
                 }
                 if (withJump && reenqueue?.step === 'dequeue-then-enqueue-with-jump') {
-                  await github.graphql(
-                    `mutation($id:ID!){dequeuePullRequest(input:{id:$id}){clientMutationId}}`,
-                    { id: pr.id }
-                  );
+                  await dequeueQueuedPr(pr);
                   core.notice(`DEQUEUED #${pr.number} before compounding jump (stale position ${reenqueue.staleAt})`);
                 }
                 // JOV-18677: drop a native GitHub stack link before enqueue.
@@ -1688,6 +1718,7 @@ jobs:
             scripts/lib/cross-family-review.mjs
             scripts/lib/cross-family-builder-session.mjs
             scripts/lib/cross-family-lane-admission.mjs
+            scripts/lib/ci-pin-bump.mjs
             scripts/lib/agent-pr-review.mjs
             scripts/lib/ci-branching-guard.mjs
             scripts/lib/auto-ready-provenance.mjs
@@ -1913,6 +1944,7 @@ jobs:
             scripts/lib/cross-family-review.mjs
             scripts/lib/cross-family-builder-session.mjs
             scripts/lib/cross-family-lane-admission.mjs
+            scripts/lib/ci-pin-bump.mjs
             scripts/lib/agent-pr-review.mjs
             scripts/lib/ci-branching-guard.mjs
             scripts/lib/pr-size-exclusions.mjs

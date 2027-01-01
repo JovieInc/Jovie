@@ -175,8 +175,6 @@ export async function fixture(
     beforeStatusResponse,
     labelRemovalError,
     afterStatusWrite,
-    // Jump ledger (formal model queue-jump-budget): statuses per commit, main's
-    // commits inside the window, and the commits just before it.
     statusesByRef,
     mainCommitsInWindow = [],
     mainCommitsBeforeWindow = [],
@@ -188,6 +186,8 @@ export async function fixture(
     queuePages,
     laneSnapshot = { open: [], closed: [] },
     files = [{ filename: 'apps/web/page.tsx' }],
+    issueComments = [],
+    pullReviews = [],
     requiredRules = sourceRules,
     readSourceEvidence = () => ({
       oid: sha,
@@ -421,6 +421,10 @@ export async function fixture(
         mutations.push({ ...params, dequeue: true });
         return { dequeuePullRequest: { clientMutationId: null } };
       }
+      if (query.includes('disablePullRequestAutoMerge')) {
+        mutations.push({ ...params, disableAutoMerge: true });
+        return { disablePullRequestAutoMerge: { pullRequest: params } };
+      }
       if (query.includes('enqueuePullRequest')) {
         mutations.push(
           query.includes('jump: true') ? { ...params, jump: true } : params
@@ -460,6 +464,8 @@ export async function fixture(
     stackNumber,
     stack,
     previousFetch,
+    issueComments,
+    pullReviews,
   });
   await run(
     github,

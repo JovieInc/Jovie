@@ -8,6 +8,7 @@ import {
   modelFamily,
   parseAgentPrMetadata,
 } from './agent-pr-review.mjs';
+import { isCiPinBumpPr } from './ci-pin-bump.mjs';
 import {
   isValidBuilderSessionId,
   resolveWriterAgentId,
@@ -320,8 +321,18 @@ export function evaluateCrossFamilyReviewGate(input) {
     };
   }
 
-  if (!isAgentPullRequest(pr)) {
+  const login = String(pr.authorLogin ?? '');
+  const botOrPin =
+    isCiPinBumpPr(pr) || /bot$/i.test(login) || /\[bot\]$/i.test(login);
+  if (!isAgentPullRequest(pr) && !botOrPin) {
     return { ok: true, mode: 'non-agent-pr', reason: 'not-an-agent-pr' };
+  }
+  if (!isAgentPullRequest(pr)) {
+    return {
+      ok: false,
+      mode: 'bot-pr-needs-capy',
+      reason: 'no-valid-cross-family-review',
+    };
   }
 
   const writer = resolveWriterFamily({
