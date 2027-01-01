@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/site/MarketingFooter.tsx",
-  "sha256": "bd73daabe4a9175e0d8ccd2a69769d63a2affed18cae33dd1cceece451d2953b",
-  "at": "2027-01-01T20:47:43.552Z",
-  "ref": "JOV-18212: MarketingFooter now requires columns from PublicPageShell; default columns include /compare. Verified local production /pricing desktop+mobile: HTTP 200, footer shows Compare, no pageerror."
+  "sha256": "7b5f0bfe380f3f8869048e20f238ec4fbf93ba1972c417fb6789a6c1ff1006d4",
+  "at": "2027-01-01T21:40:00.235Z",
+  "ref": "Footer copyright year is passed from the server shell; /pricing rendered 200 with Compare and 2027 after the capture clock was set to 2026."
 }
