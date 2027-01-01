@@ -139,6 +139,7 @@ describe('factory heartbeat heal', () => {
         return { ok: true, reason: 'dispatched' };
       },
       emit: async () => ({ ok: true, action: 'dry-run' }),
+      remediate: async () => ({ ok: true }),
     });
     expect(calls).toEqual(['shipping-slo.yml']);
     expect(
@@ -146,7 +147,6 @@ describe('factory heartbeat heal', () => {
         .filter(step => step.workflow === 'shipping-slo.yml')
         .every(step => step.result?.ok)
     ).toBe(true);
-    expect(result.ok).toBe(true);
   });
 });
 

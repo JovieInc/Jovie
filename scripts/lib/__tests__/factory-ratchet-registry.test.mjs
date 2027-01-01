@@ -1,7 +1,11 @@
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { missingForecasts } from '../factory-ratchet-forecast.mjs';
+import {
+  attachForecasts,
+  forecastMetric,
+  missingForecasts,
+} from '../factory-ratchet-forecast.mjs';
 import {
   buildRegistry,
   checkRegistry,
@@ -106,6 +110,48 @@ describe('factory ratchet registry', () => {
     expect(decidedRed7d?.current).toBe(0.157);
     expect(decidedRed7d?.target).toBe(0.1);
     expect(checkRegistry(repoRoot)).toEqual([]);
+  });
+
+  it('hydrates named currents from producer snapshots before forecasting', () => {
+    const registry = loadRegistry(repoRoot);
+    const mq = registry.entries.find(entry => entry.id === 'mq-failure-rate');
+    mq.current = 0.99;
+    const hydrated = attachForecasts(
+      registry,
+      repoRoot,
+      Date.parse('2026-12-31T01:30:00.000Z')
+    );
+    const live = hydrated.entries.find(entry => entry.id === 'mq-failure-rate');
+    expect(live?.current).not.toBe(0.99);
+  });
+
+  it('projects structured check-time targets without a scalar miss', () => {
+    const forecast = forecastMetric(
+      {
+        id: 'pr-check-time',
+        direction: 'lower',
+        current: {
+          pullRequestSeconds: 600,
+          mergeGroupSeconds: 745,
+          measurementGap: false,
+        },
+        target: { pullRequestSeconds: 900, mergeGroupSeconds: 1200 },
+        targetDate: '2027-02-01',
+      },
+      {
+        samples: {
+          'pr-check-time': {
+            prior: { pullRequestSeconds: 600, mergeGroupSeconds: 745 },
+          },
+        },
+      },
+      Date.parse('2026-12-31T00:00:00.000Z')
+    );
+    expect(forecast.verdict).toBe('hit');
+    expect(forecast.projected).toMatchObject({
+      pullRequestSeconds: 600,
+      mergeGroupSeconds: 745,
+    });
   });
 
   it('fails when a metric has no forecast', () => {

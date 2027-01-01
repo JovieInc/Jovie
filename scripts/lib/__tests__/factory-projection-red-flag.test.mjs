@@ -1,6 +1,10 @@
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   detectRedFlags,
+  FOUNDER_QUEUE_PATH,
   founderTextBody,
   handleRedFlags,
 } from '../factory-projection-red-flag.mjs';
@@ -66,13 +70,18 @@ describe('projection red flags', () => {
 
   it('queues an SMS when a projection crosses its deadline with no owner', async () => {
     const queue = [];
+    const repoRoot = mkdtempSync(join(tmpdir(), 'founder-alert-'));
     const result = await handleRedFlags([deadlineFlag()], {
       nowMs: now,
       queue,
+      repoRoot,
       remediate: async () => ({ ok: false }),
     });
     expect(result.handled[0].sms).toBe('queued');
     expect(queue).toHaveLength(1);
+    expect(readFileSync(join(repoRoot, FOUNDER_QUEUE_PATH), 'utf8')).toContain(
+      'projection-jan-17-checkpoint'
+    );
     expect(queue[0].path).toBe('/ovie/v1/customer-voice/alerts');
     expect(queue[0].state).toBe('queued');
     const body = founderTextBody(deadlineFlag());
@@ -103,5 +112,31 @@ describe('projection red flags', () => {
     expect(result.handled[0].sms).toBe('suppressed');
     expect(result.handled[0].reason).toBe('active_fix');
     expect(queue).toHaveLength(0);
+  });
+
+  it('keeps active-fix heartbeat metadata on detected flags', () => {
+    const flags = detectRedFlags(
+      {
+        redFlagThreshold: RED_FLAG_THRESHOLD,
+        entries: [],
+        initiatives: [
+          {
+            id: 'jan-17-checkpoint',
+            kind: 'checkpoint',
+            owner: 'jovie-ci',
+            slaMinutes: 120,
+            dueDate: '2026-12-01',
+            projectedCompletion: '2027-02-10T00:00:00.000Z',
+            verdict: 'miss',
+            fixInProgress: true,
+            heartbeatAt: '2026-12-31T05:30:00.000Z',
+          },
+        ],
+      },
+      { samples: {} },
+      now
+    );
+    expect(flags[0].fixInProgress).toBe(true);
+    expect(flags[0].heartbeatAt).toBe('2026-12-31T05:30:00.000Z');
   });
 });

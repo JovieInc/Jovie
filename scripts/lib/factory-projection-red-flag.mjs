@@ -1,12 +1,7 @@
-/**
- * Projection red flags (CAMT-90).
- *
- * A flag is a projection crossing past its deadline, or a sudden metric break
- * against the 7-day baseline. The owning loop remediates first. SMS to Tim
- * goes out on the existing founder-text path only when no live owner is
- * fixing it with a heartbeat.
- */
+/** Projection red flags (CAMT-90). SMS only when no live owner heartbeat. */
 import { createHmac } from 'node:crypto';
+import { appendFileSync, mkdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import {
   MISS_OPTIONS,
   numericValue,
@@ -15,6 +10,7 @@ import {
 
 export const FOUNDER_TEXT_PATH = '/ovie/v1/customer-voice/alerts';
 export const FOUNDER_TEXT_SCHEMA = 'jovie.founder-alert/v1';
+export const FOUNDER_QUEUE_PATH = 'liveness/founder-alert-queue.jsonl';
 
 const REMEDIATIONS = Object.freeze([
   'retry',
@@ -26,6 +22,13 @@ const REMEDIATIONS = Object.freeze([
 function dueMs(date) {
   if (!date) return NaN;
   return Date.parse(date.length === 10 ? `${date}T23:59:59.000Z` : date);
+}
+
+function repairMeta(source) {
+  return {
+    fixInProgress: Boolean(source?.fixInProgress),
+    heartbeatAt: source?.heartbeatAt ?? null,
+  };
 }
 
 export function metricBreak(entry, history, threshold = RED_FLAG_THRESHOLD) {
@@ -46,6 +49,7 @@ export function metricBreak(entry, history, threshold = RED_FLAG_THRESHOLD) {
     kind: 'metric-break',
     owner: entry.owner ?? null,
     slaMinutes: entry.slaMinutes ?? null,
+    ...repairMeta(entry),
     oldValue: baseline,
     newValue: current,
     oldProjected: sample?.prior ?? baseline,
@@ -72,6 +76,7 @@ export function deadlineCross(item, nowMs = Date.now()) {
     kind: 'deadline-cross',
     owner: item.owner ?? null,
     slaMinutes: item.slaMinutes ?? null,
+    ...repairMeta(item),
     oldValue: item.dueDate || item.targetDate || item.forecast?.targetDate,
     newValue: item.projectedCompletion || item.forecast?.projected || null,
     oldProjected: item.dueDate || item.targetDate || item.forecast?.targetDate,
@@ -141,20 +146,64 @@ export function founderTextBody(flag) {
   ].join(' ');
 }
 
-export function queueFounderText(flag, queue) {
-  const body = founderTextBody(flag);
-  const alert = {
+export function buildFounderText(flag) {
+  return {
     schema: FOUNDER_TEXT_SCHEMA,
     path: FOUNDER_TEXT_PATH,
     id: `projection-${flag.id}`,
     kind: 'stuck',
     occurredAt: new Date().toISOString(),
     headline: `${flag.id} projection slipped`.slice(0, 120),
-    lines: [body],
+    lines: [founderTextBody(flag)],
     state: 'queued',
   };
+}
+
+export function queueFounderText(flag, queue) {
+  const alert = buildFounderText(flag);
   queue.push(alert);
   return alert;
+}
+
+export async function deliverFounderAlert(
+  alert,
+  { repoRoot, env = process.env, fetchImpl = fetch } = {}
+) {
+  const body = JSON.stringify(alert);
+  let persisted = false;
+  if (repoRoot) {
+    try {
+      const path = join(repoRoot, FOUNDER_QUEUE_PATH);
+      mkdirSync(dirname(path), { recursive: true });
+      appendFileSync(path, `${body}\n`);
+      persisted = true;
+    } catch {
+      persisted = false;
+    }
+  }
+  const origin = env.OVIE_SUMMER_EVE_DEPLOYMENT_ORIGIN?.replace(/\/$/, '');
+  let sent = false;
+  if (origin && env.SUMMER_CUSTOMER_VOICE_SIGNATURE_SECRET) {
+    try {
+      const response = await fetchImpl(`${origin}${FOUNDER_TEXT_PATH}`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          ...founderTextSignature(
+            body,
+            env.SUMMER_CUSTOMER_VOICE_SIGNATURE_SECRET
+          ),
+        },
+        body,
+        signal: AbortSignal.timeout(10000),
+      });
+      sent = response.status === 202;
+    } catch {
+      sent = false;
+    }
+  }
+  if (!persisted && !sent) return { ok: false, reason: 'undelivered' };
+  return { ok: true, state: sent ? 'sent' : 'queued', persisted, sent };
 }
 
 export function founderTextSignature(body, secret) {
@@ -180,11 +229,23 @@ export function remediationFor(flag) {
  *   nowMs?: number,
  *   remediate?: (flag: object, action: string) => Promise<{ ok: boolean }>,
  *   queue?: object[],
+ *   repoRoot?: string,
+ *   env?: NodeJS.ProcessEnv,
+ *   fetchImpl?: typeof fetch,
+ *   deliver?: (alert: object) => Promise<{ ok: boolean, state?: string }>,
  * }} [options]
  */
 export async function handleRedFlags(
   flags,
-  { nowMs = Date.now(), remediate, queue = [] } = {}
+  {
+    nowMs = Date.now(),
+    remediate,
+    queue = [],
+    repoRoot,
+    env = process.env,
+    fetchImpl = fetch,
+    deliver,
+  } = {}
 ) {
   const handled = [];
   for (const flag of flags) {
@@ -195,14 +256,23 @@ export async function handleRedFlags(
       : { ok: false, reason: 'no_remediator' };
     const active = fixIsActive(flag, nowMs);
     let sms = null;
-    if (!active && flag.smsEligible !== false)
-      sms = queueFounderText(flag, queue);
+    if (!active && flag.smsEligible !== false) {
+      const alert = buildFounderText(flag);
+      const handed = deliver
+        ? await deliver(alert)
+        : await deliverFounderAlert(alert, { repoRoot, env, fetchImpl });
+      if (handed?.ok) {
+        alert.state = handed.state ?? 'queued';
+        queue.push(alert);
+        sms = alert;
+      }
+    }
     handled.push({
       id: flag.id,
       action,
       remediated: Boolean(result?.ok),
-      sms: sms ? 'queued' : 'suppressed',
-      reason: active ? 'active_fix' : 'no_live_owner',
+      sms: sms ? sms.state : active ? 'suppressed' : 'failed',
+      reason: active ? 'active_fix' : sms ? 'no_live_owner' : 'undelivered',
     });
   }
   return { handled, queue };

@@ -1,12 +1,7 @@
-/**
- * Current-pace forecasts for the factory ratchet registry (CAMT-90).
- *
- * Every metric gets value, 7-day slope, projected value at its target date,
- * and hit or miss. Time-bound initiatives get a projected completion date
- * from burn-down pace. A projected miss is a failure.
- */
+/** Current-pace forecasts for the factory ratchet registry (CAMT-90). */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { namedMetricSeeds } from './factory-ratchet-named.mjs';
 
 export const HISTORY_PATH = 'docs/metrics/factory-metric-history.json';
 export const INITIATIVES_PATH = '.github/factory/initiatives.json';
@@ -112,13 +107,61 @@ export function projectValue(current, slope, days) {
   return Number((value + slope * days).toFixed(6));
 }
 
+function isCheckTime(value) {
+  return (
+    isRecord(value) &&
+    ('pullRequestSeconds' in value || 'mergeGroupSeconds' in value)
+  );
+}
+
+function projectDim(current, prior, days) {
+  if (typeof current !== 'number') return current ?? null;
+  const then = typeof prior === 'number' ? prior : current;
+  return Number((current + ((current - then) / 7) * days).toFixed(6));
+}
+
+export function projectMetric(current, prior, slope, days) {
+  if (!isCheckTime(current)) return projectValue(current, slope, days);
+  const sample = isRecord(prior) ? prior : current;
+  return {
+    ...current,
+    pullRequestSeconds: projectDim(
+      current.pullRequestSeconds,
+      sample.pullRequestSeconds,
+      days
+    ),
+    mergeGroupSeconds: projectDim(
+      current.mergeGroupSeconds,
+      sample.mergeGroupSeconds,
+      days
+    ),
+  };
+}
+
+export function hydrateNamedCurrents(registry, repoRoot, nowMs = Date.now()) {
+  const seeds = namedMetricSeeds(repoRoot, new Date(nowMs).toISOString());
+  const byId = new Map(seeds.map(seed => [seed.id, seed]));
+  return {
+    ...registry,
+    entries: (registry.entries ?? []).map(entry => {
+      const seed = byId.get(entry.id);
+      if (!seed) return entry;
+      return {
+        ...entry,
+        current: seed.current,
+        lastUpdated: seed.lastUpdated,
+      };
+    }),
+  };
+}
+
 export function forecastMetric(entry, history, nowMs = Date.now()) {
   const sample = history?.samples?.[entry.id] ?? {};
   const prior = sample.prior ?? entry.current;
   const slope = slope7d(entry.current, prior);
   const targetDate = entry.targetDate || KILL_DATE;
   const days = Math.max(daysUntil(nowMs, targetDate), 0);
-  const projected = projectValue(entry.current, slope, days);
+  const projected = projectMetric(entry.current, prior, slope, days);
   const gap =
     entry.measurementGap === true ||
     entry.current == null ||
@@ -127,8 +170,9 @@ export function forecastMetric(entry, history, nowMs = Date.now()) {
     !gap &&
     meetsTarget(entry.direction, projected ?? entry.current, entry.target);
   const checkpointDays = Math.max(daysUntil(nowMs, CHECKPOINT_DATE), 0);
-  const checkpointProjected = projectValue(
+  const checkpointProjected = projectMetric(
     entry.current,
+    prior,
     slope,
     checkpointDays
   );
@@ -228,9 +272,10 @@ export function companyProgress(entries) {
 }
 
 export function attachForecasts(registry, repoRoot, nowMs = Date.now()) {
+  const hydrated = hydrateNamedCurrents(registry, repoRoot, nowMs);
   const history = loadHistory(repoRoot);
   const initiatives = loadInitiatives(repoRoot);
-  const entries = (registry.entries ?? []).map(entry => ({
+  const entries = (hydrated.entries ?? []).map(entry => ({
     ...entry,
     forecast: forecastMetric(entry, history, nowMs),
   }));
@@ -247,7 +292,7 @@ export function attachForecasts(registry, repoRoot, nowMs = Date.now()) {
     return forecastInitiative(seeded, nowMs);
   });
   return {
-    ...registry,
+    ...hydrated,
     entries,
     initiatives: forecastInitiatives,
     missOptions: [...MISS_OPTIONS],

@@ -255,11 +255,21 @@ export async function healAndEmit({
   const red = await handleRedFlags(flags, {
     nowMs: now,
     queue: founderQueue,
+    repoRoot,
+    env,
     remediate:
       remediate ??
       (async (flag, action) => {
         if (action === 'retry' && flag.id === 'mq-failure-rate') {
-          return dispatch('shipping-slo.yml', { repo: env.GITHUB_REPOSITORY });
+          if (!dispatched.has('shipping-slo.yml')) {
+            dispatched.set(
+              'shipping-slo.yml',
+              await dispatch('shipping-slo.yml', {
+                repo: env.GITHUB_REPOSITORY,
+              })
+            );
+          }
+          return dispatched.get('shipping-slo.yml');
         }
         const event = buildFactoryFailure({
           source: `factory-red-flag:${flag.id}`,
