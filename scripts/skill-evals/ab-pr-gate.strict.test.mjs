@@ -420,3 +420,24 @@ test('PR Size Guard materializes AB policy only via base git archive', () => {
     );
   }
 });
+
+test('merge-group A/B receipt download uses the repo download-artifact pin', () => {
+  const workflow = readFileSync(
+    resolve('.github/workflows/pr-size-guard.yml'),
+    'utf8'
+  );
+  const start = workflow.indexOf(
+    'Download blind A/B CI receipts (merge group)'
+  );
+  assert.ok(start >= 0);
+  const block = workflow.slice(start, start + 500);
+  assert.match(
+    block,
+    /uses: actions\/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8\.0\.2/
+  );
+  assert.doesNotMatch(
+    block,
+    /036e459bf4ccec0c6da5726cf9132f03640e6575/,
+    'unresolvable v7.0.2 SHA ejects every merge group at Workflow Load Guard setup'
+  );
+});

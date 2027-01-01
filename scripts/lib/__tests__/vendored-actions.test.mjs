@@ -172,6 +172,18 @@ describe('vendored actions (JOV-8754)', () => {
       expect(pins.get(action.repo), action.repo).toEqual(new Set([action.sha]));
   });
 
+  // JOV-18435 added actions/download-artifact@036e459b... # v7.0.2 to
+  // pr-size-guard.yml. That SHA does not exist on actions/download-artifact
+  // (GitHub 422), so every merge group's Workflow Load Guard died at
+  // "Prepare all required actions" before any step ran. Vendored actions
+  // already refuse mixed SHAs; download-artifact is not vendored, so pin
+  // uniqueness has to live here.
+  it('pins actions/download-artifact to one SHA across workflows', () => {
+    expect(workflowPins(repoRoot).get('actions/download-artifact')).toEqual(
+      new Set(['9000827ccba6bdab643e8b6fd33ac0654aef8333'])
+    );
+  });
+
   it('serve the setup-node-pnpm composite with no remote nested pnpm or cache action', () => {
     expect(composite).toContain(
       'uses: ./.github/actions/vendor/pnpm-action-setup'
