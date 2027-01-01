@@ -4,9 +4,40 @@ import { join } from 'node:path';
 import test from 'node:test';
 
 import {
+  contentImplementsOrchestrationBehavior,
   contentSchedulesDispatchesOrControls,
+  isReadOnlyMetricOrSlaHelper,
   shouldBlockNewOwnedOrchestrationFile,
 } from '../owned-orchestration-classify.mjs';
+
+/** Scheduling loop + worker spawn, no freeze filename tokens. */
+const DISGUISED_CONTROLLER = `import { spawn } from 'node:child_process';
+
+export function startFactoryRatchet() {
+  setInterval(() => {
+    spawn('node', ['scripts/lib/work.mjs'], { stdio: 'ignore' });
+  }, 30_000);
+}
+`;
+
+const READONLY_SLA = `/**
+ * Read-only factory SLA calculator. Prints remaining budget. No new loop.
+ */
+
+export const MERGE_QUEUE_SLA = {
+  id: 'merge-queue',
+  slaMinutes: 60,
+  heal: 're-enqueue',
+};
+
+export function remainingMs(startedAt, slaMs, nowMs) {
+  return Math.max(0, slaMs - (nowMs - startedAt));
+}
+
+export function slaBreached(startedAt, slaMs, nowMs) {
+  return remainingMs(startedAt, slaMs, nowMs) === 0;
+}
+`;
 
 test('README and fixtures are never blocked', () => {
   assert.equal(
@@ -129,6 +160,76 @@ test('exceptions list overrides semantic block', () => {
   assert.equal(
     shouldBlockNewOwnedOrchestrationFile(path, body, new Set([path])),
     false
+  );
+});
+
+test('innocuous filenames still block scheduling and spawn behavior', () => {
+  for (const file of [
+    'scripts/lib/factory-ratchet-sla.mjs',
+    'scripts/lib/foo.mjs',
+  ]) {
+    assert.equal(
+      contentImplementsOrchestrationBehavior(file, DISGUISED_CONTROLLER),
+      true,
+      file
+    );
+    assert.equal(
+      isReadOnlyMetricOrSlaHelper(file, DISGUISED_CONTROLLER),
+      false,
+      file
+    );
+    assert.equal(
+      shouldBlockNewOwnedOrchestrationFile(
+        file,
+        DISGUISED_CONTROLLER,
+        new Set()
+      ),
+      true,
+      file
+    );
+  }
+});
+
+test('a Read-only comment does not hide scheduling plus spawn', () => {
+  const body = `/** Read-only factory SLA calculator. No new loop. */\n${DISGUISED_CONTROLLER}`;
+  assert.equal(
+    shouldBlockNewOwnedOrchestrationFile(
+      'scripts/lib/factory-ratchet-sla.mjs',
+      body,
+      new Set()
+    ),
+    true
+  );
+});
+
+test('a genuine read-only SLA calculator does not trip the behavior check', () => {
+  const file = 'scripts/lib/factory-ratchet-sla.mjs';
+  assert.equal(isReadOnlyMetricOrSlaHelper(file, READONLY_SLA), true);
+  assert.equal(
+    contentImplementsOrchestrationBehavior(file, READONLY_SLA),
+    false
+  );
+  assert.equal(
+    shouldBlockNewOwnedOrchestrationFile(file, READONLY_SLA, new Set()),
+    false
+  );
+});
+
+test('lease and reconcile controllers are blocked without freeze names', () => {
+  const body = `export async function run() {
+  while (true) {
+    const lease = await acquireLease('factory');
+    if (lease) await runController(lease);
+  }
+}
+`;
+  assert.equal(
+    shouldBlockNewOwnedOrchestrationFile(
+      'scripts/lib/foo.mjs',
+      body,
+      new Set()
+    ),
+    true
   );
 });
 

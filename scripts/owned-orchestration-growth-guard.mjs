@@ -6,8 +6,10 @@
  * api-budget: github-actions-token 0/hr - reads the local Git diff and files only.
  *
  * Tim freeze, 2026-12-30: we do not own schedulers or controllers. Blocks new
- * orchestration by semantics (schedule / dispatch / control), not merely by
- * living under a factory directory. Exceptions: canon/owned-orchestration-growth-exceptions.json.
+ * orchestration by filename *and* by what the added file actually does
+ * (schedule / dispatch / control loops, worker/agent spawn, lease controllers).
+ * Renaming `factory-heartbeat-sla.mjs` → `factory-ratchet-sla.mjs` does not
+ * evade the behavior check. Exceptions: canon/owned-orchestration-growth-exceptions.json.
  *
  * JOV-18503. Enforced via .github/workflows/owned-orchestration-growth-evidence.yml
  * (required through PR Ready); not PR Fleet Rules (avoids lane-fix-relay side effects).
@@ -116,6 +118,8 @@ export function isUnderAuditedPrefix(file) {
 
 /**
  * Whether a new file should be considered at all (before reading content).
+ * Guarded trees (`NAME_SCOPE`) are always candidates so an innocuous rename
+ * still reaches the behavior classifier.
  * @param {string} file
  */
 export function isCandidatePath(file) {
@@ -126,7 +130,7 @@ export function isCandidatePath(file) {
   }
   if (AUDITED_FILE_SET.has(file)) return true;
   if (isUnderAuditedPrefix(file)) return true;
-  if (NAME_SCOPE.test(file) && ORCHESTRATION_NAME.test(file)) return true;
+  if (NAME_SCOPE.test(file)) return true;
   return false;
 }
 
@@ -275,6 +279,7 @@ export function evaluateViolations({
       );
       continue;
     }
+    // Filename missed (rename to factory-ratchet-sla.mjs / foo.mjs): read body.
     const content = readHeadContent(root, file, headRef);
     if (
       shouldBlockNewOwnedOrchestrationFile(file, content, exceptionPaths) &&

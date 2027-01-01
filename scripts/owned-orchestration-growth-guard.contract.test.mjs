@@ -283,10 +283,16 @@ test('product clocks, UI controllers, tests, docs, and this guard stay out of sc
     'scripts/lanes/README.md',
     'scripts/owned-orchestration-growth-guard.mjs',
     'scripts/owned-orchestration-growth-guard.contract.test.mjs',
+    'scripts/owned-orchestration-growth-guard.behavior.contract.test.mjs',
     'apps/web/components/QueueController.tsx',
   ]) {
     assert.equal(isCandidatePath(file), false, file);
   }
+});
+
+test('guarded-tree files are candidates even with innocuous names', () => {
+  assert.equal(isCandidatePath('scripts/lib/factory-ratchet-sla.mjs'), true);
+  assert.equal(isCandidatePath('scripts/lib/foo.mjs'), true);
 });
 
 test('parseNewFiles treats adds and rename destinations as new', () => {

@@ -51,6 +51,7 @@ jobs:
             scripts/lib/__tests__/owned-orchestration-classify.contract.test.mjs
             scripts/lib/owned-orchestration-classify.mjs
             scripts/lib/owned-orchestration-exceptions.mjs
+            scripts/owned-orchestration-growth-guard.behavior.contract.test.mjs
             scripts/owned-orchestration-growth-guard.contract.test.mjs
             scripts/owned-orchestration-growth-guard.mjs
             scripts/schedule-trigger-guard.mjs
@@ -73,4 +74,5 @@ jobs:
           git cat-file -e "$HEAD_SHA^{commit}"
           TURBO_SCM_BASE="$BASE_SHA" OWNED_ORCH_HEAD_REF="$HEAD_SHA" node scripts/owned-orchestration-growth-guard.mjs
           node --test scripts/owned-orchestration-growth-guard.contract.test.mjs
+          node --test scripts/owned-orchestration-growth-guard.behavior.contract.test.mjs
           node --test scripts/lib/__tests__/owned-orchestration-classify.contract.test.mjs
