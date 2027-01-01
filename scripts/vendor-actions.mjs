@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// api-budget: github-user-core 90/hr - on-demand unique workflow action pin existence
 // JOV-8754: vendored GitHub Actions used by .github/actions/setup-node-pnpm.
 //
 // Every remote `uses:` costs one GITHUB_TOKEN REST call per job to download the
@@ -10,6 +11,9 @@
 //     offline integrity check: every vendored file matches manifest.json, no
 //     unlisted files, and each vendored SHA equals the SHA the workflows pin
 //     for the same action (so Dependabot bumps force a refresh).
+//   node scripts/vendor-actions.mjs --check-remote-pins
+//     live GitHub lookup of every workflow `owner/repo@40-char-sha`. Fails on
+//     422/404 (the Workflow Load Guard "No commit found for SHA" class).
 //   node scripts/vendor-actions.mjs --refresh <dir> [--sha <sha>]
 //     re-fetch <dir>'s repo at the workflows' pinned SHA (or --sha), copy the
 //     manifest's file list, rewrite hashes and synchronize declared pin
@@ -121,6 +125,12 @@ export function loadManifest(repoRoot) {
   );
 }
 
+/** Workflow Load Guard dies on these GitHub commit-lookup statuses. */
+export const UNRESOLVABLE_ACTION_SHA_HTTP = new Set([404, 422]);
+const GH_TS = new URL('../packages/api-client/gh.ts', import.meta.url).href;
+const GITHUB_TS = new URL('../packages/api-client/github.ts', import.meta.url)
+  .href;
+
 /** Every SHA each `owner/repo` is pinned to across workflows and actions. */
 export function workflowPins(repoRoot) {
   const pins = new Map();
@@ -139,6 +149,109 @@ export function workflowPins(repoRoot) {
   scan('.github/workflows');
   scan('.github/actions');
   return pins;
+}
+
+/** Flatten `workflowPins()` into unique `{ repo, sha }` refs. */
+export function actionPinRefs(pins) {
+  return [...pins].flatMap(([repo, shas]) =>
+    [...shas].map(sha => ({ repo, sha }))
+  );
+}
+
+/** HTTP status from `runGh(['api', 'repos/<owner>/<repo>/commits/<sha>'])`. */
+export function githubCommitHttpStatus(result) {
+  const exit = result.status ?? result.code;
+  if (exit === 0) return 200;
+  const http = `${result.stderr ?? ''}\n${result.stdout ?? ''}`.match(
+    /\bHTTP (\d{3})\b/
+  );
+  return http ? Number(http[1]) : 0;
+}
+
+function commitApiArgs(repo, sha) {
+  return ['api', `repos/${repo}/commits/${sha}`, '--jq', '.sha'];
+}
+
+async function defaultRunGh(args, options) {
+  const { runGh } = await import(GH_TS);
+  return runGh(args, options);
+}
+
+/**
+ * Unauthenticated public commit lookup. Authenticated `runGh` 403s on orgs
+ * with IP allow lists (aquasecurity/trivy-action); anonymous REST still 200s.
+ * 404/422 never use this path.
+ * @param {string} repo
+ * @param {string} sha
+ * @param {{ fetchImpl?: (url: string, init?: object) => Promise<{ status: number }> }} [options]
+ */
+export async function lookupPublicActionCommit(repo, sha, options = {}) {
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const { GITHUB_API } = await import(GITHUB_TS);
+  const res = await fetchImpl(`${GITHUB_API}/repos/${repo}/commits/${sha}`, {
+    headers: {
+      Accept: 'application/vnd.github+json',
+      'User-Agent': 'jovie-vendor-actions',
+    },
+  });
+  return res.status;
+}
+
+/**
+ * Same lookup Tim used to confirm the download-artifact pin, via runGh on
+ * repos/<owner>/<repo>/commits/<sha>. 404/422 are the
+ * Workflow Load Guard class and do not fall back.
+ * @param {string} repo
+ * @param {string} sha
+ * @param {{
+ *   run?: (args: string[], options?: object) => Promise<{
+ *     code?: number,
+ *     status?: number,
+ *     stdout?: string,
+ *     stderr?: string,
+ *   }>,
+ *   fetchImpl?: (url: string, init?: object) => Promise<{ status: number }>,
+ * }} [options]
+ */
+export async function lookupActionCommitGh(repo, sha, options = {}) {
+  const run = options.run ?? defaultRunGh;
+  const first = await run(commitApiArgs(repo, sha), { priority: 'default' });
+  const ghStatus = githubCommitHttpStatus(first);
+  if (ghStatus === 200 || UNRESOLVABLE_ACTION_SHA_HTTP.has(ghStatus))
+    return ghStatus;
+  return lookupPublicActionCommit(repo, sha, options);
+}
+
+/** @deprecated use lookupActionCommitGh */
+export const resolveActionCommit = lookupActionCommitGh;
+
+function pinProblem(repo, sha, status) {
+  const kind = UNRESOLVABLE_ACTION_SHA_HTTP.has(status)
+    ? 'unresolvable action SHA'
+    : 'GitHub lookup failed';
+  return `${repo}@${sha}: GitHub returned HTTP ${status} (${kind})`;
+}
+
+/**
+ * Pins whose `owner/repo@sha` GitHub cannot resolve. Empty means every
+ * workflow action SHA exists; a planted 036e459b-class SHA must appear.
+ * 404/422 are the Workflow Load Guard class; other HTTP statuses are
+ * lookup failures, not "SHA does not exist".
+ */
+export async function unresolvableActionPins(
+  pins,
+  lookup = resolveActionCommit
+) {
+  const results = await Promise.all(
+    actionPinRefs(pins).map(async ({ repo, sha }) => ({
+      repo,
+      sha,
+      status: await lookup(repo, sha),
+    }))
+  );
+  return results.flatMap(({ repo, sha, status }) =>
+    status === 200 ? [] : [pinProblem(repo, sha, status)]
+  );
 }
 
 /** Prepare exact-SHA consumer updates before refresh mutates the vendored tree. */
@@ -279,12 +392,16 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     const problems = checkVendored(repoRoot);
     for (const problem of problems) console.error(`::error::${problem}`);
     process.exit(problems.length ? 1 : 0);
+  } else if (argv[0] === '--check-remote-pins') {
+    const problems = await unresolvableActionPins(workflowPins(repoRoot));
+    for (const problem of problems) console.error(`::error::${problem}`);
+    process.exit(problems.length ? 1 : 0);
   } else if (argv[0] === '--refresh' && argv[1]) {
     const shaIndex = argv.indexOf('--sha');
     refresh(repoRoot, argv[1], shaIndex > 0 ? argv[shaIndex + 1] : undefined);
   } else {
     console.error(
-      'usage: vendor-actions.mjs --check | --refresh <dir> [--sha <sha>]'
+      'usage: vendor-actions.mjs --check | --check-remote-pins | --refresh <dir> [--sha <sha>]'
     );
     process.exit(2);
   }

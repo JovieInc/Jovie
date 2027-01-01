@@ -13,14 +13,21 @@ import { dirname, join, resolve, win32 } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import {
+  actionPinRefs,
   checkVendored,
   loadManifest,
+  lookupActionCommitGh,
   minifyBundle,
   pinConsumerUpdates,
+  resolveActionCommit,
   stripBuildDirectives,
+  unresolvableActionPins,
   VENDOR_ROOT,
   workflowPins,
 } from '../../vendor-actions.mjs';
+
+const BOGUS_DOWNLOAD_ARTIFACT_SHA = '036e459bf4ccec0c6da5726cf9132f03640e6575';
+const DOWNLOAD_ARTIFACT_SHA = '9000827ccba6bdab643e8b6fd33ac0654aef8333';
 
 const repoRoot = resolve(import.meta.dirname, '../../..');
 const composite = readFileSync(
@@ -180,8 +187,145 @@ describe('vendored actions (JOV-8754)', () => {
   // uniqueness has to live here.
   it('pins actions/download-artifact to one SHA across workflows', () => {
     expect(workflowPins(repoRoot).get('actions/download-artifact')).toEqual(
-      new Set(['9000827ccba6bdab643e8b6fd33ac0654aef8333'])
+      new Set([DOWNLOAD_ARTIFACT_SHA])
     );
+  });
+
+  // Uniqueness is not existence: pinning the same 422 SHA everywhere still
+  // kills every merge group. Plant the JOV-18435 SHA and require the guard
+  // to fail; then live-check every current workflow pin.
+  it('fails when a workflow pins an unresolvable action SHA', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'unresolvable-action-sha-'));
+    try {
+      mkdirSync(join(root, '.github/workflows'), { recursive: true });
+      mkdirSync(join(root, '.github/actions'), { recursive: true });
+      writeFileSync(
+        join(root, '.github/workflows/workflow-load-guard.yml'),
+        [
+          'jobs:',
+          '  merge-group-workflow-load:',
+          '    steps:',
+          `      - uses: actions/download-artifact@${BOGUS_DOWNLOAD_ARTIFACT_SHA} # v7.0.2`,
+          '',
+        ].join('\n')
+      );
+      const lookup = async (_repo, sha) =>
+        sha === BOGUS_DOWNLOAD_ARTIFACT_SHA ? 422 : 200;
+      expect(await unresolvableActionPins(workflowPins(root), lookup)).toEqual([
+        `actions/download-artifact@${BOGUS_DOWNLOAD_ARTIFACT_SHA}: GitHub returned HTTP 422 (unresolvable action SHA)`,
+      ]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('treats GitHub 422 as an unresolvable action SHA', async () => {
+    expect(
+      await lookupActionCommitGh(
+        'actions/download-artifact',
+        BOGUS_DOWNLOAD_ARTIFACT_SHA,
+        {
+          run: async () => ({
+            code: 1,
+            stderr: `gh: No commit found for SHA: ${BOGUS_DOWNLOAD_ARTIFACT_SHA} (HTTP 422)\n`,
+            stdout: '',
+          }),
+        }
+      )
+    ).toBe(422);
+  });
+
+  it('falls back to unauthenticated fetch when gh returns 403', async () => {
+    expect(
+      await resolveActionCommit('aquasecurity/trivy-action', 'e'.repeat(40), {
+        run: async () => ({
+          code: 1,
+          stderr:
+            'gh: the organization has an IP allow list enabled (HTTP 403)\n',
+          stdout: '',
+        }),
+        fetchImpl: async () => ({ status: 200 }),
+      })
+    ).toBe(200);
+  });
+
+  it('does not fall back on GitHub 422', async () => {
+    let fetched = false;
+    expect(
+      await resolveActionCommit(
+        'actions/download-artifact',
+        BOGUS_DOWNLOAD_ARTIFACT_SHA,
+        {
+          run: async () => ({
+            code: 1,
+            stderr: `gh: No commit found for SHA: ${BOGUS_DOWNLOAD_ARTIFACT_SHA} (HTTP 422)\n`,
+            stdout: '',
+          }),
+          fetchImpl: async () => {
+            fetched = true;
+            return { status: 200 };
+          },
+        }
+      )
+    ).toBe(422);
+    expect(fetched).toBe(false);
+  });
+
+  it('does not treat HTTP 403 as an unresolvable action SHA', async () => {
+    expect(
+      await unresolvableActionPins(
+        new Map([
+          ['actions/download-artifact', new Set([DOWNLOAD_ARTIFACT_SHA])],
+        ]),
+        async () => 403
+      )
+    ).toEqual([
+      `actions/download-artifact@${DOWNLOAD_ARTIFACT_SHA}: GitHub returned HTTP 403 (GitHub lookup failed)`,
+    ]);
+  });
+
+  it('passes when every workflow action SHA resolves', async () => {
+    expect(
+      await unresolvableActionPins(
+        new Map([
+          ['actions/download-artifact', new Set([DOWNLOAD_ARTIFACT_SHA])],
+        ]),
+        async () => 200
+      )
+    ).toEqual([]);
+  });
+
+  it('resolves every workflow action SHA on GitHub', async () => {
+    const refs = actionPinRefs(workflowPins(repoRoot));
+    expect(refs.length).toBeGreaterThan(0);
+    expect(await unresolvableActionPins(workflowPins(repoRoot))).toEqual([]);
+  });
+
+  it('CLI --check-remote-pins fails on the planted unresolvable SHA', () => {
+    const root = mkdtempSync(join(tmpdir(), 'unresolvable-action-cli-'));
+    try {
+      mkdirSync(join(root, '.github/workflows'), { recursive: true });
+      mkdirSync(join(root, '.github/actions'), { recursive: true });
+      writeFileSync(
+        join(root, '.github/workflows/workflow-load-guard.yml'),
+        `steps:\n  - uses: actions/download-artifact@${BOGUS_DOWNLOAD_ARTIFACT_SHA} # v7.0.2\n`
+      );
+      const checked = spawnSync(
+        process.execPath,
+        [
+          resolve(repoRoot, 'scripts/vendor-actions.mjs'),
+          '--check-remote-pins',
+        ],
+        { cwd: root, encoding: 'utf8' }
+      );
+      expect(checked.status).toBe(1);
+      expect(checked.stderr).toContain(
+        `actions/download-artifact@${BOGUS_DOWNLOAD_ARTIFACT_SHA}`
+      );
+      expect(checked.stderr).toContain('HTTP 422');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   it('serve the setup-node-pnpm composite with no remote nested pnpm or cache action', () => {
