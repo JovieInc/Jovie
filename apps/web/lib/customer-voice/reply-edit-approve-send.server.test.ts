@@ -19,6 +19,13 @@ vi.mock('server-only', () => ({}));
 vi.mock('@/lib/customer-voice/after-response', () => ({
   runAfterResponse: vi.fn(),
 }));
+vi.mock('@/lib/approvals/queue.server', () => ({
+  approvalQueue: {
+    closeForSource: vi.fn(async () => null),
+    refill: vi.fn(),
+    listOpen: vi.fn(async () => []),
+  },
+}));
 vi.mock('@/lib/db', () => ({
   db: {
     select: () => ({
@@ -172,6 +179,39 @@ describe('customer voice reply edit → approve → send', () => {
     expect(sent.status).toBe('sent');
     expect(hoisted.send).toHaveBeenCalledWith(
       expect.objectContaining({ text: EDITED, to: RECIPIENT })
+    );
+  });
+
+  it('sends a reverted original draft filed under a new revision key', async () => {
+    const originalSha = createHash('sha256').update(ORIGINAL).digest('hex');
+    const revertedKey = customerVoiceReplyApprovalKey(ID, originalSha, 1);
+    hoisted.approval = {
+      id: cardId(revertedKey),
+      idempotencyKey: revertedKey,
+      kind: 'outbound',
+      product: 'jov',
+      body: ORIGINAL,
+      recipient: RECIPIENT,
+      status: 'approved',
+      decidedAt: APPROVED_AT,
+      decideBy: EXPIRES_AT,
+      decidedBy: 'tim@jov.ie',
+      resolution: 'founder',
+    };
+
+    const sent = await sendApprovedCustomerReply(
+      ID,
+      {
+        text: ORIGINAL,
+        draftSha256: originalSha,
+        approvedAt: APPROVED_AT,
+        approvalKey: revertedKey,
+      },
+      NOW
+    );
+    expect(sent.status).toBe('sent');
+    expect(hoisted.send).toHaveBeenCalledWith(
+      expect.objectContaining({ text: ORIGINAL, to: RECIPIENT })
     );
   });
 });

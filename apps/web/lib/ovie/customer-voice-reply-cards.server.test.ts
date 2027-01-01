@@ -16,6 +16,13 @@ vi.mock('server-only', () => ({}));
 vi.mock('@/lib/customer-voice/after-response', () => ({
   runAfterResponse: vi.fn(),
 }));
+vi.mock('@/lib/approvals/queue.server', () => ({
+  approvalQueue: {
+    closeForSource: vi.fn(async () => null),
+    refill: vi.fn(),
+    listOpen: vi.fn(async () => []),
+  },
+}));
 vi.mock('@/lib/db', () => ({
   db: {
     select: () => ({
@@ -109,7 +116,9 @@ describe('customer voice reply Summer cards', () => {
   });
 
   it('returns revised without filing when the body is unchanged', async () => {
-    hoisted.getCard.mockResolvedValue(pendingCard());
+    hoisted.getCard.mockImplementation(async (id: string) =>
+      id === CARD_ID ? pendingCard() : null
+    );
     await expect(
       reviseCustomerVoiceReplySummerCard(CARD_ID, TEXT)
     ).resolves.toEqual({ status: 'revised', httpStatus: 200 });
@@ -128,7 +137,9 @@ describe('customer voice reply Summer cards', () => {
   });
 
   it('refuses after the customer reply was already sent', async () => {
-    hoisted.getCard.mockResolvedValue(pendingCard());
+    hoisted.getCard.mockImplementation(async (id: string) =>
+      id === CARD_ID ? pendingCard() : null
+    );
     hoisted.row = {
       id: ID,
       context: {
@@ -149,7 +160,9 @@ describe('customer voice reply Summer cards', () => {
       ID,
       createHash('sha256').update(edited).digest('hex')
     );
-    hoisted.getCard.mockResolvedValue(pendingCard());
+    hoisted.getCard.mockImplementation(async (id: string) =>
+      id === CARD_ID ? pendingCard() : null
+    );
     hoisted.submit.mockResolvedValue({
       outcome: 'created',
       card: { id: 'sc_next' },
@@ -174,8 +187,28 @@ describe('customer voice reply Summer cards', () => {
     );
   });
 
+  it('refuses replayed filings so a rejected original key is never success', async () => {
+    const edited = 'Hi, fair point. I can jump on a call.\n\nTim';
+    hoisted.getCard.mockImplementation(async (id: string) =>
+      id === CARD_ID ? pendingCard() : null
+    );
+    hoisted.submit.mockResolvedValue({
+      outcome: 'replayed',
+      card: pendingCard(),
+    });
+    await expect(
+      reviseCustomerVoiceReplySummerCard(CARD_ID, edited)
+    ).resolves.toMatchObject({
+      status: 'refused',
+      code: 'busy_retry',
+      httpStatus: 409,
+    });
+  });
+
   it('refuses when the stored recipient no longer matches feedback', async () => {
-    hoisted.getCard.mockResolvedValue(pendingCard());
+    hoisted.getCard.mockImplementation(async (id: string) =>
+      id === CARD_ID ? pendingCard() : null
+    );
     hoisted.row = { id: ID, context: voice('other@example.com') };
     await expect(
       reviseCustomerVoiceReplySummerCard(CARD_ID, TEXT)

@@ -674,6 +674,7 @@
   "lib/ovie/control-loop.test.ts",
   "lib/ovie/cost-ledger/company-burn.test.ts",
   "lib/ovie/customer-voice-reply-cards.server.test.ts",
+  "lib/ovie/customer-voice-reply-revise-store.server.test.ts",
   "lib/ovie/decision-card-copy.test.ts",
   "lib/ovie/decision-card-view.test.ts",
   "lib/ovie/design-candidates.test.ts",

@@ -17,6 +17,22 @@ describe('Summer card producers', () => {
     expect(source).toContain('fileSummerCard(');
     expect(source).not.toMatch(/\bsubmitSummerCard\b/u);
   });
+
+  it('does not treat a replayed Summer card as a successful draft revision', () => {
+    const source = readFileSync(
+      join(process.cwd(), 'lib/ovie/summer-card-filing.server.ts'),
+      'utf8'
+    );
+    const start = source.indexOf(
+      'export async function reviseCustomerVoiceReplySummerCard'
+    );
+    const next = source.indexOf('\nexport async function', start + 1);
+    const fn = source.slice(start, next === -1 ? undefined : next);
+    expect(fn).toContain("filed.outcome === 'created'");
+    expect(fn).not.toMatch(
+      /filed\.outcome === 'created' \|\| filed\.outcome === 'replayed'/u
+    );
+  });
 });
 
 describe('Summer card writes keep the inbox in step', () => {

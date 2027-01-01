@@ -8,6 +8,7 @@ import { OVIE_FOUNDER_QUEUE } from '@/lib/approvals/queue-types';
 import { assertCustomerVoiceFloor } from '@/lib/copy/outbound-floor';
 import { runAfterResponse } from '@/lib/customer-voice/after-response';
 import {
+  CUSTOMER_VOICE_REPLY_MAX_REVISION,
   customerVoiceReplyApprovalKey,
   feedbackIdFromCustomerVoiceReplyKey,
   isCustomerVoiceReplyApprovalKey,
@@ -16,6 +17,7 @@ import type { CustomerVoiceContext } from '@/lib/customer-voice/record.server';
 import { db } from '@/lib/db';
 import { feedbackItems } from '@/lib/db/schema/feedback';
 import { captureError } from '@/lib/error-tracking';
+import { summerCardId } from './summer-card-digest';
 import type { SummerCard } from './summer-cards';
 import { summerCardInputSchema } from './summer-cards';
 import {
@@ -249,6 +251,26 @@ function customerReplySummerCardInput(
   });
 }
 
+/** First unused filing identity for this item and exact draft. Rejected keys stay dead. */
+export async function unusedCustomerVoiceReplyApprovalKey(
+  feedbackId: string,
+  draftSha256: string
+): Promise<string | null> {
+  for (
+    let revision = 0;
+    revision <= CUSTOMER_VOICE_REPLY_MAX_REVISION;
+    revision += 1
+  ) {
+    const key = customerVoiceReplyApprovalKey(
+      feedbackId,
+      draftSha256,
+      revision
+    );
+    if (!(await getSummerCard(summerCardId(key)))) return key;
+  }
+  return null;
+}
+
 export async function findPendingCustomerVoiceReplyCard(
   feedbackItemId: string
 ) {
@@ -306,38 +328,39 @@ export async function reviseCustomerVoiceReplySummerCard(
   if (card.body === trimmed) {
     return { status: 'revised', httpStatus: 200 };
   }
-  const nextApprovalKey = customerVoiceReplyApprovalKey(
+  const nextApprovalKey = await unusedCustomerVoiceReplyApprovalKey(
     feedbackId,
     createHash('sha256').update(trimmed).digest('hex')
   );
-  if (nextApprovalKey !== card.idempotencyKey) {
-    const superseded = await decideSummerCard(
-      {
-        id: cardId,
-        decision: 'reject',
-        comment:
-          'Draft superseded by a founder edit before approval. No reply was sent.',
-        decidedBy: CUSTOMER_VOICE_DRAFT_REVISE_ACTOR,
-        resolution: 'default',
-      },
-      now
-    );
-    if (superseded.outcome === 'not_found') {
-      return { status: 'refused', code: 'not_found', httpStatus: 404 };
-    }
-    if (superseded.outcome !== 'decided') {
-      return { status: 'refused', code: 'busy_retry', httpStatus: 409 };
-    }
-    const input = customerReplySummerCardInput(
-      nextApprovalKey,
-      trimmed,
-      card.recipient
-    );
-    const filed = await fileSummerCard(input, now);
-    if (filed.outcome === 'created' || filed.outcome === 'replayed') {
-      return { status: 'revised', httpStatus: 200 };
-    }
+  if (!nextApprovalKey || nextApprovalKey === card.idempotencyKey) {
     return { status: 'refused', code: 'busy_retry', httpStatus: 409 };
+  }
+  const superseded = await decideSummerCard(
+    {
+      id: cardId,
+      decision: 'reject',
+      comment:
+        'Draft superseded by a founder edit before approval. No reply was sent.',
+      decidedBy: CUSTOMER_VOICE_DRAFT_REVISE_ACTOR,
+      resolution: 'default',
+    },
+    now
+  );
+  if (superseded.outcome === 'not_found') {
+    return { status: 'refused', code: 'not_found', httpStatus: 404 };
+  }
+  if (superseded.outcome !== 'decided') {
+    return { status: 'refused', code: 'busy_retry', httpStatus: 409 };
+  }
+  const input = customerReplySummerCardInput(
+    nextApprovalKey,
+    trimmed,
+    card.recipient
+  );
+  const filed = await fileSummerCard(input, now);
+  // Replayed is a rejected row with the same payload, not a pending card.
+  if (filed.outcome === 'created') {
+    return { status: 'revised', httpStatus: 200 };
   }
   return { status: 'refused', code: 'busy_retry', httpStatus: 409 };
 }

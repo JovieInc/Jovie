@@ -30,6 +30,9 @@ vi.mock('@/lib/ovie/mcp/postgres-backend', () => ({
 vi.mock('@/lib/ovie/summer-card-filing.server', () => ({
   fileSummerCard: state.submit,
   getSummerCardApprovalEvidence: vi.fn(async () => state.approval),
+  unusedCustomerVoiceReplyApprovalKey: vi.fn(
+    async (id: string, sha: string) => `customer-voice-reply-${id}-${sha}`
+  ),
   findPendingCustomerVoiceReplyCard: vi.fn(
     async () => state.pendingCards[0] ?? null
   ),
