@@ -166,23 +166,34 @@ async function scan(client: LinearClient) {
 export async function dispatch(
   client: LinearClient,
   live: boolean,
-  write: (summary: string) => void
+  write: (summary: string) => void,
+  audience: 'internal' | 'actions' = 'internal'
 ) {
   const rows = Object.entries(caps).map(([name, cap]) => ({
     name,
     cap,
     wip: 0,
     ready: 0,
+    rechecked: false,
     selected: [] as string[],
     failed: [] as string[],
   }));
+  function result(row: (typeof rows)[number]) {
+    if (row.failed.length) return 'unconfirmed';
+    if (row.selected.length)
+      return live ? 'delegated-pickup-unverified' : 'would-delegate';
+    if (!row.ready) return 'no-eligible';
+    return row.rechecked ? 'recheck-changed' : 'wip-cap';
+  }
+  const countOrList = (ids: string[]) =>
+    audience === 'actions' ? ids.length : ids.join(', ') || '–';
   let complete = false;
   let scanned = false;
   try {
     const issues = await scan(client);
-    scanned = true;
     for (const row of rows) {
       const group = issues.filter(i => lane(i) === row.name);
+      scanned = true;
       row.wip = group.filter(
         i => i.delegate?.id === capy && active.includes(i.state.type)
       ).length;
@@ -191,6 +202,7 @@ export async function dispatch(
       for (const candidate of candidates) {
         if (row.wip + row.selected.length >= row.cap) break;
         if (live) {
+          row.rechecked = true;
           try {
             const { issue } = await client.graphql<{ issue: Issue }>(
               `query Check($id:String!){issue(id:$id){${fields}}}`,
@@ -244,16 +256,17 @@ export async function dispatch(
       write(
         [
           `## Ovie ${live ? 'live' : 'dry run'} — ${complete ? 'success' : 'failed'}`,
-          `Lane | Cap | Capy WIP | Eligible | ${live ? 'Delegated' : 'Would delegate'} | Unconfirmed`,
-          '---|---|---|---|---|---',
+          `Lane | Cap | Capy WIP | Eligible | ${live ? 'Delegated' : 'Would delegate'} | Unconfirmed | Result`,
+          '---|---|---|---|---|---|---',
           ...rows.map(r =>
             [
               r.name,
               r.cap,
               r.wip,
               r.ready,
-              r.selected.join(', ') || '–',
-              r.failed.join(', ') || '–',
+              countOrList(r.selected),
+              countOrList(r.failed),
+              result(r),
             ].join(' | ')
           ),
           '',
@@ -262,9 +275,17 @@ export async function dispatch(
   }
 }
 
+export function actionNotice(summary: string) {
+  const message = summary
+    .trim()
+    .replaceAll('%', '%25')
+    .replaceAll(/\r?\n|\r/g, ' ; ');
+  return `::notice title=Ovie dispatch::${message}`;
+}
+
 if (import.meta.main) {
   const write = (summary: string) => {
-    console.log(summary);
+    console.log(actionNotice(summary));
     if (process.env.GITHUB_STEP_SUMMARY)
       appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
   };
@@ -272,7 +293,12 @@ if (import.meta.main) {
     write('## Ovie forced failure — no delegation\n');
     process.exitCode = 1;
   } else {
-    await dispatch(linear(), process.argv[2] === 'live', write).catch(() => {
+    await dispatch(
+      linear(),
+      process.argv[2] === 'live',
+      write,
+      'actions'
+    ).catch(() => {
       console.error(
         'Linear dispatch failed. Check access, query and unconfirmed issues.'
       );
