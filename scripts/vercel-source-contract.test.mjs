@@ -204,13 +204,13 @@ describe('Vercel source contract', () => {
       mkdirSync(dirname(join(root, path)), { recursive: true });
       writeFileSync(join(root, path), body);
     };
-    const run = (ref, cwd = root) =>
+    const run = (ref, cwd = root, previousSha = '') =>
       spawnSync('bash', ['-c', config.ignoreCommand], {
         cwd,
         env: {
           ...process.env,
           VERCEL_GIT_COMMIT_REF: ref,
-          VERCEL_GIT_PREVIOUS_SHA: '',
+          VERCEL_GIT_PREVIOUS_SHA: previousSha,
         },
         encoding: 'utf8',
       });
@@ -234,6 +234,7 @@ describe('Vercel source contract', () => {
       );
       git('add', '-A');
       git('commit', '-q', '-m', 'base');
+      const base = git('rev-parse', 'HEAD').toString().trim();
 
       let revision = 0;
       const commit = path => {
@@ -252,6 +253,7 @@ describe('Vercel source contract', () => {
           `web-only change must skip the docs build (cwd ${cwd})`
         );
       assert.equal(run('production').status, 0);
+      assert.equal(run('main', join(root, 'apps/docs'), base).status, 0);
 
       for (const path of [
         'apps/docs/app/page.mdx',
@@ -264,6 +266,7 @@ describe('Vercel source contract', () => {
         assert.equal(run('main').status, 1, `${path} must rebuild docs`);
       }
       assert.equal(run('production').status, 1);
+      assert.equal(run('main', join(root, 'apps/docs'), base).status, 1);
 
       // Non-release refs never build, even with a docs change in flight.
       for (const ref of [
@@ -273,17 +276,25 @@ describe('Vercel source contract', () => {
       ])
         assert.equal(run(ref).status, 0, `${ref} must skip the docs build`);
 
-      // A missing comparison base must build, never suppress a docs deploy.
-      assert.notEqual(
-        spawnSync('bash', ['-c', config.ignoreCommand], {
-          cwd: join(root, 'apps/docs'),
-          env: {
-            ...process.env,
-            VERCEL_GIT_COMMIT_REF: 'main',
-            VERCEL_GIT_PREVIOUS_SHA: 'missing-commit',
-          },
-        }).status,
-        0
+      const missingSha = 'f'.repeat(40);
+      assert.equal(
+        run('main', join(root, 'apps/docs'), missingSha).status,
+        1,
+        'a missing comparison object must return the Vercel build exit code'
+      );
+
+      const shallow = join(root, 'shallow');
+      git('clone', '-q', '--no-local', '--depth', '1', root, shallow);
+      const shallowDocs = join(shallow, 'apps/docs');
+      assert.equal(
+        run('main', shallowDocs, base).status,
+        1,
+        'a base outside the shallow clone must build'
+      );
+      assert.equal(
+        run('main', shallowDocs).status,
+        1,
+        'an unavailable HEAD^ fallback in the shallow clone must build'
       );
     } finally {
       rmSync(root, { recursive: true, force: true });
