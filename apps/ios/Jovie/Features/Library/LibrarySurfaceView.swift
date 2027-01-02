@@ -16,6 +16,7 @@ struct LibrarySurfaceView: View {
   @State private var localVideoAssets: [LibraryAsset] = []
   @State private var openCollection: LibraryCollection?
   @State private var groupByRecordingDay = false
+  @State private var collectionSwipeSuppressed = false
 
   private var activeHome: LibraryHome {
     home.resolved(hasCatalog: assets != nil)
@@ -232,6 +233,7 @@ struct LibrarySurfaceView: View {
           LazyVStack(spacing: 0) {
             ForEach(collections) { collection in
               Button {
+                guard !collectionSwipeSuppressed else { return }
                 if !groupByRecordingDay, collection.items.count == 1, let only = collection.items.first {
                   onSelectAsset(only)
                 } else {
@@ -241,6 +243,7 @@ struct LibrarySurfaceView: View {
                 LibraryCollectionRow(collection: collection)
               }
               .buttonStyle(.plain)
+              .librarySwipeActivationSuppression($collectionSwipeSuppressed)
               .accessibilityIdentifier("library-collection-\(collection.id)")
             }
           }
@@ -303,6 +306,89 @@ struct LibrarySurfaceView: View {
   }
 }
 
+/// Full-width library rows are buttons, and a SwiftUI button fires its action
+/// on touch-up inside its bounds however far the touch travelled. A horizontal
+/// swipe that starts and ends inside a row therefore activated it: mid-surface
+/// swipes opened assets under the gesture (JOV-18763) and, on the item screen,
+/// the mis-fired action closed the drawer an edge swipe had just opened. Rows
+/// observe the current touch with a simultaneous drag and gate their actions
+/// on the movement it measured; a tap never moves that far, and VoiceOver
+/// activation bypasses gestures entirely.
+enum LibrarySwipeActivationPolicy {
+  /// Touch movement at or beyond this distance suppresses row activation.
+  static let minimumSwipeDistance: CGFloat = 10
+}
+
+private struct LibrarySwipeActivationSuppression: UIGestureRecognizerRepresentable {
+  @Binding var isSuppressed: Bool
+
+  func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator {
+    Coordinator(isSuppressed: $isSuppressed)
+  }
+
+  func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+    let pan = UIPanGestureRecognizer()
+    pan.maximumNumberOfTouches = 1
+    pan.cancelsTouchesInView = false
+    pan.delegate = context.coordinator
+    return pan
+  }
+
+  func updateUIGestureRecognizer(_ pan: UIPanGestureRecognizer, context: Context) {
+    context.coordinator.isSuppressed = $isSuppressed
+  }
+
+  func handleUIGestureRecognizerAction(_ pan: UIPanGestureRecognizer, context: Context) {
+    context.coordinator.handle(pan)
+  }
+
+  @MainActor
+  final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+    var isSuppressed: Binding<Bool>?
+
+    init(isSuppressed: Binding<Bool>) {
+      self.isSuppressed = isSuppressed
+    }
+
+    func handle(_ pan: UIPanGestureRecognizer) {
+      guard pan.state == .changed else { return }
+      let translation = pan.translation(in: nil)
+      let moved =
+        abs(translation.x) > LibrarySwipeActivationPolicy.minimumSwipeDistance
+        || abs(translation.y) > LibrarySwipeActivationPolicy.minimumSwipeDistance
+      if isSuppressed?.wrappedValue != moved { isSuppressed?.wrappedValue = moved }
+    }
+
+    func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+      isSuppressed?.wrappedValue = false
+      return true
+    }
+
+    func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool { true }
+
+    func gestureRecognizer(
+      _ gestureRecognizer: UIGestureRecognizer,
+      shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer
+    ) -> Bool { true }
+
+    func gestureRecognizer(
+      _ gestureRecognizer: UIGestureRecognizer,
+      shouldRequireFailureOf otherGestureRecognizer: UIGestureRecognizer
+    ) -> Bool { false }
+
+    func gestureRecognizer(
+      _ gestureRecognizer: UIGestureRecognizer,
+      shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer
+    ) -> Bool { false }
+  }
+}
+
+extension View {
+  fileprivate func librarySwipeActivationSuppression(_ isSuppressed: Binding<Bool>) -> some View {
+    gesture(LibrarySwipeActivationSuppression(isSuppressed: isSuppressed))
+  }
+}
+
 enum LibraryControlMetrics {
   static let minimumTouchTarget: CGFloat = JovieIconButtonStyle.targetSize
   static let searchVisualHeight: CGFloat = 36
@@ -333,9 +419,13 @@ private struct LibraryPillLabel: View {
 private struct LibraryAssetRow: View {
   let asset: LibraryAsset
   let action: () -> Void
+  @State private var swipeActivationSuppressed = false
 
   var body: some View {
-    Button(action: action) {
+    Button {
+      guard !swipeActivationSuppressed else { return }
+      action()
+    } label: {
       HStack(spacing: JovieSpacing.medium) {
         cover
         VStack(alignment: .leading, spacing: 2) {
@@ -355,6 +445,7 @@ private struct LibraryAssetRow: View {
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
+    .librarySwipeActivationSuppression($swipeActivationSuppressed)
     .overlay(alignment: .bottom) {
       Rectangle()
         .fill(JovieColor.borderSubtle)
@@ -406,6 +497,7 @@ struct LibraryItemScreen: View {
 
   @State private var videoPlayer: AVPlayer?
   @State private var didCopyLink = false
+  @State private var swipeActivationSuppressed = false
 
   private var visibilityDetail: String? {
     asset.isPublic ? asset.publicURL : "Only you can see this."
@@ -541,6 +633,7 @@ struct LibraryItemScreen: View {
   private var actions: some View {
     VStack(spacing: JovieSpacing.medium) {
       Button {
+        guard !swipeActivationSuppressed else { return }
         onEditInChat("Edit \(asset.name) in chat")
       } label: {
         Text("Edit In Chat")
@@ -551,6 +644,7 @@ struct LibraryItemScreen: View {
 
       if let publicURL = asset.publicURL {
         Button {
+          guard !swipeActivationSuppressed else { return }
           UIPasteboard.general.string = publicURL
           didCopyLink = true
         } label: {
@@ -561,5 +655,6 @@ struct LibraryItemScreen: View {
         .accessibilityIdentifier("library-item-copy-link")
       }
     }
+    .librarySwipeActivationSuppression($swipeActivationSuppressed)
   }
 }
