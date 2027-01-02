@@ -1,5 +1,6 @@
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
+import { syntheticBrowser } from '../lib/synthetic-browser.cjs';
 
 const [file, nodeId, viewport, outPath] = process.argv.slice(2);
 const section = /^data-section=([\w-]+)$/.exec(nodeId)?.[1];
@@ -11,14 +12,16 @@ const browser = await chromium.launch().catch(error => {
   throw error;
 });
 try {
-  const page = await browser.newPage({
-    viewport: { width: Number(viewport), height: 900 },
-    deviceScaleFactor: 1,
-    colorScheme: 'dark',
-    reducedMotion: 'reduce',
-    offline: true,
-    serviceWorkers: 'block',
-  });
+  const page = await browser.newPage(
+    syntheticBrowser({
+      viewport: { width: Number(viewport), height: 900 },
+      deviceScaleFactor: 1,
+      colorScheme: 'dark',
+      reducedMotion: 'reduce',
+      offline: true,
+      serviceWorkers: 'block',
+    })
+  );
   const failed = new Set();
   page.on('requestfailed', request => failed.add(request.url()));
   await page.route('**/*', route => {

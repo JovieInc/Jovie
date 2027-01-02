@@ -117,7 +117,9 @@ export function penCliExporter({ penFile, nodeId, outPath }) {
   }
 }
 
-function htmlExporter({ penFile, nodeId, viewport, outPath }) {
+function drawingExporter({ penFile, nodeId, viewport, outPath }) {
+  if (penFile.endsWith('.pen'))
+    return penCliExporter({ penFile, nodeId, viewport, outPath });
   const script = fileURLToPath(
     new URL('./pen-export-html.mjs', import.meta.url)
   );
@@ -166,7 +168,7 @@ export function exportRoute({
   route,
   penFile,
   sections,
-  exporter,
+  exporter = drawingExporter,
   maxBytes = MAX_STILL_BYTES,
   now = () => new Date(),
 }) {
@@ -182,7 +184,6 @@ export function exportRoute({
   if (!html && !penFile.endsWith('.pen'))
     throw new Error('--file must be a .pen or .html file');
   if (!existsSync(penFile)) throw new Error(`pen file not found: ${penFile}`);
-  const render = exporter ?? (html ? htmlExporter : penCliExporter);
   const source = html
     ? `${basename(dirname(resolve(penFile)))}/${basename(penFile)}`
     : basename(penFile);
@@ -195,7 +196,7 @@ export function exportRoute({
         const still = stillPathFor(route, viewport, section);
         const outPath = join(root, `${still}.next`);
         mkdirSync(dirname(outPath), { recursive: true });
-        render({ penFile, nodeId, viewport, outPath });
+        exporter({ penFile, nodeId, viewport, outPath });
         if (!existsSync(outPath))
           throw new Error(`exporter wrote no file for ${section}@${viewport}`);
         const buf = readFileSync(outPath);
@@ -328,7 +329,12 @@ function parseArgs(argv) {
 
 export function main(
   argv = process.argv.slice(2),
-  { root = REPO_ROOT, exporter, out = console.log, err = console.error } = {}
+  {
+    root = REPO_ROOT,
+    exporter = drawingExporter,
+    out = console.log,
+    err = console.error,
+  } = {}
 ) {
   const sub = argv[0] === 'approve' ? 'approve' : 'export';
   const a = parseArgs(sub === 'approve' ? argv.slice(1) : argv);
