@@ -48,7 +48,7 @@ const BIND = {
 export function normalizeProofHandoff(workflow) {
   const { unit, 'source-base': source } = workflow.jobs;
   const bind = source?.steps.findIndex(step => step.name === BIND.name) ?? -1;
-  if (bind < 0) return;
+  if (bind < 0) return workflow;
   const moved = source.steps.splice(bind);
   assert.deepEqual(moved.shift(), BIND);
   assert.equal(source.outputs?.reuse, '${{ steps.reuse.outputs.reuse }}');
@@ -78,4 +78,5 @@ export function normalizeProofHandoff(workflow) {
       "${{ github.job != 'unit' && github.event.pull_request.base.sha || env.SOURCE_REUSE_BASE_SHA }}";
     env.REQUIRE_LIVE_BASE = "${{ github.job == 'unit' }}";
   }
+  return workflow;
 }
