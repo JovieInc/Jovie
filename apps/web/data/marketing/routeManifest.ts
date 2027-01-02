@@ -423,33 +423,10 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
       approvedVariantBinding(
         'apps/web/components/marketing/artist-notifications/ArtistNotificationsHero.tsx',
         'hero',
-        'split-screenshot-right'
+        'centered-stage'
       ),
       approvedVariantBinding(
-        'apps/web/components/marketing/artist-notifications/ArtistNotificationsProofSection.tsx',
-        'feature-split',
-        'editorial',
-        'audience-growth'
-      ),
-      approvedVariantBinding(
-        'apps/web/components/marketing/artist-notifications/ArtistNotificationsProofSection.tsx',
-        'feature-split',
-        'editorial',
-        'profile-home'
-      ),
-      approvedVariantBinding(
-        'apps/web/components/marketing/artist-notifications/ArtistNotificationsProofSection.tsx',
-        'feature-split',
-        'editorial',
-        'release-page'
-      ),
-      approvedVariantBinding(
-        'apps/web/components/marketing/FaqSection.tsx',
-        'faq',
-        'objection-handler'
-      ),
-      approvedVariantBinding(
-        'apps/web/components/site/MarketingTerminalCta.tsx',
+        'apps/web/components/marketing/artist-notifications/ArtistNotificationsLanding.tsx',
         'cta',
         'final-single-claim'
       ),
@@ -458,7 +435,7 @@ const MARKETING_ROUTE_MANIFEST_SOURCE: readonly RouteManifestEntry[] = [
     bindingEvidence: {
       status: 'verified',
       source:
-        'mounted stamps 2026-12-24 (JOV-17136): shared phone hero with the sign-up sheet, then one real product picture per section: audience count and chart, profile home, release page',
+        'Source bindings: centered sign-up capture and one closing claim. Email, confirmation, countdown and Audience are route-owned story sections; this does not certify visual parity.',
     },
     status: 'active',
     specVersion: '1.0.0',

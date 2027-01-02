@@ -9,6 +9,9 @@
     "forced-caps"
   ],
   "waivers": {
-    "permission-denied": "The public landing page has no gated action or permission input; the detector matched the logo-permissions import and the comment \"Renders only logos with a permission for this page\", which is about which partner logos the page may show, decided by HomeTrustSection."
+    "loading": "The composition renders required story copy and a local email preview synchronously. Its lazy closing image reserves its dimensions; the composition does not enter a loading state.",
+    "empty": "Six fixed sections render required props and synthetic product evidence; no collection determines whether an empty view is rendered.",
+    "offline": "The component has no network-state input or mutation. Its only real action is a link to profile claim; the browser handles that navigation.",
+    "permission-denied": "The landing page is public. The product proofs are local previews, and nothing on the landing page checks an entitlement or asks for permission."
   }
 }

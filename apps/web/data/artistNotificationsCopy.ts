@@ -1,4 +1,5 @@
 import { APP_ROUTES } from '@/constants/routes';
+import { AUDIENCE_GROWTH_DAYS } from '@/lib/audience/overview';
 import type {
   ArtistProfileCaptureVisualCopy,
   ArtistProfileLandingCopy,
@@ -26,6 +27,10 @@ export interface ArtistNotificationsLandingCopy {
     }[];
   };
   readonly capture: ArtistProfileCaptureVisualCopy;
+  readonly story: Record<
+    'email' | 'confirm' | 'countdown' | 'audience' | 'close',
+    { readonly title: string; readonly support: string }
+  >;
   readonly benefits: {
     readonly headline: string;
     readonly body: string;
@@ -39,14 +44,13 @@ export interface ArtistNotificationsLandingCopy {
 
 export const ARTIST_NOTIFICATIONS_COPY = {
   seo: {
-    title: 'Listener email sign-up for artists',
+    title: 'Email sign-up for your audience',
     description:
-      'Let listeners sign up by email on your Jovie profile, and see how many people join.',
+      'Let people sign up by email on your Jovie profile, and see how many join.',
   },
   hero: {
-    headline: 'Turn profile visits into sign-ups.',
-    subhead:
-      'Listeners leave an email on your Jovie profile. You see how many people join.',
+    headline: 'Keep the people who find you.',
+    subhead: 'They sign up by email on your profile.',
     quietLinkLabel: 'See how it works',
     primaryCtaLabel: 'Claim Your Profile',
     primaryCtaHref: CLAIM_HREF,
@@ -79,11 +83,33 @@ export const ARTIST_NOTIFICATIONS_COPY = {
       },
     ],
   },
+  story: {
+    email: {
+      title: 'Nothing to install.',
+      support: 'No password, and no code to type.',
+    },
+    confirm: {
+      title: 'One more tap.',
+      support: 'They confirm from their inbox first.',
+    },
+    countdown: {
+      title: 'Before the song is out.',
+      support: 'With Jovie Pro, the countdown takes emails, too.',
+    },
+    audience: {
+      title: 'Your audience, counted.',
+      support: `See your total today and first visits in the last ${AUDIENCE_GROWTH_DAYS} days.`,
+    },
+    close: {
+      title: 'Start your list.',
+      support: 'Profile email sign-up is free on every plan.',
+    },
+  },
   capture: {
     headline: 'Your audience, counted.',
     subhead:
       'The Audience screen shows how many people you have and how many joined in the last 30 days.',
-    body: 'Listeners sign up on your profile. You see your audience in Jovie.',
+    body: 'People sign up on your profile. You see your audience in Jovie.',
     action: {
       title: 'Get Alerts',
       detail: 'Sign up with your email.',
@@ -170,7 +196,7 @@ export const ARTIST_NOTIFICATIONS_COPY = {
     body: 'Your profile shows your latest release with a Get Alerts button. Put its link anywhere you share your music.',
   },
   specWall: {
-    headline: 'Listeners pick their music service.',
+    headline: 'People pick their music service.',
     subhead:
       'Each release that is out gets its own page, with a link to every service Jovie has matched.',
   },
@@ -178,14 +204,14 @@ export const ARTIST_NOTIFICATIONS_COPY = {
     headline: 'Frequently Asked Questions',
     items: [
       {
-        question: 'How do listeners sign up?',
+        question: 'How do people sign up?',
         answer:
           'They tap Get Alerts, enter their email, open the link, then tap Turn On Alerts.',
       },
       {
-        question: 'Does Jovie send my listeners release or show alerts?',
+        question: 'Does Jovie send my audience release or show alerts?',
         answer:
-          'No. Jovie collects sign-ups and shows you your audience. It does not send your listeners release or show alerts.',
+          'No. Jovie collects sign-ups and shows you your audience. It does not send release or show alerts.',
       },
       {
         question: 'What can I see about my audience?',
@@ -193,7 +219,7 @@ export const ARTIST_NOTIFICATIONS_COPY = {
           'You see how many people you have, how many joined in the last 30 days, and how many visitors stayed anonymous.',
       },
       {
-        question: 'Can I see a listener’s email address?',
+        question: 'Can I see the email address of someone who signs up?',
         answer:
           'Only if they choose to share it with you. Sharing is off when they sign up, and they can turn it off again later.',
       },
@@ -204,7 +230,7 @@ export const ARTIST_NOTIFICATIONS_COPY = {
     ],
   },
   finalCta: {
-    headline: 'Give listeners a place to sign up.',
+    headline: 'Give people a place to sign up.',
     subhead: 'Claim your profile and share the link. Email sign-up is on Free.',
     ctaLabel: 'Claim Your Profile',
     signature: 'jov.ie/you',

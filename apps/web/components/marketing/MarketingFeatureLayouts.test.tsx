@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { MarketingPrimaryCta } from './MarketingCenteredStageHero';
 import {
   MarketingArtistClose,
   MarketingFeatureWide,
@@ -41,5 +42,34 @@ describe('Shared artist story', () => {
     expect([...new FormData(form as HTMLFormElement)]).toEqual([
       ['artist_name', field.value],
     ]);
+  });
+
+  it('offers one claim link and no search form when the close has artwork', async () => {
+    const { container } = render(
+      <MarketingArtistClose
+        owner='link-analytics'
+        words={{
+          headingId: 'feature-close',
+          title: 'Know what worked.',
+          support: 'It starts with your first smart link.',
+        }}
+        action={
+          <MarketingPrimaryCta
+            primaryCta={{ href: '/start', label: 'Claim your name' }}
+          />
+        }
+        backdrop={<div aria-hidden='true' />}
+      />
+    );
+
+    const close = within(
+      screen.getByRole('region', { name: 'Know what worked.' })
+    );
+    expect(close.getAllByRole('link')).toHaveLength(1);
+    expect(
+      close.getByRole('link', { name: 'Claim your name' })
+    ).toHaveAttribute('href', '/start');
+    expect(close.queryByRole('form')).not.toBeInTheDocument();
+    await expectNoA11yViolations(container);
   });
 });

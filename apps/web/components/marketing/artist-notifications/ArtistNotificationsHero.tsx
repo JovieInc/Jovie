@@ -1,39 +1,51 @@
-import { MarketingFeatureHero } from '@/components/marketing';
-import { ImageryStage } from '@/components/marketing/ImageryStage';
+import { RealCapture } from '@/components/homepage/v3/RealCapture';
+import { MarketingPrimaryCta } from '@/components/marketing/MarketingCenteredStageHero';
+import {
+  MarketingPhoneFrame,
+  MarketingWords,
+} from '@/components/marketing/MarketingFeatureLayouts';
+import { MarketingHero } from '@/components/marketing/MarketingHero';
 import type { ArtistNotificationsLandingCopy } from '@/data/artistNotificationsCopy';
-import { getProductShot } from '@/lib/screenshots/product-shots';
+import './ArtistNotificationsStory.css';
 
 interface ArtistNotificationsHeroProps {
   readonly hero: ArtistNotificationsLandingCopy['hero'];
 }
 
-/** The shared phone hero, showing the profile with its sign-up sheet open. */
 export function ArtistNotificationsHero({
   hero,
 }: Readonly<ArtistNotificationsHeroProps>) {
-  const signup = getProductShot('notifications-signup');
-
   return (
-    <MarketingFeatureHero
-      kind='phone'
+    <MarketingHero
+      variant='unstyled'
+      sectionVariant='centered-stage'
       headingId='artist-notifications-hero-heading'
-      owner='apps/web/components/marketing/artist-notifications/ArtistNotificationsHero.tsx'
-      title={hero.headline}
-      support={hero.subhead}
-      primaryCta={{ href: hero.primaryCtaHref, label: hero.primaryCtaLabel }}
-      quietLink={{ href: '#how-it-works', label: hero.quietLinkLabel }}
-      mediaTestId='artist-notifications-hero-phone'
+      sectionOwner='apps/web/components/marketing/artist-notifications/ArtistNotificationsHero.tsx'
+      testId='marketing-section-hero'
+      className='story-feature-hero an-story-hero'
     >
-      <ImageryStage
-        src={signup.webp}
-        alt={signup.alt}
-        width={signup.width}
-        height={signup.height}
-        sizes='(min-width: 1024px) 430px, 318px'
-        quality={85}
-        priority
-        className='block h-auto w-full'
+      <MarketingWords
+        hero
+        headingId='artist-notifications-hero-heading'
+        title={hero.headline}
+        support={hero.subhead}
       />
-    </MarketingFeatureHero>
+      <div className='story-feature-action'>
+        <MarketingPrimaryCta
+          primaryCta={{
+            href: hero.primaryCtaHref,
+            label: hero.primaryCtaLabel,
+          }}
+        />
+      </div>
+      <div
+        className='an-story-hero-proof'
+        data-testid='artist-notifications-hero-phone'
+      >
+        <MarketingPhoneFrame className='an-story-phone'>
+          <RealCapture capture='signup' priority />
+        </MarketingPhoneFrame>
+      </div>
+    </MarketingHero>
   );
 }

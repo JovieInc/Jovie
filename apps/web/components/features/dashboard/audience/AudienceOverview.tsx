@@ -13,6 +13,7 @@ import {
 
 /** Below this many new people in the window, a chart only draws one step. */
 const MIN_CHART_GAIN = 2;
+const POINT_LABEL_WIDTH = 176;
 
 const dateFormat = new Intl.DateTimeFormat('en-US', {
   month: 'short',
@@ -35,6 +36,8 @@ export function AudienceOverview({
   const active = point ?? end;
   const count = values[active] ?? peopleCount;
   const detail = `${date(active)} · ${formatAudienceCount(count)} ${audiencePeopleNoun(count)}`;
+  const markerX = `${end ? (100 * active) / end : 0}%`;
+  const labelOnLeft = active > end / 2;
   const gained = values.map(n => n - baseline);
   const gain = peopleCount - baseline;
   return (
@@ -74,16 +77,34 @@ export function AudienceOverview({
               {formatAudienceCount(peopleCount)}
             </span>
             {point !== null && (
-              <div
-                className='pointer-events-none absolute inset-y-0 border-l border-default'
-                style={{ left: `${(100 * active) / end}%` }}
+              <svg
+                aria-hidden='true'
+                className='pointer-events-none absolute inset-0 size-full overflow-visible'
               >
-                <span
-                  className={`absolute whitespace-nowrap rounded-md bg-surface-1 p-2 text-primary-token ${active > end / 2 ? 'right-0' : 'left-0'}`}
+                <line
+                  x1={markerX}
+                  x2={markerX}
+                  y2='100%'
+                  stroke='var(--color-border-default)'
+                />
+                <svg
+                  aria-hidden='true'
+                  x={markerX}
+                  className='overflow-visible'
                 >
-                  {detail}
-                </span>
-              </div>
+                  <foreignObject
+                    x={labelOnLeft ? -POINT_LABEL_WIDTH : 0}
+                    width={POINT_LABEL_WIDTH}
+                    height='100%'
+                  >
+                    <div className={labelOnLeft ? 'text-right' : undefined}>
+                      <span className='inline-block max-w-full rounded-md bg-surface-1 p-2 text-primary-token'>
+                        {detail}
+                      </span>
+                    </div>
+                  </foreignObject>
+                </svg>
+              </svg>
             )}
             <div className='absolute inset-0 grid opacity-0'>
               <HostDrawnInput

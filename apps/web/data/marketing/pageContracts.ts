@@ -128,7 +128,8 @@ export const MARKETING_PAGE_CONTRACTS = {
     copyScope: 'music',
     url: APP_ROUTES.ARTIST_NOTIFICATIONS,
     job: 'explain listener sign-up on the profile',
-    proof: 'sign-up sheet, Audience screen, profile, and release page',
+    proof:
+      'sign-up sheet, confirmation email and status, Pro countdown, and the Audience chart',
     successEvent: 'artist claims a profile',
     primaryCta: START_CTA,
   },

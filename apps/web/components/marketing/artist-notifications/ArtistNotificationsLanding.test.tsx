@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import type { ImgHTMLAttributes } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { ARTIST_NOTIFICATIONS_COPY } from '@/data/artistNotificationsCopy';
-import { ARTIST_NOTIFICATIONS_SECTION_TEST_IDS } from '@/data/artistNotificationsPageOrder';
+import { ARTIST_NOTIFICATIONS_SECTION_TEST_IDS as ids } from '@/data/artistNotificationsPageOrder';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ArtistNotificationsLanding } from './ArtistNotificationsLanding';
 import {
@@ -28,7 +28,7 @@ vi.mock('next/image', () => ({
 }));
 
 function sectionWrapper(): HTMLElement {
-  const hero = screen.getByTestId(ARTIST_NOTIFICATIONS_SECTION_TEST_IDS.hero);
+  const hero = screen.getByTestId(ids.hero);
   const wrapper = hero.parentElement;
   if (!wrapper) throw new Error('hero has no wrapper');
   return wrapper;
@@ -47,33 +47,44 @@ describe('ArtistNotificationsLanding', () => {
       child.getAttribute('data-testid')
     );
     expect(order).toEqual([
-      ARTIST_NOTIFICATIONS_SECTION_TEST_IDS.hero,
-      ARTIST_NOTIFICATIONS_SECTION_TEST_IDS.trust,
-      ARTIST_NOTIFICATIONS_SECTION_TEST_IDS.capture,
-      ARTIST_NOTIFICATIONS_SECTION_TEST_IDS.benefits,
-      ARTIST_NOTIFICATIONS_SECTION_TEST_IDS.specWall,
-      ARTIST_NOTIFICATIONS_SECTION_TEST_IDS.faq,
-      ARTIST_NOTIFICATIONS_SECTION_TEST_IDS.finalCta,
+      ids.hero,
+      ids.email,
+      ids.confirm,
+      ids.countdown,
+      ids.audience,
+      ids.close,
     ]);
-    expect(container.querySelector('#how-it-works')).toBe(
-      screen.getByTestId(ARTIST_NOTIFICATIONS_SECTION_TEST_IDS.capture)
-    );
-    await expectNoA11yViolations(container);
+    await expectNoA11yViolations(container, { iframes: false });
   });
 
-  it('proves each section with one product picture', () => {
+  it('shows the product steps without offering a real subscription', () => {
     render(<ArtistNotificationsLanding copy={ARTIST_NOTIFICATIONS_COPY} />);
 
-    const ids = ARTIST_NOTIFICATIONS_SECTION_TEST_IDS;
-    for (const [id, name] of [
-      [ids.capture, /Audience screen/],
-      [ids.benefits, /Get Updates/],
-      [ids.specWall, /Listen on Spotify/],
-    ] as const) {
-      const pictures = within(screen.getByTestId(id)).getAllByRole('img');
-      expect(pictures).toHaveLength(1);
-      expect(pictures[0]).toHaveAccessibleName(name);
-    }
+    const email = within(screen.getByTestId(ids.email)).getByTitle(
+      'Turn on Jovie Alerts for Ivo Lindqvist'
+    );
+    expect(email).toHaveAttribute('sandbox', '');
+    expect(email.getAttribute('srcdoc')).toContain('Open Artist Page');
+    expect(email.getAttribute('srcdoc')).not.toMatch(/href=/);
+
+    const confirmation = within(screen.getByTestId(ids.confirm));
+    expect(confirmation.getAllByRole('img')).toHaveLength(1);
+    expect(confirmation.getByRole('status')).toHaveTextContent(
+      'Check your email'
+    );
+    expect(confirmation.queryByRole('button')).not.toBeInTheDocument();
+
+    const countdown = within(screen.getByTestId(ids.countdown));
+    const preview = countdown.getByRole('img', { name: /Paper Satellites/ });
+    expect(preview.querySelector('button')?.closest('[inert]')).not.toBeNull();
+    expect(countdown.getByTestId('release-countdown')).toBeInTheDocument();
+    const audience = within(screen.getByTestId(ids.audience));
+    expect(
+      audience.getByRole('region', { name: '1,204 people' })
+    ).toBeInTheDocument();
+    expect(
+      audience.getByRole('img', { name: /last 90 days/ })
+    ).toBeInTheDocument();
   });
 
   it('keeps a long hero headline whole', async () => {
@@ -82,7 +93,7 @@ describe('ArtistNotificationsLanding', () => {
 
     const heading = screen.getByRole('heading', { level: 1 });
     expect(heading).toHaveTextContent(copy.hero.headline);
-    await expectNoA11yViolations(container);
+    await expectNoA11yViolations(container, { iframes: false });
   });
 
   it('renders Arabic hero copy in a right-to-left document', async () => {
@@ -96,6 +107,6 @@ describe('ArtistNotificationsLanding', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
       'مكان واحد لتسجيل المستمعين.'
     );
-    await expectNoA11yViolations(container);
+    await expectNoA11yViolations(container, { iframes: false });
   });
 });

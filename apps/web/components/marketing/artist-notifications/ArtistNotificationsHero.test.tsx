@@ -18,7 +18,7 @@ vi.mock('next/link', async () => {
 });
 
 describe('ArtistNotificationsHero', () => {
-  it('waits for notification trial intent while retaining query destinations and public prefetch', () => {
+  it('waits for claim intent while retaining query destinations and public prefetch', () => {
     const hero = ARTIST_NOTIFICATIONS_COPY.hero;
     const view = render(<ArtistNotificationsHero hero={hero} />);
     const trial = screen.getByRole('link', { name: hero.primaryCtaLabel });
@@ -44,7 +44,7 @@ describe('ArtistNotificationsHero', () => {
     expect(publicAction).toHaveAttribute('data-test-prefetch', 'undefined');
   });
 
-  it('renders the promise, one sentence, the claim action and one quiet link', () => {
+  it('renders the promise, one sentence and one claim action', () => {
     const { hero } = ARTIST_NOTIFICATIONS_COPY;
     render(<ArtistNotificationsHero hero={hero} />);
 
@@ -55,9 +55,7 @@ describe('ArtistNotificationsHero', () => {
     expect(
       screen.getByRole('link', { name: hero.primaryCtaLabel })
     ).toHaveAttribute('href', hero.primaryCtaHref);
-    expect(
-      screen.getByRole('link', { name: hero.quietLinkLabel })
-    ).toHaveAttribute('href', '#how-it-works');
+    expect(screen.getAllByRole('link')).toHaveLength(1);
   });
 
   it('shows the real sign-up sheet in the shared phone hero, never example cards', () => {
@@ -66,14 +64,12 @@ describe('ArtistNotificationsHero', () => {
     );
 
     const hero = screen.getByTestId('marketing-section-hero');
-    expect(hero).toHaveAttribute(
-      'data-marketing-variant',
-      'split-screenshot-right'
-    );
-    expect(container.querySelector('[data-hero-kind="phone"]')).not.toBeNull();
+    expect(hero).toHaveAttribute('data-marketing-variant', 'centered-stage');
     const phone = screen.getByTestId('artist-notifications-hero-phone');
+    expect(hero).toContainElement(phone);
+    expect(container.querySelector('.story-phone')).not.toBeNull();
     expect(within(phone).getByRole('img')).toHaveAccessibleName(
-      /Get updates open/
+      'Get Updates by email from Ivo Lindqvist.'
     );
     // The first-screen picture is the one that must not wait.
     expect(within(phone).getByRole('img')).not.toHaveAttribute(
