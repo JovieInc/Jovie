@@ -414,6 +414,16 @@ test('registered iOS screens name a native capture surface', () => {
   }
 });
 
+test('chat workflows and Prompt mode capture their controls', () => {
+  const result = routeChangedFiles([
+    'apps/ios/Jovie/Features/Chat/ComposerWorkflowSheet.swift',
+    'apps/ios/Jovie/Features/Teleprompter/TeleprompterOverlayView.swift',
+  ]);
+  assert.equal(result.missingCoverage, undefined);
+  assert.ok(result.nativeScreens.includes('ios-chat-workflow'));
+  assert.ok(result.nativeScreens.includes('ios-teleprompter'));
+});
+
 test('capture surfaces name real iOS source files', () => {
   for (const [screen, surface] of Object.entries(nativeVisualSurfaces)) {
     if (surface.platform === 'macos') continue;
