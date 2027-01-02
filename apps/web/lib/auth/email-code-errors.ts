@@ -22,9 +22,11 @@ export const OTP_NOT_SENT = 'OTP_NOT_SENT';
  */
 export const OTP_SEND_UNCONFIRMED = 'OTP_SEND_UNCONFIRMED';
 
+export const SEND_UNCONFIRMED_COPY =
+  'Your code is taking longer than usual. Check your email, or send a new one.';
+
 const SEND_ERROR_COPY: Record<string, string> = {
-  otp_send_unconfirmed:
-    'Your code is taking longer than usual. Check your email, or send a new one.',
+  otp_send_unconfirmed: SEND_UNCONFIRMED_COPY,
   rate_limit_exceeded: 'Too many requests. Please wait a moment and try again.',
   form_param_format_invalid:
     'That email address doesn’t look right. Check it and try again.',

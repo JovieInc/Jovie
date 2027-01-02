@@ -16,6 +16,10 @@ import { OTP_SEND_PATH } from './otp-send-bot-check';
  *
  * A send that timed out may still have gone out, and its code works. It gets
  * its own error code, so the form can open the code step instead of hiding it.
+ *
+ * Only `sign-in` sends answer with the error. Better Auth sends the other
+ * types to existing accounts only, so an error there would tell a stranger
+ * which addresses have one.
  */
 const failedSends = new WeakMap<Request, { mayHaveSent: boolean }>();
 
@@ -43,7 +47,8 @@ export function otpSendFailure(): BetterAuthPlugin {
     hooks: {
       after: [
         {
-          matcher: context => context.path === OTP_SEND_PATH,
+          matcher: context =>
+            context.path === OTP_SEND_PATH && context.body?.type === 'sign-in',
           handler: createAuthMiddleware(async ctx => {
             const failure = ctx.request && failedSends.get(ctx.request);
             if (!failure) return;

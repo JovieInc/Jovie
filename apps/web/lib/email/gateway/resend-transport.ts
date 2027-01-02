@@ -45,6 +45,14 @@ export interface EmailTransport {
  */
 export const RESEND_SEND_TIMEOUT_MS = 8_000;
 
+/**
+ * Resend's 4xx answers are clear refusals. A dropped connection or a 5xx says
+ * nothing about the email, which may already be on its way.
+ */
+function isClearRefusal(statusCode: number | null | undefined): boolean {
+  return statusCode != null && statusCode >= 400 && statusCode < 500;
+}
+
 let client: Resend | null = null;
 
 function getClient(): Resend {
@@ -88,9 +96,13 @@ export const resendTransport: EmailTransport = {
       });
       if (response.error) {
         // The SDK turns an aborted fetch into a generic "Unable to fetch" error.
-        return signal.aborted
-          ? timedOut()
-          : { ok: false, error: response.error.message };
+        if (signal.aborted) return timedOut();
+        const { message, statusCode } = response.error;
+        return {
+          ok: false,
+          error: message,
+          ...(!isClearRefusal(statusCode) && { delivery: 'unknown' }),
+        };
       }
       return { ok: true, messageId: response.data?.id ?? null };
     } catch (error) {

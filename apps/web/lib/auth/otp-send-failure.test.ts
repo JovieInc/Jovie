@@ -62,6 +62,7 @@ function createAuth() {
   return {
     inbox,
     provider,
+    post,
     send: () =>
       post('/email-otp/send-verification-otp', {
         email: ARTIST,
@@ -105,6 +106,27 @@ describe('a sign-in code email that fails', () => {
     expect((await send()).status).toBe(200);
     expect((await signIn(inbox[0])).status).toBe(200);
   });
+
+  it.each(['forget-password', 'email-verification'])(
+    'does not tell a stranger which addresses have an account (%s)',
+    async type => {
+      const { inbox, provider, post, send, signIn } = createAuth();
+      await send();
+      expect((await signIn(inbox[0])).status).toBe(200);
+      Object.assign(provider, {
+        error: new OtpSendError(false),
+        delivers: false,
+      });
+      const ask = async (email: string) => {
+        const answer = await post('/email-otp/send-verification-otp', {
+          email,
+          type,
+        });
+        return { status: answer.status, body: await answer.json() };
+      };
+      expect(await ask(ARTIST)).toEqual(await ask('nobody@example.com'));
+    }
+  );
 
   it('leaves a code that was sent alone', async () => {
     const { inbox, send } = createAuth();

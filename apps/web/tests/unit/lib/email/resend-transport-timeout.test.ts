@@ -62,6 +62,27 @@ describe('Resend transport send budget', () => {
     expect(send.mock.calls[0][1]).toMatchObject({ idempotencyKey: 'otp-1' });
   });
 
+  it.each([
+    ['a dropped connection', null, 'unknown'],
+    ['a gateway error', 502, 'unknown'],
+    ['a refused address', 422, undefined],
+    ['a rate limit', 429, undefined],
+  ])(
+    'says what %s proves about the email',
+    async (_case, statusCode, delivery) => {
+      send.mockResolvedValue({
+        data: null,
+        error: { message: 'No.', name: 'application_error', statusCode },
+      });
+      const { resendTransport } = await import(
+        '@/lib/email/gateway/resend-transport'
+      );
+      const result = await resendTransport.send(email);
+      expect(result).toMatchObject({ ok: false, error: 'No.' });
+      expect('delivery' in result ? result.delivery : undefined).toBe(delivery);
+    }
+  );
+
   it('keeps a fast send as sent', async () => {
     send.mockResolvedValue({ data: { id: 'msg_1' }, error: null });
     const { resendTransport } = await import(
