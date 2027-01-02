@@ -81,4 +81,25 @@ describe('OpportunityInboxCard', () => {
       screen.getByTestId('opportunity-inbox-signal-icon-fan_reply')
     ).toBeInTheDocument();
   });
+
+  it('renders the funding signal visual', () => {
+    render(
+      <OpportunityInboxCard
+        card={{
+          ...CARD,
+          signalType: 'funding',
+          typeLabel: 'Funding',
+          category: 'funding',
+        }}
+        onApprove={vi.fn()}
+        onDismiss={vi.fn()}
+        onFeedback={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('Funding')).toBeInTheDocument();
+    expect(
+      screen.getByTestId('opportunity-inbox-signal-icon-funding')
+    ).toBeInTheDocument();
+  });
 });
