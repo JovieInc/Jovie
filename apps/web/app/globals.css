@@ -425,7 +425,14 @@ body:has(.profile-viewport):not(:has(.profile-viewport--embedded)) {
   overflow: clip;
 
   @media (width >= 1180px) {
-    container-type: inline-size;
+    & .public-profile-layout-frame {
+      position: static;
+    }
+
+    & .public-profile-layout-frame > main {
+      position: absolute;
+      inset: 0;
+    }
   }
 
   & .public-profile-layout-frame {
@@ -462,7 +469,7 @@ body:has(.profile-viewport):not(:has(.profile-viewport--embedded)) {
   }
 
   & .public-profile-layout-desktop-shell {
-    width: 100cqi;
+    width: 100%;
     min-height: 0;
     flex: 1 1 0;
   }
