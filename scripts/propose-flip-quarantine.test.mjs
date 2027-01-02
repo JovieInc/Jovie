@@ -96,6 +96,33 @@ test('two same-head-base flips propose a schema-conformant quarantine entry', ()
   );
 });
 
+test('one verified merge-group flip quarantines when minFlips is 1', () => {
+  const plan = buildFlipQuarantinePlan({
+    offenders: [offender({ flips: 1, failedRunIds: [101] })],
+    quarantine: quarantine(),
+    now,
+    minFlips: 1,
+  });
+  assert.equal(plan.entries.length, 1);
+  assert.equal(plan.entries[0].entry.expiresAt, '2026-12-03');
+});
+
+test('protected checkout, login, payments, and security flakes file a fix and never quarantine', () => {
+  const plan = buildFlipQuarantinePlan({
+    offenders: [
+      offender({
+        subject: 'job:checkout',
+        testFiles: ['apps/web/tests/e2e/checkout-lock.spec.ts'],
+      }),
+    ],
+    quarantine: quarantine(),
+    now,
+  });
+  assert.equal(plan.entries.length, 0);
+  assert.equal(plan.skipped[0].reason, 'protected-test-fix-instead');
+  assert.match(plan.ownerIssues[0].title, /Fix protected flake/);
+});
+
 test('an already-quarantined test is skipped; a 14-day-old entry escalates', () => {
   const plan = buildFlipQuarantinePlan({
     offenders: [

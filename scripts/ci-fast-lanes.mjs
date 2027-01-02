@@ -2917,7 +2917,7 @@ export async function runStructural(opts = {}) {
     'node --test .github/scripts/collect-quarantine-evidence.test.mjs',
     'node --test scripts/file-quarantine-clusters.test.mjs scripts/propose-quarantine-ledger.test.mjs',
     'node --test .github/scripts/marketing-dom-workflow.test.mjs .github/scripts/pr-visual-run-pair.test.mjs .github/scripts/rendered-ui-comment.test.mjs .github/scripts/pr-visual-router-coverage.test.mjs',
-    'node --test .github/scripts/update-quarantine.test.js scripts/linear-team-drift.test.mjs scripts/lib/__tests__/flake-ledger.test.mjs scripts/lib/__tests__/guard-test-network-guard.test.mjs scripts/propose-flip-quarantine.test.mjs',
+    'node --test .github/scripts/update-quarantine.test.js scripts/linear-team-drift.test.mjs scripts/lib/__tests__/flake-ledger.test.mjs scripts/lib/__tests__/guard-test-network-guard.test.mjs scripts/propose-flip-quarantine.test.mjs scripts/lib/__tests__/merge-group-flake-classify.test.mjs scripts/lib/__tests__/flake-ledger-merge-group.test.mjs',
     // Orphan sweep: script contracts no other CI command ran.
     ...scriptContractNodePool(
       PR_OPEN_COVERAGE_COMMAND,
