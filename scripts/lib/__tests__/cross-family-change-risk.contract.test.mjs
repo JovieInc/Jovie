@@ -130,8 +130,53 @@ for (const filename of [
   'apps/web/lib/a11y-gates/wcag-22-aa.ts',
   'apps/web/lib/ovie/generated/performance-invariants-v1.json',
   'docs/ACCESSIBILITY.md',
+  'docs/design-system/drift-ledger.json',
+  'docs/metrics/gates.JSONL',
+  'docs/metrics/gates.ndjson',
+  'docs/testing/web-user-story-ledger.csv',
+  'docs/testing/gates.tsv',
+  'docs/testing/gates.yml',
+  'docs/testing/gates.yaml',
+  'docs/testing/gates.toml',
+  'docs/testing/required-checks.txt',
+  'apps/web/components/guide/Card.gen.ts',
+  'docs/.expected',
+  'packages/ui/atoms/button-contract.ts',
+  'packages/ui/theme/motion-policy.ts',
+  'apps/web/data/marketing/pageContracts.ts',
+  'apps/web/data/marketing/penContracts.ts',
+  'apps/web/data/marketing/imageColorPolicy.ts',
+  'apps/web/data/marketing/renderedCopyCoverage.ts',
+  'apps/web/screenshot-catalog/verify.ts',
+  'apps/web/components/guide/approvals/index.ts',
+  '.claude/skills/review/SKILL.md',
+  '.agents/skills/review/SKILL.md',
+  'canon/SAMPLE.md',
+  'docs/agents/sample.md',
+  'apps/web/components/guide/AGENTS.md',
+  'apps/web/components/guide/CLAUDE.md',
+  'apps/web/components/guide/DESIGN.md',
+  'apps/web/lib/ovie/acceptance.test.ts',
+  'apps/web/lib/chat/attachment-policy.test.ts',
+  'apps/web/constants/platforms.cjs',
+  'apps/web/data/marketingShowcaseSpecCopy.ts',
+  'apps/web/components/molecules/drawer/entityRailConfig.ts',
+  'apps/web/lib/images/config.ts',
 ]) {
   test(`holds check input or test support: ${filename}`, () => {
     assert.equal(classify([row(filename, 5, 1)]).sensitive, true);
+  });
+}
+
+for (const filename of [
+  'apps/web/components/guide/CardContract.test.tsx',
+  'apps/web/components/guide/CardReviewPolicy.spec.tsx',
+  'apps/web/components/guide/Card.css',
+  'apps/web/components/guide/Card.tsx',
+  'apps/web/components/guide/CardCatalog.png',
+  'docs/testing/coverage-guide.md',
+]) {
+  test(`ordinary edit remains everyday: ${filename}`, () => {
+    assert.equal(classify([row(filename, 10, 1)]).reason, 'everyday');
   });
 }

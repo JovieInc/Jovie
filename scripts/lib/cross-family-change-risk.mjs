@@ -13,15 +13,17 @@ const FILE_STATUSES = new Set([
 ]);
 const SENSITIVE_PATHS = [
   /^(\.github|\.capy|\.cursor|ops|scripts|infra|supabase)\//i,
-  /^apps\/web\/(scripts|data\/marketing\/factory|eslint-rules|lib\/a11y-gates)\//i,
-  /^apps\/web\/lib\/ovie\/generated\/performance-invariants-v1\.json$/i,
+  /^(?:\.claude|\.agents|canon|docs\/agents)\//i,
+  /^apps\/web\/(scripts|data\/marketing\/factory|eslint-rules|lib\/(a11y-gates|ovie|chat))\//i,
+  /^apps\/web\/(?:constants\/platforms\.cjs|data\/marketingShowcaseSpecCopy\.ts|components\/molecules\/drawer\/entityRailConfig\.ts|lib\/images\/config\.ts)$/i,
   /^docs\/ACCESSIBILITY\.md$/i,
   /baseline|ratchet|allowlist|exemption|waiver|budget|registry|manifest|snapshot/i,
-  /\.cert\.json$/i,
+  /\.(?:json|jsonl|ndjson|csv|tsv|ya?ml|toml|txt|gen\.[^/]+)$/i,
+  /(^|\/)\.[^/]+$/,
   /(^|\/)\.storybook\//i,
   /(^|\/)(?:\.(?:eslint|prettier|stylelint|babel)rc(?:\.[^/]+)?|\.(?:eslint|prettier|stylelint)ignore)$/i,
   /(^|\/)(?:(?:tsconfig|jsconfig|biome|turbo|jest|vitest|playwright)\.[^/]+|[^/]*\.config\.[^/]+|(?:makefile|cmakelists\.txt|pytest\.ini|pyproject\.toml|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc))$/i,
-  /(^|\/)CODEOWNERS$/i,
+  /(^|\/)(?:CODEOWNERS|(?:AGENTS|CLAUDE|DESIGN)\.md)$/i,
   /^apps\/(console|desktop|eve-pilot|extension|ios|macos|ovie)\//i,
   /^apps\/web\/app\/(?!(?:\(home\)|\(marketing\)|brand|demo|ui)\/|globals\.css$)/i,
   /^apps\/web\/components\/(account|app|dashboard|jovie|features\/(admin|chat|dashboard|library-share|profile|settings|waitlist))\//i,
@@ -39,6 +41,9 @@ const TEST_FILE =
 const TEST_TREE = /(^|\/)(?:__tests__|tests?|e2e)\//i;
 const TEST_SUPPORT =
   /(^|\/)(?:__fixtures__|__mocks__|fixtures|mocks|test[-_](?:utils|helpers|support|harness|setup))\/|(?:^|[\/._-])(?:fixtures?|mocks?|helpers?|setup|(?:test|spec)[._-](?:utils|support|harness|setup))\.[^/.]+$/i;
+const CODE_FILE = /\.(?:[cm]?[jt]sx?|py|go|rs|swift|sh|rb|java|kts?)$/i;
+const ACCEPTANCE_CODE_NAME =
+  /(?:^|[\/._-])(?:contracts?|polic(?:y|ies)|rules?|guards?|gates?|ledgers?|census|catalogs?|quarantines?|invariants?|thresholds?|coverage|audits?|certified|approvals?|receipts?)(?=[\/._-]|$)/i;
 
 function isRepoPath(path) {
   return (
@@ -55,6 +60,18 @@ function usableCount(count) {
 function isTestSupport(path) {
   return (
     TEST_SUPPORT.test(path) || (TEST_TREE.test(path) && !TEST_FILE.test(path))
+  );
+}
+
+function isAcceptanceCode(path) {
+  return (
+    CODE_FILE.test(path) &&
+    !TEST_FILE.test(path) &&
+    ACCEPTANCE_CODE_NAME.test(
+      path
+        .replace(/([A-Z])([A-Z][a-z])/g, '$1-$2')
+        .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
+    )
   );
 }
 
@@ -115,6 +132,7 @@ export function classifyCrossFamilyChanges(changedFiles, expectedHead) {
   for (const path of paths) {
     if (
       isTestSupport(path) ||
+      isAcceptanceCode(path) ||
       SENSITIVE_PATHS.some(pattern => pattern.test(path))
     ) {
       return { sensitive: true, reason: 'sensitive-path', path };
