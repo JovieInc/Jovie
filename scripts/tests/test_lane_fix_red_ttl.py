@@ -44,7 +44,8 @@ class LaneFixRedTtlTest(unittest.TestCase):
             return {"ok": True, "action": "filed"}
 
         with patch.object(events, "label_episode", return_value=("jovie-bot[bot]", self.old_label)), \
-             patch.object(events, "clear_stale_lane_fix_red", return_value=False):
+             patch.object(events, "clear_stale_lane_fix_red", return_value=False), \
+             patch.object(sel, "lane_fix_red_proven_stale_for_ttl", return_value=True):
             out = sel.scan_lane_fix_red_stalls([row], self.now, subprocess.run, emitter=emitter)
         self.assertEqual(out, [(42, "factory-stall")])
         self.assertEqual(len(captured), 1)
@@ -52,7 +53,8 @@ class LaneFixRedTtlTest(unittest.TestCase):
 
         with patch.object(events, "label_episode", return_value=("jovie-bot[bot]", self.old_label)), \
              patch.object(events, "clear_stale_lane_fix_red", return_value=True), \
-             patch.object(events, "wake_green_enroll", return_value=True):
+             patch.object(events, "wake_green_enroll", return_value=True), \
+             patch.object(sel, "lane_fix_red_proven_stale_for_ttl", return_value=True):
             out2 = sel.scan_lane_fix_red_stalls([row], self.now, subprocess.run, emitter=emitter, emitted=set())
         self.assertIn((42, "cleared-red-ttl"), out2)
         self.assertIn((42, "enroll-wake"), out2)

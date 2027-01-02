@@ -1372,6 +1372,7 @@ def label_backlog(sh=run, disabled: set[str] | None = None, kinds=("conflict", "
             added.append((number, kind))
     # A green head behind a stale lane-fix-red gets no further event (#25157), so wake enroll.
     wakes = 0
+    cleared_red_this_pass: set[int] = set()
     for pr in prs:
         number = pr.get("number")
         if not isinstance(number, int):
@@ -1382,6 +1383,7 @@ def label_backlog(sh=run, disabled: set[str] | None = None, kinds=("conflict", "
         enroll_wake = False
         if clear_stale_lane_fix_red(number, pr, sh):
             added.append((number, "cleared-red"))
+            cleared_red_this_pass.add(number)
             enroll_wake = not pr.get("isDraft")
         if clear_stale_queue_poison(number, pr, time.time(), sh):
             added.append((number, "cleared-poison"))
@@ -1390,7 +1392,9 @@ def label_backlog(sh=run, disabled: set[str] | None = None, kinds=("conflict", "
             wakes += 1
             added.append((number, "enroll-wake" if wake_green_enroll(number, sh) else "enroll-wake-failed"))
     now = time.time()
-    added.extend(stale_enroll_labels.scan_lane_fix_red_stalls(prs, now, sh))
+    added.extend(
+        stale_enroll_labels.scan_lane_fix_red_stalls(prs, now, sh, skip_numbers=cleared_red_this_pass)
+    )
     added.extend(stale_enroll_labels.sweep_dirty_rebase(prs, now, sh))
     return added
 

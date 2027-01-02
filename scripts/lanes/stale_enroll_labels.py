@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Clear stale lane labels that block merge-queue enrollment after a head greens.
 
-api-budget: github-app-core 120/hr - at most two REST label deletes per green relay wake that clears stale poison or lane-fix-red;
-dirty-rebase bounded update-branch attempts also use github-app-core (repair priority).
+api-budget: github-app-core 120/hr - at most two REST label deletes per green relay wake that clears stale poison or lane-fix-red.
 """
 
 from __future__ import annotations
@@ -180,25 +179,24 @@ def clear_queue_poison(number: int, pr: dict, now: float, sh) -> bool:
     return _report(number, pr, pe.POISON_LABEL, "cleared" if cleared else "delete-failed")
 
 
-DIRTY_REBASE_ATTEMPT_MARKER = re.compile(
-    r"^🤖 dirty-rebase-attempt/v1 sha=([0-9a-f]{40}) outcome=(\S+)"
-)
-DIRTY_REBASE_MAX_ATTEMPTS_24H = 3
-DIRTY_REBASE_WINDOW_S = 24 * 3600
-DIRTY_REBASE_BOT_LOGINS = frozenset({"jovie-bot[bot]", "github-actions[bot]", "symphony-app[bot]"})
-DIRTY_REBASE_SKIP_LABELS = frozenset(
-    {
-        "hold",
-        "gated",
-        "incident",
-        "queue-deferred",
-        "queue-poison",
-        "lane-fix-red",
-        "lane-fix-exhausted",
-        "prod-blocking",
-    }
-)
-DIRTY_REBASE_GENERATED_PATHS = frozenset(GENERATED_RESOLVERS.keys())
+def lane_fix_red_proven_stale_for_ttl(number: int, pr: dict, sh) -> bool:
+    """Same provenance gates as clear_lane_fix_red before hold/delete; TTL stalls need this."""
+    import pr_events as pe
+
+    label = pe.LANE_FIX_RED
+    if label not in {name.lower() for name in pe.label_names(pr)}:
+        return False
+    if pr.get("isCrossRepository") or str(pr.get("state", "OPEN")).upper() != "OPEN":
+        return False
+    if _green_refusal(number, pr, sh):
+        return False
+    head = pr.get("headRefOid")
+    applier, labeled_at = pe.label_episode(number, label, sh, expected_head=head)
+    if not labeled_at:
+        return False
+    if applier != pe.RELAY_RED_LABELLER and not pe.bot_hold_outlived(applier, labeled_at, head, sh):
+        return False
+    return True
 
 
 def lane_fix_red_dwell_s(number: int, pr: dict, sh, *, now: float) -> float | None:
@@ -239,16 +237,27 @@ def emit_lane_fix_red_stall(number: int, pr: dict, *, dwell_s: float, ttl_min: i
     return (emitter or emit_factory_failure)(event)
 
 
-def scan_lane_fix_red_stalls(prs: list[dict], now: float, sh, *, emitter=None, emitted: set[str] | None = None):
+def scan_lane_fix_red_stalls(
+    prs: list[dict],
+    now: float,
+    sh,
+    *,
+    emitter=None,
+    emitted: set[str] | None = None,
+    skip_numbers: set[int] | None = None,
+):
     """Emit factory-failure once per (PR, head) when CLEAN + lane-fix-red exceeds GREEN_TTL_S."""
     import pr_events as pe
 
     ttl_s = pe.GREEN_TTL_S
     seen = emitted if emitted is not None else set()
+    skip = skip_numbers or set()
     outcomes: list[tuple[int, str]] = []
     for pr in prs:
         number = pr.get("number")
         if not isinstance(number, int):
+            continue
+        if number in skip:
             continue
         labels = {name.lower() for name in pe.label_names(pr)}
         if pe.LANE_FIX_RED not in labels:
@@ -256,6 +265,8 @@ def scan_lane_fix_red_stalls(prs: list[dict], now: float, sh, *, emitter=None, e
         if pr.get("isDraft") or pr.get("isCrossRepository") or str(pr.get("state", "OPEN")).upper() != "OPEN":
             continue
         if pr.get("mergeStateStatus") != "CLEAN":
+            continue
+        if not lane_fix_red_proven_stale_for_ttl(number, pr, sh):
             continue
         dwell = lane_fix_red_dwell_s(number, pr, sh, now=now)
         if dwell is None or dwell <= ttl_s:
@@ -283,6 +294,18 @@ def scan_lane_fix_red_stalls(prs: list[dict], now: float, sh, *, emitter=None, e
             f"factory-lane-fix-red-stall-{number}-{head[:12]} emit={result.get('action')}"
         )
     return outcomes
+
+
+DIRTY_REBASE_ATTEMPT_MARKER = re.compile(
+    r"^🤖 dirty-rebase-attempt/v1 sha=([0-9a-f]{40}) outcome=(\S+)"
+)
+DIRTY_REBASE_MAX_ATTEMPTS_24H = 3
+DIRTY_REBASE_WINDOW_S = 24 * 3600
+DIRTY_REBASE_BOT_LOGINS = frozenset({"jovie-bot[bot]", "github-actions[bot]", "symphony-app[bot]"})
+DIRTY_REBASE_SKIP_LABELS = frozenset(
+    {"hold", "gated", "incident", "queue-deferred", "queue-poison", "prod-blocking"}
+)
+DIRTY_REBASE_GENERATED_PATHS = frozenset(GENERATED_RESOLVERS.keys())
 
 
 def _dirty_rebase_run_gh(args: list[str]) -> SimpleNamespace:
@@ -389,7 +412,7 @@ def emit_dirty_rebase_exhausted(number: int, pr: dict, *, attempts: int, emitter
         f"{attempts} attempts in 24h on head {head[:12]}…; labeled lane-fix-exhausted."
     )
     event = build_event(
-        source="pr-events:dirty-rebase-bot",
+        source="pr-events:dirty-rebase-guard",
         fingerprint=f"factory-dirty-rebase-exhausted-{number}-{head[:12]}",
         detail=detail,
         severity="P1",
@@ -410,7 +433,8 @@ def sweep_dirty_rebase(prs: list[dict], now: float, sh, *, emitter=None):
         if str(pr.get("state", "OPEN")).upper() != "OPEN":
             continue
         labels = {name.lower() for name in pe.label_names(pr)}
-        if labels & DIRTY_REBASE_SKIP_LABELS:
+        blocked = DIRTY_REBASE_SKIP_LABELS | {pe.LANE_FIX_RED, pe.PREFIX + pe.EXHAUSTED}
+        if labels & blocked:
             continue
         merge = pr.get("mergeStateStatus")
         if merge not in {"DIRTY", "BEHIND"}:
