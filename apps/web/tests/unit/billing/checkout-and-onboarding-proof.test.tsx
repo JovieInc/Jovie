@@ -69,6 +69,35 @@ describe('Item 1 & Item 5 — private proof-pending checkout & open-session reco
     mocks.searchParams.mockReturnValue(new URLSearchParams());
   });
 
+  it.each([
+    [false, '$12 a month until you cancel.'],
+    [true, '$12 a month plus any tax, until you cancel.'],
+  ])(
+    'names Link and the tax by the button only when Link sells: %s',
+    (soldByLink, words) => {
+      render(
+        <OnboardingCheckoutClient
+          plan='pro'
+          profileId='profile-seller'
+          monthlyPriceId='price_pro_month'
+          annualPriceId={null}
+          monthlyAmount={1200}
+          annualAmount={null}
+          spotifyFollowers={null}
+          isDefaultUpsell={false}
+          soldByLink={soldByLink}
+        />
+      );
+      const terms = screen.getByTestId('onboarding-checkout-terms');
+      expect(terms).toHaveTextContent(words);
+      expect(
+        terms.textContent?.includes(
+          'Sold through Link, by Stripe. Your card shows LINK.COM*.'
+        )
+      ).toBe(soldByLink);
+    }
+  );
+
   it('retains <50k unproven artist displayName, catalog preview, and proof-pending terms without claiming live', async () => {
     const { container } = render(
       <OnboardingCheckoutClient

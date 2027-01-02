@@ -4,6 +4,7 @@ import {
   receiptBillingTerms,
   receiptRefundTerms,
 } from '@/lib/billing/offer/claims';
+import { SOLD_THROUGH } from '@/lib/billing/offer/paywall';
 import { CLAIM_STATUS_HREF } from '@/lib/claim/claim-status-href';
 import {
   emailButton,
@@ -34,6 +35,8 @@ export interface ReceiptFacts {
   ending?: boolean;
   number?: string | null;
   url?: string | null;
+  /** Link sold it and sends the receipt, so this is only a confirmation. */
+  soldByLink?: boolean;
 }
 
 function money(amount: number, currency: string, compact = false) {
@@ -75,7 +78,7 @@ export function getSubscriptionReceipt(f: ReceiptFacts) {
   const welcome = f.product ? `You're on ${f.product}` : "You're on Jovie";
   const subject = f.first
     ? welcome
-    : `Your ${f.product ?? 'Jovie'} receipt${f.paidAt ? ', ' + date(f.paidAt, true) : ''}`;
+    : `Your ${f.product ?? 'Jovie'} ${f.soldByLink ? 'payment' : 'receipt'}${f.paidAt ? ', ' + date(f.paidAt, true) : ''}`;
   const heading = f.first ? welcome : 'Thanks, we got your payment';
   const greeting = f.first
     ? `Thanks${f.firstName ? ', ' + f.firstName : ''}. Your payment went through.`
@@ -103,7 +106,8 @@ export function getSubscriptionReceipt(f: ReceiptFacts) {
       label: 'Next payment',
       value: (next ? next + ' on ' : '') + date(f.nextAt),
     });
-  if (f.number) rows.push({ label: 'Receipt', value: f.number });
+  if (f.soldByLink) rows.push({ label: 'Sold through', value: SOLD_THROUGH });
+  else if (f.number) rows.push({ label: 'Receipt', value: f.number });
   const pending = f.first && f.pending;
   const prompt = pending
     ? "One thing left: confirm it's you, and your page goes public."
@@ -128,7 +132,9 @@ export function getSubscriptionReceipt(f: ReceiptFacts) {
       : undefined
   );
   const refund = receiptRefundTerms(renewing);
-  const questions = 'Questions? Reply to this email.';
+  const questions = f.soldByLink
+    ? 'Link sends your receipt, and your card shows LINK.COM*. Questions? Reply to this email.'
+    : 'Questions? Reply to this email.';
   const html = renderEmailLayout({
     title: subject,
     heading,

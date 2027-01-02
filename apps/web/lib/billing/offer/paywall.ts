@@ -85,6 +85,9 @@ export function paywallFor({ canRequestBadge }: PaywallFacts) {
   };
 }
 
+/** The seller's name as it reads on Stripe's own page and receipt. */
+export const SOLD_THROUGH = 'Link, by Stripe';
+
 export const paywall = {
   name: pro.marketing.displayName,
   onPlan: `You're on ${pro.marketing.displayName}.`,
@@ -106,6 +109,7 @@ export const paywall = {
     salesTaxMode: 'off' | 'added' | 'included' = 'off'
   ) =>
     `${price} ${cadencePhrase(interval)}${salesTaxMode === 'added' ? ' plus any tax,' : ''} until you cancel. Cancel anytime in Settings > Billing. ${claims(['billing.refund'])}`,
+  soldThrough: `Sold through ${SOLD_THROUGH}. Your card shows LINK.COM*.`,
   privateTerms:
     "Your page goes public once a person confirms it's you. Paying doesn't skip that. If we can't, we cancel and refund your first month.",
   explanation: 'How it works',

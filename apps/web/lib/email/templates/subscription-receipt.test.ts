@@ -57,6 +57,22 @@ describe('invoice copy', () => {
       /Paid with|Tax|Next payment|undefined|null|View invoice|refund/
     );
   });
+  it('confirms a Link sale without calling itself the receipt', () => {
+    const { subject, text, html } = getSubscriptionReceipt({
+      ...facts,
+      first: false,
+      soldByLink: true,
+    });
+    expect(subject).toBe('Your Jovie Pro payment, Dec 26');
+    for (const body of [text, html]) {
+      expect(body).toContain('Sold through');
+      expect(body).toContain('Link, by Stripe');
+      expect(body).toContain('Link sends your receipt');
+      expect(body).toContain('LINK.COM*');
+      expect(body).toContain('Cancel any time in ');
+      expect(body).not.toContain('DEMO-01');
+    }
+  });
   it('uses zero-decimal yen and renewal copy', () => {
     const { subject, text } = getSubscriptionReceipt({
       ...facts,

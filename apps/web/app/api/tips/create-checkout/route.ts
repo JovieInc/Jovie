@@ -18,6 +18,7 @@ import {
   tipCheckoutLimiter,
 } from '@/lib/rate-limit';
 import { stripe } from '@/lib/stripe/client';
+import { SOLD_BY_JOVIE } from '@/lib/stripe/seller';
 import { logger } from '@/lib/utils/logger';
 
 export const runtime = 'nodejs';
@@ -180,6 +181,8 @@ export async function POST(req: NextRequest) {
 
     // Build checkout session params
     const sessionParams: Stripe.Checkout.SessionCreateParams = {
+      // Link can't sell a tip that is paid out to an artist.
+      ...SOLD_BY_JOVIE,
       mode: 'payment',
       line_items: [
         {
