@@ -1,0 +1,6 @@
+{
+  "schema": "jovie.domain-expert-signoff-eval-ratchet/v1",
+  "minPassingFixtures": 8,
+  "updatedAt": "2026-12-31T00:00:00.000Z",
+  "note": "Monotonic floor on domain-expert-signoff-eval fixture passes. Raise only when adding fixtures; never lower."
+}

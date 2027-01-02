@@ -1,0 +1,72 @@
+{
+  "schema": "jovie-domain-expert-signoff-registry/v1",
+  "updatedAt": "2026-12-31",
+  "_comment": "Routes autonomous-loop artifacts to domain experts for eval-backed sign-off. Connectors: boardy.ai (fundraising, intros prep), YC Agent via message.ycombinator.com / Y-combinator MCP (startup, product, growth). Outbound sends still require Ovie approval.",
+  "experts": {
+    "boardy": {
+      "identityId": "boardy",
+      "label": "Boardy (boardy.ai)",
+      "surface": "https://boardy.ai",
+      "connector": "boardy-session",
+      "domains": [
+        "fundraising-raise",
+        "boardy-operator-tactics",
+        "outbound-intro-draft"
+      ]
+    },
+    "yc-agent": {
+      "identityId": "yc-agent",
+      "label": "YC Agent",
+      "surface": "https://message.ycombinator.com",
+      "connector": "ycombinator-mcp",
+      "domains": [
+        "fundraising-raise",
+        "startup-product-growth",
+        "outbound-intro-draft",
+        "release-user-copy"
+      ]
+    }
+  },
+  "domains": [
+    {
+      "id": "fundraising-raise",
+      "label": "Fundraising and raise narrative",
+      "experts": ["boardy", "yc-agent"],
+      "requiresAllExperts": true,
+      "outboundSensitive": false,
+      "linearRefs": ["JOV-3739", "JOV-4575", "JOV-5023"]
+    },
+    {
+      "id": "startup-product-growth",
+      "label": "Startup product, growth, and positioning",
+      "experts": ["yc-agent"],
+      "requiresAllExperts": true,
+      "outboundSensitive": false,
+      "linearRefs": ["JOV-18453", "JOV-17771"]
+    },
+    {
+      "id": "boardy-operator-tactics",
+      "label": "Boardy-style growth, qualification, and objection handling",
+      "experts": ["boardy"],
+      "requiresAllExperts": true,
+      "outboundSensitive": false,
+      "linearRefs": ["JOV-3630"]
+    },
+    {
+      "id": "outbound-intro-draft",
+      "label": "Third-party intro or outreach draft (send gated)",
+      "experts": ["boardy", "yc-agent"],
+      "requiresAllExperts": true,
+      "outboundSensitive": true,
+      "linearRefs": ["JOV-17771", "JOV-10265"]
+    },
+    {
+      "id": "release-user-copy",
+      "label": "User-visible release and outreach copy",
+      "experts": ["yc-agent"],
+      "requiresAllExperts": true,
+      "outboundSensitive": true,
+      "linearRefs": ["RELEASE_LOOP"]
+    }
+  ]
+}

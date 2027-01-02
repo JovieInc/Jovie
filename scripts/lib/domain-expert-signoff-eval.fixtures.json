@@ -1,0 +1,96 @@
+{
+  "schema": "jovie-domain-expert-signoff-eval-fixtures/v1",
+  "cases": [
+    {
+      "id": "registry-valid",
+      "kind": "registry"
+    },
+    {
+      "id": "route-fundraising-both",
+      "kind": "route",
+      "domainId": "fundraising-raise",
+      "expectExperts": ["boardy", "yc-agent"]
+    },
+    {
+      "id": "route-growth-yc-only",
+      "kind": "route",
+      "domainId": "startup-product-growth",
+      "expectExperts": ["yc-agent"]
+    },
+    {
+      "id": "request-valid",
+      "kind": "request",
+      "payload": {
+        "schema": "jovie.domain-expert-signoff-request/v1",
+        "domainId": "startup-product-growth",
+        "artifactKind": "positioning-memo",
+        "artifactSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "summary": "Hero line A/B for artist profiles ICP."
+      }
+    },
+    {
+      "id": "request-outbound-requires-ovie",
+      "kind": "request-invalid",
+      "payload": {
+        "schema": "jovie.domain-expert-signoff-request/v1",
+        "domainId": "outbound-intro-draft",
+        "artifactKind": "intro-email",
+        "artifactSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "summary": "Warm intro draft to label partner.",
+        "outboundIntent": true
+      },
+      "expectError": "ovieApprovalRequired"
+    },
+    {
+      "id": "readiness-all-pass",
+      "kind": "readiness",
+      "domainId": "fundraising-raise",
+      "artifactSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "evidence": [
+        {
+          "domainId": "fundraising-raise",
+          "artifactSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "expertId": "boardy",
+          "verdict": "pass",
+          "rationale": "Raise story is crisp; cap table question answered.",
+          "at": "2026-12-31T12:00:00.000Z",
+          "source": "fixture"
+        },
+        {
+          "domainId": "fundraising-raise",
+          "artifactSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "expertId": "yc-agent",
+          "verdict": "pass",
+          "rationale": "YC-style one-liner and metrics hook land.",
+          "at": "2026-12-31T12:01:00.000Z",
+          "source": "fixture"
+        }
+      ],
+      "expectReady": true
+    },
+    {
+      "id": "readiness-missing-yc",
+      "kind": "readiness",
+      "domainId": "fundraising-raise",
+      "artifactSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "evidence": [
+        {
+          "domainId": "fundraising-raise",
+          "artifactSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "expertId": "boardy",
+          "verdict": "pass",
+          "rationale": "OK",
+          "at": "2026-12-31T12:00:00.000Z",
+          "source": "fixture"
+        }
+      ],
+      "expectReady": false
+    },
+    {
+      "id": "outbound-domain-flag",
+      "kind": "outbound-flag",
+      "domainId": "outbound-intro-draft",
+      "expectSensitive": true
+    }
+  ]
+}
