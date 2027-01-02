@@ -93,20 +93,6 @@
       "expiresOn": "2027-02-09"
     },
     {
-      "job": "ci.yml#ci-fast",
-      "kind": "combined-head",
-      "reason": "Aggregates the ci-fast lanes of the combined head; each lane is classified on its own below.",
-      "createdOn": "2026-11-11",
-      "expiresOn": "2027-02-09"
-    },
-    {
-      "job": "ci.yml#ci-product-lane-receipt",
-      "kind": "combined-head",
-      "reason": "Writes the product-lane receipt for the combined head that main release readiness later reads.",
-      "createdOn": "2026-11-11",
-      "expiresOn": "2027-02-09"
-    },
-    {
       "job": "ci.yml#ci-merge-group-ready",
       "kind": "combined-head",
       "reason": "Aggregates the combined-head leaves into the PR Ready context on merge_group; the PR has its own aggregate in Source Validation.",
@@ -138,13 +124,6 @@
       "job": "ci.yml#ci-fast-structural-web",
       "kind": "gap",
       "reason": "Structural web lanes run only in the queue; no PR job runs the same lane commands.",
-      "createdOn": "2026-11-11",
-      "expiresOn": "2027-02-09"
-    },
-    {
-      "job": "ci.yml#ci-fast-structural-lanes",
-      "kind": "gap",
-      "reason": "Structural lane-runner tests run only in the queue; no PR job runs the same lane commands.",
       "createdOn": "2026-11-11",
       "expiresOn": "2027-02-09"
     },

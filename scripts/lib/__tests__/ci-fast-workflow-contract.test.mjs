@@ -2759,10 +2759,8 @@ describe('ci-fast bounded parallel workflow', () => {
     );
     expect(aggregate).toMatch(/^  ci-fast:\n    name: ci-fast$/m);
     expect(aggregate).toMatch(/if: >-\s+always\(\)/);
-    expect(aggregate).toMatch(/needs\.ci-path-changes\.result == 'success'/);
-    expect(aggregate).toMatch(/github\.event_name != 'merge_group'/);
     expect(aggregate).toMatch(
-      /needs\.ci-merge-group-admission\.result == 'success'/
+      /github\.event_name != 'merge_group' &&\s+needs\.ci-path-changes\.result == 'success'/
     );
     expect(aggregate).toMatch(
       /TYPECHECK_RESULT: \$\{\{ needs\.ci-fast-typecheck\.result \}\}/

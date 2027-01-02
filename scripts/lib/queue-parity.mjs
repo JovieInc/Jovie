@@ -36,7 +36,6 @@ export const GAP_BASELINE = Object.freeze([
   'ci.yml#ci-blog-content',
   'ci.yml#ci-build-layout',
   'ci.yml#ci-cross-product-integration',
-  'ci.yml#ci-fast-structural-lanes',
   'ci.yml#ci-fast-structural-lanes-shards',
   'ci.yml#ci-fast-structural-python',
   'ci.yml#ci-fast-structural-web',

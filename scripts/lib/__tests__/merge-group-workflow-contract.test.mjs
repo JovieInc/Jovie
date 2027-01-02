@@ -800,7 +800,6 @@ describe('merge_group workflow contract', () => {
       'ci-ios',
       'ci-macos',
       'ci-cross-product-integration',
-      'ci-product-lane-receipt',
       'ci-promptfoo-evals',
       'ci-golden-eval-set',
     ]) {
@@ -822,10 +821,14 @@ describe('merge_group workflow contract', () => {
     expect(ciFast).toContain('always()');
     expect(ciFast).toContain("needs.ci-path-changes.result == 'success'");
     expect(ciFast).toContain("github.event_name != 'merge_group'");
-    expect(ciFast).toContain(
+    const foldedFast = getStepBlock(
+      getJobBlock(CI_WORKFLOW, 'ci-merge-group-ready'),
+      'Require every ci-fast lane group to pass'
+    );
+    expect(foldedFast).toContain(
       "needs.ci-merge-group-admission.result == 'success'"
     );
-    expect(ciFast).toContain(
+    expect(foldedFast).toContain(
       "needs.ci-merge-group-admission.outputs.admitted == 'true'"
     );
     expect(ciFast).toContain('TYPECHECK_RESULT');
@@ -1120,7 +1123,7 @@ describe('merge_group workflow contract', () => {
     expect(aggregate).toContain('ci-ios');
     expect(aggregate).toContain('ci-macos');
     expect(aggregate).toContain('ci-cross-product-integration');
-    expect(aggregate).toContain('ci-product-lane-receipt');
+    expect(aggregate).toContain('name: Join exact lane results');
     expect(aggregate).toContain('ci-promptfoo-evals');
     expect(aggregate).toContain('ci-golden-eval-set');
     expect(aggregate).toContain('ci-golden-path-lock');
@@ -2449,14 +2452,20 @@ ${selectedGateScript}`,
 
   it('skips the product-lane receipt when merge-group admission is not admitted', () => {
     const receipt = getJobBlock(CI_WORKFLOW, 'ci-product-lane-receipt');
-    expect(receipt).toContain('ci-merge-group-admission');
     expect(receipt).toContain('always()');
     expect(receipt).toContain(
-      "github.event_name != 'merge_group' || needs.ci-merge-group-admission.outputs.admitted == 'true'"
+      "github.event_name == 'push' && github.ref == 'refs/heads/main'"
     );
-    expect(receipt).toContain(
-      "github.event_name == 'merge_group' || (github.event_name == 'push' && github.ref == 'refs/heads/main')"
+    const ready = getJobBlock(CI_WORKFLOW, 'ci-merge-group-ready');
+    expect(getStepBlock(ready, 'Checkout combined head')).toContain(
+      "needs.ci-merge-group-admission.outputs.admitted == 'true'"
     );
+    expect(getStepBlock(ready, 'Join exact lane results')).toContain(
+      "steps.lane-intake.outcome == 'success'"
+    );
+    expect(
+      getStepBlock(ready, 'Preserve final product-lane receipt')
+    ).toContain("steps.checkout.outcome == 'success'");
   });
 
   it.each([
@@ -2573,12 +2582,20 @@ ${selectedGateScript}`,
   ])(
     'selects the required product-lane receipt for %s',
     (_name, event, ref, paths, noop, admission, admitted, expected) => {
-      const workflow = /** @type {{ jobs: Record<string, { if: string }> }} */ (
-        load(CI_WORKFLOW)
-      );
+      const { jobs } =
+        /** @type {{ jobs: Record<string, { if: string, steps: { id?: string, if: string }[] }> }} */ (
+          load(CI_WORKFLOW)
+        );
+      // A merge group runs the receipt inside PR Ready, behind its checkout.
+      const condition =
+        event === 'merge_group'
+          ? jobs['ci-merge-group-ready'].steps
+              .find(step => step.id === 'checkout')
+              ?.if.replace(/^\$\{\{|\}\}$/g, '')
+          : jobs['ci-product-lane-receipt'].if;
       // This predicate uses only boolean operators and string equality, whose
       // semantics match Actions here. Bracket notation preserves hyphenated IDs.
-      const predicate = workflow.jobs['ci-product-lane-receipt'].if.replace(
+      const predicate = String(condition).replace(
         /needs\.([a-z0-9-]+)/g,
         'needs["$1"]'
       );

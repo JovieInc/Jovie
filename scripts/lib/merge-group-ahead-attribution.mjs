@@ -17,6 +17,8 @@
 // succeeded, that job's timings table is the strongest form of the same
 // evidence — every command passed (JOV-8760).
 
+import { expandFoldedSummaries } from './merge-group-folded-summaries.mjs';
+
 export const AGGREGATE_JOBS = Object.freeze(
   new Set(['ci-fast', 'Product Lane Receipt', 'PR Ready'])
 );
@@ -179,14 +181,16 @@ export function attributeAgainstAheadRun({
     return no('ahead-run-not-completed-failure');
   if (!Array.isArray(currentJobs) || !Array.isArray(aheadJobs))
     return no('job-evidence-missing');
-  const failed = currentJobs.filter(job =>
+  const failed = expandFoldedSummaries(currentJobs).filter(job =>
     ['failure', 'timed_out', 'cancelled', 'action_required'].includes(
       job?.conclusion
     )
   );
   const substantive = failed.filter(job => !AGGREGATE_JOBS.has(job.name));
   if (substantive.length === 0) return no('no-substantive-failure');
-  const aheadByName = new Map(aheadJobs.map(job => [job?.name, job]));
+  const aheadByName = new Map(
+    expandFoldedSummaries(aheadJobs).map(job => [job?.name, job])
+  );
   for (const job of substantive) {
     if (job.conclusion !== 'failure')
       return no(`job-not-a-failure:${job.name}`);

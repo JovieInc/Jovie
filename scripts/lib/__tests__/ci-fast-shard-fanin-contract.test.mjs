@@ -39,8 +39,8 @@ const WORKER_IF = `!cancelled() && needs.ci-lockfile-preflight.result == 'succes
     needs.ci-merge-group-admission.outputs.admitted == 'true'
   )
 )`;
-const FANIN_IF = WORKER_IF.replace('!cancelled()', 'always()');
-const NON_QUEUE_REMAINING_IF =
+// A merge group reads the shards directly inside PR Ready (JOV-18258).
+const NON_QUEUE_FANIN_IF =
   "always() && github.event_name != 'merge_group' && needs.ci-lockfile-preflight.result == 'success' && needs.ci-path-changes.result == 'success'";
 const PAIRS = [
   {
@@ -151,12 +151,12 @@ describe('ci-fast shard fan-in contracts', () => {
     ({ fanin, worker, matrix }) => {
       const job = jobs[fanin];
       const shard = jobs[worker];
-      const nonQueueOnly = fanin === 'ci-fast-remaining';
+      const shortNeeds = fanin === 'ci-fast-remaining';
       expect(job.needs).toEqual([
-        ...(nonQueueOnly ? WORKER_NEEDS.slice(0, 2) : WORKER_NEEDS),
+        ...(shortNeeds ? WORKER_NEEDS.slice(0, 2) : WORKER_NEEDS),
         worker,
       ]);
-      expect(job.if).toBe(nonQueueOnly ? NON_QUEUE_REMAINING_IF : FANIN_IF);
+      expect(job.if).toBe(NON_QUEUE_FANIN_IF);
       expect(shard.if).toBe(WORKER_IF);
       expect(shard.needs).toEqual(WORKER_NEEDS);
       expect(shard.strategy['fail-fast']).toBe(false);

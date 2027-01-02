@@ -89,6 +89,25 @@ posts that status. `ci-merge-group-ready` still runs with `always()` and fails
 the lanes already in flight finish. No job in `ci.yml` holds `statuses: write`.
 `scripts/lib/__tests__/merge-group-fail-fast.test.mjs` locks that.
 
+### One runner for the end-of-run summaries
+
+In a merge group, `ci-fast (structural lanes)`, `ci-fast` and
+`Product Lane Receipt` run as steps of `ci-merge-group-ready`, before
+`Evaluate combined-head checks`. As separate jobs they waited for four runners
+in a row after the last test job (JOV-18258). Pull requests and pushes to
+`main` keep the separate jobs. `scripts/lib/merge-group-folded-summaries.mjs`
+splits `PR Ready` back into one record per summary for the hold, re-arm,
+breaker and ejection-ledger readers; it finds them by step name, so rename a
+summary step there too.
+`PR Ready` keeps its two-minute limit. The exact-head checkout gets 40 seconds
+for Git transport, including retries. That leaves 80 seconds for setup and
+the summaries; the four old jobs together took at most 62 seconds in 118
+completed groups sampled on Dec 26–27, 2026. An exhausted checkout fails the job.
+Rerunning only a failed `PR Ready` works: it downloads each lane artifact by the
+attempt that uploaded it, and uploads its own `product-lane-final`.
+`scripts/lib/__tests__/merge-group-folded-summaries.contract.test.mjs` fails if
+a summary goes back to its own chained job.
+
 Preview, Neon, E2E, dashboard Lighthouse (main push, JOV-17045), a11y, Storybook,
 golden-path, and extended-smoke lanes are hosted manual, scheduled,
 repository-event, or post-merge work. They

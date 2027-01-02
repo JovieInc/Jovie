@@ -33,10 +33,21 @@ function finalizeProductLanes() {
 
   const receipt = JSON.parse(readFileSync(receiptPath, 'utf8'));
   const results = JSON.parse(readFileSync(resultsPath, 'utf8'));
-  assertProductLaneProvenance(receipt?.provenance, results?.provenance);
+  const provenance = results?.provenance;
+  // PR Ready rerun alone joins the intake of the attempt that classified it.
+  const intakeAttempt =
+    process.env.INTAKE_RUN_ATTEMPT || provenance?.runAttempt;
+  assertProductLaneProvenance(receipt?.provenance, {
+    ...provenance,
+    runAttempt: intakeAttempt,
+  });
+  if (!(Number(intakeAttempt) <= Number(provenance?.runAttempt))) {
+    throw new Error('Product-lane intake is newer than this run attempt');
+  }
   const evaluation = evaluateProductLaneResults(receipt, results.lanes);
   const finalReceipt = {
     ...receipt,
+    provenance: { ...receipt.provenance, runAttempt: provenance.runAttempt },
     actualResults: results,
     ...evaluation,
   };
